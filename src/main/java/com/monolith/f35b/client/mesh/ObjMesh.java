@@ -30,10 +30,21 @@ import java.util.Map;
 public class ObjMesh {
 
     /** What a fire has done to a mesh: which parts are gone and how black the rest is. Set around the drawing of a wreck, on the render thread only. */
-    public record Look(java.util.Set<String> gone, float tint) {
-        boolean hides(String n) { return n.endsWith("@glass") || gone.contains(n); }
+    public record Look(java.util.Set<String> gone, float tint, float edge) {
+        public Look(java.util.Set<String> gone, float tint) { this(gone, tint, Float.NaN); }
+        /** Not burnt but being built: only what lies below the edge (its height as the camera sees it) is there yet. */
+        public static Look upTo(float edge) { return new Look(java.util.Set.of(), 1, edge); }
+        boolean built() { return !Float.isNaN(edge); }
+        /** How far the middle of a quad stands below the edge; less than nothing means that it is not there. */
+        float below(PoseStack.Pose pose, float[] pos, int quad) {
+            var m = pose.pose();
+            int i = quad * 12;
+            float x = (pos[i] + pos[i + 3] + pos[i + 6] + pos[i + 9]) / 4, y = (pos[i + 1] + pos[i + 4] + pos[i + 7] + pos[i + 10]) / 4, z = (pos[i + 2] + pos[i + 5] + pos[i + 8] + pos[i + 11]) / 4;
+            return edge - (m.m01() * x + m.m11() * y + m.m21() * z + m.m31());
+        }
+        boolean hides(String n) { return !built() && n.endsWith("@glass") || gone.contains(n); }
         /** Soot lies in patches. */
-        float shade(int quad) { int h = quad / 3 * 0x9E3779B1; h ^= h >>> 15; return tint * (0.72f + 0.56f * ((h & 0xFF) / 255f)); }
+        float shade(int quad) { if (built()) return 1; int h = quad / 3 * 0x9E3779B1; h ^= h >>> 15; return tint * (0.72f + 0.56f * ((h & 0xFF) / 255f)); }
     }
     static Look look;
 
@@ -122,6 +133,7 @@ public class ObjMesh {
             if (look != null && look.hides(name)) return;
             for (int i = 0, n = worth(pose, 0.0016f); i < n; i++) {
                 float x = pos[i * 3] * k, y = pos[i * 3 + 1], z = pos[i * 3 + 2] * k;
+                if (i % 4 == 0 && look != null && look.built() && look.edge < 1e6f) { var m = pose.pose(); if (m.m01() * (x + tx) + m.m11() * (y * c - z * s + ty) + m.m21() * (y * s + z * c + tz) + m.m31() > look.edge) { i += 3; continue; } }
                 float a = nrm[i * 3] * k, b = nrm[i * 3 + 1], d = nrm[i * 3 + 2] * k;
                 if (look != null) w = look.shade(i / 4);
                 buf.addVertex(pose, x + tx, y * c - z * s + ty, y * s + z * c + tz)
@@ -138,7 +150,16 @@ public class ObjMesh {
             int n = worth(pose, 0.0036f);
             float w = 1f;
             if (look != null && look.hides(name)) return;
+            boolean building = look != null && look.built() && look.edge < 1e6f;
+            float r0 = r, g0 = g, b0 = b;
+            int light0 = light;
             for (int i = 0; i < n; i++) {
+                if (building && i % 4 == 0) {
+                    float d = look.below(pose, pos, i / 4);
+                    if (d < 0) { i += 3; continue; }
+                    boolean hot = d < 0.035f;                                            // the seam that was welded a moment ago
+                    light = hot ? 0xF000F0 : light0; r = hot ? 1 : r0; g = hot ? 0.62f : g0; b = hot ? 0.22f : b0;
+                }
                 if (look != null) w = look.shade(i / 4);
                 buf.addVertex(pose, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])
                    .setColor(r * w, g * w, b * w, a)

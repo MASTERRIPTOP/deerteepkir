@@ -274,6 +274,29 @@ public final class ModNetwork {
     }
 
     /** The terminal: an order from {@link com.monolith.f35b.entity.Fleet} for some drones, with a route when it needs one. */
+    /** The screen of the assembly shop: a look, an order, a cancellation. */
+    public record FactoryAsk(int entity, int what, String id, int n) implements CustomPacketPayload {
+        public static final Type<FactoryAsk> TYPE = new Type<>(MonolithF35B.id("factory_ask"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, FactoryAsk> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarInt(p.entity); b.writeVarInt(p.what); b.writeUtf(p.id); b.writeVarInt(p.n); }, b -> new FactoryAsk(b.readVarInt(), b.readVarInt(), b.readUtf(64), b.readVarInt()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+    public record FactoryJob(String id, int times, int left, int total) { }
+    /** What lies in the pockets and in the chests round the shop, and what has been ordered. */
+    public record FactoryPicture(int entity, int[] items, int[] counts, java.util.List<FactoryJob> jobs) implements CustomPacketPayload {
+        public static final Type<FactoryPicture> TYPE = new Type<>(MonolithF35B.id("factory_picture"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, FactoryPicture> CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.entity); b.writeVarIntArray(p.items); b.writeVarIntArray(p.counts); b.writeVarInt(p.jobs.size());
+            for (FactoryJob j : p.jobs) { b.writeUtf(j.id); b.writeVarInt(j.times); b.writeVarInt(j.left); b.writeVarInt(j.total); }
+        }, b -> {
+            int e = b.readVarInt(); int[] i = b.readVarIntArray(256), n = b.readVarIntArray(256); int k = Math.min(16, b.readVarInt());
+            var l = new java.util.ArrayList<FactoryJob>();
+            for (int q = 0; q < k; q++) l.add(new FactoryJob(b.readUtf(64), b.readVarInt(), b.readVarInt(), b.readVarInt()));
+            return new FactoryPicture(e, i, n, l);
+        });
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     public record FleetAsk(int what, int[] ids, int[] way) implements CustomPacketPayload {
         public static final Type<FleetAsk> TYPE = new Type<>(MonolithF35B.id("fleet_ask"));
         public static final StreamCodec<RegistryFriendlyByteBuf, FleetAsk> CODEC = StreamCodec.of(
@@ -469,6 +492,9 @@ public final class ModNetwork {
         PayloadTypeRegistry.playC2S().register(TruckState.TYPE, TruckState.CODEC);
         PayloadTypeRegistry.playC2S().register(TruckOrder.TYPE, TruckOrder.CODEC);
         PayloadTypeRegistry.playS2C().register(FleetPicture.TYPE, FleetPicture.CODEC);
+        PayloadTypeRegistry.playS2C().register(FactoryPicture.TYPE, FactoryPicture.CODEC);
+        PayloadTypeRegistry.playC2S().register(FactoryAsk.TYPE, FactoryAsk.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(FactoryAsk.TYPE, (p, ctx) -> com.monolith.f35b.entity.FactoryEntity.ask(ctx.player(), p.entity(), p.what(), p.id(), p.n()));
         PayloadTypeRegistry.playC2S().register(FleetAsk.TYPE, FleetAsk.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(FleetAsk.TYPE, (p, ctx) -> com.monolith.f35b.entity.Fleet.ask(ctx.player(), p.what(), p.ids(), p.way()));
         PayloadTypeRegistry.playC2S().register(DroneShot.TYPE, DroneShot.CODEC);

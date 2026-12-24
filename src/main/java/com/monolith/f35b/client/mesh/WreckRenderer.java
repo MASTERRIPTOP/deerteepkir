@@ -83,7 +83,7 @@ public class WreckRenderer extends EntityRenderer<WreckEntity, WreckRenderer.Sta
     }
 
     /** Hands everything on; geometry is wrapped so that the mesh knows, when its turn comes, that it has burnt. */
-    private static Object sooty(Object to, ObjMesh.Look k, Class<?> as) {
+    static Object sooty(Object to, ObjMesh.Look k, Class<?> as) {
         return Proxy.newProxyInstance(WreckRenderer.class.getClassLoader(), new Class<?>[]{as}, (self, method, a) -> {
             if (a != null && a.length == 3 && a[2] instanceof SubmitNodeCollector.CustomGeometryRenderer g) {
                 SubmitNodeCollector.CustomGeometryRenderer dark = (po, buf) -> { ObjMesh.look = k; try { g.render(po, buf); } finally { ObjMesh.look = null; } };
