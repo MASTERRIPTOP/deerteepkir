@@ -19,11 +19,15 @@ public class PaintScreen extends Screen {
     private static final int W = 384, CELL = 18, HIGH = 13;
     private final Entity v;
     private final CameraType before;
+    private final boolean gui, still;
+    private final float yaw, pitch;
     private String flag, camo;
 
     public PaintScreen(Entity v) {
         super(t("paint")); this.v = v; Livery l = v.getAttachedOrElse(Livery.TYPE, new Livery(Look.NONE, "")); flag = l.flag(); camo = l.camo();
-        var o = Minecraft.getInstance().options; before = o.getCameraType(); o.setCameraType(CameraType.THIRD_PERSON_BACK);
+        var o = Minecraft.getInstance().options; before = o.getCameraType(); o.setCameraType(CameraType.THIRD_PERSON_BACK); gui = o.hideGui; o.hideGui = true;                       // no instruments over the picture
+        var p = Minecraft.getInstance().player; yaw = p.getYRot(); pitch = p.getXRot(); still = v.position().distanceToSqr(v.xo, v.yo, v.zo) < 1e-4;
+        if (still) { p.setYRot(yaw + 118); p.setXRot(14); }                                         // standing: from the side, where the flag is; on the move the view belongs to the driver
     }
     private static Component t(String k, Object... a) { return Component.translatable("look.monolith_f35b." + k, a); }
     public void choose(String f, String c) { flag = f; camo = c; ClientPlayNetworking.send(new ModNetwork.PaintPick(v.getId(), f, c)); rebuildWidgets(); }
@@ -59,6 +63,11 @@ public class PaintScreen extends Screen {
         g.fill(r + 21, y, r + 149, y + 19, 0x90000000); g.drawCenteredString(font, t("camo_" + (camo.isEmpty() ? "factory" : camo)), r + 85, y + 6, 0xFFFFFFFF);
     }
     @Override public void tick() { if (v.isRemoved() || minecraft.player == null || minecraft.player.getVehicle() != v) onClose(); }
-    @Override public void removed() { Minecraft.getInstance().options.setCameraType(before); }
+    /** Pull at the picture to walk round it. */
+    @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent e, double dx, double dy) {
+        if (e.y() > top() || !still) return super.mouseDragged(e, dx, dy);
+        minecraft.player.setYRot(minecraft.player.getYRot() + (float) dx); minecraft.player.setXRot(Math.max(-20, Math.min(70, minecraft.player.getXRot() + (float) dy * .6f))); return true;
+    }
+    @Override public void removed() { var m = Minecraft.getInstance(); m.options.setCameraType(before); m.options.hideGui = gui; if (still && m.player != null) { m.player.setYRot(yaw); m.player.setXRot(pitch); } }
     @Override public boolean isPauseScreen() { return false; }
 }
