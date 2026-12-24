@@ -29,7 +29,6 @@ import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 /** The ekranoplan "Lun" in full size. The bridge between {@link EkranoModel} and the world. */
@@ -47,7 +46,7 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
     private static final double[][] BOX = {{-2.7, 0.4, -33, 2.7, 8.2, 36}, {-21.6, 1.2, -8, 21.6, 4.6, 10}, {-0.7, 8, 25, 0.7, 18.6, 38}, {-10.4, 8.2, -24.6, 10.4, 10.9, -16}, {-2.2, 8.2, -15.5, 2.2, 13, 20.5}, {-13.2, 17.2, 30, 13.2, 19.3, 40}};
 
     /** It is far longer than the grid in which the game looks for entities, so whoever shoots has to ask here. */
-    private static final Set<LunEntity> ALL = ConcurrentHashMap.newKeySet();
+    private static final Set<LunEntity> ALL = new Both<>();
 
     @SuppressWarnings("unchecked")
     private static final EntityDataAccessor<Float>[] SYNC = new EntityDataAccessor[COUNT];

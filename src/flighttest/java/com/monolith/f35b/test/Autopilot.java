@@ -196,9 +196,9 @@ public class Autopilot implements ClientModInitializer {
             if (srv(l -> com.monolith.f35b.entity.LashEntity.count((com.monolith.f35b.entity.Holder) l.getEntity(j))) == 0) { bad++; say("cargo NOT LOADED"); }
             shot("cargo_3_inside"); hold2("inside", j, t); cmd("ride @a dismount"); for (int i = 0; i < 5; i++) { waitTicks(3); hold2("driver out", j, t); } cmd("tp @a 64006 -60 -12"); for (int i = 0; i < 3; i++) { waitTicks(4); hold2("walks", j, t); } shot("cargo_3b_closed"); server(l -> l.players().get(0).startRiding(l.getEntity(j))); for (int i = 0; i < 14; i++) { waitTicks(6); hold2("pilot in", j, t); }
             if (get(m -> F35BClient.localJet == null)) throw new AssertionError("nobody at the controls of the Il-76");
-            tap(KeyBinds.ENGINE); view(CameraType.THIRD_PERSON_BACK); for (int i = 0; i < 8; i++) { fly("cargo start", 20); hold2("start", j, t); } if (get(m -> F35BClient.localJet == null)) throw new AssertionError("thrown out of the loaded Il-76"); tap(KeyBinds.BRAKE); tap(KeyBinds.AFTERBURNER); height(90); level(100); fly("cargo air", 20); shot("cargo_4_air"); level(100);
+            tap(KeyBinds.ENGINE); view(CameraType.THIRD_PERSON_BACK); for (int i = 0; i < 8; i++) { fly("cargo start", 20); hold2("start", j, t); } if (get(m -> F35BClient.localJet == null)) throw new AssertionError("thrown out of the loaded Il-76"); { double v = get(m -> F35BClient.localJet.st.vel.len()); if (v > 1.2) { bad++; say("cargo NOT AT REST " + v); } } tap(KeyBinds.BRAKE); tap(KeyBinds.AFTERBURNER); height(90); level(100); fly("cargo air", 20); shot("cargo_4_air"); level(100);
             tap(KeyBinds.UNHOOK); for (int i = 0; i < 160; i++) { level(100); waitTicks(1); if (i % 30 == 29) { shot("cargo_5_drop" + i); say("cargo tank " + srv(l -> { var e = l.getEntity(t); return e == null ? "gone" : String.format(Locale.ROOT, "%.0f/%.0f/%.0f", e.getX(), e.getY(), e.getZ()); }) + " still tied " + srv(l -> com.monolith.f35b.entity.LashEntity.count((com.monolith.f35b.entity.Holder) l.getEntity(j)))); } }
-            eject("il76 cargo");
+            if (srv(l -> com.monolith.f35b.entity.LashEntity.count((com.monolith.f35b.entity.Holder) l.getEntity(j))) != 0) { bad++; say("cargo NOT DROPPED"); } eject("il76 cargo");
         });
     }
     private void bonusHeli(String id, int x, double cg) {

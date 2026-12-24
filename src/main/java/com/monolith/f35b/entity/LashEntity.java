@@ -22,7 +22,6 @@ import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 
 /**
  * Chains between a machine and the hold it stands in. While they hold, the load does not simulate itself: at the end of every tick
@@ -34,7 +33,7 @@ public class LashEntity extends Entity {
     private static EntityDataAccessor<Integer> id() { return SynchedEntityData.defineId(LashEntity.class, EntityDataSerializers.INT); }
     /** Rolling in, chained down, rolling out, hanging under the canopies. */
     public static final int IN = 0, HELD = 1, OUT = 2, CHUTE = 3;
-    private static final Set<LashEntity> ALL = ConcurrentHashMap.newKeySet();
+    private static final Set<LashEntity> ALL = new Both<>();
 
     private int lost, wait;
     private V3 was;

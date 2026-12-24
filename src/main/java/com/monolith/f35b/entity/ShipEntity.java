@@ -32,7 +32,6 @@ import org.joml.Quaternionf;
 import java.util.ArrayDeque;
 import java.util.List;
 import java.util.Set;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.function.Consumer;
 
 /** The navy: numbers come from {@link Ship.Spec}, looked up by the name of the entity type. */
@@ -43,7 +42,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     public static final int LAUNCH = 0, BOARD = 1, RAMP_KEY = 2, GUARD_KEY = 3;
 
     /** Far longer than the grid in which the game looks for entities, so whoever shoots has to ask here. */
-    private static final Set<ShipEntity> ALL = ConcurrentHashMap.newKeySet();
+    private static final Set<ShipEntity> ALL = new Both<>();
 
     @SuppressWarnings("unchecked")
     private static final EntityDataAccessor<Float>[] SYNC = new EntityDataAccessor[COUNT];
