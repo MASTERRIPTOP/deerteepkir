@@ -64,7 +64,7 @@ public class FactoryRenderer extends EntityRenderer<FactoryEntity, FactoryRender
 
     /** Things without an entity of their own are shown as the mesh that comes nearest. */
     private static String mesh(String id) {
-        return switch (id) { case "igla_missile" -> "igla"; case "javelin_missile" -> "javelin"; case "nemesis" -> "part_board"; case "garrison", "tow_rope" -> "part_steel"; default -> id; };
+        return switch (id) { case "igla_missile" -> "igla"; case "javelin_missile" -> "javelin"; case "nemesis" -> "part_board"; case "garrison", "tow_rope", "plate_kit" -> "part_steel"; default -> id.startsWith("plate_") ? "part_steel" : id; };
     }
 
     private static void fill(State s, String id, Vector3f at, float pt) {
