@@ -71,8 +71,37 @@ public final class Staff {
                     for (ServerPlayer p : all) { promote(p, r); c.getSource().sendSuccess(() -> t("given", p.getDisplayName(), t("rank_" + r)), true); }
                     return all.size();
                 }))))
-                .then(Commands.literal("chevron").then(Commands.literal("forbid").then(Commands.argument("who", EntityArgument.player()).executes(c -> { bar(EntityArgument.getPlayer(c, "who"), true); return 1; })))
+                .then(Commands.literal("look").then(Commands.argument("who", EntityArgument.player())
+                        .then(Commands.literal("flag").then(Commands.argument("flag", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(Look.FLAGS.stream(), java.util.stream.Stream.of(Look.NONE, "own")), b)).executes(c -> look(c, "flag"))))
+                        .then(Commands.literal("camo").then(Commands.argument("camo", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(Look.CAMOS.stream().map(x -> x.isEmpty() ? "own" : x), b)).executes(c -> look(c, "camo"))))
+                        .then(Commands.literal("band").then(Commands.argument("band", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(BANDS, b)).executes(c -> look(c, "band"))))))
+                .then(Commands.literal("info").then(Commands.argument("who", EntityArgument.player()).executes(c -> {
+                    ServerPlayer p = EntityArgument.getPlayer(c, "who"); Look l = p.getAttachedOrElse(Look.TYPE, Look.PLAIN);
+                    String o = "{\"name\":\"" + p.getGameProfile().name() + "\",\"rank\":\"" + NAMES.get(Look.rank(p)) + "\",\"flag\":\"" + (l.flag().isEmpty() ? "own" : l.flag()) + "\",\"camo\":\"" + (l.camo().isEmpty() ? "own" : l.camo()) + "\",\"band\":\"" + BANDS.get(l.band()) + "\",\"chevron\":" + p.hasAttached(Look.CHEVRON) + ",\"barred\":" + p.getAttachedOrElse(Look.BARRED, false) + "}";
+                    c.getSource().sendSuccess(() -> Component.literal(o), false); return 1; })))
+                .then(Commands.literal("chevron").then(Commands.literal("file").then(Commands.argument("who", EntityArgument.player()).then(Commands.argument("name", StringArgumentType.word()).executes(c -> file(c, EntityArgument.getPlayer(c, "who"), StringArgumentType.getString(c, "name"))))))
+                        .then(Commands.literal("remove").then(Commands.argument("who", EntityArgument.player()).executes(c -> { EntityArgument.getPlayer(c, "who").removeAttached(Look.CHEVRON); c.getSource().sendSuccess(() -> Component.literal("ok"), false); return 1; })))
+                        .then(Commands.literal("forbid").then(Commands.argument("who", EntityArgument.player()).executes(c -> { bar(EntityArgument.getPlayer(c, "who"), true); return 1; })))
                         .then(Commands.literal("allow").then(Commands.argument("who", EntityArgument.player()).executes(c -> { bar(EntityArgument.getPlayer(c, "who"), false); return 1; }))))));
+    }
+    public static final List<String> BANDS = List.of("none", "white", "red", "blue", "yellow", "green", "orange");
+    private static int look(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c, String what) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = EntityArgument.getPlayer(c, "who"); String v = StringArgumentType.getString(c, what), x = v.equals("own") ? "" : v; Look l = p.getAttachedOrElse(Look.TYPE, Look.PLAIN);
+        boolean known = what.equals("flag") ? x.isEmpty() || x.equals(Look.NONE) || Look.FLAGS.contains(x) : what.equals("camo") ? Look.CAMOS.contains(x) : BANDS.contains(v);
+        if (!known) { c.getSource().sendFailure(Component.literal("unknown " + what)); return 0; }
+        p.setAttached(Look.TYPE, what.equals("flag") ? l.flag(x) : what.equals("camo") ? l.camo(x) : l.band(BANDS.indexOf(v)));
+        c.getSource().sendSuccess(() -> Component.literal("ok"), false); return 1;
+    }
+    /** A picture laid into the folder of the server by a program beside it, a bot for one: monolith_chevrons/name.565, exactly 8192 bytes. */
+    private static int file(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c, ServerPlayer p, String name) {
+        if (!name.matches("[A-Za-z0-9_-]{1,64}")) { c.getSource().sendFailure(Component.literal("bad name")); return 0; }
+        if (p.getAttachedOrElse(Look.BARRED, false)) { c.getSource().sendFailure(Component.literal("barred")); return 0; }
+        var at = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("monolith_chevrons").resolve(name + ".565");
+        try {
+            if (!java.nio.file.Files.isRegularFile(at) || java.nio.file.Files.size(at) != Look.BYTES) { c.getSource().sendFailure(Component.literal("no such picture")); return 0; }
+            p.setAttached(Look.CHEVRON, java.nio.file.Files.readAllBytes(at));
+        } catch (java.io.IOException e) { c.getSource().sendFailure(Component.literal("unreadable")); return 0; }
+        c.getSource().sendSuccess(() -> Component.literal("ok"), false); return 1;
     }
     private static boolean may(CommandSourceStack s) { return !(s.getEntity() instanceof ServerPlayer p) || commander(p); }
     private Staff() { }
