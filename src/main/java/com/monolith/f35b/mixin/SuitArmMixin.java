@@ -23,7 +23,7 @@ public abstract class SuitArmMixin {
 
     private boolean monolith$sleeve(PoseStack ps, SubmitNodeCollector out, int light, boolean right) {
         var p = Minecraft.getInstance().player; Gear s = p == null ? null : Gear.suit(p);
-        if (s == null) return false;
+        if (s == null || s.vest()) return false;
         PlayerModel m = (PlayerModel) ((AvatarRenderer<?>) (Object) this).getModel();
         GearRenderer.hand(s, ps, out, light, right ? m.rightArm : m.leftArm, right);
         return true;
