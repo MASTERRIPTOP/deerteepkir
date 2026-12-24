@@ -48,6 +48,7 @@ loom {
 
 processResources {
     inputs.property 'version', project.version
+    exclude '**/an124*'                    // the Ruslan cannot be flown in the game yet: no use carrying it around
     filesMatching('fabric.mod.json') {
         expand 'version': project.version
     }

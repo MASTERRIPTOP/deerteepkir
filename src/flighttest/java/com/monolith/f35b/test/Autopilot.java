@@ -678,7 +678,7 @@ public class Autopilot implements ClientModInitializer {
     private void nations() {
         int n = 0;
         for (var k : com.monolith.f35b.physics.Fleet.ALL) {
-            if (k.arty) continue;
+            if (k.arty || k.ifv) continue;
             String id = k.id; int x = 20000 + 220 * n++;
             field(x, id, k.spec.cg);
             cmd("summon monolith_f35b:t90m " + (x + 30) + ".5 -59.05 -50.5"); waitTicks(20);
