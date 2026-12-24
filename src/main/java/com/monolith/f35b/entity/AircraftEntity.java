@@ -86,7 +86,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     public ModNetwork.AutoPlan plan() {
         int[] p = new int[auto.points.size() * 2];
         for (int i = 0; i < p.length; i++) p[i] = (int) Math.floor(auto.points.get(i / 2)[i % 2]);
-        return new ModNetwork.AutoPlan(getId(), auto.mode, auto.leg, auto.stage(), (int) auto.height, (float) auto.cx, (float) auto.cz, p);
+        return new ModNetwork.AutoPlan(getId(), auto.mode, auto.leg, auto.stage(), (int) auto.height, (float) auto.cx, (float) auto.cz, (float) st.vel.x, (float) st.vel.y, (float) st.vel.z, p);
     }
     public void plan(ModNetwork.AutoPlan p) {
         auto.points.clear();
@@ -156,7 +156,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
                 int[] p = new int[(w.length - 5) / 2 * 2];
                 for (int i = 0; i < p.length; i++) p[i] = Integer.parseInt(w[5 + i]);
                 st.vel = new V3(in.getDoubleOr("vx", 0), in.getDoubleOr("vy", 0), in.getDoubleOr("vz", 0)); st.engine = in.getDoubleOr("engine", 0); st.n1 = st.engine * 0.6;
-                plan(new ModNetwork.AutoPlan(0, Integer.parseInt(w[0]), Integer.parseInt(w[1]), 0, Integer.parseInt(w[2]), Float.parseFloat(w[3]), Float.parseFloat(w[4]), p));
+                plan(new ModNetwork.AutoPlan(0, Integer.parseInt(w[0]), Integer.parseInt(w[1]), 0, Integer.parseInt(w[2]), Float.parseFloat(w[3]), Float.parseFloat(w[4]), 0, 0, 0, p));
             }
         } catch (NumberFormatException ignored) { }
     }

@@ -191,3 +191,19 @@ plate_br5 armor 12 part_alloy=4 minecraft:brick=12 minecraft:diamond=1
 plate_br6 armor 16 part_alloy=6 minecraft:diamond=3 minecraft:netherite_ingot=1
 plate_special armor 30 part_alloy=10 part_board=6 minecraft:netherite_ingot=2 minecraft:nether_star=1
 plate_kit armor 5 minecraft:iron_ingot=6 minecraft:leather=2 minecraft:string=2
+suit_cn armor 9 minecraft:cyan_wool=4 minecraft:leather=2 minecraft:iron_ingot=10
+suit_de armor 9 minecraft:lime_wool=4 minecraft:leather=2 minecraft:iron_ingot=10
+suit_fr armor 9 minecraft:orange_wool=4 minecraft:leather=2 minecraft:iron_ingot=10
+suit_gb armor 9 minecraft:brown_wool=4 minecraft:leather=2 minecraft:iron_ingot=10
+suit_h_cn armor 5 minecraft:iron_ingot=4 minecraft:cyan_wool=1
+suit_h_de armor 5 minecraft:iron_ingot=4 minecraft:lime_wool=1
+suit_h_fr armor 5 minecraft:iron_ingot=4 minecraft:orange_wool=1
+suit_h_gb armor 5 minecraft:iron_ingot=4 minecraft:brown_wool=1
+suit_h_il armor 5 minecraft:iron_ingot=4 minecraft:gray_wool=1
+suit_h_ru armor 5 minecraft:iron_ingot=4 minecraft:green_wool=1
+suit_h_ua armor 5 minecraft:iron_ingot=4 minecraft:light_gray_wool=1
+suit_h_us armor 5 minecraft:iron_ingot=4 minecraft:yellow_wool=1
+suit_il armor 9 minecraft:gray_wool=4 minecraft:leather=2 minecraft:iron_ingot=10
+suit_ru armor 9 minecraft:green_wool=4 minecraft:leather=2 minecraft:iron_ingot=10
+suit_ua armor 9 minecraft:light_gray_wool=4 minecraft:leather=2 minecraft:iron_ingot=10
+suit_us armor 9 minecraft:yellow_wool=4 minecraft:leather=2 minecraft:iron_ingot=10

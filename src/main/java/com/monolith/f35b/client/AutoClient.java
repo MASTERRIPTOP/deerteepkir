@@ -22,7 +22,10 @@ public final class AutoClient {
     public static void init() {
         ClientPlayNetworking.registerGlobalReceiver(ModNetwork.AutoPlan.TYPE, (p, ctx) -> {
             var l = ctx.client().level;
-            if (l != null && l.getEntity(p.id()) instanceof AircraftEntity jet) { jet.plan(p); leg = jet.auto.leg; height = (int) jet.auto.height; }
+            if (l != null && l.getEntity(p.id()) instanceof AircraftEntity jet) {
+                jet.plan(p); leg = jet.auto.leg; height = (int) jet.auto.height;
+                if (!jet.st.onGround) jet.st.vel = new V3(p.vx(), p.vy(), p.vz());           // what can be seen from outside is slower than what the wing feels
+            }
         });
     }
 

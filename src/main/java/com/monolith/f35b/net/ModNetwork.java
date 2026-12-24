@@ -276,11 +276,11 @@ public final class ModNetwork {
     /** The terminal: an order from {@link com.monolith.f35b.entity.Fleet} for some drones, with a route when it needs one. */
     /** The use key on a machine: which one, and where the player looks. */
     /** The plan of an autopilot, whichever way it is handed over. */
-    public record AutoPlan(int id, int mode, int leg, int stage, int height, float cx, float cz, int[] points) implements CustomPacketPayload {
+    public record AutoPlan(int id, int mode, int leg, int stage, int height, float cx, float cz, float vx, float vy, float vz, int[] points) implements CustomPacketPayload {
         public static final Type<AutoPlan> TYPE = new Type<>(MonolithF35B.id("auto_plan"));
         public static final StreamCodec<RegistryFriendlyByteBuf, AutoPlan> CODEC = StreamCodec.of(
-                (b, p) -> { b.writeVarInt(p.id); b.writeByte(p.mode); b.writeByte(p.leg); b.writeByte(p.stage); b.writeVarInt(p.height); b.writeFloat(p.cx); b.writeFloat(p.cz); b.writeVarIntArray(p.points); },
-                b -> new AutoPlan(b.readVarInt(), b.readByte(), b.readByte(), b.readByte(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readVarIntArray(128)));
+                (b, p) -> { b.writeVarInt(p.id); b.writeByte(p.mode); b.writeByte(p.leg); b.writeByte(p.stage); b.writeVarInt(p.height); b.writeFloat(p.cx); b.writeFloat(p.cz); b.writeFloat(p.vx); b.writeFloat(p.vy); b.writeFloat(p.vz); b.writeVarIntArray(p.points); },
+                b -> new AutoPlan(b.readVarInt(), b.readByte(), b.readByte(), b.readByte(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readVarIntArray(128)));
         @Override public Type<AutoPlan> type() { return TYPE; }
     }
     /** How full the tank is, a share of one. */

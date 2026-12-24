@@ -57,6 +57,7 @@ for sg,d in SIDES:
     main_gear(sg,d,3.55,25.2,-5.6,R=.64,w=.23,foot=3.62,r=.22,rows=2,pitch=2.7,twin=.62,brace=1.2)
     for n,z in (("wheelA_"+d,25.25-1.35),("wheelB_"+d,25.25+1.35)): wheel(n,sg*3.62,z,.64,.23)
 CUT.append((2.70,0.,22.9-M.CG_S,4.55,1.30,27.6-M.CG_S,("fairing_*","fairing_r"))); CUT.append((-4.55,0.,22.9-M.CG_S,-2.70,1.30,27.6-M.CG_S,("fairing_*","fairing_l")))
+CUT.append((-2.76,M.WL-5.62,9.0-M.CG_S,2.76,M.WL-1.0,36.6-M.CG_S,("fairing_l","fairing_r")))            # nothing of them inside the hold
 MK=Marks(); s=us_grey((92,98,106)); MK.add(s,"top",(19.6,28.0),4.4,parts=("wing_l",)); MK.add(s,"bottom",(19.6,28.0),4.4,parts=("wing_r",)); MK.add(s,"side",(34.2,-1.7),2.6,parts=("body",)); MK.add(text("U.S. AIR FORCE",(78,84,92)),"side",(12.4,-1.25),6.6,parts=("body",)); MK.add(text("MONOLITH",(236,214,120)),"side",(46.6,7.4),4.2,kinds=("fin",)); MK.add(text("90534",(78,84,92)),"side",(45.6,4.6),2.0,kinds=("fin",)); MK.add(flag(((184,34,46),(238,238,238),(184,34,46),(238,238,238),(184,34,46),(238,238,238),(184,34,46))),"side",(44.9,3.3),1.5,kinds=("fin",)); MK.add(monolith((196,40,44)),"side",(8.4,-1.5),1.3,parts=("body",))
 def after(c,g,k,X,Y,Z,ax,Ny,U,V,px):
     p=g["part"]

@@ -2189,10 +2189,9 @@ public class Autopilot implements ClientModInitializer {
             hold(o -> o.keyRight); waitTicks(10); release(o -> o.keyRight); check(get(m -> F35BClient.localJet != null && !F35BClient.localJet.auto.on()), "the stick takes over"); level(40); eject("c17");
         });
         each("c17 landing", () -> {
-            sweep(); calm(); cmd("tp @a 90400 45 3700"); waitTicks(60); int j = put("c17", 90400.5, 45, 3700, NORTH, new V3(0, 0, -125)); server(l -> { var a = (AircraftEntity) l.getEntity(j); a.st.engine = 1; a.st.n1 = 0.6; a.st.gear = 0; l.players().get(0).startRiding(a); return 0; }); waitTicks(3);
-            run(m -> { var t = new java.util.ArrayList<int[]>(); t.add(new int[]{90400, 200, 100}); com.monolith.f35b.client.AutoClient.engage(F35BClient.localJet, com.monolith.f35b.physics.AutoFlight.LAND, t, 100); }); view(CameraType.THIRD_PERSON_BACK);
+            sweep(); calm(); cmd("tp @a 90400 45 3700"); waitTicks(60); int j = srv(l -> { var a = (AircraftEntity) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(MonolithF35B.id("c17")).create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND); a.setPos(90400.5, 45, 3700); a.st.pos = new V3(90400.5, 45, 3700); a.st.q = NORTH; a.st.vel = new V3(0, 0, -125); a.st.engine = 1; a.st.n1 = 0.6; a.st.gear = 0; a.plan(new com.monolith.f35b.net.ModNetwork.AutoPlan(0, 3, 0, 0, 100, 0, -1, 0, 0, 0, new int[]{90400, 200})); l.addFreshEntity(a); l.players().get(0).startRiding(a); return a.getId(); }); waitTicks(3); say("land start " + seat()); view(CameraType.THIRD_PERSON_BACK);
             boolean g = false;
-            for (int i = 0; i < 130; i++) { waitTicks(20); if (i % 4 == 0) say("land " + i + " " + seat()); if (i % 14 == 9 && i < 60) shot("c17_land" + i); int ph = get(m -> F35BClient.localJet == null ? -1 : F35BClient.localJet.auto.phase); if (ph == 7 && !g) { g = true; shot("c17_land_flare"); } if (ph < 1) break; }
+            for (int i = 0; i < 130; i++) { waitTicks(20); if (i % 3 == 0) say("land " + i + " " + seat() + " z" + get(m -> F35BClient.localJet == null ? 0 : (int) F35BClient.localJet.getZ())); if (i % 14 == 9 && i < 60) shot("c17_land" + i); int ph = get(m -> F35BClient.localJet == null ? -1 : F35BClient.localJet.auto.phase); if (ph == 7 && !g) { g = true; shot("c17_land_flare"); } if (ph < 1) break; }
             waitTicks(20); shot("c17_landed"); say("landed " + seat() + " " + air(j)); check(get(m -> F35BClient.localJet != null && F35BClient.localJet.st.onGround && F35BClient.localJet.st.vel.len() < 1.5 && F35BClient.localJet.st.damage < 0.01), "landed by itself in one piece");
         });
         each("su57 autopilot", () -> {
@@ -2210,7 +2209,7 @@ public class Autopilot implements ClientModInitializer {
             hold(o -> o.keyUp); rig("road", 330); double road = get(m -> RigClient.rig.st.forwardSpeed() * 3.6); rig("on", 200); waitTicks(220); double dirt = get(m -> RigClient.rig.st.forwardSpeed() * 3.6); shot("isk_5_dirt"); release(o -> o.keyUp);
             say(String.format(Locale.ROOT, "iskander road %.1f km/h dirt %.1f km/h, tank %.4f", road, dirt, get(m -> RigClient.rig.solid().fuel.left()))); check(road > 55 && road < 73, "70 km/h on the road"); check(dirt > 32 && dirt < 43, "40 km/h on the dirt");
             hold(o -> o.keyJump); rig("brake", 80); release(o -> o.keyJump); tap(KeyBinds.VTOL); rig("raise", 90); shot("isk_6_rising"); rig("raise", 330); shot("isk_7_up"); int z = get(m -> (int) RigClient.rig.getZ());
-            mapShot("iskander", 91000, z - 420, 1); rig("first", 30); shot("isk_8_first"); rig("fly", 100); shot("isk_9_hit"); check(get(m -> RigClient.rig.ammo) == 1, "one missile left"); mapShot("iskander2", 91030, z - 420, 1); rig("second", 40); check(get(m -> RigClient.rig.ammo) == 0, "both are gone"); climbOut("iskander");
+            run(m -> com.monolith.f35b.client.MapClient.open(m)); waitTicks(8); run(m -> com.monolith.f35b.client.MapClient.BOARD.add(91000, z - 420)); waitTicks(4); shot("iskander_map"); run(m -> { com.monolith.f35b.client.MapClient.BOARD.fire(false); m.screen.onClose(); }); rig("first", 30); shot("isk_8_first"); rig("fly", 100); shot("isk_9_hit"); check(get(m -> RigClient.rig.ammo) == 1, "one missile left"); mapShot("iskander2", 91030, z - 420, 1); rig("second", 40); check(get(m -> RigClient.rig.ammo) == 0, "both are gone"); climbOut("iskander");
         });
     }
     /** Ores, the pump, the refinery, canisters and an empty tank. */
@@ -2223,7 +2222,7 @@ public class Autopilot implements ClientModInitializer {
             check(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE).isCorrectToolForDrops(O.get("titanium_ore") instanceof net.minecraft.world.item.BlockItem q ? q.getBlock().defaultBlockState() : null), "iron digs titanium");
             check(!new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_PICKAXE).isCorrectToolForDrops(com.monolith.f35b.oil.Oil.BLOCKS.get("titanium_ore").defaultBlockState()), "stone does not");
             cmd("fill 92040 -60 -8 92060 -40 12 stone"); waitTicks(5);
-            for (String f : new String[]{"oil_rock", "bauxite_ore", "titanium_ore", "tungsten_ore"}) { cmd("place feature monolith_f35b:" + f + " 92050 -50 2"); waitTicks(4); int n = srv(l -> { int c = 0; for (var p : net.minecraft.core.BlockPos.betweenClosed(92040, -60, -8, 92060, -40, 12)) if (l.getBlockState(p).is(com.monolith.f35b.oil.Oil.BLOCKS.get(f))) c++; return c; }); say("vein " + f + " " + n); check(n > 0, "a vein of " + f + " can grow"); }
+            for (String f : new String[]{"bauxite_ore", "titanium_ore", "tungsten_ore", "oil_rock"}) { for (int k = 0; k < 6; k++) cmd("place feature monolith_f35b:" + f + " " + (92045 + k * 2) + " -50 " + (k * 2 - 4)); waitTicks(4); int n = srv(l -> { int c = 0; for (var p : net.minecraft.core.BlockPos.betweenClosed(92040, -60, -8, 92060, -40, 12)) if (l.getBlockState(p).is(com.monolith.f35b.oil.Oil.BLOCKS.get(f))) c++; return c; }); say("vein " + f + " " + n); check(n > 0, "a vein of " + f + " can grow"); }
             check(srv(l -> { var g = l.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME).getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS).value().getGenerationSettings().features(); int c = 0; for (var h : g) for (var q : h) if (q.unwrapKey().map(k -> k.identifier().getNamespace().equals("monolith_f35b")).orElse(false)) c++; return c; }) == 5, "the plains know all five");
             for (String r : new String[]{"titanium_ingot_from_smelting_raw_titanium", "aluminium_ingot_from_blasting_raw_bauxite", "can_empty", "oil_probe"}) check(srv(l -> l.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, com.monolith.f35b.MonolithF35B.id(r))).isPresent()), "recipe " + r);
         });
@@ -2236,7 +2235,7 @@ public class Autopilot implements ClientModInitializer {
             waitTicks(120); check(srv(l -> p.stock(0)) > 0, "oil comes up: " + srv(l -> p.stock(0)));
             cmd("clear @a"); cmd("item replace entity @a hotbar.0 with monolith_f35b:can_empty 4"); waitTicks(5); var c = get(m -> m.level.getEntity(p.getId())); run(m -> m.gameMode.interact(m.player, c, InteractionHand.MAIN_HAND)); waitTicks(5);
             check(srv(l -> l.players().get(0).getInventory().countItem(O.get("can_oil"))) == 1, "a canister of oil");
-            cmd("tp @a 92112.5 -60 6 180 20"); cmd("item replace entity @a hotbar.0 with monolith_f35b:refinery"); waitTicks(10); hold(o -> o.keyUse); waitTicks(2); release(o -> o.keyUse); waitTicks(20);
+            cmd("tp @a 92112.5 -60 6 180 35"); cmd("item replace entity @a hotbar.0 with monolith_f35b:refinery"); waitTicks(10); hold(o -> o.keyUse); waitTicks(2); release(o -> o.keyUse); waitTicks(20);
             var r = srv(l -> l.getEntitiesOfClass(com.monolith.f35b.oil.PlantEntity.class, l.players().get(0).getBoundingBox().inflate(14), q -> q.refinery()).stream().findFirst().orElse(null)); check(r != null, "the refinery stands"); if (r == null) return;
             server(l -> { r.stock(0, 20); r.stock(1, 30); r.stock(2, 44); r.stock(3, 12); return 0; }); run(m -> m.options.hideGui = true); at(92117, -57, 7, r.getX(), -58, r.getZ()); waitTicks(20); shot("oil_4_refinery"); at(92106, -55, 9, 92106, -58, 0); shot("oil_5_both"); run(m -> m.options.hideGui = false);
             waitTicks(110); check(srv(l -> r.stock(2)) > 44, "it makes diesel: " + srv(l -> r.stock(0) + " " + r.stock(1) + " " + r.stock(2) + " " + r.stock(3)));
@@ -2288,7 +2287,7 @@ public class Autopilot implements ClientModInitializer {
         run(m -> desk(m).order(1)); waitTicks(6);
         check(srv(l -> l.getEntity(shop.getId()) instanceof com.monolith.f35b.entity.FactoryEntity f && f.getEntityData() != null) && get(m -> com.monolith.f35b.client.FactoryScreen.jobs.isEmpty()), "without material there is no order");
         cmd("setblock 70004 -60 3 chest"); String C = "item replace block 70004 -60 3 container.";
-        cmd(C + "0 with iron_block 12"); cmd(C + "1 with coal 20"); cmd(C + "2 with copper_ingot 20"); cmd(C + "3 with piston 4"); cmd(C + "4 with redstone 8"); cmd(C + "5 with gold_ingot 3"); cmd(C + "6 with diamond 2"); cmd(C + "7 with monolith_f35b:part_steel 4");
+        cmd(C + "0 with iron_block 12"); cmd(C + "1 with coal 20"); cmd(C + "2 with copper_ingot 20"); cmd(C + "3 with piston 4"); cmd(C + "4 with redstone 8"); cmd(C + "5 with gold_ingot 3"); cmd(C + "6 with diamond 2"); cmd(C + "8 with monolith_f35b:tungsten_ingot 2"); cmd(C + "9 with monolith_f35b:aluminium_ingot 2"); cmd(C + "7 with monolith_f35b:part_steel 4");
         waitTicks(14); shot("fab_5_ready");
         String had = stock(); say("before " + had);
         run(m -> desk(m).order(1)); waitTicks(16); String paid = stock(); say("ordered " + paid + pockets());
@@ -2304,7 +2303,7 @@ public class Autopilot implements ClientModInitializer {
         for (int i = 0; i < 30 && !pockets().contains("t34"); i++) waitTicks(20);
         run(m -> m.options.hideGui = false); shot("fab_10_done");
         check(pockets().contains("t34"), "the tank is in the pocket:" + pockets()); w = worth();
-        check(w[0] == 12 * 9 - 10 * 3 - 8 - 8 && w[1] == 20 - 10 && w[2] == 0 && w[3] == 1, "the price is right: iron " + w[0] + " coal " + w[1] + " plates " + w[2] + " diamonds " + w[3]);
+        check(w[0] == 12 * 9 - 10 * 3 - 6 - 6 && w[1] == 20 - 10 && w[2] == 0 && w[3] == 2, "the price is right: iron " + w[0] + " coal " + w[1] + " plates " + w[2] + " diamonds " + w[3]);
         // night, and a walk into the wall of it
         cmd("time set midnight"); cmd("gamemode creative @a"); open.run(); run(m -> { desk(m).choose("ka52"); desk(m).order(1); }); waitTicks(26); shut(); run(m -> m.options.hideGui = true); at(70002.8, -58, 6.8, 70000.5, -58.8, 2); shot("fab_11_night"); run(m -> m.options.hideGui = false);
         cmd("time set noon"); cmd("gamemode survival @a"); cmd("clear @a"); cmd("tp @a 70000.5 -60 6.5 180 20"); waitTicks(60);

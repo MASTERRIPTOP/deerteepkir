@@ -137,7 +137,7 @@ public final class Rig {
     /** 9P78-1, the Iskander: two missiles under roof doors, 42 tonnes, 70 km/h on a road and 40 off it, a thousand kilometres on one filling, a crew of three. */
     public static final Spec ISKANDER = new Spec("iskander", 42000, 13, 1.55, 1.16, 0.66,
             new double[]{-4.60, -2.40, 1.50, 3.70}, new double[]{1, 0.70, 0, 0}, false,
-            70, 368e3, 6.45, 6.45, 1.52, 3.2, 32, 7.0, new double[]{0, 1.90, 5.75, 0, 10, 0, 90},
+            70, 640e3, 6.45, 6.45, 1.52, 3.2, 32, 7.0, new double[]{0, 1.90, 5.75, 0, 10, 0, 90},
             new V3(-0.80, 2.62, -5.20), new V3(0, 7.6, 0), new V3(-0.80, 3.60, -5.30), false, new V3[]{new V3(-0.53, 2.30, -2.10), new V3(0.53, 2.30, -2.10)}, 40);
     public static final Spec[] BONUS = {SMERCH, PATRIOT, KLYATVA, ISKANDER};
     static {
@@ -206,7 +206,7 @@ public final class Rig {
             pull = drive * Math.min(0.6 * k.mass * G, k.power / Math.max(speed, 1.5)) * (s.shift > 0 ? 0.2 : 1) * clamp((top - speed) / 1.0, 0, 1);
         }
         boolean pivoting = k.tracked && drive == 0 && !c.brake && turn != 0;
-        hold = c.brake || s.jack > 0.02 ? 0.75 : opposing ? 0.6 : drive == 0 && !pivoting ? (c.free ? 0.01 : speed < 0.7 ? 0.7 : 0.035) : 0;
+        hold = c.brake || s.jack > 0.02 ? 0.75 : opposing ? 0.6 : drive > 0 && s.rough && k.dirt > 0 && speed > k.dirt + 0.3 ? 0.05 : drive == 0 && !pivoting ? (c.free ? 0.01 : speed < 0.7 ? 0.7 : 0.035) : 0;
 
         V3 force = new V3(0, -k.mass * G, 0).add(f.mul(-k.mass / 15000 * (v * speed * 5.5 + v * 60))), torque = V3.ZERO;
         double load = 0, mus = 0, softs = 0, stand = clamp((up.y - 0.1) / 0.3, 0, 1);
