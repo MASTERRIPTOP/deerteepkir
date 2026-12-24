@@ -1,6 +1,6 @@
 name: build
 on: [push, workflow_dispatch]
-permissions: { contents: read }
+permissions: { contents: write }
 env: { MSG: "${{ github.event.head_commit.message }}" }
 jobs:
   build:
@@ -18,16 +18,20 @@ jobs:
         run: |
           python3 - <<'P' >> $GITHUB_OUTPUT
           import os, json
-          full = ["tank,heli,truck", "ifv,raskol,rig", "drone", "uav", "garrison", "mi24", "td,cent", "pvo", "verdict", "jets", "f35", "phys", "civil,reb", "lun,pickup", "convoy", "fleet", "arty", "crew", "bonus"]
+          full = ["tank,heli,truck", "ifv,raskol,rig", "drone", "uav", "garrison", "mi24", "td,cent", "pvo", "verdict", "jets", "f35", "phys", "civil,reb", "lun,pickup", "convoy", "fleet", "arty", "crew", "bjets1", "bjets2", "bheavy", "bheli", "bland", "bnavy"]
           msg = os.environ["MSG"]
           tags = [t for g in full for t in g.split(",") if "[%s]" % t in msg]
+          if "[bonus]" in msg: tags += [g for g in full if g[0] == "b"]
           print("groups=" + json.dumps(full if "[fly]" in msg else tags))
           P
       - name: Build
         run: for i in 1 2 3; do gradle build --stacktrace && exit 0; sleep 25; done; exit 1
-      # kept for a day only and never put into Releases
-      - uses: actions/upload-artifact@v4
-        with: { name: jar, path: "build/libs/*[!s].jar", retention-days: 1, compression-level: 0 }
+      # sealed: only the holder of the private key can open it
+      - name: Keep the sealed jar
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          gh release view dev >/dev/null 2>&1 || gh release create dev --prerelease --target "$GITHUB_SHA" --title dev --notes "Sealed test files."
+          openssl cms -encrypt -binary -stream -aes256 -outform DER -in $(ls build/libs/*.jar | grep -v sources | head -1) -out jar.bin .github/build.pem && gh release upload dev jar.bin --clobber
   fly:
     needs: build
     if: needs.build.outputs.groups != '[]'
@@ -55,6 +59,8 @@ jobs:
           mkdir -p ev; cp game.log ev/ || true
           find build/flighttest \( -path '*screenshots*' -name '*.png' -o -name latest.log -o -name 'crash-*.txt' \) -exec cp {} ev/ \; 2>/dev/null || true
           echo "N=$(echo $TEST_ONLY | tr , -)" >> $GITHUB_ENV
-      - uses: actions/upload-artifact@v4
+      - name: Keep the sealed evidence
         if: always()
-        with: { name: "evidence-${{ env.N }}", path: ev, retention-days: 1 }
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-$N.bin .github/build.pem && gh release upload dev ev-$N.bin --clobber
