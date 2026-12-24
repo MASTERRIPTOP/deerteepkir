@@ -1,7 +1,6 @@
 package com.monolith.f35b.mixin;
 
 import com.monolith.f35b.client.suit.PackLayer;
-import com.monolith.f35b.suit.Gears;
 import net.minecraft.client.renderer.entity.EntityRendererProvider;
 import net.minecraft.client.renderer.entity.LivingEntityRenderer;
 import net.minecraft.client.renderer.entity.player.AvatarRenderer;
@@ -22,5 +21,5 @@ public abstract class PackLayerMixin extends LivingEntityRenderer {
     private void monolith$layer(EntityRendererProvider.Context c, boolean slim, CallbackInfo ci) { addLayer(new PackLayer((AvatarRenderer) (Object) this)); }
 
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("TAIL"))
-    private void monolith$pack(Avatar who, AvatarRenderState s, float part, CallbackInfo ci) { ((PackLayer.Packed) s).monolith$pack(who.getAttached(Gears.PACK)); ((PackLayer.Packed) s).monolith$look(who.getAttached(com.monolith.f35b.suit.Look.TYPE)); }
+    private void monolith$pack(Avatar who, AvatarRenderState s, float part, CallbackInfo ci) { ((com.monolith.f35b.client.suit.Worn.Has) s).monolith$worn(com.monolith.f35b.client.suit.Worn.of(who)); }
 }

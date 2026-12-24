@@ -39,14 +39,18 @@ public class LookScreen extends Screen {
             addRenderableWidget(Button.builder(Component.empty(), b -> choose(look.flag(f))).bounds(x + i % 8 * (CELL + 1), y + i / 8 * 20, CELL, 19).tooltip(Tooltip.create(t("flag_" + f))).build());
         }
         cycle(x, y + 42, Look.CAMOS.indexOf(look.camo()), Look.CAMOS.size(), i -> look.camo(Look.CAMOS.get(i)));
-        cycle(x, y + 62, look.rank(), Look.RANKS + 1, i -> look.rank(i));
-        cycle(x, y + 82, look.band(), Look.BANDS + 1, i -> look.band(i));
+        if (boss()) put(x + 112, y + 82, 87, t("ranks"), () -> ClientPlayNetworking.send(new ModNetwork.SuitAct(Gears.ROSTER)));
+        cycle(x, y + 62, look.band(), Look.BANDS + 1, i -> look.band(i));
         String[] at = {"shoulders", "chest", "back"};
-        for (int i = 0; i < 3; i++) { int bit = 1 << i; put(x + i * 67, y + 102, 65, t((look.places() & bit) != 0 ? "on" : "off", t(at[i])), () -> choose(look.places(look.places() ^ bit))); }
+        for (int i = 0; i < 2; i++) { int bit = 1 << i; put(x + i * 67, y + 102, 65, t((look.places() & bit) != 0 ? "on" : "off", t(at[i])), () -> choose(look.places(look.places() ^ bit))); }
+        boolean own = minecraft.player.hasAttached(Look.CHEVRON); int p = look.places(), b = p & ~12;                       // the back: flag, own chevron, nothing
+        put(x + 134, y + 102, 65, t((p & 12) == 0 ? "off" : "on", t(own && (p & 8) != 0 ? "back_own" : "back")), () -> choose(look.places((p & 12) == 0 ? b | 4 : own && (p & 8) == 0 ? b | 12 : b)));
         put(x, y + 122, 99, t(look.flag().equals(Look.NONE) ? "flag_back" : "flag_none"), () -> choose(look.flag(look.flag().equals(Look.NONE) ? "" : Look.NONE)));
         if (minecraft.player.hasInfiniteMaterials()) put(x + 101, y + 122, 98, t("dress"), () -> { choose(look); ClientPlayNetworking.send(new ModNetwork.SuitAct(Gears.DRESS)); });
-        put(x, y + 146, 199, t("done"), this::onClose);
+        put(x, y + 146, 99, t("chevron_open"), () -> { if (!sent) choose(look); minecraft.setScreen(new ChevronScreen(this)); });
+        put(x + 101, y + 146, 98, t("done"), this::onClose);
     }
+    private boolean boss() { return Boolean.TRUE.equals(minecraft.player.getAttached(Look.BOSS)); }
     private void put(int x, int y, int w, Component c, Runnable r) { addRenderableWidget(Button.builder(c, b -> r.run()).bounds(x, y, w, 19).build()); }
     private void cycle(int x, int y, int now, int n, IntFunction<Look> set) { put(x, y, 20, Component.literal("<"), () -> choose(set.apply((now + n - 1) % n))); put(x + 179, y, 20, Component.literal(">"), () -> choose(set.apply((now + 1) % n))); }
 
@@ -62,9 +66,11 @@ public class LookScreen extends Screen {
             g.blit(RenderPipelines.GUI_TEXTURED, Marks.SHEET, fx + 2, fy + 9 - h, i % 8 * 12 + 1f, i / 8 * 9 + 1f, 20, h * 2, 10, h, Marks.SW, Marks.SH);
         }
         row(g, x, y + 42, t("camo", t("camo_" + (look.camo().isEmpty() ? "own" : look.camo()))));
-        row(g, x, y + 62, t("rank", t("rank_" + look.rank())));
-        if (look.rank() > 0) g.blit(RenderPipelines.GUI_TEXTURED, Marks.SHEET, x + 164, y + 65, (look.rank() - 1) * 8f, 24f, 11, 13, 7, 8, Marks.SW, Marks.SH);
-        row(g, x, y + 82, t("band", t("band_" + look.band())));
+        int r = Look.rank(minecraft.player);                                                         // given by the commander, only shown here
+        g.fill(x, y + 82, x + (boss() ? 110 : 199), y + 101, 0x90101312);
+        if (r > 0) g.blit(RenderPipelines.GUI_TEXTURED, Marks.SHEET, x + 3, y + 85, (r - 1) * 8f, 24f, 11, 13, 7, 8, Marks.SW, Marks.SH);
+        g.drawString(font, boss() ? t("rank_" + r) : t("rank", t("rank_" + r)), x + 19, y + 88, 0xFFFFFFFF);
+        row(g, x, y + 62, t("band", t("band_" + look.band())));
         g.fill(l, y, l + 104, y + 165, 0x90101312);
         InventoryScreen.renderEntityInInventoryFollowsMouse(g, l + 2, y + 2, l + 102, y + 163, 68, .0625f, mx, my, minecraft.player);
     }

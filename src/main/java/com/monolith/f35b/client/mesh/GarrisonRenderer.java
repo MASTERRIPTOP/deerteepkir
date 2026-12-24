@@ -22,13 +22,13 @@ public class GarrisonRenderer extends EntityRenderer<GarrisonEntity, GarrisonRen
     private ObjMesh mesh;
 
     public GarrisonRenderer(EntityRendererProvider.Context c) { super(c); shadowRadius = 0.8f; }
-    public static class State extends EntityRenderState { public float yaw, time, drop; public boolean hostile; }
+    public static class State extends EntityRenderState { public float yaw, time, drop; public boolean hostile; public int flag; }
 
     @Override public State createRenderState() { return new State(); }
     @Override
     public void extractRenderState(GarrisonEntity e, State s, float pt) {
         super.extractRenderState(e, s, pt);
-        s.yaw = e.getYRot(); s.time = e.tickCount + pt; s.hostile = e.hostile();
+        s.yaw = e.getYRot(); s.time = e.tickCount + pt; s.hostile = e.hostile(); s.flag = com.monolith.f35b.suit.Look.FLAGS.indexOf(e.flag());
         if (e.tickCount % 40 == 1 || e.room < 0) {                         // indoors the pole ends under the ceiling
             e.room = 4.5f;
             for (int i = 1; i <= 4; i++) if (!e.level().getBlockState(e.blockPosition().above(i)).getCollisionShape(e.level(), e.blockPosition().above(i)).isEmpty()) { e.room = i - 0.05f; break; }
@@ -54,12 +54,13 @@ public class GarrisonRenderer extends EntityRenderer<GarrisonEntity, GarrisonRen
                         .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, base.nrm[i * 3], base.nrm[i * 3 + 1], base.nrm[i * 3 + 2]);
             }
         });
-        float t = s.time * 0.19f, r = s.hostile ? 0.92f : 0.36f, g = s.hostile ? 0.24f : 0.62f, b = s.hostile ? 0.20f : 0.98f;
-        out.submitCustomGeometry(ps, rt, (p, buf) -> {
+        int f = s.flag, rows = f < 0 ? 0 : com.monolith.f35b.client.suit.Marks.ROWS[f];                // the country of the men below
+        float t = s.time * 0.19f, r = f >= 0 ? 1 : s.hostile ? 0.92f : 0.36f, g = f >= 0 ? 1 : s.hostile ? 0.24f : 0.62f, b = f >= 0 ? 1 : s.hostile ? 0.20f : 0.98f;
+        out.submitCustomGeometry(ps, f < 0 ? rt : RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Marks.SHEET), (p, buf) -> {
             for (int i = 0, n = cloth.pos.length / 3; i < n; i++) {
                 float x = cloth.pos[i * 3], y = cloth.pos[i * 3 + 1], a = x * 4.4f - t + y * 0.6f, k = 0.15f * Math.min(1, x * 0.9f);
                 float z = cloth.pos[i * 3 + 2] + k * Mth.sin(a), slope = 4.4f * k * Mth.cos(a), side = cloth.nrm[i * 3 + 2] > 0 ? 1 : -1, l = Mth.sqrt(1 + slope * slope);
-                buf.addVertex(p, x * (1 - 0.03f * Math.abs(slope)), y - drop - 0.05f * x * x, z).setColor(r, g, b, 1f).setUv(cloth.uv[i * 2], cloth.uv[i * 2 + 1])
+                buf.addVertex(p, x * (1 - 0.03f * Math.abs(slope)), y - drop - 0.05f * x * x, z).setColor(r, g, b, 1f).setUv(f < 0 ? cloth.uv[i * 2] : (f % 8 * 12 + 1.02f + (x - 0.03f) / 1.62f * 9.96f) / com.monolith.f35b.client.suit.Marks.SW, f < 0 ? cloth.uv[i * 2 + 1] : (f / 8 * 9 + 1.02f + (4.12f - y) / 1.02f * (rows - 0.04f)) / com.monolith.f35b.client.suit.Marks.SH)
                         .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, -slope / l * side, 0.35f, side / l);
             }
         });

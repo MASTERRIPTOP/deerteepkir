@@ -1,6 +1,7 @@
 package com.monolith.f35b.entity;
 
 import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.suit.Look;
 import com.monolith.f35b.item.EwItem;
 import com.monolith.f35b.physics.V3;
 import net.minecraft.core.BlockPos;
@@ -118,6 +119,27 @@ public class SoldierEntity extends PathfinderMob {
         special = role == TANK_HUNTER ? new ItemStack(MonolithF35B.JAVELIN_ITEM) : role == AIR_DEFENCE ? new ItemStack(MonolithF35B.IGLA_ITEM) : role == JAMMER ? new ItemStack(MonolithF35B.EWGUN_ITEM) : ItemStack.EMPTY;
         setDropChance(EquipmentSlot.MAINHAND, 0);
         take(gun);
+        if (level() instanceof ServerLevel l) dress(colours(l));
+    }
+
+    /** The colours of the flag he serves, or of the player whose man he is. */
+    private Look colours(ServerLevel l) {
+        if (home != null && l.getEntity(home) instanceof GarrisonEntity g) return g.look();
+        if (Sides.ENEMY.equals(side)) return Look.RAIDERS;
+        if (side != null) for (Player p : l.getServer().getPlayerList().getPlayers()) if (side.equals(Sides.player(p))) return p.getAttachedOrElse(Look.TYPE, Look.PLAIN);
+        Look had = getAttached(Look.TYPE); return had == null ? Look.PLAIN : had;
+    }
+    /** Helmet, vest, uniform, boots, for the heavy trades a pack. Only the looks: how much a soldier stands has nothing to do with it. */
+    private void dress(Look l) {
+        String n = l.flag().equals(Look.NONE) ? "us" : l.army();
+        setAttached(Look.TYPE, l); setAttached(Look.RANK, new int[]{1, 2, 3, 4, 3, 5, 3}[role]);
+        setAttached(com.monolith.f35b.suit.Gears.PACK, role == RIFLE || role == SNIPER ? null : n);
+        wear(EquipmentSlot.HEAD, "suit_h_" + n); wear(EquipmentSlot.CHEST, "suit_" + n); wear(EquipmentSlot.LEGS, "suit_l_" + n); wear(EquipmentSlot.FEET, "suit_b_" + n);
+    }
+    private void wear(EquipmentSlot at, String id) {
+        ItemStack i = new ItemStack(com.monolith.f35b.suit.Gear.ALL.get(id).item);
+        i.set(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
+        setItemSlot(at, i); setDropChance(at, 0);
     }
 
     private static final String[] OURS = {"Boris", "Volk", "Sanya_PRO", "Tixiy", "KotBoris", "Dimon4ik", "Zubr", "Grom", "Lis_iz_lesa", "Medved", "Shustriy", "Kirpich", "Bublik", "Kapitan", "Pixel", "Sokol"},
@@ -161,7 +183,7 @@ public class SoldierEntity extends PathfinderMob {
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
-        if (!equipped) equip();
+        if (!equipped) equip(); else if ((tickCount + getId()) % 60 == 0) { Look l = colours(sl); if (!l.equals(getAttached(Look.TYPE))) dress(l); }
         if (getVehicle() instanceof MonolithVehicle) { enemy = null; return; }     // the vehicle does the shooting
         if (cooldown > 0) cooldown--;
         Entity h = home == null ? null : sl.getEntity(home);

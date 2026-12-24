@@ -33,6 +33,7 @@ public final class Visor {
         for (Gear g : Gear.ALL.values()) ArmorRenderer.register(new GearRenderer(g), g.item);
         ClientPlayNetworking.registerGlobalReceiver(ModNetwork.SuitState.TYPE, (p, c) -> cloak = p);
         net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((d, c) -> d.register(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("soldier").executes(x -> { call = true; return 1; })));
+        ClientPlayNetworking.registerGlobalReceiver(ModNetwork.Roster.TYPE, (r, c) -> { var mc = c.client(); if (mc.screen instanceof RosterScreen s) s.update(r.men()); else if (mc.screen instanceof LookScreen s) mc.setScreen(new RosterScreen(s, r.men())); });
         ClientTickEvents.END_CLIENT_TICK.register(Visor::tick);
         HudElementRegistry.addFirst(MonolithF35B.id("suit_visor"), Visor::tint);
         HudElementRegistry.addLast(MonolithF35B.id("suit_hud"), Visor::hud);
