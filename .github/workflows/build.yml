@@ -19,7 +19,7 @@ jobs:
           python3 - <<'P' >> $GITHUB_OUTPUT
           import os, json
           full = ["tank,heli,truck", "ifv,raskol,rig", "drone", "uav", "garrison", "mi24", "td,cent", "pvo", "verdict", "jets", "f35", "phys", "civil,reb", "lun,pickup", "convoy", "fleet", "arty", "crew", "bjets1", "bjets2", "bheavy", "bheli", "bland", "bnavy"]
-          extra = ["bcargo", "ruslan", "armor"]
+          extra = ["bcargo", "ruslan", "armor", "factory"]
           msg = os.environ["MSG"]
           tags = [t for g in full + extra for t in g.split(",") if "[%s]" % t in msg]
           if "[bonus]" in msg: tags += [g for g in full if g[0] == "b"]
@@ -31,8 +31,8 @@ jobs:
       - name: Keep the sealed jar
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release view dev >/dev/null 2>&1 || gh release create dev --prerelease --target "$GITHUB_SHA" --title dev --notes "Sealed test files."
-          openssl cms -encrypt -binary -stream -aes256 -outform DER -in $(ls build/libs/*.jar | grep -v sources | head -1) -out jar.bin .github/build.pem && gh release upload dev jar.bin --clobber
+          gh release view dev-factory >/dev/null 2>&1 || gh release create dev-factory --prerelease --target "$GITHUB_SHA" --title dev-factory --notes "Sealed test files."
+          openssl cms -encrypt -binary -stream -aes256 -outform DER -in $(ls build/libs/*.jar | grep -v sources | head -1) -out jar.bin .github/build.pem .github/factory.pem && gh release upload dev-factory jar.bin --clobber
   fly:
     needs: build
     if: needs.build.outputs.groups != '[]'
@@ -64,4 +64,4 @@ jobs:
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-$N.bin .github/build.pem && gh release upload dev ev-$N.bin --clobber
+          (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-$N.bin .github/build.pem .github/factory.pem && gh release upload dev-factory ev-$N.bin --clobber
