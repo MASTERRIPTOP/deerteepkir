@@ -62,7 +62,17 @@ import java.util.WeakHashMap;
 /** Items of the armour and everything it does for its wearer on the server. */
 public final class Gears {
     private static final AttachmentType<Boolean> WINGS = AttachmentRegistry.create(MonolithF35B.id("suit_wings"), b -> b.persistent(Codec.BOOL));
-    public static final int CLOAK = 0, NIGHT_ON = 1, NIGHT_OFF = 2, PULSE = 3;
+    public static final int CLOAK = 0, NIGHT_ON = 1, NIGHT_OFF = 2, PULSE = 3, PACK_OPEN = 4;
+    /** Which pack hangs on the back; every client in sight is told. */
+    public static final AttachmentType<String> PACK = AttachmentRegistry.create(MonolithF35B.id("pack"), b -> b.syncWith(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate.all()));
+    public static final List<PackItem> PACKS = new ArrayList<>();
+    private static void packs() {
+        int[] rows = {4, 5, 4, 5, 5, 4, 3, 3};
+        for (int i = 0; i < Gear.NATIONS.length; i++) {
+            ResourceKey<Item> k = ResourceKey.create(Registries.ITEM, MonolithF35B.id("suit_p_" + Gear.NATIONS[i]));
+            PACKS.add(Registry.register(BuiltInRegistries.ITEM, k, new PackItem(new Item.Properties().setId(k).stacksTo(1).component(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.EMPTY), Gear.NATIONS[i], rows[i])));
+        }
+    }
     /** Ticks: a round of the active protection, the pulse. */
     private static final int ROUND = 70, PULSE_TIME = 700;
 
@@ -105,15 +115,15 @@ public final class Gears {
     }
 
     public static void init() {
-        plates();
+        plates(); packs();
         for (Gear g : Gear.ALL.values()) {
             Map<ArmorType, Integer> m = new EnumMap<>(ArmorType.class);
-            int d = g.helmet ? Math.max(1, Math.round(g.points * .5f)) : Math.max(3, Math.round(g.points * .42f));
+            int d = g.slot != EquipmentSlot.CHEST ? Math.max(1, Math.round(g.points * .5f)) : Math.max(3, Math.round(g.points * .42f));
             for (ArmorType t : ArmorType.values()) m.put(t, d);
             ArmorMaterial mat = new ArmorMaterial(g.rank == 0 ? 20 : g.rank == 1 ? 45 : 120, m, 12, g.rank == 0 ? SoundEvents.ARMOR_EQUIP_LEATHER : SoundEvents.ARMOR_EQUIP_NETHERITE, g.rank < 2 ? 0 : 3f, 0,
                     g.rank == 0 ? ItemTags.REPAIRS_LEATHER_ARMOR : ItemTags.REPAIRS_NETHERITE_ARMOR, ResourceKey.create(EquipmentAssets.ROOT_ID, MonolithF35B.id("suit")));
             ResourceKey<Item> k = ResourceKey.create(Registries.ITEM, MonolithF35B.id(g.id()));
-            Item.Properties p = new Item.Properties().setId(k).humanoidArmor(mat, g.helmet ? ArmorType.HELMET : ArmorType.CHESTPLATE).rarity(g.rank >= 3 ? Rarity.EPIC : g.rank == 2 ? Rarity.RARE : Rarity.COMMON);
+            Item.Properties p = new Item.Properties().setId(k).humanoidArmor(mat, switch (g.slot) { case HEAD -> ArmorType.HELMET; case LEGS -> ArmorType.LEGGINGS; case FEET -> ArmorType.BOOTS; default -> ArmorType.CHESTPLATE; }).rarity(g.rank >= 3 ? Rarity.EPIC : g.rank == 2 ? Rarity.RARE : Rarity.COMMON);
             if (g.rank >= 2) p.fireResistant();
             if (Plate.issue(g) != null) p.component(Plate.PLATES, Plate.Set.of(Plate.issue(g)));
             g.item = Registry.register(BuiltInRegistries.ITEM, k, new GearItem(p, g));
@@ -125,6 +135,7 @@ public final class Gears {
     public static List<Item> items() {
         List<Item> l = new ArrayList<>();
         for (int rank = 4; rank >= 0; rank--) for (Gear g : Gear.ALL.values()) if (g.rank == rank) l.add(g.item);
+        l.addAll(PACKS);
         for (Plate q : Plate.values()) l.add(q.item);
         l.add(KIT);
         return l;
@@ -140,6 +151,7 @@ public final class Gears {
         St s = st(p);
         if (what == NIGHT_ON) { s.night = Gear.vision(p); see(p, s); return; }
         if (what == NIGHT_OFF) { s.night = false; p.removeEffect(MobEffects.NIGHT_VISION); return; }
+        if (what == PACK_OPEN) { PackItem.open(p, PackItem.carried(p)); return; }
         if (what == PULSE) { pulse(p, s); return; }
         if (what != CLOAK) return;
         int t = Gear.cloak(p);
@@ -238,17 +250,18 @@ public final class Gears {
             } else if (s.cool > 0) s.cool--;
             if (p.tickCount % 10 == 0) { boolean news = gifted || s.on || s.cool > 0; if (news || s.told) send(p, s); s.told = news; }
         }
+        if (p.tickCount % 5 == 0) { String has = PackItem.carried(p).getItem() instanceof PackItem i ? i.nation : null; if (!java.util.Objects.equals(has, p.getAttached(PACK))) p.setAttached(PACK, has); }
         if (!p.isAlive()) return;
         float jam = Gear.jam(p);
         if (jam > 0 && !p.isSpectator()) Jammer.emit(p.level(), p, p.getEyePosition(), jam, null, 0, 1.6, Sides.player(p), true);
         if (p.tickCount % 10 != 0) return;
         Gear a = Gear.suit(p), h = Gear.helm(p);
         boolean fly = Gear.flies(p), strong = a != null && a.strong, seal = Gear.sealed(p);
-        mod(p, Attributes.MOVEMENT_SPEED, "suit_speed", a == null ? 0 : a.speed - (strong ? 0 : Plate.in(p.getItemBySlot(EquipmentSlot.CHEST)).weight()), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        mod(p, Attributes.MOVEMENT_SPEED, "suit_speed", (Gear.boots(p) == null ? 0 : Gear.boots(p).speed) + (a == null ? 0 : a.speed - (strong ? 0 : Plate.in(p.getItemBySlot(EquipmentSlot.CHEST)).weight())), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         mod(p, Attributes.ATTACK_DAMAGE, "suit_might", strong ? 8 : 0, AttributeModifier.Operation.ADD_VALUE);
         mod(p, Attributes.JUMP_STRENGTH, "suit_jump", strong ? .10 : 0, AttributeModifier.Operation.ADD_VALUE);
         mod(p, Attributes.KNOCKBACK_RESISTANCE, "suit_steady", strong ? .9 : 0, AttributeModifier.Operation.ADD_VALUE);
-        mod(p, Attributes.SAFE_FALL_DISTANCE, "suit_fall", fly || Gear.chute(p) ? 1000 : strong ? 12 : 0, AttributeModifier.Operation.ADD_VALUE);
+        mod(p, Attributes.SAFE_FALL_DISTANCE, "suit_fall", fly || Gear.chute(p) ? 1000 : (strong ? 12 : 0) + (Gear.boots(p) != null ? 3 : 0), AttributeModifier.Operation.ADD_VALUE);
         mod(p, Attributes.STEP_HEIGHT, "suit_step", strong ? .5 : 0, AttributeModifier.Operation.ADD_VALUE);
         int r = (a == null ? 0 : a.regen) + (h == null ? 0 : h.regen);
         if (r > 0 && p.getHealth() < p.getMaxHealth()) p.heal(r == 1 ? .6f : 1.25f);

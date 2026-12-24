@@ -28,7 +28,8 @@ public class GearRenderer implements ArmorRenderer {
     private final Gear gear;
     public GearRenderer(Gear g) { gear = g; }
 
-    private static ObjMesh mesh(Gear g) { return MESH.computeIfAbsent(g.id(), n -> ObjMesh.load(MonolithF35B.id("meshes/" + n + ".obj"), MonolithF35B.id("meshes/" + n + "_parts.json"))); }
+    private static ObjMesh mesh(Gear g) { return mesh(g.id()); }
+    private static ObjMesh mesh(String id) { return MESH.computeIfAbsent(id, n -> ObjMesh.load(MonolithF35B.id("meshes/" + n + ".obj"), MonolithF35B.id("meshes/" + n + "_parts.json"))); }
     private static Identifier tex(Gear g) { return MonolithF35B.id("textures/entity/" + g.id() + ".png"); }
 
     @Override
@@ -40,7 +41,8 @@ public class GearRenderer implements ArmorRenderer {
         Crew.Pose seat = ((Crew.Posed) s).monolith$pose();
         boolean own = seat != null && seat.headless();                                          // seen with his own eyes at the controls: nothing may hang in front of them
         if (slot == EquipmentSlot.HEAD) { if (own) return; bone(ps, m.head, 0, 1.5f); d.part("head"); ps.popPose(); return; }
-        if (slot != EquipmentSlot.CHEST) return;
+        if (slot != EquipmentSlot.CHEST) { Gear over = Gear.of(s.chestEquipment); if (over != null && !over.vest()) return; }       // a full suit has legs and boots of its own
+        boolean knees = slot != EquipmentSlot.FEET || Gear.of(s.legsEquipment) != null;             // bare legs are the game's own and do not bend
         float t = s.ageInTicks, pace = Math.min(1, s.walkAnimationSpeed);
         if (!own) {
             bone(ps, m.body, 0, 1.5f); d.part("torso");
@@ -57,7 +59,7 @@ public class GearRenderer implements ArmorRenderer {
         for (int i = 0; i < 2; i++) {
             ModelPart leg = i == 0 ? m.rightLeg : m.leftLeg; String n = i == 0 ? "R" : "L";
             bone(ps, leg, i == 0 ? .119f : -.119f, .75f); d.part("thigh" + n);
-            float bend = s.isPassenger ? 1.05f : .10f * pace + .95f * Math.max(0, leg.xRot) + (s.isCrouching ? .25f : 0);
+            float bend = !knees ? 0 : s.isPassenger ? 1.05f : .10f * pace + .95f * Math.max(0, leg.xRot) + (s.isCrouching ? .25f : 0);
             ObjMesh.Part shin = o.get("shin" + n); if (shin != null) at(ps, shin, new Quaternionf().rotationX(-Math.min(1.3f, bend)));
             d.part("shin" + n); ps.popPose();
         }
@@ -76,6 +78,12 @@ public class GearRenderer implements ArmorRenderer {
             if (p != null) out.submitCustomGeometry(ps, rt, (po, b) -> p.emit(po, b, light, 1, 1, 1, a));
             if (g != null) out.submitCustomGeometry(ps, rt, (po, b) -> g.emit(po, b, LightTexture.FULL_BRIGHT, 1, 1, 1, a));
         }
+    }
+
+    /** A pack: the straps lie on the wearer, the bag itself moves back by the thickness of what he wears. */
+    static void pack(String nation, PoseStack ps, SubmitNodeCollector out, int light, ModelPart body, float back) {
+        String id = "suit_p_" + nation; ObjMesh o = mesh(id); Draw d = new Draw(o, ps, out, RenderTypes.entityCutoutNoCull(MonolithF35B.id("textures/entity/" + id + ".png")), light, 1);
+        bone(ps, body, 0, 1.5f); d.part("cape"); ps.translate(0, 0, back); d.part("torso"); ps.popPose();
     }
 
     /** The bare hand of the first person view, dressed. */

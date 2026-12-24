@@ -13,6 +13,7 @@ public final class Gear {
     public static final Map<String, Gear> ALL = new LinkedHashMap<>();
 
     public final String key;
+    public final EquipmentSlot slot;
     public final boolean helmet;
     /** Armour points as the site counts them. */
     public final int points;
@@ -36,13 +37,13 @@ public final class Gear {
     public String nation;
     public Item item;
 
-    private Gear(String key, boolean helmet, int points, int rank, int color) { this.key = key; this.helmet = helmet; this.points = points; this.rank = rank; this.color = color; ALL.put(id(), this); }
-    public String id() { return "suit_" + (helmet ? "h_" : "") + key; }
+    private Gear(String key, EquipmentSlot slot, int points, int rank, int color) { this.key = key; this.slot = slot; this.helmet = slot == EquipmentSlot.HEAD; this.points = points; this.rank = rank; this.color = color; ALL.put(id(), this); }
+    public String id() { return "suit_" + (helmet ? "h_" : slot == EquipmentSlot.LEGS ? "l_" : slot == EquipmentSlot.FEET ? "b_" : "") + key; }
 
-    private static Gear suit(String k, int p, int rank, int color) { return new Gear(k, false, p, rank, color); }
-    private static Gear helm(String k, int p, int rank, int color) { return new Gear(k, true, p, rank, color); }
+    private static Gear suit(String k, int p, int rank, int color) { return new Gear(k, EquipmentSlot.CHEST, p, rank, color); }
+    private static Gear helm(String k, int p, int rank, int color) { return new Gear(k, EquipmentSlot.HEAD, p, rank, color); }
     private Gear of(String n) { nation = n; return this; }
-    public boolean vest() { return nation != null && !helmet; }
+    public boolean vest() { return nation != null && slot == EquipmentSlot.CHEST; }
     private Gear n() { night = true; return this; }
     private Gear nt() { night = heat = true; return this; }
     private Gear cloak(int s) { cloak = s; return this; }
@@ -77,17 +78,31 @@ public final class Gear {
             H_REDFOREST = helm("redforest", 8, 4, 0xB4875A).n().marks(), H_POLYN = helm("polyn", 7, 4, 0x93A878).nt(), H_CHERENKOV = helm("cherenkov", 9, 4, 0x8FB4C4).nt().sealed(), H_SARCOPHAGUS = helm("sarcophagus", 12, 4, 0xD09A3C).nt(),
             H_OBELISK = helm("obelisk", 14, 4, 0xA58CD8).nt().cloak(-1).fly().marks();
 
+    /** Jacket, trousers, gloves and knee pads of the armies in the place of the leggings, and their boots. */
+    public static final String[] NATIONS = {"ru", "us", "ua", "de", "gb", "fr", "cn", "il"};
+    static {
+        for (String n : NATIONS) {
+            int c = ALL.get("suit_" + n).color;
+            new Gear(n, EquipmentSlot.LEGS, 5, 1, c).of(n); new Gear(n, EquipmentSlot.FEET, 3, 1, c).of(n).speed(.04);
+        }
+    }
+
     public static Gear of(ItemStack s) { return s.getItem() instanceof GearItem i ? i.gear : null; }
     public static Gear suit(LivingEntity p) { return of(p.getItemBySlot(EquipmentSlot.CHEST)); }
     public static Gear helm(LivingEntity p) { return of(p.getItemBySlot(EquipmentSlot.HEAD)); }
 
+    public static Gear uniform(LivingEntity p) { return of(p.getItemBySlot(EquipmentSlot.LEGS)); }
+    public static Gear boots(LivingEntity p) { return of(p.getItemBySlot(EquipmentSlot.FEET)); }
+    /** Helmet, vest, uniform and boots of one and the same army. */
+    public static boolean full(LivingEntity p) { Gear a = suit(p), h = helm(p), u = uniform(p), b = boots(p); return a != null && h != null && u != null && b != null && a.nation != null && a.nation.equals(h.nation) && a.nation.equals(u.nation) && a.nation.equals(b.nation); }
+
     private interface Has { boolean has(Gear g); }
     private static boolean any(LivingEntity p, Has h) { Gear a = suit(p), b = helm(p); return a != null && h.has(a) || b != null && h.has(b); }
-    public static int points(LivingEntity p) { Gear a = suit(p), h = helm(p); return (a == null ? 0 : a.points) + (h == null ? 0 : h.points); }
+    public static int points(LivingEntity p) { int n = 0; for (Gear g : new Gear[]{suit(p), helm(p), uniform(p), boots(p)}) if (g != null) n += g.points; return n; }
     /** The game stops counting armour at thirty points; everything above that is a plain cut of the damage. Fifty points take away half, all of the Obelisk three quarters. */
     public static float through(LivingEntity p, boolean blast) {
         Gear a = suit(p); int n = points(p);
-        return (n <= 10 ? 1 : Math.max(.24f, 1 - (n - 10) * .0125f)) * (blast && a != null ? 1 - a.blast : 1);
+        return (n <= 10 ? 1 : Math.max(.24f, 1 - (n - 10) * .0125f)) * (blast && a != null ? 1 - a.blast : 1) * (full(p) ? .9f : 1);
     }
     public static boolean vision(LivingEntity p) { return any(p, g -> g.night); }
     public static boolean heat(LivingEntity p) { return any(p, g -> g.heat); }

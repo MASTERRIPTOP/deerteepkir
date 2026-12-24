@@ -41,6 +41,7 @@ public final class Visor {
         if (p == null || mc.level == null) { mode = OFF; cloak = ModNetwork.SuitState.NONE; return; }
         while (KeyBinds.CLOAK.consumeClick()) if (Gear.cloak(p) != 0) send(Gears.CLOAK);
         while (KeyBinds.PULSE.consumeClick()) { Gear g = Gear.suit(p); if (g != null && (g.pulse || g.wave)) send(Gears.PULSE); }
+        while (KeyBinds.PACK.consumeClick()) if (!com.monolith.f35b.suit.PackItem.carried(p).isEmpty()) send(Gears.PACK_OPEN);
         while (KeyBinds.VISION.consumeClick()) if (Gear.vision(p)) {
             mode = (mode + 1) % (Gear.heat(p) ? 3 : 2); p.playSound(MonolithF35B.SND_LOCK, .4f, mode == OFF ? .7f : mode == NIGHT ? 1.2f : 1.6f); send(mode == OFF ? Gears.NIGHT_OFF : Gears.NIGHT_ON);
         }

@@ -23,7 +23,9 @@
     "SuitGlowColorMixin",
     "SuitBodyMixin",
     "SuitArmMixin",
-    "SuitHeldMixin"
+    "SuitHeldMixin",
+    "PackStateMixin",
+    "PackLayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
