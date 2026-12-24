@@ -1284,5 +1284,9 @@
   "hud.monolith_f35b.helipad_room": "Нужно место 5×5",
   "hud.monolith_f35b.siren_on": "Сирена включена",
   "hud.monolith_f35b.siren_off": "Сирена выключена",
-  "block.monolith_f35b.embrasure_olive": "Амбразура, хаки"
+  "block.monolith_f35b.embrasure_olive": "Амбразура, хаки",
+  "look.monolith_f35b.paint": "Покраска",
+  "look.monolith_f35b.drying": "Краска сохнет…",
+  "look.monolith_f35b.camo_factory": "заводская краска",
+  "look.monolith_f35b.driver_only": "Красит только водитель"
 }

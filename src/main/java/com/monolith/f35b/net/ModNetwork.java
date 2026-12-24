@@ -686,6 +686,12 @@ public final class ModNetwork {
         public static final StreamCodec<RegistryFriendlyByteBuf, ChevronPick> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.what); b.writeVarInt(p.base); b.writeByteArray(p.picture); }, b -> new ChevronPick(b.readVarInt(), b.readVarInt(), b.readByteArray(com.monolith.f35b.suit.Look.BYTES)));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
+    /** The paint shop: what the driver wants on his vehicle. */
+    public record PaintPick(int id, String flag, String camo) implements CustomPacketPayload {
+        public static final Type<PaintPick> TYPE = new Type<>(MonolithF35B.id("paint_pick"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, PaintPick> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.id); b.writeUtf(p.flag, 16); b.writeUtf(p.camo, 16); }, b -> new PaintPick(b.readVarInt(), b.readUtf(16), b.readUtf(16)));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
     /** The choice of a soldier: flag, camouflage, armband. */
     public record LookPick(com.monolith.f35b.suit.Look look) implements CustomPacketPayload {
         public static final Type<LookPick> TYPE = new Type<>(MonolithF35B.id("look_pick"));
@@ -708,6 +714,8 @@ public final class ModNetwork {
         PayloadTypeRegistry.playS2C().register(Roster.TYPE, Roster.CODEC);
         PayloadTypeRegistry.playC2S().register(StaffOrder.TYPE, StaffOrder.CODEC);
         PayloadTypeRegistry.playC2S().register(ChevronPick.TYPE, ChevronPick.CODEC);
+        PayloadTypeRegistry.playC2S().register(PaintPick.TYPE, PaintPick.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(PaintPick.TYPE, (p, ctx) -> com.monolith.f35b.suit.Livery.paint(ctx.player(), p.id(), p.flag(), p.camo()));
         ServerPlayNetworking.registerGlobalReceiver(StaffOrder.TYPE, (p, ctx) -> com.monolith.f35b.suit.Staff.order(ctx.player(), p.who(), p.what(), p.n()));
         ServerPlayNetworking.registerGlobalReceiver(ChevronPick.TYPE, (p, ctx) -> com.monolith.f35b.suit.Staff.sew(ctx.player(), p.what(), p.base(), p.picture()));
         ServerPlayNetworking.registerGlobalReceiver(LookPick.TYPE, (p, ctx) -> com.monolith.f35b.suit.Staff.look(ctx.player(), p.look().clean()));

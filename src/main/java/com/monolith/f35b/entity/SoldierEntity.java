@@ -190,6 +190,7 @@ public class SoldierEntity extends PathfinderMob {
         super.tick();
         if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
         if (!equipped) equip(); else if ((tickCount + getId()) % 60 == 0) { Look l = colours(sl); if (!l.equals(getAttached(Look.TYPE)) || !kit.equals(cut)) dress(l); }
+        if (getVehicle() instanceof MonolithVehicle && !getVehicle().hasAttached(com.monolith.f35b.suit.Livery.TYPE) && getAttached(Look.TYPE) instanceof Look l) { Look f = l.flag().isEmpty() ? l.flag(l.army()) : l; Entity b = home == null ? null : sl.getEntity(home); com.monolith.f35b.suit.Livery.mark(getVehicle(), f, b == null ? null : b.getAttached(Look.BANNER)); }
         if (getVehicle() instanceof MonolithVehicle) { enemy = null; return; }     // the vehicle does the shooting
         if (cooldown > 0) cooldown--;
         Entity h = home == null ? null : sl.getEntity(home);

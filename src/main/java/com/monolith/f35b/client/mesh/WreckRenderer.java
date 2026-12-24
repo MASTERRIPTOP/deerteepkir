@@ -56,6 +56,7 @@ public class WreckRenderer extends EntityRenderer<WreckEntity, WreckRenderer.Sta
         e.ghost.setOldPosAndRot();
         ((Heavy) e.ghost).thaw(e.vis(), e.prevQ, e.body.q);
         s.inner = Minecraft.getInstance().getEntityRenderDispatcher().extractEntity(e.ghost, pt);
+        ((com.monolith.f35b.client.suit.Liveries.Has) s.inner).monolith$coat(((com.monolith.f35b.client.suit.Liveries.Has) s).monolith$coat());
         s.inner.lightCoords = s.lightCoords;
         s.inner.shadowPieces.clear();
         s.inner.nameTag = null;
@@ -67,7 +68,8 @@ public class WreckRenderer extends EntityRenderer<WreckEntity, WreckRenderer.Sta
         Breakup.Chunk c = Breakup.chunk(s.kind, s.part);
         if (c == null) return;
         ObjMesh m = RigRenderer.mesh(s.kind);
-        RenderType rt = RenderTypes.entityCutoutNoCull(RigRenderer.texture(s.kind));
+        com.monolith.f35b.client.suit.Liveries.begin(s);
+        RenderType rt = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(m, RigRenderer.texture(s.kind)));
         V3 mid = c.middle();
         int light = s.lightCoords;
         ps.pushPose();

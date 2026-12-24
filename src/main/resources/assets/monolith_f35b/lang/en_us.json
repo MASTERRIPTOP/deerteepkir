@@ -1284,5 +1284,9 @@
   "hud.monolith_f35b.helipad_room": "It needs 5×5 blocks",
   "hud.monolith_f35b.siren_on": "Siren on",
   "hud.monolith_f35b.siren_off": "Siren off",
-  "block.monolith_f35b.embrasure_olive": "Olive embrasure"
+  "block.monolith_f35b.embrasure_olive": "Olive embrasure",
+  "look.monolith_f35b.paint": "Paint shop",
+  "look.monolith_f35b.drying": "The paint is drying…",
+  "look.monolith_f35b.camo_factory": "factory paint",
+  "look.monolith_f35b.driver_only": "Only the driver can paint it"
 }

@@ -106,7 +106,8 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
     public void submit(State s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
         if (mesh == null) { mesh = ObjMesh.load(MonolithF35B.id("meshes/" + s.spec.id + ".obj"), MonolithF35B.id("meshes/" + s.spec.id + "_parts.json")); tex = MonolithF35B.id("textures/entity/" + s.spec.id + "_mesh.png"); }
         if (mesh.parts.isEmpty()) return;
-        RenderType solid = RenderTypes.entityCutoutNoCull(tex), glass = RenderTypes.entityTranslucent(tex);
+        com.monolith.f35b.client.suit.Liveries.begin(s);
+        RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = RenderTypes.entityTranslucent(tex);
         int light = s.lightCoords;
         float[] v = s.v;
         ps.pushPose();
@@ -149,7 +150,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             }
             int lit = glow; float c = dim, red = n.equals("taillight") && glow == BRIGHT ? 1f : c;
             boolean hot = n.equals("taillight") && v[BRAKE] > 0.5f;
-            out.submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> { p.emit(po, buf, lit, red, c, c, 1f); if (hot) p.emit(po, buf, lit, 1f, 1f, 1f, 1f); });
+            out.submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> { p.emit(po, buf, lit, red, c, c, 1f); if (hot) p.emit(po, buf, lit, 1f, 1f, 1f, 1f); }); if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, lit);
             ps.popPose();
         }
         ObjMesh.Part wheel = mesh.get("wheel"), cap = mesh.get("cap");

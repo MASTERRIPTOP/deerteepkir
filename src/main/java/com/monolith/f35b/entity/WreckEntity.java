@@ -56,8 +56,11 @@ public class WreckEntity extends Entity implements Heavy {
     public WreckEntity(EntityType<? extends WreckEntity> type, Level level) { super(type, level); noPhysics = true; }
 
     /** @param part empty for the hull  @param gone names of the parts that are no longer on the hull, separated by commas */
+    /** What is falling to pieces just now. */
+    static net.minecraft.world.entity.Entity source;
     static WreckEntity make(ServerLevel l, String kind, String part, float[] vis, String gone, Body.Shape s, V3 at, Quat q, V3 v, V3 w, float heat) {
         WreckEntity e = new WreckEntity(MonolithF35B.WRECK, l);
+        if (source != null) com.monolith.f35b.suit.Livery.copy(source, e);
         e.entityData.set(KIND, kind); e.entityData.set(PART, part); e.entityData.set(GONE, gone);
         ByteBuffer b = ByteBuffer.allocate(vis.length * 4);
         for (float f : vis) b.putFloat(f);

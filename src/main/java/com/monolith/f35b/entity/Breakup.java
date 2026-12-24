@@ -129,8 +129,10 @@ public final class Breakup {
         V3 kick = new V3(r.nextGaussian() * 0.6, e instanceof PickupEntity ? 4 + r.nextDouble() * 4 : e instanceof TankEntity ? 0.6 : 2, r.nextGaussian() * 0.6);
         double tumble = e instanceof AircraftEntity || e instanceof HeliEntity ? 1.8 : e instanceof PickupEntity ? 1.4 : 0.25;
         V3 spin = b.spin().add(new V3(r.nextGaussian(), r.nextGaussian() * 0.7, r.nextGaussian()).mul(tumble));
+        WreckEntity.source = e;
         WreckEntity.make(l, kind, "", h.frozen(), String.join(",", gone), Body.Shape.of(m, was.inertia().mul(0.8), was.air() * 0.6, 0.35, flat), at, b.q, v.add(kick), spin, 1f);
         out.forEach(Runnable::run);
+        WreckEntity.source = null;
         tidy(l);
     }
 

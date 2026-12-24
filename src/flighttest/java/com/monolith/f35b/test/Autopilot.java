@@ -131,6 +131,7 @@ public class Autopilot implements ClientModInitializer {
                     case "army" -> army();
                     case "fx" -> fx();
                     case "ruslan" -> { bonusJet("an124", 70000, 4.7); ruslan(); }
+                    case "livery" -> livery();
                     case "armor" -> { armour1(); armour2(); }
                     case "bheli" -> { bonusHeli("ec665", 61000, 1.8); bonusHeli("grom", 62000, 1.95); bonusHeli("mi26", 63000, 2.6); }
                     case "bland" -> bonusLand();
@@ -230,6 +231,45 @@ public class Autopilot implements ClientModInitializer {
             tap(KeyBinds.BRAKE); tap(KeyBinds.AFTERBURNER); height(110); level(100); fly("ruslan air", 20); shot("ruslan_8_air"); level(100);
             tap(KeyBinds.UNHOOK); for (int i = 0; i < 220; i++) { level(110); waitTicks(1); if (i == 40 || i == 70 || i == 100) shot("ruslan_9_drop" + i); if (i % 40 == 39) say("ruslan still tied " + srv(l -> com.monolith.f35b.entity.LashEntity.count((com.monolith.f35b.entity.Holder) l.getEntity(j)))); }
             if (srv(l -> com.monolith.f35b.entity.LashEntity.count((com.monolith.f35b.entity.Holder) l.getEntity(j))) != 0) { bad++; say("ruslan NOT DROPPED"); } eject("ruslan cargo");
+        });
+    }
+    // ------------------------------------------------------------------ flags and paint of the vehicles
+    private void coat(int id, String flag, String camo) { srv(l -> { l.getEntity(id).setAttached(com.monolith.f35b.suit.Livery.TYPE, new com.monolith.f35b.suit.Livery(flag, camo)); return 0; }); }
+    private String coat(int id) { return srv(l -> String.valueOf(l.getEntity(id).getAttached(com.monolith.f35b.suit.Livery.TYPE))); }
+    private void livery() {
+        each("paint on show", () -> {
+            calm(); cmd("tp @a 84000 -50 20 180 20"); waitTicks(120);
+            String[][] v = {{"t90m", "ru", "snow"}, {"m1a2", "us", "emr"}, {"leopard2a7", "de", "tan"}, {"himars", "ua", "mm14"}, {"v9", "kz", "fleck"}, {"btr4", "ua", "mtp"},
+                    {"mi24", "ru", "night"}, {"ah64", "us", "multi"}, {"f22", "us", "multi"}, {"su57", "ru", "black"}, {"a10", "br", "snow"}, {"pantsir", "ru", "autumn"},
+                    {"t14", "ru", ""}, {"challenger2", "gb", ""}, {"leclerc", "fr", ""}, {"merkava4", "il", ""}, {"type99a", "cn", ""}, {"topol", "ru", ""}};
+            int[] id = new int[v.length];
+            for (int i = 0; i < v.length; i++) { double x = 84000.5 + i % 6 * 20, z = -i / 6 * 30; cmd(String.format(Locale.ROOT, "forceload add %d %d", (int) x, (int) z)); id[i] = put(v[i][0], x, i / 6 == 1 ? -57.6 : -58.7, z, NORTH, V3.ZERO); coat(id[i], v[i][1], v[i][2]); }
+            waitTicks(60); shot("paint_0_all");
+            for (int i = 0; i < v.length; i++) { double x = 84000.5 + i % 6 * 20, z = -i / 6 * 30, r = i / 6 == 1 || v[i][0].equals("topol") ? 11 : 6.5; at(x + r, -57.2, z - r * .55, x, -58.4, z); if (i < 12) until("dry paint", 40, m -> !com.monolith.f35b.client.suit.Liveries.busy()); waitTicks(6); shot("paint_1_" + v[i][0]); if (i % 6 == 0 || i == 8) { at(x - r, -56.8, z + r * .7, x, -58.4, z); waitTicks(4); shot("paint_2_" + v[i][0] + "_left"); } }
+        });
+        each("paint shop", () -> {
+            calm(); cmd("tp @a 85000 -60 0"); waitTicks(120); cmd("gamemode creative @a");
+            run(m -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.monolith.f35b.net.ModNetwork.LookPick(new com.monolith.f35b.suit.Look("kz", "", 0, 7)))); waitTicks(6);
+            // put down by hand: the flag of the owner
+            cmd("item replace entity @a hotbar.0 with monolith_f35b:t90m"); look(85000, -60, -9); waitTicks(4); cmd("tp @a 85000 -59 -5 180 60"); waitTicks(8); hold(o -> o.keyUse); waitTicks(3); release(o -> o.keyUse); waitTicks(20);
+            int mine = srv(l -> { for (var e : l.getEntitiesOfClass(TankEntity.class, l.players().get(0).getBoundingBox().inflate(20))) return e.getId(); return -1; }); String a = mine < 0 ? "no tank" : coat(mine); expect("a vehicle put down flies the flag of its owner " + a, a.contains("flag=kz"));
+            cmd("kill @e[type=!player]"); cmd("item replace entity @a hotbar.0 with air");
+            // found without a flag: that of the first driver
+            int t = put("m1a2", 85100.5, -58.8, 0, NORTH, V3.ZERO); cmd("tp @a 85104 -60 0"); waitTicks(60); expect("one without a master has none", coat(t).equals("null")); server(l -> l.players().get(0).startRiding(l.getEntity(t))); waitTicks(30); expect("the first driver gives it his", coat(t).contains("flag=kz")); tap(KeyBinds.LOOK); waitTicks(12);
+            expect("the shop opens", get(m -> m.screen instanceof com.monolith.f35b.client.suit.PaintScreen)); shot("shop_1");
+            run(m -> ((com.monolith.f35b.client.suit.PaintScreen) m.screen).choose("jp", "snow")); until("dry paint", 40, m -> !com.monolith.f35b.client.suit.Liveries.busy()); waitTicks(20); shot("shop_2"); expect("it is painted " + coat(t), coat(t).contains("flag=jp, camo=snow"));
+            run(m -> ((com.monolith.f35b.client.suit.PaintScreen) m.screen).choose("zz", "../b")); waitTicks(6); expect("nonsense is not painted " + coat(t), coat(t).contains("flag=none, camo=]"));
+            run(m -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.monolith.f35b.net.ModNetwork.ChevronPick(1, 0, com.monolith.f35b.client.suit.Chevrons.pack(java.util.stream.IntStream.range(0, 80 * 48).map(i -> (i % 80 / 16 + i / 80 / 16) % 2 == 0 ? 0xC92C24 : 0xF4F4EE).toArray())))); waitTicks(8);
+            run(m -> ((com.monolith.f35b.client.suit.PaintScreen) m.screen).choose("custom", "night")); until("dry paint", 40, m -> !com.monolith.f35b.client.suit.Liveries.busy()); waitTicks(20); shot("shop_3_own"); expect("the own flag goes on too", srv(l -> cloth(l.getEntity(t))) != 0); shut(); waitTicks(10); shot("shop_4_seat");
+            // stolen by nobody else here, but a foreign hand on the packet does nothing
+            cmd("ride @a dismount"); waitTicks(6); run(m -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.monolith.f35b.net.ModNetwork.PaintPick(t, "us", "tan"))); waitTicks(5); expect("from outside nobody paints", coat(t).contains("custom"));
+            cmd("army chevron forbid @p"); waitTicks(6); expect("a barred picture leaves the vehicles too " + coat(t), srv(l -> cloth(l.getEntity(t))) == 0 && coat(t).contains("flag=none, camo=night")); cmd("army chevron allow @p");
+            // the wreck keeps its colours
+            coat(t, "br", "snow"); at(85106, -57, -7, 85100, -59, 0); until("dry paint", 40, m -> !com.monolith.f35b.client.suit.Liveries.busy()); waitTicks(10); shot("shop_5_whole"); srv(l -> { ((TankEntity) l.getEntity(t)).damage = 5; l.getEntity(t).hurtServer(l, l.damageSources().explosion(null, null), 9000); return 0; }); waitTicks(30); shot("shop_6_wreck");
+            say("wreck coats " + srv(l -> { int n = 0, all = 0; for (var e : l.getAllEntities()) if (e instanceof com.monolith.f35b.entity.WreckEntity) { all++; if (e.hasAttached(com.monolith.f35b.suit.Livery.TYPE)) n++; } return n + " of " + all; }));
+            // a crew of the garrison takes an empty tank under its flag
+            cmd("kill @e[type=!player]"); int k = put("t90m", 85200.5, -58.8, -10, NORTH, V3.ZERO); cmd("tp @a 85200 -58 6 180 10"); waitTicks(50); run(m -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.monolith.f35b.net.ModNetwork.LookPick(new com.monolith.f35b.suit.Look("pl", "", 0, 7)))); waitTicks(5);
+            srv(l -> com.monolith.f35b.entity.GarrisonEntity.place(l, new net.minecraft.core.BlockPos(85200, -60, 0), l.players().get(0), 0, false, 8, 12).getId()); waitTicks(80); expect("the crew of a base flies its flag " + coat(k), coat(k).contains("flag=pl")); shot("shop_7_base");
         });
     }
     // ------------------------------------------------------------------ armour

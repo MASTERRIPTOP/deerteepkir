@@ -102,7 +102,8 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
     public void submit(MeshState s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
         ObjMesh m = mesh();
         if (m.parts.isEmpty() || s.blank) return;
-        RenderType solid = RenderTypes.entityCutoutNoCull(texId);
+        com.monolith.f35b.client.suit.Liveries.begin(s);
+        RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(m, texId));
         RenderType glass = RenderTypes.entityTranslucent(texId);
 
         pose.pushPose();
@@ -121,6 +122,7 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
             final int light = s.lightCoords;
             collector.order(isGlass ? 1 : 0).submitCustomGeometry(pose, isGlass ? glass : solid,
                     (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
+            if (!isGlass) com.monolith.f35b.client.suit.Liveries.decal(p, pose, collector, light);
             pose.popPose();
         }
         pose.popPose();

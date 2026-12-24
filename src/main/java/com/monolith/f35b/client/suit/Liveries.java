@@ -1,0 +1,96 @@
+package com.monolith.f35b.client.suit;
+
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.client.mesh.ObjMesh;
+import com.monolith.f35b.suit.Livery;
+import com.monolith.f35b.suit.Look;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.DynamicTexture;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import net.minecraft.world.entity.Entity;
+
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.Iterator;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+
+/** Flags and paint of the vehicles. The renderers call {@link #begin} before they draw one; decals are cut out of the hulls beforehand by tools/gen_decals.py. */
+public final class Liveries {
+    /** What is on this one: number of the flag or -1, the own picture or null, the camouflage. */
+    public record Coat(int flag, Identifier own, String camo) { }
+    public interface Has { Coat monolith$coat(); void monolith$coat(Coat c); }
+
+    public static Coat of(Entity e) {
+        Livery l = e.getAttached(Livery.TYPE); if (l == null) return null;
+        return new Coat(Look.FLAGS.indexOf(l.flag()), l.flag().equals(Look.CUSTOM) ? Chevrons.texture(e.getAttached(Look.BANNER)) : null, l.camo());
+    }
+    private static Coat now;
+    public static void begin(EntityRenderState s) { begin(((Has) s).monolith$coat()); }
+    public static void begin(Coat c) { now = c; }
+
+    /** The flag on this part, if there is a place for one; to be drawn under the same pose. */
+    public static void decal(ObjMesh.Part p, PoseStack ps, SubmitNodeCollector out, int light) {
+        Coat c = now; ObjMesh.Part d = p == null ? null : p.decal; if (c == null || d == null || c.flag < 0 && c.own == null) return;
+        float u0 = 0, v0 = 0, uw = 1, vh = 1;
+        if (c.own == null) { u0 = (c.flag % 8 * 12 + 1.02f) / Marks.SW; v0 = (Marks.v(c.flag) + 1.02f) / Marks.SH; uw = 9.96f / Marks.SW; vh = (Marks.ROWS[c.flag] - .04f) / Marks.SH; }
+        float a = u0, b = v0, w = uw, h = vh;
+        out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(c.own == null ? Marks.SHEET : c.own), (po, buf) -> {
+            float k = ObjMesh.soot();
+            for (int i = 0, n = d.quads * 4; i < n; i++) buf.addVertex(po, d.pos[i * 3], d.pos[i * 3 + 1], d.pos[i * 3 + 2]).setColor(k, k, k, 1f).setUv(a + d.uv[i * 2] * w, b + d.uv[i * 2 + 1] * h).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(po, d.nrm[i * 3], d.nrm[i * 3 + 1], d.nrm[i * 3 + 2]);
+        });
+    }
+
+    // ------------------------------------------------------------------ paint
+    private static final class Skin { Identifier id; long used; boolean asked, failed; int bytes; }
+    private static final Map<String, Skin> SKINS = new HashMap<>();
+    private static final ExecutorService SHOP = Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "monolith-paint"); t.setDaemon(true); t.setPriority(Thread.MIN_PRIORITY); return t; });
+    /** A phone gets smaller sheets and fewer of them. */
+    private static final boolean SMALL = Runtime.getRuntime().maxMemory() < 3300L << 20;
+    private static final int LARGEST = SMALL ? 1024 : 2048; private static final long ROOM = (SMALL ? 60L : 330L) << 20;
+    private static long taken; private static int count;
+
+    /** The sheet to draw this vehicle with. The new paint takes a second or so to dry; until then the old one shows. */
+    public static Identifier skin(ObjMesh m, Identifier base) {
+        Coat c = now; if (c == null || c.camo.isEmpty() || m == null) return base;
+        Skin s = SKINS.computeIfAbsent(base.getPath() + "|" + c.camo, k -> new Skin()); s.used = System.currentTimeMillis();
+        if (s.id != null) return s.id;
+        if (!s.asked && !s.failed && fits()) { s.asked = true; String camo = c.camo; SHOP.execute(() -> work(s, m, base, camo)); }
+        return base;
+    }
+    public static boolean busy() { return SKINS.values().stream().anyMatch(s -> s.asked && s.id == null && !s.failed); }
+    private static boolean fits() {
+        if (taken + LARGEST * LARGEST * 4L <= ROOM) return true;
+        long t = System.currentTimeMillis(); Skin old = null; String key = null;
+        for (var e : SKINS.entrySet()) if (e.getValue().id != null && t - e.getValue().used > 5000 && (old == null || e.getValue().used < old.used)) { old = e.getValue(); key = e.getKey(); }
+        if (old == null) return false;
+        Minecraft.getInstance().getTextureManager().release(old.id); taken -= old.bytes; SKINS.remove(key); return taken + LARGEST * LARGEST * 4L <= ROOM;
+    }
+    private static void work(Skin s, ObjMesh m, Identifier base, String camo) {
+        try {
+            int w, h; int[] px;
+            try (var in = Minecraft.getInstance().getResourceManager().open(base); NativeImage im = NativeImage.read(in)) {
+                int k = 1; while (Math.max(im.getWidth(), im.getHeight()) / k > LARGEST) k++;
+                w = im.getWidth() / k; h = im.getHeight() / k; px = new int[w * h];
+                for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {
+                    if (k == 1) { px[y * w + x] = im.getPixel(x, y); continue; }
+                    int a = 0, r = 0, g = 0, b = 0; for (int j = 0; j < k; j++) for (int i = 0; i < k; i++) { int c = im.getPixel(x * k + i, y * k + j); a += c >>> 24; r += c >> 16 & 255; g += c >> 8 & 255; b += c & 255; }
+                    px[y * w + x] = a / k / k << 24 | r / k / k << 16 | g / k / k << 8 | b / k / k;
+                }
+            }
+            List<float[]> pos = new ArrayList<>(), uv = new ArrayList<>(); for (ObjMesh.Part p : m.parts.values()) if (!Paint.bare(p.name)) { pos.add(p.pos); uv.add(p.uv); }
+            int[] done = Paint.coat(px, w, h, pos.toArray(new float[0][]), uv.toArray(new float[0][]), camo);
+            NativeImage out = new NativeImage(w, h, false); for (int i = 0; i < done.length; i++) out.setPixel(i % w, i / w, done[i]);
+            Minecraft.getInstance().execute(() -> { Identifier id = MonolithF35B.id("paint/" + count++); Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "monolith paint", out)); s.bytes = w * h * 4; taken += s.bytes; s.id = id; });
+        } catch (Exception | OutOfMemoryError e) { s.failed = true; System.err.println("[monolith_f35b] paint " + base + " " + camo + ": " + e); }
+    }
+    private Liveries() { }
+}

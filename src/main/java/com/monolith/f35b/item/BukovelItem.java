@@ -22,7 +22,7 @@ public class BukovelItem extends Item {
         t.setYRot(c.getPlayer() == null ? 0 : c.getPlayer().getYRot());
         t.own(c.getPlayer());
         t.mode(BukovelEntity.ALL);
-        level.addFreshEntity(t);
+        level.addFreshEntity(t); com.monolith.f35b.suit.Livery.mark(t, c.getPlayer());
         if (c.getPlayer() != null) c.getPlayer().displayClientMessage(Component.translatable("hud.monolith_f35b.buk_1", 0), true);
         if (c.getPlayer() == null || !c.getPlayer().hasInfiniteMaterials()) c.getItemInHand().shrink(1);
         return InteractionResult.SUCCESS;

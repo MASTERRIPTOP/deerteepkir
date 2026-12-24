@@ -68,7 +68,8 @@ public class TruckRenderer extends EntityRenderer<TruckEntity, TruckRenderer.Tru
     public void submit(TruckRenderState s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
         if (mesh == null) mesh = ObjMesh.load(MonolithF35B.id("meshes/himars.obj"), MonolithF35B.id("meshes/himars_parts.json"));
         if (mesh.parts.isEmpty()) return;
-        RenderType solid = RenderTypes.entityCutoutNoCull(tex), glass = RenderTypes.entityTranslucent(tex);
+        com.monolith.f35b.client.suit.Liveries.begin(s);
+        RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = RenderTypes.entityTranslucent(tex);
         int light = s.lightCoords;
         float[] v = s.v;
         ps.pushPose();
@@ -88,7 +89,7 @@ public class TruckRenderer extends EntityRenderer<TruckEntity, TruckRenderer.Tru
                 case "cage", "pod" -> { about(ps, mesh.get("table").pivot, 0, 1, 0, v[AZ]); about(ps, p.pivot, 1, 0, 0, v[EL]); }
                 default -> { }
             }
-            if (!n.equals("pod") || v[RELOAD] <= 0 || v[RELOAD] < 1.5f) out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
+            if (!n.equals("pod") || v[RELOAD] <= 0 || v[RELOAD] < 1.5f) { out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f)); if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, light); }
             ps.popPose();
         }
         ObjMesh.Part wheel = mesh.get("wheel"), cap = mesh.get("cap");

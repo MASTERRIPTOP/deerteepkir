@@ -115,7 +115,7 @@ public final class Gears {
     }
 
     public static void init() {
-        Look.init(); Staff.init(); plates(); packs();
+        Look.init(); Livery.init(); Staff.init(); plates(); packs();
         for (Gear g : Gear.ALL.values()) {
             Map<ArmorType, Integer> m = new EnumMap<>(ArmorType.class);
             int d = g.slot != EquipmentSlot.CHEST ? Math.max(1, Math.round(g.points * .5f)) : Math.max(3, Math.round(g.points * .42f));
@@ -259,6 +259,7 @@ public final class Gears {
             if (p.tickCount % 10 == 0) { boolean news = gifted || s.on || s.cool > 0; if (news || s.told) send(p, s); s.told = news; }
         }
         if (p.tickCount % 20 == 1) { boolean boss = Staff.commander(p); if (boss != p.getAttachedOrElse(Look.BOSS, false)) p.setAttached(Look.BOSS, boss); }
+        if (p.tickCount % 10 == 3) Livery.ride(p);
         if (p.tickCount % 5 == 0) { String has = PackItem.carried(p).getItem() instanceof PackItem i ? i.nation : null; if (!java.util.Objects.equals(has, p.getAttached(PACK))) p.setAttached(PACK, has); }
         if (!p.isAlive()) return;
         float jam = Gear.jam(p);

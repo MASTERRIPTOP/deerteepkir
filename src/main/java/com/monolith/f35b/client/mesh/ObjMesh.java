@@ -47,6 +47,8 @@ public class ObjMesh {
         float shade(int quad) { if (built()) return 1; int h = quad / 3 * 0x9E3779B1; h ^= h >>> 15; return tint * (0.72f + 0.56f * ((h & 0xFF) / 255f)); }
     }
     static Look look;
+    /** How dark a fire has left what is drawn now. */
+    public static float soot() { return look == null ? 1 : look.tint; }
 
     /** One named, independently movable group of quads. */
     public static final class Part {
@@ -63,6 +65,8 @@ public class ObjMesh {
         public final Vector3f pivot = new Vector3f();
         /** Hinge line. Swept surfaces turn about their own spar, not about the X axis. */
         public final Vector3f axis = new Vector3f(1, 0, 0);
+        /** The place for a flag on this part, texture 0 to 1 over the flag; null: none. */
+        public Part decal;
         public final int quads;
         /** The quads stand in the order of the size of the piece they belong to, the largest pieces first; this is that size, in metres. */
         private final float[] piece;
@@ -225,6 +229,13 @@ public class ObjMesh {
             mesh.parts.put(name, part);
             mesh.totalQuads += part.quads;
         }
+
+        // a flag is cut out of the hull in a file of its own
+        String at = obj.getPath();
+        if (!at.endsWith("_decal.obj")) {
+            Identifier d = Identifier.fromNamespaceAndPath(obj.getNamespace(), at.replace(".obj", "_decal.obj"));
+            if (Minecraft.getInstance().getResourceManager().getResource(d).isPresent()) for (Part q : load(d, null).parts.values()) { Part on = mesh.parts.get(q.name); if (on != null) on.decal = q; }
+        } else return mesh;
 
         // pivots
         try (BufferedReader in = new BufferedReader(new InputStreamReader(

@@ -81,7 +81,8 @@ public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliSt
         if (mesh.parts.isEmpty()) return;
         HeliModel.Spec k = s.spec;
         double[] gun = k.gunArc, pod = k.podArc;
-        RenderType solid = RenderTypes.entityCutoutNoCull(tex), glass = RenderTypes.entityTranslucent(tex);
+        com.monolith.f35b.client.suit.Liveries.begin(s);
+        RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = RenderTypes.entityTranslucent(tex);
         int light = s.lightCoords;
         float[] v = s.v;
         ps.pushPose();
@@ -135,6 +136,7 @@ public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliSt
                 default -> { }
             }
             out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
+            if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, light);
             ps.popPose();
         }
 

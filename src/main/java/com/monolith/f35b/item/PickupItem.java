@@ -26,7 +26,7 @@ public class PickupItem extends Item {
         t.setPos(pos.getX() + 0.5, pos.getY() + t.spec.cg, pos.getZ() + 0.5);
         t.st.pos = new V3(t.getX(), t.getY(), t.getZ());
         t.st.q = Quat.fromYawPitchRoll(c.getPlayer() == null ? 0 : c.getPlayer().getYRot(), 0, 0);
-        level.addFreshEntity(t);
+        level.addFreshEntity(t); com.monolith.f35b.suit.Livery.mark(t, c.getPlayer());
         if (c.getPlayer() == null || !c.getPlayer().hasInfiniteMaterials()) c.getItemInHand().shrink(1);
         return InteractionResult.SUCCESS;
     }

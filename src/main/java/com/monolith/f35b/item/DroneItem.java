@@ -29,7 +29,7 @@ public class DroneItem extends Item {
         double x = pos.getX() + 0.5, y = pos.getY(), z = pos.getZ() + 0.5;
         d.onRail(new V3(x, y, z), yaw);
         if (c.getPlayer() != null) d.ownedBy(c.getPlayer());
-        level.addFreshEntity(d);
+        level.addFreshEntity(d); com.monolith.f35b.suit.Livery.mark(d, c.getPlayer());
         if (!d.spec.plane() && !d.spec.copter()) RampEntity.place(level, d, x, y, z, yaw);
         if (c.getPlayer() == null || !c.getPlayer().hasInfiniteMaterials()) c.getItemInHand().shrink(1);
         return InteractionResult.SUCCESS;

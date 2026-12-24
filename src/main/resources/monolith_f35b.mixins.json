@@ -32,7 +32,9 @@
     "SuitHeldMixin",
     "UseMixin",
     "PackStateMixin",
-    "PackLayerMixin"
+    "PackLayerMixin",
+    "CoatStateMixin",
+    "CoatMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -231,3 +231,74 @@ suit_p_il armor 6 minecraft:leather=4 minecraft:gray_wool=4 minecraft:chest=1
 suit_p_ru armor 6 minecraft:leather=4 minecraft:green_wool=4 minecraft:chest=1
 suit_p_ua armor 6 minecraft:leather=4 minecraft:light_gray_wool=4 minecraft:chest=1
 suit_p_us armor 6 minecraft:leather=4 minecraft:yellow_wool=4 minecraft:chest=1
+alarm_lamp armor 6 minecraft:red_dye=2 minecraft:glass=1 minecraft:iron_nugget=2 minecraft:glowstone_dust=1
+ammo_crate armor 6 trench_planks=7 minecraft:gunpowder=1
+ap_mine armor 6 minecraft:stone_pressure_plate=1 minecraft:iron_nugget=2 minecraft:gunpowder=1
+armor_glass armor 6 minecraft:glass=6 minecraft:iron_ingot=2
+armor_glass_pane armor 6 armor_glass=6
+armor_olive armor 6 armor_steel=8 minecraft:green_dye=1
+armor_steel armor 6 minecraft:iron_ingot=8 part_steel=1
+asphalt armor 6 minecraft:gravel=5 minecraft:coal=4
+at_mine armor 6 minecraft:iron_ingot=5 minecraft:heavy_weighted_pressure_plate=1 minecraft:gunpowder=3
+barbed_coil armor 6 minecraft:iron_nugget=4 minecraft:iron_ingot=4
+bunker_concrete armor 6 rebar_concrete=4 minecraft:obsidian=4 part_steel=1
+bunker_door armor 6 armor_olive=6
+bunker_hatch armor 6 armor_olive=6
+bunker_lamp armor 6 minecraft:iron_nugget=3 minecraft:glass_pane=2 minecraft:glowstone_dust=1
+bunker_olive armor 6 bunker_concrete=8 minecraft:green_dye=1
+camo_desert armor 6 olive_concrete=8 minecraft:yellow_dye=1
+camo_digital armor 6 olive_concrete=8 minecraft:lime_dye=1
+camo_forest armor 6 olive_concrete=8 minecraft:green_dye=1
+camo_multicam armor 6 olive_concrete=8 minecraft:brown_dye=1
+camo_navy armor 6 olive_concrete=8 minecraft:blue_dye=1
+camo_net_desert armor 6 minecraft:string=5 camo_desert=4
+camo_net_desert_side armor 6 camo_net_desert=6
+camo_net_forest armor 6 minecraft:string=5 camo_forest=4
+camo_net_forest_side armor 6 camo_net_forest=6
+camo_net_winter armor 6 minecraft:string=5 camo_winter=4
+camo_net_winter_side armor 6 camo_net_winter=6
+camo_night armor 6 olive_concrete=8 minecraft:black_dye=1
+camo_urban armor 6 olive_concrete=8 minecraft:gray_dye=1
+camo_winter armor 6 olive_concrete=8 minecraft:white_dye=1
+canvas_olive armor 6 minecraft:white_wool=3 minecraft:green_dye=1
+canvas_sand armor 6 minecraft:white_wool=3 minecraft:yellow_dye=1
+canvas_white armor 6 minecraft:white_wool=3 minecraft:white_dye=1
+chain_fence armor 6 minecraft:iron_nugget=6
+command_desk armor 6 minecraft:glass_pane=2 part_board=1 minecraft:iron_ingot=5
+container_blue armor 6 minecraft:iron_ingot=8 minecraft:blue_dye=1
+container_olive armor 6 minecraft:iron_ingot=8 minecraft:green_dye=1
+container_red armor 6 minecraft:iron_ingot=8 minecraft:red_dye=1
+drum_blue armor 6 minecraft:iron_ingot=7 minecraft:blue_dye=1
+drum_olive armor 6 minecraft:iron_ingot=7 minecraft:green_dye=1
+drum_red armor 6 minecraft:iron_ingot=7 minecraft:gunpowder=1
+drum_rust armor 6 minecraft:iron_ingot=7 minecraft:brown_dye=1
+era_block armor 6 armor_olive=5 minecraft:gunpowder=4
+food_crate armor 6 trench_planks=7 minecraft:wheat=1
+generator armor 6 minecraft:iron_ingot=7 minecraft:copper_ingot=1 minecraft:redstone_block=1
+hedgehog armor 6 minecraft:iron_ingot=4 part_steel=1
+helipad armor 6 asphalt=8 minecraft:yellow_dye=1
+hesco armor 6 minecraft:iron_nugget=4 minecraft:dirt=4 minecraft:sand=1
+map_table armor 6 minecraft:paper=3 trench_planks=2
+med_crate armor 6 trench_planks=7 minecraft:white_dye=1
+mil_concrete armor 6 minecraft:sand=4 minecraft:gravel=4 minecraft:clay_ball=1
+mine_sign armor 6 minecraft:paper=1 minecraft:red_dye=1 minecraft:stick=1
+olive_concrete armor 6 mil_concrete=8 minecraft:green_dye=1
+radio armor 6 minecraft:iron_ingot=5 part_board=1 minecraft:redstone=1
+rebar_concrete armor 6 mil_concrete=4 minecraft:iron_ingot=1
+runway_light_blue armor 6 minecraft:glass_pane=2 minecraft:blue_dye=1 minecraft:iron_nugget=2 minecraft:glowstone_dust=1
+runway_light_green armor 6 minecraft:glass_pane=2 minecraft:green_dye=1 minecraft:iron_nugget=2 minecraft:glowstone_dust=1
+runway_light_red armor 6 minecraft:glass_pane=2 minecraft:red_dye=1 minecraft:iron_nugget=2 minecraft:glowstone_dust=1
+runway_light_white armor 6 minecraft:glass_pane=2 minecraft:white_dye=1 minecraft:iron_nugget=2 minecraft:glowstone_dust=1
+sand_concrete armor 6 mil_concrete=8 minecraft:yellow_dye=1
+sandbags armor 6 minecraft:sand=4 minecraft:string=2
+sandbags_olive armor 6 sandbags=8 minecraft:green_dye=1
+sandbags_snow armor 6 minecraft:snowball=3 sandbags=2
+searchlight armor 6 minecraft:iron_ingot=5 minecraft:glass=1 minecraft:glowstone=1
+server_rack armor 6 minecraft:iron_ingot=6 part_board=2 minecraft:redstone=1
+shell_rack armor 6 minecraft:copper_ingot=3 minecraft:gunpowder=3 trench_planks=3
+siren armor 6 minecraft:iron_ingot=3 minecraft:note_block=1 minecraft:redstone=1
+steel_bars armor 6 minecraft:iron_nugget=6 minecraft:iron_ingot=1
+target armor 6 minecraft:wheat=5 minecraft:red_dye=1 minecraft:stick=2
+trench_planks armor 6 minecraft:spruce_planks=8 minecraft:iron_nugget=1
+weapon_crate armor 6 trench_planks=7 minecraft:iron_ingot=1
+wire_fence armor 6 minecraft:stick=4 minecraft:iron_nugget=2
