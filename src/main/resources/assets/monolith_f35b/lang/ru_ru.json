@@ -785,5 +785,11 @@
   "gui.monolith_f35b.factory.tab.drones": "Дроны",
   "gui.monolith_f35b.factory.tab.arms": "Оружие",
   "gui.monolith_f35b.factory.tab.parts": "Детали",
-  "gui.monolith_f35b.factory.tab.armor": "Броня"
+  "gui.monolith_f35b.factory.tab.armor": "Броня",
+  "hud.monolith_f35b.hull_seat": "%s: сесть",
+  "hud.monolith_f35b.hull_full": "Мест нет",
+  "hud.monolith_f35b.hull_far": "Сесть нельзя, до кабины %s м",
+  "hud.monolith_f35b.hull_ramp_open": "%s: открыть рампу",
+  "hud.monolith_f35b.hull_ramp_close": "%s: закрыть рампу",
+  "hud.monolith_f35b.hull_ladder": "%s: подняться на палубу"
 }

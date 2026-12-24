@@ -579,13 +579,18 @@ public class ShellEntity extends Entity {
         double len = from.distanceTo(to), best = b.getType() == HitResult.Type.MISS ? 2 : b.getLocation().distanceTo(from) / Math.max(len, 1e-6);
         Hit hit = best > 1 ? null : new Hit(b.getLocation(), null, 0);
         for (Entity e : level.getEntities(self, new AABB(from, to).inflate(8))) {
-            if (e == ignore || e instanceof LunEntity || !e.isAlive() || !e.isPickable() || e.getVehicle() instanceof MonolithVehicle || friendly(ignore, e)) continue;
+            if (e == ignore || e instanceof LunEntity || !e.isAlive() || !e.isPickable() || e.getVehicle() instanceof MonolithVehicle || friendly(ignore, e) || skinned(e)) continue;
             int[] face = {0};
             double t = meet(e, from, to, face);
             if (t >= 0 && t < best) { best = t; hit = new Hit(from.lerp(to, t), e, face[0]); }
         }
+        Matter.Hit m = Matter.ray(level, from, to, self, ignore, best);
+        if (m != null) hit = new Hit(m.where(), m.h().self(), 0);
         return ShipEntity.trace(level, from, to, ignore, LunEntity.trace(level, from, to, ignore, hit));
     }
+
+    /** Its real shape stops the round. Tanks have plates of their own for that, ships and the Lun are asked later. */
+    static boolean skinned(Entity e) { return e instanceof Heavy h && !(e instanceof TankEntity || e instanceof ShipEntity || e instanceof LunEntity || e instanceof WreckEntity) && Matter.form(h) != null; }
 
     /** Where a segment meets an entity: fraction along it, or -1. The face matters for tanks only. */
     static double meet(Entity e, Vec3 from, Vec3 to, int[] face) {
@@ -606,7 +611,7 @@ public class ShellEntity extends Entity {
     }
 
     /** A squad does not shoot itself or its own vehicle, nor the vehicle its squad. */
-    private static boolean friendly(Entity by, Entity e) {
+    static boolean friendly(Entity by, Entity e) {
         return by instanceof SoldierEntity s ? s.friend(e) : by instanceof TankEntity t ? t.friend(e) : by instanceof HeliEntity h && h.friend(e);
     }
 

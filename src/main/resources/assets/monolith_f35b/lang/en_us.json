@@ -785,5 +785,11 @@
   "gui.monolith_f35b.factory.tab.drones": "Drones",
   "gui.monolith_f35b.factory.tab.arms": "Weapons",
   "gui.monolith_f35b.factory.tab.parts": "Parts",
-  "gui.monolith_f35b.factory.tab.armor": "Armour"
+  "gui.monolith_f35b.factory.tab.armor": "Armour",
+  "hud.monolith_f35b.hull_seat": "%s: get in",
+  "hud.monolith_f35b.hull_full": "No seats left",
+  "hud.monolith_f35b.hull_far": "Too far from the cockpit: %s m",
+  "hud.monolith_f35b.hull_ramp_open": "%s: lower the ramp",
+  "hud.monolith_f35b.hull_ramp_close": "%s: raise the ramp",
+  "hud.monolith_f35b.hull_ladder": "%s: climb aboard"
 }

@@ -274,6 +274,13 @@ public final class ModNetwork {
     }
 
     /** The terminal: an order from {@link com.monolith.f35b.entity.Fleet} for some drones, with a route when it needs one. */
+    /** The use key on a machine: which one, and where the player looks. */
+    public record HullUse(int entity, float x, float y, float z) implements CustomPacketPayload {
+        public static final Type<HullUse> TYPE = new Type<>(MonolithF35B.id("hull_use"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, HullUse> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarInt(p.entity); b.writeFloat(p.x); b.writeFloat(p.y); b.writeFloat(p.z); }, b -> new HullUse(b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
     /** The screen of the assembly shop: a look, an order, a cancellation. */
     public record FactoryAsk(int entity, int what, String id, int n) implements CustomPacketPayload {
         public static final Type<FactoryAsk> TYPE = new Type<>(MonolithF35B.id("factory_ask"));
@@ -493,6 +500,8 @@ public final class ModNetwork {
         PayloadTypeRegistry.playC2S().register(TruckOrder.TYPE, TruckOrder.CODEC);
         PayloadTypeRegistry.playS2C().register(FleetPicture.TYPE, FleetPicture.CODEC);
         PayloadTypeRegistry.playS2C().register(FactoryPicture.TYPE, FactoryPicture.CODEC);
+        PayloadTypeRegistry.playC2S().register(HullUse.TYPE, HullUse.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(HullUse.TYPE, (p, ctx) -> com.monolith.f35b.entity.Doors.use(ctx.player(), p.entity(), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z())));
         PayloadTypeRegistry.playC2S().register(FactoryAsk.TYPE, FactoryAsk.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(FactoryAsk.TYPE, (p, ctx) -> com.monolith.f35b.entity.FactoryEntity.ask(ctx.player(), p.entity(), p.what(), p.id(), p.n()));
         PayloadTypeRegistry.playC2S().register(FleetAsk.TYPE, FleetAsk.CODEC);

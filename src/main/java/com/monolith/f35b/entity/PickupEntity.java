@@ -582,9 +582,9 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         }
         if (v < 4) return;
         LivingEntity driver = getControllingPassenger();
-        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(spec.tail * 0.6, 0, spec.tail * 0.6), e -> e.getVehicle() != this)) {
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(spec.tail * 0.6, 0, spec.tail * 0.6), e -> e.getVehicle() != this && Matter.struck(this, e))) {
             V3 d = st.q.inv(new V3(e.getX() - getX(), 0, e.getZ() - getZ()));
-            if (Math.abs(d.x) > spec.half + 0.25 || d.z < spec.nose - 0.5 || d.z > spec.tail + 0.3 || e.invulnerableTime > 0) continue;
+            if (Math.abs(d.x) > spec.half + 0.7 || d.z < spec.nose - 0.9 || d.z > spec.tail + 0.8 || e.invulnerableTime > 0) continue;
             if (e.hurtServer(sl, sl.damageSources().explosion(this, driver), (float) ((v - 3) * 1.8))) {
                 e.setDeltaMovement(st.vel.x * 0.055, 0.25 + v * 0.012, st.vel.z * 0.055);
                 e.hurtMarked = true;

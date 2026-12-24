@@ -8,7 +8,11 @@
     "VehicleMoveMixin",
     "ExplosionMixin",
     "SuitDamageMixin",
-    "SuitHushMixin"
+    "SuitHushMixin",
+    "CollideMixin",
+    "EdgeMixin",
+    "FloatMixin",
+    "LineMixin"
   ],
   "client": [
     "CameraMixin",
@@ -23,7 +27,8 @@
     "SuitGlowColorMixin",
     "SuitBodyMixin",
     "SuitArmMixin",
-    "SuitHeldMixin"
+    "SuitHeldMixin",
+    "UseMixin"
   ],
   "injectors": {
     "defaultRequire": 1

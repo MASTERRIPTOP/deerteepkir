@@ -64,6 +64,8 @@ public final class Solid implements TankModel.Ground {
 
     public Solid(Heavy h) { this.h = h; e = h.self(); glide = new InterpolationHandler(e, 2); }
 
+    /** Everything heavy in this world. */
+    static java.util.List<Heavy> all(Level l) { Map<Integer, Heavy> m = WORLD.get(l); return m == null ? java.util.List.of() : new java.util.ArrayList<>(m.values()); }
     private static V3 at(Entity e) { return new V3(e.getX(), e.getY(), e.getZ()); }
 
     // ================================================================== every tick, both sides

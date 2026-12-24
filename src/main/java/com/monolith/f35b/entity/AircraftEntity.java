@@ -180,6 +180,8 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         return InteractionResult.SUCCESS;
     }
 
+    /** Somebody outside has worked the ramp; null as long as it may stay as the pilot left it. */
+    Boolean rampAsked;
     private UUID boarding;
     private int canopyHold;
     /** Set by the exit request so that the sneak key cannot throw the pilot out in flight. */
@@ -191,11 +193,12 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     private void tickBoarding() {
         if (boarding != null) {
             Player p = level().getPlayerByUUID(boarding);
-            if (p == null || p.isPassenger() || p.distanceToSqr(this) > 14 * 14) boarding = null;
+            if (p == null || p.isPassenger() || p.distanceToSqr(this) > 50 * 50) boarding = null;
             else if (st.canopy > 0.92) {
                 boarding = null;
                 exitAllowed = false;
                 canopyHold = 0;
+                rampAsked = null;
                 p.startRiding(this);
             }
         }
@@ -258,7 +261,8 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
                 ctl.throttle = 0; ctl.afterburner = false; ctl.brake = true; ctl.engineOn = false;
                 ctl.pitch = ctl.roll = ctl.yaw = ctl.climb = 0; ctl.gearUp = false; ctl.stovlLever = 0;
                 vis[GUNFIRE] = 0;
-                ctl.baysOpen = st.onGround && st.bays > 0.5 && this instanceof Holder c && c.hold() != null;     // the ramp stays down while the pilot fetches the load
+                if (!st.onGround) rampAsked = null;
+                ctl.baysOpen = st.onGround && this instanceof Holder c && c.hold() != null && (rampAsked == null ? st.bays > 0.5 : rampAsked);     // the ramp stays down while the pilot fetches the load
                 simulate(0.05);
             }
             serve();

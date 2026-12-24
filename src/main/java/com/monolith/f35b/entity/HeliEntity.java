@@ -122,7 +122,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     @Override public boolean mayLeave() { return exitAllowed; }
     @Override public boolean mayLeave(Entity who) { return who == getFirstPassenger() ? exitAllowed : st.vel.len() < 4 && getY() - spec().cg - surface(getX(), getZ()) < 3 || !(getFirstPassenger() instanceof Player); }
     /** Pilot, second crew member, and whatever the squad has left of the cabin. */
-    private int seatsLeft() { return 1 + Math.min(1, spec().seats.length) + Math.max(0, spec().seats.length - 1 - troops - out); }
+    int seatsLeft() { return 1 + Math.min(1, spec().seats.length) + Math.max(0, spec().seats.length - 1 - troops - out); }
     @Override public LivingEntity getControllingPassenger() { return getFirstPassenger() instanceof LivingEntity le ? le : null; }
     public boolean isFlyingVehicle() { return true; }
 
@@ -160,10 +160,12 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
         return InteractionResult.SUCCESS;
     }
 
+    /** A hand on the ramp from outside. */
+    void rampAsked(boolean down) { rampWanted = down; }
     private void boarding() {
         if (boarding != null) {
             Player p = level().getPlayerByUUID(boarding);
-            if (p == null || p.isPassenger() || p.distanceToSqr(this) > 160) boarding = null;
+            if (p == null || p.isPassenger() || p.distanceToSqr(this) > 24 * 24) boarding = null;
             else if (hatch > 0.92) {
                 boarding = null;
                 exitAllowed = false;

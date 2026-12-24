@@ -123,6 +123,7 @@ public class Autopilot implements ClientModInitializer {
                     case "bheavy" -> { bonusJet("tu160", 59000, 4.7); bonusJet("il76", 60000, 4.4); cargo(); }
                     case "bcargo" -> cargo();
                     case "factory" -> factory();
+                    case "walk" -> walk();
                     case "ruslan" -> { bonusJet("an124", 70000, 4.7); ruslan(); }
                     case "armor" -> { armour1(); armour2(); }
                     case "bheli" -> { bonusHeli("ec665", 61000, 1.8); bonusHeli("grom", 62000, 1.95); bonusHeli("mi26", 63000, 2.6); }
@@ -2050,6 +2051,62 @@ public class Autopilot implements ClientModInitializer {
             return 0;
         });
         waitTicks(6);
+    }
+
+    // ------------------------------------------------------------------ on foot on, in and around the machines
+    private V3 me(int id) { return get(m -> { var e = m.level.getEntity(id); return e == null ? new V3(999, 999, 999) : ((com.monolith.f35b.entity.Heavy) e).rigid().q.inv(new V3(m.player.getX() - e.getX(), m.player.getY() - e.getY(), m.player.getZ() - e.getZ())); }); }
+    private String p3(V3 v) { return String.format(Locale.ROOT, "%.2f/%.2f/%.2f", v.x, v.y, v.z); }
+    private void step(float yaw, float pitch, int n) { face(yaw, pitch); hold(o -> o.keyUp); waitTicks(n); release(o -> o.keyUp); waitTicks(6); }
+    private void press(Function<Options, KeyMapping> k) { run(m -> KeyMapping.click(KeyBindingHelper.getBoundKeyOf(k.apply(m.options)))); hold(k); waitTicks(1); release(k); waitTicks(3); }
+    private int offer() { return get(m -> com.monolith.f35b.client.HullClient.act == null ? -1 : com.monolith.f35b.client.HullClient.act.what()); }
+    private String text(int id) { return get(m -> { var a = com.monolith.f35b.client.HullClient.aim; return "offer " + com.monolith.f35b.client.HullClient.act + (a == null ? "" : " " + a.group().name + " " + p3(a.at())) + " hit " + (m.hitResult == null ? null : m.hitResult.getType()); }); }
+    private void walk() {
+        each("walk il76", () -> {
+            calm(); cmd("gamemode survival @a"); cmd("clear @a"); cmd("tp @a 80000.5 -60 16.5 180 -20"); waitTicks(140);
+            int j = put("il76", 80000.5, -60 + 4.4, 0, NORTH, V3.ZERO); waitTicks(50); cmd("tp @a 80000.5 -60 12.6 180 -35"); waitTicks(10);
+            shot("walk_1_closed"); say("under the tail " + p3(me(j)) + " " + text(j)); check(offer() == com.monolith.f35b.entity.Doors.RAMP, "the ramp can be opened from outside");
+            press(o -> o.keyUse); waitTicks(5); cmd("tp @a 80000.5 -60 19.5 180 0"); waitTicks(60); shot("walk_2_open");
+            hold(o -> o.keyUp); for (int i = 0; i < 16; i++) { waitTicks(8); if (i == 3) shot("walk_3_ramp"); if (i % 2 == 0) say("goes in " + p3(me(j)) + " ground " + get(m -> m.player.onGround())); } release(o -> o.keyUp); waitTicks(5);
+            V3 a = me(j); check(Math.abs(a.y + 2.26) < 0.12 && a.z < -5, "walked up the ramp into the hold " + p3(a)); shot("walk_4_hold");
+            step(90, 0, 30); V3 w = me(j); check(Math.abs(w.x) < 1.8 && Math.abs(w.y + 2.26) < 0.7, "the wall holds " + p3(w)); face(0, 0); waitTicks(3); shot("walk_5_back");
+            cmd("tp @a 80000.5 -57.8 -7.5 180 0"); waitTicks(5); say("at the bulkhead " + text(j)); check(offer() == com.monolith.f35b.entity.Doors.SEAT, "a seat through the front of the hold"); press(o -> o.keyUse); waitTicks(60);
+            check(get(m -> m.player.isPassenger()), "sits at the controls"); cmd("ride @a dismount"); waitTicks(20); V3 d = me(j); say("got out at " + p3(d)); check(get(m -> m.player.getY() > -60.2 && m.player.getHealth() > 19), "unhurt beside it");
+            cmd("tp @a 80014 -60 0 90 0"); waitTicks(5); step(90, 0, 70); V3 s = me(j); check(Math.abs(s.x) > 1.9, "does not go through the side " + p3(s)); shot("walk_6_side");
+            at(80010, -50, 3, 80000, -53, 1); cmd("gamemode creative @a"); run(m -> m.player.getAbilities().flying = false); waitTicks(40); V3 u = me(j); check(u.y > 0.8 && get(m -> m.player.onGround()), "stands on the wing " + p3(u)); shot("walk_7_wing"); view(CameraType.THIRD_PERSON_BACK); waitTicks(3); shot("walk_7b_wing"); view(CameraType.FIRST_PERSON);
+            cmd("gamemode survival @a"); hold(o -> o.keyShift); step(0, 20, 60); release(o -> o.keyShift); V3 k = me(j); check(k.y > 0.5, "sneaking stops at the edge of the wing " + p3(k) + " from " + p3(u));
+        });
+        each("walk in the air", () -> {
+            sweep(); cmd("gamemode survival @a"); int j = put("il76", 80000.5, 160, -300, NORTH, new V3(0, 0, -120)); server(l -> { var pl = l.players().get(0); pl.teleportTo(80000.5, 160 - 2.2, -300); return 0; }); waitTicks(3);
+            for (int i = 0; i < 40 && me(j).len() > 12; i++) { server(l -> { var e = l.getEntity(j); l.players().get(0).teleportTo(e.getX(), e.getY() - 2.1, e.getZ()); return 0; }); waitTicks(2); }
+            V3 a = me(j); double z0 = get(m -> m.player.getZ()); waitTicks(50); V3 b = me(j); double z1 = get(m -> m.player.getZ());
+            say("in flight " + p3(a) + " -> " + p3(b) + ", over the ground " + (z1 - z0)); check(Math.abs(b.y + 2.26) < 0.4 && Math.abs(b.x) < 1.9 && b.len() < 12, "carried along at " + Math.round(Math.abs(z1 - z0) / 2.5) + " m/s"); shot("walk_8_flight");
+            V3 h0 = me(j); hold(o -> o.keyUp); waitTicks(10); release(o -> o.keyUp); V3 h1 = me(j); check(h1.sub(h0).len() > 0.8 && h1.sub(h0).len() < 4, "walks about in flight " + p3(h1.sub(h0))); check(get(m -> m.player.getHealth() > 19), "unhurt in flight");
+        });
+        each("walk tank", () -> {
+            cmd("gamemode creative @a"); cmd("tp @a 81006 -60 0.5 90 10"); waitTicks(140); sweep(); int t = put("leopard2a7", 81000.5, -58.95, 0, NORTH, V3.ZERO); cmd("gamemode survival @a"); waitTicks(30);
+            step(90, 10, 40); V3 a = me(t); check(a.x > 1.9 && a.x < 2.6, "stops at the side skirt " + p3(a)); shot("walk_9_tank"); check(offer() == com.monolith.f35b.entity.Doors.SEAT, "offers a seat: " + text(t));
+            hold(o -> o.keyUp); hold(o -> o.keyJump); for (int i = 0; i < 40 && me(t).x > 1.2; i++) waitTicks(1); release(o -> o.keyJump); release(o -> o.keyUp); waitTicks(12); V3 b = me(t); check(b.y > 0.2 && Math.abs(b.x) < 2, "climbed up its side " + p3(b)); shot("walk_10_up");
+            server(l -> { var e = l.getEntity(t); l.players().get(0).teleportTo(e.getX() + 0.5, e.getY() + 2.6, e.getZ() + 0.9); return 0; }); waitTicks(20); V3 c = me(t); server(l -> ((TankEntity) l.getEntity(t)).st.turret = 1.2); waitTicks(20); V3 d = me(t); say("turret turned: " + p3(c) + " -> " + p3(d)); check(d.y > 0.9, "stands on the turret");
+            cmd("tp @a 81004.2 -60 4 180 80"); waitTicks(5); say("beside it " + text(t)); check(get(m -> m.hitResult != null && m.hitResult.getType() == net.minecraft.world.phys.HitResult.Type.BLOCK), "the ground next to it can be reached"); 
+            cmd("tp @a 81003.5 -60 0.5 90 10"); waitTicks(5); press(o -> o.keyUse); waitTicks(60); check(get(m -> TankClient.tank != null), "gets in with the use key"); cmd("ride @a dismount"); waitTicks(20); V3 o = me(t); check(Math.abs(o.x) > 1.9 || Math.abs(o.z) > 3.5, "outside again " + p3(o));
+            cmd("summon zombie 81000.5 -57 1.5 {PersistenceRequired:1b,NoAI:0b}"); cmd("summon item 81000.5 -56 -2 {Item:{id:\"minecraft:diamond\",count:1}}"); waitTicks(40); shot("walk_11_mob");
+            say("on the tank: " + srv(l -> { var b2 = new StringBuilder(); for (var e : l.getEntities((net.minecraft.world.entity.Entity) null, new net.minecraft.world.phys.AABB(80990, -64, -10, 81010, -50, 10))) b2.append(e.getType().toShortString()).append(String.format(Locale.ROOT, " %.2f ", e.getY())); return b2.toString(); }));
+        });
+        each("walk jets", () -> {
+            cmd("gamemode creative @a"); cmd("tp @a 82008 -60 0.5 90 10"); waitTicks(140); sweep(); int f = put("f22", 82000.5, -58, 0, NORTH, V3.ZERO); waitTicks(30); cmd("gamemode survival @a");
+            cmd("tp @a 82003 -60 -5.5 90 0"); waitTicks(5); say("at the nose " + text(f)); cmd("tp @a 82006 -60 2.5 90 -40"); waitTicks(5); say("under the wing " + text(f)); shot("walk_12_far");
+            cmd("summon arrow 82005 -50 2.5 {Motion:[0.0,-1.0,0.0]}"); cmd("summon arrow 82005.5 -50 -5 {Motion:[0.0,-1.0,0.0]}"); waitTicks(40);
+            say("arrows left " + srv(l -> l.getEntitiesOfClass(net.minecraft.world.entity.projectile.arrow.AbstractArrow.class, new net.minecraft.world.phys.AABB(81980, -64, -20, 82020, -40, 20)).stream().map(e -> String.format(Locale.ROOT, "%.1f/%.1f/%.1f", e.getX(), e.getY(), e.getZ())).toList()));
+            cmd("tp @a 82001.6 -60 -6.5 100 -10"); waitTicks(5); say("at the cockpit " + text(f));
+        });
+        each("walk ship", () -> {
+            cmd("gamemode creative @a"); cmd("tp @a 83030 -60 0.5 90 0"); waitTicks(160); sweep(); int s = put("zubr", 83000.5, -59.9, 0, NORTH, V3.ZERO); waitTicks(60); cmd("gamemode survival @a"); at(83016, -59.9, 6, 83000, -58, 6); run(m -> m.player.getAbilities().flying = false); step(90, 0, 60); say("at the skirt " + p3(me(s)) + " " + text(s)); shot("walk_13_ship");
+            check(offer() == com.monolith.f35b.entity.Doors.LADDER, "a ladder"); press(o -> o.keyUse); waitTicks(20); V3 d = me(s); check(d.y > 2.5 && get(m -> m.player.onGround()), "on deck " + p3(d)); shot("walk_14_deck");
+            cmd("tp @a 83000.5 -60 -33 0 -15"); waitTicks(5); say("before the bow " + text(s)); hold(o -> o.keyUp); waitTicks(20); release(o -> o.keyUp); waitTicks(3); say("at the bow " + p3(me(s)) + " " + text(s)); press(o -> o.keyUse); waitTicks(5); cmd("tp @a 83000.5 -60 -40 0 0"); waitTicks(80); shot("walk_15_ramp");
+            step(0, 0, 120); V3 h = me(s); check(Math.abs(h.y - 3.22) < 0.5 && h.z > -20, "walked into the landing deck " + p3(h)); shot("walk_16_inside");
+            long t0 = System.nanoTime(); run(m -> { for (int i = 0; i < 500; i++) com.monolith.f35b.entity.Matter.settle(m.level); }); say(String.format(Locale.ROOT, "one tick of poses %.3f ms", (System.nanoTime() - t0) / 5e8));
+        });
+        cmd("gamemode creative @a");
     }
 
     // ------------------------------------------------------------------ the assembly shop
