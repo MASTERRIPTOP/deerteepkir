@@ -23,12 +23,15 @@ def rim(s,a,t=1.16,l=1.07,b=.72,ri=.84):
     if h>1: a=np.where((y==0)[...,None],a*t,a); a=np.where((y==h)[...,None],a*b,a)
     if w>2: a=np.where((x==0)[...,None],a*l,a); a=np.where((x==w)[...,None],a*ri,a)
     return a
+GEAR=dict(emr=("4a5038","3a3f30"),multi=("7a7355","6b664d"),mm14=("7a7458","5a563f"),fleck=("4a5038","33382a"),mtp=("756c4c","5c5639"),cce=("6e6046","4d4632"),xing=("5c5a3e","4b4a35"),autumn=("4a3d2c","3a3022"),gray=("45494d","33373a"),night=("28303a","1e242c"),black=("26282b","1b1d1f"),olive=("4e5034","3c3e28"),tan=("8a7550","6b5a3c"),snow=("a4a8a4","7c807c"))
+POUCH="4a5038 7a7355 7a7458 756c4c 6e6046 5c5a3e 4e5034".split(); STRAP="3a3f30 6b664d 6b674f 3b4030 6b6447 5f5640 4b4a35 44462e 5a563f 33382a 5c5639 4d4632 3c3e28 33362a 5c5740 2c2e2a".split()
 def cloth(s,c): return hx(c)*(1+.10*s.nz(1.6,.8,1.6,5)+.09*s.nz(3.2,3.2,3.2,8)+.045*s.r.normal(0,1,s.X.shape))[...,None]
 def quilt(s,c): x,y=ix(s); return cloth(s,c)*np.where(x%3==2,.70,np.where(x%3==0,1.12,1.0))[...,None]
-CAMO=dict(emr=("5c6040","3b4430","25291f","7a7250"),multi=("80775a","5f6446","4a3f2f","a3987a"),black=("26282b","1d1f22","17181a","2f3236"),autumn=("5e4e38","40352a","2a2820","75654a"),gray=("4b4f53","3a3e42","292c2f","5d6266"),night=("2b323a","20262d","171b20","38414b"),mm14=("857f62","67674b","46422f","a19a7e"),fleck=("565c3e","36432c","5c4232","20241a"),mtp=("7d7552","4f5c38","4b3b28","a99e76"),cce=("8a7a59","5c5d3d","56402e","a69673"),xing=("6c6b4a","4c4e36","3b3428","8d8762"))
+VAR=None                                                    # another camouflage than the own one, see variants()
+CAMO=dict(olive=("5a5c3c","52543a","484a30","646644"),tan=("a08a62","8a7550","6e5c3e","b8a278"),snow=("c9ccc8","a9adab","6d7270","e2e4e0"),emr=("5c6040","3b4430","25291f","7a7250"),multi=("80775a","5f6446","4a3f2f","a3987a"),black=("26282b","1d1f22","17181a","2f3236"),autumn=("5e4e38","40352a","2a2820","75654a"),gray=("4b4f53","3a3e42","292c2f","5d6266"),night=("2b323a","20262d","171b20","38414b"),mm14=("857f62","67674b","46422f","a19a7e"),fleck=("565c3e","36432c","5c4232","20241a"),mtp=("7d7552","4f5c38","4b3b28","a99e76"),cce=("8a7a59","5c5d3d","56402e","a69673"),xing=("6c6b4a","4c4e36","3b3428","8d8762"))
 SCALE=dict(fleck=.62,mtp=1.15,cce=1.35,mm14=.85)
 def camo(s,kind,tex=True):
-    c=[hx(q) for q in CAMO[kind]]; q=.5; P=np.floor(s.P/q+1e-3)*q+q/2; sx,sy=(2.6,1.5) if kind not in("multi","mtp") else (3.0,1.2); z=SCALE.get(kind,1); sx,sy=sx*z,sy*z; n=s.nz(sx,sy,sx,21,P)+.8*s.nz(.9,.6,.9,22,P); m=s.nz(2.2,1.3,2.2,23,P)+.8*s.nz(.9,.6,.9,24,P); a=np.broadcast_to(c[0],s.P.shape).copy(); a=np.where((n>.10)[...,None],c[1],a); a=np.where((m>.50)[...,None],c[2],a); a=np.where((m<-.66)[...,None],c[3],a); return a*(1+.035*s.r.normal(0,1,n.shape))[...,None]
+    kind=VAR or kind; c=[hx(q) for q in CAMO[kind]]; q=.5; P=np.floor(s.P/q+1e-3)*q+q/2; sx,sy=(2.6,1.5) if kind not in("multi","mtp") else (3.0,1.2); z=SCALE.get(kind,1); sx,sy=sx*z,sy*z; n=s.nz(sx,sy,sx,21,P)+.8*s.nz(.9,.6,.9,22,P); m=s.nz(2.2,1.3,2.2,23,P)+.8*s.nz(.9,.6,.9,24,P); a=np.broadcast_to(c[0],s.P.shape).copy(); a=np.where((n>.10)[...,None],c[1],a); a=np.where((m>.50)[...,None],c[2],a); a=np.where((m<-.66)[...,None],c[3],a); return a*(1+.035*s.r.normal(0,1,n.shape))[...,None]
 def fab(s,c): return camo(s,c[5:]) if isinstance(c,str) and c.startswith("camo:") else cloth(s,c)
 def molle(s,c): x,y=ix(s); a=fab(s,c); on=(y>0)&(y<y.max())&(x>0)&(x<x.max()); a=np.where(on[...,None],a*np.where(y%3==1,1.18,np.where(y%3==2,.98,.62))[...,None],a); return np.where((on&(x%4==2)&(y%3!=0))[...,None],a*.80,a)
 def pouch(s,c):
@@ -66,8 +69,32 @@ def area(x0,y0,x1,y1,c,lit=False,k=1.):
         h,w=a.shape[:2]; X0,Y0=int(round(x0*w)),int(round(y0*h)); X1,Y1=max(X0+1,int(round(x1*w))),max(Y0+1,int(round(y1*h))); q=(slice(min(Y0,h-1),Y1),slice(min(X0,w-1),X1)); a[q]=a[q]*(1-k)+hx(c)*k
         if lit: g[q]=(*hx(c),255)
     return f
+FLAGC=dict(w="e4e4dc",b="2f5fbe",r="c92c24",y="f0c52c",k="131416",g="f0c04a",e="2f8a3c",c="22a4c6",o="e27c22")
+def grid_(P):
+    def f(s,a,g):
+        h,w=a.shape[:2]; H_,W_=len(P),len(P[0]); y0,x0=max(0,(h-H_)//2),max(0,(w-W_)//2)
+        for j in range(min(H_,h-y0)):
+            for i in range(min(W_,w-x0)):
+                if P[j][i]!=".": a[y0+j,x0+i]=hx(FLAGC[P[j][i]])*(.97 if (i+j)%2 else 1.03)
+    f.once=True; return f
+# ten texels wide, six or seven high; the order is that of Look.FLAGS
+BIG=dict(ru=["w"*10]*2+["b"*10]*2+["r"*10]*2,us="bwbwrrrrrr/wbwbwwwwww/bwbwrrrrrr/wwwwwwwwww/rrrrrrrrrr/wwwwwwwwww/rrrrrrrrrr".split("/"),ua=["b"*10]*3+["y"*10]*3,de=["k"*10]*2+["r"*10]*2+["y"*10]*2,gb="wbbwrrwbbw/bwbwrrwbwb/wwwwrrwwww/rrrrrrrrrr/wwwwrrwwww/bwbwrrwbwb/wbbwrrwbbw".split("/"),fr=["bbbwwwwrrr"]*6,cn="rryrryrrrr/ryyyrryrrr/rryrrryrrr/ryryryrrrr/rrrrrrrrrr/rrrrrrrrrr".split("/"),il="wwwwwwwwww/bbbbbbbbbb/wwwwbbwwww/wwwbwwbwww/wwwwbbwwww/bbbbbbbbbb/wwwwwwwwww".split("/"),
+ by="wrrrrrrrrr/rwrrrrrrrr/wrrrrrrrrr/rwrrrrrrrr/wreeeeeeee/rweeeeeeee".split("/"),kz="cccccccccc/ccccyycccc/cccyyyyccc/cccyyyyccc/ccccyycccc/ccyyyyyycc/cccccccccc".split("/"),pl=["w"*10]*3+["r"*10]*3,it=["eeewwwwrrr"]*6,jp="wwwwwwwwww/wwwwrrwwww/wwwrrrrwww/wwwrrrrwww/wwwwrrwwww/wwwwwwwwww".split("/"),tr="rrrrrrrrrr/rrwwwrrrrr/rwwrrrwrrr/rwwrrwwwrr/rwwrrrwrrr/rrwwwrrrrr/rrrrrrrrrr".split("/"),**{"in":"oooooooooo/oooooooooo/wwwwbbwwww/wwwwbbwwww/eeeeeeeeee/eeeeeeeeee".split("/")},mono="kkkkkkkkkk/kkkkcckkkk/kkkkcckkkk/kkkcccckkk/kkkcccckkk/kkkcccckkk/kkcccccckk".split("/"))
+RANKS=["...../...../..g../...../...../.....","...../..g../.g.g./g...g/...../.....","..g../.g.g./g.g.g/.g.g./g...g/.....","..g../.g.g./g.g.g/.g.g./g.g.g/.g.g.","...../..g../ggggg/.ggg./.g.g./.....","g...g/.g.g./...../.g.g./g...g/ggggg","..g../ggggg/.ggg./.g.g./...../ggggg","..g../ggggg/.ggg./.g.g./ggggg/ggggg"]
+def marks_sheet():
+    """Flags, ranks and armbands, 128 by 64: Marks.java puts them on whatever is worn."""
+    a=np.zeros((64,128,3)); r=np.random.default_rng(3); k=hx("17191b")
+    def put(x,y,w,h,P):
+        a[y:y+h,x:x+w]=k
+        for j,q in enumerate(P):
+            for i,c in enumerate(q):
+                if c!=".": a[y+1+j,x+1+i]=hx(FLAGC[c])
+    for i,P in enumerate(BIG.values()): put(i%8*12,i//8*9,12,len(P)+2,P)
+    for i,P in enumerate(RANKS): put(i*8,24,7,8,P.split("/"))
+    for i,c in enumerate(("17191b","e4e4dc","c92c24","2f5fbe","f0c52c","2f8a3c","e27c22")): a[40:48,i*8:i*8+8]=hx(c); a[40,i*8:i*8+8]*=1.12; a[47,i*8:i*8+8]*=.7
+    a*=1+.03*r.normal(0,1,a.shape[:2])[...,None]; Image.fromarray(np.clip(a,0,255).astype(np.uint8)).save(A+"/textures/entity/marks.png")
 def flag(n,x=.5,y=.5):                                      # a patch of eight by five texels
-    P=dict(ru="wwwwwwww/wwwwwwww/bbbbbbbb/rrrrrrrr/rrrrrrrr",us="bbbrrrrr/bbbwwwww/bbbrrrrr/wwwwwwww/rrrrrrrr",ua="bbbbbbbb/bbbbbbbb/bbbbbbbb/yyyyyyyy/yyyyyyyy",de="kkkkkkkk/kkkkkkkk/rrrrrrrr/yyyyyyyy/yyyyyyyy",gb="bwbrrbwb/wbwrrwbw/rrrrrrrr/wbwrrwbw/bwbrrbwb",fr="bbbwwrrr/bbbwwrrr/bbbwwrrr/bbbwwrrr/bbbwwrrr",cn="ryrrrrrr/yyyryrrr/ryrrrrrr/rrrryrrr/rrrrrrrr",il="wwwwwwww/bbbbbbbb/wwwbbwww/bbbbbbbb/wwwwwwww")[n].split("/"); C=dict(w="b4b4ac",b="33507e",r="8e322c",y="b89a3e",k="1c1d1e")
+    P=dict(ru="wwwwwwww/wwwwwwww/bbbbbbbb/rrrrrrrr/rrrrrrrr",us="bbbrrrrr/bbbwwwww/bbbrrrrr/wwwwwwww/rrrrrrrr",ua="bbbbbbbb/bbbbbbbb/bbbbbbbb/yyyyyyyy/yyyyyyyy",de="kkkkkkkk/kkkkkkkk/rrrrrrrr/yyyyyyyy/yyyyyyyy",gb="bwbrrbwb/wbwrrwbw/rrrrrrrr/wbwrrwbw/bwbrrbwb",fr="bbbwwrrr/bbbwwrrr/bbbwwrrr/bbbwwrrr/bbbwwrrr",cn="ryrrrrrr/yyyryrrr/ryrrrrrr/rrrryrrr/rrrrrrrr",il="wwwwwwww/bbbbbbbb/wwwbbwww/bbbbbbbb/wwwwwwww")[n].split("/"); C=FLAGC
     def f(s,a,g):
         h,w=a.shape[:2]; y0,x0=max(0,int((h-5)*y)),max(0,int((w-8)*x))
         for j in range(min(5,h-y0)):
@@ -164,6 +191,7 @@ class Kit:
             f=Sf(); f.P,f.N,f.X,f.Y,f.W,f.H=S(P),S(N),X,Y,W,Hh; f.E=np.minimum(np.minimum(X,W-X),np.minimum(Y,Hh-Y)); f.r=np.random.default_rng(zlib.crc32(("%s%d"%(s.key,q)).encode()))
             kw={}; m=mat
             if isinstance(m,tuple): m,kw=m
+            if VAR and isinstance(col,str): col=GEAR[VAR][0] if col in POUCH else GEAR[VAR][1] if col in STRAP else col
             a=np.array(MATS[m](f,col,**kw),float); g=np.zeros((h,w,4))
             for o in on: o(f,a,g)
             if m=="led": g[...,:3]=a; g[...,3]=255
@@ -192,12 +220,18 @@ class Kit:
                         C=[np.array(V[z-1]) for z in k]
                         if np.linalg.norm(np.cross(C[2]-C[0],C[3]-C[1]))<1e-9: continue
                         G.setdefault(pt+("Glow" if l else ""),[]).append(k)
-        alp=img[...,3]; o=Image.fromarray(img[...,:3]).quantize(72,method=Image.Quantize.MEDIANCUT,kmeans=3,dither=Image.Dither.NONE); i=np.array(o); i[alp==0]=255; pal=o.getpalette()[:765]; pal+=[0]*(768-len(pal)); o=Image.fromarray(i,"P"); o.putpalette(pal); o.save(A+"/textures/entity/suit_%s.png"%s.key,transparency=255)
+        alp=img[...,3]; o=Image.fromarray(img[...,:3]).quantize(72,method=Image.Quantize.MEDIANCUT,kmeans=3,dither=Image.Dither.NONE); i=np.array(o); i[alp==0]=255; pal=o.getpalette()[:765]; pal+=[0]*(768-len(pal)); o=Image.fromarray(i,"P"); o.putpalette(pal); o.save(A+"/textures/entity/suit_%s%s.png"%(s.key,"-"+VAR if VAR else ""),transparency=255)
         with open(A+"/meshes/suit_%s.obj"%s.key,"w") as f:
             f.write("".join("v %.4f %.4f %.4f\n"%v for v in V)+"".join("vt %.5f %.5f\n"%t for t in U)+"".join("vn %.2f %.2f %.2f\n"%tuple(n) for n in NN))
             for p,L in G.items(): f.write("g %s\n"%p+"".join("f "+" ".join("%d/%d/%d"%(k,k,k) for k in q)+"\n" for q in L))
         json.dump({"parts":{p:{"pivot":[v/16 for v in JOINT[p.replace("Glow","")]],"axis":[1,0,0]} for p in G}},open(A+"/meshes/suit_%s_parts.json"%s.key,"w"))
         s.V,s.U,s.N,s.G,s.img=np.array(V),np.array(U),np.array(NN),G,np.dstack([np.array(o.convert("RGB")),alp]); print("%-14s %5d quads  %4d texture"%(s.key,sum(map(len,G.values())),T)); return s
+def variants(k):
+    """The same piece in every camouflage: the sheet is laid out by size alone, so one mesh serves them all."""
+    global VAR
+    if not any(isinstance(q[6],str) and q[6].startswith("camo:") for q in k.sf): return
+    for VAR in GEAR: k.write()
+    VAR=None; k.write()
 # ================================================================= pictures of it
 def dummy(full=False):
     d=Kit("dummy"); V=[];N=[];G={}

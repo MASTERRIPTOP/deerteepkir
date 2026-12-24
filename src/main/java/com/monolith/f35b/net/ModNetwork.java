@@ -608,6 +608,12 @@ public final class ModNetwork {
         public static final StreamCodec<RegistryFriendlyByteBuf, SuitAct> CODEC = StreamCodec.of((b, p) -> b.writeVarInt(p.what), b -> new SuitAct(b.readVarInt()));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
+    /** The choice of a soldier: flag, camouflage, rank, armband. */
+    public record LookPick(com.monolith.f35b.suit.Look look) implements CustomPacketPayload {
+        public static final Type<LookPick> TYPE = new Type<>(MonolithF35B.id("look_pick"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, LookPick> CODEC = StreamCodec.of((b, p) -> com.monolith.f35b.suit.Look.STREAM.encode(b, p.look), b -> new LookPick(com.monolith.f35b.suit.Look.STREAM.decode(b)));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
     /** The cloak: on and how long it lasts (-1 for ever), or off and how long it rests. */
     public record SuitState(boolean on, int ticks, int shield, int pulse, int medic) implements CustomPacketPayload {
         public static final Type<SuitState> TYPE = new Type<>(MonolithF35B.id("suit_state"));
@@ -620,6 +626,8 @@ public final class ModNetwork {
     public static void registerCommon() {
         PayloadTypeRegistry.playC2S().register(SuitAct.TYPE, SuitAct.CODEC);
         PayloadTypeRegistry.playS2C().register(SuitState.TYPE, SuitState.CODEC);
+        PayloadTypeRegistry.playC2S().register(LookPick.TYPE, LookPick.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(LookPick.TYPE, (p, ctx) -> ctx.player().setAttached(com.monolith.f35b.suit.Look.TYPE, p.look().clean()));
         ServerPlayNetworking.registerGlobalReceiver(SuitAct.TYPE, (p, ctx) -> com.monolith.f35b.suit.Gears.act(ctx.player(), p.what()));
         registerTank();
         registerPickup();
