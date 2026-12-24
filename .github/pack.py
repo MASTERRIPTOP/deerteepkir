@@ -96,7 +96,11 @@ def write(name, title, on):
     with zipfile.ZipFile(name, "w", zipfile.ZIP_DEFLATED) as z:
         z.writestr("modrinth.index.json", json.dumps(idx, ensure_ascii=False, indent=1)); [z.writestr("overrides/" + k, v) for k, v in o.items()]; z.write(OUR, "overrides/mods/" + os.path.basename(OUR), zipfile.ZIP_STORED)
     print(name, len(fs), "files", os.path.getsize(name) >> 20, "MB"); return o
-o = write("MONOLITH-ULTRA-%s.mrpack" % VER, "MONOLITH ULTRA", True); write("MONOLITH-LITE-%s.mrpack" % VER, "MONOLITH LITE", False)
+o = write("MONOLITH-ULTRA-%s.mrpack" % VER, "MONOLITH ULTRA", True); l = write("MONOLITH-LITE-%s.mrpack" % VER, "MONOLITH LITE", False)
+if "[lite]" in os.environ.get("MSG", ""):                                                             # this time the light one is played
+    keep = {f["path"].split("/")[1] for f in json.loads(zipfile.ZipFile("MONOLITH-LITE-%s.mrpack" % VER).read("modrinth.index.json"))["files"]}; o = l
+    for d in ("mods", "shaderpacks"): [os.remove(os.path.join(RUN, d, n)) for n in os.listdir(os.path.join(RUN, d)) if n not in keep]
+    print("plays", sorted(os.listdir(RUN + "/mods")))
 for k, v in o.items():
     p = os.path.join(RUN, k); os.makedirs(os.path.dirname(p), exist_ok=True)
     if k != "options.txt": open(p, "wb").write(v)
