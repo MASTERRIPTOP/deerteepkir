@@ -56,7 +56,7 @@ public final class Ship {
         k.nose = -36; k.tail = 37; k.half = 4.95; k.keel = 7.4; k.freeboard = 2.5; k.vMax = 13; k.vRev = 4; k.accel = 0.55; k.turn = 0.14; k.answer = 0.5; k.grip = 1.3; k.heel = 0.05; k.sway = 0.010; k.heave = 1.2; k.dive = 70;
         k.box = new double[][]{{-4.6, -7.2, -30, 4.6, 2.3, 24}, {-2.6, -5.2, -35.5, 2.6, 0.8, -30}, {-2.4, -5, 24, 2.4, 0.4, 37}, {-1.4, 2.3, -13, 1.4, 7.4, -2}};
         k.seats = new V3[]{v(0, 5.6, -9.6), v(-0.9, -0.6, -6), v(0.9, -0.6, -6), v(-0.9, -0.6, -4), v(0.9, -0.6, -4), v(-0.9, -0.6, 2), v(0.9, -0.6, 2), v(-0.9, -0.6, 5)};
-        k.exit = v(-3.2, 2.6, -8); k.watch = v(0, 11.2, -8); k.camera = 46; k.toughness = 3600; k.quiet = true;
+        k.exit = v(-3.2, 2.6, -8); k.watch = v(0, 12.0, -9.0); k.camera = 46; k.toughness = 3600; k.quiet = true;
         k.arms = new Arm[]{new Arm("torpedo", TORPEDO, 31, 18, 50, 0), new Arm("kalibr", MAP, 29, 8, 30, 0)};
         k.tubes = new V3[6]; for (int i = 0; i < 6; i++) k.tubes[i] = v((i % 2 == 0 ? -1 : 1) * (i < 2 ? 0.75 : 1.5), i < 2 ? -1.2 : i < 4 ? -2.4 : -3.6, -37);
         k.silos = new V3[]{v(-0.75, -1.2, -36.5), v(0.75, -1.2, -36.5)};

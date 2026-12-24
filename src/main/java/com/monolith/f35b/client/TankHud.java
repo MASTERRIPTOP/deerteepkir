@@ -190,6 +190,7 @@ public final class TankHud implements HudElement {
 
     static void dot(GuiGraphics g, double x, double y, int c) { if (Optics.taking) return; int i = (int) Math.round(x), j = (int) Math.round(y); g.fill(i, j, i + 1, j + 1, c); }
     static void ring(GuiGraphics g, int x, int y, int r, int c) {
+        if (Optics.on()) { if (!Optics.taking) Optics.ring(g, x, y, r, c); return; }
         for (int i = 0; i < 40; i++) dot(g, x + Math.cos(i * Math.PI / 20) * r, y + Math.sin(i * Math.PI / 20) * r, c);
     }
     static Component t(String key, Object... a) { return Component.translatable("hud.monolith_f35b." + key, a); }

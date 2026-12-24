@@ -201,7 +201,7 @@ def reticles():
     for k in (-1, 1):
         for i in range(1, 4): r.tri(k * (18 + i * 44), 0, 14, 20)
     for i in range(0, 41): a = math.radians(-210 + i * 6); l = 26 if i % 5 == 0 else 13; r.line(math.cos(a) * 344, math.sin(a) * 344, math.cos(a) * (344 - l), math.sin(a) * (344 - l), 2.4); (r.text(math.cos(a) * 302, math.sin(a) * 302, str(i // 5 * 5), 20) if i % 5 == 0 else None)
-    r.tri(0, -330, 18, 26); r.text(-150, -250, "Pzgr. 39", 20); r.text(150, -250, "Sprgr.", 20); r.save("ww2")
+    r.tri(0, -330, 18, 26); r.text(-96, -190, "Pzgr. 39", 20); r.text(96, -190, "Sprgr.", 20); r.save("ww2")
     r = Ret(); r.tri(0, 0, 26, 24, False, 3)                      # Soviet articulated sight: chevron, ladders of ranges
     for k in (-1, 1):
         for i in range(1, 7): r.line(k * i * 34, 24 - (18 if i % 2 == 0 else 10), k * i * 34, 24, 2.2); (r.text(k * i * 34, 40, str(i * 4 * 2), 14) if i % 2 == 0 else None)
@@ -236,6 +236,8 @@ def reticles():
     im = Image.fromarray(r.m)
     for i in range(36): t = Image.new("L", (160, 60), 0); ImageDraw.Draw(t).text((80, 30), "%03d" % (i * 10), font=font(38, 600), fill=255, anchor="mm"); t = t.rotate(-i * 10, expand=True, resample=Image.BICUBIC); a = math.radians(i * 10 - 90); x, y = (R / 2 + math.cos(a) * 442) * 2, (R / 2 + math.sin(a) * 442) * 2; im.paste(255, (int(x - t.width / 2), int(y - t.height / 2)), t)
     a = np.asarray(im.resize((R, R), Image.LANCZOS)); o = np.full((R, R, 4), 255, np.uint8); o[..., 3] = a; Image.fromarray(o).save(OUT + "ring.png")
+    for n, w in (("mark", 7), ("mark_thin", 3.2)):
+        q = 128; yy, xx = np.mgrid[0:q, 0:q] - (q - 1) / 2; a = np.clip((w / 2 + .6 - np.abs(np.hypot(xx, yy) - 52 + w / 2)), 0, 1); o = np.full((q, q, 4), 255, np.uint8); o[..., 3] = (a * 255).astype(np.uint8); Image.fromarray(o).save(OUT + n + ".png")
     # glow of a lamp, cracked glass, dirt on the lens
     g = 128; yy, xx = np.mgrid[0:g, 0:g] - (g - 1) / 2; d = np.hypot(xx, yy) / (g / 2); a = np.clip(np.exp(-d * d * 5) * .8 + np.clip(1 - d / .34, 0, 1) ** .5 * .9, 0, 1) * np.clip((1 - d) * 4, 0, 1); o = np.full((g, g, 4), 255, np.uint8); o[..., 3] = (a * 255).astype(np.uint8); Image.fromarray(o).save(OUT + "glow.png")
     rr = np.random.default_rng(5); m = np.zeros((1728, 3840), np.uint8)

@@ -114,7 +114,7 @@ public final class ArmsClient {
             TankHud.mark(g, mc, pt, middle(target), 4, r, c);
             if (lock >= 1) TankHud.mark(g, mc, pt, middle(target), 4, r - 4, c);
         }
-        if (using && range > 0) g.drawString(mc.font, TankHud.t("range", (int) range), cx + 16, cy + 8, TankHud.GREEN, true);
+        if (using && range > 0 && !scoped) g.drawString(mc.font, TankHud.t("range", (int) range), cx + 16, cy + 8, TankHud.GREEN, true);
         int left = LauncherItem.count(mc.player, k.missile.get());
         Component msg; int c = TankHud.AMBER;
         if (cold) msg = TankHud.t("arm_reload");
@@ -123,7 +123,7 @@ public final class ArmsClient {
         else if (target == null) msg = TankHud.t(k.air ? "arm_seek_air" : range > 14 ? "arm_point" : "arm_seek");
         else if (lock < 1) msg = TankHud.t("arm_locking");
         else { msg = TankHud.t("arm_locked"); c = TankHud.GREEN; }
-        say(g, mc, cx, h - 62, msg, c);
+        if (scoped) Optics.say(msg, c); else say(g, mc, cx, h - 62, msg, c);
     }
 
     private static void say(GuiGraphics g, Minecraft mc, int cx, int y, Component c, int col) { g.drawString(mc.font, c, cx - mc.font.width(c) / 2, y, col, true); }

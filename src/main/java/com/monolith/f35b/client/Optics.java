@@ -8,6 +8,7 @@ import com.monolith.f35b.physics.Rig;
 import com.monolith.f35b.physics.Ship;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.VanillaHudElements;
 import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
@@ -75,6 +76,8 @@ public final class Optics {
         ClientTickEvents.START_CLIENT_TICK.register(Optics::before);
         ClientTickEvents.END_CLIENT_TICK.register(Optics::after);
         HudElementRegistry.addLast(MonolithF35B.id("optics"), Optics::render);
+        for (var e : new Identifier[]{VanillaHudElements.CROSSHAIR, VanillaHudElements.HOTBAR, VanillaHudElements.HELD_ITEM_TOOLTIP, VanillaHudElements.INFO_BAR, VanillaHudElements.EXPERIENCE_LEVEL, VanillaHudElements.HEALTH_BAR, VanillaHudElements.ARMOR_BAR, VanillaHudElements.FOOD_BAR, VanillaHudElements.MOUNT_HEALTH, VanillaHudElements.STATUS_EFFECTS})
+            HudElementRegistry.replaceElement(e, old -> (g, d) -> { if (!on()) old.render(g, d); });      // what the game itself writes is not in the glass
     }
 
     /** Which sight belongs to what I sit in. */
@@ -83,13 +86,13 @@ public final class Optics {
         if (p == null) return null;
         if (ArmsClient.scoped) return Make.CLU;
         Entity v = p.getVehicle();
-        if (v instanceof DestroyerEntity d) return d.sprut() ? Make.SOSNA : Make.WW2;
         if (v instanceof FleetTank f) return switch (f.kind().id) {
             case "tiger2" -> Make.WW2;
             case "t34", "malka" -> Make.SOVIET;
             case "t14", "terminator", "oplot", "type99a", "type99sp", "plz05" -> Make.SOSNA;
             default -> Make.NATO;
         };
+        if (v instanceof DestroyerEntity d) return d.sprut() ? Make.SOSNA : Make.WW2;
         if (v instanceof IfvEntity) return v.getType() == MonolithF35B.M2A3 ? Make.NATO : Make.SOSNA;
         if (v instanceof BradleyEntity) return Make.NATO;
         if (v instanceof TankEntity) return Make.SOSNA;
@@ -197,10 +200,12 @@ public final class Optics {
         Component t = c.copy().withStyle(s -> s.withFont(f));
         float k = px / 16f, w = font.width(t) * k;
         g.pose().pushMatrix(); g.pose().translate(x - w * align, y); g.pose().scale(k, k);
-        g.drawString(font, t, 0, -7, col, false);
+        g.drawString(font, t, 0, -7, col, shade);
         g.pose().popMatrix();
         return w;
     }
+    /** A dark edge under the writing, for a bright picture behind it. */
+    static boolean shade;
     static float write(GuiGraphics g, String s, float px, float x, float y, float align, int col) { return write(g, UI, Component.literal(s), px, x, y, align, col); }
     private static void pic(GuiGraphics g, Identifier id, int x, int y, int w, int h, int tw, int th, int col) { g.blit(RenderPipelines.GUI_TEXTURED, id, x, y, 0f, 0f, w, h, tw, th, tw, th, col); }
     private static int fade(int col, float a) { return (int) ((col >>> 24) * Mth.clamp(a, 0, 1)) << 24 | col & 0xFFFFFF; }
@@ -229,7 +234,10 @@ public final class Optics {
             int n = (int) (150 * Mth.clamp(load, 0, 1)), y = H / 2 + (m.digital ? 60 : 92);
             g.fill(W / 2 - 76, y - 1, W / 2 + 76, y + 7, 0x80000000); g.fill(W / 2 - 75, y, W / 2 - 75 + n, y + 6, 0xFFFFC14C);
         }
-        if (m.digital) screen(g, mc, m, b, pt, c);
+        if (m.digital) {
+            if (mode == DAY) { g.fillGradient(b.x0, b.y0, b.x1, b.y0 + 130, 0x90061008, 0x00061008); g.fillGradient(b.x0, b.y1 - 150, b.x1, b.y1, 0x00061008, 0x90061008); }
+            shade = mode == DAY; screen(g, mc, m, b, pt, c); shade = false;
+        }
         pic(g, DIRT, 0, 0, W, H, W, H, m.digital ? 0x50FFFFFF : 0xB0FFFFFF);
         if (hurt > 0.45) pic(g, CRACK, 0, 0, W, H, W, H, fade(0xFFFFFFFF, (float) (hurt - 0.3) * 1.3f));
 
@@ -251,6 +259,13 @@ public final class Optics {
         LINES.clear(); said = null; hull = Double.NaN;
     }
 
+    /** A mark on the picture, as the sight draws it: a clean ring, not a row of dots. */
+    static void ring(GuiGraphics g, double x, double y, double r, int c) {
+        float k = (float) (r * 2 / 104);                                                                   // the ring of the picture is 104 of its 128 pixels wide
+        g.pose().pushMatrix(); g.pose().translate((float) x + 0.5f, (float) y + 0.5f); g.pose().scale(k, k);
+        pic(g, r > 14 ? RINGS[1] : RINGS[0], -64, -64, 128, 128, 128, 128, c); g.pose().popMatrix();
+    }
+    private static final Identifier[] RINGS = {tex("mark"), tex("mark_thin")};
     private static int bright(int c) { return c | 0xFF000000; }
     private static void lamp(GuiGraphics g, Box b, String key, boolean on, int col) {
         int[] l = b.lamps.get(key);
@@ -312,14 +327,14 @@ public final class Optics {
 
     /** The loader's card on the wall of an old tank. */
     private static void card(GuiGraphics g, Make m) {
-        int ink = 0xE62A221C, red = 0xF08E1C14, x = 242; float y = 530;
-        write(g, HEAD, Component.translatable("hud.monolith_f35b.optic_card"), 24, 347, 512, 0.5f, ink);
-        for (List<Line> l : rows()) {
+        int ink = 0xE62A221C, red = 0xF08E1C14, x = 242; List<List<Line>> rows = rows(); int all = rows.size() + (range > 0 ? 1 : 0); float y = 534, gap = all > 6 ? 228f / all : 38;
+        write(g, HEAD, Component.translatable("hud.monolith_f35b.optic_card"), 24, 347, 503, 0.5f, ink);
+        for (List<Line> l : rows) {
             if (y > 762) break;
-            float q = x; for (Line z : l) q += write(g, UI, z.c, 20, q, y + 4, 0, z.col == TankHud.RED || z.col == TankHud.AMBER ? red : z.col == TankHud.DIM ? 0x902A221C : ink) + 14;
-            y += 38 * (rows().size() > 6 ? 0.8f : 1);
+            float q = x; for (Line z : l) q += write(g, UI, z.c, 20, q, y, 0, z.col == TankHud.RED || z.col == TankHud.AMBER ? red : z.col == TankHud.DIM ? 0x902A221C : ink) + 14;
+            y += gap;
         }
-        if (range > 0 && y < 764) write(g, UI, Component.translatable("hud.monolith_f35b.range", range), 20, x, y + 4, 0, red);
+        if (range > 0 && y < 764) write(g, UI, Component.translatable("hud.monolith_f35b.range", range), 20, x, y, 0, red);
         write(g, HEAD, Component.literal("×" + (power() % 1 == 0 ? String.valueOf((int) power()) : String.valueOf(power()))), 30, 1560, 338, 0.5f, 0xD0201C18);
     }
     /** Periscope and binoculars: a small lit board beside the glass. */

@@ -20,8 +20,8 @@ public final class RigHud implements HudElement {
     public static void register() { HudElementRegistry.addLast(MonolithF35B.id("rig_hud"), new RigHud()); }
 
     /** The radar scope stands in the corner of the screen, or in the corner of the operator's tube. */
-    private static int scopeX(int w, int h) { return Optics.on() ? w / 2 + (int) (h * 0.4525) - 46 : w - 46; }
-    private static int scopeY(int h) { return Optics.on() ? (int) (h * 0.782) - 34 : h - 50; }
+    private static int scopeX(int w, int h) { return Optics.on() ? w / 2 + (int) (h * 0.567) - 48 : w - 46; }
+    private static int scopeY(int h) { return Optics.on() ? (int) (h * 0.903) - 48 : h - 50; }
 
     @Override
     public void render(GuiGraphics g, DeltaTracker delta) {

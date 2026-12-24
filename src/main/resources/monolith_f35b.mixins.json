@@ -35,6 +35,9 @@
     "SightPictureMixin",
     "WheelMixin",
     "WarmMixin",
+    "MenuMixin",
+    "BackdropMixin",
+    "LoadingMixin",
     "PackLayerMixin",
     "CoatStateMixin",
     "CoatMixin"

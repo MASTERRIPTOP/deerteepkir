@@ -129,7 +129,7 @@ public final class Rig {
     public static final Spec PATRIOT = new Spec("patriot", 38000, 10.4, 1.5, 1.03, 0.66,
             new double[]{-3.95, -2.40, 2.20, 3.75}, new double[]{1, 0.72, 0, 0}, false,
             80, 340e3, 5.3, 5.2, 1.30, 4.0, 34, 6, new double[]{2.35, 1.95, 3.55, 0, 13, 0, 38},
-            new V3(-0.70, 2.52, -4.15), new V3(0, 7.4, 0), new V3(-0.62, 3.35, -1.6), false, grid(2, 2, -0.53, 1.06, 3.62, 1.02, -1.75), 28);
+            new V3(-0.70, 2.52, -4.15), new V3(0, 7.4, 0), new V3(-0.62, 3.75, -4.7), false, grid(2, 2, -0.53, 1.06, 3.62, 1.02, -1.75), 28);
     public static final Spec KLYATVA = new Spec("klyatva", 56000, 7, 1.10, 1.395, 0.375,
             new double[]{-2.17, -1.315, -0.46, 0.395, 1.25, 2.105}, new double[6], true,
             72, 1100e3, 3.45, 3.5, 1.86, 3.6, 0, 5, new double[]{0.25, 2.72, 0.10, 170, 130, -6, 88},

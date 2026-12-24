@@ -67,6 +67,7 @@ public class Autopilot implements ClientModInitializer {
     private void script() {
             com.monolith.f35b.client.suit.LookScreen.ask = false;
             until("title screen", 180, m -> m.getOverlay() == null && m.screen != null && ticks > 40);
+            if (String.valueOf(System.getenv("TEST_ONLY")).contains("menu")) menu();
             run(m -> CreateWorldScreen.openFresh(m, () -> { }));
             until("create world screen", 60, m -> m.screen instanceof CreateWorldScreen);
             run(m -> {
@@ -118,6 +119,7 @@ public class Autopilot implements ClientModInitializer {
                     case "phys" -> phys();
                     case "crew" -> crew();
                     case "sight" -> sights();
+                    case "menu" -> fieldMenu();
                     case "old" -> oldJets();
                     case "f35" -> { f35(); oldJets(); }
                     case "bjets1" -> { bonusJet("f22", 53000, 2.05); bonusJet("j20", 54000, 2.15); bonusJet("rafale", 55000, 2.12); }
@@ -2220,6 +2222,26 @@ public class Autopilot implements ClientModInitializer {
             say(key + " hatch " + get(m -> TankClient.tank == null ? -1 : TankClient.tank.hatch)); view(CameraType.FIRST_PERSON); waitTicks(40); say(key + " hatch closed " + get(m -> TankClient.tank == null ? -1 : TankClient.tank.hatch)); cmd("ride @a dismount"); waitTicks(5); sweep();
         }
         say("crew done");
+    }
+    /** The first screen, the arsenal with every machine on its turntable, an ordinary screen behind which the picture stays. */
+    private void menu() {
+        sleep(3500); say("menu " + get(m -> m.screen.getClass().getSimpleName()) + " lines " + get(m -> m.screen.children().size()) + " fps " + get(m -> m.getFps()));
+        expect("our menu", get(m -> m.screen instanceof com.monolith.f35b.client.menu.HomeScreen)); shot("menu_1");
+        run(m -> { var w = m.getWindow(); org.lwjgl.glfw.GLFW.glfwSetCursorPos(w.handle(), w.getScreenWidth() * 0.12, w.getScreenHeight() * 0.53); }); sleep(900); shot("menu_2_hover"); sleep(13000); shot("menu_3_next"); sleep(16000); shot("menu_4_third");
+        run(m -> m.setScreen(new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(m.screen))); sleep(1500); shot("menu_5_worlds"); run(m -> m.screen.onClose()); sleep(400);
+        run(m -> m.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(m.screen, m.options))); sleep(900); shot("menu_6_options"); run(m -> m.screen.onClose()); sleep(400);
+        run(m -> m.setScreen(new com.monolith.f35b.client.menu.ArsenalScreen(m.screen))); sleep(3000); shot("arsenal_t90m");
+        for (String g : com.monolith.f35b.client.menu.Catalog.GROUPS) for (var e : com.monolith.f35b.client.menu.Catalog.of(g)) {
+            run(m -> ((com.monolith.f35b.client.menu.ArsenalScreen) m.screen).open(g, e.id)); sleep(1500); shot("arsenal_" + g + "_" + e.id);
+        }
+        say("arsenal " + com.monolith.f35b.client.menu.Catalog.all().size() + " fps " + get(m -> m.getFps()) + " cannot show " + com.monolith.f35b.client.menu.Showcase.failed()); expect("every machine stands on the turntable", com.monolith.f35b.client.menu.Showcase.failed().isEmpty());
+        run(m -> m.screen.onClose()); sleep(500); expect("back in the menu", get(m -> m.screen instanceof com.monolith.f35b.client.menu.HomeScreen));
+    }
+    private void fieldMenu() {
+        calm(); run(m -> m.pauseGame(false)); waitTicks(1); sleep(1500); say("pause " + get(m -> m.screen == null ? "nothing" : m.screen.getClass().getSimpleName())); expect("our pause menu", get(m -> m.screen instanceof com.monolith.f35b.client.menu.FieldMenu)); shot("pause_1");
+        run(m -> m.setScreen(new com.monolith.f35b.client.menu.ArsenalScreen(m.screen))); sleep(1800); run(m -> { ((com.monolith.f35b.client.menu.ArsenalScreen) m.screen).open("heli", "ka52"); }); sleep(2000); shot("pause_2_arsenal");
+        run(m -> { var s = m.screen; s.keyPressed(new KeyEvent(257, 0, 0)); }); sleep(400); shot("pause_3_taken"); say("in hand " + get(m -> m.player.getMainHandItem().toString())); expect("the machine is in the hand", get(m -> !m.player.getMainHandItem().isEmpty()));
+        run(m -> { m.screen.onClose(); m.screen.onClose(); }); sleep(300); expect("back in the world", get(m -> m.screen == null));
     }
     /** A look through every kind of sight: day, close up, heat, night; the wheel and the channel key do it. */
     private void sights() {
