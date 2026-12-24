@@ -122,6 +122,7 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         if (mesh == null) mesh = ObjMesh.load(MonolithF35B.id("meshes/" + g.mesh + ".obj"), MonolithF35B.id("meshes/" + g.mesh + "_parts.json"));
         if (mesh.parts.isEmpty()) return;
         alpha = 1 - s.cloak * (s.own ? 0.62f : 0.95f - 0.03f * Mth.sin(s.ageInTicks * 0.31f));      // the crew sees a ghost, everybody else a shimmer
+        com.monolith.f35b.client.suit.Liveries.begin(s); Identifier tex = com.monolith.f35b.client.suit.Liveries.skin(mesh, this.tex);
         RenderType rt = s.cloak > 0.01f ? RenderTypes.entityTranslucent(tex) : RenderTypes.entityCutoutNoCull(tex);
         final int light = s.lightCoords;
         float[] v = s.v;
@@ -243,6 +244,7 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         ObjMesh.Part p = mesh.get(name);
         final float a = alpha;
         if (p != null) out.submitCustomGeometry(ps, rt, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, a));
+        if (a > 0.99f) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, light);
     }
 
     /** Lit from inside: full brightness whatever the time of day. */

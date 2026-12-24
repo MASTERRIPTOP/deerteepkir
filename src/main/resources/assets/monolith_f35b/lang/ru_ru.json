@@ -990,5 +990,9 @@
   "hud.monolith_f35b.g_army_auto": "по флагу",
   "hud.monolith_f35b.g_draw": "Рисовать",
   "hud.monolith_f35b.g_flag_mine": "Флаг хозяина",
-  "hud.monolith_f35b.g_flag_none": "Наёмники"
+  "hud.monolith_f35b.g_flag_none": "Наёмники",
+  "look.monolith_f35b.paint": "Покраска",
+  "look.monolith_f35b.drying": "Краска сохнет…",
+  "look.monolith_f35b.camo_factory": "заводская краска",
+  "look.monolith_f35b.driver_only": "Красит только водитель"
 }

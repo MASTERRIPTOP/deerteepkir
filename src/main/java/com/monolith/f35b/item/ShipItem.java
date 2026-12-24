@@ -34,7 +34,7 @@ public class ShipItem extends Item {
         t.face(Math.PI - a);
         t.setPos(x, top, z);
         t.st.pos = new V3(x, top, z);
-        level.addFreshEntity(t);
+        level.addFreshEntity(t); com.monolith.f35b.suit.Livery.mark(t, p);
         if (!p.hasInfiniteMaterials()) p.getItemInHand(hand).shrink(1);
         return InteractionResult.SUCCESS;
     }

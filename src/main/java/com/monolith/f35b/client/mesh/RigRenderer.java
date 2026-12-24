@@ -85,7 +85,8 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
         ObjMesh mesh = mesh(k.id);
         if (mesh.parts.isEmpty()) return;
         if (gear == null && k.tracked) gear = new TrackGear(mesh, k);
-        RenderType solid = RenderTypes.entityCutoutNoCull(tex), glass = RenderTypes.entityTranslucent(tex);
+        com.monolith.f35b.client.suit.Liveries.begin(s);
+        RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = RenderTypes.entityTranslucent(tex);
         int light = s.lightCoords;
         float[] v = s.v;
         Rig.State st = new Rig.State();                                 // only the two angles matter here
@@ -115,6 +116,7 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
             }
             int lit = n.endsWith("lamps") || n.equals("clamps") ? glow(n, s, v, light) : light;
             out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> p.emit(po, buf, lit, 1f, 1f, 1f, 1f));
+            if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, lit);
             ps.popPose();
         }
         ObjMesh.Part wheel = mesh.get("wheel"), cap = mesh.get("cap"), jack = mesh.get("jack"), missile = mesh.get("missile");

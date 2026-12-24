@@ -47,7 +47,10 @@ public final class Visor {
         if (p == null || mc.level == null) { mode = OFF; cloak = ModNetwork.SuitState.NONE; here = 0; asked = false; return; }
         boolean open = call; call = false; while (KeyBinds.LOOK.consumeClick()) open = true;
         if (++here > 60 && !asked && mc.screen == null) { asked = true; open |= LookScreen.ask && ClientPlayNetworking.canSend(ModNetwork.LookPick.TYPE) && !p.hasAttached(com.monolith.f35b.suit.Look.TYPE); }
-        if (open && mc.screen == null && !p.isSpectator()) mc.setScreen(new LookScreen());
+        if (open && mc.screen == null && !p.isSpectator()) {
+            Entity v = p.getVehicle();
+            if (v == null || !com.monolith.f35b.suit.Livery.takes(v)) mc.setScreen(new LookScreen()); else if (v.getControllingPassenger() == p) mc.setScreen(new PaintScreen(v)); else p.displayClientMessage(Component.translatable("look.monolith_f35b.driver_only"), true);
+        }
         while (KeyBinds.CLOAK.consumeClick()) if (Gear.cloak(p) != 0) send(Gears.CLOAK);
         while (KeyBinds.PULSE.consumeClick()) { Gear g = Gear.suit(p); if (g != null && (g.pulse || g.wave)) send(Gears.PULSE); }
         while (KeyBinds.PACK.consumeClick()) if (!com.monolith.f35b.suit.PackItem.carried(p).isEmpty()) send(Gears.PACK_OPEN);

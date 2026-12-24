@@ -990,5 +990,9 @@
   "hud.monolith_f35b.g_army_auto": "by the flag",
   "hud.monolith_f35b.g_draw": "Draw",
   "hud.monolith_f35b.g_flag_mine": "Owner's flag",
-  "hud.monolith_f35b.g_flag_none": "Mercenaries"
+  "hud.monolith_f35b.g_flag_none": "Mercenaries",
+  "look.monolith_f35b.paint": "Paint shop",
+  "look.monolith_f35b.drying": "The paint is drying…",
+  "look.monolith_f35b.camo_factory": "factory paint",
+  "look.monolith_f35b.driver_only": "Only the driver can paint it"
 }

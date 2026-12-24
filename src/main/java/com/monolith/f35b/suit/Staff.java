@@ -35,7 +35,7 @@ public final class Staff {
     /** Takes the picture off and allows no other until the bar is lifted. */
     public static void bar(ServerPlayer who, boolean on) {
         who.setAttached(Look.BARRED, on ? true : null);
-        if (on) { who.removeAttached(Look.CHEVRON); noFlag(who); }
+        if (on) { who.removeAttached(Look.CHEVRON); byte[] b = who.getAttached(Look.BANNER); noFlag(who); if (b != null) Livery.purge(who, b); }
         who.displayClientMessage(t(on ? "chevron_barred" : "chevron_allowed"), true);
     }
 

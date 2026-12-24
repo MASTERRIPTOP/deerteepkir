@@ -5,3 +5,5 @@ run/
 .idea/
 __pycache__/
 tools/librast.so
+tools/libsuitao.so
+tools/libdecal.so
