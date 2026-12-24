@@ -172,7 +172,7 @@ def airfield():
     tex("lamp_metal",steel((84,88,88),140))
     for k,ru,en,c in (("white","белый","White",(255,250,224)),("blue","синий","Blue",(90,150,255)),("green","зелёный","Green",(90,240,130)),("red","красный","Red",(255,80,64))):
         tex("lens_"+k,dome(c)); thing("runway_light_"+k,"Огонь полосы: "+ru,en+" runway light",dict(a="lamp_metal",l="lens_"+k),[bx(4.5,0,4.5,11.5,1.4,11.5,"a"),bx(5.8,1.4,5.8,10.2,3.6,10.2,"l",shade=False),bx(5.2,3.6,5.2,10.8,4.2,10.8,"a")],kind="block",shape="4.5,0,4.5,11.5,4.2,11.5",light=13 if k=="white" else 10,hard=.8,blast=2); craft("runway_light_"+k,4,["gdg","iri"],g="minecraft:glass_pane",d="minecraft:%s_dye"%k,i="minecraft:iron_nugget",r="minecraft:glowstone_dust")
-    craft("asphalt",8,["gcg","cgc","gcg"],g="minecraft:gravel",c="minecraft:coal"); craft("helipad",1,["aaa","aya","aaa"],a="asphalt",y="minecraft:yellow_dye")
+    craft("asphalt",8,["gcg","cgc","gcg"],g="minecraft:gravel",c="minecraft:coal"); cut("asphalt","asphalt_worn"); craft("helipad",1,["aaa","aya","aaa"],a="asphalt",y="minecraft:yellow_dye")
 def supplies():
     for k,ru,en,c,g,gc,h in (("ammo","Ящик с боеприпасами","Ammunition crate",(98,108,66),G_AMMO,(226,196,110),10),("weapon","Оружейный ящик","Weapon crate",(84,94,62),G_GUN,(230,226,200),12),("med","Медицинский ящик","Medical crate",(206,208,200),G_MED,(244,246,242),12),("food","Ящик с пайками","Ration crate",(168,140,92),G_FOOD,(212,206,186),12)):
         n=k+"_crate"; tex(n,crate(c,150+len(k),g,gc=gc)); tex(n+"_top",crate(c,155+len(k),None,True)); y=h

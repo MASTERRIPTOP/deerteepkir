@@ -186,9 +186,9 @@ public final class Army {
         @Override
         protected void entityInside(BlockState s, Level l, BlockPos p, Entity e, InsideBlockEffectApplier a, boolean b) {
             if (!(e instanceof LivingEntity v) || e.isPassenger()) return;
-            Vec3 was = e.getDeltaMovement();
+            Vec3 was = e.isClientAuthoritative() ? e.getKnownMovement() : e.oldPosition().subtract(e.position());
             e.makeStuckInBlock(s, new Vec3(0.22, 0.2, 0.22));
-            if (l instanceof ServerLevel sl && (Math.abs(e.getX() - e.xOld) + Math.abs(e.getZ() - e.zOld) > 0.003 || was.horizontalDistanceSqr() > 1e-4)) v.hurtServer(sl, sl.damageSources().cactus(), 1.5f);
+            if (l instanceof ServerLevel sl && was.horizontalDistanceSqr() > 1e-5) v.hurtServer(sl, sl.damageSources().cactus(), 1.5f);
         }
     }
     /** A net overhead: arrows and people go through, the sun does not see much. */
@@ -298,7 +298,7 @@ public final class Army {
         void bang(ServerLevel l, BlockPos p) {
             if (!l.getBlockState(p).is(this)) return;
             l.removeBlock(p, false);
-            l.explode(null, p.getX() + 0.5, p.getY() + 0.2, p.getZ() + 0.5, heavy ? 3.6f : 2.2f, false, Level.ExplosionInteraction.NONE);
+            l.explode(null, p.getX() + 0.5, p.getY() + 0.2, p.getZ() + 0.5, heavy ? 3.6f : 1.3f, false, Level.ExplosionInteraction.NONE);
             l.sendParticles(Fx.LARGE_SMOKE, p.getX() + 0.5, p.getY() + 0.6, p.getZ() + 0.5, heavy ? 50 : 20, 0.5, 0.8, 0.5, 0.05);
         }
     }
