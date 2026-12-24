@@ -72,6 +72,13 @@ public final class Visor {
         if (s == null) return;
         int col = 0xFF000000 | s.color, dim = 0xFF8C9094, pale = 0xFFDADCDC;
         java.util.List<Component> l = new java.util.ArrayList<>(); java.util.List<Integer> k = new java.util.ArrayList<>();
+        if (a != null && com.monolith.f35b.suit.Plate.limit(a) > 0) {
+            var set = com.monolith.f35b.suit.Plate.in(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));
+            for (boolean f : new boolean[]{true, false}) {
+                var q = set.plate(f); int left = set.left(f);
+                l.add(q == null ? t(f ? "plate_no_chest" : "plate_no_back") : t(f ? "plate_chest" : "plate_back", q.title(), left)); k.add(q == null ? dim : left < 25 ? 0xFFC04030 : left < 60 ? 0xFFD0A040 : pale);
+            }
+        }
         if (a != null && a.shield > 0) { l.add(t("suit_shield", cloak.shield(), a.shield)); k.add(cloak.shield() == 0 ? 0xFFC04030 : cloak.shield() < a.shield ? col : pale); }
         if (a != null && a.medic > 0) { l.add(cloak.medic() > 0 ? t("suit_medic_rest", sec(cloak.medic())) : t("suit_medic")); k.add(cloak.medic() > 0 ? dim : pale); }
         if (a != null && (a.pulse || a.wave)) { l.add(cloak.pulse() > 0 ? t("suit_pulse_rest", sec(cloak.pulse())) : t("suit_pulse", KeyBinds.PULSE.getTranslatedKeyMessage())); k.add(cloak.pulse() > 0 ? dim : pale); }

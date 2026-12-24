@@ -9,7 +9,7 @@ G_="23252a"; BK="1c1e20"
 def base(k,top,leg,glove="26282a",boot="2a2622",mat="fab",sole="141414",puff=.14):
     k.box("torso",(-4.1,11.6,-2.15),(8.2,12.4,4.3),mat,top,r=1.1,puff=puff); k.box("torso",(-2.5,23.5,-2.5),(5,1.0,5),mat,top,r=.45)
     k.pair("arm",(4.0,16.6,-2.1),(4.0,7.5,4.2),mat,top,r=1.35,puff=puff); k.pair("arm",(4.12,13.3,-1.98),(3.76,4.1,3.96),mat,top,r=1.15,puff=puff*.7); k.pair("arm",(4.0,13.0,-2.08),(4.0,.85,4.16),"strap","2a2c2c",r=.4)
-    k.pair("arm",(4.3,11.7,-1.85),(3.4,1.75,3.7),"leather",glove,r=.7); [k.pair("arm",(4.55,10.85,-1.8+i*.92),(2.7,1.35,.86),"leather",glove,r=.4,solid=False) for i in range(4)]; k.pair("arm",(7.35,12.0,-1.6),(.55,1.0,3.2),"poly","18191b",r=.25); k.pair("arm",(4.35,11.5,-2.5),(1.3,1.6,1.0),"leather",glove,r=.42)
+    k.pair("arm",(4.3,11.7,-1.85),(3.4,1.75,3.7),"leather",glove,r=.7); k.pair("arm",(7.35,12.0,-1.6),(.55,1.0,3.2),"poly","18191b",r=.25); pass
     k.pair("thigh",(-.0,5.4,-2.1),(3.95,6.9,4.2),mat,leg,r=1.15,puff=puff*.8); k.pair("shin",(.1,1.6,-1.95),(3.78,4.9,3.9),mat,leg,r=1.1,puff=puff*.6); k.pair("thigh",(3.7,6.6,-1.5),(.62,2.8,3.0),"pouch",leg if not str(leg).startswith("camo") else leg,r=.28)
     k.pair("shin",(.0,1.0,-2.12),(3.95,2.7,4.25),"leather",boot,r=.85,on={"front":[area(.30,.05,.70,1,"16140f",k=.55),*[area(.24,y,.76,y+.05,"8a7f68",k=.55) for y in(.12,.27,.42,.57,.72)]]}); k.pair("shin",(-.05,.3,-3.45),(4.05,1.75,5.65),"leather",boot,r=.75,taper=(.90,.80),shift=(0,.42)); k.pair("shin",(-.12,-.02,-3.55),(4.2,.52,5.9),"rubber",sole,r=.18)
 def belt(k,c="33352f",y=11.4,buckle="3a3c3d"): k.box("torso",(-4.35,y,-2.42),(8.7,1.35,4.84),"strap",c,r=.42); k.box("torso",(-.95,y-.05,-2.72),(1.9,1.45,.5),"poly",buckle,r=.2)

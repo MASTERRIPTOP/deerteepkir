@@ -45,7 +45,9 @@ import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.entity.EquipmentSlot;
 import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.item.Rarity;
 import net.minecraft.world.item.equipment.ArmorMaterial;
 import net.minecraft.world.item.equipment.ArmorType;
@@ -64,7 +66,46 @@ public final class Gears {
     /** Ticks: a round of the active protection, the pulse. */
     private static final int ROUND = 70, PULSE_TIME = 700;
 
+    public static Item KIT;
+    private static void plates() {
+        Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, MonolithF35B.id("plates"), Plate.PLATES);
+        for (Plate q : Plate.values()) {
+            ResourceKey<Item> k = ResourceKey.create(Registries.ITEM, MonolithF35B.id("plate_" + q.key));
+            Item.Properties p = new Item.Properties().setId(k).durability(q.life).rarity(q == Plate.SPECIAL ? Rarity.EPIC : q.ordinal() >= 4 ? Rarity.RARE : Rarity.COMMON);
+            q.item = Registry.register(BuiltInRegistries.ITEM, k, new PlateItem(p, q));
+        }
+        ResourceKey<Item> k = ResourceKey.create(Registries.ITEM, MonolithF35B.id("plate_kit"));
+        KIT = Registry.register(BuiltInRegistries.ITEM, k, new PlateItem(new Item.Properties().setId(k).stacksTo(16), null));
+    }
+
+    /** The plate on the side the hit comes from takes its share; returns what is left for the suit and the man in it. */
+    public static float plate(Player p, DamageSource source, float d) {
+        if (!(p instanceof ServerPlayer sp) || d <= 0 || source.is(DamageTypeTags.BYPASSES_ARMOR) || source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_FIRE) || p.hasInfiniteMaterials() || p.invulnerableTime > 10) return d;
+        ItemStack suit = p.getItemBySlot(EquipmentSlot.CHEST);
+        Gear g = Gear.of(suit);
+        if (g == null) return d;
+        Plate.Set s = Plate.in(suit);
+        boolean front = true;
+        Vec3 from = source.getSourcePosition();
+        if (from != null) { double a = Math.toRadians(p.yBodyRot); front = (from.x - p.getX()) * -Math.sin(a) + (from.z - p.getZ()) * Math.cos(a) >= 0; }
+        Plate q = s.plate(front);
+        if (q == null) return d;
+        boolean blast = source.is(DamageTypeTags.IS_EXPLOSION);                                       // a blast comes from everywhere: half of it goes round the plate
+        float met = blast ? d * .5f : d, held = Math.min(met, q.stops) * .9f, wear = met * (q.steel ? .7f : 1.1f);
+        int now = s.wear(front) + Math.max(1, Math.round(wear));
+        if (now >= q.life) {
+            suit.set(Plate.PLATES, s.with(front, null, 0));
+            sp.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.SHIELD_BREAK.value(), SoundSource.PLAYERS, 1f, .7f);
+            PlateItem.say(p, front ? "plate_broken_chest" : "plate_broken_back");
+        } else {
+            suit.set(Plate.PLATES, s.with(front, q, now));
+            sp.level().playSound(null, p.getX(), p.getY(), p.getZ(), q.steel ? SoundEvents.ANVIL_LAND : SoundEvents.SHIELD_BLOCK.value(), SoundSource.PLAYERS, q.steel ? .25f : .7f, q.steel ? 1.9f : .8f);
+        }
+        return d - held;
+    }
+
     public static void init() {
+        plates();
         for (Gear g : Gear.ALL.values()) {
             Map<ArmorType, Integer> m = new EnumMap<>(ArmorType.class);
             int d = g.helmet ? Math.max(1, Math.round(g.points * .5f)) : Math.max(3, Math.round(g.points * .42f));
@@ -74,6 +115,7 @@ public final class Gears {
             ResourceKey<Item> k = ResourceKey.create(Registries.ITEM, MonolithF35B.id(g.id()));
             Item.Properties p = new Item.Properties().setId(k).humanoidArmor(mat, g.helmet ? ArmorType.HELMET : ArmorType.CHESTPLATE).rarity(g.rank >= 3 ? Rarity.EPIC : g.rank == 2 ? Rarity.RARE : Rarity.COMMON);
             if (g.rank >= 2) p.fireResistant();
+            if (Plate.issue(g) != null) p.component(Plate.PLATES, Plate.Set.of(Plate.issue(g)));
             g.item = Registry.register(BuiltInRegistries.ITEM, k, new GearItem(p, g));
         }
         ServerLivingEntityEvents.ALLOW_DEATH.register((who, source, amount) -> dies(who, source));
@@ -83,6 +125,8 @@ public final class Gears {
     public static List<Item> items() {
         List<Item> l = new ArrayList<>();
         for (int rank = 4; rank >= 0; rank--) for (Gear g : Gear.ALL.values()) if (g.rank == rank) l.add(g.item);
+        for (Plate q : Plate.values()) l.add(q.item);
+        l.add(KIT);
         return l;
     }
 
@@ -200,7 +244,7 @@ public final class Gears {
         if (p.tickCount % 10 != 0) return;
         Gear a = Gear.suit(p), h = Gear.helm(p);
         boolean fly = Gear.flies(p), strong = a != null && a.strong, seal = Gear.sealed(p);
-        mod(p, Attributes.MOVEMENT_SPEED, "suit_speed", a == null ? 0 : a.speed, AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
+        mod(p, Attributes.MOVEMENT_SPEED, "suit_speed", a == null ? 0 : a.speed - (strong ? 0 : Plate.in(p.getItemBySlot(EquipmentSlot.CHEST)).weight()), AttributeModifier.Operation.ADD_MULTIPLIED_BASE);
         mod(p, Attributes.ATTACK_DAMAGE, "suit_might", strong ? 8 : 0, AttributeModifier.Operation.ADD_VALUE);
         mod(p, Attributes.JUMP_STRENGTH, "suit_jump", strong ? .10 : 0, AttributeModifier.Operation.ADD_VALUE);
         mod(p, Attributes.KNOCKBACK_RESISTANCE, "suit_steady", strong ? .9 : 0, AttributeModifier.Operation.ADD_VALUE);
