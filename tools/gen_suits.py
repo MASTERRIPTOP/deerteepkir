@@ -95,7 +95,7 @@ def reaper_s():                                             # long-range killer:
     k=Kit("reaper"); base(k,"222325","202123","151515","161514"); vest(k,"27292b",y=14.2,h=8.4,w=7.0,t=1.9,straps="1b1c1e",groin=("fab","242628")); mags(k,"2b2d2e",2,y=13.2,z=-5.3,w=2.3,h=3.8,x0=-3.6); [k.box("torso",(.9+i*.72,14.6,-4.75),(.6,2.6,.75),"metal","8a713e",r=.26,taper=(.6,.6)) for i in range(4)]; k.box("torso",(.7,14.0,-4.9),(3.0,1.5,1.0),"strap","1e2022",r=.2); belt(k,"1b1c1e"); deltoid(k,"hard","2c2f31",t=2,h=4.6); forearm(k,"hard","27292b",("hard","2c2f31")); knee(k,"hard","2c2f31",("hard","27292b")); holster(k)
     k.box("torso",(-5.0,21.4,-3.3),(10,2.9,6.8),"cloth","262627",r=1.2,taper=(.70,.76),puff=.2); [k.box("cape",(-4.7+i*3.2,1.8+abs(i-1)*.5,3.5+.12*(i==1)),(3.05,21.0,.35),"cloth","262627" if i!=1 else "232324",r=.16,on={"back":ragged(1.6,i),"front":ragged(1.6,i),"right":ragged(1.0,i),"left":ragged(1.0,i)},taper=(.86,1),skip=("bottom",)) for i in range(3)]; k.tube("torso",[(-3.2,13.6,3.2),(3.4,23.6,3.0)],.55,"cloth","1c1d1e",n=8); k.box("torso",(-2.4,18.2,-4.35),(2.6,1.6,.5),"cloth","1d1e1f",r=.15,on={"front":text("ЖНЕЦ",.75,"8f3a30")}); tq(k,2.7,18.8,-4.2,8); patch(k,"РИП","8f3a30","1a1b1c",.8); return k
 def gost(k,p,q,cl,mark,cap):
-    base(k,cl,cl,"26282a","211f1d"); vest(k,p,"hard",t=2.6,h=9.6,w=7.9,straps="222426",front=(seam((.36,.70)),bolts(.2,.6)),rear=(seam((.45,)),text("ГОСТ",1.2,mark,y=.12),bolts(.2,.6)),collar=("hard",p),groin=("hard",p)); k.box("torso",(-2.7,17.6,-5.3),(5.4,3.9,.95),"hard",q,r=.4,taper=(.88,1),on={"front":[text("Бр5",1.1,mark,y=.5),bolts(.14,.42)]}); mags(k,cap,3,z=-6.1,w=2.1); belt(k,"222426"); deltoid(k,"hard",p,t=3,h=5.4,w=5.1,y=18.2,on={"right":bolts(.18,.8)}); forearm(k,"hard",p,("hard",q)); knee(k,"hard",q,("hard",p),("hard",p)); holster(k); pack(k,cap,h=6.4,y=14.8,z=4.6,d=2.0); k.pair("torso",(4.7,9.0,-1.8),(1.3,3.2,3.6),"pouch",cap,r=.35); radio(k,2.9,16.6,-5.2,pc=cap); return k
+    base(k,cl,cl,"26282a","211f1d"); vest(k,p,"hard",t=2.6,h=9.6,w=7.9,straps="222426",front=(seam((.36,.70)),bolts(.2,.6)),rear=(seam((.45,)),text("ГОСТ",1.2,mark,y=.12),bolts(.2,.6)),collar=("hard",p),groin=("hard",p)); k.box("torso",(-2.7,17.6,-5.3),(5.4,3.9,.95),"hard",q,r=.4,taper=(.88,1),on={"front":[text("5",1.1,mark,y=.5),bolts(.14,.42)]}); mags(k,cap,3,z=-6.1,w=2.1); belt(k,"222426"); deltoid(k,"hard",p,t=3,h=5.4,w=5.1,y=18.2,on={"right":bolts(.18,.8)}); forearm(k,"hard",p,("hard",q)); knee(k,"hard",q,("hard",p),("hard",p)); holster(k); pack(k,cap,h=6.4,y=14.8,z=4.6,d=2.0); k.pair("torso",(4.7,9.0,-1.8),(1.3,3.2,3.6),"pouch",cap,r=.35); radio(k,2.9,16.6,-5.2,pc=cap); return k
 @st
 def gost_gold_s(): return gost(Kit("gost_gold"),"554932","675638","36342b","26211a","45412f")
 @st
@@ -191,7 +191,7 @@ def hood(k,c,mat="cloth",seed=0,open_=.0):
 def skullprint(s,a,g):                                      # faded print on black cloth: cheekbones and teeth, no more
     u=(s.X-s.W/2)/s.W*2; v=s.Y/s.H; n=s.nz(.4,.4,.4,91); m=((np.abs(u)<.42)&(v>.66)&(v<.90)&((s.X%.62)>.12)&(np.abs(v-.78)>.012))|((np.abs(np.abs(u)-.50)<.16)&(np.abs(v-.63+.10*(np.abs(u)-.5))<.03))|((np.abs(u)<.09)&(v>.55)&(v<.62)); m&=n>-.45; a[m]=a[m]*.45+np.array((168,164,152))*.55
 @st
-def reaperhelm_h(): k=Kit("h_reaper"); k.box("head",(-4,24,-4),(8,8,8),"cloth","18191a",r=.85,infl=.40,on={"front":skullprint}); k.box("head",(-3.9,26.9,-5.3),(7.8,2.4,1.2),"rubber","1a1b1c",r=.5); k.box("head",(-3.5,27.2,-5.45),(7.0,1.8,.6),"lens","4a1f1a",r=.4); hood(k,"262627"); ears(k,"1c1d1e"); return k
+def reaperhelm_h(): k=Kit("h_reaper"); k.box("head",(-4,24,-4),(8,8,8),"cloth","18191a",r=.85,infl=.40); k.box("head",(-3.9,26.9,-5.3),(7.8,2.4,1.2),"rubber","1a1b1c",r=.5); k.box("head",(-3.5,27.2,-5.45),(7.0,1.8,.6),"lens","4a1f1a",r=.4); hood(k,"262627"); ears(k,"1c1d1e"); return k
 @st
 def reaperrip_h():
     k=Kit("h_reaper_rip"); fullface(k,"2b2e31","5a1d17",vy=(27.1,1.9),jaw="303336"); k.box("head",(-3.0,23.6,-6.75),(6.0,3.0,.8),"hard","3a3e41",r=.35,taper=(1.1,1),on={"front":[slots(7,.12,.88,.10),area(.02,.48,.98,.54,"17191a")]}); shell(k,"hard","2b2e31",low(29.3,26.4,25.2)); hood(k,"1d1e1f",open_=1.6); rails(k,"17191a"); k.box("head",(-3.9,30.6,-7.3),(2.6,2.0,2.0),"poly","191b1c",r=.45); k.tube("head",[(-2.6,31.6,-7.2),(-2.6,31.6,-7.9)],.78,"poly","191b1c",n=14,lens_="7a2018"); k.box("head",(1.5,31.2,-7.0),(.3,.3,.2),"led","c0382a",r=.05,solid=False); k.box("head",(-2.0,31.0,-5.0+.0),(4.0,.8,.4),"cloth","1a1b1c",r=.1,on={"front":text("РИП",.6,"9a3a30")}); return k
@@ -229,10 +229,35 @@ def icon(k,helm):
     a,b=q((0,0,0)).astype(int),q((255,255,255)).astype(int); m=np.abs(a-b).max(2)<200; im=np.dstack([np.clip(q((60,64,70)).astype(float)*1.35+14,0,255),m*255]).astype(np.uint8); i=Image.fromarray(im,"RGBA"); i=i.crop(i.getbbox()); s=max(i.size); o=Image.new("RGBA",(s,s)); o.paste(i,((s-i.width)//2,(s-i.height)//2)); o=np.array(o.resize((64,64),Image.LANCZOS)); o[...,3]=np.where(o[...,3]>100,255,0)
     Image.fromarray(o).save(A+"/textures/item/suit_%s.png"%k.key)
     for d,t in(("items",{"model":{"type":"minecraft:model","model":"monolith_f35b:item/suit_"+k.key}}),("models/item",{"parent":"minecraft:item/generated","textures":{"layer0":"monolith_f35b:item/suit_"+k.key}})): json.dump(t,open(A+"/%s/suit_%s.json"%(d,k.key),"w"))
+def plates():
+    """Icons of the plates, thirty-two texels: the cut corners of a real plate, its material, a stripe and pips for the class."""
+    C=dict(br1=("8a8768","c9c4a0"),br2=("9ea5aa","d6dbde"),br3=("6d757a","a7afb4"),br4=("8b7750","d8c48c"),br5=("566048","a9b48c"),br6=("3e4248","8d949c"),special=("2a323c","6fb4d0"))
+    for i,(n,(c,m)) in enumerate(C.items()):
+        r=np.random.default_rng(i); a=np.zeros((32,32,4)); c,m=hx(c),hx(m)
+        for y in range(3,30):
+            cutx=max(0,8-(y-3)) if y<11 else 0
+            for x in range(5+cutx,27-cutx):
+                k=1.12-.30*(y-3)/27+r.normal(0,.035); e=x==5+cutx or y==3; f=x==26-cutx or y==29; k*=1.35 if e else .60 if f else 1
+                if n=="br1": k*=.82 if (x+y)%3==0 else 1.05
+                if n in("br2","br3") and r.random()<.03: k*=1.35
+                if n in("br4","br5","br6","special") and 12<y<28 and 6<x<25 and ((x-7)%6==0 or (y-13)%5==0): k*=.74
+                a[y,x]=(*np.clip(c*k,0,255),255)
+        a[8:11,11:21,:3]=m*.9; a[8,11:21,:3]=np.clip(m*1.15,0,255)
+        for j in range(i+1): a[23:26,7+j*2+j//2]=(*np.clip(m*1.05,0,255),255)
+        if n in("br2","br3"): [a.__setitem__((yy,xx),(40,42,44,255)) for yy in(14,27) for xx in(7,24)]
+        Image.fromarray(a.astype(np.uint8)).save(A+"/textures/item/plate_%s.png"%n)
+    a=np.zeros((32,32,4)); r=np.random.default_rng(5); c=hx("4a5038")
+    for y in range(9,28):
+        for x in range(4,28): k=1.12-.3*(y-9)/19+r.normal(0,.04); k*=1.3 if y==9 or x==4 else .6 if y==27 or x==27 else 1; k*=.55 if y==16 else 1; a[y,x]=(*np.clip(c*k,0,255),255)
+    a[5:9,12:20]=(40,42,40,255); a[6:9,14:18]=0; a[14:19,14:18]=(28,29,30,255); a[15,15:17]=(150,152,150,255); a[19:26,9:11]=(170,172,168,255); a[19:21,7:13]=(150,152,150,255); a[19:26,21:23]=(176,122,52,255)
+    Image.fromarray(a.astype(np.uint8)).save(A+"/textures/item/plate_kit.png")
+    for n in[*C,"kit"]:
+        for d,t in(("items",{"model":{"type":"minecraft:model","model":"monolith_f35b:item/plate_"+n}}),("models/item",{"parent":"minecraft:item/generated","textures":{"layer0":"monolith_f35b:item/plate_"+n}})): json.dump(t,open(A+"/%s/plate_%s.json"%(d,n),"w"))
 MATCH=dict(iron_s="kaska_h",steel_s="steelhelm_h",tanker_s="tankerhelm_h",assault_s="assaulthelm_h",reb_s="rebhelm_h",delta2_s="kaska_h",ops1_s="pilot_h",ops3_s="opshelm_h",reaper_s="reaperhelm_h",gost_gold_s="gostgoldhelm_h",gost_black_s="gostblackhelm_h",monolith_s="monolithhelm_h",sarcophagus_s="sarcophagushelm_h",polyn_s="polynhelm_h",cherenkov_s="cherenkovhelm_h",redforest_s="redforesthelm_h",obelisk_s="obeliskhelm_h",delta1_s="reaperrip_h")
 if __name__=="__main__":
     B={}; todo=[a for a in sys.argv[1:] if a in S] or list(S)
     for n in todo: B[n]=S[n]().write()
+    if "noicon" not in sys.argv: plates()
     if "noicon" not in sys.argv: [icon(k,n.endswith("_h")) for n,k in B.items()]
     if "sheet" in sys.argv:
         R=[]
