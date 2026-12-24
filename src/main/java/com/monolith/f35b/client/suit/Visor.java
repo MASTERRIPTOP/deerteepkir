@@ -13,7 +13,6 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.particles.ParticleTypes;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -25,7 +24,7 @@ import net.minecraft.world.entity.player.Player;
 public final class Visor {
     public static final int OFF = 0, NIGHT = 1, HEAT = 2;
     public static int mode;
-    public static ModNetwork.SuitState cloak = new ModNetwork.SuitState(false, 0);
+    public static ModNetwork.SuitState cloak = ModNetwork.SuitState.NONE;
     private static float fade;
 
     public static void init() {
@@ -39,20 +38,14 @@ public final class Visor {
 
     private static void tick(Minecraft mc) {
         LocalPlayer p = mc.player;
-        if (p == null || mc.level == null) { mode = OFF; cloak = new ModNetwork.SuitState(false, 0); return; }
+        if (p == null || mc.level == null) { mode = OFF; cloak = ModNetwork.SuitState.NONE; return; }
         while (KeyBinds.CLOAK.consumeClick()) if (Gear.cloak(p) != 0) send(Gears.CLOAK);
+        while (KeyBinds.PULSE.consumeClick()) { Gear g = Gear.suit(p); if (g != null && (g.pulse || g.wave)) send(Gears.PULSE); }
         while (KeyBinds.VISION.consumeClick()) if (Gear.vision(p)) {
             mode = (mode + 1) % (Gear.heat(p) ? 3 : 2); p.playSound(MonolithF35B.SND_LOCK, .4f, mode == OFF ? .7f : mode == NIGHT ? 1.2f : 1.6f); send(mode == OFF ? Gears.NIGHT_OFF : Gears.NIGHT_ON);
         }
         if (mode != OFF && !Gear.vision(p) || mode == HEAT && !Gear.heat(p)) mode = OFF;
         fade += ((mode != OFF ? 1 : 0) - fade) * .3f;
-        if (!mc.isPaused()) for (Player q : mc.level.players()) {                               // a trace of what the armour is made of
-            Gear s = Gear.suit(q);
-            if (s == null || q.isInvisible() || q == p && mc.options.getCameraType().isFirstPerson() || q.tickCount % 5 != 0) continue;
-            double x = q.getRandomX(.7), y = q.getY() + q.getRandom().nextDouble() * 1.9, z = q.getRandomZ(.7);
-            var what = s == Gear.MONOLITH ? ParticleTypes.END_ROD : s == Gear.REAPER ? ParticleTypes.ASH : s == Gear.OBELISK ? ParticleTypes.PORTAL : s == Gear.CHERENKOV ? ParticleTypes.GLOW : s == Gear.SARCOPHAGUS && q.tickCount % 15 == 0 ? ParticleTypes.SMOKE : null;
-            if (what != null) mc.level.addParticle(what, x, y, z, 0, .02, 0);
-        }
     }
 
     private static boolean warm(Entity e) { return e instanceof LivingEntity l && l.isAlive() && !(e instanceof ArmorStand) && e != Minecraft.getInstance().player; }
@@ -75,21 +68,26 @@ public final class Visor {
     private static void hud(GuiGraphics g, DeltaTracker d) {
         Minecraft mc = Minecraft.getInstance(); LocalPlayer p = mc.player;
         if (p == null || mc.options.hideGui || p.isPassenger()) return;
-        int c = Gear.cloak(p); boolean v = Gear.vision(p);
-        if (c == 0 && !v) return;
-        Gear s = Gear.suit(p) != null ? Gear.suit(p) : Gear.helm(p); int col = 0xFF000000 | s.color, y = g.guiHeight() - 74, dim = 0xFF8C9094;
-        Component a = null, b = null; int ca = dim, cb = dim;
-        if (v) { a = Component.translatable("hud.monolith_f35b.suit_vision" + mode, KeyBinds.VISION.getTranslatedKeyMessage()); if (mode != OFF) ca = col; }
+        int c = Gear.cloak(p); boolean v = Gear.vision(p); Gear a = Gear.suit(p), s = a != null ? a : Gear.helm(p);
+        if (s == null) return;
+        int col = 0xFF000000 | s.color, dim = 0xFF8C9094, pale = 0xFFDADCDC;
+        java.util.List<Component> l = new java.util.ArrayList<>(); java.util.List<Integer> k = new java.util.ArrayList<>();
+        if (a != null && a.shield > 0) { l.add(t("suit_shield", cloak.shield(), a.shield)); k.add(cloak.shield() == 0 ? 0xFFC04030 : cloak.shield() < a.shield ? col : pale); }
+        if (a != null && a.medic > 0) { l.add(cloak.medic() > 0 ? t("suit_medic_rest", sec(cloak.medic())) : t("suit_medic")); k.add(cloak.medic() > 0 ? dim : pale); }
+        if (a != null && (a.pulse || a.wave)) { l.add(cloak.pulse() > 0 ? t("suit_pulse_rest", sec(cloak.pulse())) : t("suit_pulse", KeyBinds.PULSE.getTranslatedKeyMessage())); k.add(cloak.pulse() > 0 ? dim : pale); }
+        if (v) { l.add(t("suit_vision" + mode, KeyBinds.VISION.getTranslatedKeyMessage())); k.add(mode != OFF ? col : dim); }
         if (c != 0) {
-            int sec = Math.ceilDiv(Math.max(0, cloak.ticks()), 20); var key = KeyBinds.CLOAK.getTranslatedKeyMessage();
-            b = cloak.on() ? cloak.ticks() < 0 ? Component.translatable("hud.monolith_f35b.suit_cloak_on", key) : Component.translatable("hud.monolith_f35b.suit_cloak_for", key, sec)
-                    : cloak.ticks() > 0 ? Component.translatable("hud.monolith_f35b.suit_cloak_rest", sec) : Component.translatable("hud.monolith_f35b.suit_cloak", key);
-            if (cloak.on()) cb = col; else if (cloak.ticks() <= 0) cb = 0xFFE4E6E8;
+            var key = KeyBinds.CLOAK.getTranslatedKeyMessage(); int q = sec(Math.max(0, cloak.ticks()));
+            l.add(cloak.on() ? cloak.ticks() < 0 ? t("suit_cloak_on", key) : t("suit_cloak_for", key, q) : cloak.ticks() > 0 ? t("suit_cloak_rest", q) : t("suit_cloak", key));
+            k.add(cloak.on() ? col : cloak.ticks() > 0 ? dim : pale);
         }
-        int wide = Math.max(a == null ? 0 : mc.font.width(a), b == null ? 0 : mc.font.width(b)), x = g.guiWidth() - wide - 14;
-        g.fill(x - 6, y - 4, g.guiWidth() - 6, y + (a != null && b != null ? 22 : 11), 0x90101312); g.fill(x - 6, y - 4, x - 4, y + (a != null && b != null ? 22 : 11), col);
-        if (a != null) { g.drawString(mc.font, a, x, y, ca, true); y += 12; }
-        if (b != null) g.drawString(mc.font, b, x, y, cb, true);
+        if (l.isEmpty()) return;
+        int wide = 0; for (Component q : l) wide = Math.max(wide, mc.font.width(q));
+        int x = g.guiWidth() - wide - 14, h = l.size() * 11, y = g.guiHeight() - 48 - h;
+        g.fill(x - 6, y - 4, g.guiWidth() - 6, y + h, 0x90101312); g.fill(x - 6, y - 4, x - 4, y + h, col);
+        for (int i = 0; i < l.size(); i++) g.drawString(mc.font, l.get(i), x, y + i * 11, k.get(i), true);
     }
+    private static Component t(String n, Object... a) { return Component.translatable("hud.monolith_f35b." + n, a); }
+    private static int sec(int ticks) { return Math.ceilDiv(ticks, 20); }
     private Visor() { }
 }

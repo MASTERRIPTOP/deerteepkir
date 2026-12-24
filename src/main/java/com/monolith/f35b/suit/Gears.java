@@ -2,11 +2,16 @@ package com.monolith.f35b.suit;
 
 import com.mojang.serialization.Codec;
 import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.entity.DroneEntity;
+import com.monolith.f35b.entity.Jam;
 import com.monolith.f35b.entity.Jammer;
+import com.monolith.f35b.entity.MonolithVehicle;
+import com.monolith.f35b.entity.ShellEntity;
 import com.monolith.f35b.entity.Sides;
 import com.monolith.f35b.net.ModNetwork;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentRegistry;
 import net.fabricmc.fabric.api.attachment.v1.AttachmentType;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Holder;
@@ -24,7 +29,18 @@ import net.minecraft.tags.ItemTags;
 import net.minecraft.world.effect.MobEffect;
 import net.minecraft.world.effect.MobEffectInstance;
 import net.minecraft.world.effect.MobEffects;
+import net.minecraft.network.chat.Component;
+import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.decoration.ArmorStand;
+import net.minecraft.world.entity.projectile.Projectile;
+import net.minecraft.world.entity.projectile.arrow.AbstractArrow;
+import net.minecraft.world.entity.projectile.hurtingprojectile.AbstractHurtingProjectile;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.entity.ai.attributes.Attribute;
 import net.minecraft.world.entity.ai.attributes.AttributeModifier;
 import net.minecraft.world.entity.ai.attributes.Attributes;
@@ -44,7 +60,9 @@ import java.util.WeakHashMap;
 /** Items of the armour and everything it does for its wearer on the server. */
 public final class Gears {
     private static final AttachmentType<Boolean> WINGS = AttachmentRegistry.create(MonolithF35B.id("suit_wings"), b -> b.persistent(Codec.BOOL));
-    public static final int CLOAK = 0, NIGHT_ON = 1, NIGHT_OFF = 2;
+    public static final int CLOAK = 0, NIGHT_ON = 1, NIGHT_OFF = 2, PULSE = 3;
+    /** Ticks: a round of the active protection, the pulse. */
+    private static final int ROUND = 70, PULSE_TIME = 700;
 
     public static void init() {
         for (Gear g : Gear.ALL.values()) {
@@ -58,6 +76,7 @@ public final class Gears {
             if (g.rank >= 2) p.fireResistant();
             g.item = Registry.register(BuiltInRegistries.ITEM, k, new GearItem(p, g));
         }
+        ServerLivingEntityEvents.ALLOW_DEATH.register((who, source, amount) -> dies(who, source));
         ServerTickEvents.END_SERVER_TICK.register(s -> { for (ServerPlayer p : s.getPlayerList().getPlayers()) tick(p); });
     }
     /** Suit and helmet side by side, strongest last. */
@@ -68,7 +87,7 @@ public final class Gears {
     }
 
     // ================================================================== the cloak
-    private static final class St { int left, cool, sent = -2; boolean on, night; }
+    private static final class St { int left, cool, shield, round, pulse, medic, gap; boolean on, night, told; }
     private static final Map<Player, St> ST = new WeakHashMap<>();
     private static St st(Player p) { return ST.computeIfAbsent(p, k -> new St()); }
     public static boolean hidden(Player p) { St s = ST.get(p); return s != null && s.on; }
@@ -77,6 +96,7 @@ public final class Gears {
         St s = st(p);
         if (what == NIGHT_ON) { s.night = Gear.vision(p); see(p, s); return; }
         if (what == NIGHT_OFF) { s.night = false; p.removeEffect(MobEffects.NIGHT_VISION); return; }
+        if (what == PULSE) { pulse(p, s); return; }
         if (what != CLOAK) return;
         int t = Gear.cloak(p);
         if (s.on) { off(p, s); return; }
@@ -97,19 +117,82 @@ public final class Gears {
         s.on = false; s.cool = s.left < 0 ? 0 : Math.max(20, used); s.left = 0;                // rests as long as it worked
         p.removeEffect(MobEffects.INVISIBILITY); flash(p, .8f); send(p, s);
     }
-    private static void send(ServerPlayer p, St s) { s.sent = s.on ? 1 : s.cool; ServerPlayNetworking.send(p, new ModNetwork.SuitState(s.on, s.on ? s.left : s.cool)); }
+    private static void send(ServerPlayer p, St s) { ServerPlayNetworking.send(p, new ModNetwork.SuitState(s.on, s.on ? s.left : s.cool, s.shield, s.pulse, s.medic)); }
+
+    // ================================================================== active protection, pulse, medic
+    /** Whatever would hit within the next two ticks and flies slowly enough is shot down a few steps away. */
+    private static void protect(ServerPlayer p, St s, Gear g) {
+        if (s.shield < g.shield) { if (++s.round >= ROUND) { s.round = 0; s.shield++; } } else { s.shield = g.shield; s.round = 0; }
+        if (s.gap > 0) s.gap--;
+        if (s.shield <= 0 || s.gap > 0 || p.isPassenger() || p.isSpectator()) return;
+        ServerLevel l = p.level(); Vec3 c = p.getBoundingBox().getCenter();
+        for (Entity e : l.getEntities(p, p.getBoundingBox().inflate(32), e -> e instanceof ShellEntity || e instanceof Projectile)) {
+            Vec3 v; double near;
+            if (e instanceof ShellEntity m) { if (m.vehicle() == p || !ShellEntity.stoppable(m.kind()) && m.kind() != ShellEntity.AGM) continue; v = m.flight(); near = 5; }
+            else { if (((Projectile) e).getOwner() == p || !(e instanceof AbstractArrow || e instanceof AbstractHurtingProjectile || e instanceof FireworkRocketEntity)) continue; v = e.getDeltaMovement(); near = 2.2; }
+            if (v.lengthSqr() < .04) continue;
+            Vec3 to = c.subtract(e.position()); double t = to.dot(v) / v.lengthSqr();
+            if (t <= 0 || t > 2.5 && to.length() > 5 || e.position().add(v.scale(t)).distanceTo(c) > near) continue;
+            Vec3 in = to.scale(-1), at = in.length() < 4 ? e.position() : c.add(in.normalize().scale(4));
+            e.discard(); s.shield--; s.gap = 2;
+            l.sendParticles(ParticleTypes.EXPLOSION, true, true, at.x, at.y, at.z, 1, .1, .1, .1, 0); l.sendParticles(ParticleTypes.SMOKE, true, true, at.x, at.y, at.z, 24, .4, .4, .4, .05); l.sendParticles(ParticleTypes.CRIT, true, true, at.x, at.y, at.z, 30, .3, .3, .3, .6);
+            l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_TANK_HIT, SoundSource.PLAYERS, .8f, 1.6f);
+            send(p, s);
+            return;
+        }
+    }
+    /** EMP: ten seconds without electronics for every hostile machine and every hostile drone around. Shock wave: people and monsters fly aside. */
+    private static void pulse(ServerPlayer p, St s) {
+        Gear g = Gear.suit(p);
+        if (g == null || !(g.pulse || g.wave) || s.pulse > 0 || !p.isAlive() || p.isSpectator()) return;
+        s.pulse = PULSE_TIME;
+        ServerLevel l = p.level(); Vec3 c = p.position().add(0, 1, 0); String mine = Sides.player(p);
+        if (g.pulse) {
+            for (Entity e : l.getEntities(p, p.getBoundingBox().inflate(60), e -> e instanceof MonolithVehicle && e != p.getVehicle() && e.distanceToSqr(p) < 60 * 60)) {
+                if (mine.equals(Sides.of(e)) || e.hasPassenger(q -> q == p)) continue;
+                if (e instanceof DroneEntity d) { if (!mine.equals(d.side())) d.jam(p, 3); } else Jam.hit(l, e, 200);
+            }
+            l.playSound(null, c.x, c.y, c.z, MonolithF35B.SND_EMP, SoundSource.PLAYERS, 1f, 1.2f); l.sendParticles(ParticleTypes.ELECTRIC_SPARK, true, true, c.x, c.y, c.z, 160, 5, 1.5, 5, .3);
+        }
+        if (g.wave) {
+            for (LivingEntity e : l.getEntitiesOfClass(LivingEntity.class, p.getBoundingBox().inflate(11), e -> e != p && e.getVehicle() == null && !(e instanceof ArmorStand))) {
+                Vec3 d = e.position().subtract(p.position()); double k = 1 - Math.hypot(d.x, d.z) / 14; if (k <= 0) continue;
+                Vec3 out = new Vec3(d.x, 0, d.z).normalize().scale(1.0 + 1.8 * k); e.setDeltaMovement(out.x, .4 + .5 * k, out.z); e.hurtMarked = true;
+                e.hurtServer(l, l.damageSources().playerAttack(p), (float) (6 + 14 * k));
+            }
+            l.playSound(null, c.x, c.y, c.z, MonolithF35B.SND_TANK_HIT, SoundSource.PLAYERS, 1.2f, .6f); l.sendParticles(ParticleTypes.EXPLOSION, true, true, c.x, c.y, c.z, 6, 1.6, .3, 1.6, 0); l.sendParticles(ParticleTypes.CAMPFIRE_COSY_SMOKE, true, true, c.x, c.y - .8, c.z, 40, 3, .1, 3, .04);
+        }
+        send(p, s);
+    }
+    /** The last hit does not kill: injectors, a tourniquet, back on the feet. */
+    private static boolean dies(LivingEntity who, DamageSource source) {
+        if (!(who instanceof ServerPlayer p) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return true;
+        Gear g = Gear.suit(p); St s = st(p);
+        if (g == null || g.medic == 0 || s.medic > 0) return true;
+        s.medic = g.medic * 20;
+        p.setHealth(Math.min(p.getMaxHealth(), 12)); p.clearFire();
+        p.addEffect(new MobEffectInstance(MobEffects.REGENERATION, 200, 2, true, false, false)); p.addEffect(new MobEffectInstance(MobEffects.RESISTANCE, 100, 2, true, false, false));
+        p.displayClientMessage(Component.translatable("hud.monolith_f35b.suit_saved"), true);
+        p.level().playSound(null, p.getX(), p.getY(), p.getZ(), MonolithF35B.SND_SERVO, SoundSource.PLAYERS, 1f, 1.5f);
+        send(p, s);
+        return false;
+    }
 
     // ================================================================== every tick
     private static void tick(ServerPlayer p) {
-        St s = ST.get(p);
+        Gear worn = Gear.suit(p); boolean gifted = worn != null && (worn.shield > 0 || worn.pulse || worn.wave || worn.medic > 0);
+        St s = gifted ? st(p) : ST.get(p);
         if (s != null) {
+            if (s.pulse > 0) s.pulse--;
+            if (s.medic > 0) s.medic--;
+            if (worn != null && worn.shield > 0 && p.isAlive()) protect(p, s, worn); else s.shield = 0;
             if (s.night && !Gear.vision(p)) act(p, NIGHT_OFF);
             if (p.tickCount % 10 == 0) see(p, s);
             if (s.on) {
                 if (Gear.cloak(p) == 0 || !p.isAlive() || s.left > 0 && --s.left == 0) off(p, s);
                 else if (p.tickCount % 10 == 0) fade(p);
             } else if (s.cool > 0) s.cool--;
-            if (p.tickCount % 10 == 0 && (s.on || s.cool > 0 || s.sent > 0)) send(p, s);
+            if (p.tickCount % 10 == 0) { boolean news = gifted || s.on || s.cool > 0; if (news || s.told) send(p, s); s.told = news; }
         }
         if (!p.isAlive()) return;
         float jam = Gear.jam(p);

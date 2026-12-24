@@ -23,6 +23,12 @@ public final class Gear {
     public int regen;
     /** Shares: faster on foot, less from blasts. Metres round the wearer in which hostile drones lose their electronics. */
     public float speed, blast, jam;
+    /** Rounds of the active protection that knocks missiles, grenades and arrows out of the air. */
+    public int shield;
+    /** An electromagnetic pulse for machines, a shock wave for people. */
+    public boolean pulse, wave;
+    /** Seconds until the automatic medic is ready again after it has saved its wearer; 0 = there is none. */
+    public int medic;
     /** 0 made by hand, 1 army, 2 elite, 3 secret, 4 exclusive. */
     public final int rank;
     public final int color;
@@ -45,21 +51,25 @@ public final class Gear {
     private Gear strong() { strong = true; return this; }
     private Gear sealed() { sealed = true; return this; }
     private Gear chute() { chute = true; return this; }
+    private Gear shield(int n) { shield = n; return this; }
+    private Gear pulse() { pulse = true; return this; }
+    private Gear wave() { wave = true; return this; }
+    private Gear medic(int s) { medic = s; return this; }
 
     public static final Gear
-            CLOTH = suit("cloth", 8, 0, 0xC9B27C), LEATHER = suit("leather", 12, 0, 0xC98A4E), IRON = suit("iron", 18, 0, 0xC8CCD0), STEEL = suit("steel", 24, 0, 0x8FD0FF).speed(.05),
-            TANKER = suit("tanker", 32, 1, 0xFF9A30).blast(.15), ASSAULT = suit("assault", 32, 1, 0x7CFF70).speed(.15), REB = suit("reb", 30, 1, 0x46F0C0).nt().jam(26),
-            DELTA1 = suit("delta1", 25, 1, 0xC8B070).n().speed(.05), DELTA2 = suit("delta2", 35, 1, 0xC8B070).blast(.10), OPS1 = suit("ops1", 30, 1, 0x4FD2FF).n(),
-            OPS3 = suit("ops3", 42, 2, 0x82FF78).nt().cloak(15), REAPER = suit("reaper", 40, 2, 0xFF3A28).nt().regen(1), GOST_GOLD = suit("gost_gold", 45, 2, 0xFFC454).nt().cloak(10),
-            MONOLITH = suit("monolith", 50, 3, 0x78EBFF).cloak(-1).regen(2).fly(), GOST_BLACK = suit("gost_black", 50, 3, 0xECF4FF).cloak(30).fly(),
-            REDFOREST = suit("redforest", 40, 4, 0xE08A48).n().regen(1).speed(.10).marks(), POLYN = suit("polyn", 38, 4, 0x8FE3A0).nt().cloak(45).speed(.20), CHERENKOV = suit("cherenkov", 44, 4, 0x58B8FF).nt().regen(1).sealed(),
-            SARCOPHAGUS = suit("sarcophagus", 55, 4, 0xFF9A2E).nt().blast(.50).strong(), OBELISK = suit("obelisk", 60, 4, 0xC070FF).nt().cloak(-1).regen(2).fly().strong().sealed().blast(.35).marks();
+            CLOTH = suit("cloth", 8, 0, 0xC9B27C), LEATHER = suit("leather", 12, 0, 0xC98A4E), IRON = suit("iron", 18, 0, 0xC8CCD0), STEEL = suit("steel", 24, 0, 0x9AA8B0).speed(.05),
+            TANKER = suit("tanker", 32, 1, 0xB8A070).blast(.15), ASSAULT = suit("assault", 32, 1, 0x8AA86A).speed(.15), REB = suit("reb", 30, 1, 0x5CA89A).nt().jam(26).pulse(),
+            DELTA1 = suit("delta1", 25, 1, 0xC8B070).n().speed(.05), DELTA2 = suit("delta2", 35, 1, 0xC8B070).blast(.10), OPS1 = suit("ops1", 30, 1, 0x7E98A6).n(),
+            OPS3 = suit("ops3", 42, 2, 0x7FB46A).nt().cloak(15).shield(3), REAPER = suit("reaper", 40, 2, 0xC0503C).nt().regen(1).medic(240), GOST_GOLD = suit("gost_gold", 45, 2, 0xC9A05A).nt().cloak(10).blast(.25).shield(4),
+            MONOLITH = suit("monolith", 50, 3, 0x6FB4D0).nt().cloak(-1).regen(2).fly().strong().blast(.30).shield(8).pulse().medic(120), GOST_BLACK = suit("gost_black", 50, 3, 0xB4BAC0).nt().cloak(30).fly().blast(.30).shield(6).medic(150),
+            REDFOREST = suit("redforest", 40, 4, 0xB4875A).n().regen(1).speed(.10).marks().medic(180), POLYN = suit("polyn", 38, 4, 0x93A878).nt().cloak(45).speed(.20).medic(180), CHERENKOV = suit("cherenkov", 44, 4, 0x8FB4C4).nt().regen(1).sealed().blast(.20).pulse().medic(120),
+            SARCOPHAGUS = suit("sarcophagus", 55, 4, 0xD09A3C).nt().blast(.60).strong().shield(10).wave().medic(120), OBELISK = suit("obelisk", 60, 4, 0xA58CD8).nt().cloak(-1).regen(2).fly().strong().sealed().blast(.45).marks().shield(14).pulse().wave().medic(60);
     public static final Gear
-            H_KASKA = helm("kaska", 2, 0, 0x9AA878), H_STEEL = helm("steel", 4, 0, 0x8FD0FF), H_PILOT = helm("pilot", 3, 1, 0x70FFB0).chute(), H_TANKER = helm("tanker", 5, 1, 0xFF9A30).n(), H_ASSAULT = helm("assault", 6, 1, 0x7CFF70).nt(),
-            H_REB = helm("reb", 5, 1, 0x46F0C0).nt().jam(14), H_OPS3 = helm("ops3", 6, 2, 0x82FF78).nt(), H_REAPER = helm("reaper", 8, 2, 0xFF3A28).nt().marks(), H_GOST_GOLD = helm("gost_gold", 8, 2, 0xFFC454).nt(),
-            H_MONOLITH = helm("monolith", 10, 3, 0x78EBFF).nt().cloak(-1).fly(), H_GOST_BLACK = helm("gost_black", 10, 3, 0xECF4FF).cloak(30), H_REAPER_RIP = helm("reaper_rip", 12, 3, 0xFF2A18).nt().cloak(-1).fly().marks().regen(1),
-            H_REDFOREST = helm("redforest", 8, 4, 0xE08A48).n().marks(), H_POLYN = helm("polyn", 7, 4, 0x8FE3A0).nt(), H_CHERENKOV = helm("cherenkov", 9, 4, 0x58B8FF).nt().sealed(), H_SARCOPHAGUS = helm("sarcophagus", 12, 4, 0xFF9A2E).nt(),
-            H_OBELISK = helm("obelisk", 14, 4, 0xC070FF).nt().cloak(-1).fly().marks();
+            H_KASKA = helm("kaska", 2, 0, 0x9AA878), H_STEEL = helm("steel", 4, 0, 0x9AA8B0), H_PILOT = helm("pilot", 3, 1, 0x90B0A8).chute(), H_TANKER = helm("tanker", 5, 1, 0xB8A070).n(), H_ASSAULT = helm("assault", 6, 1, 0x8AA86A).nt(),
+            H_REB = helm("reb", 5, 1, 0x5CA89A).nt().jam(14), H_OPS3 = helm("ops3", 6, 2, 0x7FB46A).nt(), H_REAPER = helm("reaper", 8, 2, 0xC0503C).nt().marks(), H_GOST_GOLD = helm("gost_gold", 8, 2, 0xC9A05A).nt(),
+            H_MONOLITH = helm("monolith", 10, 3, 0x6FB4D0).nt().cloak(-1).fly(), H_GOST_BLACK = helm("gost_black", 10, 3, 0xB4BAC0).cloak(30), H_REAPER_RIP = helm("reaper_rip", 12, 3, 0xC04030).nt().cloak(-1).fly().marks().regen(1),
+            H_REDFOREST = helm("redforest", 8, 4, 0xB4875A).n().marks(), H_POLYN = helm("polyn", 7, 4, 0x93A878).nt(), H_CHERENKOV = helm("cherenkov", 9, 4, 0x8FB4C4).nt().sealed(), H_SARCOPHAGUS = helm("sarcophagus", 12, 4, 0xD09A3C).nt(),
+            H_OBELISK = helm("obelisk", 14, 4, 0xA58CD8).nt().cloak(-1).fly().marks();
 
     public static Gear of(ItemStack s) { return s.getItem() instanceof GearItem i ? i.gear : null; }
     public static Gear suit(LivingEntity p) { return of(p.getItemBySlot(EquipmentSlot.CHEST)); }

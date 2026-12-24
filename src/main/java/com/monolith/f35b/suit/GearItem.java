@@ -28,6 +28,10 @@ public class GearItem extends Item {
         if (g.speed > 0) out.accept(line(ok, "speed", Math.round(g.speed * 100)));
         if (g.blast > 0) out.accept(line(ok, "blast", Math.round(g.blast * 100)));
         if (g.jam > 0) out.accept(line(ok, "jam", Math.round(g.jam)));
+        if (g.shield > 0) out.accept(line(ok, "shield", g.shield));
+        if (g.pulse) out.accept(line(ok, "pulse"));
+        if (g.wave) out.accept(line(ok, "wave"));
+        if (g.medic > 0) out.accept(line(ok, "medic", g.medic));
         if (g.strong) out.accept(line(ok, "strong"));
         if (g.sealed) out.accept(line(ok, "sealed"));
         if (g.chute) out.accept(line(ok, "chute"));
