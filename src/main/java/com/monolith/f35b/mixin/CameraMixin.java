@@ -54,6 +54,13 @@ public abstract class CameraMixin {
         left.set(-1, 0, 0).rotate(rotation);
     }
 
+    /** In the paint shop the strip covers the lower edge: look a little lower, so that the vehicle stands above it. */
+    @Inject(method = "setup", at = @At("TAIL"))
+    private void monolith$lift(CallbackInfo ci) {
+        float t = com.monolith.f35b.client.suit.PaintScreen.tilt(); if (t == 0) return;
+        rotation.rotateX(-t); forwards.set(0, 0, -1).rotate(rotation); up.set(0, 1, 0).rotate(rotation); left.set(-1, 0, 0).rotate(rotation);
+    }
+
     /** Four blocks behind the pilot is still inside a twenty metre aircraft. */
     @ModifyVariable(method = "getMaxZoom", at = @At("HEAD"), argsOnly = true)
     private float monolith$chase(float distance) {

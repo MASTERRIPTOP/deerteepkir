@@ -83,6 +83,8 @@ public class PaintScreen extends Screen {
     private static void mine(String c) { if (c.equals(shown)) return; shown = c; lay(mine.getPixels(), 0, 0, c); mine.upload(); }
 
     // ------------------------------------------------------------------ the strip
+    /** How far down the camera looks to lift the picture over the strip, radians. */
+    public static float tilt() { var m = Minecraft.getInstance(); return m.screen instanceof PaintScreen s && s.still && s.age > 3 && s.height > 0 ? (float) Math.atan(Math.min(.42f, (H + 2f) / s.height) * Math.tan(Math.toRadians(m.options.fov().get() / 2.0))) : 0; }
     private int left() { return Math.max(2, (width - W) / 2); }
     private int top() { return height - H - 2; }
     @Override
