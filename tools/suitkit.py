@@ -120,7 +120,7 @@ class Kit:
         if np.sort(z)[1]<.45 and mat not in("led",): return
         if not loose: rot=()
         if not solid and mat in("leather","strap") and z.min()<.9: return
-        q=lambda v:np.round(v*2)/2; z=np.maximum(q(z),.5); p=q(c-z/2); n=s.cnt.get(part,0); s.cnt[part]=n+1; e=.004*n; p=p-e; z=z+2*e; h=z/2; c=p+h; pv=c; R=np.eye(3)
+        q=lambda v:np.round(v*2)/2; z=np.maximum(q(z),.5); p=q(c-z/2); n=s.cnt.get(part,0); s.cnt[part]=n+1; e=.004*n+(.17 if s.key in("ru","us","ua","de","gb","fr","cn","il") else 0); p=p-e; z=z+2*e; h=z/2; c=p+h; pv=c; R=np.eye(3)
         for a,d in rot: R=Rm(a,d)@R
         if solid: s.solid(part,c,R,h,.05,two)
         for f,(U,V,W) in FD.items():
