@@ -57,7 +57,7 @@ public final class ArsenalScreen extends Screen {
         g.nextStratum();
         Menu.begin(g);
         int w = (int) wide() + 1; float ux = mx * unit(), uy = my * unit();
-        Menu.shade(g, 0, 560, false, 0xE0040506); Menu.shade(g, w - 600, 600, true, 0xE0040506); g.fillGradient(0, 0, w, 150, 0xD0040506, 0x00040506); g.fillGradient(0, Menu.H - 120, w, Menu.H, 0x00040506, 0xD0040506);
+        Menu.shade(g, 0, 560, false, 0xE0040506); Menu.shade(g, w - 760, 760, true, 0xF4040506); g.fillGradient(0, 0, w, 210, 0xF4040506, 0x00040506); g.fillGradient(0, Menu.H - 120, w, Menu.H, 0x00040506, 0xD0040506);
         Menu.sparks(g, 14, 0.35f);
         Menu.head(g, Component.literal(Menu.upper(Menu.t("arsenal"))), 52, 44, 84, 0, Menu.WHITE); g.fill(44, 100, 226, 103, Menu.AMBER);
         for (int i = 0; i < Catalog.GROUPS.length; i++) {                                             // classes

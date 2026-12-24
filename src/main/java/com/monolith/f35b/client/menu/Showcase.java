@@ -74,7 +74,7 @@ public final class Showcase extends PictureInPictureRenderer<Showcase.Shown> {
             ps.scale(k, k, k);
             ps.translate(-(b[0] + b[3]) / 2, -b[1], -(b[2] + b[5]) / 2);
             var features = mc.gameRenderer.getFeatureRenderDispatcher();
-            float hx = (b[3] - b[0]) * 0.62f, hz = (b[5] - b[2]) * 0.60f, mx = (b[0] + b[3]) / 2, mz = (b[2] + b[5]) / 2, fy = b[1] + (s.what.group.equals("drone") ? -0.9f / k : 0) + 0.01f / k, dark = s.what.group.equals("drone") ? 0.35f : 0.8f;
+            float hx = (b[3] - b[0]) * 0.62f, hz = (b[5] - b[2]) * 0.60f, mx = (b[0] + b[3]) / 2, mz = (b[2] + b[5]) / 2, fy = b[1] + (s.what.group.equals("drone") ? -0.9f / k : 0) + 0.01f / k, dark = s.what.group.equals("drone") ? 0.35f : s.what.group.equals("heli") ? 0.55f : 0.8f; if (s.what.group.equals("heli")) { hx *= 0.55f; hz *= 0.8f; }
             features.getSubmitNodeStorage().submitCustomGeometry(ps, RenderTypes.entityTranslucent(Menu.pic("shadow")), (po, buf) -> {      // what the lamps cannot reach under it
                 float[][] q = {{-1, -1, 0, 0}, {-1, 1, 0, 1}, {1, 1, 1, 1}, {1, -1, 1, 0}};
                 for (float[] v : q) buf.addVertex(po, mx + v[0] * hx, fy, mz + v[1] * hz).setColor(0f, 0f, 0f, dark).setUv(v[2], v[3]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(po, 0f, 1f, 0f);
