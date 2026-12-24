@@ -83,9 +83,11 @@ public final class Visor {
         }
         if (l.isEmpty()) return;
         int wide = 0; for (Component q : l) wide = Math.max(wide, mc.font.width(q));
-        int x = g.guiWidth() - wide - 14, h = l.size() * 11, y = g.guiHeight() - 48 - h;
-        g.fill(x - 6, y - 4, g.guiWidth() - 6, y + h, 0x90101312); g.fill(x - 6, y - 4, x - 4, y + h, col);
+        float k75 = .75f; int gw = (int) (g.guiWidth() / k75), x = gw - wide - 12, h = l.size() * 11, y = (int) ((g.guiHeight() - 44) / k75) - h;
+        g.pose().pushMatrix(); g.pose().scale(k75, k75);
+        g.fill(x - 6, y - 4, gw - 6, y + h, 0x80101312); g.fill(x - 6, y - 4, x - 4, y + h, col);
         for (int i = 0; i < l.size(); i++) g.drawString(mc.font, l.get(i), x, y + i * 11, k.get(i), true);
+        g.pose().popMatrix();
     }
     private static Component t(String n, Object... a) { return Component.translatable("hud.monolith_f35b." + n, a); }
     private static int sec(int ticks) { return Math.ceilDiv(ticks, 20); }

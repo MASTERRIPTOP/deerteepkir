@@ -164,7 +164,7 @@ class Kit:
             for o in on: o(f,a,g)
             if m=="led": g[...,:3]=a; g[...,3]=255
             sh=np.empty(h*w,np.float32); NN=f.N/(np.linalg.norm(f.N,axis=-1,keepdims=True)+1e-9); al.ao(h*w,ptr(f32(f.P)),ptr(f32(NN)),len(SO),ptr(SO),ptr(sh)); hole=a[...,0]<0
-            a=a*1.30*np.clip(1.04-.70*sh.reshape(h,w),.26,1.04)[...,None]; im=np.dstack([np.clip(a,0,255),np.where(hole,0,255)]).astype(np.uint8); ims.append((im,g.astype(np.uint8) if g[...,3].any() else None))
+            a=a*1.30*np.clip(1.04-.70*sh.reshape(h,w),.26,1.04)[...,None]; a=255*(np.clip(a,0,255)/255)**.86; im=np.dstack([np.clip(a,0,255),np.where(hole,0,255)]).astype(np.uint8); ims.append((im,g.astype(np.uint8) if g[...,3].any() else None))
         flat=[(q,0) for q in range(len(ims))]+[(q,1) for q in range(len(ims)) if ims[q][1] is not None]; flat.sort(key=lambda t:-ims[t[0]][0].shape[0]); TW=TH=512; pos={}
         while True:
             X=Y=row=0; ok=True; pos={}
