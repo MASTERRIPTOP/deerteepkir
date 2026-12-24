@@ -246,7 +246,7 @@ public class Autopilot implements ClientModInitializer {
         }
         cmd("fill 69970 -60 61 70030 -41 61 glass"); cmd("fill 69970 -60 -260 70030 -41 -260 glass"); waitTicks(60);
         for (String id : new String[]{"jetski", "raptor", "karakurt", "varshavyanka", "zubr"}) each(id, () -> {
-            calm(); cmd("tp @a 70025 -36 30 125 14"); waitTicks(20); int s = put(id, 70000.5, id.equals("zubr") ? -38 : -41, 0, NORTH, V3.ZERO); waitTicks(80); shot(id + "_1"); say(id + " floats at " + srv(l -> String.format(Locale.ROOT, "%.2f", l.getEntity(s).getY())));
+            calm(); int s = put(id, 70000.5, id.equals("zubr") ? -38 : -41, 0, NORTH, V3.ZERO); waitTicks(60); at(70024, -34, 34, 70000, -39, 0); waitTicks(15); shot(id + "_1"); say(id + " floats at " + srv(l -> String.format(Locale.ROOT, "%.2f", l.getEntity(s).getY())));
             server(l -> l.players().get(0).startRiding(l.getEntity(s))); waitTicks(50); say(id + " aboard " + sea()); shot(id + "_2_seat"); view(CameraType.THIRD_PERSON_BACK); face(180, 14);
             hold(o -> o.keyUp); for (int i = 0; i < 6; i++) { waitTicks(20); say(id + " sails " + sea()); if (i == 4) shot(id + "_3_sails"); } release(o -> o.keyUp);
             hold(o -> o.keyLeft); waitTicks(40); release(o -> o.keyLeft); say(id + " turned " + sea()); hold(o -> o.keyDown); waitTicks(60); release(o -> o.keyDown);

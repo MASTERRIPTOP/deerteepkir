@@ -682,5 +682,6 @@
   "hud.monolith_f35b.dart30": "AP 30: %s",
   "hud.monolith_f35b.hei30": "HE 30: %s",
   "hud.monolith_f35b.atgm": "ATGM: %s + %s",
-  "hud.monolith_f35b.pac3": "PAC-3 interceptors: %s"
+  "hud.monolith_f35b.pac3": "PAC-3 interceptors: %s",
+  "hud.monolith_f35b.ship_start": "I: start the engine"
 }

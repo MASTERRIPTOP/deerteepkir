@@ -55,7 +55,7 @@ public final class ShipHud implements HudElement {
 
         Component m = null; int col = AMBER;
         if (t.st.sink > 0) { m = t("lun_sinks"); col = RED; }
-        else if (!ShipClient.engineOn()) m = t("lun_start");
+        else if (!ShipClient.engineOn()) m = t("ship_start");
         else if (t.st.engine < 1) m = t("starting");
         else if (t.st.aground) { m = t("aground"); col = RED; }
         else if (k.type == Ship.CUSHION && v < 3) m = t(t.rampOpen || t.ramp > 0.5 ? "ship_ramp_close" : "ship_ramp_open", KeyBinds.GEAR.getTranslatedKeyMessage());

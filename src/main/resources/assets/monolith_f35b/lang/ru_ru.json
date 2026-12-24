@@ -682,5 +682,6 @@
   "hud.monolith_f35b.dart30": "БТ 30: %s",
   "hud.monolith_f35b.hei30": "ОФЗ 30: %s",
   "hud.monolith_f35b.atgm": "ПТУР: %s + %s",
-  "hud.monolith_f35b.pac3": "Перехватчики PAC-3: %s"
+  "hud.monolith_f35b.pac3": "Перехватчики PAC-3: %s",
+  "hud.monolith_f35b.ship_start": "I: запустить двигатель"
 }

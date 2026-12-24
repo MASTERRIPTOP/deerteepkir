@@ -237,7 +237,7 @@ public final class Fleet {
         s.trackX = 1.395; s.wheelZ = new double[]{-2.17, -1.315, -0.46, 0.395, 1.25, 2.105}; s.mass = 47000; s.cg = 0.84; s.power = 735000; s.vMax = 18.0556; s.vRev = 4.4444;
         s.turretRate = Math.toRadians(55); s.gunRate = Math.toRadians(50); s.gunMin = Math.toRadians(-8); s.gunMax = Math.toRadians(48);
         s.turretZ = -0.05; s.gunY = 2.42; s.gunZ = -0.3; s.muzzleZ = -3.05; s.reload = 0.1; s.recoilLen = 0.16;
-        s.mg = new V3(0, 2.62, -0.9); s.eye = new V3(0.5, 2.52, -0.8); s.chase = new V3(0, 3.1, -0.05);
+        s.mg = new V3(0, 2.62, -0.9); s.eye = new V3(0, 3.12, -0.75); s.chase = new V3(0, 3.1, -0.05);
         s.hullLo = new V3(-1.86, -0.5, -3.45); s.hullHi = new V3(1.86, 0.56, 3.45); s.turretLo = new V3(-1.5, 0.56, -1.25); s.turretHi = new V3(1.5, 1.26, 1.8);
         s.armour = new double[]{1.8, 1.25, 0.9, 1.15}; s.blast = 1.25; s.toughness = 1125; s.top = 1.46; k.punch = 0.03; s.tracked(3.45, 1.86, k.punch);
         k.ap = 500; k.he = 600; k.missiles = 0; k.aps = 0; k.smoke = 3; k.hesh = false; k.strong = false; k.dazzler = false; k.hmg = false; k.auto = true; k.hydro = Math.toRadians(0); s.hydro = k.hydro; k.tone = 0.8;
@@ -248,7 +248,7 @@ public final class Fleet {
         s.trackX = 1.38; s.wheelZ = new double[]{-3.1, -1.9, -0.7, 0.5, 1.7, 2.9}; s.mass = 46000; s.cg = 0.852; s.power = 617000; s.vMax = 13.8889; s.vRev = 3.3333;
         s.turretRate = Math.toRadians(14); s.gunRate = Math.toRadians(12); s.gunMin = Math.toRadians(-3); s.gunMax = Math.toRadians(62);
         s.turretZ = 2.35; s.gunY = 2.42; s.gunZ = 2.05; s.muzzleZ = -8.1; s.reload = 9; s.recoilLen = 1.1;
-        s.mg = new V3(-0.7, 2.65, -3.2); s.eye = new V3(0.5, 2.62, 1.6); s.chase = new V3(0, 3.2, 2.35);
+        s.mg = new V3(-0.7, 2.65, -3.2); s.eye = new V3(0.85, 3.45, 1.2); s.chase = new V3(0, 3.2, 2.35);
         s.hullLo = new V3(-1.69, -0.5, -4.75); s.hullHi = new V3(1.69, 0.568, 4.75); s.turretLo = new V3(-0.95, 0.568, -1.95); s.turretHi = new V3(0.95, 1.348, 2.35);
         s.armour = new double[]{0.45, 0.35, 0.3, 0.35}; s.blast = 0.35; s.toughness = 315; s.top = 1.548; k.punch = 1.7; s.tracked(4.75, 1.69, k.punch);
         k.ap = 6; k.he = 12; k.missiles = 0; k.aps = 0; k.smoke = 0; k.hesh = false; k.strong = false; k.dazzler = false; k.hmg = false; k.auto = false; k.hydro = Math.toRadians(0); s.hydro = k.hydro; k.tone = 0.62;
