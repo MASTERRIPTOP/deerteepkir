@@ -99,7 +99,7 @@ public class ShellEntity extends Entity {
         V3 v = dir.norm().mul(SPEED[type]).add(carrier).mul(0.05);
         s.setPos(from.x, from.y, from.z);
         s.vehicle = vehicle;
-        s.gunner = vehicle == null ? null : vehicle instanceof SoldierEntity ? vehicle : vehicle instanceof PickupEntity p ? p.operator() : vehicle.getControllingPassenger();
+        s.gunner = vehicle == null ? null : vehicle instanceof SoldierEntity ? vehicle : vehicle instanceof PickupEntity p ? p.operator() : vehicle instanceof TankEntity t ? t.gunner() : vehicle instanceof HeliEntity h ? h.gunner() : vehicle.getControllingPassenger();
         s.entityData.set(D[0], (float) type);
         s.entityData.set(D[1], (float) v.x); s.entityData.set(D[2], (float) v.y); s.entityData.set(D[3], (float) v.z);
         sl.addFreshEntity(s);
@@ -186,7 +186,7 @@ public class ShellEntity extends Entity {
         ShellEntity s = new ShellEntity(MonolithF35B.SHELL, sl);
         V3 v = dir.norm().mul(1.6).add(carrier.mul(0.05));
         s.setPos(from.x, from.y, from.z);
-        s.vehicle = heli; s.gunner = heli.getControllingPassenger(); s.prey = prey; s.spot = spot; s.fast = 8; s.delay = 3;
+        s.vehicle = heli; s.gunner = heli instanceof HeliEntity h ? h.gunner() : heli.getControllingPassenger(); s.prey = prey; s.spot = spot; s.fast = 8; s.delay = 3;
         s.entityData.set(D[0], (float) JAVELIN);
         s.entityData.set(D[1], (float) v.x); s.entityData.set(D[2], (float) v.y); s.entityData.set(D[3], (float) v.z);
         sl.addFreshEntity(s);

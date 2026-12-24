@@ -1,0 +1,76 @@
+package com.monolith.f35b.client;
+
+import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.entity.Seats;
+import com.monolith.f35b.net.ModNetwork;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElement;
+import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.network.chat.Component;
+import net.minecraft.world.entity.Entity;
+
+/** The places of a vehicle: who sits where, and the key that moves you to the next free one. */
+public final class CrewClient implements HudElement {
+    private static final int MINE = 0xFF7CFFB4, TAKEN = 0xFFD8E2DC, EMPTY = 0xFF6F7C76, BACK = 0x80101418;
+
+    public static void init() {
+        ClientTickEvents.START_CLIENT_TICK.register(CrewClient::tick);
+        HudElementRegistry.addLast(MonolithF35B.id("crew_hud"), new CrewClient());
+    }
+
+    /** The vehicle I sit in, if it has places to choose from. */
+    public static Seats.Host host() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && mc.player.getVehicle() instanceof Seats.Host h ? h : null;
+    }
+    /** In a machine with several places: the seat key means the seat, not the backpack. */
+    public static boolean seated() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.player != null && (mc.player.getVehicle() instanceof com.monolith.f35b.entity.PickupEntity || host() != null && host().seats().count() > 1);
+    }
+    /** My place in it, or -1. */
+    public static int role() { Seats.Host h = host(); return h == null ? -1 : h.seats().roleOf(Minecraft.getInstance().player); }
+
+    private static void tick(Minecraft mc) {
+        boolean press = false;
+        while (KeyBinds.SEAT.consumeClick()) press = true;
+        if (seated() && KeyBinds.PACK.same(KeyBinds.SEAT)) while (KeyBinds.PACK.consumeClick()) press = true;                          // on foot the same key opens the backpack
+        if (!press) return;
+        Seats.Host h = host();
+        if (h == null && mc.player != null && mc.player.getVehicle() instanceof com.monolith.f35b.entity.PickupEntity car) {            // cars keep their own book of who sits where
+            if (mc.screen == null) ClientPlayNetworking.send(new ModNetwork.PickupOrder(car.getId(), com.monolith.f35b.entity.PickupEntity.O_SEAT, 0));
+            return;
+        }
+        if (h != null && mc.screen == null && h.seats().count() > 1) ClientPlayNetworking.send(new ModNetwork.CrewSeat(mc.player.getVehicle().getId(), -1));
+    }
+
+    @Override
+    public void render(GuiGraphics g, DeltaTracker delta) {
+        Minecraft mc = Minecraft.getInstance();
+        Seats.Host h = host();
+        if (h == null || !F35BClient.showHud || mc.options.hideGui || mc.screen != null) return;
+        Seats s = h.seats();
+        int n = s.count();
+        if (n < 2) return;
+        java.util.List<Component> lines = new java.util.ArrayList<>(); java.util.List<Integer> tint = new java.util.ArrayList<>();
+        int riders = 0, riding = 0; boolean back = false;
+        for (int i = 0; i < n; i++) {
+            Entity p = s.in(i);
+            if (s.role(i) == Seats.RIDER) { riders++; if (p != null) riding++; back |= p == mc.player; continue; }
+            Component who = p == null ? Component.literal("\u2014") : p.getName();
+            lines.add(Component.translatable("hud.monolith_f35b.seat_line", i + 1, Component.translatable("hud.monolith_f35b.seat." + h.seatName(i)), who));
+            tint.add(p == mc.player ? MINE : p == null ? EMPTY : TAKEN);
+        }
+        if (riders > 0) { lines.add(Component.translatable("hud.monolith_f35b.seat_riders", riding, riders)); tint.add(back ? MINE : riding > 0 ? TAKEN : EMPTY); }
+        lines.add(Component.translatable("hud.monolith_f35b.seat_key", KeyBinds.SEAT.getTranslatedKeyMessage())); tint.add(EMPTY);
+        int w = 0;
+        for (Component c : lines) w = Math.max(w, mc.font.width(c));
+        int x = g.guiWidth() - w - 10, y = 48;                                    // under the wind and the rope
+        g.fill(x - 4, y - 4, x + w + 4, y + lines.size() * 10 + 2, BACK);
+        for (int i = 0; i < lines.size(); i++) g.drawString(mc.font, lines.get(i), x, y + i * 10, tint.get(i), true);
+    }
+}

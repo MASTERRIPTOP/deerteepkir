@@ -156,6 +156,7 @@ public final class Rig {
     static {
         TOPOL.mates = new V3[]{new V3(1.36, 2.62, -8.42)}; S400.mates = new V3[]{new V3(0.80, 2.62, -5.20)}; FUCHS.mates = new V3[]{new V3(0.62, 1.98, -1.62)};
         PANTSIR.mates = DOME.mates = KRASUKHA.mates = new V3[]{new V3(0.72, 2.42, -3.92)};
+        for (Spec k : new Spec[]{GEPARD, TOS}) if (k.mates.length == 0) k.mates = new V3[]{new V3(Math.abs(k.cab.x) > 0.2 ? -k.cab.x : 0.55, k.cab.y, k.cab.z + (Math.abs(k.cab.x) > 0.2 ? 0 : 0.35))};      // a second man under the armour
         KRASUKHA.jam = true; KRASUKHA.reach = 400; KRASUKHA.cone = Math.cos(Math.toRadians(22)); KRASUKHA.exhaust = new V3(1.08, 3.2, -2.7);
         FUCHS.jam = true; FUCHS.reach = 110; FUCHS.exhaust = new V3(1.34, 2.3, -1.0);
         TOPOL.erects = true; TOPOL.jackZ = new double[]{-6.45, -2.06, 2.36, 6.76}; TOPOL.jackX = 0.86; TOPOL.exhaust = new V3(-1.44, 3.55, -4.1);

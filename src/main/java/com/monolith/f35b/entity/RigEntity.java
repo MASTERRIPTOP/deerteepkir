@@ -32,9 +32,9 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /** Topol, Pantsir or TOS-1A, depending on its {@link Rig.Spec}: the bridge between the physics and the world, and the server side of the weapons. */
-public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire {
+public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire, Seats.Host {
     public static final int QX = 0, QY = 1, QZ = 2, QW = 3, ENGINE = 4, RPM = 5, STEER = 6, AZ = 7, EL = 8, ROLL_L = 9, ROLL_R = 10, SPEED = 11,
-            JACK = 12, LID = 13, DOOR = 14, TRIGGER = 15, SHOTS = 16, AMMO = 17, BELT = 18, RELOAD = 19, DAMAGE = 20, WHEEL = 21, COUNT = 37;
+            JACK = 12, LID = 13, DOOR = 14, TRIGGER = 15, SHOTS = 16, AMMO = 17, BELT = 18, RELOAD = 19, DAMAGE = 20, WHEEL = 21, /* the launcher looks where it was told */ ALIGNED = 37, COUNT = 38;
     public static final int MIN_RANGE = 150, MAX_RANGE = 12000, BELT_FULL = 1400;
     /** Orders a crew can give, see {@code ModNetwork.RigOrder}. */
     public static final int LAUNCH = 0, MISSILE = 1, RELOAD_NOW = 2, DUTY = 3;
@@ -46,6 +46,12 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     static {
         for (int i = 0; i < COUNT; i++) SYNC[i] = SynchedEntityData.defineId(RigEntity.class, EntityDataSerializers.FLOAT);
     }
+
+    private static final Seats.Sync CREW = Seats.ids(RigEntity.class, 6);
+    private final Seats seats = new Seats(this, CREW);
+    private int[] roles;
+    /** Client: the one who watches here. */
+    public Entity viewer;
 
     public static Consumer<RigEntity> clientDrive, clientEffects;
 
@@ -112,6 +118,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         for (int i = 0; i < COUNT; i++) b.define(SYNC[i], i == QW ? 1f : i == BELT ? BELT_FULL : 0f);
+        Seats.define(b, CREW);
     }
 
     @Override
@@ -139,11 +146,31 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     // ================================================================ behaviour
     @Override public boolean isPickable() { return !isRemoved(); }
     @Override public boolean isPushable() { return false; }
-    @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() <= spec.mates.length; }
+    @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() < seats.count(); }
+
+    // ===================================================================== crew
+    @Override public Seats seats() { return seats; }
+    /** The driver, the operator of whatever stands on the back, and the rest of the cab. */
+    @Override public int[] roles() { if (roles == null) roles = Seats.simple(Math.min(6, 1 + spec.mates.length), true); return roles; }
+    @Override public String seatName(int seat) { return seat == 0 ? "wheel" : seat == 1 ? "operator" : "passenger"; }
+    @Override public boolean busy() { return st.vel.len() > 4; }
+    @Override public void stepOut(Player p) { if (seats.roleOf(p) != Seats.DRIVER && mayLeave(p)) p.stopRiding(); }
+    @Override protected void addPassenger(Entity p) { super.addPassenger(p); seats.board(p); }
+    @Override protected void removePassenger(Entity p) { seats.left(p); super.removePassenger(p); }
+    /** Whoever works the launcher. */
+    public LivingEntity gunner() { return seats.acts(Seats.GUNNER) instanceof LivingEntity le ? le : getControllingPassenger(); }
+    /** The operator's hands, wherever the hull is moved from: where the launcher looks, whether it is up, the trigger. */
+    public void crewInputs() {
+        boolean live = seats.held(Seats.GUN, Seats.LIVE) && !Jam.on(this);
+        in.aim = live ? seats.dir(Seats.GUN) : null;
+        in.raise = live && seats.held(Seats.GUN, Seats.THIRD);
+        vis[TRIGGER] = live && seats.held(Seats.GUN, Seats.FIRE) ? 1 : 0;
+    }
     @Override public boolean dismountsUnderwater() { return false; }
     @Override public boolean mayLeave() { return exitAllowed; }
-    @Override public boolean mayLeave(Entity who) { return who == getFirstPassenger() ? exitAllowed : st.vel.len() < 4; }
-    @Override public LivingEntity getControllingPassenger() { return getFirstPassenger() instanceof LivingEntity le ? le : null; }
+    @Override public boolean mayLeave(Entity who) { return who == seats.at(Seats.DRIVER) ? exitAllowed : st.vel.len() < 4; }
+    /** Only the driver moves it. */
+    @Override public LivingEntity getControllingPassenger() { return seats.at(Seats.DRIVER) instanceof LivingEntity le ? le : null; }
     public boolean isFlyingVehicle() { return true; }
 
     /** Boxes cannot turn, and this one is asked for before the constructor has run. The far ends are handled by {@link #traceHull}. */
@@ -154,7 +181,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        if (player.isSecondaryUseActive() || getPassengers().size() > spec.mates.length) return InteractionResult.PASS;
+        if (player.isSecondaryUseActive() || player.getVehicle() == this || seats.full()) return InteractionResult.PASS;
         if (!getPassengers().isEmpty()) { if (!level().isClientSide()) player.startRiding(this); return InteractionResult.SUCCESS; }
         if (!level().isClientSide()) boarding = player.getUUID();
         return InteractionResult.SUCCESS;
@@ -176,7 +203,9 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     }
 
     public void letOut(Player p, boolean force) {
-        if (getFirstPassenger() != p || !force && st.vel.len() > 1.5) return;
+        if (!hasPassenger(p)) return;
+        if (seats.at(Seats.DRIVER) != p) { if (force || mayLeave(p)) p.stopRiding(); return; }
+        if (!force && st.vel.len() > 1.5) return;
         exitAllowed = true;
         hatchHold = 40;
         p.stopRiding();
@@ -194,8 +223,10 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     @Override
     protected void positionRider(Entity p, Entity.MoveFunction move) {
         if (!hasPassenger(p)) return;
-        int i = getPassengers().indexOf(p);
-        V3 w = i > 0 ? at(spec.mates[Math.min(i, spec.mates.length) - 1]) : eyeAt();
+        int i = seats.of(p);
+        boolean me = level().isClientSide() && p == viewer;
+        V3 w = i > 0 ? (me && eye != 0 ? eyeAt() : at(spec.mates[Math.min(i, spec.mates.length) - 1]))
+                : level().isClientSide() && viewer != null && !me ? Rig.world(spec, st, spec.tracked ? Rig.tableLocal(spec, st, spec.cab) : spec.cab) : eyeAt();
         move.accept(p, w.x, w.y - p.getEyeHeight(), w.z);
     }
 
@@ -228,13 +259,16 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
             mastOld = mast; mast = Math.max(0, Math.min(1, mast + (emitting() ? 0.025f : -0.025f)));
             if (clientEffects != null) clientEffects.accept(this);
         } else {
+            seats.sweep();
+            Player op = seats.remote(Seats.GUNNER);
             if (getControllingPassenger() == null) {
                 boarding();
-                in.drive = in.turn = 0; in.brake = true; in.engineOn = false; in.aim = null; in.raise = false; vis[TRIGGER] = 0;
+                in.drive = in.turn = 0; in.brake = true; in.engineOn = op != null && st.engine > 0.5; in.aim = null; in.raise = false; vis[TRIGGER] = 0;
+                if (op != null) crewInputs();                                   // nobody at the wheel: the launcher is the operator's, the hull stands
                 if (duty()) { V3 f = Rig.dir(spec, st); in.aim = new V3(f.x, 0, f.z).norm().mul(0.42).add(new V3(0, 0.9, 0)); }      // tubes up, waiting
                 if (hunted != null && !hunted.isRemoved()) { Vec3 h = horn(); in.aim = new V3(hunted.getX() - h.x, hunted.getY() - h.y, hunted.getZ() - h.z).norm(); }   // follows the nearest drone by itself
                 // a parked vehicle on solid ground costs nothing
-                restTicks = st.vel.len() < 0.02 && st.omega.len() < 0.01 && (!spec.erects || st.jack == 0) && (!duty() || st.aligned) && hunted == null ? restTicks + 1 : 0;
+                restTicks = st.vel.len() < 0.02 && st.omega.len() < 0.01 && (!spec.erects || st.jack == 0) && (!duty() || st.aligned) && hunted == null && op == null ? restTicks + 1 : 0;
                 if (restTicks < 30 || tickCount % 20 == 0) simulate();
             }
             fireControl();
@@ -257,7 +291,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
             BlockState b = level().getBlockState(BlockPos.containing(getX(), getY() - spec.cg - 0.4, getZ()));
             if (!b.isAir()) st.rough = b.is(BlockTags.DIRT) || b.is(BlockTags.SAND) || b.is(BlockTags.SNOW) || b.is(net.minecraft.world.level.block.Blocks.FARMLAND) || b.is(net.minecraft.world.level.block.Blocks.CLAY);
         }
-        in.free = solid.roped() && getControllingPassenger() == null;                             // on a rope, out of gear
+        in.free = solid.roped() && !isVehicle();                             // on a rope, out of gear
         if (in.free) in.brake = false;
         for (int i = 0; i < 4; i++) { Rig.step(spec, st, in, 0.0125, g); solid.step(0.0125, i); }
         if (!st.finite()) { st.vel = V3.ZERO; st.omega = V3.ZERO; st.q = Quat.ID; st.pos = new V3(getX(), getY(), getZ()); }
@@ -278,6 +312,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         v[ENGINE] = (float) st.engine; v[RPM] = (float) st.rpm; v[STEER] = (float) st.steer; v[AZ] = (float) st.az; v[EL] = (float) st.el;
         v[ROLL_L] = (float) st.rollL; v[ROLL_R] = (float) st.rollR; v[SPEED] = (float) st.forwardSpeed(); v[JACK] = (float) st.jack; v[LID] = (float) st.lid; v[DOOR] = (float) hatch;
         for (int i = 0; i < 16; i++) v[WHEEL + i] = (float) st.wheel[i];
+        v[ALIGNED] = st.aligned ? 1 : 0;
         v[SHOTS] = shots; v[AMMO] = ammo; v[BELT] = belt; v[RELOAD] = (float) reload; v[DAMAGE] = (float) damage;
     }
 
@@ -291,7 +326,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         System.arraycopy(v, 0, vis, 0, COUNT);
         st.q = new Quat(v[QX], v[QY], v[QZ], v[QW]).normalize();
         st.engine = v[ENGINE]; st.rpm = v[RPM]; st.steer = v[STEER]; st.az = v[AZ]; st.el = v[EL]; st.rollL = v[ROLL_L]; st.rollR = v[ROLL_R];
-        st.jack = v[JACK]; st.lid = v[LID];
+        st.jack = v[JACK]; st.lid = v[LID]; st.aligned = v[ALIGNED] > 0.5f;            // only the side that moves it works this out
         for (int i = 0; i < 16; i++) st.wheel[i] = v[WHEEL + i];
         hatch = v[DOOR];
         if (trusted) { shots = Math.round(v[SHOTS]); ammo = Math.round(v[AMMO]); belt = Math.round(v[BELT]); reload = v[RELOAD]; damage = v[DAMAGE]; }
@@ -356,7 +391,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         if (ammo == 0 && spec.rounds > 0) { reload = spec.reload; return; }
         if (spec.salvo) { salvo(sl); return; }
         if (duty() && gap == 0 && !Jam.on(this) && (!spec.erects || raised())) guard(sl);
-        if (getControllingPassenger() == null || vis[TRIGGER] < 0.5f || Jam.on(this)) return;
+        if (gunner() == null || vis[TRIGGER] < 0.5f || Jam.on(this)) return;
         V3 d = Rig.dir(spec, st);
         if (spec == Rig.TOS && ammo > 0 && gap == 0) {
             V3 aim = d.add(new V3(random.nextGaussian(), random.nextGaussian() * 0.6, random.nextGaussian()).mul(0.014)).norm();
@@ -402,7 +437,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         if (spec.muzzles != null) { zap(sl, best); return; }
         taken.put(best.getId(), tickCount + 24);
         belt += 2;
-        tamir(sl, getControllingPassenger(), best);
+        tamir(sl, gunner(), best);
     }
 
     /** A burst from the rails where the thing will be when the slugs arrive. */
@@ -415,7 +450,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         V3 to = new V3(at.x, at.y, at.z);
         if (getControllingPassenger() == null) in.aim = to.sub(from).norm();
         taken.put(e.getId(), tickCount + 2 + (int) (at.distanceTo(position()) / (ShellEntity.SPEED[ShellEntity.SLUG] / 20)));      // the next pair goes to somebody else until these arrive
-        for (int i = 0; i < 2; i++) { V3 m = Rig.onMount(spec, st, spec.muzzles[rail++ % 8]); ShellEntity.slug(sl, this, getControllingPassenger(), m, to.sub(m).norm(), e); }
+        for (int i = 0; i < 2; i++) { V3 m = Rig.onMount(spec, st, spec.muzzles[rail++ % 8]); ShellEntity.slug(sl, this, gunner(), m, to.sub(m).norm(), e); }
         belt -= 4; gap = 1;
         if (belt < 2) reload = spec.reload;
         playSound(MonolithF35B.SND_RAIL, 0.5f, 1.7f);
@@ -445,7 +480,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     @Override public V3 mapNose() { return Rig.dir(spec, st); }
     @Override public String mapAmmo() { return spec.heavy ? "w_iskander" : "w_smerch"; }
     @Override public void mapFire(Player by, int[] xz) {
-        if (!mapReady() || by != getControllingPassenger()) return;
+        if (!mapReady() || by != seats.acts(Seats.GUNNER)) return;
         orders.clear(); ordered = by;
         for (int i = 0; i + 1 < xz.length && orders.size() < ammo; i += 2) {
             double d = Math.hypot(xz[i] - getX(), xz[i + 1] - getZ());
@@ -484,7 +519,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
 
     /** The server's own radar picture, because the client only knows what is close by. */
     private void picture(ServerLevel sl) {
-        if (tickCount % 4 != 0 || !(getControllingPassenger() instanceof net.minecraft.server.level.ServerPlayer p)) return;
+        if (tickCount % 4 != 0 || !(gunner() instanceof net.minecraft.server.level.ServerPlayer p)) return;
         java.util.List<Entity> l = new java.util.ArrayList<>();
         for (Entity e : sl.getAllEntities()) if (l.size() < 48 && (spec.jam ? e instanceof DroneEntity d && d.flying() && e.distanceTo(this) < spec.reach * 1.5 : airTarget(sl, e))) l.add(e);
         int[] id = new int[l.size()]; float[] at = new float[l.size() * 3];

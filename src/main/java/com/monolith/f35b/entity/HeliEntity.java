@@ -36,7 +36,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /** A helicopter: Ka-52, Mi-24, AH-64 or RAH-66. The bridge between {@link HeliModel} and the world. */
-public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrier, HeliModel.World, Holder {
+public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrier, HeliModel.World, Holder, Seats.Host {
     public static final int QX = 0, QY = 1, QZ = 2, QW = 3, ROTOR = 4, ENGINE = 5, COLL = 6, GEAR = 7, TILT_X = 8, TILT_Z = 9,
             AIM = 10, GUNFIRE = 13, SHOTS = 14, WEAPON = 15, DOOR = 16, STRUT = 17, CRASH = 20, N30 = 21, NS8 = 22, NATGM = 23,
             DAMAGE = 24, TOUCHES = 25, TOUCH_VS = 26,
@@ -49,6 +49,12 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     static {
         for (int i = 0; i < COUNT; i++) SYNC[i] = SynchedEntityData.defineId(HeliEntity.class, EntityDataSerializers.FLOAT);
     }
+
+    private static final Seats.Sync CREW = Seats.ids(HeliEntity.class, 20);
+    private final Seats seats = new Seats(this, CREW);
+    private int[] roles;
+    /** Client: the one who watches here, when he is the weapon operator and has his eye at the sight. */
+    public Entity viewer;
 
     public static Consumer<HeliEntity> clientFly, clientEffects;
 
@@ -94,6 +100,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         for (int i = 0; i < COUNT; i++) b.define(SYNC[i], i == QW || i == GEAR ? 1f : i == AIM + 2 ? -1f : 0f);
+        Seats.define(b, CREW);
     }
 
     @Override
@@ -116,14 +123,50 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     // ================================================================ behaviour
     @Override public boolean isPickable() { return !isRemoved(); }
     @Override public boolean isPushable() { return false; }
-    @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() < seatsLeft(); }
+    @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() < Math.min(seats.count(), seatsLeft()); }
+
+    // ===================================================================== crew
+    @Override public Seats seats() { return seats; }
+    /** Pilot, the weapon operator beside or in front of him, and the cabin. */
+    @Override public int[] roles() {
+        if (roles == null) {
+            int n = Math.min(20, 1 + spec().seats.length);
+            int[] r = new int[n];
+            for (int i = 0; i < n; i++) r[i] = i == 0 ? Seats.DRIVER : i == 1 ? Seats.GUNNER : Seats.RIDER;
+            roles = r;
+        }
+        return roles;
+    }
+    @Override public String seatName(int seat) { return seat == 0 ? "pilot" : seat == 1 ? "operator" : "rider"; }
+    @Override public boolean busy() { return !st.onGround || st.vel.len() > 1.5; }
+    @Override public void stepOut(Player p) { if (seats.roleOf(p) != Seats.DRIVER && mayLeave(p)) p.stopRiding(); }
+    @Override protected void addPassenger(Entity p) { super.addPassenger(p); seats.board(p); }
+    private int lastSeat;
+    @Override protected void removePassenger(Entity p) { lastSeat = seats.of(p); seats.left(p); super.removePassenger(p); }
+    /** Whoever works the weapons. */
+    public LivingEntity gunner() { return seats.acts(Seats.GUNNER) instanceof LivingEntity le ? le : getControllingPassenger(); }
+    /**
+     * Where the sight has to be pointed so that this weapon lands on that spot: the computer takes out the drop and the machine's own
+     * movement; a missile just rides the beam.
+     */
+    public V3 solve(Vec3 at, int weapon) {
+        HeliModel.Spec k = spec();
+        weapon = Math.max(0, Math.min(2, weapon));
+        boolean dumb = weapon < 2 && k.kinds[weapon] != ShellEntity.SAM;
+        V3 o = weapon == 0 ? HeliModel.at(st, k.gun) : weapon == 1 ? HeliModel.at(st, 0, k.rockets[0].y, k.rockets[0].z) : sightOrigin();
+        V3 d = new V3(at.x - o.x, at.y - o.y, at.z - o.z);
+        if (d.lenSq() < 1e-6) return st.q.forward();
+        double fall = !dumb ? 0 : weapon == 0 ? 1 : 0.35, time = d.len() / ShellEntity.SPEED[k.kinds[weapon]];
+        return (!dumb ? d : d.sub(st.vel.mul(time)).add(new V3(0, 0.5 * 9.81 * fall * time * time, 0))).norm();
+    }
     @Override public boolean dismountsUnderwater() { return false; }
     /** The door rules are for the pilot; passengers step off when the machine is on the ground or nobody is flying it. */
     @Override public boolean mayLeave() { return exitAllowed; }
-    @Override public boolean mayLeave(Entity who) { return who == getFirstPassenger() ? exitAllowed : hold() != null || st.vel.len() < 4 && getY() - spec().cg - surface(getX(), getZ()) < 3 || !(getFirstPassenger() instanceof Player); }
+    @Override public boolean mayLeave(Entity who) { return who == seats.at(Seats.DRIVER) ? exitAllowed : hold() != null || st.vel.len() < 4 && getY() - spec().cg - surface(getX(), getZ()) < 3 || !(seats.at(Seats.DRIVER) instanceof Player); }
     /** Pilot, second crew member, and whatever the squad has left of the cabin. */
     int seatsLeft() { return 1 + Math.min(1, spec().seats.length) + Math.max(0, spec().seats.length - 1 - troops - out); }
-    @Override public LivingEntity getControllingPassenger() { return getFirstPassenger() instanceof LivingEntity le ? le : null; }
+    /** Only the pilot flies it. */
+    @Override public LivingEntity getControllingPassenger() { return seats.at(Seats.DRIVER) instanceof LivingEntity le ? le : null; }
     public boolean isFlyingVehicle() { return true; }
 
     protected AABB makeBoundingBox(Vec3 at) {
@@ -152,7 +195,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
             return InteractionResult.SUCCESS;
         }
         if (!getPassengers().isEmpty()) {
-            if (getPassengers().size() >= seatsLeft()) return InteractionResult.PASS;
+            if (player.getVehicle() == this || getPassengers().size() >= Math.min(seats.count(), seatsLeft())) return InteractionResult.PASS;
             if (!level().isClientSide()) player.startRiding(this);
             return InteractionResult.SUCCESS;
         }
@@ -178,7 +221,9 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     }
 
     public void letOut(Player p, boolean force) {
-        if (getFirstPassenger() != p || !force && (!st.onGround || st.vel.len() > 1.5)) return;
+        if (!hasPassenger(p)) return;
+        if (seats.at(Seats.DRIVER) != p) { if (force || mayLeave(p)) p.stopRiding(); return; }
+        if (!force && (!st.onGround || st.vel.len() > 1.5)) return;
         exitAllowed = true;
         hatchHold = 40;
         p.stopRiding();
@@ -193,8 +238,8 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     @Override
     protected void positionRider(Entity p, Entity.MoveFunction move) {
         if (!hasPassenger(p)) return;
-        int i = getPassengers().indexOf(p);
-        V3 w = i <= 0 ? eyeAt() : HeliModel.at(st, spec().seats[i == 1 ? 0 : Math.max(1, spec().seats.length + 1 - i)]);
+        int i = seats.of(p);
+        V3 w = i <= 0 ? (level().isClientSide() && viewer != null && p != viewer ? HeliModel.at(st, spec().eye) : eyeAt()) : level().isClientSide() && p == viewer && eye == 2 ? sightOrigin() : HeliModel.at(st, spec().seats[i == 1 ? 0 : Math.max(1, spec().seats.length + 1 - i)]);
         move.accept(p, w.x, w.y - p.getEyeHeight(), w.z);
     }
 
@@ -202,7 +247,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     public Vec3 getDismountLocationForPassenger(LivingEntity p) {
         Vec3 in = Doors.leave(this);
         if (in != null) return in;
-        int i = getPassengers().indexOf(p);
+        int i = lastSeat;
         V3 e = spec().exit;
         if (i > 1) e = spec().ramp > 0 ? new V3(i % 2 == 0 ? -0.7 : 0.7, 0, spec().ramp + 0.8) : new V3(i % 2 == 0 ? -2.4 : 2.4, 0, -1.3);
         V3 w = st.pos.add(st.q.right().mul(e.x)).sub(st.q.forward().mul(e.z));
@@ -238,12 +283,21 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
             if (clientEffects != null) clientEffects.accept(this);
         } else {
             crew();
+            seats.sweep();
+            Player op = seats.remote(Seats.GUNNER);
+            boolean live = op != null && seats.held(Seats.GUN, Seats.LIVE);
+            if (live) {                                                    // the operator's sight, weapon and trigger
+                weapon = Math.max(0, Math.min(2, seats.chosen(Seats.GUN)));
+                aim = solve(seats.spot(Seats.GUN), weapon);
+                vis[GUNFIRE] = seats.held(Seats.GUN, Seats.FIRE) && weapon == 0 ? 1 : 0;
+            } else if (op != null) vis[GUNFIRE] = 0;
             if (getControllingPassenger() == null) {
                 boarding();
                 in.fwd = in.side = in.up = in.yaw = 0; in.engineOn = in.manual = in.gearUp = false; in.heading = st.heading();
-                vis[GUNFIRE] = 0;
+                if (!live) vis[GUNFIRE] = 0;
+                else if (vis[GUNFIRE] > 0.5f && !Jam.on(this) && ammo[0] > 0 && tickCount % spec().gunEvery == 0) { ammo[0]--; shoot(muzzle(), spec().gunArc, spec().kinds[0], spec().gunSpread); }
                 // a parked machine on solid ground costs nothing
-                restTicks = st.vel.len() < 0.02 && st.omega.len() < 0.01 && st.onGround && st.rotor < 0.01 ? restTicks + 1 : 0;
+                restTicks = !live && st.vel.len() < 0.02 && st.omega.len() < 0.01 && st.onGround && st.rotor < 0.01 ? restTicks + 1 : 0;
                 if (restTicks < 30 || tickCount % 20 == 0) simulate();
             } else if (vis[GUNFIRE] > 0.5f && !Jam.on(this) && ammo[0] > 0 && tickCount % spec().gunEvery == 0) {
                 ammo[0]--;
@@ -295,6 +349,11 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     }
 
     private void fromServer() {
+        if (seats.remote(Seats.GUNNER) != null) {                                   // the sight is somebody else's: the server says where it looks
+            aim = new V3(entityData.get(SYNC[AIM]), entityData.get(SYNC[AIM + 1]), entityData.get(SYNC[AIM + 2]));
+            if (aim.lenSq() < 1e-4) aim = st.q.forward();
+            weapon = Math.round(entityData.get(SYNC[WEAPON])); shots = Math.round(entityData.get(SYNC[SHOTS])); vis[GUNFIRE] = entityData.get(SYNC[GUNFIRE]);
+        }
         for (int i = 0; i < 3; i++) ammo[i] = Math.round(entityData.get(SYNC[N30 + i]));
         flares = Math.round(entityData.get(SYNC[FLARES])); decoy = Math.round(entityData.get(SYNC[DECOY]));
         troops = Math.round(entityData.get(SYNC[TROOPS])); out = Math.round(entityData.get(SYNC[OUT])); cabin = entityData.get(SYNC[CABIN]);
@@ -302,12 +361,17 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
 
     /** @param trusted false when the block came from a player's client: ammunition and damage are then ignored. */
     public void adopt(float[] v, boolean trusted) {
+        boolean mine = trusted || seats.remote(Seats.GUNNER) == null;                // an operator of his own reports to the server himself
+        float fire = vis[GUNFIRE];
         System.arraycopy(v, 0, vis, 0, COUNT);
         st.q = new Quat(v[QX], v[QY], v[QZ], v[QW]).normalize();
         st.rotor = v[ROTOR]; st.engine = v[ENGINE]; st.collective = v[COLL]; st.gear = v[GEAR]; st.tiltX = v[TILT_X]; st.tiltZ = v[TILT_Z];
-        aim = new V3(v[AIM], v[AIM + 1], v[AIM + 2]);
-        if (aim.lenSq() < 1e-4) aim = st.q.forward();
-        shots = Math.round(v[SHOTS]); weapon = Math.round(v[WEAPON]); hatch = v[DOOR]; st.crash = v[CRASH];
+        if (mine) {
+            aim = new V3(v[AIM], v[AIM + 1], v[AIM + 2]);
+            if (aim.lenSq() < 1e-4) aim = st.q.forward();
+            shots = Math.round(v[SHOTS]); weapon = Math.round(v[WEAPON]);
+        } else vis[GUNFIRE] = fire;
+        hatch = v[DOOR]; st.crash = v[CRASH];
         st.touches = Math.round(v[TOUCHES]); st.touchVs = v[TOUCH_VS];
         for (int i = 0; i < 3; i++) st.strut[i] = v[STRUT + i];
         st.onGround = v[STRUT] > 0 || v[STRUT + 1] > 0 || v[STRUT + 2] > 0;
@@ -339,11 +403,12 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
         if (prey != null && (!prey.isAlive() || prey == this || prey.distanceTo(this) > 520)) prey = null;
         if (type == ShellEntity.SAM && prey == null) return;
         int left = --ammo[weapon];
+        if (seats.remote(Seats.GUNNER) != null) shots++;                              // the pilot's side counts its own
         cooldown = type == ShellEntity.ROCKET ? 1 : type == ShellEntity.ATGM ? 24 : 10;
         V3[] rack = weapon == 1 ? k.rockets : k.missiles;
         V3 from = HeliModel.at(st, rack[left % rack.length]);
         if (type == ShellEntity.JAVELIN) ShellEntity.hellfire(sl, this, from, HeliModel.limited(st, aim, 0.2, 0.3, 0.2), st.vel, prey, spot);
-        else if (type == ShellEntity.SAM) ShellEntity.sam(sl, this, getControllingPassenger(), from, HeliModel.limited(st, aim, k.podArc[0], k.podArc[1], k.podArc[2]), prey);
+        else if (type == ShellEntity.SAM) ShellEntity.sam(sl, this, gunner(), from, HeliModel.limited(st, aim, k.podArc[0], k.podArc[1], k.podArc[2]), prey);
         else shoot(from, k.podArc, type, type == ShellEntity.ROCKET ? 0.007 : 0);
     }
 

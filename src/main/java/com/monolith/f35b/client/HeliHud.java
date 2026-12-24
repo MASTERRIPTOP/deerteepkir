@@ -38,9 +38,11 @@ public final class HeliHud implements HudElement {
             if (locked) mark(g, mc, pt, HeliClient.middle(prey), back, r - 4, col);
         }
         int c = HeliClient.inArc && t.ammo[sel] > 0 ? GREEN : AMBER;
-        g.fill(cx - 5, cy, cx - 1, cy + 1, c); g.fill(cx + 2, cy, cx + 6, cy + 1, c); g.fill(cx, cy + 2, cx + 1, cy + 6, c);
-        mark(g, mc, pt, HeliClient.hitMark, back, sel == 0 ? 6 : 10, c);
-        if (HeliClient.range > 0) text(g, cx + 14, cy + 6, t("range", (int) HeliClient.range), DIM);
+        if (HeliClient.guns) {
+            g.fill(cx - 5, cy, cx - 1, cy + 1, c); g.fill(cx + 2, cy, cx + 6, cy + 1, c); g.fill(cx, cy + 2, cx + 1, cy + 6, c);
+            mark(g, mc, pt, HeliClient.hitMark, back, sel == 0 ? 6 : 10, c);
+            if (HeliClient.range > 0) text(g, cx + 14, cy + 6, t("range", (int) HeliClient.range), DIM);
+        } else g.fill(cx, cy, cx + 1, cy + 1, GREEN);                                   // the pilot just flies: the sight is the operator's
 
         int x = 8, y = h - 96 - (t.spec().troops > 0 ? 10 : 0);
         g.fill(x - 4, y - 4, x + 128, y + 72 + (t.spec().troops > 0 ? 10 : 0), BACK);
@@ -54,10 +56,10 @@ public final class HeliHud implements HudElement {
         int hp = (int) Math.max(0, Math.round(100 * (1 - t.damage)));
         text(g, x + 76, y, Component.literal(hp + "%"), hp > 55 ? GREEN : hp > 25 ? AMBER : RED);
 
-        String mode = !HeliClient.engineOn() ? "heli_start" : t.st.rotor < 0.9 ? "rotor" : HeliClient.manual ? "manual" : t.st.settled ? "ready" : null;
-        if (!HeliClient.engineOn() && !t.st.onGround) mode = "autorotation";
+        String mode = !HeliClient.flies ? null : !HeliClient.engineOn() ? "heli_start" : t.st.rotor < 0.9 ? "rotor" : HeliClient.manual ? "manual" : t.st.settled ? "ready" : null;
+        if (HeliClient.flies && !HeliClient.engineOn() && !t.st.onGround) mode = "autorotation";
         boolean seeker = t.spec().kinds[sel] == ShellEntity.SAM || t.spec().kinds[sel] == ShellEntity.JAVELIN;
-        if (mode == null && seeker && t.ammo[sel] > 0) {
+        if (mode == null && HeliClient.guns && seeker && t.ammo[sel] > 0) {
             Component m = locked ? t("lock_gun") : prey != null ? t("arm_locking") : t(t.spec().kinds[sel] == ShellEntity.SAM ? "arm_seek_air" : "arm_point");
             text(g, cx - mc.font.width(m) / 2, h - 62, m, locked ? RED : AMBER);
         }

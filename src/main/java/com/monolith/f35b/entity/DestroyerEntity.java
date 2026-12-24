@@ -28,6 +28,7 @@ public class DestroyerEntity extends TankEntity implements Guide {
     }
 
     public int maxRockets() { return MAX_ROCKETS; }
+    @Override public int crew() { return sprut() ? 3 : 4; }
     public boolean jagd() { return getType() == MonolithF35B.JAGDTIGER; }
     public boolean fv() { return getType() == MonolithF35B.FV4005; }
     public boolean sprut() { return getType() == MonolithF35B.SPRUT; }
@@ -65,7 +66,7 @@ public class DestroyerEntity extends TankEntity implements Guide {
         boolean mine = false;
         for (int k : kinds()) mine |= k == type;
         if (!mine || reload > 0.3 || ammo(type) <= 0 || !(level() instanceof ServerLevel sl)) return;
-        reload = spec().reload;
+        reload = spec().reload * quick();
         if (type == ShellEntity.ATGM) {
             rockets--;
             missile = ShellEntity.launch(sl, this, TankModel.muzzle(st), TankModel.bore(st), type, V3.ZERO);
@@ -78,12 +79,12 @@ public class DestroyerEntity extends TankEntity implements Guide {
 
     @Override public V3 sightOrigin() { return eyeAt(); }
     @Override public V3 sightDir() {
-        LivingEntity g = getControllingPassenger();
+        LivingEntity g = gunner();
         if (g == null) return TankModel.bore(st);
         Vec3 v = g.getViewVector(1f);
         return new V3(v.x, v.y, v.z).norm();
     }
-    @Override public boolean guiding() { return getControllingPassenger() != null; }
+    @Override public boolean guiding() { return gunner() != null; }
 
     @Override
     public void tick() {

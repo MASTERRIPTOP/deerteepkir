@@ -49,10 +49,13 @@ public final class Crew {
      */
     public static void seat(List<Rider> to, Entity vehicle, Quaternionf q, CabinMesh m, Live l, float[] head, boolean inside, float pt) {
         List<Entity> on = vehicle.getPassengers();
-        for (int i = 0; i < on.size() && i < m.crew.size(); i++) {
+        com.monolith.f35b.entity.Seats places = vehicle instanceof com.monolith.f35b.entity.Seats.Host h ? h.seats() : null;
+        for (int n = 0; n < on.size(); n++) {
+            int i = places == null ? n : places.of(on.get(n));                                                    // where he sits, not when he got in
+            if (i < 0 || i >= m.crew.size()) continue;
             CabinMesh.Seat s = m.crew.get(i);
-            Vector3f eye = own(on.get(i)) ? s.eye() : new Vector3f(s.eye()).sub(0, 0.0725f * s.scale(), 0);       // down onto the cushion: the canopies are low
-            Rider r = one(on.get(i), q, eye, s.yaw(), s.scale(), s.helmet(), m.held(s.right(), l), m.held(s.left(), l), i == 0 ? head : null, inside, true, true, pt);
+            Vector3f eye = own(on.get(n)) ? s.eye() : new Vector3f(s.eye()).sub(0, 0.0725f * s.scale(), 0);       // down onto the cushion: the canopies are low
+            Rider r = one(on.get(n), q, eye, s.yaw(), s.scale(), s.helmet(), m.held(s.right(), l), m.held(s.left(), l), i == 0 ? head : null, inside, true, true, pt);
             if (r != null) to.add(r);
         }
     }

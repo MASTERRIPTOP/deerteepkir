@@ -64,10 +64,12 @@ public class ShipRenderer extends EntityRenderer<ShipEntity, ShipRenderer.State>
         boolean first = Minecraft.getInstance().options.getCameraType().isFirstPerson(), ski = s.spec == Ship.JETSKI;
         var on = e.getPassengers();
         s.within = first && on.contains(Minecraft.getInstance().player) && !s.spec.lever;
-        for (int i = 0; i < on.size(); i++) {
+        for (int n = 0; n < on.size(); n++) {
+            int i = e.seats().of(on.get(n));                                                           // where he sits, not when he came aboard
+            if (i < 0) continue;
             V3 at = s.spec.seats[Math.min(i, s.spec.seats.length - 1)];
             Vector3f right = ski && i == 0 ? new Vector3f(0.30f, 1.13f, -0.30f) : null, left = ski && i == 0 ? new Vector3f(-0.30f, 1.13f, -0.30f) : null;
-            Crew.Rider r = Crew.one(on.get(i), s.q, new Vector3f((float) at.x, (float) at.y, (float) at.z), 0, 0.92f, null, right, left, null, s.within && (e != ShipClient.ship || e.eye == 0), ski || s.spec == Ship.RAPTOR, i == 0, pt);
+            Crew.Rider r = Crew.one(on.get(n), s.q, new Vector3f((float) at.x, (float) at.y, (float) at.z), 0, 0.92f, null, right, left, null, s.within && (e != ShipClient.ship || e.eye == 0), ski || s.spec == Ship.RAPTOR, i == 0, pt);
             if (r != null) s.riders.add(r);
         }
     }

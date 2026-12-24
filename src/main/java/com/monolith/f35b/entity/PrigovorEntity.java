@@ -30,6 +30,9 @@ public class PrigovorEntity extends TankEntity {
     public static final int CHARGE = 32, CLOAK = 33, CELL = 34, VOLLEY_CD = 35, BEAM = 37, BOLT = 38;
     /** Orders that come down the same wire as the trigger. */
     public static final int VOLLEY = 104, HIDE = 105;
+    /** The volley is a shot like any other. */
+    @Override protected boolean mayPull(net.minecraft.world.entity.player.Player by, int code) { return code == VOLLEY ? seats().acts(Seats.GUNNER) == by : super.mayPull(by, code); }
+    @Override protected boolean straight() { return true; }
     public static final int SLUGS = 20, MISSILES = 6;
     public static final double REACH = 500, CHARGE_TICKS = 28, HIDDEN = 30, REST = 45, VOLLEY_TIME = 25;
     /** How many blocks of wall one slug goes through. */
@@ -120,7 +123,7 @@ public class PrigovorEntity extends TankEntity {
             if (e instanceof TankEntity k) k.railed(face[0]);
             else if (e instanceof TruckEntity k) k.damage += 1.6; else if (e instanceof RigEntity k) k.damage += 1.4;
             else if (e instanceof HeliEntity k) k.damage += 1.6; else if (e instanceof AircraftEntity k) k.st.damage += 1.6;
-            else { e.invulnerableTime = 0; e.hurtServer(sl, sl.damageSources().explosion(this, getControllingPassenger()), 400); }
+            else { e.invulnerableTime = 0; e.hurtServer(sl, sl.damageSources().explosion(this, gunner()), 400); }
             sl.sendParticles(Fx.ELECTRIC_SPARK, true, true, at.x, at.y, at.z, 60, 0.4, 0.4, 0.4, 1.1);
             sl.sendParticles(Fx.EXPLOSION, true, true, at.x, at.y, at.z, 2, 0.4, 0.4, 0.4, 0);
         }
@@ -160,7 +163,7 @@ public class PrigovorEntity extends TankEntity {
             if (!rest.isEmpty()) break;
         }
         for (Entity e : rest) if (queue.size() < MISSILES) queue.add(e);
-        if (queue.isEmpty()) { if (getControllingPassenger() instanceof ServerPlayer sp) sp.displayClientMessage(Component.translatable("hud.monolith_f35b.volley_none"), true); return; }
+        if (queue.isEmpty()) { if (gunner() instanceof ServerPlayer sp) sp.displayClientMessage(Component.translatable("hud.monolith_f35b.volley_none"), true); return; }
         volleyCd = VOLLEY_TIME;
         launched = 0;
         reveal();
@@ -182,7 +185,7 @@ public class PrigovorEntity extends TankEntity {
             boolean jam = Jam.on(this);
             volleyCd = Math.max(0, volleyCd - 0.05);
             bolt = Math.max(0, bolt - 0.045);
-            if (getControllingPassenger() == null) { charge = 0; hide = false; }
+            if (!isVehicle()) { charge = 0; hide = false; }
             if (damage > hurt + 1e-4 || jam) reveal();                         // a hit or a pulse tears the picture
             hurt = damage;
             if (hide) { cell -= 0.05 / HIDDEN * (st.vel.len() > 1.5 ? 2 : 1); if (cell <= 0) { cell = 0; hide = false; } }

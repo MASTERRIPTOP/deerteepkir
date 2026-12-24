@@ -132,7 +132,7 @@ public class CenturionEntity extends TankEntity {
             else if (e instanceof HeliEntity t) t.damage += 0.05; else if (e instanceof TruckEntity t) t.damage += 0.04; else if (e instanceof RigEntity t) t.damage += 0.035;
             else if (tickCount % 4 == 0) {
                 e.invulnerableTime = 0;
-                e.hurtServer(sl, sl.damageSources().explosion(this, getControllingPassenger()), e instanceof MonolithVehicle ? 30 : 16);
+                e.hurtServer(sl, sl.damageSources().explosion(this, gunner()), e instanceof MonolithVehicle ? 30 : 16);
                 if (e instanceof LivingEntity) e.igniteForSeconds(5);
             }
             return;
@@ -161,7 +161,7 @@ public class CenturionEntity extends TankEntity {
     public void tick() {
         if (level() instanceof ServerLevel sl) {
             boolean jam = Jam.on(this);
-            Entity who = getControllingPassenger();
+            Entity who = gunner();
             if (who == null) fortWanted = fortWanted && fort > 0.5;             // left as it was
             if (!jam) {
                 double was = fort;

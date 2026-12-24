@@ -40,6 +40,9 @@ public class FleetTank extends DestroyerEntity {
     }
     private int full() { return kind().dazzler ? 1 : kind().aps; }
 
+    /** Four men where the gun is loaded by hand. */
+    private static final java.util.Set<String> LOADERS = java.util.Set.of("leopard2a7", "leopard1", "tiger2", "t34", "m1a2", "challenger2", "challenger3", "merkava4", "pzh2000", "as90", "plz05", "type99sp", "malka");
+    @Override public int crew() { return LOADERS.contains(kind().id) ? 4 : 3; }
     @Override public boolean jagd() { return false; }
     @Override public boolean fv() { return false; }
     @Override public boolean sprut() { return kind().missiles > 0; }
@@ -82,7 +85,7 @@ public class FleetTank extends DestroyerEntity {
         if (kind().arty && type == ShellEntity.AP) return;                       // guided shells fly by the map only
         if (type == ShellEntity.HESH && kind().hesh || type == ShellEntity.HE152 && kind().arty) {
             if (reload > 0.3 || he <= 0) return;
-            he--; reload = spec().reload;
+            he--; reload = spec().reload * quick();
             ShellEntity.fire(this, type);
             return;
         }
@@ -96,10 +99,11 @@ public class FleetTank extends DestroyerEntity {
         V3 b = TankModel.bore(st);
         if (b.y < 0.4 || (b.x * dx + b.z * dz) / d / Math.max(0.05, Math.hypot(b.x, b.z)) < 0.995) return;
         if (guided) ap--; else he--;
-        reload = spec().reload;
+        reload = spec().reload * quick();
         ShellEntity s = ShellEntity.launch(sl, this, TankModel.muzzle(st), b, ShellEntity.HE152, V3.ZERO);
         s.climbing = true;
         Strikes.howitzer(sl, this, x + 0.5, z + 0.5, guided, flight(d) + Math.max(0, Math.min(40, wait)));
+        if (seats().acts(Seats.GUNNER) instanceof net.minecraft.world.entity.player.Player by) shotBy(by);
     }
 
     private void screen() {
@@ -148,7 +152,7 @@ public class FleetTank extends DestroyerEntity {
         if (level() instanceof ServerLevel sl) {
             smokeCd = Math.max(0, smokeCd - 0.05);
             if (shield < full()) { if ((shieldT += 0.05) >= (kind().dazzler ? DAZZLE_TIME : SHIELD_TIME)) { shieldT = 0; shield++; } } else shieldT = 0;
-            if (full() > 0 && getControllingPassenger() != null && !Jam.on(this)) protect(sl);
+            if (full() > 0 && isVehicle() && !Jam.on(this)) protect(sl);
         }
         super.tick();
         if (level().isClientSide() && kind().legs) { if (legs == null) legs = new Walker(); legs.tick(this); }

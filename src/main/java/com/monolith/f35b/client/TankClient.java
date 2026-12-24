@@ -9,6 +9,7 @@ import com.monolith.f35b.entity.Jam;
 import com.monolith.f35b.entity.CenturionEntity;
 import com.monolith.f35b.entity.PrigovorEntity;
 import com.monolith.f35b.entity.RaskolEntity;
+import com.monolith.f35b.entity.Seats;
 import com.monolith.f35b.entity.ShellEntity;
 import com.monolith.f35b.entity.TankEntity;
 import com.monolith.f35b.net.ModNetwork;
@@ -31,6 +32,7 @@ import com.monolith.f35b.Fx;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashSet;
@@ -79,60 +81,96 @@ public final class TankClient {
         UseEntityCallback.EVENT.register((p, w, h, e, r) -> p.getVehicle() instanceof TankEntity ? InteractionResult.FAIL : InteractionResult.PASS);
     }
 
-    private static int calm;
+    private static int calm, seatNo = -1;
+    /** What I may do in it: move it, lay the gun, give the commander's orders. */
+    public static boolean drives, guns, commands;
+    /** The commander's roof gun is mine; and whether I am pointing something out to the gunner. */
+    public static boolean cupola, marking;
+    /** Where the roof gun points right now; for the HUD. */
+    public static Vec3 roofHit = Vec3.ZERO;
+    private static double held;
+    private static Vec3 spot = Vec3.ZERO;
+
+    /** The rails filling up, whoever holds the trigger. */
+    public static double charge(PrigovorEntity z) { return drives ? z.charge : held; }
 
     private static void tick(Minecraft mc) {
-        TankEntity t = mc.player != null && mc.player.getVehicle() instanceof TankEntity k && k.getControllingPassenger() == mc.player ? k : null;
-        if (t != tank) {
+        TankEntity t = mc.player != null && mc.player.getVehicle() instanceof TankEntity k && k.seats().of(mc.player) >= 0 ? k : null;
+        int s = t == null ? -1 : t.seats().of(mc.player);
+        boolean d = t != null && t.getControllingPassenger() == mc.player, g = t != null && t.seats().acts(Seats.GUNNER) == mc.player;
+        if (t != tank || s != seatNo || d != drives || g != guns) {
+            boolean fresh = t != tank;
             if (tank != null) {
                 tank.locallyControlled = false;
+                if (fresh) tank.viewer = null;
                 if (Sight.zoomed) mc.options.setCameraType(before);
                 Sight.zoomed = false;
             }
-            tank = t;
-            if (t == null) return;
-            t.locallyControlled = true;
-            seated = 0; exitHeld = 0; leaving = false; engine = t.st.engine > 0.5; shell = t.shell;
-            V3 b = TankModel.bore(t.st);                         // start by looking where the gun looks
+            tank = t; seatNo = s; drives = d; guns = g;
+            if (t == null) { commands = cupola = marking = false; return; }
+            t.locallyControlled = d;
+            t.viewer = mc.player; t.view = t.placeOf(mc.player);
+            if (fresh) { seated = 0; exitHeld = 0; }
+            leaving = false; marking = false; held = 0;
+            engine = t.st.engine > 0.5; shell = fresh || !g ? t.shell : shell;
+            V3 b = g ? TankModel.bore(t.st) : t.view == 2 && t.roofGun() != null ? t.roofDir() : t.st.q.forward();   // start by looking where the gun looks
             mc.player.setYRot((float) Math.toDegrees(Math.atan2(-b.x, b.z)));
-            mc.player.setXRot((float) -Math.toDegrees(Math.asin(b.y)));
+            mc.player.setXRot((float) -Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, b.y)))));
         }
         if (t == null || mc.isPaused()) return;
         seated++;
+        Seats crew = t.seats();
+        commands = crew.acts(Seats.COMMANDER) == mc.player;
+        cupola = t.cupola() && crew.at(Seats.COMMANDER) == mc.player;
+        t.view = t.placeOf(mc.player);
         Options o = mc.options;
         boolean hands = mc.screen == null;
+        boolean jam = Jam.on(t);
 
-        while (KeyBinds.ENGINE.consumeClick()) startStop(t, !engine);
+        while (KeyBinds.ENGINE.consumeClick()) if (drives) startStop(t, !engine);
         while (KeyBinds.HUD.consumeClick()) F35BClient.showHud = !F35BClient.showHud;
-        while (KeyBinds.AFTERBURNER.consumeClick()) { shell = next(t, shell); sound(t, MonolithF35B.SND_SERVO, 0.3f, 1.4f); }
+        while (KeyBinds.AFTERBURNER.consumeClick()) if (guns) { shell = next(t, shell); sound(t, MonolithF35B.SND_SERVO, 0.3f, 1.4f); }
 
-        while (KeyBinds.GEAR.consumeClick()) if (t instanceof BradleyEntity) ClientPlayNetworking.send(new ModNetwork.TankFire(t.getId(), BradleyEntity.ORDER));
+        while (KeyBinds.GEAR.consumeClick()) if (t instanceof BradleyEntity && commands) order(t, BradleyEntity.ORDER);
 
-        while (KeyBinds.VTOL.consumeClick()) if (t instanceof FleetTank a && a.kind().arty) { if (hands) mc.setScreen(new FireMapScreen(ArtyClient.BOARD)); } else if (t instanceof FleetTank) ClientPlayNetworking.send(new ModNetwork.TankFire(t.getId(), FleetTank.SMOKE)); else if (t instanceof PrigovorEntity z) { if (z.volleyCd <= 0) ClientPlayNetworking.send(new ModNetwork.TankFire(t.getId(), PrigovorEntity.VOLLEY)); } else if (t instanceof RaskolEntity k && k.waveCd <= 0 && k.charges > 0) ClientPlayNetworking.send(new ModNetwork.TankFire(t.getId(), RaskolEntity.WAVE));
-        while (KeyBinds.BRAKE.consumeClick()) {
-            if (t instanceof FleetTank a && a.kind().arty) ClientPlayNetworking.send(new ModNetwork.TankFire(t.getId(), FleetTank.SMOKE));
-            if (t instanceof FleetTank f && f.kind().hydro > 0) { t.in.crouch = !t.in.crouch; sound(t, MonolithF35B.SND_SERVO, 0.7f, 0.6f); }
-            if (t instanceof RaskolEntity k && k.empCd <= 0) ClientPlayNetworking.send(new ModNetwork.TankFire(t.getId(), RaskolEntity.PULSE));
-            if (t instanceof PrigovorEntity) ClientPlayNetworking.send(new ModNetwork.TankFire(t.getId(), PrigovorEntity.HIDE));
-            if (t instanceof CenturionEntity) ClientPlayNetworking.send(new ModNetwork.TankFire(t.getId(), CenturionEntity.SHUTTERS));
+        while (KeyBinds.VTOL.consumeClick()) {
+            if (t instanceof FleetTank a && a.kind().arty) { if (guns && hands) mc.setScreen(new FireMapScreen(ArtyClient.BOARD)); }
+            else if (t instanceof FleetTank) { if (commands) order(t, FleetTank.SMOKE); }
+            else if (t instanceof PrigovorEntity z) { if (guns && z.volleyCd <= 0) order(t, PrigovorEntity.VOLLEY); }
+            else if (t instanceof RaskolEntity k && guns && k.waveCd <= 0 && k.charges > 0) order(t, RaskolEntity.WAVE);
         }
+        while (KeyBinds.BRAKE.consumeClick()) {
+            if (t instanceof FleetTank a && a.kind().arty && commands) order(t, FleetTank.SMOKE);
+            if (t instanceof FleetTank f && f.kind().hydro > 0 && drives) { t.in.crouch = !t.in.crouch; sound(t, MonolithF35B.SND_SERVO, 0.7f, 0.6f); }
+            if (t instanceof RaskolEntity k && commands && k.empCd <= 0) order(t, RaskolEntity.PULSE);
+            if (t instanceof PrigovorEntity && commands) order(t, PrigovorEntity.HIDE);
+            if (t instanceof CenturionEntity && commands) order(t, CenturionEntity.SHUTTERS);
+        }
+        while (KeyBinds.COAX.consumeClick()) if (!guns && crew.at(Seats.COMMANDER) == mc.player && hands) { marking = !marking; sound(t, MonolithF35B.SND_SERVO, 0.3f, marking ? 1.8f : 1.2f); }
 
         var c = t.in;
-        boolean jam = Jam.on(t);
-        c.drive = hands ? axis(o.keyUp, o.keyDown) : 0;
-        c.turn = hands ? axis(o.keyLeft, o.keyRight) : 0;
-        c.brake = hands && o.keyJump.isDown();
-        t.solid().press = c.brake;
-        if (c.drive != 0 && !engine && seated > 15) startStop(t, true);      // just drive off
-        if (t.spec().yaw < 1 && Sight.zoomed && engine && c.drive == 0 && c.turn == 0 && t.st.vel.len() < 1) {     // no turret: the hull follows the sight
-            double off = net.minecraft.util.Mth.wrapDegrees(t.st.q.mcYaw() - mc.player.getYRot()), lim = Math.toDegrees(t.spec().yaw) * 0.85;
-            if (Math.abs(off) > lim) c.turn = Math.signum(off) * Math.min(1, 0.25 + (Math.abs(off) - lim) / 14);
+        Player other = crew.remote(Seats.GUNNER);
+        if (drives) {
+            c.drive = hands ? axis(o.keyUp, o.keyDown) : 0;
+            c.turn = hands ? axis(o.keyLeft, o.keyRight) : 0;
+            c.brake = hands && o.keyJump.isDown();
+            t.solid().press = c.brake;
+            if (c.drive != 0 && !engine && seated > 15) startStop(t, true);      // just drive off
+            boolean sight = guns ? Sight.zoomed : other != null && crew.held(Seats.GUN, Seats.SIGHT);
+            if (t.spec().yaw < 1 && sight && engine && c.drive == 0 && c.turn == 0 && t.st.vel.len() < 1) {     // no turret: the hull follows the sight, mine or the gunner's
+                Vec3 to = crew.spot(Seats.GUN).subtract(t.position());
+                double want = guns ? mc.player.getYRot() : Math.toDegrees(Math.atan2(-to.x, to.z));
+                double off = net.minecraft.util.Mth.wrapDegrees(t.st.q.mcYaw() - want), lim = Math.toDegrees(t.spec().yaw) * 0.85;
+                if (Math.abs(off) > lim) c.turn = Math.signum(off) * Math.min(1, 0.25 + (Math.abs(off) - lim) / 14);
+            }
+            if (jam) c.drive = c.turn = 0;
+            c.engineOn = engine && !jam;
         }
-        if (jam) c.drive = c.turn = 0;
-        c.engineOn = engine && !jam;
-        t.shell = shell;
-        if (t instanceof CenturionEntity) t.vis[CenturionEntity.CUT] = !jam && hands && KeyBinds.VTOL.isDown() ? 1 : 0;
-        t.vis[MG] = !jam && hands && KeyBinds.COAX.isDown() ? 1 : 0;
+        boolean cut = guns && t instanceof CenturionEntity && !jam && hands && KeyBinds.VTOL.isDown(), coax = guns && !jam && hands && KeyBinds.COAX.isDown();
+        if (guns) {
+            t.shell = shell;
+            if (drives) { if (t instanceof CenturionEntity) t.vis[CenturionEntity.CUT] = cut ? 1 : 0; t.vis[MG] = coax ? 1 : 0; }
+        }
 
         // hold the use key to look through the sight, from any camera
         boolean aim = hands && o.keyUse.isDown() && seated > 10;
@@ -142,56 +180,83 @@ public final class TankClient {
             Sight.zoomed = aim;
         }
         boolean out = !o.getCameraType().isFirstPerson();
-        if (out != t.outsideView) { t.outsideView = out; if (seated > 12) Sight.keepOn(mc.player, lookAt, t.eyeAt()); }
+        if (out != t.outsideView) { t.outsideView = out; if (seated > 12 && (guns || cupola)) Sight.keepOn(mc.player, lookAt, t.eyeAt()); }
         Sight.tick(aim);
 
-        boolean pressed = !jam && hands && o.keyAttack.isDown() && seated > 10;
+        boolean pressed = guns && !jam && hands && o.keyAttack.isDown() && seated > 10;
         if (t instanceof PrigovorEntity z) {                                       // hold: the rails take their charge, then it goes by itself
+            double q = charge(z);
             if (pressed && z.reload <= 0 && z.ap > 0) {
-                if (z.charge <= 0) sound(z, MonolithF35B.SND_RAIL_CHARGE, 1f, 1f);
-                z.charge += 1 / PrigovorEntity.CHARGE_TICKS;
-                if (z.charge >= 1) {
-                    z.charge = 0;
+                if (q <= 0) sound(z, MonolithF35B.SND_RAIL_CHARGE, 1f, 1f);
+                q += 1 / PrigovorEntity.CHARGE_TICKS;
+                if (q >= 1) {
+                    q = 0;
                     ClientPlayNetworking.send(new ModNetwork.TankFire(z.getId(), ShellEntity.AP));
-                    TankModel.fire(z.st);
-                    z.shots++;
+                    kick(z);
                     z.reload = z.fired();
                 }
-            } else z.charge = Math.max(0, z.charge - 0.12);
+            } else q = Math.max(0, q - 0.12);
+            if (drives) z.charge = q; else held = q;
         } else if (t instanceof BradleyEntity b) {
-            b.towUp = Math.max(0, Math.min(1, b.towUp + (shell == ShellEntity.ATGM && b.st.vel.len() < b.steady() * 0.8 && (b.tow > 0 || b.flying) ? 1 : -1) * (b.folds() ? 0.025 : 0.10)));
+            if (drives) b.towUp = Math.max(0, Math.min(1, b.towUp + (guns && shell == ShellEntity.ATGM && b.st.vel.len() < b.steady() * 0.8 && (b.tow > 0 || b.flying) ? 1 : -1) * (b.folds() ? 0.025 : 0.10)));
             if (shell == ShellEntity.ATGM) {
                 if (pressed && !trigger && b.towUp >= 1 && b.tow > 0 && !b.flying) ClientPlayNetworking.send(new ModNetwork.TankFire(b.getId(), shell));
             } else if (pressed && b.reload <= 0 && (shell == ShellEntity.CANNON ? b.he : b.ap) > 0) {
                 ClientPlayNetworking.send(new ModNetwork.TankFire(b.getId(), shell));
-                TankModel.fire(b.st);
-                b.shots++;
+                kick(b);
                 b.reload = b.spec().reload;
             }
-        } else if (ArtyClient.busy(t)) { ArtyClient.work((FleetTank) t, pressed);
+        } else if (guns && ArtyClient.busy(t)) { ArtyClient.work((FleetTank) t, pressed);
         } else if (pressed && t instanceof FleetTank a && a.kind().arty && shell == ShellEntity.AP) { if (!trigger) mc.setScreen(new FireMapScreen(ArtyClient.BOARD));
-        } else if (pressed && t.loadedUp() && (t instanceof DestroyerEntity d ? d.ammo(shell) : shell == ShellEntity.HE || shell == ShellEntity.HE152 ? t.he : t.ap) > 0) {
+        } else if (pressed && t.loadedUp() && (t instanceof DestroyerEntity e ? e.ammo(shell) : shell == ShellEntity.HE || shell == ShellEntity.HE152 ? t.he : t.ap) > 0) {
             ClientPlayNetworking.send(new ModNetwork.TankFire(t.getId(), shell));
-            TankModel.fire(t.st);
-            t.shots++;
-            t.reload = t.fired();
+            kick(t);
+            t.reload = t.fired() * t.quick();
             sound(t, MonolithF35B.SND_TANK_LOAD, 0.7f, 1f);
         }
-
         trigger = pressed;
 
+        // a station of my own while somebody else moves the hull: tell the server where I look
+        if (guns && !drives) {
+            sight(t, mc.player);
+            boolean raw = ArtyClient.busy(t);
+            Vec3 at = spot;
+            if (raw) { V3 from = TankModel.onTurret(t.st, new V3(t.spec().turretX, t.spec().gunY, t.spec().gunZ)), dir = ArtyClient.lay(t); at = new Vec3(from.x + dir.x, from.y + dir.y, from.z + dir.z); }
+            int bits = Seats.LIVE | (pressed ? Seats.FIRE : 0) | (coax ? Seats.SECOND : 0) | (Sight.zoomed ? Seats.SIGHT : 0) | (cut ? Seats.THIRD : 0) | (raw ? Seats.RAW : 0) | shell << 8;
+            ClientPlayNetworking.send(new ModNetwork.CrewAim(t.getId(), Seats.GUN, at.x, at.y, at.z, bits));
+            bore(t);
+        } else if (!guns && crew.at(Seats.COMMANDER) == mc.player) {
+            sight(t, mc.player);
+            boolean fire = cupola && !jam && hands && o.keyAttack.isDown() && seated > 10;
+            ClientPlayNetworking.send(new ModNetwork.CrewAim(t.getId(), Seats.CUPOLA, spot.x, spot.y, spot.z, Seats.LIVE | (fire ? Seats.FIRE : 0) | (marking ? Seats.SECOND : 0)));
+            V3 m = t.roofMuzzle();
+            if (m != null) { V3 r = t.roofDir(); double len = Math.max(20, spot.distanceTo(new Vec3(m.x, m.y, m.z))); roofHit = new Vec3(m.x + r.x * len, m.y + r.y * len, m.z + r.z * len); }
+        }
+
         boolean stopped = t.st.vel.len() < 0.8;
-        if (o.keyShift.isDown() && stopped && seated > 30) { if (!leaving) startStop(t, false); leaving = true; }
-        if (!stopped) leaving = false;
-        calm = pressed || t.reload > 0.5 ? 0 : calm + 1;                          // nobody stands in the hatch while the gun works
-        t.hatchWanted = leaving || seated < 14 || t.outsideView && calm > 30 && !(t instanceof PrigovorEntity);
         exitHeld = o.keyShift.isDown() ? exitHeld + 1 : 0;
-        if (exitHeld == 60) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), true));
-        else if (leaving && t.hatch > 0.92) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), false));
+        if (drives || crew.at(Seats.DRIVER) == null && guns) {
+            if (o.keyShift.isDown() && stopped && seated > 30) { if (!leaving) startStop(t, false); leaving = true; }
+            if (!stopped) leaving = false;
+            calm = pressed || t.reload > 0.5 ? 0 : calm + 1;                          // nobody stands in the hatch while the gun works
+            if (drives) t.hatchWanted = leaving || seated < 14 || t.outsideView && calm > 30 && !(t instanceof PrigovorEntity);
+            if (exitHeld == 60) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), true));
+            else if (leaving && (t.hatch > 0.92 || !drives && exitHeld == 12)) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), false));
+        } else if (seated > 30) {                                                      // the others just climb out when it stands
+            if (exitHeld == 12) ClientPlayNetworking.send(new ModNetwork.CrewSeat(t.getId(), -2));
+            else if (exitHeld == 60) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), true));
+        }
+    }
+
+    private static void order(TankEntity t, int what) { ClientPlayNetworking.send(new ModNetwork.TankFire(t.getId(), what)); }
+
+    /** My shot: the hull I move feels it at once; in somebody else's hull the server says when. */
+    static void kick(TankEntity t) {
+        if (drives) { TankModel.fire(t.st); t.shots++; }
     }
 
     public static int shell() { return shell; }
-    static void cycle() { if (tank != null) shell = next(tank, shell); }
+    static void cycle() { if (tank != null && guns) shell = next(tank, shell); }
 
     private static int next(TankEntity t, int now) {
         if (t instanceof PrigovorEntity) return ShellEntity.AP;
@@ -210,28 +275,42 @@ public final class TankClient {
         engine = on;
     }
 
-    /** Runs inside the tank's own entity tick, so hull, gun and camera all move together. */
-    private static void drive(TankEntity t) {
-        var p = Minecraft.getInstance().player;
-        if (p == null) return;
-        // the rangefinder measures what is under the crosshair, the computer adds the drop
+    /** The rangefinder measures what is under the crosshair. */
+    private static void sight(TankEntity t, Player p) {
         Vec3 eye = p.getEyePosition(), look = p.getViewVector(1f), far = eye.add(look.scale(t instanceof PrigovorEntity ? 480 : 320));
         ShellEntity.Hit h = ShellEntity.trace(t.level(), p, eye.add(look.scale(3)), far, t);
         Vec3 at = h == null ? far : h.at();
         range = h == null ? -1 : at.distanceTo(eye);
         lookAt = at;
         if (h != null && range < 12) at = eye.add(look.scale(12));    // too close to converge on
-        V3 trunnion = TankModel.onTurret(t.st, new V3(t.spec().turretX, t.spec().gunY, t.spec().gunZ));
-        V3 d = new V3(at.x - trunnion.x, at.y - trunnion.y, at.z - trunnion.z);
-        double time = t instanceof PrigovorEntity ? 0 : d.len() / ShellEntity.SPEED[shell];
-        if (Jam.on(t)) t.in.aim = null; else t.in.aim = d.sub(t.st.vel.mul(time)).add(new V3(0, 0.5 * 9.81 * ShellEntity.DROP[shell] * time * time, 0));
-        if (ArtyClient.busy(t) && !Jam.on(t)) t.in.aim = ArtyClient.lay(t);
-        t.simulate();
+        spot = at;
+    }
 
-        V3 b = TankModel.bore(t.st), m = TankModel.muzzle(t.st);
-        double len = Math.max(20, d.len());
+    /** Where the shell would land if it left the barrel now. */
+    private static void bore(TankEntity t) {
+        V3 b = TankModel.bore(t.st), m = TankModel.muzzle(t.st), from = TankModel.onTurret(t.st, new V3(t.spec().turretX, t.spec().gunY, t.spec().gunZ));
+        double len = Math.max(20, spot.distanceTo(new Vec3(from.x, from.y, from.z)));
         double fly = t instanceof PrigovorEntity ? 0 : len / ShellEntity.SPEED[shell];
         boreHit = new Vec3(m.x + b.x * len + t.st.vel.x * fly, m.y + b.y * len - 0.5 * 9.81 * ShellEntity.DROP[shell] * fly * fly, m.z + b.z * len + t.st.vel.z * fly);
+    }
+
+    /** Runs inside the tank's own entity tick, so hull, gun and camera all move together. Only for the one who drives. */
+    private static void drive(TankEntity t) {
+        var p = Minecraft.getInstance().player;
+        if (p == null) return;
+        Seats crew = t.seats();
+        if (guns) {
+            sight(t, p);
+            // the computer adds the drop and the tank's own movement
+            t.in.aim = Jam.on(t) ? null : ArtyClient.busy(t) ? ArtyClient.lay(t) : t.lay(spot, shell);
+        } else {                                                                    // the turret obeys the man at the sight
+            boolean live = crew.remote(Seats.GUNNER) != null && crew.held(Seats.GUN, Seats.LIVE) && !Jam.on(t);
+            Vec3 at = crew.spot(Seats.GUN);
+            V3 from = TankModel.onTurret(t.st, new V3(t.spec().turretX, t.spec().gunY, t.spec().gunZ));
+            t.in.aim = !live ? null : crew.held(Seats.GUN, Seats.RAW) ? new V3(at.x - from.x, at.y - from.y, at.z - from.z) : t.lay(at, crew.chosen(Seats.GUN));
+        }
+        t.simulate();
+        if (guns) bore(t);
         t.fillVis();
         ClientPlayNetworking.send(new ModNetwork.TankState(t.getId(), t.getX(), t.getY(), t.getZ(),
                 (float) t.st.vel.x, (float) t.st.vel.y, (float) t.st.vel.z, t.vis.clone()));
@@ -319,6 +398,15 @@ public final class TankClient {
             V3 m = TankModel.onTurret(t.st, t.spec().mg);
             sound(t, MonolithF35B.SND_TANK_MG, 0.8f, 0.95f + r.nextFloat() * 0.1f);
             level.addParticle(Fx.SMOKE, m.x, m.y, m.z, 0, 0.02, 0);
+        }
+        if (v[CMD_FIRE] > 0.5f && t.tickCount % 2 == 0) {                       // the commander's own gun
+            V3 m = t.roofMuzzle();
+            if (m != null) {
+                V3 d = t.roofDir();
+                sound(t, MonolithF35B.SND_TANK_MG, 0.9f, 0.78f + r.nextFloat() * 0.08f);
+                level.addParticle(Fx.FLAME, m.x, m.y, m.z, d.x * 0.3, d.y * 0.3, d.z * 0.3);
+                level.addParticle(Fx.SMOKE, m.x, m.y, m.z, d.x * 0.1, 0.02, d.z * 0.1);
+            }
         }
         if (t instanceof RaskolEntity k) JamClient.raskol(k, v, w);
         if (t instanceof FleetTank f) screen(f, v, w);

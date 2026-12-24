@@ -40,22 +40,34 @@ public final class TankHud implements HudElement {
         com.monolith.f35b.entity.DestroyerEntity td = t instanceof com.monolith.f35b.entity.DestroyerEntity q ? q : null;
         if (td != null) ammo = td.ammo(sh);
 
-        if (Sight.zoomed) {                                          // the screen of a digital sight
-            frame(g, w, h);
-        }
-        // centre: where the gunner wants it
+        boolean guns = TankClient.guns, drives = TankClient.drives;
+        com.monolith.f35b.entity.Seats crew = t.seats();
         int c = (ready || b != null) && ammo > 0 ? GREEN : AMBER;
-        g.fill(cx - 5, cy, cx - 1, cy + 1, c); g.fill(cx + 2, cy, cx + 6, cy + 1, c); g.fill(cx, cy + 2, cx + 1, cy + 6, c);
-        mark(g, mc, pt, TankClient.boreHit, 11, 8, c);                    // ring: where the bore points right now
-        if (!ready && b == null) {                                                     // autoloader
-            int len = (int) (44 * Mth.clamp(1 - (z != null && z.loaded == 0 ? z.loadT / CenturionEntity.LOAD : t.reload / t.spec().reload), 0, 1));
-            g.fill(cx - 22, cy + 16, cx + 22, cy + 18, BACK); g.fill(cx - 22, cy + 16, cx - 22 + len, cy + 18, AMBER);
+        if (guns) {
+            if (Sight.zoomed) frame(g, w, h);                                           // the screen of a digital sight
+            // centre: where the gunner wants it
+            g.fill(cx - 5, cy, cx - 1, cy + 1, c); g.fill(cx + 2, cy, cx + 6, cy + 1, c); g.fill(cx, cy + 2, cx + 1, cy + 6, c);
+            mark(g, mc, pt, TankClient.boreHit, 11, 8, c);                    // ring: where the bore points right now
+            if (!ready && b == null) {                                                     // autoloader
+                int len = (int) (44 * Mth.clamp(1 - (z != null && z.loaded == 0 ? z.loadT / CenturionEntity.LOAD : t.reload / (t.spec().reload * t.quick())), 0, 1));
+                g.fill(cx - 22, cy + 16, cx + 22, cy + 18, BACK); g.fill(cx - 22, cy + 16, cx - 22 + len, cy + 18, AMBER);
+            }
+            if (j != null && TankClient.charge(j) > 0) {                                     // the rails filling up
+                int len = (int) (22 * TankClient.charge(j));
+                g.fill(cx - 22, cy + 16, cx + 22, cy + 18, BACK); g.fill(cx - len, cy + 16, cx + len, cy + 18, 0xFFB088FF);
+            }
+        } else if (TankClient.cupola) {                                                  // the commander behind his own gun
+            g.fill(cx - 4, cy, cx - 1, cy + 1, GREEN); g.fill(cx + 2, cy, cx + 5, cy + 1, GREEN); g.fill(cx, cy - 4, cx + 1, cy - 1, GREEN); g.fill(cx, cy + 2, cx + 1, cy + 5, GREEN);
+            mark(g, mc, pt, TankClient.roofHit, 11, 5, GREEN);
+        } else {
+            g.fill(cx, cy, cx + 1, cy + 1, GREEN);
         }
-        if (j != null && j.charge > 0) {                                                 // the rails filling up
-            int len = (int) (22 * j.charge);
-            g.fill(cx - 22, cy + 16, cx + 22, cy + 18, BACK); g.fill(cx - len, cy + 16, cx + len, cy + 18, 0xFFB088FF);
+        if (TankClient.range > 0 && (guns || crew.at(com.monolith.f35b.entity.Seats.COMMANDER) == mc.player)) text(g, cx + 14, cy + 6, t("range", (int) TankClient.range), DIM);
+        // what the commander points at, for everybody in the vehicle
+        if (crew.remote(com.monolith.f35b.entity.Seats.COMMANDER) != null && crew.held(com.monolith.f35b.entity.Seats.CUPOLA, com.monolith.f35b.entity.Seats.SECOND)) {
+            pointer(g, mc, pt, crew.spot(com.monolith.f35b.entity.Seats.CUPOLA));
+            if (TankClient.marking) text(g, cx - mc.font.width(t("marking")) / 2, cy + 26, t("marking"), AMBER);
         }
-        if (TankClient.range > 0) text(g, cx + 14, cy + 6, t("range", (int) TankClient.range), DIM);
 
         com.monolith.f35b.entity.FleetTank f = t instanceof com.monolith.f35b.entity.FleetTank q ? q : null;
         java.util.List<Component> more = new java.util.ArrayList<>(); java.util.List<Integer> tint = new java.util.ArrayList<>();
@@ -112,7 +124,7 @@ public final class TankHud implements HudElement {
         double tr = rel - t.st.turret;
         for (int i = 0; i < 15; i++) dot(g, mx + Math.sin(tr) * i, my - Math.cos(tr) * i, GREEN);
 
-        Component msg = !TankClient.engineOn() ? t("tank_start") : t.st.engine < 1 ? t("starting") : b != null && sh == ShellEntity.ATGM ? tow(b) : td != null && td.flying ? t("tow_guide") : ammo <= 0 ? t("no_ammo") : t.spec().yaw < 1 && Math.abs(t.st.turret) > t.spec().yaw * 0.98 ? t("gun_limit") : null;
+        Component msg = drives && !TankClient.engineOn() ? t("tank_start") : drives && t.st.engine < 1 ? t("starting") : !guns ? null : b != null && sh == ShellEntity.ATGM ? tow(b) : td != null && td.flying ? t("tow_guide") : ammo <= 0 ? t("no_ammo") : t.spec().yaw < 1 && Math.abs(t.st.turret) > t.spec().yaw * 0.98 ? t("gun_limit") : null;
         if (msg != null) text(g, cx - mc.font.width(msg) / 2, h - 62, msg, AMBER);
     }
 
@@ -149,6 +161,26 @@ public final class TankHud implements HudElement {
             int x = (int) Math.round(cx + d.dot(right) * k), y = (int) Math.round(cy - d.dot(up) * k);
             if (Math.abs(x - cx) < w && Math.abs(y - cy) < h) ring(g, x, y, r, c);
         }
+    }
+
+    /** A diamond on what the commander has picked out; at the edge of the screen when it is off to the side. */
+    static void pointer(GuiGraphics g, Minecraft mc, float pt, Vec3 at) {
+        int w = g.guiWidth(), h = g.guiHeight(), cx = w / 2, cy = h / 2;
+        Vec3 look = mc.player.getViewVector(pt), eye = mc.player.getEyePosition(pt);
+        if (!mc.options.getCameraType().isFirstPerson()) eye = eye.subtract(look.scale(11));
+        Vec3 d = at.subtract(eye);
+        double yaw = Math.toRadians(mc.player.getViewYRot(pt));
+        Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw)), up = right.cross(look);
+        double f = d.dot(look), fov = Math.toRadians(mc.options.fov().get() * (Sight.fovOld + (Sight.fov - Sight.fovOld) * pt));
+        double k = h / 2.0 / Math.tan(fov / 2) / Math.max(1, Math.abs(f));
+        double px = d.dot(right) * k, py = -d.dot(up) * k;
+        if (f < 1) { double n = Math.max(1e-3, Math.hypot(px, py)); px = px / n * w; py = py / n * w; }      // behind: push it out to the rim
+        int x = (int) Math.round(Mth.clamp(cx + px, 14, w - 14)), y = (int) Math.round(Mth.clamp(cy + py, 14, h - 14));
+        if (x > w - 150 && y < 66) y = 66;                                                // not over the list of the crew
+        for (int i = 0; i <= 6; i++) { dot(g, x - 6 + i, y - i, AMBER); dot(g, x + i, y - 6 + i, AMBER); dot(g, x + 6 - i, y + i, AMBER); dot(g, x - i, y + 6 - i, AMBER); }
+        int m = (int) Math.round(d.length());
+        Component far = Component.literal(m + " m");
+        text(g, x + 9 + mc.font.width(far) > w - 2 ? x - 9 - mc.font.width(far) : x + 9, Mth.clamp(y - 4, 2, h - 10), far, AMBER);
     }
 
     static void dot(GuiGraphics g, double x, double y, int c) { int i = (int) Math.round(x), j = (int) Math.round(y); g.fill(i, j, i + 1, j + 1, c); }

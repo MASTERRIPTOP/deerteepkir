@@ -6,6 +6,7 @@ import com.monolith.f35b.client.mesh.RigRenderer;
 import com.monolith.f35b.entity.MissileEntity;
 import com.monolith.f35b.entity.MonolithVehicle;
 import com.monolith.f35b.entity.RigEntity;
+import com.monolith.f35b.entity.Seats;
 import com.monolith.f35b.entity.Jam;
 import com.monolith.f35b.entity.ShellEntity;
 import com.monolith.f35b.net.ModNetwork;
@@ -68,6 +69,9 @@ public final class RigClient {
     /** Last spot the TOS could reach: a salvo goes on into it when the wall under the crosshair is gone. */
     private static Vec3 spot;
 
+    /** What I may do in it: move it, work the launcher. */
+    public static boolean drives, guns;
+    private static boolean raise, trigger;
     private static CameraType before = CameraType.FIRST_PERSON;
     private static boolean engine, leaving, attackWas, fireWas, useWas;
     private static int seated, exitHeld, sent, afterShot, shotsSeen;
@@ -102,18 +106,20 @@ public final class RigClient {
     private static void tick(Minecraft mc) {
         FLYING.removeIf(f -> --f[2] < -60);
         noise = noise < 0.03f ? 0 : noise * 0.94f;
-        RigEntity t = mc.player != null && mc.player.getVehicle() instanceof RigEntity k && k.getControllingPassenger() == mc.player ? k : null;
-        if (t != rig) {
+        RigEntity t = mc.player != null && mc.player.getVehicle() instanceof RigEntity k && (k.getControllingPassenger() == mc.player || k.seats().acts(Seats.GUNNER) == mc.player) ? k : null;
+        boolean mine = t != null && t.getControllingPassenger() == mc.player, gun = t != null && t.seats().acts(Seats.GUNNER) == mc.player;
+        if (t != rig || mine != drives || gun != guns) {
             if (rig != null) {
                 rig.locallyControlled = false;
                 rig.eye = 0;
+                if (t != rig) rig.viewer = null;
                 if (Sight.zoomed) mc.options.setCameraType(before);
                 Sight.zoomed = false;
             }
-            rig = t;
+            rig = t; drives = mine; guns = gun; raise = trigger = false;
             prey = null; lock = 0; spot = null; TARGETS.clear(); CONTACTS.clear(); ECHOES = List.of(); echo = null;
             if (t != null) {
-                t.locallyControlled = true;
+                t.locallyControlled = mine; t.viewer = mc.player;
                 seated = exitHeld = sent = afterShot = 0; leaving = false; engine = t.st.engine > 0.5; shotsSeen = t.shots; attackWas = fireWas = true;
                 deploy = (t.spec.far || t.spec.salvo) && t.st.el > 0.05;
                 V3 d = t.spec.erects ? t.st.q.forward() : Rig.dir(t.spec, t.st);
@@ -126,31 +132,36 @@ public final class RigClient {
         seated++;
         Options o = mc.options;
         boolean hands = mc.screen == null, topol = t.spec == Rig.TOPOL, radar = t.spec.radar, far = t.spec.far, salvo = t.spec.salvo;
-        while (KeyBinds.ENGINE.consumeClick()) startStop(t, !engine);
+        while (KeyBinds.ENGINE.consumeClick()) if (drives) startStop(t, !engine);
         while (KeyBinds.HUD.consumeClick()) F35BClient.showHud = !F35BClient.showHud;
-        while (KeyBinds.AFTERBURNER.consumeClick()) if (!topol) order(t, RELOAD_NOW, 0, 0);
+        while (KeyBinds.AFTERBURNER.consumeClick()) if (guns && !topol) order(t, RELOAD_NOW, 0, 0);
         while (KeyBinds.VTOL.consumeClick()) {
+            if (!guns) continue;
             if (hands && topol) mc.setScreen(new FireMapScreen(BOARD));
             if (far || salvo) { deploy = !deploy; sound(t, MonolithF35B.SND_SERVO, 0.5f, 1f); }
             if (t.spec.guards && !far || t.spec.jam) { order(t, DUTY, 0, 0); sound(t, MonolithF35B.SND_SERVO, 0.5f, 1.5f); }
         }
-        while (KeyBinds.MOUSE_AIM.consumeClick()) if (far && t.spec.guards) { order(t, DUTY, 0, 0); sound(t, MonolithF35B.SND_SERVO, 0.5f, 1.5f); }
+        while (KeyBinds.MOUSE_AIM.consumeClick()) if (guns && far && t.spec.guards) { order(t, DUTY, 0, 0); sound(t, MonolithF35B.SND_SERVO, 0.5f, 1.5f); }
         while (KeyBinds.YAW_RIGHT.consumeClick()) { if (sent == 0) TARGETS.clear(); prey = null; echo = null; lock = 0; }
 
         var c = t.in;
-        c.drive = hands ? axis(o.keyUp, o.keyDown) : 0;
-        c.turn = hands ? axis(o.keyLeft, o.keyRight) : 0;
-        c.brake = hands && o.keyJump.isDown();
-        t.solid().press = c.brake;
-        if ((c.drive != 0 || c.turn != 0 && t.spec.tracked) && !engine && seated > 15) startStop(t, true);
         boolean jam = Jam.on(t);
-        if (jam) { c.drive = c.turn = 0; }
-        c.engineOn = engine && !jam;
+        if (drives) {
+            c.drive = hands ? axis(o.keyUp, o.keyDown) : 0;
+            c.turn = hands ? axis(o.keyLeft, o.keyRight) : 0;
+            c.brake = hands && o.keyJump.isDown();
+            t.solid().press = c.brake;
+            if ((c.drive != 0 || c.turn != 0 && t.spec.tracked) && !engine && seated > 15) startStop(t, true);
+            if (jam) { c.drive = c.turn = 0; }
+            c.engineOn = engine && !jam;
+        }
+        boolean moving = drives ? c.drive != 0 : Math.abs(t.vis[SPEED]) > 0.6;       // the operator does not feel the pedals, only that it rolls
         if (afterShot > 0) afterShot--;
-        if ((far || salvo) && c.drive != 0) deploy = false;
-        c.raise = (far || salvo) && deploy && !jam || topol && (afterShot > 0 || !TARGETS.isEmpty() && t.ammo > 0 && c.drive == 0);
+        if ((far || salvo) && moving) deploy = false;
+        raise = guns && ((far || salvo) && deploy && !jam || topol && (afterShot > 0 || !TARGETS.isEmpty() && t.ammo > 0 && !moving));
+        if (drives && guns) c.raise = raise;
 
-        boolean aim = hands && o.keyUse.isDown() && seated > 10;
+        boolean aim = guns && hands && o.keyUse.isDown() && seated > 10;
         if (aim != Sight.zoomed) {
             if (aim) { before = o.getCameraType(); o.setCameraType(CameraType.FIRST_PERSON); }
             else o.setCameraType(before);
@@ -162,13 +173,18 @@ public final class RigClient {
         if (seat != t.eye) { t.eye = seat; if (seated > 12) Sight.keepOn(mc.player, lookAt, t.eyeAt()); }
 
         while (KeyBinds.BRAKE.consumeClick()) { }
-        boolean click = hands && o.keyAttack.isDown(), fire = hands && KeyBinds.BRAKE.isDown();
+        boolean click = guns && hands && o.keyAttack.isDown(), fire = guns && hands && KeyBinds.BRAKE.isDown();
+        trigger = false;
         if (topol) {
             if (click && !attackWas && seated > 10 && range > 0) mark((int) Math.floor(lookAt.x), (int) Math.floor(lookAt.z));
             if (fire && !fireWas) launch();
         } else if (salvo) { if (click && !attackWas && seated > 10) { deploy = true; MapClient.open(mc); } }
-        else t.vis[TRIGGER] = !jam && seated > 10 && t.reload <= 0 && !far && !t.spec.jam && t.spec != Rig.DOME && (radar ? click : (click || fire) && t.st.aligned && inReach) ? 1 : 0;
-        if (far) {
+        else {
+            trigger = !jam && seated > 10 && t.reload <= 0 && !far && !t.spec.jam && t.spec != Rig.DOME && (radar ? click : (click || fire) && t.st.aligned && inReach);
+            if (drives && guns) t.vis[TRIGGER] = trigger ? 1 : 0;
+        }
+        if (!guns) { }
+        else if (far) {
             echoes(mc, t);
             if (fire && !fireWas && t.reload <= 0 && t.ammo > 0 && t.st.aligned && echo != null && lock >= LOCKED) order(t, MISSILE, echo.id, 0);
         } else if (t.spec.jam) echoes(mc, t);
@@ -177,6 +193,12 @@ public final class RigClient {
             if (fire && !fireWas && t.spec.sam && t.reload <= 0 && t.ammo > 0) order(t, MISSILE, lock >= LOCKED && prey != null ? prey.getId() : -1, 0);
         }
         attackWas = click; fireWas = fire;
+        if (guns && !drives) {                                              // my launcher on somebody else's wheels: the server hears where it should look
+            V3 a = jam ? null : lay(t);
+            Vec3 at = a == null ? t.position() : t.position().add(a.x * 1000, a.y * 1000, a.z * 1000);
+            ClientPlayNetworking.send(new ModNetwork.CrewAim(t.getId(), Seats.GUN, at.x, at.y, at.z, (jam ? 0 : Seats.LIVE) | (trigger ? Seats.FIRE : 0) | (raise ? Seats.THIRD : 0)));
+            bore(t);
+        }
 
         while (shotsSeen < t.shots) {
             shotsSeen++;
@@ -188,12 +210,17 @@ public final class RigClient {
         if (sent > 0) sent--;
 
         boolean stopped = t.st.vel.len() < 0.8;
-        if (o.keyShift.isDown() && stopped && seated > 30) { leaving = true; engine = false; }
-        if (!stopped) leaving = false;
-        t.hatchWanted = leaving || seated < 14;
         exitHeld = o.keyShift.isDown() ? exitHeld + 1 : 0;
-        if (exitHeld == 60) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), true));
-        else if (leaving && t.hatch > 0.92) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), false));
+        if (drives) {
+            if (o.keyShift.isDown() && stopped && seated > 30) { leaving = true; engine = false; }
+            if (!stopped) leaving = false;
+            t.hatchWanted = leaving || seated < 14;
+            if (exitHeld == 60) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), true));
+            else if (leaving && t.hatch > 0.92) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), false));
+        } else if (seated > 30) {                                           // the operator just climbs out when it stands
+            if (exitHeld == 12) ClientPlayNetworking.send(new ModNetwork.CrewSeat(t.getId(), -2));
+            else if (exitHeld == 60) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), true));
+        }
     }
 
     /** Minecraft's own click box is a square around the middle; the cab of a twenty-metre truck is nowhere near it. */
@@ -308,8 +335,28 @@ public final class RigClient {
 
     // ------------------------------------------------------------------ inside the entity's own tick
     private static void drive(RigEntity t) {
+        if (Minecraft.getInstance().player == null) return;
+        if (t.seats().remote(Seats.GUNNER) != null) t.crewInputs();          // somebody else works the launcher
+        else { V3 a = lay(t); if (!t.spec.erects) t.in.aim = a; }
+        t.simulate();
+        bore(t);
+        t.fillVis();
+        ClientPlayNetworking.send(new ModNetwork.RigState(t.getId(), t.getX(), t.getY(), t.getZ(),
+                (float) t.st.vel.x, (float) t.st.vel.y, (float) t.st.vel.z, t.vis.clone()));
+    }
+
+    /** Where the bore would hit; for the HUD. */
+    private static void bore(RigEntity t) {
+        if (t.spec.muzzles == null) return;
+        V3 m = Rig.onMount(t.spec, t.st, gunAt(t.spec)), b = Rig.dir(t.spec, t.st);
+        double len = Math.max(20, Math.min(300, range > 0 ? range : 300)), fly = len / ShellEntity.SPEED[t.spec == Rig.GEPARD ? ShellEntity.FLAK : t.spec == Rig.KLYATVA ? ShellEntity.SLUG : ShellEntity.CANNON];
+        boreHit = new Vec3(m.x + b.x * len, m.y + b.y * len - 4.9 * fly * fly, m.z + b.z * len);
+    }
+
+    /** What my eyes ask of the launcher: the direction it has to take, or null if it does not turn (or is jammed). */
+    private static V3 lay(RigEntity t) {
         var p = Minecraft.getInstance().player;
-        if (p == null) return;
+        V3 out = null;
         Vec3 eye = p.getEyePosition(), look = p.getViewVector(1f), far = eye.add(look.scale(500));
         ShellEntity.Hit h = ShellEntity.trace(t.level(), p, eye.add(look.scale(4)), far, t);
         lookAt = h == null ? far : h.at();
@@ -338,17 +385,9 @@ public final class RigClient {
                 arc = new V3(look.x, look.y, look.z);
                 if (echo != null && lock >= LOCKED) { Vec3 d = echo.at().subtract(t.horn()).normalize(); arc = new V3(d.x, d.y, d.z); }
             }
-            t.in.aim = Jam.on(t) ? null : arc;
+            out = Jam.on(t) ? null : arc;
         }
-        t.simulate();
-        if (t.spec.muzzles != null) {
-            V3 m = Rig.onMount(t.spec, t.st, gunAt(t.spec)), b = Rig.dir(t.spec, t.st);
-            double len = Math.max(20, Math.min(300, range > 0 ? range : 300)), fly = len / ShellEntity.SPEED[t.spec == Rig.GEPARD ? ShellEntity.FLAK : t.spec == Rig.KLYATVA ? ShellEntity.SLUG : ShellEntity.CANNON];
-            boreHit = new Vec3(m.x + b.x * len, m.y + b.y * len - 4.9 * fly * fly, m.z + b.z * len);
-        }
-        t.fillVis();
-        ClientPlayNetworking.send(new ModNetwork.RigState(t.getId(), t.getX(), t.getY(), t.getZ(),
-                (float) t.st.vel.x, (float) t.st.vel.y, (float) t.st.vel.z, t.vis.clone()));
+        return out;
     }
 
     /** The point the fire control computes from: between the muzzles, or the middle of the tubes. */

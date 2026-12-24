@@ -4,6 +4,7 @@ import com.monolith.f35b.MonolithF35B;
 import com.monolith.f35b.client.mesh.TruckRenderer;
 import com.monolith.f35b.entity.Jam;
 import com.monolith.f35b.entity.ShellEntity;
+import com.monolith.f35b.entity.Seats;
 import com.monolith.f35b.entity.TruckEntity;
 import com.monolith.f35b.net.ModNetwork;
 import com.monolith.f35b.physics.TruckModel;
@@ -36,6 +37,8 @@ import static com.monolith.f35b.entity.TruckEntity.*;
 
 /** Driving the HIMARS and running its fire missions. */
 public final class TruckClient {
+    /** What I may do in it: move it, work the launcher. */
+    public static boolean drives, guns;
     public static TruckEntity truck;
     /** Fire mission: block x and z. Survives leaving the seat. */
     public static final List<int[]> TARGETS = new ArrayList<>();
@@ -66,17 +69,19 @@ public final class TruckClient {
 
     private static void tick(Minecraft mc) {
         FLYING.removeIf(f -> --f[2] < -10);
-        TruckEntity t = mc.player != null && mc.player.getVehicle() instanceof TruckEntity k && k.getControllingPassenger() == mc.player ? k : null;
-        if (t != truck) {
+        TruckEntity t = mc.player != null && mc.player.getVehicle() instanceof TruckEntity k && (k.getControllingPassenger() == mc.player || k.seats().acts(Seats.GUNNER) == mc.player) ? k : null;
+        boolean mine = t != null && t.getControllingPassenger() == mc.player, gun = t != null && t.seats().acts(Seats.GUNNER) == mc.player;
+        if (t != truck || mine != drives || gun != guns) {
             if (truck != null) {
                 truck.locallyControlled = false;
                 truck.eye = 0;
+                if (t != truck) truck.viewer = null;
                 if (Sight.zoomed) mc.options.setCameraType(before);
                 Sight.zoomed = false;
             }
-            truck = t;
+            truck = t; drives = mine; guns = gun;
             if (t == null) return;
-            t.locallyControlled = true;
+            t.locallyControlled = mine; t.viewer = mc.player; t.in.target = null;
             seated = exitHeld = fireHeld = 0; leaving = false; engine = t.st.engine > 0.5; shotsSeen = t.shots;
             ordered.clear();
             mc.player.setYRot(t.st.q.mcYaw());
@@ -86,31 +91,40 @@ public final class TruckClient {
         seated++;
         Options o = mc.options;
         boolean hands = mc.screen == null;
-        while (KeyBinds.ENGINE.consumeClick()) startStop(t, !engine);
+        while (KeyBinds.ENGINE.consumeClick()) if (drives) startStop(t, !engine);
         while (KeyBinds.HUD.consumeClick()) F35BClient.showHud = !F35BClient.showHud;
-        while (KeyBinds.AFTERBURNER.consumeClick()) swapPod();
-        while (KeyBinds.VTOL.consumeClick()) if (hands) mc.setScreen(new FireMapScreen(BOARD));
-        while (KeyBinds.YAW_RIGHT.consumeClick()) TARGETS.clear();
+        while (KeyBinds.AFTERBURNER.consumeClick()) if (guns) swapPod();
+        while (KeyBinds.VTOL.consumeClick()) if (guns && hands) mc.setScreen(new FireMapScreen(BOARD));
+        while (KeyBinds.YAW_RIGHT.consumeClick()) if (guns) TARGETS.clear();
 
         var c = t.in;
-        c.drive = hands ? axis(o.keyUp, o.keyDown) : 0;
-        c.turn = hands ? axis(o.keyLeft, o.keyRight) : 0;
-        c.brake = hands && o.keyJump.isDown();
-        t.solid().press = c.brake;
-        if (c.drive != 0 && !engine && seated > 15) startStop(t, true);
         boolean jam = Jam.on(t);
-        if (jam) { c.drive = c.turn = 0; }
-        c.engineOn = engine && !jam;
+        if (drives) {
+            c.drive = hands ? axis(o.keyUp, o.keyDown) : 0;
+            c.turn = hands ? axis(o.keyLeft, o.keyRight) : 0;
+            c.brake = hands && o.keyJump.isDown();
+            t.solid().press = c.brake;
+            if (c.drive != 0 && !engine && seated > 15) startStop(t, true);
+            if (jam) { c.drive = c.turn = 0; }
+            c.engineOn = engine && !jam;
+        }
         // the launcher works while the truck stands; touching the pedals stows it
         boolean busy = !ordered.isEmpty();
-        if (!TARGETS.isEmpty() && c.drive == 0 && t.st.vel.len() < 0.6 || busy && c.target != null) {
-            if (!TARGETS.isEmpty()) {
-                int[] a = TARGETS.get(0);
-                c.target = new V3(a[0] + 0.5 - t.getX(), 0, a[1] + 0.5 - t.getZ());
+        if (guns) {
+            if (!TARGETS.isEmpty() && (!drives || c.drive == 0) && t.st.vel.len() < 0.6 || busy && c.target != null) {
+                if (!TARGETS.isEmpty()) {
+                    int[] a = TARGETS.get(0);
+                    c.target = new V3(a[0] + 0.5 - t.getX(), 0, a[1] + 0.5 - t.getZ());
+                }
+            } else c.target = null;
+            if (!drives) {                                                  // my launcher on somebody else's wheels
+                view(t);
+                V3 to = jam ? null : c.target;
+                ClientPlayNetworking.send(new ModNetwork.CrewAim(t.getId(), Seats.GUN, t.getX() + (to == null ? 0 : to.x), t.getY(), t.getZ() + (to == null ? 0 : to.z), Seats.LIVE | (to != null ? Seats.SECOND : 0)));
             }
-        } else c.target = null;
+        }
 
-        boolean aim = hands && o.keyUse.isDown() && seated > 10;
+        boolean aim = guns && hands && o.keyUse.isDown() && seated > 10;
         if (aim != Sight.zoomed) {
             if (aim) { before = o.getCameraType(); o.setCameraType(CameraType.FIRST_PERSON); }
             else o.setCameraType(before);
@@ -119,12 +133,12 @@ public final class TruckClient {
         int seat = aim ? 2 : o.getCameraType().isFirstPerson() ? 0 : 1;
         if (seat != t.eye) { t.eye = seat; if (seated > 12) Sight.keepOn(mc.player, lookAt, t.eyeAt()); }
 
-        boolean click = hands && o.keyAttack.isDown();
+        boolean click = guns && hands && o.keyAttack.isDown();
         if (click && !attackWas && seated > 10 && range > 0) addTarget((int) Math.floor(lookAt.x), (int) Math.floor(lookAt.z));
         attackWas = click;
 
         while (KeyBinds.BRAKE.consumeClick()) { }
-        boolean fire = hands && KeyBinds.BRAKE.isDown();              // tap: one rocket per target; hold: the whole pod
+        boolean fire = guns && hands && KeyBinds.BRAKE.isDown();              // tap: one rocket per target; hold: the whole pod
         if (fire) { if (++fireHeld == 14) fire(6); }
         else { if (fireWas && fireHeld < 14) fire(TARGETS.size()); fireHeld = 0; }
         fireWas = fire;
@@ -139,12 +153,17 @@ public final class TruckClient {
         if (busy && t.ammo == 0) { ordered.clear(); TARGETS.clear(); }
 
         boolean stopped = t.st.vel.len() < 0.8;
-        if (o.keyShift.isDown() && stopped && seated > 30) { leaving = true; engine = false; }
-        if (!stopped) leaving = false;
-        t.hatchWanted = leaving || seated < 14;
         exitHeld = o.keyShift.isDown() ? exitHeld + 1 : 0;
-        if (exitHeld == 60) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), true));
-        else if (leaving && t.hatch > 0.92) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), false));
+        if (drives) {
+            if (o.keyShift.isDown() && stopped && seated > 30) { leaving = true; engine = false; }
+            if (!stopped) leaving = false;
+            t.hatchWanted = leaving || seated < 14;
+            if (exitHeld == 60) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), true));
+            else if (leaving && t.hatch > 0.92) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), false));
+        } else if (seated > 30) {
+            if (exitHeld == 12) ClientPlayNetworking.send(new ModNetwork.CrewSeat(t.getId(), -2));
+            else if (exitHeld == 60) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), true));
+        }
     }
 
     public static double distance(int x, int z) { return truck == null ? 0 : Math.hypot(x + 0.5 - truck.getX(), z + 0.5 - truck.getZ()); }
@@ -197,16 +216,22 @@ public final class TruckClient {
     }
 
     private static void drive(TruckEntity t) {
-        var p = Minecraft.getInstance().player;
-        if (p == null) return;
+        if (Minecraft.getInstance().player == null) return;
+        if (t.seats().remote(Seats.GUNNER) != null) t.crewInputs();          // somebody else works the launcher
         t.simulate();
+        view(t);
+        t.fillVis();
+        ClientPlayNetworking.send(new ModNetwork.TruckState(t.getId(), t.getX(), t.getY(), t.getZ(),
+                (float) t.st.vel.x, (float) t.st.vel.y, (float) t.st.vel.z, t.vis.clone()));
+    }
+
+    /** What is under my crosshair. */
+    private static void view(TruckEntity t) {
+        var p = Minecraft.getInstance().player;
         Vec3 eye = p.getEyePosition(), look = p.getViewVector(1f), far = eye.add(look.scale(500));
         ShellEntity.Hit h = ShellEntity.trace(t.level(), p, eye.add(look.scale(3)), far, t);
         lookAt = h == null ? far : h.at();
         range = h == null ? -1 : lookAt.distanceTo(eye);
-        t.fillVis();
-        ClientPlayNetworking.send(new ModNetwork.TruckState(t.getId(), t.getX(), t.getY(), t.getZ(),
-                (float) t.st.vel.x, (float) t.st.vel.y, (float) t.st.vel.z, t.vis.clone()));
     }
 
     // ------------------------------------------------------------------ what everybody sees and hears

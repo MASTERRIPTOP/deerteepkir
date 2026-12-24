@@ -32,7 +32,12 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /** The ekranoplan "Lun" in full size. The bridge between {@link EkranoModel} and the world. */
-public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.World, Heavy {
+public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.World, Heavy, Seats.Host {
+    private static final Seats.Sync CREW = Seats.ids(LunEntity.class, 8);
+    private final Seats seats = new Seats(this, CREW);
+    private static final int[] ROLES = Seats.simple(8, true);
+    /** Client: the one who watches here. */
+    public Entity viewer;
     public static final int QX = 0, QY = 1, QZ = 2, QW = 3, ENGINE = 4, THROTTLE = 5, BLOW = 6, FLAPS = 7, SPRAY = 8, WET = 9, HEIGHT = 10, AIM = 11, GUNFIRE = 14,
             SHOTS = 15, LID = 16, SINK = 17, DAMAGE = 18, MISSILES = 19, SHELLS = 20, TURN = 21, SPEED = 22, CLIMB = 23, COUNT = 24;
     /** What the crew can ask for. */
@@ -80,6 +85,7 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         for (int i = 0; i < COUNT; i++) b.define(SYNC[i], i == QW ? 1f : i == AIM + 2 ? -1f : i == MISSILES ? (float) MAX_MISSILES : i == SHELLS ? (float) MAX_SHELLS : 0f);
+        Seats.define(b, CREW);
     }
 
     @Override
@@ -98,11 +104,29 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
     // ================================================================ behaviour
     @Override public boolean isPickable() { return !isRemoved(); }
     @Override public boolean isPushable() { return false; }
-    @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() < SEATS && st.sink == 0; }
+    @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() < seats.count() && st.sink == 0; }
+
+    // ===================================================================== crew
+    @Override public Seats seats() { return seats; }
+    /** The pilot, the weapons officer with the guns and the missiles, and the rest of the crew. */
+    @Override public int[] roles() { return ROLES; }
+    @Override public String seatName(int seat) { return seat == 0 ? "pilot" : seat == 1 ? "bombardier" : "passenger"; }
+    @Override public boolean busy() { return st.vel.len() > 5; }
+    @Override public void stepOut(Player p) { if (seats.roleOf(p) != Seats.DRIVER && mayLeave(p)) p.stopRiding(); }
+    @Override protected void addPassenger(Entity p) { super.addPassenger(p); seats.board(p); }
+    @Override protected void removePassenger(Entity p) { seats.left(p); super.removePassenger(p); }
+    public LivingEntity gunner() { return seats.acts(Seats.GUNNER) instanceof LivingEntity le ? le : getControllingPassenger(); }
+    /** The officer's hands, wherever it is flown from: where the turrets look, the trigger. */
+    public void crewInputs() {
+        V3 d = Jam.on(this) ? null : seats.dir(Seats.GUN);
+        if (d != null) aim = d;
+        vis[GUNFIRE] = d != null && seats.held(Seats.GUN, Seats.FIRE) ? 1 : 0;
+    }
     @Override public boolean dismountsUnderwater() { return false; }
     @Override public boolean mayLeave() { return exitAllowed; }
-    @Override public boolean mayLeave(Entity who) { return who == getFirstPassenger() ? exitAllowed : true; }
-    @Override public LivingEntity getControllingPassenger() { return getFirstPassenger() instanceof LivingEntity le ? le : null; }
+    @Override public boolean mayLeave(Entity who) { return who == seats.at(Seats.DRIVER) ? exitAllowed : true; }
+    /** Only the pilot flies it. */
+    @Override public LivingEntity getControllingPassenger() { return seats.at(Seats.DRIVER) instanceof LivingEntity le ? le : null; }
     @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 700 * 700; }
     public boolean isFlyingVehicle() { return true; }
     protected AABB makeBoundingBox(Vec3 at) { return new AABB(at.x - 3, at.y - EkranoModel.CG, at.z - 3, at.x + 3, at.y + 4.2, at.z + 3); }
@@ -130,7 +154,9 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
     }
 
     public void letOut(Player p, boolean force) {
-        if (getFirstPassenger() != p || !force && st.vel.len() > 3) return;
+        if (!hasPassenger(p)) return;
+        if (seats.at(Seats.DRIVER) != p) { if (force || mayLeave(p)) p.stopRiding(); return; }
+        if (!force && st.vel.len() > 3) return;
         exitAllowed = true;
         p.stopRiding();
     }
@@ -140,9 +166,10 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
 
     @Override
     protected void positionRider(Entity p, Entity.MoveFunction move) {
-        int i = getPassengers().indexOf(p);
-        if (i < 0) return;
-        V3 w = i == 0 ? eyeAt() : EkranoModel.at(st, SEAT[Math.min(i, SEATS - 1)]);
+        int i = seats.of(p);
+        if (i < 0) { if (!hasPassenger(p)) return; i = SEATS - 1; }
+        boolean me = level().isClientSide() && p == viewer;
+        V3 w = i == 0 ? (level().isClientSide() && viewer != null && !me ? EkranoModel.at(st, SEAT[0]) : eyeAt()) : me && eye == 1 ? eyeAt() : EkranoModel.at(st, SEAT[Math.min(i, SEATS - 1)]);
         move.accept(p, w.x, w.y - p.getEyeHeight(), w.z);
     }
 
@@ -174,9 +201,12 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
             return;
         }
         ServerLevel sl = (ServerLevel) level();
+        seats.sweep();
+        Player gun = seats.remote(Seats.GUNNER);
         if (getControllingPassenger() == null) {
             in.throttle = in.turn = in.climb = 0; in.engineOn = false; in.brake = st.sink == 0; vis[GUNFIRE] = 0;
-            restTicks = st.vel.len() < 0.03 && st.engine == 0 && st.sink == 0 ? restTicks + 1 : 0;
+            if (gun != null) restTicks = 0;
+            restTicks = gun != null ? 0 : st.vel.len() < 0.03 && st.engine == 0 && st.sink == 0 ? restTicks + 1 : 0;
             if (restTicks < 60 || tickCount % 10 == 0) simulate();
         }
         if (st.crash < crashSeen) crashSeen = st.crash;
@@ -303,7 +333,8 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
             prey = null;
         }
         if (missiles < MAX_MISSILES && st.vel.len() < 1.5 && !armed) { if (++rearm >= 900) { rearm = 0; missiles++; playSound(MonolithF35B.SND_TANK_LOAD, 1f, 0.7f); } } else rearm = 0;
-        if (getControllingPassenger() != null && vis[GUNFIRE] > 0.5f && shells > 0 && !Jam.on(this)) {
+        if (seats.remote(Seats.GUNNER) != null) crewInputs();
+        if (gunner() != null && vis[GUNFIRE] > 0.5f && shells > 0 && !Jam.on(this)) {
             int n = turret(aim);
             V3 d = laid(n, aim), side = st.q.right().mul(tickCount % 2 == 0 ? 0.13 : -0.13);
             shells--;

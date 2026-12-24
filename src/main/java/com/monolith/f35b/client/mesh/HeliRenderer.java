@@ -57,15 +57,17 @@ public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliSt
         s.spin = Mth.lerp(pt, e.spinOld, e.spin);
         s.spec = e.spec();
         var on = e.getPassengers();
-        int mine = Minecraft.getInstance().options.getCameraType().isFirstPerson() ? on.indexOf(Minecraft.getInstance().player) : -1;
+        int mine = Minecraft.getInstance().options.getCameraType().isFirstPerson() ? e.seats().of(Minecraft.getInstance().player) : -1;
         s.eye = e == HeliClient.heli && Minecraft.getInstance().options.getCameraType().isFirstPerson() ? e.eye : 1;
         s.within = mine == 1 || s.eye == 0;
         s.live = Gauges.of(e, s.q, s.v, pt);
         CabinMesh cabin = CabinMesh.of(s.spec.id);
         if (cabin != null) Crew.seat(s.riders, e, s.q, cabin, s.live, null, s.eye != 2, pt);
-        for (int i = 2; i < on.size() && s.spec.seats.length > 1; i++) {                          // the cabin behind: back to back, facing the doors
+        for (int n = 0; n < on.size() && s.spec.seats.length > 1; n++) {                          // the cabin behind: back to back, facing the doors
+            int i = e.seats().of(on.get(n));
+            if (i < 2) continue;
             var at = s.spec.seats[Math.max(1, s.spec.seats.length + 1 - i)];
-            Crew.Rider r = Crew.one(on.get(i), s.q, new Vector3f((float) at.x * (s.spec.ramp > 0 ? 1f : 0.62f), (float) at.y, (float) at.z), at.x > 0 == s.spec.ramp > 0 ? Mth.HALF_PI : -Mth.HALF_PI, s.spec.ramp > 0 ? 0.95f : 0.84f, null, null, null, null, true, true, false, pt);
+            Crew.Rider r = Crew.one(on.get(n), s.q, new Vector3f((float) at.x * (s.spec.ramp > 0 ? 1f : 0.62f), (float) at.y, (float) at.z), at.x > 0 == s.spec.ramp > 0 ? Mth.HALF_PI : -Mth.HALF_PI, s.spec.ramp > 0 ? 0.95f : 0.84f, null, null, null, null, true, true, false, pt);
             if (r != null) s.riders.add(r);
         }
     }

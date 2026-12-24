@@ -4,6 +4,7 @@ import com.monolith.f35b.MonolithF35B;
 import com.monolith.f35b.client.mesh.LunRenderer;
 import com.monolith.f35b.entity.Jam;
 import com.monolith.f35b.entity.LunEntity;
+import com.monolith.f35b.entity.Seats;
 import com.monolith.f35b.entity.MonolithVehicle;
 import com.monolith.f35b.entity.Posts;
 import com.monolith.f35b.entity.ShellEntity;
@@ -44,6 +45,8 @@ import static com.monolith.f35b.entity.LunEntity.*;
 
 /** The bridge of the Lun: throttle and rudder like a ship, missiles and turrets by eye or by map. */
 public final class LunClient {
+    /** What I may do aboard: fly it, work the weapons. */
+    public static boolean drives, guns;
     public static LunEntity ship;
     /** True: missiles, false: the turrets. */
     public static boolean moskit;
@@ -74,16 +77,19 @@ public final class LunClient {
     }
 
     private static void tick(Minecraft mc) {
-        LunEntity t = mc.player != null && mc.player.getVehicle() instanceof LunEntity k && k.getControllingPassenger() == mc.player ? k : null;
-        if (t != ship) {
+        LunEntity t = mc.player != null && mc.player.getVehicle() instanceof LunEntity k && (k.getControllingPassenger() == mc.player || k.seats().acts(Seats.GUNNER) == mc.player) ? k : null;
+        boolean mine = t != null && t.getControllingPassenger() == mc.player, gun = t != null && t.seats().acts(Seats.GUNNER) == mc.player;
+        if (t != ship || mine != drives || gun != guns) {
             if (ship != null) {
                 ship.locallyControlled = false; ship.eye = 0;
+                if (t != ship) ship.viewer = null;
                 if (Sight.zoomed) mc.options.setCameraType(before);
                 Sight.zoomed = false;
             }
-            ship = t; target = null; lock = 0; MARK.clear();
+            boolean fresh = t != ship;
+            ship = t; target = null; lock = 0; MARK.clear(); drives = mine; guns = gun;
             if (t != null) {
-                t.locallyControlled = true; seated = exitHeld = 0; moskit = false; fireWas = true; engine = t.st.engine > 0.5;
+                t.locallyControlled = mine; t.viewer = mc.player; if (fresh) seated = exitHeld = 0; moskit = false; fireWas = true; engine = t.st.engine > 0.5;
                 mc.player.setYRot(t.st.q.mcYaw()); mc.player.setXRot(3);
             }
         }
@@ -92,22 +98,24 @@ public final class LunClient {
         seated++;
         Options o = mc.options;
         boolean hands = mc.screen == null;
-        while (KeyBinds.ENGINE.consumeClick()) startStop(t, !engine);
+        while (KeyBinds.ENGINE.consumeClick()) if (drives) startStop(t, !engine);
         while (KeyBinds.HUD.consumeClick()) F35BClient.showHud = !F35BClient.showHud;
-        while (KeyBinds.AFTERBURNER.consumeClick()) { moskit = !moskit; sound(t, MonolithF35B.SND_SERVO, 0.4f, 1.3f); }
-        while (KeyBinds.VTOL.consumeClick()) if (hands) { moskit = true; mc.setScreen(new FireMapScreen(BOARD)); }
+        while (KeyBinds.AFTERBURNER.consumeClick()) if (guns) { moskit = !moskit; sound(t, MonolithF35B.SND_SERVO, 0.4f, 1.3f); }
+        while (KeyBinds.VTOL.consumeClick()) if (guns && hands) { moskit = true; mc.setScreen(new FireMapScreen(BOARD)); }
         while (KeyBinds.YAW_RIGHT.consumeClick()) { MARK.clear(); target = null; lock = 0; }
 
         var c = t.in;
         boolean jam = Jam.on(t);
-        c.throttle = hands ? axis(o.keyUp, o.keyDown) : 0;
-        c.turn = hands ? axis(o.keyLeft, o.keyRight) : 0;
-        c.climb = hands ? axis(KeyBinds.UP, KeyBinds.DOWN) : 0;
-        c.brake = hands && KeyBinds.BRAKE.isDown();
-        if (c.throttle > 0 && !engine && seated > 15) startStop(t, true);
-        c.engineOn = engine && !jam;
+        if (drives) {
+            c.throttle = hands ? axis(o.keyUp, o.keyDown) : 0;
+            c.turn = hands ? axis(o.keyLeft, o.keyRight) : 0;
+            c.climb = hands ? axis(KeyBinds.UP, KeyBinds.DOWN) : 0;
+            c.brake = hands && KeyBinds.BRAKE.isDown();
+            if (c.throttle > 0 && !engine && seated > 15) startStop(t, true);
+            c.engineOn = engine && !jam;
+        }
 
-        boolean aim = hands && o.keyUse.isDown() && seated > 10;
+        boolean aim = guns && hands && o.keyUse.isDown() && seated > 10;
         if (aim != Sight.zoomed) {
             if (aim) { before = o.getCameraType(); o.setCameraType(CameraType.FIRST_PERSON); } else o.setCameraType(before);
         }
@@ -115,15 +123,23 @@ public final class LunClient {
         int seat = o.getCameraType().isFirstPerson() && !aim ? 0 : 1;        // the periscope looks out above the engines
         if (seat != t.eye) { t.eye = seat; if (seated > 12) Sight.keepOn(mc.player, lookAt, t.eyeAt()); }
 
-        seek(mc, t, jam);
-        boolean trigger = hands && o.keyAttack.isDown() && seated > 10 && !jam;
-        t.vis[GUNFIRE] = trigger && !moskit && t.shells > 0 ? 1 : 0;
-        if (trigger && !fireWas && moskit) launch();
+        boolean trigger = guns && hands && o.keyAttack.isDown() && seated > 10 && !jam, fire = trigger && !moskit && t.shells > 0;
+        if (guns) {
+            seek(mc, t, jam);
+            if (drives) t.vis[GUNFIRE] = fire ? 1 : 0;
+            else {                                                          // my guns in somebody else's machine
+                lay(t, mc.player);
+                V3 d = t.aim;
+                ClientPlayNetworking.send(new ModNetwork.CrewAim(t.getId(), Seats.GUN, t.getX() + d.x * 1000, t.getY() + d.y * 1000, t.getZ() + d.z * 1000, (jam ? 0 : Seats.LIVE) | (fire ? Seats.FIRE : 0)));
+            }
+            if (trigger && !fireWas && moskit) launch();
+        }
         fireWas = trigger;
-        BlastClient.shake = Math.max(BlastClient.shake, (float) (0.10 * t.st.blow * t.st.throttle * t.st.engine));
+        if (drives) BlastClient.shake = Math.max(BlastClient.shake, (float) (0.10 * t.st.blow * t.st.throttle * t.st.engine));
 
         exitHeld = o.keyShift.isDown() ? exitHeld + 1 : 0;
         if (exitHeld == 60) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), true));
+        else if (!drives) { if (exitHeld == 12 && seated > 30) ClientPlayNetworking.send(new ModNetwork.CrewSeat(t.getId(), -2)); }
         else if (exitHeld == 12 && t.st.vel.len() < 2.5) { engine = false; ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), false)); }
     }
 
@@ -212,6 +228,13 @@ public final class LunClient {
         var p = Minecraft.getInstance().player;
         if (p == null) return;
         t.simulate();
+        if (t.seats().remote(Seats.GUNNER) != null) t.crewInputs(); else lay(t, p);          // somebody else may lay the guns
+        t.fillVis();
+        ClientPlayNetworking.send(new ModNetwork.LunState(t.getId(), t.getX(), t.getY(), t.getZ(), (float) t.st.vel.x, (float) t.st.vel.y, (float) t.st.vel.z, t.vis.clone()));
+    }
+
+    /** What my eyes ask of the turrets. */
+    private static void lay(LunEntity t, net.minecraft.world.entity.player.Player p) {
         Vec3 eye = p.getEyePosition(), look = p.getViewVector(1f), far = eye.add(look.scale(450));
         ShellEntity.Hit h = ShellEntity.trace(t.level(), p, eye.add(look.scale(2)), far, t);
         Vec3 at = h == null ? far : h.at();
@@ -224,8 +247,6 @@ public final class LunClient {
         t.aim = d.sub(v.mul(time)).add(new V3(0, 0.5 * 9.81 * time * time, 0)).norm();
         V3 b = t.laid(n, t.aim), m = o.add(b.mul(d.len())).add(v.mul(time)).add(new V3(0, -0.5 * 9.81 * time * time, 0));
         hitMark = new Vec3(m.x, m.y, m.z);
-        t.fillVis();
-        ClientPlayNetworking.send(new ModNetwork.LunState(t.getId(), t.getX(), t.getY(), t.getZ(), (float) t.st.vel.x, (float) t.st.vel.y, (float) t.st.vel.z, t.vis.clone()));
     }
 
     // ------------------------------------------------------------------ what everybody sees and hears

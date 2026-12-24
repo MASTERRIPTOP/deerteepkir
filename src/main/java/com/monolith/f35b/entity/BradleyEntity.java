@@ -35,6 +35,8 @@ public class BradleyEntity extends TankEntity implements Guide, Carrier {
     public int rack() { return 2; }
     public int squadSize() { return SQUAD; }
     protected int seatCount() { return SEATS; }
+    /** Everybody who is not the one man of the old days rides in the back. */
+    @Override protected int riders() { return Math.max(0, seatCount() - 1); }
     /** It can launch while it moves no faster than this, metres per second. */
     public double steady() { return 1.5; }
     /** The launcher has to be raised first. */
@@ -84,13 +86,14 @@ public class BradleyEntity extends TankEntity implements Guide, Carrier {
     @Override
     public void adopt(float[] v, boolean trusted) {
         super.adopt(v, trusted);
-        towUp = v[TOW_UP];
+        if (trusted || seats().remote(Seats.GUNNER) == null) towUp = v[TOW_UP];
         if (trusted) read(v[TOW], v[SPARE], v[RAMP], v[TROOPS], v[MISSILE], v[OUT], v[TOW_TIMER]);
     }
 
     @Override
     protected void fromServer() {
         super.fromServer();
+        if (seats().remote(Seats.GUNNER) != null) towUp = synced(TOW_UP);
         read(synced(TOW), synced(SPARE), synced(RAMP), synced(TROOPS), synced(MISSILE), synced(OUT), synced(TOW_TIMER));
     }
 
@@ -99,9 +102,8 @@ public class BradleyEntity extends TankEntity implements Guide, Carrier {
     }
 
     // ===================================================================== crew
-    @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() < seatCount(); }
     /** The hatch rules are for the gunner; whoever rides in the back just steps off. */
-    @Override public boolean mayLeave(Entity who) { return who != getControllingPassenger() || mayLeave(); }
+    @Override public boolean mayLeave(Entity who) { return seats().roleOf(who) == Seats.RIDER || mayLeave(); }
 
     @Override
     public InteractionResult interact(Player p, InteractionHand hand) {
@@ -115,18 +117,13 @@ public class BradleyEntity extends TankEntity implements Guide, Carrier {
             return InteractionResult.SUCCESS;
         }
         relieve(p);
-        if (!getPassengers().isEmpty() && !held.is(Items.TNT)) {
-            if (getPassengers().size() >= seatCount()) return InteractionResult.PASS;
-            if (!level().isClientSide()) p.startRiding(this);
-            return InteractionResult.SUCCESS;
-        }
         return super.interact(p, hand);
     }
 
     @Override
     protected void positionRider(Entity p, Entity.MoveFunction move) {
-        int i = getPassengers().indexOf(p);
-        if (i <= 0) { super.positionRider(p, move); return; }
+        int i = seats().of(p) - crew() + 1;
+        if (seats().roleOf(p) != Seats.RIDER) { super.positionRider(p, move); return; }
         // standing in the cargo hatch, looking over the roof
         V3 at = standing(i), w = st.pos.add(st.q.rot(new V3(at.x, at.y - spec().cg, at.z)));
         move.accept(p, w.x, w.y - p.getEyeHeight(), w.z);
@@ -137,7 +134,7 @@ public class BradleyEntity extends TankEntity implements Guide, Carrier {
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity p) {
-        return p == getFirstPassenger() ? super.getDismountLocationForPassenger(p) : foot();
+        return seats().roleOf(p) != Seats.RIDER && lastRole != Seats.RIDER ? super.getDismountLocationForPassenger(p) : foot();
     }
 
     // =================================================================== weapons
@@ -171,12 +168,12 @@ public class BradleyEntity extends TankEntity implements Guide, Carrier {
 
     @Override public V3 sightOrigin() { return eyeAt(); }
     @Override public V3 sightDir() {
-        LivingEntity g = getControllingPassenger();
+        LivingEntity g = gunner();
         if (g == null) return TankModel.bore(st);
         Vec3 v = g.getViewVector(1f);
         return new V3(v.x, v.y, v.z).norm();
     }
-    @Override public boolean guiding() { return getControllingPassenger() != null; }
+    @Override public boolean guiding() { return gunner() != null; }
 
     // ===================================================================== squad
     private void order() {
@@ -232,7 +229,9 @@ public class BradleyEntity extends TankEntity implements Guide, Carrier {
         }
         if (missile != null && !missile.isAlive()) { missile = null; }
         flying = missile != null;
-        if (getControllingPassenger() == null) towUp = Math.max(0, towUp - 0.025);
+        if (gunner() == null) towUp = Math.max(0, towUp - 0.025);
+        else if (seats().remote(Seats.GUNNER) != null)                                        // the launcher belongs to the man at the sight, not to the driver
+            towUp = Math.max(0, Math.min(1, towUp + (seats().chosen(Seats.GUN) == ShellEntity.ATGM && st.vel.len() < steady() * 0.8 && (tow > 0 || flying) ? 1 : -1) * (folds() ? 0.025 : 0.10)));
         if (tow < rack() && spare > 0 && (!folds() || towUp < 0.03) && !flying) {               // loaded from inside, launcher folded
             towTimer += 0.05;
             if (towTimer >= TOW_RELOAD) { towTimer = 0; int n = Math.min(folds() ? rack() - tow : 1, spare); tow += n; spare -= n; playSound(MonolithF35B.SND_TANK_LOAD, 0.7f, 1.1f); }

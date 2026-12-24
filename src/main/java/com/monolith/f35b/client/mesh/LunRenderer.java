@@ -53,14 +53,16 @@ public class LunRenderer extends EntityRenderer<LunEntity, LunRenderer.State> {
         s.q = e.renderQuat(pt);
         for (int i = 0; i < s.v.length; i++) s.v[i] = e.vis(i, pt);
         boolean first = Minecraft.getInstance().options.getCameraType().isFirstPerson();
-        int mine = e.getPassengers().indexOf(Minecraft.getInstance().player);
-        s.within = first && (e == LunClient.ship ? e.eye == 0 : mine == 1);
+        int mine = e.seats().of(Minecraft.getInstance().player);
+        s.within = first && (e == LunClient.ship && mine == 0 ? e.eye == 0 : mine == 0 || mine == 1);
         s.live = Gauges.of(e, s.q, s.v, pt);
         CabinMesh cabin = CabinMesh.of("lun");
         if (cabin != null) Crew.seat(s.riders, e, s.q, cabin, s.live, null, s.within, pt);
-        for (int i = 2; i < e.getPassengers().size(); i++) {                                     // on the roof between the launchers
+        for (var who : e.getPassengers()) {                                                        // on the roof between the launchers
+            int i = e.seats().of(who);
+            if (i < 2) continue;
             var at = LunEntity.seat(i);
-            Crew.Rider r = Crew.one(e.getPassengers().get(i), s.q, new Vector3f((float) at.x, (float) at.y, (float) at.z), 0, 0.92f, null, null, null, null, false, true, false, pt);
+            Crew.Rider r = Crew.one(who, s.q, new Vector3f((float) at.x, (float) at.y, (float) at.z), 0, 0.92f, null, null, null, null, false, true, false, pt);
             if (r != null) s.riders.add(r);
         }
     }

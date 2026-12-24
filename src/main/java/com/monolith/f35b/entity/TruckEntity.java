@@ -32,9 +32,14 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /** M142 HIMARS. The bridge between {@link TruckModel} and the world, and the server side of its fire control. */
-public class TruckEntity extends Entity implements MonolithVehicle, Heavy {
+public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats.Host {
+    private static final Seats.Sync CREW = Seats.ids(TruckEntity.class, 3);
+    private final Seats seats = new Seats(this, CREW);
+    private static final int[] ROLES = Seats.simple(3, true);
+    /** Client: the one who watches here. */
+    public Entity viewer;
     public static final int QX = 0, QY = 1, QZ = 2, QW = 3, ENGINE = 4, RPM = 5, STEER = 6, AZ = 7, EL = 8, ROLL = 9, SPEED = 10,
-            WHEEL = 11, DOOR = 17, SHOTS = 18, AMMO = 19, KIND = 20, RELOAD = 21, DAMAGE = 22, COUNT = 23;
+            WHEEL = 11, DOOR = 17, SHOTS = 18, AMMO = 19, KIND = 20, RELOAD = 21, DAMAGE = 22, /* the launcher points at its target */ ALIGNED = 23, COUNT = 24;
     /** Rockets in a pod: six guided 227 mm, or one ATACMS. */
     public static final int[] POD = {6, 1};
     public static final int GMLRS = 0, ATACMS = 1, MIN_RANGE = 40;
@@ -76,6 +81,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         for (int i = 0; i < COUNT; i++) b.define(SYNC[i], i == QW ? 1f : i == AMMO ? 6f : 0f);
+        Seats.define(b, CREW);
     }
 
     @Override
@@ -98,11 +104,27 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy {
     // ================================================================ behaviour
     @Override public boolean isPickable() { return !isRemoved(); }
     @Override public boolean isPushable() { return false; }
-    @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() <= MATES.length; }
+    @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() < seats.count(); }
+
+    // ===================================================================== crew
+    @Override public Seats seats() { return seats; }
+    /** Driver, the launcher's operator, and the section chief between them. */
+    @Override public int[] roles() { return ROLES; }
+    @Override public String seatName(int seat) { return seat == 0 ? "wheel" : seat == 1 ? "operator" : "passenger"; }
+    @Override public boolean busy() { return st.vel.len() > 4; }
+    @Override public void stepOut(Player p) { if (seats.roleOf(p) != Seats.DRIVER && mayLeave(p)) p.stopRiding(); }
+    @Override protected void addPassenger(Entity p) { super.addPassenger(p); seats.board(p); }
+    @Override protected void removePassenger(Entity p) { seats.left(p); super.removePassenger(p); }
+    /** The operator's target, wherever the hull is moved from: the launcher turns to it and comes up. */
+    public void crewInputs() {
+        V3 s = seats.aim(Seats.GUN);
+        in.target = seats.held(Seats.GUN, Seats.LIVE) && seats.held(Seats.GUN, Seats.SECOND) && !Jam.on(this) ? new V3(s.x - getX(), 0, s.z - getZ()) : null;
+    }
     @Override public boolean dismountsUnderwater() { return false; }
     @Override public boolean mayLeave() { return exitAllowed; }
-    @Override public boolean mayLeave(Entity who) { return who == getFirstPassenger() ? exitAllowed : st.vel.len() < 4; }
-    @Override public LivingEntity getControllingPassenger() { return getFirstPassenger() instanceof LivingEntity le ? le : null; }
+    @Override public boolean mayLeave(Entity who) { return who == seats.at(Seats.DRIVER) ? exitAllowed : st.vel.len() < 4; }
+    /** Only the driver moves it. */
+    @Override public LivingEntity getControllingPassenger() { return seats.at(Seats.DRIVER) instanceof LivingEntity le ? le : null; }
     public boolean isFlyingVehicle() { return true; }
 
     protected AABB makeBoundingBox(Vec3 at) {
@@ -111,7 +133,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy {
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
-        if (player.isSecondaryUseActive() || getPassengers().size() > MATES.length) return InteractionResult.PASS;
+        if (player.isSecondaryUseActive() || player.getVehicle() == this || seats.full()) return InteractionResult.PASS;
         if (!getPassengers().isEmpty()) { if (!level().isClientSide()) player.startRiding(this); return InteractionResult.SUCCESS; }
         if (!level().isClientSide()) boarding = player.getUUID();
         return InteractionResult.SUCCESS;
@@ -133,7 +155,9 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy {
     }
 
     public void letOut(Player p, boolean force) {
-        if (getFirstPassenger() != p || !force && st.vel.len() > 1.5) return;
+        if (!hasPassenger(p)) return;
+        if (seats.at(Seats.DRIVER) != p) { if (force || mayLeave(p)) p.stopRiding(); return; }
+        if (!force && st.vel.len() > 1.5) return;
         exitAllowed = true;
         hatchHold = 40;
         p.stopRiding();
@@ -152,8 +176,9 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy {
     @Override
     protected void positionRider(Entity p, Entity.MoveFunction move) {
         if (!hasPassenger(p)) return;
-        int i = getPassengers().indexOf(p);
-        V3 w = i > 0 ? at(MATES[Math.min(i, MATES.length) - 1]) : eyeAt();
+        int i = seats.of(p);
+        boolean me = level().isClientSide() && p == viewer;
+        V3 w = i > 0 ? (me && eye != 0 ? eyeAt() : at(MATES[Math.min(i, MATES.length) - 1])) : level().isClientSide() && viewer != null && !me ? at(new V3(-0.72, 2.34, -2.16)) : eyeAt();
         move.accept(p, w.x, w.y - p.getEyeHeight(), w.z);
     }
 
@@ -185,11 +210,14 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy {
             }
             if (clientEffects != null) clientEffects.accept(this);
         } else {
+            seats.sweep();
+            Player op = seats.remote(Seats.GUNNER);
             if (getControllingPassenger() == null) {
                 boarding();
-                in.drive = in.turn = 0; in.brake = true; in.engineOn = false; in.target = null;
+                in.drive = in.turn = 0; in.brake = true; in.engineOn = op != null && st.engine > 0.5; in.target = null;
+                if (op != null) crewInputs();                                   // nobody at the wheel: the launcher is the operator's, the truck stands
                 // a parked tank on solid ground costs nothing
-                restTicks = st.vel.len() < 0.02 && st.omega.len() < 0.01 && st.el < 0.001 ? restTicks + 1 : 0;
+                restTicks = op == null && st.vel.len() < 0.02 && st.omega.len() < 0.01 && st.el < 0.001 ? restTicks + 1 : 0;
                 if (restTicks < 30 || tickCount % 20 == 0) simulate();
             }
             fireControl();
@@ -206,7 +234,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy {
         Arrays.fill(known, false);
         Solid g = solid.begin(this::groundAt);
         if (solid.stalled()) { in.engineOn = false; in.drive = in.turn = 0; }                    // water in the engine
-        in.free = solid.roped() && getControllingPassenger() == null;                             // on a rope, out of gear
+        in.free = solid.roped() && !isVehicle();                             // on a rope, out of gear
         if (in.free) in.brake = false;
         for (int i = 0; i < 4; i++) { TruckModel.step(st, in, 0.0125, g); solid.step(0.0125, i); }
         if (!st.finite()) { st.vel = V3.ZERO; st.omega = V3.ZERO; st.q = Quat.ID; st.pos = new V3(getX(), getY(), getZ()); }
@@ -227,6 +255,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy {
         v[ENGINE] = (float) st.engine; v[RPM] = (float) st.rpm; v[STEER] = (float) st.steer; v[AZ] = (float) st.az; v[EL] = (float) st.el;
         v[ROLL] = (float) st.roll; v[SPEED] = (float) st.forwardSpeed(); v[DOOR] = (float) hatch;
         for (int i = 0; i < 6; i++) v[WHEEL + i] = (float) st.wheel[i];
+        v[ALIGNED] = st.aligned ? 1 : 0;
         v[SHOTS] = shots; v[AMMO] = ammo; v[KIND] = kind; v[RELOAD] = (float) reload; v[DAMAGE] = (float) damage;
     }
 
@@ -241,7 +270,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy {
         st.q = new Quat(v[QX], v[QY], v[QZ], v[QW]).normalize();
         st.engine = v[ENGINE]; st.rpm = v[RPM]; st.steer = v[STEER]; st.az = v[AZ]; st.el = v[EL]; st.roll = v[ROLL];
         for (int i = 0; i < 6; i++) st.wheel[i] = v[WHEEL + i];
-        hatch = v[DOOR];
+        hatch = v[DOOR]; st.aligned = v[ALIGNED] > 0.5f;                  // only the side that moves it works this out
         if (trusted) { shots = Math.round(v[SHOTS]); ammo = Math.round(v[AMMO]); kind = Math.round(v[KIND]); reload = v[RELOAD]; damage = v[DAMAGE]; }
     }
 

@@ -8,6 +8,7 @@ import com.monolith.f35b.MonolithF35B;
 import com.monolith.f35b.entity.CenturionEntity;
 import com.monolith.f35b.entity.PrigovorEntity;
 import com.monolith.f35b.entity.RaskolEntity;
+import com.monolith.f35b.entity.Seats;
 import com.monolith.f35b.entity.TankEntity;
 import com.monolith.f35b.physics.TankModel;
 import com.monolith.f35b.physics.V3;
@@ -72,8 +73,10 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         public final float[] v = new float[TankEntity.COUNT];
         public float cloak; public boolean own;
         /** The commander, seen while his hatch is open, and whether that hatch is on the turret; the squad looking over the edge of the hold. */
-        public Crew.Rider chief;
+        public Crew.Rider chief, mechanic;
         public boolean onTurret, crewed;
+        /** How far the turret hatch stands open: a commander at his gun keeps it up whatever the driver does. */
+        public float lid;
         /** Front wheels, radians; feet of a walker in the frame of the mesh. */
         public float steer;
         public V3[] feet;
@@ -97,18 +100,34 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
             s.feet = new V3[4];
             for (int i = 0; i < 4; i++) { V3 d = f.legs.foot(i, pt).sub(at); Vector3f w = back.transform(new Vector3f((float) d.x, (float) d.y, (float) d.z)); s.feet[i] = new V3(w.x, w.y + g.spec.cg, w.z); }
         }
+        s.chief = s.mechanic = null; s.squad.clear();
+        s.lid = s.v[HATCH];
         var on = e.getPassengers();
         if (on.isEmpty() || mesh == null || s.cloak > 0.3f) return;
-        s.onTurret = mesh.get("hatch") != null;
-        ObjMesh.Part lid = mesh.get(s.onTurret ? "hatch" : "hullhatch");
-        float open = smooth(s.v[HATCH]);
-        if (lid != null && open > 0.4f && !(s.own && net.minecraft.client.Minecraft.getInstance().options.getCameraType().isFirstPerson())) {
+        var seats = e.seats();
+        var mc = net.minecraft.client.Minecraft.getInstance();
+        boolean inside = mc.options.getCameraType().isFirstPerson();
+        ObjMesh.Part top = mesh.get("hatch"), low = mesh.get("hullhatch");
+        s.onTurret = top != null;
+        net.minecraft.world.entity.Entity drv = seats.at(Seats.DRIVER), gnr = seats.at(Seats.GUNNER), cmd = seats.at(Seats.COMMANDER);
+        // the turret hatch belongs to the commander, then to the gunner; a man alone shows himself there as before
+        net.minecraft.world.entity.Entity up = top == null ? null : cmd != null ? cmd : gnr != null ? gnr : drv;
+        net.minecraft.world.entity.Entity down = low == null ? null : drv != null && drv != up ? drv : top == null ? (drv != null ? drv : gnr != null ? gnr : cmd) : null;
+        if (up != null && up == cmd && e.cupola()) s.lid = 1;
+        for (int k = 0; k < 2; k++) {
+            net.minecraft.world.entity.Entity who = k == 0 ? up : down;
+            ObjMesh.Part lid = k == 0 ? top : low;
+            float open = smooth(k == 0 ? s.lid : s.v[HATCH]);
+            if (who == null || lid == null || open <= 0.4f || who == mc.player && inside) continue;
             Vector3f c = lid.middle(), eye = new Vector3f(c).add(0, 0.55f - (1 - open) * 1.1f, 0);
-            Quaternionf q = s.onTurret ? new Quaternionf(s.q).rotateY(s.v[TURRET]) : s.q;                     // he turns with the turret
-            s.chief = Crew.one(on.get(0), q, eye, 0, 0.86f, "tank", open > 0.9f ? new Vector3f(c).add(0.27f, 0.07f, -0.24f) : null, open > 0.9f ? new Vector3f(c).add(-0.27f, 0.07f, -0.24f) : null, null, false, false, true, pt);
+            Quaternionf q = k == 0 ? new Quaternionf(s.q).rotateY(s.v[TURRET]) : s.q;                           // he turns with the turret
+            Crew.Rider r = Crew.one(who, q, eye, 0, 0.86f, "tank", open > 0.9f ? new Vector3f(c).add(0.27f, 0.07f, -0.24f) : null, open > 0.9f ? new Vector3f(c).add(-0.27f, 0.07f, -0.24f) : null, null, false, false, true, pt);
+            if (k == 0) s.chief = r; else s.mechanic = r;
         }
-        for (int i = 1; i < on.size(); i++) {
-            Crew.Rider r = Crew.one(on.get(i), s.q, stand(e, i), 0, 0.88f, null, null, null, null, false, false, false, pt);
+        for (var p : on) {
+            int seat = seats.of(p);
+            if (seats.role(seat) != Seats.RIDER || p == mc.player && inside) continue;
+            Crew.Rider r = Crew.one(p, s.q, stand(e, seat - e.crew() + 1), 0, 0.88f, null, null, null, null, false, false, false, pt);
             if (r != null) s.squad.add(r);
         }
     }
@@ -146,9 +165,9 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         if (mesh.get("hullhatch") != null) { ps.pushPose(); turn(ps, "hullhatch", 1, 0, 0, 1.9f * smooth(v[HATCH])); draw(ps, out, rt, "hullhatch", light); ps.popPose(); }
 
         Crew.draw(s.squad, ps, out, cam);
-        if (s.chief != null && !s.onTurret) Crew.draw(List.of(s.chief), ps, out, cam);
+        if (s.mechanic != null) Crew.draw(List.of(s.mechanic), ps, out, cam);
         turn(ps, "turret", 0, 1, 0, v[TURRET]);
-        if (s.chief != null && s.onTurret) Crew.draw(List.of(s.chief), ps, out, cam);
+        if (s.chief != null) Crew.draw(List.of(s.chief), ps, out, cam);
         if (mesh.get("emp") != null) {                                      // emitters glow by the charge, the mast rises as the pulse gets ready
             float full = Mth.clamp(v[RaskolEntity.CHARGES] / RaskolEntity.MAX_CHARGES, 0, 1), up = smooth(1 - v[RaskolEntity.EMP_CD] / (float) RaskolEntity.EMP_TIME);
             glow(ps, out, rt, "glow", 0.25f + 0.75f * full);
@@ -170,8 +189,8 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         }
         draw(ps, out, rt, "turret", light);
         glow(ps, out, rt, "lamps", lit);
-        ps.pushPose(); turn(ps, "hatch", 1, 0, 0, -1.9f * smooth(v[HATCH]) * -1f); draw(ps, out, rt, "hatch", light); ps.popPose();
-        ps.pushPose(); turn(ps, "rws", 1, 0, 0, Math.max(0, v[GUN])); draw(ps, out, rt, "rws", light); ps.popPose();
+        ps.pushPose(); turn(ps, "hatch", 1, 0, 0, -1.9f * smooth(s.lid) * -1f); draw(ps, out, rt, "hatch", light); ps.popPose();
+        ps.pushPose(); turn(ps, "rws", 0, 1, 0, v[CMD_AZ]); turn(ps, "rws", 1, 0, 0, v[CMD_EL]); draw(ps, out, rt, "rws", light); ps.popPose();
         draw(ps, out, rt, "pano", light);
         turn(ps, "gun", 1, 0, 0, v[GUN]);
         draw(ps, out, rt, "gun", light);

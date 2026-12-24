@@ -7,6 +7,7 @@ import com.monolith.f35b.entity.Jam;
 import com.monolith.f35b.entity.MonolithVehicle;
 import com.monolith.f35b.entity.Posts;
 import com.monolith.f35b.entity.Sides;
+import com.monolith.f35b.entity.Seats;
 import com.monolith.f35b.entity.ShellEntity;
 import com.monolith.f35b.net.ModNetwork;
 import com.monolith.f35b.physics.HeliModel;
@@ -78,49 +79,58 @@ public final class HeliClient {
         UseEntityCallback.EVENT.register((p, w, h, e, r) -> p.getVehicle() instanceof HeliEntity ? InteractionResult.FAIL : InteractionResult.PASS);
     }
 
+    /** What I do in it: fly it, work its weapons, or both when I am alone. */
+    public static boolean flies, guns;
+
     private static void tick(Minecraft mc) {
-        HeliEntity t = mc.player != null && mc.player.getVehicle() instanceof HeliEntity k && k.getControllingPassenger() == mc.player ? k : null;
-        if (t != heli) {
+        HeliEntity t = mc.player != null && mc.player.getVehicle() instanceof HeliEntity k ? k : null;
+        boolean f = t != null && t.getControllingPassenger() == mc.player, g = t != null && t.seats().acts(Seats.GUNNER) == mc.player;
+        if (!f && !g) t = null;                                                    // in the cabin there is nothing to work
+        if (t != heli || f != flies || g != guns) {
+            boolean fresh = t != heli;
             if (heli != null) {
                 heli.locallyControlled = false;
-                heli.eye = 0;
+                heli.eye = 0; heli.viewer = null;
                 if (Sight.zoomed) mc.options.setCameraType(before);
                 Sight.zoomed = false;
             }
-            heli = t;
+            heli = t; flies = f; guns = g;
             target = null; lock = 0; incoming = false; CONTACTS.clear();
             if (t == null) return;
-            t.locallyControlled = true;
-            seated = exitHeld = wait = 0; leaving = manual = false; engine = t.st.engine > 0.5; weapon = t.weapon;
-            mc.player.setYRot(t.st.q.mcYaw());
-            mc.player.setXRot(4);
+            t.locallyControlled = f;
+            t.viewer = mc.player;
+            if (fresh) { seated = exitHeld = 0; manual = false; }
+            wait = 0; leaving = false; engine = t.st.engine > 0.5; weapon = Math.max(0, Math.min(2, t.weapon));
+            if (fresh) { mc.player.setYRot(t.st.q.mcYaw()); mc.player.setXRot(4); }
         }
         if (t == null || mc.isPaused()) return;
         seated++;
         Options o = mc.options;
         boolean hands = mc.screen == null;
-        while (KeyBinds.ENGINE.consumeClick()) startStop(t, !engine);
+        while (KeyBinds.ENGINE.consumeClick()) if (flies) startStop(t, !engine);
         while (KeyBinds.HUD.consumeClick()) F35BClient.showHud = !F35BClient.showHud;
-        while (KeyBinds.AFTERBURNER.consumeClick()) { weapon = (weapon + 1) % 3; sound(t, MonolithF35B.SND_SERVO, 0.3f, 1.5f); }
-        while (KeyBinds.VTOL.consumeClick()) if (!t.st.onGround) manual = !manual;
+        while (KeyBinds.AFTERBURNER.consumeClick()) if (guns) { weapon = (weapon + 1) % 3; sound(t, MonolithF35B.SND_SERVO, 0.3f, 1.5f); }
+        while (KeyBinds.VTOL.consumeClick()) if (flies && !t.st.onGround) manual = !manual;
         while (KeyBinds.BRAKE.consumeClick()) if (t.flares > 0) send(t, FLARE);
-        while (KeyBinds.GEAR.consumeClick()) if (t.spec().troops > 0) send(t, ORDER);
+        while (KeyBinds.GEAR.consumeClick()) if (flies && t.spec().troops > 0) send(t, ORDER);
         if (t.st.onGround) manual = false;
 
-        var c = t.in;
-        c.fwd = hands ? axis(o.keyUp, o.keyDown) : 0;
-        c.side = hands ? axis(o.keyRight, o.keyLeft) : 0;
-        c.up = hands ? axis(KeyBinds.UP, KeyBinds.DOWN) : 0;
-        c.yaw = manual && hands ? axis(KeyBinds.YAW_LEFT, KeyBinds.YAW_RIGHT) : 0;
-        c.manual = manual;
-        if (c.up > 0 && !engine && seated > 15) startStop(t, true);
         boolean jam = Jam.on(t);
-        if (jam) c.up = 0;
-        c.engineOn = engine && !jam;
-        // hold Alt to look around without turning the machine
-        if (!KeyBinds.COAX.isDown()) c.heading = Math.PI - Math.toRadians(mc.player.getYRot());
-        double agl = t.getY() - t.spec().cg - t.ground(t.getX(), t.getZ());
-        c.gearUp = t.spec().retracts && agl > 12 && t.st.vel.len() > 10 || c.gearUp && agl > 7;
+        if (flies) {
+            var c = t.in;
+            c.fwd = hands ? axis(o.keyUp, o.keyDown) : 0;
+            c.side = hands ? axis(o.keyRight, o.keyLeft) : 0;
+            c.up = hands ? axis(KeyBinds.UP, KeyBinds.DOWN) : 0;
+            c.yaw = manual && hands ? axis(KeyBinds.YAW_LEFT, KeyBinds.YAW_RIGHT) : 0;
+            c.manual = manual;
+            if (c.up > 0 && !engine && seated > 15) startStop(t, true);
+            if (jam) c.up = 0;
+            c.engineOn = engine && !jam;
+            // hold Alt to look around without turning the machine
+            if (!KeyBinds.COAX.isDown()) c.heading = Math.PI - Math.toRadians(mc.player.getYRot());
+            double agl = t.getY() - t.spec().cg - t.ground(t.getX(), t.getZ());
+            c.gearUp = t.spec().retracts && agl > 12 && t.st.vel.len() > 10 || c.gearUp && agl > 7;
+        }
 
         boolean aim = hands && o.keyUse.isDown() && seated > 10;
         if (aim != Sight.zoomed) {
@@ -129,36 +139,67 @@ public final class HeliClient {
         }
         Sight.tick(aim);
         int seat = aim ? 2 : o.getCameraType().isFirstPerson() ? 0 : 1;
-        if (seat != t.eye) { t.eye = seat; if (seated > 12) Sight.keepOn(mc.player, lookAt, t.eyeAt()); }
-        t.weapon = weapon;
-
-        seek(mc, t, jam);
+        if (seat != t.eye) { t.eye = seat; if (seated > 12) Sight.keepOn(mc.player, lookAt, flies ? t.eyeAt() : new V3(mc.player.getX(), mc.player.getEyeY(), mc.player.getZ())); }
+        if (guns) { t.weapon = weapon; seek(mc, t, jam); } else { target = null; lock = 0; }
         if (t.tickCount % 3 == 0) watch(mc, t);
         if (incoming && t.tickCount % 5 == 0) sound(t, MonolithF35B.SND_LOCK, 0.7f, 1.7f);
-        t.bay = Math.max(0, Math.min(1, t.bay + (t.spec().bays && weapon > 0 && !t.st.onGround ? 0.09 : -0.07)));
+        if (flies) t.bay = Math.max(0, Math.min(1, t.bay + (t.spec().bays && t.weapon > 0 && !t.st.onGround ? 0.09 : -0.07)));
 
         if (wait > 0) wait--;
-        boolean trigger = !jam && hands && o.keyAttack.isDown() && seated > 10 && t.ammo[weapon] > 0;
-        t.vis[GUNFIRE] = trigger && weapon == 0 ? 1 : 0;
+        boolean trigger = guns && !jam && hands && o.keyAttack.isDown() && seated > 10 && t.ammo[weapon] > 0;
+        if (flies && guns) t.vis[GUNFIRE] = trigger && weapon == 0 ? 1 : 0;
         if (trigger && weapon > 0 && wait == 0 && !t.st.onGround) {
             int kind = t.spec().kinds[weapon];
             boolean held = target != null && lock >= 1;
             if ((kind != ShellEntity.SAM || held) && (!t.spec().bays || t.bay > 0.95) && (kind != ShellEntity.JAVELIN || held || spot != null && target == null)) {
                 wait = kind == ShellEntity.ROCKET ? 2 : kind == ShellEntity.ATGM ? 26 : 12;
-                t.shots++;
+                if (flies) t.shots++;
                 Vec3 s = spot == null ? lookAt : spot;
                 ClientPlayNetworking.send(new ModNetwork.HeliFire(t.getId(), weapon, held ? target.getId() : -1, s.x, s.y, s.z));
                 if (held) lock = 0.4f;                                       // the next one has to look for itself
             }
         }
+        if (guns && !flies) {                                                 // my sight in somebody else's machine: the server is told where it looks
+            Vec3 at = sight(t, mc.player);
+            ClientPlayNetworking.send(new ModNetwork.CrewAim(t.getId(), Seats.GUN, at.x, at.y, at.z,
+                    Seats.LIVE | (trigger && weapon == 0 ? Seats.FIRE : 0) | (Sight.zoomed ? Seats.SIGHT : 0) | weapon << 8));
+        }
 
-        boolean stopped = t.st.onGround && t.st.vel.len() < 0.8;
-        if (o.keyShift.isDown() && stopped && seated > 30) { leaving = true; engine = false; }
-        if (!stopped) leaving = false;
-        t.hatchWanted = leaving || seated < 14;
         exitHeld = o.keyShift.isDown() ? exitHeld + 1 : 0;
-        if (exitHeld == 60) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), true));
-        else if (leaving && t.hatch > 0.92) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), false));
+        if (flies) {
+            boolean stopped = t.st.onGround && t.st.vel.len() < 0.8;
+            if (o.keyShift.isDown() && stopped && seated > 30) { leaving = true; engine = false; }
+            if (!stopped) leaving = false;
+            t.hatchWanted = leaving || seated < 14;
+            if (exitHeld == 60) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), true));
+            else if (leaving && t.hatch > 0.92) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), false));
+        } else if (seated > 30) {
+            if (exitHeld == 12) ClientPlayNetworking.send(new ModNetwork.CrewSeat(t.getId(), -2));
+            else if (exitHeld == 60) ClientPlayNetworking.send(new ModNetwork.LeaveJet(t.getId(), true));
+        }
+    }
+
+    /** What is under the crosshair, and where the chosen weapon would land if it were let go now. */
+    private static Vec3 sight(HeliEntity t, net.minecraft.world.entity.player.Player p) {
+        Vec3 eye = p.getEyePosition(), look = p.getViewVector(1f), far = eye.add(look.scale(400));
+        ShellEntity.Hit h = ShellEntity.trace(t.level(), p, eye.add(look.scale(t.eye == 0 ? 4 : 1)), far, t);
+        Vec3 at = h == null ? far : h.at();
+        range = h == null ? -1 : at.distanceTo(eye);
+        lookAt = at;
+        spot = h == null ? null : at;
+        if (h != null && range < 15) at = eye.add(look.scale(15));
+        HeliModel.Spec k = t.spec();
+        boolean dumb = weapon < 2 && k.kinds[weapon] != ShellEntity.SAM;
+        V3 o = weapon == 0 ? HeliModel.at(t.st, k.gun) : weapon == 1 ? HeliModel.at(t.st, 0, k.rockets[0].y, k.rockets[0].z) : t.sightOrigin();
+        V3 d = new V3(at.x - o.x, at.y - o.y, at.z - o.z), dir = t.solve(at, weapon);
+        double fall = !dumb ? 0 : weapon == 0 ? 1 : 0.35, time = d.len() / ShellEntity.SPEED[k.kinds[weapon]];
+        double[] arc = weapon == 0 ? k.gunArc : k.podArc;
+        V3 b = HeliModel.limited(t.st, dir, arc[0], arc[1], arc[2]);
+        inArc = !dumb ? dir.dot(t.st.q.forward()) > 0.75 : b.dot(dir) > 0.9999;       // a missile turns onto the beam by itself
+        V3 m = o.add((!dumb ? dir : b).mul(d.len()));
+        if (dumb) m = m.add(t.st.vel.mul(time)).add(new V3(0, -0.5 * 9.81 * fall * time * time, 0));
+        hitMark = new Vec3(m.x, m.y, m.z);
+        return at;
     }
 
     private static void send(HeliEntity t, int what) { ClientPlayNetworking.send(new ModNetwork.HeliFire(t.getId(), what, -1, 0, 0, 0)); }
@@ -215,26 +256,7 @@ public final class HeliClient {
         var p = Minecraft.getInstance().player;
         if (p == null) return;
         t.simulate();
-        Vec3 eye = p.getEyePosition(), look = p.getViewVector(1f), far = eye.add(look.scale(400));
-        ShellEntity.Hit h = ShellEntity.trace(t.level(), p, eye.add(look.scale(t.eye == 0 ? 4 : 1)), far, t);
-        Vec3 at = h == null ? far : h.at();
-        range = h == null ? -1 : at.distanceTo(eye);
-        lookAt = at;
-        spot = h == null ? null : at;
-        if (h != null && range < 15) at = eye.add(look.scale(15));
-        HeliModel.Spec k = t.spec();
-        boolean dumb = weapon < 2 && k.kinds[weapon] != ShellEntity.SAM;
-        V3 o = weapon == 0 ? HeliModel.at(t.st, k.gun) : weapon == 1 ? HeliModel.at(t.st, 0, k.rockets[0].y, k.rockets[0].z) : t.sightOrigin();
-        V3 d = new V3(at.x - o.x, at.y - o.y, at.z - o.z);
-        double fall = !dumb ? 0 : weapon == 0 ? 1 : 0.35, time = d.len() / ShellEntity.SPEED[k.kinds[weapon]];
-        // the computer takes out the drop and the machine's own movement; the missile just rides the beam
-        t.aim = (!dumb ? d : d.sub(t.st.vel.mul(time)).add(new V3(0, 0.5 * 9.81 * fall * time * time, 0))).norm();
-        double[] arc = weapon == 0 ? k.gunArc : k.podArc;
-        V3 b = HeliModel.limited(t.st, t.aim, arc[0], arc[1], arc[2]);
-        inArc = !dumb ? t.aim.dot(t.st.q.forward()) > 0.75 : b.dot(t.aim) > 0.9999;       // a missile turns onto the beam by itself
-        V3 m = o.add((!dumb ? t.aim : b).mul(d.len()));
-        if (dumb) m = m.add(t.st.vel.mul(time)).add(new V3(0, -0.5 * 9.81 * fall * time * time, 0));
-        hitMark = new Vec3(m.x, m.y, m.z);
+        if (guns) t.aim = t.solve(sight(t, p), weapon);
         t.fillVis();
         ClientPlayNetworking.send(new ModNetwork.HeliState(t.getId(), t.getX(), t.getY(), t.getZ(),
                 (float) t.st.vel.x, (float) t.st.vel.y, (float) t.st.vel.z, t.vis.clone()));
@@ -310,7 +332,7 @@ public final class HeliClient {
 
     private static double axis(KeyMapping a, KeyMapping b) { return (a.isDown() ? 1 : 0) - (b.isDown() ? 1 : 0); }
     public static boolean engineOn() { return engine; }
-    public static int weapon() { return weapon; }
+    public static int weapon() { return guns || heli == null ? weapon : Math.max(0, Math.min(2, heli.weapon)); }
 
     private HeliClient() { }
 }

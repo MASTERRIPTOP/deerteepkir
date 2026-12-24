@@ -497,7 +497,39 @@ public final class ModNetwork {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** To the next free seat of the vehicle I sit in (seat < 0), or out of it from a seat without controls. */
+    public record CrewSeat(int id, int seat) implements CustomPacketPayload {
+        public static final Type<CrewSeat> TYPE = new Type<>(MonolithF35B.id("crew_seat"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, CrewSeat> CODEC =
+                StreamCodec.of((b, p) -> { b.writeVarInt(p.id); b.writeVarInt(p.seat + 2); }, b -> new CrewSeat(b.readVarInt(), b.readVarInt() - 2));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Somebody other than the driver works a station: the spot under his crosshair, what he holds down and the weapon he has chosen. */
+    public record CrewAim(int id, int station, double x, double y, double z, int bits) implements CustomPacketPayload {
+        public static final Type<CrewAim> TYPE = new Type<>(MonolithF35B.id("crew_aim"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, CrewAim> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarInt(p.id); b.writeVarInt(p.station); b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z); b.writeVarInt(p.bits); },
+                b -> new CrewAim(b.readVarInt(), b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readVarInt()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    private static void registerCrew() {
+        PayloadTypeRegistry.playC2S().register(CrewSeat.TYPE, CrewSeat.CODEC);
+        PayloadTypeRegistry.playC2S().register(CrewAim.TYPE, CrewAim.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(CrewSeat.TYPE, (p, ctx) -> {
+            if (!(ctx.player().getVehicle() instanceof com.monolith.f35b.entity.Seats.Host h) || ctx.player().getVehicle().getId() != p.id()) return;
+            if (p.seat() == -1) h.seats().next(ctx.player());
+            else if (p.seat() == -2) h.stepOut(ctx.player());
+        });
+        ServerPlayNetworking.registerGlobalReceiver(CrewAim.TYPE, (p, ctx) -> {
+            if (ctx.player().getVehicle() instanceof com.monolith.f35b.entity.Seats.Host h && ctx.player().getVehicle().getId() == p.id())
+                h.seats().report(ctx.player(), p.station(), p.x(), p.y(), p.z(), p.bits());
+        });
+    }
+
     private static void registerTank() {
+        registerCrew();
         PayloadTypeRegistry.playS2C().register(Shove.TYPE, Shove.CODEC);
         PayloadTypeRegistry.playC2S().register(Unhook.TYPE, Unhook.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Unhook.TYPE, (p, ctx) -> {
@@ -567,7 +599,7 @@ public final class ModNetwork {
             player.level().getChunkSource().move(player);
         });
         ServerPlayNetworking.registerGlobalReceiver(RigOrder.TYPE, (p, ctx) -> {
-            if (ctx.player().level().getEntity(p.id()) instanceof RigEntity t && t.getControllingPassenger() == ctx.player()) t.order(ctx.player(), p.what(), p.a(), p.b());
+            if (ctx.player().level().getEntity(p.id()) instanceof RigEntity t && t.seats().acts(com.monolith.f35b.entity.Seats.GUNNER) == ctx.player()) t.order(ctx.player(), p.what(), p.a(), p.b());
         });
         ServerPlayNetworking.registerGlobalReceiver(TruckState.TYPE, (p, ctx) -> {
             var player = ctx.player();
@@ -583,8 +615,8 @@ public final class ModNetwork {
         ServerPlayNetworking.registerGlobalReceiver(TruckOrder.TYPE, (p, ctx) -> {
             if (p.xz().length > 80) return;
             if (ctx.player().level().getEntity(p.id()) instanceof com.monolith.f35b.entity.MapFire m && ctx.player().getVehicle() == m) { m.mapFire(ctx.player(), p.xz()); return; }
-            if (ctx.player().level().getEntity(p.id()) instanceof com.monolith.f35b.entity.FleetTank f && f.getControllingPassenger() == ctx.player() && p.xz().length == 3) { f.mission(p.xz()[0], p.xz()[1], p.rounds() == 1, p.xz()[2]); return; }
-            if (!(ctx.player().level().getEntity(p.id()) instanceof TruckEntity t) || t.getControllingPassenger() != ctx.player()) return;
+            if (ctx.player().level().getEntity(p.id()) instanceof com.monolith.f35b.entity.FleetTank f && f.seats().acts(com.monolith.f35b.entity.Seats.GUNNER) == ctx.player() && p.xz().length == 3) { f.mission(p.xz()[0], p.xz()[1], p.rounds() == 1, p.xz()[2]); return; }
+            if (!(ctx.player().level().getEntity(p.id()) instanceof TruckEntity t) || t.seats().acts(com.monolith.f35b.entity.Seats.GUNNER) != ctx.player()) return;
             if (p.rounds() < 0) t.swapPod(-1 - p.rounds()); else t.order(p.xz(), Math.min(6, p.rounds()));
         });
         PayloadTypeRegistry.playC2S().register(HeliState.TYPE, HeliState.CODEC);
@@ -639,24 +671,25 @@ public final class ModNetwork {
             if (ctx.player().level().getEntity(p.id()) instanceof com.monolith.f35b.entity.ShipEntity s && Double.isFinite(p.x() + p.y() + p.z())) { s.order(ctx.player(), p.what(), p.target(), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z())); return; }
             if (!(ctx.player().level().getEntity(p.id()) instanceof LunEntity t) || !Double.isFinite(p.x() + p.y() + p.z())) return;
             if (p.what() == LunEntity.BOARD) t.board(ctx.player());
-            else if (t.getControllingPassenger() == ctx.player()) t.launch(p.target() < 0 ? null : ctx.player().level().getEntity(p.target()), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z()));
+            else if (t.seats().acts(com.monolith.f35b.entity.Seats.GUNNER) == ctx.player()) t.launch(p.target() < 0 ? null : ctx.player().level().getEntity(p.target()), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z()));
         });
         PayloadTypeRegistry.playC2S().register(HeliFire.TYPE, HeliFire.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(HeliFire.TYPE, (p, ctx) -> {
-            if (!(ctx.player().level().getEntity(p.id()) instanceof HeliEntity h) || h.getControllingPassenger() != ctx.player() || !Double.isFinite(p.x() + p.y() + p.z())) return;
-            if (p.what() == HeliEntity.ORDER) { h.order(); return; }
+            if (!(ctx.player().level().getEntity(p.id()) instanceof HeliEntity h) || !h.hasPassenger(ctx.player()) || !Double.isFinite(p.x() + p.y() + p.z())) return;
+            boolean pilot = h.getControllingPassenger() == ctx.player(), guns = h.gunner() == ctx.player();
+            if (p.what() == HeliEntity.ORDER) { if (pilot) h.order(); return; }
             if (Jam.on(h)) return;
-            if (p.what() == HeliEntity.FLARE) h.flare();
-            else h.launch(p.what(), p.target() < 0 ? null : ctx.player().level().getEntity(p.target()), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z()));
+            if (p.what() == HeliEntity.FLARE) { if (pilot || guns) h.flare(); }
+            else if (guns) h.launch(p.what(), p.target() < 0 ? null : ctx.player().level().getEntity(p.target()), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z()));
         });
         ServerPlayNetworking.registerGlobalReceiver(TankFire.TYPE, (p, ctx) -> {
             if (ctx.player().getVehicle() != null && Jam.on(ctx.player().getVehicle())) return;
             if (ctx.player().level().getEntity(p.id()) instanceof AircraftEntity a) {
-                if (a.getControllingPassenger() == ctx.player()) a.release(ctx.player(), p.shell() & 15, (p.shell() >> 4) - 1);     // slot, target + 1
+                boolean flares = (p.shell() & 15) == AircraftEntity.FLARES;
+                if (a.seats().acts(com.monolith.f35b.entity.Seats.GUNNER) == ctx.player() || flares && a.getControllingPassenger() == ctx.player()) a.release(ctx.player(), p.shell() & 15, (p.shell() >> 4) - 1);     // slot, target + 1
                 return;
             }
-            if (!(ctx.player().level().getEntity(p.id()) instanceof TankEntity t) || t.getControllingPassenger() != ctx.player()) return;
-            t.trigger(p.shell());
+            if (ctx.player().level().getEntity(p.id()) instanceof TankEntity t && t.hasPassenger(ctx.player())) t.pull(ctx.player(), p.shell());
         });
     }
 

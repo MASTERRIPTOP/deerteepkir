@@ -35,7 +35,12 @@ import java.util.Set;
 import java.util.function.Consumer;
 
 /** The navy: numbers come from {@link Ship.Spec}, looked up by the name of the entity type. */
-public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFire, Ship.World {
+public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFire, Ship.World, Seats.Host {
+    private static final Seats.Sync CREW = Seats.ids(ShipEntity.class, 14);
+    private final Seats seats = new Seats(this, CREW);
+    private int[] roles;
+    /** Client: the one who watches here. */
+    public Entity viewer;
     public static final int QX = 0, QY = 1, QZ = 2, QW = 3, ENGINE = 4, THROTTLE = 5, TURN = 6, SPEED = 7, DEPTH = 8, AIR = 9, SINK = 10, DAMAGE = 11, AIM = 12, GUNFIRE = 15, ARM = 16, AMMO = 17, SHOTS = 20,
             RAMP = 21, GAZ = 22, GEL = 23, GUARD = 24, SILO = 25, AFLOAT = 26, YAWRATE = 27, COUNT = 28;
     /** Orders from the bridge. */
@@ -88,6 +93,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         for (int i = 0; i < COUNT; i++) b.define(SYNC[i], i == QW || i == GUARD ? 1f : i == AIM + 2 || i == SILO ? -1f : i >= AMMO && i < AMMO + 3 && i - AMMO < spec().arms.length ? (float) spec().arms[i - AMMO].max() : 0f);
+        Seats.define(b, CREW);
     }
 
     @Override
@@ -110,11 +116,31 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     // ================================================================ behaviour
     @Override public boolean isPickable() { return !isRemoved(); }
     @Override public boolean isPushable() { return false; }
-    @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() < spec().seats.length && st.sink == 0; }
+    @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() < seats.count() && st.sink == 0; }
+
+    // ===================================================================== crew
+    @Override public Seats seats() { return seats; }
+    /** The captain at the helm, the gunner with everything that shoots, and whoever else is aboard. */
+    @Override public int[] roles() { if (roles == null) roles = Seats.simple(Math.min(14, spec().seats.length), spec().arms.length > 0); return roles; }
+    @Override public String seatName(int seat) { return seat == 0 ? "captain" : seat == 1 && spec().arms.length > 0 ? "gunner" : "passenger"; }
+    @Override public boolean busy() { return st.vel.len() > 6; }
+    @Override public void stepOut(Player p) { if (seats.roleOf(p) != Seats.DRIVER && mayLeave(p)) p.stopRiding(); }
+    @Override protected void addPassenger(Entity p) { super.addPassenger(p); seats.board(p); }
+    @Override protected void removePassenger(Entity p) { seats.left(p); super.removePassenger(p); }
+    /** Whoever works the weapons. */
+    public LivingEntity gunner() { return seats.acts(Seats.GUNNER) instanceof LivingEntity le ? le : getControllingPassenger(); }
+    /** The gunner's hands, wherever the ship is steered from: his weapon, where it points, the trigger. */
+    public void crewInputs() {
+        V3 d = Jam.on(this) ? null : seats.dir(Seats.GUN);
+        if (seats.held(Seats.GUN, Seats.LIVE)) vis[ARM] = Math.max(0, Math.min(spec().arms.length - 1, seats.chosen(Seats.GUN)));
+        if (d != null) aim = d;
+        vis[GUNFIRE] = d != null && seats.held(Seats.GUN, Seats.FIRE) ? 1 : 0;
+    }
     @Override public boolean dismountsUnderwater() { return false; }
     @Override public boolean mayLeave() { return exitAllowed; }
-    @Override public boolean mayLeave(Entity who) { return who == getFirstPassenger() ? exitAllowed : st.depth < 1; }
-    @Override public LivingEntity getControllingPassenger() { return getFirstPassenger() instanceof LivingEntity le ? le : null; }
+    @Override public boolean mayLeave(Entity who) { return who == seats.at(Seats.DRIVER) ? exitAllowed : st.depth < 1; }
+    /** Only the captain steers it. */
+    @Override public LivingEntity getControllingPassenger() { return seats.at(Seats.DRIVER) instanceof LivingEntity le ? le : null; }
     @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 700 * 700; }
     public boolean isFlyingVehicle() { return true; }
     protected AABB makeBoundingBox(Vec3 at) {
@@ -149,7 +175,9 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     private void supply(int n, boolean big) { for (int i = 0; i < spec().arms.length; i++) if (big || spec().arms[i].what() != Ship.MAP && spec().arms[i].what() != Ship.TORPEDO) ammo[i] = Math.min(spec().arms[i].max(), ammo[i] + Math.max(1, spec().arms[i].max() / n)); }
 
     public void letOut(Player p, boolean force) {
-        if (getFirstPassenger() != p || !force && st.vel.len() > 4) return;
+        if (!hasPassenger(p)) return;
+        if (seats.at(Seats.DRIVER) != p) { if (force || mayLeave(p)) p.stopRiding(); return; }
+        if (!force && st.vel.len() > 4) return;
         exitAllowed = true;
         p.stopRiding();
     }
@@ -158,9 +186,10 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
 
     @Override
     protected void positionRider(Entity p, Entity.MoveFunction move) {
-        int i = getPassengers().indexOf(p);
-        if (i < 0) return;
-        V3 w = i == 0 ? eyeAt() : Ship.at(st, spec().seats[Math.min(i, spec().seats.length - 1)]);
+        int i = seats.of(p);
+        if (i < 0) { if (!hasPassenger(p)) return; i = spec().seats.length - 1; }
+        boolean me = level().isClientSide() && p == viewer;
+        V3 w = i == 0 ? (level().isClientSide() && viewer != null && !me ? Ship.at(st, spec().seats[0]) : eyeAt()) : me && eye == 1 ? eyeAt() : Ship.at(st, spec().seats[Math.min(i, spec().seats.length - 1)]);
         move.accept(p, w.x, w.y - p.getEyeHeight(), w.z);
     }
 
@@ -193,8 +222,11 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
             return;
         }
         ServerLevel sl = (ServerLevel) level();
+        seats.sweep();
+        Player gun = seats.remote(Seats.GUNNER);
         if (getControllingPassenger() == null) {
             in.throttle = in.turn = in.climb = 0; in.engineOn = false; in.brake = st.sink == 0; vis[GUNFIRE] = 0;
+            if (gun != null) restTicks = 0;
             if (spec().type == Ship.SUB && st.depth > 0 && st.sink == 0) st.depth = Math.max(0, st.depth - 0.05);      // nobody at the helm: it blows its tanks
             restTicks = st.vel.len() < 0.05 && st.engine == 0 && st.sink == 0 && st.depth == 0 ? restTicks + 1 : 0;
             if (restTicks < 60 || tickCount % 4 == 0) simulate();
@@ -318,7 +350,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
 
     public void order(Player by, int what, int target, Vec3 at) {
         if (what == BOARD) { board(by); return; }
-        if (by != getControllingPassenger() || st.sink > 0) return;
+        if (st.sink > 0 || by != (what == LAUNCH ? seats.acts(Seats.GUNNER) : seats.acts(Seats.GUNNER) == by && getControllingPassenger() == null ? by : getControllingPassenger())) return;
         if (what == RAMP_KEY) { if (spec().type == Ship.CUSHION && st.vel.len() < 3) { rampOpen = !rampOpen; playSound(MonolithF35B.SND_RAMP, 1.2f, 0.7f); } return; }
         if (what == GUARD_KEY) { guard = !guard; return; }
         Ship.Arm a = armed();
@@ -339,7 +371,8 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
         if (st.vel.len() < 1 && wantsAmmo() && !isUnderFire()) { if (++rearm % 200 == 0) supply(12, rearm % 1200 == 0); } else rearm = 0;
         Ship.Arm a = armed();
         int i = arm();
-        Player by = getControllingPassenger() instanceof Player p ? p : null;
+        if (seats.remote(Seats.GUNNER) != null) crewInputs();
+        Player by = gunner() instanceof Player p ? p : null;
         if (a != null && by != null && vis[GUNFIRE] > 0.5f && !jam && ammo[i] > 0 && wait[i] == 0 && st.depth < 2 && (a.what() == Ship.GUN || a.what() == Ship.SALVO)) {
             boolean shot = false;
             for (int k = 0; k < a.turrets().length; k++) {
@@ -395,7 +428,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
                 taken.put(next.getId(), tickCount + (next instanceof ShellEntity ? 22 : 60));
                 V3 o = Ship.at(st, spec().turrets[1].at().add(new V3(0, 0.8, 0)));
                 Vec3 to = next.position();
-                ShellEntity.sam(sl, this, getControllingPassenger(), o, new V3(to.x - o.x, to.y - o.y + 6, to.z - o.z).norm(), next, ShellEntity.TAMIR);
+                ShellEntity.sam(sl, this, gunner(), o, new V3(to.x - o.x, to.y - o.y + 6, to.z - o.z).norm(), next, ShellEntity.TAMIR);
                 sl.playSound(null, o.x, o.y, o.z, MonolithF35B.SND_ATGM, SoundSource.NEUTRAL, 1.2f, 1f);
             }
         }
@@ -445,7 +478,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     @Override public V3 mapNose() { return st.q.forward(); }
     @Override public String mapAmmo() { return "w_kalibr"; }
     @Override public void mapFire(Player by, int[] xz) {
-        if (!mapReady() || by != getControllingPassenger()) return;
+        if (!mapReady() || by != seats.acts(Seats.GUNNER)) return;
         orders.clear(); ordered = by;
         for (int i = 0; i + 1 < xz.length && orders.size() < mapRounds(); i += 2) {
             double d = Math.hypot(xz[i] - getX(), xz[i + 1] - getZ());

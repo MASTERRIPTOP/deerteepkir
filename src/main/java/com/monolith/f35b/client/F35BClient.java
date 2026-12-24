@@ -3,6 +3,7 @@ package com.monolith.f35b.client;
 import com.monolith.f35b.MonolithF35B;
 import com.monolith.f35b.client.mesh.MeshRenderer;
 import com.monolith.f35b.entity.AircraftEntity;
+import com.monolith.f35b.entity.Seats;
 import com.monolith.f35b.net.ModNetwork;
 import com.monolith.f35b.physics.V3;
 import net.fabricmc.api.ClientModInitializer;
@@ -22,6 +23,8 @@ public class F35BClient implements ClientModInitializer {
 
     /** The jet this player is flying, or null. Camera, HUD and sounds all look here. */
     public static AircraftEntity localJet;
+    /** What I may do in it: fly it, work its weapons. */
+    public static boolean flies, guns;
     public static boolean mouseAim, showHud = true;
     /** Where the player was looking when he strapped in; head movement is measured from it. */
     public static float headBase;
@@ -41,6 +44,7 @@ public class F35BClient implements ClientModInitializer {
         for (var k : com.monolith.f35b.entity.JetKind.ALL.values()) EntityRendererRegistry.register(MonolithF35B.JETS.get(k.id), ctx -> new MeshRenderer(ctx, k.id, k.cg));
         JetArmsClient.init();
         JetHud.register();
+        CrewClient.init();
         TankClient.init();
         HeliClient.init();
         LunClient.init();
@@ -69,13 +73,23 @@ public class F35BClient implements ClientModInitializer {
     /** Before the world ticks: read the controls. The jet itself flies in its own entity tick. */
     private static void tick(Minecraft mc) {
         AircraftEntity jet = mc.player != null && mc.player.getVehicle() instanceof AircraftEntity j
-                && j.getControllingPassenger() == mc.player ? j : null;
+                && (j.getControllingPassenger() == mc.player || j.seats().acts(Seats.GUNNER) == mc.player) ? j : null;
+        boolean fl = jet != null && jet.getControllingPassenger() == mc.player, gu = jet != null && jet.seats().acts(Seats.GUNNER) == mc.player;
+        if (jet == localJet && jet != null && (fl != flies || gu != guns)) {      // the same machine, another job: the hands stay where they are
+            if (fl && !flies) {                                                   // I sit down at the controls of a machine that is already somewhere
+                throttle = jet.st.onGround ? 0 : clamp(jet.st.n1, 0, 1); stickP = stickR = stickY = 0; vtol = false; afterburner = false; leaving = false; limiterOff = false;
+                brake = jet.st.onGround; gearUp = jet.st.gear < 0.5; engine = jet.st.engine > 0.5; seated = 0; exitHeld = 0;
+            }
+            flies = fl; guns = gu;
+            jet.locallyControlled = fl;
+            JetArmsClient.leave(mc); JetArmsClient.enter();
+        }
         if (jet != localJet) {
             if (localJet != null) { localJet.locallyControlled = false; JetArmsClient.leave(mc); }
-            localJet = jet;
+            localJet = jet; flies = fl; guns = gu;
             if (jet == null) return;
-            jet.locallyControlled = true;               // take over exactly what is there
-            AutoClient.adopt(jet);
+            jet.locallyControlled = fl;               // take over exactly what is there
+            if (fl) AutoClient.adopt(jet);
             throttle = 0; stickP = stickR = stickY = 0; seated = 0; exitHeld = 0;
             vtol = false; afterburner = false; leaving = false; limiterOff = false;
             brake = true; gearUp = jet.st.gear < 0.5; engine = jet.st.engine > 0.5;
@@ -86,6 +100,7 @@ public class F35BClient implements ClientModInitializer {
         if (jet == null || mc.isPaused()) return;
         seated++;
         Options o = mc.options;
+        if (!flies) { officer(mc, jet, o); return; }
 
         while (KeyBinds.ENGINE.consumeClick()) {
             engine = !engine;
@@ -141,7 +156,16 @@ public class F35BClient implements ClientModInitializer {
             jet.headY = (float) clamp(Math.toDegrees(Math.atan2(look.x, -look.z)), -82, 82); jet.headX = (float) clamp(-Math.toDegrees(Math.asin(clamp(look.y, -1, 1))), -65, 58);
         } else { jet.headY = net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot() - headBase), -82, 82); jet.headX = net.minecraft.util.Mth.clamp(mc.player.getXRot(), -65, 58); }
         if (AutoClient.tick(mc, jet, seated)) { stickP = stickR = stickY = 0; afterburner = false; vtol = false; }
-        JetArmsClient.tick(mc, jet, seated);
+        if (guns) JetArmsClient.tick(mc, jet, seated);
+        else {                                                                   // the weapons officer has the stores: his doors, his choice
+            Seats crew = jet.seats();
+            while (KeyBinds.FLARES.consumeClick()) ClientPlayNetworking.send(new ModNetwork.TankFire(jet.getId(), AircraftEntity.FLARES));
+            if (!jet.st.onGround || jet.st.vel.len() > 4) JetArmsClient.ramp = false;
+            jet.vis[AircraftEntity.WEAPON] = Math.max(0, Math.min(2, crew.chosen(Seats.GUN)));
+            JetArmsClient.weapon = (int) jet.vis[AircraftEntity.WEAPON];                  // my sight shows what he has picked: I fly the run
+            jet.vis[AircraftEntity.GUNFIRE] = 0;
+            jet.ctl.baysOpen = crew.held(Seats.GUN, Seats.THIRD) || JetArmsClient.ramp;
+        }
         // parked in creative mode: the tanks fill up while the ground crew hangs new bombs
         if (jet.st.onGround && jet.st.vel.len() < 0.6 && mc.player.hasInfiniteMaterials()) jet.st.fuel = Math.min(jet.airframe().fuelMax, jet.st.fuel + jet.airframe().fuelMax * 0.01);
         // getting out: the sneak key stops being "vanish" and becomes "open up, then climb down"
@@ -155,6 +179,26 @@ public class F35BClient implements ClientModInitializer {
         exitHeld = o.keyShift.isDown() ? exitHeld + 1 : 0;
         if (exitHeld == 60) ClientPlayNetworking.send(new ModNetwork.LeaveJet(jet.getId(), true));    // 3 s: get out anywhere
         else if (leaving && jet.st.canopy > 0.92) ClientPlayNetworking.send(new ModNetwork.LeaveJet(jet.getId(), false));
+    }
+
+    /** The second seat: the stores, the sights and the map are mine, the flying is not. */
+    private static void officer(Minecraft mc, AircraftEntity jet, Options o) {
+        for (var k : new net.minecraft.client.KeyMapping[]{KeyBinds.ENGINE, KeyBinds.GEAR, KeyBinds.BRAKE, KeyBinds.AFTERBURNER, KeyBinds.MOUSE_AIM, KeyBinds.VTOL}) while (k.consumeClick()) { }
+        while (KeyBinds.HUD.consumeClick()) showHud = !showHud;
+        JetArmsClient.ramp = false;
+        // the instruments in front of me: nobody flies it on this side, so they are read off what the aircraft does
+        V3 v = new V3((jet.getX() - jet.xo) * 20, (jet.getY() - jet.yo) * 20, (jet.getZ() - jet.zo) * 20);
+        jet.st.pos = new V3(jet.getX(), jet.getY(), jet.getZ()); jet.st.vel = v; jet.st.tas = v.len(); jet.st.vsi = v.y;
+        jet.st.aglM = jet.getY() - jet.airframe().bellyClearance - mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(jet.getX()), (int) Math.floor(jet.getZ()));
+        throttle = clamp(jet.st.n1, 0, 1); engine = jet.st.engine > 0.5; afterburner = jet.ctl.afterburner;
+        JetArmsClient.tick(mc, jet, seated);
+        JetArmsClient.aim(jet);
+        ClientPlayNetworking.send(new ModNetwork.CrewAim(jet.getId(), Seats.GUN, jet.getX(), jet.getY(), jet.getZ(), Seats.LIVE | (jet.ctl.baysOpen ? Seats.THIRD : 0) | JetArmsClient.weapon << 8));
+        exitHeld = o.keyShift.isDown() ? exitHeld + 1 : 0;
+        if (seated > 30) {
+            if (exitHeld == 12) ClientPlayNetworking.send(new ModNetwork.CrewSeat(jet.getId(), -2));
+            else if (exitHeld == 60) ClientPlayNetworking.send(new ModNetwork.LeaveJet(jet.getId(), true));
+        }
     }
 
     /** Called from the entity tick of the jet we are flying. */

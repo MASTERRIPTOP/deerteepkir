@@ -22,6 +22,8 @@ public class RaskolEntity extends TankEntity {
     public static final int MAX_152AP = 18, MAX_152HE = 14, MAX_CHARGES = 4;
     /** Not shells: orders that come down the same wire as the trigger. */
     public static final int WAVE = 101, PULSE = 102;
+    /** The wave goes where the gun points. */
+    @Override protected boolean mayPull(net.minecraft.world.entity.player.Player by, int code) { return code == WAVE ? seats().acts(Seats.GUNNER) == by : super.mayPull(by, code); }
     public static final double CHARGE_TIME = 7, WAVE_TIME = 12, EMP_TIME = 45, WAVE_REACH = 13, EMP_REACH = 48, SHIELD = 7.5;
     public static final int EMP_TICKS = 160;
 
@@ -100,7 +102,7 @@ public class RaskolEntity extends TankEntity {
             Vec3 out = new Vec3(d.x, 0, d.z).normalize().scale(1.1 + 1.9 * k);
             e.setDeltaMovement(out.x, 0.45 + 0.5 * k, out.z);
             e.hurtMarked = true;                                          // tells a player's client to move
-            if (e instanceof LivingEntity) e.hurtServer(sl, sl.damageSources().explosion(this, getControllingPassenger()), (float) (4 + 10 * k));
+            if (e instanceof LivingEntity) e.hurtServer(sl, sl.damageSources().explosion(this, gunner()), (float) (4 + 10 * k));
         }
     }
 
@@ -151,7 +153,7 @@ public class RaskolEntity extends TankEntity {
             waveCd = Math.max(0, waveCd - 0.05);
             empCd = Math.max(0, empCd - 0.05);
             if (charges < MAX_CHARGES) { if ((chargeT += 0.05) >= CHARGE_TIME) { chargeT = 0; charges++; } } else chargeT = 0;
-            if (getControllingPassenger() != null && !Jam.on(this)) shield(sl);
+            if (isVehicle() && !Jam.on(this)) shield(sl);
         }
         super.tick();
     }

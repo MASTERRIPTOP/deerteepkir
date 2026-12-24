@@ -40,7 +40,7 @@ public class JetEntity extends AircraftEntity implements MapFire, Holder {
     @Override public String assetKey() { return kind().id; }
     @Override protected V3 eyeOffset() { return kind().seats[0]; }
     @Override public V3 seat(int i) { return kind().seats[Math.min(i, kind().seats.length - 1)]; }
-    @Override public int seats() { return kind().seats.length; }
+    @Override public int places() { return kind().seats.length; }
     @Override public JetArms.Slot[] arms() { return kind().arms; }
     @Override protected V3 core() { return kind().core; }
 
@@ -57,7 +57,7 @@ public class JetEntity extends AircraftEntity implements MapFire, Holder {
         }
         if (orders.isEmpty()) return;
         int i = mapSlot();
-        if (i < 0 || ordered == null || getControllingPassenger() != ordered || st.onGround || ammo[i] <= 0 || ++patience > 400) { orders.clear(); return; }
+        if (i < 0 || ordered == null || seats().acts(Seats.GUNNER) != ordered || st.onGround || ammo[i] <= 0 || ++patience > 400) { orders.clear(); return; }
         if (--gap > 0 || arms()[i].bay() && vis[BAY] < 0.7f) return;
         int[] at = orders.poll();
         launch((ServerLevel) level(), i, at[0] + 0.5, at[1] + 0.5);
@@ -95,7 +95,7 @@ public class JetEntity extends AircraftEntity implements MapFire, Holder {
     @Override
     public void mapFire(Player by, int[] xz) {
         int i = mapSlot();
-        if (i < 0 || by != getControllingPassenger() || st.onGround || Jam.on(this)) return;
+        if (i < 0 || by != seats().acts(Seats.GUNNER) || st.onGround || Jam.on(this)) return;
         orders.clear();
         for (int k = 0; k + 1 < xz.length && orders.size() < ammo[i]; k += 2) {
             double d = Math.hypot(xz[k] - getX(), xz[k + 1] - getZ());

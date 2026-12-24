@@ -35,7 +35,7 @@ public final class Doors {
     /** Where people sit, in the world, first the one who drives. */
     private static List<V3> seats(Heavy h) {
         List<V3> l = new ArrayList<>();
-        if (h instanceof AircraftEntity a) { V3 p = Matter.v(a.position()); for (int i = 0; i < a.seats(); i++) l.add(p.add(a.st.q.rot(a.seat(i)))); }
+        if (h instanceof AircraftEntity a) { V3 p = Matter.v(a.position()); for (int i = 0; i < a.places(); i++) l.add(p.add(a.st.q.rot(a.seat(i)))); }
         else if (h instanceof HeliEntity t) { l.add(HeliModel.at(t.st, t.spec().eye)); for (V3 s : t.spec().seats) l.add(HeliModel.at(t.st, s)); }
         else if (h instanceof ShipEntity t) for (V3 s : t.spec().seats) l.add(Ship.at(t.st, s));
         else if (h instanceof LunEntity t) for (int i = 0; i < 2; i++) l.add(EkranoModel.at(t.st, LunEntity.seat(i)));
@@ -77,15 +77,11 @@ public final class Doors {
         return new Act(FAR, (int) Math.ceil(near));
     }
     private static boolean free(Heavy h) {
+        if (h instanceof Seats.Host t) return !t.seats().full();
         int n = h.self().getPassengers().size();
         if (h.self().getFirstPassenger() instanceof SoldierEntity) n--;
-        if (h instanceof AircraftEntity a) return n < a.seats();
-        if (h instanceof HeliEntity t) return n < t.seatsLeft();
-        if (h instanceof ShipEntity t) return n < t.spec().seats.length;
-        if (h instanceof RigEntity t) return n <= t.spec.mates.length;
         if (h instanceof PickupEntity t) return h.self().getPassengers().size() < t.spec.seats.length;
-        if (h instanceof TruckEntity) return n <= 2;
-        return h instanceof TankEntity ? n < 1 : n < 4;
+        return n < 4;
     }
 
     /** Can be worked from outside: it stands, and nobody sits at the levers. */

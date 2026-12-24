@@ -33,12 +33,13 @@ import java.util.Arrays;
 import java.util.UUID;
 import java.util.function.Consumer;
 
-/** T-90M, and the base of everything else on tracks with a turret. The bridge between {@link TankModel} and the world; the gunner's client drives, everyone else watches. */
-public class TankEntity extends Entity implements MonolithVehicle, Heavy {
+/** T-90M, and the base of everything else on tracks with a turret. The bridge between {@link TankModel} and the world; the driver's client moves it, the rest of the crew send in what they do. */
+public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.Host {
     public static final int QX = 0, QY = 1, QZ = 2, QW = 3, TURRET = 4, GUN = 5, ENGINE = 6, RPM = 7, TRACK_L = 8, TRACK_R = 9,
             SPEED_L = 10, SPEED_R = 11, WHEEL = 12, HATCH = 24, SHOTS = 25, SHELL = 26, AMMO_AP = 27, AMMO_HE = 28,
             DAMAGE = 29, RECOIL = 30, MG = 31,
-            /* the Bradley only */ TOW_UP = 32, TOW = 33, SPARE = 34, RAMP = 35, TROOPS = 36, MISSILE = 37, OUT = 38, TOW_TIMER = 39, COUNT = 40;
+            /* the Bradley only */ TOW_UP = 32, TOW = 33, SPARE = 34, RAMP = 35, TROOPS = 36, MISSILE = 37, OUT = 38, TOW_TIMER = 39,
+            /* the commander's own gun: where it points against the turret, and whether it fires */ CMD_AZ = 40, CMD_EL = 41, CMD_FIRE = 42, COUNT = 43;
     public static final int MAX_AP = 22, MAX_HE = 21;
 
     @SuppressWarnings("unchecked")
@@ -46,6 +47,7 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy {
     static {
         for (int i = 0; i < COUNT; i++) SYNC[i] = SynchedEntityData.defineId(TankEntity.class, EntityDataSerializers.FLOAT);
     }
+    private static final Seats.Sync CREW = Seats.ids(TankEntity.class, 12);
 
     /** Set by the client. */
     public static Consumer<TankEntity> clientDrive, clientEffects;
@@ -63,6 +65,15 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy {
 
     private UUID boarding;
     private int hatchHold, restTicks;
+
+    private final Seats seats = new Seats(this, CREW);
+    private int[] roles;
+    /** The roof gun, turned against the turret; the server lays it. */
+    public double cmdAz, cmdEl;
+    public boolean cmdFire;
+    /** Client: who looks, and from which place. 0 the gunner's sight, 1 the driver's hatch, 2 the cupola, 3 the loader's hatch. */
+    public Entity viewer;
+    public int view;
 
     public TankEntity(EntityType<? extends TankEntity> type, Level level) {
         super(type, level);
@@ -95,6 +106,7 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy {
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         for (int i = 0; i < COUNT; i++) b.define(SYNC[i], i == QW ? 1f : i == AMMO_AP ? maxAp() : i == AMMO_HE ? maxHe() : 0f);
+        Seats.define(b, CREW);
     }
 
     @Override
@@ -119,10 +131,49 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy {
     // ================================================================ behaviour
     @Override public boolean isPickable() { return !isRemoved(); }
     @Override public boolean isPushable() { return false; }
-    @Override protected boolean canAddPassenger(Entity p) { return getPassengers().isEmpty(); }
+    @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() < seats.count(); }
     @Override public boolean dismountsUnderwater() { return false; }
     @Override public boolean mayLeave() { return exitAllowed; }
-    @Override public LivingEntity getControllingPassenger() { return getFirstPassenger() instanceof LivingEntity le ? le : null; }
+    @Override public boolean mayLeave(Entity who) { return exitAllowed || seats.roleOf(who) == Seats.RIDER; }
+    /** Only the driver moves it; a gunner alone in the turret leaves the hull to the server. */
+    @Override public LivingEntity getControllingPassenger() { return seats.at(Seats.DRIVER) instanceof LivingEntity le ? le : null; }
+
+    // ===================================================================== crew
+    /** Men who fight the vehicle: driver, gunner, commander, and a loader where the gun is fed by hand. */
+    public int crew() { return 3; }
+    /** Places for those who only ride. */
+    protected int riders() { return 0; }
+    @Override public Seats seats() { return seats; }
+    @Override public int[] roles() {
+        if (roles == null) {
+            int c = Math.max(1, Math.min(4, crew())), n = Math.min(12, c + riders());
+            int[] r = new int[n];
+            for (int i = 0; i < n; i++) r[i] = i < c ? i : Seats.RIDER;            // driver, gunner, commander, loader count 0 to 3
+            roles = r;
+        }
+        return roles;
+    }
+    @Override public boolean busy() { return st.vel.len() > 4; }
+    @Override public void stepOut(Player p) { if (seats.roleOf(p) != Seats.DRIVER) letOut(p, false); }
+    @Override protected void addPassenger(Entity p) { super.addPassenger(p); seats.board(p); }
+    /** What the one who has just got out was. */
+    protected int lastRole = -1;
+    @Override protected void removePassenger(Entity p) { lastRole = seats.roleOf(p); seats.left(p); super.removePassenger(p); }
+    /** Whoever lays the gun now, man or soldier. */
+    public LivingEntity gunner() { return seats.acts(Seats.GUNNER) instanceof LivingEntity le ? le : getControllingPassenger(); }
+    /** A loader's hands make the gun ready sooner. */
+    public double quick() { return seats.at(Seats.LOADER) instanceof Player ? 0.8 : 1; }
+    /** Name of the model, for whatever has to be looked up about it. */
+    public String model() { return EntityType.getKey(getType()).getPath(); }
+    /** Where the roof gun turns, in the model's frame; null if the vehicle has none. */
+    public V3 roofGun() { return Mounts.pivot(model(), "rws"); }
+    /** The commander has a gun of his own and somebody else lays the main one. */
+    public boolean cupola() { return roofGun() != null && seats.at(Seats.COMMANDER) instanceof Player c && seats.acts(Seats.GUNNER) != c; }
+    public V3 roofDir() {
+        Quat t = st.q.mul(Quat.axisAngle(new V3(0, 1, 0), st.turret + cmdAz));
+        return t.rot(new V3(0, Math.sin(cmdEl), -Math.cos(cmdEl)));
+    }
+    public V3 roofMuzzle() { V3 m = roofGun(); return m == null ? null : TankModel.onTurret(st, m.add(new V3(0, 0.12, 0))).add(roofDir().mul(1.1)); }
     public boolean isFlyingVehicle() { return true; }
 
     protected AABB makeBoundingBox(Vec3 at) {
@@ -141,14 +192,17 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy {
             return InteractionResult.SUCCESS;
         }
         relieve(player);
-        if (player.isSecondaryUseActive() || !getPassengers().isEmpty()) return InteractionResult.PASS;
-        if (!level().isClientSide()) boarding = player.getUUID();
+        if (player.isSecondaryUseActive() || player.getVehicle() == this || seats.full()) return InteractionResult.PASS;
+        if (!level().isClientSide()) {
+            if (getPassengers().isEmpty()) boarding = player.getUUID();          // the first one waits for the hatch
+            else { exitAllowed = false; player.startRiding(this); }             // the rest follow him in
+        }
         return InteractionResult.SUCCESS;
     }
 
     /** The soldier at the gun gives up his seat to the player he serves. */
     protected void relieve(Player p) {
-        if (level().isClientSide() || !(getFirstPassenger() instanceof SoldierEntity s) || !s.friend(p)) return;
+        if (level().isClientSide() || !(seats.in(0) instanceof SoldierEntity s) || !s.friend(p)) return;
         vis[MG] = 0;
         s.stopRiding();
     }
@@ -161,7 +215,7 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy {
         boolean explosive = type == ShellEntity.HE;
         if (reload > 0.3 || (explosive ? he : ap) <= 0) return;
         if (explosive) he--; else ap--;
-        reload = spec().reload;
+        reload = spec().reload * quick();
         ShellEntity.fire(this, explosive ? ShellEntity.HE : ShellEntity.AP);
     }
 
@@ -218,25 +272,62 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy {
     }
 
     public void letOut(Player p, boolean force) {
-        if (getFirstPassenger() != p || !force && st.vel.len() > 1.5) return;
+        if (!hasPassenger(p) || !force && st.vel.len() > 1.5) return;
         exitAllowed = true;
         hatchHold = 40;
         p.stopRiding();
+        exitAllowed = getPassengers().isEmpty();
     }
 
-    public V3 eyeAt() {
-        V3 p = TankModel.onTurret(st, outsideView ? spec().chase : spec().eye);
-        double k = Math.max(0, Math.min(1, (st.q.up().y - 0.25) / 0.45));                  // overturned: look from above the wreck, not from under the turf
-        return k >= 1 ? p : p.mul(k).add(st.pos.add(new V3(0, (outsideView ? spec().chase.y : spec().eye.y) - spec().cg + 0.5, 0)).mul(1 - k));
+    /** Where the one who watches on this client has his eyes. */
+    public V3 eyeAt() { return eyeFor(view, outsideView); }
+
+    /** @param place 0 the gunner's sight, 1 the driver's hatch, 2 the cupola, 3 the loader's hatch */
+    public V3 eyeFor(int place, boolean outside) {
+        TankModel.Spec k = spec();
+        V3 local = outside ? k.chase : place == 1 ? driverEye() : place == 2 ? cupolaEye() : place == 3 ? new V3(-k.eye.x, k.eye.y, k.eye.z + 0.45) : k.eye;
+        V3 p = place == 1 ? st.pos.add(st.q.rot(new V3(outside ? 0 : local.x, local.y - k.cg, outside ? 0 : local.z))) : TankModel.onTurret(st, local);
+        double up = Math.max(0, Math.min(1, (st.q.up().y - 0.25) / 0.45));                 // overturned: look from above the wreck, not from under the turf
+        return up >= 1 ? p : p.mul(up).add(st.pos.add(new V3(0, local.y - k.cg + 0.5, 0)).mul(1 - up));
+    }
+    /** Head out of the hatch in front of the turret. */
+    protected V3 driverEye() {
+        V3 h = Mounts.pivot(model(), "hullhatch");
+        TankModel.Spec k = spec();
+        return h != null ? new V3(h.x, h.y + 0.5, h.z) : new V3(0, k.hullHi.y + k.cg + 0.45, k.hullLo.z * 0.55);
+    }
+    /** Behind the roof gun, or in the turret hatch where there is none. */
+    protected V3 cupolaEye() {
+        V3 g = roofGun(), h = Mounts.pivot(model(), "hatch");
+        TankModel.Spec k = spec();
+        return g != null ? new V3(g.x, g.y + 0.34, g.z + 0.62) : h != null ? new V3(h.x, h.y + 0.5, h.z) : new V3(-k.eye.x, k.eye.y + 0.1, k.eye.z + 0.2);
+    }
+    /** Which of the eyes a passenger has. */
+    public int placeOf(Entity p) {
+        if (seats.acts(Seats.GUNNER) == p) return 0;
+        int r = seats.roleOf(p);
+        return r == Seats.DRIVER ? 1 : r == Seats.COMMANDER ? 2 : 3;
     }
 
-    /** The gunner looks through the roof sight; from outside the camera circles the turret. */
+    /** The gunner looks through the roof sight, the driver and the commander out of their hatches; from outside the camera circles the vehicle. */
     @Override
     protected void positionRider(Entity p, Entity.MoveFunction move) {
         if (!hasPassenger(p)) return;
-        V3 w = eyeAt();
+        V3 w = level().isClientSide() && p == viewer ? eyeAt() : eyeFor(placeOf(p), false);
         move.accept(p, w.x, w.y - p.getEyeHeight(), w.z);
     }
+
+    /** What the gun has to be given so that this shell lands on that spot. */
+    public V3 lay(Vec3 at, int shell) {
+        V3 trunnion = TankModel.onTurret(st, new V3(spec().turretX, spec().gunY, spec().gunZ));
+        V3 d = new V3(at.x - trunnion.x, at.y - trunnion.y, at.z - trunnion.z);
+        if (d.len() < 12) d = d.norm().mul(12);                                           // too close to converge on
+        shell = Math.max(0, Math.min(ShellEntity.SPEED.length - 1, shell));
+        double time = straight() ? 0 : d.len() / ShellEntity.SPEED[shell];
+        return d.sub(st.vel.mul(time)).add(new V3(0, 0.5 * 9.81 * ShellEntity.DROP[shell] * time * time, 0));
+    }
+    /** Its shot does not drop. */
+    protected boolean straight() { return false; }
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity p) {
@@ -267,19 +358,31 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy {
             }
             if (clientEffects != null) clientEffects.accept(this);
         } else {
+            seats.sweep();
+            Player gunner = seats.remote(Seats.GUNNER);
             if (getControllingPassenger() == null) {
                 boarding();
-                in.drive = in.turn = 0; in.brake = true; in.engineOn = false; in.aim = null;
-                vis[MG] = 0;
+                in.drive = in.turn = 0; in.brake = true; in.aim = null;
+                if (gunner == null) { in.engineOn = false; vis[MG] = 0; }
+                else {                                                                    // somebody sits at the gun and nobody drives: the turret is his, the hull stands
+                    in.engineOn = st.engine > 0.5 || in.engineOn;
+                    shell = seats.chosen(Seats.GUN);
+                    boolean live = seats.held(Seats.GUN, Seats.LIVE) && !Jam.on(this);
+                    in.aim = live ? lay(seats.spot(Seats.GUN), shell) : null;
+                    vis[MG] = live && seats.held(Seats.GUN, Seats.SECOND) ? 1 : 0;
+                    if (vis[MG] > 0.5f && tickCount % 2 == 0) ShellEntity.fire(this, mgKind());
+                }
                 // a parked tank on solid ground costs nothing
-                restTicks = st.vel.len() < 0.02 && st.omega.len() < 0.01 && st.recoil == 0 ? restTicks + 1 : 0;
+                restTicks = gunner == null && st.vel.len() < 0.02 && st.omega.len() < 0.01 && st.recoil == 0 ? restTicks + 1 : 0;
                 if (restTicks < 30 || tickCount % 20 == 0) simulate();
             } else if (getControllingPassenger() instanceof SoldierEntity s) {
                 serve((ServerLevel) level(), s);
                 simulate();
-            } else if (vis[MG] > 0.5f && tickCount % 2 == 0 && !Jam.on(this)) {
-                ShellEntity.fire(this, mgKind());
+            } else {
+                if (gunner != null) { shell = seats.chosen(Seats.GUN); vis[MG] = seats.held(Seats.GUN, Seats.SECOND) && !Jam.on(this) ? 1 : 0; }
+                if (vis[MG] > 0.5f && tickCount % 2 == 0 && !Jam.on(this)) ShellEntity.fire(this, mgKind());
             }
+            roof((ServerLevel) level());
             crush();
             fillVis();
             for (int i = 0; i < COUNT; i++) entityData.set(SYNC[i], vis[i]);
@@ -287,12 +390,58 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy {
         }
     }
 
+    /** The commander's gun follows his eyes; without him it looks where the big one looks. */
+    private void roof(ServerLevel sl) {
+        V3 mount = roofGun();
+        if (mount == null) return;
+        boolean own = cupola() && seats.held(Seats.CUPOLA, Seats.LIVE) && !Jam.on(this);
+        double az = 0, el = Math.max(0, st.gun);
+        if (own) {
+            V3 o = TankModel.onTurret(st, mount.add(new V3(0, 0.12, 0))), at = seats.aim(Seats.CUPOLA);
+            V3 d = new V3(at.x - o.x, at.y - o.y, at.z - o.z);
+            double t = d.len() / ShellEntity.SPEED[ShellEntity.HMG];
+            d = st.q.mul(Quat.axisAngle(new V3(0, 1, 0), st.turret)).inv(d.add(new V3(0, 0.5 * 9.81 * ShellEntity.DROP[ShellEntity.HMG] * t * t, 0)).norm());
+            az = Math.atan2(-d.x, -d.z); el = Math.max(Math.toRadians(-12), Math.min(Math.toRadians(62), Math.asin(Math.max(-1, Math.min(1, d.y)))));
+        }
+        double da = Math.atan2(Math.sin(az - cmdAz), Math.cos(az - cmdAz)), step = Math.toRadians(5);
+        cmdAz += Math.max(-step, Math.min(step, da)); cmdEl += Math.max(-step * 0.7, Math.min(step * 0.7, el - cmdEl));
+        if (cmdAz > Math.PI) cmdAz -= 2 * Math.PI; else if (cmdAz < -Math.PI) cmdAz += 2 * Math.PI;
+        cmdFire = own && seats.held(Seats.CUPOLA, Seats.FIRE) && Math.abs(da) < 0.12;
+        if (cmdFire && tickCount % 2 == 0) {
+            V3 d = roofDir().add(new V3(sl.random.nextGaussian(), sl.random.nextGaussian(), sl.random.nextGaussian()).mul(0.003)).norm();
+            ShellEntity.launch(sl, this, roofMuzzle(), d, ShellEntity.HMG, st.vel);
+        }
+    }
+
+    /** Server: the trigger of whoever lays the gun. With a driver at his own controls the hull is his, and he hears of the shot through the ammunition count. */
+    public void pull(Player by, int code) {
+        if (!mayPull(by, code)) return;
+        double was = reload; int had = ap + he;
+        trigger(code);
+        if (code < 100 && (reload > was + 1e-6 || ap + he < had)) shotBy(by);
+    }
+    /** Server: a shot that did not come from the driver's own hand. Everybody sees the flash from here; the driver's side adds the recoil to the hull it moves. */
+    protected void shotBy(Player by) {
+        if (getControllingPassenger() == by) return;
+        shots++;
+        if (!(getControllingPassenger() instanceof Player)) TankModel.fire(st);
+    }
+    /** Shells belong to the gunner, everything else the vehicle can do to the commander; an empty chair is covered by the man below. */
+    protected boolean mayPull(Player by, int code) { return seats.acts(code < 100 ? Seats.GUNNER : Seats.COMMANDER) == by; }
+
     protected float synced(int i) { return entityData.get(SYNC[i]); }
     /** What the server decides, even for the client that drives. */
     protected void fromServer() {
         ap = Math.round(synced(AMMO_AP));
         he = Math.round(synced(AMMO_HE));
         damage = synced(DAMAGE);
+        cmdAz = synced(CMD_AZ); cmdEl = synced(CMD_EL); cmdFire = synced(CMD_FIRE) > 0.5f;
+        if (seats.remote(Seats.GUNNER) != null) {                                         // another man's shot: the hull that I move has to feel it
+            vis[MG] = synced(MG); shell = Math.round(synced(SHELL));
+            int n = Math.round(synced(SHOTS));
+            if (n > shots && tickCount > 20) { TankModel.fire(st); reload = fired() * quick(); }
+            shots = n;
+        }
     }
 
     public void simulate() {
@@ -303,7 +452,7 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy {
         if (anchored()) { in.drive = in.turn = 0; in.brake = true; }
         Solid g = solid.begin(this::groundAt);
         if (solid.stalled()) { in.engineOn = false; in.drive = in.turn = 0; }                    // water in the engine
-        in.free = solid.roped() && getControllingPassenger() == null;                             // on a rope, out of gear
+        in.free = solid.roped() && !isVehicle();                             // on a rope, out of gear
         if (in.free) in.brake = false;
         for (int i = 0; i < 4; i++) { TankModel.step(st, in, 0.0125, g); solid.step(0.0125, i); }
         if (!st.finite()) { st.vel = V3.ZERO; st.omega = V3.ZERO; st.q = Quat.ID; st.pos = new V3(getX(), getY(), getZ()); }
@@ -326,6 +475,7 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy {
         for (int i = 0; i < 12; i++) v[WHEEL + i] = (float) st.wheel[i];
         v[HATCH] = (float) hatch; v[SHOTS] = shots; v[SHELL] = shell; v[RECOIL] = (float) st.recoil;
         v[AMMO_AP] = ap; v[AMMO_HE] = he; v[DAMAGE] = (float) damage;
+        v[CMD_AZ] = (float) cmdAz; v[CMD_EL] = (float) cmdEl; v[CMD_FIRE] = cmdFire ? 1 : 0;
     }
 
     /** @param trusted false when the block came from a player's client: ammunition and damage are then ignored. */
@@ -336,13 +486,14 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy {
         st.trackL = v[TRACK_L]; st.trackR = v[TRACK_R]; st.speedL = v[SPEED_L]; st.speedR = v[SPEED_R];
         for (int i = 0; i < 12; i++) st.wheel[i] = v[WHEEL + i];
         st.recoil = v[RECOIL];
-        hatch = v[HATCH]; shots = Math.round(v[SHOTS]); shell = Math.round(v[SHELL]);
-        if (trusted) { ap = Math.round(v[AMMO_AP]); he = Math.round(v[AMMO_HE]); damage = v[DAMAGE]; }
+        hatch = v[HATCH];
+        if (trusted || seats.remote(Seats.GUNNER) == null) { shots = Math.round(v[SHOTS]); shell = Math.round(v[SHELL]); }      // a gunner of his own reports to the server himself
+        if (trusted) { ap = Math.round(v[AMMO_AP]); he = Math.round(v[AMMO_HE]); damage = v[DAMAGE]; cmdAz = v[CMD_AZ]; cmdEl = v[CMD_EL]; cmdFire = v[CMD_FIRE] > 0.5f; }
     }
 
     public float vis(int i, float pt) {
         float d = vis[i] - visOld[i];
-        if (i == TURRET) { if (d > Math.PI) d -= (float) (2 * Math.PI); else if (d < -Math.PI) d += (float) (2 * Math.PI); }
+        if (i == TURRET || i == CMD_AZ) { if (d > Math.PI) d -= (float) (2 * Math.PI); else if (d < -Math.PI) d += (float) (2 * Math.PI); }
         return visOld[i] + d * pt;
     }
 

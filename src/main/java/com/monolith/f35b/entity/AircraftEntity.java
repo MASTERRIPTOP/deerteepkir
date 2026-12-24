@@ -42,7 +42,7 @@ import java.util.function.Consumer;
  * The attitude is a quaternion, not Minecraft's yaw/pitch pair, which is what makes loops,
  * rolls and sustained inverted flight possible at all.
  */
-public abstract class AircraftEntity extends Entity implements MonolithVehicle, Heavy {
+public abstract class AircraftEntity extends Entity implements MonolithVehicle, Heavy, Seats.Host {
 
     // ---- everything another player has to see, in one block of floats ----
     public static final int QX = 0, QY = 1, QZ = 2, QW = 3, NOZZLE = 4, GEAR = 5, CANOPY = 6, FAN = 7,
@@ -110,7 +110,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     /** The pilot's eyes, relative to the centre of gravity, in blocks. */
     protected abstract V3 eyeOffset();
     /** Seats side by side: the second one is on the other side of the middle. */
-    public int seats() { return 1; }
+    public int places() { return 1; }
     /** Eyes of passenger i; the second pilot sits beside the first. */
     public V3 seat(int i) { V3 e = eyeOffset(); return i > 0 ? new V3(-e.x, e.y, e.z) : e; }
     /** Where the pilot has turned his head, degrees to the right and down from the nose. His client sets it. */
@@ -139,6 +139,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
         for (int i = 0; i < COUNT; i++) b.define(SYNC[i], i == QW || i == GEAR ? 1f : i >= AMMO && i < AMMO + 3 ? arms()[i - AMMO].max() : 0f);
+        Seats.define(b, CREW);
     }
 
     @Override
@@ -181,12 +182,27 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     @Override public boolean isPickable() { return !isRemoved(); }
     @Override public boolean isPushable() { return false; }
     public boolean canBeCollidedWith(Entity by) { return false; }
-    @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() < seats(); }
+    @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() < seats.count(); }
+
+    // ===================================================================== crew
+    private static final Seats.Sync CREW = Seats.ids(AircraftEntity.class, 16);
+    private final Seats seats = new Seats(this, CREW);
+    private int[] roles;
+    @Override public Seats seats() { return seats; }
+    /** The pilot, the weapons officer beside or behind him, and whoever else is carried. */
+    @Override public int[] roles() { if (roles == null) roles = Seats.simple(Math.min(16, places()), true); return roles; }
+    @Override public String seatName(int seat) { return seat == 0 ? "pilot" : seat == 1 ? "bombardier" : "passenger"; }
+    @Override public boolean busy() { return !st.onGround || st.vel.len() > 1.5; }
+    @Override public void stepOut(Player p) { if (seats.roleOf(p) != Seats.DRIVER && mayLeave(p)) p.stopRiding(); }
+    @Override protected void addPassenger(Entity p) { super.addPassenger(p); seats.board(p); }
+    @Override protected void removePassenger(Entity p) { seats.left(p); super.removePassenger(p); }
+    /** Whoever works the weapons. */
+    public LivingEntity gunner() { return seats.acts(Seats.GUNNER) instanceof LivingEntity le ? le : getControllingPassenger(); }
     @Override public boolean dismountsUnderwater() { return true; }
 
     @Override
     public LivingEntity getControllingPassenger() {
-        return getFirstPassenger() instanceof LivingEntity le ? le : null;
+        return seats.at(Seats.DRIVER) instanceof LivingEntity le ? le : null;                 // only the pilot flies it
     }
 
     /**
@@ -212,7 +228,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
             }
             return InteractionResult.SUCCESS;
         }
-        if (player.isSecondaryUseActive() || getPassengers().size() >= seats()) return InteractionResult.PASS;
+        if (player.isSecondaryUseActive() || player.getVehicle() == this || seats.full()) return InteractionResult.PASS;
         if (!getPassengers().isEmpty()) { if (!level().isClientSide()) player.startRiding(this); return InteractionResult.SUCCESS; }
         // The canopy opens first; the pilot gets in when it is up (see tickBoarding).
         if (!level().isClientSide()) boarding = player.getUUID();
@@ -227,7 +243,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     public boolean exitAllowed;
 
     @Override public boolean mayLeave() { return exitAllowed; }
-    @Override public boolean mayLeave(Entity who) { return who == getFirstPassenger() ? exitAllowed : st.vel.len() < 1.5 || this instanceof Holder c && c.hold() != null; }
+    @Override public boolean mayLeave(Entity who) { return who == seats.at(Seats.DRIVER) ? exitAllowed : st.onGround && st.vel.len() < 1.5 || this instanceof Holder c && c.hold() != null; }
 
     private void tickBoarding() {
         if (boarding != null) {
@@ -247,7 +263,8 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
 
     /** Asked for by the pilot's client once the jet has stopped and the canopy is up. */
     public void letPilotOut(Player p, boolean eject) {
-        if (getFirstPassenger() != p) return;
+        if (!hasPassenger(p)) return;
+        if (seats.at(Seats.DRIVER) != p) { if (eject || mayLeave(p)) p.stopRiding(); return; }
         // the long press always works, so nobody can be trapped in a wreck or under water
         boolean walks = auto.on() && !st.onGround && this instanceof Holder c && c.hold() != null;      // the machine flies itself: stretch your legs
         if (!eject && !walks && (!st.onGround || getDeltaMovement().length() > 0.15)) return;
@@ -260,7 +277,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     @Override
     protected void positionRider(Entity passenger, Entity.MoveFunction move) {
         if (!hasPassenger(passenger)) return;
-        V3 w = st.q.rot(seat(Math.max(0, getPassengers().indexOf(passenger))));
+        V3 w = st.q.rot(seat(Math.max(0, seats.of(passenger))));
         move.accept(passenger, getX() + w.x, getY() + w.y - passenger.getEyeHeight(), getZ() + w.z);
     }
 
@@ -298,6 +315,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
             }
             else readSynced();
         } else {
+            seats.sweep();
             Player hand = getControllingPassenger() instanceof Player q ? q : null;
             if (hand != flownBy) {                                                // the new man in the seat finds the autopilot as it is
                 flownBy = hand;
