@@ -68,6 +68,7 @@ public class Autopilot implements ClientModInitializer {
             com.monolith.f35b.client.suit.LookScreen.ask = false;
             until("title screen", 180, m -> m.getOverlay() == null && m.screen != null && ticks > 40);
             if (String.valueOf(System.getenv("TEST_ONLY")).contains("menu")) menu();
+            if (String.valueOf(System.getenv("TEST_ONLY")).equals("pack")) { sleep(4000); say("pack menu " + get(m -> m.screen.getClass().getSimpleName()) + " mods " + net.fabricmc.loader.api.FabricLoader.getInstance().getAllMods().size()); shot("pack_1_menu"); keys(); }
             run(m -> CreateWorldScreen.openFresh(m, () -> { }));
             until("create world screen", 60, m -> m.screen instanceof CreateWorldScreen);
             run(m -> {
@@ -120,6 +121,7 @@ public class Autopilot implements ClientModInitializer {
                     case "crew" -> crew();
                     case "sight" -> sights();
                     case "menu" -> fieldMenu();
+                    case "pack" -> pack();
                     case "old" -> oldJets();
                     case "f35" -> { f35(); oldJets(); }
                     case "bjets1" -> { bonusJet("f22", 53000, 2.05); bonusJet("j20", 54000, 2.15); bonusJet("rafale", 55000, 2.12); }
@@ -2237,6 +2239,23 @@ public class Autopilot implements ClientModInitializer {
         say("arsenal " + com.monolith.f35b.client.menu.Catalog.all().size() + " fps " + get(m -> m.getFps()) + " cannot show " + com.monolith.f35b.client.menu.Showcase.failed()); expect("every machine stands on the turntable", com.monolith.f35b.client.menu.Showcase.failed().isEmpty());
         run(m -> m.screen.onClose()); sleep(500); expect("back in the menu", get(m -> m.screen instanceof com.monolith.f35b.client.menu.HomeScreen));
     }
+    /** Which keys two mods want at once. */
+    private void keys() {
+        run(m -> { var by = new java.util.TreeMap<String, java.util.List<String>>(); for (KeyMapping k : m.options.keyMappings) by.computeIfAbsent(k.saveString(), q -> new java.util.ArrayList<>()).add(k.getName()); by.forEach((k, l) -> { if (l.size() > 1 && !k.contains("unknown")) say("key " + k + " " + l); }); for (KeyMapping k : m.options.keyMappings) if (!k.getName().contains("monolith") && !k.getName().startsWith("key.") || k.getName().contains("xaero") || k.getName().contains("voice")) say("other key " + k.getName() + " " + k.saveString()); });
+    }
+    /** The modpack with its shaders: the machines outside, inside and through the sight. */
+    private void pack() {
+        calm(); final double X = 90000.5; cmd("tp @a 90000 -55 12"); waitTicks(100); cmd("time set 12300"); say("shaders " + iris());
+        cmd("fill 89975 -60 -96 89985 -55 -90 bricks hollow"); cmd("fill 90018 -60 -110 90030 -53 -100 stone_bricks hollow"); cmd("fill 89980 -61 4 90020 -61 -40 gravel"); cmd("fill 90022 -61 -10 90034 -61 -30 water");
+        for (int i = 0; i < 9; i++) { int x = 89960 + i * 11, z = -118 - i % 3 * 7; cmd("fill " + x + " -60 " + z + " " + x + " -56 " + z + " oak_log"); cmd("fill " + (x - 2) + " -57 " + (z - 2) + " " + (x + 2) + " -55 " + (z + 2) + " oak_leaves[persistent=true] keep"); }
+        scene(X); int v = put("t90m", X, -58.9, 0, NORTH, V3.ZERO); put("su57", X - 16, -58, -8, yaw(200), V3.ZERO); put("ka52", X + 14, -57.9, -6, yaw(30), V3.ZERO); waitTicks(60);
+        at(X + 9, -58.4, -11, X, -58.6, -1); waitTicks(40); shot("pack_2_tank"); at(X - 5, -58.2, -24, X - 16, -58, -8); waitTicks(30); shot("pack_3_jet"); at(X + 4, -57, -17, X + 14, -57.2, -6); waitTicks(30); shot("pack_4_heli"); say("fps outside " + get(m -> m.getFps()));
+        cmd("time set 18000"); at(X + 9, -58.4, -11, X, -58.6, -1); waitTicks(40); shot("pack_5_night"); cmd("time set 6000");
+        cmd("tp @a 90003 -60 0"); waitTicks(10); server(l -> l.players().get(0).startRiding(l.getEntity(v))); waitTicks(30); face(180, 1.5f); waitTicks(40); shot("pack_6_gunner"); hold(o -> o.keyUse); waitTicks(14); shot("pack_7_sight"); tap(KeyBinds.VISION); waitTicks(10); shot("pack_8_sight_night"); tap(KeyBinds.VISION); waitTicks(10); shot("pack_9_sight_heat"); tap(KeyBinds.VISION); waitTicks(6);
+        hold(o -> o.keyAttack); waitTicks(2); release(o -> o.keyAttack); waitTicks(1); shot("pack_a_fire"); release(o -> o.keyUse); waitTicks(20); cmd("ride @a dismount"); waitTicks(5); sweep();
+        run(m -> m.pauseGame(false)); sleep(2500); shot("pack_b_pause"); run(m -> m.setScreen(new com.monolith.f35b.client.menu.ArsenalScreen(m.screen))); sleep(3500); shot("pack_c_arsenal"); run(m -> { m.screen.onClose(); m.screen.onClose(); }); sleep(500);
+    }
+    private String iris() { try { Class<?> c = Class.forName("net.irisshaders.iris.api.v0.IrisApi"); Object a = c.getMethod("getInstance").invoke(null); return "in use " + c.getMethod("isShaderPackInUse").invoke(a); } catch (Throwable e) { return "no iris: " + e; } }
     private void fieldMenu() {
         calm(); run(m -> m.pauseGame(false)); waitTicks(1); sleep(1500); say("pause " + get(m -> m.screen == null ? "nothing" : m.screen.getClass().getSimpleName())); expect("our pause menu", get(m -> m.screen instanceof com.monolith.f35b.client.menu.FieldMenu)); shot("pause_1");
         run(m -> m.setScreen(new com.monolith.f35b.client.menu.ArsenalScreen(m.screen))); sleep(1800); run(m -> { ((com.monolith.f35b.client.menu.ArsenalScreen) m.screen).open("heli", "ka52"); }); sleep(2000); shot("pause_2_arsenal");

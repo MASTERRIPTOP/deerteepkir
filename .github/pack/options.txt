@@ -1,0 +1,12 @@
+lang:ru_ru
+darkMojangStudiosBackground:true
+onboardAccessibility:false
+tutorialStep:none
+skipMultiplayerWarning:true
+renderDistance:12
+simulationDistance:8
+entityDistanceScaling:1.5
+maxFps:120
+fov:0.0
+guiScale:0
+menuBackgroundBlurriness:4

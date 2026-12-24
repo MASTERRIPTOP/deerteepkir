@@ -86,5 +86,5 @@ tasks.register('flyReleaseJar', net.fabricmc.loom.task.prod.ClientProductionRunT
     mods.from(tasks.named('remapFlighttestJar'))
     if (file('build/monolith_weapons.jar').exists()) mods.from(file('build/monolith_weapons.jar'))
     runDir = layout.buildDirectory.dir('flighttest')
-    jvmArgs.add('-Xmx3G')
+    jvmArgs.add(System.getenv('TEST_ONLY') == 'pack' ? '-Xmx6G' : '-Xmx3G')
 }
