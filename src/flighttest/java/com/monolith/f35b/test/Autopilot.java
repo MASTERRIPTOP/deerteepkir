@@ -122,6 +122,7 @@ public class Autopilot implements ClientModInitializer {
                     case "bjets2" -> { bonusJet("typhoon", 56000, 2.16); bonusJet("su25", 57000, 2.35); bonusJet("fantom", 58000, 2.05); }
                     case "bheavy" -> { bonusJet("tu160", 59000, 4.7); bonusJet("il76", 60000, 4.4); cargo(); }
                     case "bcargo" -> cargo();
+                    case "factory" -> factory();
                     case "ruslan" -> { bonusJet("an124", 70000, 4.7); ruslan(); }
                     case "armor" -> { armour1(); armour2(); }
                     case "bheli" -> { bonusHeli("ec665", 61000, 1.8); bonusHeli("grom", 62000, 1.95); bonusHeli("mi26", 63000, 2.6); }
@@ -2049,6 +2050,86 @@ public class Autopilot implements ClientModInitializer {
             return 0;
         });
         waitTicks(6);
+    }
+
+    // ------------------------------------------------------------------ the assembly shop
+    private com.monolith.f35b.client.FactoryScreen desk(net.minecraft.client.Minecraft m) { return m.screen instanceof com.monolith.f35b.client.FactoryScreen f ? f : null; }
+    private void check(boolean ok, String what) { say((ok ? "ok: " : "WRONG: ") + what); if (!ok) bad++; }
+    private void factory() {
+        String E = "@e[type=monolith_f35b:factory,limit=1]";
+        clean(70000);
+        check(srv(l -> l.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, com.monolith.f35b.MonolithF35B.id("factory"))).isPresent()), "the shop has a recipe of its own");
+        var forgotten = new java.util.ArrayList<String>();
+        for (var i : com.monolith.f35b.MonolithF35B.vehicles()) if (com.monolith.f35b.entity.Workshop.ALL.values().stream().noneMatch(r -> r.item() == i)) forgotten.add(i.toString());
+        for (var i : com.monolith.f35b.suit.Gears.items()) if (com.monolith.f35b.entity.Workshop.ALL.values().stream().noneMatch(r -> r.item() == i)) forgotten.add(i.toString());
+        check(forgotten.isEmpty(), com.monolith.f35b.entity.Workshop.ALL.size() + " things are made here, forgotten " + forgotten);
+        cmd("item replace entity @a hotbar.0 with monolith_f35b:factory"); cmd("tp @a 70000.5 -60 6.5 180 45"); waitTicks(20);
+        run(m -> m.player.getInventory().setSelectedSlot(0));
+        hold(o -> o.keyUse); waitTicks(2); release(o -> o.keyUse); waitTicks(20);
+        check(get(m -> !m.level.getEntitiesOfClass(com.monolith.f35b.entity.FactoryEntity.class, m.player.getBoundingBox().inflate(12)).isEmpty()), "it stands where the item was used");
+        run(m -> m.options.hideGui = true);
+        at(70003.5, -58, 7.5, 70000.5, -58.6, 2); shot("fab_1_idle");
+        var shop = get(m -> m.level.getEntitiesOfClass(com.monolith.f35b.entity.FactoryEntity.class, m.player.getBoundingBox().inflate(16)).get(0));
+        say("shop at " + shop.position() + " yaw " + shop.getYRot() + " box " + shop.getBoundingBox());
+        int bad0 = 0;
+        for (var id : com.monolith.f35b.entity.Workshop.ALL.keySet()) {
+            var b = get(m -> { var s = com.monolith.f35b.client.mesh.FactoryRenderer.picture(id); return s == null ? null : s.box; });
+            if (b == null || b.across() < 0.1f || b.across() > 140) { bad0++; say("no picture of " + id + ": " + b); }
+        }
+        check(bad0 == 0, "everything can be shown");
+        cmd("tp @a 70000.5 -60 6.5 180 20"); waitTicks(10);
+        Runnable open = () -> { run(m -> { m.options.hideGui = false; m.gameMode.interact(m.player, shop, InteractionHand.MAIN_HAND); }); waitTicks(16); };
+        open.run();
+        check(get(m -> desk(m) != null), "the screen opens");
+        for (String id : new String[]{"leopard2a7", "s400", "f22", "an124", "ka52", "karakurt", "kaban", "quad", "javelin", "suit_monolith", "part_engine", "nemesis"}) { run(m -> desk(m).choose(id)); waitTicks(6); shot("fab_2_" + id); }
+        // creative: three seconds and nothing is taken
+        run(m -> { desk(m).choose("f22"); desk(m).order(1); }); waitTicks(20); shut(); run(m -> m.options.hideGui = true); at(70002.8, -58, 6.8, 70000.5, -58.8, 2); shot("fab_3_f22"); waitTicks(60);
+        run(m -> m.options.hideGui = false);
+        // survival: from a chest, with iron in blocks
+        cmd("clear @a"); cmd("gamemode survival @a"); cmd("tp @a 70000.5 -60 6.5 180 20"); waitTicks(10);
+        open.run(); run(m -> desk(m).choose("t34")); waitTicks(12); shot("fab_4_nothing");
+        run(m -> desk(m).order(1)); waitTicks(6);
+        check(srv(l -> l.getEntity(shop.getId()) instanceof com.monolith.f35b.entity.FactoryEntity f && f.getEntityData() != null) && get(m -> com.monolith.f35b.client.FactoryScreen.jobs.isEmpty()), "without material there is no order");
+        cmd("setblock 70004 -60 3 chest"); String C = "item replace block 70004 -60 3 container.";
+        cmd(C + "0 with iron_block 12"); cmd(C + "1 with coal 20"); cmd(C + "2 with copper_ingot 20"); cmd(C + "3 with piston 4"); cmd(C + "4 with redstone 8"); cmd(C + "5 with gold_ingot 3"); cmd(C + "6 with diamond 2"); cmd(C + "7 with monolith_f35b:part_steel 4");
+        waitTicks(14); shot("fab_5_ready");
+        String had = stock(); say("before " + had);
+        run(m -> desk(m).order(1)); waitTicks(16); String paid = stock(); say("ordered " + paid + pockets());
+        check(!had.equals(paid) && get(m -> com.monolith.f35b.client.FactoryScreen.jobs.size() == 1), "the order is paid from the chest");
+        cmd("data merge entity " + E + " {Glowing:0b}"); waitTicks(12);
+        check(get(m -> com.monolith.f35b.client.FactoryScreen.jobs.size() == 1), "the order survives saving and loading");
+        run(m -> com.monolith.f35b.client.FactoryScreen.jobs.forEach(j -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.monolith.f35b.net.ModNetwork.FactoryAsk(shop.getId(), com.monolith.f35b.entity.FactoryEntity.CANCEL, j.id(), 0)))); waitTicks(16);
+        say("cancelled " + stock() + pockets()); int[] w = worth(); check(w[0] == 12 * 9 && w[1] == 20 && w[2] == 4 && w[3] == 2, "everything came back: iron " + w[0] + " coal " + w[1] + " plates " + w[2] + " diamonds " + w[3]);
+        run(m -> desk(m).order(1)); waitTicks(100); shot("fab_6_work_screen"); shut(); run(m -> m.options.hideGui = true);
+        at(70002.8, -58.4, 6.6, 70000.5, -59, 2); shot("fab_7_quarter"); waitTicks(110); shot("fab_8_half");
+        at(69997.8, -58, 6.2, 70000.5, -59, 2); waitTicks(100); shot("fab_9_more"); say("fps " + get(m -> m.getFps()));
+        cmd("tp @a 70000.5 -60 6.5 180 20");
+        for (int i = 0; i < 30 && !pockets().contains("t34"); i++) waitTicks(20);
+        run(m -> m.options.hideGui = false); shot("fab_10_done");
+        check(pockets().contains("t34"), "the tank is in the pocket:" + pockets()); w = worth();
+        check(w[0] == 12 * 9 - 10 * 3 - 8 - 8 && w[1] == 20 - 10 && w[2] == 0 && w[3] == 1, "the price is right: iron " + w[0] + " coal " + w[1] + " plates " + w[2] + " diamonds " + w[3]);
+        // night, and a walk into the wall of it
+        cmd("time set midnight"); cmd("gamemode creative @a"); open.run(); run(m -> { desk(m).choose("ka52"); desk(m).order(1); }); waitTicks(26); shut(); run(m -> m.options.hideGui = true); at(70002.8, -58, 6.8, 70000.5, -58.8, 2); shot("fab_11_night"); run(m -> m.options.hideGui = false);
+        cmd("time set noon"); cmd("gamemode survival @a"); cmd("clear @a"); cmd("tp @a 70000.5 -60 6.5 180 20"); waitTicks(60);
+        hold(o -> o.keyUp); waitTicks(40); release(o -> o.keyUp); double z = get(m -> m.player.getZ());
+        check(z > shop.getBoundingBox().maxZ - 0.1, "one cannot walk through it: z " + z + " wall " + shop.getBoundingBox().maxZ);
+        hold(o -> o.keyShift); waitTicks(6); run(m -> m.gameMode.interact(m.player, shop, InteractionHand.MAIN_HAND)); waitTicks(10); release(o -> o.keyShift); waitTicks(6);
+        check(pockets().contains("factory") && get(m -> m.level.getEntitiesOfClass(com.monolith.f35b.entity.FactoryEntity.class, m.player.getBoundingBox().inflate(16)).isEmpty()), "taken down into the pocket:" + pockets());
+        cmd("gamemode creative @a");
+    }
+    private String stock() { return srv(l -> { var b = new StringBuilder(); if (l.getBlockEntity(new net.minecraft.core.BlockPos(70004, -60, 3)) instanceof net.minecraft.world.Container c) for (int i = 0; i < c.getContainerSize(); i++) if (!c.getItem(i).isEmpty()) b.append(c.getItem(i)).append("; "); return b.toString(); }); }
+    /** Iron in ingots, coal, plates and diamonds in the pockets and the chest together. */
+    private int[] worth() {
+        return srv(l -> {
+            int[] n = new int[4];
+            var all = new java.util.ArrayList<net.minecraft.world.Container>(java.util.List.of(l.players().get(0).getInventory()));
+            if (l.getBlockEntity(new net.minecraft.core.BlockPos(70004, -60, 3)) instanceof net.minecraft.world.Container c) all.add(c);
+            for (var c : all) for (int i = 0; i < c.getContainerSize(); i++) {
+                var s = c.getItem(i); var it = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getPath();
+                switch (it) { case "iron_block" -> n[0] += 9 * s.getCount(); case "iron_ingot" -> n[0] += s.getCount(); case "coal" -> n[1] += s.getCount(); case "part_steel" -> n[2] += s.getCount(); case "diamond" -> n[3] += s.getCount(); default -> { } }
+            }
+            return n;
+        });
     }
 
     // ------------------------------------------------------------ the plumbing

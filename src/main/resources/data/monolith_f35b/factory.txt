@@ -1,0 +1,175 @@
+# What the assembly shop makes: item, tab, seconds, what goes in. x2 makes two. Names without a colon are parts of this mod.
+# parts
+part_steel parts 3 minecraft:iron_ingot=3 minecraft:coal=1
+part_alloy parts 3 minecraft:iron_ingot=2 minecraft:copper_ingot=2 minecraft:glass=1
+part_engine parts 8 minecraft:iron_ingot=8 minecraft:copper_ingot=4 minecraft:piston=2
+part_board parts 4 minecraft:redstone=4 minecraft:copper_ingot=2 minecraft:gold_ingot=1
+part_gun parts 6 minecraft:iron_ingot=8 minecraft:diamond=1
+part_rocket parts 4 minecraft:iron_ingot=2 minecraft:gunpowder=4 minecraft:coal=1
+# tanks
+t34 tanks 24 part_steel=14 part_engine=1 part_board=1 part_gun=1
+tiger2 tanks 34 part_steel=26 part_engine=1 part_board=1 part_gun=1
+leopard1 tanks 28 part_steel=16 part_engine=2 part_board=2 part_gun=1
+t90m tanks 36 part_steel=22 part_engine=2 part_board=5 part_gun=2
+oplot tanks 36 part_steel=24 part_engine=2 part_board=5 part_gun=2
+leopard2a7 tanks 38 part_steel=28 part_engine=2 part_board=5 part_gun=2
+kf51 tanks 42 part_steel=28 part_engine=2 part_board=8 part_gun=2
+m1a2 tanks 40 part_steel=30 part_engine=3 part_board=5 part_gun=2
+challenger2 tanks 38 part_steel=30 part_engine=2 part_board=4 part_gun=2
+challenger3 tanks 42 part_steel=30 part_engine=2 part_board=7 part_gun=2
+leclerc tanks 38 part_steel=26 part_engine=2 part_board=6 part_gun=2
+merkava4 tanks 40 part_steel=30 part_engine=2 part_board=7 part_gun=2
+type99a tanks 38 part_steel=26 part_engine=2 part_board=6 part_gun=2
+type10 tanks 36 part_steel=20 part_engine=2 part_board=7 part_gun=2
+t14 tanks 44 part_steel=28 part_engine=2 part_board=10 part_gun=2
+type90 tanks 34 part_steel=22 part_engine=2 part_board=4 part_gun=2
+raskol tanks 60 part_steel=40 part_engine=4 part_board=16 part_gun=5 minecraft:netherite_ingot=1
+centurion tanks 60 part_steel=38 part_engine=4 part_board=18 part_gun=5 minecraft:netherite_ingot=1
+prigovor tanks 70 part_steel=44 part_engine=4 part_board=20 part_gun=6 minecraft:netherite_ingot=2
+jagdtiger tanks 36 part_steel=34 part_engine=1 part_board=1 part_gun=2
+fv4005 tanks 34 part_steel=20 part_engine=2 part_board=1 part_gun=3
+sprut tanks 30 part_steel=12 part_engine=2 part_board=4 part_gun=2
+# infantry carriers and what walks
+m2a3 tanks 30 part_steel=16 part_engine=2 part_board=5 part_gun=1 part_rocket=2
+terminator tanks 40 part_steel=24 part_engine=2 part_board=6 part_gun=2 part_rocket=4
+btr4 tanks 26 part_steel=12 part_engine=2 part_board=3 part_gun=1 part_rocket=2
+goliaf tanks 80 part_steel=46 part_engine=6 part_board=24 part_gun=6 part_rocket=6 minecraft:netherite_ingot=2
+# howitzers, rockets, air defence, jammers
+pzh2000 guns 38 part_steel=24 part_engine=2 part_board=6 part_gun=3
+as90 guns 34 part_steel=20 part_engine=2 part_board=4 part_gun=3
+plz05 guns 34 part_steel=18 part_engine=2 part_board=4 part_gun=3
+type99sp guns 36 part_steel=20 part_engine=2 part_board=5 part_gun=3
+malka guns 40 part_steel=24 part_engine=2 part_board=3 part_gun=5
+himars guns 36 part_steel=10 part_engine=2 part_board=8 part_rocket=8
+smerch guns 38 part_steel=12 part_engine=2 part_board=5 part_rocket=14
+tos guns 38 part_steel=22 part_engine=2 part_board=4 part_rocket=14
+topol guns 90 part_steel=30 part_engine=4 part_board=20 part_rocket=30 minecraft:nether_star=1
+klyatva guns 80 part_steel=28 part_engine=4 part_board=20 part_rocket=26 minecraft:netherite_ingot=2
+s400 guns 50 part_steel=16 part_engine=3 part_board=18 part_rocket=12
+patriot guns 50 part_steel=16 part_engine=3 part_board=18 part_rocket=12
+pantsir guns 40 part_steel=14 part_engine=2 part_board=12 part_gun=2 part_rocket=8
+gepard guns 34 part_steel=18 part_engine=2 part_board=8 part_gun=2
+dome guns 40 part_steel=8 part_engine=1 part_board=14 part_rocket=12
+krasukha guns 40 part_steel=12 part_engine=2 part_board=22
+fuchs guns 34 part_steel=12 part_engine=2 part_board=14
+bukovel guns 14 part_steel=1 part_board=8
+# aircraft
+f35b jets 60 part_alloy=26 part_engine=3 part_board=18 part_gun=1 part_rocket=4
+f22 jets 60 part_alloy=28 part_engine=4 part_board=18 part_gun=1 part_rocket=4
+su57 jets 60 part_alloy=28 part_engine=4 part_board=17 part_gun=1 part_rocket=4
+su47 jets 54 part_alloy=28 part_engine=4 part_board=12 part_gun=1 part_rocket=4
+j20 jets 58 part_alloy=28 part_engine=4 part_board=16 part_gun=1 part_rocket=4
+rafale jets 48 part_alloy=20 part_engine=4 part_board=12 part_gun=1 part_rocket=4
+typhoon jets 48 part_alloy=20 part_engine=4 part_board=12 part_gun=1 part_rocket=4
+su25 jets 40 part_alloy=16 part_steel=6 part_engine=3 part_board=6 part_gun=1 part_rocket=6
+a10 jets 42 part_alloy=16 part_steel=8 part_engine=3 part_board=6 part_gun=3 part_rocket=4
+b2 jets 80 part_alloy=48 part_engine=6 part_board=26 part_rocket=12 minecraft:netherite_ingot=1
+tu160 jets 90 part_alloy=60 part_engine=8 part_board=22 part_rocket=16 minecraft:netherite_ingot=1
+il76 jets 80 part_alloy=60 part_engine=8 part_board=10
+fantom jets 80 part_alloy=36 part_engine=6 part_board=26 part_rocket=8 minecraft:netherite_ingot=2
+an124 jets 90 part_alloy=80 part_engine=10 part_board=14
+an225 jets 90 part_alloy=100 part_engine=14 part_board=16
+b52 jets 80 part_alloy=54 part_engine=10 part_board=14 part_rocket=16
+vulcan jets 60 part_alloy=36 part_engine=6 part_board=8 part_rocket=8
+mirage4 jets 50 part_alloy=22 part_engine=4 part_board=8 part_rocket=4
+h6 jets 60 part_alloy=34 part_engine=5 part_board=10 part_rocket=8
+# helicopters
+ka52 helis 46 part_alloy=16 part_steel=4 part_engine=3 part_board=12 part_gun=1 part_rocket=4
+mi24 helis 42 part_alloy=16 part_steel=8 part_engine=3 part_board=6 part_gun=1 part_rocket=4
+ah64 helis 46 part_alloy=16 part_steel=4 part_engine=3 part_board=14 part_gun=1 part_rocket=4
+rah66 helis 50 part_alloy=20 part_engine=3 part_board=16 part_gun=1 part_rocket=2
+ec665 helis 44 part_alloy=16 part_steel=2 part_engine=3 part_board=12 part_gun=1 part_rocket=4
+grom helis 60 part_alloy=24 part_steel=10 part_engine=4 part_board=20 part_gun=3 part_rocket=8 minecraft:netherite_ingot=1
+mi26 helis 60 part_alloy=36 part_engine=6 part_board=8
+# ships
+varshavyanka navy 90 part_steel=60 part_engine=6 part_board=20 part_rocket=12
+karakurt navy 80 part_steel=48 part_engine=6 part_board=20 part_gun=3 part_rocket=14
+zubr navy 80 part_steel=30 part_alloy=24 part_engine=8 part_board=10 part_gun=2 part_rocket=6
+raptor navy 34 part_alloy=14 part_engine=2 part_board=6 part_gun=1
+jetski navy 10 part_alloy=2 part_engine=1
+lun navy 90 part_alloy=60 part_engine=10 part_board=18 part_gun=2 part_rocket=16
+# cars and trucks
+v9 cars 18 part_steel=5 part_engine=1 part_board=1
+shakal cars 20 part_steel=6 part_engine=1 part_board=1 part_gun=1
+shershen cars 22 part_steel=6 part_engine=1 part_board=2 part_rocket=6
+rys cars 14 part_steel=4 part_engine=1
+bars cars 18 part_steel=5 part_engine=1 part_board=1 part_gun=1
+kaban cars 22 part_steel=10 part_engine=1 part_board=2 part_gun=1
+mamont cars 24 part_steel=14 part_engine=1 part_board=2 part_gun=1
+utes cars 28 part_steel=18 part_engine=2 part_board=2 part_gun=1
+vol cars 18 part_steel=7 part_engine=1
+tur cars 20 part_steel=9 part_engine=2
+titan cars 26 part_steel=14 part_engine=3 part_board=1
+bobr cars 24 part_steel=12 part_engine=2 part_board=2 part_gun=1
+strazh cars 26 part_steel=14 part_engine=2 part_board=3 part_gun=1
+shchuka cars 22 part_steel=9 part_engine=1 part_board=2 part_gun=1
+skorpion cars 12 part_steel=3 part_engine=1 part_gun=1
+muha cars 8 part_steel=2 part_engine=1
+sanitar cars 20 part_steel=8 part_engine=1 part_board=2 minecraft:golden_apple=1
+kuznets cars 24 part_steel=10 part_engine=2 part_board=4
+angel cars 40 part_steel=18 part_engine=2 part_board=10 minecraft:golden_apple=2
+# drones
+quad drones 6 part_alloy=1 part_board=2
+agro drones 10 part_alloy=2 part_board=2
+orlan drones 12 part_alloy=3 part_engine=1 part_board=3
+lis drones 10 part_alloy=2 part_board=3
+liutyi drones 20 part_alloy=5 part_engine=1 part_board=4 part_rocket=3
+kosa drones 18 part_alloy=4 part_engine=1 part_board=3 part_rocket=2
+tu141 drones 24 part_alloy=8 part_engine=2 part_board=3 part_rocket=4
+palianytsia drones 24 part_alloy=6 part_engine=1 part_board=5 part_rocket=4
+bober drones 18 part_alloy=4 part_engine=1 part_board=4 part_rocket=2
+lucas drones 14 part_alloy=3 part_engine=1 part_board=3 part_rocket=2
+switchblade drones 8 part_alloy=1 part_board=2 part_rocket=1
+mq9 drones 36 part_alloy=12 part_engine=2 part_board=10 part_rocket=4
+tb2 drones 30 part_alloy=9 part_engine=1 part_board=8 part_rocket=3
+harop drones 18 part_alloy=4 part_engine=1 part_board=5 part_rocket=2
+geran2 drones 14 part_alloy=3 part_engine=1 part_board=2 part_rocket=2
+lancet drones 10 part_alloy=2 part_board=3 part_rocket=1
+terminal drones 8 part_alloy=1 part_board=4
+# weapons and gear
+javelin arms 16 part_alloy=2 part_board=4 part_gun=1
+javelin_missile arms 6 x2 part_board=1 part_rocket=2
+igla arms 14 part_alloy=2 part_board=3 part_gun=1
+igla_missile arms 6 x2 part_board=1 part_rocket=1
+ewgun arms 14 part_alloy=2 part_board=6
+nemesis arms 90 part_alloy=20 part_board=30 minecraft:nether_star=2
+garrison arms 10 part_steel=4 part_board=1 minecraft:white_wool=2
+tow_rope arms 3 minecraft:string=4 minecraft:iron_ingot=1
+# armour: what the site sells first, then the elite, the secret and the exclusive line
+suit_cloth armor 4 minecraft:white_wool=8
+suit_leather armor 5 minecraft:leather=8
+suit_iron armor 8 minecraft:iron_ingot=16
+suit_steel armor 12 part_steel=8
+suit_tanker armor 16 part_steel=10 minecraft:leather=4
+suit_assault armor 16 part_steel=10 part_alloy=4 minecraft:diamond=2
+suit_reb armor 18 part_steel=6 part_board=10
+suit_delta1 armor 16 part_steel=6 part_board=3
+suit_delta2 armor 18 part_steel=12 part_board=3
+suit_ops1 armor 18 part_steel=8 part_board=5
+suit_ops3 armor 34 part_alloy=12 part_steel=12 part_board=16 minecraft:netherite_ingot=1
+suit_reaper armor 34 part_alloy=10 part_steel=14 part_board=12 minecraft:netherite_ingot=1 minecraft:golden_apple=2
+suit_gost_gold armor 36 part_steel=16 part_board=14 minecraft:netherite_ingot=1 minecraft:gold_ingot=24
+suit_monolith armor 80 part_alloy=30 part_board=30 minecraft:netherite_ingot=4 minecraft:nether_star=1
+suit_gost_black armor 80 part_alloy=30 part_board=26 minecraft:netherite_ingot=4 minecraft:nether_star=1
+suit_redforest armor 50 part_alloy=14 part_board=14 minecraft:netherite_ingot=2 minecraft:golden_apple=4
+suit_polyn armor 50 part_alloy=12 part_board=20 minecraft:netherite_ingot=2 minecraft:ender_pearl=8
+suit_cherenkov armor 60 part_alloy=18 part_board=20 minecraft:netherite_ingot=3 minecraft:golden_apple=4
+suit_sarcophagus armor 80 part_steel=40 part_engine=4 part_board=20 minecraft:netherite_ingot=6
+suit_obelisk armor 90 part_steel=40 part_alloy=30 part_engine=4 part_board=40 minecraft:netherite_ingot=8 minecraft:nether_star=2
+suit_h_kaska armor 4 minecraft:iron_ingot=5
+suit_h_steel armor 6 part_steel=3
+suit_h_pilot armor 10 part_alloy=2 part_board=2 minecraft:string=8
+suit_h_tanker armor 10 part_steel=2 part_board=2 minecraft:leather=3
+suit_h_assault armor 12 part_steel=4 part_board=4
+suit_h_reb armor 12 part_steel=2 part_board=7
+suit_h_ops3 armor 20 part_alloy=4 part_board=8 minecraft:netherite_ingot=1
+suit_h_reaper armor 20 part_alloy=4 part_board=9 minecraft:netherite_ingot=1
+suit_h_gost_gold armor 20 part_steel=5 part_board=7 minecraft:netherite_ingot=1 minecraft:gold_ingot=12
+suit_h_monolith armor 50 part_alloy=10 part_board=18 minecraft:netherite_ingot=2 minecraft:nether_star=1
+suit_h_gost_black armor 45 part_alloy=10 part_board=16 minecraft:netherite_ingot=2 minecraft:ender_pearl=8
+suit_h_reaper_rip armor 55 part_alloy=12 part_board=20 minecraft:netherite_ingot=3 minecraft:nether_star=1
+suit_h_redforest armor 30 part_alloy=5 part_board=10 minecraft:netherite_ingot=1
+suit_h_polyn armor 30 part_alloy=4 part_board=12 minecraft:netherite_ingot=1
+suit_h_cherenkov armor 34 part_alloy=6 part_board=12 minecraft:netherite_ingot=1 minecraft:glass=8
+suit_h_sarcophagus armor 45 part_steel=14 part_board=12 minecraft:netherite_ingot=2
+suit_h_obelisk armor 60 part_alloy=14 part_board=24 minecraft:netherite_ingot=3 minecraft:nether_star=1

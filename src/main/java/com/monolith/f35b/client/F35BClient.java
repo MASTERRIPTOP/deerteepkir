@@ -54,6 +54,7 @@ public class F35BClient implements ClientModInitializer {
         ArmsClient.init();
         TerminalScreen.setup();
         com.monolith.f35b.client.suit.Visor.init();
+        FactoryScreen.setup();
         AircraftEntity.clientFly = F35BClient::fly;
         AircraftEntity.clientTouchdown = F35BClient::touchdown;
         ClientTickEvents.START_CLIENT_TICK.register(F35BClient::tick);

@@ -382,14 +382,20 @@ public class MonolithF35B implements ModInitializer {
             JAVELIN_ITEM = item("javelin", p -> new LauncherItem(p, false, 200, 120, () -> JAVELIN_MISSILE), 1),
             IGLA_ITEM = item("igla", p -> new LauncherItem(p, true, 260, 100, () -> IGLA_MISSILE), 1),
             EWGUN_ITEM = item("ewgun", EwItem::new, 1), NEMESIS_ITEM = item("nemesis", com.monolith.f35b.item.NemesisItem::new, 1), TERMINAL_ITEM = item("terminal", com.monolith.f35b.item.TerminalItem::new, 1), GARRISON_ITEM = item("garrison", GarrisonItem::new, 16), BUKOVEL_ITEM = item("bukovel", com.monolith.f35b.item.BukovelItem::new, 4),
-            ROPE_ITEM = item("tow_rope", Item::new, 16),
+            ROPE_ITEM = item("tow_rope", Item::new, 16), FACTORY_ITEM = item("factory", com.monolith.f35b.item.FactoryItem::new, 1),
             /* what soldiers carry when the weapons mod is not there; not for players */ CARBINE = item("carbine", Item::new, 1);
+    /** What the assembly shop makes everything else from. */
+    public static final java.util.List<Item> PARTS = java.util.stream.Stream.of("steel", "alloy", "engine", "board", "gun", "rocket").map(n -> item("part_" + n, Item::new, 64)).toList();
+    public static final ResourceKey<EntityType<?>> FACTORY_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("factory"));
+    public static final EntityType<com.monolith.f35b.entity.FactoryEntity> FACTORY = Registry.register(BuiltInRegistries.ENTITY_TYPE, FACTORY_KEY,
+            EntityType.Builder.<com.monolith.f35b.entity.FactoryEntity>of(com.monolith.f35b.entity.FactoryEntity::new, MobCategory.MISC).sized(4.6f, 2.85f).fireImmune().clientTrackingRange(10).updateInterval(20).build(FACTORY_KEY));
     public static final ResourceKey<EntityType<?>> GARRISON_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("garrison"));
     public static final EntityType<GarrisonEntity> GARRISON = Registry.register(BuiltInRegistries.ENTITY_TYPE, GARRISON_KEY,
             EntityType.Builder.<GarrisonEntity>of(GarrisonEntity::new, MobCategory.MISC).sized(1.6f, 2.2f).clientTrackingRange(16).updateInterval(20).build(GARRISON_KEY));
 
     // ------------------------------------------------------------------ sounds
     /** Outside loops carry 160 blocks; cockpit and contact sounds stay close. */
+    public static final SoundEvent SND_FACTORY = sound("factory_weld", 24), SND_FACTORY_DONE = sound("factory_done", 32);
     public static final SoundEvent SND_ENGINE = sound("f35b_engine", 160), SND_SU57_ENGINE = sound("su57_engine", 160),
             SND_IDLE = sound("jet_idle", 64), SND_AB = sound("f35b_afterburner", 160),
             SND_FAN = sound("f35b_liftfan", 128), SND_COCKPIT = sound("jet_cockpit", 16),
@@ -428,6 +434,7 @@ public class MonolithF35B implements ModInitializer {
         Jam.init();
         com.monolith.f35b.entity.RopeEntity.init();
         com.monolith.f35b.suit.Gears.init();
+        com.monolith.f35b.entity.Workshop.load();
         net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(SOLDIER, SoldierEntity.attributes());
         tab("arsenal", "itemGroup.monolith_f35b.air", () -> JET_ITEMS.get("f22"), () -> {
             var l = new java.util.ArrayList<>(java.util.List.of(F35B_ITEM, SU57_ITEM, SU47_ITEM, A10_ITEM, B2_ITEM));
@@ -448,7 +455,8 @@ public class MonolithF35B implements ModInitializer {
         tab("arsenal_navy", "itemGroup.monolith_f35b.navy", () -> SHIP_ITEMS.get("karakurt"), () -> { var l = new java.util.ArrayList<>(SHIP_ITEMS.values()); l.add(LUN_ITEM); return l; });
         tab("arsenal_armor", "itemGroup.monolith_f35b.armor", () -> com.monolith.f35b.suit.Gear.SARCOPHAGUS.item, com.monolith.f35b.suit.Gears::items);
         tab("arsenal_support", "itemGroup.monolith_f35b.support", () -> ANGEL_ITEM, () -> {
-            var l = new java.util.ArrayList<>(java.util.List.of(ANGEL_ITEM, V9_ITEM, SHAKAL_ITEM, SHERSHEN_ITEM));
+            var l = new java.util.ArrayList<>(java.util.List.of(FACTORY_ITEM));
+            l.addAll(PARTS); l.addAll(java.util.List.of(ANGEL_ITEM, V9_ITEM, SHAKAL_ITEM, SHERSHEN_ITEM));
             l.addAll(CONVOY_ITEMS); l.addAll(DRONE_ITEMS.values()); l.addAll(java.util.List.of(TERMINAL_ITEM, GARRISON_ITEM, ROPE_ITEM));
             return l;
         });

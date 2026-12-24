@@ -340,5 +340,17 @@
     "sounds": [
       "monolith_f35b:hmg"
     ]
+  },
+  "factory_weld": {
+    "subtitle": "subtitles.monolith_f35b.factory_weld",
+    "sounds": [
+      "monolith_f35b:factory_weld"
+    ]
+  },
+  "factory_done": {
+    "subtitle": "subtitles.monolith_f35b.factory_done",
+    "sounds": [
+      "monolith_f35b:factory_done"
+    ]
   }
 }
