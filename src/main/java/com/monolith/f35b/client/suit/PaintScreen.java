@@ -21,13 +21,17 @@ public class PaintScreen extends Screen {
     private final CameraType before;
     private final boolean gui, still;
     private final float yaw, pitch;
+    private int age;
+    /** The view as it was, given back a few ticks after closing: a tank turns the head of its driver itself when the camera changes, and must be done with that first. */
+    private static int wait; private static float yawBack, pitchBack;
+    static void after(net.minecraft.client.player.LocalPlayer p) { if (wait > 0 && --wait == 0 && p.isPassenger()) { p.setYRot(yawBack); p.setXRot(pitchBack); } }
     private String flag, camo;
 
     public PaintScreen(Entity v) {
         super(t("paint")); this.v = v; Livery l = v.getAttachedOrElse(Livery.TYPE, new Livery(Look.NONE, "")); flag = l.flag(); camo = l.camo();
         var o = Minecraft.getInstance().options; before = o.getCameraType(); o.setCameraType(CameraType.THIRD_PERSON_BACK); gui = o.hideGui; o.hideGui = true;                       // no instruments over the picture
         var p = Minecraft.getInstance().player; yaw = p.getYRot(); pitch = p.getXRot(); still = v.position().distanceToSqr(v.xo, v.yo, v.zo) < 1e-4;
-        if (still) { p.setYRot(yaw + 118); p.setXRot(14); }                                         // standing: from the side, where the flag is; on the move the view belongs to the driver
+        wait = 0;
     }
     private static Component t(String k, Object... a) { return Component.translatable("look.monolith_f35b." + k, a); }
     public void choose(String f, String c) { flag = f; camo = c; ClientPlayNetworking.send(new ModNetwork.PaintPick(v.getId(), f, c)); rebuildWidgets(); }
@@ -62,12 +66,14 @@ public class PaintScreen extends Screen {
         }
         g.fill(r + 21, y, r + 149, y + 19, 0x90000000); g.drawCenteredString(font, t("camo_" + (camo.isEmpty() ? "factory" : camo)), r + 85, y + 6, 0xFFFFFFFF);
     }
-    @Override public void tick() { if (v.isRemoved() || minecraft.player == null || minecraft.player.getVehicle() != v) onClose(); }
+    @Override public void tick() {
+        if (++age == 4 && still) { minecraft.player.setYRot(yaw + 118); minecraft.player.setXRot(14); }         // standing: from the side, where the flag is; on the move the view belongs to the driver
+        if (v.isRemoved() || minecraft.player == null || minecraft.player.getVehicle() != v) onClose(); }
     /** Pull at the picture to walk round it. */
     @Override public boolean mouseDragged(net.minecraft.client.input.MouseButtonEvent e, double dx, double dy) {
         if (e.y() > top() || !still) return super.mouseDragged(e, dx, dy);
         minecraft.player.setYRot(minecraft.player.getYRot() + (float) dx); minecraft.player.setXRot(Math.max(-20, Math.min(70, minecraft.player.getXRot() + (float) dy * .6f))); return true;
     }
-    @Override public void removed() { var m = Minecraft.getInstance(); m.options.setCameraType(before); m.options.hideGui = gui; if (still && m.player != null) { m.player.setYRot(yaw); m.player.setXRot(pitch); } }
+    @Override public void removed() { var m = Minecraft.getInstance(); m.options.setCameraType(before); m.options.hideGui = gui; if (still) { wait = 4; yawBack = yaw; pitchBack = pitch; } }
     @Override public boolean isPauseScreen() { return false; }
 }
