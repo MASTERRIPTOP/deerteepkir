@@ -72,7 +72,7 @@ public final class FxClient {
             BALL = new Kind(FIRE, 2.3f, 1.7f, 0.004f, 0.88f, 13, 24, 1, 1), HUGE = new Kind(FIRE, 4.2f, 1.7f, 0.006f, 0.88f, 16, 30, 1, 1), LIGHT = new Kind(FLASH, 9f, 1.5f, 0, 0.9f, 4, 6, 1, 1),
             GREAT = new Kind(FIRE, 7.5f, 1.6f, 0.008f, 0.90f, 18, 34, 1, 1), CLOUD = new Kind(PUFF, 7.0f, 1.9f, 0.006f, 0.94f, 50, 95, 0.17f, 0.75f),
             THIN = new Kind(PUFF, 0.30f, 2.6f, 0.0015f, 0.93f, 14, 28, 0.52f, 0.45f), SMOKE = new Kind(PUFF, 0.85f, 2.6f, 0.0025f, 0.93f, 28, 55, 0.20f, 0.72f), SOOT = new Kind(PUFF, 2.4f, 2.0f, 0.004f, 0.92f, 34, 70, 0.17f, 0.80f),
-            HAZE = new Kind(PUFF, 0.95f, 3.4f, 0.0015f, 0.94f, 50, 95, 0.58f, 0.42f), COLUMN = new Kind(PUFF, 1.7f, 3.4f, 0.0022f, 0.965f, 100, 170, 0.22f, 0.62f), DUST = new Kind(PUFF, 0.60f, 3.0f, 0.0008f, 0.90f, 18, 36, 0.86f, 0.50f),
+            HAZE = new Kind(PUFF, 0.95f, 3.4f, 0.0015f, 0.94f, 50, 95, 0.58f, 0.42f), COLUMN = new Kind(PUFF, 1.7f, 3.4f, 0.0022f, 0.965f, 100, 170, 0.22f, 0.62f), DUST = new Kind(PUFF, 0.85f, 3.2f, 0.0008f, 0.90f, 16, 34, 0.84f, 0.36f),
             EMBER = new Kind(SPARK, 0.24f, 1, -0.018f, 0.985f, 18, 46, 1, 1), SPARKLE = new Kind(SPARK, 0.17f, 1, -0.022f, 0.94f, 6, 15, 1, 1);
 
     /** Damaged machines smoke and burn in a few places of their hull, always the same ones, more of them the worse it is. */
