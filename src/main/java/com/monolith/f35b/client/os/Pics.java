@@ -81,7 +81,7 @@ public final class Pics {
                 for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int c = im.getPixel(x, y); b.put((byte) (c >> 16)).put((byte) (c >> 8)).put((byte) c); }
                 b.flip(); ByteArrayOutputStream out = new ByteArrayOutputStream();
                 STBIWriteCallback cb = STBIWriteCallback.create((ctx, data, size) -> { byte[] q = new byte[size]; STBIWriteCallback.getData(data, size).get(q); out.write(q, 0, size); });
-                try { if (!STBImageWrite.stbi_write_jpg_to_func(cb, 0, w, h, 3, b, 72)) throw new IOException("jpeg"); } finally { cb.free(); }
+                try { if (STBImageWrite.stbi_write_jpg_to_func(cb, 0, w, h, 3, b, 72) == 0) throw new IOException("jpeg"); } finally { cb.free(); }
                 if (out.size() <= room) return out.toByteArray();
             } finally { MemoryUtil.memFree(b); }
         }
