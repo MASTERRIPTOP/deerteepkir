@@ -65,7 +65,7 @@ void main() {
         vec3 b = (at(texCoord + vec2(px.x, 0.0)) + at(texCoord - vec2(px.x, 0.0)) + at(texCoord + vec2(0.0, px.y)) + at(texCoord - vec2(0.0, px.y))) * 0.25;
         c += (c - b) * 0.75;
         float l = dot(c, LUMA);
-        c = mix(vec3(l), c, 0.72) * Tint;
+        c = mix(vec3(l), c, 0.84) * Tint;
         c *= 0.965 + 0.035 * sin(gl_FragCoord.y * 2.2);
         c += (hash(gl_FragCoord.xy + t * 17.0) - 0.5) * Grain;
     } else if (Look < 2.5) {

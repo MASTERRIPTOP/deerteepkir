@@ -72,7 +72,7 @@ jobs:
       - name: Play it
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 >/dev/null
-          printf 'version:4671\nlang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:8\nsimulationDistance:5\nmaxFps:60\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\n' > testrun/options.txt
+          cp .github/pack/options.txt testrun/options.txt; printf 'pauseOnLostFocus:false\nrenderDistance:8\nsimulationDistance:5\nmaxFps:60\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\n' >> testrun/options.txt
           export ALSOFT_DRIVERS=null
           xvfb-run -a -s "-screen 0 1280x720x24" timeout 4200 gradle flyReleaseJar -Ploader_version=$(python3 -c "import urllib.request,json;print(next(x['version'] for x in json.load(urllib.request.urlopen('https://meta.fabricmc.net/v2/versions/loader')) if x['stable']))") > game.log 2>&1 || true
           grep -a JETTEST game.log || tail -80 game.log

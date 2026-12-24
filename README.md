@@ -32,4 +32,6 @@ Personal hobby project, a game mod (fiction, game mechanics only). All rights re
 
 `MONOLITH-ULTRA.mrpack` с шейдерами и `MONOLITH-LITE.mrpack` для слабых компов: импортируются в Modrinth App, Prism и другие лаунчеры, которые понимают `.mrpack`. Чужие моды не вшиты, лаунчер качает их с Modrinth сам. Собирает `.github/pack.py`.
 
+Клавиши в сборке: `O` прицел и ночное зрение, шейдеры `F7` вкл/выкл и `F8` выбор, карта мира `F9`, голосовой чат `Ё`. Если Iris стоит отдельно от сборки, его `O`, `K` и `R` надо перевесить в настройках, иначе они спорят с прицелом.
+
 Шрифты меню и прицелов: Roboto, SIL Open Font License, текст лежит рядом со шрифтами.
