@@ -207,3 +207,27 @@ suit_il armor 9 minecraft:gray_wool=4 minecraft:leather=2 minecraft:iron_ingot=1
 suit_ru armor 9 minecraft:green_wool=4 minecraft:leather=2 minecraft:iron_ingot=10
 suit_ua armor 9 minecraft:light_gray_wool=4 minecraft:leather=2 minecraft:iron_ingot=10
 suit_us armor 9 minecraft:yellow_wool=4 minecraft:leather=2 minecraft:iron_ingot=10
+suit_b_cn armor 6 minecraft:leather=4 minecraft:cyan_wool=1
+suit_b_de armor 6 minecraft:leather=4 minecraft:lime_wool=1
+suit_b_fr armor 6 minecraft:leather=4 minecraft:orange_wool=1
+suit_b_gb armor 6 minecraft:leather=4 minecraft:brown_wool=1
+suit_b_il armor 6 minecraft:leather=4 minecraft:gray_wool=1
+suit_b_ru armor 6 minecraft:leather=4 minecraft:green_wool=1
+suit_b_ua armor 6 minecraft:leather=4 minecraft:light_gray_wool=1
+suit_b_us armor 6 minecraft:leather=4 minecraft:yellow_wool=1
+suit_l_cn armor 6 minecraft:cyan_wool=5 minecraft:leather=3
+suit_l_de armor 6 minecraft:lime_wool=5 minecraft:leather=3
+suit_l_fr armor 6 minecraft:orange_wool=5 minecraft:leather=3
+suit_l_gb armor 6 minecraft:brown_wool=5 minecraft:leather=3
+suit_l_il armor 6 minecraft:gray_wool=5 minecraft:leather=3
+suit_l_ru armor 6 minecraft:green_wool=5 minecraft:leather=3
+suit_l_ua armor 6 minecraft:light_gray_wool=5 minecraft:leather=3
+suit_l_us armor 6 minecraft:yellow_wool=5 minecraft:leather=3
+suit_p_cn armor 6 minecraft:leather=4 minecraft:cyan_wool=4 minecraft:chest=1
+suit_p_de armor 6 minecraft:leather=4 minecraft:lime_wool=4 minecraft:chest=1
+suit_p_fr armor 6 minecraft:leather=4 minecraft:orange_wool=4 minecraft:chest=1
+suit_p_gb armor 6 minecraft:leather=4 minecraft:brown_wool=4 minecraft:chest=1
+suit_p_il armor 6 minecraft:leather=4 minecraft:gray_wool=4 minecraft:chest=1
+suit_p_ru armor 6 minecraft:leather=4 minecraft:green_wool=4 minecraft:chest=1
+suit_p_ua armor 6 minecraft:leather=4 minecraft:light_gray_wool=4 minecraft:chest=1
+suit_p_us armor 6 minecraft:leather=4 minecraft:yellow_wool=4 minecraft:chest=1

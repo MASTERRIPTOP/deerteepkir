@@ -40,7 +40,10 @@ public class GearItem extends Item {
     public void appendHoverText(ItemStack s, TooltipContext c, TooltipDisplay d, Consumer<Component> out, TooltipFlag f) {
         Gear g = gear; ChatFormatting ok = ChatFormatting.GREEN;
         out.accept(line(new ChatFormatting[]{ChatFormatting.GRAY, ChatFormatting.AQUA, ChatFormatting.LIGHT_PURPLE, ChatFormatting.RED, ChatFormatting.GOLD}[g.rank], g.nation != null ? "nation_" + g.nation : "rank" + g.rank));
-        out.accept(line(ChatFormatting.YELLOW, g.helmet ? "head" : "points", g.points));
+        out.accept(line(ChatFormatting.YELLOW, g.helmet ? "head" : g.slot == net.minecraft.world.entity.EquipmentSlot.CHEST ? "points" : "more", g.points));
+        if (g.slot == net.minecraft.world.entity.EquipmentSlot.LEGS) out.accept(line(ok, "camo"));
+        if (g.slot == net.minecraft.world.entity.EquipmentSlot.FEET) out.accept(line(ok, "soft"));
+        if (g.nation != null) out.accept(line(ChatFormatting.DARK_GREEN, "full"));
         if (Plate.limit(g) > 0) {
             Plate.Set p = Plate.in(s);
             for (boolean f1 : new boolean[]{true, false}) out.accept(p.plate(f1) == null ? line(ChatFormatting.DARK_GRAY, f1 ? "chest_empty" : "back_empty") : line(ChatFormatting.AQUA, f1 ? "chest" : "back", p.plate(f1).title(), p.left(f1)));

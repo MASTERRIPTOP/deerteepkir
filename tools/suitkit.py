@@ -120,7 +120,7 @@ class Kit:
         if np.sort(z)[1]<.45 and mat not in("led",): return
         if not loose: rot=()
         if not solid and mat in("leather","strap") and z.min()<.9: return
-        q=lambda v:np.round(v*2)/2; z=np.maximum(q(z),.5); p=q(c-z/2); n=s.cnt.get(part,0); s.cnt[part]=n+1; e=.004*n+(.17 if s.key in("ru","us","ua","de","gb","fr","cn","il") else 0); p=p-e; z=z+2*e; h=z/2; c=p+h; pv=c; R=np.eye(3)
+        q=lambda v:np.round(v*2)/2; z=np.maximum(q(z),.5); p=q(c-z/2); n=s.cnt.get(part,0); s.cnt[part]=n+1; e=.004*n+(.17 if s.key in("ru","us","ua","de","gb","fr","cn","il") else .03 if s.key[:2]=="l_" else .3 if s.key[:2]=="b_" else 0); p=p-e; z=z+2*e; h=z/2; c=p+h; pv=c; R=np.eye(3)
         for a,d in rot: R=Rm(a,d)@R
         if solid: s.solid(part,c,R,h,.05,two)
         for f,(U,V,W) in FD.items():
@@ -209,7 +209,7 @@ def dummy(full=False):
     d.V,d.N,d.U,d.G,d.img=np.array(V),np.array(N,float),np.full((len(V),2),.5),G,np.full((2,2,4),255,np.uint8); d.img[...,:3]=(168,130,104); return d
 def pic(kits,yaw,pitch,W,HH,parts=None,bg=(98,104,110),pose={},ss=2,body=True):
     img=np.ones((HH*ss,W*ss,3),np.float32)*np.array(bg,np.float32); zb=np.full((HH*ss,W*ss),1e9,np.float32); y,p=math.radians(yaw),math.radians(pitch); f=np.array((math.sin(y)*math.cos(p),-math.sin(p),math.cos(y)*math.cos(p))); r=np.cross(f,(0,1,0)); r/=np.linalg.norm(r); u=np.cross(r,f); L=[]
-    for k in ([dummy(any(q.key in("ru","us","ua","de","gb","fr","cn","il") for q in kits))] if body else [])+list(kits):
+    for k in ([dummy(any(q.key[-2:] in("ru","us","ua","de","gb","fr","cn","il") for q in kits))] if body else [])+list(kits):
         for g,q in k.G.items():
             b=g.replace("Glow","")
             if parts and b not in parts: continue

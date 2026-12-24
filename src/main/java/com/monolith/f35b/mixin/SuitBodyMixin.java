@@ -20,6 +20,6 @@ public abstract class SuitBodyMixin extends HumanoidModel<AvatarRenderState> {
         if (!s.isSpectator) body.visible = leftArm.visible = rightArm.visible = leftLeg.visible = rightLeg.visible = true;
         if (Gear.of(s.headEquipment) != null) hat.visible = false;
         Gear a = Gear.of(s.chestEquipment);
-        if (a != null && !a.vest()) body.visible = leftArm.visible = rightArm.visible = leftLeg.visible = rightLeg.visible = false;
+        if (a != null && !a.vest() || Gear.of(s.legsEquipment) != null) body.visible = leftArm.visible = rightArm.visible = leftLeg.visible = rightLeg.visible = false;
     }
 }

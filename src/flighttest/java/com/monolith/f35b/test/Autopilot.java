@@ -82,7 +82,7 @@ public class Autopilot implements ClientModInitializer {
                     }
                 throw new IllegalStateException("no create button");
             });
-            until("world", 300, m -> m.level != null && m.player != null && m.screen == null);
+            until("world", 300, m -> { if (m.screen instanceof net.minecraft.client.gui.screens.ConfirmScreen) for (var w : m.screen.children()) if (w instanceof Button q) { q.onPress(new KeyEvent(257, 0, 0)); break; } return m.level != null && m.player != null && m.screen == null; });
             waitTicks(120);
             say("in world");
             cmd("gamemode creative @a");
@@ -231,22 +231,23 @@ public class Autopilot implements ClientModInitializer {
         });
     }
     // ------------------------------------------------------------------ armour
-    private void wear(String suit, String helm) { cmd("item replace entity @a armor.chest with " + (suit == null ? "air" : "monolith_f35b:suit_" + suit)); cmd("item replace entity @a armor.head with " + (helm == null ? "air" : "monolith_f35b:suit_h_" + helm)); waitTicks(14); }
+    private void wear(String suit, String helm) { cmd("item replace entity @a armor.chest with " + (suit == null ? "air" : "monolith_f35b:suit_" + suit)); cmd("item replace entity @a armor.head with " + (helm == null ? "air" : "monolith_f35b:suit_h_" + helm));
+        boolean army = suit != null && java.util.Arrays.asList(com.monolith.f35b.suit.Gear.NATIONS).contains(suit); cmd("item replace entity @a armor.legs with " + (army ? "monolith_f35b:suit_l_" + suit : "air")); cmd("item replace entity @a armor.feet with " + (army ? "monolith_f35b:suit_b_" + suit : "air")); cmd("item replace entity @a hotbar.4 with " + (army ? "monolith_f35b:suit_p_" + suit : "air")); waitTicks(14); }
     private void armour1() {
         each("armour on show", () -> {
             calm(); cmd("tp @a 80000 -60 0"); waitTicks(120);
-            var suits = com.monolith.f35b.suit.Gear.ALL.values().stream().filter(g -> !g.helmet).toList(); var helms = com.monolith.f35b.suit.Gear.ALL.values().stream().filter(g -> g.helmet).toList();
+            var suits = com.monolith.f35b.suit.Gear.ALL.values().stream().filter(g -> g.slot == net.minecraft.world.entity.EquipmentSlot.CHEST).toList(); var helms = com.monolith.f35b.suit.Gear.ALL.values().stream().filter(g -> g.helmet).toList();
             say("armour pieces " + com.monolith.f35b.suit.Gear.ALL.size());
             for (int i = 0; i < suits.size(); i++) {
                 var g = suits.get(i); var h = helms.stream().filter(q -> q.key.equals(g.key)).findFirst().orElse(null);
-                cmd("summon armor_stand " + (80000 + (i % 5) * 2 + 0.5) + " -60 " + (-10 - (i / 5) * 12) + ".5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f,0f],equipment:{chest:{id:\"monolith_f35b:" + g.id() + "\",count:1}" + (h == null ? "" : ",head:{id:\"monolith_f35b:" + h.id() + "\",count:1}") + "}}");
+                cmd("summon armor_stand " + (80000 + (i % 5) * 2 + 0.5) + " -60 " + (-10 - (i / 5) * 12) + ".5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f,0f],equipment:{chest:{id:\"monolith_f35b:" + g.id() + "\",count:1}" + (h == null ? "" : ",head:{id:\"monolith_f35b:" + h.id() + "\",count:1}") + (g.nation == null ? "" : ",legs:{id:\"monolith_f35b:suit_l_" + g.key + "\",count:1},feet:{id:\"monolith_f35b:suit_b_" + g.key + "\",count:1}") + "}}");
             }
             waitTicks(20);
             for (int r = 0; r < 6; r++) { double z = -9.5 - r * 12; at(80004.5, -59.6, z + 4.6, 80004.5, -59.1, z); shot("armor_front" + r); at(80004.5, -59.2, z - 4.6, 80004.5, -59.1, z); shot("armor_back" + r); }
             cmd("kill @e[type=armor_stand]");
             for (int i = 0; i < helms.size(); i++) cmd("summon armor_stand " + (80100 + (i % 6) * 1.4 + 0.5) + " " + (-60 + (i / 6) * 2) + " " + (-10 + (2 - i / 6)) + ".5 {Invisible:1b,NoGravity:1b,Rotation:[0f,0f],equipment:{head:{id:\"monolith_f35b:" + helms.get(i).id() + "\",count:1}}}");
             at(80104, -57, -5, 80104, -56.6, -9); waitTicks(20); shot("armor_helmets");
-            int bad0 = 0; for (String k : new String[]{"cloth", "leather", "iron", "steel", "tanker", "assault", "reb", "h_kaska", "h_steel", "h_pilot", "h_tanker", "h_assault", "h_reb"}) {
+            int bad0 = 0; for (String k : new String[]{"cloth", "leather", "iron", "steel", "tanker", "assault", "reb", "h_kaska", "h_steel", "h_pilot", "h_tanker", "h_assault", "h_reb", "l_ru", "b_us", "p_ua", "l_de", "b_gb", "p_fr", "l_cn", "p_il"}) {
                 boolean ok = srv(l -> l.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, com.monolith.f35b.MonolithF35B.id("suit_" + k))).isPresent());
                 if (!ok) { bad0++; bad++; say("NO RECIPE " + k); } }
             say("armour recipes missing " + bad0);
@@ -254,6 +255,21 @@ public class Autopilot implements ClientModInitializer {
     }
     private float health() { return srv(l -> l.players().get(0).getHealth()); }
     private float blow(String what, String kind) { cmd("effect clear @a"); cmd("effect give @a instant_health 1 9"); waitTicks(14); float a = health(); cmd("damage @p 12 minecraft:" + kind); waitTicks(2); float b = health(); say("armour blow " + what + " " + kind + " lost " + (a - b)); waitTicks(24); return a - b; }
+    private String inside() { return srv(l -> { var c = com.monolith.f35b.suit.PackItem.carried(l.players().get(0)).get(net.minecraft.core.component.DataComponents.CONTAINER); if (c == null) return "none"; StringBuilder b = new StringBuilder(); for (var i : c.nonEmptyItemsCopy()) b.append(i.getCount()).append(' ').append(i.getItem()).append("; "); return b.toString(); }); }
+    private void click(int slot, int button, net.minecraft.world.inventory.ClickType t) { run(m -> m.gameMode.handleInventoryMouseClick(m.player.containerMenu.containerId, slot, button, t, m.player)); waitTicks(4); }
+    /** The pack opens by its key, keeps what is put in, refuses boxes and itself, and neither loses nor doubles anything. */
+    private void packs() {
+        var QUICK = net.minecraft.world.inventory.ClickType.QUICK_MOVE; var SWAP = net.minecraft.world.inventory.ClickType.SWAP;
+        cmd("gamemode survival @a"); cmd("clear @a"); wear("us", "us"); cmd("item replace entity @a hotbar.0 with diamond 37"); cmd("item replace entity @a hotbar.1 with shulker_box"); cmd("item replace entity @a hotbar.2 with bread 5"); waitTicks(5);
+        tap(KeyBinds.PACK); waitTicks(12); boolean open = get(m -> m.player.containerMenu instanceof net.minecraft.world.inventory.ChestMenu); say("pack open " + open); if (!open) { bad++; say("pack DOES NOT OPEN"); return; }
+        int hot = 45 + 27; for (int i = 0; i < 5; i++) click(hot + i, 0, QUICK); click(7, 4, SWAP); click(8, 1, SWAP); shot("pack_open"); String a = inside(); say("pack holds " + a);
+        run(m -> m.player.closeContainer()); waitTicks(8); shot("pack_closed"); String b = inside(); tap(KeyBinds.PACK); waitTicks(10); click(0, 0, QUICK); String c = inside(); run(m -> m.player.closeContainer()); waitTicks(6);
+        int gems = srv(l -> l.players().get(0).getInventory().countItem(net.minecraft.world.item.Items.DIAMOND)), boxes = srv(l -> l.players().get(0).getInventory().countItem(net.minecraft.world.item.Items.SHULKER_BOX));
+        say("pack again " + b + "| after taking the diamonds " + c + "| in the pockets " + gems + " diamonds, " + boxes + " box"); if (!a.contains("37 ") || !a.contains("5 ") || a.contains("shulker") || a.contains("suit_p") || !a.equals(b) || c.contains("diamond") || gems != 37 || boxes != 1) { bad++; say("pack CONTENTS WRONG"); }
+        cmd("item replace entity @a armor.chest with air"); cmd("item replace entity @a armor.legs with air"); cmd("item replace entity @a armor.head with air"); waitTicks(10); view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("pack_bare_back"); view(CameraType.THIRD_PERSON_FRONT); waitTicks(4); shot("pack_bare_front");
+        String on = get(m -> String.valueOf(m.player.getAttached(com.monolith.f35b.suit.Gears.PACK))); cmd("clear @a"); waitTicks(12); String off = get(m -> String.valueOf(m.player.getAttached(com.monolith.f35b.suit.Gears.PACK))); say("pack on the back " + on + ", then " + off); if (!on.equals("us") || !off.equals("null")) { bad++; say("pack NOT SYNCED"); }
+        cmd("gamemode creative @a"); wear("gb", "gb"); view(CameraType.THIRD_PERSON_BACK);
+    }
     private void armour2() {
         each("armour worn", () -> {
             calm(); cmd("tp @a 81000 -60 0 180 5"); waitTicks(120);
@@ -262,6 +278,8 @@ public class Autopilot implements ClientModInitializer {
                 view(CameraType.FIRST_PERSON); wear(s[0], s[1]); if (s[0].equals("sarcophagus") || s[0].equals("cherenkov") || s[0].equals("obelisk")) shot("worn_" + s[0] + "_hand");
                 view(CameraType.THIRD_PERSON_FRONT); hold(o -> o.keyUp); hold(o -> o.keySprint); waitTicks(13); shot("worn_" + s[0] + "_run"); release(o -> o.keySprint); release(o -> o.keyUp); view(CameraType.THIRD_PERSON_BACK); waitTicks(12); shot("worn_" + s[0] + "_back");
             }
+            for (String n : com.monolith.f35b.suit.Gear.NATIONS) { wear(n, n); view(CameraType.THIRD_PERSON_FRONT); waitTicks(4); shot("army_" + n + "_front"); view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("army_" + n + "_back"); }
+            view(CameraType.FIRST_PERSON); waitTicks(4); shot("army_hand"); packs();
             hold(o -> o.keyShift); waitTicks(8); shot("worn_sneak"); release(o -> o.keyShift);
             // numbers
             cmd("gamemode survival @a"); wear(null, null); float bare = blow("none", "mob_attack"); wear("iron", "kaska"); float iron = blow("iron", "mob_attack"); wear("sarcophagus", "sarcophagus"); float sar = blow("sarcophagus", "mob_attack"), boom = blow("sarcophagus", "explosion"); wear("obelisk", "obelisk"); float ob = blow("obelisk", "mob_attack");

@@ -30,7 +30,9 @@
     "SuitBodyMixin",
     "SuitArmMixin",
     "SuitHeldMixin",
-    "UseMixin"
+    "UseMixin",
+    "PackStateMixin",
+    "PackLayerMixin"
   ],
   "injectors": {
     "defaultRequire": 1
