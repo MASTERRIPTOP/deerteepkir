@@ -26,19 +26,27 @@ public final class Visor {
     public static int mode;
     public static ModNetwork.SuitState cloak = ModNetwork.SuitState.NONE;
     private static float fade;
+    private static int here;
+    private static boolean asked, call;
 
     public static void init() {
         for (Gear g : Gear.ALL.values()) ArmorRenderer.register(new GearRenderer(g), g.item);
         ClientPlayNetworking.registerGlobalReceiver(ModNetwork.SuitState.TYPE, (p, c) -> cloak = p);
+        net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((d, c) -> d.register(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("soldier").executes(x -> { call = true; return 1; })));
         ClientTickEvents.END_CLIENT_TICK.register(Visor::tick);
         HudElementRegistry.addFirst(MonolithF35B.id("suit_visor"), Visor::tint);
         HudElementRegistry.addLast(MonolithF35B.id("suit_hud"), Visor::hud);
     }
+    /** As if he had just come into the world. */
+    public static void askAgain() { asked = false; }
     private static void send(int what) { ClientPlayNetworking.send(new ModNetwork.SuitAct(what)); }
 
     private static void tick(Minecraft mc) {
         LocalPlayer p = mc.player;
-        if (p == null || mc.level == null) { mode = OFF; cloak = ModNetwork.SuitState.NONE; return; }
+        if (p == null || mc.level == null) { mode = OFF; cloak = ModNetwork.SuitState.NONE; here = 0; asked = false; return; }
+        boolean open = call; call = false; while (KeyBinds.LOOK.consumeClick()) open = true;
+        if (++here > 60 && !asked && mc.screen == null) { asked = true; open |= LookScreen.ask && ClientPlayNetworking.canSend(ModNetwork.LookPick.TYPE) && !p.hasAttached(com.monolith.f35b.suit.Look.TYPE); }
+        if (open && mc.screen == null && !p.isSpectator()) mc.setScreen(new LookScreen());
         while (KeyBinds.CLOAK.consumeClick()) if (Gear.cloak(p) != 0) send(Gears.CLOAK);
         while (KeyBinds.PULSE.consumeClick()) { Gear g = Gear.suit(p); if (g != null && (g.pulse || g.wave)) send(Gears.PULSE); }
         while (KeyBinds.PACK.consumeClick()) if (!com.monolith.f35b.suit.PackItem.carried(p).isEmpty()) send(Gears.PACK_OPEN);

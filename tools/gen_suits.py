@@ -137,7 +137,12 @@ def obelisk_s():                                            # powered armour, th
     k.pair("arm",(3.95,18.2,-3.0),(5.6,5.8,6.0),"hard","303338",r=1.0,rot=(("z",6),),taper=(.80,.86),on={"right":[seam((.55,)),bolts(.2,.8),text("МОНОЛИТ",.5,"8b8f98",y=.30)]}); k.pair("arm",(7.7,16.2,-2.6),(1.5,2.6,5.2),"hard","2b2d32",r=.45); forearm(k,"hard","2b2d32",("hard","36393f")); k.pair("arm",(3.85,13.4,-2.7),(4.3,3.6,5.3),"hard","2b2d32",r=.7,on={"right":seam((.3,.7))}); knee(k,"hard","36393f",("hard","2b2d32"),("hard","2b2d32")); k.pair("shin",(-.12,.0,-3.8),(4.3,1.9,6.4),"hard","26282c",r=.6,taper=(.9,.8),shift=(0,.4))
     k.box("torso",(-3.9,13.6,5.0),(7.8,9.4,2.8),"hard","26282c",r=.6,taper=(.86,.8),on={"back":[text("ОБЕЛИСК",.70,"8b8f98",y=.13),slots(9,.60,.88,.12),bolts(.18,.6)]}); k.pair("torso",(2.7,17.4,7.0),(1.7,5.0,1.5),"metal","1f2124",r=.55,on={"back":slots(2,.1,.9,.14)}); k.pair("torso",(3.9,21.0,5.2),(2.4,3.6,1.2),"hard","303338",r=.4,rot=(("z",-20),)); hoses(k,[[(3.4,14.4,6.6),(5.4,13.2,4.8),(5.5,11.8,2.0)],[(-3.4,14.4,6.6),(-5.4,13.2,4.8),(-5.5,11.8,2.0)]],.3); mags(k,"1f2124",3,y=12.3,z=-6.1,h=2.8); holster(k); return k
 # ================================================================= armies of the world: a vest over one's own skin
-def arm_flag(k,n): n in("ua","fr","cn","il") and k.box("armR",(3.8,20.0,-2.3),(4.5,1.2,4.6),"strap","33362a"); k.box("armR",(8.1,19.3,-2.0),(.5,2.5,4.0),"cloth","2a2c28",on={"right":flag(n)})
+def marks(k,n,z,arms=8.5,y=20.0):
+    """Only for the icons: in the game flags and ranks belong to the wearer, see Marks.java."""
+    if not ICON: return
+    h=len(BIG[n])/2; k.box("armR",(arms,21.5-h/2-.5,-3),(.5,h+1,6),"cloth","17191a",on={"right":grid_(BIG[n])}); k.box("torso",(-2.5,y,z),(5,h,1),"cloth","17191a",on={"front":grid_(BIG[n])})
+ICON=False
+def arm_flag(k,n): marks(k,n,dict(ru=-5,us=-5.5,ua=-5,de=-5.5,gb=-5.5,fr=-4.5,cn=-4.5,il=-5.5)[n]-.5)
 @st
 def ru_s():                                                 # 6B45
     C="camo:emr"; k=Kit("ru"); vest(k,C,w=8,t=2.0,y=13,h=10,straps="3a3f30",collar=("fab",C),groin=("fab",C)); mags(k,"4a5038",4,w=1.75,z=-5.4); k.box("torso",(-3.4,18.0,-4.8),(3.0,2.6,1.0),"pouch","4a5038"); radio(k,1.5,17.4,-5.1); deltoid(k,"fab",C,h=6.0); belt(k,"3a3f30"); k.box("torso",(-3.0,15.0,4.0),(6,6,1.5),"fab",C,on={"back":text("МОНОЛИТ",.8,"a8a58e",y=.15)}); k.pair("torso",(4.5,11.0,-1.6),(1.3,3.0,3.3),"pouch","4a5038"); arm_flag(k,"ru"); return k
@@ -161,15 +166,15 @@ def cn_s():                                                 # Type 19: starry di
     C="camo:xing"; k=Kit("cn"); vest(k,C,w=7.0,t=1.5,y=14.2,h=8.2,straps="4b4a35"); k.pair("torso",(3.6,14.6,-2.4),(1.0,3.2,4.8),"molle","5c5a3e"); mags(k,"5c5a3e",4,y=13.4,z=-5.0,w=1.6,h=3.2); k.box("torso",(-1.2,21.0,-4.2),(2.4,1.2,.7),"poly","25261f"); radio(k,1.6,17.6,-4.7,pc="5c5a3e",ant=7); k.box("torso",(-3.2,18.2,-4.4),(2.4,2.2,.8),"poly","202220",on={"front":area(.2,.2,.8,.7,"3f5a4a")}); belt(k,"4b4a35"); k.box("torso",(-2.4,14.6,3.5),(4.8,6.6,1.6),"fab",C); arm_flag(k,"cn"); return k
 @st
 def il_s():                                                 # plain olive, ceramic in front, everything on the vest
-    C="5a5c3c"; k=Kit("il"); vest(k,C,mat="cloth",w=7.8,t=1.9,y=13.2,h=9.8,straps="44462e"); mags(k,"4e5034",3,y=12.8,z=-5.4,w=2.3,h=4.2); k.pair("torso",(1.0,18.6,-4.8),(2.4,2.4,1.0),"pouch","4e5034"); k.pair("torso",(3.9,13.2,-2.4),(1.8,3.6,4.8),"pouch","4e5034"); k.box("torso",(-3.0,13.4,3.9),(6,5.4,2.4),"pouch","4e5034"); k.box("torso",(-2.0,19.2,3.9),(4,2.6,1.2),"pouch","4e5034"); belt(k,"3c3e28"); radio(k,-4.8,17.6,-1.0,pc="4e5034",ant=8); arm_flag(k,"il"); return k
+    C="camo:olive"; k=Kit("il"); vest(k,C,mat="fab",w=7.8,t=1.9,y=13.2,h=9.8,straps="44462e"); mags(k,"4e5034",3,y=12.8,z=-5.4,w=2.3,h=4.2); k.pair("torso",(1.0,18.6,-4.8),(2.4,2.4,1.0),"pouch","4e5034"); k.pair("torso",(3.9,13.2,-2.4),(1.8,3.6,4.8),"pouch","4e5034"); k.box("torso",(-3.0,13.4,3.9),(6,5.4,2.4),"pouch","4e5034"); k.box("torso",(-2.0,19.2,3.9),(4,2.6,1.2),"pouch","4e5034"); belt(k,"3c3e28"); radio(k,-4.8,17.6,-1.0,pc="4e5034",ant=8); arm_flag(k,"il"); return k
 # ================================================================= the rest of a soldier: uniform, boots, pack
-ARMY=dict(ru=("camo:emr","4a5038","2b2d29","2a251f","3a3f30"),us=("camo:multi","7a7355","5a5038","6e5a3e","6b664d"),ua=("camo:mm14","7a7458","3a3a30","5c4a34","5a563f"),de=("camo:fleck","4a5038","2a2c26","1f1c19","33382a"),gb=("camo:mtp","756c4c","4a4130","4a3626","5c5639"),fr=("camo:cce","6e6046","3a342a","5a4630","4d4632"),cn=("camo:xing","5c5a3e","2c2d28","4a3e2c","4b4a35"),il=("5a5c3c","4e5034","3a3a2c","5a2c1c","3c3e28"))
+ARMY=dict(ru=("camo:emr","4a5038","2b2d29","2a251f","3a3f30"),us=("camo:multi","7a7355","5a5038","6e5a3e","6b664d"),ua=("camo:mm14","7a7458","3a3a30","5c4a34","5a563f"),de=("camo:fleck","4a5038","2a2c26","1f1c19","33382a"),gb=("camo:mtp","756c4c","4a4130","4a3626","5c5639"),fr=("camo:cce","6e6046","3a342a","5a4630","4d4632"),cn=("camo:xing","5c5a3e","2c2d28","4a3e2c","4b4a35"),il=("camo:olive","4e5034","3a3a2c","5a2c1c","3c3e28"))
 def zipper(k,z=-2.5): k.box("torso",(-.5,12.5,z),(1,11,.5),"strap","2b2c26",solid=False)
 def uniform(n):
-    C,P,G,B,S=ARMY[n]; k=Kit("l_"+n); m="cloth" if n=="il" else "fab"
+    C,P,G,B,S=ARMY[n]; k=Kit("l_"+n); m="fab"
     k.box("torso",(-4,11.5,-2),(8,12.5,4),m,C,on={"front":seam((),(.5,))}); k.box("torso",(-2.5,23.5,-2.5),(5,1,5),m,C); k.pair("torso",(1,18.5,-2.5),(2.5,2.5,.5),"pouch",C)
     k.pair("arm",(4,13,-2),(4,11,4),m,C,on={"right":seam((.45,))}); k.pair("arm",(4,13,-2),(4,.5,4),"strap",S,infl=.06); k.pair("arm",(4,12,-2),(4,1.5,4),"leather",G,infl=.05); k.pair("arm",(7.5,12,-1.5),(1,1,3),"poly","1b1c1d")
-    k.pair("arm",(7.5,17,-1.5),(1,2.5,3),"pouch",C); k.box("armL",(-8.5,19.5,-2),(.5,2.5,4),"cloth","2a2c28",on={"left":flag(n)}); k.pair("arm",(7,14.5,-1.5),(1.5,2,3),"poly",G) if n in("us","cn","ua") else k.pair("arm",(4,15.5,-2),(4,1,4),m,C,infl=.12)
+    k.pair("arm",(7.5,17,-1.5),(1,2.5,3),"pouch",C); marks(k,n,-3,arms=8,y=20.5 if n!="gb" else 20.5); k.pair("arm",(7,14.5,-1.5),(1.5,2,3),"poly",G) if n in("us","cn","ua") else k.pair("arm",(4,15.5,-2),(4,1,4),m,C,infl=.12)
     k.pair("thigh",(0,5.5,-2),(4,7,4),m,C); k.pair("shin",(0,1,-2),(4,5,4),m,C); k.pair("shin",(0,0,-2),(4,1,4),"leather","26221d"); k.pair("thigh",(3.5,6.5,-1.5),(1,3,3),"pouch",C)
     pad=dict(ru="33372c",us="5a5340",ua="3a3a30",de="2a2c26",gb="4a4334",fr="3a342a",cn="2c2d28",il="2c2d24")[n]
     k.pair("shin",(.5,4,-3),(3,2.5,1),"poly",pad,on={"front":seam((.5,))}); k.pair("shin",(0,5,-2),(4,.5,4),"strap","25272a",infl=.1); k.pair("shin",(0,4,-2),(4,.5,4),"strap","25272a",infl=.1)
@@ -193,9 +198,9 @@ def packs(n):
     if n=="us":                                             # frame, sustainment pouches, a bag for the sleeping gear below
         ruck(k,n,9,9,4.5,13.5,side=(6,3),front=(6,5)); k.box(T,(-4.5,10.5,2.5),(9,3,4),"fab",P); k.pair(T,(1.5,10.5,2.5),(.5,3,4.5),"strap",S); k.pair(T,(4,12,1.5),(.5,12,.5),"poly","8b7a55"); k.box(T,(-1.5,20,6.5),(3,1.5,1),"pouch",P)
     if n=="ua":                                             # assault pack with a rolled jacket on top
-        ruck(k,n,8,9,3.5,13,side=(3.5,2),front=(6,4)); k.tube(T,[(-4.5,23.5,5),(4.5,23.5,5)],1.2,"fab","67674b"); k.box(T,(-2,18.5,5),(4,2.5,.5),"cloth","2a2c28",on={"back":flag("ua")}); tq(k,3.5,19,5)
+        ruck(k,n,8,9,3.5,13,side=(3.5,2),front=(6,4)); k.tube(T,[(-4.5,23.5,5),(4.5,23.5,5)],1.2,"fab","67674b"); tq(k,3.5,19,5)
     if n=="de":                                             # two big side bags, a lid of its own
-        ruck(k,n,8,10.5,4.5,12,side=None,front=(5,5)); k.pair(T,(3.5,12.5,2.5),(2.5,7,3.5),"pouch",C); k.box(T,(-3,23,3),(6,1.5,3.5),"pouch",C); k.box(T,(-5,11,3),(10,1.5,3),"strap","33382a"); k.box(T,(-1.5,18.5,6.5),(3,2,.5),"cloth","2a2c28",on={"back":flag("de")})
+        ruck(k,n,8,10.5,4.5,12,side=None,front=(5,5)); k.pair(T,(3.5,12.5,2.5),(2.5,7,3.5),"pouch",C); k.box(T,(-3,23,3),(6,1.5,3.5),"pouch",C); k.box(T,(-5,11,3),(10,1.5,3),"strap","33382a");
     if n=="gb":                                             # Bergen: tall and narrow, rockets of pockets on both sides
         ruck(k,n,7.5,11.5,4.5,11.5,side=None,front=(5,6)); k.pair(T,(3.5,11.5,2.5),(2.5,9,3.5),"fab",C); k.pair(T,(3.5,18.5,2),(3,2,4.5),"pouch",C); k.box(T,(-3,23.5,4.5),(6,1,2.5),"pouch",P); k.pair(T,(4.5,13,5.5),(1,5,.5),"strap",S)
     if n=="fr":                                             # a mountain shape: narrow foot, mat across the top of the lid
@@ -203,7 +208,9 @@ def packs(n):
     if n=="cn":                                             # light, a radio inside
         ruck(k,n,7,9,3,13.5,side=(4,2),front=(5,3.5)); k.box(T,(-3,18.5,4.5),(4,2,1),"poly","24251f",on={"back":[holes(3,1,.4,.15,.85),area(.1,.6,.5,.8,"3f5a4a")]}); k.tube(T,[(2.5,22,4),(2.5,24,4),(2.5,31,4.5)],[.35,.3,.3],"rubber","121314"); k.tube(T,[(-3.5,12.5,3.5),(3.5,12.5,3.5)],1,"fab","5c5a3e")
     if n=="il":                                             # canvas, everything tied outside
-        ruck(k,n,8,8,4,13.5,mat="cloth",side=(5,2.5),front=(6,4)); k.pair(T,(.5,11.5,2.5),(3,2,3),"pouch",P); k.box(T,(-4.5,22.5,2.5),(9,1.5,4),"grass",("6a6844","585838","77744e","4c4c30")); k.box(T,(3.5,18,4),(1.5,4,1.5),"metal","5a5c4a"); k.box(T,(-1.5,18.5,5.5),(3,2,.5),"cloth","2a2c28",on={"back":flag("il")})
+        ruck(k,n,8,8,4,13.5,mat="fab",side=(5,2.5),front=(6,4)); k.pair(T,(.5,11.5,2.5),(3,2,3),"pouch",P); k.box(T,(-4.5,22.5,2.5),(9,1.5,4),"grass",("6a6844","585838","77744e","4c4c30")); k.box(T,(3.5,18,4),(1.5,4,1.5),"metal","5a5c4a");
+    if ICON:
+        y0,z0=dict(ru=(18.5,7),us=(18.5,7.5),ua=(18,5.5),de=(18.5,6.5),gb=(18.5,6.5),fr=(18.5,6),cn=(18,5.5),il=(18.5,6))[n]; h=len(BIG[n])/2; k.box(T,(-3,y0,z0),(6,h+1,.5),"cloth","17191a",on={"back":grid_(BIG[n])})
     return k
 for _n in ARMY:
     S["l_%s_u"%_n]=(lambda n=_n:uniform(n)); S["b_%s_b"%_n]=(lambda n=_n:boots(n)); S["p_%s_p"%_n]=(lambda n=_n:packs(n))
@@ -225,7 +232,7 @@ def frhelm_h(): C="camo:cce"; k=Kit("h_fr"); army(k,C,low(28.8,26.2,25.4),(5.4,5
 def cnhelm_h(): C="camo:xing"; k=Kit("h_cn"); army(k,C,low(29.4,27.2,25.8),strap_="4b4a35"); rails(k,"24251f"); k.tube("head",[(1.6,31.4,-6.2),(1.6,31.4,-8.6)],.9,"poly","1f211d",lens_="2f5a3a"); ears(k,"35352a"); return k
 @st
 def ilhelm_h():                                             # the loose cover that breaks up the outline
-    k=Kit("h_il"); C=("6a6844","585838","77744e","4c4c30"); army(k,"5a5c3c",low(29.0,26.8,25.6),strap_="3c3e28"); k.box("head",(-6.0,30.5,-6.0),(12,3.6,12.4),"grass",C); k.box("head",(-5.0,34.0,-4.6),(10.5,1.4,9.6),"grass",C); k.box("head",(-6.6,29.0,2.0),(13.2,3.0,4.8),"grass",C); k.pair("head",(5.2,28.0,-3.6),(1.4,3.4,6.0),"grass",C); return k
+    k=Kit("h_il"); C=("6a6844","585838","77744e","4c4c30"); army(k,"camo:olive",low(29.0,26.8,25.6),strap_="3c3e28"); k.box("head",(-6.0,30.5,-6.0),(12,3.6,12.4),"grass",C); k.box("head",(-5.0,34.0,-4.6),(10.5,1.4,9.6),"grass",C); k.box("head",(-6.6,29.0,2.0),(13.2,3.0,4.8),"grass",C); k.pair("head",(5.2,28.0,-3.6),(1.4,3.4,6.0),"grass",C); return k
 def low(fr=29.2,sd=26.6,bk=25.4,w=52,s=22):
     def f(a): d=abs(math.degrees(a)); k=max(0,min(1,(d-w)/s)); k=k*k*(3-2*k); m=max(0,min(1,(d-112)/36)); m=m*m*(3-2*m); return (fr*(1-k)+sd*k)*(1-m)+bk*m
     return f
@@ -349,9 +356,10 @@ def over(k):
     if "torso" in k.G and not getattr(k,"moved",0): i=np.unique(np.array(k.G["torso"]))-1; k.V[i,2]+=2.1/16; k.moved=1
 if __name__=="__main__":
     B={}; todo=[a for a in sys.argv[1:] if a in S] or list(S)
+    if "noicon" not in sys.argv: ICON=True; plates(); [icon(S[n]().write(),n.endswith("_h")) for n in todo]; ICON=False
     for n in todo: B[n]=S[n]().write()
-    if "noicon" not in sys.argv: plates()
-    if "noicon" not in sys.argv: [icon(k,n.endswith("_h")) for n,k in B.items()]
+    if "camo" in sys.argv: [variants(k) for k in B.values()]
+    marks_sheet()
     if "sheet" in sys.argv:
         R=[]
         for n in [t for t in todo if t.endswith("_s")]:

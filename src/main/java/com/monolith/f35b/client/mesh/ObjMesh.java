@@ -118,6 +118,7 @@ public class ObjMesh {
         /** How many vertices are worth drawing from here: a piece smaller than some three pixels only costs time. Through a sight everything counts again. */
         private int worth(PoseStack.Pose pose, float share) {
             var m = pose.pose();
+            if (m.m00() * m.m00() + m.m01() * m.m01() + m.m02() * m.m02() > 64) return piece.length * 4;       // in a window of the inventory a metre is many units long
             float far = (float) Math.sqrt(m.m30() * m.m30() + m.m31() * m.m31() + m.m32() * m.m32()) - Math.min(reach, 40);
             if (far < 24 || look != null || piece.length == 0) return piece.length * 4;
             float least = far * share * Math.min(1, com.monolith.f35b.client.Sight.fov);

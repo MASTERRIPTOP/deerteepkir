@@ -65,6 +65,7 @@ public class Autopilot implements ClientModInitializer {
     }
 
     private void script() {
+            com.monolith.f35b.client.suit.LookScreen.ask = false;
             until("title screen", 180, m -> m.getOverlay() == null && m.screen != null && ticks > 40);
             run(m -> CreateWorldScreen.openFresh(m, () -> { }));
             until("create world screen", 60, m -> m.screen instanceof CreateWorldScreen);
@@ -255,6 +256,28 @@ public class Autopilot implements ClientModInitializer {
     }
     private float health() { return srv(l -> l.players().get(0).getHealth()); }
     private float blow(String what, String kind) { cmd("effect clear @a"); cmd("effect give @a instant_health 1 9"); waitTicks(14); float a = health(); cmd("damage @p 12 minecraft:" + kind); waitTicks(2); float b = health(); say("armour blow " + what + " " + kind + " lost " + (a - b)); waitTicks(24); return a - b; }
+    private String seen() { return get(m -> String.valueOf(m.player.getAttached(com.monolith.f35b.suit.Look.TYPE))); }
+    private void pickLook(com.monolith.f35b.suit.Look l) { run(m -> { if (!(m.screen instanceof com.monolith.f35b.client.suit.LookScreen)) m.setScreen(new com.monolith.f35b.client.suit.LookScreen()); ((com.monolith.f35b.client.suit.LookScreen) m.screen).choose(l); }); waitTicks(8); }
+    private void both(String n) { view(CameraType.THIRD_PERSON_FRONT); waitTicks(4); shot(n + "_front"); view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot(n + "_back"); view(CameraType.FIRST_PERSON); waitTicks(2); }
+    /** The choice of a country: asked for, worn by everything, kept through death, junk refused. */
+    private void looks() {
+        String none = seen(); tap(KeyBinds.LOOK); waitTicks(10); boolean open = get(m -> m.screen instanceof com.monolith.f35b.client.suit.LookScreen); shot("look_1_first"); say("look before " + none + " opens by its key " + open); if (!open) { bad++; say("look DOES NOT OPEN"); }
+        var K = new com.monolith.f35b.suit.Look("kz", "snow", 8, 2, 7);
+        pickLook(K); shot("look_2_chosen"); shut(); wear("ru", "ru"); both("look_kz_snow");
+        pickLook(new com.monolith.f35b.suit.Look("jp", "black", 5, 3, 7)); shut(); wear("us", "us"); both("look_jp_black"); shot("look_hand");
+        pickLook(new com.monolith.f35b.suit.Look("mono", "night", 7, 6, 7)); shut(); wear("il", "il"); both("look_mono_night");
+        pickLook(new com.monolith.f35b.suit.Look("ru", "", 6, 1, 7)); shut();
+        for (String s : new String[]{"obelisk", "sarcophagus", "monolith", "assault", "tanker", "polyn"}) { wear(s, s.equals("tanker") ? "pilot" : s); both("look_on_" + s); }
+        cmd("clear @a"); waitTicks(4); cmd("item replace entity @a armor.legs with monolith_f35b:suit_l_de"); waitTicks(6); both("look_uniform");
+        pickLook(new com.monolith.f35b.suit.Look("none", "", 0, 0, 7)); shut(); wear("fr", "fr"); both("look_none");
+        pickLook(new com.monolith.f35b.suit.Look("xx", "../a", 99, -4, 255)); shut(); String junk = seen(); say("look junk " + junk); if (!junk.contains("flag=, camo=, rank=8, band=0, places=7")) { bad++; say("look JUNK TAKEN"); }
+        pickLook(K); cmd("clear @a"); waitTicks(4); run(m -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.monolith.f35b.net.ModNetwork.SuitAct(com.monolith.f35b.suit.Gears.DRESS))); waitTicks(12); shot("look_3_dressed"); shut();
+        String on = srv(l -> { var p = l.players().get(0); return "" + p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD) + p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST) + p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.LEGS) + p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.FEET) + com.monolith.f35b.suit.PackItem.carried(p); }); say("look dressed " + on); if (!on.contains("suit_h_ru") || !on.contains("suit_l_ru") || !on.contains("suit_p_ru")) { bad++; say("look NOT DRESSED"); }
+        cmd("clear @a"); cmd("kill @p"); waitTicks(30); run(m -> { if (m.player != null) m.player.respawn(); if (m.screen != null) m.setScreen(null); }); waitTicks(60); String after = seen(); say("look after death " + after); if (!after.contains("flag=kz, camo=snow")) { bad++; say("look LOST"); }
+        cmd("tp @a 81000 -60 0 180 5"); waitTicks(60); wear("us", "us"); run(m -> m.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(m.player))); waitTicks(6); shot("look_inventory"); shut();
+        server(l -> { l.players().get(0).removeAttached(com.monolith.f35b.suit.Look.TYPE); return 0; }); waitTicks(5); run(m -> { com.monolith.f35b.client.suit.LookScreen.ask = true; com.monolith.f35b.client.suit.Visor.askAgain(); }); waitTicks(10); boolean self = get(m -> m.screen instanceof com.monolith.f35b.client.suit.LookScreen); say("look asks by itself " + self); if (!self) { bad++; say("look DOES NOT ASK"); } run(m -> com.monolith.f35b.client.suit.LookScreen.ask = false); shut();
+        run(m -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.monolith.f35b.net.ModNetwork.LookPick(com.monolith.f35b.suit.Look.PLAIN))); waitTicks(5);
+    }
     private String inside() { return srv(l -> { var c = com.monolith.f35b.suit.PackItem.carried(l.players().get(0)).get(net.minecraft.core.component.DataComponents.CONTAINER); if (c == null) return "none"; StringBuilder b = new StringBuilder(); for (var i : c.nonEmptyItemsCopy()) b.append(i.getCount()).append(' ').append(i.getItem()).append("; "); return b.toString(); }); }
     private void click(int slot, int button, net.minecraft.world.inventory.ClickType t) { run(m -> m.gameMode.handleInventoryMouseClick(m.player.containerMenu.containerId, slot, button, t, m.player)); waitTicks(4); }
     /** The pack opens by its key, keeps what is put in, refuses boxes and itself, and neither loses nor doubles anything. */
@@ -279,7 +302,7 @@ public class Autopilot implements ClientModInitializer {
                 view(CameraType.THIRD_PERSON_FRONT); hold(o -> o.keyUp); hold(o -> o.keySprint); waitTicks(13); shot("worn_" + s[0] + "_run"); release(o -> o.keySprint); release(o -> o.keyUp); view(CameraType.THIRD_PERSON_BACK); waitTicks(12); shot("worn_" + s[0] + "_back");
             }
             for (String n : com.monolith.f35b.suit.Gear.NATIONS) { wear(n, n); view(CameraType.THIRD_PERSON_FRONT); waitTicks(4); shot("army_" + n + "_front"); view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("army_" + n + "_back"); }
-            view(CameraType.FIRST_PERSON); waitTicks(4); shot("army_hand"); packs();
+            view(CameraType.FIRST_PERSON); waitTicks(4); shot("army_hand"); looks(); packs();
             hold(o -> o.keyShift); waitTicks(8); shot("worn_sneak"); release(o -> o.keyShift);
             // numbers
             cmd("gamemode survival @a"); wear(null, null); float bare = blow("none", "mob_attack"); wear("iron", "kaska"); float iron = blow("iron", "mob_attack"); wear("sarcophagus", "sarcophagus"); float sar = blow("sarcophagus", "mob_attack"), boom = blow("sarcophagus", "explosion"); wear("obelisk", "obelisk"); float ob = blow("obelisk", "mob_attack");

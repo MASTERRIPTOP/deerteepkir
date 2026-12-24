@@ -5,6 +5,7 @@ import com.monolith.f35b.MonolithF35B;
 import com.monolith.f35b.client.cabin.Crew;
 import com.monolith.f35b.client.mesh.ObjMesh;
 import com.monolith.f35b.suit.Gear;
+import com.monolith.f35b.suit.Look;
 import net.fabricmc.fabric.api.client.rendering.v1.ArmorRenderer;
 import net.minecraft.client.model.HumanoidModel;
 import net.minecraft.client.model.geom.ModelPart;
@@ -30,19 +31,28 @@ public class GearRenderer implements ArmorRenderer {
 
     private static ObjMesh mesh(Gear g) { return mesh(g.id()); }
     private static ObjMesh mesh(String id) { return MESH.computeIfAbsent(id, n -> ObjMesh.load(MonolithF35B.id("meshes/" + n + ".obj"), MonolithF35B.id("meshes/" + n + "_parts.json"))); }
-    private static Identifier tex(Gear g) { return MonolithF35B.id("textures/entity/" + g.id() + ".png"); }
+    /** The sheet of a piece in the chosen camouflage, if it is made in one. */
+    private static final Map<String, Identifier> TEX = new HashMap<>();
+    private static Identifier tex(String id, Look l) {
+        return TEX.computeIfAbsent(l == null || l.camo().isEmpty() ? id : id + "-" + l.camo(), n -> { Identifier t = MonolithF35B.id("textures/entity/" + n + ".png"); return net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(t).isPresent() ? t : MonolithF35B.id("textures/entity/" + id + ".png"); });
+    }
+    private static Look look(HumanoidRenderState s) { return s instanceof PackLayer.Packed p ? p.monolith$look() : null; }
 
     @Override
     public void render(PoseStack ps, SubmitNodeCollector out, ItemStack stack, HumanoidRenderState s, EquipmentSlot slot, int light, HumanoidModel<HumanoidRenderState> m) {
         ObjMesh o = mesh(gear);
         if (o.parts.isEmpty()) return;
         float a = s.isInvisible ? .055f + .025f * Mth.sin(s.ageInTicks * .35f) : 1;             // under the cloak only a shimmer is left
-        Draw d = new Draw(o, ps, out, a < 1 ? RenderTypes.entityTranslucent(tex(gear)) : RenderTypes.entityCutoutNoCull(tex(gear)), light, a);
+        Identifier tx = tex(gear.id(), look(s));
+        Draw d = new Draw(o, ps, out, a < 1 ? RenderTypes.entityTranslucent(tx) : RenderTypes.entityCutoutNoCull(tx), light, a);
         Crew.Pose seat = ((Crew.Posed) s).monolith$pose();
         boolean own = seat != null && seat.headless();                                          // seen with his own eyes at the controls: nothing may hang in front of them
         if (slot == EquipmentSlot.HEAD) { if (own) return; bone(ps, m.head, 0, 1.5f); d.part("head"); ps.popPose(); return; }
         if (slot != EquipmentSlot.CHEST) { Gear over = Gear.of(s.chestEquipment); if (over != null && !over.vest()) return; }       // a full suit has legs and boots of its own
         boolean knees = slot != EquipmentSlot.FEET || Gear.of(s.legsEquipment) != null;             // bare legs are the game's own and do not bend
+        Gear under = Gear.of(s.legsEquipment);
+        Marks.Set mk = a < 1 || slot == EquipmentSlot.FEET || slot == EquipmentSlot.LEGS && Gear.of(s.chestEquipment) != null ? null : Marks.of(look(s), gear.nation);
+        Marks.Size z = Marks.size(gear.id(), o); if (mk != null && slot == EquipmentSlot.CHEST && gear.vest() && under != null) z = z.with(Marks.size(under.id(), mesh(under)));
         float t = s.ageInTicks, pace = Math.min(1, s.walkAnimationSpeed);
         if (!own) {
             bone(ps, m.body, 0, 1.5f); d.part("torso");
@@ -52,10 +62,11 @@ public class GearRenderer implements ArmorRenderer {
             }
             ObjMesh.Part halo = o.get("halo") != null ? o.get("halo") : o.get("haloGlow");
             if (halo != null && !s.isPassenger) { ps.pushPose(); ps.translate(0, .012f * Mth.sin(t * .08f), 0); at(ps, halo, new Quaternionf().rotationZ(t * .025f)); d.part("halo"); ps.popPose(); }
+            if (mk != null) Marks.torso(ps, out, light, mk, z, gear.nation != null && !(s instanceof PackLayer.Packed p && p.monolith$pack() != null));
             ps.popPose();
         }
-        bone(ps, m.rightArm, .3125f, 1.375f); d.part("armR"); ps.popPose();
-        bone(ps, m.leftArm, -.3125f, 1.375f); d.part("armL"); ps.popPose();
+        bone(ps, m.rightArm, .3125f, 1.375f); d.part("armR"); if (mk != null) Marks.arm(ps, out, light, mk, z, true); ps.popPose();
+        bone(ps, m.leftArm, -.3125f, 1.375f); d.part("armL"); if (mk != null) Marks.arm(ps, out, light, mk, z, false); ps.popPose();
         for (int i = 0; i < 2; i++) {
             ModelPart leg = i == 0 ? m.rightLeg : m.leftLeg; String n = i == 0 ? "R" : "L";
             bone(ps, leg, i == 0 ? .119f : -.119f, .75f); d.part("thigh" + n);
@@ -81,16 +92,17 @@ public class GearRenderer implements ArmorRenderer {
     }
 
     /** A pack: the straps lie on the wearer, the bag itself moves back by the thickness of what he wears. */
-    static void pack(String nation, PoseStack ps, SubmitNodeCollector out, int light, ModelPart body, float back) {
-        String id = "suit_p_" + nation; ObjMesh o = mesh(id); Draw d = new Draw(o, ps, out, RenderTypes.entityCutoutNoCull(MonolithF35B.id("textures/entity/" + id + ".png")), light, 1);
-        bone(ps, body, 0, 1.5f); d.part("cape"); ps.translate(0, 0, back); d.part("torso"); ps.popPose();
+    static void pack(String nation, PoseStack ps, SubmitNodeCollector out, int light, ModelPart body, float back, Look l) {
+        String id = "suit_p_" + nation; ObjMesh o = mesh(id); Draw d = new Draw(o, ps, out, RenderTypes.entityCutoutNoCull(tex(id, l)), light, 1); Marks.Set mk = Marks.of(l, nation);
+        bone(ps, body, 0, 1.5f); d.part("cape"); ps.translate(0, 0, back); d.part("torso"); if (mk != null) Marks.pack(ps, out, light, mk, Marks.size(id, o)); ps.popPose();
     }
 
     /** The bare hand of the first person view, dressed. */
     public static void hand(Gear g, PoseStack ps, SubmitNodeCollector out, int light, ModelPart arm, boolean right) {
         arm.resetPose(); arm.zRot = right ? .1f : -.1f;
         bone(ps, arm, right ? .3125f : -.3125f, 1.375f);
-        new Draw(mesh(g), ps, out, RenderTypes.entityCutoutNoCull(tex(g)), light, 1).part(right ? "armR" : "armL");
+        var me = net.minecraft.client.Minecraft.getInstance().player; Look l = me == null ? null : me.getAttached(Look.TYPE); Marks.Set mk = Marks.of(l, g.nation);
+        new Draw(mesh(g), ps, out, RenderTypes.entityCutoutNoCull(tex(g.id(), l)), light, 1).part(right ? "armR" : "armL"); if (mk != null) Marks.arm(ps, out, light, mk, Marks.size(g.id(), mesh(g)), right);
         ps.popPose();
     }
 }
