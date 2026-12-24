@@ -173,3 +173,11 @@ suit_h_polyn armor 30 part_alloy=4 part_board=12 minecraft:netherite_ingot=1
 suit_h_cherenkov armor 34 part_alloy=6 part_board=12 minecraft:netherite_ingot=1 minecraft:glass=8
 suit_h_sarcophagus armor 45 part_steel=14 part_board=12 minecraft:netherite_ingot=2
 suit_h_obelisk armor 60 part_alloy=14 part_board=24 minecraft:netherite_ingot=3 minecraft:nether_star=1
+plate_br1 armor 4 minecraft:string=8 minecraft:leather=2
+plate_br2 armor 5 part_alloy=2
+plate_br3 armor 6 part_steel=4
+plate_br4 armor 8 part_steel=2 minecraft:brick=8
+plate_br5 armor 12 part_alloy=4 minecraft:brick=12 minecraft:diamond=1
+plate_br6 armor 16 part_alloy=6 minecraft:diamond=3 minecraft:netherite_ingot=1
+plate_special armor 30 part_alloy=10 part_board=6 minecraft:netherite_ingot=2 minecraft:nether_star=1
+plate_kit armor 5 minecraft:iron_ingot=6 minecraft:leather=2 minecraft:string=2

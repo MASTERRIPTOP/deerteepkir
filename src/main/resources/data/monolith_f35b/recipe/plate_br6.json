@@ -1,0 +1,18 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "ono",
+  "dbd"
+ ],
+ "key": {
+  "o": "minecraft:obsidian",
+  "n": "minecraft:netherite_ingot",
+  "d": "minecraft:diamond",
+  "b": "monolith_f35b:plate_br5"
+ },
+ "result": {
+  "id": "monolith_f35b:plate_br6",
+  "count": 1
+ }
+}
