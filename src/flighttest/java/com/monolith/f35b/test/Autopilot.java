@@ -1735,8 +1735,8 @@ public class Autopilot implements ClientModInitializer {
         // leave the world while the Orlan is on its round: it has to be back in the inventory
         pad(14400, "orlan"); cmd("clear @a"); console("orlan"); run(m -> { DroneClient.mark(14400, -200); DroneClient.mark(14550, -120); }); send(); uav("orlan", 80); leave(); waitTicks(20); say("before leaving " + flock() + pockets());
         run(m -> m.pauseGame(false)); waitTicks(10);
-        run(m -> { for (var w : m.screen.children()) if (w instanceof Button b && b.getMessage().equals(Component.translatable("menu.returnToMenu"))) { b.onPress(new KeyEvent(257, 0, 0)); return; } throw new IllegalStateException("no way out"); });
-        until("left the world", 60, m -> m.level == null && m.screen != null); waitTicks(40);
+        run(m -> { for (var w : m.screen.children()) if (w instanceof net.minecraft.client.gui.components.AbstractButton b && b.getMessage().equals(Component.translatable("menu.returnToMenu"))) { b.onPress(new KeyEvent(257, 0, 0)); return; } throw new IllegalStateException("no way out"); });
+        until("left the world", 60, m -> m.level == null && m.screen != null); waitTicks(40); expect("home after leaving", get(m -> m.screen instanceof com.monolith.f35b.client.menu.HomeScreen)); shot("civil_left");
         run(m -> m.createWorldOpenFlows().openWorld(new java.io.File(m.gameDirectory, "saves").list()[0], () -> { }));
         until("world again", 120, m -> m.level != null && m.player != null && m.screen == null); waitTicks(100);
         say("back in the world " + flock() + pockets());

@@ -22,18 +22,19 @@
       "value": 0.0
      },
      {
-      "name": "Tint",
-      "type": "vec3",
-      "value": [
-       1.03,
-       1.0,
-       0.88
-      ]
-     },
-     {
       "name": "Grain",
       "type": "float",
       "value": 0.0
+     },
+     {
+      "name": "Tone",
+      "type": "vec4",
+      "value": [
+       1.03,
+       1.0,
+       0.88,
+       1.0
+      ]
      }
     ]
    }

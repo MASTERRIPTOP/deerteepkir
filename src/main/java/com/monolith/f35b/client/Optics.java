@@ -235,8 +235,8 @@ public final class Optics {
             g.fill(W / 2 - 76, y - 1, W / 2 + 76, y + 7, 0x80000000); g.fill(W / 2 - 75, y, W / 2 - 75 + n, y + 6, 0xFFFFC14C);
         }
         if (m.digital) {
-            if (mode == DAY) { g.fillGradient(b.x0, b.y0, b.x1, b.y0 + 130, 0x90061008, 0x00061008); g.fillGradient(b.x0, b.y1 - 150, b.x1, b.y1, 0x00061008, 0x90061008); }
-            shade = mode == DAY; screen(g, mc, m, b, pt, c); shade = false;
+            if (mode != HEAT) { g.fillGradient(b.x0, b.y0, b.x1, b.y0 + 130, 0x90061008, 0x00061008); g.fillGradient(b.x0, b.y1 - 150, b.x1, b.y1, 0x00061008, 0x90061008); }
+            shade = mode != HEAT; screen(g, mc, m, b, pt, c); shade = false;
         }
         pic(g, DIRT, 0, 0, W, H, W, H, m.digital ? 0x50FFFFFF : 0xB0FFFFFF);
         if (hurt > 0.45) pic(g, CRACK, 0, 0, W, H, W, H, fade(0xFFFFFFFF, (float) (hurt - 0.3) * 1.3f));

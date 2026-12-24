@@ -10,11 +10,13 @@ layout(std140) uniform SamplerInfo {
     vec2 InSize;
 };
 
+// the four of the tint come last: after a vector of three the game and the driver count the bytes differently
 layout(std140) uniform OpticConfig {
     float Look;
-    vec3 Tint;
     float Grain;
+    vec4 Tone;
 };
+#define Tint Tone.rgb
 
 in vec2 texCoord;
 out vec4 fragColor;
@@ -78,7 +80,7 @@ void main() {
         l /= w;
         float s = dot(at(texCoord), LUMA);
         l = mix(l, s, 0.72) + max(0.0, l - 0.55) * 0.9;
-        l = pow(clamp(l, 0.0, 1.5), 0.78) * 1.12;
+        l = 1.22 * l / (l * 0.95 + 0.40);                                                 // the tube does not go blind in daylight
         l += (hash(floor(gl_FragCoord.xy / 1.5) + t * 13.0) - 0.5) * Grain * (1.4 - clamp(l, 0.0, 1.0));
         l *= 1.0 - 0.8 * smoothstep(0.10, 0.42, r2);
         c = Tint * l + vec3(1.0) * max(0.0, l - 0.85) * 0.7;
@@ -93,7 +95,7 @@ void main() {
         for (int i = 0; i < 12; i++) { float a = float(i) * 0.5236; halo += heatOf(at(texCoord + vec2(cos(a), sin(a)) * px * (i % 2 == 0 ? 5.0 : 10.0))); }
         h /= w; g /= w; halo /= 12.0;
         vec3 q = at(texCoord);
-        float sky = smoothstep(1.06, 1.35, q.b / max(q.r, 0.02)) * smoothstep(0.35, 0.7, q.b) * (1.0 - warmth(q));
+        float sky = smoothstep(1.12, 1.38, q.b / max(q.r, 0.02)) * smoothstep(0.01, 0.05, q.b - q.g) * smoothstep(0.35, 0.7, q.b) * (1.0 - warmth(q));
         float ground = mix(0.10 + pow(g, 0.8) * 0.40, 0.05, sky);
         float v = mix(ground, 1.0, 0.0) * (1.0 - clamp(h, 0.0, 1.0)) + h * 0.98 + halo * 0.10 * (1.0 - h);
         v += (hash(floor(gl_FragCoord.xy / 1.5) + t * 11.0) - 0.5) * Grain;
