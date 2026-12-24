@@ -54,7 +54,7 @@ public final class Os {
     /** Where the arrow on the glass points. */
     public static int[] route; public static String routeName = "";
     public static String upload = ""; public static float uploaded = -1;
-    private record Card(String title, String text, int colour, long till) { }
+    private record Card(String title, String text, int colour, long till, int ms) { }
     private static final ArrayDeque<Card> CARDS = new ArrayDeque<>();
     private static int tick;
 
@@ -138,9 +138,10 @@ public final class Os {
     // ------------------------------------------------------------------ in the pocket
     public static boolean carried() { var p = Minecraft.getInstance().player; if (p == null) return false; for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(OsBlocks.PDA)) return true; return false; }
     private static boolean pocket;
-    public static void note(String s) { card("МОНОЛИТ ОС", s, accent()); }
-    public static void card(String title, String text, int colour) {
-        if (CARDS.size() > 4) CARDS.pollFirst(); CARDS.addLast(new Card(title, text, colour, System.currentTimeMillis() + 6000)); sound(MonolithF35B.SND_OS_NOTE, 0.6f);
+    public static void note(String s) { card("МОНОЛИТ ОС", s, accent(), 3500); }
+    public static void card(String title, String text, int colour) { card(title, text, colour, 6000); }
+    private static void card(String title, String text, int colour, int ms) {
+        if (CARDS.size() > 4) CARDS.pollFirst(); CARDS.addLast(new Card(title, text, colour, System.currentTimeMillis() + ms, ms)); sound(MonolithF35B.SND_OS_NOTE, 0.6f);
     }
     public static void sound(SoundEvent e, float v) { if (set.sounds) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(e, 1f, v)); }
     private static Object level;
@@ -179,7 +180,7 @@ public final class Os {
         long now = System.currentTimeMillis(); CARDS.removeIf(c -> c.till < now); if (!set.hudNotes && !(Minecraft.getInstance().screen instanceof OsScreen)) return;
         var f = Minecraft.getInstance().font;
         for (Card c : CARDS) {
-            int w = 156, in = (int) Math.min(w + 8, Math.min((c.till - now) / 2, (6000 - (c.till - now)) / 2 + 20)); int x = right + 8 - in;
+            int w = 156, in = (int) Math.min(w + 8, Math.min((c.till - now) / 2, (c.ms - (c.till - now)) / 2 + 20)); int x = right + 8 - in;
             var l = f.split(Component.literal(c.text), w - 14); int n = Math.min(3, l.size()), h = 15 + n * 10;
             g.fill(x, y, x + w, y + h, 0xE4121A1C); g.fill(x, y, x + 2, y + h, c.colour); g.drawString(f, f.plainSubstrByWidth(c.title, w - 14), x + 7, y + 4, c.colour);
             for (int i = 0; i < n; i++) g.drawString(f, l.get(i), x + 7, y + 15 + i * 10, 0xFFDCE6E2); y += h + 3;

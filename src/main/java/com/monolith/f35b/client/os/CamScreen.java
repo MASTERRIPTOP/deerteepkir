@@ -19,7 +19,7 @@ public final class CamScreen extends Screen {
     private CompoundTag cam; private final Screen back; public Vec3 eye = Vec3.ZERO; public float yaw, pitch; private int tick;
     static void open(CompoundTag c) { Minecraft mc = Minecraft.getInstance(); mc.setScreen(new CamScreen(c, mc.screen)); }
     private CamScreen(CompoundTag c, Screen back) { super(Component.literal("camera")); this.back = back; take(c); }
-    private void take(CompoundTag c) { cam = c; float r = c.getFloatOr("r", 0); double a = Math.toRadians(r); eye = new Vec3(c.getIntOr("x", 0) + 0.5 - Math.sin(a) * 0.42, c.getIntOr("y", 0) + 0.62, c.getIntOr("z", 0) + 0.5 + Math.cos(a) * 0.42); yaw = r; pitch = 22; }
+    private void take(CompoundTag c) { cam = c; float r = c.getFloatOr("r", 0); double a = Math.toRadians(r); eye = new Vec3(c.getIntOr("x", 0) + 0.5 - Math.sin(a) * 0.42, c.getIntOr("y", 0) + 0.62, c.getIntOr("z", 0) + 0.5 + Math.cos(a) * 0.42); yaw = r; pitch = 12; }
     private boolean hid;
     @Override protected void init() { if (now == null) hid = minecraft.options.hideGui; now = this; minecraft.options.hideGui = true; }
     @Override public void removed() { now = null; minecraft.options.hideGui = hid; }

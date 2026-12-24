@@ -35,7 +35,7 @@ public final class OsScreen extends Screen {
         s.start = false; s.u.focus = null; Os.FRESH.computeIfPresent(id, (k, v) -> v);
         if (s.pda) { if (pocket == null || !pocket.id.equals(id)) { if (pocket != null) pocket.closed(); pocket = Apps.make(id); } return; }
         for (Win o : WINS) if (o.app.id.equals(id)) { WINS.remove(o); WINS.add(o); return; }
-        Win n = new Win(Apps.make(id)); int k = WINS.size() % 5; n.w = n.app.wide; n.h = n.app.high; n.x = 58 + k * 16; n.y = 8 + k * 13; WINS.add(n); while (WINS.size() > 8) WINS.remove(0).app.closed();
+        Win n = new Win(Apps.make(id)); int k = WINS.size() % 5; n.w = n.app.wide; n.h = n.app.high; int room = s.h - BAR - 4; n.h = Math.min(n.h, room); n.w = Math.min(n.w, s.w - 10); n.x = Math.max(4, Math.min(58 + k * 16, s.w - n.w - 4)); n.y = Math.max(0, Math.min(4 + k * 13, room - n.h)); WINS.add(n); while (WINS.size() > 8) WINS.remove(0).app.closed();
     }
     /** Is this app in front of the eyes? */
     public static boolean watching(String id) { return Minecraft.getInstance().screen instanceof OsScreen s && (s.pda ? pocket != null && pocket.id.equals(id) : !WINS.isEmpty() && WINS.get(WINS.size() - 1).app.id.equals(id)); }
@@ -74,7 +74,7 @@ public final class OsScreen extends Screen {
     }
     private void wall(GuiGraphics g) {
         if (Os.set.wall.equals("photo") && !Os.set.photo.isEmpty()) { Pics.Pic p = Pics.file(Path.of(Os.set.photo), 960); if (p.id != null) { u.cover(p.id, p.w, p.h, left, top, w, h); return; } if (p.bad) { Os.set.wall = "lines"; Os.changed(); } }
-        u.cover(MonolithF35B.id("textures/os/wall/" + (List.of("lines", "night", "depot", "ship").contains(Os.set.wall) ? Os.set.wall : "lines") + ".png"), 640, 360, left, top, w, h);
+        u.cover(MonolithF35B.id("textures/os/wall/" + (List.of("lines", "night", "depot", "ship").contains(Os.set.wall) && !(pda && Os.set.wall.equals("lines")) ? Os.set.wall : pda ? "plain" : "lines") + ".png"), 640, 360, left, top, w, h);
     }
     private void boot(GuiGraphics g, float k) {
         g.fill(left, top, left + w, top + h, 0xFF0A1010); int cx = left + w / 2, cy = top + h / 2 - 14; float s = Math.min(1, k * 2.4f); int hh = (int) (44 * s);
@@ -144,12 +144,12 @@ public final class OsScreen extends Screen {
             if (!o.full) for (int k = 0; k < 3; k++) g.fill(x + ww - 2 - k * 2, y + hh - 2, x + ww - 1 - k * 2, y + hh - 1, 0x90FFFFFF);
         }
         if (gone != null) { gone.app.closed(); WINS.remove(gone); u.focus = null; }
-        g.nextStratum(); u.live = bar || menu; g.fill(left, bottom, left + w, top + h, 0xF0101617); g.fill(left, bottom, left + w, bottom + 1, 0xFF2C3A3C);
+        g.nextStratum(); u.live = bar || menu; g.fill(left, bottom, left + w, top + h, 0xFF101617); g.fill(left, bottom, left + w, bottom + 1, 0xFF2C3A3C);
         boolean so = u.in(left, bottom, 54, BAR); if (so || start) g.fill(left, bottom + 1, left + 54, top + h, 0xFF26393A); g.fill(left + 6, bottom + 4, left + 10, bottom + 13, 0xFF33484A); g.fill(left + 7, bottom + 5, left + 8, bottom + 12, Os.accent()); u.text(Os.L("Пуск", "Start"), left + 16, bottom + 5, Ui.INK); u.spot("start", left, bottom, 54, BAR); if (u.tapped(left, bottom, 54, BAR)) start = !start;
         int x = left + 58; for (Win o : List.copyOf(WINS)) { boolean f = o == WINS.get(WINS.size() - 1); if (x + 20 > left + w - 100) break; if (u.in(x, bottom + 1, 20, BAR - 1)) g.fill(x, bottom + 1, x + 20, top + h, 0xFF26393A); u.icon(o.app.id, x + 4, bottom + 3, 12); if (f) g.fill(x + 3, top + h - 1, x + 17, top + h, Os.accent()); if (u.tapped(x, bottom, 20, BAR)) { WINS.remove(o); WINS.add(o); } x += 21; }
         state(g, left + w, bottom + 5, Ui.INK);
         if (start) {
-            int my0 = bottom - 176; g.fill(left, my0, left + 122, bottom, 0xF6141C1E); u.frame(left, my0, 122, 176, 0xFF2C3A3C); u.text(minecraft.player.getGameProfile().name(), left + 26, my0 + 8, Ui.INK, 90); var info = minecraft.getConnection().getPlayerInfo(minecraft.player.getUUID()); if (info != null) net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, info.getSkin(), left + 6, my0 + 4, 16);
+            int my0 = bottom - 176; g.fill(left, my0, left + 122, bottom, 0xFF141C1E); u.frame(left, my0, 122, 176, 0xFF2C3A3C); u.text(minecraft.player.getGameProfile().name(), left + 26, my0 + 8, Ui.INK, 90); var info = minecraft.getConnection().getPlayerInfo(minecraft.player.getUUID()); if (info != null) net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, info.getSkin(), left + 6, my0 + 4, 16);
             int o = u.roll("start", left + 1, my0 + 24, 120, 132, Apps.ALL.size() * 15), k = 0; for (var e : Apps.ALL.values()) { int y = my0 + 24 + k++ * 15 - o; if (u.in(left + 1, y, 118, 15)) g.fill(left + 1, y, left + 119, y + 15, 0xFF26393A); u.icon(e.id(), left + 5, y + 1, 13); u.text(Apps.name(e.id()), left + 23, y + 4, Ui.INK); if (u.tapped(left + 1, y, 118, 15)) { run(e.id()); start = false; } } u.rolled();
             if (u.button(Os.L("Выключить", "Shut down"), left + 4, bottom - 17, 114, 14)) { home(); booted = 0; onClose(); }
             if (press || u.press && !menu && !bar) start = false;
@@ -169,7 +169,7 @@ public final class OsScreen extends Screen {
         if (com.monolith.f35b.client.KeyBinds.PDA.matches(e)) { onClose(); return true; }
         App a = active(); return a != null && a.key(e);
     }
-    @Override public boolean charTyped(CharacterEvent e) { return u.focus != null && u.focus.e.charTyped(e); }
+    @Override public boolean charTyped(CharacterEvent e) { if (u.focus == null) return false; u.focus.e.setFocused(true); return u.focus.e.charTyped(e); }
     /** The one that is written in, for the tests and the drawing of the caret. */
     public Ui ui() { return u; }
     @Override public void onFilesDrop(List<Path> l) { AppsMedia.dropped(l); }
