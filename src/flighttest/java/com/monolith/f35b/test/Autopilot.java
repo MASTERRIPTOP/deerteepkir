@@ -247,7 +247,7 @@ public class Autopilot implements ClientModInitializer {
         });
     }
     private float health() { return srv(l -> l.players().get(0).getHealth()); }
-    private float blow(String what, String kind) { cmd("effect clear @a"); cmd("effect give @a instant_health 1 9"); waitTicks(14); float a = health(); cmd("damage @a 12 minecraft:" + kind); waitTicks(2); float b = health(); say("armour blow " + what + " " + kind + " lost " + (a - b)); waitTicks(24); return a - b; }
+    private float blow(String what, String kind) { cmd("effect clear @a"); cmd("effect give @a instant_health 1 9"); waitTicks(14); float a = health(); cmd("damage @p 12 minecraft:" + kind); waitTicks(2); float b = health(); say("armour blow " + what + " " + kind + " lost " + (a - b)); waitTicks(24); return a - b; }
     private void armour2() {
         each("armour worn", () -> {
             calm(); cmd("tp @a 81000 -60 0 180 5"); waitTicks(120);
