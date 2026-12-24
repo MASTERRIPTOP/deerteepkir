@@ -19,6 +19,7 @@ public abstract class SuitBodyMixin extends HumanoidModel<AvatarRenderState> {
     private void monolith$aside(AvatarRenderState s, CallbackInfo ci) {
         if (!s.isSpectator) body.visible = leftArm.visible = rightArm.visible = leftLeg.visible = rightLeg.visible = true;
         if (Gear.of(s.headEquipment) != null) hat.visible = false;
-        if (Gear.of(s.chestEquipment) != null) body.visible = leftArm.visible = rightArm.visible = leftLeg.visible = rightLeg.visible = false;
+        Gear a = Gear.of(s.chestEquipment);
+        if (a != null && !a.vest()) body.visible = leftArm.visible = rightArm.visible = leftLeg.visible = rightLeg.visible = false;
     }
 }

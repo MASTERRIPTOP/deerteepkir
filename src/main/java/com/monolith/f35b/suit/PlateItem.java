@@ -8,9 +8,11 @@ import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.ItemUseAnimation;
 import net.minecraft.world.item.TooltipFlag;
 import net.minecraft.world.item.component.TooltipDisplay;
 import net.minecraft.world.level.Level;
@@ -28,10 +30,22 @@ public class PlateItem extends Item {
     public InteractionResult use(Level l, Player p, InteractionHand hand) {
         ItemStack held = p.getItemInHand(hand), suit = p.getItemBySlot(EquipmentSlot.CHEST);
         Gear g = Gear.of(suit);
-        if (l.isClientSide()) return g == null ? InteractionResult.PASS : InteractionResult.SUCCESS;
-        if (g == null || Plate.limit(g) == 0) { say(p, "plate_none"); return InteractionResult.FAIL; }
-        if (plate == null) return repair(l, p, held, suit);
-        if (plate.ordinal() + 1 > Plate.limit(g)) { say(p, "plate_heavy", Plate.limit(g)); return InteractionResult.FAIL; }
+        boolean here = !l.isClientSide();
+        if (g == null || Plate.limit(g) == 0) { if (here) say(p, "plate_none"); return InteractionResult.FAIL; }
+        if (plate != null && plate.ordinal() + 1 > Plate.limit(g)) { if (here) say(p, "plate_heavy", Plate.limit(g)); return InteractionResult.FAIL; }
+        p.startUsingItem(hand);
+        if (here) l.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, .8f, .8f);
+        return InteractionResult.CONSUME;
+    }
+    @Override public int getUseDuration(ItemStack s, LivingEntity who) { return plate == null ? 40 : 22; }
+    @Override public ItemUseAnimation getUseAnimation(ItemStack s) { return ItemUseAnimation.BOW; }
+
+    @Override
+    public ItemStack finishUsingItem(ItemStack held, Level l, LivingEntity who) {
+        ItemStack suit = who.getItemBySlot(EquipmentSlot.CHEST); Gear g = Gear.of(suit);
+        if (!(who instanceof Player p) || l.isClientSide() || g == null || Plate.limit(g) == 0) return held;
+        if (plate == null) { repair(l, p, held, suit); return held; }
+        if (plate.ordinal() + 1 > Plate.limit(g)) return held;
         Plate.Set s = Plate.in(suit);
         boolean front = !p.isSecondaryUseActive();
         if (front && s.chest() != 0 && s.back() == 0) front = false;                                  // the empty pocket first
@@ -40,8 +54,7 @@ public class PlateItem extends Item {
         if (!p.hasInfiniteMaterials()) { held.shrink(1); if (!old.isEmpty() && !p.getInventory().add(old)) p.drop(old, false); }
         l.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ARMOR_EQUIP_NETHERITE, SoundSource.PLAYERS, 1f, .8f);
         say(p, front ? "plate_in_chest" : "plate_in_back", plate.title());
-        p.getCooldowns().addCooldown(held.isEmpty() ? new ItemStack(this) : held, 12);
-        return InteractionResult.SUCCESS;
+        return held;
     }
 
     /** The plate of a pocket as an item with its wear. */

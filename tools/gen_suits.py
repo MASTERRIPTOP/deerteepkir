@@ -136,7 +136,51 @@ def obelisk_s():                                            # powered armour, th
     V="9a7fd0"; k=Kit("obelisk"); base(k,"1b1c1f","1b1c1f","131315","131314",puff=.1); vest(k,"2b2d32","hard",t=2.9,h=10.0,w=8.3,y=13.4,straps="151618",front=(seam((.28,.62),(.5,)),bolts(.18,.6)),rear=(seam((.35,)),),collar=("hard","26282c"),groin=("hard","26282c")); k.pair("torso",(.25,17.2,-5.75),(3.5,4.4,1.0),"hard","36393f",r=.42,taper=(.86,1),shift=(-.15,.1)); k.pair("torso",(.25,14.0,-5.6),(3.2,3.0,.9),"hard","313439",r=.4); k.box("torso",(-.22,17.6,-5.9),(.3,1.5,.3),"led",V,r=.08,solid=False); exo(k,"3d4046","191a1d",V,big=1.1)
     k.pair("arm",(3.95,18.2,-3.0),(5.6,5.8,6.0),"hard","303338",r=1.0,rot=(("z",6),),taper=(.80,.86),on={"right":[seam((.55,)),bolts(.2,.8),text("МОНОЛИТ",.5,"8b8f98",y=.30)]}); k.pair("arm",(7.7,16.2,-2.6),(1.5,2.6,5.2),"hard","2b2d32",r=.45); forearm(k,"hard","2b2d32",("hard","36393f")); k.pair("arm",(3.85,13.4,-2.7),(4.3,3.6,5.3),"hard","2b2d32",r=.7,on={"right":seam((.3,.7))}); knee(k,"hard","36393f",("hard","2b2d32"),("hard","2b2d32")); k.pair("shin",(-.12,.0,-3.8),(4.3,1.9,6.4),"hard","26282c",r=.6,taper=(.9,.8),shift=(0,.4))
     k.box("torso",(-3.9,13.6,5.0),(7.8,9.4,2.8),"hard","26282c",r=.6,taper=(.86,.8),on={"back":[text("ОБЕЛИСК",.70,"8b8f98",y=.13),slots(9,.60,.88,.12),bolts(.18,.6)]}); k.pair("torso",(2.7,17.4,7.0),(1.7,5.0,1.5),"metal","1f2124",r=.55,on={"back":slots(2,.1,.9,.14)}); k.pair("torso",(3.9,21.0,5.2),(2.4,3.6,1.2),"hard","303338",r=.4,rot=(("z",-20),)); hoses(k,[[(3.4,14.4,6.6),(5.4,13.2,4.8),(5.5,11.8,2.0)],[(-3.4,14.4,6.6),(-5.4,13.2,4.8),(-5.5,11.8,2.0)]],.3); mags(k,"1f2124",3,y=12.3,z=-6.1,h=2.8); holster(k); return k
+# ================================================================= armies of the world: a vest over one's own skin
+def arm_flag(k,n): n in("ua","fr","cn","il") and k.box("armR",(3.8,20.0,-2.3),(4.5,1.2,4.6),"strap","33362a"); k.box("armR",(8.1,19.3,-2.0),(.5,2.5,4.0),"cloth","2a2c28",on={"right":flag(n)})
+@st
+def ru_s():                                                 # 6B45
+    C="camo:emr"; k=Kit("ru"); vest(k,C,w=8,t=2.0,y=13,h=10,straps="3a3f30",collar=("fab",C),groin=("fab",C)); mags(k,"4a5038",4,w=1.75,z=-5.4); k.box("torso",(-3.4,18.0,-4.8),(3.0,2.6,1.0),"pouch","4a5038"); radio(k,1.5,17.4,-5.1); deltoid(k,"fab",C,h=6.0); belt(k,"3a3f30"); k.box("torso",(-3.0,15.0,4.0),(6,6,1.5),"fab",C,on={"back":text("МОНОЛИТ",.8,"a8a58e",y=.15)}); k.pair("torso",(4.5,11.0,-1.6),(1.3,3.0,3.3),"pouch","4a5038"); arm_flag(k,"ru"); return k
+@st
+def us_s():                                                 # IOTV: broad, high collar, plate pocket in front
+    C="camo:multi"; k=Kit("us"); vest(k,C,w=8.6,t=2.3,y=12.5,h=10.5,straps="6b664d",collar=("fab",C),groin=("molle","6b664d")); k.box("torso",(-3.2,17.0,-5.0),(6.4,5.0,1.0),"molle","7a7355"); mags(k,"7a7355",3,y=12.8,z=-5.8,w=2.2,mag="8b7a55"); k.pair("torso",(4.4,13.5,-2.4),(1.1,6.5,4.8),"molle",C); deltoid(k,"fab",C,h=3.8,y=20.0); ifak(k,"7a7355",.6,12.6,4.2); k.box("torso",(-3.6,12.8,4.2),(3.6,3.4,1.6),"pouch","7a7355"); radio(k,-4.9,17.0,-1.2,pc="7a7355"); arm_flag(k,"us"); return k
+@st
+def ua_s():                                                 # Korsar: a close plate carrier with a wide side band
+    C="camo:mm14"; k=Kit("ua"); vest(k,C,w=7.2,t=1.7,y=14,h=8.6,straps="6b674f"); k.pair("torso",(3.8,14.5,-2.6),(1.0,4.0,5.2),"molle",C); mags(k,"7a7458",3,y=13.6,z=-5.1); k.box("torso",(-2.6,19.6,-4.4),(5.2,2.2,.8),"fab","7a7458",on={"front":text("МОНОЛИТ",.7,"2f2c22",y=.4)}); belt(k,"5a563f"); k.pair("torso",(4.4,10.6,-1.6),(1.3,3.0,3.2),"pouch","7a7458"); k.box("torso",(-1.8,15,3.7),(3.6,6,1.2),"fab","7a7458"); tq(k,2.6,17.6,-4.5); ptt(k); arm_flag(k,"ua"); return k
+@st
+def de_s():                                                 # Bundeswehr: flecktarn, round collar, a row of large pockets
+    C="camo:fleck"; k=Kit("de"); vest(k,C,mat="fab",w=8.2,t=1.9,y=13,h=10,straps="3b4030",collar=("fab",C)); k.box("torso",(-.5,13,-4.6),(1,9.5,.7),"strap","2b2f24"); k.pair("torso",(.7,13.2,-5.4),(3.2,3.8,1.6),"pouch",C); k.pair("torso",(.9,18.0,-4.9),(2.8,2.6,1.1),"pouch",C); belt(k,"33382a"); k.pair("torso",(4.4,10.4,-1.8),(1.5,3.3,3.6),"pouch","4a5038"); k.box("torso",(-3.2,14,3.8),(6.4,7.6,1.8),"fab",C); deltoid(k,"fab",C,h=2.8,y=21.0); arm_flag(k,"de"); return k
+@st
+def gb_s():                                                 # Osprey: plates in outer pockets, tall collar, long brassards
+    C="camo:mtp"; k=Kit("gb"); vest(k,C,w=8.0,t=1.6,y=13,h=10,straps="6b6447",collar=("fab",C)); k.box("torso",(-3.0,15.6,-5.0),(6,6.4,1.6),"fab",C,on={"front":seam((.12,),())}); k.box("torso",(-3.0,15.2,3.4),(6,6.8,1.6),"fab",C); mags(k,"756c4c",4,y=12.4,z=-5.5,w=1.75,h=3.2,mag="26282a"); deltoid(k,"fab",C,h=8.0,y=16.4,w=4.7); k.box("torso",(-4.4,23.6,-3.8),(8.8,1.8,1.0),"fab",C); belt(k,"5c5639"); k.pair("torso",(4.4,11.2,-1.6),(1.3,2.8,3.2),"pouch","756c4c"); arm_flag(k,"gb"); return k
+@st
+def fr_s():                                                 # SMB: modular, broad shoulders, pistol on the chest
+    C="camo:cce"; k=Kit("fr"); vest(k,C,w=7.6,t=1.8,y=13.5,h=9.3,straps="5f5640"); k.pair("torso",(3.2,22.4,-3.2),(1.9,1.8,6.4),"fab",C); mags(k,"6e6046",3,y=13.0,z=-5.3,w=1.9); k.box("torso",(.6,17.6,-4.9),(3.0,1.8,1.1),"poly","232524"); k.box("torso",(2.6,16.6,-4.8),(1.2,1.6,1.0),"poly","1b1c1c"); k.box("torso",(-3.4,18.0,-4.7),(2.8,2.8,.9),"pouch","6e6046"); belt(k,"4d4632"); k.pair("torso",(4.4,10.8,-1.7),(1.4,3.0,3.4),"pouch","6e6046"); k.box("torso",(-2.8,14.2,3.9),(5.6,7.0,2.2),"fab",C); arm_flag(k,"fr"); return k
+@st
+def cn_s():                                                 # Type 19: starry digital, light, quick release
+    C="camo:xing"; k=Kit("cn"); vest(k,C,w=7.0,t=1.5,y=14.2,h=8.2,straps="4b4a35"); k.pair("torso",(3.6,14.6,-2.4),(1.0,3.2,4.8),"molle","5c5a3e"); mags(k,"5c5a3e",4,y=13.4,z=-5.0,w=1.6,h=3.2); k.box("torso",(-1.2,21.0,-4.2),(2.4,1.2,.7),"poly","25261f"); radio(k,1.6,17.6,-4.7,pc="5c5a3e",ant=7); k.box("torso",(-3.2,18.2,-4.4),(2.4,2.2,.8),"poly","202220",on={"front":area(.2,.2,.8,.7,"3f5a4a")}); belt(k,"4b4a35"); k.box("torso",(-2.4,14.6,3.5),(4.8,6.6,1.6),"fab",C); arm_flag(k,"cn"); return k
+@st
+def il_s():                                                 # plain olive, ceramic in front, everything on the vest
+    C="5a5c3c"; k=Kit("il"); vest(k,C,mat="cloth",w=7.8,t=1.9,y=13.2,h=9.8,straps="44462e"); mags(k,"4e5034",3,y=12.8,z=-5.4,w=2.3,h=4.2); k.pair("torso",(1.0,18.6,-4.8),(2.4,2.4,1.0),"pouch","4e5034"); k.pair("torso",(3.9,13.2,-2.4),(1.8,3.6,4.8),"pouch","4e5034"); k.box("torso",(-3.0,13.4,3.9),(6,5.4,2.4),"pouch","4e5034"); k.box("torso",(-2.0,19.2,3.9),(4,2.6,1.2),"pouch","4e5034"); belt(k,"3c3e28"); radio(k,-4.8,17.6,-1.0,pc="4e5034",ant=8); arm_flag(k,"il"); return k
 # ================================================================= helmets
+def army(k,C,lo=None,rad=(5.05,5.9,5.35),strap_="33362a"): shell(k,"fab",C,lo or low(29.2,27.0,25.8),rad); chin(k,strap_); k.pair("head",(4.1,24.0,-1.6),(.5,3.4,.8),"strap",strap_); k.box("head",(-4.3,23.6,-1.7),(8.6,.6,1.0),"strap",strap_)
+@st
+def ruhelm_h(): C="camo:emr"; k=Kit("h_ru"); army(k,C); ears(k,"33372c"); goggles(k,30.4,-6.4,"4a4a3c"); return k
+@st
+def ushelm_h(): C="camo:multi"; k=Kit("h_us"); army(k,C,low(29.4,26.6,25.4),(5.2,5.9,5.5),"5c5740"); rails(k,"5a553f"); nvg(k,2,True,"25262a"); k.box("head",(-2,28,5.2),(4,2.6,1.0),"pouch","7a7355"); ears(k,"4d4a38"); return k
+@st
+def uahelm_h(): C="camo:mm14"; k=Kit("h_ua"); army(k,C,low(29.6,27.8,26.2),strap_="5a563f"); ears(k,"3c3a2c"); rails(k,"2a2a24"); k.box("head",(5.2,28.8,-4.6),(1,1,2.6),"poly","1c1d1c"); return k
+@st
+def dehelm_h(): C="camo:fleck"; k=Kit("h_de"); army(k,C,low(28.8,25.8,25.0,44,14),(5.2,6.0,5.7)); k.pair("head",(5.0,25.8,-3.0),(.8,2.4,6.4),"fab",C); k.box("head",(-5.0,28.4,-6.0),(10,.8,1.2),"fab",C); return k
+@st
+def gbhelm_h(): C="camo:mtp"; k=Kit("h_gb"); army(k,C,low(29.0,26.4,25.2),(5.3,6.0,5.6),"5c5639"); goggles(k,30.2,-6.6,"3a4238","2a2c26"); return k
+@st
+def frhelm_h(): C="camo:cce"; k=Kit("h_fr"); army(k,C,low(28.8,26.2,25.4),(5.4,5.7,5.8),"4d4632"); k.box("head",(-5.6,28.6,-6.4),(11.2,.6,1.4),"fab",C); rails(k,"2c2a22"); return k
+@st
+def cnhelm_h(): C="camo:xing"; k=Kit("h_cn"); army(k,C,low(29.4,27.2,25.8),strap_="4b4a35"); rails(k,"24251f"); k.tube("head",[(1.6,31.4,-6.2),(1.6,31.4,-8.6)],.9,"poly","1f211d",lens_="2f5a3a"); ears(k,"35352a"); return k
+@st
+def ilhelm_h():                                             # the loose cover that breaks up the outline
+    k=Kit("h_il"); C=("6a6844","585838","77744e","4c4c30"); army(k,"5a5c3c",low(29.0,26.8,25.6),strap_="3c3e28"); k.box("head",(-6.0,30.5,-6.0),(12,3.6,12.4),"grass",C); k.box("head",(-5.0,34.0,-4.6),(10.5,1.4,9.6),"grass",C); k.box("head",(-6.6,29.0,2.0),(13.2,3.0,4.8),"grass",C); k.pair("head",(5.2,28.0,-3.6),(1.4,3.4,6.0),"grass",C); return k
 def low(fr=29.2,sd=26.6,bk=25.4,w=52,s=22):
     def f(a): d=abs(math.degrees(a)); k=max(0,min(1,(d-w)/s)); k=k*k*(3-2*k); m=max(0,min(1,(d-112)/36)); m=m*m*(3-2*m); return (fr*(1-k)+sd*k)*(1-m)+bk*m
     return f
@@ -225,6 +269,7 @@ def obeliskhelm_h():
     V="9a7fd0"; k=Kit("h_obelisk"); fullface(k,"2b2d32","2a2536",vy=(26.9,2.0),jaw="303338"); shell(k,"hard","2b2d32",low(29.3,25.8,24.8),(5.4,6.2,5.75)); k.box("head",(-4.7,28.8,-7.0),(9.4,2.0,2.4),"hard","36393f",r=.55,taper=(.94,.8)); k.box("head",(-1.0,23.0,-7.0),(2.0,4.0,1.4),"hard","36393f",r=.4,taper=(1.5,.8)); [k.tube("head",[(x,29.9,-6.6),(x,29.9,-7.3)],r_,"poly","16171a",n=14,lens_=V if i==0 else "3a3550") for i,(x,r_) in enumerate(((2.5,.72),(.75,.5),(-.75,.5),(-2.5,.72)))]; [k.tube("head",[(sg*2.7,24.9,-6.0),(sg*4.0,24.4,-7.2)],[1.15,1.15],"poly","1c1d21",n=16,on=seam((.35,.7))) for sg in(-1,1)]; k.pair("head",(4.9,25.8,-2.6),(1.3,5.4,4.8),"hard","303338",r=.6,taper=(.7,.8),on={"right":[seam((.4,)),bolts(.15,.5)]}); k.box("head",(-1.3,33.4,-4.4),(2.6,1.0,9.0),"hard","36393f",r=.45); k.box("head",(-2.6,27.0,5.4),(5.2,4.6,1.5),"poly","1f2124",r=.45,on={"back":slots(5,.3,.75)}); k.tube("head",[(5.2,31.0,1.6),(5.3,32.0,1.7),(5.6,37.6,2.2)],[.36,.2,.11],"poly","141517",n=8); return k
 SUITS=[n for n in S if n.endswith("_s")]; HELMS=[n for n in S if n.endswith("_h")]
 def icon(k,helm):
+    vest_=not helm and k.key in("ru","us","ua","de","gb","fr","cn","il")
     q=lambda b:pic([k],-28 if not helm else -32,8,192,192,bg=b,body=False,ss=2)
     a,b=q((0,0,0)).astype(int),q((255,255,255)).astype(int); m=np.abs(a-b).max(2)<200; im=np.dstack([np.clip(q((60,64,70)).astype(float)*1.35+14,0,255),m*255]).astype(np.uint8); i=Image.fromarray(im,"RGBA"); i=i.crop(i.getbbox()); s=max(i.size); o=Image.new("RGBA",(s,s)); o.paste(i,((s-i.width)//2,(s-i.height)//2)); o=np.array(o.resize((64,64),Image.LANCZOS)); o[...,3]=np.where(o[...,3]>100,255,0)
     Image.fromarray(o).save(A+"/textures/item/suit_%s.png"%k.key)
@@ -253,7 +298,7 @@ def plates():
     Image.fromarray(a.astype(np.uint8)).save(A+"/textures/item/plate_kit.png")
     for n in[*C,"kit"]:
         for d,t in(("items",{"model":{"type":"minecraft:model","model":"monolith_f35b:item/plate_"+n}}),("models/item",{"parent":"minecraft:item/generated","textures":{"layer0":"monolith_f35b:item/plate_"+n}})): json.dump(t,open(A+"/%s/plate_%s.json"%(d,n),"w"))
-MATCH=dict(iron_s="kaska_h",steel_s="steelhelm_h",tanker_s="tankerhelm_h",assault_s="assaulthelm_h",reb_s="rebhelm_h",delta2_s="kaska_h",ops1_s="pilot_h",ops3_s="opshelm_h",reaper_s="reaperhelm_h",gost_gold_s="gostgoldhelm_h",gost_black_s="gostblackhelm_h",monolith_s="monolithhelm_h",sarcophagus_s="sarcophagushelm_h",polyn_s="polynhelm_h",cherenkov_s="cherenkovhelm_h",redforest_s="redforesthelm_h",obelisk_s="obeliskhelm_h",delta1_s="reaperrip_h")
+MATCH=dict(ru_s="ruhelm_h",us_s="ushelm_h",ua_s="uahelm_h",de_s="dehelm_h",gb_s="gbhelm_h",fr_s="frhelm_h",cn_s="cnhelm_h",il_s="ilhelm_h",iron_s="kaska_h",steel_s="steelhelm_h",tanker_s="tankerhelm_h",assault_s="assaulthelm_h",reb_s="rebhelm_h",delta2_s="kaska_h",ops1_s="pilot_h",ops3_s="opshelm_h",reaper_s="reaperhelm_h",gost_gold_s="gostgoldhelm_h",gost_black_s="gostblackhelm_h",monolith_s="monolithhelm_h",sarcophagus_s="sarcophagushelm_h",polyn_s="polynhelm_h",cherenkov_s="cherenkovhelm_h",redforest_s="redforesthelm_h",obelisk_s="obeliskhelm_h",delta1_s="reaperrip_h")
 if __name__=="__main__":
     B={}; todo=[a for a in sys.argv[1:] if a in S] or list(S)
     for n in todo: B[n]=S[n]().write()

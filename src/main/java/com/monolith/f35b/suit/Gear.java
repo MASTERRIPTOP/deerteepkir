@@ -32,6 +32,8 @@ public final class Gear {
     /** 0 made by hand, 1 army, 2 elite, 3 secret, 4 exclusive. */
     public final int rank;
     public final int color;
+    /** A vest or helmet of an army of the world: worn over one's own skin. */
+    public String nation;
     public Item item;
 
     private Gear(String key, boolean helmet, int points, int rank, int color) { this.key = key; this.helmet = helmet; this.points = points; this.rank = rank; this.color = color; ALL.put(id(), this); }
@@ -39,6 +41,8 @@ public final class Gear {
 
     private static Gear suit(String k, int p, int rank, int color) { return new Gear(k, false, p, rank, color); }
     private static Gear helm(String k, int p, int rank, int color) { return new Gear(k, true, p, rank, color); }
+    private Gear of(String n) { nation = n; return this; }
+    public boolean vest() { return nation != null && !helmet; }
     private Gear n() { night = true; return this; }
     private Gear nt() { night = heat = true; return this; }
     private Gear cloak(int s) { cloak = s; return this; }
@@ -59,6 +63,7 @@ public final class Gear {
     public static final Gear
             CLOTH = suit("cloth", 8, 0, 0xC9B27C), LEATHER = suit("leather", 12, 0, 0xC98A4E), IRON = suit("iron", 18, 0, 0xC8CCD0), STEEL = suit("steel", 24, 0, 0x9AA8B0).speed(.05),
             TANKER = suit("tanker", 32, 1, 0xB8A070).blast(.15), ASSAULT = suit("assault", 32, 1, 0x8AA86A).speed(.15), REB = suit("reb", 30, 1, 0x5CA89A).nt().jam(26).pulse(),
+            RU = suit("ru", 32, 1, 0x8AA86A).of("ru").blast(.20), US = suit("us", 34, 1, 0xC8B070).of("us").blast(.15), UA = suit("ua", 30, 1, 0xB4AC8A).of("ua").speed(.05), DE = suit("de", 30, 1, 0x7E8A5C).of("de").blast(.15), GB = suit("gb", 32, 1, 0xB0A678).of("gb").blast(.20), FR = suit("fr", 30, 1, 0xB09A70).of("fr").speed(.05), CN = suit("cn", 28, 1, 0x98946A).of("cn").speed(.10), IL = suit("il", 31, 1, 0x8C8E60).of("il").blast(.10),
             DELTA1 = suit("delta1", 25, 1, 0xC8B070).n().speed(.05), DELTA2 = suit("delta2", 35, 1, 0xC8B070).blast(.10), OPS1 = suit("ops1", 30, 1, 0x7E98A6).n(),
             OPS3 = suit("ops3", 42, 2, 0x7FB46A).nt().cloak(15).shield(3), REAPER = suit("reaper", 40, 2, 0xC0503C).nt().regen(1).medic(240), GOST_GOLD = suit("gost_gold", 45, 2, 0xC9A05A).nt().cloak(10).blast(.25).shield(4),
             MONOLITH = suit("monolith", 50, 3, 0x6FB4D0).nt().cloak(-1).regen(2).fly().strong().blast(.30).shield(8).pulse().medic(120), GOST_BLACK = suit("gost_black", 50, 3, 0xB4BAC0).nt().cloak(30).fly().blast(.30).shield(6).medic(150),
@@ -66,6 +71,7 @@ public final class Gear {
             SARCOPHAGUS = suit("sarcophagus", 55, 4, 0xD09A3C).nt().blast(.60).strong().shield(10).wave().medic(120), OBELISK = suit("obelisk", 60, 4, 0xA58CD8).nt().cloak(-1).regen(2).fly().strong().sealed().blast(.45).marks().shield(14).pulse().wave().medic(60);
     public static final Gear
             H_KASKA = helm("kaska", 2, 0, 0x9AA878), H_STEEL = helm("steel", 4, 0, 0x9AA8B0), H_PILOT = helm("pilot", 3, 1, 0x90B0A8).chute(), H_TANKER = helm("tanker", 5, 1, 0xB8A070).n(), H_ASSAULT = helm("assault", 6, 1, 0x8AA86A).nt(),
+            H_RU = helm("ru", 5, 1, 0x8AA86A).of("ru"), H_US = helm("us", 5, 1, 0xC8B070).of("us").n(), H_UA = helm("ua", 5, 1, 0xB4AC8A).of("ua"), H_DE = helm("de", 5, 1, 0x7E8A5C).of("de"), H_GB = helm("gb", 5, 1, 0xB0A678).of("gb"), H_FR = helm("fr", 5, 1, 0xB09A70).of("fr"), H_CN = helm("cn", 5, 1, 0x98946A).of("cn").n(), H_IL = helm("il", 5, 1, 0x8C8E60).of("il"),
             H_REB = helm("reb", 5, 1, 0x5CA89A).nt().jam(14), H_OPS3 = helm("ops3", 6, 2, 0x7FB46A).nt(), H_REAPER = helm("reaper", 8, 2, 0xC0503C).nt().marks(), H_GOST_GOLD = helm("gost_gold", 8, 2, 0xC9A05A).nt(),
             H_MONOLITH = helm("monolith", 10, 3, 0x6FB4D0).nt().cloak(-1).fly(), H_GOST_BLACK = helm("gost_black", 10, 3, 0xB4BAC0).cloak(30), H_REAPER_RIP = helm("reaper_rip", 12, 3, 0xC04030).nt().cloak(-1).fly().marks().regen(1),
             H_REDFOREST = helm("redforest", 8, 4, 0xB4875A).n().marks(), H_POLYN = helm("polyn", 7, 4, 0x93A878).nt(), H_CHERENKOV = helm("cherenkov", 9, 4, 0x8FB4C4).nt().sealed(), H_SARCOPHAGUS = helm("sarcophagus", 12, 4, 0xD09A3C).nt(),

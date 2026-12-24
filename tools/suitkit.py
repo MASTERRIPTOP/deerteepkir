@@ -25,9 +25,10 @@ def rim(s,a,t=1.16,l=1.07,b=.72,ri=.84):
     return a
 def cloth(s,c): return hx(c)*(1+.10*s.nz(1.6,.8,1.6,5)+.09*s.nz(3.2,3.2,3.2,8)+.045*s.r.normal(0,1,s.X.shape))[...,None]
 def quilt(s,c): x,y=ix(s); return cloth(s,c)*np.where(x%3==2,.70,np.where(x%3==0,1.12,1.0))[...,None]
-CAMO=dict(emr=("5c6040","3b4430","25291f","7a7250"),multi=("80775a","5f6446","4a3f2f","a3987a"),black=("26282b","1d1f22","17181a","2f3236"),autumn=("5e4e38","40352a","2a2820","75654a"),gray=("4b4f53","3a3e42","292c2f","5d6266"),night=("2b323a","20262d","171b20","38414b"))
+CAMO=dict(emr=("5c6040","3b4430","25291f","7a7250"),multi=("80775a","5f6446","4a3f2f","a3987a"),black=("26282b","1d1f22","17181a","2f3236"),autumn=("5e4e38","40352a","2a2820","75654a"),gray=("4b4f53","3a3e42","292c2f","5d6266"),night=("2b323a","20262d","171b20","38414b"),mm14=("857f62","67674b","46422f","a19a7e"),fleck=("565c3e","36432c","5c4232","20241a"),mtp=("7d7552","4f5c38","4b3b28","a99e76"),cce=("8a7a59","5c5d3d","56402e","a69673"),xing=("6c6b4a","4c4e36","3b3428","8d8762"))
+SCALE=dict(fleck=.62,mtp=1.15,cce=1.35,mm14=.85)
 def camo(s,kind,tex=True):
-    c=[hx(q) for q in CAMO[kind]]; q=.5; P=np.floor(s.P/q+1e-3)*q+q/2; sx,sy=(2.6,1.5) if kind!="multi" else (3.0,1.2); n=s.nz(sx,sy,sx,21,P)+.8*s.nz(.9,.6,.9,22,P); m=s.nz(2.2,1.3,2.2,23,P)+.8*s.nz(.9,.6,.9,24,P); a=np.broadcast_to(c[0],s.P.shape).copy(); a=np.where((n>.10)[...,None],c[1],a); a=np.where((m>.50)[...,None],c[2],a); a=np.where((m<-.66)[...,None],c[3],a); return a*(1+.035*s.r.normal(0,1,n.shape))[...,None]
+    c=[hx(q) for q in CAMO[kind]]; q=.5; P=np.floor(s.P/q+1e-3)*q+q/2; sx,sy=(2.6,1.5) if kind not in("multi","mtp") else (3.0,1.2); z=SCALE.get(kind,1); sx,sy=sx*z,sy*z; n=s.nz(sx,sy,sx,21,P)+.8*s.nz(.9,.6,.9,22,P); m=s.nz(2.2,1.3,2.2,23,P)+.8*s.nz(.9,.6,.9,24,P); a=np.broadcast_to(c[0],s.P.shape).copy(); a=np.where((n>.10)[...,None],c[1],a); a=np.where((m>.50)[...,None],c[2],a); a=np.where((m<-.66)[...,None],c[3],a); return a*(1+.035*s.r.normal(0,1,n.shape))[...,None]
 def fab(s,c): return camo(s,c[5:]) if isinstance(c,str) and c.startswith("camo:") else cloth(s,c)
 def molle(s,c): x,y=ix(s); a=fab(s,c); on=(y>0)&(y<y.max())&(x>0)&(x<x.max()); a=np.where(on[...,None],a*np.where(y%3==1,1.18,np.where(y%3==2,.98,.62))[...,None],a); return np.where((on&(x%4==2)&(y%3!=0))[...,None],a*.80,a)
 def pouch(s,c):
@@ -65,6 +66,13 @@ def area(x0,y0,x1,y1,c,lit=False,k=1.):
         h,w=a.shape[:2]; X0,Y0=int(round(x0*w)),int(round(y0*h)); X1,Y1=max(X0+1,int(round(x1*w))),max(Y0+1,int(round(y1*h))); q=(slice(min(Y0,h-1),Y1),slice(min(X0,w-1),X1)); a[q]=a[q]*(1-k)+hx(c)*k
         if lit: g[q]=(*hx(c),255)
     return f
+def flag(n,x=.5,y=.5):                                      # a patch of eight by five texels
+    P=dict(ru="wwwwwwww/wwwwwwww/bbbbbbbb/rrrrrrrr/rrrrrrrr",us="bbbrrrrr/bbbwwwww/bbbrrrrr/wwwwwwww/rrrrrrrr",ua="bbbbbbbb/bbbbbbbb/bbbbbbbb/yyyyyyyy/yyyyyyyy",de="kkkkkkkk/kkkkkkkk/rrrrrrrr/yyyyyyyy/yyyyyyyy",gb="bwbrrbwb/wbwrrwbw/rrrrrrrr/wbwrrwbw/bwbrrbwb",fr="bbbwwrrr/bbbwwrrr/bbbwwrrr/bbbwwrrr/bbbwwrrr",cn="ryrrrrrr/yyyryrrr/ryrrrrrr/rrrryrrr/rrrrrrrr",il="wwwwwwww/bbbbbbbb/wwwbbwww/bbbbbbbb/wwwwwwww")[n].split("/"); C=dict(w="b4b4ac",b="33507e",r="8e322c",y="b89a3e",k="1c1d1e")
+    def f(s,a,g):
+        h,w=a.shape[:2]; y0,x0=max(0,int((h-5)*y)),max(0,int((w-8)*x))
+        for j in range(min(5,h-y0)):
+            for i in range(min(8,w-x0)): a[y0+j,x0+i]=hx(C[P[j][i]])*(.96 if (i+j)%2 else 1.04)
+    f.once=True; return f
 def seam(ys=(),xs=(),k=.62,w=0):
     def f(s,a,g):
         h,w_=a.shape[:2]
@@ -112,7 +120,7 @@ class Kit:
         if np.sort(z)[1]<.45 and mat not in("led",): return
         if not loose: rot=()
         if not solid and mat in("leather","strap") and z.min()<.9: return
-        q=lambda v:np.round(v*2)/2; z=np.maximum(q(z),.5); p=q(c-z/2); n=s.cnt.get(part,0); s.cnt[part]=n+1; e=.004*n; p=p-e; z=z+2*e; h=z/2; c=p+h; pv=c; R=np.eye(3)
+        q=lambda v:np.round(v*2)/2; z=np.maximum(q(z),.5); p=q(c-z/2); n=s.cnt.get(part,0); s.cnt[part]=n+1; e=.004*n+(.17 if s.key in("ru","us","ua","de","gb","fr","cn","il") else 0); p=p-e; z=z+2*e; h=z/2; c=p+h; pv=c; R=np.eye(3)
         for a,d in rot: R=Rm(a,d)@R
         if solid: s.solid(part,c,R,h,.05,two)
         for f,(U,V,W) in FD.items():
@@ -191,9 +199,9 @@ class Kit:
         json.dump({"parts":{p:{"pivot":[v/16 for v in JOINT[p.replace("Glow","")]],"axis":[1,0,0]} for p in G}},open(A+"/meshes/suit_%s_parts.json"%s.key,"w"))
         s.V,s.U,s.N,s.G,s.img=np.array(V),np.array(U),np.array(NN),G,np.dstack([np.array(o.convert("RGB")),alp]); print("%-14s %5d quads  %4d texture"%(s.key,sum(map(len,G.values())),T)); return s
 # ================================================================= pictures of it
-def dummy():
+def dummy(full=False):
     d=Kit("dummy"); V=[];N=[];G={}
-    for pt,p,z in(("head",(-4,24,-4),(8,8,8)),):
+    for pt,p,z in(("head",(-4,24,-4),(8,8,8)),)+((("torso",(-4,12,-2),(8,12,4)),("armR",(4,12,-2),(4,12,4)),("armL",(-8,12,-2),(4,12,4)),("thighR",(0,6,-2),(3.9,6,4)),("thighL",(-3.9,6,-2),(3.9,6,4)),("shinR",(0,0,-2),(3.9,6,4)),("shinL",(-3.9,0,-2),(3.9,6,4))) if full else ()):
         for n,(U,Vv,W) in FD.items():
             U,Vv,W=map(np.array,(U,Vv,W)); h=np.array(z)/2; c=np.array(p)+h; b=len(V)+1
             for a,e in((-1,-1),(1,-1),(1,1),(-1,1)): V.append((c+U*a*h+Vv*e*h+W*h)/16); N.append(W)
@@ -201,7 +209,7 @@ def dummy():
     d.V,d.N,d.U,d.G,d.img=np.array(V),np.array(N,float),np.full((len(V),2),.5),G,np.full((2,2,4),255,np.uint8); d.img[...,:3]=(168,130,104); return d
 def pic(kits,yaw,pitch,W,HH,parts=None,bg=(98,104,110),pose={},ss=2,body=True):
     img=np.ones((HH*ss,W*ss,3),np.float32)*np.array(bg,np.float32); zb=np.full((HH*ss,W*ss),1e9,np.float32); y,p=math.radians(yaw),math.radians(pitch); f=np.array((math.sin(y)*math.cos(p),-math.sin(p),math.cos(y)*math.cos(p))); r=np.cross(f,(0,1,0)); r/=np.linalg.norm(r); u=np.cross(r,f); L=[]
-    for k in ([dummy()] if body else [])+list(kits):
+    for k in ([dummy(any(q.key in("ru","us","ua","de","gb","fr","cn","il") for q in kits))] if body else [])+list(kits):
         for g,q in k.G.items():
             b=g.replace("Glow","")
             if parts and b not in parts: continue

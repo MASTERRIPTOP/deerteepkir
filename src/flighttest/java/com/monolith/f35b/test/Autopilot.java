@@ -239,7 +239,7 @@ public class Autopilot implements ClientModInitializer {
                 cmd("summon armor_stand " + (80000 + (i % 5) * 2 + 0.5) + " -60 " + (-10 - (i / 5) * 12) + ".5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f,0f],equipment:{chest:{id:\"monolith_f35b:" + g.id() + "\",count:1}" + (h == null ? "" : ",head:{id:\"monolith_f35b:" + h.id() + "\",count:1}") + "}}");
             }
             waitTicks(20);
-            for (int r = 0; r < 4; r++) { double z = -9.5 - r * 12; at(80004.5, -59.6, z + 4.6, 80004.5, -59.1, z); shot("armor_front" + r); at(80004.5, -59.2, z - 4.6, 80004.5, -59.1, z); shot("armor_back" + r); }
+            for (int r = 0; r < 6; r++) { double z = -9.5 - r * 12; at(80004.5, -59.6, z + 4.6, 80004.5, -59.1, z); shot("armor_front" + r); at(80004.5, -59.2, z - 4.6, 80004.5, -59.1, z); shot("armor_back" + r); }
             cmd("kill @e[type=armor_stand]");
             for (int i = 0; i < helms.size(); i++) cmd("summon armor_stand " + (80100 + (i % 6) * 1.4 + 0.5) + " " + (-60 + (i / 6) * 2) + " " + (-10 + (2 - i / 6)) + ".5 {Invisible:1b,NoGravity:1b,Rotation:[0f,0f],equipment:{head:{id:\"monolith_f35b:" + helms.get(i).id() + "\",count:1}}}");
             at(80104, -57, -5, 80104, -56.6, -9); waitTicks(20); shot("armor_helmets");
@@ -254,7 +254,7 @@ public class Autopilot implements ClientModInitializer {
     private void armour2() {
         each("armour worn", () -> {
             calm(); cmd("tp @a 81000 -60 0 180 5"); waitTicks(120);
-            String[][] sets = {{"sarcophagus", "sarcophagus"}, {"polyn", "polyn"}, {"cherenkov", "cherenkov"}, {"redforest", "redforest"}, {"obelisk", "obelisk"}, {"reaper", "reaper_rip"}, {"monolith", "monolith"}, {"gost_black", "gost_black"}, {"ops3", "ops3"}, {"tanker", "pilot"}};
+            String[][] sets = {{"sarcophagus", "sarcophagus"}, {"polyn", "polyn"}, {"cherenkov", "cherenkov"}, {"redforest", "redforest"}, {"obelisk", "obelisk"}, {"reaper", "reaper_rip"}, {"monolith", "monolith"}, {"gost_black", "gost_black"}, {"ops3", "ops3"}, {"tanker", "pilot"}, {"ru", "ru"}, {"us", "us"}, {"ua", "ua"}, {"de", "de"}, {"gb", "gb"}, {"fr", "fr"}, {"cn", "cn"}, {"il", "il"}};
             for (String[] s : sets) {
                 view(CameraType.FIRST_PERSON); wear(s[0], s[1]); if (s[0].equals("sarcophagus") || s[0].equals("cherenkov") || s[0].equals("obelisk")) shot("worn_" + s[0] + "_hand");
                 view(CameraType.THIRD_PERSON_FRONT); hold(o -> o.keyUp); hold(o -> o.keySprint); waitTicks(13); shot("worn_" + s[0] + "_run"); release(o -> o.keySprint); release(o -> o.keyUp); view(CameraType.THIRD_PERSON_BACK); waitTicks(12); shot("worn_" + s[0] + "_back");
@@ -278,11 +278,11 @@ public class Autopilot implements ClientModInitializer {
             cmd("gamemode survival @a"); cmd("tp @a 81000 -60 0 180 0"); waitTicks(10); float last = 99;
             for (String c : new String[]{"none", "br1", "br2", "br3", "br4", "br5", "br6", "special"}) {
                 wear(null, null); cmd("item replace entity @a armor.chest with monolith_f35b:suit_assault[monolith_f35b:plates={}]"); waitTicks(5);
-                if (!c.equals("none")) { cmd("item replace entity @a hotbar.0 with monolith_f35b:plate_" + c); waitTicks(4); hold(o -> o.keyUse); waitTicks(3); release(o -> o.keyUse); waitTicks(16); }
+                if (!c.equals("none")) { cmd("item replace entity @a hotbar.0 with monolith_f35b:plate_" + c); waitTicks(4); hold(o -> o.keyUse); waitTicks(30); release(o -> o.keyUse); waitTicks(6); }
                 cmd("effect clear @a"); cmd("effect give @a instant_health 1 9"); waitTicks(14); float a0 = health(); cmd("damage @p 28 minecraft:mob_attack"); waitTicks(3); float lost = a0 - health();
                 say("plate " + c + " lost " + lost + " " + srv(l -> com.monolith.f35b.suit.Plate.in(l.players().get(0).getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)).toString())); if (lost > last + .01f) { bad++; say("plate ORDER WRONG"); } last = lost; waitTicks(24); if (srv(l -> !l.players().get(0).isAlive())) { bad++; say("plate WEARER DIED"); }
             }
-            cmd("item replace entity @a armor.chest with monolith_f35b:suit_steel[monolith_f35b:plates={chest:3,chest_wear:200}]"); cmd("item replace entity @a hotbar.0 with monolith_f35b:plate_kit"); waitTicks(5); shot("worn_plates"); hold(o -> o.keyUse); waitTicks(3); release(o -> o.keyUse); waitTicks(5);
+            cmd("item replace entity @a armor.chest with monolith_f35b:suit_steel[monolith_f35b:plates={chest:3,chest_wear:200}]"); cmd("item replace entity @a hotbar.0 with monolith_f35b:plate_kit"); waitTicks(5); shot("worn_plates"); hold(o -> o.keyUse); waitTicks(48); release(o -> o.keyUse); waitTicks(5);
             var kit = srv(l -> com.monolith.f35b.suit.Plate.in(l.players().get(0).getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST))); say("plate after the kit " + kit); if (kit.chestWear() != 0 || kit.chest() != 3) { bad++; say("plate KIT WRONG"); }
             cmd("item replace entity @a armor.chest with monolith_f35b:suit_assault[monolith_f35b:plates={chest:4,chest_wear:290}]"); cmd("effect give @a instant_health 1 9"); waitTicks(12); cmd("damage @p 20 minecraft:mob_attack"); waitTicks(4); kit = srv(l -> com.monolith.f35b.suit.Plate.in(l.players().get(0).getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST))); say("plate worn out " + kit); if (kit.chest() != 0) { bad++; say("plate NOT BROKEN"); }
             cmd("gamemode creative @a"); int col = 0; for (String c : new String[]{"br1", "br2", "br3", "br4", "br5", "br6", "special", "kit"}) cmd("item replace entity @a hotbar." + col++ + " with monolith_f35b:plate_" + c); waitTicks(6); shot("plates_hotbar"); cmd("clear @a");

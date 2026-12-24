@@ -46,6 +46,6 @@ public enum Plate {
     /** The heaviest class that fits into a carrier. */
     public static int limit(Gear g) { return g.helmet || g == Gear.CLOTH || g == Gear.LEATHER ? 0 : g.rank == 0 ? 3 : g == Gear.TANKER || g == Gear.DELTA1 || g == Gear.REB || g == Gear.OPS1 ? 5 : 7; }
     /** What it is issued with. */
-    public static Plate issue(Gear g) { return limit(g) == 0 || g.rank == 0 ? null : g.rank == 1 ? BR4 : g.rank == 2 ? BR5 : g == Gear.SARCOPHAGUS || g == Gear.OBELISK || g == Gear.MONOLITH ? SPECIAL : BR6; }
+    public static Plate issue(Gear g) { return limit(g) == 0 || g.rank == 0 ? null : g.nation != null ? BR5 : g.rank == 1 ? BR4 : g.rank == 2 ? BR5 : g == Gear.SARCOPHAGUS || g == Gear.OBELISK || g == Gear.MONOLITH ? SPECIAL : BR6; }
     public net.minecraft.network.chat.Component title() { return net.minecraft.network.chat.Component.translatable("info.monolith_f35b.plate_" + key); }
 }

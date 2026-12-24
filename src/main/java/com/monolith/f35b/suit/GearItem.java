@@ -39,7 +39,7 @@ public class GearItem extends Item {
     @Override
     public void appendHoverText(ItemStack s, TooltipContext c, TooltipDisplay d, Consumer<Component> out, TooltipFlag f) {
         Gear g = gear; ChatFormatting ok = ChatFormatting.GREEN;
-        out.accept(line(new ChatFormatting[]{ChatFormatting.GRAY, ChatFormatting.AQUA, ChatFormatting.LIGHT_PURPLE, ChatFormatting.RED, ChatFormatting.GOLD}[g.rank], "rank" + g.rank));
+        out.accept(line(new ChatFormatting[]{ChatFormatting.GRAY, ChatFormatting.AQUA, ChatFormatting.LIGHT_PURPLE, ChatFormatting.RED, ChatFormatting.GOLD}[g.rank], g.nation != null ? "nation_" + g.nation : "rank" + g.rank));
         out.accept(line(ChatFormatting.YELLOW, g.helmet ? "head" : "points", g.points));
         if (Plate.limit(g) > 0) {
             Plate.Set p = Plate.in(s);
