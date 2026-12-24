@@ -1,0 +1,225 @@
+package com.monolith.f35b.client.mesh;
+
+import com.google.gson.JsonObject;
+import com.google.gson.JsonParser;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.mojang.blaze3d.vertex.VertexConsumer;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.texture.OverlayTexture;
+import net.minecraft.resources.Identifier;
+import org.joml.Vector3f;
+
+import java.io.BufferedReader;
+import java.io.InputStreamReader;
+import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
+
+/**
+ * A quad mesh loaded from a Wavefront OBJ.
+ *
+ * Minecraft draws triangles; boxes are a GeckoLib limitation, not an engine one. Feeding the
+ * vertex consumer a real mesh with averaged normals gives a continuously curved surface, because
+ * the entity shader lights each vertex from its own normal.
+ *
+ * The file is grouped ({@code g name}) into parts, and each part can be rotated on its own, which
+ * is all the animation an aircraft needs: control surfaces, nozzles, gear, doors, canopy.
+ */
+public class ObjMesh {
+
+    /** What a fire has done to a mesh: which parts are gone and how black the rest is. Set around the drawing of a wreck, on the render thread only. */
+    public record Look(java.util.Set<String> gone, float tint) {
+        boolean hides(String n) { return n.endsWith("@glass") || gone.contains(n); }
+        /** Soot lies in patches. */
+        float shade(int quad) { int h = quad / 3 * 0x9E3779B1; h ^= h >>> 15; return tint * (0.72f + 0.56f * ((h & 0xFF) / 255f)); }
+    }
+    static Look look;
+
+    /** One named, independently movable group of quads. */
+    public static final class Part {
+        /** Middle of the box round this part. */
+        public Vector3f middle() {
+            Vector3f lo = new Vector3f(1e9f), hi = new Vector3f(-1e9f);
+            for (int i = 0; i < pos.length; i += 3) { lo.min(new Vector3f(pos[i], pos[i + 1], pos[i + 2])); hi.max(new Vector3f(pos[i], pos[i + 1], pos[i + 2])); }
+            return lo.add(hi).mul(0.5f);
+        }
+        public final String name;
+        public final float[] pos;      // 3 floats per vertex, 4 vertices per quad
+        public final float[] uv;       // 2 per vertex
+        public final float[] nrm;      // 3 per vertex
+        public final Vector3f pivot = new Vector3f();
+        /** Hinge line. Swept surfaces turn about their own spar, not about the X axis. */
+        public final Vector3f axis = new Vector3f(1, 0, 0);
+        public final int quads;
+        /** The quads stand in the order of the size of the piece they belong to, the largest pieces first; this is that size, in metres. */
+        private final float[] piece;
+        /** Farthest corner from the origin of the model. */
+        private float reach;
+
+        Part(String name, List<float[]> v, List<float[]> t, List<float[]> n) {
+            this.name = name;
+            this.quads = v.size() / 4;
+            float[] size = pieces(v);
+            Integer[] order = new Integer[quads];
+            for (int i = 0; i < quads; i++) order[i] = i;
+            java.util.Arrays.sort(order, (a, b) -> Float.compare(size[b], size[a]));
+            piece = new float[quads];
+            for (int i = 0; i < quads; i++) piece[i] = size[order[i]];
+            for (float[] p : v) reach = Math.max(reach, p[0] * p[0] + p[1] * p[1] + p[2] * p[2]);
+            reach = (float) Math.sqrt(reach);
+            pos = new float[v.size() * 3];
+            uv = new float[v.size() * 2];
+            nrm = new float[v.size() * 3];
+            for (int i = 0; i < v.size(); i++) {
+                int j = order[i / 4] * 4 + i % 4;
+                pos[i * 3] = v.get(j)[0]; pos[i * 3 + 1] = v.get(j)[1]; pos[i * 3 + 2] = v.get(j)[2];
+                uv[i * 2] = t.get(j)[0];  uv[i * 2 + 1] = t.get(j)[1];
+                nrm[i * 3] = n.get(j)[0]; nrm[i * 3 + 1] = n.get(j)[1]; nrm[i * 3 + 2] = n.get(j)[2];
+            }
+        }
+
+        /** Bolts, handles and lamps are pieces of their own; a hull skin is one large piece. Returns for every quad the diagonal of its piece. */
+        private static float[] pieces(List<float[]> v) {
+            int n = v.size();
+            int[] up = new int[n], id = new int[n];
+            java.util.HashMap<Long, Integer> at = new java.util.HashMap<>(n * 2);
+            for (int i = 0; i < n; i++) {
+                float[] p = v.get(i);
+                long k = (Math.round(p[0] * 400f) & 0x1FFFFFL) << 42 | (Math.round(p[1] * 400f) & 0x1FFFFFL) << 21 | Math.round(p[2] * 400f) & 0x1FFFFFL;
+                Integer had = at.putIfAbsent(k, i);
+                id[i] = had == null ? i : had; up[i] = i;
+            }
+            for (int i = 0; i < n; i++) if (i % 4 != 0) { int a = root(up, id[i - i % 4]), b = root(up, id[i]); if (a != b) up[b] = a; }
+            float[][] box = new float[n][];
+            for (int i = 0; i < n; i++) {
+                int r = root(up, id[i]); float[] p = v.get(i), b = box[r];
+                if (b == null) box[r] = new float[]{p[0], p[1], p[2], p[0], p[1], p[2]};
+                else for (int j = 0; j < 3; j++) { b[j] = Math.min(b[j], p[j]); b[j + 3] = Math.max(b[j + 3], p[j]); }
+            }
+            float[] size = new float[n / 4];
+            for (int i = 0; i < size.length; i++) { float[] b = box[root(up, id[i * 4])]; size[i] = (float) Math.sqrt((b[3] - b[0]) * (b[3] - b[0]) + (b[4] - b[1]) * (b[4] - b[1]) + (b[5] - b[2]) * (b[5] - b[2])); }
+            return size;
+        }
+        private static int root(int[] up, int a) { while (up[a] != a) { up[a] = up[up[a]]; a = up[a]; } return a; }
+
+        /** How many vertices are worth drawing from here: a piece smaller than some three pixels only costs time. Through a sight everything counts again. */
+        private int worth(PoseStack.Pose pose, float share) {
+            var m = pose.pose();
+            float far = (float) Math.sqrt(m.m30() * m.m30() + m.m31() * m.m31() + m.m32() * m.m32()) - Math.min(reach, 40);
+            if (far < 24 || look != null || piece.length == 0) return piece.length * 4;
+            float least = far * share * Math.min(1, com.monolith.f35b.client.Sight.fov);
+            if (piece[piece.length - 1] >= least) return piece.length * 4;
+            int lo = 0, hi = piece.length;
+            while (lo < hi) { int mid = (lo + hi) >>> 1; if (piece[mid] >= least) lo = mid + 1; else hi = mid; }
+            return lo * 4;
+        }
+
+        /** One of many copies (wheels, track links): optional half turn about Y, then a turn about X, then an offset. */
+        public void emitAt(PoseStack.Pose pose, VertexConsumer buf, int light, boolean flip, float c, float s, float tx, float ty, float tz) {
+            float k = flip ? -1f : 1f, w = 1f;
+            if (look != null && look.hides(name)) return;
+            for (int i = 0, n = worth(pose, 0.0016f); i < n; i++) {
+                float x = pos[i * 3] * k, y = pos[i * 3 + 1], z = pos[i * 3 + 2] * k;
+                float a = nrm[i * 3] * k, b = nrm[i * 3 + 1], d = nrm[i * 3 + 2] * k;
+                if (look != null) w = look.shade(i / 4);
+                buf.addVertex(pose, x + tx, y * c - z * s + ty, y * s + z * c + tz)
+                   .setColor(w, w, w, 1f)
+                   .setUv(uv[i * 2], uv[i * 2 + 1])
+                   .setOverlay(OverlayTexture.NO_OVERLAY)
+                   .setLight(light)
+                   .setNormal(pose, a, b * c - d * s, b * s + d * c);
+            }
+        }
+
+        /** Push this part's quads straight into the buffer under the current pose. */
+        public void emit(PoseStack.Pose pose, VertexConsumer buf, int light, float r, float g, float b, float a) {
+            int n = worth(pose, 0.0036f);
+            float w = 1f;
+            if (look != null && look.hides(name)) return;
+            for (int i = 0; i < n; i++) {
+                if (look != null) w = look.shade(i / 4);
+                buf.addVertex(pose, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])
+                   .setColor(r * w, g * w, b * w, a)
+                   .setUv(uv[i * 2], uv[i * 2 + 1])
+                   .setOverlay(OverlayTexture.NO_OVERLAY)
+                   .setLight(light)
+                   .setNormal(pose, nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]);
+            }
+        }
+    }
+
+    public final Map<String, Part> parts = new LinkedHashMap<>();
+    public int totalQuads;
+
+    public Part get(String name) { return parts.get(name); }
+
+    // ---------------------------------------------------------------- loading
+    public static ObjMesh load(Identifier obj, Identifier meta) {
+        ObjMesh mesh = new ObjMesh();
+        List<float[]> V = new ArrayList<>(), VT = new ArrayList<>(), VN = new ArrayList<>();
+        Map<String, List<float[]>> gv = new LinkedHashMap<>(), gt = new LinkedHashMap<>(),
+                gn = new LinkedHashMap<>();
+        String group = "mesh";
+
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(
+                Minecraft.getInstance().getResourceManager().open(obj), StandardCharsets.UTF_8))) {
+            String line;
+            while ((line = in.readLine()) != null) {
+                if (line.isEmpty() || line.charAt(0) == '#') continue;
+                if (line.startsWith("v ")) {
+                    String[] p = line.split("\\s+");
+                    V.add(new float[]{Float.parseFloat(p[1]), Float.parseFloat(p[2]), Float.parseFloat(p[3])});
+                } else if (line.startsWith("vt ")) {
+                    String[] p = line.split("\\s+");
+                    VT.add(new float[]{Float.parseFloat(p[1]), 1f - Float.parseFloat(p[2])});
+                } else if (line.startsWith("vn ")) {
+                    String[] p = line.split("\\s+");
+                    VN.add(new float[]{Float.parseFloat(p[1]), Float.parseFloat(p[2]), Float.parseFloat(p[3])});
+                } else if (line.startsWith("g ")) {
+                    group = line.substring(2).trim();
+                } else if (line.startsWith("f ")) {
+                    String[] p = line.split("\\s+");
+                    if (p.length < 5) continue;                 // quads only
+                    List<float[]> lv = gv.computeIfAbsent(group, k -> new ArrayList<>());
+                    List<float[]> lt = gt.computeIfAbsent(group, k -> new ArrayList<>());
+                    List<float[]> ln = gn.computeIfAbsent(group, k -> new ArrayList<>());
+                    for (int i = 1; i <= 4; i++) {
+                        String[] q = p[i].split("/");
+                        lv.add(V.get(Integer.parseInt(q[0]) - 1));
+                        lt.add(VT.get(Integer.parseInt(q[1]) - 1));
+                        ln.add(VN.get(Integer.parseInt(q[2]) - 1));
+                    }
+                }
+            }
+        } catch (Exception e) {
+            System.err.println("[monolith_f35b] failed to read mesh " + obj + ": " + e);
+            return mesh;
+        }
+
+        for (String name : gv.keySet()) {
+            Part part = new Part(name, gv.get(name), gt.get(name), gn.get(name));
+            mesh.parts.put(name, part);
+            mesh.totalQuads += part.quads;
+        }
+
+        // pivots
+        try (BufferedReader in = new BufferedReader(new InputStreamReader(
+                Minecraft.getInstance().getResourceManager().open(meta), StandardCharsets.UTF_8))) {
+            JsonObject root = JsonParser.parseReader(in).getAsJsonObject();
+            JsonObject ps = root.getAsJsonObject("parts");
+            for (String name : ps.keySet()) {
+                Part part = mesh.parts.get(name);
+                if (part == null) continue;
+                var arr = ps.getAsJsonObject(name).getAsJsonArray("pivot");
+                var ax = ps.getAsJsonObject(name).getAsJsonArray("axis");
+                part.axis.set(ax.get(0).getAsFloat(), ax.get(1).getAsFloat(), ax.get(2).getAsFloat());
+                part.pivot.set(arr.get(0).getAsFloat(), arr.get(1).getAsFloat(), arr.get(2).getAsFloat());
+            }
+        } catch (Exception e) {
+            System.err.println("[monolith_f35b] failed to read mesh metadata " + meta + ": " + e);
+        }
+        return mesh;
+    }
+}

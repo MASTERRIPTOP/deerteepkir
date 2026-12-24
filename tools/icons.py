@@ -1,0 +1,27 @@
+"""Inventory icons rendered from the models: JET=<key> python3 icons.py"""
+import os,sys
+from preview_mesh import *
+import fleet
+if KEY in fleet.K or KEY in("t90m","m2a3","raskol","centurion","prigovor","jagdtiger","fv4005","sprut"):
+    import preview_tank as T; T.PM.F.pop("bolt",None); T.instance()
+if KEY=="ka52":
+    import preview_heli as T; T.rotors()
+if KEY in("mi24","ah64","rah66"):
+    import preview_single as T; T.rotors(40)
+if KEY=="himars":
+    import preview_truck as T; T.build(-40,48)
+if KEY in("topol","pantsir","tos","s400","gepard","dome"):
+    import preview_rig as T; T.build(**{"topol":dict(el=38,jack=1),"pantsir":dict(az=35,el=30,radar=60),"tos":dict(az=20,el=30),"s400":dict(el=52,jack=1,radar=60),"gepard":dict(az=25,el=30,radar=50),"dome":dict(az=0,el=50,radar=60)}[KEY])
+if KEY in("palianytsia","bober","lucas","geran2","lancet","switchblade","harop","tb2","mq9"):
+    import preview_uav as PU; PU.hang(); [PU.PM.F.pop(k,None) for k in("ramp","booster")]
+if KEY in("liutyi","kosa","lis","tu141","quad","agro","orlan"):
+    import preview_mesh as PM; [PM.F.pop(k,None) for k in("ramp","chute","rocket")]
+if KEY in("v9","shakal","shershen"):
+    import preview_pickup as T; T.build(20,*{"shakal":(-25,14),"shershen":(-20,18)}.get(KEY,()))
+import convoy
+if KEY in convoy.F:
+    import preview_convoy as T; T.PM.F.pop("whip",None); T.build(20,-20,8)
+shot=lambda bg:np.array(view({"t90m":-125,"ka52":-135,"mi24":-135,"ah64":-135,"rah66":-135,"lun":-140,"himars":-140,"m2a3":40,"v9":40,"shakal":40,"shershen":40,"raskol":-125,"centurion":-125,"prigovor":-125,"jagdtiger":-125,"fv4005":-125,"sprut":-125,"terminal":205,"nemesis":40}.get(KEY,40 if KEY in convoy.F else -125 if KEY in fleet.K else -140 if KEY not in("javelin","igla","ewgun","carbine") else 62),24,512,512,bg=bg,ss=1)).astype(int)
+m=np.abs(shot((0,0,0))-shot((255,255,255))).max(2)<250; a=np.clip(shot((90,110,125))*(1.12 if KEY in("harop","tb2","mq9","lancet","lucas","palianytsia") else 1.45)+12,0,255)
+im=Image.fromarray(np.uint8(np.dstack([a,m*255])),"RGBA"); b=im.getbbox(); im=im.crop(b); s=max(im.size); q=Image.new("RGBA",(s,s)); q.paste(im,((s-im.width)//2,(s-im.height)//2)); q=q.resize((64,64),Image.BOX)
+p=np.array(q); p[...,3]=np.where(p[...,3]>90,255,0); Image.fromarray(p).save(A+"/textures/item/%s.png"%KEY)

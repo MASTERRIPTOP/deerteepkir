@@ -1,0 +1,659 @@
+package com.monolith.f35b.entity;
+
+import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.physics.Pickup;
+import com.monolith.f35b.physics.Quat;
+import com.monolith.f35b.physics.V3;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.tags.BlockTags;
+import net.minecraft.tags.FluidTags;
+import net.minecraft.world.ContainerHelper;
+import net.minecraft.world.Containers;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.SimpleContainer;
+import net.minecraft.world.SimpleMenuProvider;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.inventory.AbstractContainerMenu;
+import net.minecraft.world.inventory.ChestMenu;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.gamerules.GameRules;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+
+import java.util.Arrays;
+import java.util.function.Consumer;
+
+/**
+ * A pickup truck, or any vehicle of the convoy: jeeps, trucks, carriers. The driver's client moves it; seats, doors, lights, cargo and the weapon belong to the server.
+ * In {@link #vis} everything below DRIVEN comes from the driver, everything above from the server.
+ */
+public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
+    public static final int QX = 0, QY = 1, QZ = 2, QW = 3, ENGINE = 4, RPM = 5, STEER = 6, ROLL = 7, SPEED = 8, WHEEL = 9, BRAKE = 17, SKID = 18, GEAR = 19, HIT = 20, AFLOAT = 21, DRIVEN = 22,
+            AZ = 22, EL = 23, DOOR = 24, GATE = 28, LIGHTS = 29, HORN = 30, SHOTS = 31, AMMO = 32, SPARE = 33, RELOAD = 34, DAMAGE = 35, NPC = 36, SEAT = 37, SEATS = 14, COUNT = SEAT + SEATS;
+    /** Orders from the people inside. */
+    public static final int O_SEAT = 0, O_LIGHTS = 1, O_HORN = 2, O_TRUNK = 3, O_RELOAD = 4, O_NPC = 5;
+
+    @SuppressWarnings("unchecked")
+    private static final EntityDataAccessor<Float>[] SYNC = new EntityDataAccessor[COUNT];
+    static { for (int i = 0; i < COUNT; i++) SYNC[i] = SynchedEntityData.defineId(PickupEntity.class, EntityDataSerializers.FLOAT); }
+
+    public static Consumer<PickupEntity> clientDrive, clientEffects;
+
+    public final Pickup.Spec spec;
+    public final float[] vis = new float[COUNT], visOld = new float[COUNT];
+    public final Pickup.State st = new Pickup.State();
+    public final Pickup.Input in = new Pickup.Input();
+    public Quat prevQ = Quat.ID;
+    /** Client only. Degrees the vehicle has turned and the local passenger has not followed yet; eye 1: looking through the weapon's sight. */
+    public boolean locallyControlled;
+    public float turnLeft;
+    public int eye;
+
+    // server
+    private final Trunk trunk;
+    private final int[] doorHold = new int[4];
+    private int gateHold, restTicks, cool, burst, pause;
+    private boolean trigger;
+    private Vec3 aimed;
+    private Player viewer;
+    private AbstractContainerMenu menu;
+    private Entity prey;
+    private int lastSeat = -1;
+
+    private final class Trunk extends SimpleContainer {
+        Trunk(int n) { super(n); }
+        @Override public boolean stillValid(Player p) { return !isRemoved() && p.distanceToSqr(PickupEntity.this) < 100; }
+    }
+
+    public PickupEntity(EntityType<? extends PickupEntity> type, Level level, Pickup.Spec spec) {
+        super(type, level);
+        this.spec = spec;
+        trunk = new Trunk(spec.trunk);
+        blocksBuilding = true;
+        noPhysics = true;
+        vis[QW] = visOld[QW] = 1;
+        vis[AMMO] = spec.belt; vis[SPARE] = spec.spare;
+        for (int i = 0; i < SEATS; i++) vis[SEAT + i] = -1;
+    }
+
+    // ===================================================================== data
+    @Override
+    protected void defineSynchedData(SynchedEntityData.Builder b) { for (int i = 0; i < COUNT; i++) b.define(SYNC[i], i == QW ? 1f : i >= SEAT ? -1f : 0f); b.define(WORK, 0); }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput n) {
+        vis[DAMAGE] = (float) n.getDoubleOr("damage", 0);
+        vis[AMMO] = n.getIntOr("ammo", spec.belt);
+        vis[SPARE] = n.getIntOr("spare", spec.spare);
+        vis[LIGHTS] = n.getBooleanOr("lights", false) ? 1 : 0;
+        st.q = new Quat(n.getDoubleOr("qx", 0), n.getDoubleOr("qy", 0), n.getDoubleOr("qz", 0), n.getDoubleOr("qw", 1)).normalize();
+        st.pos = new V3(getX(), getY(), getZ());
+        ContainerHelper.loadAllItems(n, trunk.items);
+    }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput o) {
+        o.putDouble("damage", vis[DAMAGE]);
+        o.putInt("ammo", (int) vis[AMMO]);
+        o.putInt("spare", (int) vis[SPARE]);
+        o.putBoolean("lights", vis[LIGHTS] > 0.5f);
+        o.putDouble("qx", st.q.x); o.putDouble("qy", st.q.y); o.putDouble("qz", st.q.z); o.putDouble("qw", st.q.w);
+        ContainerHelper.saveAllItems(o, trunk.items);
+    }
+
+    // ===================================================================== crew
+    @Override public boolean isPickable() { return !isRemoved(); }
+    @Override public boolean isPushable() { return false; }
+    @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() < spec.seats.length; }
+    @Override public boolean dismountsUnderwater() { return false; }
+    /** No hatches to wait for, but nobody steps out at speed. */
+    @Override public boolean mayLeave() { return st.vel.len() < 7; }
+    public boolean isFlyingVehicle() { return true; }
+
+    /** Seat of this passenger, or -1. */
+    public int seatOf(Entity p) {
+        if (p != null) for (int i = 0; i < spec.seats.length; i++) if (Math.round(vis[SEAT + i]) == p.getId()) return i;
+        return -1;
+    }
+    public Entity in(int seat) {
+        if (seat < 0) return null;
+        int id = Math.round(vis[SEAT + seat]);
+        if (id >= 0) for (Entity p : getPassengers()) if (p.getId() == id) return p;
+        return null;
+    }
+    @Override public LivingEntity getControllingPassenger() { return in(0) instanceof LivingEntity le ? le : null; }
+
+    /** Who works the weapon: the man at the gun; for the rocket pod and the turrets the one beside the driver, or the driver when he is alone. */
+    public LivingEntity operator() {
+        if (spec.weapon == Pickup.NONE) return null;
+        Entity e = spec.gunner() >= 0 ? in(spec.gunner()) : in(1) != null ? in(1) : in(0);
+        return e instanceof LivingEntity le ? le : null;
+    }
+
+    private void take(Entity p, int seat) {
+        int was = seatOf(p);
+        if (was >= 0) { vis[SEAT + was] = -1; opened(was); }
+        vis[SEAT + seat] = p.getId();
+        opened(seat);
+    }
+    private void opened(int seat) {
+        int d = spec.seats[seat].door();
+        if (d >= 0) { if (doorHold[d] == 0) playSound(MonolithF35B.SND_CAR_DOOR, 0.5f, 1.25f); doorHold[d] = 14; }
+        else if (d == -1) gateHold = Math.max(gateHold, 24);
+    }
+    private int free(int from) {
+        int n = spec.seats.length;
+        for (int k = 0; k < n; k++) { int i = (from + k) % n; if (in(i) == null) return i; }
+        return -1;
+    }
+
+    @Override
+    protected void addPassenger(Entity p) {
+        super.addPassenger(p);
+        if (!level().isClientSide() && seatOf(p) < 0) {
+            int f = p instanceof SoldierEntity && spec.gunner() >= 0 && in(spec.gunner()) == null ? spec.gunner() : free(p instanceof Player ? 0 : 1);
+            if (f >= 0) take(p, f);
+        }
+    }
+
+    @Override
+    protected void removePassenger(Entity p) {
+        int s = seatOf(p);
+        lastSeat = s;
+        super.removePassenger(p);
+        if (!level().isClientSide() && s >= 0) { vis[SEAT + s] = -1; opened(s); }
+    }
+
+    @Override
+    public InteractionResult interact(Player p, InteractionHand hand) {
+        if (p.getVehicle() == this) return InteractionResult.PASS;
+        ItemStack held = p.getItemInHand(hand);
+        boolean server = !level().isClientSide();
+        if (held.is(Items.TNT) && spec.weapon != Pickup.NONE && vis[SPARE] < spec.spare) {
+            if (server) { vis[SPARE] = spec.spare; if (!p.hasInfiniteMaterials()) held.shrink(1); playSound(MonolithF35B.SND_TANK_LOAD, 1f, 1f); }
+            return InteractionResult.SUCCESS;
+        }
+        if (held.is(Items.IRON_INGOT) && vis[DAMAGE] > 0.01f) {
+            if (server) { vis[DAMAGE] = Math.max(0, vis[DAMAGE] - 0.2f); if (!p.hasInfiniteMaterials()) held.shrink(1); playSound(SoundEvents.ANVIL_USE, 0.4f, 1.5f); }
+            return InteractionResult.SUCCESS;
+        }
+        if (st.q.up().y < 0.45) {                                            // on its side or roof: put it back on its wheels
+            if (server) { V3 f = st.q.forward(); st.q = Quat.fromYawPitchRoll((float) Math.toDegrees(Math.atan2(-f.x, f.z)), 0, 0); st.omega = V3.ZERO; setPos(getX(), getY() + 0.6, getZ()); st.pos = new V3(getX(), getY(), getZ()); restTicks = 0; }
+            return InteractionResult.SUCCESS;
+        }
+        if (p.isSecondaryUseActive()) { if (server) openTrunk(p); return InteractionResult.SUCCESS; }
+        if (getPassengers().size() >= spec.seats.length) return InteractionResult.PASS;
+        if (server) p.startRiding(this);
+        return InteractionResult.SUCCESS;
+    }
+
+    private void openTrunk(Player p) {
+        p.openMenu(new SimpleMenuProvider((id, inv, who) -> spec.trunk > 27 ? ChestMenu.sixRows(id, inv, trunk) : ChestMenu.threeRows(id, inv, trunk), Component.translatable("hud.monolith_f35b.trunk", getName())));
+        viewer = p; menu = p.containerMenu;
+        gateHold = 30;
+    }
+
+    /** An order from somebody inside. */
+    public void order(Player p, int what, int arg) {
+        int s = seatOf(p);
+        if (s < 0) return;
+        switch (what) {
+            case O_SEAT -> {
+                if (st.vel.len() > 4 && s == 0) { p.displayClientMessage(Component.translatable("hud.monolith_f35b.seat_moving"), true); return; }
+                int f = free(s + 1);
+                if (f >= 0) { trigger = false; take(p, f); }
+            }
+            case O_LIGHTS -> { vis[LIGHTS] = vis[LIGHTS] > 0.5f ? 0 : 1; playSound(SoundEvents.LEVER_CLICK, 0.4f, 1.6f); }
+            case O_HORN -> vis[HORN] = arg;
+            case O_TRUNK -> openTrunk(p);
+            case O_RELOAD -> { if (operator() == p) reload(); }
+            case O_NPC -> hire(p);
+            default -> { }
+        }
+    }
+
+    /** Where the operator's crosshair rests, every tick, and whether he holds the trigger. */
+    public void aim(Player p, Vec3 at, boolean fire) { if (operator() == p && at.distanceToSqr(position()) < 700 * 700) { aimed = at; trigger = fire; } }
+
+    /** The driver's client has moved the car. */
+    public void moved(double x, double y, double z, V3 vel, float[] v) {
+        adopt(v);
+        st.vel = vel;
+        st.pos = new V3(x, y, z);
+        applyToEntity();
+        if (vis[HIT] > 0) knock(Math.min(60, vis[HIT]));
+        vis[HIT] = 0;
+    }
+
+    /** A gunner of the player's side climbs into the bed; asked again, he goes. */
+    private void hire(Player p) {
+        int g = spec.gunner();
+        if (g < 0 || !(level() instanceof ServerLevel sl)) return;
+        if (in(g) instanceof SoldierEntity s) { s.stopRiding(); s.discard(); return; }
+        if (in(g) != null) return;
+        SoldierEntity s = new SoldierEntity(MonolithF35B.SOLDIER, sl);
+        s.side = Sides.player(p);
+        s.setPos(getX(), getY() + 1, getZ());
+        sl.addFreshEntity(s);
+        s.startRiding(this);
+    }
+
+    // ==================================================================== places
+    /** Point in metres above the ground / behind the centre, in the world. */
+    public V3 at(double x, double y, double z) { return st.pos.add(st.q.rot(new V3(x, y - spec.cg, z))); }
+
+    /** Where the hips (standing: the feet) of a seat are, on the vehicle. The gunner walks around his gun. */
+    public V3 seatSpot(int i, double az) {
+        Pickup.Seat s = spec.seats[i];
+        if (s.kind() != Pickup.GUNNER) return new V3(s.x(), s.y(), s.z());
+        double r = s.z() - spec.pivotZ;
+        return new V3(r * Math.sin(az), s.y(), spec.pivotZ + r * Math.cos(az));
+    }
+    public V3 eyeOf(int i) {
+        if (eye == 1 && spec.weapon == Pickup.ROCKETS) return at(0, 2.92, spec.pivotZ - 0.2);
+        if (eye == 1 && spec.weapon == Pickup.HMG && spec.gunner() < 0) return Pickup.onGun(spec, st, vis[AZ], vis[EL], 0, spec.hingeY + 0.34, spec.hingeZ - 0.1);
+        V3 s = seatSpot(i, vis[AZ]);
+        boolean stands = spec.seats[i].kind() == Pickup.GUNNER;
+        if (eye == 1 && stands) return Pickup.onGun(spec, st, vis[AZ], vis[EL], 0, spec.hingeY + 0.235, spec.hingeZ + 0.55);
+        double fwd = stands ? 0 : -0.06 * Math.cos(spec.seats[i].yaw());
+        return at(s.x, s.y + (stands ? 1.50 : 0.79), s.z + fwd);
+    }
+
+    @Override
+    protected void positionRider(Entity p, Entity.MoveFunction move) {
+        if (!hasPassenger(p)) return;
+        int i = Math.max(0, seatOf(p));
+        V3 w = eyeOf(i);
+        move.accept(p, w.x, w.y - p.getEyeHeight(), w.z);
+        if (level().isClientSide() && p instanceof Player pl && pl.isLocalPlayer() && turnLeft != 0) {   // whoever sits inside turns with the car
+            if (pl != operator() || i == 0 || spec.weapon != Pickup.HMG) p.setYRot(p.getYRot() + turnLeft);
+            turnLeft = 0;
+        }
+        if (p instanceof SoldierEntity s && !level().isClientSide()) {
+            V3 b = Pickup.bore(st, vis[AZ], vis[EL]);
+            float yaw = (float) Math.toDegrees(Math.atan2(-b.x, b.z));
+            s.setYRot(yaw); s.setYBodyRot(yaw); s.setYHeadRot(yaw); s.setXRot((float) -Math.toDegrees(Math.asin(b.y)));
+        }
+    }
+
+    @Override
+    public Vec3 getDismountLocationForPassenger(LivingEntity p) {
+        int s = lastSeat;
+        if (st.afloat) return new Vec3(getX(), getY() + spec.roof - spec.cg + 0.1, getZ());          // on the deck, not under the keel
+        double side = spec.half + 0.55, z = 0, first = -1;
+        if (s >= 0) { first = spec.seats[s].x() > 0.1 ? 1 : -1; z = spec.seats[s].z() - 0.3; }
+        boolean back = s >= 0 && spec.seats[s].door() == -1;
+        double[][] spots = {back ? new double[]{0, spec.tail + 0.7} : new double[]{first * side, z}, {first * side, z}, {-first * side, z}, {0, spec.tail + 0.7}, {0, spec.nose - 0.7}};
+        for (double[] o : spots) {
+            V3 w = at(o[0], 0, o[1]);
+            double y = surface(w.x, w.z);
+            if (Math.abs(y - (getY() - spec.cg)) > 2.2) continue;
+            if (level().noCollision(p, p.getDimensions(net.minecraft.world.entity.Pose.STANDING).makeBoundingBox(w.x, y + 0.01, w.z))) return new Vec3(w.x, y, w.z);
+        }
+        return new Vec3(getX(), getY() + spec.roof - spec.cg + 0.2, getZ());
+    }
+
+    protected AABB makeBoundingBox(Vec3 at) {
+        double cg = spec == null ? 0.8 : spec.cg, r = spec == null ? 1.9 : radius(spec), h = spec == null ? 1.9 : spec.roof;
+        return new AABB(at.x - r, at.y - cg, at.z - r, at.x + r, at.y - cg + h, at.z + r);
+    }
+
+    /** Half the side of the square box that stands for a turning vehicle. */
+    public static double radius(Pickup.Spec k) { return Math.max(Math.min(1.9, k.tail), (k.tail - k.nose) * 0.36); }
+
+    // ===================================================================== tick
+    @Override
+    public void tick() {
+        if (level().isClientSide() && spec != null && spec.role == Pickup.ANGEL) {
+            Entity p = patient();
+            if (p != null) bedside = p.position().add(0, p.getBbHeight() * 0.5, 0);
+            workOld = work;
+            work = Math.max(0, Math.min(1, work + (p != null ? 0.03f : -0.03f)));
+        }
+        prevQ = st.q;
+        super.tick();
+        solid.tick();
+        System.arraycopy(vis, 0, visOld, 0, COUNT);
+        if (level().isClientSide()) {
+            float yaw = st.q.mcYaw();
+            if (locallyControlled && clientDrive != null) {
+                for (int i = DRIVEN; i < COUNT; i++) vis[i] = entityData.get(SYNC[i]);
+                clientDrive.accept(this);
+                fillVis();
+            } else {
+                float[] v = new float[COUNT];
+                for (int i = 0; i < COUNT; i++) v[i] = entityData.get(SYNC[i]);
+                adopt(v);
+                System.arraycopy(v, DRIVEN, vis, DRIVEN, COUNT - DRIVEN);
+                st.vel = new V3(getX() - xo, getY() - yo, getZ() - zo).mul(20);
+            }
+            float d = net.minecraft.util.Mth.wrapDegrees(st.q.mcYaw() - yaw);
+            if (Math.abs(d) < 40) turnLeft = net.minecraft.util.Mth.clamp(turnLeft + d, -40, 40);
+            if (clientEffects != null) clientEffects.accept(this);
+            return;
+        }
+        if (getControllingPassenger() == null) {
+            in.drive = in.turn = 0; in.brake = true; in.engineOn = false;
+            vis[HORN] = 0;
+            restTicks = st.vel.len() < 0.02 && st.omega.len() < 0.01 ? restTicks + 1 : 0;       // a parked car on solid ground costs nothing
+            if (restTicks < 30 || tickCount % 20 == 0) simulate();
+            fillVis();
+            if (vis[HIT] > 0) knock(vis[HIT]);
+            vis[HIT] = 0;
+        } else restTicks = 0;
+        crew();
+        weapon();
+        crush();
+        serve();
+        for (int i = 0; i < COUNT; i++) entityData.set(SYNC[i], vis[i]);
+        if (vis[DAMAGE] >= 1) explode();
+    }
+
+    private void crew() {
+        for (int i = 0; i < spec.seats.length; i++) if (vis[SEAT + i] >= 0 && in(i) == null) vis[SEAT + i] = -1;
+        for (Entity p : getPassengers()) if (seatOf(p) < 0) { int f = free(0); if (f >= 0) take(p, f); }
+        for (int d = 0; d < 4; d++) {
+            float was = vis[DOOR + d];
+            if (doorHold[d] > 0) doorHold[d]--;
+            vis[DOOR + d] = Math.max(0, Math.min(1, was + (doorHold[d] > 0 ? 0.16f : -0.14f)));
+            if (was > 0 && vis[DOOR + d] == 0) playSound(MonolithF35B.SND_CAR_DOOR, 0.7f, 0.95f);
+        }
+        if (viewer != null) { if (viewer.containerMenu == menu && !viewer.isRemoved()) gateHold = Math.max(gateHold, 4); else { viewer = null; menu = null; } }
+        if (gateHold > 0) gateHold--;
+        float was = vis[GATE];
+        vis[GATE] = Math.max(0, Math.min(1, was + (gateHold > 0 ? 0.12f : -0.10f)));
+        if (was > 0 && vis[GATE] == 0) playSound(MonolithF35B.SND_CAR_DOOR, 0.8f, 0.75f);
+        vis[NPC] = spec.gunner() >= 0 && in(spec.gunner()) instanceof SoldierEntity ? 1 : 0;
+    }
+
+    public void simulate() {
+        if (solid.lashed()) return;                                       // somebody else's problem, see LashEntity
+        st.pos = new V3(getX(), getY(), getZ());
+        Arrays.fill(known, false);
+        ground();
+        Solid g = solid.begin(this::groundAt);
+        if (solid.stalled()) { in.engineOn = false; in.drive = in.turn = 0; }                    // water in the engine
+        in.free = solid.roped() && getControllingPassenger() == null;                             // on a rope, out of gear
+        if (in.free) in.brake = false;
+        for (int i = 0; i < 4; i++) { Pickup.step(spec, st, in, 0.0125, g); solid.step(0.0125, i); }
+        if (!st.finite()) { st.vel = V3.ZERO; st.omega = V3.ZERO; st.q = Quat.ID; st.pos = new V3(getX(), getY(), getZ()); }
+        applyToEntity();
+    }
+
+    /** Whether the engine is under water; what the tyres stand on is told by Solid. */
+    private void ground() {
+        in.wet = level().getFluidState(BlockPos.containing(getX(), getY(), getZ())).is(FluidTags.WATER);
+        if (spec.draught > 0) { in.water = waterline(); return; }
+        V3 e = at(0, Math.max(1.25, spec.cg + 0.5), spec.axles[0]);
+        if (level().getFluidState(BlockPos.containing(e.x, e.y, e.z)).is(FluidTags.WATER)) in.engineOn = false;
+    }
+
+    /** Top of the water around the hull, or far below. */
+    private double waterline() {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        int from = (int) Math.floor(getY() - spec.cg + 2.4);
+        for (int y = from; y >= from - 5; y--) {
+            var f = level().getFluidState(p.set((int) Math.floor(getX()), y, (int) Math.floor(getZ())));
+            if (f.is(FluidTags.WATER)) return y + f.getHeight(level(), p);
+        }
+        return -1e9;
+    }
+
+    /** The ambulance and the workshop do their job for everybody near them, standing still. */
+    private void serve() {
+        if (spec.role == 0 || tickCount % 20 != 0 || st.vel.len() > 0.5 || !(level() instanceof ServerLevel sl)) return;
+        if (spec.role == Pickup.HEAL) {
+            for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(5), e -> e.isAlive() && e.getHealth() < e.getMaxHealth() && (e instanceof Player || e instanceof SoldierEntity || e instanceof net.minecraft.world.entity.animal.Animal))) {
+                e.heal(e.getVehicle() == this ? 3 : 1.5f);
+                sl.sendParticles(ParticleTypes.HEART, e.getX(), e.getY() + e.getBbHeight() + 0.2, e.getZ(), 1, 0.2, 0.1, 0.2, 0);
+            }
+            return;
+        }
+        boolean angel = spec.role == Pickup.ANGEL;
+        Entity patient = null;
+        double near = 1e9;
+        for (Entity e : sl.getEntities(this, getBoundingBox().inflate(angel ? 24 : 9, angel ? 10 : 9, angel ? 24 : 9), e -> (e instanceof MonolithVehicle || angel && e instanceof WreckEntity w && w.hull()) && e.getDeltaMovement().lengthSqr() < 0.01)) {
+            boolean done;
+            if (e instanceof WreckEntity w) done = w.mend(sl, this);
+            else { done = Depot.mend(e, angel ? 0.05f : 0.02f); if (angel || e instanceof PickupEntity) done |= Depot.supply(e); }
+            if (!done) continue;
+            if (e.distanceToSqr(this) < near) { near = e.distanceToSqr(this); patient = e; }
+            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, e.getX(), e.getY() + 0.6, e.getZ(), 10, 1.2, 0.5, 1.2, 0.1);
+            if (tickCount % 60 == 0) e.playSound(SoundEvents.ANVIL_USE, 0.35f, 1.5f);
+        }
+        if (angel) entityData.set(WORK, patient == null ? 0 : patient.getId());
+    }
+
+    /** Id of the machine the workshop is busy with, 0 when idle; how far its arms and drones are out. */
+    private static final EntityDataAccessor<Integer> WORK = SynchedEntityData.defineId(PickupEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    public float work, workOld;
+    public Entity patient() { int i = entityData.get(WORK); return i == 0 ? null : level().getEntity(i); }
+    /** Where the drones hover, kept for a moment after the job is done. */
+    public Vec3 bedside;
+
+    public void applyToEntity() {
+        setPos(st.pos.x, st.pos.y, st.pos.z);
+        setDeltaMovement(st.vel.x / 20, st.vel.y / 20, st.vel.z / 20);
+        setYRot(st.q.mcYaw());
+        setXRot(st.q.mcPitch());
+    }
+
+    public void fillVis() {
+        float[] v = vis;
+        v[QX] = (float) st.q.x; v[QY] = (float) st.q.y; v[QZ] = (float) st.q.z; v[QW] = (float) st.q.w;
+        v[ENGINE] = (float) st.engine; v[RPM] = (float) st.rpm; v[STEER] = (float) st.steer; v[ROLL] = (float) st.roll; v[SPEED] = (float) st.forwardSpeed();
+        for (int i = 0; i < 8; i++) v[WHEEL + i] = (float) st.wheel[i];
+        v[AFLOAT] = st.afloat ? 1 : 0;
+        v[BRAKE] = st.engine > 0.5 && (in.brake || in.drive * st.forwardSpeed() < -0.1) ? 1 : 0; v[SKID] = (float) st.skid; v[GEAR] = st.forwardSpeed() < -0.3 ? -1 : st.gear + 1;
+        v[HIT] = (float) st.hit; st.hit = 0;
+    }
+
+    /** The driver's half of the picture. */
+    public void adopt(float[] v) {
+        System.arraycopy(v, 0, vis, 0, DRIVEN);
+        st.q = new Quat(v[QX], v[QY], v[QZ], v[QW]).normalize();
+        st.engine = v[ENGINE]; st.rpm = v[RPM]; st.steer = v[STEER]; st.roll = v[ROLL]; st.skid = v[SKID];
+        for (int i = 0; i < 8; i++) st.wheel[i] = v[WHEEL + i];
+        st.afloat = v[AFLOAT] > 0.5f;
+    }
+
+    public float vis(int i, float pt) {
+        float d = vis[i] - visOld[i];
+        if (i == AZ) { if (d > Math.PI) d -= (float) (2 * Math.PI); else if (d < -Math.PI) d += (float) (2 * Math.PI); }
+        return visOld[i] + d * pt;
+    }
+
+    public Quaternionf renderQuat(float pt) {
+        Quat q = Quat.slerp(prevQ, st.q, pt);
+        return new Quaternionf((float) q.x, (float) q.y, (float) q.z, (float) q.w);
+    }
+
+    // =================================================================== weapon
+    private void reload() { if (vis[RELOAD] <= 0 && vis[AMMO] < spec.belt && vis[SPARE] > 0) { vis[RELOAD] = (float) spec.reload; playSound(MonolithF35B.SND_TANK_LOAD, 0.7f, 1.3f); } }
+
+    private void weapon() {
+        if (spec.weapon == Pickup.NONE) return;
+        ServerLevel sl = (ServerLevel) level();
+        if (vis[RELOAD] > 0) {
+            vis[RELOAD] = Math.max(0, vis[RELOAD] - 0.05f);
+            if (vis[RELOAD] == 0) { float n = Math.min(spec.belt - vis[AMMO], vis[SPARE]); vis[AMMO] += n; vis[SPARE] -= n; playSound(MonolithF35B.SND_TANK_LOAD, 1f, 1.1f); }
+        }
+        if (cool > 0) cool--;
+        LivingEntity who = operator();
+        boolean fire = trigger && who instanceof Player;
+        if (who == null) { trigger = false; aimed = null; }
+        V3 pivot = Pickup.onGun(spec, st, vis[AZ], 0, 0, spec.hingeY, spec.hingeZ), want = null;
+        double speed = ShellEntity.SPEED[kind()], drop = ShellEntity.DROP[kind()];
+        if (who instanceof Player) { if (aimed != null) want = new V3(aimed.x, aimed.y, aimed.z); } else if (who instanceof SoldierEntity s) {
+            if (tickCount % 6 == 0) prey = s.prey(sl, this, new Vec3(pivot.x, pivot.y + 0.4, pivot.z));
+            if (prey != null && (!prey.isAlive() || prey.isRemoved())) prey = null;
+            if (prey != null) {
+                Vec3 v = prey.getDeltaMovement(), c = prey.position().add(0, prey.getBbHeight() * 0.55, 0);
+                double t = c.distanceTo(new Vec3(pivot.x, pivot.y, pivot.z)) / speed * 20;
+                want = new V3(c.x + v.x * t, c.y + (prey instanceof MonolithVehicle ? v.y * t : 0), c.z + v.z * t);
+            }
+        }
+        double az = 0, el = 0;
+        if (want != null) {
+            V3 d = want.sub(pivot);
+            double t = d.len() / speed;
+            V3 l = st.q.inv(d.add(new V3(0, 0.5 * 9.81 * drop * t * t, 0)));
+            az = Math.atan2(-l.x, -l.z); el = Math.atan2(l.y, Math.hypot(l.x, l.z));
+        }
+        double rate = (spec.weapon == Pickup.HMG ? 150 : 80) * Math.PI / 180 / 20, da = Math.IEEEremainder(az - vis[AZ], 2 * Math.PI);
+        vis[AZ] = (float) Math.IEEEremainder(vis[AZ] + Math.max(-rate, Math.min(rate, da)), 2 * Math.PI);
+        double low = Math.toRadians(spec.low != 0 ? spec.low : Math.abs(vis[AZ]) < 0.75 ? spec.weapon == Pickup.HMG ? -6 : -4 : spec.weapon == Pickup.HMG ? -14 : -6), top = Math.toRadians(spec.weapon == Pickup.HMG ? 72 : 50), de = Math.max(low, Math.min(top, el)) - vis[EL];
+        vis[EL] += (float) Math.max(-rate, Math.min(rate, de));
+        if (who instanceof SoldierEntity s) {
+            boolean laid = want != null && Math.abs(da) < 0.05 && Math.abs(el - vis[EL]) < 0.05;
+            if (pause > 0) pause--;
+            else if (laid && burst == 0 && Posts.sees(sl, this, new Vec3(pivot.x, pivot.y + 0.3, pivot.z), prey.getBoundingBox().getCenter())) burst = 6 + random.nextInt(8);
+            if (burst > 0 && !laid) burst = 0;
+            fire = burst > 0;
+        }
+        if (vis[AMMO] <= 0) { reload(); return; }
+        if (!fire || cool > 0 || vis[RELOAD] > 0 || Jam.on(this)) return;
+        V3 b = Pickup.bore(st, vis[AZ], vis[EL]), m;
+        double e = spec.weapon == Pickup.HMG ? 0.0035 : 0.009;
+        b = b.add(new V3(random.nextGaussian() * e, random.nextGaussian() * e, random.nextGaussian() * e)).norm();
+        if (spec.weapon == Pickup.HMG) m = Pickup.onGun(spec, st, vis[AZ], vis[EL], 0, spec.muzzleY, spec.muzzleZ);
+        else { double[] t = Pickup.TUBES[Math.max(0, Math.min(19, 20 - (int) vis[AMMO]))]; m = Pickup.onGun(spec, st, vis[AZ], vis[EL], t[0], spec.hingeY + t[1], spec.muzzleZ); }
+        ShellEntity.launch(sl, this, m, b, kind(), st.vel);
+        vis[AMMO]--; vis[SHOTS]++;
+        cool = 2;
+        if (burst > 0 && --burst == 0) pause = 8 + random.nextInt(14);
+    }
+    private int kind() { return spec.weapon == Pickup.HMG ? ShellEntity.HMG : ShellEntity.ROCKET; }
+
+    // ------------------------------------------------------------------ world
+    private final double[] heights = new double[1024];
+    private final boolean[] known = new boolean[1024];
+
+    /** Ground height with a per-tick memory: the suspension asks for the same few columns hundreds of times. */
+    private double groundAt(double x, double z) {
+        int k = ((int) Math.floor(x) & 31) | ((int) Math.floor(z) & 31) << 5;
+        if (!known[k]) { heights[k] = surface(x, z); known[k] = true; }
+        return heights[k];
+    }
+
+    private double surface(double x, double z) {
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z), from = (int) Math.floor(getY() - spec.cg + (spec.roof > 2.3 ? 2.85 : 2.35));
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int y = from; y >= from - 14; y--) {
+            BlockState s = level().getBlockState(p.set(bx, y, bz));
+            if (s.isAir() || crushable(s)) continue;
+            var shape = s.getCollisionShape(level(), p);
+            if (!shape.isEmpty()) return y + shape.max(Direction.Axis.Y);
+        }
+        return from - 15;
+    }
+
+    private boolean crushable(BlockState s) { return s.is(BlockTags.LEAVES) || s.is(BlockTags.WOODEN_FENCES) || s.is(BlockTags.FENCE_GATES); }
+
+    private void crush() {
+        double v = st.vel.len();
+        if (v < 2.5 || !(level() instanceof ServerLevel sl)) return;
+        V3 f = st.q.forward(), r = st.q.right();
+        double dir = st.vel.dot(f) >= 0 ? 1 : -1, front = dir > 0 ? -spec.nose : spec.tail;
+        if (sl.getGameRules().get(GameRules.MOB_GRIEFING)) for (double a = 0.1 - spec.half; a <= spec.half; a += 0.6) for (double d = front - 0.8; d <= front + 0.4 + v * 0.05; d += 0.6) for (int y = 0; y < Math.ceil(spec.roof); y++) {
+            BlockPos p = BlockPos.containing(getX() + f.x * d * dir + r.x * a, getY() - spec.cg + 0.4 + y, getZ() + f.z * d * dir + r.z * a);
+            BlockState s = sl.getBlockState(p);
+            if (!s.isAir() && crushable(s)) sl.destroyBlock(p, false, this);
+        }
+        if (v < 4) return;
+        LivingEntity driver = getControllingPassenger();
+        for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(spec.tail * 0.6, 0, spec.tail * 0.6), e -> e.getVehicle() != this)) {
+            V3 d = st.q.inv(new V3(e.getX() - getX(), 0, e.getZ() - getZ()));
+            if (Math.abs(d.x) > spec.half + 0.25 || d.z < spec.nose - 0.5 || d.z > spec.tail + 0.3 || e.invulnerableTime > 0) continue;
+            if (e.hurtServer(sl, sl.damageSources().explosion(this, driver), (float) ((v - 3) * 1.8))) {
+                e.setDeltaMovement(st.vel.x * 0.055, 0.25 + v * 0.012, st.vel.z * 0.055);
+                e.hurtMarked = true;
+                playSound(MonolithF35B.SND_TANK_HIT, 0.4f, 0.8f);
+                if (e.getMaxHealth() > 15) vis[DAMAGE] += (float) (v * 0.0006 * spec.soft);
+            }
+        }
+    }
+
+    /** A crash at {@code v} metres a second. */
+    public void knock(double v) {
+        if (v < 6) return;
+        vis[DAMAGE] += (float) ((v - 6) * 0.017 * spec.soft);
+        playSound(MonolithF35B.SND_TANK_HIT, (float) Math.min(1, v * 0.05), 0.75f);
+        if (v > 14 && level() instanceof ServerLevel sl) for (Entity p : getPassengers()) if (p instanceof LivingEntity le) le.hurtServer(sl, sl.damageSources().flyIntoWall(), (float) ((v - 14) * 0.45));
+    }
+
+    private void explode() {
+        if (!(level() instanceof ServerLevel sl)) return;
+        for (Entity p : java.util.List.copyOf(getPassengers())) { p.stopRiding(); if (p instanceof LivingEntity le) le.hurtServer(sl, sl.damageSources().explosion(this, null), 14); }
+        discardWithCargo();
+        sl.explode(this, getX(), getY(), getZ(), spec.weapon == Pickup.ROCKETS && vis[AMMO] > 5 ? 5.5f : 3.6f, Level.ExplosionInteraction.TNT);
+        Breakup.of(this);
+    }
+    private void discardWithCargo() { Containers.dropContents(level(), this, trunk); discard(); }
+
+    // ------------------------------------------------------------------ damage
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        if (isRemoved()) return false;
+        if (source.getDirectEntity() instanceof Player p && p.hasInfiniteMaterials() && p.isShiftKeyDown()) { ejectPassengers(); discardWithCargo(); return true; }
+        if (amount < 3) return false;
+        vis[DAMAGE] += (float) (amount / 110 * spec.soft);
+        return true;
+    }
+
+    /** Where a segment meets the body, as a fraction along it, or -1. */
+    public double traceHull(Vec3 from, Vec3 to) {
+        V3 a = st.q.inv(new V3(from.x - getX(), from.y - getY(), from.z - getZ())), b = st.q.inv(new V3(to.x - getX(), to.y - getY(), to.z - getZ()));
+        Vec3 p = new Vec3(a.x, a.y, a.z), q = new Vec3(b.x, b.y, b.z);
+        double best = -1, g = -spec.cg;
+        for (AABB box : new AABB[]{new AABB(-spec.half, g + 0.35, spec.nose, spec.half, g + (spec.boxy ? spec.roof - 0.2 : Math.max(0.9, spec.roof * 0.62)), spec.tail), new AABB(-spec.half + 0.15, g + 0.8, spec.nose * 0.45, spec.half - 0.15, g + spec.roof, spec.tail * 0.4)}) {
+            if (box.contains(p)) return 0;
+            var c = box.clip(p, q);
+            if (c.isEmpty()) continue;
+            double t = c.get().distanceTo(p) / Math.max(1e-6, q.distanceTo(p));
+            if (best < 0 || t < best) best = t;
+        }
+        return best;
+    }
+
+    /** Thin sheet metal: anything with a warhead is the end of it. */
+    public void shellHit(int type) {
+        double d = type == ShellEntity.MG ? 0.022 : type == ShellEntity.CANNON || type == ShellEntity.DART || type == ShellEntity.FLAK ? 0.16 : type == ShellEntity.ROCKET ? 0.8 : 1.2;
+        vis[DAMAGE] += (float) (d * spec.soft);
+        playSound(MonolithF35B.SND_TANK_HIT, type == ShellEntity.MG ? 0.2f : 0.7f, 1.4f);
+    }
+    public void blast(double k) { vis[DAMAGE] += (float) (k * 1.5 * spec.soft); }
+
+    // =============================================================== shared physics
+    private final Solid solid = new Solid(this);
+    @Override public Solid solid() { return solid; }
+    @Override public com.monolith.f35b.physics.Rigid rigid() { return st; }
+    @Override public com.monolith.f35b.physics.Body.Shape hullShape() { return com.monolith.f35b.physics.Shapes.pickup(spec); }
+    @Override public boolean own() { return locallyControlled; }
+    @Override public void harm(double share) { vis[DAMAGE] += (float) share; }
+    @Override public net.minecraft.world.entity.InterpolationHandler getInterpolation() { return solid == null ? null : solid.glide; }
+    @Override public boolean dented() { return true; }
+    @Override public boolean swimming() { return spec.draught > 0; }
+    @Override public float[] frozen() { float[] v = vis.clone(); v[ENGINE] = 0; v[LIGHTS] = 0; v[BRAKE] = 0; return v; }
+    @Override public void thaw(float[] v, Quat before, Quat now) { if (v.length == COUNT) { adopt(v); System.arraycopy(v, 0, vis, 0, COUNT); System.arraycopy(vis, 0, visOld, 0, COUNT); } prevQ = before; st.q = now; }
+}

@@ -1,0 +1,51 @@
+package com.monolith.f35b.client;
+
+import com.mojang.blaze3d.platform.InputConstants;
+import com.monolith.f35b.MonolithF35B;
+import net.fabricmc.fabric.api.client.keybinding.v1.KeyBindingHelper;
+import net.minecraft.client.KeyMapping;
+import org.lwjgl.glfw.GLFW;
+
+/** Defaults stay clear of the inventory, drop and chat keys. Everything can be rebound. */
+public final class KeyBinds {
+    private static final KeyMapping.Category CAT = KeyMapping.Category.register(MonolithF35B.id("main"));
+
+    public static KeyMapping UP, DOWN, AFTERBURNER, YAW_LEFT, YAW_RIGHT, ENGINE, VTOL, GEAR, BRAKE,
+            LIMITER, MOUSE_AIM, HUD, COAX, FLARES, UNHOOK;
+
+    private static final java.util.List<KeyMapping> ALL = new java.util.ArrayList<>();
+    private static net.minecraft.world.entity.Entity ride;
+
+    private static KeyMapping reg(String name, int key) {
+        KeyMapping k = KeyBindingHelper.registerKeyBinding(
+                new KeyMapping("key.monolith_f35b." + name, InputConstants.Type.KEYSYM, key, CAT));
+        ALL.add(k);
+        return k;
+    }
+
+    public static void init() {
+        ENGINE      = reg("engine", GLFW.GLFW_KEY_I);
+        UP          = reg("throttle_up", GLFW.GLFW_KEY_SPACE);
+        DOWN        = reg("throttle_down", GLFW.GLFW_KEY_LEFT_CONTROL);
+        AFTERBURNER = reg("afterburner", GLFW.GLFW_KEY_R);
+        YAW_LEFT    = reg("yaw_left", GLFW.GLFW_KEY_Z);
+        YAW_RIGHT   = reg("yaw_right", GLFW.GLFW_KEY_C);
+        VTOL        = reg("vtol", GLFW.GLFW_KEY_V);
+        GEAR        = reg("gear", GLFW.GLFW_KEY_G);
+        BRAKE       = reg("brake", GLFW.GLFW_KEY_B);
+        LIMITER     = reg("limiter", GLFW.GLFW_KEY_H);
+        MOUSE_AIM   = reg("mouse_aim", GLFW.GLFW_KEY_M);
+        COAX        = reg("coax", GLFW.GLFW_KEY_LEFT_ALT);
+        FLARES      = reg("flares", GLFW.GLFW_KEY_X);
+        HUD         = reg("hud", GLFW.GLFW_KEY_Y);
+        UNHOOK      = reg("unhook", GLFW.GLFW_KEY_N);
+        // keys pressed on foot are remembered by the game; without this the engine would start by itself on boarding
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.START_CLIENT_TICK.register(mc -> {
+            var now = mc.player == null ? null : mc.player.getVehicle();
+            if (now != null && now != ride) for (KeyMapping k : ALL) while (k.consumeClick()) { }
+            ride = now;
+        });
+    }
+
+    private KeyBinds() { }
+}

@@ -1,0 +1,33 @@
+{
+  "schemaVersion": 1,
+  "id": "monolith_f35b",
+  "version": "4.0.0-pilot",
+  "name": "MONOLITH ARSENAL: техника",
+  "description": "4.0.0 «Полный фарш»: самолёты от F-22 до Ту-160 и Ил-76, вертолёты, танки, шагоход, РСЗО и ПВО, корабли, подлодка, десант на «Зубре», ремонтный «Ангел-М», беспилотники, пехота и гарнизоны MONOLITH с общей физикой для всей техники.",
+  "authors": [
+    "MONOLITH"
+  ],
+  "contact": {
+    "homepage": "https://monolith-arsenal.com"
+  },
+  "license": "ARR",
+  "icon": "assets/monolith_f35b/icon.png",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "com.monolith.f35b.MonolithF35B"
+    ],
+    "client": [
+      "com.monolith.f35b.client.F35BClient"
+    ]
+  },
+  "mixins": [
+    "monolith_f35b.mixins.json"
+  ],
+  "depends": {
+    "fabricloader": ">=0.19.0",
+    "minecraft": "~1.21.11",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}

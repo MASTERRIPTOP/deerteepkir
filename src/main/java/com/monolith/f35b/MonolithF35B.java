@@ -1,0 +1,472 @@
+package com.monolith.f35b;
+
+import com.monolith.f35b.entity.F35BEntity;
+import com.monolith.f35b.entity.Su57Entity;
+import com.monolith.f35b.entity.AircraftEntity;
+import com.monolith.f35b.entity.Su47Entity;
+import com.monolith.f35b.entity.A10Entity;
+import com.monolith.f35b.entity.B2Entity;
+import com.monolith.f35b.entity.BradleyEntity;
+import com.monolith.f35b.entity.GarrisonEntity;
+import com.monolith.f35b.entity.HeliEntity;
+import com.monolith.f35b.entity.SoldierEntity;
+import com.monolith.f35b.entity.DroneEntity;
+import com.monolith.f35b.entity.MissileEntity;
+import com.monolith.f35b.entity.Operators;
+import com.monolith.f35b.entity.RampEntity;
+import com.monolith.f35b.entity.PickupEntity;
+import com.monolith.f35b.entity.RigEntity;
+import com.monolith.f35b.entity.CenturionEntity;
+import com.monolith.f35b.entity.RaskolEntity;
+import com.monolith.f35b.entity.DestroyerEntity;
+import com.monolith.f35b.entity.Jam;
+import com.monolith.f35b.entity.ShellEntity;
+import com.monolith.f35b.entity.Strikes;
+import com.monolith.f35b.entity.TankEntity;
+import com.monolith.f35b.entity.TruckEntity;
+import com.monolith.f35b.item.AircraftItem;
+import com.monolith.f35b.item.EwItem;
+import com.monolith.f35b.item.GarrisonItem;
+import com.monolith.f35b.item.HeliItem;
+import com.monolith.f35b.item.LauncherItem;
+import com.monolith.f35b.item.DroneItem;
+import com.monolith.f35b.item.PickupItem;
+import com.monolith.f35b.item.RigItem;
+import com.monolith.f35b.item.TankItem;
+import com.monolith.f35b.item.TruckItem;
+import com.monolith.f35b.net.ModNetwork;
+import com.monolith.f35b.physics.DroneModel;
+import com.monolith.f35b.physics.Convoy;
+import com.monolith.f35b.physics.Pickup;
+import com.monolith.f35b.physics.Rig;
+import net.fabricmc.api.ModInitializer;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.resources.Identifier;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.MobCategory;
+import net.minecraft.world.item.Item;
+
+public class MonolithF35B implements ModInitializer {
+    public static final String MODID = "monolith_f35b";
+
+    public static Identifier id(String path) {
+        return Identifier.fromNamespaceAndPath(MODID, path);
+    }
+
+    // ------------------------------------------------------------------ entity
+    public static final ResourceKey<EntityType<?>> F35B_KEY =
+            ResourceKey.create(Registries.ENTITY_TYPE, id("f35b"));
+
+    public static final EntityType<F35BEntity> F35B = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE, F35B_KEY,
+            EntityType.Builder.<F35BEntity>of(F35BEntity::new, MobCategory.MISC)
+                    .sized(11.0f, 4.6f)
+                    .clientTrackingRange(16)
+                    .updateInterval(1)
+                    .build(F35B_KEY));
+
+    // -------------------------------------------------------------------- item
+    public static final ResourceKey<Item> F35B_ITEM_KEY =
+            ResourceKey.create(Registries.ITEM, id("f35b"));
+
+    public static final Item F35B_ITEM = Registry.register(
+            BuiltInRegistries.ITEM, F35B_ITEM_KEY,
+            new AircraftItem(new Item.Properties().stacksTo(1).setId(F35B_ITEM_KEY), () -> F35B));
+
+    // -------------------------------------------------------------------- Su-57
+    public static final ResourceKey<EntityType<?>> SU57_KEY =
+            ResourceKey.create(Registries.ENTITY_TYPE, id("su57"));
+
+    public static final EntityType<Su57Entity> SU57 = Registry.register(
+            BuiltInRegistries.ENTITY_TYPE, SU57_KEY,
+            EntityType.Builder.<Su57Entity>of(Su57Entity::new, MobCategory.MISC)
+                    .sized(15.0f, 5.0f)
+                    .clientTrackingRange(16)
+                    .updateInterval(1)
+                    .build(SU57_KEY));
+
+    public static final ResourceKey<Item> SU57_ITEM_KEY =
+            ResourceKey.create(Registries.ITEM, id("su57"));
+
+    public static final Item SU57_ITEM = Registry.register(
+            BuiltInRegistries.ITEM, SU57_ITEM_KEY,
+            new AircraftItem(new Item.Properties().stacksTo(1).setId(SU57_ITEM_KEY), () -> SU57));
+
+    // ---------------------------------------------------- Su-47, A-10C, B-2A
+    private static <T extends AircraftEntity> EntityType<T> jet(String name, EntityType.EntityFactory<T> make, float w, float h) {
+        ResourceKey<EntityType<?>> k = ResourceKey.create(Registries.ENTITY_TYPE, id(name));
+        return Registry.register(BuiltInRegistries.ENTITY_TYPE, k, EntityType.Builder.<T>of(make, MobCategory.MISC).sized(w, h).clientTrackingRange(20).updateInterval(1).build(k));
+    }
+    private static Item jetItem(String name, java.util.function.Supplier<EntityType<? extends AircraftEntity>> type) {
+        ResourceKey<Item> k = ResourceKey.create(Registries.ITEM, id(name));
+        return Registry.register(BuiltInRegistries.ITEM, k, new AircraftItem(new Item.Properties().stacksTo(1).setId(k), type));
+    }
+    public static final EntityType<Su47Entity> SU47 = jet("su47", Su47Entity::new, 15f, 5f);
+    public static final EntityType<A10Entity> A10 = jet("a10", A10Entity::new, 15f, 4.4f);
+    public static final EntityType<B2Entity> B2 = jet("b2", B2Entity::new, 18f, 5f);
+    public static final Item SU47_ITEM = jetItem("su47", () -> SU47), A10_ITEM = jetItem("a10", () -> A10), B2_ITEM = jetItem("b2", () -> B2);
+
+    /** The bonus squadron by name, see {@link com.monolith.f35b.entity.JetKind}. */
+    public static final java.util.Map<String, EntityType<com.monolith.f35b.entity.JetEntity>> JETS = new java.util.LinkedHashMap<>();
+    public static final java.util.Map<String, Item> JET_ITEMS = new java.util.LinkedHashMap<>();
+    static {
+        for (var k : com.monolith.f35b.entity.JetKind.ALL.values()) {
+            JETS.put(k.id, jet(k.id, com.monolith.f35b.entity.JetEntity::new, k.width, k.height));
+            JET_ITEMS.put(k.id, jetItem(k.id, () -> JETS.get(k.id)));
+        }
+    }
+
+    // -------------------------------------------------------------------- T-90M
+    public static final ResourceKey<EntityType<?>> T90M_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("t90m"));
+    public static final EntityType<TankEntity> T90M = Registry.register(BuiltInRegistries.ENTITY_TYPE, T90M_KEY,
+            EntityType.Builder.<TankEntity>of(TankEntity::new, MobCategory.MISC)
+                    .sized(5.2f, 2.35f).clientTrackingRange(16).updateInterval(1).build(T90M_KEY));
+    public static final ResourceKey<Item> T90M_ITEM_KEY = ResourceKey.create(Registries.ITEM, id("t90m"));
+    public static final Item T90M_ITEM = Registry.register(BuiltInRegistries.ITEM, T90M_ITEM_KEY,
+            new TankItem(new Item.Properties().stacksTo(1).setId(T90M_ITEM_KEY), () -> T90M));
+
+    // ------------------------------------------------------------------ Raskol
+    public static final ResourceKey<EntityType<?>> RASKOL_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("raskol"));
+    public static final EntityType<RaskolEntity> RASKOL = Registry.register(BuiltInRegistries.ENTITY_TYPE, RASKOL_KEY,
+            EntityType.Builder.<RaskolEntity>of(RaskolEntity::new, MobCategory.MISC)
+                    .sized(5.2f, 2.6f).clientTrackingRange(16).updateInterval(1).build(RASKOL_KEY));
+    public static final ResourceKey<Item> RASKOL_ITEM_KEY = ResourceKey.create(Registries.ITEM, id("raskol"));
+    public static final Item RASKOL_ITEM = Registry.register(BuiltInRegistries.ITEM, RASKOL_ITEM_KEY,
+            new TankItem(new Item.Properties().stacksTo(1).setId(RASKOL_ITEM_KEY), () -> RASKOL));
+
+    // -------------------------------------------------------------- Centurion-M
+    public static final ResourceKey<EntityType<?>> CENTURION_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("centurion"));
+    public static final EntityType<CenturionEntity> CENTURION = Registry.register(BuiltInRegistries.ENTITY_TYPE, CENTURION_KEY,
+            EntityType.Builder.<CenturionEntity>of(CenturionEntity::new, MobCategory.MISC)
+                    .sized(5.2f, 3.1f).clientTrackingRange(16).updateInterval(1).build(CENTURION_KEY));
+    public static final ResourceKey<Item> CENTURION_ITEM_KEY = ResourceKey.create(Registries.ITEM, id("centurion"));
+    public static final Item CENTURION_ITEM = Registry.register(BuiltInRegistries.ITEM, CENTURION_ITEM_KEY,
+            new TankItem(new Item.Properties().stacksTo(1).setId(CENTURION_ITEM_KEY), () -> CENTURION));
+
+    // ------------------------------------------------------------- M2A3 Bradley
+    public static final ResourceKey<EntityType<?>> M2A3_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("m2a3"));
+    public static final EntityType<BradleyEntity> M2A3 = Registry.register(BuiltInRegistries.ENTITY_TYPE, M2A3_KEY,
+            EntityType.Builder.<BradleyEntity>of(BradleyEntity::new, MobCategory.MISC)
+                    .sized(5.2f, 3.05f).clientTrackingRange(16).updateInterval(1).build(M2A3_KEY));
+    public static final ResourceKey<Item> M2A3_ITEM_KEY = ResourceKey.create(Registries.ITEM, id("m2a3"));
+    public static final Item M2A3_ITEM = Registry.register(BuiltInRegistries.ITEM, M2A3_ITEM_KEY,
+            new TankItem(new Item.Properties().stacksTo(1).setId(M2A3_ITEM_KEY), () -> M2A3));
+    public static final ResourceKey<EntityType<?>> SOLDIER_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("soldier"));
+    public static final EntityType<SoldierEntity> SOLDIER = Registry.register(BuiltInRegistries.ENTITY_TYPE, SOLDIER_KEY,
+            EntityType.Builder.<SoldierEntity>of(SoldierEntity::new, MobCategory.MISC)
+                    .sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(10).build(SOLDIER_KEY));
+
+    public static final ResourceKey<EntityType<?>> KA52_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("ka52"));
+    public static final EntityType<HeliEntity> KA52 = Registry.register(BuiltInRegistries.ENTITY_TYPE, KA52_KEY,
+            EntityType.Builder.<HeliEntity>of((t, l) -> new HeliEntity(t, l, com.monolith.f35b.physics.HeliModel.KA52), MobCategory.MISC)
+                    .sized(7.2f, 3.2f).clientTrackingRange(16).updateInterval(1).build(KA52_KEY));
+    public static final ResourceKey<Item> KA52_ITEM_KEY = ResourceKey.create(Registries.ITEM, id("ka52"));
+    public static final Item KA52_ITEM = Registry.register(BuiltInRegistries.ITEM, KA52_ITEM_KEY,
+            new HeliItem(new Item.Properties().stacksTo(1).setId(KA52_ITEM_KEY), () -> KA52));
+
+    // ------------------------------------------------------------ Mi-24VP, AH-64D Longbow, RAH-66 Comanche
+    public static final EntityType<HeliEntity> MI24 = heli(com.monolith.f35b.physics.HeliModel.MI24, 7.2f, 3.4f), AH64 = heli(com.monolith.f35b.physics.HeliModel.AH64, 6.4f, 3.2f), RAH66 = heli(com.monolith.f35b.physics.HeliModel.RAH66, 6f, 2.9f);
+    public static final Item MI24_ITEM = heliItem("mi24", () -> MI24), AH64_ITEM = heliItem("ah64", () -> AH64), RAH66_ITEM = heliItem("rah66", () -> RAH66);
+    /** Tiger, Grom-50, Mi-26. */
+    public static final java.util.Map<String, EntityType<HeliEntity>> HELIS = new java.util.LinkedHashMap<>();
+    public static final java.util.Map<String, Item> HELI_ITEMS = new java.util.LinkedHashMap<>();
+    static {
+        for (var k : com.monolith.f35b.physics.HeliModel.BONUS) {
+            HELIS.put(k.id, heli(k, k.ramp > 0 ? 9f : 6.6f, k.ramp > 0 ? 6f : 3.2f));
+            HELI_ITEMS.put(k.id, heliItem(k.id, () -> HELIS.get(k.id)));
+        }
+    }
+
+    private static EntityType<HeliEntity> heli(com.monolith.f35b.physics.HeliModel.Spec k, float width, float height) {
+        ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id(k.id));
+        return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.<HeliEntity>of((t, l) -> new HeliEntity(t, l, k), MobCategory.MISC)
+                .sized(width, height).clientTrackingRange(16).updateInterval(1).build(key));
+    }
+    private static Item heliItem(String name, java.util.function.Supplier<EntityType<HeliEntity>> type) {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(name));
+        return Registry.register(BuiltInRegistries.ITEM, key, new HeliItem(new Item.Properties().stacksTo(1).setId(key), type));
+    }
+
+    public static final ResourceKey<EntityType<?>> HIMARS_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("himars"));
+    public static final EntityType<TruckEntity> HIMARS = Registry.register(BuiltInRegistries.ENTITY_TYPE, HIMARS_KEY,
+            EntityType.Builder.<TruckEntity>of(TruckEntity::new, MobCategory.MISC)
+                    .sized(5.4f, 3.05f).clientTrackingRange(16).updateInterval(1).build(HIMARS_KEY));
+    public static final ResourceKey<Item> HIMARS_ITEM_KEY = ResourceKey.create(Registries.ITEM, id("himars"));
+    public static final Item HIMARS_ITEM = Registry.register(BuiltInRegistries.ITEM, HIMARS_ITEM_KEY,
+            new TruckItem(new Item.Properties().stacksTo(1).setId(HIMARS_ITEM_KEY)));
+
+    // ------------------------------------------------------------ the ekranoplan
+    public static final EntityType<com.monolith.f35b.entity.LunEntity> LUN;
+    public static final Item LUN_ITEM;
+    static {
+        ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id("lun"));
+        LUN = Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.<com.monolith.f35b.entity.LunEntity>of(com.monolith.f35b.entity.LunEntity::new, MobCategory.MISC)
+                .sized(6f, 8.4f).clientTrackingRange(20).updateInterval(1).build(key));
+        ResourceKey<Item> item = ResourceKey.create(Registries.ITEM, id("lun"));
+        LUN_ITEM = Registry.register(BuiltInRegistries.ITEM, item, new com.monolith.f35b.item.LunItem(new Item.Properties().stacksTo(1).setId(item)));
+    }
+
+    /** Karakurt, Varshavyanka, Zubr, Raptor, jet ski. */
+    public static final java.util.Map<String, EntityType<com.monolith.f35b.entity.ShipEntity>> SHIPS = new java.util.LinkedHashMap<>();
+    public static final java.util.Map<String, Item> SHIP_ITEMS = new java.util.LinkedHashMap<>();
+    static {
+        for (var k : com.monolith.f35b.physics.Ship.ALL) {
+            ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id(k.id));
+            SHIPS.put(k.id, Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.<com.monolith.f35b.entity.ShipEntity>of(com.monolith.f35b.entity.ShipEntity::new, MobCategory.MISC)
+                    .sized((float) Math.min(9, Math.max(1.4, 2 * k.half)), (float) Math.min(6, k.freeboard + 1)).clientTrackingRange(k.lever ? 24 : 16).updateInterval(1).build(key)));
+            ResourceKey<Item> item = ResourceKey.create(Registries.ITEM, id(k.id));
+            SHIP_ITEMS.put(k.id, Registry.register(BuiltInRegistries.ITEM, item, new com.monolith.f35b.item.ShipItem(new Item.Properties().stacksTo(1).setId(item), k)));
+        }
+    }
+
+    // ------------------------------------------------ Topol with the Oreshnik, Pantsir-S1, TOS-1A
+    public static final EntityType<RigEntity> TOPOL = rig(Rig.TOPOL), PANTSIR = rig(Rig.PANTSIR), TOS = rig(Rig.TOS);
+    public static final Item TOPOL_ITEM = rigItem("topol", () -> TOPOL), PANTSIR_ITEM = rigItem("pantsir", () -> PANTSIR), TOS_ITEM = rigItem("tos", () -> TOS);
+
+    // --------------------------------------------------------------- Prigovor
+    public static final ResourceKey<EntityType<?>> PRIGOVOR_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("prigovor"));
+    public static final EntityType<com.monolith.f35b.entity.PrigovorEntity> PRIGOVOR = Registry.register(BuiltInRegistries.ENTITY_TYPE, PRIGOVOR_KEY,
+            EntityType.Builder.<com.monolith.f35b.entity.PrigovorEntity>of(com.monolith.f35b.entity.PrigovorEntity::new, MobCategory.MISC)
+                    .sized(5.2f, 2.7f).clientTrackingRange(16).updateInterval(1).build(PRIGOVOR_KEY));
+    public static final ResourceKey<Item> PRIGOVOR_ITEM_KEY = ResourceKey.create(Registries.ITEM, id("prigovor"));
+    public static final Item PRIGOVOR_ITEM = Registry.register(BuiltInRegistries.ITEM, PRIGOVOR_ITEM_KEY,
+            new TankItem(new Item.Properties().stacksTo(1).setId(PRIGOVOR_ITEM_KEY), () -> PRIGOVOR));
+
+    // ------------------------------------------- S-400, Gepard, Iron Dome; Jagdtiger, FV4005, Sprut-SDM1
+    public static final EntityType<RigEntity> S400 = rig(Rig.S400), GEPARD = rig(Rig.GEPARD), DOME = rig(Rig.DOME), KRASUKHA = rig(Rig.KRASUKHA), FUCHS = rig(Rig.FUCHS);
+    public static final Item S400_ITEM = rigItem("s400", () -> S400), GEPARD_ITEM = rigItem("gepard", () -> GEPARD), DOME_ITEM = rigItem("dome", () -> DOME),
+            KRASUKHA_ITEM = rigItem("krasukha", () -> KRASUKHA), FUCHS_ITEM = rigItem("fuchs", () -> FUCHS);
+    /** Smerch, Patriot, the Bloody Oath. */
+    public static final java.util.Map<String, EntityType<RigEntity>> RIGS = new java.util.LinkedHashMap<>();
+    public static final java.util.Map<String, Item> RIG_ITEMS = new java.util.LinkedHashMap<>();
+    static { for (Rig.Spec k : Rig.BONUS) { RIGS.put(k.id, rig(k)); RIG_ITEMS.put(k.id, rigItem(k.id, () -> RIGS.get(k.id))); } }
+    public static final ResourceKey<EntityType<?>> BUKOVEL_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("bukovel"));
+    public static final EntityType<com.monolith.f35b.entity.BukovelEntity> BUKOVEL = Registry.register(BuiltInRegistries.ENTITY_TYPE, BUKOVEL_KEY,
+            EntityType.Builder.<com.monolith.f35b.entity.BukovelEntity>of(com.monolith.f35b.entity.BukovelEntity::new, MobCategory.MISC).sized(0.7f, 2.3f).clientTrackingRange(12).updateInterval(20).build(BUKOVEL_KEY));
+    public static final EntityType<DestroyerEntity> JAGDTIGER = destroyer("jagdtiger", 2.95f), FV4005 = destroyer("fv4005", 3.6f), SPRUT = destroyer("sprut", 2.5f);
+    public static final Item JAGDTIGER_ITEM = destroyerItem("jagdtiger", () -> JAGDTIGER), FV4005_ITEM = destroyerItem("fv4005", () -> FV4005), SPRUT_ITEM = destroyerItem("sprut", () -> SPRUT);
+
+    /** The tanks of the nations, by name. */
+    public static final java.util.Map<String, EntityType<com.monolith.f35b.entity.FleetTank>> FLEET = new java.util.LinkedHashMap<>();
+    public static final java.util.Map<String, Item> FLEET_ITEMS = new java.util.LinkedHashMap<>();
+    static {
+        for (var k : com.monolith.f35b.physics.Fleet.ALL) {
+            if (k.ifv) continue;
+            ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id(k.id));
+            FLEET.put(k.id, Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.<com.monolith.f35b.entity.FleetTank>of(com.monolith.f35b.entity.FleetTank::new, MobCategory.MISC)
+                    .sized(5.2f, (float) (k.spec.top + k.spec.cg)).clientTrackingRange(16).updateInterval(1).build(key)));
+            FLEET_ITEMS.put(k.id, destroyerItem(k.id, () -> FLEET.get(k.id)));
+        }
+    }
+
+    /** Terminator and BTR-4: an automatic gun and missiles. */
+    public static final java.util.Map<String, EntityType<com.monolith.f35b.entity.IfvEntity>> IFVS = new java.util.LinkedHashMap<>();
+    public static final java.util.Map<String, Item> IFV_ITEMS = new java.util.LinkedHashMap<>();
+    static {
+        for (var k : com.monolith.f35b.entity.IfvEntity.ALL.values()) {
+            ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id(k.id()));
+            IFVS.put(k.id(), Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.<com.monolith.f35b.entity.IfvEntity>of(com.monolith.f35b.entity.IfvEntity::new, MobCategory.MISC)
+                    .sized(5.2f, 3f).clientTrackingRange(16).updateInterval(1).build(key)));
+            IFV_ITEMS.put(k.id(), destroyerItem(k.id(), () -> IFVS.get(k.id())));
+        }
+    }
+
+    private static EntityType<DestroyerEntity> destroyer(String name, float height) {
+        ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id(name));
+        return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.<DestroyerEntity>of(DestroyerEntity::new, MobCategory.MISC)
+                .sized(5.2f, height).clientTrackingRange(16).updateInterval(1).build(key));
+    }
+    private static Item destroyerItem(String name, java.util.function.Supplier<EntityType<? extends com.monolith.f35b.entity.TankEntity>> type) {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(name));
+        return Registry.register(BuiltInRegistries.ITEM, key, new TankItem(new Item.Properties().stacksTo(1).setId(key), type));
+    }
+
+    private static EntityType<RigEntity> rig(Rig.Spec k) {
+        ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id(k.id));
+        return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.<RigEntity>of((t, l) -> new RigEntity(t, l, k), MobCategory.MISC)
+                .sized(6f, (float) k.top).clientTrackingRange(16).updateInterval(1).build(key));
+    }
+    private static Item rigItem(String name, java.util.function.Supplier<EntityType<RigEntity>> type) {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(name));
+        return Registry.register(BuiltInRegistries.ITEM, key, new RigItem(new Item.Properties().stacksTo(1).setId(key), type));
+    }
+
+    // ------------------------------------------------------------- pickups: V9, Shakal, Shershen
+    public static final EntityType<PickupEntity> V9 = pickup(Pickup.V9), SHAKAL = pickup(Pickup.SHAKAL), SHERSHEN = pickup(Pickup.SHERSHEN), ANGEL = pickup(Pickup.ANGEL_M);
+    public static final Item V9_ITEM = pickupItem("v9", () -> V9), SHAKAL_ITEM = pickupItem("shakal", () -> SHAKAL), SHERSHEN_ITEM = pickupItem("shershen", () -> SHERSHEN), ANGEL_ITEM = pickupItem("angel", () -> ANGEL);
+
+    /** Army transport, fifteen kinds; see {@link Convoy}. */
+    public static final java.util.List<EntityType<PickupEntity>> CONVOY = java.util.Arrays.stream(Convoy.ALL).map(MonolithF35B::pickup).toList();
+    public static final java.util.List<Item> CONVOY_ITEMS = java.util.stream.IntStream.range(0, Convoy.ALL.length).mapToObj(i -> pickupItem(Convoy.ALL[i].id, () -> CONVOY.get(i))).toList();
+
+    private static EntityType<PickupEntity> pickup(Pickup.Spec k) {
+        ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id(k.id));
+        return Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.<PickupEntity>of((t, l) -> new PickupEntity(t, l, k), MobCategory.MISC)
+                .sized((float) (2 * PickupEntity.radius(k)), (float) k.roof).clientTrackingRange(16).updateInterval(1).build(key));
+    }
+    private static Item pickupItem(String name, java.util.function.Supplier<EntityType<PickupEntity>> type) {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(name));
+        return Registry.register(BuiltInRegistries.ITEM, key, new PickupItem(new Item.Properties().stacksTo(1).setId(key), type));
+    }
+
+    // ------------------------------------------------------------------ drones
+    /** Every kind with its item, in the order of the creative menu. */
+    public static final java.util.Map<String, EntityType<DroneEntity>> DRONES = new java.util.LinkedHashMap<>();
+    private static final java.util.Map<String, Item> DRONE_ITEMS = new java.util.LinkedHashMap<>();
+    public static final EntityType<DroneEntity> LIUTYI = drone(DroneModel.LIUTYI), KOSA = drone(DroneModel.KOSA), LIS = drone(DroneModel.LIS), TU141 = drone(DroneModel.TU141);
+    public static final EntityType<DroneEntity> ORLAN = drone(DroneModel.ORLAN), QUAD = drone(DroneModel.QUAD), AGRO = drone(DroneModel.AGRO);
+    public static final Item LIUTYI_ITEM = droneItem("liutyi", () -> LIUTYI), KOSA_ITEM = droneItem("kosa", () -> KOSA), LIS_ITEM = droneItem("lis", () -> LIS), TU141_ITEM = droneItem("tu141", () -> TU141);
+    public static final Item ORLAN_ITEM = droneItem("orlan", () -> ORLAN), QUAD_ITEM = droneItem("quad", () -> QUAD), AGRO_ITEM = droneItem("agro", () -> AGRO);
+
+    // Palianytsia, Bober; LUCAS, Switchblade 600, MQ-9; TB2; Harop; Geran-2, Lancet-3
+    static { for (DroneModel.Spec k : new DroneModel.Spec[]{DroneModel.PALIANYTSIA, DroneModel.BOBER, DroneModel.LUCAS, DroneModel.SWITCHBLADE, DroneModel.MQ9, DroneModel.TB2, DroneModel.HAROP, DroneModel.GERAN2, DroneModel.LANCET}) { EntityType<DroneEntity> t = drone(k); droneItem(k.id(), () -> t); } }
+
+    public static final ResourceKey<EntityType<?>> TERMINAL_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("terminal"));
+    public static final EntityType<com.monolith.f35b.entity.TerminalEntity> TERMINAL = Registry.register(BuiltInRegistries.ENTITY_TYPE, TERMINAL_KEY,
+            EntityType.Builder.<com.monolith.f35b.entity.TerminalEntity>of(com.monolith.f35b.entity.TerminalEntity::new, MobCategory.MISC).sized(0.95f, 1.4f).clientTrackingRange(10).updateInterval(20).build(TERMINAL_KEY));
+
+    private static EntityType<DroneEntity> drone(DroneModel.Spec k) {
+        ResourceKey<EntityType<?>> key = ResourceKey.create(Registries.ENTITY_TYPE, id(k.id()));
+        EntityType<DroneEntity> made = Registry.register(BuiltInRegistries.ENTITY_TYPE, key, EntityType.Builder.<DroneEntity>of((t, l) -> new DroneEntity(t, l, k), MobCategory.MISC)
+                .sized(1.6f, 0.9f).clientTrackingRange(32).updateInterval(1).build(key));
+        DRONES.put(k.id(), made);
+        return made;
+    }
+    private static Item droneItem(String name, java.util.function.Supplier<EntityType<DroneEntity>> type) {
+        ResourceKey<Item> key = ResourceKey.create(Registries.ITEM, id(name));
+        Item i = Registry.register(BuiltInRegistries.ITEM, key, new DroneItem(new Item.Properties().stacksTo(8).setId(key), type));
+        DRONE_ITEMS.put(name, i);
+        return i;
+    }
+    public static Item droneItem(DroneModel.Spec k) { return DRONE_ITEMS.get(k.id()); }
+
+    public static final ResourceKey<EntityType<?>> RAMP_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("ramp"));
+    public static final EntityType<RampEntity> RAMP = Registry.register(BuiltInRegistries.ENTITY_TYPE, RAMP_KEY,
+            EntityType.Builder.<RampEntity>of(RampEntity::new, MobCategory.MISC).sized(1f, 1f).clientTrackingRange(10).updateInterval(20).noSummon().build(RAMP_KEY));
+
+    // ------------------------------------------------------------- what is left, and what tows it
+    public static final EntityType<com.monolith.f35b.entity.WreckEntity> WRECK;
+    public static final EntityType<com.monolith.f35b.entity.RopeEntity> ROPE;
+    /** Chains in a hold, or the parachute over what was dropped from it. */
+    public static final EntityType<com.monolith.f35b.entity.LashEntity> LASH;
+    static {
+        ResourceKey<EntityType<?>> w = ResourceKey.create(Registries.ENTITY_TYPE, id("wreck")), r = ResourceKey.create(Registries.ENTITY_TYPE, id("rope")), a = ResourceKey.create(Registries.ENTITY_TYPE, id("lash"));
+        LASH = Registry.register(BuiltInRegistries.ENTITY_TYPE, a, EntityType.Builder.<com.monolith.f35b.entity.LashEntity>of(com.monolith.f35b.entity.LashEntity::new, MobCategory.MISC)
+                .sized(0.5f, 0.5f).clientTrackingRange(24).updateInterval(2).noSummon().noSave().fireImmune().build(a));
+        WRECK = Registry.register(BuiltInRegistries.ENTITY_TYPE, w, EntityType.Builder.<com.monolith.f35b.entity.WreckEntity>of(com.monolith.f35b.entity.WreckEntity::new, MobCategory.MISC)
+                .sized(3f, 2f).clientTrackingRange(16).updateInterval(1).noSummon().noSave().fireImmune().build(w));
+        ROPE = Registry.register(BuiltInRegistries.ENTITY_TYPE, r, EntityType.Builder.<com.monolith.f35b.entity.RopeEntity>of(com.monolith.f35b.entity.RopeEntity::new, MobCategory.MISC)
+                .sized(0.4f, 0.4f).clientTrackingRange(12).updateInterval(20).noSummon().noSave().fireImmune().build(r));
+    }
+
+    public static final ResourceKey<EntityType<?>> MISSILE_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("missile"));
+    public static final EntityType<MissileEntity> MISSILE = Registry.register(BuiltInRegistries.ENTITY_TYPE, MISSILE_KEY,
+            EntityType.Builder.<MissileEntity>of(MissileEntity::new, MobCategory.MISC)
+                    .sized(2f, 16f).clientTrackingRange(32).updateInterval(200).noSummon().build(MISSILE_KEY));
+
+    public static final ResourceKey<EntityType<?>> SHELL_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("shell"));
+    public static final EntityType<ShellEntity> SHELL = Registry.register(BuiltInRegistries.ENTITY_TYPE, SHELL_KEY,
+            EntityType.Builder.<ShellEntity>of(ShellEntity::new, MobCategory.MISC)
+                    .sized(0.2f, 0.2f).clientTrackingRange(16).updateInterval(100).noSummon().build(SHELL_KEY));
+
+    // ---------------------------------------------------- infantry weapons, garrison
+    private static Item item(String name, java.util.function.Function<Item.Properties, Item> make, int stack) {
+        ResourceKey<Item> k = ResourceKey.create(Registries.ITEM, id(name));
+        return Registry.register(BuiltInRegistries.ITEM, k, make.apply(new Item.Properties().stacksTo(stack).setId(k)));
+    }
+    public static final Item JAVELIN_MISSILE = item("javelin_missile", Item::new, 16), IGLA_MISSILE = item("igla_missile", Item::new, 16),
+            JAVELIN_ITEM = item("javelin", p -> new LauncherItem(p, false, 200, 120, () -> JAVELIN_MISSILE), 1),
+            IGLA_ITEM = item("igla", p -> new LauncherItem(p, true, 260, 100, () -> IGLA_MISSILE), 1),
+            EWGUN_ITEM = item("ewgun", EwItem::new, 1), NEMESIS_ITEM = item("nemesis", com.monolith.f35b.item.NemesisItem::new, 1), TERMINAL_ITEM = item("terminal", com.monolith.f35b.item.TerminalItem::new, 1), GARRISON_ITEM = item("garrison", GarrisonItem::new, 16), BUKOVEL_ITEM = item("bukovel", com.monolith.f35b.item.BukovelItem::new, 4),
+            ROPE_ITEM = item("tow_rope", Item::new, 16),
+            /* what soldiers carry when the weapons mod is not there; not for players */ CARBINE = item("carbine", Item::new, 1);
+    public static final ResourceKey<EntityType<?>> GARRISON_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("garrison"));
+    public static final EntityType<GarrisonEntity> GARRISON = Registry.register(BuiltInRegistries.ENTITY_TYPE, GARRISON_KEY,
+            EntityType.Builder.<GarrisonEntity>of(GarrisonEntity::new, MobCategory.MISC).sized(1.6f, 2.2f).clientTrackingRange(16).updateInterval(20).build(GARRISON_KEY));
+
+    // ------------------------------------------------------------------ sounds
+    /** Outside loops carry 160 blocks; cockpit and contact sounds stay close. */
+    public static final SoundEvent SND_ENGINE = sound("f35b_engine", 160), SND_SU57_ENGINE = sound("su57_engine", 160),
+            SND_IDLE = sound("jet_idle", 64), SND_AB = sound("f35b_afterburner", 160),
+            SND_FAN = sound("f35b_liftfan", 128), SND_COCKPIT = sound("jet_cockpit", 16),
+            SND_START = sound("jet_start", 64), SND_TOUCH = sound("jet_touch", 64),
+            SND_TOUCH_HARD = sound("jet_touch_hard", 64), SND_SERVO = sound("jet_servo", 24),
+            SND_TANK_ENGINE = sound("tank_engine", 80), SND_TANK_TRACKS = sound("tank_tracks", 64),
+            SND_TANK_TURRET = sound("tank_turret", 24), SND_TANK_START = sound("tank_start", 48),
+            SND_TANK_SHOT = sound("tank_shot", 240), SND_TANK_SHOT_IN = sound("tank_shot_in", 16),
+            SND_TANK_LOAD = sound("tank_load", 16), SND_TANK_MG = sound("tank_mg", 96), SND_TANK_HIT = sound("tank_hit", 80),
+            SND_HELI_ROTOR = sound("heli_rotor", 140), SND_HELI_TURBINE = sound("heli_turbine", 64), SND_HELI_START = sound("heli_start", 64),
+            SND_HELI_CANNON = sound("heli_cannon", 140), SND_ROCKET = sound("rocket", 120), SND_ATGM = sound("atgm", 120),
+            SND_TRUCK = sound("truck_engine", 72), SND_LAUNCH = sound("himars_launch", 320),
+            SND_BLAST = sound("blast", 420), SND_BLAST_BIG = sound("blast_big", 900), SND_INCOMING = sound("incoming", 200), SND_ORESHNIK = sound("oreshnik_launch", 500),
+            SND_BUSHMASTER = sound("bushmaster", 160), SND_RIFLE = sound("rifle", 96), SND_RAMP = sound("ramp", 40),
+            SND_RASKOL_SHOT = sound("raskol_shot", 420), SND_REPULSE = sound("repulse", 160), SND_EMP = sound("emp", 300), SND_PLASMA = sound("plasma", 110),
+            SND_RAIL = sound("rail_shot", 420), SND_RAIL_CHARGE = sound("rail_charge", 64), SND_SIREN = sound("siren", 260), SND_LOCK = sound("lock", 48), SND_EW = sound("ew_beam", 32),
+            SND_A10_ENGINE = sound("a10_engine", 160), SND_B2_ENGINE = sound("b2_engine", 160), SND_GAU8 = sound("gau8", 300), SND_GAU8_END = sound("gau8_end", 300),
+            SND_LUN = sound("lun_engine", 340), SND_LUN_WATER = sound("lun_water", 120), SND_MOSKIT = sound("moskit", 420),
+            SND_PICKUP = sound("pickup_engine", 56), SND_HORN = sound("car_horn", 96), SND_CAR_DOOR = sound("car_door", 24), SND_SKID = sound("tyre_skid", 48), SND_HMG = sound("hmg", 180),
+            SND_DRONE_PISTON = sound("drone_piston", 190), SND_DRONE_ELECTRIC = sound("drone_electric", 110);
+
+    private static SoundEvent sound(String name, float range) {
+        Identifier rl = id(name);
+        return Registry.register(BuiltInRegistries.SOUND_EVENT, rl, SoundEvent.createFixedRangeEvent(rl, range));
+    }
+
+    @Override
+    public void onInitialize() {
+        ModNetwork.registerCommon();
+        Strikes.init();
+        Operators.init();
+        // a burst from a friend does not hurt, whatever it was fired with
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register((who, source, amount) -> !(source.getEntity() instanceof SoldierEntity s && s != who && s.friend(who)));
+        // a crew is not buried because its vehicle lies on the roof
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register((who, source, amount) -> !(source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) && who.getVehicle() instanceof com.monolith.f35b.entity.Heavy));
+        Jam.init();
+        com.monolith.f35b.entity.RopeEntity.init();
+        net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(SOLDIER, SoldierEntity.attributes());
+        tab("arsenal", "itemGroup.monolith_f35b.air", () -> JET_ITEMS.get("f22"), () -> {
+            var l = new java.util.ArrayList<>(java.util.List.of(F35B_ITEM, SU57_ITEM, SU47_ITEM, A10_ITEM, B2_ITEM));
+            l.addAll(JET_ITEMS.values()); l.addAll(java.util.List.of(KA52_ITEM, MI24_ITEM, AH64_ITEM, RAH66_ITEM)); l.addAll(HELI_ITEMS.values());
+            return l;
+        });
+        tab("arsenal_ground", "itemGroup.monolith_f35b.ground", () -> FLEET_ITEMS.get("leopard2a7"), () -> {
+            var l = new java.util.ArrayList<>(java.util.List.of(T90M_ITEM));
+            l.addAll(FLEET_ITEMS.values()); l.addAll(java.util.List.of(M2A3_ITEM)); l.addAll(IFV_ITEMS.values());
+            l.addAll(java.util.List.of(RASKOL_ITEM, CENTURION_ITEM, JAGDTIGER_ITEM, FV4005_ITEM, SPRUT_ITEM, PRIGOVOR_ITEM));
+            return l;
+        });
+        tab("arsenal_rockets", "itemGroup.monolith_f35b.rockets", () -> S400_ITEM, () -> {
+            var l = new java.util.ArrayList<>(java.util.List.of(HIMARS_ITEM, RIG_ITEMS.get("smerch"), TOPOL_ITEM, TOS_ITEM, S400_ITEM, RIG_ITEMS.get("patriot"), PANTSIR_ITEM, GEPARD_ITEM, DOME_ITEM, RIG_ITEMS.get("klyatva"), KRASUKHA_ITEM, FUCHS_ITEM, BUKOVEL_ITEM));
+            l.addAll(java.util.List.of(NEMESIS_ITEM, JAVELIN_ITEM, JAVELIN_MISSILE, IGLA_ITEM, IGLA_MISSILE, EWGUN_ITEM));
+            return l;
+        });
+        tab("arsenal_navy", "itemGroup.monolith_f35b.navy", () -> SHIP_ITEMS.get("karakurt"), () -> { var l = new java.util.ArrayList<>(SHIP_ITEMS.values()); l.add(LUN_ITEM); return l; });
+        tab("arsenal_support", "itemGroup.monolith_f35b.support", () -> ANGEL_ITEM, () -> {
+            var l = new java.util.ArrayList<>(java.util.List.of(ANGEL_ITEM, V9_ITEM, SHAKAL_ITEM, SHERSHEN_ITEM));
+            l.addAll(CONVOY_ITEMS); l.addAll(DRONE_ITEMS.values()); l.addAll(java.util.List.of(TERMINAL_ITEM, GARRISON_ITEM, ROPE_ITEM));
+            return l;
+        });
+    }
+
+    private static void tab(String name, String title, java.util.function.Supplier<Item> icon, java.util.function.Supplier<java.util.List<Item>> what) {
+        Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, id(name), net.fabricmc.fabric.api.itemgroup.v1.FabricItemGroup.builder()
+                .title(net.minecraft.network.chat.Component.translatable(title)).icon(() -> new net.minecraft.world.item.ItemStack(icon.get()))
+                .displayItems((p, out) -> { for (Item i : what.get()) out.accept(i); }).build());
+    }
+
+    /** Everything that can be driven, flown or set up, sorted: aircraft, helicopters, tanks, launchers, air defence, jammers, drones, the rest. */
+    public static java.util.List<Item> vehicles() {
+        var l = new java.util.ArrayList<>(java.util.List.of(F35B_ITEM, SU57_ITEM, SU47_ITEM, A10_ITEM, B2_ITEM, LUN_ITEM, KA52_ITEM, MI24_ITEM, AH64_ITEM, RAH66_ITEM, T90M_ITEM));
+        l.addAll(FLEET_ITEMS.values());
+        l.addAll(java.util.List.of(M2A3_ITEM, RASKOL_ITEM, CENTURION_ITEM, JAGDTIGER_ITEM, FV4005_ITEM, SPRUT_ITEM, PRIGOVOR_ITEM, HIMARS_ITEM, TOPOL_ITEM, TOS_ITEM, PANTSIR_ITEM, S400_ITEM, GEPARD_ITEM, DOME_ITEM,
+                KRASUKHA_ITEM, FUCHS_ITEM, BUKOVEL_ITEM, V9_ITEM, SHAKAL_ITEM, SHERSHEN_ITEM));
+        l.addAll(JET_ITEMS.values()); l.addAll(HELI_ITEMS.values()); l.addAll(IFV_ITEMS.values()); l.addAll(RIG_ITEMS.values()); l.addAll(SHIP_ITEMS.values()); l.add(ANGEL_ITEM);
+        l.addAll(CONVOY_ITEMS); l.addAll(DRONE_ITEMS.values());
+        l.addAll(java.util.List.of(TERMINAL_ITEM, NEMESIS_ITEM, GARRISON_ITEM, JAVELIN_ITEM, JAVELIN_MISSILE, IGLA_ITEM, IGLA_MISSILE, EWGUN_ITEM, ROPE_ITEM));
+        return l;
+    }
+}

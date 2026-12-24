@@ -1,0 +1,244 @@
+package com.monolith.f35b.client.mesh;
+
+import com.monolith.f35b.client.cabin.Cabin;
+import com.monolith.f35b.client.cabin.CabinMesh;
+import com.monolith.f35b.client.cabin.Crew;
+import com.monolith.f35b.client.cabin.Gauges;
+import com.monolith.f35b.client.cabin.Live;
+import java.util.ArrayList;
+import java.util.List;
+import com.mojang.blaze3d.vertex.PoseStack;
+import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.client.F35BClient;
+import com.monolith.f35b.entity.AircraftEntity;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.renderer.rendertype.RenderType;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.SubmitNodeCollector;
+import net.minecraft.client.renderer.entity.EntityRenderer;
+import net.minecraft.client.renderer.entity.EntityRendererProvider;
+import net.minecraft.client.renderer.entity.state.EntityRenderState;
+import net.minecraft.client.renderer.state.CameraRenderState;
+import net.minecraft.resources.Identifier;
+import net.minecraft.util.Mth;
+import org.joml.Quaternionf;
+
+import static com.monolith.f35b.entity.AircraftEntity.*;
+
+/**
+ * Draws an aircraft as a real mesh instead of a pile of boxes.
+ *
+ * Everything in this class that touches Minecraft's render pipeline sits in {@link #submit}; if
+ * Mojang move things again that is the one method to fix. Geometry, parts and animation logic
+ * are plain maths and stay valid.
+ */
+public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.MeshState> {
+
+    private final Identifier objId, metaId, texId;
+    private final float cgHeight;
+    private final String key;
+    private final int[] shown = new int[3];                 // how many stores of each slot hang on the model
+    private ObjMesh mesh;
+
+    public MeshRenderer(EntityRendererProvider.Context ctx, String key, float cgHeight) {
+        super(ctx);
+        this.objId = MonolithF35B.id("meshes/" + key + ".obj");
+        this.metaId = MonolithF35B.id("meshes/" + key + "_parts.json");
+        this.texId = MonolithF35B.id("textures/entity/" + key + "_mesh.png");
+        this.cgHeight = cgHeight;
+        this.key = key;
+        this.shadowRadius = 5.0f;
+    }
+
+    private ObjMesh mesh() {
+        if (mesh == null) {
+            mesh = ObjMesh.load(objId, metaId);
+            for (String n : mesh.parts.keySet()) if (n.startsWith("st") && n.charAt(3) == '_') shown[n.charAt(2) - '0']++;
+            System.out.println("[monolith_f35b] mesh " + objId + ": "
+                    + mesh.parts.size() + " parts, " + mesh.totalQuads + " quads");
+        }
+        return mesh;
+    }
+
+    // ------------------------------------------------------------------ state
+    public static class MeshState extends EntityRenderState {
+        public Quaternionf orientation = new Quaternionf();
+        public final float[] v = new float[AircraftEntity.COUNT];
+        public float wheelSpin, fanSpin, sweep;
+        public boolean inside, blank;
+        public Live live;
+        public final List<Crew.Rider> riders = new ArrayList<>();
+        public final int[] load = new int[3], max = new int[3];
+    }
+
+    @Override
+    public MeshState createRenderState() {
+        return new MeshState();
+    }
+
+    @Override
+    public void extractRenderState(AircraftEntity e, MeshState s, float partialTick) {
+        super.extractRenderState(e, s, partialTick);
+        s.orientation = e.renderQuat(partialTick);
+        for (int i = 0; i < s.v.length; i++) s.v[i] = e.vis(i, partialTick);
+        s.wheelSpin = Mth.lerp(partialTick, e.wheelRollOld, e.wheelRoll);
+        s.fanSpin = Mth.lerp(partialTick, e.fanSpinPrev, e.fanSpin);
+        boolean ownEyes = e == F35BClient.localJet && Minecraft.getInstance().options.getCameraType().isFirstPerson();
+        s.inside = ownEyes || Minecraft.getInstance().options.getCameraType().isFirstPerson() && e.hasPassenger(Minecraft.getInstance().player);
+        s.blank = ownEyes && com.monolith.f35b.client.JetArmsClient.bombsight;
+        s.sweep = e instanceof com.monolith.f35b.entity.JetEntity j ? smooth(Mth.lerp(partialTick, j.sweepOld, j.sweep)) : 0;
+        for (int i = 0; i < 3; i++) { s.max[i] = e.arms()[i].max(); s.load[i] = e.arms()[i].rockets() ? s.max[i] : e.ammo[i]; }
+        s.live = Gauges.of(e, s.orientation, s.v, partialTick);
+        CabinMesh cabin = CabinMesh.of(key);
+        if (cabin != null) Crew.seat(s.riders, e, s.orientation, cabin, s.live, new float[]{s.v[AircraftEntity.HEAD_Y], s.v[AircraftEntity.HEAD_X]}, true, partialTick);
+    }
+
+    /** The box people click on is far smaller than the aircraft. */
+    @Override
+    protected net.minecraft.world.phys.AABB getBoundingBoxForCulling(AircraftEntity e) { return super.getBoundingBoxForCulling(e).inflate(e.airframe().span * 0.5 + 4); }
+
+    // ----------------------------------------------------------------- drawing
+    @Override
+    public void submit(MeshState s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        ObjMesh m = mesh();
+        if (m.parts.isEmpty() || s.blank) return;
+        RenderType solid = RenderTypes.entityCutoutNoCull(texId);
+        RenderType glass = RenderTypes.entityTranslucent(texId);
+
+        pose.pushPose();
+        // The quaternion already maps model axes (nose -Z) to world axes: no extra yaw needed.
+        pose.mulPose(s.orientation);
+        pose.translate(0f, -cgHeight, 0f);
+        CabinMesh cabin = CabinMesh.of(key);
+        if (cabin != null) Cabin.draw(cabin, pose, collector, s.live, s.lightCoords, Cabin.away(cabin, s, s.orientation, cgHeight, camera));
+        Crew.draw(s.riders, pose, collector, camera);
+        for (ObjMesh.Part p : m.parts.values()) {
+            boolean isGlass = p.name.endsWith("@glass");
+            String name = isGlass ? p.name.substring(0, p.name.length() - 6) : p.name;
+            if (hidden(name, s) || isGlass && s.inside) continue;      // tinted glass is for looking at, not through
+            pose.pushPose();
+            move(pose, m, p, name, s);
+            final int light = s.lightCoords;
+            collector.order(isGlass ? 1 : 0).submitCustomGeometry(pose, isGlass ? glass : solid,
+                    (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
+            pose.popPose();
+        }
+        pose.popPose();
+    }
+
+    private boolean hidden(String n, MeshState s) {
+        if (n.startsWith("flame")) return s.v[AB] < 0.5f;
+        if (n.startsWith("st") && n.charAt(3) == '_') {                          // bombs and missiles disappear as they are used
+            int i = n.charAt(2) - '0', k = Integer.parseInt(n.substring(4));
+            return k < shown[i] - (int) Math.ceil(shown[i] * s.load[i] / (double) s.max[i]);
+        }
+        if (key.equals("a10") && (n.equals("wheel_l") || n.equals("wheel_r"))) return false;      // they stick out of the pods even when up
+        return s.v[GEAR] < 0.03f && (n.startsWith("gear_") || n.startsWith("wheel"));
+    }
+
+    /** Pose one part. Positive angles about a hinge put the trailing edge DOWN. */
+    private void move(PoseStack ps, ObjMesh m, ObjMesh.Part p, String n, MeshState s) {
+        float[] v = s.v;
+        float side = n.endsWith("_l") ? 1f : -1f;                 // + on the left wing
+        float gear = v[GEAR], up = smooth(1.15f * (1f - gear) - 0.05f), doors = smooth(gear * 4f);
+        float lift = smooth(v[DOORS]), bend = 95f * v[NOZZLE] / 3f, dump = v[DUMP];
+        if (s.sweep > 0 && m.get("swing_l") != null) switch (n) {                 // everything on the outer wing goes with it
+            case "flap_l", "aileron_l", "lef_l" -> turn(ps, m.get("swing_l"), 45f * s.sweep);
+            case "flap_r", "aileron_r", "lef_r" -> turn(ps, m.get("swing_r"), 45f * s.sweep);
+            default -> { }
+        }
+        switch (n) {
+            case "swing_l", "swing_r" -> turn(ps, p, 45f * s.sweep);
+            case "rudder" -> turn(ps, p, 22f * v[RUD]);
+            case "vnoz_l", "vnoz_r" -> { turn(ps, p, 92f * v[NOZZLE]); if (v[NOZZLE] < 0.02f) { about(ps, p, 0, 1, 0, 12f * v[RUD]); about(ps, p, 1, 0, 0, -12f * v[ELEV]); } }
+            case "ramp" -> turn(ps, p, 42f * smooth(v[BAY]));
+            case "cargoDoor_l", "cargoDoor_r" -> turn(ps, p, 105f * smooth(v[BAY]));
+            case "spoil_l", "spoil_r" -> turn(ps, p, -48f * dump - 16f * Math.max(0, side * v[AIL] * -1));
+            case "stab_l", "stab_r" -> turn(ps, p, -22f * v[ELEV] + side * 5f * v[AIL]);
+            case "aileron_l", "aileron_r" -> turn(ps, p, side * 20f * v[AIL] + 8f * v[FLAPS] - 25f * dump);
+            case "flap_l", "flap_r" -> turn(ps, p, 25f * v[FLAPS] * (1 - dump) + side * 14f * v[AIL] - 20f * dump);
+            case "lef_l", "lef_r" -> turn(ps, p, -25f * v[LEF]);
+            case "levcon_l", "levcon_r" -> turn(ps, p, -22f * v[LEF]);
+            case "tail_l", "tail_r" -> { if (m.get("rudder_l") == null) turn(ps, p, 18f * v[RUD]); }
+            case "rudder_l", "rudder_r" -> turn(ps, p, 24f * v[RUD] - side * 22f * dump);
+            case "canard_l", "canard_r" -> turn(ps, p, 20f * v[ELEV] + side * 5f * v[AIL]);
+            case "elevator_l", "elevator_r" -> turn(ps, p, -24f * v[ELEV]);
+            // B-2: no tail at all, everything is done by the trailing edge
+            case "elevA_l", "elevA_r" -> turn(ps, p, -16f * v[ELEV] + side * 20f * v[AIL]);
+            case "elevB_l", "elevB_r" -> turn(ps, p, -20f * v[ELEV] + side * 14f * v[AIL]);
+            case "elevC_l", "elevC_r" -> turn(ps, p, -20f * v[ELEV]);
+            case "beaver_l", "beaver_r" -> turn(ps, p, -10f * v[ELEV]);
+            case "ruddU_l", "ruddU_r", "ruddD_l", "ruddD_r" -> {                  // split rudders: open on one side to yaw, on both as an air brake
+                float open = Mth.clamp(Math.max(0, -side * v[RUD]) + 0.5f * gear + dump, 0, 1);
+                turn(ps, p, (n.charAt(4) == 'U' ? -48f : 48f) * open);
+            }
+            case "bayIn_l", "bayIn_r", "bayOut_l", "bayOut_r" -> turn(ps, p, 88f * smooth(v[BAY]));
+            case "fan_l", "fan_r" -> about(ps, p, 0, 0, 1, s.ageInTicks * (6f + 47f * v[N1]) * (v[N1] > 0.01f ? 1 : 0));
+            case "gun" -> { if (v[GUNFIRE] > 0.05f) about(ps, p, 0, 0, 1, s.ageInTicks * 71f); }
+            case "nozzle_l", "nozzle_r", "flame_l", "flame_r" -> {
+                ObjMesh.Part swivel = m.get(n.startsWith("flame") ? "vnoz" + n.substring(5) : "");
+                if (swivel != null) turn(ps, swivel, 92f * v[NOZZLE]);
+                else if (key.equals("su25") || key.equals("il76") || key.equals("rafale") || key.equals("typhoon")) break;      // fixed pipes
+                about(ps, p, 0, 1, 0, 16f * v[RUD]);
+                about(ps, p, 1, 0, 0, -16f * v[ELEV]);
+            }
+            // F-35B: three segments, each bends a third of the way on the end of the previous one
+            case "nozzle1" -> turn(ps, p, bend);
+            case "nozzle2" -> { turn(ps, m.get("nozzle1"), bend); turn(ps, p, bend); }
+            case "nozzle3", "flame" -> {
+                turn(ps, m.get("nozzle1"), bend); turn(ps, m.get("nozzle2"), bend); turn(ps, m.get("nozzle3"), bend);
+            }
+            case "fanDoor" -> turn(ps, p, 66f * lift);
+            case "auxDoor_l", "auxDoor_r" -> turn(ps, p, side * 70f * lift);
+            case "fanExit_l", "fanExit_r" -> turn(ps, p, -side * 80f * lift);
+            case "rollpost_l", "rollpost_r" -> turn(ps, p, side * 80f * lift);
+            case "liftfan" -> turn(ps, p, s.fanSpin);
+            case "gear_nose", "gear_l", "gear_r" -> { squat(ps, n.substring(5), v, 0.5f); turn(ps, p, 90f * up); }
+            case "wheel_nose", "wheel_l", "wheel_r" -> {
+                String leg = n.substring(6);
+                squat(ps, leg, v, 1f);                            // suspension travel
+                if (m.get("gear_" + leg) != null) turn(ps, m.get("gear_" + leg), 90f * up);
+                turn(ps, p, -s.wheelSpin);
+            }
+            case "wheelA_l", "wheelA_r", "wheelB_l", "wheelB_r", "wheelC_l", "wheelC_r" -> {
+                String leg = n.substring(7);
+                squat(ps, leg, v, 1f);
+                turn(ps, m.get("gear_" + leg), 90f * up);
+                turn(ps, p, -s.wheelSpin);
+            }
+            case "noseDoor_l", "noseDoor_r" -> turn(ps, p, -side * 88f * doors);
+            case "mainDoor_l", "mainDoor_r" -> turn(ps, p, -side * 85f * doors);
+            case "canopy" -> {
+                float o = smooth(v[CANOPY]);
+                if (key.equals("a10")) turn(ps, p, 42f * o);                   // hinged at the back
+                else if (key.equals("tu160") || key.equals("il76")) break;         // a real flight deck: they come in through the hull
+                else if (p.axis.z > 0.5f) turn(ps, p, -82f * o);                    // swings to the side
+                else if (key.equals("su57") || key.equals("su47")) ps.translate(0f, 0.05f * o, o);  // Su-57: slides aft
+                else turn(ps, p, -50f * o);                       // the axis of the mesh knows which end is hinged
+            }
+            default -> { }
+        }
+    }
+
+    /** The mesh is drawn as it sits parked; more or less load moves the wheels relative to that. */
+    private static void squat(PoseStack ps, String leg, float[] v, float share) {
+        float c = v[leg.equals("nose") ? STRUT_N : leg.equals("l") ? STRUT_L : STRUT_R];
+        ps.translate(0f, share * Mth.clamp(c - 0.18f, -0.18f, 0.35f) * v[GEAR], 0f);
+    }
+
+    private static void turn(PoseStack ps, ObjMesh.Part p, float deg) {
+        about(ps, p, p.axis.x, p.axis.y, p.axis.z, deg);
+    }
+
+    private static void about(PoseStack ps, ObjMesh.Part p, float x, float y, float z, float deg) {
+        if (Math.abs(deg) < 1e-3f) return;
+        ps.translate(p.pivot.x, p.pivot.y, p.pivot.z);
+        ps.mulPose(new Quaternionf().rotateAxis(deg * Mth.DEG_TO_RAD, x, y, z));
+        ps.translate(-p.pivot.x, -p.pivot.y, -p.pivot.z);
+    }
+
+    private static float smooth(float t) {
+        t = Mth.clamp(t, 0, 1);
+        return t * t * (3 - 2 * t);
+    }
+}

@@ -1,0 +1,90 @@
+plugins {
+    // if Gradle cannot resolve this, use the loom version your other MONOLITH mods build with
+    id 'fabric-loom' version '1.14-SNAPSHOT'
+    id 'java'
+}
+
+version = project.mod_version
+group = project.maven_group
+base { archivesName = project.archives_base_name }
+
+repositories {
+    maven { name = 'Fabric';   url = 'https://maven.fabricmc.net/' }
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${project.minecraft_version}"
+    // Mojang official mappings: the same ones SuperbWarfare / MONOLITH Vehicles are built with
+    mappings loom.officialMojangMappings()
+    modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
+    modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+}
+
+// `gradle runFlightTest`: an autopilot flies both jets in the ordinary client and takes screenshots.
+// It lives in its own source set and never ends up in the released jar.
+sourceSets {
+    flighttest {
+        compileClasspath += main.compileClasspath + main.output
+        runtimeClasspath += main.runtimeClasspath + main.output
+    }
+}
+
+loom {
+    mods {
+        monolith_f35b { sourceSet sourceSets.main }
+        monolith_f35b_test { sourceSet sourceSets.flighttest }
+    }
+    runs {
+        flightTest {
+            client()
+            source sourceSets.flighttest
+            runDir 'build/flighttest'
+            vmArgs '-Xmx3G'
+        }
+    }
+}
+
+processResources {
+    inputs.property 'version', project.version
+    filesMatching('fabric.mod.json') {
+        expand 'version': project.version
+    }
+}
+
+tasks.withType(JavaCompile).configureEach {
+    it.options.encoding = 'UTF-8'
+    it.options.release = 21
+}
+
+java {
+    withSourcesJar()
+    sourceCompatibility = JavaVersion.VERSION_21
+    targetCompatibility = JavaVersion.VERSION_21
+}
+
+jar {
+    from('LICENSE') { rename { "${it}_${project.base.archivesName.get()}" } }
+}
+
+// ---- fly the very jar that gets released, in a normal (not development) game ----
+tasks.register('flighttestJar', Jar) {
+    from sourceSets.flighttest.output
+    archiveClassifier = 'flighttest-dev'
+    destinationDirectory = layout.buildDirectory.dir('flighttest-jar')
+}
+tasks.register('remapFlighttestJar', net.fabricmc.loom.task.RemapJarTask) {
+    dependsOn 'flighttestJar'
+    inputFile = tasks.named('flighttestJar').flatMap { it.archiveFile }
+    archiveClassifier = 'flighttest'
+    destinationDirectory = layout.buildDirectory.dir('flighttest-jar')
+    addNestedDependencies = false
+    classpath.from(sourceSets.main.output, sourceSets.main.compileClasspath)
+}
+tasks.register('flyReleaseJar', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    mods.from(tasks.named('remapFlighttestJar'))
+    if (file('build/monolith_weapons.jar').exists()) mods.from(file('build/monolith_weapons.jar'))
+    runDir = layout.buildDirectory.dir('flighttest')
+    jvmArgs.add('-Xmx3G')
+}

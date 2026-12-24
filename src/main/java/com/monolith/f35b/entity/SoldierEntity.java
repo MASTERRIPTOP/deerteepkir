@@ -1,0 +1,377 @@
+package com.monolith.f35b.entity;
+
+import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.item.EwItem;
+import com.monolith.f35b.physics.V3;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.Mob;
+import net.minecraft.world.entity.PathfinderMob;
+import net.minecraft.world.entity.ai.attributes.AttributeSupplier;
+import net.minecraft.world.entity.ai.attributes.Attributes;
+import net.minecraft.world.entity.ai.goal.FloatGoal;
+import net.minecraft.world.entity.ai.goal.OpenDoorGoal;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+
+/**
+ * A soldier. Either one of those in the back of a Bradley or an Mi-24, or part of a garrison: then he holds a post in the building,
+ * and by trade carries a rifle, a machine gun, a sniper rifle, a Javelin, an Igla or the anti-drone gun.
+ */
+public class SoldierEntity extends PathfinderMob {
+    public static final int RIFLE = 0, MG = 1, SNIPER = 2, TANK_HUNTER = 3, AIR_DEFENCE = 4, JAMMER = 5, RESERVE = 6;
+    private static final EntityDataAccessor<Boolean> AIMING = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.BOOLEAN),
+            RAIDER = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<Float> CROUCH = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.FLOAT);
+    private static final String[] MINE = {"tacz:mil_ak12", "tacz:mil_pecheneg", "tacz:mil_svdm"}, THEIRS = {"tacz:m4a1", "tacz:m249", "tacz:mk14"};
+    private static final int[] ROUNDS = {30, 100, 10};
+
+    /** The vehicle or the flag this soldier belongs to, and his side. Server only. */
+    public UUID home;
+    public String side;
+    public int role;
+    public BlockPos post;
+    /** The way to look when nothing happens. */
+    public float watch;
+
+    private int slot, ramp = -1, burst, pause, reload, cooldown, locked, lost;           // ramp: ticks along the ramp, or -1
+    private boolean leaving, equipped, arsenal;           // arsenal: the gun comes from the weapons mod
+    private ItemStack gun = ItemStack.EMPTY, special = ItemStack.EMPTY;
+    private Entity enemy, big;
+    private LivingEntity grudge;
+
+    public SoldierEntity(EntityType<? extends SoldierEntity> type, Level level) {
+        super(type, level);
+        setPersistenceRequired();
+        getNavigation().setCanOpenDoors(true);
+        xpReward = 0;
+    }
+
+    public static AttributeSupplier.Builder attributes() {
+        return Mob.createMobAttributes().add(Attributes.MAX_HEALTH, 30).add(Attributes.MOVEMENT_SPEED, 0.29)
+                .add(Attributes.ARMOR, 10).add(Attributes.FOLLOW_RANGE, 64).add(Attributes.STEP_HEIGHT, 1.0);
+    }
+
+    @Override
+    protected void registerGoals() {
+        goalSelector.addGoal(0, new FloatGoal(this));
+        goalSelector.addGoal(1, new OpenDoorGoal(this, true));
+    }
+
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { super.defineSynchedData(b); b.define(AIMING, false); b.define(RAIDER, false); b.define(CROUCH, 0f); }
+    @Override public boolean removeWhenFarAway(double d) { return false; }
+    /** Bent double under the low roof of the bay, 0..1. */
+    public float crouch() { return entityData.get(CROUCH); }
+    public boolean aiming() { return entityData.get(AIMING); }
+    public boolean raider() { return entityData.get(RAIDER); }
+
+    @Override
+    protected void addAdditionalSaveData(ValueOutput o) {
+        super.addAdditionalSaveData(o);
+        if (home != null) o.putString("home", home.toString());
+        if (side != null) o.putString("side", side);
+        o.putInt("slot", slot); o.putInt("role", role); o.putDouble("watch", watch);
+        if (post != null) { o.putBoolean("posted", true); o.putInt("px", post.getX()); o.putInt("py", post.getY()); o.putInt("pz", post.getZ()); }
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput n) {
+        super.readAdditionalSaveData(n);
+        String h = n.getStringOr("home", "");
+        try { home = h.isEmpty() ? null : UUID.fromString(h); } catch (IllegalArgumentException e) { home = null; }
+        side = n.getStringOr("side", ""); if (side.isEmpty()) side = null;
+        slot = n.getIntOr("slot", 0); role = n.getIntOr("role", RIFLE); watch = (float) n.getDoubleOr("watch", 0);
+        if (n.getBooleanOr("posted", false)) post = new BlockPos(n.getIntOr("px", 0), n.getIntOr("py", 0), n.getIntOr("pz", 0));
+    }
+
+    // ===================================================================== kit
+    private int calibre() { return role == MG ? 1 : role == SNIPER ? 2 : 0; }
+
+    private void equip() {
+        equipped = true;
+        boolean raider = Sides.ENEMY.equals(side);
+        entityData.set(RAIDER, raider);
+        int c = calibre();
+        gun = GunBridge.make((raider ? THEIRS : MINE)[c], ROUNDS[c], c != 2);
+        arsenal = !gun.isEmpty();
+        if (!arsenal) gun = new ItemStack(MonolithF35B.CARBINE);
+        if (!hasCustomName()) setCustomName(net.minecraft.network.chat.Component.literal(nick(raider)));
+        special = role == TANK_HUNTER ? new ItemStack(MonolithF35B.JAVELIN_ITEM) : role == AIR_DEFENCE ? new ItemStack(MonolithF35B.IGLA_ITEM) : role == JAMMER ? new ItemStack(MonolithF35B.EWGUN_ITEM) : ItemStack.EMPTY;
+        setDropChance(EquipmentSlot.MAINHAND, 0);
+        take(gun);
+    }
+
+    private static final String[] OURS = {"Boris", "Volk", "Sanya_PRO", "Tixiy", "KotBoris", "Dimon4ik", "Zubr", "Grom", "Lis_iz_lesa", "Medved", "Shustriy", "Kirpich", "Bublik", "Kapitan", "Pixel", "Sokol"},
+            FOES = {"Raider", "Skull", "Ghost", "Viper", "Reaper", "Jackal", "Razor", "Shadow", "Cobra", "Hunter", "Rogue", "Crow", "Wolf", "Blade", "Nomad", "Storm"};
+    private String nick(boolean raider) {
+        String n = (raider ? FOES : OURS)[random.nextInt(16)];
+        return random.nextInt(3) == 0 ? n : n + "_" + (random.nextBoolean() ? 1 + random.nextInt(99) : 2005 + random.nextInt(12));
+    }
+
+    private void take(ItemStack s) {
+        if (getMainHandItem() == s) return;
+        setItemSlot(EquipmentSlot.MAINHAND, s);
+        burst = 0;
+        if (s == gun && arsenal) GunBridge.draw(this);
+    }
+
+    // ===================================================================== ramp
+    public boolean onRamp() { return ramp >= 0; }
+
+    void comeOut(Entity vehicle, int slot) {
+        Carrier b = (Carrier) vehicle;
+        home = vehicle.getUUID();
+        String s = Sides.of(vehicle);
+        if (s != null) side = s;
+        this.slot = slot;
+        ramp = 0; leaving = true;
+        entityData.set(CROUCH, 1f);
+        setPos(b.onRamp(0, b.lane(slot)));
+        face(b, true);
+    }
+
+    private void face(Carrier b, boolean outwards) {
+        Vec3 d = b.onRamp(1, b.lane(slot)).subtract(b.onRamp(0, b.lane(slot))).scale(outwards ? 1 : -1);
+        turn((float) Math.toDegrees(Math.atan2(-d.x, d.z)));
+    }
+
+    private void turn(float yaw) { setYRot(yaw); setYBodyRot(yaw); setYHeadRot(yaw); }
+
+    // ===================================================================== brain
+    @Override
+    public void tick() {
+        super.tick();
+        if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
+        if (!equipped) equip();
+        if (getVehicle() instanceof MonolithVehicle) { enemy = null; return; }     // the vehicle does the shooting
+        if (cooldown > 0) cooldown--;
+        Entity h = home == null ? null : sl.getEntity(home);
+        if (h instanceof Carrier b && h.isAlive()) { squad(sl, b); return; }
+        if (ramp >= 0) { ramp = -1; noPhysics = false; entityData.set(CROUCH, 0f); }
+        garrison(sl, h instanceof GarrisonEntity g ? g : null);
+    }
+
+    private void squad(ServerLevel sl, Carrier b) {
+        if (ramp >= 0) {
+            noPhysics = true;
+            fallDistance = 0;
+            double t = ramp / (double) b.walk(), way = leaving ? t : 1 - t;
+            setPos(b.onRamp(way, b.lane(slot)));
+            entityData.set(CROUCH, (float) Math.max(0, Math.min(1, (b.stoop() - way) / 0.18)));
+            setDeltaMovement(Vec3.ZERO);
+            face(b, leaving);
+            if (++ramp > b.walk()) {
+                ramp = -1; noPhysics = false;
+                entityData.set(CROUCH, 0f);
+                if (!leaving) { b.seat(this); return; }
+                Vec3 f = b.foot(b.lane(slot));
+                setPos(getX(), Math.max(f.y, getY()), getZ());
+            }
+            return;
+        }
+        if ((tickCount + getId()) % 8 == 0) look(sl);
+        entityData.set(AIMING, enemy != null);
+        if (!b.squadOut()) {                                                   // called back
+            Vec3 f = b.foot(b.lane(slot));
+            double dx = f.x - getX(), dz = f.z - getZ();
+            if (dx * dx + dz * dz < 2.6 && Math.abs(f.y - getY()) < 2) {
+                getNavigation().stop();
+                if (b.open() >= 1) { ramp = 0; leaving = false; }
+            } else if (tickCount % 10 == 0) go(f, 1.35);
+            shoot(sl);
+            return;
+        }
+        if (enemy != null) {
+            if (distanceTo(enemy) > 30) { if (tickCount % 10 == 0) go(enemy.position(), 1.2); } else getNavigation().stop();
+        } else if (tickCount % 10 == 0) {
+            Vec3 p = b.ring(slot);                                           // a ring around the vehicle
+            double d = p == null ? 0 : Math.hypot(p.x - getX(), p.z - getZ());
+            if (d > 2.5) go(p, d > 16 ? 1.4 : 1.05);
+        }
+        shoot(sl);
+    }
+
+    /** Holds the post, and goes back to it when pushed away. The reserve hunts whoever has come inside. */
+    private void garrison(ServerLevel sl, GarrisonEntity g) {
+        int beat = tickCount + getId();
+        if (beat % 8 == 0) look(sl);
+        if (beat % 10 == 0 && !special.isEmpty()) lookBig(sl);
+        if (big != null && !special.isEmpty() && launcher(sl)) return;
+        take(gun);
+        entityData.set(AIMING, enemy != null);
+        if (post != null) {
+            Vec3 p = Vec3.atBottomCenterOf(post);
+            double d = position().distanceTo(p);
+            boolean hunt = role == RESERVE && enemy != null && g != null && enemy.distanceToSqr(g) < (g.radius() + 10) * (g.radius() + 10);
+            if (hunt) {
+                if (distanceTo(enemy) > 7) { if (beat % 10 == 0) go(enemy.position(), 1.3); } else getNavigation().stop();
+            } else if (d > 0.45) {
+                if (beat % 12 == 0 && (enemy == null || d > 4)) go(p, d > 8 ? 1.3 : 1.0);
+                if (d < 1.4 && getNavigation().isDone()) setDeltaMovement(getDeltaMovement().add((p.x - getX()) * 0.05, 0, (p.z - getZ()) * 0.05));
+            }
+        }
+        if (enemy == null && getNavigation().isDone()) {                      // scan the sector
+            float yaw = watch + 34 * (float) Math.sin((tickCount + getId() * 37) * 0.022);
+            setYBodyRot(watch); setYHeadRot(yaw); setYRot(watch); setXRot(4);
+        }
+        shoot(sl);
+    }
+
+    private void go(Vec3 to, double speed) { getNavigation().moveTo(to.x, to.y, to.z, speed); }
+    private static Vec3 middle(Entity e) { return e.position().add(0, e.getBbHeight() * (e instanceof MonolithVehicle ? 0.45 : 0.62), 0); }
+    private static boolean safe(Entity e) { return e instanceof Player p && (p.isCreative() || p.isSpectator()); }
+
+    /** The nearest enemy on foot, or a drone low enough to shoot at. */
+    private void look(ServerLevel sl) {
+        double r = role == SNIPER ? 90 : 52;
+        if (grudge != null && (!grudge.isAlive() || grudge.distanceToSqr(this) > r * r || safe(grudge) || friend(grudge))) grudge = null;
+        Vec3 eye = getEyePosition();
+        if (grudge != null && Posts.sees(sl, this, eye, middle(grudge))) { enemy = grudge; return; }
+        List<Entity> near = new ArrayList<>(sl.getEntities(this, getBoundingBox().inflate(r, 40, r), e -> e.isAlive() && e.distanceToSqr(this) < r * r && !safe(e)
+                && !(e.getVehicle() instanceof MonolithVehicle) && (e instanceof LivingEntity || e instanceof DroneEntity d && d.flying() && role != JAMMER) && Sides.hostile(side, e)));
+        near.sort(Comparator.comparingDouble(e -> e.distanceToSqr(this)));
+        Entity was = enemy;
+        enemy = null;
+        for (int i = 0; i < Math.min(7, near.size()) && enemy == null; i++) if (Posts.sees(sl, this, eye, middle(near.get(i)))) enemy = near.get(i);
+        if (enemy == null && was != null && was.isAlive() && ++lost < 3) enemy = was; else lost = 0;
+    }
+
+    /** Vehicles, aircraft and drones, depending on what is carried. */
+    private void lookBig(ServerLevel sl) {
+        double r = role == AIR_DEFENCE ? 190 : 150;
+        Vec3 eye = getEyePosition();
+        Entity best = null; double bd = r * r;
+        for (Entity e : sl.getEntities(this, getBoundingBox().inflate(r), e -> e.isAlive() && (e instanceof MonolithVehicle) && Sides.hostile(side, e))) {
+            boolean fits = role == TANK_HUNTER ? Sides.armour(e) && e.distanceToSqr(this) > 100 : role == AIR_DEFENCE ? Sides.air(e) : e instanceof DroneEntity d && d.flying() && !d.dud;
+            double d = e.distanceToSqr(this);
+            if (fits && d < bd && Posts.sees(sl, this, eye, middle(e))) { best = e; bd = d; }
+        }
+        if (best != big) locked = 0;
+        big = best;
+    }
+
+    /** @return true while the big weapon is in use */
+    private boolean launcher(ServerLevel sl) {
+        if (!big.isAlive() || role != JAMMER && cooldown > 0) return false;
+        take(special);
+        entityData.set(AIMING, true);
+        getNavigation().stop();
+        Vec3 at = middle(big), eye = getEyePosition();
+        aim(at);
+        Vec3 d = at.subtract(eye).normalize();
+        if (role == JAMMER) {
+            EwItem.beam(sl, this, eye, d);
+            if (tickCount % 10 == 0) sl.playSound(null, getX(), getY(), getZ(), MonolithF35B.SND_EW, SoundSource.NEUTRAL, 0.5f, 1f);
+            return true;
+        }
+        if (++locked % 8 == 0) sl.playSound(null, big.getX(), big.getY(), big.getZ(), MonolithF35B.SND_LOCK, SoundSource.HOSTILE, 1f, 0.8f + locked * 0.006f);   // the crew hears it coming
+        if (locked < (role == TANK_HUNTER ? 50 : 34)) return true;
+        locked = 0;
+        cooldown = role == TANK_HUNTER ? 220 : 170;
+        Posts.smash(sl, this, eye, at);
+        V3 from = new V3(eye.x + d.x, eye.y + d.y, eye.z + d.z), dir = new V3(d.x, d.y, d.z);
+        if (role == TANK_HUNTER) ShellEntity.javelin(sl, this, from, dir, big, at); else ShellEntity.sam(sl, this, this, from, dir.add(new V3(0, 0.08, 0)), big);
+        sl.playSound(null, getX(), getY(), getZ(), MonolithF35B.SND_ATGM, SoundSource.NEUTRAL, 1f, role == TANK_HUNTER ? 0.9f : 1.15f);
+        return true;
+    }
+
+    private float aim(Vec3 at) {
+        double dx = at.x - getX(), dz = at.z - getZ();
+        float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz));
+        turn(yaw);
+        setXRot((float) -Math.toDegrees(Math.atan2(at.y - getEyeY(), Math.hypot(dx, dz))));
+        return yaw;
+    }
+
+    private void shoot(ServerLevel sl) {
+        if (pause > 0) pause--;
+        if (reload > 0) { if (--reload == 0 && arsenal) GunBridge.fill(gun, ROUNDS[calibre()]); return; }
+        if (enemy == null || !enemy.isAlive()) { burst = 0; return; }
+        Vec3 eye = getEyePosition(), at = middle(enemy), v = enemy.getDeltaMovement();
+        double dist = at.distanceTo(eye);
+        at = at.add(v.scale(dist / 12));
+        float yaw = aim(at);
+        if (pause > 0) return;
+        boolean real = arsenal;
+        if (getMainHandItem() != gun) take(gun);
+        if (burst == 0) {
+            if (blocked(sl, eye, at)) { pause = 8; return; }                 // a friend is in the way
+            Posts.smash(sl, this, eye, at);
+            burst = role == SNIPER ? 1 : role == MG ? 8 + random.nextInt(8) : 3 + random.nextInt(3);
+        }
+        double e = role == SNIPER ? 0.004 : role == MG ? 0.018 : 0.012;
+        if (real) {
+            float p = getXRot() + (float) Math.toDegrees(random.nextGaussian() * e), y = yaw + (float) Math.toDegrees(random.nextGaussian() * e);
+            String r = GunBridge.shoot(this, p, y);
+            if (r == null) { arsenal = false; take(gun = new ItemStack(MonolithF35B.CARBINE)); return; }
+            if (r.equals("NO_AMMO")) { reload = role == MG ? 90 : 50; burst = 0; return; }
+            if (!r.equals("SUCCESS")) return;
+        } else {
+            if (tickCount % 2 != 0) return;
+            double a = Math.toRadians(yaw), fx = -Math.sin(a), fz = Math.cos(a);
+            V3 from = new V3(getX() + fx * 0.85 - fz * 0.075, getY() + 1.475, getZ() + fz * 0.85 + fx * 0.075);
+            V3 d = new V3(at.x - from.x, at.y - from.y, at.z - from.z);
+            e *= d.len();
+            ShellEntity.launch(sl, this, from, d.add(new V3(random.nextGaussian() * e, random.nextGaussian() * e, random.nextGaussian() * e)), ShellEntity.MG, V3.ZERO);
+            sl.playSound(null, from.x, from.y, from.z, MonolithF35B.SND_RIFLE, SoundSource.NEUTRAL, 0.7f, 0.95f + random.nextFloat() * 0.1f);
+        }
+        if (--burst == 0) pause = role == SNIPER ? 34 : role == MG ? 10 + random.nextInt(10) : 14 + random.nextInt(16);
+    }
+
+    private boolean blocked(ServerLevel sl, Vec3 a, Vec3 b) {
+        for (Entity e : sl.getEntities(this, new AABB(a, b).inflate(0.5), this::friend))
+            if (e != enemy && e.getVehicle() == null && !(e instanceof GarrisonEntity) && e.getBoundingBox().inflate(0.12).clip(a, b).isPresent()) return true;
+        return false;
+    }
+
+    // =================================================================== friends
+    public boolean friend(Entity e) {
+        if (e == null) return false;
+        if (home != null && (home.equals(e.getUUID()) || e instanceof SoldierEntity s && home.equals(s.home) || e.getVehicle() != null && home.equals(e.getVehicle().getUUID()))) return true;
+        return side != null && side.equals(Sides.of(e));
+    }
+
+    /** Somebody of the garrison is under fire. */
+    void alarm(LivingEntity by) { if (!friend(by) && !safe(by)) grudge = by; }
+
+    @Override
+    public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
+        Entity by = source.getEntity();
+        if (friend(by) || onRamp()) return false;
+        if (by instanceof LivingEntity le && le != this) {
+            alarm(le);
+            for (SoldierEntity s : level.getEntitiesOfClass(SoldierEntity.class, getBoundingBox().inflate(24), this::friend)) s.alarm(le);
+        }
+        return super.hurtServer(level, source, amount);
+    }
+
+    /** What the crew of a tank should fire at: the worst threat it can see. */
+    Entity prey(ServerLevel sl, Entity vehicle, Vec3 eye) {
+        Entity best = null; double bd = 1e9;
+        for (Entity e : sl.getEntities(vehicle, vehicle.getBoundingBox().inflate(130, 60, 130), e -> e.isAlive() && e != this && !safe(e) && Sides.hostile(side, e)
+                && (e instanceof MonolithVehicle || e instanceof LivingEntity && !(e.getVehicle() instanceof MonolithVehicle)))) {
+            double d = e.distanceTo(vehicle) * (Sides.armour(e) ? 0.35 : 1);
+            if (d < bd && d > 4 && Posts.sees(sl, vehicle, eye, middle(e))) { bd = d; best = e; }
+        }
+        return best;
+    }
+}

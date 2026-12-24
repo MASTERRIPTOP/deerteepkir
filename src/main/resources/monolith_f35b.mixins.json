@@ -1,0 +1,24 @@
+{
+  "required": true,
+  "minVersion": "0.8",
+  "package": "com.monolith.f35b.mixin",
+  "compatibilityLevel": "JAVA_21",
+  "mixins": [
+    "ExitMixin",
+    "VehicleMoveMixin",
+    "ExplosionMixin"
+  ],
+  "client": [
+    "CameraMixin",
+    "HandMixin",
+    "RiderMixin",
+    "ZoomMixin",
+    "LookMixin",
+    "SectionMixin",
+    "CrewStateMixin",
+    "CrewPoseMixin"
+  ],
+  "injectors": {
+    "defaultRequire": 1
+  }
+}

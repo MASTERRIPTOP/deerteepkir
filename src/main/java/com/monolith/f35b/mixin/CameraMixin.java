@@ -1,0 +1,62 @@
+package com.monolith.f35b.mixin;
+
+import com.monolith.f35b.client.DroneClient;
+import com.monolith.f35b.client.F35BClient;
+import com.monolith.f35b.client.HeliClient;
+import com.monolith.f35b.client.BlastClient;
+import com.monolith.f35b.client.RigClient;
+import com.monolith.f35b.client.TankClient;
+import com.monolith.f35b.client.TruckClient;
+import com.monolith.f35b.entity.AircraftEntity;
+import net.minecraft.client.Camera;
+import net.minecraft.client.Minecraft;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+import org.spongepowered.asm.mixin.Final;
+import org.spongepowered.asm.mixin.Mixin;
+import org.spongepowered.asm.mixin.Shadow;
+import org.spongepowered.asm.mixin.injection.At;
+import org.spongepowered.asm.mixin.injection.Inject;
+import org.spongepowered.asm.mixin.injection.ModifyVariable;
+import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
+
+/** Bolts the camera to the airframe: it pitches, rolls and turns with the jet, the mouse moves the head. */
+@Mixin(Camera.class)
+public abstract class CameraMixin {
+    @Shadow @Final private Quaternionf rotation;
+    @Shadow @Final private Vector3f forwards;
+    @Shadow @Final private Vector3f up;
+    @Shadow @Final private Vector3f left;
+
+    @Inject(method = "setRotation(FF)V", at = @At("TAIL"))
+    private void monolith$ride(float yRot, float xRot, CallbackInfo ci) {
+        AircraftEntity jet = F35BClient.localJet;
+        float shake = BlastClient.shake;
+        float lean = DroneClient.roll(0);
+        if ((jet == null || F35BClient.mouseAim && !com.monolith.f35b.client.JetArmsClient.bombsight) && shake < 0.01f && lean == 0) return;
+        if (lean != 0) rotation.rotateZ(lean);
+        float pt = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        float rad = (float) (Math.PI / 180.0);
+        if (jet != null && !F35BClient.mouseAim) rotation.set(jet.renderQuat(pt)).mul(new Quaternionf()
+                .rotationYXZ(-(yRot - F35BClient.headBase) * rad, -xRot * rad, 0f));
+        if (jet != null && com.monolith.f35b.client.JetArmsClient.bombsight && com.monolith.f35b.client.JetArmsClient.mark != null) {      // belly camera: looks where the bomb will fall, nose of the aircraft up
+            var m = com.monolith.f35b.client.JetArmsClient.markOld.lerp(com.monolith.f35b.client.JetArmsClient.mark, pt);
+            var d = m.subtract(Minecraft.getInstance().player.getEyePosition(pt));
+            var n = jet.st.q.forward();
+            if (d.lengthSqr() > 4) rotation.set(new Quaternionf().lookAlong((float) d.x, (float) d.y, (float) d.z, (float) n.x, (float) n.y + 0.02f, (float) n.z).conjugate());
+        }
+        if (shake >= 0.01f) {
+            float t = (System.nanoTime() / 1000000L % 100000L) * 0.001f, a = shake * rad;
+            rotation.rotateX(a * (float) (Math.sin(t * 71) + 0.6 * Math.sin(t * 113))).rotateZ(a * (float) Math.sin(t * 87)).rotateY(a * 0.6f * (float) Math.sin(t * 59));
+        }
+        forwards.set(0, 0, -1).rotate(rotation);
+        up.set(0, 1, 0).rotate(rotation);
+        left.set(-1, 0, 0).rotate(rotation);
+    }
+
+    /** Four blocks behind the pilot is still inside a twenty metre aircraft. */
+    @ModifyVariable(method = "getMaxZoom", at = @At("HEAD"), argsOnly = true)
+    private float monolith$chase(float distance) {
+        return DroneClient.drone != null ? (float) DroneClient.drone.spec.camera() : com.monolith.f35b.client.ShipClient.ship != null ? (float) com.monolith.f35b.client.ShipClient.ship.spec().camera : F35BClient.localJet != null ? (F35BClient.localJet instanceof com.monolith.f35b.entity.JetEntity && F35BClient.localJet.airframe().span > 40 ? 62f : F35BClient.localJet.airframe().span > 30 ? 44f : 21f) : TankClient.tank != null ? 11f : com.monolith.f35b.client.PickupClient.ride != null ? (float) Math.max(5.5, 3 + com.monolith.f35b.client.PickupClient.ride.spec.tail - com.monolith.f35b.client.PickupClient.ride.spec.nose) : com.monolith.f35b.client.LunClient.ship != null ? 58f : HeliClient.heli != null ? (float) HeliClient.heli.spec().camera : TruckClient.truck != null ? 13f : RigClient.rig != null ? (RigClient.rig.spec == com.monolith.f35b.physics.Rig.TOPOL ? 24f : RigClient.rig.spec.erects ? 18f : 14f) : distance;
+    }
+}

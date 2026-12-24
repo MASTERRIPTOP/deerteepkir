@@ -1,0 +1,636 @@
+package com.monolith.f35b.net;
+
+import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.entity.AircraftEntity;
+import com.monolith.f35b.entity.DroneEntity;
+import com.monolith.f35b.entity.HeliEntity;
+import com.monolith.f35b.entity.LunEntity;
+import com.monolith.f35b.entity.Jam;
+import com.monolith.f35b.entity.PickupEntity;
+import com.monolith.f35b.entity.RigEntity;
+import com.monolith.f35b.entity.ShellEntity;
+import com.monolith.f35b.entity.TankEntity;
+import com.monolith.f35b.entity.TruckEntity;
+import com.monolith.f35b.physics.V3;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
+import net.minecraft.network.RegistryFriendlyByteBuf;
+import net.minecraft.network.codec.StreamCodec;
+import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
+
+/**
+ * The pilot's client flies and streams the result once a tick; the server passes it on to
+ * everyone in range through entity data, so a late joiner gets the full picture too.
+ */
+public final class ModNetwork {
+
+    public record JetState(int id, double x, double y, double z, float vx, float vy, float vz, float[] vis)
+            implements CustomPacketPayload {
+        public static final Type<JetState> TYPE = new Type<>(MonolithF35B.id("jet_state"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, JetState> CODEC =
+                StreamCodec.of(JetState::write, JetState::read);
+
+        private static void write(RegistryFriendlyByteBuf b, JetState p) {
+            b.writeVarInt(p.id);
+            b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z);
+            b.writeFloat(p.vx); b.writeFloat(p.vy); b.writeFloat(p.vz);
+            for (int i = 0; i < AircraftEntity.COUNT; i++) b.writeFloat(p.vis[i]);
+        }
+
+        private static JetState read(RegistryFriendlyByteBuf b) {
+            int id = b.readVarInt();
+            double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
+            float vx = b.readFloat(), vy = b.readFloat(), vz = b.readFloat();
+            float[] v = new float[AircraftEntity.COUNT];
+            for (int i = 0; i < v.length; i++) v[i] = b.readFloat();
+            return new JetState(id, x, y, z, vx, vy, vz, v);
+        }
+
+        boolean sane() {
+            if (!Double.isFinite(x) || !Double.isFinite(y) || !Double.isFinite(z)) return false;
+            if (!Float.isFinite(vx) || !Float.isFinite(vy) || !Float.isFinite(vz)) return false;
+            for (float f : vis) if (!Float.isFinite(f)) return false;
+            return Math.abs(vx) < 900 && Math.abs(vy) < 900 && Math.abs(vz) < 900;
+        }
+
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+
+        public static JetState of(AircraftEntity e) {
+            e.fillVis();
+            return new JetState(e.getId(), e.getX(), e.getY(), e.getZ(),
+                    (float) e.st.vel.x, (float) e.st.vel.y, (float) e.st.vel.z, e.vis.clone());
+        }
+    }
+
+    /** The jet has stopped and the canopy is up: let me out. */
+    public record LeaveJet(int id, boolean eject) implements CustomPacketPayload {
+        public static final Type<LeaveJet> TYPE = new Type<>(MonolithF35B.id("leave_jet"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, LeaveJet> CODEC =
+                StreamCodec.of((b, p) -> { b.writeVarInt(p.id); b.writeBoolean(p.eject); },
+                        b -> new LeaveJet(b.readVarInt(), b.readBoolean()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public record TankState(int id, double x, double y, double z, float vx, float vy, float vz, float[] vis)
+            implements CustomPacketPayload {
+        public static final Type<TankState> TYPE = new Type<>(MonolithF35B.id("tank_state"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, TankState> CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.id);
+            b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z);
+            b.writeFloat(p.vx); b.writeFloat(p.vy); b.writeFloat(p.vz);
+            for (int i = 0; i < TankEntity.COUNT; i++) b.writeFloat(p.vis[i]);
+        }, b -> {
+            int id = b.readVarInt();
+            double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
+            float vx = b.readFloat(), vy = b.readFloat(), vz = b.readFloat();
+            float[] v = new float[TankEntity.COUNT];
+            for (int i = 0; i < v.length; i++) v[i] = b.readFloat();
+            return new TankState(id, x, y, z, vx, vy, vz, v);
+        });
+
+        boolean sane() {
+            double sum = x + y + z + vx + vy + vz;
+            for (float f : vis) sum += f;
+            return Double.isFinite(sum) && Math.abs(vx) < 60 && Math.abs(vy) < 120 && Math.abs(vz) < 60;
+        }
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public record HeliState(int id, double x, double y, double z, float vx, float vy, float vz, float[] vis)
+            implements CustomPacketPayload {
+        public static final Type<HeliState> TYPE = new Type<>(MonolithF35B.id("heli_state"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, HeliState> CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.id);
+            b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z);
+            b.writeFloat(p.vx); b.writeFloat(p.vy); b.writeFloat(p.vz);
+            for (int i = 0; i < HeliEntity.COUNT; i++) b.writeFloat(p.vis[i]);
+        }, b -> {
+            int id = b.readVarInt();
+            double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
+            float vx = b.readFloat(), vy = b.readFloat(), vz = b.readFloat();
+            float[] v = new float[HeliEntity.COUNT];
+            for (int i = 0; i < v.length; i++) v[i] = b.readFloat();
+            return new HeliState(id, x, y, z, vx, vy, vz, v);
+        });
+
+        boolean sane() {
+            double sum = x + y + z + vx + vy + vz;
+            for (float f : vis) sum += f;
+            return Double.isFinite(sum) && Math.abs(vx) < 160 && Math.abs(vy) < 120 && Math.abs(vz) < 160;
+        }
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+    public record LunState(int id, double x, double y, double z, float vx, float vy, float vz, float[] vis)
+            implements CustomPacketPayload {
+        public static final Type<LunState> TYPE = new Type<>(MonolithF35B.id("lun_state"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, LunState> CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.id);
+            b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z);
+            b.writeFloat(p.vx); b.writeFloat(p.vy); b.writeFloat(p.vz);
+            for (int i = 0; i < LunEntity.COUNT; i++) b.writeFloat(p.vis[i]);
+        }, b -> {
+            int id = b.readVarInt();
+            double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
+            float vx = b.readFloat(), vy = b.readFloat(), vz = b.readFloat();
+            float[] v = new float[LunEntity.COUNT];
+            for (int i = 0; i < v.length; i++) v[i] = b.readFloat();
+            return new LunState(id, x, y, z, vx, vy, vz, v);
+        });
+
+        boolean sane() {
+            double sum = x + y + z + vx + vy + vz;
+            for (float f : vis) sum += f;
+            return Double.isFinite(sum) && Math.abs(vx) < 160 && Math.abs(vy) < 120 && Math.abs(vz) < 160;
+        }
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public record ShipState(int id, double x, double y, double z, float vx, float vy, float vz, float[] vis)
+            implements CustomPacketPayload {
+        public static final Type<ShipState> TYPE = new Type<>(MonolithF35B.id("ship_state"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ShipState> CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.id);
+            b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z);
+            b.writeFloat(p.vx); b.writeFloat(p.vy); b.writeFloat(p.vz);
+            for (int i = 0; i < com.monolith.f35b.entity.ShipEntity.COUNT; i++) b.writeFloat(p.vis[i]);
+        }, b -> {
+            int id = b.readVarInt();
+            double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
+            float vx = b.readFloat(), vy = b.readFloat(), vz = b.readFloat();
+            float[] v = new float[com.monolith.f35b.entity.ShipEntity.COUNT];
+            for (int i = 0; i < v.length; i++) v[i] = b.readFloat();
+            return new ShipState(id, x, y, z, vx, vy, vz, v);
+        });
+
+        boolean sane() {
+            double sum = x + y + z + vx + vy + vz;
+            for (float f : vis) sum += f;
+            return Double.isFinite(sum) && Math.abs(vx) < 160 && Math.abs(vy) < 120 && Math.abs(vz) < 160;
+        }
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** The bridge of the Lun: a missile at an entity (or -1) or a spot; or a hand on its ladder. */
+    public record LunOrder(int id, int what, int target, double x, double y, double z) implements CustomPacketPayload {
+        public static final Type<LunOrder> TYPE = new Type<>(MonolithF35B.id("lun_order"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, LunOrder> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarInt(p.id); b.writeVarInt(p.what); b.writeInt(p.target); b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z); },
+                b -> new LunOrder(b.readVarInt(), b.readVarInt(), b.readInt(), b.readDouble(), b.readDouble(), b.readDouble()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+
+    public record RigState(int id, double x, double y, double z, float vx, float vy, float vz, float[] vis)
+            implements CustomPacketPayload {
+        public static final Type<RigState> TYPE = new Type<>(MonolithF35B.id("rig_state"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, RigState> CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.id);
+            b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z);
+            b.writeFloat(p.vx); b.writeFloat(p.vy); b.writeFloat(p.vz);
+            for (int i = 0; i < RigEntity.COUNT; i++) b.writeFloat(p.vis[i]);
+        }, b -> {
+            int id = b.readVarInt();
+            double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
+            float vx = b.readFloat(), vy = b.readFloat(), vz = b.readFloat();
+            float[] v = new float[RigEntity.COUNT];
+            for (int i = 0; i < v.length; i++) v[i] = b.readFloat();
+            return new RigState(id, x, y, z, vx, vy, vz, v);
+        });
+
+        boolean sane() {
+            double sum = x + y + z + vx + vy + vz;
+            for (float f : vis) sum += f;
+            return Double.isFinite(sum) && Math.abs(vx) < 60 && Math.abs(vy) < 120 && Math.abs(vz) < 60;
+        }
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** The driver's half of {@link PickupEntity#vis}. */
+    public record PickupState(int id, double x, double y, double z, float vx, float vy, float vz, float[] vis) implements CustomPacketPayload {
+        public static final Type<PickupState> TYPE = new Type<>(MonolithF35B.id("pickup_state"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, PickupState> CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.id);
+            b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z);
+            b.writeFloat(p.vx); b.writeFloat(p.vy); b.writeFloat(p.vz);
+            for (int i = 0; i < PickupEntity.DRIVEN; i++) b.writeFloat(p.vis[i]);
+        }, b -> {
+            int id = b.readVarInt();
+            double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
+            float vx = b.readFloat(), vy = b.readFloat(), vz = b.readFloat();
+            float[] v = new float[PickupEntity.DRIVEN];
+            for (int i = 0; i < v.length; i++) v[i] = b.readFloat();
+            return new PickupState(id, x, y, z, vx, vy, vz, v);
+        });
+        boolean sane() {
+            double sum = x + y + z + vx + vy + vz;
+            for (float f : vis) sum += f;
+            return Double.isFinite(sum) && Math.abs(vx) < 80 && Math.abs(vy) < 120 && Math.abs(vz) < 80;
+        }
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** One of the orders of {@link PickupEntity}. */
+    public record PickupOrder(int id, int what, int arg) implements CustomPacketPayload {
+        public static final Type<PickupOrder> TYPE = new Type<>(MonolithF35B.id("pickup_order"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, PickupOrder> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarInt(p.id); b.writeVarInt(p.what); b.writeVarInt(p.arg); }, b -> new PickupOrder(b.readVarInt(), b.readVarInt(), b.readVarInt()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** The spot under the crosshair of whoever works the weapon, and the trigger. */
+    public record PickupAim(int id, double x, double y, double z, boolean fire) implements CustomPacketPayload {
+        public static final Type<PickupAim> TYPE = new Type<>(MonolithF35B.id("pickup_aim"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, PickupAim> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarInt(p.id); b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z); b.writeBoolean(p.fire); }, b -> new PickupAim(b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readBoolean()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    private static void registerPickup() {
+        PayloadTypeRegistry.playC2S().register(PickupState.TYPE, PickupState.CODEC);
+        PayloadTypeRegistry.playC2S().register(PickupOrder.TYPE, PickupOrder.CODEC);
+        PayloadTypeRegistry.playC2S().register(PickupAim.TYPE, PickupAim.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(PickupState.TYPE, (p, ctx) -> {
+            var player = ctx.player();
+            if (!(player.level().getEntity(p.id()) instanceof PickupEntity t)) return;
+            if (t.getControllingPassenger() != player || !p.sane() || t.distanceToSqr(p.x(), p.y(), p.z()) > 50 * 50) return;
+            t.moved(p.x(), p.y(), p.z(), new V3(p.vx(), p.vy(), p.vz()), p.vis());
+            t.positionRider(player);
+            player.level().getChunkSource().move(player);
+        });
+        ServerPlayNetworking.registerGlobalReceiver(PickupOrder.TYPE, (p, ctx) -> {
+            if (ctx.player().getVehicle() instanceof PickupEntity t && t.getId() == p.id()) t.order(ctx.player(), p.what(), p.arg());
+        });
+        ServerPlayNetworking.registerGlobalReceiver(PickupAim.TYPE, (p, ctx) -> {
+            if (ctx.player().getVehicle() instanceof PickupEntity t && t.getId() == p.id() && Double.isFinite(p.x() + p.y() + p.z())) t.aim(ctx.player(), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z()), p.fire());
+        });
+    }
+
+    /** The flight program, so that the drone can finish it without its operator. */
+    public record DroneRoute(int id, boolean swarm, int[] way) implements CustomPacketPayload {
+        public static final Type<DroneRoute> TYPE = new Type<>(MonolithF35B.id("drone_route"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, DroneRoute> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarInt(p.id); b.writeBoolean(p.swarm); b.writeVarIntArray(p.way); }, b -> new DroneRoute(b.readVarInt(), b.readBoolean(), b.readVarIntArray(384)));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** The terminal: an order from {@link com.monolith.f35b.entity.Fleet} for some drones, with a route when it needs one. */
+    public record FleetAsk(int what, int[] ids, int[] way) implements CustomPacketPayload {
+        public static final Type<FleetAsk> TYPE = new Type<>(MonolithF35B.id("fleet_ask"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, FleetAsk> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarInt(p.what); b.writeVarIntArray(p.ids); b.writeVarIntArray(p.way); }, b -> new FleetAsk(b.readVarInt(), b.readVarIntArray(64), b.readVarIntArray(48)));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** One drone on the terminal. way: x, z, height of every point it is flying to. */
+    public record Row(int id, int kind, float x, float y, float z, float heading, float speed, int phase, boolean starting, int auto, int leg, int arms, float hp, int[] way) { }
+    public record FleetPicture(java.util.List<Row> rows) implements CustomPacketPayload {
+        public static final Type<FleetPicture> TYPE = new Type<>(MonolithF35B.id("fleet_picture"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, FleetPicture> CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.rows.size());
+            for (Row r : p.rows) {
+                b.writeVarInt(r.id); b.writeByte(r.kind); b.writeFloat(r.x); b.writeFloat(r.y); b.writeFloat(r.z); b.writeFloat(r.heading); b.writeFloat(r.speed);
+                b.writeByte(r.phase); b.writeBoolean(r.starting); b.writeByte(r.auto); b.writeVarInt(r.leg); b.writeVarInt(r.arms); b.writeFloat(r.hp); b.writeVarIntArray(r.way);
+            }
+        }, b -> {
+            int n = Math.min(64, b.readVarInt());
+            java.util.List<Row> l = new java.util.ArrayList<>(n);
+            for (int i = 0; i < n; i++) l.add(new Row(b.readVarInt(), b.readByte(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readByte(), b.readBoolean(), b.readByte(), b.readVarInt(), b.readVarInt(), b.readFloat(), b.readVarIntArray(96)));
+            return new FleetPicture(l);
+        });
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** kind 0: a missile at x y z, 1: flares. */
+    public record DroneShot(int id, int kind, double x, double y, double z) implements CustomPacketPayload {
+        public static final Type<DroneShot> TYPE = new Type<>(MonolithF35B.id("drone_shot"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, DroneShot> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarInt(p.id); b.writeVarInt(p.kind); b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z); }, b -> new DroneShot(b.readVarInt(), b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** @param ay height of the spot being dived at, -9999: none */
+    public record DroneState(int id, double x, double y, double z, float ay, float[] vis) implements CustomPacketPayload {
+        public static final Type<DroneState> TYPE = new Type<>(MonolithF35B.id("drone_state"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, DroneState> CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.id); b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z); b.writeFloat(p.ay);
+            for (int i = 0; i < DroneEntity.COUNT; i++) b.writeFloat(p.vis[i]);
+        }, b -> {
+            int id = b.readVarInt();
+            double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
+            float ay = b.readFloat();
+            float[] v = new float[DroneEntity.COUNT];
+            for (int i = 0; i < v.length; i++) v[i] = b.readFloat();
+            return new DroneState(id, x, y, z, ay, v);
+        });
+        boolean sane() { double sum = x + y + z + ay; for (float f : vis) sum += f; return Double.isFinite(sum) && Math.abs(vis[DroneEntity.SPEED]) < 220; }
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** What the crew wants done, see the constants in {@link RigEntity}: launch at x/z, missile at an entity, reload. */
+    public record RigOrder(int id, int what, int a, int b) implements CustomPacketPayload {
+        public static final Type<RigOrder> TYPE = new Type<>(MonolithF35B.id("rig_order"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, RigOrder> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarInt(p.id); b.writeInt(p.what); b.writeInt(p.a); b.writeInt(p.b); }, b -> new RigOrder(b.readVarInt(), b.readInt(), b.readInt(), b.readInt()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    public record TruckState(int id, double x, double y, double z, float vx, float vy, float vz, float[] vis)
+            implements CustomPacketPayload {
+        public static final Type<TruckState> TYPE = new Type<>(MonolithF35B.id("truck_state"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, TruckState> CODEC = StreamCodec.of((b, p) -> {
+            b.writeVarInt(p.id);
+            b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z);
+            b.writeFloat(p.vx); b.writeFloat(p.vy); b.writeFloat(p.vz);
+            for (int i = 0; i < TruckEntity.COUNT; i++) b.writeFloat(p.vis[i]);
+        }, b -> {
+            int id = b.readVarInt();
+            double x = b.readDouble(), y = b.readDouble(), z = b.readDouble();
+            float vx = b.readFloat(), vy = b.readFloat(), vz = b.readFloat();
+            float[] v = new float[TruckEntity.COUNT];
+            for (int i = 0; i < v.length; i++) v[i] = b.readFloat();
+            return new TruckState(id, x, y, z, vx, vy, vz, v);
+        });
+
+        boolean sane() {
+            double sum = x + y + z + vx + vy + vz;
+            for (float f : vis) sum += f;
+            return Double.isFinite(sum) && Math.abs(vx) < 60 && Math.abs(vy) < 120 && Math.abs(vz) < 60;
+        }
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Fire mission: x and z of every target, and how many rockets to spend on them. rounds = -1 or -2 asks for another pod instead. */
+    public record TruckOrder(int id, int rounds, int[] xz) implements CustomPacketPayload {
+        public static final Type<TruckOrder> TYPE = new Type<>(MonolithF35B.id("truck_order"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, TruckOrder> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarInt(p.id); b.writeInt(p.rounds); b.writeVarIntArray(p.xz); }, b -> new TruckOrder(b.readVarInt(), b.readInt(), b.readVarIntArray(24)));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Something very large went off. Clients draw it, shake and hear it as late as sound travels. */
+    public record Blast(double x, double y, double z, int kind) implements CustomPacketPayload {
+        public static final Type<Blast> TYPE = new Type<>(MonolithF35B.id("blast"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Blast> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z); b.writeVarInt(p.kind); }, b -> new Blast(b.readDouble(), b.readDouble(), b.readDouble(), b.readVarInt()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** What the S-400 sees, relative to the launcher: ids, then x, y, z of each. */
+    public record RadarPicture(int[] id, float[] at) implements CustomPacketPayload {
+        public static final Type<RadarPicture> TYPE = new Type<>(MonolithF35B.id("radar_picture"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, RadarPicture> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarIntArray(p.id); for (float f : p.at) b.writeFloat(f); },
+                b -> { int[] i = b.readVarIntArray(256); float[] f = new float[i.length * 3]; for (int k = 0; k < f.length; k++) f[k] = b.readFloat(); return new RadarPicture(i, f); });
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** A vehicle lost its electronics for so many ticks. */
+    public record Jammed(int id, int ticks) implements CustomPacketPayload {
+        public static final Type<Jammed> TYPE = new Type<>(MonolithF35B.id("jammed"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Jammed> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.id); b.writeVarInt(p.ticks); }, b -> new Jammed(b.readVarInt(), b.readVarInt()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Somebody jams what this player is looking through, 0..1. */
+    public record Noise(float level) implements CustomPacketPayload {
+        public static final Type<Noise> TYPE = new Type<>(MonolithF35B.id("noise"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Noise> CODEC = StreamCodec.of((b, p) -> b.writeFloat(p.level), b -> new Noise(b.readFloat()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Trigger pulled; the server checks the autoloader and the ammunition. */
+    public record TankFire(int id, int shell) implements CustomPacketPayload {
+        public static final Type<TankFire> TYPE = new Type<>(MonolithF35B.id("tank_fire"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, TankFire> CODEC =
+                StreamCodec.of((b, p) -> { b.writeVarInt(p.id); b.writeVarInt(p.shell); }, b -> new TankFire(b.readVarInt(), b.readVarInt()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** A helicopter's rocket or missile with the target its seeker holds (or -1) and the spot under the crosshair; or one of the orders of HeliEntity. */
+    public record HeliFire(int id, int what, int target, double x, double y, double z) implements CustomPacketPayload {
+        public static final Type<HeliFire> TYPE = new Type<>(MonolithF35B.id("heli_fire"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, HeliFire> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarInt(p.id); b.writeVarInt(p.what); b.writeInt(p.target); b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z); },
+                b -> new HeliFire(b.readVarInt(), b.readVarInt(), b.readInt(), b.readDouble(), b.readDouble(), b.readDouble()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** Trigger of a shoulder-launched missile: the locked target, or -1 and a point. */
+    public record ArmsFire(int target, double x, double y, double z) implements CustomPacketPayload {
+        public static final Type<ArmsFire> TYPE = new Type<>(MonolithF35B.id("arms_fire"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ArmsFire> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeInt(p.target); b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z); }, b -> new ArmsFire(b.readInt(), b.readDouble(), b.readDouble(), b.readDouble()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** The garrison menu. */
+    public record GarrisonOrder(int id, int action, boolean hostile, int size, int radius, boolean crew) implements CustomPacketPayload {
+        public static final Type<GarrisonOrder> TYPE = new Type<>(MonolithF35B.id("garrison_order"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, GarrisonOrder> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarInt(p.id); b.writeVarInt(p.action); b.writeBoolean(p.hostile); b.writeVarInt(p.size); b.writeVarInt(p.radius); b.writeBoolean(p.crew); },
+                b -> new GarrisonOrder(b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readBoolean()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    /** A blow the driver's client has to add to its own simulation: newton seconds, and where, from the centre of gravity. */
+    public record Shove(int id, float jx, float jy, float jz, float rx, float ry, float rz) implements CustomPacketPayload {
+        public static final Type<Shove> TYPE = new Type<>(MonolithF35B.id("shove"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Shove> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarInt(p.id); b.writeFloat(p.jx); b.writeFloat(p.jy); b.writeFloat(p.jz); b.writeFloat(p.rx); b.writeFloat(p.ry); b.writeFloat(p.rz); },
+                b -> new Shove(b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+    /** The driver lets the tow rope go. */
+    public record Unhook(int id) implements CustomPacketPayload {
+        public static final Type<Unhook> TYPE = new Type<>(MonolithF35B.id("unhook"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Unhook> CODEC = StreamCodec.of((b, p) -> b.writeVarInt(p.id), b -> new Unhook(b.readVarInt()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
+    private static void registerTank() {
+        PayloadTypeRegistry.playS2C().register(Shove.TYPE, Shove.CODEC);
+        PayloadTypeRegistry.playC2S().register(Unhook.TYPE, Unhook.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Unhook.TYPE, (p, ctx) -> {
+            if (com.monolith.f35b.entity.LashEntity.release(ctx.player())) return;
+            if (ctx.player().getVehicle() instanceof com.monolith.f35b.entity.Heavy h && h.self().getId() == p.id() && h.solid().rope() != null) h.solid().rope().let(true);
+        });
+        PayloadTypeRegistry.playC2S().register(ArmsFire.TYPE, ArmsFire.CODEC);
+        PayloadTypeRegistry.playC2S().register(GarrisonOrder.TYPE, GarrisonOrder.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(ArmsFire.TYPE, (p, ctx) -> com.monolith.f35b.item.LauncherItem.fire(ctx.player(), p.target(), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z())));
+        ServerPlayNetworking.registerGlobalReceiver(GarrisonOrder.TYPE, (p, ctx) -> {
+            if (ctx.player().level().getEntity(p.id()) instanceof com.monolith.f35b.entity.GarrisonEntity g) g.order(ctx.player(), p.action(), p.hostile(), p.size(), p.radius(), p.crew());
+        });
+        PayloadTypeRegistry.playC2S().register(TankState.TYPE, TankState.CODEC);
+        PayloadTypeRegistry.playC2S().register(TankFire.TYPE, TankFire.CODEC);
+        PayloadTypeRegistry.playS2C().register(Blast.TYPE, Blast.CODEC);
+        PayloadTypeRegistry.playS2C().register(Jammed.TYPE, Jammed.CODEC);
+        PayloadTypeRegistry.playS2C().register(Noise.TYPE, Noise.CODEC);
+        PayloadTypeRegistry.playS2C().register(RadarPicture.TYPE, RadarPicture.CODEC);
+        PayloadTypeRegistry.playC2S().register(TruckState.TYPE, TruckState.CODEC);
+        PayloadTypeRegistry.playC2S().register(TruckOrder.TYPE, TruckOrder.CODEC);
+        PayloadTypeRegistry.playS2C().register(FleetPicture.TYPE, FleetPicture.CODEC);
+        PayloadTypeRegistry.playC2S().register(FleetAsk.TYPE, FleetAsk.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(FleetAsk.TYPE, (p, ctx) -> com.monolith.f35b.entity.Fleet.ask(ctx.player(), p.what(), p.ids(), p.way()));
+        PayloadTypeRegistry.playC2S().register(DroneShot.TYPE, DroneShot.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(DroneShot.TYPE, (p, ctx) -> {
+            if (!(ctx.player().level().getEntity(p.id()) instanceof DroneEntity t) || t.getControllingPassenger() != ctx.player() || !Double.isFinite(p.x() + p.y() + p.z())) return;
+            if (p.kind() == 1) t.flare(); else t.shoot(new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z()));
+        });
+        PayloadTypeRegistry.playC2S().register(DroneRoute.TYPE, DroneRoute.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(DroneRoute.TYPE, (p, ctx) -> {
+            if (!(ctx.player().level().getEntity(p.id()) instanceof DroneEntity t) || t.getControllingPassenger() != ctx.player() || p.way().length % 3 != 0) return;
+            int[] way = p.way();
+            for (int i = 2; i < way.length; i += 3) way[i] = Math.max(t.spec.copter() ? 3 : 4, Math.min(400, way[i]));
+            t.program = way;
+            if (p.swarm() && way.length >= 3) t.swarm(ctx.player(), way);
+        });
+        PayloadTypeRegistry.playC2S().register(DroneState.TYPE, DroneState.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(DroneState.TYPE, (p, ctx) -> {
+            var player = ctx.player();
+            if (!(player.level().getEntity(p.id()) instanceof DroneEntity t)) return;
+            if (t.getControllingPassenger() != player || !p.sane() || t.distanceToSqr(p.x(), p.y(), p.z()) > 60 * 60) return;
+            t.adopt(p.vis());
+            t.ay = p.ay() < -9000 ? Double.NaN : p.ay();
+            t.follow(p.x(), p.y(), p.z());
+            t.positionRider(player);
+            player.level().getChunkSource().move(player);
+        });
+        PayloadTypeRegistry.playC2S().register(RigState.TYPE, RigState.CODEC);
+        PayloadTypeRegistry.playC2S().register(RigOrder.TYPE, RigOrder.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(RigState.TYPE, (p, ctx) -> {
+            var player = ctx.player();
+            if (!(player.level().getEntity(p.id()) instanceof RigEntity t)) return;
+            if (t.getControllingPassenger() != player || !p.sane() || t.distanceToSqr(p.x(), p.y(), p.z()) > 40 * 40) return;
+            t.adopt(p.vis(), false);
+            t.st.vel = new V3(p.vx(), p.vy(), p.vz());
+            t.st.pos = new V3(p.x(), p.y(), p.z());
+            t.applyToEntity();
+            t.positionRider(player);
+            player.level().getChunkSource().move(player);
+        });
+        ServerPlayNetworking.registerGlobalReceiver(RigOrder.TYPE, (p, ctx) -> {
+            if (ctx.player().level().getEntity(p.id()) instanceof RigEntity t && t.getControllingPassenger() == ctx.player()) t.order(ctx.player(), p.what(), p.a(), p.b());
+        });
+        ServerPlayNetworking.registerGlobalReceiver(TruckState.TYPE, (p, ctx) -> {
+            var player = ctx.player();
+            if (!(player.level().getEntity(p.id()) instanceof TruckEntity t)) return;
+            if (t.getControllingPassenger() != player || !p.sane() || t.distanceToSqr(p.x(), p.y(), p.z()) > 40 * 40) return;
+            t.adopt(p.vis(), false);
+            t.st.vel = new V3(p.vx(), p.vy(), p.vz());
+            t.st.pos = new V3(p.x(), p.y(), p.z());
+            t.applyToEntity();
+            t.positionRider(player);
+            player.level().getChunkSource().move(player);
+        });
+        ServerPlayNetworking.registerGlobalReceiver(TruckOrder.TYPE, (p, ctx) -> {
+            if (p.xz().length > 80) return;
+            if (ctx.player().level().getEntity(p.id()) instanceof com.monolith.f35b.entity.MapFire m && ctx.player().getVehicle() == m) { m.mapFire(ctx.player(), p.xz()); return; }
+            if (ctx.player().level().getEntity(p.id()) instanceof com.monolith.f35b.entity.FleetTank f && f.getControllingPassenger() == ctx.player() && p.xz().length == 3) { f.mission(p.xz()[0], p.xz()[1], p.rounds() == 1, p.xz()[2]); return; }
+            if (!(ctx.player().level().getEntity(p.id()) instanceof TruckEntity t) || t.getControllingPassenger() != ctx.player()) return;
+            if (p.rounds() < 0) t.swapPod(-1 - p.rounds()); else t.order(p.xz(), Math.min(6, p.rounds()));
+        });
+        PayloadTypeRegistry.playC2S().register(HeliState.TYPE, HeliState.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(HeliState.TYPE, (p, ctx) -> {
+            var player = ctx.player();
+            if (!(player.level().getEntity(p.id()) instanceof HeliEntity t)) return;
+            if (t.getControllingPassenger() != player || !p.sane() || t.distanceToSqr(p.x(), p.y(), p.z()) > 80 * 80) return;
+            t.adopt(p.vis(), false);
+            t.st.vel = new V3(p.vx(), p.vy(), p.vz());
+            t.st.pos = new V3(p.x(), p.y(), p.z());
+            t.applyToEntity();
+            t.positionRider(player);
+            player.level().getChunkSource().move(player);
+        });
+        ServerPlayNetworking.registerGlobalReceiver(TankState.TYPE, (p, ctx) -> {
+            var player = ctx.player();
+            if (!(player.level().getEntity(p.id()) instanceof TankEntity t)) return;
+            if (t.getControllingPassenger() != player || !p.sane() || t.distanceToSqr(p.x(), p.y(), p.z()) > 40 * 40) return;
+            t.adopt(p.vis(), false);
+            t.st.vel = new V3(p.vx(), p.vy(), p.vz());
+            t.st.pos = new V3(p.x(), p.y(), p.z());
+            t.applyToEntity();
+            t.positionRider(player);
+            player.level().getChunkSource().move(player);
+        });
+        PayloadTypeRegistry.playC2S().register(LunState.TYPE, LunState.CODEC);
+        PayloadTypeRegistry.playC2S().register(LunOrder.TYPE, LunOrder.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(LunState.TYPE, (p, ctx) -> {
+            var player = ctx.player();
+            if (!(player.level().getEntity(p.id()) instanceof LunEntity t)) return;
+            if (t.getControllingPassenger() != player || !p.sane() || t.distanceToSqr(p.x(), p.y(), p.z()) > 80 * 80) return;
+            t.adopt(p.vis(), false);
+            t.st.vel = new V3(p.vx(), p.vy(), p.vz());
+            t.st.pos = new V3(p.x(), p.y(), p.z());
+            t.applyToEntity();
+            t.positionRider(player);
+            player.level().getChunkSource().move(player);
+        });
+        PayloadTypeRegistry.playC2S().register(ShipState.TYPE, ShipState.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(ShipState.TYPE, (p, ctx) -> {
+            var player = ctx.player();
+            if (!(player.level().getEntity(p.id()) instanceof com.monolith.f35b.entity.ShipEntity t)) return;
+            if (t.getControllingPassenger() != player || !p.sane() || t.distanceToSqr(p.x(), p.y(), p.z()) > 80 * 80) return;
+            t.adopt(p.vis(), false);
+            t.st.vel = new V3(p.vx(), p.vy(), p.vz());
+            t.st.pos = new V3(p.x(), p.y(), p.z());
+            t.applyToEntity();
+            t.positionRider(player);
+            player.level().getChunkSource().move(player);
+        });
+        ServerPlayNetworking.registerGlobalReceiver(LunOrder.TYPE, (p, ctx) -> {
+            if (ctx.player().level().getEntity(p.id()) instanceof com.monolith.f35b.entity.ShipEntity s && Double.isFinite(p.x() + p.y() + p.z())) { s.order(ctx.player(), p.what(), p.target(), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z())); return; }
+            if (!(ctx.player().level().getEntity(p.id()) instanceof LunEntity t) || !Double.isFinite(p.x() + p.y() + p.z())) return;
+            if (p.what() == LunEntity.BOARD) t.board(ctx.player());
+            else if (t.getControllingPassenger() == ctx.player()) t.launch(p.target() < 0 ? null : ctx.player().level().getEntity(p.target()), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z()));
+        });
+        PayloadTypeRegistry.playC2S().register(HeliFire.TYPE, HeliFire.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(HeliFire.TYPE, (p, ctx) -> {
+            if (!(ctx.player().level().getEntity(p.id()) instanceof HeliEntity h) || h.getControllingPassenger() != ctx.player() || !Double.isFinite(p.x() + p.y() + p.z())) return;
+            if (p.what() == HeliEntity.ORDER) { h.order(); return; }
+            if (Jam.on(h)) return;
+            if (p.what() == HeliEntity.FLARE) h.flare();
+            else h.launch(p.what(), p.target() < 0 ? null : ctx.player().level().getEntity(p.target()), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z()));
+        });
+        ServerPlayNetworking.registerGlobalReceiver(TankFire.TYPE, (p, ctx) -> {
+            if (ctx.player().getVehicle() != null && Jam.on(ctx.player().getVehicle())) return;
+            if (ctx.player().level().getEntity(p.id()) instanceof AircraftEntity a) {
+                if (a.getControllingPassenger() == ctx.player()) a.release(ctx.player(), p.shell() & 15, (p.shell() >> 4) - 1);     // slot, target + 1
+                return;
+            }
+            if (!(ctx.player().level().getEntity(p.id()) instanceof TankEntity t) || t.getControllingPassenger() != ctx.player()) return;
+            t.trigger(p.shell());
+        });
+    }
+
+    public static void registerCommon() {
+        registerTank();
+        registerPickup();
+        PayloadTypeRegistry.playC2S().register(JetState.TYPE, JetState.CODEC);
+        PayloadTypeRegistry.playC2S().register(LeaveJet.TYPE, LeaveJet.CODEC);
+
+        ServerPlayNetworking.registerGlobalReceiver(JetState.TYPE, (p, ctx) -> {
+            var player = ctx.player();
+            if (!(player.level().getEntity(p.id()) instanceof AircraftEntity jet)) return;
+            if (jet.getControllingPassenger() != player || !p.sane()) return;   // only the pilot may drive
+            if (jet.distanceToSqr(p.x(), p.y(), p.z()) > 200 * 200) return;     // and not teleport
+            jet.adopt(p.vis());
+            jet.st.vel = new V3(p.vx(), p.vy(), p.vz());
+            jet.st.pos = new V3(p.x(), p.y(), p.z());
+            jet.applyToEntity();
+            jet.positionRider(player);
+            player.level().getChunkSource().move(player);        // keep chunks loading around the pilot
+        });
+        ServerPlayNetworking.registerGlobalReceiver(LeaveJet.TYPE, (p, ctx) -> {
+            if (ctx.player().level().getEntity(p.id()) instanceof AircraftEntity jet) jet.letPilotOut(ctx.player(), p.eject());
+            else if (ctx.player().level().getEntity(p.id()) instanceof TankEntity t) t.letOut(ctx.player(), p.eject());
+            else if (ctx.player().level().getEntity(p.id()) instanceof HeliEntity h) h.letOut(ctx.player(), p.eject());
+            else if (ctx.player().level().getEntity(p.id()) instanceof LunEntity h) h.letOut(ctx.player(), p.eject());
+            else if (ctx.player().level().getEntity(p.id()) instanceof com.monolith.f35b.entity.ShipEntity h) h.letOut(ctx.player(), p.eject());
+            else if (ctx.player().level().getEntity(p.id()) instanceof TruckEntity h) h.letOut(ctx.player(), p.eject());
+            else if (ctx.player().level().getEntity(p.id()) instanceof RigEntity h) h.letOut(ctx.player(), p.eject());
+            else if (ctx.player().level().getEntity(p.id()) instanceof DroneEntity h) h.letOut(ctx.player(), p.eject());
+        });
+    }
+
+    private ModNetwork() { }
+}
