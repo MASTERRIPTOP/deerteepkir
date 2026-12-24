@@ -32,7 +32,7 @@ public class LunItem extends Item {
         t.face(Math.PI - a);
         t.setPos(x, top - 0.11 - 2.2 + EkranoModel.CG, z);
         t.st.pos = new V3(t.getX(), t.getY(), t.getZ());
-        level.addFreshEntity(t); com.monolith.f35b.suit.Livery.mark(t, p);
+        level.addFreshEntity(t); com.monolith.f35b.suit.Livery.place(t, p);
         if (!p.hasInfiniteMaterials()) p.getItemInHand(hand).shrink(1);
         return InteractionResult.SUCCESS;
     }

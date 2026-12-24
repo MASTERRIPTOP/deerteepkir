@@ -38,7 +38,7 @@ public class AircraftItem extends Item {
         jet.st.gear = 1.0;
         jet.st.fuel = jet.airframe().fuelMax;
         jet.writeSynced();
-        level.addFreshEntity(jet); com.monolith.f35b.suit.Livery.mark(jet, ctx.getPlayer());
+        level.addFreshEntity(jet); com.monolith.f35b.suit.Livery.place(jet, ctx.getPlayer());
 
         if (ctx.getPlayer() == null || !ctx.getPlayer().hasInfiniteMaterials()) {
             ctx.getItemInHand().shrink(1);

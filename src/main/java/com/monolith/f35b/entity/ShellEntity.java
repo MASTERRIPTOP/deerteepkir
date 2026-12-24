@@ -338,6 +338,7 @@ public class ShellEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
+        if (tickCount == 1 && vehicle != null && !level().isClientSide()) com.monolith.f35b.suit.Hide.flash(vehicle);
         Vec3 from = position(), v = flight(), to = from.add(v);
         if (level().isClientSide()) {
             if (kind() == WARHEAD) {                                // no smoke at mach ten, only a glowing scratch in the sky
