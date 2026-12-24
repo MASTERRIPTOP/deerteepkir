@@ -729,9 +729,9 @@ public class Autopilot implements ClientModInitializer {
         // ---- the enemy over the road
         cmd("tp @a 6040 -44 40 100 14"); waitTicks(20);
         house(6000, 80); cmd("summon monolith_f35b:t90m 6022.5 -59.05 74.5"); cmd("summon monolith_f35b:m2a3 6030.5 -58.95 8.5"); waitTicks(20);
-        srv(l -> { l.getEntitiesOfClass(com.monolith.f35b.entity.GarrisonEntity.class, l.players().get(0).getBoundingBox().inflate(200)).forEach(g -> g.order(l.players().get(0), 0, false, 12, 20, true)); return 0; });
+        srv(l -> { l.getEntitiesOfClass(com.monolith.f35b.entity.GarrisonEntity.class, l.players().get(0).getBoundingBox().inflate(200)).forEach(g -> g.order(l.players().get(0), 0, false, 12, 20, true, "")); return 0; });
         cmd("tp @a 6007 -50 40 0 14"); waitTicks(5);
-        srv(l -> { var g = l.getEntitiesOfClass(com.monolith.f35b.entity.GarrisonEntity.class, l.players().get(0).getBoundingBox().inflate(200)).get(0); var pl = l.players().get(0); pl.teleportTo(g.getX(), g.getY(), g.getZ()); g.order(pl, 0, false, 12, 20, true); return 0; }); waitTicks(10); men("mine again, with the Bradley");
+        srv(l -> { var g = l.getEntitiesOfClass(com.monolith.f35b.entity.GarrisonEntity.class, l.players().get(0).getBoundingBox().inflate(200)).get(0); var pl = l.players().get(0); pl.teleportTo(g.getX(), g.getY(), g.getZ()); g.order(pl, 0, false, 12, 20, true, ""); return 0; }); waitTicks(10); men("mine again, with the Bradley");
         cmd("tp @a 6046 -45 46 90 14"); waitTicks(10);
         srv(l -> com.monolith.f35b.entity.GarrisonEntity.place(l, new net.minecraft.core.BlockPos(6007, -59, 86), l.players().get(0), 180, true, 12, 20));
         waitTicks(12); men("war"); shot("g_21_war");
