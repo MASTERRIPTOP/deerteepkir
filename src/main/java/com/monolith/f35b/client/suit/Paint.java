@@ -13,20 +13,20 @@ public final class Paint {
     private static final Set<String> BARE = Set.of("link", "track", "rotor", "prop", "disc", "pusher", "trotor", "hub", "missile", "chute", "nozzle", "stores", "beam", "bolt", "charge", "cells", "glow", "lamps", "hlamps", "glamps", "slamps", "headlight", "taillight", "rocket", "cap", "swheel", "whip", "canopy", "booster", "inside", "hold", "ramp", "cargo", "windows", "flame", "jack", "screen", "gland", "noz");
     public static boolean bare(String part) { return part.contains("@") || part.endsWith("glow") || BARE.contains(part.replaceAll("(_[a-z0-9]+)?\\d*$", "")) || BARE.contains(part.replaceAll("\\d+$", "")) || part.startsWith("wheel_") || part.matches("wheel[A-Z].*") || part.startsWith("nozzle") || part.startsWith("stores"); }
 
-    /** Up to where a wheel is painted, metres from the axle; the rubber outside stays black. 0: everywhere. */
+    /** Up to where a wheel is painted, metres from the axle; the rubber outside stays black. 0: everywhere, -1: nowhere, -2: nowhere, and not on the edge of it either (a track on a small sheet is a few texels). */
     public static float rim(String part, float[] pos) {
-        float k = part.equals("wheel") ? .60f : part.equals("road") ? .80f : 0; if (k == 0) return 0;
+        if (bare(part)) return part.startsWith("link") || part.startsWith("track") ? -2 : -1; float k = part.equals("wheel") ? .60f : part.equals("road") ? .80f : 0; if (k == 0) return 0;
         float m = 0; for (int i = 0; i < pos.length; i += 3) m = Math.max(m, pos[i + 1] * pos[i + 1] + pos[i + 2] * pos[i + 2]); return k * (float) Math.sqrt(m);
     }
     /** quads: four corners after each other, x y z; uv the same way, 0 to 1. argb: the old sheet; the new one comes back. */
     public static int[] coat(int[] argb, int w, int h, float[][] pos, float[][] uv, float[] rim, String camo) {
         Camo k = Camo.of(camo); if (k == null) return argb;
-        float[] at = new float[w * h * 3]; byte[] on = new byte[w * h];                                    // 0: nothing; otherwise which way the surface looks, plus one
-         float lx = 1e9f, hx = -1e9f, lz = 1e9f, hz = -1e9f;
-        for (int p = 0; p < pos.length; p++) for (int q = 0; q < pos[p].length / 12; q++) { tri(pos[p], uv[p], q * 4, 0, 1, 2, w, h, at, on, rim[p]); tri(pos[p], uv[p], q * 4, 0, 2, 3, w, h, at, on, rim[p]); }
+        float[] at = new float[w * h * 3]; byte[] on = new byte[w * h];                                    // 0: nothing; otherwise which way the surface looks, plus one; and 4 more on the rim, where nothing but the seam is
+        float lx = 1e9f, hx = -1e9f, lz = 1e9f, hz = -1e9f;
+        for (int go = 0; go < 2; go++) for (int p = 0; p < pos.length; p++) if (rim[p] < 0 == (go == 1)) for (int q = 0; q < pos[p].length / 12; q++) { tri(pos[p], uv[p], q * 4, 0, 1, 2, w, h, at, on, rim[p]); tri(pos[p], uv[p], q * 4, 0, 2, 3, w, h, at, on, rim[p]); }
         for (int p = 0; p < pos.length; p++) if (rim[p] == 0) for (int i = 0; i < pos[p].length; i += 3) { lx = Math.min(lx, pos[p][i]); hx = Math.max(hx, pos[p][i]); lz = Math.min(lz, pos[p][i + 2]); hz = Math.max(hz, pos[p][i + 2]); }
         // the old paint: four middling colours of what is on the hull
-        int[] pick = new int[24000]; int n = 0; long seed = 12345; for (int i = 0; i < pick.length * 40 && n < pick.length; i++) { seed = seed * 6364136223846793005L + 1442695040888963407L; int j = (int) ((seed >>> 33) % (w * h)); if (on[j] > 0 && plain(argb[j])) pick[n++] = argb[j]; }
+        int[] pick = new int[24000]; int n = 0; long seed = 12345; for (int i = 0; i < pick.length * 40 && n < pick.length; i++) { seed = seed * 6364136223846793005L + 1442695040888963407L; int j = (int) ((seed >>> 33) % (w * h)); if (on[j] > 0 && on[j] < 4 && plain(argb[j])) pick[n++] = argb[j]; }
         if (n < 200) return argb;
         float[] lum = new float[n]; for (int i = 0; i < n; i++) lum[i] = l(pick[i]); java.util.Arrays.sort(lum); float med = lum[n / 2], low = Math.min(34, med * .45f), dark = low * .72f;
         float[][] c = new float[5][]; for (int i = 0; i < 5; i++) { float want = lum[(int) (n * (.12 + .19 * i))]; int b = 0; for (int j = 0; j < n; j++) if (Math.abs(l(pick[j]) - want) < Math.abs(l(pick[b]) - want)) b = j; c[i] = new float[]{r(pick[b]), g(pick[b]), b(pick[b])}; }
@@ -43,7 +43,7 @@ public final class Paint {
             keep = Math.max(keep, Math.min(1, Math.max(0, (sat - cs * 1.5f - 34) / 26)));                                                                                    // lamps, stars, warning stripes
             keep = Math.max(keep, Math.min(1, Math.max(0, (b(o) - r(o) - blue - 9) / 9)));                                                              // window glass is bluer than the paint
             if (keep >= 1) continue;
-            k.at(at[i * 3] / size, at[i * 3 + 1] / size, at[i * 3 + 2] / size, on[i] - 1, mix);
+            k.at(at[i * 3] / size, at[i * 3 + 1] / size, at[i * 3 + 2] / size, (on[i] & 3) - 1, mix);
             float shade = (float) (Math.pow(L / Math.max(8, cl[b]), .72) * Math.pow(L / Math.max(8, med), .28)); shade = Math.max(.30f, Math.min(1.7f, shade));
             out[i] = o & 0xFF000000 | mixed(r(o), mix[0] * shade, keep) << 16 | mixed(g(o), mix[1] * shade, keep) << 8 | mixed(b(o), mix[2] * shade, keep);
         }
@@ -65,9 +65,10 @@ public final class Paint {
         float ex = 1.1f * (Math.abs(by - cy) + Math.abs(bx - cx)) / Math.abs(d), ey = 1.1f * (Math.abs(cy - ay) + Math.abs(cx - ax)) / Math.abs(d), ez = 1.1f * (Math.abs(ay - by) + Math.abs(ax - bx)) / Math.abs(d);
         for (int y = y0; y <= y1; y++) for (int x = x0; x <= x1; x++) {
             float X = x + .5f, Y = y + .5f, u = ((bx - X) * (cy - Y) - (by - Y) * (cx - X)) / d, v = ((cx - X) * (ay - Y) - (cy - Y) * (ax - X)) / d, s = 1 - u - v; boolean in = u >= 0 && v >= 0 && s >= 0; int i = y * w + x;
+            if (rim < 0) { if (rim == -2 ? u >= -ex * .7f && v >= -ey * .7f && s >= -ez * .7f : in && on[i] > 4) on[i] = 0; continue; }                                 // the seam of something painted must not run over the tracks and glass beside it
             if (!in && (on[i] > 0 || u < -ex || v < -ey || s < -ez)) continue;
             if (rim > 0) { float Y1 = u * p[a * 3 + 1] + v * p[b * 3 + 1] + s * p[c * 3 + 1], Z1 = u * p[a * 3 + 2] + v * p[b * 3 + 2] + s * p[c * 3 + 2]; if (Y1 * Y1 + Z1 * Z1 > rim * rim) continue; }
-            on[i] = way; for (int e = 0; e < 3; e++) at[i * 3 + e] = u * p[a * 3 + e] + v * p[b * 3 + e] + s * p[c * 3 + e];
+            on[i] = in ? way : (byte) (way + 4); for (int e = 0; e < 3; e++) at[i * 3 + e] = u * p[a * 3 + e] + v * p[b * 3 + e] + s * p[c * 3 + e];
         }
     }
     /** A little picture of a camouflage for the menu: a side view, some three patches wide. */
