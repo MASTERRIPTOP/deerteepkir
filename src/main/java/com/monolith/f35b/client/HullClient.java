@@ -73,12 +73,12 @@ public final class HullClient {
         }
         // up the side: forward against the hull with the jump key held
         boolean up = mc.options.keyJump.isDown(), on = mc.options.keyUp.isDown();
-        if (up && on && mc.screen == null && Matter.sinceWall <= 2 && !p.getAbilities().flying && !p.onGround()) {
+        if (up && on && mc.screen == null && Matter.sinceWall <= 4 && !p.getAbilities().flying && !p.onGround()) {
             Matter.climbing = true;
             Vec3 m = p.getDeltaMovement();
             boolean roof = m.y <= 0.01 && last > 0.1;                                     // the side bulges out over him: lean back a little
             Vec3 l = p.getLookAngle();
-            p.setDeltaMovement(roof ? m.x - l.x * 0.35 : m.x, 0.21, roof ? m.z - l.z * 0.35 : m.z);
+            p.setDeltaMovement(roof ? m.x - l.x * 0.13 : m.x, 0.21, roof ? m.z - l.z * 0.13 : m.z);
             p.resetFallDistance();
         }
         last = p.getDeltaMovement().y;

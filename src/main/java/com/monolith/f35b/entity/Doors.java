@@ -72,8 +72,8 @@ public final class Doors {
         for (V3 q : s) near = Math.min(near, Math.hypot(q.x - w.x, q.z - w.z));
         if (s.isEmpty()) near = 0;
         if (in) { double deep = hold.berth()[0].z; for (V3 b : hold.berth()) deep = hold.out() > 0 ? Math.min(deep, b.z) : Math.max(deep, b.z); if (hold.out() > 0 && at.z < deep + 1.5 || hold.out() < 0 && at.z < hold.edge() + 9) near = 0; }      // the door to the flight deck
+        if (ship(h) && hit.form().hull.reach > 14 && !Matter.aboard(p, h)) return new Act(LADDER, 0);            // up on deck first, the bridge is there
         if (near <= zone(hit.form())) return new Act(free(h) ? SEAT : FULL, (int) near);
-        if (ship(h) && !Matter.aboard(p, h)) return new Act(LADDER, 0);
         return new Act(FAR, (int) Math.ceil(near));
     }
     private static boolean free(Heavy h) {
@@ -106,20 +106,22 @@ public final class Doors {
         if (f == null || f.now == null) return null;
         Hull.Pose b = new Hull.Pose(f.body().at().add(Matter.v(e.position()).sub(h.rigid().q.rot(new V3(0, Matter.up(h), 0))).sub(f.body().at())), h.rigid().q);
         Hull.Group g = f.hull.groups.get("body");
-        if (ship(h)) {
+        if (ship(h) && !(h instanceof Holder c && c.hold() != null)) {
+            double top = switch (f.id) { case "karakurt" -> 5.5; case "varshavyanka" -> 3.6; case "raptor" -> 2.4; case "jetski" -> 1; default -> 14; };
             List<V3> s = seats(h);
             V3 from = b.in(s.get(0)), best = null;
             double near = 1e9;
-            for (double r = 0.5; r < 14; r += 0.5) for (int i = 0; i < 24; i++) {
-                double a = i * Math.PI / 12, x = from.x + r * Math.cos(a), z = from.z + r * Math.sin(a), y = g.top(x, z, from.y + 0.6);
-                if (Double.isNaN(y)) continue;
-                double d = r + Math.abs(y - from.y + 1.2) * 1.5;
+            for (double r = 0.5; r < 26 && r < near + 1; r += 0.5) for (int i = 0; i < 24; i++) {
+                double a = i * Math.PI / 12, x = from.x + r * Math.cos(a), z = from.z + r * Math.sin(a), y = g.top(x, z, Math.min(top, from.y + 0.6));
+                if (Double.isNaN(y) || y < 0.4) continue;
+                double d = r + Math.max(0, top - 2.5 - y) * (top < 14 ? 1 : 0);
                 if (d < near && !g.overlaps(new double[]{x - 0.35, y + 0.05, z - 0.35, x + 0.35, y + 1.9, z + 0.35})) { near = d; best = new V3(x, y + 0.05, z); }
             }
             return best == null ? null : Matter.v(b.out(best));
         }
         Hold o = h instanceof Holder c ? c.hold() : null;
-        if (o == null || standing(h)) return null;
+        if (o == null || !ship(h) && standing(h)) return null;
+        if (ship(h)) return Matter.v(b.out(new V3(0, o.floor() + 0.06, -14)));
         double deep = o.berth()[0].z;
         for (V3 q : o.berth()) deep = o.out() > 0 ? Math.min(deep, q.z) : Math.max(deep, q.z);
         for (double in = 5.5; in > -6; in -= 0.5) {
@@ -170,10 +172,14 @@ public final class Doors {
         Hull.Pose b = hit.form().body();
         double side = -Math.signum(hit.at().x), ship = hit.form().hull.reach > 20 ? 12 : 3.5;
         for (double in = 0.5; in < 7; in += 0.25) {
-            double x = hit.at().x + side * in, z = hit.at().z * (1 - in * 0.02), y = g.top(x, z, hit.at().y + ship);
-            if (Double.isNaN(y) || y < hit.at().y - 0.5) continue;
-            V3 w = b.out(new V3(x, y + 0.05, z));
-            if (!Hull.inside(g, b, w, 0.3, 1.8)) return new Vec3(w.x, w.y, w.z);
+            double x = hit.at().x + side * in, z = hit.at().z * (1 - in * 0.02), last = -99;
+            for (double up = 0; up <= ship; up += 0.3) {
+                double y = g.top(x, z, hit.at().y + up);
+                if (Double.isNaN(y) || y < hit.at().y - 0.4 || y == last) continue;
+                last = y;
+                V3 w = b.out(new V3(x, y + 0.05, z));
+                if (!Hull.inside(g, b, w, 0.3, 1.8)) return new Vec3(w.x, w.y, w.z);
+            }
         }
         return null;
     }

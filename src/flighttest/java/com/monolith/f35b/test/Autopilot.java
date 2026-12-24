@@ -2086,7 +2086,7 @@ public class Autopilot implements ClientModInitializer {
         });
         each("walk seats", () -> {                                                             // a passenger leaves his seat in the air and takes it again
             sweep(); cmd("gamemode creative @a"); int j = put("il76", 80000.5, 160, -300, NORTH, new V3(0, 0, -120)); server(l -> { var pl = l.players().get(0); pl.teleportTo(80000.5, 160, -300); return 0; }); waitTicks(4);
-            server(l -> { var z = net.minecraft.world.entity.EntityType.VILLAGER.create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND); var e = l.getEntity(j); z.setPos(e.position()); l.addFreshEntity(z); z.startRiding(e); l.players().get(0).startRiding(e); return 0; }); waitTicks(20); cmd("gamemode survival @a");
+            server(l -> { var z = net.minecraft.world.entity.EntityType.VILLAGER.create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND); var e = l.getEntity(j); z.setPos(e.position()); l.addFreshEntity(z); boolean k = z.startRiding(e, true, true); l.players().get(0).startRiding(e); say("riders " + k + " " + e.getPassengers()); return 0; }); waitTicks(20); cmd("gamemode survival @a");
             say("second seat " + p3(me(j)) + " " + get(m -> m.player.isPassenger())); hold(o -> o.keyShift); waitTicks(14); release(o -> o.keyShift); waitTicks(8); V3 a = me(j); check(!get(m -> m.player.isPassenger()) && Math.abs(a.y + 2.26) < 0.4 && a.z > -13, "from the seat into the hold in flight " + p3(a)); shot("walk_8b_left");
             face(180, 0); waitTicks(4); say("looks forward " + text(j)); press(o -> o.keyUse); waitTicks(12); check(get(m -> m.player.isPassenger()), "and back into the seat");
             sweep();
@@ -2111,9 +2111,9 @@ public class Autopilot implements ClientModInitializer {
         each("walk ship", () -> {
             cmd("gamemode creative @a"); cmd("tp @a 83030 -60 0.5 90 0"); waitTicks(160); sweep(); int s = put("zubr", 83000.5, -59.9, 0, NORTH, V3.ZERO); waitTicks(60); cmd("gamemode survival @a"); at(83016, -59.9, 6, 83000, -58, 6); run(m -> m.player.getAbilities().flying = false); step(90, 0, 60); say("at the skirt " + p3(me(s)) + " " + text(s)); shot("walk_13_ship");
             check(offer() == com.monolith.f35b.entity.Doors.LADDER, "a ladder"); press(o -> o.keyUse); waitTicks(20); V3 d = me(s); check(d.y > 2.5 && get(m -> m.player.onGround()), "on deck " + p3(d)); shot("walk_14_deck");
-            cmd("tp @a 83000.5 -60 -33 0 -15"); waitTicks(5); say("before the bow " + text(s)); hold(o -> o.keyUp); waitTicks(20); release(o -> o.keyUp); waitTicks(3); say("at the bow " + p3(me(s)) + " " + text(s)); press(o -> o.keyUse); waitTicks(5); cmd("tp @a 83000.5 -60 -40 0 0"); waitTicks(80); shot("walk_15_ramp");
+            cmd("gamemode survival @a"); cmd("tp @a 83000.5 -60 -33 0 -15"); waitTicks(5); say("before the bow " + text(s)); hold(o -> o.keyUp); waitTicks(20); release(o -> o.keyUp); waitTicks(3); say("at the bow " + p3(me(s)) + " " + text(s)); press(o -> o.keyUse); waitTicks(5); cmd("tp @a 83000.5 -60 -40 0 0"); waitTicks(80); shot("walk_15_ramp");
             step(0, 0, 120); V3 h = me(s); check(Math.abs(h.y - 3.22) < 0.5 && h.z > -20, "walked into the landing deck " + p3(h)); shot("walk_16_inside");
-            server(l -> l.players().get(0).startRiding(l.getEntity(s))); waitTicks(20); getOut(); V3 q = me(s); check(q.y > 3 && get(m -> m.player.onGround()), "from the bridge onto the deck " + p3(q)); shot("walk_17_bridge");
+            server(l -> l.players().get(0).startRiding(l.getEntity(s))); waitTicks(20); getOut(); V3 q = me(s); check(q.y > 3 && q.y < 4 && get(m -> m.player.onGround()), "from the bridge onto the deck " + p3(q)); shot("walk_17_bridge");
             long t0 = System.nanoTime(); run(m -> { for (int i = 0; i < 500; i++) com.monolith.f35b.entity.Matter.settle(m.level); }); say(String.format(Locale.ROOT, "one tick of poses %.3f ms", (System.nanoTime() - t0) / 5e8));
         });
         cmd("gamemode creative @a");
