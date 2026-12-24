@@ -1738,7 +1738,7 @@ public class Autopilot implements ClientModInitializer {
         run(m -> { for (var w : m.screen.children()) if (w instanceof net.minecraft.client.gui.components.AbstractButton b && b.getMessage().equals(Component.translatable("menu.returnToMenu"))) { b.onPress(new KeyEvent(257, 0, 0)); return; } throw new IllegalStateException("no way out"); });
         until("left the world", 60, m -> m.level == null && m.screen != null); waitTicks(40); expect("home after leaving", get(m -> m.screen instanceof com.monolith.f35b.client.menu.HomeScreen)); shot("civil_left");
         run(m -> m.createWorldOpenFlows().openWorld(new java.io.File(m.gameDirectory, "saves").list()[0], () -> { }));
-        until("world again", 120, m -> m.level != null && m.player != null && m.screen == null); waitTicks(100);
+        until("world again", 120, m -> { if (m.screen instanceof net.minecraft.client.gui.screens.BackupConfirmScreen) for (var w : m.screen.children()) if (w instanceof Button q && q.getMessage().equals(Component.translatable("selectWorld.backupJoinSkipButton"))) { q.onPress(new KeyEvent(257, 0, 0)); break; } return m.level != null && m.player != null && m.screen == null; }); waitTicks(100);
         say("back in the world " + flock() + pockets());
     }
     private String pockets() { return get(m -> { var b = new StringBuilder(" pockets:"); for (int i = 0; i < 36; i++) if (!m.player.getInventory().getItem(i).isEmpty()) b.append(' ').append(m.player.getInventory().getItem(i)); return b.toString(); }); }
