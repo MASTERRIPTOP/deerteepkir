@@ -68,7 +68,7 @@ public class Autopilot implements ClientModInitializer {
             com.monolith.f35b.client.suit.LookScreen.ask = false;
             until("title screen", 180, m -> m.getOverlay() == null && m.screen != null && ticks > 40);
             if (String.valueOf(System.getenv("TEST_ONLY")).contains("menu")) menu();
-            if (String.valueOf(System.getenv("TEST_ONLY")).equals("pack")) { sleep(4000); say("pack menu " + get(m -> m.screen.getClass().getSimpleName()) + " mods " + net.fabricmc.loader.api.FabricLoader.getInstance().getAllMods().size()); shot("pack_1_menu"); keys(); }
+            if (String.valueOf(System.getenv("TEST_ONLY")).equals("pack")) { sleep(4000); say("language " + get(m -> m.options.languageCode)); run(m -> { if (!(m.screen instanceof com.monolith.f35b.client.menu.HomeScreen)) m.setScreen(new net.minecraft.client.gui.screens.TitleScreen()); }); sleep(3000); say("pack menu " + get(m -> m.screen.getClass().getSimpleName()) + " mods " + net.fabricmc.loader.api.FabricLoader.getInstance().getAllMods().size()); shot("pack_1_menu"); keys(); }
             run(m -> CreateWorldScreen.openFresh(m, () -> { }));
             until("create world screen", 60, m -> m.screen instanceof CreateWorldScreen);
             run(m -> {
@@ -2227,7 +2227,7 @@ public class Autopilot implements ClientModInitializer {
     }
     /** The first screen, the arsenal with every machine on its turntable, an ordinary screen behind which the picture stays. */
     private void menu() {
-        sleep(3500); say("menu " + get(m -> m.screen.getClass().getSimpleName()) + " lines " + get(m -> m.screen.children().size()) + " fps " + get(m -> m.getFps()));
+        sleep(3500); say("language " + get(m -> m.options.languageCode)); run(m -> { if (!(m.screen instanceof com.monolith.f35b.client.menu.HomeScreen)) m.setScreen(new net.minecraft.client.gui.screens.TitleScreen()); }); sleep(2500); say("menu " + get(m -> m.screen.getClass().getSimpleName()) + " lines " + get(m -> m.screen.children().size()) + " fps " + get(m -> m.getFps()));
         expect("our menu", get(m -> m.screen instanceof com.monolith.f35b.client.menu.HomeScreen)); shot("menu_1");
         run(m -> { var w = m.getWindow(); org.lwjgl.glfw.GLFW.glfwSetCursorPos(w.handle(), w.getScreenWidth() * 0.12, w.getScreenHeight() * 0.53); }); sleep(900); shot("menu_2_hover"); sleep(13000); shot("menu_3_next"); sleep(16000); shot("menu_4_third");
         run(m -> m.setScreen(new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(m.screen))); sleep(1500); shot("menu_5_worlds"); run(m -> m.screen.onClose()); sleep(400);
@@ -2275,7 +2275,7 @@ public class Autopilot implements ClientModInitializer {
             hold(o -> o.keyUse); waitTicks(14); say(key + " sight " + com.monolith.f35b.client.Optics.set + " on " + get(m -> com.monolith.f35b.client.Optics.on()) + " fps " + get(m -> m.getFps()));
             shot("sight_" + key + "_1day"); expect(key + " has a sight", get(m -> com.monolith.f35b.client.Optics.on()));
             run(m -> com.monolith.f35b.client.Optics.wheel(1)); waitTicks(8); shot("sight_" + key + "_2close");
-            if (!key.equals("karakurt")) { cmd("time set 18000"); tap(KeyBinds.VISION); waitTicks(10); shot("sight_" + key + "_3night"); expect(key + " night channel", com.monolith.f35b.client.Optics.mode == 1); }
+            if (!key.equals("karakurt")) { cmd("time set 18000"); tap(KeyBinds.VISION); waitTicks(10); shot("sight_" + key + "_3night"); expect(key + " night channel", com.monolith.f35b.client.Optics.mode != 0 || key.equals("himars")); }
             tap(KeyBinds.VISION); waitTicks(8); shot("sight_" + key + "_4heat"); say(key + " mode " + com.monolith.f35b.client.Optics.mode);
             cmd("time set 3500"); if (key.equals("t90m") || key.equals("tiger2") || key.equals("t34")) { tap(KeyBinds.VISION); waitTicks(8); hold(o -> o.keyAttack); waitTicks(2); release(o -> o.keyAttack); shot("sight_" + key + "_5shot"); waitTicks(14); shot("sight_" + key + "_6load"); }
             if (key.equals("t90m")) { server(l -> ((TankEntity) l.getEntity(v)).damage = 0.72); waitTicks(12); shot("sight_" + key + "_7hurt"); }

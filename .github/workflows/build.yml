@@ -72,7 +72,7 @@ jobs:
       - name: Play it
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 >/dev/null
-          printf 'lang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:8\nsimulationDistance:5\nmaxFps:60\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\n' > build/flighttest/options.txt
+          printf 'version:4671\nlang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:8\nsimulationDistance:5\nmaxFps:60\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\n' > build/flighttest/options.txt
           export ALSOFT_DRIVERS=null
           xvfb-run -a -s "-screen 0 1280x720x24" timeout 4200 gradle flyReleaseJar > game.log 2>&1 || true
           grep -a JETTEST game.log || tail -80 game.log
@@ -98,7 +98,7 @@ jobs:
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 >/dev/null
           mkdir -p build/flighttest/mods
-          printf 'lang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:12\nsimulationDistance:6\nmaxFps:60\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\n' > build/flighttest/options.txt
+          printf 'version:4671\nlang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:12\nsimulationDistance:6\nmaxFps:60\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\n' > build/flighttest/options.txt
           export ALSOFT_DRIVERS=null
           for i in 1 2 3; do xvfb-run -a -s "-screen 0 1280x720x24" timeout 6600 gradle flyReleaseJar > game.log 2>&1 || true; grep -aq JETTEST game.log && break; grep -aq "timed out\|Could not GET" game.log || break; sleep 25; done
           grep -a JETTEST game.log || tail -40 game.log; grep -aq 'JETTEST ALL DONE' game.log

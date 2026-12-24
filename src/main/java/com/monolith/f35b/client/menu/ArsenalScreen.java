@@ -5,7 +5,6 @@ import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.gui.screens.Screen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
-import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -52,9 +51,6 @@ public final class ArsenalScreen extends Screen {
         if (!grab && System.nanoTime() - idle > 1_500_000_000L) turn += (0.012f - turn) * 0.05f; else if (!grab) turn *= 0.94f;
         if (!grab) yaw += turn * dt * 1.6f;
         if (e != null) {
-            // the shadow under it, then the machine itself
-            Menu.begin(g); float cx = wide() / 2; g.pose().pushMatrix(); g.pose().translate(cx, 590); g.pose().scale(4.6f, 0.95f);
-            g.blit(RenderPipelines.GUI_TEXTURED, MonolithF35B.id("textures/gui/optic/glow.png"), -64, -64, 0f, 0f, 128, 128, 128, 128, 128, 128, 0xB0000000); g.pose().popMatrix(); Menu.end(g);
             g.nextStratum();
             g.guiRenderState.submitPicturesInPictureState(new Showcase.Shown(e, yaw + (1 - in) * 1.4f, zoom * (0.9f + 0.1f * in), t, width, height));
         }
@@ -75,7 +71,7 @@ public final class ArsenalScreen extends Screen {
             float y = TOP + (i - scroll) * ROW; if (y < TOP - 8 || y > TOP + (n - 1) * ROW + 8) continue;
             Catalog.Entry c = l.get(i); boolean on = c == e, over = ux > 30 && ux < 340 && uy > y && uy < y + ROW;
             if (on) { g.fill(44, (int) y + 5, 48, (int) y + ROW - 5, Menu.AMBER); }
-            Component name = c.name(); float k = Math.min(1, 270 / Math.max(1, font.width(name.copy().withStyle(s -> s.withFont(com.monolith.f35b.client.Optics.UI))) * 24 / 16f));
+            Component name = c.brief(); float k = Math.min(1, 270 / Math.max(1, font.width(name.copy().withStyle(s -> s.withFont(com.monolith.f35b.client.Optics.UI))) * 24 / 16f));
             Menu.text(g, name, 24 * k, on ? 62 : over ? 56 : 48, y + 28, 0, on ? Menu.WHITE : over ? 0xFFFFC87A : 0xFFBDB9AF);
         }
         if (l.size() > n) { int all = n * ROW, len = all * n / l.size(), y = TOP + (int) ((all - len) * scroll / (l.size() - n)); g.fill(24, TOP, 26, TOP + all, 0x30FFFFFF); g.fill(23, y, 27, y + len, Menu.AMBER); }

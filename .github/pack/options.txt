@@ -1,3 +1,4 @@
+version:4671
 lang:ru_ru
 darkMojangStudiosBackground:true
 onboardAccessibility:false

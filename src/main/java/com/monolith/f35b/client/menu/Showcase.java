@@ -14,6 +14,8 @@ import net.minecraft.client.gui.render.pip.PictureInPictureRenderer;
 import net.minecraft.client.gui.render.state.pip.PictureInPictureRenderState;
 import net.minecraft.client.renderer.CachedPerspectiveProjectionMatrixBuffer;
 import net.minecraft.client.renderer.MultiBufferSource;
+import net.minecraft.client.renderer.rendertype.RenderTypes;
+import net.minecraft.client.renderer.texture.OverlayTexture;
 import net.minecraft.client.renderer.entity.state.EntityRenderState;
 import net.minecraft.client.renderer.state.CameraRenderState;
 import com.mojang.blaze3d.platform.Lighting;
@@ -38,7 +40,7 @@ public final class Showcase extends PictureInPictureRenderer<Showcase.Shown> {
         @Override public float scale() { return 1; }
     }
     /** The camera of the picture: height, distance, the point it looks at, field of view. */
-    private static final float CY = 2.9f, CZ = 15.5f, TY = 1.55f, TZ = -4, FOV = 40, FLOOR = 0.26f, ROOM = 11.6f, TALL = 5.6f;
+    private static final float CY = 2.9f, CZ = 15.5f, TY = 1.55f, TZ = -4, FOV = 40, FLOOR = 0.26f, ROOM = 12.6f, TALL = 5.6f;
     private final CachedPerspectiveProjectionMatrixBuffer lens = new CachedPerspectiveProjectionMatrixBuffer("monolith arsenal", 0.5f, 120f);
     private static final Map<String, EntityRenderState> STILL = new HashMap<>();
     private static final java.util.Set<String> BAD = new java.util.HashSet<>();
@@ -72,6 +74,11 @@ public final class Showcase extends PictureInPictureRenderer<Showcase.Shown> {
             ps.scale(k, k, k);
             ps.translate(-(b[0] + b[3]) / 2, -b[1], -(b[2] + b[5]) / 2);
             var features = mc.gameRenderer.getFeatureRenderDispatcher();
+            float hx = (b[3] - b[0]) * 0.62f, hz = (b[5] - b[2]) * 0.60f, mx = (b[0] + b[3]) / 2, mz = (b[2] + b[5]) / 2, fy = b[1] + (s.what.group.equals("drone") ? -0.9f / k : 0) + 0.01f / k, dark = s.what.group.equals("drone") ? 0.35f : 0.8f;
+            features.getSubmitNodeStorage().submitCustomGeometry(ps, RenderTypes.entityTranslucent(Menu.pic("shadow")), (po, buf) -> {      // what the lamps cannot reach under it
+                float[][] q = {{-1, -1, 0, 0}, {-1, 1, 0, 1}, {1, 1, 1, 1}, {1, -1, 1, 0}};
+                for (float[] v : q) buf.addVertex(po, mx + v[0] * hx, fy, mz + v[1] * hz).setColor(0f, 0f, 0f, dark).setUv(v[2], v[3]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(po, 0f, 1f, 0f);
+            });
             CameraRenderState cam = new CameraRenderState();
             mc.getEntityRenderDispatcher().submit(e, cam, 0.0, 0.0, 0.0, ps, features.getSubmitNodeStorage());
             features.renderAllFeatures();
@@ -104,7 +111,7 @@ public final class Showcase extends PictureInPictureRenderer<Showcase.Shown> {
         } else if (s instanceof TruckRenderer.TruckRenderState t) { t.live = live; t.eye = 1; t.crewed = true; t.v[TruckEntity.AMMO] = 6;
         } else if (s instanceof ShipRenderer.State t) { t.spec = Ship.of(c.id);
         } else if (s instanceof LunRenderer.State t) { t.live = live;
-        } else if (s instanceof PickupRenderer.State t) { t.live = live; t.spec = find(Pickup.class, Pickup.Spec.class, c.id);
+        } else if (s instanceof PickupRenderer.State t) { t.live = live; t.spec = c.id.equals("v9") || c.id.equals("shakal") || c.id.equals("shershen") || c.id.equals("angel") ? find(Pickup.class, Pickup.Spec.class, c.id) : find(Convoy.class, Pickup.Spec.class, c.id);
         } else if (s instanceof DroneRenderer.State t) { t.id = c.id; t.spec = find(DroneModel.class, DroneModel.Spec.class, c.id); t.arms = t.spec.arms(); t.wheels = true; }
         return s;
     }

@@ -31,6 +31,8 @@ public final class Catalog {
             for (var a : o.getAsJsonArray("arms")) arms.add(new Arm(a.getAsJsonArray().get(0).getAsString(), a.getAsJsonArray().get(1).getAsInt()));
         }
         public Component name() { return Component.translatable("entity.monolith_f35b." + id); }
+        /** In the list the family name goes without saying. */
+        Component brief() { return Component.literal(name().getString().replaceFirst("^(МОНОЛИТ|MONOLITH) ", "").replaceFirst(",.*$", "")); }
         boolean moves() { return group.equals("heli") || group.equals("drone"); }
     }
     private static List<Entry> all;
