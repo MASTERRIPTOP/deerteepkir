@@ -382,7 +382,7 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy {
 
     /** Fences, leaves and living trees give way; built walls do not. */
     private boolean crushable(BlockPos p, BlockState s) {
-        if (s.is(BlockTags.LEAVES) || s.is(BlockTags.FENCES) || s.is(BlockTags.FENCE_GATES)) return true;
+        if (s.is(com.monolith.f35b.block.Army.CRUSH) || s.is(BlockTags.LEAVES) || s.is(BlockTags.FENCES) || s.is(BlockTags.FENCE_GATES)) return true;
         if (!s.is(BlockTags.LOGS)) return false;
         BlockPos.MutableBlockPos u = new BlockPos.MutableBlockPos();
         for (int i = 1; i < 12; i++) {

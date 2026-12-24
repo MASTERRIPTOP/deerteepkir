@@ -352,5 +352,11 @@
     "sounds": [
       "monolith_f35b:factory_done"
     ]
+  },
+  "air_siren": {
+    "subtitle": "subtitles.monolith_f35b.air_siren",
+    "sounds": [
+      "monolith_f35b:air_siren"
+    ]
   }
 }
