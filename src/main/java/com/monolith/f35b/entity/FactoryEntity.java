@@ -213,8 +213,7 @@ public class FactoryEntity extends Entity {
             float[] t = tip(d, clock, top());
             Vec3 v = out(t[0], t[1], t[2]);
             for (int i = 0; i < 2; i++) level().addParticle(ParticleTypes.ELECTRIC_SPARK, v.x, v.y, v.z, random.nextGaussian() * 0.12, 0.05 + random.nextFloat() * 0.12, random.nextGaussian() * 0.12);
-            if (random.nextInt(4) == 0) level().addParticle(ParticleTypes.SMOKE, v.x, v.y, v.z, 0, 0.03, 0);
-            if (random.nextInt(9) == 0) level().addParticle(ParticleTypes.LAVA, v.x, v.y, v.z, 0, 0, 0);
+            if (random.nextInt(24) == 0) level().addParticle(ParticleTypes.WHITE_SMOKE, v.x, v.y, v.z, 0, 0.02, 0);
         }
     }
     /** The renderer knows how tall the thing on the table stands; the torches follow the edge of what is ready. */

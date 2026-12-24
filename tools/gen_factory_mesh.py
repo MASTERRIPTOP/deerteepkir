@@ -19,8 +19,9 @@ def shop():
         beam(B,(sx*X,T,-Z),(sx*X,T,Z))
         [(cyl(B,(sx*X,T-.55,sz*Z),(sx*X,T-.04,sz*(Z-.5)),.03,"frame",8),cyl(B,(sx*X,T-.55,sz*Z),(sx*(X-.5),T-.04,sz*Z),.03,"frame",8)) for sz in (-1,1)]
     for sz in (-1,1): beam(B,(-X,T,sz*Z),(X,T,sz*Z)); box(B,(0,T-.10,sz*1.30),(X-.08,.045,.035),"steel",bev=.008)
-    box(B,(0,T+.02,Z+.11),(1.05,.15,.03),"sign",bev=.01)
-    for s in np.linspace(-1.6,1.6,5): box(B,(s,T-.03,-Z+.24),(.30,.018,.05),"light")
+    G=part("glow"); box(G,(0,T+.02,Z+.11),(1.05,.15,.03),"sign",bev=.01)
+    for s in np.linspace(-1.6,1.6,5): box(G,(s,T-.03,-Z+.24),(.30,.018,.05),"light")
+    part(B)
     # the wall behind: cabinets, pipes, vents
     for i,(x,w,h) in enumerate(((-1.55,.42,1.9),(-.66,.40,2.2),(.20,.40,2.2),(1.04,.38,1.7),(1.72,.24,2.05))):
         box(B,(x,.14+h/2,-1.36),(w-.012,h/2,.17),"cab",bev=.02); box(B,(x+w*.72,.14+h*.52,-1.18),(.012,.07,.012),"dark")

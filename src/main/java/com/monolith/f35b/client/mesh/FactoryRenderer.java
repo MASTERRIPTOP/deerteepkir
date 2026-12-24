@@ -144,6 +144,7 @@ public class FactoryRenderer extends EntityRenderer<FactoryEntity, FactoryRender
         s.done = Mth.lerp(pt, e.prevDone, e.done);
         s.picture = false;
         fill(s, e.shown, new Vector3f((float) e.getX(), (float) e.getY() + 0.4f, (float) e.getZ()), pt);
+        s.lightCoords = Math.max(s.lightCoords & 0xFFFF, 13 << 4) | s.lightCoords & 0xFFFF0000;      // the lamps under the roof are on
         if (s.inner != null) s.inner.lightCoords = s.lightCoords;
         if (s.box != null) e.height = s.box.tall() * scale(s.box);
     }
@@ -163,6 +164,7 @@ public class FactoryRenderer extends EntityRenderer<FactoryEntity, FactoryRender
         int light = s.lightCoords;
         part(m, "body", ps, rt, out, light);
         part(m, "screen", ps, rt, out, 0xF000F0);
+        part(m, "glow", ps, rt, out, 0xF000F0);
         part(m, "lamp", ps, rt, out, s.busy > 0.3f && ((int) (s.ageInTicks / 8) & 1) == 0 ? 0xF000F0 : light);
         // the crane runs to and fro over the table
         float run = (float) Math.sin(s.clock * 0.55f) * 1.1f * s.busy, drop = (float) (0.5 + 0.5 * Math.sin(s.clock * 0.9f)) * 0.12f * s.busy;

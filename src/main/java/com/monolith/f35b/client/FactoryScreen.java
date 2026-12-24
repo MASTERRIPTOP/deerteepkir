@@ -218,10 +218,11 @@ public class FactoryScreen extends Screen {
         else if (plan.ok()) cut(g, px, ly, t("ready"), GREEN, pw);
         else {                                                                                  // what to go and dig
             int x = px;
+            if (i <= 6) ly -= 17;                                                               // room for two lines
             text(g, x, ly, t("need"), RED); x += font.width(t("need")) + 3;
             for (var e : plan.missing().entrySet()) {
                 String k = String.valueOf(e.getValue());
-                if (x + 18 + font.width(k) > px + pw) break;
+                if (x + 18 + font.width(k) > px + pw) { if (ly + 17 > top + h - 31) { text(g, px + pw - 6, ly, Component.literal("…"), RED); break; } ly += 17; x = px; }
                 g.renderItem(stack(e.getKey()), x, ly - 5); text(g, x + 17, ly, Component.literal(k), RED);
                 if (mx >= x && mx < x + 18 + font.width(k) && my >= ly - 5 && my < ly + 11) tip = stack(e.getKey()).getHoverName();
                 x += 21 + font.width(k);
@@ -261,5 +262,5 @@ public class FactoryScreen extends Screen {
 
     @Override public boolean mouseScrolled(double x, double y, double a, double v) { scroll -= (int) Math.signum(v); return true; }
     @Override public boolean isPauseScreen() { return false; }
-    @Override public void renderBackground(GuiGraphics g, int mx, int my, float pt) { g.fill(0, 0, width, height, 0xB0060A0A); }
+    @Override public void renderBackground(GuiGraphics g, int mx, int my, float pt) { g.fill(0, 0, width, height, 0xE4070C0C); }
 }
