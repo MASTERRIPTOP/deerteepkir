@@ -1,5 +1,6 @@
 package com.monolith.f35b.suit;
 
+import com.monolith.f35b.entity.GarrisonEntity;
 import com.monolith.f35b.net.ModNetwork;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -34,7 +35,7 @@ public final class Staff {
     /** Takes the picture off and allows no other until the bar is lifted. */
     public static void bar(ServerPlayer who, boolean on) {
         who.setAttached(Look.BARRED, on ? true : null);
-        if (on) who.removeAttached(Look.CHEVRON);
+        if (on) { who.removeAttached(Look.CHEVRON); noFlag(who); }
         who.displayClientMessage(t(on ? "chevron_barred" : "chevron_allowed"), true);
     }
 
@@ -53,13 +54,28 @@ public final class Staff {
         ServerPlayNetworking.send(to, new ModNetwork.Roster(l.size() > 500 ? l.subList(0, 500) : l));
     }
 
-    /** A new picture, or none. Only the exact size is taken, and not more often than every two seconds. */
-    public static void sew(ServerPlayer p, byte[] picture) {
-        if (picture.length == 0) { p.removeAttached(Look.CHEVRON); return; }
-        if (picture.length != Look.BYTES) return;
+    public static final int CHEVRON = 0, FLAG = 1, BASE = 2;
+    /** A new picture, or none: for the sleeve, as the own flag, or as the flag of a base. Only the exact size is taken, and not more often than every two seconds. */
+    public static void sew(ServerPlayer p, int what, int base, byte[] picture) {
+        GarrisonEntity g = what == BASE && p.level().getEntity(base) instanceof GarrisonEntity e && e.ownedBy(p) && e.distanceToSqr(p) < 24 * 24 ? e : null;
+        if (what < CHEVRON || what > BASE || what == BASE && g == null) return;
+        if (picture.length == 0) { if (what == CHEVRON) p.removeAttached(Look.CHEVRON); else if (what == FLAG) noFlag(p); else g.paint(null); return; }
+        if (picture.length != (what == CHEVRON ? Look.BYTES : Look.FLAG_BYTES)) return;
         if (p.getAttachedOrElse(Look.BARRED, false)) { p.displayClientMessage(t("chevron_barred"), true); return; }
         long now = System.currentTimeMillis(); if (now - SEWN.getOrDefault(p, 0L) < 2000) { p.displayClientMessage(t("chevron_wait"), true); return; }
-        SEWN.put(p, now); p.setAttached(Look.CHEVRON, picture);
+        SEWN.put(p, now);
+        if (what == CHEVRON) p.setAttached(Look.CHEVRON, picture); else if (what == FLAG) flag(p, picture); else g.paint(picture);
+    }
+    /** The own flag only for those who have one. */
+    public static void look(ServerPlayer p, Look l) { p.setAttached(Look.TYPE, l.flag().equals(Look.CUSTOM) && !p.hasAttached(Look.BANNER) ? l.flag("") : l); }
+    private static void flag(ServerPlayer p, byte[] picture) { p.setAttached(Look.BANNER, picture); p.setAttached(Look.TYPE, p.getAttachedOrElse(Look.TYPE, Look.PLAIN).flag(Look.CUSTOM)); }
+    private static void noFlag(ServerPlayer p) { p.removeAttached(Look.BANNER); Look l = p.getAttached(Look.TYPE); if (l != null && l.flag().equals(Look.CUSTOM)) p.setAttached(Look.TYPE, l.flag("")); }
+    /** Takes the flag of a base for his own. */
+    public static void join(ServerPlayer p, GarrisonEntity g) {
+        String f = g.flag(); if (f.isEmpty()) return;
+        byte[] b = g.getAttached(Look.BANNER);
+        if (f.equals(Look.CUSTOM)) { if (b == null || p.getAttachedOrElse(Look.BARRED, false)) return; flag(p, b); } else p.setAttached(Look.TYPE, p.getAttachedOrElse(Look.TYPE, Look.PLAIN).flag(f));
+        p.displayClientMessage(t("joined"), true);
     }
 
     static void init() {
@@ -72,14 +88,16 @@ public final class Staff {
                     return all.size();
                 }))))
                 .then(Commands.literal("look").then(Commands.argument("who", EntityArgument.player())
-                        .then(Commands.literal("flag").then(Commands.argument("flag", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(Look.FLAGS.stream(), java.util.stream.Stream.of(Look.NONE, "own")), b)).executes(c -> look(c, "flag"))))
+                        .then(Commands.literal("flag").then(Commands.argument("flag", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(java.util.stream.Stream.concat(Look.FLAGS.stream(), java.util.stream.Stream.of(Look.NONE, Look.CUSTOM, "own")), b)).executes(c -> look(c, "flag"))))
                         .then(Commands.literal("camo").then(Commands.argument("camo", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(Look.CAMOS.stream().map(x -> x.isEmpty() ? "own" : x), b)).executes(c -> look(c, "camo"))))
                         .then(Commands.literal("band").then(Commands.argument("band", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(BANDS, b)).executes(c -> look(c, "band"))))))
                 .then(Commands.literal("info").then(Commands.argument("who", EntityArgument.player()).executes(c -> {
                     ServerPlayer p = EntityArgument.getPlayer(c, "who"); Look l = p.getAttachedOrElse(Look.TYPE, Look.PLAIN);
-                    String o = "{\"name\":\"" + p.getGameProfile().name() + "\",\"rank\":\"" + NAMES.get(Look.rank(p)) + "\",\"flag\":\"" + (l.flag().isEmpty() ? "own" : l.flag()) + "\",\"camo\":\"" + (l.camo().isEmpty() ? "own" : l.camo()) + "\",\"band\":\"" + BANDS.get(l.band()) + "\",\"chevron\":" + p.hasAttached(Look.CHEVRON) + ",\"barred\":" + p.getAttachedOrElse(Look.BARRED, false) + "}";
+                    String o = "{\"name\":\"" + p.getGameProfile().name() + "\",\"rank\":\"" + NAMES.get(Look.rank(p)) + "\",\"flag\":\"" + (l.flag().isEmpty() ? "own" : l.flag()) + "\",\"camo\":\"" + (l.camo().isEmpty() ? "own" : l.camo()) + "\",\"band\":\"" + BANDS.get(l.band()) + "\",\"chevron\":" + p.hasAttached(Look.CHEVRON) + ",\"own_flag\":" + p.hasAttached(Look.BANNER) + ",\"barred\":" + p.getAttachedOrElse(Look.BARRED, false) + "}";
                     c.getSource().sendSuccess(() -> Component.literal(o), false); return 1; })))
-                .then(Commands.literal("chevron").then(Commands.literal("file").then(Commands.argument("who", EntityArgument.player()).then(Commands.argument("name", StringArgumentType.word()).executes(c -> file(c, EntityArgument.getPlayer(c, "who"), StringArgumentType.getString(c, "name"))))))
+                .then(Commands.literal("flag").then(Commands.literal("file").then(Commands.argument("who", EntityArgument.player()).then(Commands.argument("name", StringArgumentType.word()).executes(c -> file(c, EntityArgument.getPlayer(c, "who"), StringArgumentType.getString(c, "name"), true)))))
+                        .then(Commands.literal("remove").then(Commands.argument("who", EntityArgument.player()).executes(c -> { noFlag(EntityArgument.getPlayer(c, "who")); c.getSource().sendSuccess(() -> Component.literal("ok"), false); return 1; }))))
+                .then(Commands.literal("chevron").then(Commands.literal("file").then(Commands.argument("who", EntityArgument.player()).then(Commands.argument("name", StringArgumentType.word()).executes(c -> file(c, EntityArgument.getPlayer(c, "who"), StringArgumentType.getString(c, "name"), false)))))
                         .then(Commands.literal("remove").then(Commands.argument("who", EntityArgument.player()).executes(c -> { EntityArgument.getPlayer(c, "who").removeAttached(Look.CHEVRON); c.getSource().sendSuccess(() -> Component.literal("ok"), false); return 1; })))
                         .then(Commands.literal("forbid").then(Commands.argument("who", EntityArgument.player()).executes(c -> { bar(EntityArgument.getPlayer(c, "who"), true); return 1; })))
                         .then(Commands.literal("allow").then(Commands.argument("who", EntityArgument.player()).executes(c -> { bar(EntityArgument.getPlayer(c, "who"), false); return 1; }))))));
@@ -87,19 +105,19 @@ public final class Staff {
     public static final List<String> BANDS = List.of("none", "white", "red", "blue", "yellow", "green", "orange");
     private static int look(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c, String what) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
         ServerPlayer p = EntityArgument.getPlayer(c, "who"); String v = StringArgumentType.getString(c, what), x = v.equals("own") ? "" : v; Look l = p.getAttachedOrElse(Look.TYPE, Look.PLAIN);
-        boolean known = what.equals("flag") ? x.isEmpty() || x.equals(Look.NONE) || Look.FLAGS.contains(x) : what.equals("camo") ? Look.CAMOS.contains(x) : BANDS.contains(v);
+        boolean known = what.equals("flag") ? x.isEmpty() || x.equals(Look.NONE) || x.equals(Look.CUSTOM) && p.hasAttached(Look.BANNER) || Look.FLAGS.contains(x) : what.equals("camo") ? Look.CAMOS.contains(x) : BANDS.contains(v);
         if (!known) { c.getSource().sendFailure(Component.literal("unknown " + what)); return 0; }
         p.setAttached(Look.TYPE, what.equals("flag") ? l.flag(x) : what.equals("camo") ? l.camo(x) : l.band(BANDS.indexOf(v)));
         c.getSource().sendSuccess(() -> Component.literal("ok"), false); return 1;
     }
-    /** A picture laid into the folder of the server by a program beside it, a bot for one: monolith_chevrons/name.565, exactly 8192 bytes. */
-    private static int file(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c, ServerPlayer p, String name) {
+    /** A picture laid into the folder of the server by a program beside it, a bot for one: monolith_chevrons/name.565, exactly 8192 bytes for a chevron, 7680 (80 by 48) for a flag. */
+    private static int file(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c, ServerPlayer p, String name, boolean flag) {
         if (!name.matches("[A-Za-z0-9_-]{1,64}")) { c.getSource().sendFailure(Component.literal("bad name")); return 0; }
         if (p.getAttachedOrElse(Look.BARRED, false)) { c.getSource().sendFailure(Component.literal("barred")); return 0; }
         var at = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("monolith_chevrons").resolve(name + ".565");
         try {
-            if (!java.nio.file.Files.isRegularFile(at) || java.nio.file.Files.size(at) != Look.BYTES) { c.getSource().sendFailure(Component.literal("no such picture")); return 0; }
-            p.setAttached(Look.CHEVRON, java.nio.file.Files.readAllBytes(at));
+            if (!java.nio.file.Files.isRegularFile(at) || java.nio.file.Files.size(at) != (flag ? Look.FLAG_BYTES : Look.BYTES)) { c.getSource().sendFailure(Component.literal("no such picture")); return 0; }
+            byte[] b = java.nio.file.Files.readAllBytes(at); if (flag) flag(p, b); else p.setAttached(Look.CHEVRON, b);
         } catch (java.io.IOException e) { c.getSource().sendFailure(Component.literal("unreadable")); return 0; }
         c.getSource().sendSuccess(() -> Component.literal("ok"), false); return 1;
     }

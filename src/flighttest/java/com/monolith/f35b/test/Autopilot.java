@@ -298,10 +298,10 @@ public class Autopilot implements ClientModInitializer {
             run(m -> b.open(dir.resolve("smile.jpg"))); waitTicks(40); expect("photo loads", b.picture() != two); shot("chevron_4_photo"); web.stop(0);
         } catch (java.io.IOException e) { throw new RuntimeException(e); }
         run(m -> b.sew()); waitTicks(8); int photo = sewn(); expect("photo is sewn on", photo != one && photo != 0); shut();
-        run(m -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.monolith.f35b.net.ModNetwork.ChevronPick(new byte[7]))); waitTicks(4); expect("junk is refused", sewn() == photo);
+        run(m -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.monolith.f35b.net.ModNetwork.ChevronPick(0, 0, new byte[7]))); waitTicks(4); expect("junk is refused", sewn() == photo);
         both("chevron_5"); view(CameraType.THIRD_PERSON_FRONT); run(m -> m.player.setYRot(m.player.getYRot() + 48)); waitTicks(2); shot("chevron_6_side"); run(m -> m.player.setYRot(180)); view(CameraType.FIRST_PERSON);
         wear("obelisk", "obelisk"); view(CameraType.THIRD_PERSON_FRONT); run(m -> m.player.setYRot(m.player.getYRot() + 48)); waitTicks(2); shot("chevron_7_obelisk"); run(m -> m.player.setYRot(180)); view(CameraType.FIRST_PERSON);
-        cmd("army chevron forbid @p"); waitTicks(6); expect("the commander takes it off", sewn() == 0); waitTicks(40); run(m -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.monolith.f35b.net.ModNetwork.ChevronPick(com.monolith.f35b.client.suit.Chevrons.pack(b.picture())))); waitTicks(5); expect("and allows no other", sewn() == 0); cmd("army chevron allow @p"); waitTicks(4);
+        cmd("army chevron forbid @p"); waitTicks(6); expect("the commander takes it off", sewn() == 0); waitTicks(40); run(m -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.monolith.f35b.net.ModNetwork.ChevronPick(0, 0, com.monolith.f35b.client.suit.Chevrons.pack(b.picture())))); waitTicks(5); expect("and allows no other", sewn() == 0); cmd("army chevron allow @p"); waitTicks(4);
         try { java.nio.file.Files.write(com.monolith.f35b.client.suit.Chevrons.folder().resolve("bot_1.565"), com.monolith.f35b.client.suit.Chevrons.pack(b.picture())); } catch (java.io.IOException e) { throw new RuntimeException(e); }
         cmd("army chevron file @p ../bot_1"); cmd("army chevron file @p nothing"); waitTicks(3); expect("no picture, no chevron", sewn() == 0); cmd("army chevron file @p bot_1"); waitTicks(5); expect("a bot lays a picture down", sewn() == photo);
         cmd("army look @p flag pl"); cmd("army look @p camo night"); cmd("army look @p camo pinkish"); cmd("army look @p band orange"); waitTicks(5); String bot = seen(); say("staff bot " + bot); expect("a bot changes the look", bot.contains("flag=pl, camo=night, band=6")); cmd("army info @p"); cmd("army chevron remove @p"); waitTicks(4); expect("a bot takes it off", sewn() == 0);
@@ -315,11 +315,33 @@ public class Autopilot implements ClientModInitializer {
         cmd("tp @a 81000 -58 -36 180 8"); waitTicks(20); shot("men_1_owner"); at(81005, -58.6, -40, 81000, -58.5, -45); waitTicks(4); shot("men_2_near"); near("men_3_soldier");
         cmd("tp @a 81000 -60 -42 180 5"); run(m -> m.setScreen(new com.monolith.f35b.client.GarrisonScreen((com.monolith.f35b.entity.GarrisonEntity) m.level.getEntity(g)))); waitTicks(5); shot("men_4_menu"); shut();
         pickLook(new com.monolith.f35b.suit.Look("jp", "", 0, 7)); shut(); waitTicks(130); String c = dressed(); say("garrison after a new choice " + c); if (!c.contains("suit_cn Look[flag=jp") || c.contains("flag=kz")) { bad++; say("garrison KEEPS THE OLD FLAG"); }
-        srv(l -> { ((com.monolith.f35b.entity.GarrisonEntity) l.getEntity(g)).order(l.players().get(0), 0, true, 10, 10, true, ""); return 0; }); waitTicks(60); String h = dressed(); say("garrison hostile " + h); if (!h.contains("flag=none, camo=black")) { bad++; say("garrison RAIDERS WRONG"); }
+        srv(l -> { ((com.monolith.f35b.entity.GarrisonEntity) l.getEntity(g)).order(l.players().get(0), 0, true, 10, 10, true, "", ""); return 0; }); waitTicks(60); String h = dressed(); say("garrison hostile " + h); if (!h.contains("flag=none, camo=black")) { bad++; say("garrison RAIDERS WRONG"); }
         cmd("tp @a 81000 -58 -36 180 8"); waitTicks(10); shot("men_5_hostile"); near("men_6_raider");
-        srv(l -> { ((com.monolith.f35b.entity.GarrisonEntity) l.getEntity(g)).order(l.players().get(0), 0, false, 10, 10, true, "gb"); return 0; }); waitTicks(60); String e = dressed(); say("garrison of an army " + e); if (!e.contains("suit_gb Look[flag=gb")) { bad++; say("garrison ARMY WRONG"); } cmd("tp @a 81000 -58 -36 180 8"); waitTicks(10); shot("men_7_army"); near("men_8_british");
-        srv(l -> { ((com.monolith.f35b.entity.GarrisonEntity) l.getEntity(g)).order(l.players().get(0), 2, false, 10, 10, true, ""); return 0; }); cmd("kill @e[type=!player]"); cmd("tp @a 81000 -60 0 180 5"); waitTicks(30);
+        srv(l -> { ((com.monolith.f35b.entity.GarrisonEntity) l.getEntity(g)).order(l.players().get(0), 0, false, 10, 10, true, "gb", ""); return 0; }); waitTicks(60); String e = dressed(); say("garrison of an army " + e); if (!e.contains("suit_gb Look[flag=gb")) { bad++; say("garrison ARMY WRONG"); } cmd("tp @a 81000 -58 -36 180 8"); waitTicks(10); shot("men_7_army"); near("men_8_british");
+        srv(l -> { ((com.monolith.f35b.entity.GarrisonEntity) l.getEntity(g)).order(l.players().get(0), 2, false, 10, 10, true, "", ""); return 0; }); cmd("kill @e[type=!player]"); cmd("tp @a 81000 -60 0 180 5"); waitTicks(30);
         run(m -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.monolith.f35b.net.ModNetwork.LookPick(com.monolith.f35b.suit.Look.PLAIN))); cmd("army rank @p private"); waitTicks(5);
+    }
+    private int cloth(net.minecraft.world.entity.Entity e) { byte[] b = e.getAttached(com.monolith.f35b.suit.Look.BANNER); return b == null ? 0 : java.util.Arrays.hashCode(b); }
+    /** Own flags: of a player, of a base, and everybody under it. */
+    private void banners() {
+        pickLook(new com.monolith.f35b.suit.Look("kz", "", 0, 7)); shot("flag_1_choice"); shut(); waitTicks(40);
+        run(m -> m.setScreen(com.monolith.f35b.client.suit.ChevronScreen.flag(null, () -> { }))); waitTicks(4); var b = board();
+        run(m -> { for (int y = 0; y < 48; y++) for (int x = 0; x < 80; x += 4) if ((x / 16 + y / 16) % 2 == 0) b.dab(x, y); b.sew(); }); waitTicks(8); shot("flag_2_board"); shut();
+        int mine = srv(l -> cloth(l.players().get(0))); expect("own flag is sewn on", mine != 0 && seen().contains("flag=custom")); wear("ru", "ru"); both("flag_3_player"); run(m -> m.setScreen(new com.monolith.f35b.client.suit.LookScreen())); waitTicks(5); shot("flag_4_choice"); shut(); wear(null, null);
+        int g = srv(l -> com.monolith.f35b.entity.GarrisonEntity.place(l, new net.minecraft.core.BlockPos(81000, -60, -45), l.players().get(0), 0, false, 10, 10).getId()); waitTicks(70);
+        String a = dressed(); say("base of the owner " + a); expect("the base flies the flag of its owner", srv(l -> cloth(l.getEntity(g))) == mine && a.contains("flag=custom")); cmd("tp @a 81000 -58 -36 180 8"); waitTicks(20); shot("flag_5_base"); near("flag_6_man"); cmd("tp @a 81000 -60 -42 180 5"); waitTicks(20);
+        run(m -> m.setScreen(new com.monolith.f35b.client.GarrisonScreen((com.monolith.f35b.entity.GarrisonEntity) m.level.getEntity(g)))); waitTicks(5); shot("flag_7_menu");
+        run(m -> m.setScreen(com.monolith.f35b.client.suit.ChevronScreen.base(m.screen, g, null, () -> { }))); waitTicks(4); var c = board(); run(m -> c.open(com.monolith.f35b.client.suit.Chevrons.folder().resolve("smile.jpg"))); waitTicks(30); run(m -> c.sew()); waitTicks(8); shot("flag_8_draw"); run(m -> m.screen.onClose()); waitTicks(4); shot("flag_9_menu"); shut();
+        int its = srv(l -> cloth(l.getEntity(g))); expect("a base has a flag of its own", its != 0 && its != mine);
+        pickLook(new com.monolith.f35b.suit.Look("kz", "", 0, 7)); shut(); waitTicks(130); String d = dressed(); say("base of its own " + d); expect("which does not follow the owner", srv(l -> cloth(l.getEntity(g))) == its && d.contains("flag=custom") && !d.contains("flag=kz"));
+        srv(l -> { ((com.monolith.f35b.entity.GarrisonEntity) l.getEntity(g)).order(l.players().get(0), 0, false, 10, 10, true, "custom", "fr"); return 0; }); waitTicks(70); String e = dressed(); say("base in another cut " + e); expect("the cut is chosen apart", e.contains("suit_fr Look[flag=custom") && !e.contains("suit_ru")); cmd("tp @a 81000 -58 -36 180 8"); waitTicks(20); shot("flag_a_base"); near("flag_b_man");
+        cmd("tp @a 81000 -60 -43 180 5"); waitTicks(10); srv(l -> { var p = l.players().get(0); p.setShiftKeyDown(true); l.getEntity(g).interact(p, net.minecraft.world.InteractionHand.MAIN_HAND); p.setShiftKeyDown(false); return 0; }); waitTicks(5); expect("a guest takes the flag of the base", srv(l -> cloth(l.players().get(0))) == its && seen().contains("flag=custom"));
+        srv(l -> { ((com.monolith.f35b.entity.GarrisonEntity) l.getEntity(g)).order(l.players().get(0), 0, false, 10, 10, true, "br", ""); return 0; }); waitTicks(70); String f = dressed(); say("base of a country " + f); expect("a country flies over it", f.contains("suit_us Look[flag=br") && srv(l -> cloth(l.getEntity(g))) == 0); cmd("tp @a 81000 -58 -36 180 8"); waitTicks(20); shot("flag_c_country");
+        run(m -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.monolith.f35b.net.ModNetwork.ChevronPick(1, 0, new byte[0]))); waitTicks(5); expect("the own flag comes off", srv(l -> cloth(l.players().get(0))) == 0 && !seen().contains("custom"));
+        try { java.nio.file.Files.write(com.monolith.f35b.client.suit.Chevrons.folder().resolve("bot_2.565"), com.monolith.f35b.client.suit.Chevrons.pack(b.picture())); } catch (java.io.IOException x) { throw new RuntimeException(x); }
+        cmd("army flag file @p bot_1"); waitTicks(3); expect("a chevron is no flag", srv(l -> cloth(l.players().get(0))) == 0); cmd("army flag file @p bot_2"); waitTicks(4); expect("a bot hoists a flag", srv(l -> cloth(l.players().get(0))) == mine && seen().contains("custom")); cmd("army flag remove @p");
+        srv(l -> { ((com.monolith.f35b.entity.GarrisonEntity) l.getEntity(g)).order(l.players().get(0), 2, false, 10, 10, true, "", ""); return 0; }); cmd("kill @e[type=!player]"); cmd("tp @a 81000 -60 0 180 5"); waitTicks(30);
+        run(m -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.monolith.f35b.net.ModNetwork.LookPick(com.monolith.f35b.suit.Look.PLAIN))); waitTicks(5);
     }
     /** Face to face with one of them. */
     private void near(String n) {
@@ -350,7 +372,7 @@ public class Autopilot implements ClientModInitializer {
                 view(CameraType.THIRD_PERSON_FRONT); hold(o -> o.keyUp); hold(o -> o.keySprint); waitTicks(13); shot("worn_" + s[0] + "_run"); release(o -> o.keySprint); release(o -> o.keyUp); view(CameraType.THIRD_PERSON_BACK); waitTicks(12); shot("worn_" + s[0] + "_back");
             }
             for (String n : com.monolith.f35b.suit.Gear.NATIONS) { wear(n, n); view(CameraType.THIRD_PERSON_FRONT); waitTicks(4); shot("army_" + n + "_front"); view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("army_" + n + "_back"); }
-            view(CameraType.FIRST_PERSON); waitTicks(4); shot("army_hand"); looks(); staff(); men4(); packs();
+            view(CameraType.FIRST_PERSON); waitTicks(4); shot("army_hand"); looks(); staff(); men4(); banners(); packs();
             hold(o -> o.keyShift); waitTicks(8); shot("worn_sneak"); release(o -> o.keyShift);
             // numbers
             cmd("gamemode survival @a"); wear(null, null); float bare = blow("none", "mob_attack"); wear("iron", "kaska"); float iron = blow("iron", "mob_attack"); wear("sarcophagus", "sarcophagus"); float sar = blow("sarcophagus", "mob_attack"), boom = blow("sarcophagus", "explosion"); wear("obelisk", "obelisk"); float ob = blow("obelisk", "mob_attack");
@@ -729,9 +751,9 @@ public class Autopilot implements ClientModInitializer {
         // ---- the enemy over the road
         cmd("tp @a 6040 -44 40 100 14"); waitTicks(20);
         house(6000, 80); cmd("summon monolith_f35b:t90m 6022.5 -59.05 74.5"); cmd("summon monolith_f35b:m2a3 6030.5 -58.95 8.5"); waitTicks(20);
-        srv(l -> { l.getEntitiesOfClass(com.monolith.f35b.entity.GarrisonEntity.class, l.players().get(0).getBoundingBox().inflate(200)).forEach(g -> g.order(l.players().get(0), 0, false, 12, 20, true, "")); return 0; });
+        srv(l -> { l.getEntitiesOfClass(com.monolith.f35b.entity.GarrisonEntity.class, l.players().get(0).getBoundingBox().inflate(200)).forEach(g -> g.order(l.players().get(0), 0, false, 12, 20, true, "", "")); return 0; });
         cmd("tp @a 6007 -50 40 0 14"); waitTicks(5);
-        srv(l -> { var g = l.getEntitiesOfClass(com.monolith.f35b.entity.GarrisonEntity.class, l.players().get(0).getBoundingBox().inflate(200)).get(0); var pl = l.players().get(0); pl.teleportTo(g.getX(), g.getY(), g.getZ()); g.order(pl, 0, false, 12, 20, true, ""); return 0; }); waitTicks(10); men("mine again, with the Bradley");
+        srv(l -> { var g = l.getEntitiesOfClass(com.monolith.f35b.entity.GarrisonEntity.class, l.players().get(0).getBoundingBox().inflate(200)).get(0); var pl = l.players().get(0); pl.teleportTo(g.getX(), g.getY(), g.getZ()); g.order(pl, 0, false, 12, 20, true, "", ""); return 0; }); waitTicks(10); men("mine again, with the Bradley");
         cmd("tp @a 6046 -45 46 90 14"); waitTicks(10);
         srv(l -> com.monolith.f35b.entity.GarrisonEntity.place(l, new net.minecraft.core.BlockPos(6007, -59, 86), l.players().get(0), 180, true, 12, 20));
         waitTicks(12); men("war"); shot("g_21_war");

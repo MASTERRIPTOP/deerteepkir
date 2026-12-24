@@ -42,6 +42,10 @@ public class SoldierEntity extends PathfinderMob {
     public static final int RIFLE = 0, MG = 1, SNIPER = 2, TANK_HUNTER = 3, AIR_DEFENCE = 4, JAMMER = 5, RESERVE = 6;
     private static final EntityDataAccessor<Boolean> AIMING = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.BOOLEAN),
             RAIDER = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.BOOLEAN);
+    /** Whose own flag he wears: number of the base or the player, 0 nobody. The picture itself is sent once, with that one. */
+    private static final EntityDataAccessor<Integer> LORD = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
+    private byte[] shown;
+    public byte[] banner() { Entity e = entityData.get(LORD) == 0 ? null : level().getEntity(entityData.get(LORD)); byte[] b = e == null ? null : e.getAttached(Look.BANNER); return b != null ? shown = b : shown; }
     private static final EntityDataAccessor<Float> CROUCH = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.FLOAT);
     private static final String[] MINE = {"tacz:mil_ak12", "tacz:mil_pecheneg", "tacz:mil_svdm"}, THEIRS = {"tacz:m4a1", "tacz:m249", "tacz:mk14"};
     private static final int[] ROUNDS = {30, 100, 10};
@@ -78,7 +82,7 @@ public class SoldierEntity extends PathfinderMob {
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
     }
 
-    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { super.defineSynchedData(b); b.define(AIMING, false); b.define(RAIDER, false); b.define(CROUCH, 0f); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { super.defineSynchedData(b); b.define(AIMING, false); b.define(RAIDER, false); b.define(CROUCH, 0f); b.define(LORD, 0); }
     @Override public boolean removeWhenFarAway(double d) { return false; }
     /** Bent double under the low roof of the bay, 0..1. */
     public float crouch() { return entityData.get(CROUCH); }
@@ -124,14 +128,16 @@ public class SoldierEntity extends PathfinderMob {
 
     /** The colours of the flag he serves, or of the player whose man he is. */
     private Look colours(ServerLevel l) {
-        if (home != null && l.getEntity(home) instanceof GarrisonEntity g) return g.look();
+        if (home != null && l.getEntity(home) instanceof GarrisonEntity g) { kit = g.kit(); entityData.set(LORD, g.getId()); return g.look(); }
+        kit = "";
         if (Sides.ENEMY.equals(side)) return Look.RAIDERS;
-        if (side != null) for (Player p : l.getServer().getPlayerList().getPlayers()) if (side.equals(Sides.player(p))) return p.getAttachedOrElse(Look.TYPE, Look.PLAIN);
+        if (side != null) for (Player p : l.getServer().getPlayerList().getPlayers()) if (side.equals(Sides.player(p))) { entityData.set(LORD, p.getId()); return p.getAttachedOrElse(Look.TYPE, Look.PLAIN); }
         Look had = getAttached(Look.TYPE); return had == null ? Look.PLAIN : had;
     }
     /** Helmet, vest, uniform, boots, for the heavy trades a pack. Only the looks: how much a soldier stands has nothing to do with it. */
+    private String kit = "", cut;
     private void dress(Look l) {
-        String n = l.flag().equals(Look.NONE) ? "us" : l.army();
+        String n = kit.equals("black") || kit.isEmpty() && l.flag().equals(Look.NONE) ? "us" : kit.isEmpty() ? l.army() : kit; cut = kit;
         setAttached(Look.TYPE, l); setAttached(Look.RANK, new int[]{1, 2, 3, 4, 3, 5, 3}[role]);
         setAttached(com.monolith.f35b.suit.Gears.PACK, role == RIFLE || role == SNIPER ? null : n);
         wear(EquipmentSlot.HEAD, "suit_h_" + n); wear(EquipmentSlot.CHEST, "suit_" + n); wear(EquipmentSlot.LEGS, "suit_l_" + n); wear(EquipmentSlot.FEET, "suit_b_" + n);
@@ -183,7 +189,7 @@ public class SoldierEntity extends PathfinderMob {
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
-        if (!equipped) equip(); else if ((tickCount + getId()) % 60 == 0) { Look l = colours(sl); if (!l.equals(getAttached(Look.TYPE))) dress(l); }
+        if (!equipped) equip(); else if ((tickCount + getId()) % 60 == 0) { Look l = colours(sl); if (!l.equals(getAttached(Look.TYPE)) || !kit.equals(cut)) dress(l); }
         if (getVehicle() instanceof MonolithVehicle) { enemy = null; return; }     // the vehicle does the shooting
         if (cooldown > 0) cooldown--;
         Entity h = home == null ? null : sl.getEntity(home);

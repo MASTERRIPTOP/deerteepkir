@@ -40,7 +40,9 @@ public class GarrisonEntity extends Entity {
             CREW = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<String> OWNER = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.STRING),
             /** ARMY: chosen in the menu, "" for that of the owner. FLAG: what flies on the pole, "" for the plain cloth. */
-            ARMY = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.STRING), FLAG = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.STRING);
+            ARMY = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.STRING), FLAG = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.STRING),
+            /** The cut of the uniform: "" as goes with the flag, one of Gear.NATIONS, "black" for mercenaries. */
+            KIT = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.STRING);
     /** Trades in the order they are filled. */
     private static final int[] TRADES = {SoldierEntity.RIFLE, SoldierEntity.MG, SoldierEntity.TANK_HUNTER, SoldierEntity.SNIPER, SoldierEntity.JAMMER, SoldierEntity.AIR_DEFENCE, SoldierEntity.RESERVE, SoldierEntity.RIFLE,
             SoldierEntity.RIFLE, SoldierEntity.MG, SoldierEntity.TANK_HUNTER, SoldierEntity.RESERVE, SoldierEntity.SNIPER, SoldierEntity.AIR_DEFENCE, SoldierEntity.RIFLE, SoldierEntity.RIFLE};
@@ -71,16 +73,26 @@ public class GarrisonEntity extends Entity {
     }
 
     // ===================================================================== data
-    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(SIZE, 8); b.define(RADIUS, 20); b.define(ALIVE, 0); b.define(CAPTURE, 0); b.define(HOSTILE, false); b.define(CREW, true); b.define(OWNER, ""); b.define(ARMY, ""); b.define(FLAG, ""); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(SIZE, 8); b.define(RADIUS, 20); b.define(ALIVE, 0); b.define(CAPTURE, 0); b.define(HOSTILE, false); b.define(CREW, true); b.define(OWNER, ""); b.define(ARMY, ""); b.define(FLAG, ""); b.define(KIT, ""); }
     public String army() { return entityData.get(ARMY); }
     public String flag() { return entityData.get(FLAG); }
     /** How the owner looked when he was last seen: the men keep wearing it while he is away. */
     private Look own = Look.PLAIN;
-    public Look look() { return !army().isEmpty() ? new Look(army(), "", hostile() ? 2 : 0, 7) : hostile() ? Look.RAIDERS : own; }
+    /** The own flag of this base, and the one of the owner when he was last seen. */
+    private byte[] drawn, his;
+    public String kit() { return entityData.get(KIT); }
+    public Look look() {
+        Look l = !army().isEmpty() ? new Look(army(), "", hostile() ? 2 : 0, 7) : hostile() ? Look.RAIDERS : own;
+        return kit().isEmpty() ? l : l.camo(kit().equals("black") ? "black" : "");
+    }
+    /** From the drawing board; null: the flag of the owner again. */
+    public void paint(byte[] picture) { if (!(level() instanceof ServerLevel l)) return; drawn = picture; if (picture != null) entityData.set(ARMY, Look.CUSTOM); else if (army().equals(Look.CUSTOM)) entityData.set(ARMY, ""); colours(l); }
     private void colours(ServerLevel l) {
         UUID id = owner(); Player p = id == null ? null : l.getServer().getPlayerList().getPlayer(id);
-        if (p != null) own = p.getAttachedOrElse(Look.TYPE, Look.PLAIN);
-        String f = look().flag(); entityData.set(FLAG, f.isEmpty() ? look().army() : f.equals(Look.NONE) ? "" : f);
+        if (p != null) { own = p.getAttachedOrElse(Look.TYPE, Look.PLAIN); his = p.getAttached(Look.BANNER); }
+        String f = look().flag(); byte[] b = !f.equals(Look.CUSTOM) ? null : army().equals(Look.CUSTOM) ? drawn : his;
+        if (!java.util.Arrays.equals(b, getAttached(Look.BANNER))) setAttached(Look.BANNER, b);
+        entityData.set(FLAG, f.isEmpty() ? look().army() : f.equals(Look.NONE) || f.equals(Look.CUSTOM) && b == null ? "" : f);
     }
     public int size() { return entityData.get(SIZE); }
     public int radius() { return entityData.get(RADIUS); }
@@ -97,13 +109,13 @@ public class GarrisonEntity extends Entity {
     protected void readAdditionalSaveData(ValueInput n) {
         entityData.set(OWNER, n.getStringOr("owner", ""));
         set(n.getBooleanOr("hostile", false), n.getIntOr("size", 8), n.getIntOr("radius", 20), n.getBooleanOr("crew", true));
-        entityData.set(ARMY, n.getStringOr("army", "")); own = n.read("look", Look.CODEC).orElse(Look.PLAIN);
+        entityData.set(ARMY, n.getStringOr("army", "")); own = n.read("look", Look.CODEC).orElse(Look.PLAIN); entityData.set(KIT, n.getStringOr("kit", "")); drawn = n.read("drawn", Look.PICTURE).orElse(null); his = n.read("his", Look.PICTURE).orElse(null);
         hp = n.getDoubleOr("hp", 80); reinforce = n.getIntOr("reinforce", 0);
     }
     @Override
     protected void addAdditionalSaveData(ValueOutput o) {
         o.putString("owner", entityData.get(OWNER)); o.putBoolean("hostile", hostile()); o.putInt("size", size()); o.putInt("radius", radius()); o.putBoolean("crew", crews());
-        o.putString("army", army()); o.store("look", Look.CODEC, own);
+        o.putString("army", army()); o.store("look", Look.CODEC, own); o.putString("kit", kit()); if (drawn != null) o.store("drawn", Look.PICTURE, drawn); if (his != null) o.store("his", Look.PICTURE, his);
         o.putDouble("hp", hp); o.putInt("reinforce", reinforce);
     }
 
@@ -113,6 +125,7 @@ public class GarrisonEntity extends Entity {
 
     @Override
     public InteractionResult interact(Player p, InteractionHand hand) {
+        if (p.isSecondaryUseActive()) { if (p instanceof net.minecraft.server.level.ServerPlayer sp && !hostile()) com.monolith.f35b.suit.Staff.join(sp, this); return InteractionResult.SUCCESS; }       // under this flag from now on
         if (!level().isClientSide()) return InteractionResult.SUCCESS;
         if (!ownedBy(p)) p.displayClientMessage(Component.translatable("hud.monolith_f35b.g_not_yours"), true);
         else if (clientMenu != null) clientMenu.accept(this);
@@ -120,7 +133,7 @@ public class GarrisonEntity extends Entity {
     }
 
     /** From the menu. */
-    public void order(Player p, int action, boolean hostile, int size, int radius, boolean crew, String army) {
+    public void order(Player p, int action, boolean hostile, int size, int radius, boolean crew, String army, String kit) {
         if (!(level() instanceof ServerLevel l) || !ownedBy(p) || p.distanceToSqr(this) > 24 * 24) return;
         withdraw(l);
         if (action == PACK) {
@@ -128,7 +141,8 @@ public class GarrisonEntity extends Entity {
             discard();
             return;
         }
-        set(hostile, size, radius, crew); entityData.set(ARMY, Look.FLAGS.contains(army) ? army : "");
+        set(hostile, size, radius, crew); entityData.set(ARMY, Look.FLAGS.contains(army) || army.equals(Look.CUSTOM) && drawn != null ? army : "");
+        entityData.set(KIT, kit.equals("black") || java.util.Arrays.asList(com.monolith.f35b.suit.Gear.NATIONS).contains(kit) ? kit : "");
         if (action == DEPLOY) {
             if (entityData.get(OWNER).isEmpty()) entityData.set(OWNER, p.getUUID().toString());
             deploy(l);
@@ -221,7 +235,7 @@ public class GarrisonEntity extends Entity {
         capture = 0;
         withdraw(l);
         entityData.set(OWNER, by.getUUID().toString());
-        entityData.set(HOSTILE, false); entityData.set(ARMY, ""); own = Look.PLAIN;
+        entityData.set(HOSTILE, false); entityData.set(ARMY, ""); entityData.set(KIT, ""); own = Look.PLAIN; his = drawn = null;
         deploy(l);
         by.displayClientMessage(Component.translatable("hud.monolith_f35b.g_taken"), true);
     }

@@ -55,7 +55,7 @@ public class RosterScreen extends Screen {
         for (int i = 0; i < ROWS && page * ROWS + i < men.size(); i++) {
             ModNetwork.Man m = men.get(page * ROWS + i); int y = top() + i * 22, x = left(), f = Look.FLAGS.indexOf(m.flag());
             g.fill(x, y, x + 116, y + 19, 0x90101312); g.fill(x + 137, y, x + 223, y + 19, 0x90101312);
-            if (f >= 0) g.blit(RenderPipelines.GUI_TEXTURED, Marks.SHEET, x + 3, y + 9 - Marks.ROWS[f], f % 8 * 12 + 1f, f / 8 * 9 + 1f, 20, Marks.ROWS[f] * 2, 10, Marks.ROWS[f], Marks.SW, Marks.SH);
+            if (f >= 0) g.blit(RenderPipelines.GUI_TEXTURED, Marks.SHEET, x + 3, y + 9 - Marks.ROWS[f], f % 8 * 12 + 1f, Marks.v(f) + 1f, 20, Marks.ROWS[f] * 2, 10, Marks.ROWS[f], Marks.SW, Marks.SH);
             g.drawString(font, font.plainSubstrByWidth(m.name(), 86), x + 27, y + 6, 0xFFFFFFFF);
             if (m.rank() > 0) g.blit(RenderPipelines.GUI_TEXTURED, Marks.SHEET, x + 139, y + 3, (m.rank() - 1) * 8f, 24f, 11, 13, 7, 8, Marks.SW, Marks.SH);
             g.drawString(font, t("rank_" + m.rank()), x + 153, y + 6, 0xFFFFFFFF);

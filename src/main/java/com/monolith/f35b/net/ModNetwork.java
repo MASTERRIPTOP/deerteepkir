@@ -424,11 +424,11 @@ public final class ModNetwork {
     }
 
     /** The garrison menu. */
-    public record GarrisonOrder(int id, int action, boolean hostile, int size, int radius, boolean crew, String army) implements CustomPacketPayload {
+    public record GarrisonOrder(int id, int action, boolean hostile, int size, int radius, boolean crew, String army, String kit) implements CustomPacketPayload {
         public static final Type<GarrisonOrder> TYPE = new Type<>(MonolithF35B.id("garrison_order"));
         public static final StreamCodec<RegistryFriendlyByteBuf, GarrisonOrder> CODEC = StreamCodec.of(
-                (b, p) -> { b.writeVarInt(p.id); b.writeVarInt(p.action); b.writeBoolean(p.hostile); b.writeVarInt(p.size); b.writeVarInt(p.radius); b.writeBoolean(p.crew); b.writeUtf(p.army, 16); },
-                b -> new GarrisonOrder(b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readUtf(16)));
+                (b, p) -> { b.writeVarInt(p.id); b.writeVarInt(p.action); b.writeBoolean(p.hostile); b.writeVarInt(p.size); b.writeVarInt(p.radius); b.writeBoolean(p.crew); b.writeUtf(p.army, 16); b.writeUtf(p.kit, 16); },
+                b -> new GarrisonOrder(b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readUtf(16), b.readUtf(16)));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
@@ -458,7 +458,7 @@ public final class ModNetwork {
         PayloadTypeRegistry.playC2S().register(GarrisonOrder.TYPE, GarrisonOrder.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(ArmsFire.TYPE, (p, ctx) -> com.monolith.f35b.item.LauncherItem.fire(ctx.player(), p.target(), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z())));
         ServerPlayNetworking.registerGlobalReceiver(GarrisonOrder.TYPE, (p, ctx) -> {
-            if (ctx.player().level().getEntity(p.id()) instanceof com.monolith.f35b.entity.GarrisonEntity g) g.order(ctx.player(), p.action(), p.hostile(), p.size(), p.radius(), p.crew(), p.army());
+            if (ctx.player().level().getEntity(p.id()) instanceof com.monolith.f35b.entity.GarrisonEntity g) g.order(ctx.player(), p.action(), p.hostile(), p.size(), p.radius(), p.crew(), p.army(), p.kit());
         });
         PayloadTypeRegistry.playC2S().register(TankState.TYPE, TankState.CODEC);
         PayloadTypeRegistry.playC2S().register(TankFire.TYPE, TankFire.CODEC);
@@ -622,10 +622,10 @@ public final class ModNetwork {
         public static final StreamCodec<RegistryFriendlyByteBuf, StaffOrder> CODEC = StreamCodec.of((b, p) -> { b.writeUUID(p.who); b.writeVarInt(p.what); b.writeVarInt(p.n); }, b -> new StaffOrder(b.readUUID(), b.readVarInt(), b.readVarInt()));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
-    /** The own picture for the sleeve; empty: take it off. */
-    public record ChevronPick(byte[] picture) implements CustomPacketPayload {
+    /** The own picture for the sleeve, the own flag or that of a base, see Staff; empty: take it off. */
+    public record ChevronPick(int what, int base, byte[] picture) implements CustomPacketPayload {
         public static final Type<ChevronPick> TYPE = new Type<>(MonolithF35B.id("chevron_pick"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, ChevronPick> CODEC = StreamCodec.of((b, p) -> b.writeByteArray(p.picture), b -> new ChevronPick(b.readByteArray(com.monolith.f35b.suit.Look.BYTES)));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ChevronPick> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.what); b.writeVarInt(p.base); b.writeByteArray(p.picture); }, b -> new ChevronPick(b.readVarInt(), b.readVarInt(), b.readByteArray(com.monolith.f35b.suit.Look.BYTES)));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
     /** The choice of a soldier: flag, camouflage, armband. */
@@ -651,8 +651,8 @@ public final class ModNetwork {
         PayloadTypeRegistry.playC2S().register(StaffOrder.TYPE, StaffOrder.CODEC);
         PayloadTypeRegistry.playC2S().register(ChevronPick.TYPE, ChevronPick.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(StaffOrder.TYPE, (p, ctx) -> com.monolith.f35b.suit.Staff.order(ctx.player(), p.who(), p.what(), p.n()));
-        ServerPlayNetworking.registerGlobalReceiver(ChevronPick.TYPE, (p, ctx) -> com.monolith.f35b.suit.Staff.sew(ctx.player(), p.picture()));
-        ServerPlayNetworking.registerGlobalReceiver(LookPick.TYPE, (p, ctx) -> ctx.player().setAttached(com.monolith.f35b.suit.Look.TYPE, p.look().clean()));
+        ServerPlayNetworking.registerGlobalReceiver(ChevronPick.TYPE, (p, ctx) -> com.monolith.f35b.suit.Staff.sew(ctx.player(), p.what(), p.base(), p.picture()));
+        ServerPlayNetworking.registerGlobalReceiver(LookPick.TYPE, (p, ctx) -> com.monolith.f35b.suit.Staff.look(ctx.player(), p.look().clean()));
         ServerPlayNetworking.registerGlobalReceiver(SuitAct.TYPE, (p, ctx) -> com.monolith.f35b.suit.Gears.act(ctx.player(), p.what()));
         registerTank();
         registerPickup();
