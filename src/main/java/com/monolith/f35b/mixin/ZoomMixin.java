@@ -1,7 +1,6 @@
 package com.monolith.f35b.mixin;
 
 import com.monolith.f35b.client.HeliClient;
-import com.monolith.f35b.client.Sight;
 import com.monolith.f35b.client.DroneClient;
 import com.monolith.f35b.client.RigClient;
 import com.monolith.f35b.client.TankClient;
@@ -12,11 +11,11 @@ import org.spongepowered.asm.mixin.injection.At;
 import org.spongepowered.asm.mixin.injection.Inject;
 import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 
-/** Magnification of the gunner's sight. */
+/** Speed and potions do not stretch the view from a machine; the magnification of the sight is in {@link SightPictureMixin}. */
 @Mixin(AbstractClientPlayer.class)
 public abstract class ZoomMixin {
     @Inject(method = "getFieldOfViewModifier", at = @At("HEAD"), cancellable = true)
     private void monolith$sight(CallbackInfoReturnable<Float> cir) {
-        if (com.monolith.f35b.client.F35BClient.localJet != null || TankClient.tank != null || HeliClient.heli != null || com.monolith.f35b.client.LunClient.ship != null || com.monolith.f35b.client.ShipClient.ship != null || TruckClient.truck != null || RigClient.rig != null || com.monolith.f35b.client.PickupClient.busy() || DroneClient.drone != null || com.monolith.f35b.client.ArmsClient.scoped) cir.setReturnValue(Sight.zoomed ? Sight.ZOOM : 1f);
+        if (com.monolith.f35b.client.F35BClient.localJet != null || TankClient.tank != null || HeliClient.heli != null || com.monolith.f35b.client.LunClient.ship != null || com.monolith.f35b.client.ShipClient.ship != null || TruckClient.truck != null || RigClient.rig != null || com.monolith.f35b.client.PickupClient.busy() || DroneClient.drone != null || com.monolith.f35b.client.ArmsClient.scoped) cir.setReturnValue(1f);
     }
 }

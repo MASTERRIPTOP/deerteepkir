@@ -1310,5 +1310,11 @@
   "hud.monolith_f35b.seat.navigator": "Navigator",
   "hud.monolith_f35b.seat.bombardier": "Weapons officer",
   "hud.monolith_f35b.seat.helm": "Helmsman",
-  "hud.monolith_f35b.seat.weapons": "Missile officer"
+  "hud.monolith_f35b.seat.weapons": "Missile officer",
+  "hud.monolith_f35b.optic_tv": "DAY",
+  "hud.monolith_f35b.optic_night": "NIGHT",
+  "hud.monolith_f35b.optic_heat": "THERMAL",
+  "hud.monolith_f35b.optic_keys": "%s channel · wheel zoom",
+  "hud.monolith_f35b.optic_m": "m",
+  "hud.monolith_f35b.optic_card": "AMMUNITION"
 }

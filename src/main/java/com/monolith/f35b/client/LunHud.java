@@ -22,10 +22,9 @@ public final class LunHud implements HudElement {
         if (t == null || mc.player == null || !F35BClient.showHud || mc.options.hideGui) return;
         int w = g.guiWidth(), h = g.guiHeight(), cx = w / 2, cy = h / 2;
         float pt = delta.getGameTimeDeltaPartialTick(false);
-        if (Sight.zoomed) frame(g, w, h);
         boolean missile = LunClient.moskit, locked = LunClient.target != null && LunClient.lock >= 1;
         int c = missile ? locked || !LunClient.MARK.isEmpty() ? GREEN : AMBER : t.shells > 0 ? GREEN : RED;
-        g.fill(cx - 5, cy, cx - 1, cy + 1, c); g.fill(cx + 2, cy, cx + 6, cy + 1, c); g.fill(cx, cy + 2, cx + 1, cy + 6, c);
+        cross(g, cx, cy, c, false);
         if (!missile) mark(g, mc, pt, LunClient.hitMark, 58, 7, c);
         if (missile && LunClient.target != null) {
             int r = (int) (28 - 17 * LunClient.lock), col = locked ? RED : AMBER;
@@ -33,16 +32,17 @@ public final class LunHud implements HudElement {
             if (locked) mark(g, mc, pt, HeliClient.middle(LunClient.target), 58, r - 4, col);
         }
         if (missile && !LunClient.MARK.isEmpty()) { int[] m = LunClient.MARK.get(0); mark(g, mc, pt, new Vec3(m[0] + 0.5, t.getY(), m[1] + 0.5), 58, 9, GREEN); }
-        if (LunClient.range > 0) text(g, cx + 14, cy + 6, t("range", (int) LunClient.range), DIM);
+        if (LunClient.range > 0) far(g, cx, cy, LunClient.range); else Optics.range(-1);
 
+        Optics.state(1, missile && LunClient.target != null ? LunClient.lock : -1, t.damage); Optics.take();
         int x = 8, y = h - 96;
-        g.fill(x - 4, y - 4, x + 128, y + 72, BACK);
+        back(g, x - 4, y - 4, x + 128, y + 72);
         int hp = (int) Math.max(0, Math.round(100 * (1 - t.damage)));
         text(g, x, y, t("speed", Math.round(t.st.speed() * 3.6)), GREEN);
         text(g, x + 88, y, Component.literal(hp + "%"), hp > 55 ? GREEN : hp > 25 ? AMBER : RED);
         text(g, x, y + 12, t("height", String.format(java.util.Locale.ROOT, "%.1f", Math.max(0, t.st.height))), GREEN);
         text(g, x, y + 24, t("throttle", Math.round(t.st.throttle * 100)), t.st.engine < 1 ? AMBER : GREEN);
-        g.fill(x + 88, y + 12, x + 92, y + 34, 0xFF20302A); g.fill(x + 88, y + 34 - (int) (22 * t.st.throttle), x + 92, y + 34, GREEN);
+        bar(g, x + 88, y + 12, x + 92, y + 34, 0xFF20302A); bar(g, x + 88, y + 34 - (int) (22 * t.st.throttle), x + 92, y + 34, GREEN);
         text(g, x, y + 38, t("gun23x2", t.shells), missile ? DIM : GREEN);
         text(g, x, y + 48, t("moskit", t.missiles), missile ? GREEN : DIM);
         text(g, x, y + 60, t("lun_map", KeyBinds.VTOL.getTranslatedKeyMessage()), DIM);

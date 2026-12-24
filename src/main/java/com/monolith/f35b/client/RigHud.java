@@ -19,6 +19,10 @@ import static com.monolith.f35b.client.TankHud.*;
 public final class RigHud implements HudElement {
     public static void register() { HudElementRegistry.addLast(MonolithF35B.id("rig_hud"), new RigHud()); }
 
+    /** The radar scope stands in the corner of the screen, or in the corner of the operator's tube. */
+    private static int scopeX(int w, int h) { return Optics.on() ? w / 2 + (int) (h * 0.4525) - 46 : w - 46; }
+    private static int scopeY(int h) { return Optics.on() ? (int) (h * 0.782) - 34 : h - 50; }
+
     @Override
     public void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
@@ -36,10 +40,9 @@ public final class RigHud implements HudElement {
         if (t.spec.jam) { jammer(g, mc, t, w, h, pt); return; }
         boolean topol = t.spec == Rig.TOPOL, pantsir = t.spec.radar, far = t.spec.far, dome = t.spec == Rig.DOME, oath = t.spec == Rig.KLYATVA, gepard = t.spec == Rig.GEPARD || oath, salvo = t.spec.salvo;
         double cam = topol ? 24 : far ? 18 : 14;
-        if (Sight.zoomed) frame(g, w, h);
         int c = topol || salvo || t.reload <= 0 && (pantsir || far && t.st.aligned || t.st.aligned && RigClient.inReach) ? GREEN : AMBER;
-        g.fill(cx - 5, cy, cx - 1, cy + 1, c); g.fill(cx + 2, cy, cx + 6, cy + 1, c); g.fill(cx, cy - 5, cx + 1, cy - 1, c); g.fill(cx, cy + 2, cx + 1, cy + 6, c);
-        if (RigClient.range > 0) text(g, cx + 14, cy + 6, t("range", (int) RigClient.range), DIM);
+        cross(g, cx, cy, c, true);
+        if (RigClient.range > 0) TankHud.far(g, cx, cy, RigClient.range); else Optics.range(-1);
         for (int[] a : RigClient.TARGETS) {
             int y = mc.level.hasChunk(a[0] >> 4, a[1] >> 4) ? mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, a[0], a[1]) : (int) t.getY();
             mark(g, mc, pt, new Vec3(a[0] + 0.5, y, a[1] + 0.5), cam, 7, RED);
@@ -53,17 +56,18 @@ public final class RigHud implements HudElement {
                 mark(g, mc, pt, at, cam, on ? 10 : 10 + (RigClient.LOCKED - RigClient.lock), on ? RED : AMBER);
                 if (on) mark(g, mc, pt, at, cam, 12, RED);
             }
-            scope(g, mc, t, w - 46, h - 50, pt);
+            scope(g, mc, t, scopeX(w, h), scopeY(h), pt);
         }
 
         if (far) {
             for (RigClient.Echo e : RigClient.ECHOES) mark(g, mc, pt, e.at().add(0, 1, 0), cam, 4, RigClient.echo != null && e.id() == RigClient.echo.id() ? RED : GREEN);
             if (RigClient.echo != null) mark(g, mc, pt, RigClient.echo.at().add(0, 1, 0), cam, 9 + RigClient.LOCKED - RigClient.lock, RigClient.lock >= RigClient.LOCKED ? RED : AMBER);
-            far(g, mc, t, w - 46, h - 50, pt);
+            far(g, mc, t, scopeX(w, h), scopeY(h), pt);
         }
 
+        Optics.state(1, RigClient.lock > 0 ? Math.min(1.0, RigClient.lock / (double) RigClient.LOCKED) : -1, t.damage); Optics.take();
         int x = 8, y = h - 74;
-        g.fill(x - 4, y - 4, x + 134, y + 50, BACK);
+        back(g, x - 4, y - 4, x + 134, y + 50);
         text(g, x, y, t("speed", Math.round(Math.abs(t.st.forwardSpeed()) * 3.6)), GREEN);
         if (t.spec.dirt > 0) text(g, x, y - 16, t(t.st.rough ? "road_dirt" : "road_hard"), t.st.rough ? AMBER : DIM);
         int hp = (int) Math.max(0, Math.round(100 * (1 - t.damage)));
@@ -109,12 +113,11 @@ public final class RigHud implements HudElement {
 
     /** Krasukha and Fuchs: the scope shows the beam and every drone the station hears. */
     private static void jammer(GuiGraphics g, Minecraft mc, RigEntity t, int w, int h, float pt) {
-        int cx = w / 2, cy = h / 2, r = 38, ox = w - 46, oy = h - 50;
+        int cx = w / 2, cy = h / 2, r = 38, ox = scopeX(w, h), oy = scopeY(h);
         boolean wide = t.spec.cone < -1, on = t.radiates(), held = RigClient.echo != null && RigClient.lock >= RigClient.LOCKED;
         double cam = 14, half = wide ? Math.PI : Math.acos(t.spec.cone);
-        if (Sight.zoomed) frame(g, w, h);
         int c = on ? RED : t.emitting() ? AMBER : GREEN;
-        g.fill(cx - 5, cy, cx - 1, cy + 1, c); g.fill(cx + 2, cy, cx + 6, cy + 1, c); g.fill(cx, cy - 5, cx + 1, cy - 1, c); g.fill(cx, cy + 2, cx + 1, cy + 6, c);
+        cross(g, cx, cy, c, true);
         var d = Rig.dir(t.spec, t.st);
         Vec3 horn = t.horn(), beam = new Vec3(d.x, d.y, d.z);
         if (!wide) mark(g, mc, pt, horn.add(beam.scale(150)), cam, 14, on ? RED : DIM);
@@ -135,8 +138,9 @@ public final class RigHud implements HudElement {
             g.fill(i - 1, j - 1, i + 2, j + 2, in && on ? RED : GREEN);
         }
         if (held) text(g, ox - r, oy - r - 10, t("contact", (int) Math.sqrt(RigClient.echo.at().distanceToSqr(t.position())), (int) (RigClient.echo.y() - t.getY())), AMBER);
+        Optics.state(1, held ? 1 : -1, t.damage); Optics.take();
         int x = 8, y = h - 74, hp = (int) Math.max(0, Math.round(100 * (1 - t.damage)));
-        g.fill(x - 4, y - 4, x + 148, y + 50, BACK);
+        back(g, x - 4, y - 4, x + 148, y + 50);
         text(g, x, y, t("speed", Math.round(Math.abs(t.st.forwardSpeed()) * 3.6)), GREEN);
         text(g, x + 94, y, Component.literal(hp + "%"), hp > 55 ? GREEN : hp > 25 ? AMBER : RED);
         text(g, x, y + 12, t(t.emitting() ? "jam_on" : "jam_off", KeyBinds.VTOL.getTranslatedKeyMessage()), t.emitting() ? RED : GREEN);

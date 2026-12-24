@@ -70,11 +70,14 @@ public class ObjMesh {
         public final int quads;
         /** The quads stand in the order of the size of the piece they belong to, the largest pieces first; this is that size, in metres. */
         private final float[] piece;
+        /** Warmer than the hull around it. */
+        private final boolean hot;
         /** Farthest corner from the origin of the model. */
         private float reach;
 
         Part(String name, List<float[]> v, List<float[]> t, List<float[]> n) {
             this.name = name;
+            hot = name.matches(".*(barrel|gun|muzzle|wheel|track|sprocket|exhaust|nozzle|engine|rotor|hub|mast|burner|turbine|prop).*");
             this.quads = v.size() / 4;
             float[] size = pieces(v);
             Integer[] order = new Integer[quads];
@@ -136,13 +139,14 @@ public class ObjMesh {
         public void emitAt(PoseStack.Pose pose, VertexConsumer buf, int light, boolean flip, float c, float s, float tx, float ty, float tz) {
             float k = flip ? -1f : 1f, w = 1f;
             if (look != null && look.hides(name)) return;
+            boolean warm = com.monolith.f35b.client.Optics.heat();
             for (int i = 0, n = worth(pose, 0.0016f); i < n; i++) {
                 float x = pos[i * 3] * k, y = pos[i * 3 + 1], z = pos[i * 3 + 2] * k;
                 if (i % 4 == 0 && look != null && look.built() && look.edge < 1e6f) { var m = pose.pose(); if (m.m01() * (x + tx) + m.m11() * (y * c - z * s + ty) + m.m21() * (y * s + z * c + tz) + m.m31() > look.edge) { i += 3; continue; } }
                 float a = nrm[i * 3] * k, b = nrm[i * 3 + 1], d = nrm[i * 3 + 2] * k;
                 if (look != null) w = look.shade(i / 4);
                 buf.addVertex(pose, x + tx, y * c - z * s + ty, y * s + z * c + tz)
-                   .setColor(w, w, w, 1f)
+                   .setColor(w, warm ? 0 : w, w, 1f)
                    .setUv(uv[i * 2], uv[i * 2 + 1])
                    .setOverlay(OverlayTexture.NO_OVERLAY)
                    .setLight(light)
@@ -156,14 +160,15 @@ public class ObjMesh {
             float w = 1f;
             if (look != null && look.hides(name)) return;
             boolean building = look != null && look.built() && look.edge < 1e6f;
+            if (com.monolith.f35b.client.Optics.heat() && a > 0.9f) { g = 0; r = Math.max(r, 0.9f); b = hot ? r : r * 0.62f; }      // engines, barrels and tracks shine, armour glows
             float r0 = r, g0 = g, b0 = b;
             int light0 = light;
             for (int i = 0; i < n; i++) {
                 if (building && i % 4 == 0) {
                     float d = look.below(pose, pos, i / 4);
                     if (d < 0) { i += 3; continue; }
-                    boolean hot = d < 0.035f;                                            // the seam that was welded a moment ago
-                    light = hot ? 0xF000F0 : light0; r = hot ? 1 : r0; g = hot ? 0.62f : g0; b = hot ? 0.22f : b0;
+                    boolean seam = d < 0.035f;                                            // the seam that was welded a moment ago
+                    light = seam ? 0xF000F0 : light0; r = seam ? 1 : r0; g = seam ? 0.62f : g0; b = seam ? 0.22f : b0;
                 }
                 if (look != null) w = look.shade(i / 4);
                 buf.addVertex(pose, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])

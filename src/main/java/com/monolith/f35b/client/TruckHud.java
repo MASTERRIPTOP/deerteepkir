@@ -30,16 +30,16 @@ public final class TruckHud implements HudElement {
         }
         if (t == null) return;
         float pt = delta.getGameTimeDeltaPartialTick(false);
-        if (Sight.zoomed) frame(g, w, h);
-        g.fill(cx - 5, cy, cx - 1, cy + 1, GREEN); g.fill(cx + 2, cy, cx + 6, cy + 1, GREEN); g.fill(cx, cy - 5, cx + 1, cy - 1, GREEN); g.fill(cx, cy + 2, cx + 1, cy + 6, GREEN);
-        if (TruckClient.range > 0) text(g, cx + 14, cy + 6, t("range", (int) TruckClient.range), DIM);
+        cross(g, cx, cy, GREEN, true);
+        if (TruckClient.range > 0) far(g, cx, cy, TruckClient.range); else Optics.range(-1);
         for (int[] a : TruckClient.TARGETS) {
             int y = mc.level.hasChunk(a[0] >> 4, a[1] >> 4) ? mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, a[0], a[1]) : (int) t.getY();
             mark(g, mc, pt, new Vec3(a[0] + 0.5, y, a[1] + 0.5), 13, 6, RED);
         }
 
+        Optics.state(t.reload > 0 ? 0.5 : 1, TruckClient.TARGETS.isEmpty() ? -1 : TruckClient.ready() ? 1 : 0.5, t.damage); Optics.take();
         int x = 8, y = h - 74, d = (int) (TruckClient.TARGETS.isEmpty() ? 0 : TruckClient.distance(TruckClient.TARGETS.get(0)[0], TruckClient.TARGETS.get(0)[1]));
-        g.fill(x - 4, y - 4, x + 134, y + 50, BACK);
+        back(g, x - 4, y - 4, x + 134, y + 50);
         text(g, x, y, t("speed", Math.round(Math.abs(t.st.forwardSpeed()) * 3.6)), GREEN);
         int hp = (int) Math.max(0, Math.round(100 * (1 - t.damage)));
         text(g, x + 80, y, Component.literal(hp + "%"), hp > 55 ? GREEN : hp > 25 ? AMBER : RED);

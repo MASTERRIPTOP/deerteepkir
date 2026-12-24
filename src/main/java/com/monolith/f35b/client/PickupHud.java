@@ -30,21 +30,22 @@ public final class PickupHud implements HudElement {
         float[] v = t.vis;
         boolean gun = PickupClient.operator(), rockets = t.spec.weapon == Pickup.ROCKETS, armed = t.spec.weapon != Pickup.NONE;
         if (gun) {
-            if (Sight.zoomed && rockets) frame(g, w, h);
             int c = v[AMMO] > 0 && v[RELOAD] <= 0 ? GREEN : AMBER;
-            g.fill(cx - 6, cy, cx - 2, cy + 1, c); g.fill(cx + 3, cy, cx + 7, cy + 1, c); g.fill(cx, cy + 3, cx + 1, cy + 7, c);
+            cross(g, cx, cy, c, false);
             V3 b = Pickup.bore(t.st, v[AZ], v[EL]), o = Pickup.onGun(t.spec, t.st, v[AZ], v[EL], 0, t.spec.muzzleY, t.spec.hingeZ);
             double d = PickupClient.range > 0 ? PickupClient.range : 300, k = d / com.monolith.f35b.entity.ShellEntity.SPEED[rockets ? 4 : 20], fall = 0.5 * 9.81 * k * k * (rockets ? 0.35 : 1);
             mark(g, mc, pt, new Vec3(o.x + b.x * d, o.y + b.y * d - fall, o.z + b.z * d), 4, 8, c);              // where the rounds go right now
-            if (PickupClient.range > 0) text(g, cx + 14, cy + 6, t("range", (int) PickupClient.range), DIM);
-            if (v[RELOAD] > 0) { int n = (int) (44 * (1 - v[RELOAD] / t.spec.reload)); g.fill(cx - 22, cy + 16, cx + 22, cy + 18, BACK); g.fill(cx - 22, cy + 16, cx - 22 + n, cy + 18, AMBER); }
+            if (PickupClient.range > 0) far(g, cx, cy, PickupClient.range); else Optics.range(-1);
+            Optics.state(v[RELOAD] > 0 ? 1 - v[RELOAD] / t.spec.reload : 1, -1, v[DAMAGE]);
+            if (v[RELOAD] > 0 && !Optics.on()) { int n = (int) (44 * (1 - v[RELOAD] / t.spec.reload)); g.fill(cx - 22, cy + 16, cx + 22, cy + 18, BACK); g.fill(cx - 22, cy + 16, cx - 22 + n, cy + 18, AMBER); }
         }
         int x = 8, y = h - (armed ? 86 : 74);
-        g.fill(x - 4, y - 4, x + 132, h - 24, BACK);
+        Optics.take();
+        back(g, x - 4, y - 4, x + 132, h - 24);
         int kmh = Math.round(Math.abs(v[SPEED]) * 3.6f), gear = Math.round(v[GEAR]);
         text(g, x, y, t("speed", kmh), GREEN);
         text(g, x + 72, y, t("tank_gear", gear < 0 ? "R" : kmh < 1 ? "N" : String.valueOf(gear)), GREEN);
-        for (int i = 0; i < 30; i++) { boolean on = i < v[RPM] * 30; g.fill(x + i * 4, y + 12, x + i * 4 + 3, y + 17, on ? i > 25 ? RED : i > 20 ? AMBER : GREEN : 0x40FFFFFF); }
+        for (int i = 0; i < 30; i++) { boolean on = i < v[RPM] * 30; bar(g, x + i * 4, y + 12, x + i * 4 + 3, y + 17, on ? i > 25 ? RED : i > 20 ? AMBER : GREEN : 0x40FFFFFF); }
         int hp = (int) Math.max(0, Math.round(100 * (1 - v[DAMAGE])));
         text(g, x, y + 22, t("hull", hp), hp > 55 ? GREEN : hp > 25 ? AMBER : RED);
         text(g, x + 72, y + 22, t("lights"), v[LIGHTS] > 0.5f ? GREEN : DIM);

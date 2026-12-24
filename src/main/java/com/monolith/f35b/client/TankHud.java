@@ -44,15 +44,16 @@ public final class TankHud implements HudElement {
         com.monolith.f35b.entity.Seats crew = t.seats();
         int c = (ready || b != null) && ammo > 0 ? GREEN : AMBER;
         if (guns) {
-            if (Sight.zoomed) frame(g, w, h);                                           // the screen of a digital sight
             // centre: where the gunner wants it
-            g.fill(cx - 5, cy, cx - 1, cy + 1, c); g.fill(cx + 2, cy, cx + 6, cy + 1, c); g.fill(cx, cy + 2, cx + 1, cy + 6, c);
+            cross(g, cx, cy, c, false);
             mark(g, mc, pt, TankClient.boreHit, 11, 8, c);                    // ring: where the bore points right now
-            if (!ready && b == null) {                                                     // autoloader
+            double loaded = ready || b != null ? 1 : 1 - (z != null && z.loaded == 0 ? z.loadT / CenturionEntity.LOAD : t.reload / (t.spec().reload * t.quick()));
+            Optics.state(j != null && TankClient.charge(j) > 0 ? TankClient.charge(j) : loaded, -1, t.damage);
+            if (!ready && b == null && !Optics.on()) {                                                     // autoloader
                 int len = (int) (44 * Mth.clamp(1 - (z != null && z.loaded == 0 ? z.loadT / CenturionEntity.LOAD : t.reload / (t.spec().reload * t.quick())), 0, 1));
                 g.fill(cx - 22, cy + 16, cx + 22, cy + 18, BACK); g.fill(cx - 22, cy + 16, cx - 22 + len, cy + 18, AMBER);
             }
-            if (j != null && TankClient.charge(j) > 0) {                                     // the rails filling up
+            if (j != null && TankClient.charge(j) > 0 && !Optics.on()) {                                     // the rails filling up
                 int len = (int) (22 * TankClient.charge(j));
                 g.fill(cx - 22, cy + 16, cx + 22, cy + 18, BACK); g.fill(cx - len, cy + 16, cx + len, cy + 18, 0xFFB088FF);
             }
@@ -60,9 +61,10 @@ public final class TankHud implements HudElement {
             g.fill(cx - 4, cy, cx - 1, cy + 1, GREEN); g.fill(cx + 2, cy, cx + 5, cy + 1, GREEN); g.fill(cx, cy - 4, cx + 1, cy - 1, GREEN); g.fill(cx, cy + 2, cx + 1, cy + 5, GREEN);
             mark(g, mc, pt, TankClient.roofHit, 11, 5, GREEN);
         } else {
-            g.fill(cx, cy, cx + 1, cy + 1, GREEN);
+            Optics.state(1, -1, t.damage);
+            if (!Optics.on()) g.fill(cx, cy, cx + 1, cy + 1, GREEN);
         }
-        if (TankClient.range > 0 && (guns || crew.at(com.monolith.f35b.entity.Seats.COMMANDER) == mc.player)) text(g, cx + 14, cy + 6, t("range", (int) TankClient.range), DIM);
+        if (TankClient.range > 0 && (guns || crew.at(com.monolith.f35b.entity.Seats.COMMANDER) == mc.player)) far(g, cx, cy, TankClient.range); else Optics.range(-1);
         // what the commander points at, for everybody in the vehicle
         if (crew.remote(com.monolith.f35b.entity.Seats.COMMANDER) != null && crew.held(com.monolith.f35b.entity.Seats.CUPOLA, com.monolith.f35b.entity.Seats.SECOND)) {
             pointer(g, mc, pt, crew.spot(com.monolith.f35b.entity.Seats.CUPOLA));
@@ -80,8 +82,9 @@ public final class TankHud implements HudElement {
             else if (n.aps > 0) { more.add(t("aps", f.shield, n.aps)); tint.add(f.shield > 0 ? GREEN : RED); }
             if (n.hydro > 0) { more.add(t(f.in.crouch ? "kneel_on" : "kneel", KeyBinds.BRAKE.getTranslatedKeyMessage())); tint.add(f.in.crouch ? GREEN : DIM); }
         }
+        Optics.take();
         int y = h - (f != null ? 74 + 12 * more.size() : td != null && td.sprut() ? 86 : b == null && k == null && z == null && j == null ? 74 : z != null ? 110 : 98), x = 8;
-        g.fill(x - 4, y - 4, x + 128, h - 24, BACK);
+        back(g, x - 4, y - 4, x + 128, h - 24);
         text(g, x, y, t("speed", Math.round(Math.abs(t.st.forwardSpeed()) * 3.6)), GREEN);
         String gear = t.st.forwardSpeed() < -0.3 ? "R" : Math.abs(t.st.forwardSpeed()) < 0.2 ? "N" : String.valueOf(t.st.gear + 1);
         text(g, x + 72, y, t("tank_gear", gear), GREEN);
@@ -122,6 +125,7 @@ public final class TankHud implements HudElement {
         for (int i = -11; i <= 11; i++) for (int s = -1; s <= 1; s += 2)
             dot(g, mx + Math.sin(rel) * i + Math.cos(rel) * 5 * s, my - Math.cos(rel) * i + Math.sin(rel) * 5 * s, DIM);
         double tr = rel - t.st.turret;
+        Optics.hull(rel, tr);
         for (int i = 0; i < 15; i++) dot(g, mx + Math.sin(tr) * i, my - Math.cos(tr) * i, GREEN);
 
         Component msg = drives && !TankClient.engineOn() ? t("tank_start") : drives && t.st.engine < 1 ? t("starting") : !guns ? null : b != null && sh == ShellEntity.ATGM ? tow(b) : td != null && td.flying ? t("tow_guide") : ammo <= 0 ? t("no_ammo") : t.spec().yaw < 1 && Math.abs(t.st.turret) > t.spec().yaw * 0.98 ? t("gun_limit") : null;
@@ -135,16 +139,17 @@ public final class TankHud implements HudElement {
         return b.towUp < 1 ? t("tow_raise") : null;
     }
 
-    /** The screen of a digital sight. */
-    static void frame(GuiGraphics g, int w, int h) {
-        int cx = w / 2, cy = h / 2;
-        int side = Math.max(0, (w - h * 4 / 3) / 2);
-        g.fill(0, 0, side, h, 0xFF05070A); g.fill(w - side, 0, w, h, 0xFF05070A);
-        for (int i = 1; i <= 4; i++) { int y = cy + i * h / 22; g.fill(cx - 7 + i, y, cx + 8 - i, y + 1, GREEN); }
-        g.fill(cx - 60, cy, cx - 10, cy + 1, GREEN); g.fill(cx + 11, cy, cx + 61, cy + 1, GREEN);
-        g.fill(cx, cy - 34, cx + 1, cy - 10, GREEN);
-        for (int s = -1; s <= 1; s += 2) for (int i = 1; i <= 4; i++) g.fill(cx + s * i * 12, cy - 3, cx + s * i * 12 + 1, cy, GREEN);
+    /** The middle of the screen when there is no sight with a reticle of its own. */
+    static void cross(GuiGraphics g, int cx, int cy, int c, boolean top) {
+        if (Optics.on()) return;
+        g.fill(cx - 5, cy, cx - 1, cy + 1, c); g.fill(cx + 2, cy, cx + 6, cy + 1, c); g.fill(cx, cy + 2, cx + 1, cy + 6, c);
+        if (top) g.fill(cx, cy - 5, cx + 1, cy - 1, c);
     }
+    /** What the range finder says: beside the crosshair, or on the display of the sight. */
+    static void far(GuiGraphics g, int cx, int cy, double m) { Optics.range((int) m); if (!Optics.on()) text(g, cx + 14, cy + 6, t("range", (int) m), DIM); }
+    /** The dark ground under the figures in the corner. */
+    static void back(GuiGraphics g, int x0, int y0, int x1, int y1) { if (!Optics.taking) g.fill(x0, y0, x1, y1, BACK); }
+    static void bar(GuiGraphics g, int x0, int y0, int x1, int y1, int c) { if (!Optics.taking) g.fill(x0, y0, x1, y1, c); }
 
     /** A ring on a point in the world, seen from the seat or from the camera {@code dist} blocks behind it. */
     static void mark(GuiGraphics g, Minecraft mc, float pt, Vec3 at, double dist, int r, int c) {
@@ -156,7 +161,7 @@ public final class TankHud implements HudElement {
         Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw)), up = right.cross(look);
         double f = d.dot(look);
         if (f > 1) {
-            double fov = Math.toRadians(mc.options.fov().get() * (Sight.fovOld + (Sight.fov - Sight.fovOld) * pt));
+            double fov = Math.toRadians(mc.options.fov().get() * Sight.at(pt));
             double k = h / 2.0 / Math.tan(fov / 2) / f;
             int x = (int) Math.round(cx + d.dot(right) * k), y = (int) Math.round(cy - d.dot(up) * k);
             if (Math.abs(x - cx) < w && Math.abs(y - cy) < h) ring(g, x, y, r, c);
@@ -171,22 +176,22 @@ public final class TankHud implements HudElement {
         Vec3 d = at.subtract(eye);
         double yaw = Math.toRadians(mc.player.getViewYRot(pt));
         Vec3 right = new Vec3(-Math.cos(yaw), 0, -Math.sin(yaw)), up = right.cross(look);
-        double f = d.dot(look), fov = Math.toRadians(mc.options.fov().get() * (Sight.fovOld + (Sight.fov - Sight.fovOld) * pt));
+        double f = d.dot(look), fov = Math.toRadians(mc.options.fov().get() * Sight.at(pt));
         double k = h / 2.0 / Math.tan(fov / 2) / Math.max(1, Math.abs(f));
         double px = d.dot(right) * k, py = -d.dot(up) * k;
         if (f < 1) { double n = Math.max(1e-3, Math.hypot(px, py)); px = px / n * w; py = py / n * w; }      // behind: push it out to the rim
         int x = (int) Math.round(Mth.clamp(cx + px, 14, w - 14)), y = (int) Math.round(Mth.clamp(cy + py, 14, h - 14));
-        if (x > w - 150 && y < 66) y = 66;                                                // not over the list of the crew
+        if (x > w - 150 && y < 66 && !Optics.on()) y = 66;                                                // not over the list of the crew
         for (int i = 0; i <= 6; i++) { dot(g, x - 6 + i, y - i, AMBER); dot(g, x + i, y - 6 + i, AMBER); dot(g, x + 6 - i, y + i, AMBER); dot(g, x - i, y + 6 - i, AMBER); }
         int m = (int) Math.round(d.length());
         Component far = Component.literal(m + " m");
         text(g, x + 9 + mc.font.width(far) > w - 2 ? x - 9 - mc.font.width(far) : x + 9, Mth.clamp(y - 4, 2, h - 10), far, AMBER);
     }
 
-    static void dot(GuiGraphics g, double x, double y, int c) { int i = (int) Math.round(x), j = (int) Math.round(y); g.fill(i, j, i + 1, j + 1, c); }
+    static void dot(GuiGraphics g, double x, double y, int c) { if (Optics.taking) return; int i = (int) Math.round(x), j = (int) Math.round(y); g.fill(i, j, i + 1, j + 1, c); }
     static void ring(GuiGraphics g, int x, int y, int r, int c) {
         for (int i = 0; i < 40; i++) dot(g, x + Math.cos(i * Math.PI / 20) * r, y + Math.sin(i * Math.PI / 20) * r, c);
     }
     static Component t(String key, Object... a) { return Component.translatable("hud.monolith_f35b." + key, a); }
-    static void text(GuiGraphics g, int x, int y, Component c, int col) { g.drawString(Minecraft.getInstance().font, c, x, y, col, true); }
+    static void text(GuiGraphics g, int x, int y, Component c, int col) { if (!Optics.line(g, x, y, c, col)) g.drawString(Minecraft.getInstance().font, c, x, y, col, true); }
 }

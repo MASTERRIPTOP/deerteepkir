@@ -107,7 +107,7 @@ public final class ArmsClient {
         }
         if (!(held.getItem() instanceof LauncherItem k)) return;
         boolean using = mc.player.isUsingItem(), cold = mc.player.getCooldowns().isOnCooldown(held);
-        if (scoped) TankHud.frame(g, w, h);
+        if (scoped) { Optics.range((int) range); Optics.state(cold ? 0.4 : 1, target != null ? lock : -1, 0); }
         else if (using) TankHud.ring(g, cx, cy, h / 9, target != null ? TankHud.GREEN : TankHud.AMBER);
         if (using && target != null) {
             int r = (int) (26 - 16 * lock), c = lock >= 1 ? TankHud.RED : TankHud.AMBER;

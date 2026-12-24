@@ -117,6 +117,7 @@ public class Autopilot implements ClientModInitializer {
                     case "heli" -> heli();
                     case "phys" -> phys();
                     case "crew" -> crew();
+                    case "sight" -> sights();
                     case "old" -> oldJets();
                     case "f35" -> { f35(); oldJets(); }
                     case "bjets1" -> { bonusJet("f22", 53000, 2.05); bonusJet("j20", 54000, 2.15); bonusJet("rafale", 55000, 2.12); }
@@ -2219,6 +2220,34 @@ public class Autopilot implements ClientModInitializer {
             say(key + " hatch " + get(m -> TankClient.tank == null ? -1 : TankClient.tank.hatch)); view(CameraType.FIRST_PERSON); waitTicks(40); say(key + " hatch closed " + get(m -> TankClient.tank == null ? -1 : TankClient.tank.hatch)); cmd("ride @a dismount"); waitTicks(5); sweep();
         }
         say("crew done");
+    }
+    /** A look through every kind of sight: day, close up, heat, night; the wheel and the channel key do it. */
+    private void sights() {
+        calm(); final double X = 90000.5; view(CameraType.FIRST_PERSON); cmd("tp @a 90000 -55 12"); waitTicks(140);
+        cmd("fill 89975 -60 -96 89985 -55 -90 bricks hollow"); cmd("fill 89979 -59 -90 89981 -58 -90 air"); cmd("fill 90018 -60 -110 90030 -53 -100 stone_bricks hollow"); cmd("fill 90021 -57 -100 90022 -56 -100 glass"); cmd("fill 90026 -57 -100 90027 -56 -100 glass");
+        for (int i = 0; i < 9; i++) { int x = 89960 + i * 11, z = -118 - i % 3 * 7; cmd("fill " + x + " -60 " + z + " " + x + " -56 " + z + " oak_log"); cmd("fill " + (x - 2) + " -57 " + (z - 2) + " " + (x + 2) + " -55 " + (z + 2) + " oak_leaves[persistent=true] keep"); cmd("fill " + (x - 1) + " -54 " + (z - 1) + " " + (x + 1) + " -54 " + (z + 1) + " oak_leaves[persistent=true]"); }
+        cmd("fill 89990 -61 -88 90012 -61 -70 gravel"); cmd("setblock 89996 -60 -74 campfire");
+        for (String[] c : new String[][]{{"t90m", "1.1"}, {"m1a2", "1.1"}, {"tiger2", "1.1"}, {"t34", "1.1"}, {"terminator", "1.1"}, {"ka52", "1.95"}, {"ah64", "1.65"}, {"pantsir", "1.5"}, {"patriot", "1.5"}, {"himars", "1.35"}, {"varshavyanka", "3"}, {"karakurt", "3"}}) each("sight " + c[0], () -> {
+            String key = c[0]; cmd("time set 3500"); scene(X);
+            int v = put(key, X, -60 + Double.parseDouble(c[1]) + 0.08, 0, NORTH, V3.ZERO); waitTicks(25);
+            server(l -> l.players().get(0).startRiding(l.getEntity(v))); waitTicks(30); face(180, 1.5f); waitTicks(50);
+            hold(o -> o.keyUse); waitTicks(14); say(key + " sight " + com.monolith.f35b.client.Optics.set + " on " + get(m -> com.monolith.f35b.client.Optics.on()) + " fps " + get(m -> m.getFps()));
+            shot("sight_" + key + "_1day"); expect(key + " has a sight", get(m -> com.monolith.f35b.client.Optics.on()));
+            run(m -> com.monolith.f35b.client.Optics.wheel(1)); waitTicks(8); shot("sight_" + key + "_2close");
+            if (!key.equals("karakurt")) { cmd("time set 18000"); tap(KeyBinds.VISION); waitTicks(10); shot("sight_" + key + "_3night"); expect(key + " night channel", com.monolith.f35b.client.Optics.mode == 1); }
+            tap(KeyBinds.VISION); waitTicks(8); shot("sight_" + key + "_4heat"); say(key + " mode " + com.monolith.f35b.client.Optics.mode);
+            cmd("time set 3500"); if (key.equals("t90m") || key.equals("tiger2") || key.equals("t34")) { tap(KeyBinds.VISION); waitTicks(8); hold(o -> o.keyAttack); waitTicks(2); release(o -> o.keyAttack); shot("sight_" + key + "_5shot"); waitTicks(14); shot("sight_" + key + "_6load"); }
+            if (key.equals("t90m")) { server(l -> ((TankEntity) l.getEntity(v)).damage = 0.72); waitTicks(12); shot("sight_" + key + "_7hurt"); }
+            release(o -> o.keyUse); waitTicks(10); expect(key + " eye off the glass", get(m -> com.monolith.f35b.client.Sight.fov > 0.98f && !com.monolith.f35b.client.Optics.on())); shot("sight_" + key + "_8off");
+            cmd("ride @a dismount"); waitTicks(5); server(l -> { var e = l.getEntity(v); if (e != null) e.discard(); }); waitTicks(5);
+        });
+        cmd("item replace entity @a hotbar.0 with monolith_f35b:javelin"); cmd("tp @a 90000 -60 12 180 1"); waitTicks(30); hold(o -> o.keyUse); waitTicks(20); shot("sight_javelin"); say("javelin " + com.monolith.f35b.client.Optics.set + " " + com.monolith.f35b.client.Optics.mode); release(o -> o.keyUse); waitTicks(6);
+    }
+    /** The living part of the range, put up again after each sweep. */
+    private void scene(double x) {
+        for (int i = 0; i < 5; i++) cmd("summon monolith_f35b:soldier " + (89991 + i * 3) + " -60 " + (-66 - i % 2 * 4) + " {NoAI:1b}");
+        cmd("summon cow 90008 -60 -62 {NoAI:1b}"); cmd("summon horse 90012 -60 -68 {NoAI:1b}"); cmd("summon creeper 89988 -60 -64 {NoAI:1b}");
+        put("m2a3", x + 6, -58.9, -84, yaw(65), V3.ZERO); put("t90m", x - 12, -58.9, -92, yaw(-40), V3.ZERO); waitTicks(20);
     }
     private void face(float yaw, float pitch) { run(m -> { boolean jet = F35BClient.localJet != null && !F35BClient.mouseAim; m.player.setYRot(jet ? F35BClient.headBase + yaw - 180 : yaw); m.player.setXRot(pitch); }); }
     /** Soldiers in the seats from the given one on, each looking somewhere else. */

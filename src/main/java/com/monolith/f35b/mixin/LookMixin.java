@@ -17,6 +17,6 @@ public abstract class LookMixin {
     private double monolith$pitch(double v) { return monolith$fine(v); }
 
     private double monolith$fine(double v) {
-        return Sight.zoomed && (Object) this == Minecraft.getInstance().player ? v * Sight.ZOOM : v;
+        return Sight.zoomed && (Object) this == Minecraft.getInstance().player ? v * Sight.factor() : v;
     }
 }

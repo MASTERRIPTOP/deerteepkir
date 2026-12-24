@@ -32,6 +32,9 @@
     "SuitHeldMixin",
     "UseMixin",
     "PackStateMixin",
+    "SightPictureMixin",
+    "WheelMixin",
+    "WarmMixin",
     "PackLayerMixin",
     "CoatStateMixin",
     "CoatMixin"

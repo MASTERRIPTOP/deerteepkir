@@ -22,6 +22,10 @@ public final class CrewClient implements HudElement {
         HudElementRegistry.addLast(MonolithF35B.id("crew_hud"), new CrewClient());
     }
 
+    private static int bottom = 48;
+    /** Where the list ends and the next thing in that corner of the screen may begin. */
+    static int below() { return bottom; }
+
     /** The vehicle I sit in, if it has places to choose from. */
     public static Seats.Host host() {
         Minecraft mc = Minecraft.getInstance();
@@ -52,7 +56,8 @@ public final class CrewClient implements HudElement {
     public void render(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
         Seats.Host h = host();
-        if (h == null || !F35BClient.showHud || mc.options.hideGui || mc.screen != null) return;
+        bottom = 48;
+        if (h == null || Optics.quiet() || !F35BClient.showHud || mc.options.hideGui || mc.screen != null) return;
         Seats s = h.seats();
         int n = s.count();
         if (n < 2) return;
@@ -70,6 +75,7 @@ public final class CrewClient implements HudElement {
         int w = 0;
         for (Component c : lines) w = Math.max(w, mc.font.width(c));
         int x = g.guiWidth() - w - 10, y = 48;                                    // under the wind and the rope
+        bottom = y + lines.size() * 10 + 8;
         g.fill(x - 4, y - 4, x + w + 4, y + lines.size() * 10 + 2, BACK);
         for (int i = 0; i < lines.size(); i++) g.drawString(mc.font, lines.get(i), x, y + i * 10, tint.get(i), true);
     }

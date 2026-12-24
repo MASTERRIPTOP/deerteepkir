@@ -24,27 +24,27 @@ public final class ShipHud implements HudElement {
         float pt = delta.getGameTimeDeltaPartialTick(false);
         Ship.Spec k = t.spec();
         Ship.Arm a = t.armed();
-        if (Sight.zoomed) frame(g, w, h);
         if (a != null) {
             boolean locked = ShipClient.target != null && ShipClient.lock >= 1;
             int c = t.ammo[t.arm()] > 0 ? GREEN : RED;
-            g.fill(cx - 5, cy, cx - 1, cy + 1, c); g.fill(cx + 2, cy, cx + 6, cy + 1, c); g.fill(cx, cy + 2, cx + 1, cy + 6, c);
+            cross(g, cx, cy, c, false);
             if (a.what() == Ship.GUN || a.what() == Ship.SALVO) mark(g, mc, pt, ShipClient.hitMark, k.camera, 7, c);
             if (ShipClient.target != null) {
                 mark(g, mc, pt, ShipClient.target.position().add(0, 2, 0), k.camera, (int) (28 - 17 * ShipClient.lock), locked ? RED : AMBER);
                 if (locked) text(g, cx + 14, cy - 12, t("range", (int) ShipClient.target.distanceTo(t)), RED);
             }
-            if (ShipClient.range > 0) text(g, cx + 14, cy + 6, t("range", (int) ShipClient.range), DIM);
+            if (ShipClient.range > 0) far(g, cx, cy, ShipClient.range); else Optics.range(-1);
         }
+        Optics.state(1, ShipClient.target != null ? ShipClient.lock : -1, t.damage); Optics.take();
         int rows = k.arms.length, x = 8, y = h - 62 - rows * 10 - (k.type == Ship.SUB ? 12 : 0) - (ShipClient.guns(k) ? 11 : 0);
-        g.fill(x - 4, y - 4, x + 140, h - 26, BACK);
+        back(g, x - 4, y - 4, x + 140, h - 26);
         int hp = (int) Math.max(0, Math.round(100 * (1 - t.damage)));
         double v = Math.abs(t.st.speed());
         text(g, x, y, t("knots", Math.round(v * 1.944), Math.round(v * 3.6)), GREEN);
         text(g, x + 104, y, Component.literal(hp + "%"), hp > 55 ? GREEN : hp > 25 ? AMBER : RED);
         text(g, x, y + 12, t("throttle", Math.round(t.st.throttle * 100)), t.st.engine < 1 ? AMBER : GREEN);
-        g.fill(x + 104, y + 21 - 8, x + 134, y + 21 - 4, 0xFF20302A);
-        int bar = (int) (15 * t.st.throttle); g.fill(x + 119 + Math.min(0, bar), y + 13, x + 119 + Math.max(0, bar), y + 17, GREEN);
+        bar(g, x + 104, y + 21 - 8, x + 134, y + 21 - 4, 0xFF20302A);
+        int bar = (int) (15 * t.st.throttle); bar(g, x + 119 + Math.min(0, bar), y + 13, x + 119 + Math.max(0, bar), y + 17, GREEN);
         y += 24;
         if (k.type == Ship.SUB) {
             double under = t.surface(t.getX(), t.getZ()) - t.ground(t.getX(), t.getZ()) - k.keel - t.st.depth;

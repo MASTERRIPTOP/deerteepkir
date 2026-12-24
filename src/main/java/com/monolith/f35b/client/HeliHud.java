@@ -24,7 +24,6 @@ public final class HeliHud implements HudElement {
         if (t == null || mc.player == null || !F35BClient.showHud || mc.options.hideGui) return;
         int w = g.guiWidth(), h = g.guiHeight(), cx = w / 2, cy = h / 2, sel = HeliClient.weapon();
         float pt = delta.getGameTimeDeltaPartialTick(false);
-        if (Sight.zoomed) frame(g, w, h);
         double back = t.spec().camera;
         for (Entity e : HeliClient.CONTACTS) if (e.isAlive()) {               // the radar's marks
             boolean fly = Sides.air(e);
@@ -39,13 +38,14 @@ public final class HeliHud implements HudElement {
         }
         int c = HeliClient.inArc && t.ammo[sel] > 0 ? GREEN : AMBER;
         if (HeliClient.guns) {
-            g.fill(cx - 5, cy, cx - 1, cy + 1, c); g.fill(cx + 2, cy, cx + 6, cy + 1, c); g.fill(cx, cy + 2, cx + 1, cy + 6, c);
+            cross(g, cx, cy, c, false);
             mark(g, mc, pt, HeliClient.hitMark, back, sel == 0 ? 6 : 10, c);
-            if (HeliClient.range > 0) text(g, cx + 14, cy + 6, t("range", (int) HeliClient.range), DIM);
-        } else g.fill(cx, cy, cx + 1, cy + 1, GREEN);                                   // the pilot just flies: the sight is the operator's
+            if (HeliClient.range > 0) far(g, cx, cy, HeliClient.range); else Optics.range(-1);
+        } else if (!Optics.on()) g.fill(cx, cy, cx + 1, cy + 1, GREEN);                                   // the pilot just flies: the sight is the operator's
 
+        Optics.state(1, prey == null ? -1 : HeliClient.lock, t.damage); Optics.take();
         int x = 8, y = h - 96 - (t.spec().troops > 0 ? 10 : 0);
-        g.fill(x - 4, y - 4, x + 128, y + 72 + (t.spec().troops > 0 ? 10 : 0), BACK);
+        back(g, x - 4, y - 4, x + 128, y + 72 + (t.spec().troops > 0 ? 10 : 0));
         double agl = Math.max(0, t.getY() - t.spec().cg - t.ground(t.getX(), t.getZ()));
         text(g, x, y, t("speed", Math.round(Math.hypot(t.st.vel.x, t.st.vel.z) * 3.6)), GREEN);
         text(g, x, y + 12, t("height", Math.round(agl)), GREEN);

@@ -38,13 +38,14 @@ public final class OilClient {
     }
 
     private static void hud(GuiGraphics g, DeltaTracker d) {
+        if (Optics.quiet()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || !F35BClient.showHud || !(mc.player.getVehicle() instanceof Heavy h)) return;
         Entity e = h.self();
         int kind = Fuel.kind(e);
         if (kind == Fuel.NONE) return;
         double f = h.solid().fuel.left();
-        int km = (int) Math.round(Fuel.range(e) * f), w = 78, x = g.guiWidth() - w - 8, y = 48, c = f < 0.1 ? RED : f < 0.25 ? AMBER : GREEN;
+        int km = (int) Math.round(Fuel.range(e) * f), w = 78, x = g.guiWidth() - w - 8, y = CrewClient.below(), c = f < 0.1 ? RED : f < 0.25 ? AMBER : GREEN;
         g.fill(x - 4, y - 3, x + w + 4, y + 20, BACK);
         text(g, x, y, Oil.name(kind), c);
         Component n = km > 0 ? Component.translatable("hud.monolith_f35b.fuel_km", km) : Component.literal(Math.round(f * 100) + "%");

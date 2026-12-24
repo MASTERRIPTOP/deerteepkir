@@ -1310,5 +1310,11 @@
   "hud.monolith_f35b.seat.navigator": "Штурман",
   "hud.monolith_f35b.seat.bombardier": "Оператор оружия",
   "hud.monolith_f35b.seat.helm": "Рулевой",
-  "hud.monolith_f35b.seat.weapons": "Ракетчик"
+  "hud.monolith_f35b.seat.weapons": "Ракетчик",
+  "hud.monolith_f35b.optic_tv": "ТВ",
+  "hud.monolith_f35b.optic_night": "НОЧЬ",
+  "hud.monolith_f35b.optic_heat": "ТПВ",
+  "hud.monolith_f35b.optic_keys": "%s канал · колёсико зум",
+  "hud.monolith_f35b.optic_m": "м",
+  "hud.monolith_f35b.optic_card": "БОЕКОМПЛЕКТ"
 }

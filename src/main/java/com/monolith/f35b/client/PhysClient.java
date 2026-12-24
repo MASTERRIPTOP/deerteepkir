@@ -46,6 +46,7 @@ public final class PhysClient {
     }
 
     private static void hud(GuiGraphics g, DeltaTracker d) {
+        if (Optics.quiet()) return;
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.options.hideGui || !F35BClient.showHud || !(mc.player.getVehicle() instanceof Heavy h) || !h.own()) return;
         Solid s = h.solid(); Rigid r = h.rigid();

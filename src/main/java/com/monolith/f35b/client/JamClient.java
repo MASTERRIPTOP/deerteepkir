@@ -41,6 +41,7 @@ public final class JamClient {
     }
 
     private static void hud(GuiGraphics g, DeltaTracker d) {
+        Optics.quiet();
         Minecraft mc = Minecraft.getInstance();
         if (mc.player == null || mc.level == null || !(mc.player.getVehicle() instanceof MonolithVehicle)) return;
         int left = Jam.left(mc.player.getVehicle());
