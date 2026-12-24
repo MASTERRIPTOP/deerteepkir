@@ -288,10 +288,6 @@ public final class LunClient {
             V3 p = EkranoModel.at(t.st, new V3(e * (3.8 + r.nextInt(4) * 1.86), 9.6, -15.5));
             add(l, Fx.SMOKE, p.x, p.y, p.z, -f.x * 0.4, 0.01, -f.z * 0.4);
         }
-        if (v[DAMAGE] > 0.45f && r.nextFloat() < v[DAMAGE]) {
-            V3 p = EkranoModel.at(t.st, new V3(r.nextGaussian(), 8.6, 4 + r.nextGaussian() * 6));
-            l.addAlwaysVisibleParticle(v[DAMAGE] > 0.7f && r.nextBoolean() ? Fx.FLAME : Fx.CAMPFIRE_COSY_SMOKE, true, p.x, p.y, p.z, 0, 0.06, 0);
-        }
     }
 
     private static void sounds(Minecraft mc) {

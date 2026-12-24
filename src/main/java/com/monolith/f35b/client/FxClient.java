@@ -1,6 +1,11 @@
 package com.monolith.f35b.client;
 
+import com.mojang.blaze3d.pipeline.BlendFunction;
+import com.mojang.blaze3d.pipeline.RenderPipeline;
 import com.monolith.f35b.Fx;
+import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.entity.Matter;
+import com.monolith.f35b.physics.V3;
 import net.fabricmc.fabric.api.client.particle.v1.ParticleFactoryRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -8,6 +13,8 @@ import net.minecraft.client.particle.Particle;
 import net.minecraft.client.particle.ParticleProvider;
 import net.minecraft.client.particle.SingleQuadParticle;
 import net.minecraft.client.particle.SpriteSet;
+import net.minecraft.client.renderer.RenderPipelines;
+import net.minecraft.client.renderer.texture.TextureAtlas;
 import net.minecraft.core.particles.SimpleParticleType;
 import net.minecraft.util.RandomSource;
 
@@ -15,6 +22,9 @@ import net.minecraft.util.RandomSource;
 public final class FxClient {
     private static final int FIRE = 0, PUFF = 1, SPARK = 2, FLASH = 3;
     private static SpriteSet balls;
+    /** As the game draws its see-through particles, but none of them hides what floats behind its soft edge. */
+    private static final SingleQuadParticle.Layer SOFT = new SingleQuadParticle.Layer(true, TextureAtlas.LOCATION_PARTICLES,
+            RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET).withLocation(MonolithF35B.id("pipeline/soft_particle")).withBlend(BlendFunction.TRANSLUCENT).withDepthWrite(false).build());
 
     /** @param size metres at birth, @param grow times that at the end, @param rise blocks a tick it gains, @param drag what is left of the speed, @param from,to life in ticks */
     private record Kind(int what, float size, float grow, float rise, float drag, int from, int to, float shade, float alpha) { }
@@ -54,15 +64,41 @@ public final class FxClient {
             if (k.what == FIRE) setSpriteFromAge(set);
             show(t);
         }
-        @Override protected Layer getLayer() { return Layer.TRANSLUCENT; }
+        @Override protected Layer getLayer() { return SOFT; }
         @Override protected int getLightColor(float pt) { return k.what == PUFF ? super.getLightColor(pt) : 0xF000F0; }
     }
 
     private static final Kind TONGUE = new Kind(FIRE, 0.95f, 1.15f, 0.002f, 0.90f, 12, 24, 1, 1), JET = new Kind(FIRE, 0.42f, 1.9f, 0.002f, 0.90f, 5, 12, 1, 1),
             BALL = new Kind(FIRE, 2.3f, 1.7f, 0.004f, 0.88f, 13, 24, 1, 1), HUGE = new Kind(FIRE, 4.2f, 1.7f, 0.006f, 0.88f, 16, 30, 1, 1), LIGHT = new Kind(FLASH, 9f, 1.5f, 0, 0.9f, 4, 6, 1, 1),
+            GREAT = new Kind(FIRE, 7.5f, 1.6f, 0.008f, 0.90f, 18, 34, 1, 1), CLOUD = new Kind(PUFF, 7.0f, 1.9f, 0.006f, 0.94f, 50, 95, 0.17f, 0.75f),
             THIN = new Kind(PUFF, 0.30f, 2.6f, 0.0015f, 0.93f, 14, 28, 0.52f, 0.45f), SMOKE = new Kind(PUFF, 0.85f, 2.6f, 0.0025f, 0.93f, 28, 55, 0.20f, 0.72f), SOOT = new Kind(PUFF, 2.4f, 2.0f, 0.004f, 0.92f, 34, 70, 0.17f, 0.80f),
             HAZE = new Kind(PUFF, 0.95f, 3.4f, 0.0015f, 0.94f, 50, 95, 0.58f, 0.42f), COLUMN = new Kind(PUFF, 1.7f, 3.4f, 0.0022f, 0.965f, 100, 170, 0.22f, 0.62f), DUST = new Kind(PUFF, 0.60f, 3.0f, 0.0008f, 0.90f, 18, 36, 0.86f, 0.50f),
             EMBER = new Kind(SPARK, 0.24f, 1, -0.018f, 0.985f, 18, 46, 1, 1), SPARKLE = new Kind(SPARK, 0.17f, 1, -0.022f, 0.94f, 6, 15, 1, 1);
+
+    /** Damaged machines smoke and burn in a few places of their hull, always the same ones, more of them the worse it is. */
+    private static void burn(Minecraft mc) {
+        if (mc.level == null || mc.player == null || mc.isPaused()) return;
+        RandomSource r = mc.level.getRandom();
+        for (Matter.Form f : Matter.forms(mc.level)) {
+            float d = Matter.damage(f.h);
+            var e = f.h.self();
+            double far = e.distanceTo(mc.player);
+            if (d < 0.45f || far > 160 || f.now == null || e.isInWater() && d < 0.9f) continue;
+            RandomSource own = RandomSource.create(e.getId() * 7919L);
+            int spots = d < 0.6f ? 1 : d < 0.75f ? 2 : d < 0.88f ? 4 : 6;
+            double big = Math.min(2.4, 0.8 + f.hull.reach * 0.05);
+            for (int i = 0; i < spots; i++) {
+                V3 s = f.spot(own);
+                if (s == null || spare(r)) continue;
+                V3 w = f.now[0].out(s);
+                boolean fire = d > 0.6f && i < spots - (d < 0.75f ? 1 : 0);
+                if (fire && r.nextInt(3) == 0) mc.level.addAlwaysVisibleParticle(Fx.FLAME, true, w.x + r.nextGaussian() * 0.16 * big, w.y - 0.12, w.z + r.nextGaussian() * 0.16 * big, 0, 0.03, 0);
+                if (r.nextInt(fire ? 5 : 4) == 0) mc.level.addAlwaysVisibleParticle(d > 0.6f ? Fx.LARGE_SMOKE : Fx.SMOKE, true, w.x, w.y + (fire ? 0.7 : 0.1), w.z, r.nextGaussian() * 0.01, 0.06 + 0.03 * r.nextDouble(), r.nextGaussian() * 0.01);
+                if (fire && i == 0 && r.nextInt(12) == 0) mc.level.addAlwaysVisibleParticle(Fx.CAMPFIRE_SIGNAL_SMOKE, true, w.x, w.y + 1.2, w.z, 0, 0.07, 0);
+                if (fire && r.nextInt(26) == 0) mc.level.addAlwaysVisibleParticle(Fx.LAVA, true, w.x, w.y + 0.2, w.z, r.nextGaussian() * 0.06, 0.16 + 0.1 * r.nextDouble(), r.nextGaussian() * 0.06);
+            }
+        }
+    }
 
     private static void put(SimpleParticleType t, Kind k) {
         ParticleFactoryRegistry.getInstance().register(t, set -> (o, l, x, y, z, vx, vy, vz, r) -> new Soft(l, x, y, z, vx, vy, vz, set, k, r, 1));
@@ -75,6 +111,9 @@ public final class FxClient {
 
     public static void init() {
         ParticleFactoryRegistry.getInstance().register(Fx.BALL, set -> { balls = set; return (o, l, x, y, z, vx, vy, vz, r) -> new Soft(l, x, y, z, vx * 0.6, vy * 0.6, vz * 0.6, set, BALL, r, 1); });
+        ParticleFactoryRegistry.getInstance().register(Fx.GREAT_BALL, set -> (o, l, x, y, z, vx, vy, vz, r) -> new Soft(l, x, y, z, vx * 0.6, vy * 0.6, vz * 0.6, set, GREAT, r, 1));
+        put(Fx.GREAT_SOOT, CLOUD);
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(FxClient::burn);
         // a flame that stands still burns upwards, one that is thrown out of a barrel is a burst of hot gas
         ParticleFactoryRegistry.getInstance().register(Fx.FLAME, set -> (o, l, x, y, z, vx, vy, vz, r) -> {
             boolean jet = vx * vx + vz * vz > 0.006 || Math.abs(vy) > 0.13;

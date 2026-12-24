@@ -243,7 +243,6 @@ public final class TruckClient {
             level.addParticle(new BlockParticleOption(Fx.BLOCK, state), g.x, g.y + 0.1, g.z, back.x * s, 0.15, back.z * s);
             if (r.nextInt(3) == 0) level.addParticle(Fx.POOF, g.x, g.y, g.z, back.x, 0.03, back.z);
         }
-        if (v[DAMAGE] > 0.4f && r.nextFloat() < v[DAMAGE]) { V3 e = t.at(new V3(r.nextGaussian() * 0.5, 1.9, -1.2)); level.addParticle(Fx.LARGE_SMOKE, e.x, e.y, e.z, 0, 0.06, 0); }
     }
 
     private static void sounds(Minecraft mc) {

@@ -281,11 +281,6 @@ public final class HeliClient {
                 FLARES_LIT.add(new double[]{p.x, p.y, p.z, u.x, u.y, u.z, -(i / 2) * 2});
             }
         }
-        if (v[DAMAGE] > 0.4f && r.nextFloat() < v[DAMAGE]) {
-            V3 e = HeliModel.at(t.st, r.nextGaussian() * 0.6, 2.8, 1.4);
-            if (t.tailShot()) e = HeliModel.at(t.st, t.spec().tail);
-            level.addAlwaysVisibleParticle(v[DAMAGE] > 0.7f && r.nextBoolean() ? Fx.FLAME : Fx.LARGE_SMOKE, e.x, e.y, e.z, 0, 0.03, 0);
-        }
     }
 
     private static void flares(Minecraft mc) {

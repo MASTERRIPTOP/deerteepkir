@@ -10,7 +10,7 @@ import net.minecraft.core.registries.BuiltInRegistries;
 
 /** Fire, smoke and sparks of this mod under the names that the game uses for its square ones; what needs no picture of its own is the game's. See client/FxClient. */
 public final class Fx {
-    public static final SimpleParticleType FLAME = own("flame"), BALL = own("ball"), EXPLOSION = BALL, EXPLOSION_EMITTER = own("burst"), SMOKE = own("thin"), LARGE_SMOKE = own("smoke"), SOOT = own("soot"),
+    public static final SimpleParticleType FLAME = own("flame"), BALL = own("ball"), EXPLOSION = BALL, GREAT_BALL = own("great"), GREAT_SOOT = own("cloud"), EXPLOSION_EMITTER = own("burst"), SMOKE = own("thin"), LARGE_SMOKE = own("smoke"), SOOT = own("soot"),
             CAMPFIRE_COSY_SMOKE = own("haze"), CAMPFIRE_SIGNAL_SMOKE = own("column"), CLOUD = own("dust"), POOF = CLOUD, WHITE_SMOKE = CLOUD, LAVA = own("ember"), ELECTRIC_SPARK = own("spark"), CRIT = ELECTRIC_SPARK;
     public static final SimpleParticleType END_ROD = ParticleTypes.END_ROD, FIREWORK = ParticleTypes.FIREWORK, SPLASH = ParticleTypes.SPLASH, BUBBLE_POP = ParticleTypes.BUBBLE_POP, FALLING_WATER = ParticleTypes.FALLING_WATER,
             HEART = ParticleTypes.HEART, ASH = ParticleTypes.ASH, GLOW = ParticleTypes.GLOW, PORTAL = ParticleTypes.PORTAL;

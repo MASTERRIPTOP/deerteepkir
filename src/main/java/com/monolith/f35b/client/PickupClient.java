@@ -227,7 +227,6 @@ public final class PickupClient {
             level.addParticle(new BlockParticleOption(Fx.BLOCK, state), g.x, g.y + 0.1, g.z, back.x * s, 0.12, back.z * s);
             if (slide || r.nextInt(5) == 0) level.addParticle(slide ? Fx.CAMPFIRE_COSY_SMOKE : Fx.POOF, g.x, g.y + 0.05, g.z, back.x, 0.015, back.z);
         }
-        if (v[DAMAGE] > 0.45f && r.nextFloat() < v[DAMAGE]) { V3 e = t.at(r.nextGaussian() * 0.3, t.spec.cg + 0.5, t.spec.nose + 0.7); level.addParticle(v[DAMAGE] > 0.75f && r.nextInt(3) == 0 ? Fx.FLAME : Fx.LARGE_SMOKE, e.x, e.y, e.z, 0, 0.05, 0); }
         if (v[HORN] > 0.5f && (w[HORN] < 0.5f || t.tickCount % 17 == 0)) sound(t, MonolithF35B.SND_HORN, 0.9f, t.spec == Pickup.V9 ? 0.9f : (float) Math.max(0.55, Math.min(1.35, 1.75 - 0.27 * Math.log(t.spec.mass / 1000) / Math.log(2))));
     }
 

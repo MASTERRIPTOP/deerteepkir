@@ -40,6 +40,16 @@ public final class Matter {
         private final boolean[] off;
         Form(Heavy h, String id, Hull hull) { this.h = h; this.id = id; this.hull = hull; g = hull.groups.values().toArray(Hull.Group[]::new); off = new boolean[g.length]; }
         public Hull.Pose body() { return now[0]; }
+        /** A place on top of the hull, not far from its middle line. */
+        public V3 spot(net.minecraft.util.RandomSource r) {
+            Hull.Group b = g[0];
+            V3 s = null;
+            for (int i = 0; i < 6; i++) {
+                double x = (r.nextDouble() - 0.5) * Math.min(3, b.x1() - b.x0), z = b.z0 + (0.2 + 0.6 * r.nextDouble()) * (b.z1() - b.z0), y = b.top(x, z, 99);
+                if (s == null && !Double.isNaN(y)) s = new V3(x, y, z);
+            }
+            return s;
+        }
     }
     /** Somebody stands on it, or is in the air above it after a jump. */
     private static final class Ride { Form f; int g, air; V3 v = V3.ZERO; double walked; }
@@ -295,6 +305,13 @@ public final class Matter {
         World w = WORLD.get(e.level());
         Form f = w == null ? null : w.forms.get(h.self().getId());
         return f == null || near(f, e, 0.55) && !aboard(e, h);
+    }
+
+    public static java.util.Collection<Form> forms(Level l) { World w = WORLD.get(l); return w == null ? List.of() : w.forms.values(); }
+    /** 0 whole .. 1 lost, as this side knows it; wrecks have a fire of their own. */
+    public static float damage(Heavy h) {
+        return h instanceof TankEntity t ? t.vis[TankEntity.DAMAGE] : h instanceof RigEntity t ? t.vis[RigEntity.DAMAGE] : h instanceof TruckEntity t ? t.vis[TruckEntity.DAMAGE] : h instanceof HeliEntity t ? t.vis[HeliEntity.DAMAGE]
+                : h instanceof AircraftEntity t ? t.vis[AircraftEntity.DAMAGE] : h instanceof PickupEntity t ? t.vis[PickupEntity.DAMAGE] : h instanceof ShipEntity t ? t.vis[ShipEntity.DAMAGE] : h instanceof LunEntity t ? t.vis[LunEntity.DAMAGE] : 0;
     }
 
     // ================================================================== lines

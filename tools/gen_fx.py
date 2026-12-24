@@ -43,7 +43,7 @@ ball("fx_ball",96,14); flame("fx_flame",64,10); smoke("fx_smoke",96,5)
 x,y=grid(32); r=np.hypot(x,y); save("fx_spark",hot(np.clip(1.15-r*1.1,.45,1)),S(1,.05,r)**1.6+S(.35,.1,r)*.6)
 x,y=grid(64); r=np.hypot(x,y); save("fx_flash",hot(np.clip(1.2-r*.75,.4,1)),S(1,0,r)**1.7)
 F=lambda n,k:["monolith_f35b:%s_%d"%(n,i) for i in range(k)]
-for n,t in dict(flame=F("fx_flame",10),ball=F("fx_ball",14),burst=["monolith_f35b:fx_flash"],smoke=F("fx_smoke",5),soot=F("fx_smoke",5),thin=F("fx_smoke",5),haze=F("fx_smoke",5),column=F("fx_smoke",5),dust=F("fx_smoke",5),ember=["monolith_f35b:fx_spark"],spark=["monolith_f35b:fx_spark"]).items(): json.dump({"textures":t},open(R+"particles/fx_%s.json"%n,"w"),indent=1)
+for n,t in dict(flame=F("fx_flame",10),ball=F("fx_ball",14),great=F("fx_ball",14),cloud=F("fx_smoke",5),burst=["monolith_f35b:fx_flash"],smoke=F("fx_smoke",5),soot=F("fx_smoke",5),thin=F("fx_smoke",5),haze=F("fx_smoke",5),column=F("fx_smoke",5),dust=F("fx_smoke",5),ember=["monolith_f35b:fx_spark"],spark=["monolith_f35b:fx_spark"]).items(): json.dump({"textures":t},open(R+"particles/fx_%s.json"%n,"w"),indent=1)
 if __name__=="__main__":
     o=Image.new("RGB",(14*96,4*100),(120,160,220))
     for j,(n,k) in enumerate((("fx_ball",14),("fx_flame",10),("fx_smoke",5),("fx_spark",0))):

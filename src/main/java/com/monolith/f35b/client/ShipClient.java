@@ -236,10 +236,6 @@ public final class ShipClient {
             if (t.tickCount % 2 == 0) l.playLocalSound(m.x, m.y, m.z, k.lever ? MonolithF35B.SND_HELI_CANNON : MonolithF35B.SND_HMG, SoundSource.NEUTRAL, 0.9f, 1.05f + r.nextFloat() * 0.08f, false);
             l.addAlwaysVisibleParticle(Fx.FLAME, m.x, m.y, m.z, 0, 0, 0);
         }
-        if (v[DAMAGE] > 0.45f && r.nextFloat() < v[DAMAGE]) {
-            V3 p = Ship.at(t.st, new V3(r.nextGaussian() * k.half * 0.3, k.freeboard, r.nextGaussian() * k.length() * 0.2));
-            l.addAlwaysVisibleParticle(v[DAMAGE] > 0.7f && r.nextBoolean() ? Fx.FLAME : Fx.CAMPFIRE_COSY_SMOKE, true, p.x, p.y, p.z, 0, 0.06, 0);
-        }
         if (v[ENGINE] > 0.3f && k.type != Ship.SUB && r.nextInt(k.lever ? 2 : 4) == 0) {
             V3 p = Ship.at(t.st, k == Ship.KARAKURT ? new V3(r.nextGaussian() * 0.6, 13, 6) : k == Ship.ZUBR ? new V3((r.nextInt(3) - 1) * 7.4, 13, 18) : new V3(0, 0.3, k.tail));
             add(l, Fx.SMOKE, p.x, p.y, p.z, 0, 0.03, 0);

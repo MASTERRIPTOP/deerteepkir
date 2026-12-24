@@ -422,7 +422,6 @@ public final class RigClient {
             V3 g = t.at(new V3(i % 2 == 0 ? -k.jackX : k.jackX, 0.05, z));
             level.addParticle(Fx.POOF, g.x, g.y, g.z, r.nextGaussian() * 0.08, 0.02, r.nextGaussian() * 0.08);
         }
-        if (v[DAMAGE] > 0.4f && r.nextFloat() < v[DAMAGE]) { V3 e = t.at(new V3(r.nextGaussian() * 0.5, k.cg + 0.8, k.axle[0])); level.addParticle(Fx.LARGE_SMOKE, e.x, e.y, e.z, 0, 0.06, 0); }
     }
 
     /** Fire and smoke under the climbing missile; the ground answers when the first stage lights. */

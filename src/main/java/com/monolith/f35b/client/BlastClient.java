@@ -74,11 +74,13 @@ public final class BlastClient {
 
     private static final int[] FIRE = {0xFFF2B0, 0xFFC84A, 0xFF8A1E, 0xE8500E}, SOOT = {0x3A322C, 0x4A443E, 0x5E5851, 0x2A2522};
 
+    /** Now drawing one of the really big ones. */
+    private static boolean great;
     /** A big square of colour: vanilla flames are far too small to be seen from a hundred blocks. */
     private static void puff(ClientLevel l, int[] colours, double x, double y, double z, double vx, double vy, double vz) {
         boolean fire = colours == FIRE, soot = colours == SOOT;
-        if ((fire || soot) && l.getRandom().nextInt(4) != 0) return;                      // one soft ball of fire covers what took four squares
-        add(l, fire ? Fx.BALL : soot ? Fx.SOOT : new DustParticleOptions(colours[l.getRandom().nextInt(colours.length)], 4f), x, y, z, fire || soot ? vx * 0.35 : vx, fire || soot ? vy * 0.16 : vy, fire || soot ? vz * 0.35 : vz);
+        if ((fire || soot) && l.getRandom().nextInt(great ? 9 : 4) != 0) return;                      // one soft ball of fire covers what took four squares
+        add(l, fire ? great ? Fx.GREAT_BALL : Fx.BALL : soot ? great ? Fx.GREAT_SOOT : Fx.SOOT : new DustParticleOptions(colours[l.getRandom().nextInt(colours.length)], 4f), x, y, z, fire || soot ? vx * 0.35 : vx, fire || soot ? vy * 0.16 : vy, fire || soot ? vz * 0.35 : vz);
     }
 
     private static final int[] WHITE = {0xFFFFFF, 0xE8F0FF, 0xCFE0FF, 0xFFF4D8}, LASER = {0xFF2418, 0xFF5038};
@@ -101,7 +103,7 @@ public final class BlastClient {
 
     private static void draw(ClientLevel l, Blow f) {
         RandomSource r = l.getRandom();
-        boolean big = f.kind == 1;
+        boolean big = great = f.kind == 1;
         double k = big ? 1 : 0.45;
         int a = f.age;
         if (f.kind == 3) { thermo(l, f, r); return; }
@@ -166,6 +168,7 @@ public final class BlastClient {
     /** Fuel and air: a low dome of fire that swallows everything, then a dirty cloud. */
     private static void thermo(ClientLevel l, Blow f, RandomSource r) {
         int a = f.age;
+        great = false;
         if (a > 14) for (int i = 0; i < (a < 110 ? 2 : 1); i++) {                         // what is left of the mixture burns on the ground
             double an = r.nextDouble() * Math.PI * 2, d = Math.sqrt(r.nextDouble()) * 5.5, x = f.x + Math.cos(an) * d, z = f.z + Math.sin(an) * d, y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
             if (Math.abs(y - f.y) > 7 || r.nextInt(180) < a - 20) continue;

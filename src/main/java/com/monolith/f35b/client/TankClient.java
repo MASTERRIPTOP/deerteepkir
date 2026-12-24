@@ -346,10 +346,6 @@ public final class TankClient {
                 level.addParticle(new BlockParticleOption(Fx.BLOCK, state), g.x, g.y + 0.1, g.z, back.x * s, 0.18, back.z * s);
             if (s > 4 && r.nextInt(3) == 0) level.addParticle(Fx.POOF, g.x, g.y, g.z, back.x, 0.03, back.z);
         }
-        if (v[DAMAGE] > 0.45f && r.nextFloat() < v[DAMAGE]) {
-            V3 e = t.st.pos.add(t.st.q.rot(new V3(r.nextGaussian() * 0.4, 0.5, 1.8)));
-            level.addParticle(v[DAMAGE] > 0.75f ? Fx.FLAME : Fx.LARGE_SMOKE, e.x, e.y, e.z, 0, 0.06, 0);
-        }
     }
 
     /** Smoke grenades: they arc out of the tubes, burst, and the wall they make hangs for twelve seconds. */
