@@ -95,7 +95,7 @@ public final class AutoFlight {
                 double along = -(dx * sideX + dz * sideZ), across = dx * sideZ - dz * sideX, same = (v.x * sideX + v.z * sideZ) / V;       // along < 0 before the point; across > 0 to the right of the line
                 phase = APPROACH;
                 if (stage == 1) {
-                    if (along < -length - wide * 0.7) stage = 2;
+                    if (along < -length - wide * 0.7 || along < -length * 0.8 && Math.abs(across) < 300 && same > 0.9) stage = 2;
                     else {                                                                 // out beside the line first, so that one half turn brings it on
                         if (hand == 0) hand = across >= 0 ? 1 : -1;
                         double k = clamp((hand * wide * 2 - across) / (wide * 0.7), -1, 1) * 0.9;

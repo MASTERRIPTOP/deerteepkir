@@ -8,7 +8,7 @@ public class AutoTest {
         for (Field f : Airframe.class.getFields()) {
             if (f.getType() != Airframe.class || say && !f.getName().equals(q[0])) continue;
             Airframe a = (Airframe) f.get(null);
-            for (int t = 0; t < 3; t++) fly(f.getName(), a, t, say);
+            for (int t = 0; t < 4; t++) fly(f.getName(), a, t, say);
         }
     }
     static void fly(String name, Airframe a, int test, boolean say) {
@@ -21,6 +21,7 @@ public class AutoTest {
         ap.height = test == 2 ? 80 : 130;
         ap.points.add(new double[]{0, -3000}); ap.points.add(new double[]{2500, -4500}); ap.points.add(new double[]{4000, -1000});
         if (test != 1) { ap.points.add(new double[]{test == 2 ? 900 : 0, test == 2 ? -1200 : 1600}); ap.points.add(new double[]{0, 200}); }
+        if (test == 3) { ap.points.clear(); ap.points.add(new double[]{0, 200}); s.pos = new V3(0, 45, 3700); s.vel = new V3(0, 0, -125); s.engine = 1; s.n1 = 0.6; s.gear = 0; }
         ap.start(test == 1 ? AutoFlight.ROUTE : AutoFlight.LAND, s);
         double low = 1e9, t = 0, maxB = 0, dev = 0; int ph = -1; double off = -1; String log = "";
         for (int i = 0; i < 20 * 900 && ap.on(); i++) {
