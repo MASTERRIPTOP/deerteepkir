@@ -24,9 +24,18 @@ public final class AutoClient {
             var l = ctx.client().level;
             if (l != null && l.getEntity(p.id()) instanceof AircraftEntity jet) {
                 jet.plan(p); leg = jet.auto.leg; height = (int) jet.auto.height;
-                if (!jet.st.onGround) jet.st.vel = new V3(p.vx(), p.vy(), p.vz());           // what can be seen from outside is slower than what the wing feels
+                push = new V3(p.vx(), p.vy(), p.vz()); pushed = jet.getId();
+                if (jet == F35BClient.localJet) adopt(jet);           // what can be seen from outside is slower than what the wing feels
             }
         });
+    }
+
+    private static V3 push;
+    private static int pushed;
+    /** The man who sits down goes on with the speed that the server knows. */
+    static void adopt(AircraftEntity jet) {
+        if (push != null && pushed == jet.getId() && push.len() > 20) { jet.st.vel = push; jet.st.onGround = false; }
+        push = null;
     }
 
     /** V: off when it is on, the map when it is off. */

@@ -74,6 +74,7 @@ public class F35BClient implements ClientModInitializer {
             localJet = jet;
             if (jet == null) return;
             jet.locallyControlled = true;               // take over exactly what is there
+            AutoClient.adopt(jet);
             throttle = 0; stickP = stickR = stickY = 0; seated = 0; exitHeld = 0;
             vtol = false; afterburner = false; leaving = false; limiterOff = false;
             brake = true; gearUp = jet.st.gear < 0.5; engine = jet.st.engine > 0.5;

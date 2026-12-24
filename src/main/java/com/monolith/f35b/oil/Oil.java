@@ -67,7 +67,7 @@ public final class Oil {
 
     public static void init() {
         for (String f : new String[]{"bauxite_ore", "titanium_ore", "tungsten_ore", "oil_rock", "oil_rock_deep"})
-            BiomeModifications.addFeature(BiomeSelectors.foundInOverworld(), GenerationStep.Decoration.UNDERGROUND_ORES, ResourceKey.create(Registries.PLACED_FEATURE, MonolithF35B.id(f)));
+            BiomeModifications.addFeature(BiomeSelectors.foundInOverworld().or(BiomeSelectors.tag(net.minecraft.tags.BiomeTags.IS_OVERWORLD)), GenerationStep.Decoration.UNDERGROUND_ORES, ResourceKey.create(Registries.PLACED_FEATURE, MonolithF35B.id(f)));
         PayloadTypeRegistry.playS2C().register(ModNetwork.FuelState.TYPE, ModNetwork.FuelState.CODEC);
         PayloadTypeRegistry.playC2S().register(ModNetwork.PlantAsk.TYPE, ModNetwork.PlantAsk.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(ModNetwork.PlantAsk.TYPE, (p, ctx) -> { if (ctx.player().level().getEntity(p.id()) instanceof PlantEntity e) e.ask(ctx.player(), p.what()); });
