@@ -5,7 +5,7 @@ import com.monolith.f35b.physics.Fleet;
 import com.monolith.f35b.physics.TankModel;
 import com.monolith.f35b.physics.V3;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.level.Level;
@@ -135,9 +135,9 @@ public class FleetTank extends DestroyerEntity {
             } else {
                 Vec3 at = len < 5 ? s.position() : c.add(to.scale(-5.5 / len));
                 s.discard();
-                sl.sendParticles(ParticleTypes.EXPLOSION, true, true, at.x, at.y, at.z, 3, 0.4, 0.4, 0.4, 0);
-                sl.sendParticles(ParticleTypes.FLAME, true, true, at.x, at.y, at.z, 34, 0.2, 0.2, 0.2, 0.22);
-                sl.sendParticles(ParticleTypes.LARGE_SMOKE, true, true, at.x, at.y, at.z, 26, 0.5, 0.5, 0.5, 0.06);
+                sl.sendParticles(Fx.EXPLOSION, true, true, at.x, at.y, at.z, 3, 0.4, 0.4, 0.4, 0);
+                sl.sendParticles(Fx.FLAME, true, true, at.x, at.y, at.z, 34, 0.2, 0.2, 0.2, 0.22);
+                sl.sendParticles(Fx.LARGE_SMOKE, true, true, at.x, at.y, at.z, 26, 0.5, 0.5, 0.5, 0.06);
                 sl.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_BLAST, net.minecraft.sounds.SoundSource.NEUTRAL, 0.8f, 1.8f);
             }
         }

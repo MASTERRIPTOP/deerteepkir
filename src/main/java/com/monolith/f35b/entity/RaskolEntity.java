@@ -3,7 +3,7 @@ package com.monolith.f35b.entity;
 import com.monolith.f35b.MonolithF35B;
 import com.monolith.f35b.physics.TankModel;
 import com.monolith.f35b.physics.V3;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
@@ -134,13 +134,13 @@ public class RaskolEntity extends TankEntity {
 
     private void swat(ServerLevel sl, ShellEntity s, Vec3 at) {
         s.discard();
-        sl.sendParticles(ParticleTypes.EXPLOSION, true, true, at.x, at.y, at.z, 2, 0.3, 0.3, 0.3, 0);
-        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, true, true, at.x, at.y, at.z, 60, 0.5, 0.5, 0.5, 0.9);
-        sl.sendParticles(ParticleTypes.SMOKE, true, true, at.x, at.y, at.z, 20, 0.5, 0.5, 0.5, 0.05);
+        sl.sendParticles(Fx.EXPLOSION, true, true, at.x, at.y, at.z, 2, 0.3, 0.3, 0.3, 0);
+        sl.sendParticles(Fx.ELECTRIC_SPARK, true, true, at.x, at.y, at.z, 60, 0.5, 0.5, 0.5, 0.9);
+        sl.sendParticles(Fx.SMOKE, true, true, at.x, at.y, at.z, 20, 0.5, 0.5, 0.5, 0.05);
         Vec3 c = middle();
         for (int i = 1; i < 14; i++) {                                    // the beam
             Vec3 p = c.add(0, 0.7, 0).lerp(at, i / 14.0);
-            sl.sendParticles(ParticleTypes.END_ROD, true, true, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0);
+            sl.sendParticles(Fx.END_ROD, true, true, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0);
         }
         sl.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_REPULSE, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 1.5f);
     }

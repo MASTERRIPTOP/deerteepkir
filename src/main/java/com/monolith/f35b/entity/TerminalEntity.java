@@ -45,8 +45,8 @@ public class TerminalEntity extends Entity {
         if (source.getDirectEntity() instanceof Player p) { if (p.hasInfiniteMaterials()) discard(); else pack(sl, p); return true; }
         if (amount < 8) return false;
         discard();
-        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 30, 0.3, 0.3, 0.3, 0.3);
-        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, getX(), getY() + 1, getZ(), 20, 0.3, 0.3, 0.3, 0.03);
+        sl.sendParticles(com.monolith.f35b.Fx.ELECTRIC_SPARK, getX(), getY() + 1, getZ(), 30, 0.3, 0.3, 0.3, 0.3);
+        sl.sendParticles(com.monolith.f35b.Fx.LARGE_SMOKE, getX(), getY() + 1, getZ(), 20, 0.3, 0.3, 0.3, 0.03);
         return true;
     }
 

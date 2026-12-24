@@ -21,7 +21,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -202,32 +202,32 @@ public final class PickupClient {
             if (t.spec.weapon == Pickup.HMG) {
                 V3 m = Pickup.onGun(t.spec, t.st, v[AZ], v[EL], 0, t.spec.muzzleY, t.spec.muzzleZ);
                 sound(t, MonolithF35B.SND_HMG, 1f, 0.95f + r.nextFloat() * 0.1f);
-                for (int i = 0; i < 4; i++) level.addParticle(ParticleTypes.FLAME, m.x + b.x * 0.15 * i, m.y + b.y * 0.15 * i, m.z + b.z * 0.15 * i, b.x * 0.10, b.y * 0.10, b.z * 0.10);
-                level.addParticle(ParticleTypes.SMOKE, m.x, m.y, m.z, b.x * 0.08, 0.03, b.z * 0.08);
+                for (int i = 0; i < 4; i++) level.addParticle(Fx.FLAME, m.x + b.x * 0.15 * i, m.y + b.y * 0.15 * i, m.z + b.z * 0.15 * i, b.x * 0.10, b.y * 0.10, b.z * 0.10);
+                level.addParticle(Fx.SMOKE, m.x, m.y, m.z, b.x * 0.08, 0.03, b.z * 0.08);
                 if (t == ride) BlastClient.shake = Math.max(BlastClient.shake, operator() ? 0.35f : 0.15f);
             } else {
                 V3 m = Pickup.onGun(t.spec, t.st, v[AZ], v[EL], 0, t.spec.hingeY, t.spec.pivotZ + 0.8);
                 sound(t, MonolithF35B.SND_ROCKET, 1f, 0.95f + r.nextFloat() * 0.12f);
-                for (int i = 0; i < 16; i++) { double k = 0.3 + r.nextDouble() * 0.7; level.addAlwaysVisibleParticle(i % 4 == 0 ? ParticleTypes.FLAME : i % 2 == 0 ? ParticleTypes.CLOUD : ParticleTypes.CAMPFIRE_COSY_SMOKE, true, m.x, m.y, m.z, -b.x * k + r.nextGaussian() * 0.06, -b.y * k + r.nextGaussian() * 0.06, -b.z * k + r.nextGaussian() * 0.06); }
+                for (int i = 0; i < 16; i++) { double k = 0.3 + r.nextDouble() * 0.7; level.addAlwaysVisibleParticle(i % 4 == 0 ? Fx.FLAME : i % 2 == 0 ? Fx.CLOUD : Fx.CAMPFIRE_COSY_SMOKE, true, m.x, m.y, m.z, -b.x * k + r.nextGaussian() * 0.06, -b.y * k + r.nextGaussian() * 0.06, -b.z * k + r.nextGaussian() * 0.06); }
                 if (t == ride) BlastClient.shake = Math.max(BlastClient.shake, 0.5f);
             }
         }
-        if (v[ENGINE] > 0.1f && r.nextFloat() < 0.10f + (v[RPM] - w[RPM] > 0.012f ? 0.5f : 0)) { V3 e = t.at(-0.62, 0.45, t.spec.tail + 0.05); level.addParticle(ParticleTypes.SMOKE, e.x, e.y, e.z, 0, 0.02, 0); }
+        if (v[ENGINE] > 0.1f && r.nextFloat() < 0.10f + (v[RPM] - w[RPM] > 0.012f ? 0.5f : 0)) { V3 e = t.at(-0.62, 0.45, t.spec.tail + 0.05); level.addParticle(Fx.SMOKE, e.x, e.y, e.z, 0, 0.02, 0); }
         float s = Math.abs(v[SPEED]);
         boolean slide = v[SKID] > 0.35f;
         int wheels = t.spec.axles.length * 2;
         if (v[AFLOAT] > 0.5f) {
-            if (s > 0.6f) for (int i = 0; i < 6; i++) { V3 g = t.at((r.nextDouble() - 0.5) * 2 * t.spec.half, t.spec.draught, i < 3 ? t.spec.nose : t.spec.tail); level.addParticle(i % 2 == 0 ? ParticleTypes.SPLASH : ParticleTypes.BUBBLE_POP, g.x, g.y + 0.1, g.z, 0, 0.12, 0); }
+            if (s > 0.6f) for (int i = 0; i < 6; i++) { V3 g = t.at((r.nextDouble() - 0.5) * 2 * t.spec.half, t.spec.draught, i < 3 ? t.spec.nose : t.spec.tail); level.addParticle(i % 2 == 0 ? Fx.SPLASH : Fx.BUBBLE_POP, g.x, g.y + 0.1, g.z, 0, 0.12, 0); }
         } else if (s > 4 || slide) for (int i = slide ? 0 : 2; i < wheels; i++) if (slide || r.nextFloat() < s / 26f) {
             V3 g = t.at((i % 2 == 0 ? -1 : 1) * t.spec.tx, 0.05, t.spec.axles[i / 2] + 0.2);
             BlockPos below = BlockPos.containing(g.x, g.y - 0.3, g.z);
             var state = level.getBlockState(below);
             if (state.isAir()) continue;
             V3 back = t.st.q.forward().mul(v[SPEED] > 0 ? -0.04 : 0.04);
-            level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), g.x, g.y + 0.1, g.z, back.x * s, 0.12, back.z * s);
-            if (slide || r.nextInt(5) == 0) level.addParticle(slide ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.POOF, g.x, g.y + 0.05, g.z, back.x, 0.015, back.z);
+            level.addParticle(new BlockParticleOption(Fx.BLOCK, state), g.x, g.y + 0.1, g.z, back.x * s, 0.12, back.z * s);
+            if (slide || r.nextInt(5) == 0) level.addParticle(slide ? Fx.CAMPFIRE_COSY_SMOKE : Fx.POOF, g.x, g.y + 0.05, g.z, back.x, 0.015, back.z);
         }
-        if (v[DAMAGE] > 0.45f && r.nextFloat() < v[DAMAGE]) { V3 e = t.at(r.nextGaussian() * 0.3, t.spec.cg + 0.5, t.spec.nose + 0.7); level.addParticle(v[DAMAGE] > 0.75f && r.nextInt(3) == 0 ? ParticleTypes.FLAME : ParticleTypes.LARGE_SMOKE, e.x, e.y, e.z, 0, 0.05, 0); }
+        if (v[DAMAGE] > 0.45f && r.nextFloat() < v[DAMAGE]) { V3 e = t.at(r.nextGaussian() * 0.3, t.spec.cg + 0.5, t.spec.nose + 0.7); level.addParticle(v[DAMAGE] > 0.75f && r.nextInt(3) == 0 ? Fx.FLAME : Fx.LARGE_SMOKE, e.x, e.y, e.z, 0, 0.05, 0); }
         if (v[HORN] > 0.5f && (w[HORN] < 0.5f || t.tickCount % 17 == 0)) sound(t, MonolithF35B.SND_HORN, 0.9f, t.spec == Pickup.V9 ? 0.9f : (float) Math.max(0.55, Math.min(1.35, 1.75 - 0.27 * Math.log(t.spec.mass / 1000) / Math.log(2))));
     }
 

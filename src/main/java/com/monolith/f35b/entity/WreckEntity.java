@@ -7,7 +7,7 @@ import com.monolith.f35b.physics.Rigid;
 import com.monolith.f35b.physics.V3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -143,7 +143,7 @@ public class WreckEntity extends Entity implements Heavy {
         if (hull()) cook(l);
         if (solid.roped()) life = Math.max(life, 600);
         if (--life <= 0) {
-            l.sendParticles(ParticleTypes.POOF, getX(), getY(), getZ(), hull() ? 40 : 8, shape.boxes()[0][3], 0.4, Math.min(4, shape.boxes()[0][5]), 0.03);
+            l.sendParticles(Fx.POOF, getX(), getY(), getZ(), hull() ? 40 : 8, shape.boxes()[0][3], 0.4, Math.min(4, shape.boxes()[0][5]), 0.03);
             discard();
         }
     }
@@ -171,7 +171,7 @@ public class WreckEntity extends Entity implements Heavy {
         l.addFreshEntity(e);
         for (WreckEntity w : l.getEntitiesOfClass(WreckEntity.class, getBoundingBox().inflate(30), w -> !w.hull() && w.kind().equals(kind()))) w.discard();     // its pieces are back in place
         l.playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.ANVIL_USE, SoundSource.NEUTRAL, 1f, 0.8f);
-        l.sendParticles(ParticleTypes.END_ROD, getX(), getY() + 1.5, getZ(), 40, 2, 1, 2, 0.1);
+        l.sendParticles(Fx.END_ROD, getX(), getY() + 1.5, getZ(), 40, 2, 1, 2, 0.1);
         return true;
     }
 
@@ -212,7 +212,7 @@ public class WreckEntity extends Entity implements Heavy {
             float big = (float) Math.min(1.4, 0.25 + shape.mass() / 9000);
             l.playSound(null, getX(), getY(), getZ(), MonolithF35B.SND_TANK_HIT, SoundSource.NEUTRAL, (float) Math.min(1, k / 9) * big, 1.35f - 0.5f * Math.min(1, big));
             BlockState s = l.getBlockState(BlockPos.containing(getX(), groundAt(getX(), getZ()) - 0.1, getZ()));
-            if (!s.isAir()) l.sendParticles(new net.minecraft.core.particles.BlockParticleOption(ParticleTypes.BLOCK, s), getX(), getY() - 0.3, getZ(), (int) Math.min(80, 6 + shape.mass() / 150), 0.9, 0.2, 0.9, 0.15);
+            if (!s.isAir()) l.sendParticles(new net.minecraft.core.particles.BlockParticleOption(Fx.BLOCK, s), getX(), getY() - 0.3, getZ(), (int) Math.min(80, 6 + shape.mass() / 150), 0.9, 0.2, 0.9, 0.15);
         }
         if (falling && k > 9 && !boomed) { boomed = true; l.explode(this, getX(), getY(), getZ(), 3.5f, Level.ExplosionInteraction.TNT); }
         // ten tons coming down on somebody's head
@@ -225,8 +225,8 @@ public class WreckEntity extends Entity implements Heavy {
         if (tickCount % 10 == 0 && heat() > 0.2f) for (LivingEntity e : l.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.5), e -> !(e.getVehicle() instanceof Heavy))) e.igniteForSeconds(3);
         if (tickCount < 25 || tickCount > 260 || heat() < 0.3f || random.nextInt(9) != 0) return;
         double x = getX() + random.nextGaussian(), y = getY() + 0.6, z = getZ() + random.nextGaussian();
-        l.sendParticles(ParticleTypes.FLAME, true, true, x, y, z, 10, 0.15, 0.3, 0.15, 0.16);
-        l.sendParticles(ParticleTypes.FIREWORK, true, true, x, y + 0.5, z, 5, 0.1, 0.2, 0.1, 0.22);
+        l.sendParticles(Fx.FLAME, true, true, x, y, z, 10, 0.15, 0.3, 0.15, 0.16);
+        l.sendParticles(Fx.FIREWORK, true, true, x, y + 0.5, z, 5, 0.1, 0.2, 0.1, 0.22);
         l.playSound(null, x, y, z, SoundEvents.FIREWORK_ROCKET_BLAST, SoundSource.NEUTRAL, 1.6f, 0.6f + random.nextFloat() * 0.7f);
         if (++pops == 6 && shape.mass() > 9000) l.explode(this, getX(), getY() + 0.5, getZ(), 2.4f, Level.ExplosionInteraction.NONE);
     }
@@ -241,11 +241,11 @@ public class WreckEntity extends Entity implements Heavy {
         for (int i = 0; i < n; i++) {
             if (random.nextFloat() > heat) continue;
             V3 w = p.add(body.q.rot(new V3(b[0] + (b[3] - b[0]) * random.nextDouble(), b[1] + (b[4] - b[1]) * (0.5 + 0.5 * random.nextDouble()), b[2] + (b[5] - b[2]) * random.nextDouble())));
-            level().addParticle(ParticleTypes.FLAME, true, true, w.x, w.y, w.z, 0, 0.03 + 0.04 * random.nextDouble(), 0);
-            if (hull() || fast) level().addParticle(ParticleTypes.LARGE_SMOKE, true, true, w.x, w.y + 0.3, w.z, 0, 0.05, 0);
+            level().addParticle(Fx.FLAME, true, true, w.x, w.y, w.z, 0, 0.03 + 0.04 * random.nextDouble(), 0);
+            if (hull() || fast) level().addParticle(Fx.LARGE_SMOKE, true, true, w.x, w.y + 0.3, w.z, 0, 0.05, 0);
         }
         if (hull() && tickCount % (fast ? 1 : 3) == 0 || fast && tickCount % 2 == 0)
-            level().addParticle(hull() ? ParticleTypes.CAMPFIRE_SIGNAL_SMOKE : ParticleTypes.CAMPFIRE_COSY_SMOKE, true, true, p.x + random.nextGaussian() * 0.4, p.y + 0.8, p.z + random.nextGaussian() * 0.4, 0, fast ? 0.01 : 0.09, 0);
+            level().addParticle(hull() ? Fx.CAMPFIRE_SIGNAL_SMOKE : Fx.CAMPFIRE_COSY_SMOKE, true, true, p.x + random.nextGaussian() * 0.4, p.y + 0.8, p.z + random.nextGaussian() * 0.4, 0, fast ? 0.01 : 0.09, 0);
         if (hull() && tickCount % 28 == 0) level().playLocalSound(p.x, p.y, p.z, SoundEvents.FIRE_AMBIENT, SoundSource.NEUTRAL, 1.6f, 0.7f + random.nextFloat() * 0.3f, false);
     }
 

@@ -56,6 +56,7 @@ public class F35BClient implements ClientModInitializer {
         com.monolith.f35b.client.suit.Visor.init();
         FactoryScreen.setup();
         HullClient.init();
+        FxClient.init();
         AircraftEntity.clientFly = F35BClient::fly;
         AircraftEntity.clientTouchdown = F35BClient::touchdown;
         ClientTickEvents.START_CLIENT_TICK.register(F35BClient::tick);
@@ -184,9 +185,9 @@ public class F35BClient implements ClientModInitializer {
         var l = jet.level(); var r = l.getRandom();
         if (!gatling && jet.tickCount % 2 == 0) sound(jet, MonolithF35B.SND_HELI_CANNON, 0.9f, 1.08f + r.nextFloat() * 0.08f);
         for (int i = 0; i < (gatling ? 4 : 1); i++)
-            l.addAlwaysVisibleParticle(net.minecraft.core.particles.ParticleTypes.FLAME, m.x + n.x * i * 0.5, m.y + n.y * i * 0.5, m.z + n.z * i * 0.5, v.x + n.x * 0.3, v.y + n.y * 0.3, v.z + n.z * 0.3);
+            l.addAlwaysVisibleParticle(com.monolith.f35b.Fx.FLAME, m.x + n.x * i * 0.5, m.y + n.y * i * 0.5, m.z + n.z * i * 0.5, v.x + n.x * 0.3, v.y + n.y * 0.3, v.z + n.z * 0.3);
         for (int i = 0; i < (gatling ? 3 : 1); i++)
-            l.addAlwaysVisibleParticle(gatling ? net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE : net.minecraft.core.particles.ParticleTypes.SMOKE, true, m.x + r.nextGaussian() * 0.3, m.y - 0.3, m.z + r.nextGaussian() * 0.3, v.x * 0.5, v.y * 0.5 - 0.02, v.z * 0.5);
+            l.addAlwaysVisibleParticle(gatling ? com.monolith.f35b.Fx.CAMPFIRE_COSY_SMOKE : com.monolith.f35b.Fx.SMOKE, true, m.x + r.nextGaussian() * 0.3, m.y - 0.3, m.z + r.nextGaussian() * 0.3, v.x * 0.5, v.y * 0.5 - 0.02, v.z * 0.5);
     }
 
     private static void touchdown(AircraftEntity jet) {

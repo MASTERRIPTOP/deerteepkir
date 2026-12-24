@@ -1,7 +1,7 @@
 package com.monolith.f35b.entity;
 
 import com.monolith.f35b.physics.V3;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 
 import net.minecraft.sounds.SoundSource;
 
@@ -53,7 +53,7 @@ public final class Walker {
         l.playLocalSound(p.x, p.y, p.z, com.monolith.f35b.MonolithF35B.SND_TOUCH_HARD, SoundSource.NEUTRAL, 1.6f, 0.45f + l.getRandom().nextFloat() * 0.08f, false);
         for (int i = 0; i < 10; i++) {
             double a = i * Math.PI / 5;
-            l.addParticle(ParticleTypes.POOF, p.x + Math.cos(a) * 0.45, p.y + 0.08, p.z + Math.sin(a) * 0.45, Math.cos(a) * 0.07, 0.02, Math.sin(a) * 0.07);
+            l.addParticle(Fx.POOF, p.x + Math.cos(a) * 0.45, p.y + 0.08, p.z + Math.sin(a) * 0.45, Math.cos(a) * 0.07, 0.02, Math.sin(a) * 0.07);
         }
     }
 

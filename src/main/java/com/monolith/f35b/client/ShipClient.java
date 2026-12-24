@@ -24,7 +24,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -204,8 +204,8 @@ public final class ShipClient {
     }
     private static void foam(Level l, V3 p, float size, double vx, double vy, double vz) {
         int k = l.getRandom().nextInt(8);
-        if (k == 0) add(l, ParticleTypes.CAMPFIRE_COSY_SMOKE, p.x, p.y, p.z, vx * 0.5, 0.01 + vy * 0.3, vz * 0.5);
-        else if (k < 4) add(l, size > 2 ? ParticleTypes.CLOUD : ParticleTypes.SPLASH, p.x, p.y, p.z, vx, vy, vz);
+        if (k == 0) add(l, Fx.CAMPFIRE_COSY_SMOKE, p.x, p.y, p.z, vx * 0.5, 0.01 + vy * 0.3, vz * 0.5);
+        else if (k < 4) add(l, size > 2 ? Fx.CLOUD : Fx.SPLASH, p.x, p.y, p.z, vx, vy, vz);
         else add(l, new DustParticleOptions(FOAM[l.getRandom().nextInt(4)], size), p.x, p.y, p.z, vx, vy, vz);
     }
 
@@ -227,22 +227,22 @@ public final class ShipClient {
                     V3 m = t.muzzle(a.turrets()[0], t.aim), b = t.laid(a.turrets()[0], t.aim);
                     boolean big = a.what() == Ship.GUN;
                     l.playLocalSound(m.x, m.y, m.z, big ? MonolithF35B.SND_TANK_SHOT : MonolithF35B.SND_ROCKET, SoundSource.NEUTRAL, big ? 0.7f : 1f, big ? 1.55f + r.nextFloat() * 0.06f : 0.8f, false);
-                    for (int i = 0; i < 16; i++) { double q = 0.1 + r.nextDouble() * 0.6; l.addAlwaysVisibleParticle(i % 2 == 0 ? ParticleTypes.FLAME : ParticleTypes.SMOKE, true, m.x, m.y, m.z, b.x * q + r.nextGaussian() * 0.04, b.y * q + r.nextGaussian() * 0.04, b.z * q + r.nextGaussian() * 0.04); }
+                    for (int i = 0; i < 16; i++) { double q = 0.1 + r.nextDouble() * 0.6; l.addAlwaysVisibleParticle(i % 2 == 0 ? Fx.FLAME : Fx.SMOKE, true, m.x, m.y, m.z, b.x * q + r.nextGaussian() * 0.04, b.y * q + r.nextGaussian() * 0.04, b.z * q + r.nextGaussian() * 0.04); }
                 }
             }
         }
         if (v[GUNFIRE] > 0.5f && t.armed() != null && t.armed().pause() <= 2) for (int n : t.armed().turrets()) if (t.bears(n, t.aim)) {
             V3 m = t.muzzle(n, t.aim);
             if (t.tickCount % 2 == 0) l.playLocalSound(m.x, m.y, m.z, k.lever ? MonolithF35B.SND_HELI_CANNON : MonolithF35B.SND_HMG, SoundSource.NEUTRAL, 0.9f, 1.05f + r.nextFloat() * 0.08f, false);
-            l.addAlwaysVisibleParticle(ParticleTypes.FLAME, m.x, m.y, m.z, 0, 0, 0);
+            l.addAlwaysVisibleParticle(Fx.FLAME, m.x, m.y, m.z, 0, 0, 0);
         }
         if (v[DAMAGE] > 0.45f && r.nextFloat() < v[DAMAGE]) {
             V3 p = Ship.at(t.st, new V3(r.nextGaussian() * k.half * 0.3, k.freeboard, r.nextGaussian() * k.length() * 0.2));
-            l.addAlwaysVisibleParticle(v[DAMAGE] > 0.7f && r.nextBoolean() ? ParticleTypes.FLAME : ParticleTypes.CAMPFIRE_COSY_SMOKE, true, p.x, p.y, p.z, 0, 0.06, 0);
+            l.addAlwaysVisibleParticle(v[DAMAGE] > 0.7f && r.nextBoolean() ? Fx.FLAME : Fx.CAMPFIRE_COSY_SMOKE, true, p.x, p.y, p.z, 0, 0.06, 0);
         }
         if (v[ENGINE] > 0.3f && k.type != Ship.SUB && r.nextInt(k.lever ? 2 : 4) == 0) {
             V3 p = Ship.at(t.st, k == Ship.KARAKURT ? new V3(r.nextGaussian() * 0.6, 13, 6) : k == Ship.ZUBR ? new V3((r.nextInt(3) - 1) * 7.4, 13, 18) : new V3(0, 0.3, k.tail));
-            add(l, ParticleTypes.SMOKE, p.x, p.y, p.z, 0, 0.03, 0);
+            add(l, Fx.SMOKE, p.x, p.y, p.z, 0, 0.03, 0);
         }
         double speed = v[SPEED], q = Math.min(1.2, Math.abs(speed) / k.vMax);
         boolean wet = t.water(t.getX(), t.getZ());
@@ -255,11 +255,11 @@ public final class ShipClient {
                 V3 p = Ship.at(t.st, new V3(x, 0.2, z)); double out = 0.15 + r.nextDouble() * 0.35, ox = (s.x * x - f.x * z) / 30, oz = (s.z * x - f.z * z) / 30;
                 double g = t.surface(p.x, p.z) + 0.1;
                 if (t.water(p.x, p.z)) foam(l, new V3(p.x, g, p.z), 4f, ox * out * 2, 0.06 + r.nextDouble() * 0.24, oz * out * 2);
-                else if (i % 2 == 0) add(l, i % 4 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.POOF, p.x, g, p.z, ox * out * 2, 0.03 + r.nextDouble() * 0.08, oz * out * 2);
+                else if (i % 2 == 0) add(l, i % 4 == 0 ? Fx.CAMPFIRE_COSY_SMOKE : Fx.POOF, p.x, g, p.z, ox * out * 2, 0.03 + r.nextDouble() * 0.08, oz * out * 2);
             }
             return;
         }
-        if (!wet || v[DEPTH] > 3) { if (wet && v[DEPTH] > 3 && r.nextInt(3) == 0) { V3 p = Ship.at(t.st, new V3(0, 0, k.tail)); add(l, ParticleTypes.BUBBLE_POP, p.x, p.y, p.z, 0, 0.1, 0); } return; }
+        if (!wet || v[DEPTH] > 3) { if (wet && v[DEPTH] > 3 && r.nextInt(3) == 0) { V3 p = Ship.at(t.st, new V3(0, 0, k.tail)); add(l, Fx.BUBBLE_POP, p.x, p.y, p.z, 0, 0.1, 0); } return; }
         int n = (int) ((k.lever ? 40 : k == Ship.RAPTOR ? 26 : 14) * q);
         float size = k.lever ? 4f : k == Ship.RAPTOR ? 2.6f : 1.6f;
         for (int i = 0; i < n; i++) {                                          // the moustache at the bow, then the wake

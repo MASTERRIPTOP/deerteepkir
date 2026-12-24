@@ -11,7 +11,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.level.block.Blocks;
@@ -24,8 +24,8 @@ public final class BlastClient {
     /** Camera shake in degrees, and how white the screen is, 0..1. */
     public static float shake, flash;
 
-    private static final class Fx { double x, y, z, dist; int kind, age, wave; boolean rod; net.minecraft.world.level.block.state.BlockState dirt; }
-    private static final List<Fx> LIST = new ArrayList<>();
+    private static final class Blow { double x, y, z, dist; int kind, age, wave; boolean rod; net.minecraft.world.level.block.state.BlockState dirt; }
+    private static final List<Blow> LIST = new ArrayList<>();
 
     public static void init() {
         ClientPlayNetworking.registerGlobalReceiver(ModNetwork.Blast.TYPE, (p, ctx) -> start(p));
@@ -35,7 +35,7 @@ public final class BlastClient {
     private static void start(ModNetwork.Blast p) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
-        Fx f = new Fx();
+        Blow f = new Blow();
         f.x = p.x(); f.y = p.y(); f.z = p.z(); f.kind = p.kind();
         f.dist = Math.sqrt(mc.player.distanceToSqr(f.x, f.y, f.z));
         f.wave = (int) (f.dist / 17);                                    // sound covers seventeen blocks a tick
@@ -58,11 +58,11 @@ public final class BlastClient {
         if (mc.level == null) { LIST.clear(); return; }
         if (mc.isPaused()) return;
         for (int i = LIST.size() - 1; i >= 0; i--) {
-            Fx f = LIST.get(i);
+            Blow f = LIST.get(i);
             if (f.kind == 8) { mark(mc.level, f); if (++f.age > 122) LIST.remove(i); continue; }
             if (f.age == f.wave) shake = Math.max(shake, (float) ((f.rod ? 9.0 : f.kind == 1 ? 5.0 : f.kind == 2 ? 3.4 : 1.7) * Math.exp(-f.dist / (f.kind == 1 ? 130 : f.kind == 2 ? 100 : 55))));
             draw(mc.level, f);
-            if (++f.age > (f.kind == 1 ? 170 : 60) && f.age > f.wave) LIST.remove(i);
+            if (++f.age > (f.kind == 1 || f.kind == 3 ? 190 : 60) && f.age > f.wave) LIST.remove(i);
         }
     }
 
@@ -76,13 +76,15 @@ public final class BlastClient {
 
     /** A big square of colour: vanilla flames are far too small to be seen from a hundred blocks. */
     private static void puff(ClientLevel l, int[] colours, double x, double y, double z, double vx, double vy, double vz) {
-        add(l, new DustParticleOptions(colours[l.getRandom().nextInt(colours.length)], 4f), x, y, z, vx, vy, vz);
+        boolean fire = colours == FIRE, soot = colours == SOOT;
+        if ((fire || soot) && l.getRandom().nextInt(4) != 0) return;                      // one soft ball of fire covers what took four squares
+        add(l, fire ? Fx.BALL : soot ? Fx.SOOT : new DustParticleOptions(colours[l.getRandom().nextInt(colours.length)], 4f), x, y, z, fire || soot ? vx * 0.35 : vx, fire || soot ? vy * 0.16 : vy, fire || soot ? vz * 0.35 : vz);
     }
 
     private static final int[] WHITE = {0xFFFFFF, 0xE8F0FF, 0xCFE0FF, 0xFFF4D8}, LASER = {0xFF2418, 0xFF5038};
 
     /** The laser from orbit and a ring that closes on the point as the time runs out. */
-    private static void mark(ClientLevel l, Fx f) {
+    private static void mark(ClientLevel l, Blow f) {
         RandomSource r = l.getRandom();
         int a = f.age, left = 120 - a;
         if (left <= 0) return;
@@ -94,10 +96,10 @@ public final class BlastClient {
             double y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
             add(l, thin, x, (Math.abs(y - f.y) > 14 ? f.y : y) + 0.25, z, 0, 0, 0);
         }
-        if (left < 24) for (int i = 0; i < 12; i++) add(l, ParticleTypes.ELECTRIC_SPARK, f.x + r.nextGaussian() * 3, f.y + r.nextDouble() * 3, f.z + r.nextGaussian() * 3, 0, 0.6, 0);
+        if (left < 24) for (int i = 0; i < 12; i++) add(l, Fx.ELECTRIC_SPARK, f.x + r.nextGaussian() * 3, f.y + r.nextDouble() * 3, f.z + r.nextGaussian() * 3, 0, 0.6, 0);
     }
 
-    private static void draw(ClientLevel l, Fx f) {
+    private static void draw(ClientLevel l, Blow f) {
         RandomSource r = l.getRandom();
         boolean big = f.kind == 1;
         double k = big ? 1 : 0.45;
@@ -105,31 +107,31 @@ public final class BlastClient {
         if (f.kind == 3) { thermo(l, f, r); return; }
         if (f.rod && a < 9) {                                             // the rod itself: a pillar of light up to the clouds
             for (int i = 0; i < 330; i++) { double h = Math.pow(r.nextDouble(), 1.6) * 230, w = 0.7 + a * 0.16; puff(l, WHITE, f.x + r.nextGaussian() * w, f.y + h, f.z + r.nextGaussian() * w, 0, 0.4, 0); }
-            for (int i = 0; i < 40; i++) add(l, ParticleTypes.END_ROD, f.x + r.nextGaussian() * 0.6, f.y + r.nextDouble() * 200, f.z + r.nextGaussian() * 0.6, 0, -0.6, 0);
+            for (int i = 0; i < 40; i++) add(l, Fx.END_ROD, f.x + r.nextGaussian() * 0.6, f.y + r.nextDouble() * 200, f.z + r.nextGaussian() * 0.6, 0, -0.6, 0);
         }
         if (f.kind == 4) {
             if (a == 0) {
-                add(l, ParticleTypes.EXPLOSION_EMITTER, f.x, f.y + 1.5, f.z, 1, 0, 0);
-                for (int i = 0; i < 30; i++) { double an = r.nextDouble() * Math.PI * 2, s = 0.3 + r.nextDouble(); add(l, new BlockParticleOption(ParticleTypes.BLOCK, f.dirt), f.x, f.y + 1, f.z, Math.cos(an) * s * 3, 6 + r.nextDouble() * 7, Math.sin(an) * s * 3); }
+                add(l, Fx.EXPLOSION_EMITTER, f.x, f.y + 1.5, f.z, 1, 0, 0);
+                for (int i = 0; i < 30; i++) { double an = r.nextDouble() * Math.PI * 2, s = 0.3 + r.nextDouble(); add(l, new BlockParticleOption(Fx.BLOCK, f.dirt), f.x, f.y + 1, f.z, Math.cos(an) * s * 3, 6 + r.nextDouble() * 7, Math.sin(an) * s * 3); }
             }
             if (a < 5) for (int i = 0; i < 16; i++) puff(l, FIRE, f.x + r.nextGaussian() * (1 + a * 0.4), f.y + r.nextDouble() * (3 + a), f.z + r.nextGaussian() * (1 + a * 0.4), 0, 0.8, 0);
-            if (a < 45 && a % 2 == 0) { puff(l, SOOT, f.x + r.nextGaussian() * 1.6, f.y + 1 + r.nextDouble() * (3 + a * 0.2), f.z + r.nextGaussian() * 1.6, 0, 0.6, 0); add(l, ParticleTypes.CAMPFIRE_COSY_SMOKE, f.x + r.nextGaussian(), f.y + 1, f.z + r.nextGaussian(), 0, 0.12, 0); }
+            if (a < 45 && a % 2 == 0) { puff(l, SOOT, f.x + r.nextGaussian() * 1.6, f.y + 1 + r.nextDouble() * (3 + a * 0.2), f.z + r.nextGaussian() * 1.6, 0, 0.6, 0); add(l, Fx.CAMPFIRE_COSY_SMOKE, f.x + r.nextGaussian(), f.y + 1, f.z + r.nextGaussian(), 0, 0.12, 0); }
             return;
         }
         if (f.kind == 2 && a < 4) for (int i = 0; i < 26; i++) puff(l, FIRE, f.x + r.nextGaussian() * 0.8, f.y + r.nextDouble() * 22, f.z + r.nextGaussian() * 0.8, 0, 1, 0);   // the channel burnt through the air
         if (a == 0) {
-            for (int i = 0; i < (big ? 14 : 3); i++) add(l, ParticleTypes.EXPLOSION_EMITTER, f.x + r.nextGaussian() * 6 * k, f.y + 2 + r.nextDouble() * 6 * k, f.z + r.nextGaussian() * 6 * k, 1, 0, 0);
+            for (int i = 0; i < (big ? 6 : 1); i++) add(l, Fx.EXPLOSION_EMITTER, f.x + r.nextGaussian() * 6 * k, f.y + 2 + r.nextDouble() * 6 * k, f.z + r.nextGaussian() * 6 * k, 1, 0, 0);
             for (int i = 0; i < (big ? 260 : 90); i++) {                  // earth thrown up in a crown
                 double an = r.nextDouble() * Math.PI * 2, s = (0.2 + r.nextDouble()) * (big ? 1.5 : 0.8);
-                add(l, new BlockParticleOption(ParticleTypes.BLOCK, f.dirt), f.x + Math.cos(an) * 2, f.y + 1, f.z + Math.sin(an) * 2, Math.cos(an) * s * 4, 6 + r.nextDouble() * 10 * k, Math.sin(an) * s * 4);
+                add(l, new BlockParticleOption(Fx.BLOCK, f.dirt), f.x + Math.cos(an) * 2, f.y + 1, f.z + Math.sin(an) * 2, Math.cos(an) * s * 4, 6 + r.nextDouble() * 10 * k, Math.sin(an) * s * 4);
             }
         }
         if (a < (big ? 16 : 6)) for (int i = 0; i < (big ? 170 : 45); i++) {   // fireball rolling upwards
             double an = r.nextDouble() * Math.PI * 2, d = r.nextDouble() * (2 + a * 0.5) * (big ? 1.7 : 0.7), h = r.nextDouble() * (3 + a * (big ? 0.9 : 0.5));
             if (i % 3 != 0) puff(l, FIRE, f.x + Math.cos(an) * d, f.y + h, f.z + Math.sin(an) * d, Math.cos(an) * 0.4, 0.8, Math.sin(an) * 0.4);
-            else add(l, i % 2 == 0 ? ParticleTypes.LAVA : ParticleTypes.FLAME, f.x + Math.cos(an) * d, f.y + h, f.z + Math.sin(an) * d, Math.cos(an) * 0.10, 0.12 + r.nextDouble() * 0.25, Math.sin(an) * 0.10);
+            else add(l, i % 2 == 0 ? Fx.LAVA : Fx.FLAME, f.x + Math.cos(an) * d, f.y + h, f.z + Math.sin(an) * d, Math.cos(an) * 0.10, 0.12 + r.nextDouble() * 0.25, Math.sin(an) * 0.10);
         }
-        if (big && a < 14 && a % 2 == 0) for (int i = 0; i < 3; i++) add(l, ParticleTypes.EXPLOSION_EMITTER, f.x + r.nextGaussian() * 5, f.y + 2 + a * 1.3, f.z + r.nextGaussian() * 5, 1, 0, 0);
+        if (big && a < 14 && a % 3 == 0) for (int i = 0; i < 1; i++) add(l, Fx.EXPLOSION_EMITTER, f.x + r.nextGaussian() * 5, f.y + 2 + a * 1.3, f.z + r.nextGaussian() * 5, 1, 0, 0);
         if (a < (big ? 22 : 7)) {                                         // the shock wave racing along the ground
             double rad = 2 + a * (big ? 2.4 : 2.0);
             int n = (int) Math.min(90, rad * 4);
@@ -137,42 +139,48 @@ public final class BlastClient {
                 double an = (i + r.nextDouble()) * Math.PI * 2 / n, x = f.x + Math.cos(an) * rad, z = f.z + Math.sin(an) * rad;
                 double y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
                 if (Math.abs(y - f.y) > 14) continue;
-                add(l, i % 2 == 0 ? ParticleTypes.CLOUD : ParticleTypes.POOF, x, y + 0.4, z, Math.cos(an) * 0.5, 0.05, Math.sin(an) * 0.5);
+                add(l, i % 2 == 0 ? Fx.CLOUD : Fx.POOF, x, y + 0.4, z, Math.cos(an) * 0.5, 0.05, Math.sin(an) * 0.5);
             }
         }
         if (!big) {
             for (int i = 0; i < 6; i++) puff(l, SOOT, f.x + r.nextGaussian() * 2, f.y + 1 + r.nextDouble() * (3 + a * 0.15), f.z + r.nextGaussian() * 2, 0, 0.6, 0);
-            for (int i = 0; i < 4; i++) add(l, i % 2 == 0 ? ParticleTypes.CAMPFIRE_SIGNAL_SMOKE : ParticleTypes.LARGE_SMOKE, f.x + r.nextGaussian() * 1.6, f.y + 1 + r.nextDouble() * 3, f.z + r.nextGaussian() * 1.6, r.nextGaussian() * 0.02, 0.10 + r.nextDouble() * 0.12, r.nextGaussian() * 0.02);
+            for (int i = 0; i < 4; i++) add(l, i % 2 == 0 ? Fx.CAMPFIRE_SIGNAL_SMOKE : Fx.LARGE_SMOKE, f.x + r.nextGaussian() * 1.6, f.y + 1 + r.nextDouble() * 3, f.z + r.nextGaussian() * 1.6, r.nextGaussian() * 0.02, 0.10 + r.nextDouble() * 0.12, r.nextGaussian() * 0.02);
             return;
         }
         double top = Math.min(56, 8 + a * 1.15);
         if (a < 120) for (int i = 0; i < 44; i++) {                        // stem
             double h = r.nextDouble() * top, w = 4.0 - 1.6 * h / 56;
             if (i > 9) puff(l, a < 26 || a < 50 && i % 3 == 0 ? FIRE : SOOT, f.x + r.nextGaussian() * w, f.y + h, f.z + r.nextGaussian() * w, 0, 1.4, 0);
-            else add(l, i % 2 == 0 ? ParticleTypes.CAMPFIRE_SIGNAL_SMOKE : ParticleTypes.LARGE_SMOKE,
+            else add(l, i % 2 == 0 ? Fx.CAMPFIRE_SIGNAL_SMOKE : Fx.LARGE_SMOKE,
                     f.x + r.nextGaussian() * w, f.y + h, f.z + r.nextGaussian() * w, 0, 0.16, 0);
         }
         if (a > 12 && a < 130) for (int i = 0; i < 96; i++) {              // cap: a ring of smoke that rolls over itself
             double an = r.nextDouble() * Math.PI * 2, b = r.nextDouble() * Math.PI * 2, R = 7 + Math.min(15, a * 0.19), q = 6.0 * Math.sqrt(r.nextDouble());
             double d = R + Math.cos(b) * q;
             if (i > 18) puff(l, a < 34 || a < 62 && i % 3 == 0 ? FIRE : SOOT, f.x + Math.cos(an) * d, f.y + top + Math.sin(b) * q, f.z + Math.sin(an) * d, Math.cos(an) * 0.5, 0.3, Math.sin(an) * 0.5);
-            else add(l, i % 3 == 0 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.CAMPFIRE_SIGNAL_SMOKE,
+            else add(l, i % 3 == 0 ? Fx.LARGE_SMOKE : Fx.CAMPFIRE_SIGNAL_SMOKE,
                     f.x + Math.cos(an) * d, f.y + top + Math.sin(b) * q, f.z + Math.sin(an) * d, Math.cos(an) * 0.04 * Math.sin(b), 0.03 - 0.04 * Math.cos(b), Math.sin(an) * 0.04 * Math.sin(b));
         }
     }
 
     /** Fuel and air: a low dome of fire that swallows everything, then a dirty cloud. */
-    private static void thermo(ClientLevel l, Fx f, RandomSource r) {
+    private static void thermo(ClientLevel l, Blow f, RandomSource r) {
         int a = f.age;
-        if (a == 0) add(l, ParticleTypes.EXPLOSION_EMITTER, f.x, f.y + 1, f.z, 1, 0, 0);
+        if (a > 14) for (int i = 0; i < (a < 110 ? 2 : 1); i++) {                         // what is left of the mixture burns on the ground
+            double an = r.nextDouble() * Math.PI * 2, d = Math.sqrt(r.nextDouble()) * 5.5, x = f.x + Math.cos(an) * d, z = f.z + Math.sin(an) * d, y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+            if (Math.abs(y - f.y) > 7 || r.nextInt(180) < a - 20) continue;
+            add(l, Fx.FLAME, x, y + 0.25, z, 0, 0.03, 0);
+            if (r.nextInt(4) == 0) add(l, Fx.LARGE_SMOKE, x, y + 0.9, z, 0, 0.05, 0);
+        }
+        if (a == 0) add(l, Fx.EXPLOSION_EMITTER, f.x, f.y + 1, f.z, 1, 0, 0);
         if (a < 9) for (int i = 0; i < 38; i++) {
             double an = r.nextDouble() * Math.PI * 2, el = Math.asin(r.nextDouble()), R = (1.5 + a * 0.85) * (0.7 + 0.3 * r.nextDouble()), h = Math.cos(el) * R;
             double x = f.x + Math.cos(an) * h, y = f.y + 0.3 + Math.sin(el) * R * 0.75, z = f.z + Math.sin(an) * h;
-            if (i % 5 == 0) add(l, ParticleTypes.FLAME, x, y, z, Math.cos(an) * 0.12, 0.05, Math.sin(an) * 0.12); else puff(l, FIRE, x, y, z, Math.cos(an) * 0.5, 0.3, Math.sin(an) * 0.5);
+            if (i % 5 == 0) add(l, Fx.FLAME, x, y, z, Math.cos(an) * 0.12, 0.05, Math.sin(an) * 0.12); else puff(l, FIRE, x, y, z, Math.cos(an) * 0.5, 0.3, Math.sin(an) * 0.5);
         }
         if (a > 5 && a < 40) for (int i = 0; i < 5; i++) {
             double x = f.x + r.nextGaussian() * 3.2, z = f.z + r.nextGaussian() * 3.2, y = f.y + 1 + r.nextDouble() * (2 + a * 0.2);
-            if (i < 3) puff(l, SOOT, x, y, z, 0, 0.6, 0); else add(l, ParticleTypes.CAMPFIRE_COSY_SMOKE, x, y, z, r.nextGaussian() * 0.02, 0.08, r.nextGaussian() * 0.02);
+            if (i < 3) puff(l, SOOT, x, y, z, 0, 0.6, 0); else add(l, Fx.CAMPFIRE_COSY_SMOKE, x, y, z, r.nextGaussian() * 0.02, 0.08, r.nextGaussian() * 0.02);
         }
     }
 

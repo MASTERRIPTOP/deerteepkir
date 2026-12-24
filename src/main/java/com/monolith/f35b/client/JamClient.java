@@ -14,7 +14,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.core.particles.DustParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -36,7 +36,7 @@ public final class JamClient {
         var r = mc.level.getRandom();
         for (Entity e : mc.level.getEntities((Entity) null, mc.player.getBoundingBox().inflate(120), e -> e instanceof MonolithVehicle && Jam.on(e)))
             for (int i = 0; i < 4; i++)
-                mc.level.addParticle(i == 3 ? ParticleTypes.SMOKE : ParticleTypes.ELECTRIC_SPARK, e.getX() + r.nextGaussian() * 1.6, e.getY() + r.nextDouble() * 2, e.getZ() + r.nextGaussian() * 1.6,
+                mc.level.addParticle(i == 3 ? Fx.SMOKE : Fx.ELECTRIC_SPARK, e.getX() + r.nextGaussian() * 1.6, e.getY() + r.nextDouble() * 2, e.getZ() + r.nextGaussian() * 1.6,
                         r.nextGaussian() * 0.3, r.nextDouble() * 0.3, r.nextGaussian() * 0.3);
     }
 
@@ -69,7 +69,7 @@ public final class JamClient {
             if (t == TankClient.tank) BlastClient.shake = Math.max(BlastClient.shake, 0.9f);
             for (int i = 0; i < 160; i++) {                               // a wall of air and dust running outwards
                 double a = i * Math.PI / 80, c = Math.cos(a), s = Math.sin(a), k = 0.9 + (i % 4) * 0.12;
-                l.addAlwaysVisibleParticle(i % 4 == 0 ? ParticleTypes.ELECTRIC_SPARK : i % 2 == 0 ? ParticleTypes.CLOUD : ParticleTypes.POOF, true, t.getX() + c * 3, t.getY() - 0.6 + (i % 4) * 0.5, t.getZ() + s * 3, c * k, 0.04, s * k);
+                l.addAlwaysVisibleParticle(i % 4 == 0 ? Fx.ELECTRIC_SPARK : i % 2 == 0 ? Fx.CLOUD : Fx.POOF, true, t.getX() + c * 3, t.getY() - 0.6 + (i % 4) * 0.5, t.getZ() + s * 3, c * k, 0.04, s * k);
             }
         }
         if (v[RaskolEntity.PULSES] > w[RaskolEntity.PULSES]) {
@@ -87,7 +87,7 @@ public final class JamClient {
             var dust = new DustParticleOptions(0xFF3A2C, 3f);
             for (int i = 0, n = (int) Math.min(220, 40 + rad * 5); i < n; i++) {
                 double a = i * Math.PI * 2 / n, x = m.x + Math.cos(a) * rad, z = m.z + Math.sin(a) * rad, y = m.y - 1.5 + (i % 5) * 0.8;
-                l.addAlwaysVisibleParticle(i % 3 == 0 ? dust : ParticleTypes.ELECTRIC_SPARK, true, x, y, z, Math.cos(a) * 0.5, 0.02, Math.sin(a) * 0.5);
+                l.addAlwaysVisibleParticle(i % 3 == 0 ? dust : Fx.ELECTRIC_SPARK, true, x, y, z, Math.cos(a) * 0.5, 0.02, Math.sin(a) * 0.5);
             }
         }
     }

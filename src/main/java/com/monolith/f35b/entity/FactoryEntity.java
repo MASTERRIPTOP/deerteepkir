@@ -4,7 +4,7 @@ import com.monolith.f35b.MonolithF35B;
 import com.monolith.f35b.net.ModNetwork;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
@@ -212,8 +212,8 @@ public class FactoryEntity extends Entity {
             if ((int) (clock * 1.3f + d * 1.7f) % 3 == 0) continue;                             // moves over, the torch is off
             float[] t = tip(d, clock, top());
             Vec3 v = out(t[0], t[1], t[2]);
-            for (int i = 0; i < 2; i++) level().addParticle(ParticleTypes.ELECTRIC_SPARK, v.x, v.y, v.z, random.nextGaussian() * 0.12, 0.05 + random.nextFloat() * 0.12, random.nextGaussian() * 0.12);
-            if (random.nextInt(24) == 0) level().addParticle(ParticleTypes.WHITE_SMOKE, v.x, v.y, v.z, 0, 0.02, 0);
+            for (int i = 0; i < 2; i++) level().addParticle(Fx.ELECTRIC_SPARK, v.x, v.y, v.z, random.nextGaussian() * 0.12, 0.05 + random.nextFloat() * 0.12, random.nextGaussian() * 0.12);
+            if (random.nextInt(24) == 0) level().addParticle(Fx.WHITE_SMOKE, v.x, v.y, v.z, 0, 0.02, 0);
         }
     }
     /** The renderer knows how tall the thing on the table stands; the torches follow the edge of what is ready. */
@@ -238,8 +238,8 @@ public class FactoryEntity extends Entity {
         for (Job j : jobs) refund(sl, null, j.paid);
         jobs.clear();
         discard();
-        sl.sendParticles(ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.4, getZ(), 60, 1.6, 0.9, 1.2, 0.03);
-        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.4, getZ(), 80, 1.6, 0.9, 1.2, 0.4);
+        sl.sendParticles(Fx.LARGE_SMOKE, getX(), getY() + 1.4, getZ(), 60, 1.6, 0.9, 1.2, 0.03);
+        sl.sendParticles(Fx.ELECTRIC_SPARK, getX(), getY() + 1.4, getZ(), 80, 1.6, 0.9, 1.2, 0.4);
         return true;
     }
 

@@ -5,7 +5,7 @@ import com.monolith.f35b.physics.Quat;
 import com.monolith.f35b.physics.Ship;
 import com.monolith.f35b.physics.V3;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -244,11 +244,11 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
         if (dying % (spec().lever ? 9 : 16) == 0) {
             V3 p = Ship.at(st, new V3((random.nextDouble() - 0.5) * spec().half, spec().freeboard, spec().nose + random.nextDouble() * l));
             sl.explode(this, p.x, p.y, p.z, spec().lever ? 2.5f : 1.2f, Level.ExplosionInteraction.NONE);
-            sl.sendParticles(ParticleTypes.FLAME, true, true, p.x, p.y, p.z, 40, 1.5, 0.6, 1.5, 0.08);
+            sl.sendParticles(Fx.FLAME, true, true, p.x, p.y, p.z, 40, 1.5, 0.6, 1.5, 0.08);
         }
         if (dying % 2 == 0) for (int i = 0; i < (spec().lever ? 4 : 1); i++) {
             V3 p = Ship.at(st, new V3(0, spec().freeboard, spec().nose * 0.6 + i * l * 0.22));
-            sl.sendParticles(i % 2 == 0 ? ParticleTypes.CAMPFIRE_SIGNAL_SMOKE : ParticleTypes.LARGE_SMOKE, true, true, p.x, p.y, p.z, 3, 1.2, 0.4, 1.8, 0.03);
+            sl.sendParticles(i % 2 == 0 ? Fx.CAMPFIRE_SIGNAL_SMOKE : Fx.LARGE_SMOKE, true, true, p.x, p.y, p.z, 3, 1.2, 0.4, 1.8, 0.03);
         }
         if (dying < (spec().lever ? 300 : 75)) return;
         if (spec().lever) Strikes.blast(sl, position(), 1, this, null);
@@ -431,7 +431,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
         ShellEntity.cruise(sl, this, ordered, from, dir, V3.ZERO, new Vec3(gx + 0.5, y, gz + 0.5));
         ammo[i]--; wait[i] = spec().arms[i].pause(); shots++; silo = n;
         sl.playSound(null, from.x, from.y, from.z, MonolithF35B.SND_LAUNCH, SoundSource.NEUTRAL, 1f, 1.1f);
-        for (int k = 0; k < 6; k++) sl.sendParticles(k % 2 == 0 ? ParticleTypes.CAMPFIRE_SIGNAL_SMOKE : ParticleTypes.CLOUD, true, true, from.x, from.y + 0.5, from.z, 14, 0.8, 0.5, 0.8, 0.12);
+        for (int k = 0; k < 6; k++) sl.sendParticles(k % 2 == 0 ? Fx.CAMPFIRE_SIGNAL_SMOKE : Fx.CLOUD, true, true, from.x, from.y + 0.5, from.z, 14, 0.8, 0.5, 0.8, 0.12);
     }
     private Player ordered;
     private int mapArm() { for (int i = 0; i < spec().arms.length; i++) if (spec().arms[i].what() == Ship.MAP) return i; return -1; }

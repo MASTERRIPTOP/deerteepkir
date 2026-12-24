@@ -13,7 +13,7 @@ import net.minecraft.client.DeltaTracker;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.player.LocalPlayer;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
@@ -50,7 +50,7 @@ public final class Visor {
             Gear s = Gear.suit(q);
             if (s == null || q.isInvisible() || q == p && mc.options.getCameraType().isFirstPerson() || q.tickCount % 5 != 0) continue;
             double x = q.getRandomX(.7), y = q.getY() + q.getRandom().nextDouble() * 1.9, z = q.getRandomZ(.7);
-            var what = s == Gear.MONOLITH ? ParticleTypes.END_ROD : s == Gear.REAPER ? ParticleTypes.ASH : s == Gear.OBELISK ? ParticleTypes.PORTAL : s == Gear.CHERENKOV ? ParticleTypes.GLOW : s == Gear.SARCOPHAGUS && q.tickCount % 15 == 0 ? ParticleTypes.SMOKE : null;
+            var what = s == Gear.MONOLITH ? Fx.END_ROD : s == Gear.REAPER ? Fx.ASH : s == Gear.OBELISK ? Fx.PORTAL : s == Gear.CHERENKOV ? Fx.GLOW : s == Gear.SARCOPHAGUS && q.tickCount % 15 == 0 ? Fx.SMOKE : null;
             if (what != null) mc.level.addParticle(what, x, y, z, 0, .02, 0);
         }
     }

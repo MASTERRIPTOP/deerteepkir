@@ -4,7 +4,7 @@ import com.monolith.f35b.MonolithF35B;
 import com.monolith.f35b.physics.TankModel;
 import com.monolith.f35b.physics.V3;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
@@ -120,9 +120,9 @@ public class CenturionEntity extends TankEntity {
         if (h == null) { spot = null; dwell = 0; return; }
         Vec3 at = h.at();
         if (tickCount % 2 == 0) {
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, true, true, at.x, at.y, at.z, 10, 0.15, 0.15, 0.15, 0.7);
-            sl.sendParticles(ParticleTypes.LAVA, true, true, at.x, at.y, at.z, 2, 0.1, 0.1, 0.1, 0);
-            sl.sendParticles(ParticleTypes.SMOKE, true, true, at.x, at.y, at.z, 3, 0.2, 0.2, 0.2, 0.05);
+            sl.sendParticles(Fx.ELECTRIC_SPARK, true, true, at.x, at.y, at.z, 10, 0.15, 0.15, 0.15, 0.7);
+            sl.sendParticles(Fx.LAVA, true, true, at.x, at.y, at.z, 2, 0.1, 0.1, 0.1, 0);
+            sl.sendParticles(Fx.SMOKE, true, true, at.x, at.y, at.z, 3, 0.2, 0.2, 0.2, 0.05);
         }
         Entity e = h.entity();
         if (e != null) {

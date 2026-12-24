@@ -24,7 +24,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -367,7 +367,7 @@ public final class RigClient {
                 V3 m = Rig.onMount(k, t.st, new V3(0, 3.02, -10.6));
                 for (int i = 0; i < 170; i++) {                          // steam bursting from the mouth of the container
                     double a = r.nextDouble() * Math.PI * 2, s = 0.1 + r.nextDouble() * 0.7;
-                    level.addAlwaysVisibleParticle(i % 3 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.CLOUD, true, m.x, m.y + r.nextDouble() * 2, m.z, Math.cos(a) * s, 0.15 + r.nextDouble() * 0.6, Math.sin(a) * s);
+                    level.addAlwaysVisibleParticle(i % 3 == 0 ? Fx.CAMPFIRE_COSY_SMOKE : Fx.CLOUD, true, m.x, m.y + r.nextDouble() * 2, m.z, Math.cos(a) * s, 0.15 + r.nextDouble() * 0.6, Math.sin(a) * s);
                 }
                 BlastClient.shake = Math.max(BlastClient.shake, near(t, 1.8f, 40));
             } else if (k.far) {                                 // thrown out by gas first, the engine lights above the launcher
@@ -375,7 +375,7 @@ public final class RigClient {
                 sound(t, MonolithF35B.SND_LAUNCH, 1f, 0.8f);
                 for (int i = 0; i < 120; i++) {
                     double a = r.nextDouble() * Math.PI * 2, s = 0.05 + r.nextDouble() * 0.45;
-                    level.addAlwaysVisibleParticle(i % 3 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : i % 7 == 0 ? ParticleTypes.FLAME : ParticleTypes.CLOUD, true, m.x, m.y + r.nextDouble() * 2, m.z, Math.cos(a) * s, 0.1 + r.nextDouble() * 0.5, Math.sin(a) * s);
+                    level.addAlwaysVisibleParticle(i % 3 == 0 ? Fx.CAMPFIRE_COSY_SMOKE : i % 7 == 0 ? Fx.FLAME : Fx.CLOUD, true, m.x, m.y + r.nextDouble() * 2, m.z, Math.cos(a) * s, 0.1 + r.nextDouble() * 0.5, Math.sin(a) * s);
                 }
                 BlastClient.shake = Math.max(BlastClient.shake, near(t, 1.3f, 35));
             } else {
@@ -386,10 +386,10 @@ public final class RigClient {
                 sound(t, tos ? MonolithF35B.SND_LAUNCH : MonolithF35B.SND_ATGM, tos ? 0.8f : 1f, (tos ? 1.15f : 0.85f) + r.nextFloat() * 0.1f);
                 for (int i = 0; i < (tos ? 42 : 26); i++) {
                     double s = 0.2 + r.nextDouble() * 1.1;
-                    level.addAlwaysVisibleParticle(i % 4 == 0 ? ParticleTypes.FLAME : i % 4 == 1 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.CLOUD, true, e.x, e.y, e.z,
+                    level.addAlwaysVisibleParticle(i % 4 == 0 ? Fx.FLAME : i % 4 == 1 ? Fx.CAMPFIRE_COSY_SMOKE : Fx.CLOUD, true, e.x, e.y, e.z,
                             -b.x * s + r.nextGaussian() * 0.09, -b.y * s + r.nextGaussian() * 0.09, -b.z * s + r.nextGaussian() * 0.09);
                 }
-                for (int i = 0; i < 12; i++) level.addAlwaysVisibleParticle(ParticleTypes.FLAME, true, m.x, m.y, m.z, b.x * 0.4 + r.nextGaussian() * 0.08, b.y * 0.4 + r.nextGaussian() * 0.08, b.z * 0.4 + r.nextGaussian() * 0.08);
+                for (int i = 0; i < 12; i++) level.addAlwaysVisibleParticle(Fx.FLAME, true, m.x, m.y, m.z, b.x * 0.4 + r.nextGaussian() * 0.08, b.y * 0.4 + r.nextGaussian() * 0.08, b.z * 0.4 + r.nextGaussian() * 0.08);
                 BlastClient.shake = Math.max(BlastClient.shake, near(t, tos ? 0.7f : 0.3f, 16));
             }
         }
@@ -399,30 +399,30 @@ public final class RigClient {
             else if (t.tickCount % 2 == 0) sound(t, MonolithF35B.SND_HELI_CANNON, 0.9f, (k == Rig.GEPARD ? 0.82f : 1.1f) + r.nextFloat() * 0.08f);
             for (V3 mz : k.muzzles) {
                 V3 m = Rig.onMount(k, t.st, mz.add(new V3(0, 0, -0.15)));
-                level.addAlwaysVisibleParticle(k == Rig.KLYATVA ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.FLAME, true, m.x, m.y, m.z, b.x * 0.35, b.y * 0.35, b.z * 0.35);
-                if (r.nextInt(2) == 0) level.addAlwaysVisibleParticle(ParticleTypes.SMOKE, true, m.x, m.y, m.z, b.x * 0.1, b.y * 0.1 + 0.02, b.z * 0.1);
+                level.addAlwaysVisibleParticle(k == Rig.KLYATVA ? Fx.ELECTRIC_SPARK : Fx.FLAME, true, m.x, m.y, m.z, b.x * 0.35, b.y * 0.35, b.z * 0.35);
+                if (r.nextInt(2) == 0) level.addAlwaysVisibleParticle(Fx.SMOKE, true, m.x, m.y, m.z, b.x * 0.1, b.y * 0.1 + 0.02, b.z * 0.1);
             }
             Rig.kick(k, t.st, (r.nextDouble() - 0.3) * 900);
         }
-        if (t.radiates() && r.nextInt(5) == 0) { Vec3 e = t.horn(); level.addAlwaysVisibleParticle(ParticleTypes.ELECTRIC_SPARK, true, e.x + r.nextGaussian() * 0.5, e.y + r.nextGaussian() * 0.4, e.z + r.nextGaussian() * 0.5, 0, 0, 0); }
+        if (t.radiates() && r.nextInt(5) == 0) { Vec3 e = t.horn(); level.addAlwaysVisibleParticle(Fx.ELECTRIC_SPARK, true, e.x + r.nextGaussian() * 0.5, e.y + r.nextGaussian() * 0.4, e.z + r.nextGaussian() * 0.5, 0, 0, 0); }
         float rpm = v[RPM], s = Math.abs(v[SPEED]);
         if (v[ENGINE] > 0.02f && r.nextFloat() < 0.15f + (rpm - w[RPM] > 0.01f ? 0.8f : 0) + rpm * 0.2f) {
             V3 e = t.at(k.exhaust);
-            level.addParticle(rpm - w[RPM] > 0.01f ? ParticleTypes.LARGE_SMOKE : ParticleTypes.SMOKE, e.x, e.y, e.z, 0, 0.05, 0);
+            level.addParticle(rpm - w[RPM] > 0.01f ? Fx.LARGE_SMOKE : Fx.SMOKE, e.x, e.y, e.z, 0, 0.05, 0);
         }
         if (s > 2.5) for (int i = 0; i < (k == Rig.TOPOL ? 4 : 2); i++) if (r.nextFloat() < s / 12f) {
             double z = v[SPEED] > 0 ? k.axle[k.axle.length - 1] + k.wheelR : k.axle[0] - k.wheelR;
             V3 g = t.at(new V3((i % 2 == 0 ? -1 : 1) * k.wheelX, 0.05, z)), back = t.st.q.forward().mul(v[SPEED] > 0 ? -0.07 : 0.07);
             var state = level.getBlockState(BlockPos.containing(g.x, g.y - 0.35, g.z));
             if (state.isAir()) continue;
-            level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), g.x, g.y + 0.1, g.z, back.x * s, 0.17, back.z * s);
-            if (r.nextInt(3) == 0) level.addParticle(ParticleTypes.POOF, g.x, g.y, g.z, back.x, 0.03, back.z);
+            level.addParticle(new BlockParticleOption(Fx.BLOCK, state), g.x, g.y + 0.1, g.z, back.x * s, 0.17, back.z * s);
+            if (r.nextInt(3) == 0) level.addParticle(Fx.POOF, g.x, g.y, g.z, back.x, 0.03, back.z);
         }
         if (v[JACK] >= 1 && w[JACK] < 1) for (double z : k.jackZ) for (int i = 0; i < 6; i++) {
             V3 g = t.at(new V3(i % 2 == 0 ? -k.jackX : k.jackX, 0.05, z));
-            level.addParticle(ParticleTypes.POOF, g.x, g.y, g.z, r.nextGaussian() * 0.08, 0.02, r.nextGaussian() * 0.08);
+            level.addParticle(Fx.POOF, g.x, g.y, g.z, r.nextGaussian() * 0.08, 0.02, r.nextGaussian() * 0.08);
         }
-        if (v[DAMAGE] > 0.4f && r.nextFloat() < v[DAMAGE]) { V3 e = t.at(new V3(r.nextGaussian() * 0.5, k.cg + 0.8, k.axle[0])); level.addParticle(ParticleTypes.LARGE_SMOKE, e.x, e.y, e.z, 0, 0.06, 0); }
+        if (v[DAMAGE] > 0.4f && r.nextFloat() < v[DAMAGE]) { V3 e = t.at(new V3(r.nextGaussian() * 0.5, k.cg + 0.8, k.axle[0])); level.addParticle(Fx.LARGE_SMOKE, e.x, e.y, e.z, 0, 0.06, 0); }
     }
 
     /** Fire and smoke under the climbing missile; the ground answers when the first stage lights. */
@@ -432,16 +432,16 @@ public final class RigClient {
         V3 h = m.heading(m.tilt);
         double x = m.getX(), y = m.getY(), z = m.getZ();
         if (!m.burning()) {
-            for (int i = 0; i < 8; i++) level.addAlwaysVisibleParticle(ParticleTypes.CLOUD, true, x + r.nextGaussian() * 0.5, y - r.nextDouble() * 2, z + r.nextGaussian() * 0.5, r.nextGaussian() * 0.05, -0.1, r.nextGaussian() * 0.05);
+            for (int i = 0; i < 8; i++) level.addAlwaysVisibleParticle(Fx.CLOUD, true, x + r.nextGaussian() * 0.5, y - r.nextDouble() * 2, z + r.nextGaussian() * 0.5, r.nextGaussian() * 0.05, -0.1, r.nextGaussian() * 0.05);
             return;
         }
         if (m.tickCount == MissileEntity.IGNITION) {
             int g = level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z));
             for (int i = 0; i < 150; i++) {
                 double a = r.nextDouble() * Math.PI * 2, s = 0.3 + r.nextDouble() * 0.9;
-                level.addAlwaysVisibleParticle(i % 3 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.POOF, true, x + Math.cos(a) * 3, g + 0.4, z + Math.sin(a) * 3, Math.cos(a) * s, 0.04, Math.sin(a) * s);
+                level.addAlwaysVisibleParticle(i % 3 == 0 ? Fx.CAMPFIRE_COSY_SMOKE : Fx.POOF, true, x + Math.cos(a) * 3, g + 0.4, z + Math.sin(a) * 3, Math.cos(a) * s, 0.04, Math.sin(a) * s);
             }
-            for (int i = 0; i < 5; i++) level.addAlwaysVisibleParticle(ParticleTypes.EXPLOSION_EMITTER, true, x + r.nextGaussian(), y - 3 - i, z + r.nextGaussian(), 1, 0, 0);
+            for (int i = 0; i < 5; i++) level.addAlwaysVisibleParticle(Fx.EXPLOSION_EMITTER, true, x + r.nextGaussian(), y - 3 - i, z + r.nextGaussian(), 1, 0, 0);
             BlastClient.shake = Math.max(BlastClient.shake, near(m, 3.2f, 70));
         }
         if (m.tickCount % 4 == 0) BlastClient.shake = Math.max(BlastClient.shake, near(m, 1.1f, 60));
@@ -449,7 +449,7 @@ public final class RigClient {
         int n = (int) Math.min(34, 14 + step * 3);
         for (int i = 0; i < n; i++) {
             double f = i / (double) n * step;
-            level.addAlwaysVisibleParticle(i % 4 == 0 ? ParticleTypes.CAMPFIRE_SIGNAL_SMOKE : i % 4 == 1 ? ParticleTypes.FLAME : i % 4 == 2 ? ParticleTypes.CLOUD : ParticleTypes.CAMPFIRE_COSY_SMOKE, true,
+            level.addAlwaysVisibleParticle(i % 4 == 0 ? Fx.CAMPFIRE_SIGNAL_SMOKE : i % 4 == 1 ? Fx.FLAME : i % 4 == 2 ? Fx.CLOUD : Fx.CAMPFIRE_COSY_SMOKE, true,
                     x - h.x * f + r.nextGaussian() * 0.6, y - h.y * f - 1 + r.nextGaussian() * 0.4, z - h.z * f + r.nextGaussian() * 0.6, r.nextGaussian() * 0.02 - h.x * 0.2, -0.25, r.nextGaussian() * 0.02 - h.z * 0.2);
         }
     }

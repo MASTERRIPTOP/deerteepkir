@@ -4,7 +4,7 @@ import com.monolith.f35b.MonolithF35B;
 import com.monolith.f35b.physics.Quat;
 import com.monolith.f35b.physics.TankModel;
 import com.monolith.f35b.physics.V3;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -341,32 +341,32 @@ public class ShellEntity extends Entity {
         Vec3 from = position(), v = flight(), to = from.add(v);
         if (level().isClientSide()) {
             if (kind() == WARHEAD) {                                // no smoke at mach ten, only a glowing scratch in the sky
-                for (int i = 0; i < 5; i++) level().addAlwaysVisibleParticle(ParticleTypes.END_ROD, true, from.x + v.x * i / 5, from.y + v.y * i / 5, from.z + v.z * i / 5, 0, 0, 0);
+                for (int i = 0; i < 5; i++) level().addAlwaysVisibleParticle(Fx.END_ROD, true, from.x + v.x * i / 5, from.y + v.y * i / 5, from.z + v.z * i / 5, 0, 0, 0);
             } else if (kind() == TORPEDO) {
-                for (int i = 0; i < 5; i++) level().addAlwaysVisibleParticle(i % 2 == 0 ? ParticleTypes.BUBBLE_POP : ParticleTypes.CLOUD, true, from.x + v.x * i / 5 + random.nextGaussian() * 0.2, from.y + 0.2, from.z + v.z * i / 5 + random.nextGaussian() * 0.2, 0, 0.12, 0);
+                for (int i = 0; i < 5; i++) level().addAlwaysVisibleParticle(i % 2 == 0 ? Fx.BUBBLE_POP : Fx.CLOUD, true, from.x + v.x * i / 5 + random.nextGaussian() * 0.2, from.y + 0.2, from.z + v.z * i / 5 + random.nextGaussian() * 0.2, 0, 0.12, 0);
             } else if (skims(kind())) {
-                for (int i = 0; i < 12; i++) level().addAlwaysVisibleParticle(i % 3 == 0 ? ParticleTypes.FLAME : i % 3 == 1 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.CLOUD, true,
+                for (int i = 0; i < 12; i++) level().addAlwaysVisibleParticle(i % 3 == 0 ? Fx.FLAME : i % 3 == 1 ? Fx.CAMPFIRE_COSY_SMOKE : Fx.CLOUD, true,
                         from.x + v.x * i / 12 + random.nextGaussian() * 0.15, from.y + v.y * i / 12 + random.nextGaussian() * 0.15, from.z + v.z * i / 12 + random.nextGaussian() * 0.15, 0, 0.006, 0);
             } else if (kind() == THERMO || kind() == JAVELIN || kind() == AGM || homing(kind())) {
                 boolean burn = kind() == SAM || kind() == AGM ? tickCount < 50 : kind() == SAM4 ? tickCount > 3 && tickCount < 130 : kind() == JAVELIN ? tickCount > 7 : kind() == TAMIR || tickCount < 16;
                 int n = kind() == SAM4 ? 9 : kind() == SAM ? 6 : 5;
                 for (int i = 0; i < n; i++) if (burn || i == 0)
-                    level().addAlwaysVisibleParticle(burn && i % 3 == 0 ? ParticleTypes.FLAME : i % 2 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.CLOUD, true,
+                    level().addAlwaysVisibleParticle(burn && i % 3 == 0 ? Fx.FLAME : i % 2 == 0 ? Fx.CAMPFIRE_COSY_SMOKE : Fx.CLOUD, true,
                             from.x + v.x * i / n, from.y + v.y * i / n, from.z + v.z * i / n, 0, 0.004, 0);
             } else if (strike(kind())) {                                  // a thick white column that hangs in the air
                 int n = kind() == ATACMS ? 26 : 17;
                 for (int i = 0; i < n; i++) {
                     double f = i / (double) n, w = kind() == ATACMS ? 0.35 : 0.2;
-                    level().addAlwaysVisibleParticle(i % 3 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : i % 3 == 1 ? ParticleTypes.CLOUD : ParticleTypes.FLAME, true,
+                    level().addAlwaysVisibleParticle(i % 3 == 0 ? Fx.CAMPFIRE_COSY_SMOKE : i % 3 == 1 ? Fx.CLOUD : Fx.FLAME, true,
                             from.x - v.x * f + random.nextGaussian() * w, from.y - v.y * f + random.nextGaussian() * w, from.z - v.z * f + random.nextGaussian() * w, 0, 0.005, 0);
                 }
             } else if (kind() == ATGM || kind() == ROCKET) {
-                for (int i = 0; i < 3; i++) level().addAlwaysVisibleParticle(i == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : ParticleTypes.SMOKE, from.x + v.x * i / 3, from.y + v.y * i / 3, from.z + v.z * i / 3, 0, 0.004, 0);
+                for (int i = 0; i < 3; i++) level().addAlwaysVisibleParticle(i == 0 ? Fx.CAMPFIRE_COSY_SMOKE : Fx.SMOKE, from.x + v.x * i / 3, from.y + v.y * i / 3, from.z + v.z * i / 3, 0, 0.004, 0);
             } else if (kind() == AP152) {
-                for (int i = 0; i < 4; i++) level().addAlwaysVisibleParticle(ParticleTypes.ELECTRIC_SPARK, true, from.x + v.x * i / 4, from.y + v.y * i / 4, from.z + v.z * i / 4, 0, 0, 0);
+                for (int i = 0; i < 4; i++) level().addAlwaysVisibleParticle(Fx.ELECTRIC_SPARK, true, from.x + v.x * i / 4, from.y + v.y * i / 4, from.z + v.z * i / 4, 0, 0, 0);
             } else if (kind() == HE152 || kind() == HESH) {
-                for (int i = 0; i < 3; i++) level().addAlwaysVisibleParticle(ParticleTypes.SMOKE, true, from.x + v.x * i / 3, from.y + v.y * i / 3, from.z + v.z * i / 3, 0, 0, 0);
-            } else if (kind() == HE) level().addParticle(ParticleTypes.SMOKE, from.x, from.y, from.z, 0, 0, 0);
+                for (int i = 0; i < 3; i++) level().addAlwaysVisibleParticle(Fx.SMOKE, true, from.x + v.x * i / 3, from.y + v.y * i / 3, from.z + v.z * i / 3, 0, 0, 0);
+            } else if (kind() == HE) level().addParticle(Fx.SMOKE, from.x, from.y, from.z, 0, 0, 0);
             setPos(to);
             return;
         }
@@ -475,8 +475,8 @@ public class ShellEntity extends Entity {
             double f = Math.max(0, Math.min(1, c.subtract(from).dot(v) / v.lengthSqr()));
             Vec3 at = from.add(v.scale(f));
             if (at.distanceTo(c) > 2.6 + e.getBbWidth() * 0.5) continue;
-            sl.sendParticles(ParticleTypes.EXPLOSION, true, true, at.x, at.y, at.z, 1, 0, 0, 0, 0);
-            sl.sendParticles(ParticleTypes.LARGE_SMOKE, true, true, at.x, at.y, at.z, 4, 0.4, 0.4, 0.4, 0.02);
+            sl.sendParticles(Fx.EXPLOSION, true, true, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+            sl.sendParticles(Fx.LARGE_SMOKE, true, true, at.x, at.y, at.z, 4, 0.4, 0.4, 0.4, 0.02);
             if (e instanceof HeliEntity t) t.damage += 0.07 * t.spec().soft; else { e.invulnerableTime = 0; e.hurtServer(sl, sl.damageSources().explosion(vehicle, gunner), 14); }
             discard();
             return;
@@ -644,21 +644,21 @@ public class ShellEntity extends Entity {
         if (kind() == SLUG) {                                 // 57 millimetres at Mach eight: goes through, the hole glows
             if (h.entity instanceof MonolithVehicle && !(h.entity instanceof AircraftEntity)) for (int i = 0; i < 4; i++) hull(h, DART);
             else if (h.entity != null) { h.entity.invulnerableTime = 0; h.entity.hurtServer(sl, src, 90); }
-            sl.sendParticles(ParticleTypes.EXPLOSION, true, true, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, true, true, p.x, p.y, p.z, 14, 0.2, 0.2, 0.2, 0.5);
+            sl.sendParticles(Fx.EXPLOSION, true, true, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+            sl.sendParticles(Fx.ELECTRIC_SPARK, true, true, p.x, p.y, p.z, 14, 0.2, 0.2, 0.2, 0.5);
             sl.explode(vehicle, p.x, p.y, p.z, 1.6f, random.nextInt(3) == 0 ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
             return;
         }
         if (k == HMG) {                                       // half an inch of steel: three rifle bullets on armour, a lot on a body, splinters off a wall
             if (h.entity instanceof MonolithVehicle && !(h.entity instanceof AircraftEntity)) for (int i = 0; i < 3; i++) hull(h, MG);
             else if (h.entity != null) { h.entity.invulnerableTime = 0; h.entity.hurtServer(sl, src, 15); }
-            sl.sendParticles(ParticleTypes.CRIT, p.x, p.y, p.z, 6, 0.06, 0.06, 0.06, 0.25);
-            sl.sendParticles(ParticleTypes.SMOKE, p.x, p.y, p.z, 2, 0.05, 0.05, 0.05, 0.02);
+            sl.sendParticles(Fx.CRIT, p.x, p.y, p.z, 6, 0.06, 0.06, 0.06, 0.25);
+            sl.sendParticles(Fx.SMOKE, p.x, p.y, p.z, 2, 0.05, 0.05, 0.05, 0.02);
             return;
         }
         if (!hull(h, k) && h.entity != null) h.entity.hurtServer(sl, src, new float[]{160, 110, 7, 16, 60, 200, 0, 0, 0, 0, 0, 24, 260, 200, 210, 400, 14, 0, 0, 0, 0, 15, 0, 0, 0, 0, 24, 0, 0, 0, 0, 0}[k]);
         if (k == MG) {
-            sl.sendParticles(ParticleTypes.CRIT, p.x, p.y, p.z, 4, 0.05, 0.05, 0.05, 0.15);
+            sl.sendParticles(Fx.CRIT, p.x, p.y, p.z, 4, 0.05, 0.05, 0.05, 0.15);
             return;
         }
         if ((k == DART || k == CANNON) && (vehicle instanceof BradleyEntity || gau) && h.entity == null && random.nextInt(k == DART ? 5 : 3) == 0
@@ -668,21 +668,21 @@ public class ShellEntity extends Entity {
             if (!s.isAir() && s.getBlock().getExplosionResistance() < 7 && s.getDestroySpeed(sl, bp) >= 0) sl.destroyBlock(bp, false, vehicle);
         }
         if (gau) {                                            // thirty millimetres of depleted uranium and high explosive, seventy times a second
-            sl.sendParticles(ParticleTypes.CRIT, true, true, p.x, p.y, p.z, 5, 0.1, 0.1, 0.1, 0.4);
-            sl.sendParticles(ParticleTypes.LARGE_SMOKE, true, true, p.x, p.y, p.z, 2, 0.3, 0.2, 0.3, 0.03);
-            if (random.nextInt(3) == 0) sl.sendParticles(ParticleTypes.EXPLOSION, true, true, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+            sl.sendParticles(Fx.CRIT, true, true, p.x, p.y, p.z, 5, 0.1, 0.1, 0.1, 0.4);
+            sl.sendParticles(Fx.LARGE_SMOKE, true, true, p.x, p.y, p.z, 2, 0.3, 0.2, 0.3, 0.03);
+            if (random.nextInt(3) == 0) sl.sendParticles(Fx.EXPLOSION, true, true, p.x, p.y, p.z, 1, 0, 0, 0, 0);
             for (Entity e : sl.getEntities(this, new AABB(p, p).inflate(2.2)))
                 if (e instanceof net.minecraft.world.entity.LivingEntity && e != h.entity && !friendly(vehicle, e) && !(e.getVehicle() instanceof MonolithVehicle)) e.hurtServer(sl, src, 9);
             return;
         }
         if (k == DART) {                                      // tungsten: sparks and a hole
-            sl.sendParticles(ParticleTypes.CRIT, p.x, p.y, p.z, 8, 0.05, 0.05, 0.05, 0.3);
-            sl.sendParticles(ParticleTypes.SMOKE, p.x, p.y, p.z, 2, 0.05, 0.05, 0.05, 0.02);
+            sl.sendParticles(Fx.CRIT, p.x, p.y, p.z, 8, 0.05, 0.05, 0.05, 0.3);
+            sl.sendParticles(Fx.SMOKE, p.x, p.y, p.z, 2, 0.05, 0.05, 0.05, 0.02);
             return;
         }
         if (k == CANNON || k == FLAK) {                                    // thirty millimetres: a flash and splinters, walls stay up
-            sl.sendParticles(ParticleTypes.EXPLOSION, p.x, p.y, p.z, 1, 0, 0, 0, 0);
-            sl.sendParticles(ParticleTypes.SMOKE, p.x, p.y, p.z, 5, 0.2, 0.2, 0.2, 0.03);
+            sl.sendParticles(Fx.EXPLOSION, p.x, p.y, p.z, 1, 0, 0, 0, 0);
+            sl.sendParticles(Fx.SMOKE, p.x, p.y, p.z, 5, 0.2, 0.2, 0.2, 0.03);
             for (Entity e : sl.getEntities(this, new AABB(p, p).inflate(1.6)))
                 if (e instanceof net.minecraft.world.entity.LivingEntity && e != h.entity && !friendly(vehicle, e) && !(e.getVehicle() instanceof MonolithVehicle)) e.hurtServer(sl, src, 6);
             return;
@@ -692,8 +692,8 @@ public class ShellEntity extends Entity {
             return;
         }
         if (k == HESH) { Strikes.shell152(sl, p, h.entity, vehicle, gunner, vehicle instanceof FleetTank ? 0.7 : 1.6); return; }
-        sl.sendParticles(ParticleTypes.LARGE_SMOKE, p.x, p.y, p.z, k == AP || k == AP152 || k == AP128 ? 12 : 40, 0.6, 0.6, 0.6, 0.04);
-        sl.sendParticles(ParticleTypes.FLAME, p.x, p.y, p.z, k == AP || k == AP152 || k == AP128 ? 16 : 30, 0.2, 0.2, 0.2, 0.18);
+        sl.sendParticles(Fx.LARGE_SMOKE, p.x, p.y, p.z, k == AP || k == AP152 || k == AP128 ? 12 : 40, 0.6, 0.6, 0.6, 0.04);
+        sl.sendParticles(Fx.FLAME, p.x, p.y, p.z, k == AP || k == AP152 || k == AP128 ? 16 : 30, 0.2, 0.2, 0.2, 0.18);
         sl.explode(vehicle, p.x, p.y, p.z, k == HE ? 4.0f : k == ATGM ? 3.2f : k == ROCKET || k == AP152 || k == AP128 ? 2.4f : 1.6f, Level.ExplosionInteraction.TNT);
     }
 }

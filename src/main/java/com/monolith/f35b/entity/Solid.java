@@ -8,7 +8,7 @@ import com.monolith.f35b.physics.TankModel;
 import com.monolith.f35b.physics.V3;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.tags.BlockTags;
@@ -130,8 +130,8 @@ public final class Solid implements TankModel.Ground {
         float loud = (float) Math.min(1.6, 0.25 + hit.closing() * 0.07);
         sl.playSound(null, hit.at().x, hit.at().y, hit.at().z, MonolithF35B.SND_TANK_HIT, net.minecraft.sounds.SoundSource.PLAYERS, loud, (float) (0.62 + 0.25 * Math.random()));
         int n = (int) Math.min(40, hit.closing() * 3);
-        sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, true, true, hit.at().x, hit.at().y, hit.at().z, n, 0.6, 0.4, 0.6, 0.5);
-        sl.sendParticles(ParticleTypes.SMOKE, true, true, hit.at().x, hit.at().y, hit.at().z, n / 2, 0.6, 0.4, 0.6, 0.05);
+        sl.sendParticles(Fx.ELECTRIC_SPARK, true, true, hit.at().x, hit.at().y, hit.at().z, n, 0.6, 0.4, 0.6, 0.5);
+        sl.sendParticles(Fx.SMOKE, true, true, hit.at().x, hit.at().y, hit.at().z, n / 2, 0.6, 0.4, 0.6, 0.05);
     }
 
     /** The people inside feel a sudden stop too, belts or not. */

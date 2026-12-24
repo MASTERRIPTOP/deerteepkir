@@ -12,7 +12,9 @@
     "CollideMixin",
     "EdgeMixin",
     "FloatMixin",
-    "LineMixin"
+    "LineMixin",
+    "BurnMixin",
+    "BlastMixin"
   ],
   "client": [
     "CameraMixin",

@@ -24,7 +24,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -248,8 +248,8 @@ public final class HeliClient {
         if (v[GUNFIRE] > 0.5f && v[N30] > 0 && t.tickCount % t.spec().gunEvery == 0) {
             V3 m = t.muzzle();
             if (t.tickCount % 2 == 0) sound(t, MonolithF35B.SND_HELI_CANNON, 0.9f, (t.spec().gunEvery == 1 ? 1.12f : 0.96f) + r.nextFloat() * 0.08f);
-            level.addAlwaysVisibleParticle(ParticleTypes.FLAME, m.x, m.y, m.z, t.st.vel.x / 20, t.st.vel.y / 20, t.st.vel.z / 20);
-            level.addParticle(ParticleTypes.SMOKE, m.x, m.y, m.z, 0, 0.02, 0);
+            level.addAlwaysVisibleParticle(Fx.FLAME, m.x, m.y, m.z, t.st.vel.x / 20, t.st.vel.y / 20, t.st.vel.z / 20);
+            level.addParticle(Fx.SMOKE, m.x, m.y, m.z, 0, 0.02, 0);
         }
         if (t.tickCount > 10 && v[SHOTS] != w[SHOTS]) {
             boolean atgm = v[WEAPON] > 1.5f || t.spec().kinds[1] == ShellEntity.SAM;
@@ -257,7 +257,7 @@ public final class HeliClient {
             sound(t, atgm ? MonolithF35B.SND_ATGM : MonolithF35B.SND_ROCKET, 1f, 0.95f + r.nextFloat() * 0.1f);
             for (int side = -1; side <= 1; side += 2) {
                 V3 m = HeliModel.at(t.st, side * rack[0].x, rack[0].y, rack[0].z + (atgm ? 1.7 : 2.1)), back = t.st.q.forward().mul(-0.35);
-                for (int i = 0; i < 5; i++) level.addParticle(ParticleTypes.CLOUD, m.x, m.y, m.z, back.x + r.nextGaussian() * 0.05, r.nextGaussian() * 0.05, back.z + r.nextGaussian() * 0.05);
+                for (int i = 0; i < 5; i++) level.addParticle(Fx.CLOUD, m.x, m.y, m.z, back.x + r.nextGaussian() * 0.05, r.nextGaussian() * 0.05, back.z + r.nextGaussian() * 0.05);
             }
         }
         if (t.tickCount > 20 && v[TOUCHES] != w[TOUCHES] && v[TOUCH_VS] > 0.3f)
@@ -270,8 +270,8 @@ public final class HeliClient {
             BlockPos bp = BlockPos.containing(x, gy - 0.5, z);
             var state = level.getBlockState(bp);
             if (state.isAir()) continue;
-            if (i % 3 == 0) level.addParticle(ParticleTypes.POOF, x, gy + 0.15, z, Math.cos(a) * s, 0.03, Math.sin(a) * s);
-            else level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), x, gy + 0.1, z, Math.cos(a) * s * 3, 0.15, Math.sin(a) * s * 3);
+            if (i % 3 == 0) level.addParticle(Fx.POOF, x, gy + 0.15, z, Math.cos(a) * s, 0.03, Math.sin(a) * s);
+            else level.addParticle(new BlockParticleOption(Fx.BLOCK, state), x, gy + 0.1, z, Math.cos(a) * s * 3, 0.15, Math.sin(a) * s * 3);
         }
         if (v[DECOY] > w[DECOY] + 10 && t.tickCount > 5) {
             sound(t, MonolithF35B.SND_ROCKET, 0.5f, 1.8f);
@@ -284,7 +284,7 @@ public final class HeliClient {
         if (v[DAMAGE] > 0.4f && r.nextFloat() < v[DAMAGE]) {
             V3 e = HeliModel.at(t.st, r.nextGaussian() * 0.6, 2.8, 1.4);
             if (t.tailShot()) e = HeliModel.at(t.st, t.spec().tail);
-            level.addAlwaysVisibleParticle(v[DAMAGE] > 0.7f && r.nextBoolean() ? ParticleTypes.FLAME : ParticleTypes.LARGE_SMOKE, e.x, e.y, e.z, 0, 0.03, 0);
+            level.addAlwaysVisibleParticle(v[DAMAGE] > 0.7f && r.nextBoolean() ? Fx.FLAME : Fx.LARGE_SMOKE, e.x, e.y, e.z, 0, 0.03, 0);
         }
     }
 
@@ -296,9 +296,9 @@ public final class HeliClient {
             if (f[6]++ < 0) continue;
             f[3] *= 0.95; f[5] *= 0.95; f[4] = f[4] * 0.96 - 0.016;
             for (int i = 0; i < 3; i++) f[i] += f[i + 3];
-            mc.level.addAlwaysVisibleParticle(ParticleTypes.END_ROD, true, f[0], f[1], f[2], f[3] * 0.5, f[4] * 0.5, f[5] * 0.5);
-            mc.level.addAlwaysVisibleParticle(ParticleTypes.FLAME, true, f[0], f[1], f[2], 0, 0, 0);
-            if (((int) f[6]) % 2 == 0) mc.level.addAlwaysVisibleParticle(ParticleTypes.CLOUD, true, f[0], f[1], f[2], 0, 0.01, 0);
+            mc.level.addAlwaysVisibleParticle(Fx.END_ROD, true, f[0], f[1], f[2], f[3] * 0.5, f[4] * 0.5, f[5] * 0.5);
+            mc.level.addAlwaysVisibleParticle(Fx.FLAME, true, f[0], f[1], f[2], 0, 0, 0);
+            if (((int) f[6]) % 2 == 0) mc.level.addAlwaysVisibleParticle(Fx.CLOUD, true, f[0], f[1], f[2], 0, 0.01, 0);
         }
     }
 

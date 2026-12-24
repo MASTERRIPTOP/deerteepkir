@@ -124,6 +124,7 @@ public class Autopilot implements ClientModInitializer {
                     case "bcargo" -> cargo();
                     case "factory" -> factory();
                     case "walk" -> walk();
+                    case "fx" -> fx();
                     case "ruslan" -> { bonusJet("an124", 70000, 4.7); ruslan(); }
                     case "armor" -> { armour1(); armour2(); }
                     case "bheli" -> { bonusHeli("ec665", 61000, 1.8); bonusHeli("grom", 62000, 1.95); bonusHeli("mi26", 63000, 2.6); }
@@ -2051,6 +2052,20 @@ public class Autopilot implements ClientModInitializer {
             return 0;
         });
         waitTicks(6);
+    }
+
+    // ------------------------------------------------------------------ what fire looks like
+    private void fx() {
+        each("fx", () -> {
+            clean(90000); int t = put("tos", 90000.5, -58.9, -9, NORTH, V3.ZERO); waitTicks(20); cmd("fill 89996 -60 -14 90004 -60 -4 fire keep"); waitTicks(12); at(90007, -57, -2, 90000, -58.5, -9); waitTicks(6); shot("fx_1_in_fire");
+            check(!srv(l -> l.getEntity(t).isOnFire()) && !get(m -> m.level.getEntity(t).displayFireAnimation()), "a vehicle in a fire does not wear the flames of a burning mob"); cmd("fill 89990 -60 -20 90010 -60 2 air replace fire");
+            srv(l -> { ((RigEntity) l.getEntity(t)).damage = 0.85; return 0; }); waitTicks(60); shot("fx_2_damaged"); cmd("time set midnight"); waitTicks(20); shot("fx_3_damaged_night");
+            srv(l -> { ((RigEntity) l.getEntity(t)).damage = 1.2; return 0; }); for (int i = 0; i < 5; i++) { waitTicks(3); shot("fx_4_blow" + i); } waitTicks(60); shot("fx_5_wreck_night"); cmd("time set noon"); waitTicks(20); shot("fx_6_wreck"); sweep();
+            at(90000.5, -50, 14, 90000, -59, -20); int[] at = {0, 3, 2, 1};
+            for (int k : at) { int z = -22 - k * 12; srv(l -> { com.monolith.f35b.entity.Strikes.blast(l, new net.minecraft.world.phys.Vec3(90000.5, -59.5, z), k, null, null); return 0; }); waitTicks(2); shot("fx_7_kind" + k + "_a"); waitTicks(5); shot("fx_7_kind" + k + "_b"); waitTicks(25); shot("fx_7_kind" + k + "_c"); say("kind " + k + " fps " + get(m -> m.getFps()) + " particles " + get(m -> m.particleEngine.countParticles())); waitTicks(120); }
+            for (int i = 0; i < 8; i++) { int n = i; srv(l -> { com.monolith.f35b.entity.Strikes.blast(l, new net.minecraft.world.phys.Vec3(89985 + n * 4, -59.5, -40 - n % 3 * 5), 3, null, null); return 0; }); waitTicks(3); } shot("fx_8_salvo"); waitTicks(30); shot("fx_9_ground"); say("salvo fps " + get(m -> m.getFps()));
+            at(90006, -57, 6, 90000, -58, 0); int a = put("leopard2a7", 90000.5, -58.95, 0, NORTH, V3.ZERO); waitTicks(20); srv(l -> { ShellEntity.fire((TankEntity) l.getEntity(a), ShellEntity.HE); return 0; }); waitTicks(1); shot("fx_10_gun"); waitTicks(4); shot("fx_11_gun");
+        });
     }
 
     // ------------------------------------------------------------------ on foot on, in and around the machines

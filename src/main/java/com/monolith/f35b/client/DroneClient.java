@@ -19,7 +19,7 @@ import net.fabricmc.fabric.api.event.player.UseItemCallback;
 import net.minecraft.client.CameraType;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
@@ -409,20 +409,20 @@ public final class DroneClient {
         if (t.spec.jet() && t.vis[PROP] > 0.5f && t.st.phase != DroneModel.CHUTE) {
             V3 e = t.st.phase == DroneModel.RAIL && !t.locallyControlled ? new V3(t.getX(), t.getY(), t.getZ()) : new V3(t.getX(), t.getY(), t.getZ());
             e = e.add(t.q.rot(t.spec.pipe()));
-            for (int i = 0; i < 2; i++) level.addAlwaysVisibleParticle(ParticleTypes.FLAME, true, e.x, e.y, e.z, back.x * 0.5, back.y * 0.5, back.z * 0.5);
-            if (r.nextInt(3) == 0) level.addAlwaysVisibleParticle(ParticleTypes.SMOKE, true, e.x, e.y, e.z, back.x * 0.2, back.y * 0.2, back.z * 0.2);
+            for (int i = 0; i < 2; i++) level.addAlwaysVisibleParticle(Fx.FLAME, true, e.x, e.y, e.z, back.x * 0.5, back.y * 0.5, back.z * 0.5);
+            if (r.nextInt(3) == 0) level.addAlwaysVisibleParticle(Fx.SMOKE, true, e.x, e.y, e.z, back.x * 0.2, back.y * 0.2, back.z * 0.2);
             if (t.vis[ARMED] > 0.5f && t.vis[PROP] > 0.9f && t.st.age < 1.6) {                   // booster
                 V3 b = new V3(t.getX(), t.getY(), t.getZ()).add(t.q.rot(t.spec.boosterPipe()));
-                for (int i = 0; i < 22; i++) { double s = 0.2 + r.nextDouble() * 0.9; level.addAlwaysVisibleParticle(i % 4 == 0 ? ParticleTypes.FLAME : i % 2 == 0 ? ParticleTypes.CLOUD : ParticleTypes.CAMPFIRE_COSY_SMOKE, true, b.x, b.y, b.z, back.x * s + r.nextGaussian() * 0.07, back.y * s + r.nextGaussian() * 0.07, back.z * s + r.nextGaussian() * 0.07); }
+                for (int i = 0; i < 22; i++) { double s = 0.2 + r.nextDouble() * 0.9; level.addAlwaysVisibleParticle(i % 4 == 0 ? Fx.FLAME : i % 2 == 0 ? Fx.CLOUD : Fx.CAMPFIRE_COSY_SMOKE, true, b.x, b.y, b.z, back.x * s + r.nextGaussian() * 0.07, back.y * s + r.nextGaussian() * 0.07, back.z * s + r.nextGaussian() * 0.07); }
             }
         } else if (t.spec.copter()) {
             if (t.spraying()) for (int i = 0; i < 9; i++) {
                 V3 e = new V3(t.getX(), t.getY(), t.getZ()).add(t.q.rot(new V3((r.nextInt(5) - 2) * 0.3, -0.48, 0)));
-                level.addParticle(i == 0 && r.nextBoolean() ? ParticleTypes.CLOUD : ParticleTypes.FALLING_WATER, e.x, e.y, e.z, r.nextGaussian() * 0.05, -0.16, r.nextGaussian() * 0.05);
+                level.addParticle(i == 0 && r.nextBoolean() ? Fx.CLOUD : Fx.FALLING_WATER, e.x, e.y, e.z, r.nextGaussian() * 0.05, -0.16, r.nextGaussian() * 0.05);
             }
         } else if (!t.spec.electric() && t.vis[PROP] > 0.1f && r.nextInt(fly ? 5 : 2) == 0) {
             V3 e = new V3(t.getX(), t.getY(), t.getZ()).add(t.q.rot(t.spec.civil() ? new V3(0.12, -0.07, -0.18) : new V3(0.2, 0.1, t.spec.length() * 0.3)));
-            level.addAlwaysVisibleParticle(ParticleTypes.SMOKE, true, e.x, e.y, e.z, back.x * 0.1, 0.01, back.z * 0.1);
+            level.addAlwaysVisibleParticle(Fx.SMOKE, true, e.x, e.y, e.z, back.x * 0.1, 0.01, back.z * 0.1);
         }
     }
 

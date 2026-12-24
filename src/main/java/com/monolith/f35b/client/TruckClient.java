@@ -21,7 +21,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -222,28 +222,28 @@ public final class TruckClient {
             for (int i = 0; i < (big ? 160 : 90); i++) {                  // exhaust hits the ground and rolls outwards
                 double s = 0.4 + r.nextDouble() * (big ? 2.2 : 1.5), q = 0.16;
                 double x = -b.x * s + r.nextGaussian() * q, y = -b.y * s + r.nextGaussian() * q, z = -b.z * s + r.nextGaussian() * q;
-                level.addAlwaysVisibleParticle(i % 5 == 0 ? ParticleTypes.FLAME : i % 5 < 3 ? ParticleTypes.CLOUD : ParticleTypes.CAMPFIRE_COSY_SMOKE, true, e.x, e.y, e.z, x * 0.7, y * 0.7, z * 0.7);
+                level.addAlwaysVisibleParticle(i % 5 == 0 ? Fx.FLAME : i % 5 < 3 ? Fx.CLOUD : Fx.CAMPFIRE_COSY_SMOKE, true, e.x, e.y, e.z, x * 0.7, y * 0.7, z * 0.7);
                 double a = r.nextDouble() * Math.PI * 2, d = 0.3 + r.nextDouble() * 0.6;
-                if (i % 2 == 0) level.addAlwaysVisibleParticle(ParticleTypes.POOF, true, e.x - b.x * 1.5, t.getY() - 1.1, e.z - b.z * 1.5, Math.cos(a) * d - b.x * 0.3, 0.05, Math.sin(a) * d - b.z * 0.3);
+                if (i % 2 == 0) level.addAlwaysVisibleParticle(Fx.POOF, true, e.x - b.x * 1.5, t.getY() - 1.1, e.z - b.z * 1.5, Math.cos(a) * d - b.x * 0.3, 0.05, Math.sin(a) * d - b.z * 0.3);
             }
-            for (int i = 0; i < 26; i++) level.addAlwaysVisibleParticle(ParticleTypes.FLAME, true, m.x, m.y, m.z, b.x * 0.5 + r.nextGaussian() * 0.12, b.y * 0.5 + r.nextGaussian() * 0.12, b.z * 0.5 + r.nextGaussian() * 0.12);
+            for (int i = 0; i < 26; i++) level.addAlwaysVisibleParticle(Fx.FLAME, true, m.x, m.y, m.z, b.x * 0.5 + r.nextGaussian() * 0.12, b.y * 0.5 + r.nextGaussian() * 0.12, b.z * 0.5 + r.nextGaussian() * 0.12);
             var p = Minecraft.getInstance().player;
             if (p != null) BlastClient.shake = Math.max(BlastClient.shake, (float) ((big ? 2.2 : 1.0) * Math.exp(-p.distanceTo(t) / 25)));
         }
         float rpm = v[RPM];
         if (v[ENGINE] > 0.02f && r.nextFloat() < 0.12f + (rpm - w[RPM] > 0.01f ? 0.8f : 0) + rpm * 0.2f) {
             V3 e = t.at(new V3(1.05, 3.12, -1.18));
-            level.addParticle(rpm - w[RPM] > 0.01f ? ParticleTypes.LARGE_SMOKE : ParticleTypes.SMOKE, e.x, e.y, e.z, 0, 0.05, 0);
+            level.addParticle(rpm - w[RPM] > 0.01f ? Fx.LARGE_SMOKE : Fx.SMOKE, e.x, e.y, e.z, 0, 0.05, 0);
         }
         float s = Math.abs(v[SPEED]);
         if (s > 3) for (int k = 0; k < 2; k++) if (r.nextFloat() < s / 14f) {
             V3 g = t.at(new V3((k == 0 ? -1 : 1) * 1.0, 0.05, v[SPEED] > 0 ? 3.1 : -2.9)), back = t.st.q.forward().mul(v[SPEED] > 0 ? -0.06 : 0.06);
             var state = level.getBlockState(BlockPos.containing(g.x, g.y - 0.35, g.z));
             if (state.isAir()) continue;
-            level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), g.x, g.y + 0.1, g.z, back.x * s, 0.15, back.z * s);
-            if (r.nextInt(3) == 0) level.addParticle(ParticleTypes.POOF, g.x, g.y, g.z, back.x, 0.03, back.z);
+            level.addParticle(new BlockParticleOption(Fx.BLOCK, state), g.x, g.y + 0.1, g.z, back.x * s, 0.15, back.z * s);
+            if (r.nextInt(3) == 0) level.addParticle(Fx.POOF, g.x, g.y, g.z, back.x, 0.03, back.z);
         }
-        if (v[DAMAGE] > 0.4f && r.nextFloat() < v[DAMAGE]) { V3 e = t.at(new V3(r.nextGaussian() * 0.5, 1.9, -1.2)); level.addParticle(ParticleTypes.LARGE_SMOKE, e.x, e.y, e.z, 0, 0.06, 0); }
+        if (v[DAMAGE] > 0.4f && r.nextFloat() < v[DAMAGE]) { V3 e = t.at(new V3(r.nextGaussian() * 0.5, 1.9, -1.2)); level.addParticle(Fx.LARGE_SMOKE, e.x, e.y, e.z, 0, 0.06, 0); }
     }
 
     private static void sounds(Minecraft mc) {

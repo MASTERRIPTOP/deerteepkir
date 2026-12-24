@@ -6,7 +6,7 @@ import com.monolith.f35b.physics.Quat;
 import com.monolith.f35b.physics.V3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.network.chat.Component;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
@@ -425,7 +425,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         if (spec.role == Pickup.HEAL) {
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(5), e -> e.isAlive() && e.getHealth() < e.getMaxHealth() && (e instanceof Player || e instanceof SoldierEntity || e instanceof net.minecraft.world.entity.animal.Animal))) {
                 e.heal(e.getVehicle() == this ? 3 : 1.5f);
-                sl.sendParticles(ParticleTypes.HEART, e.getX(), e.getY() + e.getBbHeight() + 0.2, e.getZ(), 1, 0.2, 0.1, 0.2, 0);
+                sl.sendParticles(Fx.HEART, e.getX(), e.getY() + e.getBbHeight() + 0.2, e.getZ(), 1, 0.2, 0.1, 0.2, 0);
             }
             return;
         }
@@ -438,7 +438,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
             else { done = Depot.mend(e, angel ? 0.05f : 0.02f); if (angel || e instanceof PickupEntity) done |= Depot.supply(e); }
             if (!done) continue;
             if (e.distanceToSqr(this) < near) { near = e.distanceToSqr(this); patient = e; }
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, e.getX(), e.getY() + 0.6, e.getZ(), 10, 1.2, 0.5, 1.2, 0.1);
+            sl.sendParticles(Fx.ELECTRIC_SPARK, e.getX(), e.getY() + 0.6, e.getZ(), 10, 1.2, 0.5, 1.2, 0.1);
             if (tickCount % 60 == 0) e.playSound(SoundEvents.ANVIL_USE, 0.35f, 1.5f);
         }
         if (angel) entityData.set(WORK, patient == null ? 0 : patient.getId());

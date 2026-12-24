@@ -27,7 +27,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
@@ -249,23 +249,23 @@ public final class TankClient {
                 if (t == tank) BlastClient.shake = Math.max(BlastClient.shake, 1.9f);
                 for (int i = 0; i < 70; i++) {                                         // plasma torn off the rails
                     double k = 0.2 + r.nextDouble() * 1.6;
-                    level.addAlwaysVisibleParticle(i % 3 == 0 ? VIOLET : i % 3 == 1 ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.CLOUD, true, m.x, m.y, m.z, b.x * k + r.nextGaussian() * 0.14, b.y * k + r.nextGaussian() * 0.14, b.z * k + r.nextGaussian() * 0.14);
+                    level.addAlwaysVisibleParticle(i % 3 == 0 ? VIOLET : i % 3 == 1 ? Fx.ELECTRIC_SPARK : Fx.CLOUD, true, m.x, m.y, m.z, b.x * k + r.nextGaussian() * 0.14, b.y * k + r.nextGaussian() * 0.14, b.z * k + r.nextGaussian() * 0.14);
                 }
-                for (int i = 0; i < 50; i++) { double a = r.nextDouble() * Math.PI * 2, s = 0.2 + r.nextDouble() * 0.4; level.addParticle(ParticleTypes.POOF, m.x + Math.cos(a), t.getY() - 0.8, m.z + Math.sin(a), Math.cos(a) * s, 0.02, Math.sin(a) * s); }
+                for (int i = 0; i < 50; i++) { double a = r.nextDouble() * Math.PI * 2, s = 0.2 + r.nextDouble() * 0.4; level.addParticle(Fx.POOF, m.x + Math.cos(a), t.getY() - 0.8, m.z + Math.sin(a), Math.cos(a) * s, 0.02, Math.sin(a) * s); }
             }
             if (v[PrigovorEntity.BOLT] > w[PrigovorEntity.BOLT] + 0.3f && t.tickCount > 10) {    // a spiral that hangs along the line
                 V3 m = TankModel.muzzle(t.st), b = TankModel.bore(t.st), a = b.cross(new V3(0, 1, 0)).norm(), c = a.cross(b).norm();
                 double len = Math.min(260, v[PrigovorEntity.BEAM]);
                 for (double d = 0; d < len; d += 0.55) {
                     double n = d * 1.1, q = 0.42; V3 p = m.add(b.mul(d)).add(a.mul(Math.cos(n) * q)).add(c.mul(Math.sin(n) * q));
-                    level.addAlwaysVisibleParticle((int) (d * 2) % 3 == 0 ? ParticleTypes.END_ROD : VIOLET, true, p.x, p.y, p.z, (p.x - m.x - b.x * d) * 0.06, (p.y - m.y - b.y * d) * 0.06, (p.z - m.z - b.z * d) * 0.06);
+                    level.addAlwaysVisibleParticle((int) (d * 2) % 3 == 0 ? Fx.END_ROD : VIOLET, true, p.x, p.y, p.z, (p.x - m.x - b.x * d) * 0.06, (p.y - m.y - b.y * d) * 0.06, (p.z - m.z - b.z * d) * 0.06);
                 }
             }
             if (v[PrigovorEntity.CHARGE] > 0.05f) for (int i = 0; i < 1 + 5 * v[PrigovorEntity.CHARGE]; i++) {
                 V3 p = TankModel.onTurret(t.st, new V3(r.nextGaussian() * 0.16, t.spec().gunY + r.nextGaussian() * 0.16, -1.2 - r.nextDouble() * 6));
-                level.addParticle(i % 2 == 0 ? ParticleTypes.ELECTRIC_SPARK : VIOLET, p.x, p.y, p.z, r.nextGaussian() * 0.08, r.nextGaussian() * 0.08, r.nextGaussian() * 0.08);
+                level.addParticle(i % 2 == 0 ? Fx.ELECTRIC_SPARK : VIOLET, p.x, p.y, p.z, r.nextGaussian() * 0.08, r.nextGaussian() * 0.08, r.nextGaussian() * 0.08);
             }
-            if (z.cloak > 0.05 && z.cloak < 0.95) for (int i = 0; i < 14; i++) { V3 p = t.st.pos.add(t.st.q.rot(new V3(r.nextGaussian() * 1.4, r.nextDouble() * 1.6 - 0.5, r.nextGaussian() * 2.4))); level.addParticle(i % 2 == 0 ? ParticleTypes.ELECTRIC_SPARK : ParticleTypes.END_ROD, p.x, p.y, p.z, 0, 0.03, 0); }
+            if (z.cloak > 0.05 && z.cloak < 0.95) for (int i = 0; i < 14; i++) { V3 p = t.st.pos.add(t.st.q.rot(new V3(r.nextGaussian() * 1.4, r.nextDouble() * 1.6 - 0.5, r.nextGaussian() * 2.4))); level.addParticle(i % 2 == 0 ? Fx.ELECTRIC_SPARK : Fx.END_ROD, p.x, p.y, p.z, 0, 0.03, 0); }
             if (z.hidden()) return;                                                      // no smoke, no dust, no tracer
         } else if (t instanceof BradleyEntity b) {
             if (t.tickCount > 10 && v[SHOTS] != w[SHOTS]) {
@@ -273,7 +273,7 @@ public final class TankClient {
                 sound(t, MonolithF35B.SND_BUSHMASTER, t == tank && !t.outsideView ? 0.7f : 1f, 0.96f + r.nextFloat() * 0.08f);
                 for (int i = 0; i < 7; i++) {
                     double k = 0.1 + r.nextDouble() * 0.5;
-                    level.addAlwaysVisibleParticle(i < 3 ? ParticleTypes.FLAME : i < 6 ? ParticleTypes.SMOKE : ParticleTypes.POOF, m.x, m.y, m.z, d.x * k + r.nextGaussian() * 0.02, d.y * k + r.nextGaussian() * 0.02, d.z * k + r.nextGaussian() * 0.02);
+                    level.addAlwaysVisibleParticle(i < 3 ? Fx.FLAME : i < 6 ? Fx.SMOKE : Fx.POOF, m.x, m.y, m.z, d.x * k + r.nextGaussian() * 0.02, d.y * k + r.nextGaussian() * 0.02, d.z * k + r.nextGaussian() * 0.02);
                 }
             }
             if (v[MISSILE] > 0.5f && w[MISSILE] < 0.5f && t.tickCount > 10) {
@@ -281,7 +281,7 @@ public final class TankClient {
                 sound(t, MonolithF35B.SND_ATGM, 1f, 0.95f);
                 for (int i = 0; i < 40; i++) {                    // flame out of the back of the tube
                     double k = -0.1 - r.nextDouble() * 0.7;
-                    level.addAlwaysVisibleParticle(i % 3 == 0 ? ParticleTypes.FLAME : ParticleTypes.CLOUD, m.x - d.x * 1.9, m.y - d.y * 1.9, m.z - d.z * 1.9, d.x * k + r.nextGaussian() * 0.06, d.y * k + r.nextGaussian() * 0.06, d.z * k + r.nextGaussian() * 0.06);
+                    level.addAlwaysVisibleParticle(i % 3 == 0 ? Fx.FLAME : Fx.CLOUD, m.x - d.x * 1.9, m.y - d.y * 1.9, m.z - d.z * 1.9, d.x * k + r.nextGaussian() * 0.06, d.y * k + r.nextGaussian() * 0.06, d.z * k + r.nextGaussian() * 0.06);
                 }
             }
         } else if (t.tickCount > 10 && v[SHOTS] != w[SHOTS]) {
@@ -297,42 +297,42 @@ public final class TankClient {
                 V3 side = b.cross(new V3(0, 1, 0)).norm();
                 if (td != null && td.fv()) for (int i = 0; i < 90; i++) {           // 183 mm: a cloud that hides the tank
                     double k = 0.2 + r.nextDouble() * 1.3;
-                    level.addAlwaysVisibleParticle(i % 3 == 0 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : i % 3 == 1 ? ParticleTypes.FLAME : ParticleTypes.CLOUD, true, m.x, m.y, m.z, b.x * k + r.nextGaussian() * 0.12, b.y * k + r.nextGaussian() * 0.1, b.z * k + r.nextGaussian() * 0.12);
+                    level.addAlwaysVisibleParticle(i % 3 == 0 ? Fx.CAMPFIRE_COSY_SMOKE : i % 3 == 1 ? Fx.FLAME : Fx.CLOUD, true, m.x, m.y, m.z, b.x * k + r.nextGaussian() * 0.12, b.y * k + r.nextGaussian() * 0.1, b.z * k + r.nextGaussian() * 0.12);
                 }
                 if (td == null || td.sprut()) for (int i = 0; i < 50; i++) {
                     double k = (i % 2 == 0 ? 1 : -1) * (0.15 + r.nextDouble() * 0.6), s = 0.05;
-                    level.addAlwaysVisibleParticle(i % 5 < 3 ? ParticleTypes.FLAME : ParticleTypes.LARGE_SMOKE, m.x - b.x * 0.3, m.y - b.y * 0.3, m.z - b.z * 0.3, side.x * k + r.nextGaussian() * s, r.nextGaussian() * s, side.z * k + r.nextGaussian() * s);
+                    level.addAlwaysVisibleParticle(i % 5 < 3 ? Fx.FLAME : Fx.LARGE_SMOKE, m.x - b.x * 0.3, m.y - b.y * 0.3, m.z - b.z * 0.3, side.x * k + r.nextGaussian() * s, r.nextGaussian() * s, side.z * k + r.nextGaussian() * s);
                 }
             }
-            level.addAlwaysVisibleParticle(ParticleTypes.EXPLOSION, m.x + b.x, m.y + b.y, m.z + b.z, 0, 0, 0);
+            level.addAlwaysVisibleParticle(Fx.EXPLOSION, m.x + b.x, m.y + b.y, m.z + b.z, 0, 0, 0);
             for (int i = 0, n = t == tank && Sight.zoomed ? 20 : 46; i < n; i++) {
                 double k = 0.15 + r.nextDouble() * 0.9, s = 0.10 * (1.3 - k);
                 double x = b.x * k + r.nextGaussian() * s, y = b.y * k + r.nextGaussian() * s, z = b.z * k + r.nextGaussian() * s;
-                level.addAlwaysVisibleParticle(i % 3 == 0 ? ParticleTypes.FLAME : i % 3 == 1 ? ParticleTypes.LARGE_SMOKE : ParticleTypes.CLOUD, m.x, m.y, m.z, x * 0.6, y * 0.6, z * 0.6);
+                level.addAlwaysVisibleParticle(i % 3 == 0 ? Fx.FLAME : i % 3 == 1 ? Fx.LARGE_SMOKE : Fx.CLOUD, m.x, m.y, m.z, x * 0.6, y * 0.6, z * 0.6);
             }
             for (int i = 0; i < 40; i++) {                        // the blast lifts dust under the barrel
                 double a = r.nextDouble() * Math.PI * 2, s = 0.12 + r.nextDouble() * 0.25;
-                level.addParticle(ParticleTypes.POOF, m.x + Math.cos(a), t.getY() - 0.8, m.z + Math.sin(a), Math.cos(a) * s, 0.02, Math.sin(a) * s);
+                level.addParticle(Fx.POOF, m.x + Math.cos(a), t.getY() - 0.8, m.z + Math.sin(a), Math.cos(a) * s, 0.02, Math.sin(a) * s);
             }
         }
         if (v[MG] > 0.5f && t.tickCount % 2 == 0) {
             V3 m = TankModel.onTurret(t.st, t.spec().mg);
             sound(t, MonolithF35B.SND_TANK_MG, 0.8f, 0.95f + r.nextFloat() * 0.1f);
-            level.addParticle(ParticleTypes.SMOKE, m.x, m.y, m.z, 0, 0.02, 0);
+            level.addParticle(Fx.SMOKE, m.x, m.y, m.z, 0, 0.02, 0);
         }
         if (t instanceof RaskolEntity k) JamClient.raskol(k, v, w);
         if (t instanceof FleetTank f) screen(f, v, w);
         if (t.swims()) for (int k = 0; k < 6; k++) {                        // bow wave and the wash of two water jets
             double s = v[SPEED_L], side = r.nextGaussian() * 0.9;
             V3 g = t.st.pos.add(t.st.q.rot(k < 3 ? new V3(side * 1.3, 0.25, -3.5) : new V3((k % 2 == 0 ? -0.9 : 0.9), 0.1, 3.7)));
-            if (Math.abs(s) > 0.6 || k == 0) level.addParticle(k < 3 ? ParticleTypes.SPLASH : ParticleTypes.CLOUD, g.x, g.y, g.z, r.nextGaussian() * 0.05, 0.05, r.nextGaussian() * 0.05);
+            if (Math.abs(s) > 0.6 || k == 0) level.addParticle(k < 3 ? Fx.SPLASH : Fx.CLOUD, g.x, g.y, g.z, r.nextGaussian() * 0.05, 0.05, r.nextGaussian() * 0.05);
         }
         float rpm = v[RPM];
         if (v[ENGINE] > 0.02f) {
             V3 e = t.st.pos.add(t.st.q.rot(t instanceof DestroyerEntity d ? d.exhaust().sub(new V3(0, d.spec().cg, 0)) : t instanceof PrigovorEntity ? new V3(r.nextBoolean() ? 0.86 : -0.86, 0.86, 3.62) : t instanceof CenturionEntity ? new V3(r.nextBoolean() ? 0.55 : -0.55, 0.68, 3.62) : t instanceof BradleyEntity ? new V3(1.20, 1.15, -0.70) : new V3(-1.9, 0.30, 1.55))), out = t.st.q.rot(t instanceof BradleyEntity || t instanceof CenturionEntity || t instanceof DestroyerEntity ? new V3(0.03, 0.08, 0.02) : new V3(-0.09, 0.03, 0.02));
             boolean gulp = rpm - w[RPM] > 0.012f || v[ENGINE] < 1;    // a diesel smokes when it is asked for more
             if (gulp || r.nextFloat() < rpm * 0.35f)
-                level.addParticle(gulp ? ParticleTypes.LARGE_SMOKE : ParticleTypes.SMOKE, e.x, e.y, e.z, out.x, out.y, out.z);
+                level.addParticle(gulp ? Fx.LARGE_SMOKE : Fx.SMOKE, e.x, e.y, e.z, out.x, out.y, out.z);
         }
         if (!t.swims()) for (int k = 0; k < 2; k++) {
             float s = Math.abs(v[SPEED_L + k]);
@@ -343,12 +343,12 @@ public final class TankClient {
             if (state.isAir()) continue;
             V3 back = t.st.q.forward().mul(v[SPEED_L + k] > 0 ? -0.10 : 0.10);
             for (int i = 0; i < 2; i++)
-                level.addParticle(new BlockParticleOption(ParticleTypes.BLOCK, state), g.x, g.y + 0.1, g.z, back.x * s, 0.18, back.z * s);
-            if (s > 4 && r.nextInt(3) == 0) level.addParticle(ParticleTypes.POOF, g.x, g.y, g.z, back.x, 0.03, back.z);
+                level.addParticle(new BlockParticleOption(Fx.BLOCK, state), g.x, g.y + 0.1, g.z, back.x * s, 0.18, back.z * s);
+            if (s > 4 && r.nextInt(3) == 0) level.addParticle(Fx.POOF, g.x, g.y, g.z, back.x, 0.03, back.z);
         }
         if (v[DAMAGE] > 0.45f && r.nextFloat() < v[DAMAGE]) {
             V3 e = t.st.pos.add(t.st.q.rot(new V3(r.nextGaussian() * 0.4, 0.5, 1.8)));
-            level.addParticle(v[DAMAGE] > 0.75f ? ParticleTypes.FLAME : ParticleTypes.LARGE_SMOKE, e.x, e.y, e.z, 0, 0.06, 0);
+            level.addParticle(v[DAMAGE] > 0.75f ? Fx.FLAME : Fx.LARGE_SMOKE, e.x, e.y, e.z, 0, 0.06, 0);
         }
     }
 
@@ -360,7 +360,7 @@ public final class TankClient {
             for (int side = -1; side <= 1; side += 2) for (int i = 0; i < 5; i++) {
                 V3 m = TankModel.onTurret(t.st, new V3(side * 1.4, t.spec().gunY + 0.3, 0.2)); Vec3 d = t.screenAt.subtract(m.x, m.y, m.z);
                 double a = side * (0.25 + i * 0.28), c = Math.cos(a), s = Math.sin(a), k = 0.13;
-                for (int j = 0; j < 6; j++) l.addAlwaysVisibleParticle(j == 0 ? ParticleTypes.FLAME : ParticleTypes.SMOKE, true, m.x, m.y, m.z, (d.x * c - d.z * s) * k * (1 - j * 0.1), 0.16, (d.x * s + d.z * c) * k * (1 - j * 0.1));
+                for (int j = 0; j < 6; j++) l.addAlwaysVisibleParticle(j == 0 ? Fx.FLAME : Fx.SMOKE, true, m.x, m.y, m.z, (d.x * c - d.z * s) * k * (1 - j * 0.1), 0.16, (d.x * s + d.z * c) * k * (1 - j * 0.1));
             }
         }
         if (t.screen <= 0) return;
@@ -369,7 +369,7 @@ public final class TankClient {
         for (int i = 0; i < n; i++) {
             double a = r.nextDouble() * Math.PI * 2, q = Math.sqrt(r.nextDouble()) * 9.5;
             if (age < 10) break;
-            l.addAlwaysVisibleParticle(i % 5 < 3 ? ParticleTypes.CAMPFIRE_COSY_SMOKE : WHITE, true, t.screenAt.x + Math.cos(a) * q, t.screenAt.y - 1.5 + r.nextDouble() * 4, t.screenAt.z + Math.sin(a) * q, r.nextGaussian() * 0.01, 0.006, r.nextGaussian() * 0.01);
+            l.addAlwaysVisibleParticle(i % 5 < 3 ? Fx.CAMPFIRE_COSY_SMOKE : WHITE, true, t.screenAt.x + Math.cos(a) * q, t.screenAt.y - 1.5 + r.nextDouble() * 4, t.screenAt.z + Math.sin(a) * q, r.nextGaussian() * 0.01, 0.006, r.nextGaussian() * 0.01);
         }
     }
     private static final net.minecraft.core.particles.DustParticleOptions WHITE = new net.minecraft.core.particles.DustParticleOptions(0xDADAD2, 4f);

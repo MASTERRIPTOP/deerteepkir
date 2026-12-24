@@ -5,7 +5,7 @@ import com.monolith.f35b.physics.EkranoModel;
 import com.monolith.f35b.physics.Quat;
 import com.monolith.f35b.physics.V3;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
@@ -217,11 +217,11 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
         if (dying % 9 == 0) {
             V3 p = EkranoModel.at(st, new V3((random.nextDouble() - 0.5) * 4, 8.5, -28 + random.nextDouble() * 62));
             sl.explode(this, p.x, p.y, p.z, 2.5f, Level.ExplosionInteraction.NONE);
-            sl.sendParticles(ParticleTypes.FLAME, true, true, p.x, p.y, p.z, 40, 1.5, 0.6, 1.5, 0.08);
+            sl.sendParticles(Fx.FLAME, true, true, p.x, p.y, p.z, 40, 1.5, 0.6, 1.5, 0.08);
         }
         if (dying % 2 == 0) for (int i = 0; i < 4; i++) {
             V3 p = EkranoModel.at(st, new V3(0, 8.6, -20 + i * 14));
-            sl.sendParticles(i % 2 == 0 ? ParticleTypes.CAMPFIRE_SIGNAL_SMOKE : ParticleTypes.LARGE_SMOKE, true, true, p.x, p.y, p.z, 3, 1.2, 0.4, 1.8, 0.03);
+            sl.sendParticles(i % 2 == 0 ? Fx.CAMPFIRE_SIGNAL_SMOKE : Fx.LARGE_SMOKE, true, true, p.x, p.y, p.z, 3, 1.2, 0.4, 1.8, 0.03);
         }
         if (dying < 300 && (dying < 70 || !st.landed)) return;
         Strikes.blast(sl, position(), 1, this, null);

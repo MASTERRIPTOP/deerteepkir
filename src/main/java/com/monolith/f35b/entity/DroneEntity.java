@@ -96,7 +96,7 @@ public class DroneEntity extends Entity implements MonolithVehicle {
         auto = HAND; program = new int[0];
         if (by instanceof Player p) p.displayClientMessage(net.minecraft.network.chat.Component.translatable("hud.monolith_f35b.ew_down"), true);
         playSound(MonolithF35B.SND_SERVO, 1f, 0.5f);
-        if (level() instanceof ServerLevel sl) sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, true, true, getX(), getY(), getZ(), 40, 0.6, 0.3, 0.6, 0.4);
+        if (level() instanceof ServerLevel sl) sl.sendParticles(com.monolith.f35b.Fx.ELECTRIC_SPARK, true, true, getX(), getY(), getZ(), 40, 0.6, 0.3, 0.6, 0.4);
     }
 
     public DroneEntity(EntityType<? extends DroneEntity> type, Level level, DroneModel.Spec spec) {
@@ -523,7 +523,7 @@ public class DroneEntity extends Entity implements MonolithVehicle {
         if (getFirstPassenger() instanceof ServerPlayer sp) Operators.recall(sp);
         discard();
         if (dud) {                                                          // the airframe is a trophy
-            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, at.x, at.y, at.z, 25, 0.8, 0.3, 0.8, 0.03);
+            sl.sendParticles(com.monolith.f35b.Fx.LARGE_SMOKE, at.x, at.y, at.z, 25, 0.8, 0.3, 0.8, 0.03);
             sl.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_TOUCH_HARD, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 1f);
             spawnAtLocation(sl, new ItemStack(MonolithF35B.droneItem(spec)));
             return;
@@ -535,8 +535,8 @@ public class DroneEntity extends Entity implements MonolithVehicle {
     }
 
     private void pop(ServerLevel sl) {
-        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION, true, true, getX(), getY(), getZ(), 2, 0.2, 0.2, 0.2, 0);
-        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, true, true, getX(), getY(), getZ(), 24, 0.4, 0.4, 0.4, 0.05);
+        sl.sendParticles(com.monolith.f35b.Fx.EXPLOSION, true, true, getX(), getY(), getZ(), 2, 0.2, 0.2, 0.2, 0);
+        sl.sendParticles(com.monolith.f35b.Fx.LARGE_SMOKE, true, true, getX(), getY(), getZ(), 24, 0.4, 0.4, 0.4, 0.05);
         sl.playSound(null, getX(), getY(), getZ(), MonolithF35B.SND_TANK_HIT, net.minecraft.sounds.SoundSource.NEUTRAL, 1.2f, 1.5f);
     }
 
@@ -559,8 +559,8 @@ public class DroneEntity extends Entity implements MonolithVehicle {
     }
     private void wreck(ServerLevel sl) {
         sl.explode(this, getX(), getY(), getZ(), spec.jet() || spec.plane() ? 4f : 2.5f, Level.ExplosionInteraction.NONE);
-        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, true, true, getX(), getY(), getZ(), 40, 1, 1, 1, 0.08);
-        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, true, true, getX(), getY(), getZ(), 40, 0.6, 0.6, 0.6, 0.15);
+        sl.sendParticles(com.monolith.f35b.Fx.LARGE_SMOKE, true, true, getX(), getY(), getZ(), 40, 1, 1, 1, 0.08);
+        sl.sendParticles(com.monolith.f35b.Fx.FLAME, true, true, getX(), getY(), getZ(), 40, 0.6, 0.6, 0.6, 0.15);
     }
 
     // ------------------------------------------------------------- the extras
@@ -612,8 +612,8 @@ public class DroneEntity extends Entity implements MonolithVehicle {
         decoy = 45;
         for (int i = 0; i < 14; i++) {
             V3 v = q.rot(new V3((i % 2 == 0 ? -1 : 1) * (0.5 + random.nextDouble() * 0.6), -0.2 - random.nextDouble() * 0.3, 0.4 + random.nextDouble() * 0.5));
-            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.FIREWORK, true, true, getX(), getY() - 0.3, getZ(), 0, v.x, v.y, v.z, 0.9);
-            sl.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, true, true, getX() + v.x * 2, getY() + v.y * 2, getZ() + v.z * 2, 3, 0.3, 0.3, 0.3, 0.05);
+            sl.sendParticles(com.monolith.f35b.Fx.FIREWORK, true, true, getX(), getY() - 0.3, getZ(), 0, v.x, v.y, v.z, 0.9);
+            sl.sendParticles(com.monolith.f35b.Fx.FLAME, true, true, getX() + v.x * 2, getY() + v.y * 2, getZ() + v.z * 2, 3, 0.3, 0.3, 0.3, 0.05);
         }
         playSound(net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_LAUNCH, 1.4f, 0.8f);
         return true;

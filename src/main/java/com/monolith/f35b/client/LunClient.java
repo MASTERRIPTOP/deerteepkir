@@ -24,7 +24,7 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.Options;
 import net.minecraft.core.particles.DustParticleOptions;
 import net.minecraft.core.particles.ParticleOptions;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.network.chat.Component;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
@@ -238,8 +238,8 @@ public final class LunClient {
     }
     private static void foam(Level l, V3 p, double vx, double vy, double vz) {
         int k = l.getRandom().nextInt(8);
-        if (k == 0) add(l, ParticleTypes.CAMPFIRE_COSY_SMOKE, p.x, p.y, p.z, vx * 0.6, 0.02 + vy * 0.35, vz * 0.6);          // the mist that stays behind
-        else if (k < 4) add(l, ParticleTypes.CLOUD, p.x, p.y, p.z, vx, vy, vz);
+        if (k == 0) add(l, Fx.CAMPFIRE_COSY_SMOKE, p.x, p.y, p.z, vx * 0.6, 0.02 + vy * 0.35, vz * 0.6);          // the mist that stays behind
+        else if (k < 4) add(l, Fx.CLOUD, p.x, p.y, p.z, vx, vy, vz);
         else add(l, new DustParticleOptions(FOAM[l.getRandom().nextInt(4)], 4f), p.x, p.y, p.z, vx, vy, vz);
     }
 
@@ -252,14 +252,14 @@ public final class LunClient {
         if (t.tickCount > 10 && v[SHOTS] != w[SHOTS]) {
             sound(t, MonolithF35B.SND_MOSKIT, 1f, 0.97f + r.nextFloat() * 0.06f);
             V3 m = t.container(Math.max(0, Math.round(v[MISSILES])));
-            for (int i = 0; i < 60; i++) add(l, i % 3 == 0 ? ParticleTypes.FLAME : ParticleTypes.CAMPFIRE_COSY_SMOKE, m.x + r.nextGaussian() * 0.7, m.y + r.nextGaussian() * 0.7, m.z + r.nextGaussian() * 0.7, f.x * 0.2 + r.nextGaussian() * 0.12, 0.05 + r.nextGaussian() * 0.10, f.z * 0.2 + r.nextGaussian() * 0.12);
+            for (int i = 0; i < 60; i++) add(l, i % 3 == 0 ? Fx.FLAME : Fx.CAMPFIRE_COSY_SMOKE, m.x + r.nextGaussian() * 0.7, m.y + r.nextGaussian() * 0.7, m.z + r.nextGaussian() * 0.7, f.x * 0.2 + r.nextGaussian() * 0.12, 0.05 + r.nextGaussian() * 0.10, f.z * 0.2 + r.nextGaussian() * 0.12);
             V3 a = EkranoModel.at(t.st, new V3(0, 9, -10 + 12.5 * (Math.round(v[MISSILES]) / 2) + 6));
-            for (int i = 0; i < 40; i++) add(l, ParticleTypes.CAMPFIRE_COSY_SMOKE, a.x + r.nextGaussian(), a.y, a.z + r.nextGaussian(), -f.x * 0.3 + r.nextGaussian() * 0.15, 0.03 + r.nextDouble() * 0.12, -f.z * 0.3 + r.nextGaussian() * 0.15);
+            for (int i = 0; i < 40; i++) add(l, Fx.CAMPFIRE_COSY_SMOKE, a.x + r.nextGaussian(), a.y, a.z + r.nextGaussian(), -f.x * 0.3 + r.nextGaussian() * 0.15, 0.03 + r.nextDouble() * 0.12, -f.z * 0.3 + r.nextGaussian() * 0.15);
         }
         if (v[GUNFIRE] > 0.5f && v[SHELLS] > 0) {
             V3 m = t.muzzle(t.turret(t.aim));
             if (t.tickCount % 2 == 0) l.playLocalSound(m.x, m.y, m.z, MonolithF35B.SND_HELI_CANNON, SoundSource.NEUTRAL, 0.9f, 1.05f + r.nextFloat() * 0.08f, false);
-            l.addAlwaysVisibleParticle(ParticleTypes.FLAME, m.x, m.y, m.z, 0, 0, 0);
+            l.addAlwaysVisibleParticle(Fx.FLAME, m.x, m.y, m.z, 0, 0, 0);
         }
         V3 mid = EkranoModel.at(t.st, new V3(0, 0, 0));
         if (!t.water(t.getX(), t.getZ())) return;
@@ -286,11 +286,11 @@ public final class LunClient {
         }
         if (v[ENGINE] > 0.3f && t.tickCount % 2 == 0) for (int e = -1; e <= 1; e += 2) {
             V3 p = EkranoModel.at(t.st, new V3(e * (3.8 + r.nextInt(4) * 1.86), 9.6, -15.5));
-            add(l, ParticleTypes.SMOKE, p.x, p.y, p.z, -f.x * 0.4, 0.01, -f.z * 0.4);
+            add(l, Fx.SMOKE, p.x, p.y, p.z, -f.x * 0.4, 0.01, -f.z * 0.4);
         }
         if (v[DAMAGE] > 0.45f && r.nextFloat() < v[DAMAGE]) {
             V3 p = EkranoModel.at(t.st, new V3(r.nextGaussian(), 8.6, 4 + r.nextGaussian() * 6));
-            l.addAlwaysVisibleParticle(v[DAMAGE] > 0.7f && r.nextBoolean() ? ParticleTypes.FLAME : ParticleTypes.CAMPFIRE_COSY_SMOKE, true, p.x, p.y, p.z, 0, 0.06, 0);
+            l.addAlwaysVisibleParticle(v[DAMAGE] > 0.7f && r.nextBoolean() ? Fx.FLAME : Fx.CAMPFIRE_COSY_SMOKE, true, p.x, p.y, p.z, 0, 0.06, 0);
         }
     }
 

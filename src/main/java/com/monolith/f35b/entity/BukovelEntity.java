@@ -84,8 +84,8 @@ public class BukovelEntity extends Entity {
         if (source.getDirectEntity() instanceof Player p) { if (p.hasInfiniteMaterials()) discard(); else pack(p); return true; }
         hp -= amount;
         if (hp > 0) return true;
-        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, getX(), getY() + 1.3, getZ(), 20, 0.3, 0.4, 0.3, 0.03);
-        sl.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK, getX(), getY() + 1.3, getZ(), 40, 0.3, 0.4, 0.3, 0.4);
+        sl.sendParticles(com.monolith.f35b.Fx.LARGE_SMOKE, getX(), getY() + 1.3, getZ(), 20, 0.3, 0.4, 0.3, 0.03);
+        sl.sendParticles(com.monolith.f35b.Fx.ELECTRIC_SPARK, getX(), getY() + 1.3, getZ(), 40, 0.3, 0.4, 0.3, 0.4);
         sl.playSound(null, getX(), getY(), getZ(), MonolithF35B.SND_TANK_HIT, SoundSource.BLOCKS, 1f, 1.4f);
         discard();
         return true;

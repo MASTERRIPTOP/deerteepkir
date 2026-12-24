@@ -4,7 +4,7 @@ import com.monolith.f35b.MonolithF35B;
 import com.monolith.f35b.physics.TankModel;
 import com.monolith.f35b.physics.V3;
 import net.minecraft.core.BlockPos;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
@@ -121,8 +121,8 @@ public class PrigovorEntity extends TankEntity {
             else if (e instanceof TruckEntity k) k.damage += 1.6; else if (e instanceof RigEntity k) k.damage += 1.4;
             else if (e instanceof HeliEntity k) k.damage += 1.6; else if (e instanceof AircraftEntity k) k.st.damage += 1.6;
             else { e.invulnerableTime = 0; e.hurtServer(sl, sl.damageSources().explosion(this, getControllingPassenger()), 400); }
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, true, true, at.x, at.y, at.z, 60, 0.4, 0.4, 0.4, 1.1);
-            sl.sendParticles(ParticleTypes.EXPLOSION, true, true, at.x, at.y, at.z, 2, 0.4, 0.4, 0.4, 0);
+            sl.sendParticles(Fx.ELECTRIC_SPARK, true, true, at.x, at.y, at.z, 60, 0.4, 0.4, 0.4, 1.1);
+            sl.sendParticles(Fx.EXPLOSION, true, true, at.x, at.y, at.z, 2, 0.4, 0.4, 0.4, 0);
         }
         if (grief) for (BlockPos h : holes) for (int x = -1; x <= 1; x++) for (int y = -1; y <= 1; y++) for (int z = -1; z <= 1; z++) {
             if (Math.abs(x) + Math.abs(y) + Math.abs(z) > 1) continue;
@@ -134,7 +134,7 @@ public class PrigovorEntity extends TankEntity {
         }
         if (len < REACH - 1 && thick > 0) {
             sl.explode(this, end.x, end.y, end.z, 4.5f, Level.ExplosionInteraction.TNT);
-            sl.sendParticles(ParticleTypes.ELECTRIC_SPARK, true, true, end.x, end.y, end.z, 80, 0.6, 0.6, 0.6, 1.2);
+            sl.sendParticles(Fx.ELECTRIC_SPARK, true, true, end.x, end.y, end.z, 80, 0.6, 0.6, 0.6, 1.2);
         }
         beam = (float) len;
         bolt = 1;
@@ -172,7 +172,7 @@ public class PrigovorEntity extends TankEntity {
         launched++;
         V3 from = st.pos.add(st.q.rot(new V3(side * (0.75 + 0.17 * k), 2.55 - spec().cg, 1.6))), dir = st.q.rot(new V3(side * 0.12, 0.85, -0.55));
         ShellEntity.hellfire(sl, this, from, dir, V3.ZERO, prey.isAlive() ? prey : null, prey.position());
-        sl.sendParticles(ParticleTypes.CLOUD, true, true, from.x, from.y, from.z, 16, 0.2, 0.2, 0.2, 0.12);
+        sl.sendParticles(Fx.CLOUD, true, true, from.x, from.y, from.z, 16, 0.2, 0.2, 0.2, 0.12);
         sl.playSound(null, getX(), getY(), getZ(), MonolithF35B.SND_ATGM, SoundSource.NEUTRAL, 1f, 0.95f + random.nextFloat() * 0.2f);
     }
 

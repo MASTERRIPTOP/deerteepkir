@@ -11,7 +11,7 @@ import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.Holder;
 import net.minecraft.core.Registry;
-import net.minecraft.core.particles.ParticleTypes;
+import com.monolith.f35b.Fx;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -90,7 +90,7 @@ public final class Gears {
     private static void see(ServerPlayer p, St s) { if (s.night) p.addEffect(new MobEffectInstance(MobEffects.NIGHT_VISION, 400, 0, true, false, false)); }
     private static void flash(ServerPlayer p, float pitch) {
         ServerLevel l = p.level(); l.playSound(null, p.getX(), p.getY() + 1, p.getZ(), MonolithF35B.SND_EW, SoundSource.PLAYERS, .7f, pitch);
-        l.sendParticles(ParticleTypes.ELECTRIC_SPARK, p.getX(), p.getY() + 1, p.getZ(), 24, .35, .7, .35, .15);
+        l.sendParticles(Fx.ELECTRIC_SPARK, p.getX(), p.getY() + 1, p.getZ(), 24, .35, .7, .35, .15);
     }
     private static void off(ServerPlayer p, St s) {
         int used = s.left < 0 ? 0 : Math.max(0, Gear.cloak(p) * 20 - s.left);

@@ -159,7 +159,7 @@ public final class Strikes {
                 if (!orb || s.y > 0) s.level.playSound(null, s.x, y + 20, s.z, com.monolith.f35b.MonolithF35B.SND_INCOMING, net.minecraft.sounds.SoundSource.BLOCKS, 1f, orb ? 1.5f : s.kind == 1 ? 0.75f : 1f);
                 ShellEntity.fall(s.level, s.vehicle, s.gunner, from, dir, orb ? ShellEntity.WARHEAD : s.kind == 1 ? ShellEntity.ATACMS : ShellEntity.GMLRS);
             } else if (s.stage == 2) {
-                s.level.explode(s.vehicle, s.x, s.y, s.z, 5f, s.level.getGameRules().get(GameRules.MOB_GRIEFING), Level.ExplosionInteraction.TNT);
+                s.level.explode(s.vehicle, s.x, s.y, s.z, 5f, Level.ExplosionInteraction.TNT);
             } else {                                                     // the ring of secondary explosions of a heavy warhead
                 s.level.explode(s.vehicle, s.x, s.y, s.z, 6.5f, Level.ExplosionInteraction.TNT);
             }
@@ -181,7 +181,7 @@ public final class Strikes {
     /** Seven tonnes of fuel-air explosive: a shallow bowl, but the fire and the pressure reach fifty blocks and go round corners. */
     private static void father(ServerLevel l, Vec3 at, Entity vehicle, Entity gunner) {
         tell(l, at, 1); tell(l, at, 2);
-        l.explode(vehicle, at.x, at.y + 1.5, at.z, 14f, l.getGameRules().get(GameRules.MOB_GRIEFING), Level.ExplosionInteraction.TNT);
+        l.explode(vehicle, at.x, at.y + 1.5, at.z, 14f, Level.ExplosionInteraction.TNT);
         crater(l, at, 9, vehicle);
         for (int ring = 1; ring <= 3; ring++) for (int i = 0; i < ring * 6; i++) {
             Strike s = new Strike();
@@ -205,7 +205,7 @@ public final class Strikes {
         boolean deep = kind == 5, light = kind == 4, heavy = kind == 1 || deep;
         Vec3 at = heavy ? pierce(l, hit, deep ? 14 : 3, deep ? 40 : 16) : hit;
         for (var p : l.players()) if (p.distanceToSqr(at) < 900 * 900) ServerPlayNetworking.send(p, new ModNetwork.Blast(at.x, deep ? Math.max(at.y, hit.y) : at.y, at.z, deep ? 1 : kind));
-        if (kind == 3) l.explode(vehicle, at.x, at.y + 1.2, at.z, 5f, l.getGameRules().get(GameRules.MOB_GRIEFING), Level.ExplosionInteraction.TNT);   // fire and pressure
+        if (kind == 3) l.explode(vehicle, at.x, at.y + 1.2, at.z, 5f, Level.ExplosionInteraction.TNT);   // fire and pressure; the ground burns in BlastClient
         else l.explode(vehicle, at.x, at.y + 0.6, at.z, deep ? 16f : light ? 4.5f : heavy ? 13f : kind == 2 ? 7f : 6.5f, Level.ExplosionInteraction.TNT);
         if (heavy) for (int i = 0; i < 8; i++) {
             Strike s = new Strike();
@@ -244,15 +244,15 @@ public final class Strikes {
     static void flak(ServerLevel l, Vec3 at, Entity hit, Entity vehicle, Entity gunner) { flak(l, at, hit, vehicle, gunner, 1); }
     /** An interceptor meets a rocket in the air. */
     static void pop(ServerLevel l, Vec3 at) {
-        l.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER, true, true, at.x, at.y, at.z, 1, 0, 0, 0, 0);
-        l.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME, true, true, at.x, at.y, at.z, 40, 0.4, 0.4, 0.4, 0.25);
-        l.sendParticles(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, true, true, at.x, at.y, at.z, 14, 1.2, 1.2, 1.2, 0.02);
+        l.sendParticles(com.monolith.f35b.Fx.EXPLOSION_EMITTER, true, true, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        l.sendParticles(com.monolith.f35b.Fx.FLAME, true, true, at.x, at.y, at.z, 40, 0.4, 0.4, 0.4, 0.25);
+        l.sendParticles(com.monolith.f35b.Fx.CAMPFIRE_COSY_SMOKE, true, true, at.x, at.y, at.z, 14, 1.2, 1.2, 1.2, 0.02);
         l.playSound(null, at.x, at.y, at.z, com.monolith.f35b.MonolithF35B.SND_BLAST, net.minecraft.sounds.SoundSource.BLOCKS, 0.7f, 1.7f);
     }
     static void flak(ServerLevel l, Vec3 at, Entity hit, Entity vehicle, Entity gunner, double k) {
         l.explode(vehicle, at.x, at.y, at.z, k > 1 ? 3.5f : 2.2f, Level.ExplosionInteraction.NONE);
-        l.sendParticles(net.minecraft.core.particles.ParticleTypes.EXPLOSION_EMITTER, true, true, at.x, at.y, at.z, 1, 0, 0, 0, 0);
-        l.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE, true, true, at.x, at.y, at.z, 30, 1, 1, 1, 0.06);
+        l.sendParticles(com.monolith.f35b.Fx.EXPLOSION_EMITTER, true, true, at.x, at.y, at.z, 1, 0, 0, 0, 0);
+        l.sendParticles(com.monolith.f35b.Fx.LARGE_SMOKE, true, true, at.x, at.y, at.z, 30, 1, 1, 1, 0.06);
         l.playSound(null, at.x, at.y, at.z, com.monolith.f35b.MonolithF35B.SND_BLAST, net.minecraft.sounds.SoundSource.BLOCKS, 0.7f, 1.5f);
         if (hit instanceof AircraftEntity t) t.hurtServer(l, l.damageSources().explosion(vehicle, gunner), (float) (130 * k));
         else if (hit instanceof HeliEntity t) t.damage += 0.6 * k; else if (hit instanceof TankEntity t) t.damage += 0.12 / (t.spec().blast * t.cover());

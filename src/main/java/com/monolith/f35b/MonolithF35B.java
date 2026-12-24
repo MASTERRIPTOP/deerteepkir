@@ -425,6 +425,7 @@ public class MonolithF35B implements ModInitializer {
     @Override
     public void onInitialize() {
         ModNetwork.registerCommon();
+        Fx.init();
         Strikes.init();
         Operators.init();
         // a burst from a friend does not hurt, whatever it was fired with
