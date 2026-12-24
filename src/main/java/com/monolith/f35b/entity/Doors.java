@@ -99,6 +99,40 @@ public final class Doors {
         return h instanceof AircraftEntity a ? a.vis[AircraftEntity.BAY] > 0.5f : h instanceof HeliEntity t ? t.vis[HeliEntity.CABIN] > 0.5f : h instanceof ShipEntity s && s.vis[ShipEntity.RAMP] > 0.5f;
     }
 
+    /** Where somebody ends up who leaves his seat while there is no ground beside it: in the hold of an aircraft, on the deck of a ship. Null if he simply steps out. */
+    public static Vec3 leave(Heavy h) {
+        Matter.Form f = Matter.form(h);
+        Entity e = h.self();
+        if (f == null || f.now == null) return null;
+        Hull.Pose b = new Hull.Pose(f.body().at().add(Matter.v(e.position()).sub(h.rigid().q.rot(new V3(0, Matter.up(h), 0))).sub(f.body().at())), h.rigid().q);
+        Hull.Group g = f.hull.groups.get("body");
+        if (ship(h)) {
+            List<V3> s = seats(h);
+            V3 from = b.in(s.get(0)), best = null;
+            double near = 1e9;
+            for (double r = 0.5; r < 14; r += 0.5) for (int i = 0; i < 24; i++) {
+                double a = i * Math.PI / 12, x = from.x + r * Math.cos(a), z = from.z + r * Math.sin(a), y = g.top(x, z, from.y + 0.6);
+                if (Double.isNaN(y)) continue;
+                double d = r + Math.abs(y - from.y + 1.2) * 1.5;
+                if (d < near && !g.overlaps(new double[]{x - 0.35, y + 0.05, z - 0.35, x + 0.35, y + 1.9, z + 0.35})) { near = d; best = new V3(x, y + 0.05, z); }
+            }
+            return best == null ? null : Matter.v(b.out(best));
+        }
+        Hold o = h instanceof Holder c ? c.hold() : null;
+        if (o == null || standing(h)) return null;
+        double deep = o.berth()[0].z;
+        for (V3 q : o.berth()) deep = o.out() > 0 ? Math.min(deep, q.z) : Math.max(deep, q.z);
+        for (double in = 5.5; in > -6; in -= 0.5) {
+            V3 p = new V3(0, o.floor() + Matter.up(h) + 0.05, deep - o.out() * in);
+            if (!g.overlaps(new double[]{-0.35, p.y, p.z - 0.35, 0.35, p.y + 1.85, p.z + 0.35}) && !Double.isNaN(g.top(0, p.z, p.y + 0.2)) && g.top(0, p.z, p.y + 0.2) > p.y - 0.3) return Matter.v(b.out(p));
+        }
+        return null;
+    }
+    private static boolean standing(Heavy h) {
+        if (h instanceof AircraftEntity a) return a.vis[AircraftEntity.STRUT_L] > 0 || a.vis[AircraftEntity.STRUT_R] > 0;
+        return !(h instanceof HeliEntity t) || t.vis[HeliEntity.STRUT] > 0 || t.vis[HeliEntity.STRUT + 1] > 0 || t.vis[HeliEntity.STRUT + 2] > 0;
+    }
+
     /** The server's side of it. */
     public static void use(ServerPlayer p, int id, Vec3 look) {
         if (p.isPassenger() || p.isSpectator() || !(p.level() instanceof ServerLevel l) || !(l.getEntity(id) instanceof Heavy h) || look.lengthSqr() < 0.5) return;

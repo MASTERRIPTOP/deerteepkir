@@ -101,7 +101,7 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
     @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() < SEATS && st.sink == 0; }
     @Override public boolean dismountsUnderwater() { return false; }
     @Override public boolean mayLeave() { return exitAllowed; }
-    @Override public boolean mayLeave(Entity who) { return who == getFirstPassenger() ? exitAllowed : st.vel.len() < 5 || !(getFirstPassenger() instanceof Player); }
+    @Override public boolean mayLeave(Entity who) { return who == getFirstPassenger() ? exitAllowed : true; }
     @Override public LivingEntity getControllingPassenger() { return getFirstPassenger() instanceof LivingEntity le ? le : null; }
     @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 700 * 700; }
     public boolean isFlyingVehicle() { return true; }
@@ -148,6 +148,8 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity p) {
+        Vec3 on = st.sink > 0 ? null : Doors.leave(this);
+        if (on != null) return on;
         V3 w = EkranoModel.at(st, new V3(-4.6, 3, -24));
         return new Vec3(w.x, Math.max(ground(w.x, w.z), surface(w.x, w.z) - 0.6), w.z);
     }

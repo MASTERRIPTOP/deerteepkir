@@ -20,7 +20,8 @@ public final class HullClient {
     /** What the crosshair rests on within reach, or null. */
     public static Matter.Hit aim;
     public static Doors.Act act;
-    private static int wait;
+    private static int wait, left;
+    private static net.minecraft.world.entity.Entity seat;
 
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(HullClient::tick);
@@ -49,6 +50,19 @@ public final class HullClient {
         aim = null; act = null;
         Matter.climbing = false;
         var p = mc.player;
+        if (p != null) {
+            if (p.getVehicle() != null) { seat = p.getVehicle(); left = 4; }
+            else if (seat != null && !seat.isRemoved() && seat.level() == p.level() && seat instanceof com.monolith.f35b.entity.Heavy h && left > 0) {      // out of the seat: into the hold, on the deck, or beside it, but never into the armour
+                left--;
+                Vec3 at = Doors.leave(h);
+                if (at != null ? p.position().distanceTo(at) > 1.5 && left > 0 : Matter.stuck(p)) {
+                    Vec3 to = at != null ? at : seat.getDismountLocationForPassenger(p);
+                    p.setPos(to.x, to.y, to.z);
+                    p.setOldPosAndRot();
+                    p.setDeltaMovement(Vec3.ZERO);
+                }
+            } else seat = null;
+        }
         if (p == null || mc.level == null || p.isPassenger() || p.isSpectator()) return;
         Vec3 eye = p.getEyePosition(), to = eye.add(p.getLookAngle().scale(Doors.REACH));
         Matter.Hit h = Matter.ray(mc.level, eye, to, null);

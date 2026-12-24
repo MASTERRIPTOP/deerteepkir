@@ -120,7 +120,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     @Override public boolean dismountsUnderwater() { return false; }
     /** The door rules are for the pilot; passengers step off when the machine is on the ground or nobody is flying it. */
     @Override public boolean mayLeave() { return exitAllowed; }
-    @Override public boolean mayLeave(Entity who) { return who == getFirstPassenger() ? exitAllowed : st.vel.len() < 4 && getY() - spec().cg - surface(getX(), getZ()) < 3 || !(getFirstPassenger() instanceof Player); }
+    @Override public boolean mayLeave(Entity who) { return who == getFirstPassenger() ? exitAllowed : hold() != null || st.vel.len() < 4 && getY() - spec().cg - surface(getX(), getZ()) < 3 || !(getFirstPassenger() instanceof Player); }
     /** Pilot, second crew member, and whatever the squad has left of the cabin. */
     int seatsLeft() { return 1 + Math.min(1, spec().seats.length) + Math.max(0, spec().seats.length - 1 - troops - out); }
     @Override public LivingEntity getControllingPassenger() { return getFirstPassenger() instanceof LivingEntity le ? le : null; }
@@ -200,6 +200,8 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity p) {
+        Vec3 in = Doors.leave(this);
+        if (in != null) return in;
         int i = getPassengers().indexOf(p);
         V3 e = spec().exit;
         if (i > 1) e = spec().ramp > 0 ? new V3(i % 2 == 0 ? -0.7 : 0.7, 0, spec().ramp + 0.8) : new V3(i % 2 == 0 ? -2.4 : 2.4, 0, -1.3);

@@ -139,9 +139,10 @@ public final class ShipClient {
     private static void ladder(Minecraft mc) {
         boolean use = mc.options.keyUse.isDown(), edge = use && !useWas;
         useWas = use;
-        if (!edge || mc.player == null || mc.level == null || mc.screen != null || mc.player.isPassenger()) return;
+        if (!edge || HullClient.aim != null || mc.player == null || mc.level == null || mc.screen != null || mc.player.isPassenger()) return;
         if (mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.ENTITY) return;
         Vec3 eye = mc.player.getEyePosition(), to = eye.add(mc.player.getViewVector(1f).scale(7));
+        if (com.monolith.f35b.entity.Matter.ray(mc.level, eye, to, null) != null) return;                  // the hull itself answers, see HullClient
         for (Entity e : mc.level.entitiesForRendering())
             if (e instanceof ShipEntity t && t.distanceTo(mc.player) < 55 && t.traceHull(eye, to) >= 0) { order(t, BOARD, -1, Vec3.ZERO); return; }
     }

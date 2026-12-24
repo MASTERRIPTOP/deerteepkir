@@ -67,6 +67,14 @@ public final class Matter {
         CG.put(id, c);
         return c;
     }
+    static double up(Heavy h) { Form f = form(h); return f == null ? 0 : cg(h.self(), f.id); }
+    /** Stands in the middle of something solid. */
+    public static boolean stuck(Entity e) {
+        World w = WORLD.get(e.level());
+        V3 at = v(e.position());
+        if (w != null) for (Form f : w.forms.values()) if (f.now != null && at.sub(v(f.h.self().position())).lenSq() < sq(f.hull.reach + 3)) for (int i = 0; i < f.g.length; i++) if (!f.off[i] && Hull.inside(f.g[i], f.now[i], at, e.getBbWidth() / 2 - 0.05, e.getBbHeight() - 0.1)) return true;
+        return false;
+    }
     private static double smooth(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
     private static final V3 X = new V3(1, 0, 0), Y = new V3(0, 1, 0);
 

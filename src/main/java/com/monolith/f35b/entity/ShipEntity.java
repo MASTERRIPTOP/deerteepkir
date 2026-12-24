@@ -113,7 +113,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() < spec().seats.length && st.sink == 0; }
     @Override public boolean dismountsUnderwater() { return false; }
     @Override public boolean mayLeave() { return exitAllowed; }
-    @Override public boolean mayLeave(Entity who) { return who == getFirstPassenger() ? exitAllowed : st.vel.len() < 6 || !(getFirstPassenger() instanceof Player); }
+    @Override public boolean mayLeave(Entity who) { return who == getFirstPassenger() ? exitAllowed : st.depth < 1; }
     @Override public LivingEntity getControllingPassenger() { return getFirstPassenger() instanceof LivingEntity le ? le : null; }
     @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 700 * 700; }
     public boolean isFlyingVehicle() { return true; }
@@ -166,6 +166,8 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity p) {
+        Vec3 on = st.sink > 0 || st.depth > 1 ? null : Doors.leave(this);
+        if (on != null) return on;
         V3 w = Ship.at(st, spec().exit);
         double top = surface(w.x, w.z);
         return new Vec3(w.x, water(w.x, w.z) ? Math.max(ground(w.x, w.z), top - 0.6) : top, w.z);

@@ -27,7 +27,7 @@ def points(Q,s):
         q=Q[(n==a)&(m==b)]; u,v=np.meshgrid(np.linspace(0,1,a),np.linspace(0,1,b)); u=u.ravel()[None,:,None]; v=v.ravel()[None,:,None]
         out.append((q[:,None,0]*(1-u)*(1-v)+q[:,None,1]*u*(1-v)+q[:,None,2]*u*v+q[:,None,3]*(1-u)*v).reshape(-1,3))
     return np.concatenate(out)
-def columns(P,c,fill=True,down=None,carve=(),thin=False):
+def columns(P,c,fill=True,down=None,carve=(),who=""):
     """-> x0,z0,nx,nz and for every column its spans, from the bottom up"""
     h=c*.5; lo=P.min(0)-1e-4; hi=P.max(0)+1e-4; x0,z0=np.floor(lo[0]/c)*c,np.floor(lo[2]/c)*c; y0=lo[1]-2*h
     n=(int(np.ceil((hi[0]-x0)/c)),int(np.ceil((hi[1]-y0)/h))+3,int(np.ceil((hi[2]-z0)/c)))
@@ -49,6 +49,7 @@ def columns(P,c,fill=True,down=None,carve=(),thin=False):
                     if t-q<.05: q=t-.05
                     if r and q-r[-1][1]<.30: r[-1][1]=max(t,r[-1][1])
                     else: r.append([q,t])
+                while who=="zubr" and len(r)>1 and r[1][0]<3.3 and r[0][0]<3.0: r[0][1]=max(r[0][1],r[1][1]); del r[1]      # the air cushion is one body
                 if down and r[0][0]<down and abs(X[ix])>down*0: r[0][0]=min(r[0][0],.06)
             cols.append(r)
     return x0,z0,n[0],n[2],cols
@@ -77,7 +78,7 @@ def hulls(k):
         if g=="body" and k=="il76": P=np.concatenate([P]+[np.stack([X.ravel(),Y.ravel(),np.full(X.size,t)],1) for t in np.arange(9.95,13.0,.05) for X,Y in [np.meshgrid(np.arange(-1.8,1.81,.05),np.linspace(1.8-.60*(t-9.95),2.10-.60*(t-9.95),4))]])      # a sill between the ramp and the floor
         if g=="body" and k in HOLD:
             cg,half,fl,head,a,b=HOLD[k]; carve=[(-half,half,cg+fl+.12,cg+fl+head,min(a,b),max(a,b))]
-        col=columns(P,c,True,1.45 if ground and g=="body" and k not in("goliaf","jetski") else None,carve); p=piv.get(g,((0,0,0),(1,0,0)))
+        col=columns(P,c,True,1.45 if ground and g=="body" and k not in("goliaf","jetski") else None,carve,k if g=="body" else ""); p=piv.get(g,((0,0,0),(1,0,0)))
         if k=="zubr" and g=="ramp":                       # lies upside down when it is open: that side is kept as a second set, already turned over
             a=-2.426; ax=np.array(p[1],float); ax/=np.linalg.norm(ax); q=P-np.array(p[0]); W=q*np.cos(a)+np.cross(ax,q)*np.sin(a)+np.outer(q@ax,ax)*(1-np.cos(a))+np.array(p[0]); w=columns(W,c); pack(o,"ramp~",p[0],p[1],c,w); info.append(("ramp~",0))
         pack(o,g,p[0] if g!="body" else (0,0,0),p[1] if g!="body" else (0,1,0),c,col); info.append((g,sum(len(r) for r in col[4])))

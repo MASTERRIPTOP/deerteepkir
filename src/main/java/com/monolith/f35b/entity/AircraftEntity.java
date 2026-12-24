@@ -188,7 +188,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     public boolean exitAllowed;
 
     @Override public boolean mayLeave() { return exitAllowed; }
-    @Override public boolean mayLeave(Entity who) { return who == getFirstPassenger() ? exitAllowed : st.vel.len() < 1.5; }
+    @Override public boolean mayLeave(Entity who) { return who == getFirstPassenger() ? exitAllowed : st.vel.len() < 1.5 || this instanceof Holder c && c.hold() != null; }
 
     private void tickBoarding() {
         if (boarding != null) {
@@ -227,6 +227,8 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     protected double beside() { return 3.4; }
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
+        Vec3 in = Doors.leave(this);
+        if (in != null) return in;
         V3 side = st.q.right().mul(-beside());
         double gy = terrainHeight(getX() + side.x, getZ() + side.z);
         V3 n = st.q.forward().mul(-eyeOffset().z);
