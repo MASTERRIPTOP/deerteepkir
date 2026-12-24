@@ -66,13 +66,13 @@ jobs:
       - name: Put it together
         run: |
           gradle build --stacktrace > build.log 2>&1 || (tail -40 build.log; exit 1)
-          mkdir -p build/flighttest ev; V=$(grep mod_version gradle.properties | cut -d= -f2)
-          python3 .github/pack.py $(ls build/libs/*.jar | grep -v sources | head -1) build/flighttest $V 2>&1 | tee ev/pack.log
+          mkdir -p testrun ev; V=$(grep mod_version gradle.properties | cut -d= -f2)
+          python3 .github/pack.py $(ls build/libs/*.jar | grep -v sources | head -1) testrun $V 2>&1 | tee ev/pack.log
           for f in ULTRA LITE; do openssl cms -encrypt -binary -stream -aes256 -outform DER -in MONOLITH-$f-$V.mrpack -out pack-$f.bin .github/build.pem && gh release upload dev-ultra pack-$f.bin --clobber; done
       - name: Play it
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 >/dev/null
-          printf 'version:4671\nlang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:8\nsimulationDistance:5\nmaxFps:60\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\n' > build/flighttest/options.txt
+          printf 'version:4671\nlang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:8\nsimulationDistance:5\nmaxFps:60\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\n' > testrun/options.txt
           export ALSOFT_DRIVERS=null
           xvfb-run -a -s "-screen 0 1280x720x24" timeout 4200 gradle flyReleaseJar > game.log 2>&1 || true
           grep -a JETTEST game.log || tail -80 game.log
@@ -97,8 +97,8 @@ jobs:
       - name: Fly in the real game
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 >/dev/null
-          mkdir -p build/flighttest/mods
-          printf 'version:4671\nlang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:12\nsimulationDistance:6\nmaxFps:60\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\n' > build/flighttest/options.txt
+          mkdir -p testrun
+          printf 'version:4671\nlang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:12\nsimulationDistance:6\nmaxFps:60\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\n' > testrun/options.txt
           export ALSOFT_DRIVERS=null
           for i in 1 2 3; do xvfb-run -a -s "-screen 0 1280x720x24" timeout 6600 gradle flyReleaseJar > game.log 2>&1 || true; grep -aq JETTEST game.log && break; grep -aq "timed out\|Could not GET" game.log || break; sleep 25; done
           grep -a JETTEST game.log || tail -40 game.log; grep -aq 'JETTEST ALL DONE' game.log
