@@ -676,5 +676,11 @@
   "itemGroup.monolith_f35b.ground": "MONOLITH: armour",
   "itemGroup.monolith_f35b.rockets": "MONOLITH: missiles and air defence",
   "itemGroup.monolith_f35b.navy": "MONOLITH: navy",
-  "itemGroup.monolith_f35b.support": "MONOLITH: transport and drones"
+  "itemGroup.monolith_f35b.support": "MONOLITH: transport and drones",
+  "hud.monolith_f35b.arty_guided203": "Guided 203: %s",
+  "hud.monolith_f35b.arty_he203": "HE 203: %s",
+  "hud.monolith_f35b.dart30": "AP 30: %s",
+  "hud.monolith_f35b.hei30": "HE 30: %s",
+  "hud.monolith_f35b.atgm": "ATGM: %s + %s",
+  "hud.monolith_f35b.pac3": "PAC-3 interceptors: %s"
 }

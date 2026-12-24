@@ -676,5 +676,11 @@
   "itemGroup.monolith_f35b.ground": "МОНОЛИТ: броня",
   "itemGroup.monolith_f35b.rockets": "МОНОЛИТ: ракеты и ПВО",
   "itemGroup.monolith_f35b.navy": "МОНОЛИТ: флот",
-  "itemGroup.monolith_f35b.support": "МОНОЛИТ: транспорт и дроны"
+  "itemGroup.monolith_f35b.support": "МОНОЛИТ: транспорт и дроны",
+  "hud.monolith_f35b.arty_guided203": "Управляемые 203: %s",
+  "hud.monolith_f35b.arty_he203": "ОФС 203: %s",
+  "hud.monolith_f35b.dart30": "БТ 30: %s",
+  "hud.monolith_f35b.hei30": "ОФЗ 30: %s",
+  "hud.monolith_f35b.atgm": "ПТУР: %s + %s",
+  "hud.monolith_f35b.pac3": "Перехватчики PAC-3: %s"
 }

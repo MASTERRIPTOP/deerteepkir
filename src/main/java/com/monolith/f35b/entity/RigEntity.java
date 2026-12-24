@@ -351,7 +351,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         }
         if (ammo == 0 && spec.rounds > 0) { reload = spec.reload; return; }
         if (spec.salvo) { salvo(sl); return; }
-        if (duty() && gap == 0 && !Jam.on(this) && (!spec.erects || st.aligned)) guard(sl);
+        if (duty() && gap == 0 && !Jam.on(this) && (!spec.erects || raised())) guard(sl);
         if (getControllingPassenger() == null || vis[TRIGGER] < 0.5f || Jam.on(this)) return;
         V3 d = Rig.dir(spec, st);
         if (spec == Rig.TOS && ammo > 0 && gap == 0) {
@@ -421,9 +421,11 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     // ------------------------------------------------------------------ rockets by the map
     private final java.util.ArrayDeque<int[]> orders = new java.util.ArrayDeque<>();
     private Player ordered;
+    /** The launcher is up. With a driver aboard the server knows the angles only, not the sums made from them. */
+    private boolean raised() { return st.el >= spec.elMax - 0.002 && st.lid > 0.99; }
     private void salvo(ServerLevel sl) {
         if (orders.isEmpty() || gap > 0) return;
-        if (ammo <= 0 || !st.aligned || Jam.on(this)) { orders.clear(); return; }
+        if (ammo <= 0 || !raised() || Jam.on(this)) { orders.clear(); return; }
         int[] a = orders.poll();
         double x = a[0] + 0.5 + random.nextGaussian() * 5, z = a[1] + 0.5 + random.nextGaussian() * 5, d = Math.hypot(x - getX(), z - getZ());
         ShellEntity.climb(sl, this, ordered, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), ShellEntity.GMLRS);
@@ -434,7 +436,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     @Override public int mapMin() { return 180; }
     @Override public int mapMax() { return spec.salvo ? 5000 : 0; }
     @Override public int mapRounds() { return ammo; }
-    @Override public boolean mapReady() { return spec.salvo && st.aligned && reload <= 0; }
+    @Override public boolean mapReady() { return spec.salvo && raised() && reload <= 0; }
     @Override public double mapReload() { return reload; }
     @Override public V3 mapNose() { return Rig.dir(spec, st); }
     @Override public String mapAmmo() { return "w_smerch"; }

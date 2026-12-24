@@ -256,7 +256,8 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
                 tickBoarding();
                 ctl.throttle = 0; ctl.afterburner = false; ctl.brake = true; ctl.engineOn = false;
                 ctl.pitch = ctl.roll = ctl.yaw = ctl.climb = 0; ctl.gearUp = false; ctl.stovlLever = 0;
-                vis[GUNFIRE] = 0; ctl.baysOpen = false;
+                vis[GUNFIRE] = 0;
+                ctl.baysOpen = st.onGround && st.bays > 0.5 && this instanceof Holder c && c.hold() != null;     // the ramp stays down while the pilot fetches the load
                 simulate(0.05);
             }
             serve();

@@ -78,19 +78,19 @@ public final class TankHud implements HudElement {
             text(g, x, y + 24, j.volleyCd > 0 ? t("volley_wait", (int) Math.ceil(j.volleyCd)) : t("volley", KeyBinds.VTOL.getTranslatedKeyMessage()), j.volleyCd > 0 ? DIM : GREEN);
             text(g, x, y + 48, t(j.hidden() ? "cloak_on" : "cloak", (int) Math.round(j.cell * 100), KeyBinds.BRAKE.getTranslatedKeyMessage()), j.hidden() ? 0xFFB088FF : j.cell > 0.3 ? GREEN : AMBER);
         } else if (f != null) {
-            text(g, x, y + 12, t(f.kind().arty ? "arty_guided" : "ap", t.ap), sh == ShellEntity.AP ? GREEN : DIM);
-            text(g, x, y + 24, t(f.kind().arty ? "arty_he" : f.kind().hesh ? "squash" : "he", t.he), sh == ShellEntity.HE || sh == ShellEntity.HESH || sh == ShellEntity.HE152 ? GREEN : DIM);
+            text(g, x, y + 12, t(f.kind().id.equals("malka") ? "arty_guided203" : f.kind().arty ? "arty_guided" : "ap", t.ap), sh == ShellEntity.AP ? GREEN : DIM);
+            text(g, x, y + 24, t(f.kind().id.equals("malka") ? "arty_he203" : f.kind().arty ? "arty_he" : f.kind().hesh ? "squash" : "he", t.he), sh == ShellEntity.HE || sh == ShellEntity.HESH || sh == ShellEntity.HE152 ? GREEN : DIM);
             for (int i = 0; i < more.size(); i++) text(g, x, y + 48 + 12 * i, more.get(i), tint.get(i));
         } else if (td != null) {
             text(g, x, y + 12, t(td.fv() ? "hesh" : td.jagd() ? "ap128" : "ap", t.ap), sh == td.kinds()[0] ? GREEN : DIM);
             if (!td.fv()) text(g, x, y + 24, t("he", t.he), sh == ShellEntity.HE ? GREEN : DIM);
             if (td.sprut()) text(g, x, y + 48, t("reflex", td.rockets), sh == ShellEntity.ATGM ? GREEN : DIM);
         } else {
-            text(g, x, y + 12, t(k != null || z != null ? "ap152" : b == null ? "ap" : "dart", t.ap), sh == ShellEntity.AP || sh == ShellEntity.AP152 || sh == ShellEntity.DART ? GREEN : DIM);
-            text(g, x, y + 24, t(k != null || z != null ? "he152" : b == null ? "he" : "hei", t.he), sh == ShellEntity.HE || sh == ShellEntity.HE152 || sh == ShellEntity.CANNON ? GREEN : DIM);
+            text(g, x, y + 12, t(k != null || z != null ? "ap152" : b == null ? "ap" : b instanceof com.monolith.f35b.entity.IfvEntity ? "dart30" : "dart", t.ap), sh == ShellEntity.AP || sh == ShellEntity.AP152 || sh == ShellEntity.DART ? GREEN : DIM);
+            text(g, x, y + 24, t(k != null || z != null ? "he152" : b == null ? "he" : b instanceof com.monolith.f35b.entity.IfvEntity ? "hei30" : "hei", t.he), sh == ShellEntity.HE || sh == ShellEntity.HE152 || sh == ShellEntity.CANNON ? GREEN : DIM);
         }
         if (b != null) {
-            text(g, x, y + 48, t("tow", b.tow, b.spare), sh == ShellEntity.ATGM ? GREEN : DIM);
+            text(g, x, y + 48, t(b instanceof com.monolith.f35b.entity.IfvEntity ? "atgm" : "tow", b.tow, b.spare), sh == ShellEntity.ATGM ? GREEN : DIM);
             text(g, x, y + 60, t("squad", b.troops, b.out, KeyBinds.GEAR.getTranslatedKeyMessage()), b.out > 0 ? AMBER : DIM);
         }
         if (z != null) {
