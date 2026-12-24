@@ -14,11 +14,13 @@ import java.util.HashMap;
 import java.util.Map;
 
 /** Flags, ranks and armbands. They belong to the wearer, so they are sewn onto whatever he has on: every piece is measured once, and the patches lie on its outermost surface. */
-final class Marks {
-    static final Identifier SHEET = MonolithF35B.id("textures/entity/marks.png");
-    static final int SW = 128, SH = 64;
+public final class Marks {
+    public static final Identifier SHEET = MonolithF35B.id("textures/entity/marks.png");
+    public static final int SW = 128, SH = 128;
     /** Rows of every flag, in the order of {@link Look#FLAGS}. */
-    static final int[] ROWS = {6, 7, 6, 6, 7, 6, 6, 7, 6, 7, 6, 6, 6, 7, 6, 7};
+    public static final int[] ROWS = {6, 7, 6, 6, 7, 6, 6, 7, 6, 7, 6, 6, 6, 7, 6, 7, 6, 6, 6, 6, 6, 6, 6, 7, 6, 6, 6, 6, 7, 7, 7, 6};
+    /** Upper edge of a flag on the sheet: ranks and armbands stand between the second and the third row. */
+    public static int v(int flag) { return flag < 16 ? flag / 8 * 9 : 46 + flag / 8 * 9; }
     private static final float P = 1 / 16f;
 
     /** Where the surfaces lie, in model pixels: chest, back, outside and top of the arm, and the sleeve round which an armband goes. */
@@ -49,17 +51,18 @@ final class Marks {
         return best;
     }
 
-    /** What is to be shown: number of the flag or -1, rank, armband, places. */
-    record Set(int flag, int rank, int band, int places) {
+    /** What is to be shown: number of the flag or -1, rank, armband, places, the own chevron and the own flag, or null. */
+    record Set(int flag, int rank, int band, int places, Identifier own, Identifier pic) {
+        boolean flies() { return flag >= 0 || pic != null; }
         boolean at(int place) { return (places & place) != 0; }
         int rows() { return flag < 0 ? 6 : ROWS[flag]; }
     }
     /** The own choice of the wearer; without one the piece keeps the marks of its army. */
-    static Set of(Look l, String nation) {
-        String f = l == null || l.flag().isEmpty() ? nation : l.flag();
-        if (l == null) return nation == null ? null : new Set(Look.FLAGS.indexOf(nation), Look.PLAIN.rank(), 0, 7);
-        if (f == null && l.band() == 0) return null;
-        return new Set(f == null ? -1 : Look.FLAGS.indexOf(f), f == null ? 0 : l.rank(), l.band(), l.places());
+    static Set of(Worn w, String nation) {
+        Look l = w == null ? null : w.look(); Identifier own = w == null ? null : Chevrons.texture(w.chevron()), pic = l == null || !l.flag().equals(Look.CUSTOM) ? null : Chevrons.texture(w.banner());
+        String f = l == null || l.flag().isEmpty() ? nation : l.flag(); int band = l == null ? 0 : l.band();
+        if (f == null && band == 0 && own == null) return null;
+        return new Set(f == null ? -1 : Look.FLAGS.indexOf(f), f == null ? 0 : w == null ? 1 : w.rank(), band, l == null ? 7 : l.places(), own, pic);
     }
 
     private static final int FRONT = 0, REAR = 1, RIGHT = 2, LEFT = 3, TOP = 4;
@@ -85,29 +88,46 @@ final class Marks {
             }
         }
         /** Half a pixel to the texel, with the dark hem or without it. */
-        void flag(int face, float x, float y, float z, Set s, boolean hem) { int i = s.flag, e = hem ? 0 : 1, w = 12 - 2 * e, h = s.rows() + 2 - 2 * e; patch(face, x, y, z, w / 2f, h / 2f, i % 8 * 12 + e, i / 8 * 9 + e, w, h); }
+        void flag(int face, float x, float y, float z, Set s, boolean hem) { int i = s.flag, e = hem ? 0 : 1, w = 12 - 2 * e, h = s.rows() + 2 - 2 * e; patch(face, x, y, z, w / 2f, h / 2f, i % 8 * 12 + e, v(i) + e, w, h); }
+        void any(int face, float x, float y, float z, Set s, boolean hem) { if (s.pic == null) flag(face, x, y, z, s, hem); else patch(face, x, y, z, hem ? 6 : 5, hem ? 4 : 3, 1, 42, 4, 4); }
         void rank(int face, float x, float y, float z, int rank, float h) { patch(face, x, y, z, 2.5f, h, (rank - 1) * 8 + 1, 25 - (h - 3), 5, 2 * h); }
     }
     private interface Drawing { void with(Pen p); }
     private static void draw(PoseStack ps, SubmitNodeCollector out, int light, Drawing d) { out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(SHEET), (po, b) -> d.with(new Pen(po, b, light))); }
 
+    /** The own picture, five pixels square, on a dark square of six. */
+    private static void own(PoseStack ps, SubmitNodeCollector out, int light, Set s, int face, float x, float y, float z) {
+        float[] n = FACE[face][2];
+        draw(ps, out, light, p -> p.patch(face, x, y, z, 6, 6, 1, 42, 4, 4));
+        out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(s.own), (po, b) -> new Pen(po, b, light).face(face, x + n[0] * .04f, y + n[1] * .04f, z + n[2] * .04f, 5, 5, 0, 0, SW, SH));
+    }
+    /** The picture of an own flag, over the cloth that {@link Pen#any} has put there. */
+    private static void pic(PoseStack ps, SubmitNodeCollector out, int light, Set s, int face, float x, float y, float z) {
+        if (s.pic == null) return; float[] n = FACE[face][2];
+        out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(s.pic), (po, b) -> new Pen(po, b, light).face(face, x + n[0] * .04f, y + n[1] * .04f, z + n[2] * .04f, 5, 3, 0, 0, SW, SH));
+    }
+    private static boolean ownBack(Set s) { return s.own != null && s.at(Look.BADGE); }
+
     static void torso(PoseStack ps, SubmitNodeCollector out, int light, Set s, Size z, boolean back) {
-        boolean chest = s.at(Look.CHEST); if (!chest && !(back && s.at(Look.BACK))) return;
+        boolean chest = s.at(Look.CHEST); if (back && ownBack(s)) own(ps, out, light, s, REAR, 0, 20, z.back + .5f); if (!chest && !(back && s.at(Look.BACK))) return;
+        if (chest) pic(ps, out, light, s, FRONT, s.rank > 0 ? -1.25f : 0, 21.7f, z.chest - .5f); if (back && s.at(Look.BACK) && !ownBack(s)) pic(ps, out, light, s, REAR, 0, 20, z.back + .5f);
         draw(ps, out, light, p -> {
             float h = s.rows() / 2f, y = 23.2f - h / 2;
             if (chest) {                                                                         // rank to the right of the wearer, flag over the heart
-                boolean both = s.flag >= 0 && s.rank > 0;
-                if (s.flag >= 0) p.flag(FRONT, both ? -1.25f : 0, y, z.chest - .5f, s, false);
+                boolean both = s.flies() && s.rank > 0;
+                if (s.flies()) p.any(FRONT, both ? -1.25f : 0, y, z.chest - .5f, s, false);
                 if (s.rank > 0) p.rank(FRONT, both ? 2.5f : 0, y, z.chest - .5f, s.rank, h);
             }
-            if (back && s.at(Look.BACK) && s.flag >= 0) p.flag(REAR, 0, 20, z.back + .5f, s, true);
+            if (back && s.at(Look.BACK) && !ownBack(s) && s.flies()) p.any(REAR, 0, 20, z.back + .5f, s, true);
         });
     }
     static void arm(PoseStack ps, SubmitNodeCollector out, int light, Set s, Size z, boolean right) {
-        boolean on = s.at(Look.SHOULDERS) && (s.flag >= 0 || s.rank > 0); if (!on && s.band == 0) return;
+        boolean mine = !right && s.own != null; if (mine) own(ps, out, light, s, LEFT, -(z.arm + .4f), 21, 0);                     // the own chevron takes the left shoulder
+        boolean on = s.at(Look.SHOULDERS) && (s.flies() || s.rank > 0); if (!on && s.band == 0) return;
+        if (on && !mine) pic(ps, out, light, s, right ? RIGHT : LEFT, (z.arm + .4f) * (right ? 1 : -1), 20.9f, 0);
         draw(ps, out, light, p -> {
             int k = right ? 1 : -1, side = right ? RIGHT : LEFT, other = right ? LEFT : RIGHT;
-            if (on && s.flag >= 0) p.flag(side, (z.arm + .4f) * k, 20.9f, 0, s, true);
+            if (on && !mine && s.flies()) p.any(side, (z.arm + .4f) * k, 20.9f, 0, s, true);
             if (on && s.rank > 0) p.rank(TOP, 6.5f * k, z.top + .4f, 0, s.rank, 3);
             if (s.band > 0) {                                                                    // two pixels of cloth round the sleeve
                 float u = s.band * 8 + 1, x0 = z.bandIn, x1 = z.bandOut + .3f, f = z.bandFront - .3f, r = z.bandRear + .3f, x = (x0 + x1) / 2 * k, m = (f + r) / 2, y = 17;
@@ -116,6 +136,6 @@ final class Marks {
             }
         });
     }
-    static void pack(PoseStack ps, SubmitNodeCollector out, int light, Set s, Size z) { if (s.flag >= 0 && s.at(Look.BACK)) draw(ps, out, light, p -> p.flag(REAR, 0, 20, z.back + .5f, s, true)); }
+    static void pack(PoseStack ps, SubmitNodeCollector out, int light, Set s, Size z) { if (ownBack(s)) own(ps, out, light, s, REAR, 0, 20, z.back + .5f); else if (s.flies() && s.at(Look.BACK)) { draw(ps, out, light, p -> p.any(REAR, 0, 20, z.back + .5f, s, true)); pic(ps, out, light, s, REAR, 0, 20, z.back + .5f); } }
     private Marks() { }
 }

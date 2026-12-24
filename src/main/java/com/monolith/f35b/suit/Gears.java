@@ -62,7 +62,7 @@ import java.util.WeakHashMap;
 /** Items of the armour and everything it does for its wearer on the server. */
 public final class Gears {
     private static final AttachmentType<Boolean> WINGS = AttachmentRegistry.create(MonolithF35B.id("suit_wings"), b -> b.persistent(Codec.BOOL));
-    public static final int CLOAK = 0, NIGHT_ON = 1, NIGHT_OFF = 2, PULSE = 3, PACK_OPEN = 4, DRESS = 5;
+    public static final int CLOAK = 0, NIGHT_ON = 1, NIGHT_OFF = 2, PULSE = 3, PACK_OPEN = 4, DRESS = 5, ROSTER = 6;
     /** Which pack hangs on the back; every client in sight is told. */
     public static final AttachmentType<String> PACK = AttachmentRegistry.create(MonolithF35B.id("pack"), b -> b.syncWith(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate.all()));
     public static final List<PackItem> PACKS = new ArrayList<>();
@@ -115,7 +115,7 @@ public final class Gears {
     }
 
     public static void init() {
-        Look.init(); plates(); packs();
+        Look.init(); Staff.init(); plates(); packs();
         for (Gear g : Gear.ALL.values()) {
             Map<ArmorType, Integer> m = new EnumMap<>(ArmorType.class);
             int d = g.slot != EquipmentSlot.CHEST ? Math.max(1, Math.round(g.points * .5f)) : Math.max(3, Math.round(g.points * .42f));
@@ -151,6 +151,7 @@ public final class Gears {
         St s = st(p);
         if (what == NIGHT_ON) { s.night = Gear.vision(p); see(p, s); return; }
         if (what == NIGHT_OFF) { s.night = false; p.removeEffect(MobEffects.NIGHT_VISION); return; }
+        if (what == ROSTER) { Staff.roster(p); return; }
         if (what == DRESS) {                                                                       // in creative the whole kit of the chosen country at once
             if (!p.hasInfiniteMaterials()) return;
             String n = p.getAttachedOrElse(Look.TYPE, Look.PLAIN).army();
@@ -257,6 +258,7 @@ public final class Gears {
             } else if (s.cool > 0) s.cool--;
             if (p.tickCount % 10 == 0) { boolean news = gifted || s.on || s.cool > 0; if (news || s.told) send(p, s); s.told = news; }
         }
+        if (p.tickCount % 20 == 1) { boolean boss = Staff.commander(p); if (boss != p.getAttachedOrElse(Look.BOSS, false)) p.setAttached(Look.BOSS, boss); }
         if (p.tickCount % 5 == 0) { String has = PackItem.carried(p).getItem() instanceof PackItem i ? i.nation : null; if (!java.util.Objects.equals(has, p.getAttached(PACK))) p.setAttached(PACK, has); }
         if (!p.isAlive()) return;
         float jam = Gear.jam(p);

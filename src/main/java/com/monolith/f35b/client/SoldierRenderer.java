@@ -20,7 +20,17 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, SoldierR
 
     public static class State extends HumanoidRenderState { public Identifier skin = TEX[0][0]; public float stoop; }
 
-    public SoldierRenderer(EntityRendererProvider.Context c) { super(c, new HumanoidModel<>(c.bakeLayer(ModelLayers.PLAYER)), 0.5f); }
+    public SoldierRenderer(EntityRendererProvider.Context c) { super(c, new Body(c.bakeLayer(ModelLayers.PLAYER)), 0.5f); addLayer(new com.monolith.f35b.client.suit.GearLayer<>(this)); }
+
+    /** Under a uniform there is no other body, and no hair above a helmet. */
+    private static final class Body extends HumanoidModel<State> {
+        Body(net.minecraft.client.model.geom.ModelPart p) { super(p); }
+        @Override public void setupAnim(State s) {
+            super.setupAnim(s);
+            body.visible = leftArm.visible = rightArm.visible = leftLeg.visible = rightLeg.visible = com.monolith.f35b.suit.Gear.of(s.legsEquipment) == null;
+            hat.visible = com.monolith.f35b.suit.Gear.of(s.headEquipment) == null;
+        }
+    }
 
     @Override public State createRenderState() { return new State(); }
     @Override public Identifier getTextureLocation(State s) { return s.skin; }
@@ -28,6 +38,7 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, SoldierR
     @Override
     public void extractRenderState(SoldierEntity e, State s, float pt) {
         super.extractRenderState(e, s, pt);
+        ((com.monolith.f35b.client.suit.Worn.Has) s).monolith$worn(com.monolith.f35b.client.suit.Worn.of(e));
         s.skin = TEX[e.raider() ? 1 : 0][Math.floorMod(e.getUUID().hashCode(), SKINS)];
         s.stoop = Mth.lerp(0.35f, s.stoop, e.crouch());
         s.isCrouching = e.crouch() > 0.5f;

@@ -79,17 +79,19 @@ def grid_(P):
     f.once=True; return f
 # ten texels wide, six or seven high; the order is that of Look.FLAGS
 BIG=dict(ru=["w"*10]*2+["b"*10]*2+["r"*10]*2,us="bwbwrrrrrr/wbwbwwwwww/bwbwrrrrrr/wwwwwwwwww/rrrrrrrrrr/wwwwwwwwww/rrrrrrrrrr".split("/"),ua=["b"*10]*3+["y"*10]*3,de=["k"*10]*2+["r"*10]*2+["y"*10]*2,gb="wbbwrrwbbw/bwbwrrwbwb/wwwwrrwwww/rrrrrrrrrr/wwwwrrwwww/bwbwrrwbwb/wbbwrrwbbw".split("/"),fr=["bbbwwwwrrr"]*6,cn="rryrryrrrr/ryyyrryrrr/rryrrryrrr/ryryryrrrr/rrrrrrrrrr/rrrrrrrrrr".split("/"),il="wwwwwwwwww/bbbbbbbbbb/wwwwbbwwww/wwwbwwbwww/wwwwbbwwww/bbbbbbbbbb/wwwwwwwwww".split("/"),
- by="wrrrrrrrrr/rwrrrrrrrr/wrrrrrrrrr/rwrrrrrrrr/wreeeeeeee/rweeeeeeee".split("/"),kz="cccccccccc/ccccyycccc/cccyyyyccc/cccyyyyccc/ccccyycccc/ccyyyyyycc/cccccccccc".split("/"),pl=["w"*10]*3+["r"*10]*3,it=["eeewwwwrrr"]*6,jp="wwwwwwwwww/wwwwrrwwww/wwwrrrrwww/wwwrrrrwww/wwwwrrwwww/wwwwwwwwww".split("/"),tr="rrrrrrrrrr/rrwwwrrrrr/rwwrrrwrrr/rwwrrwwwrr/rwwrrrwrrr/rrwwwrrrrr/rrrrrrrrrr".split("/"),**{"in":"oooooooooo/oooooooooo/wwwwbbwwww/wwwwbbwwww/eeeeeeeeee/eeeeeeeeee".split("/")},mono="kkkkkkkkkk/kkkkcckkkk/kkkkcckkkk/kkkcccckkk/kkkcccckkk/kkkcccckkk/kkcccccckk".split("/"))
+ by="wrrrrrrrrr/rwrrrrrrrr/wrrrrrrrrr/rwrrrrrrrr/wreeeeeeee/rweeeeeeee".split("/"),kz="cccccccccc/ccccyycccc/cccyyyyccc/cccyyyyccc/ccccyycccc/ccyyyyyycc/cccccccccc".split("/"),pl=["w"*10]*3+["r"*10]*3,it=["eeewwwwrrr"]*6,jp="wwwwwwwwww/wwwwrrwwww/wwwrrrrwww/wwwrrrrwww/wwwwrrwwww/wwwwwwwwww".split("/"),tr="rrrrrrrrrr/rrwwwrrrrr/rwwrrrwrrr/rwwrrwwwrr/rwwrrrwrrr/rrwwwrrrrr/rrrrrrrrrr".split("/"),**{"in":"oooooooooo/oooooooooo/wwwwbbwwww/wwwwbbwwww/eeeeeeeeee/eeeeeeeeee".split("/")},mono="kkkkkkkkkk/kkkkcckkkk/kkkkcckkkk/kkkcccckkk/kkkcccckkk/kkkcccckkk/kkcccccckk".split("/"),
+ es=["r"*10,"y"*10,"yyrryyyyyy","yyrryyyyyy","y"*10,"r"*10],nl=["r"*10]*2+["w"*10]*2+["b"*10]*2,be=["kkkyyyyrrr"]*6,at=["r"*10]*2+["w"*10]*2+["r"*10]*2,ch="rrrrrrrrrr/rrrrwwrrrr/rrwwwwwwrr/rrwwwwwwrr/rrrrwwrrrr/rrrrrrrrrr".split("/"),se="bbbyybbbbb/bbbyybbbbb/yyyyyyyyyy/yyyyyyyyyy/bbbyybbbbb/bbbyybbbbb".split("/"),fi="wwwbbwwwww/wwwbbwwwww/bbbbbbbbbb/bbbbbbbbbb/wwwbbwwwww/wwwbbwwwww".split("/"),gr="bbwbbbbbbb/wwwwwwwwww/bbwbbbbbbb/bbwbbwwwww/bbbbbbbbbb/wwwwwwwwww/bbbbbbbbbb".split("/"),
+ rs="rrrrrrrrrr/rrwrrrrrrr/bbrbbbbbbb/bbwbbbbbbb/wwwwwwwwww/wwwwwwwwww".split("/"),bg=["w"*10]*2+["e"*10]*2+["r"*10]*2,ro=["bbbyyyyrrr"]*6,am=["r"*10]*2+["b"*10]*2+["o"*10]*2,uz="cccccccccc/cwwccccccc/rrrrrrrrrr/wwwwwwwwww/rrrrrrrrrr/eeeeeeeeee/eeeeeeeeee".split("/"),br="eeeeeeeeee/eeeeyyeeee/eeyybbyyee/eyybbbbyye/eeyybbyyee/eeeeyyeeee/eeeeeeeeee".split("/"),kr="wkwwwwwwkw/kwwwwwwwwk/wwwwrrwwww/wwwrrrbwww/wwwwbbwwww/kwwwwwwwwk/wkwwwwwwkw".split("/"),ca="rrwwwwwwrr/rrwwrrwwrr/rrwrrrrwrr/rrwrrrrwrr/rrwwrrwwrr/rrwwwwwwrr".split("/"))
 RANKS=["...../...../ggggg/...../...../.....","...../..g../.g.g./g...g/...../.....","..g../.g.g./g...g/..g../.g.g./g...g","..g../.ggg./gg.gg/g...g/...../ggggg","...../..g../ggggg/.ggg./.g.g./.....","..g../.ggg./..g../...../ggggg/.....","..g../ggggg/.ggg./.g.g./...../ggggg","..g../ggggg/.ggg./.g.g./ggggg/ggggg"]
 def marks_sheet():
-    """Flags, ranks and armbands, 128 by 64: Marks.java puts them on whatever is worn."""
-    a=np.zeros((64,128,3)); r=np.random.default_rng(3); k=hx("17191b")
+    """Flags, ranks and armbands, 128 by 128: Marks.java puts them on whatever is worn."""
+    a=np.zeros((128,128,3)); r=np.random.default_rng(3); k=hx("17191b")
     def put(x,y,w,h,P):
         a[y:y+h,x:x+w]=k
         for j,q in enumerate(P):
             for i,c in enumerate(q):
                 if c!=".": a[y+1+j,x+1+i]=hx(FLAGC[c])
-    for i,P in enumerate(BIG.values()): put(i%8*12,i//8*9,12,len(P)+2,P)
+    for i,P in enumerate(BIG.values()): put(i%8*12,i//8*9 if i<16 else 46+i//8*9,12,len(P)+2,P)
     for i,P in enumerate(RANKS): put(i*8,24,7,8,P.split("/"))
     for i,c in enumerate(("17191b","e4e4dc","c92c24","2f5fbe","f0c52c","2f8a3c","e27c22")): a[40:48,i*8:i*8+8]=hx(c); a[40,i*8:i*8+8]*=1.12; a[47,i*8:i*8+8]*=.7
     a*=1+.03*r.normal(0,1,a.shape[:2])[...,None]; Image.fromarray(np.clip(a,0,255).astype(np.uint8)).save(A+"/textures/entity/marks.png")
