@@ -37,6 +37,7 @@ redwhite_concrete cube 3 12 stone 0 - -
 redwhite_concrete_slab slab 3 12 stone 0 - -
 bunker_wall cube 8 300 stone 0 - -
 embrasure facing 18 1200 stone 0 - 0,0,0,16,6,16;0,10,0,16,16,16;0,6,0,2,10,16;14,6,0,16,10,16
+embrasure_olive facing 18 1200 stone 0 - 0,0,0,16,6,16;0,10,0,16,16,16;0,6,0,2,10,16;14,6,0,16,10,16
 dragon_teeth block 5 40 stone 0 - 0,0,0,16,3,16;2,3,2,14,7,14;3.5,7,3.5,12.5,24,12.5
 jersey_barrier facing 4 30 stone 0 - 0,0,2,16,6,14;0,6,5,16,24,11
 po2_fence facing 4 20 stone 0 - 0,0,6,16,16,10

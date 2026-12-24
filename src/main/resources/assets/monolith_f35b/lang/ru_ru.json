@@ -1283,5 +1283,6 @@
   "subtitles.monolith_f35b.air_siren": "Воет сирена",
   "hud.monolith_f35b.helipad_room": "Нужно место 5×5",
   "hud.monolith_f35b.siren_on": "Сирена включена",
-  "hud.monolith_f35b.siren_off": "Сирена выключена"
+  "hud.monolith_f35b.siren_off": "Сирена выключена",
+  "block.monolith_f35b.embrasure_olive": "Амбразура, хаки"
 }

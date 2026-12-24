@@ -106,9 +106,9 @@ def concretes():
     cube("hazard_concrete","Сигнальные полосы, жёлтые","Yellow hazard stripes",stripes(c,(226,176,36),(36,36,36),8,2),hard=3,blast=12,more="l")
     cube("redwhite_concrete","Сигнальные полосы, красные","Red hazard stripes",stripes(c,(196,42,36),(232,230,222),8,3),hard=3,blast=12,more="l")
     cube("bunker_wall","Бункер: полоса по стене","Bunker wall with a line",paint(paint(concrete((150,152,144),40),yy>17,(78,98,82),1,.93),(yy>=16)&(yy<18),(190,60,44),2,.9),hard=8,blast=300)
-    e=concrete((98,102,100),21,14); tex("embrasure",plate(e)); tex("embrasure_in",e*.45)
-    T=dict(a="embrasure",i="embrasure_in")
-    thing("embrasure","Амбразура","Embrasure",T,[bx(0,0,0,16,6,16,"a"),bx(0,10,0,16,16,16,"a"),bx(0,6,0,2,10,16,{"*":"a","e":"i"}),bx(14,6,0,16,10,16,{"*":"a","w":"i"})],shape="0,0,0,16,6,16;0,10,0,16,16,16;0,6,0,2,10,16;14,6,0,16,10,16",hard=18,blast=1200,sound="stone",layer=None)
+    for n,ru,en,cc,sd in (("embrasure","Амбразура","Embrasure",(98,102,100),21),("embrasure_olive","Амбразура, хаки","Olive embrasure",(92,100,74),24)):
+        e=concrete(cc,sd,14); tex(n,plate(e)); tex(n+"_in",e*.45)
+        thing(n,ru,en,dict(a=n,i=n+"_in"),[bx(0,0,0,16,6,16,"a"),bx(0,10,0,16,16,16,"a"),bx(0,6,0,2,10,16,{"*":"a","e":"i"}),bx(14,6,0,16,10,16,{"*":"a","w":"i"})],shape="0,0,0,16,6,16;0,10,0,16,16,16;0,6,0,2,10,16;14,6,0,16,10,16",hard=18,blast=1200,sound="stone",layer=None)
     thing("dragon_teeth","Надолб","Dragon's tooth",dict(a="mil_concrete"),[bx(0,0,0,16,3,16,"a"),bx(2,3,2,14,7,14,"a"),bx(3.5,7,3.5,12.5,12,12.5,"a"),bx(5,12,5,11,17,11,"a"),bx(6.2,17,6.2,9.8,20,9.8,"a")],kind="block",shape="0,0,0,16,3,16;2,3,2,14,7,14;3.5,7,3.5,12.5,24,12.5",hard=5,blast=40,sound="stone",layer=None,gui=.5,ty=-1)
     tex("jersey",stripes(concrete((166,166,160),44),(226,176,36),(150,150,144),8,6,20,27))
     thing("jersey_barrier","Бетонный отбойник","Jersey barrier",dict(a="mil_concrete",f="jersey"),[bx(0,0,2,16,3,14,"a"),bx(0,3,3.6,16,6,12.4,"a"),bx(0,6,5.4,16,16,10.6,{"*":"a","n":"f","s":"f"})],shape="0,0,2,16,6,14;0,6,5,16,24,11",hard=4,blast=30,sound="stone",layer=None)
@@ -116,7 +116,7 @@ def concretes():
     craft("mil_concrete",8,["sgs","gcg","sgs"],s="minecraft:sand",g="minecraft:gravel",c="minecraft:clay_ball"); craft("olive_concrete",8,["ccc","cdc","ccc"],c="mil_concrete",d="minecraft:green_dye"); craft("sand_concrete",8,["ccc","cdc","ccc"],c="mil_concrete",d="minecraft:yellow_dye")
     craft("rebar_concrete",4,[" c ","cic"," c "],c="mil_concrete",i="minecraft:iron_ingot"); craft("bunker_concrete",4,["rcr","csc","rcr"],r="rebar_concrete",c="minecraft:obsidian",s="part_steel"); craft("bunker_olive",8,["ccc","cdc","ccc"],c="bunker_concrete",d="minecraft:green_dye")
     for t in ("cracked_concrete","concrete_plate","concrete_tiles","hazard_concrete","redwhite_concrete","bunker_wall","dragon_teeth","jersey_barrier"): cut("mil_concrete",t)
-    cut("mil_concrete","po2_fence",2); cut("bunker_concrete","embrasure")
+    cut("mil_concrete","po2_fence",2); cut("bunker_concrete","embrasure"); cut("bunker_olive","embrasure_olive")
 def field():
     cube("sandbags","Мешки с песком","Sandbags",bags((186,162,116),50),hard=1.6,blast=30,sound="sand",more="slw"); cube("sandbags_olive","Мешки с песком, хаки","Olive sandbags",bags((126,128,88),53),hard=1.6,blast=30,sound="sand",more="slw"); cube("sandbags_snow","Мешки с песком в снегу","Snowy sandbags",bags((186,168,130),56,True),top=grit(col((238,243,247))*(.95+.07*noise(5,2))[...,None],3,2),bottom=bags((186,168,130),56),hard=1.6,blast=30,sound="sand",more="sl")
     cube("hesco","Габион HESCO","HESCO bastion",hesco(60),top=dirt(61),bottom=dirt(62),hard=2.4,blast=60,sound="gravel")
