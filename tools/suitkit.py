@@ -80,7 +80,7 @@ def grid_(P):
 # ten texels wide, six or seven high; the order is that of Look.FLAGS
 BIG=dict(ru=["w"*10]*2+["b"*10]*2+["r"*10]*2,us="bwbwrrrrrr/wbwbwwwwww/bwbwrrrrrr/wwwwwwwwww/rrrrrrrrrr/wwwwwwwwww/rrrrrrrrrr".split("/"),ua=["b"*10]*3+["y"*10]*3,de=["k"*10]*2+["r"*10]*2+["y"*10]*2,gb="wbbwrrwbbw/bwbwrrwbwb/wwwwrrwwww/rrrrrrrrrr/wwwwrrwwww/bwbwrrwbwb/wbbwrrwbbw".split("/"),fr=["bbbwwwwrrr"]*6,cn="rryrryrrrr/ryyyrryrrr/rryrrryrrr/ryryryrrrr/rrrrrrrrrr/rrrrrrrrrr".split("/"),il="wwwwwwwwww/bbbbbbbbbb/wwwwbbwwww/wwwbwwbwww/wwwwbbwwww/bbbbbbbbbb/wwwwwwwwww".split("/"),
  by="wrrrrrrrrr/rwrrrrrrrr/wrrrrrrrrr/rwrrrrrrrr/wreeeeeeee/rweeeeeeee".split("/"),kz="cccccccccc/ccccyycccc/cccyyyyccc/cccyyyyccc/ccccyycccc/ccyyyyyycc/cccccccccc".split("/"),pl=["w"*10]*3+["r"*10]*3,it=["eeewwwwrrr"]*6,jp="wwwwwwwwww/wwwwrrwwww/wwwrrrrwww/wwwrrrrwww/wwwwrrwwww/wwwwwwwwww".split("/"),tr="rrrrrrrrrr/rrwwwrrrrr/rwwrrrwrrr/rwwrrwwwrr/rwwrrrwrrr/rrwwwrrrrr/rrrrrrrrrr".split("/"),**{"in":"oooooooooo/oooooooooo/wwwwbbwwww/wwwwbbwwww/eeeeeeeeee/eeeeeeeeee".split("/")},mono="kkkkkkkkkk/kkkkcckkkk/kkkkcckkkk/kkkcccckkk/kkkcccckkk/kkkcccckkk/kkcccccckk".split("/"))
-RANKS=["...../...../..g../...../...../.....","...../..g../.g.g./g...g/...../.....","..g../.g.g./g.g.g/.g.g./g...g/.....","..g../.g.g./g.g.g/.g.g./g.g.g/.g.g.","...../..g../ggggg/.ggg./.g.g./.....","g...g/.g.g./...../.g.g./g...g/ggggg","..g../ggggg/.ggg./.g.g./...../ggggg","..g../ggggg/.ggg./.g.g./ggggg/ggggg"]
+RANKS=["...../...../ggggg/...../...../.....","...../..g../.g.g./g...g/...../.....","..g../.g.g./g...g/..g../.g.g./g...g","..g../.ggg./gg.gg/g...g/...../ggggg","...../..g../ggggg/.ggg./.g.g./.....","..g../.ggg./..g../...../ggggg/.....","..g../ggggg/.ggg./.g.g./...../ggggg","..g../ggggg/.ggg./.g.g./ggggg/ggggg"]
 def marks_sheet():
     """Flags, ranks and armbands, 128 by 64: Marks.java puts them on whatever is worn."""
     a=np.zeros((64,128,3)); r=np.random.default_rng(3); k=hx("17191b")
@@ -191,7 +191,8 @@ class Kit:
             f=Sf(); f.P,f.N,f.X,f.Y,f.W,f.H=S(P),S(N),X,Y,W,Hh; f.E=np.minimum(np.minimum(X,W-X),np.minimum(Y,Hh-Y)); f.r=np.random.default_rng(zlib.crc32(("%s%d"%(s.key,q)).encode()))
             kw={}; m=mat
             if isinstance(m,tuple): m,kw=m
-            if VAR and isinstance(col,str): col=GEAR[VAR][0] if col in POUCH else GEAR[VAR][1] if col in STRAP else col
+            if VAR and m=="grass": col=CAMO[VAR]
+            elif VAR and isinstance(col,str): col=GEAR[VAR][0] if col in POUCH else GEAR[VAR][1] if col in STRAP else col
             a=np.array(MATS[m](f,col,**kw),float); g=np.zeros((h,w,4))
             for o in on: o(f,a,g)
             if m=="led": g[...,:3]=a; g[...,3]=255

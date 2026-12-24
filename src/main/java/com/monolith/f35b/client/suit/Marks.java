@@ -73,6 +73,7 @@ final class Marks {
                 b.addVertex(po, (c[0] + r[0] * a + u[0] * e) * P, (c[1] + r[1] * a + u[1] * e) * P, (c[2] + r[2] * a + u[2] * e) * P).setColor(1f, 1f, 1f, 1f).setUv((a < 0 ? u0 : u1) / SW, (e < 0 ? v1 : v0) / SH).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(po, n[0], n[1], n[2]);
             }
         }
+        void face(int face, float x, float y, float z, float w, float h, float u, float v, float uw, float vh) { float[][] f = FACE[face]; quad(new float[]{x, y, z}, f[0], f[1], f[2], w, h, u, v, u + uw, v + vh); }
         /** A piece of cloth half a pixel thick with a picture from the sheet on it; x y z: middle of its face. */
         void patch(int face, float x, float y, float z, float w, float h, float u, float v, float uw, float vh) {
             float[][] f = FACE[face]; float[] r = f[0], up = f[1], n = f[2]; float t = .5f;
@@ -110,7 +111,8 @@ final class Marks {
             if (on && s.rank > 0) p.rank(TOP, 6.5f * k, z.top + .4f, 0, s.rank, 3);
             if (s.band > 0) {                                                                    // two pixels of cloth round the sleeve
                 float u = s.band * 8 + 1, x0 = z.bandIn, x1 = z.bandOut + .3f, f = z.bandFront - .3f, r = z.bandRear + .3f, x = (x0 + x1) / 2 * k, m = (f + r) / 2, y = 17;
-                p.patch(FRONT, x, y, f, x1 - x0, 2, u, 40, 6, 8); p.patch(REAR, x, y, r, x1 - x0, 2, u, 40, 6, 8); p.patch(side, x1 * k, y, m, r - f, 2, u, 40, 6, 8); p.patch(other, x0 * k, y, m, r - f, 2, u, 40, 6, 8);
+                p.face(FRONT, x, y, f, x1 - x0, 2, u, 40, 6, 8); p.face(REAR, x, y, r, x1 - x0, 2, u, 40, 6, 8); p.face(side, x1 * k, y, m, r - f, 2, u, 40, 6, 8); p.face(other, x0 * k, y, m, r - f, 2, u, 40, 6, 8);
+                p.face(TOP, x, y + 1, m, x1 - x0, r - f, u, 41, 6, 1); p.quad(new float[]{x * 1f, y - 1, m}, FACE[TOP][0], FACE[TOP][1], new float[]{0, -1, 0}, x1 - x0, r - f, u, 47, u + 6, 48);
             }
         });
     }

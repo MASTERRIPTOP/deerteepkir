@@ -37,6 +37,8 @@ public final class Visor {
         HudElementRegistry.addFirst(MonolithF35B.id("suit_visor"), Visor::tint);
         HudElementRegistry.addLast(MonolithF35B.id("suit_hud"), Visor::hud);
     }
+    /** As if he had just come into the world. */
+    public static void askAgain() { asked = false; }
     private static void send(int what) { ClientPlayNetworking.send(new ModNetwork.SuitAct(what)); }
 
     private static void tick(Minecraft mc) {

@@ -63,7 +63,7 @@ public class LookScreen extends Screen {
         }
         row(g, x, y + 42, t("camo", t("camo_" + (look.camo().isEmpty() ? "own" : look.camo()))));
         row(g, x, y + 62, t("rank", t("rank_" + look.rank())));
-        if (look.rank() > 0) g.blit(RenderPipelines.GUI_TEXTURED, Marks.SHEET, x + 164, y + 45, (look.rank() - 1) * 8f, 24f, 11, 13, 7, 8, Marks.SW, Marks.SH);
+        if (look.rank() > 0) g.blit(RenderPipelines.GUI_TEXTURED, Marks.SHEET, x + 164, y + 65, (look.rank() - 1) * 8f, 24f, 11, 13, 7, 8, Marks.SW, Marks.SH);
         row(g, x, y + 82, t("band", t("band_" + look.band())));
         g.fill(l, y, l + 104, y + 165, 0x90101312);
         InventoryScreen.renderEntityInInventoryFollowsMouse(g, l + 2, y + 2, l + 102, y + 163, 68, .0625f, mx, my, minecraft.player);
