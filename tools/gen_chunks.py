@@ -27,7 +27,7 @@ CAR = {'angel': 24, 'v9': 2.35, 'shakal': 2.05, 'shershen': 2.25}
 import re
 for a, m in re.findall(r'new Spec\("(\w+)"\)\.body\((\d+)', open(R + '/java/com/monolith/f35b/physics/Convoy.java'.replace('/java', '/../java')).read()): CAR[a] = int(m) / 1000
 HELI = {'ka52': 9.8, 'mi24': 11.2, 'ah64': 8, 'rah66': 4.7, 'ec665': 6.1, 'grom': 9.4, 'mi26': 40}
-JET = {'f35b': 18, 'su57': 24, 'su47': 22, 'a10': 15, 'b2': 90, 'f22': 26, 'j20': 26, 'rafale': 13, 'typhoon': 14, 'su25': 13, 'tu160': 130, 'il76': 110, 'fantom': 22}
+JET = {'f35b': 18, 'su57': 24, 'su47': 22, 'a10': 15, 'b2': 90, 'f22': 26, 'j20': 26, 'rafale': 13, 'typhoon': 14, 'su25': 13, 'tu160': 130, 'il76': 110, 'an124': 240, 'fantom': 22}
 
 out = {}
 def chunk(key, b, name, parts, mass, n=1):

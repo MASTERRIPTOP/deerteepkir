@@ -221,9 +221,10 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         move.accept(passenger, getX() + w.x, getY() + w.y - passenger.getEyeHeight(), getZ() + w.z);
     }
 
+    protected double beside() { return 3.4; }
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity passenger) {
-        V3 side = st.q.right().mul(-3.4);
+        V3 side = st.q.right().mul(-beside());
         double gy = terrainHeight(getX() + side.x, getZ() + side.z);
         V3 n = st.q.forward().mul(-eyeOffset().z);
         return new Vec3(getX() + side.x + n.x, gy, getZ() + side.z + n.z);

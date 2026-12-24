@@ -11,7 +11,7 @@ public final class KeyBinds {
     private static final KeyMapping.Category CAT = KeyMapping.Category.register(MonolithF35B.id("main"));
 
     public static KeyMapping UP, DOWN, AFTERBURNER, YAW_LEFT, YAW_RIGHT, ENGINE, VTOL, GEAR, BRAKE,
-            LIMITER, MOUSE_AIM, HUD, COAX, FLARES, UNHOOK;
+            LIMITER, MOUSE_AIM, HUD, COAX, FLARES, UNHOOK, CLOAK, VISION;
 
     private static final java.util.List<KeyMapping> ALL = new java.util.ArrayList<>();
     private static net.minecraft.world.entity.Entity ride;
@@ -39,6 +39,8 @@ public final class KeyBinds {
         FLARES      = reg("flares", GLFW.GLFW_KEY_X);
         HUD         = reg("hud", GLFW.GLFW_KEY_Y);
         UNHOOK      = reg("unhook", GLFW.GLFW_KEY_N);
+        CLOAK       = reg("suit_cloak", GLFW.GLFW_KEY_K);
+        VISION      = reg("suit_vision", GLFW.GLFW_KEY_O);
         // keys pressed on foot are remembered by the game; without this the engine would start by itself on boarding
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.START_CLIENT_TICK.register(mc -> {
             var now = mc.player == null ? null : mc.player.getVehicle();

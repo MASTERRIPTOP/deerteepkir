@@ -22,7 +22,9 @@ public class JetEntity extends AircraftEntity implements MapFire, Holder {
     int dropping;
     @Override public Hold hold() { return kind().hold; }
     @Override public boolean holdOpen() { return st.onGround && vis[BAY] > 0.95f; }
-    @Override public com.monolith.f35b.physics.Body.Shape hullShape() { return hold() == null ? super.hullShape() : com.monolith.f35b.physics.Shapes.freighter(airframe(), core(), hold().edge(), 23); }
+    @Override public com.monolith.f35b.physics.Body.Shape hullShape() { return hold() == null ? super.hullShape() : com.monolith.f35b.physics.Shapes.freighter(airframe(), core(), hold().edge(), hold().edge() < 0 ? 33 : 23); }
+    /** Out of the belly of a wide one, not into its floor. */
+    @Override protected double beside() { return Math.max(3.4, core().x + 1.3); }
     /** How far the swinging wings are folded back, 0..1; every client works it out by itself. */
     public float sweep, sweepOld;
 

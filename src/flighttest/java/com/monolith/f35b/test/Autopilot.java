@@ -122,6 +122,8 @@ public class Autopilot implements ClientModInitializer {
                     case "bjets2" -> { bonusJet("typhoon", 56000, 2.16); bonusJet("su25", 57000, 2.35); bonusJet("fantom", 58000, 2.05); }
                     case "bheavy" -> { bonusJet("tu160", 59000, 4.7); bonusJet("il76", 60000, 4.4); cargo(); }
                     case "bcargo" -> cargo();
+                    case "ruslan" -> { bonusJet("an124", 70000, 4.7); ruslan(); }
+                    case "armor" -> { armour1(); armour2(); }
                     case "bheli" -> { bonusHeli("ec665", 61000, 1.8); bonusHeli("grom", 62000, 1.95); bonusHeli("mi26", 63000, 2.6); }
                     case "bland" -> bonusLand();
                     case "bnavy" -> bonusNavy();
@@ -199,6 +201,71 @@ public class Autopilot implements ClientModInitializer {
             tap(KeyBinds.ENGINE); view(CameraType.THIRD_PERSON_BACK); for (int i = 0; i < 8; i++) { fly("cargo start", 20); hold2("start", j, t); } if (get(m -> F35BClient.localJet == null)) throw new AssertionError("thrown out of the loaded Il-76"); { double v = get(m -> F35BClient.localJet.st.vel.len()); if (v > 1.2) { bad++; say("cargo NOT AT REST " + v); } } tap(KeyBinds.BRAKE); tap(KeyBinds.AFTERBURNER); height(90); level(100); fly("cargo air", 20); shot("cargo_4_air"); level(100);
             tap(KeyBinds.UNHOOK); for (int i = 0; i < 160; i++) { level(100); waitTicks(1); if (i % 30 == 29) { shot("cargo_5_drop" + i); say("cargo tank " + srv(l -> { var e = l.getEntity(t); return e == null ? "gone" : String.format(Locale.ROOT, "%.0f/%.0f/%.0f", e.getX(), e.getY(), e.getZ()); }) + " still tied " + srv(l -> com.monolith.f35b.entity.LashEntity.count((com.monolith.f35b.entity.Holder) l.getEntity(j)))); } }
             if (srv(l -> com.monolith.f35b.entity.LashEntity.count((com.monolith.f35b.entity.Holder) l.getEntity(j))) != 0) { bad++; say("cargo NOT DROPPED"); } eject("il76 cargo");
+        });
+    }
+    /** Four tanks in through the nose, up, and all of them out through the tail. */
+    private void ruslan() {
+        each("ruslan", () -> {
+            calm(); cmd("tp @a 74040 -48 -60 40 14"); waitTicks(140);
+            int j = put("an124", 74000.5, -60 + 4.7, 0, NORTH, V3.ZERO); waitTicks(40); shot("ruslan_1_parked");
+            server(l -> l.players().get(0).startRiding(l.getEntity(j))); waitTicks(40); shot("ruslan_2_cockpit");
+            tap(KeyBinds.GEAR); view(CameraType.THIRD_PERSON_FRONT); waitTicks(60); shot("ruslan_3_opening"); waitTicks(80); shot("ruslan_4_open"); view(CameraType.FIRST_PERSON);
+            hold(o -> o.keyShift); waitTicks(16); release(o -> o.keyShift); waitTicks(5); if (get(m -> m.player.isPassenger())) cmd("ride @a dismount"); waitTicks(5);
+            int[] t = new int[4]; String[] kind = {"t90m", "leopard2a7", "m1a2", "t90m"};
+            for (int i = 0; i < 4; i++) { t[i] = put(kind[i], 74000.5, -58.9, -38, NORTH, V3.ZERO); at(74009, -55, -52, 74000, -57, -30); for (int k = 0; k < 11; k++) { waitTicks(20); if (i == 0 && (k == 3 || k == 7)) shot("ruslan_5_drive" + k); } }
+            for (int k = 0; k < 14 && srv(l -> com.monolith.f35b.entity.LashEntity.count((com.monolith.f35b.entity.Holder) l.getEntity(j))) < 4; k++) waitTicks(20);
+            waitTicks(260); shot("ruslan_6_loaded"); at(74000.5, -57.0, -23, 74000.5, -57.3, 10); waitTicks(5); shot("ruslan_7_hold");
+            int n = srv(l -> com.monolith.f35b.entity.LashEntity.count((com.monolith.f35b.entity.Holder) l.getEntity(j))); say("ruslan aboard " + n); if (n != 4) { bad++; say("ruslan NOT LOADED"); }
+            for (int id : t) say("ruslan load " + srv(l -> { var e = l.getEntity(id); return e == null ? "gone" : String.format(Locale.ROOT, "%.1f/%.1f/%.1f", e.getX(), e.getY(), e.getZ()); }));
+            server(l -> l.players().get(0).startRiding(l.getEntity(j))); waitTicks(60); if (get(m -> F35BClient.localJet == null)) throw new AssertionError("nobody at the controls of the Ruslan");
+            tap(KeyBinds.ENGINE); view(CameraType.THIRD_PERSON_BACK); for (int i = 0; i < 8; i++) fly("ruslan start", 20); if (get(m -> F35BClient.localJet == null)) throw new AssertionError("thrown out of the loaded Ruslan"); { double v = get(m -> F35BClient.localJet.st.vel.len()); if (v > 1.2) { bad++; say("ruslan NOT AT REST " + v); } }
+            tap(KeyBinds.BRAKE); tap(KeyBinds.AFTERBURNER); height(110); level(100); fly("ruslan air", 20); shot("ruslan_8_air"); level(100);
+            tap(KeyBinds.UNHOOK); for (int i = 0; i < 220; i++) { level(110); waitTicks(1); if (i == 40 || i == 70 || i == 100) shot("ruslan_9_drop" + i); if (i % 40 == 39) say("ruslan still tied " + srv(l -> com.monolith.f35b.entity.LashEntity.count((com.monolith.f35b.entity.Holder) l.getEntity(j)))); }
+            if (srv(l -> com.monolith.f35b.entity.LashEntity.count((com.monolith.f35b.entity.Holder) l.getEntity(j))) != 0) { bad++; say("ruslan NOT DROPPED"); } eject("ruslan cargo");
+        });
+    }
+    // ------------------------------------------------------------------ armour
+    private void wear(String suit, String helm) { cmd("item replace entity @a armor.chest with " + (suit == null ? "air" : "monolith_f35b:suit_" + suit)); cmd("item replace entity @a armor.head with " + (helm == null ? "air" : "monolith_f35b:suit_h_" + helm)); waitTicks(14); }
+    private void armour1() {
+        each("armour on show", () -> {
+            calm(); cmd("tp @a 80000 -60 0"); waitTicks(120);
+            var suits = com.monolith.f35b.suit.Gear.ALL.values().stream().filter(g -> !g.helmet).toList(); var helms = com.monolith.f35b.suit.Gear.ALL.values().stream().filter(g -> g.helmet).toList();
+            say("armour pieces " + com.monolith.f35b.suit.Gear.ALL.size());
+            for (int i = 0; i < suits.size(); i++) {
+                var g = suits.get(i); var h = helms.stream().filter(q -> q.key.equals(g.key)).findFirst().orElse(null);
+                cmd("summon armor_stand " + (80000 + (i % 5) * 2 + 0.5) + " -60 " + (-10 - (i / 5) * 12) + ".5 {ShowArms:1b,NoBasePlate:1b,Rotation:[0f,0f],equipment:{chest:{id:\"monolith_f35b:" + g.id() + "\",count:1}" + (h == null ? "" : ",head:{id:\"monolith_f35b:" + h.id() + "\",count:1}") + "}}");
+            }
+            waitTicks(20);
+            for (int r = 0; r < 4; r++) { double z = -9.5 - r * 12; at(80004.5, -59.6, z + 4.6, 80004.5, -59.1, z); shot("armor_front" + r); at(80004.5, -59.2, z - 4.6, 80004.5, -59.1, z); shot("armor_back" + r); }
+            cmd("kill @e[type=armor_stand]");
+            for (int i = 0; i < helms.size(); i++) cmd("summon armor_stand " + (80100 + (i % 6) * 1.4 + 0.5) + " " + (-60 + (i / 6) * 2) + " " + (-10 + (2 - i / 6)) + ".5 {Invisible:1b,NoGravity:1b,Rotation:[0f,0f],equipment:{head:{id:\"monolith_f35b:" + helms.get(i).id() + "\",count:1}}}");
+            at(80104, -57, -5, 80104, -56.6, -9); waitTicks(20); shot("armor_helmets");
+            int bad0 = 0; for (String k : new String[]{"cloth", "leather", "iron", "steel", "tanker", "assault", "reb", "h_kaska", "h_steel", "h_pilot", "h_tanker", "h_assault", "h_reb"}) {
+                boolean ok = srv(l -> l.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, com.monolith.f35b.MonolithF35B.id("suit_" + k))).isPresent());
+                if (!ok) { bad0++; bad++; say("NO RECIPE " + k); } }
+            say("armour recipes missing " + bad0);
+        });
+    }
+    private float health() { return srv(l -> l.players().get(0).getHealth()); }
+    private float blow(String what, String kind) { cmd("effect clear @a"); cmd("effect give @a instant_health 1 9"); waitTicks(14); float a = health(); cmd("damage @a 12 minecraft:" + kind); waitTicks(2); float b = health(); say("armour blow " + what + " " + kind + " lost " + (a - b)); waitTicks(24); return a - b; }
+    private void armour2() {
+        each("armour worn", () -> {
+            calm(); cmd("tp @a 81000 -60 0 180 5"); waitTicks(120);
+            String[][] sets = {{"sarcophagus", "sarcophagus"}, {"polyn", "polyn"}, {"cherenkov", "cherenkov"}, {"redforest", "redforest"}, {"obelisk", "obelisk"}, {"reaper", "reaper_rip"}, {"monolith", "monolith"}, {"gost_black", "gost_black"}, {"ops3", "ops3"}, {"tanker", "pilot"}};
+            for (String[] s : sets) {
+                view(CameraType.FIRST_PERSON); wear(s[0], s[1]); if (s[0].equals("sarcophagus") || s[0].equals("cherenkov") || s[0].equals("obelisk")) shot("worn_" + s[0] + "_hand");
+                view(CameraType.THIRD_PERSON_FRONT); hold(o -> o.keyUp); hold(o -> o.keySprint); waitTicks(13); shot("worn_" + s[0] + "_run"); release(o -> o.keySprint); release(o -> o.keyUp); view(CameraType.THIRD_PERSON_BACK); waitTicks(12); shot("worn_" + s[0] + "_back");
+            }
+            hold(o -> o.keyShift); waitTicks(8); shot("worn_sneak"); release(o -> o.keyShift);
+            // numbers
+            cmd("gamemode survival @a"); wear(null, null); float bare = blow("none", "mob_attack"); wear("iron", "kaska"); float iron = blow("iron", "mob_attack"); wear("sarcophagus", "sarcophagus"); float sar = blow("sarcophagus", "mob_attack"), boom = blow("sarcophagus", "explosion"); wear("obelisk", "obelisk"); float ob = blow("obelisk", "mob_attack");
+            if (!(bare > iron && iron > sar && sar >= boom && sar >= ob)) { bad++; say("armour NUMBERS WRONG"); }
+            boolean wings = get(m -> m.player.getAbilities().mayfly); wear("iron", null); waitTicks(12); boolean after = get(m -> m.player.getAbilities().mayfly); say("armour flight on " + wings + " after taking off " + after); if (!wings || after) { bad++; say("armour WINGS WRONG"); }
+            // the cloak: ten seconds for the golden mask, and it runs out
+            wear("gost_gold", "gost_gold"); view(CameraType.THIRD_PERSON_FRONT); tap(KeyBinds.CLOAK); waitTicks(20); shot("worn_cloak"); boolean gone = srv(l -> l.players().get(0).isInvisible()); waitTicks(230); boolean back = srv(l -> !l.players().get(0).isInvisible()); say("armour cloak hides " + gone + " runs out " + back + " state " + get(m -> com.monolith.f35b.client.suit.Visor.cloak.toString())); if (!gone || !back) { bad++; say("armour CLOAK WRONG"); }
+            view(CameraType.FIRST_PERSON); cmd("gamemode creative @a"); wear("sarcophagus", "sarcophagus"); cmd("time set 18000"); cmd("summon husk 81004 -60 -14 {NoAI:1b}"); cmd("summon cow 80996 -60 -14 {NoAI:1b}"); cmd("tp @a 81000 -60 -2 180 5"); waitTicks(10); shot("vision_0"); tap(KeyBinds.VISION); waitTicks(20); shot("vision_1"); tap(KeyBinds.VISION); waitTicks(20); shot("vision_2"); tap(KeyBinds.VISION); waitTicks(5); say("armour vision off " + get(m -> com.monolith.f35b.client.suit.Visor.mode)); cmd("time set 3500");
+            // at the controls
+            wear("obelisk", "obelisk"); int v = put("f22", 81200.5, -60 + 2.05, 0, NORTH, V3.ZERO); cmd("tp @a 81204 -60 0"); waitTicks(40); server(l -> l.players().get(0).startRiding(l.getEntity(v))); waitTicks(30); shot("worn_cockpit"); view(CameraType.THIRD_PERSON_FRONT); waitTicks(5); shot("worn_cockpit_out"); view(CameraType.FIRST_PERSON); cmd("ride @a dismount"); waitTicks(5); wear(null, null);
         });
     }
     private void bonusHeli(String id, int x, double cg) {

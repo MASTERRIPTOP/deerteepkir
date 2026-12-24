@@ -10,7 +10,7 @@ void rast(int n,const float*p,const float*nr,const float*uv,const unsigned char*
    const float*N=nr+9*t,*q=uv+6*t; float m[3];for(int k=0;k<3;k++)m[k]=u*N[k]+v*N[3+k]+w*N[6+k];
    float l=sqrtf(m[0]*m[0]+m[1]*m[1]+m[2]*m[2])+1e-9f;for(int k=0;k<3;k++)m[k]/=l;
    int tx=(u*q[0]+v*q[2]+w*q[4])*T,ty=(1-(u*q[1]+v*q[3]+w*q[5]))*T; if(tx<0)tx=0;if(ty<0)ty=0;if(tx>=T)tx=T-1;if(ty>=T)ty=T-1;
-   const unsigned char*C=tex+4*(ty*T+tx);
+   const unsigned char*C=tex+4*(ty*T+tx); if(C[3]<8)continue;
    /* vanilla entity light: ambient .4 + .6*two directional lamps, light space = world */
    float L0=m[0]*.1617f+m[1]*.8085f-m[2]*.5659f,L1=-m[0]*.1617f+m[1]*.8085f+m[2]*.5659f; if(L0<0)L0=0;if(L1<0)L1=0;
    float s=.4f+.6f*(L0+L1); if(s>1)s=1; float A=al[t]?C[3]/255.f:1; if(!al[t])zb[i]=z;

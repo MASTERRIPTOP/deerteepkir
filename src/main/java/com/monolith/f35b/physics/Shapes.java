@@ -52,6 +52,11 @@ public final class Shapes {
     public static synchronized Body.Shape freighter(Airframe a, V3 core, double edge, double tail) {
         return KNOWN.computeIfAbsent(a, k -> {
             double w = core.x, low = -a.bellyClearance * 0.8, m = a.massEmpty + a.fuelMax * 0.5;
+            if (edge < 0) return Body.Shape.of(m, new V3(a.iyy, a.izz, a.ixx), m / 820, 0.05,              // loaded through the nose: that end hangs high when it is open
+                    -w, low, edge, w, core.y * 0.6, tail - 10,
+                    -a.span / 2, 2.4, -a.mac * 0.3, a.span / 2, 4.2, a.mac * 0.9,
+                    -w * 0.8, 1.9, edge - 6, w * 0.8, core.y, edge,
+                    -w * 0.7, 0.9, tail - 10, w * 0.7, core.y, tail);
             return Body.Shape.of(m, new V3(a.iyy, a.izz, a.ixx), m / 820, 0.05,
                     -w, low, -core.z * 1.15, w, core.y * 0.6, edge,
                     -a.span / 2, 1.2, -a.mac * 0.25, a.span / 2, 2.2, a.mac * 0.4,

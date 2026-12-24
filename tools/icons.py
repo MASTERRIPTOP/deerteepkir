@@ -18,6 +18,7 @@ if KEY in("liutyi","kosa","lis","tu141","quad","agro","orlan"):
     import preview_mesh as PM; [PM.F.pop(k,None) for k in("ramp","chute","rocket")]
 if KEY in("v9","shakal","shershen"):
     import preview_pickup as T; T.build(20,*{"shakal":(-25,14),"shershen":(-20,18)}.get(KEY,()))
+if KEY=="an124": [F.pop(k,None) for k in ("rampf1","rampf2","pilot_l","pilot_r")]
 import convoy
 if KEY in convoy.F:
     import preview_convoy as T; T.PM.F.pop("whip",None); T.build(20,-20,8)

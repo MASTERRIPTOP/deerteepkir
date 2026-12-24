@@ -447,6 +447,8 @@ def il76():
             sg=-1 if i%2==0 else 1; e=V(sg*1.52,3.35,-10.6+(i//2)*.80); c.box(p,(sg*1.60,e[1]-.82,e[2]),(.20,.025,.24),"red",bev=.01); c.box(p,(sg*1.80,e[1]-.45,e[2]),(.02,.34,.22),"red",bev=.01); c.cyl(p,(sg*1.42,e[1]-.84,e[2]-.2),(sg*1.42,e[1]-1.27,e[2]-.2),.012,"metal",6); crew(c,e,"truck",yaw=-sg*math.pi/2,scale=.9)
     W=lerp([(-19.6,.16),(-19.1,.84),(-18.5,1.28),(-17.8,1.50),(-17.0,1.50),(-16.5,1.40)]); deck("il76",V(-.62,5.80,-17.75),1.40,-16.55,True,"yoke",ywall=5.22,more=more,prisms=[dict(poly=outline(W,-19.5,-16.56,12,.03),y0=4.67,y1=7.2,only=("body","spine"))])
 @cab
+def an124(): deck("an124",V(-.72,8.12,-25.85),1.72,-24.75,True,"yoke",ywall=7.45)
+@cab
 def mi26(): deck("mi26",V(-.66,3.62,-8.72),1.62,-7.35,True,"heli",ywall=3.10,prisms=panes("mi26",("windows@glass",)))
 def shell(c,n,cy,h,mat,low,e=.42,cz=.0,rows=7,rim=.018):
     """Helmet: a rounded box over the block head, open below the line low(a), a = 0 in front."""

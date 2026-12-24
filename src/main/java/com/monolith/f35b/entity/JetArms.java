@@ -77,6 +77,10 @@ public final class JetArms {
             new Slot("fab500", BOMB, 24, true, 4, v(-0.7, -3.4, 14.5), v(0.7, -3.4, 14.5)),
             new Slot("fab3000", FAB, 4, true, 16, v(0, -3.6, 14.8)),
             new Slot("foab", FOAB, 1, true, 60, v(0, -3.8, 15.5))};
+    public static final Slot[] AN124 = {
+            new Slot("fab500", BOMB, 48, true, 3, v(-1.2, -4.2, 19.5), v(1.2, -4.2, 19.5)),
+            new Slot("fab3000", FAB, 10, true, 14, v(0, -4.4, 20)),
+            new Slot("foab", FOAB, 2, true, 60, v(0, -4.8, 21))};
     public static final Slot[] FANTOM = {
             new Slot("gsh630", GATLING, 1500, false, 1, v(0.85, -0.15, -5.6)),
             new Slot("r37", AAM, 8, true, 8, v(-0.66, -0.95, 0.8), v(0.66, -0.95, 0.8), v(-0.24, -0.95, 0.8), v(0.24, -0.95, 0.8)),

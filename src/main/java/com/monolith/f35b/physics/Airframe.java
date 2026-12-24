@@ -238,6 +238,19 @@ public final class Airframe {
             .gear(new V3(15.00, 0, 3.93), new V3(-1.05, -2.30, 3.93), new V3(-1.05, 2.30, 3.93), 0.65, 3.30).gearK(8.2)
             .mounts(new V3(0, 0, 0), V3.ZERO, V3.ZERO, V3.ZERO)
             .build();
+    /** An-124. Half the real fuel, twice the thrust: a runway of 700 m is enough. Slow and heavy on the controls, but it never argues. */
+    public static final Airframe AN124 = new Builder("An-124 Ruslan")
+            .mass(205000, 90000).wing(628.0, 73.30, 9.50).inertia(1.9e7, 2.3e7, 4.0e7)
+            .engine(2100000, 2100000, 1.0e-5, 1.0e-5)
+            .limits(2.5, -0.8, 15.0, 20.0)
+            .drag(0.0290, 0.046, 0.0140, 0.0080, 0.0)
+            .lift(0.32, 5.3, 18.0, 1.25)
+            .pitch(0.004, -0.045, 0.48, -8.5)
+            .roll(0.032, -0.50, -0.045, 32.0)
+            .yaw(0.040, -0.17, 0.070, -0.002, -0.50)
+            .gear(new V3(22.00, 0, 4.24), new V3(-1.70, -3.55, 4.24), new V3(-1.70, 3.55, 4.24), 0.64, 3.40).gearK(19.0)
+            .mounts(new V3(0, 0, 0), V3.ZERO, V3.ZERO, V3.ZERO)
+            .build();
     /** SR-35 of the MONOLITH arsenal. Lifts off like the F-35B, then leaves every missile behind. */
     public static final Airframe FANTOM = new Builder("SR-35 Phantom")
             .mass(16500, 7600).wing(62.0, 11.80, 6.80).inertia(30000, 225000, 245000)

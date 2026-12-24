@@ -149,13 +149,14 @@ public class LashEntity extends Entity {
 
     /** The next load goes over the edge; false when the hold is empty. */
     static boolean drop(Holder c) {
-        for (int i = c.hold().berth().length - 1; i >= 0; i--) {
-            LashEntity a = at(c, i);
+        int all = c.hold().berth().length;
+        for (int k = 0; k < all; k++) {
+            LashEntity a = at(c, c.hold().out() < 0 ? k : all - 1 - k);                                   // whoever stands nearest to the tail
             if (a == null) continue;
             Heavy h = a.load();
             if (h == null) { a.discard(); continue; }
             Rigid r = c.rigid(), l = h.rigid();
-            V3 p = r.q.rot(new V3(0, c.hold().floor() - 1.0, c.hold().mouth() + 7)).add(new V3(c.self().getX(), c.self().getY(), c.self().getZ()));
+            V3 p = r.q.rot(new V3(0, c.hold().floor() - 1.0, c.hold().stern())).add(new V3(c.self().getX(), c.self().getY(), c.self().getZ()));
             V3 d = c instanceof AircraftEntity j ? j.drift() : r.vel;
             h.solid().lash(null);
             l.pos = p; l.vel = d.mul(0.55).add(new V3(0, -2, 0)); l.omega = V3.ZERO; l.q = Quat.fromYawPitchRoll(r.q.mcYaw(), 0, 0);

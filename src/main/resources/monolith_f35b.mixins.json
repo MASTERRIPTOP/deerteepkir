@@ -6,7 +6,9 @@
   "mixins": [
     "ExitMixin",
     "VehicleMoveMixin",
-    "ExplosionMixin"
+    "ExplosionMixin",
+    "SuitDamageMixin",
+    "SuitHushMixin"
   ],
   "client": [
     "CameraMixin",
@@ -16,7 +18,12 @@
     "LookMixin",
     "SectionMixin",
     "CrewStateMixin",
-    "CrewPoseMixin"
+    "CrewPoseMixin",
+    "SuitGlowMixin",
+    "SuitGlowColorMixin",
+    "SuitBodyMixin",
+    "SuitArmMixin",
+    "SuitHeldMixin"
   ],
   "injectors": {
     "defaultRequire": 1

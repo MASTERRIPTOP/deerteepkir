@@ -27,7 +27,7 @@ def view(yaw,pitch,WW,HH,gear=True,pose={},ab=False,bg=(172,188,206),zoom=1,cen=
     for g in sorted(F,key=lambda k:"@glass" in k):
         b=g.split("@")[0]
         if b.startswith("flame") and not ab: continue
-        if not gear and (b.startswith("gear") or b.startswith("wheel")): continue
+        if not gear and KEY!="an124" and (b.startswith("gear") or b.startswith("wheel")): continue
         q=np.array(F[g]); v,n=V,N;todo=[]
         for par in CHAIN.get(b,()):                       # parents first, exactly like the renderer
             if par in pose: R=rod(meta[par]["axis"],pose[par]);p=np.array(meta[par]["pivot"]);todo.append((R,p))

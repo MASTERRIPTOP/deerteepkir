@@ -1,0 +1,85 @@
+package com.monolith.f35b.suit;
+
+import net.minecraft.world.entity.EquipmentSlot;
+import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+
+import java.util.LinkedHashMap;
+import java.util.Map;
+
+/** Armour of monolith-arsenal.com with its numbers, and the exclusive line. A suit covers everything from the neck to the boots, a helmet comes separately. "N" on the site is night vision, "T" is heat. */
+public final class Gear {
+    public static final Map<String, Gear> ALL = new LinkedHashMap<>();
+
+    public final String key;
+    public final boolean helmet;
+    /** Armour points as the site counts them. */
+    public final int points;
+    public boolean night, heat, flight, markers, strong, sealed, chute;
+    /** Seconds of invisibility, 0 none, -1 for as long as you like. */
+    public int cloak;
+    /** Hearts come back: 0 no, 1, 2. */
+    public int regen;
+    /** Shares: faster on foot, less from blasts. Metres round the wearer in which hostile drones lose their electronics. */
+    public float speed, blast, jam;
+    /** 0 made by hand, 1 army, 2 elite, 3 secret, 4 exclusive. */
+    public final int rank;
+    public final int color;
+    public Item item;
+
+    private Gear(String key, boolean helmet, int points, int rank, int color) { this.key = key; this.helmet = helmet; this.points = points; this.rank = rank; this.color = color; ALL.put(id(), this); }
+    public String id() { return "suit_" + (helmet ? "h_" : "") + key; }
+
+    private static Gear suit(String k, int p, int rank, int color) { return new Gear(k, false, p, rank, color); }
+    private static Gear helm(String k, int p, int rank, int color) { return new Gear(k, true, p, rank, color); }
+    private Gear n() { night = true; return this; }
+    private Gear nt() { night = heat = true; return this; }
+    private Gear cloak(int s) { cloak = s; return this; }
+    private Gear regen(int r) { regen = r; return this; }
+    private Gear speed(double v) { speed = (float) v; return this; }
+    private Gear blast(double v) { blast = (float) v; return this; }
+    private Gear jam(double v) { jam = (float) v; return this; }
+    private Gear fly() { flight = true; return this; }
+    private Gear marks() { markers = true; return this; }
+    private Gear strong() { strong = true; return this; }
+    private Gear sealed() { sealed = true; return this; }
+    private Gear chute() { chute = true; return this; }
+
+    public static final Gear
+            CLOTH = suit("cloth", 8, 0, 0xC9B27C), LEATHER = suit("leather", 12, 0, 0xC98A4E), IRON = suit("iron", 18, 0, 0xC8CCD0), STEEL = suit("steel", 24, 0, 0x8FD0FF).speed(.05),
+            TANKER = suit("tanker", 32, 1, 0xFF9A30).blast(.15), ASSAULT = suit("assault", 32, 1, 0x7CFF70).speed(.15), REB = suit("reb", 30, 1, 0x46F0C0).nt().jam(26),
+            DELTA1 = suit("delta1", 25, 1, 0xC8B070).n().speed(.05), DELTA2 = suit("delta2", 35, 1, 0xC8B070).blast(.10), OPS1 = suit("ops1", 30, 1, 0x4FD2FF).n(),
+            OPS3 = suit("ops3", 42, 2, 0x82FF78).nt().cloak(15), REAPER = suit("reaper", 40, 2, 0xFF3A28).nt().regen(1), GOST_GOLD = suit("gost_gold", 45, 2, 0xFFC454).nt().cloak(10),
+            MONOLITH = suit("monolith", 50, 3, 0x78EBFF).cloak(-1).regen(2).fly(), GOST_BLACK = suit("gost_black", 50, 3, 0xECF4FF).cloak(30).fly(),
+            REDFOREST = suit("redforest", 40, 4, 0xE08A48).n().regen(1).speed(.10).marks(), POLYN = suit("polyn", 38, 4, 0x8FE3A0).nt().cloak(45).speed(.20), CHERENKOV = suit("cherenkov", 44, 4, 0x58B8FF).nt().regen(1).sealed(),
+            SARCOPHAGUS = suit("sarcophagus", 55, 4, 0xFF9A2E).nt().blast(.50).strong(), OBELISK = suit("obelisk", 60, 4, 0xC070FF).nt().cloak(-1).regen(2).fly().strong().sealed().blast(.35).marks();
+    public static final Gear
+            H_KASKA = helm("kaska", 2, 0, 0x9AA878), H_STEEL = helm("steel", 4, 0, 0x8FD0FF), H_PILOT = helm("pilot", 3, 1, 0x70FFB0).chute(), H_TANKER = helm("tanker", 5, 1, 0xFF9A30).n(), H_ASSAULT = helm("assault", 6, 1, 0x7CFF70).nt(),
+            H_REB = helm("reb", 5, 1, 0x46F0C0).nt().jam(14), H_OPS3 = helm("ops3", 6, 2, 0x82FF78).nt(), H_REAPER = helm("reaper", 8, 2, 0xFF3A28).nt().marks(), H_GOST_GOLD = helm("gost_gold", 8, 2, 0xFFC454).nt(),
+            H_MONOLITH = helm("monolith", 10, 3, 0x78EBFF).nt().cloak(-1).fly(), H_GOST_BLACK = helm("gost_black", 10, 3, 0xECF4FF).cloak(30), H_REAPER_RIP = helm("reaper_rip", 12, 3, 0xFF2A18).nt().cloak(-1).fly().marks().regen(1),
+            H_REDFOREST = helm("redforest", 8, 4, 0xE08A48).n().marks(), H_POLYN = helm("polyn", 7, 4, 0x8FE3A0).nt(), H_CHERENKOV = helm("cherenkov", 9, 4, 0x58B8FF).nt().sealed(), H_SARCOPHAGUS = helm("sarcophagus", 12, 4, 0xFF9A2E).nt(),
+            H_OBELISK = helm("obelisk", 14, 4, 0xC070FF).nt().cloak(-1).fly().marks();
+
+    public static Gear of(ItemStack s) { return s.getItem() instanceof GearItem i ? i.gear : null; }
+    public static Gear suit(LivingEntity p) { return of(p.getItemBySlot(EquipmentSlot.CHEST)); }
+    public static Gear helm(LivingEntity p) { return of(p.getItemBySlot(EquipmentSlot.HEAD)); }
+
+    private interface Has { boolean has(Gear g); }
+    private static boolean any(LivingEntity p, Has h) { Gear a = suit(p), b = helm(p); return a != null && h.has(a) || b != null && h.has(b); }
+    public static int points(LivingEntity p) { Gear a = suit(p), h = helm(p); return (a == null ? 0 : a.points) + (h == null ? 0 : h.points); }
+    /** The game stops counting armour at thirty points; everything above that is a plain cut of the damage. Fifty points take away half, all of the Obelisk three quarters. */
+    public static float through(LivingEntity p, boolean blast) {
+        Gear a = suit(p); int n = points(p);
+        return (n <= 10 ? 1 : Math.max(.24f, 1 - (n - 10) * .0125f)) * (blast && a != null ? 1 - a.blast : 1);
+    }
+    public static boolean vision(LivingEntity p) { return any(p, g -> g.night); }
+    public static boolean heat(LivingEntity p) { return any(p, g -> g.heat); }
+    public static boolean flies(LivingEntity p) { return any(p, g -> g.flight); }
+    public static boolean marks(LivingEntity p) { return any(p, g -> g.markers); }
+    public static boolean sealed(LivingEntity p) { return any(p, g -> g.sealed); }
+    public static boolean chute(LivingEntity p) { return any(p, g -> g.chute); }
+    public static float jam(LivingEntity p) { Gear a = suit(p), h = helm(p); return (a == null ? 0 : a.jam) + (h == null ? 0 : h.jam); }
+    /** Seconds of invisibility this one can switch on. */
+    public static int cloak(LivingEntity p) { Gear a = suit(p), h = helm(p); int x = a == null ? 0 : a.cloak, y = h == null ? 0 : h.cloak; return x < 0 || y < 0 ? -1 : Math.max(x, y); }
+}

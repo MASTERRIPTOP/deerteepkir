@@ -132,12 +132,48 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
             int i = n.charAt(2) - '0', k = Integer.parseInt(n.substring(4));
             return k < shown[i] - (int) Math.ceil(shown[i] * s.load[i] / (double) s.max[i]);
         }
+        if (n.startsWith("pilot_") || n.equals("cab")) return CabinMesh.of(key) != null;            // real people and real instruments instead
         if (key.equals("a10") && (n.equals("wheel_l") || n.equals("wheel_r"))) return false;      // they stick out of the pods even when up
         return s.v[GEAR] < 0.03f && (n.startsWith("gear_") || n.startsWith("wheel"));
     }
 
+    /** The Ruslan has more of everything: ten legs, sixteen moving surfaces, a nose that opens and a tail that does too. */
+    private boolean ruslan(PoseStack ps, ObjMesh m, ObjMesh.Part p, String n, MeshState s) {
+        float[] v = s.v;
+        float side = n.endsWith("l") ? 1f : -1f, up = smooth(1.15f * (1f - v[GEAR]) - 0.05f), doors = smooth(v[GEAR] * 4f), dump = v[DUMP];
+        boolean parked = v[STRUT_L] > 0.01f || v[STRUT_R] > 0.01f;
+        float bow = parked ? v[BAY] : 0, tail = parked ? 0 : smooth(v[BAY]), lift = smooth(bow * 1.9f), fold = smooth(bow * 1.9f - 0.9f);
+        String k = n.endsWith("_l") || n.endsWith("_r") ? n.substring(0, n.length() - 2) : n;
+        switch (k) {
+            case "visor" -> turn(ps, p, 90f * lift);
+            case "rampf1" -> turn(ps, p, -88f + 73.3f * fold);
+            case "rampf2" -> { turn(ps, m.get("rampf1"), -88f + 73.3f * fold); turn(ps, p, 176f * (1 - fold)); }
+            case "rampr" -> turn(ps, p, -33f + 40f * tail);
+            case "petal" -> turn(ps, p, -side * 75f * tail);
+            case "flap1", "flap2" -> turn(ps, p, 32f * v[FLAPS] * (1 - 0.5f * dump));
+            case "ail" -> turn(ps, p, side * 20f * v[AIL] + 8f * v[FLAPS]);
+            case "spl0", "spl1", "spl2", "spl3" -> turn(ps, p, -48f * dump - 14f * Math.max(0, -side * v[AIL]));
+            case "elev" -> turn(ps, p, -24f * v[ELEV]);
+            case "fan0", "fan1", "fan2", "fan3" -> about(ps, p, 0, 0, 1, s.ageInTicks * (6f + 47f * v[N1]) * (v[N1] > 0.01f ? 1 : 0));
+            case "rev0", "rev1", "rev2", "rev3" -> ps.translate(0, 0, parked ? 0.85f * smooth(dump) : 0);
+            case "door_nl", "door_nr" -> ps.translate(0, 0.42f * doors, 0);
+            case "door_ml", "door_mr" -> ps.translate(0, 0.26f * doors, 0);
+            default -> {
+                boolean wheel = n.startsWith("wheel_");
+                if (!wheel && !n.startsWith("gear_")) return false;
+                String leg = n.substring(n.indexOf('_') + 1);
+                ObjMesh.Part g = m.get("gear_" + leg);
+                squat(ps, leg.charAt(0) == 'n' ? "nose" : leg.endsWith("l") ? "l" : "r", v, wheel ? 1f : 0.5f);
+                if (g != null) turn(ps, g, 90f * up);
+                if (wheel) turn(ps, p, -s.wheelSpin);
+            }
+        }
+        return true;
+    }
+
     /** Pose one part. Positive angles about a hinge put the trailing edge DOWN. */
     private void move(PoseStack ps, ObjMesh m, ObjMesh.Part p, String n, MeshState s) {
+        if (key.equals("an124") && ruslan(ps, m, p, n, s)) return;
         float[] v = s.v;
         float side = n.endsWith("_l") ? 1f : -1f;                 // + on the left wing
         float gear = v[GEAR], up = smooth(1.15f * (1f - gear) - 0.05f), doors = smooth(gear * 4f);

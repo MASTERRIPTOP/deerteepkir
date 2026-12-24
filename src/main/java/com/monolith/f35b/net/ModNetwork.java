@@ -602,7 +602,23 @@ public final class ModNetwork {
         });
     }
 
+    /** A key of the armour. */
+    public record SuitAct(int what) implements CustomPacketPayload {
+        public static final Type<SuitAct> TYPE = new Type<>(MonolithF35B.id("suit_act"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SuitAct> CODEC = StreamCodec.of((b, p) -> b.writeVarInt(p.what), b -> new SuitAct(b.readVarInt()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+    /** The cloak: on and how long it lasts (-1 for ever), or off and how long it rests. */
+    public record SuitState(boolean on, int ticks) implements CustomPacketPayload {
+        public static final Type<SuitState> TYPE = new Type<>(MonolithF35B.id("suit_state"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SuitState> CODEC = StreamCodec.of((b, p) -> { b.writeBoolean(p.on); b.writeInt(p.ticks); }, b -> new SuitState(b.readBoolean(), b.readInt()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     public static void registerCommon() {
+        PayloadTypeRegistry.playC2S().register(SuitAct.TYPE, SuitAct.CODEC);
+        PayloadTypeRegistry.playS2C().register(SuitState.TYPE, SuitState.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(SuitAct.TYPE, (p, ctx) -> com.monolith.f35b.suit.Gears.act(ctx.player(), p.what()));
         registerTank();
         registerPickup();
         PayloadTypeRegistry.playC2S().register(JetState.TYPE, JetState.CODEC);

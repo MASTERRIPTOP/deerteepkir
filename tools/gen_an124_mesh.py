@@ -140,12 +140,13 @@ def windows(Z,Y,ax,X):
     for a,b,z0,z1 in ((.05,.74,4.52,5.62),(.83,1.52,4.56,5.74)): d=np.minimum(d,np.maximum.reduce([a-ax,ax-b,z0-Z,Z-z1]))
     for z0,z1 in ((5.55,6.30),(6.42,7.30),(7.42,8.15)): d=np.minimum(d,np.maximum.reduce([1.58-ax,z0-Z,Z-z1,lo-Y,Y-hi_]))
     return d
+HOLE=(255,0,255)
 def painter(g,k,X,Y,Z,ax_,Ny,U,V,px):
     r=np.random.default_rng(int(abs(g["G"]).sum()*1000)%2**31); grain=r.normal(0,1,X.shape)[...,None]; pt_=g["part"]; sd=np.where(X>0,-1,1)
     if k in("skin","wing","fin"):
         e=np.clip(wave(X*.25,Y*.25,Z*.25,0,8,.8)*.5+.5,0,1)[...,None]; c=WHITE*(1-.05*e); side=np.abs(Ny)<.85
         if k=="wing": c=np.where((Ny<0)[...,None],LOW*1.05,np.array((186,191,194.)))*(1-.05*e)
-        ln=np.zeros(X.shape,bool)
+        ln=np.zeros(X.shape,bool); hole=np.zeros(X.shape,bool)
         if k=="skin":
             c=np.where((Y<3.55)[...,None],LOW*(1-.06*e),c); band=np.interp(Z,[0,8,46,60],[4.05,3.95,3.95,8.2]); d=Y-band; m=(ax_>.05)&(Z<62)
             c=np.where(((d>-.40)&(d<.30)&m)[...,None],BLUE,c); c=np.where(((d>.42)&(d<.58)&m)[...,None],YEL,c)
@@ -153,7 +154,7 @@ def painter(g,k,X,Y,Z,ax_,Ny,U,V,px):
             for y in (2.6,5.6,7.4,8.8): ln|=(np.abs(Y-y)<px)&side
             if pt_ in("body","visor"):
                 ok=(ax_>1.0)&(ax_<4.2)&(np.abs(Ny)<.75); c=stamp(c,(sd*(Z-16.6)+4.6)/9.2,(7.45-Y)/1.55,ok&(Z>11.5)&(Z<21.6),MONO,(30,62,120)); c=stamp(c,(sd*(Z-49.0)+2.2)/4.4,(7.7-Y)/.72,ok&(Z>46.6)&(Z<51.4),REG,(40,48,58))
-                w=windows(Z,Y,ax_,X); q=(Z>4.3)&(Z<8.3)&(Y>7.0)&(pt_=="body"); c=np.where((q&(w<.05))[...,None],np.array((70,76,82.)),c); c=np.where((q&(w<0))[...,None],np.array((26,40,52.))*(1+.9*np.clip((Y-7.4)/1.2,0,1))[...,None],c)
+                w=windows(Z,Y,ax_,X); q=(Z>4.3)&(Z<8.3)&(Y>7.0)&(pt_=="body"); c=np.where((q&(w<.05))[...,None],np.array((70,76,82.)),c); hole=q&(w<0)
                 for z in np.arange(23.5,45,1.9): c=np.where((ok&(np.hypot(Z-z,Y-8.35)<.17))[...,None],np.array((34,46,56.)),c); c=np.where((ok&(np.abs(np.hypot(Z-z,Y-8.35)-.21)<.035))[...,None],c*.7,c)
                 for z,y0,y1 in ((10.4,4.6,6.5),(47.2,5.2,7.0)): q=rrect(Z,Y,z-.48,z+.48,y0,y1,.18); c=np.where((ok&(np.abs(q)<.035))[...,None],c*.55,c)
                 if pt_=="visor": c=np.where((np.hypot(Y-4.2,X)<1.15)[...,None]&(Z<1.3)[...,None],np.array((66,70,74.)),c)
@@ -165,7 +166,7 @@ def painter(g,k,X,Y,Z,ax_,Ny,U,V,px):
         if k=="fin":
             h=Y-9; c=np.where((h>3.0)[...,None],BLUE*(1-.04*e),c); c=np.where((np.abs(h-2.75)<.18)[...,None],YEL,c); c=star(c,Z-64.4,Y-16.2,ax_<2,1.25,(232,184,46),(232,236,240)) if pt_=="body" or pt_=="rudder" else c
             for y in np.arange(11,21,2.1): ln|=np.abs(Y-y)<px
-        c=np.where(ln[...,None],c*.80,c); return c*(1+.020*wave(X,Y,Z,12,24,1.4))[...,None]+grain*1.1
+        c=np.where(ln[...,None],c*.80,c); return np.where(hole[...,None],np.array(HOLE,float),c*(1+.020*wave(X,Y,Z,12,24,1.4))[...,None]+grain*1.1)
     if k=="fan":
         P0=PARTS[pt_]["pivot"]; a=np.arctan2(Y-P0[1],X-P0[0]); q=np.hypot(Y-P0[1],X-P0[0]); b=((a/(2*math.pi)*33+q*.9)%1); return (np.array((62,66,70.))*(.45+.95*b)[...,None])*(1-.3*(q<.45))[...,None]+grain
     if k=="inner":
@@ -173,4 +174,9 @@ def painter(g,k,X,Y,Z,ax_,Ny,U,V,px):
     if k=="floor":
         c=np.array(FLT["floor"],float)*(1+.06*wave(X,Y,Z,2,12,3))[...,None]; q=(np.abs(X)%.8<.03)|(Z%1.0<.02); c=np.where(q[...,None],c*.75,c); return np.where((np.abs(ax_-2.95)<.06)[...,None],np.array(YEL),c)+grain
     return plain(k,g,X,Y,Z,U,V,wave,grain,1,FLT)
-if __name__=="__main__": M.finish("an124",painter,96)
+if __name__=="__main__":
+    import shrink
+    keep=shrink.save
+    def clear(im,out):
+        a=np.array(im); m=(a[...,0]==255)&(a[...,1]==0)&(a[...,2]==255); print("clear texels",m.sum()); a[m]=(30,40,48,0); keep(Image.fromarray(a),out)
+    shrink.save=clear; M.finish("an124",painter,96)
