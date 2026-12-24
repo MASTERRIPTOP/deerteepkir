@@ -40,6 +40,13 @@ public final class JetKind {
         return s;
     }
 
+    private static V3[] c17() {
+        V3[] s = new V3[26];
+        s[0] = v(-0.75, 1.55, -19.30); s[1] = v(0.75, 1.55, -19.30);
+        for (int i = 0; i < 24; i++) s[2 + i] = v(i % 2 == 0 ? -2.30 : 2.30, -1.83, -12.6 + (i / 2) * 0.85);
+        return s;
+    }
+
     private static V3[] an124() {
         V3[] s = new V3[24];
         s[0] = v(-0.72, 3.42, -25.85); s[1] = v(0.72, 3.42, -25.85);
@@ -55,6 +62,7 @@ public final class JetKind {
         new JetKind("su25", Airframe.SU25, 2.35, 14, 4.6, v(1.9, 1.6, 5), ATTACK, null, JetArms.SU25, v(0, 0.98, -4.05));
         new JetKind("tu160", Airframe.TU160, 4.70, 24, 9, v(4.2, 2.2, 22), HEAVY, null, JetArms.TU160, v(-0.55, 1.03, -22.45), v(0.55, 1.03, -22.45), v(-0.55, 1.03, -21.05), v(0.55, 1.03, -21.05));
         new JetKind("il76", Airframe.IL76, 4.40, 22, 8, v(2.6, 2.7, 18), HEAVY, Hold.IL76, JetArms.IL76, il76());
+        new JetKind("c17", Airframe.C17, 4.90, 23, 9, v(3.4, 3.4, 20), HEAVY, Hold.C17, JetArms.C17, c17());
         new JetKind("an124", Airframe.AN124, 4.70, 24, 10, v(3.8, 4.4, 26), HEAVY, Hold.AN124, JetArms.AN124, an124());
         new JetKind("fantom", Airframe.FANTOM, 2.05, 13, 4.4, v(2.1, 1.6, 6), LIFT, null, JetArms.FANTOM, v(0, 0.84, -5.50));
     }

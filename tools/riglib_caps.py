@@ -6,3 +6,4 @@ CAPS["dome"]=[(-.56+.28*i,3.06-.28*j,.72) for j in range(4) for i in range(5)]
 # twelve 300 mm tubes of the Smerch: four across, three high; four canisters of the Patriot
 CAPS["smerch"]=[((i%4-1.5)*.40,2.86-.40*(i//4),-3.05) for i in range(12)]
 CAPS["patriot"]=[((-.53,.53)[i%2],3.62-1.02*(i//2),-1.75) for i in range(4)]
+CAPS["iskander"]=[(-.53,2.30,-2.10),(.53,2.30,-2.10)]

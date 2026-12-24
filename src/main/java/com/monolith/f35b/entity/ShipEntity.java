@@ -91,7 +91,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput n) {
+    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1));
         damage = n.getDoubleOr("damage", 0);
         for (int i = 0; i < spec().arms.length; i++) ammo[i] = n.getIntOr("ammo" + i, spec().arms[i].max());
         st.yaw = n.getDoubleOr("yaw", 0); st.depth = n.getDoubleOr("depth", 0); guard = n.getBooleanOr("guard", true);
@@ -100,7 +100,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput o) {
+    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left());
         o.putDouble("damage", damage); o.putDouble("yaw", st.yaw); o.putDouble("depth", st.depth); o.putBoolean("guard", guard);
         for (int i = 0; i < spec().arms.length; i++) o.putInt("ammo" + i, ammo[i]);
     }
@@ -212,6 +212,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     }
 
     public void simulate() {
+        if (solid().fuel.empty()) { in.engineOn = false; in.throttle = 0; }
         st.pos = new V3(getX(), getY(), getZ());
         int n = spec().lever ? 4 : 8;
         for (int i = 0; i < n; i++) Ship.step(st, in, 0.05 / n, this);

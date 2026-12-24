@@ -435,6 +435,7 @@ public class MonolithF35B implements ModInitializer {
         Jam.init();
         com.monolith.f35b.entity.RopeEntity.init();
         com.monolith.f35b.suit.Gears.init();
+        com.monolith.f35b.oil.Oil.init();
         com.monolith.f35b.entity.Workshop.load();
         com.monolith.f35b.physics.Hull.load();
         net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(SOLDIER, SoldierEntity.attributes());
@@ -450,7 +451,7 @@ public class MonolithF35B implements ModInitializer {
             return l;
         });
         tab("arsenal_rockets", "itemGroup.monolith_f35b.rockets", () -> S400_ITEM, () -> {
-            var l = new java.util.ArrayList<>(java.util.List.of(HIMARS_ITEM, RIG_ITEMS.get("smerch"), TOPOL_ITEM, TOS_ITEM, S400_ITEM, RIG_ITEMS.get("patriot"), PANTSIR_ITEM, GEPARD_ITEM, DOME_ITEM, RIG_ITEMS.get("klyatva"), KRASUKHA_ITEM, FUCHS_ITEM, BUKOVEL_ITEM));
+            var l = new java.util.ArrayList<>(java.util.List.of(HIMARS_ITEM, RIG_ITEMS.get("smerch"), RIG_ITEMS.get("iskander"), TOPOL_ITEM, TOS_ITEM, S400_ITEM, RIG_ITEMS.get("patriot"), PANTSIR_ITEM, GEPARD_ITEM, DOME_ITEM, RIG_ITEMS.get("klyatva"), KRASUKHA_ITEM, FUCHS_ITEM, BUKOVEL_ITEM));
             l.addAll(java.util.List.of(NEMESIS_ITEM, JAVELIN_ITEM, JAVELIN_MISSILE, IGLA_ITEM, IGLA_MISSILE, EWGUN_ITEM));
             return l;
         });
@@ -458,7 +459,7 @@ public class MonolithF35B implements ModInitializer {
         tab("arsenal_armor", "itemGroup.monolith_f35b.armor", () -> com.monolith.f35b.suit.Gear.SARCOPHAGUS.item, com.monolith.f35b.suit.Gears::items);
         tab("arsenal_support", "itemGroup.monolith_f35b.support", () -> ANGEL_ITEM, () -> {
             var l = new java.util.ArrayList<>(java.util.List.of(FACTORY_ITEM));
-            l.addAll(PARTS); l.addAll(java.util.List.of(ANGEL_ITEM, V9_ITEM, SHAKAL_ITEM, SHERSHEN_ITEM));
+            l.addAll(PARTS); l.addAll(com.monolith.f35b.oil.Oil.all()); l.addAll(java.util.List.of(ANGEL_ITEM, V9_ITEM, SHAKAL_ITEM, SHERSHEN_ITEM));
             l.addAll(CONVOY_ITEMS); l.addAll(DRONE_ITEMS.values()); l.addAll(java.util.List.of(TERMINAL_ITEM, GARRISON_ITEM, ROPE_ITEM));
             return l;
         });
@@ -477,7 +478,7 @@ public class MonolithF35B implements ModInitializer {
         l.addAll(java.util.List.of(M2A3_ITEM, RASKOL_ITEM, CENTURION_ITEM, JAGDTIGER_ITEM, FV4005_ITEM, SPRUT_ITEM, PRIGOVOR_ITEM, HIMARS_ITEM, TOPOL_ITEM, TOS_ITEM, PANTSIR_ITEM, S400_ITEM, GEPARD_ITEM, DOME_ITEM,
                 KRASUKHA_ITEM, FUCHS_ITEM, BUKOVEL_ITEM, V9_ITEM, SHAKAL_ITEM, SHERSHEN_ITEM));
         l.addAll(JET_ITEMS.values()); l.addAll(HELI_ITEMS.values()); l.addAll(IFV_ITEMS.values()); l.addAll(RIG_ITEMS.values()); l.addAll(SHIP_ITEMS.values()); l.add(ANGEL_ITEM);
-        l.addAll(CONVOY_ITEMS); l.addAll(DRONE_ITEMS.values());
+        l.addAll(CONVOY_ITEMS); l.addAll(DRONE_ITEMS.values()); l.add(com.monolith.f35b.oil.Oil.of("pumpjack")); l.add(com.monolith.f35b.oil.Oil.of("refinery"));
         l.addAll(java.util.List.of(TERMINAL_ITEM, NEMESIS_ITEM, GARRISON_ITEM, JAVELIN_ITEM, JAVELIN_MISSILE, IGLA_ITEM, IGLA_MISSILE, EWGUN_ITEM, ROPE_ITEM));
         return l;
     }

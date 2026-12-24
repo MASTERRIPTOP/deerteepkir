@@ -62,7 +62,9 @@ public final class Solid implements TankModel.Ground {
     /** Hardest scrape of the hull in the last tick, m/s. */
     public double knock;
 
-    public Solid(Heavy h) { this.h = h; e = h.self(); glide = new InterpolationHandler(e, 2); }
+    /** What is left in the tank. */
+    public final com.monolith.f35b.oil.Fuel fuel;
+    public Solid(Heavy h) { this.h = h; e = h.self(); fuel = new com.monolith.f35b.oil.Fuel(e); glide = new InterpolationHandler(e, 2); }
 
     /** Everything heavy in this world. */
     static java.util.List<Heavy> all(Level l) { Map<Integer, Heavy> m = WORLD.get(l); return m == null ? java.util.List.of() : new java.util.ArrayList<>(m.values()); }
@@ -76,6 +78,7 @@ public final class Solid implements TankModel.Ground {
         boolean client = l.isClientSide(), mine = h.here();
         r.shape = h.hullShape();
         idle++; ropeAge++; lashAge++;
+        if (!client) fuel.tick();
         if (calm > 0) calm--;
         if (bumped > 0) bumped--;
         if (client) { if (mine) glide.cancel(); else glide.interpolate(); }
@@ -226,7 +229,7 @@ public final class Solid implements TankModel.Ground {
     }
 
     /** Water in the engine. */
-    public boolean stalled() { return h.rigid().flood > 0.5; }
+    public boolean stalled() { return h.rigid().flood > 0.5 || fuel.empty(); }
 
     // ------------------------------------------------------------------ travelling in somebody's hold
     private LashEntity lash;

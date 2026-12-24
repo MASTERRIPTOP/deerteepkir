@@ -23,6 +23,10 @@ public final class Rig {
         /** Rounds in the belts, tough hide (1 = a truck), how far it guards. */
         public int belt = 1400;
         public double hide = 1, watch = 170;
+        /** Kilometres on a full tank; speed off the road, m/s, 0 when it does not care; big missiles instead of rockets. */
+        public int range = 600;
+        public double dirt;
+        public boolean heavy;
         /** Gun muzzles with the guns level, null when there are none; length of a launch tube. */
         public V3[] muzzles;
         public double tube = 3.2;
@@ -130,8 +134,16 @@ public final class Rig {
             new double[]{-2.17, -1.315, -0.46, 0.395, 1.25, 2.105}, new double[6], true,
             72, 1100e3, 3.45, 3.5, 1.86, 3.6, 0, 5, new double[]{0.25, 2.72, 0.10, 170, 130, -6, 88},
             new V3(-0.32, 3.10, -0.35), new V3(0, 6.8, 0), new V3(-0.32, 3.10, -0.35), true, new V3[0], 9);
-    public static final Spec[] BONUS = {SMERCH, PATRIOT, KLYATVA};
+    /** 9P78-1, the Iskander: two missiles under roof doors, 42 tonnes, 70 km/h on a road and 40 off it, a thousand kilometres on one filling, a crew of three. */
+    public static final Spec ISKANDER = new Spec("iskander", 42000, 13, 1.55, 1.16, 0.66,
+            new double[]{-4.60, -2.40, 1.50, 3.70}, new double[]{1, 0.70, 0, 0}, false,
+            70, 368e3, 6.45, 6.45, 1.52, 3.2, 32, 7.0, new double[]{0, 1.90, 5.75, 0, 10, 0, 90},
+            new V3(-0.80, 2.62, -5.20), new V3(0, 7.6, 0), new V3(-0.80, 3.60, -5.30), false, new V3[]{new V3(-0.53, 2.30, -2.10), new V3(0.53, 2.30, -2.10)}, 40);
+    public static final Spec[] BONUS = {SMERCH, PATRIOT, KLYATVA, ISKANDER};
     static {
+        ISKANDER.erects = ISKANDER.salvo = ISKANDER.heavy = true; ISKANDER.tube = 7.28; ISKANDER.range = 1000; ISKANDER.dirt = 40 / 3.6; ISKANDER.jackZ = new double[]{-3.40, 5.05}; ISKANDER.jackX = 1.12; ISKANDER.exhaust = new V3(1.18, 3.4, -3.45);
+        ISKANDER.mates = new V3[]{new V3(0, 2.62, -5.20), new V3(0.80, 2.62, -5.20)};
+        ISKANDER.ramX = new double[]{-0.53, 0.53}; ISKANDER.ramFoot = new V3(0, 1.50, 1.6); ISKANDER.ramHead = new V3(0, 1.72, 3.6); ISKANDER.ramLen = 1.9; ISKANDER.ramN = 3;
         S400.far = DOME.guards = true; GEPARD.belt = 640; GEPARD.hide = TOS.hide = 2;
         SMERCH.erects = SMERCH.salvo = true; SMERCH.tube = 7.5; SMERCH.jackZ = new double[]{5.62}; SMERCH.jackX = 0.98; SMERCH.exhaust = new V3(1.28, 3.1, -3.75); SMERCH.mates = new V3[]{new V3(0.80, 2.62, -5.20)};
         SMERCH.ramX = new double[]{-0.42, 0.42}; SMERCH.ramFoot = new V3(0, 1.45, 2.75); SMERCH.ramHead = new V3(0, 1.84, 1.25); SMERCH.ramLen = 1.55; SMERCH.ramN = 3;
@@ -161,6 +173,8 @@ public final class Rig {
         /** Hydraulic legs down, container cap open: 0..1. */
         public double jack, lid;
         public int gear;
+        /** Off the road. */
+        public boolean rough;
         public final double[] wheel = new double[16];     // left/right of each axle, + is up
         public boolean aligned;
         public double forwardSpeed() { return vel.dot(q.forward()); }
@@ -188,7 +202,7 @@ public final class Rig {
         if (s.shift > 0) s.shift -= dt;
         boolean opposing = drive * v < -0.05 && speed > 0.4;
         if (drive != 0 && !opposing && !c.brake) {
-            double top = drive > 0 ? k.vMax : k.vRev;
+            double top = drive > 0 ? s.rough && k.dirt > 0 ? k.dirt : k.vMax : k.vRev;
             pull = drive * Math.min(0.6 * k.mass * G, k.power / Math.max(speed, 1.5)) * (s.shift > 0 ? 0.2 : 1) * clamp((top - speed) / 1.0, 0, 1);
         }
         boolean pivoting = k.tracked && drive == 0 && !c.brake && turn != 0;

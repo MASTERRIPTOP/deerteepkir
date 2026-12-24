@@ -65,9 +65,10 @@ public final class RigHud implements HudElement {
         int x = 8, y = h - 74;
         g.fill(x - 4, y - 4, x + 134, y + 50, BACK);
         text(g, x, y, t("speed", Math.round(Math.abs(t.st.forwardSpeed()) * 3.6)), GREEN);
+        if (t.spec.dirt > 0) text(g, x, y - 16, t(t.st.rough ? "road_dirt" : "road_hard"), t.st.rough ? AMBER : DIM);
         int hp = (int) Math.max(0, Math.round(100 * (1 - t.damage)));
         text(g, x + 80, y, Component.literal(hp + "%"), hp > 55 ? GREEN : hp > 25 ? AMBER : RED);
-        text(g, x, y + 12, gepard ? t(oath ? "belt57" : "belt35", t.rounds()) : t(topol ? "oreshnik" : salvo ? "rockets300" : t.spec == Rig.PATRIOT ? "pac3" : far ? "sam400" : dome ? "tamir" : pantsir ? "sam" : "thermo", t.ammo), gepard ? t.rounds() > 0 ? GREEN : AMBER : t.ammo > 0 ? GREEN : AMBER);
+        text(g, x, y + 12, gepard ? t(oath ? "belt57" : "belt35", t.rounds()) : t(topol ? "oreshnik" : t.spec.heavy ? "iskander" : salvo ? "rockets300" : t.spec == Rig.PATRIOT ? "pac3" : far ? "sam400" : dome ? "tamir" : pantsir ? "sam" : "thermo", t.ammo), gepard ? t.rounds() > 0 ? GREEN : AMBER : t.ammo > 0 ? GREEN : AMBER);
         if (topol) {
             text(g, x, y + 24, t("erector", (int) Math.round(Math.toDegrees(t.st.el))), t.st.aligned ? GREEN : DIM);
             text(g, x, y + 36, t("map_key", KeyBinds.VTOL.getTranslatedKeyMessage()), DIM);

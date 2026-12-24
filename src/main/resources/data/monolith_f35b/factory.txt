@@ -1,12 +1,20 @@
 # What the assembly shop makes: item, tab, seconds, what goes in. x2 makes two. Names without a colon are parts of this mod.
 # parts
 part_steel parts 3 minecraft:iron_ingot=3 minecraft:coal=1
-part_alloy parts 3 minecraft:iron_ingot=2 minecraft:copper_ingot=2 minecraft:glass=1
-part_engine parts 8 minecraft:iron_ingot=8 minecraft:copper_ingot=4 minecraft:piston=2
+part_alloy parts 3 aluminium_ingot=2 titanium_ingot=1 minecraft:copper_ingot=1
+part_engine parts 8 minecraft:iron_ingot=6 aluminium_ingot=2 minecraft:copper_ingot=4 minecraft:piston=2
 part_board parts 4 minecraft:redstone=4 minecraft:copper_ingot=2 minecraft:gold_ingot=1
-part_gun parts 6 minecraft:iron_ingot=8 minecraft:diamond=1
-part_rocket parts 4 minecraft:iron_ingot=2 minecraft:gunpowder=4 minecraft:coal=1
+part_gun parts 6 minecraft:iron_ingot=6 tungsten_ingot=2
+part_rocket parts 4 aluminium_ingot=2 minecraft:gunpowder=4 minecraft:coal=1
 # tanks
+# worlds that were explored before the ores came: the metals can be had from clay, sand and slate, only dearer
+aluminium_ingot parts 4 minecraft:clay_ball=6 minecraft:coal=1
+titanium_ingot parts 6 minecraft:sand=12 minecraft:iron_ingot=1 minecraft:coal=2
+tungsten_ingot parts 8 minecraft:cobbled_deepslate=24 minecraft:coal=3
+can_empty parts 2 x4 minecraft:iron_ingot=3
+oil_probe parts 6 part_board=1 minecraft:iron_ingot=3
+pumpjack parts 24 part_steel=8 part_engine=1
+refinery parts 34 part_steel=12 part_engine=1 part_board=2
 t34 tanks 24 part_steel=14 part_engine=1 part_board=1 part_gun=1
 tiger2 tanks 34 part_steel=26 part_engine=1 part_board=1 part_gun=1
 leopard1 tanks 28 part_steel=16 part_engine=2 part_board=2 part_gun=1
@@ -43,6 +51,7 @@ malka guns 40 part_steel=24 part_engine=2 part_board=3 part_gun=5
 himars guns 36 part_steel=10 part_engine=2 part_board=8 part_rocket=8
 smerch guns 38 part_steel=12 part_engine=2 part_board=5 part_rocket=14
 tos guns 38 part_steel=22 part_engine=2 part_board=4 part_rocket=14
+iskander guns 56 part_steel=20 part_engine=2 part_board=14 part_rocket=16
 topol guns 90 part_steel=30 part_engine=4 part_board=20 part_rocket=30 minecraft:nether_star=1
 klyatva guns 80 part_steel=28 part_engine=4 part_board=20 part_rocket=26 minecraft:netherite_ingot=2
 s400 guns 50 part_steel=16 part_engine=3 part_board=18 part_rocket=12
@@ -66,6 +75,7 @@ a10 jets 42 part_alloy=16 part_steel=8 part_engine=3 part_board=6 part_gun=3 par
 b2 jets 80 part_alloy=48 part_engine=6 part_board=26 part_rocket=12 minecraft:netherite_ingot=1
 tu160 jets 90 part_alloy=60 part_engine=8 part_board=22 part_rocket=16 minecraft:netherite_ingot=1
 il76 jets 80 part_alloy=60 part_engine=8 part_board=10
+c17 jets 84 part_alloy=66 part_engine=8 part_board=14
 fantom jets 80 part_alloy=36 part_engine=6 part_board=26 part_rocket=8 minecraft:netherite_ingot=2
 an124 jets 90 part_alloy=80 part_engine=10 part_board=14
 an225 jets 90 part_alloy=100 part_engine=14 part_board=16

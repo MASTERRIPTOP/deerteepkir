@@ -238,6 +238,19 @@ public final class Airframe {
             .gear(new V3(15.00, 0, 3.93), new V3(-1.05, -2.30, 3.93), new V3(-1.05, 2.30, 3.93), 0.65, 3.30).gearK(8.2)
             .mounts(new V3(0, 0, 0), V3.ZERO, V3.ZERO, V3.ZERO)
             .build();
+    /** C-17. Twice the thrust like the other big ones; blown flaps, so it lands slowly and stops quickly. */
+    public static final Airframe C17 = new Builder("C-17A")
+            .mass(128000, 55000).wing(353.0, 51.75, 7.70).inertia(8.0e6, 1.05e7, 1.75e7)
+            .engine(1500000, 1500000, 1.0e-5, 1.0e-5)
+            .limits(2.6, -1.0, 15.0, 20.0)
+            .drag(0.0300, 0.046, 0.0140, 0.0080, 0.0)
+            .lift(0.36, 5.3, 18.0, 1.45)
+            .pitch(0.004, -0.045, 0.48, -8.2)
+            .roll(0.032, -0.50, -0.045, 40.0)
+            .yaw(0.040, -0.17, 0.070, -0.002, -0.50)
+            .gear(new V3(18.00, 0, 4.44), new V3(-1.65, -3.62, 4.44), new V3(-1.65, 3.62, 4.44), 0.64, 3.40).gearK(11.6)
+            .mounts(new V3(0, 0, 0), V3.ZERO, V3.ZERO, V3.ZERO)
+            .build();
     /** An-124. Half the real fuel, twice the thrust: a runway of 700 m is enough. Slow and heavy on the controls, but it never argues. */
     public static final Airframe AN124 = new Builder("An-124 Ruslan")
             .mass(205000, 90000).wing(628.0, 73.30, 9.50).inertia(1.9e7, 2.3e7, 4.0e7)

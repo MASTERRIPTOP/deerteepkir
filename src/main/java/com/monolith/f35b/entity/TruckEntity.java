@@ -79,7 +79,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy {
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput n) {
+    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1));
         damage = n.getDoubleOr("damage", 0);
         kind = n.getIntOr("kind", 0) == 1 ? 1 : 0;
         ammo = n.getIntOr("ammo", POD[kind]);
@@ -88,7 +88,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy {
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput o) {
+    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left());
         o.putDouble("damage", damage);
         o.putInt("kind", kind);
         o.putInt("ammo", ammo);

@@ -14,8 +14,10 @@ for l in open(A+"/meshes/"+KEY+".obj"):
     elif q[0]=="vt":T.append(list(map(float,q[1:])))
     elif q[0]=="vn":N.append(list(map(float,q[1:])))
     elif q[0]=="g":g=q[1];F.setdefault(g,[])
-    elif q[0]=="f":F[g].append([int(k.split("/")[0])-1 for k in q[1:]])
-V,T,N=map(np.array,(V,T,N))
+    elif q[0]=="f":F[g].append([tuple(int(i)-1 for i in k.split("/")) for k in q[1:]])
+V,T,N=map(np.array,(V,T,N)); IX={}
+for g in F: F[g]=[[IX.setdefault(k,len(IX)) for k in f] for f in F[g]]          # one index for place, picture and normal
+K_=np.array(list(IX)); V,T,N=V[K_[:,0]],T[K_[:,1]],N[K_[:,2]]
 CHAIN={"nozzle2":("nozzle1",),"nozzle3":("nozzle1","nozzle2"),"flame":("nozzle1","nozzle2","nozzle3")}
 def rod(ax,d):
     a=np.array(ax);c,s=math.cos(math.radians(d)),math.sin(math.radians(d));K=np.array([[0,-a[2],a[1]],[a[2],0,-a[0]],[-a[1],a[0],0]]);return np.eye(3)+s*K+(1-c)*K@K

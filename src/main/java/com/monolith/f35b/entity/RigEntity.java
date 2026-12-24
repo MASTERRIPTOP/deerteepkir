@@ -115,7 +115,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput n) {
+    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1));
         damage = n.getDoubleOr("damage", 0);
         ammo = Math.min(spec.rounds, n.getIntOr("ammo", spec.rounds));
         belt = n.getIntOr("belt", full());
@@ -127,7 +127,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput o) {
+    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left());
         o.putDouble("damage", damage);
         o.putInt("belt", belt);
         o.putString("mine", mine);
@@ -253,6 +253,10 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         Arrays.fill(known, false);
         Solid g = solid.begin(this::groundAt);
         if (solid.stalled()) { in.engineOn = false; in.drive = in.turn = 0; }                    // water in the engine
+        if (spec.dirt > 0 && tickCount % 5 == 0) {
+            BlockState b = level().getBlockState(BlockPos.containing(getX(), getY() - spec.cg - 0.4, getZ()));
+            if (!b.isAir()) st.rough = b.is(BlockTags.DIRT) || b.is(BlockTags.SAND) || b.is(BlockTags.SNOW) || b.is(net.minecraft.world.level.block.Blocks.FARMLAND) || b.is(net.minecraft.world.level.block.Blocks.CLAY);
+        }
         in.free = solid.roped() && getControllingPassenger() == null;                             // on a rope, out of gear
         if (in.free) in.brake = false;
         for (int i = 0; i < 4; i++) { Rig.step(spec, st, in, 0.0125, g); solid.step(0.0125, i); }
@@ -427,19 +431,19 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         if (orders.isEmpty() || gap > 0) return;
         if (ammo <= 0 || !raised() || Jam.on(this)) { orders.clear(); return; }
         int[] a = orders.poll();
-        double x = a[0] + 0.5 + random.nextGaussian() * 5, z = a[1] + 0.5 + random.nextGaussian() * 5, d = Math.hypot(x - getX(), z - getZ());
-        ShellEntity.climb(sl, this, ordered, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), ShellEntity.GMLRS);
-        Strikes.schedule(sl, this, x, z, 0, 3.0 + d / 420);
-        ammo--; shots++; gap = 11;
+        double x = a[0] + 0.5 + random.nextGaussian() * (spec.heavy ? 1.5 : 5), z = a[1] + 0.5 + random.nextGaussian() * (spec.heavy ? 1.5 : 5), d = Math.hypot(x - getX(), z - getZ());
+        ShellEntity.climb(sl, this, ordered, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), spec.heavy ? ShellEntity.ATACMS : ShellEntity.GMLRS);
+        Strikes.schedule(sl, this, x, z, spec.heavy ? 1 : 0, 3.0 + d / 420);
+        ammo--; shots++; gap = spec.heavy ? 60 : 11;
         if (ammo == 0) { reload = spec.reload; orders.clear(); }
     }
     @Override public int mapMin() { return 180; }
-    @Override public int mapMax() { return spec.salvo ? 5000 : 0; }
+    @Override public int mapMax() { return spec.heavy ? 10000 : spec.salvo ? 5000 : 0; }
     @Override public int mapRounds() { return ammo; }
     @Override public boolean mapReady() { return spec.salvo && raised() && reload <= 0; }
     @Override public double mapReload() { return reload; }
     @Override public V3 mapNose() { return Rig.dir(spec, st); }
-    @Override public String mapAmmo() { return "w_smerch"; }
+    @Override public String mapAmmo() { return spec.heavy ? "w_iskander" : "w_smerch"; }
     @Override public void mapFire(Player by, int[] xz) {
         if (!mapReady() || by != getControllingPassenger()) return;
         orders.clear(); ordered = by;

@@ -51,7 +51,7 @@ public final class PhysClient {
         Solid s = h.solid(); Rigid r = h.rigid();
         int w = g.guiWidth(), y = g.guiHeight() / 2 + 34;
         if (s.tipped > 0.6) { Component m = TankHud.t("tipped", mc.options.keyJump.getTranslatedKeyMessage()); int tw = mc.font.width(m); g.fill(w / 2 - tw / 2 - 6, y - 5, w / 2 + tw / 2 + 6, y + 13, 0xB0100406); TankHud.text(g, w / 2 - tw / 2, y, m, TankHud.RED); }
-        else if (s.stalled()) mid(g, mc, y, TankHud.t("drowned"), TankHud.RED);
+        else if (s.stalled() && r.flood > 0.5) mid(g, mc, y, TankHud.t("drowned"), TankHud.RED);
         else if (r.flood > 0.04 && r.wet > 0.02) mid(g, mc, y, TankHud.t("flood", Math.round(r.flood * 100)), TankHud.AMBER);
         int x = w - 8;
         if (s.roped()) { Component m = TankHud.t("rope", KeyBinds.UNHOOK.getTranslatedKeyMessage()); TankHud.text(g, x - mc.font.width(m), 34, m, TankHud.AMBER); }

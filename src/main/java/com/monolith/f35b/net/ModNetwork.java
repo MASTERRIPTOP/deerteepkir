@@ -275,6 +275,26 @@ public final class ModNetwork {
 
     /** The terminal: an order from {@link com.monolith.f35b.entity.Fleet} for some drones, with a route when it needs one. */
     /** The use key on a machine: which one, and where the player looks. */
+    /** The plan of an autopilot, whichever way it is handed over. */
+    public record AutoPlan(int id, int mode, int leg, int stage, int height, float cx, float cz, int[] points) implements CustomPacketPayload {
+        public static final Type<AutoPlan> TYPE = new Type<>(MonolithF35B.id("auto_plan"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, AutoPlan> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarInt(p.id); b.writeByte(p.mode); b.writeByte(p.leg); b.writeByte(p.stage); b.writeVarInt(p.height); b.writeFloat(p.cx); b.writeFloat(p.cz); b.writeVarIntArray(p.points); },
+                b -> new AutoPlan(b.readVarInt(), b.readByte(), b.readByte(), b.readByte(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readVarIntArray(128)));
+        @Override public Type<AutoPlan> type() { return TYPE; }
+    }
+    /** How full the tank is, a share of one. */
+    public record FuelState(int id, float left) implements CustomPacketPayload {
+        public static final Type<FuelState> TYPE = new Type<>(MonolithF35B.id("fuel"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, FuelState> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.id); b.writeFloat(p.left); }, b -> new FuelState(b.readVarInt(), b.readFloat()));
+        @Override public Type<FuelState> type() { return TYPE; }
+    }
+    /** A button of the refinery. */
+    public record PlantAsk(int id, int what) implements CustomPacketPayload {
+        public static final Type<PlantAsk> TYPE = new Type<>(MonolithF35B.id("plant_ask"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, PlantAsk> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.id); b.writeByte(p.what); }, b -> new PlantAsk(b.readVarInt(), b.readByte()));
+        @Override public Type<PlantAsk> type() { return TYPE; }
+    }
     public record HullUse(int entity, float x, float y, float z) implements CustomPacketPayload {
         public static final Type<HullUse> TYPE = new Type<>(MonolithF35B.id("hull_use"));
         public static final StreamCodec<RegistryFriendlyByteBuf, HullUse> CODEC = StreamCodec.of(
@@ -500,6 +520,9 @@ public final class ModNetwork {
         PayloadTypeRegistry.playC2S().register(TruckOrder.TYPE, TruckOrder.CODEC);
         PayloadTypeRegistry.playS2C().register(FleetPicture.TYPE, FleetPicture.CODEC);
         PayloadTypeRegistry.playS2C().register(FactoryPicture.TYPE, FactoryPicture.CODEC);
+        PayloadTypeRegistry.playC2S().register(AutoPlan.TYPE, AutoPlan.CODEC);
+        PayloadTypeRegistry.playS2C().register(AutoPlan.TYPE, AutoPlan.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(AutoPlan.TYPE, (p, ctx) -> { if (ctx.player().level().getEntity(p.id()) instanceof AircraftEntity jet && jet.getControllingPassenger() == ctx.player()) jet.plan(p); });
         PayloadTypeRegistry.playC2S().register(HullUse.TYPE, HullUse.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(HullUse.TYPE, (p, ctx) -> com.monolith.f35b.entity.Doors.use(ctx.player(), p.entity(), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z())));
         PayloadTypeRegistry.playC2S().register(FactoryAsk.TYPE, FactoryAsk.CODEC);

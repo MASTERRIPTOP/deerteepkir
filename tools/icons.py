@@ -10,8 +10,8 @@ if KEY in("mi24","ah64","rah66"):
     import preview_single as T; T.rotors(40)
 if KEY=="himars":
     import preview_truck as T; T.build(-40,48)
-if KEY in("topol","pantsir","tos","s400","gepard","dome"):
-    import preview_rig as T; T.build(**{"topol":dict(el=38,jack=1),"pantsir":dict(az=35,el=30,radar=60),"tos":dict(az=20,el=30),"s400":dict(el=52,jack=1,radar=60),"gepard":dict(az=25,el=30,radar=50),"dome":dict(az=0,el=50,radar=60)}[KEY])
+if KEY in("topol","pantsir","tos","s400","gepard","dome","iskander"):
+    import preview_rig as T; T.build(**{"iskander":dict(el=62,jack=1),"topol":dict(el=38,jack=1),"pantsir":dict(az=35,el=30,radar=60),"tos":dict(az=20,el=30),"s400":dict(el=52,jack=1,radar=60),"gepard":dict(az=25,el=30,radar=50),"dome":dict(az=0,el=50,radar=60)}[KEY])
 if KEY in("palianytsia","bober","lucas","geran2","lancet","switchblade","harop","tb2","mq9"):
     import preview_uav as PU; PU.hang(); [PU.PM.F.pop(k,None) for k in("ramp","booster")]
 if KEY in("liutyi","kosa","lis","tu141","quad","agro","orlan"):
@@ -19,6 +19,7 @@ if KEY in("liutyi","kosa","lis","tu141","quad","agro","orlan"):
 if KEY in("v9","shakal","shershen"):
     import preview_pickup as T; T.build(20,*{"shakal":(-25,14),"shershen":(-20,18)}.get(KEY,()))
 if KEY=="an124": [F.pop(k,None) for k in ("rampf1","rampf2","pilot_l","pilot_r")]
+if KEY=="pumpjack": F.pop("pitman",None)
 import convoy
 if KEY in convoy.F:
     import preview_convoy as T; T.PM.F.pop("whip",None); T.build(20,-20,8)

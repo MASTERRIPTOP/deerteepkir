@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "monolith_f35b:titanium_ore",
+    "monolith_f35b:deepslate_titanium_ore",
+    "monolith_f35b:tungsten_ore",
+    "monolith_f35b:deepslate_tungsten_ore"
+  ]
+}

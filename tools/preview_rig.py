@@ -9,6 +9,7 @@ SPEC={"topol":dict(ax=(-7.55,-5.35,-3.15,-.95,1.25,3.45,5.65,7.85),R=.80,tx=1.36
  "dome":dict(ax=(-3.95,-2.05,1.95,3.40),R=.62,tx=1.03,turn=(1,.72,0,0),table=(0,1.5,2.35),hinge=(0,1.95,3.45)),
  "krasukha":dict(ax=(-3.95,-2.05,1.95,3.40),R=.62,tx=1.03,turn=(1,.72,0,0),table=(0,1.7,2.35),hinge=(0,3.20,2.35)),
  "fuchs":dict(ax=(-2.32,-.57,1.48),R=.63,tx=1.285,turn=(1,.60,0),table=(0,0,0),hinge=(0,2.4,1.05)),
+ "iskander":dict(ax=(-4.60,-2.40,1.50,3.70),R=.66,tx=1.16,turn=(1,.70,0,0),table=(0,0,0),hinge=(0,1.90,5.75)),
  "tos":dict(ax=(),R=0,tx=0,turn=(),table=(0,1.40,-.10),hinge=(0,1.95,1.75))}
 S0=(PM.V,PM.N,PM.T,copy.deepcopy(PM.F))
 def build(az=0.,el=0.,steer=0.,jack=0.,lid=0.,missile=None,radar=0.,caps=24):
@@ -31,11 +32,16 @@ def build(az=0.,el=0.,steer=0.,jack=0.,lid=0.,missile=None,radar=0.,caps=24):
             for sg in(-1,1): put("jack",lambda v,z=z,sg=sg:v+np.array((sg*.86,.22-.58*jack,z)),I)
         if missile is None: put("missile",lambda v:L(v+np.array((0,3.02,6.4))),Ra@Re)
         else: R=rod((1,0,0),90); put("missile",lambda v:v@R.T+np.array((0,missile,10.05)),R)
+    if KEY=="iskander":
+        for z in(-3.40,5.05):
+            for sg in(-1,1): put("jack",lambda v,z=z,sg=sg:v+np.array((sg*1.12,.22-.58*jack,z)),I)
+        for g in list(PM.F):
+            if g[:5]=="roof_": i=np.unique(np.array(PM.F[g])); p=np.array(PM.meta[g]["pivot"]); R=rod((0,0,1),(110 if g[5]=="l" else -110)*jack); V0[i]=(V0[i]-p)@R.T+p; N0[i]=N0[i]@R.T
     if KEY=="s400":
         for z in(-3.62,5.45):
             for sg in(-1,1): put("jack",lambda v,z=z,sg=sg:v+np.array((sg*1.02,.22-.58*jack,z)),I)
     if "ram0" in inst:
-        xs,a,b,l,n=((0,),(1.45,.9),(1.90,3.3),2.5,3) if KEY=="s400" else ((0,),(1.62,2.0),(1.95,5.3),3.3,3) if KEY=="topol" else ((-.45,.45),(1.62,-.35),(1.80,1.0),1.25,2)
+        xs,a,b,l,n=((-.53,.53),(1.50,1.6),(1.72,3.6),1.9,3) if KEY=="iskander" else ((0,),(1.45,.9),(1.90,3.3),2.5,3) if KEY=="s400" else ((0,),(1.62,2.0),(1.95,5.3),3.3,3) if KEY=="topol" else ((-.45,.45),(1.62,-.35),(1.80,1.0),1.25,2)
         for x in xs:
             p=np.array((x,*a));d=L(np.array((x,*b)))-top(p);m=np.linalg.norm(d);u=Ra.T@(d/m);R=Ra@rod((1,0,0),math.degrees(math.atan2(-u[1],u[2])))
             for k in range(n): o=top(p)+d/m*max(0,(m-l)*k/(n-1)); put("ram%d"%k,lambda v,o=o:v@R.T+o,R)
@@ -48,10 +54,15 @@ if KEY in("tos","gepard"):
     import preview_tank_gear as TG
     _b=build
     def build(**k): _b(**k); TG.instance(PM)
-if KEY in("pantsir","tos","s400","dome"):
+if KEY in("pantsir","tos","s400","dome","iskander"):
     import importlib; PM.CAPS=importlib.import_module("riglib_caps").CAPS[KEY]
 if __name__=="__main__":
     o=sys.argv[1]
+    if KEY=="iskander":
+        for z in(-3.40,5.05):
+            for sg in(-1,1): put("jack",lambda v,z=z,sg=sg:v+np.array((sg*1.12,.22-.58*jack,z)),I)
+        for g in list(PM.F):
+            if g[:5]=="roof_": i=np.unique(np.array(PM.F[g])); p=np.array(PM.meta[g]["pivot"]); R=rod((0,0,1),(110 if g[5]=="l" else -110)*jack); V0[i]=(V0[i]-p)@R.T+p; N0[i]=N0[i]@R.T
     if KEY=="s400":
         build(); A=[view(-140,14,1200,620),view(90,0,1200,360),view(40,12,1200,620)]; build(el=90,jack=1,radar=40); A+=[view(-140,8,600,900),view(35,8,600,900)]
         sheet(o,[[A[0]],[A[1]],[A[2]],[A[3],A[4]]],1200)

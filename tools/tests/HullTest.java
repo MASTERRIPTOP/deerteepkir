@@ -25,6 +25,7 @@ public class HullTest {
         double D=Math.PI/180;
         // up the ramp of each transport, to the far end of the hold and back out
         hold("il76",new double[]{0,20},new double[]{0,-8},.42/.42,Map.of("ramp",42.,"cargoDoor_l",105.,"cargoDoor_r",105.),2.14);
+        hold("c17",new double[]{0,20},new double[]{0,-10},1,Map.of("ramp",24.,"aftDoor",35.),1.85);
         hold("an124",new double[]{0,-41},new double[]{0,8},1,Map.of("visor",90.,"rampf1",-14.7,"rampr",-33.,"petal_l",0.,"petal_r",0.),2.05);
         hold("mi26",new double[]{0,10},new double[]{0,-3},1,Map.of("ramp",.72/D,"cargoDoor_l",-2.6,"cargoDoor_r",-2.6),.82);
         hold("zubr",new double[]{0,-40},new double[]{0,18},1,Map.of("ramp",-2.426/D),3.22);

@@ -21,6 +21,8 @@ public record Hold(double half, double floor, double head, V3[] berth, double ed
 
     /** Two tanks one behind the other. */
     public static final Hold IL76 = new Hold(1.86, -2.26, 3.4, new V3[]{new V3(0, 0, -5.4), new V3(0, 0, 4.9)}, 10.0, 14.6, true);
+    /** Two tanks one behind the other and room to walk round them. */
+    public static final Hold C17 = new Hold(2.70, -3.05, 4.1, new V3[]{new V3(0, 0, -8.6), new V3(0, 0, 1.7)}, 7.4, 13.2, true);
     /** Four tanks one behind the other, in through the nose. */
     public static final Hold AN124 = new Hold(3.1, -2.65, 4.3, new V3[]{new V3(0, 0, 8.3), new V3(0, 0, -1.0), new V3(0, 0, -10.3), new V3(0, 0, -19.6)}, -24.65, -32.4, true, 27.5);
     /** Three lanes, three rows. */

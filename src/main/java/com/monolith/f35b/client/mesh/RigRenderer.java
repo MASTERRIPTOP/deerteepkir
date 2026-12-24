@@ -110,6 +110,7 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
                 case "tlamps" -> table(ps, v);
                 case "mast0", "mast1", "mast2" -> ps.translate(0f, 0.72f * smooth(s.mast) * (n.charAt(4) - '0' + 1), 0f);
                 case "head" -> { ps.translate(0f, 2.16f * smooth(s.mast), 0f); table(ps, v); }
+                case "roof_l", "roof_r" -> about(ps, p.pivot.x, p.pivot.y, p.pivot.z, 0, 0, 1, (n.endsWith("l") ? 1.92f : -1.92f) * smooth(Math.max(v[JACK], v[EL] > 0.01f ? 1 : 0)));
                 case "lid" -> { mount(ps, v); about(ps, p.pivot.x, p.pivot.y, p.pivot.z, 1, 0, 0, -2.0f * smooth(v[LID])); }
                 default -> { }
             }

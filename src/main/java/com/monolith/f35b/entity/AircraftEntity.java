@@ -1,5 +1,6 @@
 package com.monolith.f35b.entity;
 
+import com.monolith.f35b.net.ModNetwork;
 import com.monolith.f35b.physics.Airframe;
 import com.monolith.f35b.physics.Controls;
 import com.monolith.f35b.physics.FlightModel;
@@ -75,6 +76,29 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         @Override public double surfaceY(double x, double z) { return terrainHeight(x, z); }
         @Override public double grip(double x, double z) { return solid.grip(x, z); }
     };
+    /** What the autopilot sees: far ahead there may be no country yet. */
+    private final FlightModel.Ground chart = (x, z) -> level().hasChunk((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4) ? level().getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z)) : -1e9;
+    /** Runs on the side that flies the aircraft; the other one keeps the plan, see {@link #plan}. */
+    public final com.monolith.f35b.physics.AutoFlight auto = new com.monolith.f35b.physics.AutoFlight();
+    /** Whatever lifts itself on a fan has enough to do. */
+    public boolean canAuto() { return !airframe().hasLiftSystem(); }
+    public void autoStep() { auto.step(airframe(), st, ctl, chart, 0.05); }
+    public ModNetwork.AutoPlan plan() {
+        int[] p = new int[auto.points.size() * 2];
+        for (int i = 0; i < p.length; i++) p[i] = (int) Math.floor(auto.points.get(i / 2)[i % 2]);
+        return new ModNetwork.AutoPlan(getId(), auto.mode, auto.leg, auto.stage(), (int) auto.height, (float) auto.cx, (float) auto.cz, p);
+    }
+    public void plan(ModNetwork.AutoPlan p) {
+        auto.points.clear();
+        for (int i = 0; i + 1 < p.points().length && i < 128; i += 2) auto.points.add(new double[]{p.points()[i] + 0.5, p.points()[i + 1] + 0.5});
+        auto.height = Math.max(30, Math.min(600, p.height()));
+        if (p.mode() <= 0 || p.mode() > 3 || !canAuto()) { auto.off(); return; }
+        auto.resume(p.mode(), Math.max(0, Math.min(p.leg(), Math.max(0, auto.points.size() - 1))), p.stage(), st);
+        double l = Math.hypot(p.cx(), p.cz());
+        if (l > 0.5 && Double.isFinite(l)) { auto.cx = p.cx() / l; auto.cz = p.cz() / l; }
+    }
+    private Player flownBy;
+
     /** Close enough to the ground for a wing to touch it. */
     boolean low;
 
@@ -126,6 +150,15 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         st.q = new Quat(in.getDoubleOr("qx", 0), in.getDoubleOr("qy", 0),
                         in.getDoubleOr("qz", 0), in.getDoubleOr("qw", 1)).normalize();
         st.pos = new V3(getX(), getY(), getZ());
+        try {
+            String[] w = in.getStringOr("auto", "").split(" ");
+            if (w.length >= 5) {
+                int[] p = new int[(w.length - 5) / 2 * 2];
+                for (int i = 0; i < p.length; i++) p[i] = Integer.parseInt(w[5 + i]);
+                st.vel = new V3(in.getDoubleOr("vx", 0), in.getDoubleOr("vy", 0), in.getDoubleOr("vz", 0)); st.engine = in.getDoubleOr("engine", 0); st.n1 = st.engine * 0.6;
+                plan(new ModNetwork.AutoPlan(0, Integer.parseInt(w[0]), Integer.parseInt(w[1]), 0, Integer.parseInt(w[2]), Float.parseFloat(w[3]), Float.parseFloat(w[4]), p));
+            }
+        } catch (NumberFormatException ignored) { }
     }
 
     @Override
@@ -133,6 +166,12 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         out.putDouble("fuel", st.fuel);
         out.putDouble("damage", st.damage);
         out.putDouble("gear", st.gear);
+        if (auto.on()) {
+            StringBuilder b = new StringBuilder(auto.mode + " " + auto.leg + " " + (int) auto.height + " " + auto.cx + " " + auto.cz);
+            for (double[] p : auto.points) b.append(' ').append((int) Math.floor(p[0])).append(' ').append((int) Math.floor(p[1]));
+            out.putString("auto", b.toString());
+            out.putDouble("vx", st.vel.x); out.putDouble("vy", st.vel.y); out.putDouble("vz", st.vel.z); out.putDouble("engine", st.engine);
+        }
         for (int i = 0; i < 3; i++) out.putInt("ammo" + i, ammo[i]);
         out.putDouble("qx", st.q.x); out.putDouble("qy", st.q.y);
         out.putDouble("qz", st.q.z); out.putDouble("qw", st.q.w);
@@ -210,7 +249,8 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     public void letPilotOut(Player p, boolean eject) {
         if (getFirstPassenger() != p) return;
         // the long press always works, so nobody can be trapped in a wreck or under water
-        if (!eject && (!st.onGround || getDeltaMovement().length() > 0.15)) return;
+        boolean walks = auto.on() && !st.onGround && this instanceof Holder c && c.hold() != null;      // the machine flies itself: stretch your legs
+        if (!eject && !walks && (!st.onGround || getDeltaMovement().length() > 0.15)) return;
         exitAllowed = true;
         canopyHold = 50;
         p.stopRiding();
@@ -258,7 +298,18 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
             }
             else readSynced();
         } else {
-            if (getControllingPassenger() == null) {
+            Player hand = getControllingPassenger() instanceof Player q ? q : null;
+            if (hand != flownBy) {                                                // the new man in the seat finds the autopilot as it is
+                flownBy = hand;
+                if (hand instanceof net.minecraft.server.level.ServerPlayer sp && auto.on()) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(sp, plan());
+            }
+            if (getControllingPassenger() == null && auto.on()) {                 // nobody at the controls, and nobody needed
+                tickBoarding();
+                vis[GUNFIRE] = 0;
+                ctl.baysOpen = rampAsked != null && rampAsked && this instanceof Holder c && c.hold() != null;
+                autoStep();
+                simulate(0.05);
+            } else if (getControllingPassenger() == null) {
                 tickBoarding();
                 ctl.throttle = 0; ctl.afterburner = false; ctl.brake = true; ctl.engineOn = false;
                 ctl.pitch = ctl.roll = ctl.yaw = ctl.climb = 0; ctl.gearUp = false; ctl.stovlLever = 0;

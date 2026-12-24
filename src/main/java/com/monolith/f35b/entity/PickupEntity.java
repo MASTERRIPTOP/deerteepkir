@@ -101,7 +101,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     protected void defineSynchedData(SynchedEntityData.Builder b) { for (int i = 0; i < COUNT; i++) b.define(SYNC[i], i == QW ? 1f : i >= SEAT ? -1f : 0f); b.define(WORK, 0); }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput n) {
+    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1));
         vis[DAMAGE] = (float) n.getDoubleOr("damage", 0);
         vis[AMMO] = n.getIntOr("ammo", spec.belt);
         vis[SPARE] = n.getIntOr("spare", spec.spare);
@@ -112,7 +112,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput o) {
+    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left());
         o.putDouble("damage", vis[DAMAGE]);
         o.putInt("ammo", (int) vis[AMMO]);
         o.putInt("spare", (int) vis[SPARE]);

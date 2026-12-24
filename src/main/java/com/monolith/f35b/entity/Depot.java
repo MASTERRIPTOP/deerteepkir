@@ -19,6 +19,7 @@ final class Depot {
 
     /** Hands up a load of ammunition and fuel; true if any was taken. */
     static boolean supply(Entity e) {
+        if (e instanceof Heavy h && !(e instanceof AircraftEntity) && h.solid().fuel.left() < 0.98 && com.monolith.f35b.oil.Fuel.kind(e) != 0) h.solid().fuel.set(h.solid().fuel.left() + 0.05);
         if (e instanceof PickupEntity p) {
             if (p.vis[PickupEntity.SPARE] >= p.spec.spare) return false;
             p.vis[PickupEntity.SPARE] = (int) Math.min(p.spec.spare, p.vis[PickupEntity.SPARE] + Math.max(1, p.spec.spare / 20f));

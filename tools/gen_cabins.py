@@ -362,6 +362,8 @@ def wide8(key,E,ops,doors=("door_l","door_r"),mate=True):
         for x in (-.80,.80): c.box("body",(x,1.55,-4.02),(.34,.30,.05),"olive",bev=.012)
     rig2(key,E,1.42,-6.07,-3.97,1.23,3.06,2.22,-5.55,-4.35,True,ops,"oliver","olive",(V(.80,2.62,E[2]),) if mate else (),ex,doors=doors,zf=-5.80)
 @cab
+def iskander(): wide8("iskander",V(-.80,2.62,-5.20),((-.14,.0,.21,.21,"txt"),(.18,.0,.28,.215,"map"),(.51,.0,.28,.215,"cam"),(.84,.0,.28,.215,"txt")))
+@cab
 def smerch(): wide8("smerch",V(-.80,2.62,-5.20),((-.14,.0,.21,.21,"txt"),(.18,.0,.28,.215,"map"),(.51,.0,.28,.215,"cam"),(.84,.0,.28,.215,"txt")))
 @cab
 def angel(): wide8("angel",V(-.80,2.62,-5.12),((-.14,.0,.21,.21,"txt"),(.18,.0,.28,.215,"cam"),(.51,.0,.28,.215,"map"),(.84,.0,.28,.215,"eng")),doors=("door_fl","door_fr"))
@@ -448,6 +450,12 @@ def il76():
     W=lerp([(-19.6,.16),(-19.1,.84),(-18.5,1.28),(-17.8,1.50),(-17.0,1.50),(-16.5,1.40)]); deck("il76",V(-.62,5.80,-17.75),1.40,-16.55,True,"yoke",ywall=5.22,more=more,prisms=[dict(poly=outline(W,-19.5,-16.56,12,.03),y0=4.67,y1=7.2,only=("body","spine"))])
 @cab
 def an124(): deck("an124",V(-.72,8.12,-25.85),1.72,-24.75,True,"yoke",ywall=7.45)
+@cab
+def c17():
+    def more(c,p,l):                                        # troop seats along the walls of the hold
+        for i in range(24):
+            sg=-1 if i%2==0 else 1; e=V(sg*2.30,3.07,-12.6+(i//2)*.85); crew(c,e,"truck",yaw=-sg*math.pi/2,scale=.9)
+    W=lerp([(-21.6,.34),(-21.2,1.18),(-20.5,1.66),(-19.5,1.92),(-18.4,1.86),(-17.3,1.45)]); deck("c17",V(-.75,6.45,-19.3),1.82,-17.9,False,"stick",ywall=5.86,more=more,prisms=[dict(poly=outline(W,-21.5,-17.95,12,.03),y0=5.35,y1=7.9,only=("body","spine"))])
 @cab
 def mi26(): deck("mi26",V(-.66,3.62,-8.72),1.62,-7.35,True,"heli",ywall=3.10,prisms=panes("mi26",("windows@glass",)))
 def shell(c,n,cy,h,mat,low,e=.42,cz=.0,rows=7,rim=.018):

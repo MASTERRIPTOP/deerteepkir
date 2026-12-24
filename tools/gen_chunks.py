@@ -22,12 +22,12 @@ def bounds(key):
 TANK = {'t90m': 48, 'sprut': 18, 'fv4005': 50, 'raskol': 62, 'm2a3': 30, 'centurion': 95, 'jagdtiger': 75, 'prigovor': 56}
 TANK.update({k: v['mass'] for k, v in fleet.K.items()}); TANK['btr4'] = 22
 STAY = {'hull', 'road', 'roller', 'idler', 'sprocket', 'link', 'hullhatch', 'ramp', 'fort', 'beam', 'cutglow', 'bolt', 'charge', 'glow', 'empglow', 'cells', 'thigh', 'shin', 'foot', 'slamps', 'hlamps', 'wheel', 'rdoor_l', 'rdoor_r', 'spade'}
-RIG = {'himars': 15, 'pantsir': 30, 'tos': 46, 's400': 44, 'gepard': 47.5, 'dome': 27, 'krasukha': 32, 'fuchs': 19, 'topol': 100, 'smerch': 43, 'patriot': 38, 'klyatva': 56}
+RIG = {'himars': 15, 'pantsir': 30, 'tos': 46, 's400': 44, 'gepard': 47.5, 'dome': 27, 'krasukha': 32, 'fuchs': 19, 'topol': 100, 'smerch': 43, 'iskander': 42, 'patriot': 38, 'klyatva': 56}
 CAR = {'angel': 24, 'v9': 2.35, 'shakal': 2.05, 'shershen': 2.25}
 import re
 for a, m in re.findall(r'new Spec\("(\w+)"\)\.body\((\d+)', open(R + '/java/com/monolith/f35b/physics/Convoy.java'.replace('/java', '/../java')).read()): CAR[a] = int(m) / 1000
 HELI = {'ka52': 9.8, 'mi24': 11.2, 'ah64': 8, 'rah66': 4.7, 'ec665': 6.1, 'grom': 9.4, 'mi26': 40}
-JET = {'f35b': 18, 'su57': 24, 'su47': 22, 'a10': 15, 'b2': 90, 'f22': 26, 'j20': 26, 'rafale': 13, 'typhoon': 14, 'su25': 13, 'tu160': 130, 'il76': 110, 'an124': 240, 'fantom': 22}
+JET = {'f35b': 18, 'su57': 24, 'su47': 22, 'a10': 15, 'b2': 90, 'f22': 26, 'j20': 26, 'rafale': 13, 'typhoon': 14, 'su25': 13, 'tu160': 130, 'il76': 110, 'c17': 165, 'an124': 240, 'fantom': 22}
 
 out = {}
 def chunk(key, b, name, parts, mass, n=1):
@@ -43,9 +43,9 @@ for k, t in TANK.items():
 for k, t in RIG.items():
     b = bounds(k)
     top = [p for p in ('table', 'pod', 'radar', 'cage', 'track', 'head', 'lid', 'tlamps', 'clamps') if p in b]
-    if k in ('himars', 'pantsir', 'tos', 's400', 'gepard', 'dome', 'krasukha', 'smerch', 'patriot', 'klyatva'):
+    if k in ('himars', 'pantsir', 'tos', 's400', 'gepard', 'dome', 'krasukha', 'smerch', 'iskander', 'patriot', 'klyatva'):
         if k in ('himars', 'pantsir', 'dome', 'krasukha', 's400'): top = [p for p in top if p != 'cage' or b[p][2] > 0]
-        if k in ('s400', 'smerch', 'patriot'): top = ['pod', 'cage']
+        if k in ('s400', 'smerch', 'iskander', 'patriot'): top = ['pod', 'cage']
         chunk(k, b, 'table', top, t * 170)
     if k == 'topol': chunk(k, b, 'pod', ['pod', 'lid'], 16000)
     chunk(k, b, 'wheel', ['wheel'], 160, 3); chunk(k, b, 'road', ['road'], 160, 3)

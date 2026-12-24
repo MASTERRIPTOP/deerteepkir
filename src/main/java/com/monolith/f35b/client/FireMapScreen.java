@@ -44,6 +44,8 @@ public class FireMapScreen extends Screen {
         default void height(int h) { }
         default int others() { return 0; }
         default Component swapText() { return Component.translatable("hud.monolith_f35b.swap"); }
+        /** An autopilot asks: fly the points, or land on the last of them. */
+        default boolean plane() { return false; }
         /** Words on the two fire buttons. */
         default String oneKey() { return "fire_one"; }
         default String allKey() { return "fire_all"; }
@@ -92,7 +94,7 @@ public class FireMapScreen extends Screen {
         one = button(board.oneKey(), x, top + size - 42, w, b -> { board.fire(false); onClose(); });
         all = button(board.allKey(), x, top + size - 20, w, b -> { board.fire(true); onClose(); });
         one.visible = !board.single() || board.chain();
-        if (board.chain()) one.setMessage(Component.translatable("hud.monolith_f35b.drone_swarm", board.others() + 1));
+        if (board.chain() && !board.plane()) one.setMessage(Component.translatable("hud.monolith_f35b.drone_swarm", board.others() + 1));
         pod.visible = !board.single() || board.chain();
         pod.setMessage(board.swapText());
         if (board.single()) all.setMessage(Component.translatable("hud.monolith_f35b." + board.fireKey()));
@@ -120,7 +122,7 @@ public class FireMapScreen extends Screen {
         if (board.vehicle() == null) { onClose(); return; }
         if (++tick % 20 == 0) { look(); paint(); }
         one.active = all.active = board.ready();
-        if (board.chain()) { int n = board.others(); one.active = n > 0 && !board.targets().isEmpty(); if (tick % 10 == 0) one.setMessage(Component.translatable("hud.monolith_f35b.drone_swarm", n + 1)); }
+        if (board.chain() && !board.plane()) { int n = board.others(); one.active = n > 0 && !board.targets().isEmpty(); if (tick % 10 == 0) one.setMessage(Component.translatable("hud.monolith_f35b.drone_swarm", n + 1)); }
         pod.active = !board.launching();
     }
 

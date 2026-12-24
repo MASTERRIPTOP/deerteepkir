@@ -83,14 +83,14 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput n) {
+    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1));
         damage = n.getDoubleOr("damage", 0); missiles = n.getIntOr("missiles", MAX_MISSILES); shells = n.getIntOr("shells", MAX_SHELLS);
         face(n.getDoubleOr("yaw", 0));
         st.pos = new V3(getX(), getY(), getZ());
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("damage", damage); o.putInt("missiles", missiles); o.putInt("shells", shells); o.putDouble("yaw", st.yaw); }
+    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left()); o.putDouble("damage", damage); o.putInt("missiles", missiles); o.putInt("shells", shells); o.putDouble("yaw", st.yaw); }
 
     /** Points the bow; yaw in radians, 0 to the north, counted to the left. */
     public void face(double yaw) { st.yaw = yaw; st.q = Quat.axisAngle(new V3(0, 1, 0), yaw); }
@@ -189,6 +189,7 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
     }
 
     public void simulate() {
+        if (solid().fuel.empty()) { in.engineOn = false; in.throttle = 0; }
         st.pos = new V3(getX(), getY(), getZ());
         for (int i = 0; i < 4; i++) EkranoModel.step(st, in, 0.0125, this);
         if (!st.finite()) { st.vel = V3.ZERO; st.pitch = st.roll = st.pitchRate = st.rollRate = st.yawRate = 0; st.pos = new V3(getX(), getY(), getZ()); }

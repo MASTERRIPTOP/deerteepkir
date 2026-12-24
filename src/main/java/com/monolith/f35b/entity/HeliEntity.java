@@ -97,7 +97,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput n) {
+    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1));
         damage = n.getDoubleOr("damage", 0);
         for (int i = 0; i < 3; i++) ammo[i] = n.getIntOr("ammo" + i, spec().max[i]);
         flares = n.getIntOr("flares", spec().flares); troops = n.getIntOr("troops", spec().troops); orderOut = n.getBooleanOr("order_out", false);
@@ -106,7 +106,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput o) {
+    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left());
         o.putDouble("damage", damage);
         o.putInt("flares", flares); o.putInt("troops", troops); o.putBoolean("order_out", orderOut);
         for (int i = 0; i < 3; i++) o.putInt("ammo" + i, ammo[i]);

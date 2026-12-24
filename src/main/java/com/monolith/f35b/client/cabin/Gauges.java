@@ -21,7 +21,7 @@ import java.util.Set;
 
 /** Reads each vehicle for its cabin. Everything here is known on every client, so the needles also move for somebody looking in from outside. */
 public final class Gauges {
-    private static final Set<String> RU = Set.of("ka52", "mi24", "su47", "su57", "lun", "topol", "pantsir", "s400", "krasukha", "su25", "tu160", "il76", "an124", "fantom", "grom", "mi26", "smerch", "karakurt", "varshavyanka", "zubr", "angel", "klyatva");
+    private static final Set<String> RU = Set.of("ka52", "mi24", "su47", "su57", "lun", "topol", "pantsir", "s400", "krasukha", "su25", "tu160", "il76", "an124", "fantom", "grom", "mi26", "smerch", "iskander", "karakurt", "varshavyanka", "zubr", "angel", "klyatva");
     private static final Map<String, String[]> NAME = Map.ofEntries(n("gun30", "30ММ", "30MM"), n("gun23", "23ММ", "23MM"), n("gun20", "20ММ", "20MM"), n("s8", "С-8", "S-8"), n("vikhr", "ВИХРЬ", "VIKHR"), n("shturm", "ШТУРМ", "SHTURM"),
             n("hydra", "HYDRA", "HYDRA"), n("hellfire", "HELLF", "HELLF"), n("stinger", "STING", "STING"), n("gau22", "GAU22", "GAU22"), n("aim120", "AIM120", "AIM120"), n("gbu32", "GBU32", "GBU32"), n("gsh301", "ГШ-30", "GSH30"), n("r77", "Р-77", "R-77"),
             n("kab500", "КАБ500", "KAB500"), n("gau8", "GAU-8", "GAU-8"), n("maverick", "AGM65", "AGM65"), n("mk82", "MK-82", "MK-82"), n("gbu31", "GBU31", "GBU31"), n("gbu57", "GBU57", "GBU57"),
@@ -34,13 +34,14 @@ public final class Gauges {
     private static Live base(Entity e, String id, Quaternionf q, V3 own, float pt) {
         Live l = new Live().turn(q);
         l.name = id.toUpperCase(); l.ru = RU.contains(id);
-        if (l.ru) l.name = switch (id) { case "ka52" -> "КА-52"; case "mi24" -> "МИ-24"; case "topol" -> "ТОПОЛЬ"; case "pantsir" -> "ПАНЦИРЬ"; case "s400" -> "С-400"; case "krasukha" -> "КРАСУХА"; case "lun" -> "ЛУНЬ"; default -> l.name; };
+        if (l.ru) l.name = switch (id) { case "ka52" -> "КА-52"; case "mi24" -> "МИ-24"; case "topol" -> "ТОПОЛЬ"; case "pantsir" -> "ПАНЦИРЬ"; case "s400" -> "С-400"; case "iskander" -> "ИСКАНДЕР"; case "krasukha" -> "КРАСУХА"; case "lun" -> "ЛУНЬ"; default -> l.name; };
         double vx = own == null ? (e.getX() - e.xo) * 20 : own.x, vy = own == null ? (e.getY() - e.yo) * 20 : own.y, vz = own == null ? (e.getZ() - e.zo) * 20 : own.z;
         l.kmh = (float) Math.sqrt(vx * vx + vy * vy + vz * vz) * 3.6f; l.climb = (float) vy;
         l.x = Mth.lerp(pt, e.xo, e.getX()); l.z = Mth.lerp(pt, e.zo, e.getZ());
         l.alt = (float) Math.max(0, e.getY() - e.level().getHeight(Heightmap.Types.WORLD_SURFACE, e.getBlockX(), e.getBlockZ()));
         l.time = e.tickCount % 100000 + pt;
         l.day = ((e.level().getDayTime() + 6000) % 24000) / 1000f;
+        if (e instanceof com.monolith.f35b.entity.Heavy h) l.fuel = (float) h.solid().fuel.left();
         return l;
     }
     private static float unit(double v) { return (float) Math.max(-1, Math.min(1, v)); }
@@ -49,7 +50,7 @@ public final class Gauges {
         HeliModel.Spec k = e.spec();
         Live l = base(e, k.id, q, e.locallyControlled ? e.st.vel : null, pt).aim(q, v[HeliEntity.AIM], v[HeliEntity.AIM + 1], v[HeliEntity.AIM + 2]);
         l.on = v[HeliEntity.ENGINE] > 0.05f; l.rpm = v[HeliEntity.ROTOR]; l.torque = v[HeliEntity.ROTOR] * (0.25f + 0.7f * v[HeliEntity.COLL]); l.temp = v[HeliEntity.ENGINE] * (0.42f + 0.3f * v[HeliEntity.COLL]); l.oil = v[HeliEntity.ROTOR] * 0.55f;
-        l.fuel = 0.82f; l.damage = v[HeliEntity.DAMAGE]; l.coll = v[HeliEntity.COLL]; l.stickY = unit(v[HeliEntity.TILT_X] / 0.14); l.stickX = unit(-v[HeliEntity.TILT_Z] / 0.14); l.yaw = unit(Mth.wrapDegrees(e.getYRot() - e.yRotO) / 3.5);
+        l.damage = v[HeliEntity.DAMAGE]; l.coll = v[HeliEntity.COLL]; l.stickY = unit(v[HeliEntity.TILT_X] / 0.14); l.stickX = unit(-v[HeliEntity.TILT_Z] / 0.14); l.yaw = unit(Mth.wrapDegrees(e.getYRot() - e.yRotO) / 3.5);
         l.gear = v[HeliEntity.GEAR]; l.arms = new String[3]; l.ammo = new int[]{Math.round(v[HeliEntity.N30]), Math.round(v[HeliEntity.NS8]), Math.round(v[HeliEntity.NATGM])}; l.weapon = Math.round(v[HeliEntity.WEAPON]);
         for (int i = 0; i < 3; i++) l.arms[i] = name(k.names[i], l.ru);
         l.g = 1 + unit(l.pitch * l.kmh / 9000);
@@ -69,7 +70,7 @@ public final class Gauges {
 
     public static Live of(TruckEntity e, Quaternionf q, float[] v, float pt) {
         Live l = base(e, "himars", q, null, pt);
-        l.on = v[TruckEntity.ENGINE] > 0.1f; l.rpm = v[TruckEntity.RPM]; l.kmh = Math.abs(v[TruckEntity.SPEED]) * 3.6f; l.temp = l.on ? 0.55f : 0.1f; l.oil = l.on ? 0.45f : 0; l.fuel = 0.7f; l.damage = v[TruckEntity.DAMAGE];
+        l.on = v[TruckEntity.ENGINE] > 0.1f; l.rpm = v[TruckEntity.RPM]; l.kmh = Math.abs(v[TruckEntity.SPEED]) * 3.6f; l.temp = l.on ? 0.55f : 0.1f; l.oil = l.on ? 0.45f : 0; l.damage = v[TruckEntity.DAMAGE];
         l.steer = v[TruckEntity.STEER]; l.door = smooth(v[TruckEntity.DOOR]); l.arms = new String[]{v[TruckEntity.KIND] > 0.5f ? "ATACMS" : "GMLRS"}; l.ammo = new int[]{Math.round(v[TruckEntity.AMMO])}; l.aimAz = v[TruckEntity.AZ]; l.aimEl = v[TruckEntity.EL];
         return l;
     }
@@ -77,7 +78,7 @@ public final class Gauges {
     public static Live of(RigEntity e, Quaternionf q, float[] v, float pt) {
         Rig.Spec k = e.spec;
         Live l = base(e, k.id, q, null, pt);
-        l.on = v[RigEntity.ENGINE] > 0.1f; l.rpm = v[RigEntity.RPM]; l.kmh = Math.abs(v[RigEntity.SPEED]) * 3.6f; l.temp = l.on ? 0.55f : 0.1f; l.oil = l.on ? 0.45f : 0; l.fuel = 0.7f; l.damage = v[RigEntity.DAMAGE];
+        l.on = v[RigEntity.ENGINE] > 0.1f; l.rpm = v[RigEntity.RPM]; l.kmh = Math.abs(v[RigEntity.SPEED]) * 3.6f; l.temp = l.on ? 0.55f : 0.1f; l.oil = l.on ? 0.45f : 0; l.damage = v[RigEntity.DAMAGE];
         l.steer = v[RigEntity.STEER]; l.door = smooth(v[RigEntity.DOOR]); l.aimAz = v[RigEntity.AZ]; l.aimEl = v[RigEntity.EL]; l.weapon = v[RigEntity.TRIGGER] > 0.5f ? 1 : 0;
         l.arms = new String[]{l.ru ? "РАКЕТ" : "MSL"}; l.ammo = new int[]{Math.round(v[RigEntity.AMMO])};
         if (k.jam) l.arms = new String[0];
@@ -95,7 +96,7 @@ public final class Gauges {
     public static Live of(PickupEntity e, Quaternionf q, float[] v, float pt) {
         Live l = base(e, e.spec.id, q, null, pt);
         l.ru = true; l.name = "";
-        l.on = v[PickupEntity.ENGINE] > 0.1f; l.rpm = v[PickupEntity.RPM]; l.kmh = Math.abs(v[PickupEntity.SPEED]) * 3.6f; l.temp = l.on ? 0.55f : 0.1f; l.oil = l.on ? 0.45f : 0; l.fuel = 0.7f; l.damage = v[PickupEntity.DAMAGE];
+        l.on = v[PickupEntity.ENGINE] > 0.1f; l.rpm = v[PickupEntity.RPM]; l.kmh = Math.abs(v[PickupEntity.SPEED]) * 3.6f; l.temp = l.on ? 0.55f : 0.1f; l.oil = l.on ? 0.45f : 0; l.damage = v[PickupEntity.DAMAGE];
         l.steer = v[PickupEntity.STEER] * (e.spec.mass < 800 ? 1f : 5.5f) / 4.2f; l.lights = v[PickupEntity.LIGHTS] > 0.5f; l.brake = v[PickupEntity.BRAKE] > 0.5f;
         return l;
     }

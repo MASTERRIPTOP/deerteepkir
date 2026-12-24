@@ -187,7 +187,8 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
             case "swing_l", "swing_r" -> turn(ps, p, 45f * s.sweep);
             case "rudder" -> turn(ps, p, 22f * v[RUD]);
             case "vnoz_l", "vnoz_r" -> { turn(ps, p, 92f * v[NOZZLE]); if (v[NOZZLE] < 0.02f) { about(ps, p, 0, 1, 0, 12f * v[RUD]); about(ps, p, 1, 0, 0, -12f * v[ELEV]); } }
-            case "ramp" -> turn(ps, p, 42f * smooth(v[BAY]));
+            case "ramp" -> turn(ps, p, (key.equals("c17") ? 24f : 42f) * smooth(v[BAY]));
+            case "aftDoor" -> turn(ps, p, 35f * smooth(v[BAY]));
             case "cargoDoor_l", "cargoDoor_r" -> turn(ps, p, 105f * smooth(v[BAY]));
             case "spoil_l", "spoil_r" -> turn(ps, p, -48f * dump - 16f * Math.max(0, side * v[AIL] * -1));
             case "stab_l", "stab_r" -> turn(ps, p, -22f * v[ELEV] + side * 5f * v[AIL]);
@@ -247,7 +248,7 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
             case "canopy" -> {
                 float o = smooth(v[CANOPY]);
                 if (key.equals("a10")) turn(ps, p, 42f * o);                   // hinged at the back
-                else if (key.equals("tu160") || key.equals("il76")) break;         // a real flight deck: they come in through the hull
+                else if (key.equals("tu160") || key.equals("il76") || key.equals("c17")) break;         // a real flight deck: they come in through the hull
                 else if (p.axis.z > 0.5f) turn(ps, p, -82f * o);                    // swings to the side
                 else if (key.equals("su57") || key.equals("su47")) ps.translate(0f, 0.05f * o, o);  // Su-57: slides aft
                 else turn(ps, p, -50f * o);                       // the axis of the mesh knows which end is hinged

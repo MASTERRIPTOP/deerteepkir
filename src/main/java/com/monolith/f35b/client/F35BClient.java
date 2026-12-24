@@ -59,6 +59,7 @@ public class F35BClient implements ClientModInitializer {
         FxClient.init();
         AircraftEntity.clientFly = F35BClient::fly;
         AircraftEntity.clientTouchdown = F35BClient::touchdown;
+        AutoClient.init(); OilClient.init();
         ClientTickEvents.START_CLIENT_TICK.register(F35BClient::tick);
         ClientTickEvents.END_CLIENT_TICK.register(com.monolith.f35b.client.cabin.Gauges::tick);
         ClientTickEvents.END_CLIENT_TICK.register(F35BClient::tickSounds);
@@ -93,7 +94,7 @@ public class F35BClient implements ClientModInitializer {
         while (KeyBinds.AFTERBURNER.consumeClick()) { afterburner = !afterburner && jet.airframe().hasBurner(); if (afterburner || !jet.airframe().hasBurner()) throttle = 1; }
         while (KeyBinds.MOUSE_AIM.consumeClick()) { mouseAim = !mouseAim; }
         while (KeyBinds.HUD.consumeClick()) showHud = !showHud;
-        while (KeyBinds.VTOL.consumeClick()) if (jet.airframe().hasLiftSystem()) {
+        while (KeyBinds.VTOL.consumeClick()) if (jet.canAuto()) AutoClient.key(mc, jet); else {
             vtol = !vtol; afterburner = false; servo(jet);
             if (!vtol) throttle = jet.st.onGround ? 0 : 1;       // flying away needs full power
         }
@@ -137,12 +138,15 @@ public class F35BClient implements ClientModInitializer {
             V3 look = jet.st.q.inv(new V3(-Math.sin(yr) * Math.cos(xr), -Math.sin(xr), Math.cos(yr) * Math.cos(xr)));
             jet.headY = (float) clamp(Math.toDegrees(Math.atan2(look.x, -look.z)), -82, 82); jet.headX = (float) clamp(-Math.toDegrees(Math.asin(clamp(look.y, -1, 1))), -65, 58);
         } else { jet.headY = net.minecraft.util.Mth.clamp(net.minecraft.util.Mth.wrapDegrees(mc.player.getYRot() - headBase), -82, 82); jet.headX = net.minecraft.util.Mth.clamp(mc.player.getXRot(), -65, 58); }
+        if (AutoClient.tick(mc, jet, seated)) { stickP = stickR = stickY = 0; afterburner = false; vtol = false; }
         JetArmsClient.tick(mc, jet, seated);
         // parked in creative mode: the tanks fill up while the ground crew hangs new bombs
         if (jet.st.onGround && jet.st.vel.len() < 0.6 && mc.player.hasInfiniteMaterials()) jet.st.fuel = Math.min(jet.airframe().fuelMax, jet.st.fuel + jet.airframe().fuelMax * 0.01);
         // getting out: the sneak key stops being "vanish" and becomes "open up, then climb down"
         boolean stopped = jet.st.onGround && jet.st.tas < 1.0;
         if (o.keyShift.isDown() && stopped && seated > 30) { leaving = true; engine = false; vtol = false; throttle = 0; }
+        boolean walk = jet.auto.on() && !jet.st.onGround && jet instanceof com.monolith.f35b.entity.Holder ch && ch.hold() != null;
+        if (walk && o.keyShift.isDown() && seated > 30 && exitHeld == 12) { AutoClient.send(jet); ClientPlayNetworking.send(new ModNetwork.LeaveJet(jet.getId(), false)); }
         if (!stopped) leaving = false;
         c.canopyOpen = leaving || seated < 22;                   // closes over the pilot by itself
         if (seated == 22) servo(jet);
@@ -154,7 +158,10 @@ public class F35BClient implements ClientModInitializer {
     /** Called from the entity tick of the jet we are flying. */
     private static void fly(AircraftEntity jet) {
         boolean air = !jet.st.onGround;
+        boolean auto = jet.auto.on();
+        if (auto) { jet.autoStep(); throttle = jet.ctl.throttle; gearUp = jet.ctl.gearUp; engine = true; brake = jet.ctl.brake && jet.st.onGround; }
         jet.simulate(0.05);
+        if (auto) AutoClient.after(jet, true);
         JetArmsClient.aim(jet);
         if (air && jet.st.onGround) brake = false;               // never touch down with locked wheels
         ClientPlayNetworking.send(ModNetwork.JetState.of(jet));
