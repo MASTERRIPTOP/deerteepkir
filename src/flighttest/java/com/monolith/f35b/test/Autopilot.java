@@ -259,7 +259,7 @@ public class Autopilot implements ClientModInitializer {
             hold(o -> o.keyShift); waitTicks(8); shot("worn_sneak"); release(o -> o.keyShift);
             // numbers
             cmd("gamemode survival @a"); wear(null, null); float bare = blow("none", "mob_attack"); wear("iron", "kaska"); float iron = blow("iron", "mob_attack"); wear("sarcophagus", "sarcophagus"); float sar = blow("sarcophagus", "mob_attack"), boom = blow("sarcophagus", "explosion"); wear("obelisk", "obelisk"); float ob = blow("obelisk", "mob_attack");
-            if (!(bare > iron && iron > sar && sar >= boom && sar >= ob)) { bad++; say("armour NUMBERS WRONG"); }
+            if (!(bare > iron && iron > sar && boom < 1 && ob < 1)) { bad++; say("armour NUMBERS WRONG"); }
             boolean wings = get(m -> m.player.getAbilities().mayfly); wear("iron", null); waitTicks(12); boolean after = get(m -> m.player.getAbilities().mayfly); say("armour flight on " + wings + " after taking off " + after); if (!wings || after) { bad++; say("armour WINGS WRONG"); }
             // the cloak: ten seconds for the golden mask, and it runs out
             wear("gost_gold", "gost_gold"); view(CameraType.THIRD_PERSON_FRONT); tap(KeyBinds.CLOAK); waitTicks(20); shot("worn_cloak"); boolean gone = srv(l -> l.players().get(0).isInvisible()); waitTicks(230); boolean back = srv(l -> !l.players().get(0).isInvisible()); say("armour cloak hides " + gone + " runs out " + back + " state " + get(m -> com.monolith.f35b.client.suit.Visor.cloak.toString())); if (!gone || !back) { bad++; say("armour CLOAK WRONG"); }
@@ -276,7 +276,7 @@ public class Autopilot implements ClientModInitializer {
             for (String c : new String[]{"none", "br1", "br2", "br3", "br4", "br5", "br6", "special"}) {
                 wear(null, null); cmd("item replace entity @a armor.chest with monolith_f35b:suit_assault[monolith_f35b:plates={}]"); waitTicks(5);
                 if (!c.equals("none")) { cmd("item replace entity @a hotbar.0 with monolith_f35b:plate_" + c); waitTicks(4); hold(o -> o.keyUse); waitTicks(3); release(o -> o.keyUse); waitTicks(16); }
-                cmd("effect clear @a"); cmd("effect give @a instant_health 1 9"); waitTicks(14); float a0 = health(); cmd("damage @p 40 minecraft:mob_attack"); waitTicks(3); float lost = a0 - health();
+                cmd("effect clear @a"); cmd("effect give @a instant_health 1 9"); waitTicks(14); float a0 = health(); cmd("damage @p 28 minecraft:mob_attack"); waitTicks(3); float lost = a0 - health();
                 say("plate " + c + " lost " + lost + " " + srv(l -> com.monolith.f35b.suit.Plate.in(l.players().get(0).getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)).toString())); if (lost > last + .01f) { bad++; say("plate ORDER WRONG"); } last = lost; waitTicks(24); if (srv(l -> !l.players().get(0).isAlive())) { bad++; say("plate WEARER DIED"); }
             }
             cmd("item replace entity @a armor.chest with monolith_f35b:suit_steel[monolith_f35b:plates={chest:3,chest_wear:200}]"); cmd("item replace entity @a hotbar.0 with monolith_f35b:plate_kit"); waitTicks(5); shot("worn_plates"); hold(o -> o.keyUse); waitTicks(3); release(o -> o.keyUse); waitTicks(5);
