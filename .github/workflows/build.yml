@@ -31,8 +31,8 @@ jobs:
       - name: Keep the sealed jar
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release view dev-factory >/dev/null 2>&1 || gh release create dev-factory --prerelease --target "$GITHUB_SHA" --title dev-factory --notes "Sealed test files."
-          openssl cms -encrypt -binary -stream -aes256 -outform DER -in $(ls build/libs/*.jar | grep -v sources | head -1) -out jar.bin .github/build.pem .github/factory.pem && gh release upload dev-factory jar.bin --clobber
+          gh release view dev-ultra >/dev/null 2>&1 || gh release create dev-ultra --prerelease --target "$GITHUB_SHA" --title dev-ultra --notes "Sealed test files."
+          openssl cms -encrypt -binary -stream -aes256 -outform DER -in $(ls build/libs/*.jar | grep -v sources | head -1) -out jar.bin .github/build.pem && gh release upload dev-ultra jar.bin --clobber
   # names and signatures of the game that the local checks need; sealed like everything else
   peek:
     if: contains(github.event.head_commit.message, '[peek]')
@@ -81,4 +81,4 @@ jobs:
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-$N.bin .github/build.pem .github/factory.pem && gh release upload dev-factory ev-$N.bin --clobber
+          (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-$N.bin .github/build.pem && gh release upload dev-ultra ev-$N.bin --clobber
