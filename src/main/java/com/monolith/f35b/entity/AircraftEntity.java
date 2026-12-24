@@ -82,7 +82,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     public final com.monolith.f35b.physics.AutoFlight auto = new com.monolith.f35b.physics.AutoFlight();
     /** Whatever lifts itself on a fan has enough to do. */
     public boolean canAuto() { return !airframe().hasLiftSystem(); }
-    public void autoStep() { auto.step(airframe(), st, ctl, chart, 0.05); }
+    public void autoStep() { st.pos = new V3(getX(), getY(), getZ()); auto.step(airframe(), st, ctl, chart, 0.05); }
     public ModNetwork.AutoPlan plan() {
         int[] p = new int[auto.points.size() * 2];
         for (int i = 0; i < p.length; i++) p[i] = (int) Math.floor(auto.points.get(i / 2)[i % 2]);

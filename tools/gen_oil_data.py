@@ -58,7 +58,7 @@ for b in B:
     put(D+"loot_table/blocks/%s.json"%b,{"type":"minecraft:block","pools":[{"rolls":1,"bonus_rolls":0,"entries":[e]}],"random_sequence":N+"blocks/"+b})
 T=R+"data/minecraft/tags/block/"; put(T+"mineable/pickaxe.json",{"replace":False,"values":[N+b for b in B]}); put(T+"needs_stone_tool.json",{"replace":False,"values":[N+b for b in B if "bauxite" in b]}); put(T+"needs_iron_tool.json",{"replace":False,"values":[N+b for b in B if "titanium" in b or "tungsten" in b]})
 # in the ground: size of a vein, veins in a chunk (or one chunk in so many), from, to, shape
-W={"bauxite_ore":("bauxite_ore",10,14,None,-16,120,"uniform"),"titanium_ore":("titanium_ore",7,7,None,-48,56,"trapezoid"),"tungsten_ore":("tungsten_ore",6,5,None,-64,8,"trapezoid"),"oil_rock":("oil_rock",56,None,5,0,44,"uniform"),"oil_rock_deep":("oil_rock",64,None,3,-56,0,"uniform")}
+W={"bauxite_ore":("bauxite_ore",10,14,None,-16,120,"uniform"),"titanium_ore":("titanium_ore",7,7,None,-48,56,"trapezoid"),"tungsten_ore":("tungsten_ore",6,5,None,-64,8,"trapezoid"),"oil_rock":("oil_rock",56,None,16,0,44,"uniform"),"oil_rock_deep":("oil_rock",64,None,11,-56,0,"uniform")}
 for f,(b,size,cnt,rare,lo,hi,sh) in W.items():
     st=lambda n:{"Name":N+n}; deep=b if b=="oil_rock" else "deepslate_"+b
     put(D+"worldgen/configured_feature/%s.json"%f,{"type":"minecraft:ore","config":{"size":size,"discard_chance_on_air_exposure":0.0,"targets":[{"target":{"predicate_type":"minecraft:tag_match","tag":"minecraft:"+t},"state":st(n)} for t,n in (("stone_ore_replaceables",b),("deepslate_ore_replaceables",deep))]}})
