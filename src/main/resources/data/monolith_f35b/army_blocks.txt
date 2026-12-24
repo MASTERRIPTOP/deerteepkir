@@ -149,8 +149,8 @@ drum_blue block 2 4 metal 0 - 1.7,0,1.7,14.3,15.6,14.3
 drum_rust block 2 4 metal 0 - 1.7,0,1.7,14.3,15.6,14.3
 drum_red drum 2 0.5 metal 0 - 1.7,0,1.7,14.3,15.6,14.3
 shell_rack facing 2 4 metal 0 - 0,0,2,16,15,14
-radio facing 1.5 6 metal 0 - 1.5,0,4,14.5,10,13
-command_desk facing 2 6 metal 5 - 0,0,1,16,10.5,16;0,10.5,9,16,16,13
+radio radioset 1.5 6 metal 0 - 1.5,0,4,14.5,10,13
+command_desk desk 2 6 metal 5 - 0,0,1,16,10.5,16;0,10.5,9,16,16,13
 server_rack facing 3 6 metal 4 - -
 generator facing 3 6 metal 0 - 0,0,2,16,13,14
 map_table facing 2 6 wood 0 - 0,11,0,16,12.5,16;1,0,1,3,11,3;13,0,1,15,11,3;1,0,13,3,11,15;13,0,13,15,11,15
@@ -162,3 +162,7 @@ alarm_lamp lamp 1 6 metal 9 - 4.5,0,4.5,11.5,8.8,11.5
 siren siren 2 6 metal 0 - 3.6,0,2,12.4,15,14
 at_mine mine 0.5 1 metal 0 - 3,0,3,13,3,13
 ap_mine mine 0.5 1 metal 0 - 5.5,0,5.5,10.5,2,10.5
+computer desk 2 6 metal 6 - 0.5,0,7,11.5,11.4,12;12,0,4.5,15.6,10.4,14.5;1,0,1.4,12.4,0.8,4.6
+laptop desk 1.5 6 metal 5 - 1.5,0,4,14.5,1.6,13;1.5,1.6,12,14.5,11.6,13.2
+tv_panel tvset 2 6 metal 6 - 0,0,13.2,16,16,16
+camera camera 1.5 6 metal 0 - 5.2,8,2.4,10.8,12.8,16

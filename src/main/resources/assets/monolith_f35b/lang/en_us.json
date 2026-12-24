@@ -1288,5 +1288,11 @@
   "look.monolith_f35b.paint": "Paint shop",
   "look.monolith_f35b.drying": "The paint is drying…",
   "look.monolith_f35b.camo_factory": "factory paint",
-  "look.monolith_f35b.driver_only": "Only the driver can paint it"
+  "look.monolith_f35b.driver_only": "Only the driver can paint it",
+  "block.monolith_f35b.computer": "MONOLITH computer",
+  "block.monolith_f35b.laptop": "Rugged laptop",
+  "block.monolith_f35b.tv_panel": "Screen panel",
+  "block.monolith_f35b.camera": "Security camera",
+  "item.monolith_f35b.pda": "MONOLITH pocket computer",
+  "key.monolith_f35b.pda": "Open the pocket computer"
 }

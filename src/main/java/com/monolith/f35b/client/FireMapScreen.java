@@ -152,6 +152,7 @@ public class FireMapScreen extends Screen {
         }
     }
 
+    public static Map<Long, int[]> seen() { return SEEN; }
     /** Colour of one block as last seen. */
     public static int colour(int x, int z) {
         int[] c = SEEN.get((long) (x >> 4) << 32 | z >> 4 & 0xFFFFFFFFL);

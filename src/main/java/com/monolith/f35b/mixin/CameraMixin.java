@@ -54,6 +54,15 @@ public abstract class CameraMixin {
         left.set(-1, 0, 0).rotate(rotation);
     }
 
+    /** Out of a camera on the wall. */
+    @Inject(method = "setup", at = @At("TAIL"))
+    private void monolith$wall(CallbackInfo ci) {
+        var c = com.monolith.f35b.client.os.CamScreen.now;
+        if (c != null) { setRotation(c.yaw, c.pitch); setPosition(c.eye); }
+    }
+    @Shadow protected abstract void setRotation(float yRot, float xRot);
+    @Shadow protected abstract void setPosition(net.minecraft.world.phys.Vec3 v);
+
     /** Four blocks behind the pilot is still inside a twenty metre aircraft. */
     @ModifyVariable(method = "getMaxZoom", at = @At("HEAD"), argsOnly = true)
     private float monolith$chase(float distance) {

@@ -19,6 +19,8 @@ dependencies {
     mappings loom.officialMojangMappings()
     modImplementation "net.fabricmc:fabric-loader:${project.loader_version}"
     modImplementation "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
+    // MP3 for the radio of the MONOLITH OS; travels inside the jar
+    implementation(include("javazoom:jlayer:1.0.1") { transitive = false })
     productionRuntimeMods "net.fabricmc.fabric-api:fabric-api:${project.fabric_version}"
 }
 

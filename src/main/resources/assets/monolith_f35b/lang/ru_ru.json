@@ -1288,5 +1288,11 @@
   "look.monolith_f35b.paint": "Покраска",
   "look.monolith_f35b.drying": "Краска сохнет…",
   "look.monolith_f35b.camo_factory": "заводская краска",
-  "look.monolith_f35b.driver_only": "Красит только водитель"
+  "look.monolith_f35b.driver_only": "Красит только водитель",
+  "block.monolith_f35b.computer": "Компьютер МОНОЛИТ",
+  "block.monolith_f35b.laptop": "Военный ноутбук",
+  "block.monolith_f35b.tv_panel": "Панель экрана",
+  "block.monolith_f35b.camera": "Камера наблюдения",
+  "item.monolith_f35b.pda": "КПК МОНОЛИТ",
+  "key.monolith_f35b.pda": "Открыть КПК"
 }
