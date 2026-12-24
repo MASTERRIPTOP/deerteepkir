@@ -45,6 +45,7 @@ public final class Visor {
     private static void tick(Minecraft mc) {
         LocalPlayer p = mc.player;
         if (p == null || mc.level == null) { mode = OFF; cloak = ModNetwork.SuitState.NONE; here = 0; asked = false; return; }
+        PaintScreen.after(p);
         boolean open = call; call = false; while (KeyBinds.LOOK.consumeClick()) open = true;
         if (++here > 60 && !asked && mc.screen == null) { asked = true; open |= LookScreen.ask && ClientPlayNetworking.canSend(ModNetwork.LookPick.TYPE) && !p.hasAttached(com.monolith.f35b.suit.Look.TYPE); }
         if (open && mc.screen == null && !p.isSpectator()) {
