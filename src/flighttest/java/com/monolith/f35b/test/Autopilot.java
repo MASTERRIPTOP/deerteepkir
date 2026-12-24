@@ -2239,7 +2239,7 @@ public class Autopilot implements ClientModInitializer {
             cmd("time set 3500"); if (key.equals("t90m") || key.equals("tiger2") || key.equals("t34")) { tap(KeyBinds.VISION); waitTicks(8); hold(o -> o.keyAttack); waitTicks(2); release(o -> o.keyAttack); shot("sight_" + key + "_5shot"); waitTicks(14); shot("sight_" + key + "_6load"); }
             if (key.equals("t90m")) { server(l -> ((TankEntity) l.getEntity(v)).damage = 0.72); waitTicks(12); shot("sight_" + key + "_7hurt"); }
             release(o -> o.keyUse); waitTicks(10); expect(key + " eye off the glass", get(m -> com.monolith.f35b.client.Sight.fov > 0.98f && !com.monolith.f35b.client.Optics.on())); shot("sight_" + key + "_8off");
-            cmd("ride @a dismount"); waitTicks(5); server(l -> { var e = l.getEntity(v); if (e != null) e.discard(); }); waitTicks(5);
+            cmd("ride @a dismount"); waitTicks(5); server(l -> { var e = l.getEntity(v); if (e != null) e.discard(); return 0; }); waitTicks(5);
         });
         cmd("item replace entity @a hotbar.0 with monolith_f35b:javelin"); cmd("tp @a 90000 -60 12 180 1"); waitTicks(30); hold(o -> o.keyUse); waitTicks(20); shot("sight_javelin"); say("javelin " + com.monolith.f35b.client.Optics.set + " " + com.monolith.f35b.client.Optics.mode); release(o -> o.keyUse); waitTicks(6);
     }
