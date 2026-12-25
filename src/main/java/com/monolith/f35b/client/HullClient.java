@@ -141,6 +141,8 @@ public final class HullClient {
         spots = new Vec3[n]; open = new boolean[n];
         for (int i = 0; i < n; i++) { var q = Doors.place(hv, i); spots[i] = q == null || q.sub(new com.monolith.f35b.physics.V3(eye.x, eye.y, eye.z)).len() > 12 ? null : new Vec3(q.x, q.y, q.z); open[i] = Doors.vacant(hv, i); }
     }
+    /** A direction or an offset of the world as the machine sees it. */
+    private static com.monolith.f35b.physics.V3 inside(com.monolith.f35b.entity.Heavy h, Vec3 v) { return h.rigid().q.inv(new com.monolith.f35b.physics.V3(v.x, v.y, v.z)); }
     private static double last;
 
     /** The use key. True if it was about a machine, and the game need not look any further. */
@@ -149,8 +151,8 @@ public final class HullClient {
         if (aim == null && soft != null && act != null && mc.player != null && !mc.player.isPassenger() && !soft.h().self().isRemoved()) {
             if (wait > 0) return true;
             wait = 6;
-            Vec3 l = mc.player.getLookAngle(); var q = Doors.place(soft.h(), soft.seat());
-            ClientPlayNetworking.send(new ModNetwork.SeatUse(soft.h().self().getId(), soft.seat(), (float) l.x, (float) l.y, (float) l.z));
+            var in = inside(soft.h(), mc.player.getEyePosition().subtract(soft.h().self().position()));
+            ClientPlayNetworking.send(new ModNetwork.SeatUse(soft.h().self().getId(), soft.seat(), (float) in.x, (float) in.y, (float) in.z));
             mc.player.swing(InteractionHand.MAIN_HAND);
             return true;
         }
@@ -158,8 +160,8 @@ public final class HullClient {
         if (wait > 0) return true;
         wait = 6;
         if (act.what() == Doors.FAR || act.what() == Doors.FULL) return false;
-        Vec3 l = mc.player.getLookAngle();
-        ClientPlayNetworking.send(new ModNetwork.HullUse(aim.h().self().getId(), (float) l.x, (float) l.y, (float) l.z));
+        var l = inside(aim.h(), mc.player.getLookAngle()); var in = inside(aim.h(), mc.player.getEyePosition().subtract(aim.h().self().position()));
+        ClientPlayNetworking.send(new ModNetwork.HullUse(aim.h().self().getId(), (float) l.x, (float) l.y, (float) l.z, (float) in.x, (float) in.y, (float) in.z));
         mc.player.swing(InteractionHand.MAIN_HAND);
         return true;
     }

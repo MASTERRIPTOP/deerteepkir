@@ -296,15 +296,16 @@ public final class ModNetwork {
         @Override public Type<PlantAsk> type() { return TYPE; }
     }
     /** A place taken by looking at it where the hand finds no hull. */
-    public record SeatUse(int entity, int seat, float x, float y, float z) implements CustomPacketPayload {
+    public record SeatUse(int entity, int seat, float ex, float ey, float ez) implements CustomPacketPayload {
         public static final Type<SeatUse> TYPE = new Type<>(MonolithF35B.id("seat_use"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, SeatUse> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.entity); b.writeVarInt(p.seat); b.writeFloat(p.x); b.writeFloat(p.y); b.writeFloat(p.z); }, b -> new SeatUse(b.readVarInt(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat()));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SeatUse> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.entity); b.writeVarInt(p.seat); b.writeFloat(p.ex); b.writeFloat(p.ey); b.writeFloat(p.ez); }, b -> new SeatUse(b.readVarInt(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat()));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
-    public record HullUse(int entity, float x, float y, float z) implements CustomPacketPayload {
+    /** x y z: where he looks; ex ey ez: where his eyes are. Both as the machine sees them, so that it does not matter how far it has flown on by the time the server hears of it. */
+    public record HullUse(int entity, float x, float y, float z, float ex, float ey, float ez) implements CustomPacketPayload {
         public static final Type<HullUse> TYPE = new Type<>(MonolithF35B.id("hull_use"));
         public static final StreamCodec<RegistryFriendlyByteBuf, HullUse> CODEC = StreamCodec.of(
-                (b, p) -> { b.writeVarInt(p.entity); b.writeFloat(p.x); b.writeFloat(p.y); b.writeFloat(p.z); }, b -> new HullUse(b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat()));
+                (b, p) -> { b.writeVarInt(p.entity); b.writeFloat(p.x); b.writeFloat(p.y); b.writeFloat(p.z); b.writeFloat(p.ex); b.writeFloat(p.ey); b.writeFloat(p.ez); }, b -> new HullUse(b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat()));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
     /** The screen of the assembly shop: a look, an order, a cancellation. */
@@ -572,8 +573,8 @@ public final class ModNetwork {
         ServerPlayNetworking.registerGlobalReceiver(AutoPlan.TYPE, (p, ctx) -> { if (ctx.player().level().getEntity(p.id()) instanceof AircraftEntity jet && jet.getControllingPassenger() == ctx.player()) jet.plan(p); });
         PayloadTypeRegistry.playC2S().register(HullUse.TYPE, HullUse.CODEC);
         PayloadTypeRegistry.playC2S().register(SeatUse.TYPE, SeatUse.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(SeatUse.TYPE, (p, ctx) -> com.monolith.f35b.entity.Doors.take(ctx.player(), p.entity(), p.seat(), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z())));
-        ServerPlayNetworking.registerGlobalReceiver(HullUse.TYPE, (p, ctx) -> com.monolith.f35b.entity.Doors.use(ctx.player(), p.entity(), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z())));
+        ServerPlayNetworking.registerGlobalReceiver(SeatUse.TYPE, (p, ctx) -> com.monolith.f35b.entity.Doors.take(ctx.player(), p.entity(), p.seat(), new com.monolith.f35b.physics.V3(p.ex(), p.ey(), p.ez())));
+        ServerPlayNetworking.registerGlobalReceiver(HullUse.TYPE, (p, ctx) -> com.monolith.f35b.entity.Doors.use(ctx.player(), p.entity(), new com.monolith.f35b.physics.V3(p.x(), p.y(), p.z()), new com.monolith.f35b.physics.V3(p.ex(), p.ey(), p.ez())));
         PayloadTypeRegistry.playC2S().register(FactoryAsk.TYPE, FactoryAsk.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(FactoryAsk.TYPE, (p, ctx) -> com.monolith.f35b.entity.FactoryEntity.ask(ctx.player(), p.entity(), p.what(), p.id(), p.n()));
         PayloadTypeRegistry.playC2S().register(FleetAsk.TYPE, FleetAsk.CODEC);

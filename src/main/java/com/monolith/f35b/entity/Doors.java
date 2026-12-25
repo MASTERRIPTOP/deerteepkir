@@ -125,11 +125,13 @@ public final class Doors {
         return best;
     }
     /** Server: somebody takes a place he has looked at without touching the hull. */
-    public static void take(ServerPlayer p, int id, int seat, Vec3 look) {
-        if (p.isPassenger() || p.isSpectator() || !(p.level() instanceof ServerLevel l) || !(l.getEntity(id) instanceof Heavy h) || look.lengthSqr() < 0.5) return;
+    public static void take(ServerPlayer p, int id, int seat, V3 eyeIn) {
+        if (p.isPassenger() || p.isSpectator() || !(p.level() instanceof ServerLevel l) || !(l.getEntity(id) instanceof Heavy h)) return;
         Entity e = h.self();
         if (!e.isAlive() || e instanceof WreckEntity || seat < 0 || seat >= places(h) || !free(h) || ship(h) && !Matter.aboard(p, h)) return;
-        Vec3 eye = p.getEyePosition();
+        Vec3[] seen = seen(p, h, new V3(0, 0, 1), eyeIn);
+        if (seen == null) return;
+        Vec3 eye = seen[0];
         V3 s = place(h, seat);
         if (s == null || !vacant(h, seat) || eye.distanceTo(new Vec3(s.x, s.y, s.z)) > REACH + 3) return;      // the machine may be a step ahead on this side; the eye is not asked again
         var wall = l.clip(new net.minecraft.world.level.ClipContext(eye, new Vec3(s.x, s.y, s.z), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p));
@@ -140,6 +142,7 @@ public final class Doors {
     }
 
     public static Act ask(Matter.Hit hit, Player p) { return ask(hit, p, p.getEyePosition(), p.getLookAngle()); }
+    /** eye: where his eyes are for the side that asks; the server takes the word of his own screen for it, the machine may have flown on meanwhile. */
     public static Act ask(Matter.Hit hit, Player p, Vec3 eye, Vec3 look) {
         Heavy h = hit.h();
         Entity e = h.self();
@@ -150,7 +153,7 @@ public final class Doors {
         double low = hit.form().hull.groups.get("body").lo;
         boolean in = false;
         if (hold != null) {
-            V3 me = h.rigid().q.inv(Matter.v(p.position()).sub(Matter.v(e.position())));
+            V3 me = h.rigid().q.inv(Matter.v(eye.add(0, -p.getEyeHeight(), 0)).sub(Matter.v(e.position())));
             in = Math.abs(me.x) < hold.half() + 0.4 && me.y > hold.floor() - 0.6 && me.y < hold.floor() + hold.head() && (me.z - hold.edge()) * hold.out() < 0.5;
             boolean lip = !hit.group().name.equals("body") || Math.abs(at.x) < hold.half() + 1.6 && Math.abs(at.z - hold.edge()) < 3.2 && at.y < low + 7;
             if (lip && ramp(h)) return new Act(RAMP, down(h) ? 1 : 0);
@@ -221,10 +224,19 @@ public final class Doors {
     }
 
     /** The server's side of it. */
-    public static void use(ServerPlayer p, int id, Vec3 look) {
-        if (p.isPassenger() || p.isSpectator() || !(p.level() instanceof ServerLevel l) || !(l.getEntity(id) instanceof Heavy h) || look.lengthSqr() < 0.5) return;
+    /** Eyes and look as the machine sees them, put back into the world where the machine is on this side. Null if that is nowhere near the man. */
+    private static Vec3[] seen(ServerPlayer p, Heavy h, V3 lookIn, V3 eyeIn) {
+        if (!Double.isFinite(lookIn.x + lookIn.y + lookIn.z + eyeIn.x + eyeIn.y + eyeIn.z) || lookIn.lenSq() < 0.25) return null;
+        V3 l = h.rigid().q.rot(lookIn), o = h.rigid().q.rot(eyeIn);
+        Vec3 eye = h.self().position().add(o.x, o.y, o.z);
+        return eye.distanceTo(p.getEyePosition()) > 30 ? null : new Vec3[]{eye, new Vec3(l.x, l.y, l.z).normalize()};
+    }
+    public static void use(ServerPlayer p, int id, V3 lookIn, V3 eyeIn) {
+        if (p.isPassenger() || p.isSpectator() || !(p.level() instanceof ServerLevel l) || !(l.getEntity(id) instanceof Heavy h)) return;
         Entity e = h.self();
-        Vec3 eye = p.getEyePosition();
+        Vec3[] s = seen(p, h, lookIn, eyeIn);
+        if (s == null) return;
+        Vec3 eye = s[0], look = s[1];
         Matter.Form f = Matter.form(h);
         // on this side the machine may be a step ahead or behind: look a little farther than the player did
         Matter.Hit hit = Matter.ray(f, eye, eye.add(look.normalize().scale(REACH + 2)));
