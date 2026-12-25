@@ -432,6 +432,7 @@ public class DroneEntity extends Entity implements MonolithVehicle {
             return;
         }
         ServerLevel sl = (ServerLevel) level();
+        com.monolith.f35b.war.Blame.fly(this);                                   // the way it came, for the replay
         if (decoy > 0) decoy--;
         if (wait > 0 && --wait == 0) st.armed = true;
         jammed = Math.max(0, jammed - 0.012);

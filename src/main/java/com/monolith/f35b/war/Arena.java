@@ -55,7 +55,7 @@ import java.util.UUID;
 public final class Arena {
     public static final ResourceKey<Level> WORLD = ResourceKey.create(Registries.DIMENSION, MonolithF35B.id("arena"));
     /** What can be chosen for the fight. */
-    public static final List<String> TANKS = List.of("t90m", "m1a2", "leopard2a7", "t14", "bradley");
+    public static final List<String> TANKS = List.of("t90m", "m1a2", "leopard2a7", "t14", "kf51");
     public static final int LEAST = 2, MOST = 10, FLOOR = -56, HALF_X = 60, HALF_Z = 105;
     private static final int GATHER = 15 * 20, LENGTH = 8 * 60 * 20, WAIT = 90;
 

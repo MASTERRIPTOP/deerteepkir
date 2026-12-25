@@ -3254,7 +3254,7 @@ public class Autopilot implements ClientModInitializer {
         say("=== duel === " + (System.currentTimeMillis() - began) / 1000 + " s"); final int X = 141000;
         each("replay", () -> {
             clean(X); sweep(); calm(); int t = put("t90m", X + 0.5, -58.9, -90, yaw(180), V3.ZERO); at(X + 0.5, -60, 6.5, X, -59, -80); run(m -> m.player.getAbilities().flying = false); cmd("gamemode survival @a"); cmd("effect clear @a"); waitTicks(30);
-            srv(l -> { var e = l.getEntity(t); com.monolith.f35b.entity.ShellEntity.launch(l, e, new V3(X + 0.5, -57.6, -78), new V3(0, -0.016, 1), com.monolith.f35b.entity.ShellEntity.HE, V3.ZERO); return 0; });
+            srv(l -> { var e = l.getEntity(t); com.monolith.f35b.entity.ShellEntity.launch(l, e, new V3(X + 0.5, -57.6, -78), new V3(0, 0, 1), com.monolith.f35b.entity.ShellEntity.HE, V3.ZERO); return 0; });
             check(wait(6, m -> m.player.isDeadOrDying()), "the shell gets him"); check(wait(5, m -> com.monolith.f35b.client.KillCam.now != null), "the replay begins"); sleep(700); shot("d_01_replay_flight"); sleep(900); shot("d_02_replay_near"); sleep(1700); shot("d_03_replay_end");
             check(wait(6, m -> m.screen instanceof net.minecraft.client.gui.screens.DeathScreen), "then the usual screen"); run(m -> m.player.respawn()); check(wait(8, m -> !m.player.isDeadOrDying() && m.screen == null), "and he is up again"); cmd("gamemode creative @a"); waitTicks(20);
         });
@@ -3264,10 +3264,8 @@ public class Autopilot implements ClientModInitializer {
             srv(l -> { var h = (TankEntity) l.getEntity(his); h.damage = 0.97; com.monolith.f35b.entity.ShellEntity.launch(l, l.getEntity(mine), new V3(X + 0.5, -58.3, 30), new V3(0, 0, -1), com.monolith.f35b.entity.ShellEntity.AP, V3.ZERO); return 0; }); waitTicks(40);
             check(srv(l -> l.getEntity(his) == null || l.getEntity(his).isRemoved()), "his tank is gone"); int now = srv(l -> com.monolith.f35b.war.War.man(first(l)).xp), g = srv(l -> com.monolith.f35b.war.War.man(first(l)).feats.getOrDefault("ground", 0)); check(now > xp && g == 1, "the kill is counted: xp " + xp + " -> " + now + ", ground " + g); shot("d_04_credit");
             String[] left = srv(l -> { for (var w : l.getEntitiesOfClass(com.monolith.f35b.entity.WreckEntity.class, new net.minecraft.world.phys.AABB(X - 40, -64, -70, X + 40, -40, 20))) if (w.hull()) return w.left; return null; }); check(left != null && left[1].equals("John"), "the wreck knows whose it was: " + (left == null ? null : left[1]));
-            srv(l -> { foe.stopRiding(); Mate.leave(foe); return 0; }); cmd("ride @p dismount"); waitTicks(10);
-        });
-        each("recovery", () -> {
-            calm(); int w = srv(l -> { for (var e : l.getEntitiesOfClass(com.monolith.f35b.entity.WreckEntity.class, new net.minecraft.world.phys.AABB(X - 40, -64, -70, X + 40, -40, 20))) if (e.hull()) return e.getId(); return -1; }); check(w >= 0, "the wreck lies there");
+            srv(l -> { foe.stopRiding(); Mate.leave(foe); return 0; }); cmd("ride @a dismount"); waitTicks(10);
+            say("--- recovery"); int w = srv(l -> { for (var e : l.getEntitiesOfClass(com.monolith.f35b.entity.WreckEntity.class, new net.minecraft.world.phys.AABB(X - 40, -64, -70, X + 40, -40, 20))) if (e.hull()) return e.getId(); return -1; }); check(w >= 0, "the wreck lies there");
             double wx = srv(l -> l.getEntity(w).getX()), wz = srv(l -> l.getEntity(w).getZ()); int a = put("angel", wx, -58.6, wz - 13, NORTH, V3.ZERO); sitIn(a); waitTicks(20); tap(KeyBinds.AFTERBURNER); waitTicks(20);
             check(srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(w)).solid().roped()), "one key puts the cable on"); shot("d_05_cable"); hold(o -> o.keyUp); for (int i = 0; i < 8; i++) { waitTicks(20); phlog("tow", w); if (i == 4) shot("d_06_tow"); } release(o -> o.keyUp);
             double dz = srv(l -> l.getEntity(w) == null ? 999.0 : wz - l.getEntity(w).getZ()); check(dz > 6, "the wreck has been dragged " + String.format(Locale.ROOT, "%.1f", dz) + " blocks"); hold(KeyBinds.BRAKE); waitTicks(5); release(KeyBinds.BRAKE); tap(KeyBinds.AFTERBURNER); waitTicks(10);
@@ -3276,6 +3274,7 @@ public class Autopilot implements ClientModInitializer {
         });
         each("arena", () -> {
             sweep(); at(X + 0.5, -60, 0.5, X, -59, -10); cmd("clear @a"); cmd("give @a monolith_f35b:pda"); cmd("give @a minecraft:diamond 7"); cmd("item replace entity @a armor.chest with minecraft:diamond_chestplate[custom_name='\"Mine\"']"); waitTicks(10); os("arena"); sleep(1500); shot("d_10_arena_app");
+            check(srv(l -> com.monolith.f35b.war.Arena.TANKS.stream().allMatch(t -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(MonolithF35B.id(t)).create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND) instanceof TankEntity)), "every tank on the list is there");
             var foe = srv(l -> Mate.join(l, "John", X + 4.5, -60, 0.5, 0)); run(m -> com.monolith.f35b.client.os.Os.send("w.arena", "do", "join", "tank", "t14")); sleep(400); check(srv(l -> com.monolith.f35b.war.Arena.waiting(first(l))), "in the line");
             srv(l -> { foe.level().getServer().getCommands().performPrefixedCommand(foe.createCommandSourceStack(), "arena"); return 0; }); sleep(400); check(srv(l -> com.monolith.f35b.war.Arena.waiting(foe)), "the other one too"); shut();
             check(wait(30, m -> m.level != null && com.monolith.f35b.war.Arena.here(m.level)), "both are taken to the arena"); check(wait(10, m -> m.player.getVehicle() instanceof TankEntity), "and sit in tanks"); sleep(1500); view(CameraType.THIRD_PERSON_BACK); sleep(1200); shot("d_11_arena_start");
