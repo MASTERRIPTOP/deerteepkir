@@ -38,6 +38,7 @@ public final class Jobs {
             else if (r < 56) { j.kind = "drive"; j.need = 2 + R.nextInt(3) + l / 2; j.money = 70 * j.need; j.xp = 18 * j.need; }
             else if (r < 72) { j.kind = "ore"; j.need = 12 + R.nextInt(3) * 6 + l * 2; j.money = 14 * j.need; j.xp = 3 * j.need; }
             else if (r < 82) { j.kind = "raid"; j.need = 4 + R.nextInt(3) * 2 + l / 2; j.money = 55 * j.need; j.xp = 14 * j.need; }
+            else if (r < 85) { j.kind = "fish"; j.need = 20 + R.nextInt(3) * 10; j.money = 9 * j.need; j.xp = 2 * j.need; }
             else if (r < 90) { j.kind = "fuel"; j.need = 2 + R.nextInt(3); j.money = 90 * j.need; j.xp = 20 * j.need; }
             else if (r < 95 || !land) { j.kind = "photo"; j.need = 1; j.money = 150; j.xp = 40; }
             else { j.kind = "take"; j.need = 1; j.money = 500; j.xp = 150; }

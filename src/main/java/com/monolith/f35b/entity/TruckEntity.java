@@ -85,7 +85,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1));
+    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1)); solid().moored(n.getStringOr("moored", ""));
         damage = n.getDoubleOr("damage", 0);
         kind = n.getIntOr("kind", 0) == 1 ? 1 : 0;
         ammo = n.getIntOr("ammo", POD[kind]);
@@ -94,7 +94,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left());
+    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left()); o.putString("moored", solid().moored());
         o.putDouble("damage", damage);
         o.putInt("kind", kind);
         o.putInt("ammo", ammo);
@@ -221,7 +221,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
                 else if (mission != null) remoteWork((ServerLevel) level());
                 // a parked tank on solid ground costs nothing
                 restTicks = op == null && mission == null && st.vel.len() < 0.02 && st.omega.len() < 0.01 && st.el < 0.001 ? restTicks + 1 : 0;
-                if (restTicks < 30 || tickCount % 20 == 0) simulate();
+                if (solid().adrift()) { st.vel = V3.ZERO; st.omega = V3.ZERO; } else if (restTicks < 30 || solid().riding() || tickCount % 20 == 0) simulate();
             }
             else mission = null;                                             // somebody has taken the wheel
             fireControl();
@@ -377,6 +377,8 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
     }
 
     private double surface(double x, double z) {
+        double deck = solid().deck(x, z);
+        if (deck == deck) return deck;
         int bx = (int) Math.floor(x), bz = (int) Math.floor(z), from = (int) Math.floor(getY() + 1.1);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int y = from; y >= from - 12; y--) {

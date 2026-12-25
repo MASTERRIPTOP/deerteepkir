@@ -9,7 +9,7 @@ import suitkit as sk
 from suitkit import A,clib,ptr,f32
 dc=clib("decal")
 NO=re.compile(r"(wheel|road|sprocket|idler|roller|link|track|rotor|trotor|prop|pusher|hub|disc|barrel|gun|stores|ramp|booster|missile|rocket|cap|jack|ram\d|noz|hatch|hullhatch|pano|rws|lamps|hlamps|glamps|slamps|.*glow|cells|charge|beam|bolt|inside|hold|canopy|swheel|door|rdoor|mount|whip|lid|troop|mast|chute|gear|cloth|strut|bay|st\d|ball|dome|radar|emp|tow$|atgm|spade|thigh|shin|foot|fort|clamps|head|taillight|headlight|tailgate|windows|drone|arm|boom|hook|flap|ail|elev|rudder|gland|mg|screen|lamp|wiper|visor|nozzle|cargo|k_|bow|stern|cab$|cut)")
-FLY=set("a10 an124 b2 f22 f35b fantom il76 j20 rafale su25 su47 su57 tu160 typhoon bober geran2 harop kosa lancet lis liutyi lucas mq9 orlan palianytsia tb2 tu141 lun".split())
+FLY=set("a10 an124 b2 f22 f35b fantom il76 j20 rafale su25 su47 su57 tu160 typhoon su35 su34 mig29 mig31 f16 f15 gripen me262 spitfire an2 sr71 b52 vulcan mirage4 h6 an225 bober geran2 harop kosa lancet lis liutyi lucas mq9 orlan palianytsia tb2 tu141 lun".split())
 SKIP=set("carbine ewgun flag igla javelin stores terminal quad agro switchblade".split())
 def load(n):
     V=[];T=[];N=[];G={};g="mesh"
@@ -35,7 +35,7 @@ def rects(n,sheet=None):
         S=np.stack([(x-x0)/res+1,(y1-y)/res+1,d,UV[...,0],1-UV[...,1]],-1); z=np.empty((Hh,W),np.float32); idx=np.empty((Hh,W),np.int32); uv=np.zeros((Hh,W,2),np.float32); dc.ortho(len(S),ptr(f32(S)),W,Hh,ptr(z),ptr(idx),ptr(uv))
         hit=idx>=0; pa=np.where(hit,part[idx],-1); nz=np.where(hit,(NN@w)[idx],0); col=tex[np.clip((uv[...,1]*tex.shape[0]).astype(int),0,tex.shape[0]-1),np.clip((uv[...,0]*tex.shape[1]).astype(int),0,tex.shape[1]-1)]; lum=col.mean(-1); med=np.median(lum[hit&np.isin(pa,np.flatnonzero(ok))]) if hit.any() else 1
         hmax=min(2.4,.24*(H[1] if face!="top" else .8*H[0]*.6)) if n not in("f35b",) else .75
-        if n in("karakurt","zubr","varshavyanka"): hmax=min(2.4,.3*H[1])
+        if n in("karakurt","zubr","varshavyanka","admiral","gorshkov","burlak","rybak","lazur"): hmax=min(2.4,.3*H[1])
         I=lambda a:np.pad(np.cumsum(np.cumsum(a.astype(np.float64),0),1),((1,0),(1,0))); best=None
         def box(J,h,ww): return J[h:,ww:]-J[:-h,ww:]-J[h:,:-ww]+J[:-h,:-ww]
         for nzl,lo,cov,flat,worse in((.80,.45,.985,.11,0),(.62,.22,.94,.20,.22)):                              # a clean spot; else over seams, bolts and dark patches

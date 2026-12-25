@@ -52,7 +52,7 @@ public final class Doors {
     /** Things that are meant for the machine itself. */
     private static boolean thing(Heavy h, Player p) {
         ItemStack s = p.getMainHandItem();
-        return p.isSecondaryUseActive() || s.is(MonolithF35B.ROPE_ITEM) || s.is(Items.TNT) || s.is(Items.COAL_BLOCK) && h instanceof AircraftEntity || s.is(Items.BREAD) && h instanceof HeliEntity || s.is(Items.IRON_INGOT) && h instanceof PickupEntity;
+        return p.isSecondaryUseActive() || Deck.sets(p, h) || s.is(MonolithF35B.ROPE_ITEM) || s.is(Items.TNT) || s.is(Items.COAL_BLOCK) && h instanceof AircraftEntity || s.is(Items.BREAD) && h instanceof HeliEntity || s.is(Items.IRON_INGOT) && h instanceof PickupEntity;
     }
 
     // ------------------------------------------------------------------ which place the hand means
@@ -195,7 +195,7 @@ public final class Doors {
         Hull.Pose b = new Hull.Pose(f.body().at().add(Matter.v(e.position()).sub(h.rigid().q.rot(new V3(0, Matter.up(h), 0))).sub(f.body().at())), h.rigid().q);
         Hull.Group g = f.hull.groups.get("body");
         if (ship(h) && !(h instanceof Holder c && c.hold() != null)) {
-            double top = switch (f.id) { case "karakurt" -> 5.5; case "varshavyanka" -> 3.6; case "raptor" -> 2.4; case "jetski" -> 1; default -> 14; };
+            double top = h instanceof ShipEntity t ? t.spec().stand : 14;
             List<V3> s = seats(h);
             V3 from = b.in(s.get(0)), best = null;
             double near = 1e9;
@@ -244,6 +244,7 @@ public final class Doors {
         Act a = ask(hit, p, eye, look.normalize());
         switch (a.what) {
             case THING, SEAT -> {
+                if (a.what == THING && Deck.sets(p, h)) { Deck.put(p, (ShipEntity) h, hit.where()); return; }
                 Seats.wish(p, e, a.what == SEAT ? a.seat : -1);
                 InteractionResult r = UseEntityCallback.EVENT.invoker().interact(p, l, InteractionHand.MAIN_HAND, e, null);
                 if (r == InteractionResult.PASS) p.interactOn(e, InteractionHand.MAIN_HAND);

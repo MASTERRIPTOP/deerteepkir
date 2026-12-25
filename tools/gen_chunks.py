@@ -36,6 +36,7 @@ import json, os
 MORE = lambda f: json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f)))
 for a, m in re.findall(r'new HeliModel\.Spec\("(\w+)"\); k\.mass = (\d+)', open(R + '/../java/com/monolith/f35b/physics/HeliMore.java').read()): HELI[a] = int(m) / 1000
 JET = {'f35b': 18, 'su57': 24, 'su47': 22, 'a10': 15, 'b2': 90, 'f22': 26, 'j20': 26, 'rafale': 13, 'typhoon': 14, 'su25': 13, 'tu160': 130, 'il76': 110, 'c17': 165, 'an124': 240, 'fantom': 22}
+for a, m, f in re.findall(r'Airframe (\w+) = new Airframe\.Builder\("[^"]+"\)\.mass\((\d+), (\d+)\)', open(R + '/../java/com/monolith/f35b/physics/AirMore.java').read()): JET[a.lower()] = (int(m) + int(f) * .5) / 1000
 
 out = {}
 def chunk(key, b, name, parts, mass, n=1):

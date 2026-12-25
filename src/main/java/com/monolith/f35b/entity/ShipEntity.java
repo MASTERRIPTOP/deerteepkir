@@ -48,6 +48,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
 
     /** Far longer than the grid in which the game looks for entities, so whoever shoots has to ask here. */
     private static final Set<ShipEntity> ALL = new Both<>();
+    static java.util.Collection<ShipEntity> afloat() { return ALL; }
 
     @SuppressWarnings("unchecked")
     private static final EntityDataAccessor<Float>[] SYNC = new EntityDataAccessor[COUNT];
@@ -100,14 +101,14 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1));
         damage = n.getDoubleOr("damage", 0);
         for (int i = 0; i < spec().arms.length; i++) ammo[i] = n.getIntOr("ammo" + i, spec().arms[i].max());
-        st.yaw = n.getDoubleOr("yaw", 0); st.depth = n.getDoubleOr("depth", 0); guard = n.getBooleanOr("guard", true);
+        st.yaw = n.getDoubleOr("yaw", 0); st.depth = n.getDoubleOr("depth", 0); guard = n.getBooleanOr("guard", true); kept = n.getLongOr("kept", Long.MIN_VALUE);
         st.q = Quat.axisAngle(new V3(0, 1, 0), st.yaw);
         st.pos = new V3(getX(), getY(), getZ());
     }
 
     @Override
     protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left());
-        o.putDouble("damage", damage); o.putDouble("yaw", st.yaw); o.putDouble("depth", st.depth); o.putBoolean("guard", guard);
+        o.putDouble("damage", damage); o.putDouble("yaw", st.yaw); o.putDouble("depth", st.depth); o.putBoolean("guard", guard); if (kept != Long.MIN_VALUE) o.putLong("kept", kept);
         for (int i = 0; i < spec().arms.length; i++) o.putInt("ammo" + i, ammo[i]);
     }
 
@@ -236,8 +237,11 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
         if (st.crash < crashSeen) crashSeen = st.crash;
         damage += Math.min(2, st.crash - crashSeen);
         crashSeen = st.crash;
-        if (spec().type == Ship.CUSHION || ramp > 0) ramp = Math.max(0, Math.min(1, ramp + (rampOpen && st.vel.len() < 3 ? 0.022 : -0.022)));
-        if (st.vel.len() > 6) rampOpen = false;
+        if (spec().type == Ship.CUSHION || ramp > 0 || rampOpen) ramp = Math.max(0, Math.min(1, ramp + (rampOpen && (spec().net != null || st.vel.len() < 3) ? 0.022 : -0.022)));
+        if (st.vel.len() > 6 || st.sink > 0) { if (rampOpen && spec().net != null) Works.say(getControllingPassenger(), "net_fast"); rampOpen = false; }
+        if (spec().net != null) Works.trawl(this, sl);
+        if (spec().pool != null && tickCount % 40 == 0) Works.soak(this, sl);
+        if (spec().carrier) { if (tickCount % 20 == 1) anchor(sl); if (tickCount % 10 == 0 && st.sink == 0) Deck.call(this, sl); }
         weapons(sl);
         LashEntity.work(this);
         if (damage >= 1 || st.sink > 0) sink(sl);
@@ -249,7 +253,14 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
         if (solid().fuel.empty()) { in.engineOn = false; in.throttle = 0; }
         st.pos = new V3(getX(), getY(), getZ());
         int n = spec().lever ? 4 : 8;
-        for (int i = 0; i < n; i++) Ship.step(st, in, 0.05 / n, this);
+        st.towed = solid.roped();
+        for (int i = 0; i < n; i++) {
+            Ship.step(st, in, 0.05 / n, this);
+            if (!st.towed) continue;
+            double w = st.omega.y;                                             // the rope turns it as well as it pulls
+            solid.rope().pull(this, i * 0.05 / n, 0.05 / n);
+            st.yawRate = Math.max(-0.5, Math.min(0.5, st.yawRate + st.omega.y - w));
+        }
         if (!st.finite()) { st.vel = V3.ZERO; st.pitch = st.roll = st.yawRate = 0; st.pos = new V3(getX(), getY(), getZ()); if (!Double.isFinite(st.yaw)) st.yaw = 0; }
         if (st.hit > 2.5 && level().isClientSide()) level().playLocalSound(getX(), getY(), getZ(), MonolithF35B.SND_TANK_HIT, SoundSource.NEUTRAL, (float) Math.min(1, st.hit / 8), spec().lever ? 0.5f : 1.1f, false);
         st.hit = 0;
@@ -263,7 +274,23 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
         setXRot(st.q.mcPitch());
     }
 
-    @Override public void remove(RemovalReason why) { ALL.remove(this); super.remove(why); }
+    @Override public void remove(RemovalReason why) {
+        ALL.remove(this);
+        if (why.shouldDestroy() && kept != Long.MIN_VALUE && level() instanceof ServerLevel l) { l.setChunkForced(net.minecraft.world.level.ChunkPos.getX(kept), net.minecraft.world.level.ChunkPos.getZ(kept), false); kept = Long.MIN_VALUE; }
+        super.remove(why);
+    }
+
+    /** A carrier stays in the world when nobody is near: the pilots have to find their way back to it. */
+    private long kept = Long.MIN_VALUE;
+    private void anchor(ServerLevel l) {
+        long k = chunkPosition().toLong();
+        if (k == kept) return;
+        l.setChunkForced(chunkPosition().x, chunkPosition().z, true);
+        if (kept != Long.MIN_VALUE) l.setChunkForced(net.minecraft.world.level.ChunkPos.getX(kept), net.minecraft.world.level.ChunkPos.getZ(kept), false);
+        kept = k;
+    }
+    /** What the trawl has brought up since it went down. */
+    final java.util.Map<net.minecraft.world.item.Item, Integer> fish = new java.util.LinkedHashMap<>();
 
     /** Fire along the hull, a list to starboard, the bow goes up; then the sea closes over it. */
     private void sink(ServerLevel sl) {
@@ -353,6 +380,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     public void order(Player by, int what, int target, Vec3 at) {
         if (what == BOARD) { board(by); return; }
         if (st.sink > 0 || by != (what == LAUNCH ? seats.acts(Seats.GUNNER) : seats.acts(Seats.GUNNER) == by && getControllingPassenger() == null ? by : getControllingPassenger())) return;
+        if (what == RAMP_KEY && spec().net != null) { if (!rampOpen && Works.depth(this) < 5) { Works.say(by, "net_shallow"); return; } rampOpen = !rampOpen; playSound(MonolithF35B.SND_SERVO, 1f, 0.6f); Works.say(by, rampOpen ? "net_down" : "net_up"); return; }
         if (what == RAMP_KEY) { if (spec().type == Ship.CUSHION && st.vel.len() < 3) { rampOpen = !rampOpen; playSound(MonolithF35B.SND_RAMP, 1.2f, 0.7f); } return; }
         if (what == GUARD_KEY) { guard = !guard; return; }
         Ship.Arm a = armed();
@@ -391,6 +419,8 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
                 if (tickCount % 20 == 0) Strikes.ticket(sl, getX() + aim.x * 170, getZ() + aim.z * 170);
             }
         }
+        if (a != null && a.what() == Ship.WATER && by != null && vis[GUNFIRE] > 0.5f && !jam && tickCount % 2 == 0)
+            for (int n : a.turrets()) if (bears(n, aim)) Works.stream(this, sl, muzzle(n, aim), laid(n, aim), Works.JET * 1.2, by);
         if (guard && !jam && (by != null || st.engine > 0.2 || tickCount % 2 == 0) && st.depth < 1) guard(sl, by);
     }
 
@@ -406,7 +436,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
         for (int n = 0; n < spec().turrets.length; n++) if (spec().turrets[n].guard()) gun = n;
         if (gun < 0) return;
         String side = Sides.of(this);
-        boolean rockets = spec() == Ship.KARAKURT;
+        boolean rockets = spec().sam;
         if (rockets && quick < 16 && tickCount % 40 == 0) quick++;
         if (tickCount % 5 == 0 || threat != null && !threat.isAlive() || rockets && tickCount % 3 == 0) {
             threat = null;
@@ -428,7 +458,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
             if (next != null && quick > 0) {                                                               // the missiles of the Pantsir-M, one for everybody
                 quick--;
                 taken.put(next.getId(), tickCount + (next instanceof ShellEntity ? 22 : 60));
-                V3 o = Ship.at(st, spec().turrets[1].at().add(new V3(0, 0.8, 0)));
+                V3 o = Ship.at(st, spec() == Ship.KARAKURT ? spec().turrets[1].at().add(new V3(0, 0.8, 0)) : spec().silos[Math.floorMod(quick, spec().silos.length)]);
                 Vec3 to = next.position();
                 ShellEntity.sam(sl, this, gunner(), o, new V3(to.x - o.x, to.y - o.y + 6, to.z - o.z).norm(), next, ShellEntity.TAMIR);
                 sl.playSound(null, o.x, o.y, o.z, MonolithF35B.SND_ATGM, SoundSource.NEUTRAL, 1.2f, 1f);
@@ -566,7 +596,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     static ShellEntity.Hit trace(Level l, Vec3 from, Vec3 to, Entity ignore, ShellEntity.Hit before) {
         double len = Math.max(1e-6, from.distanceTo(to)), best = before == null ? 2 : before.at().distanceTo(from) / len;
         for (ShipEntity e : ALL) {
-            if (e == ignore || e.level() != l || e.isRemoved() || e.position().distanceToSqr(from) > (len + 50) * (len + 50)) continue;
+            if (e == ignore || e.level() != l || e.isRemoved() || e.position().distanceToSqr(from) > (len + 10 + e.spec().length() * 0.6) * (len + 10 + e.spec().length() * 0.6)) continue;
             double t = e.traceHull(from, to);
             if (t >= 0 && t < best) { best = t; before = new ShellEntity.Hit(from.lerp(to, t), e, 0); }
         }
@@ -589,7 +619,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     @Override public Solid solid() { return solid; }
     @Override public com.monolith.f35b.physics.Rigid rigid() { return st; }
     @Override public com.monolith.f35b.physics.Body.Shape hullShape() {
-        if (shape == null) { double m = spec().lever ? 5e5 : spec() == Ship.JETSKI ? 420 : 22000; shape = new com.monolith.f35b.physics.Body.Shape(m, new V3(m * 60, m * 60, m * 60), spec().box, 0, 0, true); }
+        if (shape == null) { double m = spec().mass > 0 ? spec().mass : spec().lever ? 5e5 : spec() == Ship.JETSKI ? 420 : 22000, i = spec().mass > 0 ? m * spec().length() * spec().length() / 12 : m * 60; shape = new com.monolith.f35b.physics.Body.Shape(m, new V3(i, i, i), spec().box, 0, 0, true); }
         return shape;
     }
     @Override public boolean own() { return locallyControlled; }

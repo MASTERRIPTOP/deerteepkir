@@ -379,12 +379,17 @@ public final class Works {
         if (t.vis[LOAD] <= 0) { t.vis[BUSY] = 0; if (t.tickCount % 30 == 0 && who != null) say(who, "hose_dry"); return; }
         t.vis[BUSY] = 1; t.vis[LOAD] = Math.max(0, t.vis[LOAD] - 1f / 1600);
         if (t.tickCount % 2 != 0) return;
-        V3 b = Pickup.bore(t.st, t.vis[AZ], t.vis[EL]), p = Pickup.onGun(t.spec, t.st, t.vis[AZ], t.vis[EL], 0, t.spec.muzzleY, t.spec.muzzleZ), v = b.mul(JET);
+        V3 b = Pickup.bore(t.st, t.vis[AZ], t.vis[EL]);
+        stream(t, l, Pickup.onGun(t.spec, t.st, t.vis[AZ], t.vis[EL], 0, t.spec.muzzleY, t.spec.muzzleZ), b, JET, t.in(0));
+    }
+    /** Water from a nozzle at p along b: what it goes through gets wet, where it comes down the fire goes out. */
+    static void stream(Entity t, ServerLevel l, V3 p, V3 b, double speed, Entity who) {
+        V3 v = b.mul(speed);
         for (int i = 0; i < 70; i++) {
             V3 n = p.add(v.mul(0.05)); v = new V3(v.x * 0.995, v.y - 9.81 * 0.05, v.z * 0.995);
             var h = l.clip(new net.minecraft.world.level.ClipContext(new Vec3(p.x, p.y, p.z), new Vec3(n.x, n.y, n.z), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, t));
             boolean hit = h.getType() != net.minecraft.world.phys.HitResult.Type.MISS;
-            if (i % 4 == 0 || hit) wet(t, l, hit ? h.getLocation() : new Vec3(n.x, n.y, n.z), hit);
+            if (i % 4 == 0 || hit) wet(t, b, l, hit ? h.getLocation() : new Vec3(n.x, n.y, n.z), hit, who);
             if (hit) return;
             p = n;
         }
@@ -442,15 +447,59 @@ public final class Works {
         if (s.is(Blocks.FARMLAND) && s.getValue(BlockStateProperties.MOISTURE) < 7) l.setBlock(q, s.setValue(BlockStateProperties.MOISTURE, 7), 2);
         return false;
     }
-    private static void wet(PickupEntity t, ServerLevel l, Vec3 at, boolean ground) {
+    private static void wet(Entity t, V3 b, ServerLevel l, Vec3 at, boolean ground, Entity who) {
         int r = ground ? 2 : 1;
-        for (BlockPos q : BlockPos.betweenClosed(BlockPos.containing(at.x - r, at.y - 1, at.z - r), BlockPos.containing(at.x + r, at.y + r, at.z + r))) quench(l, q, t.in(0));
+        for (BlockPos q : BlockPos.betweenClosed(BlockPos.containing(at.x - r, at.y - 1, at.z - r), BlockPos.containing(at.x + r, at.y + r, at.z + r))) quench(l, q, who);
         for (Entity e : l.getEntities(t, new AABB(at, at).inflate(ground ? 2.6 : 1.3))) {
             if (e.isOnFire()) e.clearFire();
             if (e instanceof WreckEntity w) w.douse();
-            if (e instanceof LivingEntity && !(e.getVehicle() instanceof MonolithVehicle)) { V3 b = Pickup.bore(t.st, t.vis[AZ], t.vis[EL]); e.push(b.x * 0.12, 0.02, b.z * 0.12); e.hurtMarked = true; }
+            if (e instanceof LivingEntity && !(e.getVehicle() instanceof MonolithVehicle)) { e.push(b.x * 0.12, 0.02, b.z * 0.12); e.hurtMarked = true; }
         }
         if (ground) l.sendParticles(Fx.SPLASH, at.x, at.y + 0.1, at.z, 14, 0.9, 0.1, 0.9, 0.1);
+    }
+
+    // ------------------------------------------------------------------ at sea
+    /** Metres of water where the trawl hangs. */
+    static double depth(ShipEntity t) { V3 p = com.monolith.f35b.physics.Ship.at(t.st, t.spec().net); return t.water(p.x, p.z) ? t.surface(p.x, p.z) - t.ground(p.x, p.z) : 0; }
+    /** The trawl is out: between five and fifteen kilometres an hour over deep water something swims into it; hauled in, it is the captain's. */
+    static void trawl(ShipEntity t, ServerLevel l) {
+        LivingEntity c = t.getControllingPassenger();
+        if (!t.rampOpen && t.ramp <= 0 && !t.fish.isEmpty()) {
+            int all = 0; StringBuilder s = new StringBuilder();
+            net.minecraft.network.chat.MutableComponent text = Component.empty();
+            for (var f : t.fish.entrySet()) {
+                int n = f.getValue(); all += n;
+                if (!text.getSiblings().isEmpty()) text.append(", ");
+                text.append(new ItemStack(f.getKey()).getHoverName()).append(" ×" + n);
+                while (n > 0) {
+                    ItemStack k = new ItemStack(f.getKey(), Math.min(n, f.getKey().getDefaultMaxStackSize())); n -= k.getCount();
+                    if (c instanceof Player p) p.getInventory().placeItemBackInInventory(k);
+                    else { V3 d = com.monolith.f35b.physics.Ship.at(t.st, new V3(0, t.spec().stand, t.spec().tail * 0.5)); l.addFreshEntity(new ItemEntity(l, d.x, d.y, d.z, k)); }
+                }
+            }
+            t.fish.clear();
+            say(c, "net_catch", text);
+            if (c instanceof ServerPlayer p) com.monolith.f35b.war.Jobs.did(p, "fish", "", all);
+            return;
+        }
+        if (t.ramp < 1 || t.tickCount % 20 != 0) return;
+        double v = t.st.speed(), deep = depth(t);
+        String wrong = deep < 5 ? "net_shallow" : v < 1.2 ? "net_slow" : v > 4.6 ? "net_fast" : null;
+        if (wrong != null) { if (t.tickCount % 80 == 0) say(c, wrong); return; }
+        if (l.random.nextFloat() > 0.5f + 0.02f * Math.min(12, deep)) return;
+        float r = l.random.nextFloat();
+        Item i = r < 0.52f ? Items.COD : r < 0.80f ? Items.SALMON : r < 0.87f ? Items.PUFFERFISH : r < 0.92f ? Items.TROPICAL_FISH : r < 0.955f ? Items.KELP : r < 0.98f ? Items.INK_SAC : r < 0.994f ? Items.NAUTILUS_SHELL : Items.PRISMARINE_CRYSTALS;
+        t.fish.merge(i, r < 0.8f ? 1 + l.random.nextInt(3) : 1, Integer::sum);
+        int n = 0; for (int k : t.fish.values()) n += k;
+        if (t.tickCount % 60 == 0 && c instanceof Player p) p.displayClientMessage(Component.translatable("hud.monolith_f35b.net_full", n), true);
+        V3 p = com.monolith.f35b.physics.Ship.at(t.st, t.spec().net);
+        l.sendParticles(Fx.SPLASH, p.x, t.surface(p.x, p.z) + 0.1, p.z, 12, 1.5, 0.1, 1.5, 0.1);
+    }
+    /** Warm water and nothing to do. */
+    static void soak(ShipEntity t, ServerLevel l) {
+        V3 p = com.monolith.f35b.physics.Ship.at(t.st, t.spec().pool);
+        for (Player q : l.getEntitiesOfClass(Player.class, new AABB(p.x - 1.2, p.y - 1.4, p.z - 1.2, p.x + 1.2, p.y + 1.6, p.z + 1.2))) q.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.REGENERATION, 90, 0, true, false));
+        l.sendParticles(Fx.CLOUD, p.x, p.y + 0.15, p.z, 3, 0.4, 0.05, 0.4, 0.005);
     }
 
     /** The tank holds sixty canisters of anything and fills up beside a refinery, or from the canisters in the body. */

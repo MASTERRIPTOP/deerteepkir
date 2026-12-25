@@ -50,7 +50,7 @@ public class RopeEntity extends Entity {
         if (old != null) { old.let(true); FIRST.remove(p.getUUID()); say(p, "rope_off"); return; }
         Integer id = FIRST.get(p.getUUID());
         Entity e = h.self(), f = id == null ? null : l.getEntity(id);
-        if (!(f instanceof Heavy o) || f == e || f.isRemoved() || f.distanceTo(e) > 40 || o.solid().rope() != null) {
+        if (!(f instanceof Heavy o) || f == e || f.isRemoved() || f.distanceTo(e) > 40 + size(f) + size(e) || o.solid().rope() != null) {
             FIRST.put(p.getUUID(), e.getId());
             l.playSound(null, e.getX(), e.getY(), e.getZ(), MonolithF35B.SND_SERVO, net.minecraft.sounds.SoundSource.PLAYERS, 0.6f, 1.5f);
             say(p, "rope_first");
@@ -62,6 +62,7 @@ public class RopeEntity extends Entity {
         if (!p.hasInfiniteMaterials()) s.shrink(1);
         say(p, "rope_on");
     }
+    private static double size(Entity e) { return e instanceof ShipEntity s ? s.spec().length() / 2 : 0; }
     private static void say(Player p, String k) { p.displayClientMessage(Component.translatable("hud.monolith_f35b." + k), true); }
 
     /** Null when they are too far apart. */

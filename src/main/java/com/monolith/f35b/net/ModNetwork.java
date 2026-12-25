@@ -448,6 +448,14 @@ public final class ModNetwork {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
+    /** Where the carrier is, where its landing path points and how it moves, for whoever flies. */
+    public record DeckCue(int id, double x, double y, double z, float yaw, float vx, float vz) implements CustomPacketPayload {
+        public static final Type<DeckCue> TYPE = new Type<>(MonolithF35B.id("deck_cue"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, DeckCue> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.id); b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z); b.writeFloat(p.yaw); b.writeFloat(p.vx); b.writeFloat(p.vz); },
+                b -> new DeckCue(b.readVarInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), b.readFloat()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     /** Somebody jams what this player is looking through, 0..1. */
     public record Noise(float level) implements CustomPacketPayload {
         public static final Type<Noise> TYPE = new Type<>(MonolithF35B.id("noise"));
@@ -562,6 +570,7 @@ public final class ModNetwork {
         PayloadTypeRegistry.playC2S().register(TankFire.TYPE, TankFire.CODEC);
         PayloadTypeRegistry.playS2C().register(Blast.TYPE, Blast.CODEC);
         PayloadTypeRegistry.playS2C().register(Jammed.TYPE, Jammed.CODEC);
+        PayloadTypeRegistry.playS2C().register(DeckCue.TYPE, DeckCue.CODEC);
         PayloadTypeRegistry.playS2C().register(Noise.TYPE, Noise.CODEC);
         PayloadTypeRegistry.playS2C().register(RadarPicture.TYPE, RadarPicture.CODEC);
         PayloadTypeRegistry.playC2S().register(TruckState.TYPE, TruckState.CODEC);

@@ -104,7 +104,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1));
+    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1)); solid().moored(n.getStringOr("moored", ""));
         damage = n.getDoubleOr("damage", 0);
         for (int i = 0; i < 3; i++) ammo[i] = n.getIntOr("ammo" + i, spec().max[i]);
         flares = n.getIntOr("flares", spec().flares); troops = n.getIntOr("troops", spec().troops); orderOut = n.getBooleanOr("order_out", false);
@@ -113,7 +113,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left());
+    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left()); o.putString("moored", solid().moored());
         o.putDouble("damage", damage);
         o.putInt("flares", flares); o.putInt("troops", troops); o.putBoolean("order_out", orderOut);
         for (int i = 0; i < 3; i++) o.putInt("ammo" + i, ammo[i]);
@@ -301,7 +301,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
                 else if (vis[GUNFIRE] > 0.5f && !Jam.on(this) && ammo[0] > 0 && tickCount % spec().gunEvery == 0) { ammo[0]--; shoot(muzzle(), spec().gunArc, spec().kinds[0], spec().gunSpread); }
                 // a parked machine on solid ground costs nothing
                 restTicks = !live && st.vel.len() < 0.02 && st.omega.len() < 0.01 && st.onGround && st.rotor < 0.01 ? restTicks + 1 : 0;
-                if (restTicks < 30 || tickCount % 20 == 0) simulate();
+                if (solid().adrift()) { st.vel = V3.ZERO; st.omega = V3.ZERO; } else if (restTicks < 30 || solid().riding() || tickCount % 20 == 0) simulate();
             } else if (vis[GUNFIRE] > 0.5f && !Jam.on(this) && ammo[0] > 0 && tickCount % spec().gunEvery == 0) {
                 ammo[0]--;
                 shoot(muzzle(), spec().gunArc, spec().kinds[0], spec().gunSpread);
@@ -528,6 +528,8 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
 
     @Override
     public double ground(double x, double z) {
+        double d = solid.deck(x, z);
+        if (d == d) return d;
         int k = ((int) Math.floor(x) & 31) | ((int) Math.floor(z) & 31) << 5;
         if (!known[k]) { heights[k] = surface(x, z); known[k] = true; }
         return heights[k];
@@ -543,6 +545,8 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     }
 
     private double surface(double x, double z) {
+        double deck = solid().deck(x, z);
+        if (deck == deck) return deck;
         int bx = (int) Math.floor(x), bz = (int) Math.floor(z), from = (int) Math.floor(getY() - 0.6);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int y = from; y >= from - 24; y--) {

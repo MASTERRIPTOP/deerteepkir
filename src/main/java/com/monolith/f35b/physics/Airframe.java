@@ -40,6 +40,8 @@ public final class Airframe {
     public final double prop;
     /** Below this speed, m/s, the nose comes down by itself; 70 for whatever is fast. */
     public final double slow;
+    /** Share of the usual resistance at the speed of sound. */
+    public final double wave;
     /** The wheels never go up. */
     public final boolean fixedGear;
     /** How hard the brakes may bite: a machine with its small wheel behind would stand on its nose. */
@@ -64,7 +66,7 @@ public final class Airframe {
         gearNose = b.gearNose; gearLeft = b.gearLeft; gearRight = b.gearRight;
         wheelR = b.wheelR; bellyClearance = b.bellyClearance; gearK = b.gearK;
         nozzlePos = b.nozzlePos; fanPos = b.fanPos; rpLeft = b.rpLeft; rpRight = b.rpRight;
-        rollRateMaxDeg = b.rollRateMaxDeg; pMaxQbar = b.pMaxQbar; prop = b.prop; slow = b.slow; fixedGear = b.fixedGear;
+        rollRateMaxDeg = b.rollRateMaxDeg; pMaxQbar = b.pMaxQbar; prop = b.prop; slow = b.slow; wave = b.wave; fixedGear = b.fixedGear;
         brakes = gearNose.x < 0 ? Math.min(0.75, 0.75 * gearLeft.x / Math.max(0.5, gearLeft.z + wheelR)) : 0.75;
     }
 
@@ -304,7 +306,7 @@ public final class Airframe {
         V3 gearNose = V3.ZERO, gearLeft = V3.ZERO, gearRight = V3.ZERO;
         double wheelR = 0.4, bellyClearance = 1.0, gearK = 1;
         V3 nozzlePos = V3.ZERO, fanPos = V3.ZERO, rpLeft = V3.ZERO, rpRight = V3.ZERO;
-        double rollRateMaxDeg = 300, pMaxQbar = 9000, prop, slow = 70; boolean fixedGear;
+        double rollRateMaxDeg = 300, pMaxQbar = 9000, prop, slow = 70, wave = 1; boolean fixedGear;
 
         Builder(String n) { name = n; }
 
@@ -334,6 +336,7 @@ public final class Airframe {
         public Builder gearK(double k) { gearK = k; return this; }
         public Builder prop(double watts) { prop = watts; return this; }
         public Builder slow(double v) { slow = v; pMaxQbar = 9000 * v * v / 4900; return this; }
+        public Builder wave(double k) { wave = k; return this; }
         public Builder fixed() { fixedGear = true; return this; }
         public Builder mounts(V3 noz, V3 fan, V3 rpl, V3 rpr) {
             nozzlePos = noz; fanPos = fan; rpLeft = rpl; rpRight = rpr; return this; }

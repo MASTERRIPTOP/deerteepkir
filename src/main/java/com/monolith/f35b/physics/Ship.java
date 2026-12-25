@@ -8,7 +8,7 @@ public final class Ship {
     public static final double G = 9.81;
     public static final int HULL = 0, PLANING = 1, SUB = 2, CUSHION = 3;
     /** What a weapon is: a gun that follows the eye, missiles to points of the map, torpedoes, a rack of rockets. */
-    public static final int GUN = 0, MAP = 1, TORPEDO = 2, SALVO = 3;
+    public static final int GUN = 0, MAP = 1, TORPEDO = 2, SALVO = 3, WATER = 4;
 
     /** @param kind of the shell, see ShellEntity  @param pause ticks between two shots  @param turrets which turrets fire it */
     public record Arm(String key, int what, int kind, int max, int pause, double spread, int... turrets) { }
@@ -34,20 +34,28 @@ public final class Ship {
         public V3[] silos = {}, tubes = {};
         public double toughness, camera, tone = 1;
         public boolean quiet;
+        /** Kilograms, 0 for the old ones that go by their class; how high above the water people walk about. */
+        public double mass, stand = 14;
+        /** Has interceptor missiles beside its automatic guns; catapults and wires. */
+        public boolean sam, carrier;
+        /** Where the trawl hangs, where the warm water is. */
+        public V3 net, pool, smoke;
+        /** Height above the waterline of a flat top that machines land on, NaN beside it. */
+        public java.util.function.DoubleBinaryOperator deck;
         Spec(String id, int type) { this.id = id; this.type = type; }
         public double length() { return tail - nose; }
     }
     private static V3 v(double x, double y, double z) { return new V3(x, y, z); }
 
     public static final Spec KARAKURT = new Spec("karakurt", HULL), VARSHAVYANKA = new Spec("varshavyanka", SUB), ZUBR = new Spec("zubr", CUSHION), RAPTOR = new Spec("raptor", PLANING), JETSKI = new Spec("jetski", PLANING);
-    public static final Spec[] ALL = {KARAKURT, VARSHAVYANKA, ZUBR, RAPTOR, JETSKI};
+    public static final Spec[] ALL = java.util.stream.Stream.concat(java.util.stream.Stream.of(KARAKURT, VARSHAVYANKA, ZUBR, RAPTOR, JETSKI), java.util.Arrays.stream(ShipMore.all())).toArray(Spec[]::new);
     public static Spec of(String id) { for (Spec k : ALL) if (k.id.equals(id)) return k; return null; }
     static {
         Spec k = KARAKURT;                                 // project 22800: small, sharp, eight Kalibrs under the deck
         k.nose = -34; k.tail = 34; k.half = 5.5; k.keel = 3.3; k.freeboard = 6; k.vMax = 21; k.vRev = 6; k.accel = 0.95; k.turn = 0.20; k.answer = 0.7; k.grip = 1.1; k.heel = 0.10; k.sway = 0.016; k.heave = 1.6;
         k.box = new double[][]{{-4.6, -3.2, -20, 4.6, 5.2, 33.5}, {-2.6, -2.6, -33, 2.6, 6.2, -20}, {-4.6, 5.2, -14, 4.6, 12.5, 14}, {-2.0, 12.5, -10, 2.0, 21, -3}};
         k.seats = new V3[]{v(-0.9, 11.2, -10.6), v(0.9, 11.2, -10.6), v(-2.2, 11.2, -9.4), v(2.2, 11.2, -9.4), v(-3.6, 7.2, 18), v(3.6, 7.2, 18), v(-3.6, 7.2, 24), v(3.6, 7.2, 24), v(0, 7.2, 29), v(-2, 7.2, 29)};
-        k.exit = v(-6.6, 1, 22); k.watch = v(0, 17, -8); k.camera = 52; k.toughness = 5200;
+        k.sam = true; k.stand = 5.5; k.exit = v(-6.6, 1, 22); k.watch = v(0, 17, -8); k.camera = 52; k.toughness = 5200;
         k.turrets = new Turret[]{new Turret(v(0, 5.87, -21.8), 4.6, false, 2.7, 0.17, 1.30, false), new Turret(v(0, 5.27, 21), 2.6, true, 2.8, 0.15, 1.45, true)};
         k.arms = new Arm[]{new Arm("ak176", GUN, 1, 304, 9, 0.0016, 0), new Arm("kalibr", MAP, 29, 8, 16, 0), new Arm("pantsir_m", GUN, 3, 4000, 1, 0.005, 1)};
         k.silos = new V3[8]; for (int i = 0; i < 8; i++) k.silos[i] = v(i % 2 == 0 ? -0.95 : 0.95, 9.0, 0.95 + 1.5 * (i / 2));
@@ -56,7 +64,7 @@ public final class Ship {
         k.nose = -36; k.tail = 37; k.half = 4.95; k.keel = 7.4; k.freeboard = 2.5; k.vMax = 13; k.vRev = 4; k.accel = 0.55; k.turn = 0.14; k.answer = 0.5; k.grip = 1.3; k.heel = 0.05; k.sway = 0.010; k.heave = 1.2; k.dive = 70;
         k.box = new double[][]{{-4.6, -7.2, -30, 4.6, 2.3, 24}, {-2.6, -5.2, -35.5, 2.6, 0.8, -30}, {-2.4, -5, 24, 2.4, 0.4, 37}, {-1.4, 2.3, -13, 1.4, 7.4, -2}};
         k.seats = new V3[]{v(0, 5.6, -9.6), v(-0.9, -0.6, -6), v(0.9, -0.6, -6), v(-0.9, -0.6, -4), v(0.9, -0.6, -4), v(-0.9, -0.6, 2), v(0.9, -0.6, 2), v(-0.9, -0.6, 5)};
-        k.exit = v(-3.2, 2.6, -8); k.watch = v(0, 12.0, -9.0); k.camera = 46; k.toughness = 3600; k.quiet = true;
+        k.stand = 3.6; k.exit = v(-3.2, 2.6, -8); k.watch = v(0, 12.0, -9.0); k.camera = 46; k.toughness = 3600; k.quiet = true;
         k.arms = new Arm[]{new Arm("torpedo", TORPEDO, 31, 18, 50, 0), new Arm("kalibr", MAP, 29, 8, 30, 0)};
         k.tubes = new V3[6]; for (int i = 0; i < 6; i++) k.tubes[i] = v((i % 2 == 0 ? -1 : 1) * (i < 2 ? 0.75 : 1.5), i < 2 ? -1.2 : i < 4 ? -2.4 : -3.6, -37);
         k.silos = new V3[]{v(-0.75, -1.2, -36.5), v(0.75, -1.2, -36.5)};
@@ -75,14 +83,14 @@ public final class Ship {
         k.box = new double[][]{{-2.0, -0.9, -6.5, 2.0, 1.6, 9}, {-1.2, -0.4, -8.8, 1.2, 1.9, -6.5}, {-1.7, 1.6, -3.4, 1.7, 3.7, 4.6}};
         k.seats = new V3[14]; k.seats[0] = v(-0.62, 3.0, -1.9); k.seats[1] = v(0.62, 3.0, -1.9);
         for (int i = 0; i < 12; i++) k.seats[2 + i] = v(i % 2 == 0 ? -1.05 : 1.05, 2.75, -0.6 + (i / 2) * 0.85);
-        k.exit = v(-3.0, 0.6, 6); k.watch = v(0, 5.0, -1.2); k.camera = 19; k.toughness = 760; k.tone = 1.25;
+        k.stand = 2.4; k.exit = v(-3.0, 0.6, 6); k.watch = v(0, 5.0, -1.2); k.camera = 19; k.toughness = 760; k.tone = 1.25;
         k.turrets = new Turret[]{new Turret(v(0, 4.1, -1.2), 1.9, false, Math.PI, 0.25, 1.1, false)};
         k.arms = new Arm[]{new Arm("mg145", GUN, 21, 1200, 2, 0.003, 0)};
 
         k = JETSKI;                                        // a hundred and ten kilometres an hour, and it jumps
         k.nose = -1.8; k.tail = 1.85; k.half = 0.55; k.keel = 0.28; k.freeboard = 0.5; k.vMax = 32; k.vRev = 4; k.accel = 8.5; k.turn = 1.45; k.answer = 5.5; k.grip = 3.4; k.heel = 0.62; k.sway = 0.045; k.heave = 9; k.plane = 5; k.lever = false;
         k.box = new double[][]{{-0.55, -0.25, -1.8, 0.55, 0.75, 1.85}};
-        k.seats = new V3[]{v(0, 1.68, 0.30), v(0, 1.74, 0.98)}; k.exit = v(-1.4, 0.4, 0.4); k.watch = v(0, 1.68, 0.30); k.camera = 7.5; k.toughness = 70; k.tone = 1.7;
+        k.seats = new V3[]{v(0, 1.68, 0.30), v(0, 1.74, 0.98)}; k.stand = 1; k.exit = v(-1.4, 0.4, 0.4); k.watch = v(0, 1.68, 0.30); k.camera = 7.5; k.toughness = 70; k.tone = 1.7;
     }
 
     /** What it floats on and what it can run into. */
@@ -101,7 +109,7 @@ public final class Ship {
         public double engine, throttle, air, depth, afloat = 1, clock;
         /** Fraction of the way to the bottom after a fatal hit; damage from collisions, only grows; the hardest knock since somebody asked. */
         public double sink, crash, hit;
-        public boolean aground, landed;
+        public boolean aground, landed, towed;
         @Override public boolean finite() { return pos.finite() && vel.finite() && Double.isFinite(yaw + pitch + roll + yawRate); }
         public double speed() { return -vel.x * Math.sin(yaw) - vel.z * Math.cos(yaw); }
     }
@@ -147,7 +155,7 @@ public final class Ship {
         want *= 1 - 0.22 * Math.min(1, Math.abs(s.yawRate) / Math.max(0.01, k.turn));
         if (s.aground) want = clamp(want, -1.4, 1.4);
         if (cushion && s.air < 0.6) want = 0;
-        double push = clamp((want - v) * 0.9, c.brake ? -1.8 * k.accel : -0.55 * k.accel, k.accel) * run, idle = v * (s.aground ? 1.2 : cushion && s.air > 0.6 ? 0.05 : 0.07) * (1 - run);
+        double push = clamp((want - v) * 0.9, c.brake ? -1.8 * k.accel : -0.55 * k.accel, k.accel) * run, idle = v * (s.aground ? 1.2 : cushion && s.air > 0.6 ? 0.05 : s.towed ? 0.012 : 0.07) * (1 - run);
         if (s.sink > 0) { push = 0; idle = v * 0.4; }
         v += (push - idle) * dt;
         if (s.aground && Math.abs(v) > 1.6) v -= v * Math.min(1, 1.6 * dt);

@@ -154,10 +154,25 @@ def rah66(key="rah66"):
         t.console(-1,EN("fuel","elec","cb")); t.console(1,EN(.17,"cdu","arms","cb")); t.back(top,"quilt",.34); seat_heli(c,E,mat="fabric",shell="dark",armour=False,floor=1.07); g=E+V(.30,-.56,-.27); sidestick(c,"stick"+n,g-V(0,.135,0),g); cg=E+V(-.262,-.60,-.20); collective(c,"coll"+n,E+V(-.262,-.72,.18),cg); pedals(c,0,E[1]-1.07,zf+.0,gap=.10); crew(c,E,"heli",("stick"+n,g),("coll"+n,cg))
     c.finish(extra=hull(key,(-1,.7,-4),(1,3.2,-.6)))
 GREY=lambda n,l:n+("_rg" if l=="_rg" and n in("elec","fuel","oxy","lights") else "_ru" if l=="_rg" else l)
+def skin(key,x,z,part="body"):
+    """Highest point of the hull over a place, or None."""
+    global _SK
+    if _SK.get(0)!=key: Q=obj(key).get(part); T_=np.concatenate([Q[:,[0,1,2],:3],Q[:,[0,2,3],:3]]) if Q is not None else np.zeros((0,3,3)); _SK={0:key,1:T_.astype(np.float64)}
+    T=_SK[1]; a,b,c_=T[:,0],T[:,1],T[:,2]; d=(b[:,2]-c_[:,2])*(a[:,0]-c_[:,0])+(c_[:,0]-b[:,0])*(a[:,2]-c_[:,2]); d=np.where(np.abs(d)<1e-12,1e-12,d)
+    u=((b[:,2]-c_[:,2])*(x-c_[:,0])+(c_[:,0]-b[:,0])*(z-c_[:,2]))/d; v=((c_[:,2]-a[:,2])*(x-c_[:,0])+(a[:,0]-c_[:,0])*(z-c_[:,2]))/d; w=1-u-v; m=(u>-1e-6)&(v>-1e-6)&(w>-1e-6)
+    return float((u*a[:,1]+v*b[:,1]+w*c_[:,1])[m].max()) if m.any() else None
+_SK={}
+def apron(t,key,front,cutfront):
+    """The black skin between the hood and the foot of the windscreen, where the hull has been opened: nobody looks into the nose."""
+    c=t.c; z0=t.zf-.03; z1=min(front,t.zf-cutfront)-.03; w1=t.W(z1)+.03; U=np.linspace(-1,1,13); A_=[]
+    for u in U: y=skin(key,u*w1,z1); A_.append((u*w1,(y if y is not None else t.Y(z1))+.004,z1))
+    w0=t.W(t.zf)*.86; B_=[(u*w0,t.top(u*w0)-.010,z0) for u in U]; R=[]
+    for k in np.linspace(0,1,7): R.append([(a[0]*(1-k)+b[0]*k,a[1]*(1-k)+b[1]*k,a[2]*(1-k)+b[2]*k) for a,b in zip(B_,A_)])
+    c.grid("body",R,"black",out=(0,1,0))
 def jet(key,E,zf,zb,Wt,Yt,ru,drop,deck=.24,dm=None,boxes=(),yfl=None,dy=.0,lay=None,top=None,xi=.25,hudy=True,parts=("body",),throttles=2,side=False,cutfront=.30,back=None,wall=None,mat="fabric",yc=None,bottom=1.10):
     """Single-seat fighter: tub, board, hood, ejection seat, stick, throttle."""
     W,Y=lerp(Wt),lerp(Yt); clip(key,drop,[dict(poly=outline(W,zf-cutfront,zb),y0=E[1]-bottom-.06,y1=E[1]+(back or -.05),only=parts)],boxes); c=Cabin(key); c.part("body"); l="_rg" if dm=="grey" else "_ru" if ru else "_en"; tq=dm or ("turq" if ru else "dark"); wl=wall or ("turqr" if ru else "grey")
-    t=Tub(c,E,zf,zb,W,Y,wl,xi=xi,yc=yc,floor=bottom,front=cutfront-.02); t.coaming(E[1]-.25+dy,.045,cutfront+.01,arch=.055,drop=deck); f=t.dash(E[1]-.265+dy,E[1]-.70,13,tq); (lay or layout)(c,f,t,ru,l)
+    t=Tub(c,E,zf,zb,W,Y,wl,xi=xi,yc=yc,floor=bottom,front=cutfront-.02); t.coaming(E[1]-.25+dy,.045,cutfront+.01,arch=.055,drop=deck); apron(t,key,Wt[0][0],cutfront) if key in COCK else 0; f=t.dash(E[1]-.265+dy,E[1]-.70,13,tq); (lay or layout)(c,f,t,ru,l)
     t.console(-1,[.20,GREY("fuel",l),GREY("elec",l),GREY("oxy",l),GREY("cb",l)]); t.console(1,([.20] if side else [])+[GREY("radio",l),GREY("cdu",l),GREY("lights",l),GREY("cb",l)]); 
     if top: t.back(E[1]+top,"quilt",.30)
     seat_eject(c,E,ru,floor=bottom,mat=mat); pedals(c,0,E[1]-bottom,zf-.03,gap=.105)
@@ -167,6 +182,17 @@ def jet(key,E,zf,zb,Wt,Yt,ru,drop,deck=.24,dm=None,boxes=(),yfl=None,dy=.0,lay=N
     crew(c,E,"jet",("stick",g),("thr",h))
     if hudy: hud(c,0,E[1]-.255+dy,zf-.03,.18,.20 if ru else .22,ru)
     c.finish(extra=hull(key,(-1.1,E[1]-1.6,zf-1),(1.1,E[1]+.8,zb+.7),("tail","stab","canard","aileron","flap","elevator","rudder"))); return c
+def tandem(key,E1,E2,Wt,Yt,ru,lay=None,wall=None,dm=None,throttles=2,cut=True,bottom=1.10,hudy=True,drop=.24,cutfront=.30,up=-.05):
+    """Two seats one behind the other, each with its own board, stick and throttle."""
+    W,Y=lerp(Wt),lerp(Yt); S=[(V(*e),e[2]-.65,e[2]+.52,n) for e,n in ((E1,"_l"),(E2,"_r"))]
+    if cut: clip(key,("pilot","dash","dash@glass","seat"),[dict(poly=outline(W,zf-cutfront,zb),y0=E[1]-bottom-.06,y1=E[1]+up,only=("body",)) for E,zf,zb,n in S])
+    c=Cabin(key); c.part("body"); l="_ru" if ru else "_en"; tq=dm or ("turq" if ru else "dark"); wl=wall or ("turqr" if ru else "grey")
+    for E,zf,zb,n in S:
+        t=Tub(c,E,zf,zb,W,Y,wl,xi=.25,floor=bottom,front=cutfront-.02); t.coaming(E[1]-.25,.045,cutfront+.01,arch=.055,drop=drop if n=="_l" else .16); apron(t,key,Wt[0][0],cutfront) if n=="_l" and key in COCK else 0; f=t.dash(E[1]-.265,E[1]-.70,13,tq); (lay or layout)(c,f,t,ru,l)
+        t.console(-1,[.20,GREY("fuel",l),GREY("elec",l),GREY("oxy",l),GREY("cb",l)]); t.console(1,[GREY("radio",l),GREY("cdu",l),GREY("lights",l),GREY("cb",l)]); t.back(E[1]+.0,"quilt",.30)
+        seat_eject(c,E,ru,floor=bottom); pedals(c,0,E[1]-bottom,zf-.03,gap=.105); g=E+V(.02,-.56,-.33); stick(c,"stick"+n,E+V(0,-1.04,-.37),g); h=E+V(-.335,-.525,-.27); throttle(c,"thr"+n,h-V(0,.18,0),h,throttles); c.box("body",h-V(0,.115,.0),(.055,.025,.15),"dark",bev=.01); crew(c,E,"jet",("stick"+n,g),("thr"+n,h))
+    if hudy: hud(c,0,E1[1]-.255,S[0][1]-.03,.18,.20 if ru else .22,ru)
+    c.finish(extra=hull(key,(-1.1,E1[1]-1.6,S[0][1]-1),(1.1,E1[1]+.8,S[1][2]+.7),("tail","stab","canard","aileron","flap","elevator","rudder"))); return c
 def layout(c,f,t,ru,l):
     w=t.w
     if ru:                                                  # Su-47: big screens between round dials
@@ -210,6 +236,49 @@ def rafale(): fj("rafale")
 def typhoon(): fj("typhoon")
 @cab
 def su25(): fj("su25")
+@cab
+def su35(): fj("su35")
+@cab
+def mig29(): fj("mig29")
+@cab
+def f16(): fj("f16")
+@cab
+def gripen(): fj("gripen")
+@cab
+def me262(): fj("me262")
+@cab
+def spitfire(): fj("spitfire")
+def two(key,dz,dy,**k):
+    j=COCK[key]; E=V(*j["E"]); tandem(key,E,E+V(0,dy,dz),j["W"],j["Y"],j["ru"],wall=j["wall"] if j["wall"] in ("black","dark","grey","turqr","turq") else None,throttles=j["throttles"],hudy=j["hudy"],**k)
+@cab
+def mig31(): two("mig31",1.50,.03,up=.30)
+@cab
+def f15(): two("f15",1.50,.04)
+@cab
+def sr71(): two("sr71",1.75,.04,up=.45)
+@cab
+def mirage4(): tandem("mirage4",V(0,3.35,-8.4),V(0,3.35,-6.45),[(-9.6,.36),(-8,.46),(-5.8,.50)],[(-9.6,2.92),(-5.8,2.94)],False,wall="grey",cut=False)
+@cab
+def su34():
+    W=lerp([(-10.0,.20),(-9.45,.66),(-8.8,.88),(-8.15,.94),(-7.45,.91),(-6.9,.80)]); deck("su34",V(-.42,3.56,-8.05),.92,-7.20,True,"stick",ywall=3.02,wall="dark",prisms=[dict(poly=outline(W,-9.9,-7.22,12,.03),y0=2.90,y1=4.9,only=("body","glove"))])
+@cab
+def an2():
+    def more(c,p,l):                                        # ten folding seats along the walls
+        for i in range(10):
+            sg=-1 if i%2==0 else 1; e=V(sg*.56,2.40,.35+(i//2)*.72); c.box(p,(sg*.62,e[1]-.82,e[2]),(.19,.022,.22),"red",bev=.01); c.box(p,(sg*.80,e[1]-.45,e[2]),(.018,.32,.21),"red",bev=.01); c.cyl(p,(sg*.46,e[1]-.84,e[2]-.18),(sg*.46,e[1]-1.12,e[2]-.18),.011,"metal",6); crew(c,e,"truck",yaw=-sg*math.pi/2,scale=.88)
+    W=lerp([(-2.40,.12),(-2.0,.62),(-1.55,.86),(-1.05,.88),(-.55,.84),(-.2,.76)]); deck("an2",V(-.42,3.24,-1.02),.80,-.16,True,"yoke",ywall=2.70,more=more,prisms=[dict(poly=outline(W,-2.36,-.18,12,.03),y0=2.72,y1=4.0,only=("body",))])
+@cab
+def b52(): deck("b52",V(-.60,4.75,-17.6),1.26,-15.1,False,"yoke",back=((-.5,4.60,-15.9),(.5,4.60,-15.9)),ywall=4.20)
+@cab
+def vulcan(): deck("vulcan",V(-.42,4.75,-11.9),.86,-10.95,False,"stick",ywall=4.28)
+@cab
+def h6(): deck("h6",V(-.45,4.15,-10.9),.98,-8.7,False,"yoke",back=((-.45,4.05,-9.5),(.45,4.05,-9.5)),ywall=3.66)
+@cab
+def an225():
+    def more(c,p,l):
+        for i in range(22):
+            sg=-1 if i%2==0 else 1; e=V(sg*2.92,3.28,-23.5+(i//2)*2.4); c.box(p,(sg*2.98,e[1]-.82,e[2]),(.20,.025,.24),"red",bev=.01); c.box(p,(sg*3.16,e[1]-.45,e[2]),(.02,.34,.22),"red",bev=.01); c.cyl(p,(sg*2.80,e[1]-.84,e[2]-.2),(sg*2.80,e[1]-1.23,e[2]-.2),.012,"metal",6); crew(c,e,"truck",yaw=-sg*math.pi/2,scale=.9)
+    deck("an225",V(-.72,8.12,-33.35),1.72,-32.25,True,"yoke",ywall=7.45,more=more)
 @cab
 def fantom(): fj("fantom",dm="grey")
 def rows(c,p,f,names,w=.15,gap=.006,h=None):

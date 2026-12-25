@@ -122,7 +122,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1));
+    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1)); solid().moored(n.getStringOr("moored", ""));
         damage = n.getDoubleOr("damage", 0);
         ammo = Math.min(spec.rounds, n.getIntOr("ammo", spec.rounds));
         belt = n.getIntOr("belt", full());
@@ -134,7 +134,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left());
+    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left()); o.putString("moored", solid().moored());
         o.putDouble("damage", damage);
         o.putInt("belt", belt);
         o.putString("mine", mine);
@@ -272,7 +272,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
                 if (hunted != null && !hunted.isRemoved()) { Vec3 h = horn(); in.aim = new V3(hunted.getX() - h.x, hunted.getY() - h.y, hunted.getZ() - h.z).norm(); }   // follows the nearest drone by itself
                 // a parked vehicle on solid ground costs nothing
                 restTicks = st.vel.len() < 0.02 && st.omega.len() < 0.01 && (!spec.erects || st.jack == 0) && (!duty() || st.aligned) && hunted == null && op == null && mission == null ? restTicks + 1 : 0;
-                if (restTicks < 30 || tickCount % 20 == 0) simulate();
+                if (solid().adrift()) { st.vel = V3.ZERO; st.omega = V3.ZERO; } else if (restTicks < 30 || solid().riding() || tickCount % 20 == 0) simulate();
             }
             else mission = null;                                             // somebody has taken the wheel
             fireControl();
@@ -579,6 +579,8 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     }
 
     private double surface(double x, double z) {
+        double deck = solid().deck(x, z);
+        if (deck == deck) return deck;
         int bx = (int) Math.floor(x), bz = (int) Math.floor(z), from = (int) Math.floor(getY() + 1.1);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int y = from; y >= from - 12; y--) {

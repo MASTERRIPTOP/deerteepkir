@@ -3,6 +3,7 @@ package com.monolith.f35b.entity;
 import com.monolith.f35b.MonolithF35B;
 import com.monolith.f35b.net.ModNetwork;
 import com.monolith.f35b.physics.Dynamics;
+import com.monolith.f35b.physics.Quat;
 import com.monolith.f35b.physics.Rigid;
 import com.monolith.f35b.physics.TankModel;
 import com.monolith.f35b.physics.V3;
@@ -185,6 +186,7 @@ public final class Solid implements TankModel.Ground {
         height = y;
         Arrays.fill(known, (byte) 0);
         r.wind = h.flies() ? wind() : V3.ZERO;
+        aboard(r);
         knock = 0;
         wetNear = false;
         if (!h.swimming()) {
@@ -198,8 +200,59 @@ public final class Solid implements TankModel.Ground {
         return this;
     }
 
+    // ------------------------------------------------------------------ on the deck of a ship
+    private Deck deck;
+    private ShipEntity rode;
+    private V3 rodeAt = V3.ZERO, frame = V3.ZERO;
+    private Quat rodeQ = Quat.ID;
+    private int rodeTick;
+    /** The ship it was left on, so that it waits for it when the world is read again. */
+    private java.util.UUID moored;
+    /** Height of a ship's deck at this place, NaN if there is none. */
+    public double deck(double x, double z) { return deck == null ? Double.NaN : deck.y(x, z); }
+    public Deck deck() { return deck; }
+    /** Stands on a ship or is just above it: no rest for it, the ship moves. */
+    public boolean riding() { return rode != null && e.tickCount - rodeTick < 8; }
+    public String moored() { return moored == null ? "" : moored.toString(); }
+    public void moored(String s) { try { moored = s.isEmpty() ? null : java.util.UUID.fromString(s); } catch (IllegalArgumentException x) { moored = null; } }
+    /** Left on a ship that has not been loaded yet: it hangs where it is until the ship is there. */
+    public boolean adrift() { return moored != null && deck == null && !e.level().isClientSide() && e.getControllingPassenger() == null && Deck.under(e.level(), at(e)) == null && ((ServerLevel) e.level()).getEntity(moored) == null; }
+
+    /** From here to the end of the tick speeds are those over the deck, and it has gone along with the ship already. */
+    private void aboard(Rigid r) {
+        frame = V3.ZERO;
+        deck = e instanceof ShipEntity || e instanceof LunEntity ? null : Deck.under(e.level(), r.pos);
+        double high = deck == null ? 99 : r.pos.y - deck.y(r.pos.x, r.pos.z);
+        if (high > 8) { rode = null; if (deck == null) moored = null; return; }
+        ShipEntity s = deck.ship;
+        V3 at = at(s);
+        Quat q = s.st.q;
+        int n = Math.max(1, e.tickCount - rodeTick);
+        if (rode == s && n < 8) {
+            V3 p = at.add(q.rot(rodeQ.inv(r.pos.sub(rodeAt)))), d = p.sub(r.pos);
+            if (d.len() < 3 * n) {
+                frame = d.mul(20.0 / n);
+                r.pos = p;
+                V3 a = rodeQ.forward(), b = q.forward();
+                double turn = Math.IEEEremainder(Math.atan2(-b.x, -b.z) - Math.atan2(-a.x, -a.z), 2 * Math.PI);
+                if (Math.abs(turn) > 1e-7) r.turn(turn);
+                if (r instanceof com.monolith.f35b.physics.HeliModel.State c) { c.holdX += d.x; c.holdZ += d.z; c.hover += d.y; }
+            }
+        } else frame = s.st.vel;
+        rode = s; rodeAt = at; rodeQ = q; rodeTick = e.tickCount;
+        moored = high < 5 ? s.getUUID() : null;
+        r.vel = r.vel.sub(frame);
+        r.wind = r.wind.sub(frame);
+    }
+    /** Back to the speeds of the world. */
+    void ashore() { Rigid r = h.rigid(); if (frame != V3.ZERO) { r.vel = r.vel.add(frame); r.wind = r.wind.add(frame); frame = V3.ZERO; } }
+
     /** After every step of the vehicle's own model. @param i number of the step within the tick */
     public void step(double dt, int i) {
+        move(dt, i);
+        if (i == 3) ashore();
+    }
+    private void move(double dt, int i) {
         Rigid r = h.rigid();
         double up = r.q.up().y;
         if (e instanceof WreckEntity) knock = Math.max(knock, Dynamics.lie(r, this, true, 0.75, dt));
@@ -261,7 +314,7 @@ public final class Solid implements TankModel.Ground {
     // ------------------------------------------------------------------ what it stands on
     private static int key(double x, double z) { return ((int) Math.floor(x) & 15) | ((int) Math.floor(z) & 15) << 4; }
 
-    @Override public double y(double x, double z) { return height.applyAsDouble(x, z); }
+    @Override public double y(double x, double z) { double d = deck(x, z); return d == d ? d : height.applyAsDouble(x, z); }
     @Override public double grip(double x, double z) { int k = key(x, z); if ((known[k] & 1) == 0) soil(k, x, z); return grip[k]; }
     @Override public double soft(double x, double z) { int k = key(x, z); if ((known[k] & 1) == 0) soil(k, x, z); return soft[k]; }
     @Override public double water(double x, double z) {

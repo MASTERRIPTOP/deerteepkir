@@ -59,7 +59,7 @@ public class ShipRenderer extends EntityRenderer<ShipEntity, ShipRenderer.State>
             if (a != null && e.isVehicle()) for (int i : a.turrets()) mine |= i == n;
             Ship.Turret t = s.spec.turrets[n];
             double[] o = mine ? e.angles(n, new V3(s.v[AIM], s.v[AIM + 1], s.v[AIM + 2])) : t.guard() ? new double[]{s.v[GAZ], s.v[GEL]} : new double[2];
-            s.az[n] = (float) o[0]; s.el[n] = (float) (t.back() ? -o[1] : o[1]);
+            s.az[n] = (float) (t.back() ? o[0] + Math.PI : o[0]); s.el[n] = (float) o[1];      // every turret is drawn looking to the bow
         }
         boolean first = Minecraft.getInstance().options.getCameraType().isFirstPerson(), ski = s.spec == Ship.JETSKI;
         var on = e.getPassengers();
@@ -89,7 +89,10 @@ public class ShipRenderer extends EntityRenderer<ShipEntity, ShipRenderer.State>
             boolean clear = p.name.endsWith("@glass");
             String n = clear ? p.name.substring(0, p.name.length() - 6) : p.name;
             if (clear && s.within) continue;
+            float out_ = v[RAMP];
+            if (n.equals("netup") && out_ > 0.35f || n.equals("net") && out_ <= 0.35f) continue;
             ps.pushPose();
+            if (n.equals("net")) { float k = 0.15f + 0.85f * smooth((out_ - 0.35f) / 0.65f); ps.translate(p.pivot.x, p.pivot.y, p.pivot.z); ps.scale(0.5f + 0.5f * k, k, k); ps.translate(-p.pivot.x, -p.pivot.y, -p.pivot.z); }
             if (n.startsWith("gun") && n.length() > 4) {
                 int i = n.charAt(3) - '0';
                 ObjMesh.Part ring = mesh.get("gun" + i + "_t");

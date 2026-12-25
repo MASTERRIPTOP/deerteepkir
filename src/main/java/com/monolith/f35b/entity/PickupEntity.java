@@ -113,7 +113,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     protected void defineSynchedData(SynchedEntityData.Builder b) { for (int i = 0; i < COUNT; i++) b.define(SYNC[i], i == QW ? 1f : i >= SEAT ? -1f : 0f); b.define(WORK, 0); }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1));
+    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1)); solid().moored(n.getStringOr("moored", ""));
         vis[DAMAGE] = (float) n.getDoubleOr("damage", 0);
         vis[AMMO] = n.getIntOr("ammo", spec.belt);
         vis[SPARE] = n.getIntOr("spare", spec.spare);
@@ -126,7 +126,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left());
+    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left()); o.putString("moored", solid().moored());
         o.putDouble("damage", vis[DAMAGE]);
         o.putInt("ammo", (int) vis[AMMO]);
         o.putInt("spare", (int) vis[SPARE]);
@@ -380,7 +380,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
             in.drive = in.turn = 0; in.brake = true; in.engineOn = false;
             vis[HORN] = 0;
             restTicks = st.vel.len() < 0.02 && st.omega.len() < 0.01 ? restTicks + 1 : 0;       // a parked car on solid ground costs nothing
-            if (restTicks < 30 || tickCount % 20 == 0) simulate();
+            if (solid().adrift()) { st.vel = V3.ZERO; st.omega = V3.ZERO; } else if (restTicks < 30 || solid().riding() || tickCount % 20 == 0) simulate();
             fillVis();
             if (vis[HIT] > 0) knock(vis[HIT]);
             vis[HIT] = 0;
@@ -588,6 +588,8 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     }
 
     private double surface(double x, double z) {
+        double deck = solid().deck(x, z);
+        if (deck == deck) return deck;
         int bx = (int) Math.floor(x), bz = (int) Math.floor(z), from = (int) Math.floor(getY() - spec.cg + (spec.roof > 2.3 ? 2.85 : 2.35));
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
         for (int y = from; y >= from - 14; y--) {

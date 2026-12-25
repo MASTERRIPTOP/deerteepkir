@@ -151,6 +151,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         st.q = new Quat(in.getDoubleOr("qx", 0), in.getDoubleOr("qy", 0),
                         in.getDoubleOr("qz", 0), in.getDoubleOr("qw", 1)).normalize();
         st.pos = new V3(getX(), getY(), getZ());
+        solid().moored(in.getStringOr("moored", ""));
         try {
             String[] w = in.getStringOr("auto", "").split(" ");
             if (w.length >= 5) {
@@ -167,6 +168,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         out.putDouble("fuel", st.fuel);
         out.putDouble("damage", st.damage);
         out.putDouble("gear", st.gear);
+        out.putString("moored", solid().moored());
         if (auto.on()) {
             StringBuilder b = new StringBuilder(auto.mode + " " + auto.leg + " " + (int) auto.height + " " + auto.cx + " " + auto.cz);
             for (double[] p : auto.points) b.append(' ').append((int) Math.floor(p[0])).append(' ').append((int) Math.floor(p[1]));
@@ -464,15 +466,28 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
 
     public boolean locallyControlled = false;
 
+    /** On the catapult: speed along the rail, or -1; how high it stood and how its nose. In the wires: how hard they pull, m/s2. */
+    public double cat = -1, wire;
+    double catUp, catPitch;
+    public int launched, held;
+
     /** Advance the flight model. Called on the pilot's client, or on the server when empty. */
     public void simulate(double dt) {
+        if (solid.adrift()) { st.vel = V3.ZERO; st.omega = V3.ZERO; return; }
         int sub = 4;
         double h = dt / sub;
         st.pos = new V3(getX(), getY(), getZ());
         solid.begin(this::terrainHeight);
         if (solid.stalled()) { ctl.engineOn = false; ctl.throttle = 0; }
         low = st.pos.y - terrainHeight(st.pos.x, st.pos.z) < airframe().span * 0.5 + 4;
-        for (int i = 0; i < sub; i++) { FlightModel.step(airframe(), st, ctl, h, ground); solid.step(h, i); }
+        Deck deck = solid.deck();
+        if (launched > 0) launched--;
+        if (deck != null && deck.shuttle(this, dt)) solid.ashore();
+        else {
+            cat = -1;
+            if (deck != null) deck.wires(this, dt); else wire = held = 0;
+            for (int i = 0; i < sub; i++) { FlightModel.step(airframe(), st, ctl, h, ground); solid.step(h, i); }
+        }
         if (!st.finite()) {
             st.vel = V3.ZERO; st.omega = V3.ZERO; st.q = Quat.ID;
         }
@@ -548,6 +563,8 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
 
     // ------------------------------------------------------------------ world
     private double terrainHeight(double x, double z) {
+        double d = solid.deck(x, z);
+        if (d == d) return d;
         int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
         int from = (int) Math.floor(st.pos.y) + 1, min = level().getMinY();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();

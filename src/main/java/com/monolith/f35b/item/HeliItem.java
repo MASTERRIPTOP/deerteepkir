@@ -17,13 +17,19 @@ public class HeliItem extends Item {
         var level = c.getLevel();
         if (level.isClientSide()) return InteractionResult.SUCCESS;
         BlockPos pos = c.getClickedPos().above();
-        HeliEntity t = type.get().create(level, net.minecraft.world.entity.EntitySpawnReason.SPAWN_ITEM_USE);
-        if (t == null) return InteractionResult.FAIL;
-        t.setPos(pos.getX() + 0.5, pos.getY() + t.spec().cg, pos.getZ() + 0.5);
-        t.st.pos = new V3(t.getX(), t.getY(), t.getZ());
-        t.st.q = Quat.fromYawPitchRoll(c.getPlayer() == null ? 0 : c.getPlayer().getYRot(), 0, 0);
-        level.addFreshEntity(t); com.monolith.f35b.suit.Livery.place(t, c.getPlayer());
+        if (put(level, c.getPlayer(), pos.getX() + 0.5, pos.getY(), pos.getZ() + 0.5) == null) return InteractionResult.FAIL;
         if (c.getPlayer() == null || !c.getPlayer().hasInfiniteMaterials()) c.getItemInHand().shrink(1);
         return InteractionResult.SUCCESS;
+    }
+
+    /** On its wheels at a height, nose where the player looks. */
+    public HeliEntity put(net.minecraft.world.level.Level level, net.minecraft.world.entity.player.Player p, double x, double y, double z) {
+        HeliEntity t = type.get().create(level, net.minecraft.world.entity.EntitySpawnReason.SPAWN_ITEM_USE);
+        if (t == null) return null;
+        t.setPos(x, y + t.spec().cg, z);
+        t.st.pos = new V3(t.getX(), t.getY(), t.getZ());
+        t.st.q = Quat.fromYawPitchRoll(p == null ? 0 : p.getYRot(), 0, 0);
+        level.addFreshEntity(t); com.monolith.f35b.suit.Livery.place(t, p);
+        return t;
     }
 }

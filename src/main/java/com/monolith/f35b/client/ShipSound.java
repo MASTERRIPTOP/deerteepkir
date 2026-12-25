@@ -24,7 +24,7 @@ public class ShipSound extends AbstractTickableSoundInstance {
     }
     private static SoundEvent pick(ShipEntity t, boolean water) {
         Ship.Spec k = t.spec();
-        return water ? MonolithF35B.SND_LUN_WATER : k.type == Ship.CUSHION ? MonolithF35B.SND_B2_ENGINE : k == Ship.JETSKI ? MonolithF35B.SND_PICKUP : k == Ship.RAPTOR ? MonolithF35B.SND_TRUCK : MonolithF35B.SND_TANK_ENGINE;
+        return water ? MonolithF35B.SND_LUN_WATER : k.type == Ship.CUSHION ? MonolithF35B.SND_B2_ENGINE : k == Ship.JETSKI || !k.lever && k != Ship.RAPTOR ? MonolithF35B.SND_PICKUP : k == Ship.RAPTOR ? MonolithF35B.SND_TRUCK : MonolithF35B.SND_TANK_ENGINE;
     }
 
     @Override public boolean canStartSilent() { return true; }

@@ -216,7 +216,7 @@ public final class FlightModel {
                   + 0.012 * Math.abs(s.flaps);
         // transonic drag rise: a bump around M1.08 that falls away again once supersonic
         double peak = Math.exp(-Math.pow((mach - 1.08) / 0.30, 2));
-        cd += 0.044 * peak + 0.015 * clamp(mach - 1.0, 0, 1.4);
+        cd += (0.044 * peak + 0.015 * clamp(mach - 1.0, 0, 1.4)) * af.wave;
         cd += 0.35 * Math.abs(Math.sin(beta));
         if (c.brake && !s.onGround) cd += 0.07;             // speed brake: the surfaces work against each other
         if (c.stovlLever > 0.5) cd += 0.09 * conv;       // doors and fan intake standing in the airflow

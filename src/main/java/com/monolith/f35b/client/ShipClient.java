@@ -59,6 +59,7 @@ public final class ShipClient {
     public static void init() {
         for (var t : MonolithF35B.SHIPS.values()) EntityRendererRegistry.register(t, ShipRenderer::new);
         ShipHud.register();
+        DeckClient.init();
         ShipEntity.clientSail = ShipClient::sail;
         ShipEntity.clientEffects = ShipClient::effects;
         ClientTickEvents.START_CLIENT_TICK.register(ShipClient::tick);
@@ -100,7 +101,7 @@ public final class ShipClient {
         while (KeyBinds.HUD.consumeClick()) F35BClient.showHud = !F35BClient.showHud;
         while (KeyBinds.AFTERBURNER.consumeClick()) if (guns && k.arms.length > 1) { pick = (pick + 1) % k.arms.length; if (drives) t.vis[ARM] = pick; target = null; lock = 0; sound(t, MonolithF35B.SND_SERVO, 0.4f, 1.3f); }
         while (KeyBinds.VTOL.consumeClick()) if (guns && hands && t.hasMap()) MapClient.open(mc);
-        while (KeyBinds.GEAR.consumeClick()) if (drives && k.type == Ship.CUSHION) order(t, RAMP_KEY, -1, Vec3.ZERO);
+        while (KeyBinds.GEAR.consumeClick()) if (drives && (k.type == Ship.CUSHION || k.net != null)) order(t, RAMP_KEY, -1, Vec3.ZERO);
         while (KeyBinds.LIMITER.consumeClick()) if (drives && guns(k)) { order(t, GUARD_KEY, -1, Vec3.ZERO); sound(t, MonolithF35B.SND_SERVO, 0.5f, 1.5f); }
         while (KeyBinds.YAW_RIGHT.consumeClick()) { target = null; lock = 0; }
 
@@ -126,7 +127,7 @@ public final class ShipClient {
         Ship.Arm a = !guns || k.arms.length == 0 ? null : k.arms[Math.min(pick, k.arms.length - 1)];
         if (a != null && a.what() == Ship.TORPEDO && !jam) seek(mc, t); else { target = null; lock = 0; }
         boolean trigger = hands && o.keyAttack.isDown() && seated > 10 && !jam && a != null;
-        boolean fire = trigger && (a.what() == Ship.GUN || a.what() == Ship.SALVO) && t.ammo[Math.min(pick, k.arms.length - 1)] > 0 && t.st.depth < 2;
+        boolean fire = trigger && (a.what() == Ship.GUN || a.what() == Ship.SALVO || a.what() == Ship.WATER) && t.ammo[Math.min(pick, k.arms.length - 1)] > 0 && t.st.depth < 2;
         if (drives && guns) t.vis[GUNFIRE] = fire ? 1 : 0;
         if (guns && !drives) {                                              // my guns on somebody else's ship
             lay(t, mc.player, a);
@@ -208,7 +209,8 @@ public final class ShipClient {
             int n = a.turrets()[0];
             for (int i : a.turrets()) if (t.bears(i, new V3(look.x, look.y, look.z))) { n = i; break; }
             V3 o = Ship.at(t.st, t.spec().turrets[n].at()), to = new V3(at.x, at.y, at.z), v = a.kind() == ShellEntity.THERMO ? V3.ZERO : t.st.vel;
-            double speed = ShellEntity.SPEED[a.kind()], drop = 9.81 * ShellEntity.DROP[a.kind()], time = to.sub(o).len() / speed;
+            boolean wet = a.what() == Ship.WATER;
+            double speed = wet ? com.monolith.f35b.entity.Works.JET * 1.2 : ShellEntity.SPEED[a.kind()], drop = 9.81 * (wet ? 1 : ShellEntity.DROP[a.kind()]), time = to.sub(o).len() / speed;
             V3 arc = Rig.arc(o, to.sub(v.mul(time)), speed, drop);
             t.aim = arc == null || h == null ? new V3(look.x, look.y, look.z) : arc.norm();
             V3 b = t.laid(n, t.aim);
@@ -254,13 +256,20 @@ public final class ShipClient {
                 }
             }
         }
-        if (v[GUNFIRE] > 0.5f && t.armed() != null && t.armed().pause() <= 2) for (int n : t.armed().turrets()) if (t.bears(n, t.aim)) {
+        if (v[GUNFIRE] > 0.5f && t.armed() != null && t.armed().what() == Ship.WATER) {
+            if (t.tickCount % 12 == 0) sound(t, MonolithF35B.SND_JET_WATER, 1f, 0.85f + r.nextFloat() * 0.1f);
+            for (int n : t.armed().turrets()) if (t.bears(n, t.aim)) {
+                V3 m = t.muzzle(n, t.aim), g = t.laid(n, t.aim).mul(com.monolith.f35b.entity.Works.JET * 1.2 / 20);
+                for (int i = 0; i < 9; i++) { double q = r.nextDouble(); l.addAlwaysVisibleParticle(Fx.DROP, true, m.x + g.x * q, m.y + g.y * q, m.z + g.z * q, g.x + r.nextGaussian() * 0.02, g.y + r.nextGaussian() * 0.02, g.z + r.nextGaussian() * 0.02); }
+            }
+        }
+        else if (v[GUNFIRE] > 0.5f && t.armed() != null && t.armed().pause() <= 2) for (int n : t.armed().turrets()) if (t.bears(n, t.aim)) {
             V3 m = t.muzzle(n, t.aim);
             if (t.tickCount % 2 == 0) l.playLocalSound(m.x, m.y, m.z, k.lever ? MonolithF35B.SND_HELI_CANNON : MonolithF35B.SND_HMG, SoundSource.NEUTRAL, 0.9f, 1.05f + r.nextFloat() * 0.08f, false);
             l.addAlwaysVisibleParticle(Fx.FLAME, m.x, m.y, m.z, 0, 0, 0);
         }
         if (v[ENGINE] > 0.3f && k.type != Ship.SUB && r.nextInt(k.lever ? 2 : 4) == 0) {
-            V3 p = Ship.at(t.st, k == Ship.KARAKURT ? new V3(r.nextGaussian() * 0.6, 13, 6) : k == Ship.ZUBR ? new V3((r.nextInt(3) - 1) * 7.4, 13, 18) : new V3(0, 0.3, k.tail));
+            V3 p = Ship.at(t.st, k.smoke != null ? new V3(k.smoke.x + r.nextGaussian() * 0.3, k.smoke.y, k.smoke.z) : k == Ship.KARAKURT ? new V3(r.nextGaussian() * 0.6, 13, 6) : k == Ship.ZUBR ? new V3((r.nextInt(3) - 1) * 7.4, 13, 18) : new V3(0, 0.3, k.tail));
             add(l, Fx.SMOKE, p.x, p.y, p.z, 0, 0.03, 0);
         }
         double speed = v[SPEED], q = Math.min(1.2, Math.abs(speed) / k.vMax);
@@ -279,7 +288,7 @@ public final class ShipClient {
             return;
         }
         if (!wet || v[DEPTH] > 3) { if (wet && v[DEPTH] > 3 && r.nextInt(3) == 0) { V3 p = Ship.at(t.st, new V3(0, 0, k.tail)); add(l, Fx.BUBBLE_POP, p.x, p.y, p.z, 0, 0.1, 0); } return; }
-        int n = (int) ((k.lever ? 40 : k == Ship.RAPTOR ? 26 : 14) * q);
+        int n = (int) ((k.lever ? Math.max(24, Math.min(80, k.length() * 0.55)) : k == Ship.RAPTOR ? 26 : 14) * q);
         float size = k.lever ? 4f : k == Ship.RAPTOR ? 2.6f : 1.6f;
         for (int i = 0; i < n; i++) {                                          // the moustache at the bow, then the wake
             double side = r.nextBoolean() ? 1 : -1, u = r.nextDouble();

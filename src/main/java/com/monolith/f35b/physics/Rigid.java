@@ -17,6 +17,8 @@ public class Rigid implements Body {
     public Quat pose3() { return q; }
     public Shape shape() { return shape; }
     public void put(V3 at, V3 speed, V3 spin) { pos = at; vel = speed; omega = spin; }
+    /** Turned about the upright axis together with what it stands on. */
+    public void turn(double a) { q = Quat.axisAngle(new V3(0, 1, 0), a).mul(q).normalize(); }
     public boolean finite() { return pos.finite() && vel.finite() && omega.finite() && q.finite(); }
 
     /** One free step for something that has no engine and no wheels left. */

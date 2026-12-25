@@ -163,6 +163,13 @@ public class Autopilot implements ClientModInitializer {
                     case "cars3" -> cars2(24, 99);
                     case "works" -> works();
                     case "helis1" -> { helis(java.util.Set.of("mi8", "mi28", "uh60", "ah1z")); doorsAndMen(); }
+                    case "wings1" -> wings(151000, "su35", "su34", "mig29", "mig31");
+                    case "wings2" -> wings(156000, "f16", "f15", "gripen", "sr71");
+                    case "wings3" -> { wings(161000, "me262", "spitfire", "an2"); cropDuster(); }
+                    case "wings4" -> wings(166000, "b52", "vulcan", "mirage4", "h6");
+                    case "wings5" -> { wings(171000, "an225"); mriya(); }
+                    case "fleetsea" -> fleetSea();
+                    case "decks" -> decks();
                     case "helis2" -> { helis(java.util.Set.of("ch47", "ka32", "uh1")); waterBomber(); carInside(); }
                     default -> { tank(); heli(); mi24(); ah64(); rah66(); lun(); pickups(); convoy(); truck(); ifv(); topol(); pantsir(); tos(); raskol(); td(); nations(); arty(); cent(); prigovor(); nemesis(); pvo();
                         arsenal(); drones(); uavs(); peaceful(); reb(); garrison(); jets(); f35(); oldJets(); phys(); crew(); }
@@ -353,7 +360,10 @@ public class Autopilot implements ClientModInitializer {
             var slots = com.monolith.f35b.entity.JetKind.of(id).arms;
             for (int w = 0; w < 3; w++) {
                 var k = slots[w]; int n = w; int had = get(m -> F35BClient.localJet.ammo[n]);
-                if (k.gun()) strafe(id, 12);
+                if (k.type() == com.monolith.f35b.entity.JetArms.SPRAY || k.type() == com.monolith.f35b.entity.JetArms.PHOTO || k.type() == com.monolith.f35b.entity.JetArms.JAM) {
+                    select(w); height(-30); level(60); hold(o -> o.keyAttack); for (int i = 0; i < 12; i++) { level(60); waitTicks(1); } shot(id + "_job" + w); release(o -> o.keyAttack); for (int i = 0; i < 6; i++) { level(60); waitTicks(1); }
+                }
+                else if (k.gun()) strafe(id, 12);
                 else if (k.rockets()) { select(w); height(-15); V3 p = here(); int t = tank(p.x, p.z - 175); V3 at = new V3(p.x, -58.5, p.z - 175); point(at, 10, 10); hold(o -> o.keyAttack); point(at, 12, 10); shot(id + "_rockets"); point(at, 12, 10); release(o -> o.keyAttack); height(20); say(id + " after rockets: " + hurt(t)); }
                 else if (k.type() == com.monolith.f35b.entity.JetArms.AAM) {
                     select(w); height(10); V3 p = here(); int d = drone(p.x + 25, p.y + 5, p.z - 200, p.x + 25, p.z - 2000);
@@ -676,6 +686,130 @@ public class Autopilot implements ClientModInitializer {
             cmd("tp @a " + (x + 4) + " -60 1 90 10"); waitTicks(10); srv(l -> { ((HeliEntity) l.getEntity(e)).troops = 0; ((HeliEntity) l.getEntity(e)).orderOut = false; return 0; }); server(l -> { com.monolith.f35b.entity.Seats.wish(l.players().get(0), l.getEntity(e), 3); return l.players().get(0).startRiding(l.getEntity(e)); }); waitTicks(12); shot("men_3_cabin"); int seat = srv(l -> ((HeliEntity) l.getEntity(e)).seats().of(l.players().get(0))); say("seat " + seat); check(srv(l -> ((HeliEntity) l.getEntity(e)).cabin) > 0.3, "the door opens for a passenger"); cmd("ride @a dismount");
         });
     }
+    // ------------------------------------------------------------------ aircraft and ships of the second hundred
+    private void wings(int from, String... ids) { int x = from; for (String id : ids) { int X = x += 1000; bonusJet(id, X, com.monolith.f35b.entity.JetKind.of(id).cg); } }
+    /** The biplane over a wheat field: what it has flown over is taller than before. */
+    private void cropDuster() {
+        each("crop duster", () -> {
+            int x = 165500; calm(); cmd("tp @a " + (x + 9) + " -58 6 130 12"); waitTicks(120); for (int z = -40; z > -200; z -= 40) { cmd("forceload add " + (x - 12) + " " + (z - 39) + " " + (x + 12) + " " + z); waitTicks(6); cmd("fill " + (x - 6) + " -61 " + (z - 39) + " " + (x + 6) + " -61 " + z + " farmland[moisture=7]"); cmd("fill " + (x - 6) + " -60 " + (z - 39) + " " + (x + 6) + " -60 " + z + " wheat"); }
+            java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState> grown = b -> b.is(net.minecraft.world.level.block.Blocks.WHEAT) && b.getValue(net.minecraft.world.level.block.CropBlock.AGE) > 0;
+            int j = put("an2", x + .5, -40, 40, NORTH, new V3(0, 0, -50)); waitTicks(1); server(l -> l.players().get(0).startRiding(l.getEntity(j))); for (int i = 0; i < 12; i++) waitTicks(1); long was = count(x - 6, -60, -200, x + 6, -60, -40, grown);
+            tap(KeyBinds.ENGINE); run(m -> { var a = F35BClient.localJet; a.st.engine = 1; a.st.n1 = 1; a.setPos(x + .5, -48, 0); a.st.pos = new V3(x + .5, -48, 0); }); select(0); view(CameraType.THIRD_PERSON_BACK);
+            hold(o -> o.keyAttack); for (int i = 0; i < 110 && here().z > -205; i++) { level(42); waitTicks(1); if (i == 40) shot("duster"); } release(o -> o.keyAttack); long now = count(x - 6, -60, -200, x + 6, -60, -40, grown); check(now > was + 250, "the field grows under the biplane " + was + " -> " + now); eject("an2 duster");
+        });
+    }
+    /** Two tanks in through the nose of the biggest one, up, round and down again with both aboard. */
+    private void mriya() {
+        each("mriya", () -> {
+            int x = 175000; calm(); cmd("tp @a " + (x + 40) + " -48 -60 40 14"); waitTicks(140); double cg = com.monolith.f35b.entity.JetKind.of("an225").cg;
+            int j = put("an225", x + .5, -60 + cg, 0, NORTH, V3.ZERO); waitTicks(40); shot("mriya_1_parked"); server(l -> l.players().get(0).startRiding(l.getEntity(j))); waitTicks(40);
+            tap(KeyBinds.GEAR); view(CameraType.THIRD_PERSON_FRONT); waitTicks(140); shot("mriya_2_open"); view(CameraType.FIRST_PERSON); hold(o -> o.keyShift); waitTicks(16); release(o -> o.keyShift); waitTicks(5); if (get(m -> m.player.isPassenger())) cmd("ride @a dismount"); waitTicks(5);
+            double nose = srv(l -> l.getEntity(j).getZ()) - 46; int[] t = new int[2];
+            for (int i = 0; i < 2; i++) { t[i] = put("t90m", x + .5, -58.9, nose, NORTH, V3.ZERO); at(x + 12, -55, nose - 14, x, -57, nose + 8); for (int k = 0; k < 13; k++) { waitTicks(20); if (i == 0 && (k == 3 || k == 7)) shot("mriya_3_drive" + k); } }
+            for (int k = 0; k < 16 && srv(l -> com.monolith.f35b.entity.LashEntity.count((com.monolith.f35b.entity.Holder) l.getEntity(j))) < 2; k++) waitTicks(20);
+            int n = srv(l -> com.monolith.f35b.entity.LashEntity.count((com.monolith.f35b.entity.Holder) l.getEntity(j))); for (int id : t) say("mriya load " + srv(l -> { var e = l.getEntity(id); return e == null ? "gone" : String.format(Locale.ROOT, "%.1f/%.1f/%.1f", e.getX() - x, e.getY(), e.getZ()); })); check(n == 2, "two tanks in the biggest hold: " + n);
+            at(x + .5, -57, nose + 26, x + .5, -57.3, nose + 60); waitTicks(5); shot("mriya_4_hold");
+        });
+    }
+
+    private static double heliCg(String id) { for (var k : com.monolith.f35b.physics.HeliModel.BONUS) if (k.id.equals(id)) return k.cg; return com.monolith.f35b.physics.HeliModel.KA52.cg; }
+    private int basin = -1;
+    /** Sixty by three hundred and twenty blocks of water behind glass, eighteen deep, open above. */
+    private void sea(int x) {
+        if (basin == x) return; basin = x;
+        calm(); view(CameraType.FIRST_PERSON); cmd("tp @a " + x + " -20 30 180 30"); waitTicks(120);
+        for (int z = 100; z > -260; z -= 20) {
+            cmd("forceload add " + (x - 40) + " " + (z - 19) + " " + (x + 40) + " " + z); waitTicks(12);
+            cmd("fill " + (x - 31) + " -60 " + (z - 19) + " " + (x - 31) + " -41 " + z + " glass"); cmd("fill " + (x + 31) + " -60 " + (z - 19) + " " + (x + 31) + " -41 " + z + " glass");
+            for (int y = -60; y <= -44; y += 8) cmd("fill " + (x - 30) + " " + y + " " + (z - 19) + " " + (x + 30) + " " + Math.min(-43, y + 7) + " " + z + " water");
+        }
+        cmd("fill " + (x - 30) + " -60 101 " + (x + 30) + " -41 101 glass"); cmd("fill " + (x - 30) + " -60 -260 " + (x + 30) + " -41 -260 glass"); waitTicks(60);
+    }
+    private String afloat(int s) { return srv(l -> l.getEntity(s) instanceof com.monolith.f35b.entity.ShipEntity t ? String.format(Locale.ROOT, "%.1f/%.2f/%.1f v %.1f dmg %.2f", t.getX(), t.getY(), t.getZ(), t.st.vel.len(), t.damage) : "gone"); }
+    private double shipZ(int s) { return srv(l -> l.getEntity(s).getZ()); }
+    private void sail(double z, int n) { for (int i = 0; i < n && get(m -> com.monolith.f35b.client.ShipClient.ship != null && com.monolith.f35b.client.ShipClient.ship.getZ() > z); i++) waitTicks(10); }
+    private void fleetSea() {
+        int x = 180000; sea(x);
+        for (String id : new String[]{"strela", "lazur", "rybak", "burlak", "gorshkov", "admiral"}) each(id, () -> {
+            var k = com.monolith.f35b.physics.Ship.of(id); double z0 = Math.min(60, 95 - k.tail), far = k.length() * 0.7;
+            calm(); int s = put(id, x + .5, -41, z0, NORTH, V3.ZERO); waitTicks(60); at(x + far * 0.7, -41 + far * 0.35, z0 - far * 0.9, x, -39, z0); waitTicks(15); shot(id + "_1"); at(x - far * 0.7, -41 + far * 0.45, z0 + far * 0.9, x, -39, z0); waitTicks(5); shot(id + "_1b");
+            double y = srv(l -> l.getEntity(s).getY()); check(Math.abs(y + 42.1) < 0.6, id + " floats at " + afloat(s));
+            server(l -> l.players().get(0).startRiding(l.getEntity(s))); waitTicks(50); say(id + " aboard " + sea()); shot(id + "_2_seat"); view(CameraType.THIRD_PERSON_BACK); face(180, 14); double a = shipZ(s);
+            hold(o -> o.keyUp); for (int i = 0; i < 9; i++) { waitTicks(20); say(id + " sails " + sea()); if (i == 6) shot(id + "_3_sails"); if (shipZ(s) + k.nose < -200) break; } release(o -> o.keyUp); check(shipZ(s) < a - (k.length() > 100 ? 6 : 15), id + " makes way " + (int) (a - shipZ(s)));
+            double yaw = srv(l -> ((com.monolith.f35b.entity.ShipEntity) l.getEntity(s)).st.yaw); hold(o -> o.keyLeft); waitTicks(40); release(o -> o.keyLeft); double yaw2 = srv(l -> ((com.monolith.f35b.entity.ShipEntity) l.getEntity(s)).st.yaw); check(yaw2 > yaw + 0.02, id + " turns to the left " + String.format(Locale.ROOT, "%.2f", yaw2 - yaw));
+            hold(o -> o.keyDown); waitTicks(k.lever ? 100 : 30); release(o -> o.keyDown);
+            for (int w = 0; w < k.arms.length; w++) {
+                int n = w; int what = k.arms[w].what(); int had = get(m -> com.monolith.f35b.client.ShipClient.ship.ammo[n]);
+                if (what == com.monolith.f35b.physics.Ship.MAP) mapShot(id, x, -1500, 2); else { face(180, 4); waitTicks(50); hold(o -> o.keyAttack); waitTicks(8); shot(id + "_5_weapon" + w); waitTicks(40); release(o -> o.keyAttack); }
+                waitTicks(20); int now = get(m -> com.monolith.f35b.client.ShipClient.ship.ammo[n]); if (what != com.monolith.f35b.physics.Ship.WATER) check(now < had, id + " weapon " + k.arms[w].key() + " " + had + " -> " + now); tap(KeyBinds.AFTERBURNER); waitTicks(5);
+            }
+        });
+        each("trawl", () -> {
+            calm(); int s = put("rybak", x + .5, -41, 60, NORTH, V3.ZERO); cmd("tp @a " + x + " -36 60"); waitTicks(40); cmd("clear @a"); server(l -> l.players().get(0).startRiding(l.getEntity(s))); waitTicks(40); view(CameraType.THIRD_PERSON_BACK); face(0, 12);
+            hold(o -> o.keyUp); waitTicks(22); release(o -> o.keyUp); tap(KeyBinds.GEAR); waitTicks(80); shot("trawl_1"); for (int i = 0; i < 30 && shipZ(s) > -200; i++) { waitTicks(20); if (i % 6 == 5) say("trawl " + sea()); } shot("trawl_2"); tap(KeyBinds.GEAR); waitTicks(90);
+            int n = srv(l -> { int c = 0; var v = l.players().get(0).getInventory(); for (int i = 0; i < v.getContainerSize(); i++) c += v.getItem(i).getCount(); return c; }); check(n >= 8, "fish in the captain's hands: " + n);
+        });
+        each("harbour fire", () -> {
+            calm(); int s = put("burlak", x + .5, -41, 30, NORTH, V3.ZERO); cmd("tp @a " + x + " -36 30"); cmd("fill " + (x - 4) + " -42 -22 " + (x + 4) + " -42 -14 netherrack"); cmd("fill " + (x - 4) + " -41 -22 " + (x + 4) + " -41 -14 fire"); waitTicks(30); server(l -> l.players().get(0).startRiding(l.getEntity(s))); waitTicks(50);
+            long was = count(x - 4, -41, -22, x + 4, -41, -14, b -> !b.isAir()); view(CameraType.THIRD_PERSON_BACK); hold(o -> o.keyAttack); for (int i = 0; i < 40; i++) { look(x + .5 + (i % 9 - 4), -41, -14 - i % 8); waitTicks(5); if (i == 20) shot("tug_water"); } release(o -> o.keyAttack);
+            long now = count(x - 4, -41, -22, x + 4, -41, -14, b -> !b.isAir()); check(was > 40 && now < was * 0.6, "the tug puts the fire out " + was + " -> " + now); cmd("fill " + (x - 4) + " -42 -22 " + (x + 4) + " -41 -14 air"); cmd("fill " + (x - 4) + " -44 -22 " + (x + 4) + " -43 -14 water");
+        });
+        each("tow", () -> {
+            calm(); int s = put("burlak", x + .5, -41, 20, NORTH, V3.ZERO), y = put("lazur", x + .5, -41, 62, NORTH, V3.ZERO); cmd("tp @a " + x + " -36 20"); waitTicks(40); boolean tied = srv(l -> com.monolith.f35b.entity.RopeEntity.link(l, (com.monolith.f35b.entity.Heavy) l.getEntity(s), (com.monolith.f35b.entity.Heavy) l.getEntity(y)) != null); check(tied, "a rope from hull to hull"); double a = shipZ(y);
+            server(l -> l.players().get(0).startRiding(l.getEntity(s))); waitTicks(40); view(CameraType.THIRD_PERSON_BACK); face(0, 14); hold(o -> o.keyUp); for (int i = 0; i < 16; i++) { waitTicks(20); if (i == 10) shot("tow"); if (i % 4 == 3) say("tow tug " + afloat(s) + " yacht " + afloat(y)); } release(o -> o.keyUp); check(shipZ(y) < a - 10, "the yacht follows the tug " + (int) (a - shipZ(y)));
+        });
+        each("warm water", () -> {
+            calm(); int s = put("lazur", x + .5, -41, 20, NORTH, V3.ZERO); waitTicks(40); cmd("gamemode survival @a"); srv(l -> { var p = com.monolith.f35b.physics.Ship.at(((com.monolith.f35b.entity.ShipEntity) l.getEntity(s)).st, new V3(0, 9.4, 7)); l.players().get(0).teleportTo(p.x, p.y, p.z); return 0; }); waitTicks(90); shot("pool");
+            check(srv(l -> l.players().get(0).hasEffect(net.minecraft.world.effect.MobEffects.REGENERATION)), "the warm water heals"); cmd("gamemode creative @a");
+        });
+    }
+
+    /** What stands on the ships: heights over the deck and how far it has slipped since. */
+    private V3 onDeck(int s, int e) { return srv(l -> { var t = (com.monolith.f35b.entity.ShipEntity) l.getEntity(s); var o = l.getEntity(e); return o == null ? new V3(999, 999, 999) : t.st.q.inv(new V3(o.getX() - t.getX(), o.getY() - t.getY(), o.getZ() - t.getZ())); }); }
+    private void decks() {
+        int x = 185000; sea(x);
+        each("deck park", () -> {
+            calm(); int s = put("admiral", x + .5, -41, 14, NORTH, V3.ZERO); cmd("tp @a " + (x + 24) + " -20 40 130 20"); waitTicks(60); double cj = com.monolith.f35b.entity.JetKind.of("su35").cg, ch = com.monolith.f35b.physics.HeliModel.KA52.cg;
+            int j = put("su35", x + 5.5, -41 - 1.1 + 13.2 + cj + 0.3, 30, NORTH, V3.ZERO), h = put("ka52", x - 8, -41 - 1.1 + 13.2 + ch + 0.3, 10, NORTH, V3.ZERO), c = put("tigr", x + 9, -41 - 1.1 + 13.2 + 1.6, 44, NORTH, V3.ZERO); waitTicks(80); shot("deck_1_parked");
+            V3 a = onDeck(s, j), b = onDeck(s, h), d = onDeck(s, c); say(String.format(Locale.ROOT, "on deck jet %.2f/%.2f/%.2f heli %.2f/%.2f/%.2f car %.2f/%.2f/%.2f", a.x, a.y, a.z, b.x, b.y, b.z, d.x, d.y, d.z));
+            check(Math.abs(a.y - 13.2 - cj) < 0.7, "the jet stands on its wheels"); check(Math.abs(b.y - 13.2 - ch) < 0.7, "the helicopter too"); check(d.y > 13.3 && d.y < 16, "and the car");
+            server(l -> l.players().get(0).startRiding(l.getEntity(s))); waitTicks(40); view(CameraType.THIRD_PERSON_BACK); face(180, 20); double z = shipZ(s); hold(o -> o.keyUp); waitTicks(60); hold(o -> o.keyLeft); waitTicks(30); release(o -> o.keyLeft); hold(o -> o.keyRight); waitTicks(30); release(o -> o.keyRight); waitTicks(100); shot("deck_2_under_way"); release(o -> o.keyUp);
+            V3 a2 = onDeck(s, j), b2 = onDeck(s, h), d2 = onDeck(s, c); say(String.format(Locale.ROOT, "after %.1f m jet %.2f/%.2f/%.2f heli %.2f/%.2f/%.2f car %.2f/%.2f/%.2f", z - shipZ(s), a2.x, a2.y, a2.z, b2.x, b2.y, b2.z, d2.x, d2.y, d2.z));
+            check(z - shipZ(s) > 15, "the carrier has moved"); check(a2.sub(a).len() < 1.5, "the jet has gone with it"); check(b2.sub(b).len() < 1.5, "the helicopter has gone with it"); check(d2.sub(d).len() < 1.5, "the car has gone with it");
+        });
+        each("catapult", () -> {
+            calm(); int s = put("admiral", x + .5, -41, 14, NORTH, V3.ZERO); cmd("tp @a " + (x + 24) + " -20 40 130 20"); waitTicks(60); int i = 0;
+            for (String id : new String[]{"su35", "f15", "mig31", "gripen", "spitfire"}) {
+                double cg = com.monolith.f35b.entity.JetKind.of(id).cg; srv(l -> { for (var e : new java.util.ArrayList<net.minecraft.world.entity.Entity>(l.getEntitiesOfClass(AircraftEntity.class, new net.minecraft.world.phys.AABB(x - 3000, -64, -6000, x + 3000, 600, 3000)))) e.discard(); return 0; });
+                cmd("tp @a " + (x + 12) + " -24 20"); waitTicks(20); int j = put(id, x + .5 + (i++ % 2 == 0 ? 5 : -5), -42.1 + 13.2 + cg + 0.2, shipZ(s) + 6, NORTH, V3.ZERO); waitTicks(20); server(l -> l.players().get(0).startRiding(l.getEntity(j))); waitTicks(40);
+                tap(KeyBinds.ENGINE); fly(id + " start", 160); view(CameraType.THIRD_PERSON_BACK); shot("cat_1_" + id); tap(KeyBinds.BRAKE); tap(KeyBinds.AFTERBURNER); boolean shot = false;
+                for (int k = 0; k < 90 && !shot; k++) { waitTicks(1); shot = get(m -> F35BClient.localJet != null && F35BClient.localJet.cat > 30); } shot("cat_2_" + id); check(shot, id + " is on the catapult");
+                for (int k = 0; k < 60 && get(m -> F35BClient.localJet != null && F35BClient.localJet.cat >= 0); k++) waitTicks(1); double v = get(m -> F35BClient.localJet == null ? 0 : F35BClient.localJet.st.vel.len()); hold(o -> o.keyDown); waitTicks(14); release(o -> o.keyDown); double low = 1e9;
+                for (int k = 0; k < 12; k++) { waitTicks(5); low = Math.min(low, here().y); } shot("cat_3_" + id); say(id + " leaves with " + (int) v + " m/s, lowest " + String.format(Locale.ROOT, "%.1f", low)); check(v > (id.equals("spitfire") ? 36 : 75), id + " has the speed"); check(low > -38 && get(m -> F35BClient.localJet != null && !F35BClient.localJet.st.onGround), id + " flies"); eject(id);
+            }
+        });
+        each("wires", () -> {
+            calm(); int s = put("admiral", x + .5, -41, 14, NORTH, V3.ZERO); cmd("tp @a " + (x + 24) + " -20 40 130 20"); waitTicks(60); double ang = com.monolith.f35b.entity.Deck.ANGLE;
+            for (String id : new String[]{"su35", "f16", "mig31"}) {
+                double cg = com.monolith.f35b.entity.JetKind.of(id).cg; V3 t = srv(l -> com.monolith.f35b.physics.Ship.at(((com.monolith.f35b.entity.ShipEntity) l.getEntity(s)).st, com.monolith.f35b.entity.Deck.TOUCH)), f = new V3(-Math.sin(ang), 0, -Math.cos(ang)); double far = 330, up = far * Math.tan(Math.toRadians(4));
+                V3 from = t.add(f.mul(-far)).add(new V3(0, up + cg, 0)); cmd("tp @a " + (int) from.x + " " + (int) from.y + " " + (int) from.z); waitTicks(20); int j = put(id, from.x, from.y, from.z, facing(f), f.mul(70)); server(l -> l.players().get(0).startRiding(l.getEntity(j))); waitTicks(3); tap(KeyBinds.ENGINE); view(CameraType.THIRD_PERSON_BACK);
+                V3 go = f.mul(Math.cos(Math.toRadians(4))).add(new V3(0, -Math.sin(Math.toRadians(4)), 0)).mul(68); run(m -> { var a = F35BClient.localJet; a.st.engine = 1; a.st.n1 = 0.5; a.st.gear = 1; a.setPos(from.x, from.y, from.z); a.st.pos = from; });
+                for (int k = 0; k < 150 && get(m -> F35BClient.localJet != null && !F35BClient.localJet.st.onGround && F35BClient.localJet.st.pos.sub(t).dot(f) < 60); k++) { run(m -> { var a = F35BClient.localJet; if (a == null || a.st.onGround) return; a.st.q = facing(f.add(new V3(0, 0.07, 0)).norm()); a.st.omega = V3.ZERO; a.st.vel = go; a.st.gear = 1; }); waitTicks(1); if (k == 60) shot("wire_1_" + id); }
+                boolean hook = false; for (int k = 0; k < 20 && !hook; k++) { hook = get(m -> F35BClient.localJet != null && F35BClient.localJet.wire > 0); if (!hook) waitTicks(1); } shot("wire_2_" + id); waitTicks(70); V3 p = onDeck(s, j); double v = srv(l -> l.getEntity(j) instanceof AircraftEntity a ? a.st.vel.len() : 99.0); double dmg = srv(l -> l.getEntity(j) instanceof AircraftEntity a ? a.st.damage : 9.0); shot("wire_3_" + id);
+                say(String.format(Locale.ROOT, "%s in the wires %s at %.1f/%.1f/%.1f v %.1f dmg %.2f", id, hook, p.x, p.y, p.z, v, dmg)); check(hook, id + " catches a wire"); check(v < 2 && Math.abs(p.y - 13.2 - cg) < 1.2 && p.z > -75, id + " has stopped on the deck"); check(dmg < 0.3, id + " is whole"); eject(id); srv(l -> { if (l.getEntity(j) != null) l.getEntity(j).discard(); return 0; });
+            }
+        });
+        each("helipads", () -> {
+            calm(); int g = put("gorshkov", x + .5, -41, 30, NORTH, V3.ZERO), y = put("lazur", x + 20, -41, 40, NORTH, V3.ZERO); cmd("tp @a " + (x + 12) + " -20 100 160 20"); waitTicks(60); double ch = com.monolith.f35b.physics.HeliModel.KA52.cg;
+            int a = put("ka52", x + .5, -42.1 + 5.24 + ch + 1, 30 + 44, NORTH, V3.ZERO), b = put("uh1", x + 20, -42.1 + 6.65 + heliCg("uh1") + 1, 40 + 11.2, NORTH, V3.ZERO); waitTicks(100); shot("pads");
+            V3 p = onDeck(g, a), q = onDeck(y, b); say(String.format(Locale.ROOT, "frigate %.2f/%.2f/%.2f yacht %.2f/%.2f/%.2f", p.x, p.y, p.z, q.x, q.y, q.z)); check(Math.abs(p.y - 5.24 - ch) < 0.7, "a helicopter on the frigate"); check(Math.abs(q.y - 6.65 - heliCg("uh1")) < 0.7, "a helicopter on the yacht");
+        });
+        each("machine by hand", () -> {
+            calm(); int s = put("admiral", x + .5, -41, 14, NORTH, V3.ZERO); waitTicks(40); srv(l -> { var p = com.monolith.f35b.physics.Ship.at(((com.monolith.f35b.entity.ShipEntity) l.getEntity(s)).st, new V3(-4, 13.4, -30)); l.players().get(0).teleportTo(p.x, p.y, p.z); return 0; }); cmd("item replace entity @a hotbar.0 with monolith_f35b:f16"); waitTicks(30); face(180, 50); waitTicks(5);
+            say("man on deck " + here()); shot("hand_1"); hold(o -> o.keyUse); waitTicks(3); release(o -> o.keyUse); waitTicks(40); shot("hand_2"); int n = srv(l -> l.getEntitiesOfClass(AircraftEntity.class, new net.minecraft.world.phys.AABB(x - 60, -40, -120, x + 60, 0, 120)).size()); check(n == 1, "a jet put down by hand on the deck: " + n); cmd("item replace entity @a hotbar.0 with air");
+        });
+    }
+
     private void waterBomber() {
         each("water bomber", () -> {
             int x = 147500; calm(); cmd("tp @a " + (x + 9) + " -58 6 130 12"); waitTicks(120); cmd("gamerule fire_spread_radius_around_player 0"); cmd("fill " + (x - 9) + " -63 -46 " + (x + 9) + " -61 -24 water"); cmd("fill " + (x - 4) + " -61 -92 " + (x + 4) + " -61 -80 netherrack"); cmd("fill " + (x - 4) + " -60 -92 " + (x + 4) + " -60 -80 fire");
