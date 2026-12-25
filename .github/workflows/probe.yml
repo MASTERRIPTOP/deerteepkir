@@ -1,0 +1,9 @@
+name: probe
+on: [push]
+jobs:
+  ask:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 probe.py $(cat target.txt)
