@@ -68,7 +68,7 @@ public final class Convoy {
             .seats(new Seat(DRIVER, -0.62, 1.58, -2.95, 0, 0), new Seat(CAB, 0.62, 1.58, -2.95, 0, 1));
     public static final Spec GRANIT = new Spec("granit").body(42000, 780, 64, 2).wheels(1, 1.62, 1.02, -2.150, 2.150).size(-4.35, 4.1, 2.05, 4.85, true).cargo(54, 0.18).role(Pickup.TIP).tool(4.1, 1.6, 0.85, 3.2)
             .seats(new Seat(DRIVER, -1.10, 3.02, -2.55, 0, 0), new Seat(CAB, -0.30, 3.02, -2.35, 0, 0));
-    public static final Spec DALNY = new Spec("dalny").body(16500, 390, 120, 1.45).wheels(1, 1.02, 0.52, -5.730, 2.265, 3.465).size(-7.1, 4.72, 1.28, 3.85, true).cargo(54, 0.7)
+    public static final Spec DALNY = new Spec("dalny").body(16500, 390, 120, 1.45).wheels(1, 1.02, 0.52, -5.730, -1.700, 2.265, 3.465).size(-7.1, 4.72, 1.28, 3.85, true).cargo(54, 0.7)
             .seats(new Seat(DRIVER, -0.58, 1.86, -4.00, 0, 0), new Seat(CAB, 0.58, 1.86, -4.00, 0, 1), new Seat(BED, 0.00, 1.92, -3.00, 0, 0));
     public static final Spec ULITKA = new Spec("ulitka").body(4600, 125, 130, 1).wheels(1, 0.88, 0.4, -1.950, 1.950).size(-3.35, 3.55, 1.16, 3.05, true).cargo(54, 0.8).role(Pickup.HOME)
             .seats(new Seat(DRIVER, -0.50, 1.00, -1.62, 0, 0), new Seat(CAB, 0.50, 1.00, -1.62, 0, 1), new Seat(BED, -0.70, 1.05, 0.10, -Math.PI / 2, -1), new Seat(BED, -0.70, 1.05, 0.70, -Math.PI / 2, -1), new Seat(BED, 0.00, 1.12, 2.70, Math.PI, -1), new Seat(BED, -0.60, 1.12, 2.70, Math.PI, -1));

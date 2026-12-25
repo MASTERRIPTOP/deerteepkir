@@ -269,7 +269,7 @@ def granit(s):
 def long_nose(s,zf,zb,w,y0,yf,yb,h=None):
     """A long bonnet with a tall chromed radiator."""
     s.hull("body",[(zf,[(w-.30,y0),(w-.26,yf-.08),(w-.36,yf)]),(zf+.10,[(w-.24,y0),(w-.20,yf-.04),(w-.32,yf+.05)]),(zb,[(w-.06,y0),(w-.02,yb-.10),(w-.14,yb)])],caps=(1,0),kinds={(0,"b"):"dark",(1,"b"):"dark"}); box("body",(0,(y0+yf)/2+.04,zf-.03),(w-.42,(yf-y0)/2-.02,.03),"chrome2",bev=.01); s.stripes("body",-w+.50,w-.50,y0+.06,yf-.04,zf-.064,13,vert=True)
-@car(ru="«Дальний», фура",en="Long haul truck",mass=16500,kw=390,kmh=120,cg=1.45,axles=(-5.73,2.265,3.465),tx=1.02,R=.52,tw=.17,nose=-7.10,tail=4.72,half=1.28,roof=3.85,soft=.7,trunk=54,box=1,
+@car(ru="«Дальний», фура",en="Long haul truck",mass=16500,kw=390,kmh=120,cg=1.45,axles=(-5.73,-1.70,2.265,3.465),tx=1.02,R=.52,tw=.17,nose=-7.10,tail=4.72,half=1.28,roof=3.85,soft=.7,trunk=54,box=1,
      seats=[(D,-.58,1.86,-4.0,0,0),(C,.58,1.86,-4.0,0,1),(B,.0,1.92,-3.0,0,0)],paint=one((232,234,230)),dust=(150,146,132),rim=(196,198,200),ink=(26,74,64),marks=[("body","MONOLITH TRANS",1.2,4.6,3.05,.52)],cover=(2.,3.))
 def dalny(s):
     w=1.22; long_nose(s,-5.42,-3.28,1.14,1.06,1.86,2.02); softcab(s,-3.34,-2.02,1.20,2.04,2.92,1.14,1.02,0,(-3.12,-2.20),slope=.16); s.office(-.58,1.86,-2.62,1.02,2.14,-3.10,r=.23)

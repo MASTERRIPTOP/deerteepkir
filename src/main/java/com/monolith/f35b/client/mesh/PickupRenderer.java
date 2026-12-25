@@ -126,6 +126,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             if (clear != (pass == 1) || clear && s.inside) continue;                              // glass last, so that the people behind it stay visible
             String n = clear ? p.name.substring(0, p.name.length() - 6) : p.name;
             if (COPIES.contains(n)) continue;
+            if (n.equals("inside") && s.distanceToCameraSq * com.monolith.f35b.client.Sight.fov * com.monolith.f35b.client.Sight.fov > 1500) continue;      // seats and dashboard: from forty metres nobody makes them out
             ps.pushPose();
             int glow = light;
             float dim = 1f;

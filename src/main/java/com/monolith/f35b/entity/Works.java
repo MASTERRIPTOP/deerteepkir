@@ -322,8 +322,15 @@ public final class Works {
         if (v[ARM] < k.arm[2]) v[ARM] = (float) k.arm[2];
         if (!manned || t.aimed == null) return;
         boolean click = t.trigger && !t.down; t.down = t.trigger;                                                 // on this machine: the button as it was a tick ago
-        Entity best = null; double near = 4.5 * 4.5;                                                              // whoever is pointed at: the boom goes to his middle, not to the spot on his side
-        if (load == null && t.trigger) for (Entity e : l.getEntities(t, new AABB(t.aimed, t.aimed).inflate(4), e -> e instanceof Heavy h && !h.solid().lashed() && !(e instanceof ShipEntity) && !(e.getControllingPassenger() instanceof Player))) { double q = e.distanceToSqr(t.aimed); if (q < near) { near = q; best = e; } }
+        Entity best = null;                                                                                       // whoever is pointed at: the boom goes to his middle, not to the spot on his side
+        if (load == null && t.trigger) {
+            Vec3 eye = t.operator() == null ? t.aimed : t.operator().getEyePosition(), to = eye.distanceTo(t.aimed) > 45 ? eye.add(t.aimed.subtract(eye).normalize().scale(45)) : t.aimed; double near = 1e9;
+            for (Entity e : l.getEntities(t, new AABB(eye, to).inflate(6), e -> e instanceof Heavy h && !h.solid().lashed() && !(e instanceof ShipEntity) && !(e.getControllingPassenger() instanceof Player))) {
+                var on = e.getBoundingBox().inflate(0.5).clip(eye, to);
+                double q = on.isPresent() ? on.get().distanceToSqr(eye) : e.distanceToSqr(to) < 4.5 * 4.5 ? 1e6 + e.distanceToSqr(to) : 1e9;      // the ray first, then what stands beside the spot
+                if (q < near) { near = q; best = e; }
+            }
+        }
         Vec3 goal = best == null ? t.aimed : new Vec3(best.getX(), best.getY() + top((Heavy) best), best.getZ());
         V3 p = t.at(0, k.arm[0], k.pivotZ), d = t.st.q.inv(new V3(goal.x, goal.y, goal.z).sub(p));
         double tall = load instanceof Heavy h ? size(h) : 0, r = Math.min(k.arm[3] * 0.97, Math.hypot(d.x, d.z) - k.arm[1]), up = Math.max(1.5, d.y + tall + 4), need = Math.hypot(Math.max(0.5, r), up);

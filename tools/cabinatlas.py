@@ -15,6 +15,7 @@ def noise(w,h,seed,octs=(4,8,16,32,64)):
         y=np.arange(h)*k/h; x=np.arange(w)*k/w; yi,xi=y.astype(int),x.astype(int); fy,fx=(y-yi)[:,None],(x-xi)[None]; fy,fx=fy*fy*(3-2*fy),fx*fx*(3-2*fx)
         o+=(a[yi][:,xi]*(1-fy)*(1-fx)+a[yi][:,xi+1]*(1-fy)*fx+a[yi+1][:,xi]*fy*(1-fx)+a[yi+1][:,xi+1]*fy*fx)/math.sqrt(len(octs))
     return o
+PX=32                                                     # pixels on a side of a tile: the cabins are painted in the manner of the game, only what has to be read stays sharp
 def tile(name,c,seed,rough=.05,wear=0.,wearc=(150,150,146),fine=.03,f=None,s=256):
     r=np.random.default_rng(seed+900); n=noise(s,s,seed); g=np.ones((s,s,1))*np.array(c,float); g*=(1+rough*n+fine*r.normal(size=(s,s)))[...,None]
     if wear>0:                                            # paint gone at random scratches, brightest where hands and boots pass
@@ -23,6 +24,7 @@ def tile(name,c,seed,rough=.05,wear=0.,wearc=(150,150,146),fine=.03,f=None,s=256
         for _ in range(int(90*wear)): x,y,a,l=r.uniform(0,s),r.uniform(0,s),r.uniform(0,6.28),r.uniform(5,40); d.line((x,y,x+math.cos(a)*l,y+math.sin(a)*l),fill=int(r.uniform(20,80)))
         q=np.array(im)[...,None]/255.; g=g*(1-q)+np.array(wearc)*q
     if f is not None: g=f(g,s)
+    k=s//PX; q=np.clip(g,0,255).reshape(PX,k,PX,k,3).mean((1,3)); m=q.mean((0,1)); q=(m+(q-m)*1.35)*(1+(r.random((PX,PX,1))-.5)*.11); q=(np.floor(q/7)+.5)*7; g=np.repeat(np.repeat(q,k,0),k,1)
     TILES[name]=Image.fromarray(np.clip(g,0,255).astype(np.uint8)).convert("RGBA")
 XY=np.meshgrid(np.arange(256),np.arange(256))
 def weave(g,s):

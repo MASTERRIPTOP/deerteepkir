@@ -69,6 +69,7 @@ def wheel(p,x,s,R,w):
     for q in (-1,1): grid(p,[c(q*.95,.56),c(q*.72,.40),c(q*.80,.02)],True,"hub",(q,0,0))
 # ======================================================= mesh assembly + UV
 DEN=44.0
+SHEER=dict(glass=0,clear=44,armg=132)                    # what can be looked through, and how much of it is there
 def seglen(G,ax): return np.linalg.norm(np.diff(G,axis=ax),axis=2)
 def prepare():
     for g in GRIDS:
@@ -87,6 +88,7 @@ def prepare():
         else: sgn=np.sign((N*np.array(o)).sum())
         g["flip"]=sgn<0
         N*=sgn if sgn else 1; L=np.linalg.norm(N,axis=2,keepdims=True); g["N"]=np.where(L>1e-12,N/np.maximum(L,1e-12),(0,1,0))
+        if g.get("NF") is not None: g["N"]=g["NF"]
 def pack(k):
     sz=[(max(4,int(g["w"]*DEN*k*g["den"])),max(4,int(g["h"]*DEN*k*g["den"]))) for g in GRIDS]; rot=[h>w for w,h in sz]
     o=sorted(range(len(sz)),key=lambda i:-min(sz[i])); x=y=2; row=0; out={}
@@ -113,9 +115,10 @@ def finish(key,painter,glass_alpha=120,kmax=2.4):
         i0=np.minimum(fi.astype(int),Q.shape[0]-2); j0=np.minimum(fj.astype(int),Q.shape[1]-2); u=(fj-j0)[...,None]; v=(fi-i0)[...,None]
         S=lambda M:M[i0,j0]*(1-u)*(1-v)+M[i0,j0+1]*u*(1-v)+M[i0+1,j0]*(1-u)*v+M[i0+1,j0+1]*u*v
         Pp=S(Q); X=Pp[...,0]; Y=Pp[...,1]-WL; Z=Pp[...,2]+CG_S; ax=np.abs(X); k=g["kind"]; Ny=S(Nn)[...,1]
-        c=painter(g,k,X,Y,Z,ax,Ny,U,V,px)
+        g["_n"]=S(Nn); c=painter(g,k,X,Y,Z,ax,Ny,U,V,px); del g["_n"]
         img[y-pad:y+h+pad,x-pad:x+w+pad,:3]=np.clip(c,0,255)
-        if k=="glass": img[y-pad:y+h+pad,x-pad:x+w+pad,3]=glass_alpha
+        if k in SHEER: img[y-pad:y+h+pad,x-pad:x+w+pad,3]=glass_alpha if k=="glass" else SHEER[k]
+    if os.path.isdir("/tmp/raw"): np.save("/tmp/raw/%s.npy"%key,img); json.dump([(*PL[i][:4],g["kind"]) for i,g in enumerate(GRIDS)],open("/tmp/raw/%s.json"%key,"w"))      # clean, for h_bake.py
     out=os.path.join(A,"textures/entity/%s_mesh.skin"%key)
     import shrink; shrink.save(Image.fromarray(img),out)
     # ======================================================= write
@@ -127,7 +130,7 @@ def finish(key,painter,glass_alpha=120,kmax=2.4):
             for c in range(m):
                 a,bb=(g["lv"][r],g["lu"][c]) if rot else (g["lu"][c],g["lv"][r])
                 vs.append(Q[r,c]); ts.append(((x+a*w)/TEX,1-(y+bb*h)/TEX)); ns.append(g["N"][r,c])
-        L=fs.setdefault(g["part"]+("" if g["kind"]!="glass" else "@glass"),[])
+        L=fs.setdefault(g["part"]+("" if g["kind"] not in SHEER else "@glass"),[])
         for r in range(n-1):
             for c in range(m-1):
                 if g["hole"] and g["hole"](r,c): continue
