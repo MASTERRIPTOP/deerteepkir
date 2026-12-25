@@ -131,7 +131,7 @@ public final class RigClient {
         if (mc.isPaused()) return;
         seated++;
         Options o = mc.options;
-        boolean hands = mc.screen == null, topol = t.spec == Rig.TOPOL, radar = t.spec.radar, far = t.spec.far, salvo = t.spec.salvo;
+        boolean hands = mc.screen == null, topol = t.spec.kin == Rig.TOPOL, radar = t.spec.radar, far = t.spec.far, salvo = t.spec.salvo;
         while (KeyBinds.ENGINE.consumeClick()) if (drives) startStop(t, !engine);
         while (KeyBinds.HUD.consumeClick()) F35BClient.showHud = !F35BClient.showHud;
         while (KeyBinds.AFTERBURNER.consumeClick()) if (guns && !topol) order(t, RELOAD_NOW, 0, 0);
@@ -180,7 +180,7 @@ public final class RigClient {
             if (fire && !fireWas) launch();
         } else if (salvo) { if (click && !attackWas && seated > 10) { deploy = true; MapClient.open(mc); } }
         else {
-            trigger = !jam && seated > 10 && t.reload <= 0 && !far && !t.spec.jam && t.spec != Rig.DOME && (radar ? click : (click || fire) && t.st.aligned && inReach);
+            trigger = !jam && seated > 10 && t.reload <= 0 && !far && !t.spec.jam && t.spec.kin != Rig.DOME && (radar ? click : (click || fire) && t.st.aligned && inReach);
             if (drives && guns) t.vis[TRIGGER] = trigger ? 1 : 0;
         }
         if (!guns) { }
@@ -247,7 +247,7 @@ public final class RigClient {
         return true;
     }
 
-    public static boolean ready() { return rig != null && rig.spec == Rig.TOPOL && rig.st.aligned && rig.ammo > 0 && !TARGETS.isEmpty() && sent == 0; }
+    public static boolean ready() { return rig != null && rig.spec.kin == Rig.TOPOL && rig.st.aligned && rig.ammo > 0 && !TARGETS.isEmpty() && sent == 0; }
 
     public static void launch() {
         if (!ready()) return;
@@ -349,7 +349,7 @@ public final class RigClient {
     private static void bore(RigEntity t) {
         if (t.spec.muzzles == null) return;
         V3 m = Rig.onMount(t.spec, t.st, gunAt(t.spec)), b = Rig.dir(t.spec, t.st);
-        double len = Math.max(20, Math.min(300, range > 0 ? range : 300)), fly = len / ShellEntity.SPEED[t.spec == Rig.GEPARD ? ShellEntity.FLAK : t.spec == Rig.KLYATVA ? ShellEntity.SLUG : ShellEntity.CANNON];
+        double len = Math.max(20, Math.min(300, range > 0 ? range : 300)), fly = len / ShellEntity.SPEED[t.spec.kin == Rig.GEPARD ? ShellEntity.FLAK : t.spec.kin == Rig.KLYATVA ? ShellEntity.SLUG : ShellEntity.CANNON];
         boreHit = new Vec3(m.x + b.x * len, m.y + b.y * len - 4.9 * fly * fly, m.z + b.z * len);
     }
 
@@ -366,21 +366,21 @@ public final class RigClient {
             V3 from = Rig.onMount(t.spec, t.st, gunAt(t.spec));
             Vec3 at = lookAt;
             boolean solid = h != null;
-            if (t.spec == Rig.TOS && !solid && t.vis[TRIGGER] > 0.5f && spot != null) { at = spot; solid = true; }
-            double v = ShellEntity.SPEED[t.spec == Rig.TOS ? ShellEntity.THERMO : t.spec == Rig.DOME ? ShellEntity.TAMIR : t.spec == Rig.GEPARD ? ShellEntity.FLAK : t.spec == Rig.KLYATVA ? ShellEntity.SLUG : ShellEntity.CANNON];
+            if (t.spec.kin == Rig.TOS && !solid && t.vis[TRIGGER] > 0.5f && spot != null) { at = spot; solid = true; }
+            double v = ShellEntity.SPEED[t.spec.kin == Rig.TOS ? ShellEntity.THERMO : t.spec.kin == Rig.DOME ? ShellEntity.TAMIR : t.spec.kin == Rig.GEPARD ? ShellEntity.FLAK : t.spec.kin == Rig.KLYATVA ? ShellEntity.SLUG : ShellEntity.CANNON];
             if (t.spec.radar && prey != null && lock >= LOCKED) {             // the computer leads the target
                 at = middle(prey);
                 double time = Math.min(3, at.distanceTo(new Vec3(from.x, from.y, from.z)) / v);
                 at = at.add(prey.getX() - prey.xo, 0, prey.getZ() - prey.zo).add(prey.position().subtract(prey.xo, prey.yo, prey.zo).scale(time * 20));
             }
             V3 to = new V3(at.x, at.y, at.z), arc = Rig.arc(from, to, v, 9.81), flat = new V3(look.x, 0, look.z).norm();
-            if (t.spec == Rig.TOS) {
+            if (t.spec.kin == Rig.TOS) {
                 double d = Math.hypot(to.x - from.x, to.z - from.z);
                 inReach = arc != null && solid && d > 25;
                 if (inReach) spot = at;
                 if (arc == null || !solid) arc = flat.add(new V3(0, 1, 0)).norm();            // sky: forty-five degrees
             } else if (arc == null || h == null && prey == null) arc = new V3(look.x, look.y, look.z);
-            if (t.spec == Rig.DOME && (prey == null || lock < LOCKED)) arc = new V3(look.x, 0, look.z).norm().mul(0.42).add(new V3(0, 0.9, 0));      // nothing to shoot at: tubes up
+            if (t.spec.kin == Rig.DOME && (prey == null || lock < LOCKED)) arc = new V3(look.x, 0, look.z).norm().mul(0.42).add(new V3(0, 0.9, 0));      // nothing to shoot at: tubes up
             if (t.spec.jam) {                                              // the antenna follows the eye, or the drone once it has been picked
                 arc = new V3(look.x, look.y, look.z);
                 if (echo != null && lock >= LOCKED) { Vec3 d = echo.at().subtract(t.horn()).normalize(); arc = new V3(d.x, d.y, d.z); }
@@ -391,7 +391,7 @@ public final class RigClient {
     }
 
     /** The point the fire control computes from: between the muzzles, or the middle of the tubes. */
-    private static V3 gunAt(Rig.Spec k) { return k == Rig.TOS ? new V3(0, 2.4, -2.3) : k.muzzles != null ? new V3(0, k.muzzles[0].y, k.muzzles[0].z) : new V3(0, k.hingeY + 0.5, 0.7); }
+    private static V3 gunAt(Rig.Spec k) { return k.kin == Rig.TOS ? new V3(0, 2.4, -2.3) : k.muzzles != null ? new V3(0, k.muzzles[0].y, k.muzzles[0].z) : new V3(0, k.hingeY + 0.5, 0.7); }
 
     // ------------------------------------------------------------------ what everybody sees and hears
     private static void effects(RigEntity t) {
@@ -401,7 +401,7 @@ public final class RigClient {
         Rig.Spec k = t.spec;
         if (t.tickCount > 10 && v[SHOTS] > w[SHOTS]) {
             V3 b = Rig.dir(k, t.st);
-            if (k == Rig.TOPOL) {
+            if (k.kin == Rig.TOPOL) {
                 sound(t, MonolithF35B.SND_ORESHNIK, 1f, 1f);
                 V3 m = Rig.onMount(k, t.st, new V3(0, 3.02, -10.6));
                 for (int i = 0; i < 170; i++) {                          // steam bursting from the mouth of the container
@@ -420,7 +420,7 @@ public final class RigClient {
             } else {
                 int tube = k.tube(t.ammo + 1);
                 V3 m = Rig.onMount(k, t.st, k.tubes[tube]), e = Rig.onMount(k, t.st, k.tubes[tube].add(new V3(0, 0, k.tube)));
-                boolean tos = k == Rig.TOS || k.salvo;
+                boolean tos = k.kin == Rig.TOS || k.salvo;
                 Rig.kick(k, t.st, tos ? 11e3 : 4e3);
                 sound(t, tos ? MonolithF35B.SND_LAUNCH : MonolithF35B.SND_ATGM, tos ? 0.8f : 1f, (tos ? 1.15f : 0.85f) + r.nextFloat() * 0.1f);
                 for (int i = 0; i < (tos ? 42 : 26); i++) {
@@ -434,11 +434,11 @@ public final class RigClient {
         }
         if (k.muzzles != null && v[TRIGGER] > 0.5f && v[BELT] > (k.guards ? 1 : 0) && v[RELOAD] <= 0) {
             V3 b = Rig.dir(k, t.st);
-            if (k == Rig.KLYATVA) { if (t.tickCount % 2 == 0) sound(t, MonolithF35B.SND_RAIL, 0.6f, 1.5f + r.nextFloat() * 0.15f); BlastClient.shake = Math.max(BlastClient.shake, near(t, 0.25f, 14)); }
-            else if (t.tickCount % 2 == 0) sound(t, MonolithF35B.SND_HELI_CANNON, 0.9f, (k == Rig.GEPARD ? 0.82f : 1.1f) + r.nextFloat() * 0.08f);
+            if (k.kin == Rig.KLYATVA) { if (t.tickCount % 2 == 0) sound(t, MonolithF35B.SND_RAIL, 0.6f, 1.5f + r.nextFloat() * 0.15f); BlastClient.shake = Math.max(BlastClient.shake, near(t, 0.25f, 14)); }
+            else if (t.tickCount % 2 == 0) sound(t, MonolithF35B.SND_HELI_CANNON, 0.9f, (k.kin == Rig.GEPARD ? 0.82f : 1.1f) + r.nextFloat() * 0.08f);
             for (V3 mz : k.muzzles) {
                 V3 m = Rig.onMount(k, t.st, mz.add(new V3(0, 0, -0.15)));
-                level.addAlwaysVisibleParticle(k == Rig.KLYATVA ? Fx.ELECTRIC_SPARK : Fx.FLAME, true, m.x, m.y, m.z, b.x * 0.35, b.y * 0.35, b.z * 0.35);
+                level.addAlwaysVisibleParticle(k.kin == Rig.KLYATVA ? Fx.ELECTRIC_SPARK : Fx.FLAME, true, m.x, m.y, m.z, b.x * 0.35, b.y * 0.35, b.z * 0.35);
                 if (r.nextInt(2) == 0) level.addAlwaysVisibleParticle(Fx.SMOKE, true, m.x, m.y, m.z, b.x * 0.1, b.y * 0.1 + 0.02, b.z * 0.1);
             }
             Rig.kick(k, t.st, (r.nextDouble() - 0.3) * 900);
@@ -449,7 +449,7 @@ public final class RigClient {
             V3 e = t.at(k.exhaust);
             level.addParticle(rpm - w[RPM] > 0.01f ? Fx.LARGE_SMOKE : Fx.SMOKE, e.x, e.y, e.z, 0, 0.05, 0);
         }
-        if (s > 2.5) for (int i = 0; i < (k == Rig.TOPOL ? 4 : 2); i++) if (r.nextFloat() < s / 12f) {
+        if (s > 2.5) for (int i = 0; i < (k.kin == Rig.TOPOL ? 4 : 2); i++) if (r.nextFloat() < s / 12f) {
             double z = v[SPEED] > 0 ? k.axle[k.axle.length - 1] + k.wheelR : k.axle[0] - k.wheelR;
             V3 g = t.at(new V3((i % 2 == 0 ? -1 : 1) * k.wheelX, 0.05, z)), back = t.st.q.forward().mul(v[SPEED] > 0 ? -0.07 : 0.07);
             var state = level.getBlockState(BlockPos.containing(g.x, g.y - 0.35, g.z));
@@ -505,7 +505,7 @@ public final class RigClient {
     }
 
     private static void startStop(RigEntity t, boolean on) {
-        if (on && !engine) sound(t, MonolithF35B.SND_TANK_START, 0.8f, t.spec == Rig.TOPOL ? 0.8f : t.spec == Rig.TOS ? 1f : 1.2f);
+        if (on && !engine) sound(t, MonolithF35B.SND_TANK_START, 0.8f, t.spec.kin == Rig.TOPOL ? 0.8f : t.spec.kin == Rig.TOS ? 1f : 1.2f);
         engine = on;
     }
     private static void order(RigEntity t, int what, int a, int b) { ClientPlayNetworking.send(new ModNetwork.RigOrder(t.getId(), what, a, b)); }

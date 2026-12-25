@@ -97,7 +97,7 @@ public final class Optics {
         if (v instanceof BradleyEntity) return Make.NATO;
         if (v instanceof TankEntity) return Make.SOSNA;
         if (v instanceof HeliEntity h) return switch (h.spec().id) { case "ah64", "rah66", "ec665" -> Make.HELI_EN; default -> Make.HELI_RU; };
-        if (v instanceof RigEntity r) return r.spec == Rig.GEPARD || r.spec == Rig.DOME || r.spec == Rig.FUCHS || r.spec == Rig.PATRIOT ? Make.PULT_EN : Make.PULT_RU;
+        if (v instanceof RigEntity r) return r.spec.kin == Rig.GEPARD || r.spec.kin == Rig.DOME || r.spec.kin == Rig.FUCHS || r.spec.kin == Rig.PATRIOT ? Make.PULT_EN : Make.PULT_RU;
         if (v instanceof TruckEntity) return Make.PULT_EN;
         if (v instanceof LunEntity) return Make.PULT_RU;
         if (v instanceof ShipEntity s) return s.spec().type == Ship.SUB ? Make.PERI : Make.BINO;

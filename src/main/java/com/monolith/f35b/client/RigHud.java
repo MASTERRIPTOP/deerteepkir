@@ -38,7 +38,7 @@ public final class RigHud implements HudElement {
         float pt = delta.getGameTimeDeltaPartialTick(false);
         if (RigClient.noise > 0.05f) DroneHud.snow(g, w, h, RigClient.noise * 0.8f, 0x80);
         if (t.spec.jam) { jammer(g, mc, t, w, h, pt); return; }
-        boolean topol = t.spec == Rig.TOPOL, pantsir = t.spec.radar, far = t.spec.far, dome = t.spec == Rig.DOME, oath = t.spec == Rig.KLYATVA, gepard = t.spec == Rig.GEPARD || oath, salvo = t.spec.salvo;
+        boolean topol = t.spec.kin == Rig.TOPOL, pantsir = t.spec.radar, far = t.spec.far, dome = t.spec.kin == Rig.DOME, oath = t.spec.kin == Rig.KLYATVA, gepard = t.spec.kin == Rig.GEPARD || oath, salvo = t.spec.salvo;
         double cam = topol ? 24 : far ? 18 : 14;
         int c = topol || salvo || t.reload <= 0 && (pantsir || far && t.st.aligned || t.st.aligned && RigClient.inReach) ? GREEN : AMBER;
         cross(g, cx, cy, c, true);
@@ -72,12 +72,12 @@ public final class RigHud implements HudElement {
         if (t.spec.dirt > 0) text(g, x, y - 16, t(t.st.rough ? "road_dirt" : "road_hard"), t.st.rough ? AMBER : DIM);
         int hp = (int) Math.max(0, Math.round(100 * (1 - t.damage)));
         text(g, x + 80, y, Component.literal(hp + "%"), hp > 55 ? GREEN : hp > 25 ? AMBER : RED);
-        text(g, x, y + 12, gepard ? t(oath ? "belt57" : "belt35", t.rounds()) : t(topol ? "oreshnik" : t.spec.heavy ? "iskander" : salvo ? "rockets300" : t.spec == Rig.PATRIOT ? "pac3" : far ? "sam400" : dome ? "tamir" : pantsir ? "sam" : "thermo", t.ammo), gepard ? t.rounds() > 0 ? GREEN : AMBER : t.ammo > 0 ? GREEN : AMBER);
+        text(g, x, y + 12, gepard ? t(t.spec.rounds_ != null ? t.spec.rounds_ : oath ? "belt57" : "belt35", t.rounds()) : t(t.spec.shots != null ? t.spec.shots : topol ? "oreshnik" : t.spec.heavy ? "iskander" : salvo ? "rockets300" : t.spec.kin == Rig.PATRIOT ? "pac3" : far ? "sam400" : dome ? "tamir" : pantsir ? "sam" : "thermo", t.ammo), gepard ? t.rounds() > 0 ? GREEN : AMBER : t.ammo > 0 ? GREEN : AMBER);
         if (topol) {
             text(g, x, y + 24, t("erector", (int) Math.round(Math.toDegrees(t.st.el))), t.st.aligned ? GREEN : DIM);
             text(g, x, y + 36, t("map_key", KeyBinds.VTOL.getTranslatedKeyMessage()), DIM);
         } else {
-            text(g, x, y + 24, t.spec.guards ? t(t.duty() ? "duty_on" : "duty_off", (far ? KeyBinds.MOUSE_AIM : KeyBinds.VTOL).getTranslatedKeyMessage()) : far ? t("contacts", RigClient.ECHOES.size()) : gepard ? t("contacts", RigClient.CONTACTS.size()) : pantsir ? t("belt", t.belt) : t("elevation", (int) Math.round(Math.toDegrees(t.st.el))), GREEN);
+            text(g, x, y + 24, t.spec.guards ? t(t.duty() ? "duty_on" : "duty_off", (far ? KeyBinds.MOUSE_AIM : KeyBinds.VTOL).getTranslatedKeyMessage()) : far ? t("contacts", RigClient.ECHOES.size()) : gepard ? t("contacts", RigClient.CONTACTS.size()) : pantsir ? t.spec.muzzles == null ? t("contacts", RigClient.CONTACTS.size()) : t("belt", t.belt) : t("elevation", (int) Math.round(Math.toDegrees(t.st.el))), GREEN);
             text(g, x, y + 36, dome ? t("caught", t.caught()) : t("reload_key", KeyBinds.AFTERBURNER.getTranslatedKeyMessage()), DIM);
         }
 

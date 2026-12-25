@@ -243,7 +243,7 @@ public final class Strikes {
             double k = (kind == 3 ? 0.9 : light ? 1.5 : 2.3) * (1 - Math.sqrt(e.distanceToSqr(at)) / reach);
             if (k <= 0) continue;
             if (e instanceof PickupEntity t) t.blast(k); else if (e instanceof TankEntity t) t.damage += k / (t.spec().blast * t.cover()); else if (e instanceof TruckEntity t) t.damage += k * 1.3;
-            else if (e instanceof HeliEntity t) t.damage += k * 1.3; else if (e instanceof AircraftEntity t) t.st.damage += k * 1.3; else if (e instanceof RigEntity t) t.damage += k * (t.spec == com.monolith.f35b.physics.Rig.TOS ? 0.8 : 1.2);
+            else if (e instanceof HeliEntity t) t.damage += k * 1.3; else if (e instanceof AircraftEntity t) t.st.damage += k * 1.3; else if (e instanceof RigEntity t) t.damage += k * (t.spec.kin == com.monolith.f35b.physics.Rig.TOS ? 0.8 : 1.2);
             else if (e.getVehicle() == null) e.hurtServer(l, l.damageSources().explosion(vehicle, gunner), (float) (k * (heavy ? 70 : kind == 3 ? 60 : 34)));
             if (kind == 3 && e.getVehicle() == null && k > 0.1) e.igniteForSeconds(6);
         }

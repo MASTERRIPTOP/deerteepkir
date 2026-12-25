@@ -78,7 +78,7 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
         if (cabin != null) Crew.seat(s.riders, e, s.q, cabin, s.live, null, s.within, pt);
     }
 
-    @Override protected AABB getBoundingBoxForCulling(RigEntity e) { return e.getBoundingBox().inflate(k.front, k == Rig.TOPOL ? 22 : k.erects ? 11 : k.jam ? 7 : 5, k.front); }
+    @Override protected AABB getBoundingBoxForCulling(RigEntity e) { return e.getBoundingBox().inflate(k.front, k.kin == Rig.TOPOL ? 22 : k.erects ? 11 : k.jam ? 7 : 5, k.front); }
 
     @Override
     public void submit(RigRenderState s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
@@ -105,9 +105,12 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
             switch (n) {
                 case "door_l" -> about(ps, p.pivot.x, p.pivot.y, p.pivot.z, 0, 1, 0, -1.15f * s.live.door);
                 case "door_r" -> about(ps, p.pivot.x, p.pivot.y, p.pivot.z, 0, 1, 0, 1.15f * s.live.doorR);
+                case "swheel" -> about(ps, p.pivot.x, p.pivot.y, p.pivot.z, p.axis.x, p.axis.y, p.axis.z, v[STEER] * 5.5f);
+                case "door_fl" -> about(ps, p.pivot.x, p.pivot.y, p.pivot.z, 0, 1, 0, -1.15f * s.live.door);
+                case "door_fr" -> about(ps, p.pivot.x, p.pivot.y, p.pivot.z, 0, 1, 0, 1.15f * s.live.doorR);
                 case "table" -> table(ps, v);
                 case "track" -> { table(ps, v); about(ps, p.pivot.x, p.pivot.y, p.pivot.z, 1, 0, 0, Mth.clamp(v[EL] * 0.45f, 0, 0.5f)); }
-                case "radar" -> { if (k == Rig.PATRIOT) break; if (k == Rig.PANTSIR || k == Rig.GEPARD || k == Rig.KLYATVA) table(ps, v); about(ps, p.pivot.x, p.pivot.y, p.pivot.z, 0, 1, 0, v[ENGINE] > 0.9f || s.crewed ? s.time * 0.16f : 0.4f); }
+                case "radar" -> { if (k.kin == Rig.PATRIOT) break; if (k.kin == Rig.PANTSIR || k.kin == Rig.GEPARD || k.kin == Rig.KLYATVA) table(ps, v); about(ps, p.pivot.x, p.pivot.y, p.pivot.z, 0, 1, 0, v[ENGINE] > 0.9f || s.crewed ? s.time * 0.16f : 0.4f); }
                 case "cage", "pod", "clamps" -> mount(ps, v);
                 case "tlamps" -> table(ps, v);
                 case "mast0", "mast1", "mast2" -> ps.translate(0f, 0.72f * smooth(s.mast) * (n.charAt(4) - '0' + 1), 0f);

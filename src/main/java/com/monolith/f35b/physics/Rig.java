@@ -11,6 +11,17 @@ public final class Rig {
     /** Everything that differs from one machine to the next. Metres above ground / right / behind the hull centre. */
     public static final class Spec {
         public final String id;
+        /** Whose habits it has: how its launcher works, what the displays show. A machine of its own kind is its own kin. */
+        public Spec kin = this;
+        /** Rockets by the map: which kind of impact (see Strikes), how far apart they fall, ticks between two of them, how many go to one mark, how far they reach. */
+        public int strike, gap = 11, volley = 1, reachMap = 5000;
+        public double spread = 5;
+        /** What the displays call its missiles and its belt; null: as its kin. */
+        public String shots, rounds_;
+        /** Running gear of a tracked one: rear and front wheel (z, y, radius), rollers, their height, links; null: a T-72. */
+        public double[] rear, frontWheel, rollers;
+        public double rollerY;
+        public int links;
         public final double mass, ix, iy, iz, cg, wheelX, wheelR, vMax, vRev, power, front, back, half, top, lock, base;
         public final double[] axle, turn, share;
         public final boolean tracked;
@@ -139,7 +150,7 @@ public final class Rig {
             new double[]{-4.60, -2.40, 1.50, 3.70}, new double[]{1, 0.70, 0, 0}, false,
             70, 640e3, 6.45, 6.45, 1.52, 3.2, 32, 7.0, new double[]{0, 1.90, 5.75, 0, 10, 0, 90},
             new V3(-0.80, 2.62, -5.20), new V3(0, 7.6, 0), new V3(-0.80, 3.60, -5.30), false, new V3[]{new V3(-0.53, 2.30, -2.10), new V3(0.53, 2.30, -2.10)}, 40);
-    public static final Spec[] BONUS = {SMERCH, PATRIOT, KLYATVA, ISKANDER};
+    public static final Spec[] BONUS;
     static {
         ISKANDER.erects = ISKANDER.salvo = ISKANDER.heavy = true; ISKANDER.tube = 7.28; ISKANDER.range = 1000; ISKANDER.dirt = 40 / 3.6; ISKANDER.jackZ = new double[]{-3.40, 5.05}; ISKANDER.jackX = 1.12; ISKANDER.exhaust = new V3(1.18, 3.4, -3.45);
         ISKANDER.mates = new V3[]{new V3(0, 2.62, -5.20), new V3(0.80, 2.62, -5.20)};
@@ -167,6 +178,9 @@ public final class Rig {
         S400.ramX = new double[]{0}; S400.ramFoot = new V3(0, 1.45, 0.9); S400.ramHead = new V3(0, 1.90, 3.3); S400.ramLen = 2.5; S400.ramN = 3;
         GEPARD.radar = true; GEPARD.muzzles = new V3[]{new V3(-1.27, 2.44, -3.62), new V3(1.27, 2.44, -3.62)}; GEPARD.exhaust = new V3(1.3, 1.45, 3.6);
         DOME.radar = DOME.sam = true; DOME.exhaust = new V3(1.08, 3.2, -2.7); DOME.tube = 3.2;
+        Spec[] own = {SMERCH, PATRIOT, KLYATVA, ISKANDER}, more = RigMore.all();          // the rest stands in a table, see tools/h_rigs.py
+        BONUS = java.util.Arrays.copyOf(own, own.length + more.length);
+        System.arraycopy(more, 0, BONUS, own.length, more.length);
     }
 
     public static final class State extends Rigid {

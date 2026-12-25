@@ -15,7 +15,7 @@ public class RigSound extends AbstractTickableSoundInstance {
     private final int layer;
 
     public RigSound(RigEntity t, int layer) {
-        super(layer == 1 ? MonolithF35B.SND_TANK_TURRET : layer == 2 ? MonolithF35B.SND_TANK_TRACKS : !t.spec.tracked && t.spec != Rig.TOPOL ? MonolithF35B.SND_TRUCK : MonolithF35B.SND_TANK_ENGINE,
+        super(layer == 1 ? MonolithF35B.SND_TANK_TURRET : layer == 2 ? MonolithF35B.SND_TANK_TRACKS : !t.spec.tracked && t.spec.kin != Rig.TOPOL ? MonolithF35B.SND_TRUCK : MonolithF35B.SND_TANK_ENGINE,
                 SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
         this.t = t; this.layer = layer;
         looping = true; delay = 0; volume = 0.001f;
@@ -30,7 +30,7 @@ public class RigSound extends AbstractTickableSoundInstance {
         if (t.isRemoved()) { stop(); return; }
         x = t.getX(); y = t.getY(); z = t.getZ();
         float want, tone, r = t.vis[RPM];
-        boolean topol = t.spec == Rig.TOPOL;
+        boolean topol = t.spec.kin == Rig.TOPOL;
         if (layer == 1) {
             float d = (Math.abs(t.vis(AZ, 1) - t.vis(AZ, 0)) + Math.abs(t.vis[EL] - t.visOld[EL]) * (topol ? 4 : 1) + Math.abs(t.vis[JACK] - t.visOld[JACK])) * 20;
             want = Math.min(1f, d * 2f); tone = (topol ? 0.45f : 0.7f) + Math.min(0.4f, d * 0.35f);

@@ -355,11 +355,11 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         if (what == DUTY && spec.guards) { belt ^= 1; return; }
         if (spec.jam) { mine = Sides.player(by); if (what == DUTY) belt ^= 1; else if (what == RELOAD_NOW) belt ^= 2; return; }
         if (what == RELOAD_NOW) {
-            if (reload <= 0 && spec != Rig.TOPOL && (ammo < spec.rounds || spec.muzzles != null && belt < full() - 1)) { reload = spec.reload; }
+            if (reload <= 0 && spec.kin != Rig.TOPOL && (ammo < spec.rounds || spec.muzzles != null && belt < full() - 1)) { reload = spec.reload; }
             return;
         }
         if (reload > 0 || ammo <= 0 || gap > 0) return;
-        if (what == LAUNCH && spec == Rig.TOPOL) {
+        if (what == LAUNCH && spec.kin == Rig.TOPOL) {
             double x = a + 0.5, z = b + 0.5, d = Math.hypot(x - getX(), z - getZ());
             if (st.el < spec.elMax - 0.01 || st.lid < 0.9 || d < MIN_RANGE || d > MAX_RANGE) return;
             ammo = 0; shots++; reload = spec.reload;
@@ -371,10 +371,10 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
             ShellEntity.sam(sl, this, by, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), t, ShellEntity.SAM4);
             ammo--; shots++; gap = 20;
             if (ammo == 0) reload = spec.reload;
-        } else if (what == MISSILE && spec == Rig.DOME) {
+        } else if (what == MISSILE && spec.kin == Rig.DOME) {
             Entity t = a < 0 ? null : sl.getEntity(a);
             if (t != null) tamir(sl, by, t);
-        } else if (what == MISSILE && spec == Rig.PANTSIR) {
+        } else if (what == MISSILE && spec.kin == Rig.PANTSIR) {
             Entity t = a < 0 ? null : sl.getEntity(a);
             ShellEntity.sam(sl, this, by, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), t);
             ammo--; shots++; gap = 8;
@@ -397,27 +397,27 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         if (duty() && gap == 0 && !Jam.on(this) && (!spec.erects || raised())) guard(sl);
         if (gunner() == null || vis[TRIGGER] < 0.5f || Jam.on(this)) return;
         V3 d = Rig.dir(spec, st);
-        if (spec == Rig.TOS && ammo > 0 && gap == 0) {
+        if (spec.kin == Rig.TOS && ammo > 0 && gap == 0) {
             V3 aim = d.add(new V3(random.nextGaussian(), random.nextGaussian() * 0.6, random.nextGaussian()).mul(0.014)).norm();
             ShellEntity.launch(sl, this, Rig.onMount(spec, st, spec.tubes[nextTube()]), aim, ShellEntity.THERMO, V3.ZERO);
             ammo--; shots++; gap = 5;
-        } else if (spec == Rig.PANTSIR && belt > 0) {
+        } else if (spec.kin == Rig.PANTSIR && belt > 0 && spec.muzzles != null) {
             int side = belt % 2 == 0 ? -1 : 1;
             V3 aim = d.add(new V3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).mul(0.004)).norm();
-            ShellEntity.launch(sl, this, Rig.onMount(spec, st, new V3(side * 0.96, 3.20, -1.6)), aim, ShellEntity.CANNON, st.vel);
+            ShellEntity.launch(sl, this, Rig.onMount(spec, st, spec.muzzles[side < 0 ? 0 : spec.muzzles.length / 2 + (belt / 2) % (spec.muzzles.length / 2)]), aim, ShellEntity.CANNON, st.vel);
             if (--belt == 0) reload = spec.reload;
-        } else if (spec == Rig.KLYATVA && rounds() > 0) {                    // two rails at a time, round the bundles
+        } else if (spec.kin == Rig.KLYATVA && rounds() > 0) {                    // two rails at a time, round the bundles
             for (int i = 0; i < 2; i++) {
                 V3 aim = d.add(new V3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).mul(0.0022)).norm();
                 ShellEntity.launch(sl, this, Rig.onMount(spec, st, spec.muzzles[rail++ % 8]), aim, ShellEntity.SLUG, st.vel);
             }
             if ((belt = Math.max(belt % 2, belt - 4)) < 2) reload = spec.reload;
-        } else if (spec == Rig.GEPARD && belt > 0) {
+        } else if (spec.kin == Rig.GEPARD && belt > 0) {
             for (V3 m : spec.muzzles) {
                 V3 aim = d.add(new V3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).mul(0.0035)).norm();
                 ShellEntity.launch(sl, this, Rig.onMount(spec, st, m), aim, ShellEntity.FLAK, st.vel);
             }
-            if ((belt = Math.max(0, belt - 2)) == 0) reload = spec.reload;
+            if ((belt = Math.max(0, belt - spec.muzzles.length)) == 0) reload = spec.reload;
         }
     }
 
@@ -463,24 +463,24 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
 
     // ------------------------------------------------------------------ from a pocket computer
     private Mission mission;
-    @Override public boolean remote() { return spec == Rig.TOPOL || spec.salvo; }
+    @Override public boolean remote() { return spec.kin == Rig.TOPOL || spec.salvo; }
     @Override public Mission mission() { return mission; }
     @Override public void mission(Mission m) { mission = m; if (m == null) orders.clear(); }
-    @Override public int remoteMin() { return spec == Rig.TOPOL ? MIN_RANGE : mapMin(); }
-    @Override public int remoteMax() { return spec == Rig.TOPOL ? MAX_RANGE : mapMax(); }
+    @Override public int remoteMin() { return spec.kin == Rig.TOPOL ? MIN_RANGE : mapMin(); }
+    @Override public int remoteMax() { return spec.kin == Rig.TOPOL ? MAX_RANGE : mapMax(); }
     @Override public int remoteRounds() { return ammo; }
     @Override public double remoteReload() { return reload; }
     @Override public float remoteProgress() { return (float) Math.min(1, st.jack * 0.15 + st.el / spec.elMax * 0.75 + st.lid * 0.1); }
-    @Override public double remoteFlight(double d) { return spec == Rig.TOPOL ? flightTime(d) : 3 + d / 420; }
+    @Override public double remoteFlight(double d) { return spec.kin == Rig.TOPOL ? flightTime(d) : 3 + d / 420; }
     private void remoteWork(ServerLevel sl) {
         Remote.awake(this); in.raise = true; in.engineOn = true; mission.ticks++;
-        if (mission.fired) { if (orders.isEmpty() && mission.ticks > (spec == Rig.TOPOL ? 110 : 60)) mission = null; return; }          // the empty container stays up until the exhaust is gone
+        if (mission.fired) { if (orders.isEmpty() && mission.ticks > (spec.kin == Rig.TOPOL ? 110 : 60)) mission = null; return; }          // the empty container stays up until the exhaust is gone
         if (Jam.on(this)) { com.monolith.f35b.os.Guns.failed(sl, this, mission, "Помехи: установка не слышит планшет", "Jamming: the launcher does not hear the tablet"); mission = null; return; }
         if (mission.ticks > 1800) { com.monolith.f35b.os.Guns.failed(sl, this, mission, "Установка не встала: под ней неровно", "The launcher could not stand up: the ground is uneven"); mission = null; return; }
         if (!raised() || reload > 0 || ammo <= 0 || gap > 0) return;
         int was = shots;
-        if (spec == Rig.TOPOL) order(null, LAUNCH, mission.x, mission.z); else { orders.clear(); ordered = null; for (int i = 0; i < Math.min(ammo, mission.rounds); i++) orders.add(new int[]{mission.x, mission.z}); }
-        if (spec == Rig.TOPOL && shots == was) { mission = null; return; }
+        if (spec.kin == Rig.TOPOL) order(null, LAUNCH, mission.x, mission.z); else { orders.clear(); ordered = null; for (int i = 0; i < Math.min(ammo, mission.rounds * spec.volley); i++) orders.add(new int[]{mission.x, mission.z}); }
+        if (spec.kin == Rig.TOPOL && shots == was) { mission = null; return; }
         mission.fired = true; mission.ticks = 0; com.monolith.f35b.os.Guns.away(sl, this, mission);
     }
 
@@ -493,25 +493,25 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         if (orders.isEmpty() || gap > 0) return;
         if (ammo <= 0 || !raised() || Jam.on(this)) { orders.clear(); return; }
         int[] a = orders.poll();
-        double x = a[0] + 0.5 + random.nextGaussian() * (spec.heavy ? 1.5 : 5), z = a[1] + 0.5 + random.nextGaussian() * (spec.heavy ? 1.5 : 5), d = Math.hypot(x - getX(), z - getZ());
+        double x = a[0] + 0.5 + random.nextGaussian() * (spec.heavy ? 1.5 : spec.spread), z = a[1] + 0.5 + random.nextGaussian() * (spec.heavy ? 1.5 : spec.spread), d = Math.hypot(x - getX(), z - getZ());
         ShellEntity.climb(sl, this, ordered, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), spec.heavy ? ShellEntity.ATACMS : ShellEntity.GMLRS);
-        Strikes.schedule(sl, this, x, z, spec.heavy ? 1 : 0, 3.0 + d / 420);
-        ammo--; shots++; gap = spec.heavy ? 60 : 11;
+        Strikes.schedule(sl, this, x, z, spec.heavy ? 1 : spec.strike, 3.0 + d / 420);
+        ammo--; shots++; gap = spec.heavy ? 60 : spec.gap;
         if (ammo == 0) { reload = spec.reload; orders.clear(); }
     }
-    @Override public int mapMin() { return 180; }
-    @Override public int mapMax() { return spec.heavy ? 10000 : spec.salvo ? 5000 : 0; }
-    @Override public int mapRounds() { return ammo; }
+    @Override public int mapMin() { return Math.min(180, spec.reachMap / 8); }
+    @Override public int mapMax() { return spec.heavy ? 10000 : spec.salvo ? spec.reachMap : 0; }
+    @Override public int mapRounds() { return (ammo + spec.volley - 1) / spec.volley; }
     @Override public boolean mapReady() { return spec.salvo && raised() && reload <= 0; }
     @Override public double mapReload() { return reload; }
     @Override public V3 mapNose() { return Rig.dir(spec, st); }
-    @Override public String mapAmmo() { return spec.heavy ? "w_iskander" : "w_smerch"; }
+    @Override public String mapAmmo() { return spec.heavy ? "w_iskander" : spec.shots != null ? "w_" + spec.id : "w_smerch"; }
     @Override public void mapFire(Player by, int[] xz) {
         if (!mapReady() || by != seats.acts(Seats.GUNNER)) return;
         orders.clear(); ordered = by;
         for (int i = 0; i + 1 < xz.length && orders.size() < ammo; i += 2) {
             double d = Math.hypot(xz[i] - getX(), xz[i + 1] - getZ());
-            if (d > mapMin() * 0.9 && d < mapMax() * 1.02) orders.add(new int[]{xz[i], xz[i + 1]});
+            if (d > mapMin() * 0.9 && d < mapMax() * 1.02) for (int n = 0; n < spec.volley && orders.size() < ammo; n++) orders.add(new int[]{xz[i], xz[i + 1]});
         }
     }
 
@@ -622,7 +622,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     }
 
     private void explode() {
-        if (level() instanceof ServerLevel sl) sl.explode(this, getX(), getY(), getZ(), spec == Rig.TOPOL ? 9f : 6f, Level.ExplosionInteraction.TNT);
+        if (level() instanceof ServerLevel sl) sl.explode(this, getX(), getY(), getZ(), spec.kin == Rig.TOPOL ? 9f : 6f, Level.ExplosionInteraction.TNT);
         exitAllowed = true;
         ejectPassengers();
         Breakup.of(this);
@@ -650,7 +650,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     }
 
     public void shellHit(int type) {
-        double k = spec == Rig.TOS ? 0.5 : spec == Rig.GEPARD ? 0.7 : 1 / spec.hide;
+        double k = spec.kin == Rig.TOS ? 0.5 : spec.kin == Rig.GEPARD ? 0.7 : 1 / spec.hide;
         damage += type == ShellEntity.DART || type == ShellEntity.FLAK ? 0.06 * k : type >= 6 ? 2 : k * new double[]{0.8, 1.0, 0.008, 0.05, 0.5, 1.0}[type];
         playSound(MonolithF35B.SND_TANK_HIT, type == ShellEntity.MG ? 0.2f : 0.8f, 1.2f);
     }

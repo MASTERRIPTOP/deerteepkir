@@ -14,7 +14,8 @@ public final class TrackGear {
             LEOPARD = new Kind(Rig.GEPARD.axle, 0.33f, 1.36f, new float[]{2.98f, 0.80f, 0.30f}, new float[]{-3.02f, 0.78f, 0.28f}, new float[]{-1.75f, -0.35f, 1.05f, 2.2f}, 0.96f, 100);
     private final ObjMesh mesh;
     private final Kind g;
-    public TrackGear(ObjMesh mesh, Rig.Spec k) { this.mesh = mesh; g = k == Rig.GEPARD ? LEOPARD : T72; }
+    public TrackGear(ObjMesh mesh, Rig.Spec k) { this.mesh = mesh; g = k.rear != null ? new Kind(k.axle, (float) k.wheelR, (float) k.wheelX, f(k.rear), f(k.frontWheel), f(k.rollers), (float) k.rollerY, k.links) : k.kin == Rig.GEPARD ? LEOPARD : T72; }
+    private static float[] f(double[] d) { float[] r = new float[d.length]; for (int i = 0; i < r.length; i++) r[i] = (float) d[i]; return r; }
 
     /** @param travel suspension travel, left and right of each axle in turn */
     public void emit(PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer buf, int light, float dist, float[] travel, int side) {
