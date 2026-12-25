@@ -85,9 +85,10 @@ public class Autopilot implements ClientModInitializer {
                     }
                 throw new IllegalStateException("no create button");
             });
-            until("world", 300, m -> { if (m.screen instanceof net.minecraft.client.gui.screens.ConfirmScreen) for (var w : m.screen.children()) if (w instanceof Button q) { q.onPress(new KeyEvent(257, 0, 0)); break; } return m.level != null && m.player != null && m.screen == null; });
+            until("world", 300, m -> { if (m.screen instanceof net.minecraft.client.gui.screens.ConfirmScreen) { System.out.println("JETTEST a question before the world: " + m.screen.getTitle().getString()); for (var w : m.screen.children()) if (w instanceof Button q) { q.onPress(new KeyEvent(257, 0, 0)); break; } } return m.level != null && m.player != null && m.screen == null; });
             waitTicks(120);
             say("in world");
+            sealedOrNot();
             cmd("gamemode creative @a");
             cmd("time set noon");
 
@@ -250,6 +251,7 @@ public class Autopilot implements ClientModInitializer {
                 if (k.muzzles != null) { int g = bandit(x + 20, -35, -110); waitTicks(20); follow(g, 40); rig("lay", 1); hold(o -> o.keyAttack); follow(g, 8); shot(id + "_7_guns"); follow(g, 40); rig("fire", 1); release(o -> o.keyAttack); gone(g); int now = get(m -> RigClient.rig.belt); say(id + " belt " + belt + " -> " + now); check(now < belt, id + " fires its guns"); }
                 if (k.sam) {
                     cmd("forceload add " + (x - 20) + " -290 " + (x + 20) + " 40"); waitTicks(20); int d = drone(x, -20, -230, x, 400);
+                    srv(l -> { if (l.getEntity(d) instanceof DroneEntity q) { q.ax = x + 0.5; q.az = 2000; } return 0; });      // over the rig and on. Left to itself it turned for the middle of the world, and on a slow machine it was out of sight before the first launch
                     for (int i = 0; i < 12 && srv(l -> l.getEntity(d) != null); i++) { follow(d, 20); if (i == 3 || i == 6 || i == 9) { hold(KeyBinds.BRAKE); waitTicks(3); release(KeyBinds.BRAKE); shot(id + "_8_missile" + i); } } rig("after", 40);
                     boolean down = srv(l -> l.getEntity(d) == null); say(id + " missiles " + was + " -> " + get(m -> RigClient.rig.ammo) + " drone down " + down); check(get(m -> RigClient.rig.ammo) < was, id + " launches"); check(down, id + " hits the drone");
                 }
@@ -3303,9 +3305,30 @@ public class Autopilot implements ClientModInitializer {
             srv(l -> { l.getServer().getCommands().performPrefixedCommand(first(l).createCommandSourceStack(), "arena leave"); return 0; });
             check(wait(15, m -> m.level != null && !com.monolith.f35b.war.Arena.here(m.level) && !m.player.isSpectator()), "out again"); sleep(1500);
             check(srv(l -> { var p = first(l); var c = p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST); return p.getInventory().countItem(net.minecraft.world.item.Items.DIAMOND) == 7 && c.is(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE) && c.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME) && !com.monolith.f35b.war.Arena.kept(p) && Math.abs(p.getX() - X) < 3; }), "everything is back, where he was");
-            check(!srv(l -> com.monolith.f35b.war.Arena.fighting() || com.monolith.f35b.war.Arena.here(foe.level()) || com.monolith.f35b.war.Arena.kept(foe)), "and the other one is home as well"); shot("d_14_home"); srv(l -> { Mate.leave(foe); return 0; });
+            check(!srv(l -> com.monolith.f35b.war.Arena.fighting() || com.monolith.f35b.war.Arena.here(foe.level()) || com.monolith.f35b.war.Arena.kept(foe)), "and the other one is home as well"); shot("d_14_home");
+            // once more, and this time the other man's line is cut in the middle of the fight
+            srv(l -> { foe.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.EMERALD, 3)); return 0; }); cmd("give @a monolith_f35b:pda"); waitTicks(5);
+            run(m -> com.monolith.f35b.client.os.Os.send("w.arena", "do", "join", "tank", "m1a2")); srv(l -> { foe.level().getServer().getCommands().performPrefixedCommand(foe.createCommandSourceStack(), "arena"); return 0; });
+            check(wait(30, m -> m.level != null && com.monolith.f35b.war.Arena.here(m.level)), "a second fight begins"); check(wait(10, m -> m.player.getVehicle() instanceof TankEntity), "in tanks again"); sleep(1000);
+            check(srv(l -> com.monolith.f35b.war.Arena.kept(foe) && foe.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 0), "the other man's things are put away too");
+            srv(l -> { Mate.hangUp(foe); return 0; });
+            check(wait(15, m -> m.level != null && !com.monolith.f35b.war.Arena.here(m.level) && !m.player.isSpectator()), "nobody to fight: the fight is over and he is home"); sleep(1000);
+            check(srv(l -> com.monolith.f35b.war.Arena.kept(foe) && !com.monolith.f35b.war.Arena.kept(first(l)) && first(l).getInventory().countItem(net.minecraft.world.item.Items.DIAMOND) == 7), "his own things are back, and those of the one who dropped out wait for him");
+            var again = srv(l -> Mate.join(l, "John", X + 4.5, -60, 0.5, 0)); waitTicks(100);
+            check(srv(l -> again.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) == 3 && !com.monolith.f35b.war.Arena.here(again.level()) && !com.monolith.f35b.war.Arena.kept(again) && !again.isSpectator()), "he comes in again and has everything, at home: emeralds " + srv(l -> again.getInventory().countItem(net.minecraft.world.item.Items.EMERALD) + " in " + again.level().dimension().identifier() + " kept " + com.monolith.f35b.war.Arena.kept(again)));
+            srv(l -> { Mate.leave(again); return 0; });
         });
         view(CameraType.FIRST_PERSON); say("duel done");
+    }
+    /** A jar locked as it goes out opens with the owner's permit, and what the lock is for really lies under it. A plain jar has nothing to show here. */
+    private void sealedOrNot() {
+        boolean sealed = com.monolith.f35b.guard.Guard.sealedJar();
+        say("the jar is " + (sealed ? "sealed" : "plain") + ", the lock is " + (com.monolith.f35b.guard.Guard.open() ? "open" : "shut"));
+        if (!sealed) return;
+        check(com.monolith.f35b.guard.Guard.open(), "the owner's permit opens the sealed jar");
+        for (String f : new String[]{"meshes/t90m.obj", "meshes/f35b.obj", "textures/entity/t90m_mesh.skin", "cabins/a10.bin"})
+            check(get(m -> { try (var in = m.getResourceManager().getResource(MonolithF35B.id(f)).get().open()) { return com.monolith.f35b.guard.GuardCrypto.sealed(in.readNBytes(com.monolith.f35b.guard.GuardCrypto.SEAL.length)); } catch (Exception e) { return false; } }), f + " lies sealed in the jar");
+        check(get(m -> { try (var in = com.monolith.f35b.guard.Guard.read(MonolithF35B.id("meshes/t90m.obj"))) { return in.readAllBytes().length > 1000; } catch (Exception e) { return false; } }), "and the key opens it");
     }
     /** Seekers, radars and fuses pass the game's own creatures by: a zombie, a bat or a ghast is nobody's target. */
     private void nomob() {
@@ -3316,8 +3339,8 @@ public class Autopilot implements ClientModInitializer {
             look(X + 20, -23, -70); rig("at a ghast", 60); shot("nm_1_ghast");
             check(get(m -> RigClient.prey == null && RigClient.lock == 0), "the radar does not take a ghast: " + get(m -> RigClient.prey + " lock " + RigClient.lock));
             check(get(m -> RigClient.CONTACTS.stream().noneMatch(com.monolith.f35b.entity.Sides::mob)), "and shows no creatures among its " + get(m -> RigClient.CONTACTS.size()) + " contacts");
-            int g = bandit(X + 20, -25, -70); waitTicks(20); follow(g, 60); shot("nm_2_drone");
-            check(get(m -> RigClient.prey instanceof DroneEntity && RigClient.lock > 0), "a drone it takes: " + get(m -> RigClient.prey + " lock " + RigClient.lock)); gone(g); climbOut("pantsir");
+            int g = bandit(X + 20, -25, -70); waitTicks(20); follow(g, 60); String took = get(m -> RigClient.prey instanceof DroneEntity && RigClient.lock > 0 ? "" : RigClient.prey + " lock " + RigClient.lock); shot("nm_2_drone");      // a picture takes a moment, and the drone does not wait
+            check(took.isEmpty(), "a drone it takes " + took); gone(g); climbOut("pantsir");
         });
         each("far radar", () -> {
             calm(); place(X + 500, "s400", 1.6); cmd("forceload add " + (X + 480) + " -200 " + (X + 520) + " -140"); waitTicks(40);
