@@ -37,7 +37,7 @@ public final class Mate {
     static void move(ServerPlayer p, double x, double y, double z, float yaw) { p.snapTo(x, y, z, yaw, 0); p.setYHeadRot(yaw); p.setYBodyRot(yaw); }
     static void wear(ServerPlayer p, EquipmentSlot s, ItemStack i) { p.setItemSlot(s, i); }
     static void leave(ServerPlayer p) { ALL.remove(p); p.level().getServer().getPlayerList().remove(p); }
-    /** As if his line had been cut: the way everybody really leaves. */
-    static void hangUp(ServerPlayer p) { ALL.remove(p); p.connection.onDisconnect(new net.minecraft.network.DisconnectionDetails(net.minecraft.network.chat.Component.literal("bye"))); }
+    /** As if his line had been cut. Fabric hears of it from the channel under the line, and his has none, so it is told here, as there, from another thread. */
+    static void hangUp(ServerPlayer p) { var s = p.level().getServer(); Thread t = new Thread(() -> net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.DISCONNECT.invoker().onPlayDisconnect(p.connection, s)); t.start(); try { t.join(); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } leave(p); }
     private Mate() { }
 }
