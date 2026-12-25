@@ -142,12 +142,13 @@ work(){
   # виден ли новый сервер снаружи: проверяем до того, как трогать старый
   if ss -ltnH "sport = :$gp" 2>/dev/null | grep . >/dev/null; then echo "Порт $gp здесь уже чем-то занят:"; ss -ltnp "sport = :$gp"; exit 1; fi
   if command -v ufw >/dev/null && ufw status | grep '^Status: active' >/dev/null; then ufw allow "$gp/tcp" >/dev/null; fi
-  python3 -I -c "
-import socket
-s = socket.create_server(('', $gp)); s.settimeout(40)
-c, _ = s.accept(); c.sendall(b'ok'); c.close()" & p=$!
-  sleep 2; a=$(r "timeout 15 bash -c 'exec 3<>/dev/tcp/$me/$gp && head -c 2 <&3'" 2>/dev/null) || true; kill $p 2>/dev/null || true; wait $p 2>/dev/null || true
-  [ "$a" = ok ] || { echo "Снаружи не достучаться до $me, порт $gp. Открой этот порт в панели хостинга и запусти меня ещё раз."; exit 1; }
+  # стучимся со старого сервера так, как это делает игра: защита хостинга пропускает к порту только похожее на Minecraft
+  if r "command -v python3 >/dev/null"; then
+    python3 -I "$T/knock.py" serve "$gp" & p=$!
+    sleep 2; a=$(r "python3 -I - knock $me $gp" < "$T/knock.py" 2>/dev/null) || true; kill $p 2>/dev/null || true; wait $p 2>/dev/null || true
+    [ "$a" = ok ] || { echo "Снаружи не достучаться до $me, порт $gp. Посмотри в панели хостинга, не закрыт ли порт и какой профиль стоит во вкладке DDoS, и запусти меня ещё раз."; exit 1; }
+    echo "  снаружи сервер виден"
+  fi
 
   say "3 из 5. Останавливаю старый и докопирую мир"
   r "systemctl stop monolith-return.timer 2>/dev/null; systemctl reset-failed monolith-return.service 2>/dev/null; systemd-run -q --unit=monolith-return --on-active=40min /bin/bash -c '$old_on'"      # подстраховка: пропадёт связь, старый включится сам
@@ -214,8 +215,41 @@ c, _ = s.accept(); c.sendall(b'ok'); c.close()" & p=$!
   } | tee "$ST/done"
 }
 
-# ---------- два маленьких помощника ----------
+# ---------- маленькие помощники ----------
 helpers(){
+  cat > "$T/knock.py" <<'P'
+"""Проба порта до переезда. serve ПОРТ: отвечает на вопрос списка серверов, как Minecraft. knock АДРЕС ПОРТ: задаёт этот вопрос и печатает ok."""
+import json, socket, struct, sys, time
+def var(n):
+    o = b""
+    while True:
+        b = n & 127; n >>= 7; o += bytes([b | (128 if n else 0)])
+        if not n: return o
+def rvar(f):
+    n = 0
+    for i in range(5):
+        b = f.read(1)[0]; n |= (b & 127) << 7 * i
+        if b < 128: return n
+    raise ValueError
+def packet(i, body=b""): b = var(i) + body; return var(len(b)) + b
+if sys.argv[1] == "serve":
+    d = json.dumps({"version": {"name": "1.21.11", "protocol": 774}, "players": {"max": 1, "online": 0}, "description": {"text": "MONOLITH"}}).encode(); end = time.time() + 90
+    with socket.create_server(("", int(sys.argv[2]))) as s:
+        while time.time() < end:
+            s.settimeout(max(1, end - time.time()))
+            try:
+                c, _ = s.accept()
+                with c, c.makefile("rb") as f: c.settimeout(8); f.read(rvar(f)); f.read(rvar(f)); c.sendall(packet(0, var(len(d)) + d)); f.read(rvar(f)); c.sendall(packet(1, b"12345678"))
+            except (OSError, IndexError, ValueError): pass
+else:
+    host, port = sys.argv[2], int(sys.argv[3]); h = host.encode()
+    for i in range(6):
+        try:
+            with socket.create_connection((host, port), 6) as s, s.makefile("rb") as f:
+                s.settimeout(6); s.sendall(packet(0, var(774) + var(len(h)) + h + struct.pack(">H", port) + var(1)) + packet(0)); rvar(f); rvar(f)
+                if json.loads(f.read(rvar(f)))["description"]["text"] == "MONOLITH": s.sendall(packet(1, b"12345678")); print("ok"); break
+        except (OSError, IndexError, ValueError, KeyError, TypeError): time.sleep(3)
+P
   cat > "$T/ask.py" <<'P'
 """Спрашивает сервер так же, как список серверов в игре."""
 import json, socket, struct, sys, time
