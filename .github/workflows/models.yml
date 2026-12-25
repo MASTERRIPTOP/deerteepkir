@@ -9,6 +9,20 @@ jobs:
       - name: Open translation models of Mozilla (MPL 2.0) for the chat of the mod
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          B=https://media.githubusercontent.com/media/mozilla/firefox-translations-models/main/models; mkdir m; cd m
-          for p in tiny/enru tiny/ruen base-memory/enru; do t=${p%/*}; l=${p#*/}; for f in model.$l.intgemm.alphas.bin.gz vocab.$l.spm.gz lex.50.50.$l.s2t.bin.gz; do curl -fsSL --retry 4 -o $t.$f $B/$p/$f; done; done
-          sha256sum *; tar cf ../models.tar *; cd ..; gh release upload dev-factory models.tar --clobber -R "$GITHUB_REPOSITORY"
+          mkdir m; cd m; curl -fsSL --retry 4 -o ../models.json https://storage.googleapis.com/moz-fx-translations-data--303e-prod-translations-data/db/models.json
+          python3 - <<'P'
+          import json, urllib.request
+          d = json.load(open("../models.json")); base = d.get("baseUrl", ""); print("base", base, list(d)[:9])
+          m = d.get("models", d); keys = [k for k in m if set(k.replace("-", "").lower()) and k.replace("-", "").lower() in ("enru", "ruen")]; print(keys)
+          info = {}
+          for k in keys:
+              for i, e in enumerate(m[k]):
+                  print(json.dumps(e)[:1500])
+                  for n, f in (e.get("files") or {}).items():
+                      p = f.get("path") if isinstance(f, dict) else f
+                      if not p: continue
+                      u = p if p.startswith("http") else base.rstrip("/") + "/" + p.lstrip("/"); o = "%s.%s.%s.%s.%s" % (k, i, e.get("architecture"), n, p.split("/")[-1])
+                      try: urllib.request.urlretrieve(u, o); print("got", o)
+                      except Exception as x: print("no", u, x)
+          P
+          ls -la; cp ../models.json .; tar cf ../models.tar *; cd ..; ls -la models.tar; gh release upload dev-factory models.tar --clobber -R "$GITHUB_REPOSITORY"
