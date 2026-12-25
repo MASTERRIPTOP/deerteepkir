@@ -94,18 +94,17 @@ public final class Guard {
     private static boolean sealedId(Identifier id) {
         Boolean b = IS_SEALED.get(id);
         if (b != null) return b;
-        boolean s = false;
         try {
             Optional<Resource> r = Minecraft.getInstance().getResourceManager().getResource(id);
-            if (r.isPresent()) {
-                try (InputStream in = r.get().open()) {
-                    byte[] head = in.readNBytes(GuardCrypto.SEAL.length);
-                    s = GuardCrypto.sealed(head);
-                }
+            if (r.isEmpty()) return false;                       // resources not ready yet — decide later, don't cache a wrong answer
+            try (InputStream in = r.get().open()) {
+                boolean s = GuardCrypto.sealed(in.readNBytes(GuardCrypto.SEAL.length));
+                IS_SEALED.put(id, s);
+                return s;
             }
-        } catch (Exception ignored) { }
-        IS_SEALED.put(id, s);
-        return s;
+        } catch (Exception ignored) {
+            return false;
+        }
     }
 
     // ---------------------------------------------------------------- textures

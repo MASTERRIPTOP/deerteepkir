@@ -44,7 +44,7 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
         super(ctx);
         this.objId = MonolithF35B.id("meshes/" + key + ".obj");
         this.metaId = MonolithF35B.id("meshes/" + key + "_parts.json");
-        this.texId = MonolithF35B.id("textures/entity/" + key + "_mesh.png");
+        this.texId = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + key + "_mesh.png"));
         this.cgHeight = cgHeight;
         this.key = key;
         this.shadowRadius = 5.0f;

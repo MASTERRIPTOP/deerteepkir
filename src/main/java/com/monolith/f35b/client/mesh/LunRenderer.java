@@ -30,7 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class LunRenderer extends EntityRenderer<LunEntity, LunRenderer.State> {
-    private final Identifier tex = MonolithF35B.id("textures/entity/lun_mesh.png");
+    private final Identifier tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/lun_mesh.png"));
     private ObjMesh mesh;
 
     public LunRenderer(EntityRendererProvider.Context c) { super(c); shadowRadius = 0f; }

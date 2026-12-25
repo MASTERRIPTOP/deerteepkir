@@ -53,7 +53,7 @@ public class ShellRenderer extends EntityRenderer<ShellEntity, ShellRenderer.Str
         pose.pushPose();
         pose.mulPose(new org.joml.Quaternionf().rotationTo(0, 0, -1, s.dir.x, s.dir.y, s.dir.z));
         int light = s.lightCoords;
-        out.submitCustomGeometry(pose, RenderTypes.entityCutoutNoCull(SKIN), (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
+        out.submitCustomGeometry(pose, RenderTypes.entityCutoutNoCull(com.monolith.f35b.guard.Guard.texture(SKIN)), (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
         pose.popPose();
         return s.kind != ShellEntity.AGM && s.kind != ShellEntity.CRUISE;                                        // the missile keeps its flame
     }

@@ -77,7 +77,7 @@ public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliSt
     @Override
     public void submit(HeliState s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
         if (mesh == null) {
-            tex = MonolithF35B.id("textures/entity/" + s.spec.id + "_mesh.png");
+            tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + s.spec.id + "_mesh.png"));
             mesh = ObjMesh.load(MonolithF35B.id("meshes/" + s.spec.id + ".obj"), MonolithF35B.id("meshes/" + s.spec.id + "_parts.json"));
         }
         if (mesh.parts.isEmpty()) return;

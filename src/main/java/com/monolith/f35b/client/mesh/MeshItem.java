@@ -34,7 +34,7 @@ public final class MeshItem implements NoDataSpecialModelRenderer {
     @Override
     public void submit(ItemDisplayContext ctx, PoseStack ps, SubmitNodeCollector out, int light, int overlay, boolean foil, int outline) {
         if (mesh == null) mesh = ObjMesh.load(MonolithF35B.id("meshes/" + name + ".obj"), MonolithF35B.id("meshes/" + name + "_parts.json"));
-        var rt = RenderTypes.entityCutoutNoCull(MonolithF35B.id("textures/entity/" + name + "_mesh.png"));
+        var rt = RenderTypes.entityCutoutNoCull(com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + name + "_mesh.png")));
         ps.pushPose();
         ps.translate(0.5f, 0.5f, 0.5f);                                    // the item box starts in its corner, the mesh in the hand
         for (ObjMesh.Part p : mesh.parts.values()) out.submitCustomGeometry(ps, rt, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
