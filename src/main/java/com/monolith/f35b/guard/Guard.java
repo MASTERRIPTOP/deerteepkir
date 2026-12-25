@@ -50,6 +50,9 @@ public final class Guard {
     /** Leaving a server drops a session key; an owner key stays. */
     public static void dropSessionKey() { if (!fromOwner && key != null) { key = null; refresh(); } }
 
+    /** Test only: point the lock at a throw-away owner key, or null to go back to the baked one. */
+    public static void testOwnerPub(PublicKey pk) { ownerPk = pk; }
+
     /** The owner's public half, baked into the jar, against which every permit is checked. */
     public static PublicKey ownerPub() {
         if (ownerPk == null) {

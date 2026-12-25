@@ -2982,6 +2982,31 @@ public class Autopilot implements ClientModInitializer {
             check(get(m -> m.player.isAlive()), "the game is well with the guard in the path");
             srv(l -> { var e = l.getEntity(v); if (e != null) e.discard(); return 0; }); sweep();
         });
+        each("guard server files", () -> {
+            // the exact path a real server uses: config/monolith/server_permit.dat + server_key.dat
+            try {
+                java.security.KeyPair ownerKp = com.monolith.f35b.guard.GuardCrypto.signingPair();
+                java.security.PublicKey ownerPk = com.monolith.f35b.guard.GuardCrypto.readSigningPub(ownerKp.getPublic().getEncoded());
+                com.monolith.f35b.guard.Guard.testOwnerPub(ownerPk);           // trust the test owner for this check
+                byte[] k = com.monolith.f35b.guard.GuardCrypto.freshKey();
+                java.security.KeyPair kex = com.monolith.f35b.guard.GuardCrypto.kexPair();
+                java.nio.file.Path dir = com.monolith.f35b.guard.GuardNet.dir();
+                java.nio.file.Files.createDirectories(dir);
+                java.nio.file.Files.write(dir.resolve("server_permit.dat"), com.monolith.f35b.guard.GuardCrypto.serverPermit(k, kex.getPublic(), ownerKp.getPrivate()));
+                java.nio.file.Files.write(dir.resolve("server_key.dat"), kex.getPrivate().getEncoded());
+                com.monolith.f35b.guard.GuardNet.reloadForTest();
+                check(com.monolith.f35b.guard.GuardNet.armed(), "a server reads its permit from config/monolith and opens the key");
+                // a permit signed by someone who is not this owner must be refused
+                java.security.KeyPair stranger = com.monolith.f35b.guard.GuardCrypto.signingPair();
+                java.nio.file.Files.write(dir.resolve("server_permit.dat"), com.monolith.f35b.guard.GuardCrypto.serverPermit(k, kex.getPublic(), stranger.getPrivate()));
+                com.monolith.f35b.guard.GuardNet.reloadForTest();
+                check(!com.monolith.f35b.guard.GuardNet.armed(), "a permit not signed by the owner is refused");
+                java.nio.file.Files.deleteIfExists(dir.resolve("server_permit.dat"));
+                java.nio.file.Files.deleteIfExists(dir.resolve("server_key.dat"));
+                com.monolith.f35b.guard.GuardNet.reloadForTest();
+            } catch (Exception e) { check(false, "server-file test threw: " + e); }
+            com.monolith.f35b.guard.Guard.testOwnerPub(null);                   // back to the real baked key
+        });
         com.monolith.f35b.guard.Guard.dropSessionKey();
         say("guard done");
     }

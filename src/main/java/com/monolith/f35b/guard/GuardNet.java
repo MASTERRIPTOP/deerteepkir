@@ -85,4 +85,6 @@ public final class GuardNet {
     /** Used by the in-game test to stand a server up without files on disk. */
     public static void testArm(byte[] k, byte[] permit) { serverK = k; serverPermit = permit; }
     public static boolean armed() { return serverK != null; }
+    /** Test only: re-read the permit files from config/monolith, as SERVER_STARTED would. */
+    public static void reloadForTest() { loadServerPermit(); }
 }
