@@ -1,4 +1,4 @@
-import com.monolith.build.MeshPack
+import com.monolith.pack.MeshPack
 
 plugins {
     // if Gradle cannot resolve this, use the loom version your other MONOLITH mods build with

@@ -27,7 +27,7 @@ tank("as90","AS-90 Braveheart","AS-90 Braveheart",mass=45,kw=492,v=55,r=18,wheel
 tank("plz05","PLZ-05","PLZ-05",mass=43,kw=588,v=65,r=20,wheels=lin(-2.35,2.35,6),rw=.36,tx=1.36,w=.24,rear=(3.12,.82,.28),front=(-3.18,.82,.30),rollers=(-1.5,0,1.5),ry=1.0,drive="front",hl=3.72,xo=1.70,deck=1.60,tz=1.0,gy=2.16,gz=-.60,mz=-7.70,roof=2.92,tw=1.60,tf=-1.00,tb=3.45,reload=6.0,ap=10,he=30,burst=3,armour=(.36,.32,.30,.38),auto=1,mg=(.55,3.25,0.),exhaust=(1.72,1.25,-1.8),two=0,tone=.74,**G)
 tank("type99sp","Type 99 (САУ)","Type 99 SPH",mass=40,kw=441,v=50,r=18,wheels=lin(-2.35,2.40,7),rw=.32,tx=1.30,w=.22,rear=(3.10,.78,.27),front=(-3.14,.78,.29),rollers=(-1.4,0,1.4),ry=.94,drive="front",hl=3.62,xo=1.62,deck=1.56,tz=.95,gy=2.14,gz=-.62,mz=-7.60,roof=2.96,tw=1.55,tf=-1.02,tb=3.45,reload=6.5,ap=8,he=30,burst=3,armour=(.34,.31,.29,.36),auto=1,mg=(.55,3.30,0.),exhaust=(1.64,1.20,-1.8),two=0,tone=.80,**G)
 D.update(cannons=0,barrelx=0.,legs=0,ifv=0,caliber=1)
-exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"fleet_bonus.py"),encoding="utf-8").read())
+for _f in ("fleet_bonus.py","fleet_hundred.py"): exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),_f),encoding="utf-8").read())
 for k in K.values():
     for a,b in D.items(): k.setdefault(a,b)
 def pitch_links(k):
