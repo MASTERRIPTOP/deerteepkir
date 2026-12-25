@@ -25,6 +25,22 @@ public final class GuardNet {
 
     private static byte[] serverK;          // the key, opened out of this server's permit at start
     private static byte[] serverPermit;      // this server's permit, passed on so a client sees it is approved
+    private static java.security.PublicKey ownerPk;
+
+    /** Test only: point the lock at a throw-away owner key, or null to go back to the baked one. */
+    public static void testOwnerPub(java.security.PublicKey pk) { ownerPk = pk; }
+
+    /** The owner's public half, baked into the jar, against which every permit is checked. It lives here and not in {@link Guard}: a server has no client classes. */
+    public static java.security.PublicKey ownerPub() {
+        if (ownerPk == null) {
+            try (java.io.InputStream in = GuardNet.class.getResourceAsStream("/assets/monolith_f35b/guard/owner.pub")) {
+                ownerPk = GuardCrypto.readSigningPub(in.readAllBytes());
+            } catch (Exception e) {
+                throw new IllegalStateException("owner.pub missing from the jar", e);
+            }
+        }
+        return ownerPk;
+    }
 
     public record Hello(byte[] eph) implements CustomPacketPayload {
         public static final Type<Hello> TYPE = new Type<>(MonolithF35B.id("guard_hello"));
@@ -54,6 +70,9 @@ public final class GuardNet {
         ServerLifecycleEvents.SERVER_STARTED.register(s -> loadServerPermit());
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> { serverK = null; serverPermit = null; });
 
+        // an empty grant: this server has a permit, the key comes as soon as it lets the player in (he may still have to type his password)
+        net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents.JOIN.register((h, out, s) -> { if (serverK != null) out.sendPacket(new Grant(new byte[0])); });
+
         ServerPlayNetworking.registerGlobalReceiver(Hello.TYPE, (hello, ctx) -> {
             if (serverK == null || serverPermit == null) return;                 // this server lets no one in
             try {
@@ -73,7 +92,7 @@ public final class GuardNet {
             System.out.println("[monolith_f35b] [guard] no server permit in config/monolith — content stays locked for players");
             return;
         }
-        byte[] k = GuardCrypto.serverKey(permit, priv, Guard.ownerPub());
+        byte[] k = GuardCrypto.serverKey(permit, priv, ownerPub());
         if (k == null) {
             System.out.println("[monolith_f35b] [guard] server permit present but could not be opened (wrong key file, or not the owner's signature)");
             return;

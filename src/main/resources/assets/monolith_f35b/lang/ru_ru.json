@@ -1352,6 +1352,7 @@
   "menu.monolith_f35b.group.sea": "Флот",
   "menu.monolith_f35b.group.car": "Машины",
   "menu.monolith_f35b.group.drone": "Дроны",
+  "menu.monolith_f35b.locked": "Модели откроются, когда зайдёшь на сервер MONOLITH",
   "menu.monolith_f35b.arsenal_keys": "мышь крутит, колёсико приближает, стрелки листают",
   "menu.monolith_f35b.back": "Назад",
   "menu.monolith_f35b.take": "Взять в руки",

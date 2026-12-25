@@ -38,6 +38,7 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
     private final float cgHeight;
     private final String key;
     private final int[] shown = new int[3];                 // how many stores of each slot hang on the model
+    private int counted = -1;
     private ObjMesh mesh;
 
     public MeshRenderer(EntityRendererProvider.Context ctx, String key, float cgHeight) {
@@ -51,8 +52,9 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
     }
 
     private ObjMesh mesh() {
-        if (mesh == null) {
-            mesh = ObjMesh.load(objId, metaId);
+        if (mesh == null) mesh = ObjMesh.load(objId, metaId);
+        if (counted != mesh.parts.size()) {                 // once, and once more if the key came later than the first look
+            counted = mesh.parts.size(); java.util.Arrays.fill(shown, 0);
             for (String n : mesh.parts.keySet()) if (n.startsWith("st") && n.charAt(3) == '_') shown[n.charAt(2) - '0']++;
             System.out.println("[monolith_f35b] mesh " + objId + ": "
                     + mesh.parts.size() + " parts, " + mesh.totalQuads + " quads");

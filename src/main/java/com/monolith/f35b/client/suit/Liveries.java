@@ -63,7 +63,7 @@ public final class Liveries {
 
     /** The sheet to draw this vehicle with. The new paint takes a second or so to dry; until then the old one shows. */
     public static Identifier skin(ObjMesh m, Identifier base) {
-        Coat c = now; if (c == null || c.camo.isEmpty() || m == null) return base;
+        Coat c = now; if (c == null || c.camo.isEmpty() || m == null || com.monolith.f35b.guard.Guard.shut(base)) return base;
         Skin s = SKINS.computeIfAbsent(base.getPath() + "|" + c.camo, k -> new Skin()); s.used = System.currentTimeMillis();
         String who = c.who + base.getPath(); if (s.id != null) { if (WORN.get(who) != s) { if (WORN.size() > 400) WORN.clear(); WORN.put(who, s); } return s.id; }
         if (!s.asked && !s.failed) { int most = taken > ROOM * 3 / 4 ? LARGEST / 2 : LARGEST; if (fits(most)) { s.asked = true; String camo = c.camo; SHOP.execute(() -> work(s, m, base, camo, most)); } }      // many at once: finer sheets for the first ones only
@@ -81,7 +81,7 @@ public final class Liveries {
         if (System.currentTimeMillis() - s.used > 2500) { s.asked = false; return; }                             // somebody has leafed on, or it is out of sight
         try {
             int w, h; int[] px;
-            try (var in = Minecraft.getInstance().getResourceManager().open(base); NativeImage im = NativeImage.read(in)) {
+            try (var in = com.monolith.f35b.guard.Guard.read(com.monolith.f35b.guard.Guard.source(base)); NativeImage im = NativeImage.read(in)) {
                 int k = 1; while (Math.max(im.getWidth(), im.getHeight()) / k > most) k++;
                 w = im.getWidth() / k; h = im.getHeight() / k; px = new int[w * h];
                 for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {

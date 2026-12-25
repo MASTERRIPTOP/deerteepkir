@@ -30,6 +30,7 @@ public final class Marks {
     }
     private static final Map<String, Size> SIZE = new HashMap<>();
     static Size size(String id, ObjMesh o) {
+        if (o.parts.isEmpty()) return Size.SKIN;                                                  // locked for now
         return SIZE.computeIfAbsent(id, k -> {
             ObjMesh.Part t = o.get("torso"), a = o.get("armR"); Size s = Size.SKIN;
             return new Size(far(t, 2, -1, s.chest, -3, 3, 20.2f, 23), far(t, 2, 1, s.back, -3, 3, 18.7f, 21.5f), far(a, 0, 1, s.arm, 18.5f, 23, -2, 2), far(a, 1, 1, s.top, 5.2f, 7.8f, -1.2f, 1.2f),

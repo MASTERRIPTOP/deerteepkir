@@ -1352,6 +1352,7 @@
   "menu.monolith_f35b.group.sea": "Fleet",
   "menu.monolith_f35b.group.car": "Cars",
   "menu.monolith_f35b.group.drone": "Drones",
+  "menu.monolith_f35b.locked": "The models open once you join the MONOLITH server",
   "menu.monolith_f35b.arsenal_keys": "drag to turn, wheel to zoom, arrows to browse",
   "menu.monolith_f35b.back": "Back",
   "menu.monolith_f35b.take": "Take it",

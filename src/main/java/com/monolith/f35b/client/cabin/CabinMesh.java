@@ -54,7 +54,8 @@ public final class CabinMesh {
 
     /** The cabin of a vehicle, or null if it has none. */
     public static CabinMesh of(String key) {
-        CabinMesh m = ALL.computeIfAbsent(key, CabinMesh::load);
+        CabinMesh m = ALL.get(key);
+        if (m == null) { if (com.monolith.f35b.guard.Guard.shut(MonolithF35B.id("cabins/" + key + ".bin"))) return null; ALL.put(key, m = load(key)); }        // a locked one is asked for again
         return m == NONE ? null : m;
     }
 

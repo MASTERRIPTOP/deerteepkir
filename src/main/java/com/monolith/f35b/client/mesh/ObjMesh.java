@@ -181,14 +181,29 @@ public class ObjMesh {
         }
     }
 
-    public final Map<String, Part> parts = new LinkedHashMap<>();
+    /** Whoever looks in here looks after a model that was locked when it was asked for: it is read as soon as the key has come. */
+    public final Map<String, Part> parts = new LinkedHashMap<>() {
+        @Override public Part get(Object k) { wake(); return super.get(k); }
+        @Override public java.util.Collection<Part> values() { wake(); return super.values(); }
+        @Override public java.util.Set<String> keySet() { wake(); return super.keySet(); }
+        @Override public boolean isEmpty() { wake(); return super.isEmpty(); }
+        @Override public int size() { wake(); return super.size(); }
+    };
     public int totalQuads;
+    private Identifier from, about;
+    private boolean shut;
+    private void wake() { if (shut && com.monolith.f35b.guard.Guard.open()) { shut = false; read(from, about); } }
 
     public Part get(String name) { return parts.get(name); }
 
     // ---------------------------------------------------------------- loading
     public static ObjMesh load(Identifier obj, Identifier meta) {
-        ObjMesh mesh = new ObjMesh();
+        ObjMesh mesh = new ObjMesh(); mesh.from = obj; mesh.about = meta;
+        if (com.monolith.f35b.guard.Guard.shut(obj)) mesh.shut = true; else mesh.read(obj, meta);
+        return mesh;
+    }
+    private void read(Identifier obj, Identifier meta) {
+        ObjMesh mesh = this;
         List<float[]> V = new ArrayList<>(), VT = new ArrayList<>(), VN = new ArrayList<>();
         Map<String, List<float[]>> gv = new LinkedHashMap<>(), gt = new LinkedHashMap<>(),
                 gn = new LinkedHashMap<>();
@@ -226,7 +241,7 @@ public class ObjMesh {
             }
         } catch (Exception e) {
             System.err.println("[monolith_f35b] failed to read mesh " + obj + ": " + e);
-            return mesh;
+            return;
         }
 
         for (String name : gv.keySet()) {
@@ -240,7 +255,7 @@ public class ObjMesh {
         if (!at.endsWith("_decal.obj")) {
             Identifier d = Identifier.fromNamespaceAndPath(obj.getNamespace(), at.replace(".obj", "_decal.obj"));
             if (com.monolith.f35b.guard.Guard.has(d)) for (Part q : load(d, null).parts.values()) { Part on = mesh.parts.get(q.name); if (on != null) on.decal = q; }
-        } else return mesh;
+        } else return;
 
         // pivots
         try (BufferedReader in = new BufferedReader(new InputStreamReader(
@@ -258,6 +273,5 @@ public class ObjMesh {
         } catch (Exception e) {
             System.err.println("[monolith_f35b] failed to read mesh metadata " + meta + ": " + e);
         }
-        return mesh;
     }
 }

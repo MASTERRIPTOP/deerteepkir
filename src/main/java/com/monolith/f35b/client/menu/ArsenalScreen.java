@@ -76,6 +76,7 @@ public final class ArsenalScreen extends Screen {
         }
         if (l.size() > n) { int all = n * ROW, len = all * n / l.size(), y = TOP + (int) ((all - len) * scroll / (l.size() - n)); g.fill(24, TOP, 26, TOP + all, 0x30FFFFFF); g.fill(23, y, 27, y + len, Menu.AMBER); }
         if (e != null) card(g, e, w, in);
+        if (com.monolith.f35b.guard.Guard.locked()) Menu.head(g, Menu.t("locked"), 30, w / 2f, Menu.H / 2f, 0.5f, 0xFFFFC87A);
         Menu.text(g, Menu.t("arsenal_keys"), 19, w / 2f, Menu.H - 28, 0.5f, 0xB0C9C5BB);
         button(g, Menu.t("back"), 44, Menu.H - 66, 170, over(ux, uy, 44, Menu.H - 66, 170), true);
         if (canTake()) button(g, Menu.t("take"), w - 314, Menu.H - 74, 270, over(ux, uy, w - 314, Menu.H - 74, 270), true);

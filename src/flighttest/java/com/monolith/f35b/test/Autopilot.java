@@ -2987,7 +2987,7 @@ public class Autopilot implements ClientModInitializer {
             try {
                 java.security.KeyPair ownerKp = com.monolith.f35b.guard.GuardCrypto.signingPair();
                 java.security.PublicKey ownerPk = com.monolith.f35b.guard.GuardCrypto.readSigningPub(ownerKp.getPublic().getEncoded());
-                com.monolith.f35b.guard.Guard.testOwnerPub(ownerPk);           // trust the test owner for this check
+                com.monolith.f35b.guard.GuardNet.testOwnerPub(ownerPk);           // trust the test owner for this check
                 byte[] k = com.monolith.f35b.guard.GuardCrypto.freshKey();
                 java.security.KeyPair kex = com.monolith.f35b.guard.GuardCrypto.kexPair();
                 java.nio.file.Path dir = com.monolith.f35b.guard.GuardNet.dir();
@@ -3005,7 +3005,7 @@ public class Autopilot implements ClientModInitializer {
                 java.nio.file.Files.deleteIfExists(dir.resolve("server_key.dat"));
                 com.monolith.f35b.guard.GuardNet.reloadForTest();
             } catch (Exception e) { check(false, "server-file test threw: " + e); }
-            com.monolith.f35b.guard.Guard.testOwnerPub(null);                   // back to the real baked key
+            com.monolith.f35b.guard.GuardNet.testOwnerPub(null);                   // back to the real baked key
         });
         com.monolith.f35b.guard.Guard.dropSessionKey();
         say("guard done");

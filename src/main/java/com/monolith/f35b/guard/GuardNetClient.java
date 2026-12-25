@@ -28,13 +28,14 @@ public final class GuardNetClient {
         loadOwnerPermit();
 
         ClientPlayNetworking.registerGlobalReceiver(GuardNet.Grant.TYPE, (grant, ctx) -> {
-            byte[] k = GuardCrypto.takeGrant(grant.blob(), myEph, Guard.ownerPub());
+            if (grant.blob().length == 0) { ctx.client().execute(() -> pending = false); return; }       // it has a permit and will hand the key over
+            byte[] k = GuardCrypto.takeGrant(grant.blob(), myEph, GuardNet.ownerPub());
             Minecraft mc = ctx.client();
             mc.execute(() -> {
                 pending = false;
                 if (k != null) {
                     Guard.giveSessionKey(k);
-                    say(mc, "§aMONOLITH: техника разблокирована на этом сервере");
+                    if (Guard.sealedJar()) say(mc, "§aMONOLITH: техника открыта");
                 } else {
                     say(mc, "§cMONOLITH: этот сервер не авторизован — техника закрыта");
                 }
@@ -43,6 +44,7 @@ public final class GuardNetClient {
 
         ClientPlayConnectionEvents.JOIN.register((h, sender, mc) -> {
             if (Guard.ownerHeld()) return;                      // the owner carries his own key everywhere
+            Guard.dropSessionKey();                             // what the last server gave ends here, not at the way out: the arsenal in the menu keeps its models
             try {
                 byte[][] hello = GuardCrypto.hello();
                 myEph = hello[1];
@@ -52,12 +54,12 @@ public final class GuardNetClient {
             } catch (Exception ignored) { }
         });
 
-        ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> { Guard.dropSessionKey(); pending = false; });
+        ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> pending = false);
 
         // if an unapproved server simply never answers, say so once after a few seconds
         ClientTickEvents.END_CLIENT_TICK.register(mc -> {
             if (pending && !Guard.open() && System.currentTimeMillis() - askedAt > 4000) {
-                pending = false;
+                pending = false; if (!Guard.locked()) return;        // a plain build has nothing to open
                 say(mc, "§cMONOLITH: техника закрыта — зайдите на сервер владельца");
             }
         });
@@ -67,7 +69,7 @@ public final class GuardNetClient {
         try {
             Path p = GuardNet.dir().resolve("owner_permit.dat");
             if (!Files.exists(p)) return;
-            GuardCrypto.Permit permit = GuardCrypto.openPermit(Files.readAllBytes(p), Guard.ownerPub());
+            GuardCrypto.Permit permit = GuardCrypto.openPermit(Files.readAllBytes(p), GuardNet.ownerPub());
             if (permit != null && permit.owner()) {
                 Guard.giveOwnerKey(permit.ownerKey());
                 System.out.println("[monolith_f35b] [guard] owner permit accepted — content unlocked");

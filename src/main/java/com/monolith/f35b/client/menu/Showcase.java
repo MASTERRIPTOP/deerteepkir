@@ -44,19 +44,20 @@ public final class Showcase extends PictureInPictureRenderer<Showcase.Shown> {
     private final CachedPerspectiveProjectionMatrixBuffer lens = new CachedPerspectiveProjectionMatrixBuffer("monolith arsenal", 0.5f, 120f);
     private static final Map<String, EntityRenderState> STILL = new HashMap<>();
     private static final java.util.Set<String> BAD = new java.util.HashSet<>();
-    private Catalog.Entry last; private float lastYaw, lastZoom; private long drawn;
+    private Catalog.Entry last; private float lastYaw, lastZoom; private long drawn; private static int turn;
 
     public Showcase(MultiBufferSource.BufferSource b) { super(b); }
 
     @Override public Class<Shown> getRenderStateClass() { return Shown.class; }
     @Override protected String getTextureLabel() { return "monolith arsenal"; }
     /** Thirty pictures a second are enough for a turntable, and none at all while nothing moves. */
-    @Override protected boolean textureIsReadyToBlit(Shown s) { return s.what == last && (System.nanoTime() - drawn < 30_000_000L || s.yaw == lastYaw && s.zoom == lastZoom && !s.what.moves()); }
+    @Override protected boolean textureIsReadyToBlit(Shown s) { return turn == com.monolith.f35b.guard.Guard.turn() && s.what == last && (System.nanoTime() - drawn < 30_000_000L || s.yaw == lastYaw && s.zoom == lastZoom && !s.what.moves()); }
 
     @Override
     protected void renderToTexture(Shown s, PoseStack unused) {
         last = s.what; lastYaw = s.yaw; lastZoom = s.zoom; drawn = System.nanoTime();
-        if (BAD.contains(s.what.id)) return;
+        if (turn != com.monolith.f35b.guard.Guard.turn()) { turn = com.monolith.f35b.guard.Guard.turn(); BAD.clear(); STILL.clear(); }
+        if (BAD.contains(s.what.id) || com.monolith.f35b.guard.Guard.locked()) return;
         Minecraft mc = Minecraft.getInstance();
         int gs = (int) mc.getWindow().getGuiScale();
         RenderSystem.setProjectionMatrix(lens.getBuffer((s.x1 - s.x0) * gs, (s.y1 - s.y0) * gs, FOV), ProjectionType.PERSPECTIVE);

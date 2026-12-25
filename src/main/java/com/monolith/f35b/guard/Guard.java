@@ -10,7 +10,6 @@ import net.minecraft.server.packs.resources.Resource;
 import java.io.ByteArrayInputStream;
 import java.io.IOException;
 import java.io.InputStream;
-import java.security.PublicKey;
 import java.util.Map;
 import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
@@ -31,14 +30,24 @@ public final class Guard {
 
     private static volatile byte[] key;           // K, or null while locked
     private static volatile boolean fromOwner;     // key came from the owner's own permit (keep it across servers)
-    private static PublicKey ownerPk;
+    private static volatile int turn;              // goes up with every change of the key
+    /** Set by the tool that seals a finished jar: every shape, skin and cabin in it is locked. */
+    private static final boolean SEALED_JAR = Guard.class.getResource("/assets/monolith_f35b/guard/sealed") != null;
 
     private static final Map<Identifier, Boolean> IS_SEALED = new ConcurrentHashMap<>();
-    private static final Map<Identifier, Identifier> DYN = new ConcurrentHashMap<>();
+    private static final Map<Identifier, Identifier> DYN = new ConcurrentHashMap<>(), SRC = new ConcurrentHashMap<>();
 
     // ---------------------------------------------------------------- key, from a permit
 
     public static boolean open() { return key != null; }
+    public static int turn() { return turn; }
+    public static boolean sealedJar() { return SEALED_JAR; }
+    /** A jar that was handed out locked, and the key is not here yet. */
+    public static boolean locked() { return SEALED_JAR && key == null; }
+    /** This very thing cannot be read now, but can be later: whoever asks must not remember that it was empty. */
+    public static boolean shut(Identifier id) { return key == null && sealedId(source(id)); }
+    /** The file behind the stand-in of a skin. */
+    public static Identifier source(Identifier id) { return SRC.getOrDefault(id, id); }
     public static boolean ownerHeld() { return fromOwner; }
 
     /** The owner's own key: kept whatever server he is on, and through single player. */
@@ -47,23 +56,8 @@ public final class Guard {
     /** A key handed down by a server: good for this visit only. */
     public static void giveSessionKey(byte[] k) { if (!fromOwner) { key = k; refresh(); } }
 
-    /** Leaving a server drops a session key; an owner key stays. */
+    /** Another server, another key: whatever the last one gave is dropped on the way in. An owner key stays. */
     public static void dropSessionKey() { if (!fromOwner && key != null) { key = null; refresh(); } }
-
-    /** Test only: point the lock at a throw-away owner key, or null to go back to the baked one. */
-    public static void testOwnerPub(PublicKey pk) { ownerPk = pk; }
-
-    /** The owner's public half, baked into the jar, against which every permit is checked. */
-    public static PublicKey ownerPub() {
-        if (ownerPk == null) {
-            try (InputStream in = Guard.class.getResourceAsStream("/assets/monolith_f35b/guard/owner.pub")) {
-                ownerPk = GuardCrypto.readSigningPub(in.readAllBytes());
-            } catch (Exception e) {
-                throw new IllegalStateException("owner.pub missing from the jar", e);
-            }
-        }
-        return ownerPk;
-    }
 
     // ---------------------------------------------------------------- reading a locked thing
 
@@ -95,6 +89,7 @@ public final class Guard {
     }
 
     private static boolean sealedId(Identifier id) {
+        if (SEALED_JAR && id.getNamespace().equals("monolith_f35b") && id.getPath().startsWith("textures/entity/") && id.getPath().endsWith("_mesh.png")) return true;
         Boolean b = IS_SEALED.get(id);
         if (b != null) return b;
         try {
@@ -122,23 +117,19 @@ public final class Guard {
         Identifier dyn = DYN.get(src);
         if (dyn != null) return dyn;
         dyn = MonolithF35B.id("guarded/" + src.getPath().replace('/', '_'));
-        DYN.put(src, dyn);
+        DYN.put(src, dyn); SRC.put(dyn, src);
         register(dyn, src);
         return dyn;
     }
 
     private static void register(Identifier dyn, Identifier src) {
         Minecraft mc = Minecraft.getInstance();
-        Runnable r = () -> mc.getTextureManager().registerAndLoad(dyn, new SealedTexture(dyn, src));
+        Runnable r = () -> mc.getTextureManager().register(dyn, new SealedTexture(dyn, src));      // it reads the picture when it is first drawn
         if (mc.isSameThread()) r.run(); else mc.execute(r);
     }
 
-    /** The key changed: load every guarded texture again, now locked or now open. */
-    private static void refresh() {
-        Minecraft mc = Minecraft.getInstance();
-        if (mc == null) return;
-        mc.execute(() -> DYN.forEach(Guard::register));
-    }
+    /** The key changed: skins and models see it by the turn, each when it is drawn next, so nobody waits for all of them at once. */
+    private static void refresh() { turn++; }
 
     /** A plain, wordless panel shown in place of a skin while locked. */
     public static TextureContents lockedPanel() {
