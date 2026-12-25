@@ -136,7 +136,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (player.isSecondaryUseActive() || player.getVehicle() == this || seats.full()) return InteractionResult.PASS;
-        if (!getPassengers().isEmpty()) { if (!level().isClientSide()) player.startRiding(this); return InteractionResult.SUCCESS; }
+        if (!getPassengers().isEmpty() || Seats.peek(this, player) > 0) { if (!level().isClientSide()) player.startRiding(this); return InteractionResult.SUCCESS; }
         if (!level().isClientSide()) boarding = player.getUUID();
         return InteractionResult.SUCCESS;
     }

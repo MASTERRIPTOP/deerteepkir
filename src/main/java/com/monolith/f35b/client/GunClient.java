@@ -94,7 +94,7 @@ public final class GunClient {
                 kick = 1; shots++;
                 p.setXRot(p.getXRot() - (using ? 1.1f : 2.2f)); p.setYRot(p.getYRot() + (float) (p.getRandom().nextGaussian() * 0.5));
                 Vec3 look = p.getLookAngle(), right = new Vec3(-look.z, 0, look.x).normalize(), at = p.getEyePosition().add(look.scale(1.25)).add(right.scale(using ? 0.03 : 0.22)).add(0, using ? -0.07 : -0.17, 0);
-                for (int i = 0; i < 9; i++) mc.level.addParticle(i < 2 ? net.minecraft.core.particles.ParticleTypes.FLAME : i < 6 ? net.minecraft.core.particles.ParticleTypes.SMOKE : net.minecraft.core.particles.ParticleTypes.POOF, at.x, at.y, at.z, look.x * 0.05 * i + p.getRandom().nextGaussian() * 0.015, look.y * 0.05 * i + 0.012, look.z * 0.05 * i + p.getRandom().nextGaussian() * 0.015);
+                for (int i = 0; i < 8; i++) mc.level.addParticle(i < 1 ? net.minecraft.core.particles.ParticleTypes.SMALL_FLAME : i < 6 ? net.minecraft.core.particles.ParticleTypes.SMOKE : net.minecraft.core.particles.ParticleTypes.POOF, at.x, at.y, at.z, look.x * 0.05 * i + p.getRandom().nextGaussian() * 0.015, look.y * 0.05 * i + 0.012, look.z * 0.05 * i + p.getRandom().nextGaussian() * 0.015);
             }
             if (now > was) { tries = 0; slide = 0; for (int i = 0; i < BulldogItem.CHAMBERS; i++) if (BulldogItem.at(d, i) != 0 && BulldogItem.at(drumWas, i) == 0) coming = i; }
         }

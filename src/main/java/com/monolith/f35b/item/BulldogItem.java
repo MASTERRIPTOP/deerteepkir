@@ -73,7 +73,7 @@ public class BulldogItem extends Item {
         boolean aimed = p.isUsingItem();
         Vec3 from = eye.add(look.scale(0.9)).add(right.scale(aimed ? 0.05 : 0.22)).add(0, aimed ? -0.06 : -0.16, 0);
         // from the hip it throws a little wider
-        double wide = aimed ? 0.004 : 0.018;
+        double wide = aimed ? 0.003 : 0.012;
         Vec3 dir = look.add(p.getRandom().nextGaussian() * wide, p.getRandom().nextGaussian() * wide, p.getRandom().nextGaussian() * wide).normalize();
         GrenadeEntity.launch(l, p, from, dir.scale(SPEED).add(p.getKnownMovement().scale(0.6)), kind);
         l.playSound(null, p.getX(), p.getEyeY(), p.getZ(), MonolithF35B.SND_BULLDOG_SHOT, SoundSource.PLAYERS, 1f, 0.96f + p.getRandom().nextFloat() * 0.08f);

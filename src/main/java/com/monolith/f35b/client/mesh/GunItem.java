@@ -59,7 +59,7 @@ public final class GunItem implements SpecialModelRenderer<Integer> {
         ps.translate(0.5f, 0.5f, 0.5f);                                    // the item box starts in its corner, the mesh in the hand
         if (own) {
             float side = ctx.leftHand() ? 1 : -1;
-            ps.translate(side * 0.485f * aim, 0.05f * aim, 0.10f * aim);     // up to the eye
+            ps.translate(side * 0.548f * aim, 0.094f * aim, 0.10f * aim);     // up to the eye
             ps.translate(side * 0.16f * open, -0.06f * open, 0.04f * open); ps.mulPose(new Quaternionf().rotationXYZ(0.50f * open, -side * 0.45f * open, side * 0.30f * open));   // muzzle up and across to load it
             ps.translate(0, 0.012f * kick, 0.085f * kick); ps.mulPose(new Quaternionf().rotationX(0.16f * kick));
         }

@@ -76,6 +76,11 @@ public final class Seats {
     public static void wish(Player p, Entity vehicle, int seat) {
         if (seat < 0) WISH.remove(p.getUUID()); else WISH.put(p.getUUID(), new long[]{vehicle.getId(), seat, vehicle.level().getGameTime()});
     }
+    /** The same without taking it away: who boards by another door need not wait for the driver's. */
+    public static int peek(Entity vehicle, Entity p) {
+        long[] w = WISH.get(p.getUUID());
+        return w != null && w[0] == vehicle.getId() && vehicle.level().getGameTime() - w[2] < 120 ? (int) w[1] : -1;
+    }
     public static int wished(Entity vehicle, Entity p) {
         long[] w = WISH.remove(p.getUUID());
         return w != null && w[0] == vehicle.getId() && vehicle.level().getGameTime() - w[2] < 120 ? (int) w[1] : -1;

@@ -2360,6 +2360,13 @@ public class Autopilot implements ClientModInitializer {
         say(String.format(Locale.ROOT, "lob %s pitch %.0f: sight said %.0f m, flew %.0f m, shots %d -> %d, in the cylinder %d", what, pitch, said, far, before, get(m -> com.monolith.f35b.client.GunClient.shots()), inDrum()));
         return far;
     }
+    /** How high the barrel has to go for the mark of the sight to lie this far out. */
+    private float laid(double far) {
+        float best = 0; double miss = 1e9;
+        for (float pt = 2; pt > -12; pt -= 0.25f) { face(180, pt); waitTicks(2); double f = get(m -> com.monolith.f35b.client.GunClient.far); if (f > 1 && Math.abs(f - far) < miss) { miss = Math.abs(f - far); best = pt; } }
+        say("for " + far + " m the sight wants the barrel at " + best + " (off by " + String.format(Locale.ROOT, "%.1f", miss) + " m)"); check(miss < 4, "the sight can be laid on " + (int) far + " metres");
+        return best;
+    }
     /** The Bulldog: loading by the chamber, the kinds of grenade, where they fall, what they do, and that one too close does not go off. */
     private void gun() {
         calm(); view(CameraType.FIRST_PERSON); final double X = 47000.5; cmd("gamemode survival @a"); cmd("clear @a"); cmd("tp @a 47000.5 -60 0.5 180 0"); waitTicks(140); sweep();
@@ -2375,10 +2382,8 @@ public class Autopilot implements ClientModInitializer {
         each("gun fire", () -> {
             for (int i = 0; i < 5; i++) cmd("summon cow 47000.5 -60 " + (-58 - i * 2) + " {NoAI:1b}"); for (int i = 0; i < 4; i++) cmd("summon zombie " + (46996 + i * 3) + " -60 -62 {NoAI:1b,PersistenceRequired:1b}"); waitTicks(10);
             long cows = alive(net.minecraft.world.entity.animal.cow.Cow.class, 120);
-            float best = 0; double miss = 1e9;                                        // the barrel goes up until the mark of the sight lies on the cows
-            for (float pt = 2; pt > -12; pt -= 0.5f) { face(180, pt); waitTicks(2); double f = get(m -> com.monolith.f35b.client.GunClient.far); if (f > 1 && Math.abs(f - 62) < miss) { miss = Math.abs(f - 62); best = pt; } }
-            say("for 62 m the sight wants the barrel at " + best + " (off by " + String.format(Locale.ROOT, "%.1f", miss) + " m)"); check(miss < 6, "the sight can be laid on sixty metres");
-            face(180, best); waitTicks(4); press(o -> o.keyAttack); waitTicks(2); shot("gun_4_shot"); for (int i = 0; i < 80 && flying40() > 0; i++) waitTicks(1); waitTicks(3); shot("gun_5_burst"); waitTicks(20);
+            hold(o -> o.keyUse); waitTicks(8); float best = laid(62);                    // at the shoulder: the barrel goes up until the mark of the sight lies on the cows
+            face(180, best); waitTicks(4); press(o -> o.keyAttack); waitTicks(2); shot("gun_4_shot"); release(o -> o.keyUse); for (int i = 0; i < 80 && flying40() > 0; i++) waitTicks(1); waitTicks(3); shot("gun_5_burst"); waitTicks(20);
             long left = alive(net.minecraft.world.entity.animal.cow.Cow.class, 120); say("the first one: " + srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade) + ", cows on the server " + srv(l -> l.getEntitiesOfClass(net.minecraft.world.entity.animal.cow.Cow.class, l.players().get(0).getBoundingBox().inflate(120)).stream().map(c -> String.format(Locale.ROOT, "%.0f/%.1f", c.getZ(), c.getHealth())).toList())); check(left < cows, "splinters among the cows sixty metres off: " + cows + " -> " + left);
             double a = lob("flat", -3), b = lob("high", -25), c = lob("steep", -45);
             check(a > 20 && b > a + 60 && c > b, "the higher the barrel the farther it goes: " + (int) a + " / " + (int) b + " / " + (int) c + " m"); check(inDrum() == 2, "two left of six: " + inDrum());
@@ -2395,7 +2400,8 @@ public class Autopilot implements ClientModInitializer {
             say("one of each: drum " + Integer.toOctalString(drumNow()) + " jumping " + pocket("vog25p") + " thermobaric " + pocket("vg40tb") + " smoke " + pocket("gdm40")); check(inDrum() == 3, "three kinds in the cylinder: " + Integer.toOctalString(drumNow()));
             for (int i = 0; i < 4; i++) cmd("summon zombie " + (46996 + i * 3) + " -60 -48 {NoAI:1b,PersistenceRequired:1b}"); waitTicks(5);
             String[] names = {"jump", "thermo", "smoke"};
-            for (int k = 0; k < 3; k++) { face(180, -5); waitTicks(4); press(o -> o.keyAttack); for (int i = 0; i < 80 && (i < 3 || flying40() > 0); i++) waitTicks(1); waitTicks(k == 2 ? 70 : 4); shot("gun_7_" + names[k]); say(names[k] + ": " + srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade)); waitTicks(16); }
+            hold(o -> o.keyUse); waitTicks(8); float low = laid(48); release(o -> o.keyUse); waitTicks(6);
+            for (int k = 0; k < 3; k++) { hold(o -> o.keyUse); waitTicks(8); face(180, low); waitTicks(4); press(o -> o.keyAttack); release(o -> o.keyUse); for (int i = 0; i < 80 && (i < 3 || flying40() > 0); i++) waitTicks(1); waitTicks(k == 2 ? 70 : 4); shot("gun_7_" + names[k]); say(names[k] + ": " + srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade)); waitTicks(16); }
             check(inDrum() == 0, "all three fired");
             view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("gun_8_third"); view(CameraType.THIRD_PERSON_FRONT); hold(o -> o.keyUse); waitTicks(8); shot("gun_9_front"); release(o -> o.keyUse); view(CameraType.FIRST_PERSON);
         });
@@ -2444,6 +2450,10 @@ public class Autopilot implements ClientModInitializer {
                     if (big) { face(180, 8); waitTicks(4); shot("door_" + key + "_7_mate"); }
                 }
                 cmd("ride @a dismount"); waitTicks(8);
+                if (big) {                                                    // out and straight back in: nobody is made to wait
+                    V3 b = placeAt(v, 0); at(b.x + side * 2.5, b.y - 1.45, b.z + 0.35, b.x, b.y, b.z); press(o -> o.keyUse); aboard(34); waitTicks(2);
+                    check(get(m -> m.player.isPassenger()), key + ": sat down again at once after getting out"); cmd("ride @a dismount"); waitTicks(6);
+                }
             });
         }
         sweep(); say("doors done");
