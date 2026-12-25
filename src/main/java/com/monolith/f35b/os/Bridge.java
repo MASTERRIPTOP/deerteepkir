@@ -144,10 +144,12 @@ public final class Bridge {
     private static void lifts(String sign, String ru, String en) { if (idle()) return; Line l = new Line(sign, ru, en); for (Room r : st.rooms) if (r.joins && r.scope.equals("all")) { Bot b = bot(r.kind); if (b != null) b.say(r, l); } }
     private static void crowd(int n) { if (set.online_status) { if (tg != null) tg.crowd(n); if (dc != null) dc.crowd(n); } }
     private static void joined(ServerPlayer p) {
-        Friend f = st.friends.get(p.getStringUUID()); String n = p.getGameProfile().name(), lang = Talk.tongue(p); if (f != null && (!f.name.equals(n) || !f.lang.equals(lang))) { f.name = n; f.lang = lang; dirty = true; } if (idle()) return; crowd(server.getPlayerCount()); gate(p, true, server.getPlayerCount()); show(p);
+        Friend f = st.friends.get(p.getStringUUID()); String n = p.getGameProfile().name(), lang = Talk.tongue(p); if (f != null && (!f.name.equals(n) || !f.lang.equals(lang))) { f.name = n; f.lang = lang; dirty = true; } if (idle()) return; int n0 = others(p) + 1; crowd(n0); gate(p, true, n0); show(p);          // he is not in the list yet
+       
         if (set.game_chat && heardOutside("all")) { String w = String.join(l(lang.equals("ru"), " и ", " and "), kinds("all")); p.sendSystemMessage(Component.literal(l(lang.equals("ru"), "Общий чат сервера виден в ", "The chat of this server is seen in ") + w).withStyle(ChatFormatting.GRAY)); }
     }
-    private static void left(ServerPlayer p) { if (idle()) return; int n = 0; for (ServerPlayer o : server.getPlayerList().getPlayers()) if (o != p) n++; crowd(n); gate(p, false, n); }
+    private static int others(ServerPlayer p) { int n = 0; for (ServerPlayer o : server.getPlayerList().getPlayers()) if (o != p) n++; return n; }
+    private static void left(ServerPlayer p) { if (idle()) return; int n = others(p); crowd(n); gate(p, false, n); }
     private static void gate(ServerPlayer p, boolean in, int n) { String land = War.side(p), who = called(p); Line l = new Line(in ? "➕" : "➖", who + (in ? " заходит. В игре: " : " выходит. В игре: ") + n, who + (in ? " comes in. Playing: " : " leaves. Playing: ") + n); for (Room r : st.rooms) if (r.joins && (r.scope.equals("all") || r.scope.equals("c:" + land))) { Bot b = bot(r.kind); if (b != null) b.say(r, l); } }
     private static List<String> kinds(String scope) { List<String> l = new ArrayList<>(); for (String[] k : new String[][]{{DC, "Discord"}, {TG, "Telegram"}}) for (Room r : st.rooms) if (r.chat && r.kind.equals(k[0]) && r.scope.equals(scope) && bot(r.kind) != null) { l.add(k[1]); break; } return l; }
 
