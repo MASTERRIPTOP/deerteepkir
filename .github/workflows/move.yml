@@ -1,0 +1,49 @@
+name: move
+on: [push, workflow_dispatch]
+permissions: { contents: write }
+jobs:
+  rehearsal:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 100
+    env: { GH_TOKEN: "${{ github.token }}", RAW: "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}", MC: "1.21.11", LOADER: "0.19.2" }
+    steps:
+      - uses: actions/checkout@v4
+      - name: Read the scripts
+        run: shellcheck -S warning pereezd.sh adres.sh && shellcheck -S error .github/rehearsal/*.sh && python3 -m py_compile .github/rehearsal/*.py
+      - uses: actions/checkout@v4
+        with: { ref: ultra-bridge, path: mod }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.2.1", cache-read-only: false }
+      - name: The owner's scripts
+        run: bash .github/rehearsal/door.sh
+      - name: The mod
+        run: |
+          cd mod; cat >> build.gradle <<'G'
+          tasks.register('playThere', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+              runDir = layout.buildDirectory.dir('playthere')
+              def from_ = file('testrun'), to_ = file('build/playthere')
+              doFirst { new groovy.ant.AntBuilder().copy(todir: to_, overwrite: true) { fileset(dir: from_) } }
+              programArgs.addAll('--quickPlayMultiplayer', System.getenv('PLAY_AT') ?: 'localhost')
+              jvmArgs.add('-Xmx2500M')
+          }
+          G
+          mkdir -p testrun; printf 'version:4671\nlang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:4\nsimulationDistance:5\nmaxFps:30\nguiScale:2\nnarrator:0\n' > testrun/options.txt
+          for i in 1 2 3; do gradle build --stacktrace > ../build.log 2>&1 && break; tail -20 ../build.log; sleep 25; done; ls -la build/libs
+      - name: Put the old server together
+        run: |
+          mkdir -p oldpack/mods; UA="monolith-server/1.0 (monolith-arsenal.com)"
+          for m in fabric-api lithium ferrite-core; do
+            j=$(curl -fsSL --retry 5 -A "$UA" -G "https://api.modrinth.com/v2/project/$m/version" --data-urlencode "loaders=[\"fabric\"]" --data-urlencode "game_versions=[\"$MC\"]")
+            read -r url name < <(jq -r '([.[]|select(.version_type=="release")]+.)[0].files|(map(select(.primary))+.)[0]|[.url,.filename]|@tsv' <<<"$j"); curl -fsSL --retry 5 -A "$UA" -o "oldpack/mods/$name" "$url"; echo "$m: $name"
+          done
+          inst=$(curl -fsSL --retry 5 https://meta.fabricmc.net/v2/versions/installer | jq -r '[.[]|select(.stable)][0].version'); curl -fsSL --retry 5 -o oldpack/fabric-server-launch.jar "https://meta.fabricmc.net/v2/versions/loader/$MC/$LOADER/$inst/server/jar"
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 python3-pexpect >/dev/null
+      - name: Rehearse the move
+        run: export ALSOFT_DRIVERS=null PATH=/usr/bin:$PATH; bash .github/rehearsal/run.sh oldpack "$(ls mod/build/libs/*.jar | grep -v sources | head -1)"
+      - name: Keep the evidence
+        if: always()
+        run: |
+          mkdir -p ev; cp build.log ev/ 2>/dev/null || true; find mod/build/playthere \( -name latest.log -o -name 'crash-*.txt' \) -exec cp {} ev/client-latest.log \; 2>/dev/null || true
+          (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-move.bin .github/rehearsal/build.pem && gh release upload dev-move ev-move.bin --clobber
