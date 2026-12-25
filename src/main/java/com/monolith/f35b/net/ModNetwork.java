@@ -750,6 +750,12 @@ public final class ModNetwork {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
     /** The cloak: on and how long it lasts (-1 for ever), or off and how long it rests. */
+    /** The answer to {@link com.monolith.f35b.suit.Gears#HERE}: what we send reaches the game now. A server that asks for a password holds everything back until it is right. */
+    public record Heard() implements CustomPacketPayload {
+        public static final Type<Heard> TYPE = new Type<>(MonolithF35B.id("heard"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Heard> CODEC = StreamCodec.of((b, p) -> { }, b -> new Heard());
+        @Override public Type<Heard> type() { return TYPE; }
+    }
     public record SuitState(boolean on, int ticks, int shield, int pulse, int medic, int energy) implements CustomPacketPayload {
         public static final Type<SuitState> TYPE = new Type<>(MonolithF35B.id("suit_state"));
         public static final StreamCodec<RegistryFriendlyByteBuf, SuitState> CODEC = StreamCodec.of((b, p) -> { b.writeBoolean(p.on); b.writeInt(p.ticks); b.writeVarInt(p.shield); b.writeVarInt(p.pulse); b.writeVarInt(p.medic); b.writeVarInt(p.energy); },
@@ -761,6 +767,7 @@ public final class ModNetwork {
     public static void registerCommon() {
         PayloadTypeRegistry.playC2S().register(SuitAct.TYPE, SuitAct.CODEC);
         PayloadTypeRegistry.playS2C().register(SuitState.TYPE, SuitState.CODEC);
+        PayloadTypeRegistry.playS2C().register(Heard.TYPE, Heard.CODEC);
         PayloadTypeRegistry.playC2S().register(LookPick.TYPE, LookPick.CODEC);
         PayloadTypeRegistry.playS2C().register(Roster.TYPE, Roster.CODEC);
         PayloadTypeRegistry.playC2S().register(StaffOrder.TYPE, StaffOrder.CODEC);

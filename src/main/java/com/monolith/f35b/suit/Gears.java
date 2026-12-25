@@ -62,7 +62,7 @@ import java.util.WeakHashMap;
 /** Items of the armour and everything it does for its wearer on the server. */
 public final class Gears {
     private static final AttachmentType<Boolean> WINGS = AttachmentRegistry.create(MonolithF35B.id("suit_wings"), b -> b.persistent(Codec.BOOL));
-    public static final int CLOAK = 0, NIGHT_ON = 1, NIGHT_OFF = 2, PULSE = 3, PACK_OPEN = 4, DRESS = 5, ROSTER = 6, HOP = 7, SHOT = 8;
+    public static final int CLOAK = 0, NIGHT_ON = 1, NIGHT_OFF = 2, PULSE = 3, PACK_OPEN = 4, DRESS = 5, ROSTER = 6, HOP = 7, SHOT = 8, HERE = 9;
     /** Which pack hangs on the back; every client in sight is told. */
     public static final AttachmentType<String> PACK = AttachmentRegistry.create(MonolithF35B.id("pack"), b -> b.syncWith(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate.all()));
     public static final List<PackItem> PACKS = new ArrayList<>();
@@ -152,6 +152,7 @@ public final class Gears {
         St s = st(p);
         if (what == NIGHT_ON) { s.night = Gear.vision(p); see(p, s); return; }
         if (what == NIGHT_OFF) { s.night = false; p.removeEffect(MobEffects.NIGHT_VISION); return; }
+        if (what == HERE) { net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new com.monolith.f35b.net.ModNetwork.Heard()); return; }
         if (what == ROSTER) { Staff.roster(p); return; } if (what == HOP) { Exos.hop(p); return; } if (what == SHOT) { Exos.ask(p); return; }
         if (what == DRESS) {                                                                       // in creative the whole kit of the chosen country at once
             if (!p.hasInfiniteMaterials()) return;

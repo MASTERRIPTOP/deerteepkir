@@ -28,10 +28,13 @@ public final class Visor {
     private static float fade;
     private static int here;
     private static boolean asked, call;
+    /** The server lets us in: nothing of ours comes up by itself before that, or it would stand in front of the chat where the password is typed. */
+    private static boolean heard;
 
     public static void init() {
         for (Gear g : Gear.ALL.values()) ArmorRenderer.register(new GearRenderer(g), g.item);
         ClientPlayNetworking.registerGlobalReceiver(ModNetwork.SuitState.TYPE, (p, c) -> cloak = p);
+        ClientPlayNetworking.registerGlobalReceiver(ModNetwork.Heard.TYPE, (p, c) -> heard = true);
         net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((d, c) -> d.register(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("soldier").executes(x -> { call = true; return 1; })));
         ClientPlayNetworking.registerGlobalReceiver(ModNetwork.Roster.TYPE, (r, c) -> { var mc = c.client(); if (mc.screen instanceof RosterScreen s) s.update(r.men()); else if (mc.screen instanceof LookScreen s) mc.setScreen(new RosterScreen(s, r.men())); });
         Dress.init();
@@ -45,10 +48,11 @@ public final class Visor {
 
     private static void tick(Minecraft mc) {
         LocalPlayer p = mc.player;
-        if (p == null || mc.level == null) { mode = OFF; cloak = ModNetwork.SuitState.NONE; here = 0; asked = false; return; }
+        if (p == null || mc.level == null) { mode = OFF; cloak = ModNetwork.SuitState.NONE; here = 0; asked = heard = false; return; }
         PaintScreen.after(p);
         boolean open = call; call = false; while (KeyBinds.LOOK.consumeClick()) open = true;
-        if (++here > 60 && !asked && mc.screen == null) { asked = true; open |= LookScreen.ask && ClientPlayNetworking.canSend(ModNetwork.LookPick.TYPE) && !p.hasAttached(com.monolith.f35b.suit.Look.TYPE); }
+        if (++here == 20 && ClientPlayNetworking.canSend(ModNetwork.SuitAct.TYPE)) send(Gears.HERE);
+        if (here > 60 && heard && !asked && mc.screen == null) { asked = true; open |= LookScreen.ask && ClientPlayNetworking.canSend(ModNetwork.LookPick.TYPE) && !p.hasAttached(com.monolith.f35b.suit.Look.TYPE); }
         if (open && mc.screen == null && !p.isSpectator()) {
             Entity v = p.getVehicle();
             if (v == null || !com.monolith.f35b.suit.Livery.takes(v)) mc.setScreen(new LookScreen()); else if (v.getControllingPassenger() == p) mc.setScreen(new PaintScreen(v)); else p.displayClientMessage(Component.translatable("look.monolith_f35b.driver_only"), true);
