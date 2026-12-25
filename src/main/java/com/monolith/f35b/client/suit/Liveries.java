@@ -66,7 +66,7 @@ public final class Liveries {
         Coat c = now; if (c == null || c.camo.isEmpty() || m == null) return base;
         Skin s = SKINS.computeIfAbsent(base.getPath() + "|" + c.camo, k -> new Skin()); s.used = System.currentTimeMillis();
         String who = c.who + base.getPath(); if (s.id != null) { if (WORN.get(who) != s) { if (WORN.size() > 400) WORN.clear(); WORN.put(who, s); } return s.id; }
-        if (!s.asked && !s.failed) { int most = taken > ROOM / 2 ? LARGEST / 2 : LARGEST; if (fits(most)) { s.asked = true; String camo = c.camo; SHOP.execute(() -> work(s, m, base, camo, most)); } }      // many at once: finer sheets for the first ones only
+        if (!s.asked && !s.failed) { int most = taken > ROOM * 3 / 4 ? LARGEST / 2 : LARGEST; if (fits(most)) { s.asked = true; String camo = c.camo; SHOP.execute(() -> work(s, m, base, camo, most)); } }      // many at once: finer sheets for the first ones only
         Skin old = WORN.get(who); if (old == null || old.id == null) return base; old.used = s.used; return old.id;
     }
     public static boolean busy() { return SKINS.values().stream().anyMatch(s -> s.asked && s.id == null && !s.failed && System.currentTimeMillis() - s.used < 2500); }
@@ -90,7 +90,7 @@ public final class Liveries {
                     px[y * w + x] = a / k / k << 24 | r / k / k << 16 | g / k / k << 8 | b / k / k;
                 }
             }
-            List<float[]> pos = new ArrayList<>(), uv = new ArrayList<>(); List<Float> rims = new ArrayList<>(); for (ObjMesh.Part p : m.parts.values()) if (!Paint.bare(p.name)) { pos.add(p.pos); uv.add(p.uv); rims.add(Paint.rim(p.name, p.pos)); }
+            List<float[]> pos = new ArrayList<>(), uv = new ArrayList<>(); List<Float> rims = new ArrayList<>(); for (ObjMesh.Part p : m.parts.values()) { pos.add(p.pos); uv.add(p.uv); rims.add(Paint.rim(p.name, p.pos)); }
             float[] rim = new float[rims.size()]; for (int i = 0; i < rim.length; i++) rim[i] = rims.get(i);
             int[] done = Paint.coat(px, w, h, pos.toArray(new float[0][]), uv.toArray(new float[0][]), rim, camo);
             NativeImage out = new NativeImage(w, h, false); for (int i = 0; i < done.length; i++) out.setPixel(i % w, i / w, done[i]);
