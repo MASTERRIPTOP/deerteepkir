@@ -251,8 +251,8 @@ public class Autopilot implements ClientModInitializer {
                 if (k.muzzles != null) { int g = bandit(x + 20, -35, -110); waitTicks(20); follow(g, 40); rig("lay", 1); hold(o -> o.keyAttack); follow(g, 8); shot(id + "_7_guns"); follow(g, 40); rig("fire", 1); release(o -> o.keyAttack); gone(g); int now = get(m -> RigClient.rig.belt); say(id + " belt " + belt + " -> " + now); check(now < belt, id + " fires its guns"); }
                 if (k.sam) {
                     cmd("forceload add " + (x - 20) + " -290 " + (x + 20) + " 40"); waitTicks(20); int d = drone(x, -20, -230, x, 400);
-                    srv(l -> { if (l.getEntity(d) instanceof DroneEntity q) { q.ax = x + 0.5; q.az = 2000; } return 0; });      // over the rig and on. Left to itself it turned for the middle of the world, and on a slow machine it was out of sight before the first launch
-                    for (int i = 0; i < 12 && srv(l -> l.getEntity(d) != null); i++) { follow(d, 20); if (i == 3 || i == 6 || i == 9) { hold(KeyBinds.BRAKE); waitTicks(3); release(KeyBinds.BRAKE); shot(id + "_8_missile" + i); } } rig("after", 40);
+                    // eyes on it by the clock of the world: the drone flies off, and on a slow machine it was out of sight before the first launch
+                    for (int i = 0; i < 12 && srv(l -> l.getEntity(d) != null); i++) { followFor(d, 20); if (i == 3 || i == 6 || i == 9) { hold(KeyBinds.BRAKE); waitTicks(3); release(KeyBinds.BRAKE); shot(id + "_8_missile" + i); } } rig("after", 40);
                     boolean down = srv(l -> l.getEntity(d) == null); say(id + " missiles " + was + " -> " + get(m -> RigClient.rig.ammo) + " drone down " + down); check(get(m -> RigClient.rig.ammo) < was, id + " launches"); check(down, id + " hits the drone");
                 }
                 climbOut(id);
@@ -1124,6 +1124,11 @@ public class Autopilot implements ClientModInitializer {
     /** Keeps the eyes on something too far away for the client to know of it. */
     private void track(int id, int ticks) {
         for (int i = 0; i < ticks; i++) { var p = srv(l -> { var e = l.getEntity(id); return e == null ? null : e.position(); }); if (p != null) run(m -> aimAt(m, p)); waitTicks(1); }
+    }
+    /** Eyes on it for so many ticks of the world, however many pictures the machine draws meanwhile. */
+    private void followFor(int id, int ticks) {
+        long end = get(m -> m.level.getGameTime()) + ticks;
+        for (int i = 0; i < ticks * 20 && get(m -> m.level.getGameTime()) < end; i++) { run(m -> { var e = m.level.getEntity(id); if (e != null) aimAt(m, e.position()); }); waitTicks(1); }
     }
     private void follow(int id, int ticks) {
         for (int i = 0; i < ticks; i++) { run(m -> { var e = m.level.getEntity(id); if (e != null) aimAt(m, e.position()); }); waitTicks(1); }

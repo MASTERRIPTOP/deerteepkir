@@ -26,6 +26,8 @@ public class ServerCheck implements ModInitializer {
     private static long size(java.nio.file.Path d, String a, String b) throws java.io.IOException { try { return Files.size(d.resolve(a)); } catch (java.nio.file.InvalidPathException e) { return Files.size(d.resolve(b)); } }
     private static void cmd(MinecraftServer s, String c) { s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), c); }
     private static long at(int day, int h, int m) { return ZonedDateTime.of(2026, 12, day, h, m, 0, 0, ZoneId.of("Europe/Moscow")).toInstant().toEpochMilli(); }
+    /** Time passes for the arena and its world; the rest of the server stands still, it is being tried out and does not wait. */
+    private static void pass(MinecraftServer s, int ticks) { var w = s.getLevel(com.monolith.f35b.war.Arena.WORLD); for (int i = 0; i < ticks; i++) { com.monolith.f35b.war.Arena.testTick(1); if (w != null) w.tick(() -> true); } }
     /** Two men, a fight and no window anywhere. One of them has his plug pulled in the middle of it. */
     private void arena(MinecraftServer s) {
         var l = s.overworld();
@@ -36,17 +38,18 @@ public class ServerCheck implements ModInitializer {
         anna.getInventory().add(new net.minecraft.world.item.ItemStack(diamond, 7)); anna.setItemSlot(chest, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE)); boris.getInventory().add(new net.minecraft.world.item.ItemStack(emerald, 3));
         s.getCommands().performPrefixedCommand(anna.createCommandSourceStack(), "arena"); s.getCommands().performPrefixedCommand(boris.createCommandSourceStack(), "arena");
         check(com.monolith.f35b.war.Arena.waiting(anna) && com.monolith.f35b.war.Arena.waiting(boris), "two men stand in the line");
-        com.monolith.f35b.war.Arena.testTick(15 * 20 + 2);
+        pass(s, 15 * 20 + 2);
         check(com.monolith.f35b.war.Arena.fighting() && com.monolith.f35b.war.Arena.here(anna.level()) && com.monolith.f35b.war.Arena.here(boris.level()), "and are taken to the arena");
-        com.monolith.f35b.war.Arena.testTick(40);
-        check(anna.getVehicle() instanceof com.monolith.f35b.entity.TankEntity && boris.getVehicle() instanceof com.monolith.f35b.entity.TankEntity, "each in a tank: " + anna.getVehicle() + " / " + boris.getVehicle());
+        pass(s, 40);
+        check(anna.getVehicle() instanceof com.monolith.f35b.entity.TankEntity && boris.getVehicle() instanceof com.monolith.f35b.entity.TankEntity, "each in a tank: " + anna.getVehicle() + " / " + boris.getVehicle() + ", she at " + anna.blockPosition() + ", he at " + boris.blockPosition()
+                + ", tanks there " + s.getLevel(com.monolith.f35b.war.Arena.WORLD).getEntitiesOfClass(com.monolith.f35b.entity.TankEntity.class, new net.minecraft.world.phys.AABB(-70, -64, -110, 70, -30, 110)).stream().map(t -> t.blockPosition().toShortString()).toList());
         check(com.monolith.f35b.war.Arena.kept(anna) && com.monolith.f35b.war.Arena.kept(boris) && anna.getInventory().countItem(diamond) == 0 && anna.getItemBySlot(chest).isEmpty() && boris.getInventory().countItem(emerald) == 0, "what they carried is put away on disk");
         Mate.leave(boris);                                                                                   // the plug is pulled, nobody is told
-        s.getCommands().performPrefixedCommand(anna.createCommandSourceStack(), "arena leave"); com.monolith.f35b.war.Arena.testTick(5);
+        s.getCommands().performPrefixedCommand(anna.createCommandSourceStack(), "arena leave"); pass(s, 5);
         check(!com.monolith.f35b.war.Arena.fighting() && !com.monolith.f35b.war.Arena.here(anna.level()) && anna.getInventory().countItem(diamond) == 7 && anna.getItemBySlot(chest).is(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE) && !com.monolith.f35b.war.Arena.kept(anna) && !anna.isPassenger(),
                 "she leaves and is home with all she had: diamonds " + anna.getInventory().countItem(diamond) + " in " + anna.level().dimension().identifier());
         check(com.monolith.f35b.war.Arena.kept(boris), "his things wait for him on disk");
-        var again = Mate.join(l, "Boris", 4.5, y, 0.5, 0); com.monolith.f35b.war.Arena.testTick(45);
+        var again = Mate.join(l, "Boris", 4.5, y, 0.5, 0); pass(s, 45);
         check(again.getInventory().countItem(emerald) == 3 && !com.monolith.f35b.war.Arena.here(again.level()) && !com.monolith.f35b.war.Arena.kept(again) && !again.isPassenger(),
                 "he comes in again and has them, at home and on foot: emeralds " + again.getInventory().countItem(emerald) + " in " + again.level().dimension().identifier() + " riding " + again.getVehicle());
         Mate.leave(again); Mate.leave(anna);
