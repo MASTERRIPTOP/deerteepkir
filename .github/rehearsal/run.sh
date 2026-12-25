@@ -11,7 +11,7 @@ trap 'r=$?; for c in old new; do docker exec $c journalctl -u monolith -o cat --
 echo "== three machines and a network of their own"
 docker build -q -t vps - <<'D'
 FROM ubuntu:24.04
-RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends systemd systemd-sysv dbus openssh-server iproute2 ca-certificates curl >/dev/null && sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin yes/; s/^#\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config && systemctl enable ssh >/dev/null 2>&1 && rm -f /etc/machine-id
+RUN apt-get update -qq && DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends systemd systemd-sysv dbus openssh-server iproute2 ca-certificates curl >/dev/null && sed -i 's/^#\?PermitRootLogin.*/PermitRootLogin yes/; s/^#\?PasswordAuthentication.*/PasswordAuthentication yes/' /etc/ssh/sshd_config && systemctl enable ssh >/dev/null 2>&1 && rm -f /etc/machine-id /usr/sbin/policy-rc.d
 CMD ["/sbin/init"]
 D
 docker network create $N >/dev/null
@@ -40,7 +40,7 @@ vps new newpass --add-host "play.monolith-arsenal.com:$(addr old)"          # En
 OLD=$(addr old); NEW=$(addr new); echo "old $OLD, new $NEW"
 until_ok 20 docker exec headscale headscale users list || { docker logs headscale; bad "headscale"; }
 docker exec headscale headscale users create monolith; K=$(docker exec headscale headscale preauthkeys create --user 1 --reusable --expiration 24h | tail -1); [ -n "$K" ] || bad "no key"
-for c in old site; do on $c "curl -fsSL https://tailscale.com/install.sh | sh >/dev/null 2>&1; tailscale up --login-server http://headscale:8080 --auth-key $K --hostname $c --timeout 60s"; done
+for c in old site; do on $c "curl -fsSL https://tailscale.com/install.sh | sh >/dev/null 2>&1; systemctl enable -q --now tailscaled; sleep 3; tailscale up --login-server http://headscale:8080 --auth-key $K --hostname $c --timeout 60s"; done
 TS=$(on old "tailscale ip -4"); echo "old in the private network: $TS"
 
 echo "== the old server, installed the way its owner did it"
