@@ -45,7 +45,7 @@ TS=$(on old "tailscale ip -4"); echo "old in the private network: $TS"
 
 echo "== the old server, installed the way its owner did it"
 docker cp -q "$PACK" old:/root/ms; docker cp -q "$JAR" old:/root/ms/mods/
-on old "mkdir -p /opt/monolith && printf 'MEMORY_MB=3500\nKEEP=7\nEVERY_HOURS=6\n' > /opt/monolith/monolith.env && bash /root/ms/install.sh --accept-eula --online-mode false" > ev/install.log 2>&1 || { tail -30 ev/install.log; bad "install"; }
+on old "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3 >/dev/null 2>&1; mkdir -p /opt/monolith && printf 'MEMORY_MB=3500\nKEEP=7\nEVERY_HOURS=6\n' > /opt/monolith/monolith.env && bash /root/ms/install.sh --accept-eula --online-mode false" > ev/install.log 2>&1 || { tail -30 ev/install.log; bad "install"; }
 started(){ on "$1" "journalctl -u monolith -o cat --no-pager | grep -c 'Done ('" | grep -qx "$2"; }
 until_ok 200 started old 1 || bad "the old server did not start"
 on old "monolith cmd scoreboard objectives add moved dummy; monolith cmd scoreboard players set mark moved 4242; monolith cmd whitelist add OldFriend; monolith cmd forceload add 0 0; monolith cmd setblock 0 200 0 minecraft:diamond_block; mkdir -p /opt/monolith/config/monolith; echo secret-of-the-owner > /opt/monolith/config/monolith/marker.key; chown -R minecraft:minecraft /opt/monolith/config/monolith; chmod 600 /opt/monolith/config/monolith/marker.key" >/dev/null
