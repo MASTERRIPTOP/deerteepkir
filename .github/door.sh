@@ -5,6 +5,7 @@
 set -e
 T="$GITHUB_RUN_ID-$GITHUB_RUN_ATTEMPT-$1"; D="$RUNNER_TEMP/door"; mkdir -p "$D"
 openssl req -x509 -newkey rsa:3072 -nodes -keyout "$D/key.pem" -out "$D/door-$T.pem" -days 2 -subj "/CN=door-$T" 2>/dev/null
+gh release view ${SHELF:-dev-ultra} >/dev/null 2>&1 || gh release create ${SHELF:-dev-ultra} --prerelease --target "$GITHUB_SHA" --title ${SHELF:-dev-ultra} --notes "Sealed test files." || true
 for i in 1 2 3 4 5; do gh release upload ${SHELF:-dev-ultra} "$D/door-$T.pem" --clobber && break; sleep 10; done
 got=""
 for i in $(seq 1 120); do
