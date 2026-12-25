@@ -30,7 +30,7 @@ jobs:
               useXVFB = false          // one screen for the game, the keyboard and the camera
           }
           G
-          mkdir -p testrun; printf 'version:4671\nlang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:5\nsimulationDistance:5\nmaxFps:30\nguiScale:2\nnarrator:0\n' > testrun/options.txt
+          mkdir -p testrun; printf 'version:4671\nlang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:5\nsimulationDistance:5\nmaxFps:30\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\n' > testrun/options.txt
           (gradle classes --stacktrace > ../warm.log 2>&1; echo "warm: $?" >> ../warm.log) &
       - name: The owner's mods
         run: bash t/door.sh
@@ -42,7 +42,7 @@ jobs:
             read -r url name < <(jq -r '([.[]|select(.version_type=="release")]+.)[0].files|(map(select(.primary))+.)[0]|[.url,.filename]|@tsv' <<<"$j"); curl -fsSL --retry 5 -A "$UA" -o "cargo/pack/mods/$name" "$url"; echo "$m: $name"
           done
           inst=$(curl -fsSL --retry 5 https://meta.fabricmc.net/v2/versions/installer | jq -r '[.[]|select(.stable)][0].version'); curl -fsSL --retry 5 -o cargo/pack/fabric-server-launch.jar "https://meta.fabricmc.net/v2/versions/loader/$MC/$LOADER/$inst/server/jar"
-          curl -fsSLo mod.sh "https://raw.githubusercontent.com/${{ github.repository }}/5057cb5e585ed18a9dbdf613cc87723ff305c4d3/mod.sh"
+          curl -fsSLo mod.sh "https://raw.githubusercontent.com/${{ github.repository }}/99ba1cc3db90f03337163b16954a5ca7b9232463/mod.sh"
           for i in $(seq 1 60); do grep -q '^warm:' warm.log && break; sleep 5; done; tail -3 warm.log
       - name: Everything together
         run: bash t/set.sh

@@ -10,6 +10,8 @@ trap keep EXIT
 x(){ DISPLAY=:77 XAUTHORITY=$XAUTH "$@"; }
 shot(){ x import -window root -quality 85 "ev/$1.jpg" 2>>ev/shot.txt; }
 say_(){ x xdotool search --name "Minecraft" windowfocus 2>>ev/shot.txt; sleep 1; x xdotool key slash; sleep 1; x xdotool type --delay 60 "$1"; sleep 1; shot "typed-$2"; x xdotool key Return; }
+# types a line and presses Enter until the log of the game shows that it went off: a window may be open, Escape shuts it (or opens the pause, and the next try shuts that)
+line(){ local i; for i in 1 2 3 4 5; do x xdotool search --name "Minecraft" windowfocus 2>>ev/shot.txt; x xdotool key Escape; sleep 1.5; x xdotool key t; sleep 1; x xdotool type --delay 50 "$1"; sleep .7; x xdotool key Return; sleep 3; [ "$(client "CHAT.*$1")" -ge 1 ] && return 0; done; return 1; }
 cmd(){ sudo monolith cmd "$@" 2>&1 | tail -3; }
 play(){ rm -rf mod/build/playthere/logs; (cd mod && xvfb-run -n 77 -f $XAUTH -s "-screen 0 1280x720x24" timeout 1500 gradle playThere > ../ev/game-$1.log 2>&1) & P=$!; }
 stopplay(){ pkill -f KnotClient; sleep 3; kill $P 2>/dev/null; pkill Xvfb; wait $P 2>/dev/null; cp mod/build/playthere/logs/latest.log "ev/client-$1.log" 2>/dev/null; cp mod/build/playthere/crash-reports/*.txt ev/ 2>/dev/null; sleep 2; }
@@ -50,15 +52,15 @@ S=$(date '+%F %T'); play 1; until_ok 420 in_ || { shot stuck; tail -40 ev/game-1
 N=$(who); ok "a real game with this pack is on the server"; echo "player $N"; cmd time set day; cmd weather clear; sleep 12; machines "$N"; sleep 14; shot 1-before-password
 [ "$(client 'техника открыта')" = 0 ] && ok "before the password there is no key" || bad "the key came before the password"
 [ "$(client 'техника закрыта')" = 0 ] && ok "and nobody scares him while he types" || bad "it says locked while he types"
-say_ "register secret12 secret12" 1; sleep 12; shot 2-after-password
+[ "$(client 'Ты уже вошёл')" = 0 ]; say_ "register secret12 secret12" 1; sleep 9; shot 2-after-password; j "$S" | grep -iE "secret12" && bad "the password stands in the log"
 [ "$(client 'техника открыта')" -ge 1 ] && ok "the password is right: the key is here" || bad "no key after the password"
-x xdotool key t; sleep 1; x xdotool type --delay 60 "tank u mosta 4242"; sleep 1; x xdotool key Return; sleep 4; shot 2b-chat; grep -q "sendMessage.*tank u mosta 4242" ev/telegram.log && ok "a line of the ordinary chat goes to Telegram" || bad "the chat does not reach Telegram"
+line "tank u mosta 4242"; sleep 3; shot 2b-chat; grep -q "sendMessage.*tank u mosta 4242" ev/telegram.log && ok "a line of the ordinary chat goes to Telegram" || bad "the chat does not reach Telegram"
 [ "$(grep -c 'sendMessage.*tank u mosta 4242' ev/telegram.log)" = 1 ] && ok "and goes there once" || bad "it goes there more than once"; [ "$(client 'CHAT.*tank u mosta 4242')" = 1 ] && ok "in the game it stands once" || bad "in the game it stands $(client 'CHAT.*tank u mosta 4242') times"
-echo "privet iz telegrama 777" > /tmp/tg_say; sleep 5; [ "$(client 'CHAT.*privet iz telegrama 777')" = 1 ] && ok "a line from Telegram stands in the game" || bad "nothing from Telegram in the game"; shot 2c-from-telegram
+echo "privet iz telegrama 777" > /tmp/tg_say; sleep 5; [ "$(client 'CHAT.*privet iz telegrama 777')" = 1 ] && ok "a line from Telegram stands in the game" || bad "nothing from Telegram in the game"; shot 2c-from-telegram; machines "$N"; sleep 8; shot 2d-machines
 cmd op "$N"; cmd gamemode creative "$N"; for c in $(cat t/give.txt); do cmd give "$N" "$c"; done | cut -c1-200 > ev/given.txt; sleep 5; shot 3-items; x xdotool key F5; sleep 6; shot 4-third; x xdotool key F5; x xdotool key F5
 cmd execute as "$N" at @s run tp @s '~' '~14' '~-6' 0 35; sleep 6; shot 5-above; sleep 25; j "$S" | grep -q "$N left the game\|$N lost connection" && bad "the game fell off the server" || ok "after a minute and a half the game is still there"
 sudo monolith cmd tick query 2>&1 | tail -6 | tee ev/tick.txt
-stopplay 1
+cp mod/build/playthere/options.txt ev/options.txt 2>/dev/null; stopplay 1
 grep -E -i 'failed to read mesh|\] cabin |paint .*:|mixin apply|InvalidMixin|NoSuchMethod|NoClassDef|locked monolith' ev/client-1.log | cut -c1-240 | sort | uniq -c | sort -rn | head -40 > ev/client-errors.txt; [ -s ev/client-errors.txt ] && { bad "errors in the game: $(wc -l < ev/client-errors.txt)"; head -5 ev/client-errors.txt; } || ok "no model, cabin or paint failed"
 
 echo "== the same pack on a server that is not the owner's"
