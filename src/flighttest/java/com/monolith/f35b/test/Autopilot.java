@@ -131,6 +131,7 @@ public class Autopilot implements ClientModInitializer {
                     case "factory" -> factory();
                     case "walk" -> walk();
                     case "doors" -> doors();
+                    case "gun" -> gun();
                     case "nato" -> nato();
                     case "iskander" -> iskander();
                     case "oil" -> oil();
@@ -1608,8 +1609,8 @@ public class Autopilot implements ClientModInitializer {
         cmd("time set midnight"); cmd("tp @a 12604.5 -60 4.5 90 0"); waitTicks(8); enter("liutyi");
         hold(o -> o.keyAttack); waitTicks(3); release(o -> o.keyAttack); uav("night", 50); tap(KeyBinds.LIMITER);
         look(12600.5, -58.5, -220.5); waitTicks(3); shot("ars_6_thermal");
-        for (int i = 0; i < 2; i++) { look(12600.5, -58.5, -220.5); waitTicks(1); look(12600.5, -58.5, -220.5); tap(KeyBinds.AFTERBURNER); waitTicks(7); if (i == 0) shot("ars_7_missile"); }
-        run(m -> m.player.setXRot(-25)); waitTicks(20); say("missiles left " + get(m -> DroneClient.drone == null ? -1 : DroneClient.drone.arms) + " tank " + get(m -> m.level.getEntitiesOfClass(TankEntity.class, m.player.getBoundingBox().inflate(300)).stream().map(t -> String.format(Locale.ROOT, "%.2f", t.damage)).toList()) + " cows " + get(m -> m.level.getEntitiesOfClass(net.minecraft.world.entity.animal.cow.Cow.class, m.player.getBoundingBox().inflate(300)).size()));
+        for (int i = 0; i < 2; i++) { look(12600.5, -58.5, -220.5); waitTicks(1); look(12600.5, -58.5, -220.5); tap(KeyBinds.AFTERBURNER); uav("shot " + i, 4); uav("shot " + i, 3); if (i == 0) shot("ars_7_missile"); }
+        run(m -> m.player.setXRot(-25)); for (int i = 0; i < 5; i++) uav("pull up", 4); say("missiles left " + get(m -> DroneClient.drone == null ? -1 : DroneClient.drone.arms) + " tank " + get(m -> m.level.getEntitiesOfClass(TankEntity.class, m.player.getBoundingBox().inflate(300)).stream().map(t -> String.format(Locale.ROOT, "%.2f", t.damage)).toList()) + " cows " + get(m -> m.level.getEntitiesOfClass(net.minecraft.world.entity.animal.cow.Cow.class, m.player.getBoundingBox().inflate(300)).size()));
         tap(KeyBinds.COAX); waitTicks(4); shot("ars_8_flares"); say("flares left " + get(m -> DroneClient.drone == null ? -1 : DroneClient.drone.flares));
         double h0 = get(m -> DroneClient.drone.getY()); run(m -> m.player.setXRot(0)); hold(KeyBinds.UP); waitTicks(30); release(KeyBinds.UP); say("space climbed " + String.format(Locale.ROOT, "%.0f", get(m -> DroneClient.drone.getY()) - h0));
         hold(o -> o.keyShift); waitTicks(16); release(o -> o.keyShift); cmd("time set noon"); view(CameraType.FIRST_PERSON);
@@ -2344,6 +2345,62 @@ public class Autopilot implements ClientModInitializer {
     private String text(int id) { return get(m -> { var a = com.monolith.f35b.client.HullClient.aim; return "offer " + com.monolith.f35b.client.HullClient.act + (a == null ? "" : " " + a.group().name + " " + p3(a.at())) + " hit " + (m.hitResult == null ? null : m.hitResult.getType()); }); }
     private void inside(int id, V3 at) { run(m -> { var e = m.level.getEntity(id); V3 p = ((com.monolith.f35b.entity.Heavy) e).rigid().q.rot(at); m.player.setPos(e.getX() + p.x, e.getY() + p.y, e.getZ() + p.z); m.player.setOldPosAndRot(); m.player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); }); }
     private void getOut() { for (int i = 0; i < 3 && get(m -> m.player.isPassenger()); i++) { hold(o -> o.keyShift); waitTicks(20); release(o -> o.keyShift); waitTicks(15); } check(!get(m -> m.player.isPassenger()) && !get(m -> com.monolith.f35b.entity.Matter.stuck(m.player)), "out of the seat and not inside anything"); }
+    private int drumNow() { return get(m -> com.monolith.f35b.item.BulldogItem.drum(m.player.getMainHandItem())); }
+    private int inDrum() { return com.monolith.f35b.item.BulldogItem.loaded(drumNow()); }
+    private int pocket(String id) { return get(m -> { int n = 0; var inv = m.player.getInventory(); for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(MonolithF35B.id(id)))) n += inv.getItem(i).getCount(); return n; }); }
+    private int flying40() { return get(m -> m.level.getEntitiesOfClass(com.monolith.f35b.entity.GrenadeEntity.class, m.player.getBoundingBox().inflate(400)).size()); }
+    private long alive(Class<? extends net.minecraft.world.entity.Entity> c, double r) { return get(m -> (long) m.level.getEntitiesOfClass(c, m.player.getBoundingBox().inflate(r), net.minecraft.world.entity.Entity::isAlive).size()); }
+    /** One grenade away: the trigger, then until it has come down. Says how far it flew. */
+    private double lob(String what, float pitch) {
+        face(180, pitch); waitTicks(3); double said = get(m -> com.monolith.f35b.client.GunClient.far); int before = get(m -> com.monolith.f35b.client.GunClient.shots());
+        var from = get(m -> m.player.position());
+        press(o -> o.keyAttack); waitTicks(2); var last = new net.minecraft.world.phys.Vec3[]{from};
+        for (int i = 0; i < 260 && (i < 3 || flying40() > 0); i++) { var g = get(m -> m.level.getEntitiesOfClass(com.monolith.f35b.entity.GrenadeEntity.class, m.player.getBoundingBox().inflate(500)).stream().findFirst().map(e -> e.position()).orElse(null)); if (g != null) last[0] = g; waitTicks(1); }
+        double far = last[0].distanceTo(from);
+        say(String.format(Locale.ROOT, "lob %s pitch %.0f: sight said %.0f m, flew %.0f m, shots %d -> %d, in the cylinder %d", what, pitch, said, far, before, get(m -> com.monolith.f35b.client.GunClient.shots()), inDrum()));
+        return far;
+    }
+    /** The Bulldog: loading by the chamber, the kinds of grenade, where they fall, what they do, and that one too close does not go off. */
+    private void gun() {
+        calm(); view(CameraType.FIRST_PERSON); final double X = 47000.5; cmd("gamemode survival @a"); cmd("clear @a"); cmd("tp @a 47000.5 -60 0.5 180 0"); waitTicks(140); sweep();
+        each("gun loading", () -> {
+            cmd("item replace entity @a weapon.mainhand with monolith_f35b:bulldog"); cmd("give @a monolith_f35b:vog25 10"); cmd("give @a monolith_f35b:vog25p 4"); cmd("give @a monolith_f35b:vg40tb 4"); cmd("give @a monolith_f35b:gdm40 3"); waitTicks(10);
+            face(180, 0); waitTicks(5); shot("gun_1_hip"); check(inDrum() == 0, "comes empty");
+            press(o -> o.keyAttack); waitTicks(8); check(get(m -> com.monolith.f35b.client.GunClient.shots()) == 0 && flying40() == 0, "an empty cylinder only clicks");
+            tap(KeyBinds.AFTERBURNER); waitTicks(22); shot("gun_2_loading"); say("loading: in the cylinder " + inDrum() + " drum " + Integer.toOctalString(drumNow()));
+            for (int i = 0; i < 90 && get(m -> com.monolith.f35b.client.GunClient.loading()); i++) waitTicks(1); waitTicks(10);
+            check(inDrum() == 6 && pocket("vog25") == 4, "six fragmentation grenades went in one by one: " + inDrum() + ", left in the pockets " + pocket("vog25"));
+            hold(o -> o.keyUse); waitTicks(10); face(180, -12); waitTicks(4); shot("gun_3_aim"); say("at the shoulder: falls at " + get(m -> com.monolith.f35b.client.GunClient.far)); release(o -> o.keyUse); waitTicks(6);
+        });
+        each("gun fire", () -> {
+            for (int i = 0; i < 5; i++) cmd("summon cow 47000.5 -60 " + (-58 - i * 2) + " {NoAI:1b}"); for (int i = 0; i < 4; i++) cmd("summon zombie " + (46996 + i * 3) + " -60 -62 {NoAI:1b,PersistenceRequired:1b}"); waitTicks(10);
+            long cows = alive(net.minecraft.world.entity.animal.cow.Cow.class, 120);
+            float best = 0; double miss = 1e9;                                        // the barrel goes up until the mark of the sight lies on the cows
+            for (float pt = 2; pt > -12; pt -= 0.5f) { face(180, pt); waitTicks(2); double f = get(m -> com.monolith.f35b.client.GunClient.far); if (f > 1 && Math.abs(f - 62) < miss) { miss = Math.abs(f - 62); best = pt; } }
+            say("for 62 m the sight wants the barrel at " + best + " (off by " + String.format(Locale.ROOT, "%.1f", miss) + " m)"); check(miss < 6, "the sight can be laid on sixty metres");
+            face(180, best); waitTicks(4); press(o -> o.keyAttack); waitTicks(2); shot("gun_4_shot"); for (int i = 0; i < 80 && flying40() > 0; i++) waitTicks(1); waitTicks(3); shot("gun_5_burst"); waitTicks(20);
+            long left = alive(net.minecraft.world.entity.animal.cow.Cow.class, 120); check(left < cows, "splinters among the cows sixty metres off: " + cows + " -> " + left);
+            double a = lob("flat", -3), b = lob("high", -25), c = lob("steep", -45);
+            check(a > 20 && b > a + 60 && c > b, "the higher the barrel the farther it goes: " + (int) a + " / " + (int) b + " / " + (int) c + " m"); check(inDrum() == 2, "two left of six: " + inDrum());
+            // too close: the fuse is not armed, the grenade drops out as it is
+            cmd("fill 46998 -60 -6 47003 -56 -6 minecraft:stone"); waitTicks(5); float hp = health(); face(180, -4); waitTicks(3); press(o -> o.keyAttack); waitTicks(30);
+            check(health() >= hp - 0.01f && alive(net.minecraft.world.entity.item.ItemEntity.class, 12) > 0, "six metres from a wall it does not go off and lies there to be picked up: health " + hp + " -> " + health()); shot("gun_6_dud");
+            cmd("fill 46998 -60 -6 47003 -56 -6 minecraft:air"); cmd("kill @e[type=item]");
+        });
+        each("gun kinds", () -> {
+            tap(KeyBinds.AFTERBURNER); waitTicks(4); run(m -> m.player.setShiftKeyDown(false));
+            // empty it, then one of each kind
+            hold(o -> o.keyShift); waitTicks(3); tap(KeyBinds.AFTERBURNER); waitTicks(4); release(o -> o.keyShift); waitTicks(14); check(inDrum() == 0, "emptied back into the pockets: " + inDrum() + " vog25 " + pocket("vog25"));
+            for (int k = 0; k < 3; k++) { tap(KeyBinds.VTOL); waitTicks(3); tap(KeyBinds.AFTERBURNER); for (int i = 0; i < 30 && inDrum() <= k; i++) waitTicks(1); press(o -> o.keyAttack); waitTicks(12); }
+            say("one of each: drum " + Integer.toOctalString(drumNow()) + " jumping " + pocket("vog25p") + " thermobaric " + pocket("vg40tb") + " smoke " + pocket("gdm40")); check(inDrum() == 3, "three kinds in the cylinder: " + Integer.toOctalString(drumNow()));
+            for (int i = 0; i < 4; i++) cmd("summon zombie " + (46996 + i * 3) + " -60 -48 {NoAI:1b,PersistenceRequired:1b}"); waitTicks(5);
+            String[] names = {"jump", "thermo", "smoke"};
+            for (int k = 0; k < 3; k++) { face(180, -5); waitTicks(4); press(o -> o.keyAttack); for (int i = 0; i < 80 && (i < 3 || flying40() > 0); i++) waitTicks(1); waitTicks(k == 2 ? 70 : 4); shot("gun_7_" + names[k]); waitTicks(16); }
+            check(inDrum() == 0, "all three fired");
+            view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("gun_8_third"); view(CameraType.THIRD_PERSON_FRONT); hold(o -> o.keyUse); waitTicks(8); shot("gun_9_front"); release(o -> o.keyUse); view(CameraType.FIRST_PERSON);
+        });
+        sweep(); cmd("clear @a"); say("gun done");
+    }
     private int placeNow() { return get(m -> m.player.getVehicle() == null ? -1 : com.monolith.f35b.client.Entry.seatOf(m.player.getVehicle(), m.player)); }
     private V3 placeAt(int id, int seat) { return get(m -> com.monolith.f35b.entity.Doors.place((com.monolith.f35b.entity.Heavy) m.level.getEntity(id), seat)); }
     private int wants() { return get(m -> com.monolith.f35b.client.HullClient.act == null ? -9 : com.monolith.f35b.client.HullClient.act.seat()); }
@@ -2368,21 +2425,21 @@ public class Autopilot implements ClientModInitializer {
                 at(a.x + side * 2.5, a.y - 1.45, a.z + 0.35, a.x, a.y, a.z); waitTicks(6);
                 check(offer() == com.monolith.f35b.entity.Doors.SEAT && wants() == 0, key + ": the first place under the eye, offered " + wants() + " of " + n + " " + text(v));
                 if (big) shot("door_" + key + "_1_marks");
-                press(o -> o.keyUse); aboard(45); waitTicks(3);
+                press(o -> o.keyUse); waitTicks(9); shot("door_" + key + "_1b_open"); aboard(40); waitTicks(3);
                 say(key + " on the way in: kind " + get(m -> com.monolith.f35b.client.Entry.kind()) + " done " + get(m -> com.monolith.f35b.client.Entry.done(0)));
-                shot("door_" + key + "_2_in"); waitTicks(28);
+                shot("door_" + key + "_2_in"); face(side < 0 ? 96 : 264, 14); waitTicks(4); shot("door_" + key + "_2b_door"); waitTicks(24);
                 check(placeNow() == 0, key + ": sits in the first place, is in " + placeNow());
                 if (big) { face(180, 8); waitTicks(4); shot("door_" + key + "_3_seat"); }
                 if (n > 1 && other != 0) {
                     hold(KeyBinds.SEAT); waitTicks(2); tap(mc.options.keyHotbarSlots[other]); waitTicks(2); if (big) shot("door_" + key + "_4_over"); release(KeyBinds.SEAT); waitTicks(18);
                     check(placeNow() == other, key + ": moved straight to place " + (other + 1) + ", is in " + placeNow());
                 }
-                getOut(); V3 q = placeAt(v, other); double s2 = q.x - c.x > 0.2 ? 1 : -1;
-                at(q.x + s2 * 2.7, q.y - 1.2, q.z - 2.0, q.x + s2 * 0.6, q.y - 0.35, q.z - 0.2); shot("door_" + key + "_5_out"); waitTicks(40);
+                V3 q = placeAt(v, other); double s2 = q.x - c.x > 0.2 ? 1 : -1;
+                cmd("ride @a dismount"); waitTicks(2); at(q.x + s2 * 2.9, q.y - 1.25, q.z - 2.3, q.x + s2 * 0.7, q.y - 0.45, q.z - 0.1); shot("door_" + key + "_5_out"); waitTicks(40);
                 if (n > 1 && other != 0) {
                     at(q.x + s2 * 2.5, q.y - 1.45, q.z + 0.35, q.x, q.y, q.z); waitTicks(6);
                     check(offer() == com.monolith.f35b.entity.Doors.SEAT && wants() == other, key + ": place " + (other + 1) + " under the eye from its own side, offered " + wants() + " " + text(v));
-                    press(o -> o.keyUse); aboard(45); waitTicks(4); shot("door_" + key + "_6_right"); waitTicks(26);
+                    press(o -> o.keyUse); waitTicks(9); shot("door_" + key + "_6_right"); aboard(40); waitTicks(26);
                     check(placeNow() == other, key + ": sits in place " + (other + 1) + ", is in " + placeNow());
                     if (big) { face(180, 8); waitTicks(4); shot("door_" + key + "_7_mate"); }
                 }
@@ -2416,7 +2473,7 @@ public class Autopilot implements ClientModInitializer {
         each("walk seats", () -> {                                                             // a passenger leaves his seat in the air and takes it again
             sweep(); cmd("gamemode creative @a"); int j = put("il76", 80000.5, 160, -300, NORTH, new V3(0, 0, -120)); server(l -> { var pl = l.players().get(0); pl.teleportTo(80000.5, 160, -300); return 0; }); waitTicks(4);
             server(l -> { var z = net.minecraft.world.entity.EntityType.VILLAGER.create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND); var e = l.getEntity(j); z.setPos(e.position()); l.addFreshEntity(z); boolean k = z.startRiding(e, true, true); l.players().get(0).startRiding(e); say("riders " + k + " " + e.getPassengers()); return 0; }); waitTicks(20); cmd("gamemode survival @a");
-            say("second seat " + p3(me(j)) + " " + get(m -> m.player.isPassenger())); srv(l -> { l.players().get(0).stopRiding(); return 0; }); waitTicks(8); V3 a = me(j); check(!get(m -> m.player.isPassenger()) && Math.abs(a.y + 2.26) < 0.4 && a.z > -13, "from the seat into the hold in flight " + p3(a)); shot("walk_8b_left");
+            say("second seat " + p3(me(j)) + " " + get(m -> m.player.isPassenger())); srv(l -> { l.players().get(0).stopRiding(); return 0; }); for (int i = 0; i < 6; i++) { waitTicks(2); say("left the seat +" + (i * 2 + 2) + " " + p3(me(j)) + " ground " + get(m -> m.player.onGround()) + " fly " + get(m -> m.player.getAbilities().flying) + " v " + get(m -> m.player.getDeltaMovement())); } V3 a = me(j); check(!get(m -> m.player.isPassenger()) && Math.abs(a.y + 2.26) < 0.4 && a.z > -13, "from the seat into the hold in flight " + p3(a)); shot("walk_8b_left");
             face(180, 0); waitTicks(4); say("looks forward " + text(j)); press(o -> o.keyUse); waitTicks(12); check(get(m -> m.player.isPassenger()), "and back into the seat");
             sweep();
         });

@@ -20,6 +20,10 @@ public final class HullClient {
     /** What the crosshair rests on within reach, or null. */
     public static Matter.Hit aim;
     public static Doors.Act act;
+    /** A place the eye rests on where the hand finds no hull: through a window, over the edge of a hatch. */
+    public static Doors.Soft soft;
+    /** The machine the hint on the screen is about. */
+    private static com.monolith.f35b.entity.Heavy about() { return aim != null ? aim.h() : soft != null ? soft.h() : null; }
     /** The places of the machine under the crosshair: where their heads are, and whether a player can have them. */
     private static Vec3[] spots;
     private static boolean[] open;
@@ -32,7 +36,7 @@ public final class HullClient {
             var mc = Minecraft.getInstance();
             if (act == null || mc.player == null || mc.screen != null || mc.options.hideGui) return;
             Component c = switch (act.what()) {
-                case Doors.SEAT -> act.seat() >= 0 && spots != null ? t("seat_as", mc.options.keyUse.getTranslatedKeyMessage(), Component.translatable("hud.monolith_f35b.seat." + Doors.placeName(aim.h(), act.seat()))) : t("seat", mc.options.keyUse.getTranslatedKeyMessage());
+                case Doors.SEAT -> act.seat() >= 0 && spots != null ? t("seat_as", mc.options.keyUse.getTranslatedKeyMessage(), Component.translatable("hud.monolith_f35b.seat." + Doors.placeName(about(), act.seat()))) : t("seat", mc.options.keyUse.getTranslatedKeyMessage());
                 case Doors.FULL -> t("full");
                 case Doors.FAR -> t("far", act.n());
                 case Doors.RAMP -> t(act.n() == 0 ? "ramp_open" : "ramp_close", mc.options.keyUse.getTranslatedKeyMessage());
@@ -43,11 +47,22 @@ public final class HullClient {
             if (act.what() == Doors.SEAT && spots != null) marks(g, mc, dt.getGameTimeDeltaPartialTick(false));
             int x = g.guiWidth() / 2, y = g.guiHeight() / 2 + 12;
             text(g, x - mc.font.width(c) / 2, y, c, act.what() == Doors.FAR || act.what() == Doors.FULL ? AMBER : 0xFFFFFFFF);
-            Component n = aim == null ? null : aim.h().self().getName();
+            Component n = about() == null ? null : about().self().getName();
             if (n != null) text(g, x - mc.font.width(n) / 2, y + 11, n, DIM);
         });
     }
     private static Component t(String k, Object... a) { return Component.translatable("hud.monolith_f35b.hull_" + k, a); }
+    /** Where a point of the world is on the screen, or null if it is behind the eye or off the glass. */
+    static int[] screen(Minecraft mc, Vec3 at, float pt) {
+        var cam = mc.gameRenderer.getMainCamera();
+        Vec3 d = at.subtract(cam.position());
+        var v = new org.joml.Vector3f((float) d.x, (float) d.y, (float) d.z).rotate(new org.joml.Quaternionf(cam.rotation()).conjugate());
+        if (v.z > -0.12f) return null;
+        int w = mc.getWindow().getGuiScaledWidth(), h = mc.getWindow().getGuiScaledHeight();
+        double k = h / 2.0 / Math.tan(Math.toRadians(mc.options.fov().get() * Sight.at(pt)) / 2) / -v.z;
+        int x = (int) Math.round(w / 2.0 + v.x * k), y = (int) Math.round(h / 2.0 - v.y * k);
+        return x < 4 || y < 4 || x > w - 4 || y > h - 4 ? null : new int[]{x, y};
+    }
     /** A mark on every place of the machine: the one the hand would take is lit, a taken one is crossed out. */
     private static void marks(net.minecraft.client.gui.GuiGraphics g, Minecraft mc, float pt) {
         var cam = mc.gameRenderer.getMainCamera();
@@ -74,7 +89,7 @@ public final class HullClient {
 
     private static void tick(Minecraft mc) {
         if (wait > 0) wait--;
-        aim = null; act = null; spots = null;
+        aim = null; act = null; spots = null; soft = null;
         Matter.climbing = false;
         var p = mc.player;
         if (p != null) {
@@ -97,10 +112,15 @@ public final class HullClient {
             double d = h.where().distanceTo(eye);
             boolean behind = mc.hitResult != null && mc.hitResult.getType() != HitResult.Type.MISS && !(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult r && r.getEntity() == h.h().self()) && mc.hitResult.getLocation().distanceTo(eye) < d - 0.05;
             if (!behind) { Doors.Act a = Doors.ask(h, p); if (a.what() != Doors.NONE) { aim = h; act = a; } }
-            int n = act != null && act.what() == Doors.SEAT ? Doors.places(h.h()) : 0;
-            if (n > 1) {
-                spots = new Vec3[n]; open = new boolean[n];
-                for (int i = 0; i < n; i++) { var q = Doors.place(h.h(), i); spots[i] = q == null || q.sub(new com.monolith.f35b.physics.V3(eye.x, eye.y, eye.z)).len() > 12 ? null : new Vec3(q.x, q.y, q.z); open[i] = Doors.vacant(h.h(), i); }
+            if (act != null && act.what() == Doors.SEAT) places(h.h(), eye);
+        }
+        if (aim == null) {
+            Doors.Soft s = Doors.soft(mc.level, p, eye, p.getLookAngle());
+            var q = s == null ? null : Doors.place(s.h(), s.seat());
+            if (q != null) {
+                double far = new Vec3(q.x, q.y, q.z).distanceTo(eye);
+                boolean wall = mc.hitResult != null && mc.hitResult.getType() == HitResult.Type.BLOCK && mc.hitResult.getLocation().distanceTo(eye) < far - 0.3;
+                if (!wall) { soft = s; act = new Doors.Act(Doors.SEAT, 0, s.seat()); places(s.h(), eye); }
             }
         }
         // up the side: forward against the hull with the jump key held
@@ -115,11 +135,26 @@ public final class HullClient {
         }
         last = p.getDeltaMovement().y;
     }
+    private static void places(com.monolith.f35b.entity.Heavy hv, Vec3 eye) {
+        int n = Doors.places(hv);
+        if (n < 2) return;
+        spots = new Vec3[n]; open = new boolean[n];
+        for (int i = 0; i < n; i++) { var q = Doors.place(hv, i); spots[i] = q == null || q.sub(new com.monolith.f35b.physics.V3(eye.x, eye.y, eye.z)).len() > 12 ? null : new Vec3(q.x, q.y, q.z); open[i] = Doors.vacant(hv, i); }
+    }
     private static double last;
 
     /** The use key. True if it was about a machine, and the game need not look any further. */
     public static boolean use() {
         var mc = Minecraft.getInstance();
+        if (aim == null && soft != null && act != null && mc.player != null && !mc.player.isPassenger() && !soft.h().self().isRemoved()) {
+            if (wait > 0) return true;
+            wait = 6;
+            Vec3 l = mc.player.getLookAngle(); var q = Doors.place(soft.h(), soft.seat());
+            ClientPlayNetworking.send(new ModNetwork.SeatUse(soft.h().self().getId(), soft.seat(), (float) l.x, (float) l.y, (float) l.z));
+            if (q != null) Entry.touched(new Vec3(q.x, q.y, q.z).lerp(mc.player.getEyePosition(), 0.45));
+            mc.player.swing(InteractionHand.MAIN_HAND);
+            return true;
+        }
         if (aim == null || act == null || mc.player == null || mc.player.isPassenger() || aim.h().self().isRemoved()) return false;
         if (wait > 0) return true;
         wait = 6;

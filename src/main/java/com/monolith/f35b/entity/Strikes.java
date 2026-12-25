@@ -129,6 +129,11 @@ public final class Strikes {
         l.getChunkSource().addTicketWithRadius(TicketType.PORTAL, new ChunkPos(BlockPos.containing(x, 0, z)), 5);
     }
 
+    /** A narrow strip that keeps ticking under something small that flies out of the country where things happen. */
+    static void ticket(ServerLevel l, double x, double z, int radius) {
+        l.getChunkSource().addTicketWithRadius(TicketType.PORTAL, new ChunkPos(BlockPos.containing(x, 0, z)), radius);
+    }
+
     private static void tick() {
         for (int i = LIST.size() - 1; i >= 0; i--) {
             Strike s = LIST.get(i);
@@ -224,6 +229,33 @@ public final class Strikes {
             else if (e instanceof HeliEntity t) t.damage += k * 1.3; else if (e instanceof AircraftEntity t) t.st.damage += k * 1.3; else if (e instanceof RigEntity t) t.damage += k * (t.spec == com.monolith.f35b.physics.Rig.TOS ? 0.8 : 1.2);
             else if (e.getVehicle() == null) e.hurtServer(l, l.damageSources().explosion(vehicle, gunner), (float) (k * (heavy ? 70 : kind == 3 ? 60 : 34)));
             if (kind == 3 && e.getVehicle() == null && k > 0.1) e.igniteForSeconds(6);
+        }
+    }
+
+    /**
+     * A 40 mm grenade: splinters for men and thin skins, nothing a tank would notice, and no holes in the ground.
+     * The jumping one bursts over the heads of those behind cover, the thermobaric one burns, the smoke one hides.
+     */
+    public static void grenade(ServerLevel l, Vec3 at, int kind, Entity gunner) {
+        for (var p : l.players()) if (p.distanceToSqr(at) < 320 * 320) ServerPlayNetworking.send(p, new ModNetwork.Blast(at.x, at.y, at.z, 9 + kind));
+        if (kind == GrenadeEntity.SMOKE) { Smoke.put(l, at.add(0, 1.6, 0), 6.5, 20 * 28); return; }
+        boolean thermo = kind == GrenadeEntity.THERMO, jump = kind == GrenadeEntity.JUMP;
+        l.explode(gunner, at.x, at.y + 0.2, at.z, thermo ? 2.7f : 1.8f, thermo, Level.ExplosionInteraction.NONE);
+        double reach = thermo ? 6 : jump ? 9.5 : 7.5;
+        var src = l.damageSources().explosion(null, gunner);
+        for (Entity e : l.getEntities((Entity) null, new net.minecraft.world.phys.AABB(at, at).inflate(reach))) {
+            double k = 1 - Math.sqrt(e.distanceToSqr(at)) / reach;
+            if (k <= 0) continue;
+            if (e instanceof PickupEntity t) t.blast(k * (thermo ? 0.55 : 0.35)); else if (e instanceof TankEntity t) t.damage += k * 0.04 / (t.spec().blast * t.cover()); else if (e instanceof TruckEntity t) t.damage += k * 0.30;
+            else if (e instanceof HeliEntity t) t.damage += k * 0.45; else if (e instanceof AircraftEntity t) t.st.damage += k * 0.35; else if (e instanceof RigEntity t) t.damage += k * 0.25;
+            else if (e.getVehicle() == null && (e instanceof net.minecraft.world.entity.LivingEntity || e instanceof DroneEntity)) {
+                Vec3 mid = e.position().add(0, e.getBbHeight() * 0.6, 0);
+                boolean open = l.clip(new net.minecraft.world.level.ClipContext(at.add(0, 0.3, 0), mid, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, e)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+                if (!open && !thermo) continue;                                   // a wall stops splinters, not the pressure of the thermobaric one
+                e.invulnerableTime = 0;
+                e.hurtServer(l, src, (float) (k * (thermo ? open ? 26 : 12 : jump ? 20 : 22)));
+                if (thermo && k > 0.3) e.igniteForSeconds(5);
+            }
         }
     }
 

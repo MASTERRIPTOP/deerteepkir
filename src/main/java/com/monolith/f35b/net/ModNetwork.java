@@ -295,6 +295,12 @@ public final class ModNetwork {
         public static final StreamCodec<RegistryFriendlyByteBuf, PlantAsk> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.id); b.writeByte(p.what); }, b -> new PlantAsk(b.readVarInt(), b.readByte()));
         @Override public Type<PlantAsk> type() { return TYPE; }
     }
+    /** A place taken by looking at it where the hand finds no hull. */
+    public record SeatUse(int entity, int seat, float x, float y, float z) implements CustomPacketPayload {
+        public static final Type<SeatUse> TYPE = new Type<>(MonolithF35B.id("seat_use"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, SeatUse> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.entity); b.writeVarInt(p.seat); b.writeFloat(p.x); b.writeFloat(p.y); b.writeFloat(p.z); }, b -> new SeatUse(b.readVarInt(), b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
     public record HullUse(int entity, float x, float y, float z) implements CustomPacketPayload {
         public static final Type<HullUse> TYPE = new Type<>(MonolithF35B.id("hull_use"));
         public static final StreamCodec<RegistryFriendlyByteBuf, HullUse> CODEC = StreamCodec.of(
@@ -466,6 +472,12 @@ public final class ModNetwork {
     }
 
     /** Trigger of a shoulder-launched missile: the locked target, or -1 and a point. */
+    /** The grenade launcher in the hand: 0 the trigger, 1 to 4 a grenade of that kind into the cylinder, 9 of any kind, -1 everything out again. */
+    public record Gun(int what) implements CustomPacketPayload {
+        public static final Type<Gun> TYPE = new Type<>(MonolithF35B.id("gun"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Gun> CODEC = StreamCodec.of((b, p) -> b.writeInt(p.what), b -> new Gun(b.readInt()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
     public record ArmsFire(int target, double x, double y, double z) implements CustomPacketPayload {
         public static final Type<ArmsFire> TYPE = new Type<>(MonolithF35B.id("arms_fire"));
         public static final StreamCodec<RegistryFriendlyByteBuf, ArmsFire> CODEC = StreamCodec.of(
@@ -538,6 +550,8 @@ public final class ModNetwork {
             if (ctx.player().getVehicle() instanceof com.monolith.f35b.entity.Heavy h && h.self().getId() == p.id() && h.solid().rope() != null) h.solid().rope().let(true);
         });
         PayloadTypeRegistry.playC2S().register(ArmsFire.TYPE, ArmsFire.CODEC);
+        PayloadTypeRegistry.playC2S().register(Gun.TYPE, Gun.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(Gun.TYPE, (p, ctx) -> { if (p.what() == 0) com.monolith.f35b.item.BulldogItem.fire(ctx.player()); else com.monolith.f35b.item.BulldogItem.load(ctx.player(), p.what() == 9 ? 0 : p.what()); });
         PayloadTypeRegistry.playC2S().register(GarrisonOrder.TYPE, GarrisonOrder.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(ArmsFire.TYPE, (p, ctx) -> com.monolith.f35b.item.LauncherItem.fire(ctx.player(), p.target(), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z())));
         ServerPlayNetworking.registerGlobalReceiver(GarrisonOrder.TYPE, (p, ctx) -> {
@@ -557,6 +571,8 @@ public final class ModNetwork {
         PayloadTypeRegistry.playS2C().register(AutoPlan.TYPE, AutoPlan.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(AutoPlan.TYPE, (p, ctx) -> { if (ctx.player().level().getEntity(p.id()) instanceof AircraftEntity jet && jet.getControllingPassenger() == ctx.player()) jet.plan(p); });
         PayloadTypeRegistry.playC2S().register(HullUse.TYPE, HullUse.CODEC);
+        PayloadTypeRegistry.playC2S().register(SeatUse.TYPE, SeatUse.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(SeatUse.TYPE, (p, ctx) -> com.monolith.f35b.entity.Doors.take(ctx.player(), p.entity(), p.seat(), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z())));
         ServerPlayNetworking.registerGlobalReceiver(HullUse.TYPE, (p, ctx) -> com.monolith.f35b.entity.Doors.use(ctx.player(), p.entity(), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z())));
         PayloadTypeRegistry.playC2S().register(FactoryAsk.TYPE, FactoryAsk.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(FactoryAsk.TYPE, (p, ctx) -> com.monolith.f35b.entity.FactoryEntity.ask(ctx.player(), p.entity(), p.what(), p.id(), p.n()));

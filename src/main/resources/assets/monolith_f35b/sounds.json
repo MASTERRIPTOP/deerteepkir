@@ -382,5 +382,17 @@
         "attenuation_distance": 36
       }
     ]
+  },
+  "bulldog_shot": {
+    "subtitle": "subtitles.monolith_f35b.bulldog_shot",
+    "sounds": [
+      "monolith_f35b:bulldog_shot"
+    ]
+  },
+  "bulldog_load": {
+    "subtitle": "subtitles.monolith_f35b.bulldog_load",
+    "sounds": [
+      "monolith_f35b:bulldog_load"
+    ]
   }
 }

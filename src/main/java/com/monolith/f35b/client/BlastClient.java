@@ -43,6 +43,11 @@ public final class BlastClient {
         if (f.dirt.isAir()) f.dirt = Blocks.DIRT.defaultBlockState();
         LIST.add(f);
         if (f.kind == 8) return;                                         // only the mark, nothing has happened yet
+        if (f.kind >= 10) {                                               // a forty millimetre grenade: a crack, not a roar
+            if (f.kind == 13) mc.level.playLocalSound(f.x, f.y, f.z, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.2f, 0.7f, false);
+            else mc.getSoundManager().playDelayed(new SimpleSoundInstance(MonolithF35B.SND_BLAST, SoundSource.BLOCKS, 0.75f, f.kind == 12 ? 1.25f : 1.7f, RandomSource.create(), f.x, f.y, f.z), f.wave);
+            return;
+        }
         if (f.kind == 9) { f.rod = true; f.kind = 1; flash = Math.max(flash, (float) Math.min(1, 220 / Math.max(120, f.dist))); }
         if (f.kind == 2) flash = Math.max(flash, (float) Math.min(0.4, 40 / Math.max(60, f.dist)));
         if (f.kind == 1) flash = Math.max(flash, (float) Math.min(0.85, 90 / Math.max(60, f.dist)));
@@ -60,6 +65,7 @@ public final class BlastClient {
         for (int i = LIST.size() - 1; i >= 0; i--) {
             Blow f = LIST.get(i);
             if (f.kind == 8) { mark(mc.level, f); if (++f.age > 122) LIST.remove(i); continue; }
+            if (f.kind >= 10) { if (f.age == f.wave && f.kind != 13) shake = Math.max(shake, (float) (1.1 * Math.exp(-f.dist / 14))); grenade(mc.level, f); if (++f.age > (f.kind == 13 ? 560 : 40)) LIST.remove(i); continue; }
             if (f.age == f.wave) shake = Math.max(shake, (float) ((f.rod ? 9.0 : f.kind == 1 ? 5.0 : f.kind == 2 ? 3.4 : 1.7) * Math.exp(-f.dist / (f.kind == 1 ? 130 : f.kind == 2 ? 100 : 55))));
             draw(mc.level, f);
             if (++f.age > (f.kind == 1 || f.kind == 3 ? 190 : 60) && f.age > f.wave) LIST.remove(i);
@@ -99,6 +105,27 @@ public final class BlastClient {
             add(l, thin, x, (Math.abs(y - f.y) > 14 ? f.y : y) + 0.25, z, 0, 0, 0);
         }
         if (left < 24) for (int i = 0; i < 12; i++) add(l, Fx.ELECTRIC_SPARK, f.x + r.nextGaussian() * 3, f.y + r.nextDouble() * 3, f.z + r.nextGaussian() * 3, 0, 0.6, 0);
+    }
+
+    /** 10 fragmentation, 11 the jumping one, 12 thermobaric, 13 smoke. */
+    private static void grenade(ClientLevel l, Blow f) {
+        RandomSource r = l.getRandom();
+        int a = f.age;
+        great = false;
+        if (f.kind == 13) {                                               // a white cloud that grows for a few seconds and stands for half a minute
+            double w = Math.min(6.5, 1.2 + a * 0.06);
+            if (a < 520 && a % 2 == 0) for (int i = 0; i < 5; i++) add(l, i == 0 ? Fx.CAMPFIRE_COSY_SMOKE : Fx.CLOUD, f.x + r.nextGaussian() * w * 0.45, f.y + 0.3 + r.nextDouble() * Math.min(3.6, 0.8 + a * 0.05), f.z + r.nextGaussian() * w * 0.45, r.nextGaussian() * 0.01, 0.012, r.nextGaussian() * 0.01);
+            return;
+        }
+        boolean thermo = f.kind == 12;
+        if (a == 0) {
+            add(l, Fx.EXPLOSION, f.x, f.y + 0.4, f.z, 0, 0, 0);
+            for (int i = 0; i < (thermo ? 10 : 22); i++) { double an = r.nextDouble() * Math.PI * 2, s = 0.25 + r.nextDouble() * 0.7; add(l, new BlockParticleOption(Fx.BLOCK, f.dirt), f.x, f.y + 0.3, f.z, Math.cos(an) * s * 2.4, 2.5 + r.nextDouble() * 4, Math.sin(an) * s * 2.4); }
+            for (int i = 0; i < (thermo ? 8 : 34); i++) { double an = r.nextDouble() * Math.PI * 2, up = r.nextDouble() * 0.9 + (f.kind == 11 ? -0.35 : 0.05); add(l, Fx.CRIT, f.x, f.y + 0.5, f.z, Math.cos(an) * 1.6, up * 1.3, Math.sin(an) * 1.6); }   // splinters
+        }
+        if (thermo) { if (a < 7) for (int i = 0; i < 26; i++) puff(l, FIRE, f.x + r.nextGaussian() * (0.6 + a * 0.35), f.y + 0.3 + r.nextDouble() * (1.2 + a * 0.4), f.z + r.nextGaussian() * (0.6 + a * 0.35), 0, 0.5, 0); }
+        else if (a < 2) for (int i = 0; i < 10; i++) puff(l, FIRE, f.x + r.nextGaussian() * 0.5, f.y + 0.3 + r.nextDouble() * 0.9, f.z + r.nextGaussian() * 0.5, 0, 0.3, 0);
+        if (a < 30 && a % 2 == 0) for (int i = 0; i < 2; i++) puff(l, SOOT, f.x + r.nextGaussian() * 0.8, f.y + 0.5 + r.nextDouble() * (1 + a * 0.08), f.z + r.nextGaussian() * 0.8, 0, 0.4, 0);
     }
 
     private static void draw(ClientLevel l, Blow f) {

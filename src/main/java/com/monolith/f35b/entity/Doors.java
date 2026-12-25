@@ -97,6 +97,48 @@ public final class Doors {
         return best >= 0 ? best : first >= 0 ? first : any;
     }
 
+    /** A machine and a place in it that the eye rests on although the hand finds no hull there: through a window, over the edge of a hatch. */
+    public record Soft(Heavy h, int seat) { }
+    /** How close the eye passes to the head of a place that is free, and how far off that is; null if it is not meant. */
+    private static double[] meant(Heavy h, int i, Vec3 eye, Vec3 l, double near) {
+        V3 s = place(h, i);
+        if (s == null || !vacant(h, i)) return null;
+        Vec3 d = new Vec3(s.x - eye.x, s.y - eye.y, s.z - eye.z);
+        double t = d.dot(l);
+        if (t < 0.15 || t > REACH) return null;
+        double off = d.subtract(l.scale(t)).length();
+        return off > near ? null : new double[]{off, t};
+    }
+    public static Soft soft(net.minecraft.world.level.Level level, Player p, Vec3 eye, Vec3 look) {
+        if (p.isPassenger() || p.isSpectator() || p.isSecondaryUseActive()) return null;
+        Vec3 l = look.normalize();
+        Soft best = null;
+        double score = 1e9;
+        for (Entity e : level.getEntities(p, new net.minecraft.world.phys.AABB(eye, eye).inflate(REACH + 14), x -> x instanceof Heavy && (x instanceof Seats.Host || x instanceof PickupEntity) && x.isAlive() && !(x instanceof WreckEntity))) {
+            Heavy h = (Heavy) e;
+            if (ship(h) && !Matter.aboard(p, h) || thing(h, p) || !free(h)) continue;
+            for (int i = 0, n = places(h); i < n; i++) {
+                double[] m = meant(h, i, eye, l, NEAR * 0.8);
+                if (m != null && m[0] + 0.3 * m[1] < score) { score = m[0] + 0.3 * m[1]; best = new Soft(h, i); }
+            }
+        }
+        return best;
+    }
+    /** Server: somebody takes a place he has looked at without touching the hull. */
+    public static void take(ServerPlayer p, int id, int seat, Vec3 look) {
+        if (p.isPassenger() || p.isSpectator() || !(p.level() instanceof ServerLevel l) || !(l.getEntity(id) instanceof Heavy h) || look.lengthSqr() < 0.5) return;
+        Entity e = h.self();
+        if (!e.isAlive() || e instanceof WreckEntity || seat < 0 || seat >= places(h) || !free(h) || ship(h) && !Matter.aboard(p, h)) return;
+        Vec3 eye = p.getEyePosition();
+        V3 s = place(h, seat);
+        if (s == null || !vacant(h, seat) || eye.distanceTo(new Vec3(s.x, s.y, s.z)) > REACH + 3) return;      // the machine may be a step ahead on this side; the eye is not asked again
+        var wall = l.clip(new net.minecraft.world.level.ClipContext(eye, new Vec3(s.x, s.y, s.z), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, p));
+        if (wall.getType() != net.minecraft.world.phys.HitResult.Type.MISS) return;
+        Seats.wish(p, e, seat);
+        InteractionResult r = UseEntityCallback.EVENT.invoker().interact(p, l, InteractionHand.MAIN_HAND, e, null);
+        if (r == InteractionResult.PASS) p.interactOn(e, InteractionHand.MAIN_HAND);
+    }
+
     public static Act ask(Matter.Hit hit, Player p) { return ask(hit, p, p.getEyePosition(), p.getLookAngle()); }
     public static Act ask(Matter.Hit hit, Player p, Vec3 eye, Vec3 look) {
         Heavy h = hit.h();
