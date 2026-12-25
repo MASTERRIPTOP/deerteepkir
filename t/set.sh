@@ -1,35 +1,66 @@
 #!/bin/bash
-# The mod 7.1.0 goes onto a server with the owner's own set of mods and a world made by the old one; then a real game with the pack from that server joins.
-set -uo pipefail; mkdir -p ev; NEWJAR=monolith-aviation-pilot-7.1.0.jar
+# The locked mod goes onto a server with the owner's own set of mods and a world made by the old one, the way the owner puts it there.
+# Then a real game with the pack from that server joins: before the password its models are shut, after it they open. The same game on a server without a permit: shut.
+set -uo pipefail; mkdir -p ev; NEWJAR=monolith-aviation-pilot-7.1.1.jar; export XAUTH=/tmp/xauth77
 ok(){ echo "SETTEST ok   $*" | tee -a ev/result.txt; }; bad(){ echo "SETTEST FAIL $*" | tee -a ev/result.txt; FAILED=1; }; FAILED=
 until_ok(){ local n=$1; shift; for _ in $(seq 1 "$n"); do if "$@" >/dev/null 2>&1; then return 0; fi; sleep 3; done; return 1; }
 j(){ sudo journalctl -u monolith -o cat --no-pager --since "$1"; }
 keep(){ sudo journalctl -u monolith -o short --no-pager > ev/server.log 2>&1; sudo cat /root/mod-oshibka.txt > ev/mod-oshibka.txt 2>/dev/null; sudo cp -r /opt/monolith/crash-reports ev/ 2>/dev/null; sudo chown -R "$USER" ev; }
 trap keep EXIT
-echo "== the server as it is now"
-sudo mkdir -p /opt/monolith/config/monolith_server; printf 'MEMORY_MB=5000\nKEEP=7\nEVERY_HOURS=6\n' | sudo tee /opt/monolith/monolith.env >/dev/null; echo '{"password":"off","telegram":false}' | sudo tee /opt/monolith/config/monolith_server/config.json >/dev/null
-S0=$(date '+%F %T'); sudo bash cargo/pack/install.sh --accept-eula --online-mode false > ev/install.log 2>&1 || { tail -20 ev/install.log; bad "install"; exit 1; }
-started(){ j "$1" | grep -F 'Done ('; }; until_ok 200 started "$S0" || { bad "the old set does not start"; exit 1; }; ok "the old set runs"; ls /opt/monolith/mods | sed 's/^/  /'
+x(){ DISPLAY=:77 XAUTHORITY=$XAUTH "$@"; }
+shot(){ x import -window root -quality 85 "ev/$1.jpg" 2>>ev/shot.txt; }
+say_(){ x xdotool search --name "Minecraft" windowfocus 2>>ev/shot.txt; sleep 1; x xdotool key slash; sleep 1; x xdotool type --delay 60 "$1"; sleep 1; shot "typed-$2"; x xdotool key Return; }
 cmd(){ sudo monolith cmd "$@" 2>&1 | tail -3; }
-cmd forceload add 0 0 32 32; cmd setblock 0 200 0 minecraft:diamond_block; for e in $(cat t/old-things.txt); do cmd summon "$e" 8 201 8; done | cut -c1-200 > ev/summoned.txt; cat ev/summoned.txt | wc -l; sleep 3; cmd save-all flush
+play(){ rm -rf mod/build/playthere/logs; (cd mod && xvfb-run -n 77 -f $XAUTH -s "-screen 0 1280x720x24" timeout 1500 gradle playThere > ../ev/game-$1.log 2>&1) & P=$!; }
+stopplay(){ pkill -f KnotClient; sleep 3; kill $P 2>/dev/null; pkill Xvfb; wait $P 2>/dev/null; cp mod/build/playthere/logs/latest.log "ev/client-$1.log" 2>/dev/null; cp mod/build/playthere/crash-reports/*.txt ev/ 2>/dev/null; sleep 2; }
+in_(){ j "$S" | grep -E 'joined the game|logged in with entity id'; }
+who(){ j "$S" | grep -oE '[A-Za-z0-9_]+\[/[0-9.:]+\] logged in' | tail -1 | sed 's/\[.*//'; }
+client(){ grep -c "$1" mod/build/playthere/logs/latest.log 2>/dev/null; }
+machines(){ cmd execute at "$1" rotated as "$1" run summon monolith_f35b:t90m '^-5' '^' '^13' '{"fabric:attachments":{"monolith_f35b:livery":{flag:"ru",camo:"emr"}}}'; cmd execute at "$1" rotated as "$1" run summon monolith_f35b:himars '^6' '^' '^15'; cmd execute at "$1" rotated as "$1" run summon monolith_f35b:ka52 '^0' '^6' '^26'; }
+
+echo "== the server as it is now"
+sudo mkdir -p /opt/monolith/config/monolith_server; printf 'MEMORY_MB=5000\nKEEP=7\nEVERY_HOURS=6\n' | sudo tee /opt/monolith/monolith.env >/dev/null; echo '{"password":"on","telegram":false,"sessionHours":0}' | sudo tee /opt/monolith/config/monolith_server/config.json >/dev/null
+S0=$(date '+%F %T'); sudo bash cargo/pack/install.sh --accept-eula --online-mode false > ev/install.log 2>&1 || { tail -20 ev/install.log; bad "install"; exit 1; }
+started(){ j "$1" | grep -F 'Done ('; }; until_ok 200 started "$S0" || { bad "the old set does not start"; exit 1; }; ok "the old set runs"
+cmd forceload add 0 0 32 32; cmd setblock 0 200 0 minecraft:diamond_block; for e in $(cat t/old-things.txt); do cmd summon "$e" 8 201 8; done | cut -c1-200 > ev/summoned.txt; sleep 3; cmd save-all flush
+
 echo "== mod.sh, the way the owner runs it"
 S1=$(date '+%F %T'); python3 t/answer.py 2>&1 | tee ev/mod.txt; [ "${PIPESTATUS[0]}" = 0 ] && grep -q "ГОТОВО" ev/mod.txt && ok "mod.sh says it is done" || { bad "mod.sh"; exit 1; }
 ls /opt/monolith/mods | sort | xargs; [ -f /opt/monolith/mods/$NEWJAR ] && [ "$(ls /opt/monolith/mods | grep -c -E 'monolith-(aviation|physics)')" = 1 ] && ok "one jar of the vehicles, no second physics" || bad "the mods folder"
+j "$S1" | grep -q "server permit loaded" && ok "the server opened its permit" || bad "the permit"
+[ "$(sudo stat -c '%U %a' /opt/monolith/config/monolith/server_key.dat)" = "minecraft 600" ] && ok "the key file is closed" || bad "the key file"
 cmd execute if block 0 200 0 minecraft:diamond_block run say the block is here | grep -q "the block is here" && ok "the world is the same" || bad "the world"
-j "$S1" | grep -E -i 'mixin apply|InvalidMixin|MixinTransformerError|NoSuchMethod|NoClassDef|Exception|\bERROR\b|missing (entries|registr)|Unknown registry' | grep -v -i 'authlib\|yggdrasil' | cut -c1-240 | sort | uniq -c | sort -rn | head -60 > ev/server-errors.txt; echo "error lines after the change: $(wc -l < ev/server-errors.txt)"
-echo "== the pack for a player and a real game"
+
+echo "== the pack for a player"
 sudo python3 t/pack.py && sudo chown -R "$USER" pack pack.zip || { bad "the pack"; exit 1; }
-unzip -tqq pack.zip && ok "the pack from the server is whole: $(du -m pack.zip | cut -f1) MB"; ls pack/mods | sed 's/^/  /'
-S2=$(date '+%F %T'); (cd mod && xvfb-run -a -n 77 -s "-screen 0 1280x720x24" timeout 1500 gradle playThere > ../ev/game.log 2>&1) & P=$!
-shot(){ sudo DISPLAY=:77 XAUTHORITY="$(sudo find /tmp -name Xauthority 2>/dev/null | head -1)" import -window root "ev/$1.png" 2>/dev/null; sudo chown "$USER" "ev/$1.png" 2>/dev/null; }
-in_(){ j "$S2" | grep -E 'joined the game|logged in with entity id'; }
-if until_ok 420 in_; then ok "a real game with this pack is on the server"; else shot stuck; tail -40 ev/game.log; bad "the game did not join"; kill $P; exit 1; fi
-sleep 25; shot 1-joined; N=$(j "$S2" | grep -oE '[A-Za-z0-9_]+\[/[0-9.:]+\] logged in' | head -1 | sed 's/\[.*//'); echo "player $N"
-cmd op "$N"; cmd gamemode creative "$N"; cmd time set day; cmd weather clear; cmd execute as "$N" at @s run tp @s ~ ~4 ~ 0 25; sleep 4; for e in $(cat t/new-things.txt); do cmd execute as "$N" at @s run summon "$e" ^ ^1 ^14; done | cut -c1-200 > ev/summoned-new.txt; sleep 8; shot 2-vehicle
-for c in $(cat t/give.txt); do cmd give "$N" "$c"; done | cut -c1-200 > ev/given.txt; sleep 4; shot 3-items
-for i in 1 2 3 4 5 6; do sleep 10; done; shot 4-later
-j "$S2" | grep -q "$N left the game\|$N lost connection" && bad "the game fell off the server" || ok "after two minutes the game is still there"
-cmd list; sudo monolith cmd tick query 2>&1 | tail -6 | tee ev/tick.txt
-find mod/build/playthere \( -name latest.log -o -name 'crash-*.txt' \) -exec cp {} ev/ \; 2>/dev/null; [ -z "$(ls ev | grep '^crash-')" ] && ok "no crash report" || bad "crash report"
-grep -E -i 'mixin apply|InvalidMixin|MixinTransformerError|NoSuchMethod|NoClassDef|Exception|/ERROR\]' ev/latest.log 2>/dev/null | cut -c1-240 | sort | uniq -c | sort -rn | head -60 > ev/client-errors.txt; echo "error lines in the game: $(wc -l < ev/client-errors.txt)"
-kill $P 2>/dev/null; pkill -f KnotClient; [ -z "$FAILED" ] && echo "SETTEST ALL DONE" | tee -a ev/result.txt; [ -z "$FAILED" ]
+unzip -tqq pack.zip && ok "the pack from the server is whole: $(du -m pack.zip | cut -f1) MB"
+python3 - <<'P' && ok "in the pack every shape, skin and cabin is noise" || bad "something in the pack is open"
+import zipfile, sys
+z = zipfile.ZipFile("pack/mods/monolith-aviation-pilot-7.1.1.jar"); n = bad = 0
+for i in z.namelist():
+    p = i.removeprefix("assets/monolith_f35b/")
+    if p.startswith("meshes/") and p.endswith(".obj") or p.startswith("cabins/") and p.endswith(".bin") or p.startswith("textures/entity/") and p.endswith("_mesh.png"):
+        n += 1; bad += z.read(i)[:6] != b"MSEAL\x01"
+print("  locked files:", n, "open:", bad, "| keys in the pack:", [i for i in z.namelist() if "permit" in i or i.endswith(".key")]); sys.exit(n < 500 or bad > 0)
+P
+
+echo "== a real game with this pack"
+S=$(date '+%F %T'); play 1; until_ok 420 in_ || { shot stuck; tail -40 ev/game-1.log; bad "the game did not join"; exit 1; }
+N=$(who); ok "a real game with this pack is on the server"; echo "player $N"; cmd time set day; cmd weather clear; sleep 12; machines "$N"; sleep 14; shot 1-before-password
+[ "$(client 'техника открыта')" = 0 ] && ok "before the password there is no key" || bad "the key came before the password"
+[ "$(client 'техника закрыта')" = 0 ] && ok "and nobody scares him while he types" || bad "it says locked while he types"
+say_ "register secret12 secret12" 1; sleep 12; shot 2-after-password
+[ "$(client 'техника открыта')" -ge 1 ] && ok "the password is right: the key is here" || bad "no key after the password"
+cmd op "$N"; cmd gamemode creative "$N"; for c in $(cat t/give.txt); do cmd give "$N" "$c"; done | cut -c1-200 > ev/given.txt; sleep 5; shot 3-items; x xdotool key F5; sleep 6; shot 4-third; x xdotool key F5; x xdotool key F5
+cmd execute as "$N" at @s run tp @s '~' '~14' '~-6' 0 35; sleep 6; shot 5-above; sleep 25; j "$S" | grep -q "$N left the game\|$N lost connection" && bad "the game fell off the server" || ok "after a minute and a half the game is still there"
+sudo monolith cmd tick query 2>&1 | tail -6 | tee ev/tick.txt
+stopplay 1
+grep -E -i 'failed to read mesh|\] cabin |paint .*:|mixin apply|InvalidMixin|NoSuchMethod|NoClassDef|locked monolith' ev/client-1.log | cut -c1-240 | sort | uniq -c | sort -rn | head -40 > ev/client-errors.txt; [ -s ev/client-errors.txt ] && { bad "errors in the game: $(wc -l < ev/client-errors.txt)"; head -5 ev/client-errors.txt; } || ok "no model, cabin or paint failed"
+
+echo "== the same pack on a server that is not the owner's"
+cmd kill @e[type=!player]; sudo mkdir -p /root/away; sudo sh -c 'mv /opt/monolith/config/monolith/server_* /root/away/'; S2=$(date '+%F %T'); sudo systemctl restart monolith; until_ok 200 started "$S2" || { bad "no start without a permit"; exit 1; }
+S=$(date '+%F %T'); play 2; until_ok 420 in_ || { shot stuck2; bad "the game did not join the second time"; exit 1; }
+N=$(who); sleep 12; machines "$N"; sleep 12; say_ "register secret12 secret12" 2; sleep 12; shot 6-stranger; [ "$(client 'техника закрыта')" -ge 1 ] && [ "$(client 'техника открыта')" = 0 ] && ok "a stranger's server opens nothing" || bad "a stranger's server"
+stopplay 2; ls ev | grep -q '^crash-' && bad "crash report" || ok "no crash report"
+j "$S1" | grep -E -i 'mixin apply|InvalidMixin|MixinTransformerError|NoSuchMethod|NoClassDef|Exception|\bERROR\b|missing (entries|registr)|Unknown registry' | cut -c1-240 | sort | uniq -c | sort -rn | head -60 > ev/server-errors.txt; echo "error lines of the server: $(wc -l < ev/server-errors.txt)"
+[ -z "$FAILED" ] && echo "SETTEST ALL DONE" | tee -a ev/result.txt; [ -z "$FAILED" ]
