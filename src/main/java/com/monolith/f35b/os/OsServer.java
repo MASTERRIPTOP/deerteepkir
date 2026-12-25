@@ -74,7 +74,11 @@ public final class OsServer {
         ServerPlayConnectionEvents.JOIN.register((h, out, s) -> { man(h.player).putString("name", h.player.getGameProfile().name()); tell(h.player, "stations", Media.write(stations)); });
         ServerTickEvents.END_SERVER_TICK.register(OsServer::tick);
         Guns.init(); Walls.init(); Voice.init(); Bridge.init();
-        net.fabricmc.fabric.api.message.v1.ServerMessageEvents.CHAT_MESSAGE.register((m, who, kind) -> { if (server != null) { Talk.game(server, m.signedContent(), who); Bridge.game(who, m.signedContent()); } });
+        // MONOLITH: War takes every line of the chat and hands it out itself, so nobody after it hears that it was said: the bridge listens before the others
+        var chat = net.fabricmc.fabric.api.message.v1.ServerMessageEvents.ALLOW_CHAT_MESSAGE; var first = com.monolith.f35b.MonolithF35B.id("first");
+        chat.addPhaseOrdering(first, net.fabricmc.fabric.api.event.Event.DEFAULT_PHASE);
+        chat.register(first, (m, who, kind) -> { if (server != null) Bridge.game(who, m.signedContent()); return true; });
+        net.fabricmc.fabric.api.message.v1.ServerMessageEvents.CHAT_MESSAGE.register((m, who, kind) -> { if (server != null) Talk.game(server, m.signedContent(), who); });
     }
     private static void clear() { CHAT.clear(); MARKS.clear(); MEN.clear(); FLEET.clear(); NEWS.clear(); ADS.clear(); CAMS.clear(); SEEN.clear(); WANTS.clear(); GATES.clear(); Guns.clear(); Art.clear(); next = 1; }
 
