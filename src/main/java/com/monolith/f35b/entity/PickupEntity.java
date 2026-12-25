@@ -49,7 +49,8 @@ import java.util.function.Consumer;
  */
 public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     public static final int QX = 0, QY = 1, QZ = 2, QW = 3, ENGINE = 4, RPM = 5, STEER = 6, ROLL = 7, SPEED = 8, WHEEL = 9, BRAKE = 17, SKID = 18, GEAR = 19, HIT = 20, AFLOAT = 21, DRIVEN = 22,
-            AZ = 22, EL = 23, DOOR = 24, GATE = 28, LIGHTS = 29, HORN = 30, SHOTS = 31, AMMO = 32, SPARE = 33, RELOAD = 34, DAMAGE = 35, NPC = 36, SEAT = 37, SEATS = 14, COUNT = SEAT + SEATS;
+            AZ = 22, EL = 23, DOOR = 24, GATE = 28, LIGHTS = 29, HORN = 30, SHOTS = 31, AMMO = 32, SPARE = 33, RELOAD = 34, DAMAGE = 35, NPC = 36,
+            /** The tool: 0 up .. 1 down (or folded .. out), the second and the third joint of the arm, what is in the tank or the bucket 0..1, whether it is at work this moment. */ TOOL = 37, ARM = 38, BUCKET = 39, LOAD = 40, BUSY = 41, SEAT = 42, SEATS = 26, COUNT = SEAT + SEATS;
     /** Orders from the people inside. */
     public static final int O_SEAT = 0, O_LIGHTS = 1, O_HORN = 2, O_TRUNK = 3, O_RELOAD = 4, O_NPC = 5;
 
@@ -70,17 +71,25 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     public int eye;
 
     // server
-    private final Trunk trunk;
+    final Trunk trunk;
+    public net.minecraft.world.Container body() { return trunk; }
+    /** The driver wants the tool down; positions of the bridge that has been laid; other things that Works keeps here. */
+    boolean down;
+    int step;
+    java.util.List<BlockPos> laid = new java.util.ArrayList<>();
+    final java.util.Map<java.util.UUID, Double> fares = new java.util.HashMap<>();
+    /** Where the load of the crane was a tick ago. */
+    V3 was;
     private final int[] doorHold = new int[4];
     private int gateHold, restTicks, cool, burst, pause;
-    private boolean trigger;
-    private Vec3 aimed;
+    boolean trigger;
+    Vec3 aimed;
     private Player viewer;
     private AbstractContainerMenu menu;
     private Entity prey;
     private int lastSeat = -1;
 
-    private final class Trunk extends SimpleContainer {
+    final class Trunk extends SimpleContainer {
         Trunk(int n) { super(n); }
         @Override public boolean stillValid(Player p) { return !isRemoved() && p.distanceToSqr(PickupEntity.this) < 100; }
     }
@@ -92,8 +101,11 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         blocksBuilding = true;
         noPhysics = true;
         vis[QW] = visOld[QW] = 1;
-        vis[AMMO] = spec.belt; vis[SPARE] = spec.spare;
+        vis[AMMO] = spec.belt; vis[SPARE] = spec.spare; vis[LOAD] = spec.role == Pickup.TIP ? 0 : 1;
         for (int i = 0; i < SEATS; i++) vis[SEAT + i] = -1;
+        if (spec.role == Pickup.DIG) { vis[EL] = 0.95f; vis[ARM] = -2.2f; vis[BUCKET] = -0.5f; }
+        if (spec.role == Pickup.LIFT) { vis[EL] = 0.12f; vis[ARM] = (float) spec.arm[2]; vis[BUCKET] = 1.2f; Works.crane(this); }
+        System.arraycopy(vis, 0, visOld, 0, COUNT);
     }
 
     // ===================================================================== data
@@ -106,6 +118,8 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         vis[AMMO] = n.getIntOr("ammo", spec.belt);
         vis[SPARE] = n.getIntOr("spare", spec.spare);
         vis[LIGHTS] = n.getBooleanOr("lights", false) ? 1 : 0;
+        vis[LOAD] = (float) n.getDoubleOr("load", 1); down = n.getBooleanOr("down", false); vis[TOOL] = down ? 1 : 0;
+        int[] l = n.getIntArray("laid").orElse(new int[0]); laid.clear(); for (int i = 0; i + 2 < l.length; i += 3) laid.add(new BlockPos(l[i], l[i + 1], l[i + 2]));
         st.q = new Quat(n.getDoubleOr("qx", 0), n.getDoubleOr("qy", 0), n.getDoubleOr("qz", 0), n.getDoubleOr("qw", 1)).normalize();
         st.pos = new V3(getX(), getY(), getZ());
         ContainerHelper.loadAllItems(n, trunk.items);
@@ -117,6 +131,8 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         o.putInt("ammo", (int) vis[AMMO]);
         o.putInt("spare", (int) vis[SPARE]);
         o.putBoolean("lights", vis[LIGHTS] > 0.5f);
+        o.putDouble("load", vis[LOAD]); o.putBoolean("down", down);
+        if (!laid.isEmpty()) { int[] l = new int[laid.size() * 3]; for (int i = 0; i < laid.size(); i++) { BlockPos b = laid.get(i); l[i * 3] = b.getX(); l[i * 3 + 1] = b.getY(); l[i * 3 + 2] = b.getZ(); } o.putIntArray("laid", l); }
         o.putDouble("qx", st.q.x); o.putDouble("qy", st.q.y); o.putDouble("qz", st.q.z); o.putDouble("qw", st.q.w);
         ContainerHelper.saveAllItems(o, trunk.items);
     }
@@ -145,7 +161,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
 
     /** Who works the weapon: the man at the gun; for the rocket pod and the turrets the one beside the driver, or the driver when he is alone. */
     public LivingEntity operator() {
-        if (spec.weapon == Pickup.NONE) return null;
+        if (spec.weapon == Pickup.NONE) return (spec.role == Pickup.DIG || spec.role == Pickup.LIFT) && in(0) instanceof LivingEntity le ? le : null;
         Entity e = spec.gunner() >= 0 ? in(spec.gunner()) : in(1) != null ? in(1) : in(0);
         return e instanceof LivingEntity le ? le : null;
     }
@@ -181,6 +197,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     @Override
     protected void removePassenger(Entity p) {
         int s = seatOf(p);
+        if (spec.role == Pickup.TAXI && !level().isClientSide()) Works.fare(this, p);
         lastSeat = s;
         super.removePassenger(p);
         if (!level().isClientSide() && s >= 0) { vis[SEAT + s] = -1; opened(s); }
@@ -226,10 +243,10 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
                 if (f >= 0 && f != s) { trigger = false; take(p, f); }
                 else if (arg > 0 && arg - 1 != s) p.displayClientMessage(Component.translatable("hud.monolith_f35b.seat_taken"), true);
             }
-            case O_LIGHTS -> { vis[LIGHTS] = vis[LIGHTS] > 0.5f ? 0 : 1; playSound(SoundEvents.LEVER_CLICK, 0.4f, 1.6f); }
+            case O_LIGHTS -> { vis[LIGHTS] = spec.siren ? (vis[LIGHTS] + 1) % 3 : vis[LIGHTS] > 0.5f ? 0 : 1; playSound(SoundEvents.LEVER_CLICK, 0.4f, 1.6f); }
             case O_HORN -> vis[HORN] = arg;
             case O_TRUNK -> openTrunk(p);
-            case O_RELOAD -> { if (operator() == p) reload(); }
+            case O_RELOAD -> { if (spec.role > Pickup.ANGEL && spec.weapon == Pickup.NONE) { if (s == 0 || spec.role == Pickup.HOME) Works.order(this, p); } else if (operator() == p) reload(); }
             case O_NPC -> hire(p);
             default -> { }
         }
@@ -268,6 +285,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     /** Where the hips (standing: the feet) of a seat are, on the vehicle. The gunner walks around his gun. */
     public V3 seatSpot(int i, double az) {
         Pickup.Seat s = spec.seats[i];
+        if (spec.role == Pickup.DIG) { double c = Math.cos(az), n = Math.sin(az), z = s.z() - spec.pivotZ; return new V3(s.x() * c + z * n, s.y(), -s.x() * n + z * c + spec.pivotZ); }      // the cab turns with the house
         if (s.kind() != Pickup.GUNNER) return new V3(s.x(), s.y(), s.z());
         double r = s.z() - spec.pivotZ;
         return new V3(r * Math.sin(az), s.y(), spec.pivotZ + r * Math.cos(az));
@@ -370,7 +388,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         crew();
         weapon();
         crush();
-        serve();
+        if (spec.role > Pickup.ANGEL) Works.tick(this, (ServerLevel) level()); else serve();
         for (int i = 0; i < COUNT; i++) entityData.set(SYNC[i], vis[i]);
         if (vis[DAMAGE] >= 1) explode();
     }
@@ -393,6 +411,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     }
 
     public void simulate() {
+        in.cap = Works.cap(this);
         if (solid.lashed()) return;                                       // somebody else's problem, see LashEntity
         st.pos = new V3(getX(), getY(), getZ());
         Arrays.fill(known, false);
@@ -408,11 +427,14 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
 
     /** Whether the engine is under water; what the tyres stand on is told by Solid. */
     private void ground() {
+        if (spec.snow) { BlockPos b = BlockPos.containing(getX(), getY() - spec.cg + 0.1, getZ()); if (!white(b) && !white(b.below())) in.cap = Math.min(in.cap, 12.5); }
         in.wet = level().getFluidState(BlockPos.containing(getX(), getY(), getZ())).is(FluidTags.WATER);
         if (spec.draught > 0) { in.water = waterline(); return; }
         V3 e = at(0, Math.max(1.25, spec.cg + 0.5), spec.axles[0]);
         if (level().getFluidState(BlockPos.containing(e.x, e.y, e.z)).is(FluidTags.WATER)) in.engineOn = false;
     }
+
+    private boolean white(BlockPos p) { BlockState s = level().getBlockState(p); return s.is(Blocks.SNOW) || s.is(Blocks.SNOW_BLOCK) || s.is(Blocks.POWDER_SNOW) || s.is(BlockTags.ICE); }
 
     /** Top of the water around the hull, or far below. */
     private double waterline() {
@@ -426,7 +448,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     }
 
     /** The ambulance and the workshop do their job for everybody near them, standing still. */
-    private void serve() {
+    void serve() {
         if (spec.role == 0 || tickCount % 20 != 0 || st.vel.len() > 0.5 || !(level() instanceof ServerLevel sl)) return;
         if (spec.role == Pickup.HEAL) {
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(5), e -> e.isAlive() && e.getHealth() < e.getMaxHealth() && (e instanceof Player || e instanceof SoldierEntity || e instanceof net.minecraft.world.entity.animal.Animal))) {
@@ -451,8 +473,9 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     }
 
     /** Id of the machine the workshop is busy with, 0 when idle; how far its arms and drones are out. */
-    private static final EntityDataAccessor<Integer> WORK = SynchedEntityData.defineId(PickupEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
+    static final EntityDataAccessor<Integer> WORK = SynchedEntityData.defineId(PickupEntity.class, net.minecraft.network.syncher.EntityDataSerializers.INT);
     public float work, workOld;
+    void patient(Entity e) { entityData.set(WORK, e == null ? 0 : e.getId()); }
     public Entity patient() { int i = entityData.get(WORK); return i == 0 ? null : level().getEntity(i); }
     /** Where the drones hover, kept for a moment after the job is done. */
     public Vec3 bedside;
@@ -498,7 +521,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     private void reload() { if (vis[RELOAD] <= 0 && vis[AMMO] < spec.belt && vis[SPARE] > 0) { vis[RELOAD] = (float) spec.reload; playSound(MonolithF35B.SND_TANK_LOAD, 0.7f, 1.3f); } }
 
     private void weapon() {
-        if (spec.weapon == Pickup.NONE) return;
+        if (spec.weapon == Pickup.NONE || spec.weapon == Pickup.WATER && in(1) == null && in(0) == null) return;
         ServerLevel sl = (ServerLevel) level();
         if (vis[RELOAD] > 0) {
             vis[RELOAD] = Math.max(0, vis[RELOAD] - 0.05f);
@@ -509,7 +532,8 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         boolean fire = trigger && who instanceof Player;
         if (who == null) { trigger = false; aimed = null; }
         V3 pivot = Pickup.onGun(spec, st, vis[AZ], 0, 0, spec.hingeY, spec.hingeZ), want = null;
-        double speed = ShellEntity.SPEED[kind()], drop = ShellEntity.DROP[kind()];
+        boolean water = spec.weapon == Pickup.WATER;
+        double speed = water ? Works.JET : ShellEntity.SPEED[kind()], drop = water ? 1 : ShellEntity.DROP[kind()];
         if (who instanceof Player) { if (aimed != null) want = new V3(aimed.x, aimed.y, aimed.z); } else if (who instanceof SoldierEntity s) {
             if (tickCount % 6 == 0) prey = s.prey(sl, this, new Vec3(pivot.x, pivot.y + 0.4, pivot.z), prey);
             if (prey != null && (!prey.isAlive() || prey.isRemoved())) prey = null;
@@ -537,6 +561,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
             if (burst > 0 && !laid) burst = 0;
             fire = burst > 0;
         }
+        if (water) { Works.hose(this, sl, fire, who); return; }
         if (vis[AMMO] <= 0) { reload(); return; }
         if (!fire || cool > 0 || vis[RELOAD] > 0 || Jam.on(this)) return;
         V3 b = Pickup.bore(st, vis[AZ], vis[EL]), m;

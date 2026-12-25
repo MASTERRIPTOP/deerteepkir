@@ -41,7 +41,7 @@ def stamp(c,u,v,ok,im,col,a=.9):
 FLAT=dict(dark=(42,44,39),steel=(92,92,88),chrome=(168,170,170),burnt=(70,58,50),bore=(15,15,15),tyre=(38,38,37),tread=(31,31,30),rubber=(36,36,35),lamp=(214,210,192),amber=(206,120,26),redlamp=(140,26,20),mirror=(120,140,150),white=(208,208,202),red=(150,40,32),screen=(26,84,66),suit=(84,88,62),helmet=(70,74,54),visor=(26,28,30),glass=(52,70,74),lens=(30,58,70),bar=(66,74,52),wood=(112,84,54),track=(70,66,60),pad=(33,33,32),radar=(196,198,190))
 def make_painter(green,second,dark,scale=1.,cover=(.32,.62),rim=None,marks=None,extra=None,dust=(112,100,76),plain=()):
     """marks: list of (part prefix, text, z centre, width, y top, height, min |x|, colour)."""
-    G,S,D=[np.array(v,float) for v in (green,second,dark)]; L=[(m,label(m[1])) for m in (marks or [])]; du=np.array(dust,float)
+    G,S,D=[np.array(v,float) for v in (green,second,dark)]; L=[(m,label(m[1])) for m in (marks or [])]; du=np.array(dust,float); nd=du if du.max()-du.min()<62 else np.array((104.,96.,80.))
     def camo(X,Y,Z):
         a=wave(X,Y*1.2,Z,0,9,1.2*scale); b=wave(X,Y*1.2,Z,9,18,1.15*scale); e=lambda v:np.clip(v*11,0,1)[...,None]
         c=G*(1-e(a-cover[0]))+S*e(a-cover[0]); k=e(b-cover[1]); return c*(1-k)+D*k
@@ -60,12 +60,12 @@ def make_painter(green,second,dark,scale=1.,cover=(.32,.62),rim=None,marks=None,
             if extra: c=extra(c,pt,k,X,Y,Z,ax,Ny)
             return c+grain*1.5
         c=np.ones(X.shape+(3,))*np.array(FLAT[k],float)
-        if k in("tyre","tread"): d=np.clip(.45+.4*wave(X,Y,Z,2,12,7),0,1); c=c+(du-c)*(d*.34)[...,None]
+        if k in("tyre","tread"): d=np.clip(.45+.4*wave(X,Y,Z,2,12,7),0,1); c=c+(nd-c)*(d*.34)[...,None]
         if k=="screen": c=c*(.8+.6*(((V*11)%1<.15)|((U*13)%1<.10)))[...,None]
         if k in("glass","lens"): c=c*(.75+.6*np.clip(1-V,0,1))[...,None]
         if k=="track": c=c*(1+.10*wave(X,Y,Z,2,12,30))[...,None]; c=np.where((e<.006)[...,None],c*1.45,c)
         if k=="radar": c=c*np.where(((U*lu/.09)%1<.10)|((V*lv/.09)%1<.10),.80,1.)[...,None]
-        if k=="dark" and pt in("body","hull"): d=np.clip((1.3-Y)/.8,0,1); c=c+(du*.8-c)*(d*.5)[...,None]
+        if k=="dark" and pt in("body","hull"): d=np.clip((1.3-Y)/.8,0,1); c=c+(nd*.8-c)*(d*.5)[...,None]
         if extra: c=extra(c,pt,k,X,Y,Z,ax,Ny)
         return c+grain*2
     return painter

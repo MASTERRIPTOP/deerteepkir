@@ -407,5 +407,17 @@
         "attenuation_distance": 160
       }
     ]
+  },
+  "police_wail": {
+    "subtitle": "subtitles.monolith_f35b.police_wail",
+    "sounds": [
+      "monolith_f35b:police_wail"
+    ]
+  },
+  "water_jet": {
+    "subtitle": "subtitles.monolith_f35b.water_jet",
+    "sounds": [
+      "monolith_f35b:water_jet"
+    ]
   }
 }

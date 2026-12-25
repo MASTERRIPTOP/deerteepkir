@@ -15,6 +15,7 @@ public final class TrackGear {
     private final ObjMesh mesh;
     private final Kind g;
     public TrackGear(ObjMesh mesh, Rig.Spec k) { this.mesh = mesh; g = k.rear != null ? new Kind(k.axle, (float) k.wheelR, (float) k.wheelX, f(k.rear), f(k.frontWheel), f(k.rollers), (float) k.rollerY, k.links) : k.kin == Rig.GEPARD ? LEOPARD : T72; }
+    public TrackGear(ObjMesh mesh, com.monolith.f35b.physics.Pickup.Spec k) { this.mesh = mesh; g = new Kind(k.roads, (float) k.R, (float) k.tx, f(k.rear), f(k.front), f(k.rollers), (float) k.rollerY, k.links); }
     private static float[] f(double[] d) { float[] r = new float[d.length]; for (int i = 0; i < r.length; i++) r[i] = (float) d[i]; return r; }
 
     /** @param travel suspension travel, left and right of each axle in turn */

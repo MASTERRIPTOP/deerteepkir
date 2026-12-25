@@ -7,10 +7,15 @@ from scipy import ndimage as nd
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),"../src/main/resources/"); A=R+"assets/monolith_f35b/meshes/"
 SKIP=("bulldog","can_","oil_probe","pumpjack","refinery","suit","part_","factory","carbine","ewgun","javelin","igla","stores","flag","terminal","bukovel","quad","agro","orlan","lis","kosa","liutyi","lucas","lancet","harop","geran2","bober","palianytsia","switchblade","tu141","tb2","mq9","mk82")
 # drawn many times over from one copy, or not there at all
-COPY={"road","idler","sprocket","roller","link","cap","missile","thigh","shin","slamps","foot","swheel","blade","disc","tdisc","trotor","mast","hub","pusher","prop","headlight","taillight","glow","empglow","cutglow","beam","bolt","charge","lamps","hlamps","glamps","tlamps","clamps","jack","whip","ball","hook","cab","pano","rws","hatch","spark_l","spark_r","drone_0","drone_1","inside"}
+COPY={"arm0","arm1","arm2","tele1","tele2","hook","cable","span0","span1","road","idler","sprocket","roller","link","cap","missile","thigh","shin","slamps","foot","swheel","blade","disc","tdisc","trotor","mast","hub","pusher","prop","headlight","taillight","glow","empglow","cutglow","beam","bolt","charge","lamps","hlamps","glamps","tlamps","clamps","jack","whip","ball","hook","cab","pano","rws","hatch","spark_l","spark_r","drone_0","drone_1","inside"}
 TURRET={"turret","gun","barrel","barrell","barrelr","atgm","tow","cells"}
 MOVE={"c17":["ramp","aftDoor"],"il76":["ramp","cargoDoor_l","cargoDoor_r"],"an124":["visor","rampf1","rampf2","rampr","petal_l","petal_r"],"mi26":["ramp","cargoDoor_l","cargoDoor_r"],"zubr":["ramp"],"m2a3":["ramp"],"merkava4":["ramp"]}
 RIGS={"iskander","pantsir","tos","s400","gepard","dome","krasukha","smerch","patriot","klyatva","topol","himars"}
+sys.argv,_v=["x"],sys.argv
+import h_rigs,h_all
+sys.argv=_v; RIGS|=set(h_rigs.R_)
+for _k in h_all.D["ifv"]:
+    if "ramp" in json.load(open(A+_k+"_parts.json"))["parts"]: MOVE[_k]=["ramp"]
 def load(f):
     V=[];P={};g=None
     for l in open(f):
@@ -91,7 +96,7 @@ def holds():
         z=[float(q) for q in re.findall(r"V3\([-\d.]+, [-\d.]+, ([-\d.]+)\)",re.search(n+r" = new Hold\((.*)",s).group(1))] or [-14,16.5]; out=-1 if mo<e else 1; deep=(min(z)-4.4 if out>0 else max(z)+4.4); HOLD[n.lower()]=(CG[n.lower()],h,f,t,e,deep)
 CG={"c17":4.90,"il76":4.40,"an124":4.70,"zubr":0,"mi26":2.60}
 if __name__=="__main__":
-    holds(); ids=sys.argv[1:] or sorted(os.path.basename(f)[:-4] for f in glob.glob(A+"*.obj")); ids=[k for k in ids if not k.startswith(SKIP)]; o=[]
+    holds(); ids=sys.argv[1:] or sorted(os.path.basename(f)[:-4] for f in glob.glob(A+"*.obj")); ids=[k for k in ids if not k.startswith(SKIP) and not k.endswith("_decal")]; o=[]
     for k in ids: b,i=hulls(k); o.append(b); print(k,*("%s:%d"%q for q in i))
     if not sys.argv[1:]:
         d=gzip.compress(struct.pack(">H",len(o))+b"".join(o),9,mtime=0); open(R+"data/monolith_f35b/hulls.bin","wb").write(d); print(len(o),"machines",len(d)//1024,"KB")

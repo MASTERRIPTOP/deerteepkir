@@ -8,13 +8,15 @@ public final class Pickup {
     public static final double G = 9.81, STEP = 1.35;
     /** What a seat is for. */
     public static final int DRIVER = 0, CAB = 1, GUNNER = 2, BED = 3;
-    public static final int NONE = 0, HMG = 1, ROCKETS = 2;
+    public static final int NONE = 0, HMG = 1, ROCKETS = 2, /* the monitor of a fire engine */ WATER = 3;
 
     /** Hips of the one who sits there (feet of the standing gunner), metres above ground / behind the centre; yaw + is left; which door. */
     public record Seat(int kind, double x, double y, double z, double yaw, int door) { }
 
     /** What it does for those around it while it stands still. */
     public static final int HEAL = 1, REPAIR = 2, /* repairs and rearms far around, and puts wrecks back on their feet */ ANGEL = 3;
+    /** What it does to the world, see entity/Works: digs, levels, scoops, lifts, ploughs and sows, reaps, digs trenches, lays a bridge, puts out fires, refuels, is a home, tips its load, counts the fare, keeps order. */
+    public static final int DIG = 4, DOZE = 5, SCOOP = 6, LIFT = 7, PLOUGH = 8, REAP = 9, TRENCH = 10, BRIDGE = 11, HOSE = 12, FUEL = 13, HOME = 14, TIP = 15, TAXI = 16, COPS = 17;
 
     public static final class Spec {
         public final String id;
@@ -27,6 +29,18 @@ public final class Pickup {
         public double draught;
         public boolean boxy;
         public Seat[] seats;
+        /** On tracks: {z, y, radius} of both ends, the return rollers, the links. */
+        public boolean tracked;
+        public double[] rear, front, roads = {}, rollers = {};
+        public double rollerY;
+        public int links;
+        /** Where wheels are drawn when not in pairs: {x, z, axle}. A bike leans into its turns. */
+        public double[][] hubs;
+        public boolean bike, siren, snow;
+        /** The working edge behind the centre and half its width; the angle of the raised tool in radians, lowered is 0; seconds from one to the other. */
+        public double edge, wide, raised, slow = 1;
+        /** Digging arm: height of the shoulder, how far in front of the pivot, boom, stick, bucket. Crane: the same shoulder, boom folded, boom at full length, 0. */
+        public double[] arm;
 
         /** The pickups. */
         Spec(String id, double mass, double kw, double kmh, double cg, double axle, double tx, double R, double nose, double tail, double half, double roof, int trunk, double soft,
@@ -51,6 +65,13 @@ public final class Pickup {
         }
         Spec floats(double draught) { this.draught = draught; return this; }
         Spec role(int r) { role = r; return this; }
+        Spec tracks(int links, double rollerY, double[] rear, double[] front, double[] roads, double... rollers) { tracked = true; steered = 0; this.links = links; this.rollerY = rollerY; this.rear = rear; this.front = front; this.roads = roads; this.rollers = rollers; return this; }
+        Spec hubs(boolean bike, double[]... at) { hubs = at; this.bike = bike; return this; }
+        Spec siren() { siren = true; return this; }
+        Spec snow() { snow = true; return this; }
+        Spec tool(double edge, double wide, double raised, double slow) { this.edge = edge; this.wide = wide; this.raised = raised; this.slow = slow; return this; }
+        Spec arm(double pivotZ, double... a) { this.pivotZ = pivotZ; arm = a; return this; }
+        Spec hose(double pivotZ, double hingeY, double hingeZ, double muzzleY, double muzzleZ) { weapon = WATER; this.pivotZ = pivotZ; this.hingeY = hingeY; this.hingeZ = hingeZ; this.muzzleY = muzzleY; this.muzzleZ = muzzleZ; low = -14; return this; }
         Spec seats(Seat... s) { seats = s; return this; }
         public int gunner() { for (int i = 0; i < seats.length; i++) if (seats[i].kind == GUNNER) return i; return -1; }
         /** From the first axle to the middle of those that do not steer. */
@@ -89,7 +110,7 @@ public final class Pickup {
     }
 
     public static final class Input {
-        public double drive, turn, grip = 1;              // turn + is left
+        public double drive, turn, grip = 1, cap = 1e9;              // turn + is left; cap: no faster than this, a tool is in the ground
         public boolean brake, engineOn, wet, free;
         /** Height of the water surface here, for what can swim. */
         public double water = -1e9;
@@ -112,10 +133,10 @@ public final class Pickup {
         boolean opposing = drive * v < -0.05 && speed > 0.5;
         double pull = 0, foot = 0, best = 0.88 * c.grip;
         if (drive != 0 && !opposing) {
-            double top = drive > 0 ? k.vMax : vRev;
+            double top = Math.min(c.cap, drive > 0 ? k.vMax : vRev);
             pull = drive * Math.min(0.60 * M * G, k.power * 0.85 / Math.max(speed, 1.5)) * (s.shift > 0 ? 0.25 : 1) * clamp((top - speed) / 1.5, 0, 1);
         }
-        if (opposing) foot = 0.85; else if (drive == 0 && !c.brake) foot = c.free ? 0.005 : speed < 1.6 ? 0.7 : 0.022;
+        if (opposing || speed > c.cap + 1) foot = 0.85; else if (drive == 0 && !c.brake) foot = c.free ? 0.005 : speed < 1.6 ? 0.7 : 0.022;
 
         double drag = 0.5 * 1.2 * 1.15 * speed + 14 + (c.wet && k.draught == 0 ? M * 0.9 : 0);
         V3 force = new V3(0, -M * G, 0).add(f.mul(-v * drag)), torque = V3.ZERO;
@@ -134,10 +155,10 @@ public final class Pickup {
             V3 vp = s.vel.add(s.q.rot(s.omega.cross(r)));
             double fn = clamp(ks * comp + Math.max(0, comp - 0.26) * ks * 6 - (comp > 0.26 && vp.y < 0 ? 0.16 : 0.10) * ks * vp.y, 0, (comp > 0.26 ? 11 : 3.6) * n0) * stand;
             load += fn;
-            double mu = best * g.grip(p.x, p.z), soft = g.soft(p.x, p.z); mus += fn * mu / best;
+            double mu = best * (k.snow ? Math.max(0.75, g.grip(p.x, p.z)) : g.grip(p.x, p.z)), soft = g.soft(p.x, p.z) * (k.snow ? 0 : k.tracked ? 0.35 : 1); mus += fn * mu / best;
             double grip = Math.min(fn, 2.0 * n0), a = rear ? 0 : ax == 0 ? s.steer : s.steer * (k.axles[ax] - k.axles[0] - k.base()) / -k.base(), cs = Math.cos(a), sn = Math.sin(a);
             V3 wf = f.mul(cs).add(side.mul(-sn)), ws = side.mul(cs).add(f.mul(sn));
-            double vf = vp.dot(wf), vs = vp.dot(ws), m = M / n;
+            double vf = vp.dot(wf), vs = (k.tracked ? s.vel : vp).dot(ws), m = M / n;
             double hold = rear && c.brake ? 0.75 : foot, lat = rear && c.brake && speed > 2 ? 0.42 : 1;
             if (c.brake && speed < 1.5) hold = 0.8;
             double fx = pull * (n > 4 ? 1.0 / n : rear ? 0.30 : 0.20) * Math.min(1, grip / n0) - clamp(vf * m / 0.06, -hold * mu * grip, hold * mu * grip) - clamp(vf * m / 0.3, -soft * grip, soft * grip);
@@ -150,6 +171,7 @@ public final class Pickup {
             force = force.add(all);
             torque = torque.add(new V3(r.x, r.y * 0.62, r.z).cross(s.q.inv(all)));      // anti-roll bars take the rest
         }
+        if (k.tracked && load > 0) torque = torque.add(new V3(0, (c.turn * (s.engine >= 1 ? 1 : 0) * 0.95 / (1 + speed * 0.10) - s.omega.y) * IY * 7 * Math.min(1, load / (M * G)), 0));      // one track faster than the other
         // a hull in the water: every corner is pushed up by what it has under the surface, a screw at the back does the rest
         double under = c.water - (s.pos.y - k.cg);
         s.climb = k.draught > 0 && under > 0.05 ? 2.3 : STEP;

@@ -126,7 +126,7 @@ public final class PickupClient {
             c.engineOn = engine && !jam;
         }
 
-        boolean gun = operator(), aim = gun && hands && o.keyUse.isDown() && seated > 6;
+        boolean gun = operator(), aim = gun && (t.spec.weapon == Pickup.HMG || t.spec.weapon == Pickup.ROCKETS) && hands && o.keyUse.isDown() && seated > 6;
         if (aim != Sight.zoomed) {
             if (aim) { before = o.getCameraType(); o.setCameraType(CameraType.FIRST_PERSON); }
             else o.setCameraType(before);
@@ -197,7 +197,7 @@ public final class PickupClient {
         var level = t.level();
         var r = level.getRandom();
         float[] v = t.vis, w = t.visOld;
-        if (t.tickCount > 5 && v[SHOTS] > w[SHOTS]) {
+        if (t.tickCount > 5 && v[SHOTS] > w[SHOTS] && t.spec.weapon != Pickup.WATER) {
             V3 b = Pickup.bore(t.st, v[AZ], v[EL]);
             if (t.spec.weapon == Pickup.HMG) {
                 V3 m = Pickup.onGun(t.spec, t.st, v[AZ], v[EL], 0, t.spec.muzzleY, t.spec.muzzleZ);
@@ -212,6 +212,7 @@ public final class PickupClient {
                 if (t == ride) BlastClient.shake = Math.max(BlastClient.shake, 0.5f);
             }
         }
+        works(t, r);
         if (v[ENGINE] > 0.1f && r.nextFloat() < 0.10f + (v[RPM] - w[RPM] > 0.012f ? 0.5f : 0)) { V3 e = t.at(-0.62, 0.45, t.spec.tail + 0.05); level.addParticle(Fx.SMOKE, e.x, e.y, e.z, 0, 0.02, 0); }
         float s = Math.abs(v[SPEED]);
         boolean slide = v[SKID] > 0.35f;
@@ -228,6 +229,23 @@ public final class PickupClient {
             if (slide || r.nextInt(5) == 0) level.addParticle(slide ? Fx.CAMPFIRE_COSY_SMOKE : Fx.POOF, g.x, g.y + 0.05, g.z, back.x, 0.015, back.z);
         }
         if (v[HORN] > 0.5f && (w[HORN] < 0.5f || t.tickCount % 17 == 0)) sound(t, MonolithF35B.SND_HORN, 0.9f, t.spec == Pickup.V9 ? 0.9f : (float) Math.max(0.55, Math.min(1.35, 1.75 - 0.27 * Math.log(t.spec.mass / 1000) / Math.log(2))));
+    }
+
+    /** Water in the air, chaff behind the header, the beacons. */
+    private static void works(PickupEntity t, net.minecraft.util.RandomSource r) {
+        float[] v = t.vis; var level = t.level();
+        if (t.spec.siren && v[LIGHTS] > 1.5f && t.tickCount % 64 == 0) sound(t, MonolithF35B.SND_WAIL, 1f, t.spec.role == Pickup.COPS ? 1.12f : t.spec.role == Pickup.HEAL ? 1f : 0.86f);
+        if (v[BUSY] < 0.5f) return;
+        if (t.spec.weapon == Pickup.WATER) {
+            V3 b = Pickup.bore(t.st, v[AZ], v[EL]), m = Pickup.onGun(t.spec, t.st, v[AZ], v[EL], 0, t.spec.muzzleY, t.spec.muzzleZ), g = b.mul(com.monolith.f35b.entity.Works.JET / 20);
+            if (t.tickCount % 12 == 0) sound(t, MonolithF35B.SND_JET_WATER, 0.9f, 0.95f + r.nextFloat() * 0.1f);
+            for (int i = 0; i < 9; i++) { double k = r.nextDouble(); level.addAlwaysVisibleParticle(Fx.DROP, true, m.x + g.x * k, m.y + g.y * k, m.z + g.z * k, g.x + r.nextGaussian() * 0.02, g.y + r.nextGaussian() * 0.02, g.z + r.nextGaussian() * 0.02); }
+        } else if (t.spec.role == Pickup.REAP) {
+            for (int i = 0; i < 3; i++) { V3 g = t.at((r.nextDouble() - 0.5) * 2, 1.4, t.spec.tail + 0.2); level.addParticle(new BlockParticleOption(Fx.BLOCK, Blocks.HAY_BLOCK.defaultBlockState()), g.x, g.y, g.z, 0, 0.05, 0); }
+            if (t.tickCount % 14 == 0) sound(t, MonolithF35B.SND_TANK_TRACKS, 0.35f, 1.5f);
+        } else if (t.spec.role == Pickup.TRENCH || t.spec.role == Pickup.DIG || t.spec.role == Pickup.DOZE) {
+            V3 g = t.spec.role == Pickup.DIG ? null : t.at((r.nextDouble() - 0.5) * 2 * t.spec.wide, 0.3, t.spec.edge); if (g != null) level.addParticle(Fx.CLOUD, g.x, g.y, g.z, 0, 0.03, 0);
+        }
     }
 
     private static void sounds(Minecraft mc) {

@@ -238,7 +238,7 @@ def muha(s):
     n=part("swheel",(0,.92,-.36),(0,1,0)); [ (cyl(n,(0,1.06,-.36),(sg*.20,1.14,-.32),.014,"steel",7),cyl(n,(sg*.20,1.14,-.32),(sg*.40,1.12,-.20),.014,"steel",7),cyl(n,(sg*.30,1.13,-.262),(sg*.42,1.12,-.188),.021,"rubber",8),cyl(n,(sg*.22,1.14,-.31),(sg*.27,1.30,-.30),.006,"dark",5),box(n,(sg*.29,1.33,-.30),(.05,.03,.012),"dark",bev=.008)) for sg in(-1,1)]; cyl(n,(0,.88,-.40),(0,1.07,-.355),.022,"dark",8); box(n,(0,1.12,-.36),(.06,.035,.045),"dark",bev=.012)
     cyl("body",(-.20,.50,.5),(-.24,.56,1.15),.045,"burnt",10); box("body",(0,.42,.0),(.13,.14,.22),"steel",bev=.03); s.tyres(.52,4)
 # ============================================================== 14. ambulance
-@car(ru="«Санитар»",en="Medic",mass=4800,kw=125,kmh=115,cg=1.05,axles=(-1.80,1.80),tx=.90,R=.48,tw=.14,nose=-2.90,tail=2.90,half=1.12,roof=2.66,soft=.7,trunk=54,role="HEAL",box=1,
+@car(ru="«Санитар»",en="Medic",mass=4800,kw=125,kmh=115,cg=1.05,axles=(-1.80,1.80),tx=.90,R=.48,tw=.14,nose=-2.90,tail=2.90,half=1.12,roof=2.66,soft=.7,trunk=54,role="HEAL",box=1,siren=1,
      seats=[(D,-.52,1.20,-.92,0,0),(C,.52,1.20,-.92,0,1)]+[(B,sg*.72,1.28,z,sg*90,-1) for z in(.55,1.20,1.85) for sg in(-1,1)],paint=((104,112,88),(88,98,74),(70,78,60)),cover=(1.4,1.9))
 def sanitar(s):
     w=1.03; y0=.76; b=1.44; r=2.10
@@ -251,7 +251,7 @@ def sanitar(s):
     n=part("tailgate",(0,1.0,2.82),(1,0,0)); face(n,[(-.80,1.0,2.825),(.80,1.0,2.825),(.80,2.36,2.825),(-.80,2.36,2.825)],[(.10,.42,.55,.86),(.58,.90,.55,.86)],(0,0,1),"paint"); [quad(n,(-a,1.40-c,2.832),(a,1.40-c,2.832),(a,1.40+c,2.832),(-a,1.40+c,2.832),k,(0,0,1)) for a,c,k in((.24,.24,"green"),)]; [quad(n,(-a,1.40-c,2.836),(a,1.40-c,2.836),(a,1.40+c,2.836),(-a,1.40+c,2.836),"cross",(0,0,1)) for a,c in((.07,.19),(.19,.07))]; box("body",(0,.92,2.78),(W-.04,.08,.03),"paint")
     for sg,l in((-1,"l"),(1,"r")): s.handle("door_f"+l,sg,w,1.28,-.42); s.mirror("door_f"+l,sg,.98,1.70,-1.14,.18); s.bench(sg*.72,1.28,.3,2.5,sg); box("body",(sg*(w-.02),.70,-.5),(.06,.045,.62),"dark",bev=.012)
     quad("body",(-1.0,.98,-1.7),(1.0,.98,-1.7),(1.0,.98,2.76),(-1.0,.98,2.76),"rubber",(0,1,0)); s.office(-.52,1.20,-.92,.94,1.46,-1.40,r=.20); s.stripes("body",-.52,.52,.88,1.08,-2.726,3); s.lamp(.70,.98,-2.73,.09,False); s.rears(.98,1.24,2.80,True); box("body",(0,.74,-2.80),(1.0,.09,.06),"dark",bev=.02); box("body",(0,.72,2.86),(1.0,.05,.05),"dark"); s.hooks(.5,.86,-2.80)
-    part("taillight") if "taillight" not in M.PARTS else None; [box("headlight",(sg*.52,2.16,-.85),(.14,.055,.07),"blue",bev=.02) for sg in(-1,1)]; box("body",(0,2.13,-.85),(.72,.03,.09),"dark"); cyl("body",(1.03,1.20,-1.75),(1.03,2.10,-1.18),.045,"dark",10); s.whip(-.8,2.05,-.2,1.6); s.gear(-2.6,2.7,.76,.42); s.tyres(.54,6)
+    part("taillight") if "taillight" not in M.PARTS else None; [box(part("beacon_"+l_),(sg*.52,2.16,-.85),(.14,.055,.07),"blue",bev=.02) for sg,l_ in((-1,"l"),(1,"r"))]; box("body",(0,2.13,-.85),(.72,.03,.09),"dark"); cyl("body",(1.03,1.20,-1.75),(1.03,2.10,-1.18),.045,"dark",10); s.whip(-.8,2.05,-.2,1.6); s.gear(-2.6,2.7,.76,.42); s.tyres(.54,6)
 # ============================================================== 15. repair truck
 @car(ru="«Кузнец»",en="Blacksmith",mass=14800,kw=240,kmh=88,cg=1.35,axles=(-2.85,.75,2.10),tx=1.0,R=.60,tw=.175,nose=-4.10,tail=3.95,half=1.27,roof=3.15,soft=.55,trunk=54,role="REPAIR",box=1,
      seats=[(D,-.62,1.66,-2.75,0,0),(C,.62,1.66,-2.75,0,1),(C,-.62,1.66,-1.90,0,0),(C,.62,1.66,-1.90,0,1)],paint=OLIVE,marks=[("body","КУЗНЕЦ",1.35,1.5,2.62,.24)])
@@ -268,6 +268,8 @@ def kuznets(s):
     c=(-.62,z0+.34); lathe("body",[(2.82,.20),(2.98,.20),(3.0,.13),(3.18,.13),(3.18,.002)],"yellow",18,"y",(c[0],0,c[1])); box("body",(c[0],3.14,1.10),(.075,.085,1.90),"yellow",bev=.015); box("body",(c[0],3.10,3.10),(.05,.06,.42),"steel"); cyl("body",(c[0],3.04,3.45),(c[0],2.90,3.45),.012,"dark",5); box("body",(c[0],2.88,3.45),(.05,.05,.03),"red",bev=.015); cyl("body",(c[0]+.12,3.02,z0+.45),(c[0]+.10,3.12,1.0),.035,"steel",10)
     box("body",(.52,2.94,.35),(.42,.11,.55),"crate",bev=.03); s.tyre5((.55,2.98,2.40),"y"); [box("body",(sg*1.02,1.02,-.55),(.16,.22,.42),"crate" if sg<0 else "dark",bev=.03) for sg in(-1,1)]; s.rears(1.0,1.18,z1+.03); s.hooks(.5,1.0,z1,1)
     [box("body",(0,y,z1+.12+i*.10),(.46,.014,.09),"dark") for i,y in enumerate((1.12,.78))]; [box("headlight",(sg*.70,2.86,-2.9),(.09,.06,.09),"amberlamp",bev=.03) for sg in(-1,1)]; cyl("body",(1.02,1.5,-1.30),(1.02,3.10,-1.30),.06,"dark",10); s.whip(-1.0,2.78,-1.5,1.8); s.gear(-3.8,3.6,1.02,.42); s.tyres(.55,10)
+for _q in("h_cars.py","h_work.py"):
+    if os.path.exists(os.path.join(H,_q)): exec(compile(open(os.path.join(H,_q),encoding="utf-8").read(),_q,"exec"))
 FLAT.update(can=(74,82,54),brass=(176,138,62),green=(30,112,66),blue=(48,96,190))
 # ==================================================================== output
 def build(k):
@@ -283,7 +285,15 @@ def java():
         if hasattr(s,"weapon"):
             json_=json.load(open(os.path.join(H,"convoy_guns.json")))[k]; l+=".gun(%d, %d, 4.5, %g, %.3f, %.3f, %.3f, %.3f, %g)"%(s.belt,s.spare,s.pivot,*json_,s.low)
         if s.floats: l+=".floats(%g)"%s.floats
-        if s.role!="NONE": l+=".role(%s)"%s.role
+        if s.role!="NONE": l+=".role(Pickup.%s)"%s.role
+        g=lambda n:s.__dict__.get(n); d=lambda a:"new double[]{%s}"%", ".join("%g"%x for x in a)
+        if g("hubs"): l+=".hubs(%s, %s)"%("true" if g("bike") else "false",", ".join(d(x) for x in s.hubs))
+        if g("siren"): l+=".siren()"
+        if g("snow"): l+=".snow()"
+        if g("tool"): l+=".tool(%s)"%", ".join("%g"%x for x in s.tool)
+        if g("arm"): l+=".arm(%s)"%", ".join("%g"%x for x in s.arm)
+        if g("hose"): j=json.load(open(os.path.join(H,"convoy_guns.json")))[k]; l+=".hose(%g, %.3f, %.3f, %.3f, %.3f)"%((s.pivot,)+tuple(j))
+        if g("tracks"): import fleet; t=s.tracks; l+=".tracks(%d, %g, %s, %s, %s%s)"%(fleet.pitch_links(dict(rw=s.R,rear=t["rear"],front=t["front"],wheels=t["roads"])),t.get("ry",.9),d(t["rear"]),d(t["front"]),d(t["roads"]),"".join(", %g"%x for x in t.get("rollers",())))
         l+="\n            .seats("+", ".join("new Seat(%s, %.2f, %.2f, %.2f, %s, %d)"%(q[0],q[1],q[2],q[3],"0" if not q[4] else "Math.PI / 2" if q[4]==90 else "-Math.PI / 2" if q[4]==-90 else "Math.PI",q[5]) for q in s.seats)+");"
         o.append(l)
     o.append("    public static final Spec[] ALL = {"+", ".join(k.upper() for k in F)+"};\n    private Convoy() { }\n}\n"); open(os.path.join(H,"../src/main/java/com/monolith/f35b/physics/Convoy.java"),"w").write("\n".join(o))
@@ -295,4 +305,4 @@ if __name__=="__main__":
     if hasattr(s,"gun"):
         p=os.path.join(H,"convoy_guns.json"); d=json.load(open(p)) if os.path.exists(p) else {}; g=s.gun
         d[k]=[round(float(v),3) for v in (g if len(g)==4 else (M.PARTS["gun"]["pivot"][1],M.PARTS["gun"]["pivot"][2],g[0]+.025,g[1]))]; json.dump(d,open(p,"w"),indent=1)
-    M.finish(k,paint_of(s),120)
+    M.finish(k,paint_of(s,getattr(s,"paintx",None)),120)

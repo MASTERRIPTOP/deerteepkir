@@ -47,7 +47,8 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
 
     public static class State extends EntityRenderState {
         /** The repair complex: 0 folded .. 1 at work; the patient in the frame of the mesh; where the crane looks. */
-        public float work, crane;
+        public float work, crane, lean;
+        /** Pressing on in a turn, a bike lies over. */
         public Vector3f bed;
         public Quaternionf q = new Quaternionf();
         public final float[] v = new float[COUNT];
@@ -66,10 +67,12 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
         s.q = e.renderQuat(pt);
         s.spec = e.spec;
         shadowRadius = (float) (e.spec.half * 1.5);
-        for (int i = 0; i < COUNT; i++) s.v[i] = i >= LIGHTS ? e.vis[i] : e.vis(i, pt);
+        for (int i = 0; i < COUNT; i++) s.v[i] = i >= LIGHTS && (i < TOOL || i > BUCKET) ? e.vis[i] : e.vis(i, pt);
+        s.lean = e.spec.bike ? Mth.clamp((float) Math.atan(s.v[SPEED] * s.v[SPEED] * Math.tan(s.v[STEER]) / (e.spec.axles[1] - e.spec.axles[0]) / 9.81), -0.75f, 0.75f) : 0;
         Minecraft mc = Minecraft.getInstance();
         boolean mine = mc.player != null && mc.player.getVehicle() == e && mc.options.getCameraType().isFirstPerson();
         s.inside = mine && e.eye == 0;
+        if (s.inside) s.lean = 0;
         s.work = smooth(Mth.lerp(pt, e.workOld, e.work));
         if (e.bedside != null) {
             Vector3f d = new Vector3f((float) (e.bedside.x - Mth.lerp(pt, e.xo, e.getX())), (float) (e.bedside.y - Mth.lerp(pt, e.yo, e.getY())), (float) (e.bedside.z - Mth.lerp(pt, e.zo, e.getZ())));
@@ -83,7 +86,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             if (i < 0) continue;
             Pickup.Seat seat = e.spec.seats[i];
             boolean stands = seat.kind() == Pickup.GUNNER;
-            float az = stands ? s.v[AZ] : (float) seat.yaw(), k = stands ? 0.90f : 0.86f;
+            float az = stands ? s.v[AZ] : (float) seat.yaw() + (e.spec.role == Pickup.DIG ? s.v[AZ] : 0), k = stands ? 0.90f : 0.86f;
             V3 at = e.seatSpot(i, s.v[AZ]);
             Vector3f right = null, left = null;
             if (stands && mesh != null && mesh.get("gun") != null) { right = grip(e, s.v, 0.09f); left = grip(e, s.v, -0.09f); }
@@ -100,7 +103,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
         return new Vector3f(x, 0.02f, 0.46f).rotateX(v[EL]).add(g).sub(m).rotateY(v[AZ]).add(m);
     }
 
-    @Override protected AABB getBoundingBoxForCulling(PickupEntity e) { return e.getBoundingBox().inflate(e.work > 0 ? 28 : 3, e.work > 0 ? 8 : 2, e.work > 0 ? 28 : 3); }
+    @Override protected AABB getBoundingBoxForCulling(PickupEntity e) { boolean far = e.work > 0 || e.spec.arm != null || e.spec.role == Pickup.BRIDGE; return e.getBoundingBox().inflate(far ? 28 : 3, far ? 16 : 2, far ? 28 : 3); }
 
     @Override
     public void submit(State s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
@@ -113,6 +116,8 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
         ps.pushPose();
         ps.mulPose(s.q);
         ps.translate(0f, (float) -s.spec.cg, 0f);
+        if (s.lean != 0) ps.mulPose(new Quaternionf().rotateZ(s.lean));
+        Pickup.Spec k = s.spec;
         CabinMesh cabin = CabinMesh.of(s.spec.id);
         if (cabin != null) Cabin.draw(cabin, ps, out, s.live, light, Cabin.away(cabin, s, s.q, (float) s.spec.cg, cam));
         Crew.draw(s.riders, ps, out, cam);
@@ -120,7 +125,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             boolean clear = p.name.endsWith("@glass");
             if (clear != (pass == 1) || clear && s.inside) continue;                              // glass last, so that the people behind it stay visible
             String n = clear ? p.name.substring(0, p.name.length() - 6) : p.name;
-            if (n.equals("wheel") || n.equals("cap")) continue;
+            if (COPIES.contains(n)) continue;
             ps.pushPose();
             int glow = light;
             float dim = 1f;
@@ -139,11 +144,22 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
                 }
                 case "drone_0", "drone_1" -> {
                     if (s.bed == null || s.work <= 0) break;
-                    float k = smooth(s.work), a = s.ageInTicks * 0.045f + (n.endsWith("1") ? Mth.PI : 0);
-                    ps.translate((s.bed.x + 2.4f * Mth.cos(a) - p.pivot.x) * k, (s.bed.y + 2.4f + 0.25f * Mth.sin(a * 3) - p.pivot.y) * k + 1.6f * Mth.sin(Mth.PI * k), (s.bed.z + 2.4f * Mth.sin(a) - p.pivot.z) * k);
+                    float w = smooth(s.work), a = s.ageInTicks * 0.045f + (n.endsWith("1") ? Mth.PI : 0);
+                    ps.translate((s.bed.x + 2.4f * Mth.cos(a) - p.pivot.x) * w, (s.bed.y + 2.4f + 0.25f * Mth.sin(a * 3) - p.pivot.y) * w + 1.6f * Mth.sin(Mth.PI * w), (s.bed.z + 2.4f * Mth.sin(a) - p.pivot.z) * w);
                     about(ps, p.pivot, 0, 1, 0, -a);
                 }
-                case "swheel" -> about(ps, p.pivot, p.axis.x, p.axis.y, p.axis.z, v[STEER] * (s.spec.mass < 800 ? 1f : 5.5f));
+                case "arm0", "arm1", "arm2" -> joint(ps, v, n.charAt(3) - '0');
+                case "tele1", "tele2" -> { joint(ps, v, 0); ps.translate(0f, 0f, -(v[ARM] - (float) k.arm[2]) * (n.endsWith("1") ? 0.5f : 1f)); }
+                case "hook", "cable" -> { V3 t = com.monolith.f35b.entity.Works.tipOf(k, v[AZ], v[EL], v[ARM]); ps.translate((float) t.x, (float) t.y - (n.equals("hook") ? v[BUCKET] : 0), (float) t.z); if (n.equals("cable")) ps.scale(1f, v[BUCKET], 1f); }
+                case "tool" -> about(ps, p.pivot, 1, 0, 0, tool(k, v));
+                case "bucket" -> { about(ps, mesh.get("tool").pivot, 1, 0, 0, tool(k, v)); about(ps, p.pivot, 1, 0, 0, -tool(k, v) * 0.85f - (v[BUSY] > 0.5f && v[TOOL] < 0.2f ? 1.1f : 0)); }
+                case "reel" -> { about(ps, mesh.get("tool").pivot, 1, 0, 0, tool(k, v)); about(ps, p.pivot, 1, 0, 0, s.ageInTicks * (v[BUSY] > 0.5f ? 0.32f : 0) * (k.role == Pickup.TRENCH ? 0.7f : -1f)); }
+                case "span0" -> { if (v[TOOL] > 0.985f) { ps.popPose(); continue; } about(ps, p.pivot, 1, 0, 0, span(v[TOOL])); }
+                case "span1" -> { if (v[TOOL] > 0.985f) { ps.popPose(); continue; } about(ps, mesh.get("span0").pivot, 1, 0, 0, span(v[TOOL])); about(ps, p.pivot, 1, 0, 0, Mth.PI * smooth((v[TOOL] - 0.25f) / 0.45f)); }
+                case "ski_l", "ski_r" -> { ps.translate(0f, v[WHEEL + (n.endsWith("l") ? 0 : 1)], 0f); about(ps, p.pivot, 0, 1, 0, v[STEER]); }
+                case "fork" -> about(ps, p.pivot, p.axis.x, p.axis.y, p.axis.z, v[STEER]);
+                case "beacon_l", "beacon_r" -> { if (v[LIGHTS] > 1.5f) { boolean on = ((int) (s.ageInTicks / 3) % 8 < 4) == n.endsWith("l") && (int) (s.ageInTicks / 1.5f) % 2 == 0; glow = on ? BRIGHT : light; dim = on ? 1f : 0.45f; } else dim = 0.6f; }
+                case "swheel" -> about(ps, p.pivot, p.axis.x, p.axis.y, p.axis.z, v[STEER] * (k.mass < 800 ? 1f : 5.5f));
                 case "mount" -> about(ps, p.pivot, 0, 1, 0, v[AZ]);
                 case "gun" -> { about(ps, mesh.get("mount").pivot, 0, 1, 0, v[AZ]); about(ps, p.pivot, 1, 0, 0, v[EL]); }
                 default -> { for (int d = 0; d < 4; d++) if (n.equals(DOORS[d])) about(ps, p.pivot, 0, 1, 0, (d % 2 == 0 ? -1.12f : 1.12f) * smooth(v[DOOR + d])); }
@@ -154,7 +170,20 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             ps.popPose();
         }
         ObjMesh.Part wheel = mesh.get("wheel"), cap = mesh.get("cap");
-        for (int i = 0; i < s.spec.axles.length * 2; i++) {
+        if (k.tracked) {
+            if (gear == null) gear = new TrackGear(mesh, k);
+            float[] travel = new float[k.roads.length * 2];
+            for (int i = 0; i < k.roads.length; i++) { int a = 0; while (a < k.axles.length - 2 && k.roads[i] > k.axles[a + 1]) a++; float u = Mth.clamp((float) ((k.roads[i] - k.axles[a]) / (k.axles[a + 1] - k.axles[a])), 0, 1); for (int d = 0; d < 2; d++) travel[i * 2 + d] = Mth.lerp(u, v[WHEEL + a * 2 + d], v[WHEEL + a * 2 + 2 + d]); }
+            out.submitCustomGeometry(ps, solid, (po, buf) -> { for (int side = 0; side < 2; side++) gear.emit(po, buf, light, v[ROLL] * (float) k.R, travel, side); });
+        } else if (k.hubs != null) { if (wheel != null) for (double[] h : k.hubs) {
+            int ax = (int) h[2]; float big = h.length > 3 ? (float) h[3] : 1, a = -v[ROLL] / big; boolean flip = !k.bike && h[0] < -0.3;
+            ps.pushPose();
+            ps.translate((float) h[0], (float) k.R * big + (v[WHEEL + ax * 2] + v[WHEEL + ax * 2 + 1]) / 2, (float) h[1]);
+            if (big != 1) ps.scale(big, big, big);
+            if (ax < k.steered) ps.mulPose(new Quaternionf().rotateY(v[STEER]));
+            out.submitCustomGeometry(ps, solid, (po, buf) -> wheel.emitAt(po, buf, light, flip, Mth.cos(a), Mth.sin(a), 0, 0, 0));
+            ps.popPose();
+        } } else for (int i = 0; i < s.spec.axles.length * 2; i++) {
             boolean left = i % 2 == 0;
             float a = -v[ROLL];
             ps.pushPose();
@@ -172,6 +201,18 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             ps.popPose();
         }
         ps.popPose();
+    }
+
+    private static final java.util.Set<String> COPIES = java.util.Set.of("wheel", "cap", "road", "idler", "sprocket", "roller", "link");
+    private TrackGear gear;
+    private static float tool(Pickup.Spec k, float[] v) { return (float) k.raised * (k.role == Pickup.TIP ? smooth(v[TOOL]) : 1 - smooth(v[TOOL])); }
+    /** The bridge goes up to the vertical, opens there and comes down in front. */
+    private static float span(float t) { return -Mth.HALF_PI * (smooth(t / 0.45f) + smooth((t - 0.55f) / 0.45f)); }
+    /** The chain of the arm: house, boom, stick, bucket. */
+    private void joint(PoseStack ps, float[] v, int n) {
+        about(ps, mesh.get("mount").pivot, 0, 1, 0, v[AZ]); about(ps, mesh.get("arm0").pivot, 1, 0, 0, v[EL]);
+        if (n > 0) about(ps, mesh.get("arm1").pivot, 1, 0, 0, v[ARM]);
+        if (n > 1) about(ps, mesh.get("arm2").pivot, 1, 0, 0, v[BUCKET]);
     }
 
     private static void about(PoseStack ps, Vector3f c, float x, float y, float z, float rad) {

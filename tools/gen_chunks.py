@@ -23,6 +23,11 @@ TANK = {'t90m': 48, 'sprut': 18, 'fv4005': 50, 'raskol': 62, 'm2a3': 30, 'centur
 TANK.update({k: v['mass'] for k, v in fleet.K.items()}); TANK['btr4'] = 22
 STAY = {'hull', 'road', 'roller', 'idler', 'sprocket', 'link', 'hullhatch', 'ramp', 'fort', 'beam', 'cutglow', 'bolt', 'charge', 'glow', 'empglow', 'cells', 'thigh', 'shin', 'foot', 'slamps', 'hlamps', 'wheel', 'rdoor_l', 'rdoor_r', 'spade'}
 RIG = {'himars': 15, 'pantsir': 30, 'tos': 46, 's400': 44, 'gepard': 47.5, 'dome': 27, 'krasukha': 32, 'fuchs': 19, 'topol': 100, 'smerch': 43, 'iskander': 42, 'patriot': 38, 'klyatva': 56}
+sys.argv, _v = ['x'], sys.argv
+import h_rigs
+sys.argv = _v
+NEW = list(h_rigs.R_)
+RIG.update({k: v[0]['mass'] / 1000 for k, v in h_rigs.R_.items()})
 CAR = {'angel': 24, 'v9': 2.35, 'shakal': 2.05, 'shershen': 2.25}
 import re
 for a, m in re.findall(r'new Spec\("(\w+)"\)\.body\((\d+)', open(R + '/java/com/monolith/f35b/physics/Convoy.java'.replace('/java', '/../java')).read()): CAR[a] = int(m) / 1000
@@ -43,17 +48,18 @@ for k, t in TANK.items():
 for k, t in RIG.items():
     b = bounds(k)
     top = [p for p in ('table', 'pod', 'radar', 'cage', 'track', 'head', 'lid', 'tlamps', 'clamps') if p in b]
-    if k in ('himars', 'pantsir', 'tos', 's400', 'gepard', 'dome', 'krasukha', 'smerch', 'iskander', 'patriot', 'klyatva'):
+    if k in ('himars', 'pantsir', 'tos', 's400', 'gepard', 'dome', 'krasukha', 'smerch', 'iskander', 'patriot', 'klyatva', *NEW):
         if k in ('himars', 'pantsir', 'dome', 'krasukha', 's400'): top = [p for p in top if p != 'cage' or b[p][2] > 0]
         if k in ('s400', 'smerch', 'iskander', 'patriot'): top = ['pod', 'cage']
         chunk(k, b, 'table', top, t * 170)
     if k == 'topol': chunk(k, b, 'pod', ['pod', 'lid'], 16000)
     chunk(k, b, 'wheel', ['wheel'], 160, 3); chunk(k, b, 'road', ['road'], 160, 3)
-    for d in ('door_l', 'door_r'): chunk(k, b, d, [d], 70)
+    for d in ('door_l', 'door_r', 'door_fl', 'door_fr'): chunk(k, b, d, [d], 70)
 for k, t in CAR.items():
     b = bounds(k)
     chunk(k, b, 'wheel', ['wheel'], 32 if t < 3 else 70 if t < 9 else 140, 4); chunk(k, b, 'gun', ['gun', 'mount', 'cap'] if k == 'shakal' else ['gun', 'mount'], 120)
     for d in ('door_fl', 'door_fr', 'door_rl', 'door_rr', 'tailgate'): chunk(k, b, d, [d], 35)
+    chunk(k, b, 'tool', ['tool', 'bucket', 'reel'], 240 + t * 40)
 for k, t in HELI.items():
     b = bounds(k)
     chunk(k, b, 'blade', ['blade'], 70, 3); chunk(k, b, 'trotor', ['trotor'], 60)

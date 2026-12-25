@@ -152,6 +152,16 @@ public class Autopilot implements ClientModInitializer {
                     case "bheli" -> { bonusHeli("ec665", 61000, 1.8); bonusHeli("grom", 62000, 1.95); bonusHeli("mi26", 63000, 2.6); }
                     case "bland" -> bonusLand();
                     case "bnavy" -> bonusNavy();
+                    case "tanks1" -> tanks2(0, 9);
+                    case "tanks2" -> tanks2(9, 99);
+                    case "ifv1" -> ifv2(0, 7);
+                    case "ifv2" -> ifv2(7, 99);
+                    case "guns" -> guns2();
+                    case "rigs" -> rigs2();
+                    case "cars1" -> cars2(0, 12);
+                    case "cars2" -> cars2(12, 24);
+                    case "cars3" -> cars2(24, 99);
+                    case "works" -> works();
                     default -> { tank(); heli(); mi24(); ah64(); rah66(); lun(); pickups(); convoy(); truck(); ifv(); topol(); pantsir(); tos(); raskol(); td(); nations(); arty(); cent(); prigovor(); nemesis(); pvo();
                         arsenal(); drones(); uavs(); peaceful(); reb(); garrison(); jets(); f35(); oldJets(); phys(); crew(); }
                 } } catch (Throwable e) { bad++; say("FAILED IN " + only + ": " + e); e.printStackTrace(); shot("failure_" + only); }
@@ -161,6 +171,160 @@ public class Autopilot implements ClientModInitializer {
             }
     }
     private final long began = System.currentTimeMillis();
+
+    // ------------------------------------------------------------------ the second hundred
+    private static final java.util.Set<String> FRESH = java.util.Set.of("t72b3", "t80bvm", "t64bv", "t62m", "t55a", "type74", "is3", "kv2", "ft17", "tiger1", "panther", "pz4", "maus", "sherman", "m60a3", "chieftain", "k2", "ariete",
+            "bmp2", "bmp3", "bmd4m", "t15", "cv90", "puma", "marder", "warrior", "lynx", "btr82", "stryker", "lav25", "boxer", "rosomak", "msta", "koalitsiya", "akatsiya", "gvozdika", "paladin", "k9");
+    private void tanks2(int from, int to) {
+        int i = 0;
+        for (var k : com.monolith.f35b.physics.Fleet.ALL) {
+            if (!FRESH.contains(k.id) || k.arty || k.ifv) continue;
+            int n = i++; if (n < from || n >= to) continue;
+            String id = k.id; int x = 100000 + 220 * n;
+            each(id, () -> {
+                field(x, id, k.spec.cg); cmd("summon monolith_f35b:t90m " + (x + 30) + ".5 -59.05 -50.5"); waitTicks(20); crew(id);
+                double z0 = get(m -> m.player.getZ()); look(x + 0.5, -58, -120); hold(o -> o.keyUp); drive("go", 60); shot(id + "_4_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); drive("brake", 40); release(o -> o.keyJump); check(get(m -> m.player.getZ()) < z0 - 4, id + " drives");
+                look(x + 30.5, -58.6, -50.5); drive("lay", k.spec.turretRate < 0.5 ? 140 : 70); hold(o -> o.keyUse); waitTicks(12); shot(id + "_5_sight"); release(o -> o.keyUse); waitTicks(4);
+                int was = get(m -> TankClient.tank.ap); bang("AP", id + "_6_shot"); check(get(m -> TankClient.tank.ap) < was, id + " fires"); target();
+                if (k.missiles > 0) { drive("reload", (int) (k.spec.reload * 20) + 10); int had = get(m -> TankClient.tank instanceof com.monolith.f35b.entity.FleetTank c ? c.rockets : 0); tap(KeyBinds.AFTERBURNER); tap(KeyBinds.AFTERBURNER); waitTicks(5); look(x + 30.5, -59.2, -50.5); drive("lay the missile", 20); bang("missile", id + "_7_missile"); drive("flight", 20); nlog(id + " missiles " + had); }
+                leave(id);
+            });
+        }
+    }
+    private void ifv2(int from, int to) {
+        int i = 0;
+        for (var k : com.monolith.f35b.physics.Fleet.ALL) {
+            if (!FRESH.contains(k.id) || !k.ifv) continue;
+            int n = i++; if (n < from || n >= to) continue;
+            String id = k.id; int x = 105000 + 260 * n;
+            each(id, () -> {
+                field(x, id, k.spec.cg); cmd("summon monolith_f35b:t90m " + (x + 40) + ".5 -59.05 -60.5"); waitTicks(20); crew(id);
+                double z0 = get(m -> m.player.getZ()); look(x + 0.5, -58, -120); hold(o -> o.keyUp); drive("go", 60); shot(id + "_4_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); drive("brake", 40); release(o -> o.keyJump); check(get(m -> m.player.getZ()) < z0 - 4, id + " drives");
+                look(x + 40.5, -58.6, -60.5); drive("lay", 60); hold(o -> o.keyUse); waitTicks(12); shot(id + "_5_sight"); release(o -> o.keyUse); waitTicks(4);
+                int was = get(m -> TankClient.tank.ap + TankClient.tank.he); hold(o -> o.keyAttack); waitTicks(9); shot(id + "_6_cannon"); drive("burst", 30); release(o -> o.keyAttack); check(get(m -> TankClient.tank.ap + TankClient.tank.he) < was, id + " fires"); target();
+                if (k.tubes != null && k.tubes.length > 0) {
+                    cmd("kill @e[type=monolith_f35b:t90m]"); cmd("summon monolith_f35b:t90m " + (x + 40) + ".5 -59.05 -90.5"); tap(KeyBinds.AFTERBURNER); tap(KeyBinds.AFTERBURNER); look(x + 40.5, -58.6, -90.5); drive("raise the launcher", 60); int had = get(m -> ((BradleyEntity) TankClient.tank).tow);
+                    hold(o -> o.keyUse); waitTicks(12); hold(o -> o.keyAttack); waitTicks(3); release(o -> o.keyAttack); waitTicks(4); shot(id + "_7_missile"); drive("flight", 40); release(o -> o.keyUse); int now = get(m -> ((BradleyEntity) TankClient.tank).tow); say(id + " missiles " + had + " -> " + now); check(now < had, id + " launches"); target(); tap(KeyBinds.AFTERBURNER);
+                }
+                if (get(m -> ((BradleyEntity) TankClient.tank).troops) > 0) { double bx = get(m -> TankClient.tank.getX()), bz = get(m -> TankClient.tank.getZ()); look(bx + 6, -59, bz - 30); tap(KeyBinds.GEAR); waitTicks(70); shot(id + "_8_squad"); waitTicks(60); ifvLog(id + " squad"); check(srv(l -> l.getEntitiesOfClass(SoldierEntity.class, mc.player.getBoundingBox().inflate(60)).size()) > 0, id + " lets the squad out"); }
+                leave(id);
+            });
+        }
+    }
+    private void guns2() {
+        int n = 0;
+        for (var k : com.monolith.f35b.physics.Fleet.ALL) {
+            if (!FRESH.contains(k.id) || !k.arty) continue;
+            String id = k.id; int x = 110000 + 400 * n++;
+            each(id, () -> {
+                field(x, id, k.spec.cg); cmd("summon monolith_f35b:t90m " + (x + 20) + ".5 -59.05 -130.5"); waitTicks(20); crew(id);
+                look(x + 0.5, -58, -120); hold(o -> o.keyUp); drive("go", 60); shot(id + "_4_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); drive("brake", 40); release(o -> o.keyJump);
+                int was = get(m -> TankClient.tank.ap + TankClient.tank.he); tap(KeyBinds.VTOL); waitTicks(6); run(m -> com.monolith.f35b.client.ArtyClient.add(x + 20, -131)); waitTicks(10); run(m -> { com.monolith.f35b.client.ArtyClient.fire(true); m.setScreen(null); }); drive("lay by the map", 60); shot(id + "_5_up"); drive("burst", (int) (k.spec.reload * 60) + 60);
+                int now = get(m -> TankClient.tank.ap + TankClient.tank.he); say(id + " rounds " + was + " -> " + now); check(now < was, id + " fires by the map"); waitTicks(100); around(x); nlog(id);
+                tap(KeyBinds.AFTERBURNER); tap(KeyBinds.AFTERBURNER); cmd("kill @e[type=monolith_f35b:t90m]"); cmd("summon monolith_f35b:t90m " + (x + 26) + ".5 -59.05 -70.5"); look(x + 26.5, -58.8, -70.5); drive("lay direct", 120); bang("direct", id + "_6_direct"); around(x); leave(id);
+            });
+        }
+    }
+    private void rigs2() {
+        int n = 0;
+        for (var k : com.monolith.f35b.physics.Rig.BONUS) {
+            if (k.shots == null && k.rounds_ == null) continue;
+            String id = k.id; int x = 115000 + 500 * n++;
+            each(id, () -> {
+                calm(); place(x, id, k.cg); shot(id + "_1_front"); cmd("tp @a " + (x - 9) + " -59 -14 -35 5"); waitTicks(10); shot(id + "_1_other"); cmd("tp @a " + (x - 7) + " -58 9 -140 10"); waitTicks(10); shot(id + "_2_back"); cmd("tp @a " + (x - 3) + " -60 -6"); waitTicks(5); climbIn(); shot(id + "_3_cab"); view(CameraType.THIRD_PERSON_BACK);
+                double z0 = get(m -> RigClient.rig.getZ()); look(x + .5, -58, -190); hold(o -> o.keyUp); rig("go", 80); shot(id + "_4_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); rig("brake", 60); release(o -> o.keyJump); check(get(m -> RigClient.rig.getZ()) < z0 - 4, id + " drives");
+                int was = get(m -> RigClient.rig.ammo), belt = get(m -> RigClient.rig.belt);
+                if (k.erects) { tap(KeyBinds.VTOL); rig("raise", 260); shot(id + "_5_up"); }
+                if (k.salvo) { int z = get(m -> (int) RigClient.rig.getZ()); mapShot(id, x, z - 500, 2); rig("salvo", 60); shot(id + "_6_salvo"); check(get(m -> RigClient.rig.ammo) < was, id + " fires its salvo"); }
+                if (k.muzzles != null) { cmd("summon ghast " + (x + 20) + " -35 -110 {NoAI:1b}"); look(x + 20, -33, -110); rig("lay", 60); hold(o -> o.keyAttack); waitTicks(8); shot(id + "_7_guns"); rig("fire", 40); release(o -> o.keyAttack); int now = get(m -> RigClient.rig.belt); say(id + " belt " + belt + " -> " + now); check(now < belt, id + " fires its guns"); }
+                if (k.sam) {
+                    cmd("forceload add " + (x - 20) + " -290 " + (x + 20) + " 40"); waitTicks(20); int d = drone(x, -20, -230, x, 400);
+                    for (int i = 0; i < 12 && srv(l -> l.getEntity(d) != null); i++) { follow(d, 20); if (i == 3 || i == 6 || i == 9) { hold(KeyBinds.BRAKE); waitTicks(3); release(KeyBinds.BRAKE); shot(id + "_8_missile" + i); } } rig("after", 40);
+                    boolean down = srv(l -> l.getEntity(d) == null); say(id + " missiles " + was + " -> " + get(m -> RigClient.rig.ammo) + " drone down " + down); check(get(m -> RigClient.rig.ammo) < was, id + " launches"); check(down, id + " hits the drone");
+                }
+                climbOut(id);
+            });
+        }
+    }
+    private int car(String id, double x, double z) {
+        var k = java.util.Arrays.stream(com.monolith.f35b.physics.Convoy.ALL).filter(q -> q.id.equals(id)).findFirst().orElseThrow();
+        return put(id, x, -60 + k.cg + 0.05, z, NORTH, V3.ZERO);
+    }
+    private void sitIn(int e) { server(l -> l.players().get(0).startRiding(l.getEntity(e))); waitTicks(24); if (get(m -> PickupClient.ride == null || PickupClient.seat != 0)) throw new AssertionError("nobody at the wheel"); view(CameraType.THIRD_PERSON_BACK); }
+    private void off() { hold(o -> o.keyJump); waitTicks(30); release(o -> o.keyJump); cmd("ride @a dismount"); waitTicks(10); view(CameraType.FIRST_PERSON); }
+    /** Every new car: looks, seats, a drive, the way out. */
+    private void cars2(int from, int to) {
+        var all = com.monolith.f35b.physics.Convoy.ALL;
+        for (int i = 15; i < all.length; i++) {
+            if (i - 15 < from || i - 15 >= to) continue;
+            var k = all[i]; double x = 120000.5 + i * 60, L = k.tail - k.nose;
+            each(k.id, () -> {
+                calm(); cmd("time set noon"); cmd(String.format(Locale.ROOT, "tp @a %.1f -60 %.1f 32 6", x + L * 0.62 + 1, -L - 1)); waitTicks(110); int e = car(k.id, x, 0.5); waitTicks(25); shot("car_" + k.id + "_1_front");
+                cmd(String.format(Locale.ROOT, "tp @a %.1f -59 %.1f -148 14", x - L * 0.62 - 1, L + 1)); waitTicks(8); shot("car_" + k.id + "_2_back");
+                server(l -> l.players().get(0).startRiding(l.getEntity(e))); waitTicks(26); if (get(m -> PickupClient.ride == null || PickupClient.seat != 0)) throw new AssertionError("nobody at the wheel of " + k.id); shot("car_" + k.id + "_3_cabin");
+                if (k.seats.length > 1) { for (int j = 1; j < k.seats.length; j++) { tap(KeyBinds.VTOL); waitTicks(4); if (j == 1 || j == k.seats.length - 1) { waitTicks(6); shot("car_" + k.id + "_4_seat" + j); } } say(k.id + " last seat " + get(m -> PickupClient.seat)); tap(KeyBinds.VTOL); waitTicks(6); }
+                view(CameraType.THIRD_PERSON_BACK); double z0 = get(m -> PickupClient.ride.getZ()); hold(o -> o.keyUp); waitTicks(60); plog(k.id + " straight"); hold(o -> o.keyLeft); waitTicks(k.bike ? 10 : 22); shot("car_" + k.id + "_5_drive"); plog(k.id + " turn"); release(o -> o.keyLeft); release(o -> o.keyUp);
+                check(get(m -> PickupClient.ride.getZ()) < z0 - 3, k.id + " drives"); check(get(m -> PickupClient.ride.st.q.up().y) > 0.6, k.id + " stays upright");
+                if (k.siren) { tap(KeyBinds.GEAR); waitTicks(4); tap(KeyBinds.GEAR); waitTicks(8); for (int j = 0; j < 3; j++) { shot("car_" + k.id + "_6_beacons" + j); waitTicks(3); } }
+                hold(o -> o.keyJump); waitTicks(40); release(o -> o.keyJump); view(CameraType.THIRD_PERSON_FRONT); waitTicks(4); shot("car_" + k.id + "_7_driver"); view(CameraType.FIRST_PERSON); outOf(k.id); check(get(m -> !m.player.isPassenger()), k.id + " lets the driver out");
+            });
+        }
+    }
+    private long count(int x0, int y0, int z0, int x1, int y1, int z1, java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState> f) { return srv(l -> { long n = 0; for (var p : net.minecraft.core.BlockPos.betweenClosed(x0, y0, z0, x1, y1, z1)) if (f.test(l.getBlockState(p))) n++; return n; }); }
+    private int inBody(int e, net.minecraft.world.item.Item i) { return srv(l -> { int n = 0; var c = ((PickupEntity) l.getEntity(e)).body(); for (int k = 0; k < c.getContainerSize(); k++) if (i == null ? !c.getItem(k).isEmpty() : c.getItem(k).is(i)) n += c.getItem(k).getCount(); return n; }); }
+    private void fillBody(int e, net.minecraft.world.item.Item i, int stacks) { srv(l -> { var c = ((PickupEntity) l.getEntity(e)).body(); for (int k = 0, n = 0; k < c.getContainerSize() && n < stacks; k++) if (c.getItem(k).isEmpty()) { c.setItem(k, new net.minecraft.world.item.ItemStack(i, 64)); n++; } return 0; }); }
+    /** Every machine that works, at work. */
+    private void works() {
+        var AIR = (java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState>) b -> b.isAir();
+        each("excavator", () -> {
+            int x = 130000; calm(); cmd("tp @a " + (x + 9) + " -58 6 130 12"); waitTicks(120); int t = car("granit", x + 7.5, 2.5), e = car("krot", x + .5, .5); waitTicks(20); sitIn(e); long was = count(x - 8, -63, -12, x + 8, -61, -3, AIR);
+            look(x - 1.5, -61, -6.5); waitTicks(60); shot("work_dig_1"); hold(o -> o.keyAttack); for (int i = 0; i < 6; i++) { look(x - 2 + i * .7, -61.2 - i * .2, -6.5 - i * .4); waitTicks(30); if (i == 2 || i == 4) shot("work_dig_" + i); plog("dig"); } release(o -> o.keyAttack); long now = count(x - 8, -63, -12, x + 8, -61, -3, AIR);
+            view(CameraType.FIRST_PERSON); waitTicks(5); shot("work_dig_cab"); view(CameraType.THIRD_PERSON_BACK); int earth = inBody(t, null); say("excavator hole " + was + " -> " + now + ", in the tipper " + earth + ", in itself " + inBody(e, null)); check(now > was + 15, "the excavator digs"); check(earth > 10, "the tipper gets the earth"); off(); at(x + 12, -55, 9, x, -60, -3); waitTicks(5); shot("work_dig_hole");
+            cmd("tp @a " + (x + 9) + " -59 12"); sitIn(t); long before = count(x + 2, -60, 5, x + 13, -56, 14, AIR); tap(KeyBinds.AFTERBURNER); waitTicks(70); shot("work_tip_1"); waitTicks(90); shot("work_tip_2"); long after = count(x + 2, -60, 5, x + 13, -56, 14, AIR); say("tipper heap " + (before - after) + " left " + inBody(t, null)); check(inBody(t, null) == 0 && before - after > 8, "the tipper tips"); off();
+        });
+        each("bulldozer", () -> {
+            int x = 130300; calm(); cmd("tp @a " + (x + 9) + " -58 6 130 12"); waitTicks(120); cmd("fill " + (x - 3) + " -60 -20 " + (x + 3) + " -58 -14 dirt"); cmd("fill " + (x - 3) + " -62 -32 " + (x + 3) + " -61 -26 air"); int e = car("taran", x + .5, .5); waitTicks(20); sitIn(e); tap(KeyBinds.AFTERBURNER); waitTicks(30); shot("work_doze_1"); hold(o -> o.keyUp);
+            for (int i = 0; i < 16; i++) { waitTicks(20); if (i == 6) shot("work_doze_2"); if (i % 3 == 0) plog("doze"); } release(o -> o.keyUp); shot("work_doze_3"); long hump = count(x - 1, -60, -20, x + 1, -58, -14, b -> !b.isAir()), pit = count(x - 1, -61, -31, x + 1, -61, -27, AIR); say("bulldozer hump left " + hump + ", pit left " + pit + ", in the body " + inBody(e, null)); check(hump == 0, "the bulldozer cuts the hump"); check(pit < 5, "the bulldozer fills the pit"); off(); at(x + 14, -52, -10, x, -60, -24); waitTicks(5); shot("work_doze_after");
+        });
+        each("loader", () -> {
+            int x = 130600; calm(); cmd("tp @a " + (x + 9) + " -58 6 130 12"); waitTicks(120); cmd("fill " + (x - 1) + " -60 -12 " + (x + 1) + " -59 -8 sand"); int t = car("granit", x + .5, -28.5), e = car("kovsh", x + .5, .5); waitTicks(20); sitIn(e); tap(KeyBinds.AFTERBURNER); waitTicks(50); shot("work_scoop_1"); hold(o -> o.keyUp); waitTicks(120); release(o -> o.keyUp); hold(o -> o.keyJump); waitTicks(20); release(o -> o.keyJump); plog("scoop"); int sand = inBody(e, null); tap(KeyBinds.AFTERBURNER); waitTicks(50); shot("work_scoop_2");
+            hold(o -> o.keyUp); for (int i = 0; i < 20 && get(m -> PickupClient.ride.getZ()) > -17.5; i++) waitTicks(5); release(o -> o.keyUp); hold(o -> o.keyJump); waitTicks(60); shot("work_scoop_3"); waitTicks(60); release(o -> o.keyJump); say("loader sand " + sand + " in the tipper " + inBody(t, null) + " z " + get(m -> PickupClient.ride.getZ())); check(sand > 8, "the loader loads"); check(inBody(t, null) > 8, "the loader pours into the tipper"); off();
+        });
+        each("tractor", () -> {
+            int x = 130900; calm(); cmd("tp @a " + (x + 9) + " -58 6 130 12"); waitTicks(120); int e = car("pahar", x + .5, .5); fillBody(e, net.minecraft.world.item.Items.WHEAT_SEEDS, 6); fillBody(e, net.minecraft.world.item.Items.BONE_MEAL, 2); waitTicks(20); sitIn(e); tap(KeyBinds.AFTERBURNER); waitTicks(30); hold(o -> o.keyUp); waitTicks(100); shot("work_plough_1"); waitTicks(60); release(o -> o.keyUp); plog("plough");
+            long soil = count(x - 4, -61, -40, x + 4, -61, 8, b -> b.is(net.minecraft.world.level.block.Blocks.FARMLAND)), wheat = count(x - 4, -60, -40, x + 4, -60, 8, b -> b.is(net.minecraft.world.level.block.Blocks.WHEAT)); say("tractor soil " + soil + " wheat " + wheat); check(soil > 40 && wheat > 40, "the tractor ploughs and sows"); tap(KeyBinds.AFTERBURNER); waitTicks(30); shot("work_plough_2"); off(); at(x + 12, -54, 0, x, -60, -10); waitTicks(5); shot("work_plough_field");
+        });
+        each("harvester", () -> {
+            int x = 131200; calm(); cmd("tp @a " + (x + 9) + " -58 6 130 12"); waitTicks(120); cmd("fill " + (x - 5) + " -61 -36 " + (x + 5) + " -61 -8 farmland[moisture=7]"); cmd("fill " + (x - 5) + " -60 -36 " + (x + 5) + " -60 -8 wheat[age=7]"); int e = car("kolos", x + .5, .5); waitTicks(20); sitIn(e); tap(KeyBinds.AFTERBURNER); waitTicks(30); shot("work_reap_1"); hold(o -> o.keyUp); waitTicks(110); shot("work_reap_2"); waitTicks(110); release(o -> o.keyUp); plog("reap");
+            long ripe = count(x - 2, -60, -36, x + 2, -60, -8, b -> b.is(net.minecraft.world.level.block.Blocks.WHEAT) && b.getValue(net.minecraft.world.level.block.CropBlock.AGE) == 7), young = count(x - 2, -60, -36, x + 2, -60, -8, b -> b.is(net.minecraft.world.level.block.Blocks.WHEAT) && b.getValue(net.minecraft.world.level.block.CropBlock.AGE) < 7); int got = inBody(e, net.minecraft.world.item.Items.WHEAT); say("harvester ripe " + ripe + " sown again " + young + " wheat " + got); check(got > 60 && young > 60, "the harvester reaps and sows again"); off(); at(x + 14, -50, -8, x, -60, -22); waitTicks(5); shot("work_reap_field");
+        });
+        each("trench", () -> {
+            int x = 131500; calm(); cmd("tp @a " + (x + 9) + " -58 6 130 12"); waitTicks(120); int e = car("btm3", x + .5, .5); waitTicks(20); sitIn(e); tap(KeyBinds.AFTERBURNER); waitTicks(60); shot("work_trench_1"); hold(o -> o.keyUp); waitTicks(200); shot("work_trench_2"); waitTicks(60); release(o -> o.keyUp); plog("trench");
+            long deep = count(x - 3, -62, -12, x + 3, -61, 4, AIR), wall = count(x - 3, -60, -12, x + 3, -60, 4, b -> !b.isAir()); say("trench " + deep + " parapet " + wall); check(deep > 30, "the trench is dug"); check(wall > 10, "the parapet is up"); tap(KeyBinds.AFTERBURNER); waitTicks(50); off(); at(x + 7, -55, 6, x, -61, -4); waitTicks(5); shot("work_trench_after");
+        });
+        each("bridge", () -> {
+            int x = 131800; calm(); cmd("tp @a " + (x + 9) + " -58 6 130 12"); waitTicks(120); cmd("fill " + (x - 12) + " -63 -18 " + (x + 12) + " -61 -8 water"); int e = car("mtu72", x + .5, -1.5); waitTicks(20); sitIn(e); shot("work_bridge_0"); tap(KeyBinds.AFTERBURNER); for (int i = 1; i < 6; i++) { waitTicks(18); shot("work_bridge_" + i); } waitTicks(30);
+            long laid = count(x - 4, -61, -22, x + 4, -61, -3, b -> b.is(com.monolith.f35b.block.Army.BLOCKS.get("armor_steel"))); say("bridge blocks " + laid); check(laid >= 40, "the bridge is laid"); hold(o -> o.keyUp); waitTicks(130); release(o -> o.keyUp); shot("work_bridge_over"); plog("bridge"); double z = get(m -> m.player.getZ()); check(z < -19 && get(m -> m.player.getY()) > -61, "the bridge carries"); hold(o -> o.keyJump); waitTicks(40); release(o -> o.keyJump);
+            tap(KeyBinds.AFTERBURNER); waitTicks(120); long left = count(x - 4, -61, -22, x + 4, -61, -3, b -> b.is(com.monolith.f35b.block.Army.BLOCKS.get("armor_steel"))); say("bridge after " + left + " z " + z); check(left == 0 || z < -30, "the bridge is taken back"); off();
+        });
+        each("crane", () -> {
+            int x = 132100; calm(); cmd("tp @a " + (x + 9) + " -58 12 130 12"); waitTicks(120); int e = car("zhuravl", x + .5, .5), j = car("rys", x + 9.5, -3.5); waitTicks(20); sitIn(e); shot("work_crane_0"); double y0 = srv(l -> l.getEntity(j).getY()); look(x + 9.5, -59, -3.5); hold(o -> o.keyAttack); for (int i = 0; i < 30 && get(m -> PickupClient.ride.patient() == null); i++) { look(x + 9.5, -59, -3.5); waitTicks(10); } release(o -> o.keyAttack); shot("work_crane_1"); plog("hook");
+            for (int i = 0; i < 16; i++) { look(x - 8.5, -60, -7.5); waitTicks(15); if (i == 5) shot("work_crane_2"); } double y1 = srv(l -> l.getEntity(j).getY()); shot("work_crane_3"); hold(o -> o.keyAttack); waitTicks(4); release(o -> o.keyAttack); for (int i = 0; i < 20 && get(m -> PickupClient.ride.patient() != null); i++) { look(x - 8.5, -60, -7.5); waitTicks(10); } waitTicks(30); shot("work_crane_4"); String p = srv(l -> String.format(Locale.ROOT, "%.1f %.2f %.1f", l.getEntity(j).getX() - x, l.getEntity(j).getY(), l.getEntity(j).getZ()));
+            say("crane lifts from " + y0 + " to " + y1 + ", puts down at " + p); check(y1 > y0 + 0.8, "the crane lifts"); check(srv(l -> l.getEntity(j).getX()) < x - 5 && get(m -> PickupClient.ride.patient() == null), "the crane puts it down elsewhere"); off();
+        });
+        each("fire engine", () -> {
+            int x = 132400; calm(); cmd("tp @a " + (x + 9) + " -58 6 130 12"); waitTicks(120); cmd("gamerule fire_spread_radius_around_player 0"); cmd("fill " + (x - 3) + " -61 -26 " + (x + 3) + " -61 -20 netherrack"); cmd("fill " + (x - 3) + " -60 -26 " + (x + 3) + " -60 -20 fire"); int e = car("pozharka", x + .5, .5); waitTicks(20); sitIn(e); long was = count(x - 3, -60, -26, x + 3, -60, -20, b -> !b.isAir()); shot("work_hose_1");
+            look(x + .5, -60.5, -23); waitTicks(40); hold(o -> o.keyAttack); for (int i = 0; i < 10; i++) { look(x - 2 + (i % 5), -60.5, i < 5 ? -21.5 : -24.5); waitTicks(16); if (i == 2 || i == 7) shot("work_hose_" + i); } release(o -> o.keyAttack); long now = count(x - 3, -60, -26, x + 3, -60, -20, b -> !b.isAir()); say("fire " + was + " -> " + now + " water " + get(m -> PickupClient.ride.vis[PickupEntity.LOAD])); check(now < was / 3, "the fire is put out"); off();
+        });
+        each("tanker and home", () -> {
+            int x = 132700; calm(); cmd("tp @a " + (x + 9) + " -58 6 130 12"); waitTicks(120); int e = car("kaplya", x + .5, .5), j = car("rys", x + 5.5, .5); waitTicks(10); srv(l -> { ((PickupEntity) l.getEntity(j)).solid().fuel.set(0.1); return 0; }); waitTicks(140); double f = srv(l -> ((PickupEntity) l.getEntity(j)).solid().fuel.left()); say("tanker fills to " + f + " left " + srv(l -> ((PickupEntity) l.getEntity(e)).vis[PickupEntity.LOAD])); check(f > 0.8, "the tanker refuels");
+            int h = car("ulitka", x + 20.5, .5); waitTicks(20); sitIn(h); tap(KeyBinds.AFTERBURNER); waitTicks(5); String r = srv(l -> String.valueOf(l.players().get(0).getRespawnConfig())); say("home " + r); check(r.contains("" + (x + 17)) || r.contains("" + (x + 23)) || r.contains("" + (x + 20)), "the motorhome is home"); off();
+        });
+        each("snow and water", () -> {
+            int x = 133000; calm(); cmd("tp @a " + (x + 9) + " -58 6 130 12"); waitTicks(120); cmd("fill " + (x - 4) + " -61 -130 " + (x + 4) + " -61 5 snow_block"); int e = car("purga", x + .5, .5); waitTicks(20); sitIn(e); hold(o -> o.keyUp); waitTicks(90); shot("work_snow"); double v = get(m -> PickupClient.ride.st.vel.len()); plog("snow"); release(o -> o.keyUp); off(); int g = car("purga", x + 20.5, .5); sitIn(g); hold(o -> o.keyUp); waitTicks(90); double w = get(m -> PickupClient.ride.st.vel.len()); release(o -> o.keyUp); say("snowmobile on snow " + v + " on grass " + w); check(v > w + 3, "the snowmobile likes snow"); off();
+            cmd("fill " + (x + 40) + " -63 -40 " + (x + 60) + " -61 -10 water"); int f = car("lyagushka", x + 50.5, .5); waitTicks(20); sitIn(f); hold(o -> o.keyUp); waitTicks(110); shot("work_swim"); plog("swim"); boolean afloat = get(m -> PickupClient.ride.vis[PickupEntity.AFLOAT] > .5f); waitTicks(200); release(o -> o.keyUp); plog("ashore"); check(afloat, "the amphibian floats"); check(get(m -> m.player.getZ()) < -40, "the amphibian climbs out"); off();
+        });
+    }
 
     // ------------------------------------------------------------------ the bonus pack: every machine on its own, one that fails does not stop the rest
     private interface Step { void go() throws Throwable; }
@@ -939,7 +1103,7 @@ public class Autopilot implements ClientModInitializer {
     private void arty() {
         int n = 0;
         for (var k : com.monolith.f35b.physics.Fleet.ALL) {
-            if (!k.arty) continue;
+            if (!k.arty || FRESH.contains(k.id)) continue;
             String id = k.id; int x = 30000 + 400 * n++;
             field(x, id, k.spec.cg);
             cmd("summon monolith_f35b:t90m " + (x + 20) + ".5 -59.05 -130.5"); cmd("summon monolith_f35b:t90m " + (x - 40) + ".5 -59.05 -110.5"); waitTicks(20);
@@ -959,7 +1123,7 @@ public class Autopilot implements ClientModInitializer {
     private void nations() {
         int n = 0;
         for (var k : com.monolith.f35b.physics.Fleet.ALL) {
-            if (k.arty || k.ifv) continue;
+            if (k.arty || k.ifv || FRESH.contains(k.id)) continue;
             String id = k.id; int x = 20000 + 220 * n++;
             field(x, id, k.spec.cg);
             cmd("summon monolith_f35b:t90m " + (x + 30) + ".5 -59.05 -50.5"); waitTicks(20);
@@ -1904,7 +2068,7 @@ public class Autopilot implements ClientModInitializer {
     /** Every vehicle of the convoy: looks, seats, a drive; then guns, water, the ambulance and the workshop. */
     private void convoy() {
         cmd("gamerule spawn_mobs false"); cmd("gamerule send_command_feedback false"); cmd("time set noon"); cmd("kill @e[type=!player]");
-        int n = com.monolith.f35b.physics.Convoy.ALL.length;
+        int n = 15;                                                                       // the first fifteen; the others have a test of their own
         for (int i = 0; i < n; i++) {
             var k = com.monolith.f35b.physics.Convoy.ALL[i];
             double x = 14000.5 + i * 40, L = k.tail - k.nose;

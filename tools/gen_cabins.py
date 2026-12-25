@@ -469,6 +469,9 @@ def band(c,n,pt,a0,a1,y0,y1,o,mat,steps=10,th=.012):
     A=np.linspace(a0,a1,steps); f=lambda y,k:[pt(a,y,k) for a in A]; c.grid(n,[f(y1,1+o),f((y0+y1)/2,1+o+.012),f(y0,1+o)],mat,out=None if 0 else (0,.0,-1)); c.grid(n,[f(y1,1+o),f(y1,1+o-th/.28)],"dark",out=(0,1,0)); c.grid(n,[f(y0,1+o),f(y0,1+o-th/.28)],"dark",out=(0,-1,0))
 CARS={"v9":(.42,"v9"),"shakal":(.42,"v9"),"shershen":(.42,"v9")}
 CARS.update({k:(None,"army") for k in "bars kaban kuznets mamont muha rys sanitar skorpion titan tur utes vol".split()})
+_a,sys.argv=sys.argv,["x"]
+import h_rigs,h_all
+sys.argv=_a; CARS.update({k:(None,"army") for k in h_all.D["cars"]+h_all.D["rigs"] if '"swheel"' in open(A+"/meshes/"+k+"_parts.json").read()})
 @cab
 def cars():
     """Dials, screen, radio and hands for the pick-ups and army lorries; their seats and dashboards are part of the hull mesh."""
@@ -480,17 +483,19 @@ def cars():
             f=np.cross(ax,nz(np.cross((0,1,0),ax))); rim=lambda a:w+(V(1,0,0)*math.cos(math.radians(a))+f*math.sin(math.radians(a)))*(r-.014); R,L=rim(28),rim(152); e=V(w[0],H[key][0]+.789,H[key][1]) if v9 else w+V(0,.53,.45)
             zd=w[2]-(.17 if v9 else .20); yb=w[1]+.06; T,B=(yb+.0,yb-.10) if v9 else (None,None)
             if not v9:                                     # find the old painted dials: the flat quad behind the wheel
-                Q=obj(key)["body"][...,:3]; m=Q.mean(1); ok=(np.abs(m[:,0]-w[0])<.02)&(np.abs(m[:,2]-zd-.053)<.012)&(np.ptp(Q[...,0],1)>.30)&(np.ptp(Q[...,1],1)<.16)&(np.ptp(Q[...,1],1)>.06); T,B=(Q[ok][0][:,1].max(),Q[ok][0][:,1].min()) if ok.any() else (w[1]+.10,w[1]-.01)
+                Q=obj(key)["body"][...,:3]; m=Q.mean(1); ok=(np.abs(m[:,0]-w[0])<.02)&(np.abs(m[:,2]-zd-.053)<.012)&(np.ptp(Q[...,0],1)>.30)&(np.ptp(Q[...,1],1)<.16)&(np.ptp(Q[...,1],1)>.06); T,B=(Q[ok][0][:,1].max(),Q[ok][0][:,1].min()) if ok.any() else (w[1]+.10,w[1]-.01); lone=not ok.any()
             g=tilted((w[0],(T+B)/2,zd+(.052 if v9 else .058)),3); hh=(T-B)/2+.012; c.quad(p,g.at(-.19,hh),g.at(.19,hh),g.at(.19,-hh),g.at(-.19,-hh),"black",out=g.n); rr=hh*.80
             c.gauge(p,g.sub(-.085,0,.002),rr,"kmh"); c.gauge(p,g.sub(.085,0,.002),rr,"trpm")
             for k,n in enumerate(("fuel","temp")): c.gauge(p,g.sub(0,hh*(.44-.88*k),.002),hh*.36,n)
             for sg in (-1,1): c.gauge(p,g.sub(sg*.168,-hh*.2,.002),.019,"oil" if sg<0 else "air"); c.lamp(p,g.sub(sg*.168,hh*.55,.002),.005,[60,255,90] if sg<0 else [80,140,255],"on" if sg<0 else "lights")
             A0=np.linspace(math.pi*.03,math.pi*.97,11); c.grid(p,[[g.at(math.cos(a)*(.195+o),-hh+math.sin(a)**.55*(2*hh+.004+o),k) for a in A0] for o,k in ((0,0),(.003,.060),(.010,.064),(.014,.05),(.016,-.03))],"black",out=g.u)
+            if not v9 and lone: crew(c,e,"truck",("swheel",R),("swheel",L)); c.finish(); continue          # a seat in the middle: nothing but the dials
             x=0. if v9 else 0.; ym=yb-.06 if v9 else (T+B)/2-.035; g=tilted((x,ym,zd+(.055 if v9 else .058)),2); c.mfd(p,g.sub(0,.0 if v9 else .012,.0),.315 if v9 else .335,"map",.235 if v9 else .215)
             if not v9: c.panel(p,g.sub(0,-.130,.002),.24,"truck_ru",.052)
             g2=tilted((-w[0],(T+B)/2,zd+(.055 if v9 else .058)),2); c.panel(p,g2.sub(0,0,.001),.17,"radio_ru",.115 if not v9 else .10); 
             if not v9: handset(c,p,(-w[0]+.15,(T+B)/2-.01,zd+.085))
-        crew(c,e,"truck",("swheel",R),("swheel",L)); c.finish()
+        if key in h_rigs.R_: k_=h_rigs.R_[key][0]; e=V(*k_["cab"]); [crew(c,V(*m_),"truck") for m_ in ()]
+        crew(c,e,"truck",("swheel",R),("swheel",L)); [crew(c,V(*m_),"truck") for m_ in (h_rigs.R_[key][0]["mates"] if key in h_rigs.R_ else ())]; c.finish()
 @cab
 def crew_kit():
     """Head-gear, in blocks, origin at the neck, for a head of eight pixels."""

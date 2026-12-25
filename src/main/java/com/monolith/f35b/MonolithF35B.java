@@ -422,7 +422,7 @@ public class MonolithF35B implements ModInitializer {
             SND_BLAST = sound("blast", 420), SND_BLAST_BIG = sound("blast_big", 900), SND_INCOMING = sound("incoming", 200), SND_ORESHNIK = sound("oreshnik_launch", 500),
             SND_BUSHMASTER = sound("bushmaster", 160), SND_RIFLE = sound("rifle", 96), SND_RAMP = sound("ramp", 40),
             SND_RASKOL_SHOT = sound("raskol_shot", 420), SND_REPULSE = sound("repulse", 160), SND_EMP = sound("emp", 300), SND_PLASMA = sound("plasma", 110),
-            SND_RAIL = sound("rail_shot", 420), SND_RAIL_CHARGE = sound("rail_charge", 64), SND_SIREN = sound("siren", 260), SND_LOCK = sound("lock", 48), SND_BULLDOG_SHOT = sound("bulldog_shot", 110), SND_BULLDOG_LOAD = sound("bulldog_load", 20), SND_EW = sound("ew_beam", 32),
+            SND_RAIL = sound("rail_shot", 420), SND_RAIL_CHARGE = sound("rail_charge", 64), SND_SIREN = sound("siren", 260), SND_WAIL = sound("police_wail", 180), SND_JET_WATER = sound("water_jet", 48), SND_LOCK = sound("lock", 48), SND_BULLDOG_SHOT = sound("bulldog_shot", 110), SND_BULLDOG_LOAD = sound("bulldog_load", 20), SND_EW = sound("ew_beam", 32),
             SND_A10_ENGINE = sound("a10_engine", 160), SND_B2_ENGINE = sound("b2_engine", 160), SND_GAU8 = sound("gau8", 300), SND_GAU8_END = sound("gau8_end", 300),
             SND_LUN = sound("lun_engine", 340), SND_LUN_WATER = sound("lun_water", 120), SND_MOSKIT = sound("moskit", 420),
             SND_PICKUP = sound("pickup_engine", 56), SND_HORN = sound("car_horn", 96), SND_CAR_DOOR = sound("car_door", 24), SND_SKID = sound("tyre_skid", 48), SND_HMG = sound("hmg", 180),

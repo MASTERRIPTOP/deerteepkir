@@ -79,14 +79,17 @@ class Car:
     # ------------------------------------------------------------------ inside
     def chair(s,x,y,z,k="cloth",h=.62):
         """y: where the hips are."""
-        y-=.07; box("body",(x,y-.07,z),(.22,.06,.23),k,bev=.03); box("body",(x,y+h/2,z+.25),(.21,h/2,.05),k,rot((1,0,0),8),bev=.03); box("body",(x,y+h+.08,z+.30),(.11,.06,.035),k,bev=.02); box("body",(x,y-.24,z),(.15,.11,.15),"dark")
+        y-=.07; box("body",(x,y-.07,z),(.22,.06,.23),k,bev=.03); box("body",(x,y+h/2,z+.25),(.21,h/2,.05),k,rot((1,0,0),8),bev=.03); box("body",(x,y+h+.08,z+.30),(.11,.06,.035),k,bev=.02); 
+        lo=getattr(s,"floor",None)
+        if lo is None: box("body",(x,y-.24,z),(.15,.11,.15),"dark")
+        elif y-.13-lo>.03: box("body",(x,(y-.13+lo)/2,z),(.15,(y-.13-lo)/2,.15),"dark")
     def office(s,x,yh,z,W,yd,zd,co=True,wheel=True,r=.20):
         """Driver's place: hips at (x,yh,z), dashboard top yd at zd."""
         s.chair(x,yh,z)
         if co: s.chair(-x,yh,z)
         prism("body",[(zd-.25,yd-.02),(zd-.02,yd),(zd+.05,yd-.05),(zd+.02,yd-.30),(zd-.25,yd-.34)],-W,W,"dark"); quad("body",(x-.18,yd-.17,zd+.052),(x+.18,yd-.17,zd+.052),(x+.18,yd-.06,zd+.055),(x-.18,yd-.06,zd+.055),"screen",(0,.2,1)); quad("body",(-.16,yd-.26,zd+.048),(.16,yd-.26,zd+.048),(.16,yd-.05,zd+.056),(-.16,yd-.05,zd+.056),"screen",(0,.2,1))
         if wheel: s.wheelat(x,yh+.27,zd+.20,r,28)
-        cyl("body",(0,yh-.30,z-.30),(.02,yh+.05,z-.34),.012,"steel",6); M.blob("body",(.02,yh+.07,z-.34),(.028,)*3,"dark",8,6)
+        cyl("body",(0,max(yh-.30,getattr(s,"floor",None) or -9),z-.30),(.02,yh+.05,z-.34),.012,"steel",6); M.blob("body",(.02,yh+.07,z-.34),(.028,)*3,"dark",8,6)
     def wheelat(s,x,y,z,r,tilt):
         a=math.radians(tilt); n=part("swheel",(x,y,z),(0,math.sin(a),math.cos(a))); R=rot((1,0,0),-0+tilt*0)@rot((1,0,0),-tilt); c=V3((x,y,z)); o=lambda t,q,d:tuple(c+R@V3((math.cos(t)*q,math.sin(t)*q,d)))
         grid(n,[[o(t,r+.014*math.cos(b),.014*math.sin(b)) for t in np.linspace(0,2*math.pi,21)[:-1]] for b in np.linspace(0,2*math.pi,6)],True,"dark"); box(n,tuple(c),(.045,.045,.02),"dark",R,bev=.01)

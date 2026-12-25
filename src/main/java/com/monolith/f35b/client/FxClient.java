@@ -46,6 +46,7 @@ public final class FxClient {
             spin = upright || k.what == SPARK ? 0 : (r.nextFloat() - 0.5f) * (k.what == FIRE ? 0.10f : 0.035f);
             float s = k.shade * (0.85f + r.nextFloat() * 0.3f);
             if (k.what == PUFF) setColor(Math.min(1, s * 1.03f), Math.min(1, s), Math.min(1, s * 0.96f));
+            if (k == DROPLET) setColor(0.78f * s, 0.90f * s, Math.min(1, 1.1f * s));
             show(0);
         }
         private void show(float t) {
@@ -73,7 +74,7 @@ public final class FxClient {
             GREAT = new Kind(FIRE, 7.5f, 1.6f, 0.008f, 0.90f, 18, 34, 1, 1), CLOUD = new Kind(PUFF, 7.0f, 1.9f, 0.006f, 0.94f, 50, 95, 0.17f, 0.75f),
             THIN = new Kind(PUFF, 0.30f, 2.6f, 0.0015f, 0.93f, 14, 28, 0.52f, 0.45f), SMOKE = new Kind(PUFF, 0.85f, 2.6f, 0.0025f, 0.93f, 28, 55, 0.20f, 0.72f), SOOT = new Kind(PUFF, 2.4f, 2.0f, 0.004f, 0.92f, 34, 70, 0.17f, 0.80f),
             HAZE = new Kind(PUFF, 0.95f, 3.4f, 0.0015f, 0.94f, 50, 95, 0.58f, 0.42f), COLUMN = new Kind(PUFF, 1.7f, 3.4f, 0.0022f, 0.965f, 100, 170, 0.22f, 0.62f), DUST = new Kind(PUFF, 0.85f, 3.2f, 0.0008f, 0.90f, 16, 34, 0.84f, 0.36f),
-            EMBER = new Kind(SPARK, 0.24f, 1, -0.018f, 0.985f, 18, 46, 1, 1), SPARKLE = new Kind(SPARK, 0.17f, 1, -0.022f, 0.94f, 6, 15, 1, 1);
+            DROPLET = new Kind(PUFF, 0.22f, 4.5f, -0.0245f, 0.995f, 26, 44, 0.9f, 0.60f), EMBER = new Kind(SPARK, 0.24f, 1, -0.018f, 0.985f, 18, 46, 1, 1), SPARKLE = new Kind(SPARK, 0.17f, 1, -0.022f, 0.94f, 6, 15, 1, 1);
 
     /** Damaged machines smoke and burn in a few places of their hull, always the same ones, more of them the worse it is. */
     private static void burn(Minecraft mc) {
@@ -119,7 +120,7 @@ public final class FxClient {
             boolean jet = vx * vx + vz * vz > 0.006 || Math.abs(vy) > 0.13;
             return jet && balls != null ? new Soft(l, x, y, z, vx, vy, vz, balls, JET, r, 1) : new Soft(l, x, y + 0.2, z, vx * 0.4, vy * 0.6, vz * 0.4, set, TONGUE, r, 1);
         });
-        put(Fx.SMOKE, THIN); put(Fx.LARGE_SMOKE, SMOKE); put(Fx.SOOT, SOOT); put(Fx.CAMPFIRE_COSY_SMOKE, HAZE); put(Fx.CAMPFIRE_SIGNAL_SMOKE, COLUMN); put(Fx.CLOUD, DUST); put(Fx.LAVA, EMBER); put(Fx.ELECTRIC_SPARK, SPARKLE);
+        put(Fx.SMOKE, THIN); put(Fx.LARGE_SMOKE, SMOKE); put(Fx.SOOT, SOOT); put(Fx.CAMPFIRE_COSY_SMOKE, HAZE); put(Fx.CAMPFIRE_SIGNAL_SMOKE, COLUMN); put(Fx.CLOUD, DUST); put(Fx.DROP, DROPLET); put(Fx.LAVA, EMBER); put(Fx.ELECTRIC_SPARK, SPARKLE);
         ParticleFactoryRegistry.getInstance().register(Fx.EXPLOSION_EMITTER, set -> (o, l, x, y, z, vx, vy, vz, r) -> {
             var e = Minecraft.getInstance().particleEngine;
             boolean few = spare(r);

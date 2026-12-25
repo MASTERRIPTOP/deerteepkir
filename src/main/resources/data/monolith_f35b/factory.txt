@@ -262,3 +262,84 @@ inj_fire armor 2 inj_empty=1 minecraft:magma_cream=1
 inj_night armor 2 inj_empty=1 minecraft:golden_carrot=1
 inj_lungs armor 2 inj_empty=1 minecraft:prismarine_crystals=1
 inj_light armor 2 inj_empty=1 minecraft:rabbit_foot=1
+# the second hundred
+t72b3 tanks 34 part_steel=28 part_engine=2 part_board=7 part_gun=2
+t80bvm tanks 34 part_steel=28 part_engine=2 part_board=7 part_gun=2
+t64bv tanks 33 part_steel=26 part_engine=2 part_board=4 part_gun=2
+t62m tanks 32 part_steel=25 part_engine=2 part_board=1 part_gun=1
+t55a tanks 30 part_steel=22 part_engine=2 part_board=1 part_gun=1
+type74 tanks 31 part_steel=23 part_engine=2 part_board=1 part_gun=1
+is3 tanks 34 part_steel=28 part_engine=2 part_board=1 part_gun=1
+kv2 tanks 36 part_steel=32 part_engine=2 part_board=1 part_gun=1
+ft17 tanks 20 part_steel=5 part_engine=1 part_board=1 part_gun=1
+tiger1 tanks 38 part_steel=35 part_engine=2 part_board=1 part_gun=1
+panther tanks 34 part_steel=27 part_engine=2 part_board=1 part_gun=1
+pz4 tanks 27 part_steel=15 part_engine=1 part_board=1 part_gun=1
+maus tanks 85 part_steel=56 part_engine=2 part_board=1 part_gun=1
+sherman tanks 30 part_steel=20 part_engine=2 part_board=1 part_gun=1
+m60a3 tanks 36 part_steel=32 part_engine=2 part_board=4 part_gun=2
+chieftain tanks 37 part_steel=34 part_engine=2 part_board=4 part_gun=2
+k2 tanks 37 part_steel=34 part_engine=2 part_board=7 part_gun=2
+ariete tanks 37 part_steel=33 part_engine=2 part_board=7 part_gun=2
+bmp2 tanks 22 part_steel=7 part_engine=1 part_board=4 part_gun=1 part_rocket=2
+bmp3 tanks 24 part_steel=10 part_engine=2 part_board=4 part_gun=1 part_rocket=2
+bmd4m tanks 22 part_steel=7 part_engine=1 part_board=4 part_gun=1 part_rocket=2
+t15 tanks 40 part_steel=30 part_engine=2 part_board=7 part_gun=1 part_rocket=2
+cv90 tanks 27 part_steel=14 part_engine=2 part_board=4 part_gun=1
+puma tanks 35 part_steel=23 part_engine=2 part_board=7 part_gun=1 part_rocket=2
+marder tanks 31 part_steel=18 part_engine=2 part_board=4 part_gun=1 part_rocket=2
+warrior tanks 28 part_steel=15 part_engine=2 part_board=4 part_gun=1 part_rocket=2
+lynx tanks 35 part_steel=24 part_engine=2 part_board=7 part_gun=1 part_rocket=2
+btr82 tanks 22 part_steel=8 part_engine=1 part_board=4 part_gun=1
+stryker tanks 25 part_steel=11 part_engine=2 part_board=4 part_gun=1 part_rocket=2
+lav25 tanks 21 part_steel=7 part_engine=1 part_board=4 part_gun=1
+boxer tanks 32 part_steel=20 part_engine=2 part_board=7 part_gun=1 part_rocket=2
+rosomak tanks 25 part_steel=12 part_engine=2 part_board=4 part_gun=1 part_rocket=2
+msta guns 36 part_steel=18 part_engine=2 part_board=3 part_gun=3
+koalitsiya guns 39 part_steel=21 part_engine=2 part_board=6 part_gun=3
+akatsiya guns 31 part_steel=12 part_engine=2 part_board=1 part_gun=3
+gvozdika guns 26 part_steel=7 part_engine=2 part_board=1 part_gun=3
+paladin guns 35 part_steel=17 part_engine=2 part_board=3 part_gun=3
+k9 guns 38 part_steel=21 part_engine=2 part_board=6 part_gun=3
+grad guns 26 part_steel=5 part_engine=1 part_board=1 part_rocket=14
+uragan guns 30 part_steel=8 part_engine=2 part_board=4 part_rocket=10
+katyusha guns 22 part_steel=5 part_engine=1 part_board=1 part_rocket=10
+m270 guns 33 part_steel=10 part_engine=2 part_board=7 part_rocket=8
+tor guns 40 part_steel=15 part_engine=2 part_board=12 part_rocket=10
+buk guns 39 part_steel=15 part_engine=2 part_board=12 part_rocket=5
+tunguska guns 38 part_steel=14 part_engine=2 part_board=6 part_gun=2 part_rocket=6
+shilka guns 30 part_steel=8 part_engine=2 part_board=6 part_gun=2
+strela10 guns 25 part_steel=5 part_engine=1 part_board=6 part_rocket=4
+irist guns 34 part_steel=11 part_engine=2 part_board=12 part_rocket=6
+brdm2 cars 11 part_steel=5 part_engine=1 part_board=2 part_gun=1
+tigr cars 11 part_steel=5 part_engine=1 part_board=2 part_gun=1
+humvee cars 9 part_steel=3 part_engine=1 part_board=2 part_gun=1
+tayfun cars 22 part_steel=13 part_engine=1 part_board=1
+maxxpro cars 19 part_steel=11 part_engine=1 part_board=2 part_gun=1
+m72 cars 6 part_steel=1 part_engine=1 part_board=2 part_gun=1
+vega cars 7 part_steel=1 part_engine=1 part_board=1
+taxi cars 7 part_steel=1 part_engine=1 part_board=1
+patrol cars 7 part_steel=1 part_engine=1 part_board=2
+vihr cars 7 part_steel=1 part_engine=1 part_board=1
+bizon cars 7 part_steel=2 part_engine=1 part_board=1
+taiga cars 7 part_steel=2 part_engine=1 part_board=1
+baton cars 7 part_steel=2 part_engine=1 part_board=1
+marshrut cars 14 part_steel=7 part_engine=1 part_board=1
+pozharka cars 17 part_steel=9 part_engine=1 part_board=2
+kaplya cars 18 part_steel=10 part_engine=1 part_board=1
+granit cars 39 part_steel=26 part_engine=2 part_board=1
+dalny cars 19 part_steel=10 part_engine=1 part_board=1
+ulitka cars 9 part_steel=3 part_engine=1 part_board=1
+kometa cars 6 part_steel=1 part_engine=1 part_board=1
+enduro cars 6 part_steel=1 part_engine=1 part_board=1
+purga cars 6 part_steel=1 part_engine=1 part_board=1
+shmel cars 6 part_steel=1 part_engine=1 part_board=1
+lyagushka cars 6 part_steel=1 part_engine=1 part_board=1
+krot cars 23 part_steel=13 part_engine=2 part_board=2
+taran cars 22 part_steel=13 part_engine=2 part_board=1
+kovsh cars 19 part_steel=11 part_engine=2 part_board=1
+zhuravl cars 27 part_steel=16 part_engine=2 part_board=2
+pahar cars 10 part_steel=4 part_engine=1 part_board=1
+kolos cars 17 part_steel=9 part_engine=2 part_board=2
+btm3 cars 27 part_steel=17 part_engine=2 part_board=1
+mtu72 cars 38 part_steel=25 part_engine=2 part_board=2

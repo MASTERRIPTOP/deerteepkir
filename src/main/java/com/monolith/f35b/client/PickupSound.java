@@ -13,7 +13,7 @@ public class PickupSound extends AbstractTickableSoundInstance {
     private final boolean skid;
 
     public PickupSound(PickupEntity t, boolean skid) {
-        super(skid ? MonolithF35B.SND_SKID : t.spec.mass > 4500 ? MonolithF35B.SND_TRUCK : MonolithF35B.SND_PICKUP, SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
+        super(skid ? t.spec.tracked ? MonolithF35B.SND_TANK_TRACKS : MonolithF35B.SND_SKID : t.spec.mass > 4500 ? MonolithF35B.SND_TRUCK : MonolithF35B.SND_PICKUP, SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
         this.t = t; this.skid = skid;
         looping = true; delay = 0; volume = 0.001f;
         attenuation = SoundInstance.Attenuation.LINEAR;
@@ -28,7 +28,8 @@ public class PickupSound extends AbstractTickableSoundInstance {
         if (t.isRemoved()) { stop(); return; }
         x = t.getX(); y = t.getY(); z = t.getZ();
         float want, tone, r = t.vis[RPM];
-        if (skid) { want = Math.max(0, t.vis[SKID] - 0.25f) * 1.1f; tone = 0.85f + 0.2f * t.vis[SKID]; }
+        if (skid && t.spec.tracked) { float s = Math.abs(t.vis[SPEED]); want = Math.min(0.8f, s * 0.16f); tone = 0.6f + Math.min(0.7f, s * 0.07f); }
+        else if (skid) { want = Math.max(0, t.vis[SKID] - 0.25f) * 1.1f; tone = 0.85f + 0.2f * t.vis[SKID]; }
         else { want = Math.min(1, r * 5) * (0.35f + 0.6f * r) * (t == PickupClient.ride ? 0.55f : 1f); tone = 0.5f + 1.35f * r; if (heavy()) { tone = 0.62f + 0.75f * r; want *= 1.25f; } }
         volume += (want - volume) * 0.3f;
         pitch += (tone - pitch) * 0.35f;

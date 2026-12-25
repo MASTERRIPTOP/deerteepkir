@@ -44,7 +44,7 @@ public class LashEntity extends Entity {
     public LashEntity(EntityType<? extends LashEntity> type, Level level) { super(type, level); noPhysics = true; }
 
     /** Client and server call this once everything has moved. */
-    public static void carry(Level l) { for (LashEntity e : ALL) if (e.isRemoved()) ALL.remove(e); else if (e.level() == l) e.hold(); Matter.settle(l); }
+    public static void carry(Level l) { for (LashEntity e : ALL) if (e.isRemoved()) ALL.remove(e); else if (e.level() == l) e.hold(); Works.carry(l); Matter.settle(l); }
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(CARRIER, 0); b.define(LOAD, 0); b.define(BERTH, 0); b.define(PHASE, IN); b.define(WAY, 0f); }
     @Override protected void readAdditionalSaveData(ValueInput in) { }

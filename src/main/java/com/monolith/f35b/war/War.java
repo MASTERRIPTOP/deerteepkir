@@ -171,6 +171,9 @@ public final class War {
         if (o.equals(mine) || relation(o, mine) == ALLY || Staff.commander(p) || fighting(o, mine) && open(now())) return true;
         if (say && now() - DENIED.getOrDefault(p, 0L) > 2500) { DENIED.put(p, now()); Nation n = st.nations.get(o); note(p, "Чужая земля: " + n.name, "Foreign land: " + n.name); } return false;
     }
+    /** The same question from the machines of the engineers. */
+    public static boolean mayPut(ServerPlayer p, ServerLevel l, BlockPos at) { return mayBuild(p, l, at, true); }
+    public static void give(ServerPlayer p, long n) { if (server == null) return; man(p).money += n; dirty = true; mine(p); }
     /** Is there any land at all that is guarded now? Asked first, because a blast has thousands of blocks. */
     public static boolean guards(Level l) { return server != null && Conf.main.enabled && Conf.main.protect_land && !st.regions.isEmpty() && l == server.overworld() && !open(now()); }
     /** Outside the hours of war a country's land cannot be blown to pieces. */

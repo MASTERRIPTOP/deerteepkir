@@ -223,6 +223,9 @@ public class WreckEntity extends Entity implements Heavy {
             e.hurtServer(l, l.damageSources().fallingBlock(this), (float) Math.min(60, v * Math.min(4, shape.mass() / 120)));
     }
 
+    /** Water from a fire engine. */
+    void douse() { burn = Math.min(burn, 10); }
+
     /** Rounds going off in the fire. */
     private void cook(ServerLevel l) {
         if (tickCount % 10 == 0 && heat() > 0.2f) for (LivingEntity e : l.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(0.5), e -> !(e.getVehicle() instanceof Heavy))) e.igniteForSeconds(3);

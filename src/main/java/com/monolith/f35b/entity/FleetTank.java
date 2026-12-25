@@ -41,7 +41,7 @@ public class FleetTank extends DestroyerEntity {
     private int full() { return kind().dazzler ? 1 : kind().aps; }
 
     /** Four men where the gun is loaded by hand. */
-    private static final java.util.Set<String> LOADERS = java.util.Set.of("leopard2a7", "leopard1", "tiger2", "t34", "m1a2", "challenger2", "challenger3", "merkava4", "pzh2000", "as90", "plz05", "type99sp", "malka");
+    private static final java.util.Set<String> LOADERS = java.util.Set.of("leopard2a7", "leopard1", "tiger2", "t34", "m1a2", "challenger2", "challenger3", "merkava4", "pzh2000", "as90", "plz05", "type99sp", "malka", "t62m", "t55a", "is3", "kv2", "tiger1", "panther", "pz4", "maus", "sherman", "type74", "m60a3", "chieftain", "ariete", "msta", "akatsiya", "gvozdika", "paladin", "k9");
     @Override public int crew() { return LOADERS.contains(kind().id) ? 4 : 3; }
     @Override public boolean jagd() { return false; }
     @Override public boolean fv() { return false; }

@@ -87,13 +87,13 @@ public final class Optics {
         if (ArmsClient.scoped) return Make.CLU;
         Entity v = p.getVehicle();
         if (v instanceof FleetTank f) return switch (f.kind().id) {
-            case "tiger2" -> Make.WW2;
-            case "t34", "malka" -> Make.SOVIET;
-            case "t14", "terminator", "oplot", "type99a", "type99sp", "plz05" -> Make.SOSNA;
+            case "tiger2", "tiger1", "panther", "pz4", "maus", "sherman", "ft17" -> Make.WW2;
+            case "t34", "malka", "is3", "kv2", "t55a", "t62m", "t64bv", "akatsiya", "gvozdika" -> Make.SOVIET;
+            case "t72b3", "t80bvm", "msta", "koalitsiya", "t14", "terminator", "oplot", "type99a", "type99sp", "plz05" -> Make.SOSNA;
             default -> Make.NATO;
         };
         if (v instanceof DestroyerEntity d) return d.sprut() ? Make.SOSNA : Make.WW2;
-        if (v instanceof IfvEntity) return v.getType() == MonolithF35B.M2A3 ? Make.NATO : Make.SOSNA;
+        if (v instanceof IfvEntity) return switch (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(v.getType()).getPath()) { case "m2a3", "cv90", "puma", "marder", "warrior", "lynx", "stryker", "lav25", "boxer", "rosomak" -> Make.NATO; default -> Make.SOSNA; };
         if (v instanceof BradleyEntity) return Make.NATO;
         if (v instanceof TankEntity) return Make.SOSNA;
         if (v instanceof HeliEntity h) return switch (h.spec().id) { case "ah64", "rah66", "ec665" -> Make.HELI_EN; default -> Make.HELI_RU; };

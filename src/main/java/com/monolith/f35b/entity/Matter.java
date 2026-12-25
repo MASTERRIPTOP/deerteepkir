@@ -108,7 +108,7 @@ public final class Matter {
         double deg = Math.PI / 180;
         if (f.h instanceof TankEntity t) return switch (g.name) {
             case "turret" -> b.turned(g.pivot, Y, t.vis[TankEntity.TURRET]);
-            case "ramp" -> b.turned(g.pivot, X, f.id.equals("m2a3") ? 2.05 * smooth(t.vis[TankEntity.RAMP]) : 0);
+            case "ramp" -> b.turned(g.pivot, X, t instanceof BradleyEntity ? 2.05 * smooth(t.vis[TankEntity.RAMP]) : 0);
             default -> b;
         };
         if (f.h instanceof RigEntity t) {

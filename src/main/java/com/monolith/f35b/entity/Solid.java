@@ -77,7 +77,7 @@ public final class Solid implements TankModel.Ground {
         Rigid r = h.rigid();
         boolean client = l.isClientSide(), mine = h.here();
         r.shape = h.hullShape();
-        idle++; ropeAge++; lashAge++;
+        idle++; ropeAge++; lashAge++; hungAge++;
         if (!client) { fuel.tick(); if ((e.tickCount & 1) == 0 && !lashed() && r.vel.lenSq() > 0.1) com.monolith.f35b.block.Army.press((ServerLevel) l, h); }
         if (calm > 0) calm--;
         if (bumped > 0) bumped--;
@@ -233,11 +233,15 @@ public final class Solid implements TankModel.Ground {
 
     // ------------------------------------------------------------------ travelling in somebody's hold
     private LashEntity lash;
-    private int lashAge = 99, resting;
+    private int lashAge = 99, resting, hungAge = 99;
+    private Entity hung;
     /** Chained down for another moment, or let go with null. */
     void lash(LashEntity a) { lash = a; lashAge = a == null ? 99 : 0; calm = 10; }
-    public boolean lashed() { return lash != null && lashAge < 4 && !lash.isRemoved(); }
-    public LashEntity lash() { return lashed() ? lash : null; }
+    /** On the hook of a crane: it is where the hook is. */
+    void hang(Entity by) { hung = by; hungAge = 0; calm = 10; }
+    private boolean chained() { return lash != null && lashAge < 4 && !lash.isRemoved(); }
+    public boolean lashed() { return chained() || hung != null && hungAge < 4 && !hung.isRemoved(); }
+    public LashEntity lash() { return chained() ? lash : null; }
     /** Has just come out: nobody picks it up again for that many ticks. */
     void rest(int ticks) { resting = e.tickCount + ticks; }
     /** Set down at the foot of a ramp: not taken in again until it has been driven somewhere. */
