@@ -82,6 +82,7 @@ public final class Oil {
                     : r == Fuel.FULL ? Component.translatable("hud.monolith_f35b.fuel_full") : r == Fuel.BUSY ? Component.translatable("hud.monolith_f35b.fuel_busy") : Component.translatable("hud.monolith_f35b.fuel_wrong", name(Fuel.kind(e)));
             p.displayClientMessage(c, true);
             if (r == Fuel.OK) {
+                if (p instanceof net.minecraft.server.level.ServerPlayer q) com.monolith.f35b.war.Jobs.did(q, "fuel", "", 1);
                 sl.playSound(null, e.getX(), e.getY() + 1, e.getZ(), SoundEvents.BUCKET_EMPTY, SoundSource.PLAYERS, 1f, 0.7f);
                 if (!p.hasInfiniteMaterials()) { s.shrink(1); give(p, new ItemStack(can(Fuel.NONE))); }
             }

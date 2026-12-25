@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Written down it is one word: the name of a ready one, or "c" pattern "." size "." four colours for one that somebody has put together himself, as in c3.2.5b6b3c2f4a2c8c8a5a22301f.
  */
 public record Camo(int style, int[] colours, float size) {
-    public static final int PATCH = 0, DIGITAL = 1, TIGER = 2, SPLINTER = 3, DAZZLE = 4, HEX = 5, FLECK = 6, WASH = 7, LAYERS = 8, LINES = 9, STYLES = 10, SIZES = 5;
+    public static final int PATCH = 0, DIGITAL = 1, TIGER = 2, SPLINTER = 3, DAZZLE = 4, HEX = 5, FLECK = 6, WASH = 7, LAYERS = 8, LINES = 9, STYLES = 10, SIZES = 5, WEAVE = 10, CIRCUIT = 11, FLAME = 12, STARS = 13;
     private static final float[] SCALE = {.45f, .7f, 1, 1.5f, 2.3f};
     private static final Map<String, Camo> READY = new LinkedHashMap<>();
     private static void add(String n, int style, float size, int a, int b, int c, int d) { READY.put(n, new Camo(style, new int[]{a, b, c, d}, size)); }
@@ -28,6 +28,11 @@ public record Camo(int style, int[] colours, float size) {
     }
     /** Of the names, those that uniforms are made in too come first; "" is the paint of the factory. */
     public static final List<String> NAMES; static { NAMES = new ArrayList<>(READY.keySet()); NAMES.add(0, ""); }
+    /** Thanks for those who support the server: patterns the drawing board does not have. */
+    public static final List<String> EXTRA; static {
+        int n = READY.size(); add("carbon", WEAVE, .8f, 0x1c1e22, 0x2b2e35, 0x101114, 0xc9a13a); add("circuit", CIRCUIT, .9f, 0x0f2a22, 0x143a2e, 0x0a1c17, 0x46e39a); add("neon", CIRCUIT, .8f, 0x16122a, 0x241b44, 0x0e0b1c, 0xff4fc8); add("royal", WEAVE, 1f, 0x2e1b4e, 0x43296f, 0x1a0f2e, 0xe0b84a); add("inferno", FLAME, 1.2f, 0x17181a, 0xa3261a, 0xe8722a, 0xffd257); add("galaxy", STARS, 1f, 0x10142e, 0x2b2360, 0x5f3190, 0xf4f0ff);
+        EXTRA = List.copyOf(new ArrayList<>(READY.keySet()).subList(n, READY.size()));
+    }
     private static final Map<String, Camo> OWN = new ConcurrentHashMap<>();
 
     public static String own(int style, int size, int[] c) { return String.format(java.util.Locale.ROOT, "c%d.%d.%06x%06x%06x%06x", style, size, c[0] & 0xFFFFFF, c[1] & 0xFFFFFF, c[2] & 0xFFFFFF, c[3] & 0xFFFFFF); }
@@ -89,6 +94,23 @@ public record Camo(int style, int[] colours, float size) {
             case FLECK -> { float p = x * .83f + y * .47f + z * .29f, r = y * .85f - x * .41f + z * .33f, t = z * .87f - y * .39f - x * .3f; x = p; y = r; z = t; float l = .5f * noise(x, y, z, 61); lay(o, c[1], step(noise(x * 2.3f, y * 2.5f, z * 2.3f, 62) + l, .12f, .05f)); lay(o, c[2], step(noise(x * 2.6f + 7, y * 2.8f, z * 2.6f, 63) - l, .42f, .05f)); lay(o, c[3], step(noise(x * 3.1f, y * 3.3f + 5, z * 3.1f, 64) + .3f * l, .50f, .05f)); }
             case WASH -> { lay(o, c[1], step(noise(x, y, z, 71), .1f, .05f)); lay(o, c[2], step(noise(x + 9, y, z, 72), .45f, .05f)); float n = .8f * noise(x * .8f, y * .8f, z * .8f, 73) + .55f * noise(a * 5.5f, b * (side == 1 ? 5.5f : .7f), side * 6f, 74) + .25f * noise(a * 14, b * 3, side, 75); lay(o, c[3], .93f * step(n, -.18f, .55f)); }
             case LAYERS -> { float n = noise(x * .75f, y * 1.0f, z * .75f, 81) + .35f * noise(x * 2.1f, y * 2.3f, z * 2.1f, 82); int k = Math.floorMod((int) Math.floor(n * 3.6f + 20), 4); set(o, c[new int[]{0, 1, 3, 2}[k]]); }
+            case WEAVE -> {
+                float q = .13f; int i = (int) Math.floor(a / q), j = (int) Math.floor(b / q); boolean up = Math.floorMod(i + j, 4) < 2; float f = up ? a / q - i : b / q - j; set(o, up ? c[1] : c[0]); lay(o, c[2], .6f * (1 - (float) Math.sin(f * Math.PI)));
+                float w = (a * .42f + b * 1.05f + .22f * noise(a * .35f, b * .35f, side * 3.3f, 91)) * .85f, k = w - (float) Math.floor(w); lay(o, c[3], step(-Math.abs(k - .45f), -.045f, .012f)); lay(o, c[3], .75f * step(-Math.abs(k - .56f), -.012f, .008f));
+            }
+            case CIRCUIT -> {
+                float s = 3.1f, u = a * s, v = b * s, d = 9; int i = (int) Math.floor(u), j = (int) Math.floor(v); float fu = u - i - .5f, fv = v - j - .5f; lay(o, c[1], step(noise(a * .9f, b * .9f, side * 2.2f, 93), .08f, .05f)); lay(o, c[2], step(noise(a * 1.1f + 7, b * 1.1f, side * 2.2f, 94), .4f, .05f));
+                if (fu > 0 ? rnd(i, j, side, 95) < .5f : rnd(i - 1, j, side, 95) < .5f) d = Math.min(d, Math.abs(fv)); if (fv > 0 ? rnd(i, j, side, 96) < .4f : rnd(i, j - 1, side, 96) < .4f) d = Math.min(d, Math.abs(fu)); lay(o, c[3], .95f * step(-d, -.05f, .035f));
+                if (rnd(i, j, side, 97) < .26f) { float r = (float) Math.sqrt(fu * fu + fv * fv); lay(o, c[0], step(-r, -.2f, .03f)); lay(o, c[3], step(-Math.abs(r - .2f), -.055f, .03f)); }
+            }
+            case FLAME -> {
+                if (side == 1) { lay(o, c[1], .8f * step(noise(a * 1.2f, b * 1.2f, 3, 98), .42f, .12f)); break; }
+                float n = .55f * noise(a * 1.5f, b * .8f, side * 4f, 98) + .28f * noise(a * 3.4f, b * 1.9f, side * 4f, 99), t = b * .62f - n - .16f * (float) Math.abs(Math.sin(a * 2.2f)); lay(o, c[1], step(-t, -.92f, .06f)); lay(o, c[2], step(-t, -.52f, .06f)); lay(o, c[3], step(-t, -.12f, .06f));
+            }
+            case STARS -> {
+                float n = noise(x * .7f, y * .9f, z * .7f, 100) + .4f * noise(x * 1.9f, y * 2.1f, z * 1.9f, 101), q = 8.5f; lay(o, c[1], step(n, -.02f, .55f)); lay(o, c[2], .9f * step(n, .45f, .5f)); int i = (int) Math.floor(a * q), j = (int) Math.floor(b * q); float h = rnd(i, j, side, 102);
+                if (h > .95f) { float fu = a * q - i - .5f, fv = b * q - j - .5f; lay(o, c[3], step(-(float) Math.sqrt(fu * fu + fv * fv), -(.14f + 6 * (h - .95f)), .16f)); }
+            }
             default -> soft(x, y, z, .03f, o);
         }
     }

@@ -45,8 +45,8 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
 
     public RigRenderer(EntityRendererProvider.Context c, Rig.Spec k) { super(c); this.k = k; tex = texture(k.id); shadowRadius = k.erects ? 4f : 2.8f; }
 
-    static Identifier texture(String id) { return MonolithF35B.id("textures/entity/" + id + "_mesh.png"); }
-    static ObjMesh mesh(String id) { return MESHES.computeIfAbsent(id, n -> ObjMesh.load(MonolithF35B.id("meshes/" + n + ".obj"), MonolithF35B.id("meshes/" + n + "_parts.json"))); }
+    public static Identifier texture(String id) { return MonolithF35B.id("textures/entity/" + id + "_mesh.png"); }
+    public static ObjMesh mesh(String id) { return MESHES.computeIfAbsent(id, n -> ObjMesh.load(MonolithF35B.id("meshes/" + n + ".obj"), MonolithF35B.id("meshes/" + n + "_parts.json"))); }
 
     public static class RigRenderState extends EntityRenderState {
         public Quaternionf q = new Quaternionf();

@@ -32,7 +32,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /** Topol, Pantsir or TOS-1A, depending on its {@link Rig.Spec}: the bridge between the physics and the world, and the server side of the weapons. */
-public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire, Seats.Host {
+public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire, Seats.Host, Remote {
     public static final int QX = 0, QY = 1, QZ = 2, QW = 3, ENGINE = 4, RPM = 5, STEER = 6, AZ = 7, EL = 8, ROLL_L = 9, ROLL_R = 10, SPEED = 11,
             JACK = 12, LID = 13, DOOR = 14, TRIGGER = 15, SHOTS = 16, AMMO = 17, BELT = 18, RELOAD = 19, DAMAGE = 20, WHEEL = 21, /* the launcher looks where it was told */ ALIGNED = 37, COUNT = 38;
     public static final int MIN_RANGE = 150, MAX_RANGE = 12000, BELT_FULL = 1400;
@@ -266,13 +266,15 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
             if (getControllingPassenger() == null) {
                 boarding();
                 in.drive = in.turn = 0; in.brake = true; in.engineOn = op != null && st.engine > 0.5; in.aim = null; in.raise = false; vis[TRIGGER] = 0;
-                if (op != null) crewInputs();                                   // nobody at the wheel: the launcher is the operator's, the hull stands
+                if (op != null) { mission = null; crewInputs(); }               // nobody at the wheel: the launcher is the operator's, the hull stands; a man at the desk outranks the tablet
+                else if (mission != null) remoteWork((ServerLevel) level());
                 if (duty()) { V3 f = Rig.dir(spec, st); in.aim = new V3(f.x, 0, f.z).norm().mul(0.42).add(new V3(0, 0.9, 0)); }      // tubes up, waiting
                 if (hunted != null && !hunted.isRemoved()) { Vec3 h = horn(); in.aim = new V3(hunted.getX() - h.x, hunted.getY() - h.y, hunted.getZ() - h.z).norm(); }   // follows the nearest drone by itself
                 // a parked vehicle on solid ground costs nothing
-                restTicks = st.vel.len() < 0.02 && st.omega.len() < 0.01 && (!spec.erects || st.jack == 0) && (!duty() || st.aligned) && hunted == null && op == null ? restTicks + 1 : 0;
+                restTicks = st.vel.len() < 0.02 && st.omega.len() < 0.01 && (!spec.erects || st.jack == 0) && (!duty() || st.aligned) && hunted == null && op == null && mission == null ? restTicks + 1 : 0;
                 if (restTicks < 30 || tickCount % 20 == 0) simulate();
             }
+            else mission = null;                                             // somebody has taken the wheel
             fireControl();
             if (spec.jam) radiate((ServerLevel) level());
             if (spec.far || spec.jam) picture((ServerLevel) level());
@@ -458,6 +460,29 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         playSound(MonolithF35B.SND_RAIL, 0.5f, 1.7f);
     }
     private int rail;
+
+    // ------------------------------------------------------------------ from a pocket computer
+    private Mission mission;
+    @Override public boolean remote() { return spec == Rig.TOPOL || spec.salvo; }
+    @Override public Mission mission() { return mission; }
+    @Override public void mission(Mission m) { mission = m; if (m == null) orders.clear(); }
+    @Override public int remoteMin() { return spec == Rig.TOPOL ? MIN_RANGE : mapMin(); }
+    @Override public int remoteMax() { return spec == Rig.TOPOL ? MAX_RANGE : mapMax(); }
+    @Override public int remoteRounds() { return ammo; }
+    @Override public double remoteReload() { return reload; }
+    @Override public float remoteProgress() { return (float) Math.min(1, st.jack * 0.15 + st.el / spec.elMax * 0.75 + st.lid * 0.1); }
+    @Override public double remoteFlight(double d) { return spec == Rig.TOPOL ? flightTime(d) : 3 + d / 420; }
+    private void remoteWork(ServerLevel sl) {
+        Remote.awake(this); in.raise = true; in.engineOn = true; mission.ticks++;
+        if (mission.fired) { if (orders.isEmpty() && mission.ticks > (spec == Rig.TOPOL ? 110 : 60)) mission = null; return; }          // the empty container stays up until the exhaust is gone
+        if (Jam.on(this)) { com.monolith.f35b.os.Guns.failed(sl, this, mission, "Помехи: установка не слышит планшет", "Jamming: the launcher does not hear the tablet"); mission = null; return; }
+        if (mission.ticks > 1800) { com.monolith.f35b.os.Guns.failed(sl, this, mission, "Установка не встала: под ней неровно", "The launcher could not stand up: the ground is uneven"); mission = null; return; }
+        if (!raised() || reload > 0 || ammo <= 0 || gap > 0) return;
+        int was = shots;
+        if (spec == Rig.TOPOL) order(null, LAUNCH, mission.x, mission.z); else { orders.clear(); ordered = null; for (int i = 0; i < Math.min(ammo, mission.rounds); i++) orders.add(new int[]{mission.x, mission.z}); }
+        if (spec == Rig.TOPOL && shots == was) { mission = null; return; }
+        mission.fired = true; mission.ticks = 0; com.monolith.f35b.os.Guns.away(sl, this, mission);
+    }
 
     // ------------------------------------------------------------------ rockets by the map
     private final java.util.ArrayDeque<int[]> orders = new java.util.ArrayDeque<>();

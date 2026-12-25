@@ -34,6 +34,7 @@ public final class Visor {
         ClientPlayNetworking.registerGlobalReceiver(ModNetwork.SuitState.TYPE, (p, c) -> cloak = p);
         net.fabricmc.fabric.api.client.command.v2.ClientCommandRegistrationCallback.EVENT.register((d, c) -> d.register(net.fabricmc.fabric.api.client.command.v2.ClientCommandManager.literal("soldier").executes(x -> { call = true; return 1; })));
         ClientPlayNetworking.registerGlobalReceiver(ModNetwork.Roster.TYPE, (r, c) -> { var mc = c.client(); if (mc.screen instanceof RosterScreen s) s.update(r.men()); else if (mc.screen instanceof LookScreen s) mc.setScreen(new RosterScreen(s, r.men())); });
+        Dress.init();
         ClientTickEvents.END_CLIENT_TICK.register(Visor::tick);
         HudElementRegistry.addFirst(MonolithF35B.id("suit_visor"), Visor::tint);
         HudElementRegistry.addLast(MonolithF35B.id("suit_hud"), Visor::hud);
@@ -67,7 +68,7 @@ public final class Visor {
     public static boolean marked(Entity e) {
         LocalPlayer p = Minecraft.getInstance().player;
         if (p == null || !warm(e)) return false;
-        return mode == HEAT && e.distanceToSqr(p) < 96 * 96 || e instanceof Enemy && e.distanceToSqr(p) < 48 * 48 && Gear.marks(p);
+        return mode == HEAT && e.distanceToSqr(p) < 96 * 96 && !com.monolith.f35b.suit.Exos.cold(e) || e instanceof Enemy && e.distanceToSqr(p) < 48 * 48 && Gear.marks(p);
     }
     public static int color(Entity e) { return e instanceof Enemy ? 0xFF3020 : e instanceof Player ? 0xFFF0B0 : 0xFFA030; }
 
@@ -83,8 +84,8 @@ public final class Visor {
         Minecraft mc = Minecraft.getInstance(); LocalPlayer p = mc.player;
         if (p == null || mc.options.hideGui || p.isPassenger()) return;
         int c = Gear.cloak(p); boolean v = Gear.vision(p); Gear a = Gear.suit(p), s = a != null ? a : Gear.helm(p);
-        if (s == null) return;
-        int col = 0xFF000000 | s.color, dim = 0xFF8C9094, pale = 0xFFDADCDC;
+        com.monolith.f35b.suit.Exo exo = com.monolith.f35b.suit.Exo.of(p); if (s == null && exo.empty()) return;
+        int col = 0xFF000000 | (exo.body() != null ? exo.body().colour : s != null ? s.color : 0x58D888), dim = 0xFF8C9094, pale = 0xFFDADCDC;
         java.util.List<Component> l = new java.util.ArrayList<>(); java.util.List<Integer> k = new java.util.ArrayList<>();
         if (a != null && com.monolith.f35b.suit.Plate.limit(a) > 0) {
             var set = com.monolith.f35b.suit.Plate.in(p.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST));
@@ -93,6 +94,9 @@ public final class Visor {
                 l.add(q == null ? t(f ? "plate_no_chest" : "plate_no_back") : t(f ? "plate_chest" : "plate_back", q.title(), left)); k.add(q == null ? dim : left < 25 ? 0xFFC04030 : left < 60 ? 0xFFD0A040 : pale);
             }
         }
+        if (exo.body() != null) { int left = exo.charge() / 100; l.add(t("exo_charge", left)); k.add(left < 15 ? 0xFFC04030 : left < 40 ? 0xFFD0A040 : pale); }
+        if (exo.has(com.monolith.f35b.suit.Exo.Mod.SHIELD)) { l.add(t("exo_shield", cloak.energy(), com.monolith.f35b.suit.Exos.SHIELD)); k.add(!exo.live() ? dim : cloak.energy() < 4 ? 0xFFC04030 : cloak.energy() < com.monolith.f35b.suit.Exos.SHIELD ? col : pale); }
+        if (exo.has(com.monolith.f35b.suit.Exo.Mod.AUTO)) { var z = exo.magazine(); var q = Component.empty(); for (int i = 0; i < com.monolith.f35b.suit.Exo.ROOM; i++) { var w = i < z.size() ? com.monolith.f35b.suit.Exo.shot(z.get(i)) : null; q.append(Component.literal("■").withColor(w == null ? 0x454C4A : w.colour)); } l.add(t("exo_shots", q, KeyBinds.INJECT.getTranslatedKeyMessage())); k.add(z.isEmpty() ? dim : pale); }
         if (a != null && a.shield > 0) { l.add(t("suit_shield", cloak.shield(), a.shield)); k.add(cloak.shield() == 0 ? 0xFFC04030 : cloak.shield() < a.shield ? col : pale); }
         if (a != null && a.medic > 0) { l.add(cloak.medic() > 0 ? t("suit_medic_rest", sec(cloak.medic())) : t("suit_medic")); k.add(cloak.medic() > 0 ? dim : pale); }
         if (a != null && (a.pulse || a.wave)) { l.add(cloak.pulse() > 0 ? t("suit_pulse_rest", sec(cloak.pulse())) : t("suit_pulse", KeyBinds.PULSE.getTranslatedKeyMessage())); k.add(cloak.pulse() > 0 ? dim : pale); }

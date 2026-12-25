@@ -69,21 +69,25 @@ public final class OsServer {
         PayloadTypeRegistry.playC2S().register(Wire.Ask.TYPE, Wire.Ask.CODEC);
         PayloadTypeRegistry.playS2C().register(Wire.Tell.TYPE, Wire.Tell.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Wire.Ask.TYPE, (p, ctx) -> { try { hear(ctx.player(), p.op(), p.t()); } catch (IOException e) { System.err.println("[monolith_f35b] os: " + e); } });
-        ServerLifecycleEvents.SERVER_STARTED.register(s -> { server = s; load(); rescan(null); });
-        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { save(); clear(); server = null; });
+        ServerLifecycleEvents.SERVER_STARTED.register(s -> { server = Guns.server = s; load(); rescan(null); });
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { save(); clear(); server = Guns.server = null; });
         ServerPlayConnectionEvents.JOIN.register((h, out, s) -> { man(h.player).putString("name", h.player.getGameProfile().name()); tell(h.player, "stations", Media.write(stations)); });
         ServerTickEvents.END_SERVER_TICK.register(OsServer::tick);
+        Guns.init(); Walls.init(); Voice.init();
+        net.fabricmc.fabric.api.message.v1.ServerMessageEvents.CHAT_MESSAGE.register((m, who, kind) -> { if (server != null) Talk.game(server, m.signedContent(), who); });
     }
-    private static void clear() { CHAT.clear(); MARKS.clear(); MEN.clear(); FLEET.clear(); NEWS.clear(); ADS.clear(); CAMS.clear(); SEEN.clear(); WANTS.clear(); next = 1; }
+    private static void clear() { CHAT.clear(); MARKS.clear(); MEN.clear(); FLEET.clear(); NEWS.clear(); ADS.clear(); CAMS.clear(); SEEN.clear(); WANTS.clear(); GATES.clear(); Guns.clear(); Art.clear(); next = 1; }
 
     // ------------------------------------------------------------------ small things
-    private static void tell(ServerPlayer p, String op, CompoundTag t) { if (ServerPlayNetworking.canSend(p, Wire.Tell.TYPE)) ServerPlayNetworking.send(p, new Wire.Tell(op, t)); }
-    private static void note(ServerPlayer p, String ru, String en) { CompoundTag t = new CompoundTag(); t.putString("ru", ru); t.putString("en", en); tell(p, "note", t); }
+    public static void tell(ServerPlayer p, String op, CompoundTag t) { if (ServerPlayNetworking.canSend(p, Wire.Tell.TYPE)) ServerPlayNetworking.send(p, new Wire.Tell(op, t)); }
+    public static void note(ServerPlayer p, String ru, String en) { CompoundTag t = new CompoundTag(); t.putString("ru", ru); t.putString("en", en); tell(p, "note", t); }
     private static CompoundTag man(ServerPlayer p) { return man(p.getUUID()); }
     private static CompoundTag man(UUID id) { return MEN.computeIfAbsent(id, k -> new CompoundTag()); }
-    private static String freq(ServerPlayer p) { return man(p).getStringOr("freq", ""); }
+    static String freq(ServerPlayer p) { return man(p).getStringOr("freq", ""); }
     private static String dim(Entity e) { return e.level().dimension().identifier().toString(); }
-    private static String clean(String s, int most) { s = s.replaceAll("[\\p{Cntrl}§]", " ").strip(); return s.length() > most ? s.substring(0, most) : s; }
+    static void touch() { dirty = true; }
+    static boolean sameFreq(String who, ServerPlayer p) { UUID o = uuid(who); String f = freq(p); return o != null && !f.isEmpty() && man(o).getStringOr("freq", "").equals(f); }
+    public static String clean(String s, int most) { s = s.replaceAll("[\\p{Cntrl}§]", " ").strip(); return s.length() > most ? s.substring(0, most) : s; }
     private static String dm(UUID a, UUID b) { return a.compareTo(b) < 0 ? "d:" + a + ":" + b : "d:" + b + ":" + a; }
     private static ListTag list(Iterable<CompoundTag> l) { ListTag t = new ListTag(); for (CompoundTag c : l) t.add(c.copy()); return t; }
     private static UUID uuid(String s) { try { return UUID.fromString(s); } catch (IllegalArgumentException e) { return null; } }
@@ -92,6 +96,10 @@ public final class OsServer {
     /** On the network: a pocket computer in the bag or a desk within reach. */
     public static boolean linked(ServerPlayer p) {
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(OsBlocks.PDA)) return true;
+        return desk(p);
+    }
+    /** A computer or a laptop stands within reach. */
+    public static boolean desk(ServerPlayer p) {
         long now = p.level().getGameTime(), till = NEAR.getOrDefault(p, 0L);
         if (now < till) return true;
         BlockPos at = p.blockPosition();
@@ -105,11 +113,18 @@ public final class OsServer {
         if (op.equals("get")) { want(p, t.getStringOr("h", ""), t.getLongOr("o", 0)); return; }
         if (op.equals("stations")) { rescan(p); return; }
         if (op.equals("cast")) { OsBlocks.Caster.order(p, t); return; }
+        if (op.equals("panel")) { Walls.Panel.order(p, t); return; }
+        if (op.equals("code")) { Walls.Panel.code(p, t); return; }
+        if (op.equals("voice")) { Voice.deaf(p, t.getBooleanOr("deaf", false)); return; }
+        if (op.equals("art")) { Art.hear(p, t, art()); return; }
+        if (Guns.hear(p, op, t) || com.monolith.f35b.suit.Exos.hear(p, op, t) || com.monolith.f35b.suit.Style.hear(p, op, t)) return;
         if (!linked(p)) return;
+        if (op.startsWith("w.")) { com.monolith.f35b.war.War.hear(p, op.substring(2), t); return; }
         CompoundTag me = man(p);
         switch (op) {
             case "hello" -> { me.putString("name", p.getGameProfile().name()); hello(p); live(p); }
             case "poll" -> live(p);
+            case "tongue" -> { me.putBoolean("own", !t.getBooleanOr("on", true)); dirty = true; hello(p); }
             case "say" -> say(p, t);
             case "freq" -> {
                 String f = t.getStringOr("f", "").replace(',', '.').replaceAll("[^0-9.]", "");
@@ -136,11 +151,19 @@ public final class OsServer {
                 s.putString("ch", f.isEmpty() ? "all" : "f"); s.putString("text", "SOS  " + p.getBlockX() + " / " + p.getBlockY() + " / " + p.getBlockZ()); s.putBoolean("sos", true); say(p, s);
                 if (!f.isEmpty()) { CompoundTag m = new CompoundTag(); m.putInt("x", p.getBlockX()); m.putInt("y", p.getBlockY()); m.putInt("z", p.getBlockZ()); m.putInt("c", 1); m.putString("n", "SOS " + p.getGameProfile().name()); m.putBoolean("all", true); hear(p, "mark", m); }
             }
-            case "news" -> { if (!Staff.commander(p)) return; CompoundTag n = new CompoundTag(); n.putLong("id", next++); n.putString("title", clean(t.getStringOr("title", ""), 60)); n.putString("text", clean(t.getStringOr("text", ""), 600)); n.putString("by", p.getGameProfile().name()); n.putLong("time", System.currentTimeMillis()); if (n.getStringOr("title", "").isEmpty()) return; NEWS.add(0, n); while (NEWS.size() > 30) NEWS.remove(NEWS.size() - 1); dirty = true; for (ServerPlayer o : players()) if (linked(o)) { board(o); if (o != p) note(o, "Новости: " + n.getStringOr("title", ""), "News: " + n.getStringOr("title", "")); } }
-            case "ad" -> { String s = clean(t.getStringOr("text", ""), 160); ADS.removeIf(a -> a.getStringOr("who", "").equals(p.getStringUUID())); if (!s.isEmpty()) { CompoundTag n = new CompoundTag(); n.putLong("id", next++); n.putString("text", s); n.putString("by", p.getGameProfile().name()); n.putString("who", p.getStringUUID()); n.putLong("time", System.currentTimeMillis()); ADS.add(0, n); while (ADS.size() > 100) ADS.remove(ADS.size() - 1); } dirty = true; for (ServerPlayer o : players()) if (linked(o)) board(o); }
+            case "news" -> { if (!Staff.commander(p)) return; CompoundTag n = new CompoundTag(); n.putLong("id", next++); n.putString("title", clean(t.getStringOr("title", ""), 60)); n.putString("text", clean(t.getStringOr("text", ""), 600)); n.putString("by", p.getGameProfile().name()); n.putLong("time", System.currentTimeMillis()); if (n.getStringOr("title", "").isEmpty()) return; NEWS.add(0, n); while (NEWS.size() > 30) NEWS.remove(NEWS.size() - 1); dirty = true; Talk.both(server, n, () -> { dirty = true; for (ServerPlayer o : players()) if (linked(o)) board(o); }, "title", "text"); for (ServerPlayer o : players()) if (linked(o)) { board(o); if (o != p) note(o, "Новости: " + n.getStringOr("title", ""), "News: " + n.getStringOr("title", "")); } }
+            case "ad" -> { String s = clean(t.getStringOr("text", ""), 160); ADS.removeIf(a -> a.getStringOr("who", "").equals(p.getStringUUID())); if (!s.isEmpty()) { CompoundTag n = new CompoundTag(); n.putLong("id", next++); n.putString("text", s); n.putString("by", p.getGameProfile().name()); n.putString("who", p.getStringUUID()); n.putLong("time", System.currentTimeMillis()); ADS.add(0, n); Talk.both(server, n, () -> { dirty = true; for (ServerPlayer o : players()) if (linked(o)) board(o); }, "text"); while (ADS.size() > 100) ADS.remove(ADS.size() - 1); } dirty = true; for (ServerPlayer o : players()) if (linked(o)) board(o); }
             case "wipe" -> { if (!Staff.commander(p)) return; long id = t.getLongOr("id", 0); NEWS.removeIf(n -> n.getLongOr("id", 0) == id); ADS.removeIf(n -> n.getLongOr("id", 0) == id); for (var q : CHAT.values()) q.removeIf(n -> n.getLongOr("id", 0) == id); dirty = true; for (ServerPlayer o : players()) if (linked(o)) hello(o); }
             case "forget" -> { UUID id = uuid(t.getStringOr("id", "")); var f = FLEET.get(p.getUUID()); if (f != null && id != null && f.remove(id) != null) { dirty = true; live(p); } }
             case "cam" -> { for (CompoundTag c : CAMS) if (c.getLongOr("id", 0) == t.getLongOr("id", 0) && c.getStringOr("who", "").equals(p.getStringUUID())) { c.putString("n", clean(t.getStringOr("n", ""), 24)); dirty = true; } live(p); }
+            case "alarm" -> { for (CompoundTag c : CAMS) if (c.getLongOr("id", 0) == t.getLongOr("id", 0) && c.getStringOr("who", "").equals(p.getStringUUID())) { c.putBoolean("al", t.getBooleanOr("on", false)); dirty = true; } live(p); }
+            case "door" -> {
+                for (CompoundTag c : GATES) if (c.getLongOr("pos", 0) == t.getLongOr("pos", 0) && c.getStringOr("d", "").equals(t.getStringOr("d", "")) && mayGate(p, c)) {
+                    ServerLevel l = null; for (ServerLevel q : server.getAllLevels()) if (q.dimension().identifier().toString().equals(c.getStringOr("d", ""))) l = q; if (l == null) continue;
+                    BlockPos at = BlockPos.of(c.getLongOr("pos", 0)); l.getChunk(at); Walls.swing(l, at, t.getBooleanOr("open", true), false); gates(l, at); break;
+                }
+                live(p);
+            }
             case "up" -> upload(p, t);
             case "del" -> {
                 if (!Staff.commander(p)) return; String h = t.getStringOr("h", "");
@@ -152,7 +175,7 @@ public final class OsServer {
     }
 
     // ------------------------------------------------------------------ messages
-    private static List<ServerPlayer> mates(String f) { List<ServerPlayer> l = new ArrayList<>(); if (!f.isEmpty()) for (ServerPlayer o : players()) if (freq(o).equals(f)) l.add(o); return l; }
+    static List<ServerPlayer> mates(String f) { List<ServerPlayer> l = new ArrayList<>(); if (!f.isEmpty()) for (ServerPlayer o : players()) if (freq(o).equals(f)) l.add(o); return l; }
     private static void say(ServerPlayer p, CompoundTag t) throws IOException {
         long now = System.currentTimeMillis();
         if (now - SPOKE.getOrDefault(p, 0L) < 600) { note(p, "Не так быстро", "Not so fast"); return; }
@@ -162,6 +185,7 @@ public final class OsServer {
         SPOKE.put(p, now);
         List<ServerPlayer> to = new ArrayList<>(); CompoundTag m = new CompoundTag();
         if (ch.equals("f")) { String f = freq(p); if (f.isEmpty()) return; ch = "f:" + f; to = mates(f); }
+        else if (ch.equals("c")) { String c = com.monolith.f35b.war.War.side(p); if (c.isEmpty()) return; ch = "c:" + c; to = com.monolith.f35b.war.War.citizens(c); }
         else if (ch.startsWith("d")) {
             UUID o = uuid(t.getStringOr("to", "")); if (o == null || o.equals(p.getUUID()) || !MEN.containsKey(o)) return;
             ch = dm(p.getUUID(), o); to.add(p); ServerPlayer q = server.getPlayerList().getPlayer(o); if (q != null) to.add(q);
@@ -178,15 +202,24 @@ public final class OsServer {
         q.addLast(m); while (q.size() > KEEP) q.removeFirst();
         if (CHAT.size() > 400) for (Iterator<String> i = CHAT.keySet().iterator(); i.hasNext() && CHAT.size() > 400; ) if (!i.next().equals("all")) i.remove();
         dirty = true;
+        String from = text.startsWith("@p:") ? "" : Talk.lang(text); if (!from.isEmpty()) m.putString("lang", from);
         for (ServerPlayer o : to) if (linked(o)) tell(o, "msg", m.copy());
+        if (to.stream().anyMatch(o -> !Talk.tongue(o).equals(from))) translate(m, to);
+        if (pic.length > 0 && ch.equals("all")) com.monolith.f35b.war.Jobs.did(p, "photo", "", 1);
+    }
+    static boolean translates(ServerPlayer p) { return !man(p).getBooleanOr("own", false); }
+    /** Fetches the other language for a message and sends it after. */
+    private static void translate(CompoundTag m, List<ServerPlayer> to) {
+        String from = m.getStringOr("lang", ""); if (from.isEmpty() || m.contains("tr") || !com.monolith.f35b.war.Conf.main.translate) return; List<ServerPlayer> all = List.copyOf(to);
+        Talk.later(server, m.getStringOr("text", ""), from, r -> { m.putString("tr", r); dirty = true; CompoundTag t = new CompoundTag(); t.putLong("id", m.getLongOr("id", 0)); t.putString("ch", m.getStringOr("ch", "")); t.putString("tr", r); for (ServerPlayer o : all) if (!o.hasDisconnected() && linked(o)) tell(o, "tr", t.copy()); });
     }
     private static Path pictures() { return server.getWorldPath(LevelResource.ROOT).resolve("monolith_os").resolve("pictures"); }
 
     /** Everything that does not change by itself. */
     private static void hello(ServerPlayer p) {
         CompoundTag t = new CompoundTag(); ListTag l = new ListTag(); String f = freq(p), me = p.getStringUUID();
-        for (var e : CHAT.entrySet()) if (e.getKey().equals("all") || !f.isEmpty() && e.getKey().equals("f:" + f) || e.getKey().startsWith("d:") && e.getKey().contains(me)) { int skip = e.getValue().size() - 40; for (CompoundTag m : e.getValue()) if (--skip < 0) l.add(m.copy()); }
-        t.put("chat", l); t.putString("freq", f); t.putBoolean("hide", man(p).getBooleanOr("hide", false)); t.putBoolean("boss", Staff.commander(p));
+        for (var e : CHAT.entrySet()) if (e.getKey().equals("all") || e.getKey().equals("c:" + com.monolith.f35b.war.War.side(p)) || !f.isEmpty() && e.getKey().equals("f:" + f) || e.getKey().startsWith("d:") && e.getKey().contains(me)) { int skip = e.getValue().size() - 40, left = e.getValue().size(); for (CompoundTag m : e.getValue()) { if (--skip < 0) l.add(m.copy()); if (left-- <= 12 && translates(p) && !Talk.tongue(p).equals(m.getStringOr("lang", Talk.tongue(p)))) translate(m, List.of(p)); } }
+        t.put("chat", l); t.putString("freq", f); t.putBoolean("hide", man(p).getBooleanOr("hide", false)); t.putBoolean("boss", Staff.commander(p)); t.putBoolean("own", !translates(p));
         tell(p, "hello", t); board(p);
     }
     private static void board(ServerPlayer p) { long old = System.currentTimeMillis() - 3 * 86_400_000L; ADS.removeIf(a -> a.getLongOr("time", 0) < old); CompoundTag t = new CompoundTag(); t.put("news", list(NEWS)); t.put("ads", list(ADS)); tell(p, "board", t); }
@@ -198,6 +231,7 @@ public final class OsServer {
         for (CompoundTag m : MARKS.getOrDefault(p.getStringUUID(), List.of())) marks.add(m.copy());
         if (!f.isEmpty()) for (CompoundTag m : MARKS.getOrDefault("f:" + f, List.of())) marks.add(m.copy());
         for (CompoundTag c : CAMS) if (c.getStringOr("who", "").equals(p.getStringUUID()) || !f.isEmpty() && man(uuid(c.getStringOr("who", ""))).getStringOr("freq", "").equals(f)) cams.add(c.copy());
+        ListTag doors = new ListTag(); for (CompoundTag c : GATES) if (mayGate(p, c)) { BlockPos at = BlockPos.of(c.getLongOr("pos", 0)); for (ServerLevel q : server.getAllLevels()) if (q.dimension().identifier().toString().equals(c.getStringOr("d", "")) && q.isLoaded(at) && q.getBlockState(at).getBlock() instanceof Walls.Gate) c.putBoolean("open", q.getBlockState(at).getValue(Walls.OPEN)); doors.add(c.copy()); } t.put("doors", doors);
         t.put("men", men); t.put("marks", marks); t.put("cams", cams); t.put("fleet", list(FLEET.getOrDefault(p.getUUID(), new LinkedHashMap<>()).values()));
         ServerLevel l = server.overworld(); var d = server.getWorldData().overworldData();
         t.putBoolean("rain", l.isRaining()); t.putBoolean("storm", l.isThundering()); t.putInt("raint", d.getRainTime()); t.putInt("stormt", d.getThunderTime()); t.putInt("cleart", d.getClearWeatherTime()); t.putFloat("ms", server.getAverageTickTimeNanos() / 1e6f); t.putString("dim", dim);
@@ -252,6 +286,37 @@ public final class OsServer {
     }
     static void noCamera(ServerLevel l, BlockPos at) { String d = l.dimension().identifier().toString(); if (CAMS.removeIf(c -> c.getIntOr("x", 0) == at.getX() && c.getIntOr("y", 0) == at.getY() && c.getIntOr("z", 0) == at.getZ() && c.getStringOr("d", "").equals(d))) dirty = true; }
 
+    /** Doors by their lowest left plate. */
+    private static final List<CompoundTag> GATES = new ArrayList<>();
+    private static boolean mayGate(ServerPlayer p, CompoundTag c) { return c.getStringOr("who", "").equals(p.getStringUUID()) || c.getIntOr("lock", 0) == Walls.FREQ && sameFreq(c.getStringOr("who", ""), p); }
+    /** Something about a door here has changed: look again which doors there are around it. */
+    static void gates(net.minecraft.world.level.Level l, BlockPos at) {
+        if (server == null || !(l instanceof ServerLevel sl)) return;
+        sl.getServer().execute(() -> {
+            if (server == null) return; String d = l.dimension().identifier().toString(); var roots = new java.util.HashSet<BlockPos>();
+            GATES.removeIf(c -> { BlockPos q = BlockPos.of(c.getLongOr("pos", 0)); return c.getStringOr("d", "").equals(d) && q.closerThan(at, 24) && l.isLoaded(q); });
+            for (BlockPos q : BlockPos.betweenClosed(at.offset(-Walls.WIDE, -Walls.HIGH, -Walls.WIDE), at.offset(Walls.WIDE, Walls.HIGH, Walls.WIDE))) if (l.isLoaded(q) && l.getBlockState(q).getBlock() instanceof Walls.Gate) roots.add(Walls.root(l, q.immutable(), l.getBlockState(q)));
+            for (CompoundTag c : GATES) if (c.getStringOr("d", "").equals(d)) roots.remove(BlockPos.of(c.getLongOr("pos", 0)));
+            for (BlockPos r : roots) if (l.getBlockEntity(r) instanceof Walls.Panel g) { CompoundTag c = new CompoundTag(); c.putLong("pos", r.asLong()); c.putInt("x", r.getX()); c.putInt("y", r.getY()); c.putInt("z", r.getZ()); c.putString("d", d); c.putString("n", g.set.getStringOr("name", "")); c.putString("who", g.set.getStringOr("who", "")); c.putString("by", g.set.getStringOr("whon", "")); c.putInt("lock", g.lock()); c.putBoolean("open", g.getBlockState().getValue(Walls.OPEN)); int[] n = Walls.size(l, r, g.getBlockState()); c.putString("size", n[0] + "×" + n[1]); GATES.add(c); }
+            dirty = true;
+        });
+    }
+    /** A stranger in front of a camera that watches. */
+    private static final Map<Long, Long> RANG = new HashMap<>();
+    private static void watch() {
+        long now = System.currentTimeMillis();
+        for (CompoundTag c : CAMS) {
+            if (!c.getBooleanOr("al", false) || now - RANG.getOrDefault(c.getLongOr("id", 0), 0L) < 30_000) continue; UUID w = uuid(c.getStringOr("who", "")); ServerPlayer o = w == null ? null : server.getPlayerList().getPlayer(w); if (o == null || !linked(o)) continue;
+            double a = Math.toRadians(c.getFloatOr("r", 0)), fx = -Math.sin(a), fz = Math.cos(a), x = c.getIntOr("x", 0) + 0.5 + fx * 0.6, y = c.getIntOr("y", 0) + 0.6, z = c.getIntOr("z", 0) + 0.5 + fz * 0.6;
+            for (ServerPlayer p : players()) {
+                if (p == o || p.isSpectator() || p.isInvisible() || !dim(p).equals(c.getStringOr("d", "")) || sameFreq(o.getStringUUID(), p)) continue; double dx = p.getX() - x, dz = p.getZ() - z, d = Math.hypot(dx, dz); if (d > 18 || d > 1 && (dx * fx + dz * fz) / d < 0.45) continue;
+                if (p.level().clip(new net.minecraft.world.level.ClipContext(new net.minecraft.world.phys.Vec3(x, y, z), p.getEyePosition(), net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getType() != net.minecraft.world.phys.HitResult.Type.MISS) continue;
+                RANG.put(c.getLongOr("id", 0), now); CompoundTag t = new CompoundTag(); t.putString("n", c.getStringOr("n", "")); t.putString("by", p.getGameProfile().name()); tell(o, "moved", t); break;
+            }
+        }
+    }
+    private static Path art() { return server.getWorldPath(LevelResource.ROOT).resolve("monolith_os").resolve("art"); }
+
     // ------------------------------------------------------------------ files
     public static List<Media.Station> stations() { return stations; }
     /** Looks for new files beside the game, off its thread; the one who asks gets the list in any case, the others when something is new. */
@@ -269,7 +334,7 @@ public final class OsServer {
         for (int i = 0; i < 48 && !WANTS.isEmpty(); i++) {
             Want w = WANTS.pollFirst(); if (w.to.hasDisconnected()) continue;
             Path f = null; for (Media.Station s : stations) for (Media.Track k : s.tracks()) if (k.hash().equals(w.hash)) f = k.file();
-            if (f == null) f = pictures().resolve(w.hash);
+            if (f == null) f = pictures().resolve(w.hash); if (!Files.exists(f)) f = art().resolve(w.hash);
             CompoundTag t = new CompoundTag(); t.putString("h", w.hash); t.putLong("o", w.at);
             try (RandomAccessFile r = new RandomAccessFile(f.toFile(), "r")) {
                 byte[] b = new byte[(int) Math.max(0, Math.min(CHUNK, r.length() - w.at))]; r.seek(w.at); r.readFully(b); t.putLong("n", r.length()); t.putByteArray("d", b);
@@ -296,7 +361,9 @@ public final class OsServer {
     private static void tick(MinecraftServer s) {
         if (server == null) return;
         serve();
-        if (++tick % 20 == 0) drivers();
+        Guns.tick();
+        if (++tick % 20 == 0) { drivers(); watch(); }
+        if (tick % 1200 == 0) Talk.minute();
         if (tick % 6000 == 0) { if (dirty) save(); rescan(null); }
     }
     private static Path file() { return server.getWorldPath(LevelResource.ROOT).resolve("monolith_os").resolve("os.dat"); }
@@ -304,7 +371,7 @@ public final class OsServer {
         if (server == null) return;
         CompoundTag t = new CompoundTag(), chat = new CompoundTag(), marks = new CompoundTag(), men = new CompoundTag(), fleet = new CompoundTag();
         CHAT.forEach((k, v) -> chat.put(k, list(v))); MARKS.forEach((k, v) -> marks.put(k, list(v))); MEN.forEach((k, v) -> men.put(k.toString(), v.copy())); FLEET.forEach((k, v) -> fleet.put(k.toString(), list(v.values())));
-        t.put("chat", chat); t.put("marks", marks); t.put("men", men); t.put("fleet", fleet); t.put("news", list(NEWS)); t.put("ads", list(ADS)); t.put("cams", list(CAMS)); t.putLong("next", next);
+        t.put("chat", chat); t.put("marks", marks); t.put("men", men); t.put("fleet", fleet); t.put("news", list(NEWS)); t.put("ads", list(ADS)); t.put("cams", list(CAMS)); t.put("gates", list(GATES)); t.put("guns", list(Guns.LINKS.values())); CompoundTag sent = new CompoundTag(); Art.SENT.forEach((k, v) -> sent.putInt(k.toString(), v)); t.put("sent", sent); t.putLong("next", next);
         try {
             Files.createDirectories(file().getParent()); Path tmp = file().resolveSibling("os.tmp"); NbtIo.writeCompressed(t, tmp); Files.move(tmp, file(), StandardCopyOption.REPLACE_EXISTING); dirty = false;
             var used = new java.util.HashSet<String>(); for (var q : CHAT.values()) for (CompoundTag m : q) used.add(m.getStringOr("pic", ""));
@@ -318,7 +385,7 @@ public final class OsServer {
             for (String s : c.keySet()) CHAT.put(s, new ArrayDeque<>(back(c, s))); for (String s : k.keySet()) MARKS.put(s, back(k, s));
             for (String s : m.keySet()) if (uuid(s) != null) MEN.put(uuid(s), m.getCompoundOrEmpty(s));
             for (String s : f.keySet()) if (uuid(s) != null) { var l = new LinkedHashMap<UUID, CompoundTag>(); for (CompoundTag v : back(f, s)) if (uuid(v.getStringOr("id", "")) != null) l.put(uuid(v.getStringOr("id", "")), v); FLEET.put(uuid(s), l); }
-            NEWS.addAll(back(t, "news")); ADS.addAll(back(t, "ads")); CAMS.addAll(back(t, "cams")); next = Math.max(1, t.getLongOr("next", 1));
+            NEWS.addAll(back(t, "news")); ADS.addAll(back(t, "ads")); CAMS.addAll(back(t, "cams")); GATES.addAll(back(t, "gates")); for (CompoundTag g : back(t, "guns")) if (uuid(g.getStringOr("id", "")) != null && uuid(g.getStringOr("who", "")) != null) Guns.LINKS.put(uuid(g.getStringOr("id", "")), g); CompoundTag sent = t.getCompoundOrEmpty("sent"); for (String q : sent.keySet()) if (uuid(q) != null) Art.SENT.put(uuid(q), sent.getIntOr(q, 0)); next = Math.max(1, t.getLongOr("next", 1));
         } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] os: " + e); }
     }
     private static List<CompoundTag> back(CompoundTag t, String k) { ListTag l = t.getListOrEmpty(k); List<CompoundTag> o = new ArrayList<>(); for (int i = 0; i < l.size(); i++) o.add(l.getCompoundOrEmpty(i)); return o; }

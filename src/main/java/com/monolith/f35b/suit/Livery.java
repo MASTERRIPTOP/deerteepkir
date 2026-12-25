@@ -53,13 +53,13 @@ public record Livery(String flag, String camo) {
     /** Put down by its owner: his flag, and the camouflage he has chosen for all he has. */
     public static void place(Entity v, Player p) {
         if (v == null || !takes(v) || !(p instanceof ServerPlayer)) return;
-        v.setAttached(OWNER, p.getUUID()); String c = p.getAttachedOrElse(HABIT, ""); if (!c.isEmpty() && Camo.known(c)) v.setAttached(TYPE, new Livery("", c)); mark(v, p);
+        v.setAttached(OWNER, p.getUUID()); String c = p.getAttachedOrElse(HABIT, ""); if (!c.isEmpty() && Camo.known(c) && com.monolith.f35b.war.Donors.mayWear((ServerPlayer) p, c)) v.setAttached(TYPE, new Livery("", c)); mark(v, p);
     }
     /** From the paint shop: only the one at the controls. @param all 1: this flag on everything he owns round here, 2: this camouflage, and on whatever he puts down from now on */
     public static void paint(ServerPlayer p, int id, String flag, String camo, int all) {
         Entity v = p.getVehicle(); if (v == null || v.getId() != id || !takes(v) || v.getControllingPassenger() != p) return;
         long now = p.level().getGameTime(); var last = all == 0 ? LAST : LAST_ALL; if (Math.abs(now - last.getOrDefault(p, -99L)) < (all == 0 ? 3 : 20)) return; last.put(p, now);               // every new paint is work for everybody who sees it
-        if (!Camo.known(camo)) camo = "";
+        if (!Camo.known(camo) || !com.monolith.f35b.war.Donors.mayWear(p, camo)) camo = "";
         byte[] own = p.getAttachedOrElse(Look.BARRED, false) ? null : p.getAttached(Look.BANNER);
         boolean keep = flag.equals(Look.CUSTOM) && own == null && v.hasAttached(Look.BANNER);                      // somebody else's own flag that is on it already
         if (!keep && !(flag.isEmpty() && v.getAttachedOrElse(TYPE, WAITS).flag.isEmpty())) mark(v, Look.PLAIN.flag(flag).clean(), own);
@@ -78,6 +78,11 @@ public record Livery(String flag, String camo) {
     static int fleet(ServerPlayer p, String camo) {
         if (!Camo.known(camo)) return 0; p.setAttached(HABIT, camo.isEmpty() ? null : camo);
         int n = 0; for (Entity e : his(p)) { e.setAttached(TYPE, new Livery(e.getAttachedOrElse(TYPE, WAITS).flag, camo)); n++; } return n;
+    }
+    /** From the pocket computer: what he drives, or what of his stands nearest; {@code all}: everything of his round here, and whatever he puts down later. */
+    public static int dress(ServerPlayer p, String camo, boolean all) {
+        if (all) return fleet(p, camo); if (!Camo.known(camo)) return 0; Entity v = p.getVehicle(); if (v == null || !takes(v) || v.getControllingPassenger() != p) v = his(p).stream().filter(e -> e.distanceToSqr(p) < 20 * 20).min(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(p))).orElse(null); if (v == null) return 0;
+        v.setAttached(TYPE, new Livery(v.getAttachedOrElse(TYPE, WAITS).flag, camo)); v.setAttached(OWNER, p.getUUID()); return 1;
     }
     /** A wreck looks like what it was. */
     public static void copy(Entity from, Entity to) { to.setAttached(TYPE, from.getAttached(TYPE)); to.setAttached(Look.BANNER, from.getAttached(Look.BANNER)); }

@@ -53,6 +53,9 @@ public final class Strikes {
         if (!guided) { Strike s = LIST.get(LIST.size() - 1); s.x += l.random.nextGaussian() * 1.6; s.z += l.random.nextGaussian() * 1.6; }
     }
 
+    /** A bomb of a mortar, straight down out of the sky: 12 light, 13 heavy, 14 smoke. */
+    public static void mortar(ServerLevel l, Entity vehicle, double x, double z, int kind, double seconds) { schedule(l, vehicle, x, z, 12 + kind, seconds); }
+
     /** Six warheads one after another, each of them six glowing blocks: thirty-six strikes in under three seconds. */
     public static void oreshnik(ServerLevel l, Entity vehicle, double x, double z, double seconds) {
         double dx = vehicle.getX() - x, dz = vehicle.getZ() - z, d = Math.max(1, Math.hypot(dx, dz));
@@ -104,7 +107,7 @@ public final class Strikes {
                 if (q > 4.2 - y * 0.03) continue;
                 p.set((int) Math.floor(at.x) + x, (int) Math.floor(at.y) - y, (int) Math.floor(at.z) + z);
                 var s = l.getBlockState(p);
-                if (s.isAir() || s.getDestroySpeed(l, p) < 0) continue;                               // even obsidian; only bedrock stays
+                if (s.isAir() || s.getDestroySpeed(l, p) < 0 || com.monolith.f35b.war.War.safe(l, p)) continue;                               // even obsidian; only bedrock stays
                 l.setBlock(p, q > 3.4 && l.random.nextInt(6) == 0 ? Blocks.MAGMA_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
             }
         }
@@ -122,6 +125,13 @@ public final class Strikes {
             else if (e instanceof HeliEntity t) t.damage += k * 1.3; else if (e instanceof AircraftEntity t) t.st.damage += k * 1.3; else if (e instanceof RigEntity t) t.damage += k;
             else if (e.getVehicle() == null) { e.invulnerableTime = 0; e.hurtServer(l, l.damageSources().explosion(by, by), (float) (k * 60)); }
         }
+    }
+
+    /** A white wall for twenty seconds. */
+    private static void smoke(ServerLevel l, Vec3 at) {
+        Smoke.put(l, at.add(0, 2, 0), 7, 400);
+        l.playSound(null, at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_BLAST, net.minecraft.sounds.SoundSource.BLOCKS, 1.5f, 0.6f);
+        for (int i = 0; i < 10; i++) { Strike s = new Strike(); s.level = l; s.stage = 9; s.ticks = 1 + i * 38; s.x = at.x; s.y = at.y; s.z = at.z; LIST.add(s); }
     }
 
     /** Loads the impact area for fifteen seconds; the ticket runs out by itself. */
@@ -142,10 +152,17 @@ public final class Strikes {
                 ShellEntity.fall(s.level, s.vehicle, s.gunner, new V3(s.x, s.y + 300, s.z), new V3(0, -1, 0), ShellEntity.WARHEAD);
             if (s.ticks > 0) continue;
             LIST.remove(i);
+            if (s.stage == 9) { s.level.sendParticles(com.monolith.f35b.Fx.CAMPFIRE_COSY_SMOKE, true, true, s.x, s.y + 1.6, s.z, 90, 3.2, 1.6, 3.2, 0.012); continue; }
             if (s.stage == 7) { rod(s.level, new Vec3(s.x, s.y, s.z), s.gunner); continue; }
             if (s.stage == 0) {                                          // out of the clouds, steeply, from the launcher's side
                 int gx = (int) Math.floor(s.x), gz = (int) Math.floor(s.z);
                 s.level.getChunk(gx >> 4, gz >> 4);
+                if (s.kind >= 12) {
+                    double y = s.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz); V3 to = new V3(s.x, y, s.z), from = new V3(s.x + s.dx * 26, y + 120, s.z + s.dz * 26);
+                    s.level.playSound(null, s.x, y + 8, s.z, com.monolith.f35b.MonolithF35B.SND_INCOMING, net.minecraft.sounds.SoundSource.BLOCKS, 0.45f, s.kind == 13 ? 1.35f : 1.8f);
+                    if (s.kind == 14) smoke(s.level, new Vec3(s.x, y, s.z)); else ShellEntity.fall(s.level, s.vehicle, s.gunner, from, to.sub(from), s.kind == 13 ? ShellEntity.HE152 : ShellEntity.HE);
+                    continue;
+                }
                 if (s.kind >= 10) {
                     double y = s.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz), best = 22;
                     Vec3 at = new Vec3(s.x, y, s.z);
@@ -312,7 +329,7 @@ public final class Strikes {
                 double q = Math.sqrt(x * x + z * z + y * y * (y < 0 ? 2.6 : 0.8)) + ragged * (r > 8 ? 1 : 0.4) + l.random.nextDouble() * 0.5;
                 if (q > r) continue;
                 var s = l.getBlockState(p.set(c.getX() + x, c.getY() + y, c.getZ() + z));
-                if (s.isAir() || s.getBlock().getExplosionResistance() >= 1000) continue;
+                if (s.isAir() || s.getBlock().getExplosionResistance() >= 1000 || com.monolith.f35b.war.War.safe(l, p)) continue;
                 l.setBlock(p, q > r - 1.2 && y < 0 && l.random.nextInt(9) == 0 && !s.getCollisionShape(l, p).isEmpty() ? Blocks.MAGMA_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
             }
         }

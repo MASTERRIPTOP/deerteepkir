@@ -1,0 +1,12 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  "monolith_f35b:inj_empty",
+  "minecraft:golden_carrot"
+ ],
+ "result": {
+  "id": "monolith_f35b:inj_night",
+  "count": 1
+ }
+}

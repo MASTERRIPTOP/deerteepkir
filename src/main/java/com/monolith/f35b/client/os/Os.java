@@ -35,25 +35,37 @@ import java.util.Map;
 public final class Os {
     /** Kept beside the game. */
     public static final class Settings {
-        public int accent = 0; public String wall = "lines", photo = ""; public boolean hudNotes = true, hudRoute = true, sounds = true; public double freq = 101.7; public float volume = 0.6f; public boolean shuffle;
+        public int accent = 0; public String wall = "lines", photo = ""; public boolean hudNotes = true, hudRoute = true, sounds = true, hudLand = true, mapLand = true, mic = false, voiceHint = false, micAuto = true, /* the others come out of a loudspeaker and get into the microphone again */ aloud = String.valueOf(System.getProperty("os.version")).startsWith("Android"), vad = true, deaf = false; public String micName = ""; public float micGain = 0.5f, vadAt = 0.3f, voiceVolume = 0.65f; public int voiceTo = 0, voiceLoud = 1; public Map<String, Float> voices = new LinkedHashMap<>(); public transient boolean selfTest; public double freq = 101.7; public float volume = 0.6f; public boolean shuffle;
         public Map<String, String> notes = new LinkedHashMap<>(); public Map<String, Integer> best = new LinkedHashMap<>();
     }
     public static Settings set = new Settings();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static boolean unsaved;
-    public static final int[] ACCENTS = {0xFF3FCB8A, 0xFF4C9DF0, 0xFFF09A3C, 0xFFE8605A, 0xFFB07CF0, 0xFFE8CF4C};
-    public static int accent() { return ACCENTS[Math.floorMod(set.accent, ACCENTS.length)]; }
+    public static final int[] ACCENTS = {0xFF3FCB8A, 0xFF4C9DF0, 0xFFF09A3C, 0xFFE8605A, 0xFFB07CF0, 0xFFE8CF4C, 0xFFFFD257, 0xFFFF7CC0, 0xFF50D8D8, 0xFFE4ECE8};
+    /** The first so many are for everybody, the rest are thanks. */
+    public static final int FREE = 6;
+    public static int accent() { int a = Math.floorMod(set.accent, ACCENTS.length); return ACCENTS[a >= FREE && !Lands.accents ? 0 : a]; }
 
-    public static final class Msg { public long id, time; public String ch = "", who = "", by = "", text = "", pic = "", to = "", toname = ""; public boolean sos; }
+    public static final class Msg { public long id, time; public String ch = "", who = "", by = "", text = "", pic = "", to = "", toname = "", lang = "", tr = ""; public boolean sos, raw; public long came = System.currentTimeMillis();
+        /** Written in a language that is not mine. */
+        public boolean foreign() { return !lang.isEmpty() && !own && !lang.equals(russian ? "ru" : "en"); }
+        /** What stands in the bubble. */
+        public String shown() { return text.startsWith("@p:") ? Phrases.say(text) : foreign() && !tr.isEmpty() && !raw ? tr : text; }
+    }
+    /** The player wants every word as it was written. */
+    public static boolean own; private static final List<Msg> WAIT = new ArrayList<>();
     public static final Map<String, List<Msg>> CHAT = new LinkedHashMap<>();
     public static final Map<String, Integer> FRESH = new LinkedHashMap<>();
-    public static List<CompoundTag> men = List.of(), marks = List.of(), fleet = List.of(), cams = List.of(), news = List.of(), ads = List.of();
+    public static List<CompoundTag> men = List.of(), marks = List.of(), fleet = List.of(), cams = List.of(), guns = List.of(), doors = List.of(), news = List.of(), ads = List.of();
     public static List<Media.Station> stations = List.of();
     public static CompoundTag live = new CompoundTag();
     public static String freq = ""; public static boolean hidden, boss, hello;
     /** Where the arrow on the glass points. */
     public static int[] route; public static String routeName = "";
     public static String upload = ""; public static float uploaded = -1;
+    /** What is in the air on my order: where it comes down and when. */
+    public record Shot(String type, int x, int z, String dim, long at) { }
+    public static final List<Shot> SHOTS = new ArrayList<>();
     private record Card(String title, String text, int colour, long till, int ms) { }
     private static final ArrayDeque<Card> CARDS = new ArrayDeque<>();
     private static int tick;
@@ -65,12 +77,24 @@ public final class Os {
 
     public static void init() {
         load();
-        OsBlocks.openPda = () -> OsScreen.open(true); OsBlocks.openDesk = p -> OsScreen.open(false);
+        OsBlocks.openPda = () -> {
+            // a long launcher is touched by its hull, not by the small box in its middle: that ties it and must not open the screen
+            var q = Minecraft.getInstance(); var eye = q.player.getEyePosition(); var to = eye.add(q.player.getViewVector(1f).scale(5)); for (var e : q.level.getEntitiesOfClass(com.monolith.f35b.entity.RigEntity.class, q.player.getBoundingBox().inflate(14))) if (e.remote() && !q.player.isPassenger() && e.traceHull(eye, to) >= 0) return;
+            OsScreen.open(true);
+        };
+        com.monolith.f35b.entity.MortarEntity.clientOpen = AppsStrike::mortar; com.monolith.f35b.entity.MortarEntity.clientEffects = MortarRenderer::shot;
+        for (var t : List.of(MonolithF35B.MORTAR82, MonolithF35B.MORTAR120)) net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(t, MortarRenderer::new);
+        com.monolith.f35b.os.Walls.openPoster = p -> Minecraft.getInstance().setScreen(new Gallery(p)); com.monolith.f35b.os.Walls.openGate = p -> Minecraft.getInstance().setScreen(new Gallery(p)); com.monolith.f35b.os.Walls.clientTick = WallRenderer::tick;
+        net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(com.monolith.f35b.os.Walls.PANEL, WallRenderer::new);
+        OsBlocks.openDesk = p -> OsScreen.open(false);
         OsBlocks.openSet = c -> Minecraft.getInstance().setScreen(new SetScreen(c)); OsBlocks.clientTick = Cast::set;
         ClientPlayNetworking.registerGlobalReceiver(Wire.Tell.TYPE, (p, ctx) -> hear(p.op(), p.t()));
-        ClientTickEvents.END_CLIENT_TICK.register(Os::tick);
+        ClientPlayNetworking.registerGlobalReceiver(com.monolith.f35b.os.Voice.Down.TYPE, (p, ctx) -> com.monolith.f35b.client.voice.Talker.hear(p));
+        ClientTickEvents.END_CLIENT_TICK.register(Os::tick); ClientTickEvents.END_CLIENT_TICK.register(com.monolith.f35b.client.voice.Talker::tick);
         HudElementRegistry.addLast(MonolithF35B.id("os_hud"), Os::hud);
         net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(OsBlocks.CASTER, TvRenderer::new);
+        com.monolith.f35b.war.Standard.clientTick = StandardRenderer::tick; net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(com.monolith.f35b.war.Standard.MAST, StandardRenderer::new);
+        com.monolith.f35b.war.Standard.open = m -> { var p = Minecraft.getInstance().player; if (!carried()) { p.displayClientMessage(Component.literal(L("Карта фронта в КПК, а его у тебя нет", "The front is in the pocket computer, and you have none")), true); return; } OsScreen.open(true); AppsWar.Front.show(Lands.cell(m.getBlockPos().getX(), m.getBlockPos().getZ())); };
         Apps.init();
     }
 
@@ -78,7 +102,7 @@ public final class Os {
     private static Path file() { return Media.root().resolve("os.json"); }
     private static void load() {
         try { Files.createDirectories(Store.media()); if (Files.isRegularFile(file())) { Settings s = GSON.fromJson(Files.readString(file()), Settings.class); if (s != null) set = s; } } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] os.json: " + e); }
-        if (set.notes == null) set.notes = new LinkedHashMap<>(); if (set.best == null) set.best = new LinkedHashMap<>();
+        if (set.notes == null) set.notes = new LinkedHashMap<>(); if (set.best == null) set.best = new LinkedHashMap<>(); if (set.voices == null) set.voices = new LinkedHashMap<>(); if (set.micName == null) set.micName = "";
         Cast.freq = set.freq; Cast.volume = set.volume; Cast.shuffle = set.shuffle;
         try { Path r = Media.root().resolve("ЧИТАЙ.txt"); if (!Files.exists(r)) Files.writeString(r, """
                 Папка МОНОЛИТ ОС. Кладите файлы сюда:
@@ -109,21 +133,32 @@ public final class Os {
         switch (op) {
             case "part" -> Store.part(t);
             case "stations" -> { Cast.offset = t.getLongOr("now", System.currentTimeMillis()) - System.currentTimeMillis(); stations = Media.read(t); }
-            case "hello" -> { hello = true; freq = t.getStringOr("freq", ""); hidden = t.getBooleanOr("hide", false); boss = t.getBooleanOr("boss", false); CHAT.clear(); for (CompoundTag m : list(t, "chat")) add(m); }
+            case "hello" -> { hello = true; freq = t.getStringOr("freq", ""); hidden = t.getBooleanOr("hide", false); boss = t.getBooleanOr("boss", false); own = t.getBooleanOr("own", false); CHAT.clear(); for (CompoundTag m : list(t, "chat")) add(m); }
             case "msg" -> {
                 Msg m = add(t); if (m.who.equals(me())) return;
-                if (!(OsScreen.watching("chat") && AppsNet.Chat.open.equals(m.ch))) { FRESH.merge(m.ch, 1, Integer::sum); card((m.ch.startsWith("d:") ? "✉ " : m.ch.equals("all") ? "" : m.ch.substring(2) + " · ") + m.by, m.text.isEmpty() ? L("[фото]", "[photo]") : m.text, m.sos ? 0xFFE8605A : accent()); }
+                if (!(OsScreen.watching("chat") && AppsNet.Chat.open.equals(m.ch))) { FRESH.merge(m.ch, 1, Integer::sum); if (m.foreign() && m.tr.isEmpty()) WAIT.add(m); else tell(m); }
             }
-            case "live" -> { live = t; men = list(t, "men"); marks = list(t, "marks"); fleet = list(t, "fleet"); cams = list(t, "cams"); }
+            case "tr" -> { List<Msg> l = CHAT.getOrDefault(t.getStringOr("ch", ""), List.of()); for (Msg m : l) if (m.id == t.getLongOr("id", 0)) { m.tr = t.getStringOr("tr", ""); if (WAIT.remove(m)) tell(m); } }
+            case "live" -> { live = t; men = list(t, "men"); marks = list(t, "marks"); fleet = list(t, "fleet"); cams = list(t, "cams"); doors = list(t, "doors"); }
+            case "guns" -> guns = list(t, "list");
+            case "shot" -> { Shot s = new Shot(t.getStringOr("type", ""), t.getIntOr("x", 0), t.getIntOr("z", 0), t.getStringOr("d", ""), System.currentTimeMillis() + (long) (t.getFloatOr("s", 5) * 1000)); SHOTS.add(s); card(L("ПУСК", "AWAY"), vehicle(s.type) + " → " + s.x + " / " + s.z, 0xFFE8605A); }
+            case "lost" -> card(L("СВЯЗЬ ПОТЕРЯНА", "LINK LOST"), L("Уничтожено: ", "Destroyed: ") + vehicle(t.getStringOr("name", "")), 0xFFE8605A);
+            case "moved" -> card(t.getStringOr("n", ""), L("Движение перед камерой: ", "Somebody in front of the camera: ") + t.getStringOr("by", "?"), 0xFFE8605A);
+            case "art" -> Gallery.answer(t);
+            case "code" -> Minecraft.getInstance().setScreen(new CodeScreen(net.minecraft.core.BlockPos.of(t.getLongOr("pos", 0))));
             case "board" -> { news = list(t, "news"); ads = list(t, "ads"); }
             case "note" -> note(L(t.getStringOr("ru", ""), t.getStringOr("en", "")));
             case "theft" -> card(L("УГОН!", "STOLEN!"), t.getStringOr("by", "?") + L(" уезжает на: ", " drives off in: ") + vehicle(t.getStringOr("name", "")), 0xFFE8605A);
             case "up" -> AppsMedia.uploadNext(t);
-            default -> { }
+            default -> Lands.hear(op, t);
         }
     }
+    /** A card for a message, in the language of whoever reads it. */
+    private static void tell(Msg m) { card((m.ch.startsWith("d:") ? "✉ " : m.ch.equals("all") ? "" : m.ch.startsWith("c:") ? (Lands.ALL.containsKey(m.ch.substring(2)) ? Lands.ALL.get(m.ch.substring(2)).tag() + " · " : "") : m.ch.substring(2) + " · ") + m.by, m.text.isEmpty() ? L("[фото]", "[photo]") : m.shown(), m.sos ? 0xFFE8605A : accent()); }
+    /** A field of the news in the language of the reader. */
+    static String T(CompoundTag c, String k) { String t = c.getStringOr(k + "_t", ""); return !t.isEmpty() && !own && !c.getStringOr("lang", "").equals(russian ? "ru" : "en") ? t : c.getStringOr(k, ""); }
     private static Msg add(CompoundTag t) {
-        Msg m = new Msg(); m.id = t.getLongOr("id", 0); m.time = t.getLongOr("time", 0); m.ch = t.getStringOr("ch", "all"); m.who = t.getStringOr("who", ""); m.by = t.getStringOr("by", "?"); m.text = t.getStringOr("text", ""); m.pic = t.getStringOr("pic", ""); m.to = t.getStringOr("to", ""); m.toname = t.getStringOr("toname", ""); m.sos = t.getBooleanOr("sos", false);
+        Msg m = new Msg(); m.id = t.getLongOr("id", 0); m.time = t.getLongOr("time", 0); m.ch = t.getStringOr("ch", "all"); m.who = t.getStringOr("who", ""); m.by = t.getStringOr("by", "?"); m.text = t.getStringOr("text", ""); m.pic = t.getStringOr("pic", ""); m.to = t.getStringOr("to", ""); m.toname = t.getStringOr("toname", ""); m.sos = t.getBooleanOr("sos", false); m.lang = t.getStringOr("lang", ""); m.tr = t.getStringOr("tr", "");
         List<Msg> l = CHAT.computeIfAbsent(m.ch, k -> new ArrayList<>()); l.add(m); while (l.size() > 120) l.remove(0);
         return m;
     }
@@ -146,26 +181,26 @@ public final class Os {
     public static void sound(SoundEvent e, float v) { if (set.sounds) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(e, 1f, v)); }
     private static Object level;
     private static void tick(Minecraft mc) {
-        if (mc.level == null || mc.player == null) { if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); CHAT.clear(); FRESH.clear(); men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
+        if (mc.level == null || mc.player == null) { if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); CHAT.clear(); FRESH.clear(); SHOTS.clear(); WAIT.clear(); Lands.leave(); com.monolith.f35b.client.voice.Talker.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
         tick++;
         Atlas.tick(tick);
         if (level != mc.level) { level = mc.level; russian = RU.contains(mc.getLanguageManager().getSelected()); }
-        if (tick % 20 == 0) { pocket = carried(); russian = RU.contains(mc.getLanguageManager().getSelected()); if (pocket && !hello) send("hello"); }
+        if (tick % 20 == 0) { pocket = carried(); russian = RU.contains(mc.getLanguageManager().getSelected()); if (pocket && !hello) send("hello"); if (tick == 40 && set.deaf) send("voice", "deaf", true); }
         if (pocket && tick % 40 == 0 && !(mc.screen instanceof FireMapScreen)) FireMapScreen.look(mc.player.getX(), mc.player.getZ(), tick / 40 * 20);
         if (pocket && tick % 60 == 0 && !(mc.screen instanceof OsScreen)) send("poll");
         while (com.monolith.f35b.client.KeyBinds.PDA.consumeClick()) if (carried()) OsScreen.open(true); else mc.player.displayClientMessage(Component.literal(L("Нужен КПК в инвентаре", "You need a pocket computer")), true);
         if (route != null && Math.hypot(route[0] + 0.5 - mc.player.getX(), route[2] + 0.5 - mc.player.getZ()) < 4) { note(L("Вы на месте: ", "You have arrived: ") + routeName); route = null; }
+        if (!WAIT.isEmpty() && tick % 10 == 0) for (Msg m : List.copyOf(WAIT)) if (System.currentTimeMillis() - m.came > 3500) { WAIT.remove(m); tell(m); }
         if (tick % 200 == 0) save();
-        Store.tick(); Pics.tick(); Reel.tick(); Cast.tick(mc); AppsMedia.tick();
+        Store.tick(); Pics.tick(); Reel.tick(); Cast.tick(mc); AppsMedia.tick(); Gallery.beat();
     }
     public static void lead(int x, int y, int z, String name) { route = new int[]{x, y, z}; routeName = name; note(L("Маршрут: ", "Route: ") + name); }
 
     private static void hud(GuiGraphics g, DeltaTracker d) {
         Minecraft mc = Minecraft.getInstance(); if (mc.player == null || mc.options.hideGui) return;
         boolean screen = mc.screen instanceof OsScreen;
-        if (!screen) cards(g, g.guiWidth() - 4, 4);
-        if (screen || !pocket) return;
-        var f = mc.font;
+        if (!screen) { cards(g, g.guiWidth() - 4, mc.screen == null ? Lands.below(g.guiWidth()) : 4); if (mc.screen == null) Lands.hud(g, d); } AppVoice.hud(g);
+        if (screen) return; var f = mc.font; if (!pocket) { shots(g, f); return; }
         if (route != null && set.hudRoute) {
             double dx = route[0] + 0.5 - mc.player.getX(), dz = route[2] + 0.5 - mc.player.getZ(); int m = (int) Math.hypot(dx, dz);
             float a = net.minecraft.util.Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - mc.player.getYRot());
@@ -174,7 +209,13 @@ public final class Os {
             for (int i = 0; i < 4; i++) g.fill(px - i, y + 3 + i, px + i + 1, y + 4 + i, accent());
             String s = f.plainSubstrByWidth(routeName, 70) + "  " + (m < 1000 ? m + L(" м", " m") : m / 100 / 10.0 + L(" км", " km")); g.drawCenteredString(f, s, x, y + 11, 0xFFE8F0EC);
         }
+        shots(g, f);
         if (Cast.on || Cast.playing()) { String s = "♪ " + (Cast.on ? Cast.near(Cast.freq) == null ? Cast.freq + " MHz" : name(Cast.near(Cast.freq)) : Media.title(Cast.song)); s = f.plainSubstrByWidth(s, 130); g.drawString(f, s, 4, 4, 0xB0D8F0E4); }
+    }
+    /** Seconds until it comes down, for whoever has fired. */
+    private static void shots(GuiGraphics g, net.minecraft.client.gui.Font f) {
+        long now = System.currentTimeMillis(); SHOTS.removeIf(s -> now - s.at > 2500); int y = 52;
+        for (Shot s : SHOTS) { long left = s.at - now; String a = left > 0 ? vehicle(s.type) + "  " + String.format("%.1f", left / 1000.0) : vehicle(s.type) + L("  УДАР", "  IMPACT"); int w = f.width(a) + 14, x = g.guiWidth() / 2 - w / 2; g.fill(x, y, x + w, y + 13, left > 0 ? 0xB0241414 : 0xD0A82A1E); g.fill(x, y, x + 2, y + 13, 0xFFE8605A); g.drawString(f, a, x + 8, y + 3, 0xFFFFE0D8); y += 15; if (y > 100) break; }
     }
     static void cards(GuiGraphics g, int right, int y) {
         long now = System.currentTimeMillis(); CARDS.removeIf(c -> c.till < now); if (!set.hudNotes && !(Minecraft.getInstance().screen instanceof OsScreen)) return;

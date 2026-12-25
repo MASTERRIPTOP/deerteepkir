@@ -394,5 +394,18 @@
     "sounds": [
       "monolith_f35b:bulldog_load"
     ]
+  },
+  "gate": {
+    "sounds": [
+      "monolith_f35b:gate"
+    ]
+  },
+  "mortar": {
+    "sounds": [
+      {
+        "name": "monolith_f35b:mortar",
+        "attenuation_distance": 160
+      }
+    ]
   }
 }

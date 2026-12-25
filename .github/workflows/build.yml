@@ -19,7 +19,7 @@ jobs:
           python3 - <<'P' >> $GITHUB_OUTPUT
           import os, json
           full = ["tank,heli,truck", "ifv,raskol,rig", "drone", "uav", "garrison", "mi24", "td,cent", "pvo", "verdict", "jets", "f35", "phys", "civil,reb", "lun,pickup", "convoy", "fleet", "arty", "crew", "bjets1", "bjets2", "bheavy", "bheli", "bland", "bnavy"]
-          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu", "os", "doors", "gun"]
+          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu", "os", "doors", "gun", "strike", "front", "server", "voice", "exo", "style"]
           msg = os.environ["MSG"]
           tags = [t for g in full + extra for t in g.split(",") if "[%s]" % t in msg]
           if "[bonus]" in msg: tags += [g for g in full if g[0] == "b"]
@@ -101,13 +101,24 @@ jobs:
           mkdir -p testrun
           printf 'version:4671\nlang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:12\nsimulationDistance:6\nmaxFps:60\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\n' > testrun/options.txt
           export ALSOFT_DRIVERS=null
-          for i in 1 2 3 4 5; do xvfb-run -a -s "-screen 0 1280x720x24" timeout 6600 gradle flyReleaseJar > game.log 2>&1 || true; grep -aq JETTEST game.log && break; grep -aq "timed out\|Could not GET\|Could not HEAD\|Could not resolve\|Too Many Requests" game.log || break; sleep $((45 * i + RANDOM % 60)); done
+          if [ "$TEST_ONLY" = voice ]; then       # a microphone that somebody speaks into, and ears that write down what the game plays
+            sudo apt-get install -y -qq pulseaudio pulseaudio-utils espeak-ng sox >/dev/null; mkdir -p /tmp/voice; cd /tmp/voice
+            espeak-ng -v ru -s 145 -w a.wav "Приём, приём. Говорит Монолит. Танк у моста, подходите."; sox a.wav -r 24000 -c 1 -b 16 -e signed-integer speech.raw norm -9; sox a.wav -r 48000 -c 1 -b 16 mouth.wav norm -9
+            pulseaudio --start --exit-idle-time=-1; sleep 2; pactl load-module module-null-sink sink_name=game; pactl load-module module-null-sink sink_name=mouth; pactl load-module module-remap-source master=mouth.monitor source_name=mic; pactl set-default-sink game; pactl set-default-source mic
+            (while true; do paplay --device=mouth mouth.wav; sleep 0.7; done) >/dev/null 2>&1 &
+            date +%s%3N > start.txt; parec --device=game.monitor --format=s16le --rate=24000 --channels=2 > game.raw 2>/dev/null & parec --device=mouth.monitor --format=s16le --rate=24000 --channels=1 > mouth.raw 2>/dev/null &
+            pactl list short sources; pactl info | grep Default; timeout 3 parec --device=mic --format=s16le --rate=24000 --channels=1 > mic.raw || true; sox -t raw -r 24000 -c 1 -b 16 -e signed-integer mic.raw -n stat 2>&1 | grep -i "rms.*amp\|length" || true
+            cd - >/dev/null; export ALSOFT_DRIVERS=pulse ALSOFT_LOGLEVEL=2 VOICE_RAW=/tmp/voice/speech.raw
+          fi
+          RUN=flyReleaseJar; [ "$TEST_ONLY" = server ] && RUN=serveReleaseJar
+          for i in 1 2 3 4 5; do xvfb-run -a -s "-screen 0 1280x720x24" timeout 6600 gradle $RUN > game.log 2>&1 || true; grep -aq JETTEST game.log && break; grep -aq "timed out\|Could not GET\|Could not HEAD\|Could not resolve\|Too Many Requests" game.log || break; sleep $((45 * i + RANDOM % 60)); done
           grep -a JETTEST game.log || tail -40 game.log; grep -aq 'JETTEST ALL DONE' game.log
       - name: Collect evidence
         if: always()
         run: |
           mkdir -p ev; cp game.log ev/ || true
-          find build/flighttest \( -path '*screenshots*' -name '*.png' -o -name latest.log -o -name 'crash-*.txt' \) -exec cp {} ev/ \; 2>/dev/null || true
+          if [ -f /tmp/voice/game.raw ]; then pkill parec || true; sox -t raw -r 24000 -c 2 -b 16 -e signed-integer /tmp/voice/game.raw ev/game.flac || true; sox -t raw -r 24000 -c 1 -b 16 -e signed-integer /tmp/voice/mouth.raw ev/mouth.flac || true; cp /tmp/voice/start.txt /tmp/voice/speech.raw ev/ || true; fi
+          find build/flighttest build/servertest \( -path '*screenshots*' -name '*.png' -o -name front.json -o -name latest.log -o -name 'crash-*.txt' \) -exec cp {} ev/ \; 2>/dev/null || true
           echo "N=$(echo $TEST_ONLY | tr , -)" >> $GITHUB_ENV
       - name: Keep the sealed evidence
         if: always()

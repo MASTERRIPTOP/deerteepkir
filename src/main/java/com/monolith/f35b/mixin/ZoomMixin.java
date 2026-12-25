@@ -16,6 +16,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ZoomMixin {
     @Inject(method = "getFieldOfViewModifier", at = @At("HEAD"), cancellable = true)
     private void monolith$sight(CallbackInfoReturnable<Float> cir) {
+        if (com.monolith.f35b.client.os.CamScreen.now != null) { cir.setReturnValue(1 / com.monolith.f35b.client.os.CamScreen.zoom()); return; }
         if (com.monolith.f35b.client.os.AppsMedia.Finder.open) { cir.setReturnValue(1 / com.monolith.f35b.client.os.AppsMedia.Finder.zoom()); return; }
         if (com.monolith.f35b.client.F35BClient.localJet != null || TankClient.tank != null || HeliClient.heli != null || com.monolith.f35b.client.LunClient.ship != null || com.monolith.f35b.client.ShipClient.ship != null || TruckClient.truck != null || RigClient.rig != null || com.monolith.f35b.client.PickupClient.busy() || DroneClient.drone != null || com.monolith.f35b.client.ArmsClient.scoped) cir.setReturnValue(1f);
     }

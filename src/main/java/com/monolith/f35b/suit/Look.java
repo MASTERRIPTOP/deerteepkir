@@ -52,7 +52,7 @@ public record Look(String flag, String camo, int band, int places) {
     /** Told to the player himself: he may hand out ranks; his pictures are not wanted. */
     public static final AttachmentType<Boolean> BOSS = AttachmentRegistry.create(MonolithF35B.id("boss"), b -> b.syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly()));
     public static final AttachmentType<Boolean> BARRED = AttachmentRegistry.create(MonolithF35B.id("chevron_barred"), b -> b.persistent(Codec.BOOL).copyOnDeath().syncWith(ByteBufCodecs.BOOL, AttachmentSyncPredicate.targetOnly()));
-    static void init() { }
+    static void init() { Style.init(); }
     private static byte[] bytes(ByteBuffer b) { byte[] a = new byte[b.remaining()]; b.duplicate().get(a); return a; }
     /** Everybody starts as a private. */
     public static int rank(Entity e) { Integer r = e.getAttached(RANK); return r == null ? 1 : Math.max(0, Math.min(RANKS, r)); }

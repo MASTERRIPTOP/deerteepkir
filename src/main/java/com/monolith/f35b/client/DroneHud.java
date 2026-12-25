@@ -108,7 +108,7 @@ public final class DroneHud implements HudElement {
         int n = 0;
         for (Entity e : mc.level.entitiesForRendering()) {
             boolean car = e instanceof com.monolith.f35b.entity.MonolithVehicle;
-            if (e == t || e == mc.player || com.monolith.f35b.entity.Sides.hidden(e) || e.getVehicle() != null || !car && !(e instanceof net.minecraft.world.entity.LivingEntity) || e.distanceTo(t) > 260) continue;
+            if (e == t || e == mc.player || com.monolith.f35b.entity.Sides.hidden(e) || com.monolith.f35b.suit.Exos.cold(e) || e.getVehicle() != null || !car && !(e instanceof net.minecraft.world.entity.LivingEntity) || e.distanceTo(t) > 260) continue;
             mark(g, mc, pt, RigClient.middle(e), cam, car ? 7 : 4, car ? AMBER : 0xFFFFFFFF);
             n++;
         }

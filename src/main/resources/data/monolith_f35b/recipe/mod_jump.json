@@ -1,0 +1,19 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "ibi",
+  "rxr",
+  "iii"
+ ],
+ "key": {
+  "i": "minecraft:iron_ingot",
+  "b": "monolith_f35b:part_board",
+  "r": "minecraft:redstone",
+  "x": "monolith_f35b:part_rocket"
+ },
+ "result": {
+  "id": "monolith_f35b:mod_jump",
+  "count": 1
+ }
+}

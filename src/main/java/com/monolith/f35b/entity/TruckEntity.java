@@ -32,7 +32,7 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /** M142 HIMARS. The bridge between {@link TruckModel} and the world, and the server side of its fire control. */
-public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats.Host {
+public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats.Host, Remote {
     private static final Seats.Sync CREW = Seats.ids(TruckEntity.class, 3);
     private final Seats seats = new Seats(this, CREW);
     private static final int[] ROLES = Seats.simple(3, true);
@@ -217,11 +217,13 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
             if (getControllingPassenger() == null) {
                 boarding();
                 in.drive = in.turn = 0; in.brake = true; in.engineOn = op != null && st.engine > 0.5; in.target = null;
-                if (op != null) crewInputs();                                   // nobody at the wheel: the launcher is the operator's, the truck stands
+                if (op != null) { mission = null; crewInputs(); }               // nobody at the wheel: the launcher is the operator's, the truck stands; a man at the desk outranks the tablet
+                else if (mission != null) remoteWork((ServerLevel) level());
                 // a parked tank on solid ground costs nothing
-                restTicks = op == null && st.vel.len() < 0.02 && st.omega.len() < 0.01 && st.el < 0.001 ? restTicks + 1 : 0;
+                restTicks = op == null && mission == null && st.vel.len() < 0.02 && st.omega.len() < 0.01 && st.el < 0.001 ? restTicks + 1 : 0;
                 if (restTicks < 30 || tickCount % 20 == 0) simulate();
             }
+            else mission = null;                                             // somebody has taken the wheel
             fireControl();
             crush();
             fillVis();
@@ -295,6 +297,27 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
             if (d >= MIN_RANGE && d <= MAX_RANGE[kind]) ripple.add(new int[]{xz[k * 2], xz[k * 2 + 1], i / (xz.length / 2)});
         }
         gap = 0;
+    }
+
+    // ------------------------------------------------------------ from a pocket computer
+    private Remote.Mission mission;
+    @Override public boolean remote() { return true; }
+    @Override public Remote.Mission mission() { return mission; }
+    @Override public void mission(Remote.Mission m) { mission = m; if (m == null) ripple.clear(); }
+    @Override public int remoteMin() { return MIN_RANGE; }
+    @Override public int remoteMax() { return MAX_RANGE[kind]; }
+    @Override public int remoteRounds() { return ammo; }
+    @Override public double remoteReload() { return reload; }
+    @Override public float remoteProgress() { return (float) Math.min(1, st.el / 0.8); }
+    @Override public double remoteFlight(double d) { return flightTime(d, kind); }
+    private void remoteWork(ServerLevel sl) {
+        Remote.awake(this); in.engineOn = true; in.target = new V3(mission.x + 0.5 - getX(), 0, mission.z + 0.5 - getZ()).norm(); mission.ticks++;
+        if (mission.fired) { if (ripple.isEmpty() && mission.ticks > 60) mission = null; return; }
+        if (Jam.on(this)) { com.monolith.f35b.os.Guns.failed(sl, this, mission, "Помехи: установка не слышит планшет", "Jamming: the launcher does not hear the tablet"); mission = null; return; }
+        if (mission.ticks > 1200) { com.monolith.f35b.os.Guns.failed(sl, this, mission, "Установка не смогла навестись", "The launcher could not take aim"); mission = null; return; }
+        if (!st.aligned || reload > 0 || ammo <= 0) return;
+        order(new int[]{mission.x, mission.z}, mission.rounds); if (ripple.isEmpty()) { mission = null; return; }
+        mission.fired = true; mission.ticks = 0; com.monolith.f35b.os.Guns.away(sl, this, mission);
     }
 
     public void swapPod(int to) {

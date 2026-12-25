@@ -11,7 +11,7 @@ public final class KeyBinds {
     private static final KeyMapping.Category CAT = KeyMapping.Category.register(MonolithF35B.id("main"));
 
     public static KeyMapping UP, DOWN, AFTERBURNER, YAW_LEFT, YAW_RIGHT, ENGINE, VTOL, GEAR, BRAKE,
-            LIMITER, MOUSE_AIM, HUD, COAX, FLARES, UNHOOK, CLOAK, VISION, PULSE, PACK, LOOK, SEAT, PDA;
+            LIMITER, MOUSE_AIM, HUD, COAX, FLARES, UNHOOK, CLOAK, VISION, PULSE, PACK, LOOK, SEAT, PDA, VOICE, RADIO, INJECT;
 
     private static final java.util.List<KeyMapping> ALL = new java.util.ArrayList<>();
     private static net.minecraft.world.entity.Entity ride;
@@ -46,12 +46,28 @@ public final class KeyBinds {
         LOOK        = reg("look", GLFW.GLFW_KEY_F6);
         SEAT        = reg("seat", GLFW.GLFW_KEY_J);
         PDA         = reg("pda", GLFW.GLFW_KEY_F7);
+        VOICE       = reg("voice", GLFW.GLFW_KEY_CAPS_LOCK);
+        RADIO       = reg("voice_radio", GLFW.GLFW_KEY_GRAVE_ACCENT);
+        INJECT      = reg("inject", GLFW.GLFW_KEY_F8);
         // keys pressed on foot are remembered by the game; without this the engine would start by itself on boarding
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.START_CLIENT_TICK.register(mc -> {
             var now = mc.player == null ? null : mc.player.getVehicle();
             if (now != null && now != ride) for (KeyMapping k : ALL) while (k.consumeClick()) { }
             ride = now;
         });
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(KeyBinds::settle);
+    }
+
+    /**
+     * MONOLITH: Physics opens its settings with the key of the suit's vision: the two mods were made apart. Settled once, when they first meet;
+     * after that the keys are the player's own business, also if he puts them together again.
+     */
+    private static void settle(net.minecraft.client.Minecraft mc) {
+        KeyMapping other = null; for (KeyMapping k : mc.options.keyMappings) if (k.getName().equals("key.monolith_physics.settings")) other = k;
+        java.nio.file.Path done = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("monolith_keys.txt");
+        if (other == null || java.nio.file.Files.exists(done)) return;
+        if (other.same(VISION)) { other.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_RIGHT_BRACKET)); KeyMapping.resetMapping(); mc.options.save(); }
+        try { java.nio.file.Files.writeString(done, "The settings of the physics have been moved off the key of the suit's vision once. Delete this file to have it done again.\n"); } catch (java.io.IOException e) { }
     }
 
     private KeyBinds() { }

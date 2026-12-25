@@ -3,9 +3,9 @@ package com.monolith.f35b.entity;
 import net.minecraft.world.entity.Entity;
 
 /** What a workshop does to a machine that stands next to it. */
-final class Depot {
+public final class Depot {
     /** Beats out dents worth k; true if there was anything to do. */
-    static boolean mend(Entity e, float k) {
+    public static boolean mend(Entity e, float k) {
         if (e instanceof PickupEntity p) { if (p.vis[PickupEntity.DAMAGE] <= 0) return false; p.vis[PickupEntity.DAMAGE] = Math.max(0, p.vis[PickupEntity.DAMAGE] - k * 1.5f); }
         else if (e instanceof TankEntity t) { if (t.damage <= 0) return false; t.damage = Math.max(0, t.damage - k); }
         else if (e instanceof TruckEntity t) { if (t.damage <= 0) return false; t.damage = Math.max(0, t.damage - k * 1.5); }

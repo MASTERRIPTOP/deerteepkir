@@ -30,7 +30,7 @@ public final class Pics {
     /** A picture from the folder, not larger than {@code most} points on its long side. */
     public static Pic file(Path p, int most) { return of(p.toAbsolutePath() + "|" + most, () -> { if (Files.size(p) > 40 << 20) throw new IOException("too large"); return load(Files.readAllBytes(p), most); }); }
     /** A picture out of a message. */
-    public static Pic sent(String hash) { byte[] b = Store.get(hash); return b == null ? null : of(hash, () -> load(b, 512)); }
+    public static Pic sent(String hash) { byte[] b = Store.get(hash); return b == null ? null : of(hash, () -> load(b, 1024)); }
     private interface Maker { NativeImage get() throws IOException; }
     private static Pic of(String key, Maker m) {
         Pic p = SHOWN.get(key);
@@ -74,14 +74,15 @@ public final class Pics {
         } finally { MemoryUtil.memFree(raw); if (px != null) STBImage.stbi_image_free(px); }
     }
     /** As a JPEG small enough for a message. */
-    public static byte[] letter(byte[] file, int room) throws IOException {
-        for (int most = 480; most >= 120; most = most * 3 / 4) try (NativeImage im = load(file, most)) {
+    public static byte[] letter(byte[] file, int room) throws IOException { return letter(file, room, 480, 72); }
+    public static byte[] letter(byte[] file, int room, int side, int fine) throws IOException {
+        for (int most = side; most >= 120; most = most * 3 / 4) try (NativeImage im = load(file, most)) {
             int w = im.getWidth(), h = im.getHeight(); ByteBuffer b = MemoryUtil.memAlloc(w * h * 3);
             try {
                 for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int c = im.getPixel(x, y); b.put((byte) (c >> 16)).put((byte) (c >> 8)).put((byte) c); }
                 b.flip(); ByteArrayOutputStream out = new ByteArrayOutputStream();
                 STBIWriteCallback cb = STBIWriteCallback.create((ctx, data, size) -> { byte[] q = new byte[size]; STBIWriteCallback.getData(data, size).get(q); out.write(q, 0, size); });
-                try { if (STBImageWrite.stbi_write_jpg_to_func(cb, 0, w, h, 3, b, 72) == 0) throw new IOException("jpeg"); } finally { cb.free(); }
+                try { if (STBImageWrite.stbi_write_jpg_to_func(cb, 0, w, h, 3, b, fine) == 0) throw new IOException("jpeg"); } finally { cb.free(); }
                 if (out.size() <= room) return out.toByteArray();
             } finally { MemoryUtil.memFree(b); }
         }

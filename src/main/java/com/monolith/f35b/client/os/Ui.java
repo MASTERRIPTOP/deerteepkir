@@ -62,8 +62,8 @@ public final class Ui {
     public boolean button(String s, int a, int b, int c, int d) { return button(s, a, b, c, d, true, false); }
     public boolean button(String s, int a, int b, int c, int d, boolean can, boolean on) {
         boolean over = can && in(a, b, c, d); int acc = Os.accent();
-        soft(a, b, c, d, on ? acc : over ? mix(CARD2, acc, held && began(a, b, c, d) ? 0.55f : 0.28f) : can ? CARD2 : 0xFF1A2123);
-        mid(s, a + 2, b + (d - 8) / 2, c - 4, on ? 0xFF0C1412 : can ? INK : 0xFF5C6A66); spot(s, a, b, c, d);
+        soft(a, b, c, d, on ? can ? acc : mix(0xFF1A2123, acc, 0.22f) : over ? mix(CARD2, acc, held && began(a, b, c, d) ? 0.55f : 0.28f) : can ? CARD2 : 0xFF1A2123);
+        mid(s, a + 2, b + (d - 8) / 2, c - 4, on && can ? 0xFF0C1412 : can ? INK : 0xFF5C6A66); spot(s, a, b, c, d);
         return can && tapped(a, b, c, d);
     }
     /** One of several. */

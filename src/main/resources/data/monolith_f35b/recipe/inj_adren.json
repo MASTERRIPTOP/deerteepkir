@@ -1,0 +1,13 @@
+{
+ "type": "minecraft:crafting_shapeless",
+ "category": "misc",
+ "ingredients": [
+  "monolith_f35b:inj_empty",
+  "minecraft:sugar",
+  "minecraft:blaze_powder"
+ ],
+ "result": {
+  "id": "monolith_f35b:inj_adren",
+  "count": 1
+ }
+}

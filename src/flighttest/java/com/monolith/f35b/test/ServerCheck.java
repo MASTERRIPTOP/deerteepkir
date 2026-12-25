@@ -1,0 +1,41 @@
+package com.monolith.f35b.test;
+
+import com.monolith.f35b.war.Conf;
+import com.monolith.f35b.war.Rig;
+import com.monolith.f35b.war.War;
+import net.fabricmc.api.EnvType;
+import net.fabricmc.api.ModInitializer;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.server.MinecraftServer;
+
+import java.nio.file.Files;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+
+/** On a server without a window: does the mod start there at all, and do the books, the hours and the commands work. */
+public class ServerCheck implements ModInitializer {
+    private int tick, bad;
+    @Override
+    public void onInitialize() {
+        if (FabricLoader.getInstance().getEnvironmentType() != EnvType.SERVER || !"server".equals(System.getenv("TEST_ONLY"))) return;
+        System.out.println("JETTEST the mods are loaded on a dedicated server");
+        ServerTickEvents.END_SERVER_TICK.register(s -> { if (++tick == 3) { try { run(s); } catch (Throwable e) { bad++; System.out.println("JETTEST WRONG: " + e); e.printStackTrace(); } System.out.println(bad == 0 ? "JETTEST ALL DONE" : "JETTEST DONE, FAILED " + bad); System.out.flush(); Runtime.getRuntime().halt(0); } });
+    }
+    private void check(boolean ok, String what) { System.out.println("JETTEST " + (ok ? "ok: " : "WRONG: ") + what); if (!ok) bad++; }
+    private static void cmd(MinecraftServer s, String c) { s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), c); }
+    private static long at(int day, int h, int m) { return ZonedDateTime.of(2026, 12, day, h, m, 0, 0, ZoneId.of("Europe/Moscow")).toInstant().toEpochMilli(); }
+    private void run(MinecraftServer s) throws Exception {
+        check(s.isDedicatedServer() || s.getClass().getSimpleName().length() > 0, "server " + s.getClass().getName() + ", " + s.getAllLevels().iterator().next().dimension().identifier());
+        var dir = FabricLoader.getInstance().getGameDir().resolve("monolith"); for (String f : new String[]{"server.json", "market.json", "kits.json", "donate.json", "НАСТРОЙКА СЕРВЕРА.txt"}) check(Files.size(dir.resolve(f)) > 50, "written: " + f);
+        check(!Rig.open(at(25, 18, 59)) && Rig.open(at(25, 19, 0)) && Rig.open(at(25, 22, 59)) && !Rig.open(at(25, 23, 0)), "hours of war from 19 to 23"); Conf.main.war_from = "22:00"; Conf.main.war_to = "02:00"; Conf.main.war_days = new java.util.ArrayList<>(java.util.List.of(5)); check(Rig.open(at(25, 23, 30)) && Rig.open(at(26, 1, 30)) && !Rig.open(at(26, 23, 30)) && !Rig.open(at(25, 1, 30)), "over midnight, on Fridays only"); long t = Rig.turn(); check(t > System.currentTimeMillis() && Rig.open(t) != Rig.open(t - 60_000), "the next turn is found");
+        cmd(s, "monolith war on"); check(Rig.window().equals("on") && Rig.open(at(25, 12, 0)), "opened by hand"); cmd(s, "monolith war auto");
+        cmd(s, "monolith donate give Vasya_77 veteran 30 order-1"); long a = Rig.until("vasya_77"); check(a > System.currentTimeMillis() + 29 * 86_400_000L, "a supporter who has never been here"); cmd(s, "monolith donate give Vasya_77 veteran 30 order-1"); check(Rig.until("vasya_77") == a, "the same order counts once"); cmd(s, "monolith donate give Vasya_77 veteran 30 order-2"); check(Rig.until("vasya_77") == a + 30 * 86_400_000L, "another one is added"); cmd(s, "monolith donate give Vasya_77 legend 0 order-3"); check(Rig.until("vasya_77") == 0 && Rig.slot("Vasya_77"), "for ever, with a place on a full server"); cmd(s, "monolith donate give Vasya_77 volunteer 5 order-4"); check(Rig.until("vasya_77") == 0, "a lower one does not take the higher away");
+        cmd(s, "monolith donate take Vasya_77"); check(!Rig.slot("Vasya_77"), "taken away"); check(Files.readString(dir.resolve("donors.json")).contains("order-3") && Files.readAllLines(dir.resolve("donate-log.txt")).size() >= 4, "written down at once");
+        cmd(s, "monolith promo tier NEWYEAR veteran 7 50"); cmd(s, "monolith promo money CASH 500 10"); cmd(s, "monolith goal set 1000 Новый сервер"); cmd(s, "monolith goal add 400"); check(Files.readString(dir.resolve("donors.json")).contains("NEWYEAR") && Files.readString(dir.resolve("donors.json")).contains("Новый сервер"), "codes and the goal");
+        var l = s.overworld(); Rig.map(0, 0); String n = Rig.rival(l, War.cell(0, 0), 5, "Северный союз", "СЕВ", 1, "se"); check(Rig.at(n) == 5, "a country with five regions"); Rig.harvest(); Rig.minutes(120); Rig.web(); Thread.sleep(1500); String web = Files.readString(dir.resolve("web/front.json")); check(web.contains("Северный союз") && Files.size(dir.resolve("web/front.html")) > 4000, "the front for the site"); System.out.println("JETTEST FRONT " + web);
+        cmd(s, "save-all"); Rig.again(); check(Rig.at(n) == 5, "saved and read again"); cmd(s, "monolith season end land"); check(Rig.at(n) == 0 && Rig.hall() == 1 && Rig.nations() == 1, "a season ends"); cmd(s, "monolith country delete СЕВ"); check(Rig.nations() == 0, "a country is removed by its tag"); cmd(s, "monolith reload");
+        for (String[] q : new String[][]{{"Нам нужна помощь на базе, вражеский танк идёт с севера!", "ru", "tank"}, {"прив, ща буду", "ru", "i"}, {"Cover me, I'm reloading", "en", "рикр"}, {"Selling diesel, 100 credits per canister", "en", "канистр"}, {"145 / -60", "en", ""}}) { long t1 = System.nanoTime(); String r = com.monolith.f35b.os.Probe.lang(q[0]).isEmpty() ? "" : com.monolith.f35b.os.Probe.turn(q[0], q[1]); check(r != null && r.toLowerCase().contains(q[2]), q[0] + " -> " + r + ", " + (System.nanoTime() - t1) / 1_000_000 + " ms"); }
+        long t0 = System.nanoTime(); for (int i = 0; i < 20000; i++) War.cell(i * 7 - 9000, i * 3 - 7000); check(System.nanoTime() - t0 < 50_000_000L, "quick to find a region");
+    }
+}

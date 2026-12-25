@@ -373,6 +373,8 @@ public class MonolithF35B implements ModInitializer {
             EntityType.Builder.<ShellEntity>of(ShellEntity::new, MobCategory.MISC)
                     .sized(0.2f, 0.2f).clientTrackingRange(16).updateInterval(100).noSummon().build(SHELL_KEY));
 
+    private static EntityType<com.monolith.f35b.entity.MortarEntity> mortar(String n, float w, float h) { ResourceKey<EntityType<?>> k = ResourceKey.create(Registries.ENTITY_TYPE, id(n)); return Registry.register(BuiltInRegistries.ENTITY_TYPE, k, EntityType.Builder.<com.monolith.f35b.entity.MortarEntity>of(com.monolith.f35b.entity.MortarEntity::new, MobCategory.MISC).sized(w, h).fireImmune().clientTrackingRange(10).updateInterval(20).build(k)); }
+    public static final EntityType<com.monolith.f35b.entity.MortarEntity> MORTAR82 = mortar("mortar82", 0.9f, 1.25f), MORTAR120 = mortar("mortar120", 1.2f, 1.7f);
     // ---------------------------------------------------- infantry weapons, garrison
     private static Item item(String name, java.util.function.Function<Item.Properties, Item> make, int stack) {
         ResourceKey<Item> k = ResourceKey.create(Registries.ITEM, id(name));
@@ -385,6 +387,7 @@ public class MonolithF35B implements ModInitializer {
     public static final ResourceKey<EntityType<?>> GRENADE_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("grenade"));
     public static final EntityType<com.monolith.f35b.entity.GrenadeEntity> GRENADE = Registry.register(BuiltInRegistries.ENTITY_TYPE, GRENADE_KEY,
             EntityType.Builder.<com.monolith.f35b.entity.GrenadeEntity>of(com.monolith.f35b.entity.GrenadeEntity::new, MobCategory.MISC).sized(0.15f, 0.15f).clientTrackingRange(16).updateInterval(100).noSummon().build(GRENADE_KEY));
+    public static final Item MORTAR82_ITEM = item("mortar82", p -> new com.monolith.f35b.entity.MortarEntity.Set(p, false), 1), MORTAR120_ITEM = item("mortar120", p -> new com.monolith.f35b.entity.MortarEntity.Set(p, true), 1);
     public static final Item JAVELIN_MISSILE = item("javelin_missile", Item::new, 16), IGLA_MISSILE = item("igla_missile", Item::new, 16),
             JAVELIN_ITEM = item("javelin", p -> new LauncherItem(p, false, 200, 120, () -> JAVELIN_MISSILE), 1),
             IGLA_ITEM = item("igla", p -> new LauncherItem(p, true, 260, 100, () -> IGLA_MISSILE), 1),
@@ -403,7 +406,7 @@ public class MonolithF35B implements ModInitializer {
     // ------------------------------------------------------------------ sounds
     /** Outside loops carry 160 blocks; cockpit and contact sounds stay close. */
     public static final SoundEvent SND_FACTORY = sound("factory_weld", 24), SND_FACTORY_DONE = sound("factory_done", 32), SND_AIRRAID = sound("air_siren", 220),
-            SND_OS_STREAM = sound("os_stream", 36), SND_OS_NOTE = sound("os_note", 16), SND_OS_OPEN = sound("os_open", 12), SND_OS_SHUTTER = sound("os_shutter", 16);
+            SND_OS_STREAM = sound("os_stream", 36), SND_OS_NOTE = sound("os_note", 16), SND_OS_OPEN = sound("os_open", 12), SND_OS_SHUTTER = sound("os_shutter", 16), SND_GATE = sound("gate", 32), SND_MORTAR = sound("mortar", 260);
     public static final SoundEvent SND_ENGINE = sound("f35b_engine", 160), SND_SU57_ENGINE = sound("su57_engine", 160),
             SND_IDLE = sound("jet_idle", 64), SND_AB = sound("f35b_afterburner", 160),
             SND_FAN = sound("f35b_liftfan", 128), SND_COCKPIT = sound("jet_cockpit", 16),
@@ -443,7 +446,7 @@ public class MonolithF35B implements ModInitializer {
         Jam.init();
         com.monolith.f35b.entity.RopeEntity.init();
         com.monolith.f35b.suit.Gears.init();
-        com.monolith.f35b.block.Army.init(); com.monolith.f35b.os.OsBlocks.init();
+        com.monolith.f35b.block.Army.init(); com.monolith.f35b.os.OsBlocks.init(); com.monolith.f35b.war.Standard.init(); com.monolith.f35b.war.War.init();
         com.monolith.f35b.oil.Oil.init();
         com.monolith.f35b.entity.Workshop.load();
         com.monolith.f35b.physics.Hull.load();
@@ -470,7 +473,7 @@ public class MonolithF35B implements ModInitializer {
         tab("arsenal_support", "itemGroup.monolith_f35b.support", () -> ANGEL_ITEM, () -> {
             var l = new java.util.ArrayList<>(java.util.List.of(FACTORY_ITEM));
             l.addAll(PARTS); l.addAll(com.monolith.f35b.oil.Oil.all()); l.addAll(java.util.List.of(ANGEL_ITEM, V9_ITEM, SHAKAL_ITEM, SHERSHEN_ITEM));
-            l.addAll(CONVOY_ITEMS); l.addAll(DRONE_ITEMS.values()); l.addAll(java.util.List.of(TERMINAL_ITEM, GARRISON_ITEM, ROPE_ITEM));
+            l.addAll(CONVOY_ITEMS); l.addAll(DRONE_ITEMS.values()); l.addAll(java.util.List.of(MORTAR82_ITEM, MORTAR120_ITEM, TERMINAL_ITEM, GARRISON_ITEM, ROPE_ITEM));
             return l;
         });
     }
@@ -489,7 +492,7 @@ public class MonolithF35B implements ModInitializer {
                 KRASUKHA_ITEM, FUCHS_ITEM, BUKOVEL_ITEM, V9_ITEM, SHAKAL_ITEM, SHERSHEN_ITEM));
         l.addAll(JET_ITEMS.values()); l.addAll(HELI_ITEMS.values()); l.addAll(IFV_ITEMS.values()); l.addAll(RIG_ITEMS.values()); l.addAll(SHIP_ITEMS.values()); l.add(ANGEL_ITEM);
         l.addAll(CONVOY_ITEMS); l.addAll(DRONE_ITEMS.values()); l.add(com.monolith.f35b.oil.Oil.of("pumpjack")); l.add(com.monolith.f35b.oil.Oil.of("refinery"));
-        l.addAll(java.util.List.of(TERMINAL_ITEM, NEMESIS_ITEM, GARRISON_ITEM, JAVELIN_ITEM, JAVELIN_MISSILE, IGLA_ITEM, IGLA_MISSILE, EWGUN_ITEM, ROPE_ITEM));
+        l.addAll(java.util.List.of(MORTAR82_ITEM, MORTAR120_ITEM)); l.addAll(java.util.List.of(TERMINAL_ITEM, NEMESIS_ITEM, GARRISON_ITEM, JAVELIN_ITEM, JAVELIN_MISSILE, IGLA_ITEM, IGLA_MISSILE, EWGUN_ITEM, ROPE_ITEM));
         l.addAll(java.util.List.of(BULLDOG_ITEM, VOG[0], VOG[1], VOG[2], VOG[3]));
         return l;
     }

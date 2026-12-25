@@ -4,7 +4,7 @@ import hashlib, io, json, os, re, sys, time, urllib.parse, urllib.request, zipfi
 OUR, RUN, VER = sys.argv[1:4]; MC = "1.21.11"; UA = {"User-Agent": "MASTERRIPTOP/deerteepkir modpack build (github.com/MASTERRIPTOP/deerteepkir)"}
 CORE = "fabric-api sodium iris lithium ferrite-core entityculling immediatelyfast modmenu moreculling dynamic-fps badoptimizations sodium-extra reeses-sodium-options".split()
 FEEL = "sound-physics-remastered presence-footsteps lambdynamiclights 3dskinlayers not-enough-animations fallingleaves visuality particle-rain ambientsounds".split()
-HELP = "jade jei mouse-tweaks appleskin simple-voice-chat xaeros-minimap xaeros-world-map".split()
+HELP = "jade jei mouse-tweaks appleskin xaeros-minimap xaeros-world-map".split()        # no voice chat from outside: the mod has its own, with a radio and an intercom
 SHADERS = ["complementary-unbound", "complementary-reimagined", "bsl-shaders", "photon-shader", "makeup-ultra-fast-shaders"]
 MAIN = "complementary-unbound"
 def get(u, raw=False):

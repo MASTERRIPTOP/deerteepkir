@@ -21,12 +21,17 @@ public abstract class SuitArmMixin {
     @Inject(method = "renderLeftHand", at = @At("HEAD"), cancellable = true)
     private void monolith$left(PoseStack ps, SubmitNodeCollector out, int light, Identifier skin, boolean sleeve, CallbackInfo ci) { if (monolith$sleeve(ps, out, light, false)) ci.cancel(); }
 
+    @Inject(method = "renderRightHand", at = @At("TAIL"))
+    private void monolith$rightMore(PoseStack ps, SubmitNodeCollector out, int light, Identifier skin, boolean sleeve, CallbackInfo ci) { com.monolith.f35b.client.suit.Dress.hand(ps, out, light, ((PlayerModel) ((AvatarRenderer<?>) (Object) this).getModel()).rightArm, true); }
+    @Inject(method = "renderLeftHand", at = @At("TAIL"))
+    private void monolith$leftMore(PoseStack ps, SubmitNodeCollector out, int light, Identifier skin, boolean sleeve, CallbackInfo ci) { com.monolith.f35b.client.suit.Dress.hand(ps, out, light, ((PlayerModel) ((AvatarRenderer<?>) (Object) this).getModel()).leftArm, false); }
+
     private boolean monolith$sleeve(PoseStack ps, SubmitNodeCollector out, int light, boolean right) {
         var p = Minecraft.getInstance().player; Gear s = p == null ? null : Gear.suit(p);
         if (p != null && (s == null || s.vest())) s = Gear.uniform(p);
         if (s == null) return false;
         PlayerModel m = (PlayerModel) ((AvatarRenderer<?>) (Object) this).getModel();
-        GearRenderer.hand(s, ps, out, light, right ? m.rightArm : m.leftArm, right);
+        GearRenderer.hand(s, ps, out, light, right ? m.rightArm : m.leftArm, right); com.monolith.f35b.client.suit.Dress.hand(ps, out, light, right ? m.rightArm : m.leftArm, right);
         return true;
     }
 }
