@@ -2416,7 +2416,7 @@ public class Autopilot implements ClientModInitializer {
         calm(); cmd("gamemode creative @a"); view(CameraType.FIRST_PERSON); final double X = 46000.5; cmd("tp @a 46000 -55 12"); waitTicks(140);
         String only = String.valueOf(System.getenv("DOORS_ONLY"));
         java.util.List<String> full = java.util.List.of("v9", "kaban", "angel", "himars", "s400", "t90m", "m2a3", "ka52");
-        String[] all = {"v9", "shakal", "shershen", "kaban", "bars", "mamont", "sanitar", "utes", "titan", "tur", "vol", "kuznets", "angel", "himars", "topol", "s400", "pantsir", "patriot", "smerch", "iskander", "krasukha", "dome", "fuchs", "t90m", "m1a2", "leopard2a7", "m2a3", "btr4", "ka52", "mi24"};
+        String[] all = {"v9", "shakal", "shershen", "kaban", "bars", "mamont", "sanitar", "utes", "titan", "tur", "vol", "kuznets", "angel", "himars", "topol", "s400", "pantsir", "patriot", "smerch", "iskander", "krasukha", "dome", "fuchs", "t90m", "m1a2", "leopard2a7", "m2a3", "btr4", "ka52", "mi24", "ah64"};
         for (String key : all) {
             if (!only.equals("null") && !only.isEmpty() && !only.contains(key)) continue;
             each("doors " + key, () -> {
@@ -2433,7 +2433,9 @@ public class Autopilot implements ClientModInitializer {
                 if (big) shot("door_" + key + "_1_marks");
                 press(o -> o.keyUse); waitTicks(9); shot("door_" + key + "_1b_open"); aboard(40); waitTicks(3);
                 say(key + " on the way in: kind " + get(m -> com.monolith.f35b.client.Entry.kind()) + " done " + get(m -> com.monolith.f35b.client.Entry.done(0)));
-                shot("door_" + key + "_2_in"); face(side < 0 ? 96 : 264, 14); waitTicks(4); shot("door_" + key + "_2b_door"); waitTicks(24);
+                shot("door_" + key + "_2_in");
+                if (key.equals("mi24") || key.equals("ah64") || key.equals("ka52")) { view(CameraType.THIRD_PERSON_FRONT); waitTicks(3); shot("door_" + key + "_2c_canopy"); view(CameraType.FIRST_PERSON); }      // from outside while it still stands open
+                face(side < 0 ? 96 : 264, 14); waitTicks(4); shot("door_" + key + "_2b_door"); waitTicks(24);
                 check(placeNow() == 0, key + ": sits in the first place, is in " + placeNow());
                 if (big) { face(180, 8); waitTicks(4); shot("door_" + key + "_3_seat"); }
                 if (n > 1 && other != 0) {
