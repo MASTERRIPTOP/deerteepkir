@@ -35,7 +35,7 @@ import java.util.Map;
 public final class Os {
     /** Kept beside the game. */
     public static final class Settings {
-        public int accent = 0; public String wall = "lines", photo = ""; public boolean hudNotes = true, hudRoute = true, sounds = true, hudLand = true, mapLand = true; public double freq = 101.7; public float volume = 0.6f; public boolean shuffle;
+        public int accent = 0; public String wall = "lines", photo = ""; public boolean hudNotes = true, hudRoute = true, sounds = true, hudLand = true, mapLand = true, mic = false, micAuto = true, vad = true, deaf = false; public String micName = ""; public float micGain = 0.5f, vadAt = 0.3f, voiceVolume = 0.65f; public int voiceTo = 0, voiceLoud = 1; public Map<String, Float> voices = new LinkedHashMap<>(); public transient boolean selfTest; public double freq = 101.7; public float volume = 0.6f; public boolean shuffle;
         public Map<String, String> notes = new LinkedHashMap<>(); public Map<String, Integer> best = new LinkedHashMap<>();
     }
     public static Settings set = new Settings();
@@ -89,7 +89,8 @@ public final class Os {
         OsBlocks.openDesk = p -> OsScreen.open(false);
         OsBlocks.openSet = c -> Minecraft.getInstance().setScreen(new SetScreen(c)); OsBlocks.clientTick = Cast::set;
         ClientPlayNetworking.registerGlobalReceiver(Wire.Tell.TYPE, (p, ctx) -> hear(p.op(), p.t()));
-        ClientTickEvents.END_CLIENT_TICK.register(Os::tick);
+        ClientPlayNetworking.registerGlobalReceiver(com.monolith.f35b.os.Voice.Down.TYPE, (p, ctx) -> com.monolith.f35b.client.voice.Talker.hear(p));
+        ClientTickEvents.END_CLIENT_TICK.register(Os::tick); ClientTickEvents.END_CLIENT_TICK.register(com.monolith.f35b.client.voice.Talker::tick);
         HudElementRegistry.addLast(MonolithF35B.id("os_hud"), Os::hud);
         net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(OsBlocks.CASTER, TvRenderer::new);
         com.monolith.f35b.war.Standard.clientTick = StandardRenderer::tick; net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(com.monolith.f35b.war.Standard.MAST, StandardRenderer::new);
@@ -101,7 +102,7 @@ public final class Os {
     private static Path file() { return Media.root().resolve("os.json"); }
     private static void load() {
         try { Files.createDirectories(Store.media()); if (Files.isRegularFile(file())) { Settings s = GSON.fromJson(Files.readString(file()), Settings.class); if (s != null) set = s; } } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] os.json: " + e); }
-        if (set.notes == null) set.notes = new LinkedHashMap<>(); if (set.best == null) set.best = new LinkedHashMap<>();
+        if (set.notes == null) set.notes = new LinkedHashMap<>(); if (set.best == null) set.best = new LinkedHashMap<>(); if (set.voices == null) set.voices = new LinkedHashMap<>(); if (set.micName == null) set.micName = "";
         Cast.freq = set.freq; Cast.volume = set.volume; Cast.shuffle = set.shuffle;
         try { Path r = Media.root().resolve("ЧИТАЙ.txt"); if (!Files.exists(r)) Files.writeString(r, """
                 Папка МОНОЛИТ ОС. Кладите файлы сюда:
@@ -180,11 +181,11 @@ public final class Os {
     public static void sound(SoundEvent e, float v) { if (set.sounds) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(e, 1f, v)); }
     private static Object level;
     private static void tick(Minecraft mc) {
-        if (mc.level == null || mc.player == null) { if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); CHAT.clear(); FRESH.clear(); SHOTS.clear(); WAIT.clear(); Lands.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
+        if (mc.level == null || mc.player == null) { if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); CHAT.clear(); FRESH.clear(); SHOTS.clear(); WAIT.clear(); Lands.leave(); com.monolith.f35b.client.voice.Talker.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
         tick++;
         Atlas.tick(tick);
         if (level != mc.level) { level = mc.level; russian = RU.contains(mc.getLanguageManager().getSelected()); }
-        if (tick % 20 == 0) { pocket = carried(); russian = RU.contains(mc.getLanguageManager().getSelected()); if (pocket && !hello) send("hello"); }
+        if (tick % 20 == 0) { pocket = carried(); russian = RU.contains(mc.getLanguageManager().getSelected()); if (pocket && !hello) send("hello"); if (tick == 40 && set.deaf) send("voice", "deaf", true); }
         if (pocket && tick % 40 == 0 && !(mc.screen instanceof FireMapScreen)) FireMapScreen.look(mc.player.getX(), mc.player.getZ(), tick / 40 * 20);
         if (pocket && tick % 60 == 0 && !(mc.screen instanceof OsScreen)) send("poll");
         while (com.monolith.f35b.client.KeyBinds.PDA.consumeClick()) if (carried()) OsScreen.open(true); else mc.player.displayClientMessage(Component.literal(L("Нужен КПК в инвентаре", "You need a pocket computer")), true);
@@ -198,7 +199,7 @@ public final class Os {
     private static void hud(GuiGraphics g, DeltaTracker d) {
         Minecraft mc = Minecraft.getInstance(); if (mc.player == null || mc.options.hideGui) return;
         boolean screen = mc.screen instanceof OsScreen;
-        if (!screen) { cards(g, g.guiWidth() - 4, 4); if (mc.screen == null) Lands.hud(g, d); }
+        if (!screen) { cards(g, g.guiWidth() - 4, 4); if (mc.screen == null) Lands.hud(g, d); } AppVoice.hud(g);
         if (screen) return; var f = mc.font; if (!pocket) { shots(g, f); return; }
         if (route != null && set.hudRoute) {
             double dx = route[0] + 0.5 - mc.player.getX(), dz = route[2] + 0.5 - mc.player.getZ(); int m = (int) Math.hypot(dx, dz);

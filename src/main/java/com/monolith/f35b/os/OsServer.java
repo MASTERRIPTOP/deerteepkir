@@ -73,7 +73,7 @@ public final class OsServer {
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> { save(); clear(); server = Guns.server = null; });
         ServerPlayConnectionEvents.JOIN.register((h, out, s) -> { man(h.player).putString("name", h.player.getGameProfile().name()); tell(h.player, "stations", Media.write(stations)); });
         ServerTickEvents.END_SERVER_TICK.register(OsServer::tick);
-        Guns.init(); Walls.init();
+        Guns.init(); Walls.init(); Voice.init();
         net.fabricmc.fabric.api.message.v1.ServerMessageEvents.CHAT_MESSAGE.register((m, who, kind) -> { if (server != null) Talk.game(server, m.signedContent(), who); });
     }
     private static void clear() { CHAT.clear(); MARKS.clear(); MEN.clear(); FLEET.clear(); NEWS.clear(); ADS.clear(); CAMS.clear(); SEEN.clear(); WANTS.clear(); GATES.clear(); Guns.clear(); Art.clear(); next = 1; }
@@ -83,7 +83,7 @@ public final class OsServer {
     public static void note(ServerPlayer p, String ru, String en) { CompoundTag t = new CompoundTag(); t.putString("ru", ru); t.putString("en", en); tell(p, "note", t); }
     private static CompoundTag man(ServerPlayer p) { return man(p.getUUID()); }
     private static CompoundTag man(UUID id) { return MEN.computeIfAbsent(id, k -> new CompoundTag()); }
-    private static String freq(ServerPlayer p) { return man(p).getStringOr("freq", ""); }
+    static String freq(ServerPlayer p) { return man(p).getStringOr("freq", ""); }
     private static String dim(Entity e) { return e.level().dimension().identifier().toString(); }
     static void touch() { dirty = true; }
     static boolean sameFreq(String who, ServerPlayer p) { UUID o = uuid(who); String f = freq(p); return o != null && !f.isEmpty() && man(o).getStringOr("freq", "").equals(f); }
@@ -115,6 +115,7 @@ public final class OsServer {
         if (op.equals("cast")) { OsBlocks.Caster.order(p, t); return; }
         if (op.equals("panel")) { Walls.Panel.order(p, t); return; }
         if (op.equals("code")) { Walls.Panel.code(p, t); return; }
+        if (op.equals("voice")) { Voice.deaf(p, t.getBooleanOr("deaf", false)); return; }
         if (op.equals("art")) { Art.hear(p, t, art()); return; }
         if (Guns.hear(p, op, t)) return;
         if (!linked(p)) return;
@@ -174,7 +175,7 @@ public final class OsServer {
     }
 
     // ------------------------------------------------------------------ messages
-    private static List<ServerPlayer> mates(String f) { List<ServerPlayer> l = new ArrayList<>(); if (!f.isEmpty()) for (ServerPlayer o : players()) if (freq(o).equals(f)) l.add(o); return l; }
+    static List<ServerPlayer> mates(String f) { List<ServerPlayer> l = new ArrayList<>(); if (!f.isEmpty()) for (ServerPlayer o : players()) if (freq(o).equals(f)) l.add(o); return l; }
     private static void say(ServerPlayer p, CompoundTag t) throws IOException {
         long now = System.currentTimeMillis();
         if (now - SPOKE.getOrDefault(p, 0L) < 600) { note(p, "Не так быстро", "Not so fast"); return; }

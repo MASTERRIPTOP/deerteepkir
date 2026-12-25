@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 /** What the owner of the server sets, in the folder monolith beside the game: server.json, market.json, kits.json and donate.json. A missing one is written with the usual values; a broken one is left alone and the usual values are used. */
 public final class Conf {
     public static final class Main {
-        public boolean enabled = true, protect_land = true, name_tags = true, players_may_found = true, adjacent_only = true, war_always = false, auto_ranks = false, friendly_fire = true, market = true, market_needs_desk = false, contracts = true, web_export = true, translate = true, translate_game_chat = true;
+        public boolean enabled = true, protect_land = true, name_tags = true, players_may_found = true, adjacent_only = true, war_always = false, auto_ranks = false, friendly_fire = true, market = true, market_needs_desk = false, contracts = true, web_export = true, translate = true, translate_game_chat = true, voice = true;
         public int center_x = 0, center_z = 0, map_radius = 8192, region_size = 512;
         public int claim_minutes = 3, capture_minutes = 15, capture_radius = 24, shield_minutes = 30, war_delay_minutes = 10;
         public int found_price = 3000, max_countries = 24, start_money = 1000, pay_minutes = 10;

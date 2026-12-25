@@ -21,7 +21,7 @@ public final class Jammer {
      * @return drones brought down in this tick
      */
     public static int emit(ServerLevel sl, Entity by, Vec3 from, double reach, Vec3 dir, double cos, double power, String mine, boolean foreign) {
-        int down = 0;
+        int down = 0; if (by.tickCount % 10 == 0) for (ServerPlayer p : sl.players()) { Vec3 to = p.position().subtract(from); double d = to.length(); if (d < reach && (dir == null || d < 6 || to.dot(dir) > cos * d) && p.getRootVehicle() != by && !com.monolith.f35b.os.Voice.friend(p, by)) com.monolith.f35b.os.Voice.jam(p); }
         for (Entity e : sl.getEntities(by, new AABB(from, from).inflate(reach), e -> e instanceof DroneEntity || e instanceof ShellEntity || e instanceof RigEntity)) {
             Vec3 to = e.position().subtract(from);
             double d = to.length();
