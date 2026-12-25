@@ -1,3 +1,5 @@
+import com.monolith.build.MeshPack
+
 plugins {
     // if Gradle cannot resolve this, use the loom version your other MONOLITH mods build with
     id 'fabric-loom' version '1.14-SNAPSHOT'
@@ -55,7 +57,7 @@ processResources {
     }
     // the models leave as numbers instead of text: a fifth of the size, and the game reads one in a moment
     inputs.property 'meshes', 1
-    doLast { com.monolith.build.MeshPack.all(new File(destinationDir, 'assets/monolith_f35b/meshes')) }
+    doLast { MeshPack.all(new File(destinationDir, 'assets/monolith_f35b/meshes')) }
 }
 
 tasks.withType(JavaCompile).configureEach {
