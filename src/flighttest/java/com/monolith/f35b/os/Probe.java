@@ -24,6 +24,9 @@ public final class Probe {
     }
     // ------------------------------------------------------------------ the bridge
     public static String code(String what) { return Bridge.issue(what, 10); }
+    /** A camera of his that keeps watch. */
+    @SuppressWarnings("unchecked")
+    public static void camera(ServerPlayer who, net.minecraft.core.BlockPos at, float yaw) { OsServer.camera(who, at, yaw); try { var f = OsServer.class.getDeclaredField("CAMS"); f.setAccessible(true); var l = (List<CompoundTag>) f.get(null); l.get(l.size() - 1).putBoolean("al", true); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }
     public static byte[] small(byte[] jpg) { return Shrink.letter(jpg, 20000); }
     public static String bridge() { return Bridge.status(); }
     public static boolean english(String s) { return Talk.lang(s).equals("en"); }
