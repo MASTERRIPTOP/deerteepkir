@@ -117,7 +117,9 @@ public final class Exos {
     // ================================================================== injections
     private static final Map<LivingEntity, ArrayDeque<Long>> LATELY = new WeakHashMap<>();
     private static void add(LivingEntity e, Holder<MobEffect> f, int seconds, int level) { e.addEffect(new MobEffectInstance(f, seconds * 20, level, false, false, true)); }
-    public static void inject(LivingEntity e, Exo.Shot s, LivingEntity by) {
+    public static void inject(LivingEntity e, Exo.Shot s, LivingEntity by) { inject(e, s, by, false); }
+    /** The machine measures its doses; whoever injects by hand again and again only harms himself. */
+    private static void inject(LivingEntity e, Exo.Shot s, LivingEntity by, boolean machine) {
         if (!(e.level() instanceof ServerLevel l) || !e.isAlive()) return; long now = l.getGameTime();
         switch (s) {
             case HEAL -> { e.heal(6); add(e, MobEffects.REGENERATION, 8, 1); }
@@ -132,12 +134,12 @@ public final class Exos {
         l.playSound(null, e.getX(), e.getY() + 1, e.getZ(), SoundEvents.FIRE_EXTINGUISH, SoundSource.PLAYERS, .35f, 2f); l.playSound(null, e.getX(), e.getY() + 1, e.getZ(), MonolithF35B.SND_SERVO, SoundSource.PLAYERS, .5f, 1.9f);
         l.sendParticles(new net.minecraft.core.particles.DustParticleOptions(s.colour, 1f), e.getX(), e.getY() + e.getBbHeight() * .6, e.getZ(), 14, .3, .4, .3, .02);
         if (e instanceof ServerPlayer p) { if (by != e) say(p, "given", by.getName(), new ItemStack(s.item).getHoverName()); else say(p, "shot", new ItemStack(s.item).getHoverName()); }
-        ArrayDeque<Long> q = LATELY.computeIfAbsent(e, k -> new ArrayDeque<>()); q.addLast(now); while (!q.isEmpty() && now - q.peekFirst() > 1200) q.pollFirst();
-        if (q.size() > 3) { add(e, MobEffects.NAUSEA, 10, 0); add(e, MobEffects.WEAKNESS, 15, 0); e.hurtServer(l, l.damageSources().magic(), 3); if (e instanceof ServerPlayer p) say(p, "too_much"); }
+        if (machine) return; ArrayDeque<Long> q = LATELY.computeIfAbsent(e, k -> new ArrayDeque<>()); q.addLast(now); while (!q.isEmpty() && now - q.peekFirst() > 1200) q.pollFirst();
+        if (q.size() > 4) { add(e, MobEffects.NAUSEA, 10, 0); add(e, MobEffects.WEAKNESS, 15, 0); e.hurtServer(l, l.damageSources().magic(), 3); if (e instanceof ServerPlayer p) say(p, "too_much"); }
     }
     private static void clean(LivingEntity e) { for (MobEffectInstance i : List.copyOf(e.getActiveEffects())) if (i.getEffect().value().getCategory() == MobEffectCategory.HARMFUL) e.removeEffect(i.getEffect()); }
     /** The machine gives one from its magazine. */
-    private static void auto(ServerPlayer p, ItemStack c, Exo x, int i) { List<String> l = x.magazine(); Exo.Shot s = Exo.shot(l.remove(i)); x.shots(l).onto(c); St st = st(p); st.auto = 60; if (s == null) return; inject(p, s, p); say(p, "auto", new ItemStack(s.item).getHoverName(), l.size()); }
+    private static void auto(ServerPlayer p, ItemStack c, Exo x, int i) { List<String> l = x.magazine(); Exo.Shot s = Exo.shot(l.remove(i)); x.shots(l).onto(c); St st = st(p); st.auto = 60; if (s == null) return; inject(p, s, p, true); say(p, "auto", new ItemStack(s.item).getHoverName(), l.size()); }
     private static int find(List<String> l, Exo.Shot... s) { for (Exo.Shot q : s) { int i = l.indexOf(q.key); if (i >= 0) return i; } return -1; }
 
     // ================================================================== work

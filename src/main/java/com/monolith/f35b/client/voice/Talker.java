@@ -37,7 +37,7 @@ import java.util.function.Supplier;
 public final class Talker {
     static final int RATE = 24000, FRAME = RATE / 50;
     /** What the main thread knows and the other one needs: am I in a world, which key is held, where everybody stands. */
-    private static volatile boolean world, near, radio; private static volatile float master = 1;
+    private static volatile boolean world, near, radio; private static volatile float master = 1; private static volatile Vec3 head = Vec3.ZERO; private static int wide;
     private record Where(Vec3 at, boolean wall) { }
     private static final Map<UUID, Where> PLACES = new ConcurrentHashMap<>();
     private static Thread thread;
@@ -53,7 +53,7 @@ public final class Talker {
         near = KeyBinds.VOICE.isDown(); radio = KeyBinds.RADIO.isDown(); master = mc.options.getSoundSourceVolume(SoundSource.VOICE) * mc.options.getSoundSourceVolume(SoundSource.MASTER);
         if ((near || radio) && !Os.set.mic && mc.screen == null && !asked) { asked = true; Os.note(Os.L("Голосовой чат выключен. Включить: КПК → «Голос»", "The voice chat is off. Switch it on: pocket computer, Voice")); }
         if (!Os.set.mic && !Os.set.voiceHint && p.tickCount % 100 == 60 && p.tickCount > 400 && mc.screen == null && Os.carried() && mc.level.players().size() > 1) { Os.set.voiceHint = true; Os.changed(); Os.note(Os.L("Здесь есть голосовой чат: КПК → «Голос»", "There is a voice chat: pocket computer, Voice")); }
-        Vec3 ear = p.getEyePosition(); for (Player o : mc.level.players()) { if (o == p || !VOICES.containsKey(o.getUUID())) continue; Vec3 at = o.getEyePosition(); boolean wall = (p.tickCount + o.getId()) % 5 == 0 ? mc.level.clip(new ClipContext(ear, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() != HitResult.Type.MISS : PLACES.containsKey(o.getUUID()) && PLACES.get(o.getUUID()).wall; PLACES.put(o.getUUID(), new Where(at, wall)); }
+        Vec3 ear = p.getEyePosition(); head = ear; for (Player o : mc.level.players()) { if (o == p || !VOICES.containsKey(o.getUUID())) continue; Vec3 at = o.getEyePosition(); boolean wall = (p.tickCount + o.getId()) % 5 == 0 ? mc.level.clip(new ClipContext(ear, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() != HitResult.Type.MISS : PLACES.containsKey(o.getUUID()) && PLACES.get(o.getUUID()).wall; PLACES.put(o.getUUID(), new Where(at, wall)); }
         if (thread == null || !thread.isAlive()) { thread = new Thread(Talker::run, "monolith-voice"); thread.setDaemon(true); thread.start(); }
     }
     private static boolean asked;
@@ -143,6 +143,7 @@ public final class Talker {
     private static void place(Speaker s) {
         float ear = AL10.alGetListenerf(AL10.AL_GAIN), v = (ear > 0.01f ? master / ear : 0) * Os.set.voiceVolume * 1.6f * Os.set.voices.getOrDefault(s.name, 1f); Where w = PLACES.get(s.who); boolean here = s.mode <= Voice.SHOUT && w != null; if (s.mode <= Voice.SHOUT && w == null) v *= 0.3f; AL10.alSourcef(s.src, AL10.AL_GAIN, Math.max(0, Math.min(3, v * (s.mode == Voice.WHISPER ? 0.7f : s.mode == Voice.SHOUT ? 1.3f : Voice.wired(s.mode) ? 0.8f : 1))));
         AL10.alSourcei(s.src, AL10.AL_SOURCE_RELATIVE, here ? AL10.AL_FALSE : AL10.AL_TRUE); if (here) AL10.alSource3f(s.src, AL10.AL_POSITION, (float) w.at.x, (float) w.at.y, (float) w.at.z); else AL10.alSource3f(s.src, AL10.AL_POSITION, 0, 0, 0);
+        if (wide == 0) wide = AL10.alIsExtensionPresent("AL_EXT_SOURCE_RADIUS") ? 1 : 2; if (wide == 1) AL10.alSourcef(s.src, 0x1031, here ? (float) (w.at.distanceTo(head) * 0.96) : 0);               // a wide source: whoever stands beside one is heard by both ears, by one of them more
         AL10.alSourcei(s.src, 0xD000, AL11.AL_LINEAR_DISTANCE); AL10.alSourcef(s.src, AL10.AL_MAX_DISTANCE, s.mode <= Voice.SHOUT ? Voice.REACH[s.mode] : 1000); AL10.alSourcef(s.src, AL10.AL_REFERENCE_DISTANCE, here ? 2 : 0); AL10.alSourcef(s.src, AL10.AL_ROLLOFF_FACTOR, here ? 1 : 0);
     }
     /** Through a wall only the low tones come. */

@@ -43,11 +43,11 @@ def cowboy(k):
     k.box(T("head"),(-6.4,29.4,-7),(12.8,.7,14),"leather",W); k.pair(T("head"),(5.8,30,-5.4),(1.2,1.3,10.8),"leather",G1); k.box(T("head"),(-4.6,30,-4.6),(9.2,4,9.2),"leather",W); k.pair(T("head"),(1.2,33.8,-4.2),(3,1,8.4),"leather",W); k.box("head",(-4.8,30.1,-4.8),(9.6,1,9.6),"strap","2c211a"); k.box("head",(-.8,30,-5.3),(1.6,1.3,.5),"metal",GOLD)
 @acc
 def crown(k):
-    k.box("head",(-4.8,30.6,-4.8),(9.6,1.6,9.6),"metal",GOLD); 
-    for x in(-4.8,-1.5,1.8,3.8-.5): 
-        for z in(-4.8,3.8): k.box("head",(x,32,z),(1.5 if abs(x)<3 else 1,2.2 if abs(x)<3 else 1.6,1),"metal",GOLD)
-    for z in(-1.5,1.8): k.pair("head",(3.8,32,z),(1,2,1.4),"metal",GOLD)
-    k.box("head",(-.9,30.9,-5.3),(1.8,1.1,.6),"led","e8483c",solid=False); k.pair("head",(2.6,31,-5.2),(1,.9,.5),"led","4ca8f0",solid=False); k.pair("head",(4.7,31,-.8),(.5,1,1.6),"led","58d088",solid=False)
+    k.box("head",(-4.8,30.4,-4.8),(9.6,1.8,9.6),"metal",GOLD); k.box("head",(-4.2,31.6,-4.2),(8.4,1.4,8.4),"cloth","7a1f2c")
+    for a in(-4.8,-1,2.8):
+        for z in(-4.8,3.8): k.box("head",(a,32,z),(2,1.8,1),"metal",GOLD); k.box("head",(a+.5,33.6,z),(1,1.4,1),"metal","f0c85a")
+    for z in(-1,): k.pair("head",(3.8,32,z),(1,1.8,2),"metal",GOLD); k.pair("head",(3.8,33.6,z+.5),(1,1.4,1),"metal","f0c85a")
+    k.box("head",(-1,30.8,-5.3),(2,1,.6),"led","e8483c",solid=False); k.pair("head",(2.6,30.8,-5.3),(1,1,.6),"led","4ca8f0",solid=False); k.pair("head",(4.7,30.8,-1),(.6,1,2),"led","58d088",solid=False); k.box("head",(-1,30.8,4.7),(2,1,.6),"led","e8483c",solid=False)
 @acc
 def propeller(k):
     k.box(T("head"),(-4.6,29.2,-4.6),(9.2,3.6,9.2),"cloth",W,on={"front":area(.5,0,1,1,"9a9a96",k=.55),"back":area(.5,0,1,1,"9a9a96",k=.55)}); k.box(T("head"),(-3.6,32.6,-3.6),(7.2,.8,7.2),"cloth",G1); k.box("head",(-3.4,29.2,-7.2),(6.8,.6,3),"cloth","f0c94a"); k.box("head",(-.4,33.2,-.4),(.8,1.6,.8),"metal",STEEL)
@@ -103,7 +103,7 @@ def skull(k): k.box(T("head"),(-4.5,24.4,-5.2),(9,6.6,1.6),"hard",W,on={"front":
 @acc
 def cigar(k): k.box("head",(-3,25.2,-7.6),(.9,.9,3.4),"leather","5a3a22"); k.box("head",(-3,25.2,-8.2),(.9,.9,.8),"led","ff7a2a",solid=False); k.box("head",(-3.1,25.1,-5.6),(1.1,1.1,.6),"metal",GOLD)
 @acc
-def beard(k): k.box(T("head"),(-4.4,22.8,-5),(8.8,3.4,1.6),"grass_",W); k.box(T("head"),(-3.2,20.6,-4.9),(6.4,2.4,1.4),"grass_",W); k.pair(T("head"),(3.8,24.4,-4.6),(.8,4.2,3),"grass_",W); k.box(T("head"),(-2.4,26,-5.1),(4.8,.8,.8),"grass_",G1)
+def beard(k): k.box(T("head"),(-3.6,22,-4.9),(7.2,2.8,1.4),"grass_",W); k.box(T("head"),(-2.4,20.2,-4.8),(4.8,2,1.2),"grass_",G1); k.pair(T("head"),(3.6,23.4,-4.7),(.9,4.2,2.2),"grass_",W); k.pair(T("head"),(2.4,24.6,-4.7),(1.4,1.2,.8),"grass_",W); k.box(T("head"),(-2.4,26,-5),(4.8,.8,.8),"grass_",G1)
 @acc
 def moustache(k): k.box(T("head"),(-2.6,25.5,-5),(5.2,1.1,.9),"grass_",W); k.pair(T("head"),(2.4,25.1,-4.9),(1.2,1,.8),"grass_",W); k.pair(T("head"),(3.3,25.7,-4.8),(.7,1,.7),"grass_",W)
 @acc

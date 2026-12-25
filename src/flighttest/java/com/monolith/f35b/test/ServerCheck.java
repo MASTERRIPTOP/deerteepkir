@@ -20,7 +20,7 @@ public class ServerCheck implements ModInitializer {
     public void onInitialize() {
         if (FabricLoader.getInstance().getEnvironmentType() != EnvType.SERVER || !"server".equals(System.getenv("TEST_ONLY"))) return;
         System.out.println("JETTEST the mods are loaded on a dedicated server");
-        ServerTickEvents.END_SERVER_TICK.register(s -> { if (++tick == 60) { try { run(s); } catch (Throwable e) { bad++; System.out.println("JETTEST WRONG: " + e); e.printStackTrace(); } System.out.println(bad == 0 ? "JETTEST ALL DONE" : "JETTEST DONE, FAILED " + bad); System.out.flush(); Runtime.getRuntime().halt(0); } });
+        ServerTickEvents.END_SERVER_TICK.register(s -> { if (++tick == 3) { try { run(s); } catch (Throwable e) { bad++; System.out.println("JETTEST WRONG: " + e); e.printStackTrace(); } System.out.println(bad == 0 ? "JETTEST ALL DONE" : "JETTEST DONE, FAILED " + bad); System.out.flush(); Runtime.getRuntime().halt(0); } });
     }
     private void check(boolean ok, String what) { System.out.println("JETTEST " + (ok ? "ok: " : "WRONG: ") + what); if (!ok) bad++; }
     private static void cmd(MinecraftServer s, String c) { s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), c); }

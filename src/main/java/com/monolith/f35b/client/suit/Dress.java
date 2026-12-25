@@ -60,11 +60,11 @@ public final class Dress {
     /** Three bars over the head of whoever speaks. */
     private static void bars(Worn w, HumanoidRenderState s, PoseStack ps, SubmitNodeCollector out) {
         ps.pushPose(); ps.mulPose(new Quaternionf().rotationZ(Mth.PI)); ps.translate(0, -1.5f + (s.isCrouching ? 2.42f : 2.62f), 0); float t = s.ageInTicks, v = Math.min(1, w.voice());
-        out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(WHITE), (po, b) -> { for (int i = 0; i < 3; i++) { float h = .05f + .20f * v * (.55f + .45f * Mth.sin(t * 1.3f + i * 1.9f)), x = (i - 1) * .10f; box(po, b, x - .032f, 0, -.032f, x + .032f, h, .032f); } }); ps.popPose();
+        out.submitCustomGeometry(ps, RenderTypes.eyes(WHITE), (po, b) -> { for (int i = 0; i < 3; i++) { float h = .08f + .24f * v * (.6f + .4f * Mth.sin(t * 1.3f + i * 1.9f)), x = (i - 1) * .11f; box(po, b, x - .036f, 0, -.036f, x + .036f, h, .036f); } }); ps.popPose();
     }
     private static void box(PoseStack.Pose po, VertexConsumer v, float x0, float y0, float z0, float x1, float y1, float z1) {
         float[][][] f = {{{x0, y0, z0}, {x1, y0, z0}, {x1, y1, z0}, {x0, y1, z0}}, {{x1, y0, z1}, {x0, y0, z1}, {x0, y1, z1}, {x1, y1, z1}}, {{x0, y0, z1}, {x0, y0, z0}, {x0, y1, z0}, {x0, y1, z1}}, {{x1, y0, z0}, {x1, y0, z1}, {x1, y1, z1}, {x1, y1, z0}}, {{x0, y1, z0}, {x1, y1, z0}, {x1, y1, z1}, {x0, y1, z1}}};
-        for (float[][] q : f) for (int i = 0; i < 4; i++) v.addVertex(po, q[i][0], q[i][1], q[i][2]).setColor(.36f, .92f, .60f, 1f).setUv(i == 0 || i == 3 ? .4f : .6f, i < 2 ? .6f : .4f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(po, 0, 1, 0);
+        for (float[][] q : f) for (int i = 0; i < 4; i++) v.addVertex(po, q[i][0], q[i][1], q[i][2]).setColor(.45f, 1f, .70f, 1f).setUv(i == 0 || i == 3 ? .4f : .6f, i < 2 ? .6f : .4f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(po, 0, 1, 0);
     }
     static void draw(Worn w, HumanoidRenderState s, HumanoidModel<?> m, PoseStack ps, SubmitNodeCollector out, int light) {
         if (w.voice() > 0 && !s.isInvisible) bars(w, s, ps, out); Map<String, Style.Worn> l = Style.read(w.style()); if (l.isEmpty() || s.isInvisible) return; Crew.Pose seat = ((Crew.Posed) s).monolith$pose(); if (seat != null && seat.headless()) return;
@@ -76,7 +76,7 @@ public final class Dress {
     }
     private static final Quaternionf NONE = new Quaternionf();
     private static void piece(String id, String slot, int dye, Worn w, HumanoidRenderState s, HumanoidModel<?> m, PoseStack ps, SubmitNodeCollector out, int light, Pad pad, boolean framed) {
-        ObjMesh o = GearRenderer.mesh("suit_a_" + id); if (o.parts.isEmpty()) return; RenderType rt = RenderTypes.entityCutoutNoCull(GearRenderer.tex("suit_a_" + id, null)); float t = s.ageInTicks, pace = Math.min(1, s.walkAnimationSpeed);
+        ObjMesh o = GearRenderer.mesh("suit_a_" + id); if (o.parts.isEmpty()) return; Identifier tx = GearRenderer.tex("suit_a_" + id, null); RenderType rt = RenderTypes.entityCutoutNoCull(tx), lamp = RenderTypes.eyes(tx); float t = s.ageInTicks, pace = Math.min(1, s.walkAnimationSpeed);
         for (ObjMesh.Part p : o.parts.values()) {
             String n = p.name; boolean glow = n.endsWith("Glow"); if (glow) n = n.substring(0, n.length() - 4); boolean tint = n.endsWith("Tint"); if (tint) n = n.substring(0, n.length() - 4);
             switch (n) {
@@ -111,7 +111,7 @@ public final class Dress {
                     }
                 }
             }
-            float r = tint ? (dye >> 16 & 255) / 255f : 1, g = tint ? (dye >> 8 & 255) / 255f : 1, b = tint ? (dye & 255) / 255f : 1; int li = glow ? LightTexture.FULL_BRIGHT : light; out.submitCustomGeometry(ps, rt, (po, v) -> p.emit(po, v, li, r, g, b, 1)); ps.popPose();
+            float r = tint ? (dye >> 16 & 255) / 255f : 1, g = tint ? (dye >> 8 & 255) / 255f : 1, b = tint ? (dye & 255) / 255f : 1; int li = glow ? LightTexture.FULL_BRIGHT : light; out.submitCustomGeometry(ps, glow ? lamp : rt, (po, v) -> p.emit(po, v, li, r, g, b, 1)); ps.popPose();
         }
         if (id.equals("flagpole")) flag(w, s, m, ps, out, light, pad, pace);
     }
@@ -134,7 +134,7 @@ public final class Dress {
     // ================================================================== the exoskeleton
     static void exo(HumanoidRenderState s, HumanoidModel<?> m, PoseStack ps, SubmitNodeCollector out, int light) {
         Exo x = Exo.of(s.chestEquipment); Exo.Frame f = x.body(); if (f == null || s.isInvisible) return; ObjMesh o = GearRenderer.mesh("suit_x_" + f.key); if (o.parts.isEmpty()) return; Crew.Pose seat = ((Crew.Posed) s).monolith$pose(); boolean own = seat != null && seat.headless(), sit = s.isPassenger || seat != null;
-        Part d = new Part(o, ps, out, RenderTypes.entityCutoutNoCull(GearRenderer.tex("suit_x_" + f.key, null)), light, x.charge() > 0); Pad pad = Pad.of(s); Gear g = Gear.of(s.chestEquipment); boolean knees = g != null && !g.vest() || Gear.of(s.legsEquipment) != null; float pace = Math.min(1, s.walkAnimationSpeed);
+        Part d = new Part(o, ps, out, GearRenderer.tex("suit_x_" + f.key, null), light, x.charge() > 0); Pad pad = Pad.of(s); Gear g = Gear.of(s.chestEquipment); boolean knees = g != null && !g.vest() || Gear.of(s.legsEquipment) != null; float pace = Math.min(1, s.walkAnimationSpeed);
         if (!own) { GearRenderer.bone(ps, m.body, 0, 1.5f); ps.pushPose(); ps.translate(0, 0, pad.body / 16); if (!sit) d.part("torso"); ps.popPose(); ps.translate(0, 0, -pad.body / 16); d.part("front"); ps.popPose(); }
         GearRenderer.bone(ps, m.rightArm, .3125f, 1.375f); ps.translate(pad.arm / 16, 0, 0); d.part("armR"); ps.popPose(); GearRenderer.bone(ps, m.leftArm, -.3125f, 1.375f); ps.translate(-pad.arm / 16, 0, 0); d.part("armL"); ps.popPose();
         for (int i = 0; i < 2; i++) {
@@ -142,15 +142,15 @@ public final class Dress {
             float bend = !knees ? 0 : s.isPassenger ? 1.05f : .10f * pace + .95f * Math.max(0, leg.xRot) + (s.isCrouching ? .25f : 0); ObjMesh.Part shin = o.get("shin" + n); if (shin != null) GearRenderer.at(ps, shin, new Quaternionf().rotationX(-Math.min(1.3f, bend))); d.part("shin" + n); ps.popPose();
         }
     }
-    private record Part(ObjMesh o, PoseStack ps, SubmitNodeCollector out, RenderType rt, int light, boolean lit) {
-        void part(String n) { ObjMesh.Part p = o.get(n), g = o.get(n + "Glow"); if (p != null) out.submitCustomGeometry(ps, rt, (po, b) -> p.emit(po, b, light, 1, 1, 1, 1)); if (g != null && lit) out.submitCustomGeometry(ps, rt, (po, b) -> g.emit(po, b, LightTexture.FULL_BRIGHT, 1, 1, 1, 1)); }
+    private record Part(ObjMesh o, PoseStack ps, SubmitNodeCollector out, Identifier tx, int light, boolean lit) {
+        void part(String n) { ObjMesh.Part p = o.get(n), g = o.get(n + "Glow"); if (p != null) out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(tx), (po, b) -> p.emit(po, b, light, 1, 1, 1, 1)); if (g != null && lit) out.submitCustomGeometry(ps, RenderTypes.eyes(tx), (po, b) -> g.emit(po, b, LightTexture.FULL_BRIGHT, 1, 1, 1, 1)); }
     }
     /** What the own hand wears in the first person: watch, glove, the arm of the frame. */
     public static void hand(PoseStack ps, SubmitNodeCollector out, int light, ModelPart arm, boolean right) {
         LocalPlayer me = Minecraft.getInstance().player; if (me == null || me.isInvisible()) return; ItemStack c = Exo.chest(me); Gear g = Gear.of(c); float pad = g != null ? g.vest() ? .35f : 1 : 0; arm.resetPose(); arm.zRot = right ? .1f : -.1f; Exo x = Exo.of(c); String side = right ? "armR" : "armL";
-        if (x.body() != null) { ObjMesh o = GearRenderer.mesh("suit_x_" + x.frame()); GearRenderer.bone(ps, arm, right ? .3125f : -.3125f, 1.375f); ps.translate((right ? pad : -pad) / 16, 0, 0); new Part(o, ps, out, RenderTypes.entityCutoutNoCull(GearRenderer.tex("suit_x_" + x.frame(), null)), light, x.charge() > 0).part(side); ps.popPose(); }
-        Style.Worn q = Style.read(worn(me)).get("arm"); if (q == null) return; String id = "suit_a_" + q.piece().id(); ObjMesh o = GearRenderer.mesh(id); RenderType rt = RenderTypes.entityCutoutNoCull(GearRenderer.tex(id, null)); int dye = Style.DYE[q.colour()];
-        for (ObjMesh.Part p : o.parts.values()) if (p.name.startsWith(side)) { boolean glow = p.name.endsWith("Glow"), tint = p.name.contains("Tint"); ring(ps, arm, right ? .3125f : -.3125f, right ? .375f : -.375f, pad); float r = tint ? (dye >> 16 & 255) / 255f : 1, gr = tint ? (dye >> 8 & 255) / 255f : 1, b = tint ? (dye & 255) / 255f : 1; out.submitCustomGeometry(ps, rt, (po, v) -> p.emit(po, v, glow ? LightTexture.FULL_BRIGHT : light, r, gr, b, 1)); ps.popPose(); }
+        if (x.body() != null) { ObjMesh o = GearRenderer.mesh("suit_x_" + x.frame()); GearRenderer.bone(ps, arm, right ? .3125f : -.3125f, 1.375f); ps.translate((right ? pad : -pad) / 16, 0, 0); new Part(o, ps, out, GearRenderer.tex("suit_x_" + x.frame(), null), light, x.charge() > 0).part(side); ps.popPose(); }
+        Style.Worn q = Style.read(worn(me)).get("arm"); if (q == null) return; String id = "suit_a_" + q.piece().id(); ObjMesh o = GearRenderer.mesh(id); Identifier tx = GearRenderer.tex(id, null); int dye = Style.DYE[q.colour()];
+        for (ObjMesh.Part p : o.parts.values()) if (p.name.startsWith(side)) { boolean glow = p.name.endsWith("Glow"), tint = p.name.contains("Tint"); ring(ps, arm, right ? .3125f : -.3125f, right ? .375f : -.375f, pad); float r = tint ? (dye >> 16 & 255) / 255f : 1, gr = tint ? (dye >> 8 & 255) / 255f : 1, b = tint ? (dye & 255) / 255f : 1; out.submitCustomGeometry(ps, glow ? RenderTypes.eyes(tx) : RenderTypes.entityCutoutNoCull(tx), (po, v) -> p.emit(po, v, glow ? LightTexture.FULL_BRIGHT : light, r, gr, b, 1)); ps.popPose(); }
     }
 
     // ================================================================== every tick
