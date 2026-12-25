@@ -19,6 +19,11 @@ public final class Rig {
         War.Nation n = new War.Nation(); n.id = "r" + War.st.nextId++; n.name = name; n.tag = tag; n.color = colour; n.flag = flag; n.leader = "00000000-0000-0000-0000-00000000000" + War.st.nations.size(); n.gold = 5000; n.born = War.now(); n.join = War.OPEN; War.st.nations.put(n.id, n); War.Man m = War.man(n.leader, "Командир " + tag); m.nation = n.id; m.role = War.LEADER; m.xp = 900;
         for (int i = 0; i < more; i++) { War.Region r = new War.Region(); r.cell = cell + i % 3 + i / 3 * War.side(); if (War.st.regions.containsKey(r.cell)) continue; r.own = n.id; r.since = 0; War.st.regions.put(r.cell, r); if (i == 0) { n.capital = r.cell; BlockPos at = new BlockPos(War.midX(r.cell), -60, War.midZ(r.cell)); l.getChunk(at); l.setBlock(at, Army.BLOCKS.get("standard").defaultBlockState().setValue(Army.FACING, Direction.SOUTH), 3); r.at = at.asLong(); War.show(r, false); } } War.changed(); return n.id;
     }
+    public static void tell(String ru, String en) { War.log(ru, en); }
+    /** Puts him into a country with this rank. */
+    public static void enlist(String man, String nation, int role) { War.Man m = War.man(man, null); m.nation = nation; m.role = role; if (role == War.LEADER) War.st.nations.get(nation).leader = man; War.changed(); }
+    public static void quit(String man) { War.leave(man, false); }
+    public static void attack(int cell, String by) { War.Region r = War.region(cell); r.by = by; if (r.at == 0) r.at = new BlockPos(War.midX(cell), -60, War.midZ(cell)).asLong(); try { var m = War.class.getDeclaredMethod("alarm", War.Region.class); m.setAccessible(true); m.invoke(null, r); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } r.by = ""; }
     public static void harvest() { for (int i = 0; i < 6; i++) War.harvest(); }
     public static void minutes(int n) { for (int i = 0; i < n; i++) { Market.minute(); if (i % 9 == 0) { Conf.Good g = Conf.goods.get(i % Conf.goods.size()); Market.shelf(g).stock *= i % 2 == 0 ? 0.5 : 1.6; } } }
     public static double price(String item) { return Market.price(Market.good(item)); }

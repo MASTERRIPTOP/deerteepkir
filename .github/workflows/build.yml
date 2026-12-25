@@ -1,7 +1,7 @@
 name: build
 on: [push, workflow_dispatch]
 permissions: { contents: write }
-env: { MSG: "${{ github.event.head_commit.message }}" }
+env: { MSG: "${{ github.event.head_commit.message }}", SHELF: "${{ github.ref_name == 'ultra' && 'dev-ultra' || 'dev-joint' }}", CARGO: "${{ github.ref_name == 'ultra' && 'cargo-ultra' || 'cargo-joint' }}" }
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,7 +19,7 @@ jobs:
           python3 - <<'P' >> $GITHUB_OUTPUT
           import os, json
           full = ["tank,heli,truck", "ifv,raskol,rig", "drone", "uav", "garrison", "mi24", "td,cent", "pvo", "verdict", "jets", "f35", "phys", "civil,reb", "lun,pickup", "convoy", "fleet", "arty", "crew", "bjets1", "bjets2", "bheavy", "bheli", "bland", "bnavy"]
-          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu", "os", "doors", "gun", "strike", "front", "server", "voice", "exo", "style", "join"]
+          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu", "os", "doors", "gun", "strike", "front", "server", "voice", "exo", "style", "net", "join"]
           msg = os.environ["MSG"]
           tags = [t for g in full + extra for t in g.split(",") if "[%s]" % t in msg]
           if "[bonus]" in msg: tags += [g for g in full if g[0] == "b"]
@@ -36,9 +36,9 @@ jobs:
       - name: Keep the sealed jar
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          gh release view dev-ultra >/dev/null 2>&1 || gh release create dev-ultra --prerelease --target "$GITHUB_SHA" --title dev-ultra --notes "Sealed test files."
+          gh release view $SHELF >/dev/null 2>&1 || gh release create $SHELF --prerelease --target "$GITHUB_SHA" --title $SHELF --notes "Sealed test files."
           J=jar; case "$MSG" in *"[join]"*) J=jar-all;; esac                                              # with the other mods inside it is another file
-          openssl cms -encrypt -binary -stream -aes256 -outform DER -in $(ls build/libs/*.jar | grep -v sources | head -1) -out $J.bin .github/build.pem && gh release upload dev-ultra $J.bin --clobber
+          openssl cms -encrypt -binary -stream -aes256 -outform DER -in $(ls build/libs/*.jar | grep -v sources | head -1) -out $J.bin .github/build.pem .github/factory.pem && gh release upload $SHELF $J.bin --clobber
   # names and signatures of the game that the local checks need; sealed like everything else
   peek:
     if: contains(github.event.head_commit.message, '[peek]')
@@ -55,7 +55,7 @@ jobs:
         run: |
           gradle genSourcesWithVineflower --stacktrace > peek.log 2>&1 || tail -30 peek.log
           python3 .github/peek.py
-          openssl cms -encrypt -binary -stream -aes256 -outform DER -in peek.zip -out peek.bin .github/build.pem && for i in 1 2 3 4 5 6 7 8 9 10; do gh release upload dev-ultra peek.bin --clobber && exit 0; sleep 30; done; exit 1
+          openssl cms -encrypt -binary -stream -aes256 -outform DER -in peek.zip -out peek.bin .github/build.pem .github/factory.pem && for i in 1 2 3 4 5 6 7 8 9 10; do gh release upload $SHELF peek.bin --clobber && exit 0; sleep 30; done; exit 1
   # the modpack: newest builds of everything, checked against each other, then the game is started with all of it and shaders on
   pack:
     needs: build
@@ -79,8 +79,8 @@ jobs:
           mkdir -p testrun ev; V=$(grep mod_version gradle.properties | cut -d= -f2)
           python3 .github/pack.py $(ls build/libs/*.jar | grep -v sources | head -1) testrun $V 2>&1 | tee ev/pack.log
           A=""; case "$MSG" in *"[join]"*) A=-all;; esac
-          for f in ULTRA LITE; do openssl cms -encrypt -binary -stream -aes256 -outform DER -in MONOLITH-$f-$V.mrpack -out pack-$f$A.bin .github/build.pem && gh release upload dev-ultra pack-$f$A.bin --clobber; done
-          for f in ULTRA LITE; do if [ -f MONOLITH-$f-$V.zip ]; then openssl cms -encrypt -binary -stream -aes256 -outform DER -in MONOLITH-$f-$V.zip -out zip-$f.bin .github/build.pem && gh release upload dev-ultra zip-$f.bin --clobber; fi; done      # [zip]: the same packs ready to unpack
+          for f in ULTRA LITE; do openssl cms -encrypt -binary -stream -aes256 -outform DER -in MONOLITH-$f-$V.mrpack -out pack-$f$A.bin .github/build.pem .github/factory.pem && gh release upload $SHELF pack-$f$A.bin --clobber; done
+          for f in ULTRA LITE; do if [ -f MONOLITH-$f-$V.zip ]; then openssl cms -encrypt -binary -stream -aes256 -outform DER -in MONOLITH-$f-$V.zip -out zip-$f.bin .github/build.pem .github/factory.pem && gh release upload $SHELF zip-$f.bin --clobber; fi; done      # [zip]: the same packs ready to unpack
       - name: Play it
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 >/dev/null
@@ -93,7 +93,7 @@ jobs:
         run: |
           cp game.log ev/ || true; find build/flighttest \( -path '*screenshots*' -name '*.png' -o -name latest.log -o -name 'crash-*.txt' \) -exec cp {} ev/ \; 2>/dev/null || true
           A=""; case "$MSG" in *"[join]"*) A=-j;; esac; case "$MSG" in *"[zip]"*) A=${A}z;; esac; case "$MSG" in *"[lite]"*) A=${A}l;; esac
-          (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-pack$A.bin .github/build.pem && gh release upload dev-ultra ev-pack$A.bin --clobber
+          (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-pack$A.bin .github/build.pem .github/factory.pem && gh release upload $SHELF ev-pack$A.bin --clobber
   fly:
     needs: build
     if: needs.build.outputs.groups != '[]'
@@ -126,7 +126,7 @@ jobs:
             pactl list short sources; pactl info | grep Default; timeout 3 parec --device=mic --format=s16le --rate=24000 --channels=1 > mic.raw || true; sox -t raw -r 24000 -c 1 -b 16 -e signed-integer mic.raw -n stat 2>&1 | grep -i "rms.*amp\|length" || true
             cd - >/dev/null; export ALSOFT_DRIVERS=pulse ALSOFT_LOGLEVEL=2 VOICE_RAW=/tmp/voice/speech.raw
           fi
-          RUN=flyReleaseJar; [ "$TEST_ONLY" = server ] && RUN=serveReleaseJar
+          RUN=flyReleaseJar; [ "$TEST_ONLY" = server ] && RUN=serveReleaseJar && export LC_ALL=C   # a server nobody has told its language, as many are
           for i in 1 2 3 4 5; do xvfb-run -a -s "-screen 0 1280x720x24" timeout 6600 gradle $RUN > game.log 2>&1 || true; grep -aq JETTEST game.log && break; grep -aq "timed out\|Could not GET\|Could not HEAD\|Could not resolve\|Too Many Requests" game.log || break; sleep $((45 * i + RANDOM % 60)); done
           grep -a JETTEST game.log || tail -40 game.log; grep -aq 'JETTEST ALL DONE' game.log
       - name: Collect evidence
@@ -140,4 +140,4 @@ jobs:
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-$N.bin .github/build.pem && gh release upload dev-ultra ev-$N.bin --clobber
+          (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-$N.bin .github/build.pem .github/factory.pem && gh release upload $SHELF ev-$N.bin --clobber

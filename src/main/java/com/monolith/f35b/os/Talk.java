@@ -61,6 +61,11 @@ public final class Talk {
         if (!com.monolith.f35b.war.Conf.main.translate_game_chat || text.length() > 256) return; String from = lang(text); if (from.isEmpty()) return; if (s.getPlayerList().getPlayers().stream().noneMatch(p -> p != by && !tongue(p).equals(from) && OsServer.translates(p))) return;
         later(s, text, from, r -> { for (ServerPlayer p : List.copyOf(s.getPlayerList().getPlayers())) if (p != by && !tongue(p).equals(from) && OsServer.translates(p)) p.sendSystemMessage(Component.literal("  ↳ " + r).withStyle(ChatFormatting.GRAY)); });
     }
+    /** A line from outside for the ordinary chat: who reads its language gets it at once, the others a moment later together with what it means. */
+    static void strange(MinecraftServer s, Component line, String text) {
+        String from = lang(text); List<ServerPlayer> slow = new java.util.ArrayList<>(); s.sendSystemMessage(line); for (ServerPlayer p : List.copyOf(s.getPlayerList().getPlayers())) if (from.isEmpty() || tongue(p).equals(from) || !OsServer.translates(p) || !com.monolith.f35b.war.Conf.main.translate_game_chat) p.sendSystemMessage(line); else slow.add(p);
+        if (!slow.isEmpty()) WORK.execute(() -> { String r = turn(text, from); s.execute(() -> { for (ServerPlayer p : slow) if (!p.hasDisconnected()) { p.sendSystemMessage(line); if (r != null && !r.equalsIgnoreCase(text)) p.sendSystemMessage(Component.literal("  ↳ " + r).withStyle(ChatFormatting.GRAY)); } }); });
+    }
     /** Puts beside every one of these words of a letter what they are in the other language. */
     static void both(MinecraftServer s, CompoundTag t, Runnable then, String... keys) { for (String k : keys) { String v = t.getStringOr(k, ""), from = lang(v); if (from.isEmpty()) continue; t.putString("lang", from); later(s, v, from, r -> { t.putString(k + "_t", r); then.run(); }); } }
     private Talk() { }

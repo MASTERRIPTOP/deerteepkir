@@ -105,14 +105,14 @@ o = write("MONOLITH-ULTRA-%s.mrpack" % VER, "MONOLITH ULTRA", True); l = write("
 # ---- the same packs as plain zips, for launchers that take no .mrpack: unpacked into the game's folder they are ready to play.
 # A pack only points at other people's files. A zip carries copies of them, so only what its licence lets be passed on goes in;
 # everything else gets a link in a page inside the zip, and a mod that needs one of those stays out with it.
-FREE = set("mit apache-2.0 lgpl-2.1 lgpl-2.1-only lgpl-2.1-or-later lgpl-3.0 lgpl-3.0-only lgpl-3.0-or-later gpl-2.0 gpl-2.0-only gpl-2.0-or-later gpl-3.0 gpl-3.0-only gpl-3.0-or-later mpl-2.0 cc0-1.0 unlicense bsd-2-clause bsd-3-clause isc zlib 0bsd polyform-shield-1.0.0".split())
+FREE = set("mit apache-2.0 lgpl-2.1 lgpl-2.1-only lgpl-2.1-or-later lgpl-3.0 lgpl-3.0-only lgpl-3.0-or-later gpl-2.0 gpl-2.0-only gpl-2.0-or-later gpl-3.0 gpl-3.0-only gpl-3.0-or-later mpl-2.0 cc0-1.0 unlicense bsd-2-clause bsd-3-clause isc zlib 0bsd polyform-shield-1.0.0 licenseref-polyform-shield-1.0.0 licenseref-polyform-shield-1.0".split())      # PolyForm Shield lets copies be passed on, with the address of its terms
 NOTE = {"xaeros-minimap": "мини-карта", "xaeros-world-map": "карта мира", "jade": "подсказка, на что смотришь", "entityculling": "не рисует то, чего не видно: выше FPS", "3dskinlayers": "объёмный второй слой скина",
         "not-enough-animations": "анимации рук со стороны", "complementary-unbound": "шейдер, главный в сборке", "complementary-reimagined": "шейдер", "bsl-shaders": "шейдер", "photon-shader": "шейдер", "makeup-ultra-fast-shaders": "лёгкий шейдер",
         "sound-physics-remastered": "эхо и глухой звук за стеной", "presence-footsteps": "звук шагов", "lambdynamiclights": "свет от факела в руке", "fallingleaves": "падающие листья", "visuality": "мелкие эффекты", "particle-rain": "дождь и снег частицами",
         "ambientsounds": "звуки природы", "jei": "рецепты", "mouse-tweaks": "удобная мышь в инвентаре", "appleskin": "сытость еды", "modmenu": "список модов", "dynamic-fps": "бережёт заряд, когда игра свёрнута"}
 def about(pid):
     p = get("https://api.modrinth.com/v2/project/%s" % pid) or {}; l = p.get("license") or {}
-    return {"title": p.get("title") or pid, "slug": p.get("slug") or pid, "lic": l.get("id") or "?", "name": l.get("name") or l.get("id") or "?", "url": l.get("url") or "", "src": p.get("source_url") or "", "kind": p.get("project_type") or "mod"}
+    return {"title": p.get("title") or pid, "slug": p.get("slug") or pid, "lic": l.get("id") or "?", "name": l.get("name") or l.get("id") or "?", "url": l.get("url") or ("https://polyformproject.org/licenses/shield/1.0.0" if "polyform-shield" in (l.get("id") or "").lower() else ""), "src": p.get("source_url") or "", "kind": p.get("project_type") or "mod"}
 def plain(name, title, on, o):
     paths = {f["path"] for f in subset(on)}
     pool = [m for m in mods if "mods/" + m.f["filename"] in paths]; keep = [m for m in pool if m.free]
