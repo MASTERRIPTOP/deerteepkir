@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Ставит на сайт MONOLITH новые страницы «Что в моде» и «Лор» и ссылки на них. Запускать на VPS с сайтом.
+# Ставит на сайт MONOLITH новые страницы «Что в моде» и «Лор», ссылки на них и новый первый экран главной. Запускать на VPS с сайтом.
 #     bash sait.sh           поставить (сначала копия, при любой ошибке всё вернётся)
 #     bash sait.sh --undo    вернуть как было
 # Бота, базу, новости, пароли и настройки не трогает.
 set -euo pipefail
 export LC_ALL=C.UTF-8
-W=${SITE_DIR:-/var/www/monolith-arsenal}; KEEP=${SITE_KEEP:-/root/monolith-v35-backup}; SUM=faca096c0c13b6e2d38bb6eb6b74a193d47bf0380b42aab608657fa0fd7e5f56
-SRC=${SITE_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/e7b18d2cfc765e049fdfc553260dba1c5cf860fe/site.tgz}
+W=${SITE_DIR:-/var/www/monolith-arsenal}; KEEP=${SITE_KEEP:-/root/monolith-v35-backup}; SUM=58af33ef1103d9100b6aef392e8c4548e3ea0e7f361b310f4728d8b987864006
+SRC=${SITE_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/20646d4d7ccb51cb98e7591e330f7e735f42d5e5/site.tgz}
 say(){ printf '\n\033[1;31m☢\033[0m %s\n' "$*"; }
 die(){ printf '\nСТОП: %s\n' "$*"; exit 1; }
 [ "$(id -u)" = 0 ] || die "нужен root"
