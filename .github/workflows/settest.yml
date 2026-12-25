@@ -18,6 +18,7 @@ jobs:
       - name: Tools
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 python3-pexpect imagemagick openjdk-21-jre-headless >/dev/null
+          sudo update-alternatives --set java "$(update-alternatives --list java | grep -- -21- | head -1)"; /usr/bin/java -version 2>&1 | head -1
           cd mod; cat >> build.gradle <<'G'
           tasks.register('playThere', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
               runDir = layout.buildDirectory.dir('playthere')
