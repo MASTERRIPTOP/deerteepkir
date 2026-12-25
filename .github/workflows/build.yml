@@ -19,7 +19,7 @@ jobs:
           python3 - <<'P' >> $GITHUB_OUTPUT
           import os, json
           full = ["tank,heli,truck", "ifv,raskol,rig", "drone", "uav", "garrison", "mi24", "td,cent", "pvo", "verdict", "jets", "f35", "phys", "civil,reb", "lun,pickup", "convoy", "fleet", "arty", "crew", "bjets1", "bjets2", "bheavy", "bheli", "bland", "bnavy"]
-          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu"]
+          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu", "os"]
           msg = os.environ["MSG"]
           tags = [t for g in full + extra for t in g.split(",") if "[%s]" % t in msg]
           if "[bonus]" in msg: tags += [g for g in full if g[0] == "b"]

@@ -1,0 +1,9 @@
+# written by tools/gen_os_audio.py
+radio monolith 101.7 Монолит FM|Monolith FM
+- Ночной дозор|Night watch night_watch.ogg 89772
+- Колонна|The column the_column.ogg 79342
+- Радарный пост|Radar room radar_room.ogg 87361
+radio buzzer 92.4 Жужжалка 4625|The Buzzer 4625
+- УВБ-76|UVB-76 buzzer.ogg 60000
+tv monolith_tv 101.7 МОНОЛИТ ТВ|MONOLITH TV
+- Техника МОНОЛИТ|The machines monolith.avi 44333

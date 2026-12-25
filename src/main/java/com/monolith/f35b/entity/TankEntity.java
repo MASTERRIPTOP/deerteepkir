@@ -233,7 +233,7 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
         if (Jam.on(this)) { in.aim = null; return; }
         V3 o = TankModel.onTurret(st, new V3(spec().turretX, spec().gunY, spec().gunZ));
         Vec3 eye = new Vec3(o.x, o.y + 0.7, o.z);
-        if (tickCount % 10 == 0) prey = s.prey(sl, this, eye);
+        if (tickCount % 10 == 0) prey = s.prey(sl, this, eye, prey);
         if (tickCount % 600 == 0) resupply();
         if (prey == null || !prey.isAlive()) { in.aim = null; return; }
         boolean armour = prey instanceof MonolithVehicle && !(prey instanceof DroneEntity);

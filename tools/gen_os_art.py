@@ -1,0 +1,80 @@
+"""Icons, wallpapers and the pocket computer's picture for the MONOLITH OS; "tv" as argument also films the clip of the television station from screenshots."""
+import os,sys,math,glob,subprocess,numpy as np
+from PIL import Image,ImageDraw,ImageFont,ImageFilter
+RS=os.path.join(os.path.dirname(os.path.abspath(__file__)),"../src/main/resources/assets/monolith_f35b/"); K=8; S=48
+FB=[p for p in glob.glob("/usr/share/fonts/**/DejaVuSans-Bold.ttf",recursive=True)][0]
+def grad(w,h,a,b): t=np.linspace(0,1,h)[:,None,None]; return Image.fromarray(np.uint8(np.broadcast_to(np.array(a)*(1-t)+np.array(b)*t,(h,w,3)))).convert("RGBA")
+class Pen:
+    def __init__(s,a,b):
+        s.im=grad(S*K,S*K,a,b); s.d=ImageDraw.Draw(s.im); m=Image.new("L",(S*K,S*K),0); ImageDraw.Draw(m).rounded_rectangle((K,K,S*K-K-1,S*K-K-1),10*K,fill=255); s.m=m
+        g=Image.new("L",s.im.size,0); ImageDraw.Draw(g).rounded_rectangle((2*K,2*K,S*K-2*K,S*K*.46),9*K,fill=26); s.im.paste((255,255,255,255),(0,0),g)
+    def q(s,p): return [v*K for v in p]
+    def box(s,x0,y0,x1,y1,c,r=0): s.d.rounded_rectangle(s.q((x0,y0,x1,y1)),r*K,fill=c)
+    def oval(s,x,y,r,c,w=0): s.d.ellipse(s.q((x-r,y-r,x+r,y+r)),fill=None if w else c,outline=c if w else None,width=int(w*K))
+    def poly(s,p,c): s.d.polygon([(x*K,y*K) for x,y in p],fill=c)
+    def line(s,p,c,w): s.d.line([(x*K,y*K) for x,y in p],fill=c,width=int(w*K),joint="curve"); [s.oval(x,y,w/2,c) for x,y in p]
+    def arc(s,x,y,r,a,b,c,w): s.d.arc(s.q((x-r,y-r,x+r,y+r)),a,b,fill=c,width=int(w*K))
+    def word(s,t,x,y,h,c): s.d.text((x*K,y*K),t,font=ImageFont.truetype(FB,int(h*K)),fill=c,anchor="mm")
+    def save(s,n):
+        s.im.putalpha(s.m); p=RS+"textures/os/icon/"; os.makedirs(p,exist_ok=True); s.im.resize((S,S),Image.LANCZOS).save(p+n+".png")
+W=(246,250,248); D=(24,34,38)
+def icons():
+    p=Pen((96,190,120),(38,120,86)); p.poly([(9,14),(19,10),(29,14),(39,10),(39,34),(29,38),(19,34),(9,38)],(214,236,200)); p.poly([(19,10),(29,14),(29,38),(19,34)],(180,214,168)); p.line([(12,31),(20,25),(27,29),(35,18)],(240,150,50),1.8); p.oval(33,16,5,(220,60,50)); p.poly([(28.6,18.4),(37.4,18.4),(33,27)],(220,60,50)); p.oval(33,16,1.9,W); p.save("map")
+    p=Pen((86,170,250),(34,96,210)); p.box(9,11,39,31,W,6); p.poly([(15,29),(15,39),(25,30)],W); [p.oval(17+i*7,21,2.1,(40,110,220)) for i in range(3)]; p.save("chat")
+    p=Pen((250,176,70),(222,96,36)); p.box(9,18,39,38,W,4); p.line([(14,18),(33,8)],W,2); p.oval(18,28,6,(222,96,36)); p.oval(18,28,2.4,W); p.box(28,22,36,25,(222,96,36),1); [p.oval(29.5+i*5,32,1.7,(222,96,36)) for i in range(2)]; p.save("radio")
+    p=Pen((90,96,120),(36,38,58)); p.box(7,11,41,33,W,3); p.box(10,14,38,30,(30,36,60),1.5); p.poly([(20,17),(20,27),(29,22)],(250,176,70)); p.box(17,36,31,38,W,1); p.save("tv")
+    p=Pen((236,96,150),(160,40,120)); p.line([(19,33),(19,13),(34,10),(34,29)],W,3); p.oval(15.6,33,4.6,W); p.oval(30.6,29.6,4.6,W); p.save("media")
+    p=Pen((200,206,212),(122,130,140)); p.box(8,15,40,37,D,4); p.box(17,11,31,17,D,2); p.oval(24,26,8.4,W); p.oval(24,26,6.2,(50,80,130)); p.oval(24,26,3,(20,30,60)); p.oval(21.6,23.6,1.5,(200,226,250)); p.oval(36,19,1.4,(250,90,70)); p.save("photo")
+    p=Pen((100,116,130),(44,54,64)); p.poly([(10,14),(33,20),(30,31),(7,25)],W); p.oval(12.6,21,3,(230,70,60)); p.line([(33,25),(40,25)],W,3); p.line([(40,14),(40,38)],W,3); p.save("cams")
+    p=Pen((150,170,90),(78,100,44)); p.box(8,27,40,36,W,4.5); [p.oval(13+i*5.5,31.5,2.2,(78,100,44)) for i in range(5)]; p.box(12,20,34,27,W,2); p.box(17,14,29,21,W,2.5); p.box(28,16,43,18.4,W,1); p.save("fleet")
+    p=Pen((240,204,96),(200,140,34)); p.box(10,9,38,39,W,2.5); p.box(10,9,15,39,(200,140,34),2); [p.box(19,14+i*6,34-(i%2)*5,16.6+i*6,(150,110,40),1) for i in range(4)]; p.save("catalog")
+    p=Pen((240,110,96),(186,44,44)); p.box(8,11,40,37,W,2); p.box(11,14,37,19,(186,44,44),1); p.box(11,22,22,34,(220,150,140),1); [p.box(25,22+i*4.4,37,24.2+i*4.4,(150,90,88),.8) for i in range(3)]; p.save("news")
+    p=Pen((120,200,250),(52,130,220)); p.oval(18,18,7.5,(255,214,80)); [p.line([(18+10*math.cos(a),18+10*math.sin(a)),(18+12.6*math.cos(a),18+12.6*math.sin(a))],(255,214,80),1.7) for a in [i*math.pi/4 for i in range(8)]]; [p.oval(x,y,r,W) for x,y,r in ((20,31,6.4),(28,27,8),(35,31,6))]; p.box(18,30,37,37.2,W,3.6); p.save("weather")
+    p=Pen((255,226,120),(240,180,50)); p.box(12,9,36,39,W,2); [p.box(16,15+i*5.4,32-(i==3)*7,16.8+i*5.4,(170,150,110),.6) for i in range(4)]; p.line([(28,36),(39,21)],(220,80,60),3.4); p.save("notes")
+    p=Pen((90,104,112),(40,48,54)); p.box(11,8,37,40,W,3); p.box(14,11,34,18,(110,190,150),1); [p.box(14+i*7.2,21+j*6,19.6+i*7.2,25+j*6,(240,150,60) if i==2 else (120,130,136),1) for i in range(3) for j in range(3)]; p.save("calc")
+    p=Pen((130,140,152),(70,78,90)); [p.box(9+i*10.4,9+j*10.4,18+i*10.4,18+j*10.4,W if (i+j)%2 else (206,214,220),1.4) for i in range(3) for j in range(3)]; p.oval(24,24,5,(30,34,38)); [p.line([(24+4*math.cos(a),24+4*math.sin(a)),(24+7*math.cos(a),24+7*math.sin(a))],(30,34,38),1.6) for a in [i*math.pi/4 for i in range(8)]]; p.oval(22.4,22.4,1.4,W); p.word("1",13.5,13.6,8,(40,90,220)); p.word("2",34.3,34.4,8,(40,150,70)); p.save("mines")
+    p=Pen((70,190,130),(24,110,90)); p.line([(12,34),(12,24),(23,24),(23,14),(35,14),(35,26)],(220,250,130),5.4); p.oval(35,27.5,4,(220,250,130)); p.oval(33.8,28.6,.9,D); p.oval(36.4,28.6,.9,D); p.oval(26,35,3.2,(240,80,70)); p.save("snake")
+    p=Pen((240,180,110),(226,110,70)); p.box(9,9,39,39,(120,96,84),3); [p.box(11+i*13.4,11+j*13.4,23.4+i*13.4,23.4+j*13.4,c,2) for i,j,c in ((0,0,(240,228,214)),(1,0,(242,177,121)),(0,1,(246,124,95)),(1,1,(237,204,97)))]; [p.word(t,x,y,9,c) for t,x,y,c in (("2",17.2,17,(110,96,86)),("8",30.8,17,W),("32",17.2,30.6,W),("64",30.8,30.6,W))]; p.save("twos")
+    p=Pen((44,54,50),(14,20,20)); p.line([(11,15),(19,22.5),(11,30)],(110,240,160),3); p.box(22,29,36,32,(110,240,160),1); p.save("term")
+    p=Pen((150,160,170),(84,92,104)); [p.poly([(24+a*math.cos(t-w),24+a*math.sin(t-w)),(24+15*math.cos(t-w*.62),24+15*math.sin(t-w*.62)),(24+15*math.cos(t+w*.62),24+15*math.sin(t+w*.62)),(24+a*math.cos(t+w),24+a*math.sin(t+w))],W) for a,w in ((8,.42),) for t in [i*math.pi/4 for i in range(8)]]; p.oval(24,24,10.6,W); p.oval(24,24,5,(96,104,116)); p.save("settings")
+def logo(d,x,y,h,c):
+    """A slab with a cut corner and a slit of light: the monolith."""
+    w=h*.42; d.polygon([(x-w/2,y-h/2+h*.12),(x+w*.12,y-h/2),(x+w/2,y-h/2+h*.10),(x+w/2,y+h/2),(x-w/2,y+h/2)],fill=c); d.rectangle((x-w*.10,y-h*.24,x-w*.02,y+h*.40),fill=(110,250,170))
+def walls():
+    p=RS+"textures/os/wall/"; os.makedirs(p,exist_ok=True); w,h=640,360; yy,xx=np.mgrid[:h,:w]; r=np.random.default_rng(5)
+    # height lines
+    from scipy.ndimage import gaussian_filter
+    n=gaussian_filter(r.normal(size=(h,w)),34); n=(n-n.min())/(n.max()-n.min())*14; q=np.abs(n-np.round(n)); g=np.abs(np.gradient(n)[0])+np.abs(np.gradient(n)[1])+1e-6; l=np.clip(1.3-q/g,0,1); big=(np.round(n)%4==0); v=1-.45*np.hypot((xx-w/2)/w,(yy-h/2)/h)*1.3
+    a=np.stack([14+n*1.2,30+n*2.4,30+n*1.9],-1)*v[...,None]; a+=l[...,None]*np.where(big[...,None],(40,120,86),(18,58,46)); im=Image.fromarray(np.uint8(np.clip(a,0,255))); im.save(p+"plain.png"); k=im.resize((w*2,h*2)); X=int(w*2*.80); d=ImageDraw.Draw(k,"RGBA"); gl=Image.new("RGB",k.size,(0,0,0)); logo(ImageDraw.Draw(gl),X,h*.86,210,(20,90,60)); k=Image.fromarray(np.uint8(np.clip(np.asarray(k,float)+np.asarray(gl.filter(ImageFilter.GaussianBlur(40)),float)*1.5,0,255))); d=ImageDraw.Draw(k); logo(d,X,h*.86,190,(12,18,20)); d.text((X,h*1.28),"М О Н О Л И Т",font=ImageFont.truetype(FB,28),fill=(214,232,222),anchor="mm"); k.resize((w,h),Image.LANCZOS).save(p+"lines.png")
+    for n,f,b in (("night","/tmp/w7/army/ev/base_10_night.png",(0,.12,1,1)),("depot","/tmp/w7/army/ev/base_9_trench.png",(0,.0,1,1)),("ship","/tmp/w2/bnavy/ev/karakurt_1.png",(.02,.10,.70,.72))):
+        if os.path.exists(f): i=Image.open(f).convert("RGB"); W_,H_=i.size; i=i.crop((int(b[0]*W_),int(b[1]*H_),int(b[2]*W_),int(b[3]*H_))); s=max(w/i.width,h/i.height); i=i.resize((math.ceil(i.width*s),math.ceil(i.height*s)),Image.LANCZOS); x=(i.width-w)//2; y=(i.height-h)//2; i=i.crop((x,y,x+w,y+h)); np.asarray(i); Image.fromarray(np.uint8(np.asarray(i)*.82)).quantize(200,dither=Image.FLOYDSTEINBERG).convert("RGB").save(p+n+".png",optimize=False)
+def pda():
+    a=np.zeros((32,32,4),np.uint8); 
+    def b(x0,y0,x1,y1,c): a[y0:y1,x0:x1]=(*c,255)
+    b(5,3,27,30,(34,40,34)); b(6,2,26,31,(74,86,58)); b(6,2,26,3,(112,126,86)); b(6,30,26,31,(44,52,36)); b(5,4,6,29,(96,108,74)); b(26,4,27,29,(48,56,40)); b(8,5,24,21,(18,22,22)); b(9,6,23,20,(20,58,46)); b(9,6,23,8,(40,130,96))
+    for i,c in enumerate(((240,170,60),(90,210,140),(90,160,250),(230,90,80),(180,120,240),(240,230,200))): x=10+i%3*4; y=10+i//3*5; b(x,y,x+3,y+3,c)
+    b(9,23,13,26,(120,130,96)); b(15,23,17,25,(230,80,60)); b(14,25,18,27,(52,60,44)); b(19,23,23,26,(120,130,96)); b(22,0,24,3,(30,34,30)); b(9,28,23,29,(56,64,46)); Image.fromarray(a).save(RS+"textures/item/pda.png")
+    os.makedirs(RS+"models/item",exist_ok=True); open(RS+"models/item/pda.json","w").write('{"parent":"minecraft:item/generated","textures":{"layer0":"monolith_f35b:item/pda"}}\n'); open(RS+"items/pda.json","w").write('{"model":{"type":"minecraft:model","model":"monolith_f35b:item/pda"}}\n')
+    open(RS+"../../data/monolith_f35b/recipe/pda.json","w").write('{"type":"minecraft:crafting_shaped","category":"equipment","pattern":["igi","ibi","iri"],"key":{"i":"minecraft:iron_ingot","g":"minecraft:glass_pane","b":"monolith_f35b:part_board","r":"minecraft:redstone"},"result":{"id":"monolith_f35b:pda","count":1}}\n')
+def tv():
+    import cv2
+    w,h,fps=480,270,12; T="/tmp/tvf"; os.makedirs(T,exist_ok=True); [os.remove(x) for x in glob.glob(T+"/*")]
+    L=[("w7/army/ev/base_1.png","База МОНОЛИТ",(0,.12,1,1)),("w5/nato/ev/c17_1_front.png","C-17 Globemaster III",(.18,.06,.72,.66)),("w5/oil/ev/oil_4_refinery.png","Нефтезавод",(.12,.05,.90,.86)),("w7/army/ev/base_4_bunker.png","Бункер",(0,.1,1,1)),("w2/bnavy/ev/karakurt_1.png","Корвет «Каракурт»",(.02,.04,.70,.72)),("w5/oil/ev/oil_3_pump1.png","Нефтяная качалка",(.18,.05,.86,.82)),("w7/army/ev/base_9_trench.png","Окоп",(0,.1,1,1)),("w5/iskander/ev/isk_1.png","«Искандер»",(.34,.22,.86,.74)),("w7/army/ev/base_10_night.png","Ночь на базе",(0,.12,1,1))]
+    n=0
+    def put(a): nonlocal_[0]+=1; cv2.imwrite(T+"/%05d.jpg"%nonlocal_[0],a[...,::-1],[1,82])
+    nonlocal_=[0]; card=Image.new("RGB",(w*2,h*2),(10,20,20)); d=ImageDraw.Draw(card); logo(d,w,h*.8,240,(26,36,38)); d.text((w,h*1.5),"МОНОЛИТ ТВ",font=ImageFont.truetype(FB,64),fill=(226,240,232),anchor="mm"); card=np.asarray(card.resize((w,h),Image.LANCZOS))
+    for i in range(fps*3): put(np.uint8(card*min(1,i/8.)))
+    old=card
+    for k,(f,t,b) in enumerate(L):
+        if not os.path.exists("/tmp/"+f): print("missing",f); continue
+        i=Image.open("/tmp/"+f).convert("RGB"); W_,H_=i.size; i=np.asarray(i.crop((int(b[0]*W_),int(b[1]*H_),int(b[2]*W_),int(b[3]*H_)))); s=max(w/i.shape[1],h/i.shape[0])*1.02; c=Image.new("RGBA",(w,h)); d=ImageDraw.Draw(c); ft=ImageFont.truetype(FB,18); tw=d.textlength(t,font=ft); d.rectangle((0,h-46,tw+34,h-16),fill=(12,22,22,220)); d.rectangle((0,h-46,5,h-16),fill=(110,250,170,255)); d.text((18,h-31),t,font=ft,fill=(240,246,242,255),anchor="lm"); c=np.asarray(c,float); al=c[...,3:]/255
+        N=int(fps*4.6)
+        for q in range(N):
+            z=s*(1+.16*(q/N if k%2==0 else 1-q/N)); cx,cy=i.shape[1]*(.5+.03*math.sin(k)*(q/N-.5)),i.shape[0]*.5; M=np.float32([[z,0,w/2-cx*z],[0,z,h/2-cy*z]]); a=cv2.warpAffine(i,M,(w,h),flags=cv2.INTER_LINEAR,borderMode=cv2.BORDER_REPLICATE); u=min(1,q/6.); a=a*(1-al*u)+c[...,:3]*al*u
+            if q<8: a=a*(q/8.)+old*(1-q/8.)
+            a=np.uint8(np.clip(a,0,255)); put(a)
+        old=a
+    s=nonlocal_[0]/fps; os.makedirs(RS+"os/tv",exist_ok=True)
+    subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate",str(fps),"-i",T+"/%05d.jpg","-ss","16","-i",RS+"os/radio/radar_room.ogg","-t",str(s),"-c:v","mjpeg","-q:v","6","-pix_fmt","yuvj420p","-c:a","libmp3lame","-b:a","96k","-ar","44100","-af","afade=t=out:st=%f:d=1.5"%(s-1.6),RS+"os/tv/monolith.avi"],check=True); print(s,os.path.getsize(RS+"os/tv/monolith.avi"))
+icons(); walls(); pda()
+if "tv" in sys.argv: tv()

@@ -395,7 +395,8 @@ public class MonolithF35B implements ModInitializer {
 
     // ------------------------------------------------------------------ sounds
     /** Outside loops carry 160 blocks; cockpit and contact sounds stay close. */
-    public static final SoundEvent SND_FACTORY = sound("factory_weld", 24), SND_FACTORY_DONE = sound("factory_done", 32), SND_AIRRAID = sound("air_siren", 220);
+    public static final SoundEvent SND_FACTORY = sound("factory_weld", 24), SND_FACTORY_DONE = sound("factory_done", 32), SND_AIRRAID = sound("air_siren", 220),
+            SND_OS_STREAM = sound("os_stream", 36), SND_OS_NOTE = sound("os_note", 16), SND_OS_OPEN = sound("os_open", 12), SND_OS_SHUTTER = sound("os_shutter", 16);
     public static final SoundEvent SND_ENGINE = sound("f35b_engine", 160), SND_SU57_ENGINE = sound("su57_engine", 160),
             SND_IDLE = sound("jet_idle", 64), SND_AB = sound("f35b_afterburner", 160),
             SND_FAN = sound("f35b_liftfan", 128), SND_COCKPIT = sound("jet_cockpit", 16),
@@ -435,7 +436,7 @@ public class MonolithF35B implements ModInitializer {
         Jam.init();
         com.monolith.f35b.entity.RopeEntity.init();
         com.monolith.f35b.suit.Gears.init();
-        com.monolith.f35b.block.Army.init();
+        com.monolith.f35b.block.Army.init(); com.monolith.f35b.os.OsBlocks.init();
         com.monolith.f35b.oil.Oil.init();
         com.monolith.f35b.entity.Workshop.load();
         com.monolith.f35b.physics.Hull.load();
@@ -458,7 +459,7 @@ public class MonolithF35B implements ModInitializer {
         });
         tab("arsenal_navy", "itemGroup.monolith_f35b.navy", () -> SHIP_ITEMS.get("karakurt"), () -> { var l = new java.util.ArrayList<>(SHIP_ITEMS.values()); l.add(LUN_ITEM); return l; });
         tab("arsenal_armor", "itemGroup.monolith_f35b.armor", () -> com.monolith.f35b.suit.Gear.SARCOPHAGUS.item, com.monolith.f35b.suit.Gears::items);
-        tab("arsenal_blocks", "itemGroup.monolith_f35b.blocks", () -> com.monolith.f35b.block.Army.ITEMS.get("sandbags"), com.monolith.f35b.block.Army::all);
+        tab("arsenal_blocks", "itemGroup.monolith_f35b.blocks", () -> com.monolith.f35b.block.Army.ITEMS.get("sandbags"), () -> { var l = new java.util.ArrayList<>(com.monolith.f35b.block.Army.all()); l.add(0, com.monolith.f35b.os.OsBlocks.PDA); return l; });
         tab("arsenal_support", "itemGroup.monolith_f35b.support", () -> ANGEL_ITEM, () -> {
             var l = new java.util.ArrayList<>(java.util.List.of(FACTORY_ITEM));
             l.addAll(PARTS); l.addAll(com.monolith.f35b.oil.Oil.all()); l.addAll(java.util.List.of(ANGEL_ITEM, V9_ITEM, SHAKAL_ITEM, SHERSHEN_ITEM));

@@ -505,7 +505,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         V3 pivot = Pickup.onGun(spec, st, vis[AZ], 0, 0, spec.hingeY, spec.hingeZ), want = null;
         double speed = ShellEntity.SPEED[kind()], drop = ShellEntity.DROP[kind()];
         if (who instanceof Player) { if (aimed != null) want = new V3(aimed.x, aimed.y, aimed.z); } else if (who instanceof SoldierEntity s) {
-            if (tickCount % 6 == 0) prey = s.prey(sl, this, new Vec3(pivot.x, pivot.y + 0.4, pivot.z));
+            if (tickCount % 6 == 0) prey = s.prey(sl, this, new Vec3(pivot.x, pivot.y + 0.4, pivot.z), prey);
             if (prey != null && (!prey.isAlive() || prey.isRemoved())) prey = null;
             if (prey != null) {
                 Vec3 v = prey.getDeltaMovement(), c = prey.position().add(0, prey.getBbHeight() * 0.55, 0);

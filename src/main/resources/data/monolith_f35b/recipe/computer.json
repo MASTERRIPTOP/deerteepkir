@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"building","pattern":["igi","ibi","rkr"],"key":{"i":"minecraft:iron_ingot","g":"minecraft:glass_pane","b":"monolith_f35b:part_board","r":"minecraft:redstone","k":"minecraft:stone_button"},"result":{"id":"monolith_f35b:computer","count":1}}

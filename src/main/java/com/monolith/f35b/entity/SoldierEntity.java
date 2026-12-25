@@ -1,6 +1,7 @@
 package com.monolith.f35b.entity;
 
 import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.suit.Hide;
 import com.monolith.f35b.suit.Look;
 import com.monolith.f35b.item.EwItem;
 import com.monolith.f35b.physics.V3;
@@ -190,7 +191,7 @@ public class SoldierEntity extends PathfinderMob {
         super.tick();
         if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
         if (!equipped) equip(); else if ((tickCount + getId()) % 60 == 0) { Look l = colours(sl); if (!l.equals(getAttached(Look.TYPE)) || !kit.equals(cut)) dress(l); }
-        if (getVehicle() instanceof MonolithVehicle && !getVehicle().hasAttached(com.monolith.f35b.suit.Livery.TYPE) && getAttached(Look.TYPE) instanceof Look l) { Look f = l.flag().isEmpty() ? l.flag(l.army()) : l; Entity b = home == null ? null : sl.getEntity(home); com.monolith.f35b.suit.Livery.mark(getVehicle(), f, b == null ? null : b.getAttached(Look.BANNER)); }
+        if (getVehicle() instanceof MonolithVehicle && !(getVehicle().getAttached(com.monolith.f35b.suit.Livery.TYPE) instanceof com.monolith.f35b.suit.Livery y && !y.flag().isEmpty()) && getAttached(Look.TYPE) instanceof Look l) { Look f = l.flag().isEmpty() ? l.flag(l.army()) : l; Entity b = home == null ? null : sl.getEntity(home); com.monolith.f35b.suit.Livery.mark(getVehicle(), f, b == null ? null : b.getAttached(Look.BANNER)); }
         if (getVehicle() instanceof MonolithVehicle) { enemy = null; return; }     // the vehicle does the shooting
         if (cooldown > 0) cooldown--;
         Entity h = home == null ? null : sl.getEntity(home);
@@ -276,7 +277,7 @@ public class SoldierEntity extends PathfinderMob {
         Vec3 eye = getEyePosition();
         if (grudge != null && Posts.sees(sl, this, eye, middle(grudge))) { enemy = grudge; return; }
         List<Entity> near = new ArrayList<>(sl.getEntities(this, getBoundingBox().inflate(r, 40, r), e -> e.isAlive() && e.distanceToSqr(this) < r * r && !safe(e)
-                && !(e.getVehicle() instanceof MonolithVehicle) && (e instanceof LivingEntity || e instanceof DroneEntity d && d.flying() && role != JAMMER) && Sides.hostile(side, e)));
+                && !(e.getVehicle() instanceof MonolithVehicle) && (e instanceof LivingEntity || e instanceof DroneEntity d && d.flying() && role != JAMMER) && Sides.hostile(side, e) && (!(e instanceof DroneEntity) || e == enemy || e.distanceTo(this) < r * Hide.seen(e))));
         near.sort(Comparator.comparingDouble(e -> e.distanceToSqr(this)));
         Entity was = enemy;
         enemy = null;
@@ -292,7 +293,7 @@ public class SoldierEntity extends PathfinderMob {
         for (Entity e : sl.getEntities(this, getBoundingBox().inflate(r), e -> e.isAlive() && (e instanceof MonolithVehicle) && Sides.hostile(side, e))) {
             boolean fits = role == TANK_HUNTER ? Sides.armour(e) && e.distanceToSqr(this) > 100 : role == AIR_DEFENCE ? Sides.air(e) : e instanceof DroneEntity d && d.flying() && !d.dud;
             double d = e.distanceToSqr(this);
-            if (fits && d < bd && Posts.sees(sl, this, eye, middle(e))) { best = e; bd = d; }
+            if (fits && d < bd && (e == big || d < r * r * Hide.seen(e) * Hide.seen(e)) && Posts.sees(sl, this, eye, middle(e))) { best = e; bd = d; }
         }
         if (best != big) locked = 0;
         big = best;
@@ -393,13 +394,13 @@ public class SoldierEntity extends PathfinderMob {
         return super.hurtServer(level, source, amount);
     }
 
-    /** What the crew of a tank should fire at: the worst threat it can see. */
-    Entity prey(ServerLevel sl, Entity vehicle, Vec3 eye) {
+    /** What the crew of a tank should fire at: the worst threat it can see. One that is painted like the country must come closer; one they have found already they do not lose again. */
+    Entity prey(ServerLevel sl, Entity vehicle, Vec3 eye, Entity had) {
         Entity best = null; double bd = 1e9;
         for (Entity e : sl.getEntities(vehicle, vehicle.getBoundingBox().inflate(130, 60, 130), e -> e.isAlive() && e != this && !safe(e) && Sides.hostile(side, e)
                 && (e instanceof MonolithVehicle || e instanceof LivingEntity && !(e.getVehicle() instanceof MonolithVehicle)))) {
             double d = e.distanceTo(vehicle) * (Sides.armour(e) ? 0.35 : 1);
-            if (d < bd && d > 4 && Posts.sees(sl, vehicle, eye, middle(e))) { bd = d; best = e; }
+            if (d < bd && d > 4 && (e == had || !(e instanceof MonolithVehicle) || e.distanceTo(vehicle) < 130 * Hide.seen(e)) && Posts.sees(sl, vehicle, eye, middle(e))) { bd = d; best = e; }
         }
         return best;
     }

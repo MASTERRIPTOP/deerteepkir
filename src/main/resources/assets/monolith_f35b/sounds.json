@@ -358,5 +358,29 @@
     "sounds": [
       "monolith_f35b:air_siren"
     ]
+  },
+  "os_note": {
+    "sounds": [
+      "monolith_f35b:os_note"
+    ]
+  },
+  "os_open": {
+    "sounds": [
+      "monolith_f35b:os_open"
+    ]
+  },
+  "os_shutter": {
+    "sounds": [
+      "monolith_f35b:os_shutter"
+    ]
+  },
+  "os_stream": {
+    "sounds": [
+      {
+        "name": "monolith_f35b:os_stream",
+        "stream": true,
+        "attenuation_distance": 36
+      }
+    ]
   }
 }

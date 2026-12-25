@@ -131,6 +131,10 @@ public final class Army {
             case "facingwire" -> q -> new Wire(q, four);
             case "lamp" -> q -> new Lamp(q, four);
             case "crate" -> q -> new CrateBlock(q, four);
+            case "desk" -> q -> new com.monolith.f35b.os.OsBlocks.Desk(q, four);
+            case "radioset" -> q -> new com.monolith.f35b.os.OsBlocks.SetBlock(q, four, false);
+            case "tvset" -> q -> new com.monolith.f35b.os.OsBlocks.SetBlock(q, four, true);
+            case "camera" -> q -> new com.monolith.f35b.os.OsBlocks.CamBlock(q, four);
             case "siren" -> q -> new Siren(q, four);
             case "block" -> q -> new Shaped(q, s);
             case "net" -> q -> new Net(q, s);

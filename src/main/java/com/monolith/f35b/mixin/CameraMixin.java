@@ -54,6 +54,22 @@ public abstract class CameraMixin {
         left.set(-1, 0, 0).rotate(rotation);
     }
 
+    /** Out of a camera on the wall. */
+    @Inject(method = "setup", at = @At("TAIL"))
+    private void monolith$wall(CallbackInfo ci) {
+        var c = com.monolith.f35b.client.os.CamScreen.now;
+        if (c != null) { setRotation(c.yaw, c.pitch); setPosition(c.eye); }
+    }
+    @Shadow protected abstract void setRotation(float yRot, float xRot);
+    @Shadow protected abstract void setPosition(net.minecraft.world.phys.Vec3 v);
+
+    /** In the paint shop the strip covers the lower edge: look a little lower, so that the vehicle stands above it. */
+    @Inject(method = "setup", at = @At("TAIL"))
+    private void monolith$lift(CallbackInfo ci) {
+        float t = com.monolith.f35b.client.suit.PaintScreen.tilt(); if (t == 0) return;
+        rotation.rotateX(-t); forwards.set(0, 0, -1).rotate(rotation); up.set(0, 1, 0).rotate(rotation); left.set(-1, 0, 0).rotate(rotation);
+    }
+
     /** Four blocks behind the pilot is still inside a twenty metre aircraft. */
     @ModifyVariable(method = "getMaxZoom", at = @At("HEAD"), argsOnly = true)
     private float monolith$chase(float distance) {
