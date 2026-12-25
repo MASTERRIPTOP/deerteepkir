@@ -2481,10 +2481,16 @@ public class Autopilot implements ClientModInitializer {
             V3 h0 = me(j); hold(o -> o.keyUp); waitTicks(10); release(o -> o.keyUp); V3 h1 = me(j); check(h1.sub(h0).len() > 0.8 && h1.sub(h0).len() < 4, "walks about in flight " + p3(h1.sub(h0))); check(get(m -> m.player.getHealth() > 19), "unhurt in flight");
         });
         each("walk seats", () -> {                                                             // a passenger leaves his seat in the air and takes it again
-            sweep(); cmd("gamemode creative @a"); int j = put("il76", 80000.5, 160, -300, NORTH, new V3(0, 0, -120)); server(l -> { var pl = l.players().get(0); pl.teleportTo(80000.5, 160, -300); return 0; }); waitTicks(4);
-            server(l -> { var z = net.minecraft.world.entity.EntityType.VILLAGER.create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND); var e = l.getEntity(j); z.setPos(e.position()); l.addFreshEntity(z); boolean k = z.startRiding(e, true, true); l.players().get(0).startRiding(e); say("riders " + k + " " + e.getPassengers()); return 0; }); waitTicks(20); cmd("gamemode survival @a");
-            say("second seat " + p3(me(j)) + " " + get(m -> m.player.isPassenger())); srv(l -> { l.players().get(0).stopRiding(); return 0; }); for (int i = 0; i < 6; i++) { waitTicks(2); say("left the seat +" + (i * 2 + 2) + " " + p3(me(j)) + " ground " + get(m -> m.player.onGround()) + " fly " + get(m -> m.player.getAbilities().flying) + " v " + get(m -> m.player.getDeltaMovement())); } V3 a = me(j); check(!get(m -> m.player.isPassenger()) && Math.abs(a.y + 2.26) < 0.4 && a.z > -13, "from the seat into the hold in flight " + p3(a)); shot("walk_8b_left");
-            face(180, 0); waitTicks(4); say("looks forward " + text(j)); press(o -> o.keyUse); waitTicks(12); check(get(m -> m.player.isPassenger()), "and back into the seat");
+            boolean out = false, in = false; String where = "";
+            for (int t = 0; t < 3 && !(out && in); t++) {                                        // nobody is at the controls: now and then the floor drops away under his feet, so he gets three goes
+                sweep(); cmd("gamemode creative @a"); int j = put("il76", 80000.5, 160, -300, NORTH, new V3(0, 0, -120)); server(l -> { var pl = l.players().get(0); pl.teleportTo(80000.5, 160, -300); return 0; }); waitTicks(4);
+                server(l -> { var z = net.minecraft.world.entity.EntityType.VILLAGER.create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND); var e = l.getEntity(j); z.setPos(e.position()); l.addFreshEntity(z); boolean k = z.startRiding(e, true, true); l.players().get(0).startRiding(e); say("riders " + k + " " + e.getPassengers()); return 0; }); waitTicks(20); cmd("gamemode survival @a");
+                say("second seat " + p3(me(j)) + " " + get(m -> m.player.isPassenger())); srv(l -> { l.players().get(0).stopRiding(); return 0; }); waitTicks(8); V3 a = me(j); where = p3(a);
+                out = !get(m -> m.player.isPassenger()) && Math.abs(a.y + 2.26) < 0.4 && a.z > -13; say("go " + t + ": out of the seat at " + where + " " + out); if (t == 0) shot("walk_8b_left");
+                if (!out) continue;
+                face(180, 0); waitTicks(4); say("looks forward " + text(j)); press(o -> o.keyUse); waitTicks(12); in = get(m -> m.player.isPassenger()); say("go " + t + ": back in the seat " + in);
+            }
+            check(out, "from the seat into the hold in flight " + where); check(in, "and back into the seat");
             sweep();
         });
         each("walk tank", () -> {

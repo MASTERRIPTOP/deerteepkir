@@ -110,6 +110,7 @@ public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliSt
             ps.pushPose();
             switch (n) {
                 case "door_l", "door_r" -> about(ps, p.pivot, 0, 0, 1, (n.equals("door_r") ? 1.25f : -1.25f) * smooth(Math.max(v[DOOR], n.equals("door_r") ? s.live.doorR : s.live.door)));
+                case "canopy" -> { if (mesh.get("door_l") == null) about(ps, hinge(mesh), 0, 0, 1, -0.95f * smooth(Math.max(v[DOOR], Math.max(s.live.door, s.live.doorR)))); }   // made in one piece: it tips over to the right for the crew
                 case "ball" -> { about(ps, p.pivot, 0, 1, 0, Mth.clamp(az, -1.6f, 1.6f)); about(ps, p.pivot, 1, 0, 0, Mth.clamp(el, -1.3f, 0.5f)); }
                 case "turret" -> about(ps, p.pivot, 0, 1, 0, Mth.clamp(az, (float) -gun[0], (float) gun[0]));
                 case "cabup_r", "cabup_l" -> about(ps, p.pivot, 0, 0, 1, (n.endsWith("r") ? 1.75f : -1.75f) * smooth(v[CABIN]));
@@ -186,6 +187,16 @@ public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliSt
         if (p != null) out.order(name.endsWith("@glass") ? 2 : 0).submitCustomGeometry(ps, rt, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, a));
     }
 
+    private static final java.util.Map<ObjMesh, Vector3f> HINGE = new java.util.IdentityHashMap<>();
+    /** Where a canopy made in one piece turns: along its lower right edge. */
+    private static Vector3f hinge(ObjMesh m) {
+        return HINGE.computeIfAbsent(m, k -> {
+            ObjMesh.Part c = k.get("canopy");
+            float hx = -1e9f, ly = 1e9f, z0 = 1e9f, z1 = -1e9f;
+            for (int i = 0; i < c.pos.length; i += 3) { hx = Math.max(hx, c.pos[i]); ly = Math.min(ly, c.pos[i + 1]); z0 = Math.min(z0, c.pos[i + 2]); z1 = Math.max(z1, c.pos[i + 2]); }
+            return new Vector3f(hx, ly, (z0 + z1) / 2);
+        });
+    }
     private static void about(PoseStack ps, Vector3f c, float x, float y, float z, float rad) {
         if (Math.abs(rad) < 1e-4f) return;
         ps.translate(c.x, c.y, c.z);
