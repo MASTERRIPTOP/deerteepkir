@@ -36,7 +36,7 @@ public final class Gallery extends UiScreen {
 
     @Override
     protected void paint(Ui u) {
-        int w = Math.min(width - 6, 420), h = Math.min(height - 6, 232), x = (width - w) / 2, y = (height - h) / 2; u.soft(x - 2, y - 2, w + 4, h + 4, 0xFF3A4246); u.soft(x, y, w, h, BACK); u.icon(gate ? "doors" : "media", x + 5, y + 4, 16); u.text((gate ? L("Дверь ", "Door ") : L("Картина ", "Picture ")) + wide + "×" + high, x + 26, y + 8, INK);
+        int w = Math.min(width - 6, 420), h = Math.min(height - 6, 232), x = (width - w) / 2, y = (height - h) / 2; u.soft(x - 2, y - 2, w + 4, h + 4, 0xFF3A4246); u.soft(x, y, w, h, BACK); u.icon(gate ? "doors" : "photo", x + 5, y + 4, 16); u.text((gate ? L("Дверь ", "Door ") : L("Картина ", "Picture ")) + wide + "×" + high, x + 26, y + 8, INK);
         if (!may) { u.wrap(L("Это повесил " + owner + ". Менять может только он.", "This belongs to " + owner + ". Only he can change it."), x + 20, y + h / 2 - 10, w - 40, AMBER); if (u.button(L("Закрыть", "Close"), x + w / 2 - 30, y + h - 24, 60, 16)) onClose(); return; }
         // pictures
         int gw = w * 11 / 20, gx = x + 5, gy = y + 24, gh = h - 30, cols = Math.max(2, gw / 60), cw = gw / cols, ch = cw * 3 / 4; List<String> all = new ArrayList<>(); all.add(""); for (Path p : own) all.add("file:" + p.toAbsolutePath()); for (String k : pick) if (!k.startsWith("res:") && !all.contains(k)) all.add(1, k); for (String r : READY) all.add("res:art/" + r + ".png");
@@ -48,10 +48,10 @@ public final class Gallery extends UiScreen {
             if (u.tapped(a, b, cw - 3, ch - 3)) { if (k.isEmpty()) pick.clear(); else if (n >= 0) pick.remove(n); else { if (gate) pick.clear(); if (pick.size() < 8) pick.add(k); } }
         }
         u.rolled();
-        int rx = gx + gw + 6, rw = x + w - 6 - rx, ry = gy; fit = u.tabs(new String[]{L("Целиком", "Whole"), L("Залить", "Fill"), L("Растянуть", "Stretch")}, fit, rx, ry, rw, 14); ry += 18;
+        int rx = gx + gw + 6, rw = x + w - 6 - rx, ry = gy; fit = u.tabs(new String[]{L("Целиком", "Whole"), L("Залить", "Fill"), L("Тянуть", "Stretch")}, fit, rx, ry, rw, 14); ry += 18;
         if (gate) {
             for (int i = 0; i < STYLES.length; i++) { int a = rx + i * Math.min(24, rw / 6); u.image(com.monolith.f35b.MonolithF35B.id("textures/block/gate_" + STYLES[i] + ".png"), a, ry, 20, 20); if (style == i) u.frame(a - 1, ry - 1, 22, 22, Os.accent()); u.spot("style:" + STYLES[i], a, ry, 20, 20); if (u.tapped(a, ry, 20, 20)) style = i; } ry += 25;
-            mode = u.tabs(new String[]{L("В стороны", "Apart"), L("Вверх", "Up"), L("Вбок", "Aside")}, mode, rx, ry, rw, 14); ry += 19; u.text(L("Кто открывает", "Who may open"), rx, ry, DIM); ry += 10; lock = u.tabs(new String[]{L("Все", "All"), L("Код", "Code"), L("Я", "Me"), L("Свои", "Mates")}, lock, rx, ry, rw, 14); ry += 18;
+            mode = u.tabs(new String[]{L("Врозь", "Apart"), L("Вверх", "Up"), L("Вбок", "Aside")}, mode, rx, ry, rw, 14); ry += 19; u.text(L("Кто открывает", "Who may open"), rx, ry, DIM); ry += 10; lock = u.tabs(new String[]{L("Все", "All"), L("Код", "Code"), L("Я", "Me"), L("Свои", "Mates")}, lock, rx, ry, rw, 14); ry += 18;
             if (lock == Walls.CODE) { u.text(L("Код", "Code"), rx, ry + 4, DIM); u.field(pin, rx + 30, ry, rw - 30, 15); ry += 19; } u.field(name, rx, ry, rw, 15); ry += 20; int s = Math.round(auto * 60); u.text(s == 0 ? L("Сама не закрывается", "Stays open") : L("Закроется через ", "Shuts after ") + s + L(" с", " s"), rx, ry, DIM); ry += 11; auto = u.slide("auto", auto, rx, ry, rw);
         } else {
             u.text(L("Рамка", "Frame"), rx, ry + 3, DIM); ry += 13; String[] f = {L("Нет", "None"), L("Дерево", "Wood"), L("Золото", "Gold"), L("Чёрная", "Black"), L("Сталь", "Steel")}; for (int i = 0; i < 5; i++) if (u.button(f[i], rx + i % 3 * (rw / 3), ry + i / 3 * 17, rw / 3 - 2, 15, true, frame == i)) frame = i; ry += 38;

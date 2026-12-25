@@ -52,7 +52,8 @@ public final class WallRenderer implements BlockEntityRenderer<Walls.Panel, Wall
     }
     private static void poster(State s, PoseStack ps, SubmitNodeCollector out) {
         float z = -0.5f + 1f / 16; float m = s.frame > 0 ? 0.06f : 0;
-        if (s.pic != null) { float[] q = place(s, m); var type = s.glow ? RenderTypes.entityTranslucentEmissive(s.pic) : RenderTypes.entityTranslucent(s.pic); out.submitCustomGeometry(ps, type, (po, b) -> sheet(s, po, b, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], 0, 0, 0, s.w, 0, s.h, z + 0.004f, 1, s.glow)); }
+        if (s.pic != null) out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(MonolithF35B.id("textures/block/gate_dark.png")), (po, b) -> { for (int y = 0; y < s.h; y++) for (int x = 0; x < s.w; x++) quad(po, b, x, y, z + 0.002f, x + 1, y, z + 0.002f, x + 1, y + 1, z + 0.002f, x, y + 1, z + 0.002f, 0.40f, 0.10f, 0.42f, 0.12f, 0, 1, 0, s.light[y * s.w + x], 0.35f, 0.35f, 0.35f); });
+        if (s.pic != null) { float[] q = place(s, m); var type = s.glow ? RenderTypes.entityTranslucentEmissive(s.pic) : RenderTypes.entityTranslucent(s.pic); out.submitCustomGeometry(ps, type, (po, b) -> sheet(s, po, b, q[0], q[1], q[2], q[3], q[4], q[5], q[6], q[7], 0, 0, 0, s.w, 0, s.h, z + 0.008f, 1, s.glow)); }
         if (s.frame > 0) {
             Identifier t = MonolithF35B.id("textures/block/gate_" + (s.frame == 1 ? "wood" : s.frame == 3 ? "dark" : "steel") + ".png"); float r = 1, g = s.frame == 2 ? 0.80f : 1, bl = s.frame == 2 ? 0.34f : 1, d = 0.035f;
             out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(t), (po, b) -> { for (float[] e : new float[][]{{0, 0, s.w, m}, {0, s.h - m, s.w, s.h}, {0, m, m, s.h - m}, {s.w - m, m, s.w, s.h - m}}) bar(s, po, b, e[0], e[1], e[2], e[3], z, z + d, r, g, bl); });
@@ -93,12 +94,10 @@ public final class WallRenderer implements BlockEntityRenderer<Walls.Panel, Wall
         for (int j = 0; j < s.h; j++) for (int i = 0; i < s.w; i++) {
             float a0 = Math.max(Math.max(x0, l0) + mx, i), a1 = Math.min(Math.min(x1, l1) + mx, i + 1), b0 = Math.max(Math.max(y0, h0) + my, j), b1 = Math.min(Math.min(y1, h1) + my, j + 1); if (a1 - a0 < 1e-4 || b1 - b0 < 1e-4) continue;
             float p0 = (a0 - mx - x0) / (x1 - x0), p1 = (a1 - mx - x0) / (x1 - x0), q0 = 1 - (b1 - my - y0) / (y1 - y0), q1 = 1 - (b0 - my - y0) / (y1 - y0); int l = glow ? 0xF000F0 : s.light[j * s.w + i];
-            if (face > 0) quad(po, v, a0, b0, z, a1, b0, z, a1, b1, z, a0, b1, z, u0 + (u1 - u0) * p0, v0 + (v1 - v0) * q0, u0 + (u1 - u0) * p1, v0 + (v1 - v0) * q1, 0, 0, 1, l, 1, 1, 1);
-            else quad(po, v, a1, b0, z, a0, b0, z, a0, b1, z, a1, b1, z, u0 + (u1 - u0) * (back(s, x0, x1, p1)), v0 + (v1 - v0) * q0, u0 + (u1 - u0) * (back(s, x0, x1, p0)), v0 + (v1 - v0) * q1, 0, 0, -1, l, 1, 1, 1);
+            if (face > 0) quad(po, v, a0, b0, z, a1, b0, z, a1, b1, z, a0, b1, z, u0 + (u1 - u0) * p0, v0 + (v1 - v0) * q0, u0 + (u1 - u0) * p1, v0 + (v1 - v0) * q1, 0, 1, 0, l, 1, 1, 1);
+            else quad(po, v, a1, b0, z, a0, b0, z, a0, b1, z, a1, b1, z, u0 + (u1 - u0) * (1 - p1), v0 + (v1 - v0) * q0, u0 + (u1 - u0) * (1 - p0), v0 + (v1 - v0) * q1, 0, 1, 0, l, 1, 1, 1);
         }
     }
-    /** From behind it reads the right way round too. */
-    private static float back(State s, float x0, float x1, float p) { return 1 - p; }
     /** Lower left, lower right, upper right, upper left; the picture from u0,v0 above to u1,v1 below. */
     private static void quad(PoseStack.Pose po, VertexConsumer v, float ax, float ay, float az, float bx, float by, float bz, float cx, float cy, float cz, float dx, float dy, float dz, float u0, float v0, float u1, float v1, float nx, float ny, float nz, int l, float r, float g, float b) { put(po, v, ax, ay, az, u0, v1, nx, ny, nz, l, r, g, b); put(po, v, bx, by, bz, u1, v1, nx, ny, nz, l, r, g, b); put(po, v, cx, cy, cz, u1, v0, nx, ny, nz, l, r, g, b); put(po, v, dx, dy, dz, u0, v0, nx, ny, nz, l, r, g, b); }
     private static void put(PoseStack.Pose po, VertexConsumer v, float x, float y, float z, float u, float w, float nx, float ny, float nz, int l, float r, float g, float b) { v.addVertex(po, x, y, z).setColor(r, g, b, 1f).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(l).setNormal(po, nx, ny, nz); }

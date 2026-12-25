@@ -64,7 +64,7 @@ public final class AppsStrike {
             if (busy) { float pr = st == Remote.FIRING ? 1 : c.getFloatOr("pr", 0); u.box(X + mw - 104, fy + 18, 98, 4, 0xFF33201E); u.box(X + mw - 104, fy + 18, (int) (98 * pr), 4, AMBER); }
             int by = fy + 29, bx = X + 4; boolean many = !type.equals("topol");
             if (many) { int most = Math.max(1, n); rounds = Math.min(rounds, most); if (u.button("−", bx, by, 15, 17)) rounds = Math.max(1, rounds - 1); u.mid("×" + rounds, bx + 15, by + 5, 22, INK); if (u.button("+", bx + 37, by, 15, 17)) rounds = Math.min(most, rounds + 1); bx += 56; }
-            if (type.startsWith("mortar")) { if (u.button(kind == 0 ? L("Осколочная", "High expl.") : L("Дым", "Smoke"), bx, by, 62, 17)) kind = kind == 0 ? MortarEntity.SMOKE : 0; bx += 65; }
+            if (type.startsWith("mortar")) { if (u.button(kind == 0 ? L("Осколки", "High expl.") : L("Дым", "Smoke"), bx, by, 62, 17)) kind = kind == 0 ? MortarEntity.SMOKE : 0; bx += 65; }
             if (!c.getBooleanOr("here", false) && !busy && many && mw > 300 && u.button(L("Отвязать", "Untie"), bx, by, 52, 17)) Os.send("untie", "id", chosen);
             int fw = 58, sx = X + mw - fw - 5; if (busy) { if (u.button(L("Отбой", "Cancel"), sx, by, fw, 17, st != Remote.FIRING || many, false)) Os.send("hold", "id", chosen); return; }
             if (u.button(free ? L("Закрыть", "Lock") : L("Предохр.", "Safety"), sx - 60, by, 57, 17, can || free, free)) { free = !free; freed = System.currentTimeMillis(); Os.sound(net.minecraft.sounds.SoundEvents.LEVER_CLICK, 0.6f); }
