@@ -72,7 +72,7 @@ public final class Style {
     public static boolean hear(ServerPlayer p, String op, CompoundTag t) {
         if (!op.startsWith("s.")) return false;
         switch (op) {
-            case "s.wear" -> { Map<String, Worn> m = new LinkedHashMap<>(); read(t.getStringOr("s", "")).forEach((k, w) -> { if (open(p, w.piece)) m.put(k, w); }); String s = write(m); if (s.isEmpty()) p.removeAttached(TYPE); else p.setAttached(TYPE, s); }
+            case "s.wear" -> { Map<String, Worn> m = new LinkedHashMap<>(); String want = t.getStringOr("s", ""); if (want.length() > 256) return true; read(want).forEach((k, w) -> { if (open(p, w.piece)) m.put(k, w); }); String s = write(m); if (s.isEmpty()) p.removeAttached(TYPE); else p.setAttached(TYPE, s); }
             case "s.buy" -> {
                 Piece q = ALL.get(t.getStringOr("id", "")); if (q == null || q.price <= 0 || open(p, q)) return true;
                 if (!War.pay(p, q.price)) { OsServer.note(p, "Не хватает денег: нужно " + q.price + " кр", "Not enough money: " + q.price + " cr"); return true; }

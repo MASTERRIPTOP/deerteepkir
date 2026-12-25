@@ -107,7 +107,6 @@ public final class Exos {
             case "x.take" -> { List<String> l = x.fitted(); Exo.Mod m = Exo.mod(t.getStringOr("m", "")); if (m == null || !l.remove(m.key)) return true; Exo y = x.mods(l); if (m == Exo.Mod.AUTO) { for (String s : x.magazine()) give(p, Exo.shot(s) == null ? ItemStack.EMPTY : new ItemStack(Exo.shot(s).item)); y = y.shots(List.of()); } y.onto(c); give(p, new ItemStack(m.item)); noise(p, MonolithF35B.SND_SERVO, .7f, 1.2f); }
             case "x.draw" -> { List<String> l = x.magazine(); int i = t.getIntOr("i", -1); if (i < 0 || i >= l.size()) return true; Exo.Shot s = Exo.shot(l.remove(i)); x.shots(l).onto(c); if (s != null) give(p, new ItemStack(s.item)); }
             case "x.set" -> { if (!x.empty()) x.set(t.getIntOr("v", Exo.USUAL) & 15).onto(c); }
-            case "x.fire" -> { List<String> l = x.magazine(); int i = t.getIntOr("i", -1); if (x.has(Exo.Mod.AUTO) && i >= 0 && i < l.size()) auto(p, c, x, i); }
             default -> { return true; }
         }
         return true;
