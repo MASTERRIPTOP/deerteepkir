@@ -80,6 +80,7 @@ jobs:
           python3 .github/pack.py $(ls build/libs/*.jar | grep -v sources | head -1) testrun $V 2>&1 | tee ev/pack.log
           A=""; case "$MSG" in *"[join]"*) A=-all;; esac
           for f in ULTRA LITE; do openssl cms -encrypt -binary -stream -aes256 -outform DER -in MONOLITH-$f-$V.mrpack -out pack-$f$A.bin .github/build.pem && gh release upload dev-ultra pack-$f$A.bin --clobber; done
+          for f in ULTRA LITE; do if [ -f MONOLITH-$f-$V.zip ]; then openssl cms -encrypt -binary -stream -aes256 -outform DER -in MONOLITH-$f-$V.zip -out zip-$f.bin .github/build.pem && gh release upload dev-ultra zip-$f.bin --clobber; fi; done      # [zip]: the same packs ready to unpack
       - name: Play it
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 >/dev/null
@@ -91,7 +92,7 @@ jobs:
         if: always()
         run: |
           cp game.log ev/ || true; find build/flighttest \( -path '*screenshots*' -name '*.png' -o -name latest.log -o -name 'crash-*.txt' \) -exec cp {} ev/ \; 2>/dev/null || true
-          A=""; case "$MSG" in *"[join]"*) A=-j;; esac
+          A=""; case "$MSG" in *"[join]"*) A=-j;; esac; case "$MSG" in *"[zip]"*) A=${A}z;; esac; case "$MSG" in *"[lite]"*) A=${A}l;; esac
           (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-pack$A.bin .github/build.pem && gh release upload dev-ultra ev-pack$A.bin --clobber
   fly:
     needs: build
