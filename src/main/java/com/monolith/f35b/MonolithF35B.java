@@ -439,7 +439,7 @@ public class MonolithF35B implements ModInitializer {
         Jam.init();
         com.monolith.f35b.entity.RopeEntity.init();
         com.monolith.f35b.suit.Gears.init();
-        com.monolith.f35b.block.Army.init(); com.monolith.f35b.os.OsBlocks.init();
+        com.monolith.f35b.block.Army.init(); com.monolith.f35b.os.OsBlocks.init(); com.monolith.f35b.war.Standard.init(); com.monolith.f35b.war.War.init();
         com.monolith.f35b.oil.Oil.init();
         com.monolith.f35b.entity.Workshop.load();
         com.monolith.f35b.physics.Hull.load();

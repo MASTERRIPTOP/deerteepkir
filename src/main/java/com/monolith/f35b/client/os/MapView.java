@@ -14,7 +14,7 @@ import static com.monolith.f35b.client.os.Ui.mix;
 /** The land as it has been seen, to push about and to zoom. Every program with a map has one of its own. */
 final class MapView {
     static final int T = 512;
-    static final double[] ZOOM = {0.25, 0.5, 1, 2, 4, 8, 16, 32};
+    static final double[] ZOOM = {0.25, 0.5, 1, 2, 4, 8, 16, 32, 64};
     private final Identifier id; private DynamicTexture tex; private Object world; private long painted; private double pcx, pcz; private int pz = -1, pw, ph;
     double cx, cz; int zoom = 2; boolean follow = true;
     /** Of the last picture. */
@@ -39,7 +39,7 @@ final class MapView {
         int r = (int) (Math.max(w, h) / 2.0 * s) >> 9, ax = (int) Math.floor(cx) >> 9, az = (int) Math.floor(cz) >> 9; if (r < 9) for (int a = -r - 1; a <= r + 1; a++) for (int b = -r - 1; b <= r + 1; b++) Atlas.read(ax + a, az + b);
     }
     /** Is the pointer on the three buttons in the corner? */
-    boolean tools(Ui u) { return u.in(X + w - 20, Y + 2, 18, 60); }
+    boolean tools(Ui u) { return u.in(X + w - 20, Y + 2, 18, 78); }
     /** Draws the land and takes the finger; follows {@code fx, fz} until somebody pushes it away. */
     void land(Ui u, int X, int Y, int w, int h, double fx, double fz) {
         this.X = X; this.Y = Y; this.w = Math.min(T, w); this.h = Math.min(T, h); if (world != Minecraft.getInstance().level) { world = Minecraft.getInstance().level; follow = true; } if (follow) { cx = fx; cz = fz; } s = ZOOM[zoom];

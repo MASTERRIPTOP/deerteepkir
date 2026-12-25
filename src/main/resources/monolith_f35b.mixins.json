@@ -14,7 +14,8 @@
     "FloatMixin",
     "LineMixin",
     "BurnMixin",
-    "BlastMixin"
+    "BlastMixin",
+    "SlotMixin"
   ],
   "client": [
     "CameraMixin",

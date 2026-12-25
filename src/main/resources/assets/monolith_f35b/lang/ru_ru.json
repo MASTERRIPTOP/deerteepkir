@@ -1344,5 +1344,12 @@
   "item.monolith_f35b.mortar82": "Миномёт 2Б14 «Поднос», 82 мм",
   "item.monolith_f35b.mortar120": "Миномёт 2С12 «Сани», 120 мм",
   "entity.monolith_f35b.mortar82": "Миномёт 82 мм",
-  "entity.monolith_f35b.mortar120": "Миномёт 120 мм"
+  "entity.monolith_f35b.mortar120": "Миномёт 120 мм",
+  "block.monolith_f35b.standard": "Штандарт области",
+  "look.monolith_f35b.camo_carbon": "Карбон",
+  "look.monolith_f35b.camo_circuit": "Схема",
+  "look.monolith_f35b.camo_neon": "Неон",
+  "look.monolith_f35b.camo_royal": "Королевский",
+  "look.monolith_f35b.camo_inferno": "Пламя",
+  "look.monolith_f35b.camo_galaxy": "Галактика"
 }

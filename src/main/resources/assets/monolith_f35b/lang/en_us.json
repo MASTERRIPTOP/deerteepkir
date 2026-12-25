@@ -1344,5 +1344,12 @@
   "item.monolith_f35b.mortar82": "2B14 Podnos 82 mm mortar",
   "item.monolith_f35b.mortar120": "2S12 Sani 120 mm mortar",
   "entity.monolith_f35b.mortar82": "82 mm mortar",
-  "entity.monolith_f35b.mortar120": "120 mm mortar"
+  "entity.monolith_f35b.mortar120": "120 mm mortar",
+  "block.monolith_f35b.standard": "Region standard",
+  "look.monolith_f35b.camo_carbon": "Carbon",
+  "look.monolith_f35b.camo_circuit": "Circuit",
+  "look.monolith_f35b.camo_neon": "Neon",
+  "look.monolith_f35b.camo_royal": "Royal",
+  "look.monolith_f35b.camo_inferno": "Inferno",
+  "look.monolith_f35b.camo_galaxy": "Galaxy"
 }

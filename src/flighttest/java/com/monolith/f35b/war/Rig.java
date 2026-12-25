@@ -1,0 +1,43 @@
+package com.monolith.f35b.war;
+
+import com.monolith.f35b.block.Army;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+
+/** Hands of the tests inside the war: a rival country, faster clocks, a look into the books. */
+public final class Rig {
+    /** A small map round a place, quick to win. */
+    public static void map(int x, int z) { var c = Conf.main; c.center_x = x; c.center_z = z; c.map_radius = 1024; c.region_size = 128; c.claim_minutes = 1; c.capture_minutes = 1; c.shield_minutes = 0; c.war_delay_minutes = 0; War.st.regions.clear(); War.changed(); }
+    public static String owner(int cell) { War.Nation n = War.st.nations.get(War.owner(cell)); return n == null ? "" : n.tag; }
+    public static float prog(int cell) { War.Region r = War.region(cell); return r == null ? -1 : r.prog; }
+    public static void hurry(int cell, float p) { War.Region r = War.region(cell); if (r != null) r.prog = Math.max(r.prog, p); }
+    public static int midX(int c) { return War.midX(c); } public static int midZ(int c) { return War.midZ(c); }
+    public static String rival(ServerLevel l, int cell, int more, String name, String tag, int colour, String flag) {
+        War.Nation n = new War.Nation(); n.id = "r" + War.st.nextId++; n.name = name; n.tag = tag; n.color = colour; n.flag = flag; n.leader = "00000000-0000-0000-0000-00000000000" + War.st.nations.size(); n.gold = 5000; n.born = War.now(); n.join = War.OPEN; War.st.nations.put(n.id, n); War.Man m = War.man(n.leader, "Командир " + tag); m.nation = n.id; m.role = War.LEADER; m.xp = 900;
+        for (int i = 0; i < more; i++) { War.Region r = new War.Region(); r.cell = cell + i % 3 + i / 3 * War.side(); if (War.st.regions.containsKey(r.cell)) continue; r.own = n.id; r.since = 0; War.st.regions.put(r.cell, r); if (i == 0) { n.capital = r.cell; BlockPos at = new BlockPos(War.midX(r.cell), -60, War.midZ(r.cell)); l.getChunk(at); l.setBlock(at, Army.BLOCKS.get("standard").defaultBlockState().setValue(Army.FACING, Direction.SOUTH), 3); r.at = at.asLong(); War.show(r, false); } } War.changed(); return n.id;
+    }
+    public static void harvest() { for (int i = 0; i < 6; i++) War.harvest(); }
+    public static void minutes(int n) { for (int i = 0; i < n; i++) { Market.minute(); if (i % 9 == 0) { Conf.Good g = Conf.goods.get(i % Conf.goods.size()); Market.shelf(g).stock *= i % 2 == 0 ? 0.5 : 1.6; } } }
+    public static double price(String item) { return Market.price(Market.good(item)); }
+    public static long money(ServerPlayer p) { return War.man(p).money; }
+    public static int level(ServerPlayer p) { return Jobs.level(War.man(p).xp); }
+    /** The first contract becomes this one. */
+    public static void job(ServerPlayer p, String kind, String item, int need, int have) { Jobs.write(War.man(p), new CompoundTag()); Jobs.Job j = War.man(p).jobs.get(0); j.kind = kind; j.item = item; j.need = need; j.have = have; j.money = 640; j.xp = 90; War.man(p).jobs.get(1).have = War.man(p).jobs.get(1).need / 2; }
+    public static int have(ServerPlayer p) { return War.man(p).jobs.get(0).have; }
+    public static String tier(ServerPlayer p) { Conf.Tier t = Donors.tier(p); return t == null ? "" : t.id; }
+    public static String give(String who, String tier, int days, String order) { return Donors.give(who, tier, days, order); }
+    public static long until(String who) { Donors.Donor d = Donors.donor(who); return d == null ? -1 : d.until; }
+    public static boolean slot(String name) { return Donors.slot("nobody", name); }
+    public static void again() { War.save(); try { var m = War.class.getDeclaredMethod("load"); m.setAccessible(true); m.invoke(null); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }
+    public static void web() { Web.write(); }
+    public static boolean open(long ms) { return War.open(ms); } public static long turn() { return War.turn(); }
+    public static String window() { return War.st.window; }
+    public static int log() { return War.st.log.size(); }
+    public static int hall() { return War.st.hall.size(); }
+    public static int nations() { return War.st.nations.size(); }
+    public static int at(String nation) { return War.held(nation); }
+    public static boolean building(ServerPlayer p, ServerLevel l, BlockPos at) { return War.mayBuild(p, l, at, false); }
+}

@@ -107,7 +107,7 @@ public final class Strikes {
                 if (q > 4.2 - y * 0.03) continue;
                 p.set((int) Math.floor(at.x) + x, (int) Math.floor(at.y) - y, (int) Math.floor(at.z) + z);
                 var s = l.getBlockState(p);
-                if (s.isAir() || s.getDestroySpeed(l, p) < 0) continue;                               // even obsidian; only bedrock stays
+                if (s.isAir() || s.getDestroySpeed(l, p) < 0 || com.monolith.f35b.war.War.safe(l, p)) continue;                               // even obsidian; only bedrock stays
                 l.setBlock(p, q > 3.4 && l.random.nextInt(6) == 0 ? Blocks.MAGMA_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
             }
         }
@@ -291,7 +291,7 @@ public final class Strikes {
                 double q = Math.sqrt(x * x + z * z + y * y * (y < 0 ? 2.6 : 0.8)) + ragged * (r > 8 ? 1 : 0.4) + l.random.nextDouble() * 0.5;
                 if (q > r) continue;
                 var s = l.getBlockState(p.set(c.getX() + x, c.getY() + y, c.getZ() + z));
-                if (s.isAir() || s.getBlock().getExplosionResistance() >= 1000) continue;
+                if (s.isAir() || s.getBlock().getExplosionResistance() >= 1000 || com.monolith.f35b.war.War.safe(l, p)) continue;
                 l.setBlock(p, q > r - 1.2 && y < 0 && l.random.nextInt(9) == 0 && !s.getCollisionShape(l, p).isEmpty() ? Blocks.MAGMA_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), 2);
             }
         }

@@ -138,6 +138,7 @@ public final class Army {
             case "poster" -> q -> new com.monolith.f35b.os.Walls.Poster(q, four);
             case "gate" -> q -> new com.monolith.f35b.os.Walls.Gate(q, four);
             case "siren" -> q -> new Siren(q, four);
+            case "standard" -> q -> new com.monolith.f35b.war.Standard(q, four);
             case "block" -> q -> new Shaped(q, s);
             case "net" -> q -> new Net(q, s);
             case "drum" -> q -> new Drum(q, s);

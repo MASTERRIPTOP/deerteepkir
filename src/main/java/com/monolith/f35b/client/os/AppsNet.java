@@ -27,13 +27,15 @@ public final class AppsNet {
     public static final class Chart extends App {
         static final MapView V = new MapView("os_map");
         private int[] pick; private CompoundTag mark; private final Field name = new Field(L("Название метки", "Name of the mark"), 32); private int colour;
-        public Chart() { wide = 330; high = 220; }
+        private int tick;
+        public Chart() { wide = 330; high = 220; Lands.ask("front"); }
+        @Override public void tick() { if (++tick % 100 == 0 && Os.set.mapLand) Lands.ask("front"); }
         public static void show(double x, double z) { V.look(x, z); OsScreen.run("map"); }
 
         @Override
         public void frame(Ui u) {
             var p = Minecraft.getInstance().player; int foot = pick != null || mark != null ? 34 : 14; V.land(u, u.x, u.y, u.w, u.h - foot, p.getX(), p.getZ()); int X = V.X, Y = V.Y, w = V.w, h = V.h; double s = V.s, cx = V.cx, cz = V.cz; boolean tools = V.tools(u);
-            u.g.enableScissor(X, Y, X + w, Y + h); final double S = s; CompoundTag hit = null;
+            u.g.enableScissor(X, Y, X + w, Y + h); final double S = s; CompoundTag hit = null; if (Os.set.mapLand && Lands.front.getBooleanOr("on", false)) Lands.draw(u, V, S >= 4, -1);
             for (CompoundTag c : Os.cams) if (here(c)) { int x = sx(X, w, S, c), y = sy(Y, h, S, c); u.soft(x - 4, y - 3, 8, 6, 0xFF2A3638); u.box(x - 2, y - 1, 3, 3, 0xFFFF6A5A); }
             for (CompoundTag c : Os.fleet) if (here(c) && !c.getBooleanOr("dead", false)) { int x = sx(X, w, S, c), y = sy(Y, h, S, c); boolean lost = c.contains("thief") && !c.getBooleanOr("lent", false); u.soft(x - 6, y - 6, 12, 12, lost ? RED : 0xC0202A2C); u.g.pose().pushMatrix(); u.g.pose().translate(x - 5, y - 5); u.g.pose().scale(0.65f, 0.65f); u.item(Os.icon(c.getStringOr("type", "")), 0, 0); u.g.pose().popMatrix(); if (S <= 2) u.g.drawString(u.font, Os.vehicle(c.getStringOr("type", "")), x + 8, y - 4, 0xFFF0F4F0); }
             for (CompoundTag m : Os.marks) if (here(m)) { int x = sx(X, w, S, m), y = sy(Y, h, S, m), c = MARK[m.getIntOr("c", 0) & 7]; for (int i = 0; i < 5; i++) { u.box(x - i, y - 9 + i, i * 2 + 1, 1, c); u.box(x - 4 + i, y - 4 + i, 9 - i * 2, 1, c); } u.box(x - 1, y - 6, 3, 3, 0xFF10181A); if (S <= 8 || m == mark) u.g.drawString(u.font, m.getStringOr("n", ""), x + 7, y - 9, c); if (u.tap && Math.abs(u.mx - x) < 7 && u.my > y - 13 && u.my < y + 5 && !tools) hit = m; }
@@ -42,7 +44,7 @@ public final class AppsNet {
             if (Os.route != null) { int x = X + (int) (w / 2.0 + (Os.route[0] + 0.5 - cx) / S), y = Y + (int) (h / 2.0 + (Os.route[2] + 0.5 - cz) / S), x0 = X + (int) (w / 2.0 + (p.getX() - cx) / S), y0 = Y + (int) (h / 2.0 + (p.getZ() - cz) / S); int n = (int) Math.min(200, Math.hypot(x - x0, y - y0) / 5); for (int i = 0; i <= n; i++) u.box(x0 + (x - x0) * i / Math.max(1, n), y0 + (y - y0) * i / Math.max(1, n), 2, 2, Os.accent()); }
             if (pick != null) { int x = X + (int) (w / 2.0 + (pick[0] + 0.5 - cx) / S), y = Y + (int) (h / 2.0 + (pick[2] + 0.5 - cz) / S); u.box(x - 5, y, 4, 1, AMBER); u.box(x + 2, y, 4, 1, AMBER); u.box(x, y - 5, 1, 4, AMBER); u.box(x, y + 2, 1, 4, AMBER); }
             u.g.disableScissor();
-            V.knobs(u);
+            V.knobs(u); if (Lands.front.getBooleanOr("on", false)) { int bx = X + w - 20, by = Y + 60; if (u.button("", bx, by, 17, 17, true, Os.set.mapLand)) { Os.set.mapLand = !Os.set.mapLand; Os.changed(); } int fc = Os.set.mapLand ? 0xFF0C1412 : INK; u.box(bx + 5, by + 3, 1, 11, fc); u.box(bx + 6, by + 3, 7, 5, fc); }
             if (hit != null) { mark = hit; pick = null; u.tap = false; }
             else if (u.tapped(X, Y, w, h)) { int x = (int) Math.floor(cx + (u.mx - X - w / 2.0) * S), z = (int) Math.floor(cz + (u.my - Y - h / 2.0) * S), y = Minecraft.getInstance().level.hasChunk(x >> 4, z >> 4) ? Minecraft.getInstance().level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) : 64; pick = new int[]{x, y, z}; mark = null; }
             int fy = u.y + u.h - foot; u.box(X, fy, u.w, foot, BACK);
@@ -76,15 +78,15 @@ public final class AppsNet {
         public void frame(Ui u) {
             String me = Minecraft.getInstance().player.getStringUUID(); int side = Math.min(104, u.w / 3), X = u.x, Y = u.y, H = u.h; u.box(X, Y, side, H, 0xFF101617); if (OsScreen.watching("chat")) Os.FRESH.remove(open);
             // channels, letters, people
-            List<Object[]> rows = new ArrayList<>(); rows.add(new Object[]{"all", L("Общий", "Everybody"), null}); rows.add(new Object[]{"f:" + Os.freq, Os.freq.isEmpty() ? L("Частота…", "Frequency…") : L("Частота ", "Freq ") + Os.freq, null}); var known = new java.util.HashSet<String>();
+            List<Object[]> rows = new ArrayList<>(); rows.add(new Object[]{"all", L("Общий", "Everybody"), null}); if (!Lands.me.isEmpty() && Lands.ALL.containsKey(Lands.me)) rows.add(new Object[]{"c:" + Lands.me, Lands.ALL.get(Lands.me).name(), null}); int fr = rows.size(); rows.add(new Object[]{"f:" + Os.freq, Os.freq.isEmpty() ? L("Частота…", "Frequency…") : L("Частота ", "Freq ") + Os.freq, null}); var known = new java.util.HashSet<String>();
             List<String> keys = new ArrayList<>(Os.CHAT.keySet()); java.util.Collections.reverse(keys); for (String k : keys) if (k.startsWith("d:")) { var l = Os.CHAT.get(k); if (l.isEmpty()) continue; Os.Msg m = l.get(l.size() - 1); String id = m.who.equals(me) ? m.to : m.who, n = m.who.equals(me) ? m.toname : m.by; known.add(id); rows.add(new Object[]{k, n, id}); }
             for (var i : Minecraft.getInstance().getConnection().getOnlinePlayers()) { String id = i.getProfile().id().toString(); if (!id.equals(me) && !known.contains(id)) rows.add(new Object[]{"+" + id, i.getProfile().name(), id}); }
             int o = u.roll("side", X, Y, side, H - 18, rows.size() * 16);
             for (int i = 0; i < rows.size(); i++) {
                 Object[] r = rows.get(i); int y = Y + i * 16 - o; String k = (String) r[0], id = (String) r[2]; boolean on = k.equals(open) || id != null && open.contains(id); if (on) u.box(X, y, side, 16, 0xFF22312F); else if (u.in(X, y, side, 16)) u.box(X, y, side, 16, 0xFF182022); if (on) u.box(X, y, 2, 16, Os.accent());
-                var info = id == null ? null : Minecraft.getInstance().getConnection().getPlayerInfo(UUID.fromString(id)); if (info != null) PlayerFaceRenderer.draw(u.g, info.getSkin(), X + 5, y + 4, 8); else if (id == null) u.text(i == 0 ? "#" : "~", X + 6, y + 4, Os.accent()); else u.text("·", X + 7, y + 4, DIM);
+                var info = id == null ? null : Minecraft.getInstance().getConnection().getPlayerInfo(UUID.fromString(id)); if (info != null) PlayerFaceRenderer.draw(u.g, info.getSkin(), X + 5, y + 4, 8); else if (id == null && k.startsWith("c:")) Lands.flag(u.g, Lands.me, X + 4, y + 5, 10, 6); else if (id == null) u.text(i == 0 ? "#" : "~", X + 6, y + 4, Os.accent()); else u.text("·", X + 7, y + 4, DIM);
                 int f = Os.FRESH.getOrDefault(k, 0); u.text((String) r[1], X + 16, y + 4, id != null && info == null ? DIM : INK, side - 20 - (f > 0 ? 12 : 0)); if (f > 0) { u.soft(X + side - 14, y + 3, 10, 10, RED); u.mid("" + f, X + side - 14, y + 4, 10, 0xFFFFFFFF); } u.spot("ch:" + r[1], X, y, side, 16);
-                if (u.tapped(X, y, side, 16)) { if (i == 1 && Os.freq.isEmpty()) tuning = true; else if (id != null) write(id, (String) r[1]); else open = k; u.focus = null; }
+                if (u.tapped(X, y, side, 16)) { if (i == fr && Os.freq.isEmpty()) tuning = true; else if (id != null) write(id, (String) r[1]); else open = k; u.focus = null; }
             }
             u.rolled(); if (u.button(L("Сменить частоту", "Tune"), X + 3, Y + H - 16, side - 6, 14)) { tuning = !tuning; if (tuning) freq.set(Os.freq); }
             int mx = X + side + 4, mw = u.w - side - 8;
@@ -93,6 +95,7 @@ public final class AppsNet {
                 boolean go = u.field(freq, mx + 60, Y + 53, 60, 16); if (u.button(L("Настроить", "Tune in"), mx + 124, Y + 53, 62, 16) || go) { Os.send("freq", "f", freq.get()); tuning = false; open = freq.get().isBlank() ? "all" : "f:" + freq.get().replace(',', '.').trim(); }
                 boolean s = u.check(L("Показывать меня своим", "Show me to my mates"), !Os.hidden, mx + 4, Y + 78); if (s == Os.hidden) { Os.hidden = !s; Os.send("share", "on", s); } if (!Os.freq.isEmpty() && u.button(L("Уйти с частоты", "Leave it"), mx + 4, Y + 98, 90, 15)) { Os.send("freq", "f", ""); open = "all"; tuning = false; } return;
             }
+            if (open.startsWith("c:") && !open.equals("c:" + Lands.me)) open = "all";
             if (open.startsWith("f:")) { if (Os.freq.isEmpty()) open = "all"; else open = "f:" + Os.freq; }
             List<Os.Msg> l = Os.CHAT.getOrDefault(open, List.of()); int all = 4; for (Os.Msg m : l) all += high(u, m, mw); int area = H - 22; o = u.roll(open + "!", X + side, Y, u.w - side, area, all); int y = Y + 3 - o + Math.max(0, area - all);
             if (l.isEmpty()) u.mid(L("Здесь пока тихо", "Quiet here so far"), mx, Y + area / 2, mw, DIM);
@@ -114,7 +117,7 @@ public final class AppsNet {
             }
         }
         public static void send(String s, byte[] pic) {
-            CompoundTag t = new CompoundTag(); t.putString("ch", open.equals("all") ? "all" : open.startsWith("f:") ? "f" : "d"); if (open.startsWith("d:")) { String me = Minecraft.getInstance().player.getStringUUID(); String[] w = open.split(":"); t.putString("to", w[1].equals(me) ? w[2] : w[1]); } t.putString("text", s); if (pic != null) t.putByteArray("pic", pic); Os.send("say", t);
+            CompoundTag t = new CompoundTag(); t.putString("ch", open.equals("all") ? "all" : open.startsWith("f:") ? "f" : open.startsWith("c:") ? "c" : "d"); if (open.startsWith("d:")) { String me = Minecraft.getInstance().player.getStringUUID(); String[] w = open.split(":"); t.putString("to", w[1].equals(me) ? w[2] : w[1]); } t.putString("text", s); if (pic != null) t.putByteArray("pic", pic); Os.send("say", t);
         }
         private static int high(Ui u, Os.Msg m, int mw) { return 17 + (m.text.isEmpty() ? 0 : u.lines(m.text, Math.min(mw * 4 / 5, 9999) - 8) * 10) + (m.pic.isEmpty() ? 0 : 62); }
     }

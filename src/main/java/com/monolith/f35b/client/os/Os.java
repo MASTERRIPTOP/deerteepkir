@@ -35,14 +35,16 @@ import java.util.Map;
 public final class Os {
     /** Kept beside the game. */
     public static final class Settings {
-        public int accent = 0; public String wall = "lines", photo = ""; public boolean hudNotes = true, hudRoute = true, sounds = true; public double freq = 101.7; public float volume = 0.6f; public boolean shuffle;
+        public int accent = 0; public String wall = "lines", photo = ""; public boolean hudNotes = true, hudRoute = true, sounds = true, hudLand = true, mapLand = true; public double freq = 101.7; public float volume = 0.6f; public boolean shuffle;
         public Map<String, String> notes = new LinkedHashMap<>(); public Map<String, Integer> best = new LinkedHashMap<>();
     }
     public static Settings set = new Settings();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static boolean unsaved;
-    public static final int[] ACCENTS = {0xFF3FCB8A, 0xFF4C9DF0, 0xFFF09A3C, 0xFFE8605A, 0xFFB07CF0, 0xFFE8CF4C};
-    public static int accent() { return ACCENTS[Math.floorMod(set.accent, ACCENTS.length)]; }
+    public static final int[] ACCENTS = {0xFF3FCB8A, 0xFF4C9DF0, 0xFFF09A3C, 0xFFE8605A, 0xFFB07CF0, 0xFFE8CF4C, 0xFFFFD257, 0xFFFF7CC0, 0xFF50D8D8, 0xFFE4ECE8};
+    /** The first so many are for everybody, the rest are thanks. */
+    public static final int FREE = 6;
+    public static int accent() { int a = Math.floorMod(set.accent, ACCENTS.length); return ACCENTS[a >= FREE && !Lands.accents ? 0 : a]; }
 
     public static final class Msg { public long id, time; public String ch = "", who = "", by = "", text = "", pic = "", to = "", toname = ""; public boolean sos; }
     public static final Map<String, List<Msg>> CHAT = new LinkedHashMap<>();
@@ -83,6 +85,8 @@ public final class Os {
         ClientTickEvents.END_CLIENT_TICK.register(Os::tick);
         HudElementRegistry.addLast(MonolithF35B.id("os_hud"), Os::hud);
         net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(OsBlocks.CASTER, TvRenderer::new);
+        com.monolith.f35b.war.Standard.clientTick = StandardRenderer::tick; net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(com.monolith.f35b.war.Standard.MAST, StandardRenderer::new);
+        com.monolith.f35b.war.Standard.open = m -> { var p = Minecraft.getInstance().player; if (!carried()) { p.displayClientMessage(Component.literal(L("Карта фронта в КПК, а его у тебя нет", "The front is in the pocket computer, and you have none")), true); return; } OsScreen.open(true); AppsWar.Front.show(Lands.cell(m.getBlockPos().getX(), m.getBlockPos().getZ())); };
         Apps.init();
     }
 
@@ -124,7 +128,7 @@ public final class Os {
             case "hello" -> { hello = true; freq = t.getStringOr("freq", ""); hidden = t.getBooleanOr("hide", false); boss = t.getBooleanOr("boss", false); CHAT.clear(); for (CompoundTag m : list(t, "chat")) add(m); }
             case "msg" -> {
                 Msg m = add(t); if (m.who.equals(me())) return;
-                if (!(OsScreen.watching("chat") && AppsNet.Chat.open.equals(m.ch))) { FRESH.merge(m.ch, 1, Integer::sum); card((m.ch.startsWith("d:") ? "✉ " : m.ch.equals("all") ? "" : m.ch.substring(2) + " · ") + m.by, m.text.isEmpty() ? L("[фото]", "[photo]") : m.text, m.sos ? 0xFFE8605A : accent()); }
+                if (!(OsScreen.watching("chat") && AppsNet.Chat.open.equals(m.ch))) { FRESH.merge(m.ch, 1, Integer::sum); card((m.ch.startsWith("d:") ? "✉ " : m.ch.equals("all") ? "" : m.ch.startsWith("c:") ? (Lands.ALL.containsKey(m.ch.substring(2)) ? Lands.ALL.get(m.ch.substring(2)).tag() + " · " : "") : m.ch.substring(2) + " · ") + m.by, m.text.isEmpty() ? L("[фото]", "[photo]") : m.text, m.sos ? 0xFFE8605A : accent()); }
             }
             case "live" -> { live = t; men = list(t, "men"); marks = list(t, "marks"); fleet = list(t, "fleet"); cams = list(t, "cams"); doors = list(t, "doors"); }
             case "guns" -> guns = list(t, "list");
@@ -137,7 +141,7 @@ public final class Os {
             case "note" -> note(L(t.getStringOr("ru", ""), t.getStringOr("en", "")));
             case "theft" -> card(L("УГОН!", "STOLEN!"), t.getStringOr("by", "?") + L(" уезжает на: ", " drives off in: ") + vehicle(t.getStringOr("name", "")), 0xFFE8605A);
             case "up" -> AppsMedia.uploadNext(t);
-            default -> { }
+            default -> Lands.hear(op, t);
         }
     }
     private static Msg add(CompoundTag t) {
@@ -164,7 +168,7 @@ public final class Os {
     public static void sound(SoundEvent e, float v) { if (set.sounds) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(e, 1f, v)); }
     private static Object level;
     private static void tick(Minecraft mc) {
-        if (mc.level == null || mc.player == null) { if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); CHAT.clear(); FRESH.clear(); SHOTS.clear(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
+        if (mc.level == null || mc.player == null) { if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); CHAT.clear(); FRESH.clear(); SHOTS.clear(); Lands.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
         tick++;
         Atlas.tick(tick);
         if (level != mc.level) { level = mc.level; russian = RU.contains(mc.getLanguageManager().getSelected()); }
@@ -181,7 +185,7 @@ public final class Os {
     private static void hud(GuiGraphics g, DeltaTracker d) {
         Minecraft mc = Minecraft.getInstance(); if (mc.player == null || mc.options.hideGui) return;
         boolean screen = mc.screen instanceof OsScreen;
-        if (!screen) cards(g, g.guiWidth() - 4, 4);
+        if (!screen) { cards(g, g.guiWidth() - 4, 4); if (mc.screen == null) Lands.hud(g, d); }
         if (screen) return; var f = mc.font; if (!pocket) { shots(g, f); return; }
         if (route != null && set.hudRoute) {
             double dx = route[0] + 0.5 - mc.player.getX(), dz = route[2] + 0.5 - mc.player.getZ(); int m = (int) Math.hypot(dx, dz);

@@ -78,15 +78,15 @@ public final class OsServer {
     private static void clear() { CHAT.clear(); MARKS.clear(); MEN.clear(); FLEET.clear(); NEWS.clear(); ADS.clear(); CAMS.clear(); SEEN.clear(); WANTS.clear(); GATES.clear(); Guns.clear(); Art.clear(); next = 1; }
 
     // ------------------------------------------------------------------ small things
-    static void tell(ServerPlayer p, String op, CompoundTag t) { if (ServerPlayNetworking.canSend(p, Wire.Tell.TYPE)) ServerPlayNetworking.send(p, new Wire.Tell(op, t)); }
-    static void note(ServerPlayer p, String ru, String en) { CompoundTag t = new CompoundTag(); t.putString("ru", ru); t.putString("en", en); tell(p, "note", t); }
+    public static void tell(ServerPlayer p, String op, CompoundTag t) { if (ServerPlayNetworking.canSend(p, Wire.Tell.TYPE)) ServerPlayNetworking.send(p, new Wire.Tell(op, t)); }
+    public static void note(ServerPlayer p, String ru, String en) { CompoundTag t = new CompoundTag(); t.putString("ru", ru); t.putString("en", en); tell(p, "note", t); }
     private static CompoundTag man(ServerPlayer p) { return man(p.getUUID()); }
     private static CompoundTag man(UUID id) { return MEN.computeIfAbsent(id, k -> new CompoundTag()); }
     private static String freq(ServerPlayer p) { return man(p).getStringOr("freq", ""); }
     private static String dim(Entity e) { return e.level().dimension().identifier().toString(); }
     static void touch() { dirty = true; }
     static boolean sameFreq(String who, ServerPlayer p) { UUID o = uuid(who); String f = freq(p); return o != null && !f.isEmpty() && man(o).getStringOr("freq", "").equals(f); }
-    static String clean(String s, int most) { s = s.replaceAll("[\\p{Cntrl}§]", " ").strip(); return s.length() > most ? s.substring(0, most) : s; }
+    public static String clean(String s, int most) { s = s.replaceAll("[\\p{Cntrl}§]", " ").strip(); return s.length() > most ? s.substring(0, most) : s; }
     private static String dm(UUID a, UUID b) { return a.compareTo(b) < 0 ? "d:" + a + ":" + b : "d:" + b + ":" + a; }
     private static ListTag list(Iterable<CompoundTag> l) { ListTag t = new ListTag(); for (CompoundTag c : l) t.add(c.copy()); return t; }
     private static UUID uuid(String s) { try { return UUID.fromString(s); } catch (IllegalArgumentException e) { return null; } }
@@ -95,6 +95,10 @@ public final class OsServer {
     /** On the network: a pocket computer in the bag or a desk within reach. */
     public static boolean linked(ServerPlayer p) {
         for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(OsBlocks.PDA)) return true;
+        return desk(p);
+    }
+    /** A computer or a laptop stands within reach. */
+    public static boolean desk(ServerPlayer p) {
         long now = p.level().getGameTime(), till = NEAR.getOrDefault(p, 0L);
         if (now < till) return true;
         BlockPos at = p.blockPosition();
@@ -113,6 +117,7 @@ public final class OsServer {
         if (op.equals("art")) { Art.hear(p, t, art()); return; }
         if (Guns.hear(p, op, t)) return;
         if (!linked(p)) return;
+        if (op.startsWith("w.")) { com.monolith.f35b.war.War.hear(p, op.substring(2), t); return; }
         CompoundTag me = man(p);
         switch (op) {
             case "hello" -> { me.putString("name", p.getGameProfile().name()); hello(p); live(p); }
@@ -177,6 +182,7 @@ public final class OsServer {
         SPOKE.put(p, now);
         List<ServerPlayer> to = new ArrayList<>(); CompoundTag m = new CompoundTag();
         if (ch.equals("f")) { String f = freq(p); if (f.isEmpty()) return; ch = "f:" + f; to = mates(f); }
+        else if (ch.equals("c")) { String c = com.monolith.f35b.war.War.side(p); if (c.isEmpty()) return; ch = "c:" + c; to = com.monolith.f35b.war.War.citizens(c); }
         else if (ch.startsWith("d")) {
             UUID o = uuid(t.getStringOr("to", "")); if (o == null || o.equals(p.getUUID()) || !MEN.containsKey(o)) return;
             ch = dm(p.getUUID(), o); to.add(p); ServerPlayer q = server.getPlayerList().getPlayer(o); if (q != null) to.add(q);
@@ -194,13 +200,14 @@ public final class OsServer {
         if (CHAT.size() > 400) for (Iterator<String> i = CHAT.keySet().iterator(); i.hasNext() && CHAT.size() > 400; ) if (!i.next().equals("all")) i.remove();
         dirty = true;
         for (ServerPlayer o : to) if (linked(o)) tell(o, "msg", m.copy());
+        if (pic.length > 0 && ch.equals("all")) com.monolith.f35b.war.Jobs.did(p, "photo", "", 1);
     }
     private static Path pictures() { return server.getWorldPath(LevelResource.ROOT).resolve("monolith_os").resolve("pictures"); }
 
     /** Everything that does not change by itself. */
     private static void hello(ServerPlayer p) {
         CompoundTag t = new CompoundTag(); ListTag l = new ListTag(); String f = freq(p), me = p.getStringUUID();
-        for (var e : CHAT.entrySet()) if (e.getKey().equals("all") || !f.isEmpty() && e.getKey().equals("f:" + f) || e.getKey().startsWith("d:") && e.getKey().contains(me)) { int skip = e.getValue().size() - 40; for (CompoundTag m : e.getValue()) if (--skip < 0) l.add(m.copy()); }
+        for (var e : CHAT.entrySet()) if (e.getKey().equals("all") || e.getKey().equals("c:" + com.monolith.f35b.war.War.side(p)) || !f.isEmpty() && e.getKey().equals("f:" + f) || e.getKey().startsWith("d:") && e.getKey().contains(me)) { int skip = e.getValue().size() - 40; for (CompoundTag m : e.getValue()) if (--skip < 0) l.add(m.copy()); }
         t.put("chat", l); t.putString("freq", f); t.putBoolean("hide", man(p).getBooleanOr("hide", false)); t.putBoolean("boss", Staff.commander(p));
         tell(p, "hello", t); board(p);
     }

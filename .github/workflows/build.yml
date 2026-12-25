@@ -19,7 +19,7 @@ jobs:
           python3 - <<'P' >> $GITHUB_OUTPUT
           import os, json
           full = ["tank,heli,truck", "ifv,raskol,rig", "drone", "uav", "garrison", "mi24", "td,cent", "pvo", "verdict", "jets", "f35", "phys", "civil,reb", "lun,pickup", "convoy", "fleet", "arty", "crew", "bjets1", "bjets2", "bheavy", "bheli", "bland", "bnavy"]
-          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "os", "strike"]
+          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "os", "strike", "front", "server"]
           msg = os.environ["MSG"]
           tags = [t for g in full + extra for t in g.split(",") if "[%s]" % t in msg]
           if "[bonus]" in msg: tags += [g for g in full if g[0] == "b"]
@@ -52,13 +52,14 @@ jobs:
           mkdir -p build/flighttest/mods
           printf 'lang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:12\nsimulationDistance:6\nmaxFps:60\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\n' > build/flighttest/options.txt
           export ALSOFT_DRIVERS=null
-          for i in 1 2 3; do xvfb-run -a -s "-screen 0 1280x720x24" timeout 6600 gradle flyReleaseJar > game.log 2>&1 || true; grep -aq JETTEST game.log && break; grep -aq "timed out\|Could not GET" game.log || break; sleep 25; done
+          RUN=flyReleaseJar; [ "$TEST_ONLY" = server ] && RUN=serveReleaseJar
+          for i in 1 2 3; do xvfb-run -a -s "-screen 0 1280x720x24" timeout 6600 gradle $RUN > game.log 2>&1 || true; grep -aq JETTEST game.log && break; grep -aq "timed out\|Could not GET" game.log || break; sleep 25; done
           grep -a JETTEST game.log || tail -40 game.log; grep -aq 'JETTEST ALL DONE' game.log
       - name: Collect evidence
         if: always()
         run: |
           mkdir -p ev; cp game.log ev/ || true
-          find build/flighttest \( -path '*screenshots*' -name '*.png' -o -name latest.log -o -name 'crash-*.txt' \) -exec cp {} ev/ \; 2>/dev/null || true
+          find build/flighttest build/servertest \( -path '*screenshots*' -name '*.png' -o -name front.json -o -name latest.log -o -name 'crash-*.txt' \) -exec cp {} ev/ \; 2>/dev/null || true
           echo "N=$(echo $TEST_ONLY | tr , -)" >> $GITHUB_ENV
       - name: Keep the sealed evidence
         if: always()

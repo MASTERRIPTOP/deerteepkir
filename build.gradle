@@ -90,3 +90,11 @@ tasks.register('flyReleaseJar', net.fabricmc.loom.task.prod.ClientProductionRunT
     runDir = layout.buildDirectory.dir('flighttest')
     jvmArgs.add('-Xmx3G')
 }
+
+// ---- the released jar on a dedicated server: `gradle serveReleaseJar`. The game-test switch of the Fabric API starts it without a window and without players ----
+tasks.register('serveReleaseJar', net.fabricmc.loom.task.prod.ServerProductionRunTask) {
+    installerVersion = '1.0.1'
+    mods.from(tasks.named('remapFlighttestJar'))
+    runDir = layout.buildDirectory.dir('servertest')
+    jvmArgs.addAll('-Xmx3G', '-Dfabric-api.gametest')
+}

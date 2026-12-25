@@ -666,7 +666,7 @@ public class ShellEntity extends Entity {
                 && sl.getGameRules().get(net.minecraft.world.level.gamerules.GameRules.MOB_GRIEFING)) {     // a burst chews through masonry block by block
             var bp = net.minecraft.core.BlockPos.containing(h.at.add(flight().normalize().scale(0.1)));
             var s = sl.getBlockState(bp);
-            if (!s.isAir() && s.getBlock().getExplosionResistance() < 7 && s.getDestroySpeed(sl, bp) >= 0) sl.destroyBlock(bp, false, vehicle);
+            if (!s.isAir() && s.getBlock().getExplosionResistance() < 7 && s.getDestroySpeed(sl, bp) >= 0 && !com.monolith.f35b.war.War.safe(sl, bp)) sl.destroyBlock(bp, false, vehicle);
         }
         if (gau) {                                            // thirty millimetres of depleted uranium and high explosive, seventy times a second
             sl.sendParticles(Fx.CRIT, true, true, p.x, p.y, p.z, 5, 0.1, 0.1, 0.1, 0.4);
