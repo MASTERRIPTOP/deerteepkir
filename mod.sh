@@ -5,8 +5,8 @@
 # Перед установкой делает копию мира. Не запустится с новым модом: вернёт прежний. Прежний мод не удаляет, он лежит в mods-old.
 set -euo pipefail
 export LC_ALL=C.UTF-8
-V=7.1.1; SUM=bd1f3bd02d0f6e33f9b118eaccffbc2534f2b6b64a0e7783a96cceddcbff2d69; JAR=0972a4d99e8763dbba9036a02e9d7615b2e2f25e7705744cd6b89b57284bdfde; PARTS="00 01 02"
-SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/c45fa9316df697bf9c296a1d296dd24fa06b207e}
+V=7.1.1; SUM=7de659767dfda57dde6b8e65106b0ea0326d74d62f945a657f8e0bf2e966cb5d; JAR=1bf199b8653222bf099f72e95d8f19bd9f89e7199c38070b0dac68f0df95e579; PARTS="00 01 02"
+SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/d6eb80b4eaa5df197a9975c5d11c21f0929368b2}
 DIR=/opt/monolith; F=monolith-aviation-pilot-$V.jar; B=mod-$V.tar; W=/var/tmp/monolith-mod; G=$DIR/config/monolith; HOME_KEY=/root/monolith-hozyain; OLD=; NEW=
 say(){ printf '\n\033[1;31m☢\033[0m %s\n' "$*"; }
 die(){ printf '\nСТОП: %s\n' "$*"; exit 1; }
