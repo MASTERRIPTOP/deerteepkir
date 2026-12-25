@@ -63,6 +63,7 @@ public final class War {
     // ------------------------------------------------------------------ what is kept
     public static final class Man {
         public String name = "", nation = "", call = ""; public int role, xp, taken, jobsToday; public long money, seen, joined, jobDay, skipped, saluted; public boolean plain; public Map<String, Long> kits = new HashMap<>(); public List<Jobs.Job> jobs = new ArrayList<>();
+        public Map<String, Integer> feats = new HashMap<>(); public List<Trophies.Trophy> trophies = new ArrayList<>(); public long arenaDay; public int arenaToday;
     }
     public static final class Nation {
         public String id = "", name = "", tag = "", flag = "", banner = "", motto = "", leader = ""; public int color, tax = 5, join = ASK, taken, capital = -1; public long gold, born; public Set<String> asks = new HashSet<>(); public Map<String, Integer> store = new LinkedHashMap<>(); transient byte[] cloth;
@@ -97,8 +98,12 @@ public final class War {
             return i != com.monolith.f35b.block.Army.ITEMS.get("standard") && (puts && !mayBuild(q, sl, at.relative(hit.getDirection()), true) || opens && !mayBuild(q, sl, at, true)) ? InteractionResult.FAIL : InteractionResult.PASS;
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((who, src) -> { if (who instanceof SoldierEntity e && e.raider() && src.getEntity() instanceof ServerPlayer p) Jobs.did(p, "raid", "", 1); });
-        Commands.init();
+        Commands.init(); Blame.init(); Arena.init();
+        ServerTickEvents.END_SERVER_TICK.register(s -> { if (server == null) return; Arena.tick(); if (s.getTickCount() % 20 == 7) Blame.watch(); });
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> Blame.clear());
     }
+    /** The same man, the same country or an ally of it. */
+    public static boolean friends(UUID a, UUID b) { return a.equals(b) || relation(landOf(a.toString()), landOf(b.toString())) == ALLY; }
 
     // ------------------------------------------------------------------ small things
     static long now() { return System.currentTimeMillis(); }
@@ -177,7 +182,7 @@ public final class War {
     /** Is there any land at all that is guarded now? Asked first, because a blast has thousands of blocks. */
     public static boolean guards(Level l) { return server != null && Conf.main.enabled && Conf.main.protect_land && !st.regions.isEmpty() && l == server.overworld() && !open(now()); }
     /** Outside the hours of war a country's land cannot be blown to pieces. */
-    public static boolean safe(Level l, BlockPos at) { return l.getBlockState(at).getBlock() instanceof Standard || guards(l) && !owner(cell(at.getX(), at.getZ())).isEmpty(); }
+    public static boolean safe(Level l, BlockPos at) { return Arena.here(l) || l.getBlockState(at).getBlock() instanceof Standard || guards(l) && !owner(cell(at.getX(), at.getZ())).isEmpty(); }
 
     // ------------------------------------------------------------------ peace and war
     private static String key(String a, String b) { return a.compareTo(b) < 0 ? a + "|" + b : b + "|" + a; }
@@ -411,6 +416,7 @@ public final class War {
             case "sell", "buy", "pay" -> { Market.hear(p, op, t); mine(p); }
             case "job" -> { Jobs.hear(p, t); mine(p); }
             case "kit", "promo", "salute", "paint", "plain" -> { Donors.hear(p, op, t); mine(p); }
+            case "trophies" -> Trophies.write(p); case "arena" -> Arena.hear(p, t);
             case "duty" -> Duty.hear(p, t.getStringOr("q", ""));
             default -> { citizens(p, op, t); mine(p); }
         }

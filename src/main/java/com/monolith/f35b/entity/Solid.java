@@ -263,7 +263,7 @@ public final class Solid implements TankModel.Ground {
     private void move(double dt, int i) {
         Rigid r = h.rigid();
         double up = r.q.up().y;
-        if (e instanceof WreckEntity) knock = Math.max(knock, Dynamics.lie(r, this, true, 0.75, dt));
+        if (e instanceof WreckEntity) knock = Math.max(knock, Dynamics.lie(r, this, true, roped() && rope.winch ? 0.14 : 0.75, dt));        // on the cable of a recovery truck it is hauled on skids, or no truck would move a tank
         else if (!h.flies()) {
             if (up < 0.85) {
                 double k = Dynamics.lie(r, this, up < 0.6, 0.55, dt);

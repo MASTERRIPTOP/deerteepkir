@@ -276,7 +276,7 @@ public final class RigClient {
     // ------------------------------------------------------------------ Pantsir
     static boolean airborne(Minecraft mc, Entity e) {
         if (e instanceof MonolithVehicle) return !(e instanceof com.monolith.f35b.entity.TankEntity || e instanceof com.monolith.f35b.entity.TruckEntity || e instanceof RigEntity) && clear(mc, e, 3);
-        return e instanceof LivingEntity && !e.isPassenger() && !e.onGround() && !e.isInWater() && clear(mc, e, 4);
+        return e instanceof LivingEntity && !com.monolith.f35b.entity.Sides.mob(e) && !e.isPassenger() && !e.onGround() && !e.isInWater() && clear(mc, e, 4);      // a man in the air, never a bat or a ghast
     }
     private static boolean clear(Minecraft mc, Entity e, int n) {
         BlockPos p = BlockPos.containing(e.getX(), e.getBoundingBox().minY, e.getZ());

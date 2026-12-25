@@ -111,3 +111,19 @@ tasks.register('serveReleaseJar', net.fabricmc.loom.task.prod.ServerProductionRu
     runDir = layout.buildDirectory.dir('servertest')
     jvmArgs.addAll('-Xmx3G', '-Dfabric-api.gametest')
 }
+
+// ---- `-Psealed`: the jar is locked as it is when it goes out (test/SealJar), so the tests fly and serve the very thing a player gets.
+// The key and the owner are made up on the spot; the owner's permit goes to the game, a server's permit and key to the server ----
+interface SealRun { @javax.inject.Inject org.gradle.process.ExecOperations getOps() }
+if (project.hasProperty('sealed')) {
+    def run_ = objects.newInstance(SealRun)
+    def tool_ = sourceSets.flighttest.output + sourceSets.main.output
+    def mine_ = file('build/sealed/client'), servers_ = file('build/sealed/server')
+    remapJar {
+        dependsOn 'flighttestClasses'
+        def jar_ = archiveFile
+        doLast { run_.ops.javaexec { it.classpath = tool_; it.mainClass.set('com.monolith.f35b.test.SealJar'); it.args(jar_.get().asFile.path, mine_.path, servers_.path) } }
+    }
+    tasks.named('flyReleaseJar') { def to_ = file('build/flighttest/config/monolith'); doFirst { new groovy.ant.AntBuilder().copy(todir: to_, overwrite: true) { fileset(dir: mine_) } } }
+    tasks.named('serveReleaseJar') { def to_ = file('build/servertest/config/monolith'); doFirst { new groovy.ant.AntBuilder().copy(todir: to_, overwrite: true) { fileset(dir: servers_) } } }
+}

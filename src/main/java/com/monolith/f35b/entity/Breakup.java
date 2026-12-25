@@ -54,6 +54,7 @@ public final class Breakup {
     public static Chunk chunk(String kind, String name) { return ALL.getOrDefault(kind, Map.of()).get(name); }
 
     /** The model is drawn standing on the ground; this is how high its centre of gravity is above that. */
+    public static double height(Entity e) { return cg(e, EntityType.getKey(e.getType()).getPath()); }
     static double cg(Entity e, String kind) {
         if (e instanceof TankEntity t) return t.spec().cg;
         if (e instanceof RigEntity t) return t.spec.cg;
@@ -66,6 +67,7 @@ public final class Breakup {
 
     public static void of(Entity e) {
         if (!(e.level() instanceof ServerLevel l) || !(e instanceof Heavy h)) return;
+        com.monolith.f35b.war.Blame.wrecked(e);
         String kind = EntityType.getKey(e.getType()).getPath();
         Map<String, Chunk> have = ALL.get(kind);
         if (have == null) return;

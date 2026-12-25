@@ -34,6 +34,7 @@ final class Commands {
     private static int land(CommandContext<CommandSourceStack> c, Function<War.Nation, String> f) { War.Nation n = land(s(c, "land")); if (n == null) { c.getSource().sendFailure(Component.literal("нет такой страны: " + s(c, "land"))); return 0; } String r = f.apply(n); War.changed(); return say(c, r); }
 
     static void init() {
+        CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("arena").executes(c -> { var p = c.getSource().getPlayerOrException(); Arena.join(p, Arena.TANKS.get(0)); return 1; }).then(literal("leave").executes(c -> { Arena.leave(c.getSource().getPlayerOrException()); return 1; }))));
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("monolith").requires(Commands::may)
                 .then(literal("reload").executes(c -> { List<String> bad = Conf.load(); War.tags(); War.changed(); bad.addAll(com.monolith.f35b.os.Bridge.reload()); return say(c, bad.isEmpty() ? "настройки прочитаны" : "ошибка в файлах: " + String.join(", ", bad) + " (взяты обычные значения)"); }))
                 .then(literal("war").then(literal("on").executes(c -> window(c, "on"))).then(literal("off").executes(c -> window(c, "off"))).then(literal("auto").executes(c -> window(c, "auto"))))

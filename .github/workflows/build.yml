@@ -19,7 +19,7 @@ jobs:
           python3 - <<'P' >> $GITHUB_OUTPUT
           import os, json
           full = ["tank,heli,truck", "ifv,raskol,rig", "drone", "uav", "garrison", "mi24", "td,cent", "pvo", "verdict", "jets", "f35", "phys", "civil,reb", "lun,pickup", "convoy", "fleet", "arty", "crew", "bjets1", "bjets2", "bheavy", "bheli", "bland", "bnavy"]
-          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu", "os", "doors", "gun", "strike", "front", "server", "voice", "exo", "style", "net", "join", "guard", "tanks1", "tanks2", "ifv1", "ifv2", "guns", "rigs", "cars1", "cars2", "cars3", "works", "helis1", "helis2", "wings1", "wings2", "wings3", "wings4", "wings5", "fleetsea", "decks", "parade1", "parade2"]
+          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu", "os", "doors", "gun", "strike", "front", "server", "voice", "exo", "style", "net", "join", "guard", "duel", "nomob", "tanks1", "tanks2", "ifv1", "ifv2", "guns", "rigs", "cars1", "cars2", "cars3", "works", "helis1", "helis2", "wings1", "wings2", "wings3", "wings4", "wings5", "fleetsea", "decks", "parade1", "parade2"]
           msg = os.environ["MSG"]
           tags = [t for g in full + extra for t in g.split(",") if "[%s]" % t in msg]
           if "[bonus]" in msg: tags += [g for g in full if g[0] == "b"]
@@ -127,8 +127,9 @@ jobs:
             cd - >/dev/null; export ALSOFT_DRIVERS=pulse ALSOFT_LOGLEVEL=2 VOICE_RAW=/tmp/voice/speech.raw
           fi
           RUN=flyReleaseJar; [ "$TEST_ONLY" = server ] && RUN=serveReleaseJar && export LC_ALL=C   # a server nobody has told its language, as many are
+          case "$MSG" in *"[sealed]"*) RUN="$RUN -Psealed";; esac                                  # the jar locked as it goes out, with a key made up here
           for i in 1 2 3 4 5; do xvfb-run -a -s "-screen 0 1280x720x24" timeout 6600 gradle $RUN > game.log 2>&1 || true; grep -aq JETTEST game.log && break; grep -aq "timed out\|Could not GET\|Could not HEAD\|Could not resolve\|Too Many Requests" game.log || break; sleep $((45 * i + RANDOM % 60)); done
-          grep -a JETTEST game.log || tail -40 game.log; grep -aq 'JETTEST ALL DONE' game.log
+          grep -a 'JETTEST\|SEALJAR\|\[guard\]' game.log || tail -40 game.log; grep -aq 'JETTEST ALL DONE' game.log
       - name: Collect evidence
         if: always()
         run: |

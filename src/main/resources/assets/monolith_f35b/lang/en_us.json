@@ -1864,5 +1864,7 @@
   "hud.monolith_f35b.deck_right": "%s m right",
   "hud.monolith_f35b.deck_gear": "gear down",
   "subtitles.monolith_f35b.piston_engine": "Piston engine drones",
-  "hud.monolith_f35b.net_full": "In the net: %s"
-}
+  "hud.monolith_f35b.net_full": "In the net: %s",
+  "hud.monolith_f35b.winch_on": "Cable on. Pull!",
+  "hud.monolith_f35b.winch_off": "Cable off",
+  "hud.monolith_f35b.winch_none": "Nothing to hook: get closer to a wreck or an empty vehicle" }

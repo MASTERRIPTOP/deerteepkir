@@ -15,7 +15,8 @@
     "LineMixin",
     "BurnMixin",
     "BlastMixin",
-    "SlotMixin"
+    "SlotMixin",
+    "WorldsMixin"
   ],
   "client": [
     "CameraMixin",

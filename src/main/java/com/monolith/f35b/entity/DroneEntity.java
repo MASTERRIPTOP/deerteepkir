@@ -432,6 +432,7 @@ public class DroneEntity extends Entity implements MonolithVehicle {
             return;
         }
         ServerLevel sl = (ServerLevel) level();
+        com.monolith.f35b.war.Blame.fly(this);                                   // the way it came, for the replay
         if (decoy > 0) decoy--;
         if (wait > 0 && --wait == 0) st.armed = true;
         jammed = Math.max(0, jammed - 0.012);
@@ -528,6 +529,7 @@ public class DroneEntity extends Entity implements MonolithVehicle {
             spawnAtLocation(sl, new ItemStack(MonolithF35B.droneItem(spec)));
             return;
         }
+        com.monolith.f35b.war.Blame.land(this, null, owner, at, hit, -1, false);
         if (spec.blast() == -2) { ShellEntity.charge(sl, this, owner, at, st.dir); return; }
         if (spec.plane()) { wreck(sl); return; }
         if (spec.civil()) { pop(sl); spawnAtLocation(sl, new ItemStack(MonolithF35B.droneItem(spec))); return; }        // broken, but it can be mended
@@ -570,7 +572,7 @@ public class DroneEntity extends Entity implements MonolithVehicle {
 
     /** One small missile at the marked spot. */
     public void shoot(Vec3 at) { shoot(at, 7); }
-    /** @param around how far from the spot a vehicle or a monster may stand to be taken instead of it */
+    /** @param around how far from the spot a vehicle or a soldier may stand to be taken instead of it */
     private void shoot(Vec3 at, double around) {
         if (!(level() instanceof ServerLevel sl) || arms <= 0 || st.phase != DroneModel.FLY || at.distanceTo(position()) > 450) return;
         V3 from = st.pos.add(q.rot(spec.pylon(4 - arms).add(new V3(0, -0.2, -0.8)))), d = new V3(at.x, at.y, at.z).sub(from);
@@ -593,7 +595,7 @@ public class DroneEntity extends Entity implements MonolithVehicle {
         String me = side();
         for (Entity e : sl.getEntities(this, new AABB(at, at).inflate(around, 14, around))) {
             boolean car = e instanceof MonolithVehicle && !(e instanceof DroneEntity k && k.flying());
-            if (!car && !(e instanceof net.minecraft.world.entity.monster.Enemy) && !(e instanceof SoldierEntity) || !e.isAlive() || e.getVehicle() != null || Sides.hidden(e)) continue;
+            if (!car && !(e instanceof SoldierEntity) || !e.isAlive() || e.getVehicle() != null || Sides.hidden(e)) continue;
             if (me != null && me.equals(Sides.of(e)) || e instanceof DroneEntity k && k.owner != null && k.owner == owner) continue;
             double d = Math.hypot(e.getX() - at.x, e.getZ() - at.z);
             if (d > around) continue;

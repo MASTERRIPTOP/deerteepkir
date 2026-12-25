@@ -246,7 +246,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
             case O_LIGHTS -> { vis[LIGHTS] = spec.siren ? (vis[LIGHTS] + 1) % 3 : vis[LIGHTS] > 0.5f ? 0 : 1; playSound(SoundEvents.LEVER_CLICK, 0.4f, 1.6f); }
             case O_HORN -> vis[HORN] = arg;
             case O_TRUNK -> openTrunk(p);
-            case O_RELOAD -> { if (spec.role > Pickup.ANGEL && spec.weapon == Pickup.NONE) { if (s == 0 || spec.role == Pickup.HOME) Works.order(this, p); } else if (operator() == p) reload(); }
+            case O_RELOAD -> { if ((spec.role == Pickup.REPAIR || spec.role == Pickup.ANGEL) && s == 0) com.monolith.f35b.war.Trophies.hook(this, p); else if (spec.role > Pickup.ANGEL && spec.weapon == Pickup.NONE) { if (s == 0 || spec.role == Pickup.HOME) Works.order(this, p); } else if (operator() == p) reload(); }
             case O_NPC -> hire(p);
             default -> { }
         }

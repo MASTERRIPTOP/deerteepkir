@@ -30,7 +30,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.HashSet;
@@ -209,8 +208,7 @@ public final class HeliClient {
 
     private static boolean suits(int kind, Entity e, HeliEntity t) {
         if (e == t || !e.isAlive() || e.getVehicle() instanceof MonolithVehicle || t.friend(e)) return false;
-        if (kind == ShellEntity.SAM) return Sides.air(e) || e instanceof Enemy && !e.onGround() && e.getDeltaMovement().lengthSqr() + (e.getY() - t.ground(t.getX(), t.getZ())) > 6;
-        return Sides.armour(e) || e instanceof Enemy;
+        return kind == ShellEntity.SAM ? Sides.air(e) : Sides.armour(e);                // machines only: a seeker has no business with a zombie or a bat
     }
 
     /** The seeker takes whatever is nearest to the crosshair and holds it. */

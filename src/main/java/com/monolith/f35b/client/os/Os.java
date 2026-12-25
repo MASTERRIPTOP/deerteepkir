@@ -149,6 +149,10 @@ public final class Os {
             case "code" -> Minecraft.getInstance().setScreen(new CodeScreen(net.minecraft.core.BlockPos.of(t.getLongOr("pos", 0))));
             case "board" -> { news = list(t, "news"); ads = list(t, "ads"); }
             case "linknote" -> { if (!OsScreen.watching("link")) note(L(t.getStringOr("ru", ""), t.getStringOr("en", ""))); }          // the program itself shows it, and the code on it is not to be covered
+            case "replay" -> com.monolith.f35b.client.KillCam.play(t);
+            case "kill" -> card(L("ПОДБИТ: ", "DESTROYED: ") + vehicle(t.getStringOr("type", "")), (t.getStringOr("who", "").isEmpty() ? "" : t.getStringOr("who", "") + "  ·  ") + t.getIntOr("far", 0) + L(" м", " m"), 0xFF4CD08C);
+            case "trophy" -> card(L("ТРОФЕЙ: ", "TROPHY: ") + vehicle(t.getStringOr("type", "")), t.getStringOr("how", "").equals("stolen") ? L("Угнан у: ", "Taken from: ") + t.getStringOr("from", "?") : L("Поднят из обломков. Был у: ", "Raised from a wreck. Belonged to: ") + t.getStringOr("from", "?"), 0xFFF0B04A);
+            case "trophies" -> AppsDuel.Hangar.data = t; case "arena" -> AppsDuel.Arena.data = t;
             case "note" -> note(L(t.getStringOr("ru", ""), t.getStringOr("en", "")));
             case "theft" -> card(L("УГОН!", "STOLEN!"), t.getStringOr("by", "?") + L(" уезжает на: ", " drives off in: ") + vehicle(t.getStringOr("name", "")), 0xFFE8605A);
             case "up" -> AppsMedia.uploadNext(t);

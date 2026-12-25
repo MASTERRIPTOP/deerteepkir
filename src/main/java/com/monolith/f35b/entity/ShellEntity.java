@@ -371,6 +371,7 @@ public class ShellEntity extends Entity {
             setPos(to);
             return;
         }
+        com.monolith.f35b.war.Blame.fly(this);
         if (climbing && tickCount > 13) { discard(); return; }
         if (tickCount > LIFE[kind()] || !(level() instanceof ServerLevel sl)) { discard(); return; }
         if (kind() == ATGM && !blinded && vehicle instanceof Guide heli && vehicle.isAlive() && heli.guiding() && tickCount > 4) {
@@ -443,6 +444,7 @@ public class ShellEntity extends Entity {
                 double f = Math.max(0, Math.min(1, rel.dot(rv) / Math.max(1e-6, rv.lengthSqr()))), miss = rel.subtract(rv.scale(f)).length();
                 if (miss < (kind() == SAM ? 4.5 : 7)) {
                     Vec3 at = from.add(v.scale(f));
+                    blame(at, prey);
                     if (prey instanceof ShellEntity p) { p.discard(); Strikes.pop(sl, c.add(m.scale(f))); }
                     else Strikes.flak(sl, at, prey, vehicle, gunner, kind() == SAM4 ? 4 : 1);
                     discard();
@@ -455,7 +457,7 @@ public class ShellEntity extends Entity {
                 Vec3 c = prey instanceof ShellEntity m ? prey.position().add(m.flight().scale(0.5)) : prey.getBoundingBox().getCenter();
                 double f = Math.max(0, Math.min(1, c.subtract(from).dot(v) / v.lengthSqr()));
                 if (from.add(v.scale(f)).distanceTo(c) < 5 + (prey instanceof ShellEntity m ? m.flight().length() * 0.6 : 0)) {
-                    Strikes.pop(sl, c);
+                    Strikes.pop(sl, c); blame(c, prey);
                     if (prey instanceof ShellEntity) prey.discard(); else { prey.invulnerableTime = 0; prey.hurtServer(sl, sl.damageSources().explosion(vehicle, gunner), 60); }
                     discard();
                     return;
@@ -466,17 +468,18 @@ public class ShellEntity extends Entity {
                 Vec3 c = e.getBoundingBox().getCenter();
                 double f = Math.max(0, Math.min(1, c.subtract(from).dot(v) / v.lengthSqr()));
                 if (from.add(v.scale(f)).distanceTo(c) > 3 + e.getBbWidth() * 0.5) continue;
-                Strikes.flak(sl, from.add(v.scale(f)), e, vehicle, gunner, 0.4);
+                blame(from.add(v.scale(f)), e); Strikes.flak(sl, from.add(v.scale(f)), e, vehicle, gunner, 0.4);
                 discard();
                 return;
             }
         }
         if (kind() == FLAK && tickCount > 1) for (Entity e : sl.getEntities(this, new AABB(from, to).inflate(3.5))) {   // time fuse set by the radar
-            if (e == vehicle || !e.isAlive() || e.onGround() || e.getVehicle() != null || !(e instanceof net.minecraft.world.entity.LivingEntity || e instanceof AircraftEntity || e instanceof HeliEntity || e instanceof DroneEntity)) continue;
+            if (e == vehicle || !e.isAlive() || e.onGround() || e.getVehicle() != null || !(e instanceof net.minecraft.world.entity.LivingEntity && !Sides.mob(e) || e instanceof AircraftEntity || e instanceof HeliEntity || e instanceof DroneEntity)) continue;
             Vec3 c = e.getBoundingBox().getCenter();
             double f = Math.max(0, Math.min(1, c.subtract(from).dot(v) / v.lengthSqr()));
             Vec3 at = from.add(v.scale(f));
             if (at.distanceTo(c) > 2.6 + e.getBbWidth() * 0.5) continue;
+            blame(at, e);
             sl.sendParticles(Fx.EXPLOSION, true, true, at.x, at.y, at.z, 1, 0, 0, 0, 0);
             sl.sendParticles(Fx.LARGE_SMOKE, true, true, at.x, at.y, at.z, 4, 0.4, 0.4, 0.4, 0.02);
             if (e instanceof HeliEntity t) t.damage += 0.07 * t.spec().soft; else { e.invulnerableTime = 0; e.hurtServer(sl, sl.damageSources().explosion(vehicle, gunner), 14); }
@@ -484,6 +487,7 @@ public class ShellEntity extends Entity {
             return;
         }
         Hit h = trace(sl, this, from, to, vehicle);
+        if (h != null) blame(h.at, h.entity);
         if (bomb(kind())) {
             if (h == null) { setPos(to); return; }
             Strikes.blast(sl, h.at, kind() == MK82 ? 4 : kind() == GBU ? 0 : kind() == FAB ? 1 : kind() == FOAB ? 6 : 5, vehicle, gunner);
@@ -515,6 +519,8 @@ public class ShellEntity extends Entity {
         impact(sl, h);
         discard();
     }
+
+    private void blame(Vec3 at, Entity e) { int k = kind(); com.monolith.f35b.war.Blame.land(this, vehicle, gunner, at, e, k, k == MG || k == HMG || k == DART || k == GAU || k == CANNON || k == FLAK); }
 
     /** Beam riding: the missile keeps itself on the line from the launcher's sight to where it looks. */
     private Vec3 steer(Vec3 at, Vec3 v, Guide heli) {

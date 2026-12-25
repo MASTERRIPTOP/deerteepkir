@@ -263,11 +263,12 @@ public final class OsServer {
             case PickupEntity e -> e.vis[PickupEntity.DAMAGE]; case AircraftEntity e -> e.st.damage; default -> 0;
         };
     }
+    private static UUID owner(LinkedHashMap<UUID, CompoundTag> f) { for (var e : FLEET.entrySet()) if (e.getValue() == f) return e.getKey(); return new UUID(0, 0); }
     /** Who drives it now is its keeper; the one before hears about it. */
     private static void drivers() {
         long now = System.currentTimeMillis();
         for (ServerPlayer p : players()) {
-            if (!(p.getRootVehicle() instanceof Heavy h) || h.self().getControllingPassenger() != p) continue;
+            if (!(p.getRootVehicle() instanceof Heavy h) || com.monolith.f35b.war.Arena.here(p.level()) || h.self().getControllingPassenger() != p) continue;
             Entity e = h.self(); UUID id = e.getUUID();
             for (var f : FLEET.entrySet()) if (!f.getKey().equals(p.getUUID()) && f.getValue().get(id) instanceof CompoundTag c && !c.getStringOr("thief", "").equals(p.getStringUUID())) {
                 c.putString("thief", p.getStringUUID()); c.putString("thiefn", p.getGameProfile().name()); c.putLong("gone", now);
@@ -288,7 +289,7 @@ public final class OsServer {
                 if (e == null) { c.putInt("v", 0); continue; }
                 SEEN.put(x.getKey(), e);
             }
-            if (c.contains("gone") && !c.getBooleanOr("lent", false) && now - c.getLongOr("gone", 0) > 180_000) { c.putBoolean("lost", true); continue; }          // the thief has found the beacon
+            if (c.contains("gone") && !c.getBooleanOr("lent", false) && now - c.getLongOr("gone", 0) > 180_000) { if (!c.getBooleanOr("lost", false) && c.contains("thief")) com.monolith.f35b.war.Trophies.stolen(c.getStringOr("thief", ""), x.getKey(), c.getStringOr("type", ""), owner(mine)); c.putBoolean("lost", true); continue; }          // the thief has found the beacon
             c.putBoolean("lost", false);
             if (!(e instanceof Heavy h)) continue;
             int v = (int) Math.round(Math.hypot(e.getX() - c.getDoubleOr("px", e.getX()), e.getZ() - c.getDoubleOr("pz", e.getZ())) * 3.6);
