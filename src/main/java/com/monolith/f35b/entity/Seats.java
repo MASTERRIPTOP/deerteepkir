@@ -249,6 +249,8 @@ public final class Seats {
     /** Every tick on the server: forget whoever has gone, seat whoever came in by another door. */
     public void sweep() {
         if (e.level().isClientSide()) return;
+        // the fallen do not hold a seat: for a second a body would keep everybody else out of a machine that has room
+        for (Entity p : java.util.List.copyOf(e.getPassengers())) if (p instanceof net.minecraft.world.entity.LivingEntity l && l.isDeadOrDying()) p.stopRiding();
         for (int i = 0; i < max; i++) {
             int id = id(i);
             if (id < 0) continue;

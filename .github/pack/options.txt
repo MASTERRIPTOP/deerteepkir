@@ -20,4 +20,5 @@ key_gui.xaero_waypoints_key:key.keyboard.unknown
 key_gui.xaero_minimap_settings:key.keyboard.unknown
 key_gui.xaero_enlarge_map:key.keyboard.delete
 key_key.presencefootsteps.settings:key.keyboard.unknown
-key_key.monolith_physics.settings:key.keyboard.right.bracket
+key_key.monolith_physics.settings:key.keyboard.backslash
+key_key.presencefootsteps.debug_toggle:key.keyboard.unknown

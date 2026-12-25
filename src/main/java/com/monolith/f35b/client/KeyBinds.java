@@ -66,7 +66,7 @@ public final class KeyBinds {
         KeyMapping other = null; for (KeyMapping k : mc.options.keyMappings) if (k.getName().equals("key.monolith_physics.settings")) other = k;
         java.nio.file.Path done = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("monolith_keys.txt");
         if (other == null || java.nio.file.Files.exists(done)) return;
-        if (other.same(VISION)) { other.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_RIGHT_BRACKET)); KeyMapping.resetMapping(); mc.options.save(); }
+        if (other.same(VISION)) { other.setKey(InputConstants.Type.KEYSYM.getOrCreate(GLFW.GLFW_KEY_BACKSLASH)); KeyMapping.resetMapping(); mc.options.save(); }
         try { java.nio.file.Files.writeString(done, "The settings of the physics have been moved off the key of the suit's vision once. Delete this file to have it done again.\n"); } catch (java.io.IOException e) { }
     }
 

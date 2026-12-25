@@ -357,6 +357,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
             if (clientEffects != null) clientEffects.accept(this);
             return;
         }
+        for (Entity p : java.util.List.copyOf(getPassengers())) if (p instanceof LivingEntity l && l.isDeadOrDying()) p.stopRiding();      // the fallen do not hold a seat
         if (getControllingPassenger() == null) {
             in.drive = in.turn = 0; in.brake = true; in.engineOn = false;
             vis[HORN] = 0;

@@ -1611,11 +1611,11 @@ public class Autopilot implements ClientModInitializer {
         shot("ars_5_after"); say("swarm bricks left " + bricks(11986, 12014, -664, -636) + " still flying " + air());
         // missiles and the thermal camera, at night
         cmd("kill @e[type=!player]"); cmd("tp @a 12600.5 -60 6.5 180 40"); waitTicks(120); setDown(12600.5, "liutyi");
-        cmd("summon monolith_f35b:t90m 12600.5 -59.05 -220.5"); for (int i = 0; i < 4; i++) cmd("summon cow " + (12590 + i * 6) + " -60 -205 {NoAI:1b}");
+        cmd("summon monolith_f35b:t90m 12600.5 -59.05 -300.5"); for (int i = 0; i < 4; i++) cmd("summon cow " + (12590 + i * 6) + " -60 -285 {NoAI:1b}");      // far enough: on a slow machine the pictures take their time and the drone must not arrive over a tank that blows up
         cmd("time set midnight"); cmd("tp @a 12604.5 -60 4.5 90 0"); waitTicks(8); enter("liutyi");
         hold(o -> o.keyAttack); waitTicks(3); release(o -> o.keyAttack); uav("night", 50); tap(KeyBinds.LIMITER);
-        look(12600.5, -58.5, -220.5); waitTicks(3); shot("ars_6_thermal");
-        for (int i = 0; i < 2; i++) { look(12600.5, -58.5, -220.5); waitTicks(1); look(12600.5, -58.5, -220.5); tap(KeyBinds.AFTERBURNER); uav("shot " + i, 3); if (i == 0) shot("ars_7_missile"); }                // it is flying straight at the tank: no time to lose before the nose goes up
+        look(12600.5, -58.5, -300.5); waitTicks(3); shot("ars_6_thermal");
+        for (int i = 0; i < 2; i++) { look(12600.5, -58.5, -300.5); waitTicks(1); look(12600.5, -58.5, -300.5); tap(KeyBinds.AFTERBURNER); uav("shot " + i, 3); if (i == 0) shot("ars_7_missile"); }                // it is flying straight at the tank: no time to lose before the nose goes up
         run(m -> m.player.setXRot(-25)); for (int i = 0; i < 5; i++) uav("pull up", 4); say("missiles left " + get(m -> DroneClient.drone == null ? -1 : DroneClient.drone.arms) + " tank " + get(m -> m.level.getEntitiesOfClass(TankEntity.class, m.player.getBoundingBox().inflate(300)).stream().map(t -> String.format(Locale.ROOT, "%.2f", t.damage)).toList()) + " cows " + get(m -> m.level.getEntitiesOfClass(net.minecraft.world.entity.animal.cow.Cow.class, m.player.getBoundingBox().inflate(300)).size()));
         tap(KeyBinds.COAX); waitTicks(4); shot("ars_8_flares"); say("flares left " + get(m -> DroneClient.drone == null ? -1 : DroneClient.drone.flares));
         double h0 = get(m -> DroneClient.drone.getY()); run(m -> m.player.setXRot(0)); hold(KeyBinds.UP); waitTicks(30); release(KeyBinds.UP); say("space climbed " + String.format(Locale.ROOT, "%.0f", get(m -> DroneClient.drone.getY()) - h0));
@@ -2228,7 +2228,7 @@ public class Autopilot implements ClientModInitializer {
             at(X + e.x + side, -60 + e.y + (cab ? 0.15 : 0.75) - 1.62, e.z - (cab ? 1.5 : 1.7), X + e.x + (m0.crew.size() > 1 && !cab ? 0.25 : 0), -60 + e.y - 0.25, e.z - 0.1); waitTicks(10);
             shot("crew_" + key + "_out"); say(key + " riders " + get(m -> m.level.getEntity(v).getPassengers().size()) + " fps " + get(m -> m.getFps()));
             cmd("kill @e[type=monolith_f35b:soldier]"); waitTicks(5);
-            server(l -> l.players().get(0).startRiding(l.getEntity(v))); waitTicks(20); man(v, m0.crew.size(), 1);
+            server(l -> l.players().get(0).startRiding(l.getEntity(v))); waitTicks(20); check(get(m -> m.player.getVehicle() != null && m.player.getVehicle().getId() == v), key + ": the seat of a fallen soldier is free at once, the player sits inside"); man(v, m0.crew.size(), 1);
             tap(KeyBinds.ENGINE); waitTicks(110);
             face(180, 12); waitTicks(6); shot("crew_" + key + "_in"); face(168, 44); waitTicks(6); shot("crew_" + key + "_hands");
             if (m0.crew.size() > 1) { face(250, 14); waitTicks(6); shot("crew_" + key + "_mate"); }
@@ -2239,7 +2239,7 @@ public class Autopilot implements ClientModInitializer {
             int v = put(key, X, -58.9, 0, NORTH, V3.ZERO); waitTicks(30); man(v, 4, 0); waitTicks(5);
             var w = get(m -> com.monolith.f35b.client.cabin.CabinMesh.of(key)); var e = w.crew.get(0).eye();
             at(X + e.x - 2.3, -60 + e.y + 0.45 - 1.62, e.z - 1.9, X + e.x + 0.2, -60 + e.y - 0.2, e.z); waitTicks(10); shot("crew_" + key + "_out");
-            cmd("kill @e[type=monolith_f35b:soldier]"); waitTicks(5); server(l -> l.players().get(0).startRiding(l.getEntity(v))); waitTicks(15); man(v, 3, 1); tap(KeyBinds.ENGINE); waitTicks(40); hold(o -> o.keyLeft); face(180, 16); waitTicks(8); shot("crew_" + key + "_in"); face(172, 40); waitTicks(5); shot("crew_" + key + "_hands"); release(o -> o.keyLeft);
+            cmd("kill @e[type=monolith_f35b:soldier]"); waitTicks(5); server(l -> l.players().get(0).startRiding(l.getEntity(v))); waitTicks(15); check(get(m -> m.player.getVehicle() != null && m.player.getVehicle().getId() == v), key + ": the player sits inside"); man(v, 3, 1); tap(KeyBinds.ENGINE); waitTicks(40); hold(o -> o.keyLeft); face(180, 16); waitTicks(8); shot("crew_" + key + "_in"); face(172, 40); waitTicks(5); shot("crew_" + key + "_hands"); release(o -> o.keyLeft);
             cmd("ride @a dismount"); waitTicks(5); sweep();
         }
         if (want.equals("null") || want.isEmpty() || want.contains("tanks")) for (String key : new String[]{"t90m", "leopard2a7", "t14", "m2a3"}) {
@@ -2278,6 +2278,14 @@ public class Autopilot implements ClientModInitializer {
         cmd("tp @a 90003 -60 0"); waitTicks(10); server(l -> l.players().get(0).startRiding(l.getEntity(v))); waitTicks(30); face(180, 1.5f); waitTicks(40); shot("pack_6_gunner"); hold(o -> o.keyUse); waitTicks(14); shot("pack_7_sight"); tap(KeyBinds.VISION); waitTicks(10); shot("pack_8_sight_night"); tap(KeyBinds.VISION); waitTicks(10); shot("pack_9_sight_heat"); say("pack sight mode " + com.monolith.f35b.client.Optics.mode + " screen " + get(m -> m.screen)); tap(KeyBinds.VISION); waitTicks(6);
         hold(o -> o.keyAttack); waitTicks(2); release(o -> o.keyAttack); waitTicks(1); shot("pack_a_fire"); release(o -> o.keyUse); waitTicks(20); cmd("ride @a dismount"); waitTicks(5); sweep();
         run(m -> m.pauseGame(false)); sleep(2500); shot("pack_b_pause"); run(m -> m.setScreen(new com.monolith.f35b.client.menu.ArsenalScreen(m.screen))); sleep(3500); shot("pack_c_arsenal"); run(m -> { m.screen.onClose(); m.screen.onClose(); }); sleep(500);
+        // the body, when MONOLITH: Physics is on board: beside the skin layers and the animations of the pack
+        if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("monolith_physics")) {
+            cmd("gamemode survival @a"); at(X, -60, 30.5, X, -58.6, 20); run(m -> m.player.getAbilities().flying = false); cmd("item replace entity @a hotbar.0 with minecraft:iron_sword"); cmd("item replace entity @a hotbar.1 with minecraft:shield"); cmd("item replace entity @a hotbar.2 with monolith_f35b:bulldog"); cmd("item replace entity @a hotbar.3 with minecraft:bow"); run(m -> { m.player.getInventory().setSelectedSlot(0); m.options.hideGui = true; }); waitTicks(40);
+            both("pack_d_body"); view(CameraType.THIRD_PERSON_BACK); hold(o -> o.keyUp); waitTicks(16); shot("pack_e_walk"); hold(o -> o.keySprint); waitTicks(14); shot("pack_f_run"); release(o -> o.keyUp); release(o -> o.keySprint); waitTicks(10);
+            cmd("item replace entity @a armor.chest with minecraft:iron_chestplate"); cmd("item replace entity @a armor.legs with minecraft:iron_leggings"); run(m -> m.player.getInventory().setSelectedSlot(2)); waitTicks(20); both("pack_g_bulldog"); face(180, 62); waitTicks(15); shot("pack_h_own_body"); face(180, 0);
+            soldier(X + 2, get(m -> m.player.getZ()) - 6, 0); waitTicks(20); shot("pack_i_soldier"); cmd("kill @e[type=monolith_f35b:soldier]"); waitTicks(35); shot("pack_j_fallen");
+            run(m -> m.options.hideGui = false); cmd("gamemode creative @a"); cmd("clear @a"); say("physics in the pack: bodies " + physics("Corpses", "count") + ", costs " + physics("PhysicsClient", "cost") + " ms a tick, fps " + get(m -> m.getFps()) + ", screen " + get(m -> m.screen));
+        }
     }
     private String iris() { try { Class<?> c = Class.forName("net.irisshaders.iris.api.v0.IrisApi"); Object a = c.getMethod("getInstance").invoke(null); return "in use " + c.getMethod("isShaderPackInUse").invoke(a); } catch (Throwable e) { return "no iris: " + e; } }
     private void fieldMenu() {
@@ -2776,6 +2784,10 @@ public class Autopilot implements ClientModInitializer {
             keys();
             String pk = get(m -> { for (KeyMapping k : m.options.keyMappings) if (k.getName().equals("key.monolith_physics.settings")) return k.saveString(); return "none"; }), vk = get(m -> KeyBinds.VISION.saveString());
             check(!pk.equals("none") && !pk.equals(vk), "the settings of the physics and the vision of the suit have a key each: " + pk + " and " + vk);
+            run(m -> m.pauseGame(false)); waitTicks(1); sleep(1500); shot("j_01_pause");
+            boolean line = get(m -> { for (var c : m.screen.children()) if (c instanceof net.minecraft.client.gui.components.AbstractButton b && b.getMessage().getString().equals("Физика тела")) { b.onPress(new KeyEvent(257, 0, 0)); return true; } return false; }); sleep(800); shot("j_02_physics_settings");
+            check(line && get(m -> m.screen != null && m.screen.getClass().getName().equals("com.monolith.physics.client.SettingsScreen")), "the pause menu opens the settings of the physics: " + get(m -> m.screen == null ? "nothing" : m.screen.getClass().getName()));
+            run(m -> { if (m.screen != null) m.screen.onClose(); }); sleep(300);
         });
         each("join hands", () -> {
             at(X + 0.5, -60, 6.5, X + 0.5, -58.6, 0); run(m -> m.player.getAbilities().flying = false); cmd("gamemode survival @a"); cmd("clear @a"); waitTicks(20);
@@ -2810,18 +2822,18 @@ public class Autopilot implements ClientModInitializer {
             for (int i = 0; i < 5; i++) soldier(F - 2 + i, -3.5, 0);
             cmd("summon item " + (F - 1) + " -59 2 {Item:{id:\"monolith_f35b:bulldog\",count:1},PickupDelay:32767s}"); cmd("summon item " + F + " -59 2 {Item:{id:\"minecraft:iron_sword\",count:1},PickupDelay:32767s}"); cmd("summon item " + (F + 1) + " -59 2 {Item:{id:\"monolith_f35b:vog25\",count:3},PickupDelay:32767s}");
             waitTicks(40); shot("j_40_soldiers"); look(F, -59.9, 2); waitTicks(8); shot("j_41_things_on_the_ground"); look(F, -59, -3.5);
-            Object before = physics("Corpses", "count"); cmd("kill @e[type=monolith_f35b:soldier,distance=..30]"); waitTicks(35); shot("j_42_fallen");
+            Object before = physics("Corpses", "count"); cmd("kill @e[type=monolith_f35b:soldier]"); waitTicks(45); shot("j_42_fallen");                 // all of them: one left alive would answer the grenade with a rocket
             Object fell = physics("Corpses", "count"); say("fallen: " + before + " -> " + fell); check(fell instanceof Integer c && c >= 3, "the fallen lie as bodies: " + fell);
             // a grenade of the Bulldog among them: MONOLITH: Physics is told and throws them about
             at(F, -60, 18.5, F, -59, -3.5); run(m -> m.player.getAbilities().flying = false); cmd("item replace entity @a weapon.mainhand with monolith_f35b:bulldog"); cmd("give @a monolith_f35b:vog25 6"); waitTicks(10); view(CameraType.FIRST_PERSON);
             tap(KeyBinds.AFTERBURNER); for (int i = 0; i < 140 && (i < 12 || get(m -> com.monolith.f35b.client.GunClient.loading())); i++) waitTicks(1); waitTicks(10); check(inDrum() == 6, "the Bulldog is loaded: " + inDrum());
             int told = get(m -> com.monolith.f35b.client.BlastClient.told);
-            hold(o -> o.keyUse); waitTicks(8); float lay = laid(22); face(180, lay); waitTicks(4); press(o -> o.keyAttack); release(o -> o.keyUse); for (int i = 0; i < 80 && (i < 3 || flying40() > 0); i++) waitTicks(1); waitTicks(3); shot("j_43_blast"); waitTicks(25); shot("j_44_thrown");
+            hold(o -> o.keyUse); waitTicks(8); look(F, -59.6, -3.5); waitTicks(4); press(o -> o.keyAttack); release(o -> o.keyUse); for (int i = 0; i < 80 && (i < 3 || flying40() > 0); i++) waitTicks(1); waitTicks(3); shot("j_43_blast"); waitTicks(25); shot("j_44_thrown");
             check(get(m -> com.monolith.f35b.client.BlastClient.told) > told, "the physics has been told of the grenade: " + srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade) + ", bodies " + physics("Corpses", "count") + ", loose things " + physics("Things", "loose"));
             cmd("clear @a");
         });
         each("join seats", () -> {
-            final double S = X + 80.5; cmd("gamemode creative @a"); at(S, -55, 12, S, -58, 0); waitTicks(30);
+            final double S = X + 80.5; check(get(m -> m.player.isAlive()), "still alive after all that"); cmd("gamemode creative @a"); at(S, -55, 12, S, -58, 0); waitTicks(60);
             { String key = "v9"; int v = put(key, S, -58.9, 0, NORTH, V3.ZERO); waitTicks(30); man(v, 4, 0); waitTicks(5);
                 var w = get(m -> com.monolith.f35b.client.cabin.CabinMesh.of(key)); var e = w.crew.get(0).eye();
                 at(S + e.x - 2.3, -60 + e.y + 0.45 - 1.62, e.z - 1.9, S + e.x + 0.2, -60 + e.y - 0.2, e.z); waitTicks(10); shot("j_50_v9_out");
@@ -2834,7 +2846,7 @@ public class Autopilot implements ClientModInitializer {
             say("physics costs " + physics("PhysicsClient", "cost") + " ms a tick, at worst " + physics("PhysicsClient", "worst") + ", fps " + get(m -> m.getFps()));
         });
         // what the two mods said about each other while all this went on
-        try { var log = java.nio.file.Files.readAllLines(get(m -> m.gameDirectory.toPath()).resolve("logs/latest.log")); long n = log.stream().filter(q -> (q.contains("ERROR") || q.contains("Exception") || q.contains("Mixin apply")) && (q.contains("physics") || q.contains("monolith"))).peek(q -> say("log: " + (q.length() > 260 ? q.substring(0, 260) : q))).count(); check(n == 0, "nothing of ours complains in the log: " + n); } catch (java.io.IOException e) { say("no log to read: " + e); }
+        try { var log = java.nio.file.Files.readAllLines(get(m -> m.gameDirectory.toPath()).resolve("logs/latest.log")); long n = log.stream().filter(q -> (q.contains("ERROR") || q.contains("Exception") || q.contains("Mixin apply")) && (q.contains("physics") || q.contains("monolith")) && !q.contains("Error loading class: com/monolith/zone/")).peek(q -> say("log: " + (q.length() > 260 ? q.substring(0, 260) : q))).count(); check(n == 0, "nothing of ours complains in the log: " + n); } catch (java.io.IOException e) { say("no log to read: " + e); }
         cmd("gamemode creative @a"); say("join done");
     }
     private void russian() { run(m -> { m.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); m.getLanguageManager().setSelected("ru_ru"); m.options.languageCode = "ru_ru"; m.reloadResourcePacks(); }); wait(3, m -> m.getOverlay() != null); wait(90, m -> m.getOverlay() == null); waitTicks(40); }

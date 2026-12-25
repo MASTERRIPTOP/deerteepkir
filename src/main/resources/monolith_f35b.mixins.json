@@ -41,7 +41,8 @@
     "LoadingMixin",
     "PackLayerMixin",
     "CoatStateMixin",
-    "CoatMixin"
+    "CoatMixin",
+    "CrewFigureMixin"
   ],
   "injectors": {
     "defaultRequire": 1

@@ -238,3 +238,27 @@ suit_p_il armor 6 minecraft:leather=4 minecraft:gray_wool=4 minecraft:chest=1
 suit_p_ru armor 6 minecraft:leather=4 minecraft:green_wool=4 minecraft:chest=1
 suit_p_ua armor 6 minecraft:leather=4 minecraft:light_gray_wool=4 minecraft:chest=1
 suit_p_us armor 6 minecraft:leather=4 minecraft:yellow_wool=4 minecraft:chest=1
+# exoskeletons, their modules, cells and injectors: the assembly shop asks for the same as the crafting table
+exo_scout armor 18 part_alloy=6 part_board=1 exo_cell=1
+exo_assault armor 20 part_steel=4 part_board=1 part_alloy=2 exo_cell=1 part_engine=1
+exo_heavy armor 20 tungsten_ingot=4 part_board=1 part_alloy=2 exo_cell=1 part_engine=1
+exo_engineer armor 20 minecraft:gold_ingot=2 part_board=1 part_alloy=2 exo_cell=1 part_steel=2 part_engine=1
+mod_auto armor 9 minecraft:iron_ingot=5 part_board=1 minecraft:redstone=2 minecraft:piston=1
+mod_filter armor 9 minecraft:iron_ingot=5 part_board=1 minecraft:redstone=2 minecraft:charcoal=1
+mod_thermal armor 9 minecraft:iron_ingot=5 part_board=1 minecraft:redstone=2 minecraft:blue_ice=1
+mod_shield armor 9 minecraft:iron_ingot=5 part_board=1 minecraft:redstone=2 minecraft:diamond=1
+mod_jump armor 9 minecraft:iron_ingot=5 part_board=1 minecraft:redstone=2 part_rocket=1
+mod_magnet armor 9 minecraft:iron_ingot=5 part_board=1 minecraft:redstone=2 minecraft:lodestone=1
+mod_medic armor 9 minecraft:iron_ingot=5 part_board=1 minecraft:redstone=2 minecraft:golden_apple=1
+mod_repair armor 9 minecraft:iron_ingot=5 part_board=1 minecraft:redstone=2 minecraft:anvil=1
+mod_battery armor 9 minecraft:iron_ingot=5 part_board=1 minecraft:redstone=2 exo_cell=1
+exo_cell armor 9 minecraft:copper_ingot=4 minecraft:redstone=2 minecraft:iron_ingot=2 minecraft:lapis_block=1
+inj_empty armor 3 x2 minecraft:iron_nugget=2 minecraft:glass_bottle=1
+inj_heal armor 2 inj_empty=1 minecraft:glistering_melon_slice=1
+inj_adren armor 3 inj_empty=1 minecraft:sugar=1 minecraft:blaze_powder=1
+inj_guard armor 2 inj_empty=1 minecraft:golden_apple=1
+inj_cure armor 2 inj_empty=1 minecraft:honey_bottle=1
+inj_fire armor 2 inj_empty=1 minecraft:magma_cream=1
+inj_night armor 2 inj_empty=1 minecraft:golden_carrot=1
+inj_lungs armor 2 inj_empty=1 minecraft:prismarine_crystals=1
+inj_light armor 2 inj_empty=1 minecraft:rabbit_foot=1

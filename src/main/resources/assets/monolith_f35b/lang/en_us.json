@@ -1531,5 +1531,5 @@
   "hud.monolith_f35b.exo_shots": "%s  [%s]",
   "key.monolith_f35b.voice": "Speak nearby",
   "key.monolith_f35b.voice_radio": "Speak on the radio",
-  "key.monolith_f35b.inject": "Automatic injection"
-}
+  "key.monolith_f35b.inject": "Automatic injection",
+  "menu.monolith_f35b.physics": "Body physics" }
