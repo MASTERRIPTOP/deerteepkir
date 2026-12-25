@@ -557,6 +557,8 @@ def shell(c,n,cy,h,mat,low,e=.42,cz=.0,rows=7,rim=.018):
     G.insert(0,[V(0,top,cz)]*len(A)); c.grid(n,G,mat,True); c.grid(n,[G[-1],[q*V(.93,1,.93)+V(0,.012,0) for q in G[-1]]],"dark",True,out=(0,-1,0)); return pt
 def band(c,n,pt,a0,a1,y0,y1,o,mat,steps=10,th=.012):
     A=np.linspace(a0,a1,steps); f=lambda y,k:[pt(a,y,k) for a in A]; c.grid(n,[f(y1,1+o),f((y0+y1)/2,1+o+.012),f(y0,1+o)],mat,out=None if 0 else (0,.0,-1)); c.grid(n,[f(y1,1+o),f(y1,1+o-th/.28)],"dark",out=(0,1,0)); c.grid(n,[f(y0,1+o),f(y0,1+o-th/.28)],"dark",out=(0,-1,0))
+LIVE=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"h_live.json"))) if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)),"h_live.json")) else {}
+ONLY=[]
 CARS={"v9":(.42,"v9"),"shakal":(.42,"v9"),"shershen":(.42,"v9")}
 CARS.update({k:(None,"army") for k in "bars kaban kuznets mamont muha rys sanitar skorpion titan tur utes vol".split()})
 _a,sys.argv=sys.argv,["x"]
@@ -566,8 +568,15 @@ sys.argv=_a; CARS.update({k:(None,"army") for k in h_all.D["cars"]+h_all.D["rigs
 def cars():
     """Dials, screen, radio and hands for the pick-ups and army lorries; their seats and dashboards are part of the hull mesh."""
     H={"v9":(.82,.02),"shakal":(.79,.06),"shershen":(.85,.02)}
-    for key in CARS:
+    for key in (ONLY or CARS):
         j=json.load(open(A+"/meshes/"+key+"_parts.json")); j=j.get("parts",j)["swheel"]; w=V(*j["pivot"]); ax=V(*j["axis"]); q=obj(key)["swheel"][...,:3].reshape(-1,3)-w; r=np.linalg.norm(q-(q@ax)[:,None]*ax,axis=1).max(); c=Cabin(key); c.part("swheel",w,ax); p="body"; bar=ax[1]>.9; v9=key in H
+        if key in LIVE and not bar:                        # a body of the new kind: its dashboard says where the dials and the screen are
+            l_=LIVE[key]; K_=l_["clock"]; e=V(l_["seat"][0],l_["seat"][1]+.79,l_["seat"][2]-.06); f=np.cross(ax,nz(np.cross((0,1,0),ax))); rim=lambda a:w+(V(1,0,0)*math.cos(math.radians(a))+f*math.sin(math.radians(a)))*(r-.014); R,L=rim(22),rim(158); g=tilted((K_[0],K_[1],K_[2]+.004),2); hw,hh=K_[3],K_[4]; c.quad(p,g.at(-hw,hh),g.at(hw,hh),g.at(hw,-hh),g.at(-hw,-hh),"black",out=g.n); rr=min(hh*.90,hw*.30)
+            c.gauge(p,g.sub(-hw*.50,0,.002),rr,"kmh"); c.gauge(p,g.sub(hw*.50,0,.002),rr,"trpm")
+            for k,n in enumerate(("fuel","temp")): c.gauge(p,g.sub(0,hh*(.44-.88*k),.002),rr*.42,n)
+            for sg in(-1,1): c.gauge(p,g.sub(sg*hw*.90,-hh*.35,.002),rr*.30,"oil" if sg<0 else "air"); c.lamp(p,g.sub(sg*hw*.90,hh*.50,.002),.0045,[60,255,90] if sg<0 else [80,140,255],"on" if sg<0 else "lights")
+            if len(K_)>5: g2=tilted((K_[5],K_[6],K_[7]+.005),2); c.mfd(p,g2.sub(0,0,0),K_[8]*2.02,"map",K_[9]*2.02,frame=False)
+            crew(c,e,"truck",("swheel",R),("swheel",L)); c.finish(); continue
         if bar: R,L=[w+V(sg*(r-.07),0,0)+q[np.abs(q[:,0]-sg*r).argmin()]*V(0,1,1) for sg in (1,-1)]; e=w+V(0,.62,.60)
         else:
             f=np.cross(ax,nz(np.cross((0,1,0),ax))); rim=lambda a:w+(V(1,0,0)*math.cos(math.radians(a))+f*math.sin(math.radians(a)))*(r-.014); R,L=rim(28),rim(152); e=V(w[0],H[key][0]+.789,H[key][1]) if v9 else w+V(0,.53,.45)
@@ -609,4 +618,5 @@ def crew_kit():
     for sg in (-1,1): c.tube(n,[(sg*.285,.16,-.03),(sg*.245,.05,-.10),(sg*.12,-.018,-.20),(0,-.03,-.235)],.010,"strap",7); c.box(n,(sg*.30,.31,-.02),(.012,.022,.07),"dark",bev=.005)
     c.pillow(n,(0,-.022,-.232),(.05,.02,.022),"dark",e=(.7,.7)); c.finish()
 if __name__=="__main__":
+    if sys.argv[1:2]==["cars"] and sys.argv[2:]: ONLY[:]=[k for k in sys.argv[2:] if k in CARS]; sys.argv[2:]=[]
     for k in (sys.argv[1:] or CAB): CAB[k]()

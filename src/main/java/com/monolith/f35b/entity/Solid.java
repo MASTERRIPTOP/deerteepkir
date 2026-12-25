@@ -204,6 +204,8 @@ public final class Solid implements TankModel.Ground {
     private Deck deck;
     private ShipEntity rode;
     private V3 rodeAt = V3.ZERO, frame = V3.ZERO;
+    /** Speed over the deck when the last tick ended, and what the world was told: a ship whose steps arrive unevenly does not shake what stands on it. */
+    private V3 over, told = V3.ZERO;
     private Quat rodeQ = Quat.ID;
     private int rodeTick;
     /** The ship it was left on, so that it waits for it when the world is read again. */
@@ -220,32 +222,38 @@ public final class Solid implements TankModel.Ground {
 
     /** From here to the end of the tick speeds are those over the deck, and it has gone along with the ship already. */
     private void aboard(Rigid r) {
+        ashore();                                                                          // the last tick was cut short
+        V3 pace = frame;
         frame = V3.ZERO;
         deck = e instanceof ShipEntity || e instanceof LunEntity ? null : Deck.under(e.level(), r.pos);
         double high = deck == null ? 99 : r.pos.y - deck.y(r.pos.x, r.pos.z);
-        if (high > 8) { rode = null; if (deck == null) moored = null; return; }
+        if (high > 8) { rode = null; over = null; if (deck == null) moored = null; return; }
         ShipEntity s = deck.ship;
         V3 at = at(s);
         Quat q = s.st.q;
         int n = Math.max(1, e.tickCount - rodeTick);
+        boolean stay = rode == s && n < 8 && over != null;
+        r.vel = stay ? over.add(r.vel.sub(told)) : r.vel.sub(s.st.vel);
+        frame = stay ? pace : s.st.vel;
         if (rode == s && n < 8) {
             V3 p = at.add(q.rot(rodeQ.inv(r.pos.sub(rodeAt)))), d = p.sub(r.pos);
             if (d.len() < 3 * n) {
-                frame = d.mul(20.0 / n);
+                frame = frame.mul(0.8).add(d.mul(4.0 / n));
                 r.pos = p;
                 V3 a = rodeQ.forward(), b = q.forward();
                 double turn = Math.IEEEremainder(Math.atan2(-b.x, -b.z) - Math.atan2(-a.x, -a.z), 2 * Math.PI);
-                if (Math.abs(turn) > 1e-7) r.turn(turn);
+                if (Math.abs(turn) > 1e-7) { r.turn(turn); r.vel = Quat.axisAngle(new V3(0, 1, 0), turn).rot(r.vel); }
                 if (r instanceof com.monolith.f35b.physics.HeliModel.State c) { c.holdX += d.x; c.holdZ += d.z; c.hover += d.y; }
             }
-        } else frame = s.st.vel;
+        }
         rode = s; rodeAt = at; rodeQ = q; rodeTick = e.tickCount;
         moored = high < 5 ? s.getUUID() : null;
-        r.vel = r.vel.sub(frame);
         r.wind = r.wind.sub(frame);
+        away = false;
     }
+    private boolean away = true;
     /** Back to the speeds of the world. */
-    void ashore() { Rigid r = h.rigid(); if (frame != V3.ZERO) { r.vel = r.vel.add(frame); r.wind = r.wind.add(frame); frame = V3.ZERO; } }
+    void ashore() { Rigid r = h.rigid(); if (away) return; away = true; over = r.vel; r.vel = told = r.vel.add(frame); r.wind = r.wind.add(frame); }
 
     /** After every step of the vehicle's own model. @param i number of the step within the tick */
     public void step(double dt, int i) {
