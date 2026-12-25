@@ -26,7 +26,7 @@ tank("pzh2000","PzH 2000","PzH 2000",mass=55.8,kw=736,v=60,r=20,wheels=lin(-2.45
 tank("as90","AS-90 Braveheart","AS-90 Braveheart",mass=45,kw=492,v=55,r=18,wheels=lin(-2.30,2.30,6),rw=.38,tx=1.36,w=.23,rear=(3.05,.84,.28),front=(-3.10,.84,.30),rollers=(-1.4,0,1.4),ry=1.02,drive="front",hl=3.60,xo=1.70,deck=1.62,tz=.95,gy=2.20,gz=-.62,mz=-6.75,roof=2.98,tw=1.62,tf=-1.02,tb=3.35,reload=5.0,ap=8,he=40,burst=3,armour=(.34,.32,.30,.38),mg=(-.55,3.30,-.1),exhaust=(-1.72,1.30,-1.9),two=0,tone=.72,**G)
 tank("plz05","PLZ-05","PLZ-05",mass=43,kw=588,v=65,r=20,wheels=lin(-2.35,2.35,6),rw=.36,tx=1.36,w=.24,rear=(3.12,.82,.28),front=(-3.18,.82,.30),rollers=(-1.5,0,1.5),ry=1.0,drive="front",hl=3.72,xo=1.70,deck=1.60,tz=1.0,gy=2.16,gz=-.60,mz=-7.70,roof=2.92,tw=1.60,tf=-1.00,tb=3.45,reload=6.0,ap=10,he=30,burst=3,armour=(.36,.32,.30,.38),auto=1,mg=(.55,3.25,0.),exhaust=(1.72,1.25,-1.8),two=0,tone=.74,**G)
 tank("type99sp","Type 99 (САУ)","Type 99 SPH",mass=40,kw=441,v=50,r=18,wheels=lin(-2.35,2.40,7),rw=.32,tx=1.30,w=.22,rear=(3.10,.78,.27),front=(-3.14,.78,.29),rollers=(-1.4,0,1.4),ry=.94,drive="front",hl=3.62,xo=1.62,deck=1.56,tz=.95,gy=2.14,gz=-.62,mz=-7.60,roof=2.96,tw=1.55,tf=-1.02,tb=3.45,reload=6.5,ap=8,he=30,burst=3,armour=(.34,.31,.29,.36),auto=1,mg=(.55,3.30,0.),exhaust=(1.64,1.20,-1.8),two=0,tone=.80,**G)
-D.update(cannons=0,barrelx=0.,legs=0,ifv=0,caliber=1)
+D.update(cannons=0,barrelx=0.,legs=0,ifv=0,caliber=1,wheeled=0,tubes=None,rack=0,spares=0,squad=0,seats=1,steady=3,soak=1.,door=None,floats=0)
 for _f in ("fleet_bonus.py","fleet_hundred.py"): exec(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),_f),encoding="utf-8").read())
 for k in K.values():
     for a,b in D.items(): k.setdefault(a,b)
@@ -35,7 +35,7 @@ def pitch_links(k):
     r=k["rw"]+.04; L=0; P=[(k["rear"][0],k["rear"][1]),(k["front"][0],k["front"][1]),(k["wheels"][0],k["rw"]+.045),(k["wheels"][-1],k["rw"]+.045)]
     for a,b in zip(P,P[1:]+P[:1]): L+=math.dist(a,b)
     return round((L+2*math.pi*.33)/.137)
-for k in K.values(): k["links"]=pitch_links(k)
+for k in K.values(): k["links"]=0 if k["wheeled"] else pitch_links(k)
 if __name__=="__main__":
     H=os.path.dirname(os.path.abspath(__file__)); R=H+"/../src/main/"; J=R+"java/com/monolith/f35b/"; A=R+"resources/assets/monolith_f35b/"
     f=lambda v:("%.4f"%v).rstrip("0").rstrip(".") if isinstance(v,float) else str(v)
@@ -46,7 +46,8 @@ if __name__=="__main__":
     '        public String id, frontPart, rearPart;','        public final TankModel.Spec spec = new TankModel.Spec();',
     '        /** Rounds in the hull and missiles for the gun; how hard the gun hits compared with that of the T-90M. */','        public int ap, he, missiles, aps, smoke, links, burst;','        public double punch, tone, stagger, hydro;',
     '        /** arty: a howitzer that shoots by the map, ap are its guided shells; burst: shells that land together. hesh: fires squash-head shells instead of high explosive; strong: the active protection now and then catches solid shot; dazzler: blinds guided missiles; auto: autoloader. */','        public boolean arty, hesh, strong, dazzler, hmg, auto, twin;',
-    '        public double[] exhaust, axles, rear, front, rollers;','        public double wheel, rollerY;','        /** legs: walks instead of rolling; ifv: an automatic gun, see IfvEntity; caliber: size of its high-explosive shell, 1 = six inches. */','        public boolean legs, ifv;','        public double caliber = 1;','    }','    public static final List<Kind> ALL = new ArrayList<>();','    public static Kind of(String id) { for (Kind k : ALL) if (k.id.equals(id)) return k; return null; }\n','    static {','        Kind k; TankModel.Spec s;']
+    '        public double[] exhaust, axles, rear, front, rollers;','        public double wheel, rollerY;','        /** legs: walks instead of rolling; ifv: an automatic gun, see IfvEntity; caliber: size of its high-explosive shell, 1 = six inches. */','        public boolean legs, ifv;','        public double caliber = 1;',
+    '        /** A fighting vehicle: ready missiles, spare ones, squad, seats, speed it may launch at, share of the damage that gets through, door behind (z, floor), roof over the squad, mouths of the launcher. */','        public int rack, spares, squad, seats;','        public double steady, soak = 1, roof;','        public double[] door;','        public V3[] tubes;','    }','    public static final List<Kind> ALL = new ArrayList<>();','    public static Kind of(String id) { for (Kind k : ALL) if (k.id.equals(id)) return k; return null; }\n','    static {','        Kind k; TankModel.Spec s;']
     for k in K.values():
         cg=round(k["deck"]*.60,3); w=k["wheels"]
         o+=['        k = new Kind(); k.id = "%s"; s = k.spec;'%k["id"],
@@ -57,8 +58,8 @@ if __name__=="__main__":
         '        s.hullLo = new V3(%s, -0.5, %s); s.hullHi = new V3(%s, %s, %s); s.turretLo = new V3(%s, %s, %s); s.turretHi = new V3(%s, %s, %s);'%(f(-k["xo"]),f(-k["hl"]),f(k["xo"]),f(k["deck"]-cg),f(k["hl"]),f(-k["tw"]),f(k["deck"]-cg),f(k["tf"]-k["tz"]),f(k["tw"]),f(k["roof"]-cg),f(k["tb"]-k["tz"])),
         '        s.armour = %s; s.blast = %s; s.toughness = %s; s.top = %s; k.punch = %s; s.tracked(%s, %s, k.punch);'%(arr(k["armour"]),f(k["armour"][1]),f(900.*k["armour"][1]),f(k["roof"]-cg+.2),f(k["punch"]),f(k["hl"]),f(k["xo"])),
         '        k.ap = %d; k.he = %d; k.missiles = %d; k.aps = %d; k.smoke = %d; k.hesh = %s; k.strong = %s; k.dazzler = %s; k.hmg = %s; k.auto = %s; k.hydro = Math.toRadians(%s); s.hydro = k.hydro; k.tone = %s;'%(k["ap"],k["he"],k["missiles"],k["aps"],k["smoke"],b(k["hesh"]),b(k["apsap"]),b(k["dazzle"]),b(k["hmg"]),b(k["auto"]),f(k["hydro"]),f(k["tone"])),
-        '        k.arty = %s; k.burst = %d;'%(b(k["arty"]),k["burst"])+(' s.barrelX = %s;'%f(k["barrelx"]) if k["cannons"] else '')+(' k.legs = true;' if k["legs"] else '')+(' k.ifv = true;' if k["ifv"] else '')+(' k.caliber = %s;'%f(k["caliber"]) if k["caliber"]!=1 else ''),
-        '        k.exhaust = %s; k.twin = %s; k.links = %d; k.wheel = %s; k.axles = %s; k.stagger = %s; k.rear = %s; k.front = %s; k.rollers = %s; k.rollerY = %s; k.rearPart = "%s"; k.frontPart = "%s";'%(arr(k["exhaust"]),b(k["two"]),k["links"],f(k["rw"]),arr(w),f(k["stag"]),arr(k["rear"]),arr(k["front"]),arr(k["rollers"]),f(k["ry"]),*(("sprocket","idler") if k["drive"]=="rear" else ("idler","sprocket"))),
+        '        k.arty = %s; k.burst = %d;'%(b(k["arty"]),k["burst"])+(' s.wheeled = true;' if k["wheeled"] else '')+(' k.rack = %d; k.spares = %d; k.squad = %d; k.seats = %d; k.steady = %s; k.soak = %s; k.roof = %s;%s k.tubes = new V3[]{%s};'%(k["rack"],k["spares"],k["squad"],k["seats"],f(k["steady"]),f(k["soak"]),f(k["deck"]+.78),' k.door = new double[]{%s, %s};'%tuple(map(f,k["door"])) if k["door"] else '',', '.join('new V3(%s)'%', '.join(map(f,t)) for t in k["tubes"])) if k["tubes"] is not None else '')+(' s.barrelX = %s;'%f(k["barrelx"]) if k["cannons"] else '')+(' k.legs = true;' if k["legs"] else '')+(' k.ifv = true;' if k["ifv"] else '')+(' k.caliber = %s;'%f(k["caliber"]) if k["caliber"]!=1 else ''),
+        '        k.exhaust = %s; k.twin = %s; k.links = %d; k.wheel = %s; k.axles = %s; k.stagger = %s; k.rear = %s; k.front = %s; k.rollers = %s; k.rollerY = %s; k.rearPart = "%s"; k.frontPart = "%s";'%(arr(k["exhaust"]),b(k["two"]),k["links"],f(k["rw"]),arr(w),f(k["stag"]),arr(k["rear"]),arr(k["front"]),arr(k["rollers"]),f(k["ry"]),*(("","") if k["wheeled"] else ("sprocket","idler") if k["drive"]=="rear" else ("idler","sprocket"))),
         '        ALL.add(k);']
     o+=['    }\n','    private Fleet() { }','}']; open(J+"physics/Fleet.java","w").write("\n".join(o)+"\n")
     for l in("ru","en"):

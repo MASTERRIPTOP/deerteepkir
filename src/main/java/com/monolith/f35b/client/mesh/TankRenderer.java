@@ -54,7 +54,7 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
     public static final Gear BTR4 = new Gear("btr4", TankModel.BTR4, 0, 0.60f, new float[3], "", new float[3], "", new float[0], 0, new double[]{-2.55, -1.10, 0.95, 2.40}, 0);
 
     /** Running gear of a tank from the table. */
-    public static Gear of(com.monolith.f35b.physics.Fleet.Kind k) { return new Gear(k.id, k.spec, k.links, (float) k.wheel, f(k.rear), k.rearPart, f(k.front), k.frontPart, f(k.rollers), (float) k.rollerY, k.axles, (float) k.stagger); }
+    public static Gear of(com.monolith.f35b.physics.Fleet.Kind k) { return k.spec.wheeled ? new Gear(k.id, k.spec, 0, (float) k.wheel, new float[3], "", new float[3], "", new float[0], 0, k.axles, 0) : new Gear(k.id, k.spec, k.links, (float) k.wheel, f(k.rear), k.rearPart, f(k.front), k.frontPart, f(k.rollers), (float) k.rollerY, k.axles, (float) k.stagger); }
     private static float[] f(double[] d) { float[] r = new float[d.length]; for (int i = 0; i < r.length; i++) r[i] = (float) d[i]; return r; }
 
     private final Gear g;

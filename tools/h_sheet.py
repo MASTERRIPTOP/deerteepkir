@@ -2,17 +2,26 @@
 import sys,os,subprocess
 from PIL import Image,ImageDraw,ImageFont
 H=os.path.dirname(os.path.abspath(__file__))
-if sys.argv[1]=="-one":
-    kind,key,out=sys.argv[2:5]; W,Hh=int(sys.argv[5]),int(sys.argv[6]); os.environ["JET"]=key; sys.path.insert(0,H); sys.argv=["x"]
+def roll(PM,axles,tx,R,steered=1,a=14):
+    """Copies of the one wheel at every hub."""
+    import numpy as np
+    w=PM.F.pop("wheel"); B,BN,T0=PM.V,PM.N,PM.T; vs,ns,ts=[B],[BN],[T0]; off=len(B); new=[]; q=np.array(w)
+    for i,z in enumerate(axles):
+        for sg in(-1,1): M_=PM.rod((0,1,0),(0 if sg>0 else 180)+(a*(1-.4*i) if i<steered else 0)); vs.append(B[q].reshape(-1,3)@M_.T+np.array((sg*tx,R,z)));ns.append(BN[q].reshape(-1,3)@M_.T);ts.append(T0[q].reshape(-1,2));new+=(np.arange(len(q)*4).reshape(-1,4)+off).tolist();off+=len(q)*4
+    PM.V,PM.N,PM.T=map(np.concatenate,(vs,ns,ts)); PM.F["inst"]=new; PM.meta["inst"]=next(iter(PM.meta.values()))
+def pose(kind,key):
+    """The machine put together, and the side it looks best from."""
     if kind=="tank":
-        import preview_tank as P; P.instance() if "road" in P.PM.F else None; v=P.view
-    elif kind=="car":
-        import preview_convoy as P; P.build(12,-10,4); v=P.view
-    elif kind=="rig":
-        import preview_rig as P; v=P.assembled() if hasattr(P,"assembled") else P.view
-    else:
-        import preview_mesh as P; v=P.view
-    a,b=v(38 if kind!="car" else 35,16,W,Hh),v(-142 if kind!="car" else -145,16,W,Hh); o=Image.new("RGB",(W*2,Hh)); o.paste(a,(0,0)); o.paste(b,(W,0)); ImageDraw.Draw(o).text((8,6),key,(20,24,30),font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",17)); o.save(out); sys.exit()
+        import preview_tank as P; import fleet
+        if "road" in P.PM.F: P.instance()
+        elif "wheel" in P.PM.F: roll(P.PM,fleet.K[key]["wheels"],fleet.K[key]["tx"],fleet.K[key]["rw"],2)
+        return P.view,38
+    if kind=="car":
+        import preview_convoy as P; P.build(12,-10,4); return P.view,35
+    import preview_mesh as P; return P.view,38
+if sys.argv[1:2]==["-one"]:
+    kind,key,out=sys.argv[2:5]; W,Hh=int(sys.argv[5]),int(sys.argv[6]); os.environ["JET"]=key; sys.path.insert(0,H); sys.argv=["x"]; v,y=pose(kind,key)
+    a,b=v(y,16,W,Hh),v(y-180,16,W,Hh); o=Image.new("RGB",(W*2,Hh)); o.paste(a,(0,0)); o.paste(b,(W,0)); ImageDraw.Draw(o).text((8,6),key,(20,24,30),font=ImageFont.truetype("/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf",17)); o.save(out); sys.exit()
 if __name__=="__main__":
     from multiprocessing.pool import ThreadPool
     out,kind=sys.argv[1:3]; ids=sys.argv[3:]; W,Hh=520,330

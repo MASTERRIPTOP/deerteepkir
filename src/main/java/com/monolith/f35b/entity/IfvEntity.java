@@ -24,6 +24,10 @@ public class IfvEntity extends BradleyEntity {
         add(new Kind("terminator", Fleet.of("terminator").spec, 850, 850, 4, 8, 0, 1, 9, 0.34, null, 2.4, 0.80, v(-1.12, 2.68, -1.0), v(1.12, 2.68, -1.0), v(-1.12, 2.44, -1.0), v(1.12, 2.44, -1.0)));
         add(new Kind("btr4", TankModel.BTR4, 150, 300, 2, 4, 7, 9, 3, 1.25, new double[]{3.9, 1.0}, 2.95, 1.15, v(0.86, 2.94, -0.9), v(0.86, 2.72, -0.9)));
     }
+    static {                                                   // the rest stands in the table, see tools/fleet_hundred.py
+        for (Fleet.Kind k : Fleet.ALL) if (k.ifv && k.tubes != null)
+            add(new Kind(k.id, k.spec, k.ap, k.he, k.rack, k.spares, k.squad, k.seats, k.steady, k.soak, k.door, k.roof, k.tone, k.tubes));
+    }
     private static void add(Kind k) { ALL.put(k.id, k); }
 
     private Kind kind;
@@ -42,7 +46,7 @@ public class IfvEntity extends BradleyEntity {
     @Override protected int seatCount() { return kind().seats; }
     @Override public double steady() { return kind().steady; }
     @Override public boolean folds() { return false; }
-    @Override public V3 tube(int n) { return TankModel.onTurret(st, kind().tubes[Math.floorMod(kind().rack - n, kind().tubes.length)]); }
+    @Override public V3 tube(int n) { V3[] t = kind().tubes; return t.length == 0 ? TankModel.muzzle(st) : TankModel.onTurret(st, t[Math.floorMod(kind().rack - n, t.length)]); }
     @Override public V3 standing(int i) { return new V3(i % 2 == 0 ? -0.55 : 0.55, kind().roof, 2.05 + (i - 1) / 2 * 0.62); }
 
     @Override public Vec3 foot() {

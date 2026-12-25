@@ -65,7 +65,7 @@ public final class TankClient {
         EntityRendererRegistry.register(MonolithF35B.FV4005, c -> new TankRenderer(c, TankRenderer.FV4005));
         EntityRendererRegistry.register(MonolithF35B.SPRUT, c -> new TankRenderer(c, TankRenderer.SPRUT));
         for (var k : com.monolith.f35b.physics.Fleet.ALL) if (!k.ifv) EntityRendererRegistry.register(MonolithF35B.FLEET.get(k.id), c -> new TankRenderer(c, TankRenderer.of(k)));
-        EntityRendererRegistry.register(MonolithF35B.IFVS.get("terminator"), c -> new TankRenderer(c, TankRenderer.of(com.monolith.f35b.physics.Fleet.of("terminator"))));
+        for (var k : com.monolith.f35b.physics.Fleet.ALL) if (k.ifv) EntityRendererRegistry.register(MonolithF35B.IFVS.get(k.id), c -> new TankRenderer(c, TankRenderer.of(k)));
         EntityRendererRegistry.register(MonolithF35B.IFVS.get("btr4"), c -> new TankRenderer(c, TankRenderer.BTR4));
         EntityRendererRegistry.register(MonolithF35B.SOLDIER, SoldierRenderer::new);
         EntityRendererRegistry.register(MonolithF35B.SHELL, ShellRenderer::new);
