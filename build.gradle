@@ -70,6 +70,11 @@ jar {
     from('LICENSE') { rename { "${it}_${project.base.archivesName.get()}" } }
 }
 
+// ---- other mods of ours ride inside the released jar: whatever lies in extra/ when it is built. They are not public, a test machine gets them sealed (.github/door.sh) ----
+remapJar {
+    nestedJars.from(fileTree(dir: 'extra', include: '*.jar'))
+}
+
 // ---- fly the very jar that gets released, in a normal (not development) game ----
 tasks.register('flighttestJar', Jar) {
     from sourceSets.flighttest.output

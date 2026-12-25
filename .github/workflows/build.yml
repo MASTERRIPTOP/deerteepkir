@@ -19,13 +19,17 @@ jobs:
           python3 - <<'P' >> $GITHUB_OUTPUT
           import os, json
           full = ["tank,heli,truck", "ifv,raskol,rig", "drone", "uav", "garrison", "mi24", "td,cent", "pvo", "verdict", "jets", "f35", "phys", "civil,reb", "lun,pickup", "convoy", "fleet", "arty", "crew", "bjets1", "bjets2", "bheavy", "bheli", "bland", "bnavy"]
-          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu", "os", "doors", "gun", "strike", "front", "server", "voice", "exo", "style"]
+          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu", "os", "doors", "gun", "strike", "front", "server", "voice", "exo", "style", "join"]
           msg = os.environ["MSG"]
           tags = [t for g in full + extra for t in g.split(",") if "[%s]" % t in msg]
           if "[bonus]" in msg: tags += [g for g in full if g[0] == "b"]
           if "[fly]" in msg or "[all]" in msg: tags = full + [t for t in extra if "[%s]" % t in msg or "[all]" in msg]
           print("groups=" + json.dumps(tags))
           P
+      - name: Take the other mods on board
+        if: contains(github.event.head_commit.message, '[join]')
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash .github/door.sh build
       - name: Build
         run: for i in 1 2 3; do gradle build --stacktrace && exit 0; sleep 25; done; exit 1
       # sealed: only the holder of the private key can open it
@@ -33,7 +37,8 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release view dev-ultra >/dev/null 2>&1 || gh release create dev-ultra --prerelease --target "$GITHUB_SHA" --title dev-ultra --notes "Sealed test files."
-          openssl cms -encrypt -binary -stream -aes256 -outform DER -in $(ls build/libs/*.jar | grep -v sources | head -1) -out jar.bin .github/build.pem && gh release upload dev-ultra jar.bin --clobber
+          J=jar; case "$MSG" in *"[join]"*) J=jar-all;; esac                                              # with the other mods inside it is another file
+          openssl cms -encrypt -binary -stream -aes256 -outform DER -in $(ls build/libs/*.jar | grep -v sources | head -1) -out $J.bin .github/build.pem && gh release upload dev-ultra $J.bin --clobber
   # names and signatures of the game that the local checks need; sealed like everything else
   peek:
     if: contains(github.event.head_commit.message, '[peek]')
@@ -64,12 +69,17 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "9.2.1", cache-read-only: false }
+      - name: Take the other mods on board
+        if: contains(github.event.head_commit.message, '[join]')
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash .github/door.sh pack
       - name: Put it together
         run: |
           gradle build --stacktrace > build.log 2>&1 || (tail -40 build.log; exit 1)
           mkdir -p testrun ev; V=$(grep mod_version gradle.properties | cut -d= -f2)
           python3 .github/pack.py $(ls build/libs/*.jar | grep -v sources | head -1) testrun $V 2>&1 | tee ev/pack.log
-          for f in ULTRA LITE; do openssl cms -encrypt -binary -stream -aes256 -outform DER -in MONOLITH-$f-$V.mrpack -out pack-$f.bin .github/build.pem && gh release upload dev-ultra pack-$f.bin --clobber; done
+          A=""; case "$MSG" in *"[join]"*) A=-all;; esac
+          for f in ULTRA LITE; do openssl cms -encrypt -binary -stream -aes256 -outform DER -in MONOLITH-$f-$V.mrpack -out pack-$f$A.bin .github/build.pem && gh release upload dev-ultra pack-$f$A.bin --clobber; done
       - name: Play it
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 >/dev/null
@@ -81,7 +91,8 @@ jobs:
         if: always()
         run: |
           cp game.log ev/ || true; find build/flighttest \( -path '*screenshots*' -name '*.png' -o -name latest.log -o -name 'crash-*.txt' \) -exec cp {} ev/ \; 2>/dev/null || true
-          (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-pack.bin .github/build.pem && gh release upload dev-ultra ev-pack.bin --clobber
+          A=""; case "$MSG" in *"[join]"*) A=-j;; esac
+          (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-pack$A.bin .github/build.pem && gh release upload dev-ultra ev-pack$A.bin --clobber
   fly:
     needs: build
     if: needs.build.outputs.groups != '[]'
@@ -95,6 +106,10 @@ jobs:
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
         with: { gradle-version: "9.2.1", cache-read-only: false }
+      - name: Take the other mods on board
+        if: contains(github.event.head_commit.message, '[join]')
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash .github/door.sh "$(echo $TEST_ONLY | tr , -)"
       - name: Fly in the real game
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 >/dev/null
@@ -119,7 +134,7 @@ jobs:
           mkdir -p ev; cp game.log ev/ || true
           if [ -f /tmp/voice/game.raw ]; then pkill parec || true; sox -t raw -r 24000 -c 2 -b 16 -e signed-integer /tmp/voice/game.raw ev/game.flac || true; sox -t raw -r 24000 -c 1 -b 16 -e signed-integer /tmp/voice/mouth.raw ev/mouth.flac || true; cp /tmp/voice/start.txt /tmp/voice/speech.raw ev/ || true; fi
           find build/flighttest build/servertest \( -path '*screenshots*' -name '*.png' -o -name front.json -o -name latest.log -o -name 'crash-*.txt' \) -exec cp {} ev/ \; 2>/dev/null || true
-          echo "N=$(echo $TEST_ONLY | tr , -)" >> $GITHUB_ENV
+          echo "N=$(echo $TEST_ONLY | tr , -)$(case "$MSG" in *"[join]"*) echo -j;; esac)" >> $GITHUB_ENV
       - name: Keep the sealed evidence
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }

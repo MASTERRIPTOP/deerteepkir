@@ -142,6 +142,7 @@ public class Autopilot implements ClientModInitializer {
                     case "voice" -> voice();
                     case "exo" -> exo();
                     case "style" -> style();
+                    case "join" -> join();
                     case "fx" -> fx();
                     case "ruslan" -> { bonusJet("an124", 70000, 4.7); ruslan(); }
                     case "livery" -> livery();
@@ -2761,6 +2762,80 @@ public class Autopilot implements ClientModInitializer {
         });
         each("style officer", () -> { os("duty"); for (String[] q : new String[][]{{"как надеть экзоскелет", "Броня"}, {"чем лечиться", "Регенератор"}, {"как включить микрофон", "Голос"}, {"где взять шапку", "Стиль"}}) { words("ask", q[0]); enter(257); check(wait(4, m -> { var t = com.monolith.f35b.client.os.Lands.TALK; var z = t.get(t.size() - 1); return z[0].isEmpty() && z[1].contains(q[1]); }), q[0] + " -> " + get(m -> { var t = com.monolith.f35b.client.os.Lands.TALK; return t.get(t.size() - 1)[1]; })); sleep(300); } shot("s_18_officer"); shut(); });
         each("style phone", () -> { run(m -> { m.options.guiScale().set(3); m.resizeDisplay(); }); sleep(500); for (String a : new String[]{"style", "armour", "voice"}) { os(a); sleep(900); shot("s_20_" + a); shut(); } });
+    }
+    private static Object physics(String cls, String what) { try { Class<?> c = Class.forName("com.monolith.physics.client." + cls); try { return c.getMethod(what).invoke(null); } catch (NoSuchMethodException e) { return c.getField(what).get(null); } } catch (ReflectiveOperationException | LinkageError e) { return null; } }
+    private int soldier(double x, double z, float yaw) { return server(l -> { var s = (SoldierEntity) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(MonolithF35B.id("soldier")).create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND); s.setPos(x, -60, z); s.setNoAi(true); s.setYRot(yaw); s.setYHeadRot(yaw); s.setYBodyRot(yaw); l.addFreshEntity(s); return s.getId(); }); }
+    /** Everything of ours in one game: the physics of the body beside the vehicles, the suits and the hand weapons. */
+    private void join() {
+        final int X = 131000; say("=== join === " + (System.currentTimeMillis() - began) / 1000 + " s"); russian(); clean(X); sweep(); cmd("gamemode creative @a"); view(CameraType.FIRST_PERSON);
+        var fl = net.fabricmc.loader.api.FabricLoader.getInstance();
+        each("join mods", () -> {
+            say("ours: " + fl.getAllMods().stream().filter(m -> m.getMetadata().getId().startsWith("monolith") || m.getMetadata().getId().equals("msite") || m.getMetadata().getId().equals("mwear")).map(m -> m.getMetadata().getId() + " " + m.getMetadata().getVersion().getFriendlyString() + m.getContainingMod().map(c -> " inside " + c.getMetadata().getId()).orElse("")).sorted().toList() + ", mods in all " + fl.getAllMods().size());
+            check(fl.isModLoaded("monolith_physics"), "the physics of the body is in the game");
+            check(fl.getModContainer("monolith_physics").flatMap(m -> m.getContainingMod()).map(m -> m.getMetadata().getId()).orElse("-").equals("monolith_f35b"), "it came inside the one jar");
+            keys();
+            String pk = get(m -> { for (KeyMapping k : m.options.keyMappings) if (k.getName().equals("key.monolith_physics.settings")) return k.saveString(); return "none"; }), vk = get(m -> KeyBinds.VISION.saveString());
+            check(!pk.equals("none") && !pk.equals(vk), "the settings of the physics and the vision of the suit have a key each: " + pk + " and " + vk);
+        });
+        each("join hands", () -> {
+            at(X + 0.5, -60, 6.5, X + 0.5, -58.6, 0); run(m -> m.player.getAbilities().flying = false); cmd("gamemode survival @a"); cmd("clear @a"); waitTicks(20);
+            String[] hand = {"bulldog", "javelin", "igla", "ewgun", "minecraft:iron_sword", "minecraft:shield"};
+            for (int i = 0; i < hand.length; i++) cmd("item replace entity @a hotbar." + i + " with " + (hand[i].contains(":") ? hand[i] : "monolith_f35b:" + hand[i]));
+            run(m -> m.options.hideGui = true);
+            for (int i = 0; i < 5; i++) { int k = i; run(m -> m.player.getInventory().setSelectedSlot(k)); waitTicks(25); both("j_1" + i + "_" + hand[i].replace("minecraft:iron_", "")); }
+            // at the shoulder; one's own chest and legs, looking down; then on the move
+            run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(10); hold(o -> o.keyUse); waitTicks(12); both("j_16_bulldog_aim"); release(o -> o.keyUse);
+            face(180, 62); waitTicks(15); shot("j_17_own_body"); face(180, 0);
+            view(CameraType.THIRD_PERSON_BACK); hold(o -> o.keyUp); waitTicks(14); shot("j_18_walk"); hold(o -> o.keySprint); waitTicks(14); shot("j_19_run"); release(o -> o.keyUp); release(o -> o.keySprint); view(CameraType.FIRST_PERSON); waitTicks(10);
+            run(m -> m.options.hideGui = false); say("physics costs " + physics("PhysicsClient", "cost") + " ms a tick, at worst " + physics("PhysicsClient", "worst") + ", fps " + get(m -> m.getFps()));
+        });
+        each("join men", () -> {
+            at(X + 0.5, -60, 6.5, X + 0.5, -58.6, 0); run(m -> m.player.getAbilities().flying = false); cmd("clear @a"); waitTicks(10);
+            var men = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>(); String[] holds = {"bulldog", "javelin", "minecraft:iron_sword", "igla"};
+            for (int i = 0; i < 4; i++) { int k = i; men.add(srv(l -> {
+                var p = Mate.join(l, new String[]{"Grom", "Kedr", "Sokol", "Vityaz"}[k], X - 2.6 + k * 1.9, -60, 1.5, 0);
+                p.getInventory().setItem(0, stack(holds[k])); p.getInventory().setItem(1, stack(k == 2 ? "bulldog" : "minecraft:iron_sword")); p.getInventory().setItem(2, stack("minecraft:shield")); p.getInventory().setItem(3, stack("minecraft:bow"));
+                if (k == 0) { Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.HEAD, stack("suit_h_ru")); Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.CHEST, stack("suit_ru")); Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.LEGS, stack("suit_l_ru")); Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.FEET, stack("suit_b_ru")); }
+                if (k == 1) Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.CHEST, stack("exo_assault"));
+                if (k == 2) { Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.HEAD, stack("minecraft:iron_helmet")); Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.CHEST, stack("minecraft:iron_chestplate")); Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.LEGS, stack("minecraft:iron_leggings")); Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.FEET, stack("minecraft:iron_boots")); }
+                return p; })); }
+            run(m -> m.options.hideGui = true); waitTicks(30); shot("j_20_men_front");
+            srv(l -> { for (var p : men) Mate.move(p, p.getX(), -60, 1.5, 180); return 0; }); waitTicks(15); shot("j_21_men_back");
+            srv(l -> { for (var p : men) Mate.move(p, p.getX(), -60, 1.5, 90); return 0; }); waitTicks(15); shot("j_22_men_side");
+            srv(l -> { for (var p : men) Mate.move(p, p.getX(), -60, -3, 0); return 0; }); for (int i = 0; i < 22; i++) { int k = i; srv(l -> { for (var p : men) Mate.move(p, p.getX(), -60, -3 + k * 0.21, 0); return 0; }); if (i == 15) shot("j_23_men_walking"); }
+            run(m -> m.options.hideGui = false); srv(l -> { for (var p : java.util.List.copyOf(men)) Mate.leave(p); return 0; }); waitTicks(5);
+        });
+        each("join fallen", () -> {
+            final double F = X + 40.5; at(F, -60, 6.5, F, -59, -3.5); run(m -> m.player.getAbilities().flying = false); cmd("gamemode survival @a"); cmd("clear @a"); waitTicks(10);
+            for (int i = 0; i < 5; i++) soldier(F - 2 + i, -3.5, 0);
+            cmd("summon item " + (F - 1) + " -59 2 {Item:{id:\"monolith_f35b:bulldog\",count:1},PickupDelay:32767s}"); cmd("summon item " + F + " -59 2 {Item:{id:\"minecraft:iron_sword\",count:1},PickupDelay:32767s}"); cmd("summon item " + (F + 1) + " -59 2 {Item:{id:\"monolith_f35b:vog25\",count:3},PickupDelay:32767s}");
+            waitTicks(40); shot("j_40_soldiers"); look(F, -59.9, 2); waitTicks(8); shot("j_41_things_on_the_ground"); look(F, -59, -3.5);
+            Object before = physics("Corpses", "count"); cmd("kill @e[type=monolith_f35b:soldier,distance=..30]"); waitTicks(35); shot("j_42_fallen");
+            Object fell = physics("Corpses", "count"); say("fallen: " + before + " -> " + fell); check(fell instanceof Integer c && c >= 3, "the fallen lie as bodies: " + fell);
+            // a grenade of the Bulldog among them: MONOLITH: Physics is told and throws them about
+            at(F, -60, 18.5, F, -59, -3.5); run(m -> m.player.getAbilities().flying = false); cmd("item replace entity @a weapon.mainhand with monolith_f35b:bulldog"); cmd("give @a monolith_f35b:vog25 6"); waitTicks(10); view(CameraType.FIRST_PERSON);
+            tap(KeyBinds.AFTERBURNER); for (int i = 0; i < 140 && (i < 12 || get(m -> com.monolith.f35b.client.GunClient.loading())); i++) waitTicks(1); waitTicks(10); check(inDrum() == 6, "the Bulldog is loaded: " + inDrum());
+            int told = get(m -> com.monolith.f35b.client.BlastClient.told);
+            hold(o -> o.keyUse); waitTicks(8); float lay = laid(22); face(180, lay); waitTicks(4); press(o -> o.keyAttack); release(o -> o.keyUse); for (int i = 0; i < 80 && (i < 3 || flying40() > 0); i++) waitTicks(1); waitTicks(3); shot("j_43_blast"); waitTicks(25); shot("j_44_thrown");
+            check(get(m -> com.monolith.f35b.client.BlastClient.told) > told, "the physics has been told of the grenade: " + srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade) + ", bodies " + physics("Corpses", "count") + ", loose things " + physics("Things", "loose"));
+            cmd("clear @a");
+        });
+        each("join seats", () -> {
+            final double S = X + 80.5; cmd("gamemode creative @a"); at(S, -55, 12, S, -58, 0); waitTicks(30);
+            { String key = "v9"; int v = put(key, S, -58.9, 0, NORTH, V3.ZERO); waitTicks(30); man(v, 4, 0); waitTicks(5);
+                var w = get(m -> com.monolith.f35b.client.cabin.CabinMesh.of(key)); var e = w.crew.get(0).eye();
+                at(S + e.x - 2.3, -60 + e.y + 0.45 - 1.62, e.z - 1.9, S + e.x + 0.2, -60 + e.y - 0.2, e.z); waitTicks(10); shot("j_50_v9_out");
+                srv(l -> { for (var s : l.getEntitiesOfClass(SoldierEntity.class, l.players().get(0).getBoundingBox().inflate(40))) s.discard(); return 0; }); waitTicks(5);
+                server(l -> l.players().get(0).startRiding(l.getEntity(v))); waitTicks(15); man(v, 3, 1); tap(KeyBinds.ENGINE); waitTicks(40); face(180, 16); waitTicks(8); shot("j_51_v9_in"); face(172, 40); waitTicks(5); shot("j_52_v9_hands"); face(250, 14); waitTicks(6); shot("j_53_v9_mate");
+                view(CameraType.THIRD_PERSON_FRONT); waitTicks(8); shot("j_54_v9_third"); view(CameraType.FIRST_PERSON); cmd("ride @a dismount"); waitTicks(5);
+                srv(l -> { for (var s : l.getEntitiesOfClass(SoldierEntity.class, l.players().get(0).getBoundingBox().inflate(40))) s.discard(); return 0; }); sweep(); }
+            { String key = "t90m"; int v = put(key, S + 30, -58.9, 0, NORTH, V3.ZERO); waitTicks(20); at(S + 34, -59, 0, S + 30, -59, 0);
+                server(l -> l.players().get(0).startRiding(l.getEntity(v))); waitTicks(20); view(CameraType.THIRD_PERSON_FRONT); face(215, 16); waitTicks(70); shot("j_55_t90m_hatch"); view(CameraType.FIRST_PERSON); cmd("ride @a dismount"); waitTicks(5); sweep(); }
+            say("physics costs " + physics("PhysicsClient", "cost") + " ms a tick, at worst " + physics("PhysicsClient", "worst") + ", fps " + get(m -> m.getFps()));
+        });
+        // what the two mods said about each other while all this went on
+        try { var log = java.nio.file.Files.readAllLines(get(m -> m.gameDirectory.toPath()).resolve("logs/latest.log")); long n = log.stream().filter(q -> (q.contains("ERROR") || q.contains("Exception") || q.contains("Mixin apply")) && (q.contains("physics") || q.contains("monolith"))).peek(q -> say("log: " + (q.length() > 260 ? q.substring(0, 260) : q))).count(); check(n == 0, "nothing of ours complains in the log: " + n); } catch (java.io.IOException e) { say("no log to read: " + e); }
+        cmd("gamemode creative @a"); say("join done");
     }
     private void russian() { run(m -> { m.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); m.getLanguageManager().setSelected("ru_ru"); m.options.languageCode = "ru_ru"; m.reloadResourcePacks(); }); wait(3, m -> m.getOverlay() != null); wait(90, m -> m.getOverlay() == null); waitTicks(40); }
     private void tie(int id) { run(m -> { m.gameMode.interact(m.player, m.level.getEntity(id), net.minecraft.world.InteractionHand.MAIN_HAND); }); waitTicks(12); }

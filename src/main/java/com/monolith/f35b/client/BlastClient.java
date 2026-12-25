@@ -32,6 +32,18 @@ public final class BlastClient {
         ClientTickEvents.END_CLIENT_TICK.register(BlastClient::tick);
     }
 
+    /**
+     * MONOLITH: Physics throws the fallen and what lies about when something goes off. The game's own explosions it hears by itself;
+     * a grenade of ours makes none, so it is told. Without that mod nothing happens here.
+     */
+    private static java.lang.reflect.Method physics; private static boolean asked;
+    /** How many blasts it has been told of. */
+    public static int told;
+    private static void bodies(double x, double y, double z, double power) {
+        if (!asked) { asked = true; if (net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("monolith_physics")) try { physics = Class.forName("com.monolith.physics.client.Things").getMethod("blast", net.minecraft.world.phys.Vec3.class, double.class, boolean.class); } catch (ReflectiveOperationException | LinkageError e) { System.err.println("[monolith_f35b] MONOLITH: Physics does not take blasts from outside: " + e); } }
+        if (physics != null) try { physics.invoke(null, new net.minecraft.world.phys.Vec3(x, y, z), power, true); told++; } catch (ReflectiveOperationException | RuntimeException e) { physics = null; }
+    }
+
     private static void start(ModNetwork.Blast p) {
         Minecraft mc = Minecraft.getInstance();
         if (mc.level == null || mc.player == null) return;
@@ -45,7 +57,7 @@ public final class BlastClient {
         if (f.kind == 8) return;                                         // only the mark, nothing has happened yet
         if (f.kind >= 10) {                                               // a forty millimetre grenade: a crack, not a roar
             if (f.kind == 13) mc.level.playLocalSound(f.x, f.y, f.z, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.2f, 0.7f, false);
-            else mc.getSoundManager().playDelayed(new SimpleSoundInstance(MonolithF35B.SND_BLAST, SoundSource.BLOCKS, 0.75f, f.kind == 12 ? 1.25f : 1.7f, RandomSource.create(), f.x, f.y, f.z), f.wave);
+            else { mc.getSoundManager().playDelayed(new SimpleSoundInstance(MonolithF35B.SND_BLAST, SoundSource.BLOCKS, 0.75f, f.kind == 12 ? 1.25f : 1.7f, RandomSource.create(), f.x, f.y, f.z), f.wave); bodies(f.x, f.y, f.z, f.kind == 12 ? 4.5 : 3); }
             return;
         }
         if (f.kind == 9) { f.rod = true; f.kind = 1; flash = Math.max(flash, (float) Math.min(1, 220 / Math.max(120, f.dist))); }
