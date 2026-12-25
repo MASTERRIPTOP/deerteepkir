@@ -1,0 +1,14 @@
+name: models
+on: [push]
+permissions: { contents: write }
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Open translation models of Mozilla (MPL 2.0) for the chat of the mod
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          B=https://media.githubusercontent.com/media/mozilla/firefox-translations-models/main/models; mkdir m; cd m
+          for p in tiny/enru tiny/ruen base-memory/enru; do t=${p%/*}; l=${p#*/}; for f in model.$l.intgemm.alphas.bin.gz vocab.$l.spm.gz lex.50.50.$l.s2t.bin.gz; do curl -fsSL --retry 4 -o $t.$f $B/$p/$f; done; done
+          sha256sum *; tar cf ../models.tar *; cd ..; gh release upload dev-factory models.tar --clobber -R "$GITHUB_REPOSITORY"
