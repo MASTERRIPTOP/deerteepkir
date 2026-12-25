@@ -120,7 +120,7 @@ def plain(name, title, on, o):
         ids = {m.v["project_id"] for m in keep}; gone = [m for m in keep if any(d["dependency_type"] == "required" and d.get("project_id") and d["project_id"] not in ids for d in m.v["dependencies"])]
         if not gone: break
         for m in gone: keep.remove(m); print("   stays out with what it needs:", m.slug)
-    sh = [x for x in shaders if "shaderpacks/" + x["f"]["filename"] in paths]; shk = [x for x in sh if x["free"]]
+    sh = [x for x in shaders if "shaderpacks/" + x["f"]["filename"] in paths]; shk = [x for x in sh if x["free"] and any(m.slug == "iris" for m in keep)]      # a shader without Iris is dead weight
     out = [("mods", m.info, m.f) for m in pool if m not in keep] + [("shaderpacks", x["info"], x["f"]) for x in sh if x not in shk]
     shown = main if any(x["f"]["filename"] == main for x in shk) else shk[0]["f"]["filename"] if shk else main; lit = on and bool(shk)
     o = dict(o); o["config/iris.properties"] = ("enableShaders=%s\nshaderPack=%s\nmaxShadowRenderDistance=%d\ncolorSpace=SRGB\ndisableUpdateMessage=true\n" % (str(lit).lower(), shown, 16 if on else 8)).encode()
