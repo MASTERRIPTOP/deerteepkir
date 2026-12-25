@@ -157,7 +157,8 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     @Override public boolean busy() { return st.vel.len() > 4; }
     @Override public void stepOut(Player p) { if (seats.roleOf(p) != Seats.DRIVER && mayLeave(p)) p.stopRiding(); }
     @Override protected void addPassenger(Entity p) { super.addPassenger(p); seats.board(p); }
-    @Override protected void removePassenger(Entity p) { seats.left(p); super.removePassenger(p); }
+    private int lastSeat;
+    @Override protected void removePassenger(Entity p) { lastSeat = seats.of(p); seats.left(p); super.removePassenger(p); }
     /** Whoever works the launcher. */
     public LivingEntity gunner() { return seats.acts(Seats.GUNNER) instanceof LivingEntity le ? le : getControllingPassenger(); }
     /** The operator's hands, wherever the hull is moved from: where the launcher looks, whether it is up, the trigger. */
@@ -233,7 +234,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity p) {
-        V3 side = st.q.right().mul(-spec.half - 1.2), nose = st.q.forward().mul(spec.tracked ? 0 : -spec.cab.z);
+        V3 side = st.q.right().mul(lastSeat > 0 && !spec.tracked ? spec.half + 1.2 : -spec.half - 1.2), nose = st.q.forward().mul(spec.tracked ? 0 : -spec.cab.z);
         double x = getX() + side.x + nose.x, z = getZ() + side.z + nose.z;
         return new Vec3(x, surface(x, z), z);
     }

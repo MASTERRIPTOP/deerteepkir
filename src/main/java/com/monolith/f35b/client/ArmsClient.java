@@ -44,6 +44,18 @@ public final class ArmsClient {
         HudElementRegistry.addLast(MonolithF35B.id("arms_hud"), ArmsClient::hud);
     }
 
+    private static boolean cooling;
+    private static void launched(Minecraft mc, boolean air) {
+        var p = mc.player;
+        Vec3 look = p.getLookAngle(), eye = p.getEyePosition();
+        var r = p.getRandom();
+        for (int i = 0; i < 30; i++) {
+            double d = 0.8 + i * 0.17;
+            mc.level.addParticle(i % 4 == 0 ? com.monolith.f35b.Fx.FLAME : i % 2 == 0 ? com.monolith.f35b.Fx.CAMPFIRE_COSY_SMOKE : com.monolith.f35b.Fx.CLOUD, eye.x - look.x * d + r.nextGaussian() * 0.22, eye.y - 0.1 - look.y * d + r.nextGaussian() * 0.18, eye.z - look.z * d + r.nextGaussian() * 0.22, -look.x * 0.22, 0.02, -look.z * 0.22);
+        }
+        p.setXRot(p.getXRot() - (air ? 2.2f : 3.6f));
+        BlastClient.shake = Math.max(BlastClient.shake, air ? 0.9f : 1.3f);
+    }
     private static Vec3 middle(Entity e) { return e.position().add(0, e.getBbHeight() * 0.45, 0); }
 
     private static void tick(Minecraft mc) {
@@ -53,6 +65,9 @@ public final class ArmsClient {
         ItemStack held = p.getMainHandItem();
         boolean using = p.isUsingItem() && ItemStack.isSameItem(p.getUseItem(), held);
         LauncherItem k = held.getItem() instanceof LauncherItem l ? l : null;
+        boolean cool = k != null && p.getCooldowns().isOnCooldown(held);
+        if (cool && !cooling && k != null) launched(mc, k.air);                    // the missile has left the tube: the blast goes out behind, the tube jumps
+        cooling = cool;
         scoped = k != null && !k.air && using && p.getTicksUsingItem() > 4 && mc.options.getCameraType().isFirstPerson();
         if (scoped || was || Sight.fov < 0.99f) Sight.tick(scoped);
         inBeam = 0;

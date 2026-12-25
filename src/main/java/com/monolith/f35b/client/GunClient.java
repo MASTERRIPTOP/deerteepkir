@@ -28,7 +28,7 @@ public final class GunClient {
     /** How the launcher stands now and a tick ago: at the shoulder, kicking, opened for loading; a grenade sliding in; the cylinder, in chambers turned. */
     private static float aim, aimOld, kick, kickOld, open, openOld, slide = 1, slideOld = 1, turn, turnOld;
     private static int coming = -1, drumWas = -1, wait, tries;
-    private static boolean loading;
+    private static boolean loading, unload;
     /** The kind that goes into the cylinder next. */
     public static int want = GrenadeEntity.FRAG;
     /** Where the grenade would come down if it were fired now, and how far that is; null when the launcher is not in the hand. */
@@ -94,7 +94,7 @@ public final class GunClient {
                 kick = 1; shots++;
                 p.setXRot(p.getXRot() - (using ? 1.1f : 2.2f)); p.setYRot(p.getYRot() + (float) (p.getRandom().nextGaussian() * 0.5));
                 Vec3 look = p.getLookAngle(), right = new Vec3(-look.z, 0, look.x).normalize(), at = p.getEyePosition().add(look.scale(1.25)).add(right.scale(using ? 0.03 : 0.22)).add(0, using ? -0.07 : -0.17, 0);
-                for (int i = 0; i < 7; i++) mc.level.addParticle(i < 2 ? com.monolith.f35b.Fx.FLAME : com.monolith.f35b.Fx.SMOKE, at.x, at.y, at.z, look.x * 0.12 * i + p.getRandom().nextGaussian() * 0.02, look.y * 0.12 * i + 0.01, look.z * 0.12 * i + p.getRandom().nextGaussian() * 0.02);
+                for (int i = 0; i < 9; i++) mc.level.addParticle(i < 2 ? net.minecraft.core.particles.ParticleTypes.FLAME : i < 6 ? net.minecraft.core.particles.ParticleTypes.SMOKE : net.minecraft.core.particles.ParticleTypes.POOF, at.x, at.y, at.z, look.x * 0.05 * i + p.getRandom().nextGaussian() * 0.015, look.y * 0.05 * i + 0.012, look.z * 0.05 * i + p.getRandom().nextGaussian() * 0.015);
             }
             if (now > was) { tries = 0; slide = 0; for (int i = 0; i < BulldogItem.CHAMBERS; i++) if (BulldogItem.at(d, i) != 0 && BulldogItem.at(drumWas, i) == 0) coming = i; }
         }
@@ -112,10 +112,11 @@ public final class GunClient {
         }
         while (KeyBinds.AFTERBURNER.consumeClick()) {
             if (mc.screen != null) continue;
-            if (p.isShiftKeyDown()) { loading = false; ClientPlayNetworking.send(new ModNetwork.Gun(-1)); }
+            if (p.isShiftKeyDown()) { loading = false; unload = true; }
             else if (loading) loading = false;
             else if (BulldogItem.free(d) >= 0) { loading = true; wait = OPEN + 2; tries = 0; }
         }
+        if (unload && !p.getCooldowns().isOnCooldown(held)) { unload = false; ClientPlayNetworking.send(new ModNetwork.Gun(-1)); }      // not while the last grenade is still going in
         if (loading) {
             if (BulldogItem.free(d) < 0 || tries > 2) loading = false;
             else if (--wait <= 0 && !p.getCooldowns().isOnCooldown(held)) {
@@ -170,8 +171,8 @@ public final class GunClient {
                 g.drawString(mc.font, t, x + 11, y - 4, c, true);
             }
         }
-        // the cylinder as the muzzle sees it: the chamber that fires next at the top
-        int cx = w / 2 + 118, cy = h - 34, cur = BulldogItem.cur(d);
+        // the cylinder as the muzzle sees it, in the corner: the chamber that fires next at the top
+        int cx = w - 34, cy = h - 34, cur = BulldogItem.cur(d);
         g.fill(cx - 26, cy - 26, cx + 27, cy + 27, BACK);
         for (int i = 0; i < BulldogItem.CHAMBERS; i++) {
             double a = Math.toRadians(-90 + 60 * ((i - cur + 6) % 6));
@@ -180,11 +181,13 @@ public final class GunClient {
             g.fill(x - 4, y - 4, x + 5, y + 5, k == 0 ? 0xFF121516 : tint(k));
         }
         Component top = n == 0 ? Component.translatable("hud.monolith_f35b.bulldog_empty") : Component.translatable("hud.monolith_f35b.bulldog_next", name(BulldogItem.at(d, BulldogItem.next(d))), n);
-        g.drawString(mc.font, top, cx + 32, cy - 22, n == 0 ? AMBER : 0xFFFFFFFF, true);
         boolean free = mc.player.hasInfiniteMaterials();
         Component kind = Component.translatable("hud.monolith_f35b.bulldog_want", KeyBinds.VTOL.getTranslatedKeyMessage(), name(want), free ? Component.literal("\u221e") : Component.literal(Integer.toString(count(mc.player, want))));
-        g.drawString(mc.font, kind, cx + 32, cy - 9, tint(want), true);
         Component key = loading ? Component.translatable("hud.monolith_f35b.bulldog_loading") : Component.translatable("hud.monolith_f35b.bulldog_keys", KeyBinds.AFTERBURNER.getTranslatedKeyMessage());
-        g.drawString(mc.font, key, cx + 32, cy + 4, loading ? AMBER : DIM, true);
+        int right = cx - 32, wide = Math.max(mc.font.width(top), Math.max(mc.font.width(kind), mc.font.width(key)));
+        g.fill(right - wide - 5, cy - 26, right + 3, cy + 16, BACK);
+        g.drawString(mc.font, top, right - mc.font.width(top), cy - 22, n == 0 ? AMBER : 0xFFFFFFFF, true);
+        g.drawString(mc.font, kind, right - mc.font.width(kind), cy - 9, tint(want), true);
+        g.drawString(mc.font, key, right - mc.font.width(key), cy + 4, loading ? AMBER : DIM, true);
     }
 }

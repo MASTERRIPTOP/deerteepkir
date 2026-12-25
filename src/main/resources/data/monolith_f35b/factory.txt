@@ -142,6 +142,11 @@ javelin_missile arms 6 x2 part_board=1 part_rocket=2
 igla arms 14 part_alloy=2 part_board=3 part_gun=1
 igla_missile arms 6 x2 part_board=1 part_rocket=1
 ewgun arms 14 part_alloy=2 part_board=6
+bulldog arms 12 part_steel=3 part_gun=2 part_alloy=1
+vog25 arms 3 x6 part_steel=1 minecraft:gunpowder=3
+vog25p arms 4 x4 part_steel=1 minecraft:gunpowder=3 minecraft:redstone=1
+vg40tb arms 5 x4 part_alloy=1 minecraft:gunpowder=4 minecraft:blaze_powder=1
+gdm40 arms 3 x4 part_steel=1 minecraft:gunpowder=1 minecraft:white_dye=2
 nemesis arms 90 part_alloy=20 part_board=30 minecraft:nether_star=2
 garrison arms 10 part_steel=4 part_board=1 minecraft:white_wool=2
 tow_rope arms 3 minecraft:string=4 minecraft:iron_ingot=1

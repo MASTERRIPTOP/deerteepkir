@@ -236,7 +236,11 @@ public final class Strikes {
      * A 40 mm grenade: splinters for men and thin skins, nothing a tank would notice, and no holes in the ground.
      * The jumping one bursts over the heads of those behind cover, the thermobaric one burns, the smoke one hides.
      */
+    /** Where the last one went off and how many it reached: for whoever wants to know afterwards. */
+    public static String lastGrenade = "";
     public static void grenade(ServerLevel l, Vec3 at, int kind, Entity gunner) {
+        int reached = 0;
+        lastGrenade = String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f kind %d", at.x, at.y, at.z, kind);
         for (var p : l.players()) if (p.distanceToSqr(at) < 320 * 320) ServerPlayNetworking.send(p, new ModNetwork.Blast(at.x, at.y, at.z, 9 + kind));
         if (kind == GrenadeEntity.SMOKE) { Smoke.put(l, at.add(0, 1.6, 0), 6.5, 20 * 28); return; }
         boolean thermo = kind == GrenadeEntity.THERMO, jump = kind == GrenadeEntity.JUMP;
@@ -255,8 +259,10 @@ public final class Strikes {
                 e.invulnerableTime = 0;
                 e.hurtServer(l, src, (float) (k * (thermo ? open ? 26 : 12 : jump ? 20 : 22)));
                 if (thermo && k > 0.3) e.igniteForSeconds(5);
+                reached++;
             }
         }
+        lastGrenade += " reached " + reached;
     }
 
     /** High explosive from the 152 mm gun: fire and earth of a small rocket, a shallower hole. */

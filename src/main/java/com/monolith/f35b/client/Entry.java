@@ -16,12 +16,9 @@ public final class Entry {
     public static final int IN = 1, OUT = 2, OVER = 3;
     private static Entity ride;
     private static int seat = -1, ticks, kind;
-    /** Where the camera was drawn last, and the journey in progress: from there, past the sill, over so many ticks. */
-    private static Vec3 last, from, via;
+    /** Where the camera was drawn last, and the journey in progress: from there, over so many ticks. */
+    private static Vec3 last, from;
     private static float began, length, lean;
-    /** Where the hull was touched to get in. */
-    private static Vec3 hand;
-    private static int handAt = -999;
 
     /** Everybody in sight: where his eyes were while he was on foot, what he rides, and since when. */
     private record Walk(Vec3 eye, int ride, int since) { }
@@ -48,8 +45,6 @@ public final class Entry {
     public static int seatOf(Entity v, Entity p) {
         return v instanceof Seats.Host h ? h.seats().of(p) : v instanceof PickupEntity c ? c.seatOf(p) : -1;
     }
-    /** The hand was laid on a hull to get in. */
-    static void touched(Vec3 where) { hand = where; handAt = ticks; }
     /** What the eye is doing right now: 0 nothing, or IN, OUT, OVER; and how far along it is. */
     public static int kind() { return from == null ? 0 : kind; }
     public static float done(float pt) { return from == null ? 1 : Math.max(0, Math.min(1, (ticks + pt - began) / length)); }
@@ -82,13 +77,8 @@ public final class Entry {
         Vec3 to = mc.player.getEyePosition();
         double d = last.distanceTo(to);
         if (d > 16 || d < 0.08) return;
-        from = last; kind = what; began = ticks; via = null;
+        from = last; kind = what; began = ticks;
         length = (float) Math.max(what == OVER ? 6 : 8, Math.min(18, 6 + d * 2.4));
-        // in through the place where the hand was: the sill is lower than a standing man's eyes
-        if (what == IN && hand != null && ticks - handAt < 80) {
-            Vec3 mid = from.lerp(to, 0.5);
-            if (hand.distanceTo(mid) < 2.2) via = hand.lerp(mid, 0.45).add(0, -0.12, 0);
-        }
         var left = new org.joml.Vector3f(-1, 0, 0).rotate(mc.gameRenderer.getMainCamera().rotation());
         double side = (to.x - from.x) * left.x() + (to.z - from.z) * left.z();
         lean = (float) (Math.signum(side) * Math.min(1, Math.abs(side)) * (what == OVER ? 0.035 : 0.055));
@@ -102,7 +92,10 @@ public final class Entry {
             if (t >= 1 || t < 0) from = null;
             else {
                 float k = t * t * (3 - 2 * t);
-                Vec3 mid = via != null ? via : from.lerp(cur, 0.5).add(0, kind == OUT ? 0.10 : kind == OVER ? -0.16 : -0.22, 0);
+                // into a high cab or a hatch: up the steps first, then in; into a car: level, then down under the roof. Out of them the other way round.
+                double rise = cur.y - from.y, part = kind == OVER ? 0.5 : kind == IN ? rise > 0.5 ? 0.3 : 0.62 : rise < -0.5 ? 0.7 : 0.38;
+                double high = kind == OVER ? (from.y + cur.y) / 2 - 0.16 : kind == IN ? rise > 0.5 ? cur.y + 0.10 : Math.max(from.y, cur.y) - 0.20 : rise < -0.5 ? from.y + 0.06 : Math.max(from.y, cur.y) - 0.18;
+                Vec3 mid = new Vec3(from.x + (cur.x - from.x) * part, high, from.z + (cur.z - from.z) * part);
                 double a = (1 - k) * (1 - k), b = 2 * k * (1 - k), c = k * k;
                 out = new Vec3(a * from.x + b * mid.x + c * cur.x, a * from.y + b * mid.y + c * cur.y, a * from.z + b * mid.z + c * cur.z);
             }

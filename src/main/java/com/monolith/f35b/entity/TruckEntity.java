@@ -115,7 +115,8 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
     @Override public boolean busy() { return st.vel.len() > 4; }
     @Override public void stepOut(Player p) { if (seats.roleOf(p) != Seats.DRIVER && mayLeave(p)) p.stopRiding(); }
     @Override protected void addPassenger(Entity p) { super.addPassenger(p); seats.board(p); }
-    @Override protected void removePassenger(Entity p) { seats.left(p); super.removePassenger(p); }
+    private int lastSeat;
+    @Override protected void removePassenger(Entity p) { lastSeat = seats.of(p); seats.left(p); super.removePassenger(p); }
     /** The operator's target, wherever the hull is moved from: the launcher turns to it and comes up. */
     public void crewInputs() {
         V3 s = seats.aim(Seats.GUN);
@@ -185,7 +186,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity p) {
-        V3 side = st.q.right().mul(-2.2), nose = st.q.forward().mul(2.4);
+        V3 side = st.q.right().mul(lastSeat > 0 ? 2.2 : -2.2), nose = st.q.forward().mul(2.4);                    // everybody out of his own door
         double x = getX() + side.x + nose.x, z = getZ() + side.z + nose.z;
         return new Vec3(x, surface(x, z), z);
     }

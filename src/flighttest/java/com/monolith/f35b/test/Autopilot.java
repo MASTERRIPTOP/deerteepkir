@@ -1609,7 +1609,7 @@ public class Autopilot implements ClientModInitializer {
         cmd("time set midnight"); cmd("tp @a 12604.5 -60 4.5 90 0"); waitTicks(8); enter("liutyi");
         hold(o -> o.keyAttack); waitTicks(3); release(o -> o.keyAttack); uav("night", 50); tap(KeyBinds.LIMITER);
         look(12600.5, -58.5, -220.5); waitTicks(3); shot("ars_6_thermal");
-        for (int i = 0; i < 2; i++) { look(12600.5, -58.5, -220.5); waitTicks(1); look(12600.5, -58.5, -220.5); tap(KeyBinds.AFTERBURNER); uav("shot " + i, 4); uav("shot " + i, 3); if (i == 0) shot("ars_7_missile"); }
+        for (int i = 0; i < 2; i++) { look(12600.5, -58.5, -220.5); waitTicks(1); look(12600.5, -58.5, -220.5); tap(KeyBinds.AFTERBURNER); uav("shot " + i, 3); if (i == 0) shot("ars_7_missile"); }                // it is flying straight at the tank: no time to lose before the nose goes up
         run(m -> m.player.setXRot(-25)); for (int i = 0; i < 5; i++) uav("pull up", 4); say("missiles left " + get(m -> DroneClient.drone == null ? -1 : DroneClient.drone.arms) + " tank " + get(m -> m.level.getEntitiesOfClass(TankEntity.class, m.player.getBoundingBox().inflate(300)).stream().map(t -> String.format(Locale.ROOT, "%.2f", t.damage)).toList()) + " cows " + get(m -> m.level.getEntitiesOfClass(net.minecraft.world.entity.animal.cow.Cow.class, m.player.getBoundingBox().inflate(300)).size()));
         tap(KeyBinds.COAX); waitTicks(4); shot("ars_8_flares"); say("flares left " + get(m -> DroneClient.drone == null ? -1 : DroneClient.drone.flares));
         double h0 = get(m -> DroneClient.drone.getY()); run(m -> m.player.setXRot(0)); hold(KeyBinds.UP); waitTicks(30); release(KeyBinds.UP); say("space climbed " + String.format(Locale.ROOT, "%.0f", get(m -> DroneClient.drone.getY()) - h0));
@@ -2379,7 +2379,7 @@ public class Autopilot implements ClientModInitializer {
             for (float pt = 2; pt > -12; pt -= 0.5f) { face(180, pt); waitTicks(2); double f = get(m -> com.monolith.f35b.client.GunClient.far); if (f > 1 && Math.abs(f - 62) < miss) { miss = Math.abs(f - 62); best = pt; } }
             say("for 62 m the sight wants the barrel at " + best + " (off by " + String.format(Locale.ROOT, "%.1f", miss) + " m)"); check(miss < 6, "the sight can be laid on sixty metres");
             face(180, best); waitTicks(4); press(o -> o.keyAttack); waitTicks(2); shot("gun_4_shot"); for (int i = 0; i < 80 && flying40() > 0; i++) waitTicks(1); waitTicks(3); shot("gun_5_burst"); waitTicks(20);
-            long left = alive(net.minecraft.world.entity.animal.cow.Cow.class, 120); check(left < cows, "splinters among the cows sixty metres off: " + cows + " -> " + left);
+            long left = alive(net.minecraft.world.entity.animal.cow.Cow.class, 120); say("the first one: " + srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade) + ", cows on the server " + srv(l -> l.getEntitiesOfClass(net.minecraft.world.entity.animal.cow.Cow.class, l.players().get(0).getBoundingBox().inflate(120)).stream().map(c -> String.format(Locale.ROOT, "%.0f/%.1f", c.getZ(), c.getHealth())).toList())); check(left < cows, "splinters among the cows sixty metres off: " + cows + " -> " + left);
             double a = lob("flat", -3), b = lob("high", -25), c = lob("steep", -45);
             check(a > 20 && b > a + 60 && c > b, "the higher the barrel the farther it goes: " + (int) a + " / " + (int) b + " / " + (int) c + " m"); check(inDrum() == 2, "two left of six: " + inDrum());
             // too close: the fuse is not armed, the grenade drops out as it is
@@ -2390,12 +2390,12 @@ public class Autopilot implements ClientModInitializer {
         each("gun kinds", () -> {
             tap(KeyBinds.AFTERBURNER); waitTicks(4); run(m -> m.player.setShiftKeyDown(false));
             // empty it, then one of each kind
-            hold(o -> o.keyShift); waitTicks(3); tap(KeyBinds.AFTERBURNER); waitTicks(4); release(o -> o.keyShift); waitTicks(14); check(inDrum() == 0, "emptied back into the pockets: " + inDrum() + " vog25 " + pocket("vog25"));
+            hold(o -> o.keyShift); waitTicks(3); tap(KeyBinds.AFTERBURNER); waitTicks(4); release(o -> o.keyShift); waitTicks(24); check(inDrum() == 0, "emptied back into the pockets: " + inDrum() + " vog25 " + pocket("vog25"));
             for (int k = 0; k < 3; k++) { tap(KeyBinds.VTOL); waitTicks(3); tap(KeyBinds.AFTERBURNER); for (int i = 0; i < 30 && inDrum() <= k; i++) waitTicks(1); press(o -> o.keyAttack); waitTicks(12); }
             say("one of each: drum " + Integer.toOctalString(drumNow()) + " jumping " + pocket("vog25p") + " thermobaric " + pocket("vg40tb") + " smoke " + pocket("gdm40")); check(inDrum() == 3, "three kinds in the cylinder: " + Integer.toOctalString(drumNow()));
             for (int i = 0; i < 4; i++) cmd("summon zombie " + (46996 + i * 3) + " -60 -48 {NoAI:1b,PersistenceRequired:1b}"); waitTicks(5);
             String[] names = {"jump", "thermo", "smoke"};
-            for (int k = 0; k < 3; k++) { face(180, -5); waitTicks(4); press(o -> o.keyAttack); for (int i = 0; i < 80 && (i < 3 || flying40() > 0); i++) waitTicks(1); waitTicks(k == 2 ? 70 : 4); shot("gun_7_" + names[k]); waitTicks(16); }
+            for (int k = 0; k < 3; k++) { face(180, -5); waitTicks(4); press(o -> o.keyAttack); for (int i = 0; i < 80 && (i < 3 || flying40() > 0); i++) waitTicks(1); waitTicks(k == 2 ? 70 : 4); shot("gun_7_" + names[k]); say(names[k] + ": " + srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade)); waitTicks(16); }
             check(inDrum() == 0, "all three fired");
             view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("gun_8_third"); view(CameraType.THIRD_PERSON_FRONT); hold(o -> o.keyUse); waitTicks(8); shot("gun_9_front"); release(o -> o.keyUse); view(CameraType.FIRST_PERSON);
         });

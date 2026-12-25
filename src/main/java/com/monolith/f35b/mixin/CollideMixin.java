@@ -16,4 +16,9 @@ public abstract class CollideMixin {
         Vec3 m = cir.getReturnValue(), k = Matter.collide((Entity) (Object) this, want, m);
         if (k != m) cir.setReturnValue(k);
     }
+    /** Out at one door and in at the other: the game makes everybody wait three seconds before he may sit down again, our machines do not. */
+    @Inject(method = "canRide", at = @At("HEAD"), cancellable = true)
+    private void monolith$again(Entity vehicle, CallbackInfoReturnable<Boolean> cir) {
+        if (vehicle instanceof com.monolith.f35b.entity.MonolithVehicle && (Object) this instanceof net.minecraft.world.entity.player.Player) cir.setReturnValue(true);
+    }
 }

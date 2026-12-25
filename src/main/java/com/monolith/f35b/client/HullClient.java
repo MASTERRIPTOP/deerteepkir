@@ -151,7 +151,6 @@ public final class HullClient {
             wait = 6;
             Vec3 l = mc.player.getLookAngle(); var q = Doors.place(soft.h(), soft.seat());
             ClientPlayNetworking.send(new ModNetwork.SeatUse(soft.h().self().getId(), soft.seat(), (float) l.x, (float) l.y, (float) l.z));
-            if (q != null) Entry.touched(new Vec3(q.x, q.y, q.z).lerp(mc.player.getEyePosition(), 0.45));
             mc.player.swing(InteractionHand.MAIN_HAND);
             return true;
         }
@@ -161,7 +160,6 @@ public final class HullClient {
         if (act.what() == Doors.FAR || act.what() == Doors.FULL) return false;
         Vec3 l = mc.player.getLookAngle();
         ClientPlayNetworking.send(new ModNetwork.HullUse(aim.h().self().getId(), (float) l.x, (float) l.y, (float) l.z));
-        if (act.what() == Doors.SEAT) Entry.touched(aim.where());
         mc.player.swing(InteractionHand.MAIN_HAND);
         return true;
     }
