@@ -41,9 +41,11 @@ def login(intent):
             return {1: "asks for a Microsoft account", 2: "lets in", 4: "asks the mods"}.get(i, "packet %d" % i)
     return "?"
 ok = True
-for what, f in (("list", status), ("login", lambda: login(2)), ("login after a transfer", lambda: login(3))):
+order = (("login after a transfer", lambda: login(3)), ("login", lambda: login(2)), ("list", status), ("login after a transfer", lambda: login(3)), ("login", lambda: login(2)))
+for what, f in order:
+    time.sleep(20)          # not in a hurry: a shield may count the knocks
     r = None
-    for i in range(3):
+    for i in range(1):
         try: r = f(); break
         except Exception as e: r = "NO: %s %s" % (type(e).__name__, e); time.sleep(3)
     ok &= not r.startswith("NO"); print("PROBE %-24s %s" % (what, r), flush=True)
