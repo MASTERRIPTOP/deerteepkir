@@ -49,14 +49,14 @@ talk(){
 u=/etc/systemd/system/monolith.service; a=/etc/systemd/system/monolith-agent.service
 [ -f $u ] || { echo bad=service; exit 0; }
 d=$(sed -n 's/^WorkingDirectory=//p' $u | head -1); [ -f "$d/server.properties" ] || { echo bad=dir; exit 0; }
-echo "dir=$d"; echo "mb=$(du -sm "$d" | cut -f1)"; echo "id=$(cat /etc/machine-id)"; echo "from=${SSH_CONNECTION%% *}"
+echo "dir=$d"; echo "mb=$(du -sm "$d" | cut -f1)"; echo "from=${SSH_CONNECTION%% *}"
 echo "agent=$(systemctl is-enabled monolith-agent 2>/dev/null)"; echo "bind=$(sed -n 's/^.*MONOLITH_BIND=\([0-9.]*\).*/\1/p' $a 2>/dev/null | head -1)"
 echo "zone=$(timedatectl show -p Timezone --value 2>/dev/null)"
 if grep -qs '"_machinekey"' /var/lib/tailscale/tailscaled.state; then echo state=plain; fi
 if command -v rsync >/dev/null; then echo rsync=1; fi
 R
   case "$(get bad)" in service) die "на том сервере нет службы monolith. Точно тот адрес?";; dir) die "на том сервере нет папки с игрой";; esac
-  [ "$(get id)" != "$(cat /etc/machine-id)" ] || die "это один и тот же сервер. Нужен адрес старого"
+  if r "test -d '$T'"; then die "это один и тот же сервер. Нужен адрес старого"; fi      # своя временная папка видна и там
   dir=$(get dir); [[ "$dir" =~ ^/[A-Za-z0-9._/-]+$ ]] || die "непонятная папка: $dir"
   mb=$(get mb); free=$(df -Pm / | awk 'NR==2{print $4}'); [ "$free" -gt $(( mb + 4000 )) ] || die "мало места: нужно $mb МБ, свободно $free"
 
