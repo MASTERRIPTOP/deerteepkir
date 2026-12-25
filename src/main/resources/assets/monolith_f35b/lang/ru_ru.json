@@ -1301,7 +1301,7 @@
   "hud.monolith_f35b.seat.passenger": "Пассажир",
   "hud.monolith_f35b.seat_line": "%s %s: %s",
   "hud.monolith_f35b.seat_riders": "Десант: %s/%s",
-  "hud.monolith_f35b.seat_key": "[%s] пересесть",
+  "hud.monolith_f35b.seat_key": "[%1$s] следующее место · [%1$s]+цифра: на это место",
   "hud.monolith_f35b.seat_none": "Свободных мест нет",
   "hud.monolith_f35b.marking": "ЦЕЛЬ УКАЗАНА",
   "key.monolith_f35b.seat": "Пересесть на другое место",
@@ -1415,5 +1415,6 @@
   "look.monolith_f35b.camo_zebra": "зебра",
   "look.monolith_f35b.camo_monolith": "МОНОЛИТ",
   "look.monolith_f35b.camo_ember": "жар",
-  "look.monolith_f35b.camo_gold": "золото"
-}
+  "look.monolith_f35b.camo_gold": "золото",
+  "hud.monolith_f35b.hull_seat_as": "%s: сесть · %s",
+  "hud.monolith_f35b.seat_taken": "Место занято" }

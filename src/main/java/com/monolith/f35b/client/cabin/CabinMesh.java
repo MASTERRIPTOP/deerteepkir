@@ -140,7 +140,7 @@ public final class CabinMesh {
                 Part column = parts.get(n.substring(0, n.length() - 1));
                 yield List.of(new Motion(column.pivot, new Quaternionf().rotationX(0.16f * l.stickY), ZERO), new Motion(p.pivot, new Quaternionf().rotationZ(-0.85f * l.stickX), ZERO));
             }
-            case "door" -> List.of(new Motion(p.pivot, new Quaternionf().rotationY(n.endsWith("l") ? -1.15f * l.door : 0), ZERO));
+            case "door" -> List.of(new Motion(p.pivot, new Quaternionf().rotationY(n.endsWith("l") ? -1.15f * l.door : 1.15f * l.doorR), ZERO));
             default -> List.of();
         };
     }

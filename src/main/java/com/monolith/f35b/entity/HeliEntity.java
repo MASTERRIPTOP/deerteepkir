@@ -127,6 +127,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
 
     // ===================================================================== crew
     @Override public Seats seats() { return seats; }
+    @Override public V3 place(int seat) { V3[] s = spec().seats; return seat <= 0 || s.length == 0 ? HeliModel.at(st, spec().eye) : HeliModel.at(st, s[seat == 1 ? 0 : Math.max(1, Math.min(s.length - 1, s.length + 1 - seat))]); }
     /** Pilot, the weapon operator beside or in front of him, and the cabin. */
     @Override public int[] roles() {
         if (roles == null) {

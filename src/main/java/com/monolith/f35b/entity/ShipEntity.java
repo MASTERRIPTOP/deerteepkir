@@ -122,6 +122,8 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     @Override public Seats seats() { return seats; }
     /** The captain at the helm, the gunner with everything that shoots, and whoever else is aboard. */
     @Override public int[] roles() { if (roles == null) roles = Seats.simple(Math.min(14, spec().seats.length), spec().arms.length > 0); return roles; }
+    @Override public float doorPitch() { return 0.7f; }
+    @Override public V3 place(int seat) { return Ship.at(st, spec().seats[Math.max(0, Math.min(seat, spec().seats.length - 1))]); }
     @Override public String seatName(int seat) { return seat == 0 ? "captain" : seat == 1 && spec().arms.length > 0 ? "gunner" : "passenger"; }
     @Override public boolean busy() { return st.vel.len() > 6; }
     @Override public void stepOut(Player p) { if (seats.roleOf(p) != Seats.DRIVER && mayLeave(p)) p.stopRiding(); }

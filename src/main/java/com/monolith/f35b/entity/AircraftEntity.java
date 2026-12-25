@@ -191,6 +191,8 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     @Override public Seats seats() { return seats; }
     /** The pilot, the weapons officer beside or behind him, and whoever else is carried. */
     @Override public int[] roles() { if (roles == null) roles = Seats.simple(Math.min(16, places()), true); return roles; }
+    @Override public float doorPitch() { return 0.8f; }
+    @Override public V3 place(int seat) { return new V3(getX(), getY(), getZ()).add(st.q.rot(seat(Math.max(0, seat)))); }
     @Override public String seatName(int seat) { return seat == 0 ? "pilot" : seat == 1 ? "bombardier" : "passenger"; }
     @Override public boolean busy() { return !st.onGround || st.vel.len() > 1.5; }
     @Override public void stepOut(Player p) { if (seats.roleOf(p) != Seats.DRIVER && mayLeave(p)) p.stopRiding(); }

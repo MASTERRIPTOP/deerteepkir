@@ -84,7 +84,8 @@ public class TruckRenderer extends EntityRenderer<TruckEntity, TruckRenderer.Tru
             if (n.equals("wheel") || n.equals("cap") || clear && (s.eye == 0 || s.within) || n.equals("driver") && (!s.crewed || s.eye == 0)) continue;
             ps.pushPose();
             switch (n) {
-                case "door_l" -> about(ps, p.pivot, 0, 1, 0, -1.15f * smooth(v[DOOR]));
+                case "door_l" -> about(ps, p.pivot, 0, 1, 0, -1.15f * s.live.door);
+                case "door_r" -> about(ps, p.pivot, 0, 1, 0, 1.15f * s.live.doorR);
                 case "table" -> about(ps, p.pivot, 0, 1, 0, v[AZ]);
                 case "cage", "pod" -> { about(ps, mesh.get("table").pivot, 0, 1, 0, v[AZ]); about(ps, p.pivot, 1, 0, 0, v[EL]); }
                 default -> { }

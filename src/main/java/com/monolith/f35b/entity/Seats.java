@@ -30,14 +30,21 @@ public final class Seats {
         default void stepOut(Player p) { }
         /** What the place is called on the screen: the end of a translation key. */
         default String seatName(int seat) { return Seats.name(seats().role(seat)); }
+        /** Where the head of whoever sits in this place is, in the world. The hand on the hull is measured against it. */
+        V3 place(int seat);
+        /** How deep the door, hatch or canopy of this machine sounds. */
+        default float doorPitch() { return 1f; }
     }
 
     /** What a vehicle class sets aside for its crew: who sits where, what every station holds down, where it looks. */
-    public record Sync(EntityDataAccessor<Integer>[] who, EntityDataAccessor<Integer>[] bits, EntityDataAccessor<Float>[] aim) { }
+    public record Sync(EntityDataAccessor<Integer>[] who, EntityDataAccessor<Integer>[] bits, EntityDataAccessor<Float>[] aim, EntityDataAccessor<Integer> doors) { }
 
     private final Entity e;
     private final Sync sync;
     private final int max;
+    /** Server: for how many more ticks the way into a place stands open. Client: how far it stands open, now and a tick ago. */
+    private final int[] hold;
+    private final float[] door, doorOld;
 
     /** Call once per vehicle class, after its own data. */
     @SuppressWarnings("unchecked")
@@ -47,7 +54,7 @@ public final class Seats {
         for (int i = 0; i < seats; i++) who[i] = SynchedEntityData.defineId(c, EntityDataSerializers.INT);
         for (int i = 0; i < STATIONS; i++) bits[i] = SynchedEntityData.defineId(c, EntityDataSerializers.INT);
         for (int i = 0; i < aim.length; i++) aim[i] = SynchedEntityData.defineId(c, EntityDataSerializers.FLOAT);
-        return new Sync(who, bits, aim);
+        return new Sync(who, bits, aim, SynchedEntityData.defineId(c, EntityDataSerializers.INT));
     }
 
     /** The vehicle is still being built when its data is defined, so this cannot be a method of the object. */
@@ -55,11 +62,40 @@ public final class Seats {
         for (var a : sync.who) b.define(a, -1);
         for (var a : sync.bits) b.define(a, 0);
         for (var a : sync.aim) b.define(a, 0f);
+        b.define(sync.doors, 0);
     }
 
     public Seats(Entity e, Sync sync) {
         this.e = e; this.sync = sync; this.max = sync.who.length;
+        hold = new int[max]; door = new float[max]; doorOld = new float[max];
     }
+
+    // ------------------------------------------------------------------ the way in
+    /** Server: the place somebody pointed at before he climbed in. Forgotten once used, or after a few seconds. */
+    private static final java.util.Map<java.util.UUID, long[]> WISH = new java.util.HashMap<>();
+    public static void wish(Player p, Entity vehicle, int seat) {
+        if (seat < 0) WISH.remove(p.getUUID()); else WISH.put(p.getUUID(), new long[]{vehicle.getId(), seat, vehicle.level().getGameTime()});
+    }
+    public static int wished(Entity vehicle, Entity p) {
+        long[] w = WISH.remove(p.getUUID());
+        return w != null && w[0] == vehicle.getId() && vehicle.level().getGameTime() - w[2] < 120 ? (int) w[1] : -1;
+    }
+    /** Server: the door, hatch or canopy of this place stays open for a while. */
+    public void open(int seat, int ticks) { if (seat >= 0 && seat < max) hold[seat] = Math.max(hold[seat], ticks); }
+    /** Client, once a tick: doors swing towards what the server says. */
+    public void swing() {
+        int m = e.getEntityData().get(sync.doors);
+        for (int i = 0; i < max; i++) { doorOld[i] = door[i]; door[i] = Math.max(0f, Math.min(1f, door[i] + ((m >> i & 1) != 0 ? 0.15f : -0.11f))); }
+    }
+    /** How far the way into a place stands open, 0 to 1. */
+    public float door(int seat, float pt) { return seat < 0 || seat >= max ? 0 : doorOld[seat] + (door[seat] - doorOld[seat]) * pt; }
+    /** The widest open of the places on one side of the cab: 0 the driver's, 1 everybody else's. */
+    public float doorSide(int side, float pt) {
+        float f = 0;
+        for (int i = side == 0 ? 0 : 1, n = side == 0 ? 1 : count(); i < n; i++) f = Math.max(f, door(i, pt));
+        return f;
+    }
+    public boolean opening(int seat) { return seat >= 0 && seat < max && (e.getEntityData().get(sync.doors) >> seat & 1) != 0; }
 
     private int[] roles() { return ((Host) e).roles(); }
     private int id(int seat) { return e.getEntityData().get(sync.who[seat]); }
@@ -147,12 +183,20 @@ public final class Seats {
     public void board(Entity p) {
         if (e.level().isClientSide() || of(p) >= 0) return;
         int f = -1, n = count();
-        if (p instanceof Player) { for (int i = 0; i < n && f < 0; i++) if (in(i) == null) f = i; }
+        if (p instanceof Player) {
+            int w = wished(e, p);
+            if (w >= 0 && w < n) {
+                Entity o = in(w);
+                if (o == null) f = w;
+                else if (!(o instanceof Player)) { for (int i = 0; i < n; i++) if (i != w && in(i) == null) { set(i, o.getId()); f = w; break; } }      // a soldier makes room
+            }
+            for (int i = 0; i < n && f < 0; i++) if (in(i) == null) f = i;
+        }
         else {                                                   // soldiers ride; alone in a fighting vehicle one of them takes the controls
             for (int i = 0; i < n && f < 0; i++) if (roles()[i] == RIDER && in(i) == null) f = i;
             for (int i = 0; i < n && f < 0; i++) if (in(i) == null) f = i;
         }
-        if (f >= 0) set(f, p.getId());
+        if (f >= 0) { set(f, p.getId()); if (p instanceof Player) open(f, 26); }
     }
     /** A soldier is put at the controls, wherever he sat. */
     public void post(Entity p, int seat) { if (!e.level().isClientSide() && seat >= 0 && seat < count() && in(seat) == null) { left(p); set(seat, p.getId()); } }
@@ -162,6 +206,7 @@ public final class Seats {
         int s = of(p);
         if (s < 0) return;
         set(s, -1);
+        if (p instanceof Player) open(s, 24);
         hush();
     }
 
@@ -173,6 +218,20 @@ public final class Seats {
         int f = free(s + 1, roles()[s] == RIDER);
         if (f < 0 || f == s) { p.displayClientMessage(Component.translatable("hud.monolith_f35b.seat_none"), true); return false; }
         set(s, -1); set(f, p.getId());
+        hush();
+        return true;
+    }
+
+    /** Straight to a place that is free. */
+    public boolean to(Player p, int seat) {
+        int s = of(p);
+        if (s < 0 || seat == s || seat < 0 || seat >= count() || e.level().isClientSide()) return false;
+        if (roles()[s] == DRIVER && ((Host) e).busy()) { p.displayClientMessage(Component.translatable("hud.monolith_f35b.seat_moving"), true); return false; }
+        Entity o = in(seat);
+        if (o instanceof Player) { p.displayClientMessage(Component.translatable("hud.monolith_f35b.seat_taken"), true); return false; }
+        set(s, -1);
+        if (o != null) set(s, o.getId());                           // changes places with a soldier
+        set(seat, p.getId());
         hush();
         return true;
     }
@@ -194,6 +253,15 @@ public final class Seats {
         }
         for (Entity p : e.getPassengers()) if (of(p) < 0) board(p);
         hush();
+        int m = 0;
+        for (int i = 0; i < max; i++) if (hold[i] > 0) { hold[i]--; m |= 1 << i; }
+        int was = e.getEntityData().get(sync.doors);
+        if (was != m) {
+            e.getEntityData().set(sync.doors, m);
+            float pitch = ((Host) e).doorPitch();
+            if ((m & ~was) != 0) e.playSound(com.monolith.f35b.MonolithF35B.SND_CAR_DOOR, 0.55f, 1.25f * pitch);
+            if ((was & ~m) != 0) e.playSound(com.monolith.f35b.MonolithF35B.SND_CAR_DOOR, 0.75f, 0.95f * pitch);
+        }
     }
 
     /** Name of a place, for the list on the screen. */

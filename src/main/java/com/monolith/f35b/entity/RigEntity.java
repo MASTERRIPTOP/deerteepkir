@@ -152,6 +152,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     @Override public Seats seats() { return seats; }
     /** The driver, the operator of whatever stands on the back, and the rest of the cab. */
     @Override public int[] roles() { if (roles == null) roles = Seats.simple(Math.min(6, 1 + spec.mates.length), true); return roles; }
+    @Override public V3 place(int seat) { return seat > 0 && spec.mates.length > 0 ? at(spec.mates[Math.min(seat, spec.mates.length) - 1]) : Rig.world(spec, st, spec.tracked ? Rig.tableLocal(spec, st, spec.cab) : spec.cab); }
     @Override public String seatName(int seat) { return seat == 0 ? "wheel" : seat == 1 ? "operator" : "passenger"; }
     @Override public boolean busy() { return st.vel.len() > 4; }
     @Override public void stepOut(Player p) { if (seats.roleOf(p) != Seats.DRIVER && mayLeave(p)) p.stopRiding(); }

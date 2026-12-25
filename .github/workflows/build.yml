@@ -12,14 +12,14 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "9.2.1" }
+        with: { gradle-version: "9.2.1", cache-read-only: false }
       - name: What to test in the game
         id: pick
         run: |
           python3 - <<'P' >> $GITHUB_OUTPUT
           import os, json
           full = ["tank,heli,truck", "ifv,raskol,rig", "drone", "uav", "garrison", "mi24", "td,cent", "pvo", "verdict", "jets", "f35", "phys", "civil,reb", "lun,pickup", "convoy", "fleet", "arty", "crew", "bjets1", "bjets2", "bheavy", "bheli", "bland", "bnavy"]
-          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu", "os"]
+          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu", "os", "doors"]
           msg = os.environ["MSG"]
           tags = [t for g in full + extra for t in g.split(",") if "[%s]" % t in msg]
           if "[bonus]" in msg: tags += [g for g in full if g[0] == "b"]
@@ -44,7 +44,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "9.2.1" }
+        with: { gradle-version: "9.2.1", cache-read-only: false }
       - name: Look
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
@@ -63,7 +63,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "9.2.1" }
+        with: { gradle-version: "9.2.1", cache-read-only: false }
       - name: Put it together
         run: |
           gradle build --stacktrace > build.log 2>&1 || (tail -40 build.log; exit 1)
@@ -94,14 +94,14 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "9.2.1" }
+        with: { gradle-version: "9.2.1", cache-read-only: false }
       - name: Fly in the real game
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 >/dev/null
           mkdir -p testrun
           printf 'version:4671\nlang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:12\nsimulationDistance:6\nmaxFps:60\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\n' > testrun/options.txt
           export ALSOFT_DRIVERS=null
-          for i in 1 2 3; do xvfb-run -a -s "-screen 0 1280x720x24" timeout 6600 gradle flyReleaseJar > game.log 2>&1 || true; grep -aq JETTEST game.log && break; grep -aq "timed out\|Could not GET" game.log || break; sleep 25; done
+          for i in 1 2 3 4 5; do xvfb-run -a -s "-screen 0 1280x720x24" timeout 6600 gradle flyReleaseJar > game.log 2>&1 || true; grep -aq JETTEST game.log && break; grep -aq "timed out\|Could not GET\|Could not HEAD\|Could not resolve\|Too Many Requests" game.log || break; sleep $((45 * i + RANDOM % 60)); done
           grep -a JETTEST game.log || tail -40 game.log; grep -aq 'JETTEST ALL DONE' game.log
       - name: Collect evidence
         if: always()

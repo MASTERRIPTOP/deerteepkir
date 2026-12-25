@@ -103,7 +103,8 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
             if (COPIES.contains(n) || clear && (s.eye == 0 || s.within) || n.equals("driver") && (!s.crewed || s.eye == 0)) continue;
             ps.pushPose();
             switch (n) {
-                case "door_l" -> about(ps, p.pivot.x, p.pivot.y, p.pivot.z, 0, 1, 0, -1.15f * smooth(v[DOOR]));
+                case "door_l" -> about(ps, p.pivot.x, p.pivot.y, p.pivot.z, 0, 1, 0, -1.15f * s.live.door);
+                case "door_r" -> about(ps, p.pivot.x, p.pivot.y, p.pivot.z, 0, 1, 0, 1.15f * s.live.doorR);
                 case "table" -> table(ps, v);
                 case "track" -> { table(ps, v); about(ps, p.pivot.x, p.pivot.y, p.pivot.z, 1, 0, 0, Mth.clamp(v[EL] * 0.45f, 0, 0.5f)); }
                 case "radar" -> { if (k == Rig.PATRIOT) break; if (k == Rig.PANTSIR || k == Rig.GEPARD || k == Rig.KLYATVA) table(ps, v); about(ps, p.pivot.x, p.pivot.y, p.pivot.z, 0, 1, 0, v[ENGINE] > 0.9f || s.crewed ? s.time * 0.16f : 0.4f); }

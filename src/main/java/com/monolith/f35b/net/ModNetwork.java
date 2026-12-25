@@ -520,6 +520,7 @@ public final class ModNetwork {
         ServerPlayNetworking.registerGlobalReceiver(CrewSeat.TYPE, (p, ctx) -> {
             if (!(ctx.player().getVehicle() instanceof com.monolith.f35b.entity.Seats.Host h) || ctx.player().getVehicle().getId() != p.id()) return;
             if (p.seat() == -1) h.seats().next(ctx.player());
+            else if (p.seat() >= 0) h.seats().to(ctx.player(), p.seat());
             else if (p.seat() == -2) h.stepOut(ctx.player());
         });
         ServerPlayNetworking.registerGlobalReceiver(CrewAim.TYPE, (p, ctx) -> {

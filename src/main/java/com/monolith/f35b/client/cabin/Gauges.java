@@ -50,6 +50,7 @@ public final class Gauges {
         HeliModel.Spec k = e.spec();
         Live l = base(e, k.id, q, e.locallyControlled ? e.st.vel : null, pt).aim(q, v[HeliEntity.AIM], v[HeliEntity.AIM + 1], v[HeliEntity.AIM + 2]);
         l.on = v[HeliEntity.ENGINE] > 0.05f; l.rpm = v[HeliEntity.ROTOR]; l.torque = v[HeliEntity.ROTOR] * (0.25f + 0.7f * v[HeliEntity.COLL]); l.temp = v[HeliEntity.ENGINE] * (0.42f + 0.3f * v[HeliEntity.COLL]); l.oil = v[HeliEntity.ROTOR] * 0.55f;
+        l.door = smooth(e.seats().door(0, pt)); l.doorR = smooth(e.seats().door(1, pt));
         l.damage = v[HeliEntity.DAMAGE]; l.coll = v[HeliEntity.COLL]; l.stickY = unit(v[HeliEntity.TILT_X] / 0.14); l.stickX = unit(-v[HeliEntity.TILT_Z] / 0.14); l.yaw = unit(Mth.wrapDegrees(e.getYRot() - e.yRotO) / 3.5);
         l.gear = v[HeliEntity.GEAR]; l.arms = new String[3]; l.ammo = new int[]{Math.round(v[HeliEntity.N30]), Math.round(v[HeliEntity.NS8]), Math.round(v[HeliEntity.NATGM])}; l.weapon = Math.round(v[HeliEntity.WEAPON]);
         for (int i = 0; i < 3; i++) l.arms[i] = name(k.names[i], l.ru);
@@ -71,7 +72,7 @@ public final class Gauges {
     public static Live of(TruckEntity e, Quaternionf q, float[] v, float pt) {
         Live l = base(e, "himars", q, null, pt);
         l.on = v[TruckEntity.ENGINE] > 0.1f; l.rpm = v[TruckEntity.RPM]; l.kmh = Math.abs(v[TruckEntity.SPEED]) * 3.6f; l.temp = l.on ? 0.55f : 0.1f; l.oil = l.on ? 0.45f : 0; l.damage = v[TruckEntity.DAMAGE];
-        l.steer = v[TruckEntity.STEER]; l.door = smooth(v[TruckEntity.DOOR]); l.arms = new String[]{v[TruckEntity.KIND] > 0.5f ? "ATACMS" : "GMLRS"}; l.ammo = new int[]{Math.round(v[TruckEntity.AMMO])}; l.aimAz = v[TruckEntity.AZ]; l.aimEl = v[TruckEntity.EL];
+        l.steer = v[TruckEntity.STEER]; l.door = Math.max(smooth(v[TruckEntity.DOOR]), smooth(e.seats().doorSide(0, pt))); l.doorR = smooth(e.seats().doorSide(1, pt)); l.arms = new String[]{v[TruckEntity.KIND] > 0.5f ? "ATACMS" : "GMLRS"}; l.ammo = new int[]{Math.round(v[TruckEntity.AMMO])}; l.aimAz = v[TruckEntity.AZ]; l.aimEl = v[TruckEntity.EL];
         return l;
     }
 
@@ -79,7 +80,7 @@ public final class Gauges {
         Rig.Spec k = e.spec;
         Live l = base(e, k.id, q, null, pt);
         l.on = v[RigEntity.ENGINE] > 0.1f; l.rpm = v[RigEntity.RPM]; l.kmh = Math.abs(v[RigEntity.SPEED]) * 3.6f; l.temp = l.on ? 0.55f : 0.1f; l.oil = l.on ? 0.45f : 0; l.damage = v[RigEntity.DAMAGE];
-        l.steer = v[RigEntity.STEER]; l.door = smooth(v[RigEntity.DOOR]); l.aimAz = v[RigEntity.AZ]; l.aimEl = v[RigEntity.EL]; l.weapon = v[RigEntity.TRIGGER] > 0.5f ? 1 : 0;
+        l.steer = v[RigEntity.STEER]; l.door = Math.max(smooth(v[RigEntity.DOOR]), smooth(e.seats().doorSide(0, pt))); l.doorR = smooth(e.seats().doorSide(1, pt)); l.aimAz = v[RigEntity.AZ]; l.aimEl = v[RigEntity.EL]; l.weapon = v[RigEntity.TRIGGER] > 0.5f ? 1 : 0;
         l.arms = new String[]{l.ru ? "РАКЕТ" : "MSL"}; l.ammo = new int[]{Math.round(v[RigEntity.AMMO])};
         if (k.jam) l.arms = new String[0];
         return l;
@@ -98,6 +99,7 @@ public final class Gauges {
         l.ru = true; l.name = "";
         l.on = v[PickupEntity.ENGINE] > 0.1f; l.rpm = v[PickupEntity.RPM]; l.kmh = Math.abs(v[PickupEntity.SPEED]) * 3.6f; l.temp = l.on ? 0.55f : 0.1f; l.oil = l.on ? 0.45f : 0; l.damage = v[PickupEntity.DAMAGE];
         l.steer = v[PickupEntity.STEER] * (e.spec.mass < 800 ? 1f : 5.5f) / 4.2f; l.lights = v[PickupEntity.LIGHTS] > 0.5f; l.brake = v[PickupEntity.BRAKE] > 0.5f;
+        l.door = smooth(v[PickupEntity.DOOR]) * 1.12f / 1.15f; l.doorR = smooth(v[PickupEntity.DOOR + 1]) * 1.12f / 1.15f;          // the trim inside swings with the door it belongs to
         return l;
     }
 

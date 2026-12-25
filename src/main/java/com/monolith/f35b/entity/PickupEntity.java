@@ -152,13 +152,14 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
 
     private void take(Entity p, int seat) {
         int was = seatOf(p);
-        if (was >= 0) { vis[SEAT + was] = -1; opened(was); }
+        boolean inside = was >= 0 && spec.seats[was].door() >= 0 && spec.seats[seat].door() >= 0;      // over the seats inside the cab: no door moves
+        if (was >= 0) { vis[SEAT + was] = -1; if (!inside) opened(was); }
         vis[SEAT + seat] = p.getId();
-        opened(seat);
+        if (!inside) opened(seat);
     }
     private void opened(int seat) {
         int d = spec.seats[seat].door();
-        if (d >= 0) { if (doorHold[d] == 0) playSound(MonolithF35B.SND_CAR_DOOR, 0.5f, 1.25f); doorHold[d] = 14; }
+        if (d >= 0) { if (doorHold[d] == 0) playSound(MonolithF35B.SND_CAR_DOOR, 0.5f, 1.25f); doorHold[d] = 22; }
         else if (d == -1) gateHold = Math.max(gateHold, 24);
     }
     private int free(int from) {
@@ -171,7 +172,8 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     protected void addPassenger(Entity p) {
         super.addPassenger(p);
         if (!level().isClientSide() && seatOf(p) < 0) {
-            int f = p instanceof SoldierEntity && spec.gunner() >= 0 && in(spec.gunner()) == null ? spec.gunner() : free(p instanceof Player ? 0 : 1);
+            int w = p instanceof Player ? Seats.wished(this, p) : -1;
+            int f = w >= 0 && w < spec.seats.length && in(w) == null ? w : p instanceof SoldierEntity && spec.gunner() >= 0 && in(spec.gunner()) == null ? spec.gunner() : free(p instanceof Player ? 0 : 1);
             if (f >= 0) take(p, f);
         }
     }
@@ -220,8 +222,9 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         switch (what) {
             case O_SEAT -> {
                 if (st.vel.len() > 4 && s == 0) { p.displayClientMessage(Component.translatable("hud.monolith_f35b.seat_moving"), true); return; }
-                int f = free(s + 1);
-                if (f >= 0) { trigger = false; take(p, f); }
+                int f = arg > 0 ? (arg - 1 < spec.seats.length && arg - 1 != s && in(arg - 1) == null ? arg - 1 : -1) : free(s + 1);
+                if (f >= 0 && f != s) { trigger = false; take(p, f); }
+                else if (arg > 0 && arg - 1 != s) p.displayClientMessage(Component.translatable("hud.monolith_f35b.seat_taken"), true);
             }
             case O_LIGHTS -> { vis[LIGHTS] = vis[LIGHTS] > 0.5f ? 0 : 1; playSound(SoundEvents.LEVER_CLICK, 0.4f, 1.6f); }
             case O_HORN -> vis[HORN] = arg;
@@ -269,6 +272,8 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         double r = s.z() - spec.pivotZ;
         return new V3(r * Math.sin(az), s.y(), spec.pivotZ + r * Math.cos(az));
     }
+    /** Head of whoever sits in this place, in the world, whatever the camera is doing. */
+    public V3 place(int i) { V3 s = seatSpot(i, vis[AZ]); return at(s.x, s.y + (spec.seats[i].kind() == Pickup.GUNNER ? 1.50 : 0.79), s.z); }
     public V3 eyeOf(int i) {
         if (eye == 1 && spec.weapon == Pickup.ROCKETS) return at(0, 2.92, spec.pivotZ - 0.2);
         if (eye == 1 && spec.weapon == Pickup.HMG && spec.gunner() < 0) return Pickup.onGun(spec, st, vis[AZ], vis[EL], 0, spec.hingeY + 0.34, spec.hingeZ - 0.1);

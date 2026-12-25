@@ -61,6 +61,7 @@ public abstract class CameraMixin {
         if (c != null) { setRotation(c.yaw, c.pitch); setPosition(c.eye); }
     }
     @Shadow protected abstract void setRotation(float yRot, float xRot);
+    @Shadow public abstract net.minecraft.world.phys.Vec3 position();
     @Shadow protected abstract void setPosition(net.minecraft.world.phys.Vec3 v);
 
     /** In the paint shop the strip covers the lower edge: look a little lower, so that the vehicle stands above it. */
@@ -74,5 +75,15 @@ public abstract class CameraMixin {
     @ModifyVariable(method = "getMaxZoom", at = @At("HEAD"), argsOnly = true)
     private float monolith$chase(float distance) {
         return DroneClient.drone != null ? (float) DroneClient.drone.spec.camera() : com.monolith.f35b.client.ShipClient.ship != null ? (float) com.monolith.f35b.client.ShipClient.ship.spec().camera : F35BClient.localJet != null ? (F35BClient.localJet instanceof com.monolith.f35b.entity.JetEntity && F35BClient.localJet.airframe().span > 40 ? F35BClient.localJet.airframe().span > 60 ? 88f : 62f : F35BClient.localJet.airframe().span > 30 ? 44f : 21f) : TankClient.tank != null ? 11f : com.monolith.f35b.client.PickupClient.ride != null ? (float) Math.max(5.5, 3 + com.monolith.f35b.client.PickupClient.ride.spec.tail - com.monolith.f35b.client.PickupClient.ride.spec.nose) : com.monolith.f35b.client.LunClient.ship != null ? 58f : HeliClient.heli != null ? (float) HeliClient.heli.spec().camera : TruckClient.truck != null ? 13f : RigClient.rig != null ? (RigClient.rig.spec == com.monolith.f35b.physics.Rig.TOPOL ? 24f : RigClient.rig.spec.erects ? 18f : 14f) : distance;
+    }
+    /** Into a seat, out of it, over to the next one: the eye travels there through the door. */
+    @Inject(method = "setup", at = @At("TAIL"))
+    private void monolith$entry(net.minecraft.world.level.Level level, net.minecraft.world.entity.Entity entity, boolean detached, boolean mirrored, float pt, CallbackInfo ci) {
+        if (com.monolith.f35b.client.os.CamScreen.now != null) return;
+        net.minecraft.world.phys.Vec3 p = com.monolith.f35b.client.Entry.eye(position(), pt);
+        if (p == null) return;
+        setPosition(p);
+        float r = com.monolith.f35b.client.Entry.roll(pt);
+        if (r != 0) { rotation.rotateZ(r); forwards.set(0, 0, -1).rotate(rotation); up.set(0, 1, 0).rotate(rotation); left.set(-1, 0, 0).rotate(rotation); }
     }
 }

@@ -11,7 +11,7 @@ public final class Live {
     public float kmh, alt, climb, heading, pitch, roll, g = 1;
     /** Controls, -1 to 1: right, pulled, right foot; 0 to 1: lever forward, lever up; radians: road wheels to the left. */
     public float stickX, stickY, yaw, throttle, coll, steer;
-    public float door, gear = 1, time, day;
+    public float door, doorR, gear = 1, time, day;
     public boolean on, brake, lights, fast, ru;
     public double x, z;
     /** Where the sight looks, radians from the nose: left, up. */

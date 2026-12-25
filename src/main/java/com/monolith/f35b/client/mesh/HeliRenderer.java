@@ -109,7 +109,7 @@ public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliSt
             if (v[GEAR] < 0.04f && (n.startsWith("gear") || n.startsWith("wheel"))) continue;
             ps.pushPose();
             switch (n) {
-                case "door_l", "door_r" -> about(ps, p.pivot, 0, 0, 1, (n.equals("door_r") ? 1.25f : -1.25f) * smooth(v[DOOR]));
+                case "door_l", "door_r" -> about(ps, p.pivot, 0, 0, 1, (n.equals("door_r") ? 1.25f : -1.25f) * smooth(Math.max(v[DOOR], n.equals("door_r") ? s.live.doorR : s.live.door)));
                 case "ball" -> { about(ps, p.pivot, 0, 1, 0, Mth.clamp(az, -1.6f, 1.6f)); about(ps, p.pivot, 1, 0, 0, Mth.clamp(el, -1.3f, 0.5f)); }
                 case "turret" -> about(ps, p.pivot, 0, 1, 0, Mth.clamp(az, (float) -gun[0], (float) gun[0]));
                 case "cabup_r", "cabup_l" -> about(ps, p.pivot, 0, 0, 1, (n.endsWith("r") ? 1.75f : -1.75f) * smooth(v[CABIN]));

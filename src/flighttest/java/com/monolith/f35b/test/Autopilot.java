@@ -130,6 +130,7 @@ public class Autopilot implements ClientModInitializer {
                     case "bcargo" -> cargo();
                     case "factory" -> factory();
                     case "walk" -> walk();
+                    case "doors" -> doors();
                     case "nato" -> nato();
                     case "iskander" -> iskander();
                     case "oil" -> oil();
@@ -2343,6 +2344,53 @@ public class Autopilot implements ClientModInitializer {
     private String text(int id) { return get(m -> { var a = com.monolith.f35b.client.HullClient.aim; return "offer " + com.monolith.f35b.client.HullClient.act + (a == null ? "" : " " + a.group().name + " " + p3(a.at())) + " hit " + (m.hitResult == null ? null : m.hitResult.getType()); }); }
     private void inside(int id, V3 at) { run(m -> { var e = m.level.getEntity(id); V3 p = ((com.monolith.f35b.entity.Heavy) e).rigid().q.rot(at); m.player.setPos(e.getX() + p.x, e.getY() + p.y, e.getZ() + p.z); m.player.setOldPosAndRot(); m.player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); }); }
     private void getOut() { for (int i = 0; i < 3 && get(m -> m.player.isPassenger()); i++) { hold(o -> o.keyShift); waitTicks(20); release(o -> o.keyShift); waitTicks(15); } check(!get(m -> m.player.isPassenger()) && !get(m -> com.monolith.f35b.entity.Matter.stuck(m.player)), "out of the seat and not inside anything"); }
+    private int placeNow() { return get(m -> m.player.getVehicle() == null ? -1 : com.monolith.f35b.client.Entry.seatOf(m.player.getVehicle(), m.player)); }
+    private V3 placeAt(int id, int seat) { return get(m -> com.monolith.f35b.entity.Doors.place((com.monolith.f35b.entity.Heavy) m.level.getEntity(id), seat)); }
+    private int wants() { return get(m -> com.monolith.f35b.client.HullClient.act == null ? -9 : com.monolith.f35b.client.HullClient.act.seat()); }
+    private void aboard(int max) { for (int i = 0; i < max && !get(m -> m.player.isPassenger()); i++) waitTicks(1); }
+    /** Places by the look of the eye, the door of the place that is taken, the way in and out, straight to a place by its number. */
+    private void doors() {
+        calm(); cmd("gamemode creative @a"); view(CameraType.FIRST_PERSON); final double X = 46000.5; cmd("tp @a 46000 -55 12"); waitTicks(140);
+        String only = String.valueOf(System.getenv("DOORS_ONLY"));
+        java.util.List<String> full = java.util.List.of("v9", "kaban", "angel", "himars", "s400", "t90m", "m2a3", "ka52");
+        String[] all = {"v9", "shakal", "shershen", "kaban", "bars", "mamont", "sanitar", "utes", "titan", "tur", "vol", "kuznets", "angel", "himars", "topol", "s400", "pantsir", "patriot", "smerch", "iskander", "krasukha", "dome", "fuchs", "t90m", "m1a2", "leopard2a7", "m2a3", "btr4", "ka52", "mi24"};
+        for (String key : all) {
+            if (!only.equals("null") && !only.isEmpty() && !only.contains(key)) continue;
+            each("doors " + key, () -> {
+                boolean big = full.contains(key);
+                sweep(); int v = put(key, X, -58.6, 0, NORTH, V3.ZERO); waitTicks(50);
+                int n = get(m -> com.monolith.f35b.entity.Doors.places((com.monolith.f35b.entity.Heavy) m.level.getEntity(v)));
+                V3 c = get(m -> { var e = m.level.getEntity(v); return new V3(e.getX(), e.getY(), e.getZ()); });
+                int right = 0; double far = -9;
+                for (int i = 0; i < Math.min(n, 4); i++) { V3 q = placeAt(v, i); if (q.x - c.x > far + 0.05) { far = q.x - c.x; right = i; } }
+                final int other = right;
+                V3 a = placeAt(v, 0); double side = a.x - c.x > 0.2 ? 1 : -1;
+                at(a.x + side * 2.5, a.y - 1.45, a.z + 0.35, a.x, a.y, a.z); waitTicks(6);
+                check(offer() == com.monolith.f35b.entity.Doors.SEAT && wants() == 0, key + ": the first place under the eye, offered " + wants() + " of " + n + " " + text(v));
+                if (big) shot("door_" + key + "_1_marks");
+                press(o -> o.keyUse); aboard(45); waitTicks(3);
+                say(key + " on the way in: kind " + get(m -> com.monolith.f35b.client.Entry.kind()) + " done " + get(m -> com.monolith.f35b.client.Entry.done(0)));
+                shot("door_" + key + "_2_in"); waitTicks(28);
+                check(placeNow() == 0, key + ": sits in the first place, is in " + placeNow());
+                if (big) { face(180, 8); waitTicks(4); shot("door_" + key + "_3_seat"); }
+                if (n > 1 && other != 0) {
+                    hold(KeyBinds.SEAT); waitTicks(2); tap(mc.options.keyHotbarSlots[other]); waitTicks(2); if (big) shot("door_" + key + "_4_over"); release(KeyBinds.SEAT); waitTicks(18);
+                    check(placeNow() == other, key + ": moved straight to place " + (other + 1) + ", is in " + placeNow());
+                }
+                getOut(); V3 q = placeAt(v, other); double s2 = q.x - c.x > 0.2 ? 1 : -1;
+                at(q.x + s2 * 2.7, q.y - 1.2, q.z - 2.0, q.x + s2 * 0.6, q.y - 0.35, q.z - 0.2); shot("door_" + key + "_5_out"); waitTicks(40);
+                if (n > 1 && other != 0) {
+                    at(q.x + s2 * 2.5, q.y - 1.45, q.z + 0.35, q.x, q.y, q.z); waitTicks(6);
+                    check(offer() == com.monolith.f35b.entity.Doors.SEAT && wants() == other, key + ": place " + (other + 1) + " under the eye from its own side, offered " + wants() + " " + text(v));
+                    press(o -> o.keyUse); aboard(45); waitTicks(4); shot("door_" + key + "_6_right"); waitTicks(26);
+                    check(placeNow() == other, key + ": sits in place " + (other + 1) + ", is in " + placeNow());
+                    if (big) { face(180, 8); waitTicks(4); shot("door_" + key + "_7_mate"); }
+                }
+                cmd("ride @a dismount"); waitTicks(8);
+            });
+        }
+        sweep(); say("doors done");
+    }
     private void walk() {
         each("walk il76", () -> {
             calm(); cmd("gamemode survival @a"); cmd("clear @a"); cmd("tp @a 80000.5 -60 16.5 180 -20"); waitTicks(140);

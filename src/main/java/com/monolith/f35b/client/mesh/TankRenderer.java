@@ -77,6 +77,8 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         public boolean onTurret, crewed;
         /** How far the turret hatch stands open: a commander at his gun keeps it up whatever the driver does. */
         public float lid;
+        /** The driver's hatch and the doors of the hold, as far as somebody climbing in or out needs them. */
+        public float low, back;
         /** Front wheels, radians; feet of a walker in the frame of the mesh. */
         public float steer;
         public V3[] feet;
@@ -101,7 +103,11 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
             for (int i = 0; i < 4; i++) { V3 d = f.legs.foot(i, pt).sub(at); Vector3f w = back.transform(new Vector3f((float) d.x, (float) d.y, (float) d.z)); s.feet[i] = new V3(w.x, w.y + g.spec.cg, w.z); }
         }
         s.chief = s.mechanic = null; s.squad.clear();
-        s.lid = s.v[HATCH];
+        s.lid = s.v[HATCH]; s.low = s.v[HATCH]; s.back = 0;
+        for (int i = 0, n = e.seats().count(); i < n; i++) {
+            float d = e.seats().door(i, pt); int r = e.seats().role(i);
+            if (r == com.monolith.f35b.entity.Seats.DRIVER) s.low = Math.max(s.low, d); else if (r == com.monolith.f35b.entity.Seats.RIDER) s.back = Math.max(s.back, d); else s.lid = Math.max(s.lid, d);
+        }
         var on = e.getPassengers();
         if (on.isEmpty() || mesh == null || s.cloak > 0.3f) return;
         var seats = e.seats();
@@ -155,14 +161,14 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         else if (s.cloak < 0.4f && mesh.get("link") != null) out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(tex), (p, buf) -> { for (int side = 0; side < 2; side++) gear(p, buf, light, v, side); });
         glow(ps, out, rt, "hlamps", lit);
         if (mesh.get("spade") != null) { ps.pushPose(); turn(ps, "spade", 1, 0, 0, -1.25f * (1 - Mth.clamp((v[GUN] - 0.08f) * 5, 0, 1))); draw(ps, out, rt, "spade", light); ps.popPose(); }
-        for (int i = 0; i < 2; i++) { String n = i == 0 ? "rdoor_l" : "rdoor_r"; if (mesh.get(n) == null) break; ps.pushPose(); turn(ps, n, 0, 1, 0, (i == 0 ? -1.85f : 1.85f) * smooth(v[RAMP])); draw(ps, out, rt, n, light); ps.popPose(); }
+        for (int i = 0; i < 2; i++) { String n = i == 0 ? "rdoor_l" : "rdoor_r"; if (mesh.get(n) == null) break; ps.pushPose(); turn(ps, n, 0, 1, 0, (i == 0 ? -1.85f : 1.85f) * smooth(Math.max(v[RAMP], s.back))); draw(ps, out, rt, n, light); ps.popPose(); }
 
-        if (mesh.get("ramp") != null) { ps.pushPose(); turn(ps, "ramp", 1, 0, 0, 2.05f * smooth(v[RAMP])); draw(ps, out, rt, "ramp", light); ps.popPose(); }
+        if (mesh.get("ramp") != null) { ps.pushPose(); turn(ps, "ramp", 1, 0, 0, 2.05f * smooth(Math.max(v[RAMP], s.back))); draw(ps, out, rt, "ramp", light); ps.popPose(); }
 
         if (mesh.get("cells") != null) glow(ps, out, rt, "cells", 0.12f + 0.88f * v[PrigovorEntity.CELL]);
         if (mesh.get("fort") != null) { ps.pushPose(); ps.translate(0f, (float) -CenturionEntity.DROP * smooth(v[CenturionEntity.FORT]), 0f); draw(ps, out, rt, "fort", light); ps.popPose(); }
 
-        if (mesh.get("hullhatch") != null) { ps.pushPose(); turn(ps, "hullhatch", 1, 0, 0, 1.9f * smooth(v[HATCH])); draw(ps, out, rt, "hullhatch", light); ps.popPose(); }
+        if (mesh.get("hullhatch") != null) { ps.pushPose(); turn(ps, "hullhatch", 1, 0, 0, 1.9f * smooth(s.low)); draw(ps, out, rt, "hullhatch", light); ps.popPose(); }
 
         Crew.draw(s.squad, ps, out, cam);
         if (s.mechanic != null) Crew.draw(List.of(s.mechanic), ps, out, cam);

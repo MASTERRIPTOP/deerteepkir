@@ -110,6 +110,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
     @Override public Seats seats() { return seats; }
     /** Driver, the launcher's operator, and the section chief between them. */
     @Override public int[] roles() { return ROLES; }
+    @Override public V3 place(int seat) { return seat > 0 ? at(MATES[Math.min(seat, MATES.length) - 1]) : at(new V3(-0.72, 2.34, -2.16)); }
     @Override public String seatName(int seat) { return seat == 0 ? "wheel" : seat == 1 ? "operator" : "passenger"; }
     @Override public boolean busy() { return st.vel.len() > 4; }
     @Override public void stepOut(Player p) { if (seats.roleOf(p) != Seats.DRIVER && mayLeave(p)) p.stopRiding(); }

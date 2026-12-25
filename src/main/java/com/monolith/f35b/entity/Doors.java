@@ -28,7 +28,11 @@ public final class Doors {
     public static final int SEAT = 0, FULL = 1, FAR = 2, RAMP = 3, LADDER = 4, THING = 5, NONE = 6;
     public static final double REACH = 5;
     /** @param n metres to the nearest seat, or 1 for a ramp that is down */
-    public record Act(int what, int n) { }
+    public record Act(int what, int n, int seat) {
+        public Act(int what, int n) { this(what, n, -1); }
+    }
+    /** A place is meant if the eye passes this close to the head of whoever would sit there. */
+    public static final double NEAR = 0.75;
 
     private Doors() { }
 
@@ -51,7 +55,50 @@ public final class Doors {
         return p.isSecondaryUseActive() || s.is(MonolithF35B.ROPE_ITEM) || s.is(Items.TNT) || s.is(Items.COAL_BLOCK) && h instanceof AircraftEntity || s.is(Items.BREAD) && h instanceof HeliEntity || s.is(Items.IRON_INGOT) && h instanceof PickupEntity;
     }
 
-    public static Act ask(Matter.Hit hit, Player p) {
+    // ------------------------------------------------------------------ which place the hand means
+    public static int places(Heavy h) { return h instanceof Seats.Host t ? t.seats().count() : h instanceof PickupEntity t ? t.spec.seats.length : 0; }
+    /** A player can have it: it is empty, or a soldier sits there who can move over. */
+    public static boolean vacant(Heavy h, int i) {
+        if (h instanceof PickupEntity t) return t.in(i) == null;
+        if (!(h instanceof Seats.Host t)) return false;
+        Entity o = t.seats().in(i);
+        return o == null || !(o instanceof Player) && !t.seats().full();
+    }
+    public static boolean empty(Heavy h, int i) { return h instanceof PickupEntity c ? c.in(i) == null : h instanceof Seats.Host t && t.seats().in(i) == null; }
+    public static V3 place(Heavy h, int i) { return h instanceof Seats.Host t ? t.place(i) : h instanceof PickupEntity t ? t.place(i) : null; }
+    /** End of the translation key of a place. */
+    public static String placeName(Heavy h, int i) {
+        if (h instanceof Seats.Host t) return t.seatName(i);
+        if (h instanceof PickupEntity t) { int k = t.spec.seats[i].kind(); return k == com.monolith.f35b.physics.Pickup.DRIVER ? "wheel" : k == com.monolith.f35b.physics.Pickup.GUNNER ? "gunner" : k == com.monolith.f35b.physics.Pickup.BED ? "rider" : "passenger"; }
+        return "rider";
+    }
+    /**
+     * The place somebody on foot means: the free one whose head his eye passes closest to, the nearer one of two in a line;
+     * looking at none in particular he gets the first that is free, as before. -1 if there is none.
+     */
+    public static int pick(Heavy h, Vec3 eye, Vec3 look) {
+        int n = places(h), first = -1, any = -1, best = -1;
+        double score = 1e9;
+        Vec3 l = look.normalize();
+        for (int i = 0; i < n; i++) {
+            if (!vacant(h, i)) continue;
+            if (any < 0) any = i;
+            if (first < 0 && empty(h, i)) first = i;
+            V3 s = place(h, i);
+            if (s == null) continue;
+            Vec3 d = new Vec3(s.x - eye.x, s.y - eye.y, s.z - eye.z);
+            double t = d.dot(l);
+            if (t < 0.15 || t > REACH + 4) continue;
+            double off = d.subtract(l.scale(t)).length();
+            if (off > NEAR) continue;
+            double sc = off + 0.3 * t;
+            if (sc < score) { score = sc; best = i; }
+        }
+        return best >= 0 ? best : first >= 0 ? first : any;
+    }
+
+    public static Act ask(Matter.Hit hit, Player p) { return ask(hit, p, p.getEyePosition(), p.getLookAngle()); }
+    public static Act ask(Matter.Hit hit, Player p, Vec3 eye, Vec3 look) {
         Heavy h = hit.h();
         Entity e = h.self();
         if (e instanceof WreckEntity || !e.isAlive()) return new Act(NONE, 0);
@@ -73,7 +120,7 @@ public final class Doors {
         if (s.isEmpty()) near = 0;
         if (in) { double deep = hold.berth()[0].z; for (V3 b : hold.berth()) deep = hold.out() > 0 ? Math.min(deep, b.z) : Math.max(deep, b.z); if (hold.out() > 0 && at.z < deep + 1.5 || hold.out() < 0 && at.z < hold.edge() + 9) near = 0; }      // the door to the flight deck
         if (ship(h) && hit.form().hull.reach > 14 && !Matter.aboard(p, h)) return new Act(LADDER, 0);            // up on deck first, the bridge is there
-        if (near <= zone(hit.form())) return new Act(free(h) ? SEAT : FULL, (int) near);
+        if (near <= zone(hit.form())) { boolean free = free(h); return new Act(free ? SEAT : FULL, (int) near, free ? pick(h, eye, look) : -1); }
         return new Act(FAR, (int) Math.ceil(near));
     }
     private static boolean free(Heavy h) {
@@ -140,9 +187,10 @@ public final class Doors {
         // on this side the machine may be a step ahead or behind: look a little farther than the player did
         Matter.Hit hit = Matter.ray(f, eye, eye.add(look.normalize().scale(REACH + 2)));
         if (hit == null) return;
-        Act a = ask(hit, p);
+        Act a = ask(hit, p, eye, look.normalize());
         switch (a.what) {
             case THING, SEAT -> {
+                Seats.wish(p, e, a.what == SEAT ? a.seat : -1);
                 InteractionResult r = UseEntityCallback.EVENT.invoker().interact(p, l, InteractionHand.MAIN_HAND, e, null);
                 if (r == InteractionResult.PASS) p.interactOn(e, InteractionHand.MAIN_HAND);
             }

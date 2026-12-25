@@ -110,6 +110,7 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
     @Override public Seats seats() { return seats; }
     /** The pilot, the weapons officer with the guns and the missiles, and the rest of the crew. */
     @Override public int[] roles() { return ROLES; }
+    @Override public V3 place(int seat) { return EkranoModel.at(st, SEAT[Math.max(0, Math.min(seat, SEATS - 1))]); }
     @Override public String seatName(int seat) { return seat == 0 ? "pilot" : seat == 1 ? "bombardier" : "passenger"; }
     @Override public boolean busy() { return st.vel.len() > 5; }
     @Override public void stepOut(Player p) { if (seats.roleOf(p) != Seats.DRIVER && mayLeave(p)) p.stopRiding(); }

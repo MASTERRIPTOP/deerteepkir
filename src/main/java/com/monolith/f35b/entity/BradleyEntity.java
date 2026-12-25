@@ -131,6 +131,7 @@ public class BradleyEntity extends TankEntity implements Guide, Carrier {
 
     /** Eyes of the i-th man in the back, in the mesh's own frame. */
     public V3 standing(int i) { return new V3(i % 2 == 0 ? -0.45 : 0.45, 2.75, 1.75 + (i - 1) / 2 * 0.55); }
+    @Override public V3 place(int seat) { if (seats().role(seat) != Seats.RIDER) return super.place(seat); V3 at = standing(seat - crew() + 1); return st.pos.add(st.q.rot(new V3(at.x, at.y - spec().cg, at.z))); }
 
     @Override
     public Vec3 getDismountLocationForPassenger(LivingEntity p) {

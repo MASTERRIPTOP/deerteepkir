@@ -64,6 +64,8 @@ public final class Crew {
     public static Rider one(Entity p, Quaternionf q, Vector3f eye, float yaw, float scale, String helmet, Vector3f right, Vector3f left, float[] head, boolean inside, boolean sits, boolean busy, float pt) {
         boolean own = own(p);
         if (p.isInvisible() || own && !inside) return null;
+        Vector3f way = com.monolith.f35b.client.Entry.body(p, q, pt);                // still climbing in: he is on his way from the door
+        if (way != null) { eye = new Vector3f(eye).add(way); if (right != null) right = new Vector3f(right).add(way); if (left != null) left = new Vector3f(left).add(way); }
         Minecraft mc = Minecraft.getInstance();
         EntityRenderState r = mc.getEntityRenderDispatcher().extractEntity(p, pt);
         r.nameTag = null; r.shadowPieces.clear(); r.outlineColor = 0;

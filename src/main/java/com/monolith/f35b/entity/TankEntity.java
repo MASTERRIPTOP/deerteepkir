@@ -144,6 +144,8 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
     /** Places for those who only ride. */
     protected int riders() { return 0; }
     @Override public Seats seats() { return seats; }
+    @Override public float doorPitch() { return 0.62f; }
+    @Override public V3 place(int seat) { int r = seats.role(seat); return eyeFor(r == Seats.DRIVER ? 1 : r == Seats.GUNNER ? 0 : r == Seats.COMMANDER ? 2 : 3, false); }
     @Override public int[] roles() {
         if (roles == null) {
             int c = Math.max(1, Math.min(4, crew())), n = Math.min(12, c + riders());

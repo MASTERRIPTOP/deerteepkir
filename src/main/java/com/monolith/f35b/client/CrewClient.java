@@ -23,6 +23,7 @@ public final class CrewClient implements HudElement {
     }
 
     private static int bottom = 48;
+    private static boolean held, chose;
     /** Where the list ends and the next thing in that corner of the screen may begin. */
     static int below() { return bottom; }
 
@@ -41,8 +42,20 @@ public final class CrewClient implements HudElement {
 
     private static void tick(Minecraft mc) {
         boolean press = false;
-        while (KeyBinds.SEAT.consumeClick()) press = true;
-        if (seated() && KeyBinds.PACK.same(KeyBinds.SEAT)) while (KeyBinds.PACK.consumeClick()) press = true;                          // on foot the same key opens the backpack
+        // the seat key held down and a number: straight to that place
+        if (mc.player != null && mc.screen == null && seated() && KeyBinds.SEAT.isDown()) for (int i = 0; i < 9; i++) {
+            boolean hit = false;
+            while (mc.options.keyHotbarSlots[i].consumeClick()) hit = true;
+            if (!hit) continue;
+            chose = true;
+            var v = mc.player.getVehicle();
+            if (v instanceof com.monolith.f35b.entity.PickupEntity car) { if (i < car.spec.seats.length) ClientPlayNetworking.send(new ModNetwork.PickupOrder(car.getId(), com.monolith.f35b.entity.PickupEntity.O_SEAT, i + 1)); }
+            else if (host() != null && i < host().seats().count()) ClientPlayNetworking.send(new ModNetwork.CrewSeat(v.getId(), i));
+        }
+        boolean down = KeyBinds.SEAT.isDown() || seated() && KeyBinds.PACK.same(KeyBinds.SEAT) && KeyBinds.PACK.isDown();
+        while (KeyBinds.SEAT.consumeClick()) held = true;
+        if (seated() && KeyBinds.PACK.same(KeyBinds.SEAT)) while (KeyBinds.PACK.consumeClick()) held = true;                          // on foot the same key opens the backpack
+        if (held && !down) { press = !chose; held = false; chose = false; }                                                             // let go without a number: on to the next free place
         if (!press) return;
         Seats.Host h = host();
         if (h == null && mc.player != null && mc.player.getVehicle() instanceof com.monolith.f35b.entity.PickupEntity car) {            // cars keep their own book of who sits where
