@@ -1,0 +1,6 @@
+monolith_f35b:pda
+monolith_f35b:exo_assault
+monolith_f35b:vg40tb
+monolith_zone:pm
+monolith_zone:medkit
+monolith_zone:bandage

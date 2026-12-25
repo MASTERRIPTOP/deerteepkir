@@ -1,0 +1,50 @@
+name: settest
+on: [push]
+permissions: { contents: write }
+jobs:
+  together:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 70
+    env: { GH_TOKEN: "${{ github.token }}", MC: "1.21.11", LOADER: "0.19.2", ALSOFT_DRIVERS: "null" }
+    steps:
+      - uses: actions/checkout@v4
+      - run: shellcheck -S error t/*.sh; python3 -m py_compile t/*.py
+      - uses: actions/checkout@v4
+        with: { ref: ultra-bridge, path: mod }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.2.1", cache-read-only: false }
+      - name: Tools
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 python3-pexpect imagemagick openjdk-21-jre-headless >/dev/null
+          cd mod; cat >> build.gradle <<'G'
+          tasks.register('playThere', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+              runDir = layout.buildDirectory.dir('playthere')
+              mods.setFrom(fileTree(dir: '../pack/mods', include: '*.jar'))
+              def from_ = file('testrun'), to_ = file('build/playthere')
+              doFirst { new groovy.ant.AntBuilder().copy(todir: to_, overwrite: true) { fileset(dir: from_) } }
+              programArgs.addAll('--quickPlayMultiplayer', 'localhost')
+              jvmArgs.add('-Xmx5000M')
+          }
+          G
+          mkdir -p testrun; printf 'version:4671\nlang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:5\nsimulationDistance:5\nmaxFps:30\nguiScale:2\nnarrator:0\n' > testrun/options.txt
+          (gradle classes --stacktrace > ../warm.log 2>&1; echo "warm: $?" >> ../warm.log) &
+      - name: The owner's mods
+        run: bash t/door.sh
+      - name: Put the server together
+        run: |
+          mkdir -p cargo/pack/mods; UA="monolith-server/1.0 (monolith-arsenal.com)"
+          for m in fabric-api lithium ferrite-core; do
+            j=$(curl -fsSL --retry 5 -A "$UA" -G "https://api.modrinth.com/v2/project/$m/version" --data-urlencode "loaders=[\"fabric\"]" --data-urlencode "game_versions=[\"$MC\"]")
+            read -r url name < <(jq -r '([.[]|select(.version_type=="release")]+.)[0].files|(map(select(.primary))+.)[0]|[.url,.filename]|@tsv' <<<"$j"); curl -fsSL --retry 5 -A "$UA" -o "cargo/pack/mods/$name" "$url"; echo "$m: $name"
+          done
+          inst=$(curl -fsSL --retry 5 https://meta.fabricmc.net/v2/versions/installer | jq -r '[.[]|select(.stable)][0].version'); curl -fsSL --retry 5 -o cargo/pack/fabric-server-launch.jar "https://meta.fabricmc.net/v2/versions/loader/$MC/$LOADER/$inst/server/jar"
+          curl -fsSLo mod.sh "https://raw.githubusercontent.com/${{ github.repository }}/66f2dedfb55ebf1f57f9cb8a4f8922bf69a16ede/mod.sh"
+          for i in $(seq 1 60); do grep -q '^warm:' warm.log && break; sleep 5; done; tail -3 warm.log
+      - name: Everything together
+        run: bash t/set.sh
+      - name: Keep the evidence, sealed
+        if: always()
+        run: |
+          cp warm.log ev/ 2>/dev/null; rm -rf cargo pack pack.zip; (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-set.bin t/build.pem && gh release upload dev-move ev-set.bin --clobber
