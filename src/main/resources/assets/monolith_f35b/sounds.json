@@ -382,5 +382,18 @@
         "attenuation_distance": 36
       }
     ]
+  },
+  "gate": {
+    "sounds": [
+      "monolith_f35b:gate"
+    ]
+  },
+  "mortar": {
+    "sounds": [
+      {
+        "name": "monolith_f35b:mortar",
+        "attenuation_distance": 160
+      }
+    ]
   }
 }

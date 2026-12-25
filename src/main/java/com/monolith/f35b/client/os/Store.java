@@ -41,7 +41,7 @@ public final class Store {
         try {
             if (h.startsWith("res:")) {
                 String n = h.substring(4);
-                try (var in = Store.class.getResourceAsStream("/assets/monolith_f35b/os/" + (n.endsWith(".avi") ? "tv/" : "radio/") + n)) { if (in == null) throw new IOException("not in the jar: " + n); put(h, in.readAllBytes()); }
+                try (var in = Store.class.getResourceAsStream("/assets/monolith_f35b/os/" + (n.startsWith("art/") ? "" : n.endsWith(".avi") ? "tv/" : "radio/") + n)) { if (in == null) throw new IOException("not in the jar: " + n); put(h, in.readAllBytes()); }
                 return;
             }
             Path f = cache().resolve(h);

@@ -1338,5 +1338,11 @@
   "look.monolith_f35b.camo_zebra": "zebra",
   "look.monolith_f35b.camo_monolith": "MONOLITH",
   "look.monolith_f35b.camo_ember": "ember",
-  "look.monolith_f35b.camo_gold": "gold"
+  "look.monolith_f35b.camo_gold": "gold",
+  "block.monolith_f35b.poster": "Picture",
+  "block.monolith_f35b.gate": "Sliding door",
+  "item.monolith_f35b.mortar82": "2B14 Podnos 82 mm mortar",
+  "item.monolith_f35b.mortar120": "2S12 Sani 120 mm mortar",
+  "entity.monolith_f35b.mortar82": "82 mm mortar",
+  "entity.monolith_f35b.mortar120": "120 mm mortar"
 }

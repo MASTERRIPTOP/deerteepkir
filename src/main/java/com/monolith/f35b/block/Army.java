@@ -135,6 +135,8 @@ public final class Army {
             case "radioset" -> q -> new com.monolith.f35b.os.OsBlocks.SetBlock(q, four, false);
             case "tvset" -> q -> new com.monolith.f35b.os.OsBlocks.SetBlock(q, four, true);
             case "camera" -> q -> new com.monolith.f35b.os.OsBlocks.CamBlock(q, four);
+            case "poster" -> q -> new com.monolith.f35b.os.Walls.Poster(q, four);
+            case "gate" -> q -> new com.monolith.f35b.os.Walls.Gate(q, four);
             case "siren" -> q -> new Siren(q, four);
             case "block" -> q -> new Shaped(q, s);
             case "net" -> q -> new Net(q, s);

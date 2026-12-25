@@ -27,8 +27,11 @@ public final class OsScreen extends Screen {
     private double px, py, moved; private boolean tap, press, held; private int downX, downY; private double wheel, ddx, ddy;
     private Win drag; private int grab; private boolean start;
 
-    public static void open(boolean pda) { Os.sound(MonolithF35B.SND_OS_OPEN, 0.5f); Os.send("hello"); Os.send("stations"); Minecraft.getInstance().setScreen(new OsScreen(pda)); }
+    public static void open(boolean pda) { bare = false; AppsStrike.beside = -1; Os.sound(MonolithF35B.SND_OS_OPEN, 0.5f); Os.send("hello"); Os.send("stations"); Minecraft.getInstance().setScreen(new OsScreen(pda)); }
     private OsScreen(boolean pda) { super(Component.literal("MONOLITH OS")); this.pda = pda; if (System.currentTimeMillis() - booted > 600_000) booted = System.currentTimeMillis(); }
+    /** The panel of a mortar: the same program without a computer in the bag. */
+    static void aim() { bare = true; if (pocket != null) pocket.closed(); pocket = null; booted = System.currentTimeMillis() - 5000; Minecraft.getInstance().setScreen(new OsScreen(true)); run("strike"); }
+    private static boolean bare;
     /** Opens an app here; on a desk an open one comes to the front. */
     public static void run(String id) {
         if (!(Minecraft.getInstance().screen instanceof OsScreen s)) return;
@@ -52,7 +55,8 @@ public final class OsScreen extends Screen {
     public void tick() {
         var p = minecraft.player; if (p == null || !p.isAlive()) { onClose(); return; }
         if (++tick % 20 == 0) Os.send("poll");
-        if (pda && tick % 10 == 0 && !Os.carried()) { onClose(); return; }
+        if (pda && !bare && tick % 10 == 0 && !Os.carried()) { onClose(); return; }
+        if (bare && tick % 10 == 0 && !(minecraft.level.getEntity(AppsStrike.beside) instanceof com.monolith.f35b.entity.MortarEntity m && m.distanceToSqr(p) < 60)) { onClose(); return; }
         if (tick % 20 == 0) com.monolith.f35b.client.FireMapScreen.look(p.getX(), p.getZ(), tick);
         if (pda) { if (pocket != null) pocket.tick(); } else for (Win o : List.copyOf(WINS)) o.app.tick();
     }
@@ -91,7 +95,7 @@ public final class OsScreen extends Screen {
         g.fill(c - 14, b + 14, c - 10, b + 18, Os.fresh() > 0 && System.currentTimeMillis() / 400 % 2 == 0 ? 0xFFFF6050 : 0xFF50E090); int hx = c - 17, hy = top + h / 2 - 8;
         boolean over = u.in(hx, hy, 12, 16); g.fill(hx, hy, hx + 12, hy + 16, over ? 0xFF9AAC7C : 0xFF6C7C54); g.fill(hx + 4, hy + 5, hx + 8, hy + 11, 0xFF2C3424); u.spot("home", hx, hy, 12, 16); if (u.tapped(hx, hy, 12, 16)) back();
     }
-    private void back() { if (pocket != null) { pocket.closed(); pocket = null; } u.focus = null; }
+    private void back() { if (bare) { onClose(); return; } if (pocket != null) { pocket.closed(); pocket = null; } u.focus = null; }
     private String clock() { long t = minecraft.level.getDayTime() % 24000; int m = (int) ((t * 60 / 1000 + 360) % 1440); return String.format("%02d:%02d", m / 60, m % 60); }
     private void state(GuiGraphics g, int x1, int y, int col) {
         String c = clock(); u.end(c, x1 - 4, y, col); int x = x1 - 10 - font.width(c); int ping = minecraft.getConnection() == null ? 0 : minecraft.getConnection().getPlayerInfo(minecraft.player.getUUID()) == null ? 0 : minecraft.getConnection().getPlayerInfo(minecraft.player.getUUID()).getLatency(), bars = !Os.hello ? 0 : ping < 80 ? 4 : ping < 160 ? 3 : ping < 300 ? 2 : 1;
@@ -173,6 +177,6 @@ public final class OsScreen extends Screen {
     /** The one that is written in, for the tests and the drawing of the caret. */
     public Ui ui() { return u; }
     @Override public void onFilesDrop(List<Path> l) { AppsMedia.dropped(l); }
-    @Override public void onClose() { Os.save(); super.onClose(); }
+    @Override public void onClose() { if (bare) { bare = false; AppsStrike.beside = -1; if (pocket != null) pocket.closed(); pocket = null; } Os.save(); super.onClose(); }
     @Override public boolean isPauseScreen() { return false; }
 }

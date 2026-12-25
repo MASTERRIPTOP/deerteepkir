@@ -208,6 +208,20 @@ def target():
     [a.__setitem__((slice(y,y+2),slice(x,x+2)),(20,18,16)) for x,y in ((18,12),(11,19),(22,21))]; return grit(a,3,3)
 def minesign(): 
     a=col((190,34,30)); m=np.zeros((S,S)); t=(yy>=2)&(yy<=29)&(np.abs(xx-15.5)<=(29-yy)*.55+.6); m[t]=1; e=t&~nd.binary_erosion(t,iterations=2); a[e]=(236,232,220); d=np.hypot(xx-15.5,yy-10); a[d<4.6]=(240,238,230); a[14:17,13:19]=(240,238,230); a[9:11,13:15]=a[9:11,17:19]=(30,24,22); a[13,15:17]=(30,24,22); a[15:17,14]=a[15:17,17]=(120,30,28); return rgba(a,m)
+def posterfront(s):
+    """What an empty picture looks like: a hill, a sun, a frame of paper."""
+    a=col((206,196,170)); g=(yy[3:29,3:29]-3)/26.; a[3:29,3:29]=np.dstack([96+90*g,150+60*g,206+20*g]); y,x=yy[3:29,3:29],xx[3:29,3:29]
+    for k,(h,am,w,c) in enumerate(((15,3.,.42,(92,128,96)),(20,2.4,.6,(58,92,62)))): m=y>h+am*np.sin(x*w+k*2); a[3:29,3:29][m]=c
+    a[np.hypot(xx-22,yy-9)<3.2]=(250,220,120); a[2,2:30]=a[29,2:30]=(120,104,80); a[2:30,2]=a[2:30,29]=(120,104,80); return a
+def gates_():
+    def plate_(c,s,k=1.):
+        a=panel(c,s); a[0]=a[:,0]=np.minimum(255,a[0].mean(0)*1.25); a[-1]=a[:,-1]=a[-1].mean(0)*.6
+        for q in ((3,3),(3,28),(28,3),(28,28)): a[q]=np.array(c)*1.5; a[q[0]+1,q[1]]=np.array(c)*.5
+        a[10:12,4:28]=np.array(c)*.72; a[12,4:28]=np.array(c)*1.2; a[20:22,4:28]=np.array(c)*.72; a[22,4:28]=np.array(c)*1.2; return a
+    o=dict(steel=plate_((112,118,122),220),dark=plate_((52,57,62),221),olive=plate_((88,96,66),222),rust=plate_((126,84,58),223)); h=plate_((112,118,122),224); st=((xx+yy)//5)%2==0; h[11:21][st[11:21]]=(228,176,34); h[11:21][~st[11:21]]=(32,33,34); o["hazard"]=h
+    r=R(225); w=col((128,94,58)); 
+    for i in range(4): w[:,i*8:i*8+8]*=(.86+.2*r.random()); w[:,i*8]*=.55
+    w*=(1+.10*np.sin(yy*.9+xx//8*2.1+np.sin(xx*1.7)*1.4))[...,None]; w[5:8]=w[24:27]=(70,74,78); w[6,2::8]=w[25,2::8]=(150,154,158); o["wood"]=w; return o
 def desktop(s,frame=(30,33,36)):
     """A small picture of the desktop: wall, icons, a window, the bar."""
     a=col(frame); g=(yy[2:30,1:31]-2)/28.; a[2:30,1:31]=np.dstack([14+10*g,46+30*(1-g),50+22*(1-g)]); r=R(s)

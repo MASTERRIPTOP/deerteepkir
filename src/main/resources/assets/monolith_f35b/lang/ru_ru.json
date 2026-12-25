@@ -1338,5 +1338,11 @@
   "look.monolith_f35b.camo_zebra": "зебра",
   "look.monolith_f35b.camo_monolith": "МОНОЛИТ",
   "look.monolith_f35b.camo_ember": "жар",
-  "look.monolith_f35b.camo_gold": "золото"
+  "look.monolith_f35b.camo_gold": "золото",
+  "block.monolith_f35b.poster": "Картина",
+  "block.monolith_f35b.gate": "Сдвижная дверь",
+  "item.monolith_f35b.mortar82": "Миномёт 2Б14 «Поднос», 82 мм",
+  "item.monolith_f35b.mortar120": "Миномёт 2С12 «Сани», 120 мм",
+  "entity.monolith_f35b.mortar82": "Миномёт 82 мм",
+  "entity.monolith_f35b.mortar120": "Миномёт 120 мм"
 }

@@ -109,6 +109,8 @@ def noises():
     t=T(.16); save("os_note",(np.sin(2*np.pi*1318*t)*(t<.07)+np.sin(2*np.pi*1760*t)*(t>=.07))*np.exp(-((t%.07)*14)),.55)
     t=T(.34); save("os_open",np.sin(2*np.pi*np.cumsum(420+900*np.minimum(1,t/.16))/SR)*np.exp(-t*9)+.3*np.sin(2*np.pi*2640*t)*np.exp(-t*24),.5)
     t=T(.05); save("os_shutter",f(G.normal(size=int(.13*SR)),1200,8000)*np.exp(-(np.arange(int(.13*SR))/SR%.07)*90),.6)
+    t=T(1.25); m=f(G.normal(size=len(t)),60,900)*(.35+.25*np.sin(2*np.pi*31*t))*np.minimum(1,t*12)*np.clip((1.05-t)*9,0,1); h=np.sin(2*np.pi*(92+18*t)*t)*.25*np.minimum(1,t*8)*np.clip((1.05-t)*9,0,1); k=np.maximum(0,t-1.02); m+=h+(t>1.02)*(np.sin(2*np.pi*74*k)*np.exp(-k*26)*1.3+f(G.normal(size=len(t)),300,3000)*np.exp(-k*60)*.8); m+=f(G.normal(size=len(t)),800,4000)*np.exp(-t*70)*.8; save("gate",m,.8)
+    t=T(1.5); b=np.sin(2*np.pi*np.cumsum(58+150*np.exp(-t*30))/SR)*np.exp(-t*7)*1.2+f(G.normal(size=len(t)),80,1400)*np.exp(-t*16)+.35*np.sin(2*np.pi*640*t)*np.exp(-t*13)+.25*np.sin(2*np.pi*1130*t)*np.exp(-t*18); b+=.22*f(G.normal(size=len(t)),60,500)*np.exp(-t*2.6); save("mortar",np.tanh(b*1.5),.95)
     subprocess.run(["ffmpeg","-y","-loglevel","error","-f","lavfi","-i","anullsrc=r=44100:cl=mono","-t","0.5","-c:a","libvorbis",O+"os_stream.ogg"],check=True)
 if __name__=="__main__":
     a,b,c,z=song1(),song2(),song3(),buzzer(); noises(); D=os.path.join(O,"../../../data/monolith_f35b/stations.txt")

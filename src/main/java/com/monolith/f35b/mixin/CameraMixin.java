@@ -58,7 +58,7 @@ public abstract class CameraMixin {
     @Inject(method = "setup", at = @At("TAIL"))
     private void monolith$wall(CallbackInfo ci) {
         var c = com.monolith.f35b.client.os.CamScreen.now;
-        if (c != null) { setRotation(c.yaw, c.pitch); setPosition(c.eye); }
+        if (c != null) { c.follow(net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)); setRotation(c.yaw, c.pitch); setPosition(c.eye); }
     }
     @Shadow protected abstract void setRotation(float yRot, float xRot);
     @Shadow protected abstract void setPosition(net.minecraft.world.phys.Vec3 v);

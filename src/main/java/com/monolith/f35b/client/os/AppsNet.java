@@ -1,14 +1,8 @@
 package com.monolith.f35b.client.os;
 
-import com.monolith.f35b.MonolithF35B;
-import com.monolith.f35b.client.FireMapScreen;
-import com.mojang.blaze3d.platform.NativeImage;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.components.PlayerFaceRenderer;
-import net.minecraft.client.renderer.RenderPipelines;
-import net.minecraft.client.renderer.texture.DynamicTexture;
 import net.minecraft.nbt.CompoundTag;
-import net.minecraft.resources.Identifier;
 import net.minecraft.world.level.levelgen.Heightmap;
 
 import java.nio.file.Files;
@@ -25,43 +19,20 @@ public final class AppsNet {
     static final int[] MARK = {0xFFF0B04A, 0xFFE8605A, 0xFF4CD08C, 0xFF5AA8F4, 0xFFB07CF0, 0xFFF0F0F0, 0xFFE8CF4C, 0xFF50D8D8};
     static String dist(double m) { return m < 1000 ? (int) m + L(" м", " m") : (int) (m / 100) / 10.0 + L(" км", " km"); }
     static String dim() { return Minecraft.getInstance().level.dimension().identifier().toString(); }
-    private static boolean here(CompoundTag t) { return t.getStringOr("d", "").equals(dim()); }
+    static boolean here(CompoundTag t) { return t.getStringOr("d", "").equals(dim()); }
     static double far(CompoundTag t) { var p = Minecraft.getInstance().player; return Math.hypot(t.getIntOr("x", 0) + 0.5 - p.getX(), t.getIntOr("z", 0) + 0.5 - p.getZ()); }
     static String ago(long time) { long s = Math.max(0, (Cast.now() - time) / 1000); return s < 60 ? L("только что", "just now") : s < 3600 ? s / 60 + L(" мин", " min") : s < 86400 ? s / 3600 + L(" ч", " h") : s / 86400 + L(" дн", " d"); }
 
     // ================================================================== map
     public static final class Chart extends App {
-        private static final int T = 512; private static final Identifier ID = MonolithF35B.id("os_map"); private static DynamicTexture tex;
-        private static final double[] ZOOM = {0.25, 0.5, 1, 2, 4, 8, 16, 32};
-        private static double cx, cz; private static int zoom = 2; private static boolean follow = true; private static Object world;
-        private int[] pick; private CompoundTag mark; private long painted; private double pcx, pcz; private int pz = -1, pw, ph; private final Field name = new Field(L("Название метки", "Name of the mark"), 32); private int colour;
+        static final MapView V = new MapView("os_map");
+        private int[] pick; private CompoundTag mark; private final Field name = new Field(L("Название метки", "Name of the mark"), 32); private int colour;
         public Chart() { wide = 330; high = 220; }
-        public static void show(double x, double z) { cx = x; cz = z; follow = false; world = Minecraft.getInstance().level; OsScreen.run("map"); }
+        public static void show(double x, double z) { V.look(x, z); OsScreen.run("map"); }
 
-        private void paint(int w, int h) {
-            long now = System.currentTimeMillis(); if (pz == zoom && pcx == cx && pcz == cz && pw == w && ph == h && now - painted < 1500) return; painted = now; pcx = cx; pcz = cz; pz = zoom; pw = w; ph = h;
-            if (tex == null) { tex = new DynamicTexture(() -> "monolith map", T, T, false); Minecraft.getInstance().getTextureManager().register(ID, tex); }
-            NativeImage im = tex.getPixels(); double s = ZOOM[zoom]; int grid = s <= 1 ? 64 : s <= 4 ? 256 : 1024; var seen = FireMapScreen.seen(); long key = Long.MIN_VALUE; int[] c = null;
-            for (int j = 0; j < h && j < T; j++) {
-                int z = (int) Math.floor(cz + (j - h / 2.0) * s);
-                for (int i = 0; i < w && i < T; i++) {
-                    int x = (int) Math.floor(cx + (i - w / 2.0) * s); long k = (long) (x >> 4) << 32 | z >> 4 & 0xFFFFFFFFL; if (k != key) { key = k; c = seen.get(k); }
-                    int col = c == null ? ((x >> 3) + (z >> 3) & 1) == 0 ? 0xFF12191B : 0xFF141C1E : c[(z & 15) << 4 | x & 15];
-                    if (Math.floorMod(x, grid) < s || Math.floorMod(z, grid) < s) col = mix(col, 0xFF7FB8A4, c == null ? 0.18f : 0.22f);
-                    im.setPixel(i, j, col);
-                }
-            }
-            tex.upload();
-            int r = (int) (Math.max(w, h) / 2.0 * s) >> 9, ax = (int) Math.floor(cx) >> 9, az = (int) Math.floor(cz) >> 9; if (r < 9) for (int a = -r - 1; a <= r + 1; a++) for (int b = -r - 1; b <= r + 1; b++) Atlas.read(ax + a, az + b);
-        }
         @Override
         public void frame(Ui u) {
-            var p = Minecraft.getInstance().player; if (world != Minecraft.getInstance().level) { world = Minecraft.getInstance().level; follow = true; } if (follow) { cx = p.getX(); cz = p.getZ(); }
-            int foot = pick != null || mark != null ? 34 : 14, w = Math.min(T, u.w), h = Math.min(T, u.h - foot), X = u.x, Y = u.y; double s = ZOOM[zoom];
-            boolean tools = u.in(X + w - 20, Y + 2, 18, 66);
-            if (!tools && u.held && u.live && u.downX >= X && u.downY >= Y && u.downX < X + w && u.downY < Y + h && (u.dx != 0 || u.dy != 0)) { cx -= u.dx * s; cz -= u.dy * s; follow = false; }
-            if (u.wheel != 0 && u.in(X, Y, w, h)) { zoom(u.wheel > 0 ? -1 : 1, (u.mx - X - w / 2.0) * s, (u.my - Y - h / 2.0) * s); u.wheel = 0; s = ZOOM[zoom]; }
-            paint(w, h); u.g.blit(RenderPipelines.GUI_TEXTURED, ID, X, Y, 0f, 0f, w, h, T, T);
+            var p = Minecraft.getInstance().player; int foot = pick != null || mark != null ? 34 : 14; V.land(u, u.x, u.y, u.w, u.h - foot, p.getX(), p.getZ()); int X = V.X, Y = V.Y, w = V.w, h = V.h; double s = V.s, cx = V.cx, cz = V.cz; boolean tools = V.tools(u);
             u.g.enableScissor(X, Y, X + w, Y + h); final double S = s; CompoundTag hit = null;
             for (CompoundTag c : Os.cams) if (here(c)) { int x = sx(X, w, S, c), y = sy(Y, h, S, c); u.soft(x - 4, y - 3, 8, 6, 0xFF2A3638); u.box(x - 2, y - 1, 3, 3, 0xFFFF6A5A); }
             for (CompoundTag c : Os.fleet) if (here(c) && !c.getBooleanOr("dead", false)) { int x = sx(X, w, S, c), y = sy(Y, h, S, c); boolean lost = c.contains("thief") && !c.getBooleanOr("lent", false); u.soft(x - 6, y - 6, 12, 12, lost ? RED : 0xC0202A2C); u.g.pose().pushMatrix(); u.g.pose().translate(x - 5, y - 5); u.g.pose().scale(0.65f, 0.65f); u.item(Os.icon(c.getStringOr("type", "")), 0, 0); u.g.pose().popMatrix(); if (S <= 2) u.g.drawString(u.font, Os.vehicle(c.getStringOr("type", "")), x + 8, y - 4, 0xFFF0F4F0); }
@@ -71,8 +42,7 @@ public final class AppsNet {
             if (Os.route != null) { int x = X + (int) (w / 2.0 + (Os.route[0] + 0.5 - cx) / S), y = Y + (int) (h / 2.0 + (Os.route[2] + 0.5 - cz) / S), x0 = X + (int) (w / 2.0 + (p.getX() - cx) / S), y0 = Y + (int) (h / 2.0 + (p.getZ() - cz) / S); int n = (int) Math.min(200, Math.hypot(x - x0, y - y0) / 5); for (int i = 0; i <= n; i++) u.box(x0 + (x - x0) * i / Math.max(1, n), y0 + (y - y0) * i / Math.max(1, n), 2, 2, Os.accent()); }
             if (pick != null) { int x = X + (int) (w / 2.0 + (pick[0] + 0.5 - cx) / S), y = Y + (int) (h / 2.0 + (pick[2] + 0.5 - cz) / S); u.box(x - 5, y, 4, 1, AMBER); u.box(x + 2, y, 4, 1, AMBER); u.box(x, y - 5, 1, 4, AMBER); u.box(x, y + 2, 1, 4, AMBER); }
             u.g.disableScissor();
-            if (u.button("+", X + w - 20, Y + 3, 17, 17)) zoom(-1, 0, 0); if (u.button("−", X + w - 20, Y + 22, 17, 17)) zoom(1, 0, 0); if (u.button("◎", X + w - 20, Y + 41, 17, 17, true, follow)) follow = true;
-            int bar = (int) (40 / 1); u.box(X + 5, Y + h - 6, bar, 1, 0xFFE8F0EC); u.box(X + 5, Y + h - 9, 1, 4, 0xFFE8F0EC); u.box(X + 4 + bar, Y + h - 9, 1, 4, 0xFFE8F0EC); u.g.drawString(u.font, dist(bar * S), X + 9 + bar, Y + h - 11, 0xFFE8F0EC);
+            V.knobs(u);
             if (hit != null) { mark = hit; pick = null; u.tap = false; }
             else if (u.tapped(X, Y, w, h)) { int x = (int) Math.floor(cx + (u.mx - X - w / 2.0) * S), z = (int) Math.floor(cz + (u.my - Y - h / 2.0) * S), y = Minecraft.getInstance().level.hasChunk(x >> 4, z >> 4) ? Minecraft.getInstance().level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z) : 64; pick = new int[]{x, y, z}; mark = null; }
             int fy = u.y + u.h - foot; u.box(X, fy, u.w, foot, BACK);
@@ -91,10 +61,9 @@ public final class AppsNet {
             }
         }
         private void put(boolean all, String n) { Os.send("mark", "x", pick[0], "y", pick[1], "z", pick[2], "c", colour, "n", n, "all", all); pick = null; name.set(""); }
-        private static void zoom(int d, double ox, double oz) { int z = Math.max(0, Math.min(ZOOM.length - 1, zoom + d)); if (z == zoom) return; double k = ZOOM[z] / ZOOM[zoom]; cx += ox * (1 - k); cz += oz * (1 - k); zoom = z; }
-        private static int sx(int X, int w, double s, CompoundTag t) { return X + (int) (w / 2.0 + (t.getIntOr("x", 0) + 0.5 - cx) / s); }
-        private static int sy(int Y, int h, double s, CompoundTag t) { return Y + (int) (h / 2.0 + (t.getIntOr("z", 0) + 0.5 - cz) / s); }
-        private static void arrow(Ui u, int x, int y, float yaw, int c) { u.g.pose().pushMatrix(); u.g.pose().translate(x + 0.5f, y + 0.5f); u.g.pose().rotate((float) Math.toRadians(yaw + 180)); for (int i = 0; i < 9; i++) { int k = i / 2 + 1; u.box(-k - 1, -6 + i, k * 2 + 2, 1, 0xFF0C1212); } for (int i = 0; i < 8; i++) { int k = i / 2; u.box(-k, -5 + i, k * 2 + 1, 1, c); } u.g.pose().popMatrix(); }
+        private static int sx(int X, int w, double s, CompoundTag t) { return V.x(t); }
+        private static int sy(int Y, int h, double s, CompoundTag t) { return V.y(t); }
+        static void arrow(Ui u, int x, int y, float yaw, int c) { u.g.pose().pushMatrix(); u.g.pose().translate(x + 0.5f, y + 0.5f); u.g.pose().rotate((float) Math.toRadians(yaw + 180)); for (int i = 0; i < 9; i++) { int k = i / 2 + 1; u.box(-k - 1, -6 + i, k * 2 + 2, 1, 0xFF0C1212); } for (int i = 0; i < 8; i++) { int k = i / 2; u.box(-k, -5 + i, k * 2 + 1, 1, c); } u.g.pose().popMatrix(); }
     }
 
     // ================================================================== chat
@@ -174,18 +143,46 @@ public final class AppsNet {
     // ================================================================== cameras
     public static final class Cams extends App {
         private long naming; private final Field name = new Field("", 24);
+        /** Vehicles and launchers of one's own that are in sight have eyes as well. */
+        static List<CompoundTag> eyes() {
+            List<CompoundTag> l = new ArrayList<>(Os.cams); var seen = new java.util.HashSet<String>(); var lvl = Minecraft.getInstance().level;
+            for (List<CompoundTag> k : List.of(Os.fleet, Os.guns)) for (CompoundTag c : k) { if (c.getBooleanOr("dead", false) || c.getBooleanOr("lost", false) || !seen.add(c.getStringOr("id", "")) || !here(c)) continue; var e = entity(c.getStringOr("id", "")); if (e == null) continue; CompoundTag o = new CompoundTag(); o.putString("ent", c.getStringOr("id", "")); o.putString("type", c.getStringOr("type", "")); o.putString("n", Os.vehicle(c.getStringOr("type", ""))); o.putInt("x", e.getBlockX()); o.putInt("y", e.getBlockY()); o.putInt("z", e.getBlockZ()); o.putFloat("r", e.getYRot()); o.putString("d", dim()); o.putLong("id", -1 - e.getId()); l.add(o); }
+            return l;
+        }
+        static net.minecraft.world.entity.Entity entity(String uuid) { if (uuid.isEmpty()) return null; UUID q = UUID.fromString(uuid); for (var e : Minecraft.getInstance().level.entitiesForRendering()) if (e.getUUID().equals(q)) return e; return null; }
+        @Override public void tick() { if (Minecraft.getInstance().level.getGameTime() % 20 == 0) Os.send("guns"); }
         @Override
         public void frame(Ui u) {
-            if (Os.cams.isEmpty()) { u.icon("cams", u.x + u.w / 2 - 24, u.y + u.h / 2 - 44, 48); u.wrap(L("Повесь блок «Камера наблюдения», и отсюда можно будет смотреть её глазами. Свои на твоей частоте тоже увидят.", "Put up a Security camera block and look through it from here. Mates on your frequency can too."), u.x + 20, u.y + u.h / 2 + 12, u.w - 40, DIM); return; }
-            int o = u.roll("cams", u.x, u.y, u.w, u.h, Os.cams.size() * 26 + 4), y = u.y + 3 - o; String me = Minecraft.getInstance().player.getStringUUID();
-            for (CompoundTag c : Os.cams) {
-                long id = c.getLongOr("id", 0); boolean near = near(c); int X = u.x + 4, w = u.w - 10; u.soft(X, y, w, 23, CARD); u.box(X + 6, y + 9, 5, 5, near && System.currentTimeMillis() / 600 % 2 == 0 ? RED : 0xFF4A5A5C);
-                if (naming == id) { if (u.field(name, X + 18, y + 4, w - 140, 15) || u.button("OK", X + w - 118, y + 4, 24, 15)) { Os.send("cam", "id", id, "n", name.get()); naming = 0; } } else { u.text(c.getStringOr("n", ""), X + 18, y + 3, INK, w - 130); u.text(here(c) ? dist(far(c)) + (near ? "" : L(" · далеко, нет сигнала", " · too far, no signal")) : L("другой мир", "another world"), X + 18, y + 13, DIM, w - 130); if (c.getStringOr("who", "").equals(me) && u.button(L("Имя", "Name"), X + w - 104, y + 4, 34, 15)) { naming = id; name.set(c.getStringOr("n", "")); u.focus = name; } }
+            List<CompoundTag> all = eyes();
+            if (all.isEmpty()) { u.icon("cams", u.x + u.w / 2 - 24, u.y + u.h / 2 - 44, 48); u.wrap(L("Повесь блок «Камера наблюдения», и отсюда можно будет смотреть её глазами. Свои на твоей частоте тоже увидят. Есть камеры и на твоей технике.", "Put up a Security camera block and look through it from here. Mates on your frequency can too. Your vehicles have cameras as well."), u.x + 20, u.y + u.h / 2 + 12, u.w - 40, DIM); return; }
+            int o = u.roll("cams", u.x, u.y, u.w, u.h, all.size() * 26 + 4), y = u.y + 3 - o; String me = Minecraft.getInstance().player.getStringUUID();
+            for (CompoundTag c : all) {
+                long id = c.getLongOr("id", 0); boolean near = near(c), wall = !c.contains("ent"), mine = wall && c.getStringOr("who", "").equals(me); int X = u.x + 4, w = u.w - 10, r = mine ? 170 : 76; u.soft(X, y, w, 23, CARD); if (wall) u.box(X + 6, y + 9, 5, 5, near && System.currentTimeMillis() / 600 % 2 == 0 ? RED : 0xFF4A5A5C); else u.item(Os.icon(c.getStringOr("type", "")), X + 1, y + 3);
+                if (wall && naming == id) { if (u.field(name, X + 20, y + 4, w - 140, 15) || u.button("OK", X + w - 116, y + 4, 24, 15)) { Os.send("cam", "id", id, "n", name.get()); naming = 0; } }
+                else {
+                    u.text(c.getStringOr("n", ""), X + 20, y + 3, INK, w - r - 16); u.text(here(c) ? dist(far(c)) + (near ? wall ? "" : L(" · техника", " · vehicle") : L(" · нет сигнала", " · no signal")) : L("другой мир", "another world"), X + 20, y + 13, DIM, w - r - 16);
+                    if (mine && u.button(L("Имя", "Name"), X + w - 164, y + 4, 34, 15)) { naming = id; name.set(c.getStringOr("n", "")); u.focus = name; } boolean al = c.getBooleanOr("al", false); if (mine && u.button(L("Охрана", "Guard"), X + w - 128, y + 4, 58, 15, true, al)) { c.putBoolean("al", !al); Os.send("alarm", "id", id, "on", !al); if (!al) Os.note(L("Сообщу, если перед камерой появится чужой", "I shall tell you when a stranger comes into view")); }
+                }
                 if (u.button(L("Смотреть", "Watch"), X + w - 66, y + 4, 62, 15, near, false)) CamScreen.open(c); y += 26;
             }
             u.rolled();
         }
-        static boolean near(CompoundTag c) { return here(c) && Minecraft.getInstance().level.hasChunk(c.getIntOr("x", 0) >> 4, c.getIntOr("z", 0) >> 4); }
+        static boolean near(CompoundTag c) { return here(c) && (c.contains("ent") ? entity(c.getStringOr("ent", "")) != null : Minecraft.getInstance().level.hasChunk(c.getIntOr("x", 0) >> 4, c.getIntOr("z", 0) >> 4)); }
+    }
+
+    // ================================================================== doors
+    public static final class Doors extends App {
+        @Override
+        public void frame(Ui u) {
+            if (Os.doors.isEmpty()) { u.icon("doors", u.x + u.w / 2 - 24, u.y + u.h / 2 - 44, 48); u.wrap(L("Поставь блоки «Сдвижная дверь» стеной любого размера до 12×8. Они откроются вместе, а отсюда их можно открыть издалека. Картинка, замок и код: присядь и нажми на дверь.", "Set up Sliding door blocks as a wall of any size up to 12×8. They open together, and from here from afar. Picture, lock and code: sneak and use the door."), u.x + 20, u.y + u.h / 2 + 12, u.w - 40, DIM); return; }
+            int o = u.roll("doors", u.x, u.y, u.w, u.h, Os.doors.size() * 26 + 4), y = u.y + 3 - o, i = 0; String me = Minecraft.getInstance().player.getStringUUID();
+            for (CompoundTag c : Os.doors) {
+                i++; boolean open = c.getBooleanOr("open", false); int X = u.x + 4, w = u.w - 10; u.soft(X, y, w, 23, CARD); u.box(X + 4, y + 5, 13, 13, 0xFF11181A); int k = open ? 2 : 6; u.box(X + 5, y + 6, k, 11, open ? GREEN : AMBER); u.box(X + 16 - k, y + 6, k, 11, open ? GREEN : AMBER);
+                String n = c.getStringOr("n", ""); u.text(n.isEmpty() ? L("Дверь ", "Door ") + i : n, X + 22, y + 3, INK, w - 130); u.text(c.getStringOr("size", "") + " · " + (here(c) ? dist(far(c)) : L("другой мир", "another world")) + (c.getStringOr("who", "").equals(me) ? "" : " · " + c.getStringOr("by", "")), X + 22, y + 13, DIM, w - 130);
+                if (u.button(L("Карта", "Map"), X + w - 104, y + 4, 38, 15, here(c), false)) Chart.show(c.getIntOr("x", 0), c.getIntOr("z", 0)); if (u.button(open ? L("Закрыть", "Shut") : L("Открыть", "Open"), X + w - 63, y + 4, 59, 15, true, open)) { Os.send("door", "pos", c.getLongOr("pos", 0), "d", c.getStringOr("d", ""), "open", !open); c.putBoolean("open", !open); } y += 26;
+            }
+            u.rolled();
+        }
     }
 
     // ================================================================== news

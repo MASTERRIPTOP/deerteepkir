@@ -12,6 +12,7 @@ public final class Apps {
     static void init() {
         add("map", "Карта", "Map", AppsNet.Chart::new); add("chat", "Чат", "Chat", AppsNet.Chat::new); add("radio", "Радио", "Radio", AppsMedia.Radio::new); add("tv", "ТВ", "TV", AppsMedia.Tv::new);
         add("media", "Медиа", "Media", AppsMedia.Player::new); add("photo", "Камера", "Camera", AppsMedia.Photo::new); add("fleet", "Техника", "Vehicles", AppsNet.Fleet::new); add("cams", "Наблюдение", "Cameras", AppsNet.Cams::new);
+        add("strike", "Удар", "Strike", AppsStrike.Strike::new); add("doors", "Двери", "Doors", AppsNet.Doors::new);
         add("catalog", "Справочник", "Catalogue", AppsTools.Catalog::new); add("news", "Новости", "News", AppsNet.News::new); add("weather", "Погода", "Weather", AppsNet.Weather::new); add("notes", "Заметки", "Notes", AppsTools.Notes::new);
         add("calc", "Калькулятор", "Calculator", AppsTools.Calc::new); add("mines", "Сапёр", "Mines", AppsGames.Mines::new); add("snake", "Змейка", "Snake", AppsGames.Snake::new); add("twos", "2048", "2048", AppsGames.Twos::new);
         add("term", "Терминал", "Terminal", AppsTools.Term::new); add("settings", "Настройки", "Settings", AppsTools.Settings::new);
