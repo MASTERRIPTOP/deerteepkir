@@ -1,0 +1,66 @@
+#!/usr/bin/env bash
+# Ставит на сервер MONOLITH мод 7.1.0: сервер скачивает его сам. Файл заперт паролем, пароль есть только у владельца.
+#     bash mod.sh
+# Перед установкой делает копию мира. Не запустится с новым модом: вернёт прежний. Прежний мод не удаляет, он лежит в mods-old.
+set -euo pipefail
+export LC_ALL=C.UTF-8
+V=7.1.0; SUM=3074fb41063e18c5cd18236eee8b65ecf5947922836ee74df094b185ea2bdcdc; PARTS="00 01 02"
+SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/b2d801a79bd939827d917090739f7570fa4383d8}
+DIR=/opt/monolith; F=monolith-aviation-pilot-$V.jar; W=/var/tmp/monolith-mod; OLD=; NEW=
+say(){ printf '\n\033[1;31m☢\033[0m %s\n' "$*"; }
+die(){ printf '\nСТОП: %s\n' "$*"; exit 1; }
+sum(){ sha256sum < "$1" | cut -c1-64; }
+[ "$(id -u)" = 0 ] || die "нужен root"
+[ -d "$DIR/mods" ] && [ -f /etc/systemd/system/monolith.service ] || die "здесь нет сервера MONOLITH"
+if [ -s /var/lib/monolith-pereezd/pid ] && grep -s pereezd "/proc/$(cat /var/lib/monolith-pereezd/pid)/cmdline" >/dev/null; then die "ещё идёт переезд. Дождись ГОТОВО и запусти меня снова"; fi
+if [ -f "$DIR/mods/$F" ] && [ "$(sum "$DIR/mods/$F")" = "$SUM" ]; then echo "Мод $V уже стоит."; exit 0; fi
+
+# запустился ли сервер после этого времени: 0 да, 1 нет
+up(){
+  local since=$1 i
+  for i in $(seq 1 150); do
+    if journalctl -u monolith --since "$since" -o cat 2>/dev/null | grep -F 'Done (' >/dev/null; then return 0; fi
+    if [ "$(systemctl show -p NRestarts --value monolith)" -ge 2 ] || systemctl is-failed -q monolith; then return 1; fi
+    [ $((i % 6)) != 0 ] || echo "  запускается, прошло $((i * 5)) с"; sleep 5
+  done; return 1
+}
+start(){ since=$(date '+%Y-%m-%d %H:%M:%S'); sleep 1; systemctl reset-failed monolith.service 2>/dev/null || true; systemctl start monolith.service; up "$since"; }
+back(){
+  local c=$?; trap - EXIT; [ "$c" != 0 ] || exit 0
+  if [ -n "$OLD" ]; then
+    say "С новым модом не вышло. Возвращаю прежний"
+    journalctl -u monolith --since "$since" -o cat 2>/dev/null | grep -v '^\s*at ' | tail -n 40 > /root/mod-oshibka.txt || true
+    systemctl stop monolith.service || true; [ -z "$NEW" ] || rm -f "$DIR/mods/$F"
+    find "$OLD" -maxdepth 1 -name '*.jar' -exec mv -t "$DIR/mods/" {} +
+    if start; then echo "Сервер снова работает с прежним модом."; else echo "И с прежним не запустился. Пришли мне: journalctl -u monolith -n 60"; fi
+    echo "Пришли мне: cat /root/mod-oshibka.txt"
+  fi
+  exit "$c"
+}
+trap back EXIT
+
+mkdir -p "$W"; chmod 700 "$W"; free=$(df -Pm "$W" | awk 'NR==2{print $4}'); [ "$free" -gt 3000 ] || die "мало места: $free МБ"
+if [ ! -f "$W/$F" ] || [ "$(sum "$W/$F")" != "$SUM" ]; then
+  say "Скачиваю мод $V"
+  for p in $PARTS; do curl -fsSL --retry 5 --retry-delay 3 -C - -o "$W/$p" "$SRC/mod-$V.$p" || { rm -f "$W/$p"; curl -fsSL --retry 5 -o "$W/$p" "$SRC/mod-$V.$p" || die "не скачалось, попробуй ещё раз"; }; echo "  часть $((10#$p + 1)) из 3"; done
+  for i in 1 2 3; do
+    read -rsp "Пароль от мода (вставь, его не видно): " pw; echo; pw=${pw//[[:space:]]/}
+    if cat "$W/00" "$W/01" "$W/02" | MOD_PW="$pw" openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -pass env:MOD_PW -out "$W/$F" 2>/dev/null && [ "$(sum "$W/$F")" = "$SUM" ]; then break; fi
+    rm -f "$W/$F"; [ "$i" != 3 ] || { rm -f "$W/00" "$W/01" "$W/02"; die "пароль не подошёл три раза. Запусти меня ещё раз"; }; echo "Не подошёл, попробуй ещё."
+  done
+  rm -f "$W/00" "$W/01" "$W/02"
+fi
+
+say "Останавливаю сервер и делаю копию мира"
+monolith cmd say "Ставим новый мод. Вернёмся через пару минут" >/dev/null 2>&1 || true; sleep 5
+since=$(date '+%Y-%m-%d %H:%M:%S'); systemctl stop monolith.service
+runuser -u minecraft -- "$DIR/backup.sh" now || echo "  копия мира не сделалась, идём дальше: мир на месте"
+OLD=$DIR/mods-old/$(date +%Y-%m-%d_%H-%M-%S); mkdir -p "$OLD"
+find "$DIR/mods" -maxdepth 1 \( -name 'monolith-aviation*.jar' -o -name 'monolith-physics*.jar' \) -print -exec mv -t "$OLD/" {} +       # физика теперь внутри мода
+NEW=1; install -m 644 -o minecraft -g minecraft "$W/$F" "$DIR/mods/$F"; chown minecraft:minecraft "$DIR/mods-old" "$OLD"
+
+say "Запускаю с модом $V. Первый раз это дольше"
+start || exit 1
+OLD=; rm -rf "$W"
+printf '\n\033[1;32mГОТОВО.\033[0m На сервере мод %s\n' "$V"; ls "$DIR/mods" | sed 's/^/  /'
+printf '\nИгрокам нужна новая сборка: кабинет на сайте или /play в боте.\nСо старым модом на сервер не пустит.\n'
