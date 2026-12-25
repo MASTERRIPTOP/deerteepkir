@@ -99,6 +99,7 @@ public final class AppsNet {
             if (open.startsWith("f:")) { if (Os.freq.isEmpty()) open = "all"; else open = "f:" + Os.freq; }
             List<Os.Msg> l = Os.CHAT.getOrDefault(open, List.of()); int all = 4; for (Os.Msg m : l) all += high(u, m, mw); int area = H - 22; o = u.roll(open + "!", X + side, Y, u.w - side, area, all); int y = Y + 3 - o + Math.max(0, area - all);
             long now = System.currentTimeMillis(); if (l.isEmpty()) u.mid(L("Здесь пока тихо", "Quiet here so far"), mx, Y + area / 2, mw, DIM);
+            boolean live = u.live; u.live &= !saying && !picking;                                              // what lies under an open panel does not take its taps
             for (Os.Msg m : l) {
                 int hh = high(u, m, mw); if (y + hh > Y && y < Y + area) {
                     boolean mine = m.who.equals(me); int room = mw * 4 / 5, tw = Math.min(room, Math.max(Math.max(u.font.width(m.by) + u.font.width(ago(m.time)) + 16, m.foreign() ? 118 : 0), Math.max(m.pic.isEmpty() ? 0 : 112, u.lines(m.shown(), room - 8) > 1 ? room : u.font.width(m.shown()) + 8))), x = mine ? mx + mw - tw : mx;
@@ -108,7 +109,7 @@ public final class AppsNet {
                 }
                 y += hh;
             }
-            u.rolled(); int fy = Y + H - 18; boolean go = u.field(text, mx, fy, mw - 144, 16); if (u.button(L("Фразы", "Phrases"), mx + mw - 142, fy, 40, 16, true, saying)) { saying = !saying; picking = false; } boolean sure = System.currentTimeMillis() - sos < 3000;
+            u.live = live; u.rolled(); int fy = Y + H - 18; boolean go = u.field(text, mx, fy, mw - 144, 16); if (u.button(L("Фразы", "Phrases"), mx + mw - 142, fy, 40, 16, true, saying)) { saying = !saying; picking = false; } boolean sure = System.currentTimeMillis() - sos < 3000;
             if (u.button(L("Фото", "Photo"), mx + mw - 100, fy, 34, 16, true, picking)) { picking = !picking; saying = false; photos = AppsMedia.files(com.monolith.f35b.os.Media.PICTURE, true); } if (u.button(sure ? L("Да?", "Sure?") : "SOS", mx + mw - 64, fy, 32, 16, true, sure)) { if (sure) { Os.send("sos"); sos = 0; } else sos = System.currentTimeMillis(); } if (u.button("►", mx + mw - 30, fy, 30, 16) || go) { if (!text.get().isBlank()) { send(text.get(), null); text.set(""); } if (go) u.focus = text; }
             if (saying) {
                 u.soft(mx, Y + 4, mw, area - 8, 0xFF101617); u.frame(mx, Y + 4, mw, area - 8, 0xFF33464A); u.text(L("Каждый прочтёт на своём языке", "Everybody reads it in his own language"), mx + 5, Y + 8, DIM, mw - 10); int cols = mw > 250 ? 3 : 2, cw = (mw - 8) / cols; o = u.roll("phrases", mx + 2, Y + 20, mw - 4, area - 26, (Phrases.ALL.length + cols - 1) / cols * 17);

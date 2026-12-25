@@ -199,7 +199,7 @@ public final class Os {
     private static void hud(GuiGraphics g, DeltaTracker d) {
         Minecraft mc = Minecraft.getInstance(); if (mc.player == null || mc.options.hideGui) return;
         boolean screen = mc.screen instanceof OsScreen;
-        if (!screen) { cards(g, g.guiWidth() - 4, 4); if (mc.screen == null) Lands.hud(g, d); } AppVoice.hud(g);
+        if (!screen) { cards(g, g.guiWidth() - 4, mc.screen == null ? Lands.below(g.guiWidth()) : 4); if (mc.screen == null) Lands.hud(g, d); } AppVoice.hud(g);
         if (screen) return; var f = mc.font; if (!pocket) { shots(g, f); return; }
         if (route != null && set.hudRoute) {
             double dx = route[0] + 0.5 - mc.player.getX(), dz = route[2] + 0.5 - mc.player.getZ(); int m = (int) Math.hypot(dx, dz);

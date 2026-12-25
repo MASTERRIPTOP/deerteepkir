@@ -71,8 +71,8 @@ public final class AppsWar {
             if (n != null && n.id().equals(Lands.me) && Lands.role() == War.LEADER && n.capital() != chosen && u.button(L("Столица", "Capital"), bx - 62, fy + 8, 60, 16)) Os.send("w.capital", "cell", chosen);
         }
         private static void events(Ui u, int y, int h) {
-            List<CompoundTag> l = Lands.list(Lands.front, "log"); if (l.isEmpty()) { u.mid(L("Пока тишина", "All quiet so far"), u.x, y + h / 2, u.w, DIM); return; } int all = 0, w = u.w - 66; for (CompoundTag c : l) all += u.lines(L(c.getStringOr("ru", ""), c.getStringOr("en", "")), w) * 10 + 5; int o = u.roll("events", u.x, y, u.w, h, all), at = y + 3 - o;
-            for (CompoundTag c : l) { u.text(AppsNet.ago(c.getLongOr("time", 0)), u.x + 5, at, 0xFF6F807A, 52); at += u.wrap(L(c.getStringOr("ru", ""), c.getStringOr("en", "")), u.x + 60, at, w, INK) + 2; u.box(u.x + 60, at, w, 1, 0xFF222C2F); at += 3; } u.rolled();
+            List<CompoundTag> l = Lands.list(Lands.front, "log"); if (l.isEmpty()) { u.mid(L("Пока тишина", "All quiet so far"), u.x, y + h / 2, u.w, DIM); return; } int all = 0, w = u.w - 76; for (CompoundTag c : l) all += u.lines(L(c.getStringOr("ru", ""), c.getStringOr("en", "")), w) * 10 + 5; int o = u.roll("events", u.x, y, u.w, h, all), at = y + 3 - o;
+            for (CompoundTag c : l) { u.text(AppsNet.ago(c.getLongOr("time", 0)), u.x + 5, at, 0xFF6F807A, 62); at += u.wrap(L(c.getStringOr("ru", ""), c.getStringOr("en", "")), u.x + 70, at, w, INK) + 2; u.box(u.x + 70, at, w, 1, 0xFF222C2F); at += 3; } u.rolled();
         }
         private static void glory(Ui u, int y, int h) {
             List<String> men = Lands.words(Lands.front, "best"); List<CompoundTag> hall = Lands.list(Lands.front, "hall"); int all = 20 + men.size() * 13 + 14; for (CompoundTag c : hall) all += 18 + Lands.words(c, "n").size() * 12; int o = u.roll("glory", u.x, y, u.w, h, all), at = y + 4 - o;
