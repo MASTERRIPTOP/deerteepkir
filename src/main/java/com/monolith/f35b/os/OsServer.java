@@ -73,8 +73,8 @@ public final class OsServer {
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> { save(); clear(); server = Guns.server = null; });
         ServerPlayConnectionEvents.JOIN.register((h, out, s) -> { man(h.player).putString("name", h.player.getGameProfile().name()); tell(h.player, "stations", Media.write(stations)); });
         ServerTickEvents.END_SERVER_TICK.register(OsServer::tick);
-        Guns.init(); Walls.init(); Voice.init();
-        net.fabricmc.fabric.api.message.v1.ServerMessageEvents.CHAT_MESSAGE.register((m, who, kind) -> { if (server != null) Talk.game(server, m.signedContent(), who); });
+        Guns.init(); Walls.init(); Voice.init(); Bridge.init();
+        net.fabricmc.fabric.api.message.v1.ServerMessageEvents.CHAT_MESSAGE.register((m, who, kind) -> { if (server != null) { Talk.game(server, m.signedContent(), who); Bridge.game(who, m.signedContent()); } });
     }
     private static void clear() { CHAT.clear(); MARKS.clear(); MEN.clear(); FLEET.clear(); NEWS.clear(); ADS.clear(); CAMS.clear(); SEEN.clear(); WANTS.clear(); GATES.clear(); Guns.clear(); Art.clear(); next = 1; }
 
@@ -120,6 +120,7 @@ public final class OsServer {
         if (Guns.hear(p, op, t) || com.monolith.f35b.suit.Exos.hear(p, op, t) || com.monolith.f35b.suit.Style.hear(p, op, t)) return;
         if (!linked(p)) return;
         if (op.startsWith("w.")) { com.monolith.f35b.war.War.hear(p, op.substring(2), t); return; }
+        if (op.equals("link")) { Bridge.order(p, t); return; }
         CompoundTag me = man(p);
         switch (op) {
             case "hello" -> { me.putString("name", p.getGameProfile().name()); hello(p); live(p); }
@@ -194,18 +195,31 @@ public final class OsServer {
         if (pic.length > 0) {
             boolean jpg = pic.length > 4 && pic[0] == -1 && (pic[1] & 255) == 0xD8, png = pic.length > 4 && (pic[0] & 255) == 0x89 && pic[1] == 'P';
             if (!jpg && !png) return;
-            String h = Media.hash(pic); Path f = pictures().resolve(h); if (!Files.exists(f)) { Files.createDirectories(pictures()); Files.write(f, pic); }
-            m.putString("pic", h); m.putInt("picn", pic.length);
+            keep(m, pic);
         }
-        m.putLong("id", next++); m.putString("ch", ch); m.putString("who", p.getStringUUID()); m.putString("by", p.getGameProfile().name()); m.putString("text", text); m.putLong("time", now); if (t.getBooleanOr("sos", false)) m.putBoolean("sos", true);
+        if (t.getBooleanOr("sos", false)) m.putBoolean("sos", true); m.putString("who", p.getStringUUID()); m.putString("by", p.getGameProfile().name()); m.putString("text", text); String from = text.startsWith("@p:") ? "" : Talk.lang(text);
+        if (ch.startsWith("d")) { String far = Bridge.letter(p.getStringUUID(), p.getGameProfile().name(), m.getStringOr("to", ""), text, from, pic); if (!far.isEmpty()) m.putString("far", far); }
+        spread(ch, m, from, to); Bridge.said(p, ch, m, pic);
+        if (pic.length > 0 && ch.equals("all")) com.monolith.f35b.war.Jobs.did(p, "photo", "", 1);
+    }
+    private static void keep(CompoundTag m, byte[] pic) throws IOException { String h = Media.hash(pic); Path f = pictures().resolve(h); if (!Files.exists(f)) { Files.createDirectories(pictures()); Files.write(f, pic); } m.putString("pic", h); m.putInt("picn", pic.length); }
+    /** Keeps a message and gives it to those it is for. */
+    private static void spread(String ch, CompoundTag m, String from, List<ServerPlayer> to) {
+        m.putLong("id", next++); m.putString("ch", ch); m.putLong("time", System.currentTimeMillis()); if (!from.isEmpty()) m.putString("lang", from);
         var q = CHAT.remove(ch); if (q == null) q = new ArrayDeque<>(); CHAT.put(ch, q);                     // the freshest channel goes last
         q.addLast(m); while (q.size() > KEEP) q.removeFirst();
         if (CHAT.size() > 400) for (Iterator<String> i = CHAT.keySet().iterator(); i.hasNext() && CHAT.size() > 400; ) if (!i.next().equals("all")) i.remove();
         dirty = true;
-        String from = text.startsWith("@p:") ? "" : Talk.lang(text); if (!from.isEmpty()) m.putString("lang", from);
         for (ServerPlayer o : to) if (linked(o)) tell(o, "msg", m.copy());
         if (to.stream().anyMatch(o -> !Talk.tongue(o).equals(from))) translate(m, to);
-        if (pic.length > 0 && ch.equals("all")) com.monolith.f35b.war.Jobs.did(p, "photo", "", 1);
+    }
+    private static CompoundTag strange(String via, String who, String by, String text, byte[] pic) { CompoundTag m = new CompoundTag(); m.putString("via", via); m.putString("who", who); m.putString("by", by); m.putString("text", text); if (pic != null) try { keep(m, pic); } catch (IOException e) { System.err.println("[monolith_f35b] os: " + e); } return m; }
+    /** A line for the common chat or that of a country from somebody in Discord or Telegram. @param quiet it stands in the ordinary chat already, so no card for it */
+    static void outside(String ch, String via, String who, String by, String text, byte[] pic, boolean quiet) { CompoundTag m = strange(via, who, by, text, pic); if (quiet) m.putBoolean("quiet", true); spread(ch, m, Talk.lang(text), ch.equals("all") ? List.copyOf(players()) : com.monolith.f35b.war.War.citizens(ch.substring(2))); }
+    /** A letter from one player to another, written on a telephone. */
+    static void letter(String from, String by, String to, String text, byte[] pic, String via) {
+        UUID a = uuid(from), b = uuid(to); if (a == null || b == null || a.equals(b) || text.isEmpty() && pic == null) return; if (text.startsWith("@p:")) text = "@ " + text.substring(1); String lang = Talk.lang(text), n = com.monolith.f35b.war.War.nameOfMan(to); CompoundTag m = strange(via, from, by, text, pic); m.putString("to", to); m.putString("toname", n); man(a).putString("name", by); if (!man(b).contains("name")) man(b).putString("name", n);
+        String far = Bridge.letter(from, by, to, text, lang, pic); if (!far.isEmpty()) m.putString("far", far); List<ServerPlayer> l = new ArrayList<>(); for (UUID u : new UUID[]{a, b}) { ServerPlayer p = server.getPlayerList().getPlayer(u); if (p != null) l.add(p); } spread(dm(a, b), m, lang, l);
     }
     static boolean translates(ServerPlayer p) { return !man(p).getBooleanOr("own", false); }
     /** Fetches the other language for a message and sends it after. */
@@ -255,6 +269,7 @@ public final class OsServer {
                 c.putString("thief", p.getStringUUID()); c.putString("thiefn", p.getGameProfile().name()); c.putLong("gone", now);
                 ServerPlayer o = server.getPlayerList().getPlayer(f.getKey()); boolean friend = o != null && !freq(o).isEmpty() && freq(o).equals(freq(p));
                 c.putBoolean("lent", friend); if (o != null && !friend && linked(o)) { CompoundTag n = new CompoundTag(); n.putString("name", c.getStringOr("type", "")); n.putString("by", p.getGameProfile().name()); tell(o, "theft", n); }
+                if (o == null && !friend) { String k = "entity.monolith_f35b." + c.getStringOr("type", ""), w = p.getGameProfile().name(); Bridge.alarm(f.getKey().toString(), "Угон! " + w + " уезжает на твоей технике: " + Words.name(k, true), "Stolen! " + w + " drives off in your " + Words.name(k, false)); }
             }
             var mine = FLEET.computeIfAbsent(p.getUUID(), k -> new LinkedHashMap<>()); CompoundTag c = mine.get(id);
             if (c == null) { c = new CompoundTag(); c.putString("id", id.toString()); c.putString("type", BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath()); mine.put(id, c); while (mine.size() > 16) mine.remove(mine.keySet().iterator().next()); }
@@ -306,12 +321,12 @@ public final class OsServer {
     private static void watch() {
         long now = System.currentTimeMillis();
         for (CompoundTag c : CAMS) {
-            if (!c.getBooleanOr("al", false) || now - RANG.getOrDefault(c.getLongOr("id", 0), 0L) < 30_000) continue; UUID w = uuid(c.getStringOr("who", "")); ServerPlayer o = w == null ? null : server.getPlayerList().getPlayer(w); if (o == null || !linked(o)) continue;
+            if (!c.getBooleanOr("al", false) || now - RANG.getOrDefault(c.getLongOr("id", 0), 0L) < 30_000) continue; UUID w = uuid(c.getStringOr("who", "")); ServerPlayer o = w == null ? null : server.getPlayerList().getPlayer(w); boolean away = o == null && w != null && Bridge.watched(w.toString()); if (away ? now - RANG.getOrDefault(c.getLongOr("id", 0), 0L) < 300_000 : o == null || !linked(o)) continue;
             double a = Math.toRadians(c.getFloatOr("r", 0)), fx = -Math.sin(a), fz = Math.cos(a), x = c.getIntOr("x", 0) + 0.5 + fx * 0.6, y = c.getIntOr("y", 0) + 0.6, z = c.getIntOr("z", 0) + 0.5 + fz * 0.6;
             for (ServerPlayer p : players()) {
-                if (p == o || p.isSpectator() || p.isInvisible() || !dim(p).equals(c.getStringOr("d", "")) || sameFreq(o.getStringUUID(), p)) continue; double dx = p.getX() - x, dz = p.getZ() - z, d = Math.hypot(dx, dz); if (d > 18 || d > 1 && (dx * fx + dz * fz) / d < 0.45) continue;
+                if (p == o || p.isSpectator() || p.isInvisible() || !dim(p).equals(c.getStringOr("d", "")) || sameFreq(w.toString(), p)) continue; double dx = p.getX() - x, dz = p.getZ() - z, d = Math.hypot(dx, dz); if (d > 18 || d > 1 && (dx * fx + dz * fz) / d < 0.45) continue;
                 if (p.level().clip(new net.minecraft.world.level.ClipContext(new net.minecraft.world.phys.Vec3(x, y, z), p.getEyePosition(), net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, p)).getType() != net.minecraft.world.phys.HitResult.Type.MISS) continue;
-                RANG.put(c.getLongOr("id", 0), now); CompoundTag t = new CompoundTag(); t.putString("n", c.getStringOr("n", "")); t.putString("by", p.getGameProfile().name()); tell(o, "moved", t); break;
+                RANG.put(c.getLongOr("id", 0), now); CompoundTag t = new CompoundTag(); t.putString("n", c.getStringOr("n", "")); t.putString("by", p.getGameProfile().name()); if (away) Bridge.alarm(w.toString(), "Перед камерой «" + c.getStringOr("n", "") + "» чужой: " + p.getGameProfile().name(), "A stranger before the camera " + c.getStringOr("n", "") + ": " + p.getGameProfile().name()); else tell(o, "moved", t); break;
             }
         }
     }
@@ -361,7 +376,7 @@ public final class OsServer {
     private static void tick(MinecraftServer s) {
         if (server == null) return;
         serve();
-        Guns.tick();
+        Guns.tick(); Bridge.tick();
         if (++tick % 20 == 0) { drivers(); watch(); }
         if (tick % 1200 == 0) Talk.minute();
         if (tick % 6000 == 0) { if (dirty) save(); rescan(null); }

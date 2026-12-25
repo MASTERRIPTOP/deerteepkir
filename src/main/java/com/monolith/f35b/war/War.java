@@ -111,10 +111,17 @@ public final class War {
     public static String side(ServerPlayer p) { return server == null ? "" : man(p).nation; }
     public static String tagOf(String nation) { Nation n = st.nations.get(nation); return n == null ? "?" : n.tag; }
     public static List<ServerPlayer> citizens(String nation) { List<ServerPlayer> l = new ArrayList<>(); if (!nation.isEmpty()) for (ServerPlayer p : players()) if (man(p).nation.equals(nation)) l.add(p); return l; }
+    // for those who look in from outside
+    public static String nameOf(String nation) { Nation n = st.nations.get(nation); return n == null ? "?" : n.name; }
+    public static int role(ServerPlayer p) { return server == null ? CITIZEN : man(p).role; }
+    /** The country of somebody who may be away, or "". */
+    public static String landOf(String id) { Man m = st.men.get(id); return m == null ? "" : m.nation; }
+    public static String nameOfMan(String id) { Man m = st.men.get(id); return m == null ? "?" : m.name; }
+    public static String uuidOf(String name) { return idOf(name); }
     static void note(ServerPlayer p, String ru, String en) { OsServer.note(p, ru, en); }
     static void note(String nation, String ru, String en) { for (ServerPlayer p : citizens(nation)) note(p, ru, en); }
     static void card(ServerPlayer p, String ru, String en, String ru2, String en2, int colour) { CompoundTag t = new CompoundTag(); t.putString("ru", ru); t.putString("en", en); t.putString("ru2", ru2); t.putString("en2", en2); t.putInt("c", 0xFF000000 | colour); OsServer.tell(p, "card", t); }
-    static void log(String ru, String en) { Event e = new Event(); e.time = now(); e.ru = ru; e.en = en; st.log.add(0, e); while (st.log.size() > 80) st.log.remove(st.log.size() - 1); dirty = true; }
+    static void log(String ru, String en) { Event e = new Event(); e.time = now(); e.ru = ru; e.en = en; st.log.add(0, e); while (st.log.size() > 80) st.log.remove(st.log.size() - 1); dirty = true; com.monolith.f35b.os.Bridge.news(ru, en); }
     static String num(long v) { return String.format(Locale.ROOT, "%,d", v).replace(',', ' '); }
     static ListTag strings(Iterable<String> l) { ListTag t = new ListTag(); for (String s : l) t.add(net.minecraft.nbt.StringTag.valueOf(s)); return t; }
 
@@ -180,6 +187,7 @@ public final class War {
             case "war" -> {
                 if (q.state == ENEMY) return; boolean broken = q.state == ALLY; q.state = ENEMY; q.at = now() + Conf.main.war_delay_minutes * 60_000L; q.offer = -1;
                 log(broken ? a.name + " рвёт союз и объявляет войну: " + b.name : a.name + " объявляет войну: " + b.name, a.name + (broken ? " breaks the alliance and declares war on " : " declares war on ") + b.name);
+                com.monolith.f35b.os.Bridge.alarmLand(b.id, a.name + " объявляет нам войну. Начало через " + Conf.main.war_delay_minutes + " мин", a.name + " declares war on us. It begins in " + Conf.main.war_delay_minutes + " min");
                 for (ServerPlayer o : citizens(b.id)) card(o, "ВОЙНА", "WAR", a.name + " объявляет войну. Начало через " + Conf.main.war_delay_minutes + " мин", a.name + " declares war. It begins in " + Conf.main.war_delay_minutes + " min", 0xE8605A);
                 for (ServerPlayer o : citizens(a.id)) card(o, "ВОЙНА", "WAR", "Против: " + b.name + ". Начало через " + Conf.main.war_delay_minutes + " мин", "Against " + b.name + ". It begins in " + Conf.main.war_delay_minutes + " min", 0xE8605A);
             }
@@ -220,6 +228,7 @@ public final class War {
     }
     /** A country without people: its land is nobody's again. */
     static void end(Nation n) {
+        com.monolith.f35b.os.Bridge.gone(n.id);
         st.nations.remove(n.id); for (Man m : st.men.values()) if (m.nation.equals(n.id)) { m.nation = ""; m.role = CITIZEN; } st.pacts.keySet().removeIf(k -> k.startsWith(n.id + "|") || k.endsWith("|" + n.id));
         for (Region r : List.copyOf(st.regions.values())) { if (r.by.equals(n.id) && !r.own.isEmpty()) { r.by = ""; r.prog = 0; } if (r.own.equals(n.id) || r.own.isEmpty() && r.by.equals(n.id)) { st.regions.remove(r.cell); show(r, true); } }
         log("Страны " + n.name + " больше нет", n.name + " is no more"); changed();
@@ -303,6 +312,7 @@ public final class War {
     private static void alarm(Region r) {
         BlockPos q = BlockPos.of(r.at); Nation a = st.nations.get(r.by); log(a.name + " атакует область " + code(r.cell), a.name + " attacks " + code(r.cell)); server.overworld().playSound(null, q, SoundEvents.RAID_HORN.value(), SoundSource.BLOCKS, 40, 1);
         for (ServerPlayer p : citizens(r.own)) { CompoundTag t = new CompoundTag(); t.putString("c", code(r.cell)); t.putString("by", a.name); t.putInt("x", q.getX()); t.putInt("y", q.getY()); t.putInt("z", q.getZ()); OsServer.tell(p, "alarm", t); }
+        com.monolith.f35b.os.Bridge.alarmLand(r.own, "Атакуют нашу область " + code(r.cell) + "! Нападает " + a.name + ". Штандарт: " + q.getX() + " / " + q.getY() + " / " + q.getZ(), "Our region " + code(r.cell) + " is under attack by " + a.name + ". The standard: " + q.getX() + " / " + q.getY() + " / " + q.getZ());
     }
     private static void won(Region r, long now) {
         String old = r.own; Nation a = st.nations.get(r.by), b = st.nations.get(old); boolean fresh = now - r.since > 30 * 60_000L || old.isEmpty(); r.own = r.by; r.by = ""; r.prog = 0; r.st = CALM; r.shield = now + Conf.main.shield_minutes * 60_000L; r.since = now; dirty = true; String c = code(r.cell);
@@ -310,6 +320,7 @@ public final class War {
         else {
             a.taken++; log(a.name + " берёт область " + c + " у страны " + b.name, a.name + " takes " + c + " from " + b.name);
             if (b.capital == r.cell) { long loot = b.gold / 10; b.gold -= loot; a.gold += loot; b.capital = capital(b); log("Пала столица страны " + b.name + "! Трофеи: " + num(loot) + " кр", "The capital of " + b.name + " has fallen! Loot: " + num(loot) + " cr"); }
+            com.monolith.f35b.os.Bridge.alarmLand(b.id, "Область " + c + " потеряна, её взяла страна " + a.name, "The region " + c + " is lost to " + a.name);
             for (ServerPlayer p : citizens(b.id)) card(p, "Область потеряна", "A region is lost", c + " · " + a.name, c + " · " + a.name, 0xE8605A);
         }
         if (a.capital < 0) a.capital = r.cell; for (ServerPlayer p : citizens(a.id)) card(p, "Область наша!", "The region is ours!", c + " · " + KIND[kind(r.cell)], c + " · " + KINDS[kind(r.cell)], COLOURS[a.color]);
