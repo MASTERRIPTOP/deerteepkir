@@ -5,20 +5,23 @@ jobs:
   rehearsal:
     runs-on: ubuntu-24.04
     timeout-minutes: 100
-    env: { GH_TOKEN: "${{ github.token }}", RAW: "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}", MC: "1.21.11", LOADER: "0.19.2" }
+    env: { GH_TOKEN: "${{ github.token }}", RAW: "https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}", MC: "1.21.11", LOADER: "0.19.2", QUICK: "${{ contains(github.event.head_commit.message, '[bye]') && '1' || '' }}" }
     steps:
       - uses: actions/checkout@v4
       - name: Read the scripts
-        run: shellcheck -S warning pereezd.sh adres.sh && shellcheck -S error .github/rehearsal/*.sh && python3 -m py_compile .github/rehearsal/*.py
+        run: shellcheck -S warning pereezd.sh adres.sh ubrat.sh && shellcheck -S error .github/rehearsal/*.sh && python3 -m py_compile .github/rehearsal/*.py
       - uses: actions/checkout@v4
+        if: env.QUICK == ''
         with: { ref: ultra-bridge, path: mod }
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
+        if: env.QUICK == ''
         with: { gradle-version: "9.2.1", cache-read-only: false }
       - name: The owner's scripts
         run: bash .github/rehearsal/door.sh
       - name: The mod
+        if: env.QUICK == ''
         run: |
           cd mod; cat >> build.gradle <<'G'
           tasks.register('playThere', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
@@ -41,7 +44,7 @@ jobs:
           inst=$(curl -fsSL --retry 5 https://meta.fabricmc.net/v2/versions/installer | jq -r '[.[]|select(.stable)][0].version'); curl -fsSL --retry 5 -o oldpack/fabric-server-launch.jar "https://meta.fabricmc.net/v2/versions/loader/$MC/$LOADER/$inst/server/jar"
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 python3-pexpect >/dev/null
       - name: Rehearse the move
-        run: export ALSOFT_DRIVERS=null PATH=/usr/bin:$PATH; bash .github/rehearsal/run.sh oldpack "$(ls mod/build/libs/*.jar | grep -v sources | head -1)"
+        run: export ALSOFT_DRIVERS=null PATH=/usr/bin:$PATH; bash .github/rehearsal/run.sh oldpack "$(ls mod/build/libs/*.jar 2>/dev/null | grep -v sources | head -1)"
       - name: Keep the evidence
         if: always()
         run: |

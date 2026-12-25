@@ -2,7 +2,7 @@
 # Репетиция переезда на настоящих Ubuntu 24.04 с systemd: старый сервер, новый сервер, VPS с сайтом и своя сеть Tailscale (headscale).
 # run.sh ПАПКА_С_СЕРВЕРОМ МОД.jar          всё идёт в контейнерах, настоящих серверов владельца репетиция не касается
 set -euo pipefail
-PACK=$1; JAR=$2; HERE=$(dirname "$(readlink -f "$0")"); N=mv; mkdir -p ev
+PACK=$1; JAR=${2:-}; QUICK=${QUICK:-}; HERE=$(dirname "$(readlink -f "$0")"); N=mv; mkdir -p ev
 ok(){ echo "MOVETEST ok   $*" | tee -a ev/result.txt; }; bad(){ echo "MOVETEST FAIL $*" | tee -a ev/result.txt; exit 1; }
 on(){ docker exec -i "$1" bash -c "$2"; }; addr(){ docker inspect -f "{{(index .NetworkSettings.Networks \"$N\").IPAddress}}" "$1"; }
 until_ok(){ local n=$1; shift; for _ in $(seq 1 "$n"); do if "$@" >/dev/null 2>&1; then return 0; fi; sleep 3; done; return 1; }
@@ -44,7 +44,7 @@ for c in old site; do on $c "curl -fsSL https://tailscale.com/install.sh | sh >/
 TS=$(on old "tailscale ip -4"); echo "old in the private network: $TS"
 
 echo "== the old server, installed the way its owner did it"
-docker cp -q "$PACK" old:/root/ms; docker cp -q "$JAR" old:/root/ms/mods/
+docker cp -q "$PACK" old:/root/ms; [ -z "$JAR" ] || docker cp -q "$JAR" old:/root/ms/mods/
 on old "DEBIAN_FRONTEND=noninteractive apt-get install -y -qq python3 >/dev/null 2>&1; mkdir -p /opt/monolith && printf 'MEMORY_MB=3500\nKEEP=7\nEVERY_HOURS=6\n' > /opt/monolith/monolith.env && bash /root/ms/install.sh --accept-eula --online-mode false" > ev/install.log 2>&1 || { tail -30 ev/install.log; bad "install"; }
 started(){ on "$1" "journalctl -u monolith -o cat --no-pager | grep -c 'Done ('" | grep -qx "$2"; }
 until_ok 200 started old 1 || bad "the old server did not start"
@@ -59,6 +59,7 @@ bot(){ on site "curl -fsS -m 10 -H 'Authorization: Bearer $SECRET' $URL/$1"; }
 until_ok 30 bot status || bad "the bot does not reach the old server"; bot status | head -c 400; echo; ok "the old server runs, the bot talks to it at $URL"
 
 LINE="apt-get update -qq && apt-get install -y -qq curl >/dev/null; curl -fsSLo pereezd.sh $RAW/pereezd.sh && bash pereezd.sh"
+if [ -z "$QUICK" ]; then
 echo; echo "== first try: on the new machine the game cannot start, the old one must come back"
 on new "mkdir -p /etc/systemd/system/monolith.service.d; printf '[Service]\nExecStart=\nExecStart=/bin/false\n' > /etc/systemd/system/monolith.service.d/zz-broken.conf"
 python3 "$HERE/phone.py" "$NEW" newpass "$LINE" oldpass fail | tee ev/phone1.txt; grep -q "MOVETEST ok" ev/phone1.txt || bad "phone 1"
@@ -67,10 +68,11 @@ until_ok 200 started old 2 || bad "the old server did not come back"
 [ "$(on new 'systemctl is-active monolith; systemctl is-enabled monolith; ls /var/lib/tailscale/tailscaled.state 2>/dev/null | wc -l' | xargs)" = "inactive disabled 0" ] || bad "the new one is not quiet after the return"
 on old "systemctl list-timers --all --no-pager" | grep monolith-return && bad "the timer of the return is still there"
 until_ok 40 bot status || bad "the bot lost the old server after the return"; ok "a failed move: the old server is back, the bot too, no timer left"
+fi
 
 echo; echo "== second try, for real; the phone goes dark in the middle"
-on new "rm /etc/systemd/system/monolith.service.d/zz-broken.conf; systemctl daemon-reload"
-python3 "$HERE/phone.py" "$NEW" newpass "bash pereezd.sh" oldpass drop | tee ev/phone2.txt; grep -q "MOVETEST ok" ev/phone2.txt || bad "phone 2"
+[ -n "$QUICK" ] || on new "rm /etc/systemd/system/monolith.service.d/zz-broken.conf; systemctl daemon-reload"
+python3 "$HERE/phone.py" "$NEW" newpass "$([ -z "$QUICK" ] && echo "bash pereezd.sh" || echo "$LINE")" oldpass drop | tee ev/phone2.txt; grep -q "MOVETEST ok" ev/phone2.txt || bad "phone 2"
 sleep 5; python3 "$HERE/phone.py" "$NEW" newpass "bash pereezd.sh" oldpass done | tee ev/phone3.txt; grep -q "MOVETEST ok" ev/phone3.txt || bad "phone 3"
 
 echo; echo "== is everything there"
@@ -88,6 +90,7 @@ on old "test -f /opt/monolith/world/level.dat && ls /opt/monolith/mods | wc -l" 
 python3 "$HERE/guest.py" "$OLD" 25565 "$NEW:25565" | tee -a ev/result.txt | grep -q "MOVETEST ok" || bad "the signpost"
 python3 "$HERE/phone.py" "$NEW" newpass "bash pereezd.sh" oldpass again | tee ev/phone4.txt; grep -q "MOVETEST ok" ev/phone4.txt || bad "phone 4"
 
+if [ -z "$QUICK" ]; then
 echo; echo "== the address for new packs, on the machine with the site"
 for u in monolith-api monolith-bot; do printf '[Service]\nExecStart=/bin/sh -c "echo addr=$MC_ADDRESS; sleep infinity"\n' | docker exec -i site tee /etc/systemd/system/$u.service >/dev/null; done; on site "systemctl daemon-reload; systemctl start monolith-api monolith-bot"
 docker cp -q "$HERE/../../adres.sh" site:/root/adres.sh; on site "bash /root/adres.sh; sleep 1; journalctl -u monolith-api -u monolith-bot -o cat --no-pager | grep addr=" | tee ev/site.txt; [ "$(grep -c 'addr=play.monolith-arsenal.com' ev/site.txt)" = 2 ] && ok "the site and the bot hand out the name instead of the number" || bad "site address"
@@ -99,4 +102,20 @@ if [ -d mod ]; then
   if until_ok 420 joined; then joined | tee -a ev/result.txt; on old "journalctl -u monolith-moved -o cat --no-pager | tail -3" | tee -a ev/result.txt; sleep 8; ok "a real game that knocked at the old address plays on the new server"; else tail -60 ev/game.log; bad "the real game did not arrive"; fi
   pkill -f KnotClient || true; kill $P 2>/dev/null || true; wait $P 2>/dev/null || true
 fi
+fi
+
+echo; echo "== farewell to the old server"
+bye(){ python3 "$HERE/bye.py" "$@" 2>&1 | tee "ev/bye-$NR.txt"; }; NR=0; whole(){ on old "test -f /opt/monolith/world/level.dat && test -f /etc/systemd/system/monolith-moved.service && systemctl is-active -q monolith-moved"; }
+for c in new site; do docker cp -q "$HERE/../../ubrat.sh" $c:/root/ubrat.sh; on $c "bash /root/ubrat.sh; echo code \$?" | tee ev/bye-$c.txt; grep -q "это не старый сервер" ev/bye-$c.txt && grep -q "code 1" ev/bye-$c.txt || bad "it did not stop on $c"; done
+[ "$(on new 'systemctl is-active monolith')" = active ] && ok "on the wrong machine the farewell does nothing"
+docker cp -q "$HERE/../../ubrat.sh" old:/root/ubrat.sh; on old "mkdir -p /root/notes /home/somebody; echo keep-me-4242 > /root/notes/n.txt; echo hidden-4242 > /root/.secret-note"
+docker exec -d old python3 -m http.server 8081; sleep 2; NR=1; bye "$OLD" oldpass newpass нет "оставил всё как есть" || bad "bye 1"; grep -q "порт 8081/tcp, программа python3" ev/bye-1.txt || bad "it did not name the program"; whole && ok "a program that is not ours: it is named, and without a yes nothing happens" || bad "deleted beside a stranger's program"
+on old "pkill -f 'http.server 8081'"; NR=2; bye "$OLD" oldpass wrongpass удалить "не вошёл на новый сервер" || bad "bye 2"; whole && ok "a wrong password: nothing deleted" || bad "a wrong password"
+on new "systemctl stop monolith"; NR=3; bye "$OLD" oldpass newpass удалить "игра сейчас не работает" || bad "bye 3"; whole && ok "the new one does not play: nothing deleted" || bad "the new one does not play"; n=$(on new "journalctl -u monolith -o cat --no-pager | grep -c 'Done ('"); on new "systemctl start monolith"; until_ok 200 started new $((n + 1)) || bad "the new one did not start again"
+NR=4; bye "$OLD" oldpass newpass да "Ничего не стёр" || bad "bye 4"; whole && ok "another word than the one asked for: nothing deleted" || bad "another word"
+docker exec -d old python3 -m http.server 8082; sleep 2; NR=5; bye "$OLD" oldpass newpass удалить "ГОТОВО" || bad "bye 5"; for _ in $(seq 1 30); do [ "$(docker inspect -f '{{.State.Running}}' old)" = false ] && break; sleep 2; done
+[ "$(docker inspect -f '{{.State.Running}}' old)" = false ] && ok "the old machine is off" || bad "the old machine still runs"
+for p in /opt/monolith /etc/monolith /opt/monolith-moved /var/lib/tailscale /root/ms /root/notes /home/somebody /etc/systemd/system/monolith.service /etc/systemd/system/monolith-moved.service; do docker cp -q old:$p /tmp/gone 2>/dev/null && bad "still there: $p"; done; ok "nothing of ours is left on it"
+AR=$(on new "ls /root/staryy-server-*.tar.gz | tail -1"); on new "stat -c '%a %U' $AR; mkdir -p /tmp/x; tar -C /tmp/x -xzf $AR; cat /tmp/x/root/notes/n.txt /tmp/x/root/.secret-note /tmp/x/opt/monolith/config/monolith/marker.key; test -s /tmp/x/opt/monolith/world/level.dat && echo world; test -s /tmp/x/etc/monolith/agent.secret && echo agent; rm -rf /tmp/x" | tee ev/archive.txt | xargs; [ "$(xargs < ev/archive.txt)" = "600 root keep-me-4242 hidden-4242 secret-of-the-owner world agent" ] && ok "the last copy is on the new server, whole and closed" || bad "the last copy"
+on new "monolith cmd scoreboard players get mark moved" | grep -q 4242 && until_ok 40 bot status && [ "$(on new 'tailscale ip -4')" = "$TS" ] && ok "the new server plays on, the bot still talks to it" || bad "the new one after the farewell"
 echo "MOVETEST ALL DONE" | tee -a ev/result.txt
