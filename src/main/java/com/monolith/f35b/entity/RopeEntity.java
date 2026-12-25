@@ -34,6 +34,8 @@ public class RopeEntity extends Entity {
     /** Who has clicked on what with the rope in his hand. */
     private static final Map<UUID, Integer> FIRST = new HashMap<>();
     private int lost, over;
+    /** The cable of a recovery truck: it goes back onto its drum and is not an item. */
+    public boolean winch;
 
     public RopeEntity(EntityType<? extends RopeEntity> type, Level level) { super(type, level); noPhysics = true; }
 
@@ -59,6 +61,7 @@ public class RopeEntity extends Entity {
         RopeEntity r = link(l, o, h);
         if (r == null) { say(p, "rope_far"); return; }
         FIRST.remove(p.getUUID());
+        if (h instanceof WreckEntity w) w.hauler = p.getUUID(); if (o instanceof WreckEntity w) w.hauler = p.getUUID();
         if (!p.hasInfiniteMaterials()) s.shrink(1);
         say(p, "rope_on");
     }
@@ -128,7 +131,7 @@ public class RopeEntity extends Entity {
     }
 
     public void let(boolean whole) {
-        if (whole && level() instanceof ServerLevel l) spawnAtLocation(l, new ItemStack(MonolithF35B.ROPE_ITEM));
+        if (whole && !winch && level() instanceof ServerLevel l) spawnAtLocation(l, new ItemStack(MonolithF35B.ROPE_ITEM));
         discard();
     }
 

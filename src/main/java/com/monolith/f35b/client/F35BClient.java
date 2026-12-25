@@ -69,6 +69,7 @@ public class F35BClient implements ClientModInitializer {
         ClientTickEvents.START_CLIENT_TICK.register(F35BClient::tick);
         ClientTickEvents.END_CLIENT_TICK.register(com.monolith.f35b.client.cabin.Gauges::tick);
         ClientTickEvents.END_CLIENT_TICK.register(F35BClient::tickSounds);
+        ClientTickEvents.END_CLIENT_TICK.register(KillCam::tick);
     }
 
     /** Before the world ticks: read the controls. The jet itself flies in its own entity tick. */

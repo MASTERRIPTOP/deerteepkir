@@ -1864,5 +1864,7 @@
   "hud.monolith_f35b.deck_right": "правее на %s м",
   "hud.monolith_f35b.deck_gear": "выпусти шасси",
   "subtitles.monolith_f35b.piston_engine": "Гудит поршневой мотор",
-  "hud.monolith_f35b.net_full": "В трале: %s"
-}
+  "hud.monolith_f35b.net_full": "В трале: %s",
+  "hud.monolith_f35b.winch_on": "Трос зацеплен. Тащи!",
+  "hud.monolith_f35b.winch_off": "Трос отцеплен",
+  "hud.monolith_f35b.winch_none": "Рядом нечего цеплять: подъедь к обломкам или пустой технике" }

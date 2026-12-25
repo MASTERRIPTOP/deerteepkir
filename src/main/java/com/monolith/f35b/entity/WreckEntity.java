@@ -52,6 +52,8 @@ public class WreckEntity extends Entity implements Heavy {
     private String boxed = "";
     private int life = 2400, burn = 700, asleep, hits, pops;
     private boolean falling, boomed;
+    /** Whose it was, uuid and name, and who had it on a cable last. */
+    public String[] left; public java.util.UUID hauler;
 
     public WreckEntity(EntityType<? extends WreckEntity> type, Level level) { super(type, level); noPhysics = true; }
 
@@ -60,7 +62,7 @@ public class WreckEntity extends Entity implements Heavy {
     static net.minecraft.world.entity.Entity source;
     static WreckEntity make(ServerLevel l, String kind, String part, float[] vis, String gone, Body.Shape s, V3 at, Quat q, V3 v, V3 w, float heat) {
         WreckEntity e = new WreckEntity(MonolithF35B.WRECK, l);
-        if (source != null) com.monolith.f35b.suit.Livery.copy(source, e);
+        if (source != null) { com.monolith.f35b.suit.Livery.copy(source, e); if (part.isEmpty()) e.left = com.monolith.f35b.war.Blame.keeper(source); }
         e.entityData.set(KIND, kind); e.entityData.set(PART, part); e.entityData.set(GONE, gone);
         ByteBuffer b = ByteBuffer.allocate(vis.length * 4);
         for (float f : vis) b.putFloat(f);
@@ -144,7 +146,7 @@ public class WreckEntity extends Entity implements Heavy {
         if (body.wet > 0.6) burn = Math.min(burn, 10);
         entityData.set(HEAT, burn <= 0 ? 0f : Math.min(entityData.get(HEAT), burn > 100 ? 1f : burn / 100f));
         if (hull()) cook(l);
-        if (solid.roped()) life = Math.max(life, 600);
+        if (solid.roped()) life = Math.max(life, 6000);                    // once it has been worth a cable it waits for the workshop
         if (--life <= 0) {
             l.sendParticles(Fx.POOF, getX(), getY(), getZ(), hull() ? 40 : 8, shape.boxes()[0][3], 0.4, Math.min(4, shape.boxes()[0][5]), 0.03);
             discard();
@@ -172,6 +174,7 @@ public class WreckEntity extends Entity implements Heavy {
         h.harm(0.4);
         discard();
         l.addFreshEntity(e);
+        com.monolith.f35b.war.Trophies.raised(l, e, left, hauler);
         for (WreckEntity w : l.getEntitiesOfClass(WreckEntity.class, getBoundingBox().inflate(30), w -> !w.hull() && w.kind().equals(kind()))) w.discard();     // its pieces are back in place
         l.playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.ANVIL_USE, SoundSource.NEUTRAL, 1f, 0.8f);
         l.sendParticles(Fx.END_ROD, getX(), getY() + 1.5, getZ(), 40, 2, 1, 2, 0.1);

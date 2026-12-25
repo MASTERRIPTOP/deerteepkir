@@ -528,6 +528,7 @@ public class DroneEntity extends Entity implements MonolithVehicle {
             spawnAtLocation(sl, new ItemStack(MonolithF35B.droneItem(spec)));
             return;
         }
+        com.monolith.f35b.war.Blame.land(this, null, owner, at, hit, -1, false);
         if (spec.blast() == -2) { ShellEntity.charge(sl, this, owner, at, st.dir); return; }
         if (spec.plane()) { wreck(sl); return; }
         if (spec.civil()) { pop(sl); spawnAtLocation(sl, new ItemStack(MonolithF35B.droneItem(spec))); return; }        // broken, but it can be mended
