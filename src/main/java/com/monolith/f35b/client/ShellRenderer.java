@@ -41,7 +41,7 @@ public class ShellRenderer extends EntityRenderer<ShellEntity, ShellRenderer.Str
     }
 
     private static com.monolith.f35b.client.mesh.ObjMesh stores;
-    private static final net.minecraft.resources.Identifier SKIN = com.monolith.f35b.MonolithF35B.id("textures/entity/stores_mesh.png");
+    private static final net.minecraft.resources.Identifier SKIN = com.monolith.f35b.MonolithF35B.id("textures/entity/stores_mesh.skin");
 
     /** Bombs and guided missiles are big enough to be seen as what they are. */
     private static boolean store(Streak s, PoseStack pose, SubmitNodeCollector out) {

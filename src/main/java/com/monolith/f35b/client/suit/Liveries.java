@@ -81,7 +81,7 @@ public final class Liveries {
         if (System.currentTimeMillis() - s.used > 2500) { s.asked = false; return; }                             // somebody has leafed on, or it is out of sight
         try {
             int w, h; int[] px;
-            try (var in = com.monolith.f35b.guard.Guard.read(com.monolith.f35b.guard.Guard.source(base)); NativeImage im = NativeImage.read(in)) {
+            try (var in = com.monolith.f35b.guard.Guard.read(com.monolith.f35b.guard.Guard.source(base)); NativeImage im = com.monolith.f35b.guard.Skins.read(in.readAllBytes())) {
                 int k = 1; while (Math.max(im.getWidth(), im.getHeight()) / k > most) k++;
                 w = im.getWidth() / k; h = im.getHeight() / k; px = new int[w * h];
                 for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) {

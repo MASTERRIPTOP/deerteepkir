@@ -39,7 +39,7 @@ public class GrenadeRenderer extends EntityRenderer<GrenadeEntity, GrenadeRender
         pose.mulPose(new Quaternionf().rotationZ(s.spin));
         pose.scale(1.6f, 1.6f, 1.6f);                                   // a little larger than life, or nobody would see it go
         pose.translate(-p.pivot.x, -p.pivot.y, -p.pivot.z);
-        out.submitCustomGeometry(pose, RenderTypes.entityCutoutNoCull(com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/bulldog_mesh.png"))), (po, buf) -> p.emit(po, buf, light, t[0], t[1], t[2], 1f));
+        out.submitCustomGeometry(pose, RenderTypes.entityCutoutNoCull(com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/bulldog_mesh.skin"))), (po, buf) -> p.emit(po, buf, light, t[0], t[1], t[2], 1f));
         pose.popPose();
     }
 }

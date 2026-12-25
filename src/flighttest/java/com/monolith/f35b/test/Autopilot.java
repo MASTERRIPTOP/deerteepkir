@@ -2941,18 +2941,18 @@ public class Autopilot implements ClientModInitializer {
         });
         each("guard decode", () -> {
             // a real vehicle skin, sealed and opened again, must be the very same picture
-            var ids = get(m -> new java.util.ArrayList<>(m.getResourceManager().listResources("textures/entity", q -> q.getPath().endsWith("_mesh.png")).keySet()));
+            var ids = get(m -> new java.util.ArrayList<>(m.getResourceManager().listResources("textures/entity", q -> q.getPath().endsWith("_mesh.skin")).keySet()));
             check(ids != null && !ids.isEmpty(), "found vehicle skins to try: " + (ids == null ? 0 : ids.size()));
             net.minecraft.resources.Identifier texId = ids.get(0); pick[0] = texId;
             byte[] raw = get(m -> { try { return m.getResourceManager().getResource(texId).get().open().readAllBytes(); } catch (Exception e) { return null; } });
             check(raw != null && raw.length > 500, "read the real skin " + texId + ": " + (raw == null ? "null" : raw.length + " bytes"));
-            int[] wh0 = get(m -> { try (var im = com.mojang.blaze3d.platform.NativeImage.read(new java.io.ByteArrayInputStream(raw))) { return new int[]{im.getWidth(), im.getHeight()}; } catch (Exception e) { return new int[]{-1, -1}; } });
+            int[] wh0 = get(m -> { try (var im = com.monolith.f35b.guard.Skins.read(raw)) { return new int[]{im.getWidth(), im.getHeight()}; } catch (Exception e) { return new int[]{-1, -1}; } });
             byte[] blob = com.monolith.f35b.guard.GuardCrypto.seal(texId.toString(), raw, K[0]);
             check(blob.length != raw.length && com.monolith.f35b.guard.GuardCrypto.sealed(blob), "the skin on disk is now locked, not the plain picture");
             com.monolith.f35b.guard.Guard.giveSessionKey(K[0]);
             byte[] back = com.monolith.f35b.guard.Guard.plain(texId.toString(), blob);
             check(back != null && java.util.Arrays.equals(raw, back), "with the key in hand the skin opens to the same bytes");
-            int[] wh1 = get(m -> { try (var im = com.mojang.blaze3d.platform.NativeImage.read(new java.io.ByteArrayInputStream(back))) { return new int[]{im.getWidth(), im.getHeight()}; } catch (Exception e) { return new int[]{-2, -2}; } });
+            int[] wh1 = get(m -> { try (var im = com.monolith.f35b.guard.Skins.read(back)) { return new int[]{im.getWidth(), im.getHeight()}; } catch (Exception e) { return new int[]{-2, -2}; } });
             check(wh0[0] > 0 && wh1[0] == wh0[0] && wh1[1] == wh0[1], "and it is the same picture, " + wh0[0] + "x" + wh0[1]);
             var objs = get(m -> new java.util.ArrayList<>(m.getResourceManager().listResources("meshes", q -> q.getPath().endsWith(".obj") && !q.getPath().endsWith("_decal.obj")).keySet()));
             pick[1] = objs.get(0);

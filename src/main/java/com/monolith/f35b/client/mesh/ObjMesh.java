@@ -77,7 +77,7 @@ public class ObjMesh {
 
         Part(String name, List<float[]> v, List<float[]> t, List<float[]> n) {
             this.name = name;
-            hot = name.matches(".*(barrel|gun|muzzle|wheel|track|sprocket|exhaust|nozzle|engine|rotor|hub|mast|burner|turbine|prop).*");
+            hot = HOT.matcher(name).matches();
             this.quads = v.size() / 4;
             float[] size = pieces(v);
             Integer[] order = new Integer[quads];
@@ -97,6 +97,14 @@ public class ObjMesh {
                 nrm[i * 3] = n.get(j)[0]; nrm[i * 3 + 1] = n.get(j)[1]; nrm[i * 3 + 2] = n.get(j)[2];
             }
         }
+
+        /** Everything ready, from the packed form. */
+        Part(String name, float[] pos, float[] uv, float[] nrm, float[] piece) {
+            this.name = name; this.pos = pos; this.uv = uv; this.nrm = nrm; this.piece = piece; quads = piece.length; hot = HOT.matcher(name).matches();
+            for (int i = 0; i < pos.length; i += 3) reach = Math.max(reach, pos[i] * pos[i] + pos[i + 1] * pos[i + 1] + pos[i + 2] * pos[i + 2]);
+            reach = (float) Math.sqrt(reach);
+        }
+        private static final java.util.regex.Pattern HOT = java.util.regex.Pattern.compile(".*(barrel|gun|muzzle|wheel|track|sprocket|exhaust|nozzle|engine|rotor|hub|mast|burner|turbine|prop).*");
 
         /** Bolts, handles and lamps are pieces of their own; a hull skin is one large piece. Returns for every quad the diagonal of its piece. */
         private static float[] pieces(List<float[]> v) {
@@ -202,15 +210,50 @@ public class ObjMesh {
         if (com.monolith.f35b.guard.Guard.shut(obj)) mesh.shut = true; else mesh.read(obj, meta);
         return mesh;
     }
+    /** The form the build gives the models (buildSrc, MeshPack): quads in drawing order, every corner once, the rest is differences. */
+    private void unpack(byte[] all) throws java.io.IOException {
+        java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(all, 5, all.length - 5);
+        for (int parts = b.getShort() & 0xFFFF; parts > 0; parts--) {
+            byte[] nm = new byte[b.getShort() & 0xFFFF]; b.get(nm); String name = new String(nm, StandardCharsets.UTF_8);
+            int quads = b.getInt(), n = b.getInt(); float[] lo = new float[3], ext = new float[3];
+            for (int k = 0; k < 3; k++) { lo[k] = b.getFloat(); ext[k] = b.getFloat() / 65535f; }
+            float[] piece = new float[quads]; int at = 0;
+            for (int runs = b.getInt(); runs > 0; runs--) { float d = b.getFloat(); int m = varint(b); java.util.Arrays.fill(piece, at, at + m, d); at += m; }
+            int[][] c = new int[7][n]; int base = b.position();
+            for (int k = 0; k < 5; k++, base += 2 * n) for (int i = 0, was = 0; i < n; i++) { int z = (all[base + i] & 0xFF) << 8 | all[base + n + i] & 0xFF; c[k][i] = was = was + (z >>> 1 ^ -(z & 1)) & 0xFFFF; }
+            for (int k = 5; k < 7; k++, base += n) for (int i = 0, was = 0; i < n; i++) { was += all[base + i]; c[k][i] = (byte) was; }
+            b.position(base);
+            float[] x = new float[n], y = new float[n], z = new float[n];
+            for (int i = 0; i < n; i++) {
+                float u = c[5][i] / 127f, v = c[6][i] / 127f, w = 1 - Math.abs(u) - Math.abs(v);
+                if (w < 0) { float o = (1 - Math.abs(v)) * (u >= 0 ? 1 : -1); v = (1 - Math.abs(u)) * (v >= 0 ? 1 : -1); u = o; }
+                float l = 1 / (float) Math.sqrt(u * u + v * v + w * w); x[i] = u * l; y[i] = v * l; z[i] = w * l;
+            }
+            int corners = quads * 4, top = 0; float[] pos = new float[corners * 3], uv = new float[corners * 2], nrm = new float[corners * 3];
+            for (int i = 0; i < corners; i++) {
+                int j = top - varint(b); if (j == top) top++;
+                pos[i * 3] = lo[0] + c[0][j] * ext[0]; pos[i * 3 + 1] = lo[1] + c[1][j] * ext[1]; pos[i * 3 + 2] = lo[2] + c[2][j] * ext[2];
+                uv[i * 2] = c[3][j] / 65535f; uv[i * 2 + 1] = c[4][j] / 65535f; nrm[i * 3] = x[j]; nrm[i * 3 + 1] = y[j]; nrm[i * 3 + 2] = z[j];
+            }
+            parts().put(name, new Part(name, pos, uv, nrm, piece)); totalQuads += quads;
+        }
+    }
+    private Map<String, Part> parts() { return parts; }
+    private static int varint(java.nio.ByteBuffer b) { int v = 0, s = 0, c; do { c = b.get(); v |= (c & 127) << s; s += 7; } while (c < 0); return v; }
+
     private void read(Identifier obj, Identifier meta) {
         ObjMesh mesh = this;
         List<float[]> V = new ArrayList<>(), VT = new ArrayList<>(), VN = new ArrayList<>();
         Map<String, List<float[]>> gv = new LinkedHashMap<>(), gt = new LinkedHashMap<>(),
                 gn = new LinkedHashMap<>();
         String group = "mesh";
+        byte[] all;
+        try (var in = com.monolith.f35b.guard.Guard.read(obj)) { all = in.readAllBytes(); }
+        catch (Exception e) { System.err.println("[monolith_f35b] failed to read mesh " + obj + ": " + e); return; }
 
-        try (BufferedReader in = new BufferedReader(new InputStreamReader(
-                com.monolith.f35b.guard.Guard.read(obj), StandardCharsets.UTF_8))) {
+        if (all.length > 7 && all[0] == 'M' && all[1] == 'M' && all[2] == 'S' && all[3] == 'H') {
+            try { unpack(all); } catch (Exception e) { System.err.println("[monolith_f35b] failed to unpack mesh " + obj + ": " + e); return; }
+        } else try (BufferedReader in = new BufferedReader(new InputStreamReader(new java.io.ByteArrayInputStream(all), StandardCharsets.UTF_8))) {
             String line;
             while ((line = in.readLine()) != null) {
                 if (line.isEmpty() || line.charAt(0) == '#') continue;

@@ -64,7 +64,7 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
     public TankRenderer(EntityRendererProvider.Context c, Gear g) {
         super(c);
         this.g = g;
-        tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + g.mesh + "_mesh.png"));
+        tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + g.mesh + "_mesh.skin"));
         shadowRadius = 2.6f;
     }
 

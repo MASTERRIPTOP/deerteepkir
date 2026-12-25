@@ -104,7 +104,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
 
     @Override
     public void submit(State s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
-        if (mesh == null) { mesh = ObjMesh.load(MonolithF35B.id("meshes/" + s.spec.id + ".obj"), MonolithF35B.id("meshes/" + s.spec.id + "_parts.json")); tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + s.spec.id + "_mesh.png")); }
+        if (mesh == null) { mesh = ObjMesh.load(MonolithF35B.id("meshes/" + s.spec.id + ".obj"), MonolithF35B.id("meshes/" + s.spec.id + "_parts.json")); tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + s.spec.id + "_mesh.skin")); }
         if (mesh.parts.isEmpty()) return;
         com.monolith.f35b.client.suit.Liveries.begin(s);
         RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = RenderTypes.entityTranslucent(tex);

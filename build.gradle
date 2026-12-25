@@ -53,6 +53,9 @@ processResources {
     filesMatching('fabric.mod.json') {
         expand 'version': project.version
     }
+    // the models leave as numbers instead of text: a fifth of the size, and the game reads one in a moment
+    inputs.property 'meshes', 1
+    doLast { com.monolith.build.MeshPack.all(new File(destinationDir, 'assets/monolith_f35b/meshes')) }
 }
 
 tasks.withType(JavaCompile).configureEach {

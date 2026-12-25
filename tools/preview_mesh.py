@@ -1,12 +1,12 @@
 """Preview with the vanilla entity lighting formula and moving parts posed like the renderer does."""
-import json,math,os,ctypes,sys
+import json,math,os,ctypes,sys,shrink
 import numpy as np
 KEY=os.environ.get("JET","su57")
 from PIL import Image
 H=os.path.dirname(os.path.abspath(__file__)); A=os.path.join(H,"..","src/main/resources/assets/monolith_f35b")
 if not os.path.isdir(A): A="/home/claude/monolith_f35b/src/main/resources/assets/monolith_f35b"
 if not os.path.exists(H+"/librast.so"): os.system("gcc -O3 -ffast-math -shared -fPIC %s/rast.c -o %s/librast.so -lm"%(H,H))
-lib=ctypes.CDLL(H+"/librast.so"); tex=np.ascontiguousarray(np.array(Image.open(A+"/textures/entity/"+KEY+"_mesh.png").convert("RGBA")))
+lib=ctypes.CDLL(H+"/librast.so"); tex=np.ascontiguousarray(np.array(shrink.load(A+"/textures/entity/"+KEY+"_mesh.skin")))
 meta=json.load(open(A+"/meshes/"+KEY+"_parts.json"))["parts"]; V,T,N,F=[],[],[],{}
 for l in open(A+"/meshes/"+KEY+".obj"):
     q=l.split()

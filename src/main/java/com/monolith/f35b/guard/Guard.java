@@ -89,7 +89,7 @@ public final class Guard {
     }
 
     private static boolean sealedId(Identifier id) {
-        if (SEALED_JAR && id.getNamespace().equals("monolith_f35b") && id.getPath().startsWith("textures/entity/") && id.getPath().endsWith("_mesh.png")) return true;
+        if (SEALED_JAR && id.getNamespace().equals("monolith_f35b") && id.getPath().startsWith("textures/entity/") && id.getPath().endsWith("_mesh.skin")) return true;
         Boolean b = IS_SEALED.get(id);
         if (b != null) return b;
         try {
@@ -108,12 +108,11 @@ public final class Guard {
     // ---------------------------------------------------------------- textures
 
     /**
-     * The texture to bind for a vehicle skin. On a plain build this is the file itself, loaded by the game
-     * as always. On a sealed build it is a stand-in id backed by {@link SealedTexture}, which opens the
-     * skin when the key is in hand and shows a locked panel when it is not.
+     * The texture to bind for a vehicle skin: a stand-in id backed by {@link SealedTexture}, which reads the packed picture
+     * (see {@link Skins}), opens it when the key is in hand and shows a locked panel when it is not.
      */
     public static Identifier texture(Identifier src) {
-        if (!sealedId(src)) return src;
+        if (!src.getPath().endsWith(".skin") && !sealedId(src)) return src;
         Identifier dyn = DYN.get(src);
         if (dyn != null) return dyn;
         dyn = MonolithF35B.id("guarded/" + src.getPath().replace('/', '_'));

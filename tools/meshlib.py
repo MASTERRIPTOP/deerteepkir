@@ -116,8 +116,8 @@ def finish(key,painter,glass_alpha=120,kmax=2.4):
         c=painter(g,k,X,Y,Z,ax,Ny,U,V,px)
         img[y-pad:y+h+pad,x-pad:x+w+pad,:3]=np.clip(c,0,255)
         if k=="glass": img[y-pad:y+h+pad,x-pad:x+w+pad,3]=glass_alpha
-    out=os.path.join(A,"textures/entity/%s_mesh.png"%key)
-    import shrink; shrink.save(Image.fromarray(img),out)          # 256 colours: a fraction of the size, the game unpacks it anyway
+    out=os.path.join(A,"textures/entity/%s_mesh.skin"%key)
+    import shrink; shrink.save(Image.fromarray(img),out)
     # ======================================================= write
     os.makedirs(os.path.join(A,"meshes"),exist_ok=True)
     vs,ts,ns,fs=[],[],[],{}

@@ -2,7 +2,7 @@
 """MONOLITH Su-57, smooth mesh, second build. Written in METRES from the real layout:
 length ~20 m, span 14.1 m, 47-48 deg leading edges, fins canted 26 deg.
 s = distance from the nose tip, x = half span, y = height over the wing plane.
-Outputs meshes/su57.obj, meshes/su57_parts.json, textures/entity/su57_mesh.png"""
+Outputs meshes/su57.obj, meshes/su57_parts.json, textures/entity/su57_mesh.skin"""
 import json, math, os
 import numpy as np
 from PIL import Image, ImageDraw, ImageFont
@@ -317,7 +317,7 @@ for i,g in enumerate(GRIDS):
         if k=="burner": c=c*np.where((np.hypot(ax-1.38,Y+.18)*9%1)<.35,.5,1.)[...,None]
     img[y-pad:y+h+pad,x-pad:x+w+pad,:3]=np.clip(c,0,255)
     if k=="glass": img[y-pad:y+h+pad,x-pad:x+w+pad,3]=120
-Image.fromarray(img).save(os.path.join(A,"textures/entity/su57_mesh.png"))
+import shrink; shrink.save(Image.fromarray(img),os.path.join(A,"textures/entity/su57_mesh.skin"))
 
 # ======================================================= write
 os.makedirs(os.path.join(A,"meshes"),exist_ok=True)

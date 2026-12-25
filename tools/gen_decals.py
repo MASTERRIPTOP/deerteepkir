@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """Finds a flat clean spot on both sides of every vehicle (and on top of what flies) and cuts a decal out of the hull itself, so that a flag lies on it like paint.
 Writes meshes/<name>_decal.obj: groups named after the part they stick to, texture coordinates 0..1 over the flag. python3 gen_decals.py [names] [sheet]"""
+import shrink
 import sys,os,glob,re,math
 import numpy as np
 from PIL import Image,ImageDraw
@@ -23,7 +24,7 @@ def load(n):
     return np.array(V,np.float32),np.array(T,np.float32),np.array(N,np.float32),{k:np.array(v) for k,v in G.items()}
 FACE=dict(right=((0,0,-1),(0,1,0),(1,0,0)),left=((0,0,1),(0,1,0),(-1,0,0)),top=((-1,0,0),(0,0,1),(0,1,0)))      # right and up as the onlooker sees them, and towards him; on top the flag is read from the front
 def rects(n,sheet=None):
-    V,T,N,G=load(n); tex=np.array(Image.open(A+"/textures/entity/%s_mesh.png"%n).convert("RGB"),np.float32); names=[g for g in G if "@glass" not in g and not re.match(r"(rotor|prop|disc|hub|trotor|ramp$)",g)]
+    V,T,N,G=load(n); tex=np.array(shrink.load(A+"/textures/entity/%s_mesh.skin"%n).convert("RGB"),np.float32); names=[g for g in G if "@glass" not in g and not re.match(r"(rotor|prop|disc|hub|trotor|ramp$)",g)]
     tri=[];part=[]
     for k,g in enumerate(names):
         q=G[g]; t=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]); tri.append(t); part+= [k]*len(t)
@@ -89,9 +90,9 @@ def kit(n,img):
 def flagimg():
     m=np.array(Image.open(A+"/textures/entity/marks.png").convert("RGBA").crop((13,1,23,8)).resize((280,280),0)); return m
 def shot(n,yaw,pitch=12,W=460,H=300):
-    t=Image.open(A+"/textures/entity/%s_mesh.png"%n).convert("RGBA"); t=t.resize((1024,1024),Image.BOX); a=kit(n,np.array(t)); b=kit(n+"_decal",flagimg()); return sk.pic([a,b],yaw,pitch,W,H,body=False,ss=2)
+    t=shrink.load(A+"/textures/entity/%s_mesh.skin"%n).convert("RGBA"); t=t.resize((1024,1024),Image.BOX); a=kit(n,np.array(t)); b=kit(n+"_decal",flagimg()); return sk.pic([a,b],yaw,pitch,W,H,body=False,ss=2)
 if __name__=="__main__":
-    al=sorted(os.path.basename(f)[:-9] for f in glob.glob(A+"/textures/entity/*_mesh.png")); todo=[a for a in sys.argv[1:] if a in al] or [a for a in al if a not in SKIP]
+    al=sorted(os.path.basename(f)[:-10] for f in glob.glob(A+"/textures/entity/*_mesh.skin")); todo=[a for a in sys.argv[1:] if a in al] or [a for a in al if a not in SKIP]
     for n in todo: rects(n)
     if "sheet" in sys.argv:
         C=[]

@@ -30,7 +30,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class TruckRenderer extends EntityRenderer<TruckEntity, TruckRenderer.TruckRenderState> {
-    private final Identifier tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/himars_mesh.png"));
+    private final Identifier tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/himars_mesh.skin"));
     private ObjMesh mesh;
 
     public TruckRenderer(EntityRendererProvider.Context c) { super(c); shadowRadius = 2.6f; }

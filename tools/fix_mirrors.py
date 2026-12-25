@@ -14,7 +14,7 @@ def faces(path):
         elif p[0]=="f": F.append([[int(x or 0) for x in q.split("/")] for q in p[1:]])
     return np.array(v),np.array(t),F
 for path in sorted(glob.glob(A+"/meshes/*.obj")):
-    k=os.path.basename(path)[:-4]; tex=A+"/textures/entity/%s_mesh.png"%k
+    k=os.path.basename(path)[:-4]; tex=A+"/textures/entity/%s_mesh.skin"%k
     if not os.path.exists(tex): continue
     im=Image.open(tex)
     if im.mode!="P": continue

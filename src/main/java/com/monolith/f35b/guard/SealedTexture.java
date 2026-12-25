@@ -1,6 +1,5 @@
 package com.monolith.f35b.guard;
 
-import com.mojang.blaze3d.platform.NativeImage;
 import com.mojang.blaze3d.textures.GpuSampler;
 import com.mojang.blaze3d.textures.GpuTexture;
 import com.mojang.blaze3d.textures.GpuTextureView;
@@ -11,7 +10,6 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.packs.resources.Resource;
 import net.minecraft.server.packs.resources.ResourceManager;
 
-import java.io.ByteArrayInputStream;
 import java.util.Optional;
 
 /**
@@ -48,7 +46,7 @@ public final class SealedTexture extends ReloadableTexture {
             byte[] raw = r.get().open().readAllBytes();
             byte[] png = Guard.plain(src.toString(), raw);
             if (png == null) return Guard.lockedPanel();
-            return new TextureContents(NativeImage.read(new ByteArrayInputStream(png)), null);
+            return new TextureContents(Skins.read(png), null);
         } catch (Exception e) {
             return TextureContents.createMissing();
         }

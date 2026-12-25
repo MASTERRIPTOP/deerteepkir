@@ -18,7 +18,7 @@ import org.joml.Quaternionf;
 
 /** Flagpole, sandbags, radio, and a cloth that waves. Blue for friends, red for the enemy. */
 public class GarrisonRenderer extends EntityRenderer<GarrisonEntity, GarrisonRenderer.State> {
-    private final Identifier tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/flag_mesh.png"));
+    private final Identifier tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/flag_mesh.skin"));
     private ObjMesh mesh;
 
     public GarrisonRenderer(EntityRendererProvider.Context c) { super(c); shadowRadius = 0.8f; }

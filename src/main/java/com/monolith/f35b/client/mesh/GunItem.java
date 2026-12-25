@@ -54,7 +54,7 @@ public final class GunItem implements SpecialModelRenderer<Integer> {
         float aim = own ? GunClient.aim() : 0, kick = own ? GunClient.kick() : 0, open = own ? GunClient.open() : 0, slide = own ? GunClient.slide() : 1;
         float turn = own ? GunClient.turn() : BulldogItem.cur(drum);
         int coming = own ? GunClient.coming() : -1;
-        var rt = RenderTypes.entityCutoutNoCull(com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + name + "_mesh.png")));
+        var rt = RenderTypes.entityCutoutNoCull(com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + name + "_mesh.skin")));
         ps.pushPose();
         ps.translate(0.5f, 0.5f, 0.5f);                                    // the item box starts in its corner, the mesh in the hand
         if (own) {
