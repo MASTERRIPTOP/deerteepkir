@@ -26,11 +26,36 @@ public class ServerCheck implements ModInitializer {
     private static long size(java.nio.file.Path d, String a, String b) throws java.io.IOException { try { return Files.size(d.resolve(a)); } catch (java.nio.file.InvalidPathException e) { return Files.size(d.resolve(b)); } }
     private static void cmd(MinecraftServer s, String c) { s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), c); }
     private static long at(int day, int h, int m) { return ZonedDateTime.of(2026, 12, day, h, m, 0, 0, ZoneId.of("Europe/Moscow")).toInstant().toEpochMilli(); }
+    /** Two men, a fight and no window anywhere. One of them has his plug pulled in the middle of it. */
+    private void arena(MinecraftServer s) {
+        var l = s.overworld();
+        check(s.getLevel(com.monolith.f35b.war.Arena.WORLD) != null, "the arena is a world of this server"); if (s.getLevel(com.monolith.f35b.war.Arena.WORLD) == null) return;
+        l.getChunk(0, 0); double y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, 0, 0);
+        var anna = Mate.join(l, "Anna", 0.5, y, 0.5, 0); var boris = Mate.join(l, "Boris", 4.5, y, 0.5, 0);
+        var diamond = net.minecraft.world.item.Items.DIAMOND; var emerald = net.minecraft.world.item.Items.EMERALD; var chest = net.minecraft.world.entity.EquipmentSlot.CHEST;
+        anna.getInventory().add(new net.minecraft.world.item.ItemStack(diamond, 7)); anna.setItemSlot(chest, new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE)); boris.getInventory().add(new net.minecraft.world.item.ItemStack(emerald, 3));
+        s.getCommands().performPrefixedCommand(anna.createCommandSourceStack(), "arena"); s.getCommands().performPrefixedCommand(boris.createCommandSourceStack(), "arena");
+        check(com.monolith.f35b.war.Arena.waiting(anna) && com.monolith.f35b.war.Arena.waiting(boris), "two men stand in the line");
+        com.monolith.f35b.war.Arena.testTick(15 * 20 + 2);
+        check(com.monolith.f35b.war.Arena.fighting() && com.monolith.f35b.war.Arena.here(anna.level()) && com.monolith.f35b.war.Arena.here(boris.level()), "and are taken to the arena");
+        com.monolith.f35b.war.Arena.testTick(40);
+        check(anna.getVehicle() instanceof com.monolith.f35b.entity.TankEntity && boris.getVehicle() instanceof com.monolith.f35b.entity.TankEntity, "each in a tank: " + anna.getVehicle() + " / " + boris.getVehicle());
+        check(com.monolith.f35b.war.Arena.kept(anna) && com.monolith.f35b.war.Arena.kept(boris) && anna.getInventory().countItem(diamond) == 0 && anna.getItemBySlot(chest).isEmpty() && boris.getInventory().countItem(emerald) == 0, "what they carried is put away on disk");
+        Mate.leave(boris);                                                                                   // the plug is pulled, nobody is told
+        s.getCommands().performPrefixedCommand(anna.createCommandSourceStack(), "arena leave"); com.monolith.f35b.war.Arena.testTick(5);
+        check(!com.monolith.f35b.war.Arena.fighting() && !com.monolith.f35b.war.Arena.here(anna.level()) && anna.getInventory().countItem(diamond) == 7 && anna.getItemBySlot(chest).is(net.minecraft.world.item.Items.DIAMOND_CHESTPLATE) && !com.monolith.f35b.war.Arena.kept(anna) && !anna.isPassenger(),
+                "she leaves and is home with all she had: diamonds " + anna.getInventory().countItem(diamond) + " in " + anna.level().dimension().identifier());
+        check(com.monolith.f35b.war.Arena.kept(boris), "his things wait for him on disk");
+        var again = Mate.join(l, "Boris", 4.5, y, 0.5, 0); com.monolith.f35b.war.Arena.testTick(45);
+        check(again.getInventory().countItem(emerald) == 3 && !com.monolith.f35b.war.Arena.here(again.level()) && !com.monolith.f35b.war.Arena.kept(again) && !again.isPassenger(),
+                "he comes in again and has them, at home and on foot: emeralds " + again.getInventory().countItem(emerald) + " in " + again.level().dimension().identifier() + " riding " + again.getVehicle());
+        Mate.leave(again); Mate.leave(anna);
+    }
     private void run(MinecraftServer s) throws Exception {
         boolean sealed = ServerCheck.class.getResource("/assets/monolith_f35b/guard/sealed") != null;          // a jar locked as it goes out: the server reads its permit and can let players in
         System.out.println("JETTEST the jar is " + (sealed ? "sealed" : "plain") + ", the server " + (com.monolith.f35b.guard.GuardNet.armed() ? "holds the key" : "holds no key"));
         if (sealed) check(com.monolith.f35b.guard.GuardNet.armed(), "a server with a permit holds the key of a sealed jar");
-        check(s.getLevel(com.monolith.f35b.war.Arena.WORLD) != null, "the arena is a world of this server");
+        arena(s);
         check(s.isDedicatedServer() || s.getClass().getSimpleName().length() > 0, "server " + s.getClass().getName() + ", " + s.getAllLevels().iterator().next().dimension().identifier());
         var dir = FabricLoader.getInstance().getGameDir().resolve("monolith"); System.out.println("JETTEST names of files in " + System.getProperty("sun.jnu.encoding")); for (String f : new String[]{"server.json", "market.json", "kits.json", "donate.json"}) check(Files.size(dir.resolve(f)) > 50, "written: " + f); check(size(dir, "НАСТРОЙКА СЕРВЕРА.txt", "SERVER GUIDE.txt") > 3000, "the guide");
         check(!Rig.open(at(25, 18, 59)) && Rig.open(at(25, 19, 0)) && Rig.open(at(25, 22, 59)) && !Rig.open(at(25, 23, 0)), "hours of war from 19 to 23"); Conf.main.war_from = "22:00"; Conf.main.war_to = "02:00"; Conf.main.war_days = new java.util.ArrayList<>(java.util.List.of(5)); check(Rig.open(at(25, 23, 30)) && Rig.open(at(26, 1, 30)) && !Rig.open(at(26, 23, 30)) && !Rig.open(at(25, 1, 30)), "over midnight, on Fridays only"); long t = Rig.turn(); check(t > System.currentTimeMillis() && Rig.open(t) != Rig.open(t - 60_000), "the next turn is found");

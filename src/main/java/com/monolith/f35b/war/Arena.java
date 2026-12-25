@@ -69,6 +69,23 @@ public final class Arena {
 
     public static boolean here(Level l) { return l != null && l.dimension() == WORLD; }
     private static ServerLevel world() { return War.server == null ? null : War.server.getLevel(WORLD); }
+    /**
+     * The world of the arena comes with the data of the mod, and a server puts it up when it starts. Some do not: they take their worlds from elsewhere
+     * and never look at that data. There it is put up here, from the very same description, so the arena is there whatever the server.
+     */
+    private static void raise(MinecraftServer s) {
+        if (s.getLevel(WORLD) != null) return;
+        try (java.io.InputStream in = Arena.class.getResourceAsStream("/data/monolith_f35b/dimension/arena.json")) {
+            var json = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            var stem = net.minecraft.world.level.dimension.LevelStem.CODEC.parse(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, s.registryAccess()), json).getOrThrow();
+            var a = (com.monolith.f35b.mixin.WorldsMixin) s; var d = s.getWorldData();
+            ServerLevel l = new ServerLevel(s, a.monolith$executor(), a.monolith$storage(), new net.minecraft.world.level.storage.DerivedLevelData(d, d.overworldData()), WORLD, stem, d.isDebugWorld(),
+                    net.minecraft.world.level.biome.BiomeManager.obfuscateSeed(d.worldGenOptions().seed()), List.of(), false, s.overworld().getRandomSequences());
+            a.monolith$levels().put(WORLD, l);
+            net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents.LOAD.invoker().onWorldLoad(s, l);
+            System.out.println("[monolith_f35b] arena: this server had not made its world, it is put up now");
+        } catch (Exception e) { System.err.println("[monolith_f35b] arena: no world for it: " + e); }
+    }
     static int least = LEAST;
 
     static void init() {
@@ -78,6 +95,7 @@ public final class Arena {
         });
         ServerPlayConnectionEvents.JOIN.register((h, out, s) -> { if (Files.exists(file(s, h.player.getUUID()))) BACK.put(h.player, 40); });
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> s.execute(() -> { QUEUE.remove(h.player.getUUID()); Fighter f = IN.remove(h.player.getUUID()); if (f != null) { ride(f); if (bar != null) bar.removePlayer(h.player); } }));         // told from the thread of the line
+        ServerLifecycleEvents.SERVER_STARTED.register(Arena::raise);
         ServerLifecycleEvents.SERVER_STOPPING.register(s -> { for (ServerPlayer p : List.copyOf(s.getPlayerList().getPlayers())) if (IN.containsKey(p.getUUID())) home(p); reset(); });
     }
     private static void reset() { QUEUE.clear(); IN.clear(); on = false; gather = 0; if (bar != null) { bar.removeAllPlayers(); bar = null; } }
@@ -127,7 +145,7 @@ public final class Arena {
     }
 
     private static void start() {
-        ServerLevel l = world(); if (l == null) { QUEUE.clear(); return; }
+        ServerLevel l = world(); if (l == null) { for (UUID id : QUEUE.keySet()) if (man(id) != null) War.note(man(id), "Арены на этом сервере нет: скажи админу", "There is no arena on this server: tell an admin"); QUEUE.clear(); return; }
         build(l); IN.clear(); SCORE[0] = SCORE[1] = 0; List<UUID> men = new ArrayList<>(QUEUE.keySet()); if (men.size() > MOST) men = new ArrayList<>(men.subList(0, MOST)); Collections.shuffle(men); int i = 0;
         for (UUID id : men) {
             ServerPlayer p = man(id); String tank = QUEUE.get(id);
@@ -226,7 +244,8 @@ public final class Arena {
             CompoundTag t = NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap()); var ops = s.registryAccess().createSerializationContext(NbtOps.INSTANCE); List<ItemStack> got = new ArrayList<>(); List<Integer> at = new ArrayList<>();
             for (var x : t.getListOrEmpty("items")) if (x instanceof CompoundTag c) { got.add(ItemStack.CODEC.parse(ops, c.get("i")).getOrThrow()); at.add(c.getIntOr("s", 0)); }
             ServerLevel l = null; for (ServerLevel o : s.getAllLevels()) if (o.dimension().identifier().equals(Identifier.parse(t.getStringOr("dim", "minecraft:overworld")))) l = o; if (l == null) l = s.overworld();
-            p.stopRiding(); p.teleportTo(l, t.getDoubleOr("x", 0), t.getDoubleOr("y", 80), t.getDoubleOr("z", 0), Set.of(), t.getFloatOr("yaw", 0), t.getFloatOr("pitch", 0), true);
+            Entity was = p.getVehicle(); p.stopRiding(); if (was != null && here(was.level())) was.discard();           // a man whose line was cut comes back in the tank he sat in: the game keeps a rider's mount with him
+            p.teleportTo(l, t.getDoubleOr("x", 0), t.getDoubleOr("y", 80), t.getDoubleOr("z", 0), Set.of(), t.getFloatOr("yaw", 0), t.getFloatOr("pitch", 0), true);
             p.setGameMode(GameType.byId(t.getIntOr("mode", 0))); p.getInventory().clearContent(); for (int i = 0; i < got.size(); i++) p.getInventory().setItem(at.get(i), got.get(i));
             p.setHealth(Math.max(1, t.getFloatOr("hp", 20))); p.getFoodData().setFoodLevel(t.getIntOr("food", 20)); p.clearFire(); p.fallDistance = 0; p.inventoryMenu.broadcastChanges();
             s.getPlayerList().saveAll(); Files.delete(f);                                                                                    // only once his own file has it all again
@@ -254,6 +273,8 @@ public final class Arena {
     }
 
     // ------------------------------------------------------------------ for the test
+    /** Time passes for the arena alone: a server that is being tried out does not wait. */
+    public static void testTick(int n) { for (int i = 0; i < n; i++) tick(); }
     public static void testLeast(int n) { least = n; } public static boolean fighting() { return on; } public static int[] testScore() { return SCORE.clone(); }
     public static boolean waiting(ServerPlayer p) { return QUEUE.containsKey(p.getUUID()); } public static boolean kept(ServerPlayer p) { return Files.exists(file(War.server, p.getUUID())); }
     private Arena() { }
