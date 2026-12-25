@@ -31,24 +31,26 @@ public final class MeshPack {
 
     static byte[] pack(String s) throws IOException {
         Floats V = new Floats(), T = new Floats(), N = new Floats();
-        Map<String, Ints> parts = new LinkedHashMap<>();
-        Ints f = null; String group = "mesh";
+        Map<String, Ints> parts = new LinkedHashMap<>(), backs = new HashMap<>();
+        Ints f = null, back = null; String group = "mesh"; int shut = 0;                              // "s 1": from here on the backs of the quads are never seen
         for (int i = 0, e; i < s.length(); i = e + 1) {
             e = s.indexOf('\n', i); if (e < 0) e = s.length();
             if (e - i < 3) continue;
             char c = s.charAt(i), d = s.charAt(i + 1);
             if (c == 'v') numbers(s, i + 2, e, d == ' ' ? V : d == 't' ? T : N, d == 't' ? 2 : 3);
-            else if (c == 'g') { group = s.substring(i + 2, e).trim(); f = null; }
+            else if (c == 'g') { group = s.substring(i + 2, e).trim(); f = null; shut = 0; }
+            else if (c == 's') shut = s.charAt(i + 2) == '1' ? 1 : 0;
             else if (c == 'f') {
                 StringTokenizer t = new StringTokenizer(s.substring(i + 2, e), " /");
                 if (t.countTokens() < 12) continue;                                                    // quads only, as ever
-                if (f == null) f = parts.computeIfAbsent(group, k -> new Ints());
+                if (f == null) { f = parts.computeIfAbsent(group, k -> new Ints()); back = backs.computeIfAbsent(group, k -> new Ints()); }
+                back.add(shut);
                 for (int k = 0; k < 12; k++) f.add(Integer.parseInt(t.nextToken().trim()) - 1);
             }
         }
         ByteArrayOutputStream bytes = new ByteArrayOutputStream(1 << 18); DataOutputStream o = new DataOutputStream(bytes);
-        o.writeBytes("MMSH"); o.writeByte(1); o.writeShort(parts.size());
-        for (var p : parts.entrySet()) write(o, p.getKey(), p.getValue(), V, T, N);
+        o.writeBytes("MMSH"); o.writeByte(2); o.writeShort(parts.size());
+        for (var p : parts.entrySet()) write(o, p.getKey(), p.getValue(), backs.get(p.getKey()), V, T, N);
         o.flush();
         return bytes.toByteArray();
     }
@@ -60,7 +62,7 @@ public final class MeshPack {
         }
     }
 
-    private static void write(DataOutputStream o, String name, Ints f, Floats V, Floats T, Floats N) throws IOException {
+    private static void write(DataOutputStream o, String name, Ints f, Ints back, Floats V, Floats T, Floats N) throws IOException {
         int quads = f.n / 12, corners = quads * 4;
         float[] pos = new float[corners * 3];
         for (int i = 0; i < corners; i++) for (int k = 0; k < 3; k++) pos[i * 3 + k] = V.a[f.a[i * 3] * 3 + k];
@@ -89,6 +91,8 @@ public final class MeshPack {
         int runs = 0; for (int q = 0; q < quads; q++) if (q == 0 || size[order[q]] != size[order[q - 1]]) runs++;
         o.writeInt(runs);
         for (int q = 0; q < quads; ) { int r = q; while (r < quads && size[order[r]] == size[order[q]]) r++; o.writeFloat(size[order[q]]); varint(o, r - q); q = r; }
+        byte[] shut = new byte[(quads + 7) / 8]; for (int q = 0; q < quads; q++) if (back.a[order[q]] == 1) shut[q >> 3] |= (byte) (1 << (q & 7));
+        o.write(shut);
         for (int k = 0; k < 5; k++) { int was = 0; byte[] a = new byte[n], b = new byte[n]; for (int i = 0; i < n; i++) { int d = (short) (c[k][i] - was); was = c[k][i]; d = d << 1 ^ d >> 31; a[i] = (byte) (d >> 8); b[i] = (byte) d; } o.write(a); o.write(b); }
         for (int k = 5; k < 7; k++) { byte[] a = new byte[n]; int was = 0; for (int i = 0; i < n; i++) { a[i] = (byte) (c[k][i] - was); was = c[k][i]; } o.write(a); }
         int top = 0; for (int i = 0; i < corners; i++) { varint(o, top - idx[i]); if (idx[i] == top) top++; }        // 0: a new corner; otherwise how far back it was

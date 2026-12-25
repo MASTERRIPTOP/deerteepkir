@@ -8,7 +8,7 @@ from PIL import Image
 from scipy.sparse import coo_matrix
 from scipy.sparse.csgraph import connected_components
 H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H)
-import json,shrink,thin,letters5
+import json,shrink,thin,letters5,blocky
 RAW=os.environ.get("RAW","/tmp/raw")
 A=os.path.normpath(os.path.join(H,"../src/main/resources/assets/monolith_f35b"))
 DEBUG=os.environ.get("DEBUG"); TOL=float(os.environ.get("TOL",".0045")); WHOLE=set(); FORCE=os.environ.get("FORCE")
@@ -78,6 +78,17 @@ def tablet(text,Q,P,N,lie,bg=None,fg=None):
     if not ok.any(): return None
     x0,x1,y0,y1=P[...,0].min(),P[...,0].max(),P[...,1].min(),P[...,1].max(); a=np.where(ok,(X-x0)/max(1e-6,x1-x0),0); a=a if nrm[ok][:,2].mean()>0 else 1-a; v=np.where(ok,1-(Y-y0)/max(1e-6,y1-y0),0)
     k=b[np.clip((v*H).astype(int),0,H-1),np.clip((a*W).astype(int),0,W-1)]; o=np.full((h,w,4),255,np.uint8); o[...,:3]=np.array((bg or (226,226,218),fg or (24,24,28),(110,112,116)),np.uint8)[k]; return o
+STILL=("body","mesh","hull","inside")
+def backs(P,n,pt,names):
+    """1 for every quad nobody ever sees from behind, because what is behind it is closed on all sides: the game leaves it out when it is turned away. Parts that move are
+    judged by themselves, the hull with everything that stands on it."""
+    g=np.cross(P[:,2]-P[:,0],P[:,3]-P[:,1]); g/=np.maximum(1e-12,np.linalg.norm(g,axis=1,keepdims=True)); d=(g*n).sum(1); g*=np.where(d<0,-1,1)[:,None]; tri=lambda z:np.ascontiguousarray(np.concatenate([z[:,[0,1,2]],z[:,[0,2,3]]]).astype(np.float32))
+    one=np.zeros(len(P),np.uint8); clear=np.array([("@glass" in x) for x in names]); p=blocky.p
+    for i,x in enumerate(names):
+        w=pt==i
+        if clear[i] or not w.any(): continue
+        T=tri(P[~clear[pt] if x in STILL else w]); Q=np.ascontiguousarray(P[w].astype(np.float32)); K=np.ascontiguousarray(g[w].astype(np.float32)); o=np.zeros(len(Q),np.uint8); blocky.L.shut(p(T),len(T),p(Q),p(K),len(Q),48,p(o)); one[w]=o
+    one[np.abs(d)<.3]=0; return one
 def pack(want):
     """Shelves, the tall ones laid down: which are turned, where each one goes, how large the sheet has to be."""
     c=len(want); turn=want[:,1]>want[:,0]; wh=np.where(turn[:,None],want[:,::-1],want); order=np.lexsort((-wh[:,0],-wh[:,1])); Z=32; W=wh.tolist()
@@ -150,19 +161,25 @@ def work(key,out=A,n=None,line=5.,grain=.07,steps=8,src=A,planes=True):
         P,uv,N4,of=thin.work(P,uv,N4,lab,TOL*min(2.5,max(.4,size/5))); lab=lab[of]; m=len(P)
     part=np.zeros(len(F),int)
     for i,(nm,b) in enumerate(G): part[b:]=i
-    o_=np.argsort(part[of],kind="stable"); P,uv,N4,of,lab=P[o_],uv[o_],N4[o_],of[o_],lab[o_]; pt=part[of]
+    fn=(lambda a:a/np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-9))(N4.mean(1)); fn=flat(fn) if planes else fn; one=backs(P,fn,part[of],[a for a,b in G])
+    o_=np.lexsort((one,part[of])); one=one[o_]; P,uv,N4,of,lab=P[o_],uv[o_],N4[o_],of[o_],lab[o_]; pt=part[of]
     # a small sheet: the tall ones lie down
     turn,wh,at,Z=pack(want)
     sheet=np.zeros((Z,Z,4),np.uint8); sheet[...,3]=255; sheet[...,:3]=90
     for i in range(c): t=tiles[i].transpose(1,0,2) if turn[i] else tiles[i]; x,y=at[i]; sheet[y:y+t.shape[0],x:x+t.shape[1]]=t
     e=.05; r=(uv-lo[lab][:,None])/np.maximum(hi-lo,1e-9)[lab][:,None]; r=np.where(turn[lab][:,None,None],r[...,::-1],r); w_=wh[lab][:,None]; nuv=(at[lab][:,None]+e+r*(w_-2*e))/Z
-    if planes: fn=flat((lambda a:a/np.maximum(np.linalg.norm(a,axis=1,keepdims=True),1e-9))(N4.mean(1))); un,ni=np.unique(np.round(fn,3),axis=0,return_inverse=True); ni=np.repeat(ni.reshape(-1,1),4,1)
+    fn=fn[o_]
+    if planes: un,ni=np.unique(np.round(fn,3),axis=0,return_inverse=True); ni=np.repeat(ni.reshape(-1,1),4,1)
     else: un,ni=np.unique(np.round(N4.reshape(-1,3),3),axis=0,return_inverse=True); ni=ni.reshape(-1,4)
     ut,ti=np.unique(np.round(nuv.reshape(-1,2)*Z*64).astype(np.int64),axis=0,return_inverse=True); ti=ti.reshape(m,4); uv_,vi=np.unique(np.round(P.reshape(-1,3)*1e5).astype(np.int64),axis=0,return_inverse=True); vi=vi.reshape(m,4)
     os.makedirs(out+"/meshes",exist_ok=True); os.makedirs(out+"/textures/entity",exist_ok=True); g=dict((a,b) for b,a in G); o=io.StringIO()
     np.savetxt(o,uv_/1e5,"v %.5f %.5f %.5f"); np.savetxt(o,np.stack([ut[:,0]/(Z*64.),1-ut[:,1]/(Z*64.)],1),"vt %.6f %.6f"); np.savetxt(o,un,"vn %.3f %.3f %.3f"); J=np.stack([vi,ti,ni],-1).reshape(m,12)+1
     for i,(nm,b) in enumerate(G):
-        if (pt==i).any(): o.write("g %s\n"%nm); np.savetxt(o,J[pt==i],"f %d/%d/%d %d/%d/%d %d/%d/%d %d/%d/%d")
+        if (pt==i).any():
+            o.write("g %s\n"%nm)
+            for k in(0,1):
+                w=(pt==i)&(one==k)
+                if w.any(): o.write("s %d\n"%k); np.savetxt(o,J[w],"f %d/%d/%d %d/%d/%d %d/%d/%d %d/%d/%d")
     p=out+"/meshes/%s.obj"%key
     if os.path.islink(p): os.remove(p)
     open(p,"w").write(o.getvalue()); p=out+"/textures/entity/%s_mesh.skin"%key
@@ -171,7 +188,7 @@ def work(key,out=A,n=None,line=5.,grain=.07,steps=8,src=A,planes=True):
     if out!=src:
         q=out+"/meshes/%s_parts.json"%key
         if not os.path.lexists(q): os.symlink(src+"/meshes/%s_parts.json"%key,q)
-    print("%-11s %.1f m, %d -> %d faces, %.3g pixels to a block, %d pieces, sheet %d -> %d px, skin %d -> %d KB"%(key,size,len(F),m,n,c,S,Z,os.path.getsize(src+"/textures/entity/%s_mesh.skin"%key)>>10,os.path.getsize(p)>>10),flush=True)
+    print("%-11s %.1f m, %d -> %d faces (%.0f%% shut behind), %.3g pixels to a block, %d pieces, sheet %d -> %d px, skin %d -> %d KB"%(key,size,len(F),m,100*one.mean(),n,c,S,Z,os.path.getsize(src+"/textures/entity/%s_mesh.skin"%key)>>10,os.path.getsize(p)>>10),flush=True)
 if __name__=="__main__":
     a=sys.argv[1:]; out=A
     if a[:1]==["-o"]:

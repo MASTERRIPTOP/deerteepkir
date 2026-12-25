@@ -47,6 +47,8 @@ public class ObjMesh {
         float shade(int quad) { if (built()) return 1; int h = quad / 3 * 0x9E3779B1; h ^= h >>> 15; return tint * (0.72f + 0.56f * ((h & 0xFF) / 255f)); }
     }
     static Look look;
+    /** Set while something is drawn that does not stand in the world. */
+    public static boolean bothSides;
     /** How dark a fire has left what is drawn now. */
     public static float soot() { return look == null ? 1 : look.tint; }
 
@@ -74,6 +76,10 @@ public class ObjMesh {
         private final boolean hot;
         /** Farthest corner from the origin of the model. */
         private float reach;
+        /** For every quad the plane it lies in, a b c d with a x + b y + c z = d; d is minus infinity where the back can be seen as well. Null: nobody has looked. */
+        private float[] plane;
+        /** The box round this part: whoever stands in it may see anything from behind. */
+        private float x0, y0, z0, x1, y1, z1;
 
         Part(String name, List<float[]> v, List<float[]> t, List<float[]> n) {
             this.name = name;
@@ -104,6 +110,30 @@ public class ObjMesh {
             for (int i = 0; i < pos.length; i += 3) reach = Math.max(reach, pos[i] * pos[i] + pos[i + 1] * pos[i + 1] + pos[i + 2] * pos[i + 2]);
             reach = (float) Math.sqrt(reach);
         }
+        /** @param shut one bit a quad: what is behind it is closed on all sides, see tools/pixel.py */
+        void shut(byte[] shut) {
+            x0 = y0 = z0 = 1e9f; x1 = y1 = z1 = -1e9f;
+            for (int i = 0; i < pos.length; i += 3) { x0 = Math.min(x0, pos[i]); x1 = Math.max(x1, pos[i]); y0 = Math.min(y0, pos[i + 1]); y1 = Math.max(y1, pos[i + 1]); z0 = Math.min(z0, pos[i + 2]); z1 = Math.max(z1, pos[i + 2]); }
+            x0 -= 0.4f; y0 -= 0.4f; z0 -= 0.4f; x1 += 0.4f; y1 += 0.4f; z1 += 0.4f;
+            plane = new float[quads * 4];
+            for (int q = 0; q < quads; q++) {
+                plane[q * 4 + 3] = Float.NEGATIVE_INFINITY;
+                if ((shut[q >> 3] >> (q & 7) & 1) == 0) continue;
+                int i = q * 12;
+                float ax = pos[i + 6] - pos[i], ay = pos[i + 7] - pos[i + 1], az = pos[i + 8] - pos[i + 2], bx = pos[i + 9] - pos[i + 3], by = pos[i + 10] - pos[i + 4], bz = pos[i + 11] - pos[i + 5];
+                float a = ay * bz - az * by, b = az * bx - ax * bz, c = ax * by - ay * bx, l = (float) Math.sqrt(a * a + b * b + c * c);
+                if (l < 1e-9f) continue;
+                if (a * nrm[i] + b * nrm[i + 1] + c * nrm[i + 2] < 0) l = -l;
+                a /= l; b /= l; c /= l;
+                float d = Float.POSITIVE_INFINITY;
+                for (int k = 0; k < 12; k += 3) d = Math.min(d, a * pos[i + k] + b * pos[i + k + 1] + c * pos[i + k + 2]);
+                plane[q * 4] = a; plane[q * 4 + 1] = b; plane[q * 4 + 2] = c; plane[q * 4 + 3] = d - 0.002f;
+            }
+        }
+        /** Is this drawn as the player sees it, so that what turns its back on him can be left out? Not in a menu, not under a shader pack with shadows. */
+        private boolean seen(float scale) { return plane != null && !bothSides && scale > 0.97f && scale < 1.03f && !Packs.inUse(); }
+        private boolean within(float x, float y, float z) { return x > x0 && x < x1 && y > y0 && y < y1 && z > z0 && z < z1; }
+
         private static final java.util.regex.Pattern HOT = java.util.regex.Pattern.compile(".*(barrel|gun|muzzle|wheel|track|sprocket|exhaust|nozzle|engine|rotor|hub|mast|burner|turbine|prop).*");
 
         /** Bolts, handles and lamps are pieces of their own; a hull skin is one large piece. Returns for every quad the diagonal of its piece. */
@@ -143,16 +173,57 @@ public class ObjMesh {
             return lo * 4;
         }
 
+        private static int argb(float r, float g, float b, float a) { return byt(a) << 24 | byt(r) << 16 | byt(g) << 8 | byt(b); }
+        private static int byt(float v) { return v <= 0 ? 0 : v >= 1 ? 255 : (int) (v * 255f); }
+
         /** One of many copies (wheels, track links): optional half turn about Y, then a turn about X, then an offset. */
         public void emitAt(PoseStack.Pose pose, VertexConsumer buf, int light, boolean flip, float c, float s, float tx, float ty, float tz) {
-            float k = flip ? -1f : 1f, w = 1f;
-            if (look != null && look.hides(name)) return;
+            float k = flip ? -1f : 1f;
+            if (look != null) { if (!look.hides(name)) slowAt(pose, buf, light, k, c, s, tx, ty, tz); return; }
+            var m = pose.pose(); var q = pose.normal();
+            float a00 = m.m00(), a01 = m.m01(), a02 = m.m02(), a10 = m.m10(), a11 = m.m11(), a12 = m.m12(), a20 = m.m20(), a21 = m.m21(), a22 = m.m22(), scale = a00 * a00 + a01 * a01 + a02 * a02;
+            // the copy's own matrix: first the turn, then where the machine stands
+            float m00 = a00 * k, m01 = a01 * k, m02 = a02 * k, m10 = a10 * c + a20 * s, m11 = a11 * c + a21 * s, m12 = a12 * c + a22 * s, m20 = (a20 * c - a10 * s) * k, m21 = (a21 * c - a11 * s) * k, m22 = (a22 * c - a12 * s) * k,
+                    m30 = a00 * tx + a10 * ty + a20 * tz + m.m30(), m31 = a01 * tx + a11 * ty + a21 * tz + m.m31(), m32 = a02 * tx + a12 * ty + a22 * tz + m.m32();
+            float n00 = q.m00() * k, n01 = q.m01() * k, n02 = q.m02() * k, n10 = q.m10() * c + q.m20() * s, n11 = q.m11() * c + q.m21() * s, n12 = q.m12() * c + q.m22() * s, n20 = (q.m20() * c - q.m10() * s) * k, n21 = (q.m21() * c - q.m11() * s) * k, n22 = (q.m22() * c - q.m12() * s) * k;
+            fill(buf, worth(pose, 0.0016f), light, com.monolith.f35b.client.Optics.heat() ? 0xFFFF00FF : -1, scale, m00, m01, m02, m10, m11, m12, m20, m21, m22, m30, m31, m32, n00, n01, n02, n10, n11, n12, n20, n21, n22);
+        }
+
+        /** Push this part's quads straight into the buffer under the current pose. */
+        public void emit(PoseStack.Pose pose, VertexConsumer buf, int light, float r, float g, float b, float a) {
+            if (look != null) { if (!look.hides(name)) slow(pose, buf, light, r, g, b, a); return; }
+            if (com.monolith.f35b.client.Optics.heat() && a > 0.9f) { g = 0; r = Math.max(r, 0.9f); b = hot ? r : r * 0.62f; }      // engines, barrels and tracks shine, armour glows
+            var m = pose.pose(); var q = pose.normal(); float m00 = m.m00(), m01 = m.m01(), m02 = m.m02();
+            fill(buf, worth(pose, 0.0036f), light, argb(r, g, b, a), m00 * m00 + m01 * m01 + m02 * m02, m00, m01, m02, m.m10(), m.m11(), m.m12(), m.m20(), m.m21(), m.m22(), m.m30(), m.m31(), m.m32(),
+                    q.m00(), q.m01(), q.m02(), q.m10(), q.m11(), q.m12(), q.m20(), q.m21(), q.m22());
+        }
+
+        /** The bulk of all drawing: what turns its back on the player is left out, everything else is written in one go. */
+        private void fill(VertexConsumer buf, int n, int light, int colour, float scale, float m00, float m01, float m02, float m10, float m11, float m12, float m20, float m21, float m22, float m30, float m31, float m32,
+                          float n00, float n01, float n02, float n10, float n11, float n12, float n20, float n21, float n22) {
+            float[] pos = this.pos, uv = this.uv, nrm = this.nrm, pl = plane;
+            // where the player's eye is, as this part sees it
+            float ex = -(m00 * m30 + m01 * m31 + m02 * m32) / scale, ey = -(m10 * m30 + m11 * m31 + m12 * m32) / scale, ez = -(m20 * m30 + m21 * m31 + m22 * m32) / scale;
+            boolean cull = seen(scale) && !within(ex, ey, ez);
+            float len = n00 * n00 + n01 * n01 + n02 * n02, u = len > 0.98f && len < 1.02f || len < 1e-12f ? 1 : (float) (1 / Math.sqrt(len));
+            float lx = 9, ly = 9, lz = 9, X = 0, Y = 1, Z = 0; int over = OverlayTexture.NO_OVERLAY;
+            for (int j = 0, end = n / 4; j < end; j++) {
+                if (cull && pl[j * 4] * ex + pl[j * 4 + 1] * ey + pl[j * 4 + 2] * ez < pl[j * 4 + 3]) continue;
+                for (int i = j * 4, stop = i + 4; i < stop; i++) {
+                    int p = i * 3; float x = pos[p], y = pos[p + 1], z = pos[p + 2], a = nrm[p], b = nrm[p + 1], c = nrm[p + 2];
+                    if (a != lx || b != ly || c != lz) { lx = a; ly = b; lz = c; X = (n00 * a + n10 * b + n20 * c) * u; Y = (n01 * a + n11 * b + n21 * c) * u; Z = (n02 * a + n12 * b + n22 * c) * u; }
+                    buf.addVertex(m00 * x + m10 * y + m20 * z + m30, m01 * x + m11 * y + m21 * z + m31, m02 * x + m12 * y + m22 * z + m32, colour, uv[i * 2], uv[i * 2 + 1], over, light, X, Y, Z);
+                }
+            }
+        }
+
+        /** Burnt or half built, see {@link Look}. */
+        private void slowAt(PoseStack.Pose pose, VertexConsumer buf, int light, float k, float c, float s, float tx, float ty, float tz) {
             boolean warm = com.monolith.f35b.client.Optics.heat();
             for (int i = 0, n = worth(pose, 0.0016f); i < n; i++) {
                 float x = pos[i * 3] * k, y = pos[i * 3 + 1], z = pos[i * 3 + 2] * k;
-                if (i % 4 == 0 && look != null && look.built() && look.edge < 1e6f) { var m = pose.pose(); if (m.m01() * (x + tx) + m.m11() * (y * c - z * s + ty) + m.m21() * (y * s + z * c + tz) + m.m31() > look.edge) { i += 3; continue; } }
-                float a = nrm[i * 3] * k, b = nrm[i * 3 + 1], d = nrm[i * 3 + 2] * k;
-                if (look != null) w = look.shade(i / 4);
+                if (i % 4 == 0 && look.built() && look.edge < 1e6f) { var m = pose.pose(); if (m.m01() * (x + tx) + m.m11() * (y * c - z * s + ty) + m.m21() * (y * s + z * c + tz) + m.m31() > look.edge) { i += 3; continue; } }
+                float a = nrm[i * 3] * k, b = nrm[i * 3 + 1], d = nrm[i * 3 + 2] * k, w = look.shade(i / 4);
                 buf.addVertex(pose, x + tx, y * c - z * s + ty, y * s + z * c + tz)
                    .setColor(w, warm ? 0 : w, w, 1f)
                    .setUv(uv[i * 2], uv[i * 2 + 1])
@@ -161,15 +232,11 @@ public class ObjMesh {
                    .setNormal(pose, a, b * c - d * s, b * s + d * c);
             }
         }
-
-        /** Push this part's quads straight into the buffer under the current pose. */
-        public void emit(PoseStack.Pose pose, VertexConsumer buf, int light, float r, float g, float b, float a) {
+        private void slow(PoseStack.Pose pose, VertexConsumer buf, int light, float r, float g, float b, float a) {
             int n = worth(pose, 0.0036f);
-            float w = 1f;
-            if (look != null && look.hides(name)) return;
-            boolean building = look != null && look.built() && look.edge < 1e6f;
-            if (com.monolith.f35b.client.Optics.heat() && a > 0.9f) { g = 0; r = Math.max(r, 0.9f); b = hot ? r : r * 0.62f; }      // engines, barrels and tracks shine, armour glows
-            float r0 = r, g0 = g, b0 = b;
+            boolean building = look.built() && look.edge < 1e6f;
+            if (com.monolith.f35b.client.Optics.heat() && a > 0.9f) { g = 0; r = Math.max(r, 0.9f); b = hot ? r : r * 0.62f; }
+            float r0 = r, g0 = g, b0 = b, w = 1f;
             int light0 = light;
             for (int i = 0; i < n; i++) {
                 if (building && i % 4 == 0) {
@@ -178,7 +245,7 @@ public class ObjMesh {
                     boolean seam = d < 0.035f;                                            // the seam that was welded a moment ago
                     light = seam ? 0xF000F0 : light0; r = seam ? 1 : r0; g = seam ? 0.62f : g0; b = seam ? 0.22f : b0;
                 }
-                if (look != null) w = look.shade(i / 4);
+                if (i % 4 == 0) w = look.shade(i / 4);
                 buf.addVertex(pose, pos[i * 3], pos[i * 3 + 1], pos[i * 3 + 2])
                    .setColor(r * w, g * w, b * w, a)
                    .setUv(uv[i * 2], uv[i * 2 + 1])
@@ -219,6 +286,7 @@ public class ObjMesh {
             for (int k = 0; k < 3; k++) { lo[k] = b.getFloat(); ext[k] = b.getFloat() / 65535f; }
             float[] piece = new float[quads]; int at = 0;
             for (int runs = b.getInt(); runs > 0; runs--) { float d = b.getFloat(); int m = varint(b); java.util.Arrays.fill(piece, at, at + m, d); at += m; }
+            byte[] shut = null; if (all[4] >= 2) { shut = new byte[(quads + 7) / 8]; b.get(shut); }
             int[][] c = new int[7][n]; int base = b.position();
             for (int k = 0; k < 5; k++, base += 2 * n) for (int i = 0, was = 0; i < n; i++) { int z = (all[base + i] & 0xFF) << 8 | all[base + n + i] & 0xFF; c[k][i] = was = was + (z >>> 1 ^ -(z & 1)) & 0xFFFF; }
             for (int k = 5; k < 7; k++, base += n) for (int i = 0, was = 0; i < n; i++) { was += all[base + i]; c[k][i] = (byte) was; }
@@ -235,7 +303,7 @@ public class ObjMesh {
                 pos[i * 3] = lo[0] + c[0][j] * ext[0]; pos[i * 3 + 1] = lo[1] + c[1][j] * ext[1]; pos[i * 3 + 2] = lo[2] + c[2][j] * ext[2];
                 uv[i * 2] = c[3][j] / 65535f; uv[i * 2 + 1] = c[4][j] / 65535f; nrm[i * 3] = x[j]; nrm[i * 3 + 1] = y[j]; nrm[i * 3 + 2] = z[j];
             }
-            parts().put(name, new Part(name, pos, uv, nrm, piece)); totalQuads += quads;
+            Part made = new Part(name, pos, uv, nrm, piece); if (shut != null) made.shut(shut); parts().put(name, made); totalQuads += quads;
         }
     }
     private Map<String, Part> parts() { return parts; }

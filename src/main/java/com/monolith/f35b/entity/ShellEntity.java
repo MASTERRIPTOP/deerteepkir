@@ -379,6 +379,7 @@ public class ShellEntity extends Entity {
         }
         if (kind() == TORPEDO) { v = swim(sl, from, v); to = from.add(v); }
         if (skims(kind())) {
+            if (spot == null) spot = from.add(v.lengthSqr() < 1e-6 ? new Vec3(0, 0, 600) : v.normalize().scale(600));                 // jammed: it goes on the way it was going
             // Outruns the loaded country: waits at its edge until the target area is there, then skips the part where nothing ticks.
             if (tickCount % 40 == 2) Strikes.ticket(sl, spot.x, spot.z);
             if (tickCount > 4 && !sl.isPositionEntityTicking(net.minecraft.core.BlockPos.containing(from.add(v.scale(2))))) {

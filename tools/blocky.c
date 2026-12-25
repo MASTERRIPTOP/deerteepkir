@@ -134,3 +134,20 @@ void seen(const float *occ, int nt, const float *q, int nq, const float *eye, in
     }
     free(T); free(C); free(I); free(N);
 }
+/* which quads are never seen from behind: the room behind them is shut on all sides. occ: triangles in the way; n: the way every quad looks (3 a quad) */
+void shut(const float *occ, int nt, const float *q, const float *n, int nq, int rays, uint8_t *out) {
+    T = malloc(nt * 36 + 36); C = malloc(nt * 12 + 12); I = malloc(nt * 4 + 4); N = malloc((nt * 2 + 2) * sizeof(Node)); nn = 1; memcpy(T, occ, nt * 36);
+    for (int t = 0; t < nt; t++) { I[t] = t; for (int k = 0; k < 3; k++) C[t * 3 + k] = (T[t * 9 + k] + T[t * 9 + 3 + k] + T[t * 9 + 6 + k]) / 3; }
+    build(0, 0, nt);
+    static const float S5[5][2] = {{.5f, .5f}, {.1f, .1f}, {.9f, .9f}, {.1f, .9f}, {.9f, .1f}};
+    for (int i = 0; i < nq; i++) {
+        const float *a = q + i * 12, *b = a + 3, *c = a + 6, *d = a + 9; float g[3] = {-n[i * 3], -n[i * 3 + 1], -n[i * 3 + 2]}, L; out[i] = 1;
+        float t1[3], t2[3]; if (fabsf(g[0]) < .8f) { t1[0] = 0; t1[1] = g[2]; t1[2] = -g[1]; } else { t1[0] = -g[2]; t1[1] = 0; t1[2] = g[0]; } L = 1 / sqrtf(t1[0] * t1[0] + t1[1] * t1[1] + t1[2] * t1[2] + 1e-20f); for (int k = 0; k < 3; k++) t1[k] *= L;
+        t2[0] = g[1] * t1[2] - g[2] * t1[1]; t2[1] = g[2] * t1[0] - g[0] * t1[2]; t2[2] = g[0] * t1[1] - g[1] * t1[0];
+        for (int s = 0; s < 5 && out[i]; s++) {
+            float x = S5[s][0], y = S5[s][1], O[3]; for (int k = 0; k < 3; k++) O[k] = (a[k] * (1 - x) + b[k] * x) * (1 - y) + (d[k] * (1 - x) + c[k] * x) * y + g[k] * .0008f; float ph = rnd(i * 9 + s);
+            for (int r = 0; r < rays && out[i]; r++) { float z = (r + .5f) / rays * .985f + .012f, f = 6.2831853f * (r * .61803399f + ph), w = sqrtf(1 - z * z), cx = cosf(f) * w, cy = sinf(f) * w, D[3]; for (int k = 0; k < 3; k++) D[k] = t1[k] * cx + t2[k] * cy + g[k] * z; if (shot(O, D, 1e4f) >= 1e4f) out[i] = 0; }
+        }
+    }
+    free(T); free(C); free(I); free(N);
+}

@@ -420,7 +420,7 @@ public final class ModNetwork {
     public record TruckOrder(int id, int rounds, int[] xz) implements CustomPacketPayload {
         public static final Type<TruckOrder> TYPE = new Type<>(MonolithF35B.id("truck_order"));
         public static final StreamCodec<RegistryFriendlyByteBuf, TruckOrder> CODEC = StreamCodec.of(
-                (b, p) -> { b.writeVarInt(p.id); b.writeInt(p.rounds); b.writeVarIntArray(p.xz); }, b -> new TruckOrder(b.readVarInt(), b.readInt(), b.readVarIntArray(24)));
+                (b, p) -> { b.writeVarInt(p.id); b.writeInt(p.rounds); b.writeVarIntArray(p.xz); }, b -> new TruckOrder(b.readVarInt(), b.readInt(), b.readVarIntArray(80)));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
