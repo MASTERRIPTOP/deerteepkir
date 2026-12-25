@@ -46,7 +46,14 @@ public final class Os {
     public static final int FREE = 6;
     public static int accent() { int a = Math.floorMod(set.accent, ACCENTS.length); return ACCENTS[a >= FREE && !Lands.accents ? 0 : a]; }
 
-    public static final class Msg { public long id, time; public String ch = "", who = "", by = "", text = "", pic = "", to = "", toname = ""; public boolean sos; }
+    public static final class Msg { public long id, time; public String ch = "", who = "", by = "", text = "", pic = "", to = "", toname = "", lang = "", tr = ""; public boolean sos, raw; public long came = System.currentTimeMillis();
+        /** Written in a language that is not mine. */
+        public boolean foreign() { return !lang.isEmpty() && !own && !lang.equals(russian ? "ru" : "en"); }
+        /** What stands in the bubble. */
+        public String shown() { return text.startsWith("@p:") ? Phrases.say(text) : foreign() && !tr.isEmpty() && !raw ? tr : text; }
+    }
+    /** The player wants every word as it was written. */
+    public static boolean own; private static final List<Msg> WAIT = new ArrayList<>();
     public static final Map<String, List<Msg>> CHAT = new LinkedHashMap<>();
     public static final Map<String, Integer> FRESH = new LinkedHashMap<>();
     public static List<CompoundTag> men = List.of(), marks = List.of(), fleet = List.of(), cams = List.of(), guns = List.of(), doors = List.of(), news = List.of(), ads = List.of();
@@ -125,11 +132,12 @@ public final class Os {
         switch (op) {
             case "part" -> Store.part(t);
             case "stations" -> { Cast.offset = t.getLongOr("now", System.currentTimeMillis()) - System.currentTimeMillis(); stations = Media.read(t); }
-            case "hello" -> { hello = true; freq = t.getStringOr("freq", ""); hidden = t.getBooleanOr("hide", false); boss = t.getBooleanOr("boss", false); CHAT.clear(); for (CompoundTag m : list(t, "chat")) add(m); }
+            case "hello" -> { hello = true; freq = t.getStringOr("freq", ""); hidden = t.getBooleanOr("hide", false); boss = t.getBooleanOr("boss", false); own = t.getBooleanOr("own", false); CHAT.clear(); for (CompoundTag m : list(t, "chat")) add(m); }
             case "msg" -> {
                 Msg m = add(t); if (m.who.equals(me())) return;
-                if (!(OsScreen.watching("chat") && AppsNet.Chat.open.equals(m.ch))) { FRESH.merge(m.ch, 1, Integer::sum); card((m.ch.startsWith("d:") ? "✉ " : m.ch.equals("all") ? "" : m.ch.startsWith("c:") ? (Lands.ALL.containsKey(m.ch.substring(2)) ? Lands.ALL.get(m.ch.substring(2)).tag() + " · " : "") : m.ch.substring(2) + " · ") + m.by, m.text.isEmpty() ? L("[фото]", "[photo]") : m.text, m.sos ? 0xFFE8605A : accent()); }
+                if (!(OsScreen.watching("chat") && AppsNet.Chat.open.equals(m.ch))) { FRESH.merge(m.ch, 1, Integer::sum); if (m.foreign() && m.tr.isEmpty()) WAIT.add(m); else tell(m); }
             }
+            case "tr" -> { List<Msg> l = CHAT.getOrDefault(t.getStringOr("ch", ""), List.of()); for (Msg m : l) if (m.id == t.getLongOr("id", 0)) { m.tr = t.getStringOr("tr", ""); if (WAIT.remove(m)) tell(m); } }
             case "live" -> { live = t; men = list(t, "men"); marks = list(t, "marks"); fleet = list(t, "fleet"); cams = list(t, "cams"); doors = list(t, "doors"); }
             case "guns" -> guns = list(t, "list");
             case "shot" -> { Shot s = new Shot(t.getStringOr("type", ""), t.getIntOr("x", 0), t.getIntOr("z", 0), t.getStringOr("d", ""), System.currentTimeMillis() + (long) (t.getFloatOr("s", 5) * 1000)); SHOTS.add(s); card(L("ПУСК", "AWAY"), vehicle(s.type) + " → " + s.x + " / " + s.z, 0xFFE8605A); }
@@ -144,8 +152,12 @@ public final class Os {
             default -> Lands.hear(op, t);
         }
     }
+    /** A card for a message, in the language of whoever reads it. */
+    private static void tell(Msg m) { card((m.ch.startsWith("d:") ? "✉ " : m.ch.equals("all") ? "" : m.ch.startsWith("c:") ? (Lands.ALL.containsKey(m.ch.substring(2)) ? Lands.ALL.get(m.ch.substring(2)).tag() + " · " : "") : m.ch.substring(2) + " · ") + m.by, m.text.isEmpty() ? L("[фото]", "[photo]") : m.shown(), m.sos ? 0xFFE8605A : accent()); }
+    /** A field of the news in the language of the reader. */
+    static String T(CompoundTag c, String k) { String t = c.getStringOr(k + "_t", ""); return !t.isEmpty() && !own && !c.getStringOr("lang", "").equals(russian ? "ru" : "en") ? t : c.getStringOr(k, ""); }
     private static Msg add(CompoundTag t) {
-        Msg m = new Msg(); m.id = t.getLongOr("id", 0); m.time = t.getLongOr("time", 0); m.ch = t.getStringOr("ch", "all"); m.who = t.getStringOr("who", ""); m.by = t.getStringOr("by", "?"); m.text = t.getStringOr("text", ""); m.pic = t.getStringOr("pic", ""); m.to = t.getStringOr("to", ""); m.toname = t.getStringOr("toname", ""); m.sos = t.getBooleanOr("sos", false);
+        Msg m = new Msg(); m.id = t.getLongOr("id", 0); m.time = t.getLongOr("time", 0); m.ch = t.getStringOr("ch", "all"); m.who = t.getStringOr("who", ""); m.by = t.getStringOr("by", "?"); m.text = t.getStringOr("text", ""); m.pic = t.getStringOr("pic", ""); m.to = t.getStringOr("to", ""); m.toname = t.getStringOr("toname", ""); m.sos = t.getBooleanOr("sos", false); m.lang = t.getStringOr("lang", ""); m.tr = t.getStringOr("tr", "");
         List<Msg> l = CHAT.computeIfAbsent(m.ch, k -> new ArrayList<>()); l.add(m); while (l.size() > 120) l.remove(0);
         return m;
     }
@@ -168,7 +180,7 @@ public final class Os {
     public static void sound(SoundEvent e, float v) { if (set.sounds) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(e, 1f, v)); }
     private static Object level;
     private static void tick(Minecraft mc) {
-        if (mc.level == null || mc.player == null) { if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); CHAT.clear(); FRESH.clear(); SHOTS.clear(); Lands.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
+        if (mc.level == null || mc.player == null) { if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); CHAT.clear(); FRESH.clear(); SHOTS.clear(); WAIT.clear(); Lands.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
         tick++;
         Atlas.tick(tick);
         if (level != mc.level) { level = mc.level; russian = RU.contains(mc.getLanguageManager().getSelected()); }
@@ -177,6 +189,7 @@ public final class Os {
         if (pocket && tick % 60 == 0 && !(mc.screen instanceof OsScreen)) send("poll");
         while (com.monolith.f35b.client.KeyBinds.PDA.consumeClick()) if (carried()) OsScreen.open(true); else mc.player.displayClientMessage(Component.literal(L("Нужен КПК в инвентаре", "You need a pocket computer")), true);
         if (route != null && Math.hypot(route[0] + 0.5 - mc.player.getX(), route[2] + 0.5 - mc.player.getZ()) < 4) { note(L("Вы на месте: ", "You have arrived: ") + routeName); route = null; }
+        if (!WAIT.isEmpty() && tick % 10 == 0) for (Msg m : List.copyOf(WAIT)) if (System.currentTimeMillis() - m.came > 3500) { WAIT.remove(m); tell(m); }
         if (tick % 200 == 0) save();
         Store.tick(); Pics.tick(); Reel.tick(); Cast.tick(mc); AppsMedia.tick(); Gallery.beat();
     }

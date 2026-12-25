@@ -71,7 +71,7 @@ public final class AppsNet {
     // ================================================================== chat
     public static final class Chat extends App {
         public static String open = "all"; static String with = "", withName = "";
-        private final Field text = new Field(L("Сообщение…", "Message…"), 240), freq = new Field("145.5", 7); private boolean picking, tuning; private long sos; private List<Path> photos = List.of();
+        private final Field text = new Field(L("Сообщение…", "Message…"), 240), freq = new Field("145.5", 7); private boolean picking, tuning, saying; private long sos; private List<Path> photos = List.of();
         public Chat() { wide = 330; high = 210; }
         static void write(String uuid, String name) { with = uuid; withName = name; String me = Minecraft.getInstance().player.getStringUUID(); open = UUID.fromString(me).compareTo(UUID.fromString(uuid)) < 0 ? "d:" + me + ":" + uuid : "d:" + uuid + ":" + me; }
         @Override
@@ -98,18 +98,22 @@ public final class AppsNet {
             if (open.startsWith("c:") && !open.equals("c:" + Lands.me)) open = "all";
             if (open.startsWith("f:")) { if (Os.freq.isEmpty()) open = "all"; else open = "f:" + Os.freq; }
             List<Os.Msg> l = Os.CHAT.getOrDefault(open, List.of()); int all = 4; for (Os.Msg m : l) all += high(u, m, mw); int area = H - 22; o = u.roll(open + "!", X + side, Y, u.w - side, area, all); int y = Y + 3 - o + Math.max(0, area - all);
-            if (l.isEmpty()) u.mid(L("Здесь пока тихо", "Quiet here so far"), mx, Y + area / 2, mw, DIM);
+            long now = System.currentTimeMillis(); if (l.isEmpty()) u.mid(L("Здесь пока тихо", "Quiet here so far"), mx, Y + area / 2, mw, DIM);
             for (Os.Msg m : l) {
                 int hh = high(u, m, mw); if (y + hh > Y && y < Y + area) {
-                    boolean mine = m.who.equals(me); int room = mw * 4 / 5, tw = Math.min(room, Math.max(u.font.width(m.by) + u.font.width(ago(m.time)) + 16, Math.max(m.pic.isEmpty() ? 0 : 112, u.lines(m.text, room - 8) > 1 ? room : u.font.width(m.text) + 8))), x = mine ? mx + mw - tw : mx;
+                    boolean mine = m.who.equals(me); int room = mw * 4 / 5, tw = Math.min(room, Math.max(Math.max(u.font.width(m.by) + u.font.width(ago(m.time)) + 16, m.foreign() ? 118 : 0), Math.max(m.pic.isEmpty() ? 0 : 112, u.lines(m.shown(), room - 8) > 1 ? room : u.font.width(m.shown()) + 8))), x = mine ? mx + mw - tw : mx;
                     u.soft(x, y, tw, hh - 3, m.sos ? 0xFF6A2622 : mine ? mix(0xFF1C2A28, Os.accent(), 0.22f) : CARD); u.text(m.by, x + 4, y + 3, mine ? Os.accent() : MARK[Math.floorMod(m.by.hashCode(), 8)], tw - 40); String t = ago(m.time); u.end(t, x + tw - 4, y + 3, 0xFF73837D); int ty = y + 13;
                     if (!m.pic.isEmpty()) { Pics.Pic p = Pics.sent(m.pic); u.box(x + 4, ty, 104, 60, 0xFF0A0F10); if (p != null && p.id != null) u.fit(p.id, p.w, p.h, x + 4, ty, 104, 60); else u.mid(L("загрузка…", "loading…"), x + 4, ty + 26, 104, DIM); if (p != null && p.id != null && u.tapped(x + 4, ty, 104, 60)) AppsMedia.Look.open(p); ty += 62; }
-                    if (!m.text.isEmpty()) u.wrap(m.text, x + 4, ty, tw - 8, INK); if (Os.boss && u.right && u.tapped(x, y, tw, hh - 3)) Os.send("wipe", "id", m.id);
+                    if (!m.text.isEmpty()) ty += u.wrap(m.shown(), x + 4, ty, tw - 8, INK); if (m.foreign()) { String q = !m.tr.isEmpty() ? m.raw ? L("показать перевод", "show the translation") : m.lang.equals("ru") ? L("перевод с русского", "translated from Russian") : L("перевод с английского", "translated from English") : now - m.came < 8000 ? L("перевожу…", "translating…") : ""; u.text(q, x + 4, ty, 0xFF6F9C8C, tw - 8); u.spot("tr:" + m.by, x, y, tw, hh - 3); if (!m.tr.isEmpty() && !u.right && u.tapped(x, y, tw, hh - 3)) m.raw = !m.raw; } if (Os.boss && u.right && u.tapped(x, y, tw, hh - 3)) Os.send("wipe", "id", m.id);
                 }
                 y += hh;
             }
-            u.rolled(); int fy = Y + H - 18; boolean go = u.field(text, mx, fy, mw - 102, 16); boolean sure = System.currentTimeMillis() - sos < 3000;
-            if (u.button(L("Фото", "Photo"), mx + mw - 100, fy, 34, 16, true, picking)) { picking = !picking; photos = AppsMedia.files(com.monolith.f35b.os.Media.PICTURE, true); } if (u.button(sure ? L("Да?", "Sure?") : "SOS", mx + mw - 64, fy, 32, 16, true, sure)) { if (sure) { Os.send("sos"); sos = 0; } else sos = System.currentTimeMillis(); } if (u.button("►", mx + mw - 30, fy, 30, 16) || go) { if (!text.get().isBlank()) { send(text.get(), null); text.set(""); } if (go) u.focus = text; }
+            u.rolled(); int fy = Y + H - 18; boolean go = u.field(text, mx, fy, mw - 144, 16); if (u.button(L("Фразы", "Phrases"), mx + mw - 142, fy, 40, 16, true, saying)) { saying = !saying; picking = false; } boolean sure = System.currentTimeMillis() - sos < 3000;
+            if (u.button(L("Фото", "Photo"), mx + mw - 100, fy, 34, 16, true, picking)) { picking = !picking; saying = false; photos = AppsMedia.files(com.monolith.f35b.os.Media.PICTURE, true); } if (u.button(sure ? L("Да?", "Sure?") : "SOS", mx + mw - 64, fy, 32, 16, true, sure)) { if (sure) { Os.send("sos"); sos = 0; } else sos = System.currentTimeMillis(); } if (u.button("►", mx + mw - 30, fy, 30, 16) || go) { if (!text.get().isBlank()) { send(text.get(), null); text.set(""); } if (go) u.focus = text; }
+            if (saying) {
+                u.soft(mx, Y + 4, mw, area - 8, 0xFF101617); u.frame(mx, Y + 4, mw, area - 8, 0xFF33464A); u.text(L("Каждый прочтёт на своём языке", "Everybody reads it in his own language"), mx + 5, Y + 8, DIM, mw - 10); int cols = mw > 250 ? 3 : 2, cw = (mw - 8) / cols; o = u.roll("phrases", mx + 2, Y + 20, mw - 4, area - 26, (Phrases.ALL.length + cols - 1) / cols * 17);
+                for (int i = 0; i < Phrases.ALL.length; i++) if (u.button(Phrases.of(i), mx + 4 + i % cols * cw, Y + 20 + i / cols * 17 - o, cw - 3, 15)) { send(Phrases.code(i), null); saying = false; } u.rolled();
+            }
             if (picking) {
                 u.soft(mx, Y + 4, mw, area - 8, 0xFF101617); u.frame(mx, Y + 4, mw, area - 8, 0xFF33464A); u.text(photos.isEmpty() ? L("Фото нет. Сними что-нибудь камерой.", "No photos. Take some with the camera.") : L("Какое фото отправить?", "Which photo to send?"), mx + 5, Y + 8, INK, mw - 10); int cols = Math.max(1, (mw - 6) / 62); o = u.roll("pics", mx + 2, Y + 20, mw - 4, area - 26, (photos.size() + cols - 1) / cols * 38);
                 for (int i = 0; i < photos.size(); i++) { int px = mx + 4 + i % cols * 62, py = Y + 20 + i / cols * 38 - o; if (py < Y - 20 || py > Y + area) continue; Pics.Pic p = Pics.file(photos.get(i), 160); u.box(px, py, 60, 36, 0xFF0A0F10); if (p.id != null) u.cover(p.id, p.w, p.h, px, py, 60, 36); if (u.tapped(px, py, 60, 36)) { Path f = photos.get(i); picking = false; String to = open, id = with; Store.WORK.execute(() -> { try { byte[] b = Pics.letter(Files.readAllBytes(f), com.monolith.f35b.os.OsServer.PICTURE); Minecraft.getInstance().execute(() -> { send("", b); }); } catch (java.io.IOException | RuntimeException | LinkageError e) { Minecraft.getInstance().execute(() -> Os.note(L("Фото не отправилось", "The photo was not sent"))); } }); } }
@@ -119,7 +123,7 @@ public final class AppsNet {
         public static void send(String s, byte[] pic) {
             CompoundTag t = new CompoundTag(); t.putString("ch", open.equals("all") ? "all" : open.startsWith("f:") ? "f" : open.startsWith("c:") ? "c" : "d"); if (open.startsWith("d:")) { String me = Minecraft.getInstance().player.getStringUUID(); String[] w = open.split(":"); t.putString("to", w[1].equals(me) ? w[2] : w[1]); } t.putString("text", s); if (pic != null) t.putByteArray("pic", pic); Os.send("say", t);
         }
-        private static int high(Ui u, Os.Msg m, int mw) { return 17 + (m.text.isEmpty() ? 0 : u.lines(m.text, Math.min(mw * 4 / 5, 9999) - 8) * 10) + (m.pic.isEmpty() ? 0 : 62); }
+        private static int high(Ui u, Os.Msg m, int mw) { return 17 + (m.foreign() ? 10 : 0) + (m.text.isEmpty() ? 0 : u.lines(m.shown(), Math.min(mw * 4 / 5, 9999) - 8) * 10) + (m.pic.isEmpty() ? 0 : 62); }
     }
 
     // ================================================================== vehicles
@@ -199,10 +203,10 @@ public final class AppsNet {
             if (writing && tab == 0) { u.field(title, X, Y + 4, w, 16); u.field(text, X, Y + 24, w, 16); if (u.button(L("Опубликовать", "Publish"), X, Y + 44, 100, 16) && !title.get().isBlank()) { Os.send("news", "title", title.get(), "text", text.get()); writing = false; title.set(""); text.set(""); } return; }
             List<CompoundTag> l = tab == 0 ? Os.news : Os.ads; if (l.isEmpty()) { u.mid(tab == 0 ? L("Новостей пока нет. Их пишет командир сервера.", "No news yet. The commander of the server writes them.") : L("Доска пуста", "The board is empty"), X, Y + H / 2 - 14, w, DIM); return; }
             int all = 0; for (CompoundTag n : l) all += high(u, n, w); int o = u.roll("news" + tab, X - 2, Y, w + 4, H - bottom, all), y = Y - o; String me = Minecraft.getInstance().player.getStringUUID();
-            for (CompoundTag n : l) { int h = high(u, n, w); u.soft(X, y, w - 4, h - 4, CARD); String t = n.getStringOr("title", ""), by = n.getStringOr("by", "") + " · " + ago(n.getLongOr("time", 0)); int ty = y + 4; if (!t.isEmpty()) { u.box(X, y + 1, 2, h - 6, RED); u.text(t, X + 7, ty, Os.accent(), w - 20); ty += 12; } if (!n.getStringOr("text", "").isEmpty()) ty += u.wrap(n.getStringOr("text", ""), X + 7, ty, w - 20, INK); u.text(by, X + 7, ty + 2, 0xFF73837D); if ((Os.boss || n.getStringOr("who", "").equals(me)) && u.button("×", X + w - 19, y + 3, 12, 12)) { if (Os.boss) Os.send("wipe", "id", n.getLongOr("id", 0)); else Os.send("ad", "text", ""); } y += h; }
+            for (CompoundTag n : l) { int h = high(u, n, w); u.soft(X, y, w - 4, h - 4, CARD); String t = Os.T(n, "title"), by = n.getStringOr("by", "") + " · " + ago(n.getLongOr("time", 0)); int ty = y + 4; if (!t.isEmpty()) { u.box(X, y + 1, 2, h - 6, RED); u.text(t, X + 7, ty, Os.accent(), w - 20); ty += 12; } if (!n.getStringOr("text", "").isEmpty()) ty += u.wrap(Os.T(n, "text"), X + 7, ty, w - 20, INK); u.text(by, X + 7, ty + 2, 0xFF73837D); if ((Os.boss || n.getStringOr("who", "").equals(me)) && u.button("×", X + w - 19, y + 3, 12, 12)) { if (Os.boss) Os.send("wipe", "id", n.getLongOr("id", 0)); else Os.send("ad", "text", ""); } y += h; }
             u.rolled();
         }
-        private static int high(Ui u, CompoundTag n, int w) { return 22 + (n.getStringOr("title", "").isEmpty() ? 0 : 12) + (n.getStringOr("text", "").isEmpty() ? 0 : u.lines(n.getStringOr("text", ""), w - 20) * 10); }
+        private static int high(Ui u, CompoundTag n, int w) { return 22 + (n.getStringOr("title", "").isEmpty() ? 0 : 12) + (n.getStringOr("text", "").isEmpty() ? 0 : u.lines(Os.T(n, "text"), w - 20) * 10); }
     }
 
     // ================================================================== weather
