@@ -195,7 +195,7 @@ public class ObjMesh {
         String group = "mesh";
 
         try (BufferedReader in = new BufferedReader(new InputStreamReader(
-                Minecraft.getInstance().getResourceManager().open(obj), StandardCharsets.UTF_8))) {
+                com.monolith.f35b.guard.Guard.read(obj), StandardCharsets.UTF_8))) {
             String line;
             while ((line = in.readLine()) != null) {
                 if (line.isEmpty() || line.charAt(0) == '#') continue;
@@ -239,12 +239,12 @@ public class ObjMesh {
         String at = obj.getPath();
         if (!at.endsWith("_decal.obj")) {
             Identifier d = Identifier.fromNamespaceAndPath(obj.getNamespace(), at.replace(".obj", "_decal.obj"));
-            if (Minecraft.getInstance().getResourceManager().getResource(d).isPresent()) for (Part q : load(d, null).parts.values()) { Part on = mesh.parts.get(q.name); if (on != null) on.decal = q; }
+            if (com.monolith.f35b.guard.Guard.has(d)) for (Part q : load(d, null).parts.values()) { Part on = mesh.parts.get(q.name); if (on != null) on.decal = q; }
         } else return mesh;
 
         // pivots
         try (BufferedReader in = new BufferedReader(new InputStreamReader(
-                Minecraft.getInstance().getResourceManager().open(meta), StandardCharsets.UTF_8))) {
+                com.monolith.f35b.guard.Guard.read(meta), StandardCharsets.UTF_8))) {
             JsonObject root = JsonParser.parseReader(in).getAsJsonObject();
             JsonObject ps = root.getAsJsonObject("parts");
             for (String name : ps.keySet()) {

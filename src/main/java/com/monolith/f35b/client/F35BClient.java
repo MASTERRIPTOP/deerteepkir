@@ -36,6 +36,7 @@ public class F35BClient implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         KeyBinds.init();
+        com.monolith.f35b.guard.GuardNetClient.registerClient();
         EntityRendererRegistry.register(MonolithF35B.F35B, ctx -> new MeshRenderer(ctx, "f35b", 1.8f));
         EntityRendererRegistry.register(MonolithF35B.SU57, ctx -> new MeshRenderer(ctx, "su57", 2.0f));
         EntityRendererRegistry.register(MonolithF35B.SU47, ctx -> new MeshRenderer(ctx, "su47", 2.15f));

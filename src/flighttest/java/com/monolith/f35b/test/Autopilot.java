@@ -143,6 +143,7 @@ public class Autopilot implements ClientModInitializer {
                     case "exo" -> exo();
                     case "style" -> style();
                     case "join" -> join();
+                    case "guard" -> guard();
                     case "net" -> net();
                     case "fx" -> fx();
                     case "ruslan" -> { bonusJet("an124", 70000, 4.7); ruslan(); }
@@ -2901,6 +2902,88 @@ public class Autopilot implements ClientModInitializer {
         // what the two mods said about each other while all this went on
         try { var log = java.nio.file.Files.readAllLines(get(m -> m.gameDirectory.toPath()).resolve("logs/latest.log")); long n = log.stream().filter(q -> (q.contains("ERROR") || q.contains("Exception") || q.contains("Mixin apply")) && (q.contains("physics") || q.contains("monolith")) && !q.contains("Error loading class: com/monolith/zone/")).peek(q -> say("log: " + (q.length() > 260 ? q.substring(0, 260) : q))).count(); check(n == 0, "nothing of ours complains in the log: " + n); } catch (java.io.IOException e) { say("no log to read: " + e); }
         cmd("gamemode creative @a"); say("join done");
+    }
+    private void guard() {
+        say("=== guard === " + (System.currentTimeMillis() - began) / 1000 + " s");
+        final java.security.KeyPair[] owner = new java.security.KeyPair[1];
+        final byte[][] K = new byte[1][];
+        final net.minecraft.resources.Identifier[] pick = new net.minecraft.resources.Identifier[2];
+        each("guard crypto", () -> {
+            try {
+                owner[0] = com.monolith.f35b.guard.GuardCrypto.signingPair();
+                java.security.PublicKey pk = com.monolith.f35b.guard.GuardCrypto.readSigningPub(owner[0].getPublic().getEncoded());
+                byte[] k = com.monolith.f35b.guard.GuardCrypto.freshKey(); K[0] = k;
+                byte[] plain = "OBJ geometry".getBytes();
+                byte[] blob = com.monolith.f35b.guard.GuardCrypto.seal("meshes/x.obj", plain, k);
+                check(com.monolith.f35b.guard.GuardCrypto.sealed(blob) && java.util.Arrays.equals(plain, com.monolith.f35b.guard.GuardCrypto.unseal("meshes/x.obj", blob, k)), "a sealed thing opens back to itself with the key");
+                boolean badKey = false; try { com.monolith.f35b.guard.GuardCrypto.unseal("meshes/x.obj", blob, com.monolith.f35b.guard.GuardCrypto.freshKey()); } catch (Exception e) { badKey = true; }
+                boolean badPath = false; try { com.monolith.f35b.guard.GuardCrypto.unseal("meshes/y.obj", blob, k); } catch (Exception e) { badPath = true; }
+                check(badKey && badPath, "a wrong key, or a blob moved to another name, will not open");
+                byte[] op = com.monolith.f35b.guard.GuardCrypto.ownerPermit(k, owner[0].getPrivate());
+                var p = com.monolith.f35b.guard.GuardCrypto.openPermit(op, pk);
+                check(p != null && p.owner() && java.util.Arrays.equals(p.ownerKey(), k), "the owner's permit carries the key");
+                var imp = com.monolith.f35b.guard.GuardCrypto.signingPair();
+                check(com.monolith.f35b.guard.GuardCrypto.openPermit(op, com.monolith.f35b.guard.GuardCrypto.readSigningPub(imp.getPublic().getEncoded())) == null, "a permit not in the owner's hand is refused");
+                var kex = com.monolith.f35b.guard.GuardCrypto.kexPair();
+                byte[] sp = com.monolith.f35b.guard.GuardCrypto.serverPermit(k, kex.getPublic(), owner[0].getPrivate());
+                byte[] konS = com.monolith.f35b.guard.GuardCrypto.serverKey(sp, kex.getPrivate().getEncoded(), pk);
+                check(konS != null && java.util.Arrays.equals(konS, k), "a server opens the key out of its permit");
+                check(com.monolith.f35b.guard.GuardCrypto.serverKey(sp, com.monolith.f35b.guard.GuardCrypto.kexPair().getPrivate().getEncoded(), pk) == null, "the server permit alone, without the server's key file, is useless");
+                byte[][] hello = com.monolith.f35b.guard.GuardCrypto.hello();
+                byte[] grant = com.monolith.f35b.guard.GuardCrypto.grant(konS, sp, hello[0]);
+                byte[] konC = com.monolith.f35b.guard.GuardCrypto.takeGrant(grant, hello[1], pk);
+                check(konC != null && java.util.Arrays.equals(konC, k), "a joining player is handed the key");
+                byte[][] other = com.monolith.f35b.guard.GuardCrypto.hello();
+                check(com.monolith.f35b.guard.GuardCrypto.takeGrant(grant, other[1], pk) == null, "a grant made for one player will not open for another");
+                byte[] fake = com.monolith.f35b.guard.GuardCrypto.serverPermit(k, kex.getPublic(), imp.getPrivate());
+                check(com.monolith.f35b.guard.GuardCrypto.takeGrant(com.monolith.f35b.guard.GuardCrypto.grant(k, fake, hello[0]), hello[1], pk) == null, "a server the owner never approved is refused");
+            } catch (Exception e) { check(false, "the lock's own tests threw: " + e); }
+        });
+        each("guard decode", () -> {
+            // a real vehicle skin, sealed and opened again, must be the very same picture
+            var ids = get(m -> new java.util.ArrayList<>(m.getResourceManager().listResources("textures/entity", q -> q.getPath().endsWith("_mesh.png")).keySet()));
+            check(ids != null && !ids.isEmpty(), "found vehicle skins to try: " + (ids == null ? 0 : ids.size()));
+            net.minecraft.resources.Identifier texId = ids.get(0); pick[0] = texId;
+            byte[] raw = get(m -> { try { return m.getResourceManager().getResource(texId).get().open().readAllBytes(); } catch (Exception e) { return null; } });
+            check(raw != null && raw.length > 500, "read the real skin " + texId + ": " + (raw == null ? "null" : raw.length + " bytes"));
+            int[] wh0 = get(m -> { try (var im = com.mojang.blaze3d.platform.NativeImage.read(new java.io.ByteArrayInputStream(raw))) { return new int[]{im.getWidth(), im.getHeight()}; } catch (Exception e) { return new int[]{-1, -1}; } });
+            byte[] blob = com.monolith.f35b.guard.GuardCrypto.seal(texId.toString(), raw, K[0]);
+            check(blob.length != raw.length && com.monolith.f35b.guard.GuardCrypto.sealed(blob), "the skin on disk is now locked, not the plain picture");
+            com.monolith.f35b.guard.Guard.giveSessionKey(K[0]);
+            byte[] back = com.monolith.f35b.guard.Guard.plain(texId.toString(), blob);
+            check(back != null && java.util.Arrays.equals(raw, back), "with the key in hand the skin opens to the same bytes");
+            int[] wh1 = get(m -> { try (var im = com.mojang.blaze3d.platform.NativeImage.read(new java.io.ByteArrayInputStream(back))) { return new int[]{im.getWidth(), im.getHeight()}; } catch (Exception e) { return new int[]{-2, -2}; } });
+            check(wh0[0] > 0 && wh1[0] == wh0[0] && wh1[1] == wh0[1], "and it is the same picture, " + wh0[0] + "x" + wh0[1]);
+            var objs = get(m -> new java.util.ArrayList<>(m.getResourceManager().listResources("meshes", q -> q.getPath().endsWith(".obj") && !q.getPath().endsWith("_decal.obj")).keySet()));
+            pick[1] = objs.get(0);
+            byte[] rawObj = get(m -> { try { return m.getResourceManager().getResource(pick[1]).get().open().readAllBytes(); } catch (Exception e) { return null; } });
+            byte[] objBack = com.monolith.f35b.guard.Guard.plain(pick[1].toString(), com.monolith.f35b.guard.GuardCrypto.seal(pick[1].toString(), rawObj, K[0]));
+            check(objBack != null && java.util.Arrays.equals(rawObj, objBack), "a sealed shape " + pick[1] + " opens back whole, " + (rawObj == null ? 0 : rawObj.length) + " bytes");
+        });
+        each("guard locked", () -> {
+            net.minecraft.resources.Identifier texId = pick[0];
+            byte[] raw = get(m -> { try { return m.getResourceManager().getResource(texId).get().open().readAllBytes(); } catch (Exception e) { return null; } });
+            byte[] blob = com.monolith.f35b.guard.GuardCrypto.seal(texId.toString(), raw, K[0]);
+            com.monolith.f35b.guard.Guard.dropSessionKey();
+            check(!com.monolith.f35b.guard.Guard.open(), "with no permit the lock is shut");
+            check(com.monolith.f35b.guard.Guard.plain(texId.toString(), blob) == null, "a sealed skin will not open while shut");
+            check(com.monolith.f35b.guard.Guard.plain(texId.toString(), raw) != null, "but an unsealed file is still read straight through — a plain build stays playable");
+            int[] lw = get(m -> { try (var c = com.monolith.f35b.guard.Guard.lockedPanel()) { return new int[]{c.image().getWidth(), c.image().getHeight()}; } catch (Exception e) { return new int[]{-1, -1}; } });
+            check(lw[0] == 16 && lw[1] == 16, "a plain locked panel stands in for a skin, no crash: " + lw[0] + "x" + lw[1]);
+        });
+        each("guard routing", () -> {
+            // the choke points truly sit in the live path: a real vehicle reads its skin and shape through the guard
+            final int X = 133000; clean(X); sweep(); cmd("gamemode creative @a");
+            net.minecraft.resources.Identifier texId = pick[0];
+            check(com.monolith.f35b.guard.Guard.texture(texId) != null, "a skin is fetched through the guard");
+            int n = get(m -> { try (var is = com.monolith.f35b.guard.Guard.read(pick[1])) { return is.readAllBytes().length; } catch (Exception e) { return -1; } });
+            check(n > 0, "a shape is read through the guard: " + n + " bytes");
+            int v = put("t90m", X, -58.9, 0, NORTH, V3.ZERO); at(X + 6, -58, 7, X, -59, 0); waitTicks(30); shot("g_01_t90m_plain_build");
+            check(get(m -> m.player.isAlive()), "the game is well with the guard in the path");
+            srv(l -> { var e = l.getEntity(v); if (e != null) e.discard(); return 0; }); sweep();
+        });
+        com.monolith.f35b.guard.Guard.dropSessionKey();
+        say("guard done");
     }
     private void russian() { run(m -> { m.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); m.getLanguageManager().setSelected("ru_ru"); m.options.languageCode = "ru_ru"; m.reloadResourcePacks(); }); wait(3, m -> m.getOverlay() != null); wait(90, m -> m.getOverlay() == null); run(m -> m.options.broadcastOptions()); waitTicks(40); }          // the server is to know it, too
     private void tie(int id) { run(m -> { m.gameMode.interact(m.player, m.level.getEntity(id), net.minecraft.world.InteractionHand.MAIN_HAND); }); waitTicks(12); }

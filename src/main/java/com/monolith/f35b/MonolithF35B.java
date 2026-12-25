@@ -436,6 +436,7 @@ public class MonolithF35B implements ModInitializer {
     @Override
     public void onInitialize() {
         ModNetwork.registerCommon();
+        com.monolith.f35b.guard.GuardNet.registerCommon();
         Fx.init();
         Strikes.init();
         Operators.init();

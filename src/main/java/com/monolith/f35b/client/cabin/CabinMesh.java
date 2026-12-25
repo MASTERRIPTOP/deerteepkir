@@ -60,10 +60,9 @@ public final class CabinMesh {
 
     private static CabinMesh load(String key) {
         var rm = Minecraft.getInstance().getResourceManager();
-        var bin = rm.getResource(MonolithF35B.id("cabins/" + key + ".bin"));
-        if (bin.isEmpty()) return NONE;
+        if (!com.monolith.f35b.guard.Guard.has(MonolithF35B.id("cabins/" + key + ".bin"))) return NONE;
         CabinMesh m = new CabinMesh();
-        try (DataInputStream in = new DataInputStream(new BufferedInputStream(bin.get().open(), 1 << 16));
+        try (DataInputStream in = new DataInputStream(new BufferedInputStream(com.monolith.f35b.guard.Guard.read(MonolithF35B.id("cabins/" + key + ".bin")), 1 << 16));
              InputStreamReader js = new InputStreamReader(rm.open(MonolithF35B.id("cabins/" + key + ".json")), StandardCharsets.UTF_8)) {
             int count = in.readUnsignedShort();
             float ox = in.readFloat(), oy = in.readFloat(), oz = in.readFloat();
