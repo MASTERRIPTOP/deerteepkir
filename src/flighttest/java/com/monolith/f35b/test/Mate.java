@@ -37,5 +37,7 @@ public final class Mate {
     static void move(ServerPlayer p, double x, double y, double z, float yaw) { p.snapTo(x, y, z, yaw, 0); p.setYHeadRot(yaw); p.setYBodyRot(yaw); }
     static void wear(ServerPlayer p, EquipmentSlot s, ItemStack i) { p.setItemSlot(s, i); }
     static void leave(ServerPlayer p) { ALL.remove(p); p.level().getServer().getPlayerList().remove(p); }
+    /** As if his line had been cut: the way everybody really leaves. */
+    static void hangUp(ServerPlayer p) { ALL.remove(p); p.connection.onDisconnect(new net.minecraft.network.DisconnectionDetails(net.minecraft.network.chat.Component.literal("bye"))); }
     private Mate() { }
 }
