@@ -25,7 +25,7 @@ import java.util.Locale;
 final class Tg implements Bridge.Bot {
     private static final Gson G = new Gson(); private static final int LONGEST = 3900, UNDER = 1000;
     private final String token, base; private final HttpClient net; private final Post out = new Post(); private Thread ear; private volatile boolean stop, on; private volatile String name = ""; private volatile String[] trouble;
-    Tg(Bridge.Settings s, HttpClient net) { token = s.telegram_token.replaceAll("[\\s\"'<>]", ""); base = s.telegram_api.trim().replaceAll("/+$", ""); this.net = net; }
+    Tg(Bridge.Settings s) { token = s.telegram_token.replaceAll("[\\s\"'<>]", ""); base = s.telegram_api.trim().replaceAll("/+$", ""); net = Mail.net(s); }
 
     @Override public boolean on() { return on; }
     @Override public String name() { return name.isEmpty() ? "" : "@" + name; }
@@ -96,7 +96,7 @@ final class Tg implements Bridge.Bot {
     private static String thing(JsonObject m) { if (m.has("sticker")) return s(in(m, "sticker"), "emoji") + " [стикер]"; for (String[] w : new String[][]{{"voice", "[голосовое]"}, {"video_note", "[видеосообщение]"}, {"animation", "[гифка]"}, {"video", "[видео]"}, {"audio", "[музыка]"}, {"location", "[место на карте]"}, {"poll", "[опрос]"}, {"contact", "[контакт]"}}) if (m.has(w[0])) return w[1]; JsonObject d = in(m, "document"); return d != null && !s(d, "mime_type").startsWith("image/") ? "[файл " + s(d, "file_name") + "]" : ""; }
     private static JsonObject shot(JsonObject m) { if (m.has("photo") && m.get("photo").isJsonArray()) { JsonObject best = null; for (JsonElement e : m.getAsJsonArray("photo")) { JsonObject o = e.getAsJsonObject(); if (best == null || Math.max(o.get("width").getAsInt(), o.get("height").getAsInt()) <= 1280) best = o; } return best; } JsonObject d = in(m, "document"); return d != null && s(d, "mime_type").startsWith("image/") && d.has("file_size") && d.get("file_size").getAsLong() < 8_000_000 ? d : null; }
     private byte[] photo(JsonObject f) throws InterruptedException {
-        try { String p = s(ask("getFile", of("file_id", s(f, "file_id")), 15).getAsJsonObject(), "file_path"); HttpResponse<byte[]> a = net.send(HttpRequest.newBuilder(URI.create(base + "/file/bot" + token + "/" + p)).timeout(Duration.ofSeconds(20)).build(), HttpResponse.BodyHandlers.ofByteArray()); return a.statusCode() == 200 && a.body().length < 12_000_000 ? Shrink.letter(a.body(), OsServer.PICTURE) : null; } catch (IOException | RuntimeException e) { return null; }
+        try { String p = s(ask("getFile", of("file_id", s(f, "file_id")), 15).getAsJsonObject(), "file_path"); HttpResponse<byte[]> a = net.send(HttpRequest.newBuilder(URI.create(base + "/file/bot" + token + "/" + p)).timeout(Duration.ofSeconds(20)).build(), HttpResponse.BodyHandlers.ofByteArray()); return a.statusCode() == 200 && a.body().length < 12_000_000 ? Bridge.small(a.body()) : null; } catch (IOException | RuntimeException e) { return null; }
     }
 
     // ------------------------------------------------------------------ speaking

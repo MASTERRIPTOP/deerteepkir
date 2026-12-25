@@ -33,7 +33,7 @@ public final class Probe {
     private static String[] until(Bridge.Bot b) throws InterruptedException { b.begin(); for (int i = 0; i < 300 && (b.trouble() == null || b.trouble()[0].contains("связи")); i++) Thread.sleep(100); String[] t = b.trouble(); b.end(100); return t == null ? new String[]{"nothing", "nothing"} : t; }
     /** With keys that do not fit at the real doors: does the real Telegram, the real Discord and its real gateway understand us so far that they say no? Nothing else is said there. */
     public static String[] doors(String tg, String dc, String withGateway) throws InterruptedException {
-        Bridge.Settings s = new Bridge.Settings(); s.telegram_token = tg; s.discord_token = dc; String a = until(new Tg(s, Bridge.net(s)))[1], b = until(new Dc(s, Bridge.net(s)))[1]; s.discord_api = withGateway; return new String[]{a, b, until(new Dc(s, Bridge.net(s)))[1]};
+        Bridge.Settings s = new Bridge.Settings(); s.telegram_token = tg; s.discord_token = dc; String a = until(new Tg(s))[1], b = until(new Dc(s))[1]; s.discord_api = withGateway; return new String[]{a, b, until(new Dc(s))[1]};
     }
     private static void pass(net.minecraft.server.MinecraftServer server, ServerPlayer who, Voice.Up u) { server.execute(() -> { try { var m = Voice.class.getDeclaredMethod("pass", ServerPlayer.class, Voice.Up.class); m.setAccessible(true); m.invoke(null, who, u); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }); }
     public static void tune(ServerPlayer p, String f) { try { var m = OsServer.class.getDeclaredMethod("man", ServerPlayer.class); m.setAccessible(true); ((CompoundTag) m.invoke(null, p)).putString("freq", f); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }

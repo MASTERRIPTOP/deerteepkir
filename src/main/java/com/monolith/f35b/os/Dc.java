@@ -36,7 +36,7 @@ final class Dc implements Bridge.Bot {
     /** See, write, write in threads, react, embed, attach, read back, and make a webhook. */
     private static final long MAY = 1L << 10 | 1L << 11 | 1L << 38 | 1L << 6 | 1L << 14 | 1L << 15 | 1L << 16 | 1L << 29;
     private final String token, api, avatar; private final HttpClient net; private final Post out = new Post(); private Thread ear; private volatile boolean stop, on; private volatile String name = "", app = "", me = ""; private volatile String[] trouble; private volatile int crowd = -1; private final Map<String, String> doors = new ConcurrentHashMap<>();
-    Dc(Bridge.Settings s, HttpClient net) { token = s.discord_token.replaceAll("[\\s\"'<>]", "").replaceFirst("^Bot", ""); api = s.discord_api.trim().replaceAll("/+$", ""); avatar = s.avatar.trim(); this.net = net; }
+    Dc(Bridge.Settings s) { token = s.discord_token.replaceAll("[\\s\"'<>]", "").replaceFirst("^Bot", ""); api = s.discord_api.trim().replaceAll("/+$", ""); avatar = s.avatar.trim(); net = Mail.net(s); }
 
     @Override public boolean on() { return on; }
     @Override public String name() { return name; }
@@ -125,7 +125,7 @@ final class Dc implements Bridge.Bot {
             @Override public void forget() { }                                                              // the code in it is worth nothing any more
         };
         if (shot.isEmpty() || !Bridge.wanted(Bridge.DC, chat, "", direct, who)) { Bridge.hear(new In(Bridge.DC, chat, "", "", direct, false, who, n, lang, shot.isEmpty() ? said : ("[фото] " + said).strip(), null, ans, back)); return; }
-        net.sendAsync(HttpRequest.newBuilder(URI.create(shot)).timeout(Duration.ofSeconds(15)).header("User-Agent", AGENT).build(), HttpResponse.BodyHandlers.ofByteArray()).handle((r, x) -> r != null && r.statusCode() == 200 && r.body().length < 12_000_000 ? Shrink.letter(r.body(), OsServer.PICTURE) : null).thenAccept(p -> Bridge.hear(new In(Bridge.DC, chat, "", "", direct, false, who, n, lang, p != null ? said : ("[фото] " + said).strip(), p, ans, back)));
+        net.sendAsync(HttpRequest.newBuilder(URI.create(shot)).timeout(Duration.ofSeconds(15)).header("User-Agent", AGENT).build(), HttpResponse.BodyHandlers.ofByteArray()).handle((r, x) -> r != null && r.statusCode() == 200 && r.body().length < 12_000_000 ? Bridge.small(r.body()) : null).thenAccept(p -> Bridge.hear(new In(Bridge.DC, chat, "", "", direct, false, who, n, lang, p != null ? said : ("[фото] " + said).strip(), p, ans, back)));
     }
     /** Discord makes the picture small itself, if it is asked to. */
     private static String small(JsonObject f) { String u = s(f, "proxy_url"); if (u.isEmpty()) return s(f, "url"); int w = f.has("width") && f.get("width").isJsonPrimitive() ? f.get("width").getAsInt() : 0, h = f.has("height") && f.get("height").isJsonPrimitive() ? f.get("height").getAsInt() : 0; if (w < 1 || h < 1) return u; double k = Math.min(1, 720.0 / Math.max(w, h)); return u + (u.contains("?") ? u.endsWith("&") || u.endsWith("?") ? "" : "&" : "?") + "format=jpeg&width=" + Math.max(1, (int) (w * k)) + "&height=" + Math.max(1, (int) (h * k)); }

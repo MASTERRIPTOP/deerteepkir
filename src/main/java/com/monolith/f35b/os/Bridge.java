@@ -15,15 +15,11 @@ import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerPlayer;
 
 import java.io.IOException;
-import java.net.InetSocketAddress;
-import java.net.ProxySelector;
-import java.net.http.HttpClient;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.security.SecureRandom;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -38,6 +34,7 @@ import java.util.concurrent.CopyOnWriteArrayList;
 /**
  * The pocket computers and the world outside: a bot in Discord and a bot in Telegram carry the common chat, the news of the war and letters to whoever is away.
  * The bots live here, on the server, so a player needs neither of the two to read and answer. Nobody's password is asked for anywhere: a player ties his account with a code he sends to the bot himself.
+ * Nothing here knows the classes of java.net.http by name, so that a Java without them can still run the rest; they are met in {@link Tg} and {@link Dc}, which are asked for only when there is a key.
  * All that is in this class happens on the main thread of the server; the bots work in threads of their own and come in by {@link #hear}.
  */
 public final class Bridge {
@@ -114,16 +111,14 @@ public final class Bridge {
     /** Something the bots have learnt is to be kept. From any thread. */
     static void touch() { MinecraftServer s = server; if (s != null) s.execute(() -> { dirty = true; show(); }); }
     private static void connect() {
-        try { if (!set.telegram_token.isBlank()) { tg = new Tg(set, net(set)); tg.begin(); } if (!set.discord_token.isBlank()) { dc = new Dc(set, net(set)); dc.begin(); } } catch (RuntimeException | LinkageError e) { System.err.println("[monolith_f35b] the bots do not start: " + e.getClass().getSimpleName()); }
+        try { if (!set.telegram_token.isBlank()) { tg = new Tg(set); tg.begin(); } if (!set.discord_token.isBlank()) { dc = new Dc(set); dc.begin(); } } catch (RuntimeException | LinkageError e) { System.err.println("[monolith_f35b] the bots do not start: " + e.getClass().getSimpleName()); }
         if (bot(TG) != null || bot(DC) != null) { crowd(server.getPlayerCount()); lifts("🟢", "Сервер запущен", "The server is up"); }
     }
     private static void hang(long ms) { long till = System.currentTimeMillis() + ms; Tg a = tg; Dc b = dc; tg = null; dc = null; if (a != null) a.end(ms); if (b != null) b.end(Math.max(300, till - System.currentTimeMillis())); }
     /** For /monolith reload: the names of the files that could not be read. */
     public static List<String> reload() { if (server == null) return List.of(); save(); hang(1200); List<String> bad = read(); connect(); show(); return bad; }
-    static HttpClient net(Settings s) {
-        HttpClient.Builder b = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(12)).followRedirects(HttpClient.Redirect.NORMAL); String p = s.proxy.replaceFirst("^https?://", "").replaceAll("/+$", "").trim(); int i = p.lastIndexOf(':');
-        if (i > 0) try { b.proxy(ProxySelector.of(new InetSocketAddress(p.substring(0, i), Integer.parseInt(p.substring(i + 1))))); } catch (NumberFormatException e) { System.err.println("[monolith_f35b] bridge.json: a proxy looks like 10.0.0.1:3128"); } return b.build();
-    }
+    /** Some Java of a telephone may come without the classes for pictures: then the photograph is only named. */
+    static byte[] small(byte[] b) { try { return Shrink.letter(b, OsServer.PICTURE); } catch (LinkageError e) { return null; } }
     private static Bot bot(String kind) { return kind.equals(TG) ? tg : dc; }
     static String commands() { return st.commands; } static void commands(String s) { st.commands = s; touch(); }
     static void tick() { if (server == null) return; if (++tick % 100 == 0) save(); if (tick % 1200 == 0) { long now = System.currentTimeMillis(); CODES.values().removeIf(c -> c.till < now); TRIES.values().removeIf(t -> t[1] < now); FLOOD.values().removeIf(t -> t[1] < now); crowd(server.getPlayerCount()); } }

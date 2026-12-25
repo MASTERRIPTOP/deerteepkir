@@ -1,6 +1,10 @@
 package com.monolith.f35b.os;
 
 import java.io.IOException;
+import java.net.InetSocketAddress;
+import java.net.ProxySelector;
+import java.net.http.HttpClient;
+import java.time.Duration;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -18,6 +22,12 @@ abstract class Mail extends Thread {
     record Sent(int n, long rest) { }
     private static final class Lane { final ArrayDeque<Job> q = new ArrayDeque<>(); long next; }
     private final Map<String, Lane> lanes = new LinkedHashMap<>(); private boolean ending; private long till;
+
+    /** The way out, by a proxy if the owner has named one. */
+    static HttpClient net(Bridge.Settings s) {
+        HttpClient.Builder b = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(12)).followRedirects(HttpClient.Redirect.NORMAL); String p = s.proxy.replaceFirst("^https?://", "").replaceAll("/+$", "").trim(); int i = p.lastIndexOf(':');
+        if (i > 0) try { b.proxy(ProxySelector.of(new InetSocketAddress(p.substring(0, i), Integer.parseInt(p.substring(i + 1))))); } catch (NumberFormatException e) { System.err.println("[monolith_f35b] bridge.json: a proxy looks like 10.0.0.1:3128"); } return b.build();
+    }
 
     Mail(String name) { super(name); setDaemon(true); setPriority(NORM_PRIORITY - 2); }
     final void put(String to, Job j) { synchronized (lanes) { if (ending) return; Lane l = lanes.computeIfAbsent(to, k -> new Lane()); if (l.q.size() >= 200) l.q.pollFirst(); l.q.addLast(j); lanes.notifyAll(); } }
