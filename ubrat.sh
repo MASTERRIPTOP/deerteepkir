@@ -76,6 +76,7 @@ printf '\n\033[1mВернуть с этой машины будет нельзя
 read -rp 'Напиши слово удалить: ' a < /dev/tty || a=
 case "$a" in удалить|Удалить|УДАЛИТЬ|"удалить ") ;; *) printf '\nНичего не стёр, всё как было.\n'; exit 0;; esac
 
+trap '' HUP INT TERM; set +e          # отсюда до конца, даже если телефон отключится: полустёртый сервер хуже любого другого
 systemctl disable -q --now monolith-moved.service monolith.service monolith-agent.service monolith.socket 2>/dev/null || true
 systemctl disable -q --now tailscaled.service 2>/dev/null || true          # только выключить: выход из сети выкинул бы оттуда новый сервер, место у них одно
 rm -rf --one-file-system "${G[@]}" /etc/systemd/system/monolith.service.d /etc/systemd/system/monolith-agent.service.d
@@ -83,5 +84,6 @@ find /etc/systemd/system -name 'monolith*' -exec rm -rf {} + 2>/dev/null || true
 rm -f /usr/local/bin/monolith /root/.bash_history
 systemctl daemon-reload || true; userdel minecraft 2>/dev/null || true; sync; fstrim -a 2>/dev/null || true
 left=$(ls -d "${G[@]}" 2>/dev/null || true); [ -z "$left" ] || printf '\nНе стёрлось:\n%s\n' "$left"
-printf '\n\033[1;32mГОТОВО.\033[0m Старый сервер стёрт и сейчас выключится.\nКопия на новом: %s\n\nОстался один шаг: удали старый сервер в панели хостинга,\nиначе за него и дальше будут списывать деньги.\n' "$A"
-systemd-run -q --on-active=4s systemctl poweroff 2>/dev/null || systemctl poweroff
+off=; systemd-run -q --on-active=5s --timer-property=AccuracySec=1s systemctl poweroff || off=1
+printf '\n\033[1;32mГОТОВО.\033[0m Старый сервер стёрт и сейчас выключится.\nКопия на новом: %s\n\nОстался один шаг, в панели хостинга Aeza:\nвыключи этому серверу автопродление или удали его,\nиначе за него и дальше будут списывать деньги.\n' "$A"
+[ -z "$off" ] || systemctl poweroff
