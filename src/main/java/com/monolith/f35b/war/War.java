@@ -62,7 +62,7 @@ public final class War {
 
     // ------------------------------------------------------------------ what is kept
     public static final class Man {
-        public String name = "", nation = ""; public int role, xp, taken, jobsToday; public long money, seen, joined, jobDay, skipped, saluted; public boolean plain; public Map<String, Long> kits = new HashMap<>(); public List<Jobs.Job> jobs = new ArrayList<>();
+        public String name = "", nation = "", call = ""; public int role, xp, taken, jobsToday; public long money, seen, joined, jobDay, skipped, saluted; public boolean plain; public Map<String, Long> kits = new HashMap<>(); public List<Jobs.Job> jobs = new ArrayList<>();
     }
     public static final class Nation {
         public String id = "", name = "", tag = "", flag = "", banner = "", motto = "", leader = ""; public int color, tax = 5, join = ASK, taken, capital = -1; public long gold, born; public Set<String> asks = new HashSet<>(); public Map<String, Integer> store = new LinkedHashMap<>(); transient byte[] cloth;
@@ -366,8 +366,14 @@ public final class War {
         t.putBoolean("on", Conf.main.enabled); t.putBoolean("open", open(now)); t.putBoolean("always", always()); t.putLong("turn", turn()); t.putLong("now", now); t.putInt("season", st.season); t.putInt("found", Conf.main.found_price); t.putBoolean("may", Conf.main.players_may_found || Staff.commander(p)); t.putInt("capmin", Conf.main.capture_minutes); OsServer.tell(p, "front", t);
     }
     /** What concerns him alone, and the inside of his country. */
+    public static int level(ServerPlayer p) { return server == null ? 1 : Jobs.level(man(p).xp); }
+    public static String tier(ServerPlayer p) { if (server == null) return ""; Conf.Tier t = Donors.tier(p); return t == null ? "" : t.id; }
+    /** Takes money, if there is enough. */
+    public static boolean pay(ServerPlayer p, long n) { if (server == null) return false; Man m = man(p); if (m.money < n) return false; m.money -= n; dirty = true; mine(p); return true; }
+    /** A name among comrades, shown behind the real one. */
+    public static void callsign(ServerPlayer p, String s) { if (server == null) return; s = OsServer.clean(s, 14).replaceAll("[^\\p{L}\\p{N} _-]", "").strip(); if (!Conf.main.callsigns && !s.isEmpty()) { note(p, "Позывные на этом сервере выключены", "Callsigns are off on this server"); return; } man(p).call = s; dirty = true; tag(p); mine(p); }
     static void mine(ServerPlayer p) {
-        Man m = man(p); CompoundTag t = new CompoundTag(); t.putString("nation", m.nation); t.putInt("role", m.role); t.putLong("money", m.money); Jobs.write(m, t); Donors.write(p, m, t); Nation n = st.nations.get(m.nation);
+        Man m = man(p); CompoundTag t = new CompoundTag(); t.putString("nation", m.nation); t.putInt("role", m.role); t.putLong("money", m.money); t.putString("call", m.call); Jobs.write(m, t); Donors.write(p, m, t); Nation n = st.nations.get(m.nation);
         if (n != null) {
             CompoundTag c = new CompoundTag(); c.putLong("gold", n.gold); c.putInt("tax", n.tax); c.putInt("in", income(n.id)); c.putInt("every", Conf.main.pay_minutes); ListTag men = new ListTag(), asks = new ListTag(), store = new ListTag(), pacts = new ListTag();
             List<Map.Entry<String, Man>> all = new ArrayList<>(); for (var e : st.men.entrySet()) if (e.getValue().nation.equals(n.id)) all.add(e); all.sort((a, b) -> a.getValue().role != b.getValue().role ? b.getValue().role - a.getValue().role : b.getValue().xp - a.getValue().xp);
@@ -401,9 +407,9 @@ public final class War {
     static void tags() { for (ServerPlayer p : players()) tag(p); var b = server.getScoreboard(); for (var t : List.copyOf(b.getPlayerTeams())) if (t.getName().startsWith("mf_") && t.getPlayers().isEmpty()) b.removePlayerTeam(t); }
     static void tag(ServerPlayer p) {
         var b = server.getScoreboard(); String me = p.getScoreboardName(); var had = b.getPlayersTeam(me); if (had != null && !had.getName().startsWith("mf_")) return;                                    // somebody else's teams are left alone
-        Man m = man(p); Nation n = st.nations.get(m.nation); Conf.Tier k = m.plain ? null : Donors.tier(p); if (k != null && !k.perks.contains("tag") && !k.perks.contains("color")) k = null; if (!Conf.main.name_tags || n == null && k == null) { if (had != null) b.removePlayerFromTeam(me); return; }
-        String id = "mf_" + (n == null ? "" : n.id) + "_" + (k == null ? "" : k.id); var t = b.getPlayerTeam(id); if (t == null) t = b.addPlayerTeam(id); var pre = net.minecraft.network.chat.Component.empty();
-        if (n != null) pre.append(net.minecraft.network.chat.Component.literal("[" + n.tag + "] ").withColor(COLOURS[n.color])); if (k != null && k.perks.contains("tag")) pre.append(net.minecraft.network.chat.Component.literal(k.star + " ").withColor(k.rgb() & 0xFFFFFF)); if (!pre.equals(t.getPlayerPrefix())) t.setPlayerPrefix(pre);
+        Man m = man(p); Nation n = st.nations.get(m.nation); Conf.Tier k = m.plain ? null : Donors.tier(p); if (k != null && !k.perks.contains("tag") && !k.perks.contains("color")) k = null; String call = Conf.main.callsigns ? m.call : ""; if (!Conf.main.name_tags || n == null && k == null && call.isEmpty()) { if (had != null) b.removePlayerFromTeam(me); return; }
+        String id = "mf_" + (n == null ? "" : n.id) + "_" + (k == null ? "" : k.id) + (call.isEmpty() ? "" : "_" + call); var t = b.getPlayerTeam(id); if (t == null) t = b.addPlayerTeam(id); var pre = net.minecraft.network.chat.Component.empty();
+        if (n != null) pre.append(net.minecraft.network.chat.Component.literal("[" + n.tag + "] ").withColor(COLOURS[n.color])); if (k != null && k.perks.contains("tag")) pre.append(net.minecraft.network.chat.Component.literal(k.star + " ").withColor(k.rgb() & 0xFFFFFF)); if (!pre.equals(t.getPlayerPrefix())) t.setPlayerPrefix(pre); var suf = call.isEmpty() ? net.minecraft.network.chat.Component.empty() : net.minecraft.network.chat.Component.literal(" «" + call + "»").withColor(0xB8C4BE); if (!suf.equals(t.getPlayerSuffix())) t.setPlayerSuffix(suf);
         var c = k != null && k.perks.contains("color") ? near(k.rgb()) : net.minecraft.ChatFormatting.WHITE; if (t.getColor() != c) t.setColor(c); if (t.isAllowFriendlyFire() != Conf.main.friendly_fire) t.setAllowFriendlyFire(Conf.main.friendly_fire); if (had != t) b.addPlayerToTeam(me, t);
     }
     /** Names over heads know sixteen colours only. */

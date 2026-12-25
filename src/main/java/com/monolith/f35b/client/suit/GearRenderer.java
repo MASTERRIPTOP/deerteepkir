@@ -30,10 +30,10 @@ public class GearRenderer implements ArmorRenderer {
     public GearRenderer(Gear g) { gear = g; }
 
     private static ObjMesh mesh(Gear g) { return mesh(g.id()); }
-    private static ObjMesh mesh(String id) { return MESH.computeIfAbsent(id, n -> ObjMesh.load(MonolithF35B.id("meshes/" + n + ".obj"), MonolithF35B.id("meshes/" + n + "_parts.json"))); }
+    static ObjMesh mesh(String id) { return MESH.computeIfAbsent(id, n -> ObjMesh.load(MonolithF35B.id("meshes/" + n + ".obj"), MonolithF35B.id("meshes/" + n + "_parts.json"))); }
     /** The sheet of a piece in the chosen camouflage, if it is made in one. */
     private static final Map<String, Identifier> TEX = new HashMap<>();
-    private static Identifier tex(String id, Look l) {
+    static Identifier tex(String id, Look l) {
         return TEX.computeIfAbsent(l == null || l.camo().isEmpty() ? id : id + "-" + l.camo(), n -> { Identifier t = MonolithF35B.id("textures/entity/" + n + ".png"); return net.minecraft.client.Minecraft.getInstance().getResourceManager().getResource(t).isPresent() ? t : MonolithF35B.id("textures/entity/" + id + ".png"); });
     }
     private static Worn worn(HumanoidRenderState s) { return ((Worn.Has) s).monolith$worn(); }
@@ -77,11 +77,11 @@ public class GearRenderer implements ArmorRenderer {
     }
 
     /** From the joint of a vanilla part (y down) into the space of the mesh (metres, y up, feet at zero). The caller pops. */
-    private static void bone(PoseStack ps, ModelPart p, float x, float y) {
+    static void bone(PoseStack ps, ModelPart p, float x, float y) {
         ps.pushPose(); boolean v = p.visible; p.visible = true; p.translateAndRotate(ps); p.visible = v;
         ps.mulPose(new Quaternionf().rotationZ(Mth.PI)); ps.translate(-x, -y, 0);
     }
-    private static void at(PoseStack ps, ObjMesh.Part p, Quaternionf q) { ps.translate(p.pivot.x, p.pivot.y, p.pivot.z); ps.mulPose(q); ps.translate(-p.pivot.x, -p.pivot.y, -p.pivot.z); }
+    static void at(PoseStack ps, ObjMesh.Part p, Quaternionf q) { ps.translate(p.pivot.x, p.pivot.y, p.pivot.z); ps.mulPose(q); ps.translate(-p.pivot.x, -p.pivot.y, -p.pivot.z); }
 
     private record Draw(ObjMesh o, PoseStack ps, SubmitNodeCollector out, RenderType rt, int light, float a) {
         void part(String n) {

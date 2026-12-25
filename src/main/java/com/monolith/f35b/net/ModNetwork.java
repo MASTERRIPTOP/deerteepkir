@@ -699,11 +699,11 @@ public final class ModNetwork {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
     /** The cloak: on and how long it lasts (-1 for ever), or off and how long it rests. */
-    public record SuitState(boolean on, int ticks, int shield, int pulse, int medic) implements CustomPacketPayload {
+    public record SuitState(boolean on, int ticks, int shield, int pulse, int medic, int energy) implements CustomPacketPayload {
         public static final Type<SuitState> TYPE = new Type<>(MonolithF35B.id("suit_state"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, SuitState> CODEC = StreamCodec.of((b, p) -> { b.writeBoolean(p.on); b.writeInt(p.ticks); b.writeVarInt(p.shield); b.writeVarInt(p.pulse); b.writeVarInt(p.medic); },
-                b -> new SuitState(b.readBoolean(), b.readInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
-        public static final SuitState NONE = new SuitState(false, 0, 0, 0, 0);
+        public static final StreamCodec<RegistryFriendlyByteBuf, SuitState> CODEC = StreamCodec.of((b, p) -> { b.writeBoolean(p.on); b.writeInt(p.ticks); b.writeVarInt(p.shield); b.writeVarInt(p.pulse); b.writeVarInt(p.medic); b.writeVarInt(p.energy); },
+                b -> new SuitState(b.readBoolean(), b.readInt(), b.readVarInt(), b.readVarInt(), b.readVarInt(), b.readVarInt()));
+        public static final SuitState NONE = new SuitState(false, 0, 0, 0, 0, 0);
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 

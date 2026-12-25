@@ -62,7 +62,7 @@ import java.util.WeakHashMap;
 /** Items of the armour and everything it does for its wearer on the server. */
 public final class Gears {
     private static final AttachmentType<Boolean> WINGS = AttachmentRegistry.create(MonolithF35B.id("suit_wings"), b -> b.persistent(Codec.BOOL));
-    public static final int CLOAK = 0, NIGHT_ON = 1, NIGHT_OFF = 2, PULSE = 3, PACK_OPEN = 4, DRESS = 5, ROSTER = 6;
+    public static final int CLOAK = 0, NIGHT_ON = 1, NIGHT_OFF = 2, PULSE = 3, PACK_OPEN = 4, DRESS = 5, ROSTER = 6, HOP = 7, SHOT = 8;
     /** Which pack hangs on the back; every client in sight is told. */
     public static final AttachmentType<String> PACK = AttachmentRegistry.create(MonolithF35B.id("pack"), b -> b.syncWith(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate.all()));
     public static final List<PackItem> PACKS = new ArrayList<>();
@@ -90,7 +90,8 @@ public final class Gears {
 
     /** The plate on the side the hit comes from takes its share; returns what is left for the suit and the man in it. */
     public static float plate(Player p, DamageSource source, float d) {
-        if (!(p instanceof ServerPlayer sp) || d <= 0 || source.is(DamageTypeTags.BYPASSES_ARMOR) || source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_FIRE) || p.hasInfiniteMaterials() || p.invulnerableTime > 10) return d;
+        if (!(p instanceof ServerPlayer sp) || d <= 0 || source.is(DamageTypeTags.BYPASSES_ARMOR) || source.is(DamageTypeTags.IS_FALL) || source.is(DamageTypeTags.IS_FIRE) || p.hasInfiniteMaterials() || p.invulnerableTime > 10) return p instanceof ServerPlayer q ? Exos.shield(q, source, d) : d;
+        d = Exos.shield(sp, source, d) * (source.is(DamageTypeTags.IS_EXPLOSION) ? Exos.blast(sp) : 1); if (d <= 0) return 0;
         ItemStack suit = p.getItemBySlot(EquipmentSlot.CHEST);
         Gear g = Gear.of(suit);
         if (g == null) return d;
@@ -115,7 +116,7 @@ public final class Gears {
     }
 
     public static void init() {
-        Look.init(); Livery.init(); Staff.init(); plates(); packs();
+        Look.init(); Livery.init(); Staff.init(); plates(); packs(); Exos.init();
         for (Gear g : Gear.ALL.values()) {
             Map<ArmorType, Integer> m = new EnumMap<>(ArmorType.class);
             int d = g.slot != EquipmentSlot.CHEST ? Math.max(1, Math.round(g.points * .5f)) : Math.max(3, Math.round(g.points * .42f));
@@ -137,7 +138,7 @@ public final class Gears {
         for (int rank = 4; rank >= 0; rank--) for (Gear g : Gear.ALL.values()) if (g.rank == rank) l.add(g.item);
         l.addAll(PACKS);
         for (Plate q : Plate.values()) l.add(q.item);
-        l.add(KIT);
+        l.add(KIT); l.addAll(Exos.ITEMS);
         return l;
     }
 
@@ -151,7 +152,7 @@ public final class Gears {
         St s = st(p);
         if (what == NIGHT_ON) { s.night = Gear.vision(p); see(p, s); return; }
         if (what == NIGHT_OFF) { s.night = false; p.removeEffect(MobEffects.NIGHT_VISION); return; }
-        if (what == ROSTER) { Staff.roster(p); return; }
+        if (what == ROSTER) { Staff.roster(p); return; } if (what == HOP) { Exos.hop(p); return; } if (what == SHOT) { Exos.ask(p); return; }
         if (what == DRESS) {                                                                       // in creative the whole kit of the chosen country at once
             if (!p.hasInfiniteMaterials()) return;
             String n = p.getAttachedOrElse(Look.TYPE, Look.PLAIN).army();
@@ -181,7 +182,7 @@ public final class Gears {
         s.on = false; s.cool = s.left < 0 ? 0 : Math.max(20, used); s.left = 0;                // rests as long as it worked
         p.removeEffect(MobEffects.INVISIBILITY); flash(p, .8f); send(p, s);
     }
-    private static void send(ServerPlayer p, St s) { ServerPlayNetworking.send(p, new ModNetwork.SuitState(s.on, s.on ? s.left : s.cool, s.shield, s.pulse, s.medic)); }
+    private static void send(ServerPlayer p, St s) { ServerPlayNetworking.send(p, new ModNetwork.SuitState(s.on, s.on ? s.left : s.cool, s.shield, s.pulse, s.medic, Exos.shieldOf(p))); }
 
     // ================================================================== active protection, pulse, medic
     /** Whatever would hit within the next two ticks and flies slowly enough is shot down a few steps away. */
@@ -244,7 +245,8 @@ public final class Gears {
 
     // ================================================================== every tick
     private static void tick(ServerPlayer p) {
-        Gear worn = Gear.suit(p); boolean gifted = worn != null && (worn.shield > 0 || worn.pulse || worn.wave || worn.medic > 0);
+        Exos.tick(p);
+        Gear worn = Gear.suit(p); boolean gifted = worn != null && (worn.shield > 0 || worn.pulse || worn.wave || worn.medic > 0) || Exo.of(p).has(Exo.Mod.SHIELD);
         St s = gifted ? st(p) : ST.get(p);
         if (s != null) {
             if (s.pulse > 0) s.pulse--;
@@ -284,7 +286,7 @@ public final class Gears {
         if (!fly && had) { p.setAttached(WINGS, false); if (mortal) { p.getAbilities().mayfly = false; p.getAbilities().flying = false; p.onUpdateAbilities(); } }
     }
     private static void quiet(ServerPlayer p, Holder<MobEffect> e) { p.addEffect(new MobEffectInstance(e, 40, 0, true, false, false)); }
-    private static void mod(ServerPlayer p, Holder<Attribute> a, String n, double v, AttributeModifier.Operation op) {
+    static void mod(ServerPlayer p, Holder<Attribute> a, String n, double v, AttributeModifier.Operation op) {
         var i = p.getAttribute(a);
         if (i == null) return;
         var id = MonolithF35B.id(n);

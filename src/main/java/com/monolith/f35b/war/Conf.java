@@ -15,7 +15,7 @@ import java.util.function.Supplier;
 /** What the owner of the server sets, in the folder monolith beside the game: server.json, market.json, kits.json and donate.json. A missing one is written with the usual values; a broken one is left alone and the usual values are used. */
 public final class Conf {
     public static final class Main {
-        public boolean enabled = true, protect_land = true, name_tags = true, players_may_found = true, adjacent_only = true, war_always = false, auto_ranks = false, friendly_fire = true, market = true, market_needs_desk = false, contracts = true, web_export = true, translate = true, translate_game_chat = true, voice = true;
+        public boolean enabled = true, protect_land = true, name_tags = true, players_may_found = true, adjacent_only = true, war_always = false, auto_ranks = false, friendly_fire = true, market = true, market_needs_desk = false, contracts = true, web_export = true, translate = true, translate_game_chat = true, voice = true, callsigns = true;
         public int center_x = 0, center_z = 0, map_radius = 8192, region_size = 512;
         public int claim_minutes = 3, capture_minutes = 15, capture_radius = 24, shield_minutes = 30, war_delay_minutes = 10;
         public int found_price = 3000, max_countries = 24, start_money = 1000, pay_minutes = 10;
@@ -68,7 +68,8 @@ public final class Conf {
     private static List<Good> goods() {
         return new ArrayList<>(List.of(new Good("minecraft:iron_ingot", 12, 2000), new Good("minecraft:coal", 4, 3000), new Good("minecraft:copper_ingot", 5, 2000), new Good("minecraft:gold_ingot", 40, 600), new Good("minecraft:redstone", 5, 2000), new Good("minecraft:diamond", 260, 120), new Good("minecraft:gunpowder", 14, 800), new Good("minecraft:bread", 6, 1500),
                 new Good("aluminium_ingot", 22, 1200), new Good("titanium_ingot", 48, 700), new Good("tungsten_ingot", 60, 600), new Good("can_oil", 60, 400), new Good("can_diesel", 110, 400), new Good("can_gasoline", 110, 400), new Good("can_kerosene", 150, 300),
-                new Good("part_steel", 48, 700), new Good("part_alloy", 115, 400), new Good("part_board", 84, 500), new Good("part_engine", 200, 160), new Good("part_gun", 230, 200), new Good("part_rocket", 125, 300)));
+                new Good("part_steel", 48, 700), new Good("part_alloy", 115, 400), new Good("part_board", 84, 500), new Good("part_engine", 200, 160), new Good("part_gun", 230, 200), new Good("part_rocket", 125, 300),
+                new Good("inj_heal", 90, 200), new Good("inj_adren", 90, 200), new Good("inj_guard", 220, 100), new Good("exo_cell", 95, 200)));
     }
     private static List<Kit> kits() {
         List<Kit> l = new ArrayList<>(List.of(
@@ -79,6 +80,8 @@ public final class Conf {
                 new Kit("oilman", "Нефтяник", "Oilman", "oil_probe", 5, 72, "oil_probe 1", "can_empty 8", "part_steel 8", "part_engine 1"),
                 new Kit("gunner", "Миномётчик", "Gunner", "mortar82", 6, 72, "mortar82 1", "sandbags 32"),
                 new Kit("tanker", "Танкист", "Tanker", "t34", 8, 168, "t34 1", "can_diesel 4"),
+                new Kit("medic", "Медик", "Medic", "inj_heal", 4, 48, "inj_heal 4", "inj_cure 2", "inj_guard 2", "mod_auto 1"),
+                new Kit("lynx", "Экзоскелет «Рысь»", "Lynx exoskeleton", "exo_scout", 9, 168, "exo_scout 1", "exo_cell 2", "mod_magnet 1"),
                 new Kit("officer", "Офицер", "Officer", "command_desk", 10, 168, "command_desk 1", "laptop 1", "camera 4", "part_board 16", "part_engine 2")));
         Kit d = new Kit("gift", "Подарок за поддержку", "Thank-you parcel", "poster", 1, 168, "poster 12", "radio 1", "tv_panel 6", "minecraft:firework_rocket 16", "minecraft:cake 1"); d.tier = "volunteer"; l.add(d);
         return l;

@@ -41,6 +41,10 @@ public final class Lands {
     public static List<String> words(CompoundTag t, String k) { ListTag l = t.getListOrEmpty(k); List<String> o = new ArrayList<>(l.size()); for (int i = 0; i < l.size(); i++) o.add(l.getStringOr(i, "")); return o; }
     static CompoundTag home() { return mine.getCompoundOrEmpty("in"); }
     static int role() { return mine.getIntOr("role", 0); }
+    static int level() { return mine.getIntOr("level", 1); }
+    static long money() { return mine.getLongOr("money", 0); }
+    static String tier() { return mine.getStringOr("tier", ""); }
+    static String call() { return mine.getStringOr("call", ""); }
     /** Asked in every picture, so it is kept. */
     static boolean accents;
     static boolean perk(String k) { return words(mine, "perks").contains(k); }
