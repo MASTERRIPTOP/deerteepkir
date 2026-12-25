@@ -22,6 +22,19 @@ public final class Probe {
             pass(server, who, new Voice.Up(mode, n, new byte[0])); return n;
         } catch (Exception e) { throw new IllegalStateException(e); }
     }
+    // ------------------------------------------------------------------ the bridge
+    public static String code(String what) { return Bridge.issue(what, 10); }
+    /** A camera of his that keeps watch. */
+    @SuppressWarnings("unchecked")
+    public static void camera(ServerPlayer who, net.minecraft.core.BlockPos at, float yaw) { OsServer.camera(who, at, yaw); try { var f = OsServer.class.getDeclaredField("CAMS"); f.setAccessible(true); var l = (List<CompoundTag>) f.get(null); l.get(l.size() - 1).putBoolean("al", true); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }
+    public static byte[] small(byte[] jpg) { return Shrink.letter(jpg, 20000); }
+    public static String bridge() { return Bridge.status(); }
+    public static boolean english(String s) { return Talk.lang(s).equals("en"); }
+    private static String[] until(Bridge.Bot b) throws InterruptedException { b.begin(); for (int i = 0; i < 300 && (b.trouble() == null || b.trouble()[0].contains("связи")); i++) Thread.sleep(100); String[] t = b.trouble(); b.end(100); return t == null ? new String[]{"nothing", "nothing"} : t; }
+    /** With keys that do not fit at the real doors: does the real Telegram, the real Discord and its real gateway understand us so far that they say no? Nothing else is said there. */
+    public static String[] doors(String tg, String dc, String withGateway) throws InterruptedException {
+        Bridge.Settings s = new Bridge.Settings(); s.telegram_token = tg; s.discord_token = dc; String a = until(new Tg(s))[1], b = until(new Dc(s))[1]; s.discord_api = withGateway; return new String[]{a, b, until(new Dc(s))[1]};
+    }
     private static void pass(net.minecraft.server.MinecraftServer server, ServerPlayer who, Voice.Up u) { server.execute(() -> { try { var m = Voice.class.getDeclaredMethod("pass", ServerPlayer.class, Voice.Up.class); m.setAccessible(true); m.invoke(null, who, u); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }); }
     public static void tune(ServerPlayer p, String f) { try { var m = OsServer.class.getDeclaredMethod("man", ServerPlayer.class); m.setAccessible(true); ((CompoundTag) m.invoke(null, p)).putString("freq", f); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }
     /** A message from somebody who is not here. */

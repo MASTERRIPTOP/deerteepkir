@@ -53,7 +53,7 @@ public final class Conf {
         Kits k = read("kits.json", Kits.class, () -> { Kits n = new Kits(); n.kits = kits(); return n; }, bad); kits = k.kits == null ? kits() : k.kits; donate = read("donate.json", Donate.class, Conf::donate, bad);
         Main m = main; m.region_size = Math.max(64, m.region_size); m.map_radius = Math.max(m.region_size, m.map_radius); m.claim_minutes = Math.max(1, m.claim_minutes); m.capture_minutes = Math.max(1, m.capture_minutes); m.capture_radius = Math.max(6, Math.min(m.region_size / 2, m.capture_radius)); m.pay_minutes = Math.max(1, m.pay_minutes); if (m.war_days == null) m.war_days = new ArrayList<>(); if (donate.tiers == null) donate.tiers = new ArrayList<>();
         goods.removeIf(x -> x == null || x.item == null || x.price <= 0 || x.stock < 1); kits.removeIf(x -> x == null || x.id == null || x.id.isEmpty() || x.items == null); donate.tiers.removeIf(x -> x == null || x.id == null || x.id.isEmpty()); for (Tier t : donate.tiers) { if (t.perks == null) t.perks = new ArrayList<>(); if (t.camos == null) t.camos = new ArrayList<>(); }
-        try { Path r = dir().resolve("НАСТРОЙКА СЕРВЕРА.txt"); if (!Files.exists(r)) try (var in = Conf.class.getResourceAsStream("/data/monolith_f35b/server_help.txt")) { if (in != null) Files.copy(in, r); } } catch (IOException ignored) { }
+        Media.guide("/data/monolith_f35b/server_help.txt", "НАСТРОЙКА СЕРВЕРА.txt", "SERVER GUIDE.txt");
         return bad;
     }
     private static <T> T read(String name, Class<T> as, Supplier<T> usual, List<String> bad) {

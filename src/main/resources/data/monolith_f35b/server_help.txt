@@ -43,6 +43,7 @@ server.json: страны, фронт, деньги
 market.json: что есть на бирже. price: обычная цена, stock: сколько обычно лежит. Чем больше stock, тем медленнее меняется цена.
 kits.json: наборы. level: с какого уровня, hours: раз в сколько часов, once: один раз навсегда, tier: для какого статуса (пусто: для всех).
 donate.json: ссылка на магазин (site), статусы, их цвет, звезда, цена и что они дают.
+bridge.json: боты Discord и Telegram. Как включить, по шагам: файл «DISCORD И TELEGRAM.txt» в этой папке. Токены из него никому не показывай.
 
   perks: tag звезда перед именем, color цвет имени, accents цвета КПК, salute салют, join объявление о входе, slot место на полном сервере
   camos: carbon, circuit, neon, royal, inferno, galaxy
@@ -68,6 +69,7 @@ donate.json: ссылка на магазин (site), статусы, их цв�
   /monolith country list | delete МЕТКА | gold 1000 МЕТКА | leader Ник МЕТКА
   /monolith region clear                           сделать ничьей область, где ты стоишь
   /monolith season end
+  /monolith bridge                                 что с ботами Discord и Telegram, bridge code: код для нового чата
   /monolith voice mute Ник [минуты] | unmute Ник   запретить или вернуть голос
   /monolith callsign clear Ник                     убрать чужой позывной
 
