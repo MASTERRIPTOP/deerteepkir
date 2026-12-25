@@ -141,9 +141,11 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     @Override public String seatName(int seat) { return seat == 0 ? "pilot" : seat == 1 ? "operator" : "rider"; }
     @Override public boolean busy() { return !st.onGround || st.vel.len() > 1.5; }
     @Override public void stepOut(Player p) { if (seats.roleOf(p) != Seats.DRIVER && mayLeave(p)) p.stopRiding(); }
-    @Override protected void addPassenger(Entity p) { super.addPassenger(p); seats.board(p); }
+    @Override protected void addPassenger(Entity p) { super.addPassenger(p); seats.board(p); if (seats.of(p) > 1) knock = 30; }
+    /** Ticks the sliding doors stay open for somebody who has just got in or out. */
+    private int knock;
     private int lastSeat;
-    @Override protected void removePassenger(Entity p) { lastSeat = seats.of(p); seats.left(p); super.removePassenger(p); }
+    @Override protected void removePassenger(Entity p) { lastSeat = seats.of(p); if (lastSeat > 1) knock = 30; seats.left(p); super.removePassenger(p); }
     /** Whoever works the weapons. */
     public LivingEntity gunner() { return seats.acts(Seats.GUNNER) instanceof LivingEntity le ? le : getControllingPassenger(); }
     /**
@@ -250,7 +252,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
         if (in != null) return in;
         int i = lastSeat;
         V3 e = spec().exit;
-        if (i > 1) e = spec().ramp > 0 ? new V3(i % 2 == 0 ? -0.7 : 0.7, 0, spec().ramp + 0.8) : new V3(i % 2 == 0 ? -2.4 : 2.4, 0, -1.3);
+        if (i > 1) e = spec().ramp > 0 ? new V3(i % 2 == 0 ? -0.7 : 0.7, 0, spec().ramp + 0.8) : new V3(i % 2 == 0 ? -2.4 : 2.4, 0, spec().side);
         V3 w = st.pos.add(st.q.right().mul(e.x)).sub(st.q.forward().mul(e.z));
         double x = w.x, z = w.z;
         return new Vec3(x, surface(x, z), z);
@@ -385,6 +387,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     // --------------------------------------------------------------- weapons
     private void shoot(V3 from, double[] arc, int type, double spread) {
         if (!(level() instanceof ServerLevel sl)) return;
+        if (spec().water) { Works.rain(this, sl); return; }
         V3 d = HeliModel.limited(st, aim, arc[0], arc[1], arc[2]);
         d = d.add(new V3(sl.random.nextGaussian(), sl.random.nextGaussian(), sl.random.nextGaussian()).mul(spread));
         ShellEntity.launch(sl, this, from, d, type, st.vel);
@@ -396,6 +399,17 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
         return HeliModel.at(st, spec().gun).add(HeliModel.limited(st, aim, a[0], a[1], a[2]).mul(spec().barrel));
     }
 
+    /** The water bomber hangs its hose into a lake: twelve seconds to fill the tank. */
+    private void tank(ServerLevel sl) {
+        if (ammo[0] >= spec().max[0] || tickCount % 5 != 0 || st.vel.len() > 6 || vis[GUNFIRE] > 0.5f) return;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int i = 0; i < 9; i++) if (sl.getFluidState(p.set(getBlockX(), (int) Math.floor(getY() - spec().cg) - i, getBlockZ())).is(net.minecraft.tags.FluidTags.WATER)) {
+            ammo[0] = Math.min(spec().max[0], ammo[0] + 2);
+            if (seats.at(Seats.DRIVER) instanceof Player d) Works.say(d, "water_in", ammo[0]);
+            if (tickCount % 20 == 0) sl.playSound(null, getX(), getY(), getZ(), net.minecraft.sounds.SoundEvents.BUCKET_FILL, net.minecraft.sounds.SoundSource.NEUTRAL, 1f, 0.6f);
+            return;
+        }
+    }
     /** Rocket or missile; the server counts rounds and time. */
     public void launch(int weapon, Entity prey, Vec3 spot) {
         HeliModel.Spec k = spec();
@@ -429,11 +443,12 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
 
     /** Mi-26: the ramp is down because somebody asked for it. */
     private boolean rampWanted;
-    @Override public Hold hold() { return spec().ramp > 0 ? Hold.MI26 : null; }
+    @Override public Hold hold() { return spec().ramp <= 0 ? null : spec() == HeliModel.MI26 ? Hold.MI26 : Hold.CH47; }
     @Override public boolean holdOpen() { return st.onGround && cabin >= 1; }
     public void order() {
+        if (!spec().doors()) return;
+        if (spec().ramp > 0 || spec().slide > 0) rampWanted = !rampWanted;
         if (spec().troops == 0) return;
-        if (spec().ramp > 0) rampWanted = !rampWanted;
         orderOut = !(orderOut && (out > 0 || grace > 0)) && troops > 0;
         grace = 0;
     }
@@ -447,7 +462,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     @Override public double stoop() { return 0.62; }
     @Override public void seat(SoldierEntity s) { troops = Math.min(spec().troops, troops + 1); s.discard(); }
     @Override public Vec3 foot(double lane) {
-        V3 p = spec().ramp > 0 ? HeliModel.at(st, lane * 0.6, spec().cg, spec().ramp + 0.5) : HeliModel.at(st, lane * 2.5, spec().cg, -1.33);
+        V3 p = spec().ramp > 0 ? HeliModel.at(st, lane * 0.6, spec().cg, spec().ramp + 0.5) : HeliModel.at(st, lane * 2.5, spec().cg, spec().side);
         return new Vec3(p.x, surface(p.x, p.z), p.z);
     }
     @Override public Vec3 onRamp(double t, double lane) {
@@ -456,7 +471,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
             double f = Math.max(0, (t - 0.30) / 0.70);
             return new Vec3(p.x, p.y + (foot(lane).y - p.y) * f, p.z);
         }
-        V3 p = HeliModel.at(st, lane * (0.35 + 2.15 * t), 0.80, -1.33);
+        V3 p = HeliModel.at(st, lane * (0.35 + 2.15 * t), 0.80, spec().side);
         double f = Math.max(0, (t - 0.30) / 0.70);
         return new Vec3(p.x, p.y + (foot(lane).y - p.y) * f, p.z);
     }
@@ -470,17 +485,19 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     /** Doors, soldiers getting in and out, flares burning down. */
     private void crew() {
         if (decoy > 0) decoy--;
-        if (spec().troops == 0) return;
         ServerLevel sl = (ServerLevel) level();
-        if (tickCount % 5 == 0) {
+        if (spec().water) tank(sl);
+        if (!spec().doors()) return;
+        if (tickCount % 5 == 0 && spec().troops > 0) {
             squad = sl.getEntitiesOfClass(SoldierEntity.class, getBoundingBox().inflate(110), s -> s.isAlive() && getUUID().equals(s.home));
             out = squad.size();
         }
         if (grace > 0) grace--;
         boolean moving = squad.stream().anyMatch(s -> s.isAlive() && s.onRamp());
-        if (st.vel.len() > 3) rampWanted = false;
+        if (st.vel.len() > 3 && spec().slide <= 0) rampWanted = false;                            // sliding doors may stay open in the air
+        if (knock > 0) knock--;
         LashEntity.work(this);
-        boolean want = low() && (moving || rampWanted || (orderOut ? troops > 0 || grace > 0 : st.onGround && out > 0 && squad.stream().anyMatch(s -> s.distanceToSqr(this) < 20 * 20)));
+        boolean want = spec().slide > 0 && (rampWanted || knock > 0) || low() && (moving || rampWanted || (orderOut ? troops > 0 || grace > 0 : st.onGround && out > 0 && squad.stream().anyMatch(s -> s.distanceToSqr(this) < 20 * 20)));
         if (want != cabin > 0.5 && (cabin <= 0 || cabin >= 1)) playSound(MonolithF35B.SND_RAMP, 0.8f, 1.35f);
         cabin = Math.max(0, Math.min(1, cabin + (want ? 0.07 : -0.05)));
         if (orderOut && cabin >= 1 && troops > 0 && tickCount % 7 == 0) {
@@ -542,7 +559,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
         if (st.rotor < 0.5 || !(level() instanceof ServerLevel sl) || !sl.getGameRules().get(GameRules.MOB_GRIEFING)) return;
         for (int i = 0; i < 14; i++) {
             double a = random.nextDouble() * Math.PI * 2, r = 1.5 + random.nextDouble() * (spec().r - 1.6);
-            V3 w = st.pos.add(st.q.rot(new V3(Math.cos(a) * r, (i % 2 == 0 ? spec().low : spec().top) - spec().cg, Math.sin(a) * r)));
+            V3 w = st.pos.add(st.q.rot(new V3(Math.cos(a) * r, (i % 2 == 0 ? spec().low : spec().top) - spec().cg, Math.sin(a) * r + (i % 2 == 0 ? -spec().tandem : spec().tandem))));
             BlockPos p = BlockPos.containing(w.x, w.y, w.z);
             if (sl.getBlockState(p).is(BlockTags.LEAVES)) sl.destroyBlock(p, false, this);
         }

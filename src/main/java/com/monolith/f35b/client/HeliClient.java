@@ -109,10 +109,10 @@ public final class HeliClient {
         boolean hands = mc.screen == null;
         while (KeyBinds.ENGINE.consumeClick()) if (flies) startStop(t, !engine);
         while (KeyBinds.HUD.consumeClick()) F35BClient.showHud = !F35BClient.showHud;
-        while (KeyBinds.AFTERBURNER.consumeClick()) if (guns) { weapon = (weapon + 1) % 3; sound(t, MonolithF35B.SND_SERVO, 0.3f, 1.5f); }
+        while (KeyBinds.AFTERBURNER.consumeClick()) if (guns && t.spec().max[1] + t.spec().max[2] > 0) { do weapon = (weapon + 1) % 3; while (t.spec().max[weapon] == 0); sound(t, MonolithF35B.SND_SERVO, 0.3f, 1.5f); }
         while (KeyBinds.VTOL.consumeClick()) if (flies && !t.st.onGround) manual = !manual;
         while (KeyBinds.BRAKE.consumeClick()) if (t.flares > 0) send(t, FLARE);
-        while (KeyBinds.GEAR.consumeClick()) if (flies && t.spec().troops > 0) send(t, ORDER);
+        while (KeyBinds.GEAR.consumeClick()) if (flies && t.spec().doors()) send(t, ORDER);
         if (t.st.onGround) manual = false;
 
         boolean jam = Jam.on(t);
@@ -198,7 +198,8 @@ public final class HeliClient {
         inArc = !dumb ? dir.dot(t.st.q.forward()) > 0.75 : b.dot(dir) > 0.9999;       // a missile turns onto the beam by itself
         V3 m = o.add((!dumb ? dir : b).mul(d.len()));
         if (dumb) m = m.add(t.st.vel.mul(time)).add(new V3(0, -0.5 * 9.81 * fall * time * time, 0));
-        hitMark = new Vec3(m.x, m.y, m.z);
+        hitMark = k.water ? com.monolith.f35b.entity.Works.falls(t) : new Vec3(m.x, m.y, m.z);
+        if (k.water) inArc = true;
         return at;
     }
 
@@ -267,7 +268,13 @@ public final class HeliClient {
         var level = t.level();
         var r = level.getRandom();
         float[] v = t.vis, w = t.visOld;
-        if (v[GUNFIRE] > 0.5f && v[N30] > 0 && t.tickCount % t.spec().gunEvery == 0) {
+        if (t.spec().water) {
+            if (v[GUNFIRE] > 0.5f && v[N30] > 0) {                                                 // three tonnes in five seconds
+                if (t.tickCount % 12 == 0) sound(t, MonolithF35B.SND_JET_WATER, 1f, 0.55f + r.nextFloat() * 0.06f);
+                for (int i = 0; i < 34; i++) { V3 m = HeliModel.at(t.st, (r.nextDouble() - 0.5) * 1.3, 0.2, t.spec().gun.z + (r.nextDouble() - 0.5) * 2.2); double f = r.nextDouble();
+                    level.addAlwaysVisibleParticle(Fx.DROP, true, m.x + t.st.vel.x * 0.05 * f, m.y - f * 0.5, m.z + t.st.vel.z * 0.05 * f, t.st.vel.x / 20 + r.nextGaussian() * 0.05, t.st.vel.y / 20 - 0.12 - r.nextDouble() * 0.2, t.st.vel.z / 20 + r.nextGaussian() * 0.05); }
+            }
+        } else if (v[GUNFIRE] > 0.5f && v[N30] > 0 && t.tickCount % t.spec().gunEvery == 0) {
             V3 m = t.muzzle();
             if (t.tickCount % 2 == 0) sound(t, MonolithF35B.SND_HELI_CANNON, 0.9f, (t.spec().gunEvery == 1 ? 1.12f : 0.96f) + r.nextFloat() * 0.08f);
             level.addAlwaysVisibleParticle(Fx.FLAME, m.x, m.y, m.z, t.st.vel.x / 20, t.st.vel.y / 20, t.st.vel.z / 20);

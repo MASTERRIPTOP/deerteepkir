@@ -141,7 +141,11 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
         return s.v[GEAR] < 0.03f && (n.startsWith("gear_") || n.startsWith("wheel"));
     }
 
-    /** The Ruslan has more of everything: ten legs, sixteen moving surfaces, a nose that opens and a tail that does too. */
+    private Boolean steers;
+    /** Do the nozzles of this one move? */
+    private boolean vectors() { if (steers == null) { var k = com.monolith.f35b.entity.JetKind.of(key); steers = k == null || k.airframe.hasTvc(); } return steers; }
+
+    /** The Ruslan and the bombers have more of everything: ten legs, sixteen moving surfaces, a nose that opens and a tail that does too. */
     private boolean ruslan(PoseStack ps, ObjMesh m, ObjMesh.Part p, String n, MeshState s) {
         float[] v = s.v;
         float side = n.endsWith("l") ? 1f : -1f, up = smooth(1.15f * (1f - v[GEAR]) - 0.05f), doors = smooth(v[GEAR] * 4f), dump = v[DUMP];
@@ -158,14 +162,16 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
             case "ail" -> turn(ps, p, side * 20f * v[AIL] + 8f * v[FLAPS]);
             case "spl0", "spl1", "spl2", "spl3" -> turn(ps, p, -48f * dump - 14f * Math.max(0, -side * v[AIL]));
             case "elev" -> turn(ps, p, -24f * v[ELEV]);
-            case "fan0", "fan1", "fan2", "fan3" -> about(ps, p, 0, 0, 1, s.ageInTicks * (6f + 47f * v[N1]) * (v[N1] > 0.01f ? 1 : 0));
-            case "rev0", "rev1", "rev2", "rev3" -> ps.translate(0, 0, parked ? 0.85f * smooth(dump) : 0);
-            case "door_nl", "door_nr" -> ps.translate(0, 0.42f * doors, 0);
-            case "door_ml", "door_mr" -> ps.translate(0, 0.26f * doors, 0);
+            case "elevon_a", "elevon_b" -> turn(ps, p, -16f * v[ELEV] + side * 20f * v[AIL]);
+            case "bay" -> turn(ps, p, -side * 88f * smooth(v[BAY]));
+            case "fan0", "fan1", "fan2", "fan3", "fan4", "fan5", "fan6", "fan7" -> about(ps, p, 0, 0, 1, s.ageInTicks * (6f + 47f * v[N1]) * (v[N1] > 0.01f ? 1 : 0));
+            case "rev0", "rev1", "rev2", "rev3", "rev4", "rev5" -> ps.translate(0, 0, parked ? 0.85f * smooth(dump) : 0);
+            case "door_nl", "door_nr", "door_ml", "door_mr" -> { if (m.get("rampf1") == null) turn(ps, p, (n.endsWith("l") ? -80f : 80f) * doors); else ps.translate(0, (n.charAt(5) == 'n' ? 0.42f : 0.26f) * doors, 0); }
             default -> {
                 boolean wheel = n.startsWith("wheel_");
                 if (!wheel && !n.startsWith("gear_")) return false;
                 String leg = n.substring(n.indexOf('_') + 1);
+                if (Character.isDigit(leg.charAt(0))) leg = leg.substring(1);                      // several pairs on one leg
                 ObjMesh.Part g = m.get("gear_" + leg);
                 squat(ps, leg.charAt(0) == 'n' ? "nose" : leg.endsWith("l") ? "l" : "r", v, wheel ? 1f : 0.5f);
                 if (g != null) turn(ps, g, 90f * up);
@@ -177,7 +183,7 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
 
     /** Pose one part. Positive angles about a hinge put the trailing edge DOWN. */
     private void move(PoseStack ps, ObjMesh m, ObjMesh.Part p, String n, MeshState s) {
-        if (key.equals("an124") && ruslan(ps, m, p, n, s)) return;
+        if (m.get("gear_nl") != null && ruslan(ps, m, p, n, s)) return;
         float[] v = s.v;
         float side = n.endsWith("_l") ? 1f : -1f;                 // + on the left wing
         float gear = v[GEAR], up = smooth(1.15f * (1f - gear) - 0.05f), doors = smooth(gear * 4f);
@@ -197,6 +203,8 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
             case "spoil_l", "spoil_r" -> turn(ps, p, -48f * dump - 16f * Math.max(0, side * v[AIL] * -1));
             case "stab_l", "stab_r" -> turn(ps, p, -22f * v[ELEV] + side * 5f * v[AIL]);
             case "aileron_l", "aileron_r" -> turn(ps, p, side * 20f * v[AIL] + 8f * v[FLAPS] - 25f * dump);
+            case "flap2_l", "flap2_r" -> turn(ps, p, 25f * v[FLAPS] * (1 - dump));
+            case "prop" -> about(ps, p, 0, 0, 1, s.ageInTicks * (9f + 52f * v[N1]) * (v[N1] > 0.01f ? 1 : 0));
             case "flap_l", "flap_r" -> turn(ps, p, 25f * v[FLAPS] * (1 - dump) + side * 14f * v[AIL] - 20f * dump);
             case "lef_l", "lef_r" -> turn(ps, p, -25f * v[LEF]);
             case "levcon_l", "levcon_r" -> turn(ps, p, -22f * v[LEF]);
@@ -219,7 +227,7 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
             case "nozzle_l", "nozzle_r", "flame_l", "flame_r" -> {
                 ObjMesh.Part swivel = m.get(n.startsWith("flame") ? "vnoz" + n.substring(5) : "");
                 if (swivel != null) turn(ps, swivel, 92f * v[NOZZLE]);
-                else if (key.equals("su25") || key.equals("il76") || key.equals("rafale") || key.equals("typhoon")) break;      // fixed pipes
+                else if (key.equals("su25") || key.equals("il76") || key.equals("rafale") || key.equals("typhoon") || !vectors()) break;      // fixed pipes
                 about(ps, p, 0, 1, 0, 16f * v[RUD]);
                 about(ps, p, 1, 0, 0, -16f * v[ELEV]);
             }
@@ -227,6 +235,7 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
             case "nozzle1" -> turn(ps, p, bend);
             case "nozzle2" -> { turn(ps, m.get("nozzle1"), bend); turn(ps, p, bend); }
             case "nozzle3", "flame" -> {
+                if (m.get("nozzle1") == null) break;                                               // one plain engine
                 turn(ps, m.get("nozzle1"), bend); turn(ps, m.get("nozzle2"), bend); turn(ps, m.get("nozzle3"), bend);
             }
             case "fanDoor" -> turn(ps, p, 66f * lift);
@@ -254,6 +263,8 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
                 if (key.equals("a10")) turn(ps, p, 42f * o);                   // hinged at the back
                 else if (key.equals("tu160") || key.equals("il76") || key.equals("c17")) break;         // a real flight deck: they come in through the hull
                 else if (p.axis.z > 0.5f) turn(ps, p, -82f * o);                    // swings to the side
+                else if (key.equals("spitfire")) ps.translate(0f, 0.03f * o, 0.62f * o);
+                else if (key.equals("an2") || m.get("gear_nl") != null) break;
                 else if (key.equals("su57") || key.equals("su47")) ps.translate(0f, 0.05f * o, o);  // Su-57: slides aft
                 else turn(ps, p, -50f * o);                       // the axis of the mesh knows which end is hinged
             }

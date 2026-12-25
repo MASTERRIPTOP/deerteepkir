@@ -458,6 +458,27 @@ def c17():
     W=lerp([(-21.6,.34),(-21.2,1.18),(-20.5,1.66),(-19.5,1.92),(-18.4,1.86),(-17.3,1.45)]); deck("c17",V(-.75,6.45,-19.3),1.82,-17.9,False,"stick",ywall=5.86,more=more,prisms=[dict(poly=outline(W,-21.5,-17.95,12,.03),y0=5.35,y1=7.9,only=("body","spine"))])
 @cab
 def mi26(): deck("mi26",V(-.66,3.62,-8.72),1.62,-7.35,True,"heli",ywall=3.10,prisms=panes("mi26",("windows@glass",)))
+@cab
+def mi8(): deck("mi8",V(-.52,2.18,-4.42),.95,-3.62,True,"heli",ywall=1.66,prisms=panes("mi8",("windows@glass",)))
+@cab
+def ka32(): deck("ka32",V(-.50,2.26,-3.18),.92,-2.42,True,"heli",ywall=1.74,prisms=panes("ka32",("windows@glass",)))
+@cab
+def uh60(): deck("uh60",V(-.50,1.98,-3.05),.97,-2.30,False,"heli",ywall=1.46,prisms=panes("uh60",("windows@glass",)))
+@cab
+def ch47(): deck("ch47",V(-.55,2.28,-6.35),1.0,-5.55,False,"heli",ywall=1.76,prisms=panes("ch47",("windows@glass",)))
+@cab
+def uh1(): deck("uh1",V(-.55,1.94,-2.55),1.0,-1.80,False,"heli",ywall=1.42,prisms=panes("uh1",("windows@glass",)))
+@cab
+def mi28():
+    """The gunner in front and low, the pilot behind and above him."""
+    W=lerp([(-4.0,.34),(-3.7,.40),(-3.2,.43),(-2.6,.45),(-2.0,.46),(-1.4,.45),(-.8,.44)]); Y=lerp([(-3.95,1.84),(-3.2,1.98),(-2.45,2.14),(-2.30,2.20),(-1.5,2.44),(-.85,2.62)]); G,P=V(0,2.10,-3.18),V(0,2.72,-1.72)
+    clip("mi28",(),[dict(poly=outline(W,-3.86,-2.44),y0=1.02,y1=2.40,only=("body",)),dict(poly=outline(W,-2.30,-.94),y0=1.60,y1=2.95,only=("body",))]); c=Cabin("mi28"); c.part("body")
+    tub2(c,"mi28",P,-2.28,-.96,W,Y,("pfd","map"),True,True,"_l",2.92,wall="turqr",dm="turq"); tub2(c,"mi28",G,-3.84,-2.46,W,Y,("cam","rad"),True,False,"_r",2.32,wall="turqr",dm="turq"); c.finish(extra=hull("mi28",(-.9,.8,-4.6),(.9,3.4,-.5)))
+@cab
+def ah1z():
+    W=lerp([(-3.95,.24),(-3.4,.34),(-2.9,.38),(-2.2,.41),(-1.6,.41),(-.9,.36)]); Y=lerp([(-3.95,1.66),(-3.05,1.80),(-2.4,1.94),(-1.75,2.08),(-.9,2.32)]); G,P=V(0,2.02,-2.98),V(0,2.42,-1.72)
+    clip("ah1z",(),[dict(poly=outline(W,-3.70,-.98),y0=1.00,y1=2.50,only=("body",))]); c=Cabin("ah1z"); c.part("body")
+    tub2(c,"ah1z",P,-2.30,-1.02,W,Y,("pfd","map"),False,True,"_l",2.44,dr=.26); tub2(c,"ah1z",G,-3.64,-2.40,W,Y,("cam","rad"),False,False,"_r",2.06); c.finish(extra=hull("ah1z",(-.9,.7,-4.4),(.9,3.1,-.6)))
 def shell(c,n,cy,h,mat,low,e=.42,cz=.0,rows=7,rim=.018):
     """Helmet: a rounded box over the block head, open below the line low(a), a = 0 in front."""
     sp=lambda v,k:math.copysign(abs(v)**k,v); A=np.linspace(0,2*math.pi,25)[:-1]; G=[]

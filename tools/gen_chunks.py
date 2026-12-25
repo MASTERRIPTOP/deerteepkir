@@ -32,6 +32,9 @@ CAR = {'angel': 24, 'v9': 2.35, 'shakal': 2.05, 'shershen': 2.25}
 import re
 for a, m in re.findall(r'new Spec\("(\w+)"\)\.body\((\d+)', open(R + '/java/com/monolith/f35b/physics/Convoy.java'.replace('/java', '/../java')).read()): CAR[a] = int(m) / 1000
 HELI = {'ka52': 9.8, 'mi24': 11.2, 'ah64': 8, 'rah66': 4.7, 'ec665': 6.1, 'grom': 9.4, 'mi26': 40}
+import json, os
+MORE = lambda f: json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), f)))
+for a, m in re.findall(r'new HeliModel\.Spec\("(\w+)"\); k\.mass = (\d+)', open(R + '/../java/com/monolith/f35b/physics/HeliMore.java').read()): HELI[a] = int(m) / 1000
 JET = {'f35b': 18, 'su57': 24, 'su47': 22, 'a10': 15, 'b2': 90, 'f22': 26, 'j20': 26, 'rafale': 13, 'typhoon': 14, 'su25': 13, 'tu160': 130, 'il76': 110, 'c17': 165, 'an124': 240, 'fantom': 22}
 
 out = {}
@@ -65,7 +68,7 @@ for k, t in HELI.items():
     chunk(k, b, 'blade', ['blade'], 70, 3); chunk(k, b, 'trotor', ['trotor'], 60)
     for d in ('stores_l', 'stores_r'): chunk(k, b, d, [d], 420)
     chunk(k, b, 'pusher', ['pusher'], 90); chunk(k, b, 'ramp', ['ramp'], 500)
-    for d in ('door_l', 'door_r', 'cabup_l', 'cabup_r', 'canopy', 'gun', 'rudder'): chunk(k, b, d, [d], 60)
+    for d in ('door_l', 'door_r', 'cabup_l', 'cabup_r', 'canopy', 'gun', 'rudder', 'slide_l', 'slide_r'): chunk(k, b, d, [d], 60)
     for w in ('l', 'r'): chunk(k, b, 'gear_' + w, ['gear_' + w, 'wheel_' + w], 140)
 for k, t in JET.items():
     b = bounds(k)

@@ -419,5 +419,11 @@
     "sounds": [
       "monolith_f35b:water_jet"
     ]
+  },
+  "piston_engine": {
+    "subtitle": "subtitles.monolith_f35b.piston_engine",
+    "sounds": [
+      "monolith_f35b:piston_engine"
+    ]
   }
 }

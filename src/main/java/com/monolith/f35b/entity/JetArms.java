@@ -4,7 +4,7 @@ import com.monolith.f35b.physics.V3;
 
 /** What an aircraft carries. Three slots each, the first one is always the main weapon. */
 public final class JetArms {
-    public static final int GUN = 0, GATLING = 1, AAM = 2, AGM = 3, BOMB = 4, SMART = 5, BUSTER = 6, FAB = 7, FOAB = 8, MAP = 9, ROCKETS = 10;
+    public static final int GUN = 0, GATLING = 1, AAM = 2, AGM = 3, BOMB = 4, SMART = 5, BUSTER = 6, FAB = 7, FOAB = 8, MAP = 9, ROCKETS = 10, SPRAY = 11, PHOTO = 12, JAM = 13;
 
     /**
      * @param key    translation key of the name
@@ -13,7 +13,10 @@ public final class JetArms {
      * @param from   where they leave the aircraft, model axes, from the centre of gravity; used in turn
      */
     public record Slot(String key, int type, int max, boolean bay, int pause, V3... from) {
-        public boolean gun() { return type <= GATLING; }
+        /** Goes on as long as the trigger is held. */
+        public boolean gun() { return type <= GATLING || type == SPRAY; }
+        /** Neither a gun nor anything that flies off: a camera, a jammer. */
+        public boolean box() { return type == PHOTO || type == JAM; }
         public boolean bomb() { return type >= BOMB && type <= FOAB; }
         /** Goes to a point on the map. */
         public boolean map() { return type == MAP; }
@@ -22,7 +25,7 @@ public final class JetArms {
         /** Needs a target before it goes. */
         public boolean seeker() { return type == AAM || type == AGM; }
         public int shell() { return type == MAP ? key.equals("kinzhal") ? ShellEntity.ATACMS : ShellEntity.CRUISE
-                : new int[]{ShellEntity.CANNON, ShellEntity.GAU, ShellEntity.SAM, ShellEntity.AGM, ShellEntity.MK82, ShellEntity.GBU, ShellEntity.MOP, ShellEntity.FAB, ShellEntity.FOAB, 0, ShellEntity.ROCKET}[type]; }
+                : new int[]{ShellEntity.CANNON, ShellEntity.GAU, ShellEntity.SAM, ShellEntity.AGM, ShellEntity.MK82, ShellEntity.GBU, ShellEntity.MOP, ShellEntity.FAB, ShellEntity.FOAB, 0, ShellEntity.ROCKET, ShellEntity.MK82, 0, 0}[type]; }
     }
 
     private static V3 v(double x, double y, double z) { return new V3(x, y, z); }

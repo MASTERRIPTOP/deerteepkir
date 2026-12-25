@@ -122,7 +122,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     /** Half size of the part that can be hit, model axes. */
     protected V3 core() { return new V3(2.2, 1.8, 6); }
     private final long[] ready = new long[3];
-    private int flareLeft, rested;
+    private int flareLeft, rested, jamLeft;
     private long flareReady;
 
     protected AircraftEntity(EntityType<? extends AircraftEntity> type, Level level) {
@@ -245,7 +245,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     public boolean exitAllowed;
 
     @Override public boolean mayLeave() { return exitAllowed; }
-    @Override public boolean mayLeave(Entity who) { return who == seats.at(Seats.DRIVER) ? exitAllowed : st.onGround && st.vel.len() < 1.5 || this instanceof Holder c && c.hold() != null; }
+    @Override public boolean mayLeave(Entity who) { return who == seats.at(Seats.DRIVER) ? exitAllowed : st.onGround && st.vel.len() < 1.5 || this instanceof Holder c && c.hold() != null || this instanceof JetEntity j && j.kind().jumps; }
 
     private void tickBoarding() {
         if (boarding != null) {
@@ -366,7 +366,11 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         ServerLevel sl = (ServerLevel) level();
         Player pilot = getControllingPassenger() instanceof Player p ? p : null;
         JetArms.Slot g = arms()[0];
-        if (vis[GUNFIRE] > 0.5f && g.gun() && pilot != null && ammo[0] > 0 && !Jam.on(this)) {
+        if (jamLeft > 0) {                                                            // whatever comes loses sight of it
+            if (jamLeft-- % 4 == 0) for (ShellEntity e : sl.getEntitiesOfClass(ShellEntity.class, getBoundingBox().inflate(260))) if (e.hunts(this)) e.blind();
+        }
+        if (vis[GUNFIRE] > 0.5f && g.type() == JetArms.SPRAY && pilot != null && ammo[0] > 0) { Works.spray(this, sl); ammo[0]--; }
+        else if (vis[GUNFIRE] > 0.5f && g.gun() && pilot != null && ammo[0] > 0 && !Jam.on(this)) {
             int n = g.type() == JetArms.GATLING ? 2 : 1;
             for (int i = 0; i < n; i++) {
                 V3 d = st.q.forward().add(new V3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).mul(g.type() == JetArms.GATLING ? 0.0045 : 0.003)).norm();
@@ -409,6 +413,12 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         if (slot < 0 || slot > 2) return;
         JetArms.Slot s = arms()[slot];
         if (s.gun() || ammo[slot] <= 0 || now < ready[slot] || st.onGround || s.bay() && vis[BAY] < 0.7f) return;
+        if (s.box()) {
+            if (s.type() == JetArms.JAM) { jamLeft = 160; pilot.displayClientMessage(net.minecraft.network.chat.Component.translatable("hud.monolith_f35b.jam_on"), true); } else Works.photo(this, sl, pilot);
+            ammo[slot]--; ready[slot] = now + s.pause() - 1;
+            sl.playSound(null, getX(), getY(), getZ(), com.monolith.f35b.MonolithF35B.SND_SERVO, net.minecraft.sounds.SoundSource.PLAYERS, 1f, 1.8f);
+            return;
+        }
         V3 from = mount(slot, s.max() - ammo[slot]), nose = st.q.forward();
         Entity prey = target < 0 ? null : sl.getEntity(target);
         if (prey == this || prey != null && prey.distanceToSqr(this) > 420 * 420) prey = null;

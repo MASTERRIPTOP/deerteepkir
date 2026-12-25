@@ -120,7 +120,7 @@ public final class Matter {
             return g.name.equals("cage") ? p.turned(g.pivot, X, t.vis[TruckEntity.EL]) : p;
         }
         if (f.h instanceof HeliEntity t) {
-            if (g.name.equals("ramp")) return b.turned(g.pivot, X, 0.72 * smooth(t.vis[HeliEntity.CABIN]));
+            if (g.name.equals("ramp")) return b.turned(g.pivot, X, t.spec().turn * smooth(t.vis[HeliEntity.CABIN]));
             if (t.vis[HeliEntity.CABIN] > 0.15) f.off[i] = true;                                // the doors have swung out of the way
             return b;
         }
@@ -130,7 +130,7 @@ public final class Matter {
         }
         if (f.h instanceof AircraftEntity t) {
             double bay = t.vis[AircraftEntity.BAY];
-            if (!f.id.equals("an124")) return b.turned(g.pivot, g.axis, (g.name.equals("ramp") ? f.id.equals("c17") ? 24 : 42 : g.name.equals("aftDoor") ? 35 : 105) * deg * smooth(bay));
+            if (!f.id.equals("an124") && !f.id.equals("an225")) return b.turned(g.pivot, g.axis, (g.name.equals("ramp") ? f.id.equals("c17") ? 24 : 42 : g.name.equals("aftDoor") ? 35 : 105) * deg * smooth(bay));
             boolean parked = t.vis[AircraftEntity.STRUT_L] > 0.01f || t.vis[AircraftEntity.STRUT_R] > 0.01f;
             double bow = parked ? bay : 0, tail = parked ? 0 : smooth(bay), lift = smooth(bow * 1.9), fold = smooth(bow * 1.9 - 0.9);
             return switch (g.name) {

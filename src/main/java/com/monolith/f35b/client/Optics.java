@@ -96,7 +96,7 @@ public final class Optics {
         if (v instanceof IfvEntity) return switch (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(v.getType()).getPath()) { case "m2a3", "cv90", "puma", "marder", "warrior", "lynx", "stryker", "lav25", "boxer", "rosomak" -> Make.NATO; default -> Make.SOSNA; };
         if (v instanceof BradleyEntity) return Make.NATO;
         if (v instanceof TankEntity) return Make.SOSNA;
-        if (v instanceof HeliEntity h) return switch (h.spec().id) { case "ah64", "rah66", "ec665" -> Make.HELI_EN; default -> Make.HELI_RU; };
+        if (v instanceof HeliEntity h) return switch (h.spec().id) { case "ah64", "rah66", "ec665", "uh60", "ch47", "ah1z", "uh1" -> Make.HELI_EN; default -> Make.HELI_RU; };
         if (v instanceof RigEntity r) return r.spec.kin == Rig.GEPARD || r.spec.kin == Rig.DOME || r.spec.kin == Rig.FUCHS || r.spec.kin == Rig.PATRIOT ? Make.PULT_EN : Make.PULT_RU;
         if (v instanceof TruckEntity) return Make.PULT_EN;
         if (v instanceof LunEntity) return Make.PULT_RU;

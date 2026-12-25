@@ -101,7 +101,7 @@ public final class FlightModel {
         final double mass = af.massEmpty + Math.max(0, s.fuel);
 
         // ---------------------------------------------------------- actuators
-        s.gear   = approach(s.gear, c.gearUp && !s.onGround ? 0 : 1, 1.0 / 5.0, dt);
+        s.gear   = approach(s.gear, c.gearUp && !s.onGround && !af.fixedGear ? 0 : 1, 1.0 / 5.0, dt);
         s.bays   = approach(s.bays, c.baysOpen ? 1 : 0, 1.0 / 1.6, dt);
         s.canopy = approach(s.canopy, c.canopyOpen ? 1 : 0, 1.0 / 2.6, dt);
         double thrCmd = clamp(c.throttle, 0, 1);
@@ -149,12 +149,12 @@ public final class FlightModel {
             double nzCmd = nzHold + (stick >= 0 ? stick * (af.nzMax - nzHold) : stick * (nzHold - af.nzMin));
             // running out of speed: let the nose come down by itself instead of hanging on to a stall
             if (hoverAuth < 0.05 && !s.onGround && s.q.up().y > 0 && s.q.forward().y > -0.1)
-                nzCmd -= 0.7 * clamp((70.0 - V) / 20.0, 0, 1) * (1 - 0.5 * Math.max(0, stick));
+                nzCmd -= 0.7 * clamp((af.slow - V) / (af.slow * 0.2857), 0, 1) * (1 - 0.5 * Math.max(0, stick));
             // angle-of-attack limiter
             double over = Math.abs(alpha) - alphaLim;
             if (over > 0) nzCmd -= Math.signum(alpha) * over * 26.0;
             nzCmd = clamp(nzCmd, af.nzMin, af.nzMax);
-            double Vq = Math.max(V, 45.0);
+            double Vq = Math.max(V, af.slow * 0.643);
             double qCmd = (nzCmd * G - gAero.z) / Vq;
             qCmd = clamp(qCmd, -1.2, 1.2);
             double err = qCmd - qr;
@@ -201,7 +201,7 @@ public final class FlightModel {
         // leading-edge flaps and flaperons are scheduled with AoA, as on the real jet
         double lefCmd = clamp(Math.abs(alpha) / Math.toRadians(25.0), 0, 1) * Math.signum(alpha == 0 ? 1 : alpha);
         s.lef = approach(s.lef, clamp(lefCmd, 0, 1), 1.6, dt);
-        s.flaps = approach(s.flaps, (s.gear > 0.5 && V < 110) ? 1 : 0, 0.5, dt);
+        s.flaps = approach(s.flaps, (s.gear > 0.5 && V < af.slow * 1.571) ? 1 : 0, 0.5, dt);
 
         // ------------------------------------------------------------ lift/drag
         double aa = Math.abs(alpha);
@@ -244,6 +244,7 @@ public final class FlightModel {
         boolean ab = c.afterburner && s.fuel > 0 && s.engine >= 1 && s.fanRpm < 0.05;
         double tMax = (ab ? af.thrustAb : af.thrustMil) * (0.35 + 0.65 * rhoRatio);
         double ramRecovery = 1.0 + 0.30 * clamp(mach, 0, 2.0);   // inlet ram rise with speed
+        if (af.prop > 0) tMax = Math.min(af.thrustMil, af.prop * (0.35 + 0.65 * rhoRatio) / Math.max(V, 1)) / ramRecovery;     // the faster the air already runs, the less a propeller adds
         double power = Math.pow(clamp((s.n1 - 0.10) / 0.90, 0, 1), 1.3);
         double thrust = tMax * power * ramRecovery * (s.fuel > 0 ? 1 : 0) * (1 - 0.55 * s.damage);
 
@@ -368,7 +369,7 @@ public final class FlightModel {
         double wow = 0;
         boolean touching = false;
         V3[] wheels = {af.gearNose, af.gearLeft, af.gearRight};
-        double steer = Math.toRadians(clamp(c.yaw, -1, 1) * 30.0) * clamp(1.0 - V / 25.0, 0, 1);
+        double steer = Math.toRadians(clamp(c.yaw, -1, 1) * 30.0) * clamp(1.0 - V / 25.0, 0, 1) * (af.tailWheel() ? -1 : 1);
         for (int i = 0; i < 3; i++) {
             V3 rA = wheels[i];
             V3 rW = s.q.rot(toModel(rA));
@@ -392,7 +393,7 @@ public final class FlightModel {
             }
             V3 sideH = new V3(-fwdH.z, 0, fwdH.x);
             double vF = vWheel.dot(fwdH), vS = vWheel.dot(sideH);
-            double mu = ground.grip(pw.x, pw.z), muRoll = c.brake ? 0.75 * mu : 0.022;
+            double mu = ground.grip(pw.x, pw.z), muRoll = c.brake ? af.brakes * mu : 0.022;
             double fF = -clamp(vF * (c.brake ? 150000 : 9000) * af.gearK,   // locked wheels hold against idle thrust
                      -fn * muRoll, fn * muRoll);
             double fS = -clamp(vS * 9000 * af.gearK, -fn * 0.85 * mu, fn * 0.85 * mu);
@@ -402,6 +403,7 @@ public final class FlightModel {
             V3 m = rA.cross(fA);
             Mtot = Mtot.add(m);
         }
+        if (af.tailWheel() && touching) Mtot = Mtot.add(new V3(0, 0, -af.izz * r * 2.2));            // it would swap ends on the runway without a pilot's feet
         s.wow = clamp(wow / (mass * G), 0, 2);
         if (touching && !s.onGround) { s.touchVs = Math.max(0, -s.vel.y); s.touches++; }
         s.onGround = touching;

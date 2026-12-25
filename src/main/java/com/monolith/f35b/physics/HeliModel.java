@@ -44,8 +44,16 @@ public final class HeliModel {
         /** Seats behind the pilot's: the first belongs to the second crew member. */
         public V3[] seats = {};
         public int troops;
-        /** Where the ramp at the back touches the ground, 0 for machines with doors in the side. */
-        public double ramp;
+        /** Where the ramp at the back touches the ground, 0 for machines with doors in the side; how far it turns, radians. */
+        public double ramp, turn = 0.72;
+        /** Doors in the side that slide back by so many metres, and where the men get out, from the mast. open: there are no doors to shut. */
+        public double slide, side = -1.33; public boolean open;
+        /** Two rotors one behind the other: metres from the middle to each hub. */
+        public double tandem;
+        /** Carries water for fires instead of weapons: the first magazine is the tank, in per cent. */
+        public boolean water;
+        /** Something to open for those in the cabin. */
+        public boolean doors() { return troops > 0 || slide > 0 || ramp > 0; }
         /** Hull for hits: half width, then bottom, top, nose, tail from the centre of gravity. */
         public double[] box;
         /** Share of the usual damage that gets through, share of the usual range at which radars see it, flare salvoes. */
@@ -68,8 +76,9 @@ public final class HeliModel {
     }
 
     public static final Spec KA52 = new Spec("ka52"), MI24 = new Spec("mi24"), AH64 = new Spec("ah64"), RAH66 = new Spec("rah66"), EC665 = new Spec("ec665"), GROM = new Spec("grom"), MI26 = new Spec("mi26");
-    /** The bonus three; registered by name. */
-    public static final Spec[] BONUS = {EC665, GROM, MI26};
+    /** The bonus three and the second hundred's; registered by name. */
+    public static final Spec[] BONUS;
+    static { Spec[] more = HeliMore.all(); BONUS = new Spec[3 + more.length]; BONUS[0] = EC665; BONUS[1] = GROM; BONUS[2] = MI26; System.arraycopy(more, 0, BONUS, 3, more.length); }
     static {
         Spec k = KA52;
         k.coax = true;
@@ -151,7 +160,7 @@ public final class HeliModel {
         k.troops = 8; k.ramp = 7.3; k.box = new double[]{1.9, -2.1, 4.6, -10.5, 24.0}; k.soft = 0.40; k.flares = 14; k.camera = 36; k.loud = 1.6; k.tone = 0.66; k.exit = new V3(-3.0, 0, -6.6);
     }
     /** Mirror every point: even index right, odd index left. */
-    private static V3[] pair(V3... p) {
+    static V3[] pair(V3... p) {
         V3[] o = new V3[p.length * 2];
         for (int i = 0; i < p.length; i++) { o[i * 2] = p[i]; o[i * 2 + 1] = new V3(-p[i].x, p[i].y, p[i].z); }
         return o;

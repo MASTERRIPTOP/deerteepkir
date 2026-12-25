@@ -322,7 +322,10 @@ public final class Works {
         if (v[ARM] < k.arm[2]) v[ARM] = (float) k.arm[2];
         if (!manned || t.aimed == null) return;
         boolean click = t.trigger && !t.down; t.down = t.trigger;                                                 // on this machine: the button as it was a tick ago
-        V3 p = t.at(0, k.arm[0], k.pivotZ), d = t.st.q.inv(new V3(t.aimed.x, t.aimed.y, t.aimed.z).sub(p));
+        Entity best = null; double near = 4.5 * 4.5;                                                              // whoever is pointed at: the boom goes to his middle, not to the spot on his side
+        if (load == null && t.trigger) for (Entity e : l.getEntities(t, new AABB(t.aimed, t.aimed).inflate(4), e -> e instanceof Heavy h && !h.solid().lashed() && !(e instanceof ShipEntity) && !(e.getControllingPassenger() instanceof Player))) { double q = e.distanceToSqr(t.aimed); if (q < near) { near = q; best = e; } }
+        Vec3 goal = best == null ? t.aimed : new Vec3(best.getX(), best.getY() + top((Heavy) best), best.getZ());
+        V3 p = t.at(0, k.arm[0], k.pivotZ), d = t.st.q.inv(new V3(goal.x, goal.y, goal.z).sub(p));
         double tall = load instanceof Heavy h ? size(h) : 0, r = Math.min(k.arm[3] * 0.97, Math.hypot(d.x, d.z) - k.arm[1]), up = Math.max(1.5, d.y + tall + 4), need = Math.hypot(Math.max(0.5, r), up);
         double el = Math.max(0.12, Math.min(1.36, need > k.arm[3] ? Math.acos(Math.min(1, Math.max(0.5, r) / k.arm[3])) : Math.atan2(up, Math.max(0.5, r)))), len = Math.max(k.arm[2], Math.min(k.arm[3], Math.max(0.5, r) / Math.cos(el)));
         double da = Math.IEEEremainder(Math.atan2(-d.x, -d.z) - v[AZ], 2 * Math.PI);
@@ -330,9 +333,7 @@ public final class Works {
         if (busy) { v[AZ] = (float) Math.IEEEremainder(v[AZ] + Math.max(-0.022, Math.min(0.022, da)), 2 * Math.PI); v[EL] = turn(v[EL], el, 0.016); v[ARM] = turn(v[ARM], len, 0.13); v[BUSY] = 1; }
         V3 tip = tipOf(k, v[AZ], v[EL], v[ARM]), w = t.at(tip.x, tip.y, tip.z);
         if (load == null) {
-            v[BUCKET] = turn(v[BUCKET], busy ? Math.max(1.2, w.y - t.aimed.y - 1.5) : 1.2, 0.12);
-            Entity best = null; double near = 4.5 * 4.5;
-            if (t.trigger) for (Entity e : l.getEntities(t, new AABB(t.aimed, t.aimed).inflate(4), e -> e instanceof Heavy h && !h.solid().lashed() && !(e instanceof ShipEntity) && !(e.getControllingPassenger() instanceof Player))) { double q = e.distanceToSqr(t.aimed); if (q < near) { near = q; best = e; } }
+            v[BUCKET] = turn(v[BUCKET], busy ? Math.max(1.2, w.y - goal.y - 0.6) : 1.2, 0.12);
             if (best == null) { if (click) tell(t, "lift_none"); return; }
             if (Math.hypot(best.getX() - p.x, best.getZ() - p.z) > k.arm[3] + k.arm[1]) { if (click) tell(t, "lift_far"); return; }
             if (((Heavy) best).hullShape().mass() > k.mass * 1.6) { if (click) tell(t, "lift_heavy"); return; }
@@ -388,15 +389,62 @@ public final class Works {
             p = n;
         }
     }
+    /** Where water that is let go now comes down; on the way there it is spread by the wind. */
+    public static Vec3 falls(HeliEntity t) {
+        V3 p = com.monolith.f35b.physics.HeliModel.at(t.st, t.spec().gun), v = t.st.vel;
+        for (int i = 0; i < 120; i++) {
+            V3 n = p.add(v.mul(0.05)); v = new V3(v.x * 0.965, v.y * 0.985 - 9.81 * 0.05, v.z * 0.965);
+            var h = t.level().clip(new net.minecraft.world.level.ClipContext(new Vec3(p.x, p.y, p.z), new Vec3(n.x, n.y, n.z), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.ANY, t));
+            if (h.getType() != net.minecraft.world.phys.HitResult.Type.MISS) return h.getLocation();
+            p = n;
+        }
+        return new Vec3(p.x, p.y, p.z);
+    }
+    /** One tick of three tonnes of water: a patch of nine blocks goes out. */
+    static void rain(HeliEntity t, ServerLevel l) {
+        Vec3 at = falls(t); int r = 4;
+        for (BlockPos q : BlockPos.betweenClosed(BlockPos.containing(at.x - r, at.y - 2, at.z - r), BlockPos.containing(at.x + r, at.y + 5, at.z + r))) quench(l, q, t);
+        for (Entity e : l.getEntities(t, new AABB(at, at).inflate(r + 0.5, 4, r + 0.5))) { if (e.isOnFire()) e.clearFire(); if (e instanceof WreckEntity w) w.douse(); }
+        if (t.tickCount % 2 == 0) l.sendParticles(Fx.SPLASH, at.x, at.y + 0.1, at.z, 40, 2.2, 0.2, 2.2, 0.2);
+    }
+    /** A plane over a field: one pass, thirteen metres wide, and the crops shoot up. */
+    static void spray(AircraftEntity j, ServerLevel l) {
+        V3 r = j.st.q.right(), v = j.drift();
+        for (int i = 0; i < 18; i++) {
+            double s = (l.random.nextDouble() * 2 - 1) * 6.5, t = l.random.nextDouble() * 0.05;
+            int x = (int) Math.floor(j.getX() + r.x * s - v.x * t), z = (int) Math.floor(j.getZ() + r.z * s - v.z * t), y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+            if (j.getY() - y > 45 || j.getY() < y) continue;
+            BlockPos p = new BlockPos(x, y, z), q = p.below(); BlockState b = l.getBlockState(p), f = l.getBlockState(q);
+            if (b.getBlock() instanceof CropBlock c && !c.isMaxAge(b) && BoneMealItem.growCrop(new ItemStack(Items.BONE_MEAL), l, p)) l.levelEvent(1505, p, 4);
+            if (f.is(Blocks.FARMLAND) && f.getValue(BlockStateProperties.MOISTURE) < 7) l.setBlock(q, f.setValue(BlockStateProperties.MOISTURE, 7), 2);
+        }
+    }
+    /** A photograph from the air: what stands below goes to everybody on the same side, with its place on the map. */
+    static void photo(AircraftEntity j, ServerLevel l, Player by) {
+        AABB box = new AABB(j.getX() - 170, l.getMinY(), j.getZ() - 170, j.getX() + 170, j.getY(), j.getZ() + 170);
+        List<Entity> got = new ArrayList<>(l.getEntities(j, box, e -> e instanceof Heavy && !(e instanceof WreckEntity) && e.isAlive() && !e.isPassenger()));
+        got.sort(java.util.Comparator.comparingDouble(e -> e.distanceToSqr(j)));
+        int men = l.getEntities(j, box, e -> e instanceof LivingEntity && e.isAlive() && !e.isPassenger() && (e instanceof SoldierEntity || e instanceof Player p && !p.isSpectator())).size();
+        String side = Sides.of(by);
+        for (ServerPlayer p : l.getServer().getPlayerList().getPlayers()) {
+            if (p != by && (side == null || !side.equals(Sides.of(p)))) continue;
+            p.displayClientMessage(Component.translatable("hud.monolith_f35b.photo_got", got.size(), men), false);
+            for (int i = 0; i < Math.min(8, got.size()); i++) { Entity e = got.get(i); p.displayClientMessage(Component.literal("  ").append(e.getName()).append(": " + e.getBlockX() + " " + e.getBlockZ()), false); }
+        }
+        if (by instanceof ServerPlayer p) com.monolith.f35b.war.Jobs.did(p, "photo", "", 1);
+    }
+    /** Fire out, field wet. */
+    private static boolean quench(ServerLevel l, BlockPos q, Entity who) {
+        BlockState s = l.getBlockState(q);
+        if (s.isAir()) return false;
+        if (s.getBlock() instanceof BaseFireBlock) { l.removeBlock(q, false); l.levelEvent(1009, q, 0); l.sendParticles(Fx.CLOUD, q.getX() + 0.5, q.getY() + 0.5, q.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0.02); return true; }
+        if (s.getBlock() instanceof CampfireBlock && s.getValue(CampfireBlock.LIT)) { CampfireBlock.dowse(who, l, q, s); l.setBlock(q, s.setValue(CampfireBlock.LIT, false), 3); return true; }
+        if (s.is(Blocks.FARMLAND) && s.getValue(BlockStateProperties.MOISTURE) < 7) l.setBlock(q, s.setValue(BlockStateProperties.MOISTURE, 7), 2);
+        return false;
+    }
     private static void wet(PickupEntity t, ServerLevel l, Vec3 at, boolean ground) {
         int r = ground ? 2 : 1;
-        for (BlockPos q : BlockPos.betweenClosed(BlockPos.containing(at.x - r, at.y - 1, at.z - r), BlockPos.containing(at.x + r, at.y + r, at.z + r))) {
-            BlockState s = l.getBlockState(q);
-            if (s.isAir()) continue;
-            if (s.getBlock() instanceof BaseFireBlock) { l.removeBlock(q, false); l.levelEvent(1009, q, 0); l.sendParticles(Fx.CLOUD, q.getX() + 0.5, q.getY() + 0.5, q.getZ() + 0.5, 3, 0.3, 0.3, 0.3, 0.02); }
-            else if (s.getBlock() instanceof CampfireBlock && s.getValue(CampfireBlock.LIT)) { CampfireBlock.dowse(t.in(0), l, q, s); l.setBlock(q, s.setValue(CampfireBlock.LIT, false), 3); }
-            else if (s.is(Blocks.FARMLAND) && s.getValue(BlockStateProperties.MOISTURE) < 7) l.setBlock(q, s.setValue(BlockStateProperties.MOISTURE, 7), 2);
-        }
+        for (BlockPos q : BlockPos.betweenClosed(BlockPos.containing(at.x - r, at.y - 1, at.z - r), BlockPos.containing(at.x + r, at.y + r, at.z + r))) quench(l, q, t.in(0));
         for (Entity e : l.getEntities(t, new AABB(at, at).inflate(ground ? 2.6 : 1.3))) {
             if (e.isOnFire()) e.clearFire();
             if (e instanceof WreckEntity w) w.douse();

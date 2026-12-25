@@ -26,10 +26,13 @@ if KEY=="pumpjack": F.pop("pitman",None)
 import h_rigs
 if KEY in h_rigs.R_:
     import preview_hrig as T; e_=T.k_["mount"]; T.build(0 if not e_[3] else 25,min(35,e_[6]) if e_[6]<80 or T.k_["kin"]!="S400" else 45,12,1 if T.k_.get("jackZ") else 0)
+import h_helis
+if KEY in h_helis.H_:
+    import preview_hheli as T; T.rotors(40,2,.62)
 import convoy
 if KEY in convoy.F:
     import preview_convoy as T; T.PM.F.pop("whip",None); T.build(20,-20,8)
-shot=lambda bg:np.array(view({"t90m":-125,"ka52":-135,"mi24":-135,"ah64":-135,"rah66":-135,"lun":-140,"himars":-140,"m2a3":40,"v9":40,"shakal":40,"shershen":40,"raskol":-125,"centurion":-125,"prigovor":-125,"jagdtiger":-125,"fv4005":-125,"sprut":-125,"terminal":205,"nemesis":40}.get(KEY,40 if KEY in convoy.F or KEY in h_rigs.R_ or KEY in fleet.K and fleet.K[KEY].get("wheeled") else -125 if KEY in fleet.K else -140 if KEY not in("javelin","igla","ewgun","carbine") else 62),24,512,512,bg=bg,ss=1)).astype(int)
+shot=lambda bg:np.array(view({"t90m":-125,"ka52":-135,"mi24":-135,"ah64":-135,"rah66":-135,"lun":-140,"himars":-140,"m2a3":40,"v9":40,"shakal":40,"shershen":40,"raskol":-125,"centurion":-125,"prigovor":-125,"jagdtiger":-125,"fv4005":-125,"sprut":-125,"terminal":205,"nemesis":40,**{k:-135 for k in h_helis.H_}}.get(KEY,40 if KEY in convoy.F or KEY in h_rigs.R_ or KEY in fleet.K and fleet.K[KEY].get("wheeled") else -125 if KEY in fleet.K else -140 if KEY not in("javelin","igla","ewgun","carbine") else 62),24,512,512,bg=bg,ss=1)).astype(int)
 m=np.abs(shot((0,0,0))-shot((255,255,255))).max(2)<250; a=np.clip(shot((90,110,125))*(1.12 if KEY in("harop","tb2","mq9","lancet","lucas","palianytsia") else 1.45)+12,0,255)
 im=Image.fromarray(np.uint8(np.dstack([a,m*255])),"RGBA"); b=im.getbbox(); im=im.crop(b); s=max(im.size); q=Image.new("RGBA",(s,s)); q.paste(im,((s-im.width)//2,(s-im.height)//2)); q=q.resize((64,64),Image.BOX)
 p=np.array(q); p[...,3]=np.where(p[...,3]>90,255,0); Image.fromarray(p).save(A+"/textures/item/%s.png"%KEY)

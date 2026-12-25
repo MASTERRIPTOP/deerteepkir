@@ -9,7 +9,7 @@ import java.util.Map;
 /** The bonus squadron: one row per aircraft. Everything else is shared, see {@link JetEntity}. */
 public final class JetKind {
     /** Engine note: a fighter's scream, the A-10's whine or the low rumble of the big ones. */
-    public static final int FIGHTER = 0, ATTACK = 1, HEAVY = 2, LIFT = 3;
+    public static final int FIGHTER = 0, ATTACK = 1, HEAVY = 2, LIFT = 3, PISTON = 4;
 
     public final String id;
     public final Airframe airframe;
@@ -24,7 +24,10 @@ public final class JetKind {
     /** Carries vehicles and drops them; see {@link Hold}. */
     public final Hold hold;
 
-    private JetKind(String id, Airframe a, double cg, double w, double h, V3 core, int sound, Hold hold, JetArms.Slot[] arms, V3... seats) {
+    /** The passengers may go out by the door in the air. */
+    public boolean jumps;
+    JetKind jump() { jumps = true; return this; }
+    JetKind(String id, Airframe a, double cg, double w, double h, V3 core, int sound, Hold hold, JetArms.Slot[] arms, V3... seats) {
         this.id = id; airframe = a; this.cg = (float) cg; width = (float) w; height = (float) h; this.core = core; this.sound = sound; this.hold = hold; this.arms = arms; this.seats = seats;
         ALL.put(id, this);
     }
@@ -65,5 +68,6 @@ public final class JetKind {
         new JetKind("c17", Airframe.C17, 4.90, 23, 9, v(3.4, 3.4, 20), HEAVY, Hold.C17, JetArms.C17, c17());
         new JetKind("an124", Airframe.AN124, 4.70, 24, 10, v(3.8, 4.4, 26), HEAVY, Hold.AN124, JetArms.AN124, an124());
         new JetKind("fantom", Airframe.FANTOM, 2.05, 13, 4.4, v(2.1, 1.6, 6), LIFT, null, JetArms.FANTOM, v(0, 0.84, -5.50));
+        JetMore.add();
     }
 }

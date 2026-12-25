@@ -205,7 +205,7 @@ public final class Pickup {
         s.omega = new V3(s.omega.x * (1 - 0.8 * dt), s.omega.y * (1 - 0.15 * dt), s.omega.z * (1 - 1.6 * dt * stand)).clampLen(7);
         walls(k, s, g, f, side);
         s.pos = s.pos.add(s.vel.mul(dt));
-        double floor = g.y(s.pos.x, s.pos.z) + 0.34;                 // the belly: nothing falls through the world
+        double floor = g.y(s.pos.x, s.pos.z) + Math.min(0.34, k.cg * 0.6);                 // the belly: nothing falls through the world
         if (s.pos.y < floor && floor - s.pos.y < 2.4 && s.vel.y < 0) {
             if (s.vel.y < -9) s.hit = Math.max(s.hit, -s.vel.y * 0.9);
             s.pos = new V3(s.pos.x, floor, s.pos.z); s.vel = new V3(s.vel.x * 0.98, 0, s.vel.z * 0.98);

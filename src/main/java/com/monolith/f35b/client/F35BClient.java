@@ -237,6 +237,12 @@ public class F35BClient implements ClientModInitializer {
         if (!fire) return;
         V3 m = jet.mount(0, 0), v = jet.drift().mul(0.05), n = jet.st.q.forward();
         var l = jet.level(); var r = l.getRandom();
+        if (jet.arms()[0].type() == com.monolith.f35b.entity.JetArms.SPRAY) {                          // a mist from the pipe behind the lower wing
+            if (jet.tickCount % 12 == 0) sound(jet, MonolithF35B.SND_JET_WATER, 0.6f, 1.3f);
+            V3 side = jet.st.q.right();
+            for (int i = 0; i < 26; i++) { double s = (r.nextDouble() * 2 - 1) * 6.6; l.addAlwaysVisibleParticle(com.monolith.f35b.Fx.DROP, true, m.x + side.x * s, m.y + side.y * s, m.z + side.z * s, v.x * 0.75 + r.nextGaussian() * 0.03, v.y - 0.08, v.z * 0.75 + r.nextGaussian() * 0.03); }
+            return;
+        }
         if (!gatling && jet.tickCount % 2 == 0) sound(jet, MonolithF35B.SND_HELI_CANNON, 0.9f, 1.08f + r.nextFloat() * 0.08f);
         for (int i = 0; i < (gatling ? 4 : 1); i++)
             l.addAlwaysVisibleParticle(com.monolith.f35b.Fx.FLAME, m.x + n.x * i * 0.5, m.y + n.y * i * 0.5, m.z + n.z * i * 0.5, v.x + n.x * 0.3, v.y + n.y * 0.3, v.z + n.z * 0.3);

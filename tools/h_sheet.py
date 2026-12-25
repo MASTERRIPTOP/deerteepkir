@@ -20,6 +20,10 @@ def pose(kind,key):
         import preview_convoy as P; P.build(12,-10,4); return P.view,35
     if kind=="rig":
         import preview_hrig as P; e=P.k_["mount"]; P.build(0 if not e[3] else 28,min(28,e[6]) if e[6]<80 or P.k_["kin"]!="S400" else 40,10,0); return P.view,36
+    if kind=="jet":
+        import preview_mesh as P; [P.F.pop(k,None) for k in list(P.F) if k.startswith("flame")]; return P.view,-142
+    if kind=="heli":
+        import preview_hheli as P; P.rotors(); return P.view,-142
     import preview_mesh as P; return P.view,38
 if sys.argv[1:2]==["-one"]:
     kind,key,out=sys.argv[2:5]; W,Hh=int(sys.argv[5]),int(sys.argv[6]); os.environ["JET"]=key; sys.path.insert(0,H); sys.argv=["x"]; v,y=pose(kind,key)

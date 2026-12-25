@@ -50,7 +50,9 @@ public final class HeliHud implements HudElement {
         text(g, x, y, t("speed", Math.round(Math.hypot(t.st.vel.x, t.st.vel.z) * 3.6)), GREEN);
         text(g, x, y + 12, t("height", Math.round(agl)), GREEN);
         text(g, x + 76, y + 12, Component.literal(String.format("%+.0f", t.st.vel.y)), t.st.vel.y < -7 && agl < 40 ? RED : GREEN);
-        for (int i = 0; i < 3; i++) text(g, x, y + 24 + i * 10, t(t.spec().names[i], t.ammo[i]), i == sel ? GREEN : DIM);
+        for (int i = 0; i < 3; i++) if (t.spec().max[i] > 0) text(g, x, y + 24 + i * 10, t(t.spec().names[i], t.ammo[i]), i == sel ? GREEN : DIM);
+        if (t.spec().water) text(g, x, y + 34, t(t.ammo[0] < 100 ? "water_how" : "water_full"), DIM);
+        if (t.spec().slide > 0 && t.spec().troops == 0) text(g, x, y + 44, t("side_doors", KeyBinds.GEAR.getTranslatedKeyMessage()), t.cabin > 0.5 ? AMBER : DIM);
         text(g, x, y + 56, t("flares", t.flares, KeyBinds.BRAKE.getTranslatedKeyMessage()), t.decoy > 0 ? AMBER : t.flares > 0 ? GREEN : RED);
         if (t.spec().troops > 0) text(g, x, y + 66, t("squad", t.troops, t.out, KeyBinds.GEAR.getTranslatedKeyMessage()), t.orderOut || t.out > 0 ? AMBER : DIM);
         int hp = (int) Math.max(0, Math.round(100 * (1 - t.damage)));

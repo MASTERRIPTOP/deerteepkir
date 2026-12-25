@@ -21,7 +21,7 @@ import java.util.Set;
 
 /** Reads each vehicle for its cabin. Everything here is known on every client, so the needles also move for somebody looking in from outside. */
 public final class Gauges {
-    private static final Set<String> RU = Set.of("ka52", "mi24", "su47", "su57", "lun", "topol", "pantsir", "s400", "krasukha", "su25", "tu160", "il76", "an124", "fantom", "grom", "mi26", "smerch", "iskander", "karakurt", "varshavyanka", "zubr", "angel", "klyatva");
+    private static final Set<String> RU = Set.of("ka52", "mi24", "su47", "su57", "lun", "topol", "pantsir", "s400", "krasukha", "su25", "tu160", "il76", "an124", "fantom", "grom", "mi26", "smerch", "iskander", "karakurt", "varshavyanka", "zubr", "angel", "klyatva", "su35", "su34", "mig29", "mig31", "an2", "an225", "mi8", "mi28", "ka32");
     private static final Map<String, String[]> NAME = Map.ofEntries(n("gun30", "30ММ", "30MM"), n("gun23", "23ММ", "23MM"), n("gun20", "20ММ", "20MM"), n("s8", "С-8", "S-8"), n("vikhr", "ВИХРЬ", "VIKHR"), n("shturm", "ШТУРМ", "SHTURM"),
             n("hydra", "HYDRA", "HYDRA"), n("hellfire", "HELLF", "HELLF"), n("stinger", "STING", "STING"), n("gau22", "GAU22", "GAU22"), n("aim120", "AIM120", "AIM120"), n("gbu32", "GBU32", "GBU32"), n("gsh301", "ГШ-30", "GSH30"), n("r77", "Р-77", "R-77"),
             n("kab500", "КАБ500", "KAB500"), n("gau8", "GAU-8", "GAU-8"), n("maverick", "AGM65", "AGM65"), n("mk82", "MK-82", "MK-82"), n("gbu31", "GBU31", "GBU31"), n("gbu57", "GBU57", "GBU57"),

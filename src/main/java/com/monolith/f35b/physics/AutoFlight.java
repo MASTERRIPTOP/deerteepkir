@@ -38,7 +38,7 @@ public final class AutoFlight {
 
     /** Speed at which the wing just carries the weight, flaps out, m/s. */
     public static double stall(Airframe a, double fuel) { return Math.sqrt(2 * (a.massEmpty + fuel) * 9.81 / (1.225 * a.wingArea * 1.55)); }
-    public static double cruise(Airframe a, double fuel) { return Math.max(105, Math.min(a.massEmpty > 40000 ? 150 : 210, stall(a, fuel) * 2.5)); }
+    public static double cruise(Airframe a, double fuel) { return a.slow < 70 ? stall(a, fuel) * (a.prop > 0 ? 2.1 : 2.6) : Math.max(105, Math.min(a.massEmpty > 40000 ? 150 : 210, stall(a, fuel) * 2.5)); }
 
     public void step(Airframe a, FlightState s, Controls c, FlightModel.Ground g, double dt) {
         if (mode == OFF) return;

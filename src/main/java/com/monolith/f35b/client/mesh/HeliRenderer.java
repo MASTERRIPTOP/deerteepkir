@@ -72,7 +72,7 @@ public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliSt
         }
     }
 
-    @Override protected AABB getBoundingBoxForCulling(HeliEntity e) { return e.getBoundingBox().inflate(4 + e.spec().r, 5, 4 + e.spec().r); }
+    @Override protected AABB getBoundingBoxForCulling(HeliEntity e) { return e.getBoundingBox().inflate(4 + e.spec().r + e.spec().tandem, 5, 4 + e.spec().r + e.spec().tandem); }
 
     @Override
     public void submit(HeliState s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
@@ -127,7 +127,8 @@ public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliSt
                 }
                 case "stores_l", "stores_r" -> about(ps, p.pivot, 1, 0, 0, v[WEAPON] > 0.5f ? Mth.clamp(el, (float) -pod[1], (float) pod[2]) : 0);
                 case "pusher" -> about(ps, p.pivot, 0, 0, 1, s.spin * 2.6f);
-                case "ramp" -> about(ps, p.pivot, 1, 0, 0, 0.72f * smooth(v[CABIN]));
+                case "ramp" -> about(ps, p.pivot, 1, 0, 0, (float) k.turn * smooth(v[CABIN]));
+                case "slide_l", "slide_r" -> { float open = smooth(v[CABIN]); if (open > 0) ps.translate((n.endsWith("l") ? -0.03f : 0.03f) * Math.min(1, open * 5), 0f, (float) k.slide * open); }      // a little out, then back along the rail
                 case "cargoDoor_l", "cargoDoor_r" -> about(ps, p.pivot, 0, 1, 0, (n.endsWith("l") ? -1.75f : 1.75f) * smooth(v[CABIN]));
                 case "gear_nose", "gear_l", "gear_r" -> fold(ps, p.pivot, n.substring(5), k, 1 - v[GEAR]);
                 case "wheel_nose", "wheel_l", "wheel_r" -> {
@@ -147,7 +148,7 @@ public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliSt
         float cone = -0.035f + 0.11f * v[ROTOR] * v[ROTOR] * Math.min(1, v[COLL] * 1.4f + 0.1f);
         for (int j = 0; j < (k.coax ? 2 : 1); j++) {
             ps.pushPose();
-            ps.translate(0f, (float) (j == 0 ? k.low : k.top), 0f);
+            ps.translate(0f, (float) (j == 0 ? k.low : k.top), (float) (j == 0 ? -k.tandem : k.tandem));
             ps.mulPose(new Quaternionf().rotateX(v[TILT_X]).rotateZ(v[TILT_Z]));
             if (j == 1 || k.clockwise) ps.scale(1f, 1f, -1f);                         // the upper rotor is the lower one in a mirror
             ps.pushPose();
