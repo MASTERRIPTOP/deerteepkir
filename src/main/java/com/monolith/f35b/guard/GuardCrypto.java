@@ -40,7 +40,11 @@ public final class GuardCrypto {
         return b != null && b.length >= SEAL.length && Arrays.equals(Arrays.copyOf(b, SEAL.length), SEAL);
     }
 
-    /** Lock {@code plain} with {@code k}, tied to {@code path} so a blob can't be moved to another name. */
+    /**
+     * Lock {@code plain} with {@code k}, tied to {@code path} so a blob can't be moved to another name.
+     * The bytes are packed down before they are locked, so a sealed text shape or cabin is no larger than
+     * the plain one was in the jar, and what is left is pure noise.
+     */
     public static byte[] seal(String path, byte[] plain, byte[] k) {
         try {
             byte[] iv = new byte[12];
@@ -48,7 +52,7 @@ public final class GuardCrypto {
             Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
             c.init(Cipher.ENCRYPT_MODE, new SecretKeySpec(k, "AES"), new GCMParameterSpec(128, iv));
             c.updateAAD(path.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-            byte[] ct = c.doFinal(plain);
+            byte[] ct = c.doFinal(pack(plain));
             ByteArrayOutputStream out = new ByteArrayOutputStream(SEAL.length + 12 + ct.length);
             out.write(SEAL);
             out.write(iv);
@@ -66,7 +70,23 @@ public final class GuardCrypto {
         Cipher c = Cipher.getInstance("AES/GCM/NoPadding");
         c.init(Cipher.DECRYPT_MODE, new SecretKeySpec(k, "AES"), new GCMParameterSpec(128, iv));
         c.updateAAD(path.getBytes(java.nio.charset.StandardCharsets.UTF_8));
-        return c.doFinal(blob, SEAL.length + 12, blob.length - SEAL.length - 12);
+        return unpack(c.doFinal(blob, SEAL.length + 12, blob.length - SEAL.length - 12));
+    }
+
+    private static byte[] pack(byte[] raw) throws java.io.IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream();
+        try (java.util.zip.DeflaterOutputStream z = new java.util.zip.DeflaterOutputStream(b, new java.util.zip.Deflater(java.util.zip.Deflater.BEST_COMPRESSION))) {
+            z.write(raw);
+        }
+        return b.toByteArray();
+    }
+
+    private static byte[] unpack(byte[] packed) throws GeneralSecurityException {
+        try (java.util.zip.InflaterInputStream z = new java.util.zip.InflaterInputStream(new java.io.ByteArrayInputStream(packed))) {
+            return z.readAllBytes();
+        } catch (java.io.IOException e) {
+            throw new GeneralSecurityException("unpack", e);
+        }
     }
 
     public static byte[] freshKey() {
