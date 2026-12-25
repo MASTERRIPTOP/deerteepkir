@@ -305,6 +305,17 @@ class Auto(Car):
         if screen: rbox("inside",(0,y-.075,z+.0),(.125,.075,.014),"black",.010); q(-.112,.112,y-.140,y-.012,.0155,"nav",4.); rbox("inside",(0,y-.205,z-.01),(.11,.030,.02),"plastic",.008); [lathe("inside",[(z+.012,.017),(z+.032,.015),(z+.034,.002)],"alloy",12,"z",(a,y-.205,0)) for a in(-.08,0,.08)]
         if vents: [(rbox("inside",(a,y-.075,z-.018),(.055,.030,.02),"black",.012),[box("inside",(a,y-.095+.014*i,z+.004),(.046,.0022,.006),"plastic") for i in range(4)]) for a in(-W*.86,W*.86,.20,-.20) if abs(a-xd)>.21]
         if glove: s.fills.append(None)
+        # a shelf on to the glass or the bonnet and a wall down to the floor behind it: no daylight from under the dashboard
+        zf=z-deep-.06; yt=y-.030; end=zf
+        for t in np.arange(.03,1.3,.03):
+            try: P_,N=s.at("y",0,zf-t)
+            except ValueError: break
+            if P_[1]<yt+.014: break
+            end=zf-t
+        P_,N,ok=s.ray(np.array([[0,-3.,end]]),np.array((0,1.,0))); yb=min(P_[0][1]+.03 if ok.all() else 9,y-low-.24); w,v=W*.955,W*.88
+        quad("inside",(-w,yt,zf+.03),(w,yt,zf+.03),(v,yt,end),(-v,yt,end),"black",(0,1,0),.6); quad("inside",(-v,yt,end),(v,yt,end),(v,yb,end),(-v,yb,end),"black",(0,0,1),.5)
+        for q_ in(-1,1): quad("inside",(q_*w,yt,zf+.03),(q_*v,yt,end),(q_*v,yb,end),(q_*w,yb,zf+.03),"black",(-q_,0,0),.5); quad("inside",(q_*w,y-low,zf+.03),(q_*w,y-low,z+.10),(q_*w,yb,z+.10),(q_*w,yb,zf+.03),"black",(-q_,0,0),.5)
+        quad("inside",(-v,yb+.012,end),(v,yb+.012,end),(w,yb+.012,z+.42),(-w,yb+.012,z+.42),"black",(0,1,0),.5)
     def console(s,y0,y1,z0,z1,w=.10,lever=True,kind="trim",brake=True):
         """Between the seats: tray, gear lever, arm rest."""
         loft("inside",[[(-w*k,y0,z),(-w*k,h,z),(-w*.7*k,h+.014,z),(w*.7*k,h+.014,z),(w*k,h,z),(w*k,y0,z)] for z,h,k in((z0,y1-.02,.9),(z0+.08,y1,1),((z0+z1)/2,y1-.01,1),(z1-.16,y1+.03,1),(z1,y1+.03,.95))],kind,1,ends=1.); zz=(z0*.55+z1*.45); rbox("inside",(0,y1+.012,z0+.10),(w*.6,.006,.06),"black",.004)

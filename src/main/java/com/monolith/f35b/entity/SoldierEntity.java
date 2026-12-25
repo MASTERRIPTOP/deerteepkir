@@ -164,6 +164,7 @@ public class SoldierEntity extends PathfinderMob {
     }
 
     // ===================================================================== ramp
+    private int late;
     public boolean onRamp() { return ramp >= 0; }
 
     void comeOut(Entity vehicle, int slot) {
@@ -223,9 +224,10 @@ public class SoldierEntity extends PathfinderMob {
         if (!b.squadOut()) {                                                   // called back
             Vec3 f = b.foot(b.lane(slot));
             double dx = f.x - getX(), dz = f.z - getZ();
-            if (dx * dx + dz * dz < 2.6 && Math.abs(f.y - getY()) < 2) {
+            late = dx * dx + dz * dz < 64 ? late + 1 : 0;                       // a wing or a pod in the way: his comrades give him a hand
+            if (dx * dx + dz * dz < 2.6 && Math.abs(f.y - getY()) < 2 || late > 100) {
                 getNavigation().stop();
-                if (b.open() >= 1) { ramp = 0; leaving = false; }
+                if (b.open() >= 1) { ramp = 0; leaving = false; late = 0; }
             } else if (tickCount % 10 == 0) go(f, 1.35);
             shoot(sl);
             return;

@@ -257,9 +257,10 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
         for (int i = 0; i < n; i++) {
             Ship.step(st, in, 0.05 / n, this);
             if (!st.towed) continue;
-            double w = st.omega.y;                                             // the rope turns it as well as it pulls
+            st.shape = loose(); st.omega = V3.ZERO;                            // nothing that bumps into a ship moves it, but a rope does: it pulls and turns
             solid.rope().pull(this, i * 0.05 / n, 0.05 / n);
-            st.yawRate = Math.max(-0.5, Math.min(0.5, st.yawRate + st.omega.y - w));
+            st.yawRate = Math.max(-0.5, Math.min(0.5, st.yawRate + st.omega.y));
+            st.shape = hullShape(); st.omega = V3.ZERO;
         }
         if (!st.finite()) { st.vel = V3.ZERO; st.pitch = st.roll = st.yawRate = 0; st.pos = new V3(getX(), getY(), getZ()); if (!Double.isFinite(st.yaw)) st.yaw = 0; }
         if (st.hit > 2.5 && level().isClientSide()) level().playLocalSound(getX(), getY(), getZ(), MonolithF35B.SND_TANK_HIT, SoundSource.NEUTRAL, (float) Math.min(1, st.hit / 8), spec().lever ? 0.5f : 1.1f, false);
@@ -622,6 +623,8 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
         if (shape == null) { double m = spec().mass > 0 ? spec().mass : spec().lever ? 5e5 : spec() == Ship.JETSKI ? 420 : 22000, i = spec().mass > 0 ? m * spec().length() * spec().length() / 12 : m * 60; shape = new com.monolith.f35b.physics.Body.Shape(m, new V3(i, i, i), spec().box, 0, 0, true); }
         return shape;
     }
+    private com.monolith.f35b.physics.Body.Shape loose;
+    private com.monolith.f35b.physics.Body.Shape loose() { if (loose == null) { var h = hullShape(); loose = new com.monolith.f35b.physics.Body.Shape(h.mass(), h.inertia(), h.boxes(), h.air(), h.leak(), false); } return loose; }
     @Override public boolean own() { return locallyControlled; }
     @Override public void harm(double share) { damage += share * (spec().lever ? 0.15 : 0.6); }
     @Override public net.minecraft.world.entity.InterpolationHandler getInterpolation() { return solid == null ? null : solid.glide; }

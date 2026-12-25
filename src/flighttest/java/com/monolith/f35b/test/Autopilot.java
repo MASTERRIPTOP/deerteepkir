@@ -170,6 +170,8 @@ public class Autopilot implements ClientModInitializer {
                     case "wings5" -> { wings(171000, "an225"); mriya(); }
                     case "fleetsea" -> fleetSea();
                     case "decks" -> decks();
+                    case "parade1" -> parade("tank", "gun", "ifv", "rocket");
+                    case "parade2" -> parade("car", "heli", "jet");
                     case "helis2" -> { helis(java.util.Set.of("ch47", "ka32", "uh1")); waterBomber(); carInside(); }
                     default -> { tank(); heli(); mi24(); ah64(); rah66(); lun(); pickups(); convoy(); truck(); ifv(); topol(); pantsir(); tos(); raskol(); td(); nations(); arty(); cent(); prigovor(); nemesis(); pvo();
                         arsenal(); drones(); uavs(); peaceful(); reb(); garrison(); jets(); f35(); oldJets(); phys(); crew(); }
@@ -344,6 +346,30 @@ public class Autopilot implements ClientModInitializer {
         view(CameraType.FIRST_PERSON); if (get(m -> m.player.isPassenger())) { cmd("ride @a dismount"); waitTicks(10); }
         cmd("kill @e[type=!player]"); waitTicks(10);
     }
+    /** Every machine on a meadow as the player sees it, without the game's own signs: pictures to look through, and proof that each of them can be drawn. */
+    private void parade(String... groups) {
+        var all = com.monolith.f35b.client.menu.Catalog.all();
+        each("parade", () -> {
+            calm(); cmd("gamemode creative @a"); cmd("tp @a 190000 -50 20 180 20"); waitTicks(120); int was = get(m -> m.options.fov().get()); run(m -> { m.options.hideGui = true; m.options.fov().set(50); });
+            for (var c : all) {
+                if (!java.util.Arrays.asList(groups).contains(c.group)) continue;
+                double w = c.box[3] - c.box[0], h = c.box[4] - c.box[1], d = c.box[5] - c.box[2], r = Math.max(Math.max(w, d) * 0.66 + 1.4, h * 1.4 + 1.6), side = c.group.equals("jet") || c.group.equals("heli") ? 1 : -1;
+                sweep(); put(c.id, 190000.5, -60 - c.box[1] + 0.02, 0.5, NORTH, V3.ZERO);
+                at(190000.5 + r * 0.86, -60 + h * 0.5 + r * 0.26 - 1.62, 0.5 + side * r * 0.98, 190000.5, -60 + h * 0.40, 0.5 + (c.box[2] + c.box[5]) / 2); waitTicks(4); shot("p_" + c.group + "_" + c.id); say("shown " + c.id + " fps " + get(Minecraft::getFps));
+            }
+            for (String g : groups) {
+                var l = all.stream().filter(c -> c.group.equals(g) && c.box[3] - c.box[0] < 24).toList();
+                for (int from = 0, k = 0; from < l.size(); from += 9, k++) {
+                    sweep(); double x = 0, high = 0;
+                    cmd("tp @a 191040 -50 -40"); waitTicks(from == 0 ? 80 : 5);
+                    for (var c : l.subList(from, Math.min(l.size(), from + 9))) { double w = c.box[3] - c.box[0]; x += w / 2; put(c.id, 191000.5 + x, -60 - c.box[1] + 0.02, 0.5, NORTH, V3.ZERO); x += w / 2 + 1.2; high = Math.max(high, c.box[4] - c.box[1]); }
+                    double mid = 191000.5 + x / 2; at(mid - x * 0.34, -60 + high + x * 0.13, -x * 0.56 - 5, mid - x * 0.02, -59, 0); waitTicks(12); shot("line_" + g + "_" + k); say("line " + g + k + " fps " + get(Minecraft::getFps));
+                }
+            }
+            run(m -> { m.options.hideGui = false; m.options.fov().set(was); }); sweep();
+        });
+    }
+
     private void calm() { cmd("gamerule spawn_mobs false"); cmd("gamerule send_command_feedback false"); cmd("time set 3500"); cmd("gamerule advance_time false"); cmd("weather clear"); }
     private void mapShot(String what, int x, int z, int n) {
         int was = get(m -> m.player.getVehicle() instanceof com.monolith.f35b.entity.MapFire f ? f.mapRounds() : -1);
@@ -673,7 +699,7 @@ public class Autopilot implements ClientModInitializer {
                     int now = get(m -> HeliClient.heli.ammo[W]); say(id + " " + k.names[w] + " " + was + " -> " + now + " tanks " + armour()); if (k.kinds[w] != com.monolith.f35b.entity.ShellEntity.SAM) check(now < was, id + " fires " + k.names[w]);
                 }
                 if (k.slide > 0) { tap(KeyBinds.GEAR); waitTicks(34); shot(id + "_8_doors"); check(get(m -> HeliClient.heli.vis[HeliEntity.CABIN]) > 0.9f, id + " opens its doors in the air"); tap(KeyBinds.GEAR); }
-                look(X, -35, 4000); air("turn", 80); hold(o -> o.keyUp); air("run", k.mass > 5000 ? 320 : 180); double v = get(m -> HeliClient.heli.st.vel.len()); shot(id + "_9_fast"); release(o -> o.keyUp); air("stop", 200); check(v > k.vFwd * 0.55, id + " flies at " + Math.round(v * 3.6));
+                look(X, -35, 4000); air("turn", 80); hold(o -> o.keyUp); air("run", 320); double v = get(m -> HeliClient.heli.st.vel.len()); shot(id + "_9_fast"); release(o -> o.keyUp); air("stop", 200); check(v > k.vFwd * 0.55, id + " flies at " + Math.round(v * 3.6));
                 if (k.ramp > 0) { heliDownStay(); tap(KeyBinds.GEAR); waitTicks(90); shot(id + "_10_ramp"); check(get(m -> HeliClient.heli.vis[HeliEntity.CABIN]) > 0.9f, id + " lowers its ramp"); }
                 heliDown(id);
             });
@@ -812,7 +838,7 @@ public class Autopilot implements ClientModInitializer {
 
     private void waterBomber() {
         each("water bomber", () -> {
-            int x = 147500; calm(); cmd("tp @a " + (x + 9) + " -58 6 130 12"); waitTicks(120); cmd("gamerule fire_spread_radius_around_player 0"); cmd("fill " + (x - 9) + " -63 -46 " + (x + 9) + " -61 -24 water"); cmd("fill " + (x - 4) + " -61 -92 " + (x + 4) + " -61 -80 netherrack"); cmd("fill " + (x - 4) + " -60 -92 " + (x + 4) + " -60 -80 fire");
+            int x = 147500; calm(); cmd("tp @a " + (x + 9) + " -58 6 130 12"); waitTicks(120); cmd("gamerule fire_spread_radius_around_player 0"); cmd("fill " + (x - 9) + " -63 -74 " + (x + 9) + " -61 -24 water"); cmd("fill " + (x - 4) + " -61 -92 " + (x + 4) + " -61 -80 netherrack"); cmd("fill " + (x - 4) + " -60 -92 " + (x + 4) + " -60 -80 fire");
             int e = put("ka32", x + .5, -60 + 1.95, .5, NORTH, V3.ZERO); srv(l -> { ((HeliEntity) l.getEntity(e)).ammo[0] = 4; return 0; }); waitTicks(20); server(l -> l.players().get(0).startRiding(l.getEntity(e))); waitTicks(60); view(CameraType.THIRD_PERSON_BACK); tap(KeyBinds.ENGINE); air("spool up", 200); hold(KeyBinds.UP); air("lift", 40); release(KeyBinds.UP);
             hold(o -> o.keyUp); for (int i = 0; i < 60 && get(m -> HeliClient.heli.getZ()) > -20; i++) { look(x + .5, -50, -400); waitTicks(5); } release(o -> o.keyUp); air("over the pool", 100); hold(KeyBinds.DOWN); for (int i = 0; i < 60 && get(m -> HeliClient.heli.getY()) > -54.5; i++) waitTicks(3); release(KeyBinds.DOWN); air("fill", 40); shot("water_1_fill"); air("fill", 260); int full = get(m -> HeliClient.heli.ammo[0]); say("tank " + full); check(full > 50, "the tank fills over water");
             hold(KeyBinds.UP); air("up", 60); release(KeyBinds.UP); long was = count(x - 4, -60, -92, x + 4, -60, -80, b -> !b.isAir()); hold(o -> o.keyUp); for (int i = 0; i < 60 && get(m -> HeliClient.heli.getZ()) > -68; i++) { look(x + .5, -50, -400); waitTicks(3); } hold(o -> o.keyAttack); waitTicks(14); shot("water_2_drop"); for (int i = 0; i < 5; i++) { waitTicks(8); if (i == 1) release(o -> o.keyUp); } shot("water_3_drop"); waitTicks(40); release(o -> o.keyAttack); air("after", 40); shot("water_4_after");

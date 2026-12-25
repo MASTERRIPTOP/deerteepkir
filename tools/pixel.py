@@ -30,6 +30,7 @@ def read(key,A=A):
 def grain_of(size):
     """Pixels to a block: a big machine has those of the blocks, what is held in a hand has finer ones."""
     return 16 if size>=3.2 else 32 if size>=1.3 else 64
+FINE=dict(mortar120=32,mortar82=32,agro=32,quad=64)
 LARGEST=1024                                                               # a sheet is never bigger; giants get coarser pixels instead
 def save(a,p):
     """A picture of at most 256 colours; glass keeps a few of its own."""
@@ -104,7 +105,7 @@ def pack(want):
 def work(key,out=A,n=None,line=5.,grain=.07,steps=8,src=A,planes=True):
     if open(src+"/textures/entity/%s_mesh.skin"%key,"rb").read(4)==b"\x89PNG" and not FORCE: print(key,"is in pixels already"); return
     V,T,N,F,G=read(key,src); img=np.array(shrink.load(src+"/textures/entity/%s_mesh.skin"%key)); S=img.shape[0]; assert img.shape[1]==S
-    size=np.ptp(V[np.unique(F[:,:,0])],0).max(); n=n or grain_of(size); uv=T[F[:,:,1]].copy(); uv[...,1]=1-uv[...,1]; P=V[F[:,:,0]]; m=len(F)
+    size=np.ptp(V[np.unique(F[:,:,0])],0).max(); n=n or FINE.get(key) or grain_of(size); uv=T[F[:,:,1]].copy(); uv[...,1]=1-uv[...,1]; P=V[F[:,:,0]]; m=len(F)
     q=np.round(uv*S*8).astype(np.int64)+64; _,f=np.unique(q[...,0]*(1<<24)+q[...,1],return_inverse=True); f=f.reshape(m,4); k=f.max()+1
     _,lab=connected_components(coo_matrix((np.ones(3*m,np.int8),(np.repeat(f[:,0],3),f[:,1:].reshape(-1))),shape=(k,k)),directed=False); lab=lab[f[:,0]]; _,lab=np.unique(lab,return_inverse=True); c=lab.max()+1
     lo=np.full((c,2),9.); hi=np.full((c,2),-9.)
@@ -153,7 +154,9 @@ def work(key,out=A,n=None,line=5.,grain=.07,steps=8,src=A,planes=True):
                 if g.all(): break
                 k_2=cv2.blur(g,(3,3),borderType=cv2.BORDER_CONSTANT); s=cv2.blur(b*g[...,None],(3,3),borderType=cv2.BORDER_CONSTANT).reshape(h,w,-1); new=(g==0)&(k_2>1e-3); b[new]=s[new]/k_2[new][:,None]; g[new]=1
         al=a[...,3][ok>0] if (ok>0).any() else a[...,3].reshape(-1); b[...,3]=al[0] if al.min()==al.max() else np.where(b[...,3]>=236,255,b[...,3])
-        z=1+(rs.random((h,w,1))-.5)*2*grain; b[...,:3]=(np.floor(b[...,:3]*z/steps)+.5)*steps; t_=np.clip(b,0,255).astype(np.uint8)
+        if al.max()<250: b[...,:3]=b[...,:3].mean((0,1),keepdims=True)                                             # one looks through glass, not at it
+        else: q_=b[...,:3].mean(-1,keepdims=True); z=1+(rs.random((h,w,1))-.5)*2*grain; st=steps*np.clip(q_/90,.45,1); b[...,:3]*=(np.floor(q_*z/st)+.5)*st/np.maximum(q_,1)      # steps of light and shade, the hue stays
+        t_=np.clip(b,0,255).astype(np.uint8)
         if words and kind[i].startswith("paint") and words["marks"]: q_=mine[i]; t_=write(t_,(uv[q_]-lo[i])/(hi[i]-lo[i])*(w,h),P[q_],N0[q_],words["marks"],n)
         tiles.append(t_); want[i]=(t_.shape[1],t_.shape[0])
     N4=N[F[:,:,2]]; of=np.arange(m)
