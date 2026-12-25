@@ -23,7 +23,8 @@ jobs:
           msg = os.environ["MSG"]
           tags = [t for g in full + extra for t in g.split(",") if "[%s]" % t in msg]
           if "[bonus]" in msg: tags += [g for g in full if g[0] == "b"]
-          print("groups=" + json.dumps(full if "[fly]" in msg else tags))
+          if "[fly]" in msg or "[all]" in msg: tags = full + [t for t in extra if "[%s]" % t in msg or "[all]" in msg]
+          print("groups=" + json.dumps(tags))
           P
       - name: Build
         run: for i in 1 2 3; do gradle build --stacktrace && exit 0; sleep 25; done; exit 1

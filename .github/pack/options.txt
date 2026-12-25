@@ -12,7 +12,7 @@ fov:0.0
 guiScale:0
 menuBackgroundBlurriness:4
 key_iris.keybind.reload:key.keyboard.unknown
-key_iris.keybind.toggleShaders:key.keyboard.f6
+key_iris.keybind.toggleShaders:key.keyboard.f10
 key_iris.keybind.shaderPackSelection:key.keyboard.f8
 key_key.voice_chat:key.keyboard.grave.accent
 key_key.disable_voice_chat:key.keyboard.unknown
