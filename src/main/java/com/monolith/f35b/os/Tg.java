@@ -113,7 +113,7 @@ final class Tg implements Bridge.Bot {
         Sent send(List<Job> q) throws IOException, InterruptedException {
             if (!on) throw new Refused(503, "not yet", 1500);
             switch (q.get(0)) {
-                case Raw r -> { ask(r.method, r.body, 15); return new Sent(1, 40); }
+                case Raw r -> { try { ask(r.method, r.body, 15); } catch (Refused e) { if (e.wait > 0) throw e; } return new Sent(1, 40); }          // a thumb up more or less
                 case Answer a -> { JsonObject o = of("chat_id", a.chat, "message_thread_id", a.thread.isEmpty() ? null : Long.parseLong(a.thread), "reply_parameters", of("message_id", Long.parseLong(a.to), "allow_sending_without_reply", true)); send(o, a.text, null, a.png); return new Sent(1, 400); }
                 case Told t -> { StringBuilder b = new StringBuilder(); JsonArray e = new JsonArray(); write(t.line, t.lang, b, e); JsonObject m = send(of("chat_id", t.who), b.toString(), e, t.line.pic); Bridge.about(Bridge.TG, t.who, s(m, "message_id"), t.about); return new Sent(1, 1050); }
                 case Said w -> {

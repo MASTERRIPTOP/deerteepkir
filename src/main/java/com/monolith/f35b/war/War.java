@@ -222,7 +222,7 @@ public final class War {
     }
     static ServerPlayer online(String id) { try { return server.getPlayerList().getPlayer(UUID.fromString(id)); } catch (IllegalArgumentException e) { return null; } }
     static void leave(String id, boolean kicked) {
-        Man m = st.men.get(id); if (m == null) return; Nation n = st.nations.get(m.nation); m.nation = ""; m.role = CITIZEN; if (n == null) return; ServerPlayer p = online(id); if (p != null && kicked) note(p, "Тебя исключили: " + n.name, "You have been put out of " + n.name); note(n.id, m.name + (kicked ? " исключён" : " уходит из страны"), m.name + (kicked ? " is put out" : " leaves the country"));
+        Man m = st.men.get(id); if (m == null) return; Nation n = st.nations.get(m.nation); m.nation = ""; m.role = CITIZEN; if (n == null) return; com.monolith.f35b.os.Bridge.quit(id, n.id); ServerPlayer p = online(id); if (p != null && kicked) note(p, "Тебя исключили: " + n.name, "You have been put out of " + n.name); note(n.id, m.name + (kicked ? " исключён" : " уходит из страны"), m.name + (kicked ? " is put out" : " leaves the country"));
         if (n.leader.equals(id)) { String next = null; Man best = null; for (var e : st.men.entrySet()) if (e.getValue().nation.equals(n.id) && (best == null || e.getValue().role > best.role || e.getValue().role == best.role && e.getValue().xp > best.xp)) { next = e.getKey(); best = e.getValue(); } if (next == null) end(n); else { n.leader = next; best.role = LEADER; log("У страны " + n.name + " новый лидер: " + best.name, best.name + " leads " + n.name + " now"); } }
         changed();
     }

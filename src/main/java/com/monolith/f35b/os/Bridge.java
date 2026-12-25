@@ -48,7 +48,7 @@ public final class Bridge {
         public String avatar = "https://mc-heads.net/avatar/{name}/96", proxy = "", telegram_api = "https://api.telegram.org", discord_api = "https://discord.com/api/v10";
     }
     /** A group, a topic or a channel that is joined to a chat of the game. */
-    static final class Room { String kind = "", scope = "all", thread = "", lang = ""; volatile String id = "", parent = "", name = "", hook = ""; volatile boolean chat = true, news = true, joins; transient volatile String[] trouble; }
+    static final class Room { String kind = "", scope = "all", thread = "", lang = "", owner = ""; volatile String id = "", parent = "", name = "", hook = ""; volatile boolean chat = true, news = true, joins; transient volatile String[] trouble; }
     /** Somebody who has tied his Discord or Telegram to himself in the game. */
     static final class Friend { String name = "", lang = "ru", tg = "", tgn = "", dc = "", dcn = "", last = ""; boolean letters = true, alarms = true, country, always; }
     private static final class State { List<Room> rooms = new ArrayList<>(); Map<String, Friend> friends = new ConcurrentHashMap<>(); Map<String, String> blocked = new LinkedHashMap<>(); String commands = ""; }
@@ -86,7 +86,7 @@ public final class Bridge {
     record In(String kind, String chat, String thread, String title, boolean direct, boolean channel, String who, String by, String lang, String text, byte[] pic, String answer, Back back) { }
 
     static final String TG = "tg", DC = "dc"; private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-    static volatile Settings set = new Settings(); private static volatile State st = new State(); private static MinecraftServer server; private static Tg tg; private static Dc dc; private static boolean dirty, broken; private static int tick;
+    static volatile Settings set = new Settings(); private static volatile State st = new State(); private static volatile MinecraftServer server; private static Tg tg; private static Dc dc; private static boolean dirty, broken; private static int tick;
 
     // ------------------------------------------------------------------ beginning and end
     static void init() {
@@ -177,6 +177,9 @@ public final class Bridge {
     /** The country is no more: neither are its rooms. */
     public static void gone(String land) { if (server != null && st.rooms.removeIf(r -> r.scope.equals("c:" + land))) { dirty = true; show(); } }
 
+    /** He is of that country no more: the rooms he has joined to its chat hear nothing more of it. */
+    public static void quit(String man, String land) { if (server != null && st.rooms.removeIf(r -> r.scope.equals("c:" + land) && man.equals(r.owner))) { dirty = true; show(); } }
+
     // ------------------------------------------------------------------ codes
     private record Code(String what, long till) { }
     private static final Map<String, Code> CODES = new HashMap<>(); private static final Map<String, long[]> TRIES = new HashMap<>(), FLOOD = new HashMap<>(); private static final SecureRandom DICE = new SecureRandom();
@@ -201,7 +204,7 @@ public final class Bridge {
     private static final Map<String, String> CALLED = new LinkedHashMap<>() { @Override protected boolean removeEldestEntry(Map.Entry<String, String> e) { return size() > 300; } };
     private static void heard(In m) {
         String key = m.kind + ":" + m.who; if (st.blocked.containsKey(key)) return; String t = m.text.strip(); boolean ru = m.direct && friend(m.kind, m.who) != null ? friend(m.kind, m.who).getValue().lang.equals("ru") : tongue(m);
-        if (t.startsWith("/") || t.startsWith("!") && t.length() > 2) { String[] w = t.substring(1).split("\\s+", 2); if (order(m, w[0].toLowerCase(Locale.ROOT), w.length > 1 ? w[1].strip() : "", ru)) return; if (m.direct) { m.back.say(help(m, ru), null); return; } if (t.startsWith("/")) return; }
+        if (t.startsWith("/") || t.startsWith("!") && t.length() > 2) { String[] w = t.substring(1).split("\\s+", 2); if (order(m, w[0].toLowerCase(Locale.ROOT), w.length > 1 ? w[1].strip() : "", ru)) return; if (t.startsWith("/")) { if (m.direct) m.back.say(help(m, ru), null); return; } }
         if (m.direct && t.replaceAll("[\\s-]", "").matches("\\d{8}")) { order(m, "link", t, ru); return; } if (!calm(key)) return; if (m.direct) { direct(m, t, ru); return; }
         Room r = room(m.kind, m.chat, m.thread); if (r == null || !r.chat || t.isEmpty() && m.pic == null) return; var e = friend(m.kind, m.who); String by = e == null ? OsServer.clean(m.by, 24) : e.getValue().name, who = e == null ? key : e.getKey(); if (by.isEmpty()) by = "?"; CALLED.put(key, by);
         String text = line(t); if (text.startsWith("@p:")) text = "@ " + text.substring(1); OsServer.outside(r.scope, m.kind, who, by, text, m.pic, set.game_chat && r.scope.equals("all"));
@@ -222,13 +225,13 @@ public final class Bridge {
     private static boolean order(In m, String what, String rest, boolean ru) {
         switch (what) {
             case "start", "link", "here", "привязать", "тут" -> {
-                String c = rest.replaceAll("\\D", ""); if (c.isEmpty()) { m.back.say(m.direct ? help(m, ru) : l(ru, "Код для этого чата: КПК → «Связь» → «Каналы».", "The code for this chat: pocket computer, Link, Channels."), null); return true; }
+                String c = rest.replaceAll("\\D", ""); if (c.isEmpty()) { m.back.say(m.direct ? help(m, ru) : l(ru, "Код для этого чата: КПК → «Связь» → «Чаты сервера».", "The code for this chat: pocket computer, Link, Chats of the server."), null); return true; }
                 Code k = use(m, c); if (k == null) { m.back.say(l(ru, "Код не подошёл или устарел. Возьми новый: КПК → «Связь».", "This code is wrong or too old. Take a new one: pocket computer, Link."), null); return true; }
                 if (k.what.startsWith("tie:")) { if (m.kind.equals(TG) && !m.direct) { m.back.say(l(ru, "Это личный код. Пришли его мне в личные сообщения.", "This is a personal code. Send it to me in a private chat."), null); return true; } CODES.remove(c); tie(m, k.what.substring(4)); }
                 else if (m.direct) m.back.say(l(ru, "Это код для группы или канала. Напиши его там: /here ", "This code is for a group or a channel. Write there: /here ") + c, null); else { CODES.remove(c); bind(m, k.what.substring(5), ru); m.back.forget(); } return true;
             }
             case "unlink", "отвязать" -> { var e = friend(m.kind, m.who); if (e == null) { m.back.say(how(m.kind, ru), null); return true; } untie(e.getKey(), e.getValue(), m.kind); m.back.say(l(ru, "Отвязано. Вернуть: КПК → «Связь».", "Untied. To tie it again: pocket computer, Link."), null); show(); return true; }
-            case "online", "онлайн" -> { if (!known(m, ru)) return true; Room r = room(m.kind, m.chat, m.thread); String land = r != null && r.scope.startsWith("c:") ? r.scope.substring(2) : ""; List<ServerPlayer> all = server.getPlayerList().getPlayers(); StringBuilder b = new StringBuilder(l(ru, "В игре ", "Playing: ") + all.size() + l(ru, " из ", " of ") + server.getPlayerList().getMaxPlayers()); int n = 0; for (ServerPlayer p : all) if (land.isEmpty() || War.side(p).equals(land)) b.append(n++ == 0 ? land.isEmpty() ? "\n" : l(ru, "\nСвои: ", "\nOurs: ") : ", ").append(n > 60 ? "" : called(p)); m.back.say(b.toString(), null); return true; }
+            case "online", "онлайн" -> { if (!known(m, ru)) return true; Room r = room(m.kind, m.chat, m.thread); String land = r != null && r.scope.startsWith("c:") ? r.scope.substring(2) : ""; List<ServerPlayer> all = server.getPlayerList().getPlayers(); StringBuilder b = new StringBuilder(l(ru, "В игре ", "Playing: ") + all.size() + l(ru, " из ", " of ") + server.getPlayerList().getMaxPlayers()); int n = 0; for (ServerPlayer p : all) if (land.isEmpty() || War.side(p).equals(land)) { if (n == 60) { b.append("…"); break; } b.append(n++ == 0 ? land.isEmpty() ? "\n" : l(ru, "\nСвои: ", "\nOurs: ") : ", ").append(called(p)); } m.back.say(b.toString(), null); return true; }
             case "front", "фронт", "map", "карта" -> { if (!known(m, ru)) return true; if (!Chart.on()) { m.back.say(l(ru, "Стран на этом сервере нет.", "There are no countries on this server."), null); return true; } if (!calm(m.kind + ":" + m.who)) return true; String h = Chart.hours(ru, false), w = Character.toUpperCase(h.charAt(0)) + h.substring(1) + "."; int i = ru ? 0 : 1; long now = System.currentTimeMillis(); if (DRAWN[i] == null || now - drawn[i] > 8000) { Paint a = Chart.draw(ru); drawn[i] = now; DRAWN[i] = CompletableFuture.supplyAsync(a::png); } DRAWN[i].thenAccept(b -> m.back.say(w, b)); return true; }
             case "top", "топ" -> { if (!known(m, ru)) return true; m.back.say(Chart.on() ? Chart.top(ru) : l(ru, "Стран на этом сервере нет.", "There are no countries on this server."), null); return true; }
             case "help", "помощь" -> { if (known(m, ru)) m.back.say(help(m, ru), null); return true; }
@@ -238,7 +241,7 @@ public final class Bridge {
         }
     }
     @SuppressWarnings("unchecked") private static final CompletableFuture<byte[]>[] DRAWN = new CompletableFuture[2]; private static final long[] drawn = new long[2];
-    private static boolean known(In m, boolean ru) { if (m.direct || room(m.kind, m.chat, m.thread) != null) return true; m.back.say(l(ru, "Этот чат не связан с сервером. Командир берёт код в КПК → «Связь» → «Каналы».", "This chat is not joined to the server. Its commander takes a code from the pocket computer: Link, Channels."), null); return false; }
+    private static boolean known(In m, boolean ru) { if (m.direct || room(m.kind, m.chat, m.thread) != null) return true; m.back.say(l(ru, "Этот чат не связан с сервером. Командир берёт код в КПК → «Связь» → «Чаты сервера».", "This chat is not joined to the server. Its commander takes a code from the pocket computer: Link, Chats of the server."), null); return false; }
     /** A private line to the bot: an answer to whom it was about, or to whoever wrote last. */
     private static void direct(In m, String t, boolean ru) {
         var e = friend(m.kind, m.who); if (e == null) { m.back.say(how(m.kind, ru), null); return; } if (t.isEmpty() && m.pic == null) return; Friend f = e.getValue(); String to = m.answer.isEmpty() ? null : ABOUT.get(m.kind + ":" + m.chat + ":" + m.answer); if (to == null) to = f.last;
@@ -252,14 +255,14 @@ public final class Bridge {
     // ------------------------------------------------------------------ tying
     private static void tie(In m, String uuid) {
         for (var e : st.friends.entrySet()) if (!e.getKey().equals(uuid)) { Friend o = e.getValue(); if (m.kind.equals(TG) && o.tg.equals(m.who)) o.tg = o.tgn = ""; if (m.kind.equals(DC) && o.dc.equals(m.who)) o.dc = o.dcn = ""; }
-        ServerPlayer p = server.getPlayerList().getPlayer(UUID.fromString(uuid)); Friend f = st.friends.computeIfAbsent(uuid, k -> new Friend()); if (p != null) { f.name = p.getGameProfile().name(); f.lang = Talk.tongue(p); } String n = OsServer.clean(m.by, 32); if (m.kind.equals(TG)) { f.tg = m.who; f.tgn = n; } else { f.dc = m.who; f.dcn = n; } dirty = true; boolean ru = f.lang.equals("ru");
+        st.friends.values().removeIf(o -> o.tg.isEmpty() && o.dc.isEmpty()); ServerPlayer p = server.getPlayerList().getPlayer(UUID.fromString(uuid)); Friend f = st.friends.computeIfAbsent(uuid, k -> new Friend()); if (p != null) { f.name = p.getGameProfile().name(); f.lang = Talk.tongue(p); } String n = OsServer.clean(m.by, 32); if (m.kind.equals(TG)) { f.tg = m.who; f.tgn = n; } else { f.dc = m.who; f.dcn = n; } dirty = true; boolean ru = f.lang.equals("ru");
         m.back.say(l(ru, "Готово, " + f.name + "! Когда тебя нет в игре, сюда придут личные сообщения и тревоги. Чтобы ответить, просто ответь на сообщение.\n\n", "Done, " + f.name + "! While you are not playing, letters and alarms come here. To answer, answer the message.\n\n") + help(m, ru), null); if (p != null) { news(p, (m.kind.equals(TG) ? "Telegram" : "Discord") + " привязан: " + n, (m.kind.equals(TG) ? "Telegram" : "Discord") + " is tied: " + n); show(p); }
     }
     private static void news(ServerPlayer p, String ru, String en) { CompoundTag t = new CompoundTag(); t.putString("ru", ru); t.putString("en", en); OsServer.tell(p, "linknote", t); }
     private static void untie(String uuid, Friend f, String kind) { if (kind.equals(TG)) f.tg = f.tgn = ""; else f.dc = f.dcn = ""; if (f.tg.isEmpty() && f.dc.isEmpty()) st.friends.remove(uuid); dirty = true; }
     private static void bind(In m, String what, boolean ru) {
         int i = what.indexOf('|'); String scope = what.substring(0, i), by = what.substring(i + 1); boolean land = scope.startsWith("c:"); String thread = m.thread; st.rooms.removeIf(r -> r.kind.equals(m.kind) && r.id.equals(m.chat) && r.thread.equals(thread)); int same = 0; for (Room r : st.rooms) if (r.scope.equals(scope)) same++;
-        if (same >= (land ? 2 : 12)) { m.back.say(l(ru, "Связанных чатов уже слишком много, лишний убери в КПК.", "Too many chats are joined already; remove one in the pocket computer."), null); return; } Room r = new Room(); r.kind = m.kind; r.id = m.chat; r.thread = thread; r.scope = scope; r.name = OsServer.clean(m.title, 40); if (m.channel) r.chat = false; if (land) r.news = false; st.rooms.add(r); dirty = true; Bot b = bot(m.kind); if (b != null) b.look(r);
+        if (same >= (land ? 2 : 12)) { m.back.say(l(ru, "Связанных чатов уже слишком много, лишний убери в КПК.", "Too many chats are joined already; remove one in the pocket computer."), null); return; } Room r = new Room(); r.kind = m.kind; r.id = m.chat; r.thread = thread; r.scope = scope; r.owner = by; r.name = OsServer.clean(m.title, 40); if (m.channel) r.chat = false; if (land) r.news = false; st.rooms.add(r); dirty = true; Bot b = bot(m.kind); if (b != null) b.look(r);
         String where = land ? l(ru, "чатом страны ", "the chat of ") + War.nameOf(scope.substring(2)) : l(ru, "общим чатом сервера", "the common chat of the server"); m.back.say(m.channel ? l(ru, "Готово: новости войны будут здесь.", "Done: the news of the war will be here.") : l(ru, "Готово: этот чат связан с ", "Done: this chat is joined to ") + where + ".\n" + help(m, ru), null);
         ServerPlayer p = by.isEmpty() ? null : server.getPlayerList().getPlayer(UUID.fromString(by)); if (p != null) news(p, "Чат связан: " + r.name, "Joined: " + r.name); show();
     }

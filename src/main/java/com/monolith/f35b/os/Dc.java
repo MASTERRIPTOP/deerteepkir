@@ -122,7 +122,7 @@ final class Dc implements Bridge.Bot {
         text = (more + text).strip(); String ans = s(in(m, "message_reference"), "message_id"), lang = "", said = text, n = by; Back back = new Back() {
             @Override public void say(String t, byte[] png) { out.put(chat, new Answer(chat, id, t, png)); }
             @Override public void ok() { out.put(chat, new Raw("PUT", "/channels/" + chat + "/messages/" + id + "/reactions/%E2%9C%85/@me")); }
-            @Override public void forget() { out.put(chat, new Raw("DELETE", "/channels/" + chat + "/messages/" + id)); }
+            @Override public void forget() { }                                                              // the code in it is worth nothing any more
         };
         if (shot.isEmpty() || !Bridge.wanted(Bridge.DC, chat, "", direct, who)) { Bridge.hear(new In(Bridge.DC, chat, "", "", direct, false, who, n, lang, shot.isEmpty() ? said : ("[фото] " + said).strip(), null, ans, back)); return; }
         net.sendAsync(HttpRequest.newBuilder(URI.create(shot)).timeout(Duration.ofSeconds(15)).header("User-Agent", AGENT).build(), HttpResponse.BodyHandlers.ofByteArray()).handle((r, x) -> r != null && r.statusCode() == 200 && r.body().length < 12_000_000 ? Shrink.letter(r.body(), OsServer.PICTURE) : null).thenAccept(p -> Bridge.hear(new In(Bridge.DC, chat, "", "", direct, false, who, n, lang, p != null ? said : ("[фото] " + said).strip(), p, ans, back)));
@@ -173,7 +173,7 @@ final class Dc implements Bridge.Bot {
         Sent send(List<Job> q) throws IOException, InterruptedException {
             if (!on) throw new Refused(503, "not yet", 1500);
             switch (q.get(0)) {
-                case Raw r -> { rest(r.how, r.path, null, null, true); return new Sent(1, 300); }
+                case Raw r -> { try { rest(r.how, r.path, null, null, true); } catch (Refused e) { if (e.wait > 0) throw e; } return new Sent(1, 300); }
                 case Late a -> { try { rest("PATCH", "/webhooks/" + app + "/" + a.key + "/messages/@original", of("content", cut(a.text), "allowed_mentions", silent()), a.png, false); } catch (Refused e) { if (e.code != 404 || ++a.tries > 5) throw e; return new Sent(0, 500); } return new Sent(1, 0); }          // our "thinking" may still be on its way
                 case Answer a -> { return new Sent(1, 250 + rest("POST", "/channels/" + a.chat + "/messages", of("content", cut(a.text), "allowed_mentions", silent(), "message_reference", of("message_id", a.to, "fail_if_not_exists", false)), a.png, true).rest); }
                 case Look l -> { look(l.room); return new Sent(1, 50); }

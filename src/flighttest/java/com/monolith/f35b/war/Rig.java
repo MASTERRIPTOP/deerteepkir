@@ -22,6 +22,7 @@ public final class Rig {
     public static void tell(String ru, String en) { War.log(ru, en); }
     /** Puts him into a country with this rank. */
     public static void enlist(String man, String nation, int role) { War.Man m = War.man(man, null); m.nation = nation; m.role = role; if (role == War.LEADER) War.st.nations.get(nation).leader = man; War.changed(); }
+    public static void quit(String man) { War.leave(man, false); }
     public static void attack(int cell, String by) { War.Region r = War.region(cell); r.by = by; if (r.at == 0) r.at = new BlockPos(War.midX(cell), -60, War.midZ(cell)).asLong(); try { var m = War.class.getDeclaredMethod("alarm", War.Region.class); m.setAccessible(true); m.invoke(null, r); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } r.by = ""; }
     public static void harvest() { for (int i = 0; i < 6; i++) War.harvest(); }
     public static void minutes(int n) { for (int i = 0; i < n; i++) { Market.minute(); if (i % 9 == 0) { Conf.Good g = Conf.goods.get(i % Conf.goods.size()); Market.shelf(g).stock *= i % 2 == 0 ? 0.5 : 1.6; } } }
