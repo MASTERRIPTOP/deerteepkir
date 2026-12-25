@@ -24,6 +24,7 @@ S0=$(date '+%F %T'); sudo bash cargo/pack/install.sh --accept-eula --online-mode
 started(){ j "$1" | grep -F 'Done ('; }; until_ok 200 started "$S0" || { bad "the old set does not start"; exit 1; }; ok "the old set runs"
 cmd forceload add 0 0 32 32; cmd setblock 0 200 0 minecraft:diamond_block; for e in $(cat t/old-things.txt); do cmd summon "$e" 8 201 8; done | cut -c1-200 > ev/summoned.txt; sleep 3; cmd save-all flush
 
+python3 t/fake_tg.py & TG=$!; sudo mkdir -p /opt/monolith/monolith; echo '{"telegram_token":"123456789:TESTtestTESTtestTESTtestTESTtest123","telegram_api":"http://127.0.0.1:8088"}' | sudo tee /opt/monolith/monolith/bridge.json >/dev/null; echo '{"rooms":[{"kind":"tg","id":"-100500","scope":"all","chat":true,"news":true,"name":"Test"}],"friends":{}}' | sudo tee /opt/monolith/monolith/bridge-data.json >/dev/null; sudo chown -R minecraft:minecraft /opt/monolith/monolith
 echo "== mod.sh, the way the owner runs it"
 S1=$(date '+%F %T'); python3 t/answer.py 2>&1 | tee ev/mod.txt; [ "${PIPESTATUS[0]}" = 0 ] && grep -q "ГОТОВО" ev/mod.txt && ok "mod.sh says it is done" || { bad "mod.sh"; exit 1; }
 ls /opt/monolith/mods | sort | xargs; [ -f /opt/monolith/mods/$NEWJAR ] && [ "$(ls /opt/monolith/mods | grep -c -E 'monolith-(aviation|physics)')" = 1 ] && ok "one jar of the vehicles, no second physics" || bad "the mods folder"
@@ -51,6 +52,9 @@ N=$(who); ok "a real game with this pack is on the server"; echo "player $N"; cm
 [ "$(client 'техника закрыта')" = 0 ] && ok "and nobody scares him while he types" || bad "it says locked while he types"
 say_ "register secret12 secret12" 1; sleep 12; shot 2-after-password
 [ "$(client 'техника открыта')" -ge 1 ] && ok "the password is right: the key is here" || bad "no key after the password"
+x xdotool key t; sleep 1; x xdotool type --delay 60 "tank u mosta 4242"; sleep 1; x xdotool key Return; sleep 4; shot 2b-chat; grep -q "sendMessage.*tank u mosta 4242" ev/telegram.log && ok "a line of the ordinary chat goes to Telegram" || bad "the chat does not reach Telegram"
+[ "$(grep -c 'sendMessage.*tank u mosta 4242' ev/telegram.log)" = 1 ] && ok "and goes there once" || bad "it goes there more than once"; [ "$(client 'CHAT.*tank u mosta 4242')" = 1 ] && ok "in the game it stands once" || bad "in the game it stands $(client 'CHAT.*tank u mosta 4242') times"
+echo "privet iz telegrama 777" > /tmp/tg_say; sleep 5; [ "$(client 'CHAT.*privet iz telegrama 777')" = 1 ] && ok "a line from Telegram stands in the game" || bad "nothing from Telegram in the game"; shot 2c-from-telegram
 cmd op "$N"; cmd gamemode creative "$N"; for c in $(cat t/give.txt); do cmd give "$N" "$c"; done | cut -c1-200 > ev/given.txt; sleep 5; shot 3-items; x xdotool key F5; sleep 6; shot 4-third; x xdotool key F5; x xdotool key F5
 cmd execute as "$N" at @s run tp @s '~' '~14' '~-6' 0 35; sleep 6; shot 5-above; sleep 25; j "$S" | grep -q "$N left the game\|$N lost connection" && bad "the game fell off the server" || ok "after a minute and a half the game is still there"
 sudo monolith cmd tick query 2>&1 | tail -6 | tee ev/tick.txt
@@ -62,5 +66,5 @@ cmd kill @e[type=!player]; sudo mkdir -p /root/away; sudo sh -c 'mv /opt/monolit
 S=$(date '+%F %T'); play 2; until_ok 420 in_ || { shot stuck2; bad "the game did not join the second time"; exit 1; }
 N=$(who); sleep 12; machines "$N"; sleep 12; say_ "register secret12 secret12" 2; sleep 12; shot 6-stranger; [ "$(client 'техника закрыта')" -ge 1 ] && [ "$(client 'техника открыта')" = 0 ] && ok "a stranger's server opens nothing" || bad "a stranger's server"
 stopplay 2; ls ev | grep -q '^crash-' && bad "crash report" || ok "no crash report"
-j "$S1" | grep -E -i 'mixin apply|InvalidMixin|MixinTransformerError|NoSuchMethod|NoClassDef|Exception|\bERROR\b|missing (entries|registr)|Unknown registry' | cut -c1-240 | sort | uniq -c | sort -rn | head -60 > ev/server-errors.txt; echo "error lines of the server: $(wc -l < ev/server-errors.txt)"
+kill $TG 2>/dev/null; j "$S1" | grep -E -i 'mixin apply|InvalidMixin|MixinTransformerError|NoSuchMethod|NoClassDef|Exception|\bERROR\b|missing (entries|registr)|Unknown registry' | cut -c1-240 | sort | uniq -c | sort -rn | head -60 > ev/server-errors.txt; echo "error lines of the server: $(wc -l < ev/server-errors.txt)"
 [ -z "$FAILED" ] && echo "SETTEST ALL DONE" | tee -a ev/result.txt; [ -z "$FAILED" ]
