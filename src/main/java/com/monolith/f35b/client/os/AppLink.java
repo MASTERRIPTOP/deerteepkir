@@ -33,6 +33,7 @@ public final class AppLink extends App {
     }
     private void nobody(Ui u, int X, int y, int W, int H) {
         u.icon("link", X + W / 2 - 24, y + 8, 48); boolean boss = state.getBooleanOr("boss", false); y += 64; y += u.wrap(L("Чат КПК, Discord и Telegram вместе: пишешь там, читают здесь, и наоборот. На телефон придут личные сообщения и тревоги.", "The chat of the pocket computers, Discord and Telegram in one: what is written there is read here and the other way round. Letters and alarms reach your telephone."), X + 6, y, W - 12, INK) + 6;
+        if (boss && state.getBooleanOr("broken", false)) y += u.wrap(L("Файл monolith/bridge.json не читается: проверь кавычки и запятые.", "monolith/bridge.json cannot be read: look at its quotes and commas."), X + 6, y, W - 12, RED) + 4;
         u.wrap(boss ? L("Чтобы включить, впиши токены ботов в файл monolith/bridge.json и набери /monolith reload. По шагам: файл «DISCORD И TELEGRAM.txt» рядом.", "To switch it on, put the tokens of the bots into monolith/bridge.json and type /monolith reload. The file beside it tells how, step by step.") : L("На этом сервере ботов пока нет, включить их может командир.", "This server has no bots yet; its commander can switch them on."), X + 6, y, W - 12, DIM); invites(u, X, u.y + u.h - 22, W);
     }
 

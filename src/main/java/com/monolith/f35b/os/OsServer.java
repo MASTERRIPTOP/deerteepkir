@@ -68,7 +68,7 @@ public final class OsServer {
     public static void init() {
         PayloadTypeRegistry.playC2S().register(Wire.Ask.TYPE, Wire.Ask.CODEC);
         PayloadTypeRegistry.playS2C().register(Wire.Tell.TYPE, Wire.Tell.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(Wire.Ask.TYPE, (p, ctx) -> { try { hear(ctx.player(), p.op(), p.t()); } catch (IOException e) { System.err.println("[monolith_f35b] os: " + e); } });
+        ServerPlayNetworking.registerGlobalReceiver(Wire.Ask.TYPE, (p, ctx) -> { try { hear(ctx.player(), p.op(), p.t()); } catch (IOException e) { System.err.println("[monolith_f35b] os: " + e); } catch (java.nio.file.InvalidPathException e) { note(ctx.player(), "Сервер не понимает такое имя файла, назови латиницей", "The server cannot take this file name, use Latin letters"); } });
         ServerLifecycleEvents.SERVER_STARTED.register(s -> { server = Guns.server = s; load(); rescan(null); });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> { save(); clear(); server = Guns.server = null; });
         ServerPlayConnectionEvents.JOIN.register((h, out, s) -> { man(h.player).putString("name", h.player.getGameProfile().name()); tell(h.player, "stations", Media.write(stations)); });

@@ -36,6 +36,11 @@ public final class Media {
     private static List<Station> built;
 
     public static Path root() { return FabricLoader.getInstance().getGameDir().resolve("monolith"); }
+    /** Puts a guide into the folder. The words are the mod's own, so a newer mod brings newer ones. A machine that has not been told its language, as many servers have not, takes no Russian letters in the name of a file: there it gets the other name. */
+    public static void guide(byte[] words, String name, String plain) {
+        for (String n : new String[]{name, plain}) try { Path f = root().resolve(n); Files.createDirectories(root()); if (!Files.exists(f) || !java.util.Arrays.equals(Files.readAllBytes(f), words)) Files.write(f, words); return; } catch (java.nio.file.InvalidPathException e) { /* the plain one, then */ } catch (IOException e) { System.err.println("[monolith_f35b] " + plain + ": " + e.getClass().getSimpleName()); return; }
+    }
+    public static void guide(String from, String name, String plain) { try (var in = Media.class.getResourceAsStream(from)) { if (in != null) guide(in.readAllBytes(), name, plain); } catch (IOException ignored) { } }
     public static Path radio() { return root().resolve("radio"); }
     public static Path tv() { return root().resolve("tv"); }
 

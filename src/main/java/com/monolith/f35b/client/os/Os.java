@@ -104,7 +104,7 @@ public final class Os {
         try { Files.createDirectories(Store.media()); if (Files.isRegularFile(file())) { Settings s = GSON.fromJson(Files.readString(file()), Settings.class); if (s != null) set = s; } } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] os.json: " + e); }
         if (set.notes == null) set.notes = new LinkedHashMap<>(); if (set.best == null) set.best = new LinkedHashMap<>(); if (set.voices == null) set.voices = new LinkedHashMap<>(); if (set.micName == null) set.micName = "";
         Cast.freq = set.freq; Cast.volume = set.volume; Cast.shuffle = set.shuffle;
-        try { Path r = Media.root().resolve("ЧИТАЙ.txt"); if (!Files.exists(r)) Files.writeString(r, """
+        Media.guide("""
                 Папка МОНОЛИТ ОС. Кладите файлы сюда:
 
                 media  - своя музыка (ogg, mp3, wav), фото (png, jpg) и видео (avi: картинка MJPEG, звук MP3). Видно только вам.
@@ -112,7 +112,7 @@ public final class Os {
                 tv     - телеканалы, так же, но с файлами avi.
 
                 radio и tv работают там, где идёт мир: в своём мире - на этом устройстве, на сервере - в папке monolith самого сервера.
-                """); } catch (IOException ignored) { }
+                """.getBytes(java.nio.charset.StandardCharsets.UTF_8), "ЧИТАЙ.txt", "READ ME.txt");
     }
     public static void changed() { unsaved = true; }
     static void save() {
@@ -148,6 +148,7 @@ public final class Os {
             case "link" -> AppLink.hear(t); case "linkcode" -> AppLink.coded(t);
             case "code" -> Minecraft.getInstance().setScreen(new CodeScreen(net.minecraft.core.BlockPos.of(t.getLongOr("pos", 0))));
             case "board" -> { news = list(t, "news"); ads = list(t, "ads"); }
+            case "linknote" -> { if (!OsScreen.watching("link")) note(L(t.getStringOr("ru", ""), t.getStringOr("en", ""))); }          // the program itself shows it, and the code on it is not to be covered
             case "note" -> note(L(t.getStringOr("ru", ""), t.getStringOr("en", "")));
             case "theft" -> card(L("УГОН!", "STOLEN!"), t.getStringOr("by", "?") + L(" уезжает на: ", " drives off in: ") + vehicle(t.getStringOr("name", "")), 0xFFE8605A);
             case "up" -> AppsMedia.uploadNext(t);

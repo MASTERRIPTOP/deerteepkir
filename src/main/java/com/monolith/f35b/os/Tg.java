@@ -34,7 +34,7 @@ final class Tg implements Bridge.Bot {
     @Override public void end(long ms) { stop = true; if (ear != null) ear.interrupt(); out.end(ms); try { if (out.isAlive()) out.join(ms + 300); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } on = false; out.interrupt(); net.shutdownNow(); }
     @Override public void crowd(int n) { }
     @Override public void look(Room r) { }
-    @Override public String door(String code, boolean group) { return "https://t.me/" + name + (group ? "?startgroup=" + code + "&admin=delete_messages+pin_messages" : "?start=" + code); }
+    @Override public String door(String code, boolean group) { return "https://t.me/" + name + (group ? "?startgroup=" + code + "&admin=delete_messages" : "?start=" + code); }
 
     // ------------------------------------------------------------------ asking
     static JsonObject of(Object... kv) { JsonObject o = new JsonObject(); for (int i = 0; i < kv.length; i += 2) { Object v = kv[i + 1]; if (v == null || v.equals("")) continue; if (v instanceof JsonElement e) o.add((String) kv[i], e); else if (v instanceof Number n) o.addProperty((String) kv[i], n); else if (v instanceof Boolean b) o.addProperty((String) kv[i], b); else o.addProperty((String) kv[i], v.toString()); } return o; }

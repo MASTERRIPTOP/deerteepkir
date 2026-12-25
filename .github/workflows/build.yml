@@ -61,7 +61,7 @@ jobs:
             pactl list short sources; pactl info | grep Default; timeout 3 parec --device=mic --format=s16le --rate=24000 --channels=1 > mic.raw || true; sox -t raw -r 24000 -c 1 -b 16 -e signed-integer mic.raw -n stat 2>&1 | grep -i "rms.*amp\|length" || true
             cd - >/dev/null; export ALSOFT_DRIVERS=pulse ALSOFT_LOGLEVEL=2 VOICE_RAW=/tmp/voice/speech.raw
           fi
-          RUN=flyReleaseJar; [ "$TEST_ONLY" = server ] && RUN=serveReleaseJar
+          RUN=flyReleaseJar; [ "$TEST_ONLY" = server ] && RUN=serveReleaseJar && export LC_ALL=C   # a server nobody has told its language, as many are
           for i in 1 2 3; do xvfb-run -a -s "-screen 0 1280x720x24" timeout 6600 gradle $RUN > game.log 2>&1 || true; grep -aq JETTEST game.log && break; grep -aq "timed out\|Could not GET" game.log || break; sleep 25; done
           grep -a JETTEST game.log || tail -40 game.log; grep -aq 'JETTEST ALL DONE' game.log
       - name: Collect evidence

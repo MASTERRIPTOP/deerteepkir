@@ -19,7 +19,7 @@ abstract class Mail extends Thread {
     private static final class Lane { final ArrayDeque<Job> q = new ArrayDeque<>(); long next; }
     private final Map<String, Lane> lanes = new LinkedHashMap<>(); private boolean ending; private long till;
 
-    Mail(String name) { super(name); setDaemon(true); }
+    Mail(String name) { super(name); setDaemon(true); setPriority(NORM_PRIORITY - 2); }
     final void put(String to, Job j) { synchronized (lanes) { if (ending) return; Lane l = lanes.computeIfAbsent(to, k -> new Lane()); if (l.q.size() >= 200) l.q.pollFirst(); l.q.addLast(j); lanes.notifyAll(); } }
     /** Nothing new is taken; what waits may still go out for so long. */
     final void end(long ms) { synchronized (lanes) { ending = true; till = System.currentTimeMillis() + ms; lanes.notifyAll(); } }
