@@ -11,7 +11,6 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.EntityType;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -143,7 +142,7 @@ public class PrigovorEntity extends TankEntity {
         bolt = 1;
     }
 
-    /** Six missiles share out what is in front: vehicles first, two or more on each when there are few, then monsters. */
+    /** Six missiles share out what is in front: vehicles first, two or more on each when there are few, then soldiers. */
     private void aim(ServerLevel sl) {
         if (volleyCd > 0 || !queue.isEmpty()) return;
         String me = Sides.of(this);
@@ -151,7 +150,7 @@ public class PrigovorEntity extends TankEntity {
         List<Entity> cars = new ArrayList<>(), rest = new ArrayList<>();
         for (Entity e : sl.getEntities(this, getBoundingBox().inflate(230, 90, 230))) {
             boolean car = Sides.armour(e) || e instanceof AircraftEntity || e instanceof DroneEntity d && d.flying();
-            if (!car && !(e instanceof Enemy) && !(e instanceof SoldierEntity) || !e.isAlive() || e.getVehicle() != null || me != null && me.equals(Sides.of(e))) continue;
+            if (!car && !(e instanceof SoldierEntity) || !e.isAlive() || e.getVehicle() != null || me != null && me.equals(Sides.of(e))) continue;
             double dx = e.getX() - getX(), dz = e.getZ() - getZ(), d = Math.hypot(dx, dz);
             if (d < 12 || d > 230 || (dx * f.x + dz * f.z) / d < 0.35) continue;
             (car ? cars : rest).add(e);

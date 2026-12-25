@@ -31,7 +31,6 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.monster.Enemy;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
@@ -169,7 +168,7 @@ public final class LunClient {
         double bc = Math.cos(Math.toRadians(Sight.zoomed ? 2 : 7));
         if (target != null && target.isAlive() && lock >= 1 && HeliClient.middle(target).subtract(eye).normalize().dot(look) > Math.cos(Math.toRadians(12))) best = target;
         else for (Entity e : mc.level.entitiesForRendering()) {
-            if (e == t || !e.isAlive() || e.getVehicle() instanceof MonolithVehicle || !(Sides.armour(e) || e instanceof Enemy)) continue;
+            if (e == t || !e.isAlive() || e.getVehicle() instanceof MonolithVehicle || !Sides.armour(e)) continue;
             Vec3 d = HeliClient.middle(e).subtract(eye);
             double c = d.normalize().dot(look) + (e == target ? 0.0015 : 0);
             if (d.length() < 420 && d.length() > MIN_RANGE && c > bc && Posts.sees(mc.level, mc.player, eye, HeliClient.middle(e))) { bc = c; best = e; }

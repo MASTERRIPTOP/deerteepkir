@@ -473,7 +473,7 @@ public class ShellEntity extends Entity {
             }
         }
         if (kind() == FLAK && tickCount > 1) for (Entity e : sl.getEntities(this, new AABB(from, to).inflate(3.5))) {   // time fuse set by the radar
-            if (e == vehicle || !e.isAlive() || e.onGround() || e.getVehicle() != null || !(e instanceof net.minecraft.world.entity.LivingEntity || e instanceof AircraftEntity || e instanceof HeliEntity || e instanceof DroneEntity)) continue;
+            if (e == vehicle || !e.isAlive() || e.onGround() || e.getVehicle() != null || !(e instanceof net.minecraft.world.entity.LivingEntity && !Sides.mob(e) || e instanceof AircraftEntity || e instanceof HeliEntity || e instanceof DroneEntity)) continue;
             Vec3 c = e.getBoundingBox().getCenter();
             double f = Math.max(0, Math.min(1, c.subtract(from).dot(v) / v.lengthSqr()));
             Vec3 at = from.add(v.scale(f));

@@ -33,6 +33,9 @@ public final class Sides {
         return me != null && t != null && !t.equals(me) && (t.equals(ENEMY) || me.equals(ENEMY));
     }
 
+    /** One of the game's own creatures: a zombie, a cow, a bat, an armour stand. Seekers, radars and fuses pass them by: those are for machines, players and soldiers. */
+    public static boolean mob(Entity e) { return e instanceof LivingEntity && !(e instanceof Player) && !(e instanceof SoldierEntity); }
+
     /** Something an anti-aircraft missile can follow. */
     public static boolean air(Entity e) {
         return e instanceof DroneEntity d ? d.flying() : e instanceof AircraftEntity a ? !a.st.onGround : e instanceof HeliEntity && !grounded(e);

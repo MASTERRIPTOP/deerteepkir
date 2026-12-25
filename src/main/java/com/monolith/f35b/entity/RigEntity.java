@@ -536,9 +536,9 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     }
 
     // ----------------------------------------------------------------- S-400
-    /** Anything that flies: aircraft, helicopters, drones and creatures well above the ground. */
+    /** Anything of ours that flies: aircraft, helicopters, drones, a man well above the ground. The game's own creatures are not for the radar. */
     private boolean airTarget(ServerLevel sl, Entity e) {
-        if (e == this || !e.isAlive() || e.isSpectator() || e.getVehicle() != null || !(e instanceof AircraftEntity || e instanceof HeliEntity || e instanceof DroneEntity || e instanceof LivingEntity && !e.onGround())) return false;
+        if (e == this || !e.isAlive() || e.isSpectator() || e.getVehicle() != null || !(e instanceof AircraftEntity || e instanceof HeliEntity || e instanceof DroneEntity || e instanceof LivingEntity && !Sides.mob(e) && !e.onGround())) return false;
         if (e.distanceToSqr(this) > (double) FAR_RANGE * FAR_RANGE) return false;
         if (e instanceof HeliEntity h && e.distanceTo(this) > FAR_RANGE * h.echo()) return false;
         return e.getY() - sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, e.getBlockX(), e.getBlockZ()) > 3.5;

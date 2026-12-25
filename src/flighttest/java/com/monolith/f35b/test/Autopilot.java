@@ -145,6 +145,7 @@ public class Autopilot implements ClientModInitializer {
                     case "join" -> join();
                     case "guard" -> guard();
                     case "duel" -> duel();
+                    case "nomob" -> nomob();
                     case "net" -> net();
                     case "fx" -> fx();
                     case "ruslan" -> { bonusJet("an124", 70000, 4.7); ruslan(); }
@@ -246,7 +247,7 @@ public class Autopilot implements ClientModInitializer {
                 int was = get(m -> RigClient.rig.ammo), belt = get(m -> RigClient.rig.belt);
                 if (k.erects) { tap(KeyBinds.VTOL); rig("raise", 260); shot(id + "_5_up"); }
                 if (k.salvo) { int z = get(m -> (int) RigClient.rig.getZ()); mapShot(id, x, z - 500, 2); rig("salvo", 60); shot(id + "_6_salvo"); check(get(m -> RigClient.rig.ammo) < was, id + " fires its salvo"); }
-                if (k.muzzles != null) { cmd("summon ghast " + (x + 20) + " -35 -110 {NoAI:1b}"); look(x + 20, -33, -110); rig("lay", 60); hold(o -> o.keyAttack); waitTicks(8); shot(id + "_7_guns"); rig("fire", 40); release(o -> o.keyAttack); int now = get(m -> RigClient.rig.belt); say(id + " belt " + belt + " -> " + now); check(now < belt, id + " fires its guns"); }
+                if (k.muzzles != null) { int g = bandit(x + 20, -35, -110); waitTicks(20); follow(g, 40); rig("lay", 1); hold(o -> o.keyAttack); follow(g, 8); shot(id + "_7_guns"); follow(g, 40); rig("fire", 1); release(o -> o.keyAttack); gone(g); int now = get(m -> RigClient.rig.belt); say(id + " belt " + belt + " -> " + now); check(now < belt, id + " fires its guns"); }
                 if (k.sam) {
                     cmd("forceload add " + (x - 20) + " -290 " + (x + 20) + " 40"); waitTicks(20); int d = drone(x, -20, -230, x, 400);
                     for (int i = 0; i < 12 && srv(l -> l.getEntity(d) != null); i++) { follow(d, 20); if (i == 3 || i == 6 || i == 9) { hold(KeyBinds.BRAKE); waitTicks(3); release(KeyBinds.BRAKE); shot(id + "_8_missile" + i); } } rig("after", 40);
@@ -858,7 +859,7 @@ public class Autopilot implements ClientModInitializer {
         });
         each("klyatva", () -> {
             calm(); place(68000, "klyatva", 1.1); shot("klyatva_1"); cmd("tp @a 67997 -60 -4"); waitTicks(5); climbIn(); shot("klyatva_2_seat"); view(CameraType.THIRD_PERSON_BACK); int was = get(m -> RigClient.rig.belt);
-            cmd("summon ghast 68020 -25 -70 {NoAI:1b}"); cmd("summon ghast 67970 -15 -90 {NoAI:1b}"); look(68020, -23, -70); rig("lay", 60); hold(o -> o.keyAttack); waitTicks(6); shot("klyatva_3_fire"); rig("fire", 40); release(o -> o.keyAttack); say("klyatva belt " + was + " -> " + get(m -> RigClient.rig.belt) + " ghasts " + get(m -> m.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Ghast.class, m.player.getBoundingBox().inflate(150)).size())); climbOut("klyatva");
+            int g = bandit(68020, -25, -70); bandit(67970, -15, -90); waitTicks(20); follow(g, 60); rig("lay", 1); hold(o -> o.keyAttack); follow(g, 6); shot("klyatva_3_fire"); follow(g, 40); rig("fire", 1); release(o -> o.keyAttack); say("klyatva belt " + was + " -> " + get(m -> RigClient.rig.belt) + " bandits " + bandits() + " of 2"); climbOut("klyatva");
         });
         each("angel", () -> {
             calm(); cmd("tp @a 68509 -58 -10 40 6"); waitTicks(140); int a = put("angel", 68500.5, -58.6, 0, NORTH, V3.ZERO); int t = put("t90m", 68506.5, -58.95, 0, NORTH, V3.ZERO); waitTicks(30); srv(l -> { ((TankEntity) l.getEntity(t)).damage = 0.6; return 0; }); shot("angel_1"); waitTicks(200);
@@ -1105,6 +1106,22 @@ public class Autopilot implements ClientModInitializer {
             l.addFreshEntity(d);
             return d.getId();
         });
+    }
+    /** An enemy drone going round a point in the air. Seekers and radars pass the game's own creatures by, so the ghasts that used to hang here are no targets any more. */
+    private int bandit(double x, double y, double z) {
+        return srv(l -> {
+            var d = com.monolith.f35b.MonolithF35B.LIUTYI.create(l, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED);
+            d.setPos(x, y, z); d.st.pos = new V3(x, y, z); d.st.dir = new V3(1, 0, 0); d.st.phase = 1; d.st.speed = 30; d.st.armed = true;
+            d.cruise = (int) (y + 61); d.hold(x, z); d.enlist(com.monolith.f35b.entity.Sides.ENEMY);
+            l.addFreshEntity(d);
+            return d.getId();
+        });
+    }
+    private void gone(int id) { srv(l -> { var e = l.getEntity(id); if (e != null) e.discard(); return 0; }); }
+    private long bandits() { return srv(l -> { long n = 0; for (var e : l.getAllEntities()) if (e instanceof DroneEntity d && d.isAlive() && d.flying()) n++; return n; }); }
+    /** Keeps the eyes on something too far away for the client to know of it. */
+    private void track(int id, int ticks) {
+        for (int i = 0; i < ticks; i++) { var p = srv(l -> { var e = l.getEntity(id); return e == null ? null : e.position(); }); if (p != null) run(m -> aimAt(m, p)); waitTicks(1); }
     }
     private void follow(int id, int ticks) {
         for (int i = 0; i < ticks; i++) { run(m -> { var e = m.level.getEntity(id); if (e != null) aimAt(m, e.position()); }); waitTicks(1); }
@@ -1409,27 +1426,27 @@ public class Autopilot implements ClientModInitializer {
     }
 
     // ------------------------------------------------------------------ air defence
-    private long flying() { return get(m -> { long[] n = {0}; for (var e : m.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.monster.Ghast && e.isAlive()) n[0]++; return n[0]; }); }
+    private long flying() { return bandits(); }
     private void pvo() {
         place(13000, "gepard", 1.1); shot("gepard_1_front"); cmd("tp @a 12993 -58 10 -140 10"); waitTicks(10); shot("gepard_2_back"); cmd("tp @a 12996.5 -60 -1 -90 5"); waitTicks(10); climbIn(); shot("gepard_3_seat"); view(CameraType.THIRD_PERSON_BACK);
-        cmd("summon ghast 13020 -25 -80 {NoAI:1b}"); cmd("summon ghast 12960 -5 -110 {NoAI:1b}"); cmd("summon phantom 12990 -20 -60 {NoAI:1b}"); waitTicks(20);
-        look(13020, -23, -80); rig("lock", 40); shot("gepard_4_lock"); say("ghasts " + flying());
-        hold(o -> o.keyAttack); waitTicks(14); shot("gepard_5_fire"); rig("guns", 50); release(o -> o.keyAttack); say("ghasts after guns " + flying());
-        look(12960, -3, -110); rig("lock 2", 40); hold(o -> o.keyAttack); rig("guns", 60); release(o -> o.keyAttack); say("ghasts after guns " + flying());
+        int g1 = bandit(13020, -25, -80), g2 = bandit(12960, -5, -110); cmd("summon phantom 12990 -20 -60 {NoAI:1b}"); waitTicks(20);
+        follow(g1, 40); rig("lock", 1); shot("gepard_4_lock"); say("bandits " + flying());
+        hold(o -> o.keyAttack); follow(g1, 14); shot("gepard_5_fire"); follow(g1, 50); rig("guns", 1); release(o -> o.keyAttack); say("bandits after guns " + flying());
+        follow(g2, 40); rig("lock 2", 1); hold(o -> o.keyAttack); follow(g2, 60); rig("guns", 1); release(o -> o.keyAttack); say("bandits after guns " + flying()); gone(g1); gone(g2);
         hold(o -> o.keyUp); rig("go", 160); shot("gepard_6_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); rig("brake", 60); release(o -> o.keyJump); climbOut("gepard");
 
         place(13500, "s400", 1.6); shot("s400_1_front"); cmd("tp @a 13491 -57 12 -140 10"); waitTicks(10); shot("s400_2_back");
-        cmd("forceload add 13480 -400 13520 -340"); waitTicks(60); cmd("summon ghast 13500 30 -370 {NoAI:1b,PersistenceRequired:1b}"); cmd("summon ghast 13540 0 -110 {NoAI:1b,PersistenceRequired:1b}");
+        cmd("forceload add 13480 -400 13520 -340"); waitTicks(60); int far = bandit(13500, 30, -370), close = bandit(13540, 0, -110);
         cmd("tp @a 13494 -60 -6 -90 5"); waitTicks(10); climbIn(); shot("s400_3_cab"); view(CameraType.THIRD_PERSON_BACK);
-        tap(KeyBinds.VTOL); rig("deploy", 240); look(13500, 31, -370); rig("lock", 40); shot("s400_4_up");
+        tap(KeyBinds.VTOL); rig("deploy", 240); track(far, 40); rig("lock", 1); shot("s400_4_up");
         say("echoes " + get(m -> RigClient.ECHOES.size() + " locked " + (RigClient.echo == null ? "none" : String.format(Locale.ROOT, "%.0f blocks away", Math.sqrt(RigClient.echo.at().distanceToSqr(RigClient.rig.position()))))));
-        hold(KeyBinds.BRAKE); waitTicks(3); release(KeyBinds.BRAKE); waitTicks(3); shot("s400_5_launch"); waitTicks(12); shot("s400_6_flight"); rig("flight", 80); say("echoes after the far shot " + get(m -> RigClient.ECHOES.size()));
-        look(13540, 2, -110); rig("lock 2", 40); hold(KeyBinds.BRAKE); waitTicks(3); release(KeyBinds.BRAKE); rig("flight 2", 80); say("echoes after the near shot " + get(m -> RigClient.ECHOES.size()));
+        hold(KeyBinds.BRAKE); track(far, 3); release(KeyBinds.BRAKE); track(far, 3); shot("s400_5_launch"); track(far, 12); shot("s400_6_flight"); track(far, 80); rig("flight", 1); say("echoes after the far shot " + get(m -> RigClient.ECHOES.size()));
+        track(close, 40); rig("lock 2", 1); hold(KeyBinds.BRAKE); track(close, 3); release(KeyBinds.BRAKE); track(close, 80); rig("flight 2", 1); say("echoes after the near shot " + get(m -> RigClient.ECHOES.size())); gone(far); gone(close);
         tap(KeyBinds.VTOL); rig("stow", 260); hold(o -> o.keyUp); look(13500, -57, -200); rig("go", 100); shot("s400_7_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); rig("brake", 50); release(o -> o.keyJump); climbOut("s400");
         cmd("forceload remove all");
 
         place(14000, "dome", 1.5); shot("dome_1_front"); cmd("tp @a 13992 -57 11 -140 10"); waitTicks(10); shot("dome_2_back"); cmd("tp @a 13996 -60 -5 -90 5"); waitTicks(10); climbIn(); view(CameraType.THIRD_PERSON_BACK);
-        cmd("summon ghast 14020 -20 -80 {NoAI:1b}"); waitTicks(10); look(14020, -18, -80); rig("lock", 60); shot("dome_3_lock"); hold(KeyBinds.BRAKE); waitTicks(3); release(KeyBinds.BRAKE); rig("manual", 40); say("ghasts after a Tamir " + flying());
+        int tg = bandit(14020, -20, -80); waitTicks(10); follow(tg, 60); rig("lock", 1); shot("dome_3_lock"); hold(KeyBinds.BRAKE); follow(tg, 3); release(KeyBinds.BRAKE); follow(tg, 40); rig("manual", 1); say("bandits after a Tamir " + flying()); gone(tg);
         rig("on guard", 40); climbOut("dome");                      // it goes on alone
         cmd("tp @a 13985 -58 14 -135 -25"); waitTicks(20);
         double[][] at = {{14010, -20}, {13990, 25}, {14030, 10}, {13975, -30}, {14020, 35}, {14000, -45}};
@@ -1785,12 +1802,12 @@ public class Autopilot implements ClientModInitializer {
         heliPad(13000, "rah66", 1.56);
         heliIn("rah66");
         heliUp("rah66", 0);
-        cmd("summon ghast 13000 -25 -110 {NoAI:1b}"); cmd("summon ghast 13040 -30 -120 {NoAI:1b}"); cmd("summon monolith_f35b:t90m 13010.5 -59.05 -100.5");
+        int b1 = bandit(13000, -25, -110); bandit(13040, -30, -120); cmd("summon monolith_f35b:t90m 13010.5 -59.05 -100.5");
         look(13020, -58, -60); air("gun", 30); hold(o -> o.keyAttack); waitTicks(5); shot("rah66_7_gun"); air("gun", 20); release(o -> o.keyAttack);
-        tap(KeyBinds.AFTERBURNER); look(13000, -23, -110); air("bays", 40); shot("rah66_8_bays"); say("rah66 target " + get(m -> HeliClient.target + " lock " + HeliClient.lock + " bay " + HeliClient.heli.bay));
-        hold(KeyBinds.COAX); look(13100, 8, -20); waitTicks(6); shot("rah66_8b_bays_side"); look(13070, 45, -70); waitTicks(6); shot("rah66_8c_bays_below"); look(13000, -23, -110); waitTicks(12); release(KeyBinds.COAX); air("lock again", 30);
-        hold(o -> o.keyAttack); waitTicks(3); release(o -> o.keyAttack); waitTicks(4); shot("rah66_9_stinger"); air("stinger", 40);
-        say("rah66 ghasts " + get(m -> m.level.getEntitiesOfClass(net.minecraft.world.entity.monster.Ghast.class, m.player.getBoundingBox().inflate(250)).stream().filter(g -> g.isAlive()).count()) + " of 2");
+        tap(KeyBinds.AFTERBURNER); follow(b1, 40); air("bays", 1); shot("rah66_8_bays"); say("rah66 target " + get(m -> HeliClient.target + " lock " + HeliClient.lock + " bay " + HeliClient.heli.bay));
+        hold(KeyBinds.COAX); look(13100, 8, -20); waitTicks(6); shot("rah66_8b_bays_side"); look(13070, 45, -70); waitTicks(6); shot("rah66_8c_bays_below"); follow(b1, 12); release(KeyBinds.COAX); follow(b1, 30); air("lock again", 1);
+        hold(o -> o.keyAttack); follow(b1, 3); release(o -> o.keyAttack); follow(b1, 4); shot("rah66_9_stinger"); follow(b1, 40); air("stinger", 1);
+        say("rah66 bandits " + bandits() + " of 2"); cmd("kill @e[type=monolith_f35b:liutyi]");
         tap(KeyBinds.AFTERBURNER); look(13010.5, -58.7, -100.5); air("lock", 40); hold(o -> o.keyAttack); waitTicks(3); release(o -> o.keyAttack); waitTicks(5); shot("rah66_10_hellfire"); air("hellfire", 60); say("rah66 tanks " + armour());
         tap(KeyBinds.AFTERBURNER); look(13000, -25, 4000); air("snap turn", 40); hold(o -> o.keyUp); air("run", 260); shot("rah66_11_fast"); release(o -> o.keyUp); air("stop", 170);
         heliDown("rah66");
@@ -1811,7 +1828,7 @@ public class Autopilot implements ClientModInitializer {
         // side view of a shot
         cmd("kill @e[type=monolith_f35b:t90m]"); cmd("kill @e[type=monolith_f35b:raskol]"); waitTicks(20);
         for (int i = 0; i < 4; i++) cmd("summon monolith_f35b:t90m " + (14970 + i * 20) + ".5 -59.0 -90.5"); for (int i = 0; i < 4; i++) cmd("summon husk " + (14985 + i * 10) + " -60 -60 {NoAI:1b}"); waitTicks(20); prlog("four tanks");
-        tap(KeyBinds.VTOL); waitTicks(8); shot("pr_6_volley"); waitTicks(14); shot("pr_7_volley"); waitTicks(20); shot("pr_8_volley"); waitTicks(70); prlog("after the volley"); say("husks " + get(m -> m.level.getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Husk.class, m.player.getBoundingBox().inflate(120)).stream().filter(e -> e.isAlive()).count())); shot("pr_9_hits");
+        tap(KeyBinds.VTOL); waitTicks(8); shot("pr_6_volley"); waitTicks(14); shot("pr_7_volley"); waitTicks(20); shot("pr_8_volley"); waitTicks(70); prlog("after the volley"); long husks = get(m -> m.level.getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Husk.class, m.player.getBoundingBox().inflate(120)).stream().filter(e -> e.isAlive()).count()); check(husks == 4, "the volley leaves the game's creatures alone: " + husks + " husks of 4"); shot("pr_9_hits");
         tap(KeyBinds.BRAKE); waitTicks(12); shot("pr_10_fading"); waitTicks(30); shot("pr_11_cloaked"); prlog("cloaked"); say("hidden from missiles " + srv(l -> !com.monolith.f35b.entity.Sides.armour(l.getEntity(TankClient.tank.getId()))));
         look(15000.5, -57, -140); hold(o -> o.keyUp); drive("creep", 60); release(o -> o.keyUp); prlog("moving cloaked");
         look(15000.5, -45, -140); waitTicks(30); hold(o -> o.keyAttack); waitTicks(36); release(o -> o.keyAttack); waitTicks(12); prlog("shot from the cloak"); hold(o -> o.keyUp); look(15000.5, -57, -140); drive("go", 120); shot("pr_12_drive"); release(o -> o.keyUp);
@@ -2070,9 +2087,9 @@ public class Autopilot implements ClientModInitializer {
         ready(17240, -60, 0, "quad"); hold(o -> o.keyJump); uav("quad spared by its own", 160); release(o -> o.keyJump); say("own quad near a picky bukovel " + jamSite()); tap(KeyBinds.GEAR); leave(); waitTicks(100);
 
         // an enemy Krasukha blinds the radar of a Pantsir with this player inside
-        place(17800, "pantsir", 1.5); cmd("tp @a 17794 -60 -4 -90 5"); waitTicks(20); climbIn(); cmd("summon ghast 17820 -25 -70 {NoAI:1b}"); view(CameraType.THIRD_PERSON_BACK); look(17820, -23, -70); rig("clear air", 40);
-        cmd("summon monolith_f35b:krasukha 17800.5 -58.5 90.5 {mine:\"enemy\",belt:1}"); waitTicks(60); rig("jammed radar", 40); shot("reb_pantsir_noise"); say("pantsir under noise " + jamSite());
-        cmd("kill @e[type=monolith_f35b:krasukha]"); waitTicks(80); look(17820, -23, -70); rig("clear again", 40); climbOut("pantsir"); view(CameraType.FIRST_PERSON);
+        place(17800, "pantsir", 1.5); cmd("tp @a 17794 -60 -4 -90 5"); waitTicks(20); climbIn(); int air = bandit(17820, -25, -70); view(CameraType.THIRD_PERSON_BACK); waitTicks(10); follow(air, 40); rig("clear air", 1);
+        cmd("summon monolith_f35b:krasukha 17800.5 -58.5 90.5 {mine:\"enemy\",belt:1}"); follow(air, 60); follow(air, 40); rig("jammed radar", 1); shot("reb_pantsir_noise"); say("pantsir under noise " + jamSite());
+        cmd("kill @e[type=monolith_f35b:krasukha]"); waitTicks(80); follow(air, 40); rig("clear again", 1); gone(air); climbOut("pantsir"); view(CameraType.FIRST_PERSON);
     }
 
     // ------------------------------------------------------------------ quadcopter, farm drone, Orlan
@@ -2179,13 +2196,13 @@ public class Autopilot implements ClientModInitializer {
         cmd("tp @a 6493 -59 -10 -40 0"); waitTicks(10); shot("rig_21_pantsir_front");
         climbIn(); shot("rig_22_pantsir_cab");
         view(CameraType.THIRD_PERSON_BACK);
-        cmd("summon ghast 6520 -25 -70 {NoAI:1b}"); cmd("summon ghast 6470 -15 -90 {NoAI:1b}"); cmd("summon monolith_f35b:t90m 6500.5 -59.05 -80.5"); waitTicks(20);
-        look(6520, -23, -70); rig("lock", 40); shot("rig_23_pantsir_lock");
-        hold(KeyBinds.BRAKE); waitTicks(3); release(KeyBinds.BRAKE); waitTicks(3); shot("rig_24_pantsir_missile"); rig("missile", 30);
-        say("ghasts after missile " + get(m -> m.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, m.player.getBoundingBox().inflate(200)).stream().filter(e -> e != m.player && e.isAlive()).count()));
-        look(6470, -13, -90); rig("lock 2", 40);
-        hold(o -> o.keyAttack); waitTicks(12); shot("rig_25_pantsir_guns"); rig("guns", 60); release(o -> o.keyAttack);
-        say("ghasts after guns " + get(m -> m.level.getEntitiesOfClass(net.minecraft.world.entity.LivingEntity.class, m.player.getBoundingBox().inflate(200)).stream().filter(e -> e != m.player && e.isAlive()).count()));
+        int p1 = bandit(6520, -25, -70), p2 = bandit(6470, -15, -90); cmd("summon monolith_f35b:t90m 6500.5 -59.05 -80.5"); waitTicks(20);
+        follow(p1, 40); rig("lock", 1); shot("rig_23_pantsir_lock");
+        hold(KeyBinds.BRAKE); follow(p1, 3); release(KeyBinds.BRAKE); follow(p1, 3); shot("rig_24_pantsir_missile"); follow(p1, 30); rig("missile", 1);
+        say("bandits after missile " + bandits());
+        follow(p2, 40); rig("lock 2", 1);
+        hold(o -> o.keyAttack); follow(p2, 12); shot("rig_25_pantsir_guns"); follow(p2, 60); rig("guns", 1); release(o -> o.keyAttack);
+        say("bandits after guns " + bandits()); gone(p1); gone(p2);
         look(6500.5, -58.6, -80.5); rig("tank", 40); for (int i = 0; i < 3; i++) { hold(KeyBinds.BRAKE); waitTicks(3); release(KeyBinds.BRAKE); waitTicks(14); }
         rig("tank hit", 30); target();
         hold(o -> o.keyUp); rig("go", 160); shot("rig_26_pantsir_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); rig("brake", 60); release(o -> o.keyJump);
@@ -3278,6 +3295,7 @@ public class Autopilot implements ClientModInitializer {
             var foe = srv(l -> Mate.join(l, "John", X + 4.5, -60, 0.5, 0)); run(m -> com.monolith.f35b.client.os.Os.send("w.arena", "do", "join", "tank", "t14")); sleep(400); check(srv(l -> com.monolith.f35b.war.Arena.waiting(first(l))), "in the line");
             srv(l -> { foe.level().getServer().getCommands().performPrefixedCommand(foe.createCommandSourceStack(), "arena"); return 0; }); sleep(400); check(srv(l -> com.monolith.f35b.war.Arena.waiting(foe)), "the other one too"); shut();
             check(wait(30, m -> m.level != null && com.monolith.f35b.war.Arena.here(m.level)), "both are taken to the arena"); check(wait(10, m -> m.player.getVehicle() instanceof TankEntity), "and sit in tanks"); sleep(1500); view(CameraType.THIRD_PERSON_BACK); sleep(1200); shot("d_11_arena_start");
+            check(srv(l -> { var p = first(l); return p.getVehicle() instanceof com.monolith.f35b.entity.Heavy h && h.rigid().q.forward().z * p.getZ() < -0.5 * Math.abs(p.getZ()) && foe.getVehicle() instanceof com.monolith.f35b.entity.Heavy o && o.rigid().q.forward().z * foe.getZ() < -0.5 * Math.abs(foe.getZ()); }), "both tanks stand nose to the middle of the field");
             check(srv(l -> com.monolith.f35b.war.Arena.kept(first(l)) && first(l).getInventory().countItem(net.minecraft.world.item.Items.DIAMOND) == 0), "his own things are put away");
             srv(l -> { ((TankEntity) first(l).getVehicle()).damage = 5; return 0; }); check(wait(5, m -> m.player.isSpectator()), "destroyed: he looks on"); check(!get(m -> m.player.isDeadOrDying()), "nobody dies here"); int[] sc = srv(l -> com.monolith.f35b.war.Arena.testScore()); check(sc[0] + sc[1] == 1, "one point: " + sc[0] + ":" + sc[1]); shot("d_12_arena_down");
             check(wait(12, m -> m.player.getVehicle() instanceof TankEntity), "back in a new tank"); hold(o -> o.keyUp); sleep(3000); release(o -> o.keyUp); shot("d_13_arena_drive");
@@ -3288,6 +3306,39 @@ public class Autopilot implements ClientModInitializer {
             check(!srv(l -> com.monolith.f35b.war.Arena.fighting() || com.monolith.f35b.war.Arena.here(foe.level()) || com.monolith.f35b.war.Arena.kept(foe)), "and the other one is home as well"); shot("d_14_home"); srv(l -> { Mate.leave(foe); return 0; });
         });
         view(CameraType.FIRST_PERSON); say("duel done");
+    }
+    /** Seekers, radars and fuses pass the game's own creatures by: a zombie, a bat or a ghast is nobody's target. */
+    private void nomob() {
+        say("=== nomob === " + (System.currentTimeMillis() - began) / 1000 + " s"); final int X = 142000;
+        each("radar", () -> {
+            calm(); place(X, "pantsir", 1.5); cmd("tp @a " + (X - 6) + " -60 -4 -90 5"); waitTicks(20); climbIn(); view(CameraType.THIRD_PERSON_BACK);
+            cmd("summon ghast " + (X + 20) + " -25 -70 {NoAI:1b}"); cmd("summon parrot " + (X + 10) + " -30 -60 {NoAI:1b}"); cmd("summon bat " + (X + 15) + " -40 -50 {NoAI:1b}"); waitTicks(20);
+            look(X + 20, -23, -70); rig("at a ghast", 60); shot("nm_1_ghast");
+            check(get(m -> RigClient.prey == null && RigClient.lock == 0), "the radar does not take a ghast: " + get(m -> RigClient.prey + " lock " + RigClient.lock));
+            check(get(m -> RigClient.CONTACTS.stream().noneMatch(com.monolith.f35b.entity.Sides::mob)), "and shows no creatures among its " + get(m -> RigClient.CONTACTS.size()) + " contacts");
+            int g = bandit(X + 20, -25, -70); waitTicks(20); follow(g, 60); shot("nm_2_drone");
+            check(get(m -> RigClient.prey instanceof DroneEntity && RigClient.lock > 0), "a drone it takes: " + get(m -> RigClient.prey + " lock " + RigClient.lock)); gone(g); climbOut("pantsir");
+        });
+        each("far radar", () -> {
+            calm(); place(X + 500, "s400", 1.6); cmd("forceload add " + (X + 480) + " -200 " + (X + 520) + " -140"); waitTicks(40);
+            cmd("summon ghast " + (X + 500) + " 20 -170 {NoAI:1b,PersistenceRequired:1b}");
+            cmd("tp @a " + (X + 494) + " -60 -6 -90 5"); waitTicks(10); climbIn(); view(CameraType.THIRD_PERSON_BACK); tap(KeyBinds.VTOL); rig("deploy", 240);
+            look(X + 500, 22, -170); rig("at a far ghast", 40);
+            check(get(m -> RigClient.ECHOES.isEmpty()), "the far radar shows no ghast: " + get(m -> RigClient.ECHOES.size()) + " echoes");
+            int far = bandit(X + 500, 20, -170); track(far, 40); shot("nm_3_far");
+            check(get(m -> RigClient.ECHOES.size() == 1), "a drone it shows: " + get(m -> RigClient.ECHOES.size()) + " echoes"); gone(far); cmd("forceload remove all"); climbOut("s400");
+        });
+        each("seeker", () -> {
+            heliPad(X + 1000, "ah64", 1.66); heliIn("ah64");
+            cmd("summon husk " + (X + 1000) + ".5 -60 -100.5 {NoAI:1b}"); cmd("summon monolith_f35b:t90m " + (X + 1040) + ".5 -59.05 -120.5");
+            heliUp("ah64", 0); tap(KeyBinds.AFTERBURNER); tap(KeyBinds.AFTERBURNER);
+            look(X + 1000.5, -59, -100.5); air("at a husk", 40); shot("nm_4_husk");
+            check(get(m -> HeliClient.target == null), "the missile's seeker passes a husk by: " + get(m -> String.valueOf(HeliClient.target)));
+            look(X + 1040.5, -58.7, -120.5); air("at a tank", 40); shot("nm_5_tank");
+            check(get(m -> HeliClient.target instanceof TankEntity && HeliClient.lock >= 1), "a tank it takes: " + get(m -> HeliClient.target + " lock " + HeliClient.lock));
+            heliDown("ah64");
+        });
+        view(CameraType.FIRST_PERSON); say("nomob done");
     }
     private void guard() {
         say("=== guard === " + (System.currentTimeMillis() - began) / 1000 + " s");

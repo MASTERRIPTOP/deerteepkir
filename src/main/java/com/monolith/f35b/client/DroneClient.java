@@ -339,7 +339,7 @@ public final class DroneClient {
         double bestCos = Math.cos(Math.toRadians(Sight.zoomed ? 2 : 5));
         for (Entity e : mc.level.entitiesForRendering()) {
             boolean car = e instanceof com.monolith.f35b.entity.MonolithVehicle && !(e instanceof DroneEntity k && k.flying());
-            if (e == t || e == mc.player || com.monolith.f35b.entity.Sides.hidden(e) || e.getVehicle() != null || !e.isAlive() || !car && !(e instanceof net.minecraft.world.entity.LivingEntity) || e.distanceTo(t) > 350) continue;
+            if (e == t || e == mc.player || com.monolith.f35b.entity.Sides.hidden(e) || e.getVehicle() != null || !e.isAlive() || !car && (!(e instanceof net.minecraft.world.entity.LivingEntity) || com.monolith.f35b.entity.Sides.mob(e)) || e.distanceTo(t) > 350) continue;
             double cos = RigClient.middle(e).subtract(eye).normalize().dot(look) - (car ? 0 : 0.0008);
             if (cos > bestCos && clear(mc, eye, RigClient.middle(e))) { bestCos = cos; prey = e; }
         }

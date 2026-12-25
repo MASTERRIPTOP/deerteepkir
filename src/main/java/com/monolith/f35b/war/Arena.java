@@ -149,13 +149,21 @@ public final class Arena {
         int n = 0; for (Fighter o : IN.values()) { if (o == f) break; if (o.team == f.team) n++; }
         p.teleportTo(l, -32 + n * 16 + 0.5, FLOOR + 1, side(f.team) + 0.5, Set.of(), f.team == 0 ? 180 : 0, 0, true); p.setGameMode(GameType.SPECTATOR); p.setHealth(p.getMaxHealth()); p.getFoodData().setFoodLevel(20); p.clearFire();
     }
-    /** Out of the clouds and into the seat. */
-    private static void mount(ServerLevel l, ServerPlayer p, Fighter f) {
-        place(l, p, f); EntityType<?> t = EntityType.byString(MonolithF35B.MODID + ":" + f.tank).orElse(null); Entity e = t == null ? null : t.create(l, EntitySpawnReason.TRIGGERED);
-        p.setGameMode(GameType.ADVENTURE); if (!(e instanceof Heavy h)) return;
+    /** How long a new machine stands before its man is in it: his own game has to hear which way it faces first, or he drives it off the way all machines are born, nose to the north. */
+    private static final int SOON = 8;
+    /** A new machine at his end of the field, nose to the middle. */
+    private static void bring(ServerLevel l, ServerPlayer p, Fighter f) {
+        place(l, p, f); ride(f); EntityType<?> t = EntityType.byString(MonolithF35B.MODID + ":" + f.tank).orElse(null); Entity e = t == null ? null : t.create(l, EntitySpawnReason.TRIGGERED);
+        if (!(e instanceof Heavy h)) return;
         for (Entity o : l.getEntities((Entity) null, p.getBoundingBox().inflate(7, 5, 7), o -> !(o instanceof Player))) o.discard();
-        Rigid r = h.rigid(); r.pos = new V3(p.getX(), FLOOR + Breakup.height(e) + 0.15, p.getZ()); r.q = Quat.fromYawPitchRoll(Math.toRadians(f.team == 0 ? 180 : 0), 0, 0); r.vel = V3.ZERO; r.omega = V3.ZERO;
-        e.setPos(r.pos.x, r.pos.y, r.pos.z); h.applyToEntity(); l.addFreshEntity(e); f.ride = e.getUUID(); f.down = false; p.startRiding(e);
+        Rigid r = h.rigid(); r.pos = new V3(p.getX(), FLOOR + Breakup.height(e) + 0.15, p.getZ()); r.q = Quat.fromYawPitchRoll(f.team == 0 ? 180 : 0, 0, 0); r.vel = V3.ZERO; r.omega = V3.ZERO;
+        e.setPos(r.pos.x, r.pos.y, r.pos.z); h.applyToEntity(); l.addFreshEntity(e); f.ride = e.getUUID();
+    }
+    /** Out of the clouds and into the seat. */
+    private static void seat(ServerLevel l, ServerPlayer p, Fighter f) {
+        Entity e = f.ride == null ? null : l.getEntity(f.ride);
+        if (e == null || e.isRemoved()) { f.ride = null; f.wait = SOON + 1; return; }                // somebody was quicker than he: another one
+        p.setGameMode(GameType.ADVENTURE); f.down = false; f.wait = 0; p.startRiding(e);
     }
     private static void ride(Fighter f) { ServerLevel l = world(); Entity e = l == null || f.ride == null ? null : l.getEntity(f.ride); f.ride = null; if (e != null) e.discard(); }
 
@@ -164,7 +172,7 @@ public final class Arena {
         for (Fighter f : new ArrayList<>(IN.values())) {
             ServerPlayer p = man(f.id); if (p == null) continue;
             if (!here(p.level())) { IN.remove(f.id); ride(f); bar.removePlayer(p); home(p); continue; }                                     // somebody has called him away
-            if (f.down) { if (--f.wait <= 0) mount(l, p, f); }
+            if (f.down) { if (--f.wait == SOON) bring(l, p, f); else if (f.wait <= 0) seat(l, p, f); }
             else if (Math.abs(p.getX()) > HALF_X + 6 || Math.abs(p.getZ()) > HALF_Z + 6 || p.getY() < FLOOR - 8) { ride(f); fell(p, f, null); }
             else if (left % 20 == 0 && !p.isPassenger() && ++f.wait > 10) { ride(f); fell(p, f, null); } else if (p.isPassenger()) f.wait = 0;       // on foot there is nothing for him to do here
         }
