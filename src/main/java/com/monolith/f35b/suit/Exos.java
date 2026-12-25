@@ -54,7 +54,7 @@ public final class Exos {
     private static <T extends Item> T item(String id, Item.Properties p, Function<Item.Properties, T> f) { ResourceKey<Item> k = ResourceKey.create(Registries.ITEM, MonolithF35B.id(id)); T i = Registry.register(BuiltInRegistries.ITEM, k, f.apply(p.setId(k))); ITEMS.add(i); return i; }
     static void init() {
         Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, MonolithF35B.id("exo"), Exo.TYPE);
-        for (Exo.Frame f : Exo.Frame.values()) f.item = item("exo_" + f.key, new Item.Properties().stacksTo(1).rarity(f == Exo.Frame.HEAVY ? Rarity.EPIC : Rarity.RARE).component(Exo.TYPE, new Exo(f.key, Exo.FULL, "", "", Exo.USUAL)).component(DataComponents.EQUIPPABLE, Equippable.builder(EquipmentSlot.CHEST).setEquipSound(SoundEvents.ARMOR_EQUIP_NETHERITE).build()), p -> new ExoItem(p, f));
+        for (Exo.Frame f : Exo.Frame.values()) f.item = item("exo_" + f.key, new Item.Properties().stacksTo(1).rarity(f == Exo.Frame.HEAVY ? Rarity.EPIC : Rarity.RARE).component(Exo.TYPE, new Exo(f.key, Exo.FULL, "", "", Exo.USUAL)).component(DataComponents.EQUIPPABLE, Equippable.builder(EquipmentSlot.CHEST).setEquipSound(SoundEvents.ARMOR_EQUIP_NETHERITE).setAsset(ResourceKey.create(net.minecraft.world.item.equipment.EquipmentAssets.ROOT_ID, MonolithF35B.id("suit"))).build()), p -> new ExoItem(p, f));
         for (Exo.Mod m : Exo.Mod.values()) m.item = item("mod_" + m.key, new Item.Properties().stacksTo(16).rarity(Rarity.UNCOMMON), p -> new ExoItem.ModItem(p, m));
         CELL = item("exo_cell", new Item.Properties().stacksTo(16), ExoItem.CellItem::new);
         for (Exo.Shot s : Exo.Shot.values()) s.item = item("inj_" + s.key, new Item.Properties().stacksTo(16), p -> new ExoItem.ShotItem(p, s));

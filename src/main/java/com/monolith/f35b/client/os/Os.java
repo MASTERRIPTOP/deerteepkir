@@ -35,7 +35,7 @@ import java.util.Map;
 public final class Os {
     /** Kept beside the game. */
     public static final class Settings {
-        public int accent = 0; public String wall = "lines", photo = ""; public boolean hudNotes = true, hudRoute = true, sounds = true, hudLand = true, mapLand = true, mic = false, micAuto = true, vad = true, deaf = false; public String micName = ""; public float micGain = 0.5f, vadAt = 0.3f, voiceVolume = 0.65f; public int voiceTo = 0, voiceLoud = 1; public Map<String, Float> voices = new LinkedHashMap<>(); public transient boolean selfTest; public double freq = 101.7; public float volume = 0.6f; public boolean shuffle;
+        public int accent = 0; public String wall = "lines", photo = ""; public boolean hudNotes = true, hudRoute = true, sounds = true, hudLand = true, mapLand = true, mic = false, voiceHint = false, micAuto = true, /* the others come out of a loudspeaker and get into the microphone again */ aloud = String.valueOf(System.getProperty("os.version")).startsWith("Android"), vad = true, deaf = false; public String micName = ""; public float micGain = 0.5f, vadAt = 0.3f, voiceVolume = 0.65f; public int voiceTo = 0, voiceLoud = 1; public Map<String, Float> voices = new LinkedHashMap<>(); public transient boolean selfTest; public double freq = 101.7; public float volume = 0.6f; public boolean shuffle;
         public Map<String, String> notes = new LinkedHashMap<>(); public Map<String, Integer> best = new LinkedHashMap<>();
     }
     public static Settings set = new Settings();

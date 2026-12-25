@@ -42,7 +42,7 @@ public class ExoItem extends Item {
             if (b.speed != 0) out.accept(line(b.speed > 0 ? ok : ChatFormatting.RED, "speed", (b.speed > 0 ? "+" : "") + Math.round(b.speed * 100))); if (b.armour > 0) out.accept(line(ok, "armour", b.armour)); if (b.might > 0) out.accept(line(ok, "might", Math.round(b.might))); if (b.dig > 0) out.accept(line(ok, "dig", Math.round(b.dig * 100))); out.accept(line(ok, "jump"));
         }
         var l = x.fitted(); if (b != null || !l.isEmpty()) out.accept(line(ChatFormatting.YELLOW, "mods", l.size(), x.places())); for (String m : l) { Exo.Mod q = Exo.mod(m); if (q != null) out.accept(Component.literal("• ").append(new ItemStack(q.item).getHoverName()).withStyle(ChatFormatting.GRAY)); }
-        if (x.has(Exo.Mod.AUTO)) { var t = Component.empty(); var z = x.magazine(); for (int i = 0; i < Exo.ROOM; i++) { Exo.Shot q = i < z.size() ? Exo.shot(z.get(i)) : null; t.append(Component.literal(q == null ? "▯" : "▮").withColor(q == null ? 0x6A706C : q.colour)); } out.accept(line(ChatFormatting.YELLOW, "shots").copy().append(t)); }
+        if (x.has(Exo.Mod.AUTO)) { var t = Component.empty(); var z = x.magazine(); for (int i = 0; i < Exo.ROOM; i++) { Exo.Shot q = i < z.size() ? Exo.shot(z.get(i)) : null; t.append(Component.literal("■").withColor(q == null ? 0x454C4A : q.colour)); } out.accept(line(ChatFormatting.YELLOW, "shots").copy().append(t)); }
     }
 
     /** One module. */

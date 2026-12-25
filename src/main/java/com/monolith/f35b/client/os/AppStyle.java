@@ -31,7 +31,7 @@ public final class AppStyle extends App {
     private static String own() { var p = Minecraft.getInstance().player; String s = p == null ? null : p.getAttached(Style.TYPE); return s == null ? "" : s; }
     @Override public void closed() { Dress.trying = null; }
 
-    private static String slotName(String s) { return switch (s) { case "hat" -> L("Голова", "Head"); case "face" -> L("Лицо", "Face"); case "neck" -> L("Шея", "Neck"); case "chest" -> L("Грудь", "Chest"); case "back" -> L("Спина", "Back"); case "arm" -> L("Руки", "Hands"); case "belt" -> L("Пояс", "Belt"); case "pal" -> L("Спутник", "Mate"); default -> L("След", "Trail"); }; }
+    private static String slotName(String s) { return switch (s) { case "hat" -> L("Голова", "Head"); case "face" -> L("Лицо", "Face"); case "neck" -> L("Шея", "Neck"); case "chest" -> L("Грудь", "Chest"); case "back" -> L("Спина", "Back"); case "arm" -> L("Руки", "Hands"); case "belt" -> L("Пояс", "Belt"); case "pal" -> L("Спутник", "Buddy"); default -> L("След", "Trail"); }; }
     private static String tier(String t) { return switch (t) { case "volunteer" -> L("Доброволец", "Volunteer"); case "veteran" -> L("Ветеран", "Veteran"); case "guard" -> L("Гвардеец", "Guard"); default -> L("Легенда", "Legend"); }; }
     private static boolean open(Style.Piece p) { var me = Minecraft.getInstance().player; return Style.open(p, me.getAttached(Style.OWNED), Lands.level(), Lands.tier(), me.hasInfiniteMaterials() || Os.boss); }
     private void send() { Map<String, Style.Worn> m = new LinkedHashMap<>(); on.forEach((k, w) -> { if (open(w.piece())) m.put(k, w); }); was = Style.write(m); Os.send("s.wear", "s", was); }
@@ -40,6 +40,7 @@ public final class AppStyle extends App {
     @Override
     public void frame(Ui u) {
         if (!asked) { asked = true; Os.send("w.open", "w", "mine"); call.set(Lands.call()); }
+        if (Dress.trying == null && !own().equals(was)) { was = own(); on = new LinkedHashMap<>(Style.read(was)); pick = ""; }                     // the screen has been away, and something may have changed
         int X = u.x + 4, Y = u.y + 3, W = u.w - 8, H = u.h - 6, side = Math.min(112, W / 3); Dress.trying = Style.write(on); var me = Minecraft.getInstance().player;
         // the mirror: turned with a finger, or by itself to show the back
         u.soft(X, Y, side, H - 34, 0xFF161F22); if (u.press && u.in(X, Y, side, H - 34)) drag = u.mx; if (!u.held) drag = -1; if (drag >= 0) { turn += (u.mx - drag) * 2.2f; drag = u.mx; } else { float to = slot.equals("back") || slot.equals("trail") ? 155 : slot.equals("belt") || slot.equals("arm") ? 40 : -25; turn += Mth.wrapDegrees(to - turn) * 0.06f * (idle(u) ? 1 : 0); }

@@ -88,10 +88,10 @@ public final class Conf {
     }
     private static Donate donate() {
         Donate d = new Donate();
-        d.tiers.add(new Tier("volunteer", "Доброволец", "Volunteer", "#7FD7A0", "★", "Звезда и цвет имени, свои цвета КПК, подарочный набор раз в неделю", "A star and a coloured name, more colours for the pocket computer, a parcel every week", List.of("tag", "color", "accents"), List.of("carbon")));
-        d.tiers.add(new Tier("veteran", "Ветеран", "Veteran", "#5AA8F4", "★★", "То же и салют над базой, камуфляжи «Карбон» и «Схема»", "The same, a salute over the base, Carbon and Circuit camouflage", List.of("tag", "color", "accents", "salute"), List.of("carbon", "circuit")));
-        d.tiers.add(new Tier("guard", "Гвардеец", "Guard", "#B07CF0", "★★★", "То же, вход с объявлением, камуфляжи «Неон» и «Королевский»", "The same, an announced arrival, Neon and Royal camouflage", List.of("tag", "color", "accents", "salute", "join"), List.of("carbon", "circuit", "neon", "royal")));
-        d.tiers.add(new Tier("legend", "Легенда", "Legend", "#F0B04A", "✦", "Всё, что есть: место на полном сервере, камуфляжи «Пламя» и «Галактика»", "Everything: a place on a full server, Inferno and Galaxy camouflage", List.of("tag", "color", "accents", "salute", "join", "slot"), List.of("carbon", "circuit", "neon", "royal", "inferno", "galaxy")));
+        d.tiers.add(new Tier("volunteer", "Доброволец", "Volunteer", "#7FD7A0", "★", "Звезда и цвет имени, свои цвета КПК, след из сердечек, подарочный набор раз в неделю", "A star and a coloured name, more colours for the pocket computer, a trail of hearts, a parcel every week", List.of("tag", "color", "accents"), List.of("carbon")));
+        d.tiers.add(new Tier("veteran", "Ветеран", "Veteran", "#5AA8F4", "★★", "То же и салют над базой, кибервизор, реактор на груди, камуфляжи «Карбон» и «Схема»", "The same, a salute over the base, a cyber visor, a reactor on the chest, Carbon and Circuit camouflage", List.of("tag", "color", "accents", "salute"), List.of("carbon", "circuit")));
+        d.tiers.add(new Tier("guard", "Гвардеец", "Guard", "#B07CF0", "★★★", "То же, вход с объявлением, нимб, летающая тарелка, камуфляжи «Неон» и «Королевский»", "The same, an announced arrival, a halo, a flying saucer, Neon and Royal camouflage", List.of("tag", "color", "accents", "salute", "join"), List.of("carbon", "circuit", "neon", "royal")));
+        d.tiers.add(new Tier("legend", "Легенда", "Legend", "#F0B04A", "✦", "Всё, что есть: место на полном сервере, корона, стальные крылья, камуфляжи «Пламя» и «Галактика»", "Everything: a place on a full server, a crown, steel wings, Inferno and Galaxy camouflage", List.of("tag", "color", "accents", "salute", "join", "slot"), List.of("carbon", "circuit", "neon", "royal", "inferno", "galaxy")));
         return d;
     }
     private Conf() { }

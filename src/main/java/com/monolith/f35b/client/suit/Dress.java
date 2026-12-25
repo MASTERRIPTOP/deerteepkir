@@ -56,8 +56,18 @@ public final class Dress {
     }
 
     // ================================================================== accessories
+    private static final Identifier WHITE = MonolithF35B.id("textures/block/canvas_white.png");
+    /** Three bars over the head of whoever speaks. */
+    private static void bars(Worn w, HumanoidRenderState s, PoseStack ps, SubmitNodeCollector out) {
+        ps.pushPose(); ps.mulPose(new Quaternionf().rotationZ(Mth.PI)); ps.translate(0, -1.5f + (s.isCrouching ? 2.42f : 2.62f), 0); float t = s.ageInTicks, v = Math.min(1, w.voice());
+        out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(WHITE), (po, b) -> { for (int i = 0; i < 3; i++) { float h = .05f + .20f * v * (.55f + .45f * Mth.sin(t * 1.3f + i * 1.9f)), x = (i - 1) * .10f; box(po, b, x - .032f, 0, -.032f, x + .032f, h, .032f); } }); ps.popPose();
+    }
+    private static void box(PoseStack.Pose po, VertexConsumer v, float x0, float y0, float z0, float x1, float y1, float z1) {
+        float[][][] f = {{{x0, y0, z0}, {x1, y0, z0}, {x1, y1, z0}, {x0, y1, z0}}, {{x1, y0, z1}, {x0, y0, z1}, {x0, y1, z1}, {x1, y1, z1}}, {{x0, y0, z1}, {x0, y0, z0}, {x0, y1, z0}, {x0, y1, z1}}, {{x1, y0, z0}, {x1, y0, z1}, {x1, y1, z1}, {x1, y1, z0}}, {{x0, y1, z0}, {x1, y1, z0}, {x1, y1, z1}, {x0, y1, z1}}};
+        for (float[][] q : f) for (int i = 0; i < 4; i++) v.addVertex(po, q[i][0], q[i][1], q[i][2]).setColor(.36f, .92f, .60f, 1f).setUv(i == 0 || i == 3 ? .4f : .6f, i < 2 ? .6f : .4f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(po, 0, 1, 0);
+    }
     static void draw(Worn w, HumanoidRenderState s, HumanoidModel<?> m, PoseStack ps, SubmitNodeCollector out, int light) {
-        Map<String, Style.Worn> l = Style.read(w.style()); if (l.isEmpty() || s.isInvisible) return; Crew.Pose seat = ((Crew.Posed) s).monolith$pose(); if (seat != null && seat.headless()) return;
+        if (w.voice() > 0 && !s.isInvisible) bars(w, s, ps, out); Map<String, Style.Worn> l = Style.read(w.style()); if (l.isEmpty() || s.isInvisible) return; Crew.Pose seat = ((Crew.Posed) s).monolith$pose(); if (seat != null && seat.headless()) return;
         Pad pad = Pad.of(s); Gear h = Gear.of(s.headEquipment); boolean bare = s.headEquipment.isEmpty(), face = bare || h != null && h.nation != null, sit = s.isPassenger || seat != null, wings = s.chestEquipment.has(net.minecraft.core.component.DataComponents.GLIDER); Exo.Frame f = Exo.of(s.chestEquipment).body(); Gear suit = Gear.of(s.chestEquipment);
         for (Style.Worn q : l.values()) {
             String id = q.piece().id(), slot = q.piece().slot(); if (slot.equals("trail") || slot.equals("hat") && !bare || slot.equals("face") && !face && !id.equals("shemagh")) continue; if (slot.equals("back") && (sit || wings || f != null || w.pack() != null || suit != null && !suit.vest())) continue;
@@ -150,7 +160,7 @@ public final class Dress {
         ItemTooltipCallback.EVENT.register((s, c, f, l) -> { if (s.has(Exo.TYPE) && !(s.getItem() instanceof ExoItem)) { java.util.ArrayList<net.minecraft.network.chat.Component> q = new java.util.ArrayList<>(); ExoItem.lines(s, q::add); l.addAll(Math.min(1, l.size()), q); } });
     }
     private static void tick(Minecraft mc) {
-        LocalPlayer p = mc.player; if (p == null || mc.level == null) { trying = null; return; } if (mc.isPaused()) return;
+        LocalPlayer p = mc.player; if (p == null || mc.level == null) { trying = null; return; } if (!(mc.screen instanceof com.monolith.f35b.client.os.OsScreen)) trying = null; if (mc.isPaused()) return;
         while (KeyBinds.INJECT.consumeClick()) ClientPlayNetworking.send(new ModNetwork.SuitAct(Gears.SHOT));
         // the second jump
         boolean j = mc.options.keyJump.isDown(); if (hot > 0) hot--; if (p.onGround() || p.isInWater() || p.onClimbable()) ready = true;

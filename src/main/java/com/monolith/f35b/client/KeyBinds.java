@@ -47,7 +47,7 @@ public final class KeyBinds {
         PDA         = reg("pda", GLFW.GLFW_KEY_F7);
         VOICE       = reg("voice", GLFW.GLFW_KEY_CAPS_LOCK);
         RADIO       = reg("voice_radio", GLFW.GLFW_KEY_GRAVE_ACCENT);
-        INJECT      = reg("inject", GLFW.GLFW_KEY_LEFT_BRACKET);
+        INJECT      = reg("inject", GLFW.GLFW_KEY_F8);
         // keys pressed on foot are remembered by the game; without this the engine would start by itself on boarding
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.START_CLIENT_TICK.register(mc -> {
             var now = mc.player == null ? null : mc.player.getVehicle();

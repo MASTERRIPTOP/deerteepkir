@@ -57,7 +57,8 @@ jobs:
             espeak-ng -v ru -s 145 -w a.wav "Приём, приём. Говорит Монолит. Танк у моста, подходите."; sox a.wav -r 24000 -c 1 -b 16 -e signed-integer speech.raw norm -9; sox a.wav -r 48000 -c 1 -b 16 mouth.wav norm -9
             pulseaudio --start --exit-idle-time=-1; sleep 2; pactl load-module module-null-sink sink_name=game; pactl load-module module-null-sink sink_name=mouth; pactl load-module module-remap-source master=mouth.monitor source_name=mic; pactl set-default-sink game; pactl set-default-source mic
             (while true; do paplay --device=mouth mouth.wav; sleep 0.7; done) >/dev/null 2>&1 &
-            date +%s%3N > start.txt; parec --device=game.monitor --format=s16le --rate=24000 --channels=2 > game.raw 2>/dev/null &
+            date +%s%3N > start.txt; parec --device=game.monitor --format=s16le --rate=24000 --channels=2 > game.raw 2>/dev/null & parec --device=mouth.monitor --format=s16le --rate=24000 --channels=1 > mouth.raw 2>/dev/null &
+            pactl list short sources; pactl info | grep Default; timeout 3 parec --device=mic --format=s16le --rate=24000 --channels=1 > mic.raw || true; sox -t raw -r 24000 -c 1 -b 16 -e signed-integer mic.raw -n stat 2>&1 | grep -i "rms.*amp\|length" || true
             cd - >/dev/null; export ALSOFT_DRIVERS=pulse ALSOFT_LOGLEVEL=2 VOICE_RAW=/tmp/voice/speech.raw
           fi
           RUN=flyReleaseJar; [ "$TEST_ONLY" = server ] && RUN=serveReleaseJar
@@ -67,7 +68,7 @@ jobs:
         if: always()
         run: |
           mkdir -p ev; cp game.log ev/ || true
-          if [ -f /tmp/voice/game.raw ]; then pkill parec || true; sox -t raw -r 24000 -c 2 -b 16 -e signed-integer /tmp/voice/game.raw ev/game.flac || true; cp /tmp/voice/start.txt /tmp/voice/speech.raw ev/ || true; fi
+          if [ -f /tmp/voice/game.raw ]; then pkill parec || true; sox -t raw -r 24000 -c 2 -b 16 -e signed-integer /tmp/voice/game.raw ev/game.flac || true; sox -t raw -r 24000 -c 1 -b 16 -e signed-integer /tmp/voice/mouth.raw ev/mouth.flac || true; cp /tmp/voice/start.txt /tmp/voice/speech.raw ev/ || true; fi
           find build/flighttest build/servertest \( -path '*screenshots*' -name '*.png' -o -name front.json -o -name latest.log -o -name 'crash-*.txt' \) -exec cp {} ev/ \; 2>/dev/null || true
           echo "N=$(echo $TEST_ONLY | tr , -)" >> $GITHUB_ENV
       - name: Keep the sealed evidence

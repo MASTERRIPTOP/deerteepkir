@@ -46,12 +46,13 @@ public final class Talker {
 
     // ------------------------------------------------------------------ what the screens show
     public static volatile float level; public static volatile boolean talking; public static volatile int mode; public static volatile String trouble = "";
-    public static volatile long gotten, played;
+    public static volatile long gotten, played, frames, /* milliseconds from the first packet to the first sound */ lag;
 
     public static void tick(Minecraft mc) {
         var p = mc.player; world = mc.level != null && p != null && ClientPlayNetworking.canSend(Voice.Up.TYPE); if (!world) { PLACES.clear(); return; }
         near = KeyBinds.VOICE.isDown(); radio = KeyBinds.RADIO.isDown(); master = mc.options.getSoundSourceVolume(SoundSource.VOICE) * mc.options.getSoundSourceVolume(SoundSource.MASTER);
         if ((near || radio) && !Os.set.mic && mc.screen == null && !asked) { asked = true; Os.note(Os.L("Голосовой чат выключен. Включить: КПК → «Голос»", "The voice chat is off. Switch it on: pocket computer, Voice")); }
+        if (!Os.set.mic && !Os.set.voiceHint && p.tickCount % 100 == 60 && p.tickCount > 400 && mc.screen == null && Os.carried() && mc.level.players().size() > 1) { Os.set.voiceHint = true; Os.changed(); Os.note(Os.L("Здесь есть голосовой чат: КПК → «Голос»", "There is a voice chat: pocket computer, Voice")); }
         Vec3 ear = p.getEyePosition(); for (Player o : mc.level.players()) { if (o == p || !VOICES.containsKey(o.getUUID())) continue; Vec3 at = o.getEyePosition(); boolean wall = (p.tickCount + o.getId()) % 5 == 0 ? mc.level.clip(new ClipContext(ear, at, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, p)).getType() != HitResult.Type.MISS : PLACES.containsKey(o.getUUID()) && PLACES.get(o.getUUID()).wall; PLACES.put(o.getUUID(), new Where(at, wall)); }
         if (thread == null || !thread.isAlive()) { thread = new Thread(Talker::run, "monolith-voice"); thread.setDaemon(true); thread.start(); }
     }
@@ -75,7 +76,7 @@ public final class Talker {
     private static boolean open() {
         String want = Os.set.micName == null ? "" : Os.set.micName; if (device != 0 && want.equals(opened)) return true; if (device != 0) close(); if (System.currentTimeMillis() - failed < 4000) return false;
         for (int r : new int[]{48000, 44100, RATE, 16000}) { long d = want.isEmpty() ? ALC11.alcCaptureOpenDevice((ByteBuffer) null, r, AL10.AL_FORMAT_MONO16, r / 5) : ALC11.alcCaptureOpenDevice(want, r, AL10.AL_FORMAT_MONO16, r / 5); if (d != 0 && ALC10.alcGetError(d) == ALC10.ALC_NO_ERROR) { device = d; rate = r; opened = want; raw = ByteBuffer.allocateDirect(r / 5 * 2).order(ByteOrder.nativeOrder()).asShortBuffer(); at = 0; ALC11.alcCaptureStart(d); trouble = ""; return true; } if (d != 0) ALC11.alcCaptureCloseDevice(d); }
-        failed = System.currentTimeMillis(); trouble = Os.L("Микрофон не найден или занят", "No microphone, or it is busy"); return false;
+        failed = System.currentTimeMillis(); trouble = Os.L("Микрофон не отвечает. На телефоне разреши его лаунчеру", "No microphone. On a phone, allow it for the launcher"); return false;
     }
     /** Takes what the microphone has heard and makes frames of it at our own rate. */
     private static void listen() {
@@ -87,13 +88,15 @@ public final class Talker {
     private static float low1, low2;
     private static boolean mic() throws OpusException {
         boolean on = Os.set.mic || instead != null; if (!on) { if (device != 0) close(); level = 0; talking = false; if (was) finish(); return false; } listen(); boolean any = false;
-        for (short[] f; (f = HEARD.poll()) != null; any = true) {
+        for (short[] f; (f = HEARD.poll()) != null; any = true) { frames++;
             double sum = 0; float gain = Os.set.micGain * 2.2f; for (int i = 0; i < FRAME; i++) { float v = f[i]; hp1 = 0.985f * (hp1 + v - hp0); hp0 = v; float o = hp1 * gain; o = o > 24000 ? 24000 + (o - 24000) * 0.25f : o < -24000 ? -24000 + (o + 24000) * 0.25f : o; f[i] = (short) Math.max(-32768, Math.min(32767, o)); sum += o * (double) o; }
-            float l = (float) Math.min(1, Math.sqrt(sum / FRAME) / 7000); level = level * 0.7f + l * 0.3f; floor += (l - floor) * (l < floor ? 0.08f : 0.0015f); boolean key = near || radio, voice = l > Math.max(Os.set.vadAt * Os.set.vadAt, Math.min(0.25f, floor * 2.4f)); if (Os.set.vad && voice) hang = 20; else if (hang > 0) hang--; boolean speak = Os.set.selfTest || key || Os.set.vad && hang > 0;
+            float l = (float) Math.min(1, Math.sqrt(sum / FRAME) / 7000); level = level * 0.7f + l * 0.3f; floor += (l - floor) * (l < floor ? 0.08f : 0.0015f); boolean key = near || radio, voice = l > Math.max(Os.set.vadAt * Os.set.vadAt, Math.max(Math.min(0.25f, floor * 2.4f), echo())); if (Os.set.vad && voice) hang = 20; else if (hang > 0) hang--; boolean speak = Os.set.selfTest || key || Os.set.vad && hang > 0;
             int how = Os.set.selfTest ? Voice.SELF : radio ? Os.set.voiceTo == 2 ? Voice.COUNTRY : Voice.RADIO : near || Os.set.voiceTo == 0 ? new int[]{Voice.WHISPER, Voice.NEAR, Voice.SHOUT}[Math.max(0, Math.min(2, Os.set.voiceLoud))] : Os.set.voiceTo == 2 ? Voice.COUNTRY : Voice.RADIO;
             if (was && (!speak || how != wasMode)) finish(); if (speak) { if (enc == null) { enc = new OpusEncoder(RATE, 1, OpusApplication.OPUS_APPLICATION_VOIP); enc.setBitrate(26000); enc.setComplexity(4); enc.setSignalType(OpusSignal.OPUS_SIGNAL_VOICE); } if (!was) { was = true; wasMode = how; if (!key) for (short[] b : BEFORE) pack(b); } mode = how; if (Os.set.micAuto) { if (voice) { float want = 0.32f / Math.max(0.01f, l * auto); auto = Math.max(0.6f, Math.min(5, auto * (want < 1 ? Math.max(0.96f, want) : Math.min(1.012f, want)))); } for (int i = 0; i < FRAME; i++) { float o = f[i] * auto; f[i] = (short) (o > 24000 ? 24000 + Math.min(8000, (o - 24000) * 0.25f) : o < -24000 ? -24000 + Math.max(-8000, (o + 24000) * 0.25f) : o); } } pack(f); } talking = speak; if (!speak) { BEFORE.add(f); while (BEFORE.size() > 3) BEFORE.poll(); } else BEFORE.clear();     // the moments before, so that the first sound is not cut off
         } return any;
     }
+    /** Without headphones: while somebody else is heard one has to speak louder than his echo. */
+    private static float echo() { if (!Os.set.aloud) return 0; float e = 0; long now = System.currentTimeMillis(); for (Speaker s : VOICES.values()) if (now - s.last < 600) e = Math.max(e, s.loud); return e * 0.7f; }
     private static void pack(short[] f) throws OpusException { byte[] b = new byte[400]; int n = enc.encode(f, 0, FRAME, b, 0, b.length); if (n <= 0) return; OUT.add(java.util.Arrays.copyOf(b, n)); if (OUT.size() >= 2) flush(); }
     private static void flush() { if (OUT.isEmpty()) return; int n = 0; for (byte[] b : OUT) n += b.length + 2; byte[] a = new byte[n]; int o = 0; for (byte[] b : OUT) { a[o++] = (byte) (b.length >> 8); a[o++] = (byte) b.length; System.arraycopy(b, 0, a, o, b.length); o += b.length; } OUT.clear(); send(a); }
     private static void finish() { flush(); send(new byte[0]); was = false; talking = false; enc = null; }
@@ -103,17 +106,19 @@ public final class Talker {
     /** Somebody who speaks or has spoken a moment ago. */
     public static final class Speaker {
         public final UUID who; public final String name; public volatile int mode; public volatile boolean noise; public volatile float loud; public volatile long last;
-        private final ArrayDeque<byte[]> in = new ArrayDeque<>(); private OpusDecoder dec; private int src; private final ArrayDeque<Integer> free = new ArrayDeque<>(); private boolean open, playing; private float a1, a2, b1, b2, muffle; private int crackle, need = 4, skip;
+        private final ArrayDeque<byte[]> in = new ArrayDeque<>(); private OpusDecoder dec; private int src; private final ArrayDeque<Integer> free = new ArrayDeque<>(); private boolean open, playing; private float a1, a2, b1, b2, muffle; private int crackle, need = 4, skip; private volatile long first;
         Speaker(UUID w, String n) { who = w; name = n; }
     }
     private static final Map<UUID, Speaker> VOICES = new ConcurrentHashMap<>();
     /** Who can be heard this very moment. */
     public static List<Speaker> speakers() { List<Speaker> l = new ArrayList<>(); long now = System.currentTimeMillis(); for (Speaker s : VOICES.values()) if (now - s.last < 350) l.add(s); return l; }
+    /** How loud somebody speaks beside me now, 0 when he is silent: for the sign over his head. */
+    public static float heard(net.minecraft.world.entity.Entity e) { if (e == Minecraft.getInstance().player) return talking && mode <= Voice.SHOUT ? 0.15f + level : 0; Speaker s = VOICES.get(e.getUUID()); return s != null && s.mode <= Voice.SHOUT && System.currentTimeMillis() - s.last < 350 ? 0.15f + s.loud : 0; }
     public static List<Speaker> recent() { return new ArrayList<>(VOICES.values()); }
     /** From the network thread. */
     public static void hear(Voice.Down d) {
         gotten++; if (Os.set.deaf || Os.set.voices.getOrDefault(d.name(), 1f) <= 0.01f) return; Speaker s = VOICES.computeIfAbsent(d.who(), k -> new Speaker(k, d.name()));
-        synchronized (s.in) { int m = d.mode() & 15; if (d.a().length == 0) { s.in.add(new byte[0]); return; } s.mode = m; s.noise = (d.mode() & Voice.NOISE) != 0; s.last = System.currentTimeMillis(); for (int o = 0; o + 2 <= d.a().length; ) { int n = (d.a()[o] & 255) << 8 | d.a()[o + 1] & 255; o += 2; if (n <= 0 || o + n > d.a().length) break; s.in.add(java.util.Arrays.copyOfRange(d.a(), o, o + n)); o += n; } while (s.in.size() > 30) s.in.poll(); }
+        synchronized (s.in) { int m = d.mode() & 15; if (d.a().length == 0) { s.in.add(new byte[0]); return; } s.mode = m; if (System.currentTimeMillis() - s.last > 300) s.first = System.currentTimeMillis(); s.noise = (d.mode() & Voice.NOISE) != 0; s.last = System.currentTimeMillis(); for (int o = 0; o + 2 <= d.a().length; ) { int n = (d.a()[o] & 255) << 8 | d.a()[o + 1] & 255; o += 2; if (n <= 0 || o + n > d.a().length) break; s.in.add(java.util.Arrays.copyOfRange(d.a(), o, o + n)); o += n; } while (s.in.size() > 30) s.in.poll(); }
     }
     private static final java.util.Random R = new java.util.Random();
     private static boolean ears() throws OpusException {
@@ -131,7 +136,7 @@ public final class Talker {
                 else { if (s.dec == null) s.dec = new OpusDecoder(RATE, 1); f = new short[FRAME]; if (s.dec.decode(b, 0, b.length, f, 0, FRAME, false) != FRAME) continue; if (wait-- + 14 - s.free.size() > s.need + 8 && (s.skip++ % 4 == 0 || quiet(f))) continue; if (Voice.wired(s.mode)) wire(s, f); else wall(s, f); }
                 double e = 0; for (short v : f) e += v * (double) v; s.loud = s.loud * 0.6f + 0.4f * (float) Math.min(1, Math.sqrt(e / f.length) / 7000); int id = s.free.poll(); ByteBuffer d = ByteBuffer.allocateDirect(f.length * 2).order(ByteOrder.nativeOrder()); d.asShortBuffer().put(f); AL10.alBufferData(id, AL10.AL_FORMAT_MONO16, d, RATE); AL10.alSourceQueueBuffers(s.src, id);
             }
-            int st = AL10.alGetSourcei(s.src, AL10.AL_SOURCE_STATE), q = AL10.alGetSourcei(s.src, AL10.AL_BUFFERS_QUEUED); if (st != AL10.AL_PLAYING && s.playing && q > 0 && !ended) { s.playing = false; s.need = Math.min(10, s.need + 1); } if (st != AL10.AL_PLAYING && q > 0 && (q >= s.need || ended || now - s.last > 160)) { AL10.alSourcePlay(s.src); s.playing = true; } else if (st != AL10.AL_PLAYING && q == 0) s.playing = false; if (s.playing) any = true;
+            int st = AL10.alGetSourcei(s.src, AL10.AL_SOURCE_STATE), q = AL10.alGetSourcei(s.src, AL10.AL_BUFFERS_QUEUED); if (st != AL10.AL_PLAYING && s.playing && q > 0 && !ended) { s.playing = false; s.need = Math.min(10, s.need + 1); } if (st != AL10.AL_PLAYING && q > 0 && (q >= s.need || ended || now - s.last > 160)) { AL10.alSourcePlay(s.src); s.playing = true; if (s.first != 0) { lag = System.currentTimeMillis() - s.first; s.first = 0; } } else if (st != AL10.AL_PLAYING && q == 0) s.playing = false; if (s.playing) any = true;
         } return any;
     }
     private static boolean quiet(short[] f) { double e = 0; for (short v : f) e += v * (double) v; return e / f.length < 160_000; }

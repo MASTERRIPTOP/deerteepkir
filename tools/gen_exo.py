@@ -44,7 +44,7 @@ def model(k,name,display,tex=None):
     json.dump({"textures":{"particle":tex,"0":tex},"display":display,"elements":E},open(A+"/models/item/%s.json"%name,"w"),separators=(",",":")); return len(E)
 def item(name,mod): json.dump({"model":{"type":"minecraft:model","model":"monolith_f35b:item/"+mod}},open(A+"/items/%s.json"%name,"w"))
 def tr(r=(0,0,0),t=(0,0,0),s=1): return {"rotation":list(r),"translation":list(t),"scale":[s]*3}
-FOLD=dict(gui=tr((18,205,0),(0,-.4,0),.98),ground=tr((0,0,0),(0,3.4,0),1.25),fixed=tr((0,180,0),(0,0,0),.9),thirdperson_righthand=tr((60,0,0),(0,2,2),.55),firstperson_righthand=tr((0,160,0),(0,2.4,-1),.62),firstperson_lefthand=tr((0,160,0),(0,2.4,-1),.62))
+FOLD=dict(gui=tr((18,205,0),(0,-.4,0),.98),ground=tr((0,0,0),(0,3.4,0),1.25),fixed=tr((0,180,0),(0,0,0),.9),thirdperson_righthand=tr((60,0,0),(0,2,2),.55),firstperson_righthand=tr((0,155,0),(1,1.6,-1),.46),firstperson_lefthand=tr((0,155,0),(1,1.6,-1),.46))
 def folded(n):
     """The frame as it stands on the ground: shins against thighs, arms round the back unit, tied with its own belts."""
     C,D_,L=C_[n]; P=C if n!="heavy" else "7a8084"; k=Kit("xf_"+n); b=k.box; big=n=="heavy"
