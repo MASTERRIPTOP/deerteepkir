@@ -27,7 +27,7 @@ talk(){
   [ -f "$0" ] || die "сначала сохрани файл, потом: bash pereezd.sh"
   if ! command -v apt-get >/dev/null || ! command -v systemctl >/dev/null; then die "нужна Ubuntu 24.04"; fi
   mkdir -p "$ST"; chmod 700 "$ST"
-  if [ -s "$ST/pid" ] && kill -0 "$(cat "$ST/pid")" 2>/dev/null; then echo "Переезд уже идёт, показываю."; look; fi
+  if [ -s "$ST/pid" ] && grep -s pereezd "/proc/$(cat "$ST/pid")/cmdline" >/dev/null; then echo "Переезд уже идёт, показываю."; look; fi
   if [ -f "$ST/done" ]; then echo "Переезд уже сделан. Второй раз нельзя: старый мир затёр бы новый."; cat "$ST/done"; exit 0; fi
   if systemctl is-active -q monolith 2>/dev/null; then die "здесь уже работает сервер MONOLITH. Если он не нужен: monolith stop, и запусти меня ещё раз"; fi
 
@@ -99,7 +99,7 @@ back(){
   say "Не получилось. Возвращаю старый сервер"
   systemctl disable -q --now monolith.service monolith.socket monolith-agent.service 2>/dev/null
   if [ "$ts" = moved ]; then systemctl stop tailscaled; rm -f /var/lib/tailscale/tailscaled.state; fi
-  if r "$old_on; systemctl stop monolith-return.timer; systemctl is-active -q monolith"; then echo "Старый сервер снова работает, игроки могут заходить."
+  if r "$old_on; systemctl stop monolith-return.timer 2>/dev/null; systemctl is-active -q monolith"; then echo "Старый сервер снова работает, игроки могут заходить."
   else echo "Связь со старым сервером пропала. Он включится сам в течение 40 минут."; fi
 }
 over(){

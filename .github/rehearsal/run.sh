@@ -39,7 +39,7 @@ vps old oldpass; vps site sitepass
 vps new newpass --add-host "play.monolith-arsenal.com:$(addr old)"          # Enter вместо адреса ведёт на старый сервер репетиции, а не на настоящий
 OLD=$(addr old); NEW=$(addr new); echo "old $OLD, new $NEW"
 until_ok 20 docker exec headscale headscale users list || { docker logs headscale; bad "headscale"; }
-docker exec headscale headscale users create m; K=$(docker exec headscale headscale preauthkeys create --user 1 --reusable --expiration 24h | tail -1); [ -n "$K" ] || bad "no key"
+docker exec headscale headscale users create monolith; K=$(docker exec headscale headscale preauthkeys create --user 1 --reusable --expiration 24h | tail -1); [ -n "$K" ] || bad "no key"
 for c in old site; do on $c "curl -fsSL https://tailscale.com/install.sh | sh >/dev/null 2>&1; tailscale up --login-server http://headscale:8080 --auth-key $K --hostname $c --timeout 60s"; done
 TS=$(on old "tailscale ip -4"); echo "old in the private network: $TS"
 
