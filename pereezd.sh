@@ -168,7 +168,9 @@ c, _ = s.accept(); c.sendall(b'ok'); c.close()" & p=$!
     (umask 077; r "cat /var/lib/tailscale/tailscaled.state" > /var/lib/tailscale/tailscaled.state)
     systemctl enable -q tailscaled; systemctl start tailscaled
     for i in $(seq 1 45); do if inplace; then break; fi; sleep 2; done
-    if inplace; then echo "  место в Tailscale переехало"
+    if inplace; then
+      echo "  место в Tailscale переехало"; sleep 2
+      [ -n "$(first4 api.telegram.org)" ] || tailscale set --accept-dns=false || true      # имена сайтов должны находиться и после переезда: без них замолчат боты
     else echo "  связь с ботом сама не переехала, это поправим потом"; systemctl stop tailscaled; rm -f /var/lib/tailscale/tailscaled.state; systemctl start tailscaled; r "rm -f /etc/monolith/ts-moved; systemctl start tailscaled"; ts=no; fi
   fi
 
