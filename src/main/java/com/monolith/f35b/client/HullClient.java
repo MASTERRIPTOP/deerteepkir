@@ -54,6 +54,8 @@ public final class HullClient {
             text(g, x - mc.font.width(c) / 2, y, c, shut || act.what() == Doors.FAR || act.what() == Doors.FULL ? AMBER : 0xFFFFFFFF);
             Component n = about() == null ? null : about().self().getName();
             if (n != null) text(g, x - mc.font.width(n) / 2, y + 11, n, DIM);
+            var sale = about() == null ? null : com.monolith.f35b.os.Bazaar.of(about().self());
+            if (sale != null) { Component w = t("sale", com.monolith.f35b.client.os.Lands.num(sale.price()), sale.name()); text(g, x - mc.font.width(w) / 2, y + 33, w, 0xFF7CE0A0); }
             if (act.what() != Doors.UNLOAD && act.what() != Doors.LOAD && about() != null && com.monolith.f35b.life.Evac.casualty(about()) != null) { Component w = t("wounded", mc.options.keyShift.getTranslatedKeyMessage(), mc.options.keyUse.getTranslatedKeyMessage()); text(g, x - mc.font.width(w) / 2, y + 22, w, AMBER); }
         });
     }

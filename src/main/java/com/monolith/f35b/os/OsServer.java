@@ -55,9 +55,9 @@ public final class OsServer {
     /** Marks of a player by his id, or of a frequency by "f:145.5". */
     private static final Map<String, List<CompoundTag>> MARKS = new HashMap<>();
     private static final Map<UUID, CompoundTag> MEN = new HashMap<>();
-    private static final Map<UUID, LinkedHashMap<UUID, CompoundTag>> FLEET = new HashMap<>();
+    static final Map<UUID, LinkedHashMap<UUID, CompoundTag>> FLEET = new HashMap<>();
     private static final List<CompoundTag> NEWS = new ArrayList<>(), ADS = new ArrayList<>(), CAMS = new ArrayList<>();
-    private static final Map<UUID, Entity> SEEN = new WeakHashMap<>();
+    static final Map<UUID, Entity> SEEN = new WeakHashMap<>();
     private static long next = 1;
     private static volatile List<Media.Station> stations = List.of();
     private static volatile boolean scanning;
@@ -94,7 +94,9 @@ public final class OsServer {
     public static String clean(String s, int most) { s = s.replaceAll("[\\p{Cntrl}§]", " ").strip(); return s.length() > most ? s.substring(0, most) : s; }
     private static String dm(UUID a, UUID b) { return a.compareTo(b) < 0 ? "d:" + a + ":" + b : "d:" + b + ":" + a; }
     private static ListTag list(Iterable<CompoundTag> l) { ListTag t = new ListTag(); for (CompoundTag c : l) t.add(c.copy()); return t; }
-    private static UUID uuid(String s) { try { return UUID.fromString(s); } catch (IllegalArgumentException e) { return null; } }
+    static MinecraftServer server() { return server; }
+    static void dirty() { dirty = true; }
+    static UUID uuid(String s) { try { return UUID.fromString(s); } catch (IllegalArgumentException e) { return null; } }
     private static List<ServerPlayer> players() { return server == null ? List.of() : server.getPlayerList().getPlayers(); }
 
     /** On the network: a pocket computer in the bag or a desk within reach. */
@@ -125,6 +127,7 @@ public final class OsServer {
         if (!linked(p)) return;
         if (op.startsWith("w.")) { com.monolith.f35b.war.War.hear(p, op.substring(2), t); return; }
         if (op.equals("link")) { Bridge.order(p, t); return; }
+        if (Bazaar.hear(p, op, t)) return;
         CompoundTag me = man(p);
         switch (op) {
             case "hello" -> { me.putString("name", p.getGameProfile().name()); hello(p); live(p); }
@@ -249,7 +252,7 @@ public final class OsServer {
     private static void board(ServerPlayer p) { long old = System.currentTimeMillis() - 3 * 86_400_000L; ADS.removeIf(a -> a.getLongOr("time", 0) < old); CompoundTag t = new CompoundTag(); t.put("news", list(NEWS)); t.put("ads", list(ADS)); tell(p, "board", t); }
 
     /** What moves: friends, vehicles, the sky. */
-    private static void live(ServerPlayer p) {
+    static void live(ServerPlayer p) {
         CompoundTag t = new CompoundTag(); ListTag men = new ListTag(), marks = new ListTag(), cams = new ListTag(); String f = freq(p), dim = dim(p);
         for (ServerPlayer o : mates(f)) if (o != p && !man(o).getBooleanOr("hide", false)) { CompoundTag c = new CompoundTag(); c.putString("n", o.getGameProfile().name()); c.putString("id", o.getStringUUID()); c.putInt("x", o.getBlockX()); c.putInt("y", o.getBlockY()); c.putInt("z", o.getBlockZ()); c.putFloat("r", o.getYRot()); c.putFloat("hp", o.getHealth() / o.getMaxHealth()); c.putString("d", dim(o)); men.add(c); }
         for (CompoundTag m : MARKS.getOrDefault(p.getStringUUID(), List.of())) marks.add(m.copy());

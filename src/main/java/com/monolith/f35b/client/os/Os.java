@@ -56,7 +56,9 @@ public final class Os {
     public static boolean own; private static final List<Msg> WAIT = new ArrayList<>();
     public static final Map<String, List<Msg>> CHAT = new LinkedHashMap<>();
     public static final Map<String, Integer> FRESH = new LinkedHashMap<>();
-    public static List<CompoundTag> men = List.of(), marks = List.of(), fleet = List.of(), cams = List.of(), guns = List.of(), doors = List.of(), news = List.of(), ads = List.of();
+    public static List<CompoundTag> men = List.of(), marks = List.of(), fleet = List.of(), cams = List.of(), guns = List.of(), doors = List.of(), news = List.of(), ads = List.of(), sales = List.of();
+    /** When the list of machines for sale last came. */
+    public static long salesAt;
     public static List<Media.Station> stations = List.of();
     public static CompoundTag live = new CompoundTag();
     public static String freq = ""; public static boolean hidden, boss, hello;
@@ -140,6 +142,7 @@ public final class Os {
                 if (!(OsScreen.watching("chat") && AppsNet.Chat.open.equals(m.ch))) { FRESH.merge(m.ch, 1, Integer::sum); if (m.quiet) return; if (m.foreign() && m.tr.isEmpty()) WAIT.add(m); else tell(m); }
             }
             case "tr" -> { List<Msg> l = CHAT.getOrDefault(t.getStringOr("ch", ""), List.of()); for (Msg m : l) if (m.id == t.getLongOr("id", 0)) { m.tr = t.getStringOr("tr", ""); if (WAIT.remove(m)) tell(m); } }
+            case "sales" -> { sales = list(t, "l"); salesAt = System.currentTimeMillis(); }
             case "live" -> { live = t; men = list(t, "men"); marks = list(t, "marks"); fleet = list(t, "fleet"); cams = list(t, "cams"); doors = list(t, "doors"); }
             case "guns" -> guns = list(t, "list");
             case "shot" -> { Shot s = new Shot(t.getStringOr("type", ""), t.getIntOr("x", 0), t.getIntOr("z", 0), t.getStringOr("d", ""), System.currentTimeMillis() + (long) (t.getFloatOr("s", 5) * 1000)); SHOTS.add(s); long now = System.currentTimeMillis(); Card old = CARDS.peekLast(); boolean more = now - fired < 4000 && old != null && old.title.startsWith(L("ПУСК", "AWAY")); salvo = more ? salvo + 1 : 1; fired = now;

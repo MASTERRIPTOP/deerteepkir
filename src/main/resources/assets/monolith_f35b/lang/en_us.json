@@ -2197,5 +2197,6 @@
   "life.monolith_f35b.care_drip": "Ambulance: a drip",
   "life.monolith_f35b.care_up": "Ambulance: you are on your feet again",
   "life.monolith_f35b.saved": "%s is saved. The doctor is paid %s",
-  "key.monolith_f35b.stereo": "Car radio: next station"
+  "key.monolith_f35b.stereo": "Car radio: next station",
+  "hud.monolith_f35b.hull_sale": "For sale: %s cr, %s. Pocket computer, Vehicles, For sale"
 }

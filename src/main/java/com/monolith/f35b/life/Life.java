@@ -344,7 +344,7 @@ public final class Life {
         }
         Gear suit = Gear.suit(p); if (suit != null && !suit.vest()) warm = Math.max(warm, 5);          // a suit covers the legs and the feet as well
         Exo x = Exo.of(p); boolean powered = !x.frame().isEmpty() && x.charge() > 0;
-        v.clothes = warm; v.cabin = sealed && suit != null && !suit.vest() || p.getVehicle() instanceof MonolithVehicle;
+        v.clothes = warm; v.cabin = sealed && suit != null && !suit.vest() || p.getVehicle() instanceof MonolithVehicle && !(p.getVehicle() instanceof com.monolith.f35b.entity.PickupEntity c && c.spec.bike);       // a bike has no heater
         v.load = powered || strong ? -10 : Math.min(30, p.getArmorValue()) + (suit != null ? 6 : 0);
     }
     /** A fire close by, 0..1: a campfire two blocks away warms fully, five blocks away not at all. */

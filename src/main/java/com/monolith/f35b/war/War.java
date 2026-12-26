@@ -179,6 +179,8 @@ public final class War {
     /** The same question from the machines of the engineers. */
     public static boolean mayPut(ServerPlayer p, ServerLevel l, BlockPos at) { return mayBuild(p, l, at, true); }
     public static void give(ServerPlayer p, long n) { if (server == null) return; man(p).money += n; dirty = true; mine(p); }
+    /** The same for somebody who may be away. */
+    public static void earn(String id, long n) { if (server == null) return; man(id, null).money += n; dirty = true; for (ServerPlayer p : players()) if (p.getStringUUID().equals(id)) mine(p); }
     /** Is there any land at all that is guarded now? Asked first, because a blast has thousands of blocks. */
     public static boolean guards(Level l) { return server != null && Conf.main.enabled && Conf.main.protect_land && !st.regions.isEmpty() && l == server.overworld() && !open(now()); }
     /** Outside the hours of war a country's land cannot be blown to pieces. */

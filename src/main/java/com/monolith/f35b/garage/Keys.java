@@ -100,6 +100,9 @@ public final class Keys {
     /** After some minutes a thief has made it his own. */
     public static void taken(Entity e, UUID thief) { e.removeAttached(TYPE); e.setAttached(Livery.OWNER, thief); RINGS.remove(e.getUUID()); }
 
+    /** Sold: the keys and the alarm go along with it, and what was shut stays shut, for its new owner alone. */
+    public static void sold(Entity e, UUID to) { Lock k = of(e); write(e, new Lock(to.toString(), k.mode == OPEN ? OPEN : MINE, k.alarm)); e.setAttached(Livery.OWNER, to); RINGS.remove(e.getUUID()); wink(e, 1); }
+
     // ================================================================== everybody else
     /** Somebody wants in and may not: through a broken window he reaches the knob, otherwise the handle rattles. */
     public static void refuse(ServerPlayer p, Entity e) {

@@ -2197,5 +2197,6 @@
   "life.monolith_f35b.care_drip": "Скорая: капельница",
   "life.monolith_f35b.care_up": "Скорая: ты снова на ногах",
   "life.monolith_f35b.saved": "%s спасён. Премия врачу: %s",
-  "key.monolith_f35b.stereo": "Магнитола: следующая станция"
+  "key.monolith_f35b.stereo": "Магнитола: следующая станция",
+  "hud.monolith_f35b.hull_sale": "Продаётся: %s кр, %s. КПК → «Техника» → «Авторынок»"
 }
