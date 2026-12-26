@@ -600,6 +600,14 @@ public class Autopilot implements ClientModInitializer {
             cmd("give @a monolith_f35b:extinguisher"); waitTicks(8); at(x + 3.4, -60, .6, x + 1, -59.2, .3); waitTicks(4); hold(o -> o.keyUse); waitTicks(30); shot("w_a2_foam"); waitTicks(35); release(o -> o.keyUse); waitTicks(4); check(srv(l -> !com.monolith.f35b.entity.Burn.on((com.monolith.f35b.entity.Heavy) l.getEntity(c))), "the extinguisher puts it out"); d[1] = srv(l -> ((PickupEntity) l.getEntity(c)).vis[PickupEntity.DAMAGE]); waitTicks(60); d[2] = srv(l -> ((PickupEntity) l.getEntity(c)).vis[PickupEntity.DAMAGE]); check(d[2] - d[1] < .002f, "and then it is quiet: " + d[1] + " " + d[2]);
             srv(l -> { ((PickupEntity) l.getEntity(c)).vis[PickupEntity.DAMAGE] = .93f; return 0; }); at(x + 14, -58, 14, x + .5, -59, 0); waitTicks(40); shot("w_a3_again"); waitTicks(110); check(srv(l -> l.getEntity(c) == null), "let alone it blows up"); shot("w_a4_gone"); cmd("gamemode creative @a");
         });
+        each("fuel hose", () -> {
+            int x = X + 900; calm(); cmd("gamemode survival @a"); cmd("tp @a " + x + ".5 -59 9 180 8"); waitTicks(120); sweep(); cmd("clear @a"); int c = car("vega", x + .5, .5); waitTicks(30); cmd("give @a monolith_f35b:fuel_hose"); waitTicks(8); at(x + 3.4, -60, .6, x + 1, -59.2, .3); waitTicks(6);
+            java.util.function.Supplier<com.monolith.f35b.garage.Garage.Job> job = () -> get(m -> com.monolith.f35b.garage.Garage.look(m.player, m.player.getMainHandItem())); var j = job.get(); check(j != null && j.what() == com.monolith.f35b.garage.Garage.Do.DRAIN && "no_can".equals(j.no()), "the hose asks for an empty canister: " + j);
+            cmd("give @a monolith_f35b:can_empty 2"); waitTicks(8); j = job.get(); check(j != null && j.no() == null && j.ticks() == 70, "with one it is ready: " + j); shot("w_b1_hose"); java.util.function.Supplier<Double> tank = () -> srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(c)).solid().fuel.left()); double full = tank.get();
+            hold(o -> o.keyUse); waitTicks(40); shot("w_b2_drawing"); waitTicks(40); release(o -> o.keyUse); waitTicks(6); check(tank.get() < full - .4 && carried(com.monolith.f35b.oil.Oil.can(com.monolith.f35b.oil.Fuel.GASOLINE)) == 1 && carried(com.monolith.f35b.oil.Oil.can(com.monolith.f35b.oil.Fuel.NONE)) == 1, "a canister of petrol is out of the tank: " + full + " -> " + tank.get());
+            srv(l -> { l.getEntity(c).setAttached(com.monolith.f35b.garage.Keys.TYPE, "11111111-2222-3333-4444-555555555555|1|-"); return 0; }); waitTicks(10); hold(o -> o.keyUse); waitTicks(90); release(o -> o.keyUse); waitTicks(4); check(tank.get() > full - .6 && carried(com.monolith.f35b.oil.Oil.can(com.monolith.f35b.oil.Fuel.GASOLINE)) == 1, "a locked one gives nothing: " + tank.get());
+            cmd("clear @a"); cmd("gamemode creative @a");
+        });
         run(m -> { m.options.hideGui = false; m.options.fov().set(fov); });
     }
     private com.monolith.f35b.garage.Keys.Lock lock(int e) { return srv(l -> com.monolith.f35b.garage.Keys.of(l.getEntity(e))); }
@@ -3047,7 +3055,7 @@ public class Autopilot implements ClientModInitializer {
             cmd("fill 46998 -60 -6 47003 -56 -6 minecraft:air"); cmd("kill @e[type=item]");
         });
         each("gun kinds", () -> {
-            tap(KeyBinds.AFTERBURNER); waitTicks(4); run(m -> m.player.setShiftKeyDown(false));
+            tap(KeyBinds.AFTERBURNER); waitTicks(24); run(m -> m.player.setShiftKeyDown(false));
             // empty it, then one of each kind
             hold(o -> o.keyShift); waitTicks(3); tap(KeyBinds.AFTERBURNER); waitTicks(4); release(o -> o.keyShift); waitTicks(24); check(inDrum() == 0, "emptied back into the pockets: " + inDrum() + " vog25 " + pocket("vog25"));
             for (int k = 0; k < 3; k++) { tap(KeyBinds.VTOL); waitTicks(3); tap(KeyBinds.AFTERBURNER); for (int i = 0; i < 30 && inDrum() <= k; i++) waitTicks(1); press(o -> o.keyAttack); waitTicks(12); }

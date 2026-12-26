@@ -95,6 +95,9 @@ public final class Fuel {
         return OK;
     }
 
+    /** One canister out of the tank. */
+    public static void draw(Entity e) { if (!(e instanceof Heavy h)) return; Fuel f = h.solid().fuel; f.set(f.left() - 1.0 / cans(e)); if (e instanceof AircraftEntity a) a.vis[AircraftEntity.FUEL] = (float) a.st.fuel; f.tell(); }
+
     /** Everything that stands near a filling station, for as long as the stock lasts. Returns how many canisters went. */
     public static int round(ServerLevel l, Entity from, double far, int kind, int stock) {
         int used = 0;

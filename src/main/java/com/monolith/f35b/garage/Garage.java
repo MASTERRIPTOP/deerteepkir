@@ -14,6 +14,8 @@ import com.monolith.f35b.entity.Wheels;
 import com.monolith.f35b.entity.WreckEntity;
 import com.monolith.f35b.physics.Tyres;
 import com.monolith.f35b.physics.V3;
+import com.monolith.f35b.oil.Fuel;
+import com.monolith.f35b.oil.Oil;
 import com.monolith.f35b.suit.Livery;
 import com.monolith.f35b.war.War;
 import net.fabricmc.fabric.api.event.player.UseEntityCallback;
@@ -62,11 +64,11 @@ import java.util.function.Consumer;
  * is used for as long as the work takes, both sides look at the same spot, and the server does what is to be done when the time is up.
  */
 public final class Garage {
-    public enum Do { FIT, STRIP, PATCH, MEND, GLAZE, TRACK, CRACK, ALARM, DOUSE, NOTHING }
+    public enum Do { FIT, STRIP, PATCH, MEND, GLAZE, TRACK, CRACK, ALARM, DOUSE, DRAIN, NOTHING }
     /** Tyres by kind, see {@link Tyres}. */
     public static final Item[] TYRE = new Item[Tyres.KINDS];
     public static final Map<String, Item> ITEMS = new LinkedHashMap<>();
-    public static Item WRENCH, GUN, PATCH, KIT, PANE, CROW, SIREN, FOAM, RUBBER;
+    public static Item WRENCH, GUN, PATCH, KIT, PANE, CROW, SIREN, FOAM, HOSE, RUBBER;
     public static final double REACH = 4.7;
     private static final String[] NAMES = {"", "road", "mud", "winter", "army"};
 
@@ -92,6 +94,7 @@ public final class Garage {
         PATCH = add("tyre_kit", Do.PATCH, 0, p -> p.durability(12)); KIT = add("repair_kit", Do.MEND, 0, p -> p.durability(40)); PANE = add("car_glass", Do.GLAZE, 0, p -> p.stacksTo(16));
         CROW = add("crowbar", Do.CRACK, 0, p -> p.durability(12)); SIREN = add("car_alarm", Do.ALARM, 0, p -> p.stacksTo(16));
         FOAM = add("extinguisher", Do.DOUSE, 0, p -> p.durability(10));
+        HOSE = add("fuel_hose", Do.DRAIN, 0, p -> p.durability(60));
         RUBBER = add("rubber", Do.NOTHING, 0, p -> p);
         UseEntityCallback.EVENT.register((p, l, hand, e, hit) -> {
             ItemStack s = p.getItemInHand(hand);
@@ -141,6 +144,10 @@ public final class Garage {
         if (d == Do.GLAZE) return glaze(l, p, h, m, from, to);
         if (d == Do.CRACK) return new Job(d, h, 0, h instanceof PickupEntity ? 160 : 300, moving(h) ? "moving" : Keys.of(h.self()).mode() == Keys.OPEN || Keys.open(p, h.self()) ? "unlocked" : !l.isClientSide() && War.safe(l, h.self().blockPosition()) ? "guarded" : null);
         if (d == Do.DOUSE) return new Job(d, h, 0, 50, Burn.on(h) ? null : "cold");
+        if (d == Do.DRAIN) {                                                        // what is left in the tank, and whether he may, only the server knows
+            Entity e = h.self(); int f = Fuel.kind(e); boolean s1 = !l.isClientSide();
+            return new Job(d, h, 0, 70, moving(h) ? "moving" : f == Fuel.NONE || f == Fuel.CHARGE ? "no_tank" : !has(p, Oil.can(Fuel.NONE)) ? "no_can" : s1 && !Keys.open(p, e) ? "cap" : s1 && !may(p, h) ? "guarded" : s1 && h.solid().fuel.left() < 0.9 / Fuel.cans(e) ? "dry" : null);
+        }
         if (d == Do.ALARM) return new Job(d, h, 0, 60, moving(h) ? "moving" : Keys.of(h.self()).alarm() ? "alarm_has" : null);
         Tyres t = Wheels.of(h);
         if (t == null) return null;
@@ -164,7 +171,7 @@ public final class Garage {
         Job j = look(p, s);
         if (j == null) return InteractionResult.PASS;
         boolean client = p.level().isClientSide();
-        if (j.no != null) { if (client) p.displayClientMessage(Component.translatable("hud.monolith_f35b.garage_" + j.no), true); return client ? InteractionResult.FAIL : InteractionResult.CONSUME; }
+        if (j.no != null) { p.displayClientMessage(Component.translatable("hud.monolith_f35b.garage_" + j.no), true); return client ? InteractionResult.FAIL : InteractionResult.CONSUME; }
         (client ? CLIENT : SERVER).put(p.getUUID(), j);
         p.startUsingItem(hand);
         return InteractionResult.SUCCESS;
@@ -200,6 +207,7 @@ public final class Garage {
                 if (t % 13 == 1) sl.playSound(null, p.getX(), p.getY() + 1, p.getZ(), MonolithF35B.SND_TYRE_HISS, SoundSource.PLAYERS, 1f, 0.55f);
                 Vec3 o = p.getEyePosition().add(p.getViewVector(1).scale(0.6)).add(0, -0.35, 0); for (int i = 1; i <= 4; i++) { Vec3 q = o.lerp(at, i / 4.0); sl.sendParticles(ParticleTypes.CLOUD, true, true, q.x, q.y, q.z, 1, 0.05 * i, 0.05 * i, 0.05 * i, 0.02); }
             }
+            case DRAIN -> { if (t % 17 == 2) sl.playSound(null, at.x, at.y, at.z, t < 20 ? MonolithF35B.SND_PUMP : SoundEvents.BOTTLE_FILL, SoundSource.PLAYERS, 0.7f, 0.7f + t * 0.004f); }
             case ALARM -> { if (t % 15 == 2) sl.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_RATCHET, SoundSource.PLAYERS, 0.4f, 1.4f); }
             case GLAZE -> { if (t % 12 == 2) sl.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_HIT, SoundSource.PLAYERS, 0.5f, 1.2f); }
             case MEND -> {
@@ -243,6 +251,12 @@ public final class Garage {
                 l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_TANK_LOAD, SoundSource.PLAYERS, 0.6f, 1.1f); say(p, good ? "stripped" : "scrap");
             }
             case CRACK -> { Keys.force(j.h.self()); hurt(p, s, 1); l.playSound(null, at.x, at.y, at.z, SoundEvents.IRON_DOOR_OPEN, SoundSource.PLAYERS, 1f, 0.8f); say(p, "cracked"); }
+            case DRAIN -> {
+                Entity e = j.h.self(); int f = Fuel.kind(e); ItemStack can = p.getInventory().getNonEquipmentItems().stream().filter(x -> x.is(Oil.can(Fuel.NONE))).findFirst().orElse(ItemStack.EMPTY);
+                if (can.isEmpty() && !p.hasInfiniteMaterials()) return;
+                if (!p.hasInfiniteMaterials()) can.shrink(1); Fuel.draw(e); give(p, new ItemStack(Oil.can(f))); hurt(p, s, 1);
+                l.playSound(null, at.x, at.y, at.z, SoundEvents.BUCKET_FILL, SoundSource.PLAYERS, 1f, 0.7f); p.displayClientMessage(Component.translatable("hud.monolith_f35b.garage_drained", Oil.name(f), Math.round(j.h.solid().fuel.left() * 100)), true);
+            }
             case DOUSE -> { Burn.douse(j.h); hurt(p, s, 1); say(p, "doused"); }
             case ALARM -> { if (!(p instanceof ServerPlayer q) || !Keys.fit(q, j.h.self())) { say(p, "alarm_foreign"); return; } if (!p.hasInfiniteMaterials()) s.shrink(1); l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_CAR_LOCK, SoundSource.PLAYERS, 0.8f, 1f); say(p, "alarm_fitted"); }
             case TRACK -> { Tracks.fit((TankEntity) j.h, j.i); hurt(p, s, 4); l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_TANK_LOAD, SoundSource.PLAYERS, 0.9f, 0.9f); say(p, "tracked"); }
