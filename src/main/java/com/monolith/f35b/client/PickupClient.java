@@ -100,7 +100,7 @@ public final class PickupClient {
                 var m = t.getDeltaMovement();
                 t.st.vel = new V3(m.x, m.y, m.z).mul(20); t.st.omega = V3.ZERO;
             }
-            if (in || s >= 0) { mc.player.setYRot(t.st.q.mcYaw() - (s >= 0 ? (float) Math.toDegrees(t.spec.seats[s].yaw()) : 0)); mc.player.setXRot(4); }
+            if (in || s >= 0) { mc.player.setYRot(t.st.q.mcYaw() - (s >= 0 ? (float) Math.toDegrees(t.spec.seats[s].yaw()) : 0)); mc.player.setXRot(t.spec.bike && s <= 0 ? 17 : 4); }
         }
         if (t == null || s < 0 || mc.isPaused()) return;
         seated++;
@@ -243,20 +243,20 @@ public final class PickupClient {
             }
         }
         works(t, r);
-        if (v[ENGINE] > 0.1f && r.nextFloat() < 0.10f + (v[RPM] - w[RPM] > 0.012f ? 0.5f : 0)) { V3 e = t.at(-0.62, 0.45, t.spec.tail + 0.05); level.addParticle(Fx.SMOKE, e.x, e.y, e.z, 0, 0.02, 0); }
+        if (v[ENGINE] > 0.1f && r.nextFloat() < 0.10f + (v[RPM] - w[RPM] > 0.012f ? 0.5f : 0)) { V3 e = t.at(t.spec.bike ? 0.11 : -0.62, t.spec.bike ? 0.62 : 0.45, t.spec.tail + (t.spec.bike ? -0.2 : 0.05)); if (!t.spec.id.equals("motylek")) level.addParticle(Fx.SMOKE, e.x, e.y, e.z, 0, 0.02, 0); }
         float s = Math.abs(v[SPEED]);
         boolean slide = v[SKID] > 0.35f;
         int wheels = t.spec.axles.length * 2;
         if (v[AFLOAT] > 0.5f) {
             if (s > 0.6f) for (int i = 0; i < 6; i++) { V3 g = t.at((r.nextDouble() - 0.5) * 2 * t.spec.half, t.spec.draught, i < 3 ? t.spec.nose : t.spec.tail); level.addParticle(i % 2 == 0 ? Fx.SPLASH : Fx.BUBBLE_POP, g.x, g.y + 0.1, g.z, 0, 0.12, 0); }
-        } else if (s > 4 || slide) for (int i = slide ? 0 : 2; i < wheels; i++) if (slide || r.nextFloat() < s / 26f) {
-            V3 g = t.at((i % 2 == 0 ? -1 : 1) * t.spec.tx, 0.05, t.spec.axles[i / 2] + 0.2);
+        } else if (s > 4 || slide) for (int i = slide ? 0 : 2; i < wheels; i++) if ((slide || r.nextFloat() < s / 26f) && !(t.spec.bike && i % 2 == 0)) {
+            V3 g = t.at(t.spec.bike ? 0 : (i % 2 == 0 ? -1 : 1) * t.spec.tx, 0.05, t.spec.axles[i / 2] + 0.2);
             BlockPos below = BlockPos.containing(g.x, g.y - 0.3, g.z);
             var state = level.getBlockState(below);
             if (state.isAir()) continue;
             V3 back = t.st.q.forward().mul(v[SPEED] > 0 ? -0.04 : 0.04);
             level.addParticle(new BlockParticleOption(Fx.BLOCK, state), g.x, g.y + 0.1, g.z, back.x * s, 0.12, back.z * s);
-            if (slide || r.nextInt(5) == 0) level.addParticle(slide ? Fx.CAMPFIRE_COSY_SMOKE : Fx.POOF, g.x, g.y + 0.05, g.z, back.x, 0.015, back.z);
+            if (slide || r.nextInt(5) == 0) level.addParticle(slide && !(t.spec.bike && r.nextInt(4) != 0) ? Fx.CAMPFIRE_COSY_SMOKE : Fx.POOF, g.x, g.y + 0.05, g.z, back.x, 0.015, back.z);
         }
         if (v[HORN] > 0.5f && (w[HORN] < 0.5f || t.tickCount % 17 == 0)) sound(t, MonolithF35B.SND_HORN, 0.9f, t.spec == Pickup.V9 ? 0.9f : (float) Math.max(0.55, Math.min(1.35, 1.75 - 0.27 * Math.log(t.spec.mass / 1000) / Math.log(2))));
     }

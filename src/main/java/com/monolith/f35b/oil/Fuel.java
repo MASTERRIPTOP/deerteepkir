@@ -24,8 +24,8 @@ import java.util.List;
  * of their own from the beginning and are only read. The server counts, the crew is told once a second.
  */
 public final class Fuel {
-    public static final int NONE = 0, GASOLINE = 1, DIESEL = 2, KEROSENE = 3;
-    public static final String[] NAMES = {"", "gasoline", "diesel", "kerosene"};
+    public static final int NONE = 0, GASOLINE = 1, DIESEL = 2, KEROSENE = 3, /* a battery: nothing is poured into it, it fills up while the machine stands */ CHARGE = 4;
+    public static final String[] NAMES = {"", "gasoline", "diesel", "kerosene", "charge"};
     /** Blocks that count as one kilometre of the range in the data sheet. */
     public static final double KM = 20;
     public static final int OK = 0, FULL = 1, WRONG = 2, BUSY = 3;
@@ -38,7 +38,7 @@ public final class Fuel {
 
     public static int kind(Entity e) {
         if (e instanceof AircraftEntity || e instanceof HeliEntity || e instanceof LunEntity) return KEROSENE;
-        if (e instanceof PickupEntity p) return p.spec.mass > 6000 ? DIESEL : GASOLINE;
+        if (e instanceof PickupEntity p) return p.spec.id.equals("motylek") ? CHARGE : p.spec.mass > 6000 ? DIESEL : GASOLINE;
         if (e instanceof ShipEntity s) return s.spec().lever ? DIESEL : GASOLINE;
         return e instanceof TankEntity || e instanceof RigEntity || e instanceof TruckEntity ? DIESEL : NONE;
     }
@@ -47,7 +47,7 @@ public final class Fuel {
         if (e instanceof RigEntity r) return r.spec.range;
         if (e instanceof TankEntity) return 500;
         if (e instanceof TruckEntity) return 480;
-        if (e instanceof PickupEntity p) return p.spec.mass > 6000 ? 800 : 600;
+        if (e instanceof PickupEntity p) return p.spec.mass > 6000 ? 800 : p.spec.mass > 120 ? 600 : p.spec.mass < 50 ? 90 : kind(e) == CHARGE ? 120 : 240;
         if (e instanceof HeliEntity) return 600;
         if (e instanceof LunEntity) return 2000;
         if (e instanceof ShipEntity s) return s.spec().lever ? 3000 : 200;
@@ -56,7 +56,7 @@ public final class Fuel {
     /** Canisters from empty to full. */
     public static int cans(Entity e) {
         if (e instanceof AircraftEntity a) return (int) Math.max(3, Math.min(20, Math.round(a.airframe().fuelMax / 2600)));
-        if (e instanceof PickupEntity p) return p.spec.mass > 6000 ? 4 : 2;
+        if (e instanceof PickupEntity p) return p.spec.mass > 6000 ? 4 : p.spec.mass > 120 ? 2 : 1;
         if (e instanceof ShipEntity s) return s.spec().lever ? 12 : 1;
         return e instanceof LunEntity ? 14 : e instanceof RigEntity ? 6 : 5;
     }
@@ -73,6 +73,7 @@ public final class Fuel {
         if (e instanceof AircraftEntity || kind(e) == NONE) return;
         double d = moved ? Math.min(12, Math.hypot(e.getX() - x, e.getZ() - z)) : 0;
         x = e.getX(); z = e.getZ(); moved = true;
+        if (kind(e) == CHARGE && d < 0.005) left = Math.min(1, left + 1.0 / 3600);               // three minutes at the kerb and it is full
         if (!(e.getControllingPassenger() instanceof Player p)) return;
         if (!p.hasInfiniteMaterials()) left = Math.max(0, left - d / (range(e) * KM) - (e instanceof HeliEntity ? 1.0 / 48000 : 1.0 / 96000));
         else if (left < 1 && d < 0.01) left = Math.min(1, left + 0.01);              // the ground crew of a creative player

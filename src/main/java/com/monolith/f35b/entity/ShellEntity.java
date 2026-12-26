@@ -591,13 +591,16 @@ public class ShellEntity extends Entity {
         double len = from.distanceTo(to), best = b.getType() == HitResult.Type.MISS ? 2 : b.getLocation().distanceTo(from) / Math.max(len, 1e-6);
         Hit hit = best > 1 ? null : new Hit(b.getLocation(), null, 0);
         for (Entity e : level.getEntities(self, new AABB(from, to).inflate(8))) {
-            if (e == ignore || e instanceof LunEntity || !e.isAlive() || !e.isPickable() || e.getVehicle() instanceof MonolithVehicle || friendly(ignore, e) || skinned(e)) continue;
+            if (e == ignore || e instanceof LunEntity || !e.isAlive() || !e.isPickable() || e.getVehicle() instanceof MonolithVehicle && !Glass.open(e) || friendly(ignore, e) || skinned(e)) continue;
             int[] face = {0};
             double t = meet(e, from, to, face);
             if (t >= 0 && t < best) { best = t; hit = new Hit(from.lerp(to, t), e, face[0]); }
         }
         Matter.Hit m = Matter.ray(level, from, to, self, ignore, best);
         if (m != null) hit = new Hit(m.where(), m.h().self(), 0);
+        double far = hit == null ? 1 : hit.at.distanceTo(from) / Math.max(len, 1e-6);
+        Glass.Way w = Glass.first(level, from, to, e -> e != self && e != ignore && skinned(e) && e.isAlive() && !friendly(ignore, e), far, hit == null ? null : hit.entity);
+        if (w != null && w.g().t() < far) hit = new Hit(from.lerp(to, w.g().t()), w.f().h.self(), 0);
         return ShipEntity.trace(level, from, to, ignore, LunEntity.trace(level, from, to, ignore, hit));
     }
 

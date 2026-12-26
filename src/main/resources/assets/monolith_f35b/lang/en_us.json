@@ -900,6 +900,7 @@
   "fuel.monolith_f35b.oil": "Crude oil",
   "fuel.monolith_f35b.gasoline": "Gasoline",
   "fuel.monolith_f35b.diesel": "Diesel",
+  "fuel.monolith_f35b.charge": "Charge",
   "fuel.monolith_f35b.kerosene": "Kerosene",
   "hud.monolith_f35b.fuel_km": "%s km",
   "hud.monolith_f35b.fuel_low": "%s is running low",
@@ -1899,5 +1900,6 @@
   "hud.monolith_f35b.stunt_leap": "Jump of %s m",
   "hud.monolith_f35b.stunt_wheelie": "%s m on the back wheel",
   "hud.monolith_f35b.stunt_best": "a record!",
-  "hud.monolith_f35b.stunt_help": "Hold %s: ride on the back wheel. In a jump add %s / %s: somersault, %s / %s: spin"
+  "hud.monolith_f35b.stunt_help": "Hold %s: ride on the back wheel",
+  "hud.monolith_f35b.stunt_help2": "in a jump add %s / %s to flip, %s / %s to spin"
 }

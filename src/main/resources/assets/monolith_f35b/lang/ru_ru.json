@@ -900,6 +900,7 @@
   "fuel.monolith_f35b.oil": "Нефть",
   "fuel.monolith_f35b.gasoline": "Бензин",
   "fuel.monolith_f35b.diesel": "Солярка",
+  "fuel.monolith_f35b.charge": "Заряд",
   "fuel.monolith_f35b.kerosene": "Керосин",
   "hud.monolith_f35b.fuel_km": "%s км",
   "hud.monolith_f35b.fuel_low": "%s на исходе",
@@ -1899,5 +1900,6 @@
   "hud.monolith_f35b.stunt_leap": "Прыжок %s м",
   "hud.monolith_f35b.stunt_wheelie": "На заднем колесе %s м",
   "hud.monolith_f35b.stunt_best": "рекорд!",
-  "hud.monolith_f35b.stunt_help": "Держи %s: едешь на заднем колесе. В прыжке ещё %s / %s: сальто, %s / %s: вертушка"
+  "hud.monolith_f35b.stunt_help": "Держи %s: едешь на заднем колесе",
+  "hud.monolith_f35b.stunt_help2": "в прыжке ещё %s / %s сальто, %s / %s вертушка"
 }

@@ -63,7 +63,10 @@ public final class PickupHud implements HudElement {
         }
         Component m = null;
         int col = AMBER;
-        if (t.spec.bike && PickupClient.driving() && PickupClient.engineOn() && PickupClient.since() < 220) { m = t("stunt_help", key(KeyBinds.DOWN), key(mc.options.keyUp), key(mc.options.keyDown), key(mc.options.keyLeft), key(mc.options.keyRight)); col = DIM; } else
+        if (t.spec.bike && PickupClient.driving() && PickupClient.engineOn() && PickupClient.since() < 260) {
+            Component a = t("stunt_help", key(KeyBinds.DOWN)), b = t("stunt_help2", key(mc.options.keyUp), key(mc.options.keyDown), key(mc.options.keyLeft), key(mc.options.keyRight)); int wide = Math.max(mc.font.width(a), mc.font.width(b));
+            back(g, cx - wide / 2 - 5, h - 78, cx + wide / 2 + 5, h - 52); text(g, cx - mc.font.width(a) / 2, h - 74, a, 0xFFE6E6DC); text(g, cx - mc.font.width(b) / 2, h - 63, b, 0xFFE6E6DC);
+        } else
         if (PickupClient.driving() && !PickupClient.engineOn()) m = t("tank_start");
         else if (t.spec.role > Pickup.ANGEL && PickupClient.driving() && t.spec.role != Pickup.COPS && t.spec.role != Pickup.TAXI && (Math.abs(v[SPEED]) < 2.5f || t.spec.arm != null)) { m = t("work_" + WORK[t.spec.role], key(KeyBinds.AFTERBURNER)); col = GREEN; }
         else if (t.spec.role > 0 && t.spec.role <= Pickup.ANGEL && PickupClient.driving() && Math.abs(v[SPEED]) < 0.5f) { m = t(t.spec.role == Pickup.HEAL ? "heals" : t.spec.role == Pickup.ANGEL ? t.patient() != null ? "angel_work" : "angel" : "repairs"); col = GREEN; }

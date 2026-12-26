@@ -17,6 +17,7 @@ import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.EntityHitResult;
 import net.minecraft.world.phys.Vec3;
@@ -39,7 +40,7 @@ public final class Glass {
     private static final double SHEET = 8.5, SHEET_LEFT = 0.42;
 
     /** A line that has just been asked about, until the blow that follows it. Server thread only. */
-    private static final class Shot { Heavy h; Panes w; Panes.Hit g; LivingEntity man; Entity by; long tick; double k = -1; boolean sheet, inside; }
+    private static final class Shot { Heavy h; Panes w; Panes.Hit g, /* where it leaves again when nobody is in the way */ out; LivingEntity man; Entity by; long tick; double k = -1; boolean sheet, inside; }
     private static Shot last;
 
     private static byte[] bytes(ByteBuffer b) { byte[] a = new byte[b.remaining()]; b.get(a); return a; }
@@ -51,34 +52,63 @@ public final class Glass {
     private static Panes of(Heavy h) { Matter.Form f = Matter.form(h); return f == null ? null : Panes.ALL.get(f.id); }
 
     // ================================================================== lines
+    /** @param f the machine @param g where the line comes in */
+    public record Way(Matter.Form f, Panes.Hit g) { }
+    /**
+     * The first window on a line, unless the hull is met before it. The columns the hull is made of have gaps where a pane lies aslant, so windows are asked for themselves.
+     * @param far how far the line has got already, as a share of its length @param hit what it has met there: a window of that machine may lie a hand behind its hull
+     */
+    public static Way first(Level l, Vec3 from, Vec3 to, Predicate<Entity> which, double far, Entity hit) {
+        double len = from.distanceTo(to), near = 0.35 / Math.max(1e-6, len);
+        Way r = null;
+        V3 a = Matter.v(from), d = Matter.v(to).sub(a);
+        for (Matter.Form f : Matter.forms(l)) {
+            Entity e = f.h.self();
+            Panes w = Panes.ALL.get(f.id);
+            if (w == null || f.now == null || e.isRemoved() || e instanceof WreckEntity) continue;
+            V3 c = Matter.v(e.position());
+            double k = Math.max(0, Math.min(1, c.sub(a).dot(d) / Math.max(1e-9, d.lenSq())));
+            if (a.add(d.mul(k)).sub(c).lenSq() > (f.hull.reach + 1) * (f.hull.reach + 1) || !which.test(e)) continue;
+            Panes.Hit g = w.ray(f.body().in(a), f.body().in(a.add(d)), 0);
+            if (g == null || g.t() > far + (hit != null && (hit == e || hit.getVehicle() == e) ? near : 0) || r != null && r.g.t() <= g.t()) continue;
+            Matter.Hit s = Matter.ray(f, from, to);
+            if (s != null && g.t() > s.t() + near) continue;                                      // sheet metal comes first
+            r = new Way(f, g);
+        }
+        return r;
+    }
+
     /** What a line from a gun, a bow or a bullet really meets, after the game has found the nearest entity. @param which whom the asker lets count */
     public static EntityHitResult meet(ServerLevel l, Entity by, Vec3 from, Vec3 to, Predicate<Entity> which, EntityHitResult r) {
         last = null;
         Panels.flush(l, by, from, r == null ? to : r.getLocation());
-        if (by instanceof LivingEntity && by.getVehicle() instanceof Heavy h) leave(l, h, by, from, r == null ? to : r.getLocation());
-        if (r == null || !(r.getEntity() instanceof Heavy h) || h == by) return r;
-        return enter(l, h, by, from, to, which, r);
+        Entity own = by.getVehicle(), hit = r == null ? null : r.getEntity();
+        if (by instanceof LivingEntity && own instanceof Heavy h) leave(l, h, by, from, r == null ? to : r.getLocation());
+        double len = from.distanceTo(to);
+        if (len < 1e-3) return r;
+        double far = r == null ? 1 : r.getLocation().distanceTo(from) / len;
+        Way w = first(l, from, to, e -> e != by && e != own && which.test(e), far, hit);
+        if (w != null) return through(l, w.f, by, from, to, which, w.g, w.g.t());
+        Heavy h = hit instanceof Heavy k ? k : hit != null && hit.getVehicle() instanceof Heavy k && !open(hit) ? k : null;
+        if (h == null || h.self() == by || h.self() == own) return r;
+        Matter.Form f = Matter.form(h);
+        if (f == null || f.now == null) return r;
+        Panes p = Panes.ALL.get(f.id);
+        if (h instanceof PickupEntity && p != null && p.armour == 0) { EntityHitResult q = through(l, f, by, from, to, which, null, far); return q == null ? r : q; }
+        return hit == h.self() ? r : new EntityHitResult(h.self(), r.getLocation());                 // a head that sticks out of the roof only as far as the game knows
     }
 
-    private static EntityHitResult enter(ServerLevel l, Heavy h, Entity by, Vec3 from, Vec3 to, Predicate<Entity> which, EntityHitResult r) {
-        Matter.Form f = Matter.form(h);
-        Panes w = f == null || f.now == null ? null : Panes.ALL.get(f.id);
-        if (w == null) return r;
-        V3 a = f.body().in(Matter.v(from)), b = f.body().in(Matter.v(to)), d = b.sub(a);
-        double len = d.len(), t0 = r.getLocation().distanceTo(from) / Math.max(1e-6, len);
-        if (len < 1e-3 || t0 > 1) return r;
+    /** Into the machine. @param g the window, null: through the sheet metal of a car @param t how far along the line that is */
+    private static EntityHitResult through(ServerLevel l, Matter.Form f, Entity by, Vec3 from, Vec3 to, Predicate<Entity> which, Panes.Hit g, double t) {
         Shot s = new Shot();
-        s.h = h; s.w = w; s.by = by; s.tick = l.getGameTime();
-        s.g = w.ray(a, b, Math.max(0, t0 - 0.35 / len));
-        if (s.g != null && (s.g.t() - t0) * len > 0.8) s.g = null;                       // there is something in front of that window
-        s.sheet = s.g == null;
-        if (s.sheet && !(h instanceof PickupEntity && w.armour == 0)) return r;
-        double t = s.sheet ? t0 : s.g.t();
+        s.h = f.h; s.w = Panes.ALL.get(f.id); s.by = by; s.tick = l.getGameTime(); s.g = g; s.sheet = g == null;
+        V3 a = f.body().in(Matter.v(from)), d = f.body().in(Matter.v(to)).sub(a);
         double[] at = {9, 0};
-        s.man = !s.sheet && w.panes[s.g.pane()].lamp ? null : man(h, f, a, d, t, which, at);
-        if (s.man == null && s.sheet) return r;
+        s.man = g != null && s.w.panes[g.pane()].lamp ? null : man(f.h, f, a, d, t, which, at);
+        if (s.man == null && s.sheet) return null;
+        if (s.man == null && s.w.armour == 0) { Panes.Hit o = s.w.ray(a, a.add(d), Math.min(1, t + 0.3 / Math.max(0.3, d.len()))); if (o != null) s.out = o; }
         last = s;
-        if (s.man == null) return new EntityHitResult(h.self(), Matter.v(f.body().out(s.g.at())));
+        if (s.man == null) return new EntityHitResult(f.h.self(), Matter.v(f.body().out(g.at())));
         Vec3 p = from.lerp(to, at[0]);
         double eye = s.man.getEyeY();
         return new EntityHitResult(s.man, new Vec3(p.x, at[1] > 0 ? eye : Math.min(p.y, eye - 0.4), p.z));           // guns tell a head by the height of the eyes
@@ -88,6 +118,15 @@ public final class Glass {
     public static V3 head(Heavy h, Entity p) {
         int seat = h instanceof Seats.Host o ? o.seats().of(p) : h instanceof PickupEntity k ? k.seatOf(p) : -1;
         return seat < 0 ? Matter.v(p.getEyePosition()) : h instanceof Seats.Host o ? o.place(seat) : ((PickupEntity) h).place(seat);
+    }
+    private static final java.util.Map<String, Boolean> OPEN = new java.util.HashMap<>();
+    /** On a bike, in an open jeep, at the gun in the back of a pickup: no roof over his head, so rounds that fly there find him as if he stood on the ground. */
+    public static boolean open(Entity p) {
+        if (!(p.getVehicle() instanceof Heavy h) || !(h instanceof PickupEntity || h instanceof ShipEntity)) return false;
+        Matter.Form f = Matter.form(h);
+        int seat = h instanceof Seats.Host o ? o.seats().of(p) : ((PickupEntity) h).seatOf(p);
+        if (f == null || f.now == null || seat < 0) return false;
+        return OPEN.computeIfAbsent(f.id + seat, k -> { V3 e = head(h, p), u = f.body().q().rot(new V3(0, 1, 0)); return Matter.ray(f, Matter.v(e.add(u.mul(0.3))), Matter.v(e.add(u.mul(2.4)))) == null; });
     }
     /** Whoever sits on this line behind the window. */
     private static LivingEntity man(Heavy h, Matter.Form f, V3 a, V3 d, double from, Predicate<Entity> which, double[] at) {
@@ -124,17 +163,22 @@ public final class Glass {
         blow(l, s, 9);
     }
 
-    /** For a round of ours: the same as for everybody else's, but it knows its own strength. Whoever sits behind the window gets the rest. @return true when a window took it */
+    /** For a round of ours that has met a window: the same as for everybody else's bullet, but it knows its own strength. Whoever sits behind the window gets the rest. @return true when a window took it */
     public static boolean round(ServerLevel l, Heavy h, Entity by, Entity gunner, Vec3 at, Vec3 fly, DamageSource src, float strength, float amount) {
         Vec3 d = fly.normalize(), from = at.subtract(d.scale(1.2)), to = at.add(d.scale(7));
+        Matter.Form f = Matter.form(h);
+        Panes w = f == null || f.now == null ? null : Panes.ALL.get(f.id);
+        if (w == null) return false;
+        Way g = first(l, from, to, e -> e == h.self(), 1.2 / 8.2, h.self());
+        if (g == null && !(h instanceof PickupEntity && w.armour == 0)) return false;
         last = null;
-        EntityHitResult r = enter(l, h, by, from, to, e -> e != gunner, new EntityHitResult(h.self(), at));
+        EntityHitResult r = through(l, f, by, from, to, e -> e != gunner && e.isAlive() && !e.isSpectator(), g == null ? null : g.g, g == null ? 1.2 / 8.2 : g.g.t());
         Shot s = last;
-        if (s == null) return false;
-        double k = share(s, strength);
         last = null;
-        if (r.getEntity() == s.man && k > 0) { s.man.invulnerableTime = 0; s.man.hurtServer(l, src, (float) (amount * k * (r.getLocation().y >= s.man.getEyeY() - 0.01 ? 2 : 1))); }
-        return s.g != null;
+        if (r == null || s == null) return false;
+        double k = share(s, strength);
+        if (s.man != null && k > 0) { s.man.invulnerableTime = 0; s.man.hurtServer(l, src, (float) (amount * k * (r.getLocation().y >= s.man.getEyeY() - 0.01 ? 2 : 1))); }
+        return g != null;
     }
 
     // ================================================================== blows
@@ -143,7 +187,14 @@ public final class Glass {
         if (s == null || s.tick != e.level().getGameTime() || src.is(DamageTypeTags.IS_EXPLOSION) || src.getEntity() != s.by && src.getDirectEntity() != s.by) return null;
         return s;
     }
-    private static double share(Shot s, float amount) { if (s.k < 0) s.k = blow((ServerLevel) s.h.self().level(), s, amount); return s.k; }
+    private static double share(Shot s, float amount) {
+        if (s.k < 0) {
+            ServerLevel l = (ServerLevel) s.h.self().level();
+            s.k = blow(l, s, amount);
+            if (s.k > 0 && s.out != null) { Shot o = new Shot(); o.h = s.h; o.w = s.w; o.g = s.out; o.by = s.by; o.tick = s.tick; o.inside = true; blow(l, o, amount * s.k); }      // in at one window and out at another
+        }
+        return s.k;
+    }
 
     /** How much of a blow is left for this one after the window, 1 if none was in the way. */
     public static float left(LivingEntity e, DamageSource src, float amount) {
