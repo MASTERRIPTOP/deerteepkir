@@ -278,8 +278,8 @@ public final class Glass {
         for (int i = 0; i < n; i++) {
             Panes.Pane g = w.panes[i];
             V3 d = c.sub(g.mid);
-            double k = reach * (g.look.dot(d) > 0 ? 1 : 0.55), far = d.len();
-            int old = wear(was, i), add = far > k ? 0 : far < k * 0.65 ? OUT : (int) (OUT * (k - far) / (k * 0.35) * (0.5 + l.random.nextDouble()));
+            double k = reach * (g.look.dot(d) > 0 ? 1 : 0.8), far = d.len();                 // the wave goes round a car
+            int old = wear(was, i), add = far > k ? 0 : far < k * 0.7 ? OUT : (int) (OUT * (k - far) / (k * 0.3) * (0.5 + l.random.nextDouble()));
             if (add <= 0 || old >= OUT) continue;
             if (now == null) now = was == null ? new byte[n] : was.clone();
             now[i] = (byte) Math.min(OUT, old + add);

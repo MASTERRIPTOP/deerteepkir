@@ -159,7 +159,7 @@ public final class Guns {
             t.putFloat("t0", (float) r.remoteFlight(0)); t.putFloat("t1", (float) r.remoteFlight(1000)); t.putBoolean("driver", manned(e, null)); t.putBoolean("jam", Jam.on(e));
             if (r.mission() != null) { t.putInt("tx", r.mission().x); t.putInt("tz", r.mission().z); }
             if (e instanceof TruckEntity) t.putInt("w", ((TruckEntity) e).kind);
-            for (String k : new String[]{"min", "max", "t0", "t1"}) c.put(k, t.get(k).copy());
+            for (String k : new String[]{"min", "max", "t0", "t1", "n", "v"}) c.put(k, t.get(k).copy());          // known of it even while it sleeps
         }
         return t;
     }
