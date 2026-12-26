@@ -104,7 +104,7 @@ def lift():
     t=np.rot90(L.word("МОНОЛИТ").astype(bool)); h,w=t.shape
     for y in range(h):
         for x in range(w):
-            if t[y,x]: dot(3+x,38-h//2+y,1,1,(232,236,238))
+            if t[y,x]: dot(3+x,29-h//2+y,1,1,(232,236,238))
     fill(24,0,32,32,(236,168,34)); a[0,24:56,:3]=(255,206,96); a[31,24:56,:3]=(176,116,20)
     for _ in range(46): dot(24+int(r.integers(0,32)),int(r.integers(1,31)),int(r.integers(1,3)),1,(120,112,100) if r.random()<.5 else (250,196,78))
     fill(24,32,32,16,(172,180,186),.07); a[32,24:56,:3]=(206,212,216); a[47,24:56,:3]=(118,124,130)

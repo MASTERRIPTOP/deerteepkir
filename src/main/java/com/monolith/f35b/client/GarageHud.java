@@ -72,7 +72,7 @@ public final class GarageHud {
         if (t == null || !t.changed) return;
         int bad = 0; for (int i = 0; i < t.n; i++) if (!t.fine(i)) bad++;
         double z0 = 1e9, z1 = -1e9; for (var w : t.set.at) { z0 = Math.min(z0, w.z()); z1 = Math.max(z1, w.z()); }
-        int high = Math.min(74, 24 + t.n / 2 * 9), W = 46, x = g.guiWidth() - W - 6, y = 70, cx = x + W / 2;
+        int high = Math.min(74, 24 + t.n / 2 * 9), W = 46, x = g.guiWidth() - W - 6, y = CrewClient.below() + 26, cx = x + W / 2;
         g.fill(x, y, x + W, y + high + 14, 0x90101617); g.fill(cx - 9, y + 5, cx + 9, y + high - 5, 0x50B8C4C0); g.fill(cx - 7, y + 3, cx + 7, y + 5, 0x50B8C4C0);
         for (int i = 0; i < t.n; i++) {
             var w = t.set.at[i]; int side = Math.abs(w.x()) < 0.2 ? 0 : w.x() < 0 ? -1 : 1, a = cx + side * 13 - 2, b = y + 6 + (int) ((high - 22) * (w.z() - z0) / Math.max(0.1, z1 - z0)), k = colour(t, i);
@@ -86,7 +86,7 @@ public final class GarageHud {
     private static void tracks(GuiGraphics g, Minecraft mc, com.monolith.f35b.entity.TankEntity k) {
         var p = com.monolith.f35b.entity.Tracks.of(k);
         if (p == null || p.fine()) return;
-        int W = 46, high = 56, x = g.guiWidth() - W - 6, y = 70, cx = x + W / 2; boolean off = p.off(0) || p.off(1), blink = mc.level.getGameTime() / 6 % 2 == 0;
+        int W = 46, high = 56, x = g.guiWidth() - W - 6, y = CrewClient.below() + 26, cx = x + W / 2; boolean off = p.off(0) || p.off(1), blink = mc.level.getGameTime() / 6 % 2 == 0;
         g.fill(x, y, x + W, y + high + 14, 0x90101617); g.fill(cx - 9, y + 9, cx + 9, y + high - 7, 0x50B8C4C0); g.fill(cx - 6, y + 20, cx + 6, y + 36, 0x70B8C4C0); g.fill(cx - 1, y + 3, cx + 1, y + 20, 0x70B8C4C0);
         for (int i = 0; i < 2; i++) {
             int a = cx + (i == 0 ? -17 : 11), c = p.off(i) ? RED : p.whole[i] < 0.5f ? AMBER : GREEN;
