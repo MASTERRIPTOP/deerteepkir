@@ -31,6 +31,9 @@ public final class Menu {
     /** On or off, the server behind the first button (empty: no such button), its name, the site. From config/monolith_menu.json. */
     public static boolean on = true;
     public static String server = "", serverName = "MONOLITH", site = "https://monolith-arsenal.com";
+    /** Where the players talk: links for two more buttons, nothing for none. And whether a machine turns in the first screen, or only pictures change. */
+    public static String discord = "", telegram = "";
+    public static boolean live = true;
     private static final String[] SCENES = {"hangar", "field", "strip"};
     private static final Identifier SHADE = pic("shade"), GLOW = MonolithF35B.id("textures/gui/optic/glow.png");
     private static final long START = System.nanoTime();
@@ -50,8 +53,11 @@ public final class Menu {
                 if (o.has("server_name")) serverName = o.get("server_name").getAsString();
                 if (o.has("site")) site = o.get("site").getAsString();
                 if (o.has("far_models")) detail(o.get("far_models").getAsInt());
+                if (o.has("discord")) discord = o.get("discord").getAsString().trim();
+                if (o.has("telegram")) telegram = o.get("telegram").getAsString().trim();
+                if (o.has("live_menu")) live = o.get("live_menu").getAsBoolean();
             } else {
-                JsonObject o = new JsonObject(); o.addProperty("menu", true); o.addProperty("server", ""); o.addProperty("server_name", serverName); o.addProperty("site", site);
+                JsonObject o = new JsonObject(); o.addProperty("menu", true); o.addProperty("server", ""); o.addProperty("server_name", serverName); o.addProperty("site", site); o.addProperty("discord", ""); o.addProperty("telegram", ""); o.addProperty("live_menu", true);
                 Files.createDirectories(f.getParent()); Files.writeString(f, new GsonBuilder().setPrettyPrinting().create().toJson(o));
             }
         } catch (Exception e) { System.err.println("[monolith_f35b] menu config: " + e); }
@@ -100,10 +106,21 @@ public final class Menu {
         end(g);
     }
     /** The hall of the arsenal; dim is how much of it is lost in the dark. */
-    static void hall(GuiGraphics g, float dim) {
+    static void hall(GuiGraphics g, float dim) { hall(g, dim, 0); }
+    /** The same with the turntable moved to the right by so many units. */
+    static void hall(GuiGraphics g, float dim, float dx) {
         g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0xFF050607);
-        begin(g); cover(g, pic("stand"), 1, 0, 0, 1); if (dim > 0) g.fill(0, 0, (int) wide(g) + 1, H, (int) (dim * 255) << 24 | 0x050607); end(g);
+        begin(g); cover(g, pic("stand"), 1, dx, 0, 1); if (dim > 0) g.fill(0, 0, (int) wide(g) + 1, H, (int) (dim * 255) << 24 | 0x050607); end(g);
     }
+    private static final Identifier ICONS = pic("icons");
+    /** One of the little signs of tools/gen_menu_icons.py, so many units large. */
+    static void icon(GuiGraphics g, int n, float x, float y, float size, int col) {
+        g.pose().pushMatrix(); g.pose().translate(x, y); g.pose().scale(size / 64f, size / 64f);
+        g.blit(RenderPipelines.GUI_TEXTURED, ICONS, 0, 0, n % 8 * 64f, n / 8 * 64f, 64, 64, 64, 64, 512, 128, col); g.pose().popMatrix();
+    }
+    static int detail() { return detail; }
+    /** For the tests. */
+    public static int farModels() { return detail; }
     /** Behind the ordinary screens of the game: the same picture, quieter. */
     public static void quiet(GuiGraphics g) { backdrop(g, 0.5f, 0.5f); g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0x66050607); }
     /** Darkness that comes from the left (or from the right). */

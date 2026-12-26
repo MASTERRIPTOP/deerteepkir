@@ -2087,4 +2087,17 @@
   "hud.monolith_f35b.rig_packed": "Парашют уложен",
   "hud.monolith_f35b.rig_empty": "Оба купола уже раскрыты: парашют надо уложить",
   "hud.monolith_f35b.air_full": "Баллон полон",
-  "hud.monolith_f35b.air_filled": "Баллон: %s%%" }
+  "hud.monolith_f35b.air_filled": "Баллон: %s%%",
+  "menu.monolith_f35b.continue": "Продолжить",
+  "menu.monolith_f35b.status.online": "онлайн %s из %s  ·  %s мс",
+  "menu.monolith_f35b.status.up": "на связи  ·  %s мс",
+  "menu.monolith_f35b.status.off": "сервер не отвечает",
+  "menu.monolith_f35b.status.wait": "проверяю сервер…",
+  "menu.monolith_f35b.site": "Сайт",
+  "menu.monolith_f35b.models": "Модели",
+  "menu.monolith_f35b.to_arsenal": "В арсенал",
+  "menu.monolith_f35b.new_title": "Новое в %s",
+  "menu.monolith_f35b.new_1": "Парашют с запасным, акваланг, налобный фонарь",
+  "menu.monolith_f35b.new_2": "Чипы, прокачка ПК, радар и диспетчерская",
+  "menu.monolith_f35b.new_3": "С-4, пульт и липкие гранаты «Бульдога»",
+  "menu.monolith_f35b.new_4": "Ранения, времена года, тренажёры" }
