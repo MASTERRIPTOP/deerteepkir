@@ -134,6 +134,14 @@ public final class Blame {
     /** A man under fire may not slip away. */
     static boolean hot(ServerPlayer p) { Hit h = LAST.get(p); return h != null && h.level == p.level() && p.level().getGameTime() - h.time < 600; }
 
+    /** Somebody leaves the server. His machine goes with him, as the game does it with a boat, but not out of a fight; and what is not his stays where it stands. */
+    public static void leaves(ServerPlayer p) {
+        if (!(p.getRootVehicle() instanceof Heavy h) || Arena.here(p.level())) return;
+        Entity e = h.self(); UUID owner = e.getAttached(com.monolith.f35b.suit.Livery.OWNER);
+        boolean his = e.getControllingPassenger() == p && (owner == null ? OsServer.keeps(p, e) : owner.equals(p.getUUID())), stands = e.getDeltaMovement().lengthSqr() < .02;
+        if (hot(p) || !his && stands) p.stopRiding();
+    }
+
     /** Sends the last seconds of the round to the one it was meant for. Points are sixteenths of a block from where it burst. */
     static void show(ServerPlayer p, Hit h) {
         List<Vec3> w = new ArrayList<>();

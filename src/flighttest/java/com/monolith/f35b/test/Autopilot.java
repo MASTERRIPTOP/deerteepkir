@@ -3869,6 +3869,16 @@ public class Autopilot implements ClientModInitializer {
             srv(l -> { com.monolith.f35b.life.Life.fell(first(l)); return 0; }); waitTicks(10); check(srv(l -> !first(l).isPassenger()) && body(b -> b.down), "the man at the wheel falls out");
             whole(); srv(l -> { Mate.leave(doc); return 0; }); waitTicks(5);
         });
+        each("evac leaving", () -> {
+            // whoever leaves the server takes along his own machine and nobody else's, and none out of a fight
+            java.util.function.Function<Integer, String> tale = how -> {
+                int c = car("vega", CX, 0); waitTicks(40);
+                var q = srv(l -> { var m = Mate.join(l, "Guest" + how, CX + 3, -60, 0, 90); if (how != 1) l.getEntity(c).setAttached(com.monolith.f35b.suit.Livery.OWNER, m.getUUID()); else l.getEntity(c).setAttached(com.monolith.f35b.suit.Livery.OWNER, first(l).getUUID()); m.startRiding(l.getEntity(c), true, true); return m; }); waitTicks(10);
+                if (how == 2) srv(l -> { com.monolith.f35b.war.Blame.plant(l.getEntity(c), first(l), first(l).getEyePosition(), l.getEntity(c).position(), l.getEntity(c), ""); return 0; });
+                srv(l -> { Mate.leave(q); return 0; }); waitTicks(10); boolean there = srv(l -> l.getEntity(c) != null); gone(c); waitTicks(5); return there ? "stays" : "gone";
+            };
+            String a = tale.apply(0), b = tale.apply(1), d = tale.apply(2); check(a.equals("gone"), "his own car goes with him: " + a); check(b.equals("stays"), "another man's stays: " + b); check(d.equals("stays"), "and his own too when it is under fire: " + d);
+        });
     }
 
     private int c4Count() { return srv(l -> com.monolith.f35b.entity.Charges.of(first(l).getUUID()).size()); }

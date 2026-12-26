@@ -23,7 +23,8 @@
     "GrowMixin",
     "ClipMixin",
     "GlassMixin",
-    "KeyMixin"
+    "KeyMixin",
+    "LeaveMixin"
   ],
   "client": [
     "CameraMixin",
