@@ -1,7 +1,7 @@
 name: build
 on: [push, workflow_dispatch]
 permissions: { contents: write }
-env: { MSG: "${{ github.event.head_commit.message }}", SHELF: "${{ github.ref_name == 'ultra' && 'dev-ultra' || 'dev-joint' }}", CARGO: "${{ github.ref_name == 'ultra' && 'cargo-ultra' || 'cargo-joint' }}" }
+env: { MSG: "${{ github.event.head_commit.message }}", SHELF: "${{ github.ref_name == 'ultra' && 'dev-ultra' || github.ref_name == 'line' && 'dev-line' || 'dev-joint' }}", CARGO: "${{ github.ref_name == 'ultra' && 'cargo-ultra' || 'cargo-joint' }}" }
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -19,7 +19,7 @@ jobs:
           python3 - <<'P' >> $GITHUB_OUTPUT
           import os, json
           full = ["tank,heli,truck", "ifv,raskol,rig", "drone", "uav", "garrison", "mi24", "td,cent", "pvo", "verdict", "jets", "f35", "phys", "civil,reb", "lun,pickup", "convoy", "fleet", "arty", "crew", "bjets1", "bjets2", "bheavy", "bheli", "bland", "bnavy"]
-          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu", "os", "doors", "gun", "strike", "front", "server", "voice", "exo", "style", "net", "join", "guard", "duel", "nomob", "tanks1", "tanks2", "ifv1", "ifv2", "guns", "rigs", "cars1", "cars2", "cars3", "works", "helis1", "helis2", "wings1", "wings2", "wings3", "wings4", "wings5", "fleetsea", "decks", "parade1", "parade2", "parade3", "crowd", "glass", "bikes", "wheels"]
+          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu", "os", "doors", "gun", "strike", "front", "server", "voice", "exo", "style", "net", "join", "guard", "duel", "nomob", "tanks1", "line", "tanks2", "ifv1", "ifv2", "guns", "rigs", "cars1", "cars2", "cars3", "works", "helis1", "helis2", "wings1", "wings2", "wings3", "wings4", "wings5", "fleetsea", "decks", "parade1", "parade2", "parade3", "crowd", "glass", "bikes", "wheels"]
           msg = os.environ["MSG"]
           tags = [t for g in full + extra for t in g.split(",") if "[%s]" % t in msg]
           if "[bonus]" in msg: tags += [g for g in full if g[0] == "b"]
@@ -31,14 +31,23 @@ jobs:
         env: { GH_TOKEN: "${{ github.token }}" }
         run: bash .github/door.sh build
       - name: Build
-        run: for i in 1 2 3; do gradle build --stacktrace && exit 0; sleep 25; done; exit 1
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          ok=""; for i in 1 2 3; do gradle build --stacktrace > build.log 2>&1 && ok=1 && break; grep -q "error:\|Compilation failed\|FAILED" build.log && break; sleep 25; done
+          tail -40 build.log
+          if [ "$SHELF" = dev-line ]; then                                                          # the line branch reads its own log, sealed like the rest
+            gh release view $SHELF >/dev/null 2>&1 || gh release create $SHELF --prerelease --target "$GITHUB_SHA" --title $SHELF --notes "Sealed test files."
+            (echo "sha $GITHUB_SHA ok=$ok"; grep -n "error:\|warning:\|FAILED\|What went wrong" -A6 build.log | head -600; echo ====; tail -150 build.log) > log.txt
+            openssl cms -encrypt -binary -stream -aes256 -outform DER -in log.txt -out log.bin .github/line.pem && gh release upload $SHELF log.bin --clobber
+          fi
+          [ -n "$ok" ]
       # sealed: only the holder of the private key can open it
       - name: Keep the sealed jar
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
           gh release view $SHELF >/dev/null 2>&1 || gh release create $SHELF --prerelease --target "$GITHUB_SHA" --title $SHELF --notes "Sealed test files."
           J=jar; case "$MSG" in *"[join]"*) J=jar-all;; esac                                              # with the other mods inside it is another file
-          openssl cms -encrypt -binary -stream -aes256 -outform DER -in $(ls build/libs/*.jar | grep -v sources | head -1) -out $J.bin .github/build.pem .github/factory.pem && gh release upload $SHELF $J.bin --clobber
+          openssl cms -encrypt -binary -stream -aes256 -outform DER -in $(ls build/libs/*.jar | grep -v sources | head -1) -out $J.bin .github/build.pem .github/factory.pem .github/line.pem && gh release upload $SHELF $J.bin --clobber
   # names and signatures of the game that the local checks need; sealed like everything else
   peek:
     if: contains(github.event.head_commit.message, '[peek]')
@@ -55,7 +64,7 @@ jobs:
         run: |
           gradle genSourcesWithVineflower --stacktrace > peek.log 2>&1 || tail -30 peek.log
           python3 .github/peek.py
-          openssl cms -encrypt -binary -stream -aes256 -outform DER -in peek.zip -out peek.bin .github/build.pem .github/factory.pem && for i in 1 2 3 4 5 6 7 8 9 10; do gh release upload $SHELF peek.bin --clobber && exit 0; sleep 30; done; exit 1
+          openssl cms -encrypt -binary -stream -aes256 -outform DER -in peek.zip -out peek.bin .github/build.pem .github/factory.pem .github/line.pem && for i in 1 2 3 4 5 6 7 8 9 10; do gh release upload $SHELF peek.bin --clobber && exit 0; sleep 30; done; exit 1
   # the modpack: newest builds of everything, checked against each other, then the game is started with all of it and shaders on
   pack:
     needs: build
@@ -79,8 +88,8 @@ jobs:
           mkdir -p testrun ev; V=$(grep mod_version gradle.properties | cut -d= -f2)
           python3 .github/pack.py $(ls build/libs/*.jar | grep -v sources | head -1) testrun $V 2>&1 | tee ev/pack.log
           A=""; case "$MSG" in *"[join]"*) A=-all;; esac
-          for f in ULTRA LITE; do openssl cms -encrypt -binary -stream -aes256 -outform DER -in MONOLITH-$f-$V.mrpack -out pack-$f$A.bin .github/build.pem .github/factory.pem && gh release upload $SHELF pack-$f$A.bin --clobber; done
-          for f in ULTRA LITE; do if [ -f MONOLITH-$f-$V.zip ]; then openssl cms -encrypt -binary -stream -aes256 -outform DER -in MONOLITH-$f-$V.zip -out zip-$f.bin .github/build.pem .github/factory.pem && gh release upload $SHELF zip-$f.bin --clobber; fi; done      # [zip]: the same packs ready to unpack
+          for f in ULTRA LITE; do openssl cms -encrypt -binary -stream -aes256 -outform DER -in MONOLITH-$f-$V.mrpack -out pack-$f$A.bin .github/build.pem .github/factory.pem .github/line.pem && gh release upload $SHELF pack-$f$A.bin --clobber; done
+          for f in ULTRA LITE; do if [ -f MONOLITH-$f-$V.zip ]; then openssl cms -encrypt -binary -stream -aes256 -outform DER -in MONOLITH-$f-$V.zip -out zip-$f.bin .github/build.pem .github/factory.pem .github/line.pem && gh release upload $SHELF zip-$f.bin --clobber; fi; done      # [zip]: the same packs ready to unpack
       - name: Play it
         run: |
           sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 >/dev/null
@@ -93,7 +102,7 @@ jobs:
         run: |
           cp game.log ev/ || true; find build/flighttest \( -path '*screenshots*' -name '*.png' -o -name latest.log -o -name 'crash-*.txt' \) -exec cp {} ev/ \; 2>/dev/null || true
           A=""; case "$MSG" in *"[join]"*) A=-j;; esac; case "$MSG" in *"[zip]"*) A=${A}z;; esac; case "$MSG" in *"[lite]"*) A=${A}l;; esac
-          (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-pack$A.bin .github/build.pem .github/factory.pem && gh release upload $SHELF ev-pack$A.bin --clobber
+          (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-pack$A.bin .github/build.pem .github/factory.pem .github/line.pem && gh release upload $SHELF ev-pack$A.bin --clobber
   fly:
     needs: build
     if: needs.build.outputs.groups != '[]'
@@ -141,4 +150,4 @@ jobs:
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
         run: |
-          (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-$N.bin .github/build.pem .github/factory.pem && gh release upload $SHELF ev-$N.bin --clobber
+          (cd ev && zip -qr ../ev.zip .); openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.zip -out ev-$N.bin .github/build.pem .github/factory.pem .github/line.pem && gh release upload $SHELF ev-$N.bin --clobber

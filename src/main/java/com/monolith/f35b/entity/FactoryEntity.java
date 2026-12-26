@@ -44,15 +44,19 @@ public class FactoryEntity extends Entity {
     public static final double REACH = 5;
     public static Consumer<FactoryEntity> clientOpen;
 
-    private static final EntityDataAccessor<String> WORK = SynchedEntityData.defineId(FactoryEntity.class, EntityDataSerializers.STRING);
-    private static final EntityDataAccessor<Integer> LEFT = SynchedEntityData.defineId(FactoryEntity.class, EntityDataSerializers.INT);
-    private static final EntityDataAccessor<Integer> TOTAL = SynchedEntityData.defineId(FactoryEntity.class, EntityDataSerializers.INT);
+    static final EntityDataAccessor<String> WORK = SynchedEntityData.defineId(FactoryEntity.class, EntityDataSerializers.STRING);
+    static final EntityDataAccessor<Integer> LEFT = SynchedEntityData.defineId(FactoryEntity.class, EntityDataSerializers.INT);
+    static final EntityDataAccessor<Integer> TOTAL = SynchedEntityData.defineId(FactoryEntity.class, EntityDataSerializers.INT);
+    /** The server's word on whether this shop still builds the machines that drive; they belong to the assembly line. */
+    static final EntityDataAccessor<Boolean> DRIVES = SynchedEntityData.defineId(FactoryEntity.class, EntityDataSerializers.BOOLEAN);
 
     /** An order: what, how many, for whom, and what was paid for it. */
-    private static final class Job { String id = ""; int times = 1, left, total; UUID owner; final Map<Item, Integer> paid = new LinkedHashMap<>();
+    static final class Job { String id = ""; int times = 1, left, total; UUID owner; final Map<Item, Integer> paid = new LinkedHashMap<>();
+        /** What the assembly line still waits for before it can weld on. */
+        final Map<Item, Integer> owed = new LinkedHashMap<>();
         /** Somebody else's order is his own business. */
         boolean may(Player p) { return owner == null || owner.equals(p.getUUID()) || p.hasInfiniteMaterials(); } }
-    private final List<Job> jobs = new ArrayList<>();
+    final List<Job> jobs = new ArrayList<>();
     private float wear;
 
     // what the client shows
@@ -76,6 +80,17 @@ public class FactoryEntity extends Entity {
     /** From the frame of the model (the operator stands at +z) into the world. */
     public Vec3 out(double x, double y, double z) { double a = -Math.toRadians(getYRot()), c = Math.cos(a), s = Math.sin(a); return new Vec3(getX() + x * c + z * s, getY() + y, getZ() - x * s + z * c); }
 
+    /** What is built here. The machines that drive are the assembly line's, unless the server says that the shop may go on building them. */
+    public boolean makes(Workshop.Recipe r) { return !LineEntity.GROUND.contains(r.tab()) || (level().isClientSide() ? entityData.get(DRIVES) : LineEntity.shopGround); }
+    /** Whether an order is taken before the material is there. */
+    public boolean credit() { return false; }
+    /** How long one of them takes, in ticks. */
+    public int ticks(Workshop.Recipe r, boolean free) { return free ? 60 : Math.max(20, r.seconds() * 20); }
+    /** Whether the arms are at it right now. */
+    boolean toils() { return true; }
+    /** What goes back into the pocket when it is taken down. */
+    Item kit() { return MonolithF35B.FACTORY_ITEM; }
+
     // -------------------------------------------------------------- the customer
     @Override
     public InteractionResult interact(Player p, InteractionHand hand) {
@@ -85,21 +100,21 @@ public class FactoryEntity extends Entity {
     }
 
     /** Taken down: the shop and everything that was paid for go back to the player. */
-    private void pack(ServerLevel sl, Player p) {
+    void pack(ServerLevel sl, Player p) {
         for (Job j : jobs) if (!j.may(p)) { p.displayClientMessage(Component.translatable("gui.monolith_f35b.factory.taken"), true); return; }
         for (Job j : jobs) refund(sl, p, j.paid);
         jobs.clear();
         discard();
-        if (!p.hasInfiniteMaterials()) hand(sl, p, new ItemStack(MonolithF35B.FACTORY_ITEM));
+        if (!p.hasInfiniteMaterials()) hand(sl, p, new ItemStack(kit()));
         sl.playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.5f, 0.8f);
     }
 
-    private void refund(ServerLevel sl, Player p, Map<Item, Integer> what) {
+    void refund(ServerLevel sl, Player p, Map<Item, Integer> what) {
         what.forEach((item, n) -> { for (int k = n; k > 0; ) { int m = Math.min(k, new ItemStack(item).getMaxStackSize()); hand(sl, p, new ItemStack(item, m)); k -= m; } });
     }
 
     /** Into the pockets, or on the conveyor if there is nobody near or no room. What lies there does not vanish. */
-    private void hand(ServerLevel sl, Player p, ItemStack s) {
+    void hand(ServerLevel sl, Player p, ItemStack s) {
         if (p != null && p.isAlive() && p.level() == sl && p.distanceToSqr(this) < 24 * 24 && p.getInventory().add(s) && s.isEmpty()) return;
         if (s.isEmpty()) return;
         Vec3 v = out(-1.35, 0.6, 2.1);
@@ -110,9 +125,9 @@ public class FactoryEntity extends Entity {
     }
 
     /** The pockets first, then the chests, barrels and hoppers within reach. A chest that nobody has opened yet keeps its secret. */
-    private List<Container> stores(ServerPlayer p) {
+    List<Container> stores(ServerPlayer p) {
         List<Container> l = new ArrayList<>();
-        l.add(p.getInventory());
+        if (p != null) l.add(p.getInventory());
         AABB b = getBoundingBox().inflate(REACH);
         for (int x = (int) Math.floor(b.minX) >> 4; x <= (int) Math.floor(b.maxX) >> 4; x++) for (int z = (int) Math.floor(b.minZ) >> 4; z <= (int) Math.floor(b.maxZ) >> 4; z++) {
             if (!level().hasChunk(x, z)) continue;
@@ -133,9 +148,9 @@ public class FactoryEntity extends Entity {
         f.picture(p, from);
     }
 
-    private void order(ServerPlayer p, String id, int times, List<Container> from) {
+    void order(ServerPlayer p, String id, int times, List<Container> from) {
         Workshop.Recipe r = Workshop.ALL.get(id);
-        if (r == null || jobs.size() >= QUEUE) return;
+        if (r == null || !makes(r) || jobs.size() >= QUEUE) return;
         Job j = new Job();
         boolean free = p.hasInfiniteMaterials();
         if (!free) {
@@ -146,13 +161,13 @@ public class FactoryEntity extends Entity {
             j.paid.putAll(plan.paid());
         }
         j.id = id; j.times = times; j.owner = p.getUUID();
-        j.total = j.left = free ? 60 : Math.max(20, r.seconds() * 20 * times);
+        j.total = j.left = ticks(r, free) * (free ? 1 : times);
         jobs.add(j);
         show();
         level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.6f, 0.7f);
     }
 
-    private void picture(ServerPlayer p, List<Container> from) {
+    void picture(ServerPlayer p, List<Container> from) {
         Map<Item, Integer> have = Workshop.count(from);
         int[] ids = new int[have.size()], n = new int[ids.length];
         int i = 0;
@@ -163,7 +178,7 @@ public class FactoryEntity extends Entity {
     }
 
     // --------------------------------------------------------------------- work
-    private void show() {
+    void show() {
         Job j = jobs.isEmpty() ? null : jobs.get(0);
         entityData.set(WORK, j == null ? "" : j.id);
         entityData.set(TOTAL, j == null ? 0 : j.total);
@@ -176,7 +191,8 @@ public class FactoryEntity extends Entity {
         if (level() instanceof ServerLevel sl) work(sl); else look();
     }
 
-    private void work(ServerLevel sl) {
+    void work(ServerLevel sl) {
+        if (tickCount % 100 == 1) entityData.set(DRIVES, LineEntity.shopGround);
         if (jobs.isEmpty()) return;
         Job j = jobs.get(0);
         if (--j.left > 0) { if (j.left % Math.max(1, Math.min(10, j.total / 60)) == 0) entityData.set(LEFT, j.left); return; }
@@ -192,7 +208,7 @@ public class FactoryEntity extends Entity {
     }
 
     /** Client: how far the work has gone, where the arms are, the sparks and the noise. */
-    private void look() {
+    void look() {
         prevDone = done; prevBusy = busy; prevClock = clock;
         String now = entityData.get(WORK);
         int total = entityData.get(TOTAL), left = entityData.get(LEFT);
@@ -204,10 +220,14 @@ public class FactoryEntity extends Entity {
             done = Math.min(1, Math.max(done + 1f / total * (real > done + 0.02f ? 3 : real < done - 0.02f ? 0 : 1), done));
             if (real > done + 0.25f) done = prevDone = real;                                   // came into sight in the middle of the work
         } else if (busy < 0.02f) { shown = ""; done = prevDone = 0; }
-        busy += ((on ? 1 : 0) - busy) * 0.12f;
+        busy += ((on && toils() ? 1 : 0) - busy) * 0.12f;
         clock += 0.05f * (0.15f + 0.85f * busy);
         if (!on || busy < 0.5f) { since = 0; return; }
         if (since++ % 38 == 0) level().playLocalSound(getX(), getY() + 1, getZ(), MonolithF35B.SND_FACTORY, SoundSource.BLOCKS, 0.7f, 0.94f + random.nextFloat() * 0.12f, false);
+        sparks();
+    }
+    /** Where the torches burn. */
+    void sparks() {
         for (int d = 0; d < 2; d++) {
             if ((int) (clock * 1.3f + d * 1.7f) % 3 == 0) continue;                             // moves over, the torch is off
             float[] t = tip(d, clock, top());
@@ -244,7 +264,7 @@ public class FactoryEntity extends Entity {
     }
 
     // ---------------------------------------------------------------------- save
-    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(WORK, ""); b.define(LEFT, 0); b.define(TOTAL, 0); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(WORK, ""); b.define(LEFT, 0); b.define(TOTAL, 0); b.define(DRIVES, false); }
 
     @Override
     protected void addAdditionalSaveData(ValueOutput o) {
