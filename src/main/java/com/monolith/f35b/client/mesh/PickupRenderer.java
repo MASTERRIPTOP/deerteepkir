@@ -181,6 +181,12 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             out.submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> { p.emit(po, buf, lit, red, c, c, 1f); if (hot) p.emit(po, buf, lit, 1f, 1f, 1f, 1f); }); if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, lit);
             ps.popPose();
         }
+        if (v[LIGHTS] > 0.5f || v[BRAKE] > 0.5f) {
+            Vector3f eye = new Quaternionf(s.q).conjugate().transform(new Vector3f((float) (cam.pos.x - s.x), (float) (cam.pos.y - s.y), (float) (cam.pos.z - s.z))).add(0, (float) k.cg, 0);
+            if (s.lean != 0) eye.rotateZ(-s.lean);
+            if (v[LIGHTS] > 0.5f) Glare.draw(mesh.get("headlight"), ps, out, eye, -1, s.dark & 3, 1f, 0.96f, 0.84f, 0.9f);
+            Glare.draw(mesh.get("taillight"), ps, out, eye, 1, s.dark >> 2 & 3, 1f, 0.16f, 0.10f, v[BRAKE] > 0.5f ? 0.85f : 0.45f);
+        }
         ObjMesh.Part wheel = mesh.get("wheel"), cap = mesh.get("cap");
         if (k.tracked) {
             if (gear == null) gear = new TrackGear(mesh, k);
