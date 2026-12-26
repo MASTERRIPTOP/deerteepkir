@@ -44,6 +44,14 @@ public final class Chute {
     private Chute() { }
 
     static void forget(UUID id) { FALLS.remove(id); }
+    private static final net.minecraft.resources.Identifier FAR = com.monolith.f35b.MonolithF35B.id("kit_canopy_view");
+    /** Seen from behind, the eye stands nine blocks back instead of four while something is open over him. */
+    static void far(ServerPlayer p, boolean on) {
+        var a = p.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.CAMERA_DISTANCE);
+        if (a == null || (a.getModifier(FAR) != null) == on) return;
+        a.removeModifier(FAR);
+        if (on) a.addTransientModifier(new net.minecraft.world.entity.ai.attributes.AttributeModifier(FAR, 5, net.minecraft.world.entity.ai.attributes.AttributeModifier.Operation.ADD_VALUE));
+    }
     /** For the tests: what is over him and how fast he was last seen coming down. */
     public static int canopy(Player p) { Fall f = FALLS.get(p.getUUID()); return f == null ? NONE : f.canopy; }
     public static double sink(Player p) { Fall f = FALLS.get(p.getUUID()); return f == null ? 0 : f.sink; }
@@ -84,6 +92,7 @@ public final class Chute {
             f.canopy = RESERVE; f.age = 0; f.seat = true; f.sink = -f.vy;
             flap(p, l, 0.8f);
         }
+        far(p, f.canopy != NONE);
         int bits = f.canopy | f.brake << 8;
         if (!rig.isEmpty()) bits |= Kit.RIG;
         if (f.seat) bits |= Kit.SEAT;

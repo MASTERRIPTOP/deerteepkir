@@ -3854,7 +3854,7 @@ public class Autopilot implements ClientModInitializer {
     }
 
     // ------------------------------------------------------------------ parachute, aqualung, headlamp
-    private void kitStart(int x) { clean(x); calm(); cmd("gamemode survival @a"); cmd("clear @a"); cmd("effect clear @a"); run(m -> { m.player.getAbilities().flying = false; m.player.getInventory().setSelectedSlot(0); m.options.setCameraType(CameraType.FIRST_PERSON); }); srv(l -> { com.monolith.f35b.kit.Chute.malfunction = 0; return 0; }); waitTicks(10); }
+    private void kitStart(int x) { clean(x); calm(); cmd("gamemode survival @a"); cmd("clear @a"); cmd("effect clear @a"); run(m -> { m.player.getAbilities().flying = false; m.player.getInventory().setSelectedSlot(0); m.options.setCameraType(CameraType.FIRST_PERSON); }); srv(l -> { com.monolith.f35b.kit.Chute.malfunction = 0; return 0; }); waitTicks(10); whole(); }
     private int kitNow() { return srv(l -> com.monolith.f35b.kit.Kit.state(first(l))); }
     private int canopy() { return srv(l -> com.monolith.f35b.kit.Chute.canopy(first(l))); }
     /** What the first thing of this kind in his pockets remembers, -1 for none. */
@@ -3867,7 +3867,7 @@ public class Autopilot implements ClientModInitializer {
     /** Drops him from the sky over this place and waits until he lies on the air. */
     private boolean kitJump(int x, int y) { cmd("tp @a " + x + ".5 " + y + " 0.5 180 0"); waitTicks(5); face(180, 0); return wait(5, m -> (com.monolith.f35b.kit.Kit.state(m.player) & com.monolith.f35b.kit.Kit.FALL) != 0); }
     /** Brings him down to a dozen blocks over the ground and waits for his feet. */
-    private boolean kitLand() { cmd("execute as @a at @s run tp @s ~ -48 ~"); waitTicks(4); for (int i = 0; i < 160 && canopy() != 0; i++) waitTicks(2); waitTicks(6); return canopy() == 0 && srv(l -> first(l).onGround()); }
+    private boolean kitLand() { srv(l -> { var p = first(l); p.connection.teleport(p.getX(), -48, p.getZ(), p.getYRot(), p.getXRot()); return 0; }); waitTicks(4); /* not by command: that one puts his feet on the ground at once */ for (int i = 0; i < 160 && canopy() != 0; i++) waitTicks(2); waitTicks(6); return canopy() == 0 && srv(l -> first(l).onGround()); }
 
     private void kit() {
         say("=== kit === " + (System.currentTimeMillis() - began) / 1000 + " s");
@@ -3891,14 +3891,15 @@ public class Autopilot implements ClientModInitializer {
             r = drift(16);
             check(r[0] > 0.15 && r[0] < 0.27 && r[1] > 0.34 && r[1] < 0.54, "three seconds later it flies: " + two(r));
             check(srv(l -> first(l).fallDistance < 1.5), "and the fall is forgotten: " + srv(l -> first(l).fallDistance));
-            shot("kit_03_canopy");
+            shot("kit_03_canopy"); run(m -> m.player.setXRot(-30)); waitTicks(6); shot("kit_03b_canopy_up"); run(m -> m.options.setCameraType(CameraType.THIRD_PERSON_FRONT)); waitTicks(6); shot("kit_03c_canopy_front"); run(m -> m.options.setCameraType(CameraType.THIRD_PERSON_BACK)); waitTicks(3);
+            check(srv(l -> first(l).getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.CAMERA_DISTANCE)) > 8, "the eye stands further back while the canopy is open");
             face(90, 0); waitTicks(60); r = drift(16);
             check(r[2] < -0.3 && Math.abs(r[3]) < 0.15, "it turns to where he looks: " + r[2] + " " + r[3]);
             hold(o -> o.keyDown); waitTicks(40); r = drift(14);
             check(r[0] < 0.17 && r[1] < 0.31 && (kitNow() & com.monolith.f35b.kit.Kit.BRAKE) >> 8 == 1, "the back key brakes: " + two(r) + ", " + (kitNow() >> 8 & 3)); shot("kit_04_brakes"); release(o -> o.keyDown);
             hold(o -> o.keyJump); waitTicks(18); r = drift(10);
             check(r[0] < 0.10 && (kitNow() & com.monolith.f35b.kit.Kit.BRAKE) >> 8 == 2, "the jump key held is the flare: " + two(r)); release(o -> o.keyJump);
-            check(kitLand(), "he comes down on his feet"); waitTicks(10);
+            check(kitLand() && canopy() == 0, "he comes down on his feet"); waitTicks(10);
             check(health() >= hp && kitData("parachute") == 1, "unhurt, with a main that has to be packed: " + health() + " " + kitData("parachute"));
             check(get(m -> m.options.getCameraType() == CameraType.FIRST_PERSON), "and the eye is his own again");
             hold(o -> o.keyUse); waitTicks(96); release(o -> o.keyUse); waitTicks(6);
@@ -3930,7 +3931,7 @@ public class Autopilot implements ClientModInitializer {
             cmd("tp @a " + X + ".5 150 0.5 180 0");
             boolean came = false; for (int i = 0; i < 100 && !came; i++) { waitTicks(2); came = canopy() == RESERVE; }
             check(came && (kitNow() & com.monolith.f35b.kit.Kit.SEAT) != 0, "a pilot's helmet has the seat pack of his aircraft: it opens by itself: " + kitNow());
-            waitTicks(30); shot("kit_07_seat");
+            waitTicks(30); shot("kit_07_seat"); run(m -> { m.player.setXRot(-25); }); waitTicks(8); shot("kit_08_seat_up");
             check(kitLand() && health() >= hp, "and he walks away");
             wear(null, null);
         });
