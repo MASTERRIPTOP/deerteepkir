@@ -388,7 +388,7 @@ public class Autopilot implements ClientModInitializer {
             calm(); cmd("gamemode creative @a"); cmd("tp @a " + X + " -50 20 180 10"); waitTicks(100); sweep();
             for (int i = 0; i < 60; i++) { put(ids[i % ids.length], X + 0.5 + (i % 10 - 4.5) * 13, -58.4, -45 - i / 10 * 14, NORTH, V3.ZERO); if (i % 10 == 9) waitTicks(6); }
             at(X + 0.5, -46, 6, X + 0.5, -58, -62); waitTicks(160);
-            say(String.format(Locale.ROOT, "crowd of sixty: a tick of the server takes %.2f ms", srv(l -> l.getServer().getAverageTickTimeNanos() / 1e6)));
+            double ms = srv(l -> l.getServer().getAverageTickTimeNanos() / 1e6); say(String.format(Locale.ROOT, "crowd of sixty: a tick of the server takes %.2f ms", ms));
             double[] f = new double[2];
             for (int pass = 0; pass < 4; pass++) { int p = pass; run(m -> com.monolith.f35b.client.mesh.ObjMesh.whole = p % 2 == 1); sleep(3000); long t = System.nanoTime(); int n = get(Autopilot::frames); sleep(6000); int k = get(Autopilot::frames); f[p % 2] += (k - n) / ((System.nanoTime() - t) / 1e9) / 2; if (p < 2) shot("crowd_" + (p == 0 ? "light" : "whole")); }
             run(m -> com.monolith.f35b.client.mesh.ObjMesh.whole = false);
