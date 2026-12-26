@@ -2181,5 +2181,20 @@
   "hud.monolith_f35b.charge_taken": "Заряд снят",
   "hud.monolith_f35b.charge_cut": "Твой заряд сняли",
   "hud.monolith_f35b.charge_old": "Больше %s зарядов не удержать: самый старый отвалился",
-  "hud.monolith_f35b.det_asleep": "Заряды слишком далеко: до них сейчас не достать"
+  "hud.monolith_f35b.det_asleep": "Заряды слишком далеко: до них сейчас не достать",
+  "hud.monolith_f35b.hull_load": "[%s] положить раненого в машину",
+  "hud.monolith_f35b.hull_load_care": "[%s] передать раненого в скорую",
+  "hud.monolith_f35b.hull_load_none": "Здесь некуда положить раненого",
+  "hud.monolith_f35b.hull_unload": "[%s] вынести раненого",
+  "hud.monolith_f35b.hull_wounded": "Внутри раненый. Вынести: присядь [%s] и [%s] пустой рукой",
+  "life.monolith_f35b.no_bed": "Здесь некуда положить раненого",
+  "life.monolith_f35b.loaded": "%s в машине. Вези: в пути время у него идёт вдвое медленнее",
+  "life.monolith_f35b.loaded_care": "%s в скорой: его перевяжут и поднимут прямо на ходу",
+  "life.monolith_f35b.aboard": "Тебя везут",
+  "life.monolith_f35b.aboard_care": "Ты в скорой",
+  "life.monolith_f35b.care_dress": "Скорая: перевязка",
+  "life.monolith_f35b.care_splint": "Скорая: шина на перелом",
+  "life.monolith_f35b.care_drip": "Скорая: капельница",
+  "life.monolith_f35b.care_up": "Скорая: ты снова на ногах",
+  "life.monolith_f35b.saved": "%s спасён. Премия врачу: %s"
 }

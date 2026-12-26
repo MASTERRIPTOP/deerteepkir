@@ -5,6 +5,7 @@ import com.monolith.f35b.client.os.Os;
 import com.monolith.f35b.life.Almanac;
 import com.monolith.f35b.life.Body;
 import com.monolith.f35b.life.DragEntity;
+import com.monolith.f35b.life.Evac;
 import com.monolith.f35b.life.Farm;
 import com.monolith.f35b.life.Life;
 import com.monolith.f35b.life.Year;
@@ -50,14 +51,14 @@ public final class LifeClient {
         HudElementRegistry.addLast(MonolithF35B.id("life_hud"), LifeClient::hud);
         EntityRendererRegistry.register(DragEntity.TYPE, NoopRenderer::new);
         Farm.BLOCKS.values().forEach(b -> BlockRenderLayerMap.putBlock(b, ChunkSectionLayer.CUTOUT));
-        ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(() -> { Life.mine = null; Life.downHere.clear(); me = new Body(); REDRAW.clear(); step = -99; if (mc.getSingleplayerServer() == null) { Year.on = false; Year.frost = false; } }));
+        ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(() -> { Life.mine = null; Evac.pulling = false; Life.downHere.clear(); me = new Body(); REDRAW.clear(); step = -99; if (mc.getSingleplayerServer() == null) { Year.on = false; Year.frost = false; } }));
     }
 
     // ------------------------------------------------------------------ what the server says
     public static void life(CompoundTag t) {
         Body b = Life.read(t); long h = hash(b);
         if (h != seen) { seen = h; changed = System.currentTimeMillis(); }
-        me = b; got = System.currentTimeMillis(); air = t.getIntOr("air", 18); feels = t.getIntOr("feels", 18); total = Math.max(1, t.getIntOr("total", 120)); rules = t.getIntOr("rules", 31); dragging = t.getBooleanOr("drag", false);
+        me = b; got = System.currentTimeMillis(); air = t.getIntOr("air", 18); feels = t.getIntOr("feels", 18); total = Math.max(1, t.getIntOr("total", 120)); rules = t.getIntOr("rules", 31); dragging = Evac.pulling = t.getBooleanOr("drag", false);
         Life.mine = t.getBooleanOr("on", true) ? b : null;
     }
     private static long hash(Body b) { long h = Math.round(b.blood) + (b.down ? 1000 : 0); for (int z = 0; z < Body.ZONES; z++) h = h * 31 + b.bleed[z] + (b.broken[z] ? 4 : 0) + (b.splint[z] ? 8 : 0) + (b.strap[z] ? 16 : 0); return h; }
@@ -137,7 +138,8 @@ public final class LifeClient {
             int bw = 160, bx = w / 2 - bw / 2, by = h / 2 - 28; float left = Mth.clamp(b.downLeft / total, 0, 1);
             g.fill(bx - 1, by - 1, bx + bw + 1, by + 7, 0xC0000000); g.fill(bx, by, bx + (int) (bw * left), by + 6, b.worst() >= Body.MEDIUM ? RED : ORANGE);
             g.drawCenteredString(font, (b.worst() > Body.DRY ? L("Истекаешь кровью: ", "Bleeding out: ") : L("Осталось: ", "Left: ")) + (int) Math.max(0, b.downLeft) + L(" с", " s"), w / 2, by + 11, INK);
-            g.drawCenteredString(font, L("Тебя могут поднять: аптечкой, адреналином или просто рукой", "Others can get you up: a kit, adrenaline or a bare hand"), w / 2, by + 27, DIM);
+            boolean car = mc.player.getVehicle() instanceof com.monolith.f35b.entity.MonolithVehicle, care = car && Evac.ambulance(mc.player.getVehicle());
+            g.drawCenteredString(font, care ? L("Ты в скорой: тебя перевязывают, сейчас встанешь", "You are in an ambulance: they are dressing you, soon you will be up") : car ? L("Тебя везут: время идёт вдвое медленнее", "You are being driven: your time runs half as fast") : L("Тебя могут поднять: аптечкой, адреналином или просто рукой", "Others can get you up: a kit, adrenaline or a bare hand"), w / 2, by + 27, care ? 0xFF7CE0A0 : DIM);
             g.drawCenteredString(font, L("Бинт, жгут и шприцы работают и лёжа", "A bandage, a strap and syringes work lying down too"), w / 2, by + 38, DIM);
             String key = mc.options.keyJump.getTranslatedKeyMessage().getString();
             g.drawCenteredString(font, L("Удерживай [" + key + "], чтобы сдаться", "Hold [" + key + "] to give up"), w / 2, by + 56, giveUp > 0 ? 0xFFFFE9B0 : DIM);

@@ -45,7 +45,7 @@ public final class Conf {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     /** Known: what of the usual list this file has been offered already; what the owner has struck out does not come back, what is new in the mod is added. */
     static final class Goods { List<Good> goods; List<String> known; } static final class Kits { List<Kit> kits; List<String> known; }
-    private static final List<String> FIRST_KITS = List.of("recruit", "sapper", "driver", "builder", "oilman", "gunner", "tanker", "medic", "lynx", "officer", "gift"), NEW_GOODS = List.of("rubber", "tyre_road", "tyre_army", "repair_kit");
+    private static final List<String> FIRST_KITS = List.of("recruit", "sapper", "driver", "builder", "oilman", "gunner", "tanker", "medic", "lynx", "officer", "gift"), NEW_GOODS = List.of("rubber", "tyre_road", "tyre_army", "repair_kit", "bandage", "splint", "medkit", "saline");
 
     static Path dir() { return Media.root(); }
     /** Reads all four again; the names of those that could not be read. */
@@ -82,7 +82,8 @@ public final class Conf {
                 new Good("aluminium_ingot", 22, 1200), new Good("titanium_ingot", 48, 700), new Good("tungsten_ingot", 60, 600), new Good("can_oil", 60, 400), new Good("can_diesel", 110, 400), new Good("can_gasoline", 110, 400), new Good("can_kerosene", 150, 300),
                 new Good("part_steel", 48, 700), new Good("part_alloy", 115, 400), new Good("part_board", 84, 500), new Good("part_engine", 200, 160), new Good("part_gun", 230, 200), new Good("part_rocket", 125, 300),
                 new Good("inj_heal", 90, 200), new Good("inj_adren", 90, 200), new Good("inj_guard", 220, 100), new Good("exo_cell", 95, 200),
-                new Good("rubber", 9, 1500), new Good("tyre_road", 42, 400), new Good("tyre_army", 88, 200), new Good("repair_kit", 170, 150)));
+                new Good("rubber", 9, 1500), new Good("tyre_road", 42, 400), new Good("tyre_army", 88, 200), new Good("repair_kit", 170, 150),
+                new Good("bandage", 8, 1500), new Good("splint", 14, 600), new Good("medkit", 95, 250), new Good("saline", 40, 300)));
     }
     private static List<Kit> kits() {
         List<Kit> l = new ArrayList<>(List.of(
@@ -94,6 +95,7 @@ public final class Conf {
                 new Kit("oilman", "Нефтяник", "Oilman", "oil_probe", 5, 72, "oil_probe 1", "can_empty 8", "part_steel 8", "part_engine 1"),
                 new Kit("gunner", "Миномётчик", "Gunner", "mortar82", 6, 72, "mortar82 1", "sandbags 32"),
                 new Kit("tanker", "Танкист", "Tanker", "t34", 8, 168, "t34 1", "can_diesel 4"),
+                new Kit("doctor", "Санинструктор", "Field medic", "medkit", 2, 24, "bandage 8", "tourniquet 2", "splint 2", "medkit 1", "syringe_pain 2", "saline 1"),
                 new Kit("medic", "Медик", "Medic", "inj_heal", 4, 48, "inj_heal 4", "inj_cure 2", "inj_guard 2", "mod_auto 1"),
                 new Kit("lynx", "Экзоскелет «Рысь»", "Lynx exoskeleton", "exo_scout", 9, 168, "exo_scout 1", "exo_cell 2", "mod_magnet 1"),
                 new Kit("officer", "Офицер", "Officer", "command_desk", 10, 168, "command_desk 1", "laptop 1", "camera 4", "part_board 16", "part_engine 2")));

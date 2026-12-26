@@ -451,6 +451,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     void serve() {
         if (spec.role == 0 || tickCount % 20 != 0 || st.vel.len() > 0.5 || !(level() instanceof ServerLevel sl)) return;
         if (spec.role == Pickup.HEAL) {
+            for (net.minecraft.server.level.ServerPlayer p : sl.getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class, getBoundingBox().inflate(5), p -> p.getVehicle() != this)) com.monolith.f35b.life.Evac.care(p, this, false);      // whoever sits inside is seen to by Evac, moving or not
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(5), e -> e.isAlive() && e.getHealth() < e.getMaxHealth() && (e instanceof Player || e instanceof SoldierEntity || e instanceof net.minecraft.world.entity.animal.Animal))) {
                 e.heal(e.getVehicle() == this ? 3 : 1.5f);
                 sl.sendParticles(Fx.HEART, e.getX(), e.getY() + e.getBbHeight() + 0.2, e.getZ(), 1, 0.2, 0.1, 0.2, 0);

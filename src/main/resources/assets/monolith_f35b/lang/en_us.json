@@ -2181,5 +2181,20 @@
   "hud.monolith_f35b.charge_taken": "Charge removed",
   "hud.monolith_f35b.charge_cut": "One of your charges has been cut off",
   "hud.monolith_f35b.charge_old": "More than %s is too many: the oldest one has let go",
-  "hud.monolith_f35b.det_asleep": "Your charges are too far away to reach right now"
+  "hud.monolith_f35b.det_asleep": "Your charges are too far away to reach right now",
+  "hud.monolith_f35b.hull_load": "[%s] put the wounded man inside",
+  "hud.monolith_f35b.hull_load_care": "[%s] hand the wounded man over to the ambulance",
+  "hud.monolith_f35b.hull_load_none": "No place for a wounded man here",
+  "hud.monolith_f35b.hull_unload": "[%s] lift the wounded man out",
+  "hud.monolith_f35b.hull_wounded": "A wounded man is inside. Lift him out: sneak [%s] and [%s] with an empty hand",
+  "life.monolith_f35b.no_bed": "No place for a wounded man here",
+  "life.monolith_f35b.loaded": "%s is inside. Drive: on the way his time runs half as fast",
+  "life.monolith_f35b.loaded_care": "%s is in the ambulance: he will be dressed and got up on the way",
+  "life.monolith_f35b.aboard": "You are being driven",
+  "life.monolith_f35b.aboard_care": "You are in an ambulance",
+  "life.monolith_f35b.care_dress": "Ambulance: dressing the wounds",
+  "life.monolith_f35b.care_splint": "Ambulance: a splint on the fracture",
+  "life.monolith_f35b.care_drip": "Ambulance: a drip",
+  "life.monolith_f35b.care_up": "Ambulance: you are on your feet again",
+  "life.monolith_f35b.saved": "%s is saved. The doctor is paid %s"
 }

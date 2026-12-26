@@ -41,6 +41,8 @@ public final class HullClient {
                 case Doors.FAR -> t("far", act.n());
                 case Doors.RAMP -> t(act.n() == 0 ? "ramp_open" : "ramp_close", mc.options.keyUse.getTranslatedKeyMessage());
                 case Doors.LADDER -> t("ladder", mc.options.keyUse.getTranslatedKeyMessage());
+                case Doors.LOAD -> act.n() == 1 ? t(com.monolith.f35b.life.Evac.ambulance(about().self()) ? "load_care" : "load", mc.options.keyUse.getTranslatedKeyMessage()) : t("load_none");
+                case Doors.UNLOAD -> t("unload", mc.options.keyUse.getTranslatedKeyMessage());
                 default -> null;
             };
             if (c == null) return;
@@ -52,6 +54,7 @@ public final class HullClient {
             text(g, x - mc.font.width(c) / 2, y, c, shut || act.what() == Doors.FAR || act.what() == Doors.FULL ? AMBER : 0xFFFFFFFF);
             Component n = about() == null ? null : about().self().getName();
             if (n != null) text(g, x - mc.font.width(n) / 2, y + 11, n, DIM);
+            if (act.what() != Doors.UNLOAD && act.what() != Doors.LOAD && about() != null && com.monolith.f35b.life.Evac.casualty(about()) != null) { Component w = t("wounded", mc.options.keyShift.getTranslatedKeyMessage(), mc.options.keyUse.getTranslatedKeyMessage()); text(g, x - mc.font.width(w) / 2, y + 22, w, AMBER); }
         });
     }
     private static Component t(String k, Object... a) { return Component.translatable("hud.monolith_f35b.hull_" + k, a); }

@@ -103,10 +103,10 @@ public final class Life {
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create(), PRETTY = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     public static void init() {
-        Med.init(); Farm.init(); Fit.init(); Year.init();
+        Med.init(); Farm.init(); Fit.init(); Year.init(); Evac.init();
         ServerLifecycleEvents.SERVER_STARTED.register(s -> { server = s; load(); });
         ServerLifecycleEvents.BEFORE_SAVE.register((s, flush, force) -> save());
-        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { save(); st = new State(); server = null; LIVE.clear(); DOWN.clear(); });
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { save(); st = new State(); server = null; LIVE.clear(); DOWN.clear(); Evac.forget(); });
         ServerPlayConnectionEvents.JOIN.register((h, out, s) -> s.execute(() -> { Year.tell(h.player); down(h.player); live(h.player).fresh = true; }));
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> s.execute(() -> { Live v = LIVE.remove(h.player.getUUID()); if (v != null && v.drag != null) v.drag.discard(); DragEntity.free(h.player); if (DOWN.remove(h.player.getId())) down(null); }));
         ServerTickEvents.END_SERVER_TICK.register(s -> { if (server != null) tick(); });
@@ -159,7 +159,7 @@ public final class Life {
         if (v.dying || v.b.down || p.isCreative() || src.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || amount >= conf.fatal_blow && !v.own) return true;
         if (!v.own) { v.fatal = src; wound(p, v, src, Math.min(amount, 12)); }
         if (!v.b.fall(conf)) return true;
-        p.setHealth(1); if (p.isPassenger()) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false);
+        p.setHealth(1); if (p.isPassenger() && !Evac.stays(p)) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false);
         DOWN.add(p.getId()); down(null); v.fresh = true; dirty = true; mods(p, v.b);
         say(p, 48, "life.monolith_f35b.fell", p.getGameProfile().name());
         return false;
@@ -167,7 +167,7 @@ public final class Life {
     /** Down at once, whatever his health: blood loss does it, and so does the owner's command. */
     public static void fell(ServerPlayer p) {
         Live v = live(p); if (!on(p) || !v.b.fall(conf)) return;
-        p.setHealth(Math.min(p.getHealth(), 2)); if (p.isPassenger()) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false);
+        p.setHealth(Math.min(p.getHealth(), 2)); if (p.isPassenger() && !Evac.stays(p)) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false);
         DOWN.add(p.getId()); down(null); v.fresh = true; dirty = true; mods(p, v.b);
     }
     /** The end of a man who is down: by the blow that finishes him, or by the one that felled him when nobody came. */
@@ -314,7 +314,7 @@ public final class Life {
         v.air = (int) Math.round(in.air); v.feels = (int) Math.round(b.feels(in));
         boolean bled = b.bleeding(); int climate = b.climate();
         for (Body.Event e : b.second(in, conf)) switch (e.kind()) {
-            case Body.FAINTED -> { DOWN.add(p.getId()); down(null); p.setHealth(Math.min(p.getHealth(), 2)); if (p.isPassenger()) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false); v.fresh = true; mods(p, b); say(p, 48, "life.monolith_f35b.fainted", p.getGameProfile().name()); }
+            case Body.FAINTED -> { DOWN.add(p.getId()); down(null); p.setHealth(Math.min(p.getHealth(), 2)); if (p.isPassenger() && !Evac.stays(p)) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false); v.fresh = true; mods(p, b); say(p, 48, "life.monolith_f35b.fainted", p.getGameProfile().name()); }
             case Body.DIED -> { end(p, null); return; }
             case Body.CLOSED -> bar(p, "life.monolith_f35b.closed");
             case Body.KNIT -> bar(p, "life.monolith_f35b.knit");

@@ -19,7 +19,7 @@ jobs:
           python3 - <<'P' >> $GITHUB_OUTPUT
           import os, json
           full = ["tank,heli,truck", "ifv,raskol,rig", "drone", "uav", "garrison", "mi24", "td,cent", "pvo", "verdict", "jets", "f35", "phys", "civil,reb", "lun,pickup", "convoy", "fleet", "arty", "crew", "bjets1", "bjets2", "bheavy", "bheli", "bland", "bnavy"]
-          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu", "os", "doors", "gun", "strike", "front", "server", "voice", "exo", "style", "net", "join", "guard", "duel", "nomob", "life", "c4", "tanks1", "line", "tanks2", "ifv1", "ifv2", "guns", "rigs", "cars1", "cars2", "cars3", "works", "helis1", "helis2", "wings1", "wings2", "wings3", "wings4", "wings5", "fleetsea", "decks", "parade1", "parade2", "parade3", "crowd", "glass", "bikes", "wheels"]
+          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu", "os", "doors", "gun", "strike", "front", "server", "voice", "exo", "style", "net", "join", "guard", "duel", "nomob", "life", "c4", "evac", "tanks1", "line", "tanks2", "ifv1", "ifv2", "guns", "rigs", "cars1", "cars2", "cars3", "works", "helis1", "helis2", "wings1", "wings2", "wings3", "wings4", "wings5", "fleetsea", "decks", "parade1", "parade2", "parade3", "crowd", "glass", "bikes", "wheels"]
           msg = os.environ["MSG"]
           tags = [t for g in full + extra for t in g.split(",") if "[%s]" % t in msg]
           if "[bonus]" in msg: tags += [g for g in full if g[0] == "b"]

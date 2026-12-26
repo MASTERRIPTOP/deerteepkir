@@ -182,6 +182,7 @@ public class Autopilot implements ClientModInitializer {
                     case "crowd" -> crowd();
                     case "glass" -> glass();
                     case "wheels" -> wheels();
+                    case "evac" -> evac();
                     case "parade1" -> parade("tank", "gun", "ifv", "rocket");
                     case "parade2" -> parade("car", "heli", "jet");
                     case "parade3" -> parade("sea", "drone");
@@ -3794,6 +3795,69 @@ public class Autopilot implements ClientModInitializer {
         check(get(m -> { try (var in = com.monolith.f35b.guard.Guard.read(MonolithF35B.id("meshes/t90m.obj"))) { return in.readAllBytes().length > 1000; } catch (Exception e) { return false; } }), "and the key opens it");
     }
     private void c4Start(int x) { clean(x); calm(); cmd("gamemode survival @a"); cmd("clear @a"); cmd("effect clear @a"); run(m -> m.player.getAbilities().flying = false); waitTicks(10); }
+    // ================================================================== the wounded go by car
+    private String place(int e, net.minecraft.world.entity.Entity who) { return srv(l -> { var c = (PickupEntity) l.getEntity(e); return who.getVehicle() == c ? "seat " + c.seatOf(who) : "not aboard, rides " + who.getVehicle(); }); }
+    private long purse() { return srv(l -> { com.monolith.f35b.war.War.give(first(l), 0); return 0L; }) + get(m -> com.monolith.f35b.client.os.Lands.mine.getLongOr("money", -1)); }
+    /** With the wounded in tow he walks up to the side of the car and lays the hand on it. */
+    private void toHull(int e) {
+        V3 c = srv(l -> { var q = l.getEntity(e).position(); return new V3(q.x, q.y, q.z); }); double x = get(m -> m.player.getX()) > c.x ? 1 : -1;
+        cmd(String.format(Locale.ROOT, "tp @a[name=!Doc] %.2f -60 %.2f", c.x + x * 2.3, c.z + 0.9)); waitTicks(12); look(c.x, -59.1, c.z + 0.9); waitTicks(6);
+    }
+    private void evac() {
+        say("=== evac === " + (System.currentTimeMillis() - began) / 1000 + " s"); final int X = 157000; final double CX = X + 0.5;
+        final int CHEST = com.monolith.f35b.life.Body.CHEST, LEG_R = com.monolith.f35b.life.Body.LEG_R, HEAVY = com.monolith.f35b.life.Body.HEAVY, MEDIUM = com.monolith.f35b.life.Body.MEDIUM;
+        clean(X); sweep(); calm(); russian(); cmd("gamemode survival @a"); cmd("clear @a"); cmd("effect clear @a"); cmd("season set summer 4"); run(m -> { m.player.getAbilities().flying = false; m.options.hideGui = false; }); view(CameraType.FIRST_PERSON); waitTicks(20); whole();
+        var doc = srv(l -> { var q = Mate.join(l, "Doc", CX - 6, -60, 6.5, 180); q.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); return q; }); waitTicks(20);
+        int amb = car("sanitar", CX + 5, 0), civ = car("vega", CX - 5, 0); waitTicks(60);
+        each("evac hands", () -> {
+            // the player is the medic: he drags Doc to an ordinary car
+            srv(l -> { Mate.move(doc, CX, -60, 4.6, 0); com.monolith.f35b.life.Life.fell(doc); com.monolith.f35b.life.Life.body(doc).bleed[LEG_R] = MEDIUM; return 0; }); cmd(String.format(Locale.ROOT, "tp @a[name=!Doc] %.2f -60 6.2 180 20", CX)); waitTicks(15);
+            check(get(m -> !com.monolith.f35b.life.Evac.pulling), "with free hands his client says so"); look(CX, -59.75, 4.6); hold(o -> o.keyShift); waitTicks(6); press(o -> o.keyUse); waitTicks(8); release(o -> o.keyShift); waitTicks(8);
+            check(srv(l -> doc.getVehicle() instanceof com.monolith.f35b.life.DragEntity) && get(m -> com.monolith.f35b.life.Evac.pulling), "he takes hold of the wounded, and his client knows it");
+            toHull(civ); check(offer() == com.monolith.f35b.entity.Doors.LOAD, "at a car his hand offers to put the wounded in: " + text(civ)); shot("m_01_load_hint");
+            press(o -> o.keyUse); waitTicks(12); String at = place(civ, doc); check(at.startsWith("seat ") && !at.equals("seat 0"), "and it does: " + at);
+            check(srv(l -> !first(l).isPassenger() && com.monolith.f35b.life.Life.feel(first(l))[4] == -1) && get(m -> !com.monolith.f35b.life.Evac.pulling), "the medic himself stays outside with free hands");
+            check(srv(l -> doc.getPose() != net.minecraft.world.entity.Pose.SWIMMING), "in the car the wounded sits"); shot("m_02_in_car");
+            srv(l -> { doc.setShiftKeyDown(true); return 0; }); waitTicks(12); srv(l -> { doc.setShiftKeyDown(false); return 0; }); check(place(civ, doc).equals(at), "he cannot get out by himself: " + place(civ, doc));
+            srv(l -> { var c = (PickupEntity) l.getEntity(civ); com.monolith.f35b.life.Life.body(doc).bleed[LEG_R] = MEDIUM; com.monolith.f35b.life.Life.body(doc).downLeft = 100; return 0; }); waitTicks(200); float left = srv(l -> com.monolith.f35b.life.Life.body(doc).downLeft);
+            check(left < 96.5f && left > 88, "in ten seconds a man with this wound loses sixteen lying on the ground, in a car half of that: " + (100 - left));
+            waitTicks(10); toHull(civ); check(get(m -> com.monolith.f35b.life.Evac.casualty(com.monolith.f35b.client.HullClient.aim == null ? null : com.monolith.f35b.client.HullClient.aim.h()) != null), "whoever looks at the car is told of the wounded inside"); shot("m_03_wounded_hint");
+            hold(o -> o.keyShift); waitTicks(8); check(offer() == com.monolith.f35b.entity.Doors.UNLOAD, "sneaking with an empty hand he is offered to lift him out: " + text(civ)); press(o -> o.keyUse); waitTicks(4); release(o -> o.keyShift); waitTicks(10);
+            check(srv(l -> doc.getVehicle() instanceof com.monolith.f35b.life.DragEntity), "out of the car and on his hands again: rides " + srv(l -> String.valueOf(doc.getVehicle())));
+        });
+        each("evac ambulance", () -> {
+            long had = purse(); srv(l -> { com.monolith.f35b.life.Life.body(doc).bleed[CHEST] = HEAVY; com.monolith.f35b.life.Life.body(doc).downLeft = 40; com.monolith.f35b.life.Life.body(doc).blood = 60; return 0; });
+            toHull(amb); check(offer() == com.monolith.f35b.entity.Doors.LOAD, "the ambulance takes him: " + text(amb)); shot("m_04_ambulance_hint"); press(o -> o.keyUse); waitTicks(12);
+            String at = place(amb, doc); check(at.equals("seat 7"), "he lies far in the back: " + at); int t = 0; for (; t < 200 && srv(l -> com.monolith.f35b.life.Life.body(doc).down); t += 5) waitTicks(5);
+            check(t < 190 && srv(l -> !com.monolith.f35b.life.Life.body(doc).bleeding()), "his wounds are dressed and he is on his feet after " + t / 20.0 + " s, health " + srv(l -> doc.getHealth()));
+            check(srv(l -> doc.getVehicle() == l.getEntity(amb)), "still in the ambulance"); waitTicks(10); long has = purse(); check(has == had + com.monolith.f35b.life.Evac.REWARD, "and who brought him is paid: " + had + " -> " + has);
+            srv(l -> { doc.stopRiding(); Mate.move(doc, CX - 6, -60, 6.5, 180); com.monolith.f35b.life.Life.body(doc).fresh(); return 0; }); waitTicks(10);
+        });
+        each("evac patient", () -> {
+            // the other way round: the player is the patient
+            whole(); cmd(String.format(Locale.ROOT, "tp @a[name=!Doc] %.2f -60 4 0 10", CX + 1)); waitTicks(10); srv(l -> { com.monolith.f35b.life.Life.fell(first(l)); com.monolith.f35b.life.Life.body(first(l)).bleed[LEG_R] = MEDIUM; Mate.move(doc, CX + 1, -60, 2.6, 0); com.monolith.f35b.life.Evac.load(doc, (com.monolith.f35b.entity.Heavy) l.getEntity(civ)); return 0; }); waitTicks(5);
+            check(srv(l -> !first(l).isPassenger()), "a man who drags nobody loads nobody");
+            srv(l -> { doc.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY); doc.setShiftKeyDown(true); return 0; }); waitTicks(3); srv(l -> net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(doc, l, net.minecraft.world.InteractionHand.MAIN_HAND, first(l), null)); srv(l -> { doc.setShiftKeyDown(false); return 0; }); waitTicks(6);
+            srv(l -> { com.monolith.f35b.life.Evac.load(doc, (com.monolith.f35b.entity.Heavy) l.getEntity(civ)); return 0; }); waitTicks(16);
+            check(get(m -> m.player.getVehicle() instanceof PickupEntity c && c.seatOf(m.player) > 0 && com.monolith.f35b.life.Life.mine.down && m.player.getPose() != net.minecraft.world.entity.Pose.SWIMMING), "he sits in the back of the car, still wounded: seat " + get(m -> m.player.getVehicle() instanceof PickupEntity c ? c.seatOf(m.player) : -1)); shot("m_05_passenger_wounded"); view(CameraType.THIRD_PERSON_BACK); waitTicks(8); shot("m_06_passenger_third"); view(CameraType.FIRST_PERSON);
+            hold(o -> o.keyShift); waitTicks(15); release(o -> o.keyShift); hold(o -> o.keyJump); waitTicks(25); release(o -> o.keyJump); hold(KeyBinds.SEAT); waitTicks(4); release(KeyBinds.SEAT); waitTicks(10);
+            check(get(m -> m.player.getVehicle() instanceof PickupEntity c && c.seatOf(m.player) > 0), "neither the sneak key nor the seat key gets him out or to the wheel: seat " + get(m -> m.player.getVehicle() instanceof PickupEntity c ? c.seatOf(m.player) : -1));
+            srv(l -> { com.monolith.f35b.life.Evac.unload(doc, (com.monolith.f35b.entity.Heavy) l.getEntity(civ)); return 0; }); waitTicks(12); check(srv(l -> first(l).getVehicle() instanceof com.monolith.f35b.life.DragEntity), "lifted out again");
+            srv(l -> { com.monolith.f35b.life.Evac.load(doc, (com.monolith.f35b.entity.Heavy) l.getEntity(amb)); return 0; }); waitTicks(50); shot("m_07_in_ambulance"); check(wait(14, m -> !com.monolith.f35b.life.Life.mine.down && !com.monolith.f35b.life.Life.mine.bleeding()), "the ambulance gets him up");
+            hold(o -> o.keyShift); waitTicks(12); release(o -> o.keyShift); waitTicks(10); check(get(m -> !m.player.isPassenger()), "and now he gets out by himself");
+            // lying beside the ambulance
+            srv(l -> { Mate.move(doc, CX - 6, -60, 6.5, 180); return 0; }); cmd(String.format(Locale.ROOT, "tp @a[name=!Doc] %.2f -60 1 90 10", CX + 2)); waitTicks(6); srv(l -> { com.monolith.f35b.life.Life.fell(first(l)); com.monolith.f35b.life.Life.body(first(l)).bleed[LEG_R] = MEDIUM; return 0; }); int t = 0; for (; t < 460 && body(b -> b.down); t += 10) waitTicks(10);
+            check(t > 220 && t < 440, "two steps from the ambulance he is seen to as well, only slower: " + t / 20.0 + " s");
+        });
+        each("evac seats", () -> {
+            whole(); srv(l -> { var p = first(l); var c = l.getEntity(civ); com.monolith.f35b.entity.Seats.wish(p, c, 2); p.startRiding(c, true, true); return 0; }); waitTicks(12); check(get(m -> m.player.getVehicle() instanceof PickupEntity c && c.seatOf(m.player) == 2), "on the back seat");
+            srv(l -> { com.monolith.f35b.life.Life.fell(first(l)); return 0; }); waitTicks(10); check(srv(l -> first(l).getVehicle() == l.getEntity(civ)) && body(b -> b.down), "felled on the back seat, a passenger slumps where he sits");
+            srv(l -> { com.monolith.f35b.life.Life.rise(first(l), 20); first(l).stopRiding(); return 0; }); waitTicks(12); whole(); srv(l -> { var p = first(l); p.startRiding(l.getEntity(civ), true, true); return 0; }); waitTicks(12);
+            srv(l -> { com.monolith.f35b.life.Life.fell(first(l)); return 0; }); waitTicks(10); check(srv(l -> !first(l).isPassenger()) && body(b -> b.down), "the man at the wheel falls out");
+            whole(); srv(l -> { Mate.leave(doc); return 0; }); gone(amb); gone(civ); waitTicks(5);
+        });
+    }
+
     private int c4Count() { return srv(l -> com.monolith.f35b.entity.Charges.of(first(l).getUUID()).size()); }
     private int c4Blasts() { return srv(l -> com.monolith.f35b.entity.Charges.blasts); }
     private void c4Went(int was, int n) { for (int i = 0; i < 100 && c4Blasts() < was + n; i++) waitTicks(1); }

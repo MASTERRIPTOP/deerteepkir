@@ -77,6 +77,7 @@ public final class Crew {
             hy = Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(d.x, -d.z)) + yaw * Mth.RAD_TO_DEG); hp = (float) -Math.toDegrees(Math.asin(Mth.clamp(d.y, -1, 1)));
         }
         hy = Mth.clamp(hy, -82, 82); hp = Mth.clamp(hp, -65, 58);
+        if (p instanceof net.minecraft.world.entity.player.Player w && com.monolith.f35b.life.Life.down(w)) { hy = 12; hp = 46 + 2 * Mth.sin((p.tickCount + pt) * 0.07f); right = left = null; }      // wounded: the head hangs, the hands let go
         Vector3f at = new Vector3f(eye).sub(0, 1.62f * scale, 0);
         if (own) at.add(Mth.sin(yaw) * 0.17f * scale, -0.02f, Mth.cos(yaw) * 0.17f * scale);               // out of his own way
         if (r instanceof LivingEntityRenderState l) {

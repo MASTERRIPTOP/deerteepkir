@@ -1,6 +1,7 @@
 package com.monolith.f35b.entity;
 
 import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.life.Evac;
 import com.monolith.f35b.physics.EkranoModel;
 import com.monolith.f35b.physics.HeliModel;
 import com.monolith.f35b.physics.Hull;
@@ -25,7 +26,7 @@ import java.util.List;
 
 /** What a hand on a hull means, by the place it is laid on. The screen shows the same answer that the server acts on. */
 public final class Doors {
-    public static final int SEAT = 0, FULL = 1, FAR = 2, RAMP = 3, LADDER = 4, THING = 5, NONE = 6;
+    public static final int SEAT = 0, FULL = 1, FAR = 2, RAMP = 3, LADDER = 4, THING = 5, NONE = 6, LOAD = 7, UNLOAD = 8;
     public static final double REACH = 5;
     /** @param n metres to the nearest seat, or 1 for a ramp that is down */
     public record Act(int what, int n, int seat) {
@@ -110,7 +111,7 @@ public final class Doors {
         return off > near ? null : new double[]{off, t};
     }
     public static Soft soft(net.minecraft.world.level.Level level, Player p, Vec3 eye, Vec3 look) {
-        if (p.isPassenger() || p.isSpectator() || p.isSecondaryUseActive()) return null;
+        if (p.isPassenger() || p.isSpectator() || p.isSecondaryUseActive() || Evac.brings(p)) return null;
         Vec3 l = look.normalize();
         Soft best = null;
         double score = 1e9;
@@ -147,6 +148,8 @@ public final class Doors {
         Heavy h = hit.h();
         Entity e = h.self();
         if (e instanceof WreckEntity || !e.isAlive()) return new Act(NONE, 0);
+        if (Evac.brings(p)) return new Act(LOAD, Evac.bed(h) >= 0 ? 1 : 0);                 // with a wounded man on his hands
+        if (Evac.takes(p, h)) return new Act(UNLOAD, 0);
         if (thing(h, p)) return new Act(THING, 0);
         Hold hold = h instanceof Holder c ? c.hold() : null;
         V3 at = hit.at();
@@ -249,6 +252,8 @@ public final class Doors {
                 InteractionResult r = UseEntityCallback.EVENT.invoker().interact(p, l, InteractionHand.MAIN_HAND, e, null);
                 if (r == InteractionResult.PASS) p.interactOn(e, InteractionHand.MAIN_HAND);
             }
+            case LOAD -> Evac.load(p, h);
+            case UNLOAD -> Evac.unload(p, h);
             case RAMP -> {
                 if (h instanceof AircraftEntity t) t.rampAsked = a.n == 0;
                 else if (h instanceof HeliEntity t) t.rampAsked(a.n == 0);

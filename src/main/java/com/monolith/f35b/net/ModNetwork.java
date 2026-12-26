@@ -258,6 +258,7 @@ public final class ModNetwork {
             player.level().getChunkSource().move(player);
         });
         ServerPlayNetworking.registerGlobalReceiver(PickupOrder.TYPE, (p, ctx) -> {
+            if (com.monolith.f35b.life.Life.down(ctx.player())) return;                     // a wounded man in the back gives no orders
             if (ctx.player().getVehicle() instanceof PickupEntity t && t.getId() == p.id()) t.order(ctx.player(), p.what(), p.arg());
         });
         ServerPlayNetworking.registerGlobalReceiver(PickupAim.TYPE, (p, ctx) -> {
@@ -539,6 +540,7 @@ public final class ModNetwork {
         PayloadTypeRegistry.playC2S().register(CrewSeat.TYPE, CrewSeat.CODEC);
         PayloadTypeRegistry.playC2S().register(CrewAim.TYPE, CrewAim.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(CrewSeat.TYPE, (p, ctx) -> {
+            if (com.monolith.f35b.life.Life.down(ctx.player())) return;
             if (!(ctx.player().getVehicle() instanceof com.monolith.f35b.entity.Seats.Host h) || ctx.player().getVehicle().getId() != p.id()) return;
             if (p.seat() == -1) h.seats().next(ctx.player());
             else if (p.seat() >= 0) h.seats().to(ctx.player(), p.seat());
@@ -805,6 +807,7 @@ public final class ModNetwork {
             player.level().getChunkSource().move(player);        // keep chunks loading around the pilot
         });
         ServerPlayNetworking.registerGlobalReceiver(LeaveJet.TYPE, (p, ctx) -> {
+            if (com.monolith.f35b.life.Life.down(ctx.player())) return;
             if (ctx.player().level().getEntity(p.id()) instanceof AircraftEntity jet) jet.letPilotOut(ctx.player(), p.eject());
             else if (ctx.player().level().getEntity(p.id()) instanceof TankEntity t) t.letOut(ctx.player(), p.eject());
             else if (ctx.player().level().getEntity(p.id()) instanceof HeliEntity h) h.letOut(ctx.player(), p.eject());
