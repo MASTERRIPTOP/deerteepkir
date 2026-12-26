@@ -1867,4 +1867,19 @@
   "hud.monolith_f35b.net_full": "In the net: %s",
   "hud.monolith_f35b.winch_on": "Cable on. Pull!",
   "hud.monolith_f35b.winch_off": "Cable off",
-  "hud.monolith_f35b.winch_none": "Nothing to hook: get closer to a wreck or an empty vehicle" }
+  "hud.monolith_f35b.winch_none": "Nothing to hook: get closer to a wreck or an empty vehicle",
+  "block.monolith_f35b.line_belt": "Assembly line belt",
+  "block.monolith_f35b.line_arm": "Robot arm foot",
+  "item.monolith_f35b.line": "MONOLITH assembly line console",
+  "entity.monolith_f35b.line": "MONOLITH assembly line",
+  "gui.monolith_f35b.line.placed": "The console is up. Lay the belt in one row five blocks behind it and stand robot arm feet beside the belt. Light shows where.",
+  "gui.monolith_f35b.line.room": "No room for the console here",
+  "gui.monolith_f35b.line.short": "The belt is too short: %s blocks in a row are needed, there are %s",
+  "gui.monolith_f35b.line.arms": "No robot arms: stand their feet beside the belt",
+  "gui.monolith_f35b.line.idle": "Line is free · belt %s · arms %s",
+  "gui.monolith_f35b.line.work": "%s · %s%% · %s left",
+  "gui.monolith_f35b.line.wait": "%s waits for parts: %s",
+  "gui.monolith_f35b.line.out": "%s is ready and rolls out",
+  "gui.monolith_f35b.line.blocked": "%s is ready, but the apron is taken",
+  "gui.monolith_f35b.line.done": "Off the line: %s"
+}

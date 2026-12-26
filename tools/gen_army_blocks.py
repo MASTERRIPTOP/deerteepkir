@@ -228,9 +228,34 @@ def machines():
     thing("camera","Камера наблюдения","Security camera",dict(b="cam_body",l="cam_lens",m="pc_dark"),[bx(6.4,8,14.8,9.6,11.2,16,"m"),bx(7.4,9.2,11.6,8.6,10.4,14.8,"m"),bx(5.6,8,3.6,10.4,12.2,12,{"*":"b","n":"l"},n=F),bx(5.2,12.2,2.4,10.8,12.8,12.4,"b")],kind="camera",shape="5.2,8,2.4,10.8,12.8,16",hard=1.5,layer=None,gui=1.1,ty=-2)
     I="minecraft:iron_ingot"; R="minecraft:redstone"
     craft("computer",1,["igi","ibi","rkr"],i=I,g="minecraft:glass_pane",b="part_board",r=R,k="minecraft:stone_button"); craft("laptop",1,["ig ","ibi","rir"],i=I,g="minecraft:glass_pane",b="part_board",r=R); craft("tv_panel",2,["ggg","rbr","iii"],i=I,g="minecraft:glass_pane",b="part_board",r=R); craft("camera",1,["iii","gbr"],i=I,g="minecraft:glass_pane",b="part_board",r=R)
+def line_():
+    """The assembly line is laid of these: the belt that the work stands on and the feet of its robot arms. The console is an entity with a picture of its own."""
+    Y=(226,176,36); K=(34,34,36); O=(214,120,28)
+    a=tread((52,54,58),231); a[:2]=Y; a[-2:]=Y; a[:,:2]=Y; a[:,-2:]=Y; a[2]*=.6; a[-3]*=.6; a[:,2]*=.6; a[:,-3]*=.6; tex("line_belt_top",a)
+    tex("line_belt_side",stripes(steel((70,72,76),232),Y,K,8,3))
+    b=panel(O,233); b[:6]=steel((52,54,58),234)[:6]; b[6]*=.6; b[-7:]=stripes(steel((70,72,76),235),Y,K,6,5)[-7:]; b[-8]*=.6; tex("line_arm_side",b)
+    c=steel((60,62,66),236); d=np.hypot(xx-15.5,yy-15.5); ring=(d>7.5)&(d<12); c[ring]=np.array(O,float)*(.9+.2*noise(237,2.))[ring][:,None]; c[d<=7.5]*=.66; [bolt(c,x,y) for x,y in ((3,3),(27,3),(3,27),(27,27))]; tex("line_arm_top",c)
+    thing("line_belt","Лента сборочной линии","Assembly line belt",dict(t="line_belt_top",s="line_belt_side"),[bx(0,0,0,16,4,16,{"*":"s","u":"t","d":"t"})],kind="block",shape="0,0,0,16,4,16",hard=3,blast=10,layer=None,gui=.7,ty=3)
+    thing("line_arm","Основание роборуки","Robot arm foot",dict(s="line_arm_side",t="line_arm_top"),[bx(1,0,1,15,16,15,{"*":"s","u":"t","d":"t"})],kind="block",shape="1,0,1,15,16,15",hard=4,blast=12,layer=None,gui=.62)
+    I="minecraft:iron_ingot"; craft("line_belt",8,["iii","iri"],i=I,r="minecraft:redstone"); craft("line_arm",1,["ipi","ibi","kkk"],i=I,p="minecraft:piston",b="part_board",k="minecraft:iron_block")
+    put(D+"recipe/line.json",{"type":"minecraft:crafting_shaped","category":"misc","pattern":["IGI","RBR","IAI"],"key":{"I":"minecraft:iron_block","G":"minecraft:glass_pane","R":"minecraft:redstone","B":N+"part_board","A":"minecraft:anvil"},"result":{"id":N+"line","count":1}})
+    # the console: metal, screen, keys, warning stripes, four tiles in one picture
+    scr=desktop(241,(40,46,44)); m=panel((58,64,60),240); save(A+"textures/entity/line_console.png",np.vstack([np.hstack([m,scr]),np.hstack([keys_(242),stripes(steel((70,72,76),243),Y,K,8,7)])]))
+    ic=np.zeros((S,S,4)); ic[10:30,3:29,:3]=panel((58,64,60),244)[10:30,3:29]; ic[10:30,3:29,3]=255; ic[2:16,6:26,:3]=desktop(245,(40,46,44))[4:18,6:26]; ic[2:16,6:26,3]=255; ic[26:30,3:29,:3]=stripes(steel((70,72,76),246),Y,K,6,9)[26:30,3:29]; save(A+"textures/item/line.png",ic); item_flat("line","monolith_f35b:item/line")
+    LANG.update({"item.monolith_f35b.line":("Пульт сборочной линии «МОНОЛИТ»","MONOLITH assembly line console"),"entity.monolith_f35b.line":("Сборочная линия «МОНОЛИТ»","MONOLITH assembly line"),
+     "gui.monolith_f35b.line.placed":("Пульт стоит. За ним, в пяти блоках, клади ленту в один ряд; по бокам от ленты ставь основания роборук. Свет покажет места.","The console is up. Lay the belt in one row five blocks behind it and stand robot arm feet beside the belt. Light shows where."),
+     "gui.monolith_f35b.line.room":("Здесь пульту тесно","No room for the console here"),
+     "gui.monolith_f35b.line.short":("Лента коротка: нужно %s блоков в ряд, есть %s","The belt is too short: %s blocks in a row are needed, there are %s"),
+     "gui.monolith_f35b.line.arms":("Нет роборук: поставь основания у ленты","No robot arms: stand their feet beside the belt"),
+     "gui.monolith_f35b.line.idle":("Линия свободна · лента %s · роборук %s","Line is free · belt %s · arms %s"),
+     "gui.monolith_f35b.line.work":("%s · %s%% · осталось %s","%s · %s%% · %s left"),
+     "gui.monolith_f35b.line.wait":("%s ждёт детали: %s","%s waits for parts: %s"),
+     "gui.monolith_f35b.line.out":("%s готов и выезжает","%s is ready and rolls out"),
+     "gui.monolith_f35b.line.blocked":("%s готов, но площадка занята","%s is ready, but the apron is taken"),
+     "gui.monolith_f35b.line.done":("Сошёл с линии: %s","Off the line: %s")})
 if __name__=="__main__":
     for d in ("loot_table/blocks","recipe"): pass
-    concretes(); field(); camos(); steelworks(); wires(); airfield(); supplies(); posts(); walls_(); standard_(); machines()
+    concretes(); field(); camos(); steelworks(); wires(); airfield(); supplies(); posts(); walls_(); standard_(); machines(); line_()
     open(D+"army_blocks.txt","w").write("# id kind hardness blast sound light layer shape; written by tools/gen_army_blocks.py\n"+"".join("%s %s %g %g %s %d %s %s\n"%(n,k,h,b,s,l,LAYER.get(n,"-"),sh or "-") for n,k,h,b,s,l,sh in B))
     T=RS+"data/minecraft/tags/block/"; j=json.load(open(T+"mineable/pickaxe.json")); soft=("sand","gravel"); wood=("wood","wool"); mine=[N+n for n,k,h,b,s,l,sh in B if s not in soft+wood]; old=[v for v in j["values"] if v.split(":")[1] not in {b[0] for b in B}]; put(T+"mineable/pickaxe.json",{"replace":False,"values":old+mine})
     put(T+"mineable/shovel.json",{"replace":False,"values":[N+b[0] for b in B if b[4] in soft]}); put(T+"mineable/axe.json",{"replace":False,"values":[N+b[0] for b in B if b[4]=="wood"]}); put(T+"walls.json",{"replace":False,"values":[N+w for w in WALLS]}); put(RS+"data/monolith_f35b/tags/block/crushable.json",{"replace":False,"values":[N+n for n in ("chain_fence","wire_fence","steel_bars","barbed_coil","camo_net_forest_side","camo_net_desert_side","camo_net_winter_side","camo_net_forest","camo_net_desert","camo_net_winter","mine_sign","target","map_table","radio","drum_olive","drum_blue","drum_rust","duckboard")]})

@@ -1867,4 +1867,19 @@
   "hud.monolith_f35b.net_full": "В трале: %s",
   "hud.monolith_f35b.winch_on": "Трос зацеплен. Тащи!",
   "hud.monolith_f35b.winch_off": "Трос отцеплен",
-  "hud.monolith_f35b.winch_none": "Рядом нечего цеплять: подъедь к обломкам или пустой технике" }
+  "hud.monolith_f35b.winch_none": "Рядом нечего цеплять: подъедь к обломкам или пустой технике",
+  "block.monolith_f35b.line_belt": "Лента сборочной линии",
+  "block.monolith_f35b.line_arm": "Основание роборуки",
+  "item.monolith_f35b.line": "Пульт сборочной линии «МОНОЛИТ»",
+  "entity.monolith_f35b.line": "Сборочная линия «МОНОЛИТ»",
+  "gui.monolith_f35b.line.placed": "Пульт стоит. За ним, в пяти блоках, клади ленту в один ряд; по бокам от ленты ставь основания роборук. Свет покажет места.",
+  "gui.monolith_f35b.line.room": "Здесь пульту тесно",
+  "gui.monolith_f35b.line.short": "Лента коротка: нужно %s блоков в ряд, есть %s",
+  "gui.monolith_f35b.line.arms": "Нет роборук: поставь основания у ленты",
+  "gui.monolith_f35b.line.idle": "Линия свободна · лента %s · роборук %s",
+  "gui.monolith_f35b.line.work": "%s · %s%% · осталось %s",
+  "gui.monolith_f35b.line.wait": "%s ждёт детали: %s",
+  "gui.monolith_f35b.line.out": "%s готов и выезжает",
+  "gui.monolith_f35b.line.blocked": "%s готов, но площадка занята",
+  "gui.monolith_f35b.line.done": "Сошёл с линии: %s"
+}

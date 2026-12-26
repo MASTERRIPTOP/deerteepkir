@@ -130,6 +130,7 @@ public class Autopilot implements ClientModInitializer {
                     case "bheavy" -> { bonusJet("tu160", 59000, 4.7); bonusJet("il76", 60000, 4.4); cargo(); }
                     case "bcargo" -> cargo();
                     case "factory" -> factory();
+                    case "line" -> line();
                     case "walk" -> walk();
                     case "doors" -> doors();
                     case "gun" -> gun();
@@ -3634,8 +3635,89 @@ public class Autopilot implements ClientModInitializer {
         });
     }
     private int count(int x0, int x1, String b) { return srv(l -> { int c = 0; for (var q : net.minecraft.core.BlockPos.betweenClosed(x0, -60, -4, x1, -57, -1)) if (l.getBlockState(q).is(com.monolith.f35b.block.Army.BLOCKS.get(b))) c++; return c; }); }
+    /** The assembly line: a console, a belt of blocks, arms on their feet; a tank ordered on credit, parts from a chest, the seam rising, the tank driving off. */
+    private void line() {
+        final int X = 72000;
+        String E = "@e[type=monolith_f35b:line,limit=1]";
+        clean(X);
+        com.monolith.f35b.entity.LineEntity.slower("tanks", 1);
+        for (String n : new String[]{"line", "line_belt", "line_arm"}) check(srv(l -> l.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, com.monolith.f35b.MonolithF35B.id(n))).isPresent()), n + " has a recipe");
+        cmd("item replace entity @a hotbar.0 with monolith_f35b:line"); cmd("tp @a " + X + ".5 -60 6.5 180 45"); waitTicks(20);
+        run(m -> m.player.getInventory().setSelectedSlot(0));
+        hold(o -> o.keyUse); waitTicks(2); release(o -> o.keyUse); waitTicks(20);
+        var found = get(m -> m.level.getEntitiesOfClass(com.monolith.f35b.entity.LineEntity.class, m.player.getBoundingBox().inflate(12)));
+        check(!found.isEmpty(), "the console stands where the item was used");
+        if (found.isEmpty()) return;
+        var desk = found.get(0);
+        say("console at " + desk.position() + " yaw " + desk.getYRot() + " box " + desk.getBoundingBox());
+        java.util.function.BiFunction<Integer, Integer, String> cell = (x, z) -> { var v = desk.out(x, 0.1, z); return (int) Math.floor(v.x) + " " + (int) Math.floor(v.y) + " " + (int) Math.floor(v.z); };
+        java.util.function.IntSupplier mode = () -> srv(l -> l.getEntity(desk.getId()) instanceof com.monolith.f35b.entity.LineEntity f ? f.mode() : -1);
+        java.util.function.Supplier<String> name = () -> srv(l -> { var e = l.getEntity(desk.getId()); return e == null || e.getCustomName() == null ? "-" : e.getCustomName().getString(); });
+        var m1a2 = com.monolith.f35b.entity.Workshop.ALL.get("m1a2"); var f22 = com.monolith.f35b.entity.Workshop.ALL.get("f22");
+        check(desk.makes(m1a2) && !desk.makes(f22), "the line builds what drives and nothing else");
+        check(srv(l -> { var f = new com.monolith.f35b.entity.FactoryEntity(com.monolith.f35b.MonolithF35B.FACTORY, l); return !f.makes(m1a2) && f.makes(f22); }), "the small shop leaves the tanks to the line");
+        say("a tank takes " + desk.ticks(m1a2, false) + " ticks here in this test; span " + com.monolith.f35b.entity.LineEntity.span(desk.level(), "m1a2") + ", belt wanted " + com.monolith.f35b.entity.LineEntity.cells(desk.level(), "m1a2"));
+        run(m -> m.options.hideGui = true);
+        at(X + 9.5, -54, 10.5, X + 0.5, -59.5, 0); waitTicks(10); shot("line_1_plan");
+        for (int x = -2; x <= 2; x++) cmd("setblock " + cell.apply(x, -5) + " monolith_f35b:line_belt");
+        waitTicks(30); shot("line_2_five");
+        cmd("gamemode survival @a"); cmd("clear @a"); cmd("tp @a " + X + ".5 -60 6.5 180 20"); waitTicks(10);
+        Runnable open = () -> { run(m -> { m.options.hideGui = false; m.gameMode.interact(m.player, desk, InteractionHand.MAIN_HAND); }); waitTicks(16); };
+        open.run();
+        check(get(m -> desk(m) != null), "the console opens the screen");
+        run(m -> { desk(m).choose("m1a2"); desk(m).order(1); }); waitTicks(16); shot("line_3_short");
+        check(get(m -> com.monolith.f35b.client.FactoryScreen.jobs.isEmpty()), "five blocks of belt are too few for a tank");
+        shut();
+        for (int x = -4; x <= 4; x++) cmd("setblock " + cell.apply(x, -5) + " monolith_f35b:line_belt");
+        for (int x : new int[]{-3, 3}) for (int z : new int[]{-2, -8}) cmd("setblock " + cell.apply(x, z) + " monolith_f35b:line_arm");
+        waitTicks(30);
+        check(srv(l -> l.getEntity(desk.getId()) instanceof com.monolith.f35b.entity.LineEntity f && f.belt() == 9 && f.arms().length == 4), "nine of belt and four arms are counted; it says: " + name.get());
+        open.run(); run(m -> { desk(m).choose("m1a2"); desk(m).order(1); }); waitTicks(16);
+        check(get(m -> com.monolith.f35b.client.FactoryScreen.jobs.size() == 1), "the order is taken before the parts are there");
+        shot("line_4_screen"); shut(); run(m -> m.options.hideGui = true); waitTicks(30);
+        at(X + 8.5, -55, 9.5, X + 0.5, -58.5, 0); waitTicks(10); shot("line_5_light");
+        check(mode.getAsInt() == com.monolith.f35b.entity.LineEntity.WAITS, "it waits for its parts and says: " + name.get());
+        // a chest by the console with three quarters of what a tank takes
+        String chest = cell.apply(2, 1), C = "item replace block " + chest + " container.";
+        cmd("setblock " + chest + " chest"); cmd(C + "0 with monolith_f35b:part_steel 30"); waitTicks(50);
+        check(mode.getAsInt() == com.monolith.f35b.entity.LineEntity.BUILDS, "the parts are taken from the chest and the arms weld: " + name.get());
+        waitTicks(110); shot("line_6_seam");
+        at(X - 7.5, -57, 6.5, X + 0.5, -58.6, 0); waitTicks(10); shot("line_7_other_side"); say("fps " + get(m -> m.getFps()));
+        cmd("data merge entity " + E + " {Glowing:0b}"); waitTicks(30);
+        check(mode.getAsInt() == com.monolith.f35b.entity.LineEntity.BUILDS, "the work survives saving and loading: " + name.get());
+        for (int i = 0; i < 60 && mode.getAsInt() == com.monolith.f35b.entity.LineEntity.BUILDS; i++) waitTicks(10);
+        at(X + 8.5, -55, 9.5, X + 0.5, -58.5, 0); waitTicks(10); shot("line_8_waits");
+        check(mode.getAsInt() == com.monolith.f35b.entity.LineEntity.WAITS, "it stops where the parts end: " + name.get());
+        check(srv(l -> l.getEntitiesOfClass(com.monolith.f35b.entity.TankEntity.class, desk.getBoundingBox().inflate(40)).isEmpty()), "no tank yet");
+        cmd(C + "1 with monolith_f35b:part_engine 3"); cmd(C + "2 with monolith_f35b:part_board 5"); cmd(C + "3 with monolith_f35b:part_gun 2"); waitTicks(40);
+        check(mode.getAsInt() == com.monolith.f35b.entity.LineEntity.BUILDS, "the rest came and it goes on: " + name.get());
+        for (int i = 0; i < 60 && mode.getAsInt() != com.monolith.f35b.entity.LineEntity.ROLLS; i++) waitTicks(10);
+        check(mode.getAsInt() == com.monolith.f35b.entity.LineEntity.ROLLS, "it is whole and rolls: " + name.get());
+        waitTicks(20); shot("line_9_whole"); waitTicks(70); shot("line_10_rolls");
+        for (int i = 0; i < 40 && srv(l -> l.getEntitiesOfClass(com.monolith.f35b.entity.TankEntity.class, desk.getBoundingBox().inflate(40)).isEmpty()); i++) waitTicks(10);
+        var tanks = srv(l -> l.getEntitiesOfClass(com.monolith.f35b.entity.TankEntity.class, desk.getBoundingBox().inflate(40)));
+        check(tanks.size() == 1, "one tank has driven off the line");
+        if (!tanks.isEmpty()) { var t = tanks.get(0); var end = desk.out(com.monolith.f35b.entity.LineEntity.exit(desk.beltBits(), com.monolith.f35b.entity.LineEntity.span(desk.level(), "m1a2")), 0, -5);
+            say("tank " + t.getType() + " at " + t.position() + ", the end of the belt " + end + ", mode " + mode.getAsInt() + ", says " + name.get());
+            check(Math.hypot(t.getX() - end.x, t.getZ() - end.z) < 1.5, "it stands past the end of the belt"); }
+        waitTicks(60); shot("line_11_out");
+        at(X + 16.5, -57.5, 3.5, X + 9.5, -59, -0.5); waitTicks(10); shot("line_12_tank");
+        check(srv(l -> { if (!(l.getBlockEntity(net.minecraft.core.BlockPos.containing(desk.out(2, 0.1, 1))) instanceof net.minecraft.world.Container c)) return false; for (int i = 0; i < c.getContainerSize(); i++) if (!c.getItem(i).isEmpty()) return false; return true; }), "the chest is empty: everything went into the tank");
+        // creative: no parts, twenty seconds
+        cmd("gamemode creative @a"); cmd("kill @e[type=monolith_f35b:m1a2]"); cmd("tp @a " + X + ".5 -60 6.5 180 20"); waitTicks(10);
+        open.run(); run(m -> { desk(m).choose("t90m"); desk(m).order(1); }); waitTicks(10); shut(); run(m -> m.options.hideGui = true);
+        at(X + 8.5, -55, 9.5, X + 0.5, -58.5, 0); waitTicks(120); shot("line_13_t90m");
+        for (int i = 0; i < 80 && srv(l -> l.getEntitiesOfClass(com.monolith.f35b.entity.TankEntity.class, desk.getBoundingBox().inflate(40)).isEmpty()); i++) waitTicks(10);
+        check(srv(l -> l.getEntitiesOfClass(com.monolith.f35b.entity.TankEntity.class, desk.getBoundingBox().inflate(40)).size() == 1), "in creative a T-90M comes off it without parts");
+        // taken down
+        cmd("gamemode survival @a"); cmd("clear @a"); cmd("tp @a " + X + ".5 -60 6.5 180 20"); waitTicks(20); run(m -> m.options.hideGui = false);
+        hold(o -> o.keyShift); waitTicks(6); run(m -> m.gameMode.interact(m.player, desk, InteractionHand.MAIN_HAND)); waitTicks(10); release(o -> o.keyShift); waitTicks(6);
+        check(pockets().contains("line") && get(m -> m.level.getEntitiesOfClass(com.monolith.f35b.entity.LineEntity.class, m.player.getBoundingBox().inflate(16)).isEmpty()), "taken down into the pocket:" + pockets());
+        cmd("gamemode creative @a");
+    }
     private void factory() {
         String E = "@e[type=monolith_f35b:factory,limit=1]";
+        com.monolith.f35b.entity.LineEntity.shopGround = true;                                  // this test is about the shop as it was: tanks too
         clean(70000);
         check(srv(l -> l.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, com.monolith.f35b.MonolithF35B.id("factory"))).isPresent()), "the shop has a recipe of its own");
         var forgotten = new java.util.ArrayList<String>();

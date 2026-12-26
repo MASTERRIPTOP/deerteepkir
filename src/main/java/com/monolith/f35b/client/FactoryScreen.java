@@ -42,6 +42,8 @@ public class FactoryScreen extends Screen {
     public static Map<Item, Integer> have = Map.of();
     public static List<ModNetwork.FactoryJob> jobs = List.of();
     private static int source;
+    /** The shop whose console this is; the assembly line has the same console and builds other things. */
+    private static FactoryEntity open;
 
     private int left, top, w, h, gx, gy, cols, rows, px, pw, view, qy, tick, scroll;
     private double turn = 35, pull;
@@ -50,6 +52,7 @@ public class FactoryScreen extends Screen {
 
     public static void setup() {
         EntityRendererRegistry.register(MonolithF35B.FACTORY, FactoryRenderer::new);
+        EntityRendererRegistry.register(MonolithF35B.LINE, com.monolith.f35b.client.mesh.LineRenderer::new);
         FactoryEntity.clientOpen = f -> { var mc = Minecraft.getInstance(); if (mc.player != null && !mc.player.isPassenger()) mc.setScreen(new FactoryScreen(f)); };
         ClientPlayNetworking.registerGlobalReceiver(ModNetwork.FactoryPicture.TYPE, (p, ctx) -> {
             Map<Item, Integer> m = new LinkedHashMap<>();
@@ -60,15 +63,16 @@ public class FactoryScreen extends Screen {
 
     public FactoryScreen(FactoryEntity f) {
         super(Component.translatable("gui.monolith_f35b.factory.title"));
-        shop = f;
+        shop = f; open = f;
+        if (Workshop.ALL.containsKey(chosen) && !f.makes(Workshop.ALL.get(chosen))) for (var r : Workshop.ALL.values()) if (f.makes(r)) { chosen = r.id(); break; }
         if (source != f.getId()) { have = Map.of(); jobs = List.of(); }
     }
 
     private static MutableComponent t(String k, Object... a) { return Component.translatable("gui.monolith_f35b.factory." + k, a); }
     private static ItemStack stack(Item i) { return STACKS.computeIfAbsent(i, ItemStack::new); }
-    private static List<Workshop.Recipe> shelf() { List<Workshop.Recipe> l = new ArrayList<>(); for (var r : Workshop.ALL.values()) if (r.tab().equals(TABS[tab])) l.add(r); return l; }
+    private static List<Workshop.Recipe> shelf() { List<Workshop.Recipe> l = new ArrayList<>(); for (var r : Workshop.ALL.values()) if (r.tab().equals(TABS[tab]) && (open == null || open.makes(r))) l.add(r); return l; }
     private static boolean free() { var p = Minecraft.getInstance().player; return p != null && p.hasInfiniteMaterials(); }
-    private static boolean can(Workshop.Recipe r, int n) { return free() || Workshop.plan(have, r, n).ok(); }
+    private static boolean can(Workshop.Recipe r, int n) { return free() || open != null && open.credit() || Workshop.plan(have, r, n).ok(); }
     private boolean bulk() { return TABS[tab].equals("parts") || TABS[tab].equals("arms"); }
 
     @Override
@@ -182,7 +186,7 @@ public class FactoryScreen extends Screen {
         if (jobs.isEmpty()) cut(g, left + 4, qy + 8, t("queue"), DIM, FactoryEntity.QUEUE * cell - 8);
         return tip;
     }
-    private static String time(int ticks) { int s = (ticks + 19) / 20; return s < 60 ? s + " s" : s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60; }
+    private static String time(int ticks) { int s = (ticks + 19) / 20; return s < 60 ? s + " s" : s < 3600 ? s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60 : s / 3600 + ":" + (s / 60 % 60 < 10 ? "0" : "") + s / 60 % 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60; }
 
     private Component card(GuiGraphics g, Workshop.Recipe r, int mx, int my, float pt) {
         int y = top + 14;
@@ -190,7 +194,7 @@ public class FactoryScreen extends Screen {
         for (int i = 1; i < 8; i++) { g.fill(px + pw * i / 8, y, px + pw * i / 8 + 1, y + view, 0x18508870); if (i < 5) g.fill(px, y + view * i / 5, px + pw, y + view * i / 5 + 1, 0x18508870); }
         frame(g, px, y, pw, view, 0xFF2A5C48);
         cut(g, px, top + 1, stack(r.item()).getHoverName().copy().append(r.count() > 1 ? " x" + r.count() : ""), 0xFFFFFFFF, pw - 34);
-        String s = time((free() ? 3 : r.seconds()) * 20);
+        String s = time(shop.ticks(r, free()));
         text(g, px + pw - font.width(s), top + 1, Component.literal(s), AMBER);
         FactoryRenderer.State it = FactoryRenderer.picture(r.id());
         if (it != null) {
