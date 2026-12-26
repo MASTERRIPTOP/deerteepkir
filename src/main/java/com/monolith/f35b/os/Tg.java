@@ -85,6 +85,7 @@ final class Tg implements Bridge.Bot {
         if (from == null && as == null || as == null && is(from, "is_bot")) return; boolean direct = type.equals("private"), channel = type.equals("channel"); long age = System.currentTimeMillis() / 1000 - (m.has("date") ? m.get("date").getAsLong() : 0); if (age > 180 && !direct) return;      // what was said while the server was down is over; letters are not
         String who = s(as != null ? as : from, "id"), by = as != null ? s(as, "title") : (s(from, "first_name") + " " + s(from, "last_name")).strip(), thread = is(m, "is_topic_message") ? s(m, "message_thread_id") : "", text = m.has("text") ? s(m, "text") : s(m, "caption"), num = s(m, "message_id"); JsonObject re = in(m, "reply_to_message");
         if (text.startsWith("/")) { int e = 0; while (e < text.length() && !Character.isWhitespace(text.charAt(e))) e++; int at = text.indexOf('@'); if (at > 0 && at < e) { if (!text.substring(at + 1, e).equalsIgnoreCase(name)) return; text = text.substring(0, at) + text.substring(e); } }
+        JsonObject tune = tune(m); if (tune != null && direct) { music(tune, who, id, thread, num, m.has("caption") ? s(m, "caption") : ""); return; }      // a song for the radio, not a word for the chat
         byte[] pic = null; String thing = thing(m); JsonObject shot = shot(m); if (shot != null) { if (Bridge.wanted(Bridge.TG, id, thread, direct, who)) pic = photo(shot); if (pic == null) thing = "[фото]"; } if (!thing.isEmpty()) text = text.isEmpty() ? thing : thing + " " + text; if (text.isBlank() && pic == null) return;
         String ans = re == null ? "" : s(re, "message_id"); Bridge.hear(new In(Bridge.TG, id, thread, direct ? "" : s(chat, "title"), direct, channel, who, by, s(from, "language_code").toLowerCase(Locale.ROOT).split("-")[0], text, pic, ans, new Back() {
             @Override public void say(String t, byte[] png) { out.put("a:" + id, new Answer(id, thread, num, t, png)); }
@@ -94,6 +95,32 @@ final class Tg implements Bridge.Bot {
     }
     /** What cannot be shown in the pocket computer is at least named. */
     private static String thing(JsonObject m) { if (m.has("sticker")) return s(in(m, "sticker"), "emoji") + " [стикер]"; for (String[] w : new String[][]{{"voice", "[голосовое]"}, {"video_note", "[видеосообщение]"}, {"animation", "[гифка]"}, {"video", "[видео]"}, {"audio", "[музыка]"}, {"location", "[место на карте]"}, {"poll", "[опрос]"}, {"contact", "[контакт]"}}) if (m.has(w[0])) return w[1]; JsonObject d = in(m, "document"); return d != null && !s(d, "mime_type").startsWith("image/") ? "[файл " + s(d, "file_name") + "]" : ""; }
+    /** A sound file: sent as music, or as a file whose name says so. */
+    private static JsonObject tune(JsonObject m) { JsonObject a = in(m, "audio"); if (a != null) return a; JsonObject d = in(m, "document"); return d != null && (s(d, "mime_type").startsWith("audio/") || s(d, "file_name").matches(Media.SOUND)) ? d : null; }
+    /** A song sent to the bot goes into a folder of the radio: the station is named by the caption, or it is "Telegram". */
+    private void music(JsonObject f, String who, String chat, String thread, String num, String caption) throws InterruptedException {
+        String name = Bridge.mayMusic(who), say;
+        if (name == null) say = "Музыку на радио через бота ставят операторы сервера, привязавшие Telegram к игре. / Music goes on the radio from operators of the server who have tied Telegram to the game.";
+        else try {
+            long size = f.has("file_size") ? f.get("file_size").getAsLong() : 0; String file = s(f, "file_name"), title = (s(f, "performer") + " " + s(f, "title")).strip();
+            if (file.isEmpty()) file = (title.isEmpty() ? "track " + num : title) + (s(f, "mime_type").contains("ogg") ? ".ogg" : s(f, "mime_type").contains("wav") ? ".wav" : ".mp3");
+            file = file.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", " ").strip(); if (file.length() > 90) file = file.substring(0, 80) + file.substring(file.lastIndexOf('.'));
+            String station = caption.lines().findFirst().orElse("").replaceAll("[\\\\/:*?\"<>|.\\p{Cntrl}]", " ").strip(); if (station.isEmpty() || station.length() > 40) station = "Telegram";
+            if (!file.matches(Media.SOUND)) say = "Нужен файл mp3, ogg или wav. / The file has to be mp3, ogg or wav.";
+            else if (size > 20_000_000) say = "Файл больше 20 МБ: таких Telegram ботам не отдаёт. Положи его в папку monolith/radio на сервере. / Over 20 MB: Telegram does not give such files to bots. Put it into monolith/radio on the server.";
+            else {
+                String p = s(ask("getFile", of("file_id", s(f, "file_id")), 15).getAsJsonObject(), "file_path");
+                HttpResponse<byte[]> a = net.send(HttpRequest.newBuilder(URI.create(base + "/file/bot" + token + "/" + p)).timeout(Duration.ofSeconds(90)).build(), HttpResponse.BodyHandlers.ofByteArray());
+                if (a.statusCode() != 200 || a.body().length > 24_000_000 || Media.millis(a.body()) < 500) say = "Не получилось прочитать этот файл как музыку. / This file cannot be read as music.";
+                else {
+                    java.nio.file.Path dir = Media.radio().resolve(station); java.nio.file.Files.createDirectories(dir); java.nio.file.Files.write(dir.resolve(file), a.body());
+                    System.out.println("[monolith_f35b] radio: " + name + " has put \"" + file + "\" on " + station);
+                    say = "На радио: «" + Media.title(dir.resolve(file)) + "», станция «" + station + "». В игре появится, когда кто-нибудь откроет «Радио». Подпись к файлу задаёт станцию. / On the air: \"" + Media.title(dir.resolve(file)) + "\", station \"" + station + "\".";
+                }
+            }
+        } catch (IOException | RuntimeException e) { say = "Не вышло забрать файл у Telegram, попробуй ещё раз. / Could not fetch the file from Telegram, try again."; }
+        out.put("a:" + chat, new Answer(chat, thread, num, say, null));
+    }
     private static JsonObject shot(JsonObject m) { if (m.has("photo") && m.get("photo").isJsonArray()) { JsonObject best = null; for (JsonElement e : m.getAsJsonArray("photo")) { JsonObject o = e.getAsJsonObject(); if (best == null || Math.max(o.get("width").getAsInt(), o.get("height").getAsInt()) <= 1280) best = o; } return best; } JsonObject d = in(m, "document"); return d != null && s(d, "mime_type").startsWith("image/") && d.has("file_size") && d.get("file_size").getAsLong() < 8_000_000 ? d : null; }
     private byte[] photo(JsonObject f) throws InterruptedException {
         try { String p = s(ask("getFile", of("file_id", s(f, "file_id")), 15).getAsJsonObject(), "file_path"); HttpResponse<byte[]> a = net.send(HttpRequest.newBuilder(URI.create(base + "/file/bot" + token + "/" + p)).timeout(Duration.ofSeconds(20)).build(), HttpResponse.BodyHandlers.ofByteArray()); return a.statusCode() == 200 && a.body().length < 12_000_000 ? Bridge.small(a.body()) : null; } catch (IOException | RuntimeException e) { return null; }

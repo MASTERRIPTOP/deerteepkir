@@ -150,6 +150,7 @@ public class Autopilot implements ClientModInitializer {
                     case "duel" -> duel();
                     case "nomob" -> nomob();
                     case "c4" -> c4();
+                    case "tech" -> tech();
                     case "life" -> life();
                     case "net" -> net();
                     case "fx" -> fx();
@@ -3356,6 +3357,27 @@ public class Autopilot implements ClientModInitializer {
             view(CameraType.THIRD_PERSON_BACK); hold(o -> o.keyUp); waitTicks(14); shot("j_18_walk"); hold(o -> o.keySprint); waitTicks(14); shot("j_19_run"); release(o -> o.keyUp); release(o -> o.keySprint); view(CameraType.FIRST_PERSON); waitTicks(10);
             run(m -> m.options.hideGui = false); say("physics costs " + physics("PhysicsClient", "cost") + " ms a tick, at worst " + physics("PhysicsClient", "worst") + ", fps " + get(m -> m.getFps()));
         });
+        each("join suit", () -> {
+            // a full suit on the body the physics bends: every weapon of ours at rest and at the shoulder, on the move, crouched, in the air, and seen with his own eyes
+            at(X + 0.5, -60, 26.5, X + 0.5, -58.6, 16); run(m -> m.player.getAbilities().flying = false); cmd("gamemode survival @a"); cmd("clear @a"); cmd("attribute @a minecraft:camera_distance base set 2.6"); waitTicks(10);
+            cmd("item replace entity @a armor.chest with monolith_f35b:suit_assault"); cmd("item replace entity @a armor.head with monolith_f35b:suit_h_assault");
+            String[] hand = {"bulldog", "javelin", "igla", "ewgun", "carbine"}; for (int i = 0; i < hand.length; i++) cmd("item replace entity @a hotbar." + i + " with monolith_f35b:" + hand[i]);
+            run(m -> m.options.hideGui = true); face(180, 0);
+            java.util.function.Consumer<String> snap = n -> run(m -> Screenshot.grab(m.gameDirectory, n + ".png", m.getMainRenderTarget(), 1, msg -> { }));
+            for (int i = 0; i < hand.length; i++) { int k = i; run(m -> m.player.getInventory().setSelectedSlot(k)); waitTicks(25); both("j_3" + i + "_suit_" + hand[i]); hold(o -> o.keyUse); waitTicks(14); both("j_3" + i + "_suit_" + hand[i] + "_aim"); release(o -> o.keyUse); waitTicks(8); }
+            run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(10); Object carried = physics("People", "stiffOf"); check(carried == null || String.valueOf(carried).contains("kind=RIFLE") && String.valueOf(carried).contains("stiff=false"), "the physics knows the Bulldog for a gun and the suit for one that bends: " + carried);
+            run(m -> m.player.getInventory().setSelectedSlot(1)); waitTicks(10); carried = physics("People", "stiffOf"); check(carried == null || String.valueOf(carried).contains("kind=TUBE"), "and the Javelin for a tube on the shoulder: " + carried);
+            run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(10); view(CameraType.THIRD_PERSON_FRONT);
+            hold(o -> o.keyUp); waitTicks(12); for (int i = 0; i < 4; i++) { snap.accept("j_40_walk_" + i); waitTicks(3); } hold(o -> o.keySprint); waitTicks(14); for (int i = 0; i < 3; i++) { snap.accept("j_41_run_" + i); waitTicks(3); } release(o -> o.keySprint); release(o -> o.keyUp); waitTicks(10);
+            run(m -> m.player.getInventory().setSelectedSlot(8)); waitTicks(10); hold(o -> o.keyUp); waitTicks(12); for (int i = 0; i < 3; i++) { snap.accept("j_42_walk_empty_" + i); waitTicks(3); } release(o -> o.keyUp); waitTicks(12); snap.accept("j_43_stand_empty");
+            hold(o -> o.keyShift); waitTicks(10); snap.accept("j_44_crouch"); hold(o -> o.keyUp); waitTicks(10); snap.accept("j_44_crouch_walk"); release(o -> o.keyUp); release(o -> o.keyShift); waitTicks(10);
+            run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(10); cmd("tp @a " + (X + 0.5) + " -60 26.5 180 0"); waitTicks(10);
+            run(m -> m.player.jumpFromGround()); for (int i = 0; i < 7; i++) { waitTicks(2); snap.accept("j_45_jump_" + i); }
+            waitTicks(10); view(CameraType.FIRST_PERSON); for (int pitch : new int[]{0, 6, 12, 25, 45, 70}) { face(180, pitch); waitTicks(5); shot("j_46_own_" + pitch); } face(180, 0);
+            cmd("item replace entity @a armor.chest with monolith_f35b:exo_assault"); cmd("item replace entity @a armor.head with air"); waitTicks(15); both("j_47_frame_bulldog"); view(CameraType.THIRD_PERSON_FRONT); hold(o -> o.keyUp); waitTicks(14); snap.accept("j_47_frame_walk"); release(o -> o.keyUp); view(CameraType.FIRST_PERSON);
+            cmd("item replace entity @a armor.chest with monolith_f35b:suit_ru"); cmd("item replace entity @a armor.legs with monolith_f35b:suit_l_ru"); cmd("item replace entity @a armor.feet with monolith_f35b:suit_b_ru"); waitTicks(15); both("j_48_vest_bulldog"); view(CameraType.THIRD_PERSON_FRONT); hold(o -> o.keyUp); waitTicks(14); snap.accept("j_48_vest_walk"); release(o -> o.keyUp); view(CameraType.FIRST_PERSON);
+            cmd("attribute @a minecraft:camera_distance base set 4"); run(m -> m.options.hideGui = false); cmd("clear @a"); waitTicks(5);
+        });
         each("join men", () -> {
             at(X + 0.5, -60, 6.5, X + 0.5, -58.6, 0); run(m -> m.player.getAbilities().flying = false); cmd("clear @a"); waitTicks(10);
             var men = new java.util.ArrayList<net.minecraft.server.level.ServerPlayer>(); String[] holds = {"bulldog", "javelin", "minecraft:iron_sword", "igla"};
@@ -3671,6 +3693,139 @@ public class Autopilot implements ClientModInitializer {
             return h == null ? -1 : com.monolith.f35b.entity.ChargeEntity.stick(l, com.monolith.f35b.entity.ChargeEntity.C4, p.getUUID(), p.getGameProfile().name(), p, a, b, h).getId(); });
     }
     /** A block of C-4 and the sticky grenades of the Bulldog: they hold on to what they meet, ride with it and go off on the button. Every step has ground of its own: what goes off here leaves holes. */
+    // ------------------------------------------------------------------ electronics
+    private void techStart(int x) { clean(x); calm(); cmd("gamemode survival @a"); cmd("clear @a"); cmd("effect clear @a"); run(m -> m.player.getAbilities().flying = false); waitTicks(10); }
+    /** Stands on the ground in front of a thing and looks at it. */
+    private void techAt(double x, double z, double tx, double ty, double tz) { cmd(String.format(Locale.ROOT, "tp @a %.1f -60 %.1f", x, z)); waitTicks(8); look(tx, ty, tz); waitTicks(4); }
+    private void techUse(double x, double z, double tx, double ty, double tz) { techAt(x, z, tx, ty, tz); press(o -> o.keyUse); waitTicks(8); }
+    /** How many of a thing of the game itself lie in the pockets. */
+    private int have(String id) { return get(m -> { int n = 0; var inv = m.player.getInventory(); var it = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(id)); for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(it)) n += inv.getItem(i).getCount(); return n; }); }
+    private int inChest(int x, int y, int z, String id) { return srv(l -> { var c = net.minecraft.world.level.block.entity.HopperBlockEntity.getContainerAt(l, new net.minecraft.core.BlockPos(x, y, z)); if (c == null) return -1; var it = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(id)); int n = 0; for (int i = 0; i < c.getContainerSize(); i++) if (c.getItem(i).is(it)) n += c.getItem(i).getCount(); return n; }); }
+    private static com.monolith.f35b.tech.Machine.Works works(net.minecraft.server.level.ServerLevel l, int x, int z) { return (com.monolith.f35b.tech.Machine.Works) l.getBlockEntity(new net.minecraft.core.BlockPos(x, -60, z)); }
+    private static com.monolith.f35b.tech.Unit.Box box(net.minecraft.server.level.ServerLevel l, net.minecraft.core.BlockPos p) { return (com.monolith.f35b.tech.Unit.Box) l.getBlockEntity(p); }
+    private boolean worksWin(int x, int z) { long p = new net.minecraft.core.BlockPos(x, -60, z).asLong(); return wait(3, m -> m.screen instanceof com.monolith.f35b.client.os.UiScreen && com.monolith.f35b.client.tech.TechClient.works != null && com.monolith.f35b.client.tech.TechClient.works.getLongOr("pos", 0) == p); }
+    private String links(net.minecraft.core.BlockPos u) { return srv(l -> { StringBuilder b = new StringBuilder(); for (var k : box(l, u).links) b.append(k.kind()).append(box(l, u).where(l, k) != null ? "+" : "-").append(' '); return b.toString().trim(); }); }
+    private static boolean lit(net.minecraft.server.level.ServerLevel l, int x, int z) { return l.getBlockState(new net.minecraft.core.BlockPos(x, -60, z)).getValue(com.monolith.f35b.block.Army.LIT); }
+
+    private void tech() {
+        say("=== tech === " + (System.currentTimeMillis() - began) / 1000 + " s");
+        each("tech line", () -> {
+            final int X = 146000; techStart(X);
+            check(srv(l -> com.monolith.f35b.tech.Tech.RECIPES.size() == 17 && com.monolith.f35b.tech.Tech.of(0).size() == 2 && com.monolith.f35b.tech.Tech.of(1).size() == 3 && com.monolith.f35b.tech.Tech.of(2).size() == 12), "the three machines know their seventeen recipes: " + srv(l -> com.monolith.f35b.tech.Tech.RECIPES.size()));
+            cmd("setblock " + (X - 2) + " -60 2 monolith_f35b:crystal_furnace[facing=south]"); cmd("setblock " + X + " -60 2 monolith_f35b:lithograph[facing=south]"); cmd("setblock " + (X + 2) + " -60 2 monolith_f35b:chip_bench[facing=south]");
+            cmd("setblock " + (X - 2) + " -61 2 minecraft:chest"); cmd("setblock " + (X - 3) + " -60 2 minecraft:chest[facing=south]");
+            cmd("give @a minecraft:quartz 4"); cmd("give @a minecraft:coal 2"); waitTicks(10);
+            techAt(X + 0.5, 5.5, X + 0.5, -59.6, 2.5); waitTicks(10); shot("tech_00_line");
+            techUse(X - 1.5, 4.5, X - 1.5, -59.4, 2.5);
+            check(worksWin(X - 2, 2), "a touch opens the window of the crystal furnace"); sleep(300); shot("tech_01_furnace");
+            key("make:wafer_quartz"); waitTicks(12);
+            check(srv(l -> { var w = works(l, X - 2, 2); return w.job.equals("wafer_quartz") && w.left > 300 && lit(l, X - 2, 2); }), "told to grow wafers it lights up and works: " + srv(l -> works(l, X - 2, 2).job + " " + works(l, X - 2, 2).left));
+            check(have("minecraft:quartz") == 2 && have("minecraft:coal") == 1, "and has taken two quartz and one coal from the pockets: " + have("minecraft:quartz") + " " + have("minecraft:coal"));
+            sleep(700); shot("tech_02_furnace_works");
+            key("make:wafer_quartz"); waitTicks(8); check(have("minecraft:quartz") == 2, "a busy machine takes no second order");
+            waitTicks(400);
+            check(srv(l -> { var w = works(l, X - 2, 2); return w.job.isEmpty() && w.out.isEmpty() && !lit(l, X - 2, 2); }) && inChest(X - 2, -61, 2, "monolith_f35b:wafer") == 2, "twenty seconds later two wafers lie in the chest below and it goes dark: " + inChest(X - 2, -61, 2, "monolith_f35b:wafer") + " " + srv(l -> works(l, X - 2, 2).job + works(l, X - 2, 2).out));
+            cmd("item replace block " + (X - 3) + " -60 2 container.0 with minecraft:quartz 4"); cmd("item replace block " + (X - 3) + " -60 2 container.1 with minecraft:coal 2"); waitTicks(4);
+            key("auto:wafer_quartz"); waitTicks(50);
+            check(srv(l -> { var w = works(l, X - 2, 2); return w.auto.equals("wafer_quartz") && w.job.equals("wafer_quartz"); }) && inChest(X - 3, -60, 2, "minecraft:quartz") == 2, "on auto it feeds itself from the chest beside it: " + inChest(X - 3, -60, 2, "minecraft:quartz") + " " + srv(l -> works(l, X - 2, 2).auto + "/" + works(l, X - 2, 2).job));
+            sleep(300); shot("tech_03_furnace_auto");
+            key("auto:wafer_quartz"); waitTicks(10); check(srv(l -> works(l, X - 2, 2).auto.isEmpty()), "and a second tap takes it off auto"); shut();
+            // for nothing and at once in creative; with no chest below the goods wait inside
+            cmd("gamemode creative @a"); waitTicks(6); run(m -> m.player.getAbilities().flying = false); waitTicks(4);
+            techUse(X + 0.5, 4.5, X + 0.5, -59.4, 2.5); check(worksWin(X, 2), "the lithograph opens too");
+            key("make:chip_1"); waitTicks(34);
+            check(srv(l -> works(l, X, 2).out.getOrDefault("monolith_f35b:chip_1", 0) == 2 && works(l, X, 2).job.isEmpty()), "in creative it prints at once and for nothing, and with no chest below keeps the chips: " + srv(l -> works(l, X, 2).out + " " + works(l, X, 2).job)); sleep(600); shot("tech_04_litho_done");
+            key("Забрать", "Take"); waitTicks(10); check(pocket("chip_1") == 2 && srv(l -> works(l, X, 2).out.isEmpty()), "and hands them over when asked: " + pocket("chip_1")); shut();
+            techUse(X + 2.5, 4.5, X + 2.5, -59.4, 2.5); check(worksWin(X + 2, 2), "and the assembly bench"); sleep(300); shot("tech_05_bench"); shut();
+            // somebody else's machine
+            net.minecraft.server.level.ServerPlayer[] john = new net.minecraft.server.level.ServerPlayer[1];
+            srv(l -> { john[0] = Mate.join(l, "John", X + 0.5, -60, 5.5, 180); var w = works(l, X, 2); w.owner = first(l).getStringUUID(); w.out.put("monolith_f35b:chip_1", 2); return 0; }); waitTicks(5);
+            check(srv(l -> !com.monolith.f35b.tech.Tech.may(john[0], first(l).getStringUUID()) && com.monolith.f35b.tech.Tech.may(john[0], "") && com.monolith.f35b.tech.Tech.may(john[0], john[0].getStringUUID()) && com.monolith.f35b.tech.Tech.may(first(l), john[0].getStringUUID())), "a stranger may not change another man's machine, anybody may what is nobody's, a commander may all");
+            srv(l -> { var t = new net.minecraft.nbt.CompoundTag(); t.putLong("pos", new net.minecraft.core.BlockPos(X, -60, 2).asLong()); com.monolith.f35b.tech.Tech.hear(john[0], "works.take", t); t.putString("id", "chip_1"); com.monolith.f35b.tech.Tech.hear(john[0], "works.auto", t); return 0; });
+            check(srv(l -> works(l, X, 2).out.getOrDefault("monolith_f35b:chip_1", 0) == 2 && works(l, X, 2).auto.isEmpty() && john[0].getInventory().countItem(com.monolith.f35b.tech.Tech.item("chip_1")) == 0), "so a stranger's hand comes away empty");
+            srv(l -> { Mate.leave(john[0]); return 0; });
+            cmd("setblock " + X + " -60 2 minecraft:air destroy"); waitTicks(10);
+            check(srv(l -> l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(X - 4, -62, -2, X + 5, -56, 7)).stream().anyMatch(e -> e.getItem().is(com.monolith.f35b.tech.Tech.item("chip_1")) && e.getItem().getCount() == 2)), "a broken machine drops what lay in it");
+        });
+        each("tech unit", () -> {
+            final int X = 146200; techStart(X); final net.minecraft.core.BlockPos U = new net.minecraft.core.BlockPos(X + 1, -60, 2), DESK = new net.minecraft.core.BlockPos(X, -60, 2);
+            cmd("setblock " + X + " -60 2 monolith_f35b:computer[facing=south]"); cmd("setblock " + (X + 1) + " -60 2 monolith_f35b:pc_unit[facing=south]");
+            cmd("setblock " + (X + 3) + " -60 2 monolith_f35b:siren[facing=south]"); cmd("setblock " + (X - 2) + " -60 2 monolith_f35b:radar_station"); cmd("setblock " + (X - 4) + " -60 2 monolith_f35b:radio[facing=south]");
+            cmd("setblock " + (X + 5) + " -60 2 monolith_f35b:tv_panel[facing=south]"); cmd("setblock " + (X + 7) + " -60 2 monolith_f35b:siren[facing=south]"); cmd("setblock " + (X + 60) + " -60 2 monolith_f35b:siren[facing=south]");
+            for (String s : new String[]{"cpu_1", "ram_2", "ssd_1", "netcard_1"}) cmd("give @a monolith_f35b:" + s); waitTicks(10);
+            techAt(X + 1.5, 6.5, X + 1.5, -59.6, 2.5); waitTicks(10); shot("tech_10_post");
+            techUse(X + 1.5, 4.5, X + 1.5, -59.5, 2.5);
+            check(wait(3, m -> m.screen instanceof com.monolith.f35b.client.os.UiScreen && com.monolith.f35b.client.tech.TechClient.unit != null && com.monolith.f35b.client.tech.TechClient.unit.getLongOr("pos", 0) == U.asLong()), "a touch opens the system unit"); sleep(300); shot("tech_11_unit_empty");
+            for (int i = 0; i < 4; i++) { key("part" + i); waitTicks(8); }
+            check(srv(l -> java.util.Arrays.equals(box(l, U).part, new int[]{1, 2, 1, 1}) && box(l, U).whole()) && pocket("cpu_1") + pocket("ram_2") + pocket("ssd_1") + pocket("netcard_1") == 0, "a tap on each place puts the part from the pockets into it: " + srv(l -> java.util.Arrays.toString(box(l, U).part)));
+            key("part1"); waitTicks(8); check(srv(l -> box(l, U).part[1] == 0) && pocket("ram_2") == 1, "another tap takes it out again"); key("part1"); waitTicks(8); check(srv(l -> box(l, U).part[1] == 2) && pocket("ram_2") == 0, "and back it goes");
+            shut(); srv(l -> { box(l, U).owner = first(l).getStringUUID(); box(l, U).ownerName = first(l).getGameProfile().name(); return 0; });
+            // the cable: the unit first, then the devices
+            cmd("item replace entity @a hotbar.0 with monolith_f35b:net_cable"); run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(6);
+            techUse(X + 3.5, 4.5, X + 3.5, -59.4, 2.5); check(links(U).isEmpty(), "a cable that has touched no unit joins nothing");
+            techUse(X + 1.5, 4.5, X + 1.5, -59.5, 2.5); check(get(m -> m.screen == null), "with the cable in hand the unit does not open: it is remembered");
+            techUse(X + 3.5, 4.5, X + 3.5, -59.4, 2.5); check(links(U).equals("siren+"), "then a touch joins the siren: " + links(U));
+            techUse(X + 60.5, 4.5, X + 60.5, -59.4, 2.5); check(links(U).equals("siren+"), "a siren sixty blocks away is too far for a card of the first grade: " + links(U));
+            techUse(X - 1.5, 4.5, X - 1.5, -59.75, 2.5); check(links(U).equals("siren+ radar+"), "the radar station is joined: " + links(U));
+            techUse(X - 3.5, 4.5, X - 3.5, -59.7, 2.5); check(links(U).equals("siren+ radar+ set+"), "and the radio: " + links(U));
+            techUse(X + 5.5, 4.5, X + 5.5, -59.4, 2.2); check(links(U).equals("siren+ radar+ set+ set+"), "and the screen: " + links(U));
+            techUse(X + 7.5, 4.5, X + 7.5, -59.4, 2.5); check(links(U).equals("siren+ radar+ set+ set+"), "a fifth device is one too many for that card: " + links(U));
+            techUse(X + 5.5, 4.5, X + 5.5, -59.4, 2.2); check(links(U).equals("siren+ radar+ set+"), "a second touch lets a device go: " + links(U)); techUse(X + 5.5, 4.5, X + 5.5, -59.4, 2.2);
+            srv(l -> { box(l, U).part[3] = 0; return 0; }); check(links(U).equals("siren- radar- set- set-"), "with the card out nothing answers, and nothing is forgotten: " + links(U)); srv(l -> { box(l, U).part[3] = 1; return 0; }); check(links(U).equals("siren+ radar+ set+ set+"), "with a card in they all answer again");
+            check(srv(l -> { var b = box(l, U); var tag = b.saveWithoutMetadata(l.registryAccess()); var n = new com.monolith.f35b.tech.Unit.Box(U, b.getBlockState()); n.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, l.registryAccess(), tag)); return java.util.Arrays.equals(n.part, b.part) && n.links.equals(b.links) && n.links.size() == 4 && n.owner.equals(b.owner) && n.ring == b.ring && n.auto == b.auto; }), "the unit keeps its parts, its devices and its owner over a save");
+            // the desk beside it
+            run(m -> m.player.getInventory().setSelectedSlot(8)); waitTicks(4);
+            techUse(X + 0.5, 4.5, X + 0.5, -59.6, 2.6);
+            check(wait(3, m -> m.screen instanceof com.monolith.f35b.client.os.OsScreen && DESK.equals(com.monolith.f35b.client.tech.TechClient.desk())), "the desk opens and knows where it stands"); sleep(1600);
+            app("devices"); check(wait(3, m -> com.monolith.f35b.client.tech.TechClient.unit != null && !com.monolith.f35b.client.tech.TechClient.unit.getBooleanOr("none", false)), "and finds the unit beside it"); sleep(500); shot("tech_12_devices");
+            key("Тревога", "Alarm"); sleep(400); shot("tech_13_alarm");
+            key("Включить все", "All on"); waitTicks(10); check(srv(l -> l.getBlockEntity(new net.minecraft.core.BlockPos(X - 4, -60, 2)) instanceof com.monolith.f35b.os.OsBlocks.Caster c && c.on && l.getBlockEntity(new net.minecraft.core.BlockPos(X + 5, -60, 2)) instanceof com.monolith.f35b.os.OsBlocks.Caster d && d.on), "one button switches every joined radio and screen on");
+            key("Выключить все", "All off"); waitTicks(10); check(srv(l -> l.getBlockEntity(new net.minecraft.core.BlockPos(X - 4, -60, 2)) instanceof com.monolith.f35b.os.OsBlocks.Caster c && !c.on), "and another one off");
+            // the air picture
+            app("radar"); check(wait(5, m -> { var r = com.monolith.f35b.client.tech.TechClient.radar; return r != null && !r.getBooleanOr("none", false) && r.getIntOr("eyes", 0) == 1 && r.getIntArray("id").orElse(new int[9]).length == 0; }), "the radar program has one station on line and an empty sky: " + get(m -> String.valueOf(com.monolith.f35b.client.tech.TechClient.radar)));
+            net.minecraft.server.level.ServerPlayer[] john = new net.minecraft.server.level.ServerPlayer[1];
+            srv(l -> { john[0] = Mate.join(l, "John", X + 40.5, -20, -60.5, 0); return 0; });
+            check(wait(7, m -> { var r = com.monolith.f35b.client.tech.TechClient.radar; int[] k = r == null ? new int[0] : r.getIntArray("kind").orElse(new int[0]); return k.length == 1 && (k[0] & 15) == com.monolith.f35b.tech.Radar.MAN && k[0] >> 4 == com.monolith.f35b.tech.Radar.FOE; }), "a stranger in the air is a red mark of a man: " + get(m -> String.valueOf(com.monolith.f35b.client.tech.TechClient.radar)));
+            waitTicks(45); check(srv(l -> box(l, U).wailing && lit(l, X + 3, 2) && !lit(l, X + 7, 2)), "and the joined siren wails by itself, the one that is not joined keeps quiet");
+            put("su57", X + 260, 60, -150, yaw(90), new V3(-75, 0, 0));
+            check(wait(7, m -> { var r = com.monolith.f35b.client.tech.TechClient.radar; int[] k = r == null ? new int[0] : r.getIntArray("kind").orElse(new int[0]); for (int v : k) if ((v & 15) == com.monolith.f35b.tech.Radar.JET && v >> 4 == com.monolith.f35b.tech.Radar.UNKNOWN) return true; return false; }), "an aircraft with nobody in it is a mark of no side: " + get(m -> String.valueOf(com.monolith.f35b.client.tech.TechClient.radar)));
+            sleep(2200); shot("tech_14_radar");
+            srv(l -> { Mate.leave(john[0]); return 0; }); cmd("kill @e[type=monolith_f35b:su57]"); waitTicks(50);
+            check(srv(l -> box(l, U).wailing), "the siren goes on for a while after the sky is clear");
+            check(wait(5, m -> { var r = com.monolith.f35b.client.tech.TechClient.radar; return r != null && r.getIntArray("id").orElse(new int[9]).length == 0; }), "the marks are gone from the screen");
+            key("Сирены: вкл", "Sirens on"); check(wait(5, m -> com.monolith.f35b.client.tech.TechClient.radar.getBooleanOr("hand", false)) && srv(l -> box(l, U).byHand), "the sirens can be switched on by hand");
+            key("Сирены: выкл", "Sirens off"); waitTicks(50); check(srv(l -> !box(l, U).wailing && !box(l, U).byHand && !lit(l, X + 3, 2)), "and off again at once"); shut();
+            // somebody else's unit
+            srv(l -> { john[0] = Mate.join(l, "John", X + 1.5, -60, 5.5, 180); var t = new net.minecraft.nbt.CompoundTag(); t.putLong("pos", U.asLong()); t.putInt("slot", 0); com.monolith.f35b.tech.Tech.hear(john[0], "unit.part", t); t.putBoolean("on", true); com.monolith.f35b.tech.Tech.hear(john[0], "unit.ring", t); return 0; });
+            check(srv(l -> box(l, U).part[0] == 1 && !box(l, U).byHand && john[0].getInventory().countItem(com.monolith.f35b.tech.Tech.item("cpu_1")) == 0), "a stranger can neither pull a part out of it nor ring its sirens");
+            srv(l -> { Mate.leave(john[0]); return 0; });
+            cmd("setblock " + (X + 1) + " -60 2 minecraft:air destroy"); waitTicks(10);
+            check(srv(l -> l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(X - 3, -62, -2, X + 5, -56, 7)).stream().filter(e -> com.monolith.f35b.tech.Tech.part(e.getItem().getItem()) != null).count() == 4), "a broken unit drops its four parts");
+        });
+        each("tech calls", () -> {
+            final int X = 146400; techStart(X); final net.minecraft.core.BlockPos U = new net.minecraft.core.BlockPos(X + 1, -60, 2);
+            cmd("setblock " + X + " -60 2 monolith_f35b:computer[facing=south]"); cmd("setblock " + (X + 1) + " -60 2 monolith_f35b:pc_unit[facing=south]"); waitTicks(4);
+            net.minecraft.server.level.ServerPlayer[] john = new net.minecraft.server.level.ServerPlayer[1];
+            srv(l -> { var b = box(l, U); for (int i = 0; i < 4; i++) b.part[i] = 1; b.setChanged(); john[0] = Mate.join(l, "John", X + 30.5, -60, 2.5, 90); return 0; });
+            int before = srv(l -> com.monolith.f35b.tech.Dispatch.calls().size());
+            cmd("give @a monolith_f35b:pda"); waitTicks(20); os("call"); sleep(300); shot("tech_20_call");
+            key("ЭВАКУАЦИЯ", "PICK-UP"); sleep(200); key("ВЫЗВАТЬ", "CALL"); waitTicks(12);
+            check(srv(l -> { var c = com.monolith.f35b.tech.Dispatch.calls(); return c.size() == before + 1 && c.get(before).kind == 1 && c.get(before).state == 0 && c.get(before).who.equals(first(l).getUUID()); }), "a call for a pick-up goes out from the pocket computer: " + srv(l -> com.monolith.f35b.tech.Dispatch.calls().size()));
+            int id = srv(l -> { var c = com.monolith.f35b.tech.Dispatch.calls(); return c.isEmpty() ? 0 : c.get(c.size() - 1).id; });
+            key("МЕДИК", "MEDIC"); sleep(200); key("ВЫЗВАТЬ", "CALL"); waitTicks(12); check(srv(l -> com.monolith.f35b.tech.Dispatch.calls().size()) == before + 1, "a second call a moment later is not sent");
+            sleep(900); shot("tech_21_call_waits"); shut();
+            // the dispatcher at the desk
+            techUse(X + 0.5, 4.5, X + 0.5, -59.6, 2.6); check(wait(3, m -> m.screen instanceof com.monolith.f35b.client.os.OsScreen && com.monolith.f35b.client.tech.TechClient.desk() != null), "the desk of the dispatcher opens"); sleep(1600);
+            app("dispatch"); check(wait(4, m -> { var c = com.monolith.f35b.client.tech.TechClient.calls; return c != null && c.getListOrEmpty("calls").size() >= 1 && com.monolith.f35b.client.tech.TechClient.unit != null; }), "the dispatcher sees the call"); sleep(1200);
+            key("call:" + id); sleep(500); shot("tech_22_dispatcher");
+            key("send:John"); waitTicks(12);
+            check(srv(l -> { var c = com.monolith.f35b.tech.Dispatch.calls().get(before); return c.state == 1 && john[0].getUUID().equals(c.taker) && c.takerName.equals("John"); }), "and sends the nearest man to it");
+            sleep(1200); shot("tech_23_sent");
+            key("Закрыть", "Close"); waitTicks(12); check(srv(l -> com.monolith.f35b.tech.Dispatch.calls().get(before).state == 2), "then closes it"); shut();
+            srv(l -> { Mate.leave(john[0]); return 0; });
+        });
+    }
+
     private void c4() {
         say("=== c4 === " + (System.currentTimeMillis() - began) / 1000 + " s");
         each("c4 wall", () -> {

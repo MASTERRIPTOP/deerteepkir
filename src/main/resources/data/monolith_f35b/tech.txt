@@ -1,0 +1,19 @@
+# What the machines of the chip line make: machine, name of the recipe, what comes out, how many, seconds, what goes in.
+# Names without a colon are things of this mod.
+crystal_furnace wafer_quartz wafer 2 20 minecraft:quartz=2 minecraft:coal=1
+crystal_furnace wafer_sand wafer 1 30 minecraft:sand=8 minecraft:coal=2
+lithograph chip_1 chip_1 2 15 wafer=1 minecraft:redstone=4 minecraft:copper_ingot=1
+lithograph chip_2 chip_2 1 30 wafer=1 minecraft:redstone=4 minecraft:gold_ingot=1 minecraft:glowstone_dust=2
+lithograph chip_3 chip_3 1 60 wafer=2 minecraft:redstone=6 minecraft:gold_ingot=2 minecraft:diamond=1 minecraft:amethyst_shard=2
+chip_bench cpu_1 cpu_1 1 20 part_board=1 chip_1=2
+chip_bench ram_1 ram_1 1 20 part_board=1 chip_1=2 minecraft:copper_ingot=1
+chip_bench ssd_1 ssd_1 1 20 part_board=1 chip_1=3
+chip_bench netcard_1 netcard_1 1 20 part_board=1 chip_1=1 minecraft:copper_ingot=2
+chip_bench cpu_2 cpu_2 1 40 part_board=1 chip_2=2 chip_1=2
+chip_bench ram_2 ram_2 1 40 part_board=1 chip_2=2 minecraft:copper_ingot=2
+chip_bench ssd_2 ssd_2 1 40 part_board=1 chip_2=3
+chip_bench netcard_2 netcard_2 1 40 part_board=1 chip_2=1 chip_1=1 minecraft:copper_ingot=3
+chip_bench cpu_3 cpu_3 1 80 part_board=2 chip_3=2 chip_2=2
+chip_bench ram_3 ram_3 1 80 part_board=2 chip_3=2 minecraft:gold_ingot=1
+chip_bench ssd_3 ssd_3 1 80 part_board=2 chip_3=3
+chip_bench netcard_3 netcard_3 1 80 part_board=2 chip_3=1 chip_2=2 minecraft:gold_ingot=1

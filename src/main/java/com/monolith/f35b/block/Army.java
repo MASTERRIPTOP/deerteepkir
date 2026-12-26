@@ -227,6 +227,8 @@ public final class Army {
             l.setBlock(p, s.setValue(LIT, on), 3);
             if (on && l instanceof ServerLevel sl) wail(sl, p);
         }
+        /** Somebody else's switch: a command post that has it on its wire. */
+        public static void set(ServerLevel l, BlockPos p, boolean on) { BlockState s = l.getBlockState(p); if (s.getBlock() instanceof Siren b && s.getValue(LIT) != on) b.turn(l, p, s, on); }
         private void wail(ServerLevel l, BlockPos p) { l.playSound(null, p.getX() + 0.5, p.getY() + 0.7, p.getZ() + 0.5, MonolithF35B.SND_AIRRAID, SoundSource.BLOCKS, 1f, 1f); l.scheduleTick(p, this, LOOP); }
         @Override
         protected InteractionResult useWithoutItem(BlockState s, Level l, BlockPos p, Player who, BlockHitResult h) {

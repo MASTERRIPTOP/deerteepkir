@@ -36,7 +36,7 @@ public final class Year {
     public static double of(long dayTime) { return Almanac.year(Math.floorDiv(dayTime, 24000L), Math.floorMod(dayTime, 24000L) / 24000.0, seasonDays, shift); }
     public static int season() { return Almanac.season(y); }
 
-    private static void tick(MinecraftServer s) {
+    static void tick(MinecraftServer s) {
         if (Life.server == null) return;
         Life.Conf c = Life.conf; ServerLevel o = s.overworld(); boolean want = c.enabled && c.seasons;
         if (!want) { if (on) { on = false; frost = false; told = -1; for (ServerPlayer p : s.getPlayerList().getPlayers()) tell(p); } return; }

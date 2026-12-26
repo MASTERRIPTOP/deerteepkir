@@ -106,6 +106,7 @@ public final class OsScreen extends Screen {
     private void icons(int x0, int y0, int cols, int cw, int ch, int s) {
         int i = 0;
         for (var e : Apps.ALL.values()) {
+            if (Apps.DESK.contains(e.id())) continue;
             int x = x0 + i % cols * cw, y = y0 + i / cols * ch; i++; if (y > top + h) break;
             boolean over = u.in(x, y, cw - 2, ch - 1); if (over) u.soft(x, y, cw - 2, ch - 1, 0x38FFFFFF);
             u.icon(e.id(), x + (cw - 2 - s) / 2, y + 2, s); String n = Apps.name(e.id()); int tw = font.width(n); float k = Math.min(1, (cw - 3) / (float) tw); u.g.pose().pushMatrix(); u.g.pose().translate(x + (cw - 2) / 2f, y + s + 4); u.g.pose().scale(k, k); u.g.drawString(font, n, -tw / 2, 0, 0xFFF4FAF6, true); u.g.pose().popMatrix();
@@ -116,7 +117,7 @@ public final class OsScreen extends Screen {
     private void pocket() {
         GuiGraphics g = u.g; g.fill(left, top, left + w, top + 12, 0xD00C1212);
         if (pocket == null) {
-            u.text("МОНОЛИТ ОС", left + 4, top + 2, Os.accent()); state(g, left + w, top + 2, Ui.INK); int cols = Math.max(4, Math.min(7, w / 56)), rows = (Apps.ALL.size() + cols - 1) / cols, ch = Math.min(56, (h - 16) / rows), s = Math.min(32, ch - 15); icons(left + 3, top + 14, cols, (w - 6) / cols, ch, s);
+            u.text("МОНОЛИТ ОС", left + 4, top + 2, Os.accent()); state(g, left + w, top + 2, Ui.INK); int cols = Math.max(4, Math.min(7, w / 56)), rows = (Apps.ALL.size() - Apps.DESK.size() + cols - 1) / cols, ch = Math.min(56, (h - 16) / rows), s = Math.min(32, ch - 15); icons(left + 3, top + 14, cols, (w - 6) / cols, ch, s);
         } else {
             App a = pocket; boolean over = u.in(left, top, 60, 12); u.text("‹ " + a.title(), left + 4, top + 2, over ? Os.accent() : Ui.INK); u.spot("back", left, top, 60, 12); boolean leave = u.tapped(left, top, 90, 12); state(g, left + w, top + 2, Ui.INK);
             g.fill(left, top + 12, left + w, top + h, Ui.BACK); body(a, left, top + 12, w, h - 12, true); if (leave) back();

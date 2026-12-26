@@ -62,7 +62,7 @@ public final class Fit {
     /** One pull-up, one lift, one blow. Not faster than a body can do them, and not without breath. */
     static void rep(ServerPlayer p, int kind, BlockPos at) {
         if (!Life.on(p) || !Life.conf.fitness) return;
-        Life.Live v = Life.live(p); Body b = v.b; int now = Life.server.getTickCount();
+        Life.Live v = Life.live(p); Body b = v.b; int now = Life.clock;
         if (now - v.rep < (kind == BAG ? 6 : 16)) return;
         float cost = kind == BAR ? 9 : kind == BARBELL ? 11 : 4;
         if (b.down) return;
