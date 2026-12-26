@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
-# Ставит на сервер MONOLITH мод 7.1.1 с замком: модели и скины в файле зашифрованы, ключ игрокам выдаёт только этот сервер, когда пустит в игру.
+# Ставит на сервер MONOLITH мод 9.0.0 с замком: модели и скины в файле зашифрованы, ключ игрокам выдаёт только этот сервер, когда пустит в игру.
 # Сервер скачивает мод сам. Файл заперт паролем, пароль есть только у владельца.
 #     bash mod.sh
 # Перед установкой делает копию мира. Не запустится с новым модом: вернёт прежний. Прежний мод не удаляет, он лежит в mods-old.
 set -euo pipefail
 export LC_ALL=C.UTF-8
-V=7.1.1; SUM=83a5a5b37afa98a247eb968536142563a4c13f9d8bb93be97482ff96afe1ff17; JAR=3378c17016ea38a71f17c492b4f4b7464a654ef8f928223f739df1b446e4dc9b; PARTS="00 01 02"
-SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/ef7b2d73ca8e3839bdee29513a8bf5ae96e859e0}
+V=9.0.0; SUM=8bdd02aacdb67fdf211e00e029379e603451eff0e8a973a675cf857d91240b72; JAR=0c69c9d45b51ac9bdaf81240e8b818c07e85f8cba21b62e32c043eb4a3ae29aa; PARTS="00 01"
+SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/d888b9418ddcfacbf254e0629e8ded5eb71da360}
 DIR=/opt/monolith; F=monolith-aviation-pilot-$V.jar; B=mod-$V.tar; W=/var/tmp/monolith-mod; G=$DIR/config/monolith; HOME_KEY=/root/monolith-hozyain; OLD=; NEW=
 say(){ printf '\n\033[1;31m☢\033[0m %s\n' "$*"; }
 die(){ printf '\nСТОП: %s\n' "$*"; exit 1; }
@@ -15,6 +15,11 @@ sum(){ sha256sum < "$1" | cut -c1-64; }
 [ -d "$DIR/mods" ] && [ -f /etc/systemd/system/monolith.service ] || die "здесь нет сервера MONOLITH"
 if [ -s /var/lib/monolith-pereezd/pid ] && grep -s pereezd "/proc/$(cat /var/lib/monolith-pereezd/pid)/cmdline" >/dev/null; then die "ещё идёт переезд. Дождись ГОТОВО и запусти меня снова"; fi
 if [ -f "$DIR/mods/$F" ] && [ "$(sum "$DIR/mods/$F")" = "$JAR" ] && [ -s "$G/server_permit.dat" ] && [ -s "$G/server_key.dat" ]; then echo "Мод $V с замком уже стоит."; exit 0; fi
+# поверх более нового мода не ставим: техника, которой в этой версии нет, пропала бы из мира
+for j in "$DIR"/mods/monolith-aviation*.jar; do
+  [ -e "$j" ] || continue; have=$(basename "$j" .jar | grep -oE '[0-9]+\.[0-9]+\.[0-9]+$' || true); [ -n "$have" ] || continue
+  if [ "$have" != "$V" ] && [ "$(printf '%s\n%s\n' "$have" "$V" | sort -V | tail -n 1)" = "$have" ]; then die "на сервере уже мод новее ($have). $V поверх него не ставлю: пропала бы техника, которой в $V нет"; fi
+done
 
 # запустился ли сервер после этого времени: 0 да, 1 нет
 up(){
@@ -46,13 +51,13 @@ trap back EXIT
 mkdir -p "$W"; chmod 700 "$W"; free=$(df -Pm "$W" | awk 'NR==2{print $4}'); [ "$free" -gt 3000 ] || die "мало места: $free МБ"
 if [ ! -f "$W/$B" ] || [ "$(sum "$W/$B")" != "$SUM" ]; then
   say "Скачиваю мод $V"
-  for p in $PARTS; do curl -fsSL --retry 5 --retry-delay 3 -C - -o "$W/$p" "$SRC/mod-$V.$p" || { rm -f "$W/$p"; curl -fsSL --retry 5 -o "$W/$p" "$SRC/mod-$V.$p" || die "не скачалось, попробуй ещё раз"; }; echo "  часть $((10#$p + 1)) из 3"; done
+  for p in $PARTS; do curl -fsSL --retry 5 --retry-delay 3 -C - -o "$W/$p" "$SRC/mod-$V.$p" || { rm -f "$W/$p"; curl -fsSL --retry 5 -o "$W/$p" "$SRC/mod-$V.$p" || die "не скачалось, попробуй ещё раз"; }; echo "  часть $((10#$p + 1)) из $(wc -w <<<"$PARTS")"; done
   for i in 1 2 3; do
     read -rsp "Пароль от мода (вставь, его не видно): " pw; echo; pw=${pw//[[:space:]]/}
-    if cat "$W/00" "$W/01" "$W/02" | MOD_PW="$pw" openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -pass env:MOD_PW -out "$W/$B" 2>/dev/null && [ "$(sum "$W/$B")" = "$SUM" ]; then break; fi
-    rm -f "$W/$B"; [ "$i" != 3 ] || { rm -f "$W/00" "$W/01" "$W/02"; die "пароль не подошёл три раза. Запусти меня ещё раз"; }; echo "Не подошёл, попробуй ещё."
+    if (cd "$W" && cat $PARTS) | MOD_PW="$pw" openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -pass env:MOD_PW -out "$W/$B" 2>/dev/null && [ "$(sum "$W/$B")" = "$SUM" ]; then break; fi
+    rm -f "$W/$B"; [ "$i" != 3 ] || { (cd "$W" && rm -f $PARTS); die "пароль не подошёл три раза. Запусти меня ещё раз"; }; echo "Не подошёл, попробуй ещё."
   done
-  rm -f "$W/00" "$W/01" "$W/02"
+  (cd "$W" && rm -f $PARTS)
 fi
 tar -C "$W" -xf "$W/$B"; [ "$(sum "$W/$F")" = "$JAR" ] || die "файл мода битый, запусти меня ещё раз"
 
