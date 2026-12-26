@@ -34,7 +34,7 @@ public final class HullClient {
         ClientTickEvents.END_CLIENT_TICK.register(HullClient::tick);
         HudElementRegistry.addLast(MonolithF35B.id("hull_hud"), (g, dt) -> {
             var mc = Minecraft.getInstance();
-            if (act == null || mc.player == null || mc.screen != null || mc.options.hideGui) return;
+            if (act == null || mc.player == null || mc.screen != null || mc.options.hideGui || ChargeClient.busy(mc.player)) return;
             Component c = switch (act.what()) {
                 case Doors.SEAT -> act.seat() >= 0 && spots != null ? t("seat_as", mc.options.keyUse.getTranslatedKeyMessage(), Component.translatable("hud.monolith_f35b.seat." + Doors.placeName(about(), act.seat()))) : t("seat", mc.options.keyUse.getTranslatedKeyMessage());
                 case Doors.FULL -> t("full");
@@ -148,6 +148,7 @@ public final class HullClient {
     /** The use key. True if it was about a machine, and the game need not look any further. */
     public static boolean use() {
         var mc = Minecraft.getInstance();
+        if (mc.player != null && ChargeClient.busy(mc.player)) return false;                 // a charge goes on the hull, the button is pressed: no climbing in
         if (aim == null && soft != null && act != null && mc.player != null && !mc.player.isPassenger() && !soft.h().self().isRemoved()) {
             if (wait > 0) return true;
             wait = 6;

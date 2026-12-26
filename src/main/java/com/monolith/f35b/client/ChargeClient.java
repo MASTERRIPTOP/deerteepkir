@@ -12,6 +12,8 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -33,6 +35,11 @@ public final class ChargeClient {
         EntityRendererRegistry.register(MonolithF35B.CHARGE, ChargeRenderer::new);
         HudElementRegistry.addLast(MonolithF35B.id("charge_hud"), ChargeClient::hud);
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(() -> marks = List.of()));
+    }
+
+    /** A charge or the button is in his hand: the use key is theirs, and must not open the hatch of the machine he is looking at. */
+    public static boolean busy(Player p) {
+        return p.getMainHandItem().getItem() instanceof ChargeItem || p.getMainHandItem().getItem() instanceof DetonatorItem || DetonatorItem.asked(p, InteractionHand.MAIN_HAND);
     }
 
     /** How many of his charges are out, as the server last said. */

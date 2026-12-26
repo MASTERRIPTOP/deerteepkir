@@ -1,6 +1,7 @@
 package com.monolith.f35b.entity;
 
 import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.item.ChargeItem;
 import com.monolith.f35b.item.DetonatorItem;
 import com.monolith.f35b.net.ModNetwork;
 import com.monolith.f35b.os.OsServer;
@@ -8,6 +9,7 @@ import com.monolith.f35b.os.Voice;
 import com.monolith.f35b.war.War;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
@@ -18,7 +20,9 @@ import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.world.entity.Entity;
+import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.ClipContext;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.gamerules.GameRules;
@@ -56,6 +60,14 @@ public final class Charges {
     public static void init() {
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> { OWN.clear(); CHANGED.clear(); ASLEEP.clear(); last = ""; blasts = 0; });
         ServerTickEvents.END_SERVER_TICK.register(Charges::tick);
+        // with a charge or the button in the hand the use key is theirs: on a machine it sticks the charge on or sets it off, it does not open the hatch
+        UseEntityCallback.EVENT.register((p, l, hand, e, hit) -> {
+            if (p.isSpectator() || e instanceof ChargeEntity) return InteractionResult.PASS;                  // a charge itself is taken off by hand
+            if (DetonatorItem.asked(p, hand)) { if (p instanceof ServerPlayer sp) DetonatorItem.press(sp, p.getOffhandItem(), false); return InteractionResult.SUCCESS; }
+            ItemStack s = p.getItemInHand(hand);
+            if (!(s.getItem() instanceof ChargeItem) && !(s.getItem() instanceof DetonatorItem)) return InteractionResult.PASS;
+            return s.getItem().use(l, p, hand);
+        });
     }
 
     static void add(ChargeEntity c) {
