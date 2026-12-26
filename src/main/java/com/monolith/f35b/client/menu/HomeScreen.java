@@ -132,7 +132,7 @@ public final class HomeScreen extends TitleScreen {
             Menu.hall(g, 0.16f, shift);
             g.nextStratum();
             int dx = Math.round(shift / unit());
-            g.guiRenderState.submitPicturesInPictureState(new Showcase.Shown(star0(), yaw + (1 - in) * 1.2f, 0.84f + 0.06f * in, t, dx, 0, dx + width, height, null, PictureInPictureRenderState.getBounds(dx, 0, dx + width, height, null)));
+            g.guiRenderState.submitPicturesInPictureState(new Showcase.Shown(star0(), yaw + (1 - in) * 1.2f, 0.75f + 0.05f * in, t, dx, 0, dx + width, height, null, PictureInPictureRenderState.getBounds(dx, 0, dx + width, height, null)));
             g.nextStratum();
         } else Menu.backdrop(g, mx / (float) width, my / (float) height);
         Menu.begin(g);
@@ -154,8 +154,8 @@ public final class HomeScreen extends TitleScreen {
         // into battle: one button for the thumb
         boolean server = !Menu.server.isEmpty() && mc.allowsMultiplayer(), world = worldId != null;
         float y = 236;
-        Component big = server ? Menu.t("battle") : world ? Menu.t("continue") : Menu.t("single");
-        Component small = server ? Component.literal(Menu.serverName + "  ·  ").append(status()) : world ? Component.literal("«" + worldName + "»") : Menu.t("single.note");
+        Component big = server ? Menu.t("battle") : world ? Menu.t("continue") : Menu.t("first");
+        Component small = server ? Component.literal(Menu.serverName + "  ·  ").append(status()) : world ? Component.literal("«" + worldName + "»") : Menu.t("first.note");
         primary(g, "play", left, y, col, 98, big, small, server ? this::battle : world ? this::resume : () -> mc.setScreen(new SelectWorldScreen(this)), ux, uy, dt, a);
         y += 108;
         if (server && world) { slim(g, "resume", left, y, col, 42, 0, Component.literal(Menu.t("continue").getString() + ":  «" + worldName + "»"), this::resume, ux, uy, dt, a); y += 52; }
@@ -192,6 +192,7 @@ public final class HomeScreen extends TitleScreen {
         String mod = FabricLoader.getInstance().getModContainer("monolith_f35b").map(m -> m.getMetadata().getVersion().getFriendlyString()).orElse("");
         if (w - (left + col) > 620) {
             float nx = w - 44, ny = 132; int na = (int) (a * 235) << 24;
+            if (!live) { int x0 = (int) nx - 420, sh = (int) (a * 0x9C) << 24; g.fillGradient(x0, (int) ny - 26, w, (int) ny + 54, 0x00040506, 0x040506 | sh); g.fillGradient(x0, (int) ny + 54, w, (int) ny + 132, 0x040506 | sh, 0x00040506); }      // a photograph behind it may be bright
             Menu.head(g, Component.literal(Menu.upper(Menu.t("new_title", mod))), 19, nx, ny, 1, 0xFFB03A | na);
             for (int i = 1; i <= 4; i++) Menu.text(g, Menu.t("new_" + i), 18, nx, ny + 4 + i * 23, 1, 0xDAD6CC | (int) (a * 215) << 24);
         }

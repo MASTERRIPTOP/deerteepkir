@@ -125,6 +125,7 @@ public class Autopilot implements ClientModInitializer {
                     case "crew" -> crew();
                     case "sight" -> sights();
                     case "menu" -> fieldMenu();
+                    case "home" -> { }                                     // it was all looked at before the world
                     case "pack" -> pack();
                     case "old" -> oldJets();
                     case "f35" -> { f35(); oldJets(); }
@@ -2915,7 +2916,7 @@ public class Autopilot implements ClientModInitializer {
         String second = get(m -> ((com.monolith.f35b.client.menu.HomeScreen) m.screen).star()); expect("after a while the next one stands there: " + second, next); sleep(1800); shot("home_5_next");
         expect("the tile of the arsenal opens it at this machine", get(m -> ((com.monolith.f35b.client.menu.HomeScreen) m.screen).press("arsenal") && m.screen instanceof com.monolith.f35b.client.menu.ArsenalScreen && com.monolith.f35b.client.menu.ArsenalScreen.picked() != null && com.monolith.f35b.client.menu.ArsenalScreen.picked().id.equals(second)));
         sleep(1500); shot("home_6_arsenal"); run(m -> m.screen.onClose()); sleep(600);
-        expect("the large button without a server leads to the worlds", get(m -> m.screen instanceof com.monolith.f35b.client.menu.HomeScreen h && h.press("play") && (m.screen instanceof net.minecraft.client.gui.screens.worldselection.SelectWorldScreen || m.screen instanceof CreateWorldScreen))); run(m -> m.screen.onClose()); sleep(600);
+        expect("the large button without a server leads to the worlds, and to a new one where there is none yet", get(m -> m.screen instanceof com.monolith.f35b.client.menu.HomeScreen h && h.press("play") && (m.screen instanceof net.minecraft.client.gui.screens.worldselection.SelectWorldScreen || m.screen instanceof CreateWorldScreen))); run(m -> m.screen.onClose()); sleep(600);
         int was = get(m -> com.monolith.f35b.client.menu.Menu.farModels()); expect("the tile of the models changes how far they reach", get(m -> ((com.monolith.f35b.client.menu.HomeScreen) m.screen).press("models")) && get(m -> com.monolith.f35b.client.menu.Menu.farModels()) != was); for (int i = 0; i < 2; i++) run(m -> ((com.monolith.f35b.client.menu.HomeScreen) m.screen).press("models"));
         run(m -> com.monolith.f35b.client.menu.Menu.live = false); sleep(1200); shot("home_7_pictures"); expect("without the models the pictures are behind it", !com.monolith.f35b.client.menu.HomeScreen.threeD()); run(m -> com.monolith.f35b.client.menu.Menu.live = true); sleep(400);
         // the pack from the site brings the server along in the list of the game: the large button finds it there
