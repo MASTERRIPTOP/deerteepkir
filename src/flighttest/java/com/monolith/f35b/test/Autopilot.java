@@ -3780,6 +3780,7 @@ public class Autopilot implements ClientModInitializer {
      *  and on a quay of its own, the belt far from the console, an aircraft carrier that goes down the slip into a dock. */
     private void yard() {
         final int X = 72600;
+        com.monolith.f35b.entity.LineEntity.quick = 400;
         clean(X); cmd("gamemode creative @a"); cmd("clear @a");
         var desk = lineDesk(X, -60);
         if (desk == null) return;
@@ -3859,17 +3860,20 @@ public class Autopilot implements ClientModInitializer {
         waitTicks(70);
         check(onLine(quay, f -> f.belt() == 161 && f.back() == 16 && f.arms().length == 8 && f.crew("admiral") == 8 && f.crew("m1a2") == 0, false), "161 of belt sixteen blocks behind the console, eight arms that reach a carrier and no tank: " + lineSays(quay)
                 + onLine(quay, f -> " belt " + f.belt() + " back " + f.back() + " arms " + f.arms().length + " crew " + f.crew("admiral"), ""));
+        com.monolith.f35b.entity.LineEntity.quick = 1600;                                       // eight arms: forty seconds, time to look at it
         check(orderAt(quay, Q, top, "admiral"), "the line takes an aircraft carrier: " + lineSays(quay));
-        at(Q - 40, -20, 88, Q - 40, -44, -12); waitTicks(90); shot("yard_08_carrier_third"); say("carrier: " + lineSays(quay) + ", fps " + get(m -> m.getFps()));
-        at(Q + 66, -45, 26, Q - 30, -40, -12); waitTicks(110); shot("yard_09_carrier_bow");
-        at(Q - 40, -20, 88, Q - 40, -44, -12); waitTicks(60); shot("yard_10_carrier_most");
-        for (int i = 0; i < 80 && lineMode(quay) != com.monolith.f35b.entity.LineEntity.ROLLS; i++) waitTicks(10);
+        at(Q - 40, -20, 88, Q - 40, -44, -12); waitTicks(200); shot("yard_08_carrier_third"); say("carrier: " + lineSays(quay) + ", fps " + get(m -> m.getFps()));
+        at(Q + 24, -46.5, 10.5, Q - 24, -41, -6); waitTicks(50); shot("yard_09_carrier_cranes");
+        at(Q + 66, -45, 26, Q - 30, -40, -12); waitTicks(50); shot("yard_10_carrier_bow"); say("carrier: " + lineSays(quay));
+        at(Q - 40, -20, 88, Q - 40, -44, -12); waitTicks(170); shot("yard_11_carrier_most"); say("carrier: " + lineSays(quay));
+        for (int i = 0; i < 120 && lineMode(quay) != com.monolith.f35b.entity.LineEntity.ROLLS; i++) waitTicks(10);
+        com.monolith.f35b.entity.LineEntity.quick = 400;
         check(lineMode(quay) == com.monolith.f35b.entity.LineEntity.ROLLS, "the carrier is whole and goes down the slip: " + lineSays(quay));
-        at(Q + 50, -18, 96, Q + 50, -46, -12); waitTicks(420); shot("yard_11_carrier_slip");
-        waitTicks(420); shot("yard_12_carrier_dock");
+        at(Q + 50, -18, 96, Q + 50, -46, -12); waitTicks(420); shot("yard_12_carrier_slip");
+        at(Q + 110, -18, 100, Q + 110, -46, -12); waitTicks(400); shot("yard_13_carrier_dock");
         var ship = came(com.monolith.f35b.entity.ShipEntity.class, quay, "admiral", 80);
         if (ship != null) check(Math.abs(ship.getY() + 52.11) < 0.6, "the carrier floats in the dock: y " + ship.getY());
-        waitTicks(60); at(Q + 122, -16, 100, Q + 122, -44, -12); waitTicks(20); shot("yard_13_carrier_afloat");
+        waitTicks(60); at(Q + 122, -16, 100, Q + 122, -44, -12); waitTicks(20); shot("yard_14_carrier_afloat");
         say("after the carrier the line says: " + lineSays(quay) + (ship == null ? "" : srv(l -> l.getEntity(ship.getId()) instanceof com.monolith.f35b.entity.ShipEntity t ? String.format(Locale.ROOT, "; a minute later the ship is at %.1f/%.2f/%.1f", t.getX(), t.getY(), t.getZ()) : "; the ship is gone")));
         cmd("forceload remove all"); cmd("kill @e[type=!player]");
     }

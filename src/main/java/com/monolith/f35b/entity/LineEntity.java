@@ -54,13 +54,15 @@ public class LineEntity extends FactoryEntity {
     public static final int BACK = 5, NEAR = 3, DEEP = 40;
     /** Arms that count for the pace, feet that are kept in mind, how far from the belt a foot may stand, how far the belt is followed to either side. */
     public static final int MAX_ARMS = 8, MAX_FEET = 24, REACH_ARM = 20, FAR = 126;
-    /** How much larger than in the shop an arm of the line is, how high the belt lies, how high the shoulder of an arm is over the floor. */
-    public static final float ARM = 2.6f, DECK = 0.25f, SHOULDER = 1.99f;
+    /** How much larger than in the shop an arm of the line is when it stands near the belt, and how high the belt lies. */
+    public static final float ARM = 2.6f, DECK = 0.25f;
     /** The kinds of machines that are built here: all that drives, flies and floats. */
     public static final Set<String> BUILT = Set.of("tanks", "guns", "cars", "jets", "helis", "navy");
     /** Whether the small shop still builds them too. Read from config/monolith_line.txt. */
     public static volatile boolean shopToo;
     private static final Map<String, Integer> SLOWER = new ConcurrentHashMap<>(Map.of("tanks", 225, "guns", 225, "cars", 50, "jets", 180, "helis", 180, "navy", 200));
+    /** For the tests: how many ticks a build takes for somebody who builds without parts. */
+    public static volatile int quick = 400;
     /** For the server's owner and for the tests: how many times longer than in the shop this kind takes. */
     public static void slower(String tab, int times) { SLOWER.put(tab, Math.max(1, times)); }
 
@@ -114,7 +116,7 @@ public class LineEntity extends FactoryEntity {
     @Override public boolean makes(Workshop.Recipe r) { return BUILT.contains(r.tab()); }
     @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 320.0 * 320.0; }                   // a hull on the slip is seen from afar
     @Override public boolean credit() { return true; }
-    @Override public int ticks(Workshop.Recipe r, boolean free) { return free ? 400 : Math.max(200, r.seconds() * 20 * SLOWER.getOrDefault(r.tab(), 225)); }
+    @Override public int ticks(Workshop.Recipe r, boolean free) { return free ? quick : Math.max(200, r.seconds() * 20 * SLOWER.getOrDefault(r.tab(), 225)); }
     @Override boolean toils() { return entityData.get(MODE) == BUILDS; }
     @Override Item kit() { return MonolithF35B.LINE_ITEM; }
 
@@ -208,6 +210,8 @@ public class LineEntity extends FactoryEntity {
     public static int[] beside(float[] h) { return new int[]{Mth.ceil(Math.max(2, h[2] + 0.5f)), Mth.floor(h[2] + 4.2f)}; }
     /** How far behind the console the belt has to lie so that this hull stays clear of it. */
     public static int deep(float[] h) { return Math.max(NEAR, Mth.ceil(h[2] + 1.5f)); }
+    /** How large the arm on a foot is. Near the belt it is what a tank needs; far from it, where only ships are that wide, it grows into a crane. */
+    public static float size(float fz, int back) { float d = Math.abs(fz + back); return ARM * (d <= 6 ? 1 : 1 + (d - 6) * 0.22f); }
     /** Whether an arm on this foot reaches the flank of this hull. */
     public static boolean reaches(float fx, float fz, float mid, int back, float[] h) {
         float d = Math.abs(fz + back);
@@ -295,8 +299,8 @@ public class LineEntity extends FactoryEntity {
         if (second) scan((count / 20 & 1) == 1 || arms().length == 0);
         if (!rolling.isEmpty()) {                                                        // it leaves the belt; if there is no room or no water it waits at the end of it
             if (roll > 0) roll -= (int) Math.max(1, dt);
-            if (roll <= 0 && (roll == 0 || count % 60 == 1)) { roll = -1; leave(sl); }
-            if (second && !rolling.isEmpty()) tell(null);
+            if (roll <= 0 && (roll == 0 || count % 60 == 1)) { roll = -1; leave(sl); if (!rolling.isEmpty()) tell(null); }
+            else if (second) tell(null);
             return;
         }
         if (jobs.isEmpty()) { mode(IDLE); if (second) tell(null); return; }
@@ -461,16 +465,16 @@ public class LineEntity extends FactoryEntity {
     public float seam() { return DECK + Math.max(0.25f, height * done); }
     /** Where the torch of an arm points, in the frame of the console: at the flank that the arm stands by, on the seam, wandering along it; no farther than the arm is long. */
     public static float[] tip(int i, float ax, float az, float clock, float mid, int back, float[] h, float seam) {
-        float side = az > -back ? 1 : -1, reach = Math.max(1.2f, (h[0] + h[1]) / 2 - 0.3f);
-        float x = Mth.clamp(ax + 1.3f * (float) Math.sin(clock * 1.1f + i * 2.1f), mid - reach, mid + reach), y = seam + 0.12f * (float) Math.sin(clock * 2.3f + i), z = -back + side * Math.max(0.35f, h[2] - 0.1f);
-        float dx = x - ax, dy = y - SHOULDER, dz = z - az, flat = (float) Math.hypot(dx, dz);
-        float r = flat / ARM - 0.213f, v = dy / ARM + 0.149f, d = (float) Math.hypot(r, v);          // as the two links and the bent wrist of the arm see it
+        float size = size(az, back), shoulder = 1 + 0.38f * size, side = az > -back ? 1 : -1, reach = Math.max(1.2f, (h[0] + h[1]) / 2 - 0.3f);
+        float x = Mth.clamp(ax + 0.5f * size * (float) Math.sin(clock * 1.1f + i * 2.1f), mid - reach, mid + reach), y = seam + 0.12f * (float) Math.sin(clock * 2.3f + i), z = -back + side * Math.max(0.35f, h[2] - 0.1f);
+        float dx = x - ax, dy = y - shoulder, dz = z - az, flat = (float) Math.hypot(dx, dz);
+        float r = flat / size - 0.213f, v = dy / size + 0.149f, d = (float) Math.hypot(r, v);        // as the two links and the bent wrist of the arm see it
         if (d > 1.34f) {
             r *= 1.34f / d; v *= 1.34f / d;
-            float k = flat < 1e-3f ? 0 : Math.max(0, r + 0.213f) * ARM / flat;
-            dx *= k; dz *= k; dy = (v - 0.149f) * ARM;
+            float k = flat < 1e-3f ? 0 : Math.max(0, r + 0.213f) * size / flat;
+            dx *= k; dz *= k; dy = (v - 0.149f) * size;
         }
-        return new float[]{ax + dx, SHOULDER + dy, az + dz};
+        return new float[]{ax + dx, shoulder + dy, az + dz};
     }
     /** How high over the floor of the console the middle of a ship lies once it floats; 999 on dry land. */
     public float sunk() { return entityData.get(SINK); }
@@ -485,7 +489,8 @@ public class LineEntity extends FactoryEntity {
             if ((int) (clock * 1.3f + i * 1.7f) % 3 == 0 || !reaches(a[i][0], a[i][1], mid, back, h)) continue;
             float[] t = tip(i, a[i][0], a[i][1], clock, mid, back, h, seam());
             Vec3 v = out(t[0], t[1], t[2]);
-            for (int k = 0; k < 2; k++) level().addParticle(Fx.ELECTRIC_SPARK, v.x, v.y, v.z, random.nextGaussian() * 0.14, 0.05 + random.nextFloat() * 0.14, random.nextGaussian() * 0.14);
+            float big = size(a[i][1], back) / ARM;                                               // a crane throws more sparks, and farther
+            for (int k = 0; k < 1 + Math.round(big); k++) level().addParticle(Fx.ELECTRIC_SPARK, v.x, v.y, v.z, random.nextGaussian() * 0.14 * big, (0.05 + random.nextFloat() * 0.14) * big, random.nextGaussian() * 0.14 * big);
             if (random.nextInt(20) == 0) level().addParticle(Fx.WHITE_SMOKE, v.x, v.y, v.z, 0, 0.03, 0);
         }
     }

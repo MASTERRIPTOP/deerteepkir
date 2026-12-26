@@ -245,7 +245,11 @@ public class LineRenderer extends EntityRenderer<LineEntity, LineRenderer.State>
         ObjMesh.Part a0 = m.get("arm0a"), a1 = m.get("arm1a"), a2 = m.get("arm2a"), a3 = m.get("arm3a");
         if (a0 == null || a1 == null || a2 == null || a3 == null) return;
         if (Float.isNaN(foot)) { float y = 1e9f; for (int q = 1; q < a0.pos.length; q += 3) y = Math.min(y, a0.pos[q]); foot = y; }
-        float ax = s.arms[i][0], az = s.arms[i][1], S = LineEntity.ARM, L1 = 0.70f, L2 = 0.66f, L3 = 0.26f;
+        float ax = s.arms[i][0], az = s.arms[i][1], S = LineEntity.size(az, s.back), L1 = 0.70f, L2 = 0.66f, L3 = 0.26f;
+        if (S > LineEntity.ARM * 1.05f) {                                                      // a crane does not stand on a block: a plinth of its own size hides the foot
+            float p = 0.2f * S + 0.06f;
+            out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(DESK), (po, b) -> box(po, b, light, ax - p, 0, az - p, ax + p, 1.02f, az + p, .5f, .5f, 1, 1, 1, 1, 1, 1));
+        }
         float[] t = LineEntity.tip(i, ax, az, s.clock, s.mid, s.back, s.hull, seam);
         float tx = a0.pivot.x + (t[0] - ax) / S, ty = foot + (t[1] - 1f) / S, tz = a0.pivot.z + (t[2] - az) / S;
         double dx = tx - a1.pivot.x, dz = tz - a1.pivot.z, far = Math.hypot(dx, dz), wrist = Math.toRadians(-35);
