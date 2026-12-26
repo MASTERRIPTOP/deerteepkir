@@ -94,12 +94,14 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             Vector3f right = null, left = null;
             if (stands && mesh != null && mesh.get("gun") != null) { right = grip(e, s.v, 0.09f); left = grip(e, s.v, -0.09f); }
             else if (i == 0 && cabin != null && !cabin.crew.isEmpty()) { right = cabin.held(cabin.crew.get(0).right(), s.live); left = cabin.held(cabin.crew.get(0).left(), s.live); }
-            String hat = p instanceof SoldierEntity || seat.kind() == Pickup.BED || e.spec == Pickup.V9 ? null : "truck";
+            String hat = p instanceof SoldierEntity || seat.kind() == Pickup.BED || e.spec == Pickup.V9 || BARE.contains(e.spec.id) ? null : "truck";
             Crew.Rider r = Crew.one(p, s.q, new Vector3f((float) at.x, (float) at.y + (stands ? 1.62f * k : 0.789f), (float) at.z), az, k, hat, right, left, p instanceof SoldierEntity && stands ? new float[]{0, -s.v[EL] * Mth.RAD_TO_DEG} : null, s.inside, !stands, stands || i == 0, pt);
             if (r != null) s.riders.add(r);
         }
     }
 
+    /** Nobody drives to the shops in a steel helmet. */
+    private static final java.util.Set<String> BARE = java.util.Set.of("vega", "taxi", "patrol", "vihr", "bizon", "taiga", "baton", "marshrut", "pozharka", "kaplya", "granit", "dalny", "ulitka", "krot", "taran", "kovsh", "zhuravl", "pahar", "kolos");
     /** One of the two handles of the machine gun, on the hull. */
     private Vector3f grip(PickupEntity e, float[] v, float x) {
         Vector3f m = mesh.get("mount").pivot, g = mesh.get("gun").pivot;
