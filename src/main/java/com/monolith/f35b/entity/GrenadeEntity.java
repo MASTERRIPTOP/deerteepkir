@@ -22,15 +22,22 @@ import net.minecraft.world.phys.Vec3;
 /**
  * A 40 mm grenade of the VOG-25 family in flight: 76 m/s at the muzzle, a high arc, a fuse that arms only some way out.
  * Both sides fly the same arc; the server decides what it meets.
+ * Two things fly the same way without bursting: the sticky grenade and a thrown block of C-4. What they meet they hold on to,
+ * and from then on they are a {@link ChargeEntity} that waits for the button.
  */
 public class GrenadeEntity extends Entity {
-    /** Fragmentation; the one that jumps and bursts in the air; thermobaric; smoke. */
-    public static final int FRAG = 1, JUMP = 2, THERMO = 3, SMOKE = 4, KINDS = 4;
+    /** Fragmentation; the one that jumps and bursts in the air; thermobaric; smoke; the sticky one that waits for the button. */
+    public static final int FRAG = 1, JUMP = 2, THERMO = 3, SMOKE = 4, STICKY = 5, KINDS = 5;
+    /** Not a round of the launcher: a block of C-4 thrown by hand. */
+    public static final int C4 = 6;
     public static final double GRAVITY = 9.81 / 400, DRAG = 0.9945, ARM = 11;
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(GrenadeEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> VX = SynchedEntityData.defineId(GrenadeEntity.class, EntityDataSerializers.FLOAT),
             VY = SynchedEntityData.defineId(GrenadeEntity.class, EntityDataSerializers.FLOAT), VZ = SynchedEntityData.defineId(GrenadeEntity.class, EntityDataSerializers.FLOAT);
     private Entity gunner;
+    /** Whose it is when nobody threw it: a charge that has lost its hold and falls. */
+    private java.util.UUID owner;
+    private String ownerName = "";
     private Vec3 vel;
     private double flown;
     private int hop = -1;
@@ -45,6 +52,13 @@ public class GrenadeEntity extends Entity {
         g.setPos(from.x, from.y, from.z);
         g.getEntityData().set(KIND, kind); g.getEntityData().set(VX, (float) v.x); g.getEntityData().set(VY, (float) v.y); g.getEntityData().set(VZ, (float) v.z);
         l.addFreshEntity(g);
+        return g;
+    }
+
+    /** A charge that has let go of what it was stuck to: it falls until it finds a new hold, and is still its owner's. */
+    public static GrenadeEntity drop(ServerLevel l, Vec3 from, int kind, java.util.UUID owner, String ownerName) {
+        GrenadeEntity g = launch(l, null, from, new Vec3(0, -0.02, 0), kind);
+        g.owner = owner; g.ownerName = ownerName == null ? "" : ownerName;
         return g;
     }
 
@@ -65,7 +79,7 @@ public class GrenadeEntity extends Entity {
         Vec3 from = position(), v = velocity(), to = from.add(v);
         before = from;
         if (level().isClientSide()) {
-            if (tickCount > 1 && tickCount % 2 == 0) level().addParticle(kind() == SMOKE ? Fx.CLOUD : Fx.SMOKE, from.x, from.y, from.z, 0, 0, 0);
+            if (tickCount > 1 && tickCount % 2 == 0 && kind() != C4) level().addParticle(kind() == SMOKE ? Fx.CLOUD : Fx.SMOKE, from.x, from.y, from.z, 0, 0, 0);
             setPos(to); vel = step(v);
             return;
         }
@@ -78,10 +92,17 @@ public class GrenadeEntity extends Entity {
         // it outflies the country where things happen around its owner: the ground ahead is woken up in time
         Vec3 ahead = from.add(v.scale(7));
         if (!l.isPositionEntityTicking(net.minecraft.core.BlockPos.containing(ahead)) && l.isInWorldBounds(net.minecraft.core.BlockPos.containing(ahead.x, getY(), ahead.z))) Strikes.ticket(l, ahead.x, ahead.z, 3);
-        ShellEntity.Hit h = ShellEntity.trace(l, this, from, to, tickCount < 4 ? gunner : null);
+        ShellEntity.Hit h = kind() >= STICKY ? ChargeEntity.meet(l, this, from, to, tickCount < 4 ? gunner : null) : ShellEntity.trace(l, this, from, to, tickCount < 4 ? gunner : null);
         if (h == null) {
             setPos(to); flown += v.length(); vel = step(v);
             if (tickCount > 600 || getY() < l.getMinY() - 16) discard();
+            return;
+        }
+        if (kind() >= STICKY) {                                           // these do not burst: they hold on and wait for the button
+            java.util.UUID who = owner != null ? owner : gunner != null ? gunner.getUUID() : null;
+            String name = owner != null ? ownerName : gunner instanceof net.minecraft.world.entity.player.Player p ? p.getGameProfile().name() : "";
+            ChargeEntity.stick(l, kind() == C4 ? ChargeEntity.C4 : ChargeEntity.ROUND, who, name, this, from, to, h);
+            discard();
             return;
         }
         double way = flown + h.at().distanceTo(from);

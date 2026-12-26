@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"monolith_f35b:block/punching_bag"},"facing=east":{"model":"monolith_f35b:block/punching_bag","y":90},"facing=south":{"model":"monolith_f35b:block/punching_bag","y":180},"facing=west":{"model":"monolith_f35b:block/punching_bag","y":270}}}

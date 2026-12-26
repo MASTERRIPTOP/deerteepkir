@@ -275,6 +275,21 @@ public class ObjMesh {
             }
             lit = false;
         }
+        /**
+         * The same piece folded at a joint: what lies below the height {@code y} turns about the X axis through it by {@code turn}, a finger's width
+         * around the joint half way, so a sleeve bends with the elbow under it. Vertex by vertex: for the small pieces a body wears.
+         */
+        public void emitBent(PoseStack.Pose pose, VertexConsumer buf, int light, float r, float g, float b, float a, float y, float turn) {
+            if (Math.abs(turn) < 0.02f || look != null || afar != null) { emit(pose, buf, light, r, g, b, a); return; }
+            if (com.monolith.f35b.client.Optics.heat() && a > 0.9f) { g = 0; r = Math.max(r, 0.9f); b = hot ? r : r * 0.62f; }
+            float[] pos = this.pos, uv = this.uv, nrm = this.nrm; int n = quads * 4;
+            for (int i = 0; i < n; i++) {
+                float px = pos[i * 3], py = pos[i * 3 + 1], pz = pos[i * 3 + 2], nx = nrm[i * 3], ny = nrm[i * 3 + 1], nz = nrm[i * 3 + 2];
+                float t = Math.max(0, Math.min(1, (y + 0.05f - py) / 0.10f)), ang = turn * t * t * (3 - 2 * t);
+                if (ang != 0) { float c = (float) Math.cos(ang), s = (float) Math.sin(ang), dy = py - y, oz = pz, on = ny; py = y + dy * c - oz * s; pz = dy * s + oz * c; ny = on * c - nz * s; nz = on * s + nz * c; }
+                buf.addVertex(pose, px, py, pz).setColor(r, g, b, a).setUv(uv[i * 2], uv[i * 2 + 1]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, nx, ny, nz);
+            }
+        }
         private void slow(PoseStack.Pose pose, VertexConsumer buf, int light, float r, float g, float b, float a) {
             int n = worth(pose, 0.0036f);
             boolean building = look.built() && look.edge < 1e6f, light1 = ghost > 0;

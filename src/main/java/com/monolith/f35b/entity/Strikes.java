@@ -259,13 +259,16 @@ public final class Strikes {
      */
     /** Where the last one went off and how many it reached: for whoever wants to know afterwards. */
     public static String lastGrenade = "";
-    public static void grenade(ServerLevel l, Vec3 at, int kind, Entity gunner) {
+    public static void grenade(ServerLevel l, Vec3 at, int kind, Entity gunner) { grenade(l, at, kind, gunner, null); }
+    /** @param charge the thing that goes off when it is not a round in flight: the blow is then its doing, by the gunner's will, and not a blow of the gunner's own hand */
+    public static void grenade(ServerLevel l, Vec3 at, int kind, Entity gunner, Entity charge) {
         int reached = 0;
         lastGrenade = String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f kind %d", at.x, at.y, at.z, kind);
         for (var p : l.players()) if (p.distanceToSqr(at) < 320 * 320) ServerPlayNetworking.send(p, new ModNetwork.Blast(at.x, at.y, at.z, 9 + kind));
         if (kind == GrenadeEntity.SMOKE) { Smoke.put(l, at.add(0, 1.6, 0), 6.5, 20 * 28); return; }
         boolean thermo = kind == GrenadeEntity.THERMO, jump = kind == GrenadeEntity.JUMP;
-        l.explode(gunner, at.x, at.y + 0.2, at.z, thermo ? 2.7f : 1.8f, thermo, Level.ExplosionInteraction.NONE);
+        if (charge == null) l.explode(gunner, at.x, at.y + 0.2, at.z, thermo ? 2.7f : 1.8f, thermo, Level.ExplosionInteraction.NONE);
+        else l.explode(charge, l.damageSources().explosion(charge, gunner), null, at.x, at.y + 0.2, at.z, thermo ? 2.7f : 1.8f, thermo, Level.ExplosionInteraction.NONE);
         double reach = thermo ? 6 : jump ? 9.5 : 7.5;
         var src = l.damageSources().explosion(null, gunner);
         for (Entity e : l.getEntities((Entity) null, new net.minecraft.world.phys.AABB(at, at).inflate(reach))) {

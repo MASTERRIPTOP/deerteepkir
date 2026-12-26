@@ -111,7 +111,7 @@ public final class Dress {
                     }
                 }
             }
-            float r = tint ? (dye >> 16 & 255) / 255f : 1, g = tint ? (dye >> 8 & 255) / 255f : 1, b = tint ? (dye & 255) / 255f : 1; int li = glow ? LightTexture.FULL_BRIGHT : light; out.submitCustomGeometry(ps, glow ? lamp : rt, (po, v) -> p.emit(po, v, li, r, g, b, 1)); ps.popPose();
+            float r = tint ? (dye >> 16 & 255) / 255f : 1, g = tint ? (dye >> 8 & 255) / 255f : 1, b = tint ? (dye & 255) / 255f : 1; int li = glow ? LightTexture.FULL_BRIGHT : light; float fold = n.equals("armR") ? -GearRenderer.joint(m.rightArm) : n.equals("armL") ? -GearRenderer.joint(m.leftArm) : 0; out.submitCustomGeometry(ps, glow ? lamp : rt, (po, v) -> p.emitBent(po, v, li, r, g, b, 1, GearRenderer.ELBOW, fold)); ps.popPose();
         }
         if (id.equals("flagpole")) flag(w, s, m, ps, out, light, pad, pace);
     }
@@ -136,14 +136,15 @@ public final class Dress {
         Exo x = Exo.of(s.chestEquipment); Exo.Frame f = x.body(); if (f == null || s.isInvisible) return; ObjMesh o = GearRenderer.mesh("suit_x_" + f.key); if (o.parts.isEmpty()) return; Crew.Pose seat = ((Crew.Posed) s).monolith$pose(); boolean own = seat != null && seat.headless(), sit = s.isPassenger || seat != null;
         Part d = new Part(o, ps, out, GearRenderer.tex("suit_x_" + f.key, null), light, x.charge() > 0); Pad pad = Pad.of(s); Gear g = Gear.of(s.chestEquipment); boolean knees = g != null && !g.vest() || Gear.of(s.legsEquipment) != null; float pace = Math.min(1, s.walkAnimationSpeed);
         if (!own) { GearRenderer.bone(ps, m.body, 0, 1.5f); ps.pushPose(); ps.translate(0, 0, pad.body / 16); if (!sit) d.part("torso"); ps.popPose(); ps.translate(0, 0, -pad.body / 16); d.part("front"); ps.popPose(); }
-        GearRenderer.bone(ps, m.rightArm, .3125f, 1.375f); ps.translate(pad.arm / 16, 0, 0); d.part("armR"); ps.popPose(); GearRenderer.bone(ps, m.leftArm, -.3125f, 1.375f); ps.translate(-pad.arm / 16, 0, 0); d.part("armL"); ps.popPose();
+        if (!GearRenderer.ownEyes(m, seat)) { GearRenderer.bone(ps, m.rightArm, .3125f, 1.375f); ps.translate(pad.arm / 16, 0, 0); d.part("armR", -GearRenderer.joint(m.rightArm)); ps.popPose(); GearRenderer.bone(ps, m.leftArm, -.3125f, 1.375f); ps.translate(-pad.arm / 16, 0, 0); d.part("armL", -GearRenderer.joint(m.leftArm)); ps.popPose(); }
         for (int i = 0; i < 2; i++) {
             ModelPart leg = i == 0 ? m.rightLeg : m.leftLeg; String n = i == 0 ? "R" : "L"; GearRenderer.bone(ps, leg, i == 0 ? .119f : -.119f, .75f); ps.translate((i == 0 ? pad.leg : -pad.leg) / 16, 0, 0); d.part("thigh" + n);
-            float bend = !knees ? 0 : s.isPassenger ? 1.05f : .10f * pace + .95f * Math.max(0, leg.xRot) + (s.isCrouching ? .25f : 0); ObjMesh.Part shin = o.get("shin" + n); if (shin != null) GearRenderer.at(ps, shin, new Quaternionf().rotationX(-Math.min(1.3f, bend))); d.part("shin" + n); ps.popPose();
+            ObjMesh.Part shin = o.get("shin" + n); if (shin != null) GearRenderer.at(ps, shin, new Quaternionf().rotationX(-GearRenderer.knee(leg, s, pace, knees))); d.part("shin" + n); ps.popPose();
         }
     }
     private record Part(ObjMesh o, PoseStack ps, SubmitNodeCollector out, Identifier tx, int light, boolean lit) {
-        void part(String n) { ObjMesh.Part p = o.get(n), g = o.get(n + "Glow"); if (p != null) out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(tx), (po, b) -> p.emit(po, b, light, 1, 1, 1, 1)); if (g != null && lit) out.submitCustomGeometry(ps, RenderTypes.eyes(tx), (po, b) -> g.emit(po, b, LightTexture.FULL_BRIGHT, 1, 1, 1, 1)); }
+        void part(String n) { part(n, 0); }
+        void part(String n, float fold) { ObjMesh.Part p = o.get(n), g = o.get(n + "Glow"); if (p != null) out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(tx), (po, b) -> p.emitBent(po, b, light, 1, 1, 1, 1, GearRenderer.ELBOW, fold)); if (g != null && lit) out.submitCustomGeometry(ps, RenderTypes.eyes(tx), (po, b) -> g.emitBent(po, b, LightTexture.FULL_BRIGHT, 1, 1, 1, 1, GearRenderer.ELBOW, fold)); }
     }
     /** What the own hand wears in the first person: watch, glove, the arm of the frame. */
     public static void hand(PoseStack ps, SubmitNodeCollector out, int light, ModelPart arm, boolean right) {

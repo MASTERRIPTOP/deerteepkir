@@ -52,6 +52,7 @@ public final class GunClient {
     public static void init() {
         GunItem.register();
         EntityRendererRegistry.register(MonolithF35B.GRENADE, GrenadeRenderer::new);
+        ChargeClient.init();
         ClientTickEvents.END_CLIENT_TICK.register(GunClient::tick);
         HudElementRegistry.addLast(MonolithF35B.id("gun_hud"), GunClient::hud);
         // the attack key is the trigger: nothing is punched or dug with a grenade launcher in the hands
@@ -164,7 +165,7 @@ public final class GunClient {
         if (fall != null && mc.options.getCameraType().isFirstPerson()) {
             int[] s = HullClient.screen(mc, fall, pt);
             if (s != null) {
-                boolean dud = far < GrenadeEntity.ARM;
+                boolean dud = far < GrenadeEntity.ARM && (n == 0 || BulldogItem.at(d, BulldogItem.next(d)) != GrenadeEntity.STICKY);     // the sticky one has no fuse to arm: it holds on at any distance
                 int c = dud ? RED : n == 0 ? DIM : GREEN, x = s[0], y = s[1];
                 g.fill(x - 7, y, x - 2, y + 1, c); g.fill(x + 3, y, x + 8, y + 1, c); g.fill(x, y - 7, x + 1, y - 2, c); g.fill(x, y + 3, x + 1, y + 8, c); g.fill(x, y, x + 1, y + 1, c);
                 Component t = dud ? Component.translatable("hud.monolith_f35b.bulldog_close") : Component.translatable("hud.monolith_f35b.bulldog_far", (int) Math.round(far));

@@ -383,8 +383,13 @@ public class MonolithF35B implements ModInitializer {
         ResourceKey<Item> k = ResourceKey.create(Registries.ITEM, id(name));
         return Registry.register(BuiltInRegistries.ITEM, k, make.apply(new Item.Properties().stacksTo(stack).setId(k)));
     }
-    /** 40 mm grenades of the Bulldog: fragmentation, the jumping one, thermobaric, smoke. */
-    public static final Item[] VOG = {item("vog25", Item::new, 24), item("vog25p", Item::new, 24), item("vg40tb", Item::new, 24), item("gdm40", Item::new, 24)};
+    /** 40 mm grenades of the Bulldog: fragmentation, the jumping one, thermobaric, smoke, and the sticky one that waits for the button. */
+    public static final Item[] VOG = {item("vog25", Item::new, 24), item("vog25p", Item::new, 24), item("vg40tb", Item::new, 24), item("gdm40", Item::new, 24), item("vog_sticky", com.monolith.f35b.item.TipItem::new, 24)};
+    /** A block of C-4 and the button that sets off everything its owner has stuck somewhere. */
+    public static final Item C4_ITEM = item("c4", com.monolith.f35b.item.ChargeItem::new, 16), DETONATOR_ITEM = item("detonator", com.monolith.f35b.item.DetonatorItem::new, 1);
+    public static final ResourceKey<EntityType<?>> CHARGE_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("charge"));
+    public static final EntityType<com.monolith.f35b.entity.ChargeEntity> CHARGE = Registry.register(BuiltInRegistries.ENTITY_TYPE, CHARGE_KEY,
+            EntityType.Builder.<com.monolith.f35b.entity.ChargeEntity>of(com.monolith.f35b.entity.ChargeEntity::new, MobCategory.MISC).sized(0.3f, 0.3f).clientTrackingRange(8).updateInterval(10).noSummon().build(CHARGE_KEY));
     public static final Item BULLDOG_ITEM = item("bulldog", com.monolith.f35b.item.BulldogItem::new, 1);
     public static final net.minecraft.core.component.DataComponentType<Integer> DRUM = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, id("drum"), com.monolith.f35b.item.BulldogItem.DRUM);
     public static final ResourceKey<EntityType<?>> GRENADE_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("grenade"));
@@ -452,10 +457,12 @@ public class MonolithF35B implements ModInitializer {
         // a crew is not buried because its vehicle lies on the roof
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register((who, source, amount) -> !(source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) && who.getVehicle() instanceof com.monolith.f35b.entity.Heavy));
         Jam.init();
+        com.monolith.f35b.entity.Charges.init();
         com.monolith.f35b.entity.RopeEntity.init();
         com.monolith.f35b.suit.Gears.init();
         com.monolith.f35b.block.Army.init(); com.monolith.f35b.os.OsBlocks.init(); com.monolith.f35b.war.Standard.init(); com.monolith.f35b.war.War.init();
         com.monolith.f35b.oil.Oil.init();
+        com.monolith.f35b.life.Life.init();
         com.monolith.f35b.entity.Workshop.load();
         com.monolith.f35b.entity.LineEntity.config();
         com.monolith.f35b.physics.Hull.load(); com.monolith.f35b.physics.Panes.load(); com.monolith.f35b.entity.Glass.init(); com.monolith.f35b.entity.Wheels.init(); com.monolith.f35b.entity.Tracks.init(); com.monolith.f35b.entity.Burn.init(); com.monolith.f35b.garage.Garage.init(); com.monolith.f35b.garage.Lift.init(); com.monolith.f35b.garage.Keys.init(); com.monolith.f35b.entity.Panels.init();
@@ -473,12 +480,13 @@ public class MonolithF35B implements ModInitializer {
         });
         tab("arsenal_rockets", "itemGroup.monolith_f35b.rockets", () -> S400_ITEM, () -> {
             var l = new java.util.ArrayList<>(java.util.List.of(HIMARS_ITEM, RIG_ITEMS.get("smerch"), RIG_ITEMS.get("iskander"), TOPOL_ITEM, TOS_ITEM, S400_ITEM, RIG_ITEMS.get("patriot"), PANTSIR_ITEM, GEPARD_ITEM, DOME_ITEM, RIG_ITEMS.get("klyatva"), KRASUKHA_ITEM, FUCHS_ITEM, BUKOVEL_ITEM));
-            l.addAll(java.util.List.of(NEMESIS_ITEM, JAVELIN_ITEM, JAVELIN_MISSILE, IGLA_ITEM, IGLA_MISSILE, EWGUN_ITEM, BULLDOG_ITEM, VOG[0], VOG[1], VOG[2], VOG[3]));
+            l.addAll(java.util.List.of(NEMESIS_ITEM, JAVELIN_ITEM, JAVELIN_MISSILE, IGLA_ITEM, IGLA_MISSILE, EWGUN_ITEM, BULLDOG_ITEM, VOG[0], VOG[1], VOG[2], VOG[3], VOG[4], C4_ITEM, DETONATOR_ITEM));
             return l;
         });
         tab("arsenal_navy", "itemGroup.monolith_f35b.navy", () -> SHIP_ITEMS.get("karakurt"), () -> { var l = new java.util.ArrayList<>(SHIP_ITEMS.values()); l.add(LUN_ITEM); return l; });
         tab("arsenal_armor", "itemGroup.monolith_f35b.armor", () -> com.monolith.f35b.suit.Gear.SARCOPHAGUS.item, com.monolith.f35b.suit.Gears::items);
         tab("arsenal_blocks", "itemGroup.monolith_f35b.blocks", () -> com.monolith.f35b.block.Army.ITEMS.get("sandbags"), () -> { var l = new java.util.ArrayList<>(com.monolith.f35b.block.Army.all()); l.add(0, com.monolith.f35b.os.OsBlocks.PDA); return l; });
+        tab("arsenal_life", "itemGroup.monolith_f35b.life", () -> com.monolith.f35b.life.Med.of("medkit"), () -> { var l = new java.util.ArrayList<>(com.monolith.f35b.life.Med.all()); l.addAll(com.monolith.f35b.life.Fit.all()); l.addAll(com.monolith.f35b.life.Farm.all()); return l; });
         tab("arsenal_support", "itemGroup.monolith_f35b.support", () -> ANGEL_ITEM, () -> {
             var l = new java.util.ArrayList<>(java.util.List.of(FACTORY_ITEM, LINE_ITEM));
             l.addAll(PARTS); l.addAll(com.monolith.f35b.garage.Garage.all()); l.add(com.monolith.f35b.garage.Lift.KIT); l.addAll(com.monolith.f35b.oil.Oil.all()); l.addAll(java.util.List.of(ANGEL_ITEM, V9_ITEM, SHAKAL_ITEM, SHERSHEN_ITEM));
@@ -502,7 +510,7 @@ public class MonolithF35B implements ModInitializer {
         l.addAll(JET_ITEMS.values()); l.addAll(HELI_ITEMS.values()); l.addAll(IFV_ITEMS.values()); l.addAll(RIG_ITEMS.values()); l.addAll(SHIP_ITEMS.values()); l.add(ANGEL_ITEM);
         l.addAll(CONVOY_ITEMS); l.addAll(DRONE_ITEMS.values()); l.add(com.monolith.f35b.oil.Oil.of("pumpjack")); l.add(com.monolith.f35b.oil.Oil.of("refinery"));
         l.addAll(java.util.List.of(MORTAR82_ITEM, MORTAR120_ITEM)); l.addAll(java.util.List.of(TERMINAL_ITEM, NEMESIS_ITEM, GARRISON_ITEM, JAVELIN_ITEM, JAVELIN_MISSILE, IGLA_ITEM, IGLA_MISSILE, EWGUN_ITEM, ROPE_ITEM));
-        l.addAll(java.util.List.of(BULLDOG_ITEM, VOG[0], VOG[1], VOG[2], VOG[3]));
+        l.addAll(java.util.List.of(BULLDOG_ITEM, VOG[0], VOG[1], VOG[2], VOG[3], VOG[4], C4_ITEM, DETONATOR_ITEM));
         return l;
     }
 }

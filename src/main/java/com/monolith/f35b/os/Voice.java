@@ -53,6 +53,8 @@ public final class Voice {
     private static final Map<UUID, Long> JAMMED = new HashMap<>();
     public static void jam(ServerPlayer p) { JAMMED.put(p.getUUID(), System.currentTimeMillis() + 1500); }
     private static boolean noisy(ServerPlayer p) { return JAMMED.getOrDefault(p.getUUID(), 0L) > System.currentTimeMillis(); }
+    /** A jammer covers him right now: nothing he sends by radio gets through. */
+    public static boolean jammed(ServerPlayer p) { return noisy(p); }
     /** The country of the crew does not suffer from its own jammer. */
     public static boolean friend(ServerPlayer p, net.minecraft.world.entity.Entity by) { String s = War.side(p); if (s.isEmpty()) return false; for (var q : by.getPassengers()) if (q instanceof ServerPlayer o && War.side(o).equals(s)) return true; return false; }
     static void deaf(ServerPlayer p, boolean on) { if (on) DEAF.add(p.getUUID()); else DEAF.remove(p.getUUID()); }

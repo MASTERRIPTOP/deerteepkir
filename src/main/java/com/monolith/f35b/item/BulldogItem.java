@@ -23,6 +23,7 @@ import net.minecraft.world.phys.Vec3;
  * RG-6 "Bulldog": six 40 mm grenades in a revolving cylinder. The use key brings it to the shoulder, the attack key fires,
  * one grenade for every pull. The cylinder is loaded from the front, one chamber at a time, with whatever kind is asked for.
  * What sits in which chamber travels with the item: three bits a chamber, then the chamber that is under the hammer.
+ * The fifth kind of grenade does not burst: it sticks to what it hits and waits for the {@link DetonatorItem}.
  */
 public class BulldogItem extends Item {
     public static final DataComponentType<Integer> DRUM = DataComponentType.<Integer>builder().persistent(Codec.INT).networkSynchronized(ByteBufCodecs.VAR_INT).build();
@@ -48,6 +49,8 @@ public class BulldogItem extends Item {
     @Override
     public InteractionResult use(Level level, Player player, InteractionHand hand) {
         if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
+        // the button for the sticky grenades is in the other hand: sneaking, the use key presses it instead of bringing the launcher up
+        if (DetonatorItem.asked(player, hand)) { if (player instanceof ServerPlayer p) DetonatorItem.press(p, player.getOffhandItem(), false); return InteractionResult.SUCCESS; }
         player.startUsingItem(hand);
         return InteractionResult.CONSUME;
     }

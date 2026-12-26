@@ -14,7 +14,7 @@ import net.minecraft.client.renderer.state.CameraRenderState;
 import org.joml.Quaternionf;
 import org.joml.Vector3f;
 
-/** A grenade in flight: the same one that sat in the cylinder, nose first, spinning. */
+/** A grenade in flight: the same one that sat in the cylinder, nose first, spinning. A thrown block of C-4 flies here too. */
 public class GrenadeRenderer extends EntityRenderer<GrenadeEntity, GrenadeRenderer.Flight> {
     public static class Flight extends EntityRenderState { public final Vector3f dir = new Vector3f(0, 0, -1); public int kind; public float spin; }
     private static ObjMesh mesh;
@@ -29,6 +29,15 @@ public class GrenadeRenderer extends EntityRenderer<GrenadeEntity, GrenadeRender
     }
     @Override
     public void submit(Flight s, PoseStack pose, SubmitNodeCollector out, CameraRenderState cam) {
+        if (s.kind == GrenadeEntity.C4) {                                // a block of C-4 thrown by hand, turning over as it goes
+            pose.pushPose();
+            pose.mulPose(new Quaternionf().rotationTo(0, 0, -1, s.dir.x, s.dir.y, s.dir.z));
+            pose.mulPose(new Quaternionf().rotationX(s.spin * 0.35f));
+            pose.translate(0, -0.045f, 0);
+            ChargeRenderer.brick(pose, out, s.lightCoords, false, false);
+            pose.popPose();
+            return;
+        }
         if (mesh == null) mesh = GunItem.mesh("bulldog");
         ObjMesh.Part p = mesh.get("round_0");
         if (p == null) return;
