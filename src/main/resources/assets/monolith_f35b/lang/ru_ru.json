@@ -1884,5 +1884,7 @@
   "gui.monolith_f35b.line.done": "Сошёл с линии: %s",
   "gui.monolith_f35b.line.title": "Сборочная линия",
   "gui.monolith_f35b.line.bring": "Заказ в долг: детали потом",
-  "gui.monolith_f35b.line.bring2": "неси к пульту или в сундук"
+  "gui.monolith_f35b.line.bring2": "неси к пульту или в сундук",
+  "gui.monolith_f35b.line.there": "Это собирает сборочная линия",
+  "gui.monolith_f35b.line.shop": "Это собирает цех"
 }

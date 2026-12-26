@@ -1884,5 +1884,7 @@
   "gui.monolith_f35b.line.done": "Off the line: %s",
   "gui.monolith_f35b.line.title": "Assembly line",
   "gui.monolith_f35b.line.bring": "On credit: parts come later",
-  "gui.monolith_f35b.line.bring2": "bring them here or to a chest"
+  "gui.monolith_f35b.line.bring2": "bring them here or to a chest",
+  "gui.monolith_f35b.line.there": "These are built on the assembly line",
+  "gui.monolith_f35b.line.shop": "These are built in the shop"
 }

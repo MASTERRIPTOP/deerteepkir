@@ -144,6 +144,7 @@ public class FactoryScreen extends Screen {
             if (in) tip = t("tab." + TABS[i]);
         }
         var shelf = shelf();
+        if (shelf.isEmpty()) cut(g, gx + 2, gy + 6, Component.translatable(com.monolith.f35b.entity.LineEntity.GROUND.contains(TABS[tab]) ? "gui.monolith_f35b.line.there" : "gui.monolith_f35b.line.shop"), DIM, px - gx - 10);   // who builds these
         int lines = (shelf.size() + cols - 1) / cols;
         scroll = Math.max(0, Math.min(scroll, lines - rows));
         for (int i = 0; i < rows * cols && i + scroll * cols < shelf.size(); i++) {             // machines
