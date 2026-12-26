@@ -46,6 +46,7 @@ public final class Panels {
     /** The glass on the line that was asked about last, until it is known to have been a shot. Server thread only. */
     private static final List<BlockPos> ON = new ArrayList<>();
     private static ClipContext asked;
+    private static Entity whose;
     private static long when;
 
     private Panels() { }
@@ -59,20 +60,22 @@ public final class Panels {
     }
     private static boolean pane(BlockState s) { return !(s.getBlock() instanceof TransparentBlock); }
     /** Has a gun of the Zone in his hands, or is one of its gunmen. They look for their target themselves. */
+    static boolean armed(Entity by) { return by instanceof LivingEntity e && armed(e); }
     private static boolean armed(LivingEntity e) { return e.getMainHandItem().getItem().getClass().getSimpleName().equals("GunItem") || e.getClass().getSimpleName().equals("GunnerEntity"); }
 
     /** Asked for every block on a line of whoever holds a gun. @return true when the bullet goes on behind it */
     public static boolean clear(ClipContext c, ClipContext.Block kind, CollisionContext who, BlockState s, BlockPos p, VoxelShape shape) {
         if (kind != ClipContext.Block.COLLIDER || !thin(s) || !(who instanceof EntityCollisionContext k) || !(k.getEntity() instanceof LivingEntity e) || !(e.level() instanceof ServerLevel l) || !armed(e)) return false;
-        if (asked != c) { asked = c; ON.clear(); when = l.getGameTime(); }
+        if (asked != c) { asked = c; whose = e; ON.clear(); when = l.getGameTime(); }
         if (shape.clip(c.getFrom(), c.getTo(), p) != null) ON.add(p.immutable());
         return true;
     }
     static void flush(ServerLevel l, Entity by, Vec3 from, Vec3 to) {
         if (ON.isEmpty()) return;
         List<BlockPos> all = List.copyOf(ON);
-        ON.clear(); asked = null;
-        if (when != l.getGameTime()) return;
+        boolean his = whose == by && when == l.getGameTime();                                // a gunman who only looks through a window does not break it
+        ON.clear(); asked = null; whose = null;
+        if (!his) return;
         double far = from.distanceTo(to) + 0.7;
         for (BlockPos p : all) if (Vec3.atCenterOf(p).distanceTo(from) <= far) shot(l, p, from, to, 1);
     }
@@ -95,10 +98,36 @@ public final class Panels {
         HITS.remove(key);
         l.destroyBlockProgress(id, p, -1);
         l.destroyBlock(p, false);
-        List<Gone> all = new ArrayList<>(l.getAttachedOrElse(GONE, List.of()));
-        all.add(new Gone(p.immutable(), s, now));
-        l.setAttached(GONE, List.copyOf(all));
+        gone(l, List.of(new Gone(p.immutable(), s, now)));
     }
+    private static void gone(ServerLevel l, List<Gone> more) { List<Gone> all = new ArrayList<>(l.getAttachedOrElse(GONE, List.of())); all.addAll(more); l.setAttached(GONE, List.copyOf(all)); }
+
+    /** The wave of an explosion blows windows in some way beyond what it tears down. */
+    static void shock(ServerLevel l, Vec3 at, double radius) {
+        if (radius < 1.6 || !l.getGameRules().get(GameRules.MOB_GRIEFING)) return;
+        double far = Math.min(13, radius * 2.0);
+        BlockPos c = BlockPos.containing(at); int r = (int) Math.ceil(far);
+        if (!l.hasChunksAt(c.offset(-r, 0, -r), c.offset(r, 0, r))) return;
+        List<Gone> out = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-r, -r, -r), c.offset(r, r, r))) {
+            if (out.size() >= 90) break;
+            BlockState s = l.getBlockState(p);
+            if (s.isAir() || !thin(s)) continue;
+            double d = Vec3.atCenterOf(p).distanceTo(at);
+            if (d > far || d > far * 0.6 && l.random.nextDouble() > (far - d) / (far * 0.4) || War.safe(l, p)) continue;
+            out.add(new Gone(p.immutable(), s, l.getGameTime()));
+        }
+        if (out.isEmpty()) return;
+        for (int i = 0; i < out.size(); i++) {
+            Gone g = out.get(i); Vec3 v = Vec3.atCenterOf(g.pos);
+            l.setBlock(g.pos, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), Block.UPDATE_ALL);
+            if (i < 24) l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, g.state), true, true, v.x, v.y, v.z, 12, 0.3, 0.3, 0.3, 0.08);
+            if (i < 3) l.playSound(null, v.x, v.y, v.z, SoundEvents.GLASS_BREAK, SoundSource.BLOCKS, 1.6f, 0.75f + i * 0.12f);
+        }
+        gone(l, out);
+    }
+    /** Something it can sit in is still there. */
+    private static boolean held(ServerLevel l, BlockPos p) { for (net.minecraft.core.Direction d : net.minecraft.core.Direction.values()) if (!l.getBlockState(p.relative(d)).canBeReplaced()) return true; return false; }
 
     private static void tick(ServerLevel l) {
         long now = l.getGameTime();
@@ -109,7 +138,7 @@ public final class Panels {
         List<Gone> keep = new ArrayList<>();
         for (Gone g : all) {
             if (now - g.at < BACK || !l.isLoaded(g.pos) || !l.getEntitiesOfClass(LivingEntity.class, new AABB(g.pos)).isEmpty()) { keep.add(g); continue; }
-            if (!l.getBlockState(g.pos).canBeReplaced()) continue;                             // somebody has put something else there
+            if (!l.getBlockState(g.pos).canBeReplaced() || !held(l, g.pos) && all.stream().noneMatch(q -> q != g && q.pos.distManhattan(g.pos) == 1 && held(l, q.pos))) continue;      // somebody has put something else there, or the wall is gone
             l.setBlock(g.pos, Block.updateFromNeighbourShapes(g.state, l, g.pos), Block.UPDATE_ALL);
             l.playSound(null, g.pos, SoundEvents.GLASS_PLACE, SoundSource.BLOCKS, 0.7f, 1f);
         }

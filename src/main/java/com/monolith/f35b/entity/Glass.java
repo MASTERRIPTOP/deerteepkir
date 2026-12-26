@@ -13,10 +13,13 @@ import net.minecraft.network.codec.ByteBufCodecs;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
+import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.tags.DamageTypeTags;
+import net.minecraft.tags.EntityTypeTags;
 import net.minecraft.world.damagesource.DamageSource;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.LivingEntity;
+import net.minecraft.world.entity.projectile.Projectile;
 import net.minecraft.world.level.Level;
 import net.minecraft.world.level.block.Blocks;
 import net.minecraft.world.phys.EntityHitResult;
@@ -45,7 +48,13 @@ public final class Glass {
 
     private static byte[] bytes(ByteBuffer b) { byte[] a = new byte[b.remaining()]; b.get(a); return a; }
     private Glass() { }
-    public static void init() { }
+    public static void init() { net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(s -> settle()); }
+    /** A shot whose blow never came, because whom it met cannot be hurt just now: the glass between them breaks all the same. Only guns and arrows, others may ask what lies on a line without shooting. */
+    private static void settle() {
+        Shot s = last;
+        last = null;
+        if (s != null && s.k < 0 && s.g != null && !s.h.self().isRemoved() && (Panels.armed(s.by) || s.by.getType().is(EntityTypeTags.ARROWS))) share(s, 7);
+    }
 
     /** 0 whole .. 100 out. */
     public static int wear(byte[] s, int pane) { return s == null || pane >= s.length ? 0 : s[pane]; }
@@ -80,7 +89,8 @@ public final class Glass {
 
     /** What a line from a gun, a bow or a bullet really meets, after the game has found the nearest entity. @param which whom the asker lets count */
     public static EntityHitResult meet(ServerLevel l, Entity by, Vec3 from, Vec3 to, Predicate<Entity> which, EntityHitResult r) {
-        last = null;
+        settle();
+        if (by instanceof Projectile && !by.getType().is(EntityTypeTags.ARROWS) && BuiltInRegistries.ENTITY_TYPE.getKey(by.getType()).getNamespace().equals("minecraft")) return r;      // no window minds a snowball
         Panels.flush(l, by, from, r == null ? to : r.getLocation());
         Entity own = by.getVehicle(), hit = r == null ? null : r.getEntity();
         if (by instanceof LivingEntity && own instanceof Heavy h) leave(l, h, by, from, r == null ? to : r.getLocation());
@@ -252,6 +262,37 @@ public final class Glass {
         } else if (through) l.playSound(null, p.x, p.y, p.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.8f, 1.5f + l.random.nextFloat() * 0.3f);
         else { l.playSound(null, p.x, p.y, p.z, SoundEvents.GLASS_HIT, SoundSource.PLAYERS, 1.2f, 0.6f + l.random.nextFloat() * 0.15f); l.playSound(null, p.x, p.y, p.z, MonolithF35B.SND_TANK_HIT, SoundSource.PLAYERS, 0.18f, 1.9f); }
         return !through ? 0 : c == 0 ? 0.92 : Math.max(0.3, 1 - stop / amount * 0.8);
+    }
+
+    private static final double[] SHOCK = {2.6, 0.9, 0.5};
+    /** The wave of an explosion: thin windows fall out far around it, thick ones only close by. @param cover something solid stands between */
+    static void shock(ServerLevel l, Heavy h, Vec3 at, double radius, boolean cover) {
+        Matter.Form f = Matter.form(h);
+        Panes w = f == null || f.now == null || h instanceof WreckEntity ? null : Panes.ALL.get(f.id);
+        if (w == null) return;
+        Entity e = h.self();
+        double reach = radius * SHOCK[w.armour] * (cover ? 0.4 : 1);
+        V3 c = f.body().in(Matter.v(at)), last = null;
+        byte[] was = e.getAttached(TYPE), now = null;
+        int n = w.panes.length, broke = 0;
+        for (int i = 0; i < n; i++) {
+            Panes.Pane g = w.panes[i];
+            V3 d = c.sub(g.mid);
+            double k = reach * (g.look.dot(d) > 0 ? 1 : 0.55), far = d.len();
+            int old = wear(was, i), add = far > k ? 0 : far < k * 0.65 ? OUT : (int) (OUT * (k - far) / (k * 0.35) * (0.5 + l.random.nextDouble()));
+            if (add <= 0 || old >= OUT) continue;
+            if (now == null) now = was == null ? new byte[n] : was.clone();
+            now[i] = (byte) Math.min(OUT, old + add);
+            if (now[i] < OUT) continue;
+            broke++; last = f.body().out(g.mid);
+            if (broke < 9) l.sendParticles(new BlockParticleOption(ParticleTypes.BLOCK, (w.armour == 0 ? Blocks.GLASS : Blocks.LIGHT_GRAY_STAINED_GLASS).defaultBlockState()), true, true, last.x, last.y, last.z, 12, 0.25, 0.2, 0.25, 0.08);
+        }
+        if (now == null) return;
+        int keep = n;                                                                    // holes in glass that is gone go with it
+        for (int o = n; o + 8 <= now.length; o += 8) if (now[now[o + 6] & 255] < OUT) { System.arraycopy(now, o, now, keep, 8); keep += 8; }
+        e.setAttached(TYPE, java.util.Arrays.copyOf(now, keep));
+        h.harm(0.004);
+        if (last != null) l.playSound(null, last.x, last.y, last.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.8f, w.armour == 0 ? 0.8f : 0.55f);
     }
 
     // ================================================================== as good as new
