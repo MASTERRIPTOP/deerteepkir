@@ -53,6 +53,25 @@ bridge.json: боты Discord и Telegram. Как включить, по шаг�
   https://www.minecraft.net/en-us/usage-guidelines
 
 
+ТЕЛО И ВРЕМЕНА ГОДА: life.json
+
+  Всё выключается по отдельности: поставь false и напиши /life reload.
+  wounds                кровь, переломы, боль. downed: вместо смерти игрок падает и ждёт помощи, down_seconds: сколько ждёт
+  fatal_blow            удар такой силы убивает сразу, в половинках сердец
+  bleeding              во сколько раз быстрее вытекает кровь
+  stamina, fitness      дыхание и тренировки. stamina_drain, fitness_rate: во сколько раз быстрее
+  temperature           холод и жара. temperature_damage: отнимают ли здоровье
+  seasons               времена года. season_days: сколько игровых дней каждое. day_swing: насколько меняется длина дня, 0 нисколько
+  snow_in_winter, crops_by_season, first_snow
+  Команды: /life heal Ник, /life down Ник, /life level Ник strength 5 (ещё stamina, agility, hardy), /season, /season set winter 3
+
+
+СБОРОЧНАЯ ЛИНИЯ: config/monolith_line.txt (не в этой папке, а в config)
+
+  Во сколько раз дольше, чем в цеху, собирается техника: tanks=225 это танк за 2,5 часа при четырёх роборуках. Поставь 60, будет 40 минут.
+  shop_vehicles=true    цех снова собирает технику сам, без линии
+
+
 КОМАНДЫ (командир, консоль, RCON)
 
   /monolith donate give Ник статус дни [заказ]     0 дней: навсегда. Один и тот же номер заказа второй раз не выдаётся
