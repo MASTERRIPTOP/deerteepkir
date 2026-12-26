@@ -17,6 +17,10 @@
     "BlastMixin",
     "SlotMixin",
     "WorldsMixin",
+    "DownMixin",
+    "SeasonMixin",
+    "MeltMixin",
+    "GrowMixin",
     "ClipMixin",
     "GlassMixin"
   ],

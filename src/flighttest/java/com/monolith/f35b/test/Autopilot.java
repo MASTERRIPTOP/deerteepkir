@@ -149,6 +149,7 @@ public class Autopilot implements ClientModInitializer {
                     case "guard" -> guard();
                     case "duel" -> duel();
                     case "nomob" -> nomob();
+                    case "life" -> life();
                     case "net" -> net();
                     case "fx" -> fx();
                     case "ruslan" -> { bonusJet("an124", 70000, 4.7); ruslan(); }
@@ -3401,6 +3402,196 @@ public class Autopilot implements ClientModInitializer {
         // what the two mods said about each other while all this went on
         try { var log = java.nio.file.Files.readAllLines(get(m -> m.gameDirectory.toPath()).resolve("logs/latest.log")); long n = log.stream().filter(q -> (q.contains("ERROR") || q.contains("Exception") || q.contains("Mixin apply")) && (q.contains("physics") || q.contains("monolith")) && !q.contains("Error loading class: com/monolith/zone/")).peek(q -> say("log: " + (q.length() > 260 ? q.substring(0, 260) : q))).count(); check(n == 0, "nothing of ours complains in the log: " + n); } catch (java.io.IOException e) { say("no log to read: " + e); }
         cmd("gamemode creative @a"); say("join done");
+    }
+    // ================================================================== the body, the gym, the year and the field
+    private <T> T body(java.util.function.Function<com.monolith.f35b.life.Body, T> f) { return srv(l -> f.apply(com.monolith.f35b.life.Life.body(first(l)))); }
+    private void bodyDo(java.util.function.Consumer<com.monolith.f35b.life.Body> f) { srv(l -> { f.accept(com.monolith.f35b.life.Life.body(first(l))); com.monolith.f35b.life.Life.touched(first(l)); return 0; }); waitTicks(12); }
+    private int count(String item) { return srv(l -> first(l).getInventory().countItem(stack(item).getItem())); }
+    /** Takes a thing in hand and holds the use key on it for so many ticks. */
+    private void useHeld(String item, int n, int ticks) { cmd("item replace entity @a weapon.mainhand with monolith_f35b:" + item + " " + n); waitTicks(6); hold(o -> o.keyUse); waitTicks(ticks); release(o -> o.keyUse); waitTicks(8); }
+    private void whole() { srv(l -> { var p = first(l); com.monolith.f35b.life.Body b = com.monolith.f35b.life.Life.body(p); if (b.down) com.monolith.f35b.life.Life.rise(p, 20); b.fresh(); p.setHealth(p.getMaxHealth()); p.getFoodData().setFoodLevel(20); p.clearFire(); com.monolith.f35b.life.Life.touched(p); return 0; }); waitTicks(25); }
+    private void life() {
+        say("=== life === " + (System.currentTimeMillis() - began) / 1000 + " s"); final int X = 153000; final double CX = X + 0.5;
+        final int HEAD = com.monolith.f35b.life.Body.HEAD, CHEST = com.monolith.f35b.life.Body.CHEST, ARM_L = com.monolith.f35b.life.Body.ARM_L, LEG_R = com.monolith.f35b.life.Body.LEG_R, HEAVY = com.monolith.f35b.life.Body.HEAVY, MEDIUM = com.monolith.f35b.life.Body.MEDIUM;
+        each("life wounds", () -> {
+            clean(X); sweep(); calm(); russian(); cmd("gamemode survival @a"); cmd("clear @a"); cmd("effect clear @a"); cmd("season set summer 4"); run(m -> { m.player.getAbilities().flying = false; m.options.hideGui = false; }); view(CameraType.FIRST_PERSON); waitTicks(20); whole();
+            check(get(m -> com.monolith.f35b.life.Life.mine != null && com.monolith.f35b.life.Life.mine.whole()), "the client is told of a whole body");
+            double pace0 = srv(l -> first(l).getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED));
+            cmd("damage @a 12 minecraft:fall"); waitTicks(30);
+            check(body(b -> b.breaks(true)) == 1 && body(b -> b.pain) > 30, "a fall of twelve points breaks a leg: " + body(b -> b.breaks(true) + " broken, pain " + b.pain + ", bleeding " + java.util.Arrays.toString(b.bleed)));
+            double pace1 = srv(l -> first(l).getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED));
+            check(pace1 < pace0 * 0.75, "he limps: " + pace0 + " -> " + pace1); check(get(m -> com.monolith.f35b.life.Life.mine.breaks(true) == 1 && com.monolith.f35b.life.Life.noRun(m.player)), "his client knows the leg is broken and will not let him run");
+            hold(o -> o.keyUp); hold(o -> o.keySprint); waitTicks(25); boolean ran = get(m -> m.player.isSprinting()); release(o -> o.keyUp); release(o -> o.keySprint); check(!ran, "holding the sprint key does not make him run");
+            look(CX, -59, -20); waitTicks(5); shot("l_01_broken_leg");
+            useHeld("splint", 2, 72);
+            check(body(b -> { for (int z = 4; z < 6; z++) if (b.broken[z] && b.splint[z]) return true; return false; }) && count("splint") == 1, "a splint held and used goes on, one is spent: " + count("splint"));
+            double pace2 = srv(l -> first(l).getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)); check(pace2 > pace1 * 1.15, "and he walks better: " + pace2);
+            bodyDo(b -> { java.util.Arrays.fill(b.bleed, 0); b.bleed[ARM_L] = HEAVY; b.bleed[CHEST] = MEDIUM; }); float blood0 = body(b -> b.blood); waitTicks(60); float blood1 = body(b -> b.blood);
+            check(blood1 < blood0 - 1.5f, "a heavy and a medium wound cost blood: " + blood0 + " -> " + blood1); shot("l_02_bleeding");
+            useHeld("tourniquet", 1, 30); check(body(b -> b.strap[ARM_L]) && count("tourniquet") == 0, "the strap goes on the arm");
+            useHeld("bandage", 2, 60); check(body(b -> b.bleed[CHEST] == 0 && b.bleed[ARM_L] == HEAVY), "the first bandage closes the chest, which no strap holds: " + body(b -> java.util.Arrays.toString(b.bleed)));
+            hold(o -> o.keyUse); waitTicks(60); release(o -> o.keyUse); waitTicks(30);
+            check(body(b -> !b.bleeding() && !b.strap[ARM_L]) && count("tourniquet") == 1 && count("bandage") == 0, "the second closes the arm under the strap, and the strap is back in the pocket: straps " + count("tourniquet") + ", bandages " + count("bandage"));
+            useHeld("bandage", 1, 20); check(count("bandage") == 1 && get(m -> !m.player.isUsingItem()), "with nothing to dress a bandage is not spent");
+        });
+        each("life down", () -> {
+            cmd("clear @a"); whole(); srv(l -> { first(l).setHealth(5); return 0; }); int me = get(m -> m.player.getId());
+            cmd("damage @a 9 minecraft:arrow"); waitTicks(15);
+            check(srv(l -> com.monolith.f35b.life.Life.down(first(l)) && first(l).isAlive() && first(l).getHealth() == 1f), "a blow that would kill fells him instead: health " + srv(l -> first(l).getHealth()));
+            check(body(b -> b.bleeding()), "and leaves its wound: " + body(b -> java.util.Arrays.toString(b.bleed)));
+            check(srv(l -> first(l).getPose() == net.minecraft.world.entity.Pose.SWIMMING) && get(m -> m.player.getPose() == net.minecraft.world.entity.Pose.SWIMMING), "he lies, on the server and on his own screen");
+            check(get(m -> com.monolith.f35b.life.Life.downHere.contains(me) && com.monolith.f35b.life.Life.mine.down), "every client is told who lies");
+            shot("l_03_down"); view(CameraType.THIRD_PERSON_BACK); waitTicks(6); shot("l_04_down_third"); view(CameraType.FIRST_PERSON);
+            double x0 = get(m -> m.player.getZ()); hold(o -> o.keyUp); waitTicks(40); release(o -> o.keyUp); double crawled = Math.abs(get(m -> m.player.getZ()) - x0); check(crawled > 0.15 && crawled < 2.2, "he can crawl, slowly: " + crawled + " blocks in two seconds");
+            float left0 = body(b -> b.downLeft); cmd("damage @a 3 minecraft:arrow"); waitTicks(10); float left1 = body(b -> b.downLeft);
+            check(srv(l -> first(l).isAlive()) && left1 < left0 - 8, "a blow on a man who is down takes time off him: " + left0 + " -> " + left1);
+            cmd("give @a minecraft:stone 1"); cmd("item replace entity @a weapon.mainhand with minecraft:stone"); waitTicks(5); look(CX, -60.9, 4.5); hold(o -> o.keyUse); waitTicks(10); release(o -> o.keyUse); check(count("minecraft:stone") == 1, "lying, he places nothing");
+            useHeld("bandage", 3, 60); hold(o -> o.keyUse); waitTicks(60); release(o -> o.keyUse); waitTicks(10); check(body(b -> !b.bleeding() && b.down), "but he can dress himself lying down");
+            useHeld("medkit", 1, 90); check(body(b -> b.down), "a kit he cannot open by himself");
+            useHeld("syringe_adrenaline", 1, 30);
+            check(body(b -> !b.down && b.rush > 0) && srv(l -> first(l).getHealth() >= 3 && first(l).getPose() != net.minecraft.world.entity.Pose.SWIMMING) && get(m -> !com.monolith.f35b.life.Life.downHere.contains(me)), "adrenaline gets him up by his own hand: health " + srv(l -> first(l).getHealth()));
+        });
+        each("life medic", () -> {
+            cmd("clear @a"); whole(); at(CX, -60, 6.5, CX, -59.4, 2); run(m -> m.player.getAbilities().flying = false); cmd("gamemode survival @a");
+            var doc = srv(l -> { var q = Mate.join(l, "Doc", CX + 1.2, -60, 5.2, 90); q.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); return q; }); waitTicks(20);
+            srv(l -> { com.monolith.f35b.life.Life.fell(first(l)); com.monolith.f35b.life.Life.body(first(l)).bleed[LEG_R] = MEDIUM; doc.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, stack("medkit")); return 0; }); waitTicks(10);
+            for (int i = 0; i < 26 && body(b -> b.down); i++) srv(l -> net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(doc, l, net.minecraft.world.InteractionHand.MAIN_HAND, first(l), null));
+            check(body(b -> !b.down && !b.bleeding()) && srv(l -> first(l).getHealth() >= 6), "a kit in another man's hands gets him up and stops the blood: health " + srv(l -> first(l).getHealth()));
+            check(srv(l -> doc.getMainHandItem().getDamageValue()) == 1, "and the kit is one use emptier");
+            // dragged away
+            srv(l -> { com.monolith.f35b.life.Life.fell(first(l)); doc.setItemInHand(net.minecraft.world.InteractionHand.MAIN_HAND, net.minecraft.world.item.ItemStack.EMPTY); doc.setShiftKeyDown(true); return 0; }); waitTicks(10);
+            srv(l -> net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(doc, l, net.minecraft.world.InteractionHand.MAIN_HAND, first(l), null)); int me = get(m -> m.player.getId());
+            check(srv(l -> first(l).getVehicle() instanceof com.monolith.f35b.life.DragEntity && com.monolith.f35b.life.Life.feel(doc)[4] == me), "sneaking with an empty hand he takes hold of the wounded");
+            srv(l -> { doc.setShiftKeyDown(false); return 0; }); double z0 = srv(l -> first(l).getZ());
+            for (int i = 0; i < 30; i++) { int k = i; srv(l -> { Mate.move(doc, CX + 1.2, -60, 5.2 - k * 0.25, 180); return 0; }); if (i == 20) { view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("l_05_dragged"); view(CameraType.FIRST_PERSON); } }
+            double z1 = srv(l -> first(l).getZ()), gap = srv(l -> (double) first(l).distanceTo(doc));
+            check(z0 - z1 > 5 && gap < 2.6 && srv(l -> first(l).getVehicle() instanceof com.monolith.f35b.life.DragEntity), "and the wounded comes along: " + (z0 - z1) + " blocks, " + gap + " behind");
+            check(get(m -> m.player.getPose() == net.minecraft.world.entity.Pose.SWIMMING && m.player.isPassenger()), "lying all the way");
+            hold(o -> o.keyShift); waitTicks(15); release(o -> o.keyShift); check(srv(l -> first(l).isPassenger()), "the wounded cannot get off by himself");
+            srv(l -> { doc.setShiftKeyDown(true); return 0; }); waitTicks(6);
+            check(srv(l -> !first(l).isPassenger() && com.monolith.f35b.life.Life.feel(doc)[4] == -1 && com.monolith.f35b.life.Life.down(first(l))), "sneaking once more lets him go; he lies where he was left");
+            // a bare hand
+            srv(l -> { doc.setShiftKeyDown(false); com.monolith.f35b.life.Life.body(first(l)).bleed[CHEST] = HEAVY; return 0; });
+            for (int i = 0; i < 6; i++) srv(l -> net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(doc, l, net.minecraft.world.InteractionHand.MAIN_HAND, first(l), null));
+            bodyDo(b -> b.bleed[CHEST] = 0); int n = 0; for (; n < 60 && body(b -> b.down); n++) srv(l -> net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(doc, l, net.minecraft.world.InteractionHand.MAIN_HAND, first(l), null));
+            check(body(b -> !b.down) && n > 25, "a bare hand gets up a man who does not bleed, and it takes its time: " + n + " pulls");
+            // the other way round: the player treats and drags Doc with his own hands and keys
+            whole(); srv(l -> { Mate.move(doc, CX, -60, 4.6, 0); com.monolith.f35b.life.Life.fell(doc); com.monolith.f35b.life.Life.body(doc).bleed[ARM_L] = MEDIUM; return 0; }); at(CX, -60, 6.2, CX, -59.75, 4.6); run(m -> m.player.getAbilities().flying = false); waitTicks(15);
+            check(get(m -> com.monolith.f35b.life.Life.downHere.contains(doc.getId())), "the client knows that Doc lies"); shot("l_06_doc_down");
+            cmd("item replace entity @a weapon.mainhand with monolith_f35b:bandage 2"); waitTicks(6); look(CX, -59.75, 4.6); hold(o -> o.keyUse); waitTicks(70); release(o -> o.keyUse); waitTicks(8);
+            check(srv(l -> !com.monolith.f35b.life.Life.body(doc).bleeding()) && count("bandage") == 1, "a bandage held on another player dresses him: bandages left " + count("bandage") + ", his wounds " + srv(l -> java.util.Arrays.toString(com.monolith.f35b.life.Life.body(doc).bleed)));
+            cmd("clear @a"); waitTicks(5); hold(o -> o.keyShift); waitTicks(6); look(CX, -59.75, 4.6); press(o -> o.keyUse); waitTicks(8); release(o -> o.keyShift); waitTicks(6);
+            check(srv(l -> doc.getVehicle() instanceof com.monolith.f35b.life.DragEntity), "sneaking and using an empty hand on him, the player takes hold");
+            double dz0 = srv(l -> doc.getZ()); face(0, 20); hold(o -> o.keyUp); waitTicks(60); release(o -> o.keyUp); double dz1 = srv(l -> doc.getZ()); view(CameraType.THIRD_PERSON_BACK); waitTicks(5); shot("l_07_dragging"); view(CameraType.FIRST_PERSON);
+            check(Math.abs(dz1 - dz0) > 2.5 && srv(l -> (double) first(l).distanceTo(doc)) < 2.6, "and walks off with him: " + Math.abs(dz1 - dz0) + " blocks");
+            press(o -> o.keyShift); waitTicks(10); check(srv(l -> !doc.isPassenger()), "a tap on the sneak key lets go");
+            srv(l -> { Mate.leave(doc); return 0; }); waitTicks(5);
+        });
+        each("life death", () -> {
+            cmd("clear @a"); whole(); var foe = srv(l -> { var q = Mate.join(l, "Foe", CX + 3, -60, 3, 90); q.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); return q; }); waitTicks(20);
+            srv(l -> { first(l).setHealth(4); return 0; }); cmd("damage @a 7 minecraft:player_attack by Foe"); waitTicks(15);
+            check(body(b -> b.down), "felled by Foe"); hold(o -> o.keyJump); waitTicks(30); shot("l_08_giving_up"); waitTicks(40); release(o -> o.keyJump);
+            check(wait(6, m -> m.screen instanceof net.minecraft.client.gui.screens.DeathScreen), "holding the jump key ends the wait: the usual screen of death");
+            check(srv(l -> first(l).getLastDamageSource() != null && first(l).getLastDamageSource().getEntity() == foe), "and the death is his who felled him: " + srv(l -> first(l).getLastDamageSource() == null ? "nobody" : String.valueOf(first(l).getLastDamageSource().getEntity())));
+            run(m -> m.player.respawn()); check(wait(8, m -> !m.player.isDeadOrDying() && m.screen == null), "up again"); cmd("gamemode survival @a"); cmd("tp @a " + CX + " -60 6.5 180 10"); waitTicks(30);
+            check(body(b -> b.whole() && !b.down) && get(m -> com.monolith.f35b.life.Life.downHere.isEmpty()), "in a whole body, and nobody is told he lies");
+            srv(l -> { first(l).setHealth(20); return 0; }); cmd("damage @a 30 minecraft:arrow"); check(wait(6, m -> m.screen instanceof net.minecraft.client.gui.screens.DeathScreen), "a blow of thirty points is the end at once");
+            run(m -> m.player.respawn()); wait(8, m -> !m.player.isDeadOrDying() && m.screen == null); cmd("gamemode survival @a"); cmd("tp @a " + CX + " -60 6.5 180 10"); waitTicks(30);
+            srv(l -> { com.monolith.f35b.life.Life.fell(first(l)); com.monolith.f35b.life.Life.body(first(l)).downLeft = 3; return 0; }); check(wait(10, m -> m.screen instanceof net.minecraft.client.gui.screens.DeathScreen), "left alone, his time runs out");
+            run(m -> m.player.respawn()); wait(8, m -> !m.player.isDeadOrDying() && m.screen == null); cmd("gamemode survival @a"); cmd("tp @a " + CX + " -60 6.5 180 10"); waitTicks(30);
+            srv(l -> { Mate.leave(foe); return 0; }); waitTicks(5);
+        });
+        each("life breath", () -> {
+            cmd("clear @a"); whole(); at(CX, -60, 40, CX, -59, -40); run(m -> m.player.getAbilities().flying = false); cmd("gamemode survival @a"); waitTicks(10);
+            bodyDo(b -> b.wind = 14); float xp0 = body(b -> b.xp[1]); face(180, 0); hold(o -> o.keyUp); hold(o -> o.keySprint); waitTicks(30); boolean ran = get(m -> m.player.isSprinting()); shot("l_10_breath");
+            check(wait(12, m -> com.monolith.f35b.life.Life.mine.winded), "a sprint uses up his breath"); waitTicks(10);
+            check(ran && get(m -> !m.player.isSprinting()) && body(b -> b.winded), "and then he cannot run, the key held or not"); check(body(b -> b.xp[1]) > xp0, "running has trained his stamina: " + xp0 + " -> " + body(b -> b.xp[1]));
+            release(o -> o.keyUp); release(o -> o.keySprint); check(wait(14, m -> !com.monolith.f35b.life.Life.mine.winded), "standing, he gets his breath back");
+            cmd("life level " + get(m -> m.player.getScoreboardName()) + " hardy 10"); cmd("life level " + get(m -> m.player.getScoreboardName()) + " strength 10"); cmd("life level " + get(m -> m.player.getScoreboardName()) + " stamina 5"); waitTicks(30);
+            check(srv(l -> first(l).getMaxHealth()) == 24f && body(b -> b.windMax()) == 160f, "the owner's command sets levels: health " + srv(l -> first(l).getMaxHealth()) + ", breath " + body(b -> b.windMax()));
+            check(srv(l -> first(l).getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).getModifier(com.monolith.f35b.MonolithF35B.id("life_punch")) != null), "strength is in his blows");
+            cmd("give @a monolith_f35b:pda"); waitTicks(10); os("body"); waitTicks(20); shot("l_11_app_health"); key("Форма"); waitTicks(8); shot("l_12_app_fitness"); key("Год"); waitTicks(8); shot("l_13_app_year"); shut();
+            bodyDo(b -> { for (int i = 0; i < 4; i++) b.xp[i] = 0; }); waitTicks(25); check(srv(l -> first(l).getMaxHealth()) == 20f, "and takes them away again");
+        });
+        each("life gym", () -> {
+            cmd("clear @a"); whole(); cmd("setblock " + X + " -58 2 monolith_f35b:pullup_bar[facing=north]"); cmd("setblock " + (X + 2) + " -60 2 monolith_f35b:barbell[facing=north]"); cmd("setblock " + (X - 2) + " -59 2 monolith_f35b:punching_bag"); cmd("setblock " + (X - 2) + " -58 2 minecraft:stone");
+            at(CX, -60, 5.2, CX, -59.3, 2.5); run(m -> m.player.getAbilities().flying = false); cmd("gamemode survival @a"); waitTicks(15); shot("l_20_gym");
+            float s0 = body(b -> b.xp[0]), w0 = body(b -> b.wind); look(X + 2.5, -59.5, 2.5); waitTicks(4); for (int i = 0; i < 4; i++) { press(o -> o.keyUse); waitTicks(18); }
+            float s1 = body(b -> b.xp[0]), w1 = body(b -> b.wind); check(s1 > s0 + 10 && w1 < w0, "four lifts of the barbell build strength and cost breath: " + s0 + " -> " + s1 + ", breath " + w0 + " -> " + w1);
+            look(X - 1.5, -58.6, 2.5); waitTicks(4); float a0 = body(b -> b.xp[2]); for (int i = 0; i < 5; i++) { press(o -> o.keyAttack); waitTicks(8); } check(body(b -> b.xp[2]) > a0 + 3 && srv(l -> l.getBlockState(new net.minecraft.core.BlockPos(X - 2, -59, 2)).is(com.monolith.f35b.life.Fit.BLOCKS.get("punching_bag"))), "blows on the bag train the hands, and the bag stays: agility " + a0 + " -> " + body(b -> b.xp[2]));
+            cmd("tp @a " + CX + " -60 2.5 180 -60"); waitTicks(10); float p0 = body(b -> b.xp[0]); look(CX, -57.1, 2.5); waitTicks(4); press(o -> o.keyUse); waitTicks(4); double up = get(m -> m.player.getY()); waitTicks(16); press(o -> o.keyUse); waitTicks(18);
+            check(body(b -> b.xp[0]) > p0 + 4 && up > -59.95, "at the bar he pulls himself up: strength " + p0 + " -> " + body(b -> b.xp[0]) + ", feet at " + up);
+            bodyDo(b -> b.wind = 2); look(X + 2.5, -59.5, 2.5); cmd("tp @a " + CX + " -60 5.2"); waitTicks(8); look(X + 2.5, -59.5, 2.5); float t0 = body(b -> b.xp[0]); press(o -> o.keyUse); waitTicks(10); check(body(b -> b.xp[0]) == t0, "out of breath, nothing is lifted");
+            cmd("fill " + (X - 2) + " -60 2 " + (X + 2) + " -58 2 air");
+        });
+        each("life year", () -> {
+            cmd("clear @a"); whole(); cmd("gamemode creative @a"); at(CX, -55, 14, CX, -60, 0); waitTicks(10);
+            cmd("fill " + (X - 6) + " -60 -6 " + (X + 6) + " -60 -4 minecraft:oak_leaves[persistent=true]"); cmd("fill " + (X - 2) + " -61 -1 " + X + " -61 1 minecraft:water"); cmd("season set summer 4"); waitTicks(100); shot("l_30_summer");
+            int g0 = get(m -> net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(m.level, m.player.blockPosition())), f0 = get(m -> net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(m.level, m.player.blockPosition()));
+            check(srv(l -> com.monolith.f35b.life.Year.on && com.monolith.f35b.life.Year.season() == com.monolith.f35b.life.Almanac.SUMMER && !com.monolith.f35b.life.Year.frost), "the owner sets summer");
+            cmd("season set autumn 5"); waitTicks(120); shot("l_31_autumn"); int f1 = get(m -> net.minecraft.client.renderer.BiomeColors.getAverageFoliageColor(m.level, m.player.blockPosition()));
+            check(f1 != f0 && (f1 >> 16 & 255) > (f0 >> 16 & 255) + 40, "in autumn the leaves turn: " + Integer.toHexString(f0) + " -> " + Integer.toHexString(f1));
+            cmd("season set winter 3"); cmd("weather rain"); waitTicks(40);
+            check(srv(l -> com.monolith.f35b.life.Year.frost && l.getBiome(new net.minecraft.core.BlockPos(X, -60, 0)).value().getPrecipitationAt(new net.minecraft.core.BlockPos(X, -60, 0), l.getSeaLevel()) == net.minecraft.world.level.biome.Biome.Precipitation.SNOW), "in winter it snows on the plains");
+            srv(l -> { for (int r = 0; r < 3; r++) for (int x = X - 8; x <= X + 8; x++) for (int z = -8; z <= 8; z++) l.tickPrecipitation(new net.minecraft.core.BlockPos(x, 0, z)); return 0; }); waitTicks(100); shot("l_32_winter");
+            int snow = srv(l -> { int n = 0; for (int x = X - 8; x <= X + 8; x++) for (int z = -8; z <= 8; z++) if (l.getBlockState(l.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, new net.minecraft.core.BlockPos(x, 0, z))).is(net.minecraft.world.level.block.Blocks.SNOW)) n++; return n; });
+            int ice = srv(l -> { int n = 0; for (int x = X - 2; x <= X; x++) for (int z = -1; z <= 1; z++) if (l.getBlockState(new net.minecraft.core.BlockPos(x, -61, z)).is(net.minecraft.world.level.block.Blocks.ICE)) n++; return n; });
+            check(snow > 200 && ice >= 8, "snow lies and the pond freezes from its banks: " + snow + " columns white, " + ice + " of 9 blocks ice");
+            int g2 = get(m -> net.minecraft.client.renderer.BiomeColors.getAverageGrassColor(m.level, m.player.blockPosition())); check(g2 != g0, "the grass has its winter colour: " + Integer.toHexString(g0) + " -> " + Integer.toHexString(g2));
+            cmd("weather clear"); cmd("season set spring 2"); waitTicks(20); srv(l -> { for (int r = 0; r < 3; r++) for (int x = X - 8; x <= X + 8; x++) for (int z = -8; z <= 8; z++) l.tickPrecipitation(new net.minecraft.core.BlockPos(x, 0, z)); return 0; }); waitTicks(100); shot("l_33_spring");
+            int snow2 = srv(l -> { int n = 0; for (int x = X - 8; x <= X + 8; x++) for (int z = -8; z <= 8; z++) if (l.getBlockState(l.getHeightmapPos(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, new net.minecraft.core.BlockPos(x, 0, z))).is(net.minecraft.world.level.block.Blocks.SNOW)) n++; return n; });
+            int ice2 = srv(l -> { int n = 0; for (int x = X - 2; x <= X; x++) for (int z = -1; z <= 1; z++) if (l.getBlockState(new net.minecraft.core.BlockPos(x, -61, z)).is(net.minecraft.world.level.block.Blocks.ICE)) n++; return n; });
+            check(snow2 == 0 && ice2 == 0, "in spring both are gone: " + snow2 + " white, " + ice2 + " ice");
+            // the length of the day
+            cmd("season set summer 1"); cmd("time set 2000"); cmd("gamerule advance_time true"); waitTicks(10); long a = srv(l -> l.getDayTime()); waitTicks(200); long b = srv(l -> l.getDayTime()); cmd("time set 15000"); waitTicks(10); long c = srv(l -> l.getDayTime()); waitTicks(200); long d = srv(l -> l.getDayTime());
+            cmd("gamerule advance_time false"); double day = (b - a) / 203.0, night = (d - c) / 203.0;
+            check(day > 0.70 && day < 0.84 && night > 1.30 && night < 1.52, "when summer begins the clock runs slow by day and fast by night: " + day + " and " + night + " of its usual pace");
+            cmd("season set winter 1"); cmd("time set 2000"); cmd("gamerule advance_time true"); waitTicks(10); a = srv(l -> l.getDayTime()); waitTicks(200); b = srv(l -> l.getDayTime()); cmd("gamerule advance_time false"); check((b - a) / 203.0 > 1.30, "and in winter the other way round: " + (b - a) / 203.0);
+            cmd("time set 3500"); cmd("season set summer 4"); cmd("fill " + (X - 6) + " -60 -6 " + (X + 6) + " -60 -4 air"); cmd("fill " + (X - 2) + " -61 -1 " + X + " -61 1 minecraft:grass_block"); waitTicks(20);
+        });
+        each("life field", () -> {
+            cmd("clear @a"); cmd("gamemode creative @a"); String[] crops = com.monolith.f35b.life.Farm.CROPS;
+            cmd("fill " + (X - 4) + " -61 -3 " + (X + 4) + " -61 2 minecraft:farmland[moisture=7]");
+            for (int i = 0; i < crops.length; i++) for (int s = 0; s < 4; s++) cmd("setblock " + (X - 4 + i) + " -60 " + (-3 + s) + " monolith_f35b:" + crops[i] + "[age=" + new int[]{0, 3, 5, 7}[s] + "]");
+            at(CX, -58.2, 3.6, CX, -60, -1); waitTicks(20); shot("l_40_field");
+            check(srv(l -> { for (int i = 0; i < crops.length; i++) if (!(l.getBlockState(new net.minecraft.core.BlockPos(X - 4 + i, -60, 0)).getBlock() instanceof com.monolith.f35b.life.Farm.Plant)) return false; return true; }), "eight plants stand in the field");
+            // what the year says to them
+            cmd("season set winter 3"); waitTicks(10);
+            int grewWinter = srv(l -> { var at = new net.minecraft.core.BlockPos(X - 4, -60, -3); var r = l.getRandom(); for (int i = 0; i < 600; i++) l.getBlockState(at).randomTick(l, at, r); return l.getBlockState(at).getValue(net.minecraft.world.level.block.CropBlock.AGE); });
+            cmd("setblock " + (X - 4) + " -56 -3 minecraft:glass"); waitTicks(5);
+            int grewGlass = srv(l -> { var at = new net.minecraft.core.BlockPos(X - 4, -60, -3); var r = l.getRandom(); for (int i = 0; i < 2500; i++) l.getBlockState(at).randomTick(l, at, r); return l.getBlockState(at).getValue(net.minecraft.world.level.block.CropBlock.AGE); });
+            cmd("season set summer 3"); cmd("setblock " + (X - 4) + " -56 -3 minecraft:air"); waitTicks(10);
+            int wheatWinter = srv(l -> { var at = new net.minecraft.core.BlockPos(X + 4, -60, 2); l.setBlockAndUpdate(at.below(), net.minecraft.world.level.block.Blocks.FARMLAND.defaultBlockState().setValue(net.minecraft.world.level.block.FarmBlock.MOISTURE, 7)); l.setBlockAndUpdate(at, net.minecraft.world.level.block.Blocks.WHEAT.defaultBlockState()); com.monolith.f35b.life.Year.set(com.monolith.f35b.life.Almanac.WINTER, 3); return 0; }); waitTicks(10);
+            wheatWinter = srv(l -> { var at = new net.minecraft.core.BlockPos(X + 4, -60, 2); var r = l.getRandom(); for (int i = 0; i < 600; i++) l.getBlockState(at).randomTick(l, at, r); return l.getBlockState(at).getValue(net.minecraft.world.level.block.CropBlock.AGE); });
+            cmd("season set summer 3"); waitTicks(10);
+            int wheatSummer = srv(l -> { var at = new net.minecraft.core.BlockPos(X + 4, -60, 2); var r = l.getRandom(); for (int i = 0; i < 2500; i++) l.getBlockState(at).randomTick(l, at, r); return l.getBlockState(at).getValue(net.minecraft.world.level.block.CropBlock.AGE); });
+            check(grewWinter == 0 && grewGlass > 3 && wheatWinter == 0 && wheatSummer == 7, "in winter nothing grows in the open, under glass it does, and in summer wheat ripens: flax " + grewWinter + " and under glass " + grewGlass + ", wheat " + wheatWinter + " then " + wheatSummer);
+            // the harvest
+            cmd("gamemode survival @a"); sweep(); srv(l -> { for (int i = 0; i < crops.length; i++) l.destroyBlock(new net.minecraft.core.BlockPos(X - 4 + i, -60, 0), true, first(l)); return 0; }); waitTicks(10);
+            String got = srv(l -> { StringBuilder sb = new StringBuilder(); var seen = new java.util.TreeMap<String, Integer>(); for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(X - 8, -62, -8, X + 8, -56, 8))) seen.merge(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(e.getItem().getItem()).getPath(), e.getItem().getCount(), Integer::sum); return seen.toString(); });
+            boolean all = true; for (String y : com.monolith.f35b.life.Farm.YIELD) all &= got.contains(y + "="); check(all && got.contains("flax_seeds=") && got.contains("tomato_seeds="), "ripe plants give their harvest and seed: " + got);
+            sweep(); cmd("fill " + (X - 4) + " -60 -3 " + (X + 4) + " -60 2 air"); cmd("fill " + (X - 4) + " -61 -3 " + (X + 4) + " -61 2 minecraft:grass_block");
+            // what is made of it
+            String[] recipes = {"bandage", "bandage_from_wool", "tourniquet", "splint", "syringe", "syringe_pain", "syringe_adrenaline", "syringe_stim", "syringe_clot", "saline", "medkit", "medbag", "pullup_bar", "barbell", "punching_bag", "tea_brew", "hot_tea_from_smelting", "hot_tea_from_campfire_cooking", "herbal_tea", "kasha_raw", "kasha_from_smelting", "salad", "borscht", "ration", "tomato_seeds"};
+            String lost = srv(l -> { StringBuilder sb = new StringBuilder(); for (String r : recipes) if (l.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, com.monolith.f35b.MonolithF35B.id(r))).isEmpty()) sb.append(r).append(' '); return sb.toString(); });
+            check(lost.isEmpty(), "every recipe is there " + lost);
+            whole(); srv(l -> { first(l).getFoodData().setFoodLevel(10); return 0; }); useHeld("hot_tea", 1, 45); check(body(b -> b.warm > 100) && count("minecraft:glass_bottle") == 1, "hot tea warms and leaves its bottle: " + body(b -> b.warm));
+            srv(l -> { first(l).getFoodData().setFoodLevel(6); return 0; }); useHeld("kasha", 1, 45); check(body(b -> b.fed > 500) && srv(l -> first(l).getFoodData().getFoodLevel()) == 14 && count("minecraft:bowl") == 1, "porridge feeds and helps training: food " + srv(l -> first(l).getFoodData().getFoodLevel()));
+            cmd("clear @a"); for (String i : new String[]{"bandage", "tourniquet", "splint", "medkit", "medbag", "syringe", "syringe_pain", "syringe_adrenaline", "syringe_stim"}) cmd("give @a monolith_f35b:" + i); for (String i : new String[]{"syringe_clot", "saline", "tomato", "cucumber", "cabbage", "onion", "flax_fibre", "tea_leaves", "buckwheat"}) cmd("give @a monolith_f35b:" + i);
+            for (String i : new String[]{"herb", "flax_seeds", "hot_tea", "herbal_tea", "kasha", "salad", "borscht", "ration", "pullup_bar"}) cmd("give @a monolith_f35b:" + i); for (String i : new String[]{"barbell", "punching_bag", "tea_brew", "kasha_raw", "tea_seeds", "tomato_seeds", "cucumber_seeds", "cabbage_seeds", "herb_seeds"}) cmd("give @a monolith_f35b:" + i);
+            run(m -> m.setScreen(new net.minecraft.client.gui.screens.inventory.InventoryScreen(m.player))); waitTicks(15); shot("l_41_things"); run(m -> m.setScreen(null)); cmd("clear @a");
+        });
+        each("life warmth", () -> {
+            cmd("clear @a"); cmd("gamemode survival @a"); whole(); at(CX, -60, 6.5, CX, -59, 0); run(m -> m.player.getAbilities().flying = false); cmd("season set winter 4"); cmd("time set 18000"); waitTicks(50);
+            int[] f0 = srv(l -> com.monolith.f35b.life.Life.feel(first(l))); check(f0[0] < -3 && f0[1] <= f0[0] + 1, "a winter night on the plains: " + f0[0] + " degrees, feels like " + f0[1]);
+            bodyDo(b -> b.heat = -75); waitTicks(30); double pace = body(b -> b.pace()); check(body(b -> b.climate()) == -2 && pace < 0.9, "cold through, he is slowed: stage " + body(b -> b.climate()) + ", pace " + pace); shot("l_50_cold");
+            cmd("setblock " + X + " -60 5 minecraft:campfire[lit=true]"); waitTicks(70); int[] f1 = srv(l -> com.monolith.f35b.life.Life.feel(first(l))); check(f1[1] > f0[1] + 14, "a campfire beside him: feels like " + f0[1] + " -> " + f1[1]);
+            cmd("setblock " + X + " -60 5 air"); cmd("item replace entity @a armor.chest with monolith_f35b:suit_tanker"); waitTicks(70);
+            int[] f2 = srv(l -> com.monolith.f35b.life.Life.feel(first(l))); check(f2[2] >= 50 && f2[1] > f0[1] + 12, "a suit keeps him warm: clothing " + f2[2] / 10.0 + ", feels like " + f2[1]);
+            cmd("clear @a"); bodyDo(b -> b.heat = -96); float h0 = srv(l -> first(l).getHealth()); waitTicks(110); float h1 = srv(l -> first(l).getHealth()); check(h1 < h0 && body(b -> !b.bleeding()), "frozen through, he loses health, and that is no wound: " + h0 + " -> " + h1);
+            cmd("season set summer 4"); cmd("time set 3500"); whole(); waitTicks(40); int[] f3 = srv(l -> com.monolith.f35b.life.Life.feel(first(l))); check(f3[0] > 15 && body(b -> b.climate()) == 0, "a summer morning is kind: " + f3[0] + " degrees"); cmd("gamemode creative @a"); run(m -> m.options.hideGui = false);
+        });
+        cmd("season set summer 4"); cmd("time set 3500"); cmd("weather clear"); cmd("gamemode creative @a"); say("life done");
     }
     private net.minecraft.server.level.ServerPlayer first(net.minecraft.server.level.ServerLevel l) { return l.getServer().getPlayerList().getPlayers().get(0); }
     /** The replay of one's own end, the recovery truck and its trophies, the arena. */

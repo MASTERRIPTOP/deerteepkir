@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"monolith_f35b:block/pullup_bar"},"facing=east":{"model":"monolith_f35b:block/pullup_bar","y":90},"facing=south":{"model":"monolith_f35b:block/pullup_bar","y":180},"facing=west":{"model":"monolith_f35b:block/pullup_bar","y":270}}}

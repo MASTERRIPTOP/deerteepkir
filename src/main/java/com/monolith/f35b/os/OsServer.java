@@ -121,7 +121,7 @@ public final class OsServer {
         if (op.equals("code")) { Walls.Panel.code(p, t); return; }
         if (op.equals("voice")) { Voice.deaf(p, t.getBooleanOr("deaf", false)); return; }
         if (op.equals("art")) { Art.hear(p, t, art()); return; }
-        if (Guns.hear(p, op, t) || com.monolith.f35b.suit.Exos.hear(p, op, t) || com.monolith.f35b.suit.Style.hear(p, op, t)) return;
+        if (Guns.hear(p, op, t) || com.monolith.f35b.suit.Exos.hear(p, op, t) || com.monolith.f35b.suit.Style.hear(p, op, t) || com.monolith.f35b.life.Life.hear(p, op, t)) return;
         if (!linked(p)) return;
         if (op.startsWith("w.")) { com.monolith.f35b.war.War.hear(p, op.substring(2), t); return; }
         if (op.equals("link")) { Bridge.order(p, t); return; }

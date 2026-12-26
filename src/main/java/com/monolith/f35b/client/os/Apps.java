@@ -14,7 +14,7 @@ public final class Apps {
         add("link", "Связь", "Link", AppLink::new); add("voice", "Голос", "Voice", AppVoice::new); add("armour", "Броня", "Armour", AppGear::new); add("style", "Стиль", "Style", AppStyle::new); add("radio", "Радио", "Radio", AppsMedia.Radio::new); add("tv", "ТВ", "TV", AppsMedia.Tv::new);
         add("media", "Медиа", "Media", AppsMedia.Player::new); add("photo", "Камера", "Camera", AppsMedia.Photo::new); add("fleet", "Техника", "Vehicles", AppsNet.Fleet::new); add("trophies", "Трофеи", "Trophies", AppsDuel.Hangar::new); add("arena", "Арена", "Arena", AppsDuel.Arena::new); add("cams", "Наблюдение", "Cameras", AppsNet.Cams::new);
         add("strike", "Удар", "Strike", AppsStrike.Strike::new); add("doors", "Двери", "Doors", AppsNet.Doors::new);
-        add("catalog", "Справочник", "Catalogue", AppsTools.Catalog::new); add("news", "Новости", "News", AppsNet.News::new); add("weather", "Погода", "Weather", AppsNet.Weather::new); add("notes", "Заметки", "Notes", AppsTools.Notes::new);
+        add("catalog", "Справочник", "Catalogue", AppsTools.Catalog::new); add("news", "Новости", "News", AppsNet.News::new); add("weather", "Погода", "Weather", AppsNet.Weather::new); add("body", "Тело", "Body", AppsLife.Health::new); add("notes", "Заметки", "Notes", AppsTools.Notes::new);
         add("calc", "Калькулятор", "Calculator", AppsTools.Calc::new); add("mines", "Сапёр", "Mines", AppsGames.Mines::new); add("snake", "Змейка", "Snake", AppsGames.Snake::new); add("twos", "2048", "2048", AppsGames.Twos::new);
         add("term", "Терминал", "Terminal", AppsTools.Term::new); add("settings", "Настройки", "Settings", AppsTools.Settings::new);
     }
