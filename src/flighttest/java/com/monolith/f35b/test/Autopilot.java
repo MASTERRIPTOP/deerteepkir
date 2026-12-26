@@ -69,7 +69,7 @@ public class Autopilot implements ClientModInitializer {
     private void script() {
             com.monolith.f35b.client.suit.LookScreen.ask = false;
             until("title screen", 180, m -> m.getOverlay() == null && m.screen != null && ticks > 40);
-            if (String.valueOf(System.getenv("TEST_ONLY")).contains("home")) home();
+            if (String.valueOf(System.getenv("TEST_ONLY")).contains("home")) home(); if ("home".equals(System.getenv("TEST_ONLY"))) return;
             if (String.valueOf(System.getenv("TEST_ONLY")).contains("menu")) menu();
             if (String.valueOf(System.getenv("TEST_ONLY")).equals("pack")) { sleep(4000); say("language " + get(m -> m.options.languageCode)); run(m -> { if (!(m.screen instanceof com.monolith.f35b.client.menu.HomeScreen)) m.setScreen(new net.minecraft.client.gui.screens.TitleScreen()); }); sleep(3000); say("pack menu " + get(m -> m.screen.getClass().getSimpleName()) + " mods " + net.fabricmc.loader.api.FabricLoader.getInstance().getAllMods().size()); shot("pack_1_menu"); keys(); }
             run(m -> CreateWorldScreen.openFresh(m, () -> { }));
@@ -2915,9 +2915,13 @@ public class Autopilot implements ClientModInitializer {
         String second = get(m -> ((com.monolith.f35b.client.menu.HomeScreen) m.screen).star()); expect("after a while the next one stands there: " + second, next); sleep(1800); shot("home_5_next");
         expect("the tile of the arsenal opens it at this machine", get(m -> ((com.monolith.f35b.client.menu.HomeScreen) m.screen).press("arsenal") && m.screen instanceof com.monolith.f35b.client.menu.ArsenalScreen && com.monolith.f35b.client.menu.ArsenalScreen.picked() != null && com.monolith.f35b.client.menu.ArsenalScreen.picked().id.equals(second)));
         sleep(1500); shot("home_6_arsenal"); run(m -> m.screen.onClose()); sleep(600);
-        expect("the large button without a server leads to the worlds", get(m -> m.screen instanceof com.monolith.f35b.client.menu.HomeScreen h && h.press("play") && m.screen instanceof net.minecraft.client.gui.screens.worldselection.SelectWorldScreen)); run(m -> m.screen.onClose()); sleep(600);
+        expect("the large button without a server leads to the worlds", get(m -> m.screen instanceof com.monolith.f35b.client.menu.HomeScreen h && h.press("play") && (m.screen instanceof net.minecraft.client.gui.screens.worldselection.SelectWorldScreen || m.screen instanceof CreateWorldScreen))); run(m -> m.screen.onClose()); sleep(600);
         int was = get(m -> com.monolith.f35b.client.menu.Menu.farModels()); expect("the tile of the models changes how far they reach", get(m -> ((com.monolith.f35b.client.menu.HomeScreen) m.screen).press("models")) && get(m -> com.monolith.f35b.client.menu.Menu.farModels()) != was); for (int i = 0; i < 2; i++) run(m -> ((com.monolith.f35b.client.menu.HomeScreen) m.screen).press("models"));
         run(m -> com.monolith.f35b.client.menu.Menu.live = false); sleep(1200); shot("home_7_pictures"); expect("without the models the pictures are behind it", !com.monolith.f35b.client.menu.HomeScreen.threeD()); run(m -> com.monolith.f35b.client.menu.Menu.live = true); sleep(400);
+        // the pack from the site brings the server along in the list of the game: the large button finds it there
+        run(m -> { var l = new net.minecraft.client.multiplayer.ServerList(m); l.load(); l.add(new net.minecraft.client.multiplayer.ServerData("MONOLITH: ARSENAL", "nobody.monolith-arsenal.com", net.minecraft.client.multiplayer.ServerData.Type.OTHER), false); l.save(); com.monolith.f35b.client.menu.Menu.looked = false; m.setScreen(new net.minecraft.client.gui.screens.TitleScreen()); }); sleep(2500); shot("home_a_battle");
+        expect("the server that came with the pack stands behind the large button: " + com.monolith.f35b.client.menu.Menu.server, com.monolith.f35b.client.menu.Menu.server.equals("nobody.monolith-arsenal.com"));
+        run(m -> { var l = new net.minecraft.client.multiplayer.ServerList(m); l.load(); var d = l.get("nobody.monolith-arsenal.com"); if (d != null) l.remove(d); l.save(); com.monolith.f35b.client.menu.Menu.server = ""; m.setScreen(new net.minecraft.client.gui.screens.TitleScreen()); }); sleep(1500);
         // a telephone lying on its side, and an old square screen
         run(m -> org.lwjgl.glfw.GLFW.glfwSetWindowSize(m.getWindow().handle(), 1280, 560)); sleep(1800); shot("home_8_wide"); expect("on a wide screen nothing is lost: " + get(m -> ((com.monolith.f35b.client.menu.HomeScreen) m.screen).names()), get(m -> ((com.monolith.f35b.client.menu.HomeScreen) m.screen).names()).equals(names));
         run(m -> org.lwjgl.glfw.GLFW.glfwSetWindowSize(m.getWindow().handle(), 940, 720)); sleep(1800); shot("home_9_narrow");

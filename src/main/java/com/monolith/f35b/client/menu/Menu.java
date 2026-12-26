@@ -64,7 +64,8 @@ public final class Menu {
         SpecialGuiElementRegistry.register(c -> new Showcase(c.vertexConsumers()));
     }
 
-    private static boolean looked;
+    /** The list of the game has been looked through. */
+    public static boolean looked;
     /** The settings name no server: then it is the one that came with the pack from the site, in the list of the game. */
     static void listed() {
         if (looked) return;
@@ -124,7 +125,10 @@ public final class Menu {
     /** The same with the turntable moved to the right by so many units. */
     static void hall(GuiGraphics g, float dim, float dx) {
         g.fill(0, 0, g.guiWidth(), g.guiHeight(), 0xFF050607);
-        begin(g); cover(g, pic("stand"), 1, dx, 0, 1); if (dim > 0) g.fill(0, 0, (int) wide(g) + 1, H, (int) (dim * 255) << 24 | 0x050607); end(g);
+        begin(g); cover(g, pic("stand"), 1, dx, 0, 1);
+        float bare = wide(g) / 2 + dx - 960 * Math.max(1, wide(g) / 1920);                      // what the moved picture leaves open at the left is its own edge drawn out
+        if (bare > 0) g.blit(RenderPipelines.GUI_TEXTURED, pic("stand"), 0, 0, 2f, 0f, (int) Math.ceil(bare) + 1, H, 3, H, 1920, H, 0xFFFFFFFF);
+        if (dim > 0) g.fill(0, 0, (int) wide(g) + 1, H, (int) (dim * 255) << 24 | 0x050607); end(g);
     }
     private static final Identifier ICONS = pic("icons");
     /** One of the little signs of tools/gen_menu_icons.py, so many units large. */
