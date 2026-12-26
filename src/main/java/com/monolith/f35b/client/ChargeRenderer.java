@@ -8,6 +8,7 @@ import com.monolith.f35b.client.mesh.ObjMesh;
 import com.monolith.f35b.entity.ChargeEntity;
 import com.monolith.f35b.entity.GrenadeEntity;
 import com.monolith.f35b.entity.Mount;
+import com.monolith.f35b.physics.Hull;
 import com.monolith.f35b.physics.Quat;
 import com.monolith.f35b.physics.V3;
 import net.minecraft.client.renderer.SubmitNodeCollector;
@@ -46,10 +47,11 @@ public class ChargeRenderer extends EntityRenderer<ChargeEntity, ChargeRenderer.
         super.extractRenderState(e, s, pt);
         Entity host = e.host();
         V3 n = e.normal();
-        Quat frame = Quat.ID;
-        Vec3 mid;
-        if (host != null && !host.isRemoved()) { mid = Mount.at(host, e.local(), e.turret(), pt); frame = Mount.frame(host, e.turret(), pt); }
-        else mid = new Vec3(s.x, s.y + ChargeEntity.MID, s.z);
+        boolean rides = host != null && !host.isRemoved();
+        Hull.Pose seat = rides ? Mount.seat(host, e.part(), e.turret(), pt) : null;
+        Quat frame = seat != null ? seat.q() : rides ? Mount.pose(host, pt) : Quat.ID;          // on a part this side knows nothing of it is drawn where the server says, turned with the machine
+        V3 m = seat == null ? null : seat.out(e.local());
+        Vec3 mid = m == null ? new Vec3(s.x, s.y + ChargeEntity.MID, s.z) : new Vec3(m.x, m.y, m.z);
         V3 out = frame.rot(n);
         // the model stands on the skin: its foot is a little way back from the middle of the charge
         s.shift.set((float) (mid.x - out.x * ChargeEntity.OFF - s.x), (float) (mid.y - out.y * ChargeEntity.OFF - s.y), (float) (mid.z - out.z * ChargeEntity.OFF - s.z));

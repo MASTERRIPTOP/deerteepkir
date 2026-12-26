@@ -32,7 +32,7 @@ public class ChargeItem extends TipItem {
         if (player.isSpectator() || player.isPassenger() || player.getCooldowns().isOnCooldown(s)) return InteractionResult.FAIL;
         if (!(level instanceof ServerLevel l) || !(player instanceof ServerPlayer p)) return InteractionResult.SUCCESS;
         Vec3 eye = p.getEyePosition(), look = p.getLookAngle(), far = eye.add(look.scale(REACH));
-        ShellEntity.Hit h = ShellEntity.trace(l, p, eye, far, p);
+        ShellEntity.Hit h = ChargeEntity.meet(l, p, eye, far, p);
         if (h != null) ChargeEntity.stick(l, ChargeEntity.C4, p.getUUID(), p.getGameProfile().name(), p, eye, far, h);
         else {
             GrenadeEntity.launch(l, p, eye.add(look.scale(0.9)).add(0, -0.12, 0), look.scale(THROW).add(0, 0.10, 0).add(p.getKnownMovement().scale(0.6)), GrenadeEntity.C4);

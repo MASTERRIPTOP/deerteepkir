@@ -3663,7 +3663,7 @@ public class Autopilot implements ClientModInitializer {
     private void c4Went(int was, int n) { for (int i = 0; i < 100 && c4Blasts() < was + n; i++) waitTicks(1); }
     private String c4Where() {
         return srv(l -> com.monolith.f35b.entity.Charges.of(first(l).getUUID()).stream().map(c -> String.format(Locale.ROOT, "%s at %.1f %.1f %.1f on %s%s face %d%s", c.kind() == com.monolith.f35b.entity.ChargeEntity.C4 ? "c4" : "round", c.center().x, c.center().y, c.center().z,
-                c.host() != null ? net.minecraft.world.entity.EntityType.getKey(c.host().getType()).getPath() : "block " + c.block(), c.turret() ? " (turret)" : "", c.face(), c.armed() ? " armed" : "")).toList().toString());
+                c.host() != null ? net.minecraft.world.entity.EntityType.getKey(c.host().getType()).getPath() : "block " + c.block(), c.part().isEmpty() ? c.turret() ? " (turret by its box)" : "" : " (" + c.part() + ")", c.face(), c.armed() ? " armed" : "")).toList().toString());
     }
     /** A block of C-4 dropped straight down on whatever is under this point. */
     private int c4Plant(double x, double y, double z) {
@@ -3705,12 +3705,18 @@ public class Autopilot implements ClientModInitializer {
             final int X = 143200; c4Start(X); int t = put("t90m", X + 0.5, -58.9, -3, NORTH, V3.ZERO); waitTicks(60);
             cmd("item replace entity @a hotbar.0 with monolith_f35b:c4 4"); cmd("item replace entity @a hotbar.1 with monolith_f35b:detonator"); run(m -> m.player.getInventory().setSelectedSlot(0));
             cmd("tp @a " + X + ".5 -60 3.5 180 10"); waitTicks(20); face(180, 10); waitTicks(4); press(o -> o.keyUse); waitTicks(6);
-            check(srv(l -> { var c = com.monolith.f35b.entity.Charges.of(first(l).getUUID()); return c.size() == 1 && c.get(0).host() == l.getEntity(t) && c.get(0).face() == 2 && !c.get(0).turret(); }), "pressed on the stern of the tank: " + c4Where()); shot("c4_07_on_stern");
+            check(srv(l -> { var c = com.monolith.f35b.entity.Charges.of(first(l).getUUID()); return c.size() == 1 && c.get(0).host() == l.getEntity(t) && c.get(0).face() == 2 && !c.get(0).onTurret(); }), "pressed on the stern of the tank: " + c4Where()); shot("c4_07_on_stern");
+            String part = srv(l -> { var c = com.monolith.f35b.entity.Charges.of(first(l).getUUID()); return c.isEmpty() ? "?" : c.get(0).part(); });
+            // off the disk and back, as when the ground it stands on leaves the loaded world and comes in again
+            waitTicks(24);
+            srv(l -> { var c = com.monolith.f35b.entity.Charges.of(first(l).getUUID()).get(0); var out = net.minecraft.world.level.storage.TagValueOutput.createWithContext(net.minecraft.util.ProblemReporter.DISCARDING, l.registryAccess()); c.saveWithoutId(out); var tag = out.buildResult(); c.discard();
+                var n = new com.monolith.f35b.entity.ChargeEntity(MonolithF35B.CHARGE, l); n.load(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, l.registryAccess(), tag)); l.addFreshEntity(n); return 0; }); waitTicks(8);
+            check(srv(l -> { var c = com.monolith.f35b.entity.Charges.of(first(l).getUUID()); return c.size() == 1 && c.get(0).host() == l.getEntity(t) && c.get(0).face() == 2 && c.get(0).kind() == com.monolith.f35b.entity.ChargeEntity.C4 && c.get(0).armed() && c.get(0).part().equals(part); }), "written to the disk and read back it is still on the stern, still his and still armed: " + c4Where());
             int id = srv(l -> { var c = com.monolith.f35b.entity.Charges.of(first(l).getUUID()); return c.isEmpty() ? -1 : c.get(0).getId(); });
             srv(l -> { ((TankEntity) l.getEntity(t)).st.turn(Math.toRadians(90)); return 0; }); waitTicks(20);
             var on = srv(l -> l.getEntity(id) == null ? net.minecraft.world.phys.Vec3.ZERO : l.getEntity(id).position()); var seen = get(m -> m.level.getEntity(id) == null ? null : m.level.getEntity(id).position());
             double tx = srv(l -> l.getEntity(t).getX()), tz = srv(l -> l.getEntity(t).getZ());
-            check(Math.abs(on.x - (tx + 3.55)) < 0.4 && Math.abs(on.z - tz) < 0.4, "the tank turns a quarter and the charge goes round with it: " + on + ", the tank at " + tx + " " + tz);
+            check(on.x - tx > 3.3 && on.x - tx < 5.2 && Math.abs(on.z - tz) < 0.7, "the tank turns a quarter and the charge goes round with it: " + on + ", the tank at " + tx + " " + tz);
             check(seen != null && seen.distanceTo(on) < 0.4, "the client sees it in the same place: " + seen);
             cmd("gamemode creative @a"); at(on.x + 1.7, on.y + 0.9, on.z + 1.3, on.x, on.y + 0.1, on.z); waitTicks(10); shot("c4_08_rides_close");
             cmd("tp @a " + X + ".5 -60 16.5 180 0"); waitTicks(20); run(m -> { m.player.getAbilities().flying = false; m.player.getInventory().setSelectedSlot(1); }); cmd("gamemode survival @a"); waitTicks(14); shot("c4_09_mark_on_tank");
@@ -3727,7 +3733,7 @@ public class Autopilot implements ClientModInitializer {
             for (int i = 0; i < 3; i++) { hold(o -> o.keyUse); waitTicks(8); face(90, -2.6f); waitTicks(4); press(o -> o.keyAttack); release(o -> o.keyUse); waitTicks(14); }
             check(srv(l -> { var c = com.monolith.f35b.entity.Charges.of(first(l).getUUID()); return c.size() == 3 && c.stream().allMatch(k -> k.kind() == com.monolith.f35b.entity.ChargeEntity.ROUND && k.host() == l.getEntity(t)); }), "three grenades hold on to the tank instead of bursting: " + c4Where());
             check(srv(l -> ((TankEntity) l.getEntity(t)).damage) < 0.01, "and do it no harm yet");
-            int id = srv(l -> com.monolith.f35b.entity.Charges.of(first(l).getUUID()).stream().filter(com.monolith.f35b.entity.ChargeEntity::turret).findFirst().map(net.minecraft.world.entity.Entity::getId).orElse(-1));
+            int id = srv(l -> com.monolith.f35b.entity.Charges.of(first(l).getUUID()).stream().filter(com.monolith.f35b.entity.ChargeEntity::onTurret).findFirst().map(net.minecraft.world.entity.Entity::getId).orElse(-1));
             check(id >= 0, "what hit the turret knows that it sits on the turret");
             var before = srv(l -> id < 0 ? net.minecraft.world.phys.Vec3.ZERO : l.getEntity(id).position());
             cmd("gamemode creative @a"); at(before.x + 1.9, before.y + 0.7, before.z + 1.2, before.x, before.y + 0.15, before.z); waitTicks(10); shot("c4_12_sticky_close");

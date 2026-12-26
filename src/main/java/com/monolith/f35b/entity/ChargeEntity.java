@@ -1,6 +1,7 @@
 package com.monolith.f35b.entity;
 
 import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.physics.Hull;
 import com.monolith.f35b.physics.V3;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.Direction;
@@ -50,7 +51,7 @@ public class ChargeEntity extends Entity {
     private static final EntityDataAccessor<Float> LX = SynchedEntityData.defineId(ChargeEntity.class, EntityDataSerializers.FLOAT), LY = SynchedEntityData.defineId(ChargeEntity.class, EntityDataSerializers.FLOAT),
             LZ = SynchedEntityData.defineId(ChargeEntity.class, EntityDataSerializers.FLOAT), NX = SynchedEntityData.defineId(ChargeEntity.class, EntityDataSerializers.FLOAT),
             NY = SynchedEntityData.defineId(ChargeEntity.class, EntityDataSerializers.FLOAT), NZ = SynchedEntityData.defineId(ChargeEntity.class, EntityDataSerializers.FLOAT);
-    private static final EntityDataAccessor<String> OWNER = SynchedEntityData.defineId(ChargeEntity.class, EntityDataSerializers.STRING);
+    private static final EntityDataAccessor<String> OWNER = SynchedEntityData.defineId(ChargeEntity.class, EntityDataSerializers.STRING), PART = SynchedEntityData.defineId(ChargeEntity.class, EntityDataSerializers.STRING);
     private static final int TURRET = 1, ARMED = 2, LIT = 4;
 
     // what only the server knows
@@ -67,6 +68,29 @@ public class ChargeEntity extends Entity {
 
     // ------------------------------------------------------------------ putting it in place
     /**
+     * What something on its way from a to b comes to rest on: the first thing a round would meet, or the real skin of a machine where that comes sooner.
+     * A round asks a tank only for its armour; a charge sits on what the eye sees, the drums on the stern and the cage round the turret included.
+     */
+    public static ShellEntity.Hit meet(ServerLevel l, Entity self, Vec3 a, Vec3 b, Entity ignore) {
+        ShellEntity.Hit h = ShellEntity.trace(l, self, a, b, ignore);
+        Matter.Hit m = Matter.ray(l, a, b, ignore);
+        if (m == null || m.h().self() == self || !m.h().self().isAlive()) return h;
+        Entity e = m.h().self();
+        if (h != null && h.entity() != e && h.at().distanceToSqr(a) < m.where().distanceToSqr(a)) return h;        // something else is in the way first
+        return new ShellEntity.Hit(m.where(), e, h != null && h.entity() == e ? h.face() : face(e, a, b));
+    }
+    /** Which plate of a tank lies behind what was met: 0 the nose, 1 a side, 2 the stern, 3 the roof or the belly. */
+    private static int face(Entity e, Vec3 a, Vec3 b) {
+        if (!(e instanceof TankEntity t)) return 0;
+        Vec3 d = b.subtract(a).normalize();
+        int[] f = {1};
+        if (t.traceArmour(a.subtract(d), b.add(d.scale(3)), f) >= 0) return f[0];
+        V3 in = t.st.q.inv(new V3(d.x, d.y, d.z));
+        double x = Math.abs(in.x), y = Math.abs(in.y), z = Math.abs(in.z);
+        return y > x && y > z ? 3 : x > z ? 1 : in.z > 0 ? 0 : 2;
+    }
+
+    /**
      * Puts a charge where something thrown or carried has met a wall or a hull.
      * @param self the thing that flew, or the man who reached out  @param from,to the last step of its way  @param h what that step met
      */
@@ -74,16 +98,27 @@ public class ChargeEntity extends Entity {
         ChargeEntity c = new ChargeEntity(MonolithF35B.CHARGE, l);
         c.owner = owner; c.ownerName = ownerName == null ? "" : ownerName;
         Vec3 d = to.subtract(from); d = d.lengthSqr() < 1e-9 ? new Vec3(0, -1, 0) : d.normalize();
-        Vec3 n = d.scale(-1), at = h.at();
+        Vec3 n = d.scale(-1), at = h.at(), far = to.add(d);
         Entity e = h.entity();
         if (e == null) {
             BlockHitResult b = l.clip(new ClipContext(from, to.add(d.scale(0.1)), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, self));
             if (b.getType() != HitResult.Type.MISS) { Direction f = b.getDirection(); n = new Vec3(f.getStepX(), f.getStepY(), f.getStepZ()); at = b.getLocation(); c.block = b.getBlockPos().immutable(); }
-            c.put(null, at, n, false);
+            c.put(null, at, n);
         } else {
-            n = skin(l, self, e, from, to, d);
             c.hostId = e.getUUID(); c.carrier = e; c.face = Math.max(0, Math.min(3, h.face()));
-            c.put(e, at, n, Mount.onTurret(e, at));
+            Matter.Form shape = e instanceof Heavy hv ? Matter.form(hv) : null;
+            Matter.Hit m = Matter.ray(shape, from, far);                               // its real skin on this line, if it has one
+            if (m != null) {                                                           // held by the part that was met: it turns with that part
+                int g = 0; while (g < shape.g.length - 1 && shape.g[g] != m.group()) g++;
+                c.getEntityData().set(PART, shape.g[g].name);
+                c.put(shape.now[g], m.where(), skin(d, off -> { Matter.Hit k = Matter.ray(shape, from.add(off), far.add(off)); return k == null ? null : k.where(); }));
+            } else {
+                Vec3 on = at;
+                c.flag(TURRET, Mount.onTurret(e, at));
+                n = skin(d, off -> { ShellEntity.Hit k = ShellEntity.trace(l, self, from.add(off), far.add(off), self); return k == null || k.entity() != e ? null : k.at(); });
+                c.put(Mount.seat(e, "", c.turret()), on, n);
+            }
+            c.getEntityData().set(HOST, e.getId());
         }
         c.getEntityData().set(KIND, kind); c.getEntityData().set(OWNER, owner == null ? "" : owner.toString());
         l.addFreshEntity(c);
@@ -92,16 +127,18 @@ public class ChargeEntity extends Entity {
         return c;
     }
 
-    /** Which way the skin of a machine faces where it was met: two more rays beside the first one, and the plane through the three points. */
-    private static Vec3 skin(ServerLevel l, Entity self, Entity e, Vec3 from, Vec3 to, Vec3 d) {
+    /**
+     * Which way a skin faces where it was met: two more rays beside the first one, and the plane through the three points.
+     * @param d the way it came  @param probe where a ray moved sideways by this much meets the same skin, or null
+     */
+    private static Vec3 skin(Vec3 d, java.util.function.Function<Vec3, Vec3> probe) {
         Vec3 u = Math.abs(d.y) > 0.9 ? new Vec3(1, 0, 0) : new Vec3(0, 1, 0);
         u = u.subtract(d.scale(u.dot(d))).normalize();
-        Vec3 w = d.cross(u), a = from.subtract(d.scale(0.4)), b = to.add(d.scale(0.8));
-        Vec3[] off = {Vec3.ZERO, u.scale(0.08), w.scale(0.08)}, p = new Vec3[3];
+        Vec3 w = d.cross(u);
+        Vec3[] off = {Vec3.ZERO, u.scale(0.07), w.scale(0.07)}, p = new Vec3[3];
         for (int i = 0; i < 3; i++) {
-            ShellEntity.Hit h = ShellEntity.trace(l, self, a.add(off[i]), b.add(off[i]), self);
-            if (h == null || h.entity() != e) return d.scale(-1);
-            p[i] = h.at();
+            p[i] = probe.apply(off[i]);
+            if (p[i] == null || i > 0 && Math.abs(p[i].subtract(p[0]).dot(d)) > 0.2) return d.scale(-1);           // an edge, a gap, another part: it simply looks back the way it came
         }
         Vec3 n = p[1].subtract(p[0]).cross(p[2].subtract(p[0]));
         if (n.lengthSqr() < 1e-10) return d.scale(-1);
@@ -109,21 +146,25 @@ public class ChargeEntity extends Entity {
         return n.dot(d) > 0 ? n.scale(-1) : n;
     }
 
-    /** @param at the point of the skin it touches  @param n which way that skin faces */
-    private void put(Entity host, Vec3 at, Vec3 n, boolean turret) {
+    /** @param seat what its place is given in, null for a wall  @param at the point of the skin it touches  @param n which way that skin faces */
+    private void put(Hull.Pose seat, Vec3 at, Vec3 n) {
         Vec3 mid = at.add(n.scale(OFF));
-        V3 local = host == null ? V3.ZERO : Mount.into(host, mid, turret), nl = host == null ? new V3(n.x, n.y, n.z) : Mount.dirInto(host, n, turret);
+        V3 local = seat == null ? V3.ZERO : seat.in(new V3(mid.x, mid.y, mid.z)), nl = seat == null ? new V3(n.x, n.y, n.z) : seat.q().inv(new V3(n.x, n.y, n.z));
         var data = getEntityData();
-        data.set(HOST, host == null ? -1 : host.getId());
         data.set(LX, (float) local.x); data.set(LY, (float) local.y); data.set(LZ, (float) local.z);
         data.set(NX, (float) nl.x); data.set(NY, (float) nl.y); data.set(NZ, (float) nl.z);
-        flag(TURRET, turret);
         setPos(mid.x, mid.y - MID, mid.z);
     }
 
     // ------------------------------------------------------------------ what both sides know
     public int kind() { return getEntityData().get(KIND); }
     public boolean turret() { return (getEntityData().get(FLAGS) & TURRET) != 0; }
+    /** The part of the machine's real shape it holds on to; "" when it holds on to the machine as a whole, or to a wall. */
+    public String part() { return getEntityData().get(PART); }
+    /** It goes round with the gun. */
+    public boolean onTurret() { return turret() || part().equals("turret"); }
+    /** What its place and facing are given in, now. null for a wall, and when what carries it cannot say. */
+    private Hull.Pose seat() { Entity h = host(); return h == null || h.isRemoved() ? null : Mount.seat(h, part(), turret()); }
     public boolean armed() { return (getEntityData().get(FLAGS) & ARMED) != 0; }
     /** The button has been pressed: a moment and it goes. */
     public boolean lit() { return (getEntityData().get(FLAGS) & LIT) != 0; }
@@ -136,7 +177,11 @@ public class ChargeEntity extends Entity {
     public Entity host() { if (!level().isClientSide()) return carrier; int id = getEntityData().get(HOST); return id < 0 ? null : level().getEntity(id); }
     public Vec3 center() { return position().add(0, MID, 0); }
     /** Which way it looks out of the skin, in the world. */
-    public Vec3 out() { Entity h = host(); V3 n = h == null ? normal() : Mount.frame(h, turret()).rot(normal()); return new Vec3(n.x, n.y, n.z); }
+    public Vec3 out() {
+        Entity h = host(); Hull.Pose p = seat();
+        V3 n = p != null ? p.q().rot(normal()) : h == null || h.isRemoved() ? normal() : Mount.pose(h).rot(normal());
+        return new Vec3(n.x, n.y, n.z);
+    }
     public String ownerId() { return getEntityData().get(OWNER); }
     public UUID owner() { return owner; }
     public String ownerName() { return ownerName; }
@@ -147,7 +192,7 @@ public class ChargeEntity extends Entity {
 
     @Override
     protected void defineSynchedData(SynchedEntityData.Builder b) {
-        b.define(KIND, C4); b.define(HOST, -1); b.define(FLAGS, 0); b.define(OWNER, "");
+        b.define(KIND, C4); b.define(HOST, -1); b.define(FLAGS, 0); b.define(OWNER, ""); b.define(PART, "");
         b.define(LX, 0f); b.define(LY, 0f); b.define(LZ, 0f); b.define(NX, 0f); b.define(NY, 1f); b.define(NZ, 0f);
     }
 
@@ -158,6 +203,7 @@ public class ChargeEntity extends Entity {
         if (owner != null) o.putString("owner", owner.toString());
         o.putString("owner_name", ownerName);
         if (hostId != null) o.putString("host", hostId.toString());
+        o.putString("part", part());
         if (block != null) { o.putBoolean("on_block", true); o.putInt("bx", block.getX()); o.putInt("by", block.getY()); o.putInt("bz", block.getZ()); }
         o.putFloat("lx", d.get(LX)); o.putFloat("ly", d.get(LY)); o.putFloat("lz", d.get(LZ)); o.putFloat("nx", d.get(NX)); o.putFloat("ny", d.get(NY)); o.putFloat("nz", d.get(NZ));
     }
@@ -166,7 +212,7 @@ public class ChargeEntity extends Entity {
         var d = getEntityData();
         d.set(KIND, in.getIntOr("kind", C4)); face = Math.max(0, Math.min(3, in.getIntOr("face", 1))); d.set(FLAGS, in.getIntOr("flags", 0) & ~LIT);
         owner = id(in.getStringOr("owner", "")); ownerName = in.getStringOr("owner_name", ""); hostId = id(in.getStringOr("host", ""));
-        d.set(OWNER, owner == null ? "" : owner.toString());
+        d.set(OWNER, owner == null ? "" : owner.toString()); d.set(PART, in.getStringOr("part", ""));
         block = in.getBooleanOr("on_block", false) ? new BlockPos(in.getIntOr("bx", 0), in.getIntOr("by", 0), in.getIntOr("bz", 0)) : null;
         d.set(LX, in.getFloatOr("lx", 0)); d.set(LY, in.getFloatOr("ly", 0)); d.set(LZ, in.getFloatOr("lz", 0)); d.set(NX, in.getFloatOr("nx", 0)); d.set(NY, in.getFloatOr("ny", 1)); d.set(NZ, in.getFloatOr("nz", 0));
         d.set(HOST, -1); carrier = null;
@@ -181,8 +227,8 @@ public class ChargeEntity extends Entity {
     @Override
     public void tick() {
         super.tick();
-        Entity host = host();
-        if (host != null && !host.isRemoved()) { Vec3 mid = Mount.at(host, local(), turret()); setPos(mid.x, mid.y - MID, mid.z); }
+        Hull.Pose seat = seat();
+        if (seat != null) { V3 mid = seat.out(local()); setPos(mid.x, mid.y - MID, mid.z); }
         if (level().isClientSide()) {
             if (lit()) { if (tickCount % 2 == 0) level().playLocalSound(getX(), getY(), getZ(), SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.PLAYERS, 0.35f, 2f, false); }
             else if (armed() && tickCount % 40 == 0) level().playLocalSound(getX(), getY(), getZ(), SoundEvents.NOTE_BLOCK_HAT.value(), SoundSource.PLAYERS, 0.10f, 2f, false);

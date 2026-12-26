@@ -92,7 +92,7 @@ public class GrenadeEntity extends Entity {
         // it outflies the country where things happen around its owner: the ground ahead is woken up in time
         Vec3 ahead = from.add(v.scale(7));
         if (!l.isPositionEntityTicking(net.minecraft.core.BlockPos.containing(ahead)) && l.isInWorldBounds(net.minecraft.core.BlockPos.containing(ahead.x, getY(), ahead.z))) Strikes.ticket(l, ahead.x, ahead.z, 3);
-        ShellEntity.Hit h = ShellEntity.trace(l, this, from, to, tickCount < 4 ? gunner : null);
+        ShellEntity.Hit h = kind() >= STICKY ? ChargeEntity.meet(l, this, from, to, tickCount < 4 ? gunner : null) : ShellEntity.trace(l, this, from, to, tickCount < 4 ? gunner : null);
         if (h == null) {
             setPos(to); flown += v.length(); vel = step(v);
             if (tickCount > 600 || getY() < l.getMinY() - 16) discard();

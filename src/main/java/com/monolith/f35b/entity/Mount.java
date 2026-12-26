@@ -1,5 +1,6 @@
 package com.monolith.f35b.entity;
 
+import com.monolith.f35b.physics.Hull;
 import com.monolith.f35b.physics.Quat;
 import com.monolith.f35b.physics.V3;
 import net.minecraft.util.Mth;
@@ -10,6 +11,8 @@ import net.minecraft.world.phys.Vec3;
 /**
  * A point fixed to something that moves: on the hull of a machine, on the turret of a tank, on a man's back.
  * The same arithmetic on both sides, now and between two ticks, so that what is stuck there never lags behind.
+ * A machine that has a real shape ({@link Matter}) is held by the part that was met: turret, ramp, cage or body, each turning as its renderer turns it.
+ * Everything else is held by its own turn, a tank without a shape by its armour boxes.
  */
 public final class Mount {
     private static final V3 UP = new V3(0, 1, 0);
@@ -52,23 +55,30 @@ public final class Mount {
     /** Where the turret turns, in the axes of the hull. */
     private static V3 pivot(Entity e, boolean turret) { return turns(e, turret) ? new V3(((TankEntity) e).spec().turretX, 0, ((TankEntity) e).spec().turretZ) : V3.ZERO; }
 
-    /** Where a point given in the carrier's own axes is in the world. */
-    public static Vec3 at(Entity e, V3 local, boolean turret) {
-        V3 w = pose(e).rot(pivot(e, turret)).add(frame(e, turret).rot(local));
-        return new Vec3(e.getX() + w.x, e.getY() + w.y, e.getZ() + w.z);
-    }
-    /** The same in the picture that is being drawn. */
-    public static Vec3 at(Entity e, V3 local, boolean turret, float pt) {
-        V3 w = pose(e, pt).rot(pivot(e, turret)).add(frame(e, turret, pt).rot(local));
-        return e.getPosition(pt).add(w.x, w.y, w.z);
-    }
     /** A point of the world in the carrier's own axes. */
     public static V3 into(Entity e, Vec3 world, boolean turret) {
         V3 v = new V3(world.x - e.getX(), world.y - e.getY(), world.z - e.getZ()).sub(pose(e).rot(pivot(e, turret)));
         return frame(e, turret).inv(v);
     }
-    /** A direction of the world in the carrier's own axes. */
-    public static V3 dirInto(Entity e, Vec3 d, boolean turret) { return frame(e, turret).inv(new V3(d.x, d.y, d.z)); }
+    /**
+     * What a point and a direction are given in. null when it sits on a part whose pose this side does not know.
+     * @param part name of the part of the machine's real shape, "" for the machine as a whole  @param pt how far into the tick the picture is; 1 for now
+     */
+    public static Hull.Pose seat(Entity e, String part, boolean turret, float pt) {
+        if (!part.isEmpty()) {
+            Matter.Form f = e instanceof Heavy h ? Matter.form(h) : null;
+            if (f == null || f.now == null) return null;
+            for (int i = 0; i < f.g.length; i++) if (f.g[i].name.equals(part)) {
+                Hull.Pose n = f.now[i], w = pt >= 1 || f.was == null || f.was.length != f.now.length ? n : f.was[i];
+                return w == n ? n : new Hull.Pose(w.at().add(n.at().sub(w.at()).mul(pt)), Quat.slerp(w.q(), n.q(), pt));
+            }
+            return null;
+        }
+        if (pt >= 1) { Quat q = pose(e); return new Hull.Pose(new V3(e.getX(), e.getY(), e.getZ()).add(q.rot(pivot(e, turret))), frame(e, turret)); }
+        Vec3 o = e.getPosition(pt);
+        return new Hull.Pose(new V3(o.x, o.y, o.z).add(pose(e, pt).rot(pivot(e, turret))), frame(e, turret, pt));
+    }
+    public static Hull.Pose seat(Entity e, String part, boolean turret) { return seat(e, part, turret, 1); }
 
     /** Does this point on a tank lie on its turret? What is stuck there goes round with the gun. */
     public static boolean onTurret(Entity e, Vec3 world) {
