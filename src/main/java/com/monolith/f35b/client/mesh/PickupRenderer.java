@@ -123,7 +123,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
         Crew.draw(s.riders, ps, out, cam);
         for (int pass = 0; pass < 2; pass++) for (ObjMesh.Part p : mesh.parts.values()) {
             boolean clear = p.name.endsWith("@glass");
-            if (clear != (pass == 1) || clear && s.inside) continue;                              // glass last, so that the people behind it stay visible
+            if (clear != (pass == 1) || clear && s.inside && !GlassClient.broken()) continue;                              // glass last, so that the people behind it stay visible
             String n = clear ? p.name.substring(0, p.name.length() - 6) : p.name;
             if (COPIES.contains(n)) continue;
             if (n.equals("inside") && s.distanceToCameraSq * com.monolith.f35b.client.Sight.fov * com.monolith.f35b.client.Sight.fov > 1500) continue;      // seats and dashboard: from forty metres nobody makes them out
@@ -167,6 +167,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             }
             int lit = glow; float c = dim, red = n.equals("taillight") && glow == BRIGHT ? 1f : c;
             boolean hot = n.equals("taillight") && v[BRAKE] > 0.5f;
+            if (clear && GlassClient.draw(p, n, ps, out, glass, lit, s.inside)) { ps.popPose(); continue; }
             out.submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> { p.emit(po, buf, lit, red, c, c, 1f); if (hot) p.emit(po, buf, lit, 1f, 1f, 1f, 1f); }); if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, lit);
             ps.popPose();
         }

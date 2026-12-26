@@ -15,6 +15,7 @@ public abstract class SuitDamageMixin {
     @ModifyVariable(method = "hurtServer", at = @At("HEAD"), argsOnly = true)
     private float monolith$plates(float d, ServerLevel l, DamageSource s) {
         Player p = (Player) (Object) this;
+        if (p.isPassenger()) { float k = com.monolith.f35b.entity.Glass.left(p, s, d); if (k <= 0) return 0; d *= k; }                // nothing left: the game takes that for no blow at all
         return s.is(DamageTypeTags.BYPASSES_INVULNERABILITY) ? d : com.monolith.f35b.suit.Gears.plate(p, s, d) * Gear.through(p, s.is(DamageTypeTags.IS_EXPLOSION));
     }
 }

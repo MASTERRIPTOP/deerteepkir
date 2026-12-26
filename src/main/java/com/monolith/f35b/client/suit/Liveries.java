@@ -35,8 +35,8 @@ public final class Liveries {
         return new Coat(Look.FLAGS.indexOf(l.flag()), l.flag().equals(Look.CUSTOM) ? Chevrons.texture(e.getAttached(Look.BANNER)) : null, Camo.known(l.camo()) ? l.camo() : "", e.getId());
     }
     private static Coat now;
-    public static void begin(EntityRenderState s) { begin(((Has) s).monolith$coat()); }
-    public static void begin(Coat c) { now = c; }
+    public static void begin(EntityRenderState s) { begin(((Has) s).monolith$coat()); com.monolith.f35b.client.mesh.GlassClient.begin(s); }
+    public static void begin(Coat c) { now = c; com.monolith.f35b.client.mesh.GlassClient.begin(null); }
 
     /** The flag on this part, if there is a place for one; to be drawn under the same pose. */
     public static void decal(ObjMesh.Part p, PoseStack ps, SubmitNodeCollector out, int light) {

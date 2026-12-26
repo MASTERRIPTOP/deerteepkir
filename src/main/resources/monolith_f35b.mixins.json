@@ -16,7 +16,9 @@
     "BurnMixin",
     "BlastMixin",
     "SlotMixin",
-    "WorldsMixin"
+    "WorldsMixin",
+    "ClipMixin",
+    "GlassMixin"
   ],
   "client": [
     "CameraMixin",

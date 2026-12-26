@@ -81,7 +81,7 @@ public class TruckRenderer extends EntityRenderer<TruckEntity, TruckRenderer.Tru
         for (ObjMesh.Part p : mesh.parts.values()) {
             boolean clear = p.name.endsWith("@glass");
             String n = clear ? p.name.substring(0, p.name.length() - 6) : p.name;
-            if (n.equals("wheel") || n.equals("cap") || clear && (s.eye == 0 || s.within) || n.equals("driver") && (!s.crewed || s.eye == 0)) continue;
+            if (n.equals("wheel") || n.equals("cap") || clear && (s.eye == 0 || s.within) && !GlassClient.broken() || n.equals("driver") && (!s.crewed || s.eye == 0)) continue;
             ps.pushPose();
             switch (n) {
                 case "door_l" -> about(ps, p.pivot, 0, 1, 0, -1.15f * s.live.door);
@@ -90,6 +90,7 @@ public class TruckRenderer extends EntityRenderer<TruckEntity, TruckRenderer.Tru
                 case "cage", "pod" -> { about(ps, mesh.get("table").pivot, 0, 1, 0, v[AZ]); about(ps, p.pivot, 1, 0, 0, v[EL]); }
                 default -> { }
             }
+            if (clear && GlassClient.draw(p, n, ps, out, glass, light, s.eye == 0 || s.within)) { ps.popPose(); continue; }
             if (!n.equals("pod") || v[RELOAD] <= 0 || v[RELOAD] < 1.5f) { out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f)); if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, light); }
             ps.popPose();
         }

@@ -516,6 +516,10 @@ public class ShellEntity extends Entity {
             return;
         }
         if (h == null) { setPos(to); return; }
+        if (h.entity == null && (kind() == MG || kind() == HMG || kind() == DART || kind() == CANNON || kind() == GAU)) {        // through the window of a house and on
+            Vec3 d = v.normalize(); var bp = net.minecraft.core.BlockPos.containing(h.at.add(d.scale(0.02))); var s = sl.getBlockState(bp);
+            if (Panels.thin(s)) { Panels.shot(sl, bp, from, to, kind() == MG ? 1 : 4); setPos(h.at.add(d.scale(s.getBlock() instanceof net.minecraft.world.level.block.TransparentBlock ? 1.1 : 0.3))); return; }
+        }
         impact(sl, h);
         discard();
     }
@@ -649,6 +653,10 @@ public class ShellEntity extends Entity {
         Vec3 p = h.at.subtract(flight().normalize().scale(0.15));
         DamageSource src = sl.damageSources().explosion(vehicle, gunner);
         if (h.entity instanceof Heavy) Solid.punch(h.entity, h.at, flight(), gau ? 420 : PUNCH[k]);
+        if (h.entity instanceof Heavy v && (k == MG || k == HMG || k == DART || k == CANNON)) {                      // a window: whoever sits behind it, or a crack in it
+            boolean window = Glass.round(sl, v, this, gunner, h.at, flight(), src, k == MG ? 8 : k == HMG ? 42 : 300, k == MG ? 7 : k == HMG ? 15 : 28);
+            if (window && (k == MG || k == HMG)) return;
+        }
         if (kind() == SLUG) {                                 // 57 millimetres at Mach eight: goes through, the hole glows
             if (h.entity instanceof MonolithVehicle && !(h.entity instanceof AircraftEntity)) for (int i = 0; i < 4; i++) hull(h, DART);
             else if (h.entity != null) { h.entity.invulnerableTime = 0; h.entity.hurtServer(sl, src, 90); }

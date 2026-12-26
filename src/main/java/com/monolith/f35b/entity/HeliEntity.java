@@ -583,6 +583,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (isRemoved()) return false;
         if (source.getDirectEntity() instanceof Player p && p.hasInfiniteMaterials() && p.isShiftKeyDown()) { discard(); return true; }
+        if (Glass.took(this, source, amount)) return true;                                     // a window had it
         if (amount < 4) return false;
         damage += amount / 260 * spec().soft;
         return true;

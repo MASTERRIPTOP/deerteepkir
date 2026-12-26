@@ -100,7 +100,7 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
         for (ObjMesh.Part p : mesh.parts.values()) {
             boolean clear = p.name.endsWith("@glass");
             String n = clear ? p.name.substring(0, p.name.length() - 6) : p.name;
-            if (COPIES.contains(n) || clear && (s.eye == 0 || s.within) || n.equals("driver") && (!s.crewed || s.eye == 0)) continue;
+            if (COPIES.contains(n) || clear && (s.eye == 0 || s.within) && !GlassClient.broken() || n.equals("driver") && (!s.crewed || s.eye == 0)) continue;
             ps.pushPose();
             switch (n) {
                 case "door_l" -> about(ps, p.pivot.x, p.pivot.y, p.pivot.z, 0, 1, 0, -1.15f * s.live.door);
@@ -120,6 +120,7 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
                 default -> { }
             }
             int lit = n.endsWith("lamps") || n.equals("clamps") ? glow(n, s, v, light) : light;
+            if (clear && GlassClient.draw(p, n, ps, out, glass, lit, s.eye == 0 || s.within)) { ps.popPose(); continue; }
             out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> p.emit(po, buf, lit, 1f, 1f, 1f, 1f));
             if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, lit);
             ps.popPose();

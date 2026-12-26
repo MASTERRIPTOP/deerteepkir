@@ -372,6 +372,7 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (isRemoved()) return false;
         if (source.getDirectEntity() instanceof Player p && p.hasInfiniteMaterials() && p.isShiftKeyDown()) { discard(); return true; }
+        if (Glass.took(this, source, amount)) return true;                                     // a window had it
         if (amount < 6 || source.getEntity() == this) return false;
         damage += amount / 2600;
         return true;

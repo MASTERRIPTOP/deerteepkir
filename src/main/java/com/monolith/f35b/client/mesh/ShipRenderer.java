@@ -88,7 +88,7 @@ public class ShipRenderer extends EntityRenderer<ShipEntity, ShipRenderer.State>
         for (ObjMesh.Part p : mesh.parts.values()) {
             boolean clear = p.name.endsWith("@glass");
             String n = clear ? p.name.substring(0, p.name.length() - 6) : p.name;
-            if (clear && s.within) continue;
+            if (clear && s.within && !GlassClient.broken()) continue;
             float out_ = v[RAMP];
             if (n.equals("netup") && out_ > 0.35f || n.equals("net") && out_ <= 0.35f) continue;
             ps.pushPose();
@@ -111,6 +111,7 @@ public class ShipRenderer extends EntityRenderer<ShipEntity, ShipRenderer.State>
                 case "wheel" -> turn(ps, p, 0.55f * v[TURN]);
                 default -> { }
             }
+            if (clear && GlassClient.draw(p, n, ps, out, glass, light, s.within)) { ps.popPose(); continue; }
             out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
             if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, light);
             ps.popPose();

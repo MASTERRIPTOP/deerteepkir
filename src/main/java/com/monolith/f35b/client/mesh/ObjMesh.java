@@ -51,6 +51,8 @@ public class ObjMesh {
     public static boolean bothSides;
     /** Everything in full however far away it is; for comparison only. */
     public static boolean whole;
+    /** How much farther than meant the whole models reach: a line in the menu of the game. */
+    public static float stretch = 1;
     /** How dark a fire has left what is drawn now. */
     public static float soot() { return look == null ? 1 : look.tint; }
 
@@ -90,7 +92,7 @@ public class ObjMesh {
             var m = pose.pose();
             if (m.m00() * m.m00() + m.m01() * m.m01() + m.m02() * m.m02() > 64) return this;
             float far = (float) Math.sqrt(m.m30() * m.m30() + m.m31() * m.m31() + m.m32() * m.m32()) - Math.min(reach, 40);
-            return far * Math.min(1, com.monolith.f35b.client.Sight.fov) > limit ? afar : this;
+            return far * Math.min(1, com.monolith.f35b.client.Sight.fov) > limit * stretch ? afar : this;
         }
         /** The box round this part: whoever stands in it may see anything from behind. */
         private float x0, y0, z0, x1, y1, z1;

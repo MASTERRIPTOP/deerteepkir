@@ -32,6 +32,7 @@ public final class FieldMenu extends PauseScreen {
         if (Menu.has("iris")) line(Menu.t("shaders"), () -> mc.setScreen(Menu.shaders(this)));
         // MONOLITH: Physics rides inside our jar and has switches of its own; on a phone a menu line is easier than a key or a command
         if (Menu.has("monolith_physics")) line(Menu.t("physics"), () -> { try { mc.setScreen((net.minecraft.client.gui.screens.Screen) Class.forName("com.monolith.physics.client.SettingsScreen").getDeclaredConstructor().newInstance()); } catch (ReflectiveOperationException | LinkageError | ClassCastException e) { System.err.println("[monolith_f35b] the settings of MONOLITH: Physics do not open: " + e); } });
+        line(Menu.t("far_" + Menu.detail), () -> { Menu.nextDetail(); mc.setScreen(new FieldMenu()); });
         line(Menu.t("options"), () -> mc.setScreen(new OptionsScreen(this, mc.options)));
         line(CommonComponents.disconnectButtonLabel(mc.isLocalServer()), () -> mc.getReportingContext().draftReportHandled(mc, this, () -> mc.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE), true));
     }

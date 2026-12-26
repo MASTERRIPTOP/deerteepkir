@@ -87,7 +87,7 @@ public class LunRenderer extends EntityRenderer<LunEntity, LunRenderer.State> {
         for (ObjMesh.Part p : mesh.parts.values()) {
             boolean clear = p.name.endsWith("@glass");
             String n = clear ? p.name.substring(0, p.name.length() - 6) : p.name;
-            if (clear && s.within) continue;
+            if (clear && s.within && !GlassClient.broken()) continue;
             if (n.startsWith("msl_") && n.charAt(4) - '0' >= left) continue;
             ps.pushPose();
             switch (n) {
@@ -108,6 +108,7 @@ public class LunRenderer extends EntityRenderer<LunEntity, LunRenderer.State> {
                     }
                 }
             }
+            if (clear && GlassClient.draw(p, n, ps, out, glass, light, s.within)) { ps.popPose(); continue; }
             out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
             if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, light);
             ps.popPose();

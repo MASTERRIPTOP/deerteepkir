@@ -49,12 +49,21 @@ public final class Menu {
                 if (o.has("server")) server = o.get("server").getAsString().trim();
                 if (o.has("server_name")) serverName = o.get("server_name").getAsString();
                 if (o.has("site")) site = o.get("site").getAsString();
+                if (o.has("far_models")) detail(o.get("far_models").getAsInt());
             } else {
                 JsonObject o = new JsonObject(); o.addProperty("menu", true); o.addProperty("server", ""); o.addProperty("server_name", serverName); o.addProperty("site", site);
                 Files.createDirectories(f.getParent()); Files.writeString(f, new GsonBuilder().setPrettyPrinting().create().toJson(o));
             }
         } catch (Exception e) { System.err.println("[monolith_f35b] menu config: " + e); }
         SpecialGuiElementRegistry.register(c -> new Showcase(c.vertexConsumers()));
+    }
+
+    /** How far the whole models of machines reach before the light ones take over: 0 for a phone or an old card, 1 as meant, 2 for a strong one. */
+    static int detail = 1;
+    private static void detail(int v) { detail = Math.floorMod(v, 3); com.monolith.f35b.client.mesh.ObjMesh.stretch = new float[]{0.35f, 1, 2.2f}[detail]; }
+    static void nextDetail() {
+        detail(detail + 1); Path f = FabricLoader.getInstance().getConfigDir().resolve("monolith_menu.json");
+        try { JsonObject o = JsonParser.parseString(Files.readString(f)).getAsJsonObject(); o.addProperty("far_models", detail); Files.writeString(f, new GsonBuilder().setPrettyPrinting().create().toJson(o)); } catch (Exception e) { System.err.println("[monolith_f35b] menu config: " + e); }
     }
 
     /** Called with every screen the game is about to open. */

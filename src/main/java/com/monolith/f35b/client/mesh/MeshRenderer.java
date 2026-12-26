@@ -118,10 +118,12 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
         for (ObjMesh.Part p : m.parts.values()) {
             boolean isGlass = p.name.endsWith("@glass");
             String name = isGlass ? p.name.substring(0, p.name.length() - 6) : p.name;
-            if (hidden(name, s) || isGlass && s.inside) continue;      // tinted glass is for looking at, not through
+            boolean bare = isGlass && s.inside;                       // tinted glass is for looking at, not through
+            if (hidden(name, s) || bare && !GlassClient.broken()) continue;
             pose.pushPose();
             move(pose, m, p, name, s);
             final int light = s.lightCoords;
+            if (isGlass && GlassClient.draw(p, name, pose, collector, glass, light, bare)) { pose.popPose(); continue; }
             collector.order(isGlass ? 1 : 0).submitCustomGeometry(pose, isGlass ? glass : solid,
                     (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
             if (!isGlass) com.monolith.f35b.client.suit.Liveries.decal(p, pose, collector, light);

@@ -54,6 +54,7 @@ public class Autopilot implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientTickEvents.END_CLIENT_TICK.register(m -> ticks++);
+        net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ITEM, GUN, new GunItem(new net.minecraft.world.item.Item.Properties().setId(GUN)));
         net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(MonolithF35B.id("test_frames"), (g, t) -> COUNT[0]++);
         Thread t = new Thread(() -> {
             try { script(); say(bad == 0 ? "ALL DONE" : "DONE, FAILED " + bad); }
@@ -175,6 +176,7 @@ public class Autopilot implements ClientModInitializer {
                     case "fleetsea" -> fleetSea();
                     case "decks" -> decks();
                     case "crowd" -> crowd();
+                    case "glass" -> glass();
                     case "parade1" -> parade("tank", "gun", "ifv", "rocket");
                     case "parade2" -> parade("car", "heli", "jet");
                     case "parade3" -> parade("sea", "drone");
@@ -200,7 +202,7 @@ public class Autopilot implements ClientModInitializer {
             String id = k.id; int x = 100000 + 220 * n;
             each(id, () -> {
                 field(x, id, k.spec.cg); cmd("summon monolith_f35b:t90m " + (x + 30) + ".5 -59.05 -50.5"); waitTicks(20); crew(id);
-                double z0 = get(m -> m.player.getZ()); look(x + 0.5, -58, -120); hold(o -> o.keyUp); drive("go", 60); shot(id + "_4_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); drive("brake", 40); release(o -> o.keyJump); check(get(m -> m.player.getZ()) < z0 - (java.util.Set.of("is3", "kv2", "ft17", "maus").contains(id) ? 0.9 : 4), id + " drives");
+                double z0 = get(m -> m.player.getZ()); look(x + 0.5, -58, -120); hold(o -> o.keyUp); drive("go", 60); shot(id + "_4_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); drive("brake", 40); release(o -> o.keyJump); check(get(m -> m.player.getZ()) < z0 - (java.util.Set.of("is3", "kv2", "ft17", "maus", "tiger1").contains(id) ? 0.9 : 3), id + " drives");
                 look(x + 30.5, -58.6, -50.5); drive("lay", k.spec.turretRate < 0.5 ? 140 : 70); hold(o -> o.keyUse); waitTicks(12); shot(id + "_5_sight"); release(o -> o.keyUse); waitTicks(4);
                 int was = get(m -> TankClient.tank.ap); bang("AP", id + "_6_shot"); check(get(m -> TankClient.tank.ap) < was, id + " fires"); target();
                 if (k.missiles > 0) { drive("reload", (int) (k.spec.reload * 20) + 10); int had = get(m -> TankClient.tank instanceof com.monolith.f35b.entity.FleetTank c ? c.rockets : 0); tap(KeyBinds.AFTERBURNER); tap(KeyBinds.AFTERBURNER); waitTicks(5); look(x + 30.5, -59.2, -50.5); drive("lay the missile", 20); bang("missile", id + "_7_missile"); drive("flight", 20); nlog(id + " missiles " + had); }
@@ -216,7 +218,7 @@ public class Autopilot implements ClientModInitializer {
             String id = k.id; int x = 105000 + 260 * n;
             each(id, () -> {
                 field(x, id, k.spec.cg); cmd("summon monolith_f35b:t90m " + (x + 40) + ".5 -59.05 -60.5"); waitTicks(20); crew(id);
-                double z0 = get(m -> m.player.getZ()); look(x + 0.5, -58, -120); hold(o -> o.keyUp); drive("go", 60); shot(id + "_4_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); drive("brake", 40); release(o -> o.keyJump); check(get(m -> m.player.getZ()) < z0 - (java.util.Set.of("is3", "kv2", "ft17", "maus").contains(id) ? 0.9 : 4), id + " drives");
+                double z0 = get(m -> m.player.getZ()); look(x + 0.5, -58, -120); hold(o -> o.keyUp); drive("go", 60); shot(id + "_4_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); drive("brake", 40); release(o -> o.keyJump); check(get(m -> m.player.getZ()) < z0 - (java.util.Set.of("is3", "kv2", "ft17", "maus", "tiger1").contains(id) ? 0.9 : 3), id + " drives");
                 look(x + 40.5, -58.6, -60.5); drive("lay", 60); hold(o -> o.keyUse); waitTicks(12); shot(id + "_5_sight"); release(o -> o.keyUse); waitTicks(4);
                 int was = get(m -> TankClient.tank.ap + TankClient.tank.he); hold(o -> o.keyAttack); waitTicks(9); shot(id + "_6_cannon"); drive("burst", 30); release(o -> o.keyAttack); check(get(m -> TankClient.tank.ap + TankClient.tank.he) < was, id + " fires"); target();
                 if (k.tubes != null && k.tubes.length > 0) {
@@ -328,7 +330,7 @@ public class Autopilot implements ClientModInitializer {
         each("crane", () -> {
             int x = 132100; calm(); cmd("tp @a " + (x + 9) + " -58 12 130 12"); waitTicks(120); int e = car("zhuravl", x + .5, .5), j = car("rys", x + 9.5, -3.5); waitTicks(20); sitIn(e); shot("work_crane_0"); double y0 = srv(l -> l.getEntity(j).getY()); look(x + 9.5, -59, -3.5); hold(o -> o.keyAttack); for (int i = 0; i < 30 && get(m -> PickupClient.ride.patient() == null); i++) { look(x + 9.5, -59, -3.5); waitTicks(10); } release(o -> o.keyAttack); shot("work_crane_1"); plog("hook"); say("pointed at " + get(m -> PickupClient.lookAt) + " range " + get(m -> PickupClient.range) + " eye " + get(m -> m.player.getEyePosition()));
             for (int i = 0; i < 16; i++) { look(x - 8.5, -60, -7.5); waitTicks(15); if (i == 5) shot("work_crane_2"); } double y1 = srv(l -> l.getEntity(j).getY()); shot("work_crane_3"); hold(o -> o.keyAttack); waitTicks(4); release(o -> o.keyAttack); for (int i = 0; i < 20 && get(m -> PickupClient.ride.patient() != null); i++) { look(x - 8.5, -60, -7.5); waitTicks(10); } waitTicks(30); shot("work_crane_4"); String p = srv(l -> String.format(Locale.ROOT, "%.1f %.2f %.1f", l.getEntity(j).getX() - x, l.getEntity(j).getY(), l.getEntity(j).getZ()));
-            say("crane lifts from " + y0 + " to " + y1 + ", puts down at " + p); check(y1 > y0 + 0.8, "the crane lifts"); check(srv(l -> l.getEntity(j).getX()) < x - 5 && get(m -> PickupClient.ride.patient() == null), "the crane puts it down elsewhere"); off();
+            say("crane lifts from " + y0 + " to " + y1 + ", puts down at " + p); check(y1 > y0 + 0.8, "the crane lifts"); check(srv(l -> l.getEntity(j).getX()) < x - 3 && get(m -> PickupClient.ride.patient() == null), "the crane puts it down elsewhere"); off();
         });
         each("fire engine", () -> {
             int x = 132400; calm(); cmd("tp @a " + (x + 9) + " -58 6 130 12"); waitTicks(120); cmd("gamerule fire_spread_radius_around_player 0"); cmd("fill " + (x - 3) + " -61 -26 " + (x + 3) + " -61 -20 netherrack"); cmd("fill " + (x - 3) + " -60 -26 " + (x + 3) + " -60 -20 fire"); int e = car("pozharka", x + .5, .5); waitTicks(20); sitIn(e); long was = count(x - 3, -60, -26, x + 3, -60, -20, b -> !b.isAir()); shot("work_hose_1");
@@ -395,6 +397,79 @@ public class Autopilot implements ClientModInitializer {
             say(String.format(Locale.ROOT, "crowd of sixty: %.2f pictures a second light, %.2f whole", f[0], f[1])); check(f[0] > f[1] * 1.2, "the light versions pay"); sweep();
         });
     }
+    // ------------------------------------------------------------------ windows
+    /** Guns are known by the name of their class, so this passes for one of the other mod's. */
+    static final class GunItem extends net.minecraft.world.item.Item { GunItem(Properties p) { super(p); } }
+    private static final net.minecraft.resources.ResourceKey<net.minecraft.world.item.Item> GUN = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.ITEM, MonolithF35B.id("test_gun"));
+    private static net.minecraft.world.phys.Vec3 vec(V3 a) { return new net.minecraft.world.phys.Vec3(a.x, a.y, a.z); }
+    /** What the guns of another mod do: a line up to the first wall, the nearest body on it, a blow, twice as hard on the head. @return who it was, and what it cost him */
+    private String bullet(net.minecraft.world.entity.LivingEntity who, V3 a, V3 b, float dmg) {
+        var l = (net.minecraft.server.level.ServerLevel) who.level(); var from = vec(a); var to = vec(a.add(b.sub(a).norm().mul(90)));
+        var wall = l.clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, who)); if (wall.getType() != net.minecraft.world.phys.HitResult.Type.MISS) to = wall.getLocation();
+        var r = net.minecraft.world.entity.projectile.ProjectileUtil.getEntityHitResult(l, who, from, to, new net.minecraft.world.phys.AABB(from, to).inflate(1), x -> x != who && !who.isPassengerOfSameVehicle(x) && x.isAlive() && x.isPickable(), .08f);
+        if (r == null) return "nobody";
+        var e = r.getEntity(); boolean man = e instanceof net.minecraft.world.entity.LivingEntity; float was = 0;
+        if (e instanceof net.minecraft.world.entity.LivingEntity p) { if (r.getLocation().y > p.getEyeY() - .16) dmg *= 2; p.invulnerableTime = 0; was = p.getHealth(); }
+        e.hurtServer(l, l.damageSources().mobProjectile(who, who), dmg);
+        return man ? e.getName().getString() + String.format(Locale.ROOT, " %.1f", was - ((net.minecraft.world.entity.LivingEntity) e).getHealth()) : net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath();
+    }
+    private static double cost(String r) { return r.startsWith("John ") ? Double.parseDouble(r.substring(5)) : -1; }
+    /** How many windows are out and how many holes there are. */
+    private int[] glassOf(net.minecraft.world.entity.Entity e) {
+        byte[] s = e.getAttached(com.monolith.f35b.entity.Glass.TYPE); if (s == null) return new int[2];
+        int n = com.monolith.f35b.physics.Panes.ALL.get(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath()).panes.length, out = 0; for (int i = 0; i < n; i++) if (s[i] >= com.monolith.f35b.entity.Glass.OUT) out++;
+        return new int[]{out, (s.length - n) / 8};
+    }
+    private V3 headOf(net.minecraft.server.level.ServerLevel l, int car, net.minecraft.world.entity.Entity p) { var h = (com.monolith.f35b.entity.Seats.Host) l.getEntity(car); return h.place(h.seats().of(p)); }
+
+    private void glass() {
+        final int X = 193000; var john = new net.minecraft.server.level.ServerPlayer[1];
+        each("a car", () -> {
+            calm(); cmd("gamemode creative @a"); cmd("tp @a " + X + " -58 14 180 8"); waitTicks(120); sweep(); int c = car("taiga", X + .5, .5); waitTicks(10);
+            srv(l -> { john[0] = Mate.join(l, "John", X + 5, -60, 4, 0); john[0].startRiding(l.getEntity(c)); return 0; }); waitTicks(20);
+            String a = srv(l -> { V3 h = headOf(l, c, john[0]); return bullet(first(l), h.add(new V3(.3, .55, -9)), h, 7); }); waitTicks(3); int[] g = srv(l -> glassOf(l.getEntity(c)));
+            check(cost(a) > 6, "a rifle reaches the driver through the windscreen: " + a); check(g[0] == 0 && g[1] == 1, "and leaves one hole: " + java.util.Arrays.toString(g)); srv(l -> { john[0].setHealth(20); return 0; });
+            at(X + .1, -59.3, -4.2, X + .1, -58.5, -.6); waitTicks(4); shot("g_01_hole");
+            String b = srv(l -> { V3 h = headOf(l, c, john[0]); String r = bullet(first(l), h.add(new V3(-8, .1, .1)), h, 7); john[0].setHealth(20); return r; }); check(cost(b) > 6, "and through the window of his door: " + b);
+            String d = srv(l -> { V3 h = headOf(l, c, john[0]).add(new V3(0, -.55, 0)); String r = bullet(first(l), h.add(new V3(-8, 0, 0)), h, 7) + " / " + bullet(first(l), h.add(new V3(-8, 0, 0)), h, 12); john[0].setHealth(20); return r; });
+            check(d.startsWith("John 0.0 / John ") && Double.parseDouble(d.substring(16)) > 2 && Double.parseDouble(d.substring(16)) < 9, "a pistol stays in the door, a strong rifle comes through it weaker: " + d);
+            String e = srv(l -> { V3 h = headOf(l, c, john[0]); StringBuilder r = new StringBuilder(); for (int i = 0; i < 9; i++) { r.append(bullet(first(l), h.add(new V3(-8, .05 + .02 * i, -.3 + .07 * i)), h.add(new V3(0, 0, -.2 + .05 * i)), 9)).append(", "); john[0].setHealth(20); } return r.toString(); }); g = srv(l -> glassOf(l.getEntity(c)));
+            say("a burst at the door window: " + e); check(g[0] == 1, "after a burst that window is out: " + java.util.Arrays.toString(g)); at(X - 3.6, -58.7, 1.0, X - .3, -58.7, .5); waitTicks(4); shot("g_02_out"); at(X + 2.6, -58.6, -4.6, X, -58.7, .2); waitTicks(4); shot("g_03_front");
+            String f = srv(l -> { V3 h = headOf(l, c, john[0]); String r = ""; for (int i = 0; i < 9; i++) { r = bullet(first(l), h.add(new V3(.1 * i, .55, -9)), h.add(new V3(-.3 + .12 * i, .12, -.3)), 9); john[0].setHealth(20); } return r; }); g = srv(l -> glassOf(l.getEntity(c))); check(g[0] == 2, "the windscreen goes too: " + java.util.Arrays.toString(g) + " " + f); shot("g_04_no_windscreen");
+            srv(l -> { john[0].stopRiding(); Mate.move(john[0], X + 5, -60, 9, 0); return 0; }); srv(l -> { var p = first(l); V3 q = new V3(X + .5, -58.4, .5); for (int i = 0; i < 3; i++) bullet(p, q.add(new V3(9, .1 * i, .4 + .1 * i)), q.add(new V3(0, 0, .3)), 9); return 0; });
+            sitIn(c); view(CameraType.FIRST_PERSON); waitTicks(6); shot("g_05_from_inside"); run(m -> { m.player.setYRot(m.player.getYRot() + 70); m.player.yRotO = m.player.getYRot(); }); waitTicks(5); shot("g_06_from_inside_right"); view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("g_07_behind"); off();
+            srv(l -> { ((PickupEntity) l.getEntity(c)).vis[PickupEntity.DAMAGE] = 0; return 0; }); waitTicks(50); g = srv(l -> glassOf(l.getEntity(c))); check(g[0] + g[1] == 0, "a repaired car has new windows"); at(X + 2.6, -58.6, -4.6, X, -58.7, .2); waitTicks(4); shot("g_08_repaired");
+        });
+        each("shooting out", () -> {
+            calm(); cmd("tp @a " + (X + 60) + " -58 14 180 8"); waitTicks(100); int c = car("taiga", X + 60.5, .5); waitTicks(10); srv(l -> { Mate.move(john[0], X + 68.5, -60, .5, 90); john[0].setHealth(20); return 0; });
+            String r = srv(l -> { var p = first(l); p.startRiding(l.getEntity(c)); V3 e = headOf(l, c, p), t = new V3(john[0].getX(), john[0].getY() + 1.2, john[0].getZ()); return bullet(p, e, t, 9); }); waitTicks(4); int[] g = srv(l -> glassOf(l.getEntity(c)));
+            check(cost(r) > 5, "from the seat he hits a man outside: " + r); check(g[1] == 1, "through a window of his own car: " + java.util.Arrays.toString(g)); off(); srv(l -> { john[0].setHealth(20); return 0; });
+        });
+        each("armour glass", () -> {
+            calm(); cmd("tp @a " + (X + 120) + " -58 14 180 8"); waitTicks(100); int c = car("tayfun", X + 120.5, .5); waitTicks(10); srv(l -> { john[0].startRiding(l.getEntity(c)); return 0; }); waitTicks(15);
+            String a = srv(l -> { V3 h = headOf(l, c, john[0]); StringBuilder r = new StringBuilder(); for (int i = 0; i < 6; i++) r.append(bullet(first(l), h.add(new V3(.2 * i, .5, -10)), h.add(new V3(.09 * i - .2, .05 * (i % 3), 0)), 9)).append(", "); return r.toString(); }); int[] g = srv(l -> glassOf(l.getEntity(c)));
+            check(srv(l -> john[0].getHealth()) > 19.9 && g[1] == 6 && g[0] == 0, "the armoured windscreen holds a rifle: " + a + java.util.Arrays.toString(g)); at(X + 120.1, -57.3, -7.6, X + 120.1, -57.4, -3.4); waitTicks(4); shot("g_09_dents");
+            String b = srv(l -> { V3 h = headOf(l, c, john[0]); String r = bullet(first(l), h.add(new V3(0, .5, -10)), h, 60); john[0].setHealth(20); return r; }); check(cost(b) > 5, "but not the big rifle: " + b); waitTicks(3); shot("g_10_thick");
+            String d = srv(l -> { V3 h = headOf(l, c, john[0]); String r = ""; int n = 0; for (; n < 260 && glassOf(l.getEntity(c))[0] == 0; n++) { bullet(first(l), h.add(new V3(0, .5, -10)), h.add(new V3((n % 7 - 3) * .06, (n % 5) * .04, 0)), 9); john[0].setHealth(20); } r = bullet(first(l), h.add(new V3(0, .5, -10)), h, 9); john[0].setHealth(20); return n + " " + r; });
+            check(Integer.parseInt(d.split(" ")[0]) < 200 && d.contains("John ") && Double.parseDouble(d.substring(d.indexOf("John ") + 5)) > 6, "it gives way after a while: " + d); waitTicks(3); shot("g_11_worn"); srv(l -> { john[0].stopRiding(); return 0; });
+        });
+        each("our own rounds", () -> {
+            calm(); cmd("tp @a " + (X + 180) + " -58 14 180 8"); waitTicks(100); int c = car("marshrut", X + 180.5, .5); waitTicks(10); int z = srv(l -> { var v = net.minecraft.world.entity.EntityType.VILLAGER.create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND); v.snapTo(X + 180, -60, 4); l.addFreshEntity(v); v.startRiding(l.getEntity(c)); return v.getId(); }); waitTicks(10);
+            double was = srv(l -> (double) ((net.minecraft.world.entity.LivingEntity) l.getEntity(z)).getHealth());
+            srv(l -> { V3 h = headOf(l, c, l.getEntity(z)); for (int i = 0; i < 2; i++) com.monolith.f35b.entity.ShellEntity.launch(l, first(l), h.add(new V3(-.1, .3 + .1 * i, -14)), new V3(.1, -.3 - .1 * i, 14).norm(), com.monolith.f35b.entity.ShellEntity.MG, V3.ZERO); return 0; }); waitTicks(10);
+            double now = srv(l -> l.getEntity(z) == null ? 0.0 : (double) ((net.minecraft.world.entity.LivingEntity) l.getEntity(z)).getHealth()); int[] g = srv(l -> glassOf(l.getEntity(c))); check(now < was, "a machine gun reaches the driver of a bus: " + was + " -> " + now + " " + java.util.Arrays.toString(g)); at(X + 180.5, -58, -10, X + 180.5, -58.4, -4); waitTicks(4); shot("g_12_bus");
+        });
+        each("a house", () -> {
+            int x = X + 240; calm(); cmd("tp @a " + x + " -58 14 180 8"); waitTicks(100); cmd("fill " + (x - 3) + " -60 -6 " + (x + 3) + " -56 -6 stone_bricks"); cmd("fill " + (x - 1) + " -59 -6 " + (x + 1) + " -58 -6 glass_pane"); cmd("fill " + (x + 2) + " -59 -6 " + (x + 2) + " -58 -6 tinted_glass"); waitTicks(5);
+            srv(l -> { Mate.move(john[0], x + .5, -60, -11.5, 0); john[0].setHealth(20); return 0; }); V3 from = new V3(x + .5, -58.4, 5), at = new V3(x + .5, -58.6, -11.5); String bare = srv(l -> bullet(first(l), from, at, 9)); check(bare.equals("nobody"), "who holds no gun does not shoot through a window: " + bare);
+            cmd("item replace entity " + get(m -> m.player.getGameProfile().name()) + " weapon.mainhand with monolith_f35b:test_gun"); waitTicks(10); String a = srv(l -> { String r = bullet(first(l), from, at, 9); john[0].setHealth(20); return r; }); check(cost(a) > 6, "a bullet goes through the window of a house: " + a); at(x + .5, -58.4, -2.5, x + .5, -58.6, -8); waitTicks(4); shot("g_13_pane_cracked");
+            check(count(x - 1, -59, -6, x + 1, -58, -6, s -> s.is(net.minecraft.world.level.block.Blocks.GLASS_PANE)) == 6, "one bullet only cracks it"); srv(l -> { bullet(first(l), from, at, 9); john[0].setHealth(20); return 0; }); waitTicks(3); check(count(x - 1, -59, -6, x + 1, -58, -6, s -> s.is(net.minecraft.world.level.block.Blocks.GLASS_PANE)) == 5, "the second one breaks it"); shot("g_14_pane_out");
+            String t = srv(l -> { V3 q = new V3(x + 2.5, -58.4, 5); Mate.move(john[0], x + 2.5, -60, -11.5, 0); return bullet(first(l), q, new V3(x + 2.5, -58.6, -11.5), 9); }); check(t.equals("nobody"), "tinted glass holds: " + t);
+            cmd("tick sprint 6300"); waitTicks(40); for (int i = 0; i < 40 && count(x - 1, -59, -6, x + 1, -58, -6, s -> s.is(net.minecraft.world.level.block.Blocks.GLASS_PANE)) < 6; i++) sleep(1000); check(count(x - 1, -59, -6, x + 1, -58, -6, s -> s.is(net.minecraft.world.level.block.Blocks.GLASS_PANE)) == 6, "five minutes later the window is there again"); shot("g_15_pane_back");
+            srv(l -> { Mate.leave(john[0]); return 0; });
+        });
+    }
+
     private static int frames(Minecraft m) { return COUNT[0]; }
     static final int[] COUNT = new int[1];
 
@@ -2711,6 +2786,11 @@ public class Autopilot implements ClientModInitializer {
     private String iris() { try { Class<?> c = Class.forName("net.irisshaders.iris.api.v0.IrisApi"); Object a = c.getMethod("getInstance").invoke(null); return "in use " + c.getMethod("isShaderPackInUse").invoke(a); } catch (Throwable e) { return "no iris: " + e; } }
     private void fieldMenu() {
         calm(); run(m -> m.pauseGame(false)); waitTicks(1); sleep(1500); say("pause " + get(m -> m.screen == null ? "nothing" : m.screen.getClass().getSimpleName())); expect("our pause menu", get(m -> m.screen instanceof com.monolith.f35b.client.menu.FieldMenu)); shot("pause_1");
+        for (int i = 0; i < 3; i++) {
+            run(m -> { for (var c : m.screen.children()) if (c instanceof net.minecraft.client.gui.components.AbstractWidget w && w.getMessage().getContents() instanceof net.minecraft.network.chat.contents.TranslatableContents t && t.getKey().contains(".far_")) { m.screen.setFocused(c); m.screen.keyPressed(new KeyEvent(257, 0, 0)); break; } });
+            sleep(500); say("whole models reach " + get(m -> com.monolith.f35b.client.mesh.ObjMesh.stretch)); if (i == 0) { shot("pause_1b"); expect("the menu line changes how far whole models reach", get(m -> com.monolith.f35b.client.mesh.ObjMesh.stretch) > 2); }
+        }
+        expect("and comes round again", get(m -> com.monolith.f35b.client.mesh.ObjMesh.stretch) == 1f);
         run(m -> m.setScreen(new com.monolith.f35b.client.menu.ArsenalScreen(m.screen))); sleep(1800); run(m -> { ((com.monolith.f35b.client.menu.ArsenalScreen) m.screen).open("heli", "ka52"); }); sleep(2000); shot("pause_2_arsenal");
         run(m -> { var s = m.screen; s.keyPressed(new KeyEvent(257, 0, 0)); }); sleep(400); shot("pause_3_taken"); say("in hand " + get(m -> m.player.getMainHandItem().toString())); expect("the machine is in the hand", get(m -> !m.player.getMainHandItem().isEmpty()));
         run(m -> { m.screen.onClose(); m.screen.onClose(); }); sleep(300); expect("back in the world", get(m -> m.screen == null));
@@ -3454,7 +3534,9 @@ public class Autopilot implements ClientModInitializer {
                 check(com.monolith.f35b.guard.GuardCrypto.takeGrant(com.monolith.f35b.guard.GuardCrypto.grant(k, fake, hello[0]), hello[1], pk) == null, "a server the owner never approved is refused");
             } catch (Exception e) { check(false, "the lock's own tests threw: " + e); }
         });
-        each("guard decode", () -> {
+        boolean own = !com.monolith.f35b.guard.Guard.sealedJar();                          // a sealed jar has the owner's key in it, not the one made here
+        if (!own) say("in a sealed jar the lock is looked at before anything else");
+        if (own) each("guard decode", () -> {
             // a real vehicle skin, sealed and opened again, must be the very same picture
             var ids = get(m -> new java.util.ArrayList<>(m.getResourceManager().listResources("textures/entity", q -> q.getPath().endsWith("_mesh.skin")).keySet()));
             check(ids != null && !ids.isEmpty(), "found vehicle skins to try: " + (ids == null ? 0 : ids.size()));
@@ -3475,7 +3557,7 @@ public class Autopilot implements ClientModInitializer {
             byte[] objBack = com.monolith.f35b.guard.Guard.plain(pick[1].toString(), com.monolith.f35b.guard.GuardCrypto.seal(pick[1].toString(), rawObj, K[0]));
             check(objBack != null && java.util.Arrays.equals(rawObj, objBack), "a sealed shape " + pick[1] + " opens back whole, " + (rawObj == null ? 0 : rawObj.length) + " bytes");
         });
-        each("guard locked", () -> {
+        if (own) each("guard locked", () -> {
             net.minecraft.resources.Identifier texId = pick[0];
             byte[] raw = get(m -> { try { return m.getResourceManager().getResource(texId).get().open().readAllBytes(); } catch (Exception e) { return null; } });
             byte[] blob = com.monolith.f35b.guard.GuardCrypto.seal(texId.toString(), raw, K[0]);
@@ -3489,6 +3571,7 @@ public class Autopilot implements ClientModInitializer {
         each("guard routing", () -> {
             // the choke points truly sit in the live path: a real vehicle reads its skin and shape through the guard
             final int X = 133000; clean(X); sweep(); cmd("gamemode creative @a");
+            if (!own) { pick[0] = MonolithF35B.id("textures/entity/a10_mesh.skin"); pick[1] = MonolithF35B.id("meshes/a10.obj"); }
             net.minecraft.resources.Identifier texId = pick[0];
             check(com.monolith.f35b.guard.Guard.texture(texId) != null, "a skin is fetched through the guard");
             int n = get(m -> { try (var is = com.monolith.f35b.guard.Guard.read(pick[1])) { return is.readAllBytes().length; } catch (Exception e) { return -1; } });

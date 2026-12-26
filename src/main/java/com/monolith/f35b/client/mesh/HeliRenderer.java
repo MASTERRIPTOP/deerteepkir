@@ -105,7 +105,7 @@ public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliSt
             if (n.startsWith("troop_")) {
                 if (n.charAt(6) - '0' >= Math.round(v[TROOPS])) continue;
             }
-            if (s.within && clear || s.eye == 2 && n.equals("ball")) continue;
+            if (s.within && clear && !GlassClient.broken() || s.eye == 2 && n.equals("ball")) continue;
             if (v[GEAR] < 0.04f && (n.startsWith("gear") || n.startsWith("wheel"))) continue;
             ps.pushPose();
             switch (n) {
@@ -139,6 +139,7 @@ public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliSt
                 }
                 default -> { }
             }
+            if (clear && GlassClient.draw(p, n, ps, out, glass, light, s.within)) { ps.popPose(); continue; }
             out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
             if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, light);
             ps.popPose();

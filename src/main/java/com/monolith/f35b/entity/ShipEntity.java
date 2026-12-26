@@ -548,6 +548,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (isRemoved()) return false;
         if (source.getDirectEntity() instanceof Player p && p.hasInfiniteMaterials() && p.isShiftKeyDown()) { discard(); return true; }
+        if (Glass.took(this, source, amount)) return true;                                     // a window had it
         if (amount < (spec().lever ? 6 : 2) || source.getEntity() == this) return false;
         damage += amount / spec().toughness;
         hurtAt = tickCount;
