@@ -206,7 +206,8 @@ public final class AppsNet {
         private static int tab; private boolean writing; private final Field title = new Field(L("Заголовок", "Title"), 60), text = new Field(L("Текст", "Text"), 240), ad = new Field(L("Твоё объявление: куплю, продам, ищу…", "Your ad: buy, sell, looking for…"), 160);
         @Override
         public void frame(Ui u) {
-            int X = u.x + 4, w = u.w - 8; tab = u.tabs(new String[]{L("Новости", "News"), L("Объявления", "Ads")}, tab, X, u.y + 3, Math.min(170, w), 14); int Y = u.y + 20, H = u.h - 20, bottom = 0;
+            int X = u.x + 4, w = u.w - 8; tab = u.tabs(new String[]{L("Новости", "News"), L("Объявления", "Ads"), L("Обновления", "Updates")}, tab, X, u.y + 3, Math.min(216, w - (Os.boss ? 64 : 0)), 14); int Y = u.y + 20, H = u.h - 20, bottom = 0;
+            if (tab == 2) { Updates.frame(u, X, Y, w, H); return; }
             if (tab == 1) { bottom = 20; int fy = u.y + u.h - 18; if (u.field(ad, X, fy, w - 66, 15) || u.button(L("Повесить", "Post"), X + w - 64, fy, 64, 15)) { Os.send("ad", "text", ad.get()); ad.set(""); } }
             else if (Os.boss && u.button(writing ? L("Отмена", "Cancel") : L("Написать", "Write"), X + w - 60, u.y + 3, 60, 14)) writing = !writing;
             if (writing && tab == 0) { u.field(title, X, Y + 4, w, 16); u.field(text, X, Y + 24, w, 16); if (u.button(L("Опубликовать", "Publish"), X, Y + 44, 100, 16) && !title.get().isBlank()) { Os.send("news", "title", title.get(), "text", text.get()); writing = false; title.set(""); text.set(""); } return; }
