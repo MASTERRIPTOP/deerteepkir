@@ -783,7 +783,7 @@ public class Autopilot implements ClientModInitializer {
             say("armour recipes missing " + bad0);
         });
     }
-    private float health() { return srv(l -> l.players().get(0).getHealth()); }
+    private float health() { return srv(l -> first(l).getHealth()); }
     private float blow(String what, String kind) { cmd("effect clear @a"); cmd("effect give @a instant_health 1 9"); waitTicks(14); float a = health(); cmd("damage @p 12 minecraft:" + kind); waitTicks(2); float b = health(); say("armour blow " + what + " " + kind + " lost " + (a - b)); waitTicks(24); return a - b; }
     private String seen() { return get(m -> String.valueOf(m.player.getAttached(com.monolith.f35b.suit.Look.TYPE))); }
     private void pickLook(com.monolith.f35b.suit.Look l) { run(m -> { if (!(m.screen instanceof com.monolith.f35b.client.suit.LookScreen)) m.setScreen(new com.monolith.f35b.client.suit.LookScreen()); ((com.monolith.f35b.client.suit.LookScreen) m.screen).choose(l); }); waitTicks(8); }
@@ -5031,7 +5031,7 @@ public class Autopilot implements ClientModInitializer {
     private void cmd(String line) {
         run(m -> {
             var srv = m.getSingleplayerServer();
-            String me = m.player == null ? "@a" : m.player.getScoreboardName(), what = Mate.ALL.isEmpty() ? line : line.replace("@a", me).replace("@p", me); srv.execute(() -> srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack(), what));
+            String me = m.player == null ? "@a" : m.player.getScoreboardName(), what = Mate.ALL.isEmpty() && !line.startsWith("damage @a ") ? line : line.replace("@a", me).replace("@p", me); srv.execute(() -> srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack(), what));
         });
         waitTicks(4);
     }
