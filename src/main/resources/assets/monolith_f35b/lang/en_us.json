@@ -1319,7 +1319,7 @@
   "hud.monolith_f35b.optic_card": "AMMUNITION",
   "menu.monolith_f35b.battle": "To battle",
   "menu.monolith_f35b.single": "Singleplayer",
-  "menu.monolith_f35b.single.note": "worlds on this computer",
+  "menu.monolith_f35b.single.note": "worlds on this device",
   "menu.monolith_f35b.multi": "Multiplayer",
   "menu.monolith_f35b.multi.note": "the list of servers",
   "menu.monolith_f35b.arsenal": "Arsenal",
@@ -2100,4 +2100,6 @@
   "menu.monolith_f35b.new_1": "A parachute with a reserve, an aqualung, a headlamp",
   "menu.monolith_f35b.new_2": "Chips, computer parts, radar and dispatch",
   "menu.monolith_f35b.new_3": "C-4, the detonator and sticky Bulldog rounds",
-  "menu.monolith_f35b.new_4": "Wounds, seasons, the gym" }
+  "menu.monolith_f35b.new_4": "Wounds, seasons, the gym",
+  "menu.monolith_f35b.first": "New game",
+  "menu.monolith_f35b.first.note": "make your first world" }

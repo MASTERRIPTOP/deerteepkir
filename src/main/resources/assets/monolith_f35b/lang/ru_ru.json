@@ -1319,7 +1319,7 @@
   "hud.monolith_f35b.optic_card": "БОЕКОМПЛЕКТ",
   "menu.monolith_f35b.battle": "В бой",
   "menu.monolith_f35b.single": "Одиночная игра",
-  "menu.monolith_f35b.single.note": "миры на этом компьютере",
+  "menu.monolith_f35b.single.note": "миры на этом устройстве",
   "menu.monolith_f35b.multi": "Сетевая игра",
   "menu.monolith_f35b.multi.note": "список серверов",
   "menu.monolith_f35b.arsenal": "Арсенал",
@@ -2100,4 +2100,6 @@
   "menu.monolith_f35b.new_1": "Парашют с запасным, акваланг, налобный фонарь",
   "menu.monolith_f35b.new_2": "Чипы, прокачка ПК, радар и диспетчерская",
   "menu.monolith_f35b.new_3": "С-4, пульт и липкие гранаты «Бульдога»",
-  "menu.monolith_f35b.new_4": "Ранения, времена года, тренажёры" }
+  "menu.monolith_f35b.new_4": "Ранения, времена года, тренажёры",
+  "menu.monolith_f35b.first": "Новая игра",
+  "menu.monolith_f35b.first.note": "создать первый мир" }
