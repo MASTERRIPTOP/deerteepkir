@@ -1983,5 +1983,19 @@
   "hud.monolith_f35b.garage_track_off": "Гусеница сбита",
   "hud.monolith_f35b.garage_track_worn": "Гусеница %s%%",
   "hud.monolith_f35b.track_left": "Сбита левая гусеница! Чини ремкомплектом снаружи",
-  "hud.monolith_f35b.track_right": "Сбита правая гусеница! Чини ремкомплектом снаружи"
+  "hud.monolith_f35b.track_right": "Сбита правая гусеница! Чини ремкомплектом снаружи",
+  "item.monolith_f35b.car_lift": "Автоподъёмник",
+  "block.monolith_f35b.lift_post": "Стойка подъёмника",
+  "entity.monolith_f35b.car_lift": "Автоподъёмник",
+  "hud.monolith_f35b.carlift_room": "Подъёмнику нужно ровное место: 5 блоков в ширину и 3 в высоту",
+  "hud.monolith_f35b.carlift_placed": "Подъёмник стоит. Заедь между стойками, выйди и нажми ПКМ по стойке",
+  "hud.monolith_f35b.carlift_empty": "Между стойками пусто: заедь на середину",
+  "hud.monolith_f35b.carlift_heavy": "Такую не поднять: до 8 тонн, только колёсные",
+  "hud.monolith_f35b.carlift_aside": "Поставь машину ровнее, посередине между стойками",
+  "hud.monolith_f35b.carlift_stop": "Сначала останови машину",
+  "hud.monolith_f35b.carlift_up": "Подъём",
+  "hud.monolith_f35b.carlift_down": "Спуск",
+  "hud.monolith_f35b.carlift_under": "Под машиной человек!",
+  "info.monolith_f35b.car_lift": "Поднимает машину до 8 тонн. На нём любая работа идёт вдвое быстрее",
+  "subtitles.monolith_f35b.car_lift": "Гудит подъёмник"
 }

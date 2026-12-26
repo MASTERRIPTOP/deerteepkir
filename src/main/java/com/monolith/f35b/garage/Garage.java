@@ -115,8 +115,9 @@ public final class Garage {
         return o == null || o.equals(p.getUUID());
     }
 
-    /** The job under the crosshair for the thing in this hand; null: nothing that has to do with a machine. */
-    public static Job look(Player p, ItemStack s) {
+    /** The job under the crosshair for the thing in this hand; null: nothing that has to do with a machine. Up on a lift everything takes half as long. */
+    public static Job look(Player p, ItemStack s) { Job j = find(p, s); return j != null && j.ticks > 0 && j.h.solid().lifted() ? new Job(j.what, j.h, j.i, j.ticks / 2, j.no) : j; }
+    private static Job find(Player p, ItemStack s) {
         if (!(s.getItem() instanceof Tool k) || k.what == Do.NOTHING) return null;
         Level l = p.level();
         Vec3 from = p.getEyePosition(), to = from.add(p.getViewVector(1).scale(REACH));
@@ -175,7 +176,7 @@ public final class Garage {
         boolean gun = s.is(GUN) || has(p, GUN);
         switch (j.what) {
             case FIT, STRIP -> {
-                Wheels.work(j.h, j.i);
+                if (!j.h.solid().lifted()) Wheels.work(j.h, j.i);
                 if (gun ? t % 13 == 2 : t % 16 == 2) sl.playSound(null, at.x, at.y, at.z, gun ? MonolithF35B.SND_IMPACT : MonolithF35B.SND_RATCHET, SoundSource.PLAYERS, 0.7f, 0.95f + sl.random.nextFloat() * 0.1f);
             }
             case PATCH -> { if (t % 14 == 2) sl.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_PUMP, SoundSource.PLAYERS, 0.6f, 0.9f + t * 0.004f); }
@@ -187,7 +188,7 @@ public final class Garage {
             case MEND -> {
                 if (t % 5 == 0) sl.sendParticles(Fx.ELECTRIC_SPARK, true, true, at.x, at.y, at.z, 6, 0.06, 0.06, 0.06, 0.35);
                 if (t % 22 == 2) sl.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_FACTORY, SoundSource.PLAYERS, 0.45f, 1.25f);
-                if (t % 10 == 9) { Depot.dents(j.h.self(), 0.04f); hurt(p, s, 1); if (s.isEmpty() || Matter.damage(j.h) < 0.004) { sl.playSound(null, at.x, at.y, at.z, SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.4f, 1.6f); stop(p, all, false); } }
+                if (t % (j.h.solid().lifted() ? 5 : 10) == 4) { Depot.dents(j.h.self(), 0.04f); hurt(p, s, 1); if (s.isEmpty() || Matter.damage(j.h) < 0.004) { sl.playSound(null, at.x, at.y, at.z, SoundEvents.ANVIL_USE, SoundSource.PLAYERS, 0.4f, 1.6f); stop(p, all, false); } }
                 return;
             }
             default -> { }

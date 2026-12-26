@@ -79,8 +79,47 @@ def rubber():
     s=Stage(-34,34)
     for i,(x,z,c) in enumerate(((0,0,46),(.05,.06,56),(-.05,-.04,50))): s.box((x,i*.24,z),(.62,0,0),(0,.105,0),(0,0,.42),(c,c,c+3)); [s.box((x+g*.31,i*.24+.112,z),(.03,0,0),(0,.01,0),(0,0,.42),(c+26,c+26,c+28)) for g in(-1,0,1)]
     return s.draw(.96)
+def lift_icon():
+    """two posts, the arms and a small car on them"""
+    s=Stage(-28,16); G=(74,82,90); Y=(236,170,38)
+    for g in(-1,1):
+        s.box((g*.92,0,0),(.11,0,0),(0,.95,0),(0,0,.12),G); s.box((g*.92,-.80,0),(.115,0,0),(0,.07,0),(0,0,.125),Y); s.box((g*.92,-.52,0),(.115,0,0),(0,.07,0),(0,0,.125),Y); s.box((g*.92,1.0,0),(.05,0,0),(0,.05,0),(0,0,.05),(70,230,120)); s.box((g*.92,-.96,0),(.24,0,0),(0,.03,0),(0,0,.30),DARK)
+        s.box((g*.78,.02,0),(.06,0,0),(0,.20,0),(0,0,.16),Y); s.tube((g*.78,-.06,.10),(g*.36,-.06,.34),.05,Y,6); s.tube((g*.78,-.06,-.10),(g*.36,-.06,-.34),.05,Y,6)
+    s.box((0,-.97,0),(.92,0,0),(0,.02,0),(0,0,.14),DARK); c=(190,44,36)
+    s.box((0,.16,0),(.42,0,0),(0,.14,0),(0,0,.74),c); s.box((0,.42,.04),(.35,0,0),(0,.14,0),(0,0,.40),(60,84,104)); s.box((0,.57,.04),(.33,0,0),(0,.03,0),(0,0,.34),c)
+    for g in(-1,1): [s.tube((g*.32,-.02,z),(g*.46,-.02,z),.17,(34,34,36),10,cap=(150,156,162)) for z in(-.46,.46)]
+    [s.box((g*.28,.20,.745),(.08,0,0),(0,.05,0),(0,0,.01),(250,240,200)) for g in(-1,1)]; return s.draw(.98)
+def lift():
+    """the sheet of the lift, 32 pixels to a metre, see client/mesh/LiftRenderer"""
+    import letters5 as L
+    r=np.random.default_rng(9); a=np.zeros((128,64,4),np.uint8)
+    def fill(x,y,w,h,c,n=.05): a[y:y+h,x:x+w,:3]=np.clip(np.array(c)*(1+r.normal(0,n,(h,w,1))),0,255); a[y:y+h,x:x+w,3]=255
+    def dot(x,y,w,h,c): a[y:y+h,x:x+w]=[*c,255]
+    G=(70,78,86); fill(0,0,24,96,G)
+    for x in(0,12):                                                 # the column: a rail on each side, stripes at the foot, rust where the paint is gone
+        a[0:94,x,:3]=(a[0:94,x,:3]*.72).astype(np.uint8); a[0:94,x+9:x+12,:3]=(a[0:94,x+9:x+12,:3]*.78).astype(np.uint8); a[0:2,x:x+12,:3]=(110,118,126)
+        for y in range(78,94):
+            for i in range(12): dot(x+i,y,1,1,(232,176,36) if (y+i)//4%2 else (34,34,38))
+        for _ in range(16): dot(x+int(r.integers(1,10)),int(r.integers(4,76)),1,int(r.integers(1,3)),(122,84,58) if r.random()<.4 else (98,106,114))
+    t=np.rot90(L.word("МОНОЛИТ").astype(bool)); h,w=t.shape
+    for y in range(h):
+        for x in range(w):
+            if t[y,x]: dot(3+x,38-h//2+y,1,1,(232,236,238))
+    fill(24,0,32,32,(236,168,34)); a[0,24:56,:3]=(255,206,96); a[31,24:56,:3]=(176,116,20)
+    for _ in range(46): dot(24+int(r.integers(0,32)),int(r.integers(1,31)),int(r.integers(1,3)),1,(120,112,100) if r.random()<.5 else (250,196,78))
+    fill(24,32,32,16,(172,180,186),.07); a[32,24:56,:3]=(206,212,216); a[47,24:56,:3]=(118,124,130)
+    fill(24,48,16,16,(40,40,42),.08); [dot(24+i,48+j,1,1,(62,62,64)) for i in range(1,16,3) for j in range(1,16,3)]
+    fill(40,48,16,16,(56,62,70)); a[48,40:56,:3]=(92,100,108); a[63,40:56,:3]=(32,36,40); dot(43,51,4,4,(60,214,104)); dot(43,51,4,1,(150,255,180)); dot(49,51,4,4,(226,58,46)); dot(49,51,4,1,(255,150,136)); [dot(43,58+2*i,10-3*i,1,(200,206,210)) for i in range(2)]
+    fill(24,64,32,32,(58,92,132)); a[64,24:56,:3]=(96,134,176); a[95,24:56,:3]=(34,56,84); [dot(27,y,14,1,(28,40,58)) for y in range(78,92,2)]; [dot(43,y,2,2,(200,206,210)) for y in(67,90)]; [dot(52,y,2,2,(200,206,210)) for y in(67,90)]; dot(27,68,10,5,(232,176,36)); dot(29,69,6,3,(34,34,38))
+    fill(24,96,40,32,(92,98,104))
+    for y in range(96,128,4):
+        for x in range(24,64,4): k=(x//4+y//4)%2; dot(x+1,y+1+k,2,1,(136,142,148)); dot(x+1+k,y+1,1,2,(136,142,148))
+    fill(56,0,8,64,(196,202,208),.04); a[0:64,56:58,:3]=(142,148,154); a[0:64,59,:3]=(240,244,248)
+    Image.fromarray(a).save(A+"textures/entity/lift.png")
+    put(A+"blockstates/lift_post.json",{"variants":{"":{"model":N+"block/lift_post"}}}); put(A+"models/block/lift_post.json",{"textures":{"particle":N+"block/lift_post"}}); Image.fromarray(a[62:78,0:16]).save(A+"textures/block/lift_post.png")
 def icons():
-    for n,im in dict(tyre_road=wheel_icon("vega","road"),tyre_mud=wheel_icon("kovsh","mud"),tyre_winter=wheel_icon("taxi","winter"),tyre_army=wheel_icon("bars","army"),wheel_wrench=wrench(),impact_wrench=gun(),tyre_kit=pump(),repair_kit=kit(),car_glass=pane(),rubber=rubber()).items():
+    lift()
+    for n,im in dict(car_lift=lift_icon(),tyre_road=wheel_icon("vega","road"),tyre_mud=wheel_icon("kovsh","mud"),tyre_winter=wheel_icon("taxi","winter"),tyre_army=wheel_icon("bars","army"),wheel_wrench=wrench(),impact_wrench=gun(),tyre_kit=pump(),repair_kit=kit(),car_glass=pane(),rubber=rubber()).items():
         im.save(A+"textures/item/%s.png"%n); put(A+"models/item/%s.json"%n,{"parent":"minecraft:item/generated","textures":{"layer0":N+"item/"+n}}); put(A+"items/%s.json"%n,{"model":{"type":"minecraft:model","model":N+"item/"+n}})
     r=np.random.default_rng(5); C=[(40,38,38),(186,192,198),(150,214,255),(186,180,78),(232,232,228),(186,40,34),(122,92,70),(70,72,76)]; a=np.zeros((16,64,4),np.uint8)
     for i in range(16): a[i//8*8:i//8*8+8,i%8*8:i%8*8+8]=[*C[i%8],255]
@@ -96,21 +135,24 @@ def sounds():
     t=T(.62); S.save("wheel_ratchet",sum(ping(t,[(2100+40*i,.6),(3350,.4),(5200,.25)],95,.05+i*.062)+.4*f(w(t),2500,8000)*np.exp(-np.maximum(0,t-.05-i*.062)*260)*(t>=.05+i*.062) for i in range(8))+.10*f(w(t),300,900)*np.exp(-t*3),.6)
     t=T(.64); x=sum(ping(t,[(760,.8),(1490,.7),(2630,.5),(4100,.25)],70,.03+i*.0415) for i in range(14)); m=np.sign(np.sin(2*np.pi*np.cumsum(230+190*np.minimum(1,t*5))/SR))*.22; S.save("impact_wrench",x+f(m,150,1800)+.12*w(t)*np.exp(-((t*24)%1)*6),.8)
     t=T(.66); S.save("tyre_pump",f(w(t),700,3800)*(np.exp(-((t-.17)/.085)**2)+.5*np.exp(-((t-.46)/.07)**2))+ping(t,[(420,.5),(980,.3)],60,.30)*.5,.6)
+    t=T(1.15); e=np.minimum(1,t*9)*np.minimum(1,(1.15-t)*9); S.save("car_lift",e*(.55*np.sin(2*np.pi*98*t)+.32*np.sin(2*np.pi*196*t+.6*np.sin(2*np.pi*7*t))+.20*np.sin(2*np.pi*294*t)+.30*f(w(t),500,2600)*(.7+.3*np.sin(2*np.pi*24*t))+.10*np.sin(2*np.pi*1180*t)),.55)
     p=A+"sounds.json"; j=json.load(open(p))
-    for n in("tyre_burst","tyre_hiss","tyre_flap","rim_grind","wheel_ratchet","impact_wrench","tyre_pump"): j[n]={"subtitle":"subtitles.monolith_f35b."+n,"sounds":[N+n]}
+    for n in("car_lift","tyre_burst","tyre_hiss","tyre_flap","rim_grind","wheel_ratchet","impact_wrench","tyre_pump"): j[n]={"subtitle":"subtitles.monolith_f35b."+n,"sounds":[N+n]}
     open(p,"w").write(json.dumps(j,indent=2,ensure_ascii=False))
 # ================================================================== recipes and words
 def put(p,o): os.makedirs(os.path.dirname(p),exist_ok=True); open(p,"w").write(json.dumps(o,ensure_ascii=False,separators=(",",":"))+"\n")
 def craft(n,out,pat,/,**k): put(D+"recipe/%s.json"%n,{"type":"minecraft:crafting_shaped","category":"equipment","pattern":pat,"key":{a:(v if ":" in v else N+v) for a,v in k.items()},"result":{"id":N+n,"count":out}})
 def mix(n,out,*what,name=None): put(D+"recipe/%s.json"%(name or n),{"type":"minecraft:crafting_shapeless","category":"equipment","ingredients":[v if ":" in v else N+v for v in what],"result":{"id":N+n,"count":out}})
 WORDS={"item.monolith_f35b.tyre_road":("Дорожная шина","Road tyre"),"item.monolith_f35b.tyre_mud":("Грязевая шина","Mud tyre"),"item.monolith_f35b.tyre_winter":("Зимняя шина с шипами","Studded winter tyre"),"item.monolith_f35b.tyre_army":("Армейская шина","Army tyre"),
-"item.monolith_f35b.wheel_wrench":("Баллонный ключ","Wheel wrench"),"item.monolith_f35b.impact_wrench":("Гайковёрт","Impact wrench"),"item.monolith_f35b.tyre_kit":("Жгуты и насос","Tyre plugs and pump"),"item.monolith_f35b.repair_kit":("Ремкомплект техники","Vehicle repair kit"),"item.monolith_f35b.car_glass":("Автостекло","Car glass"),"item.monolith_f35b.rubber":("Резина","Rubber"),
+"item.monolith_f35b.wheel_wrench":("Баллонный ключ","Wheel wrench"),"item.monolith_f35b.impact_wrench":("Гайковёрт","Impact wrench"),"item.monolith_f35b.tyre_kit":("Жгуты и насос","Tyre plugs and pump"),"item.monolith_f35b.repair_kit":("Ремкомплект техники","Vehicle repair kit"),"item.monolith_f35b.car_glass":("Автостекло","Car glass"),"item.monolith_f35b.car_lift":("Автоподъёмник","Car lift"),"block.monolith_f35b.lift_post":("Стойка подъёмника","Lift post"),"entity.monolith_f35b.car_lift":("Автоподъёмник","Car lift"),"item.monolith_f35b.rubber":("Резина","Rubber"),
 "info.monolith_f35b.tyre_road":("Лучше всех держит асфальт и бетон, вязнет в грязи","Holds asphalt and concrete best, sinks into mud"),"info.monolith_f35b.tyre_mud":("Лезет через грязь, песок и снег, на асфальте чуть скользит","Goes through mud, sand and snow, slips a little on asphalt"),"info.monolith_f35b.tyre_winter":("Шипы держат на льду и снегу","The studs hold on ice and snow"),"info.monolith_f35b.tyre_army":("Со вставкой: терпит очередь и едет спущенной","With an insert: takes a burst and runs flat"),"info.monolith_f35b.tyre_use":("Держи ПКМ у колеса. С ключом быстрее, с гайковёртом совсем быстро","Hold right-click at a wheel. Faster with a wrench, faster still with an impact wrench"),
 "info.monolith_f35b.wheel_wrench":("Держи ПКМ у колеса, чтобы снять его. В инвентаре ускоряет замену","Hold right-click at a wheel to take it off. In the inventory it speeds up a change"),"info.monolith_f35b.impact_wrench":("Снимает и ставит колёса за пару секунд","Wheels off and on in two seconds"),"info.monolith_f35b.tyre_kit":("Заделывает проколы и накачивает. Порванную резину не спасёт","Plugs holes and pumps up. No help for torn rubber"),"info.monolith_f35b.repair_kit":("Держи ПКМ на технике: чинит корпус, даже танк и вертолёт, и надевает сбитую гусеницу","Hold right-click on a machine: mends the hull, tanks and helicopters too, and pulls a lost track on again"),"info.monolith_f35b.car_glass":("Держи ПКМ у выбитого окна, чтобы вставить новое","Hold right-click at a broken window to put in a new one"),"info.monolith_f35b.rubber":("Для шин и жгутов","For tyres and plugs"),
 **{"hud.monolith_f35b.garage_"+k:v for k,v in dict(moving=("Сначала останови машину","The machine has to stand still"),whole=("Корпус целый, чинить нечего","The hull is whole"),glass_whole=("Разбитого стекла рядом нет","No broken glass here"),same=("Такая шина уже стоит, и она целая","This tyre is fitted already, and it is whole"),bare=("Колеса на ступице нет","There is no wheel on this hub"),foreign=("Чужая машина на защищённой земле: колёса не снять","Not your machine, and this land is protected"),torn=("Резина порвана, жгуты не помогут: нужна новая шина","The rubber is torn: it takes a new tyre"),full=("Колесо целое и накачано","This wheel is fine"),
 fitted=("Колесо поставлено","The wheel is on"),stripped=("Колесо снято, шина у тебя","The wheel is off, you have the tyre"),scrap=("Колесо снято, но резина порвана","The wheel is off, but its rubber is torn"),patched=("Прокол заделан, колесо накачано","The hole is plugged, the tyre is full"),glazed=("Стекло вставлено","The glass is in"),tracked=("Гусеница надета","The track is on"),do_track=("Держи %s: надеть гусеницу, %s с","Hold %s: pull the track on, %s s"),track_off=("Гусеница сбита","Track off"),track_worn=("Гусеница %s%%","Track %s%%"),
 do_fit=("Держи %s: поставить колесо, %s с","Hold %s: fit the wheel, %s s"),do_strip=("Держи %s: снять колесо, %s с","Hold %s: take the wheel off, %s s"),do_patch=("Держи %s: заделать прокол и накачать","Hold %s: plug and pump up"),do_mend=("Держи %s: чинить корпус, сейчас %s%%","Hold %s: mend the hull, now %s%%"),do_glaze=("Держи %s: вставить стекло","Hold %s: put in the glass"),
 wheel=("%s: воздух %s%%, резина %s%%","%s: air %s%%, rubber %s%%"),flat=("%s спущена, резина %3$s%%","%s is flat, rubber %3$s%%"),rim=("Голый диск, нужна новая шина","Bare rim, it takes a new tyre"),none=("Ступица без колеса","No wheel on the hub"),plan=("Плохо: %s","Bad: %s"),plan_ok=("Колёса","Wheels"),tyre_1=("Дорожная шина","Road tyre"),tyre_2=("Грязевая шина","Mud tyre"),tyre_3=("Зимняя шина","Winter tyre"),tyre_4=("Армейская шина","Army tyre")).items()},
+**{"hud.monolith_f35b.carlift_"+k:v for k,v in dict(room=("Подъёмнику нужно ровное место: 5 блоков в ширину и 3 в высоту","The lift needs level ground, 5 blocks wide and 3 high"),placed=("Подъёмник стоит. Заедь между стойками, выйди и нажми ПКМ по стойке","The lift stands. Drive between the posts, get out and right-click a post"),empty=("Между стойками пусто: заедь на середину","Nothing between the posts: drive to the middle"),heavy=("Такую не поднять: до 8 тонн, только колёсные","Too much for it: up to 8 tonnes, on wheels only"),aside=("Поставь машину ровнее, посередине между стойками","Park straighter, in the middle between the posts"),stop=("Сначала останови машину","The car has to stand still"),up=("Подъём","Going up"),down=("Спуск","Going down"),under=("Под машиной человек!","Somebody is under the car!")).items()},
+"info.monolith_f35b.car_lift":("Поднимает машину до 8 тонн. На нём любая работа идёт вдвое быстрее","Lifts cars up to 8 tonnes. Every job on it takes half the time"),"subtitles.monolith_f35b.car_lift":("Гудит подъёмник","A lift hums"),
 "hud.monolith_f35b.track_left":("Сбита левая гусеница! Чини ремкомплектом снаружи","The left track is off! Mend it from outside with a repair kit"),"hud.monolith_f35b.track_right":("Сбита правая гусеница! Чини ремкомплектом снаружи","The right track is off! Mend it from outside with a repair kit"),
 **{"subtitles.monolith_f35b."+k:v for k,v in dict(tyre_burst=("Колесо лопнуло","A tyre bursts"),tyre_hiss=("Шипит воздух","Air hisses"),tyre_flap=("Хлопает спущенное колесо","A flat tyre flaps"),rim_grind=("Диск скребёт по дороге","A rim grinds"),wheel_ratchet=("Трещит ключ","A wrench clicks"),impact_wrench=("Гайковёрт","Impact wrench"),tyre_pump=("Насос","A pump")).items()}}
 def data():
@@ -119,6 +161,9 @@ def data():
     craft("tyre_road",2,["rrr","rir","rrr"],r="rubber",i=I); mix("tyre_mud",1,"tyre_road","rubber","rubber"); mix("tyre_winter",1,"tyre_road",n,n,n,n); mix("tyre_army",1,"tyre_road","rubber",I,"minecraft:leather")
     craft("wheel_wrench",1,["i i"," i ","i i"],i=n); craft("impact_wrench",1,["ipi"," rb"," s "],i=I,p="minecraft:piston",r="minecraft:redstone",b="part_board",s="minecraft:stick"); craft("tyre_kit",1,["s i","rir","rni"],s="minecraft:string",i=I,r="rubber",n="minecraft:hopper")
     craft("repair_kit",1,["nwn","ici","iri"],n=n,w="wheel_wrench",i=I,c="minecraft:copper_ingot",r="minecraft:redstone"); craft("car_glass",3,["ppp","prp"],p="minecraft:glass_pane",r="rubber")
+    craft("car_lift",1,["sws","pep","bbb"],s="part_steel",w="wheel_wrench",p="minecraft:piston",e="part_engine",b="minecraft:iron_block")
+    p=A.replace("assets/monolith_f35b/","data/minecraft/tags/block/mineable/")+"pickaxe.json"; raw=open(p).read(); j=json.loads(raw)
+    if N+"lift_post" not in j["values"]: j["values"].append(N+"lift_post"); open(p,"w").write(json.dumps(j,separators=(",",":"))+("\n" if raw.endswith("\n") else ""))
     for i,l in enumerate(("ru_ru","en_us")): p=A+"lang/%s.json"%l; j=json.load(open(p)); j.update({k:v[i] for k,v in WORDS.items()}); open(p,"w").write(json.dumps(j,indent=2,ensure_ascii=False)+"\n")
 if __name__=="__main__":
     for q in sys.argv[1:] or("icons","sounds","data"): globals()[q]()

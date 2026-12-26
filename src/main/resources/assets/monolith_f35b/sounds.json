@@ -485,5 +485,11 @@
     "sounds": [
       "monolith_f35b:tyre_pump"
     ]
+  },
+  "car_lift": {
+    "subtitle": "subtitles.monolith_f35b.car_lift",
+    "sounds": [
+      "monolith_f35b:car_lift"
+    ]
   }
 }

@@ -1983,5 +1983,19 @@
   "hud.monolith_f35b.garage_track_off": "Track off",
   "hud.monolith_f35b.garage_track_worn": "Track %s%%",
   "hud.monolith_f35b.track_left": "The left track is off! Mend it from outside with a repair kit",
-  "hud.monolith_f35b.track_right": "The right track is off! Mend it from outside with a repair kit"
+  "hud.monolith_f35b.track_right": "The right track is off! Mend it from outside with a repair kit",
+  "item.monolith_f35b.car_lift": "Car lift",
+  "block.monolith_f35b.lift_post": "Lift post",
+  "entity.monolith_f35b.car_lift": "Car lift",
+  "hud.monolith_f35b.carlift_room": "The lift needs level ground, 5 blocks wide and 3 high",
+  "hud.monolith_f35b.carlift_placed": "The lift stands. Drive between the posts, get out and right-click a post",
+  "hud.monolith_f35b.carlift_empty": "Nothing between the posts: drive to the middle",
+  "hud.monolith_f35b.carlift_heavy": "Too much for it: up to 8 tonnes, on wheels only",
+  "hud.monolith_f35b.carlift_aside": "Park straighter, in the middle between the posts",
+  "hud.monolith_f35b.carlift_stop": "The car has to stand still",
+  "hud.monolith_f35b.carlift_up": "Going up",
+  "hud.monolith_f35b.carlift_down": "Going down",
+  "hud.monolith_f35b.carlift_under": "Somebody is under the car!",
+  "info.monolith_f35b.car_lift": "Lifts cars up to 8 tonnes. Every job on it takes half the time",
+  "subtitles.monolith_f35b.car_lift": "A lift hums"
 }

@@ -310,6 +310,8 @@ public final class Solid implements TankModel.Ground {
     void hang(Entity by) { hung = by; hungAge = 0; calm = 10; }
     private boolean chained() { return lash != null && lashAge < 4 && !lash.isRemoved(); }
     public boolean lashed() { return chained() || hung != null && hungAge < 4 && !hung.isRemoved(); }
+    /** Up on a car lift: hands get at it from below. */
+    public boolean lifted() { return hung instanceof LiftEntity && hungAge < 4 && !hung.isRemoved(); }
     public LashEntity lash() { return chained() ? lash : null; }
     /** Has just come out: nobody picks it up again for that many ticks. */
     void rest(int ticks) { resting = e.tickCount + ticks; }
