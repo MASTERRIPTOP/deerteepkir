@@ -178,6 +178,8 @@ public final class Garage {
     }
 
     // ================================================================== at work
+    /** Client: the hands are free. The server ends a job by itself, and what is left of it here would spoil the next one. */
+    public static void idle(Player p) { CLIENT.remove(p.getUUID()); progress = -1; }
     private static void work(Level l, Player p, ItemStack s, int t) {
         boolean client = l.isClientSide();
         Map<UUID, Job> all = client ? CLIENT : SERVER;

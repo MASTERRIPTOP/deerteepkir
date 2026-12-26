@@ -26,7 +26,7 @@ public final class GarageHud {
             job = null; sick = null;
             Player p = mc.player;
             if (p == null || mc.level == null || p.isSpectator()) return;
-            if (!p.isUsingItem()) Garage.progress = -1;
+            if (!p.isUsingItem()) Garage.idle(p);
             if (p.isPassenger()) return;
             job = Garage.look(p, p.getMainHandItem());
             if (job == null) job = Garage.look(p, p.getOffhandItem());

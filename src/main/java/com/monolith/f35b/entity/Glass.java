@@ -238,10 +238,10 @@ public final class Glass {
         byte[] was = e.getAttached(TYPE);
         int n = s.w.panes.length, holes = was == null ? 0 : (was.length - n) / 8, wear = was == null || was.length < n ? 0 : was[s.g.pane()];
         if (wear >= OUT) return 1;                                                       // nothing there any more
-        int c = s.w.armour;
+        int c = g.lamp ? 0 : s.w.armour;
         double stop = STOP[c] * (1 - 0.6 * wear / OUT), size = Math.max(0.5, Math.min(1.8, Math.sqrt(g.area / 0.5)));
         boolean through = s.inside || amount > stop;
-        wear = Math.min(OUT, wear + (int) Math.ceil(amount / (LAST[c] * size) * OUT));
+        wear = g.lamp ? OUT : Math.min(OUT, wear + (int) Math.ceil(amount / (LAST[c] * size) * OUT));        // a lamp takes one bullet
         boolean out = wear >= OUT;
         // the window's new state
         int keep = 0;
@@ -278,14 +278,14 @@ public final class Glass {
         Panes w = f == null || f.now == null || h instanceof WreckEntity ? null : Panes.ALL.get(f.id);
         if (w == null) return;
         Entity e = h.self();
-        double reach = radius * SHOCK[w.armour] * (cover ? 0.4 : 1);
+        double reach = radius * (cover ? 0.4 : 1);
         V3 c = f.body().in(Matter.v(at)), last = null;
         byte[] was = e.getAttached(TYPE), now = null;
         int n = w.panes.length, broke = 0;
         for (int i = 0; i < n; i++) {
             Panes.Pane g = w.panes[i];
             V3 d = c.sub(g.mid);
-            double k = reach * (g.look.dot(d) > 0 ? 1 : 0.8), far = d.len();                 // the wave goes round a car
+            double k = reach * SHOCK[g.lamp ? 0 : w.armour] * (g.look.dot(d) > 0 ? 1 : 0.8), far = d.len();                 // the wave goes round a car
             int old = wear(was, i), add = far > k ? 0 : far < k * 0.7 ? OUT : (int) (OUT * (k - far) / (k * 0.3) * (0.5 + l.random.nextDouble()));
             if (add <= 0 || old >= OUT) continue;
             if (now == null) now = was == null ? new byte[n] : was.clone();
