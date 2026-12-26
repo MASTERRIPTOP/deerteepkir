@@ -61,6 +61,11 @@ public final class AppsMedia {
             int ly = by + 21, lh = u.y + u.h - ly - 3; List<Media.Station> l = Os.stations.stream().filter(s -> !s.tv()).sorted(Comparator.comparingDouble(Media.Station::freq)).toList(); int o = u.roll("st", X, ly, w, lh - 14, l.size() * 14), y = ly - o;
             for (Media.Station s : l) { boolean me = s == st; if (me) u.box(X, y, w - 4, 13, 0xFF2C2418); else if (u.in(X, y, w - 4, 13)) u.box(X, y, w - 4, 13, 0xFF1C2527); u.text(String.format(java.util.Locale.ROOT, "%.1f", s.freq()), X + 4, y + 3, AMBER); u.text(Os.name(s), X + 38, y + 3, me ? 0xFFFFE2B0 : INK, w - 100); u.end(s.tracks().size() + L(" тр.", " tr."), X + w - 8, y + 3, DIM); u.spot("st:" + s.id(), X, y, w - 4, 13); if (u.tapped(X, y, w - 4, 13)) { Cast.tune(s.freq()); if (!Cast.on) Cast.on(true); } y += 14; }
             u.rolled(); int vy = u.y + u.h - 13; u.text(L("Громкость", "Volume"), X, vy, DIM); float v = u.slide("vol", Cast.volume, X + 58, vy - 1, 90); if (v != Cast.volume) { Cast.volume = v; Os.changed(); }
+            var ride = net.minecraft.client.Minecraft.getInstance().player.getVehicle();
+            if (ride != null && com.monolith.f35b.os.Stereo.has(ride)) {                         // the same station for everybody in the machine
+                var d = com.monolith.f35b.os.Stereo.of(ride); boolean same = d != null && st != null && d.station().equals(st.id()); u.soft(X + w - 96, vy - 3, 96, 14, BACK);
+                if (u.button(L("На всю машину", "For the whole car"), X + w - 96, vy - 3, 96, 14, st != null || d != null, same)) Cast.put(same || st == null ? null : st);
+            }
         }
         private static void seek(int d) { Media.Station b = null; double best = 99; for (Media.Station s : Os.stations) if (!s.tv()) { double q = (s.freq() - Cast.freq) * d; if (q < 0.05) q += 20.5; if (q < best) { best = q; b = s; } } if (b != null) Cast.tune(b.freq()); }
     }

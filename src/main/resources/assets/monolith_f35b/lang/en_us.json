@@ -2196,5 +2196,6 @@
   "life.monolith_f35b.care_splint": "Ambulance: a splint on the fracture",
   "life.monolith_f35b.care_drip": "Ambulance: a drip",
   "life.monolith_f35b.care_up": "Ambulance: you are on your feet again",
-  "life.monolith_f35b.saved": "%s is saved. The doctor is paid %s"
+  "life.monolith_f35b.saved": "%s is saved. The doctor is paid %s",
+  "key.monolith_f35b.stereo": "Car radio: next station"
 }
