@@ -304,6 +304,12 @@ public final class Glass {
 
     /** How many windows are gone. */
     public static int out(Heavy h) { Panes w = of(h); byte[] s = h.self().getAttached(TYPE); int n = 0; if (w != null && s != null) for (int i = 0; i < w.panes.length; i++) if (!w.panes[i].lamp && wear(s, i) >= OUT) n++; return n; }
+    /** Lamps that are shot out: 1 and 2 the headlights, left and right, 4 and 8 the ones at the back. */
+    public static int dark(Heavy h) {
+        byte[] s = h.self().getAttached(TYPE); Panes w = s == null ? null : of(h); int r = 0;
+        if (w != null) for (int i = 0; i < w.panes.length; i++) if (w.panes[i].lamp && wear(s, i) >= OUT) { V3 m = w.panes[i].mid; r |= (Math.abs(m.x) < 0.12 ? 3 : m.x < 0 ? 1 : 2) << (m.z < 0 ? 0 : 2); }
+        return r;
+    }
     /** Has it windows that a stone would break? */
     public static boolean thin(Heavy h) { Panes w = of(h); return w != null && w.armour == 0; }
 

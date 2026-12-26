@@ -98,6 +98,22 @@ public class ObjMesh {
             float far = (float) Math.sqrt(m.m30() * m.m30() + m.m31() * m.m31() + m.m32() * m.m32()) - Math.min(reach, 40);
             return far * Math.min(1, com.monolith.f35b.client.Sight.fov) > limit * stretch ? afar : this;
         }
+        private Part[] halves;
+        /** The faces to the left of the middle, or those to the right of it; null: none. */
+        public Part half(int side) {
+            if (halves == null) {
+                halves = new Part[2];
+                for (int h = 0; h < 2; h++) {
+                    int n = 0; int[] of = new int[quads];
+                    for (int q = 0; q < quads; q++) if (pos[q * 12] + pos[q * 12 + 3] + pos[q * 12 + 6] + pos[q * 12 + 9] >= 0 == (h == 1)) of[n++] = q;
+                    if (n == 0) continue;
+                    float[] p = new float[n * 12], u = new float[n * 8], m = new float[n * 12], s = new float[n];
+                    for (int i = 0; i < n; i++) { System.arraycopy(pos, of[i] * 12, p, i * 12, 12); System.arraycopy(uv, of[i] * 8, u, i * 8, 8); System.arraycopy(nrm, of[i] * 12, m, i * 12, 12); s[i] = piece[of[i]]; }
+                    halves[h] = new Part(name, p, u, m, s);
+                }
+            }
+            return halves[side];
+        }
         /** The box round this part: whoever stands in it may see anything from behind. */
         private float x0, y0, z0, x1, y1, z1;
 

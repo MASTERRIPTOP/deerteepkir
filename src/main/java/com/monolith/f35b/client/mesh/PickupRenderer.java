@@ -46,6 +46,8 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
     /** Somebody on board: his own render state, where he is, how he sits. */
 
     public static class State extends EntityRenderState {
+        /** Lamps that are shot out, see Glass. */
+        public int dark;
         /** The repair complex: 0 folded .. 1 at work; the patient in the frame of the mesh; where the crane looks. */
         public float work, crane, lean;
         /** Pressing on in a turn, a bike lies over. */
@@ -68,6 +70,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
         s.spec = e.spec;
         shadowRadius = (float) (e.spec.half * 1.5);
         for (int i = 0; i < COUNT; i++) s.v[i] = i >= LIGHTS && (i < TOOL || i > BUCKET) ? e.vis[i] : e.vis(i, pt);
+        s.dark = com.monolith.f35b.entity.Glass.dark(e);
         s.lean = e.spec.bike ? Mth.clamp((float) Math.atan(s.v[SPEED] * s.v[SPEED] * Math.tan(s.v[STEER]) / (e.spec.axles[1] - e.spec.axles[0]) / 9.81), -0.75f, 0.75f) : 0;
         Minecraft mc = Minecraft.getInstance();
         boolean mine = mc.player != null && mc.player.getVehicle() == e && mc.options.getCameraType().isFirstPerson();
@@ -164,6 +167,11 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
                 case "mount" -> about(ps, p.pivot, 0, 1, 0, v[AZ]);
                 case "gun" -> { about(ps, mesh.get("mount").pivot, 0, 1, 0, v[AZ]); about(ps, p.pivot, 1, 0, 0, v[EL]); }
                 default -> { for (int d = 0; d < 4; d++) if (n.equals(DOORS[d])) about(ps, p.pivot, 0, 1, 0, (d % 2 == 0 ? -1.12f : 1.12f) * smooth(v[DOOR + d])); }
+            }
+            int dark = clear || glow == light ? 0 : n.equals("headlight") ? s.dark & 3 : n.equals("taillight") ? s.dark >> 2 & 3 : 0;
+            if (dark != 0) {                                                                                               // one of the two is shot out
+                for (int d = 0; d < 2; d++) { ObjMesh.Part q = p.half(d); if (q == null) continue; boolean off = (dark >> d & 1) != 0; int l = off ? light : glow; float w = off ? 0.55f : dim; out.submitCustomGeometry(ps, solid, (po, buf) -> q.emit(po, buf, l, w, w, w, 1f)); }
+                ps.popPose(); continue;
             }
             int lit = glow; float c = dim, red = n.equals("taillight") && glow == BRIGHT ? 1f : c;
             boolean hot = n.equals("taillight") && v[BRAKE] > 0.5f;

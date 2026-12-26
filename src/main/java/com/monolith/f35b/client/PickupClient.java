@@ -202,7 +202,7 @@ public final class PickupClient {
         if (mc.level == null || mc.player == null || mc.player.tickCount % 3 != 0) return;
         Map<Integer, List<BlockPos>> want = new HashMap<>();
         for (PickupEntity t : mc.level.getEntitiesOfClass(PickupEntity.class, mc.player.getBoundingBox().inflate(56))) {
-            if (t.vis[LIGHTS] < 0.5f || want.size() >= 3) continue;
+            if (t.vis[LIGHTS] < 0.5f || want.size() >= 3 || (com.monolith.f35b.entity.Glass.dark(t) & 3) == 3) continue;
             List<BlockPos> l = new ArrayList<>();
             V3 a = t.at(0, Math.min(1.4, t.spec.cg + 0.3), t.spec.nose - 0.3), f = t.st.q.forward();
             for (double d : AHEAD) {
