@@ -74,7 +74,7 @@ public final class Evac {
     public static void unload(ServerPlayer p, Heavy h) {
         if (!(casualty(h) instanceof ServerPlayer o)) return;
         if (!Keys.open(p, h.self())) { Keys.refuse(p, h.self()); return; }
-        Life.drag(p, o); live(p);
+        Life.drag(p, o); Life.live(p).sneak = true; live(p);                                  // he sneaks already: that is not yet letting go
     }
 
     // ------------------------------------------------------------------ once a second

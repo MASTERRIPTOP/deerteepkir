@@ -39,7 +39,7 @@ public final class Blame {
     static void init() {
         ServerLivingEntityEvents.AFTER_DEATH.register((e, src) -> { if (e instanceof ServerPlayer p) died(p, src.getEntity()); });
     }
-    static void clear() { WAYS.clear(); LAST.clear(); CREWS.clear(); PAIRS.clear(); }
+    static void clear() { WAYS.clear(); LAST.clear(); FELLED.clear(); CREWS.clear(); PAIRS.clear(); }
 
     // ------------------------------------------------------------------ on the way
     /** Every tick of something that flies at somebody. */
@@ -114,9 +114,14 @@ public final class Blame {
         return e instanceof com.monolith.f35b.entity.AircraftEntity || e instanceof com.monolith.f35b.entity.HeliEntity ? "air" : e instanceof com.monolith.f35b.entity.ShipEntity || e instanceof com.monolith.f35b.entity.LunEntity ? "sea" : "ground";
     }
 
+    /** What felled a man who does not die at once but lies wounded: if nobody helps him, that round is to blame, however long it takes. */
+    private static final Map<Entity, Hit> FELLED = new WeakHashMap<>();
+    public static void fell(ServerPlayer p) { Hit h = LAST.get(p); if (h != null && h.level == p.level() && p.level().getGameTime() - h.time <= 100) FELLED.put(p, h); else FELLED.remove(p); }
+    public static void rose(ServerPlayer p) { FELLED.remove(p); }
     private static void died(ServerPlayer p, Entity by) {
-        Hit h = LAST.get(p); long now = p.level().getGameTime();
+        Hit h = LAST.get(p), before = FELLED.remove(p); long now = p.level().getGameTime();
         if (h != null && (h.level != p.level() || now - h.time > 100)) h = null;
+        if (h == null && before != null && before.level == p.level()) h = before;
         if (h == null && by instanceof LivingEntity b && by != p) h = hand(p, b);
         if (h != null) show(p, h);
     }

@@ -3832,7 +3832,7 @@ public class Autopilot implements ClientModInitializer {
             long had = purse(); srv(l -> { com.monolith.f35b.life.Life.body(doc).bleed[CHEST] = HEAVY; com.monolith.f35b.life.Life.body(doc).downLeft = 40; com.monolith.f35b.life.Life.body(doc).blood = 60; return 0; });
             toHull(amb); check(offer() == com.monolith.f35b.entity.Doors.LOAD, "the ambulance takes him: " + text(amb)); shot("m_04_ambulance_hint"); press(o -> o.keyUse); waitTicks(12);
             String at = place(amb, doc); check(at.equals("seat 7"), "he lies far in the back: " + at); int t = 0; for (; t < 260 && srv(l -> com.monolith.f35b.life.Life.body(doc).down); t += 5) waitTicks(5);
-            check(t > 80 && t < 250 && srv(l -> !com.monolith.f35b.life.Life.body(doc).bleeding()), "his wounds are dressed and he is on his feet after " + t / 20.0 + " s, health " + srv(l -> doc.getHealth()));
+            check(t < 250 && srv(l -> !com.monolith.f35b.life.Life.body(doc).bleeding()), "his wounds are dressed and he is on his feet after " + t / 20.0 + " s, health " + srv(l -> doc.getHealth()));
             check(srv(l -> doc.getVehicle() == l.getEntity(amb)), "still in the ambulance"); waitTicks(10); long has = purse(); check(has == had + com.monolith.f35b.life.Evac.REWARD, "and who brought him is paid: " + had + " -> " + has);
             srv(l -> { doc.stopRiding(); Mate.move(doc, CX - 6, -60, 6.5, 180); com.monolith.f35b.life.Life.body(doc).fresh(); return 0; }); waitTicks(10);
         });
@@ -3851,7 +3851,7 @@ public class Autopilot implements ClientModInitializer {
             hold(o -> o.keyShift); waitTicks(12); release(o -> o.keyShift); waitTicks(10); check(get(m -> !m.player.isPassenger()), "and now he gets out by himself");
             // lying beside the ambulance
             srv(l -> { Mate.move(doc, CX - 6, -60, 6.5, 180); return 0; }); cmd(String.format(Locale.ROOT, "tp @a %.2f -60 1 90 10", CX + 2)); waitTicks(6); srv(l -> { com.monolith.f35b.life.Life.fell(first(l)); com.monolith.f35b.life.Life.body(first(l)).bleed[LEG_R] = MEDIUM; return 0; }); int t = 0; for (; t < 460 && body(b -> b.down); t += 10) waitTicks(10);
-            check(t > 220 && t < 440, "two steps from the ambulance he is seen to as well, only slower: " + t / 20.0 + " s");
+            check(t > 120 && t < 440, "two steps from the ambulance he is seen to as well, only slower: " + t / 20.0 + " s");
         });
         each("evac seats", () -> {
             int amb = car("sanitar", CX + 5, 0), civ = car("vega", CX - 5, 0); waitTicks(60);

@@ -127,7 +127,7 @@ public final class Life {
     }
 
     // ------------------------------------------------------------------ who
-    static boolean on(ServerPlayer p) { return conf.enabled && !p.isCreative() && !p.isSpectator() && p.isAlive(); }
+    static boolean on(ServerPlayer p) { return conf.enabled && !p.isCreative() && !p.isSpectator() && p.isAlive() && !com.monolith.f35b.war.Arena.here(p.level()); }       // in the arena everybody fights with a body as good as new
     public static Body body(ServerPlayer p) { return live(p).b; }
     static Live live(ServerPlayer p) {
         Live v = LIVE.get(p.getUUID());
@@ -154,13 +154,13 @@ public final class Life {
         return false;
     }
     private static boolean mayDie(LivingEntity e, DamageSource src, float amount) {
-        if (!(e instanceof ServerPlayer p) || !conf.enabled || !conf.wounds || !conf.downed) return true;
+        if (!(e instanceof ServerPlayer p) || !conf.enabled || !conf.wounds || !conf.downed || com.monolith.f35b.war.Arena.here(p.level())) return true;
         Live v = live(p);
         if (v.dying || v.b.down || p.isCreative() || src.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || amount >= conf.fatal_blow && !v.own) return true;
         if (!v.own) { v.fatal = src; wound(p, v, src, Math.min(amount, 12)); }
         if (!v.b.fall(conf)) return true;
         p.setHealth(1); if (p.isPassenger() && !Evac.stays(p)) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false);
-        DOWN.add(p.getId()); down(null); v.fresh = true; dirty = true; mods(p, v.b);
+        DOWN.add(p.getId()); down(null); v.fresh = true; dirty = true; mods(p, v.b); com.monolith.f35b.war.Blame.fell(p);
         say(p, 48, "life.monolith_f35b.fell", p.getGameProfile().name());
         return false;
     }
@@ -180,7 +180,7 @@ public final class Life {
     }
     public static void rise(ServerPlayer p, float health) {
         Live v = live(p); if (!v.b.down) return;
-        v.b.rise(conf); DragEntity.free(p); p.setHealth(Math.max(p.getHealth(), Math.min(p.getMaxHealth(), health))); p.invulnerableTime = 40;
+        v.b.rise(conf); com.monolith.f35b.war.Blame.rose(p); DragEntity.free(p); p.setHealth(Math.max(p.getHealth(), Math.min(p.getMaxHealth(), health))); p.invulnerableTime = 40;
         if (DOWN.remove(p.getId())) down(null); v.fresh = true; v.fatal = null; dirty = true; mods(p, v.b);
         sound(p, SoundEvents.PLAYER_BREATH, 1, 1);
         say(p, 48, "life.monolith_f35b.rose", p.getGameProfile().name());
