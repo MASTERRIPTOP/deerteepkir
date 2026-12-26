@@ -42,7 +42,7 @@ jobs:
             read -r url name < <(jq -r '([.[]|select(.version_type=="release")]+.)[0].files|(map(select(.primary))+.)[0]|[.url,.filename]|@tsv' <<<"$j"); curl -fsSL --retry 5 -A "$UA" -o "cargo/pack/mods/$name" "$url"; echo "$m: $name"
           done
           inst=$(curl -fsSL --retry 5 https://meta.fabricmc.net/v2/versions/installer | jq -r '[.[]|select(.stable)][0].version'); curl -fsSL --retry 5 -o cargo/pack/fabric-server-launch.jar "https://meta.fabricmc.net/v2/versions/loader/$MC/$LOADER/$inst/server/jar"
-          curl -fsSLo mod.sh "https://raw.githubusercontent.com/${{ github.repository }}/99ba1cc3db90f03337163b16954a5ca7b9232463/mod.sh"
+          curl -fsSLo mod.sh "https://raw.githubusercontent.com/${{ github.repository }}/3a0f2dccbee2d98e1ac7348bac3fd4795e823eef/mod.sh"
           for i in $(seq 1 60); do grep -q '^warm:' warm.log && break; sleep 5; done; tail -3 warm.log
       - name: Everything together
         run: bash t/set.sh

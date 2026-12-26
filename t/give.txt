@@ -4,3 +4,6 @@ monolith_f35b:vg40tb
 monolith_zone:pm
 monolith_zone:medkit
 monolith_zone:bandage
+monolith_f35b:tyre_mud
+monolith_f35b:repair_kit
+monolith_f35b:c4

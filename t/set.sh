@@ -1,7 +1,7 @@
 #!/bin/bash
 # The locked mod goes onto a server with the owner's own set of mods and a world made by the old one, the way the owner puts it there.
 # Then a real game with the pack from that server joins: before the password its models are shut, after it they open. The same game on a server without a permit: shut.
-set -uo pipefail; mkdir -p ev; NEWJAR=monolith-aviation-pilot-7.1.1.jar; export XAUTH=/tmp/xauth77
+set -uo pipefail; mkdir -p ev; NEWJAR=monolith-aviation-pilot-9.0.0.jar; export XAUTH=/tmp/xauth77
 ok(){ echo "SETTEST ok   $*" | tee -a ev/result.txt; }; bad(){ echo "SETTEST FAIL $*" | tee -a ev/result.txt; FAILED=1; }; FAILED=
 until_ok(){ local n=$1; shift; for _ in $(seq 1 "$n"); do if "$@" >/dev/null 2>&1; then return 0; fi; sleep 3; done; return 1; }
 j(){ sudo journalctl -u monolith -o cat --no-pager --since "$1"; }
@@ -18,7 +18,7 @@ stopplay(){ pkill -f KnotClient; sleep 3; kill $P 2>/dev/null; pkill Xvfb; wait 
 in_(){ j "$S" | grep -E 'joined the game|logged in with entity id'; }
 who(){ j "$S" | grep -oE '[A-Za-z0-9_]+\[/[0-9.:]+\] logged in' | tail -1 | sed 's/\[.*//'; }
 client(){ grep -c "$1" mod/build/playthere/logs/latest.log 2>/dev/null; }
-machines(){ cmd execute at "$1" rotated as "$1" run summon monolith_f35b:t90m '^-5' '^' '^13' '{"fabric:attachments":{"monolith_f35b:livery":{flag:"ru",camo:"emr"}}}'; cmd execute at "$1" rotated as "$1" run summon monolith_f35b:himars '^6' '^' '^15'; cmd execute at "$1" rotated as "$1" run summon monolith_f35b:ka52 '^0' '^6' '^26'; }
+machines(){ cmd execute at "$1" rotated as "$1" run summon monolith_f35b:t90m '^-5' '^' '^13' '{"fabric:attachments":{"monolith_f35b:livery":{flag:"ru",camo:"emr"}}}'; cmd execute at "$1" rotated as "$1" run summon monolith_f35b:himars '^6' '^' '^15'; cmd execute at "$1" rotated as "$1" run summon monolith_f35b:ka52 '^0' '^6' '^26'; cmd execute at "$1" rotated as "$1" run summon monolith_f35b:marshrut '^-13' '^' '^20'; cmd execute at "$1" rotated as "$1" run summon monolith_f35b:kaplya '^13' '^' '^20'; }
 
 echo "== the server as it is now"
 sudo mkdir -p /opt/monolith/config/monolith_server; printf 'MEMORY_MB=5000\nKEEP=7\nEVERY_HOURS=6\n' | sudo tee /opt/monolith/monolith.env >/dev/null; echo '{"password":"on","telegram":false,"sessionHours":0}' | sudo tee /opt/monolith/config/monolith_server/config.json >/dev/null
@@ -30,6 +30,7 @@ python3 t/fake_tg.py & TG=$!; sudo mkdir -p /opt/monolith/monolith; echo '{"tele
 echo "== mod.sh, the way the owner runs it"
 S1=$(date '+%F %T'); python3 t/answer.py 2>&1 | tee ev/mod.txt; [ "${PIPESTATUS[0]}" = 0 ] && grep -q "ГОТОВО" ev/mod.txt && ok "mod.sh says it is done" || { bad "mod.sh"; exit 1; }
 ls /opt/monolith/mods | sort | xargs; [ -f /opt/monolith/mods/$NEWJAR ] && [ "$(ls /opt/monolith/mods | grep -c -E 'monolith-(aviation|physics)')" = 1 ] && ok "one jar of the vehicles, no second physics" || bad "the mods folder"
+sudo unzip -l /opt/monolith/mods/$NEWJAR | grep -q 'META-INF/jars/monolith-physics' && ok "the physics of bodies rides inside" || bad "no physics of bodies in the jar"
 j "$S1" | grep -q "server permit loaded" && ok "the server opened its permit" || bad "the permit"
 [ "$(sudo stat -c '%U %a' /opt/monolith/config/monolith/server_key.dat)" = "minecraft 600" ] && ok "the key file is closed" || bad "the key file"
 cmd execute if block 0 200 0 minecraft:diamond_block run say the block is here | grep -q "the block is here" && ok "the world is the same" || bad "the world"
@@ -39,10 +40,10 @@ sudo python3 t/pack.py && sudo chown -R "$USER" pack pack.zip || { bad "the pack
 unzip -tqq pack.zip && ok "the pack from the server is whole: $(du -m pack.zip | cut -f1) MB"
 python3 - <<'P' && ok "in the pack every shape, skin and cabin is noise" || bad "something in the pack is open"
 import zipfile, sys
-z = zipfile.ZipFile("pack/mods/monolith-aviation-pilot-7.1.1.jar"); n = bad = 0
+z = zipfile.ZipFile("pack/mods/monolith-aviation-pilot-9.0.0.jar"); n = bad = 0
 for i in z.namelist():
     p = i.removeprefix("assets/monolith_f35b/")
-    if p.startswith("meshes/") and p.endswith(".obj") or p.startswith("cabins/") and p.endswith(".bin") or p.startswith("textures/entity/") and p.endswith("_mesh.png"):
+    if p.startswith("meshes/") and p.endswith(".obj") or p.startswith("cabins/") and p.endswith(".bin") or p.startswith("textures/entity/") and p.endswith(("_mesh.skin", "_mesh.png")):
         n += 1; bad += z.read(i)[:6] != b"MSEAL\x01"
 print("  locked files:", n, "open:", bad, "| keys in the pack:", [i for i in z.namelist() if "permit" in i or i.endswith(".key")]); sys.exit(n < 500 or bad > 0)
 P
@@ -59,7 +60,13 @@ line "tank u mosta 4242"; sleep 3; shot 2b-chat; grep -q "sendMessage.*tank u mo
 echo "privet iz telegrama 777" > /tmp/tg_say; sleep 5; [ "$(client 'CHAT.*privet iz telegrama 777')" = 1 ] && ok "a line from Telegram stands in the game" || bad "nothing from Telegram in the game"; shot 2c-from-telegram; machines "$N"; sleep 8; shot 2d-machines
 cmd op "$N"; cmd gamemode creative "$N"; for c in $(cat t/give.txt); do cmd give "$N" "$c"; done | cut -c1-200 > ev/given.txt; sleep 5; shot 3-items; x xdotool key F5; sleep 6; shot 4-third; x xdotool key F5; x xdotool key F5
 cmd execute as "$N" at @s run tp @s '~' '~14' '~-6' 0 35; sleep 6; shot 5-above; sleep 25; j "$S" | grep -q "$N left the game\|$N lost connection" && bad "the game fell off the server" || ok "after a minute and a half the game is still there"
+# a gunman of the Zone and a husk at the wheel of a car: his bullets have to come in through the windows, and pit bikes stand beside them
+cmd execute at "$N" run fill '~8' '~4' '~6' '~22' '~4' '~38' minecraft:stone; cmd execute at "$N" run summon monolith_f35b:taiga '~14' '~5.4' '~28' '{Tags:["glass"],Passengers:[{id:"minecraft:husk",Tags:["behind"],PersistenceRequired:1b}]}'
+i=0; for b in komar osa yula bloha kabanchik motylek sarancha sverchok; do cmd execute at "$N" run summon "monolith_f35b:$b" "~$((8 + i * 2))" '~5.2' '~22'; i=$((i + 1)); done >> ev/given.txt; cmd execute at "$N" run summon monolith_zone:stalker '~16' '~5' '~14' '{Tags:["gunman"]}' | tee ev/glass.txt; for i in 1 2 3 4 5 6 7 8; do sleep 5; H=$(cmd data get entity '@e[tag=behind,limit=1]' Health); echo "$H" >> ev/glass.txt; [ $i = 3 ] && shot 5b-glass; echo "$H" | grep -q "No entity" && break; done
+cmd data get entity '@e[tag=glass,limit=1]' '"fabric:attachments"' >> ev/glass.txt; cat ev/glass.txt | cut -c1-200; grep -q 'monolith_f35b:glass' ev/glass.txt && ok "the bullets of the Zone make holes in windows" || bad "no hole in the windows"; { grep -q "No entity" ev/glass.txt || [ "$(grep -oE '[0-9.]+f' ev/glass.txt | sort -u | wc -l)" -gt 1 ]; } && ok "and reach whoever sits behind them" || bad "whoever sits behind the glass is unhurt"
 sudo monolith cmd tick query 2>&1 | tail -6 | tee ev/tick.txt
+K=(t90m m1a2 btr82 himars marshrut kaplya mi24 f16); for i in $(seq 0 39); do cmd execute at "$N" run summon "monolith_f35b:${K[$((i % 8))]}" "~$((i % 8 * 16 - 56))" '~1' "~$((i / 8 * 18 + 30))"; done > ev/crowd.txt; sleep 40; shot 7-crowd
+sudo monolith cmd tick query 2>&1 | tail -6 | tee ev/tick-crowd.txt      # forty machines about one player
 cp mod/build/playthere/options.txt ev/options.txt 2>/dev/null; stopplay 1
 grep -E -i 'failed to read mesh|\] cabin |paint .*:|mixin apply|InvalidMixin|NoSuchMethod|NoClassDef|locked monolith' ev/client-1.log | cut -c1-240 | sort | uniq -c | sort -rn | head -40 > ev/client-errors.txt; [ -s ev/client-errors.txt ] && { bad "errors in the game: $(wc -l < ev/client-errors.txt)"; head -5 ev/client-errors.txt; } || ok "no model, cabin or paint failed"
 
