@@ -600,7 +600,9 @@ public class ShellEntity extends Entity {
         if (m != null) hit = new Hit(m.where(), m.h().self(), 0);
         double far = hit == null ? 1 : hit.at.distanceTo(from) / Math.max(len, 1e-6);
         Glass.Way w = Glass.first(level, from, to, e -> e != self && e != ignore && skinned(e) && e.isAlive() && !friendly(ignore, e), far, hit == null ? null : hit.entity);
-        if (w != null && w.g().t() < far) hit = new Hit(from.lerp(to, w.g().t()), w.f().h.self(), 0);
+        if (w != null && w.g().t() < far) { far = w.g().t(); hit = new Hit(from.lerp(to, far), w.f().h.self(), 0); }
+        Wheels.Strike t = Wheels.first(level, from, to, e -> e != self && e != ignore && e.isAlive() && !friendly(ignore, e), far, null);
+        if (t != null && t.t() < far) hit = new Hit(from.lerp(to, t.t()), t.f().h.self(), 1);
         return ShipEntity.trace(level, from, to, ignore, LunEntity.trace(level, from, to, ignore, hit));
     }
 

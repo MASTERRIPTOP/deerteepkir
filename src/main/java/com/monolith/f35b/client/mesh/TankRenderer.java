@@ -317,9 +317,10 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
             ps.pushPose();
             ps.translate((float) (left ? -g.spec.trackX : g.spec.trackX), g.wheel + travel(v, side, z), z);
             if (turn != 0) ps.mulPose(new Quaternionf().rotationY(turn));
-            out.submitCustomGeometry(ps, rt, (po, buf) -> wheel.emitAt(po, buf, light, left, Mth.cos(a), Mth.sin(a), 0, 0, 0));
+            if (!WheelClient.draw(wheel, i * 2 + side, ps, out, rt, light, left, Mth.cos(a), Mth.sin(a))) out.submitCustomGeometry(ps, rt, (po, buf) -> wheel.emitAt(po, buf, light, left, Mth.cos(a), Mth.sin(a), 0, 0, 0));
             ps.popPose();
         }
+        WheelClient.jack(ps, out, light);
     }
 
     // ------------------------------------------------------------ running gear

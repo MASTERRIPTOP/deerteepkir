@@ -443,5 +443,47 @@
     "sounds": [
       "monolith_f35b:piston_engine"
     ]
+  },
+  "tyre_burst": {
+    "subtitle": "subtitles.monolith_f35b.tyre_burst",
+    "sounds": [
+      "monolith_f35b:tyre_burst"
+    ]
+  },
+  "tyre_hiss": {
+    "subtitle": "subtitles.monolith_f35b.tyre_hiss",
+    "sounds": [
+      "monolith_f35b:tyre_hiss"
+    ]
+  },
+  "tyre_flap": {
+    "subtitle": "subtitles.monolith_f35b.tyre_flap",
+    "sounds": [
+      "monolith_f35b:tyre_flap"
+    ]
+  },
+  "rim_grind": {
+    "subtitle": "subtitles.monolith_f35b.rim_grind",
+    "sounds": [
+      "monolith_f35b:rim_grind"
+    ]
+  },
+  "wheel_ratchet": {
+    "subtitle": "subtitles.monolith_f35b.wheel_ratchet",
+    "sounds": [
+      "monolith_f35b:wheel_ratchet"
+    ]
+  },
+  "impact_wrench": {
+    "subtitle": "subtitles.monolith_f35b.impact_wrench",
+    "sounds": [
+      "monolith_f35b:impact_wrench"
+    ]
+  },
+  "tyre_pump": {
+    "subtitle": "subtitles.monolith_f35b.tyre_pump",
+    "sounds": [
+      "monolith_f35b:tyre_pump"
+    ]
   }
 }

@@ -58,7 +58,7 @@ public final class PickupClient {
         EntityRendererRegistry.register(MonolithF35B.SHAKAL, PickupRenderer::new);
         EntityRendererRegistry.register(MonolithF35B.SHERSHEN, PickupRenderer::new);
         for (var t : MonolithF35B.CONVOY) EntityRendererRegistry.register(t, PickupRenderer::new);
-        PickupHud.register();
+        PickupHud.register(); com.monolith.f35b.client.mesh.WheelClient.init(); GarageHud.init();
         PickupEntity.clientDrive = PickupClient::drive;
         PickupEntity.clientEffects = PickupClient::effects;
         ClientTickEvents.START_CLIENT_TICK.register(PickupClient::tick);

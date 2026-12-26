@@ -34,6 +34,7 @@ public final class TruckModel {
     public static void step(State s, Input c, double dt, TankModel.Ground g) {
         s.engine = c.engineOn ? Math.min(1, s.engine + dt / 1.6) : Math.max(0, s.engine - dt / 0.6);
         double drive = s.engine >= 1 && s.el < 0.05 ? c.drive : 0;             // no driving with the launcher up
+        Tyres odd = s.odd();
         V3 up = s.q.up(), fwd = s.q.forward();
         V3 f = new V3(fwd.x, 0, fwd.z).norm(), side = new V3(-f.z, 0, f.x);
         double v = s.vel.dot(f), speed = Math.abs(v);
@@ -44,7 +45,7 @@ public final class TruckModel {
         if (s.shift > 0) s.shift -= dt;
         boolean opposing = drive * v < -0.05 && speed > 0.4;
         if (drive != 0 && !opposing && !c.brake) {
-            double top = drive > 0 ? V_MAX : V_REV;
+            double top = (drive > 0 ? V_MAX : V_REV) * (odd == null ? 1 : odd.top());
             pull = drive * Math.min(0.62 * MASS * G, POWER / Math.max(speed, 1.6)) * (s.shift > 0 ? 0.2 : 1) * clamp((top - speed) / 1.0, 0, 1);
         }
         hold = c.brake ? 0.75 : opposing ? 0.6 : drive == 0 ? (c.free ? 0.01 : speed < 0.7 ? 0.7 : 0.035) : 0;
@@ -55,14 +56,16 @@ public final class TruckModel {
             int ax = i / 2;
             double sx = i % 2 == 0 ? -WHEEL_X : WHEEL_X, n0 = MASS * G * SHARE[ax] / 2, k = n0 / SAG;
             V3 r = new V3(sx, -CG, AXLE[ax]), p = s.pos.add(s.q.rot(r));
-            double travel = tyre(g, p, f, side) - p.y, comp = travel + SAG;
+            double low = odd == null ? 0 : odd.sink(i, s.roll, speed), travel = tyre(g, p, f, side) - p.y - low, comp = travel + SAG;
             s.wheel[i] = clamp(travel, -SAG, 0.24);
             if (comp <= 0) continue;
             V3 vp = s.vel.add(s.q.rot(s.omega.cross(r)));
             double fn = clamp(k * comp + Math.max(0, comp - 0.34) * k * 6 - 0.115 * k * vp.y, 0, 3.4 * n0) * stand;
             load += fn;
-            double mu = g.grip(p.x, p.z), soft = g.soft(p.x, p.z); mus += fn * mu;
-            double press = Math.min(fn, 2.2 * n0), grip = press * mu, a = ax == 0 ? s.steer : 0, cs = Math.cos(a), sn = Math.sin(a);
+            double mu = g.grip(p.x, p.z), soft = g.soft(p.x, p.z);
+            if (odd != null) { mu = odd.hold(i, mu, soft); soft = odd.drag(i, soft, speed); }
+            mus += fn * mu;
+            double press = Math.min(fn, 2.2 * n0), grip = press * mu, a = ax == 0 ? s.steer + (odd == null ? 0 : odd.pull(v)) : 0, cs = Math.cos(a), sn = Math.sin(a);
             V3 wf = f.mul(cs).add(side.mul(-sn)), ws = side.mul(cs).add(f.mul(sn));
             double vf = vp.dot(wf), vs = vp.dot(ws), m = MASS * SHARE[ax] / 2;
             double fx = pull * SHARE[ax] / 2 * Math.min(1, press / n0) - clamp(vf * m / 0.08, -hold * grip, hold * grip) - clamp(vf * m / 0.3, -soft * press, soft * press);

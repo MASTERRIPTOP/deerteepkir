@@ -207,6 +207,7 @@ public final class Rig {
         s.engine = c.engineOn ? Math.min(1, s.engine + dt / 1.8) : Math.max(0, s.engine - dt / 0.7);
         boolean run = s.engine >= 1 && s.jack < 0.02;                           // no driving on the legs
         double drive = run ? c.drive : 0, turn = run || !k.tracked ? c.turn : 0;
+        Tyres odd = s.odd();
         V3 up = s.q.up(), fwd = s.q.forward();
         V3 f = new V3(fwd.x, 0, fwd.z).norm(), side = new V3(-f.z, 0, f.x);
         double v = s.vel.dot(f), speed = Math.abs(v), w = s.omega.y;
@@ -217,7 +218,7 @@ public final class Rig {
         if (s.shift > 0) s.shift -= dt;
         boolean opposing = drive * v < -0.05 && speed > 0.4;
         if (drive != 0 && !opposing && !c.brake) {
-            double top = drive > 0 ? s.rough && k.dirt > 0 ? k.dirt : k.vMax : k.vRev;
+            double top = (drive > 0 ? s.rough && k.dirt > 0 ? k.dirt : k.vMax : k.vRev) * (odd == null ? 1 : odd.top());
             pull = drive * Math.min(0.6 * k.mass * G, k.power / Math.max(speed, 1.5)) * (s.shift > 0 ? 0.2 : 1) * clamp((top - speed) / 1.0, 0, 1);
         }
         boolean pivoting = k.tracked && drive == 0 && !c.brake && turn != 0;
@@ -229,16 +230,18 @@ public final class Rig {
             int ax = i / 2;
             double sx = i % 2 == 0 ? -k.wheelX : k.wheelX, n0 = k.mass * G * k.share[ax] / 2, spring = n0 / SAG;
             V3 r = new V3(sx, -k.cg, k.axle[ax]), p = s.pos.add(s.q.rot(r));
-            double travel = tyre(g, p, f, side) - p.y, comp = travel + SAG;
+            double low = odd == null ? 0 : odd.sink(i, (i % 2 == 0 ? s.rollL : s.rollR) / k.wheelR, speed), travel = tyre(g, p, f, side) - p.y - low, comp = travel + SAG;
             s.wheel[i] = clamp(travel, -SAG, 0.26);
             if (comp <= 0) continue;
             V3 vp = s.vel.add(s.q.rot(s.omega.cross(r)));
             double fn = clamp(spring * comp + Math.max(0, comp - 0.34) * spring * 6 - 0.115 * spring * vp.y, 0, 3.4 * n0) * stand;
             load += fn;
-            double mu = g.grip(p.x, p.z), soft = g.soft(p.x, p.z); mus += fn * mu; softs += fn * soft;
+            double mu = g.grip(p.x, p.z), soft = g.soft(p.x, p.z);
+            if (odd != null) { mu = odd.hold(i, mu, soft); soft = odd.drag(i, soft, speed); }
+            mus += fn * mu; softs += fn * soft;
             V3 all = up.mul(fn);
             if (!k.tracked) {
-                double press = Math.min(fn, 2.2 * n0), grip = press * mu, a = s.steer * k.turn[ax], cs = Math.cos(a), sn = Math.sin(a);
+                double press = Math.min(fn, 2.2 * n0), grip = press * mu, a = s.steer * k.turn[ax] + (odd == null || k.turn[ax] <= 0 ? 0 : odd.pull(v) * k.turn[ax]), cs = Math.cos(a), sn = Math.sin(a);
                 V3 wf = f.mul(cs).add(side.mul(-sn)), ws = side.mul(cs).add(f.mul(sn));
                 double vf = vp.dot(wf), vs = vp.dot(ws), m = k.mass * k.share[ax] / 2;
                 double fx = pull * k.share[ax] / 2 * Math.min(1, press / n0) - clamp(vf * m / 0.08, -hold * grip, hold * grip) - clamp(vf * m / 0.3, -soft * press, soft * press);

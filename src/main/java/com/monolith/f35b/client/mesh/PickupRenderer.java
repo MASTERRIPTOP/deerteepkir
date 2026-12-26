@@ -177,13 +177,13 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             float[] travel = new float[k.roads.length * 2];
             for (int i = 0; i < k.roads.length; i++) { int a = 0; while (a < k.axles.length - 2 && k.roads[i] > k.axles[a + 1]) a++; float u = Mth.clamp((float) ((k.roads[i] - k.axles[a]) / (k.axles[a + 1] - k.axles[a])), 0, 1); for (int d = 0; d < 2; d++) travel[i * 2 + d] = Mth.lerp(u, v[WHEEL + a * 2 + d], v[WHEEL + a * 2 + 2 + d]); }
             out.submitCustomGeometry(ps, solid, (po, buf) -> { for (int side = 0; side < 2; side++) gear.emit(po, buf, light, v[ROLL] * (float) k.R, travel, side); });
-        } else if (k.hubs != null) { if (wheel != null) for (double[] h : k.hubs) {
-            int ax = (int) h[2]; float big = h.length > 3 ? (float) h[3] : 1, a = -v[ROLL] / big; boolean flip = !k.bike && h[0] < -0.3;
+        } else if (k.hubs != null) { if (wheel != null) for (int j = 0; j < k.hubs.length; j++) {
+            double[] h = k.hubs[j]; int ax = (int) h[2]; float big = h.length > 3 ? (float) h[3] : 1, a = -v[ROLL] / big; boolean flip = !k.bike && h[0] < -0.3;
             ps.pushPose();
             ps.translate((float) h[0], (float) k.R * big + (v[WHEEL + ax * 2] + v[WHEEL + ax * 2 + 1]) / 2, (float) h[1]);
             if (big != 1) ps.scale(big, big, big);
             if (ax < k.steered) ps.mulPose(new Quaternionf().rotateY(v[STEER]));
-            out.submitCustomGeometry(ps, solid, (po, buf) -> wheel.emitAt(po, buf, light, flip, Mth.cos(a), Mth.sin(a), 0, 0, 0));
+            if (!WheelClient.draw(wheel, j, ps, out, solid, light, flip, Mth.cos(a), Mth.sin(a))) out.submitCustomGeometry(ps, solid, (po, buf) -> wheel.emitAt(po, buf, light, flip, Mth.cos(a), Mth.sin(a), 0, 0, 0));
             ps.popPose();
         } } else for (int i = 0; i < s.spec.axles.length * 2; i++) {
             boolean left = i % 2 == 0;
@@ -191,9 +191,10 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             ps.pushPose();
             ps.translate((left ? -1 : 1) * (float) s.spec.tx, (float) s.spec.R + v[WHEEL + i], (float) s.spec.axles[i / 2]);
             if (i < 2 * s.spec.steered) ps.mulPose(new Quaternionf().rotateY(i < 2 ? v[STEER] : v[STEER] * 0.6f));
-            out.submitCustomGeometry(ps, solid, (po, buf) -> wheel.emitAt(po, buf, light, left, Mth.cos(a), Mth.sin(a), 0, 0, 0));
+            if (!WheelClient.draw(wheel, i, ps, out, solid, light, left, Mth.cos(a), Mth.sin(a))) out.submitCustomGeometry(ps, solid, (po, buf) -> wheel.emitAt(po, buf, light, left, Mth.cos(a), Mth.sin(a), 0, 0, 0));
             ps.popPose();
         }
+        WheelClient.jack(ps, out, light);
         if (cap != null && v[AMMO] > 0) {
             ps.pushPose();
             about(ps, mesh.get("mount").pivot, 0, 1, 0, v[AZ]);

@@ -162,6 +162,7 @@ alarm_lamp lamp 1 6 metal 9 - 4.5,0,4.5,11.5,8.8,11.5
 siren siren 2 6 metal 0 - 3.6,0,2,12.4,15,14
 at_mine mine 0.5 1 metal 0 - 3,0,3,13,3,13
 ap_mine mine 0.5 1 metal 0 - 5.5,0,5.5,10.5,2,10.5
+spikes facingspikes 0.8 3 metal 0 - 0,0,4,16,2,12
 poster poster 0.6 2 wood 0 - 0,0,15,16,16,16
 gate gate 12 1100 metal 0 - 0,0,6,16,16,10
 standard standard 20 3.6e+06 stone 0 - 2,0,2,14,4,14;5,4,5,11,8,11;7,8,7,9,16,9

@@ -16,6 +16,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfo;
 public abstract class CoatMixin {
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;F)V", at = @At("HEAD"))
     private void monolith$coat(Entity e, EntityRenderState s, float pt, CallbackInfo ci) {
-        if (Livery.takes(e) || e instanceof WreckEntity) { ((Liveries.Has) s).monolith$coat(Liveries.of(e)); ((com.monolith.f35b.client.mesh.GlassClient.Has) s).monolith$glass(com.monolith.f35b.client.mesh.GlassClient.of(e)); }
+        if (Livery.takes(e) || e instanceof WreckEntity) { ((Liveries.Has) s).monolith$coat(Liveries.of(e)); ((com.monolith.f35b.client.mesh.GlassClient.Has) s).monolith$glass(com.monolith.f35b.client.mesh.GlassClient.of(e)); ((com.monolith.f35b.client.mesh.WheelClient.Has) s).monolith$wheels(com.monolith.f35b.client.mesh.WheelClient.of(e)); }
     }
 }

@@ -79,6 +79,7 @@ public final class Solid implements TankModel.Ground {
         boolean client = l.isClientSide(), mine = h.here();
         r.shape = h.hullShape();
         idle++; ropeAge++; lashAge++; hungAge++;
+        Wheels.tick(h, client);
         if (!client) { fuel.tick(); Glass.tick(h); if ((e.tickCount & 1) == 0 && !lashed() && r.vel.lenSq() > 0.1) com.monolith.f35b.block.Army.press((ServerLevel) l, h); }
         if (calm > 0) calm--;
         if (bumped > 0) bumped--;
@@ -172,6 +173,7 @@ public final class Solid implements TankModel.Ground {
             boolean behind = far > 3 && l.clip(new ClipContext(at.add(0, 0.5, 0), to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e)).getType() != HitResult.Type.MISS;
             if (f != null) shove(h, f[0].mul(behind ? 0.3 : 1), f[1]);
             Glass.shock(l, h, at, radius, behind);
+            Wheels.shock(l, h, at, radius, behind);
         }
     }
 
@@ -217,7 +219,10 @@ public final class Solid implements TankModel.Ground {
     public double deck(double x, double z) { return deck == null ? Double.NaN : deck.y(x, z); }
     public Deck deck() { return deck; }
     /** Stands on a ship or is just above it: no rest for it, the ship moves. */
-    public boolean riding() { return rode != null && e.tickCount - rodeTick < 8; }
+    public boolean riding() { return rode != null && e.tickCount - rodeTick < 8 || e.tickCount - stirred < 40; }
+    private int stirred = -99;
+    /** Something about it has changed: a parked machine has to find its place again. */
+    public void stir() { stirred = e.tickCount; }
     public String moored() { return moored == null ? "" : moored.toString(); }
     public void moored(String s) { try { moored = s.isEmpty() ? null : java.util.UUID.fromString(s); } catch (IllegalArgumentException x) { moored = null; } }
     /** Left on a ship that has not been loaded yet: it hangs where it is until the ship is there. */

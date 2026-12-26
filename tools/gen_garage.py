@@ -1,0 +1,123 @@
+"""The garage: icons, the sheet for lugs, studs and the jack, sounds, recipes, words.
+python3 gen_garage.py [icons|sounds|data]"""
+import sys,os,json,numpy as np
+from PIL import Image
+HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,HERE)
+RES=os.path.join(HERE,"..","src","main","resources"); A=RES+"/assets/monolith_f35b/"; D=RES+"/data/monolith_f35b/"; N="monolith_f35b:"
+# ================================================================== a small stage: triangles with a depth, thirty-two pixels in the end
+class Stage:
+    def __init__(s,turn=-38,tilt=22,size=32,over=6):
+        a,b=np.radians(turn),np.radians(tilt); s.M=np.array([[1,0,0],[0,np.cos(b),-np.sin(b)],[0,np.sin(b),np.cos(b)]])@np.array([[np.cos(a),0,np.sin(a)],[0,1,0],[-np.sin(a),0,np.cos(a)]]); s.q=[]; s.size=size; s.over=over
+    def quad(s,P,col): s.q.append((np.asarray(P,float)@s.M.T,np.asarray(col,float)))
+    def box(s,o,x,y,z,col,faces=None):
+        o,x,y,z=[np.asarray(v,float) for v in(o,x,y,z)]; a=[x,y,z]
+        for i in range(3):
+            for g in(-1,1): n=a[i]*g; u=a[(i+1)%3]; v=a[(i+2)%3]; s.quad([o+n-u-v,o+n+u-v,o+n+u+v,o+n-u+v],col if faces is None or (i,g) not in faces else faces[(i,g)])
+    def tube(s,a,b,r,col,n=10,r2=None,cap=None):
+        a,b=np.asarray(a,float),np.asarray(b,float); d=(b-a)/np.linalg.norm(b-a); u=np.cross(d,[0,1,0] if abs(d[1])<.9 else [1,0,0]); u/=np.linalg.norm(u); v=np.cross(d,u); r2=r if r2 is None else r2; p=[(np.cos(t)*u+np.sin(t)*v) for t in np.arange(n+1)*2*np.pi/n]
+        for i in range(n): s.quad([a+p[i]*r,a+p[i+1]*r,b+p[i+1]*r2,b+p[i]*r2],col); s.quad([a+p[i]*r,a+p[i+1]*r,a,a],cap or col); s.quad([b+p[i]*r2,b+p[i+1]*r2,b,b],cap or col)
+    def draw(s,fill=.94,edge=True):
+        P=np.concatenate([q[0] for q in s.q]); lo,hi=P[:,:2].min(0),P[:,:2].max(0); S=s.size*s.over; k=S*fill/(hi-lo).max(); mid=(lo+hi)/2; Z=np.full((S,S),-1e9); C=np.zeros((S,S,3)); H=np.zeros((S,S),bool); L=np.array([.35,.80,.48]); L/=np.linalg.norm(L)
+        for P,col in s.q:
+            n=np.cross(P[2]-P[0],P[3]-P[1]); l=np.linalg.norm(n)
+            if l<1e-12: continue
+            n/=l; n=n if n[2]>0 else -n; sh=.50+.62*max(0,n@L); c=np.clip(col*sh,0,255); X=(P[:,:2]-mid)*k; X=np.stack([S/2+X[:,0],S/2-X[:,1]],1)
+            for t in((0,1,2),(0,2,3)):
+                a,b,d=X[t[0]],X[t[1]],X[t[2]]; w=(b[0]-a[0])*(d[1]-a[1])-(b[1]-a[1])*(d[0]-a[0])
+                if abs(w)<1e-9: continue
+                x0,y0=np.floor(np.minimum(np.minimum(a,b),d)).astype(int).clip(0,S-1); x1,y1=np.ceil(np.maximum(np.maximum(a,b),d)).astype(int).clip(0,S-1); yy,xx=np.mgrid[y0:y1+1,x0:x1+1]; xx=xx+.5; yy=yy+.5
+                u=((xx-a[0])*(d[1]-a[1])-(yy-a[1])*(d[0]-a[0]))/w; v=((b[0]-a[0])*(yy-a[1])-(b[1]-a[1])*(xx-a[0]))/w; m=(u>=-1e-6)&(v>=-1e-6)&(u+v<=1+1e-6); z=P[t[0],2]+u*(P[t[1],2]-P[t[0],2])+v*(P[t[2],2]-P[t[0],2]); q=m&(z>Z[y0:y1+1,x0:x1+1]); Z[y0:y1+1,x0:x1+1][q]=z[q]; C[y0:y1+1,x0:x1+1][q]=c; H[y0:y1+1,x0:x1+1][q]=True
+        o=s.over; h=H.reshape(s.size,o,s.size,o).mean((1,3)); c=(C*H[...,None]).reshape(s.size,o,s.size,o,3).sum((1,3))/np.maximum(H.reshape(s.size,o,s.size,o).sum((1,3)),1)[...,None]; im=np.zeros((s.size,s.size,4),np.uint8); on=h>.42
+        im[...,:3]=np.where(on[...,None],np.round(c/6)*6,0).clip(0,255); im[...,3]=on*255
+        if edge:                                                    # the rim of the shape a little darker, as on the other icons
+            p=np.pad(on,1); e=on&~(p[:-2,1:-1]&p[2:,1:-1]&p[1:-1,:-2]&p[1:-1,2:]); im[e,:3]=(im[e,:3]*.72).astype(np.uint8)
+        return Image.fromarray(im)
+def wheel_icon(key,kind):
+    """a wheel of the mod itself with what tells this tyre from others"""
+    import gen_tyres as G
+    P,U=G.wheel(key); col=G.colours(key,U); s=Stage(-52,14); R=np.hypot(P[...,1],P[...,2]).max(); P=P/R; W=np.abs(P[...,0]).max()
+    for p,c in zip(P,col): s.quad(p,c*1.12)
+    rd=lambda a,r:np.array([0,np.cos(a)*r,np.sin(a)*r])
+    def ring(r0,r1,on,of,c):
+        for i in range(24):
+            if i%of<on:
+                a,b=i*np.pi/12,(i+1)*np.pi/12; x=np.array([W*1.05,0,0]); s.quad([rd(a,r0)+x,rd(a,r1)+x,rd(b,r1)+x,rd(b,r0)+x],c)
+    if kind=="road": ring(.80,.87,1,1,(236,236,232))
+    if kind=="winter":
+        ring(.77,.88,2,3,(150,214,255))
+        for i in range(16):
+            for g in(-.6,0,.6): a=(i+g*.4)*np.pi/8; s.box(rd(a,1.01)+[g*W,0,0],(.03,0,0),rd(a,.03),rd(a+np.pi/2,.03),(225,230,236))
+    if kind=="army": ring(.74,.88,4,6,(196,190,84))
+    if kind=="mud":
+        for i in range(12):
+            for g in(-1,1): a=(i+(.5 if g>0 else 0))*np.pi/6; s.box(rd(a,1.0)+[g*W*.56,0,0],np.array([W*.5,0,0])+rd(a+np.pi/2,.06*g),rd(a,.07),rd(a+np.pi/2,.075),(44,42,40)); s.box(rd(a,.92)+[g*W*1.02,0,0],(W*.08,0,0),rd(a,.1),rd(a+np.pi/2,.06),(44,42,40))
+    return s.draw(.98)
+STEEL,DARK,BLACK,RED,YEL=(176,184,190),(84,88,94),(38,38,40),(190,44,36),(232,164,34)
+def wrench():
+    s=Stage(-20,25); 
+    for a in(np.pi/4,-np.pi/4): d=np.array([np.cos(a),np.sin(a),0]); s.tube(-d,d,.075,STEEL,8); [s.tube(d*g*.86,d*g*1.12,.15,(140,148,156),8,cap=BLACK) for g in(-1,1)]
+    s.tube((0,0,-.12),(0,0,.12),.15,(196,60,44),8); return s.draw(.98)
+def gun():
+    s=Stage(28,12); s.box((0,.42,0),(.52,.20,.17),(0,.20,0),(0,0,.17),YEL) if False else None
+    s.box((0,.40,0),(.50,0,0),(0,.21,0),(0,0,.17),YEL,{(2,1):YEL}); s.box((.10,.40,0),(.16,0,0),(0,.23,0),(0,0,.185),BLACK); s.tube((-.50,.40,0),(-.86,.40,0),.15,DARK,10,.11); s.tube((-.86,.40,0),(-1.14,.40,0),.10,STEEL,8,cap=BLACK)
+    s.box((.20,-.10,0),(.13,.04,0),(.05,-.34,0),(0,0,.12),BLACK); s.box((.27,-.56,0),(.30,0,0),(0,.15,0),(0,0,.17),YEL,{(1,-1):BLACK}); s.box((.27,-.72,0),(.30,0,0),(0,.05,0),(0,0,.17),BLACK); s.box((.01,.10,0),(.03,0,0),(0,.08,0),(0,0,.05),RED); return s.draw(.98)
+def kit():
+    s=Stage(-34,30); s.box((0,0,0),(.62,0,0),(0,.30,0),(0,0,.36),RED); s.box((0,.32,0),(.63,0,0),(0,.05,0),(0,0,.37),(224,70,56)); s.box((0,.52,0),(.26,0,0),(0,.04,0),(0,0,.05),BLACK); [s.box((g*.26,.42,0),(.04,0,0),(0,.11,0),(0,0,.05),BLACK) for g in(-1,1)]
+    for a in(.0,): s.box((0,0,.37),(.30,.0,0),(0,.055,0),(0,0,.012),(238,238,234)); [s.box((g*.30,0,.372),(.09,0,0),(0,.12,0),(0,0,.012),(238,238,234)) for g in(-1,1)]; [s.box((g*.36,0,.376),(.05,0,0),(0,.05,0),(0,0,.012),RED) for g in(-1,1)]
+    [s.box((g*.42,.28,.37),(.05,0,0),(0,.05,0),(0,0,.02),STEEL) for g in(-1,1)]; return s.draw(.97)
+def pump():
+    s=Stage(-30,20); s.tube((-.25,-.62,0),(-.25,.22,0),.16,(46,104,190),10); s.tube((-.25,.22,0),(-.25,.62,0),.045,STEEL,6); s.tube((-.55,.66,0),(.05,.66,0),.07,BLACK,8); s.box((-.25,-.66,0),(.34,0,0),(0,.05,0),(0,0,.16),DARK)
+    p=[(-.10,-.52,.05),(.25,-.60,.10),(.55,-.42,.12),(.62,-.05,.08),(.42,.20,.05)]; [s.tube(a,b,.05,BLACK,6) for a,b in zip(p,p[1:])]; s.tube(p[-1],(.30,.36,.03),.07,STEEL,6)
+    for i,c in enumerate(((150,92,48),(166,104,56),(140,84,42))): s.box((.30+.17*i,-.66,.42-.05*i),(.055,0,0),(0,.05,0),(0,0,.26),c)
+    return s.draw(.98)
+def pane():
+    s=Stage(-26,10); a=[(-.98,-.42,0),(.98,-.42,0),(.74,.44,-.28),(-.74,.44,-.28)]; s.quad(a,(150,196,214)); f=lambda i,j,t,c:s.tube(a[i],a[j],t,c,6)
+    [f(i,(i+1)%4,.055,(34,36,40)) for i in range(4)]; L=lambda u,v:np.array(a[0])*(1-u)*(1-v)+np.array(a[1])*u*(1-v)+np.array(a[2])*u*v+np.array(a[3])*(1-u)*v+[0,0,.03]
+    for u in(.22,.40): s.quad([L(u,.14),L(u+.08,.14),L(u+.22,.86),L(u+.14,.86)],(232,246,252))
+    return s.draw(.98)
+def rubber():
+    s=Stage(-34,34)
+    for i,(x,z,c) in enumerate(((0,0,46),(.05,.06,56),(-.05,-.04,50))): s.box((x,i*.24,z),(.62,0,0),(0,.105,0),(0,0,.42),(c,c,c+3)); [s.box((x+g*.31,i*.24+.112,z),(.03,0,0),(0,.01,0),(0,0,.42),(c+26,c+26,c+28)) for g in(-1,0,1)]
+    return s.draw(.96)
+def icons():
+    for n,im in dict(tyre_road=wheel_icon("vega","road"),tyre_mud=wheel_icon("kovsh","mud"),tyre_winter=wheel_icon("taxi","winter"),tyre_army=wheel_icon("bars","army"),wheel_wrench=wrench(),impact_wrench=gun(),tyre_kit=pump(),repair_kit=kit(),car_glass=pane(),rubber=rubber()).items():
+        im.save(A+"textures/item/%s.png"%n); put(A+"models/item/%s.json"%n,{"parent":"minecraft:item/generated","textures":{"layer0":N+"item/"+n}}); put(A+"items/%s.json"%n,{"model":{"type":"minecraft:model","model":N+"item/"+n}})
+    r=np.random.default_rng(5); C=[(40,38,38),(186,192,198),(150,214,255),(186,180,78),(232,232,228),(186,40,34),(122,92,70),(70,72,76)]; a=np.zeros((16,64,4),np.uint8)
+    for i in range(16): a[i//8*8:i//8*8+8,i%8*8:i%8*8+8]=[*C[i%8],255]
+    a[...,:3]=np.clip(a[...,:3]*(1+r.normal(0,.06,(16,64,1))),0,255); Image.fromarray(a).save(A+"textures/entity/garage.png")
+# ================================================================== what one hears
+def sounds():
+    import soundlib as S; from soundlib import T,f,sweep,SR; r=np.random.default_rng(77); w=lambda t:r.normal(size=len(t))
+    def ping(t,fs,k,at=0.): u=np.maximum(0,t-at); return sum(a*np.sin(2*np.pi*q*u)*np.exp(-u*k*(1+i*.3)) for i,(q,a) in enumerate(fs))*(t>=at)
+    t=T(1.2); S.save("tyre_burst",1.5*f(w(t),None,700)*np.exp(-t*34)+.9*w(t)*np.exp(-t*110)+.6*sweep(t,190,60,22)*np.exp(-t*16)+.42*f(w(t),2600,9000)*np.exp(-t*3.6)*(1-np.exp(-t*40)))
+    t=T(.75); S.save("tyre_hiss",f(w(t),3200,10000)*np.minimum(1,t*18)*(.75+.25*np.sin(2*np.pi*17*t)),.6)
+    t=T(.17); S.save("tyre_flap",1.2*sweep(t,150,58,26)*np.exp(-t*24)+.55*f(w(t),350,1500)*np.exp(-t*46),.85)
+    t=T(.55); e=np.minimum(1,t*30)*np.minimum(1,(.55-t)*12); g=np.abs(f(w(t),None,55)); g/=g.max(); S.save("rim_grind",e*(.55*f(w(t),1800,6500)+.35*(.4+g)*sum(np.sin(2*np.pi*q*t+3*g) for q in(1730,2410,3170,4390))),.7)
+    t=T(.62); S.save("wheel_ratchet",sum(ping(t,[(2100+40*i,.6),(3350,.4),(5200,.25)],95,.05+i*.062)+.4*f(w(t),2500,8000)*np.exp(-np.maximum(0,t-.05-i*.062)*260)*(t>=.05+i*.062) for i in range(8))+.10*f(w(t),300,900)*np.exp(-t*3),.6)
+    t=T(.64); x=sum(ping(t,[(760,.8),(1490,.7),(2630,.5),(4100,.25)],70,.03+i*.0415) for i in range(14)); m=np.sign(np.sin(2*np.pi*np.cumsum(230+190*np.minimum(1,t*5))/SR))*.22; S.save("impact_wrench",x+f(m,150,1800)+.12*w(t)*np.exp(-((t*24)%1)*6),.8)
+    t=T(.66); S.save("tyre_pump",f(w(t),700,3800)*(np.exp(-((t-.17)/.085)**2)+.5*np.exp(-((t-.46)/.07)**2))+ping(t,[(420,.5),(980,.3)],60,.30)*.5,.6)
+    p=A+"sounds.json"; j=json.load(open(p))
+    for n in("tyre_burst","tyre_hiss","tyre_flap","rim_grind","wheel_ratchet","impact_wrench","tyre_pump"): j[n]={"subtitle":"subtitles.monolith_f35b."+n,"sounds":[N+n]}
+    open(p,"w").write(json.dumps(j,indent=2,ensure_ascii=False))
+# ================================================================== recipes and words
+def put(p,o): os.makedirs(os.path.dirname(p),exist_ok=True); open(p,"w").write(json.dumps(o,ensure_ascii=False,separators=(",",":"))+"\n")
+def craft(n,out,pat,/,**k): put(D+"recipe/%s.json"%n,{"type":"minecraft:crafting_shaped","category":"equipment","pattern":pat,"key":{a:(v if ":" in v else N+v) for a,v in k.items()},"result":{"id":N+n,"count":out}})
+def mix(n,out,*what,name=None): put(D+"recipe/%s.json"%(name or n),{"type":"minecraft:crafting_shapeless","category":"equipment","ingredients":[v if ":" in v else N+v for v in what],"result":{"id":N+n,"count":out}})
+WORDS={"item.monolith_f35b.tyre_road":("Дорожная шина","Road tyre"),"item.monolith_f35b.tyre_mud":("Грязевая шина","Mud tyre"),"item.monolith_f35b.tyre_winter":("Зимняя шина с шипами","Studded winter tyre"),"item.monolith_f35b.tyre_army":("Армейская шина","Army tyre"),
+"item.monolith_f35b.wheel_wrench":("Баллонный ключ","Wheel wrench"),"item.monolith_f35b.impact_wrench":("Гайковёрт","Impact wrench"),"item.monolith_f35b.tyre_kit":("Жгуты и насос","Tyre plugs and pump"),"item.monolith_f35b.repair_kit":("Ремкомплект техники","Vehicle repair kit"),"item.monolith_f35b.car_glass":("Автостекло","Car glass"),"item.monolith_f35b.rubber":("Резина","Rubber"),
+"info.monolith_f35b.tyre_road":("Лучше всех держит асфальт и бетон, вязнет в грязи","Holds asphalt and concrete best, sinks into mud"),"info.monolith_f35b.tyre_mud":("Лезет через грязь, песок и снег, на асфальте чуть скользит","Goes through mud, sand and snow, slips a little on asphalt"),"info.monolith_f35b.tyre_winter":("Шипы держат на льду и снегу","The studs hold on ice and snow"),"info.monolith_f35b.tyre_army":("Со вставкой: терпит очередь и едет спущенной","With an insert: takes a burst and runs flat"),"info.monolith_f35b.tyre_use":("Держи ПКМ у колеса. С ключом быстрее, с гайковёртом совсем быстро","Hold right-click at a wheel. Faster with a wrench, faster still with an impact wrench"),
+"info.monolith_f35b.wheel_wrench":("Держи ПКМ у колеса, чтобы снять его. В инвентаре ускоряет замену","Hold right-click at a wheel to take it off. In the inventory it speeds up a change"),"info.monolith_f35b.impact_wrench":("Снимает и ставит колёса за пару секунд","Wheels off and on in two seconds"),"info.monolith_f35b.tyre_kit":("Заделывает проколы и накачивает. Порванную резину не спасёт","Plugs holes and pumps up. No help for torn rubber"),"info.monolith_f35b.repair_kit":("Держи ПКМ на технике: чинит корпус, даже танк и вертолёт","Hold right-click on a machine: mends the hull, tanks and helicopters too"),"info.monolith_f35b.car_glass":("Держи ПКМ у выбитого окна, чтобы вставить новое","Hold right-click at a broken window to put in a new one"),"info.monolith_f35b.rubber":("Для шин и жгутов","For tyres and plugs"),
+**{"hud.monolith_f35b.garage_"+k:v for k,v in dict(moving=("Сначала останови машину","The machine has to stand still"),whole=("Корпус целый, чинить нечего","The hull is whole"),glass_whole=("Разбитого стекла рядом нет","No broken glass here"),same=("Такая шина уже стоит, и она целая","This tyre is fitted already, and it is whole"),bare=("Колеса на ступице нет","There is no wheel on this hub"),foreign=("Чужая машина на защищённой земле: колёса не снять","Not your machine, and this land is protected"),torn=("Резина порвана, жгуты не помогут: нужна новая шина","The rubber is torn: it takes a new tyre"),full=("Колесо целое и накачано","This wheel is fine"),
+fitted=("Колесо поставлено","The wheel is on"),stripped=("Колесо снято, шина у тебя","The wheel is off, you have the tyre"),scrap=("Колесо снято, но резина порвана","The wheel is off, but its rubber is torn"),patched=("Прокол заделан, колесо накачано","The hole is plugged, the tyre is full"),glazed=("Стекло вставлено","The glass is in"),
+do_fit=("Держи %s: поставить колесо, %s с","Hold %s: fit the wheel, %s s"),do_strip=("Держи %s: снять колесо, %s с","Hold %s: take the wheel off, %s s"),do_patch=("Держи %s: заделать прокол и накачать","Hold %s: plug and pump up"),do_mend=("Держи %s: чинить корпус, сейчас %s%%","Hold %s: mend the hull, now %s%%"),do_glaze=("Держи %s: вставить стекло","Hold %s: put in the glass"),
+wheel=("%s: воздух %s%%, резина %s%%","%s: air %s%%, rubber %s%%"),flat=("%s спущена, резина %3$s%%","%s is flat, rubber %3$s%%"),rim=("Голый диск, нужна новая шина","Bare rim, it takes a new tyre"),none=("Ступица без колеса","No wheel on the hub"),plan=("Плохо: %s","Bad: %s"),plan_ok=("Колёса","Wheels"),tyre_1=("Дорожная шина","Road tyre"),tyre_2=("Грязевая шина","Mud tyre"),tyre_3=("Зимняя шина","Winter tyre"),tyre_4=("Армейская шина","Army tyre")).items()},
+**{"subtitles.monolith_f35b."+k:v for k,v in dict(tyre_burst=("Колесо лопнуло","A tyre bursts"),tyre_hiss=("Шипит воздух","Air hisses"),tyre_flap=("Хлопает спущенное колесо","A flat tyre flaps"),rim_grind=("Диск скребёт по дороге","A rim grinds"),wheel_ratchet=("Трещит ключ","A wrench clicks"),impact_wrench=("Гайковёрт","Impact wrench"),tyre_pump=("Насос","A pump")).items()}}
+def data():
+    I="minecraft:iron_ingot"; n="minecraft:iron_nugget"
+    mix("rubber",4,"minecraft:slime_ball","minecraft:coal","minecraft:dried_kelp"); mix("rubber",3,"minecraft:leather","minecraft:coal","minecraft:dried_kelp",name="rubber_from_leather")
+    craft("tyre_road",2,["rrr","rir","rrr"],r="rubber",i=I); mix("tyre_mud",1,"tyre_road","rubber","rubber"); mix("tyre_winter",1,"tyre_road",n,n,n,n); mix("tyre_army",1,"tyre_road","rubber",I,"minecraft:leather")
+    craft("wheel_wrench",1,["i i"," i ","i i"],i=n); craft("impact_wrench",1,["ipi"," rb"," s "],i=I,p="minecraft:piston",r="minecraft:redstone",b="part_board",s="minecraft:stick"); craft("tyre_kit",1,["s i","rir","rni"],s="minecraft:string",i=I,r="rubber",n="minecraft:hopper")
+    craft("repair_kit",1,["nwn","ici","iri"],n=n,w="wheel_wrench",i=I,c="minecraft:copper_ingot",r="minecraft:redstone"); craft("car_glass",3,["ppp","prp"],p="minecraft:glass_pane",r="rubber")
+    for i,l in enumerate(("ru_ru","en_us")): p=A+"lang/%s.json"%l; j=json.load(open(p)); j.update({k:v[i] for k,v in WORDS.items()}); open(p,"w").write(json.dumps(j,indent=2,ensure_ascii=False)+"\n")
+if __name__=="__main__":
+    for q in sys.argv[1:] or("icons","sounds","data"): globals()[q]()

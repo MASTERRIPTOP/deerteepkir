@@ -43,7 +43,7 @@ public final class Glass {
     private static final double SHEET = 8.5, SHEET_LEFT = 0.42;
 
     /** A line that has just been asked about, until the blow that follows it. Server thread only. */
-    private static final class Shot { Heavy h; Panes w; Panes.Hit g, /* where it leaves again when nobody is in the way */ out; LivingEntity man; Entity by; long tick; double k = -1; boolean sheet, inside; }
+    private static final class Shot { Heavy h; Panes w; Panes.Hit g, /* where it leaves again when nobody is in the way */ out; LivingEntity man; Entity by; long tick; double k = -1; boolean sheet, inside; /* a tyre instead of a window */ int wheel = -1; Vec3 at; }
     private static Shot last;
 
     private static byte[] bytes(ByteBuffer b) { byte[] a = new byte[b.remaining()]; b.get(a); return a; }
@@ -53,7 +53,7 @@ public final class Glass {
     private static void settle() {
         Shot s = last;
         last = null;
-        if (s != null && s.k < 0 && s.g != null && !s.h.self().isRemoved() && (Panels.armed(s.by) || s.by.getType().is(EntityTypeTags.ARROWS))) share(s, 7);
+        if (s != null && s.k < 0 && (s.g != null || s.wheel >= 0) && !s.h.self().isRemoved() && (Panels.armed(s.by) || s.by.getType().is(EntityTypeTags.ARROWS))) share(s, 7);
     }
 
     /** 0 whole .. 100 out. */
@@ -98,6 +98,8 @@ public final class Glass {
         if (len < 1e-3) return r;
         double far = r == null ? 1 : r.getLocation().distanceTo(from) / len;
         Way w = first(l, from, to, e -> e != by && e != own && which.test(e), far, hit);
+        Wheels.Strike t = Wheels.first(l, from, to, e -> e != by && e != own && which.test(e), w == null ? far : Math.min(far, w.g.t()), hit);
+        if (t != null) { Shot s = new Shot(); s.h = t.f().h; s.by = by; s.tick = l.getGameTime(); s.wheel = t.i(); s.at = from.lerp(to, t.t()); last = s; return new EntityHitResult(s.h.self(), s.at); }
         if (w != null) return through(l, w.f, by, from, to, which, w.g, w.g.t());
         Heavy h = hit instanceof Heavy k ? k : hit != null && hit.getVehicle() instanceof Heavy k && !open(hit) ? k : null;
         if (h == null || h.self() == by || h.self() == own) return r;
@@ -176,6 +178,8 @@ public final class Glass {
     /** For a round of ours that has met a window: the same as for everybody else's bullet, but it knows its own strength. Whoever sits behind the window gets the rest. @return true when a window took it */
     public static boolean round(ServerLevel l, Heavy h, Entity by, Entity gunner, Vec3 at, Vec3 fly, DamageSource src, float strength, float amount) {
         Vec3 d = fly.normalize(), from = at.subtract(d.scale(1.2)), to = at.add(d.scale(7));
+        Wheels.Strike t = Wheels.first(l, from, to, e -> e == h.self(), 1.55 / 8.2, null);
+        if (t != null) { Wheels.hit(l, h, t.i(), strength, from.lerp(to, t.t())); return true; }
         Matter.Form f = Matter.form(h);
         Panes w = f == null || f.now == null ? null : Panes.ALL.get(f.id);
         if (w == null) return false;
@@ -200,6 +204,7 @@ public final class Glass {
     private static double share(Shot s, float amount) {
         if (s.k < 0) {
             ServerLevel l = (ServerLevel) s.h.self().level();
+            if (s.wheel >= 0) { s.k = 0; Wheels.hit(l, s.h, s.wheel, Math.min(60, amount), s.at); return 0; }
             s.k = blow(l, s, amount);
             if (s.k > 0 && s.out != null) { Shot o = new Shot(); o.h = s.h; o.w = s.w; o.g = s.out; o.by = s.by; o.tick = s.tick; o.inside = true; blow(l, o, amount * s.k); }      // in at one window and out at another
         }
@@ -214,7 +219,8 @@ public final class Glass {
     /** The machine itself: true when a window took the blow. */
     public static boolean took(Heavy h, DamageSource src, float amount) {
         Shot s = mine(h.self(), src);
-        if (s == null || s.man != null || s.h != h || s.g == null) return false;
+        if (s == null) return Wheels.slashed(h, src, amount);
+        if (s.man != null || s.h != h || s.g == null && s.wheel < 0) return false;
         share(s, amount);
         return true;
     }
@@ -296,6 +302,25 @@ public final class Glass {
     }
 
     // ================================================================== as good as new
+    /** The window with a scratch on this line, or the nearest one to where the line meets the hull; -1: none. @param at in the frame of the mesh, may be null */
+    public static int broken(Heavy h, Vec3 from, Vec3 to, V3 at) {
+        Matter.Form f = Matter.form(h); Panes w = of(h); byte[] s = h.self().getAttached(TYPE);
+        if (f == null || f.now == null || w == null || s == null) return -1;
+        V3 a = f.body().in(Matter.v(from)), b = f.body().in(Matter.v(to)); Panes.Hit g = w.ray(a, b, 0);
+        if (g != null && wear(s, g.pane()) > 0) return g.pane();
+        V3 c = g != null ? g.at() : at; int r = -1; double best = 1.6;
+        if (c != null) for (int i = 0; i < w.panes.length; i++) if (wear(s, i) > 0) { double d = w.panes[i].mid.sub(c).len(); if (d < best) { best = d; r = i; } }
+        return r;
+    }
+    /** A new pane in this one frame. */
+    public static void glaze(Heavy h, int pane) {
+        Entity e = h.self(); Panes w = of(h); byte[] s = e.getAttached(TYPE);
+        if (w == null || s == null || pane < 0 || pane >= w.panes.length) return;
+        int n = w.panes.length, keep = n; byte[] now = s.clone(); now[pane] = 0;
+        for (int o = n; o + 8 <= s.length; o += 8) if ((s[o + 6] & 255) != pane) { System.arraycopy(s, o, now, keep, 8); keep += 8; }
+        boolean any = false; for (int i = 0; i < n; i++) any |= now[i] > 0;
+        if (any) e.setAttached(TYPE, java.util.Arrays.copyOf(now, keep)); else e.removeAttached(TYPE);
+    }
     /** Once a second or so: a machine without a scratch has whole windows. */
     static void tick(Heavy h) {
         Entity e = h.self();

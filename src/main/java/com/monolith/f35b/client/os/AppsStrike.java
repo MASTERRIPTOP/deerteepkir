@@ -33,12 +33,14 @@ public final class AppsStrike {
         public Strike() { wide = 350; high = 226; Os.send("guns", "near", beside); }
         @Override public void tick() { if (++tick % 10 == 0) Os.send("guns", "near", beside); }
         private static String name(CompoundTag c) { return Os.vehicle(c.getStringOr("type", "")); }
+        /** What tells it from the others when there is no room for the whole name. */
+        private static String brief(Ui u, String s, int w) { if (u.font.width(s) <= w) return s; int a = s.indexOf('«'), b = s.indexOf('»'); return a >= 0 && b > a ? s.substring(a + 1, b) : s.substring(s.lastIndexOf(' ') + 1); }
         static int radius(String type) { return type.equals("topol") ? 40 : type.equals("iskander") ? 30 : type.startsWith("mortar") ? 12 : 16; }
 
         @Override
         public void frame(Ui u) {
             List<CompoundTag> l = Os.guns; var p = Minecraft.getInstance().player;
-            if (l.isEmpty()) { u.icon("strike", u.x + u.w / 2 - 24, u.y + u.h / 2 - 58, 48); u.wrap(L("Возьми КПК в руку и нажми им на «Тополь» с «Орешником», «Искандер», «Смерч», HIMARS или миномёт: установка привяжется. Потом ткни здесь по карте и жми «Пуск», хоть с другого конца карты.", "Take the computer in your hand and use it on a Topol, Iskander, Smerch, HIMARS or a mortar: it is tied to you then. After that touch the map here and press Fire, from anywhere."), u.x + 20, u.y + u.h / 2 - 2, u.w - 40, DIM); return; }
+            if (l.isEmpty()) { u.icon("strike", u.x + u.w / 2 - 24, u.y + u.h / 2 - 58, 48); u.wrap(L("Возьми КПК в руку и нажми им на «Тополь» с «Орешником», «Искандер», «Смерч», «Град», HIMARS, САУ или миномёт: установка привяжется. Присядь, и привяжется вся батарея вокруг. Потом ткни здесь по карте и жми «Пуск», хоть с другого конца карты.", "Take the computer in your hand and use it on a Topol, Iskander, Smerch, Grad, HIMARS, a howitzer or a mortar: it is tied to you then. Sneak, and the whole battery around it is. After that touch the map here and press Fire, from anywhere."), u.x + 20, u.y + u.h / 2 - 2, u.w - 40, DIM); return; }
             CompoundTag c = null; for (CompoundTag q : l) if (q.getStringOr("id", "").equals(chosen)) c = q; if (c == null) { c = l.get(0); chosen = c.getStringOr("id", ""); }
             int side = Math.min(96, u.w * 3 / 10), X = u.x + side, foot = 50, mw = u.w - side, mh = u.h - foot; u.box(u.x, u.y, side, u.h, 0xFF101617);
             PICKED.removeIf(id -> l.stream().noneMatch(q -> q.getStringOr("id", "").equals(id))); boolean some = l.size() > 1; int hd = some ? 19 : 0;
@@ -51,7 +53,7 @@ public final class AppsStrike {
                 String own = q.getStringOr("id", ""); boolean tick = PICKED.contains(own);
                 if (some && u.tapped(u.x + side - 19, y, 17, 29)) { free = false; if (tick) PICKED.remove(own); else if (PICKED.size() < MOST) PICKED.add(own); else Os.note(L("Больше " + MOST + " за раз нельзя", "No more than " + MOST + " at once")); }
                 boolean on = q == c; int st = q.getIntOr("st", 0); if (on) { u.box(u.x, y, side, 29, 0xFF2C2222); u.box(u.x, y, 2, 29, RED); } else if (u.in(u.x, y, side, 29)) u.box(u.x, y, side, 29, 0xFF182022);
-                u.item(Os.icon(q.getStringOr("type", "")), u.x + 4, y + 6); u.text(name(q), u.x + 23, y + 5, INK, side - (some ? 42 : 26)); float rel = q.getFloatOr("rel", 0);
+                u.item(Os.icon(q.getStringOr("type", "")), u.x + 4, y + 6); u.text(brief(u, name(q), side - (some ? 42 : 26)), u.x + 23, y + 5, INK, side - (some ? 42 : 26)); float rel = q.getFloatOr("rel", 0);
                 String s = q.getBooleanOr("call", false) ? L("вызываю…", "calling…") : !q.getBooleanOr("up", false) ? L("спит", "asleep") : q.getBooleanOr("jam", false) ? L("помехи", "jammed") : q.getBooleanOr("driver", false) ? L("водитель", "driver") : st == Remote.READY ? Math.round(q.getFloatOr("pr", 0) * 100) + "%" : st == Remote.FIRING ? L("огонь", "firing") : rel > 0 ? L("заряд ", "load ") + (int) Math.ceil(rel) + L(" с", " s") : L("готов ×", "ready ×") + q.getIntOr("n", 0);
                 u.text(s, u.x + 23, y + 16, st > 0 ? AMBER : rel > 0 || q.getBooleanOr("jam", false) ? RED : GREEN, side - (some ? 42 : 26)); if (some) { int bx = u.x + side - 17, by = y + 9; u.soft(bx, by, 12, 12, tick ? RED : 0xFF39474A); u.soft(bx + 1, by + 1, 10, 10, tick ? 0xFFE8605A : 0xFF10181A); if (tick) { u.box(bx + 3, by + 6, 2, 3, 0xFFFFFFFF); u.box(bx + 5, by + 7, 1, 2, 0xFFFFFFFF); u.box(bx + 6, by + 5, 1, 3, 0xFFFFFFFF); u.box(bx + 7, by + 3, 2, 3, 0xFFFFFFFF); } u.spot("pick:" + own, bx, by, 12, 12); } u.spot("gun:" + q.getStringOr("type", ""), u.x, y, side, 29); if (u.tapped(u.x, y, side, 29)) { if (!on) { free = false; rounds = 1; V.follow = true; } chosen = q.getStringOr("id", ""); c = q; } y += 30;
             }
@@ -98,7 +100,7 @@ public final class AppsStrike {
         for (CompoundTag q : l) {
             if (!PICKED.contains(q.getStringOr("id", ""))) continue;
             int st = q.getIntOr("st", 0), n = Math.max(1, q.getIntOr("n", 1)); if (st > 0 || q.getBooleanOr("call", false)) { busy++; pr += st == Remote.FIRING ? 1 : q.getFloatOr("pr", 0); }
-            if (fits(q)) { ready++; sum += much == 0 ? n : Math.min(n, much * Math.max(1, q.getIntOr("v", 1))); wide = Math.max(wide, Strike.radius(q.getStringOr("type", ""))); }
+            if (fits(q)) { ready++; sum += much == 0 ? Math.max(1, q.getIntOr("p", n)) : Math.min(n, much * Math.max(1, q.getIntOr("v", 1))); wide = Math.max(wide, Strike.radius(q.getStringOr("type", ""))); }
         }
         if (spread) wide += com.monolith.f35b.os.Guns.STEP * Math.sqrt(Math.max(0, ready - 1));
         if (target == null) u.text(L("Отмечено " + PICKED.size() + ". Ткни по карте, куда стрелять", PICKED.size() + " ticked. Touch the map where to fire"), X + 5, fy + 5, DIM, mw - 8);
@@ -106,13 +108,13 @@ public final class AppsStrike {
         String near = null; if (target != null) { double r = wide * 1.4; if (Math.hypot(p.getX() - target[0], p.getZ() - target[1]) < r) near = L("Ты сам в зоне удара!", "You are in the danger zone yourself!"); for (CompoundTag m : Os.men) if (here(m) && Math.hypot(m.getIntOr("x", 0) - target[0], m.getIntOr("z", 0) - target[1]) < r) near = L("Рядом свой: ", "A friend is there: ") + m.getStringOr("n", ""); }
         if (near != null) u.text("! " + near, X + 5, fy + 16, RED, mw - 10); else if (busy > 0) { u.text(L("Работают: " + busy, busy + " at work"), X + 5, fy + 16, AMBER); u.box(X + mw - 104, fy + 18, 98, 4, 0xFF33201E); u.box(X + mw - 104, fy + 18, (int) (98 * Math.min(1, pr / busy)), 4, AMBER); } else if (free) u.text(L("Предохранитель снят", "The safety is off"), X + 5, fy + 16, RED);
         int by = fy + 29, bx = X + 4, fw = 58, sx = X + mw - fw - 5;
-        if (u.button(much == 0 ? L("Весь пакет", "Whole pack") : L("По ", "Each ") + much, bx, by, 60, 17)) { each = (each + 1) % EACH.length; free = false; } u.spot("each", bx, by, 60, 17); bx += 63;
-        if (u.button(spread ? L("По площади", "Spread") : L("В точку", "One spot"), bx, by, 60, 17)) { spread = !spread; free = false; } u.spot("spread", bx, by, 60, 17);
+        if (u.button(much == 0 ? L("Пакет", "Pack") : L("По ", "Each ") + much, bx, by, 60, 17)) { each = (each + 1) % EACH.length; free = false; } u.spot("each", bx, by, 60, 17); bx += 63;
+        if (u.button(spread ? L("Площадь", "Spread") : L("В точку", "One spot"), bx, by, 60, 17)) { spread = !spread; free = false; } u.spot("spread", bx, by, 60, 17);
         if (busy > 0 && ready == 0) { if (u.button(L("Отбой", "Cancel"), sx, by, fw, 17, true, false)) Os.send("holdall", ids()); return; }
         boolean can = ready > 0;
         if (u.button(free ? L("Закрыть", "Lock") : L("Предохр.", "Safety"), sx - 60, by, 57, 17, can || free, free)) { free = !free; freed = System.currentTimeMillis(); Os.sound(net.minecraft.sounds.SoundEvents.LEVER_CLICK, 0.6f); }
         boolean hot = free && can; u.soft(sx - 1, by - 1, fw + 2, 19, hot ? 0xFFFF9A84 : 0xFF3A2826); u.soft(sx, by, fw, 17, hot ? u.in(sx, by, fw, 17) ? 0xFFFF5A44 : 0xFFD83A2A : 0xFF4A2C28); u.mid(L("ПУСК", "FIRE") + (ready > 0 ? " ×" + ready : ""), sx, by + 5, fw, hot ? 0xFFFFFFFF : 0xFF8A6A64); u.spot("ПУСК", sx, by, fw, 17);
-        if (hot && u.tapped(sx, by, fw, 17)) { CompoundTag t = ids(); t.putInt("x", target[0]); t.putInt("z", target[1]); t.putInt("n", much == 0 ? 40 : much); t.putBoolean("area", spread); Os.send("volley", t); free = false; Os.sound(com.monolith.f35b.MonolithF35B.SND_OS_OPEN, 0.7f); }
+        if (hot && u.tapped(sx, by, fw, 17)) { CompoundTag t = ids(); t.putInt("x", target[0]); t.putInt("z", target[1]); t.putInt("n", much == 0 ? Remote.PACK : much); t.putBoolean("area", spread); Os.send("volley", t); free = false; Os.sound(com.monolith.f35b.MonolithF35B.SND_OS_OPEN, 0.7f); }
     }
     private static CompoundTag ids() { CompoundTag t = new CompoundTag(); net.minecraft.nbt.ListTag g = new net.minecraft.nbt.ListTag(); for (String s : PICKED) g.add(net.minecraft.nbt.StringTag.valueOf(s)); t.put("ids", g); return t; }
     private AppsStrike() { }

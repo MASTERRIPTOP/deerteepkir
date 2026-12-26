@@ -6,7 +6,10 @@ import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Unique;
 
 @Mixin(EntityRenderState.class)
-public abstract class CoatStateMixin implements Liveries.Has, com.monolith.f35b.client.mesh.GlassClient.Has {
+public abstract class CoatStateMixin implements Liveries.Has, com.monolith.f35b.client.mesh.GlassClient.Has, com.monolith.f35b.client.mesh.WheelClient.Has {
+    @Unique private com.monolith.f35b.physics.Tyres monolith$wheels;
+    @Override public com.monolith.f35b.physics.Tyres monolith$wheels() { return monolith$wheels; }
+    @Override public void monolith$wheels(com.monolith.f35b.physics.Tyres t) { monolith$wheels = t; }
     @Unique private com.monolith.f35b.client.mesh.GlassClient.Broken monolith$glass;
     @Override public com.monolith.f35b.client.mesh.GlassClient.Broken monolith$glass() { return monolith$glass; }
     @Override public void monolith$glass(com.monolith.f35b.client.mesh.GlassClient.Broken b) { monolith$glass = b; }

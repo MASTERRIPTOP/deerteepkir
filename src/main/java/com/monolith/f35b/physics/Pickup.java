@@ -129,6 +129,7 @@ public final class Pickup {
         int n = k.axles.length * 2;
         s.engine = c.engineOn ? Math.min(1, s.engine + dt / 0.7) : Math.max(0, s.engine - dt / 0.4);
         double drive = s.engine >= 1 ? c.drive : 0;
+        Tyres odd = s.odd();
         V3 up = s.q.up(), fwd = s.q.forward(), f = new V3(fwd.x, 0, fwd.z).norm(), side = new V3(-f.z, 0, f.x);
         double v = s.vel.dot(f), speed = Math.abs(v), vRev = 32 / 3.6;
         double lock = Math.min(LOCK, Math.atan((c.brake ? 9 : 6.6) * k.base() / Math.max(6, v * v)));
@@ -138,7 +139,7 @@ public final class Pickup {
         boolean opposing = drive * v < -0.05 && speed > 0.5;
         double pull = 0, foot = 0, best = 0.88 * c.grip;
         if (drive != 0 && !opposing) {
-            double top = Math.min(c.cap, drive > 0 ? k.vMax : vRev);
+            double top = Math.min(c.cap, (drive > 0 ? k.vMax : vRev) * (odd == null ? 1 : odd.top()));
             pull = drive * Math.min(0.60 * M * G, k.power * 0.85 / Math.max(speed, 1.5)) * (s.shift > 0 ? 0.25 : 1) * clamp((top - speed) / 1.5, 0, 1);
         }
         if (opposing || speed > c.cap + 1) foot = 0.85; else if (drive == 0 && !c.brake) foot = c.free ? 0.005 : speed < 1.6 ? 0.7 : 0.022;
@@ -155,15 +156,17 @@ public final class Pickup {
             boolean rear = ax >= k.steered;
             double sx = i % 2 == 0 ? -k.tx : k.tx, n0 = M * G / n, ks = n0 / SAG;
             V3 r = new V3(sx, -k.cg, k.axles[ax]), p = s.pos.add(s.q.rot(r));
-            double travel = tyre(g, p, f, side, ramp, s.climb) - p.y, comp = travel + SAG;
+            double low = odd == null ? 0 : odd.sink(i, s.roll, speed), travel = tyre(g, p, f, side, ramp, s.climb) - p.y - low, comp = travel + SAG;
             s.wheel[i] = k.bike ? clamp(travel, -0.045, 0.07) : clamp(travel, -SAG - 0.05, 0.16);
             near = Math.min(near, -comp);
             if (comp <= 0) continue;
             V3 vp = s.vel.add(s.q.rot(s.omega.cross(r)));
             double fn = clamp(ks * comp + Math.max(0, comp - 0.26) * ks * 6 - (comp > 0.26 && vp.y < 0 ? 0.16 : 0.10) * ks * vp.y, 0, (comp > 0.26 ? 11 : 3.6) * n0) * stand;
             load += fn;
-            double mu = best * (k.snow ? Math.max(0.75, g.grip(p.x, p.z)) : g.grip(p.x, p.z)), soft = g.soft(p.x, p.z) * (k.snow ? 0 : k.tracked ? 0.35 : 1); mus += fn * mu / best;
-            double grip = Math.min(fn, 2.0 * n0), a = rear ? 0 : ax == 0 ? s.steer : s.steer * (k.axles[ax] - k.axles[0] - k.base()) / -k.base(), cs = Math.cos(a), sn = Math.sin(a);
+            double mu = best * (k.snow ? Math.max(0.75, g.grip(p.x, p.z)) : g.grip(p.x, p.z)), soft = g.soft(p.x, p.z) * (k.snow ? 0 : k.tracked ? 0.35 : 1);
+            if (odd != null) { mu = best * odd.hold(i, mu / best, soft); soft = odd.drag(i, soft, speed); }
+            mus += fn * mu / best;
+            double grip = Math.min(fn, 2.0 * n0), a = rear ? 0 : ax == 0 ? s.steer + (odd == null ? 0 : odd.pull(v)) : s.steer * (k.axles[ax] - k.axles[0] - k.base()) / -k.base(), cs = Math.cos(a), sn = Math.sin(a);
             V3 wf = f.mul(cs).add(side.mul(-sn)), ws = side.mul(cs).add(f.mul(sn));
             double vf = vp.dot(wf), vs = (k.tracked ? s.vel : vp).dot(ws), m = M / n;
             double hold = rear && c.brake ? 0.75 : foot, lat = rear && c.brake && speed > 2 ? 0.42 : 1;

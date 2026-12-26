@@ -96,7 +96,7 @@ public final class Guns {
                 tell(p, e == null ? -1 : e.getId());
             }
             case "volley" -> {
-                int x = t.getIntOr("x", 0), z = t.getIntOr("z", 0), n = Math.max(1, Math.min(40, t.getIntOr("n", 40))); if (Math.abs((long) x) > 29_000_000 || Math.abs((long) z) > 29_000_000) return true;
+                int x = t.getIntOr("x", 0), z = t.getIntOr("z", 0), n = Math.max(1, Math.min(Remote.PACK, t.getIntOr("n", Remote.PACK))); if (Math.abs((long) x) > 29_000_000 || Math.abs((long) z) > 29_000_000) return true;
                 List<UUID> all = many(t); boolean area = t.getBooleanOr("area", false); int away = 0; Map<String, int[]> why = new LinkedHashMap<>(); Map<String, String> en = new java.util.HashMap<>();
                 for (UUID id : all) {
                     if (!may(p, id) || CALLS.stream().anyMatch(q -> q.gun.equals(id))) continue;
@@ -140,7 +140,7 @@ public final class Guns {
         if (r.mission() != null) { ru = "Уже выполняет приказ"; en = "It is busy with an order"; }
         else if (manned(e, null)) { ru = "В технике экипаж, стреляет он"; en = "There is a crew inside, they do the shooting"; }
         else if (Jam.on(e)) { ru = "Помехи: установка не слышит планшет"; en = "Jamming: the launcher does not hear the tablet"; }
-        else if (r.remoteReload() > 0 || r.remoteRounds() <= 0) { ru = "Перезаряжается"; en = "Reloading"; }
+        else if (r.remoteReload() > 0) { ru = "Перезаряжается"; en = "Reloading"; } else if (r.remoteRounds() <= 0) { ru = "Нет снарядов, пополни тротилом или на складе"; en = "Out of shells, refill with TNT or at a depot"; }
         else if (d < r.remoteMin()) { ru = "Слишком близко"; en = "Too close"; } else if (d > r.remoteMax()) { ru = "Не достанет"; en = "Out of reach"; }
         return ru == null ? null : new String[]{ru, en};
     }
@@ -155,11 +155,11 @@ public final class Guns {
     private static CompoundTag show(UUID id, CompoundTag c, Entity e) {
         CompoundTag t = c.copy(); boolean call = false; for (Call q : CALLS) if (q.gun.equals(id)) call = true; t.putBoolean("call", call); t.putBoolean("up", e != null);
         if (e instanceof Remote r) {
-            t.putInt("eid", e.getId()); t.putInt("min", r.remoteMin()); t.putInt("max", r.remoteMax()); t.putInt("n", r.remoteRounds()); t.putInt("v", r.remoteVolley()); t.putFloat("rel", (float) r.remoteReload()); t.putInt("st", r.remoteStage()); t.putFloat("pr", r.remoteProgress());
+            t.putInt("eid", e.getId()); t.putInt("min", r.remoteMin()); t.putInt("max", r.remoteMax()); t.putInt("n", r.remoteRounds()); t.putInt("v", r.remoteVolley()); t.putInt("p", r.remotePack()); t.putFloat("rel", (float) r.remoteReload()); t.putInt("st", r.remoteStage()); t.putFloat("pr", r.remoteProgress());
             t.putFloat("t0", (float) r.remoteFlight(0)); t.putFloat("t1", (float) r.remoteFlight(1000)); t.putBoolean("driver", manned(e, null)); t.putBoolean("jam", Jam.on(e));
             if (r.mission() != null) { t.putInt("tx", r.mission().x); t.putInt("tz", r.mission().z); }
             if (e instanceof TruckEntity) t.putInt("w", ((TruckEntity) e).kind);
-            for (String k : new String[]{"min", "max", "t0", "t1", "n", "v"}) c.put(k, t.get(k).copy());          // known of it even while it sleeps
+            for (String k : new String[]{"min", "max", "t0", "t1", "n", "v", "p"}) c.put(k, t.get(k).copy());          // known of it even while it sleeps
         }
         return t;
     }

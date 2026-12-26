@@ -188,6 +188,14 @@ def supplies():
     for i in range(4):
         for j in range(3): x,z=1.4+i*3.5,3.4+j*3.3; el+=[bx(x,1.5,z,x+2.6,8.5,z+2.6,"b"),bx(x+.1,8.5,z+.1,x+2.5,13,z+2.5,"g"),bx(x+.6,13,z+.6,x+2,15,z+2,"k")]
     thing("shell_rack","Стеллаж со снарядами","Shell rack",dict(w="trench_planks",b="shell_brass",g="shell_green",k="shell_tip"),el,shape="0,0,2,16,15,14",hard=2,blast=4,layer=None); craft("shell_rack",1,["ccc","ggg","ppp"],c="minecraft:copper_ingot",g="minecraft:gunpowder",p="trench_planks")
+def spike_plate():
+    a=panel((58,60,62),211).copy(); h,w=a.shape[:2]
+    for y in range(h):
+        for x in range(w):
+            if y*16//h in (4,5,10,11): a[y,x,:3]=(214,172,44) if ((x+y)*16//w//3)%2 else (34,34,34)
+    return a
+def spike_tip():
+    a=panel((158,164,168),212).copy(); return a
 def posts():
     P=lambda n,a:tex(n,a); P("radio_front",radio(170)); P("panel_olive",panel((82,92,64),171)); P("rack_front",rack(172)); P("panel_dark",panel((44,48,52),173)); P("desk_front",desk(174)); P("panel_grey",panel((78,84,80),175)); P("gen_front",generator(176)); P("map_top",mapping(177)); P("target",target()); P("minesign",minesign())
     F=(0,0,16,16)
@@ -204,6 +212,9 @@ def posts():
     thing("siren","Сирена воздушной тревоги","Air raid siren",dict(s="panel_grey",m=m,d="panel_dark"),[bx(7,0,7,9,8,9,"m"),bx(5,0,5,11,1,11,"m"),bx(5,8,5,11,14,11,"s"),bx(3.6,7,2,12.4,15,5,{"*":"s","n":"d"}),bx(3.6,7,11,12.4,15,14,{"*":"s","s":"d"})],kind="siren",shape="3.6,0,2,12.4,15,14",hard=2,layer=None)
     steel_=dict(m="minetop",s="lamp_metal"); P("minetop",drum_top((86,96,62),180)); 
     thing("at_mine","Противотанковая мина","Anti-tank mine",steel_,[bx(3,0,3,13,2.2,13,{"*":"s","u":"m"},u=F),bx(5.5,2.2,5.5,10.5,3,10.5,{"*":"s","u":"m"},u=(4,4,12,12))],kind="mine",shape="3,0,3,13,3,13",hard=.5,blast=1,layer=None,gui=.8); thing("ap_mine","Противопехотная мина","Anti-personnel mine",steel_,[bx(5.5,0,5.5,10.5,1.4,10.5,{"*":"s","u":"m"},u=F),bx(7,1.4,7,9,2,9,"s")],kind="mine",shape="5.5,0,5.5,10.5,2,10.5",hard=.5,blast=1,layer=None,gui=1)
+    P("spike_plate",spike_plate()); P("spike_tip",spike_tip())
+    thing("spikes","Шипы для колёс","Road spikes",dict(p="spike_plate",t="spike_tip"),[bx(0,0,4.5,16,.7,11.5,{"*":"p","u":"p"},u=(0,4.5,16,11.5))]+[bx(x+d*k,.7+h,z+d*k,x+2-d*k,.7+h+1.05,z+2-d*k,"t",("y",22.5 if (x+z)%2 else -22.5,(x+1,0,z+1))) for x in (1,5,9,13) for z in (5.2,8.8) for k,h in ((0,0),(1,1.05),(2,2.1)) for d in (.36,)],kind="facingspikes",shape="0,0,4,16,2,12",hard=.8,blast=3,layer=None,gui=.8)
+    craft("spikes",6,["nnn","iii"],n="minecraft:iron_nugget",i="minecraft:iron_ingot")
     I="minecraft:iron_ingot"
     craft("radio",1,["i  ","ibi","iri"],i=I,b="part_board",r="minecraft:redstone"); craft("command_desk",1,["gbg","iii","i i"],g="minecraft:glass_pane",b="part_board",i=I); craft("server_rack",1,["ibi","ibi","iri"],i=I,b="part_board",r="minecraft:redstone"); craft("generator",1,["ici","iri","iii"],i=I,c="minecraft:copper_ingot",r="minecraft:redstone_block"); craft("map_table",1,["ppp","w w"],p="minecraft:paper",w="trench_planks"); craft("target",2,["www","wrw","s s"],w="minecraft:wheat",r="minecraft:red_dye",s="minecraft:stick"); craft("mine_sign",4,["p","r","s"],p="minecraft:paper",r="minecraft:red_dye",s="minecraft:stick")
     craft("searchlight",1,["igi","ili"," i "],i=I,g="minecraft:glass",l="minecraft:glowstone"); craft("bunker_lamp",2,["iii","glg"],i="minecraft:iron_nugget",g="minecraft:glass_pane",l="minecraft:glowstone_dust"); craft("alarm_lamp",2,["rgr","ili"],i="minecraft:iron_nugget",r="minecraft:red_dye",g="minecraft:glass",l="minecraft:glowstone_dust"); craft("siren",1,["ini"," r "," i "],i=I,n="minecraft:note_block",r="minecraft:redstone"); craft("at_mine",2,["ipi","ggg","iii"],i=I,p="minecraft:heavy_weighted_pressure_plate",g="minecraft:gunpowder"); craft("ap_mine",4,[" p ","igi"],i="minecraft:iron_nugget",p="minecraft:stone_pressure_plate",g="minecraft:gunpowder")
