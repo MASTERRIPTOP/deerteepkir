@@ -31,7 +31,7 @@ def grain_of(size):
     """Pixels to a block: a big machine has those of the blocks, what is held in a hand has finer ones."""
     return 16 if size>=3.2 else 32 if size>=1.3 else 64
 FINE=dict(mortar120=32,mortar82=32,agro=32,quad=64)
-LARGEST=1024                                                               # a sheet is never bigger; giants get coarser pixels instead
+LARGEST=1024                                                               # a sheet is never bigger, twice that for ships and airlifters; what does not fit gets coarser pixels
 def save(a,p):
     """A picture of at most 256 colours; glass keeps a few of its own."""
     h,w=a.shape[:2]; g=a[...,3]<255; n=0; cols=[]; al=[]; idx=np.zeros((h,w),np.uint8)
@@ -149,7 +149,8 @@ def across(V,F): return unit(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]))
 def work(key,out=A,n=None,line=LINE,grain=GRAIN,steps=STEPS,src=A,far=True):
     if open(src+"/textures/entity/%s_mesh.skin"%key,"rb").read(4)==b"\x89PNG" and not FORCE: print(key,"is in pixels already"); return
     V,T,N,F,G=read(key,src); img=np.array(shrink.load(src+"/textures/entity/%s_mesh.skin"%key)); S=img.shape[0]; assert img.shape[1]==S
-    size=np.ptp(V[np.unique(F[:,:,0])],0).max(); n=n or FINE.get(key) or grain_of(size); uv=T[F[:,:,1]].copy(); uv[...,1]=1-uv[...,1]; P=V[F[:,:,0]]; m=len(F); N0=N[F[:,:,2]]; nq=unit(N0.mean(1))
+    global LARGEST
+    size=np.ptp(V[np.unique(F[:,:,0])],0).max(); LARGEST=2048 if size>40 else 1024; n=n or FINE.get(key) or grain_of(size); uv=T[F[:,:,1]].copy(); uv[...,1]=1-uv[...,1]; P=V[F[:,:,0]]; m=len(F); N0=N[F[:,:,2]]; nq=unit(N0.mean(1))
     part=np.zeros(m,int)
     for i,(nm,b) in enumerate(G): part[b:]=i
     names=[a for a,b in G]; mid=np.clip((uv.mean(1)*S).astype(int),0,S-1); clearq=img[mid[:,1],mid[:,0],3]<250      # one sees through these
@@ -200,7 +201,7 @@ def work(key,out=A,n=None,line=LINE,grain=GRAIN,steps=STEPS,src=A,far=True):
             done[i]=t_
         return done
     tri=lambda z:np.concatenate([z[:,[0,1,2]],z[:,[0,2,3]]]); still=[x in STILL for x in names]; nn_=len(names); flatly=set()
-    def parts(todo,cost,off,tiny,away):
+    def parts(todo,cost,off,tiny,away,look=True):
         """Every part folded, glass and the rest apart; what nobody can see is gone."""
         R={}
         for i,nm in enumerate(names):
@@ -212,11 +213,12 @@ def work(key,out=A,n=None,line=LINE,grain=GRAIN,steps=STEPS,src=A,far=True):
                     q=plate(P[w]) if base=="link" else wheel(P[w])
                     if q: v_,f_=q; R[i,cl]=(v_,f_,w[np.zeros(len(f_),int)]); flatly.add(i); continue
                 if len(w): k=fold(P[w],nq[w],w,cost*(.12 if ring else 1),off*(.4 if ring else 1),tiny,away); k and R.__setitem__((i,cl),k)
+        if not look: return R                                                  # only to count them
         hull=[V[F] for (i,cl),(V,F,o) in R.items() if still[i] and not cl]
         if not away: rest=np.flatnonzero(~todo&~clearq&np.array(still)[part]); hull.append(tri(P[rest]))
         for (i,cl),(V,F,o) in list(R.items()):
             if cl: continue
-            occ=np.concatenate(hull) if still[i] else V[F]; k=~lowpoly.buried(occ,V[F][:,[0,1,2,2]],across(V,F)); R[i,cl]=(V,F[k],o[k])
+            occ=np.concatenate(hull) if still[i] else V[F]; k=~lowpoly.buried(occ,V[F][:,[0,1,2,2]],across(V,F),64 if size<30 else 40,max(.12,size/110)); R[i,cl]=(V,F[k],o[k])
         return {k:v for k,v in R.items() if len(v[1])}
     def coat(R,n,S_,line,grain,away,X,tiles):
         """The folded parts laid out and coloured."""
@@ -248,8 +250,8 @@ def work(key,out=A,n=None,line=LINE,grain=GRAIN,steps=STEPS,src=A,far=True):
             X.append((P_,(uv_-lo[l][:,None])/np.maximum(hi-lo,1e-9)[l][:,None],np.array([num[i] for i in l]),flat(unit(N_.mean(1))),part[of]))
         if not nets:
             for fine,sag in((.004,.07),(.010,.10),(.025,.13),(.05,.16),(.08,.20),(.14,.25)):      # as little as it takes
-                near=parts(~keep,fine/n**4,sag/n,.45/n,False)
-                if sum(len(k[1]) for k in near.values())*.62+keep.sum()*.8<most: break
+                if sum(len(k[1]) for k in parts(~keep,fine/n**4,sag/n,.45/n,False,False).values())*.56+keep.sum()*.8<most: break
+            near=parts(~keep,fine/n**4,sag/n,.45/n,False)
             coat(near,n,S_,line,grain,False,X,tiles)
         if far: coat(parts(np.ones(m,bool),FAR/(n/2)**4,FARSAG*2/n,3./n,True),n/2,S_,line*.4,grain*.8,True,X,tiles)
         want=np.array([(t.shape[1],t.shape[0]) for t in tiles])
