@@ -355,7 +355,7 @@ public class Autopilot implements ClientModInitializer {
     // ------------------------------------------------------------------ the bonus pack: every machine on its own, one that fails does not stop the rest
     private interface Step { void go() throws Throwable; }
     private void each(String what, Step r) {
-        say("--- " + what);
+        say("--- " + what); if (get(m -> m.player != null && m.getSingleplayerServer() != null)) { if (get(m -> m.player.isDeadOrDying())) { run(m -> m.player.respawn()); waitTicks(30); } whole(); }                         // a wound from the step before would bleed on into this one
         try { r.go(); say(what + " PASSED THROUGH"); } catch (Throwable e) { bad++; say("FAILED IN " + what + ": " + e); e.printStackTrace(); shot("failure_" + what); }
         run(m -> { if (m.screen != null) m.screen.onClose(); net.minecraft.client.KeyMapping.releaseAll(); });
         view(CameraType.FIRST_PERSON); if (get(m -> m.player.isPassenger())) { cmd("ride @a dismount"); waitTicks(10); }

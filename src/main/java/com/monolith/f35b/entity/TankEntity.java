@@ -566,7 +566,7 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
         if (v > 2) for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(1.5, 0.3, 1.5), e -> e.getVehicle() != this && !friend(e) && Matter.struck(this, e))) {
             V3 d = st.q.inv(new V3(e.getX() - getX(), 0, e.getZ() - getZ()));
             if (Math.abs(d.x) < 2.6 && Math.abs(d.z) < 5)
-                e.hurtServer(sl, sl.damageSources().explosion(this, getControllingPassenger()), (float) (v * 4));
+                e.hurtServer(sl, Strikes.wheels(sl, this, getControllingPassenger()), (float) (v * 4));
         }
     }
 

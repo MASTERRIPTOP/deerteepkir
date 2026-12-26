@@ -202,6 +202,7 @@ public final class Life {
     }
     private static int kind(DamageSource s) {
         if (s.is(DamageTypeTags.IS_FALL)) return Body.FALL;
+        if (s.is(net.minecraft.world.damagesource.DamageTypes.FLY_INTO_WALL) || s.getDirectEntity() instanceof MonolithVehicle && !s.is(DamageTypeTags.IS_EXPLOSION)) return Body.BLUNT;          // a crash, or under the wheels
         if (s.is(DamageTypeTags.IS_EXPLOSION)) return Body.BLAST;
         if (s.is(DamageTypeTags.IS_FIRE) || s.is(DamageTypeTags.BURN_FROM_STEPPING) || s.is(DamageTypeTags.IS_LIGHTNING)) return Body.BURN;
         if (s.is(DamageTypeTags.IS_DROWNING) || s.is(DamageTypeTags.IS_FREEZING) || s.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return Body.OTHER;

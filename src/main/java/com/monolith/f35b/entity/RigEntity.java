@@ -620,7 +620,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         if (v > 2) for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(spec.front), e -> e.getVehicle() != this && Matter.struck(this, e))) {
             V3 d = st.q.inv(new V3(e.getX() - getX(), 0, e.getZ() - getZ()));
             if (Math.abs(d.x) < spec.half + 0.9 && Math.abs(d.z) < spec.front + 1.2 && Math.abs(e.getY() - getY()) < spec.cg + 0.6)
-                e.hurtServer(sl, sl.damageSources().explosion(this, getControllingPassenger()), (float) (v * 4));
+                e.hurtServer(sl, Strikes.wheels(sl, this, getControllingPassenger()), (float) (v * 4));
         }
     }
 

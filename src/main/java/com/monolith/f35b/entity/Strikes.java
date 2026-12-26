@@ -259,6 +259,10 @@ public final class Strikes {
      */
     /** Where the last one went off and how many it reached: for whoever wants to know afterwards. */
     public static String lastGrenade = "";
+    /** Under the wheels or the tracks of a machine: a blunt blow and no blast, by the will of whoever drives. */
+    private static final net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> RUN_OVER = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE, com.monolith.f35b.MonolithF35B.id("run_over"));
+    public static net.minecraft.world.damagesource.DamageSource wheels(ServerLevel l, Entity machine, Entity driver) { return new net.minecraft.world.damagesource.DamageSource(l.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getOrThrow(RUN_OVER), machine, driver); }
+
     public static void grenade(ServerLevel l, Vec3 at, int kind, Entity gunner) { grenade(l, at, kind, gunner, null); }
     /** @param charge the thing that goes off when it is not a round in flight: the blow is then its doing, by the gunner's will, and not a blow of the gunner's own hand */
     public static void grenade(ServerLevel l, Vec3 at, int kind, Entity gunner, Entity charge) {
