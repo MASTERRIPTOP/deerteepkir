@@ -2,7 +2,7 @@
 import sys,time
 a_=sys.argv[1:]; sys.argv=["x"]
 import h_auto
-for m in("h_auto2","h_auto3","h_auto4","h_auto5"):
+for m in("h_auto2","h_auto3","h_auto4","h_auto5","h_auto6"):
     try: __import__(m)
     except ModuleNotFoundError as e:
         if e.name!=m: raise
