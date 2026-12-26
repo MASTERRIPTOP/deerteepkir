@@ -17,5 +17,16 @@ gh release delete-asset ${SHELF:-dev-ultra} "door-$T.pem" -y || true
 git cat-file blob "FETCH_HEAD:cargo-$T.bin" > "$D/cargo.bin"
 openssl cms -decrypt -binary -inform DER -in "$D/cargo.bin" -inkey "$D/key.pem" -recip "$D/door-$T.pem" -out "$D/cargo.zip"
 unzip -qo "$D/cargo.zip" -d .
+# Large files that are not public lie on the cargo branch once, each locked with a key of its own, so that they need not be sealed anew for every
+# machine: the cargo names them, brings their keys and says what they must add up to.
+if [ -f .private-assets ]; then
+  while read -r name key sum; do
+    [ -n "$name" ] || continue
+    git cat-file blob "FETCH_HEAD:$name" | openssl enc -d -aes-256-ctr -K "$key" -iv 00000000000000000000000000000000 > "$D/large.tar"
+    echo "$sum  $D/large.tar" | sha256sum -c - >/dev/null || { echo "a large file did not open as it should"; exit 1; }
+    tar -xf "$D/large.tar" -C . && rm -f "$D/large.tar"
+  done < .private-assets
+  rm -f .private-assets
+fi
 rm -rf "$D"
 echo "on board:"; find extra testrun/mods build -maxdepth 1 -name '*.jar' 2>/dev/null | sed 's/^/  /'
