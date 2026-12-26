@@ -65,11 +65,42 @@ public class ServerCheck implements ModInitializer {
                 "he comes in again and has them, at home and on foot: emeralds " + again.getInventory().countItem(emerald) + " in " + again.level().dimension().identifier() + " riding " + again.getVehicle());
         Mate.leave(again); Mate.leave(anna);
     }
+    /** Bodies on a server without a window: felled, treated, left to die, kept on disk; and the year. */
+    private void life(MinecraftServer s) throws Exception {
+        var l = s.overworld(); l.getChunk(0, 0); double y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, 0, 0); var hand = net.minecraft.world.InteractionHand.MAIN_HAND;
+        var dir = FabricLoader.getInstance().getGameDir().resolve("monolith");
+        check(Files.isRegularFile(dir.resolve("life.json")) && Files.readString(dir.resolve("life.json")).contains("season_days"), "the rules of the body and the year are written for the owner: monolith/life.json");
+        var anna = Mate.join(l, "Anna", 0.5, y, 0.5, 0); var boris = Mate.join(l, "Boris", 1.8, y, 0.5, 0); anna.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); boris.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
+        for (int i = 0; i < 65; i++) { anna.doTick(); boris.doTick(); }                                         // newcomers cannot be hurt for three seconds
+        com.monolith.f35b.life.Life.testTick(25);
+        anna.setHealth(4); anna.hurtServer(l, l.damageSources().playerAttack(boris), 7);
+        check(com.monolith.f35b.life.Life.down(anna) && anna.isAlive() && com.monolith.f35b.life.Life.lying().contains(anna.getId()), "a blow that would kill fells her: health " + anna.getHealth());
+        anna.hurtServer(l, l.damageSources().playerAttack(boris), 2); check(anna.isAlive() && anna.getHealth() == 1f, "the next one, a moment later, does not end her");
+        boris.setItemInHand(hand, new net.minecraft.world.item.ItemStack(com.monolith.f35b.life.Med.of("medkit")));
+        for (int i = 0; i < 30 && com.monolith.f35b.life.Life.down(anna); i++) { net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(boris, l, hand, anna, null); com.monolith.f35b.life.Life.testTick(4); }
+        check(!com.monolith.f35b.life.Life.down(anna) && anna.getHealth() >= 6 && boris.getMainHandItem().getDamageValue() == 1 && com.monolith.f35b.life.Life.lying().isEmpty(), "a kit in his hands gets her up: health " + anna.getHealth());
+        com.monolith.f35b.life.Life.body(boris).xp[0] = 500; com.monolith.f35b.life.Life.body(boris).bleed[com.monolith.f35b.life.Body.LEG_L] = com.monolith.f35b.life.Body.MEDIUM; com.monolith.f35b.life.Life.testKeep();
+        check(Files.isRegularFile(s.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("monolith_os").resolve("life.json")) && com.monolith.f35b.life.Life.body(boris).xp[0] == 500 && com.monolith.f35b.life.Life.body(boris).level(0) == 3 && com.monolith.f35b.life.Life.body(boris).bleed[com.monolith.f35b.life.Body.LEG_L] == com.monolith.f35b.life.Body.MEDIUM,
+                "bodies are kept in the world and read again: strength " + com.monolith.f35b.life.Life.body(boris).level(0));
+        com.monolith.f35b.life.Life.testTick(45); check(boris.getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.ATTACK_DAMAGE).getModifier(com.monolith.f35b.MonolithF35B.id("life_punch")) != null, "and what he trained is in his blows");
+        cmd(s, "life heal Boris"); check(com.monolith.f35b.life.Life.body(boris).whole(), "the owner's command heals");
+        com.monolith.f35b.life.Life.fell(anna); com.monolith.f35b.life.Life.body(anna).downLeft = 2; com.monolith.f35b.life.Life.testTick(90);
+        check(!anna.isAlive() && com.monolith.f35b.life.Life.lying().isEmpty(), "left alone, her time runs out");
+        // the year
+        cmd(s, "gamerule advance_time true"); cmd(s, "time set 2000"); cmd(s, "season set summer 1"); com.monolith.f35b.life.Life.testTick(2); long t0 = l.getDayTime(); com.monolith.f35b.life.Life.testTick(200); long day = l.getDayTime() - t0;
+        cmd(s, "time set 15000"); com.monolith.f35b.life.Life.testTick(2); t0 = l.getDayTime(); com.monolith.f35b.life.Life.testTick(200); long night = l.getDayTime() - t0;
+        check(com.monolith.f35b.life.Year.on && com.monolith.f35b.life.Year.season() == com.monolith.f35b.life.Almanac.SUMMER && day < -35 && day > -55 && night > 70 && night < 100, "summer: the clock is held back by day and pushed on by night: " + day + " and " + night + " ticks in 200");
+        cmd(s, "season set winter 3"); com.monolith.f35b.life.Life.testTick(2); var at = new net.minecraft.core.BlockPos(0, (int) y, 0); var biome = l.getBiome(at).value();
+        boolean temperate = biome.hasPrecipitation() && biome.getBaseTemperature() >= .15f && biome.getBaseTemperature() < .9f;
+        check(com.monolith.f35b.life.Year.frost && (!temperate || biome.getPrecipitationAt(at, l.getSeaLevel()) == net.minecraft.world.level.biome.Biome.Precipitation.SNOW), "winter: frost" + (temperate ? ", and it snows where she stood" : "; the land here has no winter (" + biome.getBaseTemperature() + ")"));
+        cmd(s, "season set summer 4"); cmd(s, "time set 3500"); cmd(s, "gamerule advance_time false"); com.monolith.f35b.life.Life.testTick(2);
+        Mate.leave(anna); Mate.leave(boris);
+    }
     private void run(MinecraftServer s) throws Exception {
         boolean sealed = ServerCheck.class.getResource("/assets/monolith_f35b/guard/sealed") != null;          // a jar locked as it goes out: the server reads its permit and can let players in
         System.out.println("JETTEST the jar is " + (sealed ? "sealed" : "plain") + ", the server " + (com.monolith.f35b.guard.GuardNet.armed() ? "holds the key" : "holds no key"));
         if (sealed) check(com.monolith.f35b.guard.GuardNet.armed(), "a server with a permit holds the key of a sealed jar");
-        arena(s);
+        arena(s); life(s);
         check(s.isDedicatedServer() || s.getClass().getSimpleName().length() > 0, "server " + s.getClass().getName() + ", " + s.getAllLevels().iterator().next().dimension().identifier());
         var dir = FabricLoader.getInstance().getGameDir().resolve("monolith"); System.out.println("JETTEST names of files in " + System.getProperty("sun.jnu.encoding")); for (String f : new String[]{"server.json", "market.json", "kits.json", "donate.json"}) check(Files.size(dir.resolve(f)) > 50, "written: " + f); check(size(dir, "НАСТРОЙКА СЕРВЕРА.txt", "SERVER GUIDE.txt") > 3000, "the guide");
         check(!Rig.open(at(25, 18, 59)) && Rig.open(at(25, 19, 0)) && Rig.open(at(25, 22, 59)) && !Rig.open(at(25, 23, 0)), "hours of war from 19 to 23"); Conf.main.war_from = "22:00"; Conf.main.war_to = "02:00"; Conf.main.war_days = new java.util.ArrayList<>(java.util.List.of(5)); check(Rig.open(at(25, 23, 30)) && Rig.open(at(26, 1, 30)) && !Rig.open(at(26, 23, 30)) && !Rig.open(at(25, 1, 30)), "over midnight, on Fridays only"); long t = Rig.turn(); check(t > System.currentTimeMillis() && Rig.open(t) != Rig.open(t - 60_000), "the next turn is found");

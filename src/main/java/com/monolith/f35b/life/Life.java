@@ -165,7 +165,7 @@ public final class Life {
         if (!v.own) { v.fatal = src; wound(p, v, src, Math.min(amount, 12)); }
         if (!v.b.fall(conf)) return true;
         p.setHealth(1); if (p.isPassenger() && !Evac.stays(p)) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false);
-        DOWN.add(p.getId()); down(null); v.fresh = true; dirty = true; mods(p, v.b); com.monolith.f35b.war.Blame.fell(p); OsServer.wounded(p);
+        DOWN.add(p.getId()); down(null); v.fresh = true; dirty = true; mods(p, v.b); com.monolith.f35b.war.Blame.fell(p); com.monolith.f35b.tech.Dispatch.down(p); OsServer.wounded(p);
         say(p, 48, "life.monolith_f35b.fell", p.getGameProfile().name());
         return false;
     }
@@ -173,7 +173,7 @@ public final class Life {
     public static void fell(ServerPlayer p) {
         Live v = live(p); if (!on(p) || !v.b.fall(conf)) return;
         p.setHealth(Math.min(p.getHealth(), 2)); if (p.isPassenger() && !Evac.stays(p)) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false);
-        DOWN.add(p.getId()); down(null); v.fresh = true; dirty = true; mods(p, v.b); OsServer.wounded(p);
+        DOWN.add(p.getId()); down(null); v.fresh = true; dirty = true; mods(p, v.b); com.monolith.f35b.tech.Dispatch.down(p); OsServer.wounded(p);
     }
     /** The end of a man who is down: by the blow that finishes him, or by the one that felled him when nobody came. */
     public static void end(ServerPlayer p, DamageSource src) {
@@ -181,12 +181,12 @@ public final class Life {
         v.dying = true; DragEntity.free(p);
         try { p.invulnerableTime = 0; p.hurtServer(p.level(), src != null ? src : v.fatal != null ? v.fatal : p.level().damageSources().generic(), Float.MAX_VALUE); } finally { v.dying = false; }
         if (p.isAlive()) rise(p, 4);                                                    // something else has saved him: a totem, the medic of a suit
-        else { v.b.down = false; if (DOWN.remove(p.getId())) down(null); }
+        else { v.b.down = false; if (DOWN.remove(p.getId())) down(null); com.monolith.f35b.tech.Dispatch.up(p); }
     }
     public static void rise(ServerPlayer p, float health) {
         Live v = live(p); if (!v.b.down) return;
         v.b.rise(conf); com.monolith.f35b.war.Blame.rose(p); DragEntity.free(p); p.setHealth(Math.max(p.getHealth(), Math.min(p.getMaxHealth(), health))); p.invulnerableTime = 40;
-        if (DOWN.remove(p.getId())) down(null); v.fresh = true; v.fatal = null; dirty = true; mods(p, v.b);
+        if (DOWN.remove(p.getId())) down(null); v.fresh = true; v.fatal = null; dirty = true; mods(p, v.b); com.monolith.f35b.tech.Dispatch.up(p);
         sound(p, SoundEvents.PLAYER_BREATH, 1, 1);
         say(p, 48, "life.monolith_f35b.rose", p.getGameProfile().name());
     }
@@ -244,7 +244,7 @@ public final class Life {
         if (down(by) || !med && !(lying && held.isEmpty())) return InteractionResult.PASS;
         if (!(by instanceof ServerPlayer p) || !(whom instanceof ServerPlayer o)) return InteractionResult.SUCCESS;          // the client: the hand moves, the server decides
         if (!conf.enabled || !on(o) || p.distanceToSqr(o) > 16) return InteractionResult.PASS;
-        Live v = live(p); Body b = body(o); int now = server.getTickCount();
+        Live v = live(p); Body b = body(o); int now = clock;
         if (!med) {
             if (p.isShiftKeyDown()) { if (v.drag != null && v.drag.casualty() == o) drop(p); else drag(p, o); v.sneak = true; return InteractionResult.SUCCESS; }
             if (b.worst() > Body.LIGHT) { bar(p, "life.monolith_f35b.stop_blood"); return InteractionResult.SUCCESS; }
@@ -275,8 +275,10 @@ public final class Life {
     static void drop(ServerPlayer p) { Live v = live(p); if (v.drag != null) { v.drag.discard(); v.drag = null; bar(p, "life.monolith_f35b.dropped"); } }
 
     // ------------------------------------------------------------------ every tick
+    /** Ticks this class has lived through: its own clock, so that a trial can let time pass for it alone. */
+    static int clock;
     private static void tick() {
-        int now = server.getTickCount();
+        int now = ++clock;
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
             Live v = live(p); Body b = v.b;
             if (!on(p)) { if (b.down && p.isAlive()) { b.down = false; if (DOWN.remove(p.getId())) down(null); } if ((now + p.getId()) % 20 == 0) { mods(p, null); tell(p, v, false); } continue; }
@@ -315,20 +317,20 @@ public final class Life {
         Body b = v.b; ServerLevel l = p.level(); Body.In in = new Body.In();
         int food = p.getFoodData().getFoodLevel(); in.fedWell = food >= 16; in.hungry = food <= 6; in.inWater = p.isInWater();
         wear(p, v); in.load = v.load; in.clothes = v.clothes; in.cabin = v.cabin;
-        if ((server.getTickCount() / 20 + p.getId()) % 2 == 0) v.fire = fire(l, p.blockPosition());
+        if ((clock / 20 + p.getId()) % 2 == 0) v.fire = fire(l, p.blockPosition());
         in.fire = v.fire; in.air = Year.air(p); in.rained = !in.cabin && l.isRainingAt(p.blockPosition().above());
         v.air = (int) Math.round(in.air); v.feels = (int) Math.round(b.feels(in));
         boolean bled = b.bleeding(); int climate = b.climate();
         for (Body.Event e : b.second(in, conf)) switch (e.kind()) {
-            case Body.FAINTED -> { DOWN.add(p.getId()); down(null); OsServer.wounded(p); p.setHealth(Math.min(p.getHealth(), 2)); if (p.isPassenger() && !Evac.stays(p)) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false); v.fresh = true; mods(p, b); say(p, 48, "life.monolith_f35b.fainted", p.getGameProfile().name()); }
+            case Body.FAINTED -> { DOWN.add(p.getId()); down(null); com.monolith.f35b.tech.Dispatch.down(p); OsServer.wounded(p); p.setHealth(Math.min(p.getHealth(), 2)); if (p.isPassenger() && !Evac.stays(p)) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false); v.fresh = true; mods(p, b); say(p, 48, "life.monolith_f35b.fainted", p.getGameProfile().name()); }
             case Body.DIED -> { end(p, null); return; }
             case Body.CLOSED -> bar(p, "life.monolith_f35b.closed");
             case Body.KNIT -> bar(p, "life.monolith_f35b.knit");
             case Body.STRAP_HURTS -> bar(p, "life.monolith_f35b.strap_hurts");
             default -> { }
         }
-        if (b.bleeding() && server.getTickCount() / 20 % 2 == 0) blood(p, b.worst() + 1);
-        int sec = server.getTickCount() / 20;
+        if (b.bleeding() && clock / 20 % 2 == 0) blood(p, b.worst() + 1);
+        int sec = clock / 20;
         v.own = true;
         try {
             if (!b.down && b.weak() == 2 && sec % 5 == 0 && p.getHealth() > 1) p.hurtServer(l, l.damageSources().generic(), 1);
@@ -431,6 +433,10 @@ public final class Life {
     /** Something about him has been changed by hand: tell his client, and look at his levels anew. */
     public static void touched(ServerPlayer p) { Live v = live(p); v.fresh = true; v.levels = null; dirty = true; mods(p, on(p) ? v.b : null); }
     public static java.util.Set<Integer> lying() { return java.util.Set.copyOf(DOWN); }
+    /** So many ticks pass for the bodies and the year, whatever the rest of the server does. */
+    public static void testTick(int n) { for (int i = 0; i < n; i++) { tick(); Year.tick(server); } }
+    /** Written to disk and read again, as between two runs of the server. */
+    public static void testKeep() { dirty = true; save(); load(); }
 
     // ------------------------------------------------------------------ small things
     static void bar(ServerPlayer p, String key, Object... a) { p.displayClientMessage(Component.translatable(key, a), true); }

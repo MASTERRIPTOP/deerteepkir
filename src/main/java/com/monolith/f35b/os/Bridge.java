@@ -42,6 +42,8 @@ public final class Bridge {
     public static final class Settings {
         public String telegram_token = "", discord_token = "", telegram_invite = "", discord_invite = "";
         public boolean game_chat = true, pictures = true, online_status = true;
+        /** Who may put music on the radio by sending a sound file to the bot in Telegram: "ops" the operators of the server, "all" everybody who has tied his account, "off" nobody. */
+        public String music = "ops";
         public String avatar = "https://mc-heads.net/avatar/{name}/96", proxy = "", telegram_api = "https://api.telegram.org", discord_api = "https://discord.com/api/v10";
     }
     /** A group, a topic or a channel that is joined to a chat of the game. */
@@ -118,6 +120,19 @@ public final class Bridge {
     /** For /monolith reload: the names of the files that could not be read. */
     public static List<String> reload() { if (server == null) return List.of(); save(); hang(1200); List<String> bad = read(); connect(); show(); return bad; }
     /** Some Java of a telephone may come without the classes for pictures: then the photograph is only named. */
+    /**
+     * May the owner of this Telegram account put music on the radio? Asked from the thread of the bot, answered on the thread of the game.
+     * @return his name in the game, or null
+     */
+    static String mayMusic(String who) {
+        MinecraftServer s = server; if (s == null || set.music.equalsIgnoreCase("off")) return null;
+        var e = friend(TG, who); if (e == null) return null;
+        if (set.music.equalsIgnoreCase("all")) return e.getValue().name;
+        try {
+            java.util.UUID id = java.util.UUID.fromString(e.getKey()); String name = e.getValue().name;
+            return s.submit(() -> s.getPlayerList().isOp(new net.minecraft.server.players.NameAndId(id, name)) || s.isSingleplayerOwner(new net.minecraft.server.players.NameAndId(id, name))).join() ? name : null;
+        } catch (RuntimeException x) { return null; }
+    }
     static byte[] small(byte[] b) { try { return Shrink.letter(b, OsServer.PICTURE); } catch (LinkageError e) { return null; } }
     private static Bot bot(String kind) { return kind.equals(TG) ? tg : dc; }
     static String commands() { return st.commands; } static void commands(String s) { st.commands = s; touch(); }

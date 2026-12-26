@@ -1,0 +1,1 @@
+{"parent":"minecraft:block/orientable_with_bottom","textures":{"top":"monolith_f35b:block/tech_top","bottom":"monolith_f35b:block/tech_side","side":"monolith_f35b:block/tech_side_dark","front":"monolith_f35b:block/crystal_furnace_front"}}
