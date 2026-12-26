@@ -44,27 +44,33 @@ import java.util.concurrent.ConcurrentHashMap;
 /**
  * The assembly line. A console, a belt laid of blocks behind it and robot arms on feet of their own beside the belt.
  * What is ordered stands on the belt at once, full size, as a picture made of light; it is welded solid from the floor up as fast as its parts come
- * and the arms work. The clock of the world keeps the time, so the work goes on while nobody is near. When it is done it drives off the end of the belt.
+ * and the arms work. The clock of the world keeps the time, so the work goes on while nobody is near. When it is done it leaves over the end of the belt:
+ * what drives and what flies stands on the ground there, what floats goes down the slip into the water that has to be there.
+ * Everything with an engine is built here, from a quad bike to an aircraft carrier; the belt is as long as the hull and lies as far from the console as the hull is wide.
  */
 public class LineEntity extends FactoryEntity {
-    public static final int IDLE = 0, BUILDS = 1, WAITS = 2, ROLLS = 3, SHORT = 4, ARMLESS = 5, BLOCKED = 6;
-    /** The belt runs sideways this far behind the console. */
-    public static final int BACK = 5;
-    public static final int ROLLING = 160, MAX_ARMS = 8, REACH_ARM = 4;
-    /** How much larger than in the shop an arm of the line is. */
-    public static final float ARM = 2.6f, DECK = 0.25f;
-    /** The kinds of machines that are built here. */
-    public static final Set<String> GROUND = Set.of("tanks", "guns", "cars");
+    public static final int IDLE = 0, BUILDS = 1, WAITS = 2, ROLLS = 3, SHORT = 4, ARMLESS = 5, BLOCKED = 6, DRY = 7;
+    /** The belt runs sideways behind the console: five blocks behind it to begin with, farther for what is wide. It is looked for from NEAR to DEEP. */
+    public static final int BACK = 5, NEAR = 3, DEEP = 40;
+    /** Arms that count for the pace, feet that are kept in mind, how far from the belt a foot may stand, how far the belt is followed to either side. */
+    public static final int MAX_ARMS = 8, MAX_FEET = 24, REACH_ARM = 20, FAR = 126;
+    /** How much larger than in the shop an arm of the line is, how high the belt lies, how high the shoulder of an arm is over the floor. */
+    public static final float ARM = 2.6f, DECK = 0.25f, SHOULDER = 1.99f;
+    /** The kinds of machines that are built here: all that drives, flies and floats. */
+    public static final Set<String> BUILT = Set.of("tanks", "guns", "cars", "jets", "helis", "navy");
     /** Whether the small shop still builds them too. Read from config/monolith_line.txt. */
-    public static volatile boolean shopGround;
-    private static final Map<String, Integer> SLOWER = new ConcurrentHashMap<>(Map.of("tanks", 225, "guns", 225, "cars", 50));
+    public static volatile boolean shopToo;
+    private static final Map<String, Integer> SLOWER = new ConcurrentHashMap<>(Map.of("tanks", 225, "guns", 225, "cars", 50, "jets", 180, "helis", 180, "navy", 200));
     /** For the server's owner and for the tests: how many times longer than in the shop this kind takes. */
     public static void slower(String tab, int times) { SLOWER.put(tab, Math.max(1, times)); }
 
     private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(LineEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Integer> BELT = SynchedEntityData.defineId(LineEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<String> ARMS = SynchedEntityData.defineId(LineEntity.class, EntityDataSerializers.STRING);
-    private static final Map<String, Float> SPAN = new ConcurrentHashMap<>();
+    /** How high over the floor of the console the middle of a ship lies when it has taken the water; 999: it stays on dry land. */
+    private static final EntityDataAccessor<Float> SINK = SynchedEntityData.defineId(LineEntity.class, EntityDataSerializers.FLOAT);
+    private static final Map<String, float[]> HULL = new ConcurrentHashMap<>();
+    private static final float[] NOTHING = {2.5f, 2.5f, 1.5f};
 
     /** The clock of the world when the line was last looked after. */
     private long last;
@@ -76,6 +82,8 @@ public class LineEntity extends FactoryEntity {
 
     // what the client shows
     public float rolled, prevRolled, half = 1.8f, length = 6f;
+    private int crewAt = -1;
+    private String crewFor = "";
     private String armsRead = "";
     private float[][] armsAt = new float[0][];
 
@@ -85,20 +93,26 @@ public class LineEntity extends FactoryEntity {
     public static void config() {
         try {
             Path p = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("monolith_line.txt");
-            if (!Files.exists(p)) Files.write(p, List.of("# MONOLITH assembly line", "# how many times longer than in the small shop a machine takes on the line (tanks: 40 s x 225 = 2.5 h)", "tanks=225", "guns=225", "cars=50",
-                    "# true: the small shop goes on building the machines that drive", "shop_ground=false"), StandardCharsets.UTF_8);
+            if (!Files.exists(p)) Files.write(p, List.of("# MONOLITH assembly line", "# how many times longer than in the small shop a machine takes on the line with four arms (tanks: 40 s x 225 = 2.5 h)", "tanks=225", "guns=225", "cars=50", "jets=180", "helis=180", "navy=200",
+                    "# true: the small shop goes on building what drives, flies and floats", "shop_vehicles=false"), StandardCharsets.UTF_8);
+            Set<String> said = new java.util.HashSet<>();
             for (String line : Files.readAllLines(p, StandardCharsets.UTF_8)) {
                 int e = line.indexOf('=');
                 if (e < 1 || line.startsWith("#")) continue;
                 String k = line.substring(0, e).trim(), v = line.substring(e + 1).trim();
-                if (k.equals("shop_ground")) shopGround = v.equalsIgnoreCase("true");
-                else if (GROUND.contains(k)) SLOWER.put(k, Math.max(1, Math.min(2000, Integer.parseInt(v))));
+                said.add(k);
+                if (k.equals("shop_vehicles") || k.equals("shop_ground")) shopToo = v.equalsIgnoreCase("true");
+                else if (BUILT.contains(k)) SLOWER.put(k, Math.max(1, Math.min(2000, Integer.parseInt(v))));
             }
+            List<String> more = new java.util.ArrayList<>();                                 // a file of an older build does not know what the line has learnt to build since
+            for (String k : new String[]{"tanks", "guns", "cars", "jets", "helis", "navy"}) if (!said.contains(k)) more.add(k + "=" + SLOWER.get(k));
+            if (!more.isEmpty()) { more.add(0, ""); Files.write(p, more, StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.APPEND); }
         } catch (Exception e) { System.err.println("[monolith] monolith_line.txt: " + e); }
     }
 
     @Override protected AABB makeBoundingBox(Vec3 p) { return new AABB(p.x - 0.5, p.y, p.z - 0.5, p.x + 0.5, p.y + 1.6, p.z + 0.5); }
-    @Override public boolean makes(Workshop.Recipe r) { return GROUND.contains(r.tab()); }
+    @Override public boolean makes(Workshop.Recipe r) { return BUILT.contains(r.tab()); }
+    @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 320.0 * 320.0; }                   // a hull on the slip is seen from afar
     @Override public boolean credit() { return true; }
     @Override public int ticks(Workshop.Recipe r, boolean free) { return free ? 400 : Math.max(200, r.seconds() * 20 * SLOWER.getOrDefault(r.tab(), 225)); }
     @Override boolean toils() { return entityData.get(MODE) == BUILDS; }
@@ -106,7 +120,10 @@ public class LineEntity extends FactoryEntity {
 
     // ------------------------------------------------------------- what is built of blocks
     public int mode() { return entityData.get(MODE); }
+    /** One bit for whether there is a belt, then how far it runs to the left and to the right of the place behind the console, then how far behind the console it lies. */
     public int beltBits() { return entityData.get(BELT); }
+    public static int back(int bits) { int b = bits >> 24 & 127; return b == 0 ? BACK : b; }
+    public int back() { return back(entityData.get(BELT)); }
     /** How many blocks of belt lie in one row through the place behind the console. */
     public int belt() { int b = entityData.get(BELT); return (b & 1) == 0 ? 0 : (b >> 8 & 255) + (b >> 16 & 255) + 1; }
     /** The middle of the belt, where the work stands, in the frame of the console. */
@@ -122,36 +139,93 @@ public class LineEntity extends FactoryEntity {
         }
         return armsAt;
     }
-    private boolean is(int x, int z, Block what) {
+    /** 1: it is there, 0: it is not, -1: that part of the world is not loaded and nobody knows. */
+    private int is(int x, int z, Block what) {
         Vec3 v = out(x, 0.1, z);
         int bx = Mth.floor(v.x), bz = Mth.floor(v.z);
-        return what != null && level().hasChunk(bx >> 4, bz >> 4) && level().getBlockState(new BlockPos(bx, Mth.floor(v.y), bz)).getBlock() == what;
+        if (what == null) return 0;
+        if (!level().hasChunk(bx >> 4, bz >> 4)) return -1;
+        return level().getBlockState(new BlockPos(bx, Mth.floor(v.y), bz)).getBlock() == what ? 1 : 0;
     }
-    /** Counts the belt and looks for the arms. */
-    private void scan() {
+    /** Counts the belt and, every other time, looks for the feet of the arms. What lies where the world is not loaded stays as it was known. */
+    private void scan(boolean feet) {
         Block belt = Army.BLOCKS.get("line_belt"), foot = Army.BLOCKS.get("line_arm");
-        int l = 0, r = 0, n = 0;
-        boolean has = is(0, -BACK, belt);
-        if (has) { while (l < 48 && is(-l - 1, -BACK, belt)) l++; while (r < 48 && is(r + 1, -BACK, belt)) r++; }
+        int old = entityData.get(BELT), l = 0, r = 0, k, back = 0;
+        for (int b = NEAR; b <= DEEP && back == 0; b++) { k = is(0, -b, belt); if (k < 0) return; if (k == 1) back = b; }      // the first row straight behind the console is the belt
+        if (back != 0) {
+            while (l < FAR && (k = is(-l - 1, -back, belt)) != 0) { if (k < 0) { l = Math.max(l, old >> 8 & 255); break; } l++; }
+            while (r < FAR && (k = is(r + 1, -back, belt)) != 0) { if (k < 0) { r = Math.max(r, old >> 16 & 255); break; } r++; }
+        }
+        entityData.set(BELT, back != 0 ? 1 | l << 8 | r << 16 | back << 24 : 0);
+        if (!feet) return;
         StringBuilder b = new StringBuilder();
-        if (has) for (int x = -l - 1; x <= r + 1 && n < MAX_ARMS; x++) for (int z = -BACK - REACH_ARM; z <= -BACK + REACH_ARM && n < MAX_ARMS; z++) if (Math.abs(z + BACK) >= 2 && is(x, z, foot)) { b.append(x).append(',').append(z).append(';'); n++; }
-        entityData.set(BELT, has ? 1 | l << 8 | r << 16 : 0);
-        entityData.set(ARMS, b.toString());
+        int n = 0;
+        boolean dark = false;
+        if (back != 0) all: for (int x = -l - 1; x <= r + 1; x++) for (int z = -back - REACH_ARM; z <= -back + REACH_ARM; z++) {
+            if (Math.abs(z + back) < 2 || x == 0 && z == 0) continue;
+            k = is(x, z, foot);
+            if (k < 0) { dark = true; break all; }
+            if (k == 1) { b.append(x).append(',').append(z).append(';'); if (++n >= MAX_FEET) break all; }
+        }
+        if (!dark) entityData.set(ARMS, b.toString());
     }
-    /** How wide the thing is that carries this name; its nose and tail may hang over. */
-    public static float span(Level l, String id) {
-        Float f = SPAN.get(id);
+    /** How far ahead of its own middle the nose of this hull reaches, how far behind the tail, and half the width of the body that the arms work on.
+     *  Barrels, aerials, wings and whatever else the picture has may hang over. */
+    public static float[] hull(Level l, String id) {
+        if (id == null || id.isEmpty()) return NOTHING;
+        float[] f = HULL.get(id);
         if (f == null) {
             Entity e = BuiltInRegistries.ENTITY_TYPE.getOptional(MonolithF35B.id(id)).map(t -> t.create(l, EntitySpawnReason.LOAD)).orElse(null);
-            f = e == null ? 5f : (float) Math.max(e.getBoundingBox().getXsize(), e.getBoundingBox().getZsize());
-            SPAN.put(id, f);
+            double front = 2.5, back = 2.5, wide = 1.5;
+            if (e != null) try {
+                front = back = wide = Math.max(1, Math.max(e.getBoundingBox().getXsize(), e.getBoundingBox().getZsize()) / 2);
+                if (e instanceof ShipEntity s) { front = -s.spec().nose; back = s.spec().tail; wide = s.spec().half; }
+                else if (e instanceof Heavy h && h.hullShape() != null && h.hullShape().boxes().length > 0) {
+                    double a = 0, b = 0, w = 0, any = 1e9;
+                    for (double[] q : h.hullShape().boxes()) {
+                        a = Math.max(a, -q[2]); b = Math.max(b, q[5]);
+                        double half = Math.max(Math.abs(q[0]), Math.abs(q[3]));
+                        any = Math.min(any, half);
+                        if (q[3] - q[0] <= q[5] - q[2]) w = Math.max(w, half);                  // what is wider than long is a wing: the arms work on the body
+                    }
+                    if (a + b > 1) { front = Math.max(0.3, a); back = Math.max(0.3, b); wide = w > 0 ? w : any; }
+                }
+            } catch (RuntimeException x) { front = Math.max(front, 2.5); back = Math.max(back, 2.5); }
+            f = new float[]{(float) front, (float) back, (float) Math.max(0.4, wide)};
+            HULL.put(id, f);
         }
         return f;
     }
-    /** How many blocks of belt it wants. */
-    public static int cells(Level l, String id) { return Math.max(5, Mth.ceil(span(l, id)) + 2); }
-    /** Where it stands when it has driven off, in the frame of the console. */
-    public static float exit(int bits, float span) { return (bits >> 16 & 255) + 1.5f + span / 2; }
+    /** How many blocks of belt it wants: the length of its hull and half a block to spare at either end. */
+    public static int cells(Level l, String id) { float[] h = hull(l, id); return Math.max(5, Mth.ceil(h[0] + h[1]) + 1); }
+    /** Where its own middle stands while it is built, in the frame of the console: the hull lies evenly on the belt. */
+    public static float stand(float mid, float[] h) { return mid + (h[1] - h[0]) / 2; }
+    /** Where its middle stands when it has left the belt, in the frame of the console: the tail is clear of the last block. */
+    public static float exit(int bits, float[] h) { return (bits >> 16 & 255) + 1.5f + h[1]; }
+    /** How long the way off the belt takes: a walking pace, eight seconds at least and a minute at most. */
+    public static int rolling(int bits, float[] h) { return Mth.clamp((int) ((((bits >> 8 & 255) + (bits >> 16 & 255)) / 2f + 1.5f + (h[0] + h[1]) / 2) / 1.4f * 20), 160, 1200); }
+    /** How near to the belt and how far from it a foot may stand so that its arm works on this hull: beside the flank, not under it and not out of reach. */
+    public static int[] beside(float[] h) { return new int[]{Mth.ceil(Math.max(2, h[2] + 0.5f)), Mth.floor(h[2] + 4.2f)}; }
+    /** How far behind the console the belt has to lie so that this hull stays clear of it. */
+    public static int deep(float[] h) { return Math.max(NEAR, Mth.ceil(h[2] + 1.5f)); }
+    /** Whether an arm on this foot reaches the flank of this hull. */
+    public static boolean reaches(float fx, float fz, float mid, int back, float[] h) {
+        float d = Math.abs(fz + back);
+        int[] may = beside(h);
+        return d >= may[0] && d <= may[1] && Math.abs(fx - mid) <= (h[0] + h[1]) / 2 + 3;
+    }
+    /** How many arms work on what carries this name. */
+    public int crew(String id) {
+        String key = id + '|' + entityData.get(ARMS) + '|' + entityData.get(BELT);
+        if (!key.equals(crewFor)) {
+            float[] h = hull(level(), id);
+            float mid = mid();
+            int n = 0, back = back();
+            for (float[] a : arms()) if (reaches(a[0], a[1], mid, back, h)) n++;
+            crewAt = Math.min(MAX_ARMS, n); crewFor = key;
+        }
+        return crewAt;
+    }
     /** Four arms are the measure; every arm is a quarter of the pace, eight work twice as fast. */
     public static double pace(int arms) { return Math.max(0, Math.min(MAX_ARMS, arms)) / 4.0; }
     /** How much of what stands on the belt is welded, 0 to 1. */
@@ -162,10 +236,11 @@ public class LineEntity extends FactoryEntity {
     void order(ServerPlayer p, String id, int times, List<Container> from) {
         Workshop.Recipe r = Workshop.ALL.get(id);
         if (r == null || !makes(r) || jobs.size() >= QUEUE) return;
-        scan();
+        scan(true);
         int need = cells(level(), id), have = belt();
         if (have < need) { p.displayClientMessage(Component.translatable("gui.monolith_f35b.line.short", need, have), false); return; }
-        if (arms().length == 0) { p.displayClientMessage(Component.translatable("gui.monolith_f35b.line.arms"), false); return; }
+        if (back() < deep(hull(level(), id))) { p.displayClientMessage(Component.translatable("gui.monolith_f35b.line.wide", deep(hull(level(), id)), back()), false); return; }
+        if (crew(id) == 0) { p.displayClientMessage(armless(id), false); return; }
         boolean free = p.hasInfiniteMaterials();
         Job j = new Job();
         j.id = id; j.times = 1; j.owner = p.getUUID();
@@ -175,6 +250,11 @@ public class LineEntity extends FactoryEntity {
         if (jobs.size() == 1) feed(j, from);
         show();
         level().playSound(null, blockPosition(), net.minecraft.sounds.SoundEvents.PISTON_EXTEND, SoundSource.BLOCKS, 0.6f, 0.7f);
+    }
+    /** Why nobody welds: there are no arms at all, or none of them stands where it reaches this hull. */
+    private Component armless(String id) {
+        int[] may = beside(hull(level(), id));
+        return arms().length == 0 ? Component.translatable("gui.monolith_f35b.line.arms") : Component.translatable("gui.monolith_f35b.line.reach", may[0], may[1]);
     }
     /** Takes what is owed and is there. Parts only: the shop makes them, the line puts them together. */
     private void feed(Job j, List<Container> from) {
@@ -212,10 +292,10 @@ public class LineEntity extends FactoryEntity {
         long dt = last == 0 ? 1 : Math.max(0, Math.min(now - last, 20L * 3600 * 48));
         last = now;
         boolean second = count++ % 20 == 0;
-        if (second) scan();
-        if (!rolling.isEmpty()) {                                                        // it drives off; if the apron is taken it waits at the end of the belt
+        if (second) scan((count / 20 & 1) == 1 || arms().length == 0);
+        if (!rolling.isEmpty()) {                                                        // it leaves the belt; if there is no room or no water it waits at the end of it
             if (roll > 0) roll -= (int) Math.max(1, dt);
-            if (roll <= 0 && (second || roll == 0)) { roll = -1; leave(sl); }
+            if (roll <= 0 && (roll == 0 || count % 60 == 1)) { roll = -1; leave(sl); }
             if (second && !rolling.isEmpty()) tell(null);
             return;
         }
@@ -224,8 +304,8 @@ public class LineEntity extends FactoryEntity {
         Workshop.Recipe r = Workshop.ALL.get(j.id);
         if (r == null) { jobs.remove(0); show(); return; }
         if (second && !j.owed.isEmpty()) feed(j, stores(null));
-        int arms = arms().length;
-        if (belt() < cells(sl, j.id)) { mode(SHORT); if (second) tell(j); return; }
+        int arms = crew(j.id);
+        if (belt() < cells(sl, j.id) || back() < deep(hull(sl, j.id))) { mode(SHORT); if (second) tell(j); return; }
         if (arms == 0) { mode(ARMLESS); if (second) tell(j); return; }
         int floor = j.owed.isEmpty() ? 0 : (int) Math.ceil(j.total * (double) units(j.owed) / Math.max(1, units(r.cost())));   // nothing is welded before its part has come
         spare += dt * pace(arms);
@@ -236,31 +316,107 @@ public class LineEntity extends FactoryEntity {
         if (second) { entityData.set(LEFT, j.left); tell(j); }
         if (j.left <= 0 && j.owed.isEmpty()) {
             jobs.remove(0);
-            rolling = j.id; rollFor = j.owner; roll = ROLLING;
+            rolling = j.id; rollFor = j.owner; roll = rolling(entityData.get(BELT), hull(sl, j.id));
+            entityData.set(SINK, sink(sl, j.id));
             mode(ROLLS); show(); tell(null);
             sl.playSound(null, getX(), getY() + 1, getZ(), MonolithF35B.SND_FACTORY_DONE, SoundSource.BLOCKS, 1.4f, 0.9f);
         }
     }
 
-    /** The finished machine itself, at the end of the belt, nose away from it. */
+    private static Entity born(ServerLevel sl, String id) { return BuiltInRegistries.ENTITY_TYPE.getOptional(MonolithF35B.id(id)).map(t -> t.create(sl, EntitySpawnReason.SPAWN_ITEM_USE)).orElse(null); }
+    private Vec3 past(ServerLevel sl, String id) { return out(exit(entityData.get(BELT), hull(sl, id)), 0, -back()); }
+    /** How high over the floor of the console the middle of what was built lies once it floats past the end of the belt; 999 if it does not float or there is no water there. */
+    private float sink(ServerLevel sl, String id) {
+        Vec3 at = past(sl, id);
+        if (!sl.hasChunk(Mth.floor(at.x) >> 4, Mth.floor(at.z) >> 4)) return 999f;
+        Entity e = born(sl, id);
+        if (e instanceof ShipEntity s) { s.setPos(at.x, getY(), at.z); return s.water(at.x, at.z) ? (float) (s.surface(at.x, at.z) - getY()) : 999f; }
+        if (e instanceof LunEntity u) { u.setPos(at.x, getY(), at.z); return u.water(at.x, at.z) ? (float) (sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(at.x), Mth.floor(at.z)) - 0.11 - 2.2 + com.monolith.f35b.physics.EkranoModel.CG - getY()) : 999f; }
+        return 999f;
+    }
+    /** What the water has to be like, for whoever reads the sign: metres of length, metres of depth. */
+    private int[] water = {0, 0};
+    /** The water for a hull that is to float past the end of the belt, asked for as the ship's own papers ask: the height at which it is set down, or nothing if there is too little of it.
+     *  Where the world is not loaded nobody knows; if that is most of the place, the hull waits on the slip. */
+    private Double afloat(ServerLevel sl, Entity e, Vec3 at, Vec3 nose) {
+        int good = 0, n = 0, known = 0;
+        if (e instanceof ShipEntity s) {
+            var k = s.spec();
+            s.setPos(at.x, getY(), at.z);
+            double top = s.surface(at.x, at.z), deep = k.type == com.monolith.f35b.physics.Ship.SUB ? k.keel + 0.5 : k.keel * 0.8;
+            boolean air = k.type == com.monolith.f35b.physics.Ship.CUSHION;
+            for (int i = -4; i <= 4; i++) for (int w = -1; w <= 1; w++) {
+                n++;
+                double along = i / 4.0 * k.length() / 2, px = at.x + nose.x * along - nose.z * w * k.half * 0.8, pz = at.z + nose.z * along + nose.x * w * k.half * 0.8;
+                if (!sl.hasChunk(Mth.floor(px) >> 4, Mth.floor(pz) >> 4)) { good++; continue; }              // what is not loaded is taken to be like the middle
+                known++;
+                if (Math.abs(s.surface(px, pz) - top) < (air ? 1.6 : 1) && (air || s.water(px, pz) && s.surface(px, pz) - s.ground(px, pz) > deep)) good++;
+            }
+            water = new int[]{(int) Math.ceil(k.length()), (int) Math.ceil(deep)};
+            if (known * 2 < n) return Double.NaN;
+            return good < n * 0.85 ? null : top;
+        }
+        if (e instanceof LunEntity u) {
+            double top = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, Mth.floor(at.x), Mth.floor(at.z));
+            u.setPos(at.x, top + com.monolith.f35b.physics.EkranoModel.CG, at.z);
+            for (int i = -4; i <= 4; i++) for (int w = -2; w <= 2; w++) {
+                n++;
+                double px = at.x + nose.x * i * 9 - nose.z * w * 5, pz = at.z + nose.z * i * 9 + nose.x * w * 5;
+                if (!sl.hasChunk(Mth.floor(px) >> 4, Mth.floor(pz) >> 4)) { good++; continue; }
+                known++;
+                if (u.water(px, pz) && u.surface(px, pz) - u.ground(px, pz) > 2.2 && Math.abs(u.surface(px, pz) - top) < 1) good++;
+            }
+            water = new int[]{75, 3};
+            if (known * 2 < n) return Double.NaN;
+            return good < n * 0.9 ? null : top - 0.11 - 2.2 + com.monolith.f35b.physics.EkranoModel.CG;
+        }
+        return null;
+    }
+
+    /** The finished machine itself, past the end of the belt, nose away from it: on the ground, or in the water if it floats. */
     private void leave(ServerLevel sl) {
         String id = rolling;
-        Entity e = BuiltInRegistries.ENTITY_TYPE.getOptional(MonolithF35B.id(id)).map(t -> t.create(sl, EntitySpawnReason.SPAWN_ITEM_USE)).orElse(null);
-        if (e == null) { rolling = ""; show(); return; }
-        Vec3 at = out(exit(entityData.get(BELT), span(sl, id)), 0, -BACK), nose = out(1, 0, 0).subtract(out(0, 0, 0));
+        Workshop.Recipe r = Workshop.ALL.get(id);
+        Vec3 at = past(sl, id), nose = out(1, 0, 0).subtract(out(0, 0, 0));
+        if (!sl.hasChunk(Mth.floor(at.x) >> 4, Mth.floor(at.z) >> 4)) return;               // nobody is there to see it: it waits at the end of the belt
         float yaw = (float) Math.toDegrees(Math.atan2(-nose.x, nose.z));
-        e.setPos(at.x, at.y + lift(e), at.z);
-        e.setYRot(yaw);
-        if (!sl.noCollision(e.getBoundingBox().deflate(0.25, 0.05, 0.25).move(0, 0.3, 0))) { mode(BLOCKED); return; }
-        if (e instanceof Heavy h && h.rigid() != null) { h.rigid().pos = new V3(e.getX(), e.getY(), e.getZ()); h.rigid().q = Quat.fromYawPitchRoll(yaw, 0, 0); }
-        sl.addFreshEntity(e);
+        Entity e;
+        if (r != null && r.item() instanceof com.monolith.f35b.item.AircraftItem || r != null && r.item() instanceof com.monolith.f35b.item.HeliItem) {
+            if (!room(sl, at, id)) { mode(BLOCKED); return; }
+            e = r.item() instanceof com.monolith.f35b.item.AircraftItem a ? a.put(sl, null, at.x, at.y, at.z) : ((com.monolith.f35b.item.HeliItem) r.item()).put(sl, null, at.x, at.y, at.z);
+            if (e instanceof Heavy h && h.rigid() != null) h.rigid().q = Quat.fromYawPitchRoll(yaw, 0, 0);
+            if (e instanceof AircraftEntity j) j.writeSynced();
+        } else {
+            e = born(sl, id);
+            if (e instanceof ShipEntity || e instanceof LunEntity) {
+                Double top = afloat(sl, e, at, nose);
+                if (top == null) { entityData.set(SINK, 999f); mode(DRY); return; }
+                if (top.isNaN()) return;
+                if (e instanceof ShipEntity s) { s.face(Math.PI - Math.toRadians(yaw)); s.setPos(at.x, top, at.z); s.st.pos = new V3(at.x, top, at.z); }
+                else if (e instanceof LunEntity u) { u.face(Math.PI - Math.toRadians(yaw)); u.setPos(at.x, top, at.z); u.st.pos = new V3(u.getX(), u.getY(), u.getZ()); }
+            } else if (e != null) {
+                if (!room(sl, at, id)) { mode(BLOCKED); return; }
+                e.setPos(at.x, at.y + lift(e), at.z);
+                if (e instanceof Heavy h && h.rigid() != null) { h.rigid().pos = new V3(e.getX(), e.getY(), e.getZ()); h.rigid().q = Quat.fromYawPitchRoll(yaw, 0, 0); }
+                e.setYRot(yaw);
+            }
+            if (e != null) sl.addFreshEntity(e);
+        }
         ServerPlayer p = rollFor == null ? null : sl.getServer().getPlayerList().getPlayer(rollFor);
-        com.monolith.f35b.suit.Livery.place(e, p);
-        if (p != null) p.displayClientMessage(Component.translatable("gui.monolith_f35b.line.done", e.getName()), false);
-        sl.playSound(null, at.x, at.y + 1, at.z, net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1f, 0.7f);
+        if (e != null) {
+            com.monolith.f35b.suit.Livery.place(e, p);
+            if (p != null) p.displayClientMessage(Component.translatable("gui.monolith_f35b.line.done", e.getName()), false);
+            sl.playSound(null, at.x, at.y + 1, at.z, net.minecraft.sounds.SoundEvents.IRON_DOOR_OPEN, SoundSource.BLOCKS, 1f, 0.7f);
+        }
         rolling = ""; rollFor = null;
+        entityData.set(SINK, 999f);
         mode(jobs.isEmpty() ? IDLE : BUILDS);
         show();
+    }
+    /** Whether the place past the end of the belt is free for what stands on the ground. */
+    private boolean room(ServerLevel sl, Vec3 at, String id) {
+        double half = Math.min(3, Math.max(1, hull(sl, id)[2]));
+        return sl.noCollision(new AABB(at.x - half, at.y + 0.35, at.z - half, at.x + half, at.y + 2.2, at.z + half));
     }
     /** How high above the ground its middle rides when it stands. */
     private static double lift(Entity e) {
@@ -278,15 +434,16 @@ public class LineEntity extends FactoryEntity {
         Component c;
         if (m == ROLLS) c = Component.translatable("gui.monolith_f35b.line.out", what);
         else if (m == BLOCKED) c = Component.translatable("gui.monolith_f35b.line.blocked", what);
+        else if (m == DRY) c = Component.translatable("gui.monolith_f35b.line.dry", what, water[0], water[1]);
         else if (j == null || r == null) c = Component.translatable("gui.monolith_f35b.line.idle", belt(), arms().length);
-        else if (m == SHORT) c = Component.translatable("gui.monolith_f35b.line.short", cells(level(), j.id), belt());
-        else if (m == ARMLESS) c = Component.translatable("gui.monolith_f35b.line.arms");
+        else if (m == SHORT) c = belt() < cells(level(), j.id) ? Component.translatable("gui.monolith_f35b.line.short", cells(level(), j.id), belt()) : Component.translatable("gui.monolith_f35b.line.wide", deep(hull(level(), j.id)), back());
+        else if (m == ARMLESS) c = armless(j.id);
         else if (m == WAITS) {
             MutableComponent l = Component.empty();
             int k = 0;
             for (var e : j.owed.entrySet()) { if (k++ > 0) l.append(", "); l.append(new ItemStack(e.getKey()).getHoverName()).append(" ×" + e.getValue()); }
             c = Component.translatable("gui.monolith_f35b.line.wait", what, l);
-        } else c = Component.translatable("gui.monolith_f35b.line.work", what, (int) (100 - 100L * j.left / Math.max(1, j.total)), clock((long) (j.left / Math.max(0.01, pace(arms().length)))));
+        } else c = Component.translatable("gui.monolith_f35b.line.work", what, (int) (100 - 100L * j.left / Math.max(1, j.total)), clock((long) (j.left / Math.max(0.01, pace(crew(j.id))))));
         setCustomName(c);
         setCustomNameVisible(true);
     }
@@ -296,23 +453,37 @@ public class LineEntity extends FactoryEntity {
     void look() {
         super.look();
         prevRolled = rolled;
-        rolled = entityData.get(MODE) == ROLLS || entityData.get(MODE) == BLOCKED ? Math.min(1, rolled + 1f / ROLLING) : 0;
+        int m = entityData.get(MODE);
+        rolled = !shown.isEmpty() && (m == ROLLS || m == BLOCKED || m == DRY) ? Math.min(1, rolled + 1f / rolling(entityData.get(BELT), hull(level(), shown))) : 0;
         if (rolled == 0) prevRolled = 0;
     }
     /** How high the seam is that the arms weld, over the floor that the console stands on. */
     public float seam() { return DECK + Math.max(0.25f, height * done); }
-    /** Where the torch of an arm points, in the frame of the console: at the flank that the arm stands by, on the seam, wandering along it. */
-    public static float[] tip(int i, float ax, float az, float clock, float mid, float half, float length, float seam) {
-        float side = az > -BACK ? 1 : -1, reach = Math.max(1.2f, length / 2 - 0.3f);
-        float x = Mth.clamp(ax + 1.3f * (float) Math.sin(clock * 1.1f + i * 2.1f), mid - reach, mid + reach);
-        return new float[]{x, seam + 0.12f * (float) Math.sin(clock * 2.3f + i), -BACK + side * Math.max(0.35f, half - 0.12f)};
+    /** Where the torch of an arm points, in the frame of the console: at the flank that the arm stands by, on the seam, wandering along it; no farther than the arm is long. */
+    public static float[] tip(int i, float ax, float az, float clock, float mid, int back, float[] h, float seam) {
+        float side = az > -back ? 1 : -1, reach = Math.max(1.2f, (h[0] + h[1]) / 2 - 0.3f);
+        float x = Mth.clamp(ax + 1.3f * (float) Math.sin(clock * 1.1f + i * 2.1f), mid - reach, mid + reach), y = seam + 0.12f * (float) Math.sin(clock * 2.3f + i), z = -back + side * Math.max(0.35f, h[2] - 0.1f);
+        float dx = x - ax, dy = y - SHOULDER, dz = z - az, flat = (float) Math.hypot(dx, dz);
+        float r = flat / ARM - 0.213f, v = dy / ARM + 0.149f, d = (float) Math.hypot(r, v);          // as the two links and the bent wrist of the arm see it
+        if (d > 1.34f) {
+            r *= 1.34f / d; v *= 1.34f / d;
+            float k = flat < 1e-3f ? 0 : Math.max(0, r + 0.213f) * ARM / flat;
+            dx *= k; dz *= k; dy = (v - 0.149f) * ARM;
+        }
+        return new float[]{ax + dx, SHOULDER + dy, az + dz};
     }
+    /** How high over the floor of the console the middle of a ship lies once it floats; 999 on dry land. */
+    public float sunk() { return entityData.get(SINK); }
     @Override
     void sparks() {
+        if (shown.isEmpty()) return;
         float[][] a = arms();
+        float[] h = hull(level(), shown);
+        float mid = mid();
+        int back = back();
         for (int i = 0; i < a.length; i++) {
-            if ((int) (clock * 1.3f + i * 1.7f) % 3 == 0) continue;
-            float[] t = tip(i, a[i][0], a[i][1], clock, mid(), half, length, seam());
+            if ((int) (clock * 1.3f + i * 1.7f) % 3 == 0 || !reaches(a[i][0], a[i][1], mid, back, h)) continue;
+            float[] t = tip(i, a[i][0], a[i][1], clock, mid, back, h, seam());
             Vec3 v = out(t[0], t[1], t[2]);
             for (int k = 0; k < 2; k++) level().addParticle(Fx.ELECTRIC_SPARK, v.x, v.y, v.z, random.nextGaussian() * 0.14, 0.05 + random.nextFloat() * 0.14, random.nextGaussian() * 0.14);
             if (random.nextInt(20) == 0) level().addParticle(Fx.WHITE_SMOKE, v.x, v.y, v.z, 0, 0.03, 0);
@@ -320,7 +491,7 @@ public class LineEntity extends FactoryEntity {
     }
 
     // ---------------------------------------------------------------------- save
-    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { super.defineSynchedData(b); b.define(MODE, IDLE); b.define(BELT, 0); b.define(ARMS, ""); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { super.defineSynchedData(b); b.define(MODE, IDLE); b.define(BELT, 0); b.define(ARMS, ""); b.define(SINK, 999f); }
 
     @Override
     protected void addAdditionalSaveData(ValueOutput o) {
@@ -329,6 +500,9 @@ public class LineEntity extends FactoryEntity {
         o.putString("line_rolling", rolling);
         o.putInt("line_roll", roll);
         o.putString("line_for", rollFor == null ? "" : rollFor.toString());
+        o.putInt("line_belt", entityData.get(BELT));
+        o.putString("line_arms", entityData.get(ARMS));
+        o.putString("line_sink", Float.toString(entityData.get(SINK)));
         o.putInt("line_owed", jobs.size());
         for (int i = 0; i < jobs.size(); i++) {
             StringBuilder b = new StringBuilder();
@@ -344,6 +518,10 @@ public class LineEntity extends FactoryEntity {
         rolling = n.getStringOr("line_rolling", "");
         roll = n.getIntOr("line_roll", 0);
         try { String w = n.getStringOr("line_for", ""); rollFor = w.isEmpty() ? null : UUID.fromString(w); } catch (IllegalArgumentException e) { rollFor = null; }
+        entityData.set(BELT, n.getIntOr("line_belt", 0));
+        entityData.set(ARMS, n.getStringOr("line_arms", ""));
+        try { entityData.set(SINK, Float.parseFloat(n.getStringOr("line_sink", "999"))); } catch (NumberFormatException e) { entityData.set(SINK, 999f); }
+        if (!rolling.isEmpty()) entityData.set(MODE, ROLLS);
         for (int i = 0, k = Math.min(jobs.size(), n.getIntOr("line_owed", 0)); i < k; i++) try {
             Job j = jobs.get(i);
             for (String w : n.getStringOr("line_owed" + i, "").split(" ")) {

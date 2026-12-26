@@ -243,15 +243,19 @@ def line_():
     scr=desktop(241,(40,46,44)); m=panel((58,64,60),240); save(A+"textures/entity/line_console.png",np.vstack([np.hstack([m,scr]),np.hstack([keys_(242),stripes(steel((70,72,76),243),Y,K,8,7)])]))
     ic=np.zeros((S,S,4)); ic[10:30,3:29,:3]=panel((58,64,60),244)[10:30,3:29]; ic[10:30,3:29,3]=255; ic[2:16,6:26,:3]=desktop(245,(40,46,44))[4:18,6:26]; ic[2:16,6:26,3]=255; ic[26:30,3:29,:3]=stripes(steel((70,72,76),246),Y,K,6,9)[26:30,3:29]; save(A+"textures/item/line.png",ic); item_flat("line","monolith_f35b:item/line")
     LANG.update({"item.monolith_f35b.line":("Пульт сборочной линии «МОНОЛИТ»","MONOLITH assembly line console"),"entity.monolith_f35b.line":("Сборочная линия «МОНОЛИТ»","MONOLITH assembly line"),
-     "gui.monolith_f35b.line.placed":("Пульт стоит. За ним, в пяти блоках, клади ленту в один ряд; по бокам от ленты ставь основания роборук. Свет покажет места.","The console is up. Lay the belt in one row five blocks behind it and stand robot arm feet beside the belt. Light shows where."),
+     "gui.monolith_f35b.line.placed":("Пульт стоит. За ним клади ленту в один ряд: в пяти блоках, а для кораблей и больших самолётов дальше. По бокам от ленты ставь основания роборук. Свет покажет места.","The console is up. Lay the belt in one row behind it: five blocks away, farther for ships and big aircraft. Stand robot arm feet beside the belt. Light shows where."),
      "gui.monolith_f35b.line.room":("Здесь пульту тесно","No room for the console here"),
      "gui.monolith_f35b.line.short":("Лента коротка: нужно %s блоков в ряд, есть %s","The belt is too short: %s blocks in a row are needed, there are %s"),
+     "gui.monolith_f35b.line.wide":("Корпус широкий и заденет пульт: лента должна лежать не ближе %s блоков от пульта, сейчас %s","This hull is wide and would hit the console: the belt has to lie at least %s blocks behind it, now it is %s"),
+     "gui.monolith_f35b.line.needs":("Лента %s · от пульта %s · руки в %s–%s","Belt %s · from console %s · arm feet %s–%s"),
      "gui.monolith_f35b.line.arms":("Нет роборук: поставь основания у ленты","No robot arms: stand their feet beside the belt"),
      "gui.monolith_f35b.line.idle":("Линия свободна · лента %s · роборук %s","Line is free · belt %s · arms %s"),
      "gui.monolith_f35b.line.work":("%s · %s%% · осталось %s","%s · %s%% · %s left"),
      "gui.monolith_f35b.line.wait":("%s ждёт детали: %s","%s waits for parts: %s"),
-     "gui.monolith_f35b.line.out":("%s готов и выезжает","%s is ready and rolls out"),
-     "gui.monolith_f35b.line.blocked":("%s готов, но площадка занята","%s is ready, but the apron is taken"),
+     "gui.monolith_f35b.line.reach":("Роборуки не достают до корпуса: ставь основания в %s–%s блоках от ленты, вдоль корпуса","The arms do not reach this hull: stand their feet %s to %s blocks from the belt, along the hull"),
+     "gui.monolith_f35b.line.out":("%s готов и сходит с линии","%s is ready and leaves the line"),
+     "gui.monolith_f35b.line.blocked":("%s готов, но место за лентой занято","%s is ready, but the place past the belt is taken"),
+     "gui.monolith_f35b.line.dry":("%s готов, но за лентой нет воды: нужно %s м в длину и глубина от %s м","%s is ready, but there is no water past the belt: %s m long and at least %s m deep"),
      "gui.monolith_f35b.line.done":("Сошёл с линии: %s","Off the line: %s"),"gui.monolith_f35b.line.title":("Сборочная линия","Assembly line"),
      "gui.monolith_f35b.line.bring":("Заказ в долг: детали потом","On credit: parts come later"),"gui.monolith_f35b.line.bring2":("неси к пульту или в сундук","bring them here or to a chest"),
      "gui.monolith_f35b.line.there":("Это собирает сборочная линия","These are built on the assembly line"),"gui.monolith_f35b.line.shop":("Это собирает цех","These are built in the shop")})

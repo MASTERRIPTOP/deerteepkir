@@ -130,7 +130,7 @@ public class Autopilot implements ClientModInitializer {
                     case "bheavy" -> { bonusJet("tu160", 59000, 4.7); bonusJet("il76", 60000, 4.4); cargo(); }
                     case "bcargo" -> cargo();
                     case "factory" -> factory();
-                    case "line" -> line();
+                    case "line" -> { line(); yard(); }
                     case "walk" -> walk();
                     case "doors" -> doors();
                     case "gun" -> gun();
@@ -3653,10 +3653,12 @@ public class Autopilot implements ClientModInitializer {
         java.util.function.BiFunction<Integer, Integer, String> cell = (x, z) -> { var v = desk.out(x, 0.1, z); return (int) Math.floor(v.x) + " " + (int) Math.floor(v.y) + " " + (int) Math.floor(v.z); };
         java.util.function.IntSupplier mode = () -> srv(l -> l.getEntity(desk.getId()) instanceof com.monolith.f35b.entity.LineEntity f ? f.mode() : -1);
         java.util.function.Supplier<String> name = () -> srv(l -> { var e = l.getEntity(desk.getId()); return e == null || e.getCustomName() == null ? "-" : e.getCustomName().getString(); });
-        var m1a2 = com.monolith.f35b.entity.Workshop.ALL.get("m1a2"); var f22 = com.monolith.f35b.entity.Workshop.ALL.get("f22");
-        check(desk.makes(m1a2) && !desk.makes(f22), "the line builds what drives and nothing else");
-        check(srv(l -> { var f = new com.monolith.f35b.entity.FactoryEntity(com.monolith.f35b.MonolithF35B.FACTORY, l); return !f.makes(m1a2) && f.makes(f22); }), "the small shop leaves the tanks to the line");
-        say("a tank takes " + desk.ticks(m1a2, false) + " ticks here in this test; span " + com.monolith.f35b.entity.LineEntity.span(desk.level(), "m1a2") + ", belt wanted " + com.monolith.f35b.entity.LineEntity.cells(desk.level(), "m1a2"));
+        var m1a2 = com.monolith.f35b.entity.Workshop.ALL.get("m1a2"); var f22 = com.monolith.f35b.entity.Workshop.ALL.get("f22"); var raptor = com.monolith.f35b.entity.Workshop.ALL.get("raptor"); var steel = com.monolith.f35b.entity.Workshop.ALL.get("part_steel");
+        check(desk.makes(m1a2) && desk.makes(f22) && desk.makes(raptor) && !desk.makes(steel), "the line builds what drives, flies and floats, and nothing else");
+        check(srv(l -> { var f = new com.monolith.f35b.entity.FactoryEntity(com.monolith.f35b.MonolithF35B.FACTORY, l); return !f.makes(m1a2) && !f.makes(f22) && !f.makes(raptor) && f.makes(steel); }), "the small shop leaves all of that to the line and keeps the parts");
+        float[] hull = get(m -> com.monolith.f35b.entity.LineEntity.hull(m.level, "m1a2"));
+        final int need = Math.max(9, com.monolith.f35b.entity.LineEntity.cells(desk.level(), "m1a2")), lo = -(need / 2), hi = lo + need - 1;
+        say("a tank takes " + desk.ticks(m1a2, false) + " ticks here in this test; hull " + hull[0] + " ahead, " + hull[1] + " behind, " + hull[2] + " to a side; belt wanted " + com.monolith.f35b.entity.LineEntity.cells(desk.level(), "m1a2") + ", laid " + lo + ".." + hi);
         run(m -> m.options.hideGui = true);
         at(X + 7.5, -55, 8.5, X + 0.5, -59.5, -0.5); waitTicks(10); shot("line_1_plan");
         for (int x = -2; x <= 2; x++) cmd("setblock " + cell.apply(x, -5) + " monolith_f35b:line_belt");
@@ -3668,10 +3670,10 @@ public class Autopilot implements ClientModInitializer {
         run(m -> { desk(m).choose("m1a2"); desk(m).order(1); }); waitTicks(16); shot("line_3_short");
         check(get(m -> com.monolith.f35b.client.FactoryScreen.jobs.isEmpty()), "five blocks of belt are too few for a tank");
         shut();
-        for (int x = -4; x <= 4; x++) cmd("setblock " + cell.apply(x, -5) + " monolith_f35b:line_belt");
+        for (int x = lo; x <= hi; x++) cmd("setblock " + cell.apply(x, -5) + " monolith_f35b:line_belt");
         for (int x : new int[]{-3, 3}) for (int z : new int[]{-2, -8}) cmd("setblock " + cell.apply(x, z) + " monolith_f35b:line_arm");
-        waitTicks(30);
-        check(srv(l -> l.getEntity(desk.getId()) instanceof com.monolith.f35b.entity.LineEntity f && f.belt() == 9 && f.arms().length == 4), "nine of belt and four arms are counted; it says: " + name.get());
+        waitTicks(50);
+        check(srv(l -> l.getEntity(desk.getId()) instanceof com.monolith.f35b.entity.LineEntity f && f.belt() == need && f.back() == 5 && f.arms().length == 4 && f.crew("m1a2") == 4), need + " of belt and four arms that reach a tank are counted; it says: " + name.get());
         open.run(); run(m -> { desk(m).choose("m1a2"); desk(m).order(1); }); waitTicks(16);
         check(get(m -> com.monolith.f35b.client.FactoryScreen.jobs.size() == 1), "the order is taken before the parts are there");
         shot("line_4_screen"); shut(); run(m -> m.options.hideGui = true); waitTicks(30);
@@ -3697,7 +3699,7 @@ public class Autopilot implements ClientModInitializer {
         for (int i = 0; i < 40 && srv(l -> l.getEntitiesOfClass(com.monolith.f35b.entity.TankEntity.class, desk.getBoundingBox().inflate(40)).isEmpty()); i++) waitTicks(10);
         var tanks = srv(l -> l.getEntitiesOfClass(com.monolith.f35b.entity.TankEntity.class, desk.getBoundingBox().inflate(40)));
         check(tanks.size() == 1, "one tank has driven off the line");
-        if (!tanks.isEmpty()) { var t = tanks.get(0); var end = desk.out(com.monolith.f35b.entity.LineEntity.exit(desk.beltBits(), com.monolith.f35b.entity.LineEntity.span(desk.level(), "m1a2")), 0, -5);
+        if (!tanks.isEmpty()) { var t = tanks.get(0); var end = desk.out(com.monolith.f35b.entity.LineEntity.exit(desk.beltBits(), hull), 0, -5);
             say("tank " + t.getType() + " at " + t.position() + ", the end of the belt " + end + ", mode " + mode.getAsInt() + ", says " + name.get());
             check(Math.hypot(t.getX() - end.x, t.getZ() - end.z) < 1.5, "it stands past the end of the belt"); }
         waitTicks(60); shot("line_11_out");
@@ -3736,9 +3738,145 @@ public class Autopilot implements ClientModInitializer {
         check(pockets().contains("monolith_f35b:line") && pockets().contains("30 monolith_f35b:part_steel") && get(m -> m.level.getEntitiesOfClass(com.monolith.f35b.entity.LineEntity.class, m.player.getBoundingBox().inflate(16)).isEmpty()), "taken down into the pocket, and the parts with it:" + pockets());
         cmd("gamemode creative @a");
     }
+    private com.monolith.f35b.entity.LineEntity lineDesk(int x, int y) {
+        cmd("item replace entity @a hotbar.0 with monolith_f35b:line"); cmd("tp @a " + x + ".5 " + y + " 6.5 180 45"); waitTicks(20);
+        run(m -> m.player.getInventory().setSelectedSlot(0));
+        hold(o -> o.keyUse); waitTicks(2); release(o -> o.keyUse); waitTicks(20);
+        var found = get(m -> m.level.getEntitiesOfClass(com.monolith.f35b.entity.LineEntity.class, m.player.getBoundingBox().inflate(12)));
+        check(!found.isEmpty(), "the console stands where the item was used");
+        return found.isEmpty() ? null : found.get(0);
+    }
+    private <T> T onLine(com.monolith.f35b.entity.LineEntity desk, Function<com.monolith.f35b.entity.LineEntity, T> f, T none) { return srv(l -> l.getEntity(desk.getId()) instanceof com.monolith.f35b.entity.LineEntity e ? f.apply(e) : none); }
+    private int lineMode(com.monolith.f35b.entity.LineEntity desk) { return onLine(desk, f -> f.mode(), -1); }
+    private String lineSays(com.monolith.f35b.entity.LineEntity desk) { return srv(l -> { var e = l.getEntity(desk.getId()); return e == null || e.getCustomName() == null ? "-" : e.getCustomName().getString(); }); }
+    /** Goes to the console, opens it and orders one of these; whether the line took the order. */
+    private boolean orderAt(com.monolith.f35b.entity.LineEntity desk, int x, int y, String id) {
+        cmd("tp @a " + x + ".5 " + y + " 6.5 180 20"); waitTicks(12);
+        run(m -> { m.options.hideGui = false; m.gameMode.interact(m.player, desk, InteractionHand.MAIN_HAND); }); waitTicks(16);
+        if (!get(m -> desk(m) != null)) { check(false, "the console opens for " + id); return false; }
+        run(m -> { desk(m).choose(id); desk(m).order(1); }); waitTicks(16);
+        boolean taken = get(m -> com.monolith.f35b.client.FactoryScreen.jobs.size() == 1);
+        shut(); run(m -> m.options.hideGui = true);
+        return taken;
+    }
+    /** What came off the line: one of them, standing where the line says, its nose pointing along the belt. */
+    private <T extends net.minecraft.world.entity.Entity> T came(Class<T> kind, com.monolith.f35b.entity.LineEntity desk, String id, int tries) {
+        var box = desk.getBoundingBox().inflate(420, 90, 420);
+        for (int i = 0; i < tries && srv(l -> l.getEntitiesOfClass(kind, box).isEmpty()); i++) waitTicks(10);
+        var all = srv(l -> l.getEntitiesOfClass(kind, box));
+        check(all.size() == 1, "one " + id + " has left the line (there are " + all.size() + "); the line says: " + lineSays(desk));
+        if (all.isEmpty()) return null;
+        T t = all.get(0);
+        var end = desk.out(com.monolith.f35b.entity.LineEntity.exit(desk.beltBits(), get(m -> com.monolith.f35b.entity.LineEntity.hull(m.level, id))), 0, -desk.back());
+        var along = desk.out(1, 0, 0).subtract(desk.out(0, 0, 0));
+        V3 nose = t instanceof com.monolith.f35b.entity.Heavy h && h.rigid() != null ? h.rigid().q.forward() : new V3(0, 0, 0);
+        say(String.format(Locale.ROOT, "%s at %.2f/%.2f/%.2f, the line says %.2f/%.2f; nose %.2f/%.2f/%.2f, the belt runs %.0f/%.0f", id, t.getX(), t.getY(), t.getZ(), end.x, end.z, nose.x, nose.y, nose.z, along.x, along.z));
+        check(Math.hypot(t.getX() - end.x, t.getZ() - end.z) < 1.5, id + " stands past the end of the belt, where the picture went");
+        check(nose.x * along.x + nose.z * along.z > 0.9, id + " looks away from the belt, as its picture did");
+        return t;
+    }
+
+    /** The line builds what flies and what floats as well: a fighter and a helicopter onto the ground past the belt, a boat into a pool that has to be dug first;
+     *  and on a quay of its own, the belt far from the console, an aircraft carrier that goes down the slip into a dock. */
+    private void yard() {
+        final int X = 72600;
+        clean(X); cmd("gamemode creative @a"); cmd("clear @a");
+        var desk = lineDesk(X, -60);
+        if (desk == null) return;
+        check(desk.getYRot() == 0, "the console faces whoever put it: yaw " + desk.getYRot());
+        java.util.function.BiFunction<Integer, Integer, String> cell = (x, z) -> { var v = desk.out(x, 0.1, z); return (int) Math.floor(v.x) + " " + (int) Math.floor(v.y) + " " + (int) Math.floor(v.z); };
+        cmd("fill " + cell.apply(-15, -5) + " " + cell.apply(15, -5) + " monolith_f35b:line_belt");
+        for (int x : new int[]{-3, 3}) for (int z : new int[]{-2, -8}) cmd("setblock " + cell.apply(x, z) + " monolith_f35b:line_arm");
+        waitTicks(50);
+        check(onLine(desk, f -> f.belt() == 31 && f.back() == 5 && f.arms().length == 4, false), "thirty-one of belt five blocks behind the console and four arms: " + lineSays(desk));
+        // how large everything is, for whoever writes the manual
+        var sizes = get(m -> {
+            var t = new java.util.TreeMap<String, StringBuilder>();
+            for (var r : com.monolith.f35b.entity.Workshop.ALL.values()) if (com.monolith.f35b.entity.LineEntity.BUILT.contains(r.tab())) {
+                float[] h = com.monolith.f35b.entity.LineEntity.hull(m.level, r.id()); int[] b = com.monolith.f35b.entity.LineEntity.beside(h);
+                t.computeIfAbsent(r.tab(), k -> new StringBuilder()).append(String.format(Locale.ROOT, " %s %.1f+%.1fx%.1f belt %d back %d feet %d-%d;", r.id(), h[0], h[1], h[2] * 2, com.monolith.f35b.entity.LineEntity.cells(m.level, r.id()), com.monolith.f35b.entity.LineEntity.deep(h), b[0], b[1]));
+            }
+            return t;
+        });
+        sizes.forEach((tab, b) -> say("hulls " + tab + ":" + b));
+        float[] big = get(m -> com.monolith.f35b.entity.LineEntity.hull(m.level, "admiral")), tank = get(m -> com.monolith.f35b.entity.LineEntity.hull(m.level, "m1a2"));
+        check(com.monolith.f35b.entity.LineEntity.cells(desk.level(), "admiral") == 161 && com.monolith.f35b.entity.LineEntity.deep(big) == 15, "the carrier wants 161 blocks of belt, 15 behind the console");
+        check(com.monolith.f35b.entity.LineEntity.reaches(3, -2, 0, 5, tank) && !com.monolith.f35b.entity.LineEntity.reaches(3, 3, 0, 5, tank) && !com.monolith.f35b.entity.LineEntity.reaches(40, -2, 0, 5, tank)
+                && com.monolith.f35b.entity.LineEntity.reaches(8, -2, 0, 16, big) && !com.monolith.f35b.entity.LineEntity.reaches(3, -13, 0, 16, big), "an arm works where it stands beside the flank: not under the hull, not far from it, not past its ends");
+        var near = new net.minecraft.world.phys.AABB(X - 200, -70, -200, X + 400, 60, 200);
+
+        // a fighter
+        check(orderAt(desk, X, -60, "f22"), "the line takes a fighter: " + lineSays(desk));
+        at(X + 13.5, -53, 11.5, X + 0.5, -58.6, -0.5); waitTicks(170); shot("yard_01_f22_half"); say("f22: " + lineSays(desk) + ", fps " + get(m -> m.getFps()));
+        for (int i = 0; i < 60 && lineMode(desk) != com.monolith.f35b.entity.LineEntity.ROLLS; i++) waitTicks(10);
+        check(lineMode(desk) == com.monolith.f35b.entity.LineEntity.ROLLS, "the fighter is whole and leaves: " + lineSays(desk));
+        at(X + 30.5, -52, 14.5, X + 12.5, -58.6, -0.5); waitTicks(150); shot("yard_02_f22_rolls");
+        var jet = came(AircraftEntity.class, desk, "f22", 90);
+        waitTicks(30); at(X + 36.5, -55, 10.5, X + 24.5, -58.6, -0.5); waitTicks(10); shot("yard_03_f22_out");
+        if (jet != null) say("f22 stands at y " + srv(l -> l.getEntity(jet.getId()) == null ? "gone" : String.format(Locale.ROOT, "%.2f", l.getEntity(jet.getId()).getY())) + ", the line: " + lineSays(desk));
+        srv(l -> { for (var e : l.getEntitiesOfClass(AircraftEntity.class, near)) e.discard(); return 0; }); waitTicks(10);
+
+        // a helicopter
+        check(orderAt(desk, X, -60, "mi24"), "the line takes a helicopter: " + lineSays(desk));
+        at(X + 13.5, -53, 11.5, X + 0.5, -58.6, -0.5); waitTicks(250); shot("yard_04_mi24_most");
+        var heli = came(HeliEntity.class, desk, "mi24", 100);
+        waitTicks(30); at(X + 36.5, -55, 10.5, X + 24.5, -58.6, -0.5); waitTicks(10); shot("yard_05_mi24_out");
+        srv(l -> { for (var e : l.getEntitiesOfClass(HeliEntity.class, near)) e.discard(); return 0; }); waitTicks(10);
+
+        // a boat: there is no water, so it waits; then a pool is dug where the slip ends
+        check(orderAt(desk, X, -60, "raptor"), "the line takes a boat: " + lineSays(desk));
+        for (int i = 0; i < 140 && lineMode(desk) != com.monolith.f35b.entity.LineEntity.DRY; i++) waitTicks(10);
+        check(lineMode(desk) == com.monolith.f35b.entity.LineEntity.DRY, "no water past the belt: the boat waits and the line says: " + lineSays(desk));
+        check(srv(l -> l.getEntitiesOfClass(com.monolith.f35b.entity.ShipEntity.class, near).isEmpty()), "no boat on dry land");
+        at(X + 40.5, -54, 12.5, X + 25.5, -58.6, -0.5); waitTicks(10); shot("yard_06_raptor_dry");
+        float[] rh = get(m -> com.monolith.f35b.entity.LineEntity.hull(m.level, "raptor"));
+        float mid = com.monolith.f35b.entity.LineEntity.exit(desk.beltBits(), rh);
+        var p0 = desk.out(mid - rh[1] - 0.5, -1.9, -5 - 4); var p1 = desk.out(mid + rh[0] + 2, -0.9, -5 + 4);
+        cmd(String.format(Locale.ROOT, "fill %d %d %d %d %d %d water", (int) Math.floor(p0.x), (int) Math.floor(p0.y), (int) Math.floor(p0.z), (int) Math.floor(p1.x), (int) Math.floor(p1.y), (int) Math.floor(p1.z)));
+        var boat = came(com.monolith.f35b.entity.ShipEntity.class, desk, "raptor", 40);
+        if (boat != null) check(Math.abs(boat.getY() + 60.11) < 0.4, "the boat lies in the water of the pool: y " + boat.getY());
+        waitTicks(40); shot("yard_07_raptor_afloat"); say("after the boat the line says: " + lineSays(desk));
+        srv(l -> { for (var e : l.getEntitiesOfClass(com.monolith.f35b.entity.ShipEntity.class, near)) e.discard(); return 0; }); waitTicks(10);
+
+        // a tug is short enough for this belt and too wide for a belt so near the console
+        boolean took = orderAt(desk, X, -60, "burlak");
+        check(!took && onLine(desk, f -> f.belt() >= com.monolith.f35b.entity.LineEntity.cells(f.level(), "burlak") && f.back() < com.monolith.f35b.entity.LineEntity.deep(com.monolith.f35b.entity.LineEntity.hull(f.level(), "burlak")), false), "a tug is too wide for a belt five blocks from the console and is refused");
+
+        // the carrier: a quay eight blocks up, a dock of water beside it, the belt sixteen blocks behind the console
+        final int Q = 73400, top = -52;
+        cmd("kill @e[type=!player]"); cmd("tp @a " + Q + ".5 -40 6.5 180 40"); waitTicks(60);
+        cmd("forceload add " + (Q - 140) + " -48 " + (Q + 224) + " 24"); waitTicks(160);
+        cmd("fill " + (Q - 126) + " -53 -32 " + (Q + 41) + " -53 8 smooth_stone");
+        cmd("fill " + (Q + 41) + " -60 -29 " + (Q + 207) + " -53 -29 glass"); cmd("fill " + (Q + 41) + " -60 6 " + (Q + 207) + " -53 6 glass");
+        cmd("fill " + (Q + 41) + " -60 -29 " + (Q + 41) + " -53 6 stone"); cmd("fill " + (Q + 207) + " -60 -29 " + (Q + 207) + " -53 6 glass");
+        for (int x = Q + 42; x <= Q + 206; x += 20) cmd("fill " + x + " -60 -28 " + Math.min(x + 19, Q + 206) + " -53 5 water");
+        waitTicks(40);
+        var quay = lineDesk(Q, top);
+        if (quay == null) return;
+        java.util.function.BiFunction<Integer, Integer, String> at2 = (x, z) -> { var v = quay.out(x, 0.1, z); return (int) Math.floor(v.x) + " " + (int) Math.floor(v.y) + " " + (int) Math.floor(v.z); };
+        cmd("fill " + at2.apply(-120, -16) + " " + at2.apply(40, -16) + " monolith_f35b:line_belt");
+        for (int x : new int[]{-88, -56, -24, 8}) for (int z : new int[]{-2, -30}) cmd("setblock " + at2.apply(x, z) + " monolith_f35b:line_arm");
+        waitTicks(70);
+        check(onLine(quay, f -> f.belt() == 161 && f.back() == 16 && f.arms().length == 8 && f.crew("admiral") == 8 && f.crew("m1a2") == 0, false), "161 of belt sixteen blocks behind the console, eight arms that reach a carrier and no tank: " + lineSays(quay)
+                + onLine(quay, f -> " belt " + f.belt() + " back " + f.back() + " arms " + f.arms().length + " crew " + f.crew("admiral"), ""));
+        check(orderAt(quay, Q, top, "admiral"), "the line takes an aircraft carrier: " + lineSays(quay));
+        at(Q - 40, -20, 88, Q - 40, -44, -12); waitTicks(90); shot("yard_08_carrier_third"); say("carrier: " + lineSays(quay) + ", fps " + get(m -> m.getFps()));
+        at(Q + 66, -45, 26, Q - 30, -40, -12); waitTicks(110); shot("yard_09_carrier_bow");
+        at(Q - 40, -20, 88, Q - 40, -44, -12); waitTicks(60); shot("yard_10_carrier_most");
+        for (int i = 0; i < 80 && lineMode(quay) != com.monolith.f35b.entity.LineEntity.ROLLS; i++) waitTicks(10);
+        check(lineMode(quay) == com.monolith.f35b.entity.LineEntity.ROLLS, "the carrier is whole and goes down the slip: " + lineSays(quay));
+        at(Q + 50, -18, 96, Q + 50, -46, -12); waitTicks(420); shot("yard_11_carrier_slip");
+        waitTicks(420); shot("yard_12_carrier_dock");
+        var ship = came(com.monolith.f35b.entity.ShipEntity.class, quay, "admiral", 80);
+        if (ship != null) check(Math.abs(ship.getY() + 52.11) < 0.6, "the carrier floats in the dock: y " + ship.getY());
+        waitTicks(60); at(Q + 122, -16, 100, Q + 122, -44, -12); waitTicks(20); shot("yard_13_carrier_afloat");
+        say("after the carrier the line says: " + lineSays(quay) + (ship == null ? "" : srv(l -> l.getEntity(ship.getId()) instanceof com.monolith.f35b.entity.ShipEntity t ? String.format(Locale.ROOT, "; a minute later the ship is at %.1f/%.2f/%.1f", t.getX(), t.getY(), t.getZ()) : "; the ship is gone")));
+        cmd("forceload remove all"); cmd("kill @e[type=!player]");
+    }
+
     private void factory() {
         String E = "@e[type=monolith_f35b:factory,limit=1]";
-        com.monolith.f35b.entity.LineEntity.shopGround = true;                                  // this test is about the shop as it was: tanks too
+        com.monolith.f35b.entity.LineEntity.shopToo = true;                                     // this test is about the shop as it was: tanks, aircraft and ships too
         clean(70000);
         check(srv(l -> l.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, com.monolith.f35b.MonolithF35B.id("factory"))).isPresent()), "the shop has a recipe of its own");
         var forgotten = new java.util.ArrayList<String>();

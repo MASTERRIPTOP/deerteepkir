@@ -401,7 +401,7 @@ public class MonolithF35B implements ModInitializer {
             EntityType.Builder.<com.monolith.f35b.entity.FactoryEntity>of(com.monolith.f35b.entity.FactoryEntity::new, MobCategory.MISC).sized(4.6f, 2.85f).fireImmune().clientTrackingRange(10).updateInterval(20).build(FACTORY_KEY));
     public static final ResourceKey<EntityType<?>> LINE_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("line"));
     public static final EntityType<com.monolith.f35b.entity.LineEntity> LINE = Registry.register(BuiltInRegistries.ENTITY_TYPE, LINE_KEY,
-            EntityType.Builder.<com.monolith.f35b.entity.LineEntity>of(com.monolith.f35b.entity.LineEntity::new, MobCategory.MISC).sized(1.0f, 1.6f).fireImmune().clientTrackingRange(10).updateInterval(20).build(LINE_KEY));
+            EntityType.Builder.<com.monolith.f35b.entity.LineEntity>of(com.monolith.f35b.entity.LineEntity::new, MobCategory.MISC).sized(1.0f, 1.6f).fireImmune().clientTrackingRange(20).updateInterval(20).build(LINE_KEY));
     public static final ResourceKey<EntityType<?>> GARRISON_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("garrison"));
     public static final EntityType<GarrisonEntity> GARRISON = Registry.register(BuiltInRegistries.ENTITY_TYPE, GARRISON_KEY,
             EntityType.Builder.<GarrisonEntity>of(GarrisonEntity::new, MobCategory.MISC).sized(1.6f, 2.2f).clientTrackingRange(16).updateInterval(20).build(GARRISON_KEY));
