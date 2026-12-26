@@ -107,7 +107,7 @@ public final class Life {
         ServerLifecycleEvents.SERVER_STARTED.register(s -> { server = s; load(); });
         ServerLifecycleEvents.BEFORE_SAVE.register((s, flush, force) -> save());
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> { save(); st = new State(); server = null; LIVE.clear(); DOWN.clear(); Evac.forget(); });
-        ServerPlayConnectionEvents.JOIN.register((h, out, s) -> s.execute(() -> { Year.tell(h.player); down(h.player); live(h.player).fresh = true; }));
+        ServerPlayConnectionEvents.JOIN.register((h, out, s) -> s.execute(() -> { Year.tell(h.player); Live v = live(h.player); if (v.b.down) DOWN.add(h.player.getId()); down(v.b.down ? null : h.player); v.fresh = true; }));      // who left wounded comes back lying
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> s.execute(() -> { Live v = LIVE.remove(h.player.getUUID()); if (v != null && v.drag != null) v.drag.discard(); DragEntity.free(h.player); if (DOWN.remove(h.player.getId())) down(null); }));
         ServerTickEvents.END_SERVER_TICK.register(s -> { if (server != null) tick(); });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(Life::mayHurt);
