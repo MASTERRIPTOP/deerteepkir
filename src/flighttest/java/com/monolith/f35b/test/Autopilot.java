@@ -3658,7 +3658,7 @@ public class Autopilot implements ClientModInitializer {
         check(srv(l -> { var f = new com.monolith.f35b.entity.FactoryEntity(com.monolith.f35b.MonolithF35B.FACTORY, l); return !f.makes(m1a2) && f.makes(f22); }), "the small shop leaves the tanks to the line");
         say("a tank takes " + desk.ticks(m1a2, false) + " ticks here in this test; span " + com.monolith.f35b.entity.LineEntity.span(desk.level(), "m1a2") + ", belt wanted " + com.monolith.f35b.entity.LineEntity.cells(desk.level(), "m1a2"));
         run(m -> m.options.hideGui = true);
-        at(X + 9.5, -54, 10.5, X + 0.5, -59.5, 0); waitTicks(10); shot("line_1_plan");
+        at(X + 7.5, -55, 8.5, X + 0.5, -59.5, -0.5); waitTicks(10); shot("line_1_plan");
         for (int x = -2; x <= 2; x++) cmd("setblock " + cell.apply(x, -5) + " monolith_f35b:line_belt");
         waitTicks(30); shot("line_2_five");
         cmd("gamemode survival @a"); cmd("clear @a"); cmd("tp @a " + X + ".5 -60 6.5 180 20"); waitTicks(10);
@@ -3675,7 +3675,7 @@ public class Autopilot implements ClientModInitializer {
         open.run(); run(m -> { desk(m).choose("m1a2"); desk(m).order(1); }); waitTicks(16);
         check(get(m -> com.monolith.f35b.client.FactoryScreen.jobs.size() == 1), "the order is taken before the parts are there");
         shot("line_4_screen"); shut(); run(m -> m.options.hideGui = true); waitTicks(30);
-        at(X + 8.5, -55, 9.5, X + 0.5, -58.5, 0); waitTicks(10); shot("line_5_light");
+        at(X + 7.5, -56, 7.5, X + 0.5, -58.6, -0.5); waitTicks(10); shot("line_5_light");
         check(mode.getAsInt() == com.monolith.f35b.entity.LineEntity.WAITS, "it waits for its parts and says: " + name.get());
         // a chest by the console with three quarters of what a tank takes
         String chest = cell.apply(2, 1), C = "item replace block " + chest + " container.";
@@ -3686,7 +3686,7 @@ public class Autopilot implements ClientModInitializer {
         cmd("data merge entity " + E + " {Glowing:0b}"); waitTicks(30);
         check(mode.getAsInt() == com.monolith.f35b.entity.LineEntity.BUILDS, "the work survives saving and loading: " + name.get());
         for (int i = 0; i < 60 && mode.getAsInt() == com.monolith.f35b.entity.LineEntity.BUILDS; i++) waitTicks(10);
-        at(X + 8.5, -55, 9.5, X + 0.5, -58.5, 0); waitTicks(10); shot("line_8_waits");
+        at(X + 7.5, -56, 7.5, X + 0.5, -58.6, -0.5); waitTicks(10); shot("line_8_waits");
         check(mode.getAsInt() == com.monolith.f35b.entity.LineEntity.WAITS, "it stops where the parts end: " + name.get());
         check(srv(l -> l.getEntitiesOfClass(com.monolith.f35b.entity.TankEntity.class, desk.getBoundingBox().inflate(40)).isEmpty()), "no tank yet");
         cmd(C + "1 with monolith_f35b:part_engine 3"); cmd(C + "2 with monolith_f35b:part_board 5"); cmd(C + "3 with monolith_f35b:part_gun 2"); waitTicks(40);
@@ -3706,13 +3706,34 @@ public class Autopilot implements ClientModInitializer {
         // creative: no parts, twenty seconds
         cmd("gamemode creative @a"); cmd("kill @e[type=monolith_f35b:m1a2]"); cmd("tp @a " + X + ".5 -60 6.5 180 20"); waitTicks(10);
         open.run(); run(m -> { desk(m).choose("t90m"); desk(m).order(1); }); waitTicks(10); shut(); run(m -> m.options.hideGui = true);
-        at(X + 8.5, -55, 9.5, X + 0.5, -58.5, 0); waitTicks(120); shot("line_13_t90m");
+        at(X + 7.5, -56, 7.5, X + 0.5, -58.6, -0.5); waitTicks(160); shot("line_13_t90m");
         for (int i = 0; i < 80 && srv(l -> l.getEntitiesOfClass(com.monolith.f35b.entity.TankEntity.class, desk.getBoundingBox().inflate(40)).isEmpty()); i++) waitTicks(10);
         check(srv(l -> l.getEntitiesOfClass(com.monolith.f35b.entity.TankEntity.class, desk.getBoundingBox().inflate(40)).size() == 1), "in creative a T-90M comes off it without parts");
-        // taken down
-        cmd("gamemode survival @a"); cmd("clear @a"); cmd("tp @a " + X + ".5 -60 6.5 180 20"); waitTicks(20); run(m -> m.options.hideGui = false);
-        hold(o -> o.keyShift); waitTicks(6); run(m -> m.gameMode.interact(m.player, desk, InteractionHand.MAIN_HAND)); waitTicks(10); release(o -> o.keyShift); waitTicks(6);
-        check(pockets().contains("line") && get(m -> m.level.getEntitiesOfClass(com.monolith.f35b.entity.LineEntity.class, m.player.getBoundingBox().inflate(16)).isEmpty()), "taken down into the pocket:" + pockets());
+        // nobody near: the clock of the world goes on and so does the work
+        com.monolith.f35b.entity.LineEntity.slower("tanks", 6);
+        cmd("gamemode survival @a"); cmd("clear @a"); cmd("kill @e[type=monolith_f35b:t90m]"); cmd("tp @a " + X + ".5 -60 6.5 180 20"); waitTicks(20); run(m -> m.options.hideGui = false);
+        cmd("give @a monolith_f35b:part_steel 30"); cmd("give @a monolith_f35b:part_engine 3"); cmd("give @a monolith_f35b:part_board 5"); cmd("give @a monolith_f35b:part_gun 2"); waitTicks(10);
+        open.run(); run(m -> { desk(m).choose("m1a2"); desk(m).order(1); }); waitTicks(16); shot("line_14_ordered"); shut();
+        check(!pockets().contains("part_"), "the parts went from the pockets into the order:" + pockets());
+        java.util.UUID u = desk.getUUID();
+        java.util.function.Supplier<Float> made = () -> srv(l -> l.getEntity(u) instanceof com.monolith.f35b.entity.LineEntity f ? f.progress() : -1f);
+        float before = made.get();
+        cmd("tp @a " + (X + 4000) + ".5 -60 6.5");
+        for (int i = 0; i < 80 && srv(l -> l.getEntity(u) != null); i++) waitTicks(10);
+        check(srv(l -> l.getEntity(u) == null), "far away the line is not in the world any more");
+        waitTicks(600);
+        cmd("tp @a " + X + ".5 -60 6.5 180 20");
+        for (int i = 0; i < 80 && srv(l -> l.getEntity(u) == null); i++) waitTicks(5);
+        waitTicks(40);
+        float after = made.get();
+        check(after - before > 600f * (float) com.monolith.f35b.entity.LineEntity.pace(4) / desk.ticks(m1a2, false) * 0.9f, "it went on while nobody was there: " + before + " -> " + after + ", says " + srv(l -> { var e = l.getEntity(u); return e == null || e.getCustomName() == null ? "-" : e.getCustomName().getString(); }));
+        run(m -> m.options.hideGui = true); at(X + 7.5, -56, 7.5, X + 0.5, -58.6, -0.5); waitTicks(20); shot("line_15_came_back");
+        // taken down with the order on it: the parts come back
+        cmd("tp @a " + X + ".5 -60 6.5 180 20"); waitTicks(20); run(m -> m.options.hideGui = false);
+        var again = get(m -> { var q = m.level.getEntitiesOfClass(com.monolith.f35b.entity.LineEntity.class, m.player.getBoundingBox().inflate(12)); return q.isEmpty() ? null : q.get(0); });
+        check(again != null, "the console is there again");
+        if (again != null) { hold(o -> o.keyShift); waitTicks(6); run(m -> m.gameMode.interact(m.player, again, InteractionHand.MAIN_HAND)); waitTicks(10); release(o -> o.keyShift); waitTicks(6); }
+        check(pockets().contains("monolith_f35b:line") && pockets().contains("30 monolith_f35b:part_steel") && get(m -> m.level.getEntitiesOfClass(com.monolith.f35b.entity.LineEntity.class, m.player.getBoundingBox().inflate(16)).isEmpty()), "taken down into the pocket, and the parts with it:" + pockets());
         cmd("gamemode creative @a");
     }
     private void factory() {

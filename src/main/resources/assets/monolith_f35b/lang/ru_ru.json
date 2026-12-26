@@ -1881,5 +1881,8 @@
   "gui.monolith_f35b.line.wait": "%s ждёт детали: %s",
   "gui.monolith_f35b.line.out": "%s готов и выезжает",
   "gui.monolith_f35b.line.blocked": "%s готов, но площадка занята",
-  "gui.monolith_f35b.line.done": "Сошёл с линии: %s"
+  "gui.monolith_f35b.line.done": "Сошёл с линии: %s",
+  "gui.monolith_f35b.line.title": "Сборочная линия",
+  "gui.monolith_f35b.line.bring": "Заказ в долг: детали потом",
+  "gui.monolith_f35b.line.bring2": "неси к пульту или в сундук"
 }

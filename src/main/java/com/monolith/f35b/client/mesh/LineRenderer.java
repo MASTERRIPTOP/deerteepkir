@@ -30,10 +30,11 @@ public class LineRenderer extends EntityRenderer<LineEntity, LineRenderer.State>
     public static class State extends FactoryRenderer.State {
         public int mode, bits, need;
         public float[][] arms = new float[0][];
-        public float rolled, span, mid, half = 1.8f, length = 6;
+        public float rolled, span, mid, half = 1.8f, length = 6, tall = 1.6f;
     }
     private static final Identifier DESK = MonolithF35B.id("textures/entity/line_console.png"), WHITE = MonolithF35B.id("textures/block/canvas_white.png");
     private static float foot = Float.NaN;
+    private static final java.util.Map<String, Float> BODY = new java.util.HashMap<>();
 
     public LineRenderer(EntityRendererProvider.Context c) { super(c); shadowRadius = 0; }
     @Override public State createRenderState() { return new State(); }
@@ -56,9 +57,44 @@ public class LineRenderer extends EntityRenderer<LineEntity, LineRenderer.State>
         if (s.inner != null) s.inner.lightCoords = Math.max(s.inner.lightCoords & 0xFFFF, 9 << 4) | s.inner.lightCoords & 0xFFFF0000;
         if (s.box != null) {
             float wx = s.box.x1() - s.box.x0(), wz = s.box.z1() - s.box.z0();
-            e.height = s.box.tall(); e.half = Math.min(wx, wz) / 2; e.length = Math.max(wx, wz);
+            if (!BODY.containsKey(e.shown)) BODY.put(e.shown, s.inner == null ? s.box.tall() : body(s.inner, s.box));
+            s.tall = BODY.get(e.shown);
+            e.height = s.tall; e.half = Math.min(wx, wz) / 2; e.length = Math.max(wx, wz);
         }
         s.half = e.half; s.length = e.length;
+    }
+
+    /** Aerials and masts are not what the work is measured by: the height under which nearly all of the thing lies. It is drawn once for nobody and its corners are counted by height. */
+    private static float body(net.minecraft.client.renderer.entity.state.EntityRenderState inner, FactoryRenderer.Box box) {
+        int[] rungs = new int[64];
+        float y0 = box.y0(), tall = Math.max(0.01f, box.tall());
+        VertexConsumer k = new VertexConsumer() {
+            @Override public VertexConsumer addVertex(float x, float y, float z) { rungs[Mth.clamp((int) ((y - y0) / tall * 64), 0, 63)]++; return this; }
+            @Override public VertexConsumer setColor(int r, int g, int b, int a) { return this; }
+            @Override public VertexConsumer setColor(int c) { return this; }
+            @Override public VertexConsumer setUv(float u, float v) { return this; }
+            @Override public VertexConsumer setUv1(int u, int v) { return this; }
+            @Override public VertexConsumer setUv2(int u, int v) { return this; }
+            @Override public VertexConsumer setNormal(float x, float y, float z) { return this; }
+            @Override public VertexConsumer setLineWidth(float w) { return this; }
+        };
+        java.lang.reflect.InvocationHandler[] h = new java.lang.reflect.InvocationHandler[1];
+        h[0] = (self, m, a) -> {
+            if (a != null && a.length == 3 && a[2] instanceof SubmitNodeCollector.CustomGeometryRenderer g && a[0] instanceof PoseStack ps) { g.render(ps.last(), k); return null; }
+            Class<?> r = m.getReturnType();
+            if (r.isInterface()) return Proxy.newProxyInstance(LineRenderer.class.getClassLoader(), new Class<?>[]{r.isAssignableFrom(SubmitNodeCollector.class) ? SubmitNodeCollector.class : r}, h[0]);
+            return r == int.class ? (Object) 0 : r == boolean.class ? (Object) false : r == float.class ? (Object) 0f : null;
+        };
+        try {
+            CameraRenderState cam = new CameraRenderState();
+            cam.pos = Vec3.ZERO; cam.entityPos = Vec3.ZERO; cam.blockPos = net.minecraft.core.BlockPos.ZERO; cam.orientation = new Quaternionf();
+            Minecraft.getInstance().getEntityRenderDispatcher().submit(inner, cam, 0, 0, 0, new PoseStack(), (SubmitNodeCollector) Proxy.newProxyInstance(LineRenderer.class.getClassLoader(), new Class<?>[]{SubmitNodeCollector.class}, h[0]));
+        } catch (RuntimeException e) { return tall; }
+        int all = 0, sum = 0;
+        for (int n : rungs) all += n;
+        if (all == 0) return tall;
+        for (int i = 0; i < 64; i++) { sum += rungs[i]; if (sum >= all * 0.985f) return tall * (i + 1) / 64f; }
+        return tall;
     }
 
     // ------------------------------------------------------------------ drawing
@@ -84,7 +120,7 @@ public class LineRenderer extends EntityRenderer<LineEntity, LineRenderer.State>
         console(s, ps, out);
         boolean belt = (s.bits & 1) != 0;
         wanted(s, belt, s.bits >> 8 & 255, s.bits >> 16 & 255, ps, out);
-        float tall = s.box == null ? 1.6f : s.box.tall(), seam = LineEntity.DECK + Math.max(0.25f, tall * s.done);
+        float tall = s.box == null ? 1.6f : s.tall, seam = LineEntity.DECK + Math.max(0.25f, tall * s.done);
         ObjMesh m = RigRenderer.mesh("factory");
         RenderType rt = RenderTypes.entityCutoutNoCull(RigRenderer.texture("factory"));
         for (int i = 0; i < s.arms.length; i++) arm(m, i, s, seam, ps, rt, out, s.lightCoords);

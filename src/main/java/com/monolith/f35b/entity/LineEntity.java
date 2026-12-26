@@ -152,8 +152,10 @@ public class LineEntity extends FactoryEntity {
     public static int cells(Level l, String id) { return Math.max(5, Mth.ceil(span(l, id)) + 2); }
     /** Where it stands when it has driven off, in the frame of the console. */
     public static float exit(int bits, float span) { return (bits >> 16 & 255) + 1.5f + span / 2; }
-    /** Two arms are the measure; one alone works at half the pace, every one more adds a quarter. */
-    public static double pace(int arms) { return arms <= 0 ? 0 : arms == 1 ? 0.5 : 1 + 0.25 * (arms - 2); }
+    /** Four arms are the measure; every arm is a quarter of the pace, eight work twice as fast. */
+    public static double pace(int arms) { return Math.max(0, Math.min(MAX_ARMS, arms)) / 4.0; }
+    /** How much of what stands on the belt is welded, 0 to 1. */
+    public float progress() { return !rolling.isEmpty() ? 1 : jobs.isEmpty() ? 0 : 1 - jobs.get(0).left / (float) Math.max(1, jobs.get(0).total); }
 
     // -------------------------------------------------------------------- orders
     @Override

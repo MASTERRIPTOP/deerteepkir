@@ -1881,5 +1881,8 @@
   "gui.monolith_f35b.line.wait": "%s waits for parts: %s",
   "gui.monolith_f35b.line.out": "%s is ready and rolls out",
   "gui.monolith_f35b.line.blocked": "%s is ready, but the apron is taken",
-  "gui.monolith_f35b.line.done": "Off the line: %s"
+  "gui.monolith_f35b.line.done": "Off the line: %s",
+  "gui.monolith_f35b.line.title": "Assembly line",
+  "gui.monolith_f35b.line.bring": "On credit: parts come later",
+  "gui.monolith_f35b.line.bring2": "bring them here or to a chest"
 }

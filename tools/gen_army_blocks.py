@@ -252,7 +252,8 @@ def line_():
      "gui.monolith_f35b.line.wait":("%s ждёт детали: %s","%s waits for parts: %s"),
      "gui.monolith_f35b.line.out":("%s готов и выезжает","%s is ready and rolls out"),
      "gui.monolith_f35b.line.blocked":("%s готов, но площадка занята","%s is ready, but the apron is taken"),
-     "gui.monolith_f35b.line.done":("Сошёл с линии: %s","Off the line: %s")})
+     "gui.monolith_f35b.line.done":("Сошёл с линии: %s","Off the line: %s"),"gui.monolith_f35b.line.title":("Сборочная линия","Assembly line"),
+     "gui.monolith_f35b.line.bring":("Заказ в долг: детали потом","On credit: parts come later"),"gui.monolith_f35b.line.bring2":("неси к пульту или в сундук","bring them here or to a chest")})
 if __name__=="__main__":
     for d in ("loot_table/blocks","recipe"): pass
     concretes(); field(); camos(); steelworks(); wires(); airfield(); supplies(); posts(); walls_(); standard_(); machines(); line_()

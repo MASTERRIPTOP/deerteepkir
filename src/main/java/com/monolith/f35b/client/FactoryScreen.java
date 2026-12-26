@@ -62,7 +62,7 @@ public class FactoryScreen extends Screen {
     }
 
     public FactoryScreen(FactoryEntity f) {
-        super(Component.translatable("gui.monolith_f35b.factory.title"));
+        super(Component.translatable(f.credit() ? "gui.monolith_f35b.line.title" : "gui.monolith_f35b.factory.title"));
         shop = f; open = f;
         if (Workshop.ALL.containsKey(chosen) && !f.makes(Workshop.ALL.get(chosen))) for (var r : Workshop.ALL.values()) if (f.makes(r)) { chosen = r.id(); break; }
         if (source != f.getId()) { have = Map.of(); jobs = List.of(); }
@@ -220,6 +220,7 @@ public class FactoryScreen extends Screen {
         int ly = top + h - 31;
         if (free()) cut(g, px, ly, t("free"), DIM, pw);
         else if (plan.ok()) cut(g, px, ly, t("ready"), GREEN, pw);
+        else if (shop.credit()) { cut(g, px, ly - 11, Component.translatable("gui.monolith_f35b.line.bring"), AMBER, pw); cut(g, px, ly, Component.translatable("gui.monolith_f35b.line.bring2"), DIM, pw); }   // the line takes the order and waits for its parts
         else {                                                                                  // what to go and dig
             int x = px;
             if (i <= 6) ly -= 17;                                                               // room for two lines
