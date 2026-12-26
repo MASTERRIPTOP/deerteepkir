@@ -27,7 +27,18 @@ public class ServerCheck implements ModInitializer {
     private static void cmd(MinecraftServer s, String c) { s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), c); }
     private static long at(int day, int h, int m) { return ZonedDateTime.of(2026, 12, day, h, m, 0, 0, ZoneId.of("Europe/Moscow")).toInstant().toEpochMilli(); }
     /** Time passes for the arena and its world; the rest of the server stands still, it is being tried out and does not wait. */
-    private static void pass(MinecraftServer s, int ticks) { var w = s.getLevel(com.monolith.f35b.war.Arena.WORLD); for (int i = 0; i < ticks; i++) { com.monolith.f35b.war.Arena.testTick(1); if (w != null) w.tick(() -> true); } }
+    private static void pass(MinecraftServer s, int ticks) {
+        var w = s.getLevel(com.monolith.f35b.war.Arena.WORLD);
+        for (int i = 0; i < ticks; i++) {
+            com.monolith.f35b.war.Arena.testTick(1); if (w == null) continue;
+            w.tick(() -> true);
+            // What a server does between two ticks. The chunks its players stand in are loaded in the back room and handed over here; with nobody at the door they
+            // would never arrive, and whatever is put into them would not be there for anybody.
+            long until = System.nanoTime() + 150_000_000L;
+            do { while (w.getChunkSource().pollTask()) { } try { Thread.sleep(1); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } }
+            while (System.nanoTime() < until && w.players().stream().anyMatch(p -> !w.isPositionEntityTicking(p.blockPosition())));
+        }
+    }
     /** Two men, a fight and no window anywhere. One of them has his plug pulled in the middle of it. */
     private void arena(MinecraftServer s) {
         var l = s.overworld();
