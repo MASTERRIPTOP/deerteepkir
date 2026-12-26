@@ -68,4 +68,4 @@ def make_painter(green,second,dark,scale=1.,cover=(.32,.62),rim=None,marks=None,
         if k=="dark" and pt in("body","hull"): d=np.clip((1.3-Y)/.8,0,1); c=c+(nd*.8-c)*(d*.5)[...,None]
         if extra: c=extra(c,pt,k,X,Y,Z,ax,Ny)
         return c+grain*2
-    return painter
+    painter.marks=list(marks or []); return painter

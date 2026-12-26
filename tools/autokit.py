@@ -312,6 +312,10 @@ class Auto(Car):
             except ValueError: break
             if P_[1]<yt+.014: break
             end=zf-t
+        for x in(0,W*.44,W*.88,-W*.44,-W*.88):                       # a flat nose: the wall stays behind the skin at its corners too
+            for q in(.02,.14,.28,.42):
+                try: end=max(end,min(zf-.002,s.at("z",x,yt-q,-1)[0][2]+.055))
+                except ValueError: pass
         P_,N,ok=s.ray(np.array([[0,-3.,end]]),np.array((0,1.,0))); yb=min(P_[0][1]+.03 if ok.all() else 9,y-low-.24); w,v=W*.955,W*.88
         quad("inside",(-w,yt,zf+.03),(w,yt,zf+.03),(v,yt,end),(-v,yt,end),"black",(0,1,0),.6); quad("inside",(-v,yt,end),(v,yt,end),(v,yb,end),(-v,yb,end),"black",(0,0,1),.5)
         for q_ in(-1,1): quad("inside",(q_*w,yt,zf+.03),(q_*v,yt,end),(q_*v,yb,end),(q_*w,yb,zf+.03),"black",(-q_,0,0),.5); quad("inside",(q_*w,y-low,zf+.03),(q_*w,y-low,z+.10),(q_*w,yb,z+.10),(q_*w,yb,zf+.03),"black",(-q_,0,0),.5)

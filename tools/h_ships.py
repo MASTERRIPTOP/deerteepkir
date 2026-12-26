@@ -157,6 +157,9 @@ def lazur():
         if k in("teak","deck"): c=np.where((((X*7)%1)<.10)[...,None],c*.72,c)
         return c
     M.finish("lazur",paint((240,242,243),(26,58,110),(176,134,86),MK,boot=(26,58,110),stripe=(200,164,72),house=(242,243,243),lines=9,bh=.28,rust=0,after=after,flat=dict(teak=(176,134,86),pad=(70,80,90),cushion=(232,226,212),water=(60,170,190),window=(20,28,38),white=(240,242,242))),120)
+def words(key,L,on):
+    """Words that pixel.py sets in its own letters: text, place along and height, height of the letters, colour; on which kinds of surface."""
+    os.makedirs("/tmp/raw",exist_ok=True); json.dump(dict(signs={},on=on,marks=[dict(t=t,i=2,j=1,n=0,sg=g,x=z,y=y,h=h,turn=False,fl=-g,up=1,col=c) for t,z,y,h,c in L for g in(-1,1)]),open("/tmp/raw/%s.words.json"%key,"w"),ensure_ascii=False)
 @ship("strela","Катер «Стрела»","Strela, speedboat",mid=4.1)
 def strela():
     setup(4.1,2048); H=Hull("body",[(0,.05,1.28,.01,.05,1.25),(.7,.55,1.26,.12,.30,1.25),(1.8,.98,1.18,.62,.48,1.3),(3.4,1.22,1.05,.95,.50,1.35),(5.6,1.26,.95,1.04,.45,1.4),(8.0,1.20,.92,1.02,.38,1.45)],step=.45,flare=1.3,deck=None); D=H.deck
@@ -171,7 +174,7 @@ def strela():
     for sg in (-1,1):
         x=sg*.42; box("body",Pt(x,1.42,8.22),(.20,.32,.30),"dark",bev=.09); box("body",Pt(x,1.08,8.20),(.17,.10,.26),"red",bev=.03); box("body",Pt(x,.36,8.28),(.07,.68,.16),"dark",bev=.03); lathe("body",[(-.28,.01),(-.2,.075),(.18,.085),(.30,.05)],"dark",12,"z",Pt(x,-.36,8.30)); props([(x,"l" if sg<0 else "r")],-.36,8.66,.24,3)
     [cyl("body",Pt(sg*(H.half(1.6)-.1),D(1.6),1.6),Pt(sg*(H.half(1.6)-.1),D(1.6)+.12,1.6),.02,"rail",6) for sg in (-1,1)]; rail("body",[Pt(sg*x,D(s),s) for sg,x,s in ((-1,.85,2.0),(-1,.45,.9),(1,.45,.9),(1,.85,2.0))],.30,.9,.014)
-    MK=J.Marks(); MK.add(J.text("СТРЕЛА",(236,238,238)),"side",(5.6,.62),1.6,parts=("body",),kinds=("side",)); MK.add(J.monolith((236,238,238)),"side",(3.7,.68),.34,parts=("body",),kinds=("side",)); MK.add(J.monolith((200,40,44)),"top",(0,1.6),.62,kinds=("deck",),sides=(-1,1,0))
+    MK=J.Marks(); words("strela",[("СТРЕЛА",1.5,.72,.31,(236,238,238))],("side",)); MK.add(J.monolith((236,238,238)),"side",(3.7,.68),.34,parts=("body",),kinds=("side",)); MK.add(J.monolith((200,40,44)),"top",(0,1.6),.62,kinds=("deck",),sides=(-1,1,0))
     def after(c,g,k,X,Y_,Z,ax,Ny,U,V,px):
         if k=="side": m=(Y_>.42+.10*np.sin(Z*.5))&(Z>-.1)&((Y_-.2*Z)<.70); c=np.where(((Y_>.30)&(Y_<.36))[...,None],np.array((236,238,238.)),c)
         if k=="deck" and g["kind"]=="deck": c=np.ones_like(c)*np.array((240,242,242.)); c=np.where(((np.abs(ax-.30)<.07)&(Z<-1.1))[...,None],np.array((200,40,44.)),c)

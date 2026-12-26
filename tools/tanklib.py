@@ -183,4 +183,4 @@ def paint(id,green,second,dark,scale=1.,cover=(.32,.62),rim=None,extra=None,dust
         for (pp,tx,zc,wd,yt,ht,mx,col),im in L:
             if g["part"]==pp and k in("paint","era"): c=stamp(c,(np.where(X>0,-1,1)*(Z-zc)+wd/2)/wd,(yt-Y)/ht,(ax>mx)&(np.abs(Ny)<.75),im,col,.85)
         return c
-    M.finish(id,painter)
+    painter.marks=list(marks); M.finish(id,painter)
