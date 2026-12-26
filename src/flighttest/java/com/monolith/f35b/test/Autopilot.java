@@ -180,7 +180,7 @@ public class Autopilot implements ClientModInitializer {
                     case "fleetsea" -> fleetSea();
                     case "decks" -> decks();
                     case "crowd" -> crowd();
-                    case "glass" -> glass();
+                    case "glass" -> { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = false; return 0; }); try { glass(); } finally { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = true; return 0; }); } }       // John is shot at a hundred times: he must not lie down
                     case "wheels" -> wheels();
                     case "evac" -> evac();
                     case "parade1" -> parade("tank", "gun", "ifv", "rocket");
