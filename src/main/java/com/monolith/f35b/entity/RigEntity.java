@@ -469,6 +469,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     @Override public int remoteMin() { return spec.kin == Rig.TOPOL ? MIN_RANGE : mapMin(); }
     @Override public int remoteMax() { return spec.kin == Rig.TOPOL ? MAX_RANGE : mapMax(); }
     @Override public int remoteRounds() { return ammo; }
+    @Override public int remoteVolley() { return spec.kin == Rig.TOPOL ? 1 : Math.max(1, spec.volley); }
     @Override public double remoteReload() { return reload; }
     @Override public float remoteProgress() { return (float) Math.min(1, st.jack * 0.15 + st.el / spec.elMax * 0.75 + st.lid * 0.1); }
     @Override public double remoteFlight(double d) { return spec.kin == Rig.TOPOL ? flightTime(d) : 3 + d / 420; }

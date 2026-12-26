@@ -29,7 +29,10 @@ public final class Guns {
     static final Map<UUID, CompoundTag> LINKS = new LinkedHashMap<>();
     private static final Map<UUID, Entity> SEEN = new WeakHashMap<>();
     /** Orders for launchers that are still asleep in unloaded land. */
-    private static final class Call { UUID gun; Remote.Mission m; int ticks; }
+    private static final class Call { UUID gun; Remote.Mission m; int ticks, /* one after the other when many fire at once */ wait; boolean quiet; }
+    /** So many fire at one press, so many can be tied to one computer; how far apart the points of a spread salvo lie. */
+    public static final int MOST = 20, TIED = 40;
+    public static final double STEP = 20;
     private static final List<Call> CALLS = new ArrayList<>();
     private static final Map<ServerPlayer, Integer> TOUCHED = new WeakHashMap<>();
     static MinecraftServer server;
@@ -57,11 +60,16 @@ public final class Guns {
         if (manned(e, p)) { OsServer.note(p, "В технике экипаж, привязать нельзя", "There is a crew inside"); return; }
         if (old != null) { ServerPlayer o = server.getPlayerList().getPlayer(UUID.fromString(old.getStringOr("who", me))); if (o != null) OsServer.note(o, "Связь потеряна: твою установку перепривязали", "Link lost: somebody has tied your launcher to himself"); }
         int n = 0; for (CompoundTag c : LINKS.values()) if (c.getStringOr("who", "").equals(me)) n++;
-        if (n >= 24) { OsServer.note(p, "Привязано уже 24 установки, отвяжи лишние", "24 launchers are tied already"); return; }
-        CompoundTag c = new CompoundTag(); c.putString("who", me); c.putString("id", e.getStringUUID()); c.putString("type", type(e)); where(c, e); LINKS.put(e.getUUID(), c); SEEN.put(e.getUUID(), e); OsServer.touch();
-        OsServer.note(p, "Привязано! Открой в КПК «Удар» и ткни по карте", "Tied! Open Strike on the computer and tap the map");
+        if (n >= TIED) { OsServer.note(p, "Привязано уже " + TIED + " установок, отвяжи лишние", TIED + " launchers are tied already"); return; }
+        tie(e, me); int more = 1;
+        // with the sneak key held the whole battery around it comes along
+        if (p.isShiftKeyDown()) for (Entity q : e.level().getEntities(e, e.getBoundingBox().inflate(64, 24, 64), q -> q instanceof Remote r && r.remote() && !q.isRemoved() && !LINKS.containsKey(q.getUUID()) && !manned(q, p))) { if (n + more >= TIED) break; tie(q, me); more++; }
+        OsServer.touch();
+        if (more > 1) OsServer.note(p, "Привязано установок: " + more + ". Отметь в «Ударе» до " + MOST + " и жми «Пуск»", more + " launchers tied. Tick up to " + MOST + " in Strike and press Fire");
+        else OsServer.note(p, "Привязано! Открой в КПК «Удар» и ткни по карте", "Tied! Open Strike on the computer and tap the map");
         e.level().playSound(null, e.blockPosition(), MonolithF35B.SND_OS_OPEN, net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.3f); tell(p, -1);
     }
+    private static void tie(Entity e, String me) { CompoundTag c = new CompoundTag(); c.putString("who", me); c.putString("id", e.getStringUUID()); c.putString("type", type(e)); where(c, e); LINKS.put(e.getUUID(), c); SEEN.put(e.getUUID(), e); }
     private static String type(Entity e) { return BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath(); }
     private static void where(CompoundTag c, Entity e) { c.putInt("x", e.getBlockX()); c.putInt("y", e.getBlockY()); c.putInt("z", e.getBlockZ()); c.putString("d", e.level().dimension().identifier().toString()); }
     /** The thing is no more. */
@@ -87,11 +95,32 @@ public final class Guns {
                 if (e != null) order(p, e, m); else { CompoundTag c = LINKS.get(id); if (c == null) return true; Call q = new Call(); q.gun = id; q.m = m; CALLS.add(q); }
                 tell(p, e == null ? -1 : e.getId());
             }
+            case "volley" -> {
+                int x = t.getIntOr("x", 0), z = t.getIntOr("z", 0), n = Math.max(1, Math.min(40, t.getIntOr("n", 40))); if (Math.abs((long) x) > 29_000_000 || Math.abs((long) z) > 29_000_000) return true;
+                List<UUID> all = many(t); boolean area = t.getBooleanOr("area", false); int away = 0; Map<String, int[]> why = new LinkedHashMap<>(); Map<String, String> en = new java.util.HashMap<>();
+                for (UUID id : all) {
+                    if (!may(p, id) || CALLS.stream().anyMatch(q -> q.gun.equals(id))) continue;
+                    double r = area ? STEP * Math.sqrt(away) : 0, a = away * 2.39996;                                // a sunflower: every next one a step further out
+                    Remote.Mission m = new Remote.Mission(p.getUUID(), x + (int) Math.round(Math.cos(a) * r), z + (int) Math.round(Math.sin(a) * r), n, 0); Entity e = find(id);
+                    String[] no = e == null ? LINKS.containsKey(id) ? null : new String[]{"Нет на месте", "Gone"} : refuse(e, m);
+                    if (no != null) { why.computeIfAbsent(no[0], k -> new int[1])[0]++; en.put(no[0], no[1]); continue; }
+                    Call q = new Call(); q.gun = id; q.m = m; q.wait = away * 6; q.quiet = true; CALLS.add(q); away++;
+                }
+                StringBuilder a = new StringBuilder("Пуск: " + away + " из " + all.size()), b = new StringBuilder("Fire: " + away + " of " + all.size()); why.forEach((k, v) -> { a.append(". ").append(k).append(": ").append(v[0]); b.append(". ").append(en.get(k)).append(": ").append(v[0]); });
+                OsServer.note(p, a.toString(), b.toString()); tell(p, -1);
+            }
+            case "holdall" -> { int off = 0; for (UUID id : many(t)) { if (!may(p, id)) continue; if (CALLS.removeIf(q -> q.gun.equals(id))) off++; else if (find(id) instanceof Remote r && r.mission() != null) { r.mission(null); off++; } } if (off > 0) OsServer.note(p, "Отбой: " + off, "Cancelled: " + off); tell(p, -1); }
             case "hold" -> { UUID id = uuid(t); if (id == null || !may(p, id)) return true; CALLS.removeIf(q -> q.gun.equals(id)); if (find(id) instanceof Remote r && r.mission() != null) { r.mission(null); OsServer.note(p, "Отбой", "Cancelled"); } tell(p, -1); }
             case "untie" -> { UUID id = uuid(t); CompoundTag c = id == null ? null : LINKS.get(id); if (c != null && c.getStringOr("who", "").equals(p.getStringUUID())) { LINKS.remove(id); OsServer.touch(); } tell(p, -1); }
             default -> { return false; }
         }
         return true;
+    }
+    /** Those that were ticked, each once and no more than may fire together. */
+    private static List<UUID> many(CompoundTag t) {
+        ListTag l = t.getListOrEmpty("ids"); java.util.LinkedHashSet<UUID> s = new java.util.LinkedHashSet<>();
+        for (int i = 0; i < l.size() && s.size() < MOST; i++) try { s.add(UUID.fromString(l.getStringOr(i, ""))); } catch (IllegalArgumentException e) { }
+        return List.copyOf(s);
     }
     private static UUID uuid(CompoundTag t) { try { return UUID.fromString(t.getStringOr("id", "")); } catch (IllegalArgumentException e) { return null; } }
     /** His own with the computer at hand, or a mortar he stands beside. */
@@ -100,6 +129,12 @@ public final class Guns {
         return find(id) instanceof MortarEntity m && m.level() == p.level() && m.distanceToSqr(p) < 64;
     }
     private static void order(ServerPlayer p, Entity e, Remote.Mission m) {
+        String[] no = refuse(e, m);
+        if (no != null) { if (p != null) OsServer.note(p, no[0], no[1]); return; }
+        ((Remote) e).mission(m); Remote.awake((ServerLevel) e.level(), e.getX(), e.getZ());
+    }
+    /** Why it cannot do that now, in both languages, or null. */
+    private static String[] refuse(Entity e, Remote.Mission m) {
         Remote r = (Remote) e; double d = Math.hypot(m.x + 0.5 - e.getX(), m.z + 0.5 - e.getZ());
         String ru = null, en = null;
         if (r.mission() != null) { ru = "Уже выполняет приказ"; en = "It is busy with an order"; }
@@ -107,8 +142,7 @@ public final class Guns {
         else if (Jam.on(e)) { ru = "Помехи: установка не слышит планшет"; en = "Jamming: the launcher does not hear the tablet"; }
         else if (r.remoteReload() > 0 || r.remoteRounds() <= 0) { ru = "Перезаряжается"; en = "Reloading"; }
         else if (d < r.remoteMin()) { ru = "Слишком близко"; en = "Too close"; } else if (d > r.remoteMax()) { ru = "Не достанет"; en = "Out of reach"; }
-        if (ru != null) { if (p != null) OsServer.note(p, ru, en); return; }
-        r.mission(m); Remote.awake((ServerLevel) e.level(), e.getX(), e.getZ());
+        return ru == null ? null : new String[]{ru, en};
     }
 
     // ------------------------------------------------------------------ and is told
@@ -121,7 +155,7 @@ public final class Guns {
     private static CompoundTag show(UUID id, CompoundTag c, Entity e) {
         CompoundTag t = c.copy(); boolean call = false; for (Call q : CALLS) if (q.gun.equals(id)) call = true; t.putBoolean("call", call); t.putBoolean("up", e != null);
         if (e instanceof Remote r) {
-            t.putInt("eid", e.getId()); t.putInt("min", r.remoteMin()); t.putInt("max", r.remoteMax()); t.putInt("n", r.remoteRounds()); t.putFloat("rel", (float) r.remoteReload()); t.putInt("st", r.remoteStage()); t.putFloat("pr", r.remoteProgress());
+            t.putInt("eid", e.getId()); t.putInt("min", r.remoteMin()); t.putInt("max", r.remoteMax()); t.putInt("n", r.remoteRounds()); t.putInt("v", r.remoteVolley()); t.putFloat("rel", (float) r.remoteReload()); t.putInt("st", r.remoteStage()); t.putFloat("pr", r.remoteProgress());
             t.putFloat("t0", (float) r.remoteFlight(0)); t.putFloat("t1", (float) r.remoteFlight(1000)); t.putBoolean("driver", manned(e, null)); t.putBoolean("jam", Jam.on(e));
             if (r.mission() != null) { t.putInt("tx", r.mission().x); t.putInt("tz", r.mission().z); }
             if (e instanceof TruckEntity) t.putInt("w", ((TruckEntity) e).kind);
@@ -139,7 +173,8 @@ public final class Guns {
     static void tick() {
         for (Iterator<Call> i = CALLS.iterator(); i.hasNext(); ) {
             Call q = i.next(); CompoundTag c = LINKS.get(q.gun); ServerPlayer p = server.getPlayerList().getPlayer(q.m.by); if (c == null) { i.remove(); continue; }
-            Entity e = find(q.gun); if (e != null) { if (e.tickCount > 5) { i.remove(); order(p, e, q.m); } continue; }
+            if (q.wait > 0) { q.wait--; continue; }
+            Entity e = find(q.gun); if (e != null) { if (e.tickCount > 5) { i.remove(); order(q.quiet ? null : p, e, q.m); } continue; }
             ServerLevel l = level(c.getStringOr("d", "")); if (l != null && q.ticks % 40 == 0) Remote.awake(l, c.getIntOr("x", 0), c.getIntOr("z", 0));
             if (++q.ticks > 300) { i.remove(); LINKS.remove(q.gun); OsServer.touch(); if (p != null) OsServer.note(p, "Установка не отвечает: её больше нет на месте", "No answer: the launcher is not there any more"); }
         }

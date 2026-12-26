@@ -68,6 +68,7 @@ public final class Os {
     public static final List<Shot> SHOTS = new ArrayList<>();
     private record Card(String title, String text, int colour, long till, int ms) { }
     private static final ArrayDeque<Card> CARDS = new ArrayDeque<>();
+    private static long fired; private static int salvo;
     private static int tick;
 
     /** One word in the language of the game. */
@@ -141,7 +142,9 @@ public final class Os {
             case "tr" -> { List<Msg> l = CHAT.getOrDefault(t.getStringOr("ch", ""), List.of()); for (Msg m : l) if (m.id == t.getLongOr("id", 0)) { m.tr = t.getStringOr("tr", ""); if (WAIT.remove(m)) tell(m); } }
             case "live" -> { live = t; men = list(t, "men"); marks = list(t, "marks"); fleet = list(t, "fleet"); cams = list(t, "cams"); doors = list(t, "doors"); }
             case "guns" -> guns = list(t, "list");
-            case "shot" -> { Shot s = new Shot(t.getStringOr("type", ""), t.getIntOr("x", 0), t.getIntOr("z", 0), t.getStringOr("d", ""), System.currentTimeMillis() + (long) (t.getFloatOr("s", 5) * 1000)); SHOTS.add(s); card(L("ПУСК", "AWAY"), vehicle(s.type) + " → " + s.x + " / " + s.z, 0xFFE8605A); }
+            case "shot" -> { Shot s = new Shot(t.getStringOr("type", ""), t.getIntOr("x", 0), t.getIntOr("z", 0), t.getStringOr("d", ""), System.currentTimeMillis() + (long) (t.getFloatOr("s", 5) * 1000)); SHOTS.add(s); long now = System.currentTimeMillis(); Card old = CARDS.peekLast(); boolean more = now - fired < 4000 && old != null && old.title.startsWith(L("ПУСК", "AWAY")); salvo = more ? salvo + 1 : 1; fired = now;
+                // a salvo is one card that counts, not twenty of them
+                if (more) { CARDS.pollLast(); CARDS.addLast(new Card(L("ПУСК ×", "AWAY ×") + salvo, L("Залп → ", "Salvo → ") + s.x + " / " + s.z, 0xFFE8605A, now + 6000, 6600)); } else card(L("ПУСК", "AWAY"), vehicle(s.type) + " → " + s.x + " / " + s.z, 0xFFE8605A); }
             case "lost" -> card(L("СВЯЗЬ ПОТЕРЯНА", "LINK LOST"), L("Уничтожено: ", "Destroyed: ") + vehicle(t.getStringOr("name", "")), 0xFFE8605A);
             case "moved" -> card(t.getStringOr("n", ""), L("Движение перед камерой: ", "Somebody in front of the camera: ") + t.getStringOr("by", "?"), 0xFFE8605A);
             case "art" -> Gallery.answer(t);
@@ -221,6 +224,10 @@ public final class Os {
     /** Seconds until it comes down, for whoever has fired. */
     private static void shots(GuiGraphics g, net.minecraft.client.gui.Font f) {
         long now = System.currentTimeMillis(); SHOTS.removeIf(s -> now - s.at > 2500); int y = 52;
+        if (SHOTS.size() > 3) {                                               // many at once: one line for all of them
+            long next = Long.MAX_VALUE; int fly = 0; boolean hit = false; for (Shot s : SHOTS) if (s.at > now) { fly++; next = Math.min(next, s.at - now); } else hit = true;
+            String a = L("Залп: ", "Salvo: ") + (fly > 0 ? L("летит ", "flying ") + fly + "  " + String.format("%.1f", next / 1000.0) : L("УДАР", "IMPACT")); int w = f.width(a) + 14, x = g.guiWidth() / 2 - w / 2; g.fill(x, y, x + w, y + 13, hit ? 0xD0A82A1E : 0xB0241414); g.fill(x, y, x + 2, y + 13, 0xFFE8605A); g.drawString(f, a, x + 8, y + 3, 0xFFFFE0D8); return;
+        }
         for (Shot s : SHOTS) { long left = s.at - now; String a = left > 0 ? vehicle(s.type) + "  " + String.format("%.1f", left / 1000.0) : vehicle(s.type) + L("  УДАР", "  IMPACT"); int w = f.width(a) + 14, x = g.guiWidth() / 2 - w / 2; g.fill(x, y, x + w, y + 13, left > 0 ? 0xB0241414 : 0xD0A82A1E); g.fill(x, y, x + 2, y + 13, 0xFFE8605A); g.drawString(f, a, x + 8, y + 3, 0xFFFFE0D8); y += 15; if (y > 100) break; }
     }
     static void cards(GuiGraphics g, int right, int y) {

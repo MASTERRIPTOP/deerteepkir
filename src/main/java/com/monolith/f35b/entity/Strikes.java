@@ -144,13 +144,17 @@ public final class Strikes {
         l.getChunkSource().addTicketWithRadius(TicketType.PORTAL, new ChunkPos(BlockPos.containing(x, 0, z)), radius);
     }
 
+    /** So many come out of the clouds in one tick; twenty launchers at once would otherwise drop them all together. */
+    private static final int DOWN = 5;
     private static void tick() {
+        int down = 0;
         for (int i = LIST.size() - 1; i >= 0; i--) {
             Strike s = LIST.get(i);
             if (--s.ticks == WARN) ticket(s.level, s.x, s.z);
             if (s.stage == 7 && s.ticks == 15)                             // seen for a moment, a scratch of light from the zenith
                 ShellEntity.fall(s.level, s.vehicle, s.gunner, new V3(s.x, s.y + 300, s.z), new V3(0, -1, 0), ShellEntity.WARHEAD);
             if (s.ticks > 0) continue;
+            if (s.stage == 0 && ++down > DOWN) { s.ticks = 1; continue; }
             LIST.remove(i);
             if (s.stage == 9) { s.level.sendParticles(com.monolith.f35b.Fx.CAMPFIRE_COSY_SMOKE, true, true, s.x, s.y + 1.6, s.z, 90, 3.2, 1.6, 3.2, 0.012); continue; }
             if (s.stage == 7) { rod(s.level, new Vec3(s.x, s.y, s.z), s.gunner); continue; }

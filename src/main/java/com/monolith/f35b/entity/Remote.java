@@ -21,6 +21,8 @@ public interface Remote {
     int remoteMin();
     int remoteMax();
     int remoteRounds();
+    /** So many rockets go for one round of the order: a Grad fires them by eights. */
+    default int remoteVolley() { return 1; }
     double remoteReload();
     /** From 0 to 1, how far it is with standing up or turning. */
     float remoteProgress();
