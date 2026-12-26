@@ -3497,10 +3497,10 @@ public class Autopilot implements ClientModInitializer {
             float left0 = body(b -> b.downLeft); cmd("damage @a 3 minecraft:arrow"); waitTicks(10); float left1 = body(b -> b.downLeft);
             check(srv(l -> first(l).isAlive()) && left1 < left0 - 8, "a blow on a man who is down takes time off him: " + left0 + " -> " + left1);
             cmd("give @a minecraft:stone 1"); cmd("item replace entity @a weapon.mainhand with minecraft:stone"); waitTicks(5); look(CX, -60.9, 4.5); hold(o -> o.keyUse); waitTicks(10); release(o -> o.keyUse); check(count("minecraft:stone") == 1, "lying, he places nothing");
-            useHeld("bandage", 3, 60); hold(o -> o.keyUse); waitTicks(60); release(o -> o.keyUse); waitTicks(10); check(body(b -> !b.bleeding() && b.down), "but he can dress himself lying down");
+            useHeld("bandage", 3, 60); hold(o -> o.keyUse); waitTicks(60); release(o -> o.keyUse); waitTicks(10); check(body(b -> !b.bleeding() && b.down), "but he can dress himself lying down, his eyes on the ground as they are: " + body(b -> java.util.Arrays.toString(b.bleed)) + ", bandages left " + count("monolith_f35b:bandage"));
             useHeld("medkit", 1, 90); check(body(b -> b.down), "a kit he cannot open by himself");
             useHeld("syringe_adrenaline", 1, 30);
-            check(body(b -> !b.down && b.rush > 0) && srv(l -> first(l).getHealth() >= 3 && first(l).getPose() != net.minecraft.world.entity.Pose.SWIMMING) && get(m -> !com.monolith.f35b.life.Life.downHere.contains(me)), "adrenaline gets him up by his own hand: health " + srv(l -> first(l).getHealth()));
+            check(body(b -> !b.down && b.rush > 0) && srv(l -> first(l).getHealth() >= 3 && first(l).getPose() != net.minecraft.world.entity.Pose.SWIMMING) && get(m -> !com.monolith.f35b.life.Life.downHere.contains(me)), "adrenaline gets him up by his own hand: health " + srv(l -> first(l).getHealth()) + ", down " + body(b -> b.down) + ", rush " + body(b -> b.rush) + ", pose " + srv(l -> first(l).getPose()) + ", told " + get(m -> com.monolith.f35b.life.Life.downHere.contains(me)));
         });
         each("life medic", () -> {
             cmd("clear @a"); whole(); at(CX, -60, 6.5, CX, -59.4, 2); run(m -> m.player.getAbilities().flying = false); cmd("gamemode survival @a");
@@ -3640,7 +3640,7 @@ public class Autopilot implements ClientModInitializer {
             cmd("setblock " + X + " -60 5 minecraft:campfire[lit=true]"); waitTicks(70); int[] f1 = srv(l -> com.monolith.f35b.life.Life.feel(first(l))); check(f1[1] > f0[1] + 14, "a campfire beside him: feels like " + f0[1] + " -> " + f1[1]);
             cmd("setblock " + X + " -60 5 air"); cmd("item replace entity @a armor.chest with monolith_f35b:suit_tanker"); waitTicks(70);
             int[] f2 = srv(l -> com.monolith.f35b.life.Life.feel(first(l))); check(f2[2] >= 50 && f2[1] > f0[1] + 12, "a suit keeps him warm: clothing " + f2[2] / 10.0 + ", feels like " + f2[1]);
-            cmd("clear @a"); bodyDo(b -> b.heat = -100); float h0 = srv(l -> first(l).getHealth()); waitTicks(110); float h1 = srv(l -> first(l).getHealth()); check(h1 < h0 && body(b -> !b.bleeding()), "frozen through, he loses health, and that is no wound: " + h0 + " -> " + h1);
+            cmd("clear @a"); srv(l -> { first(l).getFoodData().setFoodLevel(17); first(l).getFoodData().setSaturation(0); return 0; }); bodyDo(b -> b.heat = -100); float h0 = srv(l -> first(l).getHealth()); waitTicks(110); float h1 = srv(l -> first(l).getHealth()); check(h1 < h0 && body(b -> !b.bleeding()), "frozen through, he loses health, and that is no wound: " + h0 + " -> " + h1);
             cmd("season set summer 4"); cmd("time set 3500"); whole(); waitTicks(40); int[] f3 = srv(l -> com.monolith.f35b.life.Life.feel(first(l))); check(f3[0] > 15 && body(b -> b.climate()) == 0, "a summer morning is kind: " + f3[0] + " degrees"); cmd("gamemode creative @a"); run(m -> m.options.hideGui = false);
         });
         cmd("season set summer 4"); cmd("time set 3500"); cmd("weather clear"); cmd("gamemode creative @a"); say("life done");
