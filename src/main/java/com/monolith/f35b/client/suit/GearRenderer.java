@@ -26,6 +26,8 @@ import java.util.Map;
 /** Hangs the pieces of a suit on the joints of the vanilla body, so that every pose works, those of other mods too. Knees, cloaks and what floats behind the back move on top of that. */
 public class GearRenderer implements ArmorRenderer {
     private static final Map<String, ObjMesh> MESH = new HashMap<>();
+    /** The height of the elbow in a suit: the shoulder is at 1.375. */
+    static final float ELBOW = 1.125f;
     private final Gear gear;
     public GearRenderer(Gear g) { gear = g; }
 
@@ -65,16 +67,27 @@ public class GearRenderer implements ArmorRenderer {
             if (mk != null) Marks.torso(ps, out, light, mk, z, gear.nation != null && (worn(s) == null || worn(s).pack() == null));
             ps.popPose();
         }
-        bone(ps, m.rightArm, .3125f, 1.375f); d.part("armR"); if (mk != null) Marks.arm(ps, out, light, mk, z, true); ps.popPose();
-        bone(ps, m.leftArm, -.3125f, 1.375f); d.part("armL"); if (mk != null) Marks.arm(ps, out, light, mk, z, false); ps.popPose();
+        if (!ownEyes(m, seat)) {                                                                // his own sleeves are drawn by the hands of the first person
+            bone(ps, m.rightArm, .3125f, 1.375f); d.part("armR", -joint(m.rightArm)); if (mk != null) Marks.arm(ps, out, light, mk, z, true); ps.popPose();
+            bone(ps, m.leftArm, -.3125f, 1.375f); d.part("armL", -joint(m.leftArm)); if (mk != null) Marks.arm(ps, out, light, mk, z, false); ps.popPose();
+        }
         for (int i = 0; i < 2; i++) {
             ModelPart leg = i == 0 ? m.rightLeg : m.leftLeg; String n = i == 0 ? "R" : "L";
             bone(ps, leg, i == 0 ? .119f : -.119f, .75f); d.part("thigh" + n);
-            float bend = !knees ? 0 : s.isPassenger ? 1.05f : .10f * pace + .95f * Math.max(0, leg.xRot) + (s.isCrouching ? .25f : 0);
-            ObjMesh.Part shin = o.get("shin" + n); if (shin != null) at(ps, shin, new Quaternionf().rotationX(-Math.min(1.3f, bend)));
+            ObjMesh.Part shin = o.get("shin" + n); if (shin != null) at(ps, shin, new Quaternionf().rotationX(-knee(leg, s, pace, knees)));
             d.part("shin" + n); ps.popPose();
         }
     }
+
+    /** The elbow of the game's own arm or the knee of its leg, when another mod of ours has given it one: how far the lower half is turned, 0 when it is straight or has no joint. Elbows fold with minus, knees with plus. */
+    static float joint(ModelPart limb) { return limb.hasChild("physics_low") ? limb.getChild("physics_low").xRot : 0; }
+    /** The knee of what is worn: exactly where the body bends if it does, else guessed from the stride. */
+    static float knee(ModelPart leg, HumanoidRenderState s, float pace, boolean knees) {
+        float j = joint(leg); if (j != 0) return Math.max(-.2f, Math.min(2.4f, j));
+        return !knees ? 0 : Math.min(1.3f, s.isPassenger ? 1.05f : .10f * pace + .95f * Math.max(0, leg.xRot) + (s.isCrouching ? .25f : 0));
+    }
+    /** Looking down at oneself: the head of the model is put away so it does not stand in the eyes, and the arms belong to the first person. */
+    static boolean ownEyes(HumanoidModel<?> m, Crew.Pose seat) { return seat == null && !m.head.visible; }
 
     /** From the joint of a vanilla part (y down) into the space of the mesh (metres, y up, feet at zero). The caller pops. */
     static void bone(PoseStack ps, ModelPart p, float x, float y) {
@@ -84,10 +97,12 @@ public class GearRenderer implements ArmorRenderer {
     static void at(PoseStack ps, ObjMesh.Part p, Quaternionf q) { ps.translate(p.pivot.x, p.pivot.y, p.pivot.z); ps.mulPose(q); ps.translate(-p.pivot.x, -p.pivot.y, -p.pivot.z); }
 
     private record Draw(ObjMesh o, PoseStack ps, SubmitNodeCollector out, RenderType rt, RenderType lamp, int light, float a) {
-        void part(String n) {
+        void part(String n) { part(n, 0); }
+        /** {@code fold}: how far a sleeve is bent at the elbow, a quarter of a block under the shoulder. */
+        void part(String n, float fold) {
             ObjMesh.Part p = o.get(n), g = o.get(n + "Glow");
-            if (p != null) out.submitCustomGeometry(ps, rt, (po, b) -> p.emit(po, b, light, 1, 1, 1, a));
-            if (g != null) out.submitCustomGeometry(ps, lamp, (po, b) -> g.emit(po, b, LightTexture.FULL_BRIGHT, 1, 1, 1, a));
+            if (p != null) out.submitCustomGeometry(ps, rt, (po, b) -> p.emitBent(po, b, light, 1, 1, 1, a, ELBOW, fold));
+            if (g != null) out.submitCustomGeometry(ps, lamp, (po, b) -> g.emitBent(po, b, LightTexture.FULL_BRIGHT, 1, 1, 1, a, ELBOW, fold));
         }
     }
 
