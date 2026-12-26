@@ -591,7 +591,7 @@ public class ShellEntity extends Entity {
         double len = from.distanceTo(to), best = b.getType() == HitResult.Type.MISS ? 2 : b.getLocation().distanceTo(from) / Math.max(len, 1e-6);
         Hit hit = best > 1 ? null : new Hit(b.getLocation(), null, 0);
         for (Entity e : level.getEntities(self, new AABB(from, to).inflate(8))) {
-            if (e == ignore || e instanceof LunEntity || !e.isAlive() || !e.isPickable() || e.getVehicle() instanceof MonolithVehicle || friendly(ignore, e) || skinned(e)) continue;
+            if (e == ignore || e instanceof LunEntity || e instanceof ChargeEntity || !e.isAlive() || !e.isPickable() || e.getVehicle() instanceof MonolithVehicle || friendly(ignore, e) || skinned(e)) continue;
             int[] face = {0};
             double t = meet(e, from, to, face);
             if (t >= 0 && t < best) { best = t; hit = new Hit(from.lerp(to, t), e, face[0]); }

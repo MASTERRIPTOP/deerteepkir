@@ -61,6 +61,14 @@ public final class Blame {
         if (bullet) return;
         for (Entity e : l.getEntities(round, new AABB(at, at).inflate(9), e -> e instanceof Heavy || e instanceof ServerPlayer)) if (e != vehicle && e != target) mark(e, h, by);
     }
+    /** A charge that was put in place and set off from afar: there is no flight to follow, only the line from the man with the button. */
+    public static void plant(Entity charge, ServerPlayer by, Vec3 from, Vec3 at, Entity target, String item) {
+        if (by == null || !(charge.level() instanceof ServerLevel l)) return;
+        Vec3 a = from == null ? by.getEyePosition() : from;
+        Hit h = new Hit(l, at, l.getGameTime(), by.getUUID(), by.getGameProfile().name(), -2, item, "", null, a, List.of(a, at));
+        if (target != null) mark(target, h, by);
+        for (Entity e : l.getEntities(charge, new AABB(at, at).inflate(9), e -> e instanceof Heavy || e instanceof ServerPlayer)) if (e != target) mark(e, h, by);
+    }
     private static void mark(Entity e, Hit h, Entity by) {
         if (e == by) return;
         LAST.put(e, h);

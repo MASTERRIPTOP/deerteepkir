@@ -150,6 +150,7 @@ public final class Os {
             case "board" -> { news = list(t, "news"); ads = list(t, "ads"); }
             case "linknote" -> { if (!OsScreen.watching("link")) note(L(t.getStringOr("ru", ""), t.getStringOr("en", ""))); }          // the program itself shows it, and the code on it is not to be covered
             case "replay" -> com.monolith.f35b.client.KillCam.play(t);
+            case "charges" -> com.monolith.f35b.client.ChargeClient.told(t);
             case "life" -> com.monolith.f35b.client.life.LifeClient.life(t); case "down" -> com.monolith.f35b.client.life.LifeClient.down(t); case "year" -> com.monolith.f35b.client.life.LifeClient.year(t); case "fit" -> com.monolith.f35b.client.life.LifeClient.fit(t);
             case "kill" -> card(L("ПОДБИТ: ", "DESTROYED: ") + vehicle(t.getStringOr("type", "")), (t.getStringOr("who", "").isEmpty() ? "" : t.getStringOr("who", "") + "  ·  ") + t.getIntOr("far", 0) + L(" м", " m"), 0xFF4CD08C);
             case "trophy" -> card(L("ТРОФЕЙ: ", "TROPHY: ") + vehicle(t.getStringOr("type", "")), t.getStringOr("how", "").equals("stolen") ? L("Угнан у: ", "Taken from: ") + t.getStringOr("from", "?") : L("Поднят из обломков. Был у: ", "Raised from a wreck. Belonged to: ") + t.getStringOr("from", "?"), 0xFFF0B04A);

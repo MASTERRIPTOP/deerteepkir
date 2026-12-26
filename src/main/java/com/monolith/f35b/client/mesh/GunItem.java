@@ -34,7 +34,7 @@ public final class GunItem implements SpecialModelRenderer<Integer> {
     public static void register() { SpecialModelRenderers.ID_MAPPER.put(MonolithF35B.id("gun"), Unbaked.CODEC); }
 
     /** Colour of a grenade by its kind: the renderer tints the pale mesh. */
-    public static final float[][] TINT = {{1, 1, 1}, {0.62f, 0.68f, 0.50f}, {0.98f, 0.82f, 0.28f}, {0.95f, 0.30f, 0.24f}, {0.55f, 0.78f, 1f}};
+    public static final float[][] TINT = {{1, 1, 1}, {0.62f, 0.68f, 0.50f}, {0.98f, 0.82f, 0.28f}, {0.95f, 0.30f, 0.24f}, {0.55f, 0.78f, 1f}, {0.42f, 0.95f, 0.36f}};
     private final String name;
     private ObjMesh mesh;
     private GunItem(String name) { this.name = name; }
