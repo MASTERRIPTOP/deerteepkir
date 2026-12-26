@@ -84,13 +84,17 @@ public final class Glass {
         return new EntityHitResult(s.man, new Vec3(p.x, at[1] > 0 ? eye : Math.min(p.y, eye - 0.4), p.z));           // guns tell a head by the height of the eyes
     }
 
+    /** Where the head of somebody on board is, in the world. */
+    public static V3 head(Heavy h, Entity p) {
+        int seat = h instanceof Seats.Host o ? o.seats().of(p) : h instanceof PickupEntity k ? k.seatOf(p) : -1;
+        return seat < 0 ? Matter.v(p.getEyePosition()) : h instanceof Seats.Host o ? o.place(seat) : ((PickupEntity) h).place(seat);
+    }
     /** Whoever sits on this line behind the window. */
     private static LivingEntity man(Heavy h, Matter.Form f, V3 a, V3 d, double from, Predicate<Entity> which, double[] at) {
         LivingEntity r = null;
         for (Entity e : h.self().getPassengers()) {
             if (!(e instanceof LivingEntity p) || !p.isAlive() || which != null && !which.test(p)) continue;
-            int seat = h instanceof Seats.Host o ? o.seats().of(p) : -1;
-            V3 k = f.body().in(seat >= 0 ? ((Seats.Host) h).place(seat) : Matter.v(p.getEyePosition()));
+            V3 k = f.body().in(head(h, p));
             double t = box(a, d, k.x - 0.16, k.y - 0.17, k.z - 0.17, k.x + 0.16, k.y + 0.17, k.z + 0.17), u = box(a, d, k.x - 0.28, k.y - 0.85, k.z - 0.25, k.x + 0.28, k.y - 0.17, k.z + 0.28);
             boolean head = t >= 0 && (u < 0 || t <= u + 0.3 / d.len());
             double n = head ? t : u;

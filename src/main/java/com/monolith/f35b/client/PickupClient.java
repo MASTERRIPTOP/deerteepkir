@@ -76,6 +76,8 @@ public final class PickupClient {
     public static boolean busy() { return ride != null && (seat == 0 || operator()); }
     public static boolean driving() { return ride != null && seat == 0; }
     public static boolean engineOn() { return engine; }
+    /** Ticks since he sat down. */
+    public static int since() { return seated; }
 
     private static void order(int what, int arg) { ClientPlayNetworking.send(new ModNetwork.PickupOrder(ride.getId(), what, arg)); }
 
@@ -119,6 +121,7 @@ public final class PickupClient {
             c.drive = hands ? axis(o.keyUp, o.keyDown) : 0;
             c.turn = hands ? axis(o.keyLeft, o.keyRight) : 0;
             c.brake = hands && o.keyJump.isDown();
+            c.trick = hands && t.spec.bike && KeyBinds.DOWN.isDown();
         t.solid().press = c.brake;
             if (c.drive != 0 && !engine && seated > 6) startStop(t, true);
             boolean jam = Jam.on(t);
@@ -156,9 +159,36 @@ public final class PickupClient {
 
     private static void drive(PickupEntity t) {
         t.simulate();
+        if (t.spec.bike) stunts(t);
         t.fillVis();
         ClientPlayNetworking.send(new ModNetwork.PickupState(t.getId(), t.getX(), t.getY(), t.getZ(), (float) t.st.vel.x, (float) t.st.vel.y, (float) t.st.vel.z, t.vis.clone()));
         if (t.vis[HIT] > 6) BlastClient.shake = Math.max(BlastClient.shake, Math.min(2.5f, t.vis[HIT] * 0.12f));
+    }
+
+    // ------------------------------------------------------------------ tricks on two wheels
+    /** What has just been done, for the display, and until when; the longest so far, by kind. */
+    public static net.minecraft.network.chat.Component stunt;
+    public static long stuntTill;
+    private static final double[] BEST = {15, 12};
+    private static final String[] WAY = {"stunt_back", "stunt_front"};
+
+    private static void stunts(PickupEntity t) {
+        var s = t.st;
+        net.minecraft.network.chat.MutableComponent m = null; float tone = 1;
+        if (s.flips != 0 || s.spins != 0) {
+            int n = Math.abs(s.flips); String way = WAY[s.flips > 0 ? 0 : 1];
+            m = n > 0 && s.spins > 0 ? TankHud.t("stunt_both") .copy() : n > 2 ? TankHud.t(way + "3", n).copy() : n > 0 ? TankHud.t(n == 2 ? way + "2" : way).copy() : TankHud.t("stunt_spin", s.spins * 360).copy();
+            tone = 1.2f + 0.2f * Math.min(4, n + s.spins);
+        } else for (int i = 0; i < 2; i++) {
+            double d = i == 0 ? s.wheelie : s.leap;
+            if (d < (i == 0 ? 15 : 12)) continue;
+            m = TankHud.t(i == 0 ? "stunt_wheelie" : "stunt_leap", Math.round(d)).copy();
+            if (d > BEST[i] + 0.5) { if (BEST[i] > 15) m.append(", ").append(TankHud.t("stunt_best")); BEST[i] = d; }
+        }
+        s.flips = s.spins = 0; s.wheelie = s.leap = 0;
+        if (m == null) return;
+        stunt = m; stuntTill = net.minecraft.util.Util.getMillis() + 2600;
+        Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, tone, 0.7f));
     }
 
     // ------------------------------------------------------------------ headlights

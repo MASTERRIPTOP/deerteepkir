@@ -317,6 +317,24 @@
       "monolith_f35b:pickup_engine"
     ]
   },
+  "bike_engine": {
+    "subtitle": "subtitles.monolith_f35b.bike_engine",
+    "sounds": [
+      "monolith_f35b:bike_engine"
+    ]
+  },
+  "bike_two": {
+    "subtitle": "subtitles.monolith_f35b.bike_engine",
+    "sounds": [
+      "monolith_f35b:bike_two"
+    ]
+  },
+  "bike_electric": {
+    "subtitle": "subtitles.monolith_f35b.bike_engine",
+    "sounds": [
+      "monolith_f35b:bike_electric"
+    ]
+  },
   "car_horn": {
     "subtitle": "subtitles.monolith_f35b.car_horn",
     "sounds": [

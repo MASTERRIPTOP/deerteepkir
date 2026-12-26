@@ -56,8 +56,14 @@ public final class PickupHud implements HudElement {
             Component a = v[RELOAD] > 0 ? t("reloading", (int) Math.ceil(v[RELOAD])) : t(rockets ? "nurs" : "hmg", (int) v[AMMO], (int) v[SPARE]);
             text(g, x, y + 46, a, v[AMMO] > 0 && v[RELOAD] <= 0 ? GREEN : AMBER);
         }
+        long left = PickupClient.stunt == null ? 0 : PickupClient.stuntTill - net.minecraft.util.Util.getMillis();
+        if (left > 0) {
+            float k = left > 2400 ? 1.5f + (left - 2400) / 200f : 1.5f; int a = (int) Math.min(255, left);
+            g.pose().pushMatrix(); g.pose().translate(cx, cy - 58); g.pose().scale(k, k); g.drawString(mc.font, PickupClient.stunt, -mc.font.width(PickupClient.stunt) / 2, 0, Math.max(8, a) << 24 | 0xFFC83C, true); g.pose().popMatrix();
+        }
         Component m = null;
         int col = AMBER;
+        if (t.spec.bike && PickupClient.driving() && PickupClient.engineOn() && PickupClient.since() < 220) { m = t("stunt_help", key(KeyBinds.DOWN), key(mc.options.keyUp), key(mc.options.keyDown), key(mc.options.keyLeft), key(mc.options.keyRight)); col = DIM; } else
         if (PickupClient.driving() && !PickupClient.engineOn()) m = t("tank_start");
         else if (t.spec.role > Pickup.ANGEL && PickupClient.driving() && t.spec.role != Pickup.COPS && t.spec.role != Pickup.TAXI && (Math.abs(v[SPEED]) < 2.5f || t.spec.arm != null)) { m = t("work_" + WORK[t.spec.role], key(KeyBinds.AFTERBURNER)); col = GREEN; }
         else if (t.spec.role > 0 && t.spec.role <= Pickup.ANGEL && PickupClient.driving() && Math.abs(v[SPEED]) < 0.5f) { m = t(t.spec.role == Pickup.HEAL ? "heals" : t.spec.role == Pickup.ANGEL ? t.patient() != null ? "angel_work" : "angel" : "repairs"); col = GREEN; }

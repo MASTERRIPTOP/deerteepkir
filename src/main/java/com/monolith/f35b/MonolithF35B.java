@@ -426,7 +426,8 @@ public class MonolithF35B implements ModInitializer {
             SND_A10_ENGINE = sound("a10_engine", 160), SND_B2_ENGINE = sound("b2_engine", 160), SND_GAU8 = sound("gau8", 300), SND_GAU8_END = sound("gau8_end", 300),
             SND_LUN = sound("lun_engine", 340), SND_LUN_WATER = sound("lun_water", 120), SND_MOSKIT = sound("moskit", 420),
             SND_PICKUP = sound("pickup_engine", 56), SND_HORN = sound("car_horn", 96), SND_CAR_DOOR = sound("car_door", 24), SND_SKID = sound("tyre_skid", 48), SND_HMG = sound("hmg", 180),
-            SND_DRONE_PISTON = sound("drone_piston", 190), SND_DRONE_ELECTRIC = sound("drone_electric", 110);
+            SND_DRONE_PISTON = sound("drone_piston", 190), SND_DRONE_ELECTRIC = sound("drone_electric", 110),
+            SND_BIKE = sound("bike_engine", 64), SND_BIKE_TWO = sound("bike_two", 56), SND_BIKE_ELECTRIC = sound("bike_electric", 22);
 
     private static SoundEvent sound(String name, float range) {
         Identifier rl = id(name);

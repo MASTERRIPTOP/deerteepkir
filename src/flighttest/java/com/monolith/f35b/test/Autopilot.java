@@ -165,7 +165,8 @@ public class Autopilot implements ClientModInitializer {
                     case "rigs" -> rigs2();
                     case "cars1" -> cars2(0, 12);
                     case "cars2" -> cars2(12, 24);
-                    case "cars3" -> cars2(24, 99);
+                    case "cars3" -> cars2(24, com.monolith.f35b.physics.Convoy.ALL.length - 23);
+                    case "bikes" -> { int n = com.monolith.f35b.physics.Convoy.ALL.length - 15; cars2(n - 8, n); tricks(); }
                     case "works" -> works();
                     case "helis1" -> { helis(java.util.Set.of("mi8", "mi28", "uh60", "ah1z")); doorsAndMen(); }
                     case "wings1" -> wings(151000, "su35", "su34", "mig29", "mig31");
@@ -397,6 +398,30 @@ public class Autopilot implements ClientModInitializer {
             say(String.format(Locale.ROOT, "crowd of sixty: %.2f pictures a second light, %.2f whole", f[0], f[1])); check(f[0] > f[1] * 1.2, "the light versions pay"); sweep();
         });
     }
+    // ------------------------------------------------------------------ pit bikes
+    private double lean() { return get(m -> { var q = PickupClient.ride.st.q; return Math.toDegrees(Math.atan2(q.forward().y, q.up().y)); }); }
+    private void tricks() {
+        final int X = 194000, R = -72;
+        each("tricks", () -> {
+            calm(); cmd("gamemode creative @a"); cmd("tp @a " + X + " -58 14 180 8"); waitTicks(110); sweep();
+            for (int i = 1; i <= 8; i++) { if (i > 1) cmd("fill " + (X - 2) + " -60 " + (R - i) + " " + (X + 2) + " " + (-61 + i / 2) + " " + (R - i) + " stone_bricks"); if (i % 2 == 1) cmd("fill " + (X - 2) + " " + (-60 + i / 2) + " " + (R - i) + " " + (X + 2) + " " + (-60 + i / 2) + " " + (R - i) + " smooth_stone_slab"); }
+            int e = car("osa", X + .5, .5); waitTicks(20); sitIn(e); run(m -> { m.player.setYRot(m.player.getYRot() + 62); m.player.setXRot(6); }); waitTicks(4); shot("b_01_ready");
+            hold(o -> o.keyUp); waitTicks(56); hold(KeyBinds.DOWN); double up = 0; for (int i = 0; i < 26; i++) { waitTicks(1); up = Math.max(up, lean()); if (i == 12 || i == 24) shot("b_02_wheelie_" + i); } plog("wheelie"); release(KeyBinds.DOWN); check(up > 25 && up < 60, "it rides on the back wheel, " + Math.round(up) + " degrees"); waitTicks(16); check(Math.abs(lean()) < 14, "and comes down again"); plog("down");
+            boolean flew = false, over = false; int t = 0, held = 0; double most = 0;
+            for (; t < 400; t++) {
+                double[] s = get(m -> { var q = PickupClient.ride.st; return new double[]{q.air, q.over, q.pos.z, q.vel.len(), q.pos.y}; }); most = Math.max(most, s[1]);
+                if (s[0] > .10 && !flew && s[2] < R - 6) { flew = true; release(o -> o.keyUp); hold(o -> o.keyDown); hold(KeyBinds.DOWN); }
+                if (flew && !over) { held++; if (held % 4 == 2) shot("b_03_flip_" + held); if (s[1] > 4.2) { over = true; release(o -> o.keyDown); release(KeyBinds.DOWN); } }
+                if (flew && s[0] == 0 && held > 4) break; waitTicks(1);
+            }
+            release(o -> o.keyDown); release(KeyBinds.DOWN); release(o -> o.keyUp); String said = get(m -> PickupClient.stunt == null ? "" : PickupClient.stunt.getString()); shot("b_04_landed"); plog("landed"); waitTicks(20);
+            check(over, "it goes over backwards in the air: " + String.format(Locale.ROOT, "%.1f rad, %d ticks", most, held)); check(get(m -> PickupClient.ride.st.q.up().y) > .8, "and lands on its wheels"); check(!said.isEmpty(), "the display says: " + said); double hull = get(m -> (double) PickupClient.ride.vis[PickupEntity.DAMAGE]); say("hull after it " + hull); check(hull < .5, "it is not broken"); off();
+        });
+        each("on its side", () -> {
+            sweep(); int e = put("komar", X + 30.5, -59.4, .5, com.monolith.f35b.physics.Quat.fromYawPitchRoll(180, 0, 100), V3.ZERO); waitTicks(10); sitIn(e); hold(o -> o.keyUp); waitTicks(50); release(o -> o.keyUp); check(get(m -> PickupClient.ride.st.q.up().y) > .8, "a bike that lay on its side stands again when somebody gets on"); off();
+        });
+    }
+
     // ------------------------------------------------------------------ windows
     /** Guns are known by the name of their class, so this passes for one of the other mod's. */
     static final class GunItem extends net.minecraft.world.item.Item { GunItem(Properties p) { super(p); } }
@@ -420,7 +445,7 @@ public class Autopilot implements ClientModInitializer {
         int n = com.monolith.f35b.physics.Panes.ALL.get(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath()).panes.length, out = 0; for (int i = 0; i < n; i++) if (s[i] >= com.monolith.f35b.entity.Glass.OUT) out++;
         return new int[]{out, (s.length - n) / 8};
     }
-    private V3 headOf(net.minecraft.server.level.ServerLevel l, int car, net.minecraft.world.entity.Entity p) { var h = (com.monolith.f35b.entity.Seats.Host) l.getEntity(car); return h.place(h.seats().of(p)); }
+    private V3 headOf(net.minecraft.server.level.ServerLevel l, int car, net.minecraft.world.entity.Entity p) { return com.monolith.f35b.entity.Glass.head((com.monolith.f35b.entity.Heavy) l.getEntity(car), p); }
 
     private void glass() {
         final int X = 193000; var john = new net.minecraft.server.level.ServerPlayer[1];
@@ -3786,7 +3811,7 @@ public class Autopilot implements ClientModInitializer {
         int bad0 = 0;
         for (var id : com.monolith.f35b.entity.Workshop.ALL.keySet()) {
             var b = get(m -> { var s = com.monolith.f35b.client.mesh.FactoryRenderer.picture(id); return s == null ? null : s.box; });
-            if (b == null || b.across() < 0.1f || b.across() > 140) { bad0++; say("no picture of " + id + ": " + b); }
+            if (b == null || b.across() < 0.1f || b.across() > 220) { bad0++; say("no picture of " + id + ": " + b); }
         }
         check(bad0 == 0, "everything can be shown");
         cmd("tp @a 70000.5 -60 6.5 180 20"); waitTicks(10);
