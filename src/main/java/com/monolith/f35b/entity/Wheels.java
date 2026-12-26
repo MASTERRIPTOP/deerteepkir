@@ -251,8 +251,11 @@ public final class Wheels {
         if (!src.is(DamageTypes.PLAYER_ATTACK) || !(src.getDirectEntity() instanceof Player p) || !com.monolith.f35b.garage.Garage.blade(p.getMainHandItem()) || !(p.level() instanceof ServerLevel l)) return false;
         Vec3 from = p.getEyePosition(), to = from.add(p.getViewVector(1).scale(5));
         Strike s = first(l, from, to, e -> e == h.self(), 1, null);
-        if (s == null) return false;
-        hit(l, h, s.i, 14, from.lerp(to, s.t));
+        if (s != null) { hit(l, h, s.i, 14, from.lerp(to, s.t)); return true; }
+        Tyres t = of(h); Matter.Hit m = t == null ? null : Matter.ray(l, from, to, p);                // the arm finds its way round a mudguard
+        int i = m == null || m.h() != h ? -1 : nearest(t, m.at(), 0.35, k -> t.kind[k] != Tyres.NONE && t.air[k] > 0);
+        if (i < 0) return false;
+        hit(l, h, i, 14, m.where());
         return true;
     }
 

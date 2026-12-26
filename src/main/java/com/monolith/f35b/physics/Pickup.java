@@ -139,7 +139,7 @@ public final class Pickup {
         boolean opposing = drive * v < -0.05 && speed > 0.5;
         double pull = 0, foot = 0, best = 0.88 * c.grip;
         if (drive != 0 && !opposing) {
-            double top = Math.min(c.cap, (drive > 0 ? k.vMax : vRev) * (odd == null ? 1 : odd.top()));
+            double top = Math.min(c.cap, odd == null ? drive > 0 ? k.vMax : vRev : Math.min(odd.most(), (drive > 0 ? k.vMax : vRev) * odd.top()));
             pull = drive * Math.min(0.60 * M * G, k.power * 0.85 / Math.max(speed, 1.5)) * (s.shift > 0 ? 0.25 : 1) * clamp((top - speed) / 1.5, 0, 1);
         }
         if (opposing || speed > c.cap + 1) foot = 0.85; else if (drive == 0 && !c.brake) foot = c.free ? 0.005 : speed < 1.6 ? 0.7 : 0.022;

@@ -226,7 +226,7 @@ public final class TankModel {
         if (s.shift > 0) s.shift -= dt;
         boolean opposing = drive * v < -0.05 && speed > 0.4;
         if (drive != 0 && !opposing && !c.brake) {
-            double top = (drive > 0 ? s.sp.vMax : s.sp.vRev) * c.limit * (odd == null ? 1 : odd.top());
+            double top = Math.min(odd == null ? 1e9 : odd.most(), (drive > 0 ? s.sp.vMax : s.sp.vRev) * c.limit * (odd == null ? 1 : odd.top()));
             if (live == 1) top = Math.min(top, 1.7);
             double pull = Math.min(0.72 * grip, s.sp.power / Math.max(speed, 1.3)) * (s.shift > 0 ? 0.15 : 1);
             fx += drive * pull * clamp((top - speed) / 0.8, 0, 1) * Math.min(1, press / (s.sp.mass * G * 0.3));

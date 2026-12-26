@@ -167,6 +167,7 @@ public final class Garage {
         boolean client = l.isClientSide();
         Map<UUID, Job> all = client ? CLIENT : SERVER;
         Job was = all.get(p.getUUID()), j = look(p, s);
+        if (client && was == null && j != null && j.no == null) all.put(p.getUUID(), was = j);              // a click on the hull goes to the server alone, see Doors: this side only learns that the hands are busy
         if (was == null || j == null || !was.same(j) || j.no != null || was.h.self().isRemoved()) { stop(p, all, client); return; }
         if (client) { progress = j.what == Do.MEND ? 1 - Matter.damage(j.h) : Math.min(1, t / (float) j.ticks); return; }
         ServerLevel sl = (ServerLevel) l;

@@ -146,6 +146,12 @@ public final class Tyres {
     private double bad(int i) { return kind[i] == NONE ? 2 : rubber[i] <= 0 ? 1 : (kind[i] == ARMY ? 0.24 : 0.6) * (1 - air[i]); }
     /** How much of the top speed is left. */
     public double top() { double b = 0; for (int i = 0; i < n; i++) b += bad(i); return 1 / (1 + 5.5 * b / n); }
+    /** What a driver can hold on such wheels, m/s, however strong the engine is. */
+    public double most() {
+        double m = 1e9;
+        for (int i = 0; i < n; i++) m = Math.min(m, kind[i] == NONE ? 5 : rubber[i] <= 0 ? 11.5 : air[i] < 0.12f ? kind[i] == ARMY ? 23 : 17 : air[i] < 0.5f && kind[i] != ARMY ? 30 : 1e9);
+        return m;
+    }
     /** A flat tyre pulls to its side: this much is added to the steering, radians, + left. */
     public double pull(double speed) {
         double b = 0;

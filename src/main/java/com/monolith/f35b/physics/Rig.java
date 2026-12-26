@@ -218,7 +218,7 @@ public final class Rig {
         if (s.shift > 0) s.shift -= dt;
         boolean opposing = drive * v < -0.05 && speed > 0.4;
         if (drive != 0 && !opposing && !c.brake) {
-            double top = (drive > 0 ? s.rough && k.dirt > 0 ? k.dirt : k.vMax : k.vRev) * (odd == null ? 1 : odd.top());
+            double top = Math.min(odd == null ? 1e9 : odd.most(), (drive > 0 ? s.rough && k.dirt > 0 ? k.dirt : k.vMax : k.vRev) * (odd == null ? 1 : odd.top()));
             pull = drive * Math.min(0.6 * k.mass * G, k.power / Math.max(speed, 1.5)) * (s.shift > 0 ? 0.2 : 1) * clamp((top - speed) / 1.0, 0, 1);
         }
         boolean pivoting = k.tracked && drive == 0 && !c.brake && turn != 0;

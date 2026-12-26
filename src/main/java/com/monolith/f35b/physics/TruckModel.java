@@ -45,7 +45,7 @@ public final class TruckModel {
         if (s.shift > 0) s.shift -= dt;
         boolean opposing = drive * v < -0.05 && speed > 0.4;
         if (drive != 0 && !opposing && !c.brake) {
-            double top = (drive > 0 ? V_MAX : V_REV) * (odd == null ? 1 : odd.top());
+            double top = Math.min(odd == null ? 1e9 : odd.most(), (drive > 0 ? V_MAX : V_REV) * (odd == null ? 1 : odd.top()));
             pull = drive * Math.min(0.62 * MASS * G, POWER / Math.max(speed, 1.6)) * (s.shift > 0 ? 0.2 : 1) * clamp((top - speed) / 1.0, 0, 1);
         }
         hold = c.brake ? 0.75 : opposing ? 0.6 : drive == 0 ? (c.free ? 0.01 : speed < 0.7 ? 0.7 : 0.035) : 0;

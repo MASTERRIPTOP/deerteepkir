@@ -46,7 +46,7 @@ public final class AppsStrike {
             PICKED.removeIf(id -> l.stream().noneMatch(q -> q.getStringOr("id", "").equals(id))); boolean some = l.size() > 1; int hd = some ? 19 : 0;
             if (some) {
                 u.box(u.x, u.y, side, hd, 0xFF161F21); u.text(PICKED.size() + "/" + MOST, u.x + 5, u.y + 6, PICKED.isEmpty() ? DIM : INK); u.spot("picked", u.x, u.y, 30, hd);
-                if (u.button(PICKED.isEmpty() ? L("Все", "All") : L("Снять", "Clear"), u.x + side - 44, u.y + 2, 41, 15)) { if (!PICKED.isEmpty()) PICKED.clear(); else for (CompoundTag q : l) if (PICKED.size() < MOST && here(q) && able(q) && (target == null || fits(q))) PICKED.add(q.getStringOr("id", "")); free = false; }
+                if (u.button(PICKED.isEmpty() ? L("Все", "All") : L("Снять", "Clear"), u.x + side - 44, u.y + 2, 41, 15)) { if (!PICKED.isEmpty()) PICKED.clear(); else for (int way = 0; way < 2 && PICKED.isEmpty(); way++) for (CompoundTag q : l) if (PICKED.size() < MOST && here(q) && able(q) && (target == null || way == 1 || fits(q))) PICKED.add(q.getStringOr("id", "")); free = false; }
             }
             int o = u.roll("guns", u.x, u.y + hd, side, u.h - hd, l.size() * 30), y = u.y + hd - o;
             for (CompoundTag q : l) {
