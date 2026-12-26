@@ -2,13 +2,16 @@
 import sys
 from preview_mesh import *
 import preview_mesh as PM
-SPEC={"mi24":(4.08,5),"ah64":(3.92,4),"rah66":(3.52,5)}
+SPEC={"mi24":(4.08,5),"ah64":(3.92,4),"rah66":(3.52,5),"ec665":(3.86,4),"mi26":(7.62,8),"grom":(3.62,4,4.66)}
 def rotors(ang=12.,cone=2.):
-    base={k:PM.F.pop(k) for k in("hub","blade")}; [PM.F.pop(k,None) for k in("disc@glass","tdisc@glass")]; V0,N0,T0=PM.V,PM.N,PM.T; vs,ns,ts=[V0],[N0],[T0];off=[len(V0)];new=[]; y,n=SPEC[KEY]
+    base={k:PM.F.pop(k) for k in("hub","blade")}; [PM.F.pop(k,None) for k in("disc@glass","tdisc@glass")]; V0,N0,T0=PM.V,PM.N,PM.T; vs,ns,ts=[V0],[N0],[T0];off=[len(V0)];new=[]; y,n=SPEC[KEY][:2]
     def put(k,R):
         q=np.array(base[k]); vs.append(V0[q].reshape(-1,3)@R.T+(0,y,0)); ns.append(N0[q].reshape(-1,3)@R.T); ts.append(T0[q].reshape(-1,2)); new.extend((np.arange(len(q)*4).reshape(-1,4)+off[0]).tolist()); off[0]+=len(q)*4
     put("hub",rod((0,1,0),ang))
     for k in range(n): put("blade",rod((0,1,0),ang+360/n*k)@rod((0,0,1),cone))
+    for y in SPEC[KEY][2:]:
+        put("hub",rod((0,1,0),ang+30))
+        for k in range(n): put("blade",rod((0,1,0),ang+30+360/n*k)@rod((0,0,1),cone))
     PM.V,PM.N,PM.T=map(np.concatenate,(vs,ns,ts)); PM.F["rot"]=new; PM.meta["rot"]=PM.meta["body"]
 if __name__=="__main__":
     rotors(); v=view

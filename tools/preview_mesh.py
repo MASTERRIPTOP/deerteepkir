@@ -15,6 +15,9 @@ for l in open(A+"/meshes/"+KEY+".obj"):
     elif q[0]=="vn":N.append(list(map(float,q[1:])))
     elif q[0]=="g":g=q[1];F.setdefault(g,[])
     elif q[0]=="f":F[g].append([tuple(int(i)-1 for i in k.split("/")) for k in q[1:]])
+for g in [g for g in F if g.endswith("~")]:                                # what is drawn from afar; AFAR=1 shows it
+    q=F.pop(g)
+    if os.environ.get("AFAR"): F[g[:-1]]=q
 V,T,N=map(np.array,(V,T,N)); IX={}
 for g in F: F[g]=[[IX.setdefault(k,len(IX)) for k in f] for f in F[g]]          # one index for place, picture and normal
 K_=np.array(list(IX)); V,T,N=V[K_[:,0]],T[K_[:,1]],N[K_[:,2]]
