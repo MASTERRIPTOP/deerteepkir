@@ -115,7 +115,7 @@ jobs:
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: 21 }
       - uses: gradle/actions/setup-gradle@v4
-        with: { gradle-version: "9.2.1", cache-read-only: false }
+        with: { gradle-version: "9.2.1", cache-read-only: true }                                   # eighty of these would push everything useful out of the store; the build job fills it
       - name: Take the other mods on board
         if: contains(github.event.head_commit.message, '[join]')
         env: { GH_TOKEN: "${{ github.token }}" }
@@ -137,7 +137,7 @@ jobs:
           fi
           RUN=flyReleaseJar; [ "$TEST_ONLY" = server ] && RUN=serveReleaseJar && export LC_ALL=C   # a server nobody has told its language, as many are
           case "$MSG" in *"[sealed]"*) RUN="$RUN -Psealed";; esac                                  # the jar locked as it goes out, with a key made up here
-          for i in 1 2 3 4 5; do xvfb-run -a -s "-screen 0 1280x720x24" timeout 6600 gradle $RUN > game.log 2>&1 || true; grep -aq JETTEST game.log && break; grep -aq "timed out\|Could not GET\|Could not HEAD\|Could not resolve\|Too Many Requests" game.log || break; sleep $((45 * i + RANDOM % 60)); done
+          for i in 1 2 3 4 5 6 7 8; do xvfb-run -a -s "-screen 0 1280x720x24" timeout 6600 gradle $RUN > game.log 2>&1 || true; grep -aq JETTEST game.log && break; grep -aq "timed out\|Could not GET\|Could not HEAD\|Could not resolve\|Too Many Requests" game.log || break; sleep $((50 * i + RANDOM % 90)); done
           grep -a 'JETTEST\|SEALJAR\|\[guard\]' game.log || tail -40 game.log; grep -aq 'JETTEST ALL DONE' game.log
       - name: Collect evidence
         if: always()
