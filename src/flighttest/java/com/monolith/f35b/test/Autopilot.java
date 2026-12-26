@@ -3754,7 +3754,9 @@ public class Autopilot implements ClientModInitializer {
         cmd("tp @a " + x + ".5 " + y + " 6.5 180 20"); waitTicks(12);
         run(m -> { m.options.hideGui = false; m.gameMode.interact(m.player, desk, InteractionHand.MAIN_HAND); }); waitTicks(16);
         if (!get(m -> desk(m) != null)) { check(false, "the console opens for " + id); return false; }
-        run(m -> { desk(m).choose(id); desk(m).order(1); }); waitTicks(16);
+        run(m -> desk(m).choose(id));
+        if (id.equals("admiral") || id.equals("f22") || id.equals("lun")) { waitTicks(8); shot("yard_00_screen_" + id); }
+        run(m -> desk(m).order(1)); waitTicks(16);
         boolean taken = get(m -> com.monolith.f35b.client.FactoryScreen.jobs.size() == 1);
         shut(); run(m -> m.options.hideGui = true);
         return taken;

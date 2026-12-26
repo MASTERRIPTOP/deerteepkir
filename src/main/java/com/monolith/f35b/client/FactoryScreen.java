@@ -210,8 +210,8 @@ public class FactoryScreen extends Screen {
             float[] hull = com.monolith.f35b.entity.LineEntity.hull(line.level(), r.id());
             int[] feet = com.monolith.f35b.entity.LineEntity.beside(hull);
             int cells = com.monolith.f35b.entity.LineEntity.cells(line.level(), r.id()), deep = com.monolith.f35b.entity.LineEntity.deep(hull);
-            boolean fits = line.belt() >= cells && line.back() >= deep && line.crew(r.id()) > 0;
-            cut(g, px + 3, y + view - 11, Component.translatable("gui.monolith_f35b.line.needs", cells, deep, feet[0], feet[1]), fits ? GREEN : AMBER, pw - 6);
+            cut(g, px + 3, y + view - 21, Component.translatable("gui.monolith_f35b.line.needs", cells, deep), line.belt() >= cells && line.back() >= deep ? GREEN : AMBER, pw - 6);
+            cut(g, px + 3, y + view - 11, Component.translatable("gui.monolith_f35b.line.needs2", feet[0], feet[1]), line.crew(r.id()) > 0 ? GREEN : AMBER, pw - 6);
         }
         // what it takes
         Component tip = null;

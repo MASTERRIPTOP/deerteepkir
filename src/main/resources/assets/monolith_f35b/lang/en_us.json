@@ -1890,5 +1890,6 @@
   "gui.monolith_f35b.line.wide": "This hull is wide and would hit the console: the belt has to lie at least %s blocks behind it, now it is %s",
   "gui.monolith_f35b.line.reach": "The arms do not reach this hull: stand their feet %s to %s blocks from the belt, along the hull",
   "gui.monolith_f35b.line.dry": "%s is ready, but there is no water past the belt: %s m long and at least %s m deep",
-  "gui.monolith_f35b.line.needs": "Belt %s · from console %s · arm feet %s–%s"
+  "gui.monolith_f35b.line.needs": "Belt %s · from the console %s",
+  "gui.monolith_f35b.line.needs2": "Arm feet %s–%s blocks from the belt"
 }
