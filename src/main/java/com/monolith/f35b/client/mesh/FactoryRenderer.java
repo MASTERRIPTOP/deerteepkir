@@ -64,7 +64,7 @@ public class FactoryRenderer extends EntityRenderer<FactoryEntity, FactoryRender
 
     /** Things without an entity of their own are shown as the mesh that comes nearest. */
     private static String mesh(String id) {
-        return switch (id) { case "igla_missile" -> "igla"; case "javelin_missile" -> "javelin"; case "vog25", "vog25p", "vg40tb", "gdm40" -> "bulldog"; case "nemesis" -> "part_board"; case "titanium_ingot", "aluminium_ingot", "tungsten_ingot" -> "part_alloy"; case "garrison", "tow_rope", "plate_kit" -> "part_steel"; case "exo_cell", "mod_battery" -> "suit_a_reactor";
+        return switch (id) { case "igla_missile" -> "igla"; case "javelin_missile" -> "javelin"; case "vog25", "vog25p", "vg40tb", "gdm40", "vog_sticky" -> "bulldog"; case "nemesis", "c4", "detonator" -> "part_board"; case "titanium_ingot", "aluminium_ingot", "tungsten_ingot" -> "part_alloy"; case "garrison", "tow_rope", "plate_kit" -> "part_steel"; case "exo_cell", "mod_battery" -> "suit_a_reactor";
             default -> id.startsWith("plate_") ? "part_steel" : id.startsWith("exo_") ? "suit_x_" + id.substring(4) : id.startsWith("mod_") ? "part_board" : id.startsWith("inj_") ? "suit_a_flask" : id; };
     }
 
