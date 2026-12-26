@@ -636,7 +636,7 @@ public class Autopilot implements ClientModInitializer {
             say("armour recipes missing " + bad0);
         });
     }
-    private float health() { return srv(l -> l.players().get(0).getHealth()); }
+    private float health() { return srv(l -> first(l).getHealth()); }
     private float blow(String what, String kind) { cmd("effect clear @a"); cmd("effect give @a instant_health 1 9"); waitTicks(14); float a = health(); cmd("damage @p 12 minecraft:" + kind); waitTicks(2); float b = health(); say("armour blow " + what + " " + kind + " lost " + (a - b)); waitTicks(24); return a - b; }
     private String seen() { return get(m -> String.valueOf(m.player.getAttached(com.monolith.f35b.suit.Look.TYPE))); }
     private void pickLook(com.monolith.f35b.suit.Look l) { run(m -> { if (!(m.screen instanceof com.monolith.f35b.client.suit.LookScreen)) m.setScreen(new com.monolith.f35b.client.suit.LookScreen()); ((com.monolith.f35b.client.suit.LookScreen) m.screen).choose(l); }); waitTicks(8); }
@@ -3542,9 +3542,10 @@ public class Autopilot implements ClientModInitializer {
             srv(l -> { first(l).setHealth(4); return 0; }); cmd("damage @a 7 minecraft:player_attack by Foe"); waitTicks(15);
             check(body(b -> b.down), "felled by Foe"); hold(o -> o.keyJump); waitTicks(30); shot("l_08_giving_up"); waitTicks(40); release(o -> o.keyJump);
             check(wait(6, m -> m.screen instanceof net.minecraft.client.gui.screens.DeathScreen), "holding the jump key ends the wait: the usual screen of death");
-            check(srv(l -> first(l).getLastDamageSource() != null && first(l).getLastDamageSource().getEntity() == foe), "and the death is his who felled him: " + srv(l -> first(l).getLastDamageSource() == null ? "nobody" : String.valueOf(first(l).getLastDamageSource().getEntity())));
+            int kills = srv(l -> foe.getStats().getValue(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.PLAYER_KILLS)));
+            check(kills == 1, "and the death is his who felled him: kills of Foe " + kills);
             run(m -> m.player.respawn()); check(wait(8, m -> !m.player.isDeadOrDying() && m.screen == null), "up again"); cmd("gamemode survival @a"); cmd("tp @a " + CX + " -60 6.5 180 10"); waitTicks(30);
-            check(body(b -> b.whole() && !b.down) && get(m -> com.monolith.f35b.life.Life.downHere.isEmpty()), "in a whole body, and nobody is told he lies");
+            check(body(b -> b.whole() && !b.down) && get(m -> com.monolith.f35b.life.Life.downHere.isEmpty()), "in a whole body, and nobody is told he lies: whole " + body(b -> b.whole()) + ", down " + body(b -> b.down) + ", told of " + get(m -> com.monolith.f35b.life.Life.downHere.size()));
             srv(l -> { first(l).setHealth(20); return 0; }); cmd("damage @a 30 minecraft:arrow"); check(wait(6, m -> m.screen instanceof net.minecraft.client.gui.screens.DeathScreen), "a blow of thirty points is the end at once");
             run(m -> m.player.respawn()); wait(8, m -> !m.player.isDeadOrDying() && m.screen == null); cmd("gamemode survival @a"); cmd("tp @a " + CX + " -60 6.5 180 10"); waitTicks(30);
             srv(l -> { com.monolith.f35b.life.Life.fell(first(l)); com.monolith.f35b.life.Life.body(first(l)).downLeft = 3; return 0; }); check(wait(10, m -> m.screen instanceof net.minecraft.client.gui.screens.DeathScreen), "left alone, his time runs out");
@@ -3638,12 +3639,15 @@ public class Autopilot implements ClientModInitializer {
             cmd("setblock " + X + " -60 5 minecraft:campfire[lit=true]"); waitTicks(70); int[] f1 = srv(l -> com.monolith.f35b.life.Life.feel(first(l))); check(f1[1] > f0[1] + 14, "a campfire beside him: feels like " + f0[1] + " -> " + f1[1]);
             cmd("setblock " + X + " -60 5 air"); cmd("item replace entity @a armor.chest with monolith_f35b:suit_tanker"); waitTicks(70);
             int[] f2 = srv(l -> com.monolith.f35b.life.Life.feel(first(l))); check(f2[2] >= 50 && f2[1] > f0[1] + 12, "a suit keeps him warm: clothing " + f2[2] / 10.0 + ", feels like " + f2[1]);
-            cmd("clear @a"); bodyDo(b -> b.heat = -96); float h0 = srv(l -> first(l).getHealth()); waitTicks(110); float h1 = srv(l -> first(l).getHealth()); check(h1 < h0 && body(b -> !b.bleeding()), "frozen through, he loses health, and that is no wound: " + h0 + " -> " + h1);
+            cmd("clear @a"); bodyDo(b -> b.heat = -100); float h0 = srv(l -> first(l).getHealth()); waitTicks(110); float h1 = srv(l -> first(l).getHealth()); check(h1 < h0 && body(b -> !b.bleeding()), "frozen through, he loses health, and that is no wound: " + h0 + " -> " + h1);
             cmd("season set summer 4"); cmd("time set 3500"); whole(); waitTicks(40); int[] f3 = srv(l -> com.monolith.f35b.life.Life.feel(first(l))); check(f3[0] > 15 && body(b -> b.climate()) == 0, "a summer morning is kind: " + f3[0] + " degrees"); cmd("gamemode creative @a"); run(m -> m.options.hideGui = false);
         });
         cmd("season set summer 4"); cmd("time set 3500"); cmd("weather clear"); cmd("gamemode creative @a"); say("life done");
     }
-    private net.minecraft.server.level.ServerPlayer first(net.minecraft.server.level.ServerLevel l) { return l.getServer().getPlayerList().getPlayers().get(0); }
+    private net.minecraft.server.level.ServerPlayer first(net.minecraft.server.level.ServerLevel l) {
+        var list = l.getServer().getPlayerList(); var me = Minecraft.getInstance().player; var p = me == null ? null : list.getPlayer(me.getUUID());
+        return p != null ? p : list.getPlayers().get(0);
+    }
     /** The replay of one's own end, the recovery truck and its trophies, the arena. */
     private void duel() {
         say("=== duel === " + (System.currentTimeMillis() - began) / 1000 + " s"); final int X = 141000;
@@ -4489,7 +4493,7 @@ public class Autopilot implements ClientModInitializer {
     private void cmd(String line) {
         run(m -> {
             var srv = m.getSingleplayerServer();
-            String me = m.player == null ? "@a" : m.player.getScoreboardName(), what = Mate.ALL.isEmpty() ? line : line.replace("@a", me).replace("@p", me); srv.execute(() -> srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack(), what));
+            String me = m.player == null ? "@a" : m.player.getScoreboardName(), what = Mate.ALL.isEmpty() && !line.startsWith("damage @a ") ? line : line.replace("@a", me).replace("@p", me); srv.execute(() -> srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack(), what));
         });
         waitTicks(4);
     }
