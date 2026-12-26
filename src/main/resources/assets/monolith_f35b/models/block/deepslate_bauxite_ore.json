@@ -1,6 +1,0 @@
-{
-  "parent": "minecraft:block/cube_all",
-  "textures": {
-    "all": "monolith_f35b:block/deepslate_bauxite_ore"
-  }
-}

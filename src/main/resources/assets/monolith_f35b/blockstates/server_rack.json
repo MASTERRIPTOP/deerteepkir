@@ -1,1 +1,0 @@
-{"variants":{"facing=north":{"model":"monolith_f35b:block/server_rack"},"facing=east":{"model":"monolith_f35b:block/server_rack","y":90},"facing=south":{"model":"monolith_f35b:block/server_rack","y":180},"facing=west":{"model":"monolith_f35b:block/server_rack","y":270}}}

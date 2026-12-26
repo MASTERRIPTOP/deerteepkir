@@ -1,1 +1,0 @@
-{"variants":{"facing=north":{"model":"monolith_f35b:block/command_desk"},"facing=east":{"model":"monolith_f35b:block/command_desk","y":90},"facing=south":{"model":"monolith_f35b:block/command_desk","y":180},"facing=west":{"model":"monolith_f35b:block/command_desk","y":270}}}
