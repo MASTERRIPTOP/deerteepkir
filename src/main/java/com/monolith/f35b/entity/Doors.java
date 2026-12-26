@@ -1,6 +1,7 @@
 package com.monolith.f35b.entity;
 
 import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.life.Evac;
 import com.monolith.f35b.physics.EkranoModel;
 import com.monolith.f35b.physics.HeliModel;
 import com.monolith.f35b.physics.Hull;
@@ -25,7 +26,7 @@ import java.util.List;
 
 /** What a hand on a hull means, by the place it is laid on. The screen shows the same answer that the server acts on. */
 public final class Doors {
-    public static final int SEAT = 0, FULL = 1, FAR = 2, RAMP = 3, LADDER = 4, THING = 5, NONE = 6;
+    public static final int SEAT = 0, FULL = 1, FAR = 2, RAMP = 3, LADDER = 4, THING = 5, NONE = 6, LOAD = 7, UNLOAD = 8;
     public static final double REACH = 5;
     /** @param n metres to the nearest seat, or 1 for a ramp that is down */
     public record Act(int what, int n, int seat) {
@@ -52,7 +53,7 @@ public final class Doors {
     /** Things that are meant for the machine itself. */
     private static boolean thing(Heavy h, Player p) {
         ItemStack s = p.getMainHandItem();
-        return p.isSecondaryUseActive() || Deck.sets(p, h) || s.is(MonolithF35B.ROPE_ITEM) || s.is(Items.TNT) || s.is(Items.COAL_BLOCK) && h instanceof AircraftEntity || s.is(Items.BREAD) && h instanceof HeliEntity || s.is(Items.IRON_INGOT) && h instanceof PickupEntity;
+        return p.isSecondaryUseActive() || Deck.sets(p, h) || com.monolith.f35b.garage.Garage.tool(s) || s.is(MonolithF35B.ROPE_ITEM) || s.is(Items.TNT) || s.is(Items.COAL_BLOCK) && h instanceof AircraftEntity || s.is(Items.BREAD) && h instanceof HeliEntity || s.is(Items.IRON_INGOT) && h instanceof PickupEntity;
     }
 
     // ------------------------------------------------------------------ which place the hand means
@@ -110,7 +111,7 @@ public final class Doors {
         return off > near ? null : new double[]{off, t};
     }
     public static Soft soft(net.minecraft.world.level.Level level, Player p, Vec3 eye, Vec3 look) {
-        if (p.isPassenger() || p.isSpectator() || p.isSecondaryUseActive()) return null;
+        if (p.isPassenger() || p.isSpectator() || p.isSecondaryUseActive() || Evac.brings(p)) return null;
         Vec3 l = look.normalize();
         Soft best = null;
         double score = 1e9;
@@ -126,7 +127,7 @@ public final class Doors {
     }
     /** Server: somebody takes a place he has looked at without touching the hull. */
     public static void take(ServerPlayer p, int id, int seat, V3 eyeIn) {
-        if (p.isPassenger() || p.isSpectator() || !(p.level() instanceof ServerLevel l) || !(l.getEntity(id) instanceof Heavy h)) return;
+        if (p.isPassenger() || p.isSpectator() || com.monolith.f35b.life.Life.down(p) || !(p.level() instanceof ServerLevel l) || !(l.getEntity(id) instanceof Heavy h)) return;
         Entity e = h.self();
         if (!e.isAlive() || e instanceof WreckEntity || seat < 0 || seat >= places(h) || !free(h) || ship(h) && !Matter.aboard(p, h)) return;
         Vec3[] seen = seen(p, h, new V3(0, 0, 1), eyeIn);
@@ -147,6 +148,8 @@ public final class Doors {
         Heavy h = hit.h();
         Entity e = h.self();
         if (e instanceof WreckEntity || !e.isAlive()) return new Act(NONE, 0);
+        if (Evac.brings(p)) return new Act(LOAD, Evac.bed(h) >= 0 ? 1 : 0);                 // with a wounded man on his hands
+        if (Evac.takes(p, h)) return new Act(UNLOAD, 0);
         if (thing(h, p)) return new Act(THING, 0);
         Hold hold = h instanceof Holder c ? c.hold() : null;
         V3 at = hit.at();
@@ -232,7 +235,7 @@ public final class Doors {
         return eye.distanceTo(p.getEyePosition()) > 30 ? null : new Vec3[]{eye, new Vec3(l.x, l.y, l.z).normalize()};
     }
     public static void use(ServerPlayer p, int id, V3 lookIn, V3 eyeIn) {
-        if (p.isPassenger() || p.isSpectator() || !(p.level() instanceof ServerLevel l) || !(l.getEntity(id) instanceof Heavy h)) return;
+        if (p.isPassenger() || p.isSpectator() || com.monolith.f35b.life.Life.down(p) || !(p.level() instanceof ServerLevel l) || !(l.getEntity(id) instanceof Heavy h)) return;
         Entity e = h.self();
         Vec3[] s = seen(p, h, lookIn, eyeIn);
         if (s == null) return;
@@ -249,6 +252,8 @@ public final class Doors {
                 InteractionResult r = UseEntityCallback.EVENT.invoker().interact(p, l, InteractionHand.MAIN_HAND, e, null);
                 if (r == InteractionResult.PASS) p.interactOn(e, InteractionHand.MAIN_HAND);
             }
+            case LOAD -> Evac.load(p, h);
+            case UNLOAD -> Evac.unload(p, h);
             case RAMP -> {
                 if (h instanceof AircraftEntity t) t.rampAsked = a.n == 0;
                 else if (h instanceof HeliEntity t) t.rampAsked(a.n == 0);

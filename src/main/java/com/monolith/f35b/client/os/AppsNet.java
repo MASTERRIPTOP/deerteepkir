@@ -129,19 +129,57 @@ public final class AppsNet {
 
     // ================================================================== vehicles
     public static final class Fleet extends App {
-        public Fleet() { wide = 300; high = 190; }
+        public Fleet() { wide = 300; high = 214; }
+        private int tab, tick; private String selling = ""; private final Field price = new Field(L("Цена, кр", "Price"), 10);
+        @Override public void tick() { if (tab == 1 && tick++ % 40 == 0) Os.send("sale.list"); }
         @Override
         public void frame(Ui u) {
-            List<CompoundTag> l = new ArrayList<>(Os.fleet); java.util.Collections.reverse(l);
-            if (l.isEmpty()) { u.icon("fleet", u.x + u.w / 2 - 24, u.y + u.h / 2 - 44, 48); int k = u.lines(L("Сядь за руль любой техники МОНОЛИТ, и она появится здесь: где стоит, сколько топлива, цела ли. Если её угонят, придёт сигнал.", ""), u.w - 40); u.wrap(L("Сядь за руль любой техники МОНОЛИТ, и она появится здесь: где стоит, сколько топлива, цела ли. Если её угонят, придёт сигнал.", "Drive any MONOLITH vehicle and it appears here: where it is, how much fuel it has, whether it is whole. If somebody steals it, you will hear."), u.x + 20, u.y + u.h / 2 + 12, u.w - 40, DIM); return; }
-            int o = u.roll("fleet", u.x, u.y, u.w, u.h, l.size() * 40 + 4), y = u.y + 3 - o;
+            int was = tab; tab = u.tabs(new String[]{L("Моя техника", "My machines"), L("Авторынок", "For sale")}, tab, u.x + 4, u.y + 3, Math.min(200, u.w - 8), 14); if (tab != was) { tick = 0; selling = ""; } u.end(Lands.num(Lands.money()) + L(" кр", " cr"), u.x + u.w - 6, u.y + 6, AMBER);
+            int y0 = u.y, h0 = u.h; u.y += 19; u.h -= 19; try { if (tab == 0) mine(u); else market(u); } finally { u.y = y0; u.h = h0; }
+        }
+        /** What others sell; one buys standing beside it. */
+        private void market(Ui u) {
+            List<CompoundTag> l = Os.sales; String me = Minecraft.getInstance().player.getStringUUID();
+            if (l.isEmpty()) { u.icon("fleet", u.x + u.w / 2 - 24, u.y + u.h / 2 - 48, 48); u.wrap(L("Никто ничего не продаёт. Выставить своё: «Моя техника» → «Продать».", "Nobody sells anything. To offer your own: My machines, Sell."), u.x + 20, u.y + u.h / 2 + 6, u.w - 40, DIM); return; }
+            int o = u.roll("sales", u.x, u.y, u.w, u.h, l.size() * 57 + 4), y = u.y + 3 - o;
             for (CompoundTag c : l) {
-                boolean dead = c.getBooleanOr("dead", false), gone = c.contains("thief") && !c.getBooleanOr("lent", false), lost = c.getBooleanOr("lost", false); int X = u.x + 4, w = u.w - 10; u.soft(X, y, w, 37, CARD); u.soft(X + 3, y + 3, 31, 31, 0xFF11181A); u.g.pose().pushMatrix(); u.g.pose().translate(X + 6.5f, y + 6.5f); u.g.pose().scale(1.5f, 1.5f); u.item(Os.icon(c.getStringOr("type", "")), 0, 0); u.g.pose().popMatrix();
+                String id = c.getStringOr("id", ""); int X = u.x + 4, w = u.w - 10, by = y + 38, bw = (w - 6 - 6) / 3; long n = c.getLongOr("sale", 0); boolean own = c.getStringOr("who", "").equals(me), near = here(c) && far(c) < 24 && c.getIntOr("v", 0) < 3;
+                u.soft(X, y, w, 54, CARD); u.soft(X + 3, y + 3, 31, 31, 0xFF11181A); u.g.pose().pushMatrix(); u.g.pose().translate(X + 6.5f, y + 6.5f); u.g.pose().scale(1.5f, 1.5f); u.item(Os.icon(c.getStringOr("type", "")), 0, 0); u.g.pose().popMatrix();
+                String cost = Lands.num(n) + L(" кр", " cr"); u.end(cost, X + w - 4, y + 4, Lands.money() >= n || own ? GREEN : RED); u.text(Os.vehicle(c.getStringOr("type", "")), X + 39, y + 4, INK, w - 52 - u.font.width(cost));
+                bar(u, X + 39, y + 15, 56, c.getFloatOr("hp", 1), L("броня", "hull")); float f = c.getFloatOr("fuel", -1); if (f >= 0) bar(u, X + 39, y + 25, 56, f, L("бак", "fuel"));
+                u.end(u.cut(c.getStringOr("n", "?"), 90) + (here(c) ? ", " + dist(far(c)) : L(", другой мир", ", another world")), X + w - 4, y + 15, DIM); String bad = broken(c); if (!bad.isEmpty()) u.end(bad, X + w - 4, y + 25, AMBER);
+                if (u.button(L("Карта", "Map"), X + 3, by, bw, 14, here(c), false)) Chart.show(c.getIntOr("x", 0), c.getIntOr("z", 0)); if (u.button(L("Вести", "Lead"), X + 6 + bw, by, bw, 14, here(c), false)) Os.lead(c.getIntOr("x", 0), c.getIntOr("y", 0), c.getIntOr("z", 0), Os.vehicle(c.getStringOr("type", "")));
+                if (u.button(own ? L("Твоя", "Yours") : near ? L("Купить", "Buy") : L("Подойди к ней", "Go up to it"), X + 9 + bw * 2, by, bw, 14, !own && near && Lands.money() >= n, !own && near)) Os.send("sale.buy", "id", id, "n", n);
+                y += 57;
+            }
+            u.rolled();
+        }
+        private static String broken(CompoundTag c) { int bad = c.getIntOr("bad", 0), win = c.getIntOr("win", 0); String s = (bad > 0 ? L("колёса: ", "wheels: ") + bad : "") + (bad > 0 && win > 0 ? ", " : "") + (win > 0 ? L("окна: ", "windows: ") + win : ""); return s.isEmpty() ? s : L("чинить ", "mend ") + s; }
+        private void mine(Ui u) {
+            List<CompoundTag> l = new ArrayList<>(Os.fleet); java.util.Collections.reverse(l);
+            if (!selling.isEmpty()) {                                                            // the price is being written
+                int fy = u.y + u.h - 18; boolean go = u.field(price, u.x + 4, fy, u.w - 150, 15); long n = 0; try { n = Long.parseLong(price.get().replaceAll("[^0-9]", "")); } catch (NumberFormatException e) { }
+                if ((u.button(L("Выставить", "Offer"), u.x + u.w - 142, fy, 70, 15, n > 0, true) || go) && n > 0) { Os.send("sale.put", "id", selling, "n", n); selling = ""; price.set(""); } else if (u.button(L("Отмена", "Cancel"), u.x + u.w - 70, fy, 66, 15)) selling = "";
+                u.h -= 20;
+            }
+            if (l.isEmpty()) { u.icon("fleet", u.x + u.w / 2 - 24, u.y + u.h / 2 - 44, 48); int k = u.lines(L("Сядь за руль любой техники МОНОЛИТ, и она появится здесь: где стоит, сколько топлива, цела ли. Если её угонят, придёт сигнал.", ""), u.w - 40); u.wrap(L("Сядь за руль любой техники МОНОЛИТ, и она появится здесь: где стоит, сколько топлива, цела ли. Если её угонят, придёт сигнал.", "Drive any MONOLITH vehicle and it appears here: where it is, how much fuel it has, whether it is whole. If somebody steals it, you will hear."), u.x + 20, u.y + u.h / 2 + 12, u.w - 40, DIM); return; }
+            int o = u.roll("fleet", u.x, u.y, u.w, u.h, l.size() * 57 + 4), y = u.y + 3 - o;
+            for (CompoundTag c : l) {
+                boolean dead = c.getBooleanOr("dead", false), gone = c.contains("thief") && !c.getBooleanOr("lent", false), lost = c.getBooleanOr("lost", false); String id = c.getStringOr("id", ""); int X = u.x + 4, w = u.w - 10, lk = c.getIntOr("lk", 0);
+                u.soft(X, y, w, 54, CARD); u.soft(X + 3, y + 3, 31, 31, 0xFF11181A); u.g.pose().pushMatrix(); u.g.pose().translate(X + 6.5f, y + 6.5f); u.g.pose().scale(1.5f, 1.5f); u.item(Os.icon(c.getStringOr("type", "")), 0, 0); u.g.pose().popMatrix();
                 u.text(Os.vehicle(c.getStringOr("type", "")), X + 39, y + 4, dead ? DIM : INK, w - 130); int v = c.getIntOr("v", 0); String st = dead ? L("уничтожен", "destroyed") : lost ? L("маяк снят", "beacon lost") : gone ? L("УГНАН: ", "STOLEN: ") + c.getStringOr("thiefn", "?") : c.contains("thief") ? L("у друга: ", "with ") + c.getStringOr("thiefn", "?") : v > 2 ? L("едет, ", "moving, ") + v + L(" км/ч", " km/h") : L("стоит", "parked"); u.end(u.cut(st, 90), X + w - 4, y + 4, dead ? RED : gone || lost ? RED : v > 2 ? AMBER : DIM);
-                bar(u, X + 39, y + 15, 56, dead ? 0 : c.getFloatOr("hp", 1), L("броня", "hull")); float f = c.getFloatOr("fuel", -1); if (f >= 0) bar(u, X + 39, y + 25, 56, dead ? 0 : f, L("бак", "fuel")); 
-                String d = dead ? "" : here(c) ? dist(far(c)) : L("другой мир", "another world"); u.text(d, X + 148, y + 20, DIM, Math.max(0, w - 148 - 94)); int bx = X + w - 92;
-                if (!dead) { if (u.button(L("Карта", "Map"), bx, y + 18, 42, 14, here(c), false)) Chart.show(c.getIntOr("x", 0), c.getIntOr("z", 0)); if (u.button(L("Вести", "Lead"), bx + 45, y + 18, 43, 14, here(c), false)) Os.lead(c.getIntOr("x", 0), c.getIntOr("y", 0), c.getIntOr("z", 0), Os.vehicle(c.getStringOr("type", ""))); } else if (u.button(L("Убрать", "Remove"), bx + 30, y + 18, 58, 14)) Os.send("forget", "id", c.getStringOr("id", ""));
-                y += 40;
+                bar(u, X + 39, y + 15, 56, dead ? 0 : c.getFloatOr("hp", 1), L("броня", "hull")); float f = c.getFloatOr("fuel", -1); if (f >= 0) bar(u, X + 39, y + 25, 56, dead ? 0 : f, L("бак", "fuel"));
+                if (!dead) { u.end(here(c) ? dist(far(c)) : L("другой мир", "another world"), X + w - 4, y + 15, DIM); String need = broken(c); if (!need.isEmpty()) u.end(need, X + w - 4, y + 25, AMBER); }
+                int by = y + 38, bw = (w - 6 - 12) / 5;
+                if (dead) { if (u.button(L("Убрать", "Remove"), X + w - 61, by, 58, 14)) Os.send("forget", "id", id); }
+                else {
+                    boolean mine = !gone && !lost; if (u.button(L("Карта", "Map"), X + 3, by, bw, 14, here(c), false)) Chart.show(c.getIntOr("x", 0), c.getIntOr("z", 0)); if (u.button(L("Вести", "Lead"), X + 6 + bw, by, bw, 14, here(c), false)) Os.lead(c.getIntOr("x", 0), c.getIntOr("y", 0), c.getIntOr("z", 0), Os.vehicle(c.getStringOr("type", "")));
+                    if (u.button(L("Сигнал", "Honk"), X + 9 + bw * 2, by, bw, 14, mine, false)) Os.send("honk", "id", id);
+                    if (u.button(lk == 0 ? L("Открыта", "Open") : lk == 1 ? L("Закрыта", "Locked") : L("Своим", "Country"), X + 12 + bw * 3, by, bw, 14, mine, lk > 0)) Os.send("lock", "id", id, "m", (lk + 1) % (Lands.me.isEmpty() ? 2 : 3));
+                    long sale = c.getLongOr("sale", 0); if (u.button(sale > 0 ? Lands.num(sale) : L("Продать", "Sell"), X + 15 + bw * 4, by, bw, 14, mine, sale > 0 || selling.equals(id))) { if (sale > 0) Os.send("sale.put", "id", id, "n", 0L); else { selling = selling.equals(id) ? "" : id; price.set(""); } }
+                    if (c.getBooleanOr("al", false)) u.box(X + 30, y + 30, 4, 4, lk > 0 ? RED : GREEN);
+                }
+                y += 57;
             }
             u.rolled();
         }
@@ -198,7 +236,8 @@ public final class AppsNet {
         private static int tab; private boolean writing; private final Field title = new Field(L("Заголовок", "Title"), 60), text = new Field(L("Текст", "Text"), 240), ad = new Field(L("Твоё объявление: куплю, продам, ищу…", "Your ad: buy, sell, looking for…"), 160);
         @Override
         public void frame(Ui u) {
-            int X = u.x + 4, w = u.w - 8; tab = u.tabs(new String[]{L("Новости", "News"), L("Объявления", "Ads")}, tab, X, u.y + 3, Math.min(170, w), 14); int Y = u.y + 20, H = u.h - 20, bottom = 0;
+            int X = u.x + 4, w = u.w - 8; tab = u.tabs(new String[]{L("Новости", "News"), L("Объявления", "Ads"), L("Обновления", "Updates")}, tab, X, u.y + 3, Math.min(216, w - (Os.boss ? 64 : 0)), 14); int Y = u.y + 20, H = u.h - 20, bottom = 0;
+            if (tab == 2) { Updates.frame(u, X, Y, w, H); return; }
             if (tab == 1) { bottom = 20; int fy = u.y + u.h - 18; if (u.field(ad, X, fy, w - 66, 15) || u.button(L("Повесить", "Post"), X + w - 64, fy, 64, 15)) { Os.send("ad", "text", ad.get()); ad.set(""); } }
             else if (Os.boss && u.button(writing ? L("Отмена", "Cancel") : L("Написать", "Write"), X + w - 60, u.y + 3, 60, 14)) writing = !writing;
             if (writing && tab == 0) { u.field(title, X, Y + 4, w, 16); u.field(text, X, Y + 24, w, 16); if (u.button(L("Опубликовать", "Publish"), X, Y + 44, 100, 16) && !title.get().isBlank()) { Os.send("news", "title", title.get(), "text", text.get()); writing = false; title.set(""); text.set(""); } return; }

@@ -103,11 +103,11 @@ public final class Life {
     private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create(), PRETTY = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
 
     public static void init() {
-        Med.init(); Farm.init(); Fit.init(); Year.init();
+        Med.init(); Farm.init(); Fit.init(); Year.init(); Evac.init();
         ServerLifecycleEvents.SERVER_STARTED.register(s -> { server = s; load(); });
         ServerLifecycleEvents.BEFORE_SAVE.register((s, flush, force) -> save());
-        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { save(); st = new State(); server = null; LIVE.clear(); DOWN.clear(); });
-        ServerPlayConnectionEvents.JOIN.register((h, out, s) -> s.execute(() -> { Year.tell(h.player); down(h.player); live(h.player).fresh = true; }));
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { save(); st = new State(); server = null; LIVE.clear(); DOWN.clear(); Evac.forget(); });
+        ServerPlayConnectionEvents.JOIN.register((h, out, s) -> s.execute(() -> { Year.tell(h.player); Live v = live(h.player); if (v.b.down) DOWN.add(h.player.getId()); down(v.b.down ? null : h.player); v.fresh = true; }));      // who left wounded comes back lying
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> s.execute(() -> { Live v = LIVE.remove(h.player.getUUID()); if (v != null && v.drag != null) v.drag.discard(); DragEntity.free(h.player); if (DOWN.remove(h.player.getId())) down(null); }));
         ServerTickEvents.END_SERVER_TICK.register(s -> { if (server != null) tick(); });
         ServerLivingEntityEvents.ALLOW_DAMAGE.register(Life::mayHurt);
@@ -115,22 +115,24 @@ public final class Life {
         ServerLivingEntityEvents.ALLOW_DEATH.register(Life::mayDie);
         ServerPlayerEvents.AFTER_RESPAWN.register((old, now, alive) -> { if (!alive) { body(now).fresh(); live(now).fatal = null; } if (DOWN.remove(old.getId())) down(null); live(now).fresh = true; });
         EntitySleepEvents.STOP_SLEEPING.register((e, at) -> { if (e instanceof ServerPlayer p && p.level().getDayTime() % 24000 < 2000) body(p).slept(); });
-        UseEntityCallback.EVENT.register((p, l, hand, e, hit) -> hand == InteractionHand.MAIN_HAND && e instanceof Player o ? touch(p, o) : InteractionResult.PASS);
+        UseEntityCallback.EVENT.register((p, l, hand, e, hit) -> down(p) ? InteractionResult.FAIL : hand == InteractionHand.MAIN_HAND && e instanceof Player o ? touch(p, o) : InteractionResult.PASS);      // lying he climbs into nothing
         // a man who lies wounded holds nothing but what may get him up again
         AttackEntityCallback.EVENT.register((p, l, hand, e, hit) -> down(p) ? InteractionResult.FAIL : InteractionResult.PASS);
         AttackBlockCallback.EVENT.register((p, l, hand, at, side) -> down(p) ? InteractionResult.FAIL : InteractionResult.PASS);
-        UseBlockCallback.EVENT.register((p, l, hand, hit) -> {                       // lying on the ground a man looks at the ground: the bandage must go on all the same
-            if (!down(p)) return InteractionResult.PASS;
-            ItemStack s = p.getItemInHand(hand); return s.getItem() instanceof Med m && m.kind.lying ? s.use(l, p, hand) : InteractionResult.FAIL;
-        });
+        UseBlockCallback.EVENT.register((p, l, hand, hit) -> !down(p) || p.getItemInHand(hand).getItem() instanceof Med m && m.kind.lying && !works(l, hit.getBlockPos()) ? InteractionResult.PASS : InteractionResult.FAIL);      // he mostly looks at the ground: the bandage in his hand must still be his to use
         UseItemCallback.EVENT.register((p, l, hand) -> down(p) && !(p.getItemInHand(hand).getItem() instanceof Med m && m.kind.lying) ? InteractionResult.FAIL : InteractionResult.PASS);
         PlayerBlockBreakEvents.BEFORE.register((l, p, at, s, be) -> !down(p));
         PlayerBlockBreakEvents.AFTER.register((l, p, at, s, be) -> { if (p instanceof ServerPlayer q && on(q)) gain(q, Body.STRENGTH, Math.min(3, Math.max(.2, s.getDestroySpeed(l, at)) * .6)); });
         Orders.init();
     }
 
+    /** A block that does something when it is touched: a door, a chest, a button. */
+    private static boolean works(Level l, BlockPos at) {
+        BlockState s = l.getBlockState(at); return l.getBlockEntity(at) != null || s.getMenuProvider(l, at) != null || s.is(BlockTags.DOORS) || s.is(BlockTags.TRAPDOORS) || s.is(BlockTags.FENCE_GATES) || s.is(BlockTags.BUTTONS) || s.is(BlockTags.BEDS) || s.is(Blocks.LEVER);
+    }
+
     // ------------------------------------------------------------------ who
-    static boolean on(ServerPlayer p) { return conf.enabled && !p.isCreative() && !p.isSpectator() && p.isAlive(); }
+    static boolean on(ServerPlayer p) { return conf.enabled && !p.isCreative() && !p.isSpectator() && p.isAlive() && !com.monolith.f35b.war.Arena.here(p.level()); }       // in the arena everybody fights with a body as good as new
     public static Body body(ServerPlayer p) { return live(p).b; }
     static Live live(ServerPlayer p) {
         Live v = LIVE.get(p.getUUID());
@@ -157,21 +159,21 @@ public final class Life {
         return false;
     }
     private static boolean mayDie(LivingEntity e, DamageSource src, float amount) {
-        if (!(e instanceof ServerPlayer p) || !conf.enabled || !conf.wounds || !conf.downed) return true;
+        if (!(e instanceof ServerPlayer p) || !conf.enabled || !conf.wounds || !conf.downed || com.monolith.f35b.war.Arena.here(p.level())) return true;
         Live v = live(p);
         if (v.dying || v.b.down || p.isCreative() || src.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || amount >= conf.fatal_blow && !v.own) return true;
         if (!v.own) { v.fatal = src; wound(p, v, src, Math.min(amount, 12)); }
         if (!v.b.fall(conf)) return true;
-        p.setHealth(1); if (p.isPassenger()) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false);
-        DOWN.add(p.getId()); down(null); v.fresh = true; dirty = true; mods(p, v.b); com.monolith.f35b.tech.Dispatch.down(p);
+        p.setHealth(1); if (p.isPassenger() && !Evac.stays(p)) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false);
+        DOWN.add(p.getId()); down(null); v.fresh = true; dirty = true; mods(p, v.b); com.monolith.f35b.war.Blame.fell(p); com.monolith.f35b.tech.Dispatch.down(p); OsServer.wounded(p);
         say(p, 48, "life.monolith_f35b.fell", p.getGameProfile().name());
         return false;
     }
     /** Down at once, whatever his health: blood loss does it, and so does the owner's command. */
     public static void fell(ServerPlayer p) {
         Live v = live(p); if (!on(p) || !v.b.fall(conf)) return;
-        p.setHealth(Math.min(p.getHealth(), 2)); if (p.isPassenger()) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false);
-        DOWN.add(p.getId()); down(null); v.fresh = true; dirty = true; mods(p, v.b); com.monolith.f35b.tech.Dispatch.down(p);
+        p.setHealth(Math.min(p.getHealth(), 2)); if (p.isPassenger() && !Evac.stays(p)) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false);
+        DOWN.add(p.getId()); down(null); v.fresh = true; dirty = true; mods(p, v.b); com.monolith.f35b.tech.Dispatch.down(p); OsServer.wounded(p);
     }
     /** The end of a man who is down: by the blow that finishes him, or by the one that felled him when nobody came. */
     public static void end(ServerPlayer p, DamageSource src) {
@@ -183,7 +185,7 @@ public final class Life {
     }
     public static void rise(ServerPlayer p, float health) {
         Live v = live(p); if (!v.b.down) return;
-        v.b.rise(conf); DragEntity.free(p); p.setHealth(Math.max(p.getHealth(), Math.min(p.getMaxHealth(), health))); p.invulnerableTime = 40;
+        v.b.rise(conf); com.monolith.f35b.war.Blame.rose(p); DragEntity.free(p); p.setHealth(Math.max(p.getHealth(), Math.min(p.getMaxHealth(), health))); p.invulnerableTime = 40;
         if (DOWN.remove(p.getId())) down(null); v.fresh = true; v.fatal = null; dirty = true; mods(p, v.b); com.monolith.f35b.tech.Dispatch.up(p);
         sound(p, SoundEvents.PLAYER_BREATH, 1, 1);
         say(p, 48, "life.monolith_f35b.rose", p.getGameProfile().name());
@@ -205,6 +207,7 @@ public final class Life {
     }
     private static int kind(DamageSource s) {
         if (s.is(DamageTypeTags.IS_FALL)) return Body.FALL;
+        if (s.is(net.minecraft.world.damagesource.DamageTypes.FLY_INTO_WALL) || s.getDirectEntity() instanceof MonolithVehicle && !s.is(DamageTypeTags.IS_EXPLOSION)) return Body.BLUNT;          // a crash, or under the wheels
         if (s.is(DamageTypeTags.IS_EXPLOSION)) return Body.BLAST;
         if (s.is(DamageTypeTags.IS_FIRE) || s.is(DamageTypeTags.BURN_FROM_STEPPING) || s.is(DamageTypeTags.IS_LIGHTNING)) return Body.BURN;
         if (s.is(DamageTypeTags.IS_DROWNING) || s.is(DamageTypeTags.IS_FREEZING) || s.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return Body.OTHER;
@@ -323,7 +326,7 @@ public final class Life {
         v.air = (int) Math.round(in.air); v.feels = (int) Math.round(b.feels(in));
         boolean bled = b.bleeding(); int climate = b.climate();
         for (Body.Event e : b.second(in, conf)) switch (e.kind()) {
-            case Body.FAINTED -> { DOWN.add(p.getId()); down(null); p.setHealth(Math.min(p.getHealth(), 2)); if (p.isPassenger()) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false); v.fresh = true; mods(p, b); say(p, 48, "life.monolith_f35b.fainted", p.getGameProfile().name()); }
+            case Body.FAINTED -> { DOWN.add(p.getId()); down(null); com.monolith.f35b.tech.Dispatch.down(p); OsServer.wounded(p); p.setHealth(Math.min(p.getHealth(), 2)); if (p.isPassenger() && !Evac.stays(p)) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false); v.fresh = true; mods(p, b); say(p, 48, "life.monolith_f35b.fainted", p.getGameProfile().name()); }
             case Body.DIED -> { end(p, null); return; }
             case Body.CLOSED -> bar(p, "life.monolith_f35b.closed");
             case Body.KNIT -> bar(p, "life.monolith_f35b.knit");
@@ -353,7 +356,7 @@ public final class Life {
         }
         Gear suit = Gear.suit(p); if (suit != null && !suit.vest()) warm = Math.max(warm, 5);          // a suit covers the legs and the feet as well
         Exo x = Exo.of(p); boolean powered = !x.frame().isEmpty() && x.charge() > 0;
-        v.clothes = warm; v.cabin = sealed && suit != null && !suit.vest() || p.getVehicle() instanceof MonolithVehicle;
+        v.clothes = warm; v.cabin = sealed && suit != null && !suit.vest() || p.getVehicle() instanceof MonolithVehicle && !(p.getVehicle() instanceof com.monolith.f35b.entity.PickupEntity c && c.spec.bike);       // a bike has no heater
         v.load = powered || strong ? -10 : Math.min(30, p.getArmorValue()) + (suit != null ? 6 : 0);
     }
     /** A fire close by, 0..1: a campfire two blocks away warms fully, five blocks away not at all. */

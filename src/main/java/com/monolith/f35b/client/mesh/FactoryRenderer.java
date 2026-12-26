@@ -64,11 +64,11 @@ public class FactoryRenderer extends EntityRenderer<FactoryEntity, FactoryRender
 
     /** Things without an entity of their own are shown as the mesh that comes nearest. */
     private static String mesh(String id) {
-        return switch (id) { case "igla_missile" -> "igla"; case "javelin_missile" -> "javelin"; case "vog25", "vog25p", "vg40tb", "gdm40" -> "bulldog"; case "nemesis" -> "part_board"; case "titanium_ingot", "aluminium_ingot", "tungsten_ingot" -> "part_alloy"; case "garrison", "tow_rope", "plate_kit" -> "part_steel"; case "exo_cell", "mod_battery" -> "suit_a_reactor";
+        return switch (id) { case "igla_missile" -> "igla"; case "javelin_missile" -> "javelin"; case "vog25", "vog25p", "vg40tb", "gdm40", "vog_sticky" -> "bulldog"; case "nemesis", "c4", "detonator" -> "part_board"; case "titanium_ingot", "aluminium_ingot", "tungsten_ingot" -> "part_alloy"; case "garrison", "tow_rope", "plate_kit" -> "part_steel"; case "exo_cell", "mod_battery" -> "suit_a_reactor"; case "parachute" -> "suit_p_ru"; case "aqualung" -> "suit_a_jetpack"; case "headlamp" -> "suit_a_lantern";
             default -> id.startsWith("plate_") ? "part_steel" : id.startsWith("exo_") ? "suit_x_" + id.substring(4) : id.startsWith("mod_") ? "part_board" : id.startsWith("inj_") ? "suit_a_flask" : id; };
     }
 
-    private static void fill(State s, String id, Vector3f at, float pt) {
+    static void fill(State s, String id, Vector3f at, float pt) {
         s.inner = null; s.part = ""; s.box = null;
         if (id.isEmpty()) return;
         Entity g = id.equals("garrison") ? null : ghost(id);
@@ -153,7 +153,7 @@ public class FactoryRenderer extends EntityRenderer<FactoryEntity, FactoryRender
     private static float scale(Box b) { return Math.min(2.5f / Math.max(0.1f, b.across()), 1.38f / Math.max(0.05f, b.tall())); }
 
     // ------------------------------------------------------------------ drawing
-    private static void turn(PoseStack ps, Vector3f at, Quaternionf q) { ps.translate(at.x, at.y, at.z); ps.mulPose(q); ps.translate(-at.x, -at.y, -at.z); }
+    static void turn(PoseStack ps, Vector3f at, Quaternionf q) { ps.translate(at.x, at.y, at.z); ps.mulPose(q); ps.translate(-at.x, -at.y, -at.z); }
 
     @Override
     public void submit(State s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
@@ -204,7 +204,7 @@ public class FactoryRenderer extends EntityRenderer<FactoryEntity, FactoryRender
         ps.popPose();
     }
 
-    private static void part(ObjMesh m, String name, PoseStack ps, RenderType rt, SubmitNodeCollector out, int light) {
+    static void part(ObjMesh m, String name, PoseStack ps, RenderType rt, SubmitNodeCollector out, int light) {
         ObjMesh.Part p = m.get(name);
         if (p != null) out.submitCustomGeometry(ps, rt, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
     }

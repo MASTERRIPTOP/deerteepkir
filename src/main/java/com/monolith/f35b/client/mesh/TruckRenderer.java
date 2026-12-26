@@ -101,9 +101,10 @@ public class TruckRenderer extends EntityRenderer<TruckEntity, TruckRenderer.Tru
             ps.pushPose();
             ps.translate(left ? -(float) TruckModel.WHEEL_X : (float) TruckModel.WHEEL_X, (float) TruckModel.WHEEL_R + v[WHEEL + i], (float) TruckModel.AXLE[i / 2]);
             if (i < 2) ps.mulPose(new Quaternionf().rotateY(v[STEER]));
-            out.submitCustomGeometry(ps, solid, (po, buf) -> wheel.emitAt(po, buf, light, left, Mth.cos(a), Mth.sin(a), 0, 0, 0));
+            if (!WheelClient.draw(wheel, i, ps, out, solid, light, left, Mth.cos(a), Mth.sin(a))) out.submitCustomGeometry(ps, solid, (po, buf) -> wheel.emitAt(po, buf, light, left, Mth.cos(a), Mth.sin(a), 0, 0, 0));
             ps.popPose();
         }
+        WheelClient.jack(ps, out, light);
         ps.pushPose();
         about(ps, mesh.get("table").pivot, 0, 1, 0, v[AZ]);
         about(ps, mesh.get("cage").pivot, 1, 0, 0, v[EL]);

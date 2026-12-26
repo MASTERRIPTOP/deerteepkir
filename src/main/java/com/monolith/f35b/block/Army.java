@@ -129,6 +129,7 @@ public final class Army {
             case "hatch" -> q -> new TrapDoorBlock(STEEL, q);
             case "facing" -> q -> new Turned(q, four);
             case "facingwire" -> q -> new Wire(q, four);
+            case "facingspikes" -> q -> new Spikes(q, four);
             case "lamp" -> q -> new Lamp(q, four);
             case "crate" -> q -> new CrateBlock(q, four);
             case "desk" -> q -> new com.monolith.f35b.os.OsBlocks.Desk(q, four);
@@ -147,7 +148,7 @@ public final class Army {
             default -> Block::new;
         };
         if (kind.equals("door") || kind.equals("hatch")) p.noOcclusion();
-        if (kind.equals("mine")) p.noCollision();
+        if (kind.equals("mine") || kind.equals("facingspikes")) p.noCollision();
         Block b = Registry.register(BuiltInRegistries.BLOCK, MonolithF35B.id(id), f.apply(p));
         BLOCKS.put(id, b);
         if (!clear.equals("-")) CLEAR.put(b, clear.equals("translucent"));
@@ -196,6 +197,21 @@ public final class Army {
             Vec3 was = e.isClientAuthoritative() ? e.getKnownMovement() : e.oldPosition().subtract(e.position());
             e.makeStuckInBlock(s, new Vec3(0.22, 0.2, 0.22));
             if (l instanceof ServerLevel sl && was.horizontalDistanceSqr() > 1e-5) v.hurtServer(sl, sl.damageSources().cactus(), 1.5f);
+        }
+    }
+    /** A strip of spikes on the road: tyres that roll over it are done, see entity/Wheels; whoever steps on it notices. */
+    public static class Spikes extends Turned {
+        public Spikes(Properties p, VoxelShape[] s) { super(p, s); }
+        @Override protected boolean canSurvive(BlockState s, net.minecraft.world.level.LevelReader l, BlockPos p) { return l.getBlockState(p.below()).isFaceSturdy(l, p.below(), Direction.UP); }
+        @Override
+        protected BlockState updateShape(BlockState s, net.minecraft.world.level.LevelReader l, net.minecraft.world.level.ScheduledTickAccess t, BlockPos p, Direction d, BlockPos q, BlockState n, RandomSource r) {
+            return d == Direction.DOWN && !canSurvive(s, l, p) ? net.minecraft.world.level.block.Blocks.AIR.defaultBlockState() : super.updateShape(s, l, t, p, d, q, n, r);
+        }
+        @Override
+        protected void entityInside(BlockState s, Level l, BlockPos p, Entity e, InsideBlockEffectApplier a, boolean b) {
+            if (!(e instanceof LivingEntity v) || e.isPassenger() || e.isShiftKeyDown() || e.getY() > p.getY() + 0.2) return;
+            e.makeStuckInBlock(s, new Vec3(0.45, 1, 0.45));
+            if (l instanceof ServerLevel sl) v.hurtServer(sl, sl.damageSources().cactus(), 2f);
         }
     }
     /** A net overhead: arrows and people go through, the sun does not see much. */
@@ -324,7 +340,7 @@ public final class Army {
                 p.set((int) Math.floor(x), (int) Math.floor(e.getY()) + y, (int) Math.floor(z));
                 if (!(l.getBlockState(p).getBlock() instanceof Mine m)) continue;
                 m.bang(l, p.immutable());
-                if (m.heavy) h.harm(0.35);
+                if (m.heavy) { h.harm(0.35); com.monolith.f35b.entity.Tracks.mine(l, e, new net.minecraft.world.phys.Vec3(x, e.getY(), z)); }
                 return;
             }
         }

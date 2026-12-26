@@ -104,14 +104,19 @@ public final class Pickup {
         public int gear;
         public final double[] wheel = new double[8];
         public boolean afloat;
+        /** A bike: seconds in the air, how far it has turned over and round since it took off, metres on the back wheel, seconds on its side. */
+        public double air, over, round, rode, lying, landed, leapX, leapZ;
+        /** What has just been done, until somebody has read it: somersaults (backwards +), turns of 360 degrees, metres on the back wheel, metres of a jump. */
+        public int flips, spins;
+        public double wheelie, leap;
         /** Highest edge the wheels take: from the water a bank of one block counts from the keel, so more. */
         public double climb = STEP;
         public double forwardSpeed() { return vel.dot(q.forward()); }
     }
 
     public static final class Input {
-        public double drive, turn, grip = 1, cap = 1e9;              // turn + is left; cap: no faster than this, a tool is in the ground
-        public boolean brake, engineOn, wet, free;
+        public double drive, turn, grip = 1, strength = 1, cap = 1e9;              // turn + is left; cap: no faster than this, a tool is in the ground
+        public boolean brake, engineOn, wet, free, /* the rider pulls at the bars: on the ground up on one wheel, in the air over and round */ trick;
         /** Height of the water surface here, for what can swim. */
         public double water = -1e9;
     }
@@ -124,6 +129,7 @@ public final class Pickup {
         int n = k.axles.length * 2;
         s.engine = c.engineOn ? Math.min(1, s.engine + dt / 0.7) : Math.max(0, s.engine - dt / 0.4);
         double drive = s.engine >= 1 ? c.drive : 0;
+        Tyres odd = s.odd();
         V3 up = s.q.up(), fwd = s.q.forward(), f = new V3(fwd.x, 0, fwd.z).norm(), side = new V3(-f.z, 0, f.x);
         double v = s.vel.dot(f), speed = Math.abs(v), vRev = 32 / 3.6;
         double lock = Math.min(LOCK, Math.atan((c.brake ? 9 : 6.6) * k.base() / Math.max(6, v * v)));
@@ -133,8 +139,8 @@ public final class Pickup {
         boolean opposing = drive * v < -0.05 && speed > 0.5;
         double pull = 0, foot = 0, best = 0.88 * c.grip;
         if (drive != 0 && !opposing) {
-            double top = Math.min(c.cap, drive > 0 ? k.vMax : vRev);
-            pull = drive * Math.min(0.60 * M * G, k.power * 0.85 / Math.max(speed, 1.5)) * (s.shift > 0 ? 0.25 : 1) * clamp((top - speed) / 1.5, 0, 1);
+            double top = Math.min(c.cap, odd == null ? drive > 0 ? k.vMax : vRev : Math.min(odd.most(), (drive > 0 ? k.vMax : vRev) * odd.top()));
+            pull = drive * Math.min(0.60 * M * G, k.power * c.strength * 0.85 / Math.max(speed, 1.5)) * (s.shift > 0 ? 0.25 : 1) * clamp((top - speed) / 1.5, 0, 1);
         }
         if (opposing || speed > c.cap + 1) foot = 0.85; else if (drive == 0 && !c.brake) foot = c.free ? 0.005 : speed < 1.6 ? 0.7 : 0.022;
 
@@ -143,20 +149,24 @@ public final class Pickup {
         double load = 0, slip = 0, near = 9, mus = 0, stand = clamp((up.y - 0.1) / 0.3, 0, 1);
         // at speed the wheels feel a smoothed road: a kerb is a ramp, not a launch pad
         double ramp = clamp(3.4 / Math.max(speed, 1), 0.21, 0.62);
+        double lean = Math.atan2(fwd.y, up.y);                                                 // all the way round, nose up is +
+        V3 nrm = k.bike && up.y > 0.3 && (c.trick || Math.abs(lean) > 0.5) ? new V3(0, 1, 0) : up;      // on one wheel the road still pushes straight up
         for (int i = 0; i < n; i++) {
             int ax = i / 2;
             boolean rear = ax >= k.steered;
             double sx = i % 2 == 0 ? -k.tx : k.tx, n0 = M * G / n, ks = n0 / SAG;
             V3 r = new V3(sx, -k.cg, k.axles[ax]), p = s.pos.add(s.q.rot(r));
-            double travel = tyre(g, p, f, side, ramp, s.climb) - p.y, comp = travel + SAG;
-            s.wheel[i] = clamp(travel, -SAG - 0.05, 0.16);
+            double low = odd == null ? 0 : odd.sink(i, s.roll, speed), travel = tyre(g, p, f, side, ramp, s.climb) - p.y - low, comp = travel + SAG;
+            s.wheel[i] = k.bike ? clamp(travel, -0.045, 0.07) : clamp(travel, -SAG - 0.05, 0.16);
             near = Math.min(near, -comp);
             if (comp <= 0) continue;
             V3 vp = s.vel.add(s.q.rot(s.omega.cross(r)));
             double fn = clamp(ks * comp + Math.max(0, comp - 0.26) * ks * 6 - (comp > 0.26 && vp.y < 0 ? 0.16 : 0.10) * ks * vp.y, 0, (comp > 0.26 ? 11 : 3.6) * n0) * stand;
             load += fn;
-            double mu = best * (k.snow ? Math.max(0.75, g.grip(p.x, p.z)) : g.grip(p.x, p.z)), soft = g.soft(p.x, p.z) * (k.snow ? 0 : k.tracked ? 0.35 : 1); mus += fn * mu / best;
-            double grip = Math.min(fn, 2.0 * n0), a = rear ? 0 : ax == 0 ? s.steer : s.steer * (k.axles[ax] - k.axles[0] - k.base()) / -k.base(), cs = Math.cos(a), sn = Math.sin(a);
+            double mu = best * (k.snow ? Math.max(0.75, g.grip(p.x, p.z)) : g.grip(p.x, p.z)), soft = g.soft(p.x, p.z) * (k.snow ? 0 : k.tracked ? 0.35 : 1);
+            if (odd != null) { mu = best * odd.hold(i, mu / best, soft); soft = odd.drag(i, soft, speed); }
+            mus += fn * mu / best;
+            double grip = Math.min(fn, 2.0 * n0), a = rear ? 0 : ax == 0 ? s.steer + (odd == null ? 0 : odd.pull(v)) : s.steer * (k.axles[ax] - k.axles[0] - k.base()) / -k.base(), cs = Math.cos(a), sn = Math.sin(a);
             V3 wf = f.mul(cs).add(side.mul(-sn)), ws = side.mul(cs).add(f.mul(sn));
             double vf = vp.dot(wf), vs = (k.tracked ? s.vel : vp).dot(ws), m = M / n;
             double hold = rear && c.brake ? 0.75 : foot, lat = rear && c.brake && speed > 2 ? 0.42 : 1;
@@ -167,7 +177,7 @@ public final class Pickup {
             if (sum > most) { fx *= most / sum; fy *= most / sum; }
             if (speed > 3) slip = Math.max(slip, Math.max(rear && c.brake ? 0.8 : 0, clamp((Math.abs(vs) - 1.1) / 2.5, 0, 1)));
             if (opposing && speed > 6) slip = Math.max(slip, 0.6);
-            V3 t = wf.mul(fx).add(ws.mul(fy)), all = up.mul(fn).add(t.sub(up.mul(t.dot(up))));
+            V3 t = wf.mul(fx).add(ws.mul(fy)), all = nrm.mul(fn).add(t.sub(nrm.mul(t.dot(nrm))));
             force = force.add(all);
             torque = torque.add(new V3(r.x, r.y * 0.62, r.z).cross(s.q.inv(all)));      // anti-roll bars take the rest
         }
@@ -191,13 +201,18 @@ public final class Pickup {
             torque = torque.add(new V3(-s.omega.x * IX * 1.6, (c.turn * 0.5 * (drive != 0 || speed > 0.5 ? 1 : 0.35) - s.omega.y) * IY * 1.8 * deep, -s.omega.z * IZ * 1.6));
         }
         s.load = load / (M * G);
-        if (stand > 0.9 && !s.afloat && s.load < 0.6 && near < 0.7 && s.vel.y > 0) force = force.add(new V3(0, -M * G * 0.9 * (1 - s.load / 0.6), 0));   // dampers hold on to the road over a crest
+        double goal = 0;
+        if (k.bike && c.trick && s.load > 0.05 && up.y > 0.3) goal = drive > 0 && v > 1.2 ? 0.66 : (drive < 0 || c.brake) && v > 4.5 ? -0.46 : 0;
+        if (goal != 0) torque = new V3(0, torque.y, torque.z);                                 // the rider holds the balance
+        if (stand > 0.9 && goal == 0 && !s.afloat && s.load < 0.6 && near < 0.7 && s.vel.y > 0) force = force.add(new V3(0, -M * G * 0.9 * (1 - s.load / 0.6), 0));   // dampers hold on to the road over a crest
         s.skid += (slip - s.skid) * Math.min(1, dt * 10);
         s.vel = s.vel.add(force.mul(dt / M));
         if ((foot >= 0.6 || c.brake) && speed < 0.15 && s.load > 0.4 && Math.abs(fwd.y) < 0.5 * mus / Math.max(1, load)) s.vel = new V3(0, s.vel.y, 0);
         V3 h = new V3(s.omega.x * IX, s.omega.y * IY, s.omega.z * IZ), t = torque.sub(s.omega.cross(h));
         s.omega = s.omega.add(new V3(t.x / IX, t.y / IY, t.z / IZ).mul(dt));
-        boolean air = s.load < 0.05 && !s.afloat && up.y > 0.55 && s.omega.len() < 1.9;                   // thrown by a blast it tumbles like everything else
+        if (goal != 0) s.omega = new V3(s.omega.x + (clamp((goal - lean) * 6, -3.2, 3.6) - s.omega.x) * Math.min(1, dt * 14), s.omega.y + (goal > 0 ? (c.turn * 0.9 - s.omega.y) * Math.min(1, dt * 4) : 0), s.omega.z);
+        if (k.bike) stunts(k, s, c, dt, drive, lean, speed, near, up);
+        boolean air = !k.bike && s.load < 0.05 && !s.afloat && up.y > 0.55 && s.omega.len() < 1.9;                   // thrown by a blast it tumbles like everything else
         if (air) {                                                    // in a jump the nose follows the flight path instead of tumbling
             double want = clamp(Math.atan2(s.vel.y, Math.max(4, speed)), -0.5, 0.4), pitch = Math.asin(clamp(fwd.y, -1, 1)), bank = Math.toRadians(s.q.bankDeg());
             s.omega = new V3(s.omega.x + clamp((want - pitch) * 5 - s.omega.x * 3, -6, 6) * dt, s.omega.y * (1 - 0.6 * dt), s.omega.z * (1 - 3 * dt));
@@ -221,6 +236,40 @@ public final class Pickup {
         double rpm = s.engine < 1 ? 0.25 * s.engine : 0.22 + 0.78 * clamp(speed / (GEAR[s.gear] * k.vMax), 0, 1);
         if (drive != 0) rpm = Math.max(rpm, 0.42);
         s.rpm += (rpm - s.rpm) * Math.min(1, dt * 7);
+    }
+
+    /** In the air a bike does what its rider wants, comes round by itself when he lets go, and what came of it is counted when it lands. */
+    private static void stunts(Spec k, State s, Input c, double dt, double drive, double lean, double speed, double near, V3 up) {
+        if (s.load < 0.05) {
+            if (s.air == 0) { s.over = s.round = 0; s.leapX = s.pos.x; s.leapZ = s.pos.z; }
+            s.air += dt;
+            if (c.trick && near > 0.12) {
+                double wx = drive * -6.2, wy = drive == 0 ? c.turn * 6.0 : c.turn * 2.5, q = Math.min(1, dt * 9);
+                s.omega = new V3(s.omega.x + (wx - s.omega.x) * q, s.omega.y + (wy - s.omega.y) * q, s.omega.z * (1 - 4 * dt));
+            } else {
+                double want = clamp(Math.atan2(s.vel.y, Math.max(4, speed)), -0.16, 0.4), off = Math.IEEEremainder(want - lean, 2 * Math.PI);
+                if (Math.abs(s.omega.x) > 2.5 && Math.abs(off) > 1.6 && off * s.omega.x < 0) off += Math.signum(s.omega.x) * 2 * Math.PI;      // more than half way over: on, not back
+                s.omega = new V3(s.omega.x + clamp(clamp(off * 6, -6.2, 6.2) - s.omega.x, -26 * dt, 26 * dt), s.omega.y * (1 - 2.5 * dt), s.omega.z * (1 - 4 * dt));
+            }
+            s.over += s.omega.x * dt; s.round += s.omega.y * dt;
+        } else if (s.load > 0.25) {
+            if (s.air > 0.3 && up.y > 0.5) {
+                s.flips = (int) Math.round(s.over / (2 * Math.PI)); s.spins = (int) Math.round(Math.abs(s.round) / (2 * Math.PI)); s.leap = Math.hypot(s.pos.x - s.leapX, s.pos.z - s.leapZ);
+            }
+            if (s.air > 0.25) s.landed = 0.7;
+            s.air = 0;
+            if (lean > 0.34 && speed > 1.5) s.rode += speed * dt;
+            else if (lean < 0.22 && s.rode > 0) { s.wheelie = s.rode; s.rode = 0; }
+        }
+        // back on its wheels the rider catches the blow with his legs
+        s.landed = Math.max(0, s.landed - dt);
+        if (s.load >= 0.05 && !c.trick) {
+            double far = Math.abs(lean) - (s.landed > 0 ? 0.55 : 1.05);
+            s.omega = new V3(s.omega.x * (s.landed > 0 ? 1 - Math.min(0.5, 8 * dt) : 1) - (far > 0 && up.y > 0 ? Math.signum(lean) * far * 45 * dt : 0), s.omega.y, s.omega.z);
+        }
+        // on its side: a moment to be ashamed, then it stands again
+        s.lying = up.y < 0.35 && s.vel.len() < 3.5 ? s.lying + dt : 0;
+        if (s.lying > 1.1) { V3 f = s.q.forward(); s.q = Quat.fromYawPitchRoll(Math.hypot(f.x, f.z) < 0.2 ? 0 : (float) Math.toDegrees(Math.atan2(-f.x, f.z)), 0, 0); s.omega = V3.ZERO; s.vel = V3.ZERO; s.pos = s.pos.add(new V3(0, 0.35, 0)); s.lying = 0; s.air = 0; }
     }
 
     private static double tyre(TankModel.Ground g, V3 p, V3 f, V3 side, double ramp, double step) {

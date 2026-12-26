@@ -55,9 +55,9 @@ public final class OsServer {
     /** Marks of a player by his id, or of a frequency by "f:145.5". */
     private static final Map<String, List<CompoundTag>> MARKS = new HashMap<>();
     private static final Map<UUID, CompoundTag> MEN = new HashMap<>();
-    private static final Map<UUID, LinkedHashMap<UUID, CompoundTag>> FLEET = new HashMap<>();
+    static final Map<UUID, LinkedHashMap<UUID, CompoundTag>> FLEET = new HashMap<>();
     private static final List<CompoundTag> NEWS = new ArrayList<>(), ADS = new ArrayList<>(), CAMS = new ArrayList<>();
-    private static final Map<UUID, Entity> SEEN = new WeakHashMap<>();
+    static final Map<UUID, Entity> SEEN = new WeakHashMap<>();
     private static long next = 1;
     private static volatile List<Media.Station> stations = List.of();
     private static volatile boolean scanning;
@@ -94,7 +94,9 @@ public final class OsServer {
     public static String clean(String s, int most) { s = s.replaceAll("[\\p{Cntrl}§]", " ").strip(); return s.length() > most ? s.substring(0, most) : s; }
     private static String dm(UUID a, UUID b) { return a.compareTo(b) < 0 ? "d:" + a + ":" + b : "d:" + b + ":" + a; }
     private static ListTag list(Iterable<CompoundTag> l) { ListTag t = new ListTag(); for (CompoundTag c : l) t.add(c.copy()); return t; }
-    private static UUID uuid(String s) { try { return UUID.fromString(s); } catch (IllegalArgumentException e) { return null; } }
+    static MinecraftServer server() { return server; }
+    static void dirty() { dirty = true; }
+    static UUID uuid(String s) { try { return UUID.fromString(s); } catch (IllegalArgumentException e) { return null; } }
     private static List<ServerPlayer> players() { return server == null ? List.of() : server.getPlayerList().getPlayers(); }
 
     /** On the network: a pocket computer in the bag or a desk within reach. */
@@ -121,10 +123,11 @@ public final class OsServer {
         if (op.equals("code")) { Walls.Panel.code(p, t); return; }
         if (op.equals("voice")) { Voice.deaf(p, t.getBooleanOr("deaf", false)); return; }
         if (op.equals("art")) { Art.hear(p, t, art()); return; }
-        if (Guns.hear(p, op, t) || com.monolith.f35b.suit.Exos.hear(p, op, t) || com.monolith.f35b.suit.Style.hear(p, op, t) || com.monolith.f35b.life.Life.hear(p, op, t) || com.monolith.f35b.tech.Tech.hear(p, op, t) || com.monolith.f35b.kit.Kit.hear(p, op, t)) return;
+        if (Guns.hear(p, op, t) || com.monolith.f35b.suit.Exos.hear(p, op, t) || com.monolith.f35b.suit.Style.hear(p, op, t) || com.monolith.f35b.life.Life.hear(p, op, t) || Stereo.hear(p, op, t) || com.monolith.f35b.tech.Tech.hear(p, op, t) || com.monolith.f35b.kit.Kit.hear(p, op, t)) return;
         if (!linked(p)) return;
         if (op.startsWith("w.")) { com.monolith.f35b.war.War.hear(p, op.substring(2), t); return; }
         if (op.equals("link")) { Bridge.order(p, t); return; }
+        if (Bazaar.hear(p, op, t)) return;
         CompoundTag me = man(p);
         switch (op) {
             case "hello" -> { me.putString("name", p.getGameProfile().name()); hello(p); live(p); }
@@ -159,6 +162,12 @@ public final class OsServer {
             case "news" -> { if (!Staff.commander(p)) return; CompoundTag n = new CompoundTag(); n.putLong("id", next++); n.putString("title", clean(t.getStringOr("title", ""), 60)); n.putString("text", clean(t.getStringOr("text", ""), 600)); n.putString("by", p.getGameProfile().name()); n.putLong("time", System.currentTimeMillis()); if (n.getStringOr("title", "").isEmpty()) return; NEWS.add(0, n); while (NEWS.size() > 30) NEWS.remove(NEWS.size() - 1); dirty = true; Talk.both(server, n, () -> { dirty = true; for (ServerPlayer o : players()) if (linked(o)) board(o); }, "title", "text"); for (ServerPlayer o : players()) if (linked(o)) { board(o); if (o != p) note(o, "Новости: " + n.getStringOr("title", ""), "News: " + n.getStringOr("title", "")); } }
             case "ad" -> { String s = clean(t.getStringOr("text", ""), 160); ADS.removeIf(a -> a.getStringOr("who", "").equals(p.getStringUUID())); if (!s.isEmpty()) { CompoundTag n = new CompoundTag(); n.putLong("id", next++); n.putString("text", s); n.putString("by", p.getGameProfile().name()); n.putString("who", p.getStringUUID()); n.putLong("time", System.currentTimeMillis()); ADS.add(0, n); Talk.both(server, n, () -> { dirty = true; for (ServerPlayer o : players()) if (linked(o)) board(o); }, "text"); while (ADS.size() > 100) ADS.remove(ADS.size() - 1); } dirty = true; for (ServerPlayer o : players()) if (linked(o)) board(o); }
             case "wipe" -> { if (!Staff.commander(p)) return; long id = t.getLongOr("id", 0); NEWS.removeIf(n -> n.getLongOr("id", 0) == id); ADS.removeIf(n -> n.getLongOr("id", 0) == id); for (var q : CHAT.values()) q.removeIf(n -> n.getLongOr("id", 0) == id); dirty = true; for (ServerPlayer o : players()) if (linked(o)) hello(o); }
+            case "lock", "honk" -> {
+                UUID id = uuid(t.getStringOr("id", "")); var f = FLEET.get(p.getUUID()); CompoundTag c = f == null || id == null ? null : f.get(id); if (c == null || c.contains("thief") && !c.getBooleanOr("lent", false)) return;
+                Entity e = SEEN.get(id); if (e == null || e.isRemoved()) { e = null; for (ServerLevel l : server.getAllLevels()) if (e == null) e = l.getEntity(id); }
+                if (e == null) { note(p, "Нет связи: техника далеко и спит", "No link: it is far away and asleep"); return; }
+                if (op.equals("honk")) com.monolith.f35b.garage.Keys.honk(e); else if (com.monolith.f35b.garage.Keys.set(p, e, Math.floorMod(t.getIntOr("m", 0), 3))) c.putInt("lk", com.monolith.f35b.garage.Keys.of(e).mode()); live(p);
+            }
             case "forget" -> { UUID id = uuid(t.getStringOr("id", "")); var f = FLEET.get(p.getUUID()); if (f != null && id != null && f.remove(id) != null) { dirty = true; live(p); } }
             case "cam" -> { for (CompoundTag c : CAMS) if (c.getLongOr("id", 0) == t.getLongOr("id", 0) && c.getStringOr("who", "").equals(p.getStringUUID())) { c.putString("n", clean(t.getStringOr("n", ""), 24)); dirty = true; } live(p); }
             case "alarm" -> { for (CompoundTag c : CAMS) if (c.getLongOr("id", 0) == t.getLongOr("id", 0) && c.getStringOr("who", "").equals(p.getStringUUID())) { c.putBoolean("al", t.getBooleanOr("on", false)); dirty = true; } live(p); }
@@ -243,7 +252,7 @@ public final class OsServer {
     private static void board(ServerPlayer p) { long old = System.currentTimeMillis() - 3 * 86_400_000L; ADS.removeIf(a -> a.getLongOr("time", 0) < old); CompoundTag t = new CompoundTag(); t.put("news", list(NEWS)); t.put("ads", list(ADS)); tell(p, "board", t); }
 
     /** What moves: friends, vehicles, the sky. */
-    private static void live(ServerPlayer p) {
+    static void live(ServerPlayer p) {
         CompoundTag t = new CompoundTag(); ListTag men = new ListTag(), marks = new ListTag(), cams = new ListTag(); String f = freq(p), dim = dim(p);
         for (ServerPlayer o : mates(f)) if (o != p && !man(o).getBooleanOr("hide", false)) { CompoundTag c = new CompoundTag(); c.putString("n", o.getGameProfile().name()); c.putString("id", o.getStringUUID()); c.putInt("x", o.getBlockX()); c.putInt("y", o.getBlockY()); c.putInt("z", o.getBlockZ()); c.putFloat("r", o.getYRot()); c.putFloat("hp", o.getHealth() / o.getMaxHealth()); c.putString("d", dim(o)); men.add(c); }
         for (CompoundTag m : MARKS.getOrDefault(p.getStringUUID(), List.of())) marks.add(m.copy());
@@ -262,6 +271,26 @@ public final class OsServer {
             case TankEntity e -> e.damage; case TruckEntity e -> e.damage; case RigEntity e -> e.damage; case HeliEntity e -> e.damage; case ShipEntity e -> e.damage; case LunEntity e -> e.damage;
             case PickupEntity e -> e.vis[PickupEntity.DAMAGE]; case AircraftEntity e -> e.st.damage; default -> 0;
         };
+    }
+    /** He was the last at its wheel, and nobody has stolen it since. */
+    public static boolean keeps(ServerPlayer p, Entity e) { var f = FLEET.get(p.getUUID()); CompoundTag c = f == null ? null : f.get(e.getUUID()); return c != null && !c.contains("thief"); }
+    private static final Map<UUID, Long> CALLED = new HashMap<>();
+    /** A man is down: whoever shares his frequency or his country hears of it on his pocket computer, and so does every ambulance that is not of his enemies. */
+    public static void wounded(ServerPlayer p) {
+        if (server == null || com.monolith.f35b.war.Arena.here(p.level())) return;
+        String f = freq(p), land = com.monolith.f35b.war.War.side(p); long now = System.currentTimeMillis();
+        for (ServerPlayer q : players()) {
+            if (q == p || q.level() != p.level() || q.distanceToSqr(p) > 2000.0 * 2000 || com.monolith.f35b.life.Life.down(q)) continue;
+            boolean doctor = q.getVehicle() != null && com.monolith.f35b.life.Evac.ambulance(q.getVehicle()) && !com.monolith.f35b.war.War.foes(p, q), friend = !f.isEmpty() && f.equals(freq(q)) || !land.isEmpty() && land.equals(com.monolith.f35b.war.War.side(q));
+            if (!doctor && (!friend || !linked(q) || now - CALLED.getOrDefault(q.getUUID(), 0L) < 4000)) continue;            // in a big fight not every one of them
+            CALLED.put(q.getUUID(), now); CompoundTag n = new CompoundTag(); n.putString("n", p.getGameProfile().name()); n.putInt("x", p.getBlockX()); n.putInt("y", p.getBlockY()); n.putInt("z", p.getBlockZ()); n.putBoolean("doc", doctor); tell(q, "wounded", n);
+        }
+    }
+    /** The alarm of a machine goes off. */
+    public static void burglar(String who, Entity e, Entity by) {
+        if (server == null || uuid(who) == null) return; ServerPlayer o = server.getPlayerList().getPlayer(uuid(who)); String type = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath(), at = e.getBlockX() + " / " + e.getBlockZ(), k = "entity.monolith_f35b." + type;
+        if (o != null) { CompoundTag n = new CompoundTag(); n.putString("name", type); n.putString("at", at); n.putString("by", by instanceof ServerPlayer q && o.distanceToSqr(q) < 48 * 48 ? q.getGameProfile().name() : ""); tell(o, "burglar", n); }
+        else Bridge.alarm(who, "Сигнализация! Кто-то лезет в твою технику: " + Words.name(k, true) + ", " + at, "Car alarm! Somebody is breaking into your " + Words.name(k, false) + ", " + at);
     }
     private static UUID owner(LinkedHashMap<UUID, CompoundTag> f) { for (var e : FLEET.entrySet()) if (e.getValue() == f) return e.getKey(); return new UUID(0, 0); }
     /** Who drives it now is its keeper; the one before hears about it. */
@@ -289,12 +318,13 @@ public final class OsServer {
                 if (e == null) { c.putInt("v", 0); continue; }
                 SEEN.put(x.getKey(), e);
             }
-            if (c.contains("gone") && !c.getBooleanOr("lent", false) && now - c.getLongOr("gone", 0) > 180_000) { if (!c.getBooleanOr("lost", false) && c.contains("thief")) com.monolith.f35b.war.Trophies.stolen(c.getStringOr("thief", ""), x.getKey(), c.getStringOr("type", ""), owner(mine)); c.putBoolean("lost", true); continue; }          // the thief has found the beacon
+            if (c.contains("gone") && !c.getBooleanOr("lent", false) && now - c.getLongOr("gone", 0) > 180_000) { if (!c.getBooleanOr("lost", false) && c.contains("thief")) { com.monolith.f35b.war.Trophies.stolen(c.getStringOr("thief", ""), x.getKey(), c.getStringOr("type", ""), owner(mine)); if (uuid(c.getStringOr("thief", "")) != null) com.monolith.f35b.garage.Keys.taken(e, uuid(c.getStringOr("thief", ""))); } c.putBoolean("lost", true); continue; }          // the thief has found the beacon
             c.putBoolean("lost", false);
             if (!(e instanceof Heavy h)) continue;
             int v = (int) Math.round(Math.hypot(e.getX() - c.getDoubleOr("px", e.getX()), e.getZ() - c.getDoubleOr("pz", e.getZ())) * 3.6);
             c.putDouble("px", e.getX()); c.putDouble("pz", e.getZ()); c.putInt("v", v); c.putInt("x", e.getBlockX()); c.putInt("y", e.getBlockY()); c.putInt("z", e.getBlockZ()); c.putFloat("r", e.getYRot()); c.putString("d", dim(e));
             c.putFloat("hp", (float) Math.max(0, Math.min(1, 1 - damage(h)))); c.putFloat("fuel", Fuel.kind(e) == Fuel.NONE ? -1 : (float) h.solid().fuel.left());
+            var lock = com.monolith.f35b.garage.Keys.of(e); c.putInt("lk", lock.mode()); c.putBoolean("al", lock.alarm()); c.putInt("bad", com.monolith.f35b.entity.Wheels.bad(e)); c.putInt("win", com.monolith.f35b.entity.Glass.out(h));
         }
     }
 

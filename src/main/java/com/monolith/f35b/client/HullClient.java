@@ -41,14 +41,22 @@ public final class HullClient {
                 case Doors.FAR -> t("far", act.n());
                 case Doors.RAMP -> t(act.n() == 0 ? "ramp_open" : "ramp_close", mc.options.keyUse.getTranslatedKeyMessage());
                 case Doors.LADDER -> t("ladder", mc.options.keyUse.getTranslatedKeyMessage());
+                case Doors.LOAD -> act.n() == 1 ? t(com.monolith.f35b.life.Evac.ambulance(about().self()) ? "load_care" : "load", mc.options.keyUse.getTranslatedKeyMessage()) : t("load_none");
+                case Doors.UNLOAD -> t("unload", mc.options.keyUse.getTranslatedKeyMessage());
                 default -> null;
             };
             if (c == null) return;
+            if (act.what() == Doors.SEAT && about() != null && mc.player.getMainHandItem().is(com.monolith.f35b.os.OsBlocks.PDA) && !(about() instanceof com.monolith.f35b.entity.Remote r && r.remote())) c = Component.translatable("hud.monolith_f35b.lock_hint_pda", mc.options.keyUse.getTranslatedKeyMessage());
+            boolean shut = act.what() == Doors.SEAT && about() != null && !com.monolith.f35b.garage.Keys.open(mc.player, about().self());
+            if (shut) c = Component.translatable("hud.monolith_f35b.lock_hint" + (com.monolith.f35b.entity.Glass.out(about()) > 0 ? "_window" : com.monolith.f35b.garage.Keys.of(about().self()).mode() == com.monolith.f35b.garage.Keys.LAND ? "_land" : ""), mc.options.keyUse.getTranslatedKeyMessage());
             if (act.what() == Doors.SEAT && spots != null) marks(g, mc, dt.getGameTimeDeltaPartialTick(false));
             int x = g.guiWidth() / 2, y = g.guiHeight() / 2 + 12;
-            text(g, x - mc.font.width(c) / 2, y, c, act.what() == Doors.FAR || act.what() == Doors.FULL ? AMBER : 0xFFFFFFFF);
+            text(g, x - mc.font.width(c) / 2, y, c, shut || act.what() == Doors.FAR || act.what() == Doors.FULL ? AMBER : 0xFFFFFFFF);
             Component n = about() == null ? null : about().self().getName();
             if (n != null) text(g, x - mc.font.width(n) / 2, y + 11, n, DIM);
+            var sale = about() == null ? null : com.monolith.f35b.os.Bazaar.of(about().self());
+            if (sale != null) { Component w = t("sale", com.monolith.f35b.client.os.Lands.num(sale.price()), sale.name()); text(g, x - mc.font.width(w) / 2, y + 33, w, 0xFF7CE0A0); }
+            if (act.what() != Doors.UNLOAD && act.what() != Doors.LOAD && about() != null && com.monolith.f35b.life.Evac.casualty(about()) != null) { Component w = t("wounded", mc.options.keyShift.getTranslatedKeyMessage(), mc.options.keyUse.getTranslatedKeyMessage()); text(g, x - mc.font.width(w) / 2, y + 22, w, AMBER); }
         });
     }
     private static Component t(String k, Object... a) { return Component.translatable("hud.monolith_f35b.hull_" + k, a); }
@@ -105,7 +113,7 @@ public final class HullClient {
                 }
             } else seat = null;
         }
-        if (p == null || mc.level == null || p.isPassenger() || p.isSpectator()) return;
+        if (p == null || mc.level == null || p.isPassenger() || p.isSpectator() || com.monolith.f35b.life.Life.down(p)) return;
         Vec3 eye = p.getEyePosition(), to = eye.add(p.getLookAngle().scale(Doors.REACH));
         Matter.Hit h = Matter.ray(mc.level, eye, to, null);
         if (h != null) {

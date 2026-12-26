@@ -188,6 +188,14 @@ def supplies():
     for i in range(4):
         for j in range(3): x,z=1.4+i*3.5,3.4+j*3.3; el+=[bx(x,1.5,z,x+2.6,8.5,z+2.6,"b"),bx(x+.1,8.5,z+.1,x+2.5,13,z+2.5,"g"),bx(x+.6,13,z+.6,x+2,15,z+2,"k")]
     thing("shell_rack","Стеллаж со снарядами","Shell rack",dict(w="trench_planks",b="shell_brass",g="shell_green",k="shell_tip"),el,shape="0,0,2,16,15,14",hard=2,blast=4,layer=None); craft("shell_rack",1,["ccc","ggg","ppp"],c="minecraft:copper_ingot",g="minecraft:gunpowder",p="trench_planks")
+def spike_plate():
+    a=panel((58,60,62),211).copy(); h,w=a.shape[:2]
+    for y in range(h):
+        for x in range(w):
+            if y*16//h in (4,5,10,11): a[y,x,:3]=(214,172,44) if ((x+y)*16//w//3)%2 else (34,34,34)
+    return a
+def spike_tip():
+    a=panel((158,164,168),212).copy(); return a
 def posts():
     P=lambda n,a:tex(n,a); P("radio_front",radio(170)); P("panel_olive",panel((82,92,64),171)); P("rack_front",rack(172)); P("panel_dark",panel((44,48,52),173)); P("desk_front",desk(174)); P("panel_grey",panel((78,84,80),175)); P("gen_front",generator(176)); P("map_top",mapping(177)); P("target",target()); P("minesign",minesign())
     F=(0,0,16,16)
@@ -204,6 +212,9 @@ def posts():
     thing("siren","Сирена воздушной тревоги","Air raid siren",dict(s="panel_grey",m=m,d="panel_dark"),[bx(7,0,7,9,8,9,"m"),bx(5,0,5,11,1,11,"m"),bx(5,8,5,11,14,11,"s"),bx(3.6,7,2,12.4,15,5,{"*":"s","n":"d"}),bx(3.6,7,11,12.4,15,14,{"*":"s","s":"d"})],kind="siren",shape="3.6,0,2,12.4,15,14",hard=2,layer=None)
     steel_=dict(m="minetop",s="lamp_metal"); P("minetop",drum_top((86,96,62),180)); 
     thing("at_mine","Противотанковая мина","Anti-tank mine",steel_,[bx(3,0,3,13,2.2,13,{"*":"s","u":"m"},u=F),bx(5.5,2.2,5.5,10.5,3,10.5,{"*":"s","u":"m"},u=(4,4,12,12))],kind="mine",shape="3,0,3,13,3,13",hard=.5,blast=1,layer=None,gui=.8); thing("ap_mine","Противопехотная мина","Anti-personnel mine",steel_,[bx(5.5,0,5.5,10.5,1.4,10.5,{"*":"s","u":"m"},u=F),bx(7,1.4,7,9,2,9,"s")],kind="mine",shape="5.5,0,5.5,10.5,2,10.5",hard=.5,blast=1,layer=None,gui=1)
+    P("spike_plate",spike_plate()); P("spike_tip",spike_tip())
+    thing("spikes","Шипы для колёс","Road spikes",dict(p="spike_plate",t="spike_tip"),[bx(0,0,4.5,16,.7,11.5,{"*":"p","u":"p"},u=(0,4.5,16,11.5))]+[bx(x+d*k,.7+h,z+d*k,x+2-d*k,.7+h+1.05,z+2-d*k,"t",("y",22.5 if (x+z)%2 else -22.5,(x+1,0,z+1))) for x in (1,5,9,13) for z in (5.2,8.8) for k,h in ((0,0),(1,1.05),(2,2.1)) for d in (.36,)],kind="facingspikes",shape="0,0,4,16,2,12",hard=.8,blast=3,layer=None,gui=.8)
+    craft("spikes",6,["nnn","iii"],n="minecraft:iron_nugget",i="minecraft:iron_ingot")
     I="minecraft:iron_ingot"
     craft("radio",1,["i  ","ibi","iri"],i=I,b="part_board",r="minecraft:redstone"); craft("command_desk",1,["gbg","iii","i i"],g="minecraft:glass_pane",b="part_board",i=I); craft("server_rack",1,["ibi","ibi","iri"],i=I,b="part_board",r="minecraft:redstone"); craft("generator",1,["ici","iri","iii"],i=I,c="minecraft:copper_ingot",r="minecraft:redstone_block"); craft("map_table",1,["ppp","w w"],p="minecraft:paper",w="trench_planks"); craft("target",2,["www","wrw","s s"],w="minecraft:wheat",r="minecraft:red_dye",s="minecraft:stick"); craft("mine_sign",4,["p","r","s"],p="minecraft:paper",r="minecraft:red_dye",s="minecraft:stick")
     craft("searchlight",1,["igi","ili"," i "],i=I,g="minecraft:glass",l="minecraft:glowstone"); craft("bunker_lamp",2,["iii","glg"],i="minecraft:iron_nugget",g="minecraft:glass_pane",l="minecraft:glowstone_dust"); craft("alarm_lamp",2,["rgr","ili"],i="minecraft:iron_nugget",r="minecraft:red_dye",g="minecraft:glass",l="minecraft:glowstone_dust"); craft("siren",1,["ini"," r "," i "],i=I,n="minecraft:note_block",r="minecraft:redstone"); craft("at_mine",2,["ipi","ggg","iii"],i=I,p="minecraft:heavy_weighted_pressure_plate",g="minecraft:gunpowder"); craft("ap_mine",4,[" p ","igi"],i="minecraft:iron_nugget",p="minecraft:stone_pressure_plate",g="minecraft:gunpowder")
@@ -228,9 +239,41 @@ def machines():
     thing("camera","Камера наблюдения","Security camera",dict(b="cam_body",l="cam_lens",m="pc_dark"),[bx(6.4,8,14.8,9.6,11.2,16,"m"),bx(7.4,9.2,11.6,8.6,10.4,14.8,"m"),bx(5.6,8,3.6,10.4,12.2,12,{"*":"b","n":"l"},n=F),bx(5.2,12.2,2.4,10.8,12.8,12.4,"b")],kind="camera",shape="5.2,8,2.4,10.8,12.8,16",hard=1.5,layer=None,gui=1.1,ty=-2)
     I="minecraft:iron_ingot"; R="minecraft:redstone"
     craft("computer",1,["igi","ibi","rkr"],i=I,g="minecraft:glass_pane",b="part_board",r=R,k="minecraft:stone_button"); craft("laptop",1,["ig ","ibi","rir"],i=I,g="minecraft:glass_pane",b="part_board",r=R); craft("tv_panel",2,["ggg","rbr","iii"],i=I,g="minecraft:glass_pane",b="part_board",r=R); craft("camera",1,["iii","gbr"],i=I,g="minecraft:glass_pane",b="part_board",r=R)
+def line_():
+    """The assembly line is laid of these: the belt that the work stands on and the feet of its robot arms. The console is an entity with a picture of its own."""
+    Y=(226,176,36); K=(34,34,36); O=(214,120,28)
+    a=tread((52,54,58),231); a[:2]=Y; a[-2:]=Y; a[:,:2]=Y; a[:,-2:]=Y; a[2]*=.6; a[-3]*=.6; a[:,2]*=.6; a[:,-3]*=.6; tex("line_belt_top",a)
+    tex("line_belt_side",stripes(steel((70,72,76),232),Y,K,8,3))
+    b=panel(O,233); b[:6]=steel((52,54,58),234)[:6]; b[6]*=.6; b[-7:]=stripes(steel((70,72,76),235),Y,K,6,5)[-7:]; b[-8]*=.6; tex("line_arm_side",b)
+    c=steel((60,62,66),236); d=np.hypot(xx-15.5,yy-15.5); ring=(d>7.5)&(d<12); c[ring]=np.array(O,float)*(.9+.2*noise(237,2.))[ring][:,None]; c[d<=7.5]*=.66; [bolt(c,x,y) for x,y in ((3,3),(27,3),(3,27),(27,27))]; tex("line_arm_top",c)
+    thing("line_belt","Лента сборочной линии","Assembly line belt",dict(t="line_belt_top",s="line_belt_side"),[bx(0,0,0,16,4,16,{"*":"s","u":"t","d":"t"})],kind="block",shape="0,0,0,16,4,16",hard=3,blast=10,layer=None,gui=.7,ty=3)
+    thing("line_arm","Основание роборуки","Robot arm foot",dict(s="line_arm_side",t="line_arm_top"),[bx(1,0,1,15,16,15,{"*":"s","u":"t","d":"t"})],kind="block",shape="1,0,1,15,16,15",hard=4,blast=12,layer=None,gui=.62)
+    I="minecraft:iron_ingot"; craft("line_belt",8,["iii","iri"],i=I,r="minecraft:redstone"); craft("line_arm",1,["ipi","ibi","kkk"],i=I,p="minecraft:piston",b="part_board",k="minecraft:iron_block")
+    put(D+"recipe/line.json",{"type":"minecraft:crafting_shaped","category":"misc","pattern":["IGI","RBR","IAI"],"key":{"I":"minecraft:iron_block","G":"minecraft:glass_pane","R":"minecraft:redstone","B":N+"part_board","A":"minecraft:anvil"},"result":{"id":N+"line","count":1}})
+    # the console: metal, screen, keys, warning stripes, four tiles in one picture
+    scr=desktop(241,(40,46,44)); m=panel((58,64,60),240); save(A+"textures/entity/line_console.png",np.vstack([np.hstack([m,scr]),np.hstack([keys_(242),stripes(steel((70,72,76),243),Y,K,8,7)])]))
+    ic=np.zeros((S,S,4)); ic[10:30,3:29,:3]=panel((58,64,60),244)[10:30,3:29]; ic[10:30,3:29,3]=255; ic[2:16,6:26,:3]=desktop(245,(40,46,44))[4:18,6:26]; ic[2:16,6:26,3]=255; ic[26:30,3:29,:3]=stripes(steel((70,72,76),246),Y,K,6,9)[26:30,3:29]; save(A+"textures/item/line.png",ic); item_flat("line","monolith_f35b:item/line")
+    LANG.update({"item.monolith_f35b.line":("Пульт сборочной линии «МОНОЛИТ»","MONOLITH assembly line console"),"entity.monolith_f35b.line":("Сборочная линия «МОНОЛИТ»","MONOLITH assembly line"),
+     "gui.monolith_f35b.line.placed":("Пульт стоит. За ним клади ленту в один ряд: в пяти блоках, а для кораблей и больших самолётов дальше. По бокам от ленты ставь основания роборук. Свет покажет места.","The console is up. Lay the belt in one row behind it: five blocks away, farther for ships and big aircraft. Stand robot arm feet beside the belt. Light shows where."),
+     "gui.monolith_f35b.line.room":("Здесь пульту тесно","No room for the console here"),
+     "gui.monolith_f35b.line.short":("Лента коротка: нужно %s блоков в ряд, есть %s","The belt is too short: %s blocks in a row are needed, there are %s"),
+     "gui.monolith_f35b.line.wide":("Корпус широкий и заденет пульт: лента должна лежать не ближе %s блоков от пульта, сейчас %s","This hull is wide and would hit the console: the belt has to lie at least %s blocks behind it, now it is %s"),
+     "gui.monolith_f35b.line.needs":("Лента %s · от пульта %s","Belt %s · from the console %s"),
+     "gui.monolith_f35b.line.needs2":("Руки в %s–%s блоках от ленты","Arm feet %s–%s blocks from the belt"),
+     "gui.monolith_f35b.line.arms":("Нет роборук: поставь основания у ленты","No robot arms: stand their feet beside the belt"),
+     "gui.monolith_f35b.line.idle":("Линия свободна · лента %s · роборук %s","Line is free · belt %s · arms %s"),
+     "gui.monolith_f35b.line.work":("%s · %s%% · осталось %s","%s · %s%% · %s left"),
+     "gui.monolith_f35b.line.wait":("%s ждёт детали: %s","%s waits for parts: %s"),
+     "gui.monolith_f35b.line.reach":("Роборуки не достают до корпуса: ставь основания в %s–%s блоках от ленты, вдоль корпуса","The arms do not reach this hull: stand their feet %s to %s blocks from the belt, along the hull"),
+     "gui.monolith_f35b.line.out":("%s готов и сходит с линии","%s is ready and leaves the line"),
+     "gui.monolith_f35b.line.blocked":("%s готов, но место за лентой занято","%s is ready, but the place past the belt is taken"),
+     "gui.monolith_f35b.line.dry":("%s готов, но за лентой нет воды: нужно %s м в длину и глубина от %s м","%s is ready, but there is no water past the belt: %s m long and at least %s m deep"),
+     "gui.monolith_f35b.line.done":("Сошёл с линии: %s","Off the line: %s"),"gui.monolith_f35b.line.title":("Сборочная линия","Assembly line"),
+     "gui.monolith_f35b.line.bring":("Заказ в долг: детали потом","On credit: parts come later"),"gui.monolith_f35b.line.bring2":("неси к пульту или в сундук","bring them here or to a chest"),
+     "gui.monolith_f35b.line.there":("Это собирает сборочная линия","These are built on the assembly line"),"gui.monolith_f35b.line.shop":("Это собирает цех","These are built in the shop")})
 if __name__=="__main__":
     for d in ("loot_table/blocks","recipe"): pass
-    concretes(); field(); camos(); steelworks(); wires(); airfield(); supplies(); posts(); walls_(); standard_(); machines()
+    concretes(); field(); camos(); steelworks(); wires(); airfield(); supplies(); posts(); walls_(); standard_(); machines(); line_()
     open(D+"army_blocks.txt","w").write("# id kind hardness blast sound light layer shape; written by tools/gen_army_blocks.py\n"+"".join("%s %s %g %g %s %d %s %s\n"%(n,k,h,b,s,l,LAYER.get(n,"-"),sh or "-") for n,k,h,b,s,l,sh in B))
     T=RS+"data/minecraft/tags/block/"; j=json.load(open(T+"mineable/pickaxe.json")); soft=("sand","gravel"); wood=("wood","wool"); mine=[N+n for n,k,h,b,s,l,sh in B if s not in soft+wood]; old=[v for v in j["values"] if v.split(":")[1] not in {b[0] for b in B}]; put(T+"mineable/pickaxe.json",{"replace":False,"values":old+mine})
     put(T+"mineable/shovel.json",{"replace":False,"values":[N+b[0] for b in B if b[4] in soft]}); put(T+"mineable/axe.json",{"replace":False,"values":[N+b[0] for b in B if b[4]=="wood"]}); put(T+"walls.json",{"replace":False,"values":[N+w for w in WALLS]}); put(RS+"data/monolith_f35b/tags/block/crushable.json",{"replace":False,"values":[N+n for n in ("chain_fence","wire_fence","steel_bars","barbed_coil","camo_net_forest_side","camo_net_desert_side","camo_net_winter_side","camo_net_forest","camo_net_desert","camo_net_winter","mine_sign","target","map_table","radio","drum_olive","drum_blue","drum_rust","duckboard")]})

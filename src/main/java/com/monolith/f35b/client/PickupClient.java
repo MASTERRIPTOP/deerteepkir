@@ -58,7 +58,7 @@ public final class PickupClient {
         EntityRendererRegistry.register(MonolithF35B.SHAKAL, PickupRenderer::new);
         EntityRendererRegistry.register(MonolithF35B.SHERSHEN, PickupRenderer::new);
         for (var t : MonolithF35B.CONVOY) EntityRendererRegistry.register(t, PickupRenderer::new);
-        PickupHud.register();
+        PickupHud.register(); com.monolith.f35b.client.mesh.WheelClient.init(); GarageHud.init(); EntityRendererRegistry.register(MonolithF35B.CAR_LIFT, com.monolith.f35b.client.mesh.LiftRenderer::new);
         PickupEntity.clientDrive = PickupClient::drive;
         PickupEntity.clientEffects = PickupClient::effects;
         ClientTickEvents.START_CLIENT_TICK.register(PickupClient::tick);
@@ -76,6 +76,8 @@ public final class PickupClient {
     public static boolean busy() { return ride != null && (seat == 0 || operator()); }
     public static boolean driving() { return ride != null && seat == 0; }
     public static boolean engineOn() { return engine; }
+    /** Ticks since he sat down. */
+    public static int since() { return seated; }
 
     private static void order(int what, int arg) { ClientPlayNetworking.send(new ModNetwork.PickupOrder(ride.getId(), what, arg)); }
 
@@ -98,7 +100,7 @@ public final class PickupClient {
                 var m = t.getDeltaMovement();
                 t.st.vel = new V3(m.x, m.y, m.z).mul(20); t.st.omega = V3.ZERO;
             }
-            if (in || s >= 0) { mc.player.setYRot(t.st.q.mcYaw() - (s >= 0 ? (float) Math.toDegrees(t.spec.seats[s].yaw()) : 0)); mc.player.setXRot(4); }
+            if (in || s >= 0) { mc.player.setYRot(t.st.q.mcYaw() - (s >= 0 ? (float) Math.toDegrees(t.spec.seats[s].yaw()) : 0)); mc.player.setXRot(t.spec.bike && s <= 0 ? 17 : 4); }
         }
         if (t == null || s < 0 || mc.isPaused()) return;
         seated++;
@@ -119,6 +121,7 @@ public final class PickupClient {
             c.drive = hands ? axis(o.keyUp, o.keyDown) : 0;
             c.turn = hands ? axis(o.keyLeft, o.keyRight) : 0;
             c.brake = hands && o.keyJump.isDown();
+            c.trick = hands && t.spec.bike && KeyBinds.DOWN.isDown();
         t.solid().press = c.brake;
             if (c.drive != 0 && !engine && seated > 6) startStop(t, true);
             boolean jam = Jam.on(t);
@@ -156,9 +159,36 @@ public final class PickupClient {
 
     private static void drive(PickupEntity t) {
         t.simulate();
+        if (t.spec.bike) stunts(t);
         t.fillVis();
         ClientPlayNetworking.send(new ModNetwork.PickupState(t.getId(), t.getX(), t.getY(), t.getZ(), (float) t.st.vel.x, (float) t.st.vel.y, (float) t.st.vel.z, t.vis.clone()));
         if (t.vis[HIT] > 6) BlastClient.shake = Math.max(BlastClient.shake, Math.min(2.5f, t.vis[HIT] * 0.12f));
+    }
+
+    // ------------------------------------------------------------------ tricks on two wheels
+    /** What has just been done, for the display, and until when; the longest so far, by kind. */
+    public static net.minecraft.network.chat.Component stunt;
+    public static long stuntTill;
+    private static final double[] BEST = {15, 12};
+    private static final String[] WAY = {"stunt_back", "stunt_front"};
+
+    private static void stunts(PickupEntity t) {
+        var s = t.st;
+        net.minecraft.network.chat.MutableComponent m = null; float tone = 1;
+        if (s.flips != 0 || s.spins != 0) {
+            int n = Math.abs(s.flips); String way = WAY[s.flips > 0 ? 0 : 1];
+            m = n > 0 && s.spins > 0 ? TankHud.t("stunt_both") .copy() : n > 2 ? TankHud.t(way + "3", n).copy() : n > 0 ? TankHud.t(n == 2 ? way + "2" : way).copy() : TankHud.t("stunt_spin", s.spins * 360).copy();
+            tone = 1.2f + 0.2f * Math.min(4, n + s.spins);
+        } else for (int i = 0; i < 2; i++) {
+            double d = i == 0 ? s.wheelie : s.leap;
+            if (d < (i == 0 ? 15 : 12)) continue;
+            m = TankHud.t(i == 0 ? "stunt_wheelie" : "stunt_leap", Math.round(d)).copy();
+            if (d > BEST[i] + 0.5) { if (BEST[i] > 15) m.append(", ").append(TankHud.t("stunt_best")); BEST[i] = d; }
+        }
+        s.flips = s.spins = 0; s.wheelie = s.leap = 0;
+        if (m == null) return;
+        stunt = m; stuntTill = net.minecraft.util.Util.getMillis() + 2600;
+        Minecraft.getInstance().getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.EXPERIENCE_ORB_PICKUP, tone, 0.7f));
     }
 
     // ------------------------------------------------------------------ headlights
@@ -172,7 +202,7 @@ public final class PickupClient {
         if (mc.level == null || mc.player == null || mc.player.tickCount % 3 != 0) return;
         Map<Integer, List<BlockPos>> want = new HashMap<>();
         for (PickupEntity t : mc.level.getEntitiesOfClass(PickupEntity.class, mc.player.getBoundingBox().inflate(56))) {
-            if (t.vis[LIGHTS] < 0.5f || want.size() >= 3) continue;
+            if (t.vis[LIGHTS] < 0.5f || want.size() >= 3 || (com.monolith.f35b.entity.Glass.dark(t) & 3) == 3) continue;
             List<BlockPos> l = new ArrayList<>();
             V3 a = t.at(0, Math.min(1.4, t.spec.cg + 0.3), t.spec.nose - 0.3), f = t.st.q.forward();
             for (double d : AHEAD) {
@@ -213,20 +243,20 @@ public final class PickupClient {
             }
         }
         works(t, r);
-        if (v[ENGINE] > 0.1f && r.nextFloat() < 0.10f + (v[RPM] - w[RPM] > 0.012f ? 0.5f : 0)) { V3 e = t.at(-0.62, 0.45, t.spec.tail + 0.05); level.addParticle(Fx.SMOKE, e.x, e.y, e.z, 0, 0.02, 0); }
+        if (v[ENGINE] > 0.1f && r.nextFloat() < 0.10f + (v[RPM] - w[RPM] > 0.012f ? 0.5f : 0)) { V3 e = t.at(t.spec.bike ? 0.11 : -0.62, t.spec.bike ? 0.62 : 0.45, t.spec.tail + (t.spec.bike ? -0.2 : 0.05)); if (!t.spec.id.equals("motylek")) level.addParticle(Fx.SMOKE, e.x, e.y, e.z, 0, 0.02, 0); }
         float s = Math.abs(v[SPEED]);
         boolean slide = v[SKID] > 0.35f;
         int wheels = t.spec.axles.length * 2;
         if (v[AFLOAT] > 0.5f) {
             if (s > 0.6f) for (int i = 0; i < 6; i++) { V3 g = t.at((r.nextDouble() - 0.5) * 2 * t.spec.half, t.spec.draught, i < 3 ? t.spec.nose : t.spec.tail); level.addParticle(i % 2 == 0 ? Fx.SPLASH : Fx.BUBBLE_POP, g.x, g.y + 0.1, g.z, 0, 0.12, 0); }
-        } else if (s > 4 || slide) for (int i = slide ? 0 : 2; i < wheels; i++) if (slide || r.nextFloat() < s / 26f) {
-            V3 g = t.at((i % 2 == 0 ? -1 : 1) * t.spec.tx, 0.05, t.spec.axles[i / 2] + 0.2);
+        } else if (s > 4 || slide) for (int i = slide ? 0 : 2; i < wheels; i++) if ((slide || r.nextFloat() < s / 26f) && !(t.spec.bike && i % 2 == 0)) {
+            V3 g = t.at(t.spec.bike ? 0 : (i % 2 == 0 ? -1 : 1) * t.spec.tx, 0.05, t.spec.axles[i / 2] + 0.2);
             BlockPos below = BlockPos.containing(g.x, g.y - 0.3, g.z);
             var state = level.getBlockState(below);
             if (state.isAir()) continue;
             V3 back = t.st.q.forward().mul(v[SPEED] > 0 ? -0.04 : 0.04);
             level.addParticle(new BlockParticleOption(Fx.BLOCK, state), g.x, g.y + 0.1, g.z, back.x * s, 0.12, back.z * s);
-            if (slide || r.nextInt(5) == 0) level.addParticle(slide ? Fx.CAMPFIRE_COSY_SMOKE : Fx.POOF, g.x, g.y + 0.05, g.z, back.x, 0.015, back.z);
+            if (slide || r.nextInt(5) == 0) level.addParticle(slide && !(t.spec.bike && r.nextInt(4) != 0) ? Fx.CAMPFIRE_COSY_SMOKE : Fx.POOF, g.x, g.y + 0.05, g.z, back.x, 0.015, back.z);
         }
         if (v[HORN] > 0.5f && (w[HORN] < 0.5f || t.tickCount % 17 == 0)) sound(t, MonolithF35B.SND_HORN, 0.9f, t.spec == Pickup.V9 ? 0.9f : (float) Math.max(0.55, Math.min(1.35, 1.75 - 0.27 * Math.log(t.spec.mass / 1000) / Math.log(2))));
     }

@@ -27,6 +27,7 @@ public final class Panes {
 
         /** Where a segment goes through it, as a share of its length, or -1. */
         double ray(V3 a, V3 d, double[] n) {
+            if (lamp && look.dot(d) > 0) return -1;                                       // from behind there is the whole car in between
             double t0 = 0, t1 = 1; double[] o = {a.x, a.y, a.z}, v = {d.x, d.y, d.z}, l = {x0 - 0.01, y0 - 0.01, z0 - 0.01}, h = {x1 + 0.01, y1 + 0.01, z1 + 0.01};
             for (int i = 0; i < 3; i++) {
                 if (Math.abs(v[i]) < 1e-12) { if (o[i] < l[i] || o[i] > h[i]) return -1; continue; }
@@ -80,9 +81,7 @@ public final class Panes {
                     }
                     double w = 3.0 / g.q.length; g.mid = new V3(x * w, y * w, z * w);
                 }
-                double top = -1e9;
-                for (Pane g : p.panes) top = Math.max(top, g.mid.y);
-                for (var c : Convoy.ALL) if (c.id.equals(id)) for (Pane g : p.panes) g.lamp = g.area < 0.2 && g.mid.y < top - 0.45;
+                for (Pane g : p.panes) g.lamp = g.part.equals("headlight") || g.part.equals("taillight");
                 ALL.put(id, p);
             }
         } catch (IOException | RuntimeException e) { throw new IllegalStateException("glass.bin", e); }

@@ -136,9 +136,10 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
             ps.pushPose();
             ps.translate((float) (left ? -k.wheelX : k.wheelX), (float) k.wheelR + v[WHEEL + i], (float) k.axle[i / 2]);
             if (k.turn[i / 2] != 0) ps.mulPose(new Quaternionf().rotateY(v[STEER] * (float) k.turn[i / 2]));
-            out.submitCustomGeometry(ps, solid, (po, buf) -> wheel.emitAt(po, buf, light, left, Mth.cos(a), Mth.sin(a), 0, 0, 0));
+            if (!WheelClient.draw(wheel, i, ps, out, solid, light, left, Mth.cos(a), Mth.sin(a))) out.submitCustomGeometry(ps, solid, (po, buf) -> wheel.emitAt(po, buf, light, left, Mth.cos(a), Mth.sin(a), 0, 0, 0));
             ps.popPose();
         }
+        WheelClient.jack(ps, out, light);
         if (jack != null) out.submitCustomGeometry(ps, solid, (po, buf) -> {
             for (double z : k.jackZ) for (int sg = -1; sg <= 1; sg += 2) jack.emitAt(po, buf, light, false, 1, 0, (float) (sg * k.jackX), 0.22f - 0.58f * smooth(v[JACK]), (float) z);
         });

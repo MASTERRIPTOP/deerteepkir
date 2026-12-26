@@ -244,6 +244,9 @@ public class MonolithF35B implements ModInitializer {
     public static final java.util.Map<String, EntityType<RigEntity>> RIGS = new java.util.LinkedHashMap<>();
     public static final java.util.Map<String, Item> RIG_ITEMS = new java.util.LinkedHashMap<>();
     static { for (Rig.Spec k : Rig.BONUS) { RIGS.put(k.id, rig(k)); RIG_ITEMS.put(k.id, rigItem(k.id, () -> RIGS.get(k.id))); } }
+    public static final ResourceKey<EntityType<?>> CAR_LIFT_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("car_lift"));
+    public static final EntityType<com.monolith.f35b.entity.LiftEntity> CAR_LIFT = Registry.register(BuiltInRegistries.ENTITY_TYPE, CAR_LIFT_KEY,
+            EntityType.Builder.<com.monolith.f35b.entity.LiftEntity>of(com.monolith.f35b.entity.LiftEntity::new, MobCategory.MISC).sized(4.6f, 3f).fireImmune().clientTrackingRange(8).updateInterval(1).build(CAR_LIFT_KEY));
     public static final ResourceKey<EntityType<?>> BUKOVEL_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("bukovel"));
     public static final EntityType<com.monolith.f35b.entity.BukovelEntity> BUKOVEL = Registry.register(BuiltInRegistries.ENTITY_TYPE, BUKOVEL_KEY,
             EntityType.Builder.<com.monolith.f35b.entity.BukovelEntity>of(com.monolith.f35b.entity.BukovelEntity::new, MobCategory.MISC).sized(0.7f, 2.3f).clientTrackingRange(12).updateInterval(20).build(BUKOVEL_KEY));
@@ -397,13 +400,16 @@ public class MonolithF35B implements ModInitializer {
             JAVELIN_ITEM = item("javelin", p -> new LauncherItem(p, false, 200, 120, () -> JAVELIN_MISSILE), 1),
             IGLA_ITEM = item("igla", p -> new LauncherItem(p, true, 260, 100, () -> IGLA_MISSILE), 1),
             EWGUN_ITEM = item("ewgun", EwItem::new, 1), NEMESIS_ITEM = item("nemesis", com.monolith.f35b.item.NemesisItem::new, 1), TERMINAL_ITEM = item("terminal", com.monolith.f35b.item.TerminalItem::new, 1), GARRISON_ITEM = item("garrison", GarrisonItem::new, 16), BUKOVEL_ITEM = item("bukovel", com.monolith.f35b.item.BukovelItem::new, 4),
-            ROPE_ITEM = item("tow_rope", Item::new, 16), FACTORY_ITEM = item("factory", com.monolith.f35b.item.FactoryItem::new, 1),
+            ROPE_ITEM = item("tow_rope", Item::new, 16), FACTORY_ITEM = item("factory", com.monolith.f35b.item.FactoryItem::new, 1), LINE_ITEM = item("line", com.monolith.f35b.item.LineItem::new, 1),
             /* what soldiers carry when the weapons mod is not there; not for players */ CARBINE = item("carbine", Item::new, 1);
     /** What the assembly shop makes everything else from. */
     public static final java.util.List<Item> PARTS = java.util.stream.Stream.of("steel", "alloy", "engine", "board", "gun", "rocket").map(n -> item("part_" + n, Item::new, 64)).toList();
     public static final ResourceKey<EntityType<?>> FACTORY_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("factory"));
     public static final EntityType<com.monolith.f35b.entity.FactoryEntity> FACTORY = Registry.register(BuiltInRegistries.ENTITY_TYPE, FACTORY_KEY,
             EntityType.Builder.<com.monolith.f35b.entity.FactoryEntity>of(com.monolith.f35b.entity.FactoryEntity::new, MobCategory.MISC).sized(4.6f, 2.85f).fireImmune().clientTrackingRange(10).updateInterval(20).build(FACTORY_KEY));
+    public static final ResourceKey<EntityType<?>> LINE_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("line"));
+    public static final EntityType<com.monolith.f35b.entity.LineEntity> LINE = Registry.register(BuiltInRegistries.ENTITY_TYPE, LINE_KEY,
+            EntityType.Builder.<com.monolith.f35b.entity.LineEntity>of(com.monolith.f35b.entity.LineEntity::new, MobCategory.MISC).sized(1.0f, 1.6f).fireImmune().clientTrackingRange(20).updateInterval(20).build(LINE_KEY));
     public static final ResourceKey<EntityType<?>> GARRISON_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("garrison"));
     public static final EntityType<GarrisonEntity> GARRISON = Registry.register(BuiltInRegistries.ENTITY_TYPE, GARRISON_KEY,
             EntityType.Builder.<GarrisonEntity>of(GarrisonEntity::new, MobCategory.MISC).sized(1.6f, 2.2f).clientTrackingRange(16).updateInterval(20).build(GARRISON_KEY));
@@ -430,8 +436,9 @@ public class MonolithF35B implements ModInitializer {
             SND_RAIL = sound("rail_shot", 420), SND_RAIL_CHARGE = sound("rail_charge", 64), SND_SIREN = sound("siren", 260), SND_WAIL = sound("police_wail", 180), SND_PISTON = sound("piston_engine", 220), SND_JET_WATER = sound("water_jet", 48), SND_LOCK = sound("lock", 48), SND_BULLDOG_SHOT = sound("bulldog_shot", 110), SND_BULLDOG_LOAD = sound("bulldog_load", 20), SND_EW = sound("ew_beam", 32),
             SND_A10_ENGINE = sound("a10_engine", 160), SND_B2_ENGINE = sound("b2_engine", 160), SND_GAU8 = sound("gau8", 300), SND_GAU8_END = sound("gau8_end", 300),
             SND_LUN = sound("lun_engine", 340), SND_LUN_WATER = sound("lun_water", 120), SND_MOSKIT = sound("moskit", 420),
-            SND_PICKUP = sound("pickup_engine", 56), SND_HORN = sound("car_horn", 96), SND_CAR_DOOR = sound("car_door", 24), SND_SKID = sound("tyre_skid", 48), SND_HMG = sound("hmg", 180),
-            SND_DRONE_PISTON = sound("drone_piston", 190), SND_DRONE_ELECTRIC = sound("drone_electric", 110);
+            SND_PICKUP = sound("pickup_engine", 56), SND_HORN = sound("car_horn", 96), SND_CAR_DOOR = sound("car_door", 24), SND_SKID = sound("tyre_skid", 48), SND_CAR_LIFT = sound("car_lift", 24), SND_CAR_LOCK = sound("car_lock", 24), SND_CAR_UNLOCK = sound("car_unlock", 24), SND_CAR_ALARM = sound("car_alarm", 96), SND_TYRE_BURST = sound("tyre_burst", 40), SND_TYRE_HISS = sound("tyre_hiss", 16), SND_TYRE_FLAP = sound("tyre_flap", 32), SND_RIM = sound("rim_grind", 48), SND_RATCHET = sound("wheel_ratchet", 16), SND_IMPACT = sound("impact_wrench", 24), SND_PUMP = sound("tyre_pump", 16), SND_HMG = sound("hmg", 180),
+            SND_DRONE_PISTON = sound("drone_piston", 190), SND_DRONE_ELECTRIC = sound("drone_electric", 110),
+            SND_BIKE = sound("bike_engine", 64), SND_BIKE_TWO = sound("bike_two", 56), SND_BIKE_ELECTRIC = sound("bike_electric", 22);
 
     private static SoundEvent sound(String name, float range) {
         Identifier rl = id(name);
@@ -459,7 +466,8 @@ public class MonolithF35B implements ModInitializer {
         com.monolith.f35b.tech.Tech.init();
         com.monolith.f35b.kit.Kit.init();
         com.monolith.f35b.entity.Workshop.load();
-        com.monolith.f35b.physics.Hull.load(); com.monolith.f35b.physics.Panes.load(); com.monolith.f35b.entity.Glass.init(); com.monolith.f35b.entity.Panels.init();
+        com.monolith.f35b.entity.LineEntity.config();
+        com.monolith.f35b.physics.Hull.load(); com.monolith.f35b.physics.Panes.load(); com.monolith.f35b.entity.Glass.init(); com.monolith.f35b.entity.Wheels.init(); com.monolith.f35b.entity.Tracks.init(); com.monolith.f35b.entity.Burn.init(); com.monolith.f35b.garage.Garage.init(); com.monolith.f35b.garage.Lift.init(); com.monolith.f35b.garage.Keys.init(); com.monolith.f35b.os.Stereo.init(); com.monolith.f35b.os.Bazaar.init(); com.monolith.f35b.entity.Panels.init();
         net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(SOLDIER, SoldierEntity.attributes());
         tab("arsenal", "itemGroup.monolith_f35b.air", () -> JET_ITEMS.get("f22"), () -> {
             var l = new java.util.ArrayList<>(java.util.List.of(F35B_ITEM, SU57_ITEM, SU47_ITEM, A10_ITEM, B2_ITEM));
@@ -484,8 +492,8 @@ public class MonolithF35B implements ModInitializer {
         tab("arsenal_tech", "itemGroup.monolith_f35b.tech", () -> com.monolith.f35b.tech.Tech.item("chip_3"), () -> com.monolith.f35b.tech.Tech.all());
         tab("arsenal_life", "itemGroup.monolith_f35b.life", () -> com.monolith.f35b.life.Med.of("medkit"), () -> { var l = new java.util.ArrayList<>(com.monolith.f35b.life.Med.all()); l.addAll(com.monolith.f35b.life.Fit.all()); l.addAll(com.monolith.f35b.life.Farm.all()); return l; });
         tab("arsenal_support", "itemGroup.monolith_f35b.support", () -> ANGEL_ITEM, () -> {
-            var l = new java.util.ArrayList<>(java.util.List.of(FACTORY_ITEM));
-            l.addAll(PARTS); l.addAll(com.monolith.f35b.oil.Oil.all()); l.addAll(java.util.List.of(ANGEL_ITEM, V9_ITEM, SHAKAL_ITEM, SHERSHEN_ITEM));
+            var l = new java.util.ArrayList<>(java.util.List.of(FACTORY_ITEM, LINE_ITEM));
+            l.addAll(PARTS); l.addAll(com.monolith.f35b.garage.Garage.all()); l.add(com.monolith.f35b.garage.Lift.KIT); l.addAll(com.monolith.f35b.oil.Oil.all()); l.addAll(java.util.List.of(ANGEL_ITEM, V9_ITEM, SHAKAL_ITEM, SHERSHEN_ITEM));
             l.addAll(CONVOY_ITEMS); l.addAll(DRONE_ITEMS.values()); l.addAll(java.util.List.of(MORTAR82_ITEM, MORTAR120_ITEM, TERMINAL_ITEM, GARRISON_ITEM, ROPE_ITEM));
             return l;
         });

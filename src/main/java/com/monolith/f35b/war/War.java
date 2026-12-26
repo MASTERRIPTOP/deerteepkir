@@ -179,6 +179,8 @@ public final class War {
     /** The same question from the machines of the engineers. */
     public static boolean mayPut(ServerPlayer p, ServerLevel l, BlockPos at) { return mayBuild(p, l, at, true); }
     public static void give(ServerPlayer p, long n) { if (server == null) return; man(p).money += n; dirty = true; mine(p); }
+    /** The same for somebody who may be away. */
+    public static void earn(String id, long n) { if (server == null) return; man(id, null).money += n; dirty = true; for (ServerPlayer p : players()) if (p.getStringUUID().equals(id)) mine(p); }
     /** Is there any land at all that is guarded now? Asked first, because a blast has thousands of blocks. */
     public static boolean guards(Level l) { return server != null && Conf.main.enabled && Conf.main.protect_land && !st.regions.isEmpty() && l == server.overworld() && !open(now()); }
     /** Outside the hours of war a country's land cannot be blown to pieces. */
@@ -187,6 +189,7 @@ public final class War {
     // ------------------------------------------------------------------ peace and war
     private static String key(String a, String b) { return a.compareTo(b) < 0 ? a + "|" + b : b + "|" + a; }
     static int relation(String a, String b) { if (a.isEmpty() || b.isEmpty()) return NEUTRAL; if (a.equals(b)) return ALLY; Pact p = st.pacts.get(key(a, b)); return p == null ? NEUTRAL : p.state; }
+    public static boolean foes(ServerPlayer a, ServerPlayer b) { return server != null && fighting(side(a), side(b)); }
     static boolean fighting(String a, String b) { if (a.isEmpty() || b.isEmpty() || a.equals(b)) return false; Pact p = st.pacts.get(key(a, b)); return p != null && p.state == ENEMY && now() >= p.at; }
     private static void talk(ServerPlayer p, String other, String what) {
         Man m = man(p); Nation a = st.nations.get(m.nation), b = st.nations.get(other); if (a == null || b == null || a == b) return; if (m.role != LEADER) { note(p, "Договоры подписывает только лидер", "Only the leader signs treaties"); return; }

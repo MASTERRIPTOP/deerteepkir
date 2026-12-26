@@ -220,7 +220,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
             if (server) { V3 f = st.q.forward(); st.q = Quat.fromYawPitchRoll((float) Math.toDegrees(Math.atan2(-f.x, f.z)), 0, 0); st.omega = V3.ZERO; setPos(getX(), getY() + 0.6, getZ()); st.pos = new V3(getX(), getY(), getZ()); restTicks = 0; }
             return InteractionResult.SUCCESS;
         }
-        if (p.isSecondaryUseActive()) { if (server) openTrunk(p); return InteractionResult.SUCCESS; }
+        if (p.isSecondaryUseActive()) { if (p instanceof net.minecraft.server.level.ServerPlayer sp) { if (com.monolith.f35b.garage.Keys.open(sp, this)) openTrunk(p); else com.monolith.f35b.garage.Keys.refuse(sp, this); } return InteractionResult.SUCCESS; }
         if (getPassengers().size() >= spec.seats.length) return InteractionResult.PASS;
         if (server) p.startRiding(this);
         return InteractionResult.SUCCESS;
@@ -411,7 +411,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     }
 
     public void simulate() {
-        in.cap = Works.cap(this);
+        in.cap = Works.cap(this); in.strength = Burn.strength(vis[DAMAGE]);
         if (solid.lashed()) return;                                       // somebody else's problem, see LashEntity
         st.pos = new V3(getX(), getY(), getZ());
         Arrays.fill(known, false);
@@ -451,6 +451,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     void serve() {
         if (spec.role == 0 || tickCount % 20 != 0 || st.vel.len() > 0.5 || !(level() instanceof ServerLevel sl)) return;
         if (spec.role == Pickup.HEAL) {
+            for (net.minecraft.server.level.ServerPlayer p : sl.getEntitiesOfClass(net.minecraft.server.level.ServerPlayer.class, getBoundingBox().inflate(5), p -> p.getVehicle() != this)) com.monolith.f35b.life.Evac.care(p, this, false);      // whoever sits inside is seen to by Evac, moving or not
             for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(5), e -> e.isAlive() && e.getHealth() < e.getMaxHealth() && (e instanceof Player || e instanceof SoldierEntity || e instanceof net.minecraft.world.entity.animal.Animal))) {
                 e.heal(e.getVehicle() == this ? 3 : 1.5f);
                 sl.sendParticles(Fx.HEART, e.getX(), e.getY() + e.getBbHeight() + 0.2, e.getZ(), 1, 0.2, 0.1, 0.2, 0);
@@ -618,7 +619,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(spec.tail * 0.6, 0, spec.tail * 0.6), e -> e.getVehicle() != this && Matter.struck(this, e))) {
             V3 d = st.q.inv(new V3(e.getX() - getX(), 0, e.getZ() - getZ()));
             if (Math.abs(d.x) > spec.half + 0.7 || d.z < spec.nose - 0.9 || d.z > spec.tail + 0.8 || e.invulnerableTime > 0) continue;
-            if (e.hurtServer(sl, sl.damageSources().explosion(this, driver), (float) ((v - 3) * 1.8))) {
+            if (e.hurtServer(sl, Strikes.wheels(sl, this, driver), (float) ((v - 3) * 1.8))) {
                 e.setDeltaMovement(st.vel.x * 0.055, 0.25 + v * 0.012, st.vel.z * 0.055);
                 e.hurtMarked = true;
                 playSound(MonolithF35B.SND_TANK_HIT, 0.4f, 0.8f);

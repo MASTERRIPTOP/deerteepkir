@@ -62,14 +62,14 @@ public final class Dispatch {
         CALLS.add(c);
         for (ServerPlayer q : server.getPlayerList().getPlayers()) if (q != p && hears(q, c)) {
             int far = q.level() == p.level() ? (int) Math.round(q.distanceTo(p)) : -1;
-            OsServer.note(q, "ВЫЗОВ: " + ru(kind) + ". " + c.name + (far >= 0 ? ", " + far + " м" : ""), "CALL: " + en(kind) + ". " + c.name + (far >= 0 ? ", " + far + " m" : ""));
+            if (byHand) OsServer.note(q, "ВЫЗОВ: " + ru(kind) + ". " + c.name + (far >= 0 ? ", " + far + " м" : ""), "CALL: " + en(kind) + ". " + c.name + (far >= 0 ? ", " + far + " m" : ""));
             show(q);
         }
         show(p);
         return c;
     }
     private static String clean(String s) { s = s == null ? "" : s.replaceAll("[\\p{Cntrl}]", " ").strip(); return s.length() > 80 ? s.substring(0, 80) : s; }
-    /** A man has gone down: his body calls by itself. */
+    /** A man has gone down: his body calls by itself. Those who can come to him get the card of {@link OsServer#wounded}, everybody else finds the call in the list. */
     public static void down(ServerPlayer p) { raise(p, 0, "", false); }
     /** He is on his feet again or gone: nobody need come. */
     public static void up(ServerPlayer p) { for (Call c : CALLS) if (c.state != DONE && c.kind == 0 && c.who.equals(p.getUUID()) && c.text.isEmpty()) close(c); }

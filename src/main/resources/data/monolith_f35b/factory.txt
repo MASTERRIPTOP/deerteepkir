@@ -349,6 +349,14 @@ pahar cars 10 part_steel=4 part_engine=1 part_board=1
 kolos cars 17 part_steel=9 part_engine=2 part_board=2
 btm3 cars 27 part_steel=17 part_engine=2 part_board=1
 mtu72 cars 38 part_steel=25 part_engine=2 part_board=2
+komar cars 6 part_steel=1 part_engine=1 part_board=1
+osa cars 6 part_steel=1 part_engine=1 part_board=1
+yula cars 6 part_steel=1 part_engine=1 part_board=1
+bloha cars 6 part_steel=1 part_engine=1 part_board=1
+kabanchik cars 6 part_steel=1 part_engine=1 part_board=1
+motylek cars 6 part_steel=1 part_engine=1 part_board=1
+sarancha cars 6 part_steel=1 part_engine=1 part_board=1
+sverchok cars 6 part_steel=1 part_engine=1 part_board=1
 mi8 helis 44 part_alloy=22 part_steel=4 part_engine=3 part_board=6 part_gun=1 part_rocket=3
 mi28 helis 48 part_alloy=18 part_steel=6 part_engine=3 part_board=13 part_gun=2 part_rocket=5
 uh60 helis 44 part_alloy=20 part_steel=2 part_engine=3 part_board=10 part_gun=1 part_rocket=3

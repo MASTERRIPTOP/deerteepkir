@@ -24,7 +24,7 @@ import static com.monolith.f35b.client.TankHud.*;
 
 /** Fuel on the display and the console of the refinery. */
 public final class OilClient {
-    private static final int[] COLOUR = {0xFF565A60, 0xFFE08A2A, 0xFF4FAE62, 0xFF4C86D8};
+    private static final int[] COLOUR = {0xFF565A60, 0xFFE08A2A, 0xFF4FAE62, 0xFF4C86D8, 0xFF38D8C8};
 
     public static void init() {
         EntityRendererRegistry.register(Oil.PUMP, PlantRenderer::new);

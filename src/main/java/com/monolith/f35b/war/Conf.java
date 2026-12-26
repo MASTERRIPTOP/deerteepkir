@@ -43,19 +43,31 @@ public final class Conf {
     public static List<Kit> kits = kits();
     public static Donate donate = donate();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-    static final class Goods { List<Good> goods; } static final class Kits { List<Kit> kits; }
+    /** Known: what of the usual list this file has been offered already; what the owner has struck out does not come back, what is new in the mod is added. */
+    static final class Goods { List<Good> goods; List<String> known; } static final class Kits { List<Kit> kits; List<String> known; }
+    private static final List<String> FIRST_KITS = List.of("recruit", "sapper", "driver", "builder", "oilman", "gunner", "tanker", "medic", "lynx", "officer", "gift"), NEW_GOODS = List.of("rubber", "tyre_road", "tyre_army", "repair_kit", "bandage", "splint", "medkit", "saline");
 
     static Path dir() { return Media.root(); }
     /** Reads all four again; the names of those that could not be read. */
     static List<String> load() {
         List<String> bad = new ArrayList<>();
         main = read("server.json", Main.class, Main::new, bad); Goods g = read("market.json", Goods.class, () -> { Goods n = new Goods(); n.goods = goods(); return n; }, bad); goods = g.goods == null ? goods() : g.goods;
-        Kits k = read("kits.json", Kits.class, () -> { Kits n = new Kits(); n.kits = kits(); return n; }, bad); kits = k.kits == null ? kits() : k.kits; donate = read("donate.json", Donate.class, Conf::donate, bad);
+        Kits k = read("kits.json", Kits.class, () -> { Kits n = new Kits(); n.kits = kits(); return n; }, bad); kits = k.kits == null ? kits() : k.kits; grow(g, k, bad); donate = read("donate.json", Donate.class, Conf::donate, bad);
         Main m = main; m.region_size = Math.max(64, m.region_size); m.map_radius = Math.max(m.region_size, m.map_radius); m.claim_minutes = Math.max(1, m.claim_minutes); m.capture_minutes = Math.max(1, m.capture_minutes); m.capture_radius = Math.max(6, Math.min(m.region_size / 2, m.capture_radius)); m.pay_minutes = Math.max(1, m.pay_minutes); if (m.war_days == null) m.war_days = new ArrayList<>(); if (donate.tiers == null) donate.tiers = new ArrayList<>();
         goods.removeIf(x -> x == null || x.item == null || x.price <= 0 || x.stock < 1); kits.removeIf(x -> x == null || x.id == null || x.id.isEmpty() || x.items == null); donate.tiers.removeIf(x -> x == null || x.id == null || x.id.isEmpty()); for (Tier t : donate.tiers) { if (t.perks == null) t.perks = new ArrayList<>(); if (t.camos == null) t.camos = new ArrayList<>(); }
         Media.guide("/data/monolith_f35b/server_help.txt", "НАСТРОЙКА СЕРВЕРА.txt", "SERVER GUIDE.txt");
         return bad;
     }
+    /** Goods and kits that came with a newer version than the files of this server. */
+    private static void grow(Goods g, Kits k, List<String> bad) {
+        List<String> had = g.known != null ? g.known : goods().stream().map(x -> x.item).filter(x -> !NEW_GOODS.contains(x)).toList(), now = goods().stream().map(x -> x.item).toList();
+        for (Good d : goods()) if (!had.contains(d.item) && goods.stream().noneMatch(x -> x != null && d.item.equals(x.item))) goods.add(d);
+        if (!now.equals(g.known) && !bad.contains("market.json")) { g.goods = goods; g.known = now; write("market.json", g); }
+        had = k.known != null ? k.known : FIRST_KITS; now = kits().stream().map(x -> x.id).toList();
+        List<String> all = had; for (Kit d : kits()) if (!all.contains(d.id) && kits.stream().noneMatch(x -> x != null && d.id.equals(x.id))) kits.add(d);
+        if (!now.equals(k.known) && !bad.contains("kits.json")) { k.kits = kits; k.known = now; write("kits.json", k); }
+    }
+    private static void write(String name, Object t) { try { Files.createDirectories(dir()); Files.write(dir().resolve(name), GSON.toJson(t).getBytes(StandardCharsets.UTF_8)); } catch (IOException e) { System.err.println("[monolith_f35b] " + name + ": " + e); } }
     private static <T> T read(String name, Class<T> as, Supplier<T> usual, List<String> bad) {
         Path f = dir().resolve(name);
         try {
@@ -69,17 +81,21 @@ public final class Conf {
         return new ArrayList<>(List.of(new Good("minecraft:iron_ingot", 12, 2000), new Good("minecraft:coal", 4, 3000), new Good("minecraft:copper_ingot", 5, 2000), new Good("minecraft:gold_ingot", 40, 600), new Good("minecraft:redstone", 5, 2000), new Good("minecraft:diamond", 260, 120), new Good("minecraft:gunpowder", 14, 800), new Good("minecraft:bread", 6, 1500),
                 new Good("aluminium_ingot", 22, 1200), new Good("titanium_ingot", 48, 700), new Good("tungsten_ingot", 60, 600), new Good("can_oil", 60, 400), new Good("can_diesel", 110, 400), new Good("can_gasoline", 110, 400), new Good("can_kerosene", 150, 300),
                 new Good("part_steel", 48, 700), new Good("part_alloy", 115, 400), new Good("part_board", 84, 500), new Good("part_engine", 200, 160), new Good("part_gun", 230, 200), new Good("part_rocket", 125, 300),
-                new Good("inj_heal", 90, 200), new Good("inj_adren", 90, 200), new Good("inj_guard", 220, 100), new Good("exo_cell", 95, 200)));
+                new Good("inj_heal", 90, 200), new Good("inj_adren", 90, 200), new Good("inj_guard", 220, 100), new Good("exo_cell", 95, 200),
+                new Good("rubber", 9, 1500), new Good("tyre_road", 42, 400), new Good("tyre_army", 88, 200), new Good("repair_kit", 170, 150),
+                new Good("bandage", 8, 1500), new Good("splint", 14, 600), new Good("medkit", 95, 250), new Good("saline", 40, 300)));
     }
     private static List<Kit> kits() {
         List<Kit> l = new ArrayList<>(List.of(
                 new Kit("recruit", "Новобранец", "Recruit", "pda", 1, 24, "pda 1", "minecraft:bread 16", "minecraft:iron_pickaxe 1", "minecraft:iron_shovel 1", "minecraft:torch 32"),
                 new Kit("sapper", "Сапёр", "Sapper", "sandbags", 2, 24, "sandbags 64", "wire_fence 16", "barbed_coil 16", "duckboard 32", "minecraft:iron_shovel 1"),
                 new Kit("driver", "Водитель", "Driver", "can_diesel", 3, 24, "can_diesel 2", "can_gasoline 2", "part_steel 4"),
+                new Kit("mechanic", "Автомеханик", "Mechanic", "wheel_wrench", 3, 48, "repair_kit 1", "tyre_kit 1", "wheel_wrench 1", "tyre_road 4", "car_glass 4", "extinguisher 1"),
                 new Kit("builder", "Строитель", "Builder", "mil_concrete", 4, 24, "mil_concrete 64", "bunker_door 1", "bunker_lamp 4", "steel_floor 32"),
                 new Kit("oilman", "Нефтяник", "Oilman", "oil_probe", 5, 72, "oil_probe 1", "can_empty 8", "part_steel 8", "part_engine 1"),
                 new Kit("gunner", "Миномётчик", "Gunner", "mortar82", 6, 72, "mortar82 1", "sandbags 32"),
                 new Kit("tanker", "Танкист", "Tanker", "t34", 8, 168, "t34 1", "can_diesel 4"),
+                new Kit("doctor", "Санинструктор", "Field medic", "medkit", 2, 24, "bandage 8", "tourniquet 2", "splint 2", "medkit 1", "syringe_pain 2", "saline 1"),
                 new Kit("medic", "Медик", "Medic", "inj_heal", 4, 48, "inj_heal 4", "inj_cure 2", "inj_guard 2", "mod_auto 1"),
                 new Kit("lynx", "Экзоскелет «Рысь»", "Lynx exoskeleton", "exo_scout", 9, 168, "exo_scout 1", "exo_cell 2", "mod_magnet 1"),
                 new Kit("officer", "Офицер", "Officer", "command_desk", 10, 168, "command_desk 1", "laptop 1", "camera 4", "part_board 16", "part_engine 2")));

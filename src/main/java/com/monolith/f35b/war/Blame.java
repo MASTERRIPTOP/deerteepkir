@@ -39,7 +39,7 @@ public final class Blame {
     static void init() {
         ServerLivingEntityEvents.AFTER_DEATH.register((e, src) -> { if (e instanceof ServerPlayer p) died(p, src.getEntity()); });
     }
-    static void clear() { WAYS.clear(); LAST.clear(); CREWS.clear(); PAIRS.clear(); }
+    static void clear() { WAYS.clear(); LAST.clear(); FELLED.clear(); CREWS.clear(); PAIRS.clear(); }
 
     // ------------------------------------------------------------------ on the way
     /** Every tick of something that flies at somebody. */
@@ -114,9 +114,14 @@ public final class Blame {
         return e instanceof com.monolith.f35b.entity.AircraftEntity || e instanceof com.monolith.f35b.entity.HeliEntity ? "air" : e instanceof com.monolith.f35b.entity.ShipEntity || e instanceof com.monolith.f35b.entity.LunEntity ? "sea" : "ground";
     }
 
+    /** What felled a man who does not die at once but lies wounded: if nobody helps him, that round is to blame, however long it takes. */
+    private static final Map<Entity, Hit> FELLED = new WeakHashMap<>();
+    public static void fell(ServerPlayer p) { Hit h = LAST.get(p); if (h != null && h.level == p.level() && p.level().getGameTime() - h.time <= 100) FELLED.put(p, h); else FELLED.remove(p); }
+    public static void rose(ServerPlayer p) { FELLED.remove(p); }
     private static void died(ServerPlayer p, Entity by) {
-        Hit h = LAST.get(p); long now = p.level().getGameTime();
+        Hit h = LAST.get(p), before = FELLED.remove(p); long now = p.level().getGameTime();
         if (h != null && (h.level != p.level() || now - h.time > 100)) h = null;
+        if (h == null && before != null && before.level == p.level()) h = before;
         if (h == null && by instanceof LivingEntity b && by != p) h = hand(p, b);
         if (h != null) show(p, h);
     }
@@ -128,6 +133,14 @@ public final class Blame {
     static Hit last(Entity e) { Hit h = LAST.get(e); return h == null || e.level().getGameTime() - h.time > 200 ? null : h; }
     /** A man under fire may not slip away. */
     static boolean hot(ServerPlayer p) { Hit h = LAST.get(p); return h != null && h.level == p.level() && p.level().getGameTime() - h.time < 600; }
+
+    /** Somebody leaves the server. His machine goes with him, as the game does it with a boat, but not out of a fight; and what is not his stays where it stands. */
+    public static void leaves(ServerPlayer p) {
+        if (!(p.getRootVehicle() instanceof Heavy h) || Arena.here(p.level())) return;
+        Entity e = h.self(); UUID owner = e.getAttached(com.monolith.f35b.suit.Livery.OWNER);
+        boolean his = e.getControllingPassenger() == p && (owner == null ? OsServer.keeps(p, e) : owner.equals(p.getUUID())), stands = e.getDeltaMovement().lengthSqr() < .02;
+        if (hot(p) || !his && stands) p.stopRiding();
+    }
 
     /** Sends the last seconds of the round to the one it was meant for. Points are sixteenths of a block from where it burst. */
     static void show(ServerPlayer p, Hit h) {

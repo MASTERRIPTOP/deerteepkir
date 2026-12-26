@@ -14,7 +14,7 @@ import net.minecraft.world.level.storage.ValueOutput;
 import net.minecraft.world.phys.Vec3;
 
 /** The tanks of the nations. What makes each of them different stands in {@link Fleet}: gun, loader, armour, missiles, smoke, active protection. */
-public class FleetTank extends DestroyerEntity {
+public class FleetTank extends DestroyerEntity implements Remote {
     /** Data slots, shared with other vehicles' equipment. RAMP opens the stern door of the Merkava. */
     public static final int SMOKES = 34, SALVOS = 36, SHIELD = 38, STOPS = 39;
     /** Order from the seat. */
@@ -106,6 +106,44 @@ public class FleetTank extends DestroyerEntity {
         if (seats().acts(Seats.GUNNER) instanceof net.minecraft.world.entity.player.Player by) shotBy(by);
     }
 
+    // ------------------------------------------------------------------ from a pocket computer
+    private Mission mission; private int left; private double late;
+    @Override public boolean remote() { return kind().arty; }
+    @Override public Mission mission() { return mission; }
+    @Override public void mission(Mission m) { mission = m; left = m == null ? 0 : Math.min(he, m.rounds >= PACK ? kind().burst : m.rounds); }
+    @Override public int remoteMin() { return NEAR; }
+    @Override public int remoteMax() { return FAR; }
+    @Override public int remoteRounds() { return he; }
+    @Override public int remotePack() { return Math.min(he, kind().burst); }
+    @Override public double remoteReload() { return mission == null ? reload : 0; }
+    @Override public float remoteProgress() { return mission == null ? 0 : (float) Math.max(0, Math.min(1, 1 - Math.acos(Math.max(-1, Math.min(1, TankModel.bore(st).dot(aimed(0))))) / 1.6)); }
+    @Override public double remoteFlight(double d) { return flight(d) + late; }
+    /** @param early shells of the burst that are still to come after this one: it flies higher, and all of them land together */
+    private V3 aimed(int early) {
+        double dx = mission.x + 0.5 - getX(), dz = mission.z + 0.5 - getZ(), d = Math.max(1, Math.hypot(dx, dz)), e = lift(d, early);
+        return new V3(dx / d * Math.cos(e), Math.sin(e), dz / d * Math.cos(e));
+    }
+    @Override
+    protected boolean tablet(ServerLevel sl) {
+        if (mission == null) return false;
+        Remote.awake(this); mission.ticks++; in.engineOn = true;
+        if (left <= 0) { if (mission.ticks > 40) mission = null; return true; }
+        if (Jam.on(this)) { com.monolith.f35b.os.Guns.failed(sl, this, mission, "Помехи: установка не слышит планшет", "Jamming: the launcher does not hear the tablet"); mission(null); return false; }
+        if (mission.ticks > 1200) { com.monolith.f35b.os.Guns.failed(sl, this, mission, "Установка не смогла навестись", "The launcher could not take aim"); mission(null); return false; }
+        int early = (left - 1) % Math.max(1, kind().burst);
+        V3 to = aimed(early), a = st.q.inv(to);
+        double off = Math.atan2(-a.x, -a.z), wide = spec().yaw;
+        if (wide < Math.PI && Math.abs(off) > wide * 0.8) { in.brake = false; in.turn = Math.max(-1, Math.min(1, off * 3)); return true; }         // the gun swings only a little: the hull has to come round
+        in.aim = to.mul(500);
+        if (reload > 0 || st.vel.len() > 0.4 || st.omega.len() > 0.05 || TankModel.bore(st).dot(to) < 0.9998) return true;
+        int had = he, wait = (int) Math.ceil(early * spec().reload);
+        mission(mission.x, mission.z, false, wait);
+        if (he >= had) return true;
+        TankModel.fire(st); shots++; left--; mission.ticks = 0;
+        if (!mission.fired) { mission.fired = true; late = Math.min(40, wait); com.monolith.f35b.os.Guns.away(sl, this, mission); late = 0; }
+        return true;
+    }
+
     private void screen() {
         if (smokes <= 0 || smokeCd > 0 || !(level() instanceof ServerLevel sl)) return;
         smokes--; smokeCd = SMOKE_TIME; salvos++;
@@ -150,6 +188,7 @@ public class FleetTank extends DestroyerEntity {
     @Override
     public void tick() {
         if (level() instanceof ServerLevel sl) {
+            if (mission != null && (getControllingPassenger() != null || seats().remote(Seats.GUNNER) != null)) mission(null);        // a man aboard outranks the tablet
             smokeCd = Math.max(0, smokeCd - 0.05);
             if (shield < full()) { if ((shieldT += 0.05) >= (kind().dazzler ? DAZZLE_TIME : SHIELD_TIME)) { shieldT = 0; shield++; } } else shieldT = 0;
             if (full() > 0 && isVehicle() && !Jam.on(this)) protect(sl);

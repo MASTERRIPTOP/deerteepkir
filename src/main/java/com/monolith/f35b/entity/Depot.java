@@ -4,14 +4,17 @@ import net.minecraft.world.entity.Entity;
 
 /** What a workshop does to a machine that stands next to it. */
 public final class Depot {
-    /** Beats out dents worth k; true if there was anything to do. */
-    public static boolean mend(Entity e, float k) {
+    /** Beats out dents worth k and sees to the tyres; true if there was anything to do. */
+    public static boolean mend(Entity e, float k) { return Wheels.mend(e) | Tracks.mend(e) | dents(e, k); }
+    /** The hull alone. */
+    public static boolean dents(Entity e, float k) {
         if (e instanceof PickupEntity p) { if (p.vis[PickupEntity.DAMAGE] <= 0) return false; p.vis[PickupEntity.DAMAGE] = Math.max(0, p.vis[PickupEntity.DAMAGE] - k * 1.5f); }
         else if (e instanceof TankEntity t) { if (t.damage <= 0) return false; t.damage = Math.max(0, t.damage - k); }
         else if (e instanceof TruckEntity t) { if (t.damage <= 0) return false; t.damage = Math.max(0, t.damage - k * 1.5); }
         else if (e instanceof RigEntity t) { if (t.damage <= 0) return false; t.damage = Math.max(0, t.damage - k); }
         else if (e instanceof HeliEntity t) { if (t.damage <= 0 || !t.st.onGround) return false; t.damage = Math.max(0, t.damage - k); }
         else if (e instanceof AircraftEntity t) { if (t.st.damage <= 0 || !t.st.onGround) return false; t.st.damage = Math.max(0, t.st.damage - k); }
+        else if (e instanceof ShipEntity t) { if (t.damage <= 0) return false; t.damage = Math.max(0, t.damage - k * (t.spec().lever ? 0.2 : 0.8)); }
         else if (e instanceof LunEntity t) { if (t.damage <= 0) return false; t.damage = Math.max(0, t.damage - k * 0.4); }
         else return false;
         return true;

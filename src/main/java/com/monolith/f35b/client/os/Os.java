@@ -35,7 +35,7 @@ import java.util.Map;
 public final class Os {
     /** Kept beside the game. */
     public static final class Settings {
-        public int accent = 0; public String wall = "lines", photo = ""; public boolean hudNotes = true, hudRoute = true, sounds = true, hudLand = true, mapLand = true, mic = false, voiceHint = false, micAuto = true, /* the others come out of a loudspeaker and get into the microphone again */ aloud = String.valueOf(System.getProperty("os.version")).startsWith("Android"), vad = true, deaf = false; public String micName = ""; public float micGain = 0.5f, vadAt = 0.3f, voiceVolume = 0.65f; public int voiceTo = 0, voiceLoud = 1; public Map<String, Float> voices = new LinkedHashMap<>(); public transient boolean selfTest; public double freq = 101.7; public float volume = 0.6f; public boolean shuffle;
+        public int accent = 0; public String wall = "lines", photo = "", seen = ""; public boolean hudNotes = true, hudRoute = true, sounds = true, hudLand = true, mapLand = true, mic = false, voiceHint = false, micAuto = true, /* the others come out of a loudspeaker and get into the microphone again */ aloud = String.valueOf(System.getProperty("os.version")).startsWith("Android"), vad = true, deaf = false; public String micName = ""; public float micGain = 0.5f, vadAt = 0.3f, voiceVolume = 0.65f; public int voiceTo = 0, voiceLoud = 1; public Map<String, Float> voices = new LinkedHashMap<>(); public transient boolean selfTest; public double freq = 101.7; public float volume = 0.6f; public boolean shuffle;
         public Map<String, String> notes = new LinkedHashMap<>(); public Map<String, Integer> best = new LinkedHashMap<>();
     }
     public static Settings set = new Settings();
@@ -56,7 +56,9 @@ public final class Os {
     public static boolean own; private static final List<Msg> WAIT = new ArrayList<>();
     public static final Map<String, List<Msg>> CHAT = new LinkedHashMap<>();
     public static final Map<String, Integer> FRESH = new LinkedHashMap<>();
-    public static List<CompoundTag> men = List.of(), marks = List.of(), fleet = List.of(), cams = List.of(), guns = List.of(), doors = List.of(), news = List.of(), ads = List.of();
+    public static List<CompoundTag> men = List.of(), marks = List.of(), fleet = List.of(), cams = List.of(), guns = List.of(), doors = List.of(), news = List.of(), ads = List.of(), sales = List.of();
+    /** When the list of machines for sale last came. */
+    public static long salesAt;
     public static List<Media.Station> stations = List.of();
     public static CompoundTag live = new CompoundTag();
     public static String freq = ""; public static boolean hidden, boss, hello;
@@ -68,6 +70,7 @@ public final class Os {
     public static final List<Shot> SHOTS = new ArrayList<>();
     private record Card(String title, String text, int colour, long till, int ms) { }
     private static final ArrayDeque<Card> CARDS = new ArrayDeque<>();
+    private static long fired; private static int salvo;
     private static int tick;
 
     /** One word in the language of the game. */
@@ -139,9 +142,12 @@ public final class Os {
                 if (!(OsScreen.watching("chat") && AppsNet.Chat.open.equals(m.ch))) { FRESH.merge(m.ch, 1, Integer::sum); if (m.quiet) return; if (m.foreign() && m.tr.isEmpty()) WAIT.add(m); else tell(m); }
             }
             case "tr" -> { List<Msg> l = CHAT.getOrDefault(t.getStringOr("ch", ""), List.of()); for (Msg m : l) if (m.id == t.getLongOr("id", 0)) { m.tr = t.getStringOr("tr", ""); if (WAIT.remove(m)) tell(m); } }
+            case "sales" -> { sales = list(t, "l"); salesAt = System.currentTimeMillis(); }
             case "live" -> { live = t; men = list(t, "men"); marks = list(t, "marks"); fleet = list(t, "fleet"); cams = list(t, "cams"); doors = list(t, "doors"); }
             case "guns" -> guns = list(t, "list");
-            case "shot" -> { Shot s = new Shot(t.getStringOr("type", ""), t.getIntOr("x", 0), t.getIntOr("z", 0), t.getStringOr("d", ""), System.currentTimeMillis() + (long) (t.getFloatOr("s", 5) * 1000)); SHOTS.add(s); card(L("ПУСК", "AWAY"), vehicle(s.type) + " → " + s.x + " / " + s.z, 0xFFE8605A); }
+            case "shot" -> { Shot s = new Shot(t.getStringOr("type", ""), t.getIntOr("x", 0), t.getIntOr("z", 0), t.getStringOr("d", ""), System.currentTimeMillis() + (long) (t.getFloatOr("s", 5) * 1000)); SHOTS.add(s); long now = System.currentTimeMillis(); Card old = CARDS.peekLast(); boolean more = now - fired < 4000 && old != null && old.title.startsWith(L("ПУСК", "AWAY")); salvo = more ? salvo + 1 : 1; fired = now;
+                // a salvo is one card that counts, not twenty of them
+                if (more) { CARDS.pollLast(); CARDS.addLast(new Card(L("ПУСК ×", "AWAY ×") + salvo, L("Залп → ", "Salvo → ") + s.x + " / " + s.z, 0xFFE8605A, now + 6000, 6600)); } else card(L("ПУСК", "AWAY"), vehicle(s.type) + " → " + s.x + " / " + s.z, 0xFFE8605A); }
             case "lost" -> card(L("СВЯЗЬ ПОТЕРЯНА", "LINK LOST"), L("Уничтожено: ", "Destroyed: ") + vehicle(t.getStringOr("name", "")), 0xFFE8605A);
             case "moved" -> card(t.getStringOr("n", ""), L("Движение перед камерой: ", "Somebody in front of the camera: ") + t.getStringOr("by", "?"), 0xFFE8605A);
             case "art" -> Gallery.answer(t);
@@ -157,6 +163,8 @@ public final class Os {
             case "trophy" -> card(L("ТРОФЕЙ: ", "TROPHY: ") + vehicle(t.getStringOr("type", "")), t.getStringOr("how", "").equals("stolen") ? L("Угнан у: ", "Taken from: ") + t.getStringOr("from", "?") : L("Поднят из обломков. Был у: ", "Raised from a wreck. Belonged to: ") + t.getStringOr("from", "?"), 0xFFF0B04A);
             case "trophies" -> AppsDuel.Hangar.data = t; case "arena" -> AppsDuel.Arena.data = t;
             case "note" -> note(L(t.getStringOr("ru", ""), t.getStringOr("en", "")));
+            case "wounded" -> wounded(t);
+            case "burglar" -> card(L("СИГНАЛИЗАЦИЯ!", "CAR ALARM!"), vehicle(t.getStringOr("name", "")) + ", " + t.getStringOr("at", "") + (t.getStringOr("by", "").isEmpty() ? "" : ": " + t.getStringOr("by", "")), 0xFFE8605A);
             case "theft" -> card(L("УГОН!", "STOLEN!"), t.getStringOr("by", "?") + L(" уезжает на: ", " drives off in: ") + vehicle(t.getStringOr("name", "")), 0xFFE8605A);
             case "up" -> AppsMedia.uploadNext(t);
             default -> Lands.hear(op, t);
@@ -190,6 +198,7 @@ public final class Os {
     public static void sound(SoundEvent e, float v) { if (set.sounds) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(e, 1f, v)); }
     private static Object level;
     private static void tick(Minecraft mc) {
+        SHOTS.removeIf(s -> System.currentTimeMillis() - s.at > 2500);
         if (mc.level == null || mc.player == null) { if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); CHAT.clear(); FRESH.clear(); SHOTS.clear(); WAIT.clear(); Lands.leave(); AppLink.leave(); com.monolith.f35b.client.voice.Talker.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
         tick++;
         Atlas.tick(tick);
@@ -201,7 +210,15 @@ public final class Os {
         if (route != null && Math.hypot(route[0] + 0.5 - mc.player.getX(), route[2] + 0.5 - mc.player.getZ()) < 4) { note(L("Вы на месте: ", "You have arrived: ") + routeName); route = null; }
         if (!WAIT.isEmpty() && tick % 10 == 0) for (Msg m : List.copyOf(WAIT)) if (System.currentTimeMillis() - m.came > 3500) { WAIT.remove(m); tell(m); }
         if (tick % 200 == 0) save();
+        Updates.tick(tick);
         Store.tick(); Pics.tick(); Reel.tick(); Cast.tick(mc); AppsMedia.tick(); Gallery.beat();
+    }
+    private static final String[] WINDS_RU = {"к северу", "к северо-востоку", "к востоку", "к юго-востоку", "к югу", "к юго-западу", "к западу", "к северо-западу"}, WINDS_EN = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
+    /** Somebody of ours is down: how far and which way. In an ambulance it is a call, and the way there is laid out at once. */
+    private static void wounded(CompoundTag t) {
+        var p = Minecraft.getInstance().player; if (p == null) return; int x = t.getIntOr("x", 0), y = t.getIntOr("y", 0), z = t.getIntOr("z", 0); double dx = x + .5 - p.getX(), dz = z + .5 - p.getZ(); int far = (int) Math.hypot(dx, dz), k = Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(dx, -dz)) / 45), 8); String n = t.getStringOr("n", "?");
+        card(L("РАНЕН: ", "WOUNDED: ") + n, far + L(" м ", " m ") + L(WINDS_RU[k], WINDS_EN[k]) + ", " + x + " / " + z, 0xFFE8605A, 7000);
+        if (t.getBooleanOr("doc", false) && route == null) lead(x, y, z, L("Раненый ", "Wounded ") + n);
     }
     public static void lead(int x, int y, int z, String name) { route = new int[]{x, y, z}; routeName = name; note(L("Маршрут: ", "Route: ") + name); }
 
@@ -224,6 +241,10 @@ public final class Os {
     /** Seconds until it comes down, for whoever has fired. */
     private static void shots(GuiGraphics g, net.minecraft.client.gui.Font f) {
         long now = System.currentTimeMillis(); SHOTS.removeIf(s -> now - s.at > 2500); int y = 52;
+        if (SHOTS.size() > 3) {                                               // many at once: one line for all of them
+            long next = Long.MAX_VALUE; int fly = 0; boolean hit = false; for (Shot s : SHOTS) if (s.at > now) { fly++; next = Math.min(next, s.at - now); } else hit = true;
+            String a = L("Залп: ", "Salvo: ") + (fly > 0 ? L("летит ", "flying ") + fly + "  " + String.format("%.1f", next / 1000.0) : L("УДАР", "IMPACT")); int w = f.width(a) + 14, x = g.guiWidth() / 2 - w / 2; g.fill(x, y, x + w, y + 13, hit ? 0xD0A82A1E : 0xB0241414); g.fill(x, y, x + 2, y + 13, 0xFFE8605A); g.drawString(f, a, x + 8, y + 3, 0xFFFFE0D8); return;
+        }
         for (Shot s : SHOTS) { long left = s.at - now; String a = left > 0 ? vehicle(s.type) + "  " + String.format("%.1f", left / 1000.0) : vehicle(s.type) + L("  УДАР", "  IMPACT"); int w = f.width(a) + 14, x = g.guiWidth() / 2 - w / 2; g.fill(x, y, x + w, y + 13, left > 0 ? 0xB0241414 : 0xD0A82A1E); g.fill(x, y, x + 2, y + 13, 0xFFE8605A); g.drawString(f, a, x + 8, y + 3, 0xFFFFE0D8); y += 15; if (y > 100) break; }
     }
     static void cards(GuiGraphics g, int right, int y) {

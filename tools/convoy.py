@@ -268,7 +268,7 @@ def kuznets(s):
     c=(-.62,z0+.34); lathe("body",[(2.82,.20),(2.98,.20),(3.0,.13),(3.18,.13),(3.18,.002)],"yellow",18,"y",(c[0],0,c[1])); box("body",(c[0],3.14,1.10),(.075,.085,1.90),"yellow",bev=.015); box("body",(c[0],3.10,3.10),(.05,.06,.42),"steel"); cyl("body",(c[0],3.04,3.45),(c[0],2.90,3.45),.012,"dark",5); box("body",(c[0],2.88,3.45),(.05,.05,.03),"red",bev=.015); cyl("body",(c[0]+.12,3.02,z0+.45),(c[0]+.10,3.12,1.0),.035,"steel",10)
     box("body",(.52,2.94,.35),(.42,.11,.55),"crate",bev=.03); s.tyre5((.55,2.98,2.40),"y"); [box("body",(sg*1.02,1.02,-.55),(.16,.22,.42),"crate" if sg<0 else "dark",bev=.03) for sg in(-1,1)]; s.rears(1.0,1.18,z1+.03); s.hooks(.5,1.0,z1,1)
     [box("body",(0,y,z1+.12+i*.10),(.46,.014,.09),"dark") for i,y in enumerate((1.12,.78))]; [box("headlight",(sg*.70,2.86,-2.9),(.09,.06,.09),"amberlamp",bev=.03) for sg in(-1,1)]; cyl("body",(1.02,1.5,-1.30),(1.02,3.10,-1.30),.06,"dark",10); s.whip(-1.0,2.78,-1.5,1.8); s.gear(-3.8,3.6,1.02,.42); s.tyres(.55,10)
-for _q in("h_cars.py","h_work.py"):
+for _q in("h_cars.py","h_work.py","h_pit.py"):
     if os.path.exists(os.path.join(H,_q)): exec(compile(open(os.path.join(H,_q),encoding="utf-8").read(),_q,"exec"))
 FLAT.update(can=(74,82,54),brass=(176,138,62),green=(30,112,66),blue=(48,96,190))
 # ==================================================================== output
@@ -280,7 +280,7 @@ def java():
     o=["package com.monolith.f35b.physics;\n","import static com.monolith.f35b.physics.Pickup.*;\n","/** Army transport. Written by tools/convoy.py together with the meshes, so that wheels, seats and guns are where they are drawn. Do not edit. */","public final class Convoy {"]
     import re
     for k,(s,f) in F.items():
-        a=", ".join("%.3f"%(z-np.mean(s.axles)) for z in s.axles); assert abs(np.mean(s.axles))<.02,(k,np.mean(s.axles))
+        m0=np.mean(s.axles); m0=m0 if abs(m0)<.02 else 0; a=", ".join("%.3f"%(z-m0) for z in s.axles)                    # a road train has its middle elsewhere
         l="    public static final Spec %s = new Spec(\"%s\").body(%d, %g, %g, %g).wheels(%d, %g, %g, %s).size(%g, %g, %g, %g, %s).cargo(%d, %g)"%(k.upper(),k,s.mass,s.kw,s.kmh,s.cg,s.steer,s.tx,s.R,a,s.nose,s.tail,s.half,s.roof,"true" if s.box else "false",s.trunk,s.soft)
         if hasattr(s,"weapon"):
             json_=json.load(open(os.path.join(H,"convoy_guns.json")))[k]; l+=".gun(%d, %d, 4.5, %g, %.3f, %.3f, %.3f, %.3f, %g)"%(s.belt,s.spare,s.pivot,*json_,s.low)

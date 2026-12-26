@@ -42,7 +42,7 @@ public final class HomeScreen extends TitleScreen {
     private int focus = -1, over = -1;
     private float shown, came, yaw = 0.62f, turn, heroAt = -1;
     private boolean grab; private long idle; private int hero, slow;
-    private static final String[] STARS = {"f35b", "t90m", "ka52", "su57", "himars", "kf51", "b2", "bradley", "a10", "mi24", "abrams", "leopard2a7"};
+    private static final String[] STARS = {"f35b", "t90m", "ka52", "su57", "himars", "kf51", "b2", "m2a3", "taiga", "mi28", "m1a2", "su35", "btr82", "patrol"};
     private static List<Catalog.Entry> heroes;
     private static int firstHero = -1;
     // the server behind the large button and the world that was played last
@@ -60,6 +60,7 @@ public final class HomeScreen extends TitleScreen {
 
     @Override
     protected void init() {
+        Menu.listed();
         if (heroes == null) { heroes = new ArrayList<>(); try { for (String id : STARS) for (Catalog.Entry e : Catalog.all()) if (e.id.equals(id)) heroes.add(e); } catch (RuntimeException e) { System.err.println("[monolith_f35b] menu: " + e); } }
         if (firstHero < 0) firstHero = heroes.isEmpty() ? 0 : (int) (System.currentTimeMillis() / 1000 % heroes.size());
         if (heroAt < 0) { hero = firstHero; heroAt = Menu.time(); }

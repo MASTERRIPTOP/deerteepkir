@@ -591,13 +591,18 @@ public class ShellEntity extends Entity {
         double len = from.distanceTo(to), best = b.getType() == HitResult.Type.MISS ? 2 : b.getLocation().distanceTo(from) / Math.max(len, 1e-6);
         Hit hit = best > 1 ? null : new Hit(b.getLocation(), null, 0);
         for (Entity e : level.getEntities(self, new AABB(from, to).inflate(8))) {
-            if (e == ignore || e instanceof LunEntity || e instanceof ChargeEntity || !e.isAlive() || !e.isPickable() || e.getVehicle() instanceof MonolithVehicle || friendly(ignore, e) || skinned(e)) continue;
+            if (e == ignore || e instanceof LunEntity || e instanceof ChargeEntity || !e.isAlive() || !e.isPickable() || e.getVehicle() instanceof MonolithVehicle && !Glass.open(e) || friendly(ignore, e) || skinned(e)) continue;
             int[] face = {0};
             double t = meet(e, from, to, face);
             if (t >= 0 && t < best) { best = t; hit = new Hit(from.lerp(to, t), e, face[0]); }
         }
         Matter.Hit m = Matter.ray(level, from, to, self, ignore, best);
         if (m != null) hit = new Hit(m.where(), m.h().self(), 0);
+        double far = hit == null ? 1 : hit.at.distanceTo(from) / Math.max(len, 1e-6);
+        Glass.Way w = Glass.first(level, from, to, e -> e != self && e != ignore && skinned(e) && e.isAlive() && !friendly(ignore, e), far, hit == null ? null : hit.entity);
+        if (w != null && w.g().t() < far) { far = w.g().t(); hit = new Hit(from.lerp(to, far), w.f().h.self(), 0); }
+        Wheels.Strike t = Wheels.first(level, from, to, e -> e != self && e != ignore && e.isAlive() && !friendly(ignore, e), far, null);
+        if (t != null && t.t() < far) hit = new Hit(from.lerp(to, t.t()), t.f().h.self(), 1);
         return ShipEntity.trace(level, from, to, ignore, LunEntity.trace(level, from, to, ignore, hit));
     }
 
@@ -607,7 +612,7 @@ public class ShellEntity extends Entity {
     /** Where a segment meets an entity: fraction along it, or -1. The face matters for tanks only. */
     static double meet(Entity e, Vec3 from, Vec3 to, int[] face) {
         double t, len = from.distanceTo(to);
-            if (e instanceof TankEntity k) t = k.traceArmour(from, to, face);
+            if (e instanceof TankEntity k) { t = k.traceArmour(from, to, face); double u = Tracks.meet(k, from, to); if (u >= 0 && (t < 0 || u < t)) { t = u; face[0] = 1; } }
             else if (e instanceof HeliEntity k) t = k.traceHull(from, to);
             else if (e instanceof TruckEntity k) t = k.traceHull(from, to);
             else if (e instanceof RigEntity k) t = k.traceHull(from, to);
@@ -657,6 +662,7 @@ public class ShellEntity extends Entity {
             boolean window = Glass.round(sl, v, this, gunner, h.at, flight(), src, k == MG ? 8 : k == HMG ? 42 : 300, k == MG ? 7 : k == HMG ? 15 : 28);
             if (window && (k == MG || k == HMG)) return;
         }
+        if (h.entity instanceof TankEntity t) Tracks.round(sl, t, h.at, kind() == SLUG ? AP : gau ? GAU : k);
         if (kind() == SLUG) {                                 // 57 millimetres at Mach eight: goes through, the hole glows
             if (h.entity instanceof MonolithVehicle && !(h.entity instanceof AircraftEntity)) for (int i = 0; i < 4; i++) hull(h, DART);
             else if (h.entity != null) { h.entity.invulnerableTime = 0; h.entity.hurtServer(sl, src, 90); }

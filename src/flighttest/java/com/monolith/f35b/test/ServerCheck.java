@@ -71,7 +71,7 @@ public class ServerCheck implements ModInitializer {
         var dir = FabricLoader.getInstance().getGameDir().resolve("monolith");
         check(Files.isRegularFile(dir.resolve("life.json")) && Files.readString(dir.resolve("life.json")).contains("season_days"), "the rules of the body and the year are written for the owner: monolith/life.json");
         var anna = Mate.join(l, "Anna", 0.5, y, 0.5, 0); var boris = Mate.join(l, "Boris", 1.8, y, 0.5, 0); anna.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); boris.setGameMode(net.minecraft.world.level.GameType.SURVIVAL);
-        for (int i = 0; i < 65; i++) { anna.doTick(); boris.doTick(); }                                         // newcomers cannot be hurt for three seconds
+        for (int i = 0; i < 65; i++) { anna.doTick(); boris.doTick(); anna.connection.tickClientLoadTimeout(); boris.connection.tickClientLoadTimeout(); }                                         // newcomers cannot be hurt for three seconds
         com.monolith.f35b.life.Life.testTick(25);
         anna.setHealth(4); anna.hurtServer(l, l.damageSources().playerAttack(boris), 7);
         check(com.monolith.f35b.life.Life.down(anna) && anna.isAlive() && com.monolith.f35b.life.Life.lying().contains(anna.getId()), "a blow that would kill fells her: health " + anna.getHealth());

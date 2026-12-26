@@ -47,6 +47,10 @@ public class ObjMesh {
         float shade(int quad) { if (built()) return 1; int h = quad / 3 * 0x9E3779B1; h ^= h >>> 15; return tint * (0.72f + 0.56f * ((h & 0xFF) / 255f)); }
     }
     static Look look;
+    /** More than nothing: only what is not built yet is drawn, as a picture made of light, this strong. The assembly line draws everything twice. */
+    static float ghost;
+    /** True while a mesh itself draws into the picture of light; whatever else a renderer adds is kept out of it. */
+    static boolean lit;
     /** Set while something is drawn that does not stand in the world. */
     public static boolean bothSides;
     /** Everything in full however far away it is; for comparison only. */
@@ -93,6 +97,22 @@ public class ObjMesh {
             if (m.m00() * m.m00() + m.m01() * m.m01() + m.m02() * m.m02() > 64) return this;
             float far = (float) Math.sqrt(m.m30() * m.m30() + m.m31() * m.m31() + m.m32() * m.m32()) - Math.min(reach, 40);
             return far * Math.min(1, com.monolith.f35b.client.Sight.fov) > limit * stretch ? afar : this;
+        }
+        private Part[] halves;
+        /** The faces to the left of the middle, or those to the right of it; null: none. */
+        public Part half(int side) {
+            if (halves == null) {
+                halves = new Part[2];
+                for (int h = 0; h < 2; h++) {
+                    int n = 0; int[] of = new int[quads];
+                    for (int q = 0; q < quads; q++) if (pos[q * 12] + pos[q * 12 + 3] + pos[q * 12 + 6] + pos[q * 12 + 9] >= 0 == (h == 1)) of[n++] = q;
+                    if (n == 0) continue;
+                    float[] p = new float[n * 12], u = new float[n * 8], m = new float[n * 12], s = new float[n];
+                    for (int i = 0; i < n; i++) { System.arraycopy(pos, of[i] * 12, p, i * 12, 12); System.arraycopy(uv, of[i] * 8, u, i * 8, 8); System.arraycopy(nrm, of[i] * 12, m, i * 12, 12); s[i] = piece[of[i]]; }
+                    halves[h] = new Part(name, p, u, m, s);
+                }
+            }
+            return halves[side];
         }
         /** The box round this part: whoever stands in it may see anything from behind. */
         private float x0, y0, z0, x1, y1, z1;
@@ -197,6 +217,7 @@ public class ObjMesh {
             if (afar != null && (look == null || !look.built())) { Part q = from(pose); if (q != this) { if (look == null || !look.hides(name)) q.emitAt(pose, buf, light, flip, c, s, tx, ty, tz); return; } }
             float k = flip ? -1f : 1f;
             if (look != null) { if (!look.hides(name)) slowAt(pose, buf, light, k, c, s, tx, ty, tz); return; }
+            if (ghost > 0) return;
             var m = pose.pose(); var q = pose.normal();
             float a00 = m.m00(), a01 = m.m01(), a02 = m.m02(), a10 = m.m10(), a11 = m.m11(), a12 = m.m12(), a20 = m.m20(), a21 = m.m21(), a22 = m.m22(), scale = a00 * a00 + a01 * a01 + a02 * a02;
             // the copy's own matrix: first the turn, then where the machine stands
@@ -210,6 +231,7 @@ public class ObjMesh {
         public void emit(PoseStack.Pose pose, VertexConsumer buf, int light, float r, float g, float b, float a) {
             if (afar != null && (look == null || !look.built())) { Part q = from(pose); if (q != this) { if (look == null || !look.hides(name)) q.emit(pose, buf, light, r, g, b, a); return; } }
             if (look != null) { if (!look.hides(name)) slow(pose, buf, light, r, g, b, a); return; }
+            if (ghost > 0) return;
             if (com.monolith.f35b.client.Optics.heat() && a > 0.9f) { g = 0; r = Math.max(r, 0.9f); b = hot ? r : r * 0.62f; }      // engines, barrels and tracks shine, armour glows
             var m = pose.pose(); var q = pose.normal(); float m00 = m.m00(), m01 = m.m01(), m02 = m.m02();
             fill(buf, worth(pose, 0.0036f), light, argb(r, g, b, a), m00 * m00 + m01 * m01 + m02 * m02, m00, m01, m02, m.m10(), m.m11(), m.m12(), m.m20(), m.m21(), m.m22(), m.m30(), m.m31(), m.m32(),
@@ -237,18 +259,21 @@ public class ObjMesh {
 
         /** Burnt or half built, see {@link Look}. */
         private void slowAt(PoseStack.Pose pose, VertexConsumer buf, int light, float k, float c, float s, float tx, float ty, float tz) {
-            boolean warm = com.monolith.f35b.client.Optics.heat();
+            if (ghost > 0 && !(look.built() && look.edge < 1e6f)) return;
+            boolean warm = com.monolith.f35b.client.Optics.heat(), light1 = ghost > 0;
+            lit = light1;
             for (int i = 0, n = worth(pose, 0.0016f); i < n; i++) {
                 float x = pos[i * 3] * k, y = pos[i * 3 + 1], z = pos[i * 3 + 2] * k;
-                if (i % 4 == 0 && look.built() && look.edge < 1e6f) { var m = pose.pose(); if (m.m01() * (x + tx) + m.m11() * (y * c - z * s + ty) + m.m21() * (y * s + z * c + tz) + m.m31() > look.edge) { i += 3; continue; } }
+                if (i % 4 == 0 && look.built() && look.edge < 1e6f) { var m = pose.pose(); if (m.m01() * (x + tx) + m.m11() * (y * c - z * s + ty) + m.m21() * (y * s + z * c + tz) + m.m31() > look.edge != light1) { i += 3; continue; } }
                 float a = nrm[i * 3] * k, b = nrm[i * 3 + 1], d = nrm[i * 3 + 2] * k, w = look.shade(i / 4);
                 buf.addVertex(pose, x + tx, y * c - z * s + ty, y * s + z * c + tz)
-                   .setColor(w, warm ? 0 : w, w, 1f)
+                   .setColor(light1 ? 0.30f : w, light1 ? 0.86f : warm ? 0 : w, light1 ? 1f : w, light1 ? ghost : 1f)
                    .setUv(uv[i * 2], uv[i * 2 + 1])
                    .setOverlay(OverlayTexture.NO_OVERLAY)
-                   .setLight(light)
+                   .setLight(light1 ? 0xF000F0 : light)
                    .setNormal(pose, a, b * c - d * s, b * s + d * c);
             }
+            lit = false;
         }
         /**
          * The same piece folded at a joint: what lies below the height {@code y} turns about the X axis through it by {@code turn}, a finger's width
@@ -267,15 +292,17 @@ public class ObjMesh {
         }
         private void slow(PoseStack.Pose pose, VertexConsumer buf, int light, float r, float g, float b, float a) {
             int n = worth(pose, 0.0036f);
-            boolean building = look.built() && look.edge < 1e6f;
+            boolean building = look.built() && look.edge < 1e6f, light1 = ghost > 0;
+            if (light1) { if (!building) return; r = 0.30f; g = 0.86f; b = 1f; a = ghost; light = 0xF000F0; }
             if (com.monolith.f35b.client.Optics.heat() && a > 0.9f) { g = 0; r = Math.max(r, 0.9f); b = hot ? r : r * 0.62f; }
             float r0 = r, g0 = g, b0 = b, w = 1f;
             int light0 = light;
+            lit = light1;
             for (int i = 0; i < n; i++) {
                 if (building && i % 4 == 0) {
                     float d = look.below(pose, pos, i / 4);
-                    if (d < 0) { i += 3; continue; }
-                    boolean seam = d < 0.035f;                                            // the seam that was welded a moment ago
+                    if (light1 ? d >= 0 : d < 0) { i += 3; continue; }
+                    boolean seam = !light1 && d < 0.035f;                                            // the seam that was welded a moment ago
                     light = seam ? 0xF000F0 : light0; r = seam ? 1 : r0; g = seam ? 0.62f : g0; b = seam ? 0.22f : b0;
                 }
                 if (i % 4 == 0) w = look.shade(i / 4);
@@ -286,6 +313,7 @@ public class ObjMesh {
                    .setLight(light)
                    .setNormal(pose, nrm[i * 3], nrm[i * 3 + 1], nrm[i * 3 + 2]);
             }
+            lit = false;
         }
     }
 

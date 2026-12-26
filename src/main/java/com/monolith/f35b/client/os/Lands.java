@@ -69,7 +69,7 @@ public final class Lands {
         }
         return true;
     }
-    static String num(long v) { return String.format(java.util.Locale.ROOT, "%,d", v).replace(',', ' '); }
+    public static String num(long v) { return String.format(java.util.Locale.ROOT, "%,d", v).replace(',', ' '); }
     private static final Map<String, ItemStack> STACKS = new HashMap<>();
     static ItemStack stack(String id) { return STACKS.computeIfAbsent(id, k -> { Identifier i = k.indexOf(':') < 0 ? MonolithF35B.id(k) : Identifier.tryParse(k); return i == null ? ItemStack.EMPTY : BuiltInRegistries.ITEM.getOptional(i).map(ItemStack::new).orElse(ItemStack.EMPTY); }); }
     static String name(String id) { ItemStack s = stack(id); return s.isEmpty() ? id : s.getHoverName().getString(); }

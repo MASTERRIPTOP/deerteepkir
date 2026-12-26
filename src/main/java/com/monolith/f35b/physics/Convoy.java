@@ -98,6 +98,22 @@ public final class Convoy {
             .seats(new Seat(DRIVER, -0.55, 1.92, -2.30, 0, 0), new Seat(CAB, 0.55, 1.92, -2.30, 0, 1));
     public static final Spec MTU72 = new Spec("mtu72").body(40000, 618, 58, 1.35).wheels(0, 1.395, 0.375, -2.400, -0.800, 0.800, 2.400).size(-3.45, 3.5, 1.8, 2.75, true).cargo(27, 0.06).role(Pickup.BRIDGE).tool(-3.55, 1.8, 0, 5).tracks(103, 0.885, new double[]{2.98, 0.72, 0.295}, new double[]{-3, 0.73, 0.29}, new double[]{-2.17, -1.315, -0.46, 0.395, 1.25, 2.105}, -1.72, 0, 1.72)
             .seats(new Seat(DRIVER, 0.00, 0.66, -2.05, 0, -2), new Seat(CAB, 0.00, 0.70, -0.55, 0, -2));
-    public static final Spec[] ALL = {RYS, BARS, KABAN, MAMONT, UTES, VOL, TUR, TITAN, BOBR, STRAZH, SHCHUKA, SKORPION, MUHA, SANITAR, KUZNETS, BRDM2, TIGR, HUMVEE, TAYFUN, MAXXPRO, M72, VEGA, TAXI, PATROL, VIHR, BIZON, TAIGA, BATON, MARSHRUT, POZHARKA, KAPLYA, GRANIT, DALNY, ULITKA, KOMETA, ENDURO, PURGA, SHMEL, LYAGUSHKA, KROT, TARAN, KOVSH, ZHURAVL, PAHAR, KOLOS, BTM3, MTU72};
+    public static final Spec KOMAR = new Spec("komar").body(78, 9, 95, 0.5).wheels(1, 0.36, 0.29, -0.600, 0.600).size(-0.94, 0.9, 0.36, 1.12, false).cargo(27, 2.6).hubs(true, new double[]{0, -0.6, 0}, new double[]{0, 0.6, 1, 0.88})
+            .seats(new Seat(DRIVER, 0.00, 0.76, 0.14, 0, -2), new Seat(CAB, 0.00, 0.80, 0.46, 0, -2));
+    public static final Spec OSA = new Spec("osa").body(74, 14, 112, 0.53).wheels(1, 0.36, 0.3, -0.620, 0.620).size(-0.97, 0.9, 0.36, 1.18, false).cargo(27, 2.8).hubs(true, new double[]{0, -0.62, 0}, new double[]{0, 0.62, 1, 0.88})
+            .seats(new Seat(DRIVER, 0.00, 0.80, 0.14, 0, -2));
+    public static final Spec YULA = new Spec("yula").body(92, 19, 138, 0.47).wheels(1, 0.36, 0.27, -0.600, 0.600).size(-0.92, 0.9, 0.36, 1.08, false).cargo(27, 2.2).hubs(true, new double[]{0, -0.6, 0}, new double[]{0, 0.6, 1, 1})
+            .seats(new Seat(DRIVER, 0.00, 0.74, 0.12, 0, -2), new Seat(CAB, 0.00, 0.80, 0.42, 0, -2));
+    public static final Spec BLOHA = new Spec("bloha").body(30, 3, 45, 0.33).wheels(1, 0.28, 0.17, -0.400, 0.400).size(-0.62, 0.6, 0.3, 0.74, false).cargo(27, 2.4).hubs(true, new double[]{0, -0.4, 0}, new double[]{0, 0.4, 1, 1})
+            .seats(new Seat(DRIVER, 0.00, 0.51, 0.09, 0, -2));
+    public static final Spec KABANCHIK = new Spec("kabanchik").body(108, 11, 78, 0.48).wheels(1, 0.4, 0.27, -0.600, 0.600).size(-0.92, 0.95, 0.4, 1.18, false).cargo(27, 1.8).hubs(true, new double[]{0, -0.6, 0}, new double[]{0, 0.6, 1, 1})
+            .seats(new Seat(DRIVER, 0.00, 0.73, 0.20, 0, -2), new Seat(CAB, 0.00, 0.74, 0.52, 0, -2));
+    public static final Spec MOTYLEK = new Spec("motylek").body(68, 17, 108, 0.52).wheels(1, 0.36, 0.3, -0.620, 0.620).size(-0.97, 0.9, 0.36, 1.12, false).cargo(27, 2.8).hubs(true, new double[]{0, -0.62, 0}, new double[]{0, 0.62, 1, 0.88})
+            .seats(new Seat(DRIVER, 0.00, 0.79, 0.14, 0, -2));
+    public static final Spec SARANCHA = new Spec("sarancha").body(96, 21, 122, 0.47).wheels(1, 0.36, 0.27, -0.580, 0.580).size(-0.9, 0.95, 0.36, 1.1, false).cargo(27, 2.2).hubs(true, new double[]{0, -0.58, 0}, new double[]{0, 0.58, 1, 1})
+            .seats(new Seat(DRIVER, 0.00, 0.76, 0.12, 0, -2));
+    public static final Spec SVERCHOK = new Spec("sverchok").body(98, 12, 92, 0.52).wheels(1, 0.36, 0.3, -0.620, 0.620).size(-0.97, 0.9, 0.36, 1.12, false).cargo(27, 2.4).hubs(true, new double[]{0, -0.62, 0}, new double[]{0, 0.62, 1, 0.95})
+            .seats(new Seat(DRIVER, 0.00, 0.78, 0.12, 0, -2), new Seat(CAB, 0.00, 0.80, 0.42, 0, -2));
+    public static final Spec[] ALL = {RYS, BARS, KABAN, MAMONT, UTES, VOL, TUR, TITAN, BOBR, STRAZH, SHCHUKA, SKORPION, MUHA, SANITAR, KUZNETS, BRDM2, TIGR, HUMVEE, TAYFUN, MAXXPRO, M72, VEGA, TAXI, PATROL, VIHR, BIZON, TAIGA, BATON, MARSHRUT, POZHARKA, KAPLYA, GRANIT, DALNY, ULITKA, KOMETA, ENDURO, PURGA, SHMEL, LYAGUSHKA, KROT, TARAN, KOVSH, ZHURAVL, PAHAR, KOLOS, BTM3, MTU72, KOMAR, OSA, YULA, BLOHA, KABANCHIK, MOTYLEK, SARANCHA, SVERCHOK};
     private Convoy() { }
 }

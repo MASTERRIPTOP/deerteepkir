@@ -1,0 +1,1 @@
+{"type":"minecraft:crafting_shaped","category":"misc","pattern":["IGI","RBR","IAI"],"key":{"I":"minecraft:iron_block","G":"minecraft:glass_pane","R":"minecraft:redstone","B":"monolith_f35b:part_board","A":"minecraft:anvil"},"result":{"id":"monolith_f35b:line","count":1}}

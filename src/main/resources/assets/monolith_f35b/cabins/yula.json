@@ -1,0 +1,1 @@
+{"parts":{"swheel":{"pivot":[0.0,0.8,-0.39],"axis":[0.0,0.9297,0.3684]}},"crew":[{"eye":[0.0,1.385,0.14],"yaw":0.0,"scale":0.8,"helmet":"truck","r":{"part":"swheel","at":[0.2775,0.94,-0.3267]},"l":{"part":"swheel","at":[-0.2775,0.94,-0.3267]}}],"screens":[],"gauges":[],"lamps":[]}

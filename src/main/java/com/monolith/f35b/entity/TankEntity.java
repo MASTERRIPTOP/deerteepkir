@@ -365,7 +365,8 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
             if (getControllingPassenger() == null) {
                 boarding();
                 in.drive = in.turn = 0; in.brake = true; in.aim = null;
-                if (gunner == null) { in.engineOn = false; vis[MG] = 0; }
+                boolean tablet = gunner == null && tablet((ServerLevel) level());
+                if (gunner == null) { if (!tablet) in.engineOn = false; vis[MG] = 0; }
                 else {                                                                    // somebody sits at the gun and nobody drives: the turret is his, the hull stands
                     in.engineOn = st.engine > 0.5 || in.engineOn;
                     shell = seats.chosen(Seats.GUN);
@@ -375,7 +376,7 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
                     if (vis[MG] > 0.5f && tickCount % 2 == 0) ShellEntity.fire(this, mgKind());
                 }
                 // a parked tank on solid ground costs nothing
-                restTicks = gunner == null && st.vel.len() < 0.02 && st.omega.len() < 0.01 && st.recoil == 0 ? restTicks + 1 : 0;
+                restTicks = gunner == null && !tablet && st.vel.len() < 0.02 && st.omega.len() < 0.01 && st.recoil == 0 ? restTicks + 1 : 0;
                 if (solid().adrift()) { st.vel = V3.ZERO; st.omega = V3.ZERO; } else if (restTicks < 30 || solid().riding() || tickCount % 20 == 0) simulate();
             } else if (getControllingPassenger() instanceof SoldierEntity s) {
                 serve((ServerLevel) level(), s);
@@ -391,6 +392,9 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
             if (damage >= 1) explode();
         }
     }
+
+    /** Nobody is aboard, but there may be an order from a pocket computer. @return true while it is being carried out */
+    protected boolean tablet(ServerLevel sl) { return false; }
 
     /** The commander's gun follows his eyes; without him it looks where the big one looks. */
     private void roof(ServerLevel sl) {
@@ -562,7 +566,7 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
         if (v > 2) for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(1.5, 0.3, 1.5), e -> e.getVehicle() != this && !friend(e) && Matter.struck(this, e))) {
             V3 d = st.q.inv(new V3(e.getX() - getX(), 0, e.getZ() - getZ()));
             if (Math.abs(d.x) < 2.6 && Math.abs(d.z) < 5)
-                e.hurtServer(sl, sl.damageSources().explosion(this, getControllingPassenger()), (float) (v * 4));
+                e.hurtServer(sl, Strikes.wheels(sl, this, getControllingPassenger()), (float) (v * 4));
         }
     }
 
@@ -638,6 +642,8 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
 
     // =============================================================== shared physics
     private final Solid solid = new Solid(this);
+    /** What it runs on, see {@link Tracks}. */
+    public final Tracks.Pair tracks = new Tracks.Pair();
     @Override public Solid solid() { return solid; }
     @Override public com.monolith.f35b.physics.Rigid rigid() { return st; }
     @Override public com.monolith.f35b.physics.Body.Shape hullShape() { return com.monolith.f35b.physics.Shapes.tank(spec()); }

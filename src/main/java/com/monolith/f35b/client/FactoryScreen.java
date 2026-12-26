@@ -42,6 +42,8 @@ public class FactoryScreen extends Screen {
     public static Map<Item, Integer> have = Map.of();
     public static List<ModNetwork.FactoryJob> jobs = List.of();
     private static int source;
+    /** The shop whose console this is; the assembly line has the same console and builds other things. */
+    private static FactoryEntity open;
 
     private int left, top, w, h, gx, gy, cols, rows, px, pw, view, qy, tick, scroll;
     private double turn = 35, pull;
@@ -50,6 +52,7 @@ public class FactoryScreen extends Screen {
 
     public static void setup() {
         EntityRendererRegistry.register(MonolithF35B.FACTORY, FactoryRenderer::new);
+        EntityRendererRegistry.register(MonolithF35B.LINE, com.monolith.f35b.client.mesh.LineRenderer::new);
         FactoryEntity.clientOpen = f -> { var mc = Minecraft.getInstance(); if (mc.player != null && !mc.player.isPassenger()) mc.setScreen(new FactoryScreen(f)); };
         ClientPlayNetworking.registerGlobalReceiver(ModNetwork.FactoryPicture.TYPE, (p, ctx) -> {
             Map<Item, Integer> m = new LinkedHashMap<>();
@@ -59,16 +62,17 @@ public class FactoryScreen extends Screen {
     }
 
     public FactoryScreen(FactoryEntity f) {
-        super(Component.translatable("gui.monolith_f35b.factory.title"));
-        shop = f;
+        super(Component.translatable(f.credit() ? "gui.monolith_f35b.line.title" : "gui.monolith_f35b.factory.title"));
+        shop = f; open = f;
+        if (Workshop.ALL.containsKey(chosen) && !f.makes(Workshop.ALL.get(chosen))) for (var r : Workshop.ALL.values()) if (f.makes(r)) { chosen = r.id(); break; }
         if (source != f.getId()) { have = Map.of(); jobs = List.of(); }
     }
 
     private static MutableComponent t(String k, Object... a) { return Component.translatable("gui.monolith_f35b.factory." + k, a); }
     private static ItemStack stack(Item i) { return STACKS.computeIfAbsent(i, ItemStack::new); }
-    private static List<Workshop.Recipe> shelf() { List<Workshop.Recipe> l = new ArrayList<>(); for (var r : Workshop.ALL.values()) if (r.tab().equals(TABS[tab])) l.add(r); return l; }
+    private static List<Workshop.Recipe> shelf() { List<Workshop.Recipe> l = new ArrayList<>(); for (var r : Workshop.ALL.values()) if (r.tab().equals(TABS[tab]) && (open == null || open.makes(r))) l.add(r); return l; }
     private static boolean free() { var p = Minecraft.getInstance().player; return p != null && p.hasInfiniteMaterials(); }
-    private static boolean can(Workshop.Recipe r, int n) { return free() || Workshop.plan(have, r, n).ok(); }
+    private static boolean can(Workshop.Recipe r, int n) { return free() || open != null && open.credit() || Workshop.plan(have, r, n).ok(); }
     private boolean bulk() { return TABS[tab].equals("parts") || TABS[tab].equals("arms"); }
 
     @Override
@@ -140,6 +144,7 @@ public class FactoryScreen extends Screen {
             if (in) tip = t("tab." + TABS[i]);
         }
         var shelf = shelf();
+        if (shelf.isEmpty()) cut(g, gx + 2, gy + 6, Component.translatable(com.monolith.f35b.entity.LineEntity.BUILT.contains(TABS[tab]) ? "gui.monolith_f35b.line.there" : "gui.monolith_f35b.line.shop"), DIM, px - gx - 10);   // who builds these
         int lines = (shelf.size() + cols - 1) / cols;
         scroll = Math.max(0, Math.min(scroll, lines - rows));
         for (int i = 0; i < rows * cols && i + scroll * cols < shelf.size(); i++) {             // machines
@@ -182,7 +187,7 @@ public class FactoryScreen extends Screen {
         if (jobs.isEmpty()) cut(g, left + 4, qy + 8, t("queue"), DIM, FactoryEntity.QUEUE * cell - 8);
         return tip;
     }
-    private static String time(int ticks) { int s = (ticks + 19) / 20; return s < 60 ? s + " s" : s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60; }
+    private static String time(int ticks) { int s = (ticks + 19) / 20; return s < 60 ? s + " s" : s < 3600 ? s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60 : s / 3600 + ":" + (s / 60 % 60 < 10 ? "0" : "") + s / 60 % 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60; }
 
     private Component card(GuiGraphics g, Workshop.Recipe r, int mx, int my, float pt) {
         int y = top + 14;
@@ -190,7 +195,7 @@ public class FactoryScreen extends Screen {
         for (int i = 1; i < 8; i++) { g.fill(px + pw * i / 8, y, px + pw * i / 8 + 1, y + view, 0x18508870); if (i < 5) g.fill(px, y + view * i / 5, px + pw, y + view * i / 5 + 1, 0x18508870); }
         frame(g, px, y, pw, view, 0xFF2A5C48);
         cut(g, px, top + 1, stack(r.item()).getHoverName().copy().append(r.count() > 1 ? " x" + r.count() : ""), 0xFFFFFFFF, pw - 34);
-        String s = time((free() ? 3 : r.seconds()) * 20);
+        String s = time(shop.ticks(r, free()));
         text(g, px + pw - font.width(s), top + 1, Component.literal(s), AMBER);
         FactoryRenderer.State it = FactoryRenderer.picture(r.id());
         if (it != null) {
@@ -200,6 +205,13 @@ public class FactoryScreen extends Screen {
             Quaternionf q = new Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(-20)).rotateY(a);
             Vector3f c = b.middle().rotate(q).negate();
             g.submitEntityRenderState(it, scale, c, q, null, px + 1, y + 1, px + pw - 1, y + view - 1);
+        }
+        if (shop instanceof com.monolith.f35b.entity.LineEntity line) {                            // what this hull asks of the line, and whether the line has it
+            float[] hull = com.monolith.f35b.entity.LineEntity.hull(line.level(), r.id());
+            int[] feet = com.monolith.f35b.entity.LineEntity.beside(hull);
+            int cells = com.monolith.f35b.entity.LineEntity.cells(line.level(), r.id()), deep = com.monolith.f35b.entity.LineEntity.deep(hull);
+            cut(g, px + 3, y + view - 21, Component.translatable("gui.monolith_f35b.line.needs", cells, deep), line.belt() >= cells && line.back() >= deep ? GREEN : AMBER, pw - 6);
+            cut(g, px + 3, y + view - 11, Component.translatable("gui.monolith_f35b.line.needs2", feet[0], feet[1]), line.crew(r.id()) > 0 ? GREEN : AMBER, pw - 6);
         }
         // what it takes
         Component tip = null;
@@ -216,6 +228,7 @@ public class FactoryScreen extends Screen {
         int ly = top + h - 31;
         if (free()) cut(g, px, ly, t("free"), DIM, pw);
         else if (plan.ok()) cut(g, px, ly, t("ready"), GREEN, pw);
+        else if (shop.credit()) { cut(g, px, ly - 11, Component.translatable("gui.monolith_f35b.line.bring"), AMBER, pw); cut(g, px, ly, Component.translatable("gui.monolith_f35b.line.bring2"), DIM, pw); }   // the line takes the order and waits for its parts
         else {                                                                                  // what to go and dig
             int x = px;
             if (i <= 6) ly -= 17;                                                               // room for two lines

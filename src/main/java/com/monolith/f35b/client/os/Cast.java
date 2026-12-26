@@ -104,14 +104,17 @@ public final class Cast {
 
     /** Carries a stream through the sound engine of the game, so that its volume, pause and distance work. */
     static final class Voice extends AbstractTickableSoundInstance {
-        final Feed feed; volatile float loud; private final BlockPos at;
+        final Feed feed; volatile float loud; private final BlockPos at; private net.minecraft.world.entity.Entity car;
+        /** One that drives along: heard from inside it is all around, from outside it comes from the machine. */
+        Voice(Feed f, float loud, net.minecraft.world.entity.Entity car) { this(f, loud, car.blockPosition()); this.car = car; follow(); }
+        private void follow() { var p = Minecraft.getInstance().player; var v = p != null && p.getVehicle() == car ? p.getEyePosition() : car.position().add(0, 1, 0); x = v.x; y = v.y; z = v.z; }
         Voice(Feed f, float loud, BlockPos at) {
             super(MonolithF35B.SND_OS_STREAM, SoundSource.RECORDS, SoundInstance.createUnseededRandom()); feed = f; this.loud = loud; this.at = at; looping = false; delay = 0; volume = Math.max(0.001f, loud);
             if (at == null) { relative = true; attenuation = Attenuation.NONE; } else { attenuation = Attenuation.LINEAR; x = at.getX() + 0.5; y = at.getY() + 0.5; z = at.getZ() + 0.5; }
         }
         @Override public CompletableFuture<AudioStream> getAudioStream(SoundBufferLibrary l, Identifier id, boolean again) { return CompletableFuture.completedFuture(feed); }
         @Override public boolean canStartSilent() { return true; }
-        @Override public void tick() { volume = Math.max(0.001f, loud); if (feed.closed) stop(); }
+        @Override public void tick() { volume = Math.max(0.001f, loud); if (car != null) follow(); if (feed.closed) stop(); }
         void end() { feed.closed = true; stop(); Minecraft.getInstance().getSoundManager().stop(this); }
         boolean alive() { return !isStopped() && Minecraft.getInstance().getSoundManager().isActive(this); }
     }
@@ -190,19 +193,56 @@ public final class Cast {
     }
     public static int sets() { return SETS.size(); }
 
+    // ------------------------------------------------------------------ the radios of the machines around
+    private static final Map<Integer, Standing> CARS = new HashMap<>();
+    /** What the machine I ride in played a tick ago, to tell of a change. */
+    private static String heardIn = "";
+    public static int cars() { return CARS.size(); }
+    /** The knob: the next station up the dial, after the last one silence. */
+    private static void turn(net.minecraft.world.entity.Entity e) {
+        List<Media.Station> l = Os.stations.stream().filter(s -> !s.tv()).sorted(java.util.Comparator.comparingDouble(Media.Station::freq)).toList(); var d = com.monolith.f35b.os.Stereo.of(e);
+        int i = -1; for (int k = 0; d != null && k < l.size(); k++) if (l.get(k).id().equals(d.station())) i = k;
+        put(d != null && (i < 0 || i + 1 >= l.size()) || l.isEmpty() ? null : l.get(i + 1));
+    }
+    /** This station on the radio of the machine I ride in; null is silence. */
+    public static void put(Media.Station s) { Os.send("stereo", "s", s == null ? "" : s.id(), "v", volume); }
+    private static void cars(Minecraft mc) {
+        var p = mc.player; long now = System.currentTimeMillis(); var ride = p.getVehicle(); boolean mine = ride != null && com.monolith.f35b.os.Stereo.has(ride);
+        while (com.monolith.f35b.client.KeyBinds.STEREO.consumeClick()) if (mine && mc.screen == null) turn(ride);
+        String plays = mine && ride.getAttached(com.monolith.f35b.os.Stereo.TYPE) != null ? ride.getAttached(com.monolith.f35b.os.Stereo.TYPE) : "";
+        if (!plays.equals(heardIn)) {
+            Media.Station s = plays.isEmpty() ? null : Os.station(com.monolith.f35b.os.Stereo.of(ride).station());
+            if (mine) p.displayClientMessage(net.minecraft.network.chat.Component.literal(s == null ? Os.L("Магнитола выключена", "The radio is off") : "♪ " + String.format(java.util.Locale.ROOT, "%.1f ", s.freq()) + Os.name(s)).withColor(s == null ? 0x8FA09A : 0xFFC860), true);
+            heardIn = plays;
+        }
+        if (!plays.isEmpty() && on) on(false);                                                   // two at once is one too many
+        if (mc.level.getGameTime() % 5 == 0) for (var e : mc.level.entitiesForRendering()) {
+            if (CARS.containsKey(e.getId()) || !e.hasAttached(com.monolith.f35b.os.Stereo.TYPE) || !com.monolith.f35b.os.Stereo.awake(e) || e.distanceToSqr(p) > 40 * 40) continue;
+            var d = com.monolith.f35b.os.Stereo.of(e); Media.Station st = d == null ? null : Os.station(d.station()); if (st == null) continue;
+            if (CARS.size() >= 3) { if (e != ride) continue; var far = CARS.keySet().iterator().next(); CARS.remove(far).v.end(); }
+            Standing s = new Standing(); s.station = st.id(); s.begun = now; s.v = new Voice(new StationFeed(st, true), .01f, e); mc.getSoundManager().play(s.v); CARS.put(e.getId(), s);
+        }
+        for (Iterator<Map.Entry<Integer, Standing>> i = CARS.entrySet().iterator(); i.hasNext(); ) {
+            var c = i.next(); Standing s = c.getValue(); var e = mc.level.getEntity(c.getKey()); var d = e == null || !e.isAlive() ? null : com.monolith.f35b.os.Stereo.of(e);
+            if (d == null || !d.station().equals(s.station) || !com.monolith.f35b.os.Stereo.awake(e) || e.distanceToSqr(p) > 44 * 44 || !s.v.alive() && now - s.begun > 1500) { s.v.end(); i.remove(); continue; }
+            s.v.loud = d.loud() * (e == ride ? 1 : e instanceof com.monolith.f35b.entity.PickupEntity ? .7f : .4f);      // through the bodywork, through armour
+        }
+    }
+
     private static long paused;
     static void tick(Minecraft mc) {
         long now = System.currentTimeMillis();
         if (mc.isPaused()) { if (paused == 0) paused = now; return; }
         if (paused != 0) {                                                                       // the world stood still, the clock of the station did not
-            int away = (int) (now - paused); paused = 0; if (radio != null) { radio.end(); radio = null; } for (Standing s : SETS.values()) s.v.end(); SETS.clear(); if (player != null) go(at() - away);
+            int away = (int) (now - paused); paused = 0; if (radio != null) { radio.end(); radio = null; } for (Standing s : SETS.values()) s.v.end(); SETS.clear(); for (Standing s : CARS.values()) s.v.end(); CARS.clear(); if (player != null) go(at() - away);
         }
         for (Iterator<Standing> i = SETS.values().iterator(); i.hasNext(); ) { Standing s = i.next(); if (now - s.seen > 600 && !mc.isPaused()) { s.v.end(); i.remove(); } }
+        cars(mc);
         if (on && (mc.level.getGameTime() & 3) == 0) receive();
         if (tv != null && now - tvSeen > 700) watch(null);
         if (player != null) { player.loud = volume; if (!player.alive() && now - songBegun > 1500 || songMs > 0 && at() >= songMs) { boolean over = at() >= songMs - 1500; player.end(); player = null; if (over && list.size() > 1 && film == null) skip(1); else { stoppedAt = 0; } } }
-        if ((radio != null || player != null || tvVoice != null || !SETS.isEmpty()) && mc.level.getGameTime() % 20 == 0) mc.getMusicManager().stopPlaying();
+        if ((radio != null || player != null || tvVoice != null || !SETS.isEmpty() || !CARS.isEmpty()) && mc.level.getGameTime() % 20 == 0) mc.getMusicManager().stopPlaying();
     }
-    static void leave() { on(false); watch(null); stop(); for (Standing s : SETS.values()) s.v.end(); SETS.clear(); }
+    static void leave() { on(false); watch(null); stop(); for (Standing s : SETS.values()) s.v.end(); SETS.clear(); for (Standing s : CARS.values()) s.v.end(); CARS.clear(); heardIn = ""; }
     private Cast() { }
 }

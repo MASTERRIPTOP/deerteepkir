@@ -162,6 +162,8 @@ public final class TankModel {
         public int gear;                               // 0 = first
         public final double[] wheel = new double[12];  // travel from the parked position, + is up; left six first
         public double trackL, trackR, speedL, speedR, load, bump;
+        /** Tracks that are off: 1 the left one, 2 the right one. */
+        public int off;
         public double forwardSpeed() { return vel.dot(q.forward()); }
     }
 
@@ -179,6 +181,12 @@ public final class TankModel {
         s.engine = c.engineOn ? Math.min(1, s.engine + dt / 2.2) : Math.max(0, s.engine - dt / 0.8);
         boolean run = s.engine >= 1;
         double drive = run ? c.drive : 0, turn = run ? c.turn : 0;
+        Tyres odd = s.odd();
+        int live = s.sp.wheeled || s.off == 0 ? 2 : 2 - Integer.bitCount(s.off & 3);
+        if (live == 1) {                                                    // one side pulls: forwards swings the nose to the dead side, backwards away from it, and no pedal changes that
+            double u = clamp(drive + ((s.off & 1) != 0 ? turn : -turn), -1, 1);
+            drive = u; turn = u * ((s.off & 1) != 0 ? 0.8 : -0.8);
+        } else if (live == 0) drive = turn = 0;
 
         V3 up = s.q.up(), fwd = s.q.forward();
         V3 f = new V3(fwd.x, 0, fwd.z).norm(), side = new V3(-f.z, 0, f.x);
@@ -190,6 +198,7 @@ public final class TankModel {
             double sx = i < 6 ? -s.sp.trackX : s.sp.trackX, wz = s.sp.wheelZ[i % 6];
             V3 r = new V3(sx, -s.sp.cg, wz), rw = s.q.rot(r), p = s.pos.add(rw);
             double travel = trackGround(g, p, f, side) - p.y;           // + pushes the wheel up into the hull
+            if (odd != null) travel -= odd.sink(i, (i < 6 ? s.trackL : s.trackR) / 0.55, s.vel.len());
             double comp = travel + s.sp.sag - (s.sp.hydro > 0 ? s.kneel - wz * s.tilt : 0);
             s.wheel[i] = clamp(travel, -s.sp.sag - (s.sp.hydro > 0 ? 0.24 : 0), s.sp.hydro > 0 ? 0.42 : 0.26);
             if (comp <= 0) continue;
@@ -197,7 +206,9 @@ public final class TankModel {
             double fn = s.sp.k * comp + Math.max(0, comp - 0.38) * s.sp.k * 5 - s.sp.c * vp.y;
             fn = clamp(fn, 0, s.sp.push * s.sp.mass * G) * stand;
             load += fn;
-            mu += fn * g.grip(p.x, p.z); soft += fn * g.soft(p.x, p.z);
+            double m1 = g.grip(p.x, p.z), s1 = g.soft(p.x, p.z);
+            if (odd != null) { m1 = odd.hold(i, m1, s1); s1 = odd.drag(i, s1, s.vel.len()); }
+            mu += fn * m1; soft += fn * s1;
             V3 fw = up.mul(fn);
             force = force.add(fw);
             torque = torque.add(r.cross(s.q.inv(fw)));
@@ -210,12 +221,13 @@ public final class TankModel {
         double v = s.vel.dot(f), vs = s.vel.dot(side), w = s.omega.y;
         double speed = Math.abs(v);
         double wantW = turn * Math.min(0.62, 3.4 / Math.max(speed, 1e-3));
-        if (s.sp.wheeled) wantW = turn * Math.signum(v) * Math.min(speed / 6.2, 4.2 / Math.max(speed, 1e-3));
+        if (s.sp.wheeled) wantW = turn * Math.signum(v) * Math.min(speed / 6.2, 4.2 / Math.max(speed, 1e-3)) + (odd == null ? 0 : odd.pull(v) * Math.min(1.5, speed / 6));
         double fx = 0;
         if (s.shift > 0) s.shift -= dt;
         boolean opposing = drive * v < -0.05 && speed > 0.4;
         if (drive != 0 && !opposing && !c.brake) {
-            double top = (drive > 0 ? s.sp.vMax : s.sp.vRev) * c.limit;
+            double top = Math.min(odd == null ? 1e9 : odd.most(), (drive > 0 ? s.sp.vMax : s.sp.vRev) * c.limit * (odd == null ? 1 : odd.top()));
+            if (live == 1) top = Math.min(top, 1.7);
             double pull = Math.min(0.72 * grip, s.sp.power / Math.max(speed, 1.3)) * (s.shift > 0 ? 0.15 : 1);
             fx += drive * pull * clamp((top - speed) / 0.8, 0, 1) * Math.min(1, press / (s.sp.mass * G * 0.3));
         }
@@ -224,7 +236,7 @@ public final class TankModel {
         if (pivoting) fx += clamp((pivot - v) * s.sp.mass / 0.4, -0.25 * grip, 0.25 * grip);
         double hold = c.brake ? 0.75 : opposing ? 0.6 : drive == 0 && !pivoting ? (c.free ? 0 : speed < 0.6 ? 0.7 : 0.09) : 0;
         fx -= clamp(v * s.sp.mass / 0.10, -hold * grip, hold * grip);
-        fx -= clamp(v * s.sp.mass / 0.5, -1, 1) * press * (0.040 + soft + 0.05 * Math.abs(w)) + v * speed * 14;
+        fx -= clamp(v * s.sp.mass / 0.5, -1, 1) * press * (0.040 + soft + 0.05 * Math.abs(w) + (2 - live) * 0.13) + v * speed * 14;      // bare road wheels dig themselves in
         if (c.limit < 1) fx -= clamp((v - clamp(v, -s.sp.vRev * c.limit, s.sp.vMax * c.limit)) * s.sp.mass * 1.6, -5 * s.sp.mass, 5 * s.sp.mass);     // water brakes hard
         double fy = -clamp(vs * s.sp.mass / 0.08, -0.85 * grip, 0.85 * grip);
         // act along the slope, at ground level, so the hull squats, dives and leans by itself

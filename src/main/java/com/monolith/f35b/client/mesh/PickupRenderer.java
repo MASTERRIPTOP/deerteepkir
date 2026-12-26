@@ -46,6 +46,8 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
     /** Somebody on board: his own render state, where he is, how he sits. */
 
     public static class State extends EntityRenderState {
+        /** Lamps that are shot out, see Glass. */
+        public int dark;
         /** The repair complex: 0 folded .. 1 at work; the patient in the frame of the mesh; where the crane looks. */
         public float work, crane, lean;
         /** Pressing on in a turn, a bike lies over. */
@@ -68,6 +70,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
         s.spec = e.spec;
         shadowRadius = (float) (e.spec.half * 1.5);
         for (int i = 0; i < COUNT; i++) s.v[i] = i >= LIGHTS && (i < TOOL || i > BUCKET) ? e.vis[i] : e.vis(i, pt);
+        s.dark = com.monolith.f35b.entity.Glass.dark(e);
         s.lean = e.spec.bike ? Mth.clamp((float) Math.atan(s.v[SPEED] * s.v[SPEED] * Math.tan(s.v[STEER]) / (e.spec.axles[1] - e.spec.axles[0]) / 9.81), -0.75f, 0.75f) : 0;
         Minecraft mc = Minecraft.getInstance();
         boolean mine = mc.player != null && mc.player.getVehicle() == e && mc.options.getCameraType().isFirstPerson();
@@ -91,12 +94,14 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             Vector3f right = null, left = null;
             if (stands && mesh != null && mesh.get("gun") != null) { right = grip(e, s.v, 0.09f); left = grip(e, s.v, -0.09f); }
             else if (i == 0 && cabin != null && !cabin.crew.isEmpty()) { right = cabin.held(cabin.crew.get(0).right(), s.live); left = cabin.held(cabin.crew.get(0).left(), s.live); }
-            String hat = p instanceof SoldierEntity || seat.kind() == Pickup.BED || e.spec == Pickup.V9 ? null : "truck";
+            String hat = p instanceof SoldierEntity || seat.kind() == Pickup.BED || e.spec == Pickup.V9 || BARE.contains(e.spec.id) ? null : "truck";
             Crew.Rider r = Crew.one(p, s.q, new Vector3f((float) at.x, (float) at.y + (stands ? 1.62f * k : 0.789f), (float) at.z), az, k, hat, right, left, p instanceof SoldierEntity && stands ? new float[]{0, -s.v[EL] * Mth.RAD_TO_DEG} : null, s.inside, !stands, stands || i == 0, pt);
             if (r != null) s.riders.add(r);
         }
     }
 
+    /** Nobody drives to the shops in a steel helmet. */
+    private static final java.util.Set<String> BARE = java.util.Set.of("vega", "taxi", "patrol", "vihr", "bizon", "taiga", "baton", "marshrut", "pozharka", "kaplya", "granit", "dalny", "ulitka", "krot", "taran", "kovsh", "zhuravl", "pahar", "kolos");
     /** One of the two handles of the machine gun, on the hull. */
     private Vector3f grip(PickupEntity e, float[] v, float x) {
         Vector3f m = mesh.get("mount").pivot, g = mesh.get("gun").pivot;
@@ -165,11 +170,22 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
                 case "gun" -> { about(ps, mesh.get("mount").pivot, 0, 1, 0, v[AZ]); about(ps, p.pivot, 1, 0, 0, v[EL]); }
                 default -> { for (int d = 0; d < 4; d++) if (n.equals(DOORS[d])) about(ps, p.pivot, 0, 1, 0, (d % 2 == 0 ? -1.12f : 1.12f) * smooth(v[DOOR + d])); }
             }
+            int dark = clear || glow == light ? 0 : n.equals("headlight") ? s.dark & 3 : n.equals("taillight") ? s.dark >> 2 & 3 : 0;
+            if (dark != 0) {                                                                                               // one of the two is shot out
+                for (int d = 0; d < 2; d++) { ObjMesh.Part q = p.half(d); if (q == null) continue; boolean off = (dark >> d & 1) != 0; int l = off ? light : glow; float w = off ? 0.55f : dim; out.submitCustomGeometry(ps, solid, (po, buf) -> q.emit(po, buf, l, w, w, w, 1f)); }
+                ps.popPose(); continue;
+            }
             int lit = glow; float c = dim, red = n.equals("taillight") && glow == BRIGHT ? 1f : c;
             boolean hot = n.equals("taillight") && v[BRAKE] > 0.5f;
             if (clear && GlassClient.draw(p, n, ps, out, glass, lit, s.inside)) { ps.popPose(); continue; }
             out.submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> { p.emit(po, buf, lit, red, c, c, 1f); if (hot) p.emit(po, buf, lit, 1f, 1f, 1f, 1f); }); if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, lit);
             ps.popPose();
+        }
+        if (v[LIGHTS] > 0.5f || v[BRAKE] > 0.5f) {
+            Vector3f eye = new Quaternionf(s.q).conjugate().transform(new Vector3f((float) (cam.pos.x - s.x), (float) (cam.pos.y - s.y), (float) (cam.pos.z - s.z))).add(0, (float) k.cg, 0);
+            if (s.lean != 0) eye.rotateZ(-s.lean);
+            if (v[LIGHTS] > 0.5f) Glare.draw(mesh.get("headlight"), ps, out, eye, -1, s.dark & 3, 1f, 0.96f, 0.84f, 0.9f);
+            Glare.draw(mesh.get("taillight"), ps, out, eye, 1, s.dark >> 2 & 3, 1f, 0.16f, 0.10f, v[BRAKE] > 0.5f ? 0.85f : 0.45f);
         }
         ObjMesh.Part wheel = mesh.get("wheel"), cap = mesh.get("cap");
         if (k.tracked) {
@@ -177,13 +193,13 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             float[] travel = new float[k.roads.length * 2];
             for (int i = 0; i < k.roads.length; i++) { int a = 0; while (a < k.axles.length - 2 && k.roads[i] > k.axles[a + 1]) a++; float u = Mth.clamp((float) ((k.roads[i] - k.axles[a]) / (k.axles[a + 1] - k.axles[a])), 0, 1); for (int d = 0; d < 2; d++) travel[i * 2 + d] = Mth.lerp(u, v[WHEEL + a * 2 + d], v[WHEEL + a * 2 + 2 + d]); }
             out.submitCustomGeometry(ps, solid, (po, buf) -> { for (int side = 0; side < 2; side++) gear.emit(po, buf, light, v[ROLL] * (float) k.R, travel, side); });
-        } else if (k.hubs != null) { if (wheel != null) for (double[] h : k.hubs) {
-            int ax = (int) h[2]; float big = h.length > 3 ? (float) h[3] : 1, a = -v[ROLL] / big; boolean flip = !k.bike && h[0] < -0.3;
+        } else if (k.hubs != null) { if (wheel != null) for (int j = 0; j < k.hubs.length; j++) {
+            double[] h = k.hubs[j]; int ax = (int) h[2]; float big = h.length > 3 ? (float) h[3] : 1, a = -v[ROLL] / big; boolean flip = !k.bike && h[0] < -0.3;
             ps.pushPose();
             ps.translate((float) h[0], (float) k.R * big + (v[WHEEL + ax * 2] + v[WHEEL + ax * 2 + 1]) / 2, (float) h[1]);
             if (big != 1) ps.scale(big, big, big);
             if (ax < k.steered) ps.mulPose(new Quaternionf().rotateY(v[STEER]));
-            out.submitCustomGeometry(ps, solid, (po, buf) -> wheel.emitAt(po, buf, light, flip, Mth.cos(a), Mth.sin(a), 0, 0, 0));
+            if (!WheelClient.draw(wheel, j, ps, out, solid, light, flip, Mth.cos(a), Mth.sin(a))) out.submitCustomGeometry(ps, solid, (po, buf) -> wheel.emitAt(po, buf, light, flip, Mth.cos(a), Mth.sin(a), 0, 0, 0));
             ps.popPose();
         } } else for (int i = 0; i < s.spec.axles.length * 2; i++) {
             boolean left = i % 2 == 0;
@@ -191,9 +207,10 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             ps.pushPose();
             ps.translate((left ? -1 : 1) * (float) s.spec.tx, (float) s.spec.R + v[WHEEL + i], (float) s.spec.axles[i / 2]);
             if (i < 2 * s.spec.steered) ps.mulPose(new Quaternionf().rotateY(i < 2 ? v[STEER] : v[STEER] * 0.6f));
-            out.submitCustomGeometry(ps, solid, (po, buf) -> wheel.emitAt(po, buf, light, left, Mth.cos(a), Mth.sin(a), 0, 0, 0));
+            if (!WheelClient.draw(wheel, i, ps, out, solid, light, left, Mth.cos(a), Mth.sin(a))) out.submitCustomGeometry(ps, solid, (po, buf) -> wheel.emitAt(po, buf, light, left, Mth.cos(a), Mth.sin(a), 0, 0, 0));
             ps.popPose();
         }
+        WheelClient.jack(ps, out, light);
         if (cap != null && v[AMMO] > 0) {
             ps.pushPose();
             about(ps, mesh.get("mount").pivot, 0, 1, 0, v[AZ]);

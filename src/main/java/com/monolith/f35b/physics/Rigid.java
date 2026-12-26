@@ -10,6 +10,10 @@ public class Rigid implements Body {
     public V3 wind = V3.ZERO;
     /** Part of it that is under water, and how full it has run: 0..1. */
     public double wet, flood;
+    /** What it rolls on, null for tracks, wings and keels. */
+    public Tyres tyres;
+    /** The tyres, if anything about them is not as usual. */
+    public final Tyres odd() { return tyres != null && tyres.changed ? tyres : null; }
 
     public V3 cog() { return pos; }
     public V3 speed3() { return vel; }
