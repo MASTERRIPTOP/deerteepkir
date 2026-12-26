@@ -113,7 +113,7 @@ public final class HullClient {
                 }
             } else seat = null;
         }
-        if (p == null || mc.level == null || p.isPassenger() || p.isSpectator()) return;
+        if (p == null || mc.level == null || p.isPassenger() || p.isSpectator() || com.monolith.f35b.life.Life.down(p)) return;
         Vec3 eye = p.getEyePosition(), to = eye.add(p.getLookAngle().scale(Doors.REACH));
         Matter.Hit h = Matter.ray(mc.level, eye, to, null);
         if (h != null) {

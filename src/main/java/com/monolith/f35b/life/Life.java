@@ -115,15 +115,20 @@ public final class Life {
         ServerLivingEntityEvents.ALLOW_DEATH.register(Life::mayDie);
         ServerPlayerEvents.AFTER_RESPAWN.register((old, now, alive) -> { if (!alive) { body(now).fresh(); live(now).fatal = null; } if (DOWN.remove(old.getId())) down(null); live(now).fresh = true; });
         EntitySleepEvents.STOP_SLEEPING.register((e, at) -> { if (e instanceof ServerPlayer p && p.level().getDayTime() % 24000 < 2000) body(p).slept(); });
-        UseEntityCallback.EVENT.register((p, l, hand, e, hit) -> hand == InteractionHand.MAIN_HAND && e instanceof Player o ? touch(p, o) : InteractionResult.PASS);
+        UseEntityCallback.EVENT.register((p, l, hand, e, hit) -> down(p) ? InteractionResult.FAIL : hand == InteractionHand.MAIN_HAND && e instanceof Player o ? touch(p, o) : InteractionResult.PASS);      // lying he climbs into nothing
         // a man who lies wounded holds nothing but what may get him up again
         AttackEntityCallback.EVENT.register((p, l, hand, e, hit) -> down(p) ? InteractionResult.FAIL : InteractionResult.PASS);
         AttackBlockCallback.EVENT.register((p, l, hand, at, side) -> down(p) ? InteractionResult.FAIL : InteractionResult.PASS);
-        UseBlockCallback.EVENT.register((p, l, hand, hit) -> down(p) ? InteractionResult.FAIL : InteractionResult.PASS);
+        UseBlockCallback.EVENT.register((p, l, hand, hit) -> !down(p) || p.getItemInHand(hand).getItem() instanceof Med m && m.kind.lying && !works(l, hit.getBlockPos()) ? InteractionResult.PASS : InteractionResult.FAIL);      // he mostly looks at the ground: the bandage in his hand must still be his to use
         UseItemCallback.EVENT.register((p, l, hand) -> down(p) && !(p.getItemInHand(hand).getItem() instanceof Med m && m.kind.lying) ? InteractionResult.FAIL : InteractionResult.PASS);
         PlayerBlockBreakEvents.BEFORE.register((l, p, at, s, be) -> !down(p));
         PlayerBlockBreakEvents.AFTER.register((l, p, at, s, be) -> { if (p instanceof ServerPlayer q && on(q)) gain(q, Body.STRENGTH, Math.min(3, Math.max(.2, s.getDestroySpeed(l, at)) * .6)); });
         Orders.init();
+    }
+
+    /** A block that does something when it is touched: a door, a chest, a button. */
+    private static boolean works(Level l, BlockPos at) {
+        BlockState s = l.getBlockState(at); return l.getBlockEntity(at) != null || s.getMenuProvider(l, at) != null || s.is(BlockTags.DOORS) || s.is(BlockTags.TRAPDOORS) || s.is(BlockTags.FENCE_GATES) || s.is(BlockTags.BUTTONS) || s.is(BlockTags.BEDS) || s.is(Blocks.LEVER);
     }
 
     // ------------------------------------------------------------------ who

@@ -562,9 +562,9 @@ public final class ModNetwork {
         });
         PayloadTypeRegistry.playC2S().register(ArmsFire.TYPE, ArmsFire.CODEC);
         PayloadTypeRegistry.playC2S().register(Gun.TYPE, Gun.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(Gun.TYPE, (p, ctx) -> { if (p.what() == 0) com.monolith.f35b.item.BulldogItem.fire(ctx.player()); else com.monolith.f35b.item.BulldogItem.load(ctx.player(), p.what() == 9 ? 0 : p.what()); });
+        ServerPlayNetworking.registerGlobalReceiver(Gun.TYPE, (p, ctx) -> { if (com.monolith.f35b.life.Life.down(ctx.player())) return; if (p.what() == 0) com.monolith.f35b.item.BulldogItem.fire(ctx.player()); else com.monolith.f35b.item.BulldogItem.load(ctx.player(), p.what() == 9 ? 0 : p.what()); });
         PayloadTypeRegistry.playC2S().register(GarrisonOrder.TYPE, GarrisonOrder.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(ArmsFire.TYPE, (p, ctx) -> com.monolith.f35b.item.LauncherItem.fire(ctx.player(), p.target(), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z())));
+        ServerPlayNetworking.registerGlobalReceiver(ArmsFire.TYPE, (p, ctx) -> { if (!com.monolith.f35b.life.Life.down(ctx.player())) com.monolith.f35b.item.LauncherItem.fire(ctx.player(), p.target(), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z())); });
         ServerPlayNetworking.registerGlobalReceiver(GarrisonOrder.TYPE, (p, ctx) -> {
             if (ctx.player().level().getEntity(p.id()) instanceof com.monolith.f35b.entity.GarrisonEntity g) g.order(ctx.player(), p.action(), p.hostile(), p.size(), p.radius(), p.crew(), p.army(), p.kit());
         });

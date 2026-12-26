@@ -127,7 +127,7 @@ public final class Doors {
     }
     /** Server: somebody takes a place he has looked at without touching the hull. */
     public static void take(ServerPlayer p, int id, int seat, V3 eyeIn) {
-        if (p.isPassenger() || p.isSpectator() || !(p.level() instanceof ServerLevel l) || !(l.getEntity(id) instanceof Heavy h)) return;
+        if (p.isPassenger() || p.isSpectator() || com.monolith.f35b.life.Life.down(p) || !(p.level() instanceof ServerLevel l) || !(l.getEntity(id) instanceof Heavy h)) return;
         Entity e = h.self();
         if (!e.isAlive() || e instanceof WreckEntity || seat < 0 || seat >= places(h) || !free(h) || ship(h) && !Matter.aboard(p, h)) return;
         Vec3[] seen = seen(p, h, new V3(0, 0, 1), eyeIn);
@@ -235,7 +235,7 @@ public final class Doors {
         return eye.distanceTo(p.getEyePosition()) > 30 ? null : new Vec3[]{eye, new Vec3(l.x, l.y, l.z).normalize()};
     }
     public static void use(ServerPlayer p, int id, V3 lookIn, V3 eyeIn) {
-        if (p.isPassenger() || p.isSpectator() || !(p.level() instanceof ServerLevel l) || !(l.getEntity(id) instanceof Heavy h)) return;
+        if (p.isPassenger() || p.isSpectator() || com.monolith.f35b.life.Life.down(p) || !(p.level() instanceof ServerLevel l) || !(l.getEntity(id) instanceof Heavy h)) return;
         Entity e = h.self();
         Vec3[] s = seen(p, h, lookIn, eyeIn);
         if (s == null) return;
