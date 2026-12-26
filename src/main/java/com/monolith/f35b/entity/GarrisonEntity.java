@@ -1,0 +1,256 @@
+package com.monolith.f35b.entity;
+
+import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.suit.Look;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.syncher.EntityDataAccessor;
+import net.minecraft.network.syncher.EntityDataSerializers;
+import net.minecraft.network.syncher.SynchedEntityData;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.ValueInput;
+import net.minecraft.world.level.storage.ValueOutput;
+import net.minecraft.world.phys.AABB;
+import net.minecraft.world.phys.Vec3;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.UUID;
+import java.util.function.Consumer;
+
+/**
+ * The flag a garrison is tied to. Put it into a building and it mans the windows and the roof, sends replacements for the
+ * fallen, and changes hands when the other side stands under it with nobody left to object.
+ */
+public class GarrisonEntity extends Entity {
+    public static final int DEPLOY = 0, WITHDRAW = 1, PACK = 2, MAX = 16;
+    private static final EntityDataAccessor<Integer> SIZE = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.INT),
+            RADIUS = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.INT), ALIVE = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.INT),
+            CAPTURE = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Boolean> HOSTILE = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.BOOLEAN),
+            CREW = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.BOOLEAN);
+    private static final EntityDataAccessor<String> OWNER = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.STRING),
+            /** ARMY: chosen in the menu, "" for that of the owner. FLAG: what flies on the pole, "" for the plain cloth. */
+            ARMY = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.STRING), FLAG = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.STRING),
+            /** The cut of the uniform: "" as goes with the flag, one of Gear.NATIONS, "black" for mercenaries. */
+            KIT = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.STRING);
+    /** Trades in the order they are filled. */
+    private static final int[] TRADES = {SoldierEntity.RIFLE, SoldierEntity.MG, SoldierEntity.TANK_HUNTER, SoldierEntity.SNIPER, SoldierEntity.JAMMER, SoldierEntity.AIR_DEFENCE, SoldierEntity.RESERVE, SoldierEntity.RIFLE,
+            SoldierEntity.RIFLE, SoldierEntity.MG, SoldierEntity.TANK_HUNTER, SoldierEntity.RESERVE, SoldierEntity.SNIPER, SoldierEntity.AIR_DEFENCE, SoldierEntity.RIFLE, SoldierEntity.RIFLE};
+    private static final int CAPTURE_TICKS = 160, REINFORCE = 20 * 60;
+
+    /** Opens the menu; set by the client. */
+    public static Consumer<GarrisonEntity> clientMenu;
+
+    /** Free height over the flag, for the renderer. */
+    public float room = -1;
+    private double hp = 80;
+    private int capture, reinforce;
+    private List<Posts.Post> posts = List.of();
+
+    public GarrisonEntity(EntityType<? extends GarrisonEntity> type, Level level) { super(type, level); noPhysics = true; }
+
+    /** Raises the flag and mans the building at once. */
+    public static GarrisonEntity place(ServerLevel l, BlockPos at, Entity owner, float yaw, boolean hostile, int size, int radius) {
+        GarrisonEntity g = MonolithF35B.GARRISON.create(l, EntitySpawnReason.SPAWN_ITEM_USE);
+        if (g == null) return null;
+        g.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5);
+        g.setYRot(yaw);
+        g.entityData.set(OWNER, owner == null ? "" : owner.getUUID().toString());
+        g.set(hostile, size, radius, true);
+        l.addFreshEntity(g);
+        g.deploy(l);
+        return g;
+    }
+
+    // ===================================================================== data
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(SIZE, 8); b.define(RADIUS, 20); b.define(ALIVE, 0); b.define(CAPTURE, 0); b.define(HOSTILE, false); b.define(CREW, true); b.define(OWNER, ""); b.define(ARMY, ""); b.define(FLAG, ""); b.define(KIT, ""); }
+    public String army() { return entityData.get(ARMY); }
+    public String flag() { return entityData.get(FLAG); }
+    /** How the owner looked when he was last seen: the men keep wearing it while he is away. */
+    private Look own = Look.PLAIN;
+    /** The own flag of this base, and the one of the owner when he was last seen. */
+    private byte[] drawn, his;
+    public String kit() { return entityData.get(KIT); }
+    public Look look() {
+        Look l = !army().isEmpty() ? new Look(army(), "", hostile() ? 2 : 0, 7) : hostile() ? Look.RAIDERS : own;
+        return kit().isEmpty() ? l : l.camo(kit().equals("black") ? "black" : "");
+    }
+    /** From the drawing board; null: the flag of the owner again. */
+    public void paint(byte[] picture) { if (!(level() instanceof ServerLevel l)) return; drawn = picture; if (picture != null) entityData.set(ARMY, Look.CUSTOM); else if (army().equals(Look.CUSTOM)) entityData.set(ARMY, ""); colours(l); }
+    private void colours(ServerLevel l) {
+        UUID id = owner(); Player p = id == null ? null : l.getServer().getPlayerList().getPlayer(id);
+        if (p != null) { own = p.getAttachedOrElse(Look.TYPE, Look.PLAIN); his = p.getAttached(Look.BANNER); }
+        String f = look().flag(); byte[] b = !f.equals(Look.CUSTOM) ? null : army().equals(Look.CUSTOM) ? drawn : his;
+        if (!java.util.Arrays.equals(b, getAttached(Look.BANNER))) setAttached(Look.BANNER, b);
+        entityData.set(FLAG, f.isEmpty() ? look().army() : f.equals(Look.NONE) || f.equals(Look.CUSTOM) && b == null ? "" : f);
+    }
+    public int size() { return entityData.get(SIZE); }
+    public int radius() { return entityData.get(RADIUS); }
+    public int alive() { return entityData.get(ALIVE); }
+    public boolean hostile() { return entityData.get(HOSTILE); }
+    public boolean crews() { return entityData.get(CREW); }
+    public String side() { return hostile() ? Sides.ENEMY : entityData.get(OWNER).isEmpty() ? null : "p:" + entityData.get(OWNER); }
+    public boolean ownedBy(Player p) { return p.getUUID().toString().equals(entityData.get(OWNER)) || p.hasInfiniteMaterials(); }
+    private void set(boolean hostile, int size, int radius, boolean crew) {
+        entityData.set(HOSTILE, hostile); entityData.set(SIZE, Math.max(1, Math.min(MAX, size))); entityData.set(RADIUS, Math.max(6, Math.min(48, radius))); entityData.set(CREW, crew);
+    }
+
+    @Override
+    protected void readAdditionalSaveData(ValueInput n) {
+        entityData.set(OWNER, n.getStringOr("owner", ""));
+        set(n.getBooleanOr("hostile", false), n.getIntOr("size", 8), n.getIntOr("radius", 20), n.getBooleanOr("crew", true));
+        entityData.set(ARMY, n.getStringOr("army", "")); own = n.read("look", Look.CODEC).orElse(Look.PLAIN); entityData.set(KIT, n.getStringOr("kit", "")); drawn = n.read("drawn", Look.PICTURE).orElse(null); his = n.read("his", Look.PICTURE).orElse(null);
+        hp = n.getDoubleOr("hp", 80); reinforce = n.getIntOr("reinforce", 0);
+    }
+    @Override
+    protected void addAdditionalSaveData(ValueOutput o) {
+        o.putString("owner", entityData.get(OWNER)); o.putBoolean("hostile", hostile()); o.putInt("size", size()); o.putInt("radius", radius()); o.putBoolean("crew", crews());
+        o.putString("army", army()); o.store("look", Look.CODEC, own); o.putString("kit", kit()); if (drawn != null) o.store("drawn", Look.PICTURE, drawn); if (his != null) o.store("his", Look.PICTURE, his);
+        o.putDouble("hp", hp); o.putInt("reinforce", reinforce);
+    }
+
+    // ================================================================ behaviour
+    @Override public boolean isPickable() { return !isRemoved(); }
+    @Override public boolean isPushable() { return false; }
+
+    @Override
+    public InteractionResult interact(Player p, InteractionHand hand) {
+        if (p.isSecondaryUseActive()) { if (p instanceof net.minecraft.server.level.ServerPlayer sp && !hostile()) com.monolith.f35b.suit.Staff.join(sp, this); return InteractionResult.SUCCESS; }       // under this flag from now on
+        if (!level().isClientSide()) return InteractionResult.SUCCESS;
+        if (!ownedBy(p)) p.displayClientMessage(Component.translatable("hud.monolith_f35b.g_not_yours"), true);
+        else if (clientMenu != null) clientMenu.accept(this);
+        return InteractionResult.SUCCESS;
+    }
+
+    /** From the menu. */
+    public void order(Player p, int action, boolean hostile, int size, int radius, boolean crew, String army, String kit) {
+        if (!(level() instanceof ServerLevel l) || !ownedBy(p) || p.distanceToSqr(this) > 24 * 24) return;
+        withdraw(l);
+        if (action == PACK) {
+            if (!p.hasInfiniteMaterials()) spawnAtLocation(l, new ItemStack(MonolithF35B.GARRISON_ITEM));
+            discard();
+            return;
+        }
+        set(hostile, size, radius, crew); entityData.set(ARMY, Look.FLAGS.contains(army) || army.equals(Look.CUSTOM) && drawn != null ? army : "");
+        entityData.set(KIT, kit.equals("black") || java.util.Arrays.asList(com.monolith.f35b.suit.Gear.NATIONS).contains(kit) ? kit : "");
+        if (action == DEPLOY) {
+            if (entityData.get(OWNER).isEmpty()) entityData.set(OWNER, p.getUUID().toString());
+            deploy(l);
+            p.displayClientMessage(Component.translatable("hud.monolith_f35b.g_deployed", alive()), true);
+        } else entityData.set(SIZE, Math.max(1, size));
+        idle = action == WITHDRAW;
+    }
+    private boolean idle;
+
+    private List<SoldierEntity> men(ServerLevel l) { return l.getEntitiesOfClass(SoldierEntity.class, getBoundingBox().inflate(radius() + 90), s -> s.isAlive() && getUUID().equals(s.home)); }
+    private void withdraw(ServerLevel l) { for (SoldierEntity s : men(l)) { s.stopRiding(); s.discard(); } entityData.set(ALIVE, 0); }
+
+    private void deploy(ServerLevel l) {
+        colours(l);
+        int n = size();
+        posts = Posts.find(l, blockPosition(), radius(), n);
+        List<Posts.Post> free = new ArrayList<>(posts);
+        // whoever needs a view chooses first
+        int[] order = {SoldierEntity.SNIPER, SoldierEntity.AIR_DEFENCE, SoldierEntity.TANK_HUNTER, SoldierEntity.JAMMER, SoldierEntity.MG, SoldierEntity.RIFLE, SoldierEntity.RESERVE};
+        int made = 0;
+        for (int role : order) for (int i = 0; i < n; i++) {
+            if (TRADES[i] != role || free.isEmpty()) continue;
+            Posts.Post best = null; double bs = -1e9;
+            for (Posts.Post q : free) {
+                double s = q.score() + (q.high() ? role == SoldierEntity.SNIPER || role == SoldierEntity.AIR_DEFENCE ? 12 : role == SoldierEntity.RESERVE ? -12 : 0 : 0) - (role == SoldierEntity.RESERVE ? 2 * q.score() : 0);
+                if (s > bs) { bs = s; best = q; }
+            }
+            free.remove(best);
+            if (recruit(l, best, role, true) != null) made++;
+        }
+        entityData.set(ALIVE, made);
+        idle = false;
+        reinforce = 0;
+        if (crews()) man(l);
+    }
+
+    private SoldierEntity recruit(ServerLevel l, Posts.Post q, int role, boolean atPost) {
+        SoldierEntity s = MonolithF35B.SOLDIER.create(l, EntitySpawnReason.TRIGGERED);
+        if (s == null) return null;
+        s.home = getUUID(); s.side = side(); s.role = role; s.post = q.at(); s.watch = q.yaw();
+        Vec3 p = atPost ? Vec3.atBottomCenterOf(q.at()) : position().add(0.4, 0.1, 1.2);
+        s.setPos(p);
+        s.setYRot(q.yaw()); s.setYBodyRot(q.yaw()); s.setYHeadRot(q.yaw());
+        l.addFreshEntity(s);
+        return s;
+    }
+
+    /** Puts gunners into empty tanks standing by. */
+    private void man(ServerLevel l) {
+        for (TankEntity t : l.getEntitiesOfClass(TankEntity.class, getBoundingBox().inflate(radius() + 12), t -> t.isAlive() && t.getPassengers().isEmpty())) {
+            SoldierEntity best = null;
+            for (SoldierEntity s : men(l)) if (s.getVehicle() == null && (s.role == SoldierEntity.RIFLE || s.role == SoldierEntity.RESERVE) && (best == null || s.distanceToSqr(t) < best.distanceToSqr(t))) best = s;
+            if (best == null) return;
+            best.startRiding(t, true, true);
+        }
+    }
+
+    @Override
+    public void tick() {
+        super.tick();
+        if (!(level() instanceof ServerLevel l)) return;
+        if (tickCount % 40 == 1) colours(l);
+        if (tickCount % 10 == 0 && !idle) {
+            List<SoldierEntity> men = men(l);
+            entityData.set(ALIVE, men.size());
+            boolean contested = !l.getEntities(this, getBoundingBox().inflate(12, 5, 12), e -> e.isAlive() && (e instanceof Player p && !p.isSpectator() || e instanceof SoldierEntity) && Sides.hostile(side(), e)).isEmpty();
+            if (men.size() < size() && !contested) {
+                if ((reinforce += 10) >= REINFORCE) {
+                    reinforce = 0;
+                    if (posts.isEmpty()) posts = Posts.find(l, blockPosition(), radius(), size());
+                    int[] have = new int[7];
+                    for (SoldierEntity s : men) have[s.role]++;
+                    int role = SoldierEntity.RIFLE;
+                    for (int i = 0; i < size(); i++) if (--have[TRADES[i]] < 0) { role = TRADES[i]; break; }
+                    for (Posts.Post q : posts) if (men.stream().noneMatch(s -> q.at().equals(s.post))) { recruit(l, q, role, false); break; }
+                }
+            } else if (men.size() >= size()) reinforce = 0;
+        }
+        capture(l);
+    }
+
+    private void capture(ServerLevel l) {
+        Player by = null;
+        if (side() != null) for (Player p : l.players()) if (p.isAlive() && !p.isSpectator() && p.distanceToSqr(this) < 12 && Sides.hostile(side(), p)) by = p;
+        boolean held = by != null && l.getEntitiesOfClass(SoldierEntity.class, getBoundingBox().inflate(9, 4, 9), s -> s.isAlive() && getUUID().equals(s.home)).isEmpty();
+        if (!held) { if (capture > 0) { capture -= 2; if (capture <= 0) { capture = 0; } } if (tickCount % 5 == 0) entityData.set(CAPTURE, capture * 100 / CAPTURE_TICKS); return; }
+        capture++;
+        if (tickCount % 5 == 0) { entityData.set(CAPTURE, capture * 100 / CAPTURE_TICKS); by.displayClientMessage(Component.translatable("hud.monolith_f35b.g_capture", capture * 100 / CAPTURE_TICKS), true); }
+        if (capture < CAPTURE_TICKS) return;
+        capture = 0;
+        withdraw(l);
+        entityData.set(OWNER, by.getUUID().toString());
+        entityData.set(HOSTILE, false); entityData.set(ARMY, ""); entityData.set(KIT, ""); own = Look.PLAIN; his = drawn = null;
+        deploy(l);
+        by.displayClientMessage(Component.translatable("hud.monolith_f35b.g_taken"), true);
+    }
+
+    @Override
+    public boolean hurtServer(ServerLevel l, DamageSource source, float amount) {
+        if (isRemoved()) return false;
+        Entity by = source.getEntity();
+        if (by != null && side() != null && side().equals(Sides.of(by))) return false;
+        hp -= amount;
+        if (hp <= 0) { l.explode(this, getX(), getY() + 1, getZ(), 1.5f, Level.ExplosionInteraction.NONE); discard(); }
+        return true;
+    }
+
+    protected AABB makeBoundingBox(Vec3 at) { return new AABB(at.x - 0.8, at.y, at.z - 0.8, at.x + 0.8, at.y + 2.2, at.z + 0.8); }
+    @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 300 * 300; }
+    public UUID owner() { try { return UUID.fromString(entityData.get(OWNER)); } catch (IllegalArgumentException e) { return null; } }
+}

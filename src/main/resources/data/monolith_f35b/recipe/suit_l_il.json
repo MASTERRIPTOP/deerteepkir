@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "www",
+  "wlw",
+  "l l"
+ ],
+ "key": {
+  "w": "minecraft:gray_wool",
+  "l": "minecraft:leather"
+ },
+ "result": {
+  "id": "monolith_f35b:suit_l_il",
+  "count": 1
+ }
+}

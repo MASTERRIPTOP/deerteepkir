@@ -1,0 +1,11 @@
+"""What helicopters, aircraft and ships of the second hundred cost in the assembly shop: python3 h_cost.py writes h_cost.json for h_recipes.py. tab, seconds, parts."""
+import json,os
+P=lambda tab,sec,**k:"%s %d "%(tab,sec)+" ".join("%s=%d"%(q.replace("__",":") if "__" in q else "part_"+q,v) for q,v in k.items())
+N="minecraft__netherite_ingot"
+C=dict(
+ mi8=P("helis",44,alloy=22,steel=4,engine=3,board=6,gun=1,rocket=3),mi28=P("helis",48,alloy=18,steel=6,engine=3,board=13,gun=2,rocket=5),uh60=P("helis",44,alloy=20,steel=2,engine=3,board=10,gun=1,rocket=3),ch47=P("helis",56,alloy=34,engine=5,board=9,gun=1),ah1z=P("helis",46,alloy=16,steel=2,engine=3,board=13,gun=1,rocket=5),ka32=P("helis",38,alloy=20,engine=3,board=6),uh1=P("helis",30,alloy=14,engine=2,board=4,gun=1,rocket=2),
+ su35=P("jets",54,alloy=26,engine=4,board=15,gun=1,rocket=6),su34=P("jets",56,alloy=30,engine=4,board=15,gun=1,rocket=6),mig29=P("jets",46,alloy=20,engine=4,board=10,gun=1,rocket=5),mig31=P("jets",60,alloy=34,engine=6,board=16,gun=1,rocket=8),f16=P("jets",42,alloy=16,engine=2,board=11,gun=1,rocket=5),f15=P("jets",54,alloy=26,engine=4,board=14,gun=1,rocket=7),gripen=P("jets",40,alloy=14,engine=2,board=12,gun=1,rocket=5),
+ me262=P("jets",28,alloy=12,steel=2,engine=2,board=1,gun=2,rocket=3),spitfire=P("jets",22,alloy=9,engine=2,board=1,gun=2,rocket=1),an2=P("jets",20,alloy=10,steel=2,engine=1,board=1),sr71=P("jets",80,alloy=54,engine=8,board=22,rocket=3,**{N:1}),
+ b52=P("jets",90,alloy=72,engine=8,board=16,gun=1,rocket=16,**{N:1}),vulcan=P("jets",74,alloy=46,engine=6,board=12,rocket=10),mirage4=P("jets",56,alloy=26,engine=4,board=11,rocket=7),h6=P("jets",76,alloy=50,engine=6,board=12,gun=1,rocket=12),an225=P("jets",110,alloy=110,engine=14,board=18,**{N:1}),
+ admiral=P("navy",180,steel=160,alloy=40,engine=14,board=36,gun=4,rocket=18,**{N:2}),gorshkov=P("navy",120,steel=88,alloy=10,engine=9,board=30,gun=5,rocket=18,**{N:1}),burlak=P("navy",36,steel=26,engine=4,board=2),rybak=P("navy",34,steel=24,engine=3,board=2,**{"minecraft__string":16}),lazur=P("navy",46,steel=12,alloy=16,engine=3,board=6,**{"minecraft__gold_ingot":4}),strela=P("navy",14,alloy=4,engine=2,board=1))
+json.dump(C,open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"h_cost.json"),"w"),indent=0); print(len(C))

@@ -1,0 +1,26 @@
+{
+ "model": {
+  "type": "minecraft:select",
+  "property": "minecraft:display_context",
+  "cases": [
+   {
+    "when": [
+     "gui",
+     "none"
+    ],
+    "model": {
+     "type": "minecraft:model",
+     "model": "monolith_f35b:item/ewgun"
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:special",
+   "base": "monolith_f35b:item/ewgun_held",
+   "model": {
+    "type": "monolith_f35b:mesh",
+    "mesh": "ewgun"
+   }
+  }
+ }
+}

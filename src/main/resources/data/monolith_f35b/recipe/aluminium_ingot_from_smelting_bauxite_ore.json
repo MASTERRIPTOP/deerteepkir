@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "group": "aluminium_ingot",
+  "ingredient": "monolith_f35b:bauxite_ore",
+  "result": {
+    "id": "monolith_f35b:aluminium_ingot"
+  },
+  "experience": 0.8,
+  "cookingtime": 200
+}

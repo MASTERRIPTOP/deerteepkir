@@ -1,0 +1,70 @@
+package com.monolith.f35b.war;
+
+import com.mojang.brigadier.arguments.DoubleArgumentType;
+import com.mojang.brigadier.arguments.IntegerArgumentType;
+import com.mojang.brigadier.arguments.LongArgumentType;
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.builder.RequiredArgumentBuilder;
+import com.mojang.brigadier.context.CommandContext;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.monolith.f35b.suit.Staff;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+
+import java.util.List;
+import java.util.Locale;
+import java.util.function.Function;
+import java.util.stream.Stream;
+
+import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
+
+/** /monolith for the owner, for the console and for the shop that sells the thanks. */
+final class Commands {
+    private static final SuggestionProvider<CommandSourceStack> NAMES = (c, b) -> SharedSuggestionProvider.suggest(War.players().stream().map(p -> p.getGameProfile().name()), b), TIERS = (c, b) -> SharedSuggestionProvider.suggest(Conf.donate.tiers.stream().map(t -> t.id), b),
+            LANDS = (c, b) -> SharedSuggestionProvider.suggest(War.st.nations.values().stream().map(n -> n.tag), b), KITS = (c, b) -> SharedSuggestionProvider.suggest(Conf.kits.stream().map(k -> k.id), b);
+    private static RequiredArgumentBuilder<CommandSourceStack, String> who() { return argument("who", StringArgumentType.word()).suggests(NAMES); }
+    private static String s(CommandContext<CommandSourceStack> c, String k) { return StringArgumentType.getString(c, k); }
+    private static int say(CommandContext<CommandSourceStack> c, String s) { c.getSource().sendSuccess(() -> Component.literal(s), true); return 1; }
+    private static int man(CommandContext<CommandSourceStack> c, Function<War.Man, String> f) { String id = War.idOf(s(c, "who")); if (id == null) { c.getSource().sendFailure(Component.literal("такого игрока здесь не было: " + s(c, "who"))); return 0; } War.Man m = War.st.men.get(id); String r = f.apply(m); War.dirty = true; ServerPlayer p = War.online(id); if (p != null) War.mine(p); return say(c, m.name + ": " + r); }
+    private static War.Nation land(String s) { for (War.Nation n : War.st.nations.values()) if (n.tag.equalsIgnoreCase(s) || n.id.equals(s) || n.name.equalsIgnoreCase(s)) return n; return null; }
+    private static int land(CommandContext<CommandSourceStack> c, Function<War.Nation, String> f) { War.Nation n = land(s(c, "land")); if (n == null) { c.getSource().sendFailure(Component.literal("нет такой страны: " + s(c, "land"))); return 0; } String r = f.apply(n); War.changed(); return say(c, r); }
+
+    static void init() {
+        CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("arena").executes(c -> { var p = c.getSource().getPlayerOrException(); Arena.join(p, Arena.TANKS.get(0)); return 1; }).then(literal("leave").executes(c -> { Arena.leave(c.getSource().getPlayerOrException()); return 1; }))));
+        CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("monolith").requires(Commands::may)
+                .then(literal("reload").executes(c -> { List<String> bad = Conf.load(); War.tags(); War.changed(); bad.addAll(com.monolith.f35b.os.Bridge.reload()); return say(c, bad.isEmpty() ? "настройки прочитаны" : "ошибка в файлах: " + String.join(", ", bad) + " (взяты обычные значения)"); }))
+                .then(literal("war").then(literal("on").executes(c -> window(c, "on"))).then(literal("off").executes(c -> window(c, "off"))).then(literal("auto").executes(c -> window(c, "auto"))))
+                .then(literal("money").then(literal("give").then(who().then(argument("n", LongArgumentType.longArg()).executes(c -> man(c, m -> { m.money = Math.max(0, m.money + LongArgumentType.getLong(c, "n")); return War.num(m.money) + " кр"; }))))).then(literal("info").then(who().executes(c -> man(c, m -> War.num(m.money) + " кр")))))
+                .then(literal("xp").then(who().then(argument("n", IntegerArgumentType.integer()).executes(c -> man(c, m -> { m.xp = Math.max(0, m.xp + IntegerArgumentType.getInteger(c, "n")); return "опыт " + m.xp + ", уровень " + Jobs.level(m.xp); })))))
+                .then(literal("country").then(literal("delete").then(argument("land", StringArgumentType.greedyString()).suggests(LANDS).executes(c -> land(c, n -> { War.end(n); return "страны больше нет: " + n.name; }))))
+                        .then(literal("gold").then(argument("n", LongArgumentType.longArg()).then(argument("land", StringArgumentType.greedyString()).suggests(LANDS).executes(c -> land(c, n -> { n.gold = Math.max(0, n.gold + LongArgumentType.getLong(c, "n")); return n.name + ": " + War.num(n.gold) + " кр"; })))))
+                        .then(literal("leader").then(who().then(argument("land", StringArgumentType.greedyString()).suggests(LANDS).executes(c -> land(c, n -> { String id = War.idOf(s(c, "who")); if (id == null) return "нет такого игрока"; if (!War.st.men.get(id).nation.equals(n.id)) { War.leave(id, false); War.enter(id, n); } War.Man old = War.st.men.get(n.leader); if (old != null) old.role = War.OFFICER; War.st.men.get(id).role = War.LEADER; n.leader = id; return n.name + ": лидер " + War.st.men.get(id).name; })))))
+                        .then(literal("list").executes(c -> { StringBuilder b = new StringBuilder(); for (War.Nation n : Seasons.order()) b.append(n.tag).append(' ').append(n.name).append(": областей ").append(War.held(n.id)).append(", казна ").append(War.num(n.gold)).append('\n'); return say(c, b.isEmpty() ? "стран нет" : b.toString().strip()); })))
+                .then(literal("bridge").executes(c -> say(c, com.monolith.f35b.os.Bridge.status())).then(literal("status").executes(c -> say(c, com.monolith.f35b.os.Bridge.status()))).then(literal("code").executes(c -> { String s = com.monolith.f35b.os.Bridge.code(); c.getSource().sendSuccess(() -> Component.literal(s), false); return 1; }))
+                        .then(literal("block").then(argument("name", StringArgumentType.greedyString()).executes(c -> say(c, com.monolith.f35b.os.Bridge.block(s(c, "name"), true))))).then(literal("unblock").then(argument("name", StringArgumentType.greedyString()).executes(c -> say(c, com.monolith.f35b.os.Bridge.block(s(c, "name"), false))))))
+                .then(literal("callsign").then(literal("clear").then(who().executes(c -> { String w = s(c, "who"); for (War.Man m : War.st.men.values()) if (m.name.equalsIgnoreCase(w)) { m.call = ""; War.dirty = true; } War.tags(); return say(c, w + ": позывной убран"); }))))
+                .then(literal("voice").then(literal("mute").then(who().executes(c -> mute(c, 0)).then(argument("minutes", IntegerArgumentType.integer(1)).executes(c -> mute(c, IntegerArgumentType.getInteger(c, "minutes")))))).then(literal("unmute").then(who().executes(c -> { com.monolith.f35b.os.Voice.MUTED.remove(s(c, "who").toLowerCase(Locale.ROOT)); return say(c, s(c, "who") + " снова может говорить"); }))))
+                .then(literal("region").then(literal("clear").executes(c -> { var e = c.getSource().getPosition(); int k = War.cell(e.x, e.z); War.Region r = War.region(k); if (r == null) return say(c, "область и так ничья"); War.st.regions.remove(k); War.show(r, true); War.changed(); return say(c, "область " + War.code(k) + " теперь ничья"); })))
+                .then(literal("season").then(literal("end").executes(c -> say(c, "Это закончит сезон " + War.st.season + ": земли станут ничьими, казна обнулится. Напиши /monolith season end land, а чтобы стереть ещё деньги, уровни и страны, /monolith season end everything")).then(literal("land").executes(c -> say(c, Seasons.end(false)))).then(literal("everything").executes(c -> say(c, Seasons.end(true))))))
+                .then(literal("donate").then(literal("give").then(who().then(argument("tier", StringArgumentType.word()).suggests(TIERS).then(argument("days", IntegerArgumentType.integer(0)).executes(c -> say(c, Donors.give(s(c, "who"), s(c, "tier"), IntegerArgumentType.getInteger(c, "days"), ""))).then(argument("order", StringArgumentType.word()).executes(c -> say(c, Donors.give(s(c, "who"), s(c, "tier"), IntegerArgumentType.getInteger(c, "days"), s(c, "order")))))))))
+                        .then(literal("take").then(who().executes(c -> say(c, Donors.take(s(c, "who")))))).then(literal("info").then(who().executes(c -> say(c, Donors.info(s(c, "who")))))))
+                .then(literal("promo").then(literal("tier").then(argument("code", StringArgumentType.word()).then(argument("tier", StringArgumentType.word()).suggests(TIERS).then(argument("days", IntegerArgumentType.integer(0)).then(argument("uses", IntegerArgumentType.integer(1)).executes(c -> promo(c, p -> { p.tier = s(c, "tier"); p.days = IntegerArgumentType.getInteger(c, "days"); return Donors.tierOf(p.tier) != null; })))))))
+                        .then(literal("money").then(argument("code", StringArgumentType.word()).then(argument("n", LongArgumentType.longArg(1)).then(argument("uses", IntegerArgumentType.integer(1)).executes(c -> promo(c, p -> { p.money = LongArgumentType.getLong(c, "n"); return true; }))))))
+                        .then(literal("kit").then(argument("code", StringArgumentType.word()).then(argument("kit", StringArgumentType.word()).suggests(KITS).then(argument("uses", IntegerArgumentType.integer(1)).executes(c -> promo(c, p -> { p.kit = s(c, "kit"); return Conf.kits.stream().anyMatch(k -> k.id.equals(p.kit)); }))))))
+                        .then(literal("remove").then(argument("code", StringArgumentType.word()).executes(c -> { boolean had = Donors.book.promos.remove(s(c, "code").toUpperCase(Locale.ROOT)) != null; Donors.save(); return say(c, had ? "код удалён" : "такого кода нет"); })))
+                        .then(literal("list").executes(c -> { StringBuilder b = new StringBuilder(); Donors.book.promos.values().forEach(p -> b.append(p.code).append(": осталось ").append(p.left).append('\n')); return say(c, b.isEmpty() ? "кодов нет" : b.toString().strip()); })))
+                .then(literal("goal").then(literal("set").then(argument("need", DoubleArgumentType.doubleArg(0)).then(argument("name", StringArgumentType.greedyString()).executes(c -> { Donors.Goal g = new Donors.Goal(); g.need = DoubleArgumentType.getDouble(c, "need"); g.name = s(c, "name"); Donors.book.goal = g; Donors.save(); for (ServerPlayer p : War.players()) War.mine(p); return say(c, "цель: " + g.name + ", " + (long) g.need); }))))
+                        .then(literal("add").then(argument("n", DoubleArgumentType.doubleArg()).executes(c -> say(c, Donors.goal(DoubleArgumentType.getDouble(c, "n")))))).then(literal("clear").executes(c -> { Donors.book.goal = null; Donors.save(); return say(c, "цель убрана"); })))));
+    }
+    private static int mute(CommandContext<CommandSourceStack> c, int minutes) { com.monolith.f35b.os.Voice.MUTED.put(s(c, "who").toLowerCase(Locale.ROOT), minutes == 0 ? 0 : War.now() + minutes * 60_000L); return say(c, s(c, "who") + " молчит" + (minutes == 0 ? ", пока не разрешишь" : " " + minutes + " мин")); }
+    private static int window(CommandContext<CommandSourceStack> c, String s) { War.st.window = s; War.dirty = true; return say(c, s.equals("on") ? "война открыта, пока не скажешь иначе" : s.equals("off") ? "война закрыта, пока не скажешь иначе" : "война по расписанию"); }
+    private static int promo(CommandContext<CommandSourceStack> c, Function<Donors.Promo, Boolean> f) {
+        Donors.Promo p = new Donors.Promo(); p.code = s(c, "code").toUpperCase(Locale.ROOT); p.left = IntegerArgumentType.getInteger(c, "uses"); if (!f.apply(p)) { c.getSource().sendFailure(Component.literal("нет такого статуса или набора")); return 0; } Donors.book.promos.put(p.code, p); Donors.save(); return say(c, "промокод " + p.code + " на " + p.left + " активаций");
+    }
+    private static boolean may(CommandSourceStack s) { return !(s.getEntity() instanceof ServerPlayer p) || Staff.commander(p); }
+    private Commands() { }
+}

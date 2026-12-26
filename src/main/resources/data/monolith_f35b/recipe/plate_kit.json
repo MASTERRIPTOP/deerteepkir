@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "ils",
+  " i "
+ ],
+ "key": {
+  "i": "minecraft:iron_ingot",
+  "l": "minecraft:leather",
+  "s": "minecraft:string"
+ },
+ "result": {
+  "id": "monolith_f35b:plate_kit",
+  "count": 1
+ }
+}

@@ -1,0 +1,17 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "equipment",
+ "pattern": [
+  "x x",
+  "xmx",
+  "xxx"
+ ],
+ "key": {
+  "x": "#minecraft:wool",
+  "m": "minecraft:string"
+ },
+ "result": {
+  "id": "monolith_f35b:suit_cloth",
+  "count": 1
+ }
+}

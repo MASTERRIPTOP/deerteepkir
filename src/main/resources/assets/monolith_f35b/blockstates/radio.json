@@ -1,0 +1,1 @@
+{"variants":{"facing=north":{"model":"monolith_f35b:block/radio"},"facing=east":{"model":"monolith_f35b:block/radio","y":90},"facing=south":{"model":"monolith_f35b:block/radio","y":180},"facing=west":{"model":"monolith_f35b:block/radio","y":270}}}

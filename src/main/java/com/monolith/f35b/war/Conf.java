@@ -1,0 +1,98 @@
+package com.monolith.f35b.war;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.monolith.f35b.os.Media;
+
+import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.function.Supplier;
+
+/** What the owner of the server sets, in the folder monolith beside the game: server.json, market.json, kits.json and donate.json. A missing one is written with the usual values; a broken one is left alone and the usual values are used. */
+public final class Conf {
+    public static final class Main {
+        public boolean enabled = true, protect_land = true, name_tags = true, players_may_found = true, adjacent_only = true, war_always = false, auto_ranks = false, friendly_fire = true, market = true, market_needs_desk = false, contracts = true, web_export = true, translate = true, translate_game_chat = true, voice = true, callsigns = true;
+        public int center_x = 0, center_z = 0, map_radius = 8192, region_size = 512;
+        public int claim_minutes = 3, capture_minutes = 15, capture_radius = 24, shield_minutes = 30, war_delay_minutes = 10;
+        public int found_price = 3000, max_countries = 24, start_money = 1000, pay_minutes = 10;
+        public double income = 1;
+        public String war_from = "19:00", war_to = "23:00", time_zone = "Europe/Moscow";
+        public List<Integer> war_days = new ArrayList<>(List.of(1, 2, 3, 4, 5, 6, 7));
+    }
+    public static final class Good { public String item = ""; public double price = 1; public int stock = 100; public Good() { } Good(String i, double p, int s) { item = i; price = p; stock = s; } }
+    public static final class Kit {
+        public String id = "", ru = "", en = "", icon = "", tier = ""; public int level = 1; public double hours = 24; public boolean once; public List<String> items = new ArrayList<>(); public Kit() { }
+        Kit(String id, String ru, String en, String icon, int level, double hours, String... it) { this.id = id; this.ru = ru; this.en = en; this.icon = icon; this.level = level; this.hours = hours; items = new ArrayList<>(List.of(it)); }
+    }
+    public static final class Tier {
+        public String id = "", ru = "", en = "", color = "#FFFFFF", star = "★", price = "", about_ru = "", about_en = ""; public List<String> perks = new ArrayList<>(), camos = new ArrayList<>(); public Tier() { }
+        Tier(String id, String ru, String en, String color, String star, String about, String abouten, List<String> perks, List<String> camos) { this.id = id; this.ru = ru; this.en = en; this.color = color; this.star = star; about_ru = about; about_en = abouten; this.perks = new ArrayList<>(perks); this.camos = new ArrayList<>(camos); }
+        public int rgb() { try { return 0xFF000000 | Integer.parseInt(color.replace("#", ""), 16); } catch (NumberFormatException e) { return 0xFFFFFFFF; } }
+    }
+    public static final class Donate { public String site = ""; public int goal_reward_hours = 3; public List<Tier> tiers = new ArrayList<>(); }
+
+    /** Everything a tier can give. None of it helps in a fight. */
+    public static final List<String> PERKS = List.of("tag", "color", "join", "salute", "accents", "slot");
+
+    public static Main main = new Main();
+    public static List<Good> goods = goods();
+    public static List<Kit> kits = kits();
+    public static Donate donate = donate();
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    static final class Goods { List<Good> goods; } static final class Kits { List<Kit> kits; }
+
+    static Path dir() { return Media.root(); }
+    /** Reads all four again; the names of those that could not be read. */
+    static List<String> load() {
+        List<String> bad = new ArrayList<>();
+        main = read("server.json", Main.class, Main::new, bad); Goods g = read("market.json", Goods.class, () -> { Goods n = new Goods(); n.goods = goods(); return n; }, bad); goods = g.goods == null ? goods() : g.goods;
+        Kits k = read("kits.json", Kits.class, () -> { Kits n = new Kits(); n.kits = kits(); return n; }, bad); kits = k.kits == null ? kits() : k.kits; donate = read("donate.json", Donate.class, Conf::donate, bad);
+        Main m = main; m.region_size = Math.max(64, m.region_size); m.map_radius = Math.max(m.region_size, m.map_radius); m.claim_minutes = Math.max(1, m.claim_minutes); m.capture_minutes = Math.max(1, m.capture_minutes); m.capture_radius = Math.max(6, Math.min(m.region_size / 2, m.capture_radius)); m.pay_minutes = Math.max(1, m.pay_minutes); if (m.war_days == null) m.war_days = new ArrayList<>(); if (donate.tiers == null) donate.tiers = new ArrayList<>();
+        goods.removeIf(x -> x == null || x.item == null || x.price <= 0 || x.stock < 1); kits.removeIf(x -> x == null || x.id == null || x.id.isEmpty() || x.items == null); donate.tiers.removeIf(x -> x == null || x.id == null || x.id.isEmpty()); for (Tier t : donate.tiers) { if (t.perks == null) t.perks = new ArrayList<>(); if (t.camos == null) t.camos = new ArrayList<>(); }
+        Media.guide("/data/monolith_f35b/server_help.txt", "НАСТРОЙКА СЕРВЕРА.txt", "SERVER GUIDE.txt");
+        return bad;
+    }
+    private static <T> T read(String name, Class<T> as, Supplier<T> usual, List<String> bad) {
+        Path f = dir().resolve(name);
+        try {
+            if (Files.isRegularFile(f)) { T t = GSON.fromJson(Files.readString(f), as); if (t != null) return t; }
+            T t = usual.get(); Files.createDirectories(dir()); Files.write(f, GSON.toJson(t).getBytes(StandardCharsets.UTF_8)); return t;
+        } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] " + name + ": " + e); bad.add(name); return usual.get(); }
+    }
+
+    // ------------------------------------------------------------------ the usual values
+    private static List<Good> goods() {
+        return new ArrayList<>(List.of(new Good("minecraft:iron_ingot", 12, 2000), new Good("minecraft:coal", 4, 3000), new Good("minecraft:copper_ingot", 5, 2000), new Good("minecraft:gold_ingot", 40, 600), new Good("minecraft:redstone", 5, 2000), new Good("minecraft:diamond", 260, 120), new Good("minecraft:gunpowder", 14, 800), new Good("minecraft:bread", 6, 1500),
+                new Good("aluminium_ingot", 22, 1200), new Good("titanium_ingot", 48, 700), new Good("tungsten_ingot", 60, 600), new Good("can_oil", 60, 400), new Good("can_diesel", 110, 400), new Good("can_gasoline", 110, 400), new Good("can_kerosene", 150, 300),
+                new Good("part_steel", 48, 700), new Good("part_alloy", 115, 400), new Good("part_board", 84, 500), new Good("part_engine", 200, 160), new Good("part_gun", 230, 200), new Good("part_rocket", 125, 300),
+                new Good("inj_heal", 90, 200), new Good("inj_adren", 90, 200), new Good("inj_guard", 220, 100), new Good("exo_cell", 95, 200)));
+    }
+    private static List<Kit> kits() {
+        List<Kit> l = new ArrayList<>(List.of(
+                new Kit("recruit", "Новобранец", "Recruit", "pda", 1, 24, "pda 1", "minecraft:bread 16", "minecraft:iron_pickaxe 1", "minecraft:iron_shovel 1", "minecraft:torch 32"),
+                new Kit("sapper", "Сапёр", "Sapper", "sandbags", 2, 24, "sandbags 64", "wire_fence 16", "barbed_coil 16", "duckboard 32", "minecraft:iron_shovel 1"),
+                new Kit("driver", "Водитель", "Driver", "can_diesel", 3, 24, "can_diesel 2", "can_gasoline 2", "part_steel 4"),
+                new Kit("builder", "Строитель", "Builder", "mil_concrete", 4, 24, "mil_concrete 64", "bunker_door 1", "bunker_lamp 4", "steel_floor 32"),
+                new Kit("oilman", "Нефтяник", "Oilman", "oil_probe", 5, 72, "oil_probe 1", "can_empty 8", "part_steel 8", "part_engine 1"),
+                new Kit("gunner", "Миномётчик", "Gunner", "mortar82", 6, 72, "mortar82 1", "sandbags 32"),
+                new Kit("tanker", "Танкист", "Tanker", "t34", 8, 168, "t34 1", "can_diesel 4"),
+                new Kit("medic", "Медик", "Medic", "inj_heal", 4, 48, "inj_heal 4", "inj_cure 2", "inj_guard 2", "mod_auto 1"),
+                new Kit("lynx", "Экзоскелет «Рысь»", "Lynx exoskeleton", "exo_scout", 9, 168, "exo_scout 1", "exo_cell 2", "mod_magnet 1"),
+                new Kit("officer", "Офицер", "Officer", "command_desk", 10, 168, "command_desk 1", "laptop 1", "camera 4", "part_board 16", "part_engine 2")));
+        Kit d = new Kit("gift", "Подарок за поддержку", "Thank-you parcel", "poster", 1, 168, "poster 12", "radio 1", "tv_panel 6", "minecraft:firework_rocket 16", "minecraft:cake 1"); d.tier = "volunteer"; l.add(d);
+        return l;
+    }
+    private static Donate donate() {
+        Donate d = new Donate();
+        d.tiers.add(new Tier("volunteer", "Доброволец", "Volunteer", "#7FD7A0", "★", "Звезда и цвет имени, свои цвета КПК, след из сердечек, подарочный набор раз в неделю", "A star and a coloured name, more colours for the pocket computer, a trail of hearts, a parcel every week", List.of("tag", "color", "accents"), List.of("carbon")));
+        d.tiers.add(new Tier("veteran", "Ветеран", "Veteran", "#5AA8F4", "★★", "То же и салют над базой, кибервизор, реактор на груди, камуфляжи «Карбон» и «Схема»", "The same, a salute over the base, a cyber visor, a reactor on the chest, Carbon and Circuit camouflage", List.of("tag", "color", "accents", "salute"), List.of("carbon", "circuit")));
+        d.tiers.add(new Tier("guard", "Гвардеец", "Guard", "#B07CF0", "★★★", "То же, вход с объявлением, нимб, летающая тарелка, камуфляжи «Неон» и «Королевский»", "The same, an announced arrival, a halo, a flying saucer, Neon and Royal camouflage", List.of("tag", "color", "accents", "salute", "join"), List.of("carbon", "circuit", "neon", "royal")));
+        d.tiers.add(new Tier("legend", "Легенда", "Legend", "#F0B04A", "✦", "Всё, что есть: место на полном сервере, корона, стальные крылья, камуфляжи «Пламя» и «Галактика»", "Everything: a place on a full server, a crown, steel wings, Inferno and Galaxy camouflage", List.of("tag", "color", "accents", "salute", "join", "slot"), List.of("carbon", "circuit", "neon", "royal", "inferno", "galaxy")));
+        return d;
+    }
+    private Conf() { }
+}
