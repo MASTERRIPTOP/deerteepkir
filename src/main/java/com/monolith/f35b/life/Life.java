@@ -119,14 +119,16 @@ public final class Life {
         // a man who lies wounded holds nothing but what may get him up again
         AttackEntityCallback.EVENT.register((p, l, hand, e, hit) -> down(p) ? InteractionResult.FAIL : InteractionResult.PASS);
         AttackBlockCallback.EVENT.register((p, l, hand, at, side) -> down(p) ? InteractionResult.FAIL : InteractionResult.PASS);
-        UseBlockCallback.EVENT.register((p, l, hand, hit) -> {                       // lying on the ground a man looks at the ground: the bandage must go on all the same
-            if (!down(p)) return InteractionResult.PASS;
-            ItemStack s = p.getItemInHand(hand); return s.getItem() instanceof Med m && m.kind.lying ? s.use(l, p, hand) : InteractionResult.FAIL;
-        });
+        UseBlockCallback.EVENT.register((p, l, hand, hit) -> !down(p) || p.getItemInHand(hand).getItem() instanceof Med m && m.kind.lying && !works(l, hit.getBlockPos()) ? InteractionResult.PASS : InteractionResult.FAIL);      // he mostly looks at the ground: the bandage in his hand must still be his to use
         UseItemCallback.EVENT.register((p, l, hand) -> down(p) && !(p.getItemInHand(hand).getItem() instanceof Med m && m.kind.lying) ? InteractionResult.FAIL : InteractionResult.PASS);
         PlayerBlockBreakEvents.BEFORE.register((l, p, at, s, be) -> !down(p));
         PlayerBlockBreakEvents.AFTER.register((l, p, at, s, be) -> { if (p instanceof ServerPlayer q && on(q)) gain(q, Body.STRENGTH, Math.min(3, Math.max(.2, s.getDestroySpeed(l, at)) * .6)); });
         Orders.init();
+    }
+
+    /** A block that does something when it is touched: a door, a chest, a button. */
+    private static boolean works(Level l, BlockPos at) {
+        BlockState s = l.getBlockState(at); return l.getBlockEntity(at) != null || s.getMenuProvider(l, at) != null || s.is(BlockTags.DOORS) || s.is(BlockTags.TRAPDOORS) || s.is(BlockTags.FENCE_GATES) || s.is(BlockTags.BUTTONS) || s.is(BlockTags.BEDS) || s.is(Blocks.LEVER);
     }
 
     // ------------------------------------------------------------------ who
