@@ -55,7 +55,7 @@ public final class GarageHud {
     private static Component t(String k, Object... a) { return Component.translatable("hud.monolith_f35b.garage_" + k, a); }
     private static Component what(Minecraft mc) {
         Component key = mc.options.keyUse.getTranslatedKeyMessage(); String s = String.format(java.util.Locale.ROOT, "%.0f", Math.ceil(job.ticks() / 20.0));
-        return switch (job.what()) { case FIT -> t("do_fit", key, s); case STRIP -> t("do_strip", key, s); case PATCH -> t("do_patch", key); case GLAZE -> t("do_glaze", key); case TRACK -> t("do_track", key, s); default -> t("do_mend", key, Math.round((1 - Matter.damage(job.h())) * 100)); };
+        return switch (job.what()) { case FIT -> t("do_fit", key, s); case STRIP -> t("do_strip", key, s); case PATCH -> t("do_patch", key); case GLAZE -> t("do_glaze", key); case TRACK -> t("do_track", key, s); case CRACK -> t("do_crack", key, s); case ALARM -> t("do_alarm", key, s); default -> t("do_mend", key, Math.round((1 - Matter.damage(job.h())) * 100)); };
     }
     private static Component state(Tyres t, int i) {
         if (t.kind[i] == Tyres.NONE) return t("none");

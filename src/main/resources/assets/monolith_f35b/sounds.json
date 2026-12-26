@@ -491,5 +491,23 @@
     "sounds": [
       "monolith_f35b:car_lift"
     ]
+  },
+  "car_lock": {
+    "subtitle": "subtitles.monolith_f35b.car_lock",
+    "sounds": [
+      "monolith_f35b:car_lock"
+    ]
+  },
+  "car_unlock": {
+    "subtitle": "subtitles.monolith_f35b.car_unlock",
+    "sounds": [
+      "monolith_f35b:car_unlock"
+    ]
+  },
+  "car_alarm": {
+    "subtitle": "subtitles.monolith_f35b.car_alarm",
+    "sounds": [
+      "monolith_f35b:car_alarm"
+    ]
   }
 }

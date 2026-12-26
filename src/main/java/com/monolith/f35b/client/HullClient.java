@@ -44,9 +44,12 @@ public final class HullClient {
                 default -> null;
             };
             if (c == null) return;
+            if (act.what() == Doors.SEAT && about() != null && mc.player.getMainHandItem().is(com.monolith.f35b.os.OsBlocks.PDA) && !(about() instanceof com.monolith.f35b.entity.Remote r && r.remote())) c = Component.translatable("hud.monolith_f35b.lock_hint_pda", mc.options.keyUse.getTranslatedKeyMessage());
+            boolean shut = act.what() == Doors.SEAT && about() != null && !com.monolith.f35b.garage.Keys.open(mc.player, about().self());
+            if (shut) c = Component.translatable("hud.monolith_f35b.lock_hint" + (com.monolith.f35b.entity.Glass.out(about()) > 0 ? "_window" : com.monolith.f35b.garage.Keys.of(about().self()).mode() == com.monolith.f35b.garage.Keys.LAND ? "_land" : ""), mc.options.keyUse.getTranslatedKeyMessage());
             if (act.what() == Doors.SEAT && spots != null) marks(g, mc, dt.getGameTimeDeltaPartialTick(false));
             int x = g.guiWidth() / 2, y = g.guiHeight() / 2 + 12;
-            text(g, x - mc.font.width(c) / 2, y, c, act.what() == Doors.FAR || act.what() == Doors.FULL ? AMBER : 0xFFFFFFFF);
+            text(g, x - mc.font.width(c) / 2, y, c, shut || act.what() == Doors.FAR || act.what() == Doors.FULL ? AMBER : 0xFFFFFFFF);
             Component n = about() == null ? null : about().self().getName();
             if (n != null) text(g, x - mc.font.width(n) / 2, y + 11, n, DIM);
         });

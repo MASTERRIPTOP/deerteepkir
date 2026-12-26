@@ -265,6 +265,7 @@ public final class Glass {
             int m = (int) Math.min(26, 8 + g.area * 14);
             for (int i = 0; i < m; i++) { int k = l.random.nextInt(g.q.length / 3) * 3; V3 o = f.body().out(new V3(g.q[k], g.q[k + 1], g.q[k + 2]).add(g.mid.sub(new V3(g.q[k], g.q[k + 1], g.q[k + 2])).mul(l.random.nextDouble()))); l.sendParticles(bits, true, true, o.x, o.y, o.z, 3, 0.08, 0.08, 0.08, 0.05); }
             l.playSound(null, p.x, p.y, p.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.6f, c == 0 ? 0.85f : 0.6f);
+            com.monolith.f35b.garage.Keys.stir(e, s.by);
         } else if (through) l.playSound(null, p.x, p.y, p.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 0.8f, 1.5f + l.random.nextFloat() * 0.3f);
         else { l.playSound(null, p.x, p.y, p.z, SoundEvents.GLASS_HIT, SoundSource.PLAYERS, 1.2f, 0.6f + l.random.nextFloat() * 0.15f); l.playSound(null, p.x, p.y, p.z, MonolithF35B.SND_TANK_HIT, SoundSource.PLAYERS, 0.18f, 1.9f); }
         return !through ? 0 : c == 0 ? 0.92 : Math.max(0.3, 1 - stop / amount * 0.8);
@@ -300,6 +301,11 @@ public final class Glass {
         h.harm(0.004);
         if (last != null) l.playSound(null, last.x, last.y, last.z, SoundEvents.GLASS_BREAK, SoundSource.PLAYERS, 1.8f, w.armour == 0 ? 0.8f : 0.55f);
     }
+
+    /** How many windows are gone. */
+    public static int out(Heavy h) { Panes w = of(h); byte[] s = h.self().getAttached(TYPE); int n = 0; if (w != null && s != null) for (int i = 0; i < w.panes.length; i++) if (!w.panes[i].lamp && wear(s, i) >= OUT) n++; return n; }
+    /** Has it windows that a stone would break? */
+    public static boolean thin(Heavy h) { Panes w = of(h); return w != null && w.armour == 0; }
 
     // ================================================================== as good as new
     /** The window with a scratch on this line, or the nearest one to where the line meets the hull; -1: none. @param at in the frame of the mesh, may be null */

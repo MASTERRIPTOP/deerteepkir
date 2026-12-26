@@ -18,7 +18,8 @@
     "SlotMixin",
     "WorldsMixin",
     "ClipMixin",
-    "GlassMixin"
+    "GlassMixin",
+    "KeyMixin"
   ],
   "client": [
     "CameraMixin",

@@ -6,6 +6,7 @@ import com.monolith.f35b.entity.Depot;
 import com.monolith.f35b.entity.Glass;
 import com.monolith.f35b.entity.Heavy;
 import com.monolith.f35b.entity.Matter;
+import com.monolith.f35b.entity.PickupEntity;
 import com.monolith.f35b.entity.TankEntity;
 import com.monolith.f35b.entity.Tracks;
 import com.monolith.f35b.entity.Wheels;
@@ -60,11 +61,11 @@ import java.util.function.Consumer;
  * is used for as long as the work takes, both sides look at the same spot, and the server does what is to be done when the time is up.
  */
 public final class Garage {
-    public enum Do { FIT, STRIP, PATCH, MEND, GLAZE, TRACK, NOTHING }
+    public enum Do { FIT, STRIP, PATCH, MEND, GLAZE, TRACK, CRACK, ALARM, NOTHING }
     /** Tyres by kind, see {@link Tyres}. */
     public static final Item[] TYRE = new Item[Tyres.KINDS];
     public static final Map<String, Item> ITEMS = new LinkedHashMap<>();
-    public static Item WRENCH, GUN, PATCH, KIT, PANE, RUBBER;
+    public static Item WRENCH, GUN, PATCH, KIT, PANE, CROW, SIREN, RUBBER;
     public static final double REACH = 4.7;
     private static final String[] NAMES = {"", "road", "mud", "winter", "army"};
 
@@ -88,6 +89,7 @@ public final class Garage {
         for (int k = 1; k < Tyres.KINDS; k++) TYRE[k] = add("tyre_" + NAMES[k], Do.FIT, k, p -> p.stacksTo(4));
         WRENCH = add("wheel_wrench", Do.STRIP, 0, p -> p.stacksTo(1)); GUN = add("impact_wrench", Do.STRIP, 1, p -> p.stacksTo(1));
         PATCH = add("tyre_kit", Do.PATCH, 0, p -> p.durability(12)); KIT = add("repair_kit", Do.MEND, 0, p -> p.durability(40)); PANE = add("car_glass", Do.GLAZE, 0, p -> p.stacksTo(16));
+        CROW = add("crowbar", Do.CRACK, 0, p -> p.durability(12)); SIREN = add("car_alarm", Do.ALARM, 0, p -> p.stacksTo(16));
         RUBBER = add("rubber", Do.NOTHING, 0, p -> p);
         UseEntityCallback.EVENT.register((p, l, hand, e, hit) -> {
             ItemStack s = p.getItemInHand(hand);
@@ -135,6 +137,8 @@ public final class Garage {
             return new Job(d, h, 0, 0, moving(h) ? "moving" : Matter.damage(h) < 0.004 ? "whole" : null);
         }
         if (d == Do.GLAZE) return glaze(l, p, h, m, from, to);
+        if (d == Do.CRACK) return new Job(d, h, 0, h instanceof PickupEntity ? 160 : 300, moving(h) ? "moving" : Keys.of(h.self()).mode() == Keys.OPEN || Keys.open(p, h.self()) ? "unlocked" : !l.isClientSide() && War.safe(l, h.self().blockPosition()) ? "guarded" : null);
+        if (d == Do.ALARM) return new Job(d, h, 0, 60, moving(h) ? "moving" : Keys.of(h.self()).alarm() ? "alarm_has" : null);
         Tyres t = Wheels.of(h);
         if (t == null) return null;
         int i = w != null ? w.i() : -1;
@@ -184,6 +188,12 @@ public final class Garage {
                 if (t % 18 == 2) sl.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_RATCHET, SoundSource.PLAYERS, 0.8f, 0.7f); else if (t % 18 == 11) sl.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_TANK_HIT, SoundSource.PLAYERS, 0.35f, 1.7f);
                 if (t % 9 == 2) sl.sendParticles(Fx.ELECTRIC_SPARK, true, true, at.x, at.y, at.z, 4, 0.05, 0.05, 0.05, 0.25);
             }
+            case CRACK -> {
+                if (t == 4) Keys.stir(j.h.self(), p);
+                if (t % 16 == 2) { sl.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_TANK_HIT, SoundSource.PLAYERS, 0.4f, 1.5f + sl.random.nextFloat() * 0.3f); sl.sendParticles(Fx.CRIT, at.x, at.y, at.z, 3, 0.05, 0.05, 0.05, 0.1); }
+                if (t % 23 == 9) sl.playSound(null, at.x, at.y, at.z, SoundEvents.IRON_DOOR_OPEN, SoundSource.PLAYERS, 0.3f, 0.5f);
+            }
+            case ALARM -> { if (t % 15 == 2) sl.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_RATCHET, SoundSource.PLAYERS, 0.4f, 1.4f); }
             case GLAZE -> { if (t % 12 == 2) sl.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_HIT, SoundSource.PLAYERS, 0.5f, 1.2f); }
             case MEND -> {
                 if (t % 5 == 0) sl.sendParticles(Fx.ELECTRIC_SPARK, true, true, at.x, at.y, at.z, 6, 0.06, 0.06, 0.06, 0.35);
@@ -225,6 +235,8 @@ public final class Garage {
                 if (good) give(p, new ItemStack(TYRE[was]));
                 l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_TANK_LOAD, SoundSource.PLAYERS, 0.6f, 1.1f); say(p, good ? "stripped" : "scrap");
             }
+            case CRACK -> { Keys.force(j.h.self()); hurt(p, s, 1); l.playSound(null, at.x, at.y, at.z, SoundEvents.IRON_DOOR_OPEN, SoundSource.PLAYERS, 1f, 0.8f); say(p, "cracked"); }
+            case ALARM -> { if (!(p instanceof ServerPlayer q) || !Keys.fit(q, j.h.self())) { say(p, "alarm_foreign"); return; } if (!p.hasInfiniteMaterials()) s.shrink(1); l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_CAR_LOCK, SoundSource.PLAYERS, 0.8f, 1f); say(p, "alarm_fitted"); }
             case TRACK -> { Tracks.fit((TankEntity) j.h, j.i); hurt(p, s, 4); l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_TANK_LOAD, SoundSource.PLAYERS, 0.9f, 0.9f); say(p, "tracked"); }
             case PATCH -> { Wheels.patch(j.h, j.i); hurt(p, s, 1); l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_TYRE_HISS, SoundSource.PLAYERS, 0.6f, 1.5f); say(p, "patched"); }
             case GLAZE -> {

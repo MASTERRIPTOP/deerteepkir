@@ -220,7 +220,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
             if (server) { V3 f = st.q.forward(); st.q = Quat.fromYawPitchRoll((float) Math.toDegrees(Math.atan2(-f.x, f.z)), 0, 0); st.omega = V3.ZERO; setPos(getX(), getY() + 0.6, getZ()); st.pos = new V3(getX(), getY(), getZ()); restTicks = 0; }
             return InteractionResult.SUCCESS;
         }
-        if (p.isSecondaryUseActive()) { if (server) openTrunk(p); return InteractionResult.SUCCESS; }
+        if (p.isSecondaryUseActive()) { if (p instanceof net.minecraft.server.level.ServerPlayer sp) { if (com.monolith.f35b.garage.Keys.open(sp, this)) openTrunk(p); else com.monolith.f35b.garage.Keys.refuse(sp, this); } return InteractionResult.SUCCESS; }
         if (getPassengers().size() >= spec.seats.length) return InteractionResult.PASS;
         if (server) p.startRiding(this);
         return InteractionResult.SUCCESS;

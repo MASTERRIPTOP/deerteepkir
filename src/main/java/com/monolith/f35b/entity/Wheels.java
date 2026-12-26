@@ -251,11 +251,11 @@ public final class Wheels {
         if (!src.is(DamageTypes.PLAYER_ATTACK) || !(src.getDirectEntity() instanceof Player p) || !com.monolith.f35b.garage.Garage.blade(p.getMainHandItem()) || !(p.level() instanceof ServerLevel l)) return false;
         Vec3 from = p.getEyePosition(), to = from.add(p.getViewVector(1).scale(5));
         Strike s = first(l, from, to, e -> e == h.self(), 1, null);
-        if (s != null) { hit(l, h, s.i, 14, from.lerp(to, s.t)); return true; }
+        if (s != null) { hit(l, h, s.i, 14, from.lerp(to, s.t)); com.monolith.f35b.garage.Keys.stir(h.self(), p); return true; }
         Tyres t = of(h); Matter.Hit m = t == null ? null : Matter.ray(l, from, to, p);                // the arm finds its way round a mudguard
         int i = m == null || m.h() != h ? -1 : nearest(t, m.at(), 0.35, k -> t.kind[k] != Tyres.NONE && t.air[k] > 0);
         if (i < 0) return false;
-        hit(l, h, i, 14, m.where());
+        hit(l, h, i, 14, m.where()); com.monolith.f35b.garage.Keys.stir(h.self(), p);
         return true;
     }
 
@@ -267,6 +267,11 @@ public final class Wheels {
     public static void set(Heavy h, int i, int kind, double air, double rubber) { Tyres t = of(h); if (t == null) return; t.kind[i] = (byte) kind; t.air[i] = kind == Tyres.NONE ? 0 : (float) air; t.rubber[i] = kind == Tyres.NONE ? 0 : (float) rubber; t.leak[i] = 0; write(h, t); }
     /** Plugs in the holes, air in the tyre. */
     public static void patch(Heavy h, int i) { Tyres t = of(h); if (t == null || t.kind[i] == Tyres.NONE) return; t.air[i] = 1; t.leak[i] = 0; t.rubber[i] = Math.max(0.35f, t.rubber[i]); write(h, t); }
+    /** Wheels and tracks that want seeing to. */
+    public static int bad(Entity e) {
+        Tracks.Pair p = Tracks.of(e); if (p != null) return (p.off(0) ? 1 : 0) + (p.off(1) ? 1 : 0);
+        Tyres t = e instanceof Heavy h ? of(h) : null; int n = 0; if (t != null) for (int i = 0; i < t.n; i++) if (!t.fine(i)) n++; return n;
+    }
     /** What a workshop does in a second; true if there was anything to do. */
     public static boolean mend(Entity e) {
         if (!(e instanceof Heavy h) || h instanceof WreckEntity) return false;

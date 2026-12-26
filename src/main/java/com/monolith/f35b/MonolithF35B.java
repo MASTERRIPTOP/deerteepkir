@@ -431,7 +431,7 @@ public class MonolithF35B implements ModInitializer {
             SND_RAIL = sound("rail_shot", 420), SND_RAIL_CHARGE = sound("rail_charge", 64), SND_SIREN = sound("siren", 260), SND_WAIL = sound("police_wail", 180), SND_PISTON = sound("piston_engine", 220), SND_JET_WATER = sound("water_jet", 48), SND_LOCK = sound("lock", 48), SND_BULLDOG_SHOT = sound("bulldog_shot", 110), SND_BULLDOG_LOAD = sound("bulldog_load", 20), SND_EW = sound("ew_beam", 32),
             SND_A10_ENGINE = sound("a10_engine", 160), SND_B2_ENGINE = sound("b2_engine", 160), SND_GAU8 = sound("gau8", 300), SND_GAU8_END = sound("gau8_end", 300),
             SND_LUN = sound("lun_engine", 340), SND_LUN_WATER = sound("lun_water", 120), SND_MOSKIT = sound("moskit", 420),
-            SND_PICKUP = sound("pickup_engine", 56), SND_HORN = sound("car_horn", 96), SND_CAR_DOOR = sound("car_door", 24), SND_SKID = sound("tyre_skid", 48), SND_CAR_LIFT = sound("car_lift", 24), SND_TYRE_BURST = sound("tyre_burst", 40), SND_TYRE_HISS = sound("tyre_hiss", 16), SND_TYRE_FLAP = sound("tyre_flap", 32), SND_RIM = sound("rim_grind", 48), SND_RATCHET = sound("wheel_ratchet", 16), SND_IMPACT = sound("impact_wrench", 24), SND_PUMP = sound("tyre_pump", 16), SND_HMG = sound("hmg", 180),
+            SND_PICKUP = sound("pickup_engine", 56), SND_HORN = sound("car_horn", 96), SND_CAR_DOOR = sound("car_door", 24), SND_SKID = sound("tyre_skid", 48), SND_CAR_LIFT = sound("car_lift", 24), SND_CAR_LOCK = sound("car_lock", 24), SND_CAR_UNLOCK = sound("car_unlock", 24), SND_CAR_ALARM = sound("car_alarm", 96), SND_TYRE_BURST = sound("tyre_burst", 40), SND_TYRE_HISS = sound("tyre_hiss", 16), SND_TYRE_FLAP = sound("tyre_flap", 32), SND_RIM = sound("rim_grind", 48), SND_RATCHET = sound("wheel_ratchet", 16), SND_IMPACT = sound("impact_wrench", 24), SND_PUMP = sound("tyre_pump", 16), SND_HMG = sound("hmg", 180),
             SND_DRONE_PISTON = sound("drone_piston", 190), SND_DRONE_ELECTRIC = sound("drone_electric", 110),
             SND_BIKE = sound("bike_engine", 64), SND_BIKE_TWO = sound("bike_two", 56), SND_BIKE_ELECTRIC = sound("bike_electric", 22);
 
@@ -458,7 +458,7 @@ public class MonolithF35B implements ModInitializer {
         com.monolith.f35b.oil.Oil.init();
         com.monolith.f35b.entity.Workshop.load();
         com.monolith.f35b.entity.LineEntity.config();
-        com.monolith.f35b.physics.Hull.load(); com.monolith.f35b.physics.Panes.load(); com.monolith.f35b.entity.Glass.init(); com.monolith.f35b.entity.Wheels.init(); com.monolith.f35b.entity.Tracks.init(); com.monolith.f35b.garage.Garage.init(); com.monolith.f35b.garage.Lift.init(); com.monolith.f35b.entity.Panels.init();
+        com.monolith.f35b.physics.Hull.load(); com.monolith.f35b.physics.Panes.load(); com.monolith.f35b.entity.Glass.init(); com.monolith.f35b.entity.Wheels.init(); com.monolith.f35b.entity.Tracks.init(); com.monolith.f35b.garage.Garage.init(); com.monolith.f35b.garage.Lift.init(); com.monolith.f35b.garage.Keys.init(); com.monolith.f35b.entity.Panels.init();
         net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(SOLDIER, SoldierEntity.attributes());
         tab("arsenal", "itemGroup.monolith_f35b.air", () -> JET_ITEMS.get("f22"), () -> {
             var l = new java.util.ArrayList<>(java.util.List.of(F35B_ITEM, SU57_ITEM, SU47_ITEM, A10_ITEM, B2_ITEM));
