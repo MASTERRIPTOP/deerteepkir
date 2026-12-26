@@ -1,14 +1,13 @@
 #!/usr/bin/env bash
-# Ставит на сервер MONOLITH мод 8.1.0 с замком (арена, трофеи с эвакуатором, повтор убийства, наводка без мобов).
-# Модели и скины в файле зашифрованы, ключ игрокам выдаёт только этот сервер, когда пустит в игру.
+# Ставит на сервер MONOLITH мод 9.1.0 с замком (это 9.0.0 и стрелковое оружие с обвесами, краской и наклейками): модели и скины в файле зашифрованы, ключ игрокам выдаёт только этот сервер, когда пустит в игру.
 # Сервер скачивает мод сам. Файл заперт паролем, пароль есть только у владельца.
 #     bash mod.sh
 # Перед установкой делает копию мира. Не запустится с новым модом: вернёт прежний. Прежний мод не удаляет, он лежит в mods-old.
 set -euo pipefail
 export LC_ALL=C.UTF-8
-V=8.1.0; SUM=f3babb8dc8e08db71006872b2c3d5a488bebf296b6a36a368f3d3e7a70186a26; JAR=bb1de9845bd81b252874ae97e92868fa3c1b7298007c752ea222ad8fa425c298; PARTS="00 01"; N=2
-SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/2a3bf05c8af9b191f97140cf5ab753b5e364add7}
-DIR=/opt/monolith; F=monolith-aviation-$V.jar; B=mod-$V.tar; W=/var/tmp/monolith-mod; G=$DIR/config/monolith; HOME_KEY=/root/monolith-hozyain; OLD=; NEW=
+V=9.1.0; SUM=a8100d5a1fc8691801f9adf72615bc294b339fa5ebeff8408b0cc70fe57b4d78; JAR=d0e08625a98dba2da14c840d3269fb28fbb86d2bc72a51a8a16fe077213c50ad; PARTS="00 01"
+SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/f27ec10839e16d6c1dee5d86038424195e1352db}
+DIR=/opt/monolith; F=monolith-aviation-pilot-$V.jar; B=mod-$V.tar; W=/var/tmp/monolith-mod; G=$DIR/config/monolith; HOME_KEY=/root/monolith-hozyain; OLD=; NEW=
 say(){ printf '\n\033[1;31m☢\033[0m %s\n' "$*"; }
 die(){ printf '\nСТОП: %s\n' "$*"; exit 1; }
 sum(){ sha256sum < "$1" | cut -c1-64; }
@@ -49,16 +48,19 @@ back(){
 }
 trap back EXIT
 
+# версия у игроков и на сервере должна быть одна: кто ставит раньше, чем сборка дошла до игроков, оставляет сервер пустым
+printf '\nЭто мод %s. Игрокам нужна сборка той же версии: со старой сборкой с сайта или из бота на сервер не пустит.\n' "$V"
+read -rp "Сборка $V у игроков уже есть или будет прямо сейчас? Напиши ДА, чтобы ставить: " ok; case "${ok//[[:space:]]/}" in ДА|Да|да|YES|Yes|yes|Y|y) ;; *) trap - EXIT; die "не ставлю. Запусти меня снова, когда сборка $V будет у игроков. На сервере ничего не изменилось";; esac
 mkdir -p "$W"; chmod 700 "$W"; free=$(df -Pm "$W" | awk 'NR==2{print $4}'); [ "$free" -gt 3000 ] || die "мало места: $free МБ"
 if [ ! -f "$W/$B" ] || [ "$(sum "$W/$B")" != "$SUM" ]; then
   say "Скачиваю мод $V"
-  for p in $PARTS; do curl -fsSL --retry 5 --retry-delay 3 -C - -o "$W/$p" "$SRC/mod-$V.$p" || { rm -f "$W/$p"; curl -fsSL --retry 5 -o "$W/$p" "$SRC/mod-$V.$p" || die "не скачалось, попробуй ещё раз"; }; echo "  часть $((10#$p + 1)) из $N"; done
+  for p in $PARTS; do curl -fsSL --retry 5 --retry-delay 3 -C - -o "$W/$p" "$SRC/mod-$V.$p" || { rm -f "$W/$p"; curl -fsSL --retry 5 -o "$W/$p" "$SRC/mod-$V.$p" || die "не скачалось, попробуй ещё раз"; }; echo "  часть $((10#$p + 1)) из $(wc -w <<<"$PARTS")"; done
   for i in 1 2 3; do
     read -rsp "Пароль от мода (вставь, его не видно): " pw; echo; pw=${pw//[[:space:]]/}
-    if (for p in $PARTS; do cat "$W/$p"; done) | MOD_PW="$pw" openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -pass env:MOD_PW -out "$W/$B" 2>/dev/null && [ "$(sum "$W/$B")" = "$SUM" ]; then break; fi
-    rm -f "$W/$B"; [ "$i" != 3 ] || { for p in $PARTS; do rm -f "$W/$p"; done; die "пароль не подошёл три раза. Запусти меня ещё раз"; }; echo "Не подошёл, попробуй ещё."
+    if (cd "$W" && cat $PARTS) | MOD_PW="$pw" openssl enc -d -aes-256-cbc -pbkdf2 -iter 300000 -pass env:MOD_PW -out "$W/$B" 2>/dev/null && [ "$(sum "$W/$B")" = "$SUM" ]; then break; fi
+    rm -f "$W/$B"; [ "$i" != 3 ] || { (cd "$W" && rm -f $PARTS); die "пароль не подошёл три раза. Запусти меня ещё раз"; }; echo "Не подошёл, попробуй ещё."
   done
-  for p in $PARTS; do rm -f "$W/$p"; done
+  (cd "$W" && rm -f $PARTS)
 fi
 tar -C "$W" -xf "$W/$B"; [ "$(sum "$W/$F")" = "$JAR" ] || die "файл мода битый, запусти меня ещё раз"
 
@@ -77,4 +79,4 @@ start || exit 1
 armed "$since" || { echo "  сервер не открыл замок"; exit 1; }
 OLD=; rm -rf "$W"
 printf '\n\033[1;32mГОТОВО.\033[0m На сервере мод %s, замок работает\n' "$V"; ls "$DIR/mods" | sed 's/^/  /'
-printf '\nИгрокам нужен мод %s: файл mods/monolith-aviation-%s.jar из архива MONOLITH-%s.zip вместо старого.\nСо старым модом на сервер не пустит.\n\nБез этого сервера' "$V" "$V" "$V"; printf ' модели в сборке не открываются.\nСвоя копия ключа, для одиночной игры: %s/owner_permit.dat. Никому её не давай.\n' "$HOME_KEY"
+printf '\nИгрокам нужен мод 9.1.0: файл mods/monolith-aviation-pilot-9.1.0.jar из архива MONOLITH-9.1.0.zip вместо старого.\nСборка на сайте и в боте должна быть той же версии: пока там 9.0.0, с ней на сервер не пустит.\n\nБез этого сервера модели в сборке не открываются.\nСвоя копия ключа, для одиночной игры: %s/owner_permit.dat. Никому её не давай.\n' "$HOME_KEY"
