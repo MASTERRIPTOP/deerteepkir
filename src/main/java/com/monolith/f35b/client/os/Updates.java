@@ -12,7 +12,7 @@ import static com.monolith.f35b.client.os.Ui.*;
 /** What the mod itself has brought: the third page of the news. It comes with the jar and not from the server; a card tells of it once. */
 public final class Updates {
     /** The page the player has been told of is remembered by this name. */
-    public static final String NOW = "8.3";
+    public static final String NOW = "9.0";
     /** The thing whose picture stands beside it, then title and text in both languages. {down}, {stereo} and {lamp} are the keys that have these jobs on this keyboard. */
     private record Entry(String item, String ru, String en, String ruText, String enText) { }
     private static final Entry[] ALL = {
