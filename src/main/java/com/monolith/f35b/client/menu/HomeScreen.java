@@ -60,6 +60,7 @@ public final class HomeScreen extends TitleScreen {
 
     @Override
     protected void init() {
+        Menu.listed();
         if (heroes == null) { heroes = new ArrayList<>(); try { for (String id : STARS) for (Catalog.Entry e : Catalog.all()) if (e.id.equals(id)) heroes.add(e); } catch (RuntimeException e) { System.err.println("[monolith_f35b] menu: " + e); } }
         if (firstHero < 0) firstHero = heroes.isEmpty() ? 0 : (int) (System.currentTimeMillis() / 1000 % heroes.size());
         if (heroAt < 0) { hero = firstHero; heroAt = Menu.time(); }

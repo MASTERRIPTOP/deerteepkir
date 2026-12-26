@@ -64,6 +64,20 @@ public final class Menu {
         SpecialGuiElementRegistry.register(c -> new Showcase(c.vertexConsumers()));
     }
 
+    private static boolean looked;
+    /** The settings name no server: then it is the one that came with the pack from the site, in the list of the game. */
+    static void listed() {
+        if (looked) return;
+        looked = true;
+        if (server.isEmpty()) try {
+            var l = new net.minecraft.client.multiplayer.ServerList(Minecraft.getInstance()); l.load();
+            for (int i = 0; i < l.size() && server.isEmpty(); i++) {
+                var d = l.get(i); String host = d.ip.trim().toLowerCase(java.util.Locale.ROOT).replaceAll(":\\d+$", "");
+                if (host.equals("monolith-arsenal.com") || host.endsWith(".monolith-arsenal.com") || d.name.toUpperCase(java.util.Locale.ROOT).contains("MONOLITH")) { server = d.ip.trim(); serverName = "MONOLITH"; }
+            }
+        } catch (RuntimeException e) { System.err.println("[monolith_f35b] menu servers: " + e); }
+    }
+
     /** How far the whole models of machines reach before the light ones take over: 0 for a phone or an old card, 1 as meant, 2 for a strong one. */
     static int detail = 1;
     private static void detail(int v) { detail = Math.floorMod(v, 3); com.monolith.f35b.client.mesh.ObjMesh.stretch = new float[]{0.35f, 1, 2.2f}[detail]; }
