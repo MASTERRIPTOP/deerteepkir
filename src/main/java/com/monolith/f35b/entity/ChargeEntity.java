@@ -190,6 +190,10 @@ public class ChargeEntity extends Entity {
         }
         ServerLevel l = (ServerLevel) level();
         if (!known) { known = true; Charges.add(this); if (isRemoved()) return; }
+        if (fuse >= 0) {                                                            // the signal has come: whatever becomes of its hold now, it goes where it is
+            if (fuse-- == 0) { blown = true; Charges.blast(l, this); discard(); }
+            return;
+        }
         if (hostId != null) {
             if (carrier != null && (carrier.isRemoved() || carrier instanceof LivingEntity m && m.isDeadOrDying())) {
                 boolean gone = !carrier.isRemoved() || carrier.getRemovalReason() != null && carrier.getRemovalReason().shouldDestroy();
@@ -203,7 +207,6 @@ public class ChargeEntity extends Entity {
             }
         } else if (block != null && tickCount % 5 == 0 && l.getBlockState(block).getCollisionShape(l, block).isEmpty()) { fall(l); return; }   // the wall is gone
         if (!armed() && tickCount >= ARMING) { flag(ARMED, true); l.playSound(null, getX(), getY(), getZ(), SoundEvents.NOTE_BLOCK_BIT.value(), SoundSource.PLAYERS, 0.45f, 1.9f); }
-        if (fuse >= 0 && fuse-- == 0) { blown = true; Charges.blast(l, this); discard(); }
     }
 
     /** Nothing under it any more: it drops, and holds on to whatever it meets next. */
@@ -262,7 +265,7 @@ public class ChargeEntity extends Entity {
 
     @Override
     public void remove(RemovalReason reason) {
-        if (!level().isClientSide()) Charges.forget(this);
+        if (!level().isClientSide()) Charges.forget(this, !blown && reason != null && !reason.shouldDestroy());
         super.remove(reason);
     }
 }

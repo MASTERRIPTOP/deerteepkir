@@ -2005,7 +2005,7 @@
   "item.monolith_f35b.vog_sticky.tip": "Для «Бульдога». Сама не взрывается: липнет к технике и стенам и ждёт пульта.",
   "entity.monolith_f35b.charge": "Заряд",
   "hud.monolith_f35b.det_count": "ЗАРЯДЫ %s · готовы %s",
-  "hud.monolith_f35b.det_keys": "[%1$s] подрыв всех · присев: только тот, на который смотришь",
+  "hud.monolith_f35b.det_keys": "[%1$s] подрыв · присев: только тот, что в прицеле",
   "hud.monolith_f35b.c4_keys": "[%s] прилепить вблизи, бросить издали",
   "hud.monolith_f35b.det_fired": "ПОДРЫВ: %s",
   "hud.monolith_f35b.det_none": "Зарядов нет",
@@ -2016,4 +2016,5 @@
   "hud.monolith_f35b.charge_foreign": "Чужой заряд: снимается ножницами",
   "hud.monolith_f35b.charge_taken": "Заряд снят",
   "hud.monolith_f35b.charge_cut": "Твой заряд сняли",
-  "hud.monolith_f35b.charge_old": "Больше %s зарядов не удержать: самый старый отвалился" }
+  "hud.monolith_f35b.charge_old": "Больше %s зарядов не удержать: самый старый отвалился",
+  "hud.monolith_f35b.det_asleep": "Заряды слишком далеко: до них сейчас не достать" }

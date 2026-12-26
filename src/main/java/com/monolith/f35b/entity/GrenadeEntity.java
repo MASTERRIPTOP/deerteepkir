@@ -79,7 +79,7 @@ public class GrenadeEntity extends Entity {
         Vec3 from = position(), v = velocity(), to = from.add(v);
         before = from;
         if (level().isClientSide()) {
-            if (tickCount > 1 && tickCount % 2 == 0 && kind() < STICKY) level().addParticle(kind() == SMOKE ? Fx.CLOUD : Fx.SMOKE, from.x, from.y, from.z, 0, 0, 0);
+            if (tickCount > 1 && tickCount % 2 == 0 && kind() != C4) level().addParticle(kind() == SMOKE ? Fx.CLOUD : Fx.SMOKE, from.x, from.y, from.z, 0, 0, 0);
             setPos(to); vel = step(v);
             return;
         }

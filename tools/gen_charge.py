@@ -95,11 +95,12 @@ item.monolith_f35b.vog_sticky|ВОГ-Л «Липучка»|VOG-L sticky grenade
 item.monolith_f35b.vog_sticky.tip|Для «Бульдога». Сама не взрывается: липнет к технике и стенам и ждёт пульта.|For the Bulldog. It does not burst by itself: it sticks to vehicles and walls and waits for the detonator.
 entity.monolith_f35b.charge|Заряд|Charge
 hud.monolith_f35b.det_count|ЗАРЯДЫ %s · готовы %s|CHARGES %s · ready %s
-hud.monolith_f35b.det_keys|[%1$s] подрыв всех · присев: только тот, на который смотришь|[%1$s] all of them · sneaking: only the one you look at
+hud.monolith_f35b.det_keys|[%1$s] подрыв · присев: только тот, что в прицеле|[%1$s] fire · sneaking: only the one in your sight
 hud.monolith_f35b.c4_keys|[%s] прилепить вблизи, бросить издали|[%s] stick it on up close, throw it from afar
 hud.monolith_f35b.det_fired|ПОДРЫВ: %s|FIRED: %s
 hud.monolith_f35b.det_none|Зарядов нет|No charges out
 hud.monolith_f35b.det_far|Заряды дальше %s м: сигнал не достаёт|Charges farther than %s m: no signal
+hud.monolith_f35b.det_asleep|Заряды слишком далеко: до них сейчас не достать|Your charges are too far away to reach right now
 hud.monolith_f35b.det_cold|Заряд ещё взводится|The charge is still arming
 hud.monolith_f35b.det_sight|В прицеле нет заряда|No charge in sight
 hud.monolith_f35b.det_jammed|ЭФИР ГЛУШАТ: сигнал не проходит|JAMMED: the signal does not get through

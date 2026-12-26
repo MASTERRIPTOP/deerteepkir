@@ -63,8 +63,9 @@ public class ChargeRenderer extends EntityRenderer<ChargeEntity, ChargeRenderer.
         ps.pushPose();
         ps.translate(s.shift.x, s.shift.y, s.shift.z);
         ps.mulPose(s.turn);
-        if (s.kind == ChargeEntity.C4) brick(ps, out, s.lightCoords, s.lamp, s.armed);
-        else round(ps, out, s.lightCoords, s.lamp, s.armed);
+        // both a good deal larger than life: a thing the size of a hand is lost on a tank at ten paces
+        if (s.kind == ChargeEntity.C4) { ps.scale(1.4f, 1.4f, 1.4f); brick(ps, out, s.lightCoords, s.lamp, s.armed); }
+        else { ps.scale(1.3f, 1.3f, 1.3f); round(ps, out, s.lightCoords, s.lamp, s.armed); }
         ps.popPose();
     }
 

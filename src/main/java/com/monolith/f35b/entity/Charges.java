@@ -45,6 +45,8 @@ public final class Charges {
     public static final int RIPPLE = 3;
     private static final Map<UUID, List<ChargeEntity>> OWN = new HashMap<>();
     private static final Set<UUID> CHANGED = new HashSet<>();
+    /** Charges that went out of the loaded world with the ground they sit on: they are still there, only nobody can reach them now. */
+    private static final Map<UUID, Integer> ASLEEP = new HashMap<>();
     /** What the last one did: for whoever wants to know afterwards. */
     public static String last = "";
     public static int blasts;
@@ -52,23 +54,24 @@ public final class Charges {
     private Charges() { }
 
     public static void init() {
-        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { OWN.clear(); CHANGED.clear(); last = ""; blasts = 0; });
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { OWN.clear(); CHANGED.clear(); ASLEEP.clear(); last = ""; blasts = 0; });
         ServerTickEvents.END_SERVER_TICK.register(Charges::tick);
     }
 
     static void add(ChargeEntity c) {
         if (c.owner() == null) return;
         List<ChargeEntity> mine = OWN.computeIfAbsent(c.owner(), k -> new ArrayList<>());
-        if (!mine.contains(c)) mine.add(c);
+        if (!mine.contains(c)) { mine.add(c); if (c.tickCount > 0) ASLEEP.computeIfPresent(c.owner(), (k, n) -> n > 1 ? n - 1 : null); }      // not new: it has come back with its ground
         boolean over = false;
         while (mine.size() > MAX) { ChargeEntity old = mine.remove(0); old.letGo(); over = true; }       // more than a man can keep track of: the oldest lets go
         if (over && c.level() instanceof ServerLevel l) { ServerPlayer p = l.getServer().getPlayerList().getPlayer(c.owner()); if (p != null) p.displayClientMessage(Component.translatable("hud.monolith_f35b.charge_old", MAX), true); }
         CHANGED.add(c.owner());
     }
-    static void forget(ChargeEntity c) {
+    /** @param asleep it is not gone, the ground it sits on has only gone out of the loaded world */
+    static void forget(ChargeEntity c, boolean asleep) {
         if (c.owner() == null) return;
         List<ChargeEntity> mine = OWN.get(c.owner());
-        if (mine != null && mine.remove(c)) { CHANGED.add(c.owner()); if (mine.isEmpty()) OWN.remove(c.owner()); }
+        if (mine != null && mine.remove(c)) { CHANGED.add(c.owner()); if (mine.isEmpty()) OWN.remove(c.owner()); if (asleep) ASLEEP.merge(c.owner(), 1, Integer::sum); }
     }
     /** His charges that are in the loaded world now. */
     public static List<ChargeEntity> of(UUID owner) { return List.copyOf(OWN.getOrDefault(owner, List.of())); }
@@ -117,7 +120,7 @@ public final class Charges {
             if (best == null) return fail(l, p, "det_sight", 0);
             ready.clear(); ready.add(best);
         }
-        if (ready.isEmpty()) return fail(l, p, far > 0 ? "det_far" : cold > 0 ? "det_cold" : "det_none", 0);
+        if (ready.isEmpty()) return fail(l, p, far > 0 ? "det_far" : cold > 0 ? "det_cold" : ASLEEP.containsKey(p.getUUID()) ? "det_asleep" : "det_none", 0);
         ready.sort(Comparator.comparingDouble(c -> c.center().distanceToSqr(eye)));                           // the nearest first, then on and on
         int i = 0;
         for (ChargeEntity c : ready) c.fire(1 + RIPPLE * i++, eye);
@@ -144,7 +147,7 @@ public final class Charges {
         if (c4) {
             for (var p : l.players()) if (p.distanceToSqr(at) < 600 * 600) ServerPlayNetworking.send(p, new ModNetwork.Blast(at.x, at.y, at.z, 4));
             if (host == null) breach(l, c.block(), n);
-            l.explode(gunner, at.x, at.y, at.z, 3.6f, false, Level.ExplosionInteraction.TNT);
+            l.explode(c, l.damageSources().explosion(c, gunner), null, at.x, at.y, at.z, 3.6f, false, Level.ExplosionInteraction.TNT);       // the charge's doing, by its owner's will
             double reach = 8;
             var src = l.damageSources().explosion(null, gunner);
             for (Entity e : l.getEntities((Entity) null, new AABB(at, at).inflate(reach))) {
@@ -161,7 +164,7 @@ public final class Charges {
                     reached++;
                 }
             }
-        } else Strikes.grenade(l, at, GrenadeEntity.FRAG, gunner);
+        } else Strikes.grenade(l, at, GrenadeEntity.FRAG, gunner, c);
         blasts++;
         last = String.format(Locale.ROOT, "%.1f %.1f %.1f %s on %s did %.2f reached %d", at.x, at.y, at.z, c4 ? "c4" : "round", host == null ? "a wall" : net.minecraft.world.entity.EntityType.getKey(host.getType()).getPath(), did, reached);
     }

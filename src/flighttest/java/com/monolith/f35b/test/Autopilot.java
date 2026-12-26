@@ -3670,18 +3670,17 @@ public class Autopilot implements ClientModInitializer {
         return srv(l -> { var p = first(l); var a = new net.minecraft.world.phys.Vec3(x, y, z); var b = new net.minecraft.world.phys.Vec3(x, -61.5, z); var h = com.monolith.f35b.entity.ShellEntity.trace(l, p, a, b, p);
             return h == null ? -1 : com.monolith.f35b.entity.ChargeEntity.stick(l, com.monolith.f35b.entity.ChargeEntity.C4, p.getUUID(), p.getGameProfile().name(), p, a, b, h).getId(); });
     }
-    /** A block of C-4 and the sticky grenades of the Bulldog: they hold on to what they meet, ride with it and go off on the button. */
+    /** A block of C-4 and the sticky grenades of the Bulldog: they hold on to what they meet, ride with it and go off on the button. Every step has ground of its own: what goes off here leaves holes. */
     private void c4() {
-        say("=== c4 === " + (System.currentTimeMillis() - began) / 1000 + " s"); final int X = 143000;
+        say("=== c4 === " + (System.currentTimeMillis() - began) / 1000 + " s");
         each("c4 wall", () -> {
-            c4Start(X); cmd("fill " + (X - 3) + " -60 2 " + (X + 3) + " -56 3 minecraft:stone_bricks");
+            final int X = 143000; c4Start(X); cmd("fill " + (X - 3) + " -60 2 " + (X + 3) + " -56 3 minecraft:stone_bricks");
             cmd("item replace entity @a hotbar.0 with monolith_f35b:c4 4"); cmd("item replace entity @a hotbar.1 with monolith_f35b:detonator"); run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(10);
             face(180, 0); waitTicks(5); shot("c4_01_in_hand");
-            press(o -> o.keyUse); waitTicks(6);
-            check(srv(l -> { var c = com.monolith.f35b.entity.Charges.of(first(l).getUUID()); return c.size() == 1 && c.get(0).block() != null && c.get(0).kind() == com.monolith.f35b.entity.ChargeEntity.C4 && Math.abs(c.get(0).center().z - 4.1) < 0.06; }), "within reach it is pressed on the wall where he looks: " + c4Where());
-            check(pocket("c4") == 3, "one block less in the hand: " + pocket("c4")); shot("c4_02_on_wall");
-            check(!srv(l -> com.monolith.f35b.entity.Charges.of(first(l).getUUID()).get(0).armed()), "it does not listen yet"); waitTicks(26);
-            check(srv(l -> com.monolith.f35b.entity.Charges.of(first(l).getUUID()).get(0).armed()), "a second later it does");
+            press(o -> o.keyUse); waitTicks(4);
+            check(srv(l -> { var c = com.monolith.f35b.entity.Charges.of(first(l).getUUID()); return c.size() == 1 && c.get(0).block() != null && c.get(0).kind() == com.monolith.f35b.entity.ChargeEntity.C4 && Math.abs(c.get(0).center().z - 4.1) < 0.06 && !c.get(0).armed(); }), "within reach it is pressed on the wall where he looks, and does not listen yet: " + c4Where());
+            check(pocket("c4") == 3, "one block less in the hand: " + pocket("c4")); waitTicks(26);
+            check(srv(l -> com.monolith.f35b.entity.Charges.of(first(l).getUUID()).get(0).armed()), "a second later it listens"); shot("c4_02_on_wall");
             run(m -> m.player.getInventory().setSelectedSlot(1)); waitTicks(14); shot("c4_03_button");
             check(get(m -> com.monolith.f35b.client.ChargeClient.count()) == 1, "the button shows one charge: " + get(m -> com.monolith.f35b.client.ChargeClient.count()));
             cmd("tp @a " + X + ".5 -60 16.5 180 0"); waitTicks(20); float hp = health(); int was = c4Blasts();
@@ -3691,19 +3690,19 @@ public class Autopilot implements ClientModInitializer {
             check(c4Count() == 0 && get(m -> com.monolith.f35b.client.ChargeClient.count()) == 0, "no charge left on either side"); shot("c4_05_breach");
         });
         each("c4 thrown", () -> {
-            c4Start(X); cmd("fill " + (X - 3) + " -60 -8 " + (X + 3) + " -54 -8 minecraft:stone_bricks");
+            final int X = 143100; c4Start(X); cmd("fill " + (X - 3) + " -60 -8 " + (X + 3) + " -54 -8 minecraft:stone_bricks");
             cmd("item replace entity @a hotbar.0 with monolith_f35b:c4 3"); run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(10);
             face(180, -12); waitTicks(4); press(o -> o.keyUse); waitTicks(2);
             check(flying40() == 1 && c4Count() == 0, "nothing within reach: it is thrown and flies: in the air " + flying40()); shot("c4_06_thrown");
             for (int i = 0; i < 80 && c4Count() == 0; i++) waitTicks(1); waitTicks(3);
-            check(srv(l -> { var c = com.monolith.f35b.entity.Charges.of(first(l).getUUID()); return c.size() == 1 && c.get(0).block() != null && c.get(0).center().z < -2; }), "and holds on to what it meets: " + c4Where());
+            check(srv(l -> { var c = com.monolith.f35b.entity.Charges.of(first(l).getUUID()); return c.size() == 1 && c.get(0).block() != null && c.get(0).block().getZ() == -8 && c.get(0).center().y > -59.8; }), "and holds on to the wall fourteen blocks off: " + c4Where());
             cmd("fill " + (X - 3) + " -60 -8 " + (X + 3) + " -54 -8 minecraft:air"); waitTicks(50);
             check(srv(l -> { var c = com.monolith.f35b.entity.Charges.of(first(l).getUUID()); return c.size() == 1 && c.get(0).block() != null && c.get(0).block().getY() == -61; }), "the wall is taken away: it drops and holds on to the ground: " + c4Where());
             srv(l -> { com.monolith.f35b.entity.Charges.of(first(l).getUUID()).get(0).interact(first(l), net.minecraft.world.InteractionHand.MAIN_HAND); return 0; }); waitTicks(5);
             check(c4Count() == 0 && pocket("c4") == 3, "its owner takes it off with his hand: in the pockets " + pocket("c4"));
         });
         each("c4 tank", () -> {
-            c4Start(X); int t = put("t90m", X + 0.5, -58.9, -3, NORTH, V3.ZERO); waitTicks(60);
+            final int X = 143200; c4Start(X); int t = put("t90m", X + 0.5, -58.9, -3, NORTH, V3.ZERO); waitTicks(60);
             cmd("item replace entity @a hotbar.0 with monolith_f35b:c4 4"); cmd("item replace entity @a hotbar.1 with monolith_f35b:detonator"); run(m -> m.player.getInventory().setSelectedSlot(0));
             cmd("tp @a " + X + ".5 -60 3.5 180 10"); waitTicks(20); face(180, 10); waitTicks(4); press(o -> o.keyUse); waitTicks(6);
             check(srv(l -> { var c = com.monolith.f35b.entity.Charges.of(first(l).getUUID()); return c.size() == 1 && c.get(0).host() == l.getEntity(t) && c.get(0).face() == 2 && !c.get(0).turret(); }), "pressed on the stern of the tank: " + c4Where()); shot("c4_07_on_stern");
@@ -3713,14 +3712,14 @@ public class Autopilot implements ClientModInitializer {
             double tx = srv(l -> l.getEntity(t).getX()), tz = srv(l -> l.getEntity(t).getZ());
             check(Math.abs(on.x - (tx + 3.55)) < 0.4 && Math.abs(on.z - tz) < 0.4, "the tank turns a quarter and the charge goes round with it: " + on + ", the tank at " + tx + " " + tz);
             check(seen != null && seen.distanceTo(on) < 0.4, "the client sees it in the same place: " + seen);
-            cmd("gamemode creative @a"); at(X + 7.5, -58, 1.5, X + 4.0, -58.9, -3); waitTicks(10); shot("c4_08_rides");
-            cmd("tp @a " + X + ".5 -60 16.5 180 0"); waitTicks(20); run(m -> { m.player.getAbilities().flying = false; m.player.getInventory().setSelectedSlot(1); }); waitTicks(14); shot("c4_09_mark_on_tank");
+            cmd("gamemode creative @a"); at(on.x + 1.7, on.y + 0.9, on.z + 1.3, on.x, on.y + 0.1, on.z); waitTicks(10); shot("c4_08_rides_close");
+            cmd("tp @a " + X + ".5 -60 16.5 180 0"); waitTicks(20); run(m -> { m.player.getAbilities().flying = false; m.player.getInventory().setSelectedSlot(1); }); cmd("gamemode survival @a"); waitTicks(14); shot("c4_09_mark_on_tank");
             int was = c4Blasts(); press(o -> o.keyUse); c4Went(was, 1); waitTicks(3); shot("c4_10_stern_blast"); waitTicks(20);
             double d = srv(l -> l.getEntity(t) instanceof TankEntity k ? k.damage : 9.0);
             check(d > 0.8 && d < 1, "a block on the stern takes most of a tank: damage " + d + ", " + srv(l -> com.monolith.f35b.entity.Charges.last));
         });
         each("c4 sticky", () -> {
-            c4Start(X); int t = put("t90m", X + 0.5, -58.9, -20, NORTH, V3.ZERO); waitTicks(60);
+            final int X = 143300; c4Start(X); int t = put("t90m", X + 0.5, -58.9, -20, NORTH, V3.ZERO); waitTicks(60);
             cmd("item replace entity @a weapon.mainhand with monolith_f35b:bulldog"); cmd("item replace entity @a weapon.offhand with monolith_f35b:detonator"); cmd("give @a monolith_f35b:vog_sticky 6");
             cmd("tp @a " + (X + 12) + ".5 -60 -19.5 90 0"); waitTicks(30);
             tap(KeyBinds.AFTERBURNER); waitTicks(10); for (int i = 0; i < 140 && get(m -> com.monolith.f35b.client.GunClient.loading()); i++) waitTicks(1); waitTicks(12);
@@ -3731,30 +3730,33 @@ public class Autopilot implements ClientModInitializer {
             int id = srv(l -> com.monolith.f35b.entity.Charges.of(first(l).getUUID()).stream().filter(com.monolith.f35b.entity.ChargeEntity::turret).findFirst().map(net.minecraft.world.entity.Entity::getId).orElse(-1));
             check(id >= 0, "what hit the turret knows that it sits on the turret");
             var before = srv(l -> id < 0 ? net.minecraft.world.phys.Vec3.ZERO : l.getEntity(id).position());
+            cmd("gamemode creative @a"); at(before.x + 1.9, before.y + 0.7, before.z + 1.2, before.x, before.y + 0.15, before.z); waitTicks(10); shot("c4_12_sticky_close");
             srv(l -> { ((TankEntity) l.getEntity(t)).st.turret = Math.toRadians(90); return 0; }); waitTicks(20);
             var after = srv(l -> id < 0 || l.getEntity(id) == null ? net.minecraft.world.phys.Vec3.ZERO : l.getEntity(id).position()); var seen = get(m -> m.level.getEntity(id) == null ? null : m.level.getEntity(id).position());
             check(after.distanceTo(before) > 1.0, "the turret swings a quarter and the grenade on it goes round: " + before + " -> " + after);
             check(seen != null && seen.distanceTo(after) < 0.4, "and the client sees it there: " + seen);
-            cmd("gamemode creative @a"); at(X + 5.5, -57, -16.5, X + 0.5, -58, -20); waitTicks(10); shot("c4_12_sticky_on_turret");
+            at(X + 5.5, -57, -16.5, X + 0.5, -58, -20); waitTicks(10); shot("c4_13_turret_turned");
+            // the worst case on purpose: a man in creative mode, sneaking. A blow of his own hand would take the machine away; the charge's blow must not.
             cmd("tp @a " + (X + 18) + ".5 -60 -19.5 90 0"); waitTicks(20); run(m -> m.player.getAbilities().flying = false); waitTicks(10);
             double d0 = srv(l -> ((TankEntity) l.getEntity(t)).damage); int was = c4Blasts();
             hold(o -> o.keyShift); waitTicks(4); press(o -> o.keyUse); release(o -> o.keyShift);                 // the button is in the other hand
-            c4Went(was, 3); waitTicks(2); shot("c4_13_ripple"); waitTicks(20);
+            c4Went(was, 3); waitTicks(2); shot("c4_14_ripple"); waitTicks(20);
             double d1 = srv(l -> l.getEntity(t) instanceof TankEntity k ? k.damage : 9.0);
-            check(c4Blasts() == was + 3 && d1 > d0 + 0.2 && d1 < 1, "sneak and use with the launcher in hand: all three go one after another, the tank takes " + String.format(Locale.ROOT, "%.2f", d1 - d0));
+            check(c4Blasts() == was + 3 && c4Count() == 0, "sneak and use with the launcher in hand: all three go, one after another: " + (c4Blasts() - was));
+            check(d1 > d0 + 0.2 && d1 < 1, "the tank is hurt and still there: it takes " + String.format(Locale.ROOT, "%.2f", d1 - d0) + ", " + srv(l -> com.monolith.f35b.entity.Charges.last));
             check(inDrum() == 3, "three more wait in the cylinder: " + inDrum());
         });
         each("c4 rules", () -> {
-            c4Start(X); int a = c4Plant(X + 0.5, -58, -10.5); waitTicks(30);
+            final int X = 143400; c4Start(X); int a = c4Plant(X + 0.5, -58, -10.5); waitTicks(30);
             int code = srv(l -> { com.monolith.f35b.os.Voice.jam(first(l)); return com.monolith.f35b.entity.Charges.press(first(l), false); });
             check(code == -1 && c4Count() == 1, "under a jammer the signal does not get through: " + code); sleep(1800);
             c4Plant(X + 3.5, -58, -10.5); c4Plant(X + 6.5, -58, -10.5); waitTicks(30); int was = c4Blasts();
-            srv(l -> ((com.monolith.f35b.entity.ChargeEntity) l.getEntity(a)).fire(1, null)); c4Went(was, 3); waitTicks(4); shot("c4_14_chain");
-            check(c4Blasts() == was + 3 && c4Count() == 0, "one goes off and takes its neighbours three blocks apart with it: " + (c4Blasts() - was)); waitTicks(40);
-            for (int i = 0; i < 13; i++) c4Plant(X - 11.5 + i * 2, -58, -24.5); waitTicks(10);
+            srv(l -> ((com.monolith.f35b.entity.ChargeEntity) l.getEntity(a)).fire(1, null)); c4Went(was, 3); waitTicks(4); shot("c4_15_chain");
+            check(c4Blasts() == was + 3 && c4Count() == 0, "one goes off and takes its neighbours three blocks apart with it: " + (c4Blasts() - was) + ", left " + c4Count()); waitTicks(40); cmd("kill @e[type=item]"); waitTicks(5);
+            for (int i = 0; i < 13; i++) c4Plant(X - 11.5 + i * 2, -58, -30.5); waitTicks(10);
             int lying = srv(l -> l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, first(l).getBoundingBox().inflate(80), e -> e.getItem().is(MonolithF35B.C4_ITEM)).size());
             check(c4Count() == 12 && lying == 1, "the thirteenth makes the oldest let go: " + c4Count() + " out, blocks on the ground " + lying);
-            var foe = srv(l -> Mate.join(l, "John", X + 0.5, -60, -20.5, 0)); waitTicks(10);
+            var foe = srv(l -> Mate.join(l, "John", X + 0.5, -60, -26.5, 0)); waitTicks(10);
             int one = srv(l -> com.monolith.f35b.entity.Charges.of(first(l).getUUID()).get(0).getId());
             srv(l -> l.getEntity(one).interact(foe, net.minecraft.world.InteractionHand.MAIN_HAND)); waitTicks(3);
             check(c4Count() == 12, "another man's bare hand does not take it off: " + c4Count());
@@ -3763,14 +3765,14 @@ public class Autopilot implements ClientModInitializer {
             srv(l -> { Mate.leave(foe); return 0; });
         });
         each("c4 credit", () -> {
-            c4Start(X); var foe = srv(l -> Mate.join(l, "John", X + 20.5, -60, -30.5, 0)); waitTicks(10);
+            final int X = 143500; c4Start(X); var foe = srv(l -> Mate.join(l, "John", X + 20.5, -60, -30.5, 0)); waitTicks(10);
             int his = put("t90m", X + 0.5, -58.9, -30, NORTH, V3.ZERO); waitTicks(40);
             srv(l -> foe.startRiding(l.getEntity(his))); waitTicks(50); int xp = srv(l -> com.monolith.f35b.war.War.man(first(l)).xp);
             c4Plant(X + 0.5, -55, -27.1); srv(l -> { ((TankEntity) l.getEntity(his)).damage = 0.5; return 0; }); waitTicks(30);
             check(srv(l -> { var c = com.monolith.f35b.entity.Charges.of(first(l).getUUID()); return c.size() == 1 && c.get(0).host() == l.getEntity(his) && c.get(0).face() == 3; }), "a block dropped on his engine deck: " + c4Where());
             int was = c4Blasts(); int n = srv(l -> com.monolith.f35b.entity.Charges.press(first(l), false)); c4Went(was, 1); waitTicks(40);
             check(n == 1 && srv(l -> l.getEntity(his) == null || l.getEntity(his).isRemoved()), "the button, and his tank is gone: " + srv(l -> com.monolith.f35b.entity.Charges.last));
-            int now = srv(l -> com.monolith.f35b.war.War.man(first(l)).xp); check(now > xp, "the kill is his who pressed it: xp " + xp + " -> " + now); shot("c4_15_credit");
+            int now = srv(l -> com.monolith.f35b.war.War.man(first(l)).xp); check(now > xp, "the kill is his who pressed it: xp " + xp + " -> " + now); shot("c4_16_credit");
             srv(l -> { foe.stopRiding(); Mate.leave(foe); return 0; });
         });
         view(CameraType.FIRST_PERSON); cmd("gamemode creative @a"); say("c4 done");

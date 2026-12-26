@@ -2005,7 +2005,7 @@
   "item.monolith_f35b.vog_sticky.tip": "For the Bulldog. It does not burst by itself: it sticks to vehicles and walls and waits for the detonator.",
   "entity.monolith_f35b.charge": "Charge",
   "hud.monolith_f35b.det_count": "CHARGES %s · ready %s",
-  "hud.monolith_f35b.det_keys": "[%1$s] all of them · sneaking: only the one you look at",
+  "hud.monolith_f35b.det_keys": "[%1$s] fire · sneaking: only the one in your sight",
   "hud.monolith_f35b.c4_keys": "[%s] stick it on up close, throw it from afar",
   "hud.monolith_f35b.det_fired": "FIRED: %s",
   "hud.monolith_f35b.det_none": "No charges out",
@@ -2016,4 +2016,5 @@
   "hud.monolith_f35b.charge_foreign": "Not yours: shears cut it off",
   "hud.monolith_f35b.charge_taken": "Charge removed",
   "hud.monolith_f35b.charge_cut": "One of your charges has been cut off",
-  "hud.monolith_f35b.charge_old": "More than %s is too many: the oldest one has let go" }
+  "hud.monolith_f35b.charge_old": "More than %s is too many: the oldest one has let go",
+  "hud.monolith_f35b.det_asleep": "Your charges are too far away to reach right now" }
