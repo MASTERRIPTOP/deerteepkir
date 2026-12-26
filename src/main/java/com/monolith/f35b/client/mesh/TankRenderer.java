@@ -82,6 +82,11 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         /** Front wheels, radians; feet of a walker in the frame of the mesh. */
         public float steer;
         public V3[] feet;
+        /** Tracks that are off: where they lie, seen from the machine, and how high the ground is under every link. */
+        public final boolean[] off = new boolean[2];
+        public final Vector3f[] lies = {new Vector3f(), new Vector3f()};
+        public final Quaternionf[] laid = new Quaternionf[2];
+        public final float[][] land = new float[2][];
         public final List<Crew.Rider> squad = new ArrayList<>();
     }
 
@@ -101,6 +106,16 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
             Quaternionf back = new Quaternionf(s.q).conjugate();
             s.feet = new V3[4];
             for (int i = 0; i < 4; i++) { V3 d = f.legs.foot(i, pt).sub(at); Vector3f w = back.transform(new Vector3f((float) d.x, (float) d.y, (float) d.z)); s.feet[i] = new V3(w.x, w.y + g.spec.cg, w.z); }
+        }
+        var tr = e.tracks;
+        for (int i = 0; i < 2; i++) {
+            s.off[i] = tr.off(i); s.laid[i] = null;
+            if (!s.off[i] || tr.at[i] == null || g.links == 0) continue;
+            double x = tr.at[i].x - Mth.lerp(pt, e.xo, e.getX()), y = tr.at[i].y - Mth.lerp(pt, e.yo, e.getY()), z = tr.at[i].z - Mth.lerp(pt, e.zo, e.getZ());
+            if (x * x + y * y + z * z > 60 * 60) continue;
+            s.lies[i].set((float) x, (float) y, (float) z); s.laid[i] = new Quaternionf((float) tr.q[i].x, (float) tr.q[i].y, (float) tr.q[i].z, (float) tr.q[i].w);
+            if (tr.land[i] == null) tr.land[i] = land(e, tr.at[i], s.laid[i], i == 0 ? -(float) g.spec.trackX : (float) g.spec.trackX);
+            s.land[i] = tr.land[i];
         }
         s.chief = s.mechanic = null; s.squad.clear();
         s.lid = s.v[HATCH]; s.low = s.v[HATCH]; s.back = 0;
@@ -138,6 +153,41 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         }
     }
 
+    /** Length of one link, once the belt has been laid round the wheels. */
+    private float pitch;
+    private float pitch() {
+        if (pitch > 0) return pitch;
+        float[][] c = new float[2 + g.axles.length][];
+        c[0] = new float[]{g.rear[0], g.rear[1], g.rear[2] + TH}; c[1] = new float[]{g.front[0], g.front[1], g.front[2] + TH};
+        for (int i = 0; i < g.axles.length; i++) c[2 + i] = new float[]{(float) g.axles[i], g.wheel + 2 * TH - 0.035f, g.wheel + TH};
+        int n = belt(c);
+        return pitch = len[n - 1] / g.links;
+    }
+    /** Where the links of a track that ran off lie: from under the front wheel straight back. */
+    private float laid(int i) { return g.front[0] - 0.1f + i * pitch(); }
+    /** The height of the ground under them, in the frame of the machine as it stood then. */
+    private float[] land(TankEntity e, V3 at, Quaternionf q, float x) {
+        float[] r = new float[g.links]; Vector3f p = new Vector3f(); Quaternionf back = new Quaternionf(q).conjugate(); var m = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int i = 0; i < r.length; i++) {
+            q.transform(p.set(x + wave(i), (float) -g.spec.cg, laid(i))); double wx = at.x + p.x, wy = at.y + p.y, wz = at.z + p.z, top = wy - 2.2; boolean hit = false;
+            for (int y = Mth.floor(wy + 1.1); y >= Mth.floor(wy - 2.2) && !hit; y--) {
+                var b = e.level().getBlockState(m.set(Mth.floor(wx), y, Mth.floor(wz))).getCollisionShape(e.level(), m);
+                if (!b.isEmpty()) { top = y + Math.min(1, b.max(net.minecraft.core.Direction.Axis.Y)); hit = true; }
+            }
+            r[i] = back.transform(p.set((float) (wx - at.x), (float) (top - at.y), (float) (wz - at.z))).y + (float) g.spec.cg;
+        }
+        for (int k = 0; k < 2; k++) for (int i = 1; i < r.length - 1; i++) r[i] = (r[i - 1] + 2 * r[i] + r[i + 1]) / 4;           // steel plates bridge a corner
+        return r;
+    }
+    private static float wave(int i) { return 0.07f * Mth.sin(i * 0.23f); }
+    private void strip(PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer buf, int light, int side, float[] land) {
+        ObjMesh.Part link = mesh.get("link"); float X = side == 0 ? -(float) g.spec.trackX : (float) g.spec.trackX, p = pitch();
+        for (int i = 0; i < g.links; i++) {
+            float a = land[i], b = land[Math.min(g.links - 1, i + 1)], l = (float) Math.hypot(p, b - a);
+            link.emitAt(pose, buf, light, false, p / l, -(b - a) / l, X + wave(i), a + TH, laid(i));
+        }
+    }
+
     private static Vector3f stand(TankEntity e, int i) { V3 p = e instanceof com.monolith.f35b.entity.BradleyEntity b ? b.standing(i) : new V3(i % 2 == 0 ? -0.45 : 0.45, 2.75, 1.75 + (i - 1) / 2 * 0.55); return new Vector3f((float) p.x, (float) p.y, (float) p.z); }
 
     @Override protected AABB getBoundingBoxForCulling(TankEntity e) { if (e instanceof PrigovorEntity p && p.bolt > 0) return e.getBoundingBox().inflate(Math.max(5, p.beam)); double r = e instanceof CenturionEntity c && c.beam > 0 ? 34 : 4.5; return e.getBoundingBox().inflate(r, r > 5 ? 14 : 1.5, r); }
@@ -151,6 +201,11 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         RenderType rt = s.cloak > 0.01f ? RenderTypes.entityTranslucent(tex) : RenderTypes.entityCutoutNoCull(tex);
         final int light = s.lightCoords;
         float[] v = s.v;
+        for (int i = 0; i < 2; i++) if (s.off[i] && s.laid[i] != null && mesh.get("link") != null) {             // it stays where it ran off
+            final int side = i; final float[] land = s.land[i];
+            ps.pushPose(); ps.translate(s.lies[i].x, s.lies[i].y, s.lies[i].z); ps.mulPose(s.laid[i]); ps.translate(0f, (float) -g.spec.cg, 0f);
+            out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(tex), (p, buf) -> strip(p, buf, light, side, land)); ps.popPose();
+        }
         ps.pushPose();
         ps.mulPose(s.q);
         ps.translate(0f, (float) -g.spec.cg, 0f);
@@ -158,7 +213,7 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         float lit = s.crewed ? 1f : 0.25f;
         if (s.feet != null) for (int i = 0; i < 4; i++) leg(ps, out, rt, light, i, s.feet[i], lit);
         else if (mesh.get("wheel") != null) wheels(ps, out, rt, light, v, s.steer);
-        else if (s.cloak < 0.4f && mesh.get("link") != null) out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(tex), (p, buf) -> { for (int side = 0; side < 2; side++) gear(p, buf, light, v, side); });
+        else if (s.cloak < 0.4f && mesh.get("link") != null) out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(tex), (p, buf) -> { for (int side = 0; side < 2; side++) gear(p, buf, light, v, side, s.off[side]); });
         glow(ps, out, rt, "hlamps", lit);
         if (mesh.get("spade") != null) { ps.pushPose(); turn(ps, "spade", 1, 0, 0, -1.25f * (1 - Mth.clamp((v[GUN] - 0.08f) * 5, 0, 1))); draw(ps, out, rt, "spade", light); ps.popPose(); }
         for (int i = 0; i < 2; i++) { String n = i == 0 ? "rdoor_l" : "rdoor_r"; if (mesh.get(n) == null) break; ps.pushPose(); turn(ps, n, 0, 1, 0, (i == 0 ? -1.85f : 1.85f) * smooth(Math.max(v[RAMP], s.back))); draw(ps, out, rt, n, light); ps.popPose(); }
@@ -324,7 +379,7 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
     }
 
     // ------------------------------------------------------------ running gear
-    private void gear(PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer buf, int light, float[] v, int side) {
+    private void gear(PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer buf, int light, float[] v, int side, boolean bare) {
         boolean left = side == 0;
         float X = (float) g.spec.trackX, RW = g.wheel, BASE = RW + 2 * TH - 0.035f, x = left ? -X : X, dist = v[TRACK_L + side];
         int count = g.axles.length;
@@ -341,6 +396,7 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         spin(pose, buf, light, g.rearPart, left, -dist / g.rear[2], x, g.rear[1], g.rear[0]);
         for (float z : g.rollers) spin(pose, buf, light, "roller", left, -dist / 0.11f, x, g.rollerY, z);
 
+        if (bare) return;
         int n = belt(c);
         float total = len[n - 1], pitch = total / g.links, phase = dist - pitch * (float) Math.floor(dist / pitch);
         int step = link.from(pose) == link ? 1 : 2;                            // from afar one plate stands for two links

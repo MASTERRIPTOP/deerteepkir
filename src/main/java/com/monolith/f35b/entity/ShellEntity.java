@@ -612,7 +612,7 @@ public class ShellEntity extends Entity {
     /** Where a segment meets an entity: fraction along it, or -1. The face matters for tanks only. */
     static double meet(Entity e, Vec3 from, Vec3 to, int[] face) {
         double t, len = from.distanceTo(to);
-            if (e instanceof TankEntity k) t = k.traceArmour(from, to, face);
+            if (e instanceof TankEntity k) { t = k.traceArmour(from, to, face); double u = Tracks.meet(k, from, to); if (u >= 0 && (t < 0 || u < t)) { t = u; face[0] = 1; } }
             else if (e instanceof HeliEntity k) t = k.traceHull(from, to);
             else if (e instanceof TruckEntity k) t = k.traceHull(from, to);
             else if (e instanceof RigEntity k) t = k.traceHull(from, to);
@@ -662,6 +662,7 @@ public class ShellEntity extends Entity {
             boolean window = Glass.round(sl, v, this, gunner, h.at, flight(), src, k == MG ? 8 : k == HMG ? 42 : 300, k == MG ? 7 : k == HMG ? 15 : 28);
             if (window && (k == MG || k == HMG)) return;
         }
+        if (h.entity instanceof TankEntity t) Tracks.round(sl, t, h.at, kind() == SLUG ? AP : gau ? GAU : k);
         if (kind() == SLUG) {                                 // 57 millimetres at Mach eight: goes through, the hole glows
             if (h.entity instanceof MonolithVehicle && !(h.entity instanceof AircraftEntity)) for (int i = 0; i < 4; i++) hull(h, DART);
             else if (h.entity != null) { h.entity.invulnerableTime = 0; h.entity.hurtServer(sl, src, 90); }

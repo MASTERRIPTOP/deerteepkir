@@ -338,7 +338,7 @@ public final class Army {
                 p.set((int) Math.floor(x), (int) Math.floor(e.getY()) + y, (int) Math.floor(z));
                 if (!(l.getBlockState(p).getBlock() instanceof Mine m)) continue;
                 m.bang(l, p.immutable());
-                if (m.heavy) h.harm(0.35);
+                if (m.heavy) { h.harm(0.35); com.monolith.f35b.entity.Tracks.mine(l, e, new net.minecraft.world.phys.Vec3(x, e.getY(), z)); }
                 return;
             }
         }

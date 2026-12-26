@@ -1921,7 +1921,7 @@
   "info.monolith_f35b.wheel_wrench": "Hold right-click at a wheel to take it off. In the inventory it speeds up a change",
   "info.monolith_f35b.impact_wrench": "Wheels off and on in two seconds",
   "info.monolith_f35b.tyre_kit": "Plugs holes and pumps up. No help for torn rubber",
-  "info.monolith_f35b.repair_kit": "Hold right-click on a machine: mends the hull, tanks and helicopters too",
+  "info.monolith_f35b.repair_kit": "Hold right-click on a machine: mends the hull, tanks and helicopters too, and pulls a lost track on again",
   "info.monolith_f35b.car_glass": "Hold right-click at a broken window to put in a new one",
   "info.monolith_f35b.rubber": "For tyres and plugs",
   "hud.monolith_f35b.garage_moving": "The machine has to stand still",
@@ -1977,5 +1977,11 @@
   "gui.monolith_f35b.line.bring": "On credit: parts come later",
   "gui.monolith_f35b.line.bring2": "bring them here or to a chest",
   "gui.monolith_f35b.line.there": "These are built on the assembly line",
-  "gui.monolith_f35b.line.shop": "These are built in the shop"
+  "gui.monolith_f35b.line.shop": "These are built in the shop",
+  "hud.monolith_f35b.garage_tracked": "The track is on",
+  "hud.monolith_f35b.garage_do_track": "Hold %s: pull the track on, %s s",
+  "hud.monolith_f35b.garage_track_off": "Track off",
+  "hud.monolith_f35b.garage_track_worn": "Track %s%%",
+  "hud.monolith_f35b.track_left": "The left track is off! Mend it from outside with a repair kit",
+  "hud.monolith_f35b.track_right": "The right track is off! Mend it from outside with a repair kit"
 }

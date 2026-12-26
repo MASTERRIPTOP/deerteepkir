@@ -642,6 +642,8 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
 
     // =============================================================== shared physics
     private final Solid solid = new Solid(this);
+    /** What it runs on, see {@link Tracks}. */
+    public final Tracks.Pair tracks = new Tracks.Pair();
     @Override public Solid solid() { return solid; }
     @Override public com.monolith.f35b.physics.Rigid rigid() { return st; }
     @Override public com.monolith.f35b.physics.Body.Shape hullShape() { return com.monolith.f35b.physics.Shapes.tank(spec()); }

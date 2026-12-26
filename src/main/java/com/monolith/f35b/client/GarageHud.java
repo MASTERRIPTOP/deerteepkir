@@ -55,7 +55,7 @@ public final class GarageHud {
     private static Component t(String k, Object... a) { return Component.translatable("hud.monolith_f35b.garage_" + k, a); }
     private static Component what(Minecraft mc) {
         Component key = mc.options.keyUse.getTranslatedKeyMessage(); String s = String.format(java.util.Locale.ROOT, "%.0f", Math.ceil(job.ticks() / 20.0));
-        return switch (job.what()) { case FIT -> t("do_fit", key, s); case STRIP -> t("do_strip", key, s); case PATCH -> t("do_patch", key); case GLAZE -> t("do_glaze", key); default -> t("do_mend", key, Math.round((1 - Matter.damage(job.h())) * 100)); };
+        return switch (job.what()) { case FIT -> t("do_fit", key, s); case STRIP -> t("do_strip", key, s); case PATCH -> t("do_patch", key); case GLAZE -> t("do_glaze", key); case TRACK -> t("do_track", key, s); default -> t("do_mend", key, Math.round((1 - Matter.damage(job.h())) * 100)); };
     }
     private static Component state(Tyres t, int i) {
         if (t.kind[i] == Tyres.NONE) return t("none");
@@ -67,6 +67,7 @@ public final class GarageHud {
 
     /** Seen from above, the nose up. */
     private static void plan(GuiGraphics g, Minecraft mc, Heavy h) {
+        if (h instanceof com.monolith.f35b.entity.TankEntity k) { tracks(g, mc, k); if (!k.spec().wheeled) return; }
         Tyres t = Wheels.of(h);
         if (t == null || !t.changed) return;
         int bad = 0; for (int i = 0; i < t.n; i++) if (!t.fine(i)) bad++;
@@ -80,6 +81,18 @@ public final class GarageHud {
             g.fill(a, b, a + 5, b + 10, blink ? 0xFF8A2A26 : k); if (t.rubber[i] <= 0) g.fill(a + 1, b + 2, a + 4, b + 8, GREY);
         }
         Component c = t(bad == 0 ? "plan_ok" : "plan", bad); g.drawString(mc.font, c, cx - mc.font.width(c) / 2, y + high + 2, bad == 0 ? DIM : RED);
+    }
+    /** A tank from above: what is left of its two tracks. */
+    private static void tracks(GuiGraphics g, Minecraft mc, com.monolith.f35b.entity.TankEntity k) {
+        var p = com.monolith.f35b.entity.Tracks.of(k);
+        if (p == null || p.fine()) return;
+        int W = 46, high = 56, x = g.guiWidth() - W - 6, y = 70, cx = x + W / 2; boolean off = p.off(0) || p.off(1), blink = mc.level.getGameTime() / 6 % 2 == 0;
+        g.fill(x, y, x + W, y + high + 14, 0x90101617); g.fill(cx - 9, y + 9, cx + 9, y + high - 7, 0x50B8C4C0); g.fill(cx - 6, y + 20, cx + 6, y + 36, 0x70B8C4C0); g.fill(cx - 1, y + 3, cx + 1, y + 20, 0x70B8C4C0);
+        for (int i = 0; i < 2; i++) {
+            int a = cx + (i == 0 ? -17 : 11), c = p.off(i) ? RED : p.whole[i] < 0.5f ? AMBER : GREEN;
+            for (int r = 0; r < 11; r++) { int b = y + 7 + r * 4; if (p.off(i)) { if (r < 3 || r > 8) g.fill(a, b, a + 6, b + 3, blink ? 0xFF8A2A26 : c); } else g.fill(a, b, a + 6, b + 3, c); }
+        }
+        Component c = off ? t("track_off") : t("track_worn", Math.round(Math.min(p.whole[0], p.whole[1]) * 100)); g.drawString(mc.font, c, Math.min(cx - mc.font.width(c) / 2, g.guiWidth() - mc.font.width(c) - 4), y + high + 2, off ? RED : AMBER);
     }
     private GarageHud() { }
 }

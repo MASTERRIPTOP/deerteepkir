@@ -1921,7 +1921,7 @@
   "info.monolith_f35b.wheel_wrench": "Держи ПКМ у колеса, чтобы снять его. В инвентаре ускоряет замену",
   "info.monolith_f35b.impact_wrench": "Снимает и ставит колёса за пару секунд",
   "info.monolith_f35b.tyre_kit": "Заделывает проколы и накачивает. Порванную резину не спасёт",
-  "info.monolith_f35b.repair_kit": "Держи ПКМ на технике: чинит корпус, даже танк и вертолёт",
+  "info.monolith_f35b.repair_kit": "Держи ПКМ на технике: чинит корпус, даже танк и вертолёт, и надевает сбитую гусеницу",
   "info.monolith_f35b.car_glass": "Держи ПКМ у выбитого окна, чтобы вставить новое",
   "info.monolith_f35b.rubber": "Для шин и жгутов",
   "hud.monolith_f35b.garage_moving": "Сначала останови машину",
@@ -1977,5 +1977,11 @@
   "gui.monolith_f35b.line.bring": "Заказ в долг: детали потом",
   "gui.monolith_f35b.line.bring2": "неси к пульту или в сундук",
   "gui.monolith_f35b.line.there": "Это собирает сборочная линия",
-  "gui.monolith_f35b.line.shop": "Это собирает цех"
+  "gui.monolith_f35b.line.shop": "Это собирает цех",
+  "hud.monolith_f35b.garage_tracked": "Гусеница надета",
+  "hud.monolith_f35b.garage_do_track": "Держи %s: надеть гусеницу, %s с",
+  "hud.monolith_f35b.garage_track_off": "Гусеница сбита",
+  "hud.monolith_f35b.garage_track_worn": "Гусеница %s%%",
+  "hud.monolith_f35b.track_left": "Сбита левая гусеница! Чини ремкомплектом снаружи",
+  "hud.monolith_f35b.track_right": "Сбита правая гусеница! Чини ремкомплектом снаружи"
 }

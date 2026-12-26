@@ -6,6 +6,8 @@ import com.monolith.f35b.entity.Depot;
 import com.monolith.f35b.entity.Glass;
 import com.monolith.f35b.entity.Heavy;
 import com.monolith.f35b.entity.Matter;
+import com.monolith.f35b.entity.TankEntity;
+import com.monolith.f35b.entity.Tracks;
 import com.monolith.f35b.entity.Wheels;
 import com.monolith.f35b.entity.WreckEntity;
 import com.monolith.f35b.physics.Tyres;
@@ -58,7 +60,7 @@ import java.util.function.Consumer;
  * is used for as long as the work takes, both sides look at the same spot, and the server does what is to be done when the time is up.
  */
 public final class Garage {
-    public enum Do { FIT, STRIP, PATCH, MEND, GLAZE, NOTHING }
+    public enum Do { FIT, STRIP, PATCH, MEND, GLAZE, TRACK, NOTHING }
     /** Tyres by kind, see {@link Tyres}. */
     public static final Item[] TYRE = new Item[Tyres.KINDS];
     public static final Map<String, Item> ITEMS = new LinkedHashMap<>();
@@ -126,7 +128,11 @@ public final class Garage {
         Heavy h = w != null ? w.f().h : m != null ? m.h() : null;
         if (h == null) return null;
         Do d = k.what;
-        if (d == Do.MEND) return new Job(d, h, 0, 0, moving(h) ? "moving" : Matter.damage(h) < 0.004 ? "whole" : null);
+        if (d == Do.MEND) {
+            int side = m != null && h instanceof TankEntity v ? Tracks.wanted(v, m.where()) : -1;                  // low in the flank it is the track that is meant
+            if (side >= 0) return new Job(Do.TRACK, h, side, has(p, GUN) ? 90 : has(p, WRENCH) ? 120 : 160, moving(h) ? "moving" : null);
+            return new Job(d, h, 0, 0, moving(h) ? "moving" : Matter.damage(h) < 0.004 ? "whole" : null);
+        }
         if (d == Do.GLAZE) return glaze(l, p, h, m, from, to);
         Tyres t = Wheels.of(h);
         if (t == null) return null;
@@ -172,6 +178,10 @@ public final class Garage {
                 if (gun ? t % 13 == 2 : t % 16 == 2) sl.playSound(null, at.x, at.y, at.z, gun ? MonolithF35B.SND_IMPACT : MonolithF35B.SND_RATCHET, SoundSource.PLAYERS, 0.7f, 0.95f + sl.random.nextFloat() * 0.1f);
             }
             case PATCH -> { if (t % 14 == 2) sl.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_PUMP, SoundSource.PLAYERS, 0.6f, 0.9f + t * 0.004f); }
+            case TRACK -> {
+                if (t % 18 == 2) sl.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_RATCHET, SoundSource.PLAYERS, 0.8f, 0.7f); else if (t % 18 == 11) sl.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_TANK_HIT, SoundSource.PLAYERS, 0.35f, 1.7f);
+                if (t % 9 == 2) sl.sendParticles(Fx.ELECTRIC_SPARK, true, true, at.x, at.y, at.z, 4, 0.05, 0.05, 0.05, 0.25);
+            }
             case GLAZE -> { if (t % 12 == 2) sl.playSound(null, at.x, at.y, at.z, SoundEvents.GLASS_HIT, SoundSource.PLAYERS, 0.5f, 1.2f); }
             case MEND -> {
                 if (t % 5 == 0) sl.sendParticles(Fx.ELECTRIC_SPARK, true, true, at.x, at.y, at.z, 6, 0.06, 0.06, 0.06, 0.35);
@@ -213,6 +223,7 @@ public final class Garage {
                 if (good) give(p, new ItemStack(TYRE[was]));
                 l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_TANK_LOAD, SoundSource.PLAYERS, 0.6f, 1.1f); say(p, good ? "stripped" : "scrap");
             }
+            case TRACK -> { Tracks.fit((TankEntity) j.h, j.i); hurt(p, s, 4); l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_TANK_LOAD, SoundSource.PLAYERS, 0.9f, 0.9f); say(p, "tracked"); }
             case PATCH -> { Wheels.patch(j.h, j.i); hurt(p, s, 1); l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_TYRE_HISS, SoundSource.PLAYERS, 0.6f, 1.5f); say(p, "patched"); }
             case GLAZE -> {
                 Glass.glaze(j.h, j.i); if (!p.hasInfiniteMaterials()) s.shrink(1);
