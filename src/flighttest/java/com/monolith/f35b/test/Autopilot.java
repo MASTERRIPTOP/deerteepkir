@@ -3555,7 +3555,7 @@ public class Autopilot implements ClientModInitializer {
             clean(X); sweep(); calm(); russian(); cmd("gamemode survival @a"); cmd("clear @a"); cmd("effect clear @a"); cmd("season set summer 4"); run(m -> { m.player.getAbilities().flying = false; m.options.hideGui = false; }); view(CameraType.FIRST_PERSON); waitTicks(20); whole();
             check(get(m -> com.monolith.f35b.life.Life.mine != null && com.monolith.f35b.life.Life.mine.whole()), "the client is told of a whole body");
             double pace0 = srv(l -> first(l).getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED));
-            cmd("damage @a 12 minecraft:fall"); waitTicks(30);
+            cmd("damage @p 12 minecraft:fall"); waitTicks(30);
             check(body(b -> b.breaks(true)) == 1 && body(b -> b.pain) > 30, "a fall of twelve points breaks a leg: " + body(b -> b.breaks(true) + " broken, pain " + b.pain + ", bleeding " + java.util.Arrays.toString(b.bleed)));
             double pace1 = srv(l -> first(l).getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED));
             check(pace1 < pace0 * 0.75, "he limps: " + pace0 + " -> " + pace1); check(get(m -> com.monolith.f35b.life.Life.mine.breaks(true) == 1 && com.monolith.f35b.life.Life.noRun(m.player)), "his client knows the leg is broken and will not let him run");
@@ -3574,14 +3574,14 @@ public class Autopilot implements ClientModInitializer {
         });
         each("life down", () -> {
             cmd("clear @a"); whole(); srv(l -> { first(l).setHealth(5); return 0; }); int me = get(m -> m.player.getId());
-            cmd("damage @a 9 minecraft:arrow"); waitTicks(15);
+            cmd("damage @p 9 minecraft:arrow"); waitTicks(15);
             check(srv(l -> com.monolith.f35b.life.Life.down(first(l)) && first(l).isAlive() && first(l).getHealth() == 1f), "a blow that would kill fells him instead: health " + srv(l -> first(l).getHealth()));
             check(body(b -> b.bleeding()), "and leaves its wound: " + body(b -> java.util.Arrays.toString(b.bleed)));
             check(srv(l -> first(l).getPose() == net.minecraft.world.entity.Pose.SWIMMING) && get(m -> m.player.getPose() == net.minecraft.world.entity.Pose.SWIMMING), "he lies, on the server and on his own screen");
             check(get(m -> com.monolith.f35b.life.Life.downHere.contains(me) && com.monolith.f35b.life.Life.mine.down), "every client is told who lies");
             shot("l_03_down"); view(CameraType.THIRD_PERSON_BACK); waitTicks(6); shot("l_04_down_third"); view(CameraType.FIRST_PERSON);
             double x0 = get(m -> m.player.getZ()); hold(o -> o.keyUp); waitTicks(40); release(o -> o.keyUp); double crawled = Math.abs(get(m -> m.player.getZ()) - x0); check(crawled > 0.15 && crawled < 2.2, "he can crawl, slowly: " + crawled + " blocks in two seconds");
-            float left0 = body(b -> b.downLeft); cmd("damage @a 3 minecraft:arrow"); waitTicks(10); float left1 = body(b -> b.downLeft);
+            float left0 = body(b -> b.downLeft); cmd("damage @p 3 minecraft:arrow"); waitTicks(10); float left1 = body(b -> b.downLeft);
             check(srv(l -> first(l).isAlive()) && left1 < left0 - 8, "a blow on a man who is down takes time off him: " + left0 + " -> " + left1);
             cmd("give @a minecraft:stone 1"); cmd("item replace entity @a weapon.mainhand with minecraft:stone"); waitTicks(5); look(CX, -60.9, 4.5); hold(o -> o.keyUse); waitTicks(10); release(o -> o.keyUse); check(count("minecraft:stone") == 1, "lying, he places nothing");
             useHeld("bandage", 3, 60); hold(o -> o.keyUse); waitTicks(60); release(o -> o.keyUse); waitTicks(10); check(body(b -> !b.bleeding() && b.down), "but he can dress himself lying down");
@@ -3627,13 +3627,13 @@ public class Autopilot implements ClientModInitializer {
         });
         each("life death", () -> {
             cmd("clear @a"); whole(); var foe = srv(l -> { var q = Mate.join(l, "Foe", CX + 3, -60, 3, 90); q.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); return q; }); waitTicks(20);
-            srv(l -> { first(l).setHealth(4); return 0; }); cmd("damage @a 7 minecraft:player_attack by Foe"); waitTicks(15);
+            srv(l -> { first(l).setHealth(4); return 0; }); cmd("damage @p 7 minecraft:player_attack by Foe"); waitTicks(15);
             check(body(b -> b.down), "felled by Foe"); hold(o -> o.keyJump); waitTicks(30); shot("l_08_giving_up"); waitTicks(40); release(o -> o.keyJump);
             check(wait(6, m -> m.screen instanceof net.minecraft.client.gui.screens.DeathScreen), "holding the jump key ends the wait: the usual screen of death");
-            check(srv(l -> first(l).getLastDamageSource() != null && first(l).getLastDamageSource().getEntity() == foe), "and the death is his who felled him: " + srv(l -> first(l).getLastDamageSource() == null ? "nobody" : String.valueOf(first(l).getLastDamageSource().getEntity())));
+            int kills = srv(l -> foe.getStats().getValue(net.minecraft.stats.Stats.CUSTOM.get(net.minecraft.stats.Stats.PLAYER_KILLS))); check(kills == 1, "and the death is his who felled him: his kills " + kills);
             run(m -> m.player.respawn()); check(wait(8, m -> !m.player.isDeadOrDying() && m.screen == null), "up again"); cmd("gamemode survival @a"); cmd("tp @a " + CX + " -60 6.5 180 10"); waitTicks(30);
-            check(body(b -> b.whole() && !b.down) && get(m -> com.monolith.f35b.life.Life.downHere.isEmpty()), "in a whole body, and nobody is told he lies");
-            srv(l -> { first(l).setHealth(20); return 0; }); cmd("damage @a 30 minecraft:arrow"); check(wait(6, m -> m.screen instanceof net.minecraft.client.gui.screens.DeathScreen), "a blow of thirty points is the end at once");
+            check(body(b -> b.whole() && !b.down) && get(m -> com.monolith.f35b.life.Life.downHere.isEmpty()), "in a whole body, and nobody is told he lies: " + srv(l -> first(l).getGameProfile().name()) + body(b -> " blood " + b.blood + " pain " + b.pain + " down " + b.down + " " + java.util.Arrays.toString(b.bleed) + java.util.Arrays.toString(b.hurt)) + ", lying " + get(m -> com.monolith.f35b.life.Life.downHere));
+            srv(l -> { first(l).setHealth(20); return 0; }); cmd("damage @p 30 minecraft:arrow"); check(wait(6, m -> m.screen instanceof net.minecraft.client.gui.screens.DeathScreen), "a blow of thirty points is the end at once");
             run(m -> m.player.respawn()); wait(8, m -> !m.player.isDeadOrDying() && m.screen == null); cmd("gamemode survival @a"); cmd("tp @a " + CX + " -60 6.5 180 10"); waitTicks(30);
             srv(l -> { com.monolith.f35b.life.Life.fell(first(l)); com.monolith.f35b.life.Life.body(first(l)).downLeft = 3; return 0; }); check(wait(10, m -> m.screen instanceof net.minecraft.client.gui.screens.DeathScreen), "left alone, his time runs out");
             run(m -> m.player.respawn()); wait(8, m -> !m.player.isDeadOrDying() && m.screen == null); cmd("gamemode survival @a"); cmd("tp @a " + CX + " -60 6.5 180 10"); waitTicks(30);
@@ -3726,12 +3726,12 @@ public class Autopilot implements ClientModInitializer {
             cmd("setblock " + X + " -60 5 minecraft:campfire[lit=true]"); waitTicks(70); int[] f1 = srv(l -> com.monolith.f35b.life.Life.feel(first(l))); check(f1[1] > f0[1] + 14, "a campfire beside him: feels like " + f0[1] + " -> " + f1[1]);
             cmd("setblock " + X + " -60 5 air"); cmd("item replace entity @a armor.chest with monolith_f35b:suit_tanker"); waitTicks(70);
             int[] f2 = srv(l -> com.monolith.f35b.life.Life.feel(first(l))); check(f2[2] >= 50 && f2[1] > f0[1] + 12, "a suit keeps him warm: clothing " + f2[2] / 10.0 + ", feels like " + f2[1]);
-            cmd("clear @a"); bodyDo(b -> b.heat = -96); float h0 = srv(l -> first(l).getHealth()); waitTicks(110); float h1 = srv(l -> first(l).getHealth()); check(h1 < h0 && body(b -> !b.bleeding()), "frozen through, he loses health, and that is no wound: " + h0 + " -> " + h1);
+            cmd("clear @a"); srv(l -> { first(l).getFoodData().setFoodLevel(10); return 0; }); float h0 = srv(l -> first(l).getHealth()); for (int i = 0; i < 7; i++) { bodyDo(b -> b.heat = -98); waitTicks(8); } float h1 = srv(l -> first(l).getHealth()); check(h1 < h0 && body(b -> !b.bleeding()), "frozen through, he loses health, and that is no wound: " + h0 + " -> " + h1);
             cmd("season set summer 4"); cmd("time set 3500"); whole(); waitTicks(40); int[] f3 = srv(l -> com.monolith.f35b.life.Life.feel(first(l))); check(f3[0] > 15 && body(b -> b.climate()) == 0, "a summer morning is kind: " + f3[0] + " degrees"); cmd("gamemode creative @a"); run(m -> m.options.hideGui = false);
         });
         cmd("season set summer 4"); cmd("time set 3500"); cmd("weather clear"); cmd("gamemode creative @a"); say("life done");
     }
-    private net.minecraft.server.level.ServerPlayer first(net.minecraft.server.level.ServerLevel l) { return l.getServer().getPlayerList().getPlayers().get(0); }
+    private net.minecraft.server.level.ServerPlayer first(net.minecraft.server.level.ServerLevel l) { var all = l.getServer().getPlayerList().getPlayers(); for (var p : all) if (!Mate.ALL.contains(p)) return p; return all.get(0); }       // after a respawn the list has him last
     /** The replay of one's own end, the recovery truck and its trophies, the arena. */
     private void duel() {
         say("=== duel === " + (System.currentTimeMillis() - began) / 1000 + " s"); final int X = 141000;
