@@ -274,6 +274,18 @@ public final class OsServer {
     }
     /** He was the last at its wheel, and nobody has stolen it since. */
     public static boolean keeps(ServerPlayer p, Entity e) { var f = FLEET.get(p.getUUID()); CompoundTag c = f == null ? null : f.get(e.getUUID()); return c != null && !c.contains("thief"); }
+    private static final Map<UUID, Long> CALLED = new HashMap<>();
+    /** A man is down: whoever shares his frequency or his country hears of it on his pocket computer, and so does every ambulance that is not of his enemies. */
+    public static void wounded(ServerPlayer p) {
+        if (server == null || com.monolith.f35b.war.Arena.here(p.level())) return;
+        String f = freq(p), land = com.monolith.f35b.war.War.side(p); long now = System.currentTimeMillis();
+        for (ServerPlayer q : players()) {
+            if (q == p || q.level() != p.level() || q.distanceToSqr(p) > 2000.0 * 2000 || com.monolith.f35b.life.Life.down(q)) continue;
+            boolean doctor = q.getVehicle() != null && com.monolith.f35b.life.Evac.ambulance(q.getVehicle()) && !com.monolith.f35b.war.War.foes(p, q), friend = !f.isEmpty() && f.equals(freq(q)) || !land.isEmpty() && land.equals(com.monolith.f35b.war.War.side(q));
+            if (!doctor && (!friend || !linked(q) || now - CALLED.getOrDefault(q.getUUID(), 0L) < 4000)) continue;            // in a big fight not every one of them
+            CALLED.put(q.getUUID(), now); CompoundTag n = new CompoundTag(); n.putString("n", p.getGameProfile().name()); n.putInt("x", p.getBlockX()); n.putInt("y", p.getBlockY()); n.putInt("z", p.getBlockZ()); n.putBoolean("doc", doctor); tell(q, "wounded", n);
+        }
+    }
     /** The alarm of a machine goes off. */
     public static void burglar(String who, Entity e, Entity by) {
         if (server == null || uuid(who) == null) return; ServerPlayer o = server.getPlayerList().getPlayer(uuid(who)); String type = BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath(), at = e.getBlockX() + " / " + e.getBlockZ(), k = "entity.monolith_f35b." + type;

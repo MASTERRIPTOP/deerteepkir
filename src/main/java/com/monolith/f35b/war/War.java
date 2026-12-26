@@ -189,6 +189,7 @@ public final class War {
     // ------------------------------------------------------------------ peace and war
     private static String key(String a, String b) { return a.compareTo(b) < 0 ? a + "|" + b : b + "|" + a; }
     static int relation(String a, String b) { if (a.isEmpty() || b.isEmpty()) return NEUTRAL; if (a.equals(b)) return ALLY; Pact p = st.pacts.get(key(a, b)); return p == null ? NEUTRAL : p.state; }
+    public static boolean foes(ServerPlayer a, ServerPlayer b) { return server != null && fighting(side(a), side(b)); }
     static boolean fighting(String a, String b) { if (a.isEmpty() || b.isEmpty() || a.equals(b)) return false; Pact p = st.pacts.get(key(a, b)); return p != null && p.state == ENEMY && now() >= p.at; }
     private static void talk(ServerPlayer p, String other, String what) {
         Man m = man(p); Nation a = st.nations.get(m.nation), b = st.nations.get(other); if (a == null || b == null || a == b) return; if (m.role != LEADER) { note(p, "Договоры подписывает только лидер", "Only the leader signs treaties"); return; }

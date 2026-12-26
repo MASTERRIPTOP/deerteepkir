@@ -160,7 +160,7 @@ public final class Life {
         if (!v.own) { v.fatal = src; wound(p, v, src, Math.min(amount, 12)); }
         if (!v.b.fall(conf)) return true;
         p.setHealth(1); if (p.isPassenger() && !Evac.stays(p)) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false);
-        DOWN.add(p.getId()); down(null); v.fresh = true; dirty = true; mods(p, v.b); com.monolith.f35b.war.Blame.fell(p);
+        DOWN.add(p.getId()); down(null); v.fresh = true; dirty = true; mods(p, v.b); com.monolith.f35b.war.Blame.fell(p); OsServer.wounded(p);
         say(p, 48, "life.monolith_f35b.fell", p.getGameProfile().name());
         return false;
     }
@@ -168,7 +168,7 @@ public final class Life {
     public static void fell(ServerPlayer p) {
         Live v = live(p); if (!on(p) || !v.b.fall(conf)) return;
         p.setHealth(Math.min(p.getHealth(), 2)); if (p.isPassenger() && !Evac.stays(p)) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false);
-        DOWN.add(p.getId()); down(null); v.fresh = true; dirty = true; mods(p, v.b);
+        DOWN.add(p.getId()); down(null); v.fresh = true; dirty = true; mods(p, v.b); OsServer.wounded(p);
     }
     /** The end of a man who is down: by the blow that finishes him, or by the one that felled him when nobody came. */
     public static void end(ServerPlayer p, DamageSource src) {
@@ -315,7 +315,7 @@ public final class Life {
         v.air = (int) Math.round(in.air); v.feels = (int) Math.round(b.feels(in));
         boolean bled = b.bleeding(); int climate = b.climate();
         for (Body.Event e : b.second(in, conf)) switch (e.kind()) {
-            case Body.FAINTED -> { DOWN.add(p.getId()); down(null); p.setHealth(Math.min(p.getHealth(), 2)); if (p.isPassenger() && !Evac.stays(p)) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false); v.fresh = true; mods(p, b); say(p, 48, "life.monolith_f35b.fainted", p.getGameProfile().name()); }
+            case Body.FAINTED -> { DOWN.add(p.getId()); down(null); OsServer.wounded(p); p.setHealth(Math.min(p.getHealth(), 2)); if (p.isPassenger() && !Evac.stays(p)) p.stopRiding(); p.stopUsingItem(); p.setSprinting(false); v.fresh = true; mods(p, b); say(p, 48, "life.monolith_f35b.fainted", p.getGameProfile().name()); }
             case Body.DIED -> { end(p, null); return; }
             case Body.CLOSED -> bar(p, "life.monolith_f35b.closed");
             case Body.KNIT -> bar(p, "life.monolith_f35b.knit");

@@ -162,6 +162,7 @@ public final class Os {
             case "trophy" -> card(L("ТРОФЕЙ: ", "TROPHY: ") + vehicle(t.getStringOr("type", "")), t.getStringOr("how", "").equals("stolen") ? L("Угнан у: ", "Taken from: ") + t.getStringOr("from", "?") : L("Поднят из обломков. Был у: ", "Raised from a wreck. Belonged to: ") + t.getStringOr("from", "?"), 0xFFF0B04A);
             case "trophies" -> AppsDuel.Hangar.data = t; case "arena" -> AppsDuel.Arena.data = t;
             case "note" -> note(L(t.getStringOr("ru", ""), t.getStringOr("en", "")));
+            case "wounded" -> wounded(t);
             case "burglar" -> card(L("СИГНАЛИЗАЦИЯ!", "CAR ALARM!"), vehicle(t.getStringOr("name", "")) + ", " + t.getStringOr("at", "") + (t.getStringOr("by", "").isEmpty() ? "" : ": " + t.getStringOr("by", "")), 0xFFE8605A);
             case "theft" -> card(L("УГОН!", "STOLEN!"), t.getStringOr("by", "?") + L(" уезжает на: ", " drives off in: ") + vehicle(t.getStringOr("name", "")), 0xFFE8605A);
             case "up" -> AppsMedia.uploadNext(t);
@@ -210,6 +211,13 @@ public final class Os {
         if (tick % 200 == 0) save();
         Updates.tick(tick);
         Store.tick(); Pics.tick(); Reel.tick(); Cast.tick(mc); AppsMedia.tick(); Gallery.beat();
+    }
+    private static final String[] WINDS_RU = {"к северу", "к северо-востоку", "к востоку", "к юго-востоку", "к югу", "к юго-западу", "к западу", "к северо-западу"}, WINDS_EN = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
+    /** Somebody of ours is down: how far and which way. In an ambulance it is a call, and the way there is laid out at once. */
+    private static void wounded(CompoundTag t) {
+        var p = Minecraft.getInstance().player; if (p == null) return; int x = t.getIntOr("x", 0), y = t.getIntOr("y", 0), z = t.getIntOr("z", 0); double dx = x + .5 - p.getX(), dz = z + .5 - p.getZ(); int far = (int) Math.hypot(dx, dz), k = Math.floorMod((int) Math.round(Math.toDegrees(Math.atan2(dx, -dz)) / 45), 8); String n = t.getStringOr("n", "?");
+        card(L("РАНЕН: ", "WOUNDED: ") + n, far + L(" м ", " m ") + L(WINDS_RU[k], WINDS_EN[k]) + ", " + x + " / " + z, 0xFFE8605A, 7000);
+        if (t.getBooleanOr("doc", false) && route == null) lead(x, y, z, L("Раненый ", "Wounded ") + n);
     }
     public static void lead(int x, int y, int z, String name) { route = new int[]{x, y, z}; routeName = name; note(L("Маршрут: ", "Route: ") + name); }
 

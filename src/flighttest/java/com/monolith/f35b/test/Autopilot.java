@@ -3865,7 +3865,11 @@ public class Autopilot implements ClientModInitializer {
             int amb = car("sanitar", CX + 5, 0), civ = car("vega", CX - 5, 0); waitTicks(60);
             whole(); srv(l -> { var p = first(l); var c = l.getEntity(civ); com.monolith.f35b.entity.Seats.wish(p, c, 2); p.startRiding(c, true, true); return 0; }); waitTicks(12); check(get(m -> m.player.getVehicle() instanceof PickupEntity c && c.seatOf(m.player) == 2), "on the back seat");
             srv(l -> { com.monolith.f35b.life.Life.fell(first(l)); return 0; }); waitTicks(10); check(srv(l -> first(l).getVehicle() == l.getEntity(civ)) && body(b -> b.down), "felled on the back seat, a passenger slumps where he sits");
-            srv(l -> { com.monolith.f35b.life.Life.rise(first(l), 20); first(l).stopRiding(); return 0; }); waitTicks(12); whole(); srv(l -> { var p = first(l); p.startRiding(l.getEntity(civ), true, true); return 0; }); waitTicks(12);
+            srv(l -> { com.monolith.f35b.life.Life.rise(first(l), 20); first(l).stopRiding(); return 0; }); waitTicks(12); whole();
+            // the man at the wheel of an ambulance is called to whoever falls, and led there
+            run(m -> com.monolith.f35b.client.os.Os.route = null); srv(l -> { com.monolith.f35b.life.Life.rise(doc, 20); com.monolith.f35b.life.Life.body(doc).fresh(); Mate.move(doc, CX + 40, -60, -60, 0); first(l).startRiding(l.getEntity(amb), true, true); return 0; }); waitTicks(20); srv(l -> { com.monolith.f35b.life.Life.fell(doc); return 0; }); waitTicks(12); shot("m_08_call");
+            check(get(m -> { var r = com.monolith.f35b.client.os.Os.route; return r != null && Math.abs(r[0] - (X + 40)) < 3 && Math.abs(r[2] + 60) < 3; }), "the ambulance gets the call and the way: " + get(m -> java.util.Arrays.toString(com.monolith.f35b.client.os.Os.route))); run(m -> com.monolith.f35b.client.os.Os.route = null); srv(l -> { com.monolith.f35b.life.Life.rise(doc, 20); first(l).stopRiding(); return 0; }); waitTicks(12);
+            srv(l -> { var p = first(l); p.startRiding(l.getEntity(civ), true, true); return 0; }); waitTicks(12);
             srv(l -> { com.monolith.f35b.life.Life.fell(first(l)); return 0; }); waitTicks(10); check(srv(l -> !first(l).isPassenger()) && body(b -> b.down), "the man at the wheel falls out");
             whole(); srv(l -> { Mate.leave(doc); return 0; }); waitTicks(5);
         });
