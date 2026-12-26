@@ -3875,6 +3875,17 @@ public class Autopilot implements ClientModInitializer {
         if (ship != null) check(Math.abs(ship.getY() + 52.11) < 0.6, "the carrier floats in the dock: y " + ship.getY());
         waitTicks(60); at(Q + 122, -16, 100, Q + 122, -44, -12); waitTicks(20); shot("yard_14_carrier_afloat");
         say("after the carrier the line says: " + lineSays(quay) + (ship == null ? "" : srv(l -> l.getEntity(ship.getId()) instanceof com.monolith.f35b.entity.ShipEntity t ? String.format(Locale.ROOT, "; a minute later the ship is at %.1f/%.2f/%.1f", t.getX(), t.getY(), t.getZ()) : "; the ship is gone")));
+        // the ekranoplan from the same quay: it is narrow, so it wants small arms near the belt; the dock is long enough for it
+        srv(l -> { for (var e : l.getEntitiesOfClass(com.monolith.f35b.entity.ShipEntity.class, quay.getBoundingBox().inflate(420, 90, 420))) e.discard(); return 0; }); waitTicks(10);
+        check(!orderAt(quay, Q, top, "lun"), "the cranes of the carrier stand too far from an ekranoplan: it is refused");
+        for (int x : new int[]{-60, -20}) for (int z : new int[]{-11, -21}) cmd("setblock " + at2.apply(x, z) + " monolith_f35b:line_arm");
+        waitTicks(70);
+        check(onLine(quay, f -> f.crew("lun") == 4 && f.crew("admiral") == 8, false), "four small arms by the belt reach the ekranoplan, the cranes still reach the carrier:" + onLine(quay, f -> " feet " + f.arms().length + " for the ekranoplan " + f.crew("lun") + " for the carrier " + f.crew("admiral"), ""));
+        check(orderAt(quay, Q, top, "lun"), "the line takes the ekranoplan: " + lineSays(quay));
+        at(Q - 36, -28, 62, Q - 36, -46, -12); waitTicks(190); shot("yard_15_lun_half"); say("ekranoplan: " + lineSays(quay));
+        var lun = came(com.monolith.f35b.entity.LunEntity.class, quay, "lun", 200);
+        waitTicks(40); at(Q + 82, -28, 72, Q + 82, -48, -12); waitTicks(20); shot("yard_16_lun_afloat");
+        if (lun != null) say("the ekranoplan lies at y " + lun.getY() + " over water at -52.11; the line says: " + lineSays(quay));
         cmd("forceload remove all"); cmd("kill @e[type=!player]");
     }
 
