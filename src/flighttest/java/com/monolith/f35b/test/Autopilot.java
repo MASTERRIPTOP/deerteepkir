@@ -4006,7 +4006,7 @@ public class Autopilot implements ClientModInitializer {
             srv(l -> { var t = new net.minecraft.nbt.CompoundTag(); t.putLong("pos", new net.minecraft.core.BlockPos(X, -60, 2).asLong()); com.monolith.f35b.tech.Tech.hear(john[0], "works.take", t); t.putString("id", "chip_1"); com.monolith.f35b.tech.Tech.hear(john[0], "works.auto", t); return 0; });
             check(srv(l -> works(l, X, 2).out.getOrDefault("monolith_f35b:chip_1", 0) == 2 && works(l, X, 2).auto.isEmpty() && john[0].getInventory().countItem(com.monolith.f35b.tech.Tech.item("chip_1")) == 0), "so a stranger's hand comes away empty");
             srv(l -> { Mate.leave(john[0]); return 0; });
-            cmd("setblock " + X + " -60 2 minecraft:air destroy"); waitTicks(10);
+            cmd("setblock " + X + " -60 2 minecraft:air destroy"); waitTicks(4);                       // after ten ticks he would have it in his pockets
             check(srv(l -> l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(X - 4, -62, -2, X + 5, -56, 7)).stream().anyMatch(e -> e.getItem().is(com.monolith.f35b.tech.Tech.item("chip_1")) && e.getItem().getCount() == 2)), "a broken machine drops what lay in it");
         });
         each("tech unit", () -> {
@@ -4061,7 +4061,7 @@ public class Autopilot implements ClientModInitializer {
             srv(l -> { john[0] = Mate.join(l, "John", X + 1.5, -60, 5.5, 180); var t = new net.minecraft.nbt.CompoundTag(); t.putLong("pos", U.asLong()); t.putInt("slot", 0); com.monolith.f35b.tech.Tech.hear(john[0], "unit.part", t); t.putBoolean("on", true); com.monolith.f35b.tech.Tech.hear(john[0], "unit.ring", t); return 0; });
             check(srv(l -> box(l, U).part[0] == 1 && !box(l, U).byHand && john[0].getInventory().countItem(com.monolith.f35b.tech.Tech.item("cpu_1")) == 0), "a stranger can neither pull a part out of it nor ring its sirens");
             srv(l -> { Mate.leave(john[0]); return 0; });
-            cmd("setblock " + (X + 1) + " -60 2 minecraft:air destroy"); waitTicks(10);
+            cmd("setblock " + (X + 1) + " -60 2 minecraft:air destroy"); waitTicks(4);
             check(srv(l -> l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(X - 3, -62, -2, X + 5, -56, 7)).stream().filter(e -> com.monolith.f35b.tech.Tech.part(e.getItem().getItem()) != null).count() == 4), "a broken unit drops its four parts");
         });
         each("tech calls", () -> {
