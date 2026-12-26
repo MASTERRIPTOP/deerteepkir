@@ -80,8 +80,8 @@ public class FactoryEntity extends Entity {
     /** From the frame of the model (the operator stands at +z) into the world. */
     public Vec3 out(double x, double y, double z) { double a = -Math.toRadians(getYRot()), c = Math.cos(a), s = Math.sin(a); return new Vec3(getX() + x * c + z * s, getY() + y, getZ() - x * s + z * c); }
 
-    /** What is built here. The machines that drive are the assembly line's, unless the server says that the shop may go on building them. */
-    public boolean makes(Workshop.Recipe r) { return !LineEntity.GROUND.contains(r.tab()) || (level().isClientSide() ? entityData.get(DRIVES) : LineEntity.shopGround); }
+    /** What is built here. Whatever drives, flies or floats is the assembly line's, unless the server says that the shop may go on building it. */
+    public boolean makes(Workshop.Recipe r) { return !LineEntity.BUILT.contains(r.tab()) || (level().isClientSide() ? entityData.get(DRIVES) : LineEntity.shopToo); }
     /** Whether an order is taken before the material is there. */
     public boolean credit() { return false; }
     /** How long one of them takes, in ticks. */
@@ -192,7 +192,7 @@ public class FactoryEntity extends Entity {
     }
 
     void work(ServerLevel sl) {
-        if (tickCount % 100 == 1) entityData.set(DRIVES, LineEntity.shopGround);
+        if (tickCount % 100 == 1) entityData.set(DRIVES, LineEntity.shopToo);
         if (jobs.isEmpty()) return;
         Job j = jobs.get(0);
         if (--j.left > 0) { if (j.left % Math.max(1, Math.min(10, j.total / 60)) == 0) entityData.set(LEFT, j.left); return; }

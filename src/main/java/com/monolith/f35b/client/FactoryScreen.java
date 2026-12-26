@@ -144,7 +144,7 @@ public class FactoryScreen extends Screen {
             if (in) tip = t("tab." + TABS[i]);
         }
         var shelf = shelf();
-        if (shelf.isEmpty()) cut(g, gx + 2, gy + 6, Component.translatable(com.monolith.f35b.entity.LineEntity.GROUND.contains(TABS[tab]) ? "gui.monolith_f35b.line.there" : "gui.monolith_f35b.line.shop"), DIM, px - gx - 10);   // who builds these
+        if (shelf.isEmpty()) cut(g, gx + 2, gy + 6, Component.translatable(com.monolith.f35b.entity.LineEntity.BUILT.contains(TABS[tab]) ? "gui.monolith_f35b.line.there" : "gui.monolith_f35b.line.shop"), DIM, px - gx - 10);   // who builds these
         int lines = (shelf.size() + cols - 1) / cols;
         scroll = Math.max(0, Math.min(scroll, lines - rows));
         for (int i = 0; i < rows * cols && i + scroll * cols < shelf.size(); i++) {             // machines
@@ -205,6 +205,13 @@ public class FactoryScreen extends Screen {
             Quaternionf q = new Quaternionf().rotateZ((float) Math.PI).rotateX((float) Math.toRadians(-20)).rotateY(a);
             Vector3f c = b.middle().rotate(q).negate();
             g.submitEntityRenderState(it, scale, c, q, null, px + 1, y + 1, px + pw - 1, y + view - 1);
+        }
+        if (shop instanceof com.monolith.f35b.entity.LineEntity line) {                            // what this hull asks of the line, and whether the line has it
+            float[] hull = com.monolith.f35b.entity.LineEntity.hull(line.level(), r.id());
+            int[] feet = com.monolith.f35b.entity.LineEntity.beside(hull);
+            int cells = com.monolith.f35b.entity.LineEntity.cells(line.level(), r.id()), deep = com.monolith.f35b.entity.LineEntity.deep(hull);
+            cut(g, px + 3, y + view - 21, Component.translatable("gui.monolith_f35b.line.needs", cells, deep), line.belt() >= cells && line.back() >= deep ? GREEN : AMBER, pw - 6);
+            cut(g, px + 3, y + view - 11, Component.translatable("gui.monolith_f35b.line.needs2", feet[0], feet[1]), line.crew(r.id()) > 0 ? GREEN : AMBER, pw - 6);
         }
         // what it takes
         Component tip = null;

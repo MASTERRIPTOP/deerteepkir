@@ -28,9 +28,11 @@ import java.lang.reflect.Proxy;
  */
 public class LineRenderer extends EntityRenderer<LineEntity, LineRenderer.State> {
     public static class State extends FactoryRenderer.State {
-        public int mode, bits, need;
+        public int mode, bits, need, back = LineEntity.BACK;
         public float[][] arms = new float[0][];
-        public float rolled, span, mid, half = 1.8f, length = 6, tall = 1.6f;
+        public float rolled, mid, tall = 1.6f, sunk = 999;
+        /** Nose, tail and half the width of the hull that is built, as the line itself measures it. */
+        public float[] hull = LineEntity.hull(null, "");
     }
     private static final Identifier DESK = MonolithF35B.id("textures/entity/line_console.png"), WHITE = MonolithF35B.id("textures/block/canvas_white.png");
     private static float foot = Float.NaN;
@@ -38,7 +40,13 @@ public class LineRenderer extends EntityRenderer<LineEntity, LineRenderer.State>
 
     public LineRenderer(EntityRendererProvider.Context c) { super(c); shadowRadius = 0; }
     @Override public State createRenderState() { return new State(); }
-    @Override protected AABB getBoundingBoxForCulling(LineEntity e) { return e.getBoundingBox().inflate(56, 12, 56); }
+    /** All that belongs to it: the belt, the thing on it, the way that the thing goes when it leaves. */
+    @Override protected AABB getBoundingBoxForCulling(LineEntity e) {
+        int b = e.beltBits();
+        float l = b >> 8 & 255, r = b >> 16 & 255, len = Math.max(e.length, 6), wide = Math.max(e.half, 3) + LineEntity.REACH_ARM;
+        Vec3 p = e.out(-l - len - 4, -24, -e.back() - wide), q = e.out(r + 2 * len + 8, Math.max(8, e.height + 8), -e.back() + wide);
+        return new AABB(p, q).minmax(e.getBoundingBox());
+    }
 
     @Override
     public void extractRenderState(LineEntity e, State s, float pt) {
@@ -49,10 +57,11 @@ public class LineRenderer extends EntityRenderer<LineEntity, LineRenderer.State>
         s.done = Mth.lerp(pt, e.prevDone, e.done);
         s.rolled = Mth.lerp(pt, e.prevRolled, e.rolled);
         s.picture = false;
-        s.mode = e.mode(); s.bits = e.beltBits(); s.arms = e.arms(); s.mid = e.mid();
-        s.span = e.shown.isEmpty() ? 0 : LineEntity.span(e.level(), e.shown);
+        s.mode = e.mode(); s.bits = e.beltBits(); s.arms = e.arms(); s.mid = e.mid(); s.back = e.back();
+        s.hull = LineEntity.hull(e.level(), e.shown);
+        s.sunk = e.sunk();
         s.need = e.shown.isEmpty() ? 0 : LineEntity.cells(e.level(), e.shown);
-        Vec3 at = e.out(s.mid, LineEntity.DECK, -LineEntity.BACK);
+        Vec3 at = e.out(s.mid, LineEntity.DECK, -s.back);
         FactoryRenderer.fill(s, e.shown, new Vector3f((float) at.x, (float) at.y, (float) at.z), pt);
         if (s.inner != null) s.inner.lightCoords = Math.max(s.inner.lightCoords & 0xFFFF, 9 << 4) | s.inner.lightCoords & 0xFFFF0000;
         if (s.box != null) {
@@ -61,7 +70,6 @@ public class LineRenderer extends EntityRenderer<LineEntity, LineRenderer.State>
             s.tall = BODY.get(e.shown);
             e.height = s.tall; e.half = Math.min(wx, wz) / 2; e.length = Math.max(wx, wz);
         }
-        s.half = e.half; s.length = e.length;
     }
 
     /** Aerials and masts are not what the work is measured by: the height under which nearly all of the thing lies. It is drawn once for nobody and its corners are counted by height. */
@@ -123,13 +131,14 @@ public class LineRenderer extends EntityRenderer<LineEntity, LineRenderer.State>
         float tall = s.box == null ? 1.6f : s.tall, seam = LineEntity.DECK + Math.max(0.25f, tall * s.done);
         ObjMesh m = RigRenderer.mesh("factory");
         RenderType rt = RenderTypes.entityCutoutNoCull(RigRenderer.texture("factory"));
-        for (int i = 0; i < s.arms.length; i++) arm(m, i, s, seam, ps, rt, out, s.lightCoords);
+        for (int i = 0; i < s.arms.length; i++) arm(m, i, s, seam, s.box != null && LineEntity.reaches(s.arms[i][0], s.arms[i][1], s.mid, s.back, s.hull), ps, rt, out, s.lightCoords);
         if (s.box != null && belt) {
             Vector3f c = s.box.middle();
-            float go = s.rolled * s.rolled * (3 - 2 * s.rolled);
-            boolean whole = s.mode == LineEntity.ROLLS || s.mode == LineEntity.BLOCKED || s.done >= 0.999f;
-            ps.pushPose();
-            ps.translate(Mth.lerp(go, s.mid, LineEntity.exit(s.bits, s.span)), LineEntity.DECK * (1 - go), -LineEntity.BACK);
+            float go = s.rolled * s.rolled * (3 - 2 * s.rolled), end = s.sunk > 900 ? 0 : s.sunk + s.box.y0();          // on the ground its wheels stand on it; in the water it lies as deep as it draws
+            boolean whole = s.mode == LineEntity.ROLLS || s.mode == LineEntity.BLOCKED || s.mode == LineEntity.DRY || s.done >= 0.999f;
+            float slip = s.sunk > 900 ? go : Math.min(1, go * 1.25f), down = s.sunk > 900 ? go : Mth.clamp((go - 0.55f) / 0.45f, 0, 1);   // a ship runs down the slip first and takes the water at the end of it
+            ps.pushPose();                                                                     // the thing's own middle is where the line says; the middle of its picture may lie elsewhere
+            ps.translate(Mth.lerp(slip, LineEntity.stand(s.mid, s.hull), LineEntity.exit(s.bits, s.hull)) - c.z, Mth.lerp(down * down, LineEntity.DECK, end), -s.back + c.x);
             float edge = whole ? 1e9f : ps.last().pose().m31() + tall * s.done;
             ps.mulPose(new Quaternionf().rotateY((float) -Math.PI / 2));                       // nose to where the belt runs out
             ps.translate(-c.x, -s.box.y0(), -c.z);
@@ -163,11 +172,13 @@ public class LineRenderer extends EntityRenderer<LineEntity, LineRenderer.State>
 
     /** Light where blocks are still wanted: nine of belt and four feet for a start, more belt if what was ordered is longer. */
     private static void wanted(State s, boolean belt, int l, int r, PoseStack ps, SubmitNodeCollector out) {
-        int want = Math.max(9, s.need), have = belt ? l + r + 1 : 0;
-        if (have >= want && s.arms.length >= 4) return;
+        int want = Math.max(9, s.need), have = belt ? l + r + 1 : 0, crew = 0;
+        for (float[] f : s.arms) if (s.need == 0 || LineEntity.reaches(f[0], f[1], s.mid, s.back, s.hull)) crew++;
+        if (have >= want && crew >= 4) return;
+        boolean few = crew < 4;
         int lo = belt ? -l : 1, hi = belt ? r : 0, more = want - have, left = belt ? (more + 1) / 2 : 4, right = belt ? more / 2 : 4;
-        float a = 0.22f + 0.07f * Mth.sin(s.ageInTicks * 0.2f), z = -LineEntity.BACK;
-        int at = Math.round(s.mid);
+        float a = 0.22f + 0.07f * Mth.sin(s.ageInTicks * 0.2f), z = -s.back;
+        int at = Math.round(s.mid), beside = s.need == 0 ? 3 : Math.max(3, Mth.ceil(s.hull[2] + 1f)), along = s.need == 0 ? 3 : Math.max(3, Math.round((s.hull[0] + s.hull[1]) * 0.3f));
         float[][] arms = s.arms;
         out.submitCustomGeometry(ps, RenderTypes.entityTranslucentEmissive(WHITE), (po, b) -> {
             if (have < want) {
@@ -175,8 +186,8 @@ public class LineRenderer extends EntityRenderer<LineEntity, LineRenderer.State>
                 for (int i = 1; i <= left; i++) box(po, b, 0xF000F0, lo - i - 0.5f, 0.001f, z - 0.5f, lo - i + 0.5f, LineEntity.DECK, z + 0.5f, .4f, .4f, .6f, .6f, 0.3f, 0.86f, 1f, a);
                 for (int i = 1; i <= right; i++) box(po, b, 0xF000F0, hi + i - 0.5f, 0.001f, z - 0.5f, hi + i + 0.5f, LineEntity.DECK, z + 0.5f, .4f, .4f, .6f, .6f, 0.3f, 0.86f, 1f, a);
             }
-            if (arms.length < 4) for (int i = 0; i < 4; i++) {
-                float x = at + (i < 2 ? -3 : 3), w = z + (i % 2 == 0 ? -3 : 3);
+            if (few) for (int i = 0; i < 4; i++) {
+                float x = at + (i < 2 ? -along : along), w = z + (i % 2 == 0 ? -beside : beside);
                 boolean taken = false;
                 for (float[] f : arms) if (Math.abs(f[0] - x) < 0.6f && Math.abs(f[1] - w) < 0.6f) taken = true;
                 if (!taken) box(po, b, 0xF000F0, x - 0.44f, 0.001f, w - 0.44f, x + 0.44f, 1f, w + 0.44f, .4f, .4f, .6f, .6f, 1f, 0.72f, 0.2f, a);
@@ -230,18 +241,22 @@ public class LineRenderer extends EntityRenderer<LineEntity, LineRenderer.State>
     }
 
     /** One of the shop's arms, grown to the size of the work: foot, upper arm, forearm, wrist; two links find the point, the torch comes in from above. */
-    private static void arm(ObjMesh m, int i, State s, float seam, PoseStack ps, RenderType rt, SubmitNodeCollector out, int light) {
+    private static void arm(ObjMesh m, int i, State s, float seam, boolean works, PoseStack ps, RenderType rt, SubmitNodeCollector out, int light) {
         ObjMesh.Part a0 = m.get("arm0a"), a1 = m.get("arm1a"), a2 = m.get("arm2a"), a3 = m.get("arm3a");
         if (a0 == null || a1 == null || a2 == null || a3 == null) return;
         if (Float.isNaN(foot)) { float y = 1e9f; for (int q = 1; q < a0.pos.length; q += 3) y = Math.min(y, a0.pos[q]); foot = y; }
-        float ax = s.arms[i][0], az = s.arms[i][1], S = LineEntity.ARM, L1 = 0.70f, L2 = 0.66f, L3 = 0.26f;
-        float[] t = LineEntity.tip(i, ax, az, s.clock, s.mid, s.half, s.length, seam);
+        float ax = s.arms[i][0], az = s.arms[i][1], S = LineEntity.size(az, s.back), L1 = 0.70f, L2 = 0.66f, L3 = 0.26f;
+        if (S > LineEntity.ARM * 1.05f) {                                                      // a crane does not stand on a block: a plinth of its own size hides the foot
+            float p = 0.2f * S + 0.06f;
+            out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(DESK), (po, b) -> box(po, b, light, ax - p, 0, az - p, ax + p, 1.02f, az + p, .5f, .5f, 1, 1, 1, 1, 1, 1));
+        }
+        float[] t = LineEntity.tip(i, ax, az, s.clock, s.mid, s.back, s.hull, seam);
         float tx = a0.pivot.x + (t[0] - ax) / S, ty = foot + (t[1] - 1f) / S, tz = a0.pivot.z + (t[2] - az) / S;
         double dx = tx - a1.pivot.x, dz = tz - a1.pivot.z, far = Math.hypot(dx, dz), wrist = Math.toRadians(-35);
         double r = far - L3 * Math.cos(wrist), v = ty - L3 * Math.sin(wrist) - a1.pivot.y, D = Mth.clamp(Math.hypot(r, v), 0.2, (L1 + L2) * 0.995), dir = Math.atan2(v, r);
         double up = dir + Math.acos(Mth.clamp((L1 * L1 + D * D - L2 * L2) / (2 * L1 * D), -1, 1));
         double fore = Math.atan2(D * Math.sin(dir) - L1 * Math.sin(up), D * Math.cos(dir) - L1 * Math.cos(up));
-        float w = s.busy, yaw = (float) Math.atan2(-dz, dx);                                    // it faces the work also when it rests
+        float w = works ? s.busy : 0, yaw = (float) Math.atan2(-dz, dx);                        // it faces the work also when it rests; what does not reach this hull rests
         float lean = Mth.lerp(w, -0.25f, (float) (Math.PI / 2 - up)), rise = Mth.lerp(w, -0.35f, (float) fore), end = Mth.lerp(w, -0.9f, (float) wrist);
         ps.pushPose();
         ps.translate(ax, 1f, az);
