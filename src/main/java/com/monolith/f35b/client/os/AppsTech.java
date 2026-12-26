@@ -136,10 +136,10 @@ public final class AppsTech {
                 int i = rows.get(k)[0], y = py + k * 20 - roll; double x = at[i * 3] / 4.0, z = at[i * 3 + 2] / 4.0;
                 int bearing = (int) Math.round((Math.toDegrees(Math.atan2(x, -z)) + 360) % 360); String speed = "";
                 ArrayDeque<int[]> q = trails.get(id[i]);
-                if (q != null && q.size() >= 2) { int[] a = null, b = null; for (int[] p : q) { a = b; b = p; } double d = Math.hypot(b[0] - a[0], b[1] - a[1]) / 4.0; speed = "  " + Math.round(d * 20 / refresh() * 3.6) + L(" км/ч", " km/h"); }
+                if (q != null && q.size() >= 2) { int[] a = null, b = null; for (int[] p : q) { a = b; b = p; } double d = Math.hypot(b[0] - a[0], b[1] - a[1]) / 4.0; speed = " " + Math.round(d * 20 / refresh() * 3.6) + L(" км/ч", " km/h"); }
                 u.soft(px, y, pw - 4, 18, CARD); u.box(px + 3, y + 3, 3, 12, rows.get(k)[2]);
-                u.text(new String[]{L("самолёт", "jet"), L("вертолёт", "helicopter"), L("дрон", "drone"), L("ракета", "missile"), L("человек", "man")}[Math.max(0, Math.min(4, kind[i] & 15))], px + 9, y + 1, INK, pw - 16);
-                u.text(rows.get(k)[1] + L(" м  ", " m  ") + bearing + "°  ↑" + at[i * 3 + 1] + speed, px + 9, y + 10, DIM, pw - 16);
+                u.text(new String[]{L("самолёт", "jet"), L("вертолёт", "helicopter"), L("дрон", "drone"), L("ракета", "missile"), L("человек", "man")}[Math.max(0, Math.min(4, kind[i] & 15))], px + 9, y + 1, INK, pw - 60); u.end(rows.get(k)[1] + L(" м", " m"), px + pw - 8, y + 1, INK);
+                u.text(bearing + "° ↑" + at[i * 3 + 1] + speed, px + 9, y + 10, DIM, pw - 16);
             }
             u.rolled();
             if (u.button(hand ? L("Сирены: выкл", "Sirens off") : L("Сирены: вкл", "Sirens on"), px, u.y + u.h - 19, pw, 16, r.getIntOr("sirens", 0) > 0, hand) && unitPos() != null) Os.send("unit.ring", "pos", unitPos().asLong(), "on", !hand);

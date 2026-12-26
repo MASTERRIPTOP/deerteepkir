@@ -151,6 +151,7 @@ public class Autopilot implements ClientModInitializer {
                     case "nomob" -> nomob();
                     case "c4" -> c4();
                     case "tech" -> tech();
+                    case "kit" -> kit();
                     case "life" -> life();
                     case "net" -> net();
                     case "fx" -> fx();
@@ -3823,6 +3824,127 @@ public class Autopilot implements ClientModInitializer {
             sleep(1200); shot("tech_23_sent");
             key("Закрыть", "Close"); waitTicks(12); check(srv(l -> com.monolith.f35b.tech.Dispatch.calls().get(before).state == 2), "then closes it"); shut();
             srv(l -> { Mate.leave(john[0]); return 0; });
+        });
+    }
+
+    // ------------------------------------------------------------------ parachute, aqualung, headlamp
+    private void kitStart(int x) { clean(x); calm(); cmd("gamemode survival @a"); cmd("clear @a"); cmd("effect clear @a"); run(m -> { m.player.getAbilities().flying = false; m.player.getInventory().setSelectedSlot(0); m.options.setCameraType(CameraType.FIRST_PERSON); }); srv(l -> { com.monolith.f35b.kit.Chute.malfunction = 0; return 0; }); waitTicks(10); }
+    private int kitNow() { return srv(l -> com.monolith.f35b.kit.Kit.state(first(l))); }
+    private int canopy() { return srv(l -> com.monolith.f35b.kit.Chute.canopy(first(l))); }
+    /** What the first thing of this kind in his pockets remembers, -1 for none. */
+    private int kitData(String id) { return srv(l -> { var v = first(l).getInventory(); var it = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(MonolithF35B.id(id)); for (int i = 0; i < v.getContainerSize(); i++) if (v.getItem(i).is(it)) return v.getItem(i).getOrDefault(com.monolith.f35b.kit.Kit.DATA, 0); return -1; }); }
+    private void kitData(String id, int n) { srv(l -> { var v = first(l).getInventory(); var it = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(MonolithF35B.id(id)); for (int i = 0; i < v.getContainerSize(); i++) if (v.getItem(i).is(it)) v.getItem(i).set(com.monolith.f35b.kit.Kit.DATA, n); return 0; }); }
+    /** How he moves in a tick, measured over so many: down, along, and along x and z. */
+    private double[] drift(int n) { double[] a = get(m -> new double[]{m.player.getX(), m.player.getY(), m.player.getZ()}); waitTicks(n); double[] b = get(m -> new double[]{m.player.getX(), m.player.getY(), m.player.getZ()}); return new double[]{(a[1] - b[1]) / n, Math.hypot(b[0] - a[0], b[2] - a[2]) / n, (b[0] - a[0]) / n, (b[2] - a[2]) / n}; }
+    private static String two(double[] r) { return String.format(Locale.ROOT, "%.2f down, %.2f along", r[0], r[1]); }
+    private void third(boolean on) { run(m -> m.options.setCameraType(on ? CameraType.THIRD_PERSON_BACK : CameraType.FIRST_PERSON)); waitTicks(3); }
+    /** Drops him from the sky over this place and waits until he lies on the air. */
+    private boolean kitJump(int x, int y) { cmd("tp @a " + x + ".5 " + y + " 0.5 180 0"); waitTicks(5); face(180, 0); return wait(5, m -> (com.monolith.f35b.kit.Kit.state(m.player) & com.monolith.f35b.kit.Kit.FALL) != 0); }
+    /** Brings him down to a dozen blocks over the ground and waits for his feet. */
+    private boolean kitLand() { cmd("execute as @a at @s run tp @s ~ -48 ~"); waitTicks(4); for (int i = 0; i < 160 && canopy() != 0; i++) waitTicks(2); waitTicks(6); return canopy() == 0 && srv(l -> first(l).onGround()); }
+
+    private void kit() {
+        say("=== kit === " + (System.currentTimeMillis() - began) / 1000 + " s");
+        final int RIG = com.monolith.f35b.kit.Kit.RIG, FALL = com.monolith.f35b.kit.Kit.FALL, MAIN = com.monolith.f35b.kit.Chute.MAIN, RESERVE = com.monolith.f35b.kit.Chute.RESERVE, STREAMER = com.monolith.f35b.kit.Chute.STREAMER;
+        each("kit chute", () -> {
+            final int X = 147000; kitStart(X);
+            cmd("give @a monolith_f35b:parachute"); waitTicks(14);
+            check((kitNow() & RIG) != 0 && get(m -> (com.monolith.f35b.kit.Kit.state(m.player) & RIG) != 0), "a rig in the pockets is worn, and both sides know it: " + kitNow());
+            cmd("tp @a " + X + ".5 -60 6.5 0 8"); third(true); waitTicks(20); shot("kit_01_rig"); third(false);
+            float hp = health();
+            check(kitJump(X, 300) && get(m -> m.player.getPose() == net.minecraft.world.entity.Pose.SWIMMING), "falling with a rig on his back he lies on the air: " + kitNow());
+            waitTicks(40);
+            double[] r = drift(12);
+            check(r[0] > 2.3 && r[0] < 2.95, "an arch holds him at about fifty-five metres a second: " + two(r));
+            check(r[3] < -0.5, "and he slides to where he looks: " + r[3]);
+            third(true); waitTicks(3); shot("kit_02_freefall"); third(false);
+            press(o -> o.keyJump); waitTicks(6);
+            check(canopy() == MAIN && kitData("parachute") == 1, "the jump key pulls the main: " + canopy() + " " + kitData("parachute"));
+            check(get(m -> m.options.getCameraType() == CameraType.THIRD_PERSON_BACK), "and the eye steps back to see the canopy");
+            waitTicks(50);
+            r = drift(16);
+            check(r[0] > 0.15 && r[0] < 0.27 && r[1] > 0.34 && r[1] < 0.54, "three seconds later it flies: " + two(r));
+            check(srv(l -> first(l).fallDistance < 1.5), "and the fall is forgotten: " + srv(l -> first(l).fallDistance));
+            shot("kit_03_canopy");
+            face(90, 0); waitTicks(60); r = drift(16);
+            check(r[2] < -0.3 && Math.abs(r[3]) < 0.15, "it turns to where he looks: " + r[2] + " " + r[3]);
+            hold(o -> o.keyDown); waitTicks(40); r = drift(14);
+            check(r[0] < 0.17 && r[1] < 0.31 && (kitNow() & com.monolith.f35b.kit.Kit.BRAKE) >> 8 == 1, "the back key brakes: " + two(r) + ", " + (kitNow() >> 8 & 3)); shot("kit_04_brakes"); release(o -> o.keyDown);
+            hold(o -> o.keyJump); waitTicks(18); r = drift(10);
+            check(r[0] < 0.10 && (kitNow() & com.monolith.f35b.kit.Kit.BRAKE) >> 8 == 2, "the jump key held is the flare: " + two(r)); release(o -> o.keyJump);
+            check(kitLand(), "he comes down on his feet"); waitTicks(10);
+            check(health() >= hp && kitData("parachute") == 1, "unhurt, with a main that has to be packed: " + health() + " " + kitData("parachute"));
+            check(get(m -> m.options.getCameraType() == CameraType.FIRST_PERSON), "and the eye is his own again");
+            hold(o -> o.keyUse); waitTicks(96); release(o -> o.keyUse); waitTicks(6);
+            check(kitData("parachute") == 0, "held in the hands on the ground it is packed again in four seconds: " + kitData("parachute"));
+        });
+        each("kit reserve", () -> {
+            final int X = 147200; kitStart(X); srv(l -> { com.monolith.f35b.kit.Chute.malfunction = 1; return 0; });
+            cmd("give @a monolith_f35b:parachute"); waitTicks(14); float hp = health();
+            check(kitJump(X, 300), "up he goes again"); waitTicks(20);
+            press(o -> o.keyJump); waitTicks(8);
+            check(canopy() == STREAMER, "a main that does not open (here: every time): " + canopy()); waitTicks(24);
+            double[] r = drift(10); check(r[0] > 1.3, "hardly slows him: " + two(r)); shot("kit_05_malfunction");
+            hold(o -> o.keyShift); waitTicks(3); press(o -> o.keyJump); release(o -> o.keyShift);
+            boolean came = false; for (int i = 0; i < 30 && !came; i++) { waitTicks(2); came = canopy() == RESERVE; }
+            check(came && kitData("parachute") == 3, "sneak and jump let it go, and the reserve follows by itself: " + canopy() + " " + kitData("parachute"));
+            waitTicks(40); r = drift(14); check(r[0] > 0.2 && r[0] < 0.34, "the round one comes down at five metres a second: " + two(r)); shot("kit_06_reserve");
+            check(kitLand() && health() >= hp, "and puts him down whole: " + health());
+            // the device
+            srv(l -> { com.monolith.f35b.kit.Chute.malfunction = 0; return 0; }); kitData("parachute", 0); waitTicks(5);
+            check(kitJump(X, 300), "a third time, and he does nothing at all");
+            boolean fired = false; for (int i = 0; i < 120 && !fired; i++) { waitTicks(2); fired = canopy() == RESERVE; }
+            double h = srv(l -> first(l).getY() + 60);
+            check(fired && h < 90 && h > 40 && kitData("parachute") == 2, "the device fires the reserve at eighty-five blocks, the main stays packed: " + h + " " + kitData("parachute"));
+            waitTicks(30); r = drift(12); check(r[0] > 0.2 && r[0] < 0.36 && srv(l -> first(l).getY() + 60) > 8, "in time: he hangs under it well above the ground: " + two(r) + " at " + srv(l -> first(l).getY() + 60));
+            check(kitLand() && health() >= hp, "and lives: " + health());
+        });
+        each("kit seat", () -> {
+            final int X = 147300; kitStart(X); wear(null, "pilot"); waitTicks(14); float hp = health();
+            cmd("tp @a " + X + ".5 150 0.5 180 0");
+            boolean came = false; for (int i = 0; i < 100 && !came; i++) { waitTicks(2); came = canopy() == RESERVE; }
+            check(came && (kitNow() & com.monolith.f35b.kit.Kit.SEAT) != 0, "a pilot's helmet has the seat pack of his aircraft: it opens by itself: " + kitNow());
+            waitTicks(30); shot("kit_07_seat");
+            check(kitLand() && health() >= hp, "and he walks away");
+            wear(null, null);
+        });
+        each("kit lamp", () -> {
+            final int X = 147400; kitStart(X); cmd("time set midnight");
+            cmd("fill " + (X - 5) + " -60 -6 " + (X + 5) + " -54 -6 minecraft:smooth_stone"); cmd("give @a monolith_f35b:headlamp"); waitTicks(12);
+            cmd("tp @a " + X + ".5 -60 6.5 180 0"); waitTicks(10); face(180, 0); waitTicks(30); shot("kit_10_dark");
+            press(o -> o.keyUse); waitTicks(12);
+            net.minecraft.core.BlockPos end = srv(l -> com.monolith.f35b.kit.Lamp.end(first(l)));
+            check(end != null && end.getZ() == -5 && srv(l -> { var st = l.getBlockState(end); return st.is(com.monolith.f35b.kit.Kit.GLOW) && st.getValue(net.minecraft.world.level.block.LightBlock.LEVEL) >= 11 && l.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, end) >= 11 && com.monolith.f35b.kit.Lamp.lit(first(l)) >= 2; }), "a use of the lamp makes the air shine where he looks: " + end + " " + srv(l -> com.monolith.f35b.kit.Lamp.lit(first(l))));
+            check((kitNow() & com.monolith.f35b.kit.Kit.LIT) != 0 && kitData("headlamp") == 1, "and everybody is told that it is on");
+            waitTicks(14); shot("kit_11_lamp");
+            face(90, 0); waitTicks(12);
+            check(end != null && srv(l -> l.getBlockState(end).isAir() && com.monolith.f35b.kit.Lamp.lit(first(l)) >= 1), "the light goes with his eyes and leaves nothing behind");
+            third(true); run(m -> m.options.setCameraType(CameraType.THIRD_PERSON_FRONT)); face(180, 0); waitTicks(14); shot("kit_12_lamp_worn"); third(false);
+            tap(KeyBinds.LAMP); waitTicks(10);
+            check(srv(l -> { int n = 0; for (var q : net.minecraft.core.BlockPos.betweenClosed(X - 34, -62, -34, X + 34, -40, 34)) if (l.getBlockState(q).is(com.monolith.f35b.kit.Kit.GLOW)) n++; return n == 0 && com.monolith.f35b.kit.Lamp.lit(first(l)) == 0; }) && kitData("headlamp") == 0, "its key puts it out, and no light is left anywhere");
+            srv(l -> { var q = new net.minecraft.core.BlockPos(X + 3, -59, 3); l.setBlock(q, com.monolith.f35b.kit.Kit.GLOW.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, 12), 18); l.scheduleTick(q, com.monolith.f35b.kit.Kit.GLOW, 5); return 0; }); waitTicks(14);
+            check(srv(l -> l.getBlockState(new net.minecraft.core.BlockPos(X + 3, -59, 3)).isAir()), "a light that no lamp holds goes out by itself");
+        });
+        each("kit dive", () -> {
+            final int X = 147600, FULL = com.monolith.f35b.kit.Scuba.FULL; kitStart(X);
+            cmd("fill " + (X - 3) + " -60 -3 " + (X + 3) + " -52 3 minecraft:glass hollow"); cmd("fill " + (X - 2) + " -59 -2 " + (X + 2) + " -53 2 minecraft:water"); cmd("setblock " + (X + 6) + " -60 0 monolith_f35b:compressor[facing=south]");
+            cmd("give @a monolith_f35b:aqualung"); cmd("give @a monolith_f35b:headlamp"); waitTicks(10);
+            cmd("tp @a " + X + ".5 -59 0.5 180 0"); waitTicks(45);
+            check((kitNow() & com.monolith.f35b.kit.Kit.BREATH) != 0 && srv(l -> first(l).hasEffect(net.minecraft.world.effect.MobEffects.WATER_BREATHING) && first(l).getAttribute(net.minecraft.world.entity.ai.attributes.Attributes.WATER_MOVEMENT_EFFICIENCY).getValue() > 0.5), "under water with an aqualung he breathes and has his fins: " + kitNow());
+            int a0 = kitData("aqualung"); waitTicks(45); int a1 = kitData("aqualung"), deep = srv(l -> com.monolith.f35b.kit.Scuba.depth(first(l)));
+            check(a0 - a1 >= 14 && a0 - a1 <= 66 && a0 <= FULL, "the air goes, and faster for the depth: " + (a0 - a1) + " tenths in two seconds at " + deep + " blocks");
+            third(true); waitTicks(10); shot("kit_20_diver"); third(false);
+            tap(KeyBinds.LAMP); waitTicks(12);
+            net.minecraft.core.BlockPos end = srv(l -> com.monolith.f35b.kit.Lamp.end(first(l)));
+            check(end != null && srv(l -> { var st = l.getBlockState(end); return st.is(com.monolith.f35b.kit.Kit.GLOW) && st.getValue(net.minecraft.world.level.block.LightBlock.WATERLOGGED) && st.getFluidState().isSource(); }), "the lamp shines under water, and the water stays water: " + end); shot("kit_21_lamp_under_water");
+            tap(KeyBinds.LAMP); waitTicks(10);
+            check(end != null && srv(l -> l.getBlockState(end).is(net.minecraft.world.level.block.Blocks.WATER) && l.getBlockState(end).getFluidState().isSource()), "put out, the place is water again");
+            kitData("aqualung", 12); waitTicks(50);
+            check(kitData("aqualung") == 0 && srv(l -> !first(l).hasEffect(net.minecraft.world.effect.MobEffects.WATER_BREATHING)), "the tank runs dry: " + kitData("aqualung")); waitTicks(40);
+            check(srv(l -> first(l).getAirSupply() < first(l).getMaxAirSupply()), "and then he holds his breath like anybody: " + srv(l -> first(l).getAirSupply()));
+            cmd("tp @a " + (X + 6) + ".5 -60 2.5 180 30"); waitTicks(20); look(X + 6.5, -59.5, 0.5); waitTicks(4);
+            for (int i = 0; i < 4; i++) { press(o -> o.keyUse); waitTicks(8); }
+            check(kitData("aqualung") == FULL, "four touches of the compressor fill it: " + kitData("aqualung")); shot("kit_22_compressor");
         });
     }
 
