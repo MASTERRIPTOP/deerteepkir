@@ -464,6 +464,7 @@ public class MonolithF35B implements ModInitializer {
         com.monolith.f35b.oil.Oil.init();
         com.monolith.f35b.life.Life.init();
         com.monolith.f35b.tech.Tech.init();
+        com.monolith.f35b.kit.Kit.init();
         com.monolith.f35b.entity.Workshop.load();
         com.monolith.f35b.entity.LineEntity.config();
         com.monolith.f35b.physics.Hull.load(); com.monolith.f35b.physics.Panes.load(); com.monolith.f35b.entity.Glass.init(); com.monolith.f35b.entity.Wheels.init(); com.monolith.f35b.entity.Tracks.init(); com.monolith.f35b.entity.Burn.init(); com.monolith.f35b.garage.Garage.init(); com.monolith.f35b.garage.Lift.init(); com.monolith.f35b.garage.Keys.init(); com.monolith.f35b.os.Stereo.init(); com.monolith.f35b.os.Bazaar.init(); com.monolith.f35b.entity.Panels.init();
@@ -487,6 +488,7 @@ public class MonolithF35B implements ModInitializer {
         tab("arsenal_navy", "itemGroup.monolith_f35b.navy", () -> SHIP_ITEMS.get("karakurt"), () -> { var l = new java.util.ArrayList<>(SHIP_ITEMS.values()); l.add(LUN_ITEM); return l; });
         tab("arsenal_armor", "itemGroup.monolith_f35b.armor", () -> com.monolith.f35b.suit.Gear.SARCOPHAGUS.item, com.monolith.f35b.suit.Gears::items);
         tab("arsenal_blocks", "itemGroup.monolith_f35b.blocks", () -> com.monolith.f35b.block.Army.ITEMS.get("sandbags"), () -> { var l = new java.util.ArrayList<>(com.monolith.f35b.block.Army.all()); l.add(0, com.monolith.f35b.os.OsBlocks.PDA); return l; });
+        tab("arsenal_kit", "itemGroup.monolith_f35b.kit", () -> com.monolith.f35b.kit.Kit.PARACHUTE, () -> com.monolith.f35b.kit.Kit.all());
         tab("arsenal_tech", "itemGroup.monolith_f35b.tech", () -> com.monolith.f35b.tech.Tech.item("chip_3"), () -> com.monolith.f35b.tech.Tech.all());
         tab("arsenal_life", "itemGroup.monolith_f35b.life", () -> com.monolith.f35b.life.Med.of("medkit"), () -> { var l = new java.util.ArrayList<>(com.monolith.f35b.life.Med.all()); l.addAll(com.monolith.f35b.life.Fit.all()); l.addAll(com.monolith.f35b.life.Farm.all()); return l; });
         tab("arsenal_support", "itemGroup.monolith_f35b.support", () -> ANGEL_ITEM, () -> {

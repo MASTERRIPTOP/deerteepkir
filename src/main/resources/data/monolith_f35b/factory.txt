@@ -152,6 +152,9 @@ gdm40 arms 3 x4 part_steel=1 minecraft:gunpowder=1 minecraft:white_dye=2
 vog_sticky arms 4 x4 part_steel=1 minecraft:gunpowder=3 minecraft:slime_ball=1 minecraft:redstone=1
 c4 arms 5 x2 part_board=1 minecraft:gunpowder=6 minecraft:slime_ball=1
 detonator arms 6 part_board=2 part_steel=1 minecraft:redstone=2
+parachute arms 8 minecraft:white_wool=8 minecraft:string=12 part_steel=1
+aqualung arms 8 part_steel=3 part_board=1 minecraft:glass_pane=1 minecraft:leather=2
+headlamp arms 3 part_board=1 minecraft:glowstone_dust=2 minecraft:leather=1
 nemesis arms 90 part_alloy=20 part_board=30 minecraft:nether_star=2
 garrison arms 10 part_steel=4 part_board=1 minecraft:white_wool=2
 tow_rope arms 3 minecraft:string=4 minecraft:iron_ingot=1

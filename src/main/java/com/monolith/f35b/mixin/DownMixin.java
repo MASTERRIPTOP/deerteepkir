@@ -13,7 +13,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 @Mixin(Player.class)
 public abstract class DownMixin {
     @Inject(method = "updatePlayerPose", at = @At("HEAD"), cancellable = true)
-    private void monolith$lies(CallbackInfo ci) { Player p = (Player) (Object) this; if (Life.down(p) && !(p.getVehicle() instanceof com.monolith.f35b.entity.MonolithVehicle)) { p.setPose(Pose.SWIMMING); ci.cancel(); } }
+    private void monolith$lies(CallbackInfo ci) { Player p = (Player) (Object) this; if (Life.down(p) && !(p.getVehicle() instanceof com.monolith.f35b.entity.MonolithVehicle) || com.monolith.f35b.kit.Kit.freefall(p)) { p.setPose(Pose.SWIMMING); ci.cancel(); } }
     @Inject(method = "wantsToStopRiding", at = @At("HEAD"), cancellable = true)
     private void monolith$carried(CallbackInfoReturnable<Boolean> cir) { Player p = (Player) (Object) this; if (p.getVehicle() instanceof com.monolith.f35b.life.DragEntity || p.getVehicle() instanceof com.monolith.f35b.entity.MonolithVehicle && Life.down(p)) cir.setReturnValue(false); }
     @Inject(method = "hasEnoughFoodToDoExhaustiveManoeuvres", at = @At("RETURN"), cancellable = true)

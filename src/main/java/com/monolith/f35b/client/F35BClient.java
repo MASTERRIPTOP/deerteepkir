@@ -64,7 +64,7 @@ public class F35BClient implements ClientModInitializer {
         FxClient.init();
         AircraftEntity.clientFly = F35BClient::fly;
         AircraftEntity.clientTouchdown = F35BClient::touchdown;
-        AutoClient.init(); OilClient.init(); Optics.init(); com.monolith.f35b.client.menu.Menu.init(); com.monolith.f35b.client.os.Os.init(); Entry.init(); GunClient.init(); com.monolith.f35b.client.tech.TechClient.init(); com.monolith.f35b.client.life.LifeClient.init();
+        AutoClient.init(); OilClient.init(); Optics.init(); com.monolith.f35b.client.menu.Menu.init(); com.monolith.f35b.client.os.Os.init(); Entry.init(); GunClient.init(); com.monolith.f35b.client.tech.TechClient.init(); com.monolith.f35b.client.kit.KitClient.init(); com.monolith.f35b.client.life.LifeClient.init();
         com.monolith.f35b.block.Army.CLEAR.forEach((b, glass) -> net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap.putBlock(b, glass ? net.minecraft.client.renderer.chunk.ChunkSectionLayer.TRANSLUCENT : net.minecraft.client.renderer.chunk.ChunkSectionLayer.CUTOUT));
         ClientTickEvents.START_CLIENT_TICK.register(F35BClient::tick);
         ClientTickEvents.END_CLIENT_TICK.register(com.monolith.f35b.client.cabin.Gauges::tick);

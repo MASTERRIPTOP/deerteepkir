@@ -66,9 +66,9 @@ public final class TechClient {
     /** What a part of this grade gives, in words. */
     public static String gives(int slot, int g) {
         return switch (slot) {
-            case Tech.CPU -> g == 0 ? L("нет: радар не считается", "none: no radar picture") : L("картинка радара раз в ", "radar picture every ") + (Unit.REFRESH[g] >= 20 ? Unit.REFRESH[g] / 20 + L(" с", " s") : L("четверть секунды", "quarter of a second"));
+            case Tech.CPU -> g == 0 ? L("нет: радара нет", "none: no radar") : L("радар: ", "radar: ") + (Unit.REFRESH[g] >= 20 ? L("раз в ", "every ") + Unit.REFRESH[g] / 20 + L(" с", " s") : L("4 раза в секунду", "4 times a second"));
             case Tech.RAM -> g == 0 ? L("нет: целей не удержать", "none: no targets held") : L("целей сразу: ", "targets at once: ") + Unit.TRACKS[g];
-            case Tech.SSD -> g == 0 ? L("нет: нечем помнить", "none: nothing is kept") : L("след цели: ", "trail: ") + Unit.TRAIL[g] + L(" отметок, вызовов в журнале: ", " marks, calls kept: ") + Unit.KEEPS[g];
+            case Tech.SSD -> g == 0 ? L("нет: нечем помнить", "none: nothing is kept") : L("след: ", "trail: ") + Unit.TRAIL[g] + L(" · журнал: ", " · log: ") + Unit.KEEPS[g];
             default -> g == 0 ? L("нет: устройства не подключить", "none: no devices") : L("устройств: ", "devices: ") + Unit.DEVICES[g] + L(", до ", ", up to ") + Unit.REACH[g] + L(" м", " m");
         };
     }
@@ -138,7 +138,7 @@ public final class TechClient {
             // what lies in it
             int fy = Y + H - 26; String out = t.getStringOr("out", ""); int cx = X + 8, inside = 0;
             for (String s : out.split(";")) { int e = s.lastIndexOf('='); if (e <= 0) continue; Item i = item(s.substring(0, e)); if (i == null) continue; u.item(new ItemStack(i), cx, fy + 2); u.text("×" + s.substring(e + 1), cx + 18, fy + 7, INK); cx += 24 + u.font.width("×" + s.substring(e + 1)); inside++; }
-            if (inside == 0) u.text(t.getBooleanOr("below", false) ? L("Готовое уходит в сундук снизу.", "Finished goods go into the chest below.") : L("Поставь сундук снизу: готовое пойдёт в него. «авто» берёт материал из сундуков рядом.", "Put a chest below for the goods. \"auto\" takes material from the chests beside it."), X + 8, fy + 7, DIM, W - 16);
+            if (inside == 0) { if (t.getBooleanOr("below", false)) u.text(L("Готовое уходит в сундук снизу.", "Finished goods go into the chest below."), X + 8, fy + 7, DIM, W - 16); else u.wrap(L("Сундук снизу примет готовое. «авто» берёт материал из сундуков рядом.", "A chest below takes the goods. \"auto\" feeds from the chests beside it."), X + 8, fy + 2, W - 16, DIM); }
             else if (u.button(L("Забрать", "Take"), X + W - 66, fy + 2, 58, 16, mine, false)) ask("take");
         }
     }
