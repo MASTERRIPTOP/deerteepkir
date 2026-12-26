@@ -421,10 +421,12 @@ public final class Works {
     }
     /** A plane over a field: one pass, thirteen metres wide, and the crops shoot up. */
     static void spray(AircraftEntity j, ServerLevel l) {
-        V3 r = j.st.q.right(), v = j.drift();
-        for (int i = 0; i < 18; i++) {
-            double s = (l.random.nextDouble() * 2 - 1) * 6.5, t = l.random.nextDouble() * 0.05;
-            int x = (int) Math.floor(j.getX() + r.x * s - v.x * t), z = (int) Math.floor(j.getZ() + r.z * s - v.z * t), y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
+        V3 r = j.st.q.right(), v = j.drift(); Vec3 now = j.position(), was = j.sprayed; j.sprayed = now;
+        if (was == null || j.tickCount - j.sprayedAt > 6 || was.distanceToSqr(now) > 60 * 60) was = now.subtract(v.x * 0.05, 0, v.z * 0.05);
+        j.sprayedAt = j.tickCount; double way = Math.hypot(now.x - was.x, now.z - was.z);                    // by the metre and not by the tick: a server out of breath leaves no gaps
+        for (int i = 0, n = (int) Math.max(18, Math.min(260, way * 7.2)); i < n; i++) {
+            double s = (l.random.nextDouble() * 2 - 1) * 6.5, t = l.random.nextDouble();
+            int x = (int) Math.floor(now.x + r.x * s + (was.x - now.x) * t), z = (int) Math.floor(now.z + r.z * s + (was.z - now.z) * t), y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z);
             if (j.getY() - y > 45 || j.getY() < y) continue;
             BlockPos p = new BlockPos(x, y, z), q = p.below(); BlockState b = l.getBlockState(p), f = l.getBlockState(q);
             if (b.getBlock() instanceof CropBlock c && !c.isMaxAge(b) && BoneMealItem.growCrop(new ItemStack(Items.BONE_MEAL), l, p)) l.levelEvent(1505, p, 4);

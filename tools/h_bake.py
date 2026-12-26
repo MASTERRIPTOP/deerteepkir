@@ -28,6 +28,7 @@ def load(key):
         elif l[:2]=="f ": G.setdefault(g,[]).append([q.split("/") for q in l[2:].split()])
     V,T,N=[np.array(q,np.float32) for q in (V,T,N)]; R={}
     for g,F_ in G.items():
+        if g.endswith("~"): continue                                          # what is drawn from afar
         L_=[]
         for f in F_: L_+=[(f[0],f[i],f[i+1]) for i in range(1,len(f)-1)]
         I=np.array(L_,int)-1; R[g]=np.concatenate([T[I[...,1]]*np.array((1,-1),np.float32)+np.array((0,1),np.float32),V[I[...,0]],N[I[...,2]]],-1).astype(np.float32)      # n, 3, (u v x y z nx ny nz)
@@ -48,6 +49,7 @@ def bake(key,style="army",half=2,rays=36,**over):
     t0=time.time(); ao_k,dust,k_dust,k_mud,k_run,k_wear,chip,flow=STYLE[style]; sk=A+"/textures/entity/%s_mesh.skin"%key; raw=RAW+"/%s.npy"%key; info=RAW+"/%s.json"%key
     if os.path.exists(raw): img=np.load(raw)
     else: img=np.array(shrink.load(sk)); np.save(raw,img)
+    m=(img[...,0]==255)&(img[...,1]==0)&(img[...,2]==255); img[m]=(30,40,48,0)             # the windows of a flight deck are holes, see airlib.HOLE
     S=img.shape[0]; W=S//half; R=load(key); out=np.zeros((W,W,7),np.float32); allp=np.concatenate([q[...,2:5].reshape(-1,3) for g,q in R.items() if g.split("@")[0] not in ALONE]); size=np.ptp(allp,0); D=float(np.clip(size.max()*.16,.35,3.2)); E=float(np.clip(size.max()*.006,.022,.07))
     main=[g for g in R if g.split("@")[0] not in ALONE]; jobs=[main]+[[g for g in R if g.split("@")[0]==a] for a in sorted({g.split("@")[0] for g in R}&ALONE)]
     shut=np.zeros((W,W),np.float32); far=np.ones((W,W),np.float32)                                     # wheels are drawn round their own middle: less mud on the rims

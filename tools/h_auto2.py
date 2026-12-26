@@ -279,4 +279,4 @@ def granit(s):
         if k=="chromep": c=np.where((((Y*18)%1<.45)&((np.arctan2(X-.18,Z+1.62)*5/math.pi)%1<.45))[...,None],np.array((26,26,28.)),c*.7)
         if k=="worn": r=noise3_(X*2.2,Y*2.2,Z*2.2) if "noise3_" in globals() else 0; c=np.array((112,104,92.))*(1+.16*np.sin(Z*46+3*np.sin(X*3))[...,None]*.35)+(r[...,None]*14 if hasattr(r,"shape") else 0)
         return c
-    alloy(s.R,s.tw,.56,"steel","mud",bolts=12); return dict(base=Y_,metal=.05,matt=.3,over=over,style="work",number="К 001",kinds=dict(mesh=(20,20,22),chev=(236,190,30),treadp=(92,94,96),chromep=(112,116,120),steelrim=(190,138,34),worn=(112,104,92),sign=(240,196,40)),marks=[("x",g,"ГРАНИТ",.95,3.62,.42,(30,30,32)) for g in(-1,1)])
+    alloy(s.R,s.tw,.56,"steel","mud",bolts=12); return dict(base=Y_,metal=.05,matt=.3,over=over,style="work",number="К 001",kinds=dict(mesh=(20,20,22),chev=(236,190,30),treadp=(92,94,96),chromep=(112,116,120),steelrim=(190,138,34),worn=(112,104,92),sign=(240,196,40)),marks=[("x",g,q,z,3.62,.42,(30,30,32)) for g in(-1,1) for q,z in zip("ГРАНИТ"[::-g],(-.875,.025,1.0,1.975,2.90,3.66))])      # a letter between every two ribs

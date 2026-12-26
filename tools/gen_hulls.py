@@ -22,7 +22,7 @@ def load(f):
         if l[:2]=="v ": V.append([float(q) for q in l.split()[1:4]])
         elif l[:2]=="g ": g=l[2:].strip()
         elif l[:2]=="f ": P.setdefault(g,[]).append([int(q.split("/")[0])-1 for q in l.split()[1:5]])
-    V=np.array(V); return {k:V[np.array(q)] for k,q in P.items()}
+    V=np.array(V); return {k:V[np.array(q)] for k,q in P.items() if k[-1:]!="~"}                  # not what is drawn from afar
 def points(Q,s):
     """Points on every quad, no farther apart than s."""
     out=[]

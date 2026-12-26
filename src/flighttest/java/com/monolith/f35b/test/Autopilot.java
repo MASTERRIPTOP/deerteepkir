@@ -54,6 +54,7 @@ public class Autopilot implements ClientModInitializer {
     @Override
     public void onInitializeClient() {
         ClientTickEvents.END_CLIENT_TICK.register(m -> ticks++);
+        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(MonolithF35B.id("test_frames"), (g, t) -> COUNT[0]++);
         Thread t = new Thread(() -> {
             try { script(); say(bad == 0 ? "ALL DONE" : "DONE, FAILED " + bad); }
             catch (Throwable e) { say("FAILED " + e); e.printStackTrace(); shot("failure"); }
@@ -173,8 +174,10 @@ public class Autopilot implements ClientModInitializer {
                     case "wings5" -> { wings(171000, "an225"); mriya(); }
                     case "fleetsea" -> fleetSea();
                     case "decks" -> decks();
+                    case "crowd" -> crowd();
                     case "parade1" -> parade("tank", "gun", "ifv", "rocket");
                     case "parade2" -> parade("car", "heli", "jet");
+                    case "parade3" -> parade("sea", "drone");
                     case "helis2" -> { helis(java.util.Set.of("ch47", "ka32", "uh1")); waterBomber(); carInside(); }
                     default -> { tank(); heli(); mi24(); ah64(); rah66(); lun(); pickups(); convoy(); truck(); ifv(); topol(); pantsir(); tos(); raskol(); td(); nations(); arty(); cent(); prigovor(); nemesis(); pvo();
                         arsenal(); drones(); uavs(); peaceful(); reb(); garrison(); jets(); f35(); oldJets(); phys(); crew(); }
@@ -368,11 +371,28 @@ public class Autopilot implements ClientModInitializer {
                     cmd("tp @a 191040 -50 -40"); waitTicks(from == 0 ? 80 : 5);
                     for (var c : l.subList(from, Math.min(l.size(), from + 9))) { double w = c.box[3] - c.box[0]; x += w / 2; put(c.id, 191000.5 + x, -60 - c.box[1] + 0.02, 0.5, NORTH, V3.ZERO); x += w / 2 + 1.2; high = Math.max(high, c.box[4] - c.box[1]); }
                     double mid = 191000.5 + x / 2; at(mid - x * 0.34, -60 + high + x * 0.13, -x * 0.56 - 5, mid - x * 0.02, -59, 0); waitTicks(12); shot("line_" + g + "_" + k); say("line " + g + k + " fps " + get(Minecraft::getFps));
+                    at(mid, -60 + 14, -62, mid, -59, 0); run(m -> m.options.fov().set(30)); waitTicks(8); shot("far_" + g + "_" + k); run(m -> m.options.fov().set(50));
                 }
             }
             run(m -> { m.options.hideGui = false; m.options.fov().set(was); }); sweep();
         });
     }
+
+    /** Sixty machines at once, forty to a hundred and ten blocks away: what the light versions are worth. */
+    private void crowd() {
+        each("crowd", () -> {
+            String[] ids = {"t90m", "m1a2", "leopard2a7", "taiga", "marshrut", "btr82", "m2a3", "pantsir", "himars", "mi24", "tayfun", "f35b"}; int X = 192000;
+            calm(); cmd("gamemode creative @a"); cmd("tp @a " + X + " -50 20 180 10"); waitTicks(100); sweep();
+            for (int i = 0; i < 60; i++) { put(ids[i % ids.length], X + 0.5 + (i % 10 - 4.5) * 13, -58.4, -45 - i / 10 * 14, NORTH, V3.ZERO); if (i % 10 == 9) waitTicks(6); }
+            at(X + 0.5, -46, 6, X + 0.5, -58, -62); waitTicks(60);
+            double[] f = new double[2];
+            for (int pass = 0; pass < 4; pass++) { int p = pass; run(m -> com.monolith.f35b.client.mesh.ObjMesh.whole = p % 2 == 1); sleep(3000); long t = System.nanoTime(); int n = get(Autopilot::frames); sleep(6000); int k = get(Autopilot::frames); f[p % 2] += (k - n) / ((System.nanoTime() - t) / 1e9) / 2; if (p < 2) shot("crowd_" + (p == 0 ? "light" : "whole")); }
+            run(m -> com.monolith.f35b.client.mesh.ObjMesh.whole = false);
+            say(String.format(Locale.ROOT, "crowd of sixty: %.2f pictures a second light, %.2f whole", f[0], f[1])); check(f[0] > f[1] * 1.2, "the light versions pay"); sweep();
+        });
+    }
+    private static int frames(Minecraft m) { return COUNT[0]; }
+    static final int[] COUNT = new int[1];
 
     private void calm() { cmd("gamerule spawn_mobs false"); cmd("gamerule send_command_feedback false"); cmd("time set 3500"); cmd("gamerule advance_time false"); cmd("weather clear"); }
     private void mapShot(String what, int x, int z, int n) {

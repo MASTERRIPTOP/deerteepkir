@@ -342,7 +342,8 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
 
         int n = belt(c);
         float total = len[n - 1], pitch = total / g.links, phase = dist - pitch * (float) Math.floor(dist / pitch);
-        for (int i = 0, j = 0; i < g.links; i++) {
+        int step = link.from(pose) == link ? 1 : 2;                            // from afar one plate stands for two links
+        for (int i = 0, j = 0; i < g.links; i += step) {
             float s = i * pitch + phase;
             while (j < n - 2 && len[j + 1] < s) j++;
             float l = Math.max(1e-6f, len[j + 1] - len[j]), u = (s - len[j]) / l;

@@ -21,7 +21,7 @@ def load(n):
         elif l.startswith("f "):
             q=[tuple(map(int,a.split("/"))) for a in l.split()[1:]]
             if len(q)>=4: G.setdefault(g,[]).append(q[:4])
-    return np.array(V,np.float32),np.array(T,np.float32),np.array(N,np.float32),{k:np.array(v) for k,v in G.items()}
+    return np.array(V,np.float32),np.array(T,np.float32),np.array(N,np.float32),{k:np.array(v) for k,v in G.items() if k[-1:]!="~"}
 FACE=dict(right=((0,0,-1),(0,1,0),(1,0,0)),left=((0,0,1),(0,1,0),(-1,0,0)),top=((-1,0,0),(0,0,1),(0,1,0)))      # right and up as the onlooker sees them, and towards him; on top the flag is read from the front
 def rects(n,sheet=None):
     V,T,N,G=load(n); tex=np.array(shrink.load(A+"/textures/entity/%s_mesh.skin"%n).convert("RGB"),np.float32); names=[g for g in G if "@glass" not in g and not re.match(r"(rotor|prop|disc|hub|trotor|ramp$)",g)]

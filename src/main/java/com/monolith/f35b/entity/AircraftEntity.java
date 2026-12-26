@@ -43,6 +43,8 @@ import java.util.function.Consumer;
  * rolls and sustained inverted flight possible at all.
  */
 public abstract class AircraftEntity extends Entity implements MonolithVehicle, Heavy, Seats.Host {
+    /** Where the crop duster has sprayed last. */
+    net.minecraft.world.phys.Vec3 sprayed; int sprayedAt;
 
     // ---- everything another player has to see, in one block of floats ----
     public static final int QX = 0, QY = 1, QZ = 2, QW = 3, NOZZLE = 4, GEAR = 5, CANOPY = 6, FAN = 7,

@@ -45,8 +45,8 @@ public final class Liveries {
         if (c.own == null) { u0 = (c.flag % 8 * 12 + 1.02f) / Marks.SW; v0 = (Marks.v(c.flag) + 1.02f) / Marks.SH; uw = 9.96f / Marks.SW; vh = (Marks.ROWS[c.flag] - .04f) / Marks.SH; }
         float a = u0, b = v0, w = uw, h = vh;
         out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(c.own == null ? Marks.SHEET : c.own), (po, buf) -> {
-            float k = ObjMesh.soot();
-            for (int i = 0, n = d.quads * 4; i < n; i++) buf.addVertex(po, d.pos[i * 3], d.pos[i * 3 + 1], d.pos[i * 3 + 2]).setColor(k, k, k, 1f).setUv(a + d.uv[i * 2] * w, b + d.uv[i * 2 + 1] * h).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(po, d.nrm[i * 3], d.nrm[i * 3 + 1], d.nrm[i * 3 + 2]);
+            float k = ObjMesh.soot(), off = p.from(po) == p ? 0 : 0.06f;                    // the hull is coarser from afar and must not swallow the flag
+            for (int i = 0, n = d.quads * 4; i < n; i++) buf.addVertex(po, d.pos[i * 3] + d.nrm[i * 3] * off, d.pos[i * 3 + 1] + d.nrm[i * 3 + 1] * off, d.pos[i * 3 + 2] + d.nrm[i * 3 + 2] * off).setColor(k, k, k, 1f).setUv(a + d.uv[i * 2] * w, b + d.uv[i * 2 + 1] * h).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(po, d.nrm[i * 3], d.nrm[i * 3 + 1], d.nrm[i * 3 + 2]);
         });
     }
 
@@ -90,7 +90,7 @@ public final class Liveries {
                     px[y * w + x] = a / k / k << 24 | r / k / k << 16 | g / k / k << 8 | b / k / k;
                 }
             }
-            List<float[]> pos = new ArrayList<>(), uv = new ArrayList<>(); List<Float> rims = new ArrayList<>(); for (ObjMesh.Part p : m.parts.values()) { pos.add(p.pos); uv.add(p.uv); rims.add(Paint.rim(p.name, p.pos)); }
+            List<float[]> pos = new ArrayList<>(), uv = new ArrayList<>(); List<Float> rims = new ArrayList<>(); for (ObjMesh.Part n : m.parts.values()) for (ObjMesh.Part p = n; p != null; p = p.afar) { pos.add(p.pos); uv.add(p.uv); rims.add(Paint.rim(n.name, p.pos)); }
             float[] rim = new float[rims.size()]; for (int i = 0; i < rim.length; i++) rim[i] = rims.get(i);
             int[] done = Paint.coat(px, w, h, pos.toArray(new float[0][]), uv.toArray(new float[0][]), rim, camo);
             NativeImage out = new NativeImage(w, h, false); for (int i = 0; i < done.length; i++) out.setPixel(i % w, i / w, done[i]);

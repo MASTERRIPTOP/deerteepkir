@@ -17,7 +17,7 @@ def bounds(key):
             for t in l.split()[1:]:
                 p = v[int(t.split('/')[0]) - 1]
                 for i in range(3): b[i] = min(b[i], p[i]); b[i + 3] = max(b[i + 3], p[i])
-    return out
+    return {k: b for k, b in out.items() if not k.endswith('~')}                # not what is drawn from afar
 
 TANK = {'t90m': 48, 'sprut': 18, 'fv4005': 50, 'raskol': 62, 'm2a3': 30, 'centurion': 95, 'jagdtiger': 75, 'prigovor': 56}
 TANK.update({k: v['mass'] for k, v in fleet.K.items()}); TANK['btr4'] = 22

@@ -49,6 +49,8 @@ public class ObjMesh {
     static Look look;
     /** Set while something is drawn that does not stand in the world. */
     public static boolean bothSides;
+    /** Everything in full however far away it is; for comparison only. */
+    public static boolean whole;
     /** How dark a fire has left what is drawn now. */
     public static float soot() { return look == null ? 1 : look.tint; }
 
@@ -78,6 +80,18 @@ public class ObjMesh {
         private float reach;
         /** For every quad the plane it lies in, a b c d with a x + b y + c z = d; d is minus infinity where the back can be seen as well. Null: nobody has looked. */
         private float[] plane;
+        /** The same part as it is drawn from afar, with a tenth of the faces and pixels twice as big (tools/pixel.py); null: it is light enough as it is. */
+        public Part afar;
+        /** From how many blocks on that is. */
+        float limit = 34;
+        /** The one to draw from here: beyond `limit` blocks two pixels of a skin fall on one of the screen. */
+        public Part from(PoseStack.Pose pose) {
+            if (afar == null || whole) return this;
+            var m = pose.pose();
+            if (m.m00() * m.m00() + m.m01() * m.m01() + m.m02() * m.m02() > 64) return this;
+            float far = (float) Math.sqrt(m.m30() * m.m30() + m.m31() * m.m31() + m.m32() * m.m32()) - Math.min(reach, 40);
+            return far * Math.min(1, com.monolith.f35b.client.Sight.fov) > limit ? afar : this;
+        }
         /** The box round this part: whoever stands in it may see anything from behind. */
         private float x0, y0, z0, x1, y1, z1;
 
@@ -178,6 +192,7 @@ public class ObjMesh {
 
         /** One of many copies (wheels, track links): optional half turn about Y, then a turn about X, then an offset. */
         public void emitAt(PoseStack.Pose pose, VertexConsumer buf, int light, boolean flip, float c, float s, float tx, float ty, float tz) {
+            if (afar != null && (look == null || !look.built())) { Part q = from(pose); if (q != this) { if (look == null || !look.hides(name)) q.emitAt(pose, buf, light, flip, c, s, tx, ty, tz); return; } }
             float k = flip ? -1f : 1f;
             if (look != null) { if (!look.hides(name)) slowAt(pose, buf, light, k, c, s, tx, ty, tz); return; }
             var m = pose.pose(); var q = pose.normal();
@@ -191,6 +206,7 @@ public class ObjMesh {
 
         /** Push this part's quads straight into the buffer under the current pose. */
         public void emit(PoseStack.Pose pose, VertexConsumer buf, int light, float r, float g, float b, float a) {
+            if (afar != null && (look == null || !look.built())) { Part q = from(pose); if (q != this) { if (look == null || !look.hides(name)) q.emit(pose, buf, light, r, g, b, a); return; } }
             if (look != null) { if (!look.hides(name)) slow(pose, buf, light, r, g, b, a); return; }
             if (com.monolith.f35b.client.Optics.heat() && a > 0.9f) { g = 0; r = Math.max(r, 0.9f); b = hot ? r : r * 0.62f; }      // engines, barrels and tracks shine, armour glows
             var m = pose.pose(); var q = pose.normal(); float m00 = m.m00(), m01 = m.m01(), m02 = m.m02();
@@ -361,6 +377,9 @@ public class ObjMesh {
             mesh.totalQuads += part.quads;
         }
 
+        // what is drawn from afar is no part of its own
+        for (String n : new ArrayList<>(mesh.parts().keySet())) if (n.endsWith("~")) { Part q = mesh.parts().remove(n), near = mesh.parts().get(n.substring(0, n.length() - 1)); if (near != null) near.afar = q; }
+
         // a flag is cut out of the hull in a file of its own
         String at = obj.getPath();
         if (!at.endsWith("_decal.obj")) {
@@ -372,6 +391,7 @@ public class ObjMesh {
         try (BufferedReader in = new BufferedReader(new InputStreamReader(
                 com.monolith.f35b.guard.Guard.read(meta), StandardCharsets.UTF_8))) {
             JsonObject root = JsonParser.parseReader(in).getAsJsonObject();
+            if (root.has("afar")) for (Part q : mesh.parts().values()) q.limit = root.get("afar").getAsFloat();
             JsonObject ps = root.getAsJsonObject("parts");
             for (String name : ps.keySet()) {
                 Part part = mesh.parts.get(name);
