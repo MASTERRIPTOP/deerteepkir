@@ -119,16 +119,14 @@ public final class Life {
         // a man who lies wounded holds nothing but what may get him up again
         AttackEntityCallback.EVENT.register((p, l, hand, e, hit) -> down(p) ? InteractionResult.FAIL : InteractionResult.PASS);
         AttackBlockCallback.EVENT.register((p, l, hand, at, side) -> down(p) ? InteractionResult.FAIL : InteractionResult.PASS);
-        UseBlockCallback.EVENT.register((p, l, hand, hit) -> !down(p) || p.getItemInHand(hand).getItem() instanceof Med m && m.kind.lying && !works(l, hit.getBlockPos()) ? InteractionResult.PASS : InteractionResult.FAIL);      // he mostly looks at the ground: the bandage in his hand must still be his to use
+        UseBlockCallback.EVENT.register((p, l, hand, hit) -> {                       // lying on the ground a man looks at the ground: the bandage must go on all the same
+            if (!down(p)) return InteractionResult.PASS;
+            ItemStack s = p.getItemInHand(hand); return s.getItem() instanceof Med m && m.kind.lying ? s.use(l, p, hand) : InteractionResult.FAIL;
+        });
         UseItemCallback.EVENT.register((p, l, hand) -> down(p) && !(p.getItemInHand(hand).getItem() instanceof Med m && m.kind.lying) ? InteractionResult.FAIL : InteractionResult.PASS);
         PlayerBlockBreakEvents.BEFORE.register((l, p, at, s, be) -> !down(p));
         PlayerBlockBreakEvents.AFTER.register((l, p, at, s, be) -> { if (p instanceof ServerPlayer q && on(q)) gain(q, Body.STRENGTH, Math.min(3, Math.max(.2, s.getDestroySpeed(l, at)) * .6)); });
         Orders.init();
-    }
-
-    /** A block that does something when it is touched: a door, a chest, a button. */
-    private static boolean works(Level l, BlockPos at) {
-        BlockState s = l.getBlockState(at); return l.getBlockEntity(at) != null || s.getMenuProvider(l, at) != null || s.is(BlockTags.DOORS) || s.is(BlockTags.TRAPDOORS) || s.is(BlockTags.FENCE_GATES) || s.is(BlockTags.BUTTONS) || s.is(BlockTags.BEDS) || s.is(Blocks.LEVER);
     }
 
     // ------------------------------------------------------------------ who
@@ -290,7 +288,11 @@ public final class Life {
             if (k == 0) second(p, v);
             if (k % 5 == 0) tell(p, v, k == 0);
         }
-        if (now % 40 == 3) for (var i = LIVE.entrySet().iterator(); i.hasNext(); ) if (server.getPlayerList().getPlayer(i.next().getKey()) == null) i.remove();
+        if (now % 40 == 3) {
+            for (var i = LIVE.entrySet().iterator(); i.hasNext(); ) if (server.getPlayerList().getPlayer(i.next().getKey()) == null) i.remove();
+            // whoever is gone, however he went, is no longer told of as lying
+            if (DOWN.removeIf(id -> { for (ServerPlayer p : server.getPlayerList().getPlayers()) if (p.getId() == id) return !live(p).b.down; return true; })) down(null);
+        }
     }
     private static int stat(ServerPlayer p, Identifier s) { return p.getStats().getValue(Stats.CUSTOM.get(s)); }
     private static void quarter(ServerPlayer p, Live v) {
@@ -334,7 +336,7 @@ public final class Life {
         v.own = true;
         try {
             if (!b.down && b.weak() == 2 && sec % 5 == 0 && p.getHealth() > 1) p.hurtServer(l, l.damageSources().generic(), 1);
-            if (conf.temperature && conf.temperature_damage && !b.down && Math.abs(b.climate()) == 3 && sec % 4 == 0) p.hurtServer(l, b.climate() < 0 ? l.damageSources().freeze() : l.damageSources().generic(), 1);
+            if (conf.temperature && conf.temperature_damage && !b.down && Math.abs(b.climate()) == 3 && sec % 2 == 0) p.hurtServer(l, b.climate() < 0 ? l.damageSources().freeze() : l.damageSources().generic(), 1);
         } finally { v.own = false; }
         if (b.climate() >= 1) p.causeFoodExhaustion(.03f * b.climate());
         if (b.climate() != climate && b.climate() != 0) bar(p, "life.monolith_f35b.climate_" + (b.climate() < 0 ? "cold" : "hot") + Math.abs(b.climate()));
