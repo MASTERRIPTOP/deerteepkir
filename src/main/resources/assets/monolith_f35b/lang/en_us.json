@@ -2279,5 +2279,18 @@
   "hud.monolith_f35b.rig_packed": "The parachute is packed",
   "hud.monolith_f35b.rig_empty": "Both canopies are out: the parachute has to be packed",
   "hud.monolith_f35b.air_full": "The tank is full",
-  "hud.monolith_f35b.air_filled": "Tank: %s%%"
+  "hud.monolith_f35b.air_filled": "Tank: %s%%",
+  "menu.monolith_f35b.continue": "Continue",
+  "menu.monolith_f35b.status.online": "%s of %s online  ·  %s ms",
+  "menu.monolith_f35b.status.up": "up  ·  %s ms",
+  "menu.monolith_f35b.status.off": "the server does not answer",
+  "menu.monolith_f35b.status.wait": "asking the server…",
+  "menu.monolith_f35b.site": "Site",
+  "menu.monolith_f35b.models": "Models",
+  "menu.monolith_f35b.to_arsenal": "To the arsenal",
+  "menu.monolith_f35b.new_title": "New in %s",
+  "menu.monolith_f35b.new_1": "117 more machines, and all of them in pixels",
+  "menu.monolith_f35b.new_2": "A garage, wheels and tracks, glass, a car market",
+  "menu.monolith_f35b.new_3": "Wounds, ambulances, seasons, a parachute",
+  "menu.monolith_f35b.new_4": "The assembly line, chips and radar, C-4, the arena"
 }
