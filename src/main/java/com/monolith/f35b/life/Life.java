@@ -315,7 +315,7 @@ public final class Life {
 
     private static void second(ServerPlayer p, Live v) {
         Body b = v.b; ServerLevel l = p.level(); Body.In in = new Body.In();
-        int food = p.getFoodData().getFoodLevel(); in.fedWell = food >= 16; in.hungry = food <= 6; in.inWater = p.isInWater();
+        int food = p.getFoodData().getFoodLevel(); in.fedWell = food >= 16; in.hungry = food <= 6; in.inWater = p.isInWater(); in.wetsuit = (com.monolith.f35b.kit.Kit.state(p) & com.monolith.f35b.kit.Kit.SCUBA) != 0;
         wear(p, v); in.load = v.load; in.clothes = v.clothes; in.cabin = v.cabin;
         if ((clock / 20 + p.getId()) % 2 == 0) v.fire = fire(l, p.blockPosition());
         in.fire = v.fire; in.air = Year.air(p); in.rained = !in.cabin && l.isRainingAt(p.blockPosition().above());

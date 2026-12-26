@@ -38,7 +38,7 @@ public final class Body {
     // ------------------------------------------------------------------ what the game says once a second
     public static final class In {
         /** Food bar above 16, at 6 or below; in water to the waist or deeper; under rain or snow. */
-        public boolean fedWell, hungry, inWater, rained;
+        public boolean fedWell, hungry, inWater, rained, wetsuit;
         /** Air around him in degrees; what he wears, in points of 3 degrees each; a fire close by, 0..1; shut in a cabin. */
         public double air = 18, clothes, fire; public boolean cabin;
         /** Kilograms of what he wears and carries on the body. */
@@ -162,9 +162,9 @@ public final class Body {
     /** What the air feels like under what he wears, in degrees. */
     public double feels(In in) {
         double t = in.cabin ? in.air + (20 - in.air) * .8 : in.air;
-        boolean cold = t < 20; double c = in.clothes * (wet > .3f ? .5 : 1);
+        boolean cold = t < 20; double c = in.wetsuit && in.inWater ? Math.max(in.clothes, 2) : in.clothes * (wet > .3f ? .5 : 1);      // a diver's suit is made for the water
         t += cold ? c * 3 : c * .8;
-        if (in.inWater) t += cold ? -18 : -6; else if (wet > .05f) t += (cold ? -7 : -3) * wet;
+        if (in.inWater) t += in.wetsuit ? (cold ? -5 : -1) : cold ? -18 : -6; else if (wet > .05f) t += (cold ? -7 : -3) * wet;
         t += in.fire * (cold ? 22 : 6);
         if (warm > 0) t += 6; if (cool > 0) t -= 5; if (rush > 0 || stim > 0) t += 2;
         return t;

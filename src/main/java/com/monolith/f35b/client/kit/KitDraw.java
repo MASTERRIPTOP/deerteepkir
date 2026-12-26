@@ -115,7 +115,7 @@ public final class KitDraw {
         o[0] = x; o[1] = y; o[2] = z;
     }
     private static void wing(PoseStack.Pose po, VertexConsumer b, int light, float open, int brake, float t, boolean streamer) {
-        float e = ease(open), span = streamer ? 1.1f : 7.4f * (0.13f + 0.87f * e), chord = 3.1f * (streamer ? 0.8f : 0.5f + 0.5f * e), arc = 0.56f * (streamer ? 0.3f : 0.25f + 0.75f * e), rise = streamer ? 4.2f : 4.9f, flutter = streamer ? 1f : 1 - e;
+        float e = ease(open), span = streamer ? 1.1f : 7.4f * (0.13f + 0.87f * e), chord = 3.1f * (streamer ? 0.8f : 0.5f + 0.5f * e), arc = 0.56f * (streamer ? 0.3f : 0.25f + 0.75f * e), rise = streamer ? 3.6f : 4.0f, flutter = streamer ? 1f : 1 - e;
         float[][][] top = new float[NX + 1][NZ + 1][3], low = new float[NX + 1][NZ + 1][3];
         for (int i = 0; i <= NX; i++) for (int j = 0; j <= NZ; j++) {
             float u = i * 2f / NX - 1, v = j / (float) NZ;
@@ -147,7 +147,7 @@ public final class KitDraw {
     // ------------------------------------------------------------------ the round one
     private static final int GORES = 16, RINGS = 6;
     private static void dome(PoseStack.Pose po, VertexConsumer b, int light, float open, float t) {
-        float e = ease(open), r = 3.05f * (0.18f + 0.82f * e), tall = 0.74f * (1.9f - 0.9f * e), rise = 4.4f, breathe = 1 + 0.025f * Mth.sin(t * 0.21f);
+        float e = ease(open), r = 3.05f * (0.18f + 0.82f * e), tall = 0.74f * (1.9f - 0.9f * e), rise = 3.7f, breathe = 1 + 0.025f * Mth.sin(t * 0.21f);
         float[][][] p = new float[GORES + 1][RINGS + 1][3];
         for (int i = 0; i <= GORES; i++) for (int j = 0; j <= RINGS; j++) {
             float phi = 0.13f + (1.47f - 0.13f) * j / RINGS, a = i * Mth.TWO_PI / GORES, rr = r * Mth.sin(phi) * breathe;

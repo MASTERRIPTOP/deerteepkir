@@ -104,7 +104,7 @@ public final class Kit {
         }
         boolean here = p.isAlive() && !p.isSpectator();
         int bits = here ? Chute.tick(p, rig) | Scuba.tick(p, tank) : 0;
-        if (!here) { Chute.forget(p.getUUID()); Scuba.off(p); }
+        if (!here) { Chute.forget(p.getUUID()); Chute.far(p, false); Scuba.off(p); }
         boolean lit = here && !lamp.isEmpty() && (lamp.getOrDefault(DATA, 0) & 1) != 0;
         if (!lamp.isEmpty()) bits |= LAMP;
         if (lit) bits |= LIT;
