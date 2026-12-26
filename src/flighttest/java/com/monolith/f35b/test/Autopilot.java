@@ -4061,8 +4061,12 @@ public class Autopilot implements ClientModInitializer {
             srv(l -> { john[0] = Mate.join(l, "John", X + 1.5, -60, 5.5, 180); var t = new net.minecraft.nbt.CompoundTag(); t.putLong("pos", U.asLong()); t.putInt("slot", 0); com.monolith.f35b.tech.Tech.hear(john[0], "unit.part", t); t.putBoolean("on", true); com.monolith.f35b.tech.Tech.hear(john[0], "unit.ring", t); return 0; });
             check(srv(l -> box(l, U).part[0] == 1 && !box(l, U).byHand && john[0].getInventory().countItem(com.monolith.f35b.tech.Tech.item("cpu_1")) == 0), "a stranger can neither pull a part out of it nor ring its sirens");
             srv(l -> { Mate.leave(john[0]); return 0; });
+            int had = srv(l -> { int n = 0; for (int i = 0; i < first(l).getInventory().getContainerSize(); i++) if (com.monolith.f35b.tech.Tech.part(first(l).getInventory().getItem(i).getItem()) != null) n += first(l).getInventory().getItem(i).getCount(); return n; });
             cmd("setblock " + (X + 1) + " -60 2 minecraft:air destroy"); waitTicks(10);
-            check(srv(l -> l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(X - 3, -62, -2, X + 5, -56, 7)).stream().filter(e -> com.monolith.f35b.tech.Tech.part(e.getItem().getItem()) != null).count() == 4), "a broken unit drops its four parts");
+            // what lies on the ground, and what he has picked up already if he stands close: nothing may be lost between the two
+            int lie = srv(l -> l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(X - 3, -62, -2, X + 5, -56, 7)).stream().filter(e -> com.monolith.f35b.tech.Tech.part(e.getItem().getItem()) != null).mapToInt(e -> e.getItem().getCount()).sum());
+            int got = srv(l -> { int n = 0; for (int i = 0; i < first(l).getInventory().getContainerSize(); i++) if (com.monolith.f35b.tech.Tech.part(first(l).getInventory().getItem(i).getItem()) != null) n += first(l).getInventory().getItem(i).getCount(); return n; }) - had;
+            check(lie + got == 4, "a broken unit drops its four parts: " + lie + " on the ground, " + got + " picked up");
         });
         each("tech calls", () -> {
             final int X = 146400; techStart(X); final net.minecraft.core.BlockPos U = new net.minecraft.core.BlockPos(X + 1, -60, 2);
