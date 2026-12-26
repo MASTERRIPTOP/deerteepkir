@@ -13,7 +13,7 @@ say_(){ x xdotool search --name "Minecraft" windowfocus 2>>ev/shot.txt; sleep 1;
 # types a line and presses Enter until the log of the game shows that it went off: a window may be open, Escape shuts it (or opens the pause, and the next try shuts that)
 line(){ local i; for i in 1 2 3 4 5; do x xdotool search --name "Minecraft" windowfocus 2>>ev/shot.txt; x xdotool key Escape; sleep 1.5; x xdotool key t; sleep 1; x xdotool type --delay 50 "$1"; sleep .7; x xdotool key Return; sleep 3; [ "$(client "CHAT.*$1")" -ge 1 ] && return 0; done; return 1; }
 cmd(){ sudo monolith cmd "$@" 2>&1 | tail -3; }
-play(){ rm -rf mod/build/playthere/logs; (cd mod && xvfb-run -n 77 -f $XAUTH -s "-screen 0 1280x720x24" timeout 1500 gradle playThere > ../ev/game-$1.log 2>&1) & P=$!; }
+play(){ rm -rf mod/build/playthere/logs; (cd mod && for t in 1 2 3 4 5 6; do xvfb-run -n 77 -f $XAUTH -s "-screen 0 1280x720x24" timeout 1500 gradle playThere > ../ev/game-$1.log 2>&1; grep -q "status code 429" ../ev/game-$1.log || break; sleep 45; done) & P=$!; }
 stopplay(){ pkill -f KnotClient; sleep 3; kill $P 2>/dev/null; pkill Xvfb; wait $P 2>/dev/null; cp mod/build/playthere/logs/latest.log "ev/client-$1.log" 2>/dev/null; cp mod/build/playthere/crash-reports/*.txt ev/ 2>/dev/null; sleep 2; }
 in_(){ j "$S" | grep -E 'joined the game|logged in with entity id'; }
 who(){ j "$S" | grep -oE '[A-Za-z0-9_]+\[/[0-9.:]+\] logged in' | tail -1 | sed 's/\[.*//'; }

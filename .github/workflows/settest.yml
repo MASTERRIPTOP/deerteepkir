@@ -31,7 +31,7 @@ jobs:
           }
           G
           mkdir -p testrun; printf 'version:4671\nlang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:5\nsimulationDistance:5\nmaxFps:30\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\n' > testrun/options.txt
-          (gradle classes --stacktrace > ../warm.log 2>&1; echo "warm: $?" >> ../warm.log) &
+          (for i in $(seq 1 14); do gradle classes --stacktrace > ../warm.log 2>&1 && break; sleep 45; done; gradle classes >> ../warm.log 2>&1; echo "warm: $?" >> ../warm.log) &      # the library of all libraries lets nobody in who asks too often
       - name: The owner's mods
         run: bash t/door.sh
       - name: Put the server together
@@ -42,8 +42,8 @@ jobs:
             read -r url name < <(jq -r '([.[]|select(.version_type=="release")]+.)[0].files|(map(select(.primary))+.)[0]|[.url,.filename]|@tsv' <<<"$j"); curl -fsSL --retry 5 -A "$UA" -o "cargo/pack/mods/$name" "$url"; echo "$m: $name"
           done
           inst=$(curl -fsSL --retry 5 https://meta.fabricmc.net/v2/versions/installer | jq -r '[.[]|select(.stable)][0].version'); curl -fsSL --retry 5 -o cargo/pack/fabric-server-launch.jar "https://meta.fabricmc.net/v2/versions/loader/$MC/$LOADER/$inst/server/jar"
-          curl -fsSLo mod.sh "https://raw.githubusercontent.com/${{ github.repository }}/3a0f2dccbee2d98e1ac7348bac3fd4795e823eef/mod.sh"
-          for i in $(seq 1 60); do grep -q '^warm:' warm.log && break; sleep 5; done; tail -3 warm.log
+          curl -fsSLo mod.sh "https://raw.githubusercontent.com/${{ github.repository }}/6c56b2b7e45b7df0b37f1bdc2e096236f10c4f10/mod.sh"
+          for i in $(seq 1 200); do grep -q '^warm:' warm.log && break; sleep 5; done; tail -3 warm.log; grep -q '^warm: 0' warm.log
       - name: Everything together
         run: bash t/set.sh
       - name: Keep the evidence, sealed
