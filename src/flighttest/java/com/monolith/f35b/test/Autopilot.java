@@ -354,6 +354,9 @@ public class Autopilot implements ClientModInitializer {
         cmd("kill @e[type=!player]"); waitTicks(10);
     }
     /** Every machine on a meadow as the player sees it, without the game's own signs: pictures to look through, and proof that each of them can be drawn. */
+    private void stand(String id, double x, double y) {
+        if (com.monolith.f35b.client.menu.Catalog.all().stream().anyMatch(c -> c.id.equals(id) && c.group.equals("drone"))) { cmd("summon monolith_f35b:" + id + " " + x + " " + Math.max(y, -59.4) + " 0.5"); waitTicks(3); } else put(id, x, y, 0.5, NORTH, V3.ZERO);
+    }
     private void parade(String... groups) {
         var all = com.monolith.f35b.client.menu.Catalog.all();
         each("parade", () -> {
@@ -361,7 +364,7 @@ public class Autopilot implements ClientModInitializer {
             for (var c : all) {
                 if (!java.util.Arrays.asList(groups).contains(c.group)) continue;
                 double w = c.box[3] - c.box[0], h = c.box[4] - c.box[1], d = c.box[5] - c.box[2], r = Math.max(Math.max(w, d) * 0.66 + 1.4, h * 1.4 + 1.6), side = c.group.equals("jet") || c.group.equals("heli") ? 1 : -1;
-                sweep(); put(c.id, 190000.5, -60 - c.box[1] + 0.02, 0.5, NORTH, V3.ZERO);
+                sweep(); stand(c.id, 190000.5, -60 - c.box[1] + 0.02);
                 at(190000.5 + r * 0.86, -60 + h * 0.5 + r * 0.26 - 1.62, 0.5 + side * r * 0.98, 190000.5, -60 + h * 0.40, 0.5 + (c.box[2] + c.box[5]) / 2); waitTicks(4); shot("p_" + c.group + "_" + c.id); say("shown " + c.id + " fps " + get(Minecraft::getFps));
             }
             for (String g : groups) {
@@ -369,7 +372,7 @@ public class Autopilot implements ClientModInitializer {
                 for (int from = 0, k = 0; from < l.size(); from += 9, k++) {
                     sweep(); double x = 0, high = 0;
                     cmd("tp @a 191040 -50 -40"); waitTicks(from == 0 ? 80 : 5);
-                    for (var c : l.subList(from, Math.min(l.size(), from + 9))) { double w = c.box[3] - c.box[0]; x += w / 2; put(c.id, 191000.5 + x, -60 - c.box[1] + 0.02, 0.5, NORTH, V3.ZERO); x += w / 2 + 1.2; high = Math.max(high, c.box[4] - c.box[1]); }
+                    for (var c : l.subList(from, Math.min(l.size(), from + 9))) { double w = c.box[3] - c.box[0]; x += w / 2; stand(c.id, 191000.5 + x, -60 - c.box[1] + 0.02); x += w / 2 + 1.2; high = Math.max(high, c.box[4] - c.box[1]); }
                     double mid = 191000.5 + x / 2; at(mid - x * 0.34, -60 + high + x * 0.13, -x * 0.56 - 5, mid - x * 0.02, -59, 0); waitTicks(12); shot("line_" + g + "_" + k); say("line " + g + k + " fps " + get(Minecraft::getFps));
                     at(mid, -60 + 14, -62, mid, -59, 0); run(m -> m.options.fov().set(30)); waitTicks(8); shot("far_" + g + "_" + k); run(m -> m.options.fov().set(50));
                 }

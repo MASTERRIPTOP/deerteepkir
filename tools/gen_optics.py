@@ -2,6 +2,7 @@
 A housing is a height map that gets lit: every shape says how high it stands and what it is made of."""
 import sys, os, json, math, numpy as np, cv2
 from PIL import Image, ImageDraw, ImageFont
+PIXEL = int(os.environ.get("PIXEL", "3"))                         # one pixel of the picture for so many of the drawing; 0: smooth
 W, H, S = 1920, 864, 2                                            # 20:9, the sides are cut off on narrower screens; masks are drawn S times larger
 OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "../src/main/resources/assets/monolith_f35b/textures/gui/optic/")
 FONT = "/usr/share/fonts/truetype/google-fonts/ofl/roboto/Roboto[wdth,wght].ttf"
@@ -48,9 +49,12 @@ class Panel:
         for u, v in ((dx, dy), (-dy, dx)): s.raise_(s.mask(lambda m: cv2.line(m, (int((x - u) * S), int((y - v) * S)), (int((x + u) * S), int((y + v) * S)), 255, int(r * .32 * S), cv2.LINE_AA)), -5, 1.5)
     def text(s, x, y, t, px, col=(225, 225, 215), wght=600, anchor="mm", wear=.25): s.ink.append((x, y, t, px, col, wght, anchor, wear))
     def plate(s, x, y, w, h, lines, col=(24, 25, 26), ink=(215, 214, 205), px=15):
+        if PIXEL:
+            import letters5
+            w = max(w, (max(letters5.word(t).shape[1] for t in lines) + 10) * PIXEL); h = max(h, (len(lines) * 6.4 + 4) * PIXEL)
         s.raise_(s.rrect(x - w / 2, y - h / 2, w, h, 4), 3, 2, col, .6)
         for k in (-1, 1): s.screw(x + k * (w / 2 - 9), y, 3.6)
-        for i, t in enumerate(lines): s.text(x, y + (i - (len(lines) - 1) / 2) * px * 1.25, t, px, ink)
+        for i, t in enumerate(lines): s.text(x, y + (i - (len(lines) - 1) / 2) * max(px * 1.25, 6.4 * PIXEL), t, px, ink)
     def lamp(s, key, x, y, r, label=None, px=13, dy=None):
         s.raise_(s.disc(x, y, r * 1.45), 6, 3, (70, 72, 72), .8); s.raise_(s.disc(x, y, r), 7, r * .9, (38, 40, 40), 1.2, True); s.lamps[key] = [round(x), round(y), round(r)]
         if label: s.text(x, y + (dy or r * 1.45 + px * .85), label, px)
@@ -73,7 +77,7 @@ class Panel:
         curv = np.clip(cv2.GaussianBlur(s.h, (0, 0), 1.2) - cv2.GaussianBlur(s.h, (0, 0), 5), 0, 9) / 3; w = np.clip(curv * (1.1 + .9 * noise(26, 4, s.seed + 9)) - .55, 0, 1) * wear * (s.spec < .85) * np.clip((s.c.max(2) - .10) * 9, 0, 1)
         c = s.c * (1 - w[..., None]) + np.array(edge, np.float32) / 255 * w[..., None]
         big = Image.new("RGBA", (W * S, H * S), (0, 0, 0, 0)); d = ImageDraw.Draw(big)
-        for x, y, t, px, col, wg, an, _ in s.ink: d.text((x * S, y * S), t, font=font(int(px * S), wg), fill=tuple(col) + (255,), anchor=an)
+        for x, y, t, px, col, wg, an, _ in () if PIXEL else s.ink: d.text((x * S, y * S), t, font=font(int(px * S), wg), fill=tuple(col) + (255,), anchor=an)
         T = np.asarray(big.resize((W, H), Image.LANCZOS)).astype(np.float32) / 255; ta = T[..., 3] * np.clip(1.05 + .30 * noise(7, 3, s.seed + 21), .55, 1); c = c * (1 - ta[..., None]) + T[..., :3] * ta[..., None]
         l = np.array(key, np.float32); l /= np.linalg.norm(l); dif = np.clip((n * l).sum(2), 0, 1); hv = l + np.array([0, 0, 1]); hv /= np.linalg.norm(hv); sp = np.clip((n * hv).sum(2), 0, 1) ** 38 * s.spec
         ao = np.clip(1 - (cv2.GaussianBlur(s.h, (0, 0), 14) - s.h) / 26, .28, 1.12)
@@ -83,10 +87,19 @@ class Panel:
         vg = 1 - .62 * np.clip(((xx - W / 2) / (W * .62)) ** 2 + ((yy - H / 2) / (H * .72)) ** 2, 0, 1)
         o = c * ((amb + .85 * dif) * ao * vg)[..., None] + (sp * .55 * vg)[..., None] + (c * 1.2 * sd[..., None] + .5 * ss[..., None]) * np.array(screen, np.float32) + s.em
         o = np.clip(o, 0, 4); o = o * (1 + o * .12) / (1 + o * .45); return np.clip(o ** .92, 0, 1)
+    def coarse(s, im):
+        """In pixels as large as those of the game's own screens; the labels are set anew in letters of whole pixels."""
+        import pixgui, letters5
+        o = pixgui.work(im, PIXEL)
+        for x, y, t, px, col, wg, an, _ in s.ink:
+            b = letters5.word(t); h, w = b.shape; X, Y = int(round(x / PIXEL - w / 2)), int(round(y / PIXEL - h / 2)); lit = o[max(0, Y - 3):Y + h + 3, max(0, X - 2):X + w + 2, :3].astype(float).mean() if w else 0
+            for j, i in zip(*np.nonzero(b)):
+                if 0 <= Y + j < o.shape[0] and 0 <= X + i < o.shape[1] and o[Y + j, X + i, 3] == 255: o[Y + j, X + i, :3] = np.clip(np.array(col, float) * np.clip(.46 + lit / 260, .46, .9), 0, 255)
+        return Image.fromarray(o, "RGBA")
     def save(s, name, rim=26, dark=.92, **k):
         o = s.light(**k); inside = cv2.distanceTransform((s.hole > .5).astype(np.uint8), cv2.DIST_L2, 5); sh = np.clip(1 - inside / rim, 0, 1) ** 1.7 * dark
         a = np.maximum(1 - s.hole, sh * s.hole); rgb = o * (1 - s.hole)[..., None] / np.maximum(a, 1e-3)[..., None]
-        im = np.dstack([np.clip(rgb, 0, 1), a]); im = (im * 255 + rng.uniform(0, 1, im.shape) * .9).astype(np.uint8); os.makedirs(OUT, exist_ok=True); Image.fromarray(im).save(OUT + name + ".png")
+        im = np.dstack([np.clip(rgb, 0, 1), a]); im = (im * 255 + rng.uniform(0, 1, im.shape) * .9).astype(np.uint8); os.makedirs(OUT, exist_ok=True); s.coarse(im).save(OUT + name + ".png", optimize=True) if PIXEL else Image.fromarray(im).save(OUT + name + ".png")
         ys, xs = np.where(s.hole > .5); META[name] = {"hole": [int(xs.min()), int(ys.min()), int(xs.max()) + 1, int(ys.max()) + 1], "lamps": s.lamps}; print(name, META[name]["hole"], os.path.getsize(OUT + name + ".png") // 1024, "K")
 META = {}
 def rubber(p, m, up=26, bev=34, seed=5): p.raise_(m, up, bev, (19, 19, 20), .22, True, .55, seed)

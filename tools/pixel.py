@@ -15,7 +15,7 @@ DEBUG=os.environ.get("DEBUG"); TOL=float(os.environ.get("TOL",".0045")); WHOLE={
 def lively(c,sat=1.2,gain=1.06,gam=.80):
     """The colours of the game are brighter than those of a photograph."""
     g=c.mean(-1,keepdims=True); return np.clip(255*(np.clip(g+(c-g)*sat,0,255)/255)**gam*gain,0,255)
-def flat(n,k=2.):
+def flat_(n,k=2.):
     q=np.round(n*k)/k; l=np.linalg.norm(q,axis=-1,keepdims=True); return np.where(l>.3,q/np.maximum(l,1e-6),n)
 def read(key,A=A):
     V=[];T=[];N=[];F=[];G=[]
@@ -149,7 +149,7 @@ def across(V,F): return unit(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]))
 def work(key,out=A,n=None,line=LINE,grain=GRAIN,steps=STEPS,src=A,far=True):
     if open(src+"/textures/entity/%s_mesh.skin"%key,"rb").read(4)==b"\x89PNG" and not FORCE: print(key,"is in pixels already"); return
     V,T,N,F,G=read(key,src); img=np.array(shrink.load(src+"/textures/entity/%s_mesh.skin"%key)); S=img.shape[0]; assert img.shape[1]==S
-    global LARGEST
+    global LARGEST; flat=lambda z:flat_(z,2. if size<24 else 4.)               # the long curves of a ship take more tones, or its side looks like a quilt
     size=np.ptp(V[np.unique(F[:,:,0])],0).max(); LARGEST=2048 if size>40 else 1024; n=n or FINE.get(key) or grain_of(size); uv=T[F[:,:,1]].copy(); uv[...,1]=1-uv[...,1]; P=V[F[:,:,0]]; m=len(F); N0=N[F[:,:,2]]; nq=unit(N0.mean(1))
     part=np.zeros(m,int)
     for i,(nm,b) in enumerate(G): part[b:]=i
@@ -227,20 +227,20 @@ def work(key,out=A,n=None,line=LINE,grain=GRAIN,steps=STEPS,src=A,far=True):
             if away and not any((i,cl) in R for cl in(0,1)): w=np.flatnonzero(part==i)[:1]; X.append((np.repeat(P[w,:1],4,1),np.zeros((1,4,2)),np.zeros(1,int),np.array([[0.,1.,0.]]),np.array([i+nn_]))); continue      # a mark: nothing to be drawn
             for cl in(0,1):
                 if (i,cl) not in R: continue
-                v,f,of=R[i,cl]; g=across(v,f); fn=flat(g); ax=lowpoly.way(fn); ch,cc=lowpoly.charts(v,f,ax,s,LARGEST-2); tl=lowpoly.tiles(v,f,ch,ax,cc,s); pos,tr,fl,off=lowpoly.points(v,f,ch,ax,tl,s,S_); on=fl>0
+                v,f,of=R[i,cl]; g=across(v,f); fn=flat_(g); ax=lowpoly.way(fn); ch,cc=lowpoly.charts(v,f,ax,s,LARGEST-2); tl=lowpoly.tiles(v,f,ch,ax,cc,s); pos,tr,fl,off=lowpoly.points(v,f,ch,ax,tl,s,S_); on=fl>0
                 w=np.flatnonzero((part==i)&(clearq==bool(cl))); t_=tri(P[w]); q_=np.concatenate([w,w]); g_=np.cross(t_[:,1]-t_[:,0],t_[:,2]-t_[:,0]); k=np.linalg.norm(g_,axis=1)>1e-10; g_=unit(g_); g_*=np.where((g_*nq[q_]).sum(1)<0,-1,1)[:,None]
                 u_,b_=lowpoly.colours(t_[k],g_[k],np.concatenate([uv[w][:,[0,1,2]],uv[w][:,[0,2,3]]])[k].reshape(-1,6),pos[on],g[tr[on]],.3 if away and i in flatly else min(.05,s*.8))
                 q_=q_[k][np.maximum(b_,0)]; x_,y_=[np.clip((u_[:,z]*S).astype(int),0,S-1) for z in(0,1)]; no=own[y_,x_]!=lab[q_]; x_[no],y_[no]=mid[q_[no],0],mid[q_[no],1]; col=np.zeros((len(pos),4),np.float32); col[on]=src_[y_,x_]      # never the colour of a neighbour on the old sheet
-                pr,o1=lowpoly.pairs(f,np.unique(np.concatenate([np.round(fn*10),ch[:,None]],1),axis=0,return_inverse=True)[1].reshape(-1)); Q=v[pr]; c1=ch[o1]; U=lowpoly.UV[ax[o1]//2]; r=np.arange(len(pr))[:,None]; e=np.arange(4)[None]; R_=np.stack([Q[r,e,U[:,:1]],Q[r,e,U[:,1:]]],-1)*n; R_=(R_-tl[c1][:,None,:2])/tl[c1][:,None,2:]
+                pr,o1=lowpoly.pairs(f,np.unique(np.concatenate([np.round(fn*10),ch[:,None]],1),axis=0,return_inverse=True)[1].reshape(-1)); Q=v[pr]; fq=flat(unit(np.cross(Q[:,2]-Q[:,0],Q[:,3]-Q[:,1]))); c1=ch[o1]; U=lowpoly.UV[ax[o1]//2]; r=np.arange(len(pr))[:,None]; e=np.arange(4)[None]; R_=np.stack([Q[r,e,U[:,:1]],Q[r,e,U[:,1:]]],-1)*n; R_=(R_-tl[c1][:,None,:2])/tl[c1][:,None,2:]
                 first=len(tiles); order=np.argsort(c1,kind="stable"); cut=np.searchsorted(c1[order],np.arange(cc+1)); dark=cl and away and not nm.startswith(CLEAR)
                 for j in range(cc):
                     w_,h_=tl[j,2:]; a=col[off[j]:off[j+1]].reshape(h_,S_,w_,S_,4).transpose(0,2,1,3,4).reshape(h_,w_,S_*S_,4); fj=fl[off[j]:off[j+1]].reshape(h_,S_,w_,S_).transpose(0,2,1,3).reshape(h_,w_,S_*S_)
                     full=(fj==2).any(2); ok=np.where(full[...,None],fj==2,fj==1).astype(np.float32); m_,bad=average(a,ok,0 if cl else line); al=a[...,3][ok>0]; al=al if len(al) else np.array([255.])
                     if dark: al=np.array([255.]); m_[...,:3]=m_[...,:3]*.30+np.array([16,21,25]); m_[...,3]=255
                     t=tones(spread(m_,bad),al,rs,grain,steps); mj=order[cut[j]:cut[j+1]]
-                    if words and words["marks"] and not away and not cl and len(mj) and np.mean([kind[lab[z]].startswith("paint") for z in of[o1[mj]]])>.5: t=write(t,R_[mj]*(w_,h_),Q[mj],np.repeat(fn[o1[mj]][:,None],4,1),words["marks"],n)
+                    if words and words["marks"] and not away and not cl and len(mj) and np.mean([kind[lab[z]].startswith("paint") for z in of[o1[mj]]])>.5: t=write(t,R_[mj]*(w_,h_),Q[mj],np.repeat(fq[mj][:,None],4,1),words["marks"],n)
                     tiles.append(t)
-                X.append((Q,R_,c1+first,fn[o1],np.full(len(pr),i+(nn_ if away else 0))))
+                X.append((Q,R_,c1+first,fq,np.full(len(pr),i+(nn_ if away else 0))))
     while np.maximum(1,np.round((hi-lo)*M*n)).prod(1).sum()>LARGEST**2*.80 or ((hi-lo)*M*n).max()>LARGEST: n*=.92      # a first guess for the giants
     S_=6 if size<14 else 4 if size<34 else 3
     while True:                                                                 # a sheet has its limits: giants get coarser pixels
