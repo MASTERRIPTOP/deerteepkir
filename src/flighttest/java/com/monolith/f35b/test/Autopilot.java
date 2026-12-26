@@ -211,7 +211,7 @@ public class Autopilot implements ClientModInitializer {
             String id = k.id; int x = 100000 + 220 * n;
             each(id, () -> {
                 field(x, id, k.spec.cg); cmd("summon monolith_f35b:t90m " + (x + 30) + ".5 -59.05 -50.5"); waitTicks(20); crew(id);
-                double z0 = get(m -> m.player.getZ()); look(x + 0.5, -58, -120); hold(o -> o.keyUp); drive("go", 60); shot(id + "_4_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); drive("brake", 40); release(o -> o.keyJump); check(get(m -> m.player.getZ()) < z0 - (java.util.Set.of("is3", "kv2", "ft17", "maus", "tiger1").contains(id) ? 0.9 : 3), id + " drives");
+                double z0 = get(m -> m.player.getZ()); look(x + 0.5, -58, -120); hold(o -> o.keyUp); drive("go", java.util.Set.of("is3", "kv2", "ft17", "maus", "tiger1").contains(id) ? 110 : 60); shot(id + "_4_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); drive("brake", 40); release(o -> o.keyJump); check(get(m -> m.player.getZ()) < z0 - (java.util.Set.of("is3", "kv2", "ft17", "maus", "tiger1").contains(id) ? 0.9 : 3), id + " drives");
                 look(x + 30.5, -58.6, -50.5); drive("lay", k.spec.turretRate < 0.5 ? 140 : 70); hold(o -> o.keyUse); waitTicks(12); shot(id + "_5_sight"); release(o -> o.keyUse); waitTicks(4);
                 int was = get(m -> TankClient.tank.ap); bang("AP", id + "_6_shot"); check(get(m -> TankClient.tank.ap) < was, id + " fires"); target();
                 if (k.missiles > 0) { drive("reload", (int) (k.spec.reload * 20) + 10); int had = get(m -> TankClient.tank instanceof com.monolith.f35b.entity.FleetTank c ? c.rockets : 0); tap(KeyBinds.AFTERBURNER); tap(KeyBinds.AFTERBURNER); waitTicks(5); look(x + 30.5, -59.2, -50.5); drive("lay the missile", 20); bang("missile", id + "_7_missile"); drive("flight", 20); nlog(id + " missiles " + had); }
@@ -227,7 +227,7 @@ public class Autopilot implements ClientModInitializer {
             String id = k.id; int x = 105000 + 260 * n;
             each(id, () -> {
                 field(x, id, k.spec.cg); cmd("summon monolith_f35b:t90m " + (x + 40) + ".5 -59.05 -60.5"); waitTicks(20); crew(id);
-                double z0 = get(m -> m.player.getZ()); look(x + 0.5, -58, -120); hold(o -> o.keyUp); drive("go", 60); shot(id + "_4_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); drive("brake", 40); release(o -> o.keyJump); check(get(m -> m.player.getZ()) < z0 - (java.util.Set.of("is3", "kv2", "ft17", "maus", "tiger1").contains(id) ? 0.9 : 3), id + " drives");
+                double z0 = get(m -> m.player.getZ()); look(x + 0.5, -58, -120); hold(o -> o.keyUp); drive("go", java.util.Set.of("is3", "kv2", "ft17", "maus", "tiger1").contains(id) ? 110 : 60); shot(id + "_4_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); drive("brake", 40); release(o -> o.keyJump); check(get(m -> m.player.getZ()) < z0 - (java.util.Set.of("is3", "kv2", "ft17", "maus", "tiger1").contains(id) ? 0.9 : 3), id + " drives");
                 look(x + 40.5, -58.6, -60.5); drive("lay", 60); hold(o -> o.keyUse); waitTicks(12); shot(id + "_5_sight"); release(o -> o.keyUse); waitTicks(4);
                 int was = get(m -> TankClient.tank.ap + TankClient.tank.he); hold(o -> o.keyAttack); waitTicks(9); shot(id + "_6_cannon"); drive("burst", 30); release(o -> o.keyAttack); check(get(m -> TankClient.tank.ap + TankClient.tank.he) < was, id + " fires"); target();
                 if (k.tubes != null && k.tubes.length > 0) {
@@ -246,7 +246,7 @@ public class Autopilot implements ClientModInitializer {
             String id = k.id; int x = 110000 + 400 * n++;
             each(id, () -> {
                 field(x, id, k.spec.cg); cmd("summon monolith_f35b:t90m " + (x + 20) + ".5 -59.05 -130.5"); waitTicks(20); crew(id);
-                look(x + 0.5, -58, -120); hold(o -> o.keyUp); drive("go", 60); shot(id + "_4_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); drive("brake", 40); release(o -> o.keyJump);
+                look(x + 0.5, -58, -120); hold(o -> o.keyUp); drive("go", java.util.Set.of("is3", "kv2", "ft17", "maus", "tiger1").contains(id) ? 110 : 60); shot(id + "_4_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); drive("brake", 40); release(o -> o.keyJump);
                 int was = get(m -> TankClient.tank.ap + TankClient.tank.he); tap(KeyBinds.VTOL); waitTicks(6); run(m -> com.monolith.f35b.client.ArtyClient.add(x + 20, -131)); waitTicks(10); run(m -> { com.monolith.f35b.client.ArtyClient.fire(true); m.setScreen(null); }); drive("lay by the map", 60); shot(id + "_5_up"); drive("burst", (int) (k.spec.reload * 60) + 60);
                 int now = get(m -> TankClient.tank.ap + TankClient.tank.he); say(id + " rounds " + was + " -> " + now); check(now < was, id + " fires by the map"); waitTicks(100); around(x); nlog(id);
                 tap(KeyBinds.AFTERBURNER); tap(KeyBinds.AFTERBURNER); cmd("kill @e[type=monolith_f35b:t90m]"); cmd("summon monolith_f35b:t90m " + (x + 26) + ".5 -59.05 -70.5"); look(x + 26.5, -58.8, -70.5); drive("lay direct", 120); bang("direct", id + "_6_direct"); around(x); leave(id);
@@ -1590,7 +1590,7 @@ public class Autopilot implements ClientModInitializer {
             field(x, id, k.spec.cg);
             cmd("summon monolith_f35b:t90m " + (x + 20) + ".5 -59.05 -130.5"); cmd("summon monolith_f35b:t90m " + (x - 40) + ".5 -59.05 -110.5"); waitTicks(20);
             crew(id);
-            look(x + 0.5, -58, -120); hold(o -> o.keyUp); drive("go", 60); shot(id + "_4_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); drive("brake", 40); release(o -> o.keyJump);
+            look(x + 0.5, -58, -120); hold(o -> o.keyUp); drive("go", java.util.Set.of("is3", "kv2", "ft17", "maus", "tiger1").contains(id) ? 110 : 60); shot(id + "_4_drive"); release(o -> o.keyUp); hold(o -> o.keyJump); drive("brake", 40); release(o -> o.keyJump);
             tap(KeyBinds.VTOL); waitTicks(6); run(m -> com.monolith.f35b.client.ArtyClient.add(x + 20, -131)); waitTicks(10); if (n == 1) shot("arty_map");
             run(m -> { com.monolith.f35b.client.ArtyClient.fire(true); m.setScreen(null); }); drive("lay by the map", 60); shot(id + "_5_up"); drive("burst", (int) (k.spec.reload * 60) + 60);
             for (int i = 0; i < 8; i++) { waitTicks(20); if (i == 1 && n == 1) shot(id + "_6_impact"); } around(x); nlog(id + " after the burst");
@@ -3953,7 +3953,7 @@ public class Autopilot implements ClientModInitializer {
     // ------------------------------------------------------------------ electronics
     private void techStart(int x) { clean(x); calm(); cmd("gamemode survival @a"); cmd("clear @a"); cmd("effect clear @a"); run(m -> m.player.getAbilities().flying = false); waitTicks(10); }
     /** Stands on the ground in front of a thing and looks at it. */
-    private void techAt(double x, double z, double tx, double ty, double tz) { cmd(String.format(Locale.ROOT, "tp @a %.1f -60 %.1f", x, z)); waitTicks(8); look(tx, ty, tz); waitTicks(4); }
+    private void techAt(double x, double z, double tx, double ty, double tz) { cmd(String.format(Locale.ROOT, "tp @a %.1f -60 %.1f", x, z)); waitTicks(8); wait(6, m -> Math.abs(m.player.getX() - x) < 1 && !m.level.getBlockState(net.minecraft.core.BlockPos.containing(tx, ty, tz)).isAir()); look(tx, ty, tz); waitTicks(4); }
     private void techUse(double x, double z, double tx, double ty, double tz) { techAt(x, z, tx, ty, tz); press(o -> o.keyUse); waitTicks(8); }
     /** How many of a thing of the game itself lie in the pockets. */
     private int have(String id) { return get(m -> { int n = 0; var inv = m.player.getInventory(); var it = net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(net.minecraft.resources.Identifier.parse(id)); for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(it)) n += inv.getItem(i).getCount(); return n; }); }
