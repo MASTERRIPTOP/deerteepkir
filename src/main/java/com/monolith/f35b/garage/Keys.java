@@ -98,7 +98,7 @@ public final class Keys {
     /** An alarm goes in; false: it is not his. */
     static boolean fit(ServerPlayer p, Entity e) { if (!his(p, e)) return false; Lock k = of(e); write(e, new Lock(p.getStringUUID(), k.mode, true)); return true; }
     /** After some minutes a thief has made it his own. */
-    public static void taken(Entity e, UUID thief) { e.removeAttached(TYPE); e.setAttached(Livery.OWNER, thief); RINGS.remove(e.getUUID()); }
+    public static void taken(Entity e, UUID thief) { e.removeAttached(TYPE); e.removeAttached(com.monolith.f35b.os.Bazaar.TYPE); e.setAttached(Livery.OWNER, thief); RINGS.remove(e.getUUID()); }
 
     /** Sold: the keys and the alarm go along with it, and what was shut stays shut, for its new owner alone. */
     public static void sold(Entity e, UUID to) { Lock k = of(e); write(e, new Lock(to.toString(), k.mode == OPEN ? OPEN : MINE, k.alarm)); e.setAttached(Livery.OWNER, to); RINGS.remove(e.getUUID()); wink(e, 1); }
