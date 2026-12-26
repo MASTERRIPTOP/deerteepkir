@@ -363,7 +363,7 @@ public class Autopilot implements ClientModInitializer {
             calm(); cmd("gamemode creative @a"); cmd("tp @a 190000 -50 20 180 20"); waitTicks(120); int was = get(m -> m.options.fov().get()); run(m -> { m.options.hideGui = true; m.options.fov().set(50); });
             for (var c : all) {
                 if (!java.util.Arrays.asList(groups).contains(c.group)) continue;
-                double w = c.box[3] - c.box[0], h = c.box[4] - c.box[1], d = c.box[5] - c.box[2], r = Math.max(Math.max(w, d) * 0.66 + 1.4, h * 1.4 + 1.6), side = c.group.equals("jet") || c.group.equals("heli") ? 1 : -1;
+                double w = c.box[3] - c.box[0], h = c.box[4] - c.box[1], d = c.box[5] - c.box[2], r = Math.max(Math.max(w, d) * 0.66 + 1.4, h * 1.4 + 1.6), side = -1;
                 sweep(); stand(c.id, 190000.5, -60 - c.box[1] + 0.02);
                 at(190000.5 + r * 0.86, -60 + h * 0.5 + r * 0.26 - 1.62, 0.5 + side * r * 0.98, 190000.5, -60 + h * 0.40, 0.5 + (c.box[2] + c.box[5]) / 2); waitTicks(4); shot("p_" + c.group + "_" + c.id); say("shown " + c.id + " fps " + get(Minecraft::getFps));
             }
@@ -387,7 +387,8 @@ public class Autopilot implements ClientModInitializer {
             String[] ids = {"t90m", "m1a2", "leopard2a7", "taiga", "marshrut", "btr82", "m2a3", "pantsir", "himars", "mi24", "tayfun", "f35b"}; int X = 192000;
             calm(); cmd("gamemode creative @a"); cmd("tp @a " + X + " -50 20 180 10"); waitTicks(100); sweep();
             for (int i = 0; i < 60; i++) { put(ids[i % ids.length], X + 0.5 + (i % 10 - 4.5) * 13, -58.4, -45 - i / 10 * 14, NORTH, V3.ZERO); if (i % 10 == 9) waitTicks(6); }
-            at(X + 0.5, -46, 6, X + 0.5, -58, -62); waitTicks(60);
+            at(X + 0.5, -46, 6, X + 0.5, -58, -62); waitTicks(160);
+            say(String.format(Locale.ROOT, "crowd of sixty: a tick of the server takes %.2f ms", srv(l -> l.getServer().getAverageTickTimeNanos() / 1e6)));
             double[] f = new double[2];
             for (int pass = 0; pass < 4; pass++) { int p = pass; run(m -> com.monolith.f35b.client.mesh.ObjMesh.whole = p % 2 == 1); sleep(3000); long t = System.nanoTime(); int n = get(Autopilot::frames); sleep(6000); int k = get(Autopilot::frames); f[p % 2] += (k - n) / ((System.nanoTime() - t) / 1e9) / 2; if (p < 2) shot("crowd_" + (p == 0 ? "light" : "whole")); }
             run(m -> com.monolith.f35b.client.mesh.ObjMesh.whole = false);

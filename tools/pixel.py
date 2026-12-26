@@ -57,18 +57,29 @@ def spots(Q,P,N,w,h):
             X,Y=np.meshgrid(np.arange(x0,x1)+.5,np.arange(y0,y1)+.5); u=((X-a[0])*(c[1]-a[1])-(Y-a[1])*(c[0]-a[0]))/d; v=((b[0]-a[0])*(Y-a[1])-(b[1]-a[1])*(X-a[0]))/d; m=(u>-.03)&(v>-.03)&(u+v<1.03)
             pos[y0:y1,x0:x1][m]=(p[t[0]]+(p[t[1]]-p[t[0]])*u[...,None]+(p[t[2]]-p[t[0]])*v[...,None])[m]; nrm[y0:y1,x0:x1][m]=g
     return pos,nrm
-def write(t,Q,P,N,marks,n):
+def write(t,Q,P,N,marks,n,name=""):
     """Words on a painted panel: the paint stays as coarse as it is, the letters are a little finer."""
     h,w=t.shape[:2]; lo,hi=P.reshape(-1,3).min(0),P.reshape(-1,3).max(0); K=4; big=None
     for m in marks:
-        size=[v for v in(1/64,1/32,3/64,1/16,3/32,1/8,3/16) if v>=1/(2*n)-1e-9]; e=min(size,key=lambda v:abs(v-m["h"]/5*1.04))
-        if m["h"]<5*size[0]*.5: continue
+        size=[v for v in(1/64,1/32,3/64,1/16,3/32,1/8,3/16) if v>=1/(2*n)-1e-9]; e=max(size[0],m["e"]) if "e" in m else min(size,key=lambda v:abs(v-m["h"]/5*1.04))
+        if m["h"]<5*size[0]*.5 or not name.startswith(m.get("part","")): continue
         b=letters5.word(m["t"]); W=b.shape[1]*e/2+e; i,j=m["i"],m["j"]
         if hi[i]<m["x"]-W or lo[i]>m["x"]+W or hi[j]<m["y"]-3.5*e or lo[j]>m["y"]+3.5*e: continue
         if big is None: big=np.repeat(np.repeat(t,K,0),K,1); pos,nrm=spots(Q*K,P,N,w*K,h*K)
         f=-1 if m["turn"] else 1; c=np.floor((np.nan_to_num(pos[...,i],nan=1e6)-m["x"])*m["fl"]*f/e+b.shape[1]/2).astype(int); r=np.floor(2.5-(np.nan_to_num(pos[...,j],nan=1e6)-m["y"])*m["up"]*f/e).astype(int)
-        k=(c>=0)&(c<b.shape[1])&(r>=0)&(r<5)&(nrm[...,m["n"]]*(m["sg"] or 1)>.25); k[k]=b[r[k],c[k]]; big[k,:3]=lively(np.array(m["col"],np.float32)[None])[0]
+        k=(c>=0)&(c<b.shape[1])&(r>=0)&(r<5)&(nrm[...,m["n"]]*(m["sg"] or 1)>.25)&(np.abs(np.nan_to_num(pos[...,m["n"]]))>=m.get("min",0)-.01); k[k]=b[r[k],c[k]]; big[k,:3]=lively(np.array(m["col"],np.float32)[None])[0]
     return t if big is None else big
+def wipe(img,own,box,mine,Q,P,N,part,names,marks):
+    """Smooth letters are taken off the sheet, the paint around them closes over the spot."""
+    for i,q_ in enumerate(mine):
+        nm=names[part[q_[0]]]; L=[m for m in marks if nm.startswith(m["part"])]
+        if not L or "@glass" in nm: continue
+        p=P[q_].reshape(-1,3); lo,hi=p.min(0),p.max(0); L=[m for m in L if hi[2]>m["x"]-m["box"][0] and lo[2]<m["x"]+m["box"][0] and hi[1]>m["box"][2] and lo[1]<m["box"][1] and max(-lo[0],hi[0])>m["min"]]
+        if not L: continue
+        (x0,y0),(x1,y1)=box[i]; pos,nrm=spots(Q[q_]-(x0,y0),P[q_],N[q_],x1-x0,y1-y0); X,Y,Z=[np.nan_to_num(pos[...,k],nan=1e6) for k in range(3)]; k=np.zeros(X.shape,bool)
+        for m in L: k|=(np.abs(Z-m["x"])<m["box"][0])&(Y<m["box"][1])&(Y>m["box"][2])&(np.abs(X)>m["min"]-.01)&(X*m["sg"]>0)&(np.abs(X)<1e5)
+        if k.any():
+            a=img[y0:y1,x0:x1]; k=cv2.dilate(k.astype(np.uint8),np.ones((3,3),np.uint8)); ys,xs=np.nonzero(k); r=14; u0,u1,v0,v1=max(0,xs.min()-r),xs.max()+r,max(0,ys.min()-r),ys.max()+r; b=np.clip(a[v0:v1,u0:u1,:3],0,255).astype(np.uint8); g=(k[v0:v1,u0:u1]>0)|(own[y0:y1,x0:x1][v0:v1,u0:u1]!=i); z=cv2.inpaint(b,g.astype(np.uint8),4,cv2.INPAINT_TELEA); w=k[v0:v1,u0:u1]>0; a[v0:v1,u0:u1,:3][w]=z[w]
 def tablet(text,Q,P,N,lie,bg=None,fg=None):
     """A number plate or a lit sign."""
     if bg and np.ptp(P[...,0])<3.6*np.ptp(P[...,1]): text=text.split()[0]
@@ -102,6 +113,7 @@ def pack(want):
             at[i]=(x,y); x+=w; row=max(row,h)
         if ok: return turn,wh,at,Z
         Z=Z*2
+BOOK=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"words.json")))      # words painted on the smooth skins of the older machines, see meshlib.wordbook
 STEPS=8; GRAIN=.07; LINE=5.; FAR=float(os.environ.get("FAR","1.5")); FARSAG=float(os.environ.get("FARSAG",".36")); MOST=int(os.environ.get("MOST","9000")); NETS=set()      # how much a fold may spoil and how far off the old surface the new one may lie, in pixels; more faces than MOST and a machine is folded
 def average(a,ok,line):
     """Many little points to one pixel. a: h,w,k,4  ok: h,w,k. Dark lines are kept, they are what gives a door its edge."""
@@ -171,9 +183,20 @@ def work(key,out=A,n=None,line=LINE,grain=GRAIN,steps=STEPS,src=A,far=True):
     kind=[""]*c; words={}
     if os.path.exists(RAW+"/%s.json"%key) and src==A:
         at_={(int(x),int(y)):k_ for x,y,w,h,k_ in json.load(open(RAW+"/%s.json"%key))}; kind=[at_.get((int(round(lo[i,0]*S)),int(round(lo[i,1]*S))),"") for i in range(c)]
+        at_l=json.load(open(RAW+"/%s.json"%key)); B_=np.array([z[:4] for z in at_l],float)      # a patch with a window cut out of it starts elsewhere than the whole one did
+        for i in [i for i in range(c) if not kind[i]]:
+            x_,y_=lo[i]*S; z=np.flatnonzero((B_[:,0]<=x_+1)&(B_[:,1]<=y_+1)&(B_[:,0]+B_[:,2]>=hi[i,0]*S-1)&(B_[:,1]+B_[:,3]>=hi[i,1]*S-1))
+            if len(z): kind[i]=at_l[z[0]][4]
         if os.path.exists(RAW+"/%s.words.json"%key): words=json.load(open(RAW+"/%s.words.json"%key))
+    takes=lambda k:k.startswith("paint") or k in words.get("on",())                 # what a word may be written on
+    old=BOOK.get(key) if not words.get("marks") else None
+    if old:                                                                      # machines whose letters are painted on: these come off, ours go on
+        L_=[]
+        for q in old: w=letters5.word(q["t"]).shape[1]; e_=max([v for v in(1/32,3/64,1/16,3/32,1/8,5/32,3/16) if v*w<=q["w"]*1.05 and 5*v<=q["h"]*1.25] or [1/32]); h_=5*e_; L_+=[dict(t=q["t"],i=2,j=1,n=0,sg=g,x=q["z"],y=q["y"]-.46*q["h"],h=h_,turn=False,fl=-g,up=1,col=q["c"],e=e_,part=q["p"],min=q["x"],box=(q["w"]/2+.02,q["y"]-.10*q["h"],q["y"]-.88*q["h"])) for g in(-1,1)]
+        words=dict(signs={},on=("","era","tube","tarp","canvas","dark"),marks=L_)
     o_=np.argsort(lab,kind="stable"); e_=np.searchsorted(lab[o_],np.arange(c+1)); mine=[o_[e_[i]:e_[i+1]] for i in range(c)]
     src_=img.astype(np.float32); src_[...,:3]=lively(src_[...,:3]); rs=np.random.default_rng(zlib.crc32(key.encode()))
+    if old: wipe(src_,own,box,mine,uv*S,P,N0,part,names,words["marks"])
     A0=thin.work(P,uv,N0,lab,TOL*min(2.5,max(.4,size/5))) if key not in WHOLE else (P,uv,N0,np.arange(m)); most=MOST+max(0,size-14)*120; nets=len(A0[0])<=most or key in NETS
     # small things that have to be read keep their faces and get finer pixels: number plates, dials, gauges, lit signs. A machine that is light enough keeps all of them
     glass=np.zeros(c,bool); glass[lab[clearq]]=True
@@ -197,7 +220,7 @@ def work(key,out=A,n=None,line=LINE,grain=GRAIN,steps=STEPS,src=A,far=True):
             bad=d[...,0]<.02
             if line and (x1-x0)*(y1-y0)>4*w*h: u=cv2.resize(b[...,:3].mean(-1),(x1-x0,y1-y0),interpolation=cv2.INTER_NEAREST); e=(u-a[...,:3].mean(-1))/(u+7); q=ok*(1+line*np.where(e>.12,e,0)+line*.35*np.where(e<-.25,-e,0)); b=np.where(bad[...,None],b,R(a*q[...,None])/np.maximum(R(q),1e-4))
             t_=tones(spread(b,bad),a[...,3][ok>0] if (ok>0).any() else a[...,3].reshape(-1),rs,grain,steps)
-            if words and kind[i].startswith("paint") and words["marks"]: q_=mine[i]; t_=write(t_,(uv[q_]-lo[i])/(hi[i]-lo[i])*(w,h),P[q_],N0[q_],words["marks"],n)
+            if words and takes(kind[i]) and words["marks"]: q_=mine[i]; t_=write(t_,(uv[q_]-lo[i])/(hi[i]-lo[i])*(w,h),P[q_],N0[q_],words["marks"],n,names[part[q_[0]]])
             done[i]=t_
         return done
     tri=lambda z:np.concatenate([z[:,[0,1,2]],z[:,[0,2,3]]]); still=[x in STILL for x in names]; nn_=len(names); flatly=set()
@@ -238,7 +261,7 @@ def work(key,out=A,n=None,line=LINE,grain=GRAIN,steps=STEPS,src=A,far=True):
                     full=(fj==2).any(2); ok=np.where(full[...,None],fj==2,fj==1).astype(np.float32); m_,bad=average(a,ok,0 if cl else line); al=a[...,3][ok>0]; al=al if len(al) else np.array([255.])
                     if dark: al=np.array([255.]); m_[...,:3]=m_[...,:3]*.30+np.array([16,21,25]); m_[...,3]=255
                     t=tones(spread(m_,bad),al,rs,grain,steps); mj=order[cut[j]:cut[j+1]]
-                    if words and words["marks"] and not away and not cl and len(mj) and np.mean([kind[lab[z]].startswith("paint") for z in of[o1[mj]]])>.5: t=write(t,R_[mj]*(w_,h_),Q[mj],np.repeat(fq[mj][:,None],4,1),words["marks"],n)
+                    if words and words["marks"] and not away and not cl and len(mj) and np.average([takes(kind[lab[z]]) for z in of[o1[mj]]],weights=1e-9+np.linalg.norm(np.cross(Q[mj][:,2]-Q[mj][:,0],Q[mj][:,3]-Q[mj][:,1]),axis=1))>.4: t=write(t,R_[mj]*(w_,h_),Q[mj],np.repeat(fq[mj][:,None],4,1),words["marks"],n,nm)
                     tiles.append(t)
                 X.append((Q,R_,c1+first,fq,np.full(len(pr),i+(nn_ if away else 0))))
     while np.maximum(1,np.round((hi-lo)*M*n)).prod(1).sum()>LARGEST**2*.80 or ((hi-lo)*M*n).max()>LARGEST: n*=.92      # a first guess for the giants

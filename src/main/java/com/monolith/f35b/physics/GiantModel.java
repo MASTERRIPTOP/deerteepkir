@@ -63,7 +63,7 @@ public final class GiantModel {
         s.throttle = c.engineOn ? clamp(s.throttle + c.throttle * dt * 0.42, 0, 1) : go(s.throttle, 0, dt * 0.5);
         s.gear = go(s.gear, c.gearDown || s.landed ? 1 : 0, dt / 6);
         s.flaps = go(s.flaps, v < 98 && (c.gearDown || v < 90) ? 1 : 0, dt / 5);
-        s.spoiler = go(s.spoiler, c.brake && (s.landed || v > 95) ? 1 : 0, dt * 2.5);
+        s.spoiler = go(s.spoiler, c.brake && v > (s.landed ? 3 : 95) ? 1 : 0, dt * 2.5);
         s.reverse = go(s.reverse, c.brake && s.landed && v > 12 && s.engine > 0.9 ? 1 : 0, dt * 1.6);
         s.nose = go(s.nose, c.noseOpen && rest ? 1 : 0, dt / 6);                       // only on the ground, standing still
         s.tail = go(s.tail, c.tailOpen && (rest || v < 125) ? 1 : 0, dt / 4);           // the tail also in flight, for drops

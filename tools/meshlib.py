@@ -98,9 +98,18 @@ def pack(k):
         if y+h+4>TEX or w+4>TEX: return None
         out[i]=(x,y,w,h,rot[i]); x+=w+4; row=max(row,h)
     return out
+def wordbook(key,L):
+    """What is written on the machine and where, for pixel.py: it wipes the smooth letters off and sets its own. With WORDS_ONLY nothing else is made."""
+    import json,letters5
+    if L:
+        f=os.path.join(os.path.dirname(os.path.abspath(__file__)),"words.json"); d=json.load(open(f)) if os.path.exists(f) else {}
+        d[key]=[dict(p=p,t=t,z=round(float(z),3),w=round(float(w),3),y=round(float(y),3),h=round(float(h),3),x=round(float(x),3),c=[int(q) for q in c]) for p,t,z,w,y,h,x,c in L if str(t).strip() and h>.02 and x<5]
+        open(f,"w").write("{\n"+",\n".join(json.dumps(k)+": "+json.dumps(d[k],ensure_ascii=False) for k in sorted(d) if d[k])+"\n}\n")
+    if os.environ.get("WORDS_ONLY"): print(key,len(L),"words",flush=True); os._exit(0)
 def finish(key,painter,glass_alpha=120,kmax=2.4):
     """Pack the UV atlas, paint every texel from its 3-D position, write obj + parts + texture."""
     global PL
+    wordbook(key,getattr(painter,"marks",()))
     prepare()
     for k in np.arange(kmax,.3,-.05):
         PL=pack(k)
