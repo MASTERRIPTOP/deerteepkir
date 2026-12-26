@@ -89,7 +89,7 @@ public final class Conf {
                 new Kit("recruit", "Новобранец", "Recruit", "pda", 1, 24, "pda 1", "minecraft:bread 16", "minecraft:iron_pickaxe 1", "minecraft:iron_shovel 1", "minecraft:torch 32"),
                 new Kit("sapper", "Сапёр", "Sapper", "sandbags", 2, 24, "sandbags 64", "wire_fence 16", "barbed_coil 16", "duckboard 32", "minecraft:iron_shovel 1"),
                 new Kit("driver", "Водитель", "Driver", "can_diesel", 3, 24, "can_diesel 2", "can_gasoline 2", "part_steel 4"),
-                new Kit("mechanic", "Автомеханик", "Mechanic", "wheel_wrench", 3, 48, "repair_kit 1", "tyre_kit 1", "wheel_wrench 1", "tyre_road 4", "car_glass 4"),
+                new Kit("mechanic", "Автомеханик", "Mechanic", "wheel_wrench", 3, 48, "repair_kit 1", "tyre_kit 1", "wheel_wrench 1", "tyre_road 4", "car_glass 4", "extinguisher 1"),
                 new Kit("builder", "Строитель", "Builder", "mil_concrete", 4, 24, "mil_concrete 64", "bunker_door 1", "bunker_lamp 4", "steel_floor 32"),
                 new Kit("oilman", "Нефтяник", "Oilman", "oil_probe", 5, 72, "oil_probe 1", "can_empty 8", "part_steel 8", "part_engine 1"),
                 new Kit("gunner", "Миномётчик", "Gunner", "mortar82", 6, 72, "mortar82 1", "sandbags 32"),

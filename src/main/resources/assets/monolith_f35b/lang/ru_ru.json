@@ -2028,5 +2028,11 @@
   "gui.monolith_f35b.line.reach": "Роборуки не достают до корпуса: ставь основания в %s–%s блоках от ленты, вдоль корпуса",
   "gui.monolith_f35b.line.dry": "%s готов, но за лентой нет воды: нужно %s м в длину и глубина от %s м",
   "gui.monolith_f35b.line.needs": "Лента %s · от пульта %s",
-  "gui.monolith_f35b.line.needs2": "Руки в %s–%s блоках от ленты"
+  "gui.monolith_f35b.line.needs2": "Руки в %s–%s блоках от ленты",
+  "item.monolith_f35b.extinguisher": "Огнетушитель",
+  "hud.monolith_f35b.garage_cold": "Здесь ничего не горит",
+  "hud.monolith_f35b.garage_doused": "Потушено. Теперь чини, пока опять не загорелось",
+  "hud.monolith_f35b.garage_do_douse": "Держи %s: тушить, %s с",
+  "hud.monolith_f35b.burning": "Горит! Вылезай и туши, скоро рванёт",
+  "info.monolith_f35b.extinguisher": "Держи ПКМ на горящей машине. Потом чини: загорится опять, если добавят"
 }

@@ -80,7 +80,7 @@ public final class Solid implements TankModel.Ground {
         r.shape = h.hullShape();
         idle++; ropeAge++; lashAge++; hungAge++;
         Wheels.tick(h, client); Tracks.tick(e);
-        if (!client) { fuel.tick(); Glass.tick(h); com.monolith.f35b.garage.Keys.tick(h); if ((e.tickCount & 1) == 0 && !lashed() && r.vel.lenSq() > 0.1) com.monolith.f35b.block.Army.press((ServerLevel) l, h); }
+        if (!client) { fuel.tick(); Glass.tick(h); Burn.tick(h); com.monolith.f35b.garage.Keys.tick(h); if ((e.tickCount & 1) == 0 && !lashed() && r.vel.lenSq() > 0.1) com.monolith.f35b.block.Army.press((ServerLevel) l, h); }
         if (calm > 0) calm--;
         if (bumped > 0) bumped--;
         if (client) { if (mine) glide.cancel(); else glide.interpolate(); }

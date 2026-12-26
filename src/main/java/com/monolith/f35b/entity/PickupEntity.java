@@ -411,7 +411,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     }
 
     public void simulate() {
-        in.cap = Works.cap(this);
+        in.cap = Works.cap(this); in.strength = Burn.strength(vis[DAMAGE]);
         if (solid.lashed()) return;                                       // somebody else's problem, see LashEntity
         st.pos = new V3(getX(), getY(), getZ());
         Arrays.fill(known, false);

@@ -115,7 +115,7 @@ public final class Pickup {
     }
 
     public static final class Input {
-        public double drive, turn, grip = 1, cap = 1e9;              // turn + is left; cap: no faster than this, a tool is in the ground
+        public double drive, turn, grip = 1, strength = 1, cap = 1e9;              // turn + is left; cap: no faster than this, a tool is in the ground
         public boolean brake, engineOn, wet, free, /* the rider pulls at the bars: on the ground up on one wheel, in the air over and round */ trick;
         /** Height of the water surface here, for what can swim. */
         public double water = -1e9;
@@ -140,7 +140,7 @@ public final class Pickup {
         double pull = 0, foot = 0, best = 0.88 * c.grip;
         if (drive != 0 && !opposing) {
             double top = Math.min(c.cap, odd == null ? drive > 0 ? k.vMax : vRev : Math.min(odd.most(), (drive > 0 ? k.vMax : vRev) * odd.top()));
-            pull = drive * Math.min(0.60 * M * G, k.power * 0.85 / Math.max(speed, 1.5)) * (s.shift > 0 ? 0.25 : 1) * clamp((top - speed) / 1.5, 0, 1);
+            pull = drive * Math.min(0.60 * M * G, k.power * c.strength * 0.85 / Math.max(speed, 1.5)) * (s.shift > 0 ? 0.25 : 1) * clamp((top - speed) / 1.5, 0, 1);
         }
         if (opposing || speed > c.cap + 1) foot = 0.85; else if (drive == 0 && !c.brake) foot = c.free ? 0.005 : speed < 1.6 ? 0.7 : 0.022;
 

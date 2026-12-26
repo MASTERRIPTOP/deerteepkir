@@ -2028,5 +2028,11 @@
   "gui.monolith_f35b.line.reach": "The arms do not reach this hull: stand their feet %s to %s blocks from the belt, along the hull",
   "gui.monolith_f35b.line.dry": "%s is ready, but there is no water past the belt: %s m long and at least %s m deep",
   "gui.monolith_f35b.line.needs": "Belt %s · from the console %s",
-  "gui.monolith_f35b.line.needs2": "Arm feet %s–%s blocks from the belt"
+  "gui.monolith_f35b.line.needs2": "Arm feet %s–%s blocks from the belt",
+  "item.monolith_f35b.extinguisher": "Fire extinguisher",
+  "hud.monolith_f35b.garage_cold": "Nothing burns here",
+  "hud.monolith_f35b.garage_doused": "The fire is out. Mend it before it starts again",
+  "hud.monolith_f35b.garage_do_douse": "Hold %s: put it out, %s s",
+  "hud.monolith_f35b.burning": "It burns! Get out and put it out, it will blow up",
+  "info.monolith_f35b.extinguisher": "Hold right-click on a burning machine. Then mend it: it starts again when it gets worse"
 }

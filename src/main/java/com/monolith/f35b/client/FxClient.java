@@ -92,7 +92,7 @@ public final class FxClient {
                 V3 s = f.spot(own);
                 if (s == null || spare(r)) continue;
                 V3 w = f.now[0].out(s);
-                boolean fire = d > 0.6f && i < spots - (d < 0.75f ? 1 : 0);
+                boolean fire = (com.monolith.f35b.entity.Burn.soft(f.h) ? com.monolith.f35b.entity.Burn.on(f.h) : d > 0.6f) && i < spots - (d < 0.75f ? 1 : 0);
                 if (fire && r.nextInt(3) == 0) mc.level.addAlwaysVisibleParticle(Fx.FLAME, true, w.x + r.nextGaussian() * 0.16 * big, w.y - 0.12, w.z + r.nextGaussian() * 0.16 * big, 0, 0.03, 0);
                 if (r.nextInt(fire ? 5 : 4) == 0) mc.level.addAlwaysVisibleParticle(d > 0.6f ? Fx.LARGE_SMOKE : Fx.SMOKE, true, w.x, w.y + (fire ? 0.7 : 0.1), w.z, r.nextGaussian() * 0.01, 0.06 + 0.03 * r.nextDouble(), r.nextGaussian() * 0.01);
                 if (fire && i == 0 && r.nextInt(12) == 0) mc.level.addAlwaysVisibleParticle(Fx.CAMPFIRE_SIGNAL_SMOKE, true, w.x, w.y + 1.2, w.z, 0, 0.07, 0);

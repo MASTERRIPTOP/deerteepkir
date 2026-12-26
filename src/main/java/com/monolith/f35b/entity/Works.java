@@ -461,7 +461,7 @@ public final class Works {
         for (BlockPos q : BlockPos.betweenClosed(BlockPos.containing(at.x - r, at.y - 1, at.z - r), BlockPos.containing(at.x + r, at.y + r, at.z + r))) quench(l, q, who);
         for (Entity e : l.getEntities(t, new AABB(at, at).inflate(ground ? 2.6 : 1.3))) {
             if (e.isOnFire()) e.clearFire();
-            if (e instanceof WreckEntity w) w.douse();
+            if (e instanceof WreckEntity w) w.douse(); else if (e instanceof Heavy h) Burn.douse(h);
             if (e instanceof LivingEntity && !(e.getVehicle() instanceof MonolithVehicle)) { e.push(b.x * 0.12, 0.02, b.z * 0.12); e.hurtMarked = true; }
         }
         if (ground) l.sendParticles(Fx.SPLASH, at.x, at.y + 0.1, at.z, 14, 0.9, 0.1, 0.9, 0.1);
