@@ -5184,8 +5184,11 @@ public class Autopilot implements ClientModInitializer {
             run(m -> m.options.hideGui = true); at(Z + 20, -57, 8, Z, -51, -14); sleep(6000); shot("s_09_a"); check(wait(90, m -> !com.monolith.f35b.client.os.Os.SHOTS.isEmpty()), "the show goes up"); shot("s_09_b"); sleep(500); shot("s_09_c"); at(Z + 20, -57, 8, Z, -40, -14); sleep(400); shot("s_09_d"); run(m -> m.options.hideGui = false);
         });
         each("strike others", () -> {
-            for (String k : new String[]{"himars", "smerch", "iskander"}) {
-                int Z = X + 2000 + k.length() * 300; cmd("tp @a " + Z + " -59 0 180 0"); waitTicks(50); int e = put(k, Z, k.equals("himars") ? -58.65 : -57.9, -14, yaw(90), V3.ZERO); waitTicks(40); at(Z + 0.5, -60, -10, Z + 0.5, -58, -14); waitTicks(5); tie(e); check(wait(3, m -> { com.monolith.f35b.client.os.Os.send("guns"); return com.monolith.f35b.client.os.Os.guns.stream().anyMatch(g -> g.getStringOr("type", "").equals(k)); }), k + " is tied"); String id = get(m -> com.monolith.f35b.client.os.Os.guns.stream().filter(g -> g.getStringOr("type", "").equals(k)).map(g -> g.getStringOr("id", "")).findFirst().orElse(""));
+            // Each on a place of its own. "himars" and "smerch" are both six letters long and the place was counted from the length: the second launcher was put
+            // down inside the first. That went unnoticed while a machine squeezed into the ground fell out of the world; now it stays, and the Smerch stood on it.
+            String[] kinds = {"himars", "smerch", "iskander"};
+            for (int n = 0; n < kinds.length; n++) {
+                String k = kinds[n]; int Z = X + 2000 + n * 700; cmd("tp @a " + Z + " -59 0 180 0"); waitTicks(50); int e = put(k, Z, k.equals("himars") ? -58.65 : -57.9, -14, yaw(90), V3.ZERO); waitTicks(40); at(Z + 0.5, -60, -10, Z + 0.5, -58, -14); waitTicks(5); tie(e); check(wait(3, m -> { com.monolith.f35b.client.os.Os.send("guns"); return com.monolith.f35b.client.os.Os.guns.stream().anyMatch(g -> g.getStringOr("type", "").equals(k)); }), k + " is tied"); String id = get(m -> com.monolith.f35b.client.os.Os.guns.stream().filter(g -> g.getStringOr("type", "").equals(k)).map(g -> g.getStringOr("id", "")).findFirst().orElse(""));
                 run(m -> com.monolith.f35b.client.os.Os.send("fire", "id", id, "x", Z + 40, "z", -900, "n", 2, "k", 0)); check(wait(80, m -> com.monolith.f35b.client.os.Os.SHOTS.stream().anyMatch(q -> q.type().equals(k))), k + " fires by itself"); at(Z + 13, -57.5, 0, Z, -55.5, -14); sleep(700); shot("s_08_" + k);
             }
         });
