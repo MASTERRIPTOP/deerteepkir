@@ -5330,9 +5330,19 @@ public class Autopilot implements ClientModInitializer {
             say(String.format(Locale.ROOT, "held up: the aeroplane %.1f above the ground, the cable pulls my helicopter with %.1f t", place(b).y - y2, pulls));
             double y3 = place(b).y, tilt = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y); air("two carry it", 20);
             say(String.format(Locale.ROOT, "two helicopters: the bomber rose %.1f and hangs at %.1f above where it stood, upright %.2f", top - y2, y3 - y2, tilt)); check(y3 - y2 > 4, "two helicopters lift it clear of the ground"); view(CameraType.THIRD_PERSON_FRONT); waitTicks(5); shot("two_3_carried"); view(CameraType.THIRD_PERSON_BACK);          // no teleport here: it would take both pilots out of their seats
-            int dn = 0; hold(KeyBinds.DOWN); for (; dn < 400 && place(b).y > y0 + 0.4; dn++) { waitTicks(1); level.run(); } release(KeyBinds.DOWN); for (int i = 0; i < 40; i++) { waitTicks(1); level.run(); }
+            // Down as a pilot brings a load down: briskly while it is high, at a walking pace for the last twelve metres. With the lever held down until the wheels
+            // touched, the helicopters came down at twelve metres a second; the bomber was slammed on to the ground, caught again by the cables as the helicopters
+            // stopped, and ended up sitting on its tail.
+            int dn = 0; double fastest = 0;
+            for (double h = place(b).y - y0; dn < 2400 && h > 0.25; dn++) {
+                double sink = get(m -> HeliClient.heli == null ? 0.0 : -HeliClient.heli.st.vel.y);
+                if (sink < (h > 12 ? 6.0 : 1.5)) hold(KeyBinds.DOWN); else release(KeyBinds.DOWN);
+                waitTicks(1); level.run(); h = place(b).y - y0;
+                if (h < 3) fastest = Math.max(fastest, srv(l -> -((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().vel.y));
+            }
+            release(KeyBinds.DOWN); for (int i = 0; i < 40; i++) { waitTicks(1); level.run(); }
             { V3 at = place(b); double u0 = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y), hy = srv(l -> l.getEntity(heli).getY()), hy2 = srv(l -> l.getEntity(h2).getY());
-              say(String.format(Locale.ROOT, "before they let go: coming down took %d ticks, the bomber is %.2f above where it stood, upright %.2f, the helicopters at %.1f and %.1f above it", dn, at.y - y0, u0, hy - at.y, hy2 - at.y)); }
+              say(String.format(Locale.ROOT, "before they let go: coming down took %d looks, its last three metres at no more than %.1f m/s, the bomber is %.2f above where it stood, upright %.2f, the helicopters at %.1f and %.1f above it", dn, fastest, at.y - y0, u0, hy - at.y, hy2 - at.y)); }
             tap(KeyBinds.UNHOOK); srv(l -> com.monolith.f35b.entity.Sling.key((com.monolith.f35b.entity.HeliEntity) l.getEntity(h2), john[0]));
             // It is judged when it has come to rest, not two seconds after the cables went: forty-one tons let go a hand above the ground rock for a while, and on a
             // slow machine that while is longer. The second helicopter is kept where its pilot would keep it, so it does not come down on the bomber.
