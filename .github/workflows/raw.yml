@@ -1,0 +1,15 @@
+name: as the server downloads it
+on:
+  push:
+    branches: [bot-raw]
+permissions: { contents: read }
+jobs:
+  raw:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - run: |
+          U=https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir
+          curl -fsSL $U/f701cd882af60e6a0a0865ee88061d5f32ef0c88/ds.sh -o ds.sh; bash -n ds.sh; S=$(sed -n 's/^SRC=.*:-\(.*\)}$/\1/p' ds.sh); echo "$S"
+          for f in ds.bin igra.sh tongue/enru.bin.gz tongue/enru.spm.gz tongue/ruen.bin.gz tongue/ruen.spm.gz; do mkdir -p $(dirname $f); curl -fsSL $S/$f -o $f; done
+          sha256sum ds.sh ds.bin igra.sh tongue/*
