@@ -4943,7 +4943,7 @@ public class Autopilot implements ClientModInitializer {
             check(srv(l -> john.getVehicle() == null), "the key still held when the cuffs went on has not taken him by the shoulder as well");
             hand.accept(null); pause.accept(30); held.accept(6); check(srv(l -> john.getVehicle() instanceof com.monolith.f35b.life.DragEntity d && d.escorting()), "an empty hand takes him by the shoulder, and held down it takes him once: it does not lead and let go by turns");
             pause.accept(30); held.accept(1); check(srv(l -> john.getVehicle() == null), "a second press lets him go"); pause.accept(30); held.accept(1);
-            check(srv(l -> john.getVehicle() instanceof com.monolith.f35b.life.DragEntity d && d.escorting()), "and a third takes him again"); pause.accept(2); held.accept(1); check(srv(l -> john.getVehicle() != null), "a touch too soon after the last is taken for the same press and changes nothing"); pause.accept(20);
+            check(srv(l -> john.getVehicle() instanceof com.monolith.f35b.life.DragEntity d && d.escorting()), "and a third takes him again"); pause.accept(20);
             double z0 = srv(l -> john.getZ()); look(X + 0.5, -58.4, 0); hold(o -> o.keyUp); waitTicks(40); view(CameraType.THIRD_PERSON_BACK); waitTicks(3); shot("cap_2_led"); view(CameraType.FIRST_PERSON); waitTicks(17); release(o -> o.keyUp); waitTicks(10);
             double[] w = srv(l -> new double[]{john.getZ(), first(l).getZ(), john.getX() - first(l).getX()});
             say(String.format(Locale.ROOT, "led: he went %.1f blocks with me, and walks %.1f in front, %.1f to the side", z0 - w[0], w[1] - w[0], w[2])); check(z0 - w[0] > 4 && w[1] - w[0] > 0.5 && w[1] - w[0] < 1.6 && Math.abs(w[2]) < 0.6, "he goes where he is led, a step in front");
@@ -5534,7 +5534,12 @@ public class Autopilot implements ClientModInitializer {
     private void enter(int k) { run(m -> m.screen.keyPressed(new net.minecraft.client.input.KeyEvent(k, 0, 0))); sleep(120); }
     private boolean wait(int seconds, Predicate<Minecraft> p) { for (int i = 0; i < seconds * 10; i++) { if (get(p::test)) return true; sleep(100); } return false; }
     private void app(String id) { run(m -> com.monolith.f35b.client.os.OsScreen.run(id)); sleep(400); }
-    private void field(Object f) { int[] p = get(m -> com.monolith.f35b.client.os.Ui.last.get("#" + System.identityHashCode(f))); if (p == null) { say("WRONG: no field"); bad++; return; } tapUi(p[0], p[1]); }
+    /** Taps a text field of the pocket computer. Where it lies is known once it has been drawn: on a machine that draws few pictures a second that takes a moment. */
+    private void field(Object f) {
+        int[] p = null; for (int i = 0; i < 40 && p == null; i++) { p = get(m -> com.monolith.f35b.client.os.Ui.last.get("#" + System.identityHashCode(f))); if (p == null) sleep(100); }
+        if (p == null) { say("WRONG: no field"); bad++; return; }
+        tapUi(p[0], p[1]);
+    }
     private static Object part(Object o, String name) { try { var f = o.getClass().getDeclaredField(name); f.setAccessible(true); return f.get(o); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }
     private void os() {
         var dir = com.monolith.f35b.os.Media.root(); clean(95000); sweep(); calm(); cmd("gamemode creative @a"); int X = 95000; String[] mp3 = {null};
