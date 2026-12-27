@@ -196,6 +196,7 @@ public class Autopilot implements ClientModInitializer {
                     case "sling" -> sling();
                     case "strip" -> strip();
                     case "panel" -> panel();
+                    case "acts" -> acts();
                     case "glass" -> { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = false; return 0; }); try { glass(); } finally { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = true; return 0; }); } }       // John is shot at a hundred times: he must not lie down
                     case "wheels" -> wheels();
                     case "evac" -> evac();
@@ -4683,6 +4684,95 @@ public class Autopilot implements ClientModInitializer {
             say("chunks on the map round a place he has just come to: " + early[1] + " painted and " + early[0] + " black at once, " + late[1] + " painted and " + late[0] + " black ten seconds later; land is shown for " + far + " chunks");
             check(early[0] == 0 && late[0] == 0, "nothing is painted black, neither at once nor later"); check(late[1] > 80, "and the land that has come is on the map: " + late[1]);
             os("map"); sleep(600); shot("map_new_place"); shut();
+        });
+    }
+
+    // ================================================================== drill, gestures, and a man taken alive
+    private void anim(String id) { run(m -> m.player.connection.sendCommand("anim " + id)); }
+    private String doing() { return srv(l -> { var a = com.monolith.f35b.act.Acts.doing(first(l)); return a == null ? "" : a.id(); }); }
+    private void acts() {
+        final int X = 157000; say("=== acts === " + (System.currentTimeMillis() - began) / 1000 + " s"); clean(X); sweep(); calm(); russian();
+        String me = get(m -> m.player.getScoreboardName());
+        each("drill and gestures: told by name, done, and seen", () -> {
+            cmd("gamemode survival @a"); at(X + 0.5, -60, 0.5, X + 0.5, -58.6, -6); run(m -> m.player.getAbilities().flying = false); waitTicks(20);
+            anim("smirno"); waitTicks(8);
+            check(doing().equals("smirno"), "the server knows he stands at attention");
+            check(get(m -> { long[] q = com.monolith.f35b.act.Acts.here(m.player.getId()); return q != null && q[0] == com.monolith.f35b.act.Acts.of("smirno").n(); }), "and this side has been told, so that it can draw him so");
+            view(CameraType.THIRD_PERSON_FRONT);
+            for (String id : new String[]{"smirno", "volno", "ravnyais", "chest", "reload", "ready", "grenade", "cover", "wounded", "death", "inspect", "camo", "order", "halt", "forward", "silence", "ok", "handshake", "surrender", "sit", "lie", "kneel", "pushup", "squat", "wave", "clap"}) { anim(id); waitTicks(id.equals("grenade") ? 9 : 16); check(doing().equals(id), "/anim " + id + " is taken"); shot("act_" + id); }
+            anim("chest"); waitTicks(10); boolean on = doing().equals("chest"); waitTicks(64); check(on && doing().isEmpty(), "a salute ends by itself");
+            anim("volno"); waitTicks(20); on = doing().equals("volno"); hold(o -> o.keyUp); waitTicks(16); release(o -> o.keyUp); waitTicks(8); check(on && doing().isEmpty(), "a pose that is held ends with the first step");
+            float y0 = get(m -> m.player.getYRot()); anim("napravo"); waitTicks(32); float y1 = get(m -> m.player.getYRot());
+            check(Math.abs(net.minecraft.util.Mth.wrapDegrees(y1 - y0 - 90)) < 3, "right face turns him ninety degrees to the right: " + net.minecraft.util.Mth.wrapDegrees(y1 - y0));
+            anim("krugom"); waitTicks(40); float y2 = get(m -> m.player.getYRot()); check(Math.abs(net.minecraft.util.Mth.wrapDegrees(y2 - y1 + 180)) < 3, "about face turns him round: " + net.minecraft.util.Mth.wrapDegrees(y2 - y1));
+            anim("nalevo"); waitTicks(32); float y3 = get(m -> m.player.getYRot()); check(Math.abs(net.minecraft.util.Mth.wrapDegrees(y3 - y2 + 90)) < 3, "left face turns him ninety degrees to the left: " + net.minecraft.util.Mth.wrapDegrees(y3 - y2));
+            anim("marsh"); waitTicks(6); hold(o -> o.keyUp); waitTicks(13); shot("act_marsh_a"); waitTicks(5); shot("act_marsh_b"); on = doing().equals("marsh"); waitTicks(12); release(o -> o.keyUp); check(on, "the march goes on while he walks");
+            anim("begom"); waitTicks(4); hold(o -> o.keyUp); waitTicks(12); shot("act_begom"); release(o -> o.keyUp);
+            anim("stoy"); waitTicks(40); check(doing().isEmpty(), "halt ends the march, and itself");
+            anim("nonsense"); waitTicks(6); check(doing().isEmpty(), "a name that is none starts nothing");
+            run(m -> m.setScreen(new com.monolith.f35b.client.act.ActScreen(null))); waitTicks(10); shot("act_menu"); int n = get(m -> m.screen == null ? 0 : m.screen.children().size());
+            check(n >= com.monolith.f35b.act.Acts.ALL.size(), "the screen has a button for every one of them: " + n + " for " + com.monolith.f35b.act.Acts.ALL.size()); run(m -> m.setScreen(null)); waitTicks(4);
+            view(CameraType.FIRST_PERSON);
+        });
+        each("a man taken alive: cuffs, a hand on his shoulder, a sack, the key, a tie, a taser", () -> {
+            cmd("gamemode survival @a"); cmd("clear @a"); at(X + 0.5, -60, 26.5, X + 0.5, -58.9, 24.3); run(m -> m.player.getAbilities().flying = false); waitTicks(10);
+            var john = srv(l -> { var q = Mate.join(l, "John", X + 0.5, -60, 24.3, 0); q.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); return q; }); waitTicks(20); int jid = srv(l -> john.getId());
+            java.util.function.Consumer<net.minecraft.world.item.Item> hand = i -> srv(l -> { first(l).setItemInHand(InteractionHand.MAIN_HAND, i == null ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(i)); return 0; });
+            java.util.function.IntConsumer use = k -> { for (int i = 0; i < k; i++) { srv(l -> net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(first(l), l, InteractionHand.MAIN_HAND, john, null)); waitTicks(4); } };
+            java.util.function.Supplier<Integer> kind = () -> srv(l -> com.monolith.f35b.act.Captive.kind(john));
+            java.util.function.Predicate<net.minecraft.world.item.Item> have = i -> srv(l -> first(l).getInventory().countItem(i) > 0);
+            // a man on his feet: four seconds with the hand on him
+            hand.accept(com.monolith.f35b.act.Captive.CUFFS); use.accept(7); check(kind.get() == 0, "a man on his feet is not cuffed at once"); use.accept(16);
+            check(kind.get() == 1, "after four seconds he is"); check(srv(l -> first(l).getMainHandItem().isEmpty()), "the cuffs are on his wrists, not in the hand any more"); waitTicks(6);
+            check(get(m -> m.level.getEntity(jid) instanceof net.minecraft.world.entity.player.Player q && com.monolith.f35b.act.Captive.bound(q)), "this side knows it, to draw his hands behind his back");
+            cmd("tp " + me + " " + (X + 2.6) + " -60 22.6"); waitTicks(3); look(X + 0.5, -58.9, 24.3); waitTicks(4); shot("cap_1_cuffed");
+            cmd("tp " + me + " " + (X + 0.5) + " -60 26.5"); waitTicks(3); look(X + 0.5, -58.9, 24.3); waitTicks(4);
+            // led by the shoulder
+            hand.accept(null); use.accept(1); waitTicks(4);
+            check(srv(l -> john.getVehicle() instanceof com.monolith.f35b.life.DragEntity d && d.escorting()), "an empty hand takes him by the shoulder");
+            double z0 = srv(l -> john.getZ()); look(X + 0.5, -58.4, 0); hold(o -> o.keyUp); waitTicks(40); view(CameraType.THIRD_PERSON_BACK); waitTicks(3); shot("cap_2_led"); view(CameraType.FIRST_PERSON); waitTicks(17); release(o -> o.keyUp); waitTicks(10);
+            double[] w = srv(l -> new double[]{john.getZ(), first(l).getZ(), john.getX() - first(l).getX()});
+            say(String.format(Locale.ROOT, "led: he went %.1f blocks with me, and walks %.1f in front, %.1f to the side", z0 - w[0], w[1] - w[0], w[2])); check(z0 - w[0] > 4 && w[1] - w[0] > 0.5 && w[1] - w[0] < 1.6 && Math.abs(w[2]) < 0.6, "he goes where he is led, a step in front");
+            // into a vehicle, on a place that is no driver's
+            int car = put("tigr", X + 3.5, -59.2, srv(l -> first(l).getZ()) - 1, NORTH, V3.ZERO); waitTicks(30);
+            srv(l -> net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(first(l), l, InteractionHand.MAIN_HAND, l.getEntity(car), null)); waitTicks(10);
+            int seat = srv(l -> l.getEntity(car) instanceof com.monolith.f35b.entity.Seats.Host h ? h.seats().of(john) : -9);
+            check(srv(l -> john.getVehicle() == l.getEntity(car)) && seat >= 1, "with him in hand, the use key on a car puts him inside, not at the wheel: seat " + seat); check(srv(l -> first(l).getVehicle() == null), "and the captor stays outside");
+            srv(l -> { john.stopRiding(); Mate.move(john, X + 0.5, -60, 24.3, 0); return 0; }); cmd("kill @e[type=!player]"); cmd("tp " + me + " " + (X + 0.5) + " -60 26.5"); waitTicks(6); look(X + 0.5, -58.4, 24.3); waitTicks(4);
+            // a sack over his head, and his pockets
+            hand.accept(com.monolith.f35b.act.Captive.HOOD_ITEM); use.accept(1); waitTicks(6); check(srv(l -> com.monolith.f35b.act.Captive.hooded(john)), "the sack goes over his head"); shot("cap_3_sack");
+            hand.accept(null); srv(l -> { first(l).setShiftKeyDown(true); var r = net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(first(l), l, InteractionHand.MAIN_HAND, john, null); first(l).setShiftKeyDown(false); return r; }); waitTicks(12);
+            check(get(m -> m.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> && m.player.containerMenu.slots.size() == 81), "sneaking, the empty hand opens his pockets"); shot("cap_4_search");
+            run(m -> m.gameMode.handleInventoryMouseClick(m.player.containerMenu.containerId, 39, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, m.player)); waitTicks(8);
+            check(srv(l -> !com.monolith.f35b.act.Captive.hooded(john)) && have.test(com.monolith.f35b.act.Captive.HOOD_ITEM), "the sack is taken off him out of the place of his head"); run(m -> m.player.closeContainer()); waitTicks(6); cmd("clear " + me);
+            // the key
+            hand.accept(com.monolith.f35b.act.Captive.KEY); use.accept(10); check(kind.get() == 0 && have.test(com.monolith.f35b.act.Captive.CUFFS), "the key opens them and the cuffs come back"); cmd("clear " + me);
+            // a tie: on in four seconds, torn by himself in thirty
+            hand.accept(com.monolith.f35b.act.Captive.TIE_ITEM); use.accept(23); check(kind.get() == 2, "a tie holds him as cuffs do"); hand.accept(com.monolith.f35b.act.Captive.KEY); use.accept(10); check(kind.get() == 2, "and no key opens a tie");
+            srv(l -> { john.setShiftKeyDown(true); return 0; }); waitTicks(300); boolean half = kind.get() == 2; waitTicks(320); check(half && kind.get() == 0, "crouched on the spot he tears it himself: still tied after fifteen seconds, free after thirty-one"); srv(l -> { john.setShiftKeyDown(false); return 0; });
+            // shears in a friend's hand
+            hand.accept(com.monolith.f35b.act.Captive.TIE_ITEM); use.accept(23); hand.accept(net.minecraft.world.item.Items.SHEARS); use.accept(8); check(kind.get() == 0, "shears cut a tie"); cmd("clear " + me);
+            // the taser
+            hand.accept(com.monolith.f35b.act.Captive.TASER); waitTicks(4); look(X + 0.5, -58.8, 24.3); waitTicks(4); press(o -> o.keyUse); waitTicks(6);
+            check(srv(l -> com.monolith.f35b.act.Captive.stunned(john)), "the taser reaches him and he stands stiff"); shot("cap_5_stunned");
+            hand.accept(com.monolith.f35b.act.Captive.CUFFS); use.accept(9); check(kind.get() == 1, "a stunned man is cuffed in a second and a half"); waitTicks(110); check(srv(l -> !com.monolith.f35b.act.Captive.stunned(john)), "the shock wears off after five seconds");
+            srv(l -> { com.monolith.f35b.act.Captive.testFree(john); return 0; }); waitTicks(4);
+            // hands up: as quick as stunned. He is not this side's to command, so the server is told for him
+            srv(l -> com.monolith.f35b.act.Acts.start(john, com.monolith.f35b.act.Acts.of("surrender"))); waitTicks(10); shot("cap_6_hands_up"); hand.accept(com.monolith.f35b.act.Captive.TIE_ITEM); use.accept(9); check(kind.get() == 2, "a man with his hands up is tied in a second and a half");
+            srv(l -> { com.monolith.f35b.act.Captive.testFree(john); return 0; }); cmd("clear " + me); waitTicks(4);
+            // the other way round: my hands
+            cmd(String.format("setblock %d -60 25 minecraft:dirt", X)); srv(l -> { com.monolith.f35b.act.Captive.testBind(first(l), john, 1); return 0; }); waitTicks(10);
+            check(get(m -> com.monolith.f35b.act.Captive.bound(m.player)), "cuffed myself, my side knows it");
+            anim("smirno"); waitTicks(6); check(doing().isEmpty(), "no drill with tied hands");
+            look(X + 0.5, -59.5, 25.5); waitTicks(3); hold(o -> o.keyAttack); waitTicks(60); release(o -> o.keyAttack);
+            check(srv(l -> l.getBlockState(new net.minecraft.core.BlockPos(X, -60, 25)).is(net.minecraft.world.level.block.Blocks.DIRT)), "and my hands break nothing");
+            double sp = get(m -> m.player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)); view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("cap_7_me_cuffed"); view(CameraType.FIRST_PERSON);
+            srv(l -> { com.monolith.f35b.act.Captive.testFree(first(l)); return 0; }); waitTicks(10); double sp2 = get(m -> m.player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED));
+            check(sp < sp2 * 0.75 && !get(m -> com.monolith.f35b.act.Captive.bound(m.player)), String.format(Locale.ROOT, "bound I walk slower (%.3f against %.3f), and freed I am as I was", sp, sp2));
+            // death ends it and leaves the cuffs lying
+            srv(l -> { com.monolith.f35b.act.Captive.testBind(john, first(l), 1); return 0; }); waitTicks(4); srv(l -> { john.hurtServer(l, l.damageSources().genericKill(), 1000); return 0; }); waitTicks(20);
+            check(kind.get() == 0 && srv(l -> !l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(X - 6, -64, 18, X + 6, -50, 30), e -> e.getItem().is(com.monolith.f35b.act.Captive.CUFFS)).isEmpty()), "death ends it, and the cuffs lie where he fell");
+            srv(l -> { Mate.leave(john); return 0; }); cmd("clear " + me); cmd(String.format("setblock %d -60 25 minecraft:air", X)); cmd("kill @e[type=item]");
         });
     }
 

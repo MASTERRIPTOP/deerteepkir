@@ -32,11 +32,16 @@ public class DragEntity extends Entity {
     static void init() { }
 
     private ServerPlayer puller;
+    /** Not a wounded man dragged behind, but a bound one walked in front: on his feet, an arm's length ahead of the hand on his shoulder. */
+    private boolean escort;
     public DragEntity(EntityType<? extends DragEntity> t, Level l) { super(t, l); noPhysics = true; setNoGravity(true); }
-    void puller(ServerPlayer p) { puller = p; }
+    public void puller(ServerPlayer p) { puller = p; }
+    public ServerPlayer puller() { return puller; }
+    public void escort() { escort = true; }
+    public boolean escorting() { return escort; }
     public ServerPlayer casualty() { return getFirstPassenger() instanceof ServerPlayer p ? p : null; }
-    /** Whoever drags this man lets go of him. */
-    static void free(ServerPlayer casualty) { if (casualty.getVehicle() instanceof DragEntity d) { casualty.stopRiding(); d.discard(); } }
+    /** Whoever drags or leads this man lets go of him. */
+    public static void free(ServerPlayer casualty) { if (casualty.getVehicle() instanceof DragEntity d) { casualty.stopRiding(); d.discard(); } }
 
     @Override protected void defineSynchedData(SynchedEntityData.Builder b) { }
     @Override protected void readAdditionalSaveData(ValueInput in) { }
@@ -52,9 +57,11 @@ public class DragEntity extends Entity {
         super.tick();
         if (level().isClientSide()) return;
         ServerPlayer c = casualty();
-        if (puller == null || puller.isRemoved() || !puller.isAlive() || puller.level() != level() || c == null || !Life.down(c) || Life.down(puller) || puller.isPassenger() || puller.distanceToSqr(this) > 64) { discard(); return; }
-        // a step behind the back of the one who pulls; down a slope it follows the ground, across a gap it stays level with him
-        double yaw = Math.toRadians(puller.yBodyRot), x = puller.getX() + Math.sin(yaw) * 1.15, z = puller.getZ() - Math.cos(yaw) * 1.15, y = puller.getY();
+        boolean his = c != null && (escort ? com.monolith.f35b.act.Captive.bound(c) && !Life.down(c) : Life.down(c));
+        if (puller == null || puller.isRemoved() || !puller.isAlive() || puller.level() != level() || !his || Life.down(puller) || com.monolith.f35b.act.Captive.held(puller) || puller.isPassenger() || puller.distanceToSqr(this) > 64) { discard(); return; }
+        // a step behind the back of the one who pulls, or a step before the one who leads; down a slope it follows the ground, across a gap it stays level with him
+        double yaw = Math.toRadians(puller.yBodyRot), far = escort ? -1.0 : 1.15, x = puller.getX() + Math.sin(yaw) * far, z = puller.getZ() - Math.cos(yaw) * far, y = puller.getY();
+        if (escort) { setYRot(puller.yBodyRot); c.setYBodyRot(puller.yBodyRot); }
         var at = net.minecraft.core.BlockPos.containing(x, y + .5, z);
         for (int i = 0; i < 3 && level().getBlockState(at).getCollisionShape(level(), at).isEmpty() && level().getBlockState(at.below()).getCollisionShape(level(), at.below()).isEmpty(); i++) at = at.below();
         var floor = level().getBlockState(at.below()).getCollisionShape(level(), at.below()); double ground = floor.isEmpty() ? y : at.getY() - 1 + floor.max(net.minecraft.core.Direction.Axis.Y);

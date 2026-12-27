@@ -21,5 +21,6 @@ public abstract class SuitBodyMixin extends HumanoidModel<AvatarRenderState> {
         if (Gear.of(s.headEquipment) != null) hat.visible = false;
         Gear a = Gear.of(s.chestEquipment);
         if (a != null && !a.vest() || Gear.of(s.legsEquipment) != null) body.visible = leftArm.visible = rightArm.visible = leftLeg.visible = rightLeg.visible = false;
+        com.monolith.f35b.client.act.Poses.apply(this, s);                                        // drill, gestures and tied hands have the last word on how he stands
     }
 }

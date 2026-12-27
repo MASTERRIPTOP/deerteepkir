@@ -46,6 +46,7 @@ public class F35BClient implements ClientModInitializer {
         JetArmsClient.init();
         JetHud.register();
         CrewClient.init();
+        com.monolith.f35b.client.act.ActClient.init();
         TankClient.init();
         HeliClient.init();
         LunClient.init();

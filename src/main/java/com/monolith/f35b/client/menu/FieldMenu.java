@@ -33,6 +33,7 @@ public final class FieldMenu extends PauseScreen {
         line(Menu.t("back_to_war"), () -> { mc.setScreen(null); mc.mouseHandler.grabMouse(); });
         line(Menu.t("arsenal"), () -> mc.setScreen(new ArsenalScreen(this)));
         line(Menu.t("guide"), () -> mc.setScreen(new GuideScreen(this)));
+        line(Menu.t("acts"), () -> mc.setScreen(new com.monolith.f35b.client.act.ActScreen(this)));
         line(Component.translatable("gui.advancements"), () -> mc.setScreen(new AdvancementsScreen(mc.player.connection.getAdvancements(), this)));
         line(Component.translatable("gui.stats"), () -> mc.setScreen(new StatsScreen(this, mc.player.getStats())));
         if (mc.hasSingleplayerServer() && !mc.getSingleplayerServer().isPublished()) line(Menu.t("lan"), () -> mc.setScreen(new ShareToLanScreen(this)));
