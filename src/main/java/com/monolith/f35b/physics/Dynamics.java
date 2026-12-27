@@ -192,13 +192,15 @@ public final class Dynamics {
 
     // ================================================================== rope
     /** Tension of a rope between a hook on b (body axes) and a point that moves by itself. @return newtons */
-    public static double rope(Body b, V3 hook, V3 other, V3 otherSpeed, double length, double lighter, double dt) {
+    public static double rope(Body b, V3 hook, V3 other, V3 otherSpeed, double length, double lighter, double dt) { return rope(b, hook, other, otherSpeed, length, lighter * 24, lighter * 7, lighter * G * 4.5, dt); }
+    /** @param k newtons per metre of stretch  @param c newtons per metre a second the ends draw apart  @param most the most it pulls, newtons */
+    public static double rope(Body b, V3 hook, V3 other, V3 otherSpeed, double length, double k, double c, double most, double dt) {
         V3 r = b.pose3().rot(hook), d = other.sub(b.cog().add(r));
         double far = d.len(), over = far - length;
         if (over <= 0) return 0;
         V3 n = d.mul(1 / far);
-        double k = lighter * 24, c = lighter * 7, apart = otherSpeed.sub(speedAt(b, r)).dot(n);
-        double f = clamp(k * over + c * apart, 0, lighter * G * 4.5);
+        double apart = otherSpeed.sub(speedAt(b, r)).dot(n);
+        double f = clamp(k * over + c * apart, 0, most);
         impulse(b, n.mul(f * dt), r);
         return f;
     }

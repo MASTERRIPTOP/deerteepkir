@@ -97,6 +97,7 @@ public class RopeEntity extends Entity {
     private static V3 hook(Heavy h, int k) {
         double[] x = h.hullShape().boxes()[0]; double top = x[4];
         for (double[] b : h.hullShape().boxes()) top = Math.max(top, b[4]);
+        if (h.flies() && !(h instanceof HeliEntity)) top = x[4];                                 // an aeroplane is slung by its back, not by the tip of its fin: pulled there it goes over
         return switch (k) { case FRONT -> new V3(0, x[1] * 0.5, x[2]); case REAR -> new V3(0, x[1] * 0.5, x[5]); case BELLY -> new V3(0, x[1], 0); default -> new V3(0, top, 0); };
     }
     static V3 world(Heavy h, int k) { Entity e = h.self(); return new V3(e.getX(), e.getY(), e.getZ()).add(h.rigid().q.rot(hook(h, k))); }
@@ -113,8 +114,26 @@ public class RopeEntity extends Entity {
         if (o == null) return;
         Rigid r = o.rigid();
         Body.Shape a = me.hullShape(), b = o.hullShape();
+        if (level().isClientSide() && !o.here()) {
+            // The other end is worked out by the server and seen here a moment late. Held to that with a stiff cable, a helicopter with fifteen tons under it
+            // is jerked about by every tick of delay: the pull is soft instead, no more than the load weighs and half as much again, and where the load
+            // is going is taken from where it has been seen, not from what it was last said to do.
+            V3 at = world(o, code(1 - i)), go = seen(1 - i, at);
+            double w = Math.min(b.mass() * 1.6, Math.min(a.mass(), b.mass()) * 4.5) * 9.81;
+            tension = Dynamics.rope(me.rigid(), hook(me, code(i)), at.add(go.mul(ahead + 0.15)), go, length(), a.mass() * 3.0, a.mass() * 2.6, w, dt);
+            return;
+        }
         V3 v = o.here() || !level().isClientSide() ? r.speed3() : r.vel, p = world(o, code(1 - i)).add(v.mul(ahead + (o.here() ? 0 : level().isClientSide() ? 0.15 : 0.05)));          // what comes over the network is already old
-        Dynamics.rope(me.rigid(), hook(me, code(i)), p, v, length(), Math.min(a.mass(), b.mass()), dt);
+        tension = Dynamics.rope(me.rigid(), hook(me, code(i)), p, v, length(), Math.min(a.mass(), b.mass()), dt);
+    }
+    /** Newtons, as the end that is worked out here last felt them. */
+    public double tension;
+    private final V3[] wasAt = new V3[2], goes = {V3.ZERO, V3.ZERO}; private final int[] wasTick = new int[2];
+    /** How fast an end moves, from where it was seen a tick ago. */
+    private V3 seen(int i, V3 at) {
+        if (wasAt[i] == null || tickCount - wasTick[i] > 10) { wasAt[i] = at; wasTick[i] = tickCount; goes[i] = V3.ZERO; }
+        else if (tickCount != wasTick[i]) { V3 d = at.sub(wasAt[i]).mul(20.0 / (tickCount - wasTick[i])); goes[i] = d.len() > 80 ? V3.ZERO : goes[i].mul(0.5).add(d.mul(0.5)); wasAt[i] = at; wasTick[i] = tickCount; }
+        return goes[i];
     }
 
     @Override

@@ -23,11 +23,31 @@ public final class AutoFlight {
     public double need, room;
     private int looked;                                                     // 0 not yet, 1 turning to the run it chose, 2 on it, 3 waiting for the server's word
 
+    /**
+     * The strip at the end of the way. A machine that is told to land comes down where the last point is, along the last leg: nobody has looked whether
+     * that is a field, a wood or the sea. It is far beyond what its side is shown, so the server is asked, as for the run before take-off:
+     * 0 nothing to ask, 1 to be asked, 2 asked, 3 there is a strip, 4 there is none on any course and it does not land.
+     */
+    public int strip;
+    /** What a landing takes, blocks, and what is asked: from where, which way. */
+    public double landNeed, askX, askZ, askDx, askDz;
+    private int stripTry; private double baseX, baseZ, stripWait;
+    private static final int[] OTHER = {40, -40, 80, -80, 120, -120, 160};
+    private void wantStrip() { double[] end = points.get(points.size() - 1); askDx = sideX; askDz = sideZ; askX = end[0] - sideX * 60; askZ = end[1] - sideZ * 60; strip = 1; }
+    /** What the server found along the course it was asked about. No: the next course round the point is asked, and the approach begins anew on that one. */
+    public void landAnswer(double clear) {
+        if (strip != 2 || mode != LAND || points.isEmpty()) return;
+        if (Math.abs(clear) >= landNeed * 0.85 + 50) { strip = 3; return; }
+        if (stripTry >= OTHER.length) { strip = 4; mode = ROUTE; stage = 0; flaring = false; return; }                 // it stays in the air, over the point
+        double t = Math.toRadians(OTHER[stripTry++]); sideX = baseX * Math.cos(t) - baseZ * Math.sin(t); sideZ = baseX * Math.sin(t) + baseZ * Math.cos(t);
+        if (stage < 4 || !flaring) { stage = 1; hand = 0; flaring = false; }
+        wantStrip();
+    }
     public boolean on() { return mode != OFF; }
     public void off() { mode = OFF; phase = IDLE; stage = 0; ground = Double.NaN; }
 
     public void start(int mode, FlightState s) {
-        this.mode = mode; leg = 0; stage = 0; phase = IDLE; ground = Double.NaN; climb = s.vel.y; run = 0; trim = 0; pushed = rolled = 0; hand = 0; flaring = false; path = Double.NaN; curl = 0; power = 0; looked = 0; need = room = 0; giveUp = false; ask = 0; no.clear(); waited = 0;
+        this.mode = mode; leg = 0; stage = 0; phase = IDLE; ground = Double.NaN; climb = s.vel.y; run = 0; trim = 0; pushed = rolled = 0; hand = 0; flaring = false; path = Double.NaN; curl = 0; power = 0; looked = 0; need = room = 0; giveUp = false; ask = 0; no.clear(); waited = 0; strip = 0; stripTry = 0;
         V3 f = s.q.forward(); double l = Math.hypot(f.x, f.z);
         cx = l < 1e-6 ? 0 : f.x / l; cz = l < 1e-6 ? -1 : f.z / l;
     }
@@ -106,6 +126,7 @@ public final class AutoFlight {
 
     public void step(Airframe a, FlightState s, Controls c, FlightModel.Ground g, double dt) {
         if (mode == OFF) return;
+        if (strip == 2) { stripWait += dt; if (stripWait > 45) { strip = 1; stripWait = 0; } } else stripWait = 0;         // an answer that never came is asked for again
         c.pitch = c.roll = c.yaw = c.climb = 0; c.stovlLever = 0; c.afterburner = false; c.brake = false; c.highAlpha = false; c.engineOn = true; c.gearUp = true;
         V3 f = s.q.forward(), v = s.vel;
         double fl = Math.max(1e-6, Math.hypot(f.x, f.z)), fx = f.x / fl, fz = f.z / fl, V = Math.max(1, v.len()), vs = stall(a, s.fuel), scale = FlightModel.worldScale(V);
@@ -175,6 +196,8 @@ public final class AutoFlight {
                     double ex = q == null ? dx : end[0] - q[0], ez = q == null ? dz : end[1] - q[1], l = Math.hypot(ex, ez);
                     if (l < 30) { ex = cx; ez = cz; l = 1; }
                     sideX = ex / l; sideZ = ez / l; stage = Math.max(1, Math.min(4, carried)); carried = 0; hand = 0;
+                    baseX = sideX; baseZ = sideZ; stripTry = 0; landNeed = clamp(runway(a, s.fuel) * 0.9, 200, 1300);
+                    if (stage == 4) strip = 3; else wantStrip();                               // one that is handed over on the glide has been looked at already
                 }
                 speed = Math.min(speed, vs * 1.8);
                 double wide = radius(vs * 1.85, slant * 0.8), length = height / SLOPE + 500;                 // far enough to settle on the line
@@ -195,7 +218,7 @@ public final class AutoFlight {
                     double zone = g.surfaceY(end[0], end[1]); if (zone < -1000) zone = here;
                     double line = zone + Math.max(0, -along - (big ? 240 : 120)) * SLOPE;
                     gearDown = -along < height / SLOPE + 300 && same > 0.7;
-                    if (stage == 3 && line < feet + 6 || stage == 4) { stage = 4; glide = true; phase = GLIDE; speed = vs * (big ? 1.28 : 1.44); gearDown = true; }
+                    if (stage == 3 && line < feet + 6 && strip == 3 || stage == 4) { stage = 4; glide = true; phase = GLIDE; speed = vs * (big ? 1.28 : 1.44); gearDown = true; }
                     if (stage >= 2 && stage < 4 && along > -length * 0.55) { stage = 1; hand = 0; }
                     if (glide) {
                         climb = clamp((line - feet) * 0.35, -4, 4) - SLOPE * V * scale;

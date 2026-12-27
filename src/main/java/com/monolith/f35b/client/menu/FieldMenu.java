@@ -18,13 +18,21 @@ public final class FieldMenu extends PauseScreen {
     private int row; private float left, shown;
     public FieldMenu() { super(true); }
 
-    private void line(Component c, Runnable go) { addRenderableWidget(new Menu.Line(row, left, 250 + row * 60, 460, 54, 38, c, null, go, height)); row++; }
+    private final java.util.List<Object[]> lines = new java.util.ArrayList<>();
+    private void line(Component c, Runnable go) { lines.add(new Object[]{c, go}); }
+    /** As many lines as there are fit between the title and the bottom: a dozen at sixty apart would run off a phone's screen. */
+    private void set() {
+        float pitch = Math.min(60, (Menu.H - 250 - 24) / (float) Math.max(1, lines.size()));
+        for (Object[] l : lines) { addRenderableWidget(new Menu.Line(row, left, 250 + row * pitch, 460, pitch - 6, Math.min(38, pitch * 0.64f), (Component) l[0], null, (Runnable) l[1], height)); row++; }
+        lines.clear();
+    }
 
     @Override
     protected void init() {
         var mc = minecraft; row = 0; left = Math.max(56, (width * (float) Menu.H / height) * 0.052f);
         line(Menu.t("back_to_war"), () -> { mc.setScreen(null); mc.mouseHandler.grabMouse(); });
         line(Menu.t("arsenal"), () -> mc.setScreen(new ArsenalScreen(this)));
+        line(Menu.t("guide"), () -> mc.setScreen(new GuideScreen(this)));
         line(Component.translatable("gui.advancements"), () -> mc.setScreen(new AdvancementsScreen(mc.player.connection.getAdvancements(), this)));
         line(Component.translatable("gui.stats"), () -> mc.setScreen(new StatsScreen(this, mc.player.getStats())));
         if (mc.hasSingleplayerServer() && !mc.getSingleplayerServer().isPublished()) line(Menu.t("lan"), () -> mc.setScreen(new ShareToLanScreen(this)));
@@ -36,6 +44,7 @@ public final class FieldMenu extends PauseScreen {
         line(Menu.t("side_" + com.monolith.f35b.client.Layout.side), () -> { Menu.nextSide(); mc.setScreen(new FieldMenu()); });
         line(Menu.t("options"), () -> mc.setScreen(new OptionsScreen(this, mc.options)));
         line(CommonComponents.disconnectButtonLabel(mc.isLocalServer()), () -> mc.getReportingContext().draftReportHandled(mc, this, () -> mc.disconnectFromWorld(ClientLevel.DEFAULT_QUIT_MESSAGE), true));
+        set();
     }
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float dt) { renderBlurredBackground(g); minecraft.gui.renderDeferredSubtitles(); }
 

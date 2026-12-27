@@ -20,7 +20,7 @@ public final class AutoClient {
     private static int leg, grip, height = 120, tell;
 
     public static void init() {
-        ClientPlayNetworking.registerGlobalReceiver(ModNetwork.RunSay.TYPE, (p, ctx) -> { var l = ctx.client().level; if (l != null && l.getEntity(p.id()) instanceof AircraftEntity jet) jet.auto.answer(p.clear()); });
+        ClientPlayNetworking.registerGlobalReceiver(ModNetwork.RunSay.TYPE, (p, ctx) -> { var l = ctx.client().level; if (l != null && l.getEntity(p.id()) instanceof AircraftEntity jet) { if (p.kind() == 1) jet.auto.landAnswer(p.clear()); else jet.auto.answer(p.clear()); } });
         ClientPlayNetworking.registerGlobalReceiver(ModNetwork.AutoPlan.TYPE, (p, ctx) -> {
             var l = ctx.client().level;
             if (l != null && l.getEntity(p.id()) instanceof AircraftEntity jet) {
@@ -67,7 +67,9 @@ public final class AutoClient {
     /** Before the aircraft moves. True while the autopilot has the stick. */
     static boolean tick(Minecraft mc, AircraftEntity jet, int seated) {
         if (!jet.auto.on()) { grip = 0; return false; }
-        if (jet.auto.ask == 1) { jet.auto.ask = 2; ClientPlayNetworking.send(new ModNetwork.RunAsk(jet.getId(), jet.getX(), jet.getZ(), (float) jet.auto.cx, (float) jet.auto.cz, (float) jet.auto.need, (float) (jet.airframe().span * 0.5 + 1.5))); }      // the far end of the run is the server's to see
+        if (jet.auto.ask == 1) { jet.auto.ask = 2; ClientPlayNetworking.send(new ModNetwork.RunAsk(jet.getId(), jet.getX(), jet.getZ(), (float) jet.auto.cx, (float) jet.auto.cz, (float) jet.auto.need, (float) (jet.airframe().span * 0.5 + 1.5), 0)); }      // the far end of the run is the server's to see
+        if (jet.auto.strip == 1) { jet.auto.strip = 2; ClientPlayNetworking.send(new ModNetwork.RunAsk(jet.getId(), jet.auto.askX, jet.auto.askZ, (float) jet.auto.askDx, (float) jet.auto.askDz, (float) jet.auto.landNeed, (float) (jet.airframe().span * 0.5 + 1.5), 1)); }      // and the strip it is to come down on
+        if (jet.auto.strip == 4 && !told4) { told4 = true; var p = mc.player; if (p != null) { p.displayClientMessage(Component.translatable("hud.monolith_f35b.auto_no_strip", (int) jet.auto.landNeed), true); p.displayClientMessage(Component.translatable("hud.monolith_f35b.auto_no_strip_long", (int) jet.auto.landNeed), false); } } else if (jet.auto.strip != 4) told4 = false;
         var o = mc.options;
         boolean hands = mc.screen == null && seated > 20 && (o.keyUp.isDown() || o.keyDown.isDown() || o.keyLeft.isDown() || o.keyRight.isDown());
         grip = hands ? grip + 1 : 0;
@@ -78,6 +80,7 @@ public final class AutoClient {
         return true;
     }
 
+    private static boolean told4;
     /** After it has moved. */
     static void after(AircraftEntity jet, boolean was) {
         if (was && !jet.auto.on()) { ClientPlayNetworking.send(jet.plan()); var p = Minecraft.getInstance().player; boolean none = jet.auto.phase == AutoFlight.NO_ROOM;
@@ -89,7 +92,7 @@ public final class AutoClient {
     static Component words(AircraftEntity jet) {
         AutoFlight a = jet.auto;
         if (!a.on()) return null;
-        String k = switch (a.phase) { case AutoFlight.LINING -> "line"; case AutoFlight.LOOKING -> "look"; case AutoFlight.ROLLING -> "roll"; case AutoFlight.CLIMBING -> "climb"; case AutoFlight.EN_ROUTE -> "leg"; case AutoFlight.CIRCLING -> "circle"; case AutoFlight.APPROACH -> "approach";
+        String k = switch (a.phase) { case AutoFlight.LINING -> "line"; case AutoFlight.LOOKING -> "look"; case AutoFlight.ROLLING -> "roll"; case AutoFlight.CLIMBING -> "climb"; case AutoFlight.EN_ROUTE -> "leg"; case AutoFlight.CIRCLING -> a.strip == 4 ? "no_strip_hud" : "circle"; case AutoFlight.APPROACH -> "approach";
             case AutoFlight.GLIDE -> "glide"; case AutoFlight.FLARE -> "flare"; case AutoFlight.BRAKING -> "brake"; default -> "hold"; };
         return Component.translatable("hud.monolith_f35b.auto_" + k, a.leg + 1, (int) a.left(new V3(jet.getX(), jet.getY(), jet.getZ())), (int) a.height);
     }

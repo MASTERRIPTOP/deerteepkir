@@ -278,15 +278,15 @@ public final class ModNetwork {
     /** The use key on a machine: which one, and where the player looks. */
     /** The plan of an autopilot, whichever way it is handed over. */
     /** An autopilot asks the server to look along the run it means to take, farther than its own side is shown. */
-    public record RunAsk(int id, double x, double z, float dx, float dz, float need, float half) implements CustomPacketPayload {
+    public record RunAsk(int id, double x, double z, float dx, float dz, float need, float half, int kind) implements CustomPacketPayload {
         public static final Type<RunAsk> TYPE = new Type<>(MonolithF35B.id("run_ask"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, RunAsk> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.id); b.writeDouble(p.x); b.writeDouble(p.z); b.writeFloat(p.dx); b.writeFloat(p.dz); b.writeFloat(p.need); b.writeFloat(p.half); }, b -> new RunAsk(b.readVarInt(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat()));
+        public static final StreamCodec<RegistryFriendlyByteBuf, RunAsk> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.id); b.writeDouble(p.x); b.writeDouble(p.z); b.writeFloat(p.dx); b.writeFloat(p.dz); b.writeFloat(p.need); b.writeFloat(p.half); b.writeByte(p.kind); }, b -> new RunAsk(b.readVarInt(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readByte()));
         @Override public Type<RunAsk> type() { return TYPE; }
     }
-    /** And is told how many blocks of it are clear; with a minus if the server could not see to the end either. */
-    public record RunSay(int id, float clear) implements CustomPacketPayload {
+    /** The server's word about a strip: blocks of clear run, and which question it answers. */
+    public record RunSay(int id, float clear, int kind) implements CustomPacketPayload {
         public static final Type<RunSay> TYPE = new Type<>(MonolithF35B.id("run_say"));
-        public static final StreamCodec<RegistryFriendlyByteBuf, RunSay> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.id); b.writeFloat(p.clear); }, b -> new RunSay(b.readVarInt(), b.readFloat()));
+        public static final StreamCodec<RegistryFriendlyByteBuf, RunSay> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.id); b.writeFloat(p.clear); b.writeByte(p.kind); }, b -> new RunSay(b.readVarInt(), b.readFloat(), b.readByte()));
         @Override public Type<RunSay> type() { return TYPE; }
     }
     public record AutoPlan(int id, int mode, int leg, int stage, int height, float cx, float cz, float vx, float vy, float vz, int[] points) implements CustomPacketPayload {
@@ -594,7 +594,7 @@ public final class ModNetwork {
         PayloadTypeRegistry.playS2C().register(FactoryPicture.TYPE, FactoryPicture.CODEC);
         PayloadTypeRegistry.playC2S().register(RunAsk.TYPE, RunAsk.CODEC);
         PayloadTypeRegistry.playS2C().register(RunSay.TYPE, RunSay.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(RunAsk.TYPE, (p, ctx) -> { if (ctx.player().level().getEntity(p.id()) instanceof AircraftEntity jet && jet.getControllingPassenger() == ctx.player() && jet.distanceToSqr(p.x(), jet.getY(), p.z()) < 60 * 60) com.monolith.f35b.entity.Runs.ask(ctx.player(), jet, p.x(), p.z(), p.dx(), p.dz(), p.need(), p.half()); });
+        ServerPlayNetworking.registerGlobalReceiver(RunAsk.TYPE, (p, ctx) -> { if (ctx.player().level().getEntity(p.id()) instanceof AircraftEntity jet && jet.getControllingPassenger() == ctx.player() && jet.distanceToSqr(p.x(), jet.getY(), p.z()) < (p.kind() == 1 ? 2.56e8 : 3600)) com.monolith.f35b.entity.Runs.ask(ctx.player(), jet, p.x(), p.z(), p.dx(), p.dz(), p.need(), p.half(), p.kind() == 1 ? 1 : 0); });      // the run it stands on, or a strip within sixteen kilometres that it is to land on
         PayloadTypeRegistry.playC2S().register(AutoPlan.TYPE, AutoPlan.CODEC);
         PayloadTypeRegistry.playS2C().register(AutoPlan.TYPE, AutoPlan.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(AutoPlan.TYPE, (p, ctx) -> { if (ctx.player().level().getEntity(p.id()) instanceof AircraftEntity jet && jet.getControllingPassenger() == ctx.player()) jet.plan(p); });

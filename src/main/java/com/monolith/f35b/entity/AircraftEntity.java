@@ -94,6 +94,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     public void autoStep() {
         st.pos = new V3(getX(), getY(), getZ()); auto.step(airframe(), st, ctl, chart, 0.05);
         if (auto.ask == 1 && !level().isClientSide()) { auto.ask = 2; Runs.ask(null, this, getX(), getZ(), auto.cx, auto.cz, auto.need, airframe().span * 0.5 + 1.5); }      // flying itself: it asks for itself
+        if (auto.strip == 1 && !level().isClientSide() && !(getControllingPassenger() instanceof net.minecraft.world.entity.player.Player)) { auto.strip = 2; Runs.ask(null, this, auto.askX, auto.askZ, auto.askDx, auto.askDz, auto.landNeed, airframe().span * 0.5 + 1.5, 1); }
     }
     public ModNetwork.AutoPlan plan() {
         int[] p = new int[auto.points.size() * 2];
