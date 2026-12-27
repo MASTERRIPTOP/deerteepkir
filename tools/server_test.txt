@@ -1,0 +1,5 @@
+forceload add 0 0 31 31
+#wait 8
+execute if block 3000 -50 -5000 minecraft:deepslate run say CHECK_DEEP
+execute positioned 700 100 -5050 if biome ~ ~ ~ #minecraft:is_overworld run say CHECK_BIOME
+#wait 2

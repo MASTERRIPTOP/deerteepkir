@@ -1,0 +1,129 @@
+package com.monolith.world;
+
+import com.mojang.serialization.MapCodec;
+import com.mojang.serialization.codecs.RecordCodecBuilder;
+import com.monolith.world.core.B;
+import com.monolith.world.core.Geo;
+import com.monolith.world.core.Planet;
+import net.minecraft.commands.arguments.blocks.BlockStateParser;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Holder;
+import net.minecraft.core.HolderLookup;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.level.WorldGenRegion;
+import net.minecraft.util.Util;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.LevelHeightAccessor;
+import net.minecraft.world.level.NaturalSpawner;
+import net.minecraft.world.level.NoiseColumn;
+import net.minecraft.world.level.StructureManager;
+import net.minecraft.world.level.WorldGenLevel;
+import net.minecraft.world.level.biome.Biome;
+import net.minecraft.world.level.biome.BiomeManager;
+import net.minecraft.world.level.biome.BiomeSource;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.CrossCollisionBlock;
+import net.minecraft.world.level.block.WallBlock;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.chunk.ChunkAccess;
+import net.minecraft.world.level.chunk.ChunkGenerator;
+import net.minecraft.world.level.chunk.ChunkGeneratorStructureState;
+import net.minecraft.world.level.chunk.LevelChunkSection;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.level.levelgen.LegacyRandomSource;
+import net.minecraft.world.level.levelgen.RandomState;
+import net.minecraft.world.level.levelgen.RandomSupport;
+import net.minecraft.world.level.levelgen.WorldgenRandom;
+import net.minecraft.world.level.levelgen.blending.Blender;
+import net.minecraft.world.level.levelgen.structure.StructureSet;
+
+import java.util.ArrayList;
+import java.util.EnumSet;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.stream.Stream;
+
+/** Hands the chunks made by the core over to the game. */
+public class LoopGenerator extends ChunkGenerator {
+    public static final MapCodec<LoopGenerator> CODEC = RecordCodecBuilder.mapCodec(i -> i.group(
+            BiomeSource.CODEC.fieldOf("biome_source").forGetter(g -> g.biomeSource)).apply(i, LoopGenerator::new));
+    public LoopGenerator(BiomeSource b) { super(b); }
+    @Override protected MapCodec<? extends ChunkGenerator> codec() { return CODEC; }
+
+    private static volatile BlockState[] states = new BlockState[0];
+    /** 1: joins its neighbours (fences, panes, walls); 2: keeps something inside (chests): the game is told of it later. */
+    private static volatile byte[] kinds = new byte[0];
+    /** Blocks of the MONOLITH mod that were asked for and are not there. */
+    public static final java.util.Set<String> MISSING = ConcurrentHashMap.newKeySet();
+
+    private static BlockState parse(String q) throws Exception { return BlockStateParser.parseForBlock(BuiltInRegistries.BLOCK, q.indexOf(':') >= 0 && q.indexOf(':') < (q.indexOf('[') < 0 ? q.length() : q.indexOf('[')) ? q : "minecraft:" + q, false).blockState(); }
+    /** The core may name new blocks while it works, so the table grows. */
+    private static synchronized void learn() {
+        List<String> n = B.names(); if (n.size() == states.length) return; BlockState[] s = new BlockState[n.size()]; byte[] k = new byte[s.length];
+        System.arraycopy(states, 0, s, 0, states.length); System.arraycopy(kinds, 0, k, 0, kinds.length);
+        for (int i = states.length; i < s.length; i++) {
+            String q = n.get(i); int bar = q.indexOf('|');
+            if (bar < 0) { try { s[i] = parse(q); } catch (Exception e) { throw new IllegalStateException("block " + q, e); } }
+            else { try { s[i] = parse(q.substring(0, bar)); } catch (Exception e) { MISSING.add(q.substring(0, bar)); try { s[i] = parse(q.substring(bar + 1)); } catch (Exception f) { throw new IllegalStateException("block " + q, f); } } }
+            k[i] = (byte) (s[i].hasBlockEntity() ? 2 : s[i].getBlock() instanceof CrossCollisionBlock || s[i].getBlock() instanceof WallBlock ? 1 : 0);
+        }
+        kinds = k; states = s;
+    }
+    public static BlockState state(short id) { if (id >= states.length) learn(); return states[id]; }
+
+    /** Chests and the like of a chunk that is made but not yet decorated: place and block, packed. */
+    private static final Map<Long, int[]> INSIDE = new ConcurrentHashMap<>();
+
+    @Override public CompletableFuture<ChunkAccess> fillFromNoise(Blender bl, RandomState r, StructureManager m, ChunkAccess c) { return CompletableFuture.supplyAsync(() -> { fill(c); return c; }, Util.backgroundExecutor()); }
+    private void fill(ChunkAccess c) {
+        short[] b = Planet.get().chunk(c.getPos().x, c.getPos().z); BlockState[] s = states; byte[] kd = kinds; BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(); List<Integer> inside = null;
+        for (int q = 0; q < Geo.HEIGHT >> 4; q++) {
+            int y0 = Geo.MIN_Y + (q << 4); if (y0 < c.getMinY() || y0 > c.getMaxY()) continue; int a = q << 12; boolean any = false; for (int k = 0; k < 4096 && !any; k++) any = b[a + k] != 0; if (!any) continue;
+            LevelChunkSection sec = c.getSection(c.getSectionIndex(y0)); sec.acquire();
+            try {
+                for (int k = 0; k < 4096; k++) {
+                    int v = b[a + k]; if (v == 0) continue; if (v >= s.length) { learn(); s = states; kd = kinds; } int x = k & 15, z = k >> 4 & 15, y = k >> 8;
+                    if (kd[v] == 2) { if (inside == null) inside = new ArrayList<>(); inside.add(a + k); inside.add(v); continue; }
+                    sec.setBlockState(x, y, z, s[v], false);
+                    if (kd[v] == 1) c.markPosForPostprocessing(p.set(c.getPos().getMinBlockX() + x, y0 + y, c.getPos().getMinBlockZ() + z).immutable());
+                }
+            } finally { sec.release(); }
+        }
+        if (inside != null) INSIDE.put(c.getPos().toLong(), inside.stream().mapToInt(Integer::intValue).toArray());
+        Heightmap.primeHeightmaps(c, EnumSet.of(Heightmap.Types.OCEAN_FLOOR_WG, Heightmap.Types.WORLD_SURFACE_WG));
+    }
+
+    @Override public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> l, RandomState r, long seed) { return ChunkGeneratorStructureState.createForFlat(r, seed, biomeSource, Stream.empty()); }
+    @Override public void applyBiomeDecoration(WorldGenLevel l, ChunkAccess c, StructureManager m) {
+        ChunkPos at = c.getPos(); Planet w = Planet.get();
+        if (w.layout.wild(at.x, at.z)) super.applyBiomeDecoration(l, c, m);
+        int[] in = INSIDE.remove(at.toLong());
+        if (in == null && w.layout.built(at.x, at.z)) {                     // made before a restart: look again
+            short[] b = w.chunk(at.x, at.z); List<Integer> f = new ArrayList<>(); byte[] kd = kinds;
+            for (int k = 0; k < b.length; k++) { int v = b[k]; if (v != 0) { if (v >= kd.length) { learn(); kd = kinds; } if (kd[v] == 2) { f.add(k); f.add(v); } } }
+            in = f.stream().mapToInt(Integer::intValue).toArray();
+        }
+        if (in != null) { BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(); for (int i = 0; i + 1 < in.length; i += 2) { int k = in[i]; l.setBlock(p.set(at.getMinBlockX() + (k & 15), Geo.MIN_Y + (k >> 8), at.getMinBlockZ() + (k >> 4 & 15)), state((short) in[i + 1]), 2); } }
+    }
+    @Override public void applyCarvers(WorldGenRegion l, long seed, RandomState r, BiomeManager b, StructureManager m, ChunkAccess c) { }
+    @Override public void buildSurface(WorldGenRegion l, StructureManager m, RandomState r, ChunkAccess c) { }
+    @Override public void spawnOriginalMobs(WorldGenRegion l) {
+        ChunkPos at = l.getCenter(); if (!Planet.get().layout.wild(at.x, at.z)) return;
+        Holder<Biome> b = l.getBiome(at.getWorldPosition().atY(l.getMaxY() - 1));
+        WorldgenRandom r = new WorldgenRandom(new LegacyRandomSource(RandomSupport.generateUniqueSeed())); r.setDecorationSeed(l.getSeed(), at.getMinBlockX(), at.getMinBlockZ());
+        NaturalSpawner.spawnMobsForChunkGeneration(l, b, at, r);
+    }
+    @Override public int getGenDepth() { return Geo.HEIGHT; }
+    @Override public int getMinY() { return Geo.MIN_Y; }
+    @Override public int getSeaLevel() { return Geo.SEA; }
+    @Override public int getBaseHeight(int x, int z, Heightmap.Types t, LevelHeightAccessor l, RandomState r) {
+        int g = Planet.get().ground(x, z) + 1; return t == Heightmap.Types.OCEAN_FLOOR_WG || t == Heightmap.Types.OCEAN_FLOOR ? g : Math.max(g, Geo.SEA);
+    }
+    @Override public NoiseColumn getBaseColumn(int x, int z, LevelHeightAccessor l, RandomState r) {
+        int g = Planet.get().ground(x, z), top = Math.max(g, Geo.SEA - 1); BlockState[] s = new BlockState[Math.max(1, top - l.getMinY() + 1)];
+        for (int i = 0; i < s.length; i++) s[i] = i + l.getMinY() <= g ? Blocks.STONE.defaultBlockState() : Blocks.WATER.defaultBlockState(); return new NoiseColumn(l.getMinY(), s);
+    }
+    @Override public void addDebugScreenInfo(List<String> l, RandomState r, BlockPos p) { l.add("MONOLITH: " + Planet.get().layout.where(p.getX(), p.getZ())); }
+}

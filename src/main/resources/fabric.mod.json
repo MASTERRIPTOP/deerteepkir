@@ -1,0 +1,13 @@
+{
+ "schemaVersion": 1,
+ "id": "monolith_world",
+ "version": "${version}",
+ "name": "MONOLITH: Мир",
+ "description": "Карта сервера MONOLITH: зацикленный мир 16384×16384 с материками восьми армий, мирными столицами, нефтью, базами и Цитаделью с водными воротами. Ставится на сервер; игрокам не нужен.",
+ "authors": ["MONOLITH"],
+ "contact": {"homepage": "https://monolith-arsenal.com"},
+ "license": "All rights reserved",
+ "environment": "*",
+ "entrypoints": {"main": ["com.monolith.world.WorldMod"]},
+ "depends": {"fabricloader": ">=0.19.0", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*"}
+}

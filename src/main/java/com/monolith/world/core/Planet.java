@@ -1,0 +1,38 @@
+package com.monolith.world.core;
+
+import static com.monolith.world.core.B.*;
+
+/**
+ * The whole world in blocks. Ask it for a chunk and it gives the ground with everything that stands on it; nothing is kept in files,
+ * the same place always comes out the same.
+ */
+public final class Planet {
+    private static volatile Planet one;
+    public static Planet get() { Planet p = one; if (p == null) synchronized (Planet.class) { p = one; if (p == null) one = p = new Planet(); } return p; }
+
+    public final Layout layout;
+    private Planet() { long t = System.nanoTime(); layout = new Layout(); System.out.println("[monolith_world] the world is laid out: " + layout.sites.size() + " places, " + layout.roads.count() + " roads, " + (System.nanoTime() - t) / 1000000 + " ms"); }
+
+    /** One column of land as it would be with the roads and the building plots levelled. */
+    public Layout.Col col(int x, int z) { return layout.col(x, z, new Layout.Col()); }
+    /** The highest solid block. */
+    public int ground(int x, int z) { return layout.col(x, z, new Layout.Col()).top; }
+    public int biome(int x, int z) { return layout.col(x, z, new Layout.Col()).biome; }
+
+    public static int index(int x, int y, int z) { return (y - Geo.MIN_Y) << 8 | (z & 15) << 4 | (x & 15); }
+
+    /** 16 x 384 x 16 blocks, index (y + 64) << 8 | z << 4 | x. */
+    public short[] chunk(int cx, int cz) {
+        short[] b = new short[Geo.HEIGHT << 8];
+        int x0 = cx << 4, z0 = cz << 4;
+        Layout.Col[] cols = new Layout.Col[18 * 18];
+        for (int j = -1; j <= 16; j++) for (int i = -1; i <= 16; i++) cols[(j + 1) * 18 + i + 1] = layout.col(x0 + i, z0 + j, new Layout.Col());
+        for (int j = 0; j < 16; j++) for (int i = 0; i < 16; i++) {
+            Layout.Col c = cols[(j + 1) * 18 + i + 1]; int x = x0 + i, z = z0 + j, h = c.top;
+            int slope = Math.max(Math.max(Math.abs(h - cols[(j + 1) * 18 + i].top), Math.abs(h - cols[(j + 1) * 18 + i + 2].top)), Math.max(Math.abs(h - cols[j * 18 + i + 1].top), Math.abs(h - cols[(j + 2) * 18 + i + 1].top)));
+            Ground.column(b, i, j, x, z, c, slope);
+        }
+        layout.build(b, cx, cz);
+        return b;
+    }
+}
