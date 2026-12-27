@@ -5,7 +5,20 @@ setup(8.8,2048)
 H=Hull("body",[(0,.06,1.86,.01,.10,1.25),(1.0,.78,1.84,.22,.55,1.25),(2.6,1.42,1.76,.80,.86,1.25),(5,1.86,1.62,1.42,.95,1.3),(8,2.0,1.48,1.72,.92,1.35),(12,2.02,1.36,1.80,.84,1.4),(17,1.98,1.28,1.78,.72,1.45)],step=.9,flare=1.35); D=H.deck
 for sg in (-1,1):                                             # rubber rail, spray rail
     grid("body",[[Pt(sg*(H.half(s)+q),D(s)+y,s) for q,y in ((-.02,-.02),(.11,-.05),(.13,-.16),(.09,-.26),(-.03,-.30))] for s in H.S],out=(sg,0,0),kind="rubber"); grid("body",[[H.pt(sg,s,t) if False else tuple(V3(H.pt(sg,s,.22))+V3((sg*q,-abs(q)*.5,0))) for q in (0,.10)] for s in H.S[2:]],out=(0,1,0),kind="side")
-house("body",1.42,2.55,(1.42,1.62,3.7,11.9),(1.22,1.50,5.1,11.7),skip="",kind="house"); house("body",2.55,3.42,(1.22,1.50,5.1,11.7),(1.02,1.26,6.35,11.3),win=(.12,.86,"fsb"),roof="deck"); house("body",3.40,3.62,(.95,1.15,6.9,11.0),(.85,1.05,7.1,10.8),roof="deck")
+house("body",1.42,2.55,(1.42,1.62,3.7,11.9),(1.22,1.50,5.1,11.7),skip="t",kind="house"); room("body",2.55,3.42,(1.22,1.50,5.1,11.7),(1.02,1.26,6.35,11.3),(.12,.86,"fsb"),roof="deck",fit="shell")
+# ---- inside: the wheel and two seats behind the glass, benches for the marines along both sides, the lining
+FY=1.52; quad("body",Pt(-1.36,FY,3.9),Pt(1.36,FY,3.9),Pt(1.56,FY,11.8),Pt(-1.56,FY,11.8),"floorb",(0,1,0))
+for sg in (-1,1): quad("body",Pt(sg*1.36,FY,3.9),Pt(sg*1.56,FY,11.8),Pt(sg*1.44,2.55,11.7),Pt(sg*1.17,2.55,5.2),"lining",(-sg,0,0))
+quad("body",Pt(-1.56,FY,11.82),Pt(1.56,FY,11.82),Pt(1.44,2.55,11.64),Pt(-1.44,2.55,11.64),"lining",(0,0,-1)); quad("body",Pt(-.36,FY+.03,11.78),Pt(.36,FY+.03,11.78),Pt(.36,FY+1.0,11.62),Pt(-.36,FY+1.0,11.62),"doork",(0,0,-1))
+box("body",Pt(0,2.02,5.62),(1.08,.48,.30),"console",bev=.03)
+for i in range(4): o=V3(Pt(-.78+.52*i,2.60,5.72)); Rm=rot((1,0,0),-30); box("body",tuple(o),(.21,.12,.02),"dark",Rm,.008); quad("body",*[tuple(o+Rm@V3((a_*.185,b_*.095,.022))) for a_,b_ in ((-1,1),(1,1),(1,-1),(-1,-1))],"screen" if i%2 else "chartk",(0,.5,1))
+w0=Pt(-.62,2.48,5.98); cyl("body",Pt(-.62,2.36,5.90),w0,.025,"dark",6); lathe("body",[(-.014,.130),(0,.152),(.014,.130),(0,.110),(-.014,.130)],"dark",14,"z",w0); [box("body",w0,(.011,.125,.009),"steel",rot((0,0,1),60*i)) for i in range(3)]
+box("body",Pt(.30,2.53,5.86),(.08,.03,.09),"dark",bev=.01); [cyl("body",Pt(.30+o_,2.54,5.86),Pt(.30+o_,2.72,5.82),.012,"steel",5) for o_ in (-.035,.035)]; [box("body",Pt(.30+o_,2.74,5.82),(.02,.022,.02),"red" if o_<0 else "green",bev=.006) for o_ in (-.035,.035)]
+for sg in (-1,1):
+    x=sg*.62; cyl("body",Pt(x,FY,6.95),Pt(x,2.10,6.95),.045,"steel",8); box("body",Pt(x,2.15,6.95),(.23,.05,.23),"seatb",bev=.03); box("body",Pt(x,2.52,7.20),(.23,.33,.05),"seatb",rot((1,0,0),-8),.03)
+    box("body",Pt(sg*1.16,1.86,9.6),(.20,.05,1.95),"seatb",bev=.03); box("body",Pt(sg*1.34,2.22,9.6),(.05,.30,1.95),"seatb",bev=.03); [cyl("body",Pt(sg*1.02,FY,7.9+1.15*i),Pt(sg*1.02,1.82,7.9+1.15*i),.025,"steel",6) for i in range(4)]
+[box("body",Pt(sg*.55,3.30,s_),(.16,.02,.08),"lampw",bev=.008) for sg in (-1,1) for s_ in (7.6,9.8)]
+ROOMS.append(dict(eye=Pt(-.62,3.0,6.95),mate=Pt(.62,3.0,6.95),floor=FY,front=5.1,back=11.7,half=1.2,top=3.34)); house("body",3.40,3.62,(.95,1.15,6.9,11.0),(.85,1.05,7.1,10.8),roof="deck")
 for sg in (-1,1): door("body",sg*1.50,1.5,9.4,sg,.40,.50); louvre("body",sg*1.60,2.05,11.2,.9,.6,sg); box("body",Pt(sg*1.16,3.55,8.8),(.05,.03,1.7),"rail"); cyl("body",Pt(sg*1.05,3.42,6.9),Pt(sg*1.05,3.62,6.9),.05,"dark",8); lathe("body",[(-.10,.10),(.08,.13),(.09,.002)],"white",12,"z",Pt(sg*1.05,3.70,6.8),(0,0,-1))
 # mast with its radar, whip aerials
 house("body",3.6,4.25,(.75,.75,9.6,10.6),(.45,.45,9.8,10.4)); part("radar",Pt(0,4.45,10.1),(0,1,0)); box("radar",Pt(0,4.52,10.1),(.75,.08,.07),"radar",bev=.02); cyl("body",Pt(0,4.2,10.1),Pt(0,4.45,10.1),.09,"steel",10); [cyl("body",Pt(sg*1.1,3.5,10.9),Pt(sg*1.18,6.6,11.7),.014,"dark",6) for sg in (-1,1)]; lathe("body",[(4.25,.20),(4.45,.18),(4.55,.02)],"white",14,"y",Pt(.55,0,10.55))

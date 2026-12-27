@@ -6,7 +6,8 @@ from shiplib import *
 import shiplib as SL
 Sh={}
 _house=SL.house
-def house(p,y0,y1,bot,top,kind="house",roof=None,win=None,skip=""):
+def house(p,y0,y1,bot,top,kind="house",roof=None,win=None,skip="",fit="bridge"):
+    if win and "f" in win[2] and (win[1]-win[0])*(y1-y0)>.55 and y1-y0>1.7 and not skip: return SL.room(p,y0,y1,bot,top,win,kind,roof,fit)
     a,b,c,d=bot; e,f,g,h=top; B=[Pt(-a,y0,c),Pt(a,y0,c),Pt(b,y0,d),Pt(-b,y0,d)]; T=[Pt(-e,y1,g),Pt(e,y1,g),Pt(f,y1,h),Pt(-f,y1,h)]; bent=abs((a-b)-(e-f))>.03 or abs((a-b)-(e-f)*(d-c)/max(.1,h-g))>.03
     _house(p,y0,y1,bot,top,kind,roof,win,skip+("lr" if bent else ""))
     if not bent: return
@@ -68,6 +69,35 @@ def admiral():
     for sg in (-1,1): props([(sg*5.2,"l" if sg<0 else "r")],-4.6,157.5,2.1,5); cyl("body",Pt(sg*5.2,-4.0,146),Pt(sg*5.2,-4.6,157.3),.28,"steel",10); rudder("rudder_"+("l" if sg<0 else "r"),sg*5.2,-6.4,-2.4,160.5,3.6)
     for sg in (-1,1): box("body",Pt(sg*(H.pt(1,9,.55)[0]+.05),7.2,9),(.10,1.1,.7),"dark",bev=.04)
     flagstaff("body",159,CVY,h=5)
+    # ---- what a working deck carries: nets and lamps round its edge, tractors, the crash cart, the lens that shows the glide path, the officer's platform, aerials
+    for e,sg in ((L,-1),(R,1)):
+        for s in np.arange(5,158,4.0): box("body",Pt(e(s)+sg*.62,Y(s)-.42,s),(.66,.025,1.85),"netk",rot((0,0,1),sg*14))
+        for s in np.arange(4,158,5.0): box("body",Pt(e(s)-sg*.30,Y(s)+.03,s),(.08,.035,.08),"lampw" if int(s)%2 else "green",bev=.015)
+        for s,o in ((3,1.),(12,1.),(150,1.),(157,1.)): cyl("body",Pt(e(s),Y(s)-.5,s),Pt(e(s)+sg*3.4*o,Y(s)+2.4,s),.035,"steel",5)
+    for s in np.arange(64,156,4.0): box("body",Pt(cx(s),CVY+.008,s),(.07,.008,.30),"lampw")                    # the line to land on
+    def tractor(x,s,turn=0.,kind="yellow"):
+        Rm=rot((0,1,0),turn); o=V3(Pt(x,CVY,s)); q=lambda a,b,c:tuple(o+Rm@V3((a,b,c)))
+        box("body",q(0,.52,0),(.72,.24,1.30),kind,Rm,.06); box("body",q(0,.92,.45),(.50,.20,.45),"dark",Rm,.05); box("body",q(0,.80,-.95),(.45,.05,.22),"dark",Rm,.02); cyl("body",q(0,.40,1.30),q(0,.40,1.75),.035,"steel",5)
+        for a in (-.72,.72):
+            for c in (-.80,.80): cyl("body",q(a-.10*np.sign(a),.26,c),q(a+.10*np.sign(a),.26,c),.26,"rubber",10)
+    tractor(9.5,71.5,.3); tractor(-10.3,30,2.9); tractor(11.6,127,1.2); tractor(15.6,57,1.57,"red"); tractor(-11.6,44,.1,"white")           # all of them off the catapults and off the landing strip
+    box("body",Pt(L(104)-.9,CVY-.30,104),(1.0,.05,1.6),"deck",bev=.02); box("body",Pt(L(104)-1.2,CVY+.75,104),(.12,.80,.90),"dark",bev=.03)          # the lens: a wall of lamps the pilot flies by
+    [box("body",Pt(L(104)-1.06,CVY+.75,104+z),(.03,.06,.06),"green",bev=.01) for z in (-.75,-.55,-.35,.35,.55,.75)]; box("body",Pt(L(104)-1.06,CVY+.78,104),(.03,.10,.10),"orange",bev=.02); [box("body",Pt(L(104)-1.06,CVY+1.25,104+z),(.03,.05,.05),"red",bev=.01) for z in (-.2,.2)]
+    box("body",Pt(L(140)-1.1,CVY-.85,140),(1.15,.05,1.7),"deck",bev=.02); rail("body",[Pt(L(140)-2.2,CVY-.85,138.4),Pt(L(140)-2.2,CVY-.85,141.6)],1.0,1.6,.025); quad("body",Pt(L(140)-.5,CVY-.80,138.4),Pt(L(140)-2.1,CVY-.80,138.4),Pt(L(140)-2.1,CVY+.55,138.4),Pt(L(140)-.5,CVY+.55,138.4),"window",(0,0,-1))   # where the landing officer stands, behind his screen
+    # ---- the island: rails round every roof, ladders, lamps, pipes of the funnel, yards with their lines
+    for y,(x0,x1,s0,s1) in ((19.45,(11.55,17.05,73.6,104.0)),(22.65,(11.2,17.4,73.8,91.2)),(25.25,(12.1,16.5,75.6,87.8))):
+        rail("body",[Pt(x0,y,s0),Pt(x1,y,s0),Pt(x1,y,s1),Pt(x0,y,s1),Pt(x0,y,s0)],1.0,2.2,.022)
+    for i in range(14): box("body",Pt(11.36,CVY+.5+.42*i,93.2),(.03,.02,.22),"steel")
+    for sg in (-1,1): cyl("body",Pt(14.3+sg*2.4,25.9,77.0),Pt(14.3+sg*2.4,26.3,76.6),.22,"dark",10); quad("body",*[Pt(14.3+sg*2.4+a*.18,26.3+b*.18,76.58) for a,b in ((-1,1),(1,1),(1,-1),(-1,-1))],"lampw",(0,0,-1))
+    for x in (-.8,0,.8): cyl("body",Pt(14.3+x,26.5,99.2),Pt(14.3+x,27.6,99.6),.30,"dark",10)
+    for y,w in ((34.2,3.4),(36.2,2.4)): box("body",Pt(14.3,y,84.4),(w,.05,.05),"steel"); [cyl("body",Pt(14.3+q*w,y,84.4),Pt(14.3+q*w*.25,31.6,86.0),.012,"dark",4) for q in (-1,1)]
+    for sg,k_ in ((-1,"red"),(1,"green")): box("body",Pt(14.3+sg*3.05,22.2,80.0),(.10,.16,.24),k_,bev=.03)
+    # ---- the hull: anchors in their pockets, the doors of the hangar in the sides, the boat deck under the stern
+    for sg in (-1,1):
+        xa=H.pt(sg,9,.62)[0]; box("body",Pt(xa+sg*.10,7.9,9),(.16,.9,.75),"dark",bev=.06); box("body",Pt(xa+sg*.30,7.5,9),(.10,.75,.10),"steel",bev=.02); box("body",Pt(xa+sg*.30,6.9,9),(.10,.12,.60),"steel",bev=.03); cyl("body",Pt(xa+sg*.2,8.5,9),Pt(sg*6.0,12.3,7.5),.10,"steel",6)
+        for a_,b_ in ((48,68),(104,124)):
+            SSd=np.linspace(a_,b_,6); grid("body",[[tuple(V3(H.pt(sg,q,t))+V3((sg*.05,0,0))) for t in (.34,.50,.66)] for q in SSd],out=(sg,0,0),kind="doork"); [box("body",tuple(V3(H.pt(sg,q,.50))+V3((sg*.09,0,0))),(.05,1.05,.09),"dark") for q in SSd]
+    quad("body",Pt(-7.5,7.2,160.06),Pt(7.5,7.2,160.06),Pt(7.5,10.6,160.06),Pt(-7.5,10.6,160.06),"black",(0,0,1)); box("body",Pt(0,7.15,160.6),(7.6,.10,.7),"deck",bev=.03); rail("body",[Pt(-7.5,7.25,161.2),Pt(7.5,7.25,161.2)],1.0,2.4,.025)
     MK=J.Marks(); MK.add(J.text("МОНОЛИТ",(236,238,238)),"side",(24,8.6),12,parts=("body",),kinds=("side",)); MK.add(J.text("063",(236,238,238)),"side",(146,8.2),7,parts=("body",),kinds=("side",)); MK.add(J.monolith((214,40,44)),"side",(98.8,22.6),3.6,kinds=("fin",)); MK.add(J.text("063",(236,238,238)),"top",(0,17),7.5,kinds=("deck",),sides=(-1,1,0)); MK.add(J.monolith((214,40,44)),"top",(0,112),9,kinds=("deck",),sides=(-1,1,0),a=.75)
     def after(c,g,k,X,Y_,Z,ax,Ny,U,V,px):
         if k!="deck" or Y_.mean()<CVY-.4: return c
@@ -79,7 +109,7 @@ def admiral():
             m=(X>a)&(X<b)&(s>e)&(s<q); r=np.minimum(np.minimum(X-a,b-X),np.minimum(s-e,q-s)); c=f(m&(r<.32)&(((X+s)%1.2)<.6),y); c=f(m&(r<.32)&(((X+s)%1.2)>=.6),np.array((30,30,32.)))
         for x,z in ((-8.5,60),(-9.5,76)): r=np.hypot(X-x,s-z); c=f(np.abs(r-3.6)<.16,w); c=f((np.abs(X-x)<.9)&(np.abs(s-z)<1.4)&((np.abs(np.abs(X-x)-.75)<.16)|(np.abs(s-z)<.16)),w)
         return c
-    M.finish("admiral",paint((112,124,134),(120,42,36),(70,74,78),MK,lines=6,after=after,rust=.35,flat=dict(yellow=(222,180,40))),90)
+    M.finish("admiral",paint((112,124,134),(120,42,36),(70,74,78),MK,lines=6,after=after,rust=.35,flat=dict(yellow=(222,180,40),netk=(96,104,110))),90)
 # ================================================================= the frigate
 @ship("gorshkov","Фрегат «Адмирал Горшков»","Admiral Gorshkov, frigate",mid=54)
 def gorshkov():
@@ -145,7 +175,7 @@ def lazur():
         grid("body",[[Pt(sg*(H.half(s)-.02),D(s)+q*.75,s) for q in (0,1)] for s in np.linspace(.3,34,16)],out=(sg,0,0),kind="side"); grid("body",[[Pt(sg*(H.half(s)-.14),D(s)+q*.75,s) for q in (0,1)] for s in np.linspace(.5,34,16)],out=(-sg,0,0),kind="house"); windows("body",0,0,(),1,1,sg)
         for a,b in ((13.5,17.5),(18.5,23.5),(24.5,29.5)): grid("body",[[tuple(V3(H.pt(sg,s,t))+V3((sg*.02,0,0))) for t in (.44,.66)] for s in np.linspace(a,b,5)],out=(sg,0,0),kind="window")
     box("body",Pt(0,.62,41.8),(3.9,.12,1.6),"teak",bev=.04); [box("body",Pt(sg*3.0,1.0+.35*i,40.9-.35*i),(.75,.17,.25),"teak",bev=.02) for sg in (-1,1) for i in range(5)]
-    n=lambda *a,**k:house("body",*a,**k); n(D(12)-.2,6.3,(2.6,3.6,10.5,33),(2.0,3.4,13,32.6),win=(.36,.80,"fsb"),roof="deck"); n(6.25,6.45,(2.6,4.0,12.2,35.5),(2.5,3.95,12.4,35.4),roof="teak"); n(6.4,8.8,(1.9,2.9,14.5,28),(1.5,2.7,17,27.4),win=(.28,.80,"fsb"),roof="deck"); n(8.75,8.95,(1.9,3.1,16.2,30.5),(1.8,3.05,16.4,30.4),roof="teak"); n(8.9,10.0,(1.3,1.5,19,22.5),(1.0,1.2,20.2,22.3),win=(.25,.85,"f")); n(8.9,11.6,(.35,1.9,24,27.5),(.3,1.6,25.2,27.6)); n(11.5,11.75,(1.5,2.3,23.6,28.4),(1.4,2.2,23.8,28.3))
+    n=lambda *a,**k:house("body",*a,**k); n(D(12)-.2,6.3,(2.6,3.6,10.5,33),(2.0,3.4,13,32.6),win=(.36,.80,"fsb"),roof="deck",fit="saloon"); n(6.25,6.45,(2.6,4.0,12.2,35.5),(2.5,3.95,12.4,35.4),roof="teak"); n(6.4,8.8,(1.9,2.9,14.5,28),(1.5,2.7,17,27.4),win=(.28,.80,"fsb"),roof="deck"); n(8.75,8.95,(1.9,3.1,16.2,30.5),(1.8,3.05,16.4,30.4),roof="teak"); n(8.9,10.0,(1.3,1.5,19,22.5),(1.0,1.2,20.2,22.3),win=(.25,.85,"f")); n(8.9,11.6,(.35,1.9,24,27.5),(.3,1.6,25.2,27.6)); n(11.5,11.75,(1.5,2.3,23.6,28.4),(1.4,2.2,23.8,28.3))
     part("radar",Pt(0,12.4,25.6),(0,1,0)); box("radar",Pt(0,12.5,25.6),(.85,.07,.08),"radar",bev=.02); cyl("body",Pt(0,11.7,25.6),Pt(0,12.4,25.6),.10,"white",10); [sat("body",sg*1.3,12.5,27.0,.42) for sg in (-1,1)]; mastpole("body",0,11.7,14.6,26.6,.05)
     # helipad over the stern lounge, sunbeds, a pool with bubbles
     lathe("body",[(6.46,3.9),(6.62,3.9),(6.62,.002)],"pad",32,"y",Pt(0,0,34.2)) if False else None; box("body",Pt(0,6.55,33.2),(3.95,.10,4.2),"pad",bev=.04); [cyl("body",Pt(sg*3.6,D(37)+.0,36.8),Pt(sg*3.6,6.45,36.8),.09,"steel",10) for sg in (-1,1)]
