@@ -4717,7 +4717,9 @@ public class Autopilot implements ClientModInitializer {
             cmd("advancement grant " + me + " only monolith_f35b:medal/hero"); waitTicks(30);
             run(m -> { var adv = m.player.connection.getAdvancements(); m.setScreen(new net.minecraft.client.gui.screens.advancements.AdvancementsScreen(adv)); var root = adv.get(MonolithF35B.id("medal/root")); if (root != null) adv.setSelectedTab(root, true); }); waitTicks(30); shot("award_1_page");
             run(m -> m.setScreen(null)); cmd("advancement revoke " + me + " only monolith_f35b:medal/ace"); waitTicks(20); check(!awarded("medal/ace") && awarded("medal/hero"), "and it is taken back the same way");
-            cmd("advancement revoke " + me + " from monolith_f35b:medal/baptism"); waitTicks(20); check(!awarded("medal/hero") && awarded("medal/root"), "all of them at once too, the first one left");
+            cmd("advancement grant " + me + " only monolith_f35b:medal/tanker"); waitTicks(20); check(awarded("medal/tanker") && awarded("medal/hero"), "two are held, on two branches of the page");
+            cmd("advancement revoke " + me + " from monolith_f35b:medal/root"); waitTicks(40); check(!awarded("medal/hero") && !awarded("medal/tanker"), "all of them are taken at once");
+            check(awarded("medal/root"), "and the first one, which everybody has, is back by itself: the page stays");
         });
         each("every thing of the mod as the inventory shows it, with its name and its page", () -> {
             java.util.List<Object[]> tabs = get(m -> {

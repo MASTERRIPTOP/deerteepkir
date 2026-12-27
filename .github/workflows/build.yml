@@ -178,7 +178,7 @@ jobs:
         run: |
           mkdir -p ev; cp game.log ev/ || true; cp host.log ev/ 2>/dev/null || true; cp build/hosttest/logs/latest.log ev/host-latest.log 2>/dev/null || true; cp build/hosttest/real.txt ev/ 2>/dev/null || true
           if [ -f /tmp/voice/game.raw ]; then pkill parec || true; sox -t raw -r 24000 -c 2 -b 16 -e signed-integer /tmp/voice/game.raw ev/game.flac || true; sox -t raw -r 24000 -c 1 -b 16 -e signed-integer /tmp/voice/mouth.raw ev/mouth.flac || true; cp /tmp/voice/start.txt /tmp/voice/speech.raw ev/ || true; fi
-          find build/flighttest build/servertest \( -path '*screenshots*' -name '*.png' -o -name front.json -o -name latest.log -o -name 'crash-*.txt' \) -exec cp {} ev/ \; 2>/dev/null || true
+          find build/flighttest build/servertest \( -path '*screenshots*' -name '*.png' -o -name front.json -o -name icons_catalog.json -o -name latest.log -o -name 'crash-*.txt' \) -exec cp {} ev/ \; 2>/dev/null || true
           echo "N=$(echo $TEST_ONLY | tr , -)$(case "$MSG" in *"[join]"*) echo -j;; esac)" >> $GITHUB_ENV
       - name: Keep the sealed evidence
         if: always()
