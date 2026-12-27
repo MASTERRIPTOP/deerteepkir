@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Ставит на сервер MONOLITH мод 9.3.0 с замком (плен, жесты и строй, эвакуатор за 10 000, камера, награды): модели и скины в файле зашифрованы, ключ игрокам выдаёт только этот сервер, когда пустит в игру.
+# Ставит на сервер MONOLITH мод 9.4.0 с замком (мостики кораблей, центральный пост подлодки, авианосец в деталях, входящие в КПК): модели и скины в файле зашифрованы, ключ игрокам выдаёт только этот сервер, когда пустит в игру.
 # Мод «Зона» при этом убирается с сервера в mods-old, как просил владелец: её существа и предметы пропадут из мира. Оставить её: ZONA=1 bash mod.sh
 # Сервер скачивает мод сам. Файл заперт паролем, пароль есть только у владельца.
 #     bash mod.sh
 # Перед установкой делает копию мира. Не запустится с новым модом: вернёт прежний. Прежний мод не удаляет, он лежит в mods-old.
 set -euo pipefail
 export LC_ALL=C.UTF-8
-V=9.3.0; SUM=a19ed76b4a21e9fb9fea8fdb5750d7dc3f671989344e917856eef25285480e51; JAR=febac806997ac7d0e4329ab64ca1f0c38efcba5bd4d998b8d62e79985276bd1d; PARTS="00 01"
-SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/a2915e347404cc6a908c2425f168fec87ae1b055}
+V=9.4.0; SUM=6ed10d39fd1b03b0bd1fee67291fd9029ea7cfdc32c753ef6224e58b43036de1; JAR=0ea30955bd83c770b8c06b8e5fc531650c2045d4db7e459fc52de61486821ce2; PARTS="00 01"
+SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/4753f08f44d72b205ccec1769f9985997e9b687f}
 DIR=/opt/monolith; F=monolith-aviation-pilot-$V.jar; B=mod-$V.tar; W=/var/tmp/monolith-mod; G=$DIR/config/monolith; HOME_KEY=/root/monolith-hozyain; OLD=; NEW=
 say(){ printf '\n\033[1;31m☢\033[0m %s\n' "$*"; }
 die(){ printf '\nСТОП: %s\n' "$*"; exit 1; }
