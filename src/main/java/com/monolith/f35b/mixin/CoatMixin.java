@@ -19,4 +19,7 @@ public abstract class CoatMixin {
         if (e instanceof net.minecraft.world.entity.player.Player) ((com.monolith.f35b.client.act.ActClient.Has) s).monolith$mien(com.monolith.f35b.client.act.ActClient.of(e, pt));       // what he does with his body: drill, a gesture, his hands tied
         if (Livery.takes(e) || e instanceof WreckEntity) { ((Liveries.Has) s).monolith$coat(Liveries.of(e)); ((com.monolith.f35b.client.mesh.GlassClient.Has) s).monolith$glass(com.monolith.f35b.client.mesh.GlassClient.of(e)); ((com.monolith.f35b.client.mesh.WheelClient.Has) s).monolith$wheels(com.monolith.f35b.client.mesh.WheelClient.of(e)); }
     }
+    /** Nobody reads the name of a man who lies as if dead: a name over a body says that it lives. */
+    @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Entity;Lnet/minecraft/client/renderer/entity/state/EntityRenderState;F)V", at = @At("RETURN"))
+    private void monolith$nameless(Entity e, EntityRenderState s, float pt, CallbackInfo ci) { if (com.monolith.f35b.act.Stance.feigning(e)) s.nameTag = null; }
 }

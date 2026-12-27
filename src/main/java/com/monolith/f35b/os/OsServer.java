@@ -134,6 +134,7 @@ public final class OsServer {
         if (op.equals("code")) { Walls.Panel.code(p, t); return; }
         if (op.equals("voice")) { Voice.deaf(p, t.getBooleanOr("deaf", false)); return; }
         if (op.equals("art")) { Art.hear(p, t, art()); return; }
+        if (op.equals("stance")) { com.monolith.f35b.act.Stance.hear(p, t.getIntOr("kind", 0)); return; }
         if (Guns.hear(p, op, t) || com.monolith.f35b.suit.Exos.hear(p, op, t) || com.monolith.f35b.suit.Style.hear(p, op, t) || com.monolith.f35b.life.Life.hear(p, op, t) || Stereo.hear(p, op, t) || com.monolith.f35b.tech.Tech.hear(p, op, t) || com.monolith.f35b.kit.Kit.hear(p, op, t)) return;
         // a camera on a tripod is looked through and filmed from with bare hands too: its owner needs no pocket computer for that
         if (op.equals("cams")) { CompoundTag r = new CompoundTag(); r.put("cams", cams(p)); tell(p, "cams", r); return; }

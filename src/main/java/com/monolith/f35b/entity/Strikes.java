@@ -259,6 +259,8 @@ public final class Strikes {
      */
     /** Where the last one went off and how many it reached: for whoever wants to know afterwards. */
     public static String lastGrenade = "";
+    /** The server's tick at which the last one went off. */
+    public static int lastGrenadeTick;
     /** Under the wheels or the tracks of a machine: a blunt blow and no blast, by the will of whoever drives. */
     private static final net.minecraft.resources.ResourceKey<net.minecraft.world.damagesource.DamageType> RUN_OVER = net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.DAMAGE_TYPE, com.monolith.f35b.MonolithF35B.id("run_over"));
     public static net.minecraft.world.damagesource.DamageSource wheels(ServerLevel l, Entity machine, Entity driver) { return new net.minecraft.world.damagesource.DamageSource(l.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.DAMAGE_TYPE).getOrThrow(RUN_OVER), machine, driver); }
@@ -267,7 +269,7 @@ public final class Strikes {
     /** @param charge the thing that goes off when it is not a round in flight: the blow is then its doing, by the gunner's will, and not a blow of the gunner's own hand */
     public static void grenade(ServerLevel l, Vec3 at, int kind, Entity gunner, Entity charge) {
         int reached = 0;
-        lastGrenade = String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f kind %d", at.x, at.y, at.z, kind);
+        lastGrenade = String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f kind %d", at.x, at.y, at.z, kind); lastGrenadeTick = l.getServer().getTickCount();
         for (var p : l.players()) if (p.distanceToSqr(at) < 320 * 320) ServerPlayNetworking.send(p, new ModNetwork.Blast(at.x, at.y, at.z, 9 + kind));
         if (kind == GrenadeEntity.SMOKE) { Smoke.put(l, at.add(0, 1.6, 0), 6.5, 20 * 28); return; }
         boolean thermo = kind == GrenadeEntity.THERMO, jump = kind == GrenadeEntity.JUMP;
@@ -299,7 +301,7 @@ public final class Strikes {
      */
     public static void flash(ServerLevel l, Vec3 at, Entity thrower) {
         int reached = 0; final double far = 22;
-        lastGrenade = String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f flash", at.x, at.y, at.z);
+        lastGrenade = String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f flash", at.x, at.y, at.z); lastGrenadeTick = l.getServer().getTickCount();
         for (var p : l.players()) if (p.distanceToSqr(at) < 320 * 320) ServerPlayNetworking.send(p, new ModNetwork.Blast(at.x, at.y, at.z, 9 + GrenadeEntity.HAND_FLASH));
         l.playSound(null, at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_BLAST, net.minecraft.sounds.SoundSource.PLAYERS, 4f, 0.55f);
         for (Entity e : l.getEntities((Entity) null, new net.minecraft.world.phys.AABB(at, at).inflate(far))) {

@@ -19,6 +19,8 @@
     "SlotMixin",
     "WorldsMixin",
     "DownMixin",
+    "StanceMixin",
+    "TargetMixin",
     "SeasonMixin",
     "MeltMixin",
     "GrowMixin",

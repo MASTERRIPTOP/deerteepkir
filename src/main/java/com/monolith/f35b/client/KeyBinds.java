@@ -15,6 +15,8 @@ public final class KeyBinds {
 
     private static final java.util.List<KeyMapping> ALL = new java.util.ArrayList<>();
     private static net.minecraft.world.entity.Entity ride;
+    /** On foot: flat on the ground and up again. */
+    public static KeyMapping PRONE;
 
     private static KeyMapping reg(String name, int key) {
         KeyMapping k = KeyBindingHelper.registerKeyBinding(
@@ -25,6 +27,7 @@ public final class KeyBinds {
 
     public static void init() {
         ENGINE      = reg("engine", GLFW.GLFW_KEY_I);
+        PRONE       = reg("prone", GLFW.GLFW_KEY_Z);
         UP          = reg("throttle_up", GLFW.GLFW_KEY_SPACE);
         DOWN        = reg("throttle_down", GLFW.GLFW_KEY_LEFT_CONTROL);
         AFTERBURNER = reg("afterburner", GLFW.GLFW_KEY_R);

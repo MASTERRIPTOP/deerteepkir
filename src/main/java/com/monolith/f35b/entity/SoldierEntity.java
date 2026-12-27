@@ -278,16 +278,16 @@ public class SoldierEntity extends PathfinderMob {
     private void look(ServerLevel sl) {
         double r = role == SNIPER ? 90 : 52;
         if (sl.getGameTime() < dazed) { enemy = null; return; }
-        if (grudge != null && (!grudge.isAlive() || grudge.distanceToSqr(this) > r * r || safe(grudge) || friend(grudge))) grudge = null;
+        if (grudge != null && (!grudge.isAlive() || grudge.distanceToSqr(this) > r * r || safe(grudge) || friend(grudge) || com.monolith.f35b.act.Stance.fools(this, grudge))) grudge = null;
         Vec3 eye = getEyePosition();
         if (grudge != null && Posts.sees(sl, this, eye, middle(grudge))) { enemy = grudge; return; }
-        List<Entity> near = new ArrayList<>(sl.getEntities(this, getBoundingBox().inflate(r, 40, r), e -> e.isAlive() && e.distanceToSqr(this) < r * r && !safe(e)
+        List<Entity> near = new ArrayList<>(sl.getEntities(this, getBoundingBox().inflate(r, 40, r), e -> e.isAlive() && e.distanceToSqr(this) < r * r && !safe(e) && !com.monolith.f35b.act.Stance.fools(this, e)
                 && !(e.getVehicle() instanceof MonolithVehicle) && (e instanceof LivingEntity || e instanceof DroneEntity d && d.flying() && role != JAMMER) && Sides.hostile(side, e) && (!(e instanceof DroneEntity) || e == enemy || e.distanceTo(this) < r * Hide.seen(e))));
         near.sort(Comparator.comparingDouble(e -> e.distanceToSqr(this)));
         Entity was = enemy;
         enemy = null;
         for (int i = 0; i < Math.min(7, near.size()) && enemy == null; i++) if (Posts.sees(sl, this, eye, middle(near.get(i)))) enemy = near.get(i);
-        if (enemy == null && was != null && was.isAlive() && ++lost < 3) enemy = was; else lost = 0;
+        if (enemy == null && was != null && was.isAlive() && !com.monolith.f35b.act.Stance.fools(this, was) && ++lost < 3) enemy = was; else lost = 0;
     }
 
     /** Vehicles, aircraft and drones, depending on what is carried. */

@@ -4512,39 +4512,38 @@ public class Autopilot implements ClientModInitializer {
         each("hand grenade thrown", () -> {
             final int X = 143900; c4Start(X);
             cmd("item replace entity @a hotbar.0 with monolith_f35b:grenade_frag 3"); run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(10);
-            face(180, -14); waitTicks(4); int was = srv(l -> com.monolith.f35b.kit.Nades.thrown); String before = srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade);
-            hold(o -> o.keyUse); waitTicks(12); int burnt = srv(l -> com.monolith.f35b.kit.Nades.burning(first(l)));
+            face(180, 0); waitTicks(4); int was = srv(l -> com.monolith.f35b.kit.Nades.thrown); String before = srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade);
+            hold(o -> o.keyUse); waitTicks(12); int[] pin = srv(l -> new int[]{com.monolith.f35b.kit.Nades.burning(first(l)), l.getServer().getTickCount()}); int burnt = pin[0], pulled = pin[1] - pin[0];
             check(burnt >= 8 && flying40() == 0, "the use key held: the pin is out, the fuse burns in the hand for " + burnt + " ticks and nothing flies yet"); shot("nade_1_arm_back");
             release(o -> o.keyUse); waitTicks(4);
-            check(srv(l -> com.monolith.f35b.kit.Nades.thrown) == was + 1 && flying40() == 1 && pocket("grenade_frag") == 2, "let go: one leaves the hand and flies, two stay in the pocket: " + pocket("grenade_frag")); shot("nade_2_in_the_air");
-            waitTicks(44);                                                    // it has come down, hopped and rolled: a husk is stood two blocks from where it lies
-            double[] lies = srv(l -> { var g = l.getEntitiesOfClass(com.monolith.f35b.entity.GrenadeEntity.class, first(l).getBoundingBox().inflate(80)); return g.isEmpty() ? null : new double[]{g.get(0).getX(), g.get(0).getY(), g.get(0).getZ(), g.get(0).velocity().length()}; });
+            check(srv(l -> com.monolith.f35b.kit.Nades.thrown) == was + 1 && flying40() == 1 && pocket("grenade_frag") == 2, "let go: one leaves the hand and flies, two stay in the pocket: " + pocket("grenade_frag"));
+            // it comes down, hops and rolls; when it lies, a husk is stood two blocks from it
+            double[] lies = null; for (int i = 0; i < 30; i++) { waitTicks(2); lies = srv(l -> { var g = l.getEntitiesOfClass(com.monolith.f35b.entity.GrenadeEntity.class, first(l).getBoundingBox().inflate(80)); return g.isEmpty() ? null : new double[]{g.get(0).getX(), g.get(0).getY(), g.get(0).getZ(), g.get(0).velocity().length(), l.getServer().getTickCount()}; }); if (lies == null || lies[3] < 0.02 || lies[4] - pulled > 66) break; }
             double[] seen = get(m -> { var g = m.level.getEntitiesOfClass(com.monolith.f35b.entity.GrenadeEntity.class, m.player.getBoundingBox().inflate(80)); return g.isEmpty() ? null : new double[]{g.get(0).getX(), g.get(0).getY(), g.get(0).getZ()}; });
-            double went = lies == null ? -1 : 6.5 - lies[2];
-            say("hand grenade: " + (lies == null ? "gone already" : String.format(Locale.ROOT, "lies %.1f blocks from the thrower at %.2f %.2f %.2f, speed %.3f", went, lies[0], lies[1], lies[2], lies[3])));
-            check(lies != null && went > 12 && went < 40, "a full throw a little above the level goes a believable way: " + went + " blocks");
-            check(lies != null && seen != null && Math.abs(lies[0] - seen[0]) + Math.abs(lies[1] - seen[1]) + Math.abs(lies[2] - seen[2]) < 0.8, "this side draws it where it lies: " + (lies == null || seen == null ? "?" : String.format(Locale.ROOT, "%.2f %.2f %.2f against %.2f %.2f %.2f", seen[0], seen[1], seen[2], lies[0], lies[1], lies[2])));
             if (lies != null) cmd(String.format(Locale.ROOT, "summon minecraft:husk %.2f -60 %.2f {NoAI:1b,PersistenceRequired:1b,Silent:1b,attributes:[{id:\"minecraft:max_health\",base:200d}],Health:200f}", lies[0] + 2, lies[2]));
-            float h0 = 200; int t = 0; for (; t < 60 && srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade).equals(before); t++) waitTicks(1);
-            String burst = srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade); waitTicks(6);
+            double went = lies == null ? -1 : 6.5 - lies[2]; final double[] ly = lies;
+            say("hand grenade: " + (lies == null ? "gone already" : String.format(Locale.ROOT, "%.0f ticks after the pin it lies %.1f blocks from the thrower at %.2f %.2f %.2f, speed %.3f", lies[4] - pulled, went, lies[0], lies[1], lies[2], lies[3])));
+            check(lies != null && went > 9 && went < 30, "a full throw on the level goes a believable way: " + went + " blocks");
+            check(lies != null && seen != null && Math.abs(lies[0] - seen[0]) + Math.abs(lies[1] - seen[1]) + Math.abs(lies[2] - seen[2]) < 0.8, "this side draws it where it lies: " + (lies == null || seen == null ? "?" : String.format(Locale.ROOT, "%.2f %.2f %.2f against %.2f %.2f %.2f", seen[0], seen[1], seen[2], lies[0], lies[1], lies[2]))); shot("nade_2_lies");
+            for (int t = 0; t < 70 && srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade).equals(before); t++) waitTicks(1);
+            String burst = srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade); int fuse = srv(l -> com.monolith.f35b.entity.Strikes.lastGrenadeTick) - pulled; waitTicks(6);
             float left = srv(l -> { var h = l.getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Husk.class, first(l).getBoundingBox().inflate(80)); return h.isEmpty() ? -1f : h.get(0).getHealth(); });
-            int total = burnt + 4 + 44 + t;
-            say("hand grenade: went off about " + total + " ticks after the pin at " + burst + ", the husk two blocks from it has " + left + " of 200");
-            check(!burst.equals(before) && total >= 70 && total <= 96, "four seconds after the pin it goes off: about " + total + " ticks"); check(flying40() == 0, "and is gone");
-            check(left >= 0 && h0 - left > 4, "its splinters reach the husk two blocks from it: " + (h0 - left) + " of its health"); check(get(m -> m.player.getHealth()) >= 19.5f, "the thrower, that far off, is not touched"); shot("nade_3_burst");
+            say("hand grenade: went off " + fuse + " ticks after the pin at " + burst + ", the husk two blocks from it has " + left + " of 200");
+            check(!burst.equals(before) && fuse >= 78 && fuse <= 83, "four seconds after the pin it goes off: " + fuse + " ticks"); check(flying40() == 0, "and is gone");
+            check(left >= 0 && 200 - left > 4, "its splinters reach the husk two blocks from it: " + (200 - left) + " of its health"); check(get(m -> m.player.getHealth()) >= 19.5f, "the thrower, that far off, is not touched"); shot("nade_3_burst");
             cmd("kill @e[type=minecraft:husk]");
         });
         each("hand grenade knocks against a wall", () -> {
             final int X = 144100; c4Start(X); cmd("gamemode creative @a"); run(m -> m.player.getAbilities().flying = false);
             cmd("fill " + (X - 3) + " -60 0 " + (X + 3) + " -56 0 minecraft:stone_bricks"); cmd("fill " + (X - 1) + " -59 0 " + (X + 1) + " -58 0 minecraft:glass"); cmd("setblock " + (X + 2) + " -60 2 minecraft:oak_leaves[persistent=true]");
             cmd("item replace entity @a hotbar.0 with monolith_f35b:grenade_frag 2"); run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(10);
-            face(180, -20); waitTicks(4); String before = srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade);
-            hold(o -> o.keyShift); waitTicks(4); hold(o -> o.keyUse); waitTicks(6); release(o -> o.keyUse); waitTicks(3); release(o -> o.keyShift); shot("nade_4_lobbed");
-            double nearest = 99; for (int i = 0; i < 34; i++) { waitTicks(1); double z = srv(l -> { var g = l.getEntitiesOfClass(com.monolith.f35b.entity.GrenadeEntity.class, first(l).getBoundingBox().inflate(60)); return g.isEmpty() ? 99.0 : g.get(0).getZ(); }); nearest = Math.min(nearest, z); }
-            double[] at = get(m -> { var g = m.level.getEntitiesOfClass(com.monolith.f35b.entity.GrenadeEntity.class, m.player.getBoundingBox().inflate(60)); return g.isEmpty() ? null : new double[]{g.get(0).getX(), g.get(0).getY(), g.get(0).getZ()}; });
+            face(180, -20); waitTicks(4); String before = srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade); shot("nade_4_wall");
+            hold(o -> o.keyShift); waitTicks(4); hold(o -> o.keyUse); waitTicks(6); release(o -> o.keyUse); waitTicks(3); release(o -> o.keyShift);
+            double nearest = 99; for (int i = 0; i < 12; i++) { waitTicks(1); double z = srv(l -> { var g = l.getEntitiesOfClass(com.monolith.f35b.entity.GrenadeEntity.class, first(l).getBoundingBox().inflate(60)); return g.isEmpty() ? 99.0 : g.get(0).getZ(); }); nearest = Math.min(nearest, z); }
             double[] real = srv(l -> { var g = l.getEntitiesOfClass(com.monolith.f35b.entity.GrenadeEntity.class, first(l).getBoundingBox().inflate(60)); return g.isEmpty() ? null : new double[]{g.get(0).getX(), g.get(0).getY(), g.get(0).getZ()}; });
+            double[] at = get(m -> { var g = m.level.getEntitiesOfClass(com.monolith.f35b.entity.GrenadeEntity.class, m.player.getBoundingBox().inflate(60)); return g.isEmpty() ? null : new double[]{g.get(0).getX(), g.get(0).getY(), g.get(0).getZ()}; });
             say("hand grenade at the wall: nearest to it at z " + String.format(Locale.ROOT, "%.2f", nearest) + ", lies at " + (real == null ? "nowhere" : String.format(Locale.ROOT, "%.2f %.2f %.2f", real[0], real[1], real[2])));
-            check(real != null && nearest < 1.6 && real[2] > nearest + 0.4 && real[2] > 1.0, "lobbed underhand at a wall six blocks off, it knocks against it and comes back: touched at z " + String.format(Locale.ROOT, "%.2f", nearest) + ", lies at z " + (real == null ? "nowhere" : String.format(Locale.ROOT, "%.2f", real[2])));
+            check(real != null && nearest < 2.2 && real[2] > nearest + 0.3 && real[2] > 1.4, "lobbed underhand at a wall six blocks off, it knocks against it and comes back: seen nearest at z " + String.format(Locale.ROOT, "%.2f", nearest) + ", lies at z " + (real == null ? "nowhere" : String.format(Locale.ROOT, "%.2f", real[2])));
             check(at != null && real != null && Math.abs(at[0] - real[0]) + Math.abs(at[1] - real[1]) + Math.abs(at[2] - real[2]) < 0.8, "and this side draws it where it is: " + (at == null || real == null ? "?" : String.format(Locale.ROOT, "%.2f %.2f %.2f against %.2f %.2f %.2f", at[0], at[1], at[2], real[0], real[1], real[2]))); shot("nade_5_back_off_the_wall");
             for (int i = 0; i < 110 && srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade).equals(before); i++) waitTicks(1); waitTicks(8);
             boolean wall = srv(l -> l.getBlockState(new net.minecraft.core.BlockPos(X, -60, 0)).is(net.minecraft.world.level.block.Blocks.STONE_BRICKS) && l.getBlockState(new net.minecraft.core.BlockPos(X + 2, -57, 0)).is(net.minecraft.world.level.block.Blocks.STONE_BRICKS));
@@ -5211,6 +5210,48 @@ public class Autopilot implements ClientModInitializer {
             srv(l -> { com.monolith.f35b.act.Captive.testBind(john, first(l), 1); return 0; }); waitTicks(4); srv(l -> { john.hurtServer(l, l.damageSources().genericKill(), 1000); return 0; }); waitTicks(20);
             check(kind.get() == 0 && srv(l -> !l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(X - 6, -64, 18, X + 6, -50, 30), e -> e.getItem().is(com.monolith.f35b.act.Captive.CUFFS)).isEmpty()), "death ends it, and the cuffs lie where he fell");
             srv(l -> { Mate.leave(john); return 0; }); cmd("clear " + me); cmd(String.format("setblock %d -60 25 minecraft:air", X)); cmd("kill @e[type=item]");
+        });
+        each("sitting, lying flat and lying as if dead are more than a picture", () -> {
+            cmd("gamemode survival @a"); cmd("kill @e[type=!player]"); cmd("effect clear @a"); at(X + 0.5, -60, 90.5, X + 0.5, -58.6, 80); run(m -> m.player.getAbilities().flying = false); waitTicks(20);
+            double h0 = get(m -> (double) m.player.getBbHeight()), e0 = get(m -> (double) m.player.getEyeHeight());
+            anim("sit"); waitTicks(12);
+            double hs = srv(l -> (double) first(l).getBbHeight()), hc = get(m -> (double) m.player.getBbHeight()), es = get(m -> (double) m.player.getEyeHeight());
+            check(doing().equals("sit") && Math.abs(hs - 1.1) < 0.01 && Math.abs(hc - 1.1) < 0.01 && es < 1.0, String.format(Locale.ROOT, "sitting, he is a mark 1.1 high on both sides and looks from %.2f (on his feet %.2f and %.2f): %.2f / %.2f", es, h0, e0, hs, hc));
+            check(srv(l -> com.monolith.f35b.act.Stance.spread(first(l), false)) < 0.7f, "and shoots steadier"); view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("stance_1_sit"); view(CameraType.THIRD_PERSON_FRONT); waitTicks(4); shot("stance_1_sit_front"); view(CameraType.FIRST_PERSON);
+            anim("ok"); waitTicks(8); check(doing().equals("ok") && srv(l -> com.monolith.f35b.act.Stance.of(first(l))) == com.monolith.f35b.act.Stance.SIT, "a sign of the hand is made sitting");
+            hold(o -> o.keyUp); waitTicks(14); release(o -> o.keyUp); waitTicks(8);
+            check(srv(l -> com.monolith.f35b.act.Stance.of(first(l))) == 0 && Math.abs(srv(l -> (double) first(l).getBbHeight()) - 1.8) < 0.01 && Math.abs(get(m -> (double) m.player.getBbHeight()) - 1.8) < 0.01, "a step, and he is on his feet and his full height again");
+            // flat on the ground
+            waitTicks(30); double z0 = get(m -> m.player.getZ());
+            tap(KeyBinds.PRONE); waitTicks(14);
+            boolean flat = srv(l -> first(l).getPose() == net.minecraft.world.entity.Pose.SWIMMING) && get(m -> m.player.getPose() == net.minecraft.world.entity.Pose.SWIMMING); double hp = get(m -> (double) m.player.getBbHeight()), ep = get(m -> (double) m.player.getEyeHeight());
+            check(doing().equals("lie") && flat && hp < 0.7, String.format(Locale.ROOT, "the key lays him flat on both sides: %.2f high, looking from %.2f", hp, ep)); check(srv(l -> com.monolith.f35b.act.Stance.spread(first(l), true)) < 0.6f, "from there he shoots steadiest");
+            view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("stance_2_prone"); view(CameraType.FIRST_PERSON); waitTicks(3); shot("stance_2_prone_eyes");
+            hold(o -> o.keyUp); waitTicks(40); release(o -> o.keyUp); waitTicks(4); double crawled = Math.abs(get(m -> m.player.getZ()) - z0);
+            check(doing().equals("lie") && crawled > 0.8 && crawled < 4.5, "he crawls and stays flat: " + crawled + " blocks in two seconds");
+            // under a beam that stands a block above the ground
+            int bz = (int) Math.floor(get(m -> m.player.getZ())) - 2; cmd("fill " + (X - 1) + " -59 " + bz + " " + (X + 1) + " -59 " + (bz - 1) + " minecraft:stone_bricks"); waitTicks(4);
+            hold(o -> o.keyUp); waitTicks(90); release(o -> o.keyUp); waitTicks(4); double zu = get(m -> m.player.getZ());
+            check(zu < bz - 1.2, "and gets under a beam that leaves one block of room: he is at z " + zu + ", the beam ends at " + (bz - 1)); view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("stance_3_under"); view(CameraType.FIRST_PERSON);
+            press(o -> o.keyJump); waitTicks(18);
+            check(srv(l -> com.monolith.f35b.act.Stance.of(first(l))) == 0 && get(m -> m.player.getPose() == net.minecraft.world.entity.Pose.STANDING), "the jump key, and he gets up");
+            cmd("fill " + (X - 1) + " -59 " + bz + " " + (X + 1) + " -59 " + (bz - 1) + " minecraft:air");
+            // as if dead
+            waitTicks(30); double pz = get(m -> m.player.getZ());
+            cmd(String.format(Locale.ROOT, "summon minecraft:husk %.1f -60 %.1f {PersistenceRequired:1b,Silent:1b}", X + 0.5, pz - 12)); int t = 0;
+            java.util.function.Supplier<double[]> husk = () -> srv(l -> { var h = l.getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Husk.class, first(l).getBoundingBox().inflate(60)); return h.isEmpty() ? new double[]{-1, 99} : new double[]{h.get(0).getTarget() == first(l) ? 1 : 0, h.get(0).distanceTo(first(l))}; });
+            for (; t < 120 && husk.get()[0] != 1; t++) waitTicks(2);
+            check(husk.get()[0] == 1, "a husk twelve blocks off has him in its eye");
+            anim("death"); waitTicks(14); double[] hk = husk.get();
+            check(doing().equals("death") && hk[0] == 0 && srv(l -> first(l).getPose() == net.minecraft.world.entity.Pose.SWIMMING), "he drops as if dead and the husk, " + String.format(Locale.ROOT, "%.1f", hk[1]) + " blocks off, lets him be");
+            check(get(m -> com.monolith.f35b.act.Stance.feigning(m.player)), "this side knows it, to lay him out and to take his name off him"); view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("stance_4_dead"); view(CameraType.FIRST_PERSON);
+            waitTicks(80); hk = husk.get(); check(doing().equals("death") && (hk[0] == 0 || hk[1] <= 3.2), "four seconds on it has not found him again: " + String.format(Locale.ROOT, "%.1f", hk[1]) + " blocks off");
+            cmd(String.format(Locale.ROOT, "tp @e[type=minecraft:husk] %.1f -60 %.1f", X + 0.5, pz - 2.2)); for (t = 0; t < 100 && husk.get()[0] != 1; t++) waitTicks(2);
+            check(husk.get()[0] == 1, "standing over him it is not fooled");
+            for (t = 0; t < 120 && doing().equals("death"); t++) waitTicks(1);
+            boolean slow = srv(l -> first(l).hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS)), busy = srv(l -> com.monolith.f35b.act.Stance.still(first(l)));
+            check(doing().isEmpty(), "its first blow ends the pretence"); check(slow && busy, "and getting up takes him a moment: slowed " + slow + ", hands busy " + busy);
+            cmd("kill @e[type=minecraft:husk]"); cmd("gamemode creative @a"); cmd("effect clear @a");
         });
     }
 

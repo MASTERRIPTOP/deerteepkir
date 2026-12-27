@@ -49,6 +49,15 @@ public final class Poses {
             return;
         }
         Acts.Act a = Acts.of(q.act);
+        int stance = (q.bits >> com.monolith.f35b.act.Stance.SHIFT) & 3;
+        if (stance == com.monolith.f35b.act.Stance.SIT) {                                                      // on the ground, legs before him; what he holds he goes on holding
+            float ks = a != null ? 1 : c01(age / 6f);
+            whole(m, ks, 10, 0, 0); to(rl, ks, -1.5f, 0.25f, 0); to(ll, ks, -1.5f, -0.25f, 0); if (q.bare) { to(ra, ks, -0.75f, 0, 0); to(la, ks, -0.75f, 0, 0); }
+        } else if (stance == com.monolith.f35b.act.Stance.DEAD) {                                              // the game has laid him on his face already: this spreads him out as he fell
+            float ks = c01(age / 6f);
+            to(ra, ks, -2.7f, 0, 0.5f); to(la, ks, -0.4f, 0, -0.8f); to(rl, ks, 0.1f, 0, 0.12f); to(ll, ks, -0.1f, 0, -0.2f); head.xRot = Mth.lerp(ks, head.xRot, -0.15f); head.yRot = Mth.lerp(ks, head.yRot, 1.0f);
+            return;
+        }
         if (a == null) return;
         float k = c01(age / 5f); if (a.kind() == Acts.ONCE) k *= c01((a.ticks() - age) / 5f);
         float pos = s.walkAnimationPos * 0.6662f, sp = Math.min(1, s.walkAnimationSpeed);

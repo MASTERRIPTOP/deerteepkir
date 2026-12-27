@@ -63,20 +63,20 @@ public final class Acts {
     private static final Map<UUID, Doing> NOW = new HashMap<>();
     private static MinecraftServer server;
     static boolean dirty;
-    private static final SuggestionProvider<CommandSourceStack> NAMES = (c, b) -> { List<String> l = new ArrayList<>(); for (Act a : ALL) l.add(a.id); l.add("stop"); l.add("list"); return SharedSuggestionProvider.suggest(l, b); };
+    private static final SuggestionProvider<CommandSourceStack> NAMES = (c, b) -> { List<String> l = new ArrayList<>(); for (Act a : ALL) l.add(a.id); l.add("stop"); l.add("stand"); l.add("list"); return SharedSuggestionProvider.suggest(l, b); };
 
     public static void init() {
         Captive.init();
-        ServerLifecycleEvents.SERVER_STARTED.register(s -> { server = s; NOW.clear(); Captive.load(s); });
+        ServerLifecycleEvents.SERVER_STARTED.register(s -> { server = s; NOW.clear(); Captive.load(s); Stance.begin(s); });
         ServerLifecycleEvents.BEFORE_SAVE.register((s, flush, force) -> Captive.save());
-        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { Captive.save(); server = null; NOW.clear(); Captive.forget(); });
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { Captive.save(); server = null; NOW.clear(); Captive.forget(); Stance.forget(); });
         ServerPlayConnectionEvents.JOIN.register((h, out, s) -> s.execute(() -> { Captive.joined(h.player); dirty = true; }));
-        ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> s.execute(() -> { NOW.remove(h.player.getUUID()); Captive.left(h.player); dirty = true; }));
+        ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> s.execute(() -> { NOW.remove(h.player.getUUID()); Captive.left(h.player); Stance.left(h.player); dirty = true; }));
         ServerTickEvents.END_SERVER_TICK.register(s -> { if (server != null) tick(); });
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("anim")
                 .executes(c -> { list(c.getSource().getPlayerOrException()); return 1; })
                 .then(argument("name", StringArgumentType.word()).suggests(NAMES).executes(c -> { ServerPlayer p = c.getSource().getPlayerOrException(); String n = StringArgumentType.getString(c, "name").toLowerCase(java.util.Locale.ROOT);
-                    if (n.equals("stop")) { stop(p); return 1; } if (n.equals("list")) { list(p); return 1; }
+                    if (n.equals("stop") || n.equals("stand")) { stop(p); Stance.stand(p, false); return 1; } if (n.equals("list")) { list(p); return 1; }
                     Act a = of(n); if (a == null) { bar(p, "act.monolith_f35b.unknown", n); return 0; } return start(p, a) ? 1 : 0; }))));
     }
     private static void bar(ServerPlayer p, String key, Object... a) { p.displayClientMessage(Component.translatable(key, a), true); }
@@ -87,15 +87,22 @@ public final class Acts {
     }
 
     /** What he is doing now, or null. */
-    public static Act doing(ServerPlayer p) { Doing d = NOW.get(p.getUUID()); return d == null ? null : d.act; }
+    public static Act doing(ServerPlayer p) {
+        Doing d = NOW.get(p.getUUID()); if (d != null) return d.act;
+        int s = Stance.of(p); return s == Stance.SIT ? of("sit") : s == Stance.PRONE ? of("lie") : s == Stance.DEAD ? of("death") : null;
+    }
     public static boolean handsUp(ServerPlayer p) { Act a = doing(p); return a != null && a.n == SURRENDER; }
     public static boolean start(ServerPlayer p, Act a) { return start(p, a, false); }
     /** @param quiet it follows from something else he does: nothing is written to him about it */
     public static boolean start(ServerPlayer p, Act a, boolean quiet) {
         if (p.isSpectator() || !p.isAlive()) return false;
+        int stance = a.id.equals("sit") ? Stance.SIT : a.id.equals("lie") ? Stance.PRONE : a.id.equals("death") ? Stance.DEAD : Stance.NONE;
+        if (stance != Stance.NONE) return Stance.ask(p, stance, quiet);                          // these three are more than a picture: the body is where it is drawn
         if (Captive.bound(p) || Captive.stunned(p)) { if (!quiet) bar(p, "act.monolith_f35b.no_bound"); return false; }
         if (Life.down(p)) { if (!quiet) bar(p, "act.monolith_f35b.no_down"); return false; }
         if (p.isPassenger()) { if (!quiet) bar(p, "act.monolith_f35b.no_riding"); return false; }
+        // a sign of the hand can be made sitting, and a man films from where he lies; for anything else he gets up
+        int has = Stance.of(p); if (has != Stance.NONE && !(has == Stance.SIT && a.group == SIGNS) && !(has != Stance.DEAD && a.id.equals("film"))) Stance.stand(p, true);
         Doing d = new Doing(); d.act = a; d.since = p.level().getGameTime(); d.at = p.position(); NOW.put(p.getUUID(), d); dirty = true;
         if (!quiet) bar(p, "act.monolith_f35b.begun", Component.translatable("act.monolith_f35b.name." + a.id));
         return true;
@@ -103,7 +110,7 @@ public final class Acts {
     public static void stop(ServerPlayer p) { if (NOW.remove(p.getUUID()) != null) dirty = true; }
 
     private static void tick() {
-        Captive.tick(server);
+        Captive.tick(server); Stance.tick();
         for (Iterator<Map.Entry<UUID, Doing>> i = NOW.entrySet().iterator(); i.hasNext(); ) {
             Map.Entry<UUID, Doing> e = i.next(); Doing d = e.getValue(); ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
             boolean over = p == null || !p.isAlive() || p.isPassenger() || p.hurtTime > 0 || Life.down(p) || Captive.bound(p) || Captive.stunned(p);
@@ -121,9 +128,9 @@ public final class Acts {
     static void tell(ServerPlayer to) {
         List<int[]> rows = new ArrayList<>();
         for (ServerPlayer p : server.getPlayerList().getPlayers()) {
-            Doing d = NOW.get(p.getUUID()); int bits = Captive.bits(p);
+            Doing d = NOW.get(p.getUUID()); int bits = Captive.bits(p) | Stance.bits(p);
             if (d == null && bits == 0) continue;
-            rows.add(new int[]{p.getId(), d == null ? 0 : d.act.n, d == null ? 0 : (int) Math.min(Integer.MAX_VALUE, p.level().getGameTime() - d.since), bits});
+            rows.add(new int[]{p.getId(), d == null ? 0 : d.act.n, d == null ? Stance.age(p) : (int) Math.min(Integer.MAX_VALUE, p.level().getGameTime() - d.since), bits});
         }
         CompoundTag t = new CompoundTag(); int n = rows.size(); int[] id = new int[n], act = new int[n], age = new int[n], bits = new int[n];
         for (int i = 0; i < n; i++) { int[] r = rows.get(i); id[i] = r[0]; act[i] = r[1]; age[i] = r[2]; bits[i] = r[3]; }
