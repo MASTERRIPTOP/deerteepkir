@@ -5106,7 +5106,9 @@ public class Autopilot implements ClientModInitializer {
             if (q[5] > 0 && r[6] == 0) for (String t : last) say(kind + " before it was hurt, " + t);
             r[0] = (int) r[0] | 1 << (int) q[0]; if (q[3] == 1) { r[1] = 1; if (wet.test(q[1], q[2])) r[2]++; } r[3] = q[8]; r[4] = q[7]; r[5] = q[4]; r[6] = q[5]; r[7] = q[1] - px; r[8] = q[2] - pz; r[9] = q[9];
             if (i % 100 == 0) say(String.format(Locale.ROOT, "%s to land: phase %.0f, mode %.0f, strip %.0f, at %.0f / %.0f from the point, %s, %.0f m/s", kind, q[0], q[7], q[8], q[1] - px, q[2] - pz, q[3] == 1 ? "on the ground" : String.format(Locale.ROOT, "%.0f up", q[4]), q[6]));
-            if (q[3] == 1 && q[6] < 0.5 && i > 40) break;                                        // it stands
+            if (q[3] == 1 && q[6] < 0.5 && i > 40) {                                              // it stands; the autopilot gives the stick back a moment after the wheels stop, and that moment is waited for
+                waitTicks(40); Double mode = get(m -> { var a = F35BClient.localJet; return a == null ? null : (double) a.auto.mode; }); if (mode != null) r[4] = mode; break;
+            }
             if (q[8] == 4 && i > 700) break;                                                     // refused, and seen circling for a while
         }
         return r;
