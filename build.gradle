@@ -112,6 +112,21 @@ tasks.register('serveReleaseJar', net.fabricmc.loom.task.prod.ServerProductionRu
     jvmArgs.addAll('-Xmx3G', '-Dfabric-api.gametest')
 }
 
+// ---- the released jar on a server that stays up, for a client that really joins it over a wire: `gradle hostReleaseJar` (the trial group "real") ----
+tasks.register('hostReleaseJar', net.fabricmc.loom.task.prod.ServerProductionRunTask) {
+    installerVersion = '1.0.1'
+    mods.from(tasks.named('remapFlighttestJar'))
+    runDir = layout.buildDirectory.dir('hosttest')
+    jvmArgs.addAll('-Xmx3G')
+    def from_ = file('testrun/mods'), to_ = file('build/hosttest')
+    doFirst {
+        to_.mkdirs()
+        new File(to_, 'eula.txt').text = 'eula=true\n'
+        new File(to_, 'server.properties').text = 'online-mode=false\nlevel-type=minecraft\\:flat\ngenerate-structures=false\nserver-port=25565\nview-distance=8\nsimulation-distance=8\nspawn-protection=0\ngamemode=creative\nallow-flight=true\nmax-tick-time=-1\nmotd=trial\n'
+        if (from_.isDirectory()) new groovy.ant.AntBuilder().copy(todir: new File(to_, 'mods'), overwrite: true) { fileset(dir: from_) }
+    }
+}
+
 // ---- `-Psealed`: the jar is locked as it is when it goes out (test/SealJar), so the tests fly and serve the very thing a player gets.
 // The key and the owner are made up on the spot; the owner's permit goes to the game, a server's permit and key to the server ----
 interface SealRun { @javax.inject.Inject org.gradle.process.ExecOperations getOps() }
@@ -126,4 +141,5 @@ if (project.hasProperty('sealed')) {
     }
     tasks.named('flyReleaseJar') { def to_ = file('build/flighttest/config/monolith'); doFirst { new groovy.ant.AntBuilder().copy(todir: to_, overwrite: true) { fileset(dir: mine_) } } }
     tasks.named('serveReleaseJar') { def to_ = file('build/servertest/config/monolith'); doFirst { new groovy.ant.AntBuilder().copy(todir: to_, overwrite: true) { fileset(dir: servers_) } } }
+    tasks.named('hostReleaseJar') { def to_ = file('build/hosttest/config/monolith'); doFirst { new groovy.ant.AntBuilder().copy(todir: to_, overwrite: true) { fileset(dir: servers_) } } }
 }

@@ -18,6 +18,7 @@ public class ServerCheck implements ModInitializer {
     private int tick, bad;
     @Override
     public void onInitialize() {
+        if (FabricLoader.getInstance().getEnvironmentType() == EnvType.SERVER && "real".equals(System.getenv("TEST_ONLY"))) { RealHost.init(); return; }
         if (FabricLoader.getInstance().getEnvironmentType() != EnvType.SERVER || !"server".equals(System.getenv("TEST_ONLY"))) return;
         System.out.println("JETTEST the mods are loaded on a dedicated server");
         ServerTickEvents.END_SERVER_TICK.register(s -> { if (++tick == 3) { try { run(s); } catch (Throwable e) { bad++; System.out.println("JETTEST WRONG: " + e); e.printStackTrace(); } System.out.println(bad == 0 ? "JETTEST ALL DONE" : "JETTEST DONE, FAILED " + bad); System.out.flush(); Runtime.getRuntime().halt(0); } });

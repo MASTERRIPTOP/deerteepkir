@@ -28,13 +28,16 @@ public final class Ahead {
      */
     public static double ready(Level l, double x, double z, double vx, double vz, double was) {
         double sp = Math.hypot(vx, vz);
-        if (sp < 8 && l.hasChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4)) return Math.min(1, was + 0.05);
+        if (sp < 8 && there(l, x, z)) return Math.min(1, was + 0.05);
         double dx = sp < 1e-6 ? 0 : vx / sp, dz = sp < 1e-6 ? 0 : vz / sp, far = Math.max(NEAR + 8, Math.min(FAR, reach - 24)), free = far;      // the outermost ring is the last to come and the first to go
-        for (double d = 0; d < far; d += 8) if (!l.hasChunk(Mth.floor(x + dx * d) >> 4, Mth.floor(z + dz * d) >> 4)) { free = d; break; }
+        for (double d = 0; d < far; d += 8) if (!there(l, x + dx * d, z + dz * d)) { free = d; break; }
         double goal = Mth.clamp((free - NEAR) / (far - NEAR), 0, 1);
         if (free <= NEAR) return 0;                                                         // at the edge it stops there and then: this is the way through the world only, nobody is thrown forward
         return goal < was ? Math.max(goal, was - 0.12) : Math.min(goal, was + 0.02);
     }
+
+    /** Whether this side has the land at that place. A client's world says yes to everything when asked itself, so the store of its chunks is asked. */
+    public static boolean there(Level l, double x, double z) { return l.getChunkSource().hasChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4); }
 
     /** The server makes the land in front of a fast machine before it is there: three patches along its course, renewed twice a second. */
     public static void wake(Entity e, double vx, double vz) {

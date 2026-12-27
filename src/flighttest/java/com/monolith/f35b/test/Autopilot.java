@@ -48,6 +48,10 @@ import java.util.function.Predicate;
 /** Sits in each jet with real key presses and records what actually happens. */
 public class Autopilot implements ClientModInitializer {
     private final Minecraft mc = Minecraft.getInstance();
+    /** The trial "real": this game is a guest on a server of its own process, reached over a wire that can be made as poor as a phone's. */
+    private final boolean real = "real".equals(System.getenv("TEST_ONLY"));
+    private Wire wire;
+    private java.nio.file.Path hostDir;
     private volatile long ticks;
     private int bad;
 
@@ -72,6 +76,7 @@ public class Autopilot implements ClientModInitializer {
             if (String.valueOf(System.getenv("TEST_ONLY")).contains("home")) home(); if ("home".equals(System.getenv("TEST_ONLY"))) return;
             if (String.valueOf(System.getenv("TEST_ONLY")).contains("menu")) menu();
             if (String.valueOf(System.getenv("TEST_ONLY")).equals("pack")) { sleep(4000); say("language " + get(m -> m.options.languageCode)); run(m -> { if (!(m.screen instanceof com.monolith.f35b.client.menu.HomeScreen)) m.setScreen(new net.minecraft.client.gui.screens.TitleScreen()); }); sleep(3000); say("pack menu " + get(m -> m.screen.getClass().getSimpleName()) + " mods " + net.fabricmc.loader.api.FabricLoader.getInstance().getAllMods().size()); shot("pack_1_menu"); keys(); }
+            if (real) { joinReal(); real(); return; }
             run(m -> CreateWorldScreen.openFresh(m, () -> { }));
             until("create world screen", 60, m -> m.screen instanceof CreateWorldScreen);
             run(m -> {
@@ -4472,6 +4477,101 @@ public class Autopilot implements ClientModInitializer {
         com.monolith.f35b.guard.Guard.dropSessionKey();
         say("guard done");
     }
+    // ================================================================== a real server over a poor wire
+    /** A wire as poor as a phone's: everything is late by so much, give or take, in both directions, and for a while nothing comes at all. What is sent arrives whole and in order, as it does on a real one. */
+    static final class Wire implements Runnable {
+        volatile int delay, jitter;
+        private volatile long stallUntil;
+        private final java.net.ServerSocket ss; private final int to;
+        Wire(int port, int to) throws java.io.IOException { this.to = to; ss = new java.net.ServerSocket(port, 4, java.net.InetAddress.getLoopbackAddress()); Thread t = new Thread(this, "wire"); t.setDaemon(true); t.start(); }
+        void stall(int ms) { stallUntil = System.currentTimeMillis() + ms; }
+        @Override public void run() { try { while (true) { var a = ss.accept(); var b = new java.net.Socket(java.net.InetAddress.getLoopbackAddress(), to); a.setTcpNoDelay(true); b.setTcpNoDelay(true); pump(a, b); pump(b, a); } } catch (java.io.IOException e) { System.out.println("JETTEST the wire is down: " + e); } }
+        private void pump(java.net.Socket from, java.net.Socket into) {
+            var q = new java.util.concurrent.LinkedBlockingQueue<Object[]>();
+            Thread r = new Thread(() -> {
+                byte[] buf = new byte[16384]; long last = 0; var rnd = new java.util.Random(7);
+                try { var in = from.getInputStream(); for (int n; (n = in.read(buf)) >= 0; ) { long due = Math.max(last, System.currentTimeMillis() + delay + (jitter > 0 ? rnd.nextInt(jitter) : 0)); last = due; q.add(new Object[]{due, java.util.Arrays.copyOf(buf, n)}); } } catch (java.io.IOException e) { }
+                q.add(new Object[]{0L, null});
+            }, "wire in");
+            Thread w = new Thread(() -> {
+                try { var out = into.getOutputStream(); while (true) { Object[] o = q.take(); if (o[1] == null) break; long due = (Long) o[0]; for (long now; (now = System.currentTimeMillis()) < Math.max(due, stallUntil); ) Thread.sleep(Math.min(20, Math.max(due, stallUntil) - now)); out.write((byte[]) o[1]); out.flush(); } } catch (Exception e) { }
+                try { into.close(); from.close(); } catch (java.io.IOException e) { }
+            }, "wire out");
+            r.setDaemon(true); w.setDaemon(true); r.start(); w.start();
+        }
+    }
+    /** What the server's side knows, as it wrote it down a moment ago. */
+    private java.util.Map<String, String> host() { var m = new java.util.HashMap<String, String>(); try { for (String l : java.nio.file.Files.readAllLines(hostDir.resolve("real.txt"))) { int i = l.indexOf('='); if (i > 0) m.put(l.substring(0, i), l.substring(i + 1)); } } catch (java.io.IOException e) { } return m; }
+    private double[] hostAt(String k) { String v = host().get(k); if (v == null) return null; String[] w = v.split(" "); try { return new double[]{Double.parseDouble(w[0]), Double.parseDouble(w[1]), Double.parseDouble(w[2])}; } catch (RuntimeException e) { return null; } }
+    private static double sq(double v) { return v * v; }
+    private void joinReal() {
+        hostDir = mc.gameDirectory.toPath().toAbsolutePath().normalize().resolveSibling("hosttest");
+        say("=== real === " + (System.currentTimeMillis() - began) / 1000 + " s, the server's folder " + hostDir + (java.nio.file.Files.isDirectory(hostDir) ? "" : " IS NOT THERE"));
+        try { wire = new Wire(25566, 25565); } catch (java.io.IOException e) { throw new IllegalStateException("no wire: " + e); }
+        run(m -> net.minecraft.client.gui.screens.ConnectScreen.startConnecting(m.screen, m, net.minecraft.client.multiplayer.resolver.ServerAddress.parseString("127.0.0.1:25566"), new net.minecraft.client.multiplayer.ServerData("trial", "127.0.0.1:25566", net.minecraft.client.multiplayer.ServerData.Type.OTHER), false, null));
+        until("the server's world", 240, m -> {
+            if (m.level != null && m.player != null && m.screen != null) { String c = m.screen.getClass().getName(); if (c.startsWith("com.monolith.") && !c.startsWith("com.monolith.f35b.")) { System.out.println("JETTEST a screen of another mod greets the player: " + c); m.setScreen(null); } }
+            if (m.screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen d) throw new IllegalStateException("the server did not let him in: " + d.getTitle().getString());
+            return m.level != null && m.player != null && m.screen == null; });
+        waitTicks(100); say("in the server's world");
+    }
+    /** One machine flown on the real server: do the eyes stay in the seat, does the land come, does the server keep him, and where is he when he gets out. */
+    private void onServer(String kind, int x, double gear, String tag, int speed) {
+        String me = get(m -> m.player.getScoreboardName());
+        takeOff(kind, x, gear); height(-10);
+        view(CameraType.FIRST_PERSON); run(m -> { m.player.setYRot(180); m.player.setXRot(6); });
+        double[] w = new double[7];                                             // 0 the eyes off the machine, 1 the server behind, 2 ticks over nothing, 3 least way, 4 world speed summed, 5 ticks, 6 the worst a tick
+        double ws = speed * com.monolith.f35b.physics.FlightModel.worldScale(speed), late = wire.delay + wire.jitter;
+        Runnable tick = () -> {
+            level(speed); waitTicks(1);
+            double[] r = get(m -> { var j = F35BClient.localJet; var p = m.player; if (j == null) return null;
+                double off = Math.sqrt(sq(p.getX() - j.getX() - (p.xo - j.xo)) + sq(p.getY() - j.getY() - (p.yo - j.yo)) + sq(p.getZ() - j.getZ() - (p.zo - j.zo)));
+                return new double[]{off, j.getX(), j.getY(), j.getZ(), com.monolith.f35b.physics.Ahead.there(m.level, j.getX(), j.getZ()) ? 0 : 1, j.st.ready, j.drift().len(), Math.sqrt(sq(j.getX() - j.xo) + sq(j.getZ() - j.zo))}; });
+            if (r == null) return;
+            w[0] = Math.max(w[0], r[0]); w[2] += r[4]; w[3] = w[5] == 0 ? r[5] : Math.min(w[3], r[5]); w[4] += r[6]; w[5]++; w[6] = Math.max(w[6], r[7]);
+            if ((int) w[5] % 10 == 9) { double[] v = hostAt("vpos"); if (v != null) w[1] = Math.max(w[1], Math.sqrt(sq(v[0] - r[1]) + sq(v[1] - r[2]) + sq(v[2] - r[3]))); }
+        };
+        for (int i = 0; i < 100; i++) tick.run();
+        shot("real_" + tag + "_first"); view(CameraType.THIRD_PERSON_BACK); for (int i = 0; i < 14; i++) tick.run(); shot("real_" + tag + "_third"); view(CameraType.FIRST_PERSON);
+        for (int i = 0; i < 100; i++) tick.run();
+        say(String.format(Locale.ROOT, "%s on a real server, the wire late by %d..%d ms: the eyes off the machine %.2f blocks at most, the server behind %.0f blocks at most, ticks over nothing %.0f, least way %.2f, through the world %.0f of %.0f blocks a second, at most %.1f blocks a tick", tag, wire.delay, wire.delay + wire.jitter, w[0], w[1], w[2], w[3], w[4] / Math.max(1, w[5]), ws, w[6]));
+        check(w[5] > 150, tag + ": he stays at the controls: " + (int) w[5] + " ticks"); check(w[0] < 0.3, tag + ": the eyes stay in the seat while it flies: " + w[0]);
+        check(w[2] == 0, tag + ": it never flies over land that has not come"); check(w[1] < ws * (late / 1000.0 + 0.6) + 20, tag + ": the server follows him: " + w[1] + " blocks behind at most");
+        // the line is dead for three seconds, as a phone's is now and then
+        double[] before = w.clone(); wire.stall(3000); for (int i = 0; i < 70; i++) tick.run(); w[1] = 0; for (int i = 0; i < 80; i++) tick.run();
+        say(String.format(Locale.ROOT, "%s after three dead seconds: the server behind %.0f blocks, the eyes off the machine %.2f, ticks over nothing %.0f, least way %.2f", tag, w[1], w[0], w[2] - before[2], w[3]));
+        check(w[1] < ws * (late / 1000.0 + 0.6) + 20, tag + ": after three dead seconds the server has him again: " + w[1] + " blocks"); check(w[0] < 0.3 && w[2] == 0, tag + ": and nothing came apart");
+        shot("real_" + tag + "_after_stall");
+        // out of it, fast and high, over land that may not be there yet on the server's side
+        double[] at = get(m -> { var j = F35BClient.localJet; return j == null ? null : new double[]{j.getX(), j.getY(), j.getZ()}; });
+        cmd("ride " + me + " dismount"); waitTicks(30 + (int) (late / 25));
+        double[] sp = hostAt("pos"), cp = get(m -> new double[]{m.player.getX(), m.player.getY(), m.player.getZ()});
+        boolean rides = get(m -> m.player.isPassenger());
+        say(String.format(Locale.ROOT, "%s out of the seat: here %.1f %.1f %.1f, on the server %s, the machine was at %s, buried %s", tag, cp[0], cp[1], cp[2], sp == null ? "?" : String.format(Locale.ROOT, "%.1f %.1f %.1f", sp[0], sp[1], sp[2]), at == null ? "?" : String.format(Locale.ROOT, "%.1f %.1f %.1f", at[0], at[1], at[2]), host().get("buried")));
+        check(!rides, tag + ": he is out of it"); check(sp != null && Math.sqrt(sq(sp[0] - cp[0]) + sq(sp[1] - cp[1]) + sq(sp[2] - cp[2])) < 8, tag + ": both sides have him at one place");
+        check(cp[1] > -62 && "0".equals(host().get("buried")), tag + ": and that place is not in the ground: y " + cp[1]);
+        waitTicks(60); shot("real_" + tag + "_out");
+        check(get(m -> !m.player.isInWall()) && "0".equals(host().get("buried")) && get(m -> m.player.getY()) > -62, tag + ": three seconds later he still is not: y " + get(m -> m.player.getY()));
+        cmd("tp " + me + " " + x + " -60 30"); waitTicks(40);
+    }
+    private void real() {
+        final int X = 152000; String me = get(m -> m.player.getScoreboardName());
+        each("a real server takes him in", () -> {
+            check(get(m -> m.getSingleplayerServer() == null && m.getConnection() != null), "this game is a guest: the server is another process");
+            check(wait(20, m -> me.equals(host().get("name"))), "the server knows him: " + host().get("name"));
+            cmd("gamemode creative " + me); cmd("time set noon"); cmd("gamerule spawn_mobs false"); cmd("weather clear");
+            check(wait(10, m -> "creative".equals(host().get("mode"))), "and does what the trial asks: " + host().get("mode"));
+            say("the server's tick " + host().get("mspt") + " ms, chunks it holds " + host().get("chunks") + ", land is shown for " + get(m -> m.options.getEffectiveRenderDistance()) + " chunks");
+        });
+        int n = 0;
+        for (int[] q : new int[][]{{0, 0}, {90, 70}}) {                         // a wire inside one machine, then one like a phone's to a server far away: there and back a third of a second
+            int k = n++;
+            each("a jet on a real server, the wire late by " + q[0] + " ms", () -> { wire.delay = q[0]; wire.jitter = q[1]; onServer("su47", X + k * 6000, 2.15, "jet" + q[0], 250); });
+            each("the big freighter on a real server, the wire late by " + q[0] + " ms", () -> { wire.delay = q[0]; wire.jitter = q[1]; onServer("an124", X + 3000 + k * 6000, 4.7, "an124_" + q[0], 200); });
+        }
+        wire.delay = 0; wire.jitter = 0;
+    }
+
     // ================================================================== the pocket computer held against a hull, and a strike on one's own place
     private java.util.List<String> tiedKinds() { return get(m -> com.monolith.f35b.client.os.Os.guns.stream().filter(g -> !g.getBooleanOr("here", false)).map(g -> g.getStringOr("type", "")).toList()); }
     private void untieAll() { run(m -> com.monolith.f35b.client.os.Os.send("guns")); sleep(500); for (String id : get(m -> com.monolith.f35b.client.os.Os.guns.stream().map(g -> g.getStringOr("id", "")).toList())) run(m -> com.monolith.f35b.client.os.Os.send("untie", "id", id)); sleep(500); run(m -> com.monolith.f35b.client.os.Os.send("guns")); sleep(400); }
@@ -4557,7 +4657,7 @@ public class Autopilot implements ClientModInitializer {
                 seen[0] = 1; seen[1] = 0; seen[2] = 0; seen[3] = 0;
                 for (int i = 0; i < n; i++) {
                     level(250); waitTicks(1);
-                    double[] r = get(m -> { var j = F35BClient.localJet; if (j == null) return new double[]{1, 0, 0}; return new double[]{j.st.ready, m.level.hasChunk(net.minecraft.util.Mth.floor(j.getX()) >> 4, net.minecraft.util.Mth.floor(j.getZ()) >> 4) ? 0 : 1, 250 * com.monolith.f35b.physics.FlightModel.worldScale(250) * j.st.ready}; });
+                    double[] r = get(m -> { var j = F35BClient.localJet; if (j == null) return new double[]{1, 0, 0}; return new double[]{j.st.ready, com.monolith.f35b.physics.Ahead.there(m.level, j.getX(), j.getZ()) ? 0 : 1, 250 * com.monolith.f35b.physics.FlightModel.worldScale(250) * j.st.ready}; });
                     seen[0] = Math.min(seen[0], r[0]); seen[1] += r[1]; seen[2] = Math.max(seen[2], r[2]); if (i >= n - 40) seen[3] += r[2] / 40;
                 }
             };
@@ -4598,15 +4698,16 @@ public class Autopilot implements ClientModInitializer {
             int was = srv(l -> com.monolith.f35b.entity.Free.saved);
             bury.run(); check(in.get(), "the trial can bury a man"); waitTicks(70);
             check(in.get() && srv(l -> com.monolith.f35b.entity.Free.saved) == was, "a man who neither rode nor fell stays where he is: this is no way out of a cave-in");
-            cmd("tp @a " + x + " -60 10"); waitTicks(10); int e = car("bars", x + .5, 14.5); waitTicks(20); sitIn(e); waitTicks(10); view(CameraType.FIRST_PERSON); cmd("ride @a dismount"); waitTicks(4); bury.run(); waitTicks(40);
+            String me = get(m -> m.player.getScoreboardName());
+            cmd("tp @a " + x + " -60 10"); waitTicks(10); int e = car("bars", x + .5, 14.5); waitTicks(20); sitIn(e); waitTicks(10); view(CameraType.FIRST_PERSON); cmd("ride " + me + " dismount"); waitTicks(6); check(get(m -> !m.player.isPassenger()), "he is out of the car"); bury.run(); waitTicks(40);
             double y = srv(l -> first(l).getY());
             check(!in.get() && srv(l -> com.monolith.f35b.entity.Free.saved) == was + 1, "a man who left a machine and stands buried is put on free ground");
             check(Math.abs(y - -51) < 0.6 && srv(l -> Math.hypot(first(l).getX() - x - .5, first(l).getZ() - .5)) < 3, "on the nearest: the top of the rock above him, y " + y);
             shot("world_2_on_top");
             cmd("tp @a " + (x + 30) + " 0 0"); waitTicks(4); run(m -> m.player.getAbilities().flying = false);
             for (int i = 0; i < 60 && srv(l -> first(l).fallDistance) < 8; i++) waitTicks(2);
-            double fell = srv(l -> (double) first(l).fallDistance); bury.run(); waitTicks(40);
-            check(fell >= 8 && !in.get() && srv(l -> com.monolith.f35b.entity.Free.saved) == was + 2, "and so is one who fell out of the sky into it: fell " + fell);
+            double fell = srv(l -> (double) first(l).fallDistance); int had = srv(l -> com.monolith.f35b.entity.Free.saved); bury.run(); waitTicks(40);
+            check(fell >= 8 && !in.get() && srv(l -> com.monolith.f35b.entity.Free.saved) == had + 1, "and so is one who fell out of the sky into it: fell " + fell);
             cmd("fill " + (x - 4) + " -60 -4 " + (x + 4) + " -52 4 minecraft:air"); sweep();
         });
     }
@@ -5243,6 +5344,7 @@ public class Autopilot implements ClientModInitializer {
         sleep(300);
     }
     private void cmd(String line) {
+        if (real) { try { java.nio.file.Files.writeString(hostDir.resolve("real.cmd"), line + "\n", java.nio.charset.StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); } catch (java.io.IOException e) { throw new IllegalStateException(e); } waitTicks(8); return; }
         run(m -> {
             var srv = m.getSingleplayerServer();
             String me = m.player == null ? "@a" : m.player.getScoreboardName(), what = Mate.ALL.isEmpty() && !line.startsWith("damage @a ") ? line : line.replace("@a", me).replace("@p", me); srv.execute(() -> srv.getCommands().performPrefixedCommand(srv.createCommandSourceStack(), what));

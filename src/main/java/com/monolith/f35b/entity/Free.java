@@ -78,5 +78,25 @@ public final class Free {
         int top = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
         return top > y ? new Vec3(Math.floor(x) + 0.5, top + 0.01, Math.floor(z) + 0.5) : null;
     }
+    /**
+     * Where somebody who leaves a machine is really put. The machine names a place, most often the ground beside it; but where the land has
+     * not come yet there is no ground to find, and the place it names is the bottom of the world. So a place in land that is not there, in
+     * something solid, or under the world is not taken: he is left beside the machine at its own height, or on top of it.
+     * @return the place, and it is always one a man can be in
+     */
+    public static Vec3 place(net.minecraft.world.entity.LivingEntity who, net.minecraft.world.entity.Entity v, Vec3 to) {
+        net.minecraft.world.level.Level l = v.level();
+        double w = who.getBbWidth() / 2, h = who.getBbHeight();
+        java.util.function.Function<Vec3, AABB> box = q -> new AABB(q.x - w, q.y, q.z - w, q.x + w, q.y + h, q.z + w).deflate(1e-3);
+        java.util.function.Predicate<Vec3> known = q -> com.monolith.f35b.physics.Ahead.there(l, q.x, q.z);
+        if (to != null && Double.isFinite(to.x + to.y + to.z) && known.test(to) && to.y > l.getMinY() + 1) {
+            if (l.noBlockCollision(who, box.apply(to))) return to;                               // blocks only: a deck or a hold is no wall
+            for (double up = 0.5; up <= 4; up += 0.5) if (l.noBlockCollision(who, box.apply(to.add(0, up, 0)))) return to.add(0, up, 0);
+        }
+        double x = to == null || !Double.isFinite(to.x + to.z) ? v.getX() : to.x, z = to == null || !Double.isFinite(to.x + to.z) ? v.getZ() : to.z;
+        Vec3 by = new Vec3(x, Math.max(v.getY() + 0.3, l.getMinY() + 2), z);
+        if (!known.test(by) || l.noBlockCollision(who, box.apply(by))) return by;
+        return new Vec3(v.getX(), Math.max(v.getBoundingBox().maxY + 0.2, l.getMinY() + 2), v.getZ());
+    }
     private Free() { }
 }

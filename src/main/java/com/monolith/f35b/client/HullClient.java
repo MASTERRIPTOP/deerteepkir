@@ -120,7 +120,7 @@ public final class HullClient {
                 left--;
                 Vec3 at = Doors.leave(h);
                 if (at != null ? p.position().distanceTo(at) > 1.5 && left > 0 : Matter.stuck(p)) {
-                    Vec3 to = at != null ? at : seat.getDismountLocationForPassenger(p);
+                    Vec3 to = at != null ? at : com.monolith.f35b.entity.Free.place(p, seat, seat.getDismountLocationForPassenger(p));
                     p.setPos(to.x, to.y, to.z);
                     p.setOldPosAndRot();
                     p.setDeltaMovement(Vec3.ZERO);
