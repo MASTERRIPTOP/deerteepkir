@@ -197,6 +197,7 @@ public class Autopilot implements ClientModInitializer {
                     case "strip" -> strip();
                     case "panel" -> panel();
                     case "acts" -> acts();
+                    case "camera" -> camera();
                     case "glass" -> { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = false; return 0; }); try { glass(); } finally { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = true; return 0; }); } }       // John is shot at a hundred times: he must not lie down
                     case "wheels" -> wheels();
                     case "evac" -> evac();
@@ -4687,6 +4688,46 @@ public class Autopilot implements ClientModInitializer {
         });
     }
 
+    // ================================================================== the camera of the pocket computer
+    private static java.nio.file.Path newest(java.nio.file.Path dir, String end) { try (var l = java.nio.file.Files.list(dir)) { return l.filter(q -> q.getFileName().toString().endsWith(end)).max(java.util.Comparator.comparingLong(q -> q.toFile().lastModified())).orElse(null); } catch (java.io.IOException e) { return null; } }
+    private static int le(byte[] b, int i) { return b[i] & 255 | (b[i + 1] & 255) << 8 | (b[i + 2] & 255) << 16 | (b[i + 3] & 255) << 24; }
+    private void camera() {
+        final int X = 161000; say("=== camera === " + (System.currentTimeMillis() - began) / 1000 + " s"); clean(X); sweep(); calm(); cmd("gamemode creative @a");
+        java.nio.file.Path media = com.monolith.f35b.client.os.Store.media(); int kept = get(m -> com.monolith.f35b.client.os.Os.set.shot);
+        each("a photograph is larger than the screen it was taken on", () -> {
+            at(X + 0.5, -58, 6.5, X + 0.5, -58, -6); int car = put("tigr", X + 0.5, -59.2, 0.5, yaw(40), V3.ZERO); waitTicks(40);
+            int[] win = get(m -> new int[]{m.getWindow().getWidth(), m.getWindow().getHeight()});
+            run(m -> { try { var c = Class.forName("com.monolith.f35b.client.os.AppsMedia$Finder").getDeclaredMethod("open"); c.setAccessible(true); c.invoke(null); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); } }); waitTicks(10);
+            check(get(m -> m.screen != null && m.screen.getClass().getSimpleName().equals("Finder")), "the viewfinder opens"); shot("cam_0_finder");
+            for (int q = 2; q >= 0; q--) {
+                int k = q; int[] want = com.monolith.f35b.client.os.Shots.size(win[0], win[1], k); long before = System.currentTimeMillis(); sleep(1100);
+                run(m -> { com.monolith.f35b.client.os.Os.set.shot = k; ((com.monolith.f35b.client.os.AppsMedia.Finder) m.screen).shoot(); });
+                java.nio.file.Path f = null; for (int i = 0; i < 100 && (f == null || f.toFile().lastModified() < before); i++) { sleep(200); f = newest(media.resolve("photo"), ".png"); }
+                int[] got = {0, 0}; double[] light = {0, 0}; java.nio.file.Path file = f;
+                if (f != null && f.toFile().lastModified() >= before) { sleep(400); try { var im = javax.imageio.ImageIO.read(file.toFile()); got[0] = im.getWidth(); got[1] = im.getHeight(); long sum = 0, edge = 0; int n = 0; for (int y = 0; y < im.getHeight(); y += 8) for (int x = 8; x < im.getWidth(); x += 8) { int c = im.getRGB(x, y), d = im.getRGB(x - 1, y); int a = (c >> 16 & 255) + (c >> 8 & 255) + (c & 255), b2 = (d >> 16 & 255) + (d >> 8 & 255) + (d & 255); sum += a; edge += Math.abs(a - b2); n++; } light[0] = sum / (3.0 * n); light[1] = edge / (3.0 * n); } catch (java.io.IOException | RuntimeException e) { say("the photograph cannot be read: " + e); } }
+                say(String.format(Locale.ROOT, "photograph of kind %d on a screen of %d x %d: drawn at %d x %d, brought down by %d, the file has %d x %d, mean light %.0f, mean step between neighbours %.1f", k, win[0], win[1], want[0], want[1], want[2], got[0], got[1], light[0], light[1]));
+                check(got[0] == want[0] / want[2] && got[1] == want[1] / want[2], "a photograph of kind " + k + " has the size it should: " + got[0] + " x " + got[1]); check(light[0] > 25, "and the world is on it, not darkness: " + light[0]);
+                if (k > 0) check(got[1] >= 1080, "1080 lines on a screen of " + win[1]);
+            }
+            int after = get(m -> { var w = m.getWindow(); return w.getWidth() * 100000 + w.getHeight(); }); check(after == win[0] * 100000 + win[1] && get(m -> m.getMainRenderTarget().width) == win[0], "afterwards the game draws at the size of its window again"); waitTicks(10); shot("cam_1_after_the_photographs");
+        });
+        each("a film of what the lens sees, and the player shows it", () -> {
+            long before = System.currentTimeMillis(); sleep(1100);
+            run(m -> com.monolith.f35b.client.os.Shots.film(true)); check(get(m -> com.monolith.f35b.client.os.Shots.filming()), "filming begins"); hold(o -> o.keyLeft); waitTicks(50); shot("cam_2_filming"); waitTicks(40); release(o -> o.keyLeft); int secs = get(m -> com.monolith.f35b.client.os.Shots.seconds());
+            run(m -> com.monolith.f35b.client.os.Shots.film(false));
+            java.nio.file.Path f = null; for (int i = 0; i < 60 && (f == null || f.toFile().lastModified() < before); i++) { sleep(200); f = newest(media.resolve("video"), ".avi"); }
+            check(f != null && f.toFile().lastModified() >= before, "the film is kept as a file"); if (f == null) return;
+            byte[] b; try { b = java.nio.file.Files.readAllBytes(f); } catch (java.io.IOException e) { check(false, "the film can be read: " + e); return; }
+            int frames = le(b, 48), each = le(b, 32), w = le(b, 64), h = le(b, 68);
+            say(String.format(Locale.ROOT, "film: %d bytes, %d pictures of %d x %d, %d ms between two, filmed for %d s", b.length, frames, w, h, each / 1000, secs));
+            check(new String(b, 0, 4).equals("RIFF") && new String(b, 8, 4).equals("AVI ") && le(b, 4) == b.length - 8, "it is an AVI whose length is written rightly"); check(frames >= 12 && w >= 320 && w <= 1024 && h > 0, "with pictures in it: " + frames + " of " + w + " x " + h);
+            check(Math.abs(frames * (each / 1000.0) / 1000.0 - secs) < 2.5, "and it lasts as long as it was filmed: " + frames * (each / 1000.0) / 1000.0 + " s for " + secs);
+            com.monolith.f35b.client.os.Reel.cut("trial-film", b); com.monolith.f35b.client.os.Reel.Film film = null; for (int i = 0; i < 40 && film == null; i++) { sleep(150); film = com.monolith.f35b.client.os.Reel.film("trial-film"); }
+            check(film != null && film.ms() > 2000, "the player of this game reads it: " + (film == null ? "no" : film.ms() + " ms, " + film.w + " x " + film.h));
+            run(m -> m.setScreen(null)); waitTicks(5); run(m -> com.monolith.f35b.client.os.Os.set.shot = kept); cmd("kill @e[type=!player]");
+        });
+    }
+
     // ================================================================== drill, gestures, and a man taken alive
     private void anim(String id) { run(m -> m.player.connection.sendCommand("anim " + id)); }
     private String doing() { return srv(l -> { var a = com.monolith.f35b.act.Acts.doing(first(l)); return a == null ? "" : a.id(); }); }
@@ -4721,6 +4762,7 @@ public class Autopilot implements ClientModInitializer {
             java.util.function.IntConsumer use = k -> { for (int i = 0; i < k; i++) { srv(l -> net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(first(l), l, InteractionHand.MAIN_HAND, john, null)); waitTicks(4); } };
             java.util.function.Supplier<Integer> kind = () -> srv(l -> com.monolith.f35b.act.Captive.kind(john));
             java.util.function.Predicate<net.minecraft.world.item.Item> have = i -> srv(l -> first(l).getInventory().countItem(i) > 0);
+            java.util.function.Consumer<String> where = at -> say(at + ": " + srv(l -> String.format(Locale.ROOT, "I stand at %.1f / %.1f, he at %.1f / %.1f%s", first(l).getX() - X, first(l).getZ(), john.getX() - X, john.getZ(), john.getVehicle() == null ? "" : ", riding " + john.getVehicle().getType().toShortString())));
             // a man on his feet: four seconds with the hand on him
             hand.accept(com.monolith.f35b.act.Captive.CUFFS); use.accept(7); check(kind.get() == 0, "a man on his feet is not cuffed at once"); use.accept(16);
             check(kind.get() == 1, "after four seconds he is"); check(srv(l -> first(l).getMainHandItem().isEmpty()), "the cuffs are on his wrists, not in the hand any more"); waitTicks(6);
@@ -4736,23 +4778,25 @@ public class Autopilot implements ClientModInitializer {
             // into a vehicle, on a place that is no driver's
             int car = put("tigr", X + 3.5, -59.2, srv(l -> first(l).getZ()) - 1, NORTH, V3.ZERO); waitTicks(30);
             srv(l -> net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(first(l), l, InteractionHand.MAIN_HAND, l.getEntity(car), null)); waitTicks(10);
-            int seat = srv(l -> l.getEntity(car) instanceof com.monolith.f35b.entity.Seats.Host h ? h.seats().of(john) : -9);
+            int seat = srv(l -> l.getEntity(car) instanceof com.monolith.f35b.entity.PickupEntity c ? c.seatOf(john) : l.getEntity(car) instanceof com.monolith.f35b.entity.Seats.Host h ? h.seats().of(john) : -9);
             check(srv(l -> john.getVehicle() == l.getEntity(car)) && seat >= 1, "with him in hand, the use key on a car puts him inside, not at the wheel: seat " + seat); check(srv(l -> first(l).getVehicle() == null), "and the captor stays outside");
             srv(l -> { john.stopRiding(); Mate.move(john, X + 0.5, -60, 24.3, 0); return 0; }); cmd("kill @e[type=!player]"); cmd("tp " + me + " " + (X + 0.5) + " -60 26.5"); waitTicks(6); look(X + 0.5, -58.4, 24.3); waitTicks(4);
             // a sack over his head, and his pockets
-            hand.accept(com.monolith.f35b.act.Captive.HOOD_ITEM); use.accept(1); waitTicks(6); check(srv(l -> com.monolith.f35b.act.Captive.hooded(john)), "the sack goes over his head"); shot("cap_3_sack");
+            where.accept("before the sack"); hand.accept(com.monolith.f35b.act.Captive.HOOD_ITEM); use.accept(1); waitTicks(6); check(srv(l -> com.monolith.f35b.act.Captive.hooded(john)), "the sack goes over his head"); shot("cap_3_sack");
             hand.accept(null); srv(l -> { first(l).setShiftKeyDown(true); var r = net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(first(l), l, InteractionHand.MAIN_HAND, john, null); first(l).setShiftKeyDown(false); return r; }); waitTicks(12);
             check(get(m -> m.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> && m.player.containerMenu.slots.size() == 81), "sneaking, the empty hand opens his pockets"); shot("cap_4_search");
             run(m -> m.gameMode.handleInventoryMouseClick(m.player.containerMenu.containerId, 39, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, m.player)); waitTicks(8);
             check(srv(l -> !com.monolith.f35b.act.Captive.hooded(john)) && have.test(com.monolith.f35b.act.Captive.HOOD_ITEM), "the sack is taken off him out of the place of his head"); run(m -> m.player.closeContainer()); waitTicks(6); cmd("clear " + me);
             // the key
-            hand.accept(com.monolith.f35b.act.Captive.KEY); use.accept(10); check(kind.get() == 0 && have.test(com.monolith.f35b.act.Captive.CUFFS), "the key opens them and the cuffs come back"); cmd("clear " + me);
+            where.accept("after the search"); hand.accept(com.monolith.f35b.act.Captive.KEY); use.accept(10); check(kind.get() == 0 && have.test(com.monolith.f35b.act.Captive.CUFFS), "the key opens them and the cuffs come back"); cmd("clear " + me); where.accept("after the key");
             // a tie: on in four seconds, torn by himself in thirty
             hand.accept(com.monolith.f35b.act.Captive.TIE_ITEM); use.accept(23); check(kind.get() == 2, "a tie holds him as cuffs do"); hand.accept(com.monolith.f35b.act.Captive.KEY); use.accept(10); check(kind.get() == 2, "and no key opens a tie");
-            srv(l -> { john.setShiftKeyDown(true); return 0; }); waitTicks(300); boolean half = kind.get() == 2; waitTicks(320); check(half && kind.get() == 0, "crouched on the spot he tears it himself: still tied after fifteen seconds, free after thirty-one"); srv(l -> { john.setShiftKeyDown(false); return 0; });
+            where.accept("tied"); int t0 = srv(l -> { john.setShiftKeyDown(true); return l.getServer().getTickCount(); }); waitTicks(300); boolean half = kind.get() == 2; for (int i = 0; i < 100 && kind.get() != 0; i++) waitTicks(5); int took = srv(l -> l.getServer().getTickCount()) - t0;
+            check(half && kind.get() == 0 && took >= 595 && took < 680, "crouched on the spot he tears it himself in thirty seconds, not sooner: tied at fifteen " + half + ", free after " + took + " ticks of the server"); srv(l -> { john.setShiftKeyDown(false); return 0; }); where.accept("after the tearing");
             // shears in a friend's hand
             hand.accept(com.monolith.f35b.act.Captive.TIE_ITEM); use.accept(23); hand.accept(net.minecraft.world.item.Items.SHEARS); use.accept(8); check(kind.get() == 0, "shears cut a tie"); cmd("clear " + me);
             // the taser
+            where.accept("after the shears"); srv(l -> { Mate.move(john, X + 0.5, -60, 24.3, 0); return 0; }); cmd("tp " + me + " " + (X + 0.5) + " -60 26.5"); waitTicks(8); where.accept("before the taser");
             hand.accept(com.monolith.f35b.act.Captive.TASER); waitTicks(4); look(X + 0.5, -58.8, 24.3); waitTicks(4); press(o -> o.keyUse); waitTicks(6);
             check(srv(l -> com.monolith.f35b.act.Captive.stunned(john)), "the taser reaches him and he stands stiff"); shot("cap_5_stunned");
             hand.accept(com.monolith.f35b.act.Captive.CUFFS); use.accept(9); check(kind.get() == 1, "a stunned man is cuffed in a second and a half"); waitTicks(110); check(srv(l -> !com.monolith.f35b.act.Captive.stunned(john)), "the shock wears off after five seconds");

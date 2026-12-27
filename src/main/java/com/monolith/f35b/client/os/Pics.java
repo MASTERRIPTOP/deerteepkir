@@ -1,6 +1,7 @@
 package com.monolith.f35b.client.os;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.textures.GpuSampler;
 import com.monolith.f35b.MonolithF35B;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.DynamicTexture;
@@ -43,13 +44,31 @@ public final class Pics {
                     if (got == null) { q.bad = true; return; }
                     if (SHOWN.get(key) != q) { got.close(); return; }
                     q.w = got.getWidth(); q.h = got.getHeight(); Identifier id = MonolithF35B.id("os_pic/" + count++);
-                    Minecraft.getInstance().getTextureManager().register(id, new DynamicTexture(() -> "monolith picture", got)); q.id = id;
+                    Minecraft.getInstance().getTextureManager().register(id, texture("monolith picture", got)); q.id = id;
                 });
             });
         }
         p.used = System.currentTimeMillis();
         return p;
     }
+    /**
+     * A picture for the graphics card. A photograph or a film is shown larger or smaller than it is, and point for point that gives steps and flicker:
+     * such a picture is smoothed. A small drawing is not: its points are its drawing.
+     */
+    static DynamicTexture texture(String name, NativeImage im) { return im.getWidth() < 200 && im.getHeight() < 200 ? new DynamicTexture(() -> name, im) : new Smooth(name, im); }
+    private static final class Smooth extends DynamicTexture {
+        Smooth(String name, NativeImage im) { super(() -> name, im); }
+        @Override public GpuSampler getSampler() { GpuSampler s = soft(); return s != null ? s : super.getSampler(); }
+    }
+    private static GpuSampler soft; private static boolean asked;
+    /** Borrowed from a picture of two points whose description asks the game to smooth it: the game knows how such a sampler is made, and gives it. */
+    private static GpuSampler soft() {
+        if (!asked) { asked = true; try { soft = Minecraft.getInstance().getTextureManager().getTexture(MonolithF35B.id("textures/os/smooth.png")).getSampler(); } catch (RuntimeException e) { soft = null; } }
+        return soft;
+    }
+    /** How many points the longest side of the screen has: a picture shown over all of it need not be larger, and should not be smaller. */
+    static int screen() { var w = Minecraft.getInstance().getWindow(); return Math.max(1280, Math.min(2560, Math.max(w.getWidth(), w.getHeight()))); }
+
     static void tick() {
         if (SHOWN.size() < 40) return; long now = System.currentTimeMillis();
         for (Iterator<Pic> i = SHOWN.values().iterator(); i.hasNext(); ) { Pic p = i.next(); if (now - p.used > 20_000) { if (p.id != null) Minecraft.getInstance().getTextureManager().release(p.id); i.remove(); } }
@@ -87,6 +106,18 @@ public final class Pics {
             } finally { MemoryUtil.memFree(b); }
         }
         throw new IOException("too large");
+    }
+    /** A whole picture as a JPEG, read straight out of its memory: red, green, blue and a fourth byte for every point. */
+    public static byte[] jpeg(NativeImage im, int fine) throws IOException {
+        int w = im.getWidth(), h = im.getHeight(), n = w * h; ByteBuffer b = MemoryUtil.memAlloc(n * 3);
+        try {
+            long from = im.getPointer(), to = MemoryUtil.memAddress(b);
+            for (int i = 0; i < n; i++) { int c = MemoryUtil.memGetInt(from + i * 4L); MemoryUtil.memPutByte(to + i * 3L, (byte) c); MemoryUtil.memPutByte(to + i * 3L + 1, (byte) (c >> 8)); MemoryUtil.memPutByte(to + i * 3L + 2, (byte) (c >> 16)); }
+            ByteArrayOutputStream out = new ByteArrayOutputStream(Math.max(4096, n / 6));
+            STBIWriteCallback cb = STBIWriteCallback.create((ctx, data, size) -> { byte[] q = new byte[size]; STBIWriteCallback.getData(data, size).get(q); out.write(q, 0, size); });
+            try { if (STBImageWrite.stbi_write_jpg_to_func(cb, 0, w, h, 3, b, fine) == 0) throw new IOException("jpeg"); } finally { cb.free(); }
+            return out.toByteArray();
+        } finally { MemoryUtil.memFree(b); }
     }
     private Pics() { }
 }

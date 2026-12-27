@@ -125,7 +125,7 @@ public final class AppsMedia {
         private int sure = -1;
         private void add(String s, int x, int y, int w, Runnable r) { addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal(s), b -> r.run()).bounds(x, y, w, 18).build()); }
         @Override public void renderBackground(GuiGraphics g, int mx, int my, float pt) { g.fill(0, 0, width, height, 0xF4060909); }
-        @Override public void render(GuiGraphics g, int mx, int my, float pt) { Ui u = new Ui(); u.g = g; Pics.Pic p = one != null ? one : Pics.file(l.get(i), 1280); if (p.id != null) u.fit(p.id, p.w, p.h, 6, 6, width - 12, height - 34); else g.drawCenteredString(font, p.bad ? L("Не открывается", "Cannot open") : "…", width / 2, height / 2, 0xFF8FA09A); super.render(g, mx, my, pt); }
+        @Override public void render(GuiGraphics g, int mx, int my, float pt) { Ui u = new Ui(); u.g = g; Pics.Pic p = one != null ? one : Pics.file(l.get(i), Pics.screen()); if (p.id != null) u.fit(p.id, p.w, p.h, 6, 6, width - 12, height - 34); else g.drawCenteredString(font, p.bad ? L("Не открывается", "Cannot open") : "…", width / 2, height / 2, 0xFF8FA09A); super.render(g, mx, my, pt); }
         @Override public void onClose() { minecraft.setScreen(back); }
         @Override public boolean isPauseScreen() { return false; }
     }
@@ -140,16 +140,22 @@ public final class AppsMedia {
         static void open() { Minecraft mc = Minecraft.getInstance(); mc.setScreen(new Finder(mc.screen)); }
         private Finder(Screen b) { super(Component.literal("camera")); back = b; }
         private boolean hid;
-        @Override protected void init() { if (!open) hid = minecraft.options.hideGui; open = true; minecraft.options.hideGui = true; } @Override public void removed() { open = false; minecraft.options.hideGui = hid; }
+        @Override protected void init() { if (!open) hid = minecraft.options.hideGui; open = true; minecraft.options.hideGui = true; } @Override public void removed() { open = false; minecraft.options.hideGui = hid; Shots.film(false); }
         public static float zoom() { return open ? zoom : 1; }
         public void shoot() { shoot = true; }
         @Override public void renderBackground(GuiGraphics g, int mx, int my, float pt) { }
         @Override
         public void render(GuiGraphics g, int mx, int my, float pt) {
-            if (shoot) { shoot = false; flash = System.currentTimeMillis(); Os.sound(MonolithF35B.SND_OS_SHUTTER, 0.8f); Screenshot.takeScreenshot(minecraft.getMainRenderTarget(), Finder::keep); return; }     // the world is drawn by now, the glass over it is not
+            if (shoot) { shoot = false; flash = System.currentTimeMillis(); Os.sound(MonolithF35B.SND_OS_SHUTTER, 0.8f); Shots.photo(Finder::keep); }
+            java.util.function.Consumer<NativeImage> plain = Shots.plain();
+            if (plain != null) { Screenshot.takeScreenshot(minecraft.getMainRenderTarget(), plain); return; }     // the world is drawn by now, the glass over it is not
+            Shots.frame(minecraft);
             int c = 0xB0FFFFFF, a = 14, r = width - 58, b = height - 14; for (int[] q : new int[][]{{a, a, 1, 1}, {r, a, -1, 1}, {a, b, 1, -1}, {r, b, -1, -1}}) { g.fill(Math.min(q[0], q[0] + q[2] * 18), q[1], Math.max(q[0], q[0] + q[2] * 18), q[1] + 1, c); g.fill(q[0], Math.min(q[1], q[1] + q[3] * 18), q[0] + 1, Math.max(q[1], q[1] + q[3] * 18), c); }
             for (int i = 1; i < 3; i++) { g.fill(a + (r - a) * i / 3, a, a + (r - a) * i / 3 + 1, b, 0x28FFFFFF); g.fill(a, a + (b - a) * i / 3, r, a + (b - a) * i / 3 + 1, 0x28FFFFFF); }
             g.fill(width - 46, 0, width, height, 0xA0080C0C); int x = width - 23, y = height / 2; g.fill(x - 15, y - 15, x + 15, y + 15, 0xFFF0F4F0); g.fill(x - 13, y - 13, x + 13, y + 13, 0xFF20282A); g.fill(x - 11, y - 11, x + 11, y + 11, 0xFFE84A3C); g.drawCenteredString(font, String.format(java.util.Locale.ROOT, "×%.1f", zoom), x, y - 38, 0xFFF0F4F0); g.drawCenteredString(font, "+", x, y - 54, 0xFFF0F4F0); g.drawCenteredString(font, "−", x, y - 24, 0xFFF0F4F0); g.drawCenteredString(font, L("Готово", "Done"), x, height - 16, 0xFFF0F4F0);
+            g.drawCenteredString(font, Shots.name(Os.set.shot), x, 6, 0xFFF0F4F0);                                // how large a photograph is taken: tap to change
+            boolean rec = Shots.filming(); int ry = y + 30; g.fill(x - 15, ry - 7, x + 15, ry + 7, rec ? 0xFFE84A3C : 0xFF20282A); g.fill(x - 14, ry - 6, x + 14, ry + 6, rec ? 0xFF7A1A14 : 0xFF2C3638);
+            g.drawCenteredString(font, rec ? (System.currentTimeMillis() / 500 % 2 == 0 ? "● " : "  ") + time(Shots.seconds() * 1000) : L("Видео", "Film"), x, ry - 4, rec ? 0xFFFFD8D2 : 0xFFF0F4F0);
             long f = System.currentTimeMillis() - flash; if (f < 220) g.fill(0, 0, width, height, Ui.fade(0xFFFFFF, (int) (200 * (1 - f / 220f))));
         }
         private static void keep(NativeImage im) {
@@ -159,7 +165,7 @@ public final class AppsMedia {
         }
         @Override
         public boolean mouseClicked(MouseButtonEvent e, boolean twice) {
-            if (e.x() < width - 46) return true; double y = e.y() - height / 2.0; if (y < -46 && y > -64) zoom = Math.min(8, zoom + 0.5f); else if (y < -16 && y > -30) zoom = Math.max(1, zoom - 0.5f); else if (Math.abs(y) < 18) shoot = true; else if (e.y() > height - 26) onClose(); return true;
+            if (e.x() < width - 46) return true; double y = e.y() - height / 2.0; if (e.y() < 18) { Os.set.shot = (Os.set.shot + 1) % 3; Os.changed(); Os.note(L("Фото: ", "Photo: ") + Shots.name(Os.set.shot)); } else if (y < -46 && y > -64) zoom = Math.min(8, zoom + 0.5f); else if (y < -16 && y > -30) zoom = Math.max(1, zoom - 0.5f); else if (Math.abs(y) < 18) shoot = true; else if (y > 21 && y < 39) Shots.film(!Shots.filming()); else if (e.y() > height - 26) onClose(); return true;
         }
         @Override public boolean mouseDragged(MouseButtonEvent e, double dx, double dy) { var p = minecraft.player; double k = 2.0 / zoom; p.turn(-dx * k, -dy * k); return true; }
         @Override public boolean mouseScrolled(double x, double y, double a, double b) { zoom = Math.max(1, Math.min(8, zoom + (float) b * 0.5f)); return true; }

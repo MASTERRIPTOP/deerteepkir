@@ -31,25 +31,25 @@ public class DragEntity extends Entity {
     }
     static void init() { }
 
+    private static final net.minecraft.network.syncher.EntityDataAccessor<Boolean> ESCORT = SynchedEntityData.defineId(DragEntity.class, net.minecraft.network.syncher.EntityDataSerializers.BOOLEAN);
     private ServerPlayer puller;
-    /** Not a wounded man dragged behind, but a bound one walked in front: on his feet, an arm's length ahead of the hand on his shoulder. */
-    private boolean escort;
     public DragEntity(EntityType<? extends DragEntity> t, Level l) { super(t, l); noPhysics = true; setNoGravity(true); }
     public void puller(ServerPlayer p) { puller = p; }
     public ServerPlayer puller() { return puller; }
-    public void escort() { escort = true; }
-    public boolean escorting() { return escort; }
+    /** Not a wounded man dragged behind, but a bound one walked in front: on his feet, an arm's length ahead of the hand on his shoulder. */
+    public void escort() { entityData.set(ESCORT, true); }
+    public boolean escorting() { return entityData.get(ESCORT); }
     public ServerPlayer casualty() { return getFirstPassenger() instanceof ServerPlayer p ? p : null; }
     /** Whoever drags or leads this man lets go of him. */
     public static void free(ServerPlayer casualty) { if (casualty.getVehicle() instanceof DragEntity d) { casualty.stopRiding(); d.discard(); } }
 
-    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(ESCORT, false); }
     @Override protected void readAdditionalSaveData(ValueInput in) { }
     @Override protected void addAdditionalSaveData(ValueOutput out) { }
     @Override public boolean shouldBeSaved() { return false; }
     @Override public boolean isPickable() { return false; }
     @Override public boolean hurtServer(ServerLevel l, DamageSource s, float a) { return false; }
-    @Override protected Vec3 getPassengerAttachmentPoint(Entity e, EntityDimensions d, float scale) { return new Vec3(0, .02, 0); }
+    @Override protected Vec3 getPassengerAttachmentPoint(Entity e, EntityDimensions d, float scale) { return new Vec3(0, escorting() ? .6 : .02, 0); }      // a rider hangs six tenths under his seat: a wounded man lies in the grass so, a led one would walk knee-deep in it
     @Override public Vec3 getDismountLocationForPassenger(LivingEntity e) { return position(); }
 
     @Override
@@ -57,11 +57,11 @@ public class DragEntity extends Entity {
         super.tick();
         if (level().isClientSide()) return;
         ServerPlayer c = casualty();
-        boolean his = c != null && (escort ? com.monolith.f35b.act.Captive.bound(c) && !Life.down(c) : Life.down(c));
+        boolean escort = escorting(), his = c != null && (escort ? com.monolith.f35b.act.Captive.bound(c) && !Life.down(c) : Life.down(c));
         if (puller == null || puller.isRemoved() || !puller.isAlive() || puller.level() != level() || !his || Life.down(puller) || com.monolith.f35b.act.Captive.held(puller) || puller.isPassenger() || puller.distanceToSqr(this) > 64) { discard(); return; }
         // a step behind the back of the one who pulls, or a step before the one who leads; down a slope it follows the ground, across a gap it stays level with him
-        double yaw = Math.toRadians(puller.yBodyRot), far = escort ? -1.0 : 1.15, x = puller.getX() + Math.sin(yaw) * far, z = puller.getZ() - Math.cos(yaw) * far, y = puller.getY();
-        if (escort) { setYRot(puller.yBodyRot); c.setYBodyRot(puller.yBodyRot); }
+        double yaw = Math.toRadians(escort ? puller.getYRot() : puller.yBodyRot), far = escort ? -1.0 : 1.15, x = puller.getX() + Math.sin(yaw) * far, z = puller.getZ() - Math.cos(yaw) * far, y = puller.getY();
+        if (escort) { setYRot(puller.getYRot()); c.setYBodyRot(puller.getYRot()); }
         var at = net.minecraft.core.BlockPos.containing(x, y + .5, z);
         for (int i = 0; i < 3 && level().getBlockState(at).getCollisionShape(level(), at).isEmpty() && level().getBlockState(at.below()).getCollisionShape(level(), at.below()).isEmpty(); i++) at = at.below();
         var floor = level().getBlockState(at.below()).getCollisionShape(level(), at.below()); double ground = floor.isEmpty() ? y : at.getY() - 1 + floor.max(net.minecraft.core.Direction.Axis.Y);

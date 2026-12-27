@@ -278,10 +278,14 @@ public final class Captive {
         ServerPlayer o = null;
         for (DragEntity d : p.level().getEntitiesOfClass(DragEntity.class, p.getBoundingBox().inflate(6), d -> d.puller() == p && d.escorting())) o = d.casualty();
         if (o == null) return InteractionResult.PASS;
-        if (!(vehicle instanceof Seats.Host h)) return InteractionResult.PASS;
-        Seats s = h.seats(); int free = -1;
-        for (int i = s.count() - 1; i >= 1 && free < 0; i--) if (s.in(i) == null && s.role(i) == Seats.RIDER) free = i;
-        for (int i = s.count() - 1; i >= 1 && free < 0; i--) if (s.in(i) == null) free = i;
+        int free = -1;
+        if (vehicle instanceof Seats.Host h) {
+            Seats s = h.seats();
+            for (int i = s.count() - 1; i >= 1 && free < 0; i--) if (s.in(i) == null && s.role(i) == Seats.RIDER) free = i;
+            for (int i = s.count() - 1; i >= 1 && free < 0; i--) if (s.in(i) == null) free = i;
+        } else if (vehicle instanceof com.monolith.f35b.entity.PickupEntity c) {                      // cars, lorries and bikes keep their seats themselves
+            for (int i = c.spec.seats.length - 1; i >= 1 && free < 0; i--) if (c.in(i) == null) free = i;
+        } else return InteractionResult.PASS;
         if (free < 0) { bar(p, "captive.monolith_f35b.no_seat"); return InteractionResult.SUCCESS; }
         DragEntity.free(o); Seats.wish(o, vehicle, free);
         if (o.startRiding(vehicle, true, false)) { bar(p, "captive.monolith_f35b.seated", name(o)); Acts.dirty = true; }

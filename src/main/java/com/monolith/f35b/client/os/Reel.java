@@ -63,6 +63,8 @@ public final class Reel {
 
     // ------------------------------------------------------------------ on the screen
     private static final Map<String, Reel> REELS = new HashMap<>();
+    /** Pictures of films are unpacked on a thread of their own: on the common one a film stuttered whenever a file was read or a photograph was kept. */
+    private static final java.util.concurrent.ExecutorService DECODE = java.util.concurrent.Executors.newSingleThreadExecutor(r -> { Thread t = new Thread(r, "monolith-film"); t.setDaemon(true); return t; });
     private static int count;
     /** One for each station, and one for the player. */
     public static Reel of(String key) { Reel r = REELS.computeIfAbsent(key, k -> new Reel()); r.used = System.currentTimeMillis(); return r; }
@@ -74,7 +76,7 @@ public final class Reel {
         int k = Math.max(0, Math.min(f.frames - 1, (int) (ms / f.perFrame)));
         if (f == of && k == shown || f.len[k] < 16 || !busy.compareAndSet(false, true)) return;
         of = f; shown = k;
-        Store.WORK.execute(() -> {
+        DECODE.execute(() -> {
             NativeImage im = null; try { im = Pics.load(java.util.Arrays.copyOfRange(f.data, f.at[k], f.at[k] + f.len[k]), 1280); } catch (IOException | RuntimeException | LinkageError ignored) { }
             NativeImage got = im;
             Minecraft.getInstance().execute(() -> {
@@ -82,7 +84,7 @@ public final class Reel {
                     if (got == null) return;
                     if (tex == null || w != got.getWidth() || h != got.getHeight()) {
                         w = got.getWidth(); h = got.getHeight(); if (id == null) id = MonolithF35B.id("os_reel/" + count++);
-                        tex = new DynamicTexture(() -> "monolith reel", got); Minecraft.getInstance().getTextureManager().register(id, tex);
+                        tex = Pics.texture("monolith reel", got); Minecraft.getInstance().getTextureManager().register(id, tex);
                     } else { tex.getPixels().copyFrom(got); got.close(); tex.upload(); }
                 } finally { busy.set(false); }
             });

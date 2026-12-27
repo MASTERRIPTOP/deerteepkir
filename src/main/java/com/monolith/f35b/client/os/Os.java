@@ -37,6 +37,8 @@ public final class Os {
     public static final class Settings {
         public int accent = 0; public String wall = "lines", photo = "", seen = ""; public boolean hudNotes = true, hudRoute = true, sounds = true, hudLand = true, mapLand = true, mic = false, voiceHint = false, micAuto = true, /* the others come out of a loudspeaker and get into the microphone again */ aloud = String.valueOf(System.getProperty("os.version")).startsWith("Android"), vad = true, deaf = false; public String micName = ""; public float micGain = 0.5f, vadAt = 0.3f, voiceVolume = 0.65f; public int voiceTo = 0, voiceLoud = 1; public Map<String, Float> voices = new LinkedHashMap<>(); public transient boolean selfTest; public double freq = 101.7; public float volume = 0.6f; public boolean shuffle;
         public Map<String, String> notes = new LinkedHashMap<>(); public Map<String, Integer> best = new LinkedHashMap<>();
+        /** How large the camera's photographs are: see Shots. */
+        public int shot = 1;
     }
     public static Settings set = new Settings();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -212,7 +214,7 @@ public final class Os {
         if (!WAIT.isEmpty() && tick % 10 == 0) for (Msg m : List.copyOf(WAIT)) if (System.currentTimeMillis() - m.came > 3500) { WAIT.remove(m); tell(m); }
         if (tick % 200 == 0) save();
         Updates.tick(tick);
-        Store.tick(); Pics.tick(); Reel.tick(); Cast.tick(mc); AppsMedia.tick(); Gallery.beat();
+        Store.tick(); Pics.tick(); Reel.tick(); Cast.tick(mc); AppsMedia.tick(); Gallery.beat(); Shots.tick(mc);
     }
     private static final String[] WINDS_RU = {"к северу", "к северо-востоку", "к востоку", "к юго-востоку", "к югу", "к юго-западу", "к западу", "к северо-западу"}, WINDS_EN = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
     /** Somebody of ours is down: how far and which way. In an ambulance it is a call, and the way there is laid out at once. */

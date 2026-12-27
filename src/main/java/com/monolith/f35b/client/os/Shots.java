@@ -1,0 +1,134 @@
+package com.monolith.f35b.client.os;
+
+import com.mojang.blaze3d.pipeline.RenderTarget;
+import com.mojang.blaze3d.platform.NativeImage;
+import com.mojang.blaze3d.platform.Window;
+import net.minecraft.client.DeltaTracker;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+
+import java.io.IOException;
+import java.io.RandomAccessFile;
+import java.nio.ByteBuffer;
+import java.nio.ByteOrder;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.nio.file.StandardCopyOption;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.atomic.AtomicInteger;
+import java.util.function.Consumer;
+
+/**
+ * The camera of the pocket computer. A photograph is not a copy of the screen: the world is drawn once more for it alone, 1080 lines high whatever the
+ * screen has, so a phone that draws the game small still takes a full picture. And a film: what the lens sees, sixteen pictures a second, written as
+ * the kind of file the player and the television of this game show.
+ */
+public final class Shots {
+    /** {@link Os.Settings#shot}: as the screen is; 1080 lines; 1080 lines drawn at twice the size and brought down, which smooths every edge. */
+    public static final int SCREEN = 0, HD = 1, FINE = 2;
+    public static String name(int q) { return q <= SCREEN ? Os.L("экран", "screen") : q == HD ? "HD" : "HD+"; }
+
+    private static Consumer<NativeImage> wanted, plain;
+    /** The large picture did not work on this machine once: it is not tried again until the game is started anew. */
+    private static boolean broken;
+
+    /** Asked by the viewfinder. Taken at the next tick, between two pictures of the game, not in the middle of one. */
+    public static void photo(Consumer<NativeImage> keep) { wanted = keep; }
+    /** The viewfinder takes the screen as it is when this is not null: asked for so, or the large picture has failed. Handed over once. */
+    static Consumer<NativeImage> plain() { Consumer<NativeImage> p = plain; plain = null; return p; }
+    private static int even(double v) { return Math.max(2, (int) Math.round(v / 2) * 2); }
+    /** Width and height the world is drawn at for a photograph of this quality on a screen of this size, and by how much it is brought down afterwards. */
+    public static int[] size(int w0, int h0, int q) {
+        if (q <= SCREEN) return new int[]{w0, h0, 1};
+        int k = q >= FINE ? 2 : 1, h = Math.max(h0, 1080), w = even(h * (double) w0 / h0);
+        double most = Math.max(w, h) * k / 4096.0; if (most > 1) { w = even(w / most); h = even(h / most); }                   // no graphics card is asked for more than it surely has
+        return new int[]{w * k, h * k, k};
+    }
+
+    static void tick(Minecraft mc) {
+        Consumer<NativeImage> keep = wanted; wanted = null;
+        if (keep != null) take(mc, keep);
+        Film f = film; if (f != null && System.currentTimeMillis() - f.began > Film.MOST) film(false);
+    }
+    private static void take(Minecraft mc, Consumer<NativeImage> keep) {
+        RenderTarget rt = mc.getMainRenderTarget(); Window win = mc.getWindow(); int w0 = win.getWidth(), h0 = win.getHeight();
+        int[] s = size(w0, h0, Os.set.shot);
+        if (broken || mc.level == null || mc.player == null || w0 < 2 || h0 < 2 || s[0] == w0 && s[1] == h0 && s[2] == 1) { plain = keep; return; }
+        boolean done = false;
+        try {
+            mc.gameRenderer.setRenderBlockOutline(false);
+            win.setWidth(s[0]); win.setHeight(s[1]); rt.resize(s[0], s[1]);
+            mc.gameRenderer.updateCamera(DeltaTracker.ONE);
+            mc.gameRenderer.renderLevel(DeltaTracker.ONE);
+            Screenshot.takeScreenshot(rt, s[2], keep); done = true;
+        } catch (RuntimeException | LinkageError e) {
+            broken = true; System.err.println("[monolith_f35b] photo: the large picture does not work here, the screen is taken as it is: " + e);
+        } finally {
+            win.setWidth(w0); win.setHeight(h0); rt.resize(w0, h0); mc.gameRenderer.setRenderBlockOutline(true);
+        }
+        if (!done) plain = keep;
+    }
+
+    // ------------------------------------------------------------------ a film
+    private static volatile Film film;
+    public static boolean filming() { return film != null; }
+    public static int seconds() { Film f = film; return f == null ? 0 : (int) ((System.currentTimeMillis() - f.began) / 1000); }
+    /** Begins, or ends and keeps what there is. */
+    public static void film(boolean on) {
+        if (on && film == null) { try { film = new Film(); } catch (IOException e) { Os.note(Os.L("Не удалось начать запись", "Could not start filming")); } }
+        else if (!on && film != null) { Film f = film; film = null; Store.WORK.execute(f::finish); }
+    }
+    /** Called by the viewfinder for every picture of the game: the world is on the screen by now, the glass over it is not. */
+    static void frame(Minecraft mc) { Film f = film; if (f != null) f.grab(mc); }
+
+    /** AVI with JPEG pictures, written as it comes: a head of fixed length that is filled in at the end, the pictures, the list of where they lie. */
+    private static final class Film {
+        static final int MOST = 90_000, GAP = 60, HEAD = 224, MOVI = 220;
+        final long began = System.currentTimeMillis(); private long last, lastAt; private final Path part, out; private final RandomAccessFile f; private final List<int[]> index = new ArrayList<>();
+        private int w, h, largest; private boolean closed; private final AtomicInteger waiting = new AtomicInteger();
+        Film() throws IOException {
+            Path d = Store.media().resolve("video"); Files.createDirectories(d); String n = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm-ss"));
+            Path o = d.resolve(n + ".avi"); for (int i = 2; Files.exists(o); i++) o = d.resolve(n + " " + i + ".avi");
+            out = o; part = d.resolve(o.getFileName() + ".part"); f = new RandomAccessFile(part.toFile(), "rw"); f.write(new byte[HEAD]);
+        }
+        void grab(Minecraft mc) {
+            long now = System.currentTimeMillis();
+            if (now - last < GAP || waiting.get() > 2) return;                                    // a machine that cannot keep up takes fewer pictures; it does not pile them up
+            last = now; RenderTarget rt = mc.getMainRenderTarget(); int k = Math.max(1, (int) Math.ceil(rt.width / 1024.0)); long at = now - began;
+            waiting.incrementAndGet();
+            Screenshot.takeScreenshot(rt, k, im -> Store.WORK.execute(() -> { try (im) { add(Pics.jpeg(im, 84), im.getWidth(), im.getHeight(), at); } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] film: " + e); } finally { waiting.decrementAndGet(); } }));
+        }
+        private synchronized void add(byte[] jpg, int iw, int ih, long at) throws IOException {
+            if (closed) return; if (w == 0) { w = iw; h = ih; } if (iw != w || ih != h || at < lastAt) return;             // the window changed its size in the middle: such a picture is left out
+            long pos = f.getFilePointer(); ByteBuffer b = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN); b.put("00dc".getBytes(StandardCharsets.US_ASCII)).putInt(jpg.length);
+            f.write(b.array()); f.write(jpg); if ((jpg.length & 1) != 0) f.write(0);
+            index.add(new int[]{(int) (pos - MOVI), jpg.length}); largest = Math.max(largest, jpg.length); lastAt = at;
+        }
+        synchronized void finish() {
+            if (closed) return; closed = true; int n = index.size();
+            try {
+                if (n < 4 || lastAt < 400) { f.close(); Files.deleteIfExists(part); Minecraft.getInstance().execute(() -> Os.note(Os.L("Слишком коротко: запись не сохранена", "Too short: nothing kept"))); return; }
+                long end = f.getFilePointer(); ByteBuffer x = ByteBuffer.allocate(8 + n * 16).order(ByteOrder.LITTLE_ENDIAN); x.put("idx1".getBytes(StandardCharsets.US_ASCII)).putInt(n * 16);
+                for (int[] e : index) x.put("00dc".getBytes(StandardCharsets.US_ASCII)).putInt(0x10).putInt(e[0]).putInt(e[1]);
+                f.write(x.array()); long all = f.getFilePointer(); int each = (int) Math.max(5000, lastAt * 1000L / (n - 1));
+                ByteBuffer b = ByteBuffer.allocate(HEAD).order(ByteOrder.LITTLE_ENDIAN); java.util.function.Consumer<String> four = s -> b.put(s.getBytes(StandardCharsets.US_ASCII));
+                four.accept("RIFF"); b.putInt((int) (all - 8)); four.accept("AVI ");
+                four.accept("LIST"); b.putInt(192); four.accept("hdrl");
+                four.accept("avih"); b.putInt(56).putInt(each).putInt((int) Math.min(Integer.MAX_VALUE, (end - HEAD) * 1000L / Math.max(1, lastAt))).putInt(0).putInt(0x10).putInt(n).putInt(0).putInt(1).putInt(largest).putInt(w).putInt(h).putInt(0).putInt(0).putInt(0).putInt(0);
+                four.accept("LIST"); b.putInt(116); four.accept("strl");
+                four.accept("strh"); b.putInt(56); four.accept("vids"); four.accept("MJPG"); b.putInt(0).putShort((short) 0).putShort((short) 0).putInt(0).putInt(each).putInt(1_000_000).putInt(0).putInt(n).putInt(largest).putInt(-1).putInt(0).putShort((short) 0).putShort((short) 0).putShort((short) w).putShort((short) h);
+                four.accept("strf"); b.putInt(40).putInt(40).putInt(w).putInt(h).putShort((short) 1).putShort((short) 24); four.accept("MJPG"); b.putInt(w * h * 3).putInt(0).putInt(0).putInt(0).putInt(0);
+                four.accept("LIST"); b.putInt((int) (end - MOVI)); four.accept("movi");
+                f.seek(0); f.write(b.array()); f.close();
+                Files.move(part, out, StandardCopyOption.REPLACE_EXISTING);
+                int secs = (int) Math.round(lastAt / 1000.0), fps = (int) Math.round(1_000_000.0 / each);
+                Minecraft.getInstance().execute(() -> Os.note(Os.L("Видео сохранено: " + secs + " с, " + w + "×" + h + ", " + fps + " к/с. Смотри в «Медиа», вкладка «Видео»", "Film kept: " + secs + " s, " + w + "×" + h + ", " + fps + " fps. See Media, the Video tab")));
+            } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] film: " + e); try { f.close(); } catch (IOException ignored) { } }
+        }
+    }
+    private Shots() { }
+}
