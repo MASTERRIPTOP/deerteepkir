@@ -126,7 +126,8 @@ public final class BlastClient {
         great = false;
         if (f.kind == 13) {                                               // a white cloud that grows for a few seconds and stands for half a minute
             double w = Math.min(6.5, 1.2 + a * 0.06);
-            if (a < 520 && (a < 60 || a % 2 == 0)) for (int i = 0; i < 5; i++) add(l, i < 2 ? Fx.CAMPFIRE_COSY_SMOKE : Fx.CLOUD, f.x + r.nextGaussian() * w * 0.45, f.y + 0.3 + r.nextDouble() * Math.min(3.6, 0.8 + a * 0.05), f.z + r.nextGaussian() * w * 0.45, r.nextGaussian() * 0.01, 0.012, r.nextGaussian() * 0.01);
+            // it stands up in five seconds and is fed for as long as it hides: a cloud one can see through hides nobody from a player
+            if (a < 520) for (int i = 0, n = a < 100 ? 8 : 2; i < n; i++) add(l, i < (a < 100 ? 6 : 2) ? Fx.CAMPFIRE_COSY_SMOKE : Fx.CLOUD, f.x + r.nextGaussian() * w * 0.45, f.y + 0.3 + r.nextDouble() * Math.min(3.6, 0.8 + a * 0.05), f.z + r.nextGaussian() * w * 0.45, r.nextGaussian() * 0.01, 0.012, r.nextGaussian() * 0.01);
             return;
         }
         if (f.kind == 18) {                                               // a stun grenade: a white star and a wisp of smoke, no earth and no splinters

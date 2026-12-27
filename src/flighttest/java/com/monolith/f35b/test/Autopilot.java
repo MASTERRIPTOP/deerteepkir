@@ -5286,21 +5286,21 @@ public class Autopilot implements ClientModInitializer {
             cmd("fill " + (X + 8) + " -60 " + (Z - 1) + " " + (X + 12) + " -58 " + (Z - 3) + " minecraft:stone_bricks");                      // three high
             cmd("fill " + (X + 18) + " -60 " + (Z - 1) + " " + (X + 22) + " -60 " + (Z - 1) + " minecraft:oak_fence");                         // a fence
             cmd("fill " + (X + 28) + " -60 " + (Z - 1) + " " + (X + 32) + " -60 " + (Z - 9) + " minecraft:stone_bricks");                      // one high: a jump does it
-            java.util.function.DoubleFunction<double[]> go = x -> {
+            java.util.function.BiFunction<Double, Double, double[]> go = (x, want) -> {
                 at(x, -60, Z + 1.3, x, -58.4, Z - 12); run(m -> m.player.getAbilities().flying = false); waitTicks(20); int had = get(m -> com.monolith.f35b.client.act.Climb.taken);
-                hold(o -> o.keyUp); hold(o -> o.keyJump); double top = -99; int t = 0; for (; t < 30; t++) { waitTicks(2); double y = get(m -> m.player.getY()); top = Math.max(top, y); if (y > -58.05 && get(m -> m.player.onGround())) break; }
+                hold(o -> o.keyUp); hold(o -> o.keyJump); double top = -99; int t = 0; for (; t < 30; t++) { waitTicks(2); double y = get(m -> m.player.getY()); top = Math.max(top, y); if (Math.abs(y - want) < 0.05 && get(m -> m.player.onGround())) break; }
                 release(o -> o.keyJump); waitTicks(16); release(o -> o.keyUp); waitTicks(6);
                 return new double[]{get(m -> m.player.getY()), get(m -> m.player.getZ()), top, get(m -> com.monolith.f35b.client.act.Climb.taken) - had, srv(l -> first(l).getY())};
             };
-            double[] r = go.apply(X + 0.5);
+            double[] r = go.apply(X + 0.5, -58.0);
             check(r[0] > -58.05 && r[0] < -57.9 && r[1] < Z && r[3] >= 1 && Math.abs(r[4] - r[0]) < 0.1, String.format(Locale.ROOT, "a wall two blocks high: he takes its edge and stands on it, on both sides: y %.2f (the server has %.2f), z %.2f, edges taken %.0f", r[0], r[4], r[1], r[3])); shot("climb_1_on_top");
             check(get(m -> m.player.getHealth()) >= 19.5f, "and is not hurt by it");
-            r = go.apply(X + 10.5);
+            r = go.apply(X + 10.5, -57.0);
             check(r[2] < -58.5 && r[3] == 0, String.format(Locale.ROOT, "a wall three blocks high stays a wall: the highest he got was y %.2f, edges taken %.0f", r[2], r[3])); shot("climb_2_wall_of_three");
-            r = go.apply(X + 20.5);
+            r = go.apply(X + 20.5, -99.0);
             check(r[1] < Z - 1.2 && r[3] >= 1, String.format(Locale.ROOT, "a fence: he is over it, at z %.2f (it stands at %d), edges taken %.0f", r[1], Z - 1, r[3])); shot("climb_3_over_the_fence");
-            r = go.apply(X + 30.5);
-            check(r[0] > -59.05 && r[1] < Z && r[3] == 0, String.format(Locale.ROOT, "a block he can jump onto he jumps onto as ever: y %.2f, edges taken %.0f", r[0], r[3]));
+            r = go.apply(X + 30.5, -59.0);
+            check(Math.abs(r[0] + 59) < 0.05 && r[1] < Z && r[3] == 0, String.format(Locale.ROOT, "a block he can jump onto he jumps onto as ever: y %.2f, edges taken %.0f", r[0], r[3]));
             cmd("fill " + (X - 2) + " -60 " + (Z - 1) + " " + (X + 32) + " -58 " + (Z - 9) + " minecraft:air"); cmd("gamemode creative @a");
         });
     }

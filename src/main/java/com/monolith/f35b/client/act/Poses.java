@@ -55,7 +55,8 @@ public final class Poses {
             whole(m, ks, 10, 0, 0); to(rl, ks, -1.5f, 0.25f, 0); to(ll, ks, -1.5f, -0.25f, 0); if (q.bare) { to(ra, ks, -0.75f, 0, 0); to(la, ks, -0.75f, 0, 0); }
         } else if (stance == com.monolith.f35b.act.Stance.DEAD) {                                              // the game has laid him on his face already: this spreads him out as he fell
             float ks = c01(age / 6f);
-            to(ra, ks, -2.7f, 0, 0.5f); to(la, ks, -0.4f, 0, -0.8f); to(rl, ks, 0.1f, 0, 0.12f); to(ll, ks, -0.1f, 0, -0.2f); head.xRot = Mth.lerp(ks, head.xRot, -0.15f); head.yRot = Mth.lerp(ks, head.yRot, 1.0f);
+            ModelPart r = m.root(); r.yRot += PI * ks; MOVED.add(m);                                           // over onto his back, face to the sky, arms and legs where they fell
+            to(ra, ks, -0.35f, 0, 1.15f); to(la, ks, -2.2f, 0, -0.7f); to(rl, ks, 0.06f, 0, 0.2f); to(ll, ks, -0.3f, 0, -0.26f); head.xRot = Mth.lerp(ks, head.xRot, 0.12f); head.yRot = Mth.lerp(ks, head.yRot, 0.75f);
             return;
         }
         if (a == null) return;
