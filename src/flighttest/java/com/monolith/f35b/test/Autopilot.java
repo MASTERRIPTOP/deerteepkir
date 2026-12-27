@@ -5035,7 +5035,7 @@ public class Autopilot implements ClientModInitializer {
             // filming with the pocket computer in his own hands: everybody sees that he films
             run(m -> com.monolith.f35b.client.os.Shots.film(true)); waitTicks(14); check(doing().equals("film"), "who films out of his own hands holds the pocket computer up before him: " + doing()); view(CameraType.THIRD_PERSON_FRONT); waitTicks(12); shot("cam_11_filming_pose"); view(CameraType.FIRST_PERSON);
             run(m -> com.monolith.f35b.client.os.Shots.film(false)); waitTicks(14); check(doing().isEmpty(), "and lowers it when he stops: " + doing()); cmd("setblock " + X + " -60 2 air"); waitTicks(6);
-            run(m -> com.monolith.f35b.client.os.Os.send("poll"));
+            run(m -> com.monolith.f35b.client.os.Os.send("cams"));
             check(wait(5, m -> com.monolith.f35b.client.os.Os.cams.stream().noneMatch(c -> c.getBooleanOr("t", false) && c.getIntOr("x", 0) == X)), "a tripod that is taken away is no camera of mine any more");
             cmd("setblock " + X + " -60 2 monolith_f35b:tripod[facing=south]"); waitTicks(6); run(m -> com.monolith.f35b.os.OsBlocks.openCam.accept(new net.minecraft.core.BlockPos(X, -60, 2))); waitTicks(40);
             check(get(m -> m.screen == null), "a tripod that is nobody's of his shows him nothing"); cmd("setblock " + X + " -60 2 air"); waitTicks(4); cmd("gamemode creative @a");

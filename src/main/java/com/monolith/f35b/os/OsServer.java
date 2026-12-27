@@ -135,6 +135,9 @@ public final class OsServer {
         if (op.equals("voice")) { Voice.deaf(p, t.getBooleanOr("deaf", false)); return; }
         if (op.equals("art")) { Art.hear(p, t, art()); return; }
         if (Guns.hear(p, op, t) || com.monolith.f35b.suit.Exos.hear(p, op, t) || com.monolith.f35b.suit.Style.hear(p, op, t) || com.monolith.f35b.life.Life.hear(p, op, t) || Stereo.hear(p, op, t) || com.monolith.f35b.tech.Tech.hear(p, op, t) || com.monolith.f35b.kit.Kit.hear(p, op, t)) return;
+        // a camera on a tripod is looked through and filmed from with bare hands too: its owner needs no pocket computer for that
+        if (op.equals("cams")) { CompoundTag r = new CompoundTag(); r.put("cams", cams(p)); tell(p, "cams", r); return; }
+        if (op.equals("film")) { filming(p, t.getBooleanOr("on", false), t.getLongOr("cam", 0)); return; }
         if (!linked(p)) return;
         if (op.startsWith("w.")) { com.monolith.f35b.war.War.hear(p, op.substring(2), t); return; }
         if (op.equals("link")) { Bridge.order(p, t); return; }
@@ -147,7 +150,6 @@ public final class OsServer {
             case "say" -> say(p, t);
             case "pic" -> picture(p, t);
             case "file" -> file(p, t);
-            case "film" -> filming(p, t.getBooleanOr("on", false), t.getLongOr("cam", 0));
             case "read" -> {
                 String ch = t.getStringOr("ch", ""); long at = Math.min(t.getLongOr("t", 0), System.currentTimeMillis()); if (ch.isEmpty() || ch.length() > 90 || at <= 0) return;
                 CompoundTag r = me.getCompoundOrEmpty("read"); if (at <= r.getLongOr(ch, 0)) return;
@@ -327,13 +329,19 @@ public final class OsServer {
     }
     private static void board(ServerPlayer p) { long old = System.currentTimeMillis() - 3 * 86_400_000L; ADS.removeIf(a -> a.getLongOr("time", 0) < old); CompoundTag t = new CompoundTag(); t.put("news", list(NEWS)); t.put("ads", list(ADS)); tell(p, "board", t); }
 
+    /** The cameras a player may look through: his own and those of his frequency. */
+    private static ListTag cams(ServerPlayer p) {
+        ListTag cams = new ListTag(); String f = freq(p);
+        for (CompoundTag c : CAMS) if (c.getStringOr("who", "").equals(p.getStringUUID()) || !f.isEmpty() && man(uuid(c.getStringOr("who", ""))).getStringOr("freq", "").equals(f)) cams.add(c.copy());
+        return cams;
+    }
     /** What moves: friends, vehicles, the sky. */
     static void live(ServerPlayer p) {
-        CompoundTag t = new CompoundTag(); ListTag men = new ListTag(), marks = new ListTag(), cams = new ListTag(); String f = freq(p), dim = dim(p);
+        CompoundTag t = new CompoundTag(); ListTag men = new ListTag(), marks = new ListTag(), cams; String f = freq(p), dim = dim(p);
         for (ServerPlayer o : mates(f)) if (o != p && !man(o).getBooleanOr("hide", false)) { CompoundTag c = new CompoundTag(); c.putString("n", o.getGameProfile().name()); c.putString("id", o.getStringUUID()); c.putInt("x", o.getBlockX()); c.putInt("y", o.getBlockY()); c.putInt("z", o.getBlockZ()); c.putFloat("r", o.getYRot()); c.putFloat("hp", o.getHealth() / o.getMaxHealth()); c.putString("d", dim(o)); men.add(c); }
         for (CompoundTag m : MARKS.getOrDefault(p.getStringUUID(), List.of())) marks.add(m.copy());
         if (!f.isEmpty()) for (CompoundTag m : MARKS.getOrDefault("f:" + f, List.of())) marks.add(m.copy());
-        for (CompoundTag c : CAMS) if (c.getStringOr("who", "").equals(p.getStringUUID()) || !f.isEmpty() && man(uuid(c.getStringOr("who", ""))).getStringOr("freq", "").equals(f)) cams.add(c.copy());
+        cams = cams(p);
         ListTag doors = new ListTag(); for (CompoundTag c : GATES) if (mayGate(p, c)) { BlockPos at = BlockPos.of(c.getLongOr("pos", 0)); for (ServerLevel q : server.getAllLevels()) if (q.dimension().identifier().toString().equals(c.getStringOr("d", "")) && q.isLoaded(at) && q.getBlockState(at).getBlock() instanceof Walls.Gate) c.putBoolean("open", q.getBlockState(at).getValue(Walls.OPEN)); doors.add(c.copy()); } t.put("doors", doors);
         t.put("men", men); t.put("marks", marks); t.put("cams", cams); t.put("fleet", list(FLEET.getOrDefault(p.getUUID(), new LinkedHashMap<>()).values()));
         ServerLevel l = server.overworld(); var d = server.getWorldData().overworldData();

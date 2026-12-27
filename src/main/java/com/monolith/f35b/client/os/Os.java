@@ -109,7 +109,7 @@ public final class Os {
         net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(com.monolith.f35b.os.Walls.PANEL, WallRenderer::new);
         OsBlocks.openDesk = p -> OsScreen.open(false);
         // who carries no pocket computer has not been told of his cameras: one question first, and the answer opens the picture or says whose it is
-        OsBlocks.openCam = p -> { CompoundTag c = camAt(p); if (c != null) { CamScreen.open(c); return; } camWanted = p; camAsked = System.currentTimeMillis(); send("poll"); };
+        OsBlocks.openCam = p -> { CompoundTag c = camAt(p); if (c != null) { CamScreen.open(c); return; } camWanted = p; camAsked = System.currentTimeMillis(); send("cams"); };
         OsBlocks.openSet = c -> Minecraft.getInstance().setScreen(new SetScreen(c)); OsBlocks.clientTick = Cast::set;
         ClientPlayNetworking.registerGlobalReceiver(Wire.Tell.TYPE, (p, ctx) -> hear(p.op(), p.t()));
         ClientPlayNetworking.registerGlobalReceiver(com.monolith.f35b.os.Voice.Down.TYPE, (p, ctx) -> com.monolith.f35b.client.voice.Talker.hear(p));
@@ -180,8 +180,9 @@ public final class Os {
             }
             case "tr" -> { List<Msg> l = CHAT.getOrDefault(t.getStringOr("ch", ""), List.of()); for (Msg m : l) if (m.id == t.getLongOr("id", 0)) { m.tr = t.getStringOr("tr", ""); if (WAIT.remove(m)) tell(m); } }
             case "sales" -> { sales = list(t, "l"); salesAt = System.currentTimeMillis(); }
-            case "live" -> {
-                live = t; men = list(t, "men"); marks = list(t, "marks"); fleet = list(t, "fleet"); cams = list(t, "cams"); doors = list(t, "doors");
+            case "live" -> { live = t; men = list(t, "men"); marks = list(t, "marks"); fleet = list(t, "fleet"); cams = list(t, "cams"); doors = list(t, "doors"); }
+            case "cams" -> {
+                cams = list(t, "cams");
                 if (camWanted != null) {
                     net.minecraft.core.BlockPos q = camWanted; camWanted = null;
                     if (System.currentTimeMillis() - camAsked < 4000 && Minecraft.getInstance().screen == null) { CompoundTag c = camAt(q); if (c != null) CamScreen.open(c); else note(L("Это чужая камера: её картинку видит хозяин и те, кто на его частоте", "Somebody else's camera: its owner and those on his frequency see its picture")); }
