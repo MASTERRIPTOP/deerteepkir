@@ -1,0 +1,3 @@
+The files ruen.* and enru.* in this folder are translation models of the Firefox Translations project by Mozilla, unchanged.
+They are available under the Mozilla Public License 2.0: https://www.mozilla.org/MPL/2.0/
+Source: https://github.com/mozilla/translations and https://github.com/mozilla/firefox-translations-models
