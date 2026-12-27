@@ -4757,7 +4757,9 @@ public class Autopilot implements ClientModInitializer {
             java.io.File dir = get(m -> m.gameDirectory);
             try { java.nio.file.Files.writeString(new java.io.File(dir, "screenshots/icons_catalog.json").toPath(), j.toString(), java.nio.charset.StandardCharsets.UTF_8); } catch (java.io.IOException e) { check(false, "the list can be written: " + e); }
             say("things " + list.size() + " on " + sheets + " sheets; the window is " + size[0] + " x " + size[1] + ", drawn " + size[2] + " wide");
-            check(list.size() > 500 && tabs.size() >= 8, "more than five hundred things in " + tabs.size() + " pages"); check(size[0] == 1280 && size[2] == 320, "sixteen in a row fit the window: " + size[0] + " / " + size[2]);
+            check(list.size() > 500 && tabs.size() >= 8, "more than five hundred things in " + tabs.size() + " pages");
+            java.util.List<?> rest = (java.util.List<?>) tabs.get(tabs.size() - 1)[2]; StringBuilder left = new StringBuilder(); for (Object q : rest) { String path = get(m -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(((net.minecraft.world.item.ItemStack) q).getItem()).getPath()); left.append(path).append(' '); }
+            say("on no page of the inventory: " + left); check(rest.size() <= 2, "nothing a player should find is left off the pages of the inventory: " + left); check(size[0] == 1280 && size[2] == 320, "sixteen in a row fit the window: " + size[0] + " / " + size[2]);
         });
     }
 

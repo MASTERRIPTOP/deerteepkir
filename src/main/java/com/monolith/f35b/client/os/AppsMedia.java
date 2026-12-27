@@ -132,7 +132,7 @@ public final class AppsMedia {
 
     // ================================================================== the camera
     public static final class Photo extends App {
-        @Override public void frame(Ui u) { u.icon("photo", u.x + u.w / 2 - 24, u.y + u.h / 2 - 50, 48); u.wrap(L("Видоискатель откроется на весь экран. Поворачивай пальцем или мышью, жми красную кнопку. Фото лежат в «Медиа», их можно послать в чат.", "The viewfinder fills the screen. Turn with the finger or the mouse and press the red button. The photos are in Media and can be sent in the chat."), u.x + 20, u.y + u.h / 2 + 6, u.w - 40, DIM); if (u.button(L("Открыть камеру", "Open the camera"), u.x + u.w / 2 - 55, u.y + u.h - 26, 110, 18)) Finder.open(); }
+        @Override public void frame(Ui u) { u.icon("photo", u.x + u.w / 2 - 24, u.y + u.h / 2 - 50, 48); u.wrap(L("Видоискатель откроется на весь экран. Поворачивай пальцем или мышью, жми красную кнопку. Надпись вверху справа: размер снимка. «Видео» пишет ролик и снимает дальше, когда камеру убрал. Всё лежит в «Медиа».", "The viewfinder fills the screen. Turn with the finger or the mouse and press the red button. The word at the top right is the size of the picture. Film records, and goes on when the camera is put away. Everything is in Media."), u.x + 20, u.y + u.h / 2 + 6, u.w - 40, DIM); if (u.button(L("Открыть камеру", "Open the camera"), u.x + u.w / 2 - 55, u.y + u.h - 26, 110, 18)) Finder.open(); }
     }
     /** The world as it is, a frame around it and one red button. */
     public static final class Finder extends Screen {
