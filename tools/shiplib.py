@@ -27,7 +27,7 @@ class Hull:
     def half(h,s): return h.f[0](s)
 def house(p,y0,y1,bot,top,kind="house",roof=None,win=None,skip="",fit="bridge"):
     """bot, top = (half width front, half width back, s front, s back): a block with leaning walls. win = (from, to, 'fsb') band of glass by share of the height."""
-    if win and "f" in win[2] and (win[1]-win[0])*(y1-y0)>.55 and y1-y0>1.7 and not skip: return room(p,y0,y1,bot,top,win,kind,roof,fit)      # the windows of a bridge are real: somebody stands behind them
+    if win and "f" in win[2] and (win[1]-win[0])*(y1-y0)>.55 and y1-y0>1.7 and not skip.replace("t",""): return room(p,y0,y1,bot,top,win,kind,roof,fit)      # the windows of a bridge are real: somebody stands behind them
     a,b,c,d=bot; e,f,g,h=top; B=[Pt(-a,y0,c),Pt(a,y0,c),Pt(b,y0,d),Pt(-b,y0,d)]; T=[Pt(-e,y1,g),Pt(e,y1,g),Pt(f,y1,h),Pt(-f,y1,h)]
     for i,(q,n) in enumerate((("f",(0,.2,-1)),("r",(1,.2,0)),("b",(0,.2,1)),("l",(-1,.2,0)))):
         if q in skip: continue
@@ -35,7 +35,7 @@ def house(p,y0,y1,bot,top,kind="house",roof=None,win=None,skip="",fit="bridge"):
         if win and ("s" if q in "rl" else q) in win[2]:
             u=lambda x,v,o=.03:tuple((V3(B[i])*(1-x)+V3(B[j])*x)*(1-v)+(V3(T[i])*(1-x)+V3(T[j])*x)*v+V3(n)/np.linalg.norm(n)*o); L=np.linalg.norm(V3(B[j])-V3(B[i])); k=max(1,int(L/1.05)); m=.04
             for w in range(k): x0,x1=m+(1-2*m)*w/k+.012,m+(1-2*m)*(w+1)/k-.012; quad(p,u(x0,win[0]),u(x1,win[0]),u(x1,win[1]),u(x0,win[1]),"window",n)
-    quad(p,*T,roof or kind,(0,1,0))
+    if "t" not in skip: quad(p,*T,roof or kind,(0,1,0))
 ROOMS=[]                                                       # where the man at the helm stands in every bridge that was built: for the seats
 def _bil(B,T,i,j,n):
     Bi,Bj,Ti,Tj=V3(B[i]),V3(B[j]),V3(T[i]),V3(T[j]); nn=V3(n)/np.linalg.norm(n)
@@ -56,6 +56,8 @@ def room(p,y0,y1,bot,top,win,kind="house",roof=None,fit="bridge"):
             u0,u1=max(0,U[t]-pw),min(1,U[t]+pw); quad(p,P(u0,lo),P(u1,lo),P(u1,hi),P(u0,hi),kind,n); quad(p,P(u0,lo,-IN),P(u1,lo,-IN),P(u1,hi,-IN),P(u0,hi,-IN),"dark",m)
             if t<k: quad(G,P(U[t]+pw,lo,-IN/2),P(U[t+1]-pw,lo,-IN/2),P(U[t+1]-pw,hi,-IN/2),P(U[t]+pw,hi,-IN/2),"glass",n)
     quad(p,*T,roof or kind,(0,1,0))
+    if fit=="shell":                                                                  # only the glazed top of a cabin whose floor lies deeper: the boat builds the rest herself
+        C_=[(x-math.copysign(.05,x),y1-.08,z+(.05 if k_<2 else -.05)) for k_,(x,_,z) in enumerate(T)]; quad(p,C_[0],C_[3],C_[2],C_[1],"lining",(0,-1,0)); return
     yf,yc=y0+.10,y1-.08; q=lambda P_,y,i=.05:[(x-math.copysign(i,x),y,z+(i if k_<2 else -i)) for k_,(x,_,z) in enumerate(P_)]
     F_=q(B,yf); C_=q(T,yc); quad(p,*F_,"floorb",(0,1,0)); quad(p,C_[0],C_[3],C_[2],C_[1],"lining",(0,-1,0))
     # ---- what stands in it. x across, y above the floor, t metres behind the foot of the front wall

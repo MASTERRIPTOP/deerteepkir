@@ -208,6 +208,7 @@ public class Autopilot implements ClientModInitializer {
                     case "parade3" -> parade("sea", "drone");
                     case "review1", "review2", "review3", "review4", "review5", "review6", "review7", "review8" -> review(only.charAt(6) - '1', 8);
                     case "reviewsea" -> review(0, 0);
+                    case "reviewpick" -> review(-2, 0);
                     case "helis2" -> { helis(java.util.Set.of("ch47", "ka32", "uh1")); waterBomber(); carInside(); }
                     default -> { tank(); heli(); mi24(); ah64(); rah66(); lun(); pickups(); convoy(); truck(); ifv(); topol(); pantsir(); tos(); raskol(); td(); nations(); arty(); cent(); prigovor(); nemesis(); pvo();
                         arsenal(); drones(); uavs(); peaceful(); reb(); garrison(); jets(); f35(); oldJets(); phys(); crew(); }
@@ -434,7 +435,7 @@ public class Autopilot implements ClientModInitializer {
             cmd("forceload add " + (X - 48) + " -48 " + (X + 48) + " 48");                                 // the meadow stays awake while the one who looks is away at the sea
             var john = srv(l -> Mate.join(l, "John", X + 60.5, -60, 60.5, 0)); waitTicks(10); run(m -> m.options.hideGui = true); int k = -1, done = 0;
             for (var c : all) {
-                k++; if (parts > 0 ? k % parts != part : !c.group.equals("sea")) continue;
+                k++; if (parts > 0 ? k % parts != part : part < 0 ? !java.util.Set.of("bmp3", "btr82", "t90m", "m2a3", "marder", "tor", "buk", "tunguska", "shilka", "strela10", "raptor", "varshavyanka").contains(c.id) : !c.group.equals("sea")) continue;
                 String tag = "r_" + c.group + "_" + c.id + "_";
                 try {
                     view(CameraType.FIRST_PERSON); srv(l -> { first(l).stopRiding(); john.stopRiding(); Mate.move(john, X + 60.5, -60, 60.5, 0); return 0; }); cmd("kill @e[type=!player]"); waitTicks(6); cmd("gamemode creative " + me);          // the other man waits out of the picture

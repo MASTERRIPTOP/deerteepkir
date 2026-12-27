@@ -86,7 +86,7 @@ public final class Ship {
         k = RAPTOR;                                        // project 03160: marines to the beach at fifty knots
         k.nose = -8.8; k.tail = 9.2; k.half = 2.05; k.keel = 0.95; k.freeboard = 2; k.vMax = 31; k.vRev = 6; k.accel = 3.6; k.turn = 0.62; k.answer = 1.8; k.grip = 2.6; k.heel = 0.30; k.sway = 0.030; k.heave = 5; k.plane = 9; k.lever = false;
         k.box = new double[][]{{-2.0, -0.9, -6.5, 2.0, 1.6, 9}, {-1.2, -0.4, -8.8, 1.2, 1.9, -6.5}, {-1.7, 1.6, -3.4, 1.7, 3.7, 4.6}};
-        k.seats = new V3[14]; k.seats[0] = v(-0.62, 3.0, -1.9); k.seats[1] = v(0.62, 3.0, -1.9);
+        k.bridge = true; k.seats = new V3[14]; k.seats[0] = v(-0.62, 3.0, -1.85); k.seats[1] = v(0.62, 3.0, -1.85);
         for (int i = 0; i < 12; i++) k.seats[2 + i] = v(i % 2 == 0 ? -1.05 : 1.05, 2.75, -0.6 + (i / 2) * 0.85);
         k.stand = 2.4; k.exit = v(-3.0, 0.6, 6); k.watch = v(0, 5.0, -1.2); k.camera = 19; k.toughness = 760; k.tone = 1.25;
         k.turrets = new Turret[]{new Turret(v(0, 4.1, -1.2), 1.9, false, Math.PI, 0.25, 1.1, false)};

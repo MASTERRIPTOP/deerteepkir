@@ -29,6 +29,8 @@ public final class Rig {
         public final double tableZ, hingeY, hingeZ, azRate, elRate, elMin, elMax;
         /** Lies down on the road and stands up to fire (Topol, S-400); has a tracking radar; guns; homing missiles. */
         public boolean erects, radar, sam;
+        /** The driver looks out of a hatch in the front of the hull: his place does not turn with the table. */
+        public boolean hatch;
         /** Picks a target off the radar picture and lofts a big missile at it; shoots down shells and drones by itself; empties its tubes over points of the map. */
         public boolean far, guards, salvo;
         /** Rounds in the belts, tough hide (1 = a truck), how far it guards. */

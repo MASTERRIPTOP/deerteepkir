@@ -153,7 +153,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     @Override public Seats seats() { return seats; }
     /** The driver, the operator of whatever stands on the back, and the rest of the cab. */
     @Override public int[] roles() { if (roles == null) roles = Seats.simple(Math.min(6, 1 + spec.mates.length), true); return roles; }
-    @Override public V3 place(int seat) { return seat > 0 && spec.mates.length > 0 ? at(spec.mates[Math.min(seat, spec.mates.length) - 1]) : Rig.world(spec, st, spec.tracked ? Rig.tableLocal(spec, st, spec.cab) : spec.cab); }
+    @Override public V3 place(int seat) { return seat > 0 && spec.mates.length > 0 ? at(spec.mates[Math.min(seat, spec.mates.length) - 1]) : Rig.world(spec, st, spec.tracked && !spec.hatch ? Rig.tableLocal(spec, st, spec.cab) : spec.cab); }
     @Override public String seatName(int seat) { return seat == 0 ? "wheel" : seat == 1 ? "operator" : "passenger"; }
     @Override public boolean busy() { return st.vel.len() > 4; }
     @Override public void stepOut(Player p) { if (seats.roleOf(p) != Seats.DRIVER && mayLeave(p)) p.stopRiding(); }
@@ -217,7 +217,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     public V3 eyeAt() {
         if (eye == 1) return st.pos.add(new V3(0, spec.over.y - spec.cg + lift, 0)).add(st.q.rot(new V3(spec.over.x, 0, spec.over.z)));
         V3 p = eye == 2 ? spec.sight : spec.cab;
-        return Rig.world(spec, st, eye == 2 && spec.sightTurns || spec.tracked ? Rig.tableLocal(spec, st, p) : p);
+        return Rig.world(spec, st, (eye == 2 ? spec.sightTurns || spec.tracked : spec.tracked && !spec.hatch) ? Rig.tableLocal(spec, st, p) : p);
     }
 
     /** Point in metres above the ground / behind the centre, on the hull, in the world. */
@@ -229,7 +229,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         int i = seats.of(p);
         boolean me = level().isClientSide() && p == viewer;
         V3 w = i > 0 ? (me && eye != 0 ? eyeAt() : at(spec.mates[Math.min(i, spec.mates.length) - 1]))
-                : level().isClientSide() && viewer != null && !me ? Rig.world(spec, st, spec.tracked ? Rig.tableLocal(spec, st, spec.cab) : spec.cab) : eyeAt();
+                : level().isClientSide() && viewer != null && !me ? Rig.world(spec, st, spec.tracked && !spec.hatch ? Rig.tableLocal(spec, st, spec.cab) : spec.cab) : eyeAt();
         move.accept(p, w.x, w.y - p.getEyeHeight(), w.z);
     }
 

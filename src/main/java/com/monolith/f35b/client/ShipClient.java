@@ -121,7 +121,7 @@ public final class ShipClient {
             if (aim) { before = o.getCameraType(); o.setCameraType(CameraType.FIRST_PERSON); } else o.setCameraType(before);
         }
         Sight.tick(aim);
-        int seat = (!k.lever || k.bridge) && k != Ship.RAPTOR && o.getCameraType().isFirstPerson() && !aim ? 0 : 1;           // small boats: from the seat; ships with a bridge: from its wheel, through the glass; the sight looks from the top of the mast
+        int seat = (k.bridge || !k.lever && k != Ship.RAPTOR) && o.getCameraType().isFirstPerson() && !aim ? 0 : 1;           // small boats: from the seat; ships with a bridge: from its wheel, through the glass; the sight looks from the top of the mast
         if (seat != t.eye) { t.eye = seat; if (seated > 12) Sight.keepOn(mc.player, lookAt, t.eyeAt()); }
 
         Ship.Arm a = !guns || k.arms.length == 0 ? null : k.arms[Math.min(pick, k.arms.length - 1)];
