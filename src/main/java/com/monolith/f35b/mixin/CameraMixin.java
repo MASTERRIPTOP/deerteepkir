@@ -27,6 +27,7 @@ public abstract class CameraMixin {
     @Shadow @Final private Vector3f forwards;
     @Shadow @Final private Vector3f up;
     @Shadow @Final private Vector3f left;
+    @Shadow private boolean detached;
 
     @Inject(method = "setRotation(FF)V", at = @At("TAIL"))
     private void monolith$ride(float yRot, float xRot, CallbackInfo ci) {
@@ -58,7 +59,8 @@ public abstract class CameraMixin {
     @Inject(method = "setup", at = @At("TAIL"))
     private void monolith$wall(CallbackInfo ci) {
         var c = com.monolith.f35b.client.os.CamScreen.now;
-        if (c != null) { c.follow(net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)); setRotation(c.yaw, c.pitch); setPosition(c.eye); }
+        if (c != null) { c.follow(net.minecraft.client.Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)); setRotation(c.yaw, c.pitch); setPosition(c.eye); detached = true; }      // the eye is not in the player's head: he is drawn like anybody
+        else if (com.monolith.f35b.client.os.Shots.lens) { setRotation(com.monolith.f35b.client.os.Shots.lensYaw, com.monolith.f35b.client.os.Shots.lensPitch); setPosition(com.monolith.f35b.client.os.Shots.lensEye); detached = true; }
     }
     /** Behind the round that got him. */
     @Inject(method = "setup", at = @At("TAIL"))

@@ -83,6 +83,7 @@ public final class Poses {
             case "no" -> head.yRot += Mth.sin(t * 9f) * 0.45f * k;
             case "handshake" -> to(ra, k, -1.2f + Mth.sin(t * 10f) * 0.12f, -0.15f, 0);
             case "surrender" -> { to(ra, k, -2.75f, 0, 0.5f); to(la, k, -2.75f, 0, -0.5f); }
+            case "film" -> { to(ra, k, -1.42f, -0.42f, 0.04f); to(la, k, -1.32f, 0.48f, -0.04f); head.xRot = Mth.lerp(k * 0.5f, head.xRot, 0.06f); }      // both hands before the face, the pocket computer between them
             case "sit" -> { whole(m, k, 10, 0, 0); to(rl, k, -1.5f, 0.25f, 0); to(ll, k, -1.5f, -0.25f, 0); to(ra, k, -0.75f, 0, 0); to(la, k, -0.75f, 0, 0); }
             case "lie" -> { whole(m, k, 22, -8, PI / 2); to(ra, k, -2.9f, 0, 0.3f); to(la, k, -2.9f, 0, -0.3f); to(rl, k, 0, 0, 0.1f); to(ll, k, 0, 0, -0.1f); head.xRot = Mth.lerp(k, head.xRot, -0.9f); }
             case "kneel" -> { whole(m, k, 6, 0, 0); to(rl, k, -1.2f, 0, 0); to(ll, k, 0.9f, 0, 0); body.xRot = Mth.lerp(k, body.xRot, 0.08f); }

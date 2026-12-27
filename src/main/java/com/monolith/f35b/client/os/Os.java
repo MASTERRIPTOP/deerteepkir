@@ -108,6 +108,7 @@ public final class Os {
         com.monolith.f35b.os.Walls.openPoster = p -> Minecraft.getInstance().setScreen(new Gallery(p)); com.monolith.f35b.os.Walls.openGate = p -> Minecraft.getInstance().setScreen(new Gallery(p)); com.monolith.f35b.os.Walls.clientTick = WallRenderer::tick;
         net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(com.monolith.f35b.os.Walls.PANEL, WallRenderer::new);
         OsBlocks.openDesk = p -> OsScreen.open(false);
+        OsBlocks.openCam = p -> { for (CompoundTag c : cams) if (c.getIntOr("x", 0) == p.getX() && c.getIntOr("y", 0) == p.getY() && c.getIntOr("z", 0) == p.getZ()) { CamScreen.open(c); return; } note(L("Это чужая камера: её картинку видит хозяин и те, кто на его частоте", "Somebody else's camera: its owner and those on his frequency see its picture")); };
         OsBlocks.openSet = c -> Minecraft.getInstance().setScreen(new SetScreen(c)); OsBlocks.clientTick = Cast::set;
         ClientPlayNetworking.registerGlobalReceiver(Wire.Tell.TYPE, (p, ctx) -> hear(p.op(), p.t()));
         ClientPlayNetworking.registerGlobalReceiver(com.monolith.f35b.os.Voice.Down.TYPE, (p, ctx) -> com.monolith.f35b.client.voice.Talker.hear(p));

@@ -52,6 +52,7 @@ public final class Acts {
         a("ok", "ОК", "OK", SIGNS, ONCE, 40); a("yes", "Да", "Yes", SIGNS, ONCE, 32); a("no", "Нет", "No", SIGNS, ONCE, 32); a("handshake", "Рукопожатие", "Handshake", SIGNS, ONCE, 50);
         a("surrender", "Сдаюсь", "Surrender", MORE, WALK, 0); a("sit", "Сесть", "Sit", MORE, HOLD, 0); a("lie", "Лечь", "Lie down", MORE, HOLD, 0); a("kneel", "На колено", "Kneel", MORE, HOLD, 0);
         a("pushup", "Отжимания", "Push-ups", MORE, LOOP, 0); a("squat", "Приседания", "Squats", MORE, LOOP, 0); a("wave", "Привет", "Wave", MORE, ONCE, 50); a("clap", "Аплодисменты", "Applause", MORE, ONCE, 60);
+        a("film", "Съёмка", "Filming", MORE, WALK, 0);                                                         // begun by itself when a man films with the pocket computer in his hands
     }
     public static Act of(String id) { return BY.get(id); }
     public static Act of(int n) { return n < 1 || n > ALL.size() ? null : ALL.get(n - 1); }
@@ -88,13 +89,15 @@ public final class Acts {
     /** What he is doing now, or null. */
     public static Act doing(ServerPlayer p) { Doing d = NOW.get(p.getUUID()); return d == null ? null : d.act; }
     public static boolean handsUp(ServerPlayer p) { Act a = doing(p); return a != null && a.n == SURRENDER; }
-    public static boolean start(ServerPlayer p, Act a) {
+    public static boolean start(ServerPlayer p, Act a) { return start(p, a, false); }
+    /** @param quiet it follows from something else he does: nothing is written to him about it */
+    public static boolean start(ServerPlayer p, Act a, boolean quiet) {
         if (p.isSpectator() || !p.isAlive()) return false;
-        if (Captive.bound(p) || Captive.stunned(p)) { bar(p, "act.monolith_f35b.no_bound"); return false; }
-        if (Life.down(p)) { bar(p, "act.monolith_f35b.no_down"); return false; }
-        if (p.isPassenger()) { bar(p, "act.monolith_f35b.no_riding"); return false; }
+        if (Captive.bound(p) || Captive.stunned(p)) { if (!quiet) bar(p, "act.monolith_f35b.no_bound"); return false; }
+        if (Life.down(p)) { if (!quiet) bar(p, "act.monolith_f35b.no_down"); return false; }
+        if (p.isPassenger()) { if (!quiet) bar(p, "act.monolith_f35b.no_riding"); return false; }
         Doing d = new Doing(); d.act = a; d.since = p.level().getGameTime(); d.at = p.position(); NOW.put(p.getUUID(), d); dirty = true;
-        bar(p, "act.monolith_f35b.begun", Component.translatable("act.monolith_f35b.name." + a.id));
+        if (!quiet) bar(p, "act.monolith_f35b.begun", Component.translatable("act.monolith_f35b.name." + a.id));
         return true;
     }
     public static void stop(ServerPlayer p) { if (NOW.remove(p.getUUID()) != null) dirty = true; }

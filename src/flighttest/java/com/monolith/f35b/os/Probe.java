@@ -28,6 +28,7 @@ public final class Probe {
     @SuppressWarnings("unchecked")
     public static void camera(ServerPlayer who, net.minecraft.core.BlockPos at, float yaw) { OsServer.camera(who, at, yaw); try { var f = OsServer.class.getDeclaredField("CAMS"); f.setAccessible(true); var l = (List<CompoundTag>) f.get(null); l.get(l.size() - 1).putBoolean("al", true); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }
     public static byte[] small(byte[] jpg) { return Shrink.letter(jpg, 20000); }
+    public static void tripod(ServerPlayer who, net.minecraft.core.BlockPos at, float yaw) { OsServer.camera(who, at, yaw, true); }
     public static String bridge() { return Bridge.status(); }
     public static boolean english(String s) { return Talk.lang(s).equals("en"); }
     private static String[] until(Bridge.Bot b) throws InterruptedException { b.begin(); for (int i = 0; i < 300 && (b.trouble() == null || b.trouble()[0].contains("связи")); i++) Thread.sleep(100); String[] t = b.trouble(); b.end(100); return t == null ? new String[]{"nothing", "nothing"} : t; }

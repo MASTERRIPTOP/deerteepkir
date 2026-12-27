@@ -239,6 +239,11 @@ def machines():
     thing("camera","Камера наблюдения","Security camera",dict(b="cam_body",l="cam_lens",m="pc_dark"),[bx(6.4,8,14.8,9.6,11.2,16,"m"),bx(7.4,9.2,11.6,8.6,10.4,14.8,"m"),bx(5.6,8,3.6,10.4,12.2,12,{"*":"b","n":"l"},n=F),bx(5.2,12.2,2.4,10.8,12.8,12.4,"b")],kind="camera",shape="5.2,8,2.4,10.8,12.8,16",hard=1.5,layer=None,gui=1.1,ty=-2)
     I="minecraft:iron_ingot"; R="minecraft:redstone"
     craft("computer",1,["igi","ibi","rkr"],i=I,g="minecraft:glass_pane",b="part_board",r=R,k="minecraft:stone_button"); craft("laptop",1,["ig ","ibi","rir"],i=I,g="minecraft:glass_pane",b="part_board",r=R); craft("tv_panel",2,["ggg","rbr","iii"],i=I,g="minecraft:glass_pane",b="part_board",r=R); craft("camera",1,["iii","gbr"],i=I,g="minecraft:glass_pane",b="part_board",r=R)
+    # a camera that stands by itself: three legs, a column, the head at the height of a man's eyes. It looks where whoever put it down was looking
+    leg=lambda ax,deg:bx(7.45,0,7.45,8.55,15.5,8.55,"m",(ax,deg,(8,15.5,8)))
+    thing("tripod","Камера на штативе","Camera on a tripod",dict(b="cam_body",l="cam_lens",m="pc_dark",s="lamp_metal"),[leg("x",22.5),leg("z",22.5),leg("z",-22.5),bx(7.4,13,7.4,8.6,21.4,8.6,"s"),bx(6.2,15,6.2,9.8,16,9.8,"m"),bx(6.4,21.4,6.6,9.6,22.2,9.4,"m"),
+        bx(5.6,22.2,5.4,10.4,26.6,12,{"*":"b","n":"l"},n=F),bx(5.2,26.6,4.6,10.8,27.2,12.4,"b"),bx(6.6,23,4.2,9.4,25.8,5.4,"m"),bx(10.4,23.4,8.6,11.4,24.4,13.6,"m"),bx(7.2,27.2,9,8.8,27.9,10.6,"s")],kind="cameratripod",shape="5,0,5,11,27.2,11",hard=1,layer=None,gui=.6,ty=-5)
+    craft("tripod",1,[" c "," i ","i i"],c="camera",i=I)
 def line_():
     """The assembly line is laid of these: the belt that the work stands on and the feet of its robot arms. The console is an entity with a picture of its own."""
     Y=(226,176,36); K=(34,34,36); O=(214,120,28)

@@ -54,7 +54,7 @@ public final class Shots {
         if (keep != null) take(mc, keep);
         Film f = film; if (f == null) return;
         if (System.currentTimeMillis() - f.began > Film.MOST || f.full || mc.level == null) { film(false); return; }
-        if (keep == null && !AppsMedia.Finder.open && !mc.isPaused()) f.grab(mc);          // the viewfinder is put away: the camera films on, what the player sees and as he sees it
+        if (keep == null && !AppsMedia.Finder.open && CamScreen.now == null && !mc.isPaused()) { if (f.from != null) f.apart(mc); else f.grab(mc); }          // the viewfinder is put away: the camera films on, what the player sees and as he sees it; or what the camera on its tripod sees
     }
     private static void take(Minecraft mc, Consumer<NativeImage> keep) {
         RenderTarget rt = mc.getMainRenderTarget(); Window win = mc.getWindow(); int w0 = win.getWidth(), h0 = win.getHeight();
@@ -76,14 +76,26 @@ public final class Shots {
     }
 
     // ------------------------------------------------------------------ a film
+    /** Set while one picture is drawn out of a camera that stands apart from the player. Read by CameraMixin. */
+    public static volatile boolean lens; public static net.minecraft.world.phys.Vec3 lensEye = net.minecraft.world.phys.Vec3.ZERO; public static float lensYaw, lensPitch;
     private static volatile Film film;
+    /** The camera the film is taken out of, or 0: the player's own eyes. */
+    public static long from() { Film f = film; return f == null || f.from == null ? 0 : f.cam; }
     public static boolean filming() { return film != null; }
     public static int seconds() { Film f = film; return f == null ? 0 : (int) ((System.currentTimeMillis() - f.began) / 1000); }
     /** Begins, or ends and keeps what there is. */
-    public static void film(boolean on) {
-        if (on && film == null) { try { film = new Film(); } catch (IOException e) { Os.note(Os.L("Не удалось начать запись", "Could not start filming")); } }
-        else if (!on && film != null) { Film f = film; film = null; Store.WORK.execute(f::finish); }
+    public static void film(boolean on) { film(on, null); }
+    /**
+     * @param out a camera that stands apart, or null. Its picture is filmed while the player looks through it, and after he has put it away too:
+     * then the world is drawn once more from there for every picture of the film, and he can walk into his own shot.
+     */
+    public static void film(boolean on, CamScreen out) {
+        if (on && film == null) { try { Film f = new Film(); aim(f, out); film = f; Os.send("film", "on", true, "cam", f.from == null ? 0L : f.cam); } catch (IOException e) { Os.note(Os.L("Не удалось начать запись", "Could not start filming")); } }
+        else if (!on && film != null) { Film f = film; film = null; Os.send("film", "on", false); Store.WORK.execute(f::finish); }
     }
+    private static void aim(Film f, CamScreen c) { if (c == null || c.rides()) { f.from = null; return; } f.cam = c.id(); f.from = new double[]{c.eye.x, c.eye.y, c.eye.z, c.yaw, c.pitch}; }
+    /** The picture of a camera is put away or turned: a film that runs out of it goes on from where it looks now. */
+    static void aimed(CamScreen c) { Film f = film; if (f != null && f.from != null && f.cam == c.id()) aim(f, c); }
     /** Called by the viewfinder for every picture of the game: the world is on the screen by now, the glass over it is not. */
     static void frame(Minecraft mc) { Film f = film; if (f != null) f.grab(mc); }
 
@@ -93,6 +105,20 @@ public final class Shots {
         volatile boolean full; private double due;
         final long began = System.currentTimeMillis(); private long last, lastAt; private final Path part, out; private final RandomAccessFile f; private final List<int[]> index = new ArrayList<>();
         private int w, h, largest; private boolean closed; private final AtomicInteger waiting = new AtomicInteger();
+        /** Out of which camera, and where it stands and looks: x, y, z, to the side, up and down. Null: the player's own eyes. */
+        volatile double[] from; volatile long cam;
+        /** One picture out of the camera that stands apart: the world is drawn once more from there, between two pictures of the game. */
+        void apart(Minecraft mc) {
+            double[] q = from; long at = System.currentTimeMillis() - began; if (q == null || at < due - 12 || waiting.get() > 2) return;
+            if (mc.player == null || mc.level == null || mc.player.distanceToSqr(q[0], q[1], q[2]) > 96 * 96 || !mc.level.hasChunkAt(net.minecraft.core.BlockPos.containing(q[0], q[1], q[2]))) { Os.note(Os.L("Штатив слишком далеко: запись остановлена и сохранена", "The tripod is too far: the film is stopped and kept")); Shots.film(false); return; }
+            boolean hid = mc.options.hideGui;
+            try {
+                mc.options.hideGui = true; lensEye = new net.minecraft.world.phys.Vec3(q[0], q[1], q[2]); lensYaw = (float) q[3]; lensPitch = (float) q[4]; lens = true; mc.gameRenderer.setRenderBlockOutline(false);
+                mc.gameRenderer.updateCamera(DeltaTracker.ONE); mc.gameRenderer.renderLevel(DeltaTracker.ONE); grab(mc);
+            } catch (RuntimeException | LinkageError e) {
+                System.err.println("[monolith_f35b] film: the picture out of the tripod does not work here: " + e); from = null; Os.note(Os.L("С этого устройства со штатива снять не выходит: снимаю то, что видишь ты", "Filming out of the tripod does not work on this device: filming what you see"));
+            } finally { lens = false; mc.options.hideGui = hid; mc.gameRenderer.setRenderBlockOutline(true); }
+        }
         Film() throws IOException {
             Path d = Store.media().resolve("video"); Files.createDirectories(d); String n = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm-ss"));
             Path o = d.resolve(n + ".avi"); for (int i = 2; Files.exists(o); i++) o = d.resolve(n + " " + i + ".avi");

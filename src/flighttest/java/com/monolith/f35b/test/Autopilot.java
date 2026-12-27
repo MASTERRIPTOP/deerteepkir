@@ -5006,6 +5006,37 @@ public class Autopilot implements ClientModInitializer {
             check(film != null && film.ms() > 2000, "the player of this game reads it: " + (film == null ? "no" : film.ms() + " ms, " + film.w + " x " + film.h));
             run(m -> m.setScreen(null)); waitTicks(5); run(m -> com.monolith.f35b.client.os.Os.set.shot = kept); cmd("kill @e[type=!player]");
         });
+        each("a camera on a tripod: its picture, a photograph and a film out of it, with the player in his own shot", () -> {
+            cmd("gamemode survival @a"); at(X + 0.5, -60, 6.5, X + 0.5, -58.6, -6); run(m -> m.player.getAbilities().flying = false); waitTicks(20); cmd("setblock " + X + " -60 2 monolith_f35b:tripod[facing=south]"); waitTicks(4);
+            check(srv(l -> l.getBlockState(new net.minecraft.core.BlockPos(X, -60, 2)).getBlock() instanceof com.monolith.f35b.os.OsBlocks.Tripod), "the tripod is a block of its own"); srv(l -> { com.monolith.f35b.os.Probe.tripod(first(l), new net.minecraft.core.BlockPos(X, -60, 2), 0); return 0; });
+            check(wait(6, m -> com.monolith.f35b.client.os.Os.cams.stream().anyMatch(c -> c.getBooleanOr("t", false) && c.getIntOr("x", 0) == X && c.getStringOr("n", "").startsWith("Штатив"))), "it stands among my cameras, named a tripod"); shot("cam_5_tripod");
+            run(m -> com.monolith.f35b.os.OsBlocks.openCam.accept(new net.minecraft.core.BlockPos(X, -60, 2))); waitTicks(12);
+            check(get(m -> m.screen instanceof com.monolith.f35b.client.os.CamScreen), "a hand on it opens its picture"); double[] eye = get(m -> { var c = m.gameRenderer.getMainCamera(); return new double[]{c.position().x, c.position().y, c.position().z, c.isDetached() ? 1 : 0}; });
+            check(Math.abs(eye[0] - (X + 0.5)) < 0.1 && Math.abs(eye[1] - (-60 + 1.53)) < 0.1 && Math.abs(eye[2] - 2.8) < 0.1, "the eye of the game is in its head, the lens before it: " + java.util.Arrays.toString(eye)); check(eye[3] == 1, "and the player is drawn like anybody: he can be in his own shot"); shot("cam_6_tripod_view");
+            long before = System.currentTimeMillis(); sleep(1100); run(m -> com.monolith.f35b.client.os.Os.set.shot = 1); enter(32);
+            java.nio.file.Path f = null; for (int i = 0; i < 100 && (f == null || f.toFile().lastModified() < before); i++) { sleep(200); f = newest(media.resolve("photo"), ".png"); }
+            if (f != null && f.toFile().lastModified() >= before) { sleep(500); try { var im = javax.imageio.ImageIO.read(f.toFile()); java.io.File dir = get(m -> m.gameDirectory); java.nio.file.Files.copy(f, new java.io.File(dir, "screenshots/cam_7_tripod_photo.png").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); long sum = 0; int cnt = 0; for (int y = 0; y < im.getHeight(); y += 9) for (int x = 0; x < im.getWidth(); x += 9) { int c = im.getRGB(x, y); sum += (c >> 16 & 255) + (c >> 8 & 255) + (c & 255); cnt++; } check(im.getHeight() >= 1080 && sum / cnt / 3 > 25, "a photograph out of the tripod: " + im.getWidth() + " x " + im.getHeight() + ", mean light " + sum / cnt / 3); } catch (java.io.IOException | RuntimeException e) { check(false, "the photograph can be read: " + e); } } else check(false, "a photograph out of the tripod is kept");
+            // the film: begun while looking through it, and going on by itself after its picture is put away
+            long began2 = System.currentTimeMillis(); sleep(1100); run(m -> com.monolith.f35b.client.os.Shots.film(true, (com.monolith.f35b.client.os.CamScreen) m.screen)); waitTicks(30); long id = get(m -> com.monolith.f35b.client.os.Shots.from()); check(id != 0 && get(m -> com.monolith.f35b.client.os.Shots.filming()), "a film out of the tripod begins: camera " + id); shot("cam_8_tripod_rec");
+            run(m -> m.screen.onClose()); waitTicks(6); check(get(m -> m.screen == null && com.monolith.f35b.client.os.Shots.filming() && com.monolith.f35b.client.os.Shots.from() == id), "its picture is put away and it films on by itself");
+            check(get(m -> !m.gameRenderer.getMainCamera().isDetached() && m.gameRenderer.getMainCamera().position().distanceTo(m.player.getEyePosition()) < 0.5), "while the player sees with his own eyes again"); check(doing().isEmpty(), "he holds nothing up: the camera stands by itself");
+            hold(o -> o.keyLeft); waitTicks(24); release(o -> o.keyLeft); hold(o -> o.keyRight); waitTicks(40); shot("cam_9_own_eyes_meanwhile"); release(o -> o.keyRight); waitTicks(10); int secs = get(m -> com.monolith.f35b.client.os.Shots.seconds()); boolean hud = get(m -> !m.options.hideGui);
+            run(m -> com.monolith.f35b.client.os.Shots.film(false)); check(hud, "the player's own picture keeps its hot bar meanwhile");
+            java.nio.file.Path v = null; for (int i = 0; i < 60 && (v == null || v.toFile().lastModified() < began2); i++) { sleep(200); v = newest(media.resolve("video"), ".avi"); }
+            check(v != null && v.toFile().lastModified() >= began2, "the film out of the tripod is kept"); if (v == null) return;
+            try {
+                byte[] b = java.nio.file.Files.readAllBytes(v); int frames = le(b, 48), each = le(b, 32), w = le(b, 64), h = le(b, 68); say(String.format(Locale.ROOT, "tripod film: %d bytes, %d pictures of %d x %d, %d ms between two, filmed for %d s", b.length, frames, w, h, each / 1000, secs));
+                check(frames >= secs * 7 && frames >= 20, "it has its pictures, also from the time its picture was put away: " + frames + " in " + secs + " s");
+                int end = 220 + le(b, 216), n = le(b, end + 4) / 16; java.io.File dir = get(m -> m.gameDirectory); long[] light = new long[2];
+                for (int k = 0; k < 2; k++) { int e = end + 8 + (k == 0 ? n / 2 : n - 2) * 16, off = le(b, e + 8), size = le(b, e + 12); var im = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(b, 220 + off + 8, size)); javax.imageio.ImageIO.write(im, "png", new java.io.File(dir, "screenshots/cam_10_tripod_film_" + (k == 0 ? "middle" : "end") + ".png")); long sum = 0; int cnt = 0; for (int y = 0; y < im.getHeight(); y += 6) for (int x = 0; x < im.getWidth(); x += 6) { int c = im.getRGB(x, y); sum += (c >> 16 & 255) + (c >> 8 & 255) + (c & 255); cnt++; } light[k] = sum / cnt / 3; }
+                check(light[0] > 25 && light[1] > 25, "and the world is on them: " + light[0] + ", " + light[1]);
+            } catch (java.io.IOException | RuntimeException e) { check(false, "the film out of the tripod can be read: " + e); }
+            // filming with the pocket computer in his own hands: everybody sees that he films
+            run(m -> com.monolith.f35b.client.os.Shots.film(true)); waitTicks(14); check(doing().equals("film"), "who films out of his own hands holds the pocket computer up before him: " + doing()); view(CameraType.THIRD_PERSON_FRONT); waitTicks(12); shot("cam_11_filming_pose"); view(CameraType.FIRST_PERSON);
+            run(m -> com.monolith.f35b.client.os.Shots.film(false)); waitTicks(14); check(doing().isEmpty(), "and lowers it when he stops: " + doing()); cmd("setblock " + X + " -60 2 air"); waitTicks(6);
+            check(wait(5, m -> com.monolith.f35b.client.os.Os.cams.stream().noneMatch(c -> c.getBooleanOr("t", false) && c.getIntOr("x", 0) == X)), "a tripod that is taken away is no camera of mine any more"); cmd("gamemode creative @a");
+        });
+        run(m -> com.monolith.f35b.client.os.Os.set.shot = kept);
     }
 
     // ================================================================== drill, gestures, and a man taken alive

@@ -167,7 +167,7 @@ public final class AppsMedia {
             g.drawCenteredString(font, rec ? (System.currentTimeMillis() / 500 % 2 == 0 ? "● " : "  ") + time(Shots.seconds() * 1000) : L("Видео", "Film"), x, ry - 4, rec ? 0xFFFFD8D2 : 0xFFF0F4F0);
             long f = System.currentTimeMillis() - flash; if (f < 220) g.fill(0, 0, width, height, Ui.fade(0xFFFFFF, (int) (200 * (1 - f / 220f))));
         }
-        private static void keep(NativeImage im) {
+        static void keep(NativeImage im) {
             Store.WORK.execute(() -> {
                 try (im) { Path d = Store.media().resolve("photo"); Files.createDirectories(d); String n = LocalDateTime.now().format(DateTimeFormatter.ofPattern("yyyy-MM-dd HH-mm-ss")); Path f = d.resolve(n + ".png"); for (int i = 2; Files.exists(f); i++) f = d.resolve(n + " " + i + ".png"); im.writeToFile(f); Minecraft.getInstance().execute(() -> { taken++; Os.note(L("Фото сохранено", "Photo saved")); }); } catch (IOException e) { System.err.println("[monolith_f35b] photo: " + e); }
             });

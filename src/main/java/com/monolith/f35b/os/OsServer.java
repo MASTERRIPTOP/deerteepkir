@@ -92,7 +92,7 @@ public final class OsServer {
         chat.register(first, (m, who, kind) -> { if (server != null) Bridge.game(who, m.signedContent()); return true; });
         net.fabricmc.fabric.api.message.v1.ServerMessageEvents.CHAT_MESSAGE.register((m, who, kind) -> { if (server != null) Talk.game(server, m.signedContent(), who); });
     }
-    private static void clear() { CHAT.clear(); MARKS.clear(); MEN.clear(); FLEET.clear(); NEWS.clear(); ADS.clear(); CAMS.clear(); SEEN.clear(); WANTS.clear(); UPS.clear(); OWN.clear(); MISSED.clear(); FETCHING.clear(); kept = -1; GATES.clear(); Guns.clear(); Art.clear(); next = 1; }
+    private static void clear() { CHAT.clear(); MARKS.clear(); MEN.clear(); FLEET.clear(); NEWS.clear(); ADS.clear(); CAMS.clear(); SEEN.clear(); WANTS.clear(); UPS.clear(); OWN.clear(); MISSED.clear(); FETCHING.clear(); FILMING.clear(); kept = -1; GATES.clear(); Guns.clear(); Art.clear(); next = 1; }
 
     // ------------------------------------------------------------------ small things
     public static void tell(ServerPlayer p, String op, CompoundTag t) { if (ServerPlayNetworking.canSend(p, Wire.Tell.TYPE)) ServerPlayNetworking.send(p, new Wire.Tell(op, t)); }
@@ -147,6 +147,7 @@ public final class OsServer {
             case "say" -> say(p, t);
             case "pic" -> picture(p, t);
             case "file" -> file(p, t);
+            case "film" -> filming(p, t.getBooleanOr("on", false), t.getLongOr("cam", 0));
             case "read" -> {
                 String ch = t.getStringOr("ch", ""); long at = Math.min(t.getLongOr("t", 0), System.currentTimeMillis()); if (ch.isEmpty() || ch.length() > 90 || at <= 0) return;
                 CompoundTag r = me.getCompoundOrEmpty("read"); if (at <= r.getLongOr(ch, 0)) return;
@@ -406,10 +407,33 @@ public final class OsServer {
     }
 
     // ------------------------------------------------------------------ cameras
-    static void camera(ServerPlayer who, BlockPos at, float yaw) {
-        CompoundTag c = new CompoundTag(); int n = 1; for (CompoundTag o : CAMS) if (o.getStringOr("who", "").equals(who.getStringUUID())) n++;
-        c.putLong("id", next++); c.putString("who", who.getStringUUID()); c.putString("n", "Камера " + n); c.putInt("x", at.getX()); c.putInt("y", at.getY()); c.putInt("z", at.getZ()); c.putFloat("r", yaw); c.putString("d", dim(who)); CAMS.add(c); dirty = true;
+    static void camera(ServerPlayer who, BlockPos at, float yaw) { camera(who, at, yaw, false); }
+    /** @param tripod it stands by itself at the height of a man's eyes and turns all the way round */
+    static void camera(ServerPlayer who, BlockPos at, float yaw, boolean tripod) {
+        CompoundTag c = new CompoundTag(); int n = 1; for (CompoundTag o : CAMS) if (o.getStringOr("who", "").equals(who.getStringUUID()) && o.getBooleanOr("t", false) == tripod) n++;
+        if (tripod) c.putBoolean("t", true);
+        c.putLong("id", next++); c.putString("who", who.getStringUUID()); c.putString("n", (tripod ? "Штатив " : "Камера ") + n); c.putInt("x", at.getX()); c.putInt("y", at.getY()); c.putInt("z", at.getZ()); c.putFloat("r", yaw); c.putString("d", dim(who)); CAMS.add(c); dirty = true;
         if (linked(who)) live(who);
+    }
+    /** Who films now, and out of which camera: 0 is the pocket computer in his own hands. */
+    private static final Map<UUID, Long> FILMING = new HashMap<>();
+    /** The player began to film or stopped. Others see it: he holds the pocket computer up before him, or a red lamp burns on his tripod. */
+    private static void filming(ServerPlayer p, boolean on, long cam) {
+        var film = com.monolith.f35b.act.Acts.of("film");
+        if (on) { FILMING.put(p.getUUID(), cam); if (cam == 0 && film != null) com.monolith.f35b.act.Acts.start(p, film, true); }
+        else if (FILMING.remove(p.getUUID()) != null && com.monolith.f35b.act.Acts.doing(p) == film) com.monolith.f35b.act.Acts.stop(p);
+    }
+    private static void films(MinecraftServer s) {
+        var film = com.monolith.f35b.act.Acts.of("film");
+        for (Iterator<Map.Entry<UUID, Long>> i = FILMING.entrySet().iterator(); i.hasNext(); ) {
+            var e = i.next(); ServerPlayer p = s.getPlayerList().getPlayer(e.getKey()); if (p == null || !p.isAlive()) { i.remove(); continue; }
+            long cam = e.getValue();
+            if (cam == 0) { if (film != null && tick % 40 == 0 && com.monolith.f35b.act.Acts.doing(p) == null) com.monolith.f35b.act.Acts.start(p, film, true); continue; }
+            for (CompoundTag c : CAMS) if (c.getLongOr("id", 0) == cam && c.getStringOr("d", "").equals(dim(p))) {
+                double a = Math.toRadians(c.getFloatOr("r", 0)), up = c.getBooleanOr("t", false) ? 1.78 : 0.86;
+                ((ServerLevel) p.level()).sendParticles(new net.minecraft.core.particles.DustParticleOptions(0xFF2A14, 0.55f), c.getIntOr("x", 0) + 0.5 - Math.sin(a) * 0.08, c.getIntOr("y", 0) + up, c.getIntOr("z", 0) + 0.5 + Math.cos(a) * 0.08, 1, 0, 0, 0, 0);
+            }
+        }
     }
     static void noCamera(ServerLevel l, BlockPos at) { String d = l.dimension().identifier().toString(); if (CAMS.removeIf(c -> c.getIntOr("x", 0) == at.getX() && c.getIntOr("y", 0) == at.getY() && c.getIntOr("z", 0) == at.getZ() && c.getStringOr("d", "").equals(d))) dirty = true; }
 
@@ -526,7 +550,7 @@ public final class OsServer {
         if (server == null) return;
         serve();
         Guns.tick(); Bridge.tick();
-        if (++tick % 20 == 0) { drivers(); watch(); again(); }
+        if (++tick % 20 == 0) { drivers(); watch(); again(); } if (tick % 10 == 0 && !FILMING.isEmpty()) films(s);
         if (tick % 1200 == 0) Talk.minute();
         if (tick % 6000 == 0) { if (dirty) save(); rescan(null); }
     }

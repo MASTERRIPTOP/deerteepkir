@@ -161,10 +161,10 @@ public final class AppsNet {
             boolean film = m.fk.equals("video"); int bw = 50; float k = Saved.progress(m);
             u.box(x, y, w, 22, 0xFF0D1314); u.box(x, y, 2, 22, Os.accent()); u.text(film ? "▶" : "♪", x + 6, y + 7, Os.accent()); u.text(m.fn, x + 17, y + 3, INK, w - 22 - bw);
             String size = m.fs <= 0 ? "" : m.fs >= 1 << 20 ? String.format(java.util.Locale.ROOT, "%.1f ", m.fs / 1048576f) + L("МБ", "MB") : Math.max(1, m.fs >> 10) + L(" КБ", " KB"), len = m.ft <= 0 ? "" : m.ft / 60 + ":" + (m.ft % 60 < 10 ? "0" : "") + m.ft % 60;
-            String under = !m.wrong.isEmpty() ? L("не вышло", "it failed") : m.kept ? L("лежит в «Плеере»", "it is in the Player") : k < 0 ? len + (len.isEmpty() || size.isEmpty() ? "" : " · ") + size : k < 0.01f ? L("сервер готовит…", "the server prepares it…") : L("загрузка ", "loading ") + (int) (k * 100) + "%";
-            u.text(under, x + 17, y + 12, !m.wrong.isEmpty() ? RED : m.kept ? Os.accent() : DIM, w - 22 - bw); u.spot("file:" + m.fn, x, y, w, 22);
+            String under = !m.wrong.isEmpty() ? Saved.brief(m.wrong) : m.kept ? L("лежит в «Плеере»", "it is in the Player") : k < 0 ? len + (len.isEmpty() || size.isEmpty() ? "" : " · ") + size : k < 0.01f ? L("сервер готовит…", "the server prepares it…") : L("загрузка ", "loading ") + (int) (k * 100) + "%";
+            u.text(under, x + 17, y + 12, !m.wrong.isEmpty() ? RED : m.kept ? Os.accent() : DIM, w - 22 - (Saved.never(m.wrong) ? 0 : bw)); u.spot("file:" + m.fn, x, y, w, 22);
             if (k >= 0) { u.box(x + w - bw - 2, y + 9, bw, 4, 0xFF1C2628); u.box(x + w - bw - 2, y + 9, Math.max(1, (int) (bw * k)), 4, Os.accent()); }
-            else if (!m.kept && u.button(m.wrong.isEmpty() ? L("Скачать", "Download") : L("Ещё раз", "Again"), x + w - bw - 2, y + 4, bw, 14)) Saved.ask(m);
+            else if (!m.kept && !Saved.never(m.wrong) && u.button(m.wrong.isEmpty() ? L("Скачать", "Download") : L("Ещё раз", "Again"), x + w - bw - 2, y + 4, bw, 14)) Saved.ask(m);
             return 24;
         }
     }

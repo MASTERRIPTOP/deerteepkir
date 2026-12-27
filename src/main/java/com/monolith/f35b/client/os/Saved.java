@@ -62,6 +62,20 @@ public final class Saved {
     }
     static void leave() { synchronized (COMING) { COMING.clear(); } }
 
+    /** Pressing again would change nothing. */
+    public static boolean never(String code) { return code.equals("big") || code.equals("gone") || code.equals("tool") || code.equals("bad") || code.equals("long"); }
+    /** The same in two or three words, for the card of the file. */
+    public static String brief(String code) {
+        return switch (code) {
+            case "big" -> L("больше 20 МБ: бот не достанет", "over 20 MB: out of a bot's reach");
+            case "gone" -> L("файла уже нет", "the file is gone");
+            case "tool" -> L("на сервере нет ffmpeg", "the server has no ffmpeg");
+            case "bad" -> L("файл не читается", "the file does not read");
+            case "long" -> L("слишком большой", "too large");
+            case "busy" -> L("сервер занят", "the server is busy");
+            default -> L("не вышло", "it failed");
+        };
+    }
     /** Why it did not come, in words. */
     public static String why(String code) {
         return switch (code) {

@@ -44,6 +44,8 @@ public final class OsBlocks {
     public static Runnable openPda = () -> { };
     public static Consumer<BlockPos> openDesk = p -> { };
     public static Consumer<Caster> openSet = c -> { }, clientTick = c -> { };
+    /** Set by the client: look out of the camera that stands here. */
+    public static Consumer<BlockPos> openCam = p -> { };
 
     public static void init() {
         PDA = Registry.register(BuiltInRegistries.ITEM, MonolithF35B.id("pda"), new Pda(new Item.Properties().stacksTo(1).setId(ResourceKey.create(Registries.ITEM, MonolithF35B.id("pda")))));
@@ -73,6 +75,14 @@ public final class OsBlocks {
         @Override public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext c) { Direction d = c.getClickedFace(); return d.getAxis().isHorizontal() ? defaultBlockState().setValue(Army.FACING, d) : super.getStateForPlacement(c); }
         @Override public void setPlacedBy(Level l, BlockPos p, BlockState s, LivingEntity who, ItemStack i) { if (who instanceof ServerPlayer q) OsServer.camera(q, p, s.getValue(Army.FACING).toYRot()); }
         @Override protected void affectNeighborsAfterRemoval(BlockState s, ServerLevel l, BlockPos p, boolean moved) { OsServer.noCamera(l, p); super.affectNeighborsAfterRemoval(s, l, p, moved); }
+    }
+
+    /** A camera on three legs. It looks where whoever put it down was looking; a hand on it shows its picture. Photographs and films are taken out of it from the pocket computer. */
+    public static class Tripod extends CamBlock {
+        public Tripod(Properties p, VoxelShape[] s) { super(p, s); }
+        @Override public BlockState getStateForPlacement(net.minecraft.world.item.context.BlockPlaceContext c) { return defaultBlockState().setValue(Army.FACING, c.getHorizontalDirection()); }
+        @Override public void setPlacedBy(Level l, BlockPos p, BlockState s, LivingEntity who, ItemStack i) { if (who instanceof ServerPlayer q) OsServer.camera(q, p, s.getValue(Army.FACING).toYRot(), true); }
+        @Override protected InteractionResult useWithoutItem(BlockState s, Level l, BlockPos p, Player who, BlockHitResult h) { if (l.isClientSide()) openCam.accept(p); return InteractionResult.SUCCESS; }
     }
 
     /** What a set is tuned to. A wall of panels listens to the one in its lower corner. */
