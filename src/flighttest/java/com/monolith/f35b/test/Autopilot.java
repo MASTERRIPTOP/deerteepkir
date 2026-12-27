@@ -1303,7 +1303,10 @@ public class Autopilot implements ClientModInitializer {
             server(l -> l.players().get(0).startRiding(l.getEntity(s))); waitTicks(50); say(id + " aboard " + sea()); shot(id + "_2_seat"); view(CameraType.THIRD_PERSON_BACK); face(180, 14);
             hold(o -> o.keyUp); for (int i = 0; i < 6; i++) { waitTicks(20); say(id + " sails " + sea()); if (i == 4) shot(id + "_3_sails"); } release(o -> o.keyUp);
             hold(o -> o.keyLeft); waitTicks(40); release(o -> o.keyLeft); say(id + " turned " + sea()); hold(o -> o.keyDown); waitTicks(60); release(o -> o.keyDown);
-            if (id.equals("varshavyanka")) { hold(KeyBinds.DOWN); waitTicks(100); release(KeyBinds.DOWN); say(id + " dived " + sea()); shot(id + "_4_dived"); hold(KeyBinds.UP); waitTicks(140); release(KeyBinds.UP); say(id + " surfaced " + sea()); }
+            if (id.equals("varshavyanka")) { hold(KeyBinds.DOWN); waitTicks(100); release(KeyBinds.DOWN); say(id + " dived " + sea()); shot(id + "_4_dived");
+                view(CameraType.FIRST_PERSON); face(180, 4); waitTicks(8); shot(id + "_5_post"); face(120, 10); waitTicks(5); shot(id + "_6_post_side"); face(180, 40); waitTicks(5); shot(id + "_7_post_down");       // dived: the captain is at the periscope in the control room
+                say(id + " captain below " + srv(l -> { var e = (com.monolith.f35b.entity.ShipEntity) l.getEntity(s); var h = e.helm(); return String.format(Locale.ROOT, "helm %.2f %.2f %.2f depth %.2f", h.x, h.y, h.z, e.st.depth); }));
+                view(CameraType.THIRD_PERSON_BACK); face(180, 14); hold(KeyBinds.UP); waitTicks(140); release(KeyBinds.UP); say(id + " surfaced " + sea()); }
             int arms = get(m -> com.monolith.f35b.client.ShipClient.ship.spec().arms.length);
             for (int w = 0; w < arms; w++) {
                 int n = w; boolean map = get(m -> com.monolith.f35b.client.ShipClient.ship.armed().what() == com.monolith.f35b.physics.Ship.MAP); int had = get(m -> com.monolith.f35b.client.ShipClient.ship.ammo[n]);
