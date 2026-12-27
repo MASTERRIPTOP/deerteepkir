@@ -154,6 +154,7 @@ jobs:
           mkdir -p testrun
           printf 'version:4671\nlang:ru_ru\nonboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:12\nsimulationDistance:6\nmaxFps:60\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\n' > testrun/options.txt
           export ALSOFT_DRIVERS=null
+          if [ "$TEST_ONLY" = net ]; then sudo apt-get install -y -qq ffmpeg >/dev/null; ffmpeg -version | head -1; fi      # files from Telegram are turned by it
           if [ "$TEST_ONLY" = voice ]; then       # a microphone that somebody speaks into, and ears that write down what the game plays
             sudo apt-get install -y -qq pulseaudio pulseaudio-utils espeak-ng sox >/dev/null; mkdir -p /tmp/voice; cd /tmp/voice
             espeak-ng -v ru -s 145 -w a.wav "Приём, приём. Говорит Монолит. Танк у моста, подходите."; sox a.wav -r 24000 -c 1 -b 16 -e signed-integer speech.raw norm -9; sox a.wav -r 48000 -c 1 -b 16 mouth.wav norm -9

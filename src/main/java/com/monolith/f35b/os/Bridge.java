@@ -78,11 +78,25 @@ public final class Bridge {
         void crowd(int n);
         /** The address that opens the bot with this code, or brings it to a group. */
         String door(String code, boolean group);
+        /** A file by what {@link File#ref} keeps of it. Says "big" when the other side does not hand out files of this size. */
+        byte[] file(String ref, long most) throws IOException, InterruptedException;
     }
     /** Where an answer to a command goes. */
     interface Back { void say(String text, byte[] png); void ok(); void forget(); }
     /** Word from outside. {@code answer}: the number of our message it is an answer to. */
-    record In(String kind, String chat, String thread, String title, boolean direct, boolean channel, String who, String by, String lang, String text, byte[] pic, String answer, Back back) { }
+    record In(String kind, String chat, String thread, String title, boolean direct, boolean channel, String who, String by, String lang, String text, byte[] pic, File file, String answer, Back back) { }
+    /**
+     * A song, a film or another file that came with a message. It is not fetched when the message comes: only when somebody in the game asks for it.
+     * @param kind "music" or "video" @param ref where the bridge finds it again: never shown to players
+     */
+    record File(String kind, String name, long size, String ref, int secs) {
+        String mark() { return (kind.equals("video") ? "🎬 " : "🎵 ") + name; }
+    }
+    /** The bytes of such a file. Takes its time: never on the main thread. */
+    static byte[] fetch(String ref, long most) throws IOException, InterruptedException {
+        Bot b = ref.startsWith("tg:") ? tg : ref.startsWith("dc:") ? dc : null; if (b == null || !b.on()) throw new IOException("off");
+        return b.file(ref.substring(3), most);
+    }
 
     static final String TG = "tg", DC = "dc"; private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     static volatile Settings set = new Settings(); private static volatile State st = new State(); private static volatile MinecraftServer server; private static Tg tg; private static Dc dc; private static boolean dirty, broken; private static int tick;
@@ -218,8 +232,8 @@ public final class Bridge {
         String key = m.kind + ":" + m.who; if (st.blocked.containsKey(key)) return; String t = m.text.strip(); boolean ru = m.direct && friend(m.kind, m.who) != null ? friend(m.kind, m.who).getValue().lang.equals("ru") : tongue(m);
         if (t.startsWith("/") || t.startsWith("!") && t.length() > 2) { String[] w = t.substring(1).split("\\s+", 2); if (order(m, w[0].toLowerCase(Locale.ROOT), w.length > 1 ? w[1].strip() : "", ru)) return; if (t.startsWith("/")) { if (m.direct) m.back.say(help(m, ru), null); return; } }
         if (m.direct && t.replaceAll("[\\s-]", "").matches("\\d{8}")) { order(m, "link", t, ru); return; } if (!calm(key)) return; if (m.direct) { direct(m, t, ru); return; }
-        Room r = room(m.kind, m.chat, m.thread); if (r == null || !r.chat || t.isEmpty() && m.pic == null) return; var e = friend(m.kind, m.who); String by = e == null ? OsServer.clean(m.by, 24) : e.getValue().name, who = e == null ? key : e.getKey(); if (by.isEmpty()) by = "?"; CALLED.put(key, by);
-        String text = line(t); if (text.startsWith("@p:")) text = "@ " + text.substring(1); OsServer.outside(r.scope, m.kind, who, by, text, m.pic, set.game_chat && r.scope.equals("all"));
+        Room r = room(m.kind, m.chat, m.thread); if (r == null || !r.chat || t.isEmpty() && m.pic == null && m.file == null) return; var e = friend(m.kind, m.who); String by = e == null ? OsServer.clean(m.by, 24) : e.getValue().name, who = e == null ? key : e.getKey(); if (by.isEmpty()) by = "?"; CALLED.put(key, by);
+        String text = line(t); if (text.startsWith("@p:")) text = "@ " + text.substring(1); OsServer.outside(r.scope, m.kind, who, by, text, m.pic, m.file, set.game_chat && r.scope.equals("all")); if (m.file != null) text = (m.file.mark() + " " + text).strip();      // those who read it elsewhere get its name at least
         Line l = new Line("", by + (m.kind.equals(TG) ? " (Telegram)" : " (Discord)"), e == null ? "" : by, text, Talk.lang(text), null, m.pic); out(r.scope, l, r); if (r.scope.startsWith("c:")) country(r.scope.substring(2), l, who);
         if (set.game_chat && r.scope.equals("all")) Talk.strange(server, Component.literal(m.kind.equals(TG) ? "[TG] " : "[DS] ").withColor(m.kind.equals(TG) ? 0x5AB4F0 : 0x9AA2F8).append(Component.literal(by + ": ").withColor(0xC8D4CE)).append(Component.literal(text.isEmpty() ? "[фото]" : text).withColor(0xFFFFFF)), text);
     }
@@ -256,11 +270,15 @@ public final class Bridge {
     private static boolean known(In m, boolean ru) { if (m.direct || room(m.kind, m.chat, m.thread) != null) return true; m.back.say(l(ru, "Этот чат не связан с сервером. Командир берёт код в КПК → «Связь» → «Чаты сервера».", "This chat is not joined to the server. Its commander takes a code from the pocket computer: Link, Chats of the server."), null); return false; }
     /** A private line to the bot: an answer to whom it was about, or to whoever wrote last. */
     private static void direct(In m, String t, boolean ru) {
-        var e = friend(m.kind, m.who); if (e == null) { m.back.say(how(m.kind, ru), null); return; } if (t.isEmpty() && m.pic == null) return; Friend f = e.getValue(); String to = m.answer.isEmpty() ? null : ABOUT.get(m.kind + ":" + m.chat + ":" + m.answer); if (to == null) to = f.last;
+        var e = friend(m.kind, m.who); if (e == null) { m.back.say(how(m.kind, ru), null); return; } if (t.isEmpty() && m.pic == null && m.file == null) return; Friend f = e.getValue(); String to = m.answer.isEmpty() ? null : ABOUT.get(m.kind + ":" + m.chat + ":" + m.answer); if (to == null) to = f.last;
+        if (m.file != null || m.pic != null && !to.startsWith("d:") && !to.equals("c")) {
+            OsServer.own(e.getKey(), f.name, line(t), m.pic, m.kind, m.file);
+            m.back.say(m.file == null ? l(ru, "Фото лежит в КПК: «Чат» → «Мои файлы».", "The photo is in the pocket computer: Chat, My files.") : l(ru, "Лежит в КПК: «Чат» → «Мои файлы». Нажми там «Скачать», и " + (m.file.kind().equals("video") ? "видео" : "песня") + " будет в «Плеере».", "It is in the pocket computer: Chat, My files. Press Download there and it goes into the Player."), null); return;
+        }
         if (to.startsWith("d:")) { OsServer.letter(e.getKey(), f.name, to.substring(2), line(t), m.pic, m.kind); m.back.ok(); } else if (to.equals("c")) land(m, e, t, ru); else m.back.say(l(ru, "Кому это? Напиши так: /msg Ник текст, или /c текст для своей страны.", "For whom? Write: /msg Name text, or /c text for your country."), null);
     }
     private static void land(In m, Map.Entry<String, Friend> e, String t, boolean ru) {
-        String c = War.landOf(e.getKey()), s = line(t); if (c.isEmpty()) { m.back.say(l(ru, "Ты пока без страны.", "You have no country yet."), null); return; } if (s.isEmpty() && m.pic == null) return; OsServer.outside("c:" + c, m.kind, e.getKey(), e.getValue().name, s, m.pic, false);
+        String c = War.landOf(e.getKey()), s = line(t); if (c.isEmpty()) { m.back.say(l(ru, "Ты пока без страны.", "You have no country yet."), null); return; } if (s.isEmpty() && m.pic == null) return; OsServer.outside("c:" + c, m.kind, e.getKey(), e.getValue().name, s, m.pic, null, false);
         Line l = new Line("", e.getValue().name, e.getValue().name, s, Talk.lang(s), null, m.pic); out("c:" + c, l, null); country(c, l, e.getKey()); e.getValue().last = "c"; dirty = true; m.back.ok();
     }
 

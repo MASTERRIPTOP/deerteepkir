@@ -85,9 +85,10 @@ final class Tg implements Bridge.Bot {
         if (from == null && as == null || as == null && is(from, "is_bot")) return; boolean direct = type.equals("private"), channel = type.equals("channel"); long age = System.currentTimeMillis() / 1000 - (m.has("date") ? m.get("date").getAsLong() : 0); if (age > 180 && !direct) return;      // what was said while the server was down is over; letters are not
         String who = s(as != null ? as : from, "id"), by = as != null ? s(as, "title") : (s(from, "first_name") + " " + s(from, "last_name")).strip(), thread = is(m, "is_topic_message") ? s(m, "message_thread_id") : "", text = m.has("text") ? s(m, "text") : s(m, "caption"), num = s(m, "message_id"); JsonObject re = in(m, "reply_to_message");
         if (text.startsWith("/")) { int e = 0; while (e < text.length() && !Character.isWhitespace(text.charAt(e))) e++; int at = text.indexOf('@'); if (at > 0 && at < e) { if (!text.substring(at + 1, e).equalsIgnoreCase(name)) return; text = text.substring(0, at) + text.substring(e); } }
-        JsonObject tune = tune(m); if (tune != null && direct) { music(tune, who, id, thread, num, m.has("caption") ? s(m, "caption") : ""); return; }      // a song for the radio, not a word for the chat
-        byte[] pic = null; String thing = thing(m); JsonObject shot = shot(m); if (shot != null) { if (Bridge.wanted(Bridge.TG, id, thread, direct, who)) pic = photo(shot); if (pic == null) thing = "[фото]"; } if (!thing.isEmpty()) text = text.isEmpty() ? thing : thing + " " + text; if (text.isBlank() && pic == null) return;
-        String ans = re == null ? "" : s(re, "message_id"); Bridge.hear(new In(Bridge.TG, id, thread, direct ? "" : s(chat, "title"), direct, channel, who, by, s(from, "language_code").toLowerCase(Locale.ROOT).split("-")[0], text, pic, ans, new Back() {
+        JsonObject tune = tune(m); boolean wanted = Bridge.wanted(Bridge.TG, id, thread, direct, who); Bridge.File file = wanted ? sent(m, num) : null;
+        if (tune != null && direct && Bridge.mayMusic(who) != null) music(tune, who, id, thread, num, m.has("caption") ? s(m, "caption") : "");      // an operator's song goes on the air as before, and into his own files besides, like anybody's
+        byte[] pic = null; String thing = file != null ? "" : thing(m); JsonObject shot = shot(m); if (shot != null) { if (wanted) pic = photo(shot); if (pic == null) thing = "[фото]"; } if (!thing.isEmpty()) text = text.isEmpty() ? thing : thing + " " + text; if (text.isBlank() && pic == null && file == null) return;
+        String ans = re == null ? "" : s(re, "message_id"); Bridge.hear(new In(Bridge.TG, id, thread, direct ? "" : s(chat, "title"), direct, channel, who, by, s(from, "language_code").toLowerCase(Locale.ROOT).split("-")[0], text, pic, file, ans, new Back() {
             @Override public void say(String t, byte[] png) { out.put("a:" + id, new Answer(id, thread, num, t, png)); }
             @Override public void ok() { JsonArray r = new JsonArray(); r.add(of("type", "emoji", "emoji", "👍")); out.put("a:" + id, new Raw("setMessageReaction", of("chat_id", id, "message_id", Long.parseLong(num), "reaction", r))); }
             @Override public void forget() { out.put("a:" + id, new Raw("deleteMessage", of("chat_id", id, "message_id", Long.parseLong(num)))); }
@@ -95,6 +96,28 @@ final class Tg implements Bridge.Bot {
     }
     /** What cannot be shown in the pocket computer is at least named. */
     private static String thing(JsonObject m) { if (m.has("sticker")) return s(in(m, "sticker"), "emoji") + " [стикер]"; for (String[] w : new String[][]{{"voice", "[голосовое]"}, {"video_note", "[видеосообщение]"}, {"animation", "[гифка]"}, {"video", "[видео]"}, {"audio", "[музыка]"}, {"location", "[место на карте]"}, {"poll", "[опрос]"}, {"contact", "[контакт]"}}) if (m.has(w[0])) return w[1]; JsonObject d = in(m, "document"); return d != null && !s(d, "mime_type").startsWith("image/") ? "[файл " + s(d, "file_name") + "]" : ""; }
+    private static final String SONG = "(?i).*\\.(mp3|ogg|oga|opus|wav|m4a|aac|flac|wma|aiff?)", FILM = "(?i).*\\.(mp4|m4v|mov|mkv|webm|avi|3gp)";
+    /** A song or a film that came with the message. It stays where it is until somebody in the game presses Download. */
+    private static Bridge.File sent(JsonObject m, String num) {
+        for (String k : new String[]{"audio", "voice", "video", "animation", "video_note", "document"}) {
+            JsonObject f = in(m, k); if (f == null) continue; String mime = s(f, "mime_type"), name = s(f, "file_name");
+            String kind = k.equals("audio") || k.equals("voice") ? "music" : !k.equals("document") ? "video" : mime.startsWith("audio/") || name.matches(SONG) ? "music" : mime.startsWith("video/") || name.matches(FILM) ? "video" : null;
+            if (kind == null || s(f, "file_id").isEmpty()) return null;
+            if (name.isEmpty()) {
+                String t = (s(f, "performer") + " " + s(f, "title")).strip(), end = kind.equals("music") ? mime.contains("ogg") ? ".ogg" : mime.contains("wav") ? ".wav" : mime.contains("mp4") || mime.contains("m4a") || mime.contains("aac") ? ".m4a" : mime.contains("flac") ? ".flac" : ".mp3" : mime.contains("webm") ? ".webm" : mime.contains("quicktime") ? ".mov" : mime.contains("matroska") ? ".mkv" : ".mp4";
+                name = (t.isEmpty() ? (k.equals("voice") ? "voice " : kind.equals("music") ? "track " : "video ") + num : t) + end;
+            }
+            name = name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", " ").strip(); int dot = name.lastIndexOf('.'); if (name.length() > 90) name = name.substring(0, 80) + (dot > 80 ? name.substring(dot) : "");
+            return new Bridge.File(kind, name, f.has("file_size") ? f.get("file_size").getAsLong() : 0, "tg:" + s(f, "file_id"), f.has("duration") && f.get("duration").isJsonPrimitive() ? f.get("duration").getAsInt() : 0);
+        }
+        return null;
+    }
+    @Override public byte[] file(String ref, long most) throws IOException, InterruptedException {
+        JsonObject f; try { f = ask("getFile", of("file_id", ref), 20).getAsJsonObject(); } catch (Mail.Refused e) { throw new IOException(String.valueOf(e.getMessage()).contains("too big") ? "big" : "gone"); }
+        String p = s(f, "file_path"); if (f.has("file_size") && f.get("file_size").getAsLong() > most) throw new IOException("big"); if (p.isEmpty()) throw new IOException("gone");
+        HttpResponse<byte[]> a = net.send(HttpRequest.newBuilder(URI.create(base + "/file/bot" + token + "/" + p)).timeout(Duration.ofSeconds(180)).build(), HttpResponse.BodyHandlers.ofByteArray());
+        if (a.statusCode() != 200) throw new IOException("net"); if (a.body().length > most) throw new IOException("big"); return a.body();
+    }
     /** A sound file: sent as music, or as a file whose name says so. */
     private static JsonObject tune(JsonObject m) { JsonObject a = in(m, "audio"); if (a != null) return a; JsonObject d = in(m, "document"); return d != null && (s(d, "mime_type").startsWith("audio/") || s(d, "file_name").matches(Media.SOUND)) ? d : null; }
     /** A song sent to the bot goes into a folder of the radio: the station is named by the caption, or it is "Telegram". */

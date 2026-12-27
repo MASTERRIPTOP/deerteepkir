@@ -49,6 +49,11 @@ public final class Os {
     public static int accent() { int a = Math.floorMod(set.accent, ACCENTS.length); return ACCENTS[a >= FREE && !Lands.accents ? 0 : a]; }
 
     public static final class Msg { public long id, time; public String ch = "", who = "", by = "", text = "", pic = "", to = "", toname = "", lang = "", tr = "", via = "", far = ""; public boolean sos, raw, quiet; public long came = System.currentTimeMillis();
+        /** A song or a film that came with it: the kind, its name there, its size there and its length in seconds; and once the server has made it ready, its sum, its name and its size here. */
+        public String fk = "", fn = "", fh = "", fo = "", wrong = ""; public long fs, fz, asked; public int ft; public boolean kept;
+        /** A talk with myself: what I sent to the bot from my telephone. */
+        public boolean self() { return !who.isEmpty() && who.equals(to); }
+        public String file() { return (fk.equals("video") ? "🎬 " : "🎵 ") + fn; }
         /** Written in a language that is not mine. */
         public boolean foreign() { return !lang.isEmpty() && !own && !lang.equals(russian ? "ru" : "en"); }
         /** What stands in the bubble. */
@@ -154,7 +159,7 @@ public final class Os {
                 if (t.contains("read")) {                                                                  // the server knows what I have read: whatever came later is new, also what came when I was not here
                     CompoundTag r = t.getCompoundOrEmpty("read"); READ.clear(); for (String k : r.keySet()) READ.put(k, r.getLongOr(k, 0)); FRESH.clear(); String me = me();
                     List<Msg> missed = new ArrayList<>();
-                    for (var e : CHAT.entrySet()) { long from = READ.getOrDefault(e.getKey(), READ.getOrDefault("*", 0L)); int n = 0; for (Msg m : e.getValue()) if (m.time > from && !m.who.equals(me)) { n++; if (!m.quiet && NOTED.add(m.id)) missed.add(m); } if (n > 0 && !(OsScreen.watching("chat") && AppsNet.Chat.open.equals(e.getKey()))) FRESH.put(e.getKey(), n); }
+                    for (var e : CHAT.entrySet()) { long from = READ.getOrDefault(e.getKey(), READ.getOrDefault("*", 0L)); int n = 0; for (Msg m : e.getValue()) if (m.time > from && (!m.who.equals(me) || m.self())) { n++; if (!m.quiet && NOTED.add(m.id)) missed.add(m); } if (n > 0 && !(OsScreen.watching("chat") && AppsNet.Chat.open.equals(e.getKey()))) FRESH.put(e.getKey(), n); }
                     missed.sort(java.util.Comparator.comparingLong(m -> m.time));                              // written when I was not on the network: into the inbox with the time it was written, and no card for each
                     for (Msg m : missed) { stamp = Math.max(1, m.time); try { event(head(m), body(m), m.sos ? 0xFFE8605A : accent(), 0, m.ch, m.pic); } finally { stamp = 0; } }
                     if (!missed.isEmpty()) LOG.sort(java.util.Comparator.comparingLong(Note::time));
@@ -163,8 +168,9 @@ public final class Os {
                 int now = fresh(); if (now > before || !away.isEmpty()) show(L("Пока тебя не было на связи", "While you were off the network"), (now > before ? L("Новых сообщений: ", "New messages: ") + now : "") + (now > before && !away.isEmpty() ? "  ·  " : "") + (away.isEmpty() ? "" : L("Событий: ", "Events: ") + away.size()) + L(". Всё лежит в КПК: Чат → Входящие", ". All of it is in the pocket computer: Chat → Inbox"), accent(), 9000, "");
             }
             case "pic" -> PicUp.heard(t);
+            case "file" -> { for (Msg m : CHAT.getOrDefault(t.getStringOr("ch", ""), List.of())) if (m.id == t.getLongOr("id", 0)) { m.wrong = t.getStringOr("e", ""); if (m.wrong.isEmpty()) { m.fh = t.getStringOr("h", ""); m.fo = t.getStringOr("n", m.fn); m.fz = t.getLongOr("z", 0); Saved.want(m); } else { m.asked = 0; note(Saved.why(m.wrong)); } } }
             case "msg" -> {
-                Msg m = add(t); if (m.who.equals(me())) return;
+                Msg m = add(t); if (m.who.equals(me()) && !m.self()) return;                                // what I sent to the bot for myself is news to this computer
                 if (!(OsScreen.watching("chat") && AppsNet.Chat.open.equals(m.ch))) { FRESH.merge(m.ch, 1, Integer::sum); if (m.quiet) return; if (m.foreign() && m.tr.isEmpty()) WAIT.add(m); else tell(m); }
             }
             case "tr" -> { List<Msg> l = CHAT.getOrDefault(t.getStringOr("ch", ""), List.of()); for (Msg m : l) if (m.id == t.getLongOr("id", 0)) { m.tr = t.getStringOr("tr", ""); if (WAIT.remove(m)) tell(m); } }
@@ -200,13 +206,14 @@ public final class Os {
     /** A card for a message, in the language of whoever reads it. */
     private static void tell(Msg m) { int ms = m.pic.isEmpty() ? m.ch.startsWith("d:") ? 8000 : 6000 : 11000, c = m.sos ? 0xFFE8605A : accent(); if (NOTED.add(m.id)) event(head(m), body(m), c, ms, m.ch, m.pic); else show(head(m), body(m), c, ms, m.pic); }
     private static String head(Msg m) { return (m.ch.startsWith("d:") ? "✉ " : m.ch.equals("all") ? "" : m.ch.startsWith("c:") ? (Lands.ALL.containsKey(m.ch.substring(2)) ? Lands.ALL.get(m.ch.substring(2)).tag() + " · " : "") : m.ch.substring(2) + " · ") + m.by; }
-    private static String body(Msg m) { return m.text.isEmpty() ? L("Фото. Открой чат, чтобы рассмотреть", "A photo. Open the chat to look at it") : m.shown(); }
+    private static String body(Msg m) { return !m.fk.isEmpty() ? (m.file() + (m.text.isEmpty() ? "" : " · " + m.shown())) : m.text.isEmpty() ? L("Фото. Открой чат, чтобы рассмотреть", "A photo. Open the chat to look at it") : m.shown(); }
     /** Messages that lie in the inbox already, by their numbers. */
     private static final java.util.Set<Long> NOTED = new java.util.HashSet<>();
     /** A field of the news in the language of the reader. */
     static String T(CompoundTag c, String k) { String t = c.getStringOr(k + "_t", ""); return !t.isEmpty() && !own && !c.getStringOr("lang", "").equals(russian ? "ru" : "en") ? t : c.getStringOr(k, ""); }
     private static Msg add(CompoundTag t) {
         Msg m = new Msg(); m.id = t.getLongOr("id", 0); m.time = t.getLongOr("time", 0); m.ch = t.getStringOr("ch", "all"); m.who = t.getStringOr("who", ""); m.by = t.getStringOr("by", "?"); m.text = t.getStringOr("text", ""); m.pic = t.getStringOr("pic", ""); m.to = t.getStringOr("to", ""); m.toname = t.getStringOr("toname", ""); m.sos = t.getBooleanOr("sos", false); m.lang = t.getStringOr("lang", ""); m.tr = t.getStringOr("tr", ""); m.via = t.getStringOr("via", ""); m.far = t.getStringOr("far", ""); m.quiet = t.getBooleanOr("quiet", false);
+        m.fk = t.getStringOr("fk", ""); m.fn = t.getStringOr("fn", ""); m.fs = t.getLongOr("fs", 0); m.ft = t.getIntOr("ft", 0); m.fh = t.getStringOr("fh", ""); m.fo = t.getStringOr("fo", ""); m.fz = t.getLongOr("fz", 0); if (!m.fh.isEmpty()) m.kept = Saved.has(m);
         List<Msg> l = CHAT.computeIfAbsent(m.ch, k -> new ArrayList<>()); l.add(m); while (l.size() > 120) l.remove(0);
         return m;
     }
@@ -244,8 +251,8 @@ public final class Os {
     public static void sound(SoundEvent e, float v) { if (set.sounds) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(e, 1f, v)); }
     private static Object level;
     private static void tick(Minecraft mc) {
-        SHOTS.removeIf(s -> System.currentTimeMillis() - s.at > 2500);
-        if (mc.level == null || mc.player == null) { Shots.film(false); if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); CHAT.clear(); FRESH.clear(); READ.clear(); LOG.clear(); NOTED.clear(); PicUp.leave(); SHOTS.clear(); WAIT.clear(); Lands.leave(); AppLink.leave(); com.monolith.f35b.client.voice.Talker.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
+        SHOTS.removeIf(s -> System.currentTimeMillis() - s.at > 2500); Saved.tick();
+        if (mc.level == null || mc.player == null) { Shots.film(false); if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); Saved.leave(); CHAT.clear(); FRESH.clear(); READ.clear(); LOG.clear(); NOTED.clear(); PicUp.leave(); SHOTS.clear(); WAIT.clear(); Lands.leave(); AppLink.leave(); com.monolith.f35b.client.voice.Talker.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
         tick++;
         Atlas.tick(tick);
         if (level != mc.level) { level = mc.level; russian = RU.contains(mc.getLanguageManager().getSelected()); }

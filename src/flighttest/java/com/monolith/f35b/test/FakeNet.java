@@ -40,6 +40,8 @@ public final class FakeNet {
         http = HttpServer.create(new InetSocketAddress(InetAddress.getLoopbackAddress(), 0), 0); port = http.getAddress().getPort(); http.setExecutor(Executors.newCachedThreadPool(r -> { Thread t = new Thread(r, "fake-net"); t.setDaemon(true); return t; })); http.createContext("/", this::answer); http.start();
         ws = new ServerSocket(0, 20, InetAddress.getLoopbackAddress()); gate = ws.getLocalPort(); gateway = "ws://127.0.0.1:" + gate; Thread t = new Thread(() -> { while (!ws.isClosed()) try { Socket s = ws.accept(); Thread q = new Thread(() -> { try { new Wire(s).run(); } catch (IOException | RuntimeException e) { /* gone */ } }, "fake-gate"); q.setDaemon(true); q.start(); } catch (IOException e) { return; } }, "fake-gates"); t.setDaemon(true); t.start();
     }
+    /** Files that lie at the stand-in Telegram, by their file_id. */
+    public final java.util.Map<String, byte[]> files = new java.util.concurrent.ConcurrentHashMap<>();
     public String telegram() { return "http://127.0.0.1:" + port; } public String discord() { return "http://127.0.0.1:" + port + "/api/v10"; }
     public void close() { http.stop(0); try { ws.close(); } catch (IOException ignored) { } Wire w = wire; if (w != null) w.drop(); }
     public static JsonObject j(String s) { return JsonParser.parseString(s.replace('\'', '"')).getAsJsonObject(); }
@@ -68,13 +70,19 @@ public final class FakeNet {
         while (at >= 0) { int a = at + cut.length() + 2, e = s.indexOf(cut, a); if (e < 0) break; int h = s.indexOf("\r\n\r\n", a); String head = s.substring(a, h), body = s.substring(h + 4, e - 2), n = head.replaceAll("(?s).*?name=\"([^\"]*)\".*", "$1"); if (head.contains("filename=")) pic = body.getBytes(StandardCharsets.ISO_8859_1); else o.addProperty(n, new String(body.getBytes(StandardCharsets.ISO_8859_1), StandardCharsets.UTF_8)); at = e; } return new Object[]{o, pic};
     }
     private void telegram(HttpExchange x, String how, String path, JsonObject b, byte[] pic) throws IOException {
+        if (path.startsWith("/file/bot" + TG_TOKEN + "/files/")) { byte[] d = files.get(path.substring(path.lastIndexOf('/') + 1)); if (d == null) { out(x, 404, "{\"ok\":false,\"error_code\":404,\"description\":\"Not Found\"}"); return; } x.sendResponseHeaders(200, d.length); x.getResponseBody().write(d); return; }
         if (path.startsWith("/file/bot" + TG_TOKEN + "/photos/")) { x.sendResponseHeaders(200, photo.length); x.getResponseBody().write(photo); return; } if (badToken || !path.startsWith("/bot" + TG_TOKEN + "/")) { out(x, 401, "{\"ok\":false,\"error_code\":401,\"description\":\"Unauthorized\"}"); return; } String m = path.substring(TG_TOKEN.length() + 5);
         if (m.equals("getUpdates")) { JsonArray a = new JsonArray(); try { JsonObject u = updates.poll(Math.min(3, b.get("timeout").getAsInt()), TimeUnit.SECONDS); while (u != null) { a.add(u); u = updates.poll(); } } catch (InterruptedException e) { return; } out(x, 200, "{\"ok\":true,\"result\":" + a + "}"); return; }
         if (m.startsWith("send") && busy > 0) { busy--; out(x, 429, "{\"ok\":false,\"error_code\":429,\"description\":\"Too Many Requests: retry after 1\",\"parameters\":{\"retry_after\":1}}"); return; } if (m.startsWith("send") && closed) { out(x, 403, "{\"ok\":false,\"error_code\":403,\"description\":\"Forbidden: bot was blocked by the user\"}"); return; }
         got.add(new Got(how, m, b, pic, String.valueOf(++message)));
         switch (m) {
             case "getMe" -> out(x, 200, "{\"ok\":true,\"result\":{\"id\":123456789,\"is_bot\":true,\"first_name\":\"Монолит\",\"username\":\"monolith_test_bot\",\"can_join_groups\":true,\"can_read_all_group_messages\":false}}");
-            case "getFile" -> out(x, 200, "{\"ok\":true,\"result\":{\"file_id\":\"p\",\"file_path\":\"photos/file_1.jpg\"}}");
+            case "getFile" -> {
+                String id = b.has("file_id") ? b.get("file_id").getAsString() : "";                         // songs and films by their names here; a file Telegram finds too large for a bot; anything else is the photograph
+                if (files.containsKey(id)) out(x, 200, "{\"ok\":true,\"result\":{\"file_id\":\"" + id + "\",\"file_size\":" + files.get(id).length + ",\"file_path\":\"files/" + id + "\"}}");
+                else if (id.startsWith("big")) out(x, 400, "{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: file is too big\"}");
+                else out(x, 200, "{\"ok\":true,\"result\":{\"file_id\":\"p\",\"file_path\":\"photos/file_1.jpg\"}}");
+            }
             case "sendMessage", "sendPhoto" -> out(x, 200, "{\"ok\":true,\"result\":{\"message_id\":" + message + ",\"chat\":{\"id\":" + b.get("chat_id").getAsString() + "}}}");
             default -> out(x, 200, "{\"ok\":true,\"result\":true}");
         }

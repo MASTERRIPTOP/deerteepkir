@@ -115,17 +115,32 @@ final class Dc implements Bridge.Bot {
 
     private void message(JsonObject m) {
         JsonObject a = in(m, "author"); int type = m.has("type") ? m.get("type").getAsInt() : 0; if (a == null || Tg.is(a, "bot") || m.has("webhook_id") || type != 0 && type != 19) return; String chat = s(m, "channel_id"), id = s(m, "id"), who = s(a, "id"); boolean direct = s(m, "guild_id").isEmpty(); if (direct) doors.put(who, chat);
-        String by = s(in(m, "member"), "nick"); if (by.isEmpty()) by = s(a, "global_name"); if (by.isEmpty()) by = s(a, "username"); String text = plain(m), shot = ""; StringBuilder more = new StringBuilder();
-        if (m.has("attachments")) for (JsonElement e : m.getAsJsonArray("attachments")) { JsonObject f = e.getAsJsonObject(); if (shot.isEmpty() && s(f, "content_type").startsWith("image/")) shot = small(f); else more.append(s(f, "content_type").startsWith("video/") ? "[видео] " : s(f, "content_type").startsWith("audio/") ? "[голосовое] " : "[файл " + s(f, "filename") + "] "); }
+        String by = s(in(m, "member"), "nick"); if (by.isEmpty()) by = s(a, "global_name"); if (by.isEmpty()) by = s(a, "username"); String text = plain(m), shot = ""; StringBuilder more = new StringBuilder(); Bridge.File sent = null; boolean wanted = Bridge.wanted(Bridge.DC, chat, "", direct, who);
+        if (m.has("attachments")) for (JsonElement e : m.getAsJsonArray("attachments")) { JsonObject f = e.getAsJsonObject(); String mime = s(f, "content_type"), name = s(f, "filename"), kind = mime.startsWith("audio/") || name.matches("(?i).*\\.(mp3|ogg|oga|opus|wav|m4a|aac|flac)") ? "music" : mime.startsWith("video/") || name.matches("(?i).*\\.(mp4|m4v|mov|mkv|webm|avi)") ? "video" : "";
+            if (sent == null && wanted && !kind.isEmpty() && !s(f, "id").isEmpty()) { sent = new Bridge.File(kind, name.isEmpty() ? kind + " " + id : name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", " ").strip(), f.has("size") && f.get("size").isJsonPrimitive() ? f.get("size").getAsLong() : 0, "dc:" + chat + "/" + id + "/" + s(f, "id"), 0); continue; }      // a song or a film: fetched when somebody in the game asks for it
+            if (shot.isEmpty() && s(f, "content_type").startsWith("image/")) shot = small(f); else more.append(s(f, "content_type").startsWith("video/") ? "[видео] " : s(f, "content_type").startsWith("audio/") ? "[голосовое] " : "[файл " + s(f, "filename") + "] "); }
         if (m.has("sticker_items")) for (JsonElement e : m.getAsJsonArray("sticker_items")) more.append("[стикер ").append(s(e.getAsJsonObject(), "name")).append("] ");
-        if (text.isBlank() && more.isEmpty() && shot.isEmpty()) { if (!direct && Bridge.wanted(Bridge.DC, chat, "", false, who)) trouble("включи Message Content Intent на странице Bot, иначе не видно, что пишут", "switch Message Content Intent on, on the Bot page, or nothing written is seen"); return; }
+        Bridge.File file = sent;
+        if (text.isBlank() && more.isEmpty() && shot.isEmpty() && file == null) { if (!direct && Bridge.wanted(Bridge.DC, chat, "", false, who)) trouble("включи Message Content Intent на странице Bot, иначе не видно, что пишут", "switch Message Content Intent on, on the Bot page, or nothing written is seen"); return; }
         text = (more + text).strip(); String ans = s(in(m, "message_reference"), "message_id"), lang = "", said = text, n = by; Back back = new Back() {
             @Override public void say(String t, byte[] png) { out.put(chat, new Answer(chat, id, t, png)); }
             @Override public void ok() { out.put(chat, new Raw("PUT", "/channels/" + chat + "/messages/" + id + "/reactions/%E2%9C%85/@me")); }
             @Override public void forget() { }                                                              // the code in it is worth nothing any more
         };
-        if (shot.isEmpty() || !Bridge.wanted(Bridge.DC, chat, "", direct, who)) { Bridge.hear(new In(Bridge.DC, chat, "", "", direct, false, who, n, lang, shot.isEmpty() ? said : ("[фото] " + said).strip(), null, ans, back)); return; }
-        net.sendAsync(HttpRequest.newBuilder(URI.create(shot)).timeout(Duration.ofSeconds(15)).header("User-Agent", AGENT).build(), HttpResponse.BodyHandlers.ofByteArray()).handle((r, x) -> r != null && r.statusCode() == 200 && r.body().length < 12_000_000 ? Bridge.small(r.body()) : null).thenAccept(p -> Bridge.hear(new In(Bridge.DC, chat, "", "", direct, false, who, n, lang, p != null ? said : ("[фото] " + said).strip(), p, ans, back)));
+        if (shot.isEmpty() || !wanted) { Bridge.hear(new In(Bridge.DC, chat, "", "", direct, false, who, n, lang, shot.isEmpty() ? said : ("[фото] " + said).strip(), null, file, ans, back)); return; }
+        net.sendAsync(HttpRequest.newBuilder(URI.create(shot)).timeout(Duration.ofSeconds(15)).header("User-Agent", AGENT).build(), HttpResponse.BodyHandlers.ofByteArray()).handle((r, x) -> r != null && r.statusCode() == 200 && r.body().length < 12_000_000 ? Bridge.small(r.body()) : null).thenAccept(p -> Bridge.hear(new In(Bridge.DC, chat, "", "", direct, false, who, n, lang, p != null ? said : ("[фото] " + said).strip(), p, file, ans, back)));
+    }
+    /** The addresses Discord gives to files grow old in a day, so the message is asked for again and the file taken by the address of this hour. */
+    @Override public byte[] file(String ref, long most) throws IOException, InterruptedException {
+        String[] w = ref.split("/"); if (w.length != 3) throw new IOException("gone");
+        Reply r = rest("GET", "/channels/" + w[0] + "/messages/" + w[1], null, null, true); if (r.body == null || !r.body.isJsonObject() || !r.body.getAsJsonObject().has("attachments")) throw new IOException("gone");
+        for (JsonElement e : r.body.getAsJsonObject().getAsJsonArray("attachments")) {
+            JsonObject f = e.getAsJsonObject(); if (!s(f, "id").equals(w[2])) continue; if (f.has("size") && f.get("size").isJsonPrimitive() && f.get("size").getAsLong() > most) throw new IOException("big");
+            URI u; try { u = URI.create(s(f, "url")); } catch (IllegalArgumentException x) { throw new IOException("gone"); } if (!"https".equals(u.getScheme()) && !"http".equals(u.getScheme())) throw new IOException("gone");
+            HttpResponse<byte[]> a = net.send(HttpRequest.newBuilder(u).timeout(Duration.ofSeconds(180)).header("User-Agent", AGENT).build(), HttpResponse.BodyHandlers.ofByteArray());
+            if (a.statusCode() != 200) throw new IOException("net"); if (a.body().length > most) throw new IOException("big"); return a.body();
+        }
+        throw new IOException("gone");
     }
     /** Discord makes the picture small itself, if it is asked to. */
     private static String small(JsonObject f) { String u = s(f, "proxy_url"); if (u.isEmpty()) return s(f, "url"); int w = f.has("width") && f.get("width").isJsonPrimitive() ? f.get("width").getAsInt() : 0, h = f.has("height") && f.get("height").isJsonPrimitive() ? f.get("height").getAsInt() : 0; if (w < 1 || h < 1) return u; double k = Math.min(1, 720.0 / Math.max(w, h)); return u + (u.contains("?") ? u.endsWith("&") || u.endsWith("?") ? "" : "&" : "?") + "format=jpeg&width=" + Math.max(1, (int) (w * k)) + "&height=" + Math.max(1, (int) (h * k)); }
@@ -139,7 +154,7 @@ final class Dc implements Bridge.Bot {
         if (!s(d, "type").equals("2")) return; JsonObject data = in(d, "data"), user = in(d, "user"), member = in(d, "member"); if (user == null) user = in(member, "user"); String id = s(d, "id"), key = s(d, "token"), what = s(data, "name"), chat = s(d, "channel_id"), who = s(user, "id"); boolean direct = s(d, "guild_id").isEmpty(), quiet = !List.of("online", "front", "top").contains(what);
         net.sendAsync(to("/interactions/" + id + "/" + key + "/callback", false).header("Content-Type", "application/json").POST(HttpRequest.BodyPublishers.ofString(G.toJson(of("type", 5, "data", quiet ? of("flags", 64) : new JsonObject())))).build(), HttpResponse.BodyHandlers.discarding());
         StringBuilder t = new StringBuilder("/" + what); if (data.has("options")) for (JsonElement e : data.getAsJsonArray("options")) t.append(' ').append(s(e.getAsJsonObject(), "value")); String by = s(member, "nick"); if (by.isEmpty()) by = s(user, "global_name"); if (by.isEmpty()) by = s(user, "username"); String title = s(in(d, "channel"), "name");
-        Bridge.hear(new In(Bridge.DC, chat, "", title.isEmpty() ? "" : "#" + title, direct, false, who, by, s(d, "locale").toLowerCase(Locale.ROOT).split("-")[0], t.toString(), null, "", new Back() {
+        Bridge.hear(new In(Bridge.DC, chat, "", title.isEmpty() ? "" : "#" + title, direct, false, who, by, s(d, "locale").toLowerCase(Locale.ROOT).split("-")[0], t.toString(), null, null, "", new Back() {
             @Override public void say(String s, byte[] png) { out.put("i:" + id, new Late(key, s, png)); }
             @Override public void ok() { say("✅", null); }
             @Override public void forget() { }
