@@ -148,6 +148,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     protected void readAdditionalSaveData(ValueInput in) {
         st.fuel = in.getDoubleOr("fuel", airframe().fuelMax);
         st.damage = in.getDoubleOr("damage", 0);
+        if (st.damage >= 1) st.damage = 0.7;                                                   // the server fell while it was going up: it has not gone up after all
         st.gear = in.getDoubleOr("gear", 1);
         for (int i = 0; i < 3; i++) ammo[i] = in.getIntOr("ammo" + i, arms()[i].max());
         st.q = new Quat(in.getDoubleOr("qx", 0), in.getDoubleOr("qy", 0),
@@ -578,7 +579,10 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         return Math.min(from - 24, level().getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, bx, bz));
     }
 
+    private boolean gone;
     private void explode() {
+        if (gone) return;                                                                      // the blast of a neighbour it has set off comes back while it is still going up
+        gone = true;
         if (level() instanceof ServerLevel sl) {
             sl.explode(this, getX(), getY(), getZ(), 6.0f, Level.ExplosionInteraction.TNT);
         }

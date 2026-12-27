@@ -240,13 +240,15 @@ public class GarrisonEntity extends Entity {
         by.displayClientMessage(Component.translatable("hud.monolith_f35b.g_taken"), true);
     }
 
+    /** Going up already: the blast of a flag beside it does not set it off again. */
+    private boolean gone;
     @Override
     public boolean hurtServer(ServerLevel l, DamageSource source, float amount) {
-        if (isRemoved()) return false;
+        if (isRemoved() || gone) return false;
         Entity by = source.getEntity();
         if (by != null && side() != null && side().equals(Sides.of(by))) return false;
         hp -= amount;
-        if (hp <= 0) { l.explode(this, getX(), getY() + 1, getZ(), 1.5f, Level.ExplosionInteraction.NONE); discard(); }
+        if (hp <= 0) { gone = true; l.explode(this, getX(), getY() + 1, getZ(), 1.5f, Level.ExplosionInteraction.NONE); discard(); }
         return true;
     }
 
