@@ -140,7 +140,7 @@ public final class AppsMedia {
         static void open() { Minecraft mc = Minecraft.getInstance(); mc.setScreen(new Finder(mc.screen)); }
         private Finder(Screen b) { super(Component.literal("camera")); back = b; }
         private boolean hid;
-        @Override protected void init() { if (!open) hid = minecraft.options.hideGui; open = true; minecraft.options.hideGui = true; } @Override public void removed() { open = false; minecraft.options.hideGui = hid; Shots.film(false); }
+        @Override protected void init() { if (!open) hid = minecraft.options.hideGui; open = true; minecraft.options.hideGui = true; } @Override public void removed() { open = false; minecraft.options.hideGui = hid; if (Shots.filming()) Os.note(L("Камера снимает дальше то, что видишь ты. Остановить: открой камеру и нажми на время записи", "The camera films on what you see. To stop: open the camera and tap the time")); }
         public static float zoom() { return open ? zoom : 1; }
         public void shoot() { shoot = true; }
         @Override public void renderBackground(GuiGraphics g, int mx, int my, float pt) { }

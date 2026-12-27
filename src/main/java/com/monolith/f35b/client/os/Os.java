@@ -202,7 +202,7 @@ public final class Os {
     private static Object level;
     private static void tick(Minecraft mc) {
         SHOTS.removeIf(s -> System.currentTimeMillis() - s.at > 2500);
-        if (mc.level == null || mc.player == null) { if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); CHAT.clear(); FRESH.clear(); SHOTS.clear(); WAIT.clear(); Lands.leave(); AppLink.leave(); com.monolith.f35b.client.voice.Talker.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
+        if (mc.level == null || mc.player == null) { Shots.film(false); if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); CHAT.clear(); FRESH.clear(); SHOTS.clear(); WAIT.clear(); Lands.leave(); AppLink.leave(); com.monolith.f35b.client.voice.Talker.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
         tick++;
         Atlas.tick(tick);
         if (level != mc.level) { level = mc.level; russian = RU.contains(mc.getLanguageManager().getSelected()); }
@@ -227,6 +227,7 @@ public final class Os {
 
     private static void hud(GuiGraphics g, DeltaTracker d) {
         Minecraft mc = Minecraft.getInstance(); if (mc.player == null || mc.options.hideGui) return;
+        if (Shots.filming() && !AppsMedia.Finder.open) { int s = Shots.seconds(); if (System.currentTimeMillis() / 500 % 2 == 0) g.fill(4, 5, 9, 10, 0xFFE84A3C); g.drawString(mc.font, s / 60 + ":" + (s % 60 < 10 ? "0" : "") + s % 60, 12, 4, 0xFFFFD8D2); }
         boolean screen = mc.screen instanceof OsScreen;
         if (!screen) { cards(g, g.guiWidth() - 4, mc.screen == null ? Lands.below(g.guiWidth()) : 4); if (mc.screen == null) Lands.hud(g, d); } AppVoice.hud(g);
         if (screen) return; var f = mc.font; if (!pocket) { shots(g, f); return; }

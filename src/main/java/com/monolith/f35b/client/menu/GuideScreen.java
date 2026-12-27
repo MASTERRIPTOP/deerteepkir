@@ -19,7 +19,7 @@ import java.util.List;
  */
 public final class GuideScreen extends Screen {
     /** The pages, in the order of the list. Their words are in the language files: menu.monolith_f35b.guide.<name> and .text */
-    public static final String[] PAGES = {"start", "plane", "auto", "heli", "hook", "cargo", "carrier", "strike", "lock", "server"};
+    public static final String[] PAGES = {"start", "plane", "auto", "heli", "hook", "cargo", "carrier", "strike", "lock", "captive", "acts", "camera", "server"};
     private static int page;
     private final Screen back; private float shown, scroll, most; private boolean grab;
 

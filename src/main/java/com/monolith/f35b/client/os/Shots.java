@@ -52,7 +52,9 @@ public final class Shots {
     static void tick(Minecraft mc) {
         Consumer<NativeImage> keep = wanted; wanted = null;
         if (keep != null) take(mc, keep);
-        Film f = film; if (f != null && System.currentTimeMillis() - f.began > Film.MOST) film(false);
+        Film f = film; if (f == null) return;
+        if (System.currentTimeMillis() - f.began > Film.MOST || f.full || mc.level == null) { film(false); return; }
+        if (keep == null && !AppsMedia.Finder.open && !mc.isPaused()) f.grab(mc);          // the viewfinder is put away: the camera films on, what the player sees and as he sees it
     }
     private static void take(Minecraft mc, Consumer<NativeImage> keep) {
         RenderTarget rt = mc.getMainRenderTarget(); Window win = mc.getWindow(); int w0 = win.getWidth(), h0 = win.getHeight();
@@ -87,7 +89,8 @@ public final class Shots {
 
     /** AVI with JPEG pictures, written as it comes: a head of fixed length that is filled in at the end, the pictures, the list of where they lie. */
     private static final class Film {
-        static final int MOST = 90_000, GAP = 60, HEAD = 224, MOVI = 220;
+        static final int MOST = 90_000, HEAD = 224, MOVI = 220; static final double GAP = 62.5; static final long FULL = 88L << 20;        // the player of this game reads no file larger than 96 MB
+        volatile boolean full; private double due;
         final long began = System.currentTimeMillis(); private long last, lastAt; private final Path part, out; private final RandomAccessFile f; private final List<int[]> index = new ArrayList<>();
         private int w, h, largest; private boolean closed; private final AtomicInteger waiting = new AtomicInteger();
         Film() throws IOException {
@@ -96,9 +99,9 @@ public final class Shots {
             out = o; part = d.resolve(o.getFileName() + ".part"); f = new RandomAccessFile(part.toFile(), "rw"); f.write(new byte[HEAD]);
         }
         void grab(Minecraft mc) {
-            long now = System.currentTimeMillis();
-            if (now - last < GAP || waiting.get() > 2) return;                                    // a machine that cannot keep up takes fewer pictures; it does not pile them up
-            last = now; RenderTarget rt = mc.getMainRenderTarget(); int k = Math.max(1, (int) Math.ceil(rt.width / 1024.0)); long at = now - began;
+            long now = System.currentTimeMillis(), at = now - began;
+            if (at < due - 12 || waiting.get() > 2) return;                                       // a machine that cannot keep up takes fewer pictures; it does not pile them up
+            due = Math.max(due + GAP, at - GAP); last = now; RenderTarget rt = mc.getMainRenderTarget(); int k = Math.max(1, (int) Math.ceil(rt.width / 1024.0));
             waiting.incrementAndGet();
             Screenshot.takeScreenshot(rt, k, im -> Store.WORK.execute(() -> { try (im) { add(Pics.jpeg(im, 84), im.getWidth(), im.getHeight(), at); } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] film: " + e); } finally { waiting.decrementAndGet(); } }));
         }
@@ -106,7 +109,7 @@ public final class Shots {
             if (closed) return; if (w == 0) { w = iw; h = ih; } if (iw != w || ih != h || at < lastAt) return;             // the window changed its size in the middle: such a picture is left out
             long pos = f.getFilePointer(); ByteBuffer b = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN); b.put("00dc".getBytes(StandardCharsets.US_ASCII)).putInt(jpg.length);
             f.write(b.array()); f.write(jpg); if ((jpg.length & 1) != 0) f.write(0);
-            index.add(new int[]{(int) (pos - MOVI), jpg.length}); largest = Math.max(largest, jpg.length); lastAt = at;
+            index.add(new int[]{(int) (pos - MOVI), jpg.length}); largest = Math.max(largest, jpg.length); lastAt = at; if (f.getFilePointer() > FULL) full = true;
         }
         synchronized void finish() {
             if (closed) return; closed = true; int n = index.size();

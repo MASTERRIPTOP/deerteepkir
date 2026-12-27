@@ -61,6 +61,9 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     public final float[] vis = new float[COUNT], visOld = new float[COUNT];
     public final HeliModel.State st = new HeliModel.State();
     public final HeliModel.Input in = new HeliModel.Input();
+    /** Sent for a sunken machine with nobody aboard: it goes where this says, tick by tick, and is no machine to climb into or to keep. */
+    public Rescue.Flight script;
+    @Override public boolean shouldBeSaved() { return script == null && super.shouldBeSaved(); }
     public Quat prevQ = Quat.ID;
     public boolean locallyControlled, exitAllowed, hatchWanted;
     /** 0 pilot's seat, 1 outside, 2 through the sight. Client only. */
@@ -178,6 +181,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        if (script != null) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
         if (held.is(Items.TNT) && (ammo[0] < spec().max[0] || ammo[1] < spec().max[1] || ammo[2] < spec().max[2] || flares < spec().flares)) {      // resupply in the field
             if (!level().isClientSide()) {
@@ -294,7 +298,8 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
                 aim = solve(seats.spot(Seats.GUN), weapon);
                 vis[GUNFIRE] = seats.held(Seats.GUN, Seats.FIRE) && weapon == 0 ? 1 : 0;
             } else if (op != null) vis[GUNFIRE] = 0;
-            if (getControllingPassenger() == null) {
+            if (script != null && getControllingPassenger() == null) { script.fly(this); if (isRemoved()) return; if (!live) vis[GUNFIRE] = 0; }
+            else if (getControllingPassenger() == null) {
                 boarding();
                 in.fwd = in.side = in.up = in.yaw = 0; in.engineOn = in.manual = in.gearUp = false; in.heading = st.heading();
                 if (!live) vis[GUNFIRE] = 0;

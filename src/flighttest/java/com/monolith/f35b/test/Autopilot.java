@@ -198,6 +198,7 @@ public class Autopilot implements ClientModInitializer {
                     case "panel" -> panel();
                     case "acts" -> acts();
                     case "camera" -> camera();
+                    case "rescue" -> rescue();
                     case "glass" -> { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = false; return 0; }); try { glass(); } finally { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = true; return 0; }); } }       // John is shot at a hundred times: he must not lie down
                     case "wheels" -> wheels();
                     case "evac" -> evac();
@@ -4688,6 +4689,57 @@ public class Autopilot implements ClientModInitializer {
         });
     }
 
+    // ================================================================== a helicopter that comes by itself
+    private long warPurse() { return srv(l -> com.monolith.f35b.entity.Rescue.money(first(l).getUUID())); }
+    private void warPurse(long sum) { srv(l -> { com.monolith.war.Data.of(first(l).getUUID()).money = sum; return 0; }); }
+    private int rescuers(int X) { return srv(l -> l.getEntitiesOfClass(HeliEntity.class, new net.minecraft.world.phys.AABB(X - 500, -64, -500, X + 500, 300, 500), h -> h.script != null).size()); }
+    private void rescue() {
+        final int X = 165000, PRICE = com.monolith.f35b.entity.Rescue.PRICE; say("=== rescue === " + (System.currentTimeMillis() - began) / 1000 + " s"); clean(X); sweep(); calm(); cmd("gamemode creative @a"); russian();
+        each("for ten thousand a helicopter comes by itself and sets a sunken machine on dry land", () -> {
+            cmd("tp @a " + X + " -40 30"); waitTicks(100);
+            cmd(String.format("fill %d -60 -12 %d -48 12 minecraft:stone hollow", X - 12, X + 12)); cmd(String.format("fill %d -48 -11 %d -48 11 minecraft:air", X - 11, X + 11)); cmd(String.format("fill %d -59 -11 %d -49 11 minecraft:water", X - 11, X + 11)); waitTicks(20);
+            int load = put("himars", X + 0.5, -57.4, 0.5, NORTH, V3.ZERO); waitTicks(200);
+            check(place(load).y < -56 && srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(load)).rigid().flood) > 0.5, "a launcher put into the basin lies on the bottom, full of water");
+            at(X + 0.5, -60, 40.5, X + 0.5, -52, 0); run(m -> m.player.getAbilities().flying = false); waitTicks(20);
+            check(warPurse() >= 0, "the purse of the war mod is found by its names"); int marks = com.monolith.war.Data.changes;
+            warPurse(300); run(m -> m.player.connection.sendCommand("rescue")); waitTicks(20);
+            check(srv(l -> com.monolith.f35b.entity.Rescue.phase(l.getEntity(load))) < 0 && warPurse() == 300 && rescuers(X) == 0, "with three hundred in the purse nothing comes and nothing is taken");
+            warPurse(PRICE + 5000); run(m -> m.player.connection.sendCommand("rescue")); waitTicks(20);
+            check(srv(l -> com.monolith.f35b.entity.Rescue.phase(l.getEntity(load))) >= 0 && rescuers(X) == 1, "asked for, one helicopter is on its way");
+            check(warPurse() == 5000 && com.monolith.war.Data.changes > marks, "and ten thousand are taken from the purse, which is told of it: " + warPurse());
+            run(m -> m.player.connection.sendCommand("rescue")); waitTicks(10); check(warPurse() == 5000 && rescuers(X) == 1, "asked for once more while it flies, no second one comes and nothing more is taken");
+            int seen = -2; long t0 = System.currentTimeMillis(); double fast = 0, low = 1e9; int heli = srv(l -> l.getEntitiesOfClass(HeliEntity.class, new net.minecraft.world.phys.AABB(X - 500, -64, -500, X + 500, 300, 500), h -> h.script != null).get(0).getId());
+            for (int i = 0; i < 1800; i++) {
+                waitTicks(2); int ph = srv(l -> com.monolith.f35b.entity.Rescue.phase(l.getEntity(load)));
+                if (ph >= 3 && ph <= 5) { fast = Math.max(fast, srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(load)).rigid().vel.len())); if (srv(l -> l.getEntity(heli) != null)) low = Math.min(low, place(heli).y - place(load).y); }
+                if (ph != seen) {
+                    seen = ph; V3 p = place(load); V3 h = srv(l -> l.getEntity(heli) != null) ? place(heli) : V3.ZERO;
+                    say(String.format(Locale.ROOT, "%.0f s: part %d of the flight, the launcher at %.1f / %.1f / %.1f, the helicopter at %.1f / %.1f / %.1f", (System.currentTimeMillis() - t0) / 1000.0, ph, p.x - X, p.y, p.z, h.x - X, h.y, h.z));
+                    if (ph == 1 || ph == 3 || ph == 4 || ph == 5 || ph == 6) { waitTicks(ph == 4 ? 50 : 30); look(p.x, p.y + 8, p.z); waitTicks(4); shot("rescue_" + ph); }
+                }
+                if (ph < 0) break;
+            }
+            waitTicks(60); V3 end = place(load);
+            double up = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(load)).rigid().q.up().y), harm = srv(l -> (double) com.monolith.f35b.entity.Matter.damage((com.monolith.f35b.entity.Heavy) l.getEntity(load)));
+            boolean roped = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(load)).solid().roped()); int helis = rescuers(X);
+            say(String.format(Locale.ROOT, "the flight is over after %.0f s: the launcher stands at %.1f / %.1f / %.1f, upright %.2f, damage %.2f, on a cable %s, helicopters left %d; on the hook it never went faster than %.1f, and the helicopter was never nearer than %.1f above it", (System.currentTimeMillis() - t0) / 1000.0, end.x - X, end.y, end.z, up, harm, roped, helis, fast, low));
+            check(seen < 0, "the helicopter has done its work and gone"); check(Math.max(Math.abs(end.x - X), Math.abs(end.z)) > 14 && end.y > -59.5 && end.y < -56.5, "the launcher stands on dry ground beside the basin: " + end.y); check(up > 0.9 && harm < 0.2 && !roped, "on its wheels, whole, with nothing on it"); check(helis == 0, "and no helicopter is left behind");
+            check(warPurse() == 5000, "what was paid stays paid: " + warPurse());
+            view(CameraType.FIRST_PERSON); look(end.x, end.y, end.z); waitTicks(10); shot("rescue_9_done");
+            boolean again = srv(l -> com.monolith.f35b.entity.Rescue.ask(first(l))); check(!again && warPurse() == 5000, "with nothing sunk near, nothing is sent and nothing is paid");
+        });
+        each("the load is lost before it is on the hook: the money comes back", () -> {
+            int load = put("himars", X + 0.5, -57.4, 0.5, NORTH, V3.ZERO); waitTicks(200); at(X + 0.5, -60, 40.5, X + 0.5, -52, 0); run(m -> m.player.getAbilities().flying = false); waitTicks(20);
+            warPurse(PRICE); run(m -> m.player.connection.sendCommand("rescue")); waitTicks(40);
+            check(warPurse() == 0 && rescuers(X) == 1, "paid, and it is on its way");
+            srv(l -> { l.getEntity(load).discard(); return 0; }); waitTicks(40);
+            check(warPurse() == PRICE, "the launcher is gone: ten thousand are back in the purse: " + warPurse());
+            for (int i = 0; i < 400 && rescuers(X) > 0; i++) waitTicks(2);
+            check(rescuers(X) == 0, "and the helicopter goes home and is not left behind");
+            cmd("kill @e[type=!player]"); cmd(String.format("fill %d -60 -12 %d -48 12 minecraft:air", X - 12, X + 12)); cmd(String.format("fill %d -61 -12 %d -61 12 minecraft:grass_block", X - 12, X + 12));
+        });
+    }
+
     // ================================================================== the camera of the pocket computer
     private static java.nio.file.Path newest(java.nio.file.Path dir, String end) { try (var l = java.nio.file.Files.list(dir)) { return l.filter(q -> q.getFileName().toString().endsWith(end)).max(java.util.Comparator.comparingLong(q -> q.toFile().lastModified())).orElse(null); } catch (java.io.IOException e) { return null; } }
     private static int le(byte[] b, int i) { return b[i] & 255 | (b[i + 1] & 255) << 8 | (b[i + 2] & 255) << 16 | (b[i + 3] & 255) << 24; }
@@ -4704,7 +4756,7 @@ public class Autopilot implements ClientModInitializer {
                 run(m -> { com.monolith.f35b.client.os.Os.set.shot = k; ((com.monolith.f35b.client.os.AppsMedia.Finder) m.screen).shoot(); });
                 java.nio.file.Path f = null; for (int i = 0; i < 100 && (f == null || f.toFile().lastModified() < before); i++) { sleep(200); f = newest(media.resolve("photo"), ".png"); }
                 int[] got = {0, 0}; double[] light = {0, 0}; java.nio.file.Path file = f;
-                if (f != null && f.toFile().lastModified() >= before) { sleep(400); try { var im = javax.imageio.ImageIO.read(file.toFile()); got[0] = im.getWidth(); got[1] = im.getHeight(); long sum = 0, edge = 0; int n = 0; for (int y = 0; y < im.getHeight(); y += 8) for (int x = 8; x < im.getWidth(); x += 8) { int c = im.getRGB(x, y), d = im.getRGB(x - 1, y); int a = (c >> 16 & 255) + (c >> 8 & 255) + (c & 255), b2 = (d >> 16 & 255) + (d >> 8 & 255) + (d & 255); sum += a; edge += Math.abs(a - b2); n++; } light[0] = sum / (3.0 * n); light[1] = edge / (3.0 * n); } catch (java.io.IOException | RuntimeException e) { say("the photograph cannot be read: " + e); } }
+                if (f != null && f.toFile().lastModified() >= before) { sleep(400); try { var im = javax.imageio.ImageIO.read(file.toFile()); got[0] = im.getWidth(); got[1] = im.getHeight(); java.io.File dir = get(m -> m.gameDirectory); java.nio.file.Files.copy(file, new java.io.File(dir, "screenshots/cam_photo_kind_" + k + ".png").toPath(), java.nio.file.StandardCopyOption.REPLACE_EXISTING); long sum = 0, edge = 0; int n = 0; for (int y = 0; y < im.getHeight(); y += 8) for (int x = 8; x < im.getWidth(); x += 8) { int c = im.getRGB(x, y), d = im.getRGB(x - 1, y); int a = (c >> 16 & 255) + (c >> 8 & 255) + (c & 255), b2 = (d >> 16 & 255) + (d >> 8 & 255) + (d & 255); sum += a; edge += Math.abs(a - b2); n++; } light[0] = sum / (3.0 * n); light[1] = edge / (3.0 * n); } catch (java.io.IOException | RuntimeException e) { say("the photograph cannot be read: " + e); } }
                 say(String.format(Locale.ROOT, "photograph of kind %d on a screen of %d x %d: drawn at %d x %d, brought down by %d, the file has %d x %d, mean light %.0f, mean step between neighbours %.1f", k, win[0], win[1], want[0], want[1], want[2], got[0], got[1], light[0], light[1]));
                 check(got[0] == want[0] / want[2] && got[1] == want[1] / want[2], "a photograph of kind " + k + " has the size it should: " + got[0] + " x " + got[1]); check(light[0] > 25, "and the world is on it, not darkness: " + light[0]);
                 if (k > 0) check(got[1] >= 1080, "1080 lines on a screen of " + win[1]);
@@ -4712,8 +4764,12 @@ public class Autopilot implements ClientModInitializer {
             int after = get(m -> { var w = m.getWindow(); return w.getWidth() * 100000 + w.getHeight(); }); check(after == win[0] * 100000 + win[1] && get(m -> m.getMainRenderTarget().width) == win[0], "afterwards the game draws at the size of its window again"); waitTicks(10); shot("cam_1_after_the_photographs");
         });
         each("a film of what the lens sees, and the player shows it", () -> {
+            at(X + 0.5, -58, 6.5, X + 0.5, -58, -6); put("tigr", X + 0.5, -59.2, 0.5, yaw(40), V3.ZERO); waitTicks(40);
+            run(m -> { try { var c = Class.forName("com.monolith.f35b.client.os.AppsMedia$Finder").getDeclaredMethod("open"); c.setAccessible(true); c.invoke(null); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); } }); waitTicks(10);
             long before = System.currentTimeMillis(); sleep(1100);
-            run(m -> com.monolith.f35b.client.os.Shots.film(true)); check(get(m -> com.monolith.f35b.client.os.Shots.filming()), "filming begins"); hold(o -> o.keyLeft); waitTicks(50); shot("cam_2_filming"); waitTicks(40); release(o -> o.keyLeft); int secs = get(m -> com.monolith.f35b.client.os.Shots.seconds());
+            run(m -> com.monolith.f35b.client.os.Shots.film(true)); check(get(m -> com.monolith.f35b.client.os.Shots.filming()), "filming begins"); waitTicks(50); shot("cam_2_filming");
+            run(m -> m.screen.onClose()); waitTicks(5); check(get(m -> m.screen == null && com.monolith.f35b.client.os.Shots.filming()), "with the viewfinder put away the camera films on");
+            hold(o -> o.keyLeft); waitTicks(30); shot("cam_3_filming_on"); waitTicks(30); release(o -> o.keyLeft); int secs = get(m -> com.monolith.f35b.client.os.Shots.seconds());
             run(m -> com.monolith.f35b.client.os.Shots.film(false));
             java.nio.file.Path f = null; for (int i = 0; i < 60 && (f == null || f.toFile().lastModified() < before); i++) { sleep(200); f = newest(media.resolve("video"), ".avi"); }
             check(f != null && f.toFile().lastModified() >= before, "the film is kept as a file"); if (f == null) return;
@@ -4722,6 +4778,14 @@ public class Autopilot implements ClientModInitializer {
             say(String.format(Locale.ROOT, "film: %d bytes, %d pictures of %d x %d, %d ms between two, filmed for %d s", b.length, frames, w, h, each / 1000, secs));
             check(new String(b, 0, 4).equals("RIFF") && new String(b, 8, 4).equals("AVI ") && le(b, 4) == b.length - 8, "it is an AVI whose length is written rightly"); check(frames >= 12 && w >= 320 && w <= 1024 && h > 0, "with pictures in it: " + frames + " of " + w + " x " + h);
             check(Math.abs(frames * (each / 1000.0) / 1000.0 - secs) < 2.5, "and it lasts as long as it was filmed: " + frames * (each / 1000.0) / 1000.0 + " s for " + secs);
+            check(frames >= secs * 9, "half of it was filmed with the viewfinder put away, and no half is missing: " + frames + " pictures in " + secs + " s");
+            try {                                                                                 // the last picture but one was taken with no viewfinder open: the world must be on it
+                int end = 220 + le(b, 216), n = le(b, end + 4) / 16, e = end + 8 + (n - 2) * 16, off = le(b, e + 8), size = le(b, e + 12);
+                var im = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(b, 220 + off + 8, size)); long sum = 0; int cnt = 0;
+                for (int y = 0; y < im.getHeight(); y += 6) for (int x = 0; x < im.getWidth(); x += 6) { int c = im.getRGB(x, y); sum += (c >> 16 & 255) + (c >> 8 & 255) + (c & 255); cnt++; }
+                java.io.File dir = get(m -> m.gameDirectory); javax.imageio.ImageIO.write(im, "png", new java.io.File(dir, "screenshots/cam_4_last_picture_of_the_film.png"));
+                say("the list at the end names " + n + " pictures; the last but one has " + im.getWidth() + " x " + im.getHeight() + ", mean light " + sum / cnt / 3); check(n == frames && sum / cnt / 3 > 25, "its last pictures show the world, not darkness");
+            } catch (java.io.IOException | RuntimeException e) { check(false, "a picture of the film can be unpacked: " + e); }
             com.monolith.f35b.client.os.Reel.cut("trial-film", b); com.monolith.f35b.client.os.Reel.Film film = null; for (int i = 0; i < 40 && film == null; i++) { sleep(150); film = com.monolith.f35b.client.os.Reel.film("trial-film"); }
             check(film != null && film.ms() > 2000, "the player of this game reads it: " + (film == null ? "no" : film.ms() + " ms, " + film.w + " x " + film.h));
             run(m -> m.setScreen(null)); waitTicks(5); run(m -> com.monolith.f35b.client.os.Os.set.shot = kept); cmd("kill @e[type=!player]");
@@ -4756,6 +4820,7 @@ public class Autopilot implements ClientModInitializer {
             view(CameraType.FIRST_PERSON);
         });
         each("a man taken alive: cuffs, a hand on his shoulder, a sack, the key, a tie, a taser", () -> {
+            for (String n : new String[]{"handcuffs", "cuff_key", "zip_tie", "hood", "taser"}) check(srv(l -> l.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, MonolithF35B.id(n))).isPresent()), "it can be made at a workbench: " + n);
             cmd("gamemode survival @a"); cmd("clear @a"); at(X + 0.5, -60, 26.5, X + 0.5, -58.9, 24.3); run(m -> m.player.getAbilities().flying = false); waitTicks(10);
             var john = srv(l -> { var q = Mate.join(l, "John", X + 0.5, -60, 24.3, 0); q.setGameMode(net.minecraft.world.level.GameType.SURVIVAL); return q; }); waitTicks(20); int jid = srv(l -> john.getId());
             java.util.function.Consumer<net.minecraft.world.item.Item> hand = i -> srv(l -> { first(l).setItemInHand(InteractionHand.MAIN_HAND, i == null ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(i)); return 0; });
