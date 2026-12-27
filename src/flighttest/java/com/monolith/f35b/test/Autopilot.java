@@ -206,6 +206,7 @@ public class Autopilot implements ClientModInitializer {
                     case "parade1" -> parade("tank", "gun", "ifv", "rocket");
                     case "parade2" -> parade("car", "heli", "jet");
                     case "parade3" -> parade("sea", "drone");
+                    case "review1", "review2", "review3", "review4", "review5", "review6", "review7", "review8" -> review(only.charAt(6) - '1', 8);
                     case "helis2" -> { helis(java.util.Set.of("ch47", "ka32", "uh1")); waterBomber(); carInside(); }
                     default -> { tank(); heli(); mi24(); ah64(); rah66(); lun(); pickups(); convoy(); truck(); ifv(); topol(); pantsir(); tos(); raskol(); td(); nations(); arty(); cent(); prigovor(); nemesis(); pvo();
                         arsenal(); drones(); uavs(); peaceful(); reb(); garrison(); jets(); f35(); oldJets(); phys(); crew(); }
@@ -406,6 +407,76 @@ public class Autopilot implements ClientModInitializer {
                 }
             }
             run(m -> { m.options.hideGui = false; m.options.fov().set(was); }); sweep();
+        });
+    }
+
+
+    // ------------------------------------------------------------------ every machine, looked at the way a player looks at it
+    private final java.util.concurrent.atomic.AtomicInteger snaps = new java.util.concurrent.atomic.AtomicInteger();
+    /** A small picture of what is on the screen: half the size, as a JPEG. There are thousands of these. */
+    private void snap(String name) {
+        sleep(150); snaps.incrementAndGet();
+        run(m -> Screenshot.takeScreenshot(m.getMainRenderTarget(), 2, im -> { try (im) { byte[] b = com.monolith.f35b.client.os.Pics.jpeg(im, 80); var d = m.gameDirectory.toPath().resolve("screenshots"); java.nio.file.Files.createDirectories(d); java.nio.file.Files.write(d.resolve(name + ".jpg"), b); } catch (Exception e) { say("WRONG: picture " + name + ": " + e); bad++; } finally { snaps.decrementAndGet(); } }));
+        for (int i = 0; i < 100 && snaps.get() > 0; i++) sleep(50);
+    }
+    /** Only the one who looks is moved: the others stay in their seats. */
+    private void eye(String me, double x, double y, double z, double tx, double ty, double tz) { cmd(String.format(Locale.ROOT, "tp %s %.2f %.2f %.2f", me, x, y, z)); waitTicks(3); run(m -> m.player.getAbilities().flying = true); look(tx, ty, tz); waitTicks(3); }
+    /**
+     * Every machine from outside on three sides, from each kind of seat with the player's own eyes, and a man in each such seat seen from in front of him:
+     * how it looks and how a body fits. Nothing is judged here but that it can be done; the pictures are looked through one by one afterwards.
+     * @param part which share of the list @param parts of how many
+     */
+    private void review(int part, int parts) {
+        var all = com.monolith.f35b.client.menu.Catalog.all(); final int X = 197000, S = 198000;
+        each("review " + (part + 1) + " of " + parts, () -> {
+            calm(); cmd("gamemode creative @a"); cmd("time set 6000"); cmd("tp @a " + X + " -50 20 180 20"); waitTicks(120); int was = get(m -> m.options.fov().get()); String me = get(m -> m.player.getGameProfile().name());
+            cmd("forceload add " + (X - 48) + " -48 " + (X + 48) + " 48");                                 // the meadow stays awake while the one who looks is away at the sea
+            var john = srv(l -> Mate.join(l, "John", X + 60.5, -60, 60.5, 0)); waitTicks(10); run(m -> m.options.hideGui = true); int k = -1, done = 0;
+            for (var c : all) {
+                k++; if (k % parts != part) continue;
+                String tag = "r_" + c.group + "_" + c.id + "_";
+                try {
+                    view(CameraType.FIRST_PERSON); srv(l -> { first(l).stopRiding(); john.stopRiding(); return 0; }); cmd("kill @e[type=!player]"); waitTicks(6); cmd("gamemode creative " + me);
+                    boolean sea = c.group.equals("sea"), drone = c.group.equals("drone"); double w = c.box[3] - c.box[0], h = c.box[4] - c.box[1], d = c.box[5] - c.box[2], zc = (c.box[2] + c.box[5]) / 2;
+                    int v;
+                    if (sea) { sea(S); run(m -> m.options.hideGui = true); var sk = com.monolith.f35b.physics.Ship.of(c.id); v = put(c.id, S + .5, -41, Math.min(60, 95 - sk.tail), NORTH, V3.ZERO); waitTicks(60); }
+                    else if (drone) { cmd("tp " + me + " " + X + " -50 20"); waitTicks(4); cmd("summon monolith_f35b:" + c.id + " " + (X + .5) + " " + Math.max(-60 - c.box[1] + 0.02, -59.4) + " 0.5"); waitTicks(6); v = srv(l -> { for (var e : l.getEntities(null, new net.minecraft.world.phys.AABB(X - 20, -64, -20, X + 20, -40, 20))) if (!(e instanceof net.minecraft.world.entity.player.Player)) return e.getId(); return -1; }); }
+                    else { cmd("tp " + me + " " + X + " -50 20"); waitTicks(4); v = put(c.id, X + .5, -60 - c.box[1] + 0.02, 0.5, NORTH, V3.ZERO); waitTicks(30); }
+                    double[] p = srv(l -> { var e = l.getEntity(v); return e == null ? null : new double[]{e.getX(), e.getY(), e.getZ()}; }); if (p == null) { say("WRONG: review: no " + c.id); bad++; continue; }
+                    double ground = p[1] + c.box[1], r = Math.max(Math.max(w, d) * 0.66 + 1.4, h * 1.4 + 1.6), cz = p[2] + zc;
+                    run(m -> m.options.fov().set(50));
+                    eye(me, p[0] + r * 0.86, ground + h * 0.5 + r * 0.26 - 1.62, cz - r * 0.98, p[0], ground + h * 0.40, cz); waitTicks(sea ? 20 : 6); snap(tag + "a_front");
+                    eye(me, p[0] - r * 0.86, ground + h * 0.5 + r * 0.30 - 1.62, cz + r * 0.98, p[0], ground + h * 0.40, cz); waitTicks(4); snap(tag + "b_rear");
+                    eye(me, p[0] + 0.01, ground + h + r * 1.05 - 1.62, cz + 0.4, p[0], ground + h * 0.5, cz); waitTicks(4); snap(tag + "c_top");
+                    eye(me, p[0] - Math.max(w * 0.5 + 1.2, r * 0.42), ground + Math.min(h * 0.6, 1.9) - 1.62 + 0.3, cz - d * 0.18, p[0], ground + h * 0.45, cz - d * 0.18); waitTicks(4); snap(tag + "d_near");
+                    int[] roles = srv(l -> { var e = l.getEntity(v); if (e instanceof com.monolith.f35b.entity.Seats.Host q) { int[] o = new int[q.seats().count()]; for (int i = 0; i < o.length; i++) o[i] = q.seats().role(i); return o; } if (e instanceof PickupEntity q) { int[] o = new int[q.spec.seats.length]; for (int i = 0; i < o.length; i++) o[i] = i == 0 ? 0 : i == q.spec.gunner() ? 1 : 4; return o; } return new int[0]; });
+                    var pick = new java.util.ArrayList<Integer>(); var seen = new java.util.HashSet<Integer>(); for (int i = 0; i < roles.length; i++) if (seen.add(roles[i])) pick.add(i); if (roles.length > 1 && !pick.contains(roles.length - 1)) pick.add(roles.length - 1); while (pick.size() > 5) pick.remove(pick.size() - 2);
+                    var line = new StringBuilder("review " + c.id + " group " + c.group + " seats " + roles.length + " roles " + java.util.Arrays.toString(roles) + " shown " + pick);
+                    run(m -> m.options.fov().set(70));
+                    for (int s : pick) {
+                        srv(l -> { var q = first(l); q.stopRiding(); com.monolith.f35b.entity.Seats.wish(q, l.getEntity(v), s); q.startRiding(l.getEntity(v)); return 0; }); waitTicks(44);
+                        int got = srv(l -> { var e = l.getEntity(v); var q = first(l); return e instanceof com.monolith.f35b.entity.Seats.Host o ? o.seats().of(q) : e instanceof PickupEntity o ? o.seatOf(q) : -1; }); line.append(" | seat ").append(s).append(got == s ? "" : " GOT " + got);
+                        if (got < 0) continue;
+                        view(CameraType.FIRST_PERSON); face(180, 4); waitTicks(5); snap(tag + "s" + s + "_1in"); face(180, 48); waitTicks(4); snap(tag + "s" + s + "_2down"); face(105, 8); waitTicks(4); snap(tag + "s" + s + "_3side");
+                        if (s == pick.get(0)) { view(CameraType.THIRD_PERSON_BACK); face(180, 12); waitTicks(6); snap(tag + "s" + s + "_4third"); view(CameraType.FIRST_PERSON); }
+                    }
+                    srv(l -> { first(l).stopRiding(); return 0; }); waitTicks(6);
+                    if (!pick.isEmpty()) {
+                        cmd("gamemode spectator " + me); run(m -> m.options.fov().set(90)); waitTicks(4);
+                        for (int s : pick) {
+                            double[] hd = srv(l -> { var e = l.getEntity(v); john.stopRiding(); com.monolith.f35b.entity.Seats.wish(john, e, s); john.startRiding(e); return null; }); waitTicks(30);
+                            hd = srv(l -> { var e = l.getEntity(v); V3 q = e instanceof com.monolith.f35b.entity.Seats.Host o ? o.place(s) : e instanceof PickupEntity o ? o.place(s) : null; return q == null || john.getVehicle() != e ? null : new double[]{q.x, q.y, q.z, john.getX(), john.getY(), john.getZ()}; });
+                            if (hd == null) { line.append(" | man ").append(s).append(" NOT IN"); continue; }
+                            line.append(String.format(Locale.ROOT, " | man %d head %.2f %.2f %.2f feet %.2f %.2f %.2f", s, hd[0] - p[0], hd[1] - ground, hd[2] - p[2], hd[3] - p[0], hd[4] - ground, hd[5] - p[2]));
+                            double[] q = hd; eye(me, q[0] + 0.42, q[1] + 0.02 - 1.62, q[2] - 0.92, q[0], q[1] - 0.42, q[2]); waitTicks(4); snap(tag + "s" + s + "_5fit");
+                            eye(me, q[0] - 1.25, q[1] - 0.15 - 1.62, q[2] - 0.1, q[0], q[1] - 0.42, q[2]); waitTicks(3); snap(tag + "s" + s + "_6flank");
+                        }
+                        srv(l -> { john.stopRiding(); return 0; }); cmd("gamemode creative " + me); waitTicks(4);
+                    }
+                    say(line + " fps " + get(Minecraft::getFps)); done++;
+                } catch (Throwable e) { bad++; say("FAILED IN review of " + c.id + ": " + e); e.printStackTrace(); }
+            }
+            int n = done; srv(l -> { Mate.leave(john); return 0; }); cmd("gamemode creative " + me); run(m -> { m.options.hideGui = false; m.options.fov().set(was); }); check(n > 0, "machines looked at: " + n);
         });
     }
 
