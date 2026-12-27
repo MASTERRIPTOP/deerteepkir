@@ -4929,6 +4929,8 @@ public class Autopilot implements ClientModInitializer {
             java.util.function.Consumer<net.minecraft.world.item.Item> hand = i -> srv(l -> { first(l).setItemInHand(InteractionHand.MAIN_HAND, i == null ? net.minecraft.world.item.ItemStack.EMPTY : new net.minecraft.world.item.ItemStack(i)); return 0; });
             java.util.function.IntConsumer use = k -> { for (int i = 0; i < k; i++) { srv(l -> net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(first(l), l, InteractionHand.MAIN_HAND, john, null)); waitTicks(4); } };
             java.util.function.Supplier<Integer> kind = () -> srv(l -> com.monolith.f35b.act.Captive.kind(john));
+            java.util.function.IntConsumer pause = n -> { int t0 = srv(l -> l.getServer().getTickCount()); while (srv(l -> l.getServer().getTickCount()) < t0 + n) sleep(15); };
+            java.util.function.IntConsumer held = k -> { for (int i = 0; i < k; i++) { srv(l -> net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(first(l), l, InteractionHand.MAIN_HAND, john, null)); pause.accept(4); } };
             java.util.function.Predicate<net.minecraft.world.item.Item> have = i -> srv(l -> first(l).getInventory().countItem(i) > 0);
             java.util.function.Consumer<String> where = at -> say(at + ": " + srv(l -> String.format(Locale.ROOT, "I stand at %.1f / %.1f, he at %.1f / %.1f%s", first(l).getX() - X, first(l).getZ(), john.getX() - X, john.getZ(), john.getVehicle() == null ? "" : ", riding " + john.getVehicle().getType().toShortString())));
             // a man on his feet: four seconds with the hand on him
@@ -4939,9 +4941,9 @@ public class Autopilot implements ClientModInitializer {
             cmd("tp " + me + " " + (X + 0.5) + " -60 26.5"); waitTicks(3); look(X + 0.5, -58.9, 24.3); waitTicks(4);
             // led by the shoulder: by a press of its own, not by the key that is still down from the cuffing
             check(srv(l -> john.getVehicle() == null), "the key still held when the cuffs went on has not taken him by the shoulder as well");
-            hand.accept(null); use.accept(5); check(srv(l -> john.getVehicle() instanceof com.monolith.f35b.life.DragEntity d && d.escorting()), "an empty hand takes him by the shoulder, and held down it takes him once: it does not lead and let go by turns");
-            waitTicks(12); use.accept(1); check(srv(l -> john.getVehicle() == null), "a second press lets him go"); waitTicks(12); use.accept(1); waitTicks(4);
-            check(srv(l -> john.getVehicle() instanceof com.monolith.f35b.life.DragEntity d && d.escorting()), "and a third takes him again");
+            hand.accept(null); pause.accept(30); held.accept(6); check(srv(l -> john.getVehicle() instanceof com.monolith.f35b.life.DragEntity d && d.escorting()), "an empty hand takes him by the shoulder, and held down it takes him once: it does not lead and let go by turns");
+            pause.accept(30); held.accept(1); check(srv(l -> john.getVehicle() == null), "a second press lets him go"); pause.accept(30); held.accept(1);
+            check(srv(l -> john.getVehicle() instanceof com.monolith.f35b.life.DragEntity d && d.escorting()), "and a third takes him again"); pause.accept(2); held.accept(1); check(srv(l -> john.getVehicle() != null), "a touch too soon after the last is taken for the same press and changes nothing"); pause.accept(20);
             double z0 = srv(l -> john.getZ()); look(X + 0.5, -58.4, 0); hold(o -> o.keyUp); waitTicks(40); view(CameraType.THIRD_PERSON_BACK); waitTicks(3); shot("cap_2_led"); view(CameraType.FIRST_PERSON); waitTicks(17); release(o -> o.keyUp); waitTicks(10);
             double[] w = srv(l -> new double[]{john.getZ(), first(l).getZ(), john.getX() - first(l).getX()});
             say(String.format(Locale.ROOT, "led: he went %.1f blocks with me, and walks %.1f in front, %.1f to the side", z0 - w[0], w[1] - w[0], w[2])); check(z0 - w[0] > 4 && w[1] - w[0] > 0.5 && w[1] - w[0] < 1.6 && Math.abs(w[2]) < 0.6, "he goes where he is led, a step in front");
@@ -4953,7 +4955,7 @@ public class Autopilot implements ClientModInitializer {
             srv(l -> { john.stopRiding(); Mate.move(john, X + 0.5, -60, 24.3, 0); return 0; }); cmd("kill @e[type=!player]"); cmd("tp " + me + " " + (X + 0.5) + " -60 26.5"); waitTicks(6); look(X + 0.5, -58.4, 24.3); waitTicks(4);
             // a sack over his head, and his pockets
             where.accept("before the sack"); hand.accept(com.monolith.f35b.act.Captive.HOOD_ITEM); use.accept(1); waitTicks(6); check(srv(l -> com.monolith.f35b.act.Captive.hooded(john)), "the sack goes over his head"); shot("cap_3_sack");
-            hand.accept(null); srv(l -> { first(l).setShiftKeyDown(true); var r = net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(first(l), l, InteractionHand.MAIN_HAND, john, null); first(l).setShiftKeyDown(false); return r; }); waitTicks(12);
+            hand.accept(null); pause.accept(30); srv(l -> { first(l).setShiftKeyDown(true); var r = net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(first(l), l, InteractionHand.MAIN_HAND, john, null); first(l).setShiftKeyDown(false); return r; }); waitTicks(12);
             check(get(m -> m.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen<?> && m.player.containerMenu.slots.size() == 81), "sneaking, the empty hand opens his pockets"); shot("cap_4_search");
             run(m -> m.gameMode.handleInventoryMouseClick(m.player.containerMenu.containerId, 39, 0, net.minecraft.world.inventory.ClickType.QUICK_MOVE, m.player)); waitTicks(8);
             check(srv(l -> !com.monolith.f35b.act.Captive.hooded(john)) && have.test(com.monolith.f35b.act.Captive.HOOD_ITEM), "the sack is taken off him out of the place of his head"); run(m -> m.player.closeContainer()); waitTicks(6); cmd("clear " + me);

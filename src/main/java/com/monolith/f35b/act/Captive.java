@@ -93,6 +93,11 @@ public final class Captive {
     private static final Map<UUID, Integer> STUNNED = new HashMap<>(), TEARING = new HashMap<>();
     /** When each player last laid a hand on another: a key held down brings him here every fourth tick. */
     private static final Map<UUID, Integer> TOUCHED = new HashMap<>();
+    /**
+     * So many ticks without a touch make the next one a new press. A held key comes every fourth tick of the player's own game, and a game that draws few
+     * pictures a second sends them in bunches with up to eight ticks between: twelve is beyond that, and still only the pause between two taps of a finger.
+     */
+    public static final int FRESH = 12;
     private static MinecraftServer server;
     private static boolean changed;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -216,7 +221,7 @@ public final class Captive {
         Rec r = st.held.get(o.getStringUUID());
         // What needs holding (cuffs, a tie, the key, a blade) counts the ticks a key is held. What needs one press (lead, let go, search) must not repeat itself
         // while that same key is still down: the hand that had just put the cuffs on led him and let him go by turns until the finger was lifted.
-        int now = server.getTickCount(); Integer before = TOUCHED.put(p.getUUID(), now); boolean fresh = before == null || now - before > 7;
+        int now = server.getTickCount(); Integer before = TOUCHED.put(p.getUUID(), now); boolean fresh = before == null || now - before > FRESH;
         if (r == null) {
             if (it == KEY) return InteractionResult.PASS;
             if (it == HOOD_ITEM) { bar(p, "captive.monolith_f35b.need_bound"); return InteractionResult.SUCCESS; }
