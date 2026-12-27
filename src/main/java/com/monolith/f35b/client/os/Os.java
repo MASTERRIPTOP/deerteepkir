@@ -108,7 +108,8 @@ public final class Os {
         com.monolith.f35b.os.Walls.openPoster = p -> Minecraft.getInstance().setScreen(new Gallery(p)); com.monolith.f35b.os.Walls.openGate = p -> Minecraft.getInstance().setScreen(new Gallery(p)); com.monolith.f35b.os.Walls.clientTick = WallRenderer::tick;
         net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(com.monolith.f35b.os.Walls.PANEL, WallRenderer::new);
         OsBlocks.openDesk = p -> OsScreen.open(false);
-        OsBlocks.openCam = p -> { for (CompoundTag c : cams) if (c.getIntOr("x", 0) == p.getX() && c.getIntOr("y", 0) == p.getY() && c.getIntOr("z", 0) == p.getZ()) { CamScreen.open(c); return; } note(L("Это чужая камера: её картинку видит хозяин и те, кто на его частоте", "Somebody else's camera: its owner and those on his frequency see its picture")); };
+        // who carries no pocket computer has not been told of his cameras: one question first, and the answer opens the picture or says whose it is
+        OsBlocks.openCam = p -> { CompoundTag c = camAt(p); if (c != null) { CamScreen.open(c); return; } camWanted = p; camAsked = System.currentTimeMillis(); send("poll"); };
         OsBlocks.openSet = c -> Minecraft.getInstance().setScreen(new SetScreen(c)); OsBlocks.clientTick = Cast::set;
         ClientPlayNetworking.registerGlobalReceiver(Wire.Tell.TYPE, (p, ctx) -> hear(p.op(), p.t()));
         ClientPlayNetworking.registerGlobalReceiver(com.monolith.f35b.os.Voice.Down.TYPE, (p, ctx) -> com.monolith.f35b.client.voice.Talker.hear(p));
@@ -143,6 +144,9 @@ public final class Os {
     }
 
     // ------------------------------------------------------------------ the wire
+    /** The camera a hand was put on before this game had heard of it. */
+    private static net.minecraft.core.BlockPos camWanted; private static long camAsked;
+    private static CompoundTag camAt(net.minecraft.core.BlockPos p) { for (CompoundTag c : cams) if (c.getIntOr("x", 0) == p.getX() && c.getIntOr("y", 0) == p.getY() && c.getIntOr("z", 0) == p.getZ()) return c; return null; }
     public static void send(String op, CompoundTag t) { if (Minecraft.getInstance().getConnection() != null && ClientPlayNetworking.canSend(Wire.Ask.TYPE)) ClientPlayNetworking.send(new Wire.Ask(op, t)); }
     public static void send(String op, Object... kv) {
         CompoundTag t = new CompoundTag();
@@ -176,7 +180,13 @@ public final class Os {
             }
             case "tr" -> { List<Msg> l = CHAT.getOrDefault(t.getStringOr("ch", ""), List.of()); for (Msg m : l) if (m.id == t.getLongOr("id", 0)) { m.tr = t.getStringOr("tr", ""); if (WAIT.remove(m)) tell(m); } }
             case "sales" -> { sales = list(t, "l"); salesAt = System.currentTimeMillis(); }
-            case "live" -> { live = t; men = list(t, "men"); marks = list(t, "marks"); fleet = list(t, "fleet"); cams = list(t, "cams"); doors = list(t, "doors"); }
+            case "live" -> {
+                live = t; men = list(t, "men"); marks = list(t, "marks"); fleet = list(t, "fleet"); cams = list(t, "cams"); doors = list(t, "doors");
+                if (camWanted != null) {
+                    net.minecraft.core.BlockPos q = camWanted; camWanted = null;
+                    if (System.currentTimeMillis() - camAsked < 4000 && Minecraft.getInstance().screen == null) { CompoundTag c = camAt(q); if (c != null) CamScreen.open(c); else note(L("Это чужая камера: её картинку видит хозяин и те, кто на его частоте", "Somebody else's camera: its owner and those on his frequency see its picture")); }
+                }
+            }
             case "guns" -> guns = list(t, "list");
             case "shot" -> { Shot s = new Shot(t.getStringOr("type", ""), t.getIntOr("x", 0), t.getIntOr("z", 0), t.getStringOr("d", ""), System.currentTimeMillis() + (long) (t.getFloatOr("s", 5) * 1000)); SHOTS.add(s); long now = System.currentTimeMillis(); Card old = CARDS.peekLast(); boolean more = now - fired < 4000 && old != null && old.title.startsWith(L("ПУСК", "AWAY")); salvo = more ? salvo + 1 : 1; fired = now;
                 // a salvo is one card that counts, not twenty of them

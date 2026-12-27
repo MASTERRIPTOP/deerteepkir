@@ -5009,9 +5009,10 @@ public class Autopilot implements ClientModInitializer {
         each("a camera on a tripod: its picture, a photograph and a film out of it, with the player in his own shot", () -> {
             cmd("gamemode survival @a"); at(X + 0.5, -60, 6.5, X + 0.5, -58.6, -6); run(m -> m.player.getAbilities().flying = false); waitTicks(20); cmd("setblock " + X + " -60 2 monolith_f35b:tripod[facing=south]"); waitTicks(4);
             check(srv(l -> l.getBlockState(new net.minecraft.core.BlockPos(X, -60, 2)).getBlock() instanceof com.monolith.f35b.os.OsBlocks.Tripod), "the tripod is a block of its own"); srv(l -> { com.monolith.f35b.os.Probe.tripod(first(l), new net.minecraft.core.BlockPos(X, -60, 2), 0); return 0; });
-            check(wait(6, m -> com.monolith.f35b.client.os.Os.cams.stream().anyMatch(c -> c.getBooleanOr("t", false) && c.getIntOr("x", 0) == X && c.getStringOr("n", "").startsWith("Штатив"))), "it stands among my cameras, named a tripod"); shot("cam_5_tripod");
-            run(m -> com.monolith.f35b.os.OsBlocks.openCam.accept(new net.minecraft.core.BlockPos(X, -60, 2))); waitTicks(12);
-            check(get(m -> m.screen instanceof com.monolith.f35b.client.os.CamScreen), "a hand on it opens its picture"); double[] eye = get(m -> { var c = m.gameRenderer.getMainCamera(); return new double[]{c.position().x, c.position().y, c.position().z, c.isDetached() ? 1 : 0}; });
+            shot("cam_5_tripod"); check(!get(m -> com.monolith.f35b.client.os.Os.carried()), "he has no pocket computer on him, so nobody has told his game of his cameras");
+            run(m -> com.monolith.f35b.os.OsBlocks.openCam.accept(new net.minecraft.core.BlockPos(X, -60, 2)));
+            check(wait(5, m -> m.screen instanceof com.monolith.f35b.client.os.CamScreen), "a hand on it opens its picture all the same: his game asks whose it is first"); waitTicks(12);
+            check(get(m -> com.monolith.f35b.client.os.Os.cams.stream().anyMatch(c -> c.getBooleanOr("t", false) && c.getIntOr("x", 0) == X && c.getStringOr("n", "").startsWith("Штатив"))), "it stands among my cameras, named a tripod"); double[] eye = get(m -> { var c = m.gameRenderer.getMainCamera(); return new double[]{c.position().x, c.position().y, c.position().z, c.isDetached() ? 1 : 0}; });
             check(Math.abs(eye[0] - (X + 0.5)) < 0.1 && Math.abs(eye[1] - (-60 + 1.53)) < 0.1 && Math.abs(eye[2] - 2.8) < 0.1, "the eye of the game is in its head, the lens before it: " + java.util.Arrays.toString(eye)); check(eye[3] == 1, "and the player is drawn like anybody: he can be in his own shot"); shot("cam_6_tripod_view");
             long before = System.currentTimeMillis(); sleep(1100); run(m -> com.monolith.f35b.client.os.Os.set.shot = 1); enter(32);
             java.nio.file.Path f = null; for (int i = 0; i < 100 && (f == null || f.toFile().lastModified() < before); i++) { sleep(200); f = newest(media.resolve("photo"), ".png"); }
@@ -5034,7 +5035,10 @@ public class Autopilot implements ClientModInitializer {
             // filming with the pocket computer in his own hands: everybody sees that he films
             run(m -> com.monolith.f35b.client.os.Shots.film(true)); waitTicks(14); check(doing().equals("film"), "who films out of his own hands holds the pocket computer up before him: " + doing()); view(CameraType.THIRD_PERSON_FRONT); waitTicks(12); shot("cam_11_filming_pose"); view(CameraType.FIRST_PERSON);
             run(m -> com.monolith.f35b.client.os.Shots.film(false)); waitTicks(14); check(doing().isEmpty(), "and lowers it when he stops: " + doing()); cmd("setblock " + X + " -60 2 air"); waitTicks(6);
-            check(wait(5, m -> com.monolith.f35b.client.os.Os.cams.stream().noneMatch(c -> c.getBooleanOr("t", false) && c.getIntOr("x", 0) == X)), "a tripod that is taken away is no camera of mine any more"); cmd("gamemode creative @a");
+            run(m -> com.monolith.f35b.client.os.Os.send("poll"));
+            check(wait(5, m -> com.monolith.f35b.client.os.Os.cams.stream().noneMatch(c -> c.getBooleanOr("t", false) && c.getIntOr("x", 0) == X)), "a tripod that is taken away is no camera of mine any more");
+            cmd("setblock " + X + " -60 2 monolith_f35b:tripod[facing=south]"); waitTicks(6); run(m -> com.monolith.f35b.os.OsBlocks.openCam.accept(new net.minecraft.core.BlockPos(X, -60, 2))); waitTicks(40);
+            check(get(m -> m.screen == null), "a tripod that is nobody's of his shows him nothing"); cmd("setblock " + X + " -60 2 air"); waitTicks(4); cmd("gamemode creative @a");
         });
         run(m -> com.monolith.f35b.client.os.Os.set.shot = kept);
     }
