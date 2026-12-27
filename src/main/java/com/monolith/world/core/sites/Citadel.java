@@ -17,7 +17,7 @@ public class Citadel extends Site {
     static final int NG0 = -268, NG1 = -232, LG = 7;
 
     public Citadel() {
-        id = "citadel"; name = "ЦИТАДЕЛЬ МОНОЛИТ"; type = "citadel"; x = 0; z = 0; rot = 0; y = Geo.SEA + 4; hu = 600; hv = 660; rank = 3; war = CITY; land = Geo.CITADEL; gated = true; hostile = true;
+        id = "citadel"; name = "ЦИТАДЕЛЬ МОНОЛИТ"; type = "citadel"; x = 0; z = 0; rot = 0; y = Geo.SEA + 4; hu = 600; hv = 660; rank = 3; war = CITY; land = Geo.CITADEL; gated = true; hostile = true; doors = new int[][]{{0, 524}};
         pad(-585, -640, 585, -507, 0, 30, P.GRASS, P.DIRT);                    // the airfield under the north wall
         pad(-512, -512, 512, 512, 0, 36, P.GRASS, P.DIRT);                     // the fortress
         pad(-720, -8, -512, 8, 0, 10, P.GRAVEL, B.STONE);                      // the way down to the western landing

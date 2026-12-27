@@ -44,6 +44,7 @@ public final class Brain {
         int t = s.getTickCount(); ServerLevel l = s.overworld(); if (!WorldMod.on(l)) return;
         if (t % 40 == 11 && Conf.now.populate) { int budget = 10; for (ServerPlayer p : l.players()) for (Site site : Planet.get().layout.near(p.getBlockX(), p.getBlockZ())) { if (Geo.dist(site.x, site.z, p.getX(), p.getZ()) > Math.hypot(site.hu, site.hv) + 110) continue; budget = wake(s, l, site, budget, false); if (budget <= 0) return; } }
         if (t % 40 == 27) { names(l); if (Conf.now.alarm) watch(s, l); }
+        if (t % 10 == 3 && Conf.now.helpers) Helpers.tick(l);
     }
 
     /** Does what is left to do at a place and can be done now. */

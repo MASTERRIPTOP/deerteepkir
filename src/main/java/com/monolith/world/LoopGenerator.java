@@ -65,13 +65,22 @@ public class LoopGenerator extends ChunkGenerator {
         System.arraycopy(states, 0, s, 0, states.length); System.arraycopy(kinds, 0, k, 0, kinds.length);
         for (int i = states.length; i < s.length; i++) {
             String q = n.get(i); int bar = q.indexOf('|');
-            if (bar < 0) { try { s[i] = parse(q); } catch (Exception e) { throw new IllegalStateException("block " + q, e); } }
-            else { try { s[i] = parse(q.substring(0, bar)); } catch (Exception e) { MISSING.add(q.substring(0, bar)); try { s[i] = parse(q.substring(bar + 1)); } catch (Exception f) { throw new IllegalStateException("block " + q, f); } } }
+            // a name the game does not know must never stop a chunk from being made: stone stands in for it and the name is reported
+            if (bar < 0) { try { s[i] = parse(q); } catch (Exception e) { BAD.add(q); System.err.println("[monolith_world] unknown block " + q + ": " + e.getMessage()); s[i] = Blocks.STONE.defaultBlockState(); } }
+            else { try { s[i] = parse(q.substring(0, bar)); } catch (Exception e) { MISSING.add(q.substring(0, bar)); try { s[i] = parse(q.substring(bar + 1)); } catch (Exception f) { BAD.add(q); System.err.println("[monolith_world] unknown block " + q + ": " + f.getMessage()); s[i] = Blocks.STONE.defaultBlockState(); } } }
             k[i] = (byte) (s[i].hasBlockEntity() ? 2 : s[i].getBlock() instanceof CrossCollisionBlock || s[i].getBlock() instanceof WallBlock ? 1 : 0);
         }
         kinds = k; states = s;
     }
     public static BlockState state(short id) { if (id >= states.length) learn(); return states[id]; }
+    /** Names nobody knows, neither the game nor the MONOLITH mod: a mistake in the plan. */
+    public static final java.util.Set<String> BAD = ConcurrentHashMap.newKeySet();
+    /** Asks the game about every block the world may ever use, before any chunk needs it. */
+    public static String check() {
+        for (com.monolith.world.core.Site x : Planet.get().layout.sites) x.marks();
+        learn();
+        return B.names().size() + " blocks, " + MISSING.size() + " of the MONOLITH mod not there, " + BAD.size() + " unknown" + (BAD.isEmpty() ? "" : " " + BAD);
+    }
 
     /** Chests and the like of a chunk that is made but not yet decorated: place and block, packed. */
     private static final Map<Long, int[]> INSIDE = new ConcurrentHashMap<>();

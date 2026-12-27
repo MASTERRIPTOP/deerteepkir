@@ -31,7 +31,8 @@ public final class Layout {
     Layout() {
         Plan.sites(this);
         index();
-        roads = new Roads(this);
+        Roads r = new Roads(this); Plan.roads(this, r);
+        roads = r;
     }
 
     /** Puts a place on the map; false if it would overlap one that is there already. */

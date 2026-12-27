@@ -21,6 +21,7 @@ def table(lo, hi, items):
     return {"type": "minecraft:chest", "pools": [{"rolls": {"type": "minecraft:uniform", "min": lo, "max": hi}, "entries": [
         {"type": "minecraft:item", "name": n if ":" in n else "minecraft:" + n, "weight": w, "functions": [{"function": "minecraft:set_count", "count": {"type": "minecraft:uniform", "min": a, "max": b}}]} for n, w, a, b in items]}]}
 for name, (lo, hi, items) in T.items():
-    json.dump(table(lo, hi, items), open(os.path.join(out, name + ".json"), "w"), indent=1)
+    t = table(lo, hi, items); t["fabric:load_conditions"] = [{"condition": "fabric:all_mods_loaded", "values": ["monolith_f35b"]}]
+    json.dump(t, open(os.path.join(out, name + ".json"), "w"), indent=1)
     json.dump(table(max(2, lo - 2), max(3, hi - 3), [i for i in items if not i[0].startswith(M)]), open(os.path.join(out, name + "_plain.json"), "w"), indent=1)
 print(len(T) * 2, "tables")

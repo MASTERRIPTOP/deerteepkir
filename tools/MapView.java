@@ -17,6 +17,16 @@ public class MapView {
         Graphics2D g = im.createGraphics(); g.setRenderingHint(RenderingHints.KEY_ANTIALIASING, RenderingHints.VALUE_ANTIALIAS_ON); g.setRenderingHint(RenderingHints.KEY_TEXT_ANTIALIASING, RenderingHints.VALUE_TEXT_ANTIALIAS_ON);
         if (grid) { g.setColor(new Color(255, 255, 255, 46)); for (int q = 0; q <= 32; q++) { int p = (int) (q * n / 32.0); g.drawLine(p, 0, p, n); g.drawLine(0, p, n, p); }
             g.setFont(new Font("SansSerif", Font.PLAIN, Math.max(9, n / 190))); g.setColor(new Color(255, 255, 255, 120)); for (int q = 0; q < 32; q++) { g.drawString((q >= 26 ? "A" : "") + (char) ('A' + q % 26), (int) ((q + .35) * n / 32.0), n / 150 + 8); g.drawString("" + (q + 1), 3, (int) ((q + .6) * n / 32.0)); } }
+        // the roads, drawn over the land so that they can be seen from this far
+        for (int pass = 0; pass < 2; pass++) for (Roads.Road o : L.roads.all) {
+            float w = (o.kind == Roads.HIGHWAY ? 2.6f : o.kind == Roads.ROAD ? 1.8f : 1.1f) * n / 1600f; g.setStroke(new BasicStroke(pass == 0 ? w + 1.6f * n / 1600f : w, BasicStroke.CAP_ROUND, BasicStroke.JOIN_ROUND));
+            for (int i = 0; i + 1 < o.x.length; i++) {
+                boolean br = o.bridge[i] && o.bridge[i + 1]; g.setColor(pass == 0 ? new Color(40, 30, 20, 150) : br ? new Color(0xF2F2F2) : o.kind == Roads.HIGHWAY ? new Color(0xF6C445) : o.kind == Roads.ROAD ? new Color(0xEDE6D0) : new Color(0xC9B28A));
+                double ax = Geo.wrap((int) Math.floor(o.x[i])) + Geo.HALF, az = Geo.wrap((int) Math.floor(o.z[i])) + Geo.HALF, bx = ax + (o.x[i + 1] - o.x[i]), bz = az + (o.z[i + 1] - o.z[i]);
+                for (int oy = -1; oy <= 1; oy++) for (int ox = -1; ox <= 1; ox++) { double sx = ox * Geo.SIZE, sz = oy * Geo.SIZE; if (Math.max(ax, bx) + sx < 0 || Math.min(ax, bx) + sx > Geo.SIZE || Math.max(az, bz) + sz < 0 || Math.min(az, bz) + sz > Geo.SIZE) continue; g.draw(new java.awt.geom.Line2D.Double((ax + sx) / k, (az + sz) / k, (bx + sx) / k, (bz + sz) / k)); }
+            }
+        }
+        g.setStroke(new BasicStroke(1f));
         for (Site s : L.sites) {
             int px = (int) ((s.x + Geo.HALF) / k), pz = (int) ((s.z + Geo.HALF) / k), r = s.rank >= 3 ? n / 110 : s.rank == 2 ? n / 170 : s.rank == 1 ? n / 300 : n / 500; r = Math.max(2, r);
             Color c = s.peace ? new Color(0x4CD08C) : s.type.equals("citadel") ? new Color(0xF0B04A) : s.war == Site.OIL ? new Color(0x202020) : s.type.contains("base") || s.type.equals("outpost") || s.type.equals("radar") || s.type.equals("silo") ? new Color(0xE8605A) : new Color(0xF4F4F0);

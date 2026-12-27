@@ -28,6 +28,8 @@ public final class Conf {
     public long vault_reward = 15000; public double vault_hours = 24;
     /** Minutes between two free journeys from one peaceful town to another. */
     public int travel_minutes = 20;
+    /** Minutes between two hand-outs of bandages by the medic of a peaceful town; he heals every time. */
+    public int medic_minutes = 30;
     /** Things a newcomer may take once in a peaceful town: "item count". */
     public List<String> kit = new ArrayList<>(List.of("minecraft:bread 16", "minecraft:iron_pickaxe 1", "minecraft:iron_axe 1", "minecraft:iron_shovel 1", "minecraft:torch 32", "minecraft:white_bed 1", "monolith_f35b:pda 1", "monolith_f35b:bandage 4"));
     /** Tell the war map of the MONOLITH mod what every region really is: oil where the oil fields are, cities where the cities are. */

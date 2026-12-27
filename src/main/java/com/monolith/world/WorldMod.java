@@ -42,7 +42,7 @@ public class WorldMod implements ModInitializer {
         Registry.register(BuiltInRegistries.BIOME_SOURCE, id("loop"), LoopBiomes.CODEC);
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("loop"), LoopGenerator.CODEC);
         Thread t = new Thread(Planet::get, "monolith-world-layout"); t.setDaemon(true); t.start();          // the plan of the world is drawn while the game starts
-        Peace.init(); Cmd.init();
+        Peace.init(); Cmd.init(); Helpers.init();
         ServerLifecycleEvents.SERVER_STARTED.register(WorldMod::started);
         ServerLifecycleEvents.BEFORE_SAVE.register((s, flush, force) -> State.save(s));
         ServerLifecycleEvents.SERVER_STOPPING.register(State::save);
@@ -74,6 +74,7 @@ public class WorldMod implements ModInitializer {
             for (Site x : w.layout.sites) { if (x.rank < 1) continue; Map<String, Object> m = new LinkedHashMap<>(); m.put("id", x.id); m.put("name", x.name); m.put("type", x.type); m.put("x", x.x); m.put("z", x.z); m.put("peace", x.peace); m.put("hostile", x.hostile); m.put("land", x.land < 0 ? "" : Geo.LAND[x.land]); m.put("region", Cmd.code(x.x, x.z)); out.add(m); }
             Files.createDirectories(State.dir(s)); Files.writeString(State.dir(s).resolve("places.json"), new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(out), StandardCharsets.UTF_8);
         } catch (Exception e) { System.err.println("[monolith_world] places.json: " + e); }
+        System.out.println("[monolith_world] blocks: " + LoopGenerator.check());
         System.out.println("[monolith_world] the looped world is up: " + w.layout.sites.size() + " places, " + Gates.ALL.size() + " gates");
     }
 

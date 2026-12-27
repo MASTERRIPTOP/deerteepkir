@@ -18,7 +18,7 @@ public final class State {
     public Map<String, String> done = new HashMap<>();
     /** A gate: how many steps it has opened, and how many it is to open. */
     public Map<String, int[]> gates = new HashMap<>();
-    public Map<String, Long> kit = new HashMap<>(), travel = new HashMap<>();
+    public Map<String, Long> kit = new HashMap<>(), travel = new HashMap<>(), heal = new HashMap<>();
     public long vault;
     public boolean spawn;
 
@@ -28,7 +28,7 @@ public final class State {
     static Path dir(MinecraftServer s) { return s.getWorldPath(LevelResource.ROOT).resolve("monolith_world"); }
     static void load(MinecraftServer s) {
         now = new State(); dirty = false;
-        try { Path f = dir(s).resolve("state.json"); if (Files.isRegularFile(f)) { State t = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), State.class); if (t != null) { if (t.done == null) t.done = new HashMap<>(); if (t.gates == null) t.gates = new HashMap<>(); if (t.kit == null) t.kit = new HashMap<>(); if (t.travel == null) t.travel = new HashMap<>(); now = t; } } }
+        try { Path f = dir(s).resolve("state.json"); if (Files.isRegularFile(f)) { State t = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), State.class); if (t != null) { if (t.done == null) t.done = new HashMap<>(); if (t.gates == null) t.gates = new HashMap<>(); if (t.kit == null) t.kit = new HashMap<>(); if (t.travel == null) t.travel = new HashMap<>(); if (t.heal == null) t.heal = new HashMap<>(); now = t; } } }
         catch (Exception e) { System.err.println("[monolith_world] state.json: " + e); }
     }
     static void save(MinecraftServer s) {

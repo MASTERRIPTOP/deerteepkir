@@ -12,8 +12,6 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 
-import java.nio.file.Files;
-import java.nio.file.Path;
 import java.util.List;
 import java.util.Locale;
 import java.util.function.Function;
@@ -42,11 +40,17 @@ public class Autopilot implements ClientModInitializer {
         waitTicks(100); say("spawn " + pos());
         cmd("time set 5000"); cmd("gamerule advance_time false"); cmd("gamerule advance_weather false"); cmd("weather clear"); cmd("gamerule spawn_mobs false"); cmd("gamerule send_command_feedback false");
         run(m -> { m.options.hideGui = true; }); cmd("gamemode spectator");
-        Path f = mc.gameDirectory.toPath().resolve("views.txt"); List<String> views = Files.exists(f) ? Files.readAllLines(f) : List.of("centre 0 0 60 180 25");
+        List<String> views; try (java.io.InputStream in = Autopilot.class.getResourceAsStream("/mw_views.txt")) { views = in == null ? List.of("centre 0 0 60 180 25") : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().toList(); }
+        say("dir " + mc.gameDirectory.getAbsolutePath() + " window " + get(m -> m.getWindow().getWidth() + "x" + m.getWindow().getHeight()) + " views " + views.size());
+        run(m -> { m.options.renderDistance().set(16); m.options.save(); });
         int n = 0;
         for (String v : views) {
-            String[] w = v.trim().split("\\s+"); if (w.length < 6 || v.startsWith("#")) continue;
+            String[] w = v.trim().split("\\s+"); if (v.isBlank() || v.startsWith("#")) continue;
             if (w[0].equals("cmd")) { cmd(v.trim().substring(4)); waitTicks(20); continue; }
+            if (w[0].equals("wait")) { waitTicks(Integer.parseInt(w[1])); continue; }
+            if (w[0].equals("npc")) { try { npcs(Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4])); } catch (Throwable e) { say("npc FAILED " + e); } continue; }
+            if (w[0].equals("wrap")) { try { wrap(); } catch (Throwable e) { say("wrap FAILED " + e); } continue; }
+            if (w.length < 6) continue;
             if (w.length > 6) { cmd("time set " + w[6]); }
             see(String.format(Locale.ROOT, "%02d_%s", n++, w[0]), Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4]), Integer.parseInt(w[5]));
             if (w.length > 6) cmd("time set 5000");
@@ -60,6 +64,36 @@ public class Autopilot implements ClientModInitializer {
     private void near(int x, int z) {
         long t = System.currentTimeMillis(); for (int i = 0; i < 400; i++) { waitTicks(4); int px = get(m -> m.player.getBlockX()), pz = get(m -> m.player.getBlockZ()); if (get(m -> { int c = 0; for (int b = -8; b <= 8; b += 2) for (int a = -8; a <= 8; a += 2) if (m.level.getChunkSource().hasChunk((px >> 4) + a, (pz >> 4) + b)) c++; return c >= 78; }) && i > 3) break; }
         say("  land in " + (System.currentTimeMillis() - t) + " ms"); for (int i = 0; i < 80; i++) { waitTicks(5); if (get(m -> m.levelRenderer.hasRenderedAllSections())) break; } waitTicks(10);
+    }
+    /** Goes to the helpers of a peaceful town as a player would, lets them greet him, and uses each of them. */
+    private void npcs(int x, int y, int z, int yaw) {
+        cmd("gamemode creative"); cmd("tp @s " + x + ".5 " + y + " " + z + ".5 " + yaw + " 5"); waitTicks(60); near(x, z); cmd("mw wake"); waitTicks(60);
+        run(m -> m.options.hideGui = false); waitTicks(40); shot("npc_greet");
+        var srv = mc.getSingleplayerServer();
+        List<java.util.UUID> ids = srv.submit(() -> { var sp = srv.getPlayerList().getPlayers().get(0); List<java.util.UUID> o = new java.util.ArrayList<>(); for (var e : srv.overworld().getEntities(sp, sp.getBoundingBox().inflate(48), q -> q.getTags().contains("mw_npc"))) o.add(e.getUUID()); return o; }).join();
+        say("npc found " + ids.size());
+        for (java.util.UUID id : ids) {
+            String r = srv.submit(() -> { var sp = srv.getPlayerList().getPlayers().get(0); var l = srv.overworld(); var e = l.getEntity(id); if (e == null) return "gone";
+                var res = net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(sp, l, net.minecraft.world.InteractionHand.MAIN_HAND, e, null); return e.getTags() + " at " + e.blockPosition().toShortString() + " yaw " + (int) e.getYRot() + " -> " + res; }).join();
+            say("npc " + r); waitTicks(30); shot("npc_" + ids.indexOf(id)); sleep(500);
+        }
+        say("npc inventory " + get(m -> { int c = 0; for (int i = 0; i < m.player.getInventory().getContainerSize(); i++) if (!m.player.getInventory().getItem(i).isEmpty()) c++; return c; }));
+        run(m -> m.options.hideGui = true); cmd("gamemode spectator");
+    }
+    /** Over the edge of the world: on foot (flying) and in a boat. */
+    private void wrap() {
+        int z = 0; for (int k = 0; k < 120; k++) { int zz = k * 64 * (k % 2 == 0 ? 1 : -1); if (Planet.get().ground(8170, zz) < 56 && Planet.get().ground(-8170, zz) < 56) { z = zz; break; } }
+        cmd("gamemode spectator"); cmd("tp @s 8150.5 90 " + z + ".5 -90 20"); waitTicks(60); near(8150, z);
+        cmd("tp @s 8222.5 90 " + z + ".5 -90 20"); waitTicks(60); double x1 = get(m -> m.player.getX()); say("wrap flying: x " + (int) x1 + " z " + z + (x1 < -8000 ? " CARRIED" : " NOT carried")); near((int) x1, z); shot("wrap_west_side");
+        cmd("tp @s -8222.5 90 " + z + ".5 90 20"); waitTicks(60); double x2 = get(m -> m.player.getX()); say("wrap back: x " + (int) x2 + (x2 > 8000 ? " CARRIED" : " NOT carried"));
+        // a boat with the player in it
+        cmd("gamemode creative"); cmd("tp @s 8150.5 66 " + z + ".5 -90 10"); waitTicks(40); near(8150, z);
+        cmd("summon minecraft:oak_boat 8153.5 63.5 " + z + ".5 {Tags:[\"mwboat\"]}"); waitTicks(30); cmd("ride @s mount @e[tag=mwboat,limit=1]"); waitTicks(20);
+        say("wrap boat: riding " + get(m -> m.player.getVehicle() != null) + " at " + pos());
+        cmd("tp @e[tag=mwboat,limit=1] 8222.5 63.5 " + z + ".5"); waitTicks(80);
+        double x3 = get(m -> m.player.getX()); boolean riding = get(m -> m.player.getVehicle() != null); say("wrap boat: x " + (int) x3 + " riding " + riding + (x3 < -8000 && riding ? " CARRIED WITH BOAT" : x3 < -8000 ? " carried, boat lost" : " NOT carried"));
+        run(m -> m.options.hideGui = false); near((int) x3, z); shot("wrap_boat"); run(m -> m.options.hideGui = true);
+        cmd("ride @s dismount"); cmd("kill @e[tag=mwboat]"); cmd("gamemode spectator");
     }
     private String pos() { return get(m -> String.format(Locale.ROOT, "%.0f %.0f %.0f on %s", m.player.getX(), m.player.getY(), m.player.getZ(), m.level.getBlockState(m.player.blockPosition().below()).getBlock())); }
     private static void say(String s) { System.out.println("JETTEST " + s); }

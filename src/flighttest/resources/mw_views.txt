@@ -1,0 +1,18 @@
+# name x z up yaw pitch [time]: yaw 0 south, 90 west, 180 north, -90 east; cmd <command>; wait <ticks>; npc x y z yaw; wrap
+plaza 0 60 30 180 10
+seagate 640 -262 30 90 8
+cmd mw gate citadel.sea open
+wait 360
+seagate_open 640 -262 30 90 8
+harbour 150 -120 60 -45 28
+monolith 250 380 30 180 -8
+airgate -250 -560 60 20 24
+works -250 120 70 90 30
+bridge 170 720 34 25 10
+capital -2200 -700 70 -130 22
+village -560 -3750 40 -135 24
+oilfield 2925 4604 46 -135 24
+airbase 3560 5700 70 180 26
+night 250 380 30 180 -8 18000
+npc -1991 69 -917 0
+wrap

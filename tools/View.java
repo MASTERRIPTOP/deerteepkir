@@ -42,7 +42,7 @@ public class View {
     public static void main(String[] a) throws Exception {
         w = Planet.get();
         switch (a[0]) {
-            case "cam" -> cam(a); case "top" -> top(a); default -> MapView.main(Arrays.copyOfRange(a, 1, a.length));
+            case "cam" -> cam(a); case "top" -> top(a); case "batch" -> { for (String line : java.nio.file.Files.readAllLines(java.nio.file.Path.of(a[1]))) { line = line.trim(); if (line.isEmpty() || line.startsWith("#")) continue; String[] q = line.split("\\s+"); if (q[0].equals("cam")) cam(q); else top(q); } } default -> MapView.main(Arrays.copyOfRange(a, 1, a.length));
         }
     }
     static void top(String[] a) throws Exception {

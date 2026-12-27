@@ -29,6 +29,8 @@ public abstract class Site {
     public boolean gated;
     /** Held by men who shoot at everybody. */
     public boolean hostile;
+    /** Where roads may come in, as the place counts: {u, v}. Null: the middle of each side. Empty: no road comes here. */
+    public int[][] doors;
     /** The plan this place is part of: set when it is put on the map. */
     public Layout layout;
 
@@ -95,6 +97,22 @@ public abstract class Site {
         }
     }
 
+    /** The way in that is nearest to a point of the world: {x, z}, not wrapped. */
+    public int[] door(int tx, int tz) { int[] g = gate(tx, tz); return new int[]{g[0], g[1]}; }
+    /** The way in that is nearest to a point of the world and the point outside the plot a road leaves it for, straight out: {door x, door z, out x, out z}, not wrapped. */
+    public int[] gate(int tx, int tz) {
+        int[][] d = doors != null ? doors : new int[][]{{0, -hv - 2}, {hu + 2, 0}, {0, hv + 2}, {-hu - 2, 0}}; int[] best = {x, z, x, z}; double bd = 1e18;
+        for (int[] q : d) {
+            // which side of the plot the door looks out of
+            int e = hu - q[0], w = q[0] + hu, so = hv - q[1], no = q[1] + hv, m = Math.min(Math.min(e, w), Math.min(so, no)), ou = q[0], ov = q[1], far = 46;
+            if (m == so) ov = hv + far; else if (m == no) ov = -hv - far; else if (m == e) ou = hu + far; else ou = -hu - far;
+            int wx = wxr(q[0], q[1]), wz = wzr(q[0], q[1]), ox = wxr(ou, ov), oz = wzr(ou, ov); double dd = Geo.dist(ox, oz, tx, tz);
+            if (dd < bd) { bd = dd; best = new int[]{wx, wz, ox, oz}; }
+        }
+        return best;
+    }
+    private int wxr(int u, int v) { return switch (rot) { case 0 -> x + u; case 1 -> x - v; case 2 -> x - u; default -> x + v; }; }
+    private int wzr(int u, int v) { return switch (rot) { case 0 -> z + v; case 1 -> z + u; case 2 -> z - v; default -> z - u; }; }
     /** What this corner of the place is on the map of the war; big places may be several things. */
     public int warAt(int wx, int wz) { return war; }
 

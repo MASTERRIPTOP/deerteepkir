@@ -1,18 +1,153 @@
 package com.monolith.world;
 
+import com.monolith.world.core.Geo;
 import com.monolith.world.core.Mark;
+import com.monolith.world.core.Planet;
 import com.monolith.world.core.Site;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.minecraft.commands.arguments.EntityAnchorArgument;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.network.chat.MutableComponent;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.Entity;
 
+import java.util.HashMap;
 import java.util.Locale;
+import java.util.Map;
+import java.util.UUID;
+import java.util.function.Predicate;
 
-/** The people of the peaceful towns: they stand at their posts and answer when spoken to. */
+/**
+ * The people of the peaceful towns. Each stands at his post on the square, turns to whoever comes up, greets him,
+ * and when spoken to (the use button) does his job: the commandant explains the world, the quartermaster hands out
+ * the newcomer's kit, the dispatcher sends one to another peaceful town, the medic heals, the mechanic and the oilman
+ * say where the nearest works, mines, oil and refineries are, and how far.
+ */
 public final class Helpers {
     private Helpers() { }
+    private static final Map<UUID, Long> TALK = new HashMap<>();
+    private static final Map<String, Long> GREET = new HashMap<>();
+    private static final int GOLD = 0xF0B04A, GREEN = 0x4CD08C, RED = 0xE8605A, GREY = 0xB8BCC0;
+
+    static void init() {
+        UseEntityCallback.EVENT.register((p, l, hand, e, hit) -> {
+            if (!(p instanceof ServerPlayer sp) || !(l instanceof ServerLevel sl) || !WorldMod.on(sl) || !e.getTags().contains("mw_npc")) return InteractionResult.PASS;
+            long now = System.currentTimeMillis(); Long last = TALK.put(sp.getUUID(), now);
+            if (last == null || now - last > 600) { try { talk(sl, sp, e); } catch (Throwable t) { System.err.println("[monolith_world] helper: " + t); } }
+            return InteractionResult.SUCCESS;
+        });
+    }
+
     static void make(MinecraftServer s, ServerLevel l, Site site, Mark m) {
         String role = m.get("role", "guide"), name = m.get("name", "Дежурный"), skin = m.get("skin", "steve");
         String at = String.format(Locale.ROOT, "%.1f %d %.1f", m.x + 0.5, m.y, m.z + 0.5);
         Brain.run(s, l, "summon minecraft:mannequin " + at + " {Rotation:[" + m.get("yaw", "0") + "f,0f],Invulnerable:1b,immovable:1b,PersistenceRequired:1b,CustomName:\"" + name + "\",CustomNameVisible:1b,Tags:[\"mw\",\"mw_npc\",\"mw_" + role + "\"],profile:{texture:\"minecraft:entity/player/wide/" + skin + "\"}}");
+    }
+
+    /** They turn to the one who is nearest and greet a newcomer. */
+    static void tick(ServerLevel l) {
+        long now = System.currentTimeMillis();
+        for (ServerPlayer p : l.players()) {
+            if (p.isSpectator() || !Peace.at(p.getBlockX(), p.getBlockZ())) continue;
+            for (Entity e : l.getEntities(p, p.getBoundingBox().inflate(7, 3, 7), q -> q.getTags().contains("mw_npc"))) {
+                e.lookAt(EntityAnchorArgument.Anchor.EYES, p.getEyePosition());
+                String key = p.getStringUUID() + e.getStringUUID(); Long was = GREET.get(key);
+                if ((was == null || now - was > 600_000L) && e.distanceToSqr(p) < 36) { GREET.put(key, now); say(p, e, hello(role(e))); }
+            }
+        }
+        if (GREET.size() > 4000) GREET.clear();
+    }
+
+    private static String role(Entity e) { for (String t : e.getTags()) if (t.startsWith("mw_") && !t.equals("mw_npc")) return t.substring(3); return "guide"; }
+    private static String name(Entity e) { Component c = e.getCustomName(); return c == null ? "Дежурный" : c.getString(); }
+    private static void say(ServerPlayer p, Entity e, String text) { p.sendSystemMessage(Component.literal(name(e) + ": ").withColor(GOLD).append(Component.literal(text).withColor(0xFFFFFF))); }
+    private static void line(ServerPlayer p, String text, int color) { p.sendSystemMessage(Component.literal("  " + text).withColor(color)); }
+    private static String hello(String role) {
+        return switch (role) {
+            case "kit" -> "Новенький? Подойди, нажми на меня — выдам набор.";
+            case "travel" -> "Рейсы в мирные города. Нажми на меня — покажу, куда летим.";
+            case "medic" -> "Ранен? Нажми на меня — подлатаю.";
+            case "mechanic" -> "Техника встала? Нажми — скажу, где брать запчасти и трофеи.";
+            case "oilman" -> "Нефть — кровь войны. Нажми — скажу, где ближайшая скважина.";
+            default -> "Здравия желаю. Нажми на меня — расскажу, что тут к чему.";
+        };
+    }
+
+    /** The nearest place of a kind to a point, or null. */
+    private static Site nearest(int x, int z, Predicate<Site> kind) { Site best = null; double bd = 1e18; for (Site s : Planet.get().layout.sites) if (kind.test(s)) { double d = Geo.dist(x, z, s.x, s.z); if (d < bd) { bd = d; best = s; } } return best; }
+    /** "«Name»: 1240 blocks to the north-east (x z)", with a word on who holds it. */
+    private static String way(ServerPlayer p, Site s) {
+        if (s == null) return "таких мест нет";
+        int x = p.getBlockX(), z = p.getBlockZ();
+        return "«" + s.name + "»: " + (int) Geo.dist(x, z, s.x, s.z) + " блоков " + Cmd.side(Geo.delta(x, s.x), Geo.delta(z, s.z)) + " (" + s.x + " " + s.z + ")" + (s.hostile ? " — держат рейдеры" : s.peace ? " — мирный город" : " — свободно");
+    }
+    private static boolean is(Site s, String type) { return s.type.equals(type); }
+
+    private static void talk(ServerLevel l, ServerPlayer p, Entity e) {
+        String role = role(e); int x = p.getBlockX(), z = p.getBlockZ(); Site here = Planet.get().layout.at(x, z); String town = here == null ? "городе" : "«" + here.name + "»";
+        e.lookAt(EntityAnchorArgument.Anchor.EYES, p.getEyePosition());
+        l.playSound(null, e.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 0.9f);
+        switch (role) {
+            case "kit" -> {
+                String r = Cmd.giveKit(p);
+                if (r == null) { say(p, e, "Набор ты уже получил, второй не положен."); line(p, "Патроны и запчасти — в ящиках на базах рейдеров, еда — на фермах.", GREY); line(p, "Ближайшая ферма: " + way(p, nearest(x, z, s -> is(s, "farm"))), GREY); }
+                else { say(p, e, r); line(p, "Дальше — к Коменданту: он расскажет, как устроен мир.", GREY); }
+            }
+            case "travel" -> {
+                long left = State.now.travel.getOrDefault(p.getStringUUID(), 0L) + Conf.now.travel_minutes * 60_000L - System.currentTimeMillis();
+                say(p, e, left > 0 && !Peace.staff(p) ? "Следующий рейс для тебя через " + (left / 60_000 + 1) + " мин. Пока выбирай, куда:" : "Куда летим? Нажми на город в списке:");
+                for (Site s : Planet.get().layout.sites) {
+                    if (!s.peace || s == here) continue;
+                    MutableComponent c = Component.literal("  ✈ " + s.name).withColor(GREEN).withStyle(st -> st.withClickEvent(new ClickEvent.RunCommand("/mw go " + s.name)).withHoverEvent(new HoverEvent.ShowText(Component.literal("Лететь в " + s.name))));
+                    p.sendSystemMessage(c.append(Component.literal("  " + Geo.LAND_RU[s.land < 0 ? Geo.ISLES : s.land] + ", " + (int) Geo.dist(x, z, s.x, s.z) + " блоков " + Cmd.side(Geo.delta(x, s.x), Geo.delta(z, s.z))).withColor(GREY)));
+                }
+                line(p, "Технику рейсом не возят: её гонят своим ходом, по дорогам и мостам.", GREY);
+            }
+            case "medic" -> {
+                long left = State.now.heal.getOrDefault(p.getStringUUID(), 0L) + Conf.now.medic_minutes * 60_000L - System.currentTimeMillis();
+                p.setHealth(p.getMaxHealth()); p.getFoodData().setFoodLevel(20); p.clearFire(); p.removeAllEffects();
+                if (left > 0) say(p, e, "Подлатал. Бинты выдам снова через " + (left / 60_000 + 1) + " мин.");
+                else {
+                    State.now.heal.put(p.getStringUUID(), System.currentTimeMillis()); State.dirty = true;
+                    if (Brain.ARSENAL) { String n = p.getGameProfile().name(); Brain.run(l.getServer(), l, "give " + n + " monolith_f35b:bandage 2"); Brain.run(l.getServer(), l, "give " + n + " monolith_f35b:medkit 1"); say(p, e, "Подлатал, держи бинты и аптечку. Береги себя."); }
+                    else { Brain.run(l.getServer(), l, "give " + p.getGameProfile().name() + " minecraft:golden_apple 1"); say(p, e, "Подлатал. Береги себя."); }
+                }
+                line(p, "Ближайший госпиталь — в любой столице, у площади.", GREY);
+            }
+            case "mechanic" -> {
+                say(p, e, "Слушай сюда.");
+                line(p, "Технику чинят ремкомплектом; запчасти лежат в ящиках на заводах и рудниках.", 0xFFFFFF);
+                line(p, "Завод: " + way(p, nearest(x, z, s -> is(s, "factory"))), GREY);
+                line(p, "Рудник: " + way(p, nearest(x, z, s -> is(s, "mine"))), GREY);
+                line(p, "Трофеи: технику рейдеров можно угнать. Аэродром: " + way(p, nearest(x, z, s -> is(s, "airbase"))), GREY);
+                line(p, "Лагерь: " + way(p, nearest(x, z, s -> is(s, "outpost"))), GREY);
+                line(p, "Гараж с верстаком — в " + town + ", рядом с площадью.", GREY);
+            }
+            case "oilman" -> {
+                say(p, e, "Нефть качают качалками на промыслах и платформах, везут на НПЗ, там делают топливо.");
+                line(p, "Промысел: " + way(p, nearest(x, z, s -> is(s, "oil"))), GREY);
+                line(p, "Свободный промысел: " + way(p, nearest(x, z, s -> is(s, "oil") && !s.hostile)), GREY);
+                line(p, "Платформа в море: " + way(p, nearest(x, z, s -> is(s, "rig"))), GREY);
+                line(p, "НПЗ: " + way(p, nearest(x, z, s -> is(s, "refinery"))), GREY);
+                line(p, "Заправка есть в каждой столице. Кто держит нефть — тот держит войну.", GREY);
+            }
+            default -> {
+                say(p, e, "Ты в " + town + ". Это мирная зона: здесь не стреляют, не взрывают и не ломают.");
+                line(p, "За столбами с зелёными огнями — война. Мир замкнут: идёшь в одну сторону — выходишь с другой.", 0xFFFFFF);
+                line(p, "В центре моря — ЦИТАДЕЛЬ МОНОЛИТ (0 0), самая богатая база мира: гарнизон, флот, аэродром,", 0xFFFFFF);
+                line(p, "хранилище под чёрной башней. Кто вскроет хранилище — получит " + Conf.now.vault_reward + " кр.", 0xFFFFFF);
+                line(p, "Морские ворота Цитадели открывает рычаг в южной башне ворот. Мост к ней идёт с юга.", GREY);
+                line(p, "Базы рейдеров (техника и ящики): " + way(p, nearest(x, z, s -> s.hostile && s.rank >= 1 && !is(s, "citadel"))), GREY);
+                line(p, "Команды: /mw — где я, /mw places — города, /mw go <город> — рейс, /mw kit — набор.", GREY);
+                line(p, "Интендант даст набор, Диспетчер отправит в другой город, Медик вылечит.", GREY);
+            }
+        }
     }
 }
