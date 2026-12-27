@@ -28,10 +28,23 @@ jobs:
           bash tools/server_test.sh ../tools/server_test.txt 1500
           cp -r sv/monolith_world_out ev/ 2>/dev/null || true; cp sv/crash-reports/* ev/ 2>/dev/null || true
           grep -c . ev/server.log; grep -q 'the looped world is up' ev/server.log
+      - name: A player without the map joins
+        if: contains(github.event.head_commit.message, '[join]') && contains(github.event.head_commit.message, '[server]')
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 >/dev/null; export ALSOFT_DRIVERS=null
+          rm -rf build/jointest; mkdir -p build/jointest
+          printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:10\nsimulationDistance:5\nmaxFps:60\nguiScale:2\nnarrator:0\nlang:ru_ru\n' > build/jointest/options.txt
+          bash tools/server_test.sh ../tools/join_test.txt 1500 server_join.log &
+          SV=$!
+          for i in $(seq 1 240); do grep -q 'Done (' ev/server_join.log 2>/dev/null && break; sleep 1; done
+          xvfb-run -a -s "-screen 0 1280x720x24" timeout 1200 gradle joinReleaseJar > ev/join.log 2>&1 || true
+          wait $SV || true
+          grep -a JOINTEST ev/join.log | cut -c1-300 | tail -20; mkdir -p ev/shots; find build/jointest -name '*.png' -path '*screenshots*' -exec cp {} ev/shots/ \;; cp build/jointest/logs/latest.log ev/join_client.log 2>/dev/null || true
+          grep -aq 'JOINTEST ALL DONE' ev/join.log
       - name: In the real game
         if: contains(github.event.head_commit.message, '[play]')
         run: |
-          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 >/dev/null; export ALSOFT_DRIVERS=null
+          which xvfb-run >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 >/dev/null; }; export ALSOFT_DRIVERS=null
           rm -rf build/flighttest; mkdir -p build/flighttest/mods
           printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:16\nsimulationDistance:5\nmaxFps:60\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\nlang:ru_ru\n' > build/flighttest/options.txt
           for i in 1 2; do xvfb-run -a -s "-screen 0 1280x720x24" timeout 2400 gradle flyReleaseJar > ev/game.log 2>&1 || true; grep -aq JETTEST ev/game.log && break; grep -aq "timed out\|Could not GET" ev/game.log || break; sleep 25; done

@@ -1,0 +1,49 @@
+package com.monolith.world.jointest;
+
+import net.fabricmc.api.ClientModInitializer;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.Screenshot;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.player.Player;
+
+import java.util.Locale;
+import java.util.function.Function;
+import java.util.function.Predicate;
+
+/**
+ * A player who does not have the map mod joins a server that does. The game is started straight into the server
+ * (--quickPlayMultiplayer); this looks at what such a player gets: the land, the helpers, their answers, the commands.
+ */
+public class JoinTest implements ClientModInitializer {
+    private final Minecraft mc = Minecraft.getInstance(); private volatile long ticks;
+    @Override public void onInitializeClient() {
+        ClientTickEvents.END_CLIENT_TICK.register(m -> ticks++);
+        Thread t = new Thread(() -> { try { script(); say("ALL DONE"); } catch (Throwable e) { say("FAILED " + e); e.printStackTrace(); try { shot("join_failure"); } catch (Throwable x) { /* no picture then */ } } sleep(1500); Runtime.getRuntime().halt(0); }, "JoinTest"); t.setDaemon(true); t.start();
+    }
+    private void script() {
+        until("the world of the server", 420, m -> m.level != null && m.player != null);
+        say("joined; the map mod on this client: " + FabricLoader.getInstance().isModLoaded("monolith_world") + ", mods " + FabricLoader.getInstance().getAllMods().size());
+        waitTicks(120); say("first at " + pos()); shot("join_0_arrived");
+        // the server puts the newcomer before the commandant
+        until("standing before the helpers", 180, m -> m.player.distanceToSqr(-1986.5, 69, -915.5) < 16);
+        waitTicks(140); say("now at " + pos() + " chunks " + get(m -> m.level.getChunkSource().getLoadedChunksCount())); shot("join_1_helpers");
+        Entity e = get(m -> { Entity best = null; for (Entity q : m.level.entitiesForRendering()) if (q != m.player && !(q instanceof Player) && q.hasCustomName() && (best == null || q.distanceToSqr(m.player) < best.distanceToSqr(m.player))) best = q; return best; });
+        say("nearest helper: " + (e == null ? "none" : e.getCustomName().getString() + " at " + e.blockPosition().toShortString() + ", " + String.format(Locale.ROOT, "%.1f", Math.sqrt(get(m -> e.distanceToSqr(m.player)))) + " blocks away"));
+        if (e != null) { run(m -> m.gameMode.interact(m.player, e, InteractionHand.MAIN_HAND)); waitTicks(60); shot("join_2_talk"); }
+        cmd("mw"); waitTicks(30); cmd("mw kit"); waitTicks(40); shot("join_3_kit");
+        say("things in the inventory: " + get(m -> { int c = 0; for (int i = 0; i < m.player.getInventory().getContainerSize(); i++) if (!m.player.getInventory().getItem(i).isEmpty()) c++; return c; }));
+        cmd("mw places"); waitTicks(30); shot("join_4_places");
+    }
+    private String pos() { return get(m -> String.format(Locale.ROOT, "%.0f %.0f %.0f on %s", m.player.getX(), m.player.getY(), m.player.getZ(), m.level.getBlockState(m.player.blockPosition().below()).getBlock())); }
+    private static void say(String s) { System.out.println("JOINTEST " + s); }
+    private static void sleep(long ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { throw new RuntimeException(e); } }
+    private <T> T get(Function<Minecraft, T> f) { return mc.submit(() -> f.apply(mc)).join(); }
+    private void run(java.util.function.Consumer<Minecraft> f) { mc.submit(() -> f.accept(mc)).join(); }
+    private void waitTicks(int n) { long end = ticks + n; while (ticks < end) sleep(5); }
+    private void until(String what, int s, Predicate<Minecraft> p) { long end = System.currentTimeMillis() + s * 1000L; while (!get(p::test)) { if (System.currentTimeMillis() > end) throw new IllegalStateException("timeout: " + what + ", screen " + get(m -> String.valueOf(m.screen))); sleep(200); } }
+    private void shot(String n) { run(m -> Screenshot.grab(m.gameDirectory, n + ".png", m.getMainRenderTarget(), 1, c -> { })); sleep(400); }
+    private void cmd(String c) { run(m -> m.player.connection.sendCommand(c)); waitTicks(3); }
+}

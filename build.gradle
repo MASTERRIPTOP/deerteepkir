@@ -29,12 +29,18 @@ sourceSets {
         compileClasspath += main.compileClasspath + main.output
         runtimeClasspath += main.runtimeClasspath + main.output
     }
+    // a player WITHOUT this mod joining a server that has it: knows nothing of the main source set
+    jointest {
+        compileClasspath += main.compileClasspath
+        runtimeClasspath += main.runtimeClasspath
+    }
 }
 
 loom {
     mods {
         monolith_world { sourceSet sourceSets.main }
         monolith_world_test { sourceSet sourceSets.flighttest }
+        monolith_world_join { sourceSet sourceSets.jointest }
     }
     runs {
         flightTest {
@@ -86,3 +92,27 @@ tasks.register('flyReleaseJar', net.fabricmc.loom.task.prod.ClientProductionRunT
     runDir = layout.buildDirectory.dir('flighttest')
     jvmArgs.add('-Xmx3G')
 }
+
+// ---- a player who has only Fabric API joins a server that has the map ----
+tasks.register('jointestJar', Jar) {
+    from sourceSets.jointest.output
+    archiveClassifier = 'jointest-dev'
+    destinationDirectory = layout.buildDirectory.dir('jointest-jar')
+}
+tasks.register('remapJointestJar', net.fabricmc.loom.task.RemapJarTask) {
+    dependsOn 'jointestJar'
+    inputFile = tasks.named('jointestJar').flatMap { it.archiveFile }
+    archiveClassifier = 'jointest'
+    destinationDirectory = layout.buildDirectory.dir('jointest-jar')
+    addNestedDependencies = false
+    classpath.from(sourceSets.main.compileClasspath)
+}
+tasks.register('joinReleaseJar', net.fabricmc.loom.task.prod.ClientProductionRunTask) {
+    // only Fabric API and the little test mod: NOT the jar of this project
+    mods.setFrom(configurations.productionRuntimeMods, tasks.named('remapJointestJar'))
+    runDir = layout.buildDirectory.dir('jointest')
+    jvmArgs.add('-Xmx2G')
+    programArgs.addAll('--quickPlayMultiplayer', 'localhost:25565')
+}
+// mistakes in the test code show when the mod is built, not half an hour later
+tasks.named('check') { dependsOn 'compileFlighttestJava', 'compileJointestJava' }

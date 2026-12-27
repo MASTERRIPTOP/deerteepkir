@@ -1,0 +1,7 @@
+#until joined the game
+#wait 6
+tp @a -1986.5 69 -915.5 0 0
+#until left the game
+#wait 2
+mw check
+#wait 1
