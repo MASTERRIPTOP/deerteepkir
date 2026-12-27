@@ -1,0 +1,48 @@
+package com.monolith.world;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import net.fabricmc.loader.api.FabricLoader;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+
+/** What the owner of the server sets: config/monolith_world.json. A missing file is written with the usual values. */
+public final class Conf {
+    /** Going over the edge of the world brings one back on the other side. */
+    public boolean wrap = true;
+    /** Blocks past the edge before one is carried over; land past the edge looks the same as on the other side. */
+    public int wrap_margin = 24;
+    /** In the peaceful towns nobody is hurt, nothing is blown up, only the staff builds. */
+    public boolean peace = true;
+    /** Garrisons, machines, chests and helpers appear when somebody first comes near a place. */
+    public boolean populate = true, garrisons = true, vehicles = true, helpers = true;
+    /** 0.5: half as many soldiers in every garrison. */
+    public double soldiers = 1.0;
+    /** The base raises the alarm and shuts its land gates when strangers are inside. */
+    public boolean alarm = true;
+    /** What the one who opens the vault of the Citadel gets, and how often it pays, in hours. */
+    public long vault_reward = 15000; public double vault_hours = 24;
+    /** Minutes between two free journeys from one peaceful town to another. */
+    public int travel_minutes = 20;
+    /** Things a newcomer may take once in a peaceful town: "item count". */
+    public List<String> kit = new ArrayList<>(List.of("minecraft:bread 16", "minecraft:iron_pickaxe 1", "minecraft:iron_axe 1", "minecraft:iron_shovel 1", "minecraft:torch 32", "minecraft:white_bed 1", "monolith_f35b:pda 1", "monolith_f35b:bandage 4"));
+    /** Tell the war map of the MONOLITH mod what every region really is: oil where the oil fields are, cities where the cities are. */
+    public boolean map_kinds = true;
+    /** New players appear in the neutral town, not at 0 0. */
+    public boolean set_spawn = true;
+
+    public static Conf now = new Conf();
+    private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
+    public static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("monolith_world.json"); }
+    public static String load() {
+        try {
+            Path f = file();
+            if (Files.isRegularFile(f)) { Conf c = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Conf.class); if (c != null) { if (c.kit == null) c.kit = new ArrayList<>(); c.wrap_margin = Math.max(4, Math.min(200, c.wrap_margin)); now = c; return "настройки прочитаны"; } }
+            now = new Conf(); Files.createDirectories(f.getParent()); Files.writeString(f, GSON.toJson(now), StandardCharsets.UTF_8); return "настройки записаны: " + f;
+        } catch (Exception e) { now = new Conf(); return "ошибка в monolith_world.json, взяты обычные значения: " + e; }
+    }
+}

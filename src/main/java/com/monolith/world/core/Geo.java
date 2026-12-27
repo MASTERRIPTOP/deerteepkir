@@ -21,7 +21,7 @@ public final class Geo {
     public static final String[] LAND = {"ru", "us", "ua", "de", "gb", "fr", "cn", "il", "waste", "arctic", "tropic", "citadel", "hub", "isles"};
     public static final String[] LAND_RU = {"Северная держава", "Западный союз", "Вольная степь", "Железный рейх", "Туманный остров", "Южная республика", "Восточная империя", "Земля песков", "Пустошь", "Ледяной пояс", "Тропики", "Остров Монолит", "Мирный", "Острова"};
     /** How much warmer and how much wetter than the latitude alone would make it. */
-    private static final double[][] CLIMATE = {{-0.22, 0.10}, {0.05, -0.05}, {0.02, -0.05}, {-0.05, 0.25}, {-0.10, 0.40}, {0.12, 0.05}, {0.10, 0.30}, {0.45, -0.60}, {0.50, -0.80}, {-0.9, 0.0}, {0.55, 0.60}, {0.0, 0.0}, {0.05, 0.1}, {0.0, 0.1}};
+    private static final double[][] CLIMATE = {{-0.22, 0.10}, {0.05, -0.05}, {0.02, -0.05}, {-0.05, 0.25}, {0.25, 0.40}, {-0.15, 0.10}, {0.10, 0.30}, {0.45, -0.60}, {0.75, -0.80}, {-0.9, 0.0}, {0.55, 0.60}, {-0.2, 0.0}, {-0.15, 0.1}, {0.0, 0.1}};
 
     /** x, z, radius along x, radius along z, turn in degrees, land. */
     private static final double[][] BLOBS = {
@@ -42,7 +42,7 @@ public final class Geo {
             {-2600, -7900, 1500, 520, 3, ARCTIC}, {2200, 8050, 1300, 480, -4, ARCTIC}, {6200, -7700, 1000, 520, 6, ARCTIC}, {-6500, 7900, 900, 430, 0, ARCTIC},
             {6500, 4500, 760, 560, 20, TROPIC}, {7500, 5900, 520, 420, -10, TROPIC}, {5600, 3500, 380, 330, 0, TROPIC}, {-7600, 1900, 600, 520, 15, TROPIC},
             // the middle of the world
-            {0, 0, 800, 800, 0, CITADEL},
+            {-40, 0, 780, 800, 0, CITADEL},
             {-1900, -700, 620, 560, 15, HUB},
             {2100, -1300, 430, 360, -20, ISLES}, {1700, 900, 330, 400, 30, ISLES}, {-2900, 1300, 420, 330, 10, ISLES}, {-7000, 4800, 500, 420, 0, ISLES}, {7300, -3500, 450, 520, 0, ISLES}, {-600, -7000, 500, 330, 0, ISLES}};
     private static final double[][] B = new double[BLOBS.length][];
@@ -79,7 +79,7 @@ public final class Geo {
 
     /** Land and sea only: quick, for the first look at a place. */
     public static double continent(double x, double z, int[] land) {
-        double wx = x + 260 * N.fbm(x, z, 2048, 3, 11) + 70 * N.fbm(x, z, 512, 2, 12), wz = z + 260 * N.fbm(x, z, 2048, 3, 21) + 70 * N.fbm(x, z, 512, 2, 22);
+        double wx = x + 430 * Nz.fbm(x, z, 2048, 3, 11) + 120 * Nz.fbm(x, z, 512, 3, 12), wz = z + 430 * Nz.fbm(x, z, 2048, 3, 21) + 120 * Nz.fbm(x, z, 512, 3, 22);
         double best = -9, sum = 0; int who = SEA_LAND;
         for (double[] b : B) {
             boolean fort = b[6] == CITADEL || b[6] == HUB;
@@ -89,50 +89,53 @@ public final class Geo {
         }
         if (land != null) land[0] = who;
         double c = sum > 0 ? Math.log(sum) / 9 : best;                 // lands that touch grow together
-        if (who != CITADEL && who != HUB) c += 0.085 * N.fbm(x, z, 1024, 4, 31) + 0.03 * N.fbm(x, z, 128, 3, 32);
+        if (who != CITADEL && who != HUB) c += 0.17 * Nz.fbm(x, z, 1024, 5, 31) + 0.06 * Nz.fbm(x, z, 256, 4, 32);
         return c;
     }
 
     private static double mountains(double x, double z) {
-        double m = 0;
+        double m = 0, ox = x; x += 230 * Nz.fbm(ox, z, 1024, 3, 85); z += 230 * Nz.fbm(ox, z, 1024, 3, 86);
         for (double[] r : RANGES) {
-            double ax = delta(r[0], x), az = delta(r[1], z), bx = delta(r[0], r[2]), bz = delta(r[1], r[3]), t = N.clamp((ax * bx + az * bz) / (bx * bx + bz * bz), 0, 1), dx = ax - bx * t, dz = az - bz * t;
+            double ax = delta(r[0], x), az = delta(r[1], z), bx = delta(r[0], r[2]), bz = delta(r[1], r[3]), t = Nz.clamp((ax * bx + az * bz) / (bx * bx + bz * bz), 0, 1), dx = ax - bx * t, dz = az - bz * t;
             double d = Math.sqrt(dx * dx + dz * dz) / r[4], end = Math.min(1, Math.min(t, 1 - t) * 4 + 0.45);
             if (d < 1) { double f = (1 - d * d); m = Math.max(m, f * f * r[5] / 135.0 * end); }
         }
         return m;
     }
 
+    /** Zero along the rivers. */
+    private static double rv(double x, double z) { return Nz.fbm(x, z, 4096, 2, 91) + 0.16 * Nz.fbm(x, z, 512, 2, 92) + 0.05 * Nz.fbm(x, z, 128, 1, 94) - 0.04; }
+
     public static Spot at(double x, double z, Spot s) {
         if (s == null) s = new Spot();
         int[] land = new int[1]; double c = continent(x, z, land); s.c = c; s.land = land[0];
         double lat = Math.cos((delta(900, z)) * (2 * Math.PI / SIZE));                       // warm about z = 900, cold where north meets south
-        double[] cl = CLIMATE[s.land < 0 ? ISLES : s.land]; double near = N.smooth(-0.35, 0.05, c);
-        s.temp = N.clamp(lat * 0.85 + cl[0] * near + 0.16 * N.fbm(x, z, 2048, 3, 41), -1.2, 1.2);
-        s.wet = N.clamp(cl[1] * near + 0.55 * N.fbm(x, z, 2048, 3, 51) + 0.08, -1.2, 1.2);
+        double[] cl = CLIMATE[s.land < 0 ? ISLES : s.land]; double near = Nz.smooth(-0.35, 0.05, c);
+        s.temp = Nz.clamp(lat * 0.62 + cl[0] * near + 0.24 * Nz.fbm(x, z, 2048, 4, 41), -1.2, 1.2);
+        s.wet = Nz.clamp(cl[1] * near + 0.55 * Nz.fbm(x, z, 2048, 3, 51) + 0.08, -1.2, 1.2);
         s.mount = 0; s.river = 1;
         if (c <= 0) {
-            double deep = N.smooth(0, 0.22, -c);
-            s.height = SEA - 2.5 - 33 * deep - 5 * deep * N.fbm(x, z, 256, 3, 61) - 1.5 * N.fbm(x, z, 32, 2, 62);
+            double deep = Nz.smooth(0, 0.22, -c);
+            s.height = SEA - 2.5 - 33 * deep - 5 * deep * Nz.fbm(x, z, 256, 3, 61) - 1.5 * Nz.fbm(x, z, 32, 2, 62);
             return s;
         }
         boolean fort = s.land == CITADEL || s.land == HUB;
-        double inland = N.smooth(0, 0.30, c), shore = N.smooth(0, 0.035, c);
-        double m = fort ? 0 : mountains(x, z) * N.smooth(0.03, 0.22, c); s.mount = m;
-        double roll = N.fbm(x, z, 512, 4, 71), detail = N.fbm(x, z, 64, 3, 72);
-        double hilly = N.smooth(-0.2, 0.5, N.fbm(x, z, 2048, 2, 73));                         // some counties are flat, some are not
+        double inland = Nz.smooth(0, 0.30, c), shore = Nz.smooth(0, 0.035, c);
+        double m = fort ? 0 : mountains(x, z) * Nz.smooth(0.03, 0.22, c); s.mount = m;
+        double roll = Nz.fbm(x, z, 512, 4, 71), detail = Nz.fbm(x, z, 64, 3, 72);
+        double hilly = Nz.smooth(-0.2, 0.5, Nz.fbm(x, z, 2048, 2, 73));                         // some counties are flat, some are not
         double h = SEA + 1.2 + 2.2 * shore + 7.5 * inland + (roll * (3.5 + 9 * hilly) + detail * (1.0 + 2.2 * hilly)) * inland;
-        if (s.temp > 0.35 && s.wet < -0.25) h += 2.5 * Math.abs(N.fbm(x, z, 128, 2, 74)) * inland;      // dunes
-        if (m > 0) { double rg = N.ridged(x, z, 256, 5, 81), big = N.fbm(x, z, 1024, 2, 82); h += m * (38 + 92 * rg + 22 * big) * (0.55 + 0.45 * N.smooth(0, 0.6, m)); }
+        if (s.temp > 0.35 && s.wet < -0.25) h += 2.5 * Math.abs(Nz.fbm(x, z, 128, 2, 74)) * inland;      // dunes
+        if (m > 0) { double rg = Nz.ridged(x, z, 256, 5, 81), big = Nz.fbm(x, z, 1024, 2, 82); h += m * (38 + 92 * rg + 22 * big) * (0.55 + 0.45 * Nz.smooth(0, 0.6, m)); }
         // rivers: the zero line of a slow noise, cut to the level of the sea
         if (!fort) {
-            double e = 6, n0 = N.fbm(x, z, 2048, 2, 91) + 0.22 * N.fbm(x, z, 256, 2, 92), nx = N.fbm(x + e, z, 2048, 2, 91) + 0.22 * N.fbm(x + e, z, 256, 2, 92), nz = N.fbm(x, z + e, 2048, 2, 91) + 0.22 * N.fbm(x, z + e, 256, 2, 92);
+            double e = 6, n0 = rv(x, z), nx = rv(x + e, z), nz = rv(x, z + e);
             double g = Math.sqrt((nx - n0) * (nx - n0) + (nz - n0) * (nz - n0)) / e, d = Math.abs(n0) / Math.max(g, 1e-5);       // blocks to the middle of the stream
-            double high = N.smooth(0.10, 0.34, m);                                                                                // no river climbs a mountain
-            double wide = 9 + 5 * N.fbm(x, z, 512, 1, 93);
+            double high = Nz.smooth(0.10, 0.34, m);                                                                                // no river climbs a mountain
+            double wide = 9 + 5 * Nz.fbm(x, z, 512, 1, 93);
             if (d < 90 && high < 1) {
-                double bed = N.smooth(wide, wide + 38, d); bed = bed + (1 - bed) * high; s.river = N.smooth(wide - 3, wide + 1, d) + (1 - N.smooth(wide - 3, wide + 1, d)) * high;
-                double floor = SEA - 4.2 + 1.2 * N.smooth(0, wide, d);
+                double bed = Nz.smooth(wide, wide + 38, d); bed = bed + (1 - bed) * high; s.river = Nz.smooth(wide - 3, wide + 1, d) + (1 - Nz.smooth(wide - 3, wide + 1, d)) * high;
+                double floor = SEA - 4.2 + 1.2 * Nz.smooth(0, wide, d);
                 h = floor + (h - floor) * bed;
             }
         }
@@ -150,7 +153,7 @@ public final class Geo {
     public static int biome(Spot s, double x, double z) {
         double t = s.temp, w = s.wet;
         if (s.c <= 0) {
-            if (t < -0.62) return FROZEN_OCEAN; boolean deep = s.height < SEA - 22;
+            if (t < -0.5) return FROZEN_OCEAN; boolean deep = s.height < SEA - 22;
             if (t < -0.25) return COLD_OCEAN; if (t > 0.5) return WARM_OCEAN; return deep ? DEEP_OCEAN : OCEAN;
         }
         if (s.river < 0.5) return t < -0.6 ? FROZEN_RIVER : RIVER;
@@ -159,7 +162,7 @@ public final class Geo {
         if (s.mount > 0.10 && h > 96) return t < -0.35 ? GROVE : t < 0.3 ? MEADOW : HILLS;
         if (s.c < 0.022 && h < SEA + 3.2) return t < -0.55 ? SNOWY_BEACH : BEACH;
         if (s.land == CITADEL) return PLAINS;
-        double patch = N.fbm(x, z, 512, 3, 101), fine = N.fbm(x, z, 128, 2, 102);
+        double patch = Nz.fbm(x, z, 512, 3, 101), fine = Nz.fbm(x, z, 128, 2, 102);
         if (t < -0.62) return w + patch * 0.5 > 0.12 ? SNOWY_TAIGA : SNOWY_PLAINS;
         if (t < -0.28) return w + patch * 0.6 > 0.25 ? PINES : w + patch * 0.6 > -0.25 ? TAIGA : PLAINS;
         if (t > 0.42) {

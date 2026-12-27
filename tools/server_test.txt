@@ -1,5 +1,29 @@
-forceload add 0 0 31 31
-#wait 8
-execute if block 3000 -50 -5000 minecraft:deepslate run say CHECK_DEEP
-execute positioned 700 100 -5050 if biome ~ ~ ~ #minecraft:is_overworld run say CHECK_BIOME
+forceload add -64 -64 63 63
+#wait 12
+mw check
+execute if block 0 80 0 minecraft:black_concrete run say CHECK_OBELISK
+forceload add 480 -330 530 -190
+#wait 15
+execute if block 505 70 -260 minecraft:iron_block run say CHECK_GATE_SHUT
+mw gate citadel:sea open
+#wait 12
+execute if block 505 70 -260 minecraft:air run say CHECK_GATE_OPEN
+execute if block 505 55 -262 minecraft:water run say CHECK_GATE_WATER
+execute if block 505 70 -300 minecraft:iron_block run say CHECK_LEAF_IN_SLOT
+mw gate citadel:sea close
+#wait 12
+execute if block 505 70 -260 minecraft:iron_block run say CHECK_GATE_SHUT_AGAIN
+forceload add 8200 0 8239 15
+forceload add -8184 0 -8145 15
+#wait 12
+execute if blocks 8200 40 0 8215 90 15 -8184 40 0 all run say CHECK_SEAM_SAME
+summon minecraft:armor_stand 8230.5 120 8.5 {Tags:["mwt"],NoGravity:1b}
+#wait 3
+data get entity @e[tag=mwt,limit=1] Pos
+forceload add 224 224 271 271
+#wait 10
+execute positioned 250 60 250 run mw wake
 #wait 2
+data get block 232 51 244
+mw check
+#wait 1

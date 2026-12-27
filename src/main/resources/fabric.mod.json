@@ -9,5 +9,6 @@
  "license": "All rights reserved",
  "environment": "*",
  "entrypoints": {"main": ["com.monolith.world.WorldMod"]},
+ "mixins": ["monolith_world.mixins.json"],
  "depends": {"fabricloader": ">=0.19.0", "minecraft": "~1.21.11", "java": ">=21", "fabric-api": "*"}
 }

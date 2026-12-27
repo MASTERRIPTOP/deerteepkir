@@ -1,8 +1,8 @@
 package com.monolith.world.core;
 
 /** Repeatable randomness: the same place always gives the same number, and the land comes round again after the size of the world. */
-public final class N {
-    private N() { }
+public final class Nz {
+    private Nz() { }
     public static int hash(int x, int z, int s) {
         int h = x * 0x27d4eb2d ^ z * 0x165667b1 ^ s * 0x9e3779b1; h ^= h >>> 15; h *= 0x85ebca6b; h ^= h >>> 13; h *= 0xc2b2ae35; return h ^ h >>> 16;
     }

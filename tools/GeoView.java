@@ -11,7 +11,7 @@ public class GeoView {
         int land = 0; int[] cnt = new int[COL.length];
         for (int j = 0; j < n; j++) for (int i = 0; i < n; i++) {
             double h = hh[j * n + i], hw = hh[j * n + (i + n - 1) % n], hn = hh[(j + n - 1) % n * n + i]; int c = COL[bb[j * n + i]]; cnt[bb[j * n + i]]++;
-            double sh = 1 + N.clamp((h - hw + h - hn) / k * 2.2, -0.45, 0.45); if (h < Geo.SEA) sh = 1 - N.clamp((Geo.SEA - h) / 60, 0, 0.45); else { land++; sh *= 0.92 + Math.min(0.5, (h - 63) / 260); }
+            double sh = 1 + Nz.clamp((h - hw + h - hn) / k * 2.2, -0.45, 0.45); if (h < Geo.SEA) sh = 1 - Nz.clamp((Geo.SEA - h) / 60, 0, 0.45); else { land++; sh *= 0.92 + Math.min(0.5, (h - 63) / 260); }
             int r = (int) Math.min(255, (c >> 16 & 255) * sh), g = (int) Math.min(255, (c >> 8 & 255) * sh), b = (int) Math.min(255, (c & 255) * sh); im.setRGB(i, j, r << 16 | g << 8 | b);
         }
         // the grid of regions

@@ -1,0 +1,110 @@
+package com.monolith.world;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.context.CommandContext;
+import com.monolith.world.core.Geo;
+import com.monolith.world.core.Layout;
+import com.monolith.world.core.Mark;
+import com.monolith.world.core.Planet;
+import com.monolith.world.core.Site;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.Commands;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+import java.util.Set;
+
+/** /mw: where am I, what is where, a journey between peaceful towns, the newcomer's kit; for the staff: gates, places, checks. */
+final class Cmd {
+    private Cmd() { }
+    private static boolean staff(CommandSourceStack s) { return !(s.getEntity() instanceof ServerPlayer p) || Peace.staff(p); }
+    private static int say(CommandContext<CommandSourceStack> c, String s) { c.getSource().sendSuccess(() -> Component.literal(s), false); return 1; }
+    private static int fail(CommandContext<CommandSourceStack> c, String s) { c.getSource().sendFailure(Component.literal(s)); return 0; }
+    private static Layout L() { return Planet.get().layout; }
+    private static String s(CommandContext<CommandSourceStack> c, String k) { return StringArgumentType.getString(c, k); }
+    static Site find(String q) { q = q.trim(); for (Site s : L().sites) if (s.id.equalsIgnoreCase(q) || s.name.equalsIgnoreCase(q)) return s; String lo = q.toLowerCase(Locale.ROOT); for (Site s : L().sites) if (s.name.toLowerCase(Locale.ROOT).contains(lo) || s.id.contains(lo)) return s; return null; }
+    /** Where one arrives at a place: its square, on the ground. */
+    static int[] arrive(Site s) { for (Mark m : s.marks()) if (m.kind.equals("spawn") || m.kind.equals("plaza")) return new int[]{m.x, m.y, m.z}; return new int[]{s.x, Planet.get().ground(s.x, s.z) + 1, s.z}; }
+    static String code(int x, int z) { int a = Math.floorDiv(x + Geo.HALF, 512), b = Math.floorDiv(z + Geo.HALF, 512); return (a >= 26 ? "A" : "") + (char) ('A' + a % 26) + "-" + (b + 1); }
+
+    static void init() {
+        CommandRegistrationCallback.EVENT.register((d, reg, env) -> {
+            var places = (com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack>) (c, b) -> SharedSuggestionProvider.suggest(L().sites.stream().filter(x -> x.peace).map(x -> x.name), b);
+            var all = (com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack>) (c, b) -> SharedSuggestionProvider.suggest(L().sites.stream().filter(x -> x.rank >= 1).map(x -> x.id), b);
+            var gates = (com.mojang.brigadier.suggestion.SuggestionProvider<CommandSourceStack>) (c, b) -> SharedSuggestionProvider.suggest(Gates.ALL.keySet(), b);
+            d.register(Commands.literal("mw").executes(Cmd::where)
+                    .then(Commands.literal("where").executes(Cmd::where))
+                    .then(Commands.literal("places").executes(c -> places(c, false)).then(Commands.literal("all").requires(Cmd::staff).executes(c -> places(c, true))))
+                    .then(Commands.literal("go").then(Commands.argument("place", StringArgumentType.greedyString()).suggests(places).executes(Cmd::go)))
+                    .then(Commands.literal("kit").executes(Cmd::kit))
+                    .then(Commands.literal("tp").requires(Cmd::staff).then(Commands.argument("place", StringArgumentType.greedyString()).suggests(all).executes(Cmd::tp)))
+                    .then(Commands.literal("gate").requires(Cmd::staff).executes(c -> { StringBuilder b = new StringBuilder(); for (Gates.Gate g : Gates.ALL.values()) b.append(g.id).append(" «").append(g.name).append("»: ").append(g.moving() ? "движется" : g.open() ? "открыты" : "закрыты").append('\n'); return say(c, b.isEmpty() ? "ворот нет" : b.toString().strip()); })
+                            .then(Commands.argument("id", StringArgumentType.string()).suggests(gates)
+                                    .then(Commands.literal("open").executes(c -> gate(c, 1))).then(Commands.literal("close").executes(c -> gate(c, 0))).then(Commands.literal("toggle").executes(c -> gate(c, -1)))))
+                    .then(Commands.literal("wake").requires(Cmd::staff).executes(c -> { ServerLevel l = c.getSource().getLevel(); var p = c.getSource().getPosition(); Site st = L().at((int) p.x, (int) p.z); if (st == null) return fail(c, "здесь нет места с именем"); int left = Brain.wake(c.getSource().getServer(), l, st, 400, true); return say(c, st.name + ": оживлено, отметок " + st.marks().size()); })
+                            .then(Commands.literal("again").executes(c -> { var p = c.getSource().getPosition(); Site st = L().at((int) p.x, (int) p.z); if (st == null) return fail(c, "здесь нет места с именем"); State.now.done.remove(st.id); State.dirty = true; return say(c, st.name + ": будет оживлено заново (старые бойцы и техника остаются)"); })))
+                    .then(Commands.literal("reload").requires(Cmd::staff).executes(c -> say(c, Conf.load())))
+                    .then(Commands.literal("check").requires(Cmd::staff).executes(Cmd::check)));
+        });
+    }
+
+    private static int where(CommandContext<CommandSourceStack> c) {
+        var p = c.getSource().getPosition(); int x = (int) Math.floor(p.x), z = (int) Math.floor(p.z); Layout.Col col = L().col(x, z, new Layout.Col()); Site s = L().at(x, z);
+        Site near = null; double best = 1e9; for (Site q : L().sites) if (q.rank >= 1) { double dd = Geo.dist(x, z, q.x, q.z); if (dd < best) { best = dd; near = q; } }
+        String t = (s != null ? "«" + s.name + "»" + (s.peace ? " (мирная зона)" : s.hostile ? " (запретная зона)" : "") + ", " : "") + Geo.LAND_RU[col.land < 0 ? Geo.ISLES : col.land] + ", область " + code(Geo.wrap(x), Geo.wrap(z)) + ", " + Geo.wrap(x) + " " + Geo.wrap(z);
+        if (near != null && near != s) t += "\nБлижайшее: «" + near.name + "», " + (int) best + " блоков, " + side(Geo.delta(x, near.x), Geo.delta(z, near.z)) + " (" + near.x + " " + near.z + ")";
+        return say(c, t);
+    }
+    static String side(double dx, double dz) { String[] n = {"на север", "на северо-восток", "на восток", "на юго-восток", "на юг", "на юго-запад", "на запад", "на северо-запад"}; return n[Math.floorMod((int) Math.round(Math.atan2(dx, -dz) / (Math.PI / 4)), 8)]; }
+
+    private static int places(CommandContext<CommandSourceStack> c, boolean all) {
+        StringBuilder b = new StringBuilder("Места мира (x z):\n"); int n = 0;
+        for (Site s : L().sites) { if (!all && s.rank < 2 && !s.peace) continue; if (all && s.rank < 1) continue; b.append(s.peace ? "☮ " : s.hostile ? "⚔ " : "• ").append(s.name).append(": ").append(s.x).append(' ').append(s.z).append(all ? " [" + s.id + "]" : "").append('\n'); if (++n >= 70) break; }
+        return say(c, b.toString().strip());
+    }
+    private static int go(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException(); Site to = find(s(c, "place")); if (to == null || !to.peace) return fail(c, "Такого мирного города нет. Список: /mw places");
+        boolean boss = Peace.staff(p);
+        if (!boss) {
+            if (!Peace.at(p.getBlockX(), p.getBlockZ())) return fail(c, "В путь отправляются только из мирного города");
+            if (p.getVehicle() != null) return fail(c, "Сначала выйди из техники: её возят сами");
+            long left = State.now.travel.getOrDefault(p.getStringUUID(), 0L) + Conf.now.travel_minutes * 60_000L - System.currentTimeMillis(); if (left > 0) return fail(c, "Следующий рейс через " + (left / 60_000 + 1) + " мин");
+            State.now.travel.put(p.getStringUUID(), System.currentTimeMillis()); State.dirty = true;
+        }
+        int[] q = arrive(to); p.teleportTo(c.getSource().getServer().overworld(), q[0] + 0.5, q[1] + 0.2, q[2] + 0.5, Set.of(), p.getYRot(), p.getXRot(), true);
+        return say(c, "Прибытие: " + to.name);
+    }
+    private static int tp(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException(); Site to = find(s(c, "place")); if (to == null) return fail(c, "нет такого места: /mw places all");
+        int[] q = arrive(to); p.teleportTo(c.getSource().getServer().overworld(), q[0] + 0.5, q[1] + 0.2, q[2] + 0.5, Set.of(), p.getYRot(), p.getXRot(), true); return say(c, to.name + " " + q[0] + " " + q[1] + " " + q[2]);
+    }
+    private static int kit(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
+        ServerPlayer p = c.getSource().getPlayerOrException(); if (!Peace.at(p.getBlockX(), p.getBlockZ())) return fail(c, "Набор новичка выдают в мирном городе");
+        if (State.now.kit.containsKey(p.getStringUUID())) return fail(c, "Набор новичка выдают один раз");
+        int n = 0; for (String line : Conf.now.kit) { String[] w = line.trim().split("\\s+"); Identifier id = Identifier.tryParse(w[0]); if (id == null) continue; Item it = BuiltInRegistries.ITEM.getOptional(id).orElse(null); if (it == null || it == Items.AIR) continue; int k = w.length > 1 ? Math.max(1, Integer.parseInt(w[1])) : 1; ItemStack st = new ItemStack(it, k); if (!p.getInventory().add(st)) p.drop(st, false); n++; }
+        State.now.kit.put(p.getStringUUID(), System.currentTimeMillis()); State.dirty = true; return say(c, "Набор новичка выдан: " + n + " предметов. Удачи, боец");
+    }
+    private static int gate(CommandContext<CommandSourceStack> c, int want) {
+        Gates.Gate g = Gates.find(s(c, "id")); if (g == null) return fail(c, "нет таких ворот: /mw gate"); Gates.set(g, want); return say(c, "«" + g.name + "»: " + (g.open() ? "открываются" : "закрываются"));
+    }
+    private static int check(CommandContext<CommandSourceStack> c) {
+        ServerLevel l = c.getSource().getServer().overworld(); List<String> o = new ArrayList<>();
+        o.add("MWCHECK world " + (WorldMod.on(l) ? "looped " + Geo.SIZE : "NOT the looped world")); o.add("MWCHECK places " + L().sites.size() + " roads " + L().roads.count() + " gates " + Gates.ALL.size());
+        o.add("MWCHECK arsenal " + Brain.ARSENAL + " made " + Brain.made + " failed " + Brain.failed + " carried " + Wrap.moved + " hook " + Hook.state);
+        o.add("MWCHECK missing blocks " + LoopGenerator.MISSING.size() + (LoopGenerator.MISSING.isEmpty() ? "" : " e.g. " + LoopGenerator.MISSING.iterator().next()));
+        for (Gates.Gate g : Gates.ALL.values()) { int[] st = g.st(); o.add("MWCHECK gate " + g.id + " at " + st[0] + " of " + g.max + " wants " + st[1] + " leaves " + g.leaves.size() + " levers " + g.levers); }
+        int marks = 0, done = 0; for (Site s : L().sites) { String dn = State.now.done.getOrDefault(s.id, ""); if (!dn.isEmpty()) { marks += s.marks().size(); for (char ch : dn.toCharArray()) if (ch == '1') done++; } } o.add("MWCHECK awake marks " + done + " of " + marks);
+        for (String s : o) { System.out.println(s); } return say(c, String.join("\n", o));
+    }
+}

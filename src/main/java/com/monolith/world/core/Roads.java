@@ -4,4 +4,6 @@ package com.monolith.world.core;
 public final class Roads {
     Roads(Layout l) { }
     public int count() { return 0; }
+    void shape(int x, int z, Layout.Col c) { }
+    void build(short[] b, int cx, int cz) { }
 }

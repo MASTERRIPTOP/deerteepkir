@@ -1,12 +1,34 @@
 package com.monolith.world;
 
+import com.google.gson.GsonBuilder;
+import com.monolith.world.core.Geo;
 import com.monolith.world.core.Planet;
+import com.monolith.world.core.Site;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.minecraft.core.BlockPos;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
 import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.LevelData;
+
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.util.ArrayList;
+import java.util.LinkedHashMap;
+import java.util.List;
+import java.util.Map;
 
 /** MONOLITH: the world. A looped map of 16384 x 16384 blocks with the lands of eight armies, peaceful capitals, oil, bases and the Citadel in the middle. */
 public class WorldMod implements ModInitializer {
@@ -20,6 +42,47 @@ public class WorldMod implements ModInitializer {
         Registry.register(BuiltInRegistries.BIOME_SOURCE, id("loop"), LoopBiomes.CODEC);
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("loop"), LoopGenerator.CODEC);
         Thread t = new Thread(Planet::get, "monolith-world-layout"); t.setDaemon(true); t.start();          // the plan of the world is drawn while the game starts
-        ServerLifecycleEvents.SERVER_STARTED.register(s -> { if (on(s.overworld())) System.out.println("[monolith_world] the looped world is up"); });
+        Peace.init(); Cmd.init();
+        ServerLifecycleEvents.SERVER_STARTED.register(WorldMod::started);
+        ServerLifecycleEvents.BEFORE_SAVE.register((s, flush, force) -> State.save(s));
+        ServerLifecycleEvents.SERVER_STOPPING.register(State::save);
+        ServerTickEvents.END_SERVER_TICK.register(s -> { if (!up) return; Wrap.tick(s); Gates.tick(s); Brain.tick(s); if (s.getTickCount() % 600 == 40) Hook.tick(); });
+        // the handles of the gates
+        UseBlockCallback.EVENT.register((p, l, hand, hit) -> {
+            if (!up || hand != InteractionHand.MAIN_HAND || !(p instanceof ServerPlayer sp) || !(l instanceof ServerLevel sl) || !on(sl) || p.isSpectator()) return InteractionResult.PASS;
+            Gates.Gate g = Gates.at(hit.getBlockPos()); if (g == null) return InteractionResult.PASS;
+            Gates.set(g, -1); boolean open = g.open();
+            sp.displayClientMessage(Component.literal("«" + g.name + "»: " + (open ? "открываются" : "закрываются")).withColor(open ? 0x4CD08C : 0xE8605A), true);
+            sl.playSound(null, hit.getBlockPos(), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 4f, 0.6f);
+            if (open && hit.getBlockPos().equals(g.vault)) vault(sl, sp);
+            return InteractionResult.PASS;
+        });
+    }
+    private static volatile boolean up;
+
+    private static void started(MinecraftServer s) {
+        ServerLevel l = s.overworld(); up = on(l); if (!up) return;
+        System.out.println("[monolith_world] " + Conf.load()); State.load(s); Gates.load(); Hook.tick();
+        Planet w = Planet.get();
+        if (Conf.now.set_spawn && !State.now.spawn) {
+            Site hub = w.layout.byId("hub");
+            if (hub != null) { int[] q = Cmd.arrive(hub); l.setRespawnData(LevelData.RespawnData.of(Level.OVERWORLD, new BlockPos(q[0], q[1], q[2]), 0, 0)); State.now.spawn = true; State.dirty = true; System.out.println("[monolith_world] spawn: " + hub.name + " " + q[0] + " " + q[1] + " " + q[2]); }
+        }
+        // for the site and the bots: what is where
+        try {
+            List<Map<String, Object>> out = new ArrayList<>();
+            for (Site x : w.layout.sites) { if (x.rank < 1) continue; Map<String, Object> m = new LinkedHashMap<>(); m.put("id", x.id); m.put("name", x.name); m.put("type", x.type); m.put("x", x.x); m.put("z", x.z); m.put("peace", x.peace); m.put("hostile", x.hostile); m.put("land", x.land < 0 ? "" : Geo.LAND[x.land]); m.put("region", Cmd.code(x.x, x.z)); out.add(m); }
+            Files.createDirectories(State.dir(s)); Files.writeString(State.dir(s).resolve("places.json"), new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create().toJson(out), StandardCharsets.UTF_8);
+        } catch (Exception e) { System.err.println("[monolith_world] places.json: " + e); }
+        System.out.println("[monolith_world] the looped world is up: " + w.layout.sites.size() + " places, " + Gates.ALL.size() + " gates");
+    }
+
+    /** Whoever opens the vault of the Citadel is paid, once in so many hours. */
+    private static void vault(ServerLevel l, ServerPlayer p) {
+        long now = System.currentTimeMillis(); if (Conf.now.vault_reward <= 0 || now - State.now.vault < Conf.now.vault_hours * 3_600_000L) return;
+        State.now.vault = now; State.dirty = true;
+        if (Brain.ARSENAL) Brain.run(l.getServer(), l, "monolith money give " + p.getGameProfile().name() + " " + Conf.now.vault_reward);
+        for (ServerPlayer o : l.getServer().getPlayerList().getPlayers()) o.sendSystemMessage(Component.literal("Хранилище Цитадели вскрыто! " + p.getGameProfile().name() + " забирает " + Conf.now.vault_reward + " кр").withColor(0xF0B04A));
+        l.playSound(null, p.blockPosition(), SoundEvents.RAID_HORN.value(), SoundSource.MASTER, 60f, 1.2f);
     }
 }
