@@ -86,7 +86,7 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
         if (mesh.parts.isEmpty()) return;
         if (gear == null && k.tracked) gear = new TrackGear(mesh, k);
         com.monolith.f35b.client.suit.Liveries.begin(s);
-        RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = RenderTypes.entityTranslucent(tex);
+        RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = Clear.of(tex);
         int light = s.lightCoords;
         float[] v = s.v;
         Rig.State st = new Rig.State();                                 // only the two angles matter here

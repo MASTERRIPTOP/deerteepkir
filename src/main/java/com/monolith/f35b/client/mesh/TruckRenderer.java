@@ -69,7 +69,7 @@ public class TruckRenderer extends EntityRenderer<TruckEntity, TruckRenderer.Tru
         if (mesh == null) mesh = ObjMesh.load(MonolithF35B.id("meshes/himars.obj"), MonolithF35B.id("meshes/himars_parts.json"));
         if (mesh.parts.isEmpty()) return;
         com.monolith.f35b.client.suit.Liveries.begin(s);
-        RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = RenderTypes.entityTranslucent(tex);
+        RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = Clear.of(tex);
         int light = s.lightCoords;
         float[] v = s.v;
         ps.pushPose();

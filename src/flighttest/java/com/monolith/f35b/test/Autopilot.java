@@ -184,6 +184,7 @@ public class Autopilot implements ClientModInitializer {
                     case "fleetsea" -> fleetSea();
                     case "decks" -> decks();
                     case "crowd" -> crowd();
+                    case "eyes" -> eyes();
                     case "glass" -> { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = false; return 0; }); try { glass(); } finally { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = true; return 0; }); } }       // John is shot at a hundred times: he must not lie down
                     case "wheels" -> wheels();
                     case "evac" -> evac();
@@ -4469,6 +4470,69 @@ public class Autopilot implements ClientModInitializer {
         com.monolith.f35b.guard.Guard.dropSessionKey();
         say("guard done");
     }
+    // ================================================================== what one sees of oneself and through glass
+    /** Nothing that is worn on the head may hang before the wearer's own eyes, on foot or at the controls; water stays where glass and rotors are before it. */
+    private void eyes() {
+        final int X = 149000; say("=== eyes === " + (System.currentTimeMillis() - began) / 1000 + " s"); russian(); clean(X); sweep(); cmd("gamemode creative @a");
+        java.util.function.BiConsumer<String, String> dress = (suit, style) -> {
+            for (String[] q : new String[][]{{"head", "suit_h_" + suit}, {"chest", "suit_" + suit}, {"legs", "suit_l_" + suit}, {"feet", "suit_b_" + suit}}) cmd(suit.isEmpty() || (q[0].equals("legs") || q[0].equals("feet")) && !java.util.Arrays.asList(com.monolith.f35b.suit.Gear.NATIONS).contains(suit) ? "item replace entity @a armor." + q[0] + " with air" : "item replace entity @a armor." + q[0] + " with monolith_f35b:" + q[1]);
+            srv(l -> { first(l).setAttached(com.monolith.f35b.suit.Style.TYPE, style); return 0; }); waitTicks(12);
+        };
+        String[][] looks = {{"", ""}, {"ru", "cap.0,balaclava.0,scarf.2,crow.0,handset.0"}, {"monolith", "ushanka.0,gp5.0,tags.0,ufo.0,medals.0"}, {"reaper", "phones.1,visor.0,chain.0,kitten.0,wings.3"}};
+        each("eyes on foot", () -> {
+            at(X + .5, -60, .5, X + .5, -58.4, -6); run(m -> m.player.getAbilities().flying = false); waitTicks(20); cmd("give @a monolith_f35b:headlamp"); waitTicks(5);
+            for (int i = 0; i < looks.length; i++) {
+                dress.accept(looks[i][0], looks[i][1]); view(CameraType.FIRST_PERSON);
+                for (int pitch : new int[]{0, 30, 75}) { int q = pitch; run(m -> { m.player.setYRot(180); m.player.setXRot(q); }); waitTicks(8); shot("eyes_foot_" + i + "_" + pitch); }
+                hold(o -> o.keyUp); waitTicks(12); shot("eyes_foot_" + i + "_walk"); release(o -> o.keyUp); cmd("tp @a " + (X + .5) + " -60 .5 180 30"); waitTicks(6);
+                view(CameraType.THIRD_PERSON_FRONT); waitTicks(5); shot("eyes_foot_" + i + "_seen"); view(CameraType.FIRST_PERSON);
+            }
+            cmd("clear @a monolith_f35b:headlamp");
+        });
+        each("eyes at the controls", () -> {
+            int n = 0;
+            for (String id : new String[]{"kometa", "bars", "muha"}) {
+                int x = X + 60 + 30 * n++; cmd("tp @a " + (x + 4) + " -60 6 150 10"); waitTicks(60); int e = car(id, x + .5, .5); waitTicks(20);
+                for (int i = 0; i < looks.length; i += i == 0 ? 1 : 2) {
+                    dress.accept(looks[i][0], looks[i][1]); sitIn(e); view(CameraType.FIRST_PERSON); waitTicks(8);
+                    for (int[] q : new int[][]{{0, 4}, {0, 40}, {70, 10}}) { run(m -> { m.player.setYRot(180 + q[0]); m.player.setXRot(q[1]); }); waitTicks(6); shot("eyes_" + id + "_" + i + "_" + q[0] + "_" + q[1]); }
+                    view(CameraType.THIRD_PERSON_BACK); waitTicks(5); shot("eyes_" + id + "_" + i + "_back"); view(CameraType.THIRD_PERSON_FRONT); waitTicks(5); shot("eyes_" + id + "_" + i + "_front"); off();
+                }
+                sweep();
+            }
+            for (String[] h : new String[][]{{"ka52", "1.9"}, {"mi8", "2.2"}}) {
+                int x = X + 60 + 30 * n++; heliPad(x, h[0], Double.parseDouble(h[1]));
+                for (int i = 0; i < looks.length; i += 2) {
+                    dress.accept(looks[i][0], looks[i][1]); run(m -> m.gameMode.interact(m.player, m.level.getEntitiesOfClass(HeliEntity.class, m.player.getBoundingBox().inflate(16)).get(0), InteractionHand.MAIN_HAND)); waitTicks(80);
+                    if (get(m -> HeliClient.heli == null)) throw new AssertionError("nobody at the stick of the " + h[0]);
+                    view(CameraType.FIRST_PERSON); waitTicks(6);
+                    for (int[] q : new int[][]{{0, 4}, {0, 40}, {70, 10}}) { face(180 + q[0], q[1]); waitTicks(6); shot("eyes_" + h[0] + "_" + i + "_" + q[0] + "_" + q[1]); }
+                    view(CameraType.THIRD_PERSON_BACK); waitTicks(5); shot("eyes_" + h[0] + "_" + i + "_back"); view(CameraType.FIRST_PERSON);
+                    hold(o -> o.keyShift); waitTicks(50); release(o -> o.keyShift); waitTicks(20); cmd("ride @a dismount"); waitTicks(10);
+                }
+            }
+            for (String[] j : new String[][]{{"f35b", "2.05"}, {"an124", "4.7"}}) {
+                int x = X + 60 + 60 * n++; cmd("kill @e[type=!player]"); cmd("tp @a " + (x + 9) + " -60 -13 40 2"); waitTicks(120); cmd("summon monolith_f35b:" + j[0] + " " + (x + 0.5) + " " + (-60 + Double.parseDouble(j[1])) + " 0.5"); waitTicks(40);
+                for (int i = 0; i < looks.length; i += 2) {
+                    dress.accept(looks[i][0], looks[i][1]); cmd("tp @a " + (x + 5) + " -60 -8 40 2"); waitTicks(6); board(j[0]); view(CameraType.FIRST_PERSON); waitTicks(10);
+                    for (int[] q : new int[][]{{0, 4}, {0, 40}, {70, 10}}) { face(180 + q[0], q[1]); waitTicks(6); shot("eyes_" + j[0] + "_" + i + "_" + q[0] + "_" + q[1]); }
+                    view(CameraType.THIRD_PERSON_BACK); waitTicks(5); shot("eyes_" + j[0] + "_" + i + "_back"); view(CameraType.FIRST_PERSON);
+                    hold(o -> o.keyShift); waitTicks(50); release(o -> o.keyShift); waitTicks(20); cmd("ride @a dismount"); waitTicks(10);
+                }
+            }
+            dress.accept("", "");
+        });
+        each("water behind glass and rotors", () -> {
+            int x = X + 600; cmd("kill @e[type=!player]"); cmd("tp @a " + x + " -50 0"); waitTicks(100); cmd("fill " + (x - 30) + " -61 -30 " + (x + 30) + " -61 30 minecraft:sand"); cmd("fill " + (x - 30) + " -60 -30 " + (x + 30) + " -58 30 minecraft:water"); cmd("fill " + (x - 4) + " -60 -4 " + (x + 4) + " -58 4 minecraft:stone");
+            heliPad(x, "mi8", 2.2 + 3); cmd("fill " + (x - 30) + " -60 -30 " + (x + 30) + " -58 30 minecraft:water replace minecraft:air"); waitTicks(20);
+            run(m -> m.gameMode.interact(m.player, m.level.getEntitiesOfClass(HeliEntity.class, m.player.getBoundingBox().inflate(16)).get(0), InteractionHand.MAIN_HAND)); waitTicks(80);
+            if (get(m -> HeliClient.heli == null)) throw new AssertionError("nobody at the stick over the water");
+            tap(KeyBinds.ENGINE); air("spool up", 200); hold(KeyBinds.UP); air("lift", 90); release(KeyBinds.UP); air("hover", 40);
+            view(CameraType.THIRD_PERSON_BACK); face(180, 75); waitTicks(10); shot("eyes_water_rotor_above"); view(CameraType.FIRST_PERSON); face(180, 55); waitTicks(10); shot("eyes_water_through_glass");
+            view(CameraType.FIRST_PERSON);
+        });
+    }
+
     private void russian() { run(m -> { m.getTutorial().setStep(net.minecraft.client.tutorial.TutorialSteps.NONE); m.getLanguageManager().setSelected("ru_ru"); m.options.languageCode = "ru_ru"; m.reloadResourcePacks(); }); wait(3, m -> m.getOverlay() != null); wait(90, m -> m.getOverlay() == null); run(m -> m.options.broadcastOptions()); waitTicks(40); }          // the server is to know it, too
     private void tie(int id) { run(m -> { m.gameMode.interact(m.player, m.level.getEntity(id), net.minecraft.world.InteractionHand.MAIN_HAND); }); waitTicks(12); }
     private int air(net.minecraft.server.level.ServerLevel l, int x, int z, int r) { int n = 0; for (int a = -r; a <= r; a++) for (int b = -r; b <= r; b++) for (int y = -64; y < -60; y++) if (l.getBlockState(new net.minecraft.core.BlockPos(x + a, y, z + b)).isAir()) n++; return n; }

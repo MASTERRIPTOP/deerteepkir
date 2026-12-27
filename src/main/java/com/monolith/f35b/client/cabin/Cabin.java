@@ -64,7 +64,7 @@ public final class Cabin {
             if (p.name.equals("fine") && d > 9 || p.name.startsWith("pedal") && d > 9 || p.name.startsWith("helmet") || p.empty()) continue;
             List<CabinMesh.Motion> mo = m.motion(p.name, l, false);
             if (!mo.isEmpty()) { ps.pushPose(); for (CabinMesh.Motion t : mo) t.apply(ps); }
-            out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? RenderTypes.entityTranslucent(TEX) : solid, (po, buf) -> p.emit(po, buf, lit, 1f));
+            out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? com.monolith.f35b.client.mesh.Clear.of(TEX) : solid, (po, buf) -> p.emit(po, buf, lit, 1f));
             if (!mo.isEmpty()) ps.popPose();
         }
         if (d > 16) return;

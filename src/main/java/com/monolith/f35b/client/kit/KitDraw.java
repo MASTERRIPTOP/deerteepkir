@@ -57,16 +57,16 @@ public final class KitDraw {
     public static void draw(int kit, AvatarRenderState s, HumanoidModel<?> m, PoseStack ps, SubmitNodeCollector out, int light, float back) {
         if (kit == 0 || s.isInvisible) return;
         int canopy = kit & Kit.CANOPY;
-        boolean wet = (kit & Kit.BREATH) != 0;
+        boolean wet = (kit & Kit.BREATH) != 0, eyes = !m.head.visible;                             // his own body seen with his own eyes: no mask and no lamp before them
         if (wet) {
             bone(ps, m.body, 0, 1.5f); out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(GEAR), (po, b) -> tank(po, b, light, back)); ps.popPose();
-            bone(ps, m.head, 0, 1.5f); out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(GEAR), (po, b) -> mask(po, b, light)); ps.popPose();
+            if (!eyes) { bone(ps, m.head, 0, 1.5f); out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(GEAR), (po, b) -> mask(po, b, light)); ps.popPose(); }
             for (int i = 0; i < 2; i++) { float x = i == 0 ? 0.119f : -0.119f; bone(ps, i == 0 ? m.rightLeg : m.leftLeg, x, 0.75f); out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(GEAR), (po, b) -> fin(po, b, light, x)); ps.popPose(); }
         } else if ((kit & Kit.RIG) != 0 || canopy != 0) {
             boolean seat = (kit & Kit.SEAT) != 0;
             bone(ps, m.body, 0, 1.5f); out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(GEAR), (po, b) -> rig(po, b, light, back, seat)); ps.popPose();
         }
-        if ((kit & Kit.LAMP) != 0) {
+        if ((kit & Kit.LAMP) != 0 && !eyes) {
             boolean lit = (kit & Kit.LIT) != 0, helmet = !s.headEquipment.isEmpty();
             bone(ps, m.head, 0, 1.5f);
             out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(GEAR), (po, b) -> lamp(po, b, light, helmet));

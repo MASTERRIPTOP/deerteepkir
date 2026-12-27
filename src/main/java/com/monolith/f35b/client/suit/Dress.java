@@ -67,18 +67,21 @@ public final class Dress {
         for (float[][] q : f) for (int i = 0; i < 4; i++) v.addVertex(po, q[i][0], q[i][1], q[i][2]).setColor(.45f, 1f, .70f, 1f).setUv(i == 0 || i == 3 ? .4f : .6f, i < 2 ? .6f : .4f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(LightTexture.FULL_BRIGHT).setNormal(po, 0, 1, 0);
     }
     static void draw(Worn w, HumanoidRenderState s, HumanoidModel<?> m, PoseStack ps, SubmitNodeCollector out, int light) {
-        if (w.voice() > 0 && !s.isInvisible) bars(w, s, ps, out); Map<String, Style.Worn> l = Style.read(w.style()); if (l.isEmpty() || s.isInvisible) return; Crew.Pose seat = ((Crew.Posed) s).monolith$pose(); if (seat != null && seat.headless()) return;
+        Crew.Pose seat = ((Crew.Posed) s).monolith$pose(); boolean eyes = GearRenderer.ownEyes(m, seat), cabin = seat != null && seat.headless();        // his own body seen with his own eyes: on foot, or at the controls
+        if (w.voice() > 0 && !s.isInvisible && !eyes && !cabin) bars(w, s, ps, out); Map<String, Style.Worn> l = Style.read(w.style()); if (l.isEmpty() || s.isInvisible || cabin) return;
         Pad pad = Pad.of(s); Gear h = Gear.of(s.headEquipment); boolean bare = s.headEquipment.isEmpty(), face = bare || h != null && h.nation != null, sit = s.isPassenger || seat != null, wings = s.chestEquipment.has(net.minecraft.core.component.DataComponents.GLIDER); Exo.Frame f = Exo.of(s.chestEquipment).body(); Gear suit = Gear.of(s.chestEquipment);
         for (Style.Worn q : l.values()) {
-            String id = q.piece().id(), slot = q.piece().slot(); if (slot.equals("trail") || slot.equals("hat") && !bare || slot.equals("face") && !face && !id.equals("shemagh")) continue; if (slot.equals("back") && (sit || wings || f != null || w.pack() != null || suit != null && !suit.vest())) continue;
-            piece(id, slot, Style.DYE[q.colour()], w, s, m, ps, out, light, pad, f != null);
+            String id = q.piece().id(), slot = q.piece().slot(); if (slot.equals("trail") || slot.equals("hat") && !bare || slot.equals("face") && !face && !id.equals("shemagh")) continue;
+            if (eyes && (slot.equals("hat") || slot.equals("face") || slot.equals("neck") || slot.equals("pal"))) continue;                // nothing may hang before his own eyes: what sits on the head and round the neck is for the others to see if (slot.equals("back") && (sit || wings || f != null || w.pack() != null || suit != null && !suit.vest())) continue;
+            piece(id, slot, Style.DYE[q.colour()], w, s, m, ps, out, light, pad, f != null, eyes);
         }
     }
     private static final Quaternionf NONE = new Quaternionf();
-    private static void piece(String id, String slot, int dye, Worn w, HumanoidRenderState s, HumanoidModel<?> m, PoseStack ps, SubmitNodeCollector out, int light, Pad pad, boolean framed) {
+    private static void piece(String id, String slot, int dye, Worn w, HumanoidRenderState s, HumanoidModel<?> m, PoseStack ps, SubmitNodeCollector out, int light, Pad pad, boolean framed, boolean eyes) {
         ObjMesh o = GearRenderer.mesh("suit_a_" + id); if (o.parts.isEmpty()) return; Identifier tx = GearRenderer.tex("suit_a_" + id, null); RenderType rt = RenderTypes.entityCutoutNoCull(tx), lamp = RenderTypes.eyes(tx); float t = s.ageInTicks, pace = Math.min(1, s.walkAnimationSpeed);
         for (ObjMesh.Part p : o.parts.values()) {
             String n = p.name; boolean glow = n.endsWith("Glow"); if (glow) n = n.substring(0, n.length() - 4); boolean tint = n.endsWith("Tint"); if (tint) n = n.substring(0, n.length() - 4);
+            if (eyes && (n.equals("head") || n.equals("spin"))) continue;                                                              // a handset on the chest may have its earpiece on the head
             switch (n) {
                 case "head", "spin" -> { GearRenderer.bone(ps, m.head, 0, 1.5f); if (n.equals("spin")) GearRenderer.at(ps, p, new Quaternionf().rotationY(t * (.25f + pace * .9f))); }
                 case "armR" -> ring(ps, m.rightArm, .3125f, .375f, pad.arm);
