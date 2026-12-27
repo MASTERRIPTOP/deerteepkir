@@ -1,0 +1,39 @@
+name: the fix for the server
+on:
+  push:
+    branches: [pochinka]
+permissions: { contents: write }
+env: { GH_TOKEN: "${{ github.token }}" }
+jobs:
+  fix:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: hundred, path: mod }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.2.1", cache-read-only: false }
+      - name: The mod as it is
+        run: |
+          cd mod; for i in 1 2 3; do gradle remapJar -x test > /tmp/b.log 2>&1 && break; grep -q "error:\|Compilation failed" /tmp/b.log && break; sleep 20; done; tail -5 /tmp/b.log
+          mkdir -p ../libs; cp $(ls build/libs/*.jar | grep -v -e sources -e dev | head -1) ../libs/monolith.jar; ls -la ../libs
+      - name: The fix
+        run: |
+          for i in 1 2 3; do gradle build > /tmp/f.log 2>&1 && break; grep -q "error:\|Compilation failed" /tmp/f.log && break; sleep 20; done; tail -40 /tmp/f.log
+          ls -la build/libs; unzip -l build/libs/monolith-fix-1.0.0.jar; unzip -p build/libs/monolith-fix-1.0.0.jar fabric.mod.json; sha256sum build/libs/monolith-fix-1.0.0.jar
+          gh release view fix >/dev/null 2>&1 || gh release create fix --prerelease --target "$GITHUB_SHA" --title "MONOLITH: починка сервера" --notes "Маленький мод для сервера, игрокам не нужен."
+          gh release upload fix build/libs/monolith-fix-1.0.0.jar --clobber
+      - name: A real server, without it and with it
+        run: |
+          mkdir -p srv/mods; cd srv
+          curl -fsSL --retry 5 -o fabric-server-launch.jar https://meta.fabricmc.net/v2/versions/loader/1.21.11/0.19.2/1.1.0/server/jar
+          curl -fsSL --retry 5 -o mods/fabric-api.jar https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.141.4+1.21.11/fabric-api-0.141.4+1.21.11.jar
+          cp ../libs/monolith.jar mods/; echo eula=true > eula.txt
+          printf 'online-mode=false\nlevel-type=minecraft\\:flat\npause-when-empty-seconds=0\nmax-tick-time=-1\nview-distance=4\nsimulation-distance=4\nspawn-protection=0\ngenerate-structures=false\nallow-flight=true\n' > server.properties
+          cd ..; python3 tests/trial.py srv build/libs/monolith-fix-1.0.0.jar
+      - name: What the server said
+        if: failure()
+        run: tail -150 srv/logs/latest.log; ls srv/crash-reports 2>/dev/null && head -60 srv/crash-reports/* || true
