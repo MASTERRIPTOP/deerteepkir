@@ -99,6 +99,7 @@ public final class Poses {
             case "pushup" -> { whole(m, k, 22 - (5 + 4 * Mth.sin(t * 3f)), -8, PI / 2); to(ra, k, FWD, 0, 0.15f); to(la, k, FWD, 0, -0.15f); to(rl, k, 0, 0, 0); to(ll, k, 0, 0, 0); head.xRot = Mth.lerp(k, head.xRot, -0.6f); }
             case "squat" -> { float d = (0.5f - 0.5f * Mth.cos(t * 3f)) * k; whole(m, 1, 7 * d, 0, 0); to(rl, 1, Mth.lerp(d, rl.xRot, -1.1f), 0, 0); to(ll, 1, Mth.lerp(d, ll.xRot, -1.1f), 0, 0); to(ra, k, -1.4f * d, 0, 0); to(la, k, -1.4f * d, 0, 0); body.xRot = Mth.lerp(k, body.xRot, 0.25f * d); }
             case "wave" -> to(ra, k, -2.8f, 0, 0.35f + Mth.sin(t * 9f) * 0.3f);
+            case "climb" -> { float u = c01(t / 0.5f), x = Mth.lerp(u, -3.0f, -0.5f); to(ra, k, x, 0, 0.15f); to(la, k, x, 0, -0.15f); to(rl, k, Mth.sin(t * 11f) * 0.55f - 0.3f, 0, 0); to(ll, k, -Mth.sin(t * 11f) * 0.55f - 0.3f, 0, 0); head.xRot = Mth.lerp(k, head.xRot, -0.35f * (1 - u)); }      // both hands on the edge, then pushing it down, the feet looking for a hold
             case "clap" -> { float c = 0.2f * (0.5f + 0.5f * Mth.sin(t * 14f)); to(ra, k, -1.2f, -0.55f - c, 0); to(la, k, -1.2f, 0.55f + c, 0); }
             default -> { }
         }

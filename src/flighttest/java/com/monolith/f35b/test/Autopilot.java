@@ -3532,6 +3532,23 @@ public class Autopilot implements ClientModInitializer {
     private void picture(String name, byte[] b) { try { var d = net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("screenshots"); java.nio.file.Files.createDirectories(d); java.nio.file.Files.write(d.resolve(name + ".png"), b); } catch (java.io.IOException e) { say("WRONG: " + e); bad++; } }
     private static final String GROUP = "{'id':-100500,'type':'supergroup','title':'Монолит: чат'}", STAFF = "{'id':-100777,'type':'supergroup','title':'Штаб Монолита'}", VASYA = "'from':{'id':777,'is_bot':false,'first_name':'Вася','language_code':'ru'}", JOHNS = "'from':{'id':888,'is_bot':false,'first_name':'John','language_code':'en'}", MIKE = "'author':{'id':'900','username':'mike77','global_name':'Mike'}";
     private static String own(int id) { return "{'id':" + id + ",'type':'private','first_name':'x'}"; }
+    /** A voice message as Telegram sends them: a tone, Opus in an Ogg file, one packet a page, made with the mod's own coder. */
+    private static byte[] oggOpus(double seconds) throws Exception {
+        var enc = new com.monolith.f35b.lib.opus.OpusEncoder(48000, 1, com.monolith.f35b.lib.opus.OpusApplication.OPUS_APPLICATION_VOIP); enc.setBitrate(24000); int skip = enc.getLookahead();
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(); int[] seq = {0}; int[] crc = new int[256];
+        for (int i = 0; i < 256; i++) { int r = i << 24; for (int k = 0; k < 8; k++) r = (r & 0x80000000) != 0 ? r << 1 ^ 0x04C11DB7 : r << 1; crc[i] = r; }
+        java.util.function.BiConsumer<byte[], long[]> page = (pk, gt) -> {
+            int segs = pk.length / 255 + 1; java.nio.ByteBuffer p = java.nio.ByteBuffer.allocate(27 + segs + pk.length).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+            p.put(new byte[]{'O', 'g', 'g', 'S', 0, (byte) gt[1]}).putLong(gt[0]).putInt(0x4D4F4E4F).putInt(seq[0]++).putInt(0).put((byte) segs);
+            for (int s = 0; s < segs - 1; s++) p.put((byte) 255); p.put((byte) (pk.length % 255)).put(pk);
+            byte[] a = p.array(); int c = 0; for (byte v : a) c = c << 8 ^ crc[(c >>> 24 ^ v) & 255]; p.putInt(22, c); out.writeBytes(a);
+        };
+        java.nio.ByteBuffer h = java.nio.ByteBuffer.allocate(19).order(java.nio.ByteOrder.LITTLE_ENDIAN); h.put("OpusHead".getBytes()).put((byte) 1).put((byte) 1).putShort((short) skip).putInt(48000).putShort((short) 0).put((byte) 0); page.accept(h.array(), new long[]{0, 2});
+        java.nio.ByteBuffer tg = java.nio.ByteBuffer.allocate(8 + 4 + 8 + 4).order(java.nio.ByteOrder.LITTLE_ENDIAN); tg.put("OpusTags".getBytes()).putInt(8).put("monolith".getBytes()).putInt(0); page.accept(tg.array(), new long[]{0, 0});
+        int n = (int) (seconds * 48000), frames = (n + skip + 959) / 960; short[] pcm = new short[frames * 960]; for (int i = 0; i < n; i++) pcm[i] = (short) (9000 * Math.sin(i * 2 * Math.PI * 440 / 48000)); byte[] buf = new byte[1500];
+        for (int k = 0; k < frames; k++) { int len = enc.encode(pcm, k * 960, 960, buf, 0, buf.length); page.accept(java.util.Arrays.copyOf(buf, len), new long[]{k == frames - 1 ? n + skip : (k + 1) * 960L, k == frames - 1 ? 4 : 0}); }
+        return out.toByteArray();
+    }
     private static byte[] sample(String name) throws java.io.IOException { try (var in = Autopilot.class.getResourceAsStream("/samples/" + name)) { if (in == null) throw new java.io.IOException("no sample " + name); return in.readAllBytes(); } }
     private void slash(FakeNet f, String name, String option, String value) { f.event("INTERACTION_CREATE", FakeNet.j("{'id':'i" + System.nanoTime() + "','token':'key-" + name + "','type':2,'channel_id':'5005','guild_id':'33','channel':{'id':'5005','name':'общий'},'locale':'ru','member':{'user':{'id':'900','username':'mike77','global_name':'Mike'}},'data':{'name':'" + name + "'" + (option.isEmpty() ? "" : ",'options':[{'name':'" + option + "','type':3,'value':'" + value + "'}]") + "}}")); }
     private void net() throws java.io.IOException {
@@ -3581,6 +3598,16 @@ public class Autopilot implements ClientModInitializer {
             } else {
                 check(inChat(30, z -> z.fk.equals("video") && z.wrong.equals("tool")), "no ffmpeg here: the film says that it cannot be turned on this machine");
             }
+            // a voice message: Opus in an Ogg file, which the game does not play. The mod opens it itself, with ffmpeg here or not
+            byte[] voice = oggOpus(2.0), said = com.monolith.f35b.os.Fit.voice(voice); int sm = said == null ? -1 : com.monolith.f35b.os.Media.millis(said); double loud = 0; int cross = 0;
+            if (said != null) { for (int i = 44; i + 3 < said.length; i += 2) { int v = (short) (said[i] & 255 | said[i + 1] << 8), nx = (short) (said[i + 2] & 255 | said[i + 3] << 8); loud += (double) v * v; if (v < 0 != nx < 0) cross++; } loud = Math.sqrt(loud / ((said.length - 44) / 2)); }
+            check(said != null && sm > 1900 && sm < 2100 && loud > 3000 && cross > 1500 && cross < 2000, "a voice message of two seconds with a tone of 440 in it is opened without ffmpeg: " + sm + " ms, as loud as " + (int) loud + " of 6364, " + cross + " crossings of 1760, from " + voice.length + " bytes");
+            check(com.monolith.f35b.os.Fit.voice(song) == null, "a song in an Ogg file is not taken for one");
+            f.files.put("voice1", voice); f.say(own(777), "{" + VASYA + ",'voice':{'file_id':'voice1','mime_type':'audio/ogg','file_size':" + voice.length + ",'duration':2}}");
+            check(inChat(8, z -> z.fk.equals("music") && z.fn.startsWith("voice ") && z.fn.endsWith(".ogg") && z.ft == 2), "a voice message sent to the bot is a card with its length"); sleep(900); check(key("Скачать"), "Download");
+            String[] heard = new String[1];
+            check(wait(40, m -> { try (var l = java.nio.file.Files.list(music)) { var o = l.filter(q -> q.getFileName().toString().startsWith("voice ") && q.getFileName().toString().endsWith(".wav")).findFirst(); if (o.isEmpty()) return false; heard[0] = o.get().toString(); return true; } catch (java.io.IOException e) { return false; } }), "pressed: it lies among my own music as plain sound");
+            if (heard[0] != null) { byte[] wav = java.nio.file.Files.readAllBytes(java.nio.file.Path.of(heard[0])); int ms = com.monolith.f35b.os.Media.millis(wav); var pcm = com.monolith.f35b.client.os.Pcm.open(wav, 0); short[] two = new short[4096]; int got = pcm.pull(two, 0, 2048); pcm.close(); check(ms > 1900 && ms < 2100 && got == 2048, "two seconds long, and the Player reads it: " + ms + " ms, " + got + " frames of the first 2048"); }
             sleep(600); shot("w_17_film");
             f.say(own(777), "{" + VASYA + ",'document':{'file_id':'big1','file_name':'концерт.mp3','mime_type':'audio/mpeg','file_size':52000000}}"); check(inChat(8, z -> z.fn.equals("концерт.mp3")), "a file too large for a bot still shows"); sleep(900); check(key("Скачать"), "Download");
             check(inChat(15, z -> z.fn.equals("концерт.mp3") && z.wrong.equals("big") && !z.kept), "and says that Telegram does not hand it out"); sleep(500); shot("w_18_too_big");
@@ -5252,6 +5279,29 @@ public class Autopilot implements ClientModInitializer {
             boolean slow = srv(l -> first(l).hasEffect(net.minecraft.world.effect.MobEffects.SLOWNESS)), busy = srv(l -> com.monolith.f35b.act.Stance.still(first(l)));
             check(doing().isEmpty(), "its first blow ends the pretence"); check(slow && busy, "and getting up takes him a moment: slowed " + slow + ", hands busy " + busy);
             cmd("kill @e[type=minecraft:husk]"); cmd("gamemode creative @a"); cmd("effect clear @a");
+        });
+        each("a man pulls himself up on an edge he can reach", () -> {
+            cmd("gamemode survival @a"); cmd("effect clear @a"); cmd("kill @e[type=!player]"); final int Z = 150;
+            cmd("fill " + (X - 2) + " -60 " + (Z - 1) + " " + (X + 2) + " -59 " + (Z - 9) + " minecraft:stone_bricks");                       // two high, nine deep
+            cmd("fill " + (X + 8) + " -60 " + (Z - 1) + " " + (X + 12) + " -58 " + (Z - 3) + " minecraft:stone_bricks");                      // three high
+            cmd("fill " + (X + 18) + " -60 " + (Z - 1) + " " + (X + 22) + " -60 " + (Z - 1) + " minecraft:oak_fence");                         // a fence
+            cmd("fill " + (X + 28) + " -60 " + (Z - 1) + " " + (X + 32) + " -60 " + (Z - 9) + " minecraft:stone_bricks");                      // one high: a jump does it
+            java.util.function.DoubleFunction<double[]> go = x -> {
+                at(x, -60, Z + 1.3, x, -58.4, Z - 12); run(m -> m.player.getAbilities().flying = false); waitTicks(20); int had = get(m -> com.monolith.f35b.client.act.Climb.taken);
+                hold(o -> o.keyUp); hold(o -> o.keyJump); double top = -99; int t = 0; for (; t < 30; t++) { waitTicks(2); double y = get(m -> m.player.getY()); top = Math.max(top, y); if (y > -58.05 && get(m -> m.player.onGround())) break; }
+                release(o -> o.keyJump); waitTicks(16); release(o -> o.keyUp); waitTicks(6);
+                return new double[]{get(m -> m.player.getY()), get(m -> m.player.getZ()), top, get(m -> com.monolith.f35b.client.act.Climb.taken) - had, srv(l -> first(l).getY())};
+            };
+            double[] r = go.apply(X + 0.5);
+            check(r[0] > -58.05 && r[0] < -57.9 && r[1] < Z && r[3] >= 1 && Math.abs(r[4] - r[0]) < 0.1, String.format(Locale.ROOT, "a wall two blocks high: he takes its edge and stands on it, on both sides: y %.2f (the server has %.2f), z %.2f, edges taken %.0f", r[0], r[4], r[1], r[3])); shot("climb_1_on_top");
+            check(get(m -> m.player.getHealth()) >= 19.5f, "and is not hurt by it");
+            r = go.apply(X + 10.5);
+            check(r[2] < -58.5 && r[3] == 0, String.format(Locale.ROOT, "a wall three blocks high stays a wall: the highest he got was y %.2f, edges taken %.0f", r[2], r[3])); shot("climb_2_wall_of_three");
+            r = go.apply(X + 20.5);
+            check(r[1] < Z - 1.2 && r[3] >= 1, String.format(Locale.ROOT, "a fence: he is over it, at z %.2f (it stands at %d), edges taken %.0f", r[1], Z - 1, r[3])); shot("climb_3_over_the_fence");
+            r = go.apply(X + 30.5);
+            check(r[0] > -59.05 && r[1] < Z && r[3] == 0, String.format(Locale.ROOT, "a block he can jump onto he jumps onto as ever: y %.2f, edges taken %.0f", r[0], r[3]));
+            cmd("fill " + (X - 2) + " -60 " + (Z - 1) + " " + (X + 32) + " -58 " + (Z - 9) + " minecraft:air"); cmd("gamemode creative @a");
         });
     }
 

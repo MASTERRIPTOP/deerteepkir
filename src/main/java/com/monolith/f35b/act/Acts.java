@@ -52,6 +52,7 @@ public final class Acts {
         a("ok", "ОК", "OK", SIGNS, ONCE, 40); a("yes", "Да", "Yes", SIGNS, ONCE, 32); a("no", "Нет", "No", SIGNS, ONCE, 32); a("handshake", "Рукопожатие", "Handshake", SIGNS, ONCE, 50);
         a("surrender", "Сдаюсь", "Surrender", MORE, WALK, 0); a("sit", "Сесть", "Sit", MORE, HOLD, 0); a("lie", "Лечь", "Lie down", MORE, HOLD, 0); a("kneel", "На колено", "Kneel", MORE, HOLD, 0);
         a("pushup", "Отжимания", "Push-ups", MORE, LOOP, 0); a("squat", "Приседания", "Squats", MORE, LOOP, 0); a("wave", "Привет", "Wave", MORE, ONCE, 50); a("clap", "Аплодисменты", "Applause", MORE, ONCE, 60);
+        a("climb", "Подтянуться", "Pull up", MORE, ONCE, 16);                                               // begun by itself when a man takes hold of an edge
         a("film", "Съёмка", "Filming", MORE, WALK, 0);                                                         // begun by itself when a man films with the pocket computer in his hands
     }
     public static Act of(String id) { return BY.get(id); }

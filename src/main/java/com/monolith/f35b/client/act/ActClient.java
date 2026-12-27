@@ -23,7 +23,7 @@ public final class ActClient {
     private static final Map<Integer, float[]> STEPS = new HashMap<>();
     private static long turned = Long.MIN_VALUE; private static float turnLeft, turnStep; private static boolean jumped;
 
-    public static void init() { ClientTickEvents.END_CLIENT_TICK.register(ActClient::tick); }
+    public static void init() { ClientTickEvents.END_CLIENT_TICK.register(ActClient::tick); Climb.init(); }
 
     /** The server's table, whole: whoever is not in it does nothing. */
     public static void told(CompoundTag t) {

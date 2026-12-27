@@ -37,6 +37,7 @@ public final class Fit {
         String stem = name.lastIndexOf('.') > 0 ? name.substring(0, name.lastIndexOf('.')) : name;
         if (kind.equals("music")) {
             if (name.matches(Media.SOUND) && Media.millis(raw) >= 500) return new Made(name, raw);
+            byte[] said = voice(raw); if (said != null) return new Made(stem + ".wav", said);                // a voice message: opened here, no tool asked for
             String in = sound(raw); if (in == null) throw new No("bad"); if (!ffmpeg()) throw new No("tool");
             byte[] o = run(raw, in, "mp3", 150, "-vn", "-ac", "2", "-ar", "44100", "-c:a", "libmp3lame", "-b:a", "160k", "-f", "mp3");
             if (o == null || Media.millis(o) < 500) throw new No("bad"); return new Made(stem + ".mp3", o);
@@ -50,6 +51,43 @@ public final class Fit {
             if (o == null || !film(o)) throw new No("bad"); return new Made(stem + ".avi", o);
         }
         throw new No("kind");
+    }
+
+    /**
+     * A voice message as Telegram and Discord send them: Opus in an Ogg file, which the game does not play. It is opened with the coder the mod's
+     * own radio speaks through and written out as plain sound, one channel at 16000 a second: a minute is two megabytes. This needs no ffmpeg.
+     * @return the WAV, or null when the file is not of that kind
+     */
+    public static byte[] voice(byte[] b) throws No {
+        if (b.length < 64 || !is(b, 0, "OggS")) return null;
+        List<byte[]> packets = new ArrayList<>(); java.io.ByteArrayOutputStream cur = new java.io.ByteArrayOutputStream(); long last = 0;
+        for (int i = 0; i + 27 <= b.length && is(b, i, "OggS"); ) {
+            int segs = b[i + 26] & 255, p = i + 27 + segs; if (p > b.length) break;
+            long g = 0; for (int k = 7; k >= 0; k--) g = g << 8 | b[i + 6 + k] & 255L; if (g > 0) last = g;                     // -1 on a page no packet ends on
+            for (int s = 0; s < segs; s++) { int n = Math.min(b[i + 27 + s] & 255, b.length - p); cur.write(b, p, n); p += n; if ((b[i + 27 + s] & 255) < 255) { packets.add(cur.toByteArray()); cur.reset(); } }
+            i = p; if (packets.size() > 400_000) return null;
+        }
+        if (packets.size() < 3 || packets.get(0).length < 19 || !is(packets.get(0), 0, "OpusHead")) return null;
+        byte[] head = packets.get(0); int ch = head[9] & 255, skip = (head[10] & 255 | (head[11] & 255) << 8) / 3; if (ch < 1 || ch > 2 || head[18] != 0) return null;      // more than two channels: not a voice, let the tool have it
+        final int rate = 16000, frame = rate * 120 / 1000; long want = last > 0 ? Math.max(0, last / 3 - skip) : Long.MAX_VALUE, done = 0, seen = 0;
+        java.io.ByteArrayOutputStream out = new java.io.ByteArrayOutputStream(1 << 16); short[] pcm = new short[frame * ch];
+        try {
+            com.monolith.f35b.lib.opus.OpusDecoder dec = new com.monolith.f35b.lib.opus.OpusDecoder(rate, ch);
+            for (int k = 2; k < packets.size() && done < want; k++) {
+                byte[] pk = packets.get(k); if (pk.length == 0) continue; int n;
+                try { n = dec.decode(pk, 0, pk.length, pcm, 0, frame, false); } catch (com.monolith.f35b.lib.opus.OpusException | RuntimeException e) { continue; }      // a packet that cannot be read is a gap, not the end
+                for (int s = 0; s < n && done < want; s++, seen++) {
+                    if (seen < skip) continue;
+                    int v = ch == 1 ? pcm[s] : (pcm[2 * s] + pcm[2 * s + 1]) / 2; out.write(v & 255); out.write(v >> 8 & 255); done++;
+                }
+                if (out.size() > 19 << 20) throw new No("long");
+            }
+        } catch (com.monolith.f35b.lib.opus.OpusException e) { return null; }
+        if (done < rate / 5) return null;
+        byte[] sound = out.toByteArray(); java.nio.ByteBuffer w = java.nio.ByteBuffer.allocate(44 + sound.length).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        w.put("RIFF".getBytes(java.nio.charset.StandardCharsets.US_ASCII)).putInt(36 + sound.length).put("WAVEfmt ".getBytes(java.nio.charset.StandardCharsets.US_ASCII)).putInt(16).putShort((short) 1).putShort((short) 1).putInt(rate).putInt(rate * 2).putShort((short) 2).putShort((short) 16);
+        w.put("data".getBytes(java.nio.charset.StandardCharsets.US_ASCII)).putInt(sound.length).put(sound);
+        return w.array();
     }
 
     private static boolean is(byte[] b, int i, String s) { if (i < 0 || i + s.length() > b.length) return false; for (int k = 0; k < s.length(); k++) if (b[i + k] != (byte) s.charAt(k)) return false; return true; }
