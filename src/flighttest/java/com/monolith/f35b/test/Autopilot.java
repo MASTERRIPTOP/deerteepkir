@@ -207,6 +207,7 @@ public class Autopilot implements ClientModInitializer {
                     case "parade2" -> parade("car", "heli", "jet");
                     case "parade3" -> parade("sea", "drone");
                     case "review1", "review2", "review3", "review4", "review5", "review6", "review7", "review8" -> review(only.charAt(6) - '1', 8);
+                    case "reviewsea" -> review(0, 0);
                     case "helis2" -> { helis(java.util.Set.of("ch47", "ka32", "uh1")); waterBomber(); carInside(); }
                     default -> { tank(); heli(); mi24(); ah64(); rah66(); lun(); pickups(); convoy(); truck(); ifv(); topol(); pantsir(); tos(); raskol(); td(); nations(); arty(); cent(); prigovor(); nemesis(); pvo();
                         arsenal(); drones(); uavs(); peaceful(); reb(); garrison(); jets(); f35(); oldJets(); phys(); crew(); }
@@ -428,18 +429,18 @@ public class Autopilot implements ClientModInitializer {
      */
     private void review(int part, int parts) {
         var all = com.monolith.f35b.client.menu.Catalog.all(); final int X = 197000, S = 198000;
-        each("review " + (part + 1) + " of " + parts, () -> {
+        each(parts > 0 ? "review " + (part + 1) + " of " + parts : "review of the ships", () -> {
             calm(); cmd("gamemode creative @a"); cmd("time set 6000"); cmd("tp @a " + X + " -50 20 180 20"); waitTicks(120); int was = get(m -> m.options.fov().get()); String me = get(m -> m.player.getGameProfile().name());
             cmd("forceload add " + (X - 48) + " -48 " + (X + 48) + " 48");                                 // the meadow stays awake while the one who looks is away at the sea
             var john = srv(l -> Mate.join(l, "John", X + 60.5, -60, 60.5, 0)); waitTicks(10); run(m -> m.options.hideGui = true); int k = -1, done = 0;
             for (var c : all) {
-                k++; if (k % parts != part) continue;
+                k++; if (parts > 0 ? k % parts != part : !c.group.equals("sea")) continue;
                 String tag = "r_" + c.group + "_" + c.id + "_";
                 try {
-                    view(CameraType.FIRST_PERSON); srv(l -> { first(l).stopRiding(); john.stopRiding(); return 0; }); cmd("kill @e[type=!player]"); waitTicks(6); cmd("gamemode creative " + me);
+                    view(CameraType.FIRST_PERSON); srv(l -> { first(l).stopRiding(); john.stopRiding(); Mate.move(john, X + 60.5, -60, 60.5, 0); return 0; }); cmd("kill @e[type=!player]"); waitTicks(6); cmd("gamemode creative " + me);          // the other man waits out of the picture
                     boolean sea = c.group.equals("sea"), drone = c.group.equals("drone"); double w = c.box[3] - c.box[0], h = c.box[4] - c.box[1], d = c.box[5] - c.box[2], zc = (c.box[2] + c.box[5]) / 2;
                     int v;
-                    if (sea) { sea(S); run(m -> m.options.hideGui = true); var sk = com.monolith.f35b.physics.Ship.of(c.id); v = put(c.id, S + .5, -41, Math.min(60, 95 - sk.tail), NORTH, V3.ZERO); waitTicks(60); }
+                    if (sea) { sea(S); run(m -> m.options.hideGui = true); var sk = com.monolith.f35b.physics.Ship.of(c.id); v = put(c.id, S + .5, -41, sk == null ? 30 : Math.min(60, 95 - sk.tail), NORTH, V3.ZERO); waitTicks(60); }          // the ekranoplan is no ship by its papers
                     else if (drone) { cmd("tp " + me + " " + X + " -50 20"); waitTicks(4); cmd("summon monolith_f35b:" + c.id + " " + (X + .5) + " " + Math.max(-60 - c.box[1] + 0.02, -59.4) + " 0.5"); waitTicks(6); v = srv(l -> { for (var e : l.getEntities(null, new net.minecraft.world.phys.AABB(X - 20, -64, -20, X + 20, -40, 20))) if (!(e instanceof net.minecraft.world.entity.player.Player)) return e.getId(); return -1; }); }
                     else { cmd("tp " + me + " " + X + " -50 20"); waitTicks(4); v = put(c.id, X + .5, -60 - c.box[1] + 0.02, 0.5, NORTH, V3.ZERO); waitTicks(30); }
                     double[] p = srv(l -> { var e = l.getEntity(v); return e == null ? null : new double[]{e.getX(), e.getY(), e.getZ()}; }); if (p == null) { say("WRONG: review: no " + c.id); bad++; continue; }
@@ -471,7 +472,7 @@ public class Autopilot implements ClientModInitializer {
                             double[] q = hd; eye(me, q[0] + 0.42, q[1] + 0.02 - 1.62, q[2] - 0.92, q[0], q[1] - 0.42, q[2]); waitTicks(4); snap(tag + "s" + s + "_5fit");
                             eye(me, q[0] - 1.25, q[1] - 0.15 - 1.62, q[2] - 0.1, q[0], q[1] - 0.42, q[2]); waitTicks(3); snap(tag + "s" + s + "_6flank");
                         }
-                        srv(l -> { john.stopRiding(); return 0; }); cmd("gamemode creative " + me); waitTicks(4);
+                        srv(l -> { john.stopRiding(); Mate.move(john, X + 60.5, -60, 60.5, 0); return 0; }); cmd("gamemode creative " + me); waitTicks(4);
                     }
                     say(line + " fps " + get(Minecraft::getFps)); done++;
                 } catch (Throwable e) { bad++; say("FAILED IN review of " + c.id + ": " + e); e.printStackTrace(); }

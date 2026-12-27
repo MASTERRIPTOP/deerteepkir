@@ -299,6 +299,7 @@ public final class Os {
     static void cards(GuiGraphics g, int right, int y) {
         long now = System.currentTimeMillis(); CARDS.removeIf(c -> c.till < now); Minecraft mc = Minecraft.getInstance(); boolean inside = mc.screen instanceof OsScreen; if (!set.hudNotes && !inside) return;
         var f = mc.font;
+        if (inside && OsScreen.watching("chat")) return;                                                   // the talk itself is before his eyes, with the inbox beside it: cards would only lie over what they tell of
         if (!inside && phone()) y = Math.max(y, g.guiHeight() / 10 + 3);          // a phone's launcher lays a row of its own buttons over the top of the screen: under it, a card cannot be read
         int wait = unread();
         if (wait > 0 && !inside && pocket) {                                                                 // stays until it is read: a card is gone in a few seconds, and in a fight nobody looks at the corner
@@ -306,7 +307,7 @@ public final class Os {
             g.fill(x, y, x + w, y + 13, 0xE4121A1C); g.fill(x, y, x + 2, y + 13, lit ? 0xFFFF6050 : accent()); g.drawString(f, s, x + 7, y + 3, lit ? 0xFFFFE8E0 : 0xFFDCE6E2); y += 16;
         }
         for (Card c : CARDS) {
-            boolean photo = !c.pic.isEmpty(); int w = photo ? 176 : 156, in = (int) Math.min(w + 8, Math.min((c.till - now) / 2, (c.ms - (c.till - now)) / 2 + 20)); int x = right + 8 - in;
+            boolean photo = !c.pic.isEmpty() && !inside; int w = photo ? 176 : 156, in = (int) Math.min(w + 8, Math.min((c.till - now) / 2, (c.ms - (c.till - now)) / 2 + 20)); int x = right + 8 - in;
             var l = f.split(Component.literal(c.text), w - 14); int n = Math.min(3, l.size()), pw = w - 14, ph = photo ? pw * 9 / 16 : 0, h = 15 + n * 10 + (photo ? ph + 4 : 0);
             g.fill(x, y, x + w, y + h, 0xE4121A1C); g.fill(x, y, x + 2, y + h, c.colour); g.drawString(f, f.plainSubstrByWidth(c.title, w - 14), x + 7, y + 4, c.colour);
             for (int i = 0; i < n; i++) g.drawString(f, l.get(i), x + 7, y + 15 + i * 10, 0xFFDCE6E2);

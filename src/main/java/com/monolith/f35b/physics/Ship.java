@@ -24,6 +24,10 @@ public final class Ship {
         public double plane, dive;
         /** The throttle stays where it was put. */
         public boolean lever = true;
+        /** There is a bridge to stand in, with glass to look out of: the first seat is at its wheel, and from there the captain looks with his own eyes. */
+        public boolean bridge;
+        /** A boat that dives: where her captain stands once she is under, inside her. */
+        public V3 below;
         /** Hull for hits: x0 y0 z0 x1 y1 z1 from the waterline. */
         public double[][] box;
         public V3[] seats;
@@ -54,7 +58,7 @@ public final class Ship {
         Spec k = KARAKURT;                                 // project 22800: small, sharp, eight Kalibrs under the deck
         k.nose = -34; k.tail = 34; k.half = 5.5; k.keel = 3.3; k.freeboard = 6; k.vMax = 21; k.vRev = 6; k.accel = 0.95; k.turn = 0.20; k.answer = 0.7; k.grip = 1.1; k.heel = 0.10; k.sway = 0.016; k.heave = 1.6;
         k.box = new double[][]{{-4.6, -3.2, -20, 4.6, 5.2, 33.5}, {-2.6, -2.6, -33, 2.6, 6.2, -20}, {-4.6, 5.2, -14, 4.6, 12.5, 14}, {-2.0, 12.5, -10, 2.0, 21, -3}};
-        k.seats = new V3[]{v(-0.9, 11.2, -10.6), v(0.9, 11.2, -10.6), v(-2.2, 11.2, -9.4), v(2.2, 11.2, -9.4), v(-3.6, 7.2, 18), v(3.6, 7.2, 18), v(-3.6, 7.2, 24), v(3.6, 7.2, 24), v(0, 7.2, 29), v(-2, 7.2, 29)};
+        k.bridge = true; k.seats = new V3[]{v(0, 7.95, -10.02), v(0.95, 7.95, -9.92), v(-1.9, 7.95, -8.2), v(1.9, 7.95, -8.2), v(-3.6, 7.2, 18), v(3.6, 7.2, 18), v(-3.6, 7.2, 24), v(3.6, 7.2, 24), v(0, 7.2, 29), v(-2, 7.2, 29)};
         k.sam = true; k.stand = 5.5; k.exit = v(-6.6, 1, 22); k.watch = v(0, 17, -8); k.camera = 52; k.toughness = 5200;
         k.turrets = new Turret[]{new Turret(v(0, 5.87, -21.8), 4.6, false, 2.7, 0.17, 1.30, false), new Turret(v(0, 5.27, 21), 2.6, true, 2.8, 0.15, 1.45, true)};
         k.arms = new Arm[]{new Arm("ak176", GUN, 1, 304, 9, 0.0016, 0), new Arm("kalibr", MAP, 29, 8, 16, 0), new Arm("pantsir_m", GUN, 3, 4000, 1, 0.005, 1)};
@@ -63,7 +67,8 @@ public final class Ship {
         k = VARSHAVYANKA;                                  // project 636.3: nobody hears it coming
         k.nose = -36; k.tail = 37; k.half = 4.95; k.keel = 7.4; k.freeboard = 2.5; k.vMax = 13; k.vRev = 4; k.accel = 0.55; k.turn = 0.14; k.answer = 0.5; k.grip = 1.3; k.heel = 0.05; k.sway = 0.010; k.heave = 1.2; k.dive = 70;
         k.box = new double[][]{{-4.6, -7.2, -30, 4.6, 2.3, 24}, {-2.6, -5.2, -35.5, 2.6, 0.8, -30}, {-2.4, -5, 24, 2.4, 0.4, 37}, {-1.4, 2.3, -13, 1.4, 7.4, -2}};
-        k.seats = new V3[]{v(0, 5.6, -9.6), v(-0.9, -0.6, -6), v(0.9, -0.6, -6), v(-0.9, -0.6, -4), v(0.9, -0.6, -4), v(-0.9, -0.6, 2), v(0.9, -0.6, 2), v(-0.9, -0.6, 5)};
+        k.bridge = true; k.below = v(0, -2.45, -8.1);          // up: on top of the sail, behind its rail; under: at the periscope in the central post
+        k.seats = new V3[]{v(0, 8.75, -12.4), v(-0.62, -2.45, -11.5), v(0.62, -2.45, -11.5), v(-1.2, -2.45, -9.4), v(1.2, -2.45, -7.0), v(-1.2, -2.45, -6.0), v(1.3, -2.45, -5.6), v(0.3, -2.45, -5.2)};
         k.stand = 3.6; k.exit = v(-3.2, 2.6, -8); k.watch = v(0, 12.0, -9.0); k.camera = 46; k.toughness = 3600; k.quiet = true;
         k.arms = new Arm[]{new Arm("torpedo", TORPEDO, 31, 18, 50, 0), new Arm("kalibr", MAP, 29, 8, 30, 0)};
         k.tubes = new V3[6]; for (int i = 0; i < 6; i++) k.tubes[i] = v((i % 2 == 0 ? -1 : 1) * (i < 2 ? 0.75 : 1.5), i < 2 ? -1.2 : i < 4 ? -2.4 : -3.6, -37);
@@ -72,7 +77,7 @@ public final class Ship {
         k = ZUBR;                                          // project 12322: five hundred tons at sixty knots, then up the beach
         k.nose = -28.5; k.tail = 26.5; k.half = 12.4; k.keel = 0.4; k.freeboard = 6; k.vMax = 34; k.vRev = 9; k.accel = 2.6; k.turn = 0.30; k.answer = 0.8; k.grip = 0.40; k.heel = 0.05; k.sway = 0.010; k.heave = 2.4;
         k.box = new double[][]{{-12.2, 0, -25, -6.6, 8.6, 25}, {6.6, 0, -25, 12.2, 8.6, 25}, {-6.6, 0, -26, 6.6, 3.0, 25}, {-6.6, 8.2, -23, 6.6, 9.4, 18}, {-5.2, 9.4, -17, 5.2, 15.5, 4}, {-10.4, 7.6, 18, 10.4, 13.2, 23.6}};
-        k.seats = new V3[]{v(-1.0, 14.0, -14.2), v(1.0, 14.0, -14.2), v(-2.6, 14.0, -13.2), v(2.6, 14.0, -13.2), v(-5.2, 5.0, -8), v(5.2, 5.0, -8), v(-5.2, 5.0, -4), v(5.2, 5.0, -4), v(-5.2, 5.0, 0), v(5.2, 5.0, 0), v(-5.2, 5.0, 4), v(5.2, 5.0, 4)};
+        k.bridge = true; k.seats = new V3[]{v(0, 12.55, -11.36), v(0.95, 12.55, -11.26), v(-1.9, 12.55, -9.6), v(1.9, 12.55, -9.6), v(-5.2, 5.0, -8), v(5.2, 5.0, -8), v(-5.2, 5.0, -4), v(5.2, 5.0, -4), v(-5.2, 5.0, 0), v(5.2, 5.0, 0), v(-5.2, 5.0, 4), v(5.2, 5.0, 4)};
         k.exit = v(0, 0.5, -34); k.watch = v(0, 18.5, -13); k.camera = 48; k.toughness = 6000; k.tone = 0.8;
         k.turrets = new Turret[]{new Turret(v(-4.7, 9.65, -19.5), 2.4, false, 2.6, 0.2, 1.4, true), new Turret(v(4.7, 9.65, -19.5), 2.4, false, 2.6, 0.2, 1.4, true),
                 new Turret(v(-8.6, 7.7, -14), 1.3, false, 2.4, 0.05, 0.95, false), new Turret(v(8.6, 7.7, -14), 1.3, false, 2.4, 0.05, 0.95, false)};

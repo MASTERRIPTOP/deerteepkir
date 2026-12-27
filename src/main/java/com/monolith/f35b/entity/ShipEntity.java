@@ -185,14 +185,16 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
         p.stopRiding();
     }
 
-    public V3 eyeAt() { return Ship.at(st, eye == 1 ? spec().watch : spec().seats[0]); }
+    /** The first place: where it is drawn, or inside the boat once she is under. */
+    public V3 helm() { Ship.Spec k = spec(); return k.below != null && st.depth > 1.5 ? k.below : k.seats[0]; }
+    public V3 eyeAt() { return Ship.at(st, eye == 1 ? spec().watch : helm()); }
 
     @Override
     protected void positionRider(Entity p, Entity.MoveFunction move) {
         int i = seats.of(p);
         if (i < 0) { if (!hasPassenger(p)) return; i = spec().seats.length - 1; }
         boolean me = level().isClientSide() && p == viewer;
-        V3 w = i == 0 ? (level().isClientSide() && viewer != null && !me ? Ship.at(st, spec().seats[0]) : eyeAt()) : me && eye == 1 ? eyeAt() : Ship.at(st, spec().seats[Math.min(i, spec().seats.length - 1)]);
+        V3 w = i == 0 ? (level().isClientSide() && viewer != null && !me ? Ship.at(st, helm()) : eyeAt()) : me && eye == 1 ? eyeAt() : Ship.at(st, spec().seats[Math.min(i, spec().seats.length - 1)]);
         move.accept(p, w.x, w.y - p.getEyeHeight(), w.z);
     }
 
