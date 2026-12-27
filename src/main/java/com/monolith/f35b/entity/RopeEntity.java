@@ -114,13 +114,17 @@ public class RopeEntity extends Entity {
         if (o == null) return;
         Rigid r = o.rigid();
         Body.Shape a = me.hullShape(), b = o.hullShape();
-        if (level().isClientSide() && !o.here()) {
-            // The other end is worked out by the server and seen here a moment late. Held to that with a stiff cable, a helicopter with fifteen tons under it
-            // is jerked about by every tick of delay: the pull is soft instead, no more than the load weighs and half as much again, and where the load
-            // is going is taken from where it has been seen, not from what it was last said to do.
-            V3 at = world(o, code(1 - i)), go = seen(1 - i, at);
-            double w = Math.min(b.mass() * 1.6, Math.min(a.mass(), b.mass()) * 4.5) * 9.81;
-            tension = Dynamics.rope(me.rigid(), hook(me, code(i)), at.add(go.mul(ahead + 0.15)), go, length(), a.mass() * 3.0, a.mass() * 2.6, w, dt);
+        if (code(0) == BELLY || code(1) == BELLY) {
+            // The cable under a helicopter. Its two ends are worked out on two machines, each from what it knows of the other, and each pulls with what its own
+            // sum gives: the sums must be the same sum, or one end is hauled up by a cable the other hardly feels and one helicopter lifts anything.
+            // So it is the same soft cable at both ends, two and a half metres of give under the load's own weight. Held to a stiff one, a helicopter was jerked
+            // about by every tick the load is seen late; where the load is going is taken from where it has been seen, not from what it was last said to do.
+            boolean far = level().isClientSide() && !o.here();
+            V3 at = world(o, code(1 - i)), go;
+            if (far) { go = seen(1 - i, at); at = at.add(go.mul(ahead + 0.15)); }
+            else { go = o.here() || !level().isClientSide() ? r.speed3() : r.vel; at = at.add(go.mul(ahead + (o.here() ? 0 : 0.05))); }
+            double light = Math.min(a.mass(), b.mass()), most = (far && me.flies() ? Math.min(light * 4.5, b.mass() * 1.6) : light * 4.5) * 9.81;
+            tension = Dynamics.rope(me.rigid(), hook(me, code(i)), at, go, length(), light * 4.0, light * 3.0, most, dt);
             return;
         }
         V3 v = o.here() || !level().isClientSide() ? r.speed3() : r.vel, p = world(o, code(1 - i)).add(v.mul(ahead + (o.here() ? 0 : level().isClientSide() ? 0.15 : 0.05)));          // what comes over the network is already old

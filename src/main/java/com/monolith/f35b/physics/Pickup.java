@@ -278,6 +278,9 @@ public final class Pickup {
             double d = j / 8.0 * reach, y = g.y(p.x + f.x * d + side.x * 0.11 * i, p.z + f.z * d + side.z * 0.11 * i);
             if (y - p.y <= step) best = Math.max(best, y - ramp * Math.abs(d));
         }
+        // Nothing round it is low enough to stand on: it is not before a wall, it is IN the ground, driven there by a hard landing. Without this it found
+        // no ground at all from then on and fell out of the world. It stands on what is above it.
+        if (best < -1e8) { double y = g.y(p.x, p.z); if (y - p.y < 5) best = y; }
         return best;
     }
 

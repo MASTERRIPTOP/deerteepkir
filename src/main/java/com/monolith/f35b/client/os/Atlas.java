@@ -43,7 +43,7 @@ final class Atlas {
         Store.WORK.execute(() -> {
             Map<Long, int[]> got = new HashMap<>();
             if (Files.isRegularFile(f)) try (DataInputStream in = new DataInputStream(new GZIPInputStream(Files.newInputStream(f), 1 << 16))) {
-                int n = in.readInt(); for (int i = 0; i < n && i < 1024; i++) { long k = in.readLong(); int[] c = new int[256]; byte[] b = new byte[512]; in.readFully(b); for (int j = 0; j < 256; j++) { int v = (b[j * 2] & 255) << 8 | b[j * 2 + 1] & 255; c[j] = 0xFF000000 | (v >> 11 & 31) * 255 / 31 << 16 | (v >> 5 & 63) * 255 / 63 << 8 | (v & 31) * 255 / 31; } got.put(k, c); }
+                int n = in.readInt(); for (int i = 0; i < n && i < 1024; i++) { long k = in.readLong(); int[] c = new int[256]; byte[] b = new byte[512]; in.readFully(b); for (int j = 0; j < 256; j++) { int v = (b[j * 2] & 255) << 8 | b[j * 2 + 1] & 255; c[j] = 0xFF000000 | (v >> 11 & 31) * 255 / 31 << 16 | (v >> 5 & 63) * 255 / 63 << 8 | (v & 31) * 255 / 31; } if (!FireMapScreen.blank(c)) got.put(k, c); }       // what was kept black from before the land had come is not the map
             } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] map: " + e); }
             Minecraft.getInstance().execute(() -> { if (level != of) return; DONE.add(key(rx, rz)); got.forEach((k, c) -> { if (FireMapScreen.seen().putIfAbsent(k, c) == null) KEPT.put(k, c); }); });
         });

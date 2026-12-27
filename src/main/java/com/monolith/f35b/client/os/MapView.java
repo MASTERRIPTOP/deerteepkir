@@ -30,8 +30,9 @@ final class MapView {
             int z = (int) Math.floor(cz + (j - h / 2.0) * s);
             for (int i = 0; i < w; i++) {
                 int x = (int) Math.floor(cx + (i - w / 2.0) * s); long k = (long) (x >> 4) << 32 | z >> 4 & 0xFFFFFFFFL; if (k != key) { key = k; c = seen.get(k); }
-                int col = c == null ? ((x >> 3) + (z >> 3) & 1) == 0 ? 0xFF12191B : 0xFF141C1E : c[(z & 15) << 4 | x & 15];
-                if (Math.floorMod(x, grid) < s || Math.floorMod(z, grid) < s) col = mix(col, 0xFF7FB8A4, c == null ? 0.18f : 0.22f);
+                boolean none = c == null || c[(z & 15) << 4 | x & 15] == 0xFF000000;             // nothing with a colour there: not seen
+                int col = none ? ((x >> 3) + (z >> 3) & 1) == 0 ? 0xFF12191B : 0xFF141C1E : c[(z & 15) << 4 | x & 15];
+                if (Math.floorMod(x, grid) < s || Math.floorMod(z, grid) < s) col = mix(col, 0xFF7FB8A4, none ? 0.18f : 0.22f);
                 im.setPixel(i, j, col);
             }
         }

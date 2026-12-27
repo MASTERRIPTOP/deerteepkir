@@ -129,26 +129,39 @@ public class FireMapScreen extends Screen {
     // -------------------------------------------------------------------- map
     private void look() { look(board.vehicle().getX(), board.vehicle().getZ(), tick); }
 
+    /** The chunks round a place, the nearest first. */
+    private static final int[] ROUND = new int[35 * 35];
+    static { Integer[] o = new Integer[35 * 35]; for (int i = 0; i < o.length; i++) o[i] = i; java.util.Arrays.sort(o, java.util.Comparator.comparingInt(i -> Math.max(Math.abs(i % 35 - 17), Math.abs(i / 35 - 17)))); for (int i = 0; i < o.length; i++) ROUND[i] = o[i]; }
+    /** Nothing in it has a colour: it was read while the land was not there. */
+    public static boolean blank(int[] c) { for (int v : c) if ((v & 0xFFFFFF) != 0) return false; return true; }
     /** Remembers the colours of the country around a place. */
     public static void look(double atX, double atZ, int tick) {
         var level = Minecraft.getInstance().level;
         if (level == null) return;
         if (seenLevel != level) { SEEN.clear(); seenLevel = level; }
-        int pcx = (int) Math.floor(atX) >> 4, pcz = (int) Math.floor(atZ) >> 4;
+        int pcx = (int) Math.floor(atX) >> 4, pcz = (int) Math.floor(atZ) >> 4, fresh = 0, low = level.getMinY();
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int a = -17; a <= 17; a++) for (int b = -17; b <= 17; b++) {
-            int x0 = pcx + a, z0 = pcz + b;
+        for (int o : ROUND) {
+            int a = o % 35 - 17, b = o / 35 - 17, x0 = pcx + a, z0 = pcz + b;
             long key = (long) x0 << 32 | z0 & 0xFFFFFFFFL;
-            if (!level.hasChunk(x0, z0) || SEEN.containsKey(key) && (Math.abs(a) > 8 || Math.abs(b) > 8 || (tick / 20 + a + b & 3) != 0)) continue;
+            int[] old = SEEN.get(key);
+            // A client's world answers yes for every chunk, also for those the server has not sent: such a chunk was read as bottomless and painted black for
+            // good, on the map and in what is kept of it on disk. The store of chunks is asked instead, and what was painted that way is thrown out.
+            boolean empty = old != null && blank(old);
+            if (!com.monolith.f35b.physics.Ahead.there(level, x0 << 4, z0 << 4)) { if (empty) SEEN.remove(key); continue; }
+            if (old != null && !empty && (Math.abs(a) > 8 || Math.abs(b) > 8 || (tick / 20 + a + b & 3) != 0)) continue;
+            if ((old == null || empty) && ++fresh > 90) continue;                       // a whole country at once is a stutter: the rest a second later
             int[] c = new int[256];
             for (int i = 0; i < 256; i++) {
                 int x = (x0 << 4) + (i & 15), z = (z0 << 4) + (i >> 4), y = level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
                 BlockState s = level.getBlockState(p.set(x, y - 1, z));
-                int col = s.getMapColor(level, p).col, up = level.hasChunk(x >> 4, z - 1 >> 4) ? level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z - 1) : y;
+                int col = s.getMapColor(level, p).col;
+                for (int d = 2; col == 0 && d < 26 && y - d >= low; d++) col = level.getBlockState(p.set(x, y - d, z)).getMapColor(level, p).col;       // glass, a barrier, a light: what lies under it
+                int up = com.monolith.f35b.physics.Ahead.there(level, x, z - 1) ? level.getHeight(Heightmap.Types.WORLD_SURFACE, x, z - 1) : y;
                 double k = 0.80 + Math.max(-0.22, Math.min(0.20, (y - up) * 0.09));
                 c[i] = 0xFF000000 | (int) ((col >> 16 & 255) * k) << 16 | (int) ((col >> 8 & 255) * k) << 8 | (int) ((col & 255) * k);
             }
-            SEEN.put(key, c);
+            if (blank(c)) SEEN.remove(key); else SEEN.put(key, c);
         }
     }
 
@@ -156,7 +169,7 @@ public class FireMapScreen extends Screen {
     /** Colour of one block as last seen. */
     public static int colour(int x, int z) {
         int[] c = SEEN.get((long) (x >> 4) << 32 | z >> 4 & 0xFFFFFFFFL);
-        return c == null ? 0xFF12181A : c[(z & 15) << 4 | x & 15];
+        return c == null || c[(z & 15) << 4 | x & 15] == 0xFF000000 ? 0xFF12181A : c[(z & 15) << 4 | x & 15];
     }
 
     private void paint() {
@@ -167,6 +180,7 @@ public class FireMapScreen extends Screen {
         for (int j = 0; j < TEX; j++) for (int i = 0; i < TEX; i++) {
             int x = (int) Math.floor(cx + (i - TEX / 2.0) * s), z = (int) Math.floor(cz + (j - TEX / 2.0) * s);
             int[] c = SEEN.get((long) (x >> 4) << 32 | z >> 4 & 0xFFFFFFFFL);
+            if (c != null && c[(z & 15) << 4 | x & 15] == 0xFF000000) c = null;                 // nothing with a colour there: not seen
             int col = c == null ? 0xFF12181A : c[(z & 15) << 4 | x & 15];
             if (Math.floorMod(x, grid) < s || Math.floorMod(z, grid) < s) col = c == null ? 0xFF24383A : (col & 0xFEFEFE) >> 1 | 0xFF000000;
             im.setPixel(i, j, col);

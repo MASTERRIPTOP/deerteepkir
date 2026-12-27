@@ -4673,6 +4673,17 @@ public class Autopilot implements ClientModInitializer {
             for (int i = 0; i < pages.length; i++) { int k = i; run(m -> { com.monolith.f35b.client.menu.GuideScreen.open(k); m.setScreen(new com.monolith.f35b.client.menu.GuideScreen(null)); }); waitTicks(10); if (i % 3 == 0 || i == 4) shot("guide_" + pages[i]); }
             check(get(m -> m.screen instanceof com.monolith.f35b.client.menu.GuideScreen), "it opens and stays open"); run(m -> m.setScreen(null)); waitTicks(4);
         });
+        each("the map paints only land that has come", () -> {
+            // He came to a place and looked at the map: it was black. It had been painted the moment he arrived, before the server had sent a single chunk,
+            // and what was painted black then stayed black, on the screen and in what the map keeps on disk.
+            cmd("give @a monolith_f35b:pda"); int x = X + 40000, z = 9000; cmd("tp @a " + x + " -40 " + z); waitTicks(2);
+            for (int i = 0; i < 5; i++) { run(m -> com.monolith.f35b.client.FireMapScreen.look(m.player.getX(), m.player.getZ(), 0)); waitTicks(1); }
+            java.util.function.Supplier<int[]> count = () -> get(m -> { int black = 0, good = 0; for (var e : com.monolith.f35b.client.FireMapScreen.seen().entrySet()) { int cx = (int) (e.getKey() >> 32), cz = (int) (long) e.getKey(); if (Math.abs(cx - (x >> 4)) > 20 || Math.abs(cz - (z >> 4)) > 20) continue; if (com.monolith.f35b.client.FireMapScreen.blank(e.getValue())) black++; else good++; } return new int[]{black, good}; });
+            int[] early = count.get(); waitTicks(200); int[] late = count.get(); int far = get(m -> m.options.getEffectiveRenderDistance());
+            say("chunks on the map round a place he has just come to: " + early[1] + " painted and " + early[0] + " black at once, " + late[1] + " painted and " + late[0] + " black ten seconds later; land is shown for " + far + " chunks");
+            check(early[0] == 0 && late[0] == 0, "nothing is painted black, neither at once nor later"); check(late[1] > 80, "and the land that has come is on the map: " + late[1]);
+            os("map"); sleep(600); shot("map_new_place"); shut();
+        });
     }
 
     // ================================================================== the autopilot looks before it runs
@@ -4774,12 +4785,19 @@ public class Autopilot implements ClientModInitializer {
     private double[] landRun(String kind, int fx, int fz, int px, int pz, int most, java.util.function.BiPredicate<Double, Double> wet) {
         cmd("tp @a " + fx + " 45 " + fz); waitTicks(60); double dx = px - fx, dz = pz - fz, d = Math.hypot(dx, dz); V3 dir = new V3(dx / d, 0, dz / d);
         int j = srv(l -> { var a = (AircraftEntity) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(MonolithF35B.id(kind)).create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND); a.setPos(fx + 0.5, 60, fz + 0.5); a.st.pos = new V3(fx + 0.5, 60, fz + 0.5); a.st.q = facing(dir); a.st.vel = dir.mul(110); a.st.engine = 1; a.st.n1 = 0.6; a.st.gear = 0;
-            a.plan(new com.monolith.f35b.net.ModNetwork.AutoPlan(0, 3, 0, 0, 100, (float) dir.x, (float) dir.z, 0, 0, 0, new int[]{px, pz})); l.addFreshEntity(a); l.players().get(0).startRiding(a); return a.getId(); }); waitTicks(3); view(CameraType.THIRD_PERSON_BACK);
-        double[] r = new double[10];
+            a.plan(new com.monolith.f35b.net.ModNetwork.AutoPlan(0, 3, 0, 0, 100, (float) dir.x, (float) dir.z, 0, 0, 0, new int[]{px, pz})); l.addFreshEntity(a); l.players().get(0).startRiding(a); return a.getId(); }); waitTicks(3);
+        // The pilot's side has been handed a machine it never saw before: it knows where it is and how fast, not which way its nose points, and takes it for north.
+        // Coming from the north that put the jet tail first into its own wind, and it fell out of the sky before the autopilot had done anything. In play nobody
+        // boards a machine in the tick it appears; here the trial says which way it flies.
+        run(m -> { var a = F35BClient.localJet; if (a == null) return; a.st.q = facing(dir); a.st.vel = dir.mul(110); a.st.omega = V3.ZERO; a.st.engine = 1; a.st.n1 = 0.6; a.st.gear = 0; }); waitTicks(1); view(CameraType.THIRD_PERSON_BACK);
+        double[] r = new double[10]; java.util.ArrayDeque<String> last = new java.util.ArrayDeque<>();
         for (int i = 0; i < most; i++) {
             waitTicks(2);
             double[] q = get(m -> { var a = F35BClient.localJet; if (a == null) return null; V3 f = a.st.q.forward(); return new double[]{a.auto.phase, a.getX(), a.getZ(), a.st.onGround ? 1 : 0, a.st.aglM, a.st.damage, a.st.vel.len(), a.auto.mode, a.auto.strip, Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, (f.x * dir.x + f.z * dir.z) / Math.max(1e-6, Math.hypot(f.x, f.z))))))}; });
             if (q == null) break;
+            String now = get(m -> { var a = F35BClient.localJet; if (a == null) return ""; V3 f = a.st.q.forward(); return String.format(Locale.ROOT, "stage %d strip %d at %.0f / %.0f, %.0f up, %.0f m/s, sinks %.1f, bank %.0f, nose %.0f up and %.0f from north, damage %.2f", a.auto.stage(), a.auto.strip, a.getX() - px, a.getZ() - pz, a.st.aglM, a.st.vel.len(), -a.st.vel.y, a.st.q.bankDeg(), Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, f.y)))), Math.toDegrees(Math.atan2(f.x, -f.z)), a.st.damage); });
+            last.add(i + ": " + now); if (last.size() > 24) last.poll(); if (i < 4) say(kind + " at the start " + i + ": " + now);
+            if (q[5] > 0 && r[6] == 0) for (String t : last) say(kind + " before it was hurt, " + t);
             r[0] = (int) r[0] | 1 << (int) q[0]; if (q[3] == 1) { r[1] = 1; if (wet.test(q[1], q[2])) r[2]++; } r[3] = q[8]; r[4] = q[7]; r[5] = q[4]; r[6] = q[5]; r[7] = q[1] - px; r[8] = q[2] - pz; r[9] = q[9];
             if (i % 100 == 0) say(String.format(Locale.ROOT, "%s to land: phase %.0f, mode %.0f, strip %.0f, at %.0f / %.0f from the point, %s, %.0f m/s", kind, q[0], q[7], q[8], q[1] - px, q[2] - pz, q[3] == 1 ? "on the ground" : String.format(Locale.ROOT, "%.0f up", q[4]), q[6]));
             if (q[3] == 1 && q[6] < 0.5 && i > 40) break;                                        // it stands
@@ -4821,7 +4839,7 @@ public class Autopilot implements ClientModInitializer {
             boolean off = srv(l -> !((com.monolith.f35b.entity.Heavy) l.getEntity(load)).solid().roped());
             double up = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(load)).rigid().q.up().y), harm = srv(l -> (double) com.monolith.f35b.entity.Matter.damage((com.monolith.f35b.entity.Heavy) l.getEntity(load)));
             say(String.format(Locale.ROOT, "set down at %.1f / %.1f / %.1f, let go %s («%s»), upright %.2f, damage %.2f", end.x - x, end.y, end.z, off, bar(), up, harm));
-            check(off, "the same key lets it go"); check(Math.max(Math.abs(end.x - x), Math.abs(end.z)) > 14 && end.y < -56.5, "it stands on dry ground beside the basin"); check(up > 0.9, "on its wheels");
+            check(off, "the same key lets it go"); check(Math.max(Math.abs(end.x - x), Math.abs(end.z)) > 14 && end.y < -56.5 && end.y > -59.5, "it stands on dry ground beside the basin, not in it and not under it: " + end.y); check(up > 0.9, "on its wheels");
             cmd("ride " + me + " dismount"); waitTicks(10); sweep();
             cmd(String.format("fill %d -60 -12 %d -48 12 minecraft:air", x - 12, x + 12)); cmd(String.format("fill %d -61 -12 %d -61 12 minecraft:grass_block", x - 12, x + 12));
         });

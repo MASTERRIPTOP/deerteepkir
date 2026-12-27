@@ -291,6 +291,9 @@ public final class TankModel {
             if (y - p.y > STEP) continue;                               // a wall is not something to stand on
             best = Math.max(best, y - 0.85 * Math.abs(d));
         }
+        // Nothing round it is low enough to stand on: it is not before a wall, it is IN the ground, driven there by a hard landing. Without this it found
+        // no ground at all from then on and fell out of the world. It stands on what is above it.
+        if (best < -1e8) { double y = g.y(p.x, p.z); if (y - p.y < 5) best = y; }
         return best;
     }
 
