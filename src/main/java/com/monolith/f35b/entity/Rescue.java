@@ -50,12 +50,14 @@ public final class Rescue {
     private static final String[] SIGN = {"", " ₵", " кр"};
 
     // ------------------------------------------------------------------ asked for
-    /** In water over its roof or full of it, with nobody in it and nothing on it. */
-    private static boolean sunk(Entity e) {
-        if (!(e instanceof Heavy h) || e instanceof ShipEntity || e instanceof HeliEntity && ((HeliEntity) e).script != null || e.isRemoved() || e.isVehicle() || h.solid().ropes() > 0 || h.solid().lashed()) return false;
+    /** In water over its roof or full of it: a machine, not a ship and not a splinter of a wreck. */
+    private static boolean wet(Entity e) {
+        if (!(e instanceof Heavy h) || e instanceof ShipEntity || e instanceof HeliEntity && ((HeliEntity) e).script != null || e.isRemoved()) return false;
         if (e instanceof WreckEntity w && !w.hull()) return false;
         return h.rigid().flood > 0.5 || h.rigid().wet > 0.6 && !h.swimming();
     }
+    /** The same with nobody in it and nothing on it: that one can be taken. */
+    private static boolean sunk(Entity e) { return wet(e) && !e.isVehicle() && e instanceof Heavy h && h.solid().ropes() == 0 && !h.solid().lashed(); }
     private static double top(ServerLevel l, double x, double z) { return l.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z)); }
     private static boolean dry(ServerLevel l, double x, double z) {
         double y0 = top(l, x, z);
@@ -81,7 +83,13 @@ public final class Rescue {
     public static boolean ask(ServerPlayer p) {
         ServerLevel l = p.level(); Entity load = null; double near = 1e18;
         for (Entity e : l.getEntities(p, p.getBoundingBox().inflate(NEAR, 80, NEAR), Rescue::sunk)) { double d = e.distanceToSqr(p); if (d < near) { near = d; load = e; } }
-        if (load == null) { say(p, "none", NEAR); return false; }
+        if (load == null) {
+            // A machine with somebody in it is not taken, and the man who sits in his own sunken tank must be told so, not that there is none. A machine he drives
+            // is worked out on his side, so for his own the water around it is asked as well.
+            Entity own = p.getRootVehicle(); boolean manned = own != p && own instanceof Heavy && !(own instanceof ShipEntity) && (wet(own) || !l.getFluidState(BlockPos.containing(own.getX(), own.getY() + 2.2, own.getZ())).isEmpty());
+            if (!manned) manned = !l.getEntities(p, p.getBoundingBox().inflate(NEAR, 80, NEAR), e -> e.isVehicle() && wet(e)).isEmpty();
+            say(p, manned ? "manned" : "none", NEAR); return false;
+        }
         if (!l.isPositionEntityTicking(load.blockPosition())) { say(p, "closer", load.getDisplayName()); return false; }                // too far for the server to move it: it would hang on the hook like a stone
         for (Flight f : FLIGHTS) if (f.phase < FREE && (f.load == load || f.payer.equals(p.getUUID()))) { say(p, "busy"); return false; }
         V3 at = new V3(load.getX(), load.getY(), load.getZ());

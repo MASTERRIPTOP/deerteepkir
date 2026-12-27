@@ -4771,6 +4771,7 @@ public class Autopilot implements ClientModInitializer {
     private int rescuers(int X) { return srv(l -> l.getEntitiesOfClass(HeliEntity.class, new net.minecraft.world.phys.AABB(X - 500, -64, -500, X + 500, 300, 500), h -> h.script != null).size()); }
     private void rescue() {
         final int X = 165000, PRICE = com.monolith.f35b.entity.Rescue.PRICE; say("=== rescue === " + (System.currentTimeMillis() - began) / 1000 + " s"); clean(X); sweep(); calm(); cmd("gamemode creative @a"); russian();
+        String me = get(m -> m.player.getScoreboardName());
         each("for ten thousand a helicopter comes by itself and sets a sunken machine on dry land", () -> {
             cmd("tp @a " + X + " -40 30"); waitTicks(100);
             cmd(String.format("fill %d -60 -12 %d -48 12 minecraft:stone hollow", X - 12, X + 12)); cmd(String.format("fill %d -48 -11 %d -48 11 minecraft:air", X - 11, X + 11)); cmd(String.format("fill %d -59 -11 %d -49 11 minecraft:water", X - 11, X + 11)); waitTicks(20);
@@ -4778,6 +4779,12 @@ public class Autopilot implements ClientModInitializer {
             check(place(load).y < -56 && srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(load)).rigid().flood) > 0.5, "a launcher put into the basin lies on the bottom, full of water");
             at(X + 0.5, -60, 40.5, X + 0.5, -52, 0); run(m -> m.player.getAbilities().flying = false); waitTicks(20);
             check(warPurse() >= 0, "the purse of the war mod is found by its names"); int marks = com.monolith.war.Data.changes;
+            warPurse(PRICE * 3); cmd("ride " + me + " mount @e[type=monolith_f35b:himars,sort=nearest,limit=1]"); waitTicks(15);
+            if (srv(l -> first(l).getVehicle() == l.getEntity(load))) {
+                run(m -> m.player.connection.sendCommand("rescue")); waitTicks(20);
+                check(srv(l -> com.monolith.f35b.entity.Rescue.phase(l.getEntity(load))) < 0 && warPurse() == PRICE * 3 && rescuers(X) == 0, "called from inside the sunken machine, nothing comes and nothing is paid: it takes an empty one only");
+                cmd("ride " + me + " dismount"); waitTicks(10); cmd("effect give " + me + " minecraft:water_breathing 60 1 true"); at(X + 0.5, -60, 40.5, X + 0.5, -52, 0); run(m -> m.player.getAbilities().flying = false); waitTicks(20);
+            } else say("the launcher takes no rider by the game's own command: the call from inside is not tried");
             warPurse(300); bank(9000); run(m -> m.player.connection.sendCommand("rescue")); waitTicks(20);
             check(srv(l -> com.monolith.f35b.entity.Rescue.phase(l.getEntity(load))) < 0 && warPurse() == 300 && bank() == 9000 && rescuers(X) == 0, "with three hundred in one purse and nine thousand in the other nothing comes and nothing is taken");
             warPurse(PRICE + 5000); bank(PRICE + 700); run(m -> m.player.connection.sendCommand("rescue")); waitTicks(20);
@@ -4820,7 +4827,7 @@ public class Autopilot implements ClientModInitializer {
             cmd("kill @e[type=!player]"); cmd(String.format("fill %d -60 -12 %d -48 12 minecraft:air", X - 12, X + 12)); cmd(String.format("fill %d -61 -12 %d -61 12 minecraft:grass_block", X - 12, X + 12));
         });
         each("what the bot gives: the two purses and the rank of the war mod, by a word of the console", () -> {
-            String me = get(m -> m.player.getScoreboardName()); java.util.UUID id = get(m -> m.player.getUUID());
+            java.util.UUID id = get(m -> m.player.getUUID());
             warPurse(100); bank(200); srv(l -> { com.monolith.war.Data.of(id).xp = 150; return 0; }); int calls = com.monolith.war.Core.rewards;
             cmd("monolith warmod money " + me + " 900"); waitTicks(10); check(warPurse() == 1000, "nine hundred are added to the purse on the screen: " + warPurse());
             cmd("monolith warmod money " + me + " -5000"); waitTicks(10); check(warPurse() == 1000, "more than there is cannot be taken from it: " + warPurse());
