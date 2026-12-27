@@ -30,6 +30,8 @@ public class GrenadeEntity extends Entity {
     public static final int FRAG = 1, JUMP = 2, THERMO = 3, SMOKE = 4, STICKY = 5, KINDS = 5;
     /** Not a round of the launcher: a block of C-4 thrown by hand. */
     public static final int C4 = 6;
+    /** Thrown by hand, with a fuse that burns by time: they knock against things and roll before they go off. */
+    public static final int HAND_FRAG = 7, HAND_SMOKE = 8, HAND_FLASH = 9;
     public static final double GRAVITY = 9.81 / 400, DRAG = 0.9945, ARM = 11;
     private static final EntityDataAccessor<Integer> KIND = SynchedEntityData.defineId(GrenadeEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> VX = SynchedEntityData.defineId(GrenadeEntity.class, EntityDataSerializers.FLOAT),
@@ -41,6 +43,8 @@ public class GrenadeEntity extends Entity {
     private Vec3 vel;
     private double flown;
     private int hop = -1;
+    /** Ticks left on the fuse of a hand grenade. */
+    private int fuse = 80;
     /** For the renderer: where it was a tick ago and how it tumbles. */
     public Vec3 before = Vec3.ZERO;
 
@@ -62,7 +66,32 @@ public class GrenadeEntity extends Entity {
         return g;
     }
 
+    /** A grenade leaves a hand: its fuse has been burning since the pin came out. */
+    public static GrenadeEntity toss(ServerLevel l, Entity thrower, Vec3 from, Vec3 v, int kind, int fuse) {
+        GrenadeEntity g = launch(l, thrower, from, v, kind); g.fuse = fuse;
+        return g;
+    }
+
     public int kind() { return getEntityData().get(KIND); }
+    public boolean hand() { int k = kind(); return k >= HAND_FRAG && k <= HAND_FLASH; }
+    /**
+     * One tick of a hand grenade, the same on both sides: it flies, knocks against a block and loses most of its bounce, rolls, lies still.
+     * @return it knocked hard enough to be heard
+     */
+    private boolean knock(Vec3 from, Vec3 v) {
+        if (v.lengthSqr() == 0 && level().clip(new net.minecraft.world.level.ClipContext(from, from.add(0, -0.08, 0), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this)).getType() != net.minecraft.world.phys.HitResult.Type.MISS) return false;
+        Vec3 to = from.add(v);
+        var b = level().clip(new net.minecraft.world.level.ClipContext(from, to, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, this));
+        if (b.getType() == net.minecraft.world.phys.HitResult.Type.MISS) { setPos(to); vel = step(v); return false; }
+        if (b.isInside()) { vel = Vec3.ZERO; return false; }                 // a door shut on it: it stays where it is
+        Vec3 n = new Vec3(b.getDirection().getStepX(), b.getDirection().getStepY(), b.getDirection().getStepZ());
+        // the ground takes more of its run than a wall does: it is heavy and not round
+        double vn = v.dot(n); Vec3 r = v.subtract(n.scale(vn)).scale(n.y > 0.5 ? 0.55 : 0.7).subtract(n.scale(vn * 0.35));
+        if (n.y > 0.5 && Math.abs(vn) < 0.1) { r = new Vec3(r.x * 0.82, 0, r.z * 0.82); if (r.lengthSqr() < 0.0009) r = Vec3.ZERO; }      // it rolls, then it lies
+        setPos(b.getLocation().add(n.scale(0.03))); vel = r;
+        return Math.abs(vn) > 0.12;
+    }
+    private void course() { getEntityData().set(VX, (float) vel.x); getEntityData().set(VY, (float) vel.y); getEntityData().set(VZ, (float) vel.z); }
     public Vec3 velocity() { if (vel == null) vel = new Vec3(getEntityData().get(VX), getEntityData().get(VY), getEntityData().get(VZ)); return vel; }
     /** One tick of free flight. The sight of the launcher draws its arc with the same step. */
     public static Vec3 step(Vec3 v) { return new Vec3(v.x * DRAG, v.y * DRAG - GRAVITY, v.z * DRAG); }
@@ -79,11 +108,27 @@ public class GrenadeEntity extends Entity {
         Vec3 from = position(), v = velocity(), to = from.add(v);
         before = from;
         if (level().isClientSide()) {
+            if (hand()) { knock(from, v); return; }
             if (tickCount > 1 && tickCount % 2 == 0 && kind() != C4) level().addParticle(kind() == SMOKE ? Fx.CLOUD : Fx.SMOKE, from.x, from.y, from.z, 0, 0, 0);
             setPos(to); vel = step(v);
             return;
         }
         ServerLevel l = (ServerLevel) level();
+        if (hand()) {
+            if (--fuse <= 0) { burst(from.add(0, 0.05, 0)); return; }
+            if (v.lengthSqr() > 0.0025) {                                  // somebody in its way: it drops at his feet
+                ShellEntity.Hit h = ShellEntity.trace(l, this, from, to, tickCount < 8 ? gunner : null);
+                if (h != null && h.entity() != null) {
+                    Vec3 d = v.normalize(); setPos(h.at().x - d.x * 0.15, h.at().y, h.at().z - d.z * 0.15); vel = new Vec3(-v.x * 0.12, Math.min(0, v.y) * 0.2, -v.z * 0.12); course();
+                    return;
+                }
+            }
+            Vec3 was = step(v);
+            if (knock(from, v)) l.playSound(null, getX(), getY(), getZ(), SoundEvents.ANVIL_LAND, SoundSource.PLAYERS, 0.16f, 2.0f);
+            if (!vel.equals(was)) course();                                // it has knocked against something: both sides go on from the same course
+            if (getY() < l.getMinY() - 16) discard();
+            return;
+        }
         if (hop >= 0) {                                                    // the jumping one is on its way up
             setPos(to); vel = step(v);
             if (hop-- == 0) burst(position());
@@ -133,7 +178,12 @@ public class GrenadeEntity extends Entity {
     }
 
     private void burst(Vec3 at) {
-        Strikes.grenade((ServerLevel) level(), at, kind(), gunner);
+        int k = kind();
+        if (k == HAND_FLASH) Strikes.flash((ServerLevel) level(), at, gunner);
+        else {
+            if (k == HAND_FRAG) Strikes.shatter((ServerLevel) level(), at, 4.0);                   // the windows go first: glass stops no splinter
+            Strikes.grenade((ServerLevel) level(), at, k == HAND_FRAG ? FRAG : k == HAND_SMOKE ? SMOKE : k, gunner);
+        }
         discard();
     }
 }

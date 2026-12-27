@@ -4508,6 +4508,80 @@ public class Autopilot implements ClientModInitializer {
             int now = srv(l -> com.monolith.f35b.war.War.man(first(l)).xp); check(now > xp, "the kill is his who pressed it: xp " + xp + " -> " + now); shot("c4_16_credit");
             srv(l -> { foe.stopRiding(); Mate.leave(foe); return 0; });
         });
+        // ------------------------------------------------------------- grenades for the hand
+        each("hand grenade thrown", () -> {
+            final int X = 143900; c4Start(X);
+            cmd("item replace entity @a hotbar.0 with monolith_f35b:grenade_frag 3"); run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(10);
+            face(180, -14); waitTicks(4); int was = srv(l -> com.monolith.f35b.kit.Nades.thrown); String before = srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade);
+            hold(o -> o.keyUse); waitTicks(12); int burnt = srv(l -> com.monolith.f35b.kit.Nades.burning(first(l)));
+            check(burnt >= 8 && flying40() == 0, "the use key held: the pin is out, the fuse burns in the hand for " + burnt + " ticks and nothing flies yet"); shot("nade_1_arm_back");
+            release(o -> o.keyUse); waitTicks(4);
+            check(srv(l -> com.monolith.f35b.kit.Nades.thrown) == was + 1 && flying40() == 1 && pocket("grenade_frag") == 2, "let go: one leaves the hand and flies, two stay in the pocket: " + pocket("grenade_frag")); shot("nade_2_in_the_air");
+            waitTicks(44);                                                    // it has come down, hopped and rolled: a husk is stood two blocks from where it lies
+            double[] lies = srv(l -> { var g = l.getEntitiesOfClass(com.monolith.f35b.entity.GrenadeEntity.class, first(l).getBoundingBox().inflate(80)); return g.isEmpty() ? null : new double[]{g.get(0).getX(), g.get(0).getY(), g.get(0).getZ(), g.get(0).velocity().length()}; });
+            double[] seen = get(m -> { var g = m.level.getEntitiesOfClass(com.monolith.f35b.entity.GrenadeEntity.class, m.player.getBoundingBox().inflate(80)); return g.isEmpty() ? null : new double[]{g.get(0).getX(), g.get(0).getY(), g.get(0).getZ()}; });
+            double went = lies == null ? -1 : 6.5 - lies[2];
+            say("hand grenade: " + (lies == null ? "gone already" : String.format(Locale.ROOT, "lies %.1f blocks from the thrower at %.2f %.2f %.2f, speed %.3f", went, lies[0], lies[1], lies[2], lies[3])));
+            check(lies != null && went > 12 && went < 40, "a full throw a little above the level goes a believable way: " + went + " blocks");
+            check(lies != null && seen != null && Math.abs(lies[0] - seen[0]) + Math.abs(lies[1] - seen[1]) + Math.abs(lies[2] - seen[2]) < 0.8, "this side draws it where it lies: " + (lies == null || seen == null ? "?" : String.format(Locale.ROOT, "%.2f %.2f %.2f against %.2f %.2f %.2f", seen[0], seen[1], seen[2], lies[0], lies[1], lies[2])));
+            if (lies != null) cmd(String.format(Locale.ROOT, "summon minecraft:husk %.2f -60 %.2f {NoAI:1b,PersistenceRequired:1b,Silent:1b,attributes:[{id:\"minecraft:max_health\",base:200d}],Health:200f}", lies[0] + 2, lies[2]));
+            float h0 = 200; int t = 0; for (; t < 60 && srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade).equals(before); t++) waitTicks(1);
+            String burst = srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade); waitTicks(6);
+            float left = srv(l -> { var h = l.getEntitiesOfClass(net.minecraft.world.entity.monster.zombie.Husk.class, first(l).getBoundingBox().inflate(80)); return h.isEmpty() ? -1f : h.get(0).getHealth(); });
+            int total = burnt + 4 + 44 + t;
+            say("hand grenade: went off about " + total + " ticks after the pin at " + burst + ", the husk two blocks from it has " + left + " of 200");
+            check(!burst.equals(before) && total >= 70 && total <= 96, "four seconds after the pin it goes off: about " + total + " ticks"); check(flying40() == 0, "and is gone");
+            check(left >= 0 && h0 - left > 4, "its splinters reach the husk two blocks from it: " + (h0 - left) + " of its health"); check(get(m -> m.player.getHealth()) >= 19.5f, "the thrower, that far off, is not touched"); shot("nade_3_burst");
+            cmd("kill @e[type=minecraft:husk]");
+        });
+        each("hand grenade knocks against a wall", () -> {
+            final int X = 144100; c4Start(X); cmd("gamemode creative @a"); run(m -> m.player.getAbilities().flying = false);
+            cmd("fill " + (X - 3) + " -60 0 " + (X + 3) + " -56 0 minecraft:stone_bricks"); cmd("fill " + (X - 1) + " -59 0 " + (X + 1) + " -58 0 minecraft:glass"); cmd("setblock " + (X + 2) + " -60 2 minecraft:oak_leaves[persistent=true]");
+            cmd("item replace entity @a hotbar.0 with monolith_f35b:grenade_frag 2"); run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(10);
+            face(180, -20); waitTicks(4); String before = srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade);
+            hold(o -> o.keyShift); waitTicks(4); hold(o -> o.keyUse); waitTicks(6); release(o -> o.keyUse); waitTicks(3); release(o -> o.keyShift); shot("nade_4_lobbed");
+            double nearest = 99; for (int i = 0; i < 34; i++) { waitTicks(1); double z = srv(l -> { var g = l.getEntitiesOfClass(com.monolith.f35b.entity.GrenadeEntity.class, first(l).getBoundingBox().inflate(60)); return g.isEmpty() ? 99.0 : g.get(0).getZ(); }); nearest = Math.min(nearest, z); }
+            double[] at = get(m -> { var g = m.level.getEntitiesOfClass(com.monolith.f35b.entity.GrenadeEntity.class, m.player.getBoundingBox().inflate(60)); return g.isEmpty() ? null : new double[]{g.get(0).getX(), g.get(0).getY(), g.get(0).getZ()}; });
+            double[] real = srv(l -> { var g = l.getEntitiesOfClass(com.monolith.f35b.entity.GrenadeEntity.class, first(l).getBoundingBox().inflate(60)); return g.isEmpty() ? null : new double[]{g.get(0).getX(), g.get(0).getY(), g.get(0).getZ()}; });
+            say("hand grenade at the wall: nearest to it at z " + String.format(Locale.ROOT, "%.2f", nearest) + ", lies at " + (real == null ? "nowhere" : String.format(Locale.ROOT, "%.2f %.2f %.2f", real[0], real[1], real[2])));
+            check(real != null && nearest < 1.6 && real[2] > nearest + 0.4 && real[2] > 1.0, "lobbed underhand at a wall six blocks off, it knocks against it and comes back: touched at z " + String.format(Locale.ROOT, "%.2f", nearest) + ", lies at z " + (real == null ? "nowhere" : String.format(Locale.ROOT, "%.2f", real[2])));
+            check(at != null && real != null && Math.abs(at[0] - real[0]) + Math.abs(at[1] - real[1]) + Math.abs(at[2] - real[2]) < 0.8, "and this side draws it where it is: " + (at == null || real == null ? "?" : String.format(Locale.ROOT, "%.2f %.2f %.2f against %.2f %.2f %.2f", at[0], at[1], at[2], real[0], real[1], real[2]))); shot("nade_5_back_off_the_wall");
+            for (int i = 0; i < 110 && srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade).equals(before); i++) waitTicks(1); waitTicks(8);
+            boolean wall = srv(l -> l.getBlockState(new net.minecraft.core.BlockPos(X, -60, 0)).is(net.minecraft.world.level.block.Blocks.STONE_BRICKS) && l.getBlockState(new net.minecraft.core.BlockPos(X + 2, -57, 0)).is(net.minecraft.world.level.block.Blocks.STONE_BRICKS));
+            int glass = srv(l -> { int n = 0; for (int x = X - 1; x <= X + 1; x++) for (int y = -59; y <= -58; y++) if (l.getBlockState(new net.minecraft.core.BlockPos(x, y, 0)).is(net.minecraft.world.level.block.Blocks.GLASS)) n++; return n; });
+            boolean leaves = srv(l -> l.getBlockState(new net.minecraft.core.BlockPos(X + 2, -60, 2)).is(net.minecraft.world.level.block.Blocks.OAK_LEAVES));
+            say("hand grenade at the wall: went off at " + srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade) + ", glass left " + glass + " of 6, leaves " + (leaves ? "stand" : "gone"));
+            check(wall, "the wall stands: a hand grenade breaks no stone"); check(glass < 6, "the window by it is knocked out: " + (6 - glass) + " of 6 panes gone"); check(!leaves, "and the leaves by it are gone"); shot("nade_6_window_out");
+            cmd("fill " + (X - 3) + " -60 0 " + (X + 3) + " -56 0 minecraft:air");
+        });
+        each("hand grenade smoke and stun", () -> {
+            final int X = 144300; c4Start(X);
+            cmd("item replace entity @a hotbar.0 with monolith_f35b:grenade_smoke 1"); cmd("item replace entity @a hotbar.1 with monolith_f35b:grenade_flash 1"); run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(10);
+            face(180, -10); waitTicks(4); String before = srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade);
+            hold(o -> o.keyUse); waitTicks(11); release(o -> o.keyUse);
+            for (int i = 0; i < 110 && srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade).equals(before); i++) waitTicks(1); waitTicks(60);
+            String went = srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade); String[] w = went.split(" ");
+            boolean cloud = w.length > 2 && srv(l -> com.monolith.f35b.entity.Smoke.covers(l, new net.minecraft.world.phys.Vec3(Double.parseDouble(w[0]), Double.parseDouble(w[1]) + 1.5, Double.parseDouble(w[2]))));
+            check(cloud, "the smoke grenade leaves a cloud where it went off: " + went); shot("nade_7_smoke");
+            // the stun grenade, lobbed underhand to one's own feet and looked at
+            run(m -> m.player.getInventory().setSelectedSlot(1)); waitTicks(6); face(180, 25); waitTicks(3); String b2 = srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade);
+            hold(o -> o.keyShift); waitTicks(3); hold(o -> o.keyUse); waitTicks(6); release(o -> o.keyUse); waitTicks(4); release(o -> o.keyShift);
+            for (int i = 0; i < 110 && srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade).equals(b2); i++) waitTicks(1); waitTicks(5);
+            float white = get(m -> com.monolith.f35b.client.FlashFx.light()), hp = get(m -> m.player.getHealth());
+            check(srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade).contains("flash"), "the stun grenade goes off: " + srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade));
+            check(white > 0.6f, "whoever looks at it sees white: " + white); check(hp >= 19.5f, "and is not hurt by it: " + hp); shot("nade_8_white");
+            waitTicks(170); float later = get(m -> com.monolith.f35b.client.FlashFx.light());
+            check(later < 0.12f, "nine seconds later the world is back: " + later); shot("nade_9_back");
+        });
+        each("hand grenade held too long", () -> {
+            final int X = 144500; c4Start(X); cmd("gamemode creative @a"); waitTicks(5);
+            cmd("item replace entity @a hotbar.0 with monolith_f35b:grenade_frag 1"); run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(10);
+            face(180, 0); waitTicks(3); int was = srv(l -> com.monolith.f35b.kit.Nades.inHand); String before = srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade);
+            hold(o -> o.keyUse); for (int i = 0; i < 100 && srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade).equals(before); i++) waitTicks(1); release(o -> o.keyUse); waitTicks(6);
+            String went = srv(l -> com.monolith.f35b.entity.Strikes.lastGrenade); String[] w = went.split(" ");
+            double off = w.length > 2 ? get(m -> Math.hypot(m.player.getX() - Double.parseDouble(w[0]), m.player.getZ() - Double.parseDouble(w[2]))) : 99;
+            check(srv(l -> com.monolith.f35b.kit.Nades.inHand) == was + 1 && off < 1.5, "held for the whole of its fuse it goes off in the hand: " + went + ", " + off + " from him");
+        });
         view(CameraType.FIRST_PERSON); cmd("gamemode creative @a"); say("c4 done");
     }
     /** Seekers, radars and fuses pass the game's own creatures by: a zombie, a bat or a ghast is nobody's target. */

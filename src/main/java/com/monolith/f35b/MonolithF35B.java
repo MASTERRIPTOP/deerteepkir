@@ -391,6 +391,9 @@ public class MonolithF35B implements ModInitializer {
     public static final EntityType<com.monolith.f35b.entity.ChargeEntity> CHARGE = Registry.register(BuiltInRegistries.ENTITY_TYPE, CHARGE_KEY,
             EntityType.Builder.<com.monolith.f35b.entity.ChargeEntity>of(com.monolith.f35b.entity.ChargeEntity::new, MobCategory.MISC).sized(0.3f, 0.3f).clientTrackingRange(8).updateInterval(10).noSummon().build(CHARGE_KEY));
     public static final Item BULLDOG_ITEM = item("bulldog", com.monolith.f35b.item.BulldogItem::new, 1);
+    /** Hand grenades: fragmentation, smoke, stun. */
+    public static final Item[] NADES = {item("grenade_frag", p -> new com.monolith.f35b.item.HandGrenadeItem(p, com.monolith.f35b.entity.GrenadeEntity.HAND_FRAG), 8),
+            item("grenade_smoke", p -> new com.monolith.f35b.item.HandGrenadeItem(p, com.monolith.f35b.entity.GrenadeEntity.HAND_SMOKE), 8), item("grenade_flash", p -> new com.monolith.f35b.item.HandGrenadeItem(p, com.monolith.f35b.entity.GrenadeEntity.HAND_FLASH), 8)};
     public static final net.minecraft.core.component.DataComponentType<Integer> DRUM = Registry.register(BuiltInRegistries.DATA_COMPONENT_TYPE, id("drum"), com.monolith.f35b.item.BulldogItem.DRUM);
     public static final ResourceKey<EntityType<?>> GRENADE_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("grenade"));
     public static final EntityType<com.monolith.f35b.entity.GrenadeEntity> GRENADE = Registry.register(BuiltInRegistries.ENTITY_TYPE, GRENADE_KEY,
@@ -467,6 +470,7 @@ public class MonolithF35B implements ModInitializer {
         com.monolith.f35b.act.Acts.init();
         com.monolith.f35b.entity.Rescue.init();
         com.monolith.f35b.life.Life.init();
+        com.monolith.f35b.kit.Nades.init();
         com.monolith.f35b.tech.Tech.init();
         com.monolith.f35b.kit.Kit.init();
         com.monolith.f35b.entity.Workshop.load();
@@ -487,7 +491,7 @@ public class MonolithF35B implements ModInitializer {
         tab("arsenal_rockets", "itemGroup.monolith_f35b.rockets", () -> S400_ITEM, () -> {
             var l = new java.util.ArrayList<>(java.util.List.of(HIMARS_ITEM, RIG_ITEMS.get("smerch"), RIG_ITEMS.get("iskander"), TOPOL_ITEM, TOS_ITEM, S400_ITEM, RIG_ITEMS.get("patriot"), PANTSIR_ITEM, GEPARD_ITEM, DOME_ITEM, RIG_ITEMS.get("klyatva"), KRASUKHA_ITEM, FUCHS_ITEM, BUKOVEL_ITEM));
             for (Item r : RIG_ITEMS.values()) if (!l.contains(r)) l.add(r);          // Grad, Uragan, Katyusha, M270, Tor, Buk, Tunguska, Shilka, Strela-10, IRIS-T: they were on no page of the inventory at all
-            l.addAll(java.util.List.of(NEMESIS_ITEM, JAVELIN_ITEM, JAVELIN_MISSILE, IGLA_ITEM, IGLA_MISSILE, EWGUN_ITEM, BULLDOG_ITEM, VOG[0], VOG[1], VOG[2], VOG[3], VOG[4], C4_ITEM, DETONATOR_ITEM));
+            l.addAll(java.util.List.of(NEMESIS_ITEM, JAVELIN_ITEM, JAVELIN_MISSILE, IGLA_ITEM, IGLA_MISSILE, EWGUN_ITEM, BULLDOG_ITEM, VOG[0], VOG[1], VOG[2], VOG[3], VOG[4], C4_ITEM, DETONATOR_ITEM, NADES[0], NADES[1], NADES[2]));
             return l;
         });
         tab("arsenal_navy", "itemGroup.monolith_f35b.navy", () -> SHIP_ITEMS.get("karakurt"), () -> { var l = new java.util.ArrayList<>(SHIP_ITEMS.values()); l.add(LUN_ITEM); return l; });
@@ -519,7 +523,7 @@ public class MonolithF35B implements ModInitializer {
         l.addAll(JET_ITEMS.values()); l.addAll(HELI_ITEMS.values()); l.addAll(IFV_ITEMS.values()); l.addAll(RIG_ITEMS.values()); l.addAll(SHIP_ITEMS.values()); l.add(ANGEL_ITEM);
         l.addAll(CONVOY_ITEMS); l.addAll(DRONE_ITEMS.values()); l.add(com.monolith.f35b.oil.Oil.of("pumpjack")); l.add(com.monolith.f35b.oil.Oil.of("refinery"));
         l.addAll(java.util.List.of(MORTAR82_ITEM, MORTAR120_ITEM)); l.addAll(java.util.List.of(TERMINAL_ITEM, NEMESIS_ITEM, GARRISON_ITEM, JAVELIN_ITEM, JAVELIN_MISSILE, IGLA_ITEM, IGLA_MISSILE, EWGUN_ITEM, ROPE_ITEM));
-        l.addAll(java.util.List.of(BULLDOG_ITEM, VOG[0], VOG[1], VOG[2], VOG[3], VOG[4], C4_ITEM, DETONATOR_ITEM));
+        l.addAll(java.util.List.of(BULLDOG_ITEM, VOG[0], VOG[1], VOG[2], VOG[3], VOG[4], C4_ITEM, DETONATOR_ITEM, NADES[0], NADES[1], NADES[2]));
         return l;
     }
 }

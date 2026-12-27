@@ -293,6 +293,62 @@ public final class Strikes {
         lastGrenade += " reached " + reached;
     }
 
+    /**
+     * A stun grenade: no splinters. Whoever has it before his eyes sees white for seconds, whoever stands near hears nothing but a ringing;
+     * a wall keeps the light out and half of the noise. Beasts and men without a player behind them lose their mark and stagger.
+     */
+    public static void flash(ServerLevel l, Vec3 at, Entity thrower) {
+        int reached = 0; final double far = 22;
+        lastGrenade = String.format(java.util.Locale.ROOT, "%.1f %.1f %.1f flash", at.x, at.y, at.z);
+        for (var p : l.players()) if (p.distanceToSqr(at) < 320 * 320) ServerPlayNetworking.send(p, new ModNetwork.Blast(at.x, at.y, at.z, 9 + GrenadeEntity.HAND_FLASH));
+        l.playSound(null, at.x, at.y, at.z, net.minecraft.sounds.SoundEvents.FIREWORK_ROCKET_BLAST, net.minecraft.sounds.SoundSource.PLAYERS, 4f, 0.55f);
+        for (Entity e : l.getEntities((Entity) null, new net.minecraft.world.phys.AABB(at, at).inflate(far))) {
+            if (!(e instanceof net.minecraft.world.entity.LivingEntity le) || !le.isAlive()) continue;
+            Vec3 eye = le.getEyePosition(); double d = eye.distanceTo(at);
+            if (d > far) continue;
+            boolean open = l.clip(new net.minecraft.world.level.ClipContext(at.add(0, 0.25, 0), eye, net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, e)).getType() == net.minecraft.world.phys.HitResult.Type.MISS;
+            boolean lit = open && !Smoke.hides(l, at.add(0, 0.25, 0), eye);                           // a wall or a cloud of smoke keeps the light out
+            double near = 1 - d / far;
+            if (le instanceof net.minecraft.server.level.ServerPlayer p) {
+                if (p.isSpectator()) continue;
+                double facing = d < 0.6 ? 1 : p.getLookAngle().dot(at.subtract(eye).normalize());
+                float light = (float) Math.min(1, (lit ? near * (facing > 0.25 ? 1 : facing > -0.2 ? 0.5 : 0.18) : 0) * 1.7), noise = (float) Math.min(1, near * (open ? 1.3 : 0.55));
+                if (light > 0.03f || noise > 0.03f) { ServerPlayNetworking.send(p, new ModNetwork.Flash(light, noise)); reached++; lastFlash = light; }
+            } else if (lit && d < 12 && le instanceof net.minecraft.world.entity.Mob m) {
+                m.setTarget(null); m.getNavigation().stop();
+                if (m instanceof SoldierEntity s) s.dazed = l.getGameTime() + 100;                    // five seconds in which he sees nobody and does not fire
+                m.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.SLOWNESS, 100, 6, false, false));
+                m.addEffect(new net.minecraft.world.effect.MobEffectInstance(net.minecraft.world.effect.MobEffects.WEAKNESS, 100, 4, false, false));
+                reached++;
+            }
+        }
+        lastGrenade += " reached " + reached;
+    }
+    /** How bright the last stun grenade was for the last player it reached, 0 to 1. */
+    public static float lastFlash;
+
+    /**
+     * What a hand grenade does to the world around it: window glass and leaves in sight of it are gone, and nothing else is touched.
+     * @return how many blocks went
+     */
+    public static int shatter(ServerLevel l, Vec3 at, double reach) {
+        int r = (int) Math.ceil(reach); BlockPos c = BlockPos.containing(at); List<BlockPos> near = new ArrayList<>();
+        for (BlockPos p : BlockPos.betweenClosed(c.offset(-r, -r, -r), c.offset(r, r, r))) {
+            var s = l.getBlockState(p);
+            if ((Posts.glass(s) || s.is(net.minecraft.tags.BlockTags.LEAVES)) && Vec3.atCenterOf(p).distanceToSqr(at) <= reach * reach) near.add(p.immutable());
+        }
+        near.sort(java.util.Comparator.comparingDouble(p -> Vec3.atCenterOf(p).distanceToSqr(at)));          // the near ones first: what stood behind them is then in sight
+        int gone = 0; Vec3 eye = at.add(0, 0.3, 0);
+        for (BlockPos p : near) {
+            if (com.monolith.f35b.war.War.safe(l, p)) continue;
+            var h = l.clip(new net.minecraft.world.level.ClipContext(eye, Vec3.atCenterOf(p), net.minecraft.world.level.ClipContext.Block.COLLIDER, net.minecraft.world.level.ClipContext.Fluid.NONE, net.minecraft.world.phys.shapes.CollisionContext.empty()));
+            if (h.getType() != net.minecraft.world.phys.HitResult.Type.MISS && !h.getBlockPos().equals(p)) continue;
+            l.destroyBlock(p, false);
+            if (++gone >= 48) break;
+        }
+        return gone;
+    }
+
     /** High explosive from the 152 mm gun: fire and earth of a small rocket, a shallower hole. */
     static void shell152(ServerLevel l, Vec3 at, Entity hit, Entity vehicle, Entity gunner, double size) {
         for (var p : l.players()) if (p.distanceToSqr(at) < 900 * 900) ServerPlayNetworking.send(p, new ModNetwork.Blast(at.x, at.y, at.z, 0));

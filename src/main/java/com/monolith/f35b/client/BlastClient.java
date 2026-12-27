@@ -57,7 +57,7 @@ public final class BlastClient {
         if (f.kind == 8) return;                                         // only the mark, nothing has happened yet
         if (f.kind >= 10) {                                               // a forty millimetre grenade: a crack, not a roar
             if (f.kind == 13) mc.level.playLocalSound(f.x, f.y, f.z, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.2f, 0.7f, false);
-            else { mc.getSoundManager().playDelayed(new SimpleSoundInstance(MonolithF35B.SND_BLAST, SoundSource.BLOCKS, 0.75f, f.kind == 12 ? 1.25f : 1.7f, RandomSource.create(), f.x, f.y, f.z), f.wave); bodies(f.x, f.y, f.z, f.kind == 12 ? 4.5 : 3); }
+            else { mc.getSoundManager().playDelayed(new SimpleSoundInstance(MonolithF35B.SND_BLAST, SoundSource.BLOCKS, 0.75f, f.kind == 12 ? 1.25f : 1.7f, RandomSource.create(), f.x, f.y, f.z), f.wave); if (f.kind != 18) bodies(f.x, f.y, f.z, f.kind == 12 ? 4.5 : 3); }
             return;
         }
         if (f.kind == 9) { f.rod = true; f.kind = 1; flash = Math.max(flash, (float) Math.min(1, 220 / Math.max(120, f.dist))); }
@@ -127,6 +127,14 @@ public final class BlastClient {
         if (f.kind == 13) {                                               // a white cloud that grows for a few seconds and stands for half a minute
             double w = Math.min(6.5, 1.2 + a * 0.06);
             if (a < 520 && a % 2 == 0) for (int i = 0; i < 5; i++) add(l, i == 0 ? Fx.CAMPFIRE_COSY_SMOKE : Fx.CLOUD, f.x + r.nextGaussian() * w * 0.45, f.y + 0.3 + r.nextDouble() * Math.min(3.6, 0.8 + a * 0.05), f.z + r.nextGaussian() * w * 0.45, r.nextGaussian() * 0.01, 0.012, r.nextGaussian() * 0.01);
+            return;
+        }
+        if (f.kind == 18) {                                               // a stun grenade: a white star and a wisp of smoke, no earth and no splinters
+            if (a == 0) {
+                add(l, Fx.EXPLOSION, f.x, f.y + 0.4, f.z, 0, 0, 0);
+                for (int i = 0; i < 46; i++) { double an = r.nextDouble() * Math.PI * 2, up = r.nextGaussian() * 0.5, s = 0.5 + r.nextDouble() * 0.9; add(l, i % 3 == 0 ? Fx.END_ROD : Fx.FIREWORK, f.x, f.y + 0.4, f.z, Math.cos(an) * s, up * s + 0.15, Math.sin(an) * s); }
+            }
+            if (a < 14 && a % 2 == 0) add(l, Fx.WHITE_SMOKE, f.x + r.nextGaussian() * 0.3, f.y + 0.3 + a * 0.05, f.z + r.nextGaussian() * 0.3, 0, 0.03, 0);
             return;
         }
         boolean thermo = f.kind == 12;

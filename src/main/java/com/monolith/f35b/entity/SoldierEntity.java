@@ -56,6 +56,8 @@ public class SoldierEntity extends PathfinderMob {
     public String side;
     public int role;
     public BlockPos post;
+    /** Blinded and deafened until this tick of the world: he sees nobody and does not fire. */
+    public long dazed;
     /** The way to look when nothing happens. */
     public float watch;
 
@@ -275,6 +277,7 @@ public class SoldierEntity extends PathfinderMob {
     /** The nearest enemy on foot, or a drone low enough to shoot at. */
     private void look(ServerLevel sl) {
         double r = role == SNIPER ? 90 : 52;
+        if (sl.getGameTime() < dazed) { enemy = null; return; }
         if (grudge != null && (!grudge.isAlive() || grudge.distanceToSqr(this) > r * r || safe(grudge) || friend(grudge))) grudge = null;
         Vec3 eye = getEyePosition();
         if (grudge != null && Posts.sees(sl, this, eye, middle(grudge))) { enemy = grudge; return; }
@@ -335,6 +338,7 @@ public class SoldierEntity extends PathfinderMob {
     }
 
     private void shoot(ServerLevel sl) {
+        if (sl.getGameTime() < dazed) { burst = 0; return; }
         if (pause > 0) pause--;
         if (reload > 0) { if (--reload == 0 && arsenal) GunBridge.fill(gun, ROUNDS[calibre()]); return; }
         if (enemy == null || !enemy.isAlive()) { burst = 0; return; }

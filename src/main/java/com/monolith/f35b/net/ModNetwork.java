@@ -438,6 +438,13 @@ public final class ModNetwork {
     }
 
     /** Something very large went off. Clients draw it, shake and hear it as late as sound travels. */
+    /** A stun grenade went off: how much of its light reached these eyes and how much of its noise these ears, 0 to 1. */
+    public record Flash(float light, float noise) implements CustomPacketPayload {
+        public static final Type<Flash> TYPE = new Type<>(MonolithF35B.id("flash"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, Flash> CODEC = StreamCodec.of((b, p) -> { b.writeFloat(p.light); b.writeFloat(p.noise); }, b -> new Flash(b.readFloat(), b.readFloat()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+
     public record Blast(double x, double y, double z, int kind) implements CustomPacketPayload {
         public static final Type<Blast> TYPE = new Type<>(MonolithF35B.id("blast"));
         public static final StreamCodec<RegistryFriendlyByteBuf, Blast> CODEC = StreamCodec.of(
@@ -584,6 +591,7 @@ public final class ModNetwork {
         PayloadTypeRegistry.playC2S().register(TankState.TYPE, TankState.CODEC);
         PayloadTypeRegistry.playC2S().register(TankFire.TYPE, TankFire.CODEC);
         PayloadTypeRegistry.playS2C().register(Blast.TYPE, Blast.CODEC);
+        PayloadTypeRegistry.playS2C().register(Flash.TYPE, Flash.CODEC);
         PayloadTypeRegistry.playS2C().register(Jammed.TYPE, Jammed.CODEC);
         PayloadTypeRegistry.playS2C().register(DeckCue.TYPE, DeckCue.CODEC);
         PayloadTypeRegistry.playS2C().register(Noise.TYPE, Noise.CODEC);
