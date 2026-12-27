@@ -5243,13 +5243,19 @@ public class Autopilot implements ClientModInitializer {
         // The pilot's side has been handed a machine it never saw before: it knows where it is and how fast, not which way its nose points, and takes it for north.
         // Coming from the north that put the jet tail first into its own wind, and it fell out of the sky before the autopilot had done anything. In play nobody
         // boards a machine in the tick it appears; here the trial says which way it flies.
-        run(m -> { var a = F35BClient.localJet; if (a == null) return; a.st.q = facing(dir); a.st.vel = dir.mul(110); a.st.omega = V3.ZERO; a.st.engine = 1; a.st.n1 = 0.6; a.st.gear = 0; }); waitTicks(1); view(CameraType.THIRD_PERSON_BACK);
+        // The same goes for its tanks. Until the server has ticked the machine once, nothing is written about it, and a side that reads that takes the tanks for
+        // empty: when it hears of the machine a moment before it hears who sits in it, it takes it over dry, the engines die and it falls. So the trial waits
+        // until the pilot's side flies it, says what it found there, and fills it.
+        for (int w = 0; w < 100 && !get(m -> F35BClient.localJet != null && F35BClient.localJet.locallyControlled); w++) waitTicks(1);
+        double had = get(m -> { var a = F35BClient.localJet; return a == null ? -1.0 : a.st.fuel / a.airframe().fuelMax; });
+        if (had < 0.99) say(String.format(Locale.ROOT, "%s: the pilot's side took it over with %.0f%% in its tanks; the trial fills them", kind, had * 100));
+        run(m -> { var a = F35BClient.localJet; if (a == null) return; a.st.q = facing(dir); a.st.vel = dir.mul(110); a.st.omega = V3.ZERO; a.st.engine = 1; a.st.n1 = 0.6; a.st.gear = 0; a.st.fuel = a.airframe().fuelMax; }); waitTicks(1); view(CameraType.THIRD_PERSON_BACK);
         double[] r = new double[10]; java.util.ArrayDeque<String> last = new java.util.ArrayDeque<>();
         for (int i = 0; i < most; i++) {
             waitTicks(2);
             double[] q = get(m -> { var a = F35BClient.localJet; if (a == null) return null; V3 f = a.st.q.forward(); return new double[]{a.auto.phase, a.getX(), a.getZ(), a.st.onGround ? 1 : 0, a.st.aglM, a.st.damage, a.st.vel.len(), a.auto.mode, a.auto.strip, Math.toDegrees(Math.acos(Math.max(-1, Math.min(1, (f.x * dir.x + f.z * dir.z) / Math.max(1e-6, Math.hypot(f.x, f.z))))))}; });
             if (q == null) break;
-            String now = get(m -> { var a = F35BClient.localJet; if (a == null) return ""; V3 f = a.st.q.forward(); return String.format(Locale.ROOT, "stage %d strip %d at %.0f / %.0f, %.0f up, %.0f m/s, sinks %.1f, bank %.0f, nose %.0f up and %.0f from north, damage %.2f", a.auto.stage(), a.auto.strip, a.getX() - px, a.getZ() - pz, a.st.aglM, a.st.vel.len(), -a.st.vel.y, a.st.q.bankDeg(), Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, f.y)))), Math.toDegrees(Math.atan2(f.x, -f.z)), a.st.damage); });
+            String now = get(m -> { var a = F35BClient.localJet; if (a == null) return ""; V3 f = a.st.q.forward(); return String.format(Locale.ROOT, "stage %d strip %d at %.0f / %.0f, %.0f up, %.0f m/s, sinks %.1f, bank %.0f, nose %.0f up and %.0f from north, damage %.2f, engine %.2f at %.0f%%, tanks %.0f%%", a.auto.stage(), a.auto.strip, a.getX() - px, a.getZ() - pz, a.st.aglM, a.st.vel.len(), -a.st.vel.y, a.st.q.bankDeg(), Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, f.y)))), Math.toDegrees(Math.atan2(f.x, -f.z)), a.st.damage, a.st.engine, a.st.n1 * 100, a.st.fuel / a.airframe().fuelMax * 100); });
             last.add(i + ": " + now); if (last.size() > 24) last.poll(); if (i < 4) say(kind + " at the start " + i + ": " + now);
             if (q[5] > 0 && r[6] == 0) for (String t : last) say(kind + " before it was hurt, " + t);
             r[0] = (int) r[0] | 1 << (int) q[0]; if (q[3] == 1) { r[1] = 1; if (wet.test(q[1], q[2])) r[2]++; } r[3] = q[8]; r[4] = q[7]; r[5] = q[4]; r[6] = q[5]; r[7] = q[1] - px; r[8] = q[2] - pz; r[9] = q[9];
@@ -5325,7 +5331,15 @@ public class Autopilot implements ClientModInitializer {
             double y3 = place(b).y, tilt = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y); air("two carry it", 20);
             say(String.format(Locale.ROOT, "two helicopters: the bomber rose %.1f and hangs at %.1f above where it stood, upright %.2f", top - y2, y3 - y2, tilt)); check(y3 - y2 > 4, "two helicopters lift it clear of the ground"); view(CameraType.THIRD_PERSON_FRONT); waitTicks(5); shot("two_3_carried"); view(CameraType.THIRD_PERSON_BACK);          // no teleport here: it would take both pilots out of their seats
             hold(KeyBinds.DOWN); for (int i = 0; i < 400 && place(b).y > y0 + 0.4; i++) { waitTicks(1); level.run(); } release(KeyBinds.DOWN); for (int i = 0; i < 40; i++) { waitTicks(1); level.run(); }
-            tap(KeyBinds.UNHOOK); srv(l -> com.monolith.f35b.entity.Sling.key((com.monolith.f35b.entity.HeliEntity) l.getEntity(h2), john[0])); waitTicks(40);
+            tap(KeyBinds.UNHOOK); srv(l -> com.monolith.f35b.entity.Sling.key((com.monolith.f35b.entity.HeliEntity) l.getEntity(h2), john[0]));
+            // It is judged when it has come to rest, not two seconds after the cables went: forty-one tons let go a hand above the ground rock for a while, and on a
+            // slow machine that while is longer. The second helicopter is kept where its pilot would keep it, so it does not come down on the bomber.
+            double[] ups = new double[20]; int rest = 0; double least = 1;
+            for (; rest < 300; rest++) {
+                waitTicks(1); level.run(); double u = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y); ups[rest % 20] = u; least = Math.min(least, u);
+                if (rest >= 40) { double lo = 9, hi = -9; for (double v : ups) { lo = Math.min(lo, v); hi = Math.max(hi, v); } if (hi - lo < 0.002) break; }
+            }
+            say(String.format(Locale.ROOT, "let go: the bomber came to rest %d ticks after the cables went, it leaned as far as upright %.2f on the way", rest, least));
             V3 end = place(b); double up = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y), harm = srv(l -> l.getEntity(b) instanceof AircraftEntity a ? a.st.damage : 9.0); int left = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).solid().ropes());
             say(String.format(Locale.ROOT, "set down: the bomber stands at %.1f / %.1f / %.1f, upright %.2f, damage %.2f, cables left %d", end.x - x, end.y, end.z, up, harm, left)); check(left == 0, "both let go"); check(up > 0.95 && Math.abs(end.y - y0) < 1.2, "the bomber stands on its wheels again"); check(harm < 0.2, "and is whole: " + harm); shot("two_4_down");
             srv(l -> { Mate.leave(john[0]); return 0; }); cmd("ride " + me + " dismount"); waitTicks(10); sweep();
