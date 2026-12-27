@@ -139,7 +139,7 @@ public final class JetHud implements HudElement {
     }
 
     private static Component t(String key, Object... a) { return Component.translatable("hud.monolith_f35b." + key, a); }
-    private static void text(GuiGraphics g, int x, int y, Component c, int col) { if (!Optics.line(g, x, y, c, col)) g.drawString(Minecraft.getInstance().font, c, x, y, col, true); }
+    private static void text(GuiGraphics g, int x, int y, Component c, int col) { if (!Optics.line(g, x, y, c, col)) g.drawString(Minecraft.getInstance().font, c, x + Layout.dx(g, x, y), y + Layout.dy(g, x, y), col, true); }
     private static int warn(GuiGraphics g, Minecraft mc, int cx, int y, String key, int col) {
         Component c = t(key); text(g, cx - mc.font.width(c) / 2, y, c, col); return y + 12;
     }

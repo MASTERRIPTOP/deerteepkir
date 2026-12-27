@@ -77,6 +77,8 @@ public final class FlightModel {
         default boolean solid(double x, double y, double z) { return y <= surfaceY(x, z); }
         /** 1 = dry concrete, 0.12 = blue ice. */
         default double grip(double x, double z) { return 1; }
+        /** True if what lies on top there is water or another liquid: nothing to roll on. */
+        default boolean water(double x, double z) { return false; }
     }
 
     // ------------------------------------------------------------ frame helpers

@@ -277,6 +277,18 @@ public final class ModNetwork {
     /** The terminal: an order from {@link com.monolith.f35b.entity.Fleet} for some drones, with a route when it needs one. */
     /** The use key on a machine: which one, and where the player looks. */
     /** The plan of an autopilot, whichever way it is handed over. */
+    /** An autopilot asks the server to look along the run it means to take, farther than its own side is shown. */
+    public record RunAsk(int id, double x, double z, float dx, float dz, float need, float half) implements CustomPacketPayload {
+        public static final Type<RunAsk> TYPE = new Type<>(MonolithF35B.id("run_ask"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, RunAsk> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.id); b.writeDouble(p.x); b.writeDouble(p.z); b.writeFloat(p.dx); b.writeFloat(p.dz); b.writeFloat(p.need); b.writeFloat(p.half); }, b -> new RunAsk(b.readVarInt(), b.readDouble(), b.readDouble(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat()));
+        @Override public Type<RunAsk> type() { return TYPE; }
+    }
+    /** And is told how many blocks of it are clear; with a minus if the server could not see to the end either. */
+    public record RunSay(int id, float clear) implements CustomPacketPayload {
+        public static final Type<RunSay> TYPE = new Type<>(MonolithF35B.id("run_say"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, RunSay> CODEC = StreamCodec.of((b, p) -> { b.writeVarInt(p.id); b.writeFloat(p.clear); }, b -> new RunSay(b.readVarInt(), b.readFloat()));
+        @Override public Type<RunSay> type() { return TYPE; }
+    }
     public record AutoPlan(int id, int mode, int leg, int stage, int height, float cx, float cz, float vx, float vy, float vz, int[] points) implements CustomPacketPayload {
         public static final Type<AutoPlan> TYPE = new Type<>(MonolithF35B.id("auto_plan"));
         public static final StreamCodec<RegistryFriendlyByteBuf, AutoPlan> CODEC = StreamCodec.of(
@@ -579,6 +591,9 @@ public final class ModNetwork {
         PayloadTypeRegistry.playC2S().register(TruckOrder.TYPE, TruckOrder.CODEC);
         PayloadTypeRegistry.playS2C().register(FleetPicture.TYPE, FleetPicture.CODEC);
         PayloadTypeRegistry.playS2C().register(FactoryPicture.TYPE, FactoryPicture.CODEC);
+        PayloadTypeRegistry.playC2S().register(RunAsk.TYPE, RunAsk.CODEC);
+        PayloadTypeRegistry.playS2C().register(RunSay.TYPE, RunSay.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(RunAsk.TYPE, (p, ctx) -> { if (ctx.player().level().getEntity(p.id()) instanceof AircraftEntity jet && jet.getControllingPassenger() == ctx.player() && jet.distanceToSqr(p.x(), jet.getY(), p.z()) < 60 * 60) com.monolith.f35b.entity.Runs.ask(ctx.player(), jet, p.x(), p.z(), p.dx(), p.dz(), p.need(), p.half()); });
         PayloadTypeRegistry.playC2S().register(AutoPlan.TYPE, AutoPlan.CODEC);
         PayloadTypeRegistry.playS2C().register(AutoPlan.TYPE, AutoPlan.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(AutoPlan.TYPE, (p, ctx) -> { if (ctx.player().level().getEntity(p.id()) instanceof AircraftEntity jet && jet.getControllingPassenger() == ctx.player()) jet.plan(p); });

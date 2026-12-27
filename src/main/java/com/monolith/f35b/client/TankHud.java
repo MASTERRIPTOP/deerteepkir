@@ -148,8 +148,8 @@ public final class TankHud implements HudElement {
     /** What the range finder says: beside the crosshair, or on the display of the sight. */
     static void far(GuiGraphics g, int cx, int cy, double m) { Optics.range((int) m); if (!Optics.on()) text(g, cx + 14, cy + 6, t("range", (int) m), DIM); }
     /** The dark ground under the figures in the corner. */
-    static void back(GuiGraphics g, int x0, int y0, int x1, int y1) { if (!Optics.taking) g.fill(x0, y0, x1, y1, BACK); }
-    static void bar(GuiGraphics g, int x0, int y0, int x1, int y1, int c) { if (!Optics.taking) g.fill(x0, y0, x1, y1, c); }
+    static void back(GuiGraphics g, int x0, int y0, int x1, int y1) { bar(g, x0, y0, x1, y1, BACK); }
+    static void bar(GuiGraphics g, int x0, int y0, int x1, int y1, int c) { if (Optics.taking) return; int dx = Layout.dx(g, x0, y0), dy = Layout.dy(g, x0, y0); g.fill(x0 + dx, y0 + dy, x1 + dx, y1 + dy, c); }
 
     /** A ring on a point in the world, seen from the seat or from the camera {@code dist} blocks behind it. */
     static void mark(GuiGraphics g, Minecraft mc, float pt, Vec3 at, double dist, int r, int c) {
@@ -194,5 +194,5 @@ public final class TankHud implements HudElement {
         for (int i = 0; i < 40; i++) dot(g, x + Math.cos(i * Math.PI / 20) * r, y + Math.sin(i * Math.PI / 20) * r, c);
     }
     static Component t(String key, Object... a) { return Component.translatable("hud.monolith_f35b." + key, a); }
-    static void text(GuiGraphics g, int x, int y, Component c, int col) { if (!Optics.line(g, x, y, c, col)) g.drawString(Minecraft.getInstance().font, c, x, y, col, true); }
+    static void text(GuiGraphics g, int x, int y, Component c, int col) { if (!Optics.line(g, x, y, c, col)) g.drawString(Minecraft.getInstance().font, c, x + Layout.dx(g, x, y), y + Layout.dy(g, x, y), col, true); }
 }

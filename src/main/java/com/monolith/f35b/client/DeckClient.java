@@ -30,9 +30,19 @@ public final class DeckClient {
         int cx = g.guiWidth() / 2, y = 44;
         if (jet.wire > 0) caught = 40;
         if (jet.cat >= 0) { mid(g, mc, cx, y, t("cat_go"), GREEN); return; }
-        if (caught > 0) { caught--; mid(g, mc, cx, y, t("wire"), GREEN); return; }
+        if (caught > 0) { caught--; mid(g, mc, cx, y, t(jet.netted > 0 ? "net_caught" : "wire"), GREEN); return; }
         Deck d = jet.solid().deck();
-        if (d != null && jet.st.onGround) { if (d.loaded(jet)) mid(g, mc, cx, y, t("cat_ready"), AMBER); return; }
+        if (d != null && jet.st.onGround) {
+            // on the catapult: what it still waits for. Beside it: where it is, for nothing on the steel says so to a newcomer
+            if (d.loaded(jet)) { mid(g, mc, cx, y, t(jet.st.engine < 1 ? "cat_engine" : jet.ctl.brake ? "cat_brake" : "cat_ready"), AMBER); return; }
+            double[] w = d.way(jet);
+            if (w == null || jet.st.vel.len() > 20) return;
+            if (w[3] == 0) { mid(g, mc, cx, y, t("cat_big"), DIM); return; }
+            String arrow = Math.abs(w[1]) < 0.5 ? "\u2191" : Math.abs(w[1]) > 2.6 ? "\u2193" : w[1] > 0 ? "\u2192" : "\u2190";
+            mid(g, mc, cx, y, w[0] > 1.2 ? t("cat_way", (int) Math.round(w[0]), arrow) : t("cat_turn"), AMBER);
+            if (w[0] > 1.2) mid(g, mc, cx, y + 12, t("cat_how"), DIM);
+            return;
+        }
         long age = mc.level == null ? 999 : mc.level.getGameTime() - heard;
         if (at == null || age < 0 || age > 60 || jet.st.onGround) return;
         Vec3 to = at.add(speed.scale(age + pt)), r = jet.position().subtract(to);

@@ -59,7 +59,7 @@ public final class DroneHud implements HudElement {
         }
         if (t.spec.seeker() && p != null) { mark(g, mc, pt, p.getPosition(pt).add(RigClient.middle(p).subtract(p.position())), cam, 9, t.auto == DroneEntity.CHASE ? RED : AMBER); }
         int x = 8, y = h - 86, ground = mc.level.getHeight(Heightmap.Types.MOTION_BLOCKING, t.getBlockX(), t.getBlockZ());
-        g.fill(x - 4, y - 16, x + 140, y + 62, BACK);
+        back(g, x - 4, y - 16, x + 140, y + 62);
         text(g, x, y + 48, t.arms > 0 ? t("drone_load_arms", t.flares, t.arms) : t("drone_load", t.flares), t.flares > 0 ? GREEN : AMBER);
         if (t.auto == DroneEntity.ROUTE) text(g, x + 144, y + 24, t("drone_set_height", (int) Math.round(t.cruise)), AMBER);
         text(g, x, y - 12, t.getName(), GREEN);

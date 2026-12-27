@@ -79,12 +79,22 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         @Override public double grip(double x, double z) { return solid.grip(x, z); }
     };
     /** What the autopilot sees: far ahead there may be no country yet. */
-    private final FlightModel.Ground chart = (x, z) -> level().hasChunk((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4) ? level().getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z)) : -1e9;
+    private final FlightModel.Ground chart = new FlightModel.Ground() {
+        @Override public double surfaceY(double x, double z) { return com.monolith.f35b.physics.Ahead.there(level(), x, z) ? level().getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z)) : -1e9; }
+        @Override public boolean water(double x, double z) {
+            if (!com.monolith.f35b.physics.Ahead.there(level(), x, z)) return false;
+            int bx = (int) Math.floor(x), bz = (int) Math.floor(z);
+            return !level().getFluidState(new BlockPos(bx, level().getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz) - 1, bz)).isEmpty();
+        }
+    };
     /** Runs on the side that flies the aircraft; the other one keeps the plan, see {@link #plan}. */
     public final com.monolith.f35b.physics.AutoFlight auto = new com.monolith.f35b.physics.AutoFlight();
     /** Whatever lifts itself on a fan has enough to do. */
     public boolean canAuto() { return !airframe().hasLiftSystem(); }
-    public void autoStep() { st.pos = new V3(getX(), getY(), getZ()); auto.step(airframe(), st, ctl, chart, 0.05); }
+    public void autoStep() {
+        st.pos = new V3(getX(), getY(), getZ()); auto.step(airframe(), st, ctl, chart, 0.05);
+        if (auto.ask == 1 && !level().isClientSide()) { auto.ask = 2; Runs.ask(null, this, getX(), getZ(), auto.cx, auto.cz, auto.need, airframe().span * 0.5 + 1.5); }      // flying itself: it asks for itself
+    }
     public ModNetwork.AutoPlan plan() {
         int[] p = new int[auto.points.size() * 2];
         for (int i = 0; i < p.length; i++) p[i] = (int) Math.floor(auto.points.get(i / 2)[i % 2]);
@@ -472,6 +482,10 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     public double cat = -1, wire;
     double catUp, catPitch;
     public int launched, held;
+    /** Ticks since the net of a carrier caught this machine, counting down: for the display. */
+    public int netted;
+    /** Three seconds after the wheels came down out of the air. Wires and net take only a machine that lands, never one that rolls to take off. */
+    public int flown;
 
     /** Advance the flight model. Called on the pilot's client, or on the server when empty. */
     public void simulate(double dt) {
@@ -486,6 +500,8 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         low = st.pos.y - terrainHeight(st.pos.x, st.pos.z) < airframe().span * 0.5 + 4;
         Deck deck = solid.deck();
         if (launched > 0) launched--;
+        if (netted > 0) netted--;
+        if (!st.onGround) flown = 60; else if (flown > 0) flown--;
         if (deck != null && deck.shuttle(this, dt)) solid.ashore();
         else {
             cat = -1;

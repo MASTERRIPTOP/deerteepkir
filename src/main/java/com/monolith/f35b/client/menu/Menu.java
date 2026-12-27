@@ -44,6 +44,7 @@ public final class Menu {
     public static float time() { return (System.nanoTime() - START) / 1e9f; }
 
     public static void init() {
+        com.monolith.f35b.client.Layout.side = com.monolith.f35b.client.Layout.phone() ? com.monolith.f35b.client.Layout.RIGHT : com.monolith.f35b.client.Layout.LEFT;      // on a phone the left side is the launcher's
         Path f = FabricLoader.getInstance().getConfigDir().resolve("monolith_menu.json");
         try {
             if (Files.exists(f)) {
@@ -53,6 +54,7 @@ public final class Menu {
                 if (o.has("server_name")) serverName = o.get("server_name").getAsString();
                 if (o.has("site")) site = o.get("site").getAsString();
                 if (o.has("far_models")) detail(o.get("far_models").getAsInt());
+                if (o.has("instruments")) com.monolith.f35b.client.Layout.side = Math.floorMod(o.get("instruments").getAsInt(), com.monolith.f35b.client.Layout.SIDES);
                 if (o.has("discord")) discord = o.get("discord").getAsString().trim();
                 if (o.has("telegram")) telegram = o.get("telegram").getAsString().trim();
                 if (o.has("live_menu")) live = o.get("live_menu").getAsBoolean();
@@ -85,6 +87,12 @@ public final class Menu {
     static void nextDetail() {
         detail(detail + 1); Path f = FabricLoader.getInstance().getConfigDir().resolve("monolith_menu.json");
         try { JsonObject o = JsonParser.parseString(Files.readString(f)).getAsJsonObject(); o.addProperty("far_models", detail); Files.writeString(f, new GsonBuilder().setPrettyPrinting().create().toJson(o)); } catch (Exception e) { System.err.println("[monolith_f35b] menu config: " + e); }
+    }
+
+    /** The corner the instruments of a machine stand in: the next one, and it is kept. */
+    static void nextSide() {
+        com.monolith.f35b.client.Layout.side = (com.monolith.f35b.client.Layout.side + 1) % com.monolith.f35b.client.Layout.SIDES; Path f = FabricLoader.getInstance().getConfigDir().resolve("monolith_menu.json");
+        try { JsonObject o = JsonParser.parseString(Files.readString(f)).getAsJsonObject(); o.addProperty("instruments", com.monolith.f35b.client.Layout.side); Files.writeString(f, new GsonBuilder().setPrettyPrinting().create().toJson(o)); } catch (Exception e) { System.err.println("[monolith_f35b] menu config: " + e); }
     }
 
     /** Called with every screen the game is about to open. */

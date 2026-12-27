@@ -75,6 +75,19 @@ public final class Deck {
     }
 
     /**
+     * For a machine that stands on the carrier and not on a catapult: the way to the nearer one. Nothing on the steel tells a newcomer where
+     * the shuttle takes hold, so his instruments do.
+     * @return how far the nearer rail is, where it lies from his nose (radians, to the right is more), whether his nose is to the bow already,
+     * and whether a catapult can throw this machine at all; null on a ship that has none
+     */
+    public double[] way(AircraftEntity a) {
+        if (!ship.spec().carrier) return null;
+        V3 p = in(a.st.pos), f = q.inv(a.st.q.forward());
+        double x = (p.x < 0 ? -LANE : LANE) - p.x, z = Math.max(-16, Math.min(START - 4, p.z)) - p.z, fl = Math.max(1e-6, Math.hypot(f.x, f.z));
+        return new double[]{Math.hypot(x, z), Math.atan2(f.x / fl * z - f.z / fl * x, f.x / fl * x + f.z / fl * z), -f.z > 0.96 ? 1 : 0, a.airframe().span > 30 ? 0 : 1};
+    }
+
+    /**
      * One tick on the shuttle: the machine is carried along the rail and over the jump, nothing else acts on it. The speeds are those in the
      * frame of the ship. @return false when it has let go
      */
@@ -112,7 +125,9 @@ public final class Deck {
         if (a.wire == 0) {
             if (a.held > 0) { a.held--; s.vel = new V3(0, Math.min(0, s.vel.y), 0); return; }
             boolean down = s.strut[1] > 0 || s.strut[2] > 0;
-            if (!ship.spec().carrier || !down || s.gear < 0.9 || run < 14 || p.z < 10 || p.z > 79 || v.z > -0.75 * run || a.airframe().span > 30 || a.launched > 0) return;
+            if (!ship.spec().carrier || !down || s.gear < 0.9 || run < 14 || p.z > 79 || v.z > -0.75 * run || a.airframe().span > 30 || a.launched > 0 || a.flown <= 0) return;      // only what has just come down: a run along the deck to take off is nobody's to stop
+            // past the wires, still fast, and the throttle closed: this is no take-off run, he has landed long. The net across the deck stops him before the bow
+            if (p.z < 10) { if (p.z < -62 || a.ctl.throttle > 0.4) return; a.wire = Math.min(140, run * run / (2 * Math.max(8, p.z + 70))); a.netted = 60; return; }
             a.wire = Math.min(95, run * run / (2 * Math.max(20, p.z + 8)));
         }
         double k = Math.max(0, run - a.wire * dt) / Math.max(1e-6, run);

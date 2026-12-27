@@ -10,7 +10,7 @@ import java.util.List;
 public final class AutoFlight {
     public static final int OFF = 0, HOLD = 1, ROUTE = 2, LAND = 3;
     /** What it is doing at this moment, for the display. */
-    public static final int IDLE = 0, ROLLING = 1, CLIMBING = 2, EN_ROUTE = 3, CIRCLING = 4, APPROACH = 5, GLIDE = 6, FLARE = 7, BRAKING = 8, DONE = 9;
+    public static final int IDLE = 0, ROLLING = 1, CLIMBING = 2, EN_ROUTE = 3, CIRCLING = 4, APPROACH = 5, GLIDE = 6, FLARE = 7, BRAKING = 8, DONE = 9, /* turns on the ground to where there is room to run */ LINING = 10, /* has given up: nowhere to run from here */ NO_ROOM = 11, /* waits for the server's word about the far end of its run */ LOOKING = 12;
     public static final double SLOPE = 0.065, LOITER = 420;
 
     public int mode, leg, phase;
@@ -19,12 +19,15 @@ public final class AutoFlight {
     public final List<double[]> points = new ArrayList<>();
     private double ground = Double.NaN, climb, run, sideX, sideZ, trim, pushed, rolled;
     private int stage;
+    /** The run it needs to get off the ground and the clear run it has found, blocks: for the display and for the refusal. */
+    public double need, room;
+    private int looked;                                                     // 0 not yet, 1 turning to the run it chose, 2 on it, 3 waiting for the server's word
 
     public boolean on() { return mode != OFF; }
     public void off() { mode = OFF; phase = IDLE; stage = 0; ground = Double.NaN; }
 
     public void start(int mode, FlightState s) {
-        this.mode = mode; leg = 0; stage = 0; phase = IDLE; ground = Double.NaN; climb = s.vel.y; run = 0; trim = 0; pushed = rolled = 0; hand = 0; flaring = false; path = Double.NaN; curl = 0; power = 0;
+        this.mode = mode; leg = 0; stage = 0; phase = IDLE; ground = Double.NaN; climb = s.vel.y; run = 0; trim = 0; pushed = rolled = 0; hand = 0; flaring = false; path = Double.NaN; curl = 0; power = 0; looked = 0; need = room = 0; giveUp = false; ask = 0; no.clear(); waited = 0;
         V3 f = s.q.forward(); double l = Math.hypot(f.x, f.z);
         cx = l < 1e-6 ? 0 : f.x / l; cz = l < 1e-6 ? -1 : f.z / l;
     }
@@ -36,6 +39,67 @@ public final class AutoFlight {
     public int stage() { return stage; }
     private int carried;
 
+    /** Blocks of level ground it takes to get into the air from standing, with something over. */
+    public static double runway(Airframe a, double fuel) {
+        double m = a.massEmpty + fuel, v = stall(a, fuel) * 1.15, acc = Math.max(1.2, 0.8 * a.thrustMil / m - 0.4);
+        return clamp(v * v / (2 * acc) * 1.2 + 40, 90, 1400);
+    }
+    /**
+     * How far a machine can run from a place along a course before the ground stops being a runway: before it steps up or down, climbs or
+     * falls away, turns to water, or something stands where a wing would pass.
+     * @param half half the wing and a little, blocks  @param most as far as it is looked at
+     * @return blocks of clear run; with a minus when the run did not end but the land this side knows did: clear as far as anybody here can tell
+     */
+    public static double clear(FlightModel.Ground g, double x, double z, double dx, double dz, double half, double most) {
+        double y0 = g.surfaceY(x, z), prev = y0;
+        if (y0 < -1000) return 0;
+        for (double d = 2; d <= most; d += 2) {
+            double px = x + dx * d, pz = z + dz * d, h = g.surfaceY(px, pz);
+            if (h < -1000) return -(d - 2);
+            if (g.water(px, pz) || Math.abs(h - prev) > 1.05 || Math.abs(h - y0) > 2.5 + d * 0.03) return d - 2;
+            for (int sg = -1; sg <= 1; sg += 2) for (double out = half; out > 1; out -= 4) {
+                double wh = g.surfaceY(px - dz * out * sg, pz + dx * out * sg);
+                if (wh > -1000 && wh > h + 1.6) return d - 2;                          // a tree, a wall, a bank under the wing
+            }
+            prev = h;
+        }
+        return most;
+    }
+    /**
+     * Looks round for a run from where it stands: along the nose first, then the nearest course to either side. A course that is clear and long
+     * enough is taken. One that is clear as far as this side can see, and that is at least a hundred blocks, is taken too, and the server is
+     * asked about the rest of it: it can look farther than any player is shown. Courses the server has said no to are not asked again.
+     * @return false if there is no course at all
+     */
+    private boolean choose(Airframe a, FlightState s, FlightModel.Ground g) {
+        need = runway(a, s.fuel);
+        double half = a.span * 0.5 + 1.5, most = need * 1.35 + 60, hx = cx, hz = cz, ux = 0, uz = 0, un = 0, far = 0;
+        for (int i = 0; i <= 18; i++) for (int sg = -1; sg <= 1; sg += 2) {
+            if ((i == 0 || i == 18) && sg > 0) break;
+            double t = Math.toRadians(10 * i * sg), nx = hx * Math.cos(t) - hz * Math.sin(t), nz = hx * Math.sin(t) + hz * Math.cos(t);
+            boolean said = false; for (double[] n : no) if (n[0] * nx + n[1] * nz > n[2]) said = true;
+            if (said) continue;
+            double c = clear(g, s.pos.x, s.pos.z, nx, nz, half, most);
+            if (c >= need * 0.85) { cx = nx; cz = nz; room = c; ask = 0; return true; }
+            if (c < 0 && -c >= Math.min(need * 0.85, 100) && un == 0) { ux = nx; uz = nz; un = -c; }
+            far = Math.max(far, Math.abs(c));
+        }
+        if (un > 0) { cx = ux; cz = uz; room = un; ask = 1; return true; }
+        room = far; return false;
+    }
+    /** What the server found along the course it was asked about: blocks of clear run, with a minus if even it could not see to the end. */
+    public void answer(double clear) {
+        if (ask != 2) return;
+        ask = 0;
+        if (Math.abs(clear) >= need * 0.85) { room = Math.abs(clear); return; }                   // yes: the one who waits sees that nothing is asked any more
+        no.add(new double[]{cx, cz, 0.9}); room = Math.abs(clear); looked = 0;                   // not this way, nor a little to either side of it: what stops a run a kilometre out is wide. Look round again
+        if (no.size() > 8) giveUp = true;
+    }
+    /** 1: the far part of the chosen run is to be asked of the server, 2: asked, the answer is awaited. The side that flies does the asking. */
+    public int ask;
+    private final List<double[]> no = new ArrayList<>();
+    private double waited;
+    private boolean giveUp;
     /** Speed at which the wing just carries the weight, flaps out, m/s. */
     public static double stall(Airframe a, double fuel) { return Math.sqrt(2 * (a.massEmpty + fuel) * 9.81 / (1.225 * a.wingArea * 1.55)); }
     public static double cruise(Airframe a, double fuel) { return a.slow < 70 ? stall(a, fuel) * (a.prop > 0 ? 2.1 : 2.6) : Math.max(105, Math.min(a.massEmpty > 40000 ? 150 : 210, stall(a, fuel) * 2.5)); }
@@ -48,10 +112,32 @@ public final class AutoFlight {
         double feet = s.pos.y - (a.gearLeft.z + a.wheelR), here = g.surfaceY(s.pos.x, s.pos.z), agl = feet - here;
         // ------------------------------------------------------------------ on the runway
         if (s.onGround && stage == 0 && !flaring && phase != BRAKING) {
-            phase = ROLLING; c.gearUp = false; run += dt;
+            c.gearUp = false; run += dt;
+            double half = a.span * 0.5 + 1.5, off = Math.abs(Math.atan2(fx * cz - fz * cx, fx * cx + fz * cz));
+            // it does not run where the nose happens to point: first it looks whether there is a run at all, and where
+            if (giveUp) { c.throttle = 0; c.brake = true; if (v.len() < 0.6) { mode = OFF; stage = 0; phase = NO_ROOM; } return; }
+            if (looked == 0) { if (!choose(a, s, g)) { giveUp = true; return; } waited = 0; looked = ask != 0 ? 3 : Math.abs(Math.atan2(fx * cz - fz * cx, fx * cx + fz * cz)) > Math.toRadians(4) ? 1 : 2; off = Math.abs(Math.atan2(fx * cz - fz * cx, fx * cx + fz * cz)); }
+            if (looked == 3) {                                                             // it stands and waits for the server's word on the part of the run nobody here can see
+                phase = LOOKING; c.throttle = 0; c.brake = true; waited += dt;
+                if (ask == 0) looked = off > Math.toRadians(4) ? 1 : 2;                    // yes: answer() has cleared it
+                else if (waited > 40) { giveUp = true; ask = 0; }                          // nobody answers: it does not go on a guess
+                return;
+            }
+            if (looked == 1) {                                                             // round on the spot, slowly, until the nose is on the run
+                phase = LINING; c.throttle = s.engine >= 1 ? (V < 3.5 ? 0.42 : 0.12) : 0; c.brake = s.engine < 1 || V > 6;
+                steer(c, fx, fz, cx, cz, V);
+                if (off < Math.toRadians(3)) { double r = clear(g, s.pos.x, s.pos.z, cx, cz, half, need * 1.35 + 60); if (r >= 0 && r < need * 0.85 || r < 0 && -r < Math.min(need * 0.85, 60)) { no.add(new double[]{cx, cz, 0.996}); looked = 0; if (no.size() > 8) giveUp = true; return; } looked = 2; }
+                return;
+            }
+            phase = ROLLING;
             c.throttle = s.engine >= 1 ? 1 : 0; c.brake = s.engine < 1;
             steer(c, fx, fz, cx, cz, V);
             if (V > vs * 1.12) c.pitch = clamp((Math.toRadians(9) - Math.asin(clamp(f.y, -1, 1))) * 5, 0, 1);
+            // and while it runs it keeps looking: what was clear may not be (a truck drove on, the land came late). It stops while it still can
+            if (V > 8 && V < vs * 0.95 && (int) (run * 20) % 4 == 0) {
+                double seen = clear(g, s.pos.x, s.pos.z, fx, fz, half, 220), ahead = Math.abs(seen), stop = V * V / (2 * 4.5) + 12, more = Math.max(0, (vs * 1.15) * (vs * 1.15) - V * V) / (2 * Math.max(1.2, 0.8 * a.thrustMil / (a.massEmpty + s.fuel) - 0.4));
+                if (seen >= 0 && ahead < 218 && ahead < more && ahead > stop) { giveUp = true; room = ahead; }     // something real in the way, not merely the end of what is known
+            }
             return;
         }
         if (phase == BRAKING || flaring && s.onGround) {
