@@ -31,7 +31,8 @@ jobs:
       - name: The small world, on every Python the server may have
         env: { DISCORD_SPEC: /tmp/dspec/specs/openapi.json, TELEGRAM_SPEC: /tmp/tspec/api.json, TONGUE: /tmp/nets }
         run: |
-          for v in 3.9 3.10 3.12 3.14; do for t in line app words marks pack bot; do echo "=== $t, python $v"; timeout 300 python$v tests/test_$t.py > /tmp/o 2>&1 || { cat /tmp/o; exit 1; }; tail -n 1 /tmp/o; done; done
+          curl -fsSL --retry 3 -o /tmp/gson.jar https://repo1.maven.org/maven2/com/google/code/gson/gson/2.13.1/gson-2.13.1.jar; export GSON=/tmp/gson.jar PATH="$JAVA_HOME_21_X64/bin:$PATH"
+          for v in 3.9 3.10 3.12 3.14; do for t in line app words marks pack bot game; do echo "=== $t, python $v"; timeout 300 python$v tests/test_$t.py > /tmp/o 2>&1 || { cat /tmp/o; exit 1; }; tail -n 1 /tmp/o; done; done
       - name: The real Discord and the real Telegram, with no token
         if: always()
         run: |
@@ -51,4 +52,5 @@ jobs:
         run: |
           git fetch -q --depth 1 origin hundred; mkdir -p out/bot/tongue
           for n in enru.bin enru.spm ruen.bin ruen.spm; do git cat-file blob "FETCH_HEAD:src/main/resources/data/monolith_f35b/tongue/$n.gz" > out/bot/tongue/$n.gz; done
-          sudo bash tests/install/run.sh "$PWD/out/bot" "$PWD/out/pw.txt" "$PWD/orig/pack.py" "$PWD/orig/mc_panel.py"
+          curl -fsSL --retry 3 -o /tmp/gson.jar https://repo1.maven.org/maven2/com/google/code/gson/gson/2.13.1/gson-2.13.1.jar
+          sudo env GSON=/tmp/gson.jar PATH="$JAVA_HOME_21_X64/bin:$PATH" bash tests/install/run.sh "$PWD/out/bot" "$PWD/out/pw.txt" "$PWD/orig/pack.py" "$PWD/orig/mc_panel.py"
