@@ -278,8 +278,13 @@ def build(k):
     FLAT["crate"]=tuple(int(v*.86) for v in s.paint[0]); return s
 def java():
     o=["package com.monolith.f35b.physics;\n","import static com.monolith.f35b.physics.Pickup.*;\n","/** Army transport. Written by tools/convoy.py together with the meshes, so that wheels, seats and guns are where they are drawn. Do not edit. */","public final class Convoy {"]
-    import re
+    import re,copy
+    SC=json.load(open(os.path.join(H,"h_scale.json"))) if os.path.exists(os.path.join(H,"h_scale.json")) else {}       # drawn bigger than modelled: see h_scale.py
     for k,(s,f) in F.items():
+        if k in SC:
+            q=SC[k][0]; s=copy.copy(s); s.tx,s.R,s.nose,s.tail,s.half,s.roof,s.cg=(round(v*q,4) for v in (s.tx,s.R,s.nose,s.tail,s.half,s.roof,s.cg)); s.axles=tuple(round(z*q,4) for z in s.axles)
+            s.seats=[(e[0],e[1]*q,e[2]*q,e[3]*q)+tuple(e[4:]) for e in s.seats]
+            if s.__dict__.get("hubs"): s.hubs=[(round(h[0]*q,4),round(h[1]*q,4))+tuple(h[2:]) for h in s.hubs]
         m0=np.mean(s.axles); m0=m0 if abs(m0)<.02 else 0; a=", ".join("%.3f"%(z-m0) for z in s.axles)                    # a road train has its middle elsewhere
         l="    public static final Spec %s = new Spec(\"%s\").body(%d, %g, %g, %g).wheels(%d, %g, %g, %s).size(%g, %g, %g, %g, %s).cargo(%d, %g)"%(k.upper(),k,s.mass,s.kw,s.kmh,s.cg,s.steer,s.tx,s.R,a,s.nose,s.tail,s.half,s.roof,"true" if s.box else "false",s.trunk,s.soft)
         if hasattr(s,"weapon"):

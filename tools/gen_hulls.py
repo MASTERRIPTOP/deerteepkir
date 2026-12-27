@@ -93,7 +93,10 @@ def holds():
     s=open(os.path.join(R,"../java/com/monolith/f35b/entity/Hold.java")).read(); cg={}
     for n in ("IL76","AN124","ZUBR","MI26","C17","CH47","AN225"):
         m=re.search(n+r" = new Hold\(([-\d.]+), ([-\d.]+), ([-\d.]+), .*?\}?,? ?(?:berths\(\)|\}), ([-\d.]+), ([-\d.]+)",s); h,f,t,e,mo=map(float,m.groups())
-        z=[float(q) for q in re.findall(r"V3\([-\d.]+, [-\d.]+, ([-\d.]+)\)",re.search(n+r" = new Hold\((.*)",s).group(1))] or [-14,16.5]; out=-1 if mo<e else 1; deep=(min(z)-4.4 if out>0 else max(z)+4.4); HOLD[n.lower()]=(CG[n.lower()],h,f,t,e,deep)
+        z=[float(q) for q in re.findall(r"V3\([-\d.]+, [-\d.]+, ([-\d.]+)\)",re.search(n+r" = new Hold\((.*)",s).group(1))] or [-14,16.5]; out=-1 if mo<e else 1; deep=(min(z)-4.4 if out>0 else max(z)+4.4)
+        m2=re.search(n+r" = new Hold\(.*, (?:true|false), [-\d.]+, ([-\d.]+), ([-\d.]+)\);",s)                 # a second ramp at the other end: hollow right up to it
+        if m2: deep=float(m2.group(1))+out*-0.3
+        HOLD[n.lower()]=(CG[n.lower()],h,f,t,e,deep)
 CG={"c17":4.90,"il76":4.40,"an124":4.70,"zubr":0,"mi26":2.60,"ch47":2.05,"an225":4.70}
 if __name__=="__main__":
     holds(); ids=sys.argv[1:] or sorted(os.path.basename(f)[:-4] for f in glob.glob(A+"*.obj")); ids=[k for k in ids if not k.startswith(SKIP) and not k.endswith("_decal")]; o=[]

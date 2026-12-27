@@ -20,8 +20,8 @@ public final class Layout {
     /** In the corner the panels were drawn for. */
     private static boolean corner(GuiGraphics g, int x, int y) { return side != LEFT && x < 176 && y > g.guiHeight() - 152; }
     /** How far a thing drawn at that place of the old corner stands to the side now, and how far up. */
-    public static int dx(GuiGraphics g, int x, int y) { return !corner(g, x, y) ? 0 : side == TOP ? g.guiWidth() / 2 - 74 : g.guiWidth() - 152; }
-    /** On the right it stands straight under the list of the crew and the fuel, which end sixty points down: a phone's screen is low, and lower down the launcher has a button again. */
-    public static int dy(GuiGraphics g, int x, int y) { return !corner(g, x, y) || side == RIGHT_LOW ? 0 : (side == TOP ? 106 : 162) - g.guiHeight(); }
+    public static int dx(GuiGraphics g, int x, int y) { return !corner(g, x, y) ? 0 : side == TOP ? g.guiWidth() / 2 - 150 : g.guiWidth() - 152; }
+    /** On the right it stands straight under the list of the crew and the fuel, which end a hundred and ten points down: a phone's screen is low, and lower down the launcher has a button again. At the top it stands left of them. */
+    public static int dy(GuiGraphics g, int x, int y) { return !corner(g, x, y) || side == RIGHT_LOW ? 0 : (side == TOP ? 106 : 224) - g.guiHeight(); }
     private Layout() { }
 }

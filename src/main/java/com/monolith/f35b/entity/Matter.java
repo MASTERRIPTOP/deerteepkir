@@ -132,12 +132,12 @@ public final class Matter {
             double bay = t.vis[AircraftEntity.BAY];
             if (!f.id.equals("an124") && !f.id.equals("an225")) return b.turned(g.pivot, g.axis, (g.name.equals("ramp") ? f.id.equals("c17") ? 24 : 42 : g.name.equals("aftDoor") ? 35 : 105) * deg * smooth(bay));
             boolean parked = t.vis[AircraftEntity.STRUT_L] > 0.01f || t.vis[AircraftEntity.STRUT_R] > 0.01f;
-            double bow = parked ? bay : 0, tail = parked ? 0 : smooth(bay), lift = smooth(bow * 1.9), fold = smooth(bow * 1.9 - 0.9);
+            double bow = parked ? bay : 0, lift = smooth(bow * 1.9), fold = smooth(bow * 1.9 - 0.9), tail = parked ? f.id.equals("an124") ? fold : 0 : smooth(bay);     // on the ground the Ruslan opens at both ends
             return switch (g.name) {
                 case "visor" -> b.turned(g.pivot, g.axis, 90 * deg * lift);
                 case "rampf1" -> b.turned(g.pivot, g.axis, (-88 + 73.3 * fold) * deg);
                 case "rampf2" -> { Hull.Group r = f.hull.groups.get("rampf1"); yield b.turned(r.pivot, r.axis, (-88 + 73.3 * fold) * deg).turned(g.pivot, g.axis, 176 * (1 - fold) * deg); }
-                case "rampr" -> b.turned(g.pivot, g.axis, (-33 + 40 * tail) * deg);
+                case "rampr" -> b.turned(g.pivot, g.axis, (-33 + (parked ? 50.5 : 40) * tail) * deg);          // in the air it lies level, on the ground it comes down to it
                 default -> b.turned(g.pivot, g.axis, (g.name.endsWith("l") ? -75 : 75) * tail * deg);
             };
         }

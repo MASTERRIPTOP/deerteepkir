@@ -152,13 +152,13 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
         float[] v = s.v;
         float side = n.endsWith("l") ? 1f : -1f, up = smooth(1.15f * (1f - v[GEAR]) - 0.05f), doors = smooth(v[GEAR] * 4f), dump = v[DUMP];
         boolean parked = v[STRUT_L] > 0.01f || v[STRUT_R] > 0.01f;
-        float bow = parked ? v[BAY] : 0, tail = parked ? 0 : smooth(v[BAY]), lift = smooth(bow * 1.9f), fold = smooth(bow * 1.9f - 0.9f);
+        float bow = parked ? v[BAY] : 0, lift = smooth(bow * 1.9f), fold = smooth(bow * 1.9f - 0.9f), tail = parked ? key.equals("an124") ? fold : 0 : smooth(v[BAY]);      // on the ground the Ruslan opens at both ends
         String k = n.endsWith("_l") || n.endsWith("_r") ? n.substring(0, n.length() - 2) : n;
         switch (k) {
             case "visor" -> turn(ps, p, 90f * lift);
             case "rampf1" -> turn(ps, p, -88f + 73.3f * fold);
             case "rampf2" -> { turn(ps, m.get("rampf1"), -88f + 73.3f * fold); turn(ps, p, 176f * (1 - fold)); }
-            case "rampr" -> turn(ps, p, -33f + 40f * tail);
+            case "rampr" -> turn(ps, p, -33f + (parked ? 50.5f : 40f) * tail);
             case "petal" -> turn(ps, p, -side * 75f * tail);
             case "flap1", "flap2" -> turn(ps, p, 32f * v[FLAPS] * (1 - 0.5f * dump));
             case "ail" -> turn(ps, p, side * 20f * v[AIL] + 8f * v[FLAPS]);

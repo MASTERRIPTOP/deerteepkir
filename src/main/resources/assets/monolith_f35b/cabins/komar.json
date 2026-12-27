@@ -1,1 +1,1 @@
-{"parts":{"swheel":{"pivot":[0.0,0.83,-0.385],"axis":[0.0,0.9291,0.3699]}},"crew":[{"eye":[0.0,1.4,0.16],"yaw":0.0,"scale":0.8,"helmet":"truck","r":{"part":"swheel","at":[0.2875,0.995,-0.3135]},"l":{"part":"swheel","at":[-0.2875,0.995,-0.3135]}}],"screens":[],"gauges":[],"lamps":[]}
+{"parts":{"swheel":{"pivot":[0.0,1.162,-0.539],"axis":[0.0,0.9291,0.3699]}},"crew":[{"eye":[0.0,1.752,0.2175],"yaw":0.0,"scale":0.86,"helmet":"truck","r":{"part":"swheel","at":[0.4025,1.393,-0.4389]},"l":{"part":"swheel","at":[-0.4025,1.393,-0.4389]}}],"screens":[],"gauges":[],"lamps":[]}
