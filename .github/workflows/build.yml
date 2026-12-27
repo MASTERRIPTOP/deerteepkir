@@ -38,6 +38,7 @@ jobs:
           SV=$!
           for i in $(seq 1 240); do grep -q 'Done (' ev/server_join.log 2>/dev/null && break; sleep 1; done
           xvfb-run -a -s "-screen 0 1280x720x24" timeout 1200 gradle joinReleaseJar > ev/join.log 2>&1 || true
+          grep -aq 'JOINTEST ALL DONE' ev/join.log || pkill -f 's.jar nogui' || true
           wait $SV || true
           grep -a JOINTEST ev/join.log | cut -c1-300 | tail -20; mkdir -p ev/shots; find build/jointest -name '*.png' -path '*screenshots*' -exec cp {} ev/shots/ \;; cp build/jointest/logs/latest.log ev/join_client.log 2>/dev/null || true
           grep -aq 'JOINTEST ALL DONE' ev/join.log

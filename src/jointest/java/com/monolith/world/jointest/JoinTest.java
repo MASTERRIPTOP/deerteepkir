@@ -24,7 +24,13 @@ public class JoinTest implements ClientModInitializer {
         Thread t = new Thread(() -> { try { script(); say("ALL DONE"); } catch (Throwable e) { say("FAILED " + e); e.printStackTrace(); try { shot("join_failure"); } catch (Throwable x) { /* no picture then */ } } sleep(1500); Runtime.getRuntime().halt(0); }, "JoinTest"); t.setDaemon(true); t.start();
     }
     private void script() {
-        until("the world of the server", 420, m -> m.level != null && m.player != null);
+        // on its very first start the game asks about the narrator before it does anything else: answer that, and it goes on to the server
+        long end = System.currentTimeMillis() + 300_000L; int closed = 0;
+        while (!get(m -> m.level != null && m.player != null)) {
+            if (closed < 5 && get(m -> m.getOverlay() == null && m.screen instanceof net.minecraft.client.gui.screens.AccessibilityOnboardingScreen)) { say("the first-start screen is in the way: closing it"); run(m -> m.screen.onClose()); closed++; sleep(1500); }
+            if (System.currentTimeMillis() > end) throw new IllegalStateException("timeout: the world of the server, screen " + get(m -> String.valueOf(m.screen)));
+            sleep(250);
+        }
         say("joined; the map mod on this client: " + FabricLoader.getInstance().isModLoaded("monolith_world") + ", mods " + FabricLoader.getInstance().getAllMods().size());
         waitTicks(120); say("first at " + pos()); shot("join_0_arrived");
         // the server puts the newcomer before the commandant
