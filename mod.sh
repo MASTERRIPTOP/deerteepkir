@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
-# Ставит на сервер MONOLITH мод 9.1.0 с замком (это 9.0.0 и стрелковое оружие с обвесами, краской и наклейками): модели и скины в файле зашифрованы, ключ игрокам выдаёт только этот сервер, когда пустит в игру.
+# Ставит на сервер MONOLITH мод 9.2.0 с замком (правки по списку от 27.12: автопилот, авианосец, груз, «Зубр», флаги, обучение): модели и скины в файле зашифрованы, ключ игрокам выдаёт только этот сервер, когда пустит в игру.
+# Мод «Зона» при этом убирается с сервера в mods-old, как просил владелец: её существа и предметы пропадут из мира. Оставить её: ZONA=1 bash mod.sh
 # Сервер скачивает мод сам. Файл заперт паролем, пароль есть только у владельца.
 #     bash mod.sh
 # Перед установкой делает копию мира. Не запустится с новым модом: вернёт прежний. Прежний мод не удаляет, он лежит в mods-old.
 set -euo pipefail
 export LC_ALL=C.UTF-8
-V=9.1.0; SUM=a8100d5a1fc8691801f9adf72615bc294b339fa5ebeff8408b0cc70fe57b4d78; JAR=d0e08625a98dba2da14c840d3269fb28fbb86d2bc72a51a8a16fe077213c50ad; PARTS="00 01"
-SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/f27ec10839e16d6c1dee5d86038424195e1352db}
+V=9.2.0; SUM=d6bfd871784237e8cfa4e7712206650c428dc52da410b76e8c738398c6ad1b3d; JAR=4cfabc0702903595ccff7bd6dc9996acca81c5f2358068fd70def9003adeab01; PARTS="00 01"
+SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/8c522c88474a3db9af86cd1e9773e371f78d434e}
 DIR=/opt/monolith; F=monolith-aviation-pilot-$V.jar; B=mod-$V.tar; W=/var/tmp/monolith-mod; G=$DIR/config/monolith; HOME_KEY=/root/monolith-hozyain; OLD=; NEW=
 say(){ printf '\n\033[1;31m☢\033[0m %s\n' "$*"; }
 die(){ printf '\nСТОП: %s\n' "$*"; exit 1; }
@@ -50,6 +51,7 @@ trap back EXIT
 
 # сборку игрокам бот и сайт собирают из папки этого сервера: после установки они сами отдают новую, а старая у игроков перестаёт подходить
 printf '\nЭто мод %s. Бот и сайт собирают сборку из папки этого сервера: после установки они сами отдают %s.\nСо старой сборкой на сервер не пустит: игрокам надо взять новую, /play в боте или кабинет на сайте.\n' "$V" "$V"
+if [ "${ZONA:-0}" != 1 ] && ls "$DIR"/mods/monolith-zone*.jar >/dev/null 2>&1; then printf '\nМод «Зона» уберу с сервера, как ты просил: файл ляжет в mods-old, его существа и предметы пропадут из мира и из сборки игроков.\nПеред этим делается копия мира. Оставить «Зону»: останови меня (НЕТ) и запусти так: ZONA=1 bash <(curl ...)\n'; fi
 read -rp "Ставить $V? Напиши ДА: " ok; case "${ok//[[:space:]]/}" in ДА|Да|да|YES|Yes|yes|Y|y) ;; *) trap - EXIT; die "не ставлю. На сервере ничего не изменилось";; esac
 mkdir -p "$W"; chmod 700 "$W"; free=$(df -Pm "$W" | awk 'NR==2{print $4}'); [ "$free" -gt 3000 ] || die "мало места: $free МБ"
 if [ ! -f "$W/$B" ] || [ "$(sum "$W/$B")" != "$SUM" ]; then
@@ -70,6 +72,7 @@ since=$(date '+%Y-%m-%d %H:%M:%S'); systemctl stop monolith.service
 runuser -u minecraft -- "$DIR/backup.sh" now || echo "  копия мира не сделалась, идём дальше: мир на месте"
 OLD=$DIR/mods-old/$(date +%Y-%m-%d_%H-%M-%S); mkdir -p "$OLD"
 find "$DIR/mods" -maxdepth 1 \( -name 'monolith-aviation*.jar' -o -name 'monolith-physics*.jar' \) -print -exec mv -t "$OLD/" {} +       # физика теперь внутри мода
+if [ "${ZONA:-0}" != 1 ]; then find "$DIR/mods" -maxdepth 1 -name 'monolith-zone*.jar' -print -exec mv -t "$OLD/" {} +; fi                    # «Зона» убрана по просьбе владельца; лежит в mods-old
 install -d -o minecraft -g minecraft "$DIR/config" "$G"; for f in server_permit.dat server_key.dat; do if [ -f "$G/$f" ]; then install -d -m 700 "$OLD/config"; mv "$G/$f" "$OLD/config/"; fi; done
 NEW=1; install -m 644 -o minecraft -g minecraft "$W/$F" "$DIR/mods/$F"; for f in server_permit.dat server_key.dat; do install -m 600 -o minecraft -g minecraft "$W/$f" "$G/$f"; done
 install -d -m 700 "$HOME_KEY"; install -m 600 "$W/owner_permit.dat" "$HOME_KEY/"; chown -R minecraft:minecraft "$DIR/mods-old"
@@ -79,4 +82,5 @@ start || exit 1
 armed "$since" || { echo "  сервер не открыл замок"; exit 1; }
 OLD=; rm -rf "$W"
 printf '\n\033[1;32mГОТОВО.\033[0m На сервере мод %s, замок работает\n' "$V"; ls "$DIR/mods" | sed 's/^/  /'
+printf '\nЧтобы самолёты не ждали землю, зайди в игру оператором и один раз набери: /monolith world make 3000\nСервер заранее создаст мир на 3000 блоков вокруг тебя, понемногу, без зависаний. Сколько готово: /monolith world status\n'
 printf '\nИгрокам нужна новая сборка: /play в боте или кабинет на сайте. Они собирают её из папки этого сервера, там уже %s.\nСо старым модом на сервер не пустит.\n\nБез этого сервера модели в сборке не открываются.\nСвоя копия ключа, для одиночной игры: %s/owner_permit.dat. Никому её не давай.\n' "$V" "$HOME_KEY"
