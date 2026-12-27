@@ -78,6 +78,10 @@ public final class Store {
             try { Files.createDirectories(cache()); Path tmp = cache().resolve(l.h + ".tmp"); Files.write(tmp, l.data); Files.move(tmp, cache().resolve(l.h), java.nio.file.StandardCopyOption.REPLACE_EXISTING); prune(700L << 20); } catch (IOException e) { System.err.println("[monolith_f35b] cache: " + e); }
         });
     }
+    /** A file of my own that the server now has under this sum: no need to fetch it back. */
+    static void own(String h, byte[] b) {
+        put(h, b); WORK.execute(() -> { try { Files.createDirectories(cache()); Path tmp = cache().resolve(h + ".tmp"); Files.write(tmp, b); Files.move(tmp, cache().resolve(h), java.nio.file.StandardCopyOption.REPLACE_EXISTING); } catch (IOException e) { System.err.println("[monolith_f35b] cache: " + e); } });
+    }
     /** What got lost on the way is asked for again. */
     static void tick() {
         long now = System.currentTimeMillis();

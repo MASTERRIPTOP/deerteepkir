@@ -70,7 +70,18 @@ public final class Os {
     /** What is in the air on my order: where it comes down and when. */
     public record Shot(String type, int x, int z, String dim, long at) { }
     public static final List<Shot> SHOTS = new ArrayList<>();
-    private record Card(String title, String text, int colour, long till, int ms) { }
+    private record Card(String title, String text, int colour, long till, int ms, String pic) { Card(String title, String text, int colour, long till, int ms) { this(title, text, colour, till, ms, ""); } }
+    /** What was said to me. A card is on the glass for a few seconds and may be missed; this stays, and the chat shows it as the inbox. */
+    public record Note(long n, long time, String title, String text, int colour, String ch, String pic) { }
+    public static final List<Note> LOG = new ArrayList<>();
+    /** Up to which one the inbox has been looked through: by their count, not by the clock, which a phone and a server seldom share. */
+    public static long seenLog; private static long logged;
+    /** The inbox is before my eyes. */
+    static void seen() { seenLog = logged; }
+    /** Set while things are read that came when I was away: they keep their own time and raise no card each. */
+    private static long stamp;
+    /** Up to when each talk has been read, as the server remembers it for me. */
+    private static final Map<String, Long> READ = new java.util.HashMap<>();
     private static final ArrayDeque<Card> CARDS = new ArrayDeque<>();
     private static long fired; private static int salvo;
     private static int tick;
@@ -138,7 +149,20 @@ public final class Os {
         switch (op) {
             case "part" -> Store.part(t);
             case "stations" -> { Cast.offset = t.getLongOr("now", System.currentTimeMillis()) - System.currentTimeMillis(); stations = Media.read(t); }
-            case "hello" -> { hello = true; freq = t.getStringOr("freq", ""); hidden = t.getBooleanOr("hide", false); boss = t.getBooleanOr("boss", false); own = t.getBooleanOr("own", false); CHAT.clear(); for (CompoundTag m : list(t, "chat")) add(m); }
+            case "hello" -> {
+                int before = fresh(); hello = true; freq = t.getStringOr("freq", ""); hidden = t.getBooleanOr("hide", false); boss = t.getBooleanOr("boss", false); own = t.getBooleanOr("own", false); CHAT.clear(); for (CompoundTag m : list(t, "chat")) add(m);
+                if (t.contains("read")) {                                                                  // the server knows what I have read: whatever came later is new, also what came when I was not here
+                    CompoundTag r = t.getCompoundOrEmpty("read"); READ.clear(); for (String k : r.keySet()) READ.put(k, r.getLongOr(k, 0)); FRESH.clear(); String me = me();
+                    List<Msg> missed = new ArrayList<>();
+                    for (var e : CHAT.entrySet()) { long from = READ.getOrDefault(e.getKey(), READ.getOrDefault("*", 0L)); int n = 0; for (Msg m : e.getValue()) if (m.time > from && !m.who.equals(me)) { n++; if (!m.quiet && NOTED.add(m.id)) missed.add(m); } if (n > 0 && !(OsScreen.watching("chat") && AppsNet.Chat.open.equals(e.getKey()))) FRESH.put(e.getKey(), n); }
+                    missed.sort(java.util.Comparator.comparingLong(m -> m.time));                              // written when I was not on the network: into the inbox with the time it was written, and no card for each
+                    for (Msg m : missed) { stamp = Math.max(1, m.time); try { event(head(m), body(m), m.sos ? 0xFFE8605A : accent(), 0, m.ch, m.pic); } finally { stamp = 0; } }
+                    if (!missed.isEmpty()) LOG.sort(java.util.Comparator.comparingLong(Note::time));
+                }
+                List<CompoundTag> away = list(t, "away"); for (CompoundTag a : away) { stamp = Math.max(1, a.getLongOr("time", 0)); try { hear(a.getStringOr("op", ""), a.getCompoundOrEmpty("t")); } finally { stamp = 0; } }
+                int now = fresh(); if (now > before || !away.isEmpty()) show(L("Пока тебя не было на связи", "While you were off the network"), (now > before ? L("Новых сообщений: ", "New messages: ") + now : "") + (now > before && !away.isEmpty() ? "  ·  " : "") + (away.isEmpty() ? "" : L("Событий: ", "Events: ") + away.size()) + L(". Всё лежит в КПК: Чат → Входящие", ". All of it is in the pocket computer: Chat → Inbox"), accent(), 9000, "");
+            }
+            case "pic" -> PicUp.heard(t);
             case "msg" -> {
                 Msg m = add(t); if (m.who.equals(me())) return;
                 if (!(OsScreen.watching("chat") && AppsNet.Chat.open.equals(m.ch))) { FRESH.merge(m.ch, 1, Integer::sum); if (m.quiet) return; if (m.foreign() && m.tr.isEmpty()) WAIT.add(m); else tell(m); }
@@ -149,7 +173,7 @@ public final class Os {
             case "guns" -> guns = list(t, "list");
             case "shot" -> { Shot s = new Shot(t.getStringOr("type", ""), t.getIntOr("x", 0), t.getIntOr("z", 0), t.getStringOr("d", ""), System.currentTimeMillis() + (long) (t.getFloatOr("s", 5) * 1000)); SHOTS.add(s); long now = System.currentTimeMillis(); Card old = CARDS.peekLast(); boolean more = now - fired < 4000 && old != null && old.title.startsWith(L("ПУСК", "AWAY")); salvo = more ? salvo + 1 : 1; fired = now;
                 // a salvo is one card that counts, not twenty of them
-                if (more) { CARDS.pollLast(); CARDS.addLast(new Card(L("ПУСК ×", "AWAY ×") + salvo, L("Залп → ", "Salvo → ") + s.x + " / " + s.z, 0xFFE8605A, now + 6000, 6600)); } else card(L("ПУСК", "AWAY"), vehicle(s.type) + " → " + s.x + " / " + s.z, 0xFFE8605A); }
+                if (more) { CARDS.pollLast(); CARDS.addLast(new Card(L("ПУСК ×", "AWAY ×") + salvo, L("Залп → ", "Salvo → ") + s.x + " / " + s.z, 0xFFE8605A, now + 6000, 6600)); } else show(L("ПУСК", "AWAY"), vehicle(s.type) + " → " + s.x + " / " + s.z, 0xFFE8605A, 6000, ""); }
             case "lost" -> card(L("СВЯЗЬ ПОТЕРЯНА", "LINK LOST"), L("Уничтожено: ", "Destroyed: ") + vehicle(t.getStringOr("name", "")), 0xFFE8605A);
             case "moved" -> card(t.getStringOr("n", ""), L("Движение перед камерой: ", "Somebody in front of the camera: ") + t.getStringOr("by", "?"), 0xFFE8605A);
             case "art" -> Gallery.answer(t);
@@ -174,7 +198,11 @@ public final class Os {
         }
     }
     /** A card for a message, in the language of whoever reads it. */
-    private static void tell(Msg m) { card((m.ch.startsWith("d:") ? "✉ " : m.ch.equals("all") ? "" : m.ch.startsWith("c:") ? (Lands.ALL.containsKey(m.ch.substring(2)) ? Lands.ALL.get(m.ch.substring(2)).tag() + " · " : "") : m.ch.substring(2) + " · ") + m.by, m.text.isEmpty() ? L("[фото]", "[photo]") : m.shown(), m.sos ? 0xFFE8605A : accent()); }
+    private static void tell(Msg m) { int ms = m.pic.isEmpty() ? m.ch.startsWith("d:") ? 8000 : 6000 : 11000, c = m.sos ? 0xFFE8605A : accent(); if (NOTED.add(m.id)) event(head(m), body(m), c, ms, m.ch, m.pic); else show(head(m), body(m), c, ms, m.pic); }
+    private static String head(Msg m) { return (m.ch.startsWith("d:") ? "✉ " : m.ch.equals("all") ? "" : m.ch.startsWith("c:") ? (Lands.ALL.containsKey(m.ch.substring(2)) ? Lands.ALL.get(m.ch.substring(2)).tag() + " · " : "") : m.ch.substring(2) + " · ") + m.by; }
+    private static String body(Msg m) { return m.text.isEmpty() ? L("Фото. Открой чат, чтобы рассмотреть", "A photo. Open the chat to look at it") : m.shown(); }
+    /** Messages that lie in the inbox already, by their numbers. */
+    private static final java.util.Set<Long> NOTED = new java.util.HashSet<>();
     /** A field of the news in the language of the reader. */
     static String T(CompoundTag c, String k) { String t = c.getStringOr(k + "_t", ""); return !t.isEmpty() && !own && !c.getStringOr("lang", "").equals(russian ? "ru" : "en") ? t : c.getStringOr(k, ""); }
     private static Msg add(CompoundTag t) {
@@ -183,6 +211,15 @@ public final class Os {
         return m;
     }
     public static int fresh() { int n = 0; for (int v : FRESH.values()) n += v; return n; }
+    /** Things in the inbox that are not messages and have not been looked at. */
+    public static int news() { int n = 0; for (Note q : LOG) if (q.ch().isEmpty() && q.n() > seenLog) n++; return n; }
+    /** Everything that waits to be read. */
+    public static int unread() { return fresh() + news(); }
+    /** The talk is before my eyes: nothing in it is new any more, and the server is told up to where I have read. */
+    static void read(String ch) {
+        FRESH.remove(ch); List<Msg> l = CHAT.get(ch); if (l == null || l.isEmpty()) return; long at = l.get(l.size() - 1).time;
+        if (at > READ.getOrDefault(ch, 0L)) { READ.put(ch, at); send("read", "ch", ch, "t", at); }
+    }
     public static Media.Station station(String id) { for (Media.Station s : stations) if (s.id().equals(id)) return s; return null; }
     public static String name(Media.Station s) { return L(s.name(), s.en()); }
     public static String title(Media.Track t) { int i = t.title().indexOf('|'); return i < 0 ? t.title() : L(t.title().substring(0, i), t.title().substring(i + 1)); }
@@ -194,15 +231,21 @@ public final class Os {
     public static boolean carried() { var p = Minecraft.getInstance().player; if (p == null) return false; for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(OsBlocks.PDA)) return true; return false; }
     private static boolean pocket;
     public static void note(String s) { card("МОНОЛИТ ОС", s, accent(), 3500); }
-    public static void card(String title, String text, int colour) { card(title, text, colour, 6000); }
-    private static void card(String title, String text, int colour, int ms) {
-        if (CARDS.size() > 4) CARDS.pollFirst(); CARDS.addLast(new Card(title, text, colour, System.currentTimeMillis() + ms, ms)); sound(MonolithF35B.SND_OS_NOTE, 0.6f);
+    public static void card(String title, String text, int colour) { event(title, text, colour, 6000, "", ""); }
+    private static void card(String title, String text, int colour, int ms) { if (ms > 4000) event(title, text, colour, ms, "", ""); else show(title, text, colour, ms, ""); }
+    /** News from somebody else: shown, and kept in the inbox. @param ch the talk it belongs to, if it is a message @param pic a photograph that came with it */
+    private static void event(String title, String text, int colour, int ms, String ch, String pic) {
+        LOG.add(new Note(++logged, stamp != 0 ? stamp : Cast.now(), title, text, colour, ch, pic)); while (LOG.size() > 80) LOG.remove(0);
+        if (stamp == 0) show(title, text, colour, ms, pic);
+    }
+    private static void show(String title, String text, int colour, int ms, String pic) {
+        if (CARDS.size() > 4) CARDS.pollFirst(); CARDS.addLast(new Card(title, text, colour, System.currentTimeMillis() + ms, ms, pic)); sound(MonolithF35B.SND_OS_NOTE, 0.6f);
     }
     public static void sound(SoundEvent e, float v) { if (set.sounds) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(e, 1f, v)); }
     private static Object level;
     private static void tick(Minecraft mc) {
         SHOTS.removeIf(s -> System.currentTimeMillis() - s.at > 2500);
-        if (mc.level == null || mc.player == null) { Shots.film(false); if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); CHAT.clear(); FRESH.clear(); SHOTS.clear(); WAIT.clear(); Lands.leave(); AppLink.leave(); com.monolith.f35b.client.voice.Talker.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
+        if (mc.level == null || mc.player == null) { Shots.film(false); if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); CHAT.clear(); FRESH.clear(); READ.clear(); LOG.clear(); NOTED.clear(); PicUp.leave(); SHOTS.clear(); WAIT.clear(); Lands.leave(); AppLink.leave(); com.monolith.f35b.client.voice.Talker.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
         tick++;
         Atlas.tick(tick);
         if (level != mc.level) { level = mc.level; russian = RU.contains(mc.getLanguageManager().getSelected()); }
@@ -214,7 +257,7 @@ public final class Os {
         if (!WAIT.isEmpty() && tick % 10 == 0) for (Msg m : List.copyOf(WAIT)) if (System.currentTimeMillis() - m.came > 3500) { WAIT.remove(m); tell(m); }
         if (tick % 200 == 0) save();
         Updates.tick(tick);
-        Store.tick(); Pics.tick(); Reel.tick(); Cast.tick(mc); AppsMedia.tick(); Gallery.beat(); Shots.tick(mc);
+        Store.tick(); Pics.tick(); PicUp.tick(); Reel.tick(); Cast.tick(mc); AppsMedia.tick(); Gallery.beat(); Shots.tick(mc);
     }
     private static final String[] WINDS_RU = {"к северу", "к северо-востоку", "к востоку", "к юго-востоку", "к югу", "к юго-западу", "к западу", "к северо-западу"}, WINDS_EN = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
     /** Somebody of ours is down: how far and which way. In an ambulance it is a call, and the way there is laid out at once. */
@@ -251,14 +294,27 @@ public final class Os {
         }
         for (Shot s : SHOTS) { long left = s.at - now; String a = left > 0 ? vehicle(s.type) + "  " + String.format("%.1f", left / 1000.0) : vehicle(s.type) + L("  УДАР", "  IMPACT"); int w = f.width(a) + 14, x = g.guiWidth() / 2 - w / 2; g.fill(x, y, x + w, y + 13, left > 0 ? 0xB0241414 : 0xD0A82A1E); g.fill(x, y, x + 2, y + 13, 0xFFE8605A); g.drawString(f, a, x + 8, y + 3, 0xFFFFE0D8); y += 15; if (y > 100) break; }
     }
+    private static Boolean phone;
+    private static boolean phone() { if (phone == null) phone = com.monolith.f35b.client.Layout.phone(); return phone; }
     static void cards(GuiGraphics g, int right, int y) {
-        long now = System.currentTimeMillis(); CARDS.removeIf(c -> c.till < now); if (!set.hudNotes && !(Minecraft.getInstance().screen instanceof OsScreen)) return;
-        var f = Minecraft.getInstance().font;
+        long now = System.currentTimeMillis(); CARDS.removeIf(c -> c.till < now); Minecraft mc = Minecraft.getInstance(); boolean inside = mc.screen instanceof OsScreen; if (!set.hudNotes && !inside) return;
+        var f = mc.font;
+        if (!inside && phone()) y = Math.max(y, g.guiHeight() / 10 + 3);          // a phone's launcher lays a row of its own buttons over the top of the screen: under it, a card cannot be read
+        int wait = unread();
+        if (wait > 0 && !inside && pocket) {                                                                 // stays until it is read: a card is gone in a few seconds, and in a fight nobody looks at the corner
+            String s = "✉ " + wait + L(" · открой КПК", " · open the PDA"); int w = f.width(s) + 12, x = right - w; boolean lit = now / 700 % 2 == 0;
+            g.fill(x, y, x + w, y + 13, 0xE4121A1C); g.fill(x, y, x + 2, y + 13, lit ? 0xFFFF6050 : accent()); g.drawString(f, s, x + 7, y + 3, lit ? 0xFFFFE8E0 : 0xFFDCE6E2); y += 16;
+        }
         for (Card c : CARDS) {
-            int w = 156, in = (int) Math.min(w + 8, Math.min((c.till - now) / 2, (c.ms - (c.till - now)) / 2 + 20)); int x = right + 8 - in;
-            var l = f.split(Component.literal(c.text), w - 14); int n = Math.min(3, l.size()), h = 15 + n * 10;
+            boolean photo = !c.pic.isEmpty(); int w = photo ? 176 : 156, in = (int) Math.min(w + 8, Math.min((c.till - now) / 2, (c.ms - (c.till - now)) / 2 + 20)); int x = right + 8 - in;
+            var l = f.split(Component.literal(c.text), w - 14); int n = Math.min(3, l.size()), pw = w - 14, ph = photo ? pw * 9 / 16 : 0, h = 15 + n * 10 + (photo ? ph + 4 : 0);
             g.fill(x, y, x + w, y + h, 0xE4121A1C); g.fill(x, y, x + 2, y + h, c.colour); g.drawString(f, f.plainSubstrByWidth(c.title, w - 14), x + 7, y + 4, c.colour);
-            for (int i = 0; i < n; i++) g.drawString(f, l.get(i), x + 7, y + 15 + i * 10, 0xFFDCE6E2); y += h + 3;
+            for (int i = 0; i < n; i++) g.drawString(f, l.get(i), x + 7, y + 15 + i * 10, 0xFFDCE6E2);
+            if (photo) {                                                                                      // what was sent is seen at once, without opening anything
+                int px = x + 7, py = y + 15 + n * 10; g.fill(px, py, px + pw, py + ph, 0xFF0A0F10); Pics.Pic p = Pics.sent(c.pic);
+                if (p != null && p.id != null) { Ui u = new Ui(); u.g = g; u.fit(p.id, p.w, p.h, px, py, pw, ph); } else { float k = Store.progress(c.pic); String s = k >= 0 ? L("загрузка ", "loading ") + (int) (k * 100) + "%" : L("загрузка…", "loading…"); g.drawString(f, s, px + (pw - f.width(s)) / 2, py + ph / 2 - 4, 0xFF73837D); }
+            }
+            y += h + 3;
         }
     }
     private Os() { }

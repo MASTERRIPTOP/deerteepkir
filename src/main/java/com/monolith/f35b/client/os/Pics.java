@@ -31,7 +31,9 @@ public final class Pics {
     /** A picture from the folder, not larger than {@code most} points on its long side. */
     public static Pic file(Path p, int most) { return of(p.toAbsolutePath() + "|" + most, () -> { if (Files.size(p) > 40 << 20) throw new IOException("too large"); return load(Files.readAllBytes(p), most); }); }
     /** A picture out of a message. */
-    public static Pic sent(String hash) { byte[] b = Store.get(hash); return b == null ? null : of(hash, () -> load(b, 1024)); }
+    public static Pic sent(String hash) { return sent(hash, 1024); }
+    /** @param most the longest side on the graphics card: little for a line of the chat, the whole screen for a close look */
+    public static Pic sent(String hash, int most) { byte[] b = Store.get(hash); return b == null ? null : of(most == 1024 ? hash : hash + "|" + most, () -> load(b, most)); }
     private interface Maker { NativeImage get() throws IOException; }
     private static Pic of(String key, Maker m) {
         Pic p = SHOWN.get(key);
@@ -67,7 +69,7 @@ public final class Pics {
         return soft;
     }
     /** How many points the longest side of the screen has: a picture shown over all of it need not be larger, and should not be smaller. */
-    static int screen() { var w = Minecraft.getInstance().getWindow(); return Math.max(1280, Math.min(2560, Math.max(w.getWidth(), w.getHeight()))); }
+    public static int screen() { var w = Minecraft.getInstance().getWindow(); return Math.max(1280, Math.min(2560, Math.max(w.getWidth(), w.getHeight()))); }
 
     static void tick() {
         if (SHOWN.size() < 40) return; long now = System.currentTimeMillis();

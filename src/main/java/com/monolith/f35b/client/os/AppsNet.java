@@ -76,17 +76,17 @@ public final class AppsNet {
         static void write(String uuid, String name) { with = uuid; withName = name; String me = Minecraft.getInstance().player.getStringUUID(); open = UUID.fromString(me).compareTo(UUID.fromString(uuid)) < 0 ? "d:" + me + ":" + uuid : "d:" + uuid + ":" + me; }
         @Override
         public void frame(Ui u) {
-            String me = Minecraft.getInstance().player.getStringUUID(); int side = Math.min(104, u.w / 3), X = u.x, Y = u.y, H = u.h; u.box(X, Y, side, H, 0xFF101617); if (OsScreen.watching("chat")) Os.FRESH.remove(open);
+            String me = Minecraft.getInstance().player.getStringUUID(); int side = Math.min(104, u.w / 3), X = u.x, Y = u.y, H = u.h; u.box(X, Y, side, H, 0xFF101617); if (OsScreen.watching("chat")) { if (open.equals("!in")) Os.seen(); else Os.read(open); }
             // channels, letters, people
-            List<Object[]> rows = new ArrayList<>(); rows.add(new Object[]{"all", L("Общий", "Everybody"), null}); if (!Lands.me.isEmpty() && Lands.ALL.containsKey(Lands.me)) rows.add(new Object[]{"c:" + Lands.me, Lands.ALL.get(Lands.me).name(), null}); int fr = rows.size(); rows.add(new Object[]{"f:" + Os.freq, Os.freq.isEmpty() ? L("Частота…", "Frequency…") : L("Частота ", "Freq ") + Os.freq, null}); var known = new java.util.HashSet<String>();
+            List<Object[]> rows = new ArrayList<>(); rows.add(new Object[]{"!in", L("Входящие", "Inbox"), null}); rows.add(new Object[]{"all", L("Общий", "Everybody"), null}); if (!Lands.me.isEmpty() && Lands.ALL.containsKey(Lands.me)) rows.add(new Object[]{"c:" + Lands.me, Lands.ALL.get(Lands.me).name(), null}); int fr = rows.size(); rows.add(new Object[]{"f:" + Os.freq, Os.freq.isEmpty() ? L("Частота…", "Frequency…") : L("Частота ", "Freq ") + Os.freq, null}); var known = new java.util.HashSet<String>();
             List<String> keys = new ArrayList<>(Os.CHAT.keySet()); java.util.Collections.reverse(keys); for (String k : keys) if (k.startsWith("d:")) { var l = Os.CHAT.get(k); if (l.isEmpty()) continue; Os.Msg m = l.get(l.size() - 1); String id = m.who.equals(me) ? m.to : m.who, n = m.who.equals(me) ? m.toname : m.by; known.add(id); rows.add(new Object[]{k, n, id}); }
             for (var i : Minecraft.getInstance().getConnection().getOnlinePlayers()) { String id = i.getProfile().id().toString(); if (!id.equals(me) && !known.contains(id)) rows.add(new Object[]{"+" + id, i.getProfile().name(), id}); }
             int o = u.roll("side", X, Y, side, H - 18, rows.size() * 16);
             for (int i = 0; i < rows.size(); i++) {
                 Object[] r = rows.get(i); int y = Y + i * 16 - o; String k = (String) r[0], id = (String) r[2]; boolean on = k.equals(open) || id != null && open.contains(id); if (on) u.box(X, y, side, 16, 0xFF22312F); else if (u.in(X, y, side, 16)) u.box(X, y, side, 16, 0xFF182022); if (on) u.box(X, y, 2, 16, Os.accent());
-                var info = id == null ? null : Minecraft.getInstance().getConnection().getPlayerInfo(UUID.fromString(id)); if (info != null) PlayerFaceRenderer.draw(u.g, info.getSkin(), X + 5, y + 4, 8); else if (id == null && k.startsWith("c:")) Lands.flag(u.g, Lands.me, X + 4, y + 5, 10, 6); else if (id == null) u.text(i == 0 ? "#" : "~", X + 6, y + 4, Os.accent()); else u.text("·", X + 7, y + 4, DIM);
-                int f = Os.FRESH.getOrDefault(k, 0), bw = id != null ? 0 : AppLink.badges(u, k.equals("all") ? AppLink.state.getStringOr("all", "") : k.startsWith("c:") ? AppLink.state.getStringOr("land", "") : "", X + side - 3 - (f > 0 ? 12 : 0), y + 4); u.text((String) r[1], X + 16, y + 4, id != null && info == null ? DIM : INK, side - 20 - bw - (f > 0 ? 12 : 0)); if (f > 0) { u.soft(X + side - 14, y + 3, 10, 10, RED); u.mid("" + f, X + side - 14, y + 4, 10, 0xFFFFFFFF); } u.spot("ch:" + r[1], X, y, side, 16);
-                if (u.tapped(X, y, side, 16)) { if (i == fr && Os.freq.isEmpty()) tuning = true; else if (id != null) write(id, (String) r[1]); else open = k; u.focus = null; }
+                var info = id == null ? null : Minecraft.getInstance().getConnection().getPlayerInfo(UUID.fromString(id)); if (info != null) PlayerFaceRenderer.draw(u.g, info.getSkin(), X + 5, y + 4, 8); else if (id == null && k.startsWith("c:")) Lands.flag(u.g, Lands.me, X + 4, y + 5, 10, 6); else if (id == null) u.text(k.equals("!in") ? "!" : k.equals("all") ? "#" : "~", X + 6, y + 4, k.equals("!in") && Os.news() > 0 ? RED : Os.accent()); else u.text("·", X + 7, y + 4, DIM);
+                int f = k.equals("!in") ? Os.news() : Os.FRESH.getOrDefault(k, 0), bw = id != null ? 0 : AppLink.badges(u, k.equals("all") ? AppLink.state.getStringOr("all", "") : k.startsWith("c:") ? AppLink.state.getStringOr("land", "") : "", X + side - 3 - (f > 0 ? 12 : 0), y + 4); u.text((String) r[1], X + 16, y + 4, id != null && info == null ? DIM : INK, side - 20 - bw - (f > 0 ? 12 : 0)); if (f > 0) { u.soft(X + side - 14, y + 3, 10, 10, RED); u.mid("" + f, X + side - 14, y + 4, 10, 0xFFFFFFFF); } u.spot("ch:" + r[1], X, y, side, 16);
+                if (u.tapped(X, y, side, 16)) { if (i == fr && Os.freq.isEmpty()) tuning = true; else if (id != null) write(id, (String) r[1]); else { if (k.equals("!in") && !open.equals(k)) inFrom = Os.seenLog; open = k; } u.focus = null; }
             }
             u.rolled(); if (u.button(L("Сменить частоту", "Tune"), X + 3, Y + H - 16, side - 6, 14)) { tuning = !tuning; if (tuning) freq.set(Os.freq); }
             int mx = X + side + 4, mw = u.w - side - 8;
@@ -95,6 +95,7 @@ public final class AppsNet {
                 boolean go = u.field(freq, mx + 60, Y + 53, 60, 16); if (u.button(L("Настроить", "Tune in"), mx + 124, Y + 53, 62, 16) || go) { Os.send("freq", "f", freq.get()); tuning = false; open = freq.get().isBlank() ? "all" : "f:" + freq.get().replace(',', '.').trim(); }
                 boolean s = u.check(L("Показывать меня своим", "Show me to my mates"), !Os.hidden, mx + 4, Y + 78); if (s == Os.hidden) { Os.hidden = !s; Os.send("share", "on", s); } if (!Os.freq.isEmpty() && u.button(L("Уйти с частоты", "Leave it"), mx + 4, Y + 98, 90, 15)) { Os.send("freq", "f", ""); open = "all"; tuning = false; } return;
             }
+            if (open.equals("!in")) { inbox(u, mx, mw, Y, H); return; }
             if (open.startsWith("c:") && !open.equals("c:" + Lands.me)) open = "all";
             if (open.startsWith("f:")) { if (Os.freq.isEmpty()) open = "all"; else open = "f:" + Os.freq; }
             List<Os.Msg> l = Os.CHAT.getOrDefault(open, List.of()); int all = 4; for (Os.Msg m : l) all += high(u, m, mw); int area = H - 22; o = u.roll(open + "!", X + side, Y, u.w - side, area, all); int y = Y + 3 - o + Math.max(0, area - all);
@@ -102,29 +103,58 @@ public final class AppsNet {
             boolean live = u.live; u.live &= !saying && !picking;                                              // what lies under an open panel does not take its taps
             for (Os.Msg m : l) {
                 int hh = high(u, m, mw); if (y + hh > Y && y < Y + area) {
-                    boolean mine = m.who.equals(me); int room = mw * 4 / 5, tw = Math.min(room, Math.max(Math.max(u.font.width(m.by) + u.font.width(ago(m.time)) + 16 + (m.via.isEmpty() ? 0 : 16) + (m.far.isEmpty() ? 0 : m.far.split(",").length * 15 + 12), m.foreign() ? 118 : 0), Math.max(m.pic.isEmpty() ? 0 : 112, u.lines(m.shown(), room - 8) > 1 ? room : u.font.width(m.shown()) + 8))), x = mine ? mx + mw - tw : mx;
+                    boolean mine = m.who.equals(me); int room = mw * 4 / 5, tw = Math.min(room, Math.max(Math.max(u.font.width(m.by) + u.font.width(ago(m.time)) + 16 + (m.via.isEmpty() ? 0 : 16) + (m.far.isEmpty() ? 0 : m.far.split(",").length * 15 + 12), m.foreign() ? 118 : 0), Math.max(m.pic.isEmpty() ? 0 : picW(mw) + 8, u.lines(m.shown(), room - 8) > 1 ? room : u.font.width(m.shown()) + 8))), x = mine ? mx + mw - tw : mx;
                     u.soft(x, y, tw, hh - 3, m.sos ? 0xFF6A2622 : mine ? mix(0xFF1C2A28, Os.accent(), 0.22f) : CARD); int bw = m.via.isEmpty() ? 0 : AppLink.badge(u, m.via, x + 4, y + 2); u.text(m.by, x + 4 + bw, y + 3, mine ? Os.accent() : MARK[Math.floorMod(m.by.hashCode(), 8)], tw - 40 - bw); String t = ago(m.time); u.end(t, x + tw - 4, y + 3, 0xFF73837D); if (!m.far.isEmpty()) { int e = x + tw - 8 - u.font.width(t); e -= AppLink.badges(u, m.far, e, y + 2); u.end("→", e - 2, y + 3, 0xFF73837D); } int ty = y + 13;
-                    if (!m.pic.isEmpty()) { Pics.Pic p = Pics.sent(m.pic); u.box(x + 4, ty, 104, 60, 0xFF0A0F10); if (p != null && p.id != null) { if (p.w * 10 > p.h * 13 && p.w * 10 < p.h * 22) u.cover(p.id, p.w, p.h, x + 4, ty, 104, 60); else u.fit(p.id, p.w, p.h, x + 4, ty, 104, 60); } else u.mid(L("загрузка…", "loading…"), x + 4, ty + 26, 104, DIM); if (p != null && p.id != null && u.tapped(x + 4, ty, 104, 60)) AppsMedia.Look.open(p); ty += 62; }
+                    if (!m.pic.isEmpty()) {                                                                // as wide as the line lets it be: a stamp of a picture shows nobody what was sent. A touch opens it over the whole screen
+                        int pw = picW(mw), ph = pw * 9 / 16; Pics.Pic p = Pics.sent(m.pic); u.box(x + 4, ty, pw, ph, 0xFF0A0F10);
+                        if (p != null && p.id != null) { if (p.w * 10 > p.h * 13 && p.w * 10 < p.h * 22) u.cover(p.id, p.w, p.h, x + 4, ty, pw, ph); else u.fit(p.id, p.w, p.h, x + 4, ty, pw, ph); u.box(x + 4 + pw - 13, ty + ph - 13, 12, 12, 0xC8101617); u.text("+", x + 4 + pw - 10, ty + ph - 11, INK); }
+                        else { float k = Store.progress(m.pic); u.mid(k >= 0 ? L("загрузка ", "loading ") + (int) (k * 100) + "%" : L("загрузка…", "loading…"), x + 4, ty + ph / 2 - 4, pw, DIM); }
+                        u.spot("pic:" + m.pic, x + 4, ty, pw, ph); if (p != null && p.id != null && u.tapped(x + 4, ty, pw, ph)) AppsMedia.Look.open(m.pic, m.by); ty += ph + 2;
+                    }
                     if (!m.text.isEmpty()) ty += u.wrap(m.shown(), x + 4, ty, tw - 8, INK); if (m.foreign()) { String q = !m.tr.isEmpty() ? m.raw ? L("показать перевод", "show the translation") : m.lang.equals("ru") ? L("перевод с русского", "translated from Russian") : L("перевод с английского", "translated from English") : now - m.came < 8000 ? L("перевожу…", "translating…") : ""; u.text(q, x + 4, ty, 0xFF6F9C8C, tw - 8); u.spot("tr:" + m.by, x, y, tw, hh - 3); if (!m.tr.isEmpty() && !u.right && u.tapped(x, y, tw, hh - 3)) m.raw = !m.raw; } if (Os.boss && u.right && u.tapped(x, y, tw, hh - 3)) Os.send("wipe", "id", m.id);
                 }
                 y += hh;
             }
             u.live = live; u.rolled(); int fy = Y + H - 18; boolean go = u.field(text, mx, fy, mw - 144, 16); if (u.button(L("Фразы", "Phrases"), mx + mw - 142, fy, 40, 16, true, saying)) { saying = !saying; picking = false; } boolean sure = System.currentTimeMillis() - sos < 3000;
-            if (u.button(L("Фото", "Photo"), mx + mw - 100, fy, 34, 16, true, picking)) { picking = !picking; saying = false; photos = AppsMedia.files(com.monolith.f35b.os.Media.PICTURE, true); } if (u.button(sure ? L("Да?", "Sure?") : "SOS", mx + mw - 64, fy, 32, 16, true, sure)) { if (sure) { Os.send("sos"); sos = 0; } else sos = System.currentTimeMillis(); } if (u.button("►", mx + mw - 30, fy, 30, 16) || go) { if (!text.get().isBlank()) { send(text.get(), null); text.set(""); } if (go) u.focus = text; }
+            if (u.button(PicUp.progress() >= 0 ? (int) (PicUp.progress() * 100) + "%" : L("Фото", "Photo"), mx + mw - 100, fy, 34, 16, true, picking)) { picking = !picking; saying = false; photos = AppsMedia.files(com.monolith.f35b.os.Media.PICTURE, true); } if (u.button(sure ? L("Да?", "Sure?") : "SOS", mx + mw - 64, fy, 32, 16, true, sure)) { if (sure) { Os.send("sos"); sos = 0; } else sos = System.currentTimeMillis(); } if (u.button("►", mx + mw - 30, fy, 30, 16) || go) { if (!text.get().isBlank()) { send(text.get(), null); text.set(""); } if (go) u.focus = text; }
             if (saying) {
                 u.soft(mx, Y + 4, mw, area - 8, 0xFF101617); u.frame(mx, Y + 4, mw, area - 8, 0xFF33464A); u.text(L("Каждый прочтёт на своём языке", "Everybody reads it in his own language"), mx + 5, Y + 8, DIM, mw - 10); int cols = mw > 250 ? 3 : 2, cw = (mw - 8) / cols; o = u.roll("phrases", mx + 2, Y + 20, mw - 4, area - 26, (Phrases.ALL.length + cols - 1) / cols * 17);
                 for (int i = 0; i < Phrases.ALL.length; i++) if (u.button(Phrases.of(i), mx + 4 + i % cols * cw, Y + 20 + i / cols * 17 - o, cw - 3, 15)) { send(Phrases.code(i), null); saying = false; } u.rolled();
             }
             if (picking) {
                 u.soft(mx, Y + 4, mw, area - 8, 0xFF101617); u.frame(mx, Y + 4, mw, area - 8, 0xFF33464A); u.text(photos.isEmpty() ? L("Фото нет. Сними что-нибудь камерой.", "No photos. Take some with the camera.") : L("Какое фото отправить?", "Which photo to send?"), mx + 5, Y + 8, INK, mw - 10); int cols = Math.max(1, (mw - 6) / 62); o = u.roll("pics", mx + 2, Y + 20, mw - 4, area - 26, (photos.size() + cols - 1) / cols * 38);
-                for (int i = 0; i < photos.size(); i++) { int px = mx + 4 + i % cols * 62, py = Y + 20 + i / cols * 38 - o; if (py < Y - 20 || py > Y + area) continue; Pics.Pic p = Pics.file(photos.get(i), 160); u.box(px, py, 60, 36, 0xFF0A0F10); if (p.id != null) u.cover(p.id, p.w, p.h, px, py, 60, 36); if (u.tapped(px, py, 60, 36)) { Path f = photos.get(i); picking = false; String to = open, id = with; Store.WORK.execute(() -> { try { byte[] b = Pics.letter(Files.readAllBytes(f), com.monolith.f35b.os.OsServer.PICTURE); Minecraft.getInstance().execute(() -> { send("", b); }); } catch (java.io.IOException | RuntimeException | LinkageError e) { Minecraft.getInstance().execute(() -> Os.note(L("Фото не отправилось", "The photo was not sent"))); } }); } }
+                for (int i = 0; i < photos.size(); i++) { int px = mx + 4 + i % cols * 62, py = Y + 20 + i / cols * 38 - o; if (py < Y - 20 || py > Y + area) continue; Pics.Pic p = Pics.file(photos.get(i), 160); u.box(px, py, 60, 36, 0xFF0A0F10); if (p.id != null) u.cover(p.id, p.w, p.h, px, py, 60, 36); if (u.tapped(px, py, 60, 36)) { Path f = photos.get(i); picking = false; String to = open, id = with; Store.WORK.execute(() -> { try { byte[] raw = Files.readAllBytes(f), b = Pics.letter(raw, com.monolith.f35b.os.OsServer.BIG, 1600, 86); Minecraft.getInstance().execute(() -> PicUp.send(to, b, raw)); } catch (java.io.IOException | RuntimeException | LinkageError e) { Minecraft.getInstance().execute(() -> Os.note(L("Фото не отправилось", "The photo was not sent"))); } }); } }
                 u.rolled();
             }
         }
-        public static void send(String s, byte[] pic) {
-            CompoundTag t = new CompoundTag(); t.putString("ch", open.equals("all") ? "all" : open.startsWith("f:") ? "f" : open.startsWith("c:") ? "c" : "d"); if (open.startsWith("d:")) { String me = Minecraft.getInstance().player.getStringUUID(); String[] w = open.split(":"); t.putString("to", w[1].equals(me) ? w[2] : w[1]); } t.putString("text", s); if (pic != null) t.putByteArray("pic", pic); Os.send("say", t);
+        public static void send(String s, byte[] pic) { say(open, s, pic, ""); }
+        /** @param ch the talk it goes into, by its key here @param pich a photograph the server has already, by its sum */
+        static void say(String ch, String s, byte[] pic, String pich) {
+            if (ch.equals("!in") || Minecraft.getInstance().player == null) return;
+            CompoundTag t = new CompoundTag(); t.putString("ch", ch.equals("all") ? "all" : ch.startsWith("f:") ? "f" : ch.startsWith("c:") ? "c" : "d"); if (ch.startsWith("d:")) { String me = Minecraft.getInstance().player.getStringUUID(); String[] w = ch.split(":"); t.putString("to", w[1].equals(me) ? w[2] : w[1]); } t.putString("text", s); if (pic != null) t.putByteArray("pic", pic); if (!pich.isEmpty()) t.putString("pich", pich); Os.send("say", t);
         }
-        private static int high(Ui u, Os.Msg m, int mw) { return 17 + (m.foreign() ? 10 : 0) + (m.text.isEmpty() ? 0 : u.lines(m.shown(), Math.min(mw * 4 / 5, 9999) - 8) * 10) + (m.pic.isEmpty() ? 0 : 62); }
+        /** How wide a photograph stands in a line of the talk. */
+        private static int picW(int mw) { return Math.max(104, Math.min(mw * 4 / 5 - 8, 200)); }
+        private long inFrom;
+        /** Everything that was said to me, the newest on top: messages, payments, alarms, news. A card is gone in seconds; this is where it can be read afterwards. */
+        private void inbox(Ui u, int mx, int mw, int Y, int H) {
+            List<Os.Note> l = Os.LOG; int all = 4, pw = Math.min(mw - 12, 120), ph = pw * 9 / 16; int[] hs = new int[l.size()];
+            for (int i = 0; i < hs.length; i++) { Os.Note n = l.get(i); hs[i] = 17 + u.lines(n.text(), mw - 12) * 10 + (n.pic().isEmpty() ? 0 : ph + 3); all += hs[i]; }
+            int o = u.roll("!in", mx - 4, Y, mw + 8, H, all), y = Y + 3 - o;
+            if (l.isEmpty()) { u.mid(L("Пока ничего не приходило", "Nothing has come yet"), mx, Y + H / 2 - 10, mw, DIM); u.mid(L("Сюда ложится всё, что тебе прислали", "Everything sent to you is kept here"), mx, Y + H / 2 + 2, mw, 0xFF5C6A66); }
+            for (int i = l.size() - 1; i >= 0; i--) {
+                Os.Note n = l.get(i); int hh = hs[i];
+                if (y + hh > Y && y < Y + H) {
+                    boolean talk = !n.ch().isEmpty(), fresh = talk ? Os.FRESH.containsKey(n.ch()) : n.n() > inFrom; u.soft(mx, y, mw, hh - 3, fresh ? 0xFF22312F : CARD); u.box(mx, y + 1, 2, hh - 5, n.colour());
+                    String t = ago(n.time()); u.text(n.title(), mx + 6, y + 3, n.colour(), mw - 14 - u.font.width(t)); u.end(t, mx + mw - 4, y + 3, 0xFF73837D); int ty = y + 13; ty += u.wrap(n.text(), mx + 6, ty, mw - 12, INK);
+                    if (!n.pic().isEmpty()) { Pics.Pic p = Pics.sent(n.pic()); u.box(mx + 6, ty + 1, pw, ph, 0xFF0A0F10); if (p != null && p.id != null) u.fit(p.id, p.w, p.h, mx + 6, ty + 1, pw, ph); }
+                    u.spot("in:" + i, mx, y, mw, hh - 3); if (talk && u.tapped(mx, y, mw, hh - 3)) open = n.ch();
+                }
+                y += hh;
+            }
+            u.rolled();
+        }
+        private static int high(Ui u, Os.Msg m, int mw) { return 17 + (m.foreign() ? 10 : 0) + (m.text.isEmpty() ? 0 : u.lines(m.shown(), Math.min(mw * 4 / 5, 9999) - 8) * 10) + (m.pic.isEmpty() ? 0 : picW(mw) * 9 / 16 + 2); }
     }
 
     // ================================================================== vehicles

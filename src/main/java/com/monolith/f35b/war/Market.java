@@ -53,7 +53,7 @@ final class Market {
     private static void done(ServerPlayer p, String ru, String en, Item it, int n, long v) { CompoundTag t = new CompoundTag(); t.putString("ru", ru); t.putString("en", en); t.putString("i", BuiltInRegistries.ITEM.getKey(it).toString()); t.putInt("n", n); t.putLong("v", v); OsServer.tell(p, "deal", t); }
     private static void pay(ServerPlayer p, War.Man m, CompoundTag t) {
         long v = t.getLongOr("n", 0); String to = War.idOf(t.getStringOr("to", "").strip()); if (v <= 0) return; if (to == null) { War.note(p, "Такого игрока здесь не было", "Nobody of that name has been here"); return; } if (to.equals(p.getStringUUID())) return; if (v > m.money) { War.note(p, "Не хватает денег", "Not enough money"); return; }
-        War.Man o = War.st.men.get(to); m.money -= v; o.money += v; War.dirty = true; War.note(p, "Отправлено " + War.num(v) + " кр: " + o.name, "Sent " + War.num(v) + " cr to " + o.name); ServerPlayer q = War.online(to); if (q != null) { War.card(q, "Перевод", "A payment", m.name + ": +" + War.num(v) + " кр", m.name + ": +" + War.num(v) + " cr", 0x4CD08C); War.mine(q); }
+        War.Man o = War.st.men.get(to); m.money -= v; o.money += v; War.dirty = true; War.note(p, "Отправлено " + War.num(v) + " кр: " + o.name, "Sent " + War.num(v) + " cr to " + o.name); ServerPlayer q = War.online(to); OsServer.later(OsServer.id(to), "Перевод", "A payment", m.name + ": +" + War.num(v) + " кр", m.name + ": +" + War.num(v) + " cr", 0x4CD08C); if (q != null) War.mine(q);          // he who is not here reads of it when he comes
     }
 
     static void write(ServerPlayer p) {

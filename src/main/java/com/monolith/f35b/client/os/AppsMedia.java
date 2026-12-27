@@ -114,18 +114,27 @@ public final class AppsMedia {
     /** One picture over the whole screen. */
     public static final class Look extends Screen {
         private final Screen back; private final List<Path> l; private int i; private final Pics.Pic one;
+        /** A photograph out of a message: its sum, and who sent it. Shown as large as the screen is, from the whole file. */
+        private String sum, from = "";
+        static void open(String hash, String by) { Minecraft mc = Minecraft.getInstance(); Look k = new Look(mc.screen, List.of(), 0, null); k.sum = hash; k.from = by; mc.setScreen(k); }
+        private void keep() {
+            byte[] b = Store.get(sum); if (b == null || b.length < 4) return;
+            try { Path d = Store.media().resolve("photo"); Files.createDirectories(d); String n = "from_" + from.replaceAll("[^A-Za-z0-9_\\-]", "") + "_" + sum.substring(0, 8) + ((b[0] & 255) == 0x89 ? ".png" : ".jpg"); Files.write(d.resolve(n), b); Os.note(L("Сохранено в «Фото»: ", "Saved to Photos: ") + n); }
+            catch (IOException e) { Os.note(L("Не сохранилось", "Could not be saved")); }
+        }
         static void open(List<Path> l, int i) { Minecraft mc = Minecraft.getInstance(); mc.setScreen(new Look(mc.screen, l, i, null)); }
         static void open(Pics.Pic p) { Minecraft mc = Minecraft.getInstance(); mc.setScreen(new Look(mc.screen, List.of(), 0, p)); }
         private Look(Screen b, List<Path> l, int i, Pics.Pic p) { super(Component.literal("photo")); back = b; this.l = l; this.i = i; one = p; }
         @Override
         protected void init() {
-            int y = height - 22, x = width / 2; add(L("Назад", "Back"), x - 158, y, 60, this::onClose); if (one != null) return; add("‹", x - 94, y, 24, () -> i = Math.floorMod(i - 1, l.size())); add("›", x - 66, y, 24, () -> i = Math.floorMod(i + 1, l.size()));
+            int y = height - 22, x = width / 2; add(L("Назад", "Back"), x - 158, y, 60, this::onClose); if (sum != null) { add(L("Сохранить себе", "Save"), x - 94, y, 96, this::keep); return; } if (one != null) return; add("‹", x - 94, y, 24, () -> i = Math.floorMod(i - 1, l.size())); add("›", x - 66, y, 24, () -> i = Math.floorMod(i + 1, l.size()));
             add(L("На рабочий стол", "As wallpaper"), x - 38, y, 100, () -> { Os.set.wall = "photo"; Os.set.photo = l.get(i).toAbsolutePath().toString(); Os.changed(); Os.note(L("Обои заменены", "Wallpaper changed")); }); add(L("Удалить", "Delete"), x + 66, y, 60, () -> { if (sure != i) { sure = i; Os.note(L("Нажми ещё раз, чтобы удалить", "Press again to delete")); return; } try { Files.deleteIfExists(l.get(i)); } catch (IOException ignored) { } onClose(); });
         }
         private int sure = -1;
         private void add(String s, int x, int y, int w, Runnable r) { addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal(s), b -> r.run()).bounds(x, y, w, 18).build()); }
         @Override public void renderBackground(GuiGraphics g, int mx, int my, float pt) { g.fill(0, 0, width, height, 0xF4060909); }
-        @Override public void render(GuiGraphics g, int mx, int my, float pt) { Ui u = new Ui(); u.g = g; Pics.Pic p = one != null ? one : Pics.file(l.get(i), Pics.screen()); if (p.id != null) u.fit(p.id, p.w, p.h, 6, 6, width - 12, height - 34); else g.drawCenteredString(font, p.bad ? L("Не открывается", "Cannot open") : "…", width / 2, height / 2, 0xFF8FA09A); super.render(g, mx, my, pt); }
+        @Override public void render(GuiGraphics g, int mx, int my, float pt) { Ui u = new Ui(); u.g = g; Pics.Pic p = sum != null ? Pics.sent(sum, Pics.screen()) : one != null ? one : Pics.file(l.get(i), Pics.screen()); if (p != null && p.id != null) u.fit(p.id, p.w, p.h, 6, 6, width - 12, height - 34); else g.drawCenteredString(font, p != null && p.bad ? L("Не открывается", "Cannot open") : "…", width / 2, height / 2, 0xFF8FA09A); if (sum != null && !from.isEmpty()) g.drawString(font, from, x0(), height - 17, 0xFF8FA09A); super.render(g, mx, my, pt); }
+        private int x0() { return width / 2 + 10; }
         @Override public void onClose() { minecraft.setScreen(back); }
         @Override public boolean isPauseScreen() { return false; }
     }

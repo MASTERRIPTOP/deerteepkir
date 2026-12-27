@@ -133,7 +133,7 @@ public final class Bridge {
             return s.submit(() -> s.getPlayerList().isOp(new net.minecraft.server.players.NameAndId(id, name)) || s.isSingleplayerOwner(new net.minecraft.server.players.NameAndId(id, name))).join() ? name : null;
         } catch (RuntimeException x) { return null; }
     }
-    static byte[] small(byte[] b) { try { return Shrink.letter(b, OsServer.PICTURE); } catch (LinkageError e) { return null; } }
+    static byte[] small(byte[] b) { try { return Shrink.letter(b, OsServer.BIG, 1280); } catch (LinkageError e) { return null; } }
     private static Bot bot(String kind) { return kind.equals(TG) ? tg : dc; }
     static String commands() { return st.commands; } static void commands(String s) { st.commands = s; touch(); }
     static void tick() { if (server == null) return; if (++tick % 100 == 0) save(); if (tick % 1200 == 0) { long now = System.currentTimeMillis(); CODES.values().removeIf(c -> c.till < now); TRIES.values().removeIf(t -> t[1] < now); FLOOD.values().removeIf(t -> t[1] < now); crowd(server.getPlayerCount()); } }

@@ -37,6 +37,15 @@ public final class Probe {
     }
     private static void pass(net.minecraft.server.MinecraftServer server, ServerPlayer who, Voice.Up u) { server.execute(() -> { try { var m = Voice.class.getDeclaredMethod("pass", ServerPlayer.class, Voice.Up.class); m.setAccessible(true); m.invoke(null, who, u); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }); }
     public static void tune(ServerPlayer p, String f) { try { var m = OsServer.class.getDeclaredMethod("man", ServerPlayer.class); m.setAccessible(true); ((CompoundTag) m.invoke(null, p)).putString("freq", f); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }
+    /** As if this player's own computer had asked the server. */
+    public static void ask(ServerPlayer who, String op, CompoundTag t) { try { var m = OsServer.class.getDeclaredMethod("hear", ServerPlayer.class, String.class, CompoundTag.class); m.setAccessible(true); m.invoke(null, who, op, t); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }
+    private static CompoundTag man(ServerPlayer p) { try { var m = OsServer.class.getDeclaredMethod("man", ServerPlayer.class); m.setAccessible(true); return (CompoundTag) m.invoke(null, p); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }
+    /** Up to when the server takes this talk as read by him. */
+    public static long read(ServerPlayer p, String ch) { return man(p).getCompoundOrEmpty("read").getLongOr(ch, 0); }
+    /** Something that came for him when he was not here: laid by as the server lays it by. */
+    public static void away(ServerPlayer p, String op, CompoundTag t, long time) { CompoundTag a = new CompoundTag(); a.putString("op", op); a.put("t", t); a.putLong("time", time); CompoundTag m = man(p); var l = m.getListOrEmpty("away"); l.add(a); m.put("away", l); }
+    /** How large a picture lies on the server under this sum, or -1. */
+    public static long picture(String sum) { try { var m = OsServer.class.getDeclaredMethod("pictures"); m.setAccessible(true); var f = ((java.nio.file.Path) m.invoke(null)).resolve(sum); return java.nio.file.Files.isRegularFile(f) ? java.nio.file.Files.size(f) : -1; } catch (ReflectiveOperationException | java.io.IOException e) { throw new IllegalStateException(e); } }
     /** A message from somebody who is not here. */
     @SuppressWarnings("unchecked")
     public static void message(ServerPlayer to, String by, String text) {

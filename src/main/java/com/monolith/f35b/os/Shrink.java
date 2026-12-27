@@ -17,14 +17,16 @@ import java.io.IOException;
 final class Shrink {
     private static final long MOST = 60_000_000;
     /** A JPEG of not more than this many bytes, or null when it cannot be read, as on a machine whose Java has no pictures. */
-    static byte[] letter(byte[] file, int room) {
+    static byte[] letter(byte[] file, int room) { return letter(file, room, 512); }
+    /** @param most the longest side it may keep */
+    static byte[] letter(byte[] file, int room, int most) {
         try {
             ImageIO.setUseCache(false); BufferedImage i;
             try (var in = ImageIO.createImageInputStream(new ByteArrayInputStream(file))) {
                 var all = ImageIO.getImageReaders(in); if (!all.hasNext()) return null; ImageReader r = all.next();
-                try { r.setInput(in, true, true); long w = r.getWidth(0), h = r.getHeight(0); if (w < 1 || h < 1 || w * h > MOST) return null; var p = r.getDefaultReadParam(); int k = (int) Math.max(1, Math.min(w, h) / 900); if (k > 1) p.setSourceSubsampling(k, k, 0, 0); i = r.read(0, p); } finally { r.dispose(); }
+                try { r.setInput(in, true, true); long w = r.getWidth(0), h = r.getHeight(0); if (w < 1 || h < 1 || w * h > MOST) return null; var p = r.getDefaultReadParam(); int k = (int) Math.max(1, Math.min(w, h) / Math.max(900, most)); if (k > 1) p.setSourceSubsampling(k, k, 0, 0); i = r.read(0, p); } finally { r.dispose(); }
             }
-            for (int side = 512; side >= 160; side = side * 3 / 4) {
+            for (int side = most; side >= 160; side = side * 3 / 4) {
                 double k = Math.min(1, side / (double) Math.max(i.getWidth(), i.getHeight())); int w = Math.max(1, (int) Math.round(i.getWidth() * k)), h = Math.max(1, (int) Math.round(i.getHeight() * k)); BufferedImage s = i;
                 while (s.getWidth() > w * 2) s = scaled(s, s.getWidth() / 2, Math.max(1, s.getHeight() / 2)); s = scaled(s, w, h); for (float q = 0.82f; q > 0.4f; q -= 0.14f) { byte[] b = jpeg(s, q); if (b.length <= room) return b; }
             }

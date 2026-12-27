@@ -92,7 +92,7 @@ public final class OsScreen extends Screen {
         g.fill(left - 4, top - 4, left + w + 4, top + h + 4, 0xFF1B201A); g.fill(left - 1, top - 1, left + w + 1, top + h + 1, 0xFF0A0D0C);
         for (int i = 0; i < 4; i++) { int x = i % 2 == 0 ? a + 5 : c - 9, y = i < 2 ? b + 5 : d - 9; g.fill(x, y, x + 4, y + 4, 0xFF2C3424); g.fill(x + 1, y + 1, x + 3, y + 3, 0xFF8A9A70); }
         for (int i = 0; i < 6; i++) g.fill(a + 8, top + h / 2 - 16 + i * 6, a + 14, top + h / 2 - 13 + i * 6, 0xFF2C3424);
-        g.fill(c - 14, b + 14, c - 10, b + 18, Os.fresh() > 0 && System.currentTimeMillis() / 400 % 2 == 0 ? 0xFFFF6050 : 0xFF50E090); int hx = c - 17, hy = top + h / 2 - 8;
+        g.fill(c - 14, b + 14, c - 10, b + 18, Os.unread() > 0 && System.currentTimeMillis() / 400 % 2 == 0 ? 0xFFFF6050 : 0xFF50E090); int hx = c - 17, hy = top + h / 2 - 8;
         boolean over = u.in(hx, hy, 12, 16); g.fill(hx, hy, hx + 12, hy + 16, over ? 0xFF9AAC7C : 0xFF6C7C54); g.fill(hx + 4, hy + 5, hx + 8, hy + 11, 0xFF2C3424); u.spot("home", hx, hy, 12, 16); if (u.tapped(hx, hy, 12, 16)) back();
     }
     private void back() { if (bare) { onClose(); return; } if (pocket != null) { pocket.closed(); pocket = null; } u.focus = null; }
@@ -110,7 +110,7 @@ public final class OsScreen extends Screen {
             int x = x0 + i % cols * cw, y = y0 + i / cols * ch; i++; if (y > top + h) break;
             boolean over = u.in(x, y, cw - 2, ch - 1); if (over) u.soft(x, y, cw - 2, ch - 1, 0x38FFFFFF);
             u.icon(e.id(), x + (cw - 2 - s) / 2, y + 2, s); String n = Apps.name(e.id()); int tw = font.width(n); float k = Math.min(1, (cw - 3) / (float) tw); u.g.pose().pushMatrix(); u.g.pose().translate(x + (cw - 2) / 2f, y + s + 4); u.g.pose().scale(k, k); u.g.drawString(font, n, -tw / 2, 0, 0xFFF4FAF6, true); u.g.pose().popMatrix();
-            int f = e.id().equals("chat") ? Os.fresh() : 0; if (f > 0) { int bx = x + (cw - 2 + s) / 2 - 5; u.soft(bx, y, 6 + font.width("" + f), 10, Ui.RED); u.text("" + f, bx + 3, y + 1, 0xFFFFFFFF); }
+            int f = e.id().equals("chat") ? Os.unread() : 0; if (f > 0) { int bx = x + (cw - 2 + s) / 2 - 5; u.soft(bx, y, 6 + font.width("" + f), 10, Ui.RED); u.text("" + f, bx + 3, y + 1, 0xFFFFFFFF); }
             u.spot("app:" + e.id(), x, y, cw - 2, ch - 1); if (u.tapped(x, y, cw - 2, ch - 1)) run(e.id());
         }
     }
