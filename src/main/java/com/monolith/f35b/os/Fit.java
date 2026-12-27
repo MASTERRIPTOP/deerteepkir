@@ -20,14 +20,17 @@ public final class Fit {
 
     private static Boolean has;
     private static String tool() { String s = System.getProperty("monolith.ffmpeg"); return s == null || s.isBlank() ? "ffmpeg" : s; }
-    /** Whether this machine can turn files. Asked once. */
+    /** Whether this machine can turn files. A yes is kept; a no is asked again after a minute, so that the tool can be put on a running server. */
     public static synchronized boolean ffmpeg() {
-        if (has == null) try {
+        long now = System.currentTimeMillis(); boolean stale = has != null && !has && now - asked > 60_000;
+        if (has == null || stale) try {
+            asked = now;
             Process p = new ProcessBuilder(tool(), "-version").redirectErrorStream(true).start(); p.getOutputStream().close(); p.getInputStream().readAllBytes();
             has = p.waitFor(10, TimeUnit.SECONDS) && p.exitValue() == 0; if (!has) p.destroyForcibly();
         } catch (IOException | RuntimeException e) { has = false; } catch (InterruptedException e) { Thread.currentThread().interrupt(); return false; }
         return has;
     }
+    private static long asked;
     static synchronized void again() { has = null; }
 
     public static Made make(String kind, String name, byte[] raw) throws No, IOException, InterruptedException {

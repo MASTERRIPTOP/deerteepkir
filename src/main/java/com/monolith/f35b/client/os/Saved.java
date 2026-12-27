@@ -63,7 +63,7 @@ public final class Saved {
     static void leave() { synchronized (COMING) { COMING.clear(); } }
 
     /** Pressing again would change nothing. */
-    public static boolean never(String code) { return code.equals("big") || code.equals("gone") || code.equals("tool") || code.equals("bad") || code.equals("long"); }
+    public static boolean never(String code) { return code.equals("big") || code.equals("gone") || code.equals("bad") || code.equals("long"); }      // "tool" is not here: ffmpeg can be put on a running server
     /** The same in two or three words, for the card of the file. */
     public static String brief(String code) {
         return switch (code) {
