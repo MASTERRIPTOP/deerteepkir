@@ -5330,7 +5330,9 @@ public class Autopilot implements ClientModInitializer {
             say(String.format(Locale.ROOT, "held up: the aeroplane %.1f above the ground, the cable pulls my helicopter with %.1f t", place(b).y - y2, pulls));
             double y3 = place(b).y, tilt = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y); air("two carry it", 20);
             say(String.format(Locale.ROOT, "two helicopters: the bomber rose %.1f and hangs at %.1f above where it stood, upright %.2f", top - y2, y3 - y2, tilt)); check(y3 - y2 > 4, "two helicopters lift it clear of the ground"); view(CameraType.THIRD_PERSON_FRONT); waitTicks(5); shot("two_3_carried"); view(CameraType.THIRD_PERSON_BACK);          // no teleport here: it would take both pilots out of their seats
-            hold(KeyBinds.DOWN); for (int i = 0; i < 400 && place(b).y > y0 + 0.4; i++) { waitTicks(1); level.run(); } release(KeyBinds.DOWN); for (int i = 0; i < 40; i++) { waitTicks(1); level.run(); }
+            int dn = 0; hold(KeyBinds.DOWN); for (; dn < 400 && place(b).y > y0 + 0.4; dn++) { waitTicks(1); level.run(); } release(KeyBinds.DOWN); for (int i = 0; i < 40; i++) { waitTicks(1); level.run(); }
+            { V3 at = place(b); double u0 = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y), hy = srv(l -> l.getEntity(heli).getY()), hy2 = srv(l -> l.getEntity(h2).getY());
+              say(String.format(Locale.ROOT, "before they let go: coming down took %d ticks, the bomber is %.2f above where it stood, upright %.2f, the helicopters at %.1f and %.1f above it", dn, at.y - y0, u0, hy - at.y, hy2 - at.y)); }
             tap(KeyBinds.UNHOOK); srv(l -> com.monolith.f35b.entity.Sling.key((com.monolith.f35b.entity.HeliEntity) l.getEntity(h2), john[0]));
             // It is judged when it has come to rest, not two seconds after the cables went: forty-one tons let go a hand above the ground rock for a while, and on a
             // slow machine that while is longer. The second helicopter is kept where its pilot would keep it, so it does not come down on the bomber.
