@@ -66,7 +66,9 @@ public class WorldMod implements ModInitializer {
         Planet w = Planet.get();
         if (Conf.now.set_spawn && !State.now.spawn) {
             Site hub = w.layout.byId("hub");
-            if (hub != null) { int[] q = Cmd.arrive(hub); l.setRespawnData(LevelData.RespawnData.of(Level.OVERWORLD, new BlockPos(q[0], q[1], q[2]), 0, 0)); State.now.spawn = true; State.dirty = true; System.out.println("[monolith_world] spawn: " + hub.name + " " + q[0] + " " + q[1] + " " + q[2]); }
+            if (hub != null) { int[] q = Cmd.arrive(hub); l.setRespawnData(LevelData.RespawnData.of(Level.OVERWORLD, new BlockPos(q[0], q[1], q[2]), 0, 0)); State.now.spawn = true; State.dirty = true; System.out.println("[monolith_world] spawn: " + hub.name + " " + q[0] + " " + q[1] + " " + q[2]);
+                // newcomers appear on the square itself, not on a roof ten blocks away; the rule has had two names
+                for (String rule : new String[]{"respawn_radius", "spawnRadius"}) try { Brain.run(s, l, "gamerule " + rule + " 3"); } catch (Throwable e) { /* the other name is the right one */ } }
         }
         // for the site and the bots: what is where
         try {

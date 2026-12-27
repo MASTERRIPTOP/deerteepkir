@@ -1,0 +1,4 @@
+import com.monolith.world.core.*;
+import java.util.*;
+/** Counts what comes to life in the whole world, by kind and by what it is. */
+public class AllMarks { public static void main(String[] a) { Map<String, Integer> n = new TreeMap<>(); int soldiers = 0; for (Site s : Planet.get().layout.sites) for (Mark m : s.marks()) { String k = m.kind + (m.kind.equals("vehicle") || m.kind.equals("entity") ? " " + m.get("id", "?") : m.kind.equals("loot") ? " " + m.get("table", "?") : m.kind.equals("garrison") ? " hostile=" + m.get("hostile", "?") + " army=" + m.get("army", "") + " kit=" + m.get("kit", "") : m.kind.equals("npc") ? " " + m.get("role", "?") : ""); n.merge(k, 1, Integer::sum); if (m.kind.equals("garrison")) soldiers += m.num("size", 8); } n.forEach((k, v) -> System.out.println(v + "\t" + k)); System.out.println(soldiers + "\tsoldiers in all"); } }

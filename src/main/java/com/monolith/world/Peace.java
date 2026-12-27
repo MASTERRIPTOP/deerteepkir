@@ -31,7 +31,7 @@ public final class Peace {
     public static boolean guards(Level l) { return Conf.now.peace && l instanceof ServerLevel s && WorldMod.on(s); }
     /** Is this place inside a peaceful town? */
     public static boolean at(int x, int z) { Site s = Planet.get().layout.at(x, z); return s != null && s.peace; }
-    static boolean beyond(int x, int z) { return x >= Geo.HALF || x < -Geo.HALF || z >= Geo.HALF || z < -Geo.HALF; }
+    public static boolean beyond(int x, int z) { return x >= Geo.HALF || x < -Geo.HALF || z >= Geo.HALF || z < -Geo.HALF; }
     static boolean staff(Player p) { return p instanceof ServerPlayer q && (q.isCreative() || q.level().getServer().isSingleplayerOwner(q.nameAndId()) || q.level().getServer().getPlayerList().isOp(q.nameAndId())); }
     private static final Map<Player, Long> TOLD = new WeakHashMap<>();
     private static void tell(Player p, String s) { long now = System.currentTimeMillis(); if (now - TOLD.getOrDefault(p, 0L) > 2500) { TOLD.put(p, now); p.displayClientMessage(Component.literal(s), true); } }

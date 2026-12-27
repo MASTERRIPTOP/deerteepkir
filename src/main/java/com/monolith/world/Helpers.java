@@ -48,7 +48,7 @@ public final class Helpers {
     static void make(MinecraftServer s, ServerLevel l, Site site, Mark m) {
         String role = m.get("role", "guide"), name = m.get("name", "Дежурный"), skin = m.get("skin", "steve");
         String at = String.format(Locale.ROOT, "%.1f %d %.1f", m.x + 0.5, m.y, m.z + 0.5);
-        Brain.run(s, l, "summon minecraft:mannequin " + at + " {Rotation:[" + m.get("yaw", "0") + "f,0f],Invulnerable:1b,immovable:1b,PersistenceRequired:1b,CustomName:\"" + name + "\",CustomNameVisible:1b,Tags:[\"mw\",\"mw_npc\",\"mw_" + role + "\"],profile:{texture:\"minecraft:entity/player/wide/" + skin + "\"}}");
+        Brain.run(s, l, "summon minecraft:mannequin " + at + " {Rotation:[" + m.get("yaw", "0") + "f,0f],Invulnerable:1b,immovable:1b,PersistenceRequired:1b,CustomName:\"" + name + "\",CustomNameVisible:1b,description:\"ПКМ — поговорить\",Tags:[\"mw\",\"mw_npc\",\"mw_" + role + "\"],profile:{texture:\"minecraft:entity/player/wide/" + skin + "\"}}");
     }
 
     /** They turn to the one who is nearest and greet a newcomer. */
@@ -86,12 +86,12 @@ public final class Helpers {
     private static String way(ServerPlayer p, Site s) {
         if (s == null) return "таких мест нет";
         int x = p.getBlockX(), z = p.getBlockZ();
-        return "«" + s.name + "»: " + (int) Geo.dist(x, z, s.x, s.z) + " блоков " + Cmd.side(Geo.delta(x, s.x), Geo.delta(z, s.z)) + " (" + s.x + " " + s.z + ")" + (s.hostile ? " — держат рейдеры" : s.peace ? " — мирный город" : " — свободно");
+        return (s.name.indexOf('«') >= 0 ? s.name : "«" + s.name + "»") + ": " + (int) Geo.dist(x, z, s.x, s.z) + " блоков " + Cmd.side(Geo.delta(x, s.x), Geo.delta(z, s.z)) + " (" + s.x + " " + s.z + ")" + (s.hostile ? " — держат рейдеры" : s.peace ? " — мирный город" : " — свободно");
     }
     private static boolean is(Site s, String type) { return s.type.equals(type); }
 
     private static void talk(ServerLevel l, ServerPlayer p, Entity e) {
-        String role = role(e); int x = p.getBlockX(), z = p.getBlockZ(); Site here = Planet.get().layout.at(x, z); String town = here == null ? "городе" : "«" + here.name + "»";
+        String role = role(e); int x = p.getBlockX(), z = p.getBlockZ(); Site here = Planet.get().layout.at(x, z); String town = here == null ? "мирном городе" : "городе «" + here.name + "»";
         e.lookAt(EntityAnchorArgument.Anchor.EYES, p.getEyePosition());
         l.playSound(null, e.blockPosition(), SoundEvents.VILLAGER_YES, SoundSource.NEUTRAL, 0.8f, 0.9f);
         switch (role) {
@@ -128,7 +128,7 @@ public final class Helpers {
                 line(p, "Рудник: " + way(p, nearest(x, z, s -> is(s, "mine"))), GREY);
                 line(p, "Трофеи: технику рейдеров можно угнать. Аэродром: " + way(p, nearest(x, z, s -> is(s, "airbase"))), GREY);
                 line(p, "Лагерь: " + way(p, nearest(x, z, s -> is(s, "outpost"))), GREY);
-                line(p, "Гараж с верстаком — в " + town + ", рядом с площадью.", GREY);
+                line(p, "Гараж с верстаком и заправка — здесь, в " + town + ", рядом с площадью.", GREY);
             }
             case "oilman" -> {
                 say(p, e, "Нефть качают качалками на промыслах и платформах, везут на НПЗ, там делают топливо.");

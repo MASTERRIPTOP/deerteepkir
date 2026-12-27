@@ -27,7 +27,8 @@ forceload add -2000 -1000 -1976 -908
 execute positioned -1986 69 -912 run mw wake
 #wait 3
 execute if entity @e[type=minecraft:mannequin,tag=mw_npc] run say CHECK_NPC_MADE
-data get entity @e[tag=mw_guide,limit=1]
+data get entity @e[tag=mw_guide,limit=1] description
+data get entity @e[tag=mw_guide,limit=1] profile
 data get block -1980 69 -993
 forceload add 2990 4490 3040 4540
 forceload add 3540 5500 3580 5540

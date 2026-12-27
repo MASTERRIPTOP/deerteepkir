@@ -12,6 +12,8 @@ public class Town extends Site {
     public static final int VILLAGE = 0, TOWN = 1, CAPITAL = 2;
     final int size, R, grid;
     static final int YARD = 32;
+    /** hospital, flats, garage, stores, barracks, flats, fuel, school, flats, worship, stores, flats */
+    private static final int[] SPECIAL = {0, 7, 1, 5, 3, 7, 2, 4, 7, 6, 5, 7};
     /** The sea is to the south of the town (as the town stands): it has a harbour. */
     public final boolean port;
     final int seed;
@@ -92,7 +94,7 @@ public class Town extends Site {
         int top = Kit.house(c, g + 10, -q + 4, q - 4, -g - 14, 0, floors, hs, seed, S);
         int mu = (g + 10 + q - 4) / 2; c.fill(mu - 2, top + 1, -q + 10, mu + 2, top + 7, -q + 14, hs.wall); c.fill(mu - 1, top + 8, -q + 11, mu + 1, top + 9, -q + 13, hs.band); c.set(mu, top + 5, -q + 15, P.SEA_LANTERN); c.fill(mu, top + 10, -q + 12, mu, top + 13, -q + 12, P.IRON_BARS);
         Kit.flag(c, g + 6, -g - 8, 0, 12, f[0], f[1], f[2]);
-        c.mark("plaza", g + 6, 1, -g - 5).with("name", name);
+        c.mark("plaza", g + 10, 1, -g - 5).with("name", name);                       // where one arrives: on the paving before the hall, clear of the flag
         // the market, north-west
         for (int j = 0; j < 2; j++) for (int i = 0; i < (q - g) / 9; i++) Civ.stall(c, -q + 6 + i * 9, -q + 8 + j * 14, seed + i + j * 5);
         Civ.fountain(c, -(g + q) / 2 - 2, -g - 12, 4);
@@ -119,7 +121,8 @@ public class Town extends Site {
 
     private void lot(Canvas c, int u0, int v0, int u1, int v1, int i, int j, int ring) {
         int s = Nz.hash(i, j, seed) >>> 8; int w = u1 - u0, d = v1 - v0;
-        int special = size == CAPITAL && ring == 1 ? Math.floorMod(i * 3 + j * 5 + 100, 8) : -1;
+        // a capital has one of everything round its square: the twelve lots of the first ring are dealt out by a fixed hand, begun at a different lot in every capital
+        int special = -1; if (size == CAPITAL && ring == 1) { int idx = (j + 2) * 4 + (i + 2), k = 0; for (int q = 0; q < idx; q++) { int qi = q % 4 - 2, qj = q / 4 - 2; if (Math.max(qi < 0 ? -qi - 1 : qi, qj < 0 ? -qj - 1 : qj) == 1) k++; } special = SPECIAL[Math.floorMod(k + (seed >>> 3), 12)]; }
         if (size == CAPITAL && ring <= 1 && special < 0 || size == CAPITAL && ring == 2 && (s & 3) == 0 || size == TOWN && ring == 1 && (s & 1) == 0) {
             // big houses: two to a lot, with a yard between
             Kit.Style a = Civ.block(land, s), b = Civ.block(land, s + 1); int fa = 3 + s % 3, fb = 3 + (s >> 3) % 3; if (size == TOWN) { fa = 2 + s % 2; fb = 2 + (s >> 3) % 2; }

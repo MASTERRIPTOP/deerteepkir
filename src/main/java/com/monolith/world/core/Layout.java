@@ -79,11 +79,11 @@ public final class Layout {
         for (Site s : near(x, z)) { double dx = Geo.delta(s.x, x), dz = Geo.delta(s.z, z); int r = (int) Math.hypot(s.hu, s.hv) + 24; if (Math.abs(dx) > r || Math.abs(dz) > r) continue; s.build(new Canvas(s, b, cx, cz, null)); }
         roads.build(b, cx, cz);
     }
-    /** May the game plant its trees and ores in this chunk? Not where the whole chunk is somebody's plot. */
+    /** May the game plant its trees and ores in this chunk? Not where any of it is somebody's paved plot: a tree must not come up through a floor. */
     public boolean wild(int cx, int cz) {
         int x = cx << 4, z = cz << 4; Col c = new Col();
-        for (int[] p : new int[][]{{0, 0}, {15, 0}, {0, 15}, {15, 15}, {8, 8}}) { col(x + p[0], z + p[1], c); if (c.site == null || !c.site.tidy) return true; }
-        return false;
+        for (int[] p : new int[][]{{0, 0}, {15, 0}, {0, 15}, {15, 15}, {8, 8}}) { col(x + p[0], z + p[1], c); if (c.site != null && c.site.tidy) return false; }
+        return true;
     }
     /** Does anything built stand in this chunk? */
     public boolean built(int cx, int cz) {

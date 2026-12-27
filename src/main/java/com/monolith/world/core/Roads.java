@@ -19,6 +19,7 @@ public final class Roads {
     private final Layout l;
     public static final int HIGHWAY = 0, ROAD = 1, TRACK = 2;
     private static final double[] HALF = {4.5, 3.5, 2.5};
+    private static final short PACKED = B.b("packed_mud");
 
     // ---- the coarse picture of the land
     private float[] gh; private byte[] gwet; private boolean[] gblock; private byte[] gshore; private byte[] gused;
@@ -127,7 +128,7 @@ public final class Roads {
         if (c.site != null) return;
         if (d <= half) {
             c.h = r[1]; c.road = 1; c.river = 1; int kind = (int) r[2];
-            if (kind == TRACK) { c.cover = Nz.rnd(x, z, 91) < 0.7f ? P.GRAVEL : P.COARSE; c.under = B.STONE; }
+            if (kind == TRACK) { c.cover = Nz.rnd(x, z, 91) < 0.7f ? P.GRAVEL : PACKED; c.under = B.STONE; }           // nothing a tree would take root in
             else { c.cover = d < 0.6 && Math.floorMod((int) r[3], 10) < 5 ? P.WHITE_LINE : d > half - 1.0 ? P.ASPHALT_WORN : P.ASPHALT; c.under = B.STONE; }
         } else if (d <= half + 9) { double w = 1 - Nz.smooth(half, half + 9, d); c.h = c.h + (r[1] - 0.4 - c.h) * w; if (d <= half + 1.5) { c.road = 2; c.river = Math.max(c.river, 0.8f); if (c.h >= Geo.SEA - 1) { c.cover = P.GRAVEL; c.under = B.STONE; } } }
     }

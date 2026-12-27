@@ -3,6 +3,6 @@
  "minVersion": "0.8",
  "package": "com.monolith.world.mixin",
  "compatibilityLevel": "JAVA_21",
- "mixins": ["ExplosionMixin"],
+ "mixins": ["ExplosionMixin", "LakeMixin"],
  "injectors": {"defaultRequire": 1}
 }
