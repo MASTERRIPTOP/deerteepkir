@@ -148,7 +148,7 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         for (var p : on) {
             int seat = seats.of(p);
             if (seats.role(seat) != Seats.RIDER || p == mc.player && inside) continue;
-            Crew.Rider r = Crew.one(p, s.q, stand(e, seat - e.crew() + 1), 0, 0.88f, null, null, null, null, false, !(e instanceof com.monolith.f35b.entity.BradleyEntity), false, pt);          // they sit on the armour behind the turret; on the Bradley they stand between its rails
+            Crew.Rider r = Crew.one(p, s.q, stand(e, seat - e.crew() + 1), 0, 0.88f, null, null, null, null, false, true, false, pt);          // they sit on the armour behind the turret
             if (r != null) s.squad.add(r);
         }
     }
@@ -189,10 +189,8 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
     }
 
     private static Vector3f stand(TankEntity e, int i) {
-        if (e instanceof com.monolith.f35b.entity.BradleyEntity b) { V3 p = b.standing(i); return new Vector3f((float) p.x, (float) p.y, (float) p.z); }
-        var k = e.spec(); double roof = k.hullHi.y + k.cg, from = Math.min(Math.max(k.turretHi.z + 0.55, k.hullHi.z * 0.30), k.hullHi.z - 0.9), room = Math.max(0.1, k.hullHi.z - 0.45 - from), side = Math.max(0.32, Math.min(0.62, k.hullHi.x - 0.55));
-        int row = (i - 1) / 2, rows = Math.max(1, (e.seats().count() - e.crew() + 1) / 2);                 // two files on the engine deck, spread over what there is of it
-        return new Vector3f((float) (i % 2 == 0 ? -side : side), (float) (roof + 0.90), (float) (from + (rows > 1 ? room * row / (rows - 1) : room * 0.4)));
+        V3 p = e instanceof com.monolith.f35b.entity.BradleyEntity b ? b.standing(i) : com.monolith.f35b.entity.BradleyEntity.onRoof(e.spec(), i, Math.max(1, e.seats().count() - e.crew()));
+        return new Vector3f((float) p.x, (float) p.y, (float) p.z);
     }
 
     @Override protected AABB getBoundingBoxForCulling(TankEntity e) { if (e instanceof PrigovorEntity p && p.bolt > 0) return e.getBoundingBox().inflate(Math.max(5, p.beam)); double r = e instanceof CenturionEntity c && c.beam > 0 ? 34 : 4.5; return e.getBoundingBox().inflate(r, r > 5 ? 14 : 1.5, r); }

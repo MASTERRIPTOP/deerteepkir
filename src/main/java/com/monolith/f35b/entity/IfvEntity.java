@@ -47,7 +47,6 @@ public class IfvEntity extends BradleyEntity {
     @Override public double steady() { return kind().steady; }
     @Override public boolean folds() { return false; }
     @Override public V3 tube(int n) { V3[] t = kind().tubes; return t.length == 0 ? TankModel.muzzle(st) : TankModel.onTurret(st, t[Math.floorMod(kind().rack - n, t.length)]); }
-    @Override public V3 standing(int i) { return new V3(i % 2 == 0 ? -0.55 : 0.55, kind().roof, 2.05 + (i - 1) / 2 * 0.62); }
 
     @Override public Vec3 foot() {
         if (kind().door == null) return super.foot();

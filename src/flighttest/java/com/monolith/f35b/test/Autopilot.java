@@ -209,6 +209,7 @@ public class Autopilot implements ClientModInitializer {
                     case "review1", "review2", "review3", "review4", "review5", "review6", "review7", "review8" -> review(only.charAt(6) - '1', 8);
                     case "reviewsea" -> review(0, 0);
                     case "reviewpick" -> review(-2, 0);
+                    case "reviewifv" -> review(-3, 0);
                     case "helis2" -> { helis(java.util.Set.of("ch47", "ka32", "uh1")); waterBomber(); carInside(); }
                     default -> { tank(); heli(); mi24(); ah64(); rah66(); lun(); pickups(); convoy(); truck(); ifv(); topol(); pantsir(); tos(); raskol(); td(); nations(); arty(); cent(); prigovor(); nemesis(); pvo();
                         arsenal(); drones(); uavs(); peaceful(); reb(); garrison(); jets(); f35(); oldJets(); phys(); crew(); }
@@ -435,7 +436,7 @@ public class Autopilot implements ClientModInitializer {
             cmd("forceload add " + (X - 48) + " -48 " + (X + 48) + " 48");                                 // the meadow stays awake while the one who looks is away at the sea
             var john = srv(l -> Mate.join(l, "John", X + 60.5, -60, 60.5, 0)); waitTicks(10); run(m -> m.options.hideGui = true); int k = -1, done = 0;
             for (var c : all) {
-                k++; if (parts > 0 ? k % parts != part : part < 0 ? !java.util.Set.of("bmp3", "btr82", "t90m", "m2a3", "marder", "tor", "buk", "tunguska", "shilka", "strela10", "raptor", "varshavyanka").contains(c.id) : !c.group.equals("sea")) continue;
+                k++; if (parts > 0 ? k % parts != part : part == -2 ? !java.util.Set.of("uragan", "katyusha", "tigr", "vihr", "dalny", "kabanchik", "taran").contains(c.id) : part == -3 ? !c.group.equals("ifv") : !c.group.equals("sea")) continue;
                 String tag = "r_" + c.group + "_" + c.id + "_";
                 try {
                     view(CameraType.FIRST_PERSON); srv(l -> { first(l).stopRiding(); john.stopRiding(); Mate.move(john, X + 60.5, -60, 60.5, 0); return 0; }); cmd("kill @e[type=!player]"); waitTicks(6); cmd("gamemode creative " + me);          // the other man waits out of the picture
@@ -472,6 +473,7 @@ public class Autopilot implements ClientModInitializer {
                             line.append(String.format(Locale.ROOT, " | man %d head %.2f %.2f %.2f feet %.2f %.2f %.2f", s, hd[0] - p[0], hd[1] - ground, hd[2] - p[2], hd[3] - p[0], hd[4] - ground, hd[5] - p[2]));
                             double[] q = hd; eye(me, q[0] + 0.42, q[1] + 0.02 - 1.62, q[2] - 0.92, q[0], q[1] - 0.42, q[2]); waitTicks(4); snap(tag + "s" + s + "_5fit");
                             eye(me, q[0] - 1.25, q[1] - 0.15 - 1.62, q[2] - 0.1, q[0], q[1] - 0.42, q[2]); waitTicks(3); snap(tag + "s" + s + "_6flank");
+                            if (roles[s] == 4) { eye(me, q[0] + 1.7, q[1] + 0.9 - 1.62, q[2] + 2.3, q[0], q[1] - 0.6, q[2] - 0.4); waitTicks(3); snap(tag + "s" + s + "_7back"); }     // a rider: from behind and above, with the deck he sits on
                         }
                         srv(l -> { john.stopRiding(); Mate.move(john, X + 60.5, -60, 60.5, 0); return 0; }); cmd("gamemode creative " + me); waitTicks(4);
                     }

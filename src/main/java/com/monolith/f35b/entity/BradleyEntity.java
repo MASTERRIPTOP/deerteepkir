@@ -124,13 +124,23 @@ public class BradleyEntity extends TankEntity implements Guide, Carrier {
     protected void positionRider(Entity p, Entity.MoveFunction move) {
         int i = seats().of(p) - crew() + 1;
         if (seats().roleOf(p) != Seats.RIDER) { super.positionRider(p, move); return; }
-        // standing in the cargo hatch, looking over the roof
+        // on the roof behind the turret
         V3 at = standing(i), w = st.pos.add(st.q.rot(new V3(at.x, at.y - spec().cg, at.z)));
         move.accept(p, w.x, w.y - p.getEyeHeight(), w.z);
     }
 
     /** Eyes of the i-th man in the back, in the mesh's own frame. */
-    public V3 standing(int i) { return new V3(i % 2 == 0 ? -0.45 : 0.45, 2.75, 1.75 + (i - 1) / 2 * 0.55); }
+    public V3 standing(int i) { return onRoof(spec(), i, Math.max(1, seats().count() - crew())); }
+    /**
+     * Where the i-th of n men sits on the roof behind the turret, eyes, in the mesh's own frame. Two files, three where the deck is too short
+     * for that; the rows are spread from the turret to the stern, so that nobody hangs over the edge and nobody stands inside the armour.
+     */
+    public static V3 onRoof(TankModel.Spec k, int i, int n) {
+        double top = k.hullHi.y + k.cg, from = Math.max(k.turretHi.z + 0.5, k.hullHi.z * 0.3), to = Math.max(from + 0.1, k.hullHi.z - 0.35);
+        int files = n <= 2 || (to - from) / Math.max(1, (n + 1) / 2 - 1) >= 0.52 ? 2 : 3, rows = (n + files - 1) / files, row = Math.min(rows - 1, Math.max(0, i - 1) / files), col = Math.max(0, i - 1) % files;
+        double side = Math.max(0.3, Math.min(files == 3 ? 0.85 : 0.62, k.hullHi.x - 0.5));
+        return new V3(files == 2 ? (col == 0 ? -side : side) : (col - 1) * side, top + 0.90, rows > 1 ? from + (to - from) * row / (rows - 1) : (from + to) / 2);
+    }
     @Override public V3 place(int seat) { if (seats().role(seat) != Seats.RIDER) return super.place(seat); V3 at = standing(seat - crew() + 1); return st.pos.add(st.q.rot(new V3(at.x, at.y - spec().cg, at.z))); }
 
     @Override
