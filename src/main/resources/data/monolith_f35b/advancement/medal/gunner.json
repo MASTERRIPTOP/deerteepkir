@@ -1,0 +1,1 @@
+{"display":{"icon":{"id":"monolith_f35b:himars"},"title":{"translate":"advancements.monolith_f35b.medal.gunner.title"},"description":{"translate":"advancements.monolith_f35b.medal.gunner.description"},"frame":"task","show_toast":true,"announce_to_chat":true,"hidden":false},"parent":"monolith_f35b:medal/baptism","criteria":{"given":{"trigger":"minecraft:impossible"}}}

@@ -37,6 +37,11 @@ final class Commands {
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("arena").executes(c -> { var p = c.getSource().getPlayerOrException(); Arena.join(p, Arena.TANKS.get(0)); return 1; }).then(literal("leave").executes(c -> { Arena.leave(c.getSource().getPlayerOrException()); return 1; }))));
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("monolith").requires(Commands::may)
                 .then(literal("reload").executes(c -> { List<String> bad = Conf.load(); War.tags(); War.changed(); bad.addAll(com.monolith.f35b.os.Bridge.reload()); return say(c, bad.isEmpty() ? "настройки прочитаны" : "ошибка в файлах: " + String.join(", ", bad) + " (взяты обычные значения)"); }))
+                .then(literal("purse").then(who().executes(c -> { String id = War.idOf(s(c, "who")); if (id == null) { c.getSource().sendFailure(Component.literal("такого игрока здесь не было: " + s(c, "who"))); return 0; }
+                    War.Man m = War.st.men.get(id); ServerPlayer p = War.online(id); long war = -1; int rank = -1; try { java.util.UUID u = java.util.UUID.fromString(id); war = OldWar.money(u); rank = OldWar.rank(u); } catch (IllegalArgumentException ignored) { }
+                    return say(c, "purse " + m.name + " bank=" + m.money + " level=" + Jobs.level(m.xp) + " war=" + war + " warrank=" + rank + " army=" + (p == null ? -1 : com.monolith.f35b.suit.Look.rank(p)) + " online=" + (p != null)); })))
+                .then(literal("warmod").then(literal("money").then(who().then(argument("n", LongArgumentType.longArg()).executes(c -> old(c, u -> OldWar.move(u, LongArgumentType.getLong(c, "n")) ? War.num(OldWar.money(u)) + " ₵" : null)))))
+                        .then(literal("rank").then(who().then(argument("rank", IntegerArgumentType.integer(0, 99)).executes(c -> old(c, u -> OldWar.rank(u, War.online(u.toString()), IntegerArgumentType.getInteger(c, "rank")) ? "звание " + OldWar.rank(u) : null))))))
                 .then(literal("world").then(literal("make").then(argument("blocks", IntegerArgumentType.integer(64, 16000)).executes(c -> say(c, Pregen.start(c.getSource(), IntegerArgumentType.getInteger(c, "blocks")))))).then(literal("status").executes(c -> say(c, Pregen.status()))).then(literal("stop").executes(c -> say(c, Pregen.stop()))))
                 .then(literal("war").then(literal("on").executes(c -> window(c, "on"))).then(literal("off").executes(c -> window(c, "off"))).then(literal("auto").executes(c -> window(c, "auto"))))
                 .then(literal("money").then(literal("give").then(who().then(argument("n", LongArgumentType.longArg()).executes(c -> man(c, m -> { m.money = Math.max(0, m.money + LongArgumentType.getLong(c, "n")); return War.num(m.money) + " кр"; }))))).then(literal("info").then(who().executes(c -> man(c, m -> War.num(m.money) + " кр")))))
@@ -65,6 +70,14 @@ final class Commands {
     private static int window(CommandContext<CommandSourceStack> c, String s) { War.st.window = s; War.dirty = true; return say(c, s.equals("on") ? "война открыта, пока не скажешь иначе" : s.equals("off") ? "война закрыта, пока не скажешь иначе" : "война по расписанию"); }
     private static int promo(CommandContext<CommandSourceStack> c, Function<Donors.Promo, Boolean> f) {
         Donors.Promo p = new Donors.Promo(); p.code = s(c, "code").toUpperCase(Locale.ROOT); p.left = IntegerArgumentType.getInteger(c, "uses"); if (!f.apply(p)) { c.getSource().sendFailure(Component.literal("нет такого статуса или набора")); return 0; } Donors.book.promos.put(p.code, p); Donors.save(); return say(c, "промокод " + p.code + " на " + p.left + " активаций");
+    }
+    /** The purse and the rank of the war mod that came before this one, where it is installed. */
+    private static int old(CommandContext<CommandSourceStack> c, Function<java.util.UUID, String> f) {
+        String id = War.idOf(s(c, "who")); if (id == null) { c.getSource().sendFailure(Component.literal("такого игрока здесь не было: " + s(c, "who"))); return 0; }
+        if (!OldWar.there()) { c.getSource().sendFailure(Component.literal("мода «Война» на этом сервере нет")); return 0; }
+        String r; try { r = f.apply(java.util.UUID.fromString(id)); } catch (IllegalArgumentException e) { r = null; }
+        if (r == null) { c.getSource().sendFailure(Component.literal("не вышло: столько денег у него нет, или такого звания нет")); return 0; }
+        return say(c, War.st.men.get(id).name + ": " + r);
     }
     private static boolean may(CommandSourceStack s) { return !(s.getEntity() instanceof ServerPlayer p) || Staff.commander(p); }
     private Commands() { }

@@ -3,6 +3,8 @@ package com.monolith.f35b.entity;
 import com.monolith.f35b.MonolithF35B;
 import com.monolith.f35b.physics.Quat;
 import com.monolith.f35b.physics.V3;
+import com.monolith.f35b.war.OldWar;
+import com.monolith.f35b.war.War;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
@@ -17,8 +19,6 @@ import net.minecraft.world.entity.EntitySpawnReason;
 import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.phys.AABB;
 
-import java.lang.reflect.Field;
-import java.lang.reflect.Method;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
@@ -44,20 +44,10 @@ public final class Rescue {
     }
     private static void say(ServerPlayer p, String key, Object... a) { if (p != null) p.displayClientMessage(Component.translatable("rescue.monolith_f35b." + key, a), false); }
 
-    // ------------------------------------------------------------------ the money of the war mod
-    private static boolean looked; private static Method of, changed; private static Field money;
-    private static void purse() {
-        if (looked) return; looked = true;
-        try { Class<?> d = Class.forName("com.monolith.war.Data"); of = d.getMethod("of", UUID.class); changed = d.getMethod("changed"); money = Class.forName("com.monolith.war.Data$Soldier").getField("money"); }
-        catch (ReflectiveOperationException | LinkageError e) { of = null; }
-    }
-    /** What he has, or -1 where nobody counts money. */
-    public static long money(UUID id) { purse(); if (of == null) return -1; try { return money.getLong(of.invoke(null, id)); } catch (ReflectiveOperationException | RuntimeException e) { return -1; } }
-    private static boolean pay(UUID id, long sum) {
-        purse(); if (of == null) return true;
-        try { Object s = of.invoke(null, id); long have = money.getLong(s); if (have < sum) return false; money.setLong(s, have - sum); changed.invoke(null); return true; }
-        catch (ReflectiveOperationException | RuntimeException e) { return true; }
-    }
+    // ------------------------------------------------------------------ who pays
+    /** A player on such a server has two purses: what the war mod shows on his screen, and the credits of this mod's own bank. Which of them paid. */
+    private static final int WAR = 1, BANK = 2;
+    private static final String[] SIGN = {"", " ₵", " кр"};
 
     // ------------------------------------------------------------------ asked for
     /** In water over its roof or full of it, with nobody in it and nothing on it. */
@@ -97,11 +87,13 @@ public final class Rescue {
         V3 at = new V3(load.getX(), load.getY(), load.getZ());
         V3 drop = place(l, p.getX(), p.getZ(), 8, 48, at); if (drop == null) drop = place(l, at.x, at.z, 12, 160, at);
         if (drop == null) { say(p, "no_land"); return false; }
-        long have = money(p.getUUID());
-        if (have >= 0 && have < PRICE) { say(p, "poor", PRICE, have); return false; }
+        long war = OldWar.money(p.getUUID()), bank = War.man(p).money;
+        if (war < PRICE && bank < PRICE) { if (war >= 0) say(p, "poor2", PRICE, war, bank); else say(p, "poor", PRICE, bank); return false; }
         Entity made = BuiltInRegistries.ENTITY_TYPE.getValue(MonolithF35B.id("mi26")).create(l, EntitySpawnReason.TRIGGERED);
         if (!(made instanceof HeliEntity heli)) { say(p, "no_land"); return false; }
-        if (!pay(p.getUUID(), PRICE)) { say(p, "poor", PRICE, money(p.getUUID())); return false; }
+        // the purse on the screen pays first, the bank when that one is short
+        int paid = war >= PRICE && OldWar.move(p.getUUID(), -PRICE) ? WAR : War.pay(p, PRICE) ? BANK : 0;
+        if (paid == 0) { say(p, "poor", PRICE, bank); return false; }
         // it comes from the side that is away from the man who called it, high enough to clear whatever lies between the water and the land
         double high = Math.max(at.y, drop.y); int steps = (int) Math.max(2, Math.hypot(drop.x - at.x, drop.z - at.z) / 6);
         for (int i = 0; i <= steps; i++) high = Math.max(high, top(l, at.x + (drop.x - at.x) * i / steps, at.z + (drop.z - at.z) * i / steps));
@@ -109,10 +101,10 @@ public final class Rescue {
         double ax = at.x - p.getX(), az = at.z - p.getZ(), al = Math.hypot(ax, az); if (al < 1) { ax = 1; az = 0; al = 1; }
         double out = Math.max(40, Math.min(110, 140 - al));                                    // it comes into sight some hundred and forty blocks from him, wherever the load lies
         V3 from = new V3(at.x + ax / al * out, high + 20, at.z + az / al * out);
-        Flight f = new Flight(heli, load, p.getUUID(), drop, high, from, have >= 0); f.ground = ground;
+        Flight f = new Flight(heli, load, p.getUUID(), drop, high, from, paid); f.ground = ground;
         heli.script = f; heli.st.pos = from; heli.st.vel = V3.ZERO; heli.st.engine = 1; heli.st.rotor = 1; heli.st.onGround = false; heli.st.settled = false; heli.setPos(from.x, from.y, from.z); f.pose(heli);
         l.addFreshEntity(heli); FLIGHTS.add(f);
-        say(p, have >= 0 ? "sent_paid" : "sent", load.getDisplayName(), (int) Math.round(Sling.tons((Heavy) load)), PRICE, (int) Math.floor(drop.x), (int) Math.floor(drop.z));
+        say(p, "sent_paid", load.getDisplayName(), (int) Math.round(Sling.tons((Heavy) load)), PRICE + SIGN[paid], (int) Math.floor(drop.x), (int) Math.floor(drop.z));
         return true;
     }
     /** For the trials: is one on its way for this load, and in which part of it. */
@@ -120,9 +112,9 @@ public final class Rescue {
 
     // ------------------------------------------------------------------ the flight
     public static final class Flight {
-        final HeliEntity heli; final Entity load; final UUID payer; final V3 drop, from; final boolean paid; double high, ground;
+        final HeliEntity heli; final Entity load; final UUID payer; final V3 drop, from; final int paid; double high, ground;
         int phase, ticks, wait, slack; V3 pos, vel = V3.ZERO; RopeEntity rope; float yaw; boolean repaid; long flown = Long.MIN_VALUE;
-        Flight(HeliEntity heli, Entity load, UUID payer, V3 drop, double high, V3 from, boolean paid) { this.heli = heli; this.load = load; this.payer = payer; this.drop = drop; this.high = high; this.from = from; this.pos = from; this.paid = paid; yaw = yawTo(load.getX() - from.x, load.getZ() - from.z); }
+        Flight(HeliEntity heli, Entity load, UUID payer, V3 drop, double high, V3 from, int paid) { this.heli = heli; this.load = load; this.payer = payer; this.drop = drop; this.high = high; this.from = from; this.pos = from; this.paid = paid; yaw = yawTo(load.getX() - from.x, load.getZ() - from.z); }
         private static float yawTo(double dx, double dz) { return (float) Math.toDegrees(Math.atan2(-dx, dz)); }
         private ServerPlayer who() { return heli.level() instanceof ServerLevel l ? l.getServer().getPlayerList().getPlayer(payer) : null; }
 
@@ -142,8 +134,8 @@ public final class Rescue {
         private void end() { FLIGHTS.remove(this); if (rope != null && !rope.isRemoved()) rope.let(false); rope = null; }
         /** Nothing was fetched: the money goes back, once. */
         private void refund() {
-            if (!paid || repaid) return; repaid = true; purse();
-            try { if (of != null) { Object s = of.invoke(null, payer); money.setLong(s, money.getLong(s) + PRICE); changed.invoke(null); } } catch (ReflectiveOperationException | RuntimeException ignored) { }
+            if (repaid) return; repaid = true;
+            if (paid == WAR) OldWar.move(payer, PRICE); else if (paid == BANK) War.earn(payer.toString(), PRICE);
         }
         /** Home with an empty hook. */
         private void abort(String why) { say(who(), why); if (rope != null && !rope.isRemoved()) rope.let(false); rope = null; refund(); phase = LEAVE; wait = 0; }

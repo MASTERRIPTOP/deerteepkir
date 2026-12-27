@@ -1,0 +1,1 @@
+{"display":{"icon":{"id":"monolith_f35b:bandage"},"title":{"translate":"advancements.monolith_f35b.medal.baptism.title"},"description":{"translate":"advancements.monolith_f35b.medal.baptism.description"},"frame":"task","show_toast":true,"announce_to_chat":true,"hidden":false},"parent":"monolith_f35b:medal/root","criteria":{"given":{"trigger":"minecraft:impossible"}}}

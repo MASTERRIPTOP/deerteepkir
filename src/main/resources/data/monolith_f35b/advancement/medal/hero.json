@@ -1,0 +1,1 @@
+{"display":{"icon":{"id":"monolith_f35b:f35b"},"title":{"translate":"advancements.monolith_f35b.medal.hero.title"},"description":{"translate":"advancements.monolith_f35b.medal.hero.description"},"frame":"challenge","show_toast":true,"announce_to_chat":true,"hidden":false},"parent":"monolith_f35b:medal/veteran","criteria":{"given":{"trigger":"minecraft:impossible"}}}

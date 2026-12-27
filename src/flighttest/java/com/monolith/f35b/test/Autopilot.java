@@ -199,6 +199,7 @@ public class Autopilot implements ClientModInitializer {
                     case "acts" -> acts();
                     case "camera" -> camera();
                     case "rescue" -> rescue();
+                    case "icons" -> icons();
                     case "glass" -> { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = false; return 0; }); try { glass(); } finally { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = true; return 0; }); } }       // John is shot at a hundred times: he must not lie down
                     case "wheels" -> wheels();
                     case "evac" -> evac();
@@ -4689,9 +4690,80 @@ public class Autopilot implements ClientModInitializer {
         });
     }
 
+    // ================================================================== every thing of the mod as the inventory shows it; the awards
+    /** A page of things on one flat colour that none of them has, sixteen in a row: cut apart afterwards, each is the picture of itself. */
+    private static final class IconSheet extends net.minecraft.client.gui.screens.Screen {
+        private final java.util.List<net.minecraft.world.item.ItemStack> things;
+        IconSheet(java.util.List<net.minecraft.world.item.ItemStack> l) { super(net.minecraft.network.chat.Component.literal("icons")); things = l; }
+        @Override public void renderBackground(net.minecraft.client.gui.GuiGraphics g, int mx, int my, float pt) { }
+        @Override public void render(net.minecraft.client.gui.GuiGraphics g, int mx, int my, float pt) {
+            g.fill(0, 0, width, height, 0xFFFF00FF);
+            for (int i = 0; i < things.size(); i++) g.renderFakeItem(things.get(i), 2 + i % 16 * 20, 2 + i / 16 * 20);
+        }
+        @Override public boolean isPauseScreen() { return false; }
+    }
+    private static String quoted(String t) { return "\"" + t.replace("\\", "\\\\").replace("\"", "\\\"").replace("\n", " ") + "\""; }
+    private boolean awarded(String id) { return srv(l -> { var a = l.getServer().getAdvancements().get(MonolithF35B.id(id)); return a != null && first(l).getAdvancements().getOrStartProgress(a).isDone(); }); }
+    private void icons() {
+        final int X = 169000; say("=== icons === " + (System.currentTimeMillis() - began) / 1000 + " s"); clean(X); sweep(); calm(); cmd("gamemode creative @a"); russian();
+        String me = get(m -> m.player.getScoreboardName());
+        each("the awards: nobody earns them, the command gives them, and they have a page of their own", () -> {
+            at(X + 0.5, -60, 0.5, X + 0.5, -60, -6); waitTicks(40);
+            String[] all = {"root", "baptism", "tanker", "ace", "rotor", "gunner", "sailor", "trooper", "medic", "rescuer", "captor", "trophy", "engineer", "sapper", "scout", "commander", "veteran", "hero", "model"};
+            int known = 0; for (String a : all) if (srv(l -> l.getServer().getAdvancements().get(MonolithF35B.id("medal/" + a)) != null)) known++; else say("the game does not know the award " + a);
+            check(known == all.length, "the game knows all nineteen: " + known);
+            check(awarded("medal/root"), "the first of them everybody has by himself, so the page is there"); check(!awarded("medal/ace") && !awarded("medal/hero"), "the others nobody has until they are given");
+            cmd("advancement grant " + me + " only monolith_f35b:medal/ace"); waitTicks(30); check(awarded("medal/ace") && !awarded("medal/hero"), "one is given by a word of the console, and only that one"); shot("award_0_given");
+            cmd("advancement grant " + me + " only monolith_f35b:medal/hero"); waitTicks(30);
+            run(m -> { var adv = m.player.connection.getAdvancements(); m.setScreen(new net.minecraft.client.gui.screens.advancements.AdvancementsScreen(adv)); var root = adv.get(MonolithF35B.id("medal/root")); if (root != null) adv.setSelectedTab(root, true); }); waitTicks(30); shot("award_1_page");
+            run(m -> m.setScreen(null)); cmd("advancement revoke " + me + " only monolith_f35b:medal/ace"); waitTicks(20); check(!awarded("medal/ace") && awarded("medal/hero"), "and it is taken back the same way");
+            cmd("advancement revoke " + me + " from monolith_f35b:medal/baptism"); waitTicks(20); check(!awarded("medal/hero") && awarded("medal/root"), "all of them at once too, the first one left");
+        });
+        each("every thing of the mod as the inventory shows it, with its name and its page", () -> {
+            java.util.List<Object[]> tabs = get(m -> {
+                net.minecraft.world.item.CreativeModeTabs.tryRebuildTabContents(m.player.connection.enabledFeatures(), true, m.level.registryAccess());
+                java.util.List<Object[]> out = new java.util.ArrayList<>();
+                for (net.minecraft.world.item.CreativeModeTab t : net.minecraft.world.item.CreativeModeTabs.allTabs()) {
+                    var k = net.minecraft.core.registries.BuiltInRegistries.CREATIVE_MODE_TAB.getKey(t); if (k == null || !k.getNamespace().equals("monolith_f35b")) continue;
+                    out.add(new Object[]{k.toString(), t.getDisplayName().getString(), new java.util.ArrayList<>(t.getDisplayItems())});
+                }
+                java.util.List<net.minecraft.world.item.ItemStack> rest = new java.util.ArrayList<>(); java.util.Set<String> seen = new java.util.HashSet<>();
+                for (Object[] o : out) for (Object q : (java.util.List<?>) o[2]) seen.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(((net.minecraft.world.item.ItemStack) q).getItem()).toString());
+                for (var it : net.minecraft.core.registries.BuiltInRegistries.ITEM) { var k = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(it); if (k.getNamespace().equals("monolith_f35b") && !seen.contains(k.toString())) rest.add(new net.minecraft.world.item.ItemStack(it)); }
+                out.add(new Object[]{"monolith_f35b:other", "Прочее", rest});
+                return out;
+            });
+            java.util.LinkedHashMap<String, net.minecraft.world.item.ItemStack> all = new java.util.LinkedHashMap<>(); StringBuilder j = new StringBuilder("{\"per_sheet\":144,\"columns\":16,\"cell\":80,\"edge\":8,\"icon\":64,\"tabs\":[");
+            for (int t = 0; t < tabs.size(); t++) {
+                Object[] o = tabs.get(t); java.util.Set<String> in = new java.util.LinkedHashSet<>(); StringBuilder items = new StringBuilder();
+                for (Object q : (java.util.List<?>) o[2]) {
+                    net.minecraft.world.item.ItemStack st = (net.minecraft.world.item.ItemStack) q; String id = get(m -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).toString()); if (!in.add(id)) continue;
+                    all.putIfAbsent(id, st); int n = new java.util.ArrayList<>(all.keySet()).indexOf(id); String name = get(m -> st.getHoverName().getString());
+                    items.append(items.length() > 0 ? "," : "").append("{\"id\":").append(quoted(id)).append(",\"name\":").append(quoted(name)).append(",\"n\":").append(n).append(",\"stack\":").append(st.getMaxStackSize()).append("}");
+                }
+                j.append(t > 0 ? "," : "").append("{\"id\":").append(quoted((String) o[0])).append(",\"name\":").append(quoted((String) o[1])).append(",\"items\":[").append(items).append("]}");
+                say("tab " + o[0] + " «" + o[1] + "»: " + in.size() + " things");
+            }
+            java.util.List<net.minecraft.world.item.ItemStack> list = new java.util.ArrayList<>(all.values()); int sheets = (list.size() + 143) / 144;
+            j.append("],\"things\":").append(list.size()).append(",\"sheets\":").append(sheets).append("}");
+            for (int k = 0; k < sheets; k++) {
+                java.util.List<net.minecraft.world.item.ItemStack> page = list.subList(k * 144, Math.min(list.size(), k * 144 + 144));
+                run(m -> { m.getWindow().setGuiScale(4); m.setScreen(new IconSheet(page)); }); waitTicks(12); shot("icons_sheet_" + k);
+            }
+            int[] size = get(m -> new int[]{m.getWindow().getWidth(), m.getWindow().getHeight(), m.getWindow().getGuiScaledWidth()});
+            run(m -> { m.setScreen(null); m.resizeDisplay(); }); waitTicks(5);
+            java.io.File dir = get(m -> m.gameDirectory);
+            try { java.nio.file.Files.writeString(new java.io.File(dir, "screenshots/icons_catalog.json").toPath(), j.toString(), java.nio.charset.StandardCharsets.UTF_8); } catch (java.io.IOException e) { check(false, "the list can be written: " + e); }
+            say("things " + list.size() + " on " + sheets + " sheets; the window is " + size[0] + " x " + size[1] + ", drawn " + size[2] + " wide");
+            check(list.size() > 500 && tabs.size() >= 8, "more than five hundred things in " + tabs.size() + " pages"); check(size[0] == 1280 && size[2] == 320, "sixteen in a row fit the window: " + size[0] + " / " + size[2]);
+        });
+    }
+
     // ================================================================== a helicopter that comes by itself
-    private long warPurse() { return srv(l -> com.monolith.f35b.entity.Rescue.money(first(l).getUUID())); }
+    private long warPurse() { return srv(l -> com.monolith.f35b.war.OldWar.money(first(l).getUUID())); }
     private void warPurse(long sum) { srv(l -> { com.monolith.war.Data.of(first(l).getUUID()).money = sum; return 0; }); }
+    private long bank() { return srv(l -> com.monolith.f35b.war.War.man(first(l)).money); }
+    private void bank(long sum) { srv(l -> { com.monolith.f35b.war.War.man(first(l)).money = sum; return 0; }); }
     private int rescuers(int X) { return srv(l -> l.getEntitiesOfClass(HeliEntity.class, new net.minecraft.world.phys.AABB(X - 500, -64, -500, X + 500, 300, 500), h -> h.script != null).size()); }
     private void rescue() {
         final int X = 165000, PRICE = com.monolith.f35b.entity.Rescue.PRICE; say("=== rescue === " + (System.currentTimeMillis() - began) / 1000 + " s"); clean(X); sweep(); calm(); cmd("gamemode creative @a"); russian();
@@ -4702,11 +4774,11 @@ public class Autopilot implements ClientModInitializer {
             check(place(load).y < -56 && srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(load)).rigid().flood) > 0.5, "a launcher put into the basin lies on the bottom, full of water");
             at(X + 0.5, -60, 40.5, X + 0.5, -52, 0); run(m -> m.player.getAbilities().flying = false); waitTicks(20);
             check(warPurse() >= 0, "the purse of the war mod is found by its names"); int marks = com.monolith.war.Data.changes;
-            warPurse(300); run(m -> m.player.connection.sendCommand("rescue")); waitTicks(20);
-            check(srv(l -> com.monolith.f35b.entity.Rescue.phase(l.getEntity(load))) < 0 && warPurse() == 300 && rescuers(X) == 0, "with three hundred in the purse nothing comes and nothing is taken");
-            warPurse(PRICE + 5000); run(m -> m.player.connection.sendCommand("rescue")); waitTicks(20);
+            warPurse(300); bank(9000); run(m -> m.player.connection.sendCommand("rescue")); waitTicks(20);
+            check(srv(l -> com.monolith.f35b.entity.Rescue.phase(l.getEntity(load))) < 0 && warPurse() == 300 && bank() == 9000 && rescuers(X) == 0, "with three hundred in one purse and nine thousand in the other nothing comes and nothing is taken");
+            warPurse(PRICE + 5000); bank(PRICE + 700); run(m -> m.player.connection.sendCommand("rescue")); waitTicks(20);
             check(srv(l -> com.monolith.f35b.entity.Rescue.phase(l.getEntity(load))) >= 0 && rescuers(X) == 1, "asked for, one helicopter is on its way");
-            check(warPurse() == 5000 && com.monolith.war.Data.changes > marks, "and ten thousand are taken from the purse, which is told of it: " + warPurse());
+            check(warPurse() == 5000 && bank() == PRICE + 700 && com.monolith.war.Data.changes > marks, "and ten thousand are taken from the purse that is on the screen, which is told of it; the bank is left alone: " + warPurse() + ", " + bank());
             run(m -> m.player.connection.sendCommand("rescue")); waitTicks(10); check(warPurse() == 5000 && rescuers(X) == 1, "asked for once more while it flies, no second one comes and nothing more is taken");
             int seen = -2; long t0 = System.currentTimeMillis(); double fast = 0, low = 1e9; int heli = srv(l -> l.getEntitiesOfClass(HeliEntity.class, new net.minecraft.world.phys.AABB(X - 500, -64, -500, X + 500, 300, 500), h -> h.script != null).get(0).getId());
             for (int i = 0; i < 1800; i++) {
@@ -4730,13 +4802,33 @@ public class Autopilot implements ClientModInitializer {
         });
         each("the load is lost before it is on the hook: the money comes back", () -> {
             int load = put("himars", X + 0.5, -57.4, 0.5, NORTH, V3.ZERO); waitTicks(200); at(X + 0.5, -60, 40.5, X + 0.5, -52, 0); run(m -> m.player.getAbilities().flying = false); waitTicks(20);
-            warPurse(PRICE); run(m -> m.player.connection.sendCommand("rescue")); waitTicks(40);
-            check(warPurse() == 0 && rescuers(X) == 1, "paid, and it is on its way");
+            warPurse(40); bank(PRICE + 55); run(m -> m.player.connection.sendCommand("rescue")); waitTicks(40);
+            check(warPurse() == 40 && bank() == 55 && rescuers(X) == 1, "the purse on the screen is short: the bank pays, and it is on its way: " + warPurse() + ", " + bank());
             srv(l -> { l.getEntity(load).discard(); return 0; }); waitTicks(40);
-            check(warPurse() == PRICE, "the launcher is gone: ten thousand are back in the purse: " + warPurse());
+            check(bank() == PRICE + 55 && warPurse() == 40, "the launcher is gone: ten thousand are back in the bank they came from: " + bank());
+            for (int i = 0; i < 400 && rescuers(X) > 0; i++) waitTicks(2);
+            int second = put("himars", X + 0.5, -57.4, 0.5, NORTH, V3.ZERO); waitTicks(200);
+            warPurse(PRICE); bank(0); run(m -> m.player.connection.sendCommand("rescue")); waitTicks(40); check(warPurse() == 0 && rescuers(X) == 1, "once more, paid from the purse on the screen");
+            srv(l -> { l.getEntity(second).discard(); return 0; }); waitTicks(40);
+            check(warPurse() == PRICE && bank() == 0, "and that purse has its ten thousand again: " + warPurse());
             for (int i = 0; i < 400 && rescuers(X) > 0; i++) waitTicks(2);
             check(rescuers(X) == 0, "and the helicopter goes home and is not left behind");
             cmd("kill @e[type=!player]"); cmd(String.format("fill %d -60 -12 %d -48 12 minecraft:air", X - 12, X + 12)); cmd(String.format("fill %d -61 -12 %d -61 12 minecraft:grass_block", X - 12, X + 12));
+        });
+        each("what the bot gives: the two purses and the rank of the war mod, by a word of the console", () -> {
+            String me = get(m -> m.player.getScoreboardName()); java.util.UUID id = get(m -> m.player.getUUID());
+            warPurse(100); bank(200); srv(l -> { com.monolith.war.Data.of(id).xp = 150; return 0; }); int calls = com.monolith.war.Core.rewards;
+            cmd("monolith warmod money " + me + " 900"); waitTicks(10); check(warPurse() == 1000, "nine hundred are added to the purse on the screen: " + warPurse());
+            cmd("monolith warmod money " + me + " -5000"); waitTicks(10); check(warPurse() == 1000, "more than there is cannot be taken from it: " + warPurse());
+            cmd("monolith warmod money " + me + " -400"); waitTicks(10); check(warPurse() == 600, "four hundred are taken: " + warPurse());
+            cmd("monolith money give " + me + " 300"); waitTicks(10); check(bank() == 500, "three hundred are added to the bank: " + bank());
+            check(com.monolith.f35b.war.OldWar.rank(id) == 1 && com.monolith.f35b.war.OldWar.ranks() == 15, "with a hundred and fifty he holds the second of fifteen ranks");
+            cmd("monolith warmod rank " + me + " 7"); waitTicks(10); long xp = srv(l -> com.monolith.war.Data.of(id).xp);
+            check(com.monolith.f35b.war.OldWar.rank(id) == 7 && xp == 5200 && com.monolith.war.Core.rewards == calls + 1, "the eighth rank is given, by that mod's own promotion: xp " + xp);
+            srv(l -> { com.monolith.war.Data.of(id).xp = 6000; return 0; }); cmd("monolith warmod rank " + me + " 7"); waitTicks(10); check(srv(l -> com.monolith.war.Data.of(id).xp) == 6000L, "given the rank he has, he keeps what he has earned towards the next");
+            cmd("monolith warmod rank " + me + " 2"); waitTicks(10); xp = srv(l -> com.monolith.war.Data.of(id).xp); check(com.monolith.f35b.war.OldWar.rank(id) == 2 && xp == 300, "and it can be taken down again: xp " + xp);
+            cmd("monolith warmod rank " + me + " 40"); waitTicks(10); check(com.monolith.f35b.war.OldWar.rank(id) == 2, "a rank that does not exist changes nothing");
+            cmd("monolith purse " + me); waitTicks(5);
         });
     }
 

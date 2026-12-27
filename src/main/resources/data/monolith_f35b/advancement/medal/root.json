@@ -1,0 +1,1 @@
+{"display":{"icon":{"id":"monolith_f35b:standard"},"title":{"translate":"advancements.monolith_f35b.medal.root.title"},"description":{"translate":"advancements.monolith_f35b.medal.root.description"},"frame":"task","show_toast":false,"announce_to_chat":false,"hidden":false,"background":"monolith_f35b:block/armor_olive"},"criteria":{"here":{"trigger":"minecraft:tick"}}}

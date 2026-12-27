@@ -1,0 +1,1 @@
+{"display":{"icon":{"id":"monolith_f35b:radio"},"title":{"translate":"advancements.monolith_f35b.medal.commander.title"},"description":{"translate":"advancements.monolith_f35b.medal.commander.description"},"frame":"goal","show_toast":true,"announce_to_chat":true,"hidden":false},"parent":"monolith_f35b:medal/scout","criteria":{"given":{"trigger":"minecraft:impossible"}}}

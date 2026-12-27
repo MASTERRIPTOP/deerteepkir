@@ -1,0 +1,1 @@
+{"display":{"icon":{"id":"monolith_f35b:parachute"},"title":{"translate":"advancements.monolith_f35b.medal.trooper.title"},"description":{"translate":"advancements.monolith_f35b.medal.trooper.description"},"frame":"task","show_toast":true,"announce_to_chat":true,"hidden":false},"parent":"monolith_f35b:medal/baptism","criteria":{"given":{"trigger":"minecraft:impossible"}}}

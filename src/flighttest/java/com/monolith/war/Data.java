@@ -9,7 +9,7 @@ import java.util.UUID;
  * paid through them is paid here too and can be counted. It is not in the file that players get.
  */
 public class Data {
-    public static class Soldier { public long money; }
+    public static class Soldier { public long money, xp; }
     private static final Map<UUID, Soldier> ALL = new HashMap<>();
     public static int changes;
     public static Soldier of(UUID id) { return ALL.computeIfAbsent(id, k -> new Soldier()); }

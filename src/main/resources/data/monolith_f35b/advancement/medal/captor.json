@@ -1,0 +1,1 @@
+{"display":{"icon":{"id":"monolith_f35b:handcuffs"},"title":{"translate":"advancements.monolith_f35b.medal.captor.title"},"description":{"translate":"advancements.monolith_f35b.medal.captor.description"},"frame":"task","show_toast":true,"announce_to_chat":true,"hidden":false},"parent":"monolith_f35b:medal/root","criteria":{"given":{"trigger":"minecraft:impossible"}}}

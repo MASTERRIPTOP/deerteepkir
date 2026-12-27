@@ -1,0 +1,1 @@
+{"display":{"icon":{"id":"monolith_f35b:c4"},"title":{"translate":"advancements.monolith_f35b.medal.sapper.title"},"description":{"translate":"advancements.monolith_f35b.medal.sapper.description"},"frame":"task","show_toast":true,"announce_to_chat":true,"hidden":false},"parent":"monolith_f35b:medal/engineer","criteria":{"given":{"trigger":"minecraft:impossible"}}}

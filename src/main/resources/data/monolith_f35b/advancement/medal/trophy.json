@@ -1,0 +1,1 @@
+{"display":{"icon":{"id":"monolith_f35b:tigr"},"title":{"translate":"advancements.monolith_f35b.medal.trophy.title"},"description":{"translate":"advancements.monolith_f35b.medal.trophy.description"},"frame":"goal","show_toast":true,"announce_to_chat":true,"hidden":false},"parent":"monolith_f35b:medal/captor","criteria":{"given":{"trigger":"minecraft:impossible"}}}
