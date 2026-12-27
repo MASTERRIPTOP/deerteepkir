@@ -1,0 +1,29 @@
+name: discord line
+on:
+  push:
+    branches: [dbot-ultra]
+permissions: { contents: write }
+jobs:
+  line:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: |
+            3.9
+            3.10
+            3.12
+            3.14
+      # the bot's code is not public: it comes sealed for this machine alone, the way the other mods do (.github/door.sh)
+      - name: The code comes sealed for this machine alone
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash .github/door.sh dbot
+      - name: The line against the stand-in on this machine
+        run: for v in 3.9 3.10 3.12 3.14; do echo "=== python $v"; python$v tests/test_line.py || exit 1; done
+      - name: The line against the real Discord, with no token
+        run: python3.12 tests/probe.py
+      - name: The bot against the stand-in
+        run: |
+          for t in tests/test_*.py; do [ "$t" = tests/test_line.py ] && continue; for v in 3.9 3.14; do echo "=== $t, python $v"; python$v "$t" || exit 1; done; done

@@ -1,0 +1,54 @@
+name: discord bot
+on:
+  push:
+    branches: [bot-test]
+permissions: { contents: write }
+env: { SHELF: dev-bot, CARGO: cargo-bot }
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: |
+            3.9
+            3.10
+            3.12
+            3.14
+      - name: The code comes sealed for this machine alone
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash .github/door.sh checks
+      - name: What Discord and Telegram say of themselves, and the networks of the translator
+        run: |
+          git clone -q --depth 1 https://github.com/discord/discord-api-spec /tmp/dspec
+          git clone -q --depth 1 https://github.com/PaulSonOfLars/telegram-bot-api-spec /tmp/tspec
+          git fetch -q --depth 1 origin hundred; mkdir -p /tmp/nets
+          for n in enru.bin enru.spm ruen.bin ruen.spm; do git cat-file blob "FETCH_HEAD:src/main/resources/data/monolith_f35b/tongue/$n.gz" | gzip -dc > /tmp/nets/$n; done
+          gcc -O3 -ffast-math -static -s -Wall -Wextra -Werror -o /tmp/nets/tongue tongue/tongue.c -lm
+          for v in 3.9 3.10 3.12 3.14; do python$v -m pip install -q jsonschema; done
+      - name: The small world, on every Python the server may have
+        env: { DISCORD_SPEC: /tmp/dspec/specs/openapi.json, TELEGRAM_SPEC: /tmp/tspec/api.json, TONGUE: /tmp/nets }
+        run: |
+          for v in 3.9 3.10 3.12 3.14; do for t in line app words marks pack bot; do echo "=== $t, python $v"; timeout 300 python$v tests/test_$t.py > /tmp/o 2>&1 || { cat /tmp/o; exit 1; }; tail -n 1 /tmp/o; done; done
+      - name: The real Discord and the real Telegram, with no token
+        if: always()
+        run: |
+          python3.12 tests/probe.py || echo "PROBE WRONG"
+          python3.12 tests/probe_cards.py || echo "CARDS WRONG"
+          bash tests/probe_tokens.sh python3.12
+  install:
+    strategy: { fail-fast: false, matrix: { os: [ubuntu-24.04, ubuntu-22.04] } }
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: The code comes sealed for this machine alone
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash .github/door.sh ${{ matrix.os }}
+      - name: The installer on a machine like the server of the site
+        run: |
+          git fetch -q --depth 1 origin hundred; mkdir -p out/bot/tongue
+          for n in enru.bin enru.spm ruen.bin ruen.spm; do git cat-file blob "FETCH_HEAD:src/main/resources/data/monolith_f35b/tongue/$n.gz" > out/bot/tongue/$n.gz; done
+          sudo bash tests/install/run.sh "$PWD/out/bot" "$PWD/out/pw.txt" "$PWD/orig/pack.py" "$PWD/orig/mc_panel.py"
