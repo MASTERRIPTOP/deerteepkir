@@ -91,6 +91,8 @@ public final class Captive {
     private static final class Work { int target = -1; Item with; int since, touched; }
     private static final Map<UUID, Work> WORK = new HashMap<>();
     private static final Map<UUID, Integer> STUNNED = new HashMap<>(), TEARING = new HashMap<>();
+    /** When each player last laid a hand on another: a key held down brings him here every fourth tick. */
+    private static final Map<UUID, Integer> TOUCHED = new HashMap<>();
     private static MinecraftServer server;
     private static boolean changed;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -212,6 +214,9 @@ public final class Captive {
         if (!(by instanceof ServerPlayer p) || !(whom instanceof ServerPlayer o)) return InteractionResult.SUCCESS;          // the client: the hand moves, the server decides
         if (!st.conf.enabled || p.distanceToSqr(o) > 14 || !o.isAlive() || o.isSpectator()) return InteractionResult.PASS;
         Rec r = st.held.get(o.getStringUUID());
+        // What needs holding (cuffs, a tie, the key, a blade) counts the ticks a key is held. What needs one press (lead, let go, search) must not repeat itself
+        // while that same key is still down: the hand that had just put the cuffs on led him and let him go by turns until the finger was lifted.
+        int now = server.getTickCount(); Integer before = TOUCHED.put(p.getUUID(), now); boolean fresh = before == null || now - before > 7;
         if (r == null) {
             if (it == KEY) return InteractionResult.PASS;
             if (it == HOOD_ITEM) { bar(p, "captive.monolith_f35b.need_bound"); return InteractionResult.SUCCESS; }
@@ -240,7 +245,8 @@ public final class Captive {
             sound(o, SoundEvents.ARMOR_EQUIP_LEATHER.value(), 0.8f); bar(p, "captive.monolith_f35b.did_hood", name(o)); bar(o, "captive.monolith_f35b.hooded"); Acts.dirty = true;
             return InteractionResult.SUCCESS;
         }
-        // an empty hand on a bound man
+        // an empty hand on a bound man: one press, one deed
+        if (!fresh) return InteractionResult.SUCCESS;
         if (p.isShiftKeyDown()) { if (st.conf.search) search(p, o); else unhood(p, o); return InteractionResult.SUCCESS; }
         if (o.getVehicle() instanceof DragEntity d && d.escorting()) { boolean mine = d.puller() == p; DragEntity.free(o); Acts.dirty = true; if (mine) { bar(p, "captive.monolith_f35b.lead_off"); return InteractionResult.SUCCESS; } }
         lead(p, o);
@@ -364,17 +370,17 @@ public final class Captive {
 
     // ------------------------------------------------------------------ coming and going
     static void joined(ServerPlayer p) { if (st.held.containsKey(p.getStringUUID())) { pace(p); Rec r = st.held.get(p.getStringUUID()); bar(p, r.bind == CUFFS_ON ? "captive.monolith_f35b.bound_cuffs" : "captive.monolith_f35b.bound_tie", r.by); } }
-    static void left(ServerPlayer p) { WORK.remove(p.getUUID()); STUNNED.remove(p.getUUID()); TEARING.remove(p.getUUID()); DragEntity.free(p); }
+    static void left(ServerPlayer p) { WORK.remove(p.getUUID()); TOUCHED.remove(p.getUUID()); STUNNED.remove(p.getUUID()); TEARING.remove(p.getUUID()); DragEntity.free(p); }
     private static void died(ServerPlayer p) {
         Rec r = st.held.remove(p.getStringUUID()); STUNNED.remove(p.getUUID()); TEARING.remove(p.getUUID());
         if (r != null) { changed = true; if (r.bind == CUFFS_ON) p.drop(new ItemStack(CUFFS), true); pace(p); }
         Acts.dirty = true;
     }
-    static void forget() { st = new Saved(); server = null; WORK.clear(); STUNNED.clear(); TEARING.clear(); }
+    static void forget() { st = new Saved(); server = null; WORK.clear(); TOUCHED.clear(); STUNNED.clear(); TEARING.clear(); }
 
     private static Path file(MinecraftServer s) { return s.getWorldPath(LevelResource.ROOT).resolve("monolith_os").resolve("captive.json"); }
     static void load(MinecraftServer s) {
-        server = s; st = new Saved(); WORK.clear(); STUNNED.clear(); TEARING.clear();
+        server = s; st = new Saved(); WORK.clear(); TOUCHED.clear(); STUNNED.clear(); TEARING.clear();
         try { Path f = file(s); if (Files.exists(f)) { Saved got = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Saved.class); if (got != null) { if (got.held == null) got.held = new HashMap<>(); if (got.conf == null) got.conf = new Conf(); st = got; } } else changed = true; }
         catch (Exception e) { System.err.println("[monolith_f35b] captive: " + e); }
     }

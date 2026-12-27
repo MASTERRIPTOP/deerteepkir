@@ -4930,9 +4930,11 @@ public class Autopilot implements ClientModInitializer {
             check(get(m -> m.level.getEntity(jid) instanceof net.minecraft.world.entity.player.Player q && com.monolith.f35b.act.Captive.bound(q)), "this side knows it, to draw his hands behind his back");
             cmd("tp " + me + " " + (X + 2.6) + " -60 22.6"); waitTicks(3); look(X + 0.5, -58.9, 24.3); waitTicks(4); shot("cap_1_cuffed");
             cmd("tp " + me + " " + (X + 0.5) + " -60 26.5"); waitTicks(3); look(X + 0.5, -58.9, 24.3); waitTicks(4);
-            // led by the shoulder
-            hand.accept(null); use.accept(1); waitTicks(4);
-            check(srv(l -> john.getVehicle() instanceof com.monolith.f35b.life.DragEntity d && d.escorting()), "an empty hand takes him by the shoulder");
+            // led by the shoulder: by a press of its own, not by the key that is still down from the cuffing
+            check(srv(l -> john.getVehicle() == null), "the key still held when the cuffs went on has not taken him by the shoulder as well");
+            hand.accept(null); use.accept(5); check(srv(l -> john.getVehicle() instanceof com.monolith.f35b.life.DragEntity d && d.escorting()), "an empty hand takes him by the shoulder, and held down it takes him once: it does not lead and let go by turns");
+            waitTicks(12); use.accept(1); check(srv(l -> john.getVehicle() == null), "a second press lets him go"); waitTicks(12); use.accept(1); waitTicks(4);
+            check(srv(l -> john.getVehicle() instanceof com.monolith.f35b.life.DragEntity d && d.escorting()), "and a third takes him again");
             double z0 = srv(l -> john.getZ()); look(X + 0.5, -58.4, 0); hold(o -> o.keyUp); waitTicks(40); view(CameraType.THIRD_PERSON_BACK); waitTicks(3); shot("cap_2_led"); view(CameraType.FIRST_PERSON); waitTicks(17); release(o -> o.keyUp); waitTicks(10);
             double[] w = srv(l -> new double[]{john.getZ(), first(l).getZ(), john.getX() - first(l).getX()});
             say(String.format(Locale.ROOT, "led: he went %.1f blocks with me, and walks %.1f in front, %.1f to the side", z0 - w[0], w[1] - w[0], w[2])); check(z0 - w[0] > 4 && w[1] - w[0] > 0.5 && w[1] - w[0] < 1.6 && Math.abs(w[2]) < 0.6, "he goes where he is led, a step in front");
@@ -4952,7 +4954,7 @@ public class Autopilot implements ClientModInitializer {
             where.accept("after the search"); hand.accept(com.monolith.f35b.act.Captive.KEY); use.accept(10); check(kind.get() == 0 && have.test(com.monolith.f35b.act.Captive.CUFFS), "the key opens them and the cuffs come back"); cmd("clear " + me); where.accept("after the key");
             // a tie: on in four seconds, torn by himself in thirty
             hand.accept(com.monolith.f35b.act.Captive.TIE_ITEM); use.accept(23); check(kind.get() == 2, "a tie holds him as cuffs do"); hand.accept(com.monolith.f35b.act.Captive.KEY); use.accept(10); check(kind.get() == 2, "and no key opens a tie");
-            where.accept("tied"); int t0 = srv(l -> { john.setShiftKeyDown(true); return l.getServer().getTickCount(); }); waitTicks(300); boolean half = kind.get() == 2; for (int i = 0; i < 100 && kind.get() != 0; i++) waitTicks(5); int took = srv(l -> l.getServer().getTickCount()) - t0;
+            where.accept("tied"); check(srv(l -> john.getVehicle() == null), "tied, with the key held on past the end, he is not led by it"); int t0 = srv(l -> { john.setShiftKeyDown(true); return l.getServer().getTickCount(); }); waitTicks(300); boolean half = kind.get() == 2; for (int i = 0; i < 100 && kind.get() != 0; i++) waitTicks(5); int took = srv(l -> l.getServer().getTickCount()) - t0;
             check(half && kind.get() == 0 && took >= 595 && took < 680, "crouched on the spot he tears it himself in thirty seconds, not sooner: tied at fifteen " + half + ", free after " + took + " ticks of the server"); srv(l -> { john.setShiftKeyDown(false); return 0; }); where.accept("after the tearing");
             // shears in a friend's hand
             hand.accept(com.monolith.f35b.act.Captive.TIE_ITEM); use.accept(23); hand.accept(net.minecraft.world.item.Items.SHEARS); use.accept(8); check(kind.get() == 0, "shears cut a tie"); cmd("clear " + me);
