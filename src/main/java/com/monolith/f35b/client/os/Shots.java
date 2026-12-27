@@ -98,6 +98,12 @@ public final class Shots {
     static void aimed(CamScreen c) { Film f = film; if (f != null && f.from != null && f.cam == c.id()) aim(f, c); }
     /** Called by the viewfinder for every picture of the game: the world is on the screen by now, the glass over it is not. */
     static void frame(Minecraft mc) { Film f = film; if (f != null) f.grab(mc); }
+    /**
+     * By how much the game itself brings a picture of this size down: only by a whole number that both of its sides divide by, anything else stops
+     * the game ("Image size is not divisible by downscale factor"). A telephone 2236 points wide, wanted at a third, was such a screen.
+     * The largest such number that is not above the one wanted; one always is.
+     */
+    static int whole(int w, int h, int most) { for (int k = most; k > 1; k--) if (w % k == 0 && h % k == 0) return k; return 1; }
 
     /** AVI with JPEG pictures, written as it comes: a head of fixed length that is filled in at the end, the pictures, the list of where they lie. */
     private static final class Film {
@@ -126,10 +132,17 @@ public final class Shots {
         }
         void grab(Minecraft mc) {
             long now = System.currentTimeMillis(), at = now - began;
-            if (at < due - 12 || waiting.get() > 2) return;                                       // a machine that cannot keep up takes fewer pictures; it does not pile them up
-            due = Math.max(due + GAP, at - GAP); last = now; RenderTarget rt = mc.getMainRenderTarget(); int k = Math.max(1, (int) Math.ceil(rt.width / 1024.0));
+            if (full || at < due - 12 || waiting.get() > 2) return;                               // a machine that cannot keep up takes fewer pictures; it does not pile them up
+            due = Math.max(due + GAP, at - GAP); last = now; RenderTarget rt = mc.getMainRenderTarget();
+            // the game brings the picture down as far as this screen divides; the rest of the way to the size wanted is gone beside the game, so every screen gives a film of that size
+            int most = Math.max(1, (int) Math.ceil(rt.width / 1024.0)), k = whole(rt.width, rt.height, most), fw = even(rt.width / (double) most), fh = even(rt.height / (double) most);
             waiting.incrementAndGet();
-            Screenshot.takeScreenshot(rt, k, im -> Store.WORK.execute(() -> { try (im) { add(Pics.jpeg(im, 84), im.getWidth(), im.getHeight(), at); } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] film: " + e); } finally { waiting.decrementAndGet(); } }));
+            try {
+                Screenshot.takeScreenshot(rt, k, im -> Store.WORK.execute(() -> { try (im; NativeImage fit = k == most ? null : Pics.smaller(im, fw, fh)) { NativeImage p = fit == null ? im : fit; add(Pics.jpeg(p, 84), p.getWidth(), p.getHeight(), at); } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] film: " + e); } finally { waiting.decrementAndGet(); } }));
+            } catch (RuntimeException | LinkageError e) {                                         // a film is not worth the game: it ends here and keeps what it has
+                waiting.decrementAndGet(); full = true; System.err.println("[monolith_f35b] film: this screen cannot be filmed: " + e);
+                Os.note(Os.L("Запись видео на этом устройстве не выходит: остановлена", "Filming does not work on this device: stopped"));
+            }
         }
         private synchronized void add(byte[] jpg, int iw, int ih, long at) throws IOException {
             if (closed) return; if (w == 0) { w = iw; h = ih; } if (iw != w || ih != h || at < lastAt) return;             // the window changed its size in the middle: such a picture is left out

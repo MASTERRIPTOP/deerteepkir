@@ -121,5 +121,21 @@ public final class Pics {
             return out.toByteArray();
         } finally { MemoryUtil.memFree(b); }
     }
+    /**
+     * A picture made smaller to any size by whole averages: every point of the new one is the mean of the points of the old one that fall into it.
+     * The game itself brings a picture down only by a whole number both of its sides divide by; this is for the screens that do not divide.
+     */
+    static NativeImage smaller(NativeImage im, int nw, int nh) {
+        int W = im.getWidth(), H = im.getHeight(); NativeImage o = new NativeImage(nw, nh, false); long from = im.getPointer(), to = o.getPointer();
+        for (int j = 0; j < nh; j++) {
+            int ya = (int) ((long) j * H / nh), yb = Math.max(ya + 1, (int) ((long) (j + 1) * H / nh));
+            for (int i = 0; i < nw; i++) {
+                int xa = (int) ((long) i * W / nw), xb = Math.max(xa + 1, (int) ((long) (i + 1) * W / nw)), r = 0, g = 0, b = 0, m = 0;
+                for (int y = ya; y < yb; y++) for (int x = xa; x < xb; x++) { int c = MemoryUtil.memGetInt(from + ((long) y * W + x) * 4); r += c & 255; g += c >> 8 & 255; b += c >> 16 & 255; m++; }
+                MemoryUtil.memPutInt(to + ((long) j * nw + i) * 4, 0xFF000000 | b / m << 16 | g / m << 8 | r / m);
+            }
+        }
+        return o;
+    }
     private Pics() { }
 }
