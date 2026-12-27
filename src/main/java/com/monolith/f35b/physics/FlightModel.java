@@ -420,7 +420,7 @@ public final class FlightModel {
 
         // integrate the attitude with the body-frame rate
         s.q = s.q.mul(Quat.fromOmega(toModel(s.omega), dt)).normalize();
-        s.pos = s.pos.add(s.vel.mul(dt * worldScale(s.vel.len())));
+        s.pos = s.pos.add(s.vel.mul(dt * worldScale(s.vel.len()) * s.ready));
 
         // ------------------------------------------------- hard terrain contact
         // Wheels are handled above. Anything else touching the ground is a crash.

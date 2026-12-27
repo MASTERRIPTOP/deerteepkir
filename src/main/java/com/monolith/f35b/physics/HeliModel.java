@@ -331,7 +331,7 @@ public final class HeliModel {
             s.rotor *= 1 - 1.2 * dt;
             s.vel = s.vel.sub(new V3(rw.x, 0, rw.z).norm().mul(14 * dt));
         }
-        s.pos = s.pos.add(s.vel.mul(dt));
+        s.pos = s.pos.add(s.vel.mul(dt * s.ready));
         s.q = s.q.mul(Quat.fromOmega(s.omega, dt)).normalize();
     }
 

@@ -323,6 +323,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     public void simulate() {
         if (solid.lashed()) return;                                       // somebody else's problem, see LashEntity
         st.pos = new V3(getX(), getY(), getZ());
+        st.ready = level().isClientSide() ? com.monolith.f35b.physics.Ahead.ready(level(), st.pos.x, st.pos.z, st.vel.x, st.vel.z, st.ready) : 1;
         Arrays.fill(known, false);
         solid.begin(this::ground);
         if (solid.stalled()) in.engineOn = false;

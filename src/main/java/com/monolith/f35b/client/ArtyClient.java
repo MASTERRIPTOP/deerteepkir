@@ -51,7 +51,8 @@ public final class ArtyClient {
     /** Where the barrel has to point now. */
     static V3 lay(TankEntity t) {
         int[] a = QUEUE.get(0);
-        double dx = a[0] + 0.5 - t.getX(), dz = a[1] + 0.5 - t.getZ(), d = Math.max(1, Math.hypot(dx, dz)), e = FleetTank.lift(d, a[3]);
+        double dx = a[0] + 0.5 - t.getX(), dz = a[1] + 0.5 - t.getZ(), d = Math.hypot(dx, dz), e = FleetTank.lift(d, a[3]);
+        if (d < 2) { V3 b = com.monolith.f35b.physics.TankModel.bore(t.st); double h = Math.hypot(b.x, b.z); if (h < 0.05) { b = t.st.q.rot(new V3(0, 0, -1)); h = Math.max(1e-6, Math.hypot(b.x, b.z)); } dx = b.x / h; dz = b.z / h; d = 1; }      // its own place: the barrel only goes up
         return new V3(dx / d * Math.cos(e), Math.sin(e), dz / d * Math.cos(e)).mul(500);
     }
 

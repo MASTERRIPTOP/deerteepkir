@@ -201,12 +201,16 @@ public final class Doors {
             double top = h instanceof ShipEntity t ? t.spec().stand : 14;
             List<V3> s = seats(h);
             V3 from = b.in(s.get(0)), best = null;
-            double near = 1e9;
-            for (double r = 0.5; r < 26 && r < near + 1; r += 0.5) for (int i = 0; i < 24; i++) {
-                double a = i * Math.PI / 12, x = from.x + r * Math.cos(a), z = from.z + r * Math.sin(a), y = g.top(x, z, Math.min(top, from.y + 0.6));
-                if (Double.isNaN(y) || y < 0.4) continue;
-                double d = r + Math.max(0, top - 2.5 - y) * (top < 14 ? 1 : 0);
-                if (d < near && !g.overlaps(new double[]{x - 0.35, y + 0.05, z - 0.35, x + 0.35, y + 1.9, z + 0.35})) { near = d; best = new V3(x, y + 0.05, z); }
+            // out on the open deck first: a man who leaves the bridge is not put into a room of the island or of the hull that has no door. Only a ship that has no open deck at all lets him stand under a roof.
+            for (int pass = 0; pass < 2 && best == null; pass++) {
+                double near = 1e9;
+                for (double r = 0.5; r < (pass == 0 ? 40 : 26) && r < near + 1; r += 0.5) for (int i = 0; i < 24; i++) {
+                    double a = i * Math.PI / 12, x = from.x + r * Math.cos(a), z = from.z + r * Math.sin(a), y = g.top(x, z, Math.min(top, from.y + 0.6));
+                    if (Double.isNaN(y) || y < 0.4) continue;
+                    if (pass == 0 && !open(g, x, y, z)) continue;
+                    double d = r + Math.max(0, top - 2.5 - y) * (top < 14 ? 1 : 0);
+                    if (d < near && !g.overlaps(new double[]{x - 0.35, y + 0.05, z - 0.35, x + 0.35, y + 1.9, z + 0.35})) { near = d; best = new V3(x, y + 0.05, z); }
+                }
             }
             return best == null ? null : Matter.v(b.out(best));
         }
@@ -220,6 +224,11 @@ public final class Doors {
             if (!g.overlaps(new double[]{-0.35, p.y, p.z - 0.35, 0.35, p.y + 1.85, p.z + 0.35}) && !Double.isNaN(g.top(0, p.z, p.y + 0.2)) && g.top(0, p.z, p.y + 0.2) > p.y - 0.3) return Matter.v(b.out(p));
         }
         return null;
+    }
+    /** Nothing of the hull over a man who stands there, nor over the ground a step around him: the open deck. */
+    private static boolean open(Hull.Group g, double x, double y, double z) {
+        for (int i = -1; i <= 1; i++) for (int k = -1; k <= 1; k++) { double t = g.top(x + i * 0.45, z + k * 0.45, 1e9); if (!Double.isNaN(t) && t > y + 0.6) return false; }
+        return true;
     }
     private static boolean standing(Heavy h) {
         if (h instanceof AircraftEntity a) return a.vis[AircraftEntity.STRUT_L] > 0 || a.vis[AircraftEntity.STRUT_R] > 0;
@@ -244,6 +253,8 @@ public final class Doors {
         // on this side the machine may be a step ahead or behind: look a little farther than the player did
         Matter.Hit hit = Matter.ray(f, eye, eye.add(look.normalize().scale(REACH + 2)));
         if (hit == null) return;
+        // the pocket computer held against the hull, wherever: a launcher is tied to it, anything else is locked or opened. Nobody boards with it in his hand.
+        if (p.getMainHandItem().is(com.monolith.f35b.os.OsBlocks.PDA)) { if (!(h instanceof WreckEntity)) UseEntityCallback.EVENT.invoker().interact(p, l, InteractionHand.MAIN_HAND, e, null); return; }
         Act a = ask(hit, p, eye, look.normalize());
         switch (a.what) {
             case THING, SEAT -> {

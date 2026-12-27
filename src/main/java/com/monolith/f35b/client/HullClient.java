@@ -22,6 +22,8 @@ public final class HullClient {
     public static Doors.Act act;
     /** A place the eye rests on where the hand finds no hull: through a window, over the edge of a hatch. */
     public static Doors.Soft soft;
+    /** The hull under the crosshair within reach, whatever the hand could do there: a pocket computer is held against any part of it. */
+    public static Matter.Hit touch;
     /** The machine the hint on the screen is about. */
     private static com.monolith.f35b.entity.Heavy about() { return aim != null ? aim.h() : soft != null ? soft.h() : null; }
     /** The places of the machine under the crosshair: where their heads are, and whether a player can have them. */
@@ -34,7 +36,15 @@ public final class HullClient {
         ClientTickEvents.END_CLIENT_TICK.register(HullClient::tick);
         HudElementRegistry.addLast(MonolithF35B.id("hull_hud"), (g, dt) -> {
             var mc = Minecraft.getInstance();
-            if (act == null || mc.player == null || mc.screen != null || mc.options.hideGui || ChargeClient.busy(mc.player)) return;
+            if (mc.player == null || mc.screen != null || mc.options.hideGui || ChargeClient.busy(mc.player)) return;
+            if (pda(mc)) {                                                              // with the pocket computer in the hand a machine is tied to it or locked, never boarded
+                var e = touch.h().self(); boolean gun = touch.h() instanceof com.monolith.f35b.entity.Remote r && r.remote();
+                Component c = !gun ? Component.translatable("hud.monolith_f35b.lock_hint_pda", mc.options.keyUse.getTranslatedKeyMessage()) : tied(e) ? t("tied") : t("tie", mc.options.keyUse.getTranslatedKeyMessage(), mc.options.keyShift.getTranslatedKeyMessage());
+                int x = g.guiWidth() / 2, y = g.guiHeight() / 2 + 12; text(g, x - mc.font.width(c) / 2, y, c, gun && !tied(e) ? 0xFF7CFFB4 : 0xFFFFFFFF);
+                Component n = e.getName(); text(g, x - mc.font.width(n) / 2, y + 11, n, DIM);
+                return;
+            }
+            if (act == null) return;
             Component c = switch (act.what()) {
                 case Doors.SEAT -> act.seat() >= 0 && spots != null ? t("seat_as", mc.options.keyUse.getTranslatedKeyMessage(), Component.translatable("hud.monolith_f35b.seat." + Doors.placeName(about(), act.seat()))) : t("seat", mc.options.keyUse.getTranslatedKeyMessage());
                 case Doors.FULL -> t("full");
@@ -60,6 +70,10 @@ public final class HullClient {
         });
     }
     private static Component t(String k, Object... a) { return Component.translatable("hud.monolith_f35b.hull_" + k, a); }
+    /** The pocket computer is held against a machine. */
+    private static boolean pda(Minecraft mc) { return touch != null && mc.player != null && !mc.player.isPassenger() && mc.player.getMainHandItem().is(com.monolith.f35b.os.OsBlocks.PDA) && !touch.h().self().isRemoved() && !(touch.h() instanceof com.monolith.f35b.entity.WreckEntity); }
+    /** Tied to this player's computer already, as far as this side has been told. */
+    private static boolean tied(net.minecraft.world.entity.Entity e) { String id = e.getStringUUID(); for (var c : com.monolith.f35b.client.os.Os.guns) if (id.equals(c.getStringOr("id", "")) && !c.getBooleanOr("here", false)) return true; return false; }
     /** Where a point of the world is on the screen, or null if it is behind the eye or off the glass. */
     static int[] screen(Minecraft mc, Vec3 at, float pt) {
         var cam = mc.gameRenderer.getMainCamera();
@@ -97,7 +111,7 @@ public final class HullClient {
 
     private static void tick(Minecraft mc) {
         if (wait > 0) wait--;
-        aim = null; act = null; spots = null; soft = null;
+        aim = null; act = null; spots = null; soft = null; touch = null;
         Matter.climbing = false;
         var p = mc.player;
         if (p != null) {
@@ -119,7 +133,7 @@ public final class HullClient {
         if (h != null) {
             double d = h.where().distanceTo(eye);
             boolean behind = mc.hitResult != null && mc.hitResult.getType() != HitResult.Type.MISS && !(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult r && r.getEntity() == h.h().self()) && mc.hitResult.getLocation().distanceTo(eye) < d - 0.05;
-            if (!behind) { Doors.Act a = Doors.ask(h, p); if (a.what() != Doors.NONE) { aim = h; act = a; } }
+            if (!behind) { touch = h; Doors.Act a = Doors.ask(h, p); if (a.what() != Doors.NONE) { aim = h; act = a; } }
             if (act != null && act.what() == Doors.SEAT) places(h.h(), eye);
         }
         if (aim == null) {
@@ -157,6 +171,14 @@ public final class HullClient {
     public static boolean use() {
         var mc = Minecraft.getInstance();
         if (mc.player != null && ChargeClient.busy(mc.player)) return false;                 // a charge goes on the hull, the button is pressed: no climbing in
+        if (pda(mc)) {                                                                        // anywhere on the hull, not only where a seat is within reach: the long ones are touched at their ends too
+            if (wait > 0) return true;
+            wait = 6;
+            var l = inside(touch.h(), mc.player.getLookAngle()); var in = inside(touch.h(), mc.player.getEyePosition().subtract(touch.h().self().position()));
+            ClientPlayNetworking.send(new ModNetwork.HullUse(touch.h().self().getId(), (float) l.x, (float) l.y, (float) l.z, (float) in.x, (float) in.y, (float) in.z));
+            mc.player.swing(InteractionHand.MAIN_HAND);
+            return true;
+        }
         if (aim == null && soft != null && act != null && mc.player != null && !mc.player.isPassenger() && !soft.h().self().isRemoved()) {
             if (wait > 0) return true;
             wait = 6;

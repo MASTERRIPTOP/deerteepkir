@@ -363,7 +363,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         return new V3(getX(), getY(), getZ()).add(st.q.rot(f[Math.floorMod(n, f.length)]));
     }
     /** Real movement through the world in blocks per second; at speed it is less than the airspeed. */
-    public V3 drift() { return st.vel.mul(FlightModel.worldScale(st.vel.len())); }
+    public V3 drift() { return st.vel.mul(FlightModel.worldScale(st.vel.len()) * st.ready); }
 
     /** Server, every tick: gun, flares, rearming. */
     private void serve() {
@@ -479,6 +479,8 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         int sub = 4;
         double h = dt / sub;
         st.pos = new V3(getX(), getY(), getZ());
+        double ws = FlightModel.worldScale(st.vel.len());
+        st.ready = level().isClientSide() ? com.monolith.f35b.physics.Ahead.ready(level(), st.pos.x, st.pos.z, st.vel.x * ws, st.vel.z * ws, st.ready) : 1;       // the land ahead may not have come yet
         solid.begin(this::terrainHeight);
         if (solid.stalled()) { ctl.engineOn = false; ctl.throttle = 0; }
         low = st.pos.y - terrainHeight(st.pos.x, st.pos.z) < airframe().span * 0.5 + 4;
@@ -498,7 +500,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
 
     public void applyToEntity() {
         setPos(st.pos.x, st.pos.y, st.pos.z);
-        double k = FlightModel.worldScale(st.vel.len()) / 20.0;
+        double k = FlightModel.worldScale(st.vel.len()) * st.ready / 20.0;
         setDeltaMovement(st.vel.x * k, st.vel.y * k, st.vel.z * k);
         // vanilla yaw/pitch are kept at the quaternion's heading purely so that chunk tracking,
         // sounds and other mods see something sane. The renderer ignores them.

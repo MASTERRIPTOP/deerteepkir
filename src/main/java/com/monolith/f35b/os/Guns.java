@@ -56,7 +56,7 @@ public final class Guns {
 
     private static void link(ServerPlayer p, Entity e) {
         CompoundTag old = LINKS.get(e.getUUID()); String me = p.getStringUUID();
-        if (old != null && old.getStringOr("who", "").equals(me)) { OsServer.note(p, "Уже привязано к твоему КПК. Открой «Удар»", "Already tied to your computer. Open Strike"); return; }
+        if (old != null && old.getStringOr("who", "").equals(me)) { OsServer.note(p, "Уже привязано к твоему КПК. Открой «Удар»", "Already tied to your computer. Open Strike"); tell(p, -1); return; }
         if (manned(e, p)) { OsServer.note(p, "В технике экипаж, привязать нельзя", "There is a crew inside"); return; }
         if (old != null) { ServerPlayer o = server.getPlayerList().getPlayer(UUID.fromString(old.getStringOr("who", me))); if (o != null) OsServer.note(o, "Связь потеряна: твою установку перепривязали", "Link lost: somebody has tied your launcher to himself"); }
         int n = 0; for (CompoundTag c : LINKS.values()) if (c.getStringOr("who", "").equals(me)) n++;

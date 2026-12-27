@@ -6,6 +6,8 @@ public class Rigid implements Body {
     public Quat q = Quat.ID;
     /** Size and weight, set by whoever owns the hull. */
     public Shape shape = Shape.of(1000, new V3(1000, 1000, 1000), 0, 1, -1, -1, -1, 1, 1, 1);
+    /** The part of its way through the world it may make: less than 1 while the land ahead has not come yet, see {@link Ahead}. */
+    public double ready = 1;
     /** Movement of the air around it, m/s. */
     public V3 wind = V3.ZERO;
     /** Part of it that is under water, and how full it has run: 0..1. */

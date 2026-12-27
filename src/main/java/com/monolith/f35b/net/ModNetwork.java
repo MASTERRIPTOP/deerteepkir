@@ -659,6 +659,7 @@ public final class ModNetwork {
             t.applyToEntity();
             t.positionRider(player);
             player.level().getChunkSource().move(player);
+            com.monolith.f35b.physics.Ahead.wake(t, p.vx(), p.vz());
         });
         ServerPlayNetworking.registerGlobalReceiver(TankState.TYPE, (p, ctx) -> {
             var player = ctx.player();
@@ -805,6 +806,8 @@ public final class ModNetwork {
             jet.applyToEntity();
             jet.positionRider(player);
             player.level().getChunkSource().move(player);        // keep chunks loading around the pilot
+            double ws = com.monolith.f35b.physics.FlightModel.worldScale(jet.st.vel.len());
+            com.monolith.f35b.physics.Ahead.wake(jet, p.vx() * ws, p.vz() * ws);                                       // and the land ahead is made before he is there
         });
         ServerPlayNetworking.registerGlobalReceiver(LeaveJet.TYPE, (p, ctx) -> {
             if (com.monolith.f35b.life.Life.down(ctx.player())) return;

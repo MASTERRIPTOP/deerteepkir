@@ -35,7 +35,8 @@ import java.util.function.Consumer;
 public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire, Seats.Host, Remote {
     public static final int QX = 0, QY = 1, QZ = 2, QW = 3, ENGINE = 4, RPM = 5, STEER = 6, AZ = 7, EL = 8, ROLL_L = 9, ROLL_R = 10, SPEED = 11,
             JACK = 12, LID = 13, DOOR = 14, TRIGGER = 15, SHOTS = 16, AMMO = 17, BELT = 18, RELOAD = 19, DAMAGE = 20, WHEEL = 21, /* the launcher looks where it was told */ ALIGNED = 37, COUNT = 38;
-    public static final int MIN_RANGE = 150, MAX_RANGE = 12000, BELT_FULL = 1400;
+    /** A launcher may be told to hit the ground it stands on: whoever orders that knows what he does, and the pocket computer warns him. */
+    public static final int MIN_RANGE = 0, MAX_RANGE = 12000, BELT_FULL = 1400;
     /** Orders a crew can give, see {@code ModNetwork.RigOrder}. */
     public static final int LAUNCH = 0, MISSILE = 1, RELOAD_NOW = 2, DUTY = 3;
     /** How far the S-400 sees, and the ground the Iron Dome covers. */
@@ -363,7 +364,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
             double x = a + 0.5, z = b + 0.5, d = Math.hypot(x - getX(), z - getZ());
             if (st.el < spec.elMax - 0.01 || st.lid < 0.9 || d < MIN_RANGE || d > MAX_RANGE) return;
             ammo = 0; shots++; reload = spec.reload;
-            MissileEntity.launch(sl, Rig.onMount(spec, st, spec.tubes[0]), new V3(x - getX(), 0, z - getZ()).norm());
+            MissileEntity.launch(sl, Rig.onMount(spec, st, spec.tubes[0]), d < 1 ? Rig.dir(spec, st) : new V3(x - getX(), 0, z - getZ()).norm());
             Strikes.oreshnik(sl, this, x, z, flightTime(d));
         } else if (what == MISSILE && spec.far) {
             Entity t = sl.getEntity(a);
@@ -496,11 +497,11 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         int[] a = orders.poll();
         double x = a[0] + 0.5 + random.nextGaussian() * (spec.heavy ? 1.5 : spec.spread), z = a[1] + 0.5 + random.nextGaussian() * (spec.heavy ? 1.5 : spec.spread), d = Math.hypot(x - getX(), z - getZ());
         ShellEntity.climb(sl, this, ordered, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), spec.heavy ? ShellEntity.ATACMS : ShellEntity.GMLRS);
-        Strikes.schedule(sl, this, x, z, spec.heavy ? 1 : spec.strike, 3.0 + d / 420);
+        Strikes.schedule(sl, this, x, z, spec.heavy ? 1 : spec.strike, Math.max(3.0 + d / 420, 5.0 - d / 75));          // a rocket sent to a place near by goes up and comes down, and that takes its time too
         ammo--; shots++; gap = spec.heavy ? 60 : spec.gap;
         if (ammo == 0) { reload = spec.reload; orders.clear(); }
     }
-    @Override public int mapMin() { return Math.min(180, spec.reachMap / 8); }
+    @Override public int mapMin() { return MIN_RANGE; }
     @Override public int mapMax() { return spec.heavy ? 10000 : spec.salvo ? spec.reachMap : 0; }
     @Override public int mapRounds() { return (ammo + spec.volley - 1) / spec.volley; }
     @Override public boolean mapReady() { return spec.salvo && raised() && reload <= 0; }
@@ -512,7 +513,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         orders.clear(); ordered = by;
         for (int i = 0; i + 1 < xz.length && orders.size() < ammo; i += 2) {
             double d = Math.hypot(xz[i] - getX(), xz[i + 1] - getZ());
-            if (d > mapMin() * 0.9 && d < mapMax() * 1.02) for (int n = 0; n < spec.volley && orders.size() < ammo; n++) orders.add(new int[]{xz[i], xz[i + 1]});
+            if (d >= mapMin() && d < mapMax() * 1.02) for (int n = 0; n < spec.volley && orders.size() < ammo; n++) orders.add(new int[]{xz[i], xz[i + 1]});
         }
     }
 

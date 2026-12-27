@@ -40,6 +40,7 @@ public final class JetHud implements HudElement {
         String mode; int col = GREEN;
         if (!F35BClient.engineOn()) { mode = "engine_off"; col = AMBER; }
         else if (st.engine < 1) { mode = "starting"; col = AMBER; }
+        else if (st.ready < 0.6) { mode = "world_wait"; col = AMBER; }                    // the land ahead has not come from the server yet, see Ahead
         else if (F35BClient.vtolOn() && !hover) { mode = "too_fast"; col = RED; }
         else if (F35BClient.vtolOn() && st.fanRpm < 0.98) { mode = "to_vtol"; col = AMBER; }
         else if (!F35BClient.vtolOn() && st.fanRpm > 0.02) { mode = "from_vtol"; col = AMBER; }

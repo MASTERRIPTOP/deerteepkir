@@ -457,6 +457,7 @@ public class MonolithF35B implements ModInitializer {
         // a crew is not buried because its vehicle lies on the roof
         net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.ALLOW_DAMAGE.register((who, source, amount) -> !(source.is(net.minecraft.world.damagesource.DamageTypes.IN_WALL) && who.getVehicle() instanceof com.monolith.f35b.entity.Heavy));
         Jam.init();
+        com.monolith.f35b.entity.Free.init();
         com.monolith.f35b.entity.Charges.init();
         com.monolith.f35b.entity.RopeEntity.init();
         com.monolith.f35b.suit.Gears.init();

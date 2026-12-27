@@ -8,7 +8,7 @@ package com.monolith.f35b.physics;
 public final class FlightState extends Rigid {
     // pos, vel and q come from Rigid; omega here is in aero body axes (p, q, r)
     /** Moving through the world is slower than through the air (see worldScale), and that is what a collision feels. */
-    @Override public V3 speed3() { return vel.mul(FlightModel.worldScale(vel.len())); }
+    @Override public V3 speed3() { return vel.mul(FlightModel.worldScale(vel.len()) * ready); }
     @Override public V3 spin() { return FlightModel.toModel(omega); }
     @Override public void put(V3 at, V3 speed, V3 spin) { pos = at; vel = vel.add(speed.sub(speed3())); omega = FlightModel.toAero(spin); }
 

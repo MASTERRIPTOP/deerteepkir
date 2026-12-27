@@ -42,7 +42,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
             WHEEL = 11, DOOR = 17, SHOTS = 18, AMMO = 19, KIND = 20, RELOAD = 21, DAMAGE = 22, /* the launcher points at its target */ ALIGNED = 23, COUNT = 24;
     /** Rockets in a pod: six guided 227 mm, or one ATACMS. */
     public static final int[] POD = {6, 1};
-    public static final int GMLRS = 0, ATACMS = 1, MIN_RANGE = 40;
+    public static final int GMLRS = 0, ATACMS = 1, MIN_RANGE = 0;
     public static final int[] MAX_RANGE = {2500, 5000};
 
     @SuppressWarnings("unchecked")
@@ -311,7 +311,10 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
     @Override public float remoteProgress() { return (float) Math.min(1, st.el / 0.8); }
     @Override public double remoteFlight(double d) { return flightTime(d, kind); }
     private void remoteWork(ServerLevel sl) {
-        Remote.awake(this); in.engineOn = true; in.target = new V3(mission.x + 0.5 - getX(), 0, mission.z + 0.5 - getZ()).norm(); mission.ticks++;
+        Remote.awake(this); in.engineOn = true; mission.ticks++;
+        double mx = mission.x + 0.5 - getX(), mz = mission.z + 0.5 - getZ();
+        if (Math.hypot(mx, mz) < 2) { V3 pd = TruckModel.podDir(st); mx = pd.x; mz = pd.z; if (Math.hypot(mx, mz) < 0.05) { pd = st.q.rot(new V3(0, 0, -1)); mx = pd.x; mz = pd.z; } }       // its own place: there is no bearing, the pod goes up where it points
+        in.target = new V3(mx, 0, mz).norm();
         if (mission.fired) { if (ripple.isEmpty() && mission.ticks > 60) mission = null; return; }
         if (Jam.on(this)) { com.monolith.f35b.os.Guns.failed(sl, this, mission, "Помехи: установка не слышит планшет", "Jamming: the launcher does not hear the tablet"); mission = null; return; }
         if (mission.ticks > 1200) { com.monolith.f35b.os.Guns.failed(sl, this, mission, "Установка не смогла навестись", "The launcher could not take aim"); mission = null; return; }

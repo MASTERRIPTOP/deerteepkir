@@ -185,6 +185,8 @@ public class Autopilot implements ClientModInitializer {
                     case "decks" -> decks();
                     case "crowd" -> crowd();
                     case "eyes" -> eyes();
+                    case "world" -> world();
+                    case "near" -> near();
                     case "glass" -> { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = false; return 0; }); try { glass(); } finally { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = true; return 0; }); } }       // John is shot at a hundred times: he must not lie down
                     case "wheels" -> wheels();
                     case "evac" -> evac();
@@ -4470,6 +4472,145 @@ public class Autopilot implements ClientModInitializer {
         com.monolith.f35b.guard.Guard.dropSessionKey();
         say("guard done");
     }
+    // ================================================================== the pocket computer held against a hull, and a strike on one's own place
+    private java.util.List<String> tiedKinds() { return get(m -> com.monolith.f35b.client.os.Os.guns.stream().filter(g -> !g.getBooleanOr("here", false)).map(g -> g.getStringOr("type", "")).toList()); }
+    private void untieAll() { run(m -> com.monolith.f35b.client.os.Os.send("guns")); sleep(500); for (String id : get(m -> com.monolith.f35b.client.os.Os.guns.stream().map(g -> g.getStringOr("id", "")).toList())) run(m -> com.monolith.f35b.client.os.Os.send("untie", "id", id)); sleep(500); run(m -> com.monolith.f35b.client.os.Os.send("guns")); sleep(400); }
+    private void near() {
+        final int X = 151000; say("=== near === " + (System.currentTimeMillis() - began) / 1000 + " s"); clean(X); sweep(); calm(); cmd("gamemode creative @a"); russian();
+        each("the computer against any part of a hull", () -> {
+            cmd("clear @a"); cmd("item replace entity @a hotbar.0 with monolith_f35b:pda"); run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(10); untieAll(); check(tiedKinds().isEmpty(), "nothing is tied to begin with");
+            int n = 0;
+            for (String k : new String[]{"koalitsiya", "msta", "pzh2000", "malka", "himars", "smerch"}) {
+                int Z = X + 200 * n++; cmd("tp @a " + Z + " -59 14 180 0"); waitTicks(50);
+                var c = com.monolith.f35b.client.menu.Catalog.all().stream().filter(q -> q.id.equals(k)).findFirst().orElseThrow();
+                int e = put(k, Z + 0.5, -60 - c.box[1] + 0.02, 0.5, NORTH, V3.ZERO); waitTicks(70);
+                double x0 = Z + 0.5, hw = Math.max(Math.abs(c.box[0]), Math.abs(c.box[3])), zn = 0.5 + c.box[2], zt = 0.5 + c.box[5], ym = -60 + (c.box[4] - c.box[1]) * 0.4;
+                // the hull as it is drawn, not the box around the barrel: come up to it from four sides until the hand is on it
+                double[][] from = {{x0, zn - 2.2, x0, zn + 2.5}, {x0, zt + 2.2, x0, zt - 2.5}, {x0 + hw + 2.2, 0.5, x0, 0.5}, {x0 - hw - 2.2, 0.5 + c.box[2] * 0.55, x0, 0.5 + c.box[2] * 0.55}, {x0 + hw + 2.2, 0.5 + c.box[5] * 0.6, x0, 0.5 + c.box[5] * 0.6}};
+                String[] side = {"nose", "tail", "side", "side by the nose", "side by the tail"}; int good = 0, tried = 0;
+                for (int i = 0; i < from.length; i++) {
+                    double[] f = from[i]; boolean on = false;
+                    for (int step = 0; step < 14 && !on; step++) {                                   // a long barrel reaches out past the hull: walk in under it
+                        double t = step * 0.5, dx = f[2] - f[0], dz = f[3] - f[1], l = Math.max(1e-6, Math.hypot(dx, dz));
+                        at(f[0] + dx / l * t, -60, f[1] + dz / l * t, f[2], ym, f[3]); waitTicks(4);
+                        on = get(m -> com.monolith.f35b.client.HullClient.touch != null && com.monolith.f35b.client.HullClient.touch.h().self().getId() == e);
+                    }
+                    if (!on) { say(k + " from the " + side[i] + ": the hand does not reach the hull"); continue; }
+                    tried++; if (i == 0) shot("near_hint_" + k);
+                    press(o -> o.keyUse); boolean tied = wait(3, m -> { if (m.level.getGameTime() % 5 == 0) com.monolith.f35b.client.os.Os.send("guns"); return com.monolith.f35b.client.os.Os.guns.stream().anyMatch(g -> g.getStringOr("type", "").equals(k) && !g.getBooleanOr("here", false)); });
+                    boolean shut = get(m -> m.screen == null), afoot = get(m -> !m.player.isPassenger());
+                    if (tied && shut && afoot) good++; else say(k + " from the " + side[i] + " WRONG: tied " + tied + ", no screen " + shut + ", on foot " + afoot);
+                    if (!shut) run(m -> m.screen.onClose()); if (!afoot) { cmd("ride @a dismount"); waitTicks(10); }
+                    if (i == 0 && tied) { waitTicks(4); shot("near_tied_" + k); }
+                    untieAll();
+                }
+                check(tried >= 4 && good == tried, k + ": the computer ties it from every side it was held against: " + good + " of " + tried);
+                gone(e);
+            }
+        });
+        each("the computer locks what is no launcher", () -> {
+            int Z = X + 1600; cmd("tp @a " + Z + " -59 14 180 0"); waitTicks(50); var c = com.monolith.f35b.client.menu.Catalog.all().stream().filter(q -> q.id.equals("t90m")).findFirst().orElseThrow();
+            int e = put("t90m", Z + 0.5, -60 - c.box[1] + 0.02, 0.5, NORTH, V3.ZERO); waitTicks(70); double zt = 0.5 + c.box[5]; boolean on = false;
+            for (int step = 0; step < 14 && !on; step++) { at(Z + 0.5, -60, zt + 2.2 - step * 0.5, Z + 0.5, -59, zt - 2.5); waitTicks(4); on = get(m -> com.monolith.f35b.client.HullClient.touch != null); }
+            int was = srv(l -> com.monolith.f35b.garage.Keys.of(l.getEntity(e)).mode()); shot("near_lock_hint"); press(o -> o.keyUse); waitTicks(12);
+            check(on && srv(l -> com.monolith.f35b.garage.Keys.of(l.getEntity(e)).mode()) != was && get(m -> m.screen == null && !m.player.isPassenger()), "held against its stern, far from any seat, the computer locks the tank and nobody climbs in");
+            gone(e);
+        });
+        each("a strike on one's own place", () -> {
+            cmd("clear @a"); cmd("item replace entity @a hotbar.0 with monolith_f35b:pda"); run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(10); int n = 0;
+            for (String k : new String[]{"himars", "grad", "koalitsiya", "mortar"}) {
+                int Z = X + 3000 + 400 * n++; cmd("tp @a " + Z + " -59 0 180 0"); waitTicks(60); untieAll(); int e; String id;
+                if (k.equals("mortar")) { e = srv(l -> { var q = new com.monolith.f35b.entity.MortarEntity(com.monolith.f35b.MonolithF35B.MORTAR120, l); q.setPos(Z + 0.5, -60, -3.5); q.lay(150); l.addFreshEntity(q); return q.getId(); }); waitTicks(20); }
+                else { var c = com.monolith.f35b.client.menu.Catalog.all().stream().filter(q -> q.id.equals(k)).findFirst().orElseThrow(); e = put(k, Z + 0.5, -60 - c.box[1] + 0.02, -16.5, NORTH, V3.ZERO); waitTicks(70); }
+                at(Z + 0.5, -60, 0.5, Z + 0.5, -59, -16); waitTicks(5); tie(e); run(m -> com.monolith.f35b.client.os.Os.send("guns", "near", e)); sleep(600);
+                id = get(m -> m.level.getEntity(e) == null ? "" : m.level.getEntity(e).getStringUUID());
+                int min = get(m -> com.monolith.f35b.client.os.Os.guns.stream().filter(g -> g.getStringOr("id", "").equals(id)).mapToInt(g -> g.getIntOr("min", -1)).findFirst().orElse(-1));
+                check(min == 0, k + " has no nearest range any more: " + min);
+                // through the screen once, as a player does it: the mark on his own feet
+                if (n == 1) { run(m -> com.monolith.f35b.client.os.OsScreen.open(true)); sleep(1500); key("home"); key("app:strike"); sleep(900); showMap(Z + 0.5, 0.5); key("strikemap"); sleep(400); shot("near_own_place"); key("Предохр."); sleep(200); run(m -> com.monolith.f35b.client.os.Os.SHOTS.clear()); key("ПУСК"); sleep(300); run(m -> m.screen.onClose()); }
+                else run(m -> { com.monolith.f35b.client.os.Os.SHOTS.clear(); com.monolith.f35b.client.os.Os.send("fire", "id", id, "x", Z, "z", 0, "n", 1, "k", 0); });
+                int before = srv(l -> air(l, Z, 0, 12));
+                check(wait(100, m -> !com.monolith.f35b.client.os.Os.SHOTS.isEmpty()), k + " fires at the place its owner stands on"); at(Z + 9.5, -57, 9.5, Z + 0.5, -60, 0.5); 
+                check(wait(60, m -> com.monolith.f35b.client.os.Os.SHOTS.isEmpty()), k + ": it comes down"); sleep(1500); int after = srv(l -> air(l, Z, 0, 12)); shot("near_own_" + k);
+                check(after > before, k + ": where he stood: " + before + " -> " + after);
+                // and on the launcher itself
+                cmd("tp @a " + (Z + 30) + " -59 30 135 10"); waitTicks(20); int b2 = srv(l -> air(l, Z, k.equals("mortar") ? -4 : -17, 10)); boolean alive = srv(l -> l.getEntity(e) != null && l.getEntity(e).isAlive());
+                if (!alive) { say(k + ": the first strike has taken the launcher with it"); continue; }
+                check(wait(80, m -> { if (m.level.getGameTime() % 10 == 0) com.monolith.f35b.client.os.Os.send("guns"); return com.monolith.f35b.client.os.Os.guns.stream().anyMatch(g -> g.getStringOr("id", "").equals(id) && g.getIntOr("st", 0) == 0 && g.getFloatOr("rel", 0) <= 0 && !g.getBooleanOr("call", false)); }), k + " is ready again");
+                int ex = srv(l -> l.getEntity(e).getBlockX()), ez = srv(l -> l.getEntity(e).getBlockZ());
+                run(m -> { com.monolith.f35b.client.os.Os.SHOTS.clear(); com.monolith.f35b.client.os.Os.send("fire", "id", id, "x", ex, "z", ez, "n", 1, "k", 0); });
+                check(wait(100, m -> !com.monolith.f35b.client.os.Os.SHOTS.isEmpty()), k + " fires at itself"); check(wait(60, m -> com.monolith.f35b.client.os.Os.SHOTS.isEmpty()), k + ": and that comes down too"); sleep(1500); int a2 = srv(l -> air(l, Z, k.equals("mortar") ? -4 : -17, 10)); shot("near_self_" + k);
+                check(a2 > b2, k + ": on its own head: " + b2 + " -> " + a2);
+                srv(l -> { var q = l.getEntity(e); if (q != null) q.discard(); return 0; });
+            }
+        });
+    }
+
+    // ================================================================== the land ahead of something fast, and nobody left in the ground
+    private void world() {
+        final int X = 150000; say("=== world === " + (System.currentTimeMillis() - began) / 1000 + " s"); calm(); cmd("gamemode creative @a");
+        each("the land ahead", () -> {
+            int far = get(m -> m.options.renderDistance().get());
+            takeOff("su47", X, 2.15); height(-10);
+            double[] seen = new double[4];
+            java.util.function.IntConsumer watch = n -> {
+                seen[0] = 1; seen[1] = 0; seen[2] = 0; seen[3] = 0;
+                for (int i = 0; i < n; i++) {
+                    level(250); waitTicks(1);
+                    double[] r = get(m -> { var j = F35BClient.localJet; if (j == null) return new double[]{1, 0, 0}; return new double[]{j.st.ready, m.level.hasChunk(net.minecraft.util.Mth.floor(j.getX()) >> 4, net.minecraft.util.Mth.floor(j.getZ()) >> 4) ? 0 : 1, 250 * com.monolith.f35b.physics.FlightModel.worldScale(250) * j.st.ready}; });
+                    seen[0] = Math.min(seen[0], r[0]); seen[1] += r[1]; seen[2] = Math.max(seen[2], r[2]); if (i >= n - 40) seen[3] += r[2] / 40;
+                }
+            };
+            // the rule itself, asked on the real world of this side: towards land that has not come it shuts, over land that is there it opens
+            double[] rule = get(m -> { var j = F35BClient.localJet; double shut = 1, open = 0; int took = 0; for (int i = 0; i < 12; i++) { shut = com.monolith.f35b.physics.Ahead.ready(m.level, j.getX() + 6000, j.getZ(), 100, 0, shut); if (shut > 0) took = i + 1; } for (int i = 0; i < 70; i++) open = com.monolith.f35b.physics.Ahead.ready(m.level, j.getX(), j.getZ(), 0, -100, open); return new double[]{shut, took, open, com.monolith.f35b.physics.Ahead.reach}; });
+            say(String.format(Locale.ROOT, "the rule: towards nothing %.2f after %.0f ticks, over land %.2f, land is shown for %.0f blocks", rule[0], rule[1], rule[2], rule[3]));
+            check(rule[0] == 0 && rule[1] <= 1, "towards land that has not come the way is shut at once"); check(rule[2] == 1, "over land that is there it opens again: " + rule[2]); check(rule[3] == far * 16.0, "it knows how far land is shown: " + rule[3]);
+            watch.accept(120); double open = seen[3];
+            say(String.format(Locale.ROOT, "land ahead, the game shows %d chunks: least way %.2f, through the world %.0f blocks a second at the end, ticks over nothing %.0f", far, seen[0], seen[3], seen[1]));
+            check(seen[1] == 0, "with all the land shown the jet is never over nothing");
+            run(m -> m.options.renderDistance().set(2)); waitTicks(60);
+            watch.accept(260);
+            say(String.format(Locale.ROOT, "land ahead, the game shows 2 chunks: least way %.2f, through the world %.0f blocks a second at the end (%.0f with all the land), ticks over nothing %.0f", seen[0], seen[3], open, seen[1]));
+            check(seen[1] == 0, "shown two chunks only, it still never flies out over what has not come");
+            check(get(m -> F35BClient.localJet != null && F35BClient.localJet.st.tas > 150 && !F35BClient.localJet.st.onGround), "the air about the wings is as fast as it was: nothing stalls");
+            shot("world_1_waiting");
+            boolean woken = srv(l -> { var j = first(l).getVehicle(); if (j == null) return false; int n = 0; for (int d = 150; d <= 300; d += 50) if (l.hasChunk(net.minecraft.util.Mth.floor(j.getX()) >> 4, net.minecraft.util.Mth.floor(j.getZ() - d) >> 4)) n++; return n >= 3; });
+            check(woken, "the server has made the land far ahead of it, beyond what the player is shown");
+            run(m -> m.options.renderDistance().set(far)); waitTicks(40); watch.accept(160);
+            say(String.format(Locale.ROOT, "land ahead, shown again: least way %.2f, through the world %.0f blocks a second at the end", seen[0], seen[3]));
+            check(seen[1] == 0, "with the land back it is still never over nothing");
+            hold(o -> o.keyShift); for (int i = 0; i < 60; i++) { level(100); waitTicks(1); } release(o -> o.keyShift); cmd("ride @a dismount"); waitTicks(10); sweep();
+        });
+        each("the land made beforehand", () -> {
+            cmd("tp @a " + (X + 9000) + " -60 0"); waitTicks(120); int was = srv(l -> com.monolith.f35b.war.Pregen.made());
+            cmd("monolith world status"); cmd("monolith world make 200"); waitTicks(10); check(srv(l -> com.monolith.f35b.war.Pregen.running()), "the owner's word starts it");
+            long t0 = System.currentTimeMillis();
+            for (int i = 0; i < 900 && srv(l -> com.monolith.f35b.war.Pregen.running()); i++) { waitTicks(4); if (i == 20) cmd("monolith world status"); }
+            int n = srv(l -> com.monolith.f35b.war.Pregen.made());
+            say(String.format(Locale.ROOT, "land beforehand: %d chunks in %.1f s with a player on, the mean tick of the server %.1f ms", n, (System.currentTimeMillis() - t0) / 1000.0, srv(l -> l.getServer().getAverageTickTimeNanos() / 1e6)));
+            check(!srv(l -> com.monolith.f35b.war.Pregen.running()) && n == 27 * 27, "it makes the whole square and stops by itself: " + n + " of " + 27 * 27);
+            check(!java.nio.file.Files.exists(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("monolith").resolve("world_make.txt")), "and leaves nothing to go on with");
+        });
+        each("nobody is left in the ground", () -> {
+            int x = X + 4000; cmd("tp @a " + x + " -60 10"); waitTicks(140); run(m -> m.player.getAbilities().flying = false); cmd("fill " + (x - 4) + " -60 -4 " + (x + 4) + " -52 4 minecraft:stone"); waitTicks(120);
+            java.util.function.Supplier<Boolean> in = () -> srv(l -> com.monolith.f35b.entity.Free.buried(first(l)));
+            Runnable bury = () -> { srv(l -> { first(l).connection.teleport(x + .5, -57, .5, 0, 0); return 0; }); waitTicks(12); };
+            int was = srv(l -> com.monolith.f35b.entity.Free.saved);
+            bury.run(); check(in.get(), "the trial can bury a man"); waitTicks(70);
+            check(in.get() && srv(l -> com.monolith.f35b.entity.Free.saved) == was, "a man who neither rode nor fell stays where he is: this is no way out of a cave-in");
+            cmd("tp @a " + x + " -60 10"); waitTicks(10); int e = car("bars", x + .5, 14.5); waitTicks(20); sitIn(e); waitTicks(10); view(CameraType.FIRST_PERSON); cmd("ride @a dismount"); waitTicks(4); bury.run(); waitTicks(40);
+            double y = srv(l -> first(l).getY());
+            check(!in.get() && srv(l -> com.monolith.f35b.entity.Free.saved) == was + 1, "a man who left a machine and stands buried is put on free ground");
+            check(Math.abs(y - -51) < 0.6 && srv(l -> Math.hypot(first(l).getX() - x - .5, first(l).getZ() - .5)) < 3, "on the nearest: the top of the rock above him, y " + y);
+            shot("world_2_on_top");
+            cmd("tp @a " + (x + 30) + " 0 0"); waitTicks(4); run(m -> m.player.getAbilities().flying = false);
+            for (int i = 0; i < 60 && srv(l -> first(l).fallDistance) < 8; i++) waitTicks(2);
+            double fell = srv(l -> (double) first(l).fallDistance); bury.run(); waitTicks(40);
+            check(fell >= 8 && !in.get() && srv(l -> com.monolith.f35b.entity.Free.saved) == was + 2, "and so is one who fell out of the sky into it: fell " + fell);
+            cmd("fill " + (x - 4) + " -60 -4 " + (x + 4) + " -52 4 minecraft:air"); sweep();
+        });
+    }
+
     // ================================================================== what one sees of oneself and through glass
     /** Nothing that is worn on the head may hang before the wearer's own eyes, on foot or at the controls; water stays where glass and rotors are before it. */
     private void eyes() {

@@ -53,7 +53,7 @@ public class MortarEntity extends Entity implements Remote {
     @Override public boolean remote() { return true; }
     @Override public Mission mission() { return mission; }
     @Override public void mission(Mission m) { mission = m; left = m == null ? 0 : m.rounds; if (m != null) { if (spot == null || Math.hypot(spot[0] - m.x, spot[1] - m.z) > 12) spread = 1; spot = new int[]{m.x, m.z}; } }
-    @Override public int remoteMin() { return heavy() ? 60 : 40; }
+    @Override public int remoteMin() { return 0; }
     @Override public int remoteMax() { return heavy() ? 2500 : 1500; }
     @Override public int remoteRounds() { return entityData.get(AMMO); }
     @Override public double remoteReload() { return entityData.get(RELOAD); }

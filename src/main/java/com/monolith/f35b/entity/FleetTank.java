@@ -52,7 +52,8 @@ public class FleetTank extends DestroyerEntity implements Remote {
     @Override public int maxHe() { return kind().he; }
     @Override public int maxRockets() { return kind().missiles; }
     /** Howitzers: shortest and longest shot by the map, and how long a shell is on its way. */
-    public static final int NEAR = 60, FAR = 1800;
+    /** A howitzer may be told to shell the ground it stands on, like every launcher: the one who orders it is warned and knows what he does. */
+    public static final int NEAR = 0, FAR = 1800;
     public static double flight(double d) { return 4.5 + d / 160; }
     /** Barrel up for that distance; the first shells of a burst go higher and take longer, so that all of them land at once. */
     public static double lift(double d, int early) { return Math.toRadians(Math.min(66, 58 - 14 * d / FAR + 4 * early)); }
@@ -97,7 +98,7 @@ public class FleetTank extends DestroyerEntity implements Remote {
         double dx = x + 0.5 - getX(), dz = z + 0.5 - getZ(), d = Math.hypot(dx, dz);
         if (!kind().arty || !(level() instanceof ServerLevel sl) || reload > 0.3 || (guided ? ap : he) <= 0 || d < NEAR || d > FAR || st.vel.len() > 0.6 || Jam.on(this)) return;
         V3 b = TankModel.bore(st);
-        if (b.y < 0.4 || (b.x * dx + b.z * dz) / d / Math.max(0.05, Math.hypot(b.x, b.z)) < 0.995) return;
+        if (b.y < 0.4 || d >= 2 && (b.x * dx + b.z * dz) / d / Math.max(0.05, Math.hypot(b.x, b.z)) < 0.995) return;          // straight overhead there is no bearing to keep
         if (guided) ap--; else he--;
         reload = spec().reload * quick();
         ShellEntity s = ShellEntity.launch(sl, this, TankModel.muzzle(st), b, ShellEntity.HE152, V3.ZERO);
@@ -120,7 +121,8 @@ public class FleetTank extends DestroyerEntity implements Remote {
     @Override public double remoteFlight(double d) { return flight(d) + late; }
     /** @param early shells of the burst that are still to come after this one: it flies higher, and all of them land together */
     private V3 aimed(int early) {
-        double dx = mission.x + 0.5 - getX(), dz = mission.z + 0.5 - getZ(), d = Math.max(1, Math.hypot(dx, dz)), e = lift(d, early);
+        double dx = mission.x + 0.5 - getX(), dz = mission.z + 0.5 - getZ(), d = Math.hypot(dx, dz), e = lift(d, early);
+        if (d < 2) { V3 b = TankModel.bore(st); double h = Math.hypot(b.x, b.z); if (h < 0.05) { b = st.q.rot(new V3(0, 0, -1)); h = Math.max(1e-6, Math.hypot(b.x, b.z)); } dx = b.x / h; dz = b.z / h; d = 1; }      // its own place: the barrel only goes up, where it points already
         return new V3(dx / d * Math.cos(e), Math.sin(e), dz / d * Math.cos(e));
     }
     @Override

@@ -66,6 +66,7 @@ public final class HeliHud implements HudElement {
             text(g, cx - mc.font.width(m) / 2, h - 62, m, locked ? RED : AMBER);
         }
         if (t.tailShot()) { Component m = t("tail_gone", KeyBinds.ENGINE.getTranslatedKeyMessage()); text(g, cx - mc.font.width(m) / 2, h / 2 - 58, m, RED); }
+        else if (t.st.ready < 0.6) { Component m = Component.translatable("hud.monolith_f35b.world_wait"); text(g, cx - mc.font.width(m) / 2, h / 2 - 58, m, AMBER); }
         if (HeliClient.incoming && System.currentTimeMillis() / 160 % 2 == 0) { Component m = t.flares > 0 ? t("drone_incoming", KeyBinds.BRAKE.getTranslatedKeyMessage()) : t("drone_incoming_bare"); text(g, cx - mc.font.width(m) / 2, h / 2 - 46, m, RED); }
         if (mode != null) { Component m = t(mode); text(g, cx - mc.font.width(m) / 2, h - 62, m, HeliClient.manual || mode.equals("autorotation") ? RED : AMBER); }
     }
