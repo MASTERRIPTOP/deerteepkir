@@ -35,7 +35,7 @@ public final class Deck {
     /** The deck below a machine, if there is one. */
     public static Deck under(Level l, V3 p) {
         for (ShipEntity s : ShipEntity.afloat()) {
-            if (s.spec().deck == null || s.level() != l || s.isRemoved() || s.st.sink > 0) continue;
+            if (!s.decked() || s.level() != l || s.isRemoved() || s.st.sink > 0) continue;
             double dx = p.x - s.getX(), dz = p.z - s.getZ(), r = s.spec().length() * 0.56;
             if (dx * dx + dz * dz > r * r) continue;
             Deck d = new Deck(s);
@@ -50,7 +50,7 @@ public final class Deck {
         double h = last;
         for (int i = 0; i < 3; i++) {
             V3 p = q.inv(new V3(x - at.x, h, z - at.z));
-            double d = ship.spec().deck.applyAsDouble(p.x, p.z);
+            double d = ship.deckAt(p.x, p.z);
             if (d != d) return d;
             h += d - p.y;
         }
@@ -127,7 +127,7 @@ public final class Deck {
             boolean down = s.strut[1] > 0 || s.strut[2] > 0;
             if (!ship.spec().carrier || !down || s.gear < 0.9 || run < 14 || p.z > 79 || v.z > -0.75 * run || a.airframe().span > 30 || a.launched > 0 || a.flown <= 0) return;      // only what has just come down: a run along the deck to take off is nobody's to stop
             // past the wires, still fast, and the throttle closed: this is no take-off run, he has landed long. The net across the deck stops him before the bow
-            if (p.z < 10) { if (p.z < -62 || a.ctl.throttle > 0.4) return; a.wire = Math.min(140, run * run / (2 * Math.max(8, p.z + 70))); a.netted = 60; return; }
+            if (p.z < 10) { if (p.z < -40 || a.ctl.throttle > 0.4) return; a.wire = Math.min(140, run * run / (2 * Math.max(8, p.z + 48))); a.netted = 60; return; }       // it stands before the deck begins to rise to the bow
             a.wire = Math.min(95, run * run / (2 * Math.max(20, p.z + 8)));
         }
         double k = Math.max(0, run - a.wire * dt) / Math.max(1e-6, run);

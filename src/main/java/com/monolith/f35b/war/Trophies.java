@@ -68,7 +68,7 @@ public final class Trophies {
         RopeEntity old = truck.solid().rope(); if (old != null) { old.let(false); say(p, "winch_off"); return; }
         if (!(truck.level() instanceof ServerLevel l)) return;
         Entity best = null; double near = 1e9;
-        for (Entity e : l.getEntities(truck, truck.getBoundingBox().inflate(14, 6, 14), e -> e instanceof Heavy h && h.solid().rope() == null && !e.isVehicle() && (!(e instanceof WreckEntity w) || w.hull()))) {
+        for (Entity e : l.getEntities(truck, truck.getBoundingBox().inflate(14, 6, 14).expandTowards(0, -12, 0), e -> e instanceof Heavy h && h.solid().rope() == null && !e.isVehicle() && (!(e instanceof WreckEntity w) || w.hull()))) {
             double d = e.distanceToSqr(truck) * (e instanceof WreckEntity ? 0.25 : 1); if (d < near) { near = d; best = e; }
         }
         RopeEntity r = best == null ? null : RopeEntity.link(l, truck, (Heavy) best);

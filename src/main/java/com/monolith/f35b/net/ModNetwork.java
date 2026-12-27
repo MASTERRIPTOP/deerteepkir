@@ -569,8 +569,9 @@ public final class ModNetwork {
         PayloadTypeRegistry.playS2C().register(Shove.TYPE, Shove.CODEC);
         PayloadTypeRegistry.playC2S().register(Unhook.TYPE, Unhook.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Unhook.TYPE, (p, ctx) -> {
+            if (ctx.player().getVehicle() instanceof com.monolith.f35b.entity.HeliEntity he && he.getId() == p.id() && com.monolith.f35b.entity.LashEntity.count(he) == 0 && com.monolith.f35b.entity.Sling.key(he, ctx.player())) return;      // the hook under a helicopter
             if (com.monolith.f35b.entity.LashEntity.release(ctx.player())) return;
-            if (ctx.player().getVehicle() instanceof com.monolith.f35b.entity.Heavy h && h.self().getId() == p.id() && h.solid().rope() != null) h.solid().rope().let(true);
+            if (ctx.player().getVehicle() instanceof com.monolith.f35b.entity.Heavy h && h.self().getId() == p.id()) for (int i = 0; i < 2; i++) { var r = h.solid().rope(i); if (r != null) r.let(!r.winch); }
         });
         PayloadTypeRegistry.playC2S().register(ArmsFire.TYPE, ArmsFire.CODEC);
         PayloadTypeRegistry.playC2S().register(Gun.TYPE, Gun.CODEC);

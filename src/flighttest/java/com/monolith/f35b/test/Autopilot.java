@@ -193,6 +193,7 @@ public class Autopilot implements ClientModInitializer {
                     case "world" -> world();
                     case "near" -> near();
                     case "hover" -> hover();
+                    case "sling" -> sling();
                     case "strip" -> strip();
                     case "panel" -> panel();
                     case "glass" -> { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = false; return 0; }); try { glass(); } finally { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = true; return 0; }); } }       // John is shot at a hundred times: he must not lie down
@@ -731,6 +732,20 @@ public class Autopilot implements ClientModInitializer {
             for (int i = 0; i < v.length; i++) { double x = 84000.5 + i % 6 * 20, z = -i / 6 * 30; cmd(String.format(Locale.ROOT, "forceload add %d %d", (int) x, (int) z)); id[i] = put(v[i][0], x, i / 6 == 1 ? -57.6 : -58.7, z, NORTH, V3.ZERO); coat(id[i], v[i][1], v[i][2]); }
             waitTicks(60); shot("paint_0_all");
             for (int i = 0; i < v.length; i++) { double x = 84000.5 + i % 6 * 20, z = -i / 6 * 30, r = i / 6 == 1 || v[i][0].equals("topol") ? 11 : 6.5; at(x + r, -57.2, z - r * .55, x, -58.4, z); if (i < 15) until("dry paint", 40, m -> !com.monolith.f35b.client.suit.Liveries.busy()); waitTicks(6); shot("paint_1_" + v[i][0]); if (i % 6 == 0 || i == 8) { at(x - r, -56.8, z + r * .7, x, -58.4, z); waitTicks(4); shot("paint_2_" + v[i][0] + "_left"); } }
+        });
+        each("flags of the giants, and of those that carry their name", () -> {
+            calm(); int x = 86000; cmd("tp @a " + x + " -50 60 180 20"); waitTicks(120);
+            // side by side, eighty blocks apart: each shot from its right and from its left
+            Object[][] v = {{"an124", 4.7, 62.0}, {"c17", 4.9, 48.0}, {"iskander", 1.4, 12.0}, {"lyagushka", 1.2, 6.0}, {"patriot", 1.4, 11.0}, {"dalny", 1.4, 13.0}, {"ulitka", 1.3, 8.0}, {"granit", 1.6, 9.0}};
+            for (int i = 0; i < v.length; i++) {
+                String id = (String) v[i][0]; double px = x + 0.5 + i * 90, r = (double) v[i][2]; cmd("tp @a " + (int) px + " -50 30"); waitTicks(50);
+                int e = put(id, px, -60 + (double) v[i][1], 0, NORTH, V3.ZERO); coat(e, "ru", ""); waitTicks(50);
+                expect(id + " has a place for a flag on both sides", get(m -> { var mesh = com.monolith.f35b.client.mesh.GunItem.mesh(id); int k = 0; for (var q : mesh.parts.values()) if (q.decal != null) k++; return k; }) > 0);
+                at(px + r, -60 + r * .32, -r * .25, px, -60 + (double) v[i][1], 0); waitTicks(8); shot("flag_" + id + "_right"); at(px - r, -60 + r * .32, r * .25, px, -60 + (double) v[i][1], 0); waitTicks(8); shot("flag_" + id + "_left");
+                srv(l -> { l.getEntity(e).discard(); return 0; });
+            }
+            int sx = x + 2000; cmd("tp @a " + sx + " -20 40"); waitTicks(80); int s = put("admiral", sx + .5, -41, 14, NORTH, V3.ZERO); coat(s, "ru", ""); waitTicks(60);
+            at(sx + 120, -8, 14, sx, -34, 14); waitTicks(10); shot("flag_admiral_right"); at(sx - 120, -8, 14, sx, -34, 14); waitTicks(10); shot("flag_admiral_left"); srv(l -> { l.getEntity(s).discard(); return 0; });
         });
         each("paint shop", () -> {
             calm(); cmd("tp @a 85000 -60 0"); waitTicks(120); cmd("gamemode creative @a");
@@ -3271,6 +3286,9 @@ public class Autopilot implements ClientModInitializer {
 
     // ------------------------------------------------------------------ the assembly shop
     private com.monolith.f35b.client.FactoryScreen desk(net.minecraft.client.Minecraft m) { return m.screen instanceof com.monolith.f35b.client.FactoryScreen f ? f : null; }
+    private static volatile String barText = ""; private static boolean barOn;
+    /** What the server last wrote above the hotbar. The first call starts listening. */
+    private String bar() { if (!barOn) { barOn = true; net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((msg, overlay) -> { if (overlay) barText = msg.getString(); }); } return barText; }
     private void check(boolean ok, String what) { say((ok ? "ok: " : "WRONG: ") + what); if (!ok) bad++; }
     private String air(int j) { return srv(l -> l.getEntity(j) instanceof AircraftEntity a ? String.format(Locale.ROOT, "%.0f/%.1f/%.0f v%.0f vy%.1f bank%.0f gear%.1f phase%d leg%d mode%d dmg%.2f fuel%.0f riders%d", a.getX(), a.getY(), a.getZ(), a.st.vel.len(), a.st.vel.y, a.st.q.bankDeg(), a.st.gear, a.auto.phase, a.auto.leg, a.auto.mode, a.st.damage, a.st.fuel, a.getPassengers().size()) : "GONE"); }
     private String seat() { return get(m -> F35BClient.localJet == null ? "no pilot" : String.format(Locale.ROOT, "pilot v%.0f agl%.0f vy%.1f bank%.0f pitch%.1f thr%.2f phase%d leg%d on%s ground%s", F35BClient.localJet.st.vel.len(), F35BClient.localJet.st.aglM, F35BClient.localJet.st.vel.y, F35BClient.localJet.st.q.bankDeg(), Math.toDegrees(Math.asin(F35BClient.localJet.st.q.forward().y)), F35BClient.localJet.ctl.throttle, F35BClient.localJet.auto.phase, F35BClient.localJet.auto.leg, F35BClient.localJet.auto.on(), F35BClient.localJet.st.onGround)); }
@@ -4721,31 +4739,98 @@ public class Autopilot implements ClientModInitializer {
     }
 
     // ================================================================== a machine driven aboard the hovercraft
+    /** The helicopter the player sits in hangs in the air at this place, rotor turning, as if it had flown there. */
+    private void hoverAt(V3 p) { run(m -> { var t = HeliClient.heli; if (t == null) return; var q = t.st; q.engine = 1; q.rotor = 1; q.settled = false; q.onGround = false; q.pos = p; q.vel = V3.ZERO; q.omega = V3.ZERO; q.holdingY = true; q.hover = p.y; q.holdingXZ = true; q.holdX = p.x; q.holdZ = p.z; t.setPos(p.x, p.y, p.z); }); }
+    private V3 place(int id) { return srv(l -> { var e = l.getEntity(id); return e == null ? new V3(0, -999, 0) : new V3(e.getX(), e.getY(), e.getZ()); }); }
+    private void sling() {
+        each("the hook under a helicopter takes a machine out of the water", () -> {
+            calm(); int x = 91000; bar(); String me = get(m -> m.player.getScoreboardName());
+            cmd("tp @a " + x + " -40 30"); waitTicks(100);
+            // the test world has no sea: a basin of stone, eleven blocks of water in it
+            cmd(String.format("fill %d -60 -12 %d -48 12 minecraft:stone hollow", x - 12, x + 12)); cmd(String.format("fill %d -48 -11 %d -48 11 minecraft:air", x - 11, x + 11)); cmd(String.format("fill %d -59 -11 %d -49 11 minecraft:water", x - 11, x + 11)); waitTicks(20);
+            int load = put("himars", x + 0.5, -57.4, 0.5, NORTH, V3.ZERO); waitTicks(200);
+            String wet = srv(l -> { var h = (com.monolith.f35b.entity.Heavy) l.getEntity(load); return String.format(Locale.ROOT, "y %.1f, wet %.2f, flooded %.2f, %.0f t", l.getEntity(load).getY(), h.rigid().wet, h.rigid().flood, com.monolith.f35b.entity.Sling.tons(h)); });
+            say("the launcher on the bottom: " + wet); check(place(load).y < -56 && srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(load)).rigid().flood) > 0.5, "a launcher put into the basin lies on the bottom, full of water");
+            at(x + 20, -44, 20, x, -52, 0); waitTicks(10); shot("sling_0_sunk");
+            V3 p = new V3(x + 0.5, -30, 0.5); cmd("tp @a " + x + " -28 3"); waitTicks(10);
+            int heli = put("mi26", p.x, p.y, p.z, NORTH, V3.ZERO); server(l -> l.players().get(0).startRiding(l.getEntity(heli))); waitTicks(5); tap(KeyBinds.ENGINE); waitTicks(2); hoverAt(p); view(CameraType.THIRD_PERSON_BACK); waitTicks(50);
+            air("over the basin", 20); shot("sling_1_over");
+            barText = ""; tap(KeyBinds.UNHOOK); waitTicks(14); String said = bar();
+            boolean on = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(load)).solid().roped() && ((com.monolith.f35b.entity.Heavy) l.getEntity(heli)).solid().roped());
+            say("the key: hooked " + on + ", he reads «" + said + "»"); check(on, "one key puts the hook on what lies under the water"); check(said.contains("Крюк зацеплен"), "and the pilot is told what he has"); shot("sling_2_hooked");
+            double y0 = place(load).y; hold(KeyBinds.UP); for (int i = 0; i < 200 && place(load).y < -44; i++) waitTicks(2); release(KeyBinds.UP); waitTicks(40); double y1 = place(load).y;
+            air("with the load up", 20); say(String.format(Locale.ROOT, "lifted from %.1f to %.1f; the water ends at -48", y0, y1)); check(y1 > -46.5, "it comes up out of the water"); shot("sling_3_out_of_the_water");
+            hold(o -> o.keyUp); waitTicks(70); release(o -> o.keyUp); air("carried away", 120);
+            hold(KeyBinds.DOWN); for (int i = 0; i < 260 && place(load).y > -58.2; i++) waitTicks(2); release(KeyBinds.DOWN); waitTicks(30); shot("sling_4_set_down");
+            barText = ""; tap(KeyBinds.UNHOOK); waitTicks(40); V3 end = place(load); boolean off = srv(l -> !((com.monolith.f35b.entity.Heavy) l.getEntity(load)).solid().roped());
+            double up = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(load)).rigid().q.up().y), harm = srv(l -> (double) com.monolith.f35b.entity.Matter.damage((com.monolith.f35b.entity.Heavy) l.getEntity(load)));
+            say(String.format(Locale.ROOT, "set down at %.1f / %.1f / %.1f, let go %s («%s»), upright %.2f, damage %.2f", end.x - x, end.y, end.z, off, bar(), up, harm));
+            check(off, "the same key lets it go"); check(Math.max(Math.abs(end.x - x), Math.abs(end.z)) > 14 && end.y < -56.5, "it stands on dry ground beside the basin"); check(up > 0.9, "on its wheels");
+            cmd("ride " + me + " dismount"); waitTicks(10); sweep();
+            cmd(String.format("fill %d -60 -12 %d -48 12 minecraft:air", x - 12, x + 12)); cmd(String.format("fill %d -61 -12 %d -61 12 minecraft:grass_block", x - 12, x + 12));
+        });
+        each("two helicopters lift what one cannot", () -> {
+            calm(); int x = 91600; bar(); String me = get(m -> m.player.getScoreboardName());
+            cmd("tp @a " + x + " -40 40"); waitTicks(100);
+            double cg = com.monolith.f35b.entity.JetKind.of("h6").cg; int b = put("h6", x + 0.5, -60 + cg, 0.5, NORTH, V3.ZERO); waitTicks(60);
+            double tons = srv(l -> com.monolith.f35b.entity.Sling.tons((com.monolith.f35b.entity.Heavy) l.getEntity(b)));
+            V3 p = new V3(x + 0.5, -27, 20.5); cmd("tp @a " + x + " -25 24"); waitTicks(10);
+            int heli = put("mi26", p.x, p.y, p.z, NORTH, V3.ZERO); server(l -> l.players().get(0).startRiding(l.getEntity(heli))); waitTicks(5); tap(KeyBinds.ENGINE); waitTicks(2); hoverAt(p); view(CameraType.THIRD_PERSON_BACK); waitTicks(50);
+            double lifts = srv(l -> com.monolith.f35b.entity.Sling.lifts((com.monolith.f35b.entity.Heavy) l.getEntity(heli)));
+            barText = ""; tap(KeyBinds.UNHOOK); waitTicks(14); String said = bar(); boolean on = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).solid().ropes() == 1);
+            say(String.format(Locale.ROOT, "a bomber of %.0f t under a helicopter that lifts %.0f t: hooked %s, he reads «%s»", tons, lifts, on, said)); check(on, "the hook takes the bomber"); check(said.contains("Нужен второй"), "and the pilot is told that one helicopter is not enough"); shot("two_1_one_hook");
+            double y0 = place(b).y; hold(KeyBinds.UP); air("one pulls", 140); release(KeyBinds.UP); double y1 = place(b).y;
+            say(String.format(Locale.ROOT, "one helicopter at full lift for seven seconds: the bomber rose %.2f", y1 - y0)); check(y1 - y0 < 1.0, "one helicopter does not lift it");
+            hoverAt(p); waitTicks(40); V3 was = place(b);
+            // the second helicopter, with somebody else in it. Nobody flies it here: the trial keeps it level with the first
+            V3 q = new V3(was.x, p.y, was.z - (p.z - was.z)); int h2 = put("mi26", q.x, q.y, q.z, NORTH, V3.ZERO); net.minecraft.server.level.ServerPlayer[] john = new net.minecraft.server.level.ServerPlayer[1];
+            srv(l -> { john[0] = Mate.join(l, "John", q.x, q.y + 4, q.z, 0); john[0].startRiding(l.getEntity(h2)); return 0; }); waitTicks(10);
+            Runnable level = () -> srv(l -> { var a = (com.monolith.f35b.entity.HeliEntity) l.getEntity(heli); var c = (com.monolith.f35b.entity.HeliEntity) l.getEntity(h2); if (a == null || c == null) return 0; V3 at = new V3(q.x, a.getY(), q.z); c.st.pos = at; c.st.vel = new V3(0, a.st.vel.y, 0); c.st.omega = V3.ZERO; c.setPos(at.x, at.y, at.z); return 0; });
+            level.run(); waitTicks(4);
+            boolean took = srv(l -> com.monolith.f35b.entity.Sling.key((com.monolith.f35b.entity.HeliEntity) l.getEntity(h2), john[0])); waitTicks(6); int ropes = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).solid().ropes());
+            say("the second pilot presses his key: " + took + ", cables on the bomber: " + ropes); check(took && ropes == 2, "a second helicopter hooks the same load"); view(CameraType.THIRD_PERSON_FRONT); waitTicks(5); shot("two_2_two_hooks"); view(CameraType.THIRD_PERSON_BACK);
+            double y2 = place(b).y, top = y2; hold(KeyBinds.UP); for (int i = 0; i < 200 && place(b).y < y2 + 9; i++) { waitTicks(1); level.run(); top = Math.max(top, place(b).y); } release(KeyBinds.UP); for (int i = 0; i < 60; i++) { waitTicks(1); level.run(); }
+            double y3 = place(b).y, tilt = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y); air("two carry it", 20);
+            say(String.format(Locale.ROOT, "two helicopters: the bomber rose %.1f and hangs at %.1f above where it stood, upright %.2f", top - y2, y3 - y2, tilt)); check(y3 - y2 > 4, "two helicopters lift it clear of the ground"); view(CameraType.THIRD_PERSON_FRONT); waitTicks(5); shot("two_3_carried"); view(CameraType.THIRD_PERSON_BACK);          // no teleport here: it would take both pilots out of their seats
+            hold(KeyBinds.DOWN); for (int i = 0; i < 400 && place(b).y > y0 + 0.4; i++) { waitTicks(1); level.run(); } release(KeyBinds.DOWN); for (int i = 0; i < 40; i++) { waitTicks(1); level.run(); }
+            tap(KeyBinds.UNHOOK); srv(l -> com.monolith.f35b.entity.Sling.key((com.monolith.f35b.entity.HeliEntity) l.getEntity(h2), john[0])); waitTicks(40);
+            V3 end = place(b); double up = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y), harm = srv(l -> l.getEntity(b) instanceof AircraftEntity a ? a.st.damage : 9.0); int left = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).solid().ropes());
+            say(String.format(Locale.ROOT, "set down: the bomber stands at %.1f / %.1f / %.1f, upright %.2f, damage %.2f, cables left %d", end.x - x, end.y, end.z, up, harm, left)); check(left == 0, "both let go"); check(up > 0.95 && Math.abs(end.y - y0) < 1.2, "the bomber stands on its wheels again"); check(harm < 0.2, "and is whole: " + harm); shot("two_4_down");
+            srv(l -> { Mate.leave(john[0]); return 0; }); cmd("ride " + me + " dismount"); waitTicks(10); sweep();
+        });
+    }
+
     private void hover() {
         final int X = 156000; say("=== hover === " + (System.currentTimeMillis() - began) / 1000 + " s"); clean(X); sweep(); calm(); cmd("gamemode creative @a"); russian();
         each("a tank drives aboard the hovercraft on the beach", () -> {
-            String me = get(m -> m.player.getScoreboardName());
+            String me = get(m -> m.player.getScoreboardName()); bar();
             cmd("tp @a " + (X + 30) + " -60 0.5 90 0"); waitTicks(160); int s = put("zubr", X + 0.5, -59.9, 0, NORTH, V3.ZERO); waitTicks(80);
-            java.util.function.Supplier<String> told = () -> get(m -> { try { var f = net.minecraft.client.gui.Gui.class.getDeclaredField("overlayMessageString"); f.setAccessible(true); var c = (Component) f.get(m.gui); return c == null ? "" : c.getString(); } catch (ReflectiveOperationException e) { return "?"; } });
+            java.util.function.Supplier<V3> where = () -> srv(l -> { var z = (com.monolith.f35b.entity.ShipEntity) l.getEntity(s); return z.st.q.inv(new V3(0, 0, 0)); });
             // the ramp is up: a driver who comes to the bow is told who lowers it
-            int t = put("t90m", X + 0.5, -58.95, -44, yaw(180), V3.ZERO); waitTicks(30); server(l -> l.players().get(0).startRiding(l.getEntity(t))); waitTicks(60); view(CameraType.THIRD_PERSON_BACK); waitTicks(30);
-            String a = told.get(); say("before a ramp that is up he reads: " + a); shot("hover_1_shut"); check(a.contains("Аппарель закрыта"), "a driver before the closed ramp is told who opens it");
+            int t = put("t90m", X + 0.5, -58.95, -44, yaw(180), V3.ZERO); waitTicks(30); server(l -> l.players().get(0).startRiding(l.getEntity(t))); barText = ""; waitTicks(60); view(CameraType.THIRD_PERSON_BACK); waitTicks(30);
+            String a = bar(); say("before a ramp that is up he reads: " + a); shot("hover_1_shut"); check(a.contains("Аппарель закрыта"), "a driver before the closed ramp is told who opens it");
             cmd("ride " + me + " dismount"); waitTicks(10); server(l -> l.players().get(0).startRiding(l.getEntity(s))); waitTicks(50); tap(KeyBinds.GEAR); waitTicks(130);
             double ramp = srv(l -> ((com.monolith.f35b.entity.ShipEntity) l.getEntity(s)).ramp); check(ramp > 0.97, "the captain lowers the ramp: " + ramp); view(CameraType.THIRD_PERSON_FRONT); waitTicks(5); shot("hover_2_ramp"); view(CameraType.FIRST_PERSON);
             cmd("ride " + me + " dismount"); waitTicks(10);
-            // from far off and fast, then up to it: the tank is taken by the ramp without anybody steering it
-            srv(l -> { var e = l.getEntity(t); e.setPos(X + 0.5, -58.95, -75); return 0; }); waitTicks(10); server(l -> l.players().get(0).startRiding(l.getEntity(t))); waitTicks(60); view(CameraType.THIRD_PERSON_BACK);
-            boolean lashed = false; String far = "";
-            hold(o -> o.keyUp);
-            for (int i = 0; i < 400 && !lashed; i++) { waitTicks(2); lashed = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(t)).solid().lashed()); if (far.isEmpty()) { String q = told.get(); if (q.contains("До аппарели") || q.contains("Медленнее")) far = q; } if (i == 40) shot("hover_3_coming"); }
-            release(o -> o.keyUp); say("on the way he reads: " + far); check(!far.isEmpty(), "on the way he is told to come up and stop"); check(lashed, "the ramp takes the tank"); shot("hover_4_taken");
-            boolean in = false; for (int i = 0; i < 300 && !in; i++) { waitTicks(4); in = srv(l -> { var z = (com.monolith.f35b.entity.ShipEntity) l.getEntity(s); var e = l.getEntity(t); var p = z.st.q.inv(new V3(e.getX() - z.getX(), e.getY() - z.getY(), e.getZ() - z.getZ())); return p.z > -20 && Math.abs(p.y - 3.22) < 2.5 && ((com.monolith.f35b.entity.Heavy) e).rigid().vel.len() < 0.5; }); }
-            V3 at = srv(l -> { var z = (com.monolith.f35b.entity.ShipEntity) l.getEntity(s); var e = l.getEntity(t); return z.st.q.inv(new V3(e.getX() - z.getX(), e.getY() - z.getY(), e.getZ() - z.getZ())); });
-            say(String.format(Locale.ROOT, "the tank stands in the hovercraft at %.1f / %.1f / %.1f", at.x, at.y, at.z)); check(in, "and it comes to rest on the landing deck"); view(CameraType.FIRST_PERSON); waitTicks(10); shot("hover_5_inside"); view(CameraType.THIRD_PERSON_BACK); waitTicks(5); shot("hover_6_inside_out");
-            // and out again by the same way
-            tap(KeyBinds.UNHOOK); boolean out = false; for (int i = 0; i < 300 && !out; i++) { waitTicks(4); out = srv(l -> !((com.monolith.f35b.entity.Heavy) l.getEntity(t)).solid().lashed()); }
-            V3 off = srv(l -> { var z = (com.monolith.f35b.entity.ShipEntity) l.getEntity(s); var e = l.getEntity(t); return z.st.q.inv(new V3(e.getX() - z.getX(), e.getY() - z.getY(), e.getZ() - z.getZ())); });
-            say(String.format(Locale.ROOT, "out again: %s, the tank stands at %.1f / %.1f / %.1f", out, off.x, off.y, off.z)); check(out && off.z < -33, "it drives out over the ramp and stands on the beach"); shot("hover_7_out");
+            java.util.function.Supplier<V3> in = () -> srv(l -> { var z = (com.monolith.f35b.entity.ShipEntity) l.getEntity(s); var e = l.getEntity(t); return z.st.q.inv(new V3(e.getX() - z.getX(), e.getY() - z.getY(), e.getZ() - z.getZ())); });
+            java.util.function.Supplier<Boolean> fast = () -> srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(t)).solid().lashed());
+            // 1. as a player does it: from far off, straight up the ramp and in, and brakes when he is inside. It is made fast where it stops
+            srv(l -> { var e = l.getEntity(t); e.setPos(X + 0.5, -58.95, -75); return 0; }); waitTicks(10); server(l -> l.players().get(0).startRiding(l.getEntity(t))); waitTicks(60); view(CameraType.THIRD_PERSON_BACK); barText = "";
+            hold(o -> o.keyUp); boolean aboard = false; for (int i = 0; i < 300 && !aboard; i++) { waitTicks(2); aboard = in.get().z > -21; if (i == 30) shot("hover_3_coming"); } release(o -> o.keyUp);
+            V3 came = in.get(); say(String.format(Locale.ROOT, "driven straight in: aboard %s at %.1f / %.1f / %.1f, made fast at once %s", aboard, came.x, came.y, came.z, fast.get())); check(aboard, "he drives up the ramp and into the hold by himself");
+            boolean held = false; for (int i = 0; i < 100 && !held; i++) { waitTicks(2); held = fast.get(); } String said = bar(); waitTicks(70); V3 stands = in.get();
+            say(String.format(Locale.ROOT, "stopped inside: made fast %s, he reads «%s», it stands at %.1f / %.1f / %.1f", held, said, stands.x, stands.y, stands.z)); shot("hover_4_fast");
+            check(held, "a tank that has stopped in the hold is made fast where it stands"); check(said.contains("Закреплено"), "and its driver is told so"); check(Math.abs(stands.y - 3.22 - 0.95) < 0.6 && stands.z > -26 && stands.z < 22, "it stands on the landing deck");
+            view(CameraType.FIRST_PERSON); waitTicks(10); shot("hover_5_inside"); view(CameraType.THIRD_PERSON_BACK); waitTicks(5);
+            // and out again by one key
+            tap(KeyBinds.UNHOOK); boolean out = false; for (int i = 0; i < 300 && !out; i++) { waitTicks(4); out = !fast.get(); }
+            V3 off = in.get(); say(String.format(Locale.ROOT, "out again: %s, the tank stands at %.1f / %.1f / %.1f", out, off.x, off.y, off.z)); check(out && off.z < -33, "one key casts it off and it drives out over the ramp to the beach"); shot("hover_7_out");
+            // 2. the other way: he stops before the ramp and is taken aboard without steering
+            cmd("ride " + me + " dismount"); waitTicks(10); srv(l -> { var e = l.getEntity(t); e.setPos(X + 0.5, -58.95, -60); return 0; }); waitTicks(10); server(l -> l.players().get(0).startRiding(l.getEntity(t))); waitTicks(60); view(CameraType.THIRD_PERSON_BACK); barText = "";
+            String far = ""; hold(o -> o.keyUp); for (int i = 0; i < 200 && in.get().z < -41; i++) { waitTicks(1); String q = bar(); if (far.isEmpty() && (q.contains("До аппарели") || q.contains("Медленнее"))) far = q; } release(o -> o.keyUp);
+            boolean taken = false; for (int i = 0; i < 200 && !taken; i++) { waitTicks(2); taken = fast.get(); } say("stopped before the ramp: on the way he reads «" + far + "», taken " + taken); check(!far.isEmpty(), "on the way he is told to come up and stop"); check(taken, "the ramp takes a tank that waits before it");
+            boolean rest = false; for (int i = 0; i < 300 && !rest; i++) { waitTicks(4); V3 q = in.get(); rest = q.z > -20 && srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(t)).rigid().vel.len()) < 0.5; } check(rest, "and brings it to its berth"); shot("hover_8_taken");
+            cmd("ride " + me + " dismount"); waitTicks(10);
         });
         each("the Ruslan opens at both ends: in by the tail, out by the nose", () -> {
             int x = X + 1500; String me = get(m -> m.player.getScoreboardName());
@@ -4755,13 +4840,13 @@ public class Autopilot implements ClientModInitializer {
             at(x + 16, -54, 40, x, -57, 16); waitTicks(10); shot("tail_1_open"); at(x + 0.5, -59, 34, x + 0.5, -57, 10); waitTicks(10); shot("tail_2_from_behind");
             java.util.function.Function<Integer, V3> in = e -> srv(l -> { var z = (AircraftEntity) l.getEntity(j); var o = l.getEntity(e); return z.st.q.inv(new V3(o.getX() - z.getX(), o.getY() - z.getY(), o.getZ() - z.getZ())); });
             // one tank by the tail: it goes as far forward as the way is clear
-            int t = put("t90m", x + 0.5, -58.95, 31, NORTH, V3.ZERO); at(x + 12, -54, 44, x, -57, 24); boolean taken = false;
+            int t = put("t90m", x + 0.5, -58.95, 25.5, NORTH, V3.ZERO); at(x + 12, -54, 44, x, -57, 24); boolean taken = false;
             for (int k = 0; k < 40 && !taken; k++) { waitTicks(10); taken = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(t)).solid().lashed()); if (k == 6) shot("tail_3_up_the_ramp"); }
             check(taken, "a tank that waits behind the tail is taken by the rear ramp"); V3 p = new V3(0, 0, 99);
             for (int k = 0; k < 60; k++) { waitTicks(10); p = in.apply(t); if (Math.abs(p.z + 19.6) < 0.6) break; }
             say(String.format(Locale.ROOT, "by the tail: the tank stands at %.1f / %.1f / %.1f in the hold", p.x, p.y, p.z)); check(Math.abs(p.z + 19.6) < 0.8 && Math.abs(p.x) < 0.5, "it stands at the front of the hold, behind the nose"); at(x + 0.5, -57.0, 12, x + 0.5, -57.3, -20); waitTicks(5); shot("tail_4_in_the_hold");
             // the next one by the tail stands behind the first
-            int t3 = put("leopard2a7", x + 0.5, -58.9, 31, NORTH, V3.ZERO); for (int k = 0; k < 60; k++) { waitTicks(10); if (Math.abs(in.apply(t3).z + 10.3) < 0.6) break; }
+            int t3 = put("leopard2a7", x + 0.5, -58.9, 25.5, NORTH, V3.ZERO); for (int k = 0; k < 60; k++) { waitTicks(10); if (Math.abs(in.apply(t3).z + 10.3) < 0.6) break; }
             V3 p3 = in.apply(t3); say(String.format(Locale.ROOT, "a second one by the tail stands at %.1f", p3.z)); check(Math.abs(p3.z + 10.3) < 0.8, "the next one by the tail stands behind it");
             // everything out: each by the end it stands nearer to
             server(l -> l.players().get(0).startRiding(l.getEntity(j))); waitTicks(40); tap(KeyBinds.UNHOOK); view(CameraType.THIRD_PERSON_FRONT);

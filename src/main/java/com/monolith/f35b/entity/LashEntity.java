@@ -29,7 +29,9 @@ import java.util.Set;
  */
 public class LashEntity extends Entity {
     private static final EntityDataAccessor<Integer> CARRIER = id(), LOAD = id(), BERTH = id(), PHASE = id();
-    private static final EntityDataAccessor<Float> WAY = SynchedEntityData.defineId(LashEntity.class, EntityDataSerializers.FLOAT);
+    private static final EntityDataAccessor<Float> WAY = SynchedEntityData.defineId(LashEntity.class, EntityDataSerializers.FLOAT),
+            /* where one that drove in by itself stood when it was made fast, from its berth: across, along, and turned by so much. It is drawn to the berth in two seconds */
+            OFFX = SynchedEntityData.defineId(LashEntity.class, EntityDataSerializers.FLOAT), OFFZ = SynchedEntityData.defineId(LashEntity.class, EntityDataSerializers.FLOAT), OFFA = SynchedEntityData.defineId(LashEntity.class, EntityDataSerializers.FLOAT);
     private static EntityDataAccessor<Integer> id() { return SynchedEntityData.defineId(LashEntity.class, EntityDataSerializers.INT); }
     /** Rolling in, chained down, rolling out, hanging under the canopies. */
     public static final int IN = 0, HELD = 1, OUT = 2, CHUTE = 3;
@@ -46,7 +48,7 @@ public class LashEntity extends Entity {
     /** Client and server call this once everything has moved. */
     public static void carry(Level l) { for (LashEntity e : ALL) if (e.isRemoved()) ALL.remove(e); else if (e.level() == l) e.hold(); Works.carry(l); LiftEntity.carry(l); Matter.settle(l); }
 
-    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(CARRIER, 0); b.define(LOAD, 0); b.define(BERTH, 0); b.define(PHASE, IN); b.define(WAY, 0f); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(CARRIER, 0); b.define(LOAD, 0); b.define(BERTH, 0); b.define(PHASE, IN); b.define(WAY, 0f); b.define(OFFX, 0f); b.define(OFFZ, 0f); b.define(OFFA, 0f); }
     @Override protected void readAdditionalSaveData(ValueInput in) { }
     @Override protected void addAdditionalSaveData(ValueOutput out) { }
     @Override public boolean shouldBeSaved() { return false; }
@@ -91,7 +93,7 @@ public class LashEntity extends Entity {
         Hold h = c.hold();
         if (h == null || e.tickCount % 10 != 3) return;
         boolean open = c.holdOpen() && c.rigid().vel.len() < 1.2, fresh = e.tickCount < 60;
-        if (!open && !fresh) return;
+        if (c.rigid().vel.len() > 15) return;                                                    // in flight nobody drives aboard
         Hold first = h;
         for (Entity o : e.level().getEntities(e, e.getBoundingBox().inflate(44, 12, 44), LashEntity::loadable)) {
             Heavy l = (Heavy) o;
@@ -102,8 +104,11 @@ public class LashEntity extends Entity {
             double k = p.z * h.out();
             boolean inside = Math.abs(p.x) < h.half() && Math.abs(p.y - h.floor() - 1.2) < 2 && k < h.edge() * h.out() && k > h.edge() * h.out() - 46;
             boolean waiting = open && Math.abs(p.x) < h.half() + 2.5 && Math.abs(p.y - h.floor()) < 6 && k > h.edge() * h.out() && k < h.mouth() * h.out() + 9 && l.rigid().vel.len() < 8;
+            // one that has driven up the ramp by itself and stopped on the floor is made fast where it stands, and drawn to the nearest berth
+            boolean parked = inside && !fresh && l.rigid().vel.sub(c.rigid().vel).len() < 0.45 && Math.abs(p.y - Breakup.cg(o, EntityType.getKey(o.getType()).getPath()) - h.floor()) < 1.0 && near(first, p);      // its wheels are on this floor, not on the ground under it
             if (!inside && !waiting && !fresh) hint(c, h, l, o, p, k);
-            if (!(inside && fresh) && !waiting) continue;
+            if (!(inside && fresh) && !waiting && !parked) continue;
+            if (inside) { h = first; end = 0; }                                                      // it is where it is: the berths are counted from the first ramp
             double[] s = size(l);
             if (s[0] > h.half() + 0.15 || s[1] + Breakup.cg(o, EntityType.getKey(o.getType()).getPath()) > h.head() + 0.5) { if (waiting && o.getControllingPassenger() instanceof Player w) say(w, "hold_big"); continue; }
             int free = -1; double near = 1e9;
@@ -119,12 +124,19 @@ public class LashEntity extends Entity {
             if (free < 0) { if (waiting && o.getControllingPassenger() instanceof Player w) say(w, "hold_full"); continue; }
             LashEntity a = new LashEntity(MonolithF35B.LASH, e.level());
             boolean back = l.rigid().q.forward().dot(c.rigid().q.forward()) * h.out() < 0;
+            if (parked) {
+                V3 b = h.berth()[free], f = c.rigid().q.inv(l.rigid().q.forward()); boolean turned = back == h.out() > 0;        // as hold() will stand it
+                a.entityData.set(OFFX, (float) (p.x - b.x)); a.entityData.set(OFFZ, (float) (p.z - b.z)); a.entityData.set(OFFA, (float) (turned ? Math.atan2(f.x, f.z) : Math.atan2(-f.x, -f.z)));
+            }
             a.entityData.set(CARRIER, e.getId()); a.entityData.set(LOAD, o.getId()); a.entityData.set(BERTH, free + (back ? 100 : 0) + (inside ? 0 : end * 200));
-            a.entityData.set(WAY, inside ? 1f : 0f); a.phase(inside ? HELD : IN);
+            // it is taken from where it stands: one that has rolled on to the ramp already is not put back to the foot of it
+            float from = inside ? 1f : (float) Math.max(0, Math.min(0.85, (a.reach(h) - p.z) * h.out() / a.length(h)));
+            a.entityData.set(WAY, from); a.phase(inside ? HELD : IN);
             a.setPos(o.getX(), o.getY(), o.getZ());
             e.level().addFreshEntity(a);
             ALL.add(a);
             if (!inside) { e.playSound(MonolithF35B.SND_TANK_LOAD, 1f, 0.6f); if (o.getControllingPassenger() instanceof Player w) say(w, "hold_in"); }
+            else if (parked) { e.playSound(MonolithF35B.SND_TANK_LOAD, 1f, 0.6f); if (o.getControllingPassenger() instanceof Player w) say(w, "hold_fast"); }
             return;                                                                                  // one at a time
         }
     }
@@ -132,6 +144,8 @@ public class LashEntity extends Entity {
      * A driver who has come up to a carrier and is not being taken aboard is told why. The ramp takes a load by itself, but only one that
      * stands before it, slowly, while it is down and the carrier is at rest: nothing of that can be guessed from the seat of a tank.
      */
+    /** Within twelve metres of a berth along the hold, and in its lane. */
+    private static boolean near(Hold h, V3 p) { for (V3 b : h.berth()) if (Math.abs(p.z - b.z) < 12 && Math.abs(p.x - b.x) < 3.5) return true; return false; }
     private static void hint(Holder c, Hold h, Heavy l, Entity o, V3 p, double k) {
         if (!(o.getControllingPassenger() instanceof Player w)) return;
         k = p.z * h.out();
@@ -263,7 +277,9 @@ public class LashEntity extends Entity {
         double steep = (h.floor() - low) / r, half = 3.0, up = Math.max(0, Math.min(1, (s - a + half) / (2 * half))) * (1 - Math.max(0, Math.min(1, (s - a - r + half) / (2 * half))));
         boolean back = backwards() == h.out() > 0;
         Rigid m = c.rigid(), p = l.rigid();
-        Quat q = m.q.mul(Quat.axisAngle(new V3(0, 1, 0), back ? Math.PI : 0)).mul(Quat.axisAngle(new V3(1, 0, 0), Math.atan(steep) * up * h.out() * (back ? -1 : 1)));
+        double u = Math.min(1, tickCount / 45.0), w = phase() != HELD ? 0 : 1 - u * u * (3 - 2 * u);                  // made fast where it stood: drawn to its berth
+        x += entityData.get(OFFX) * w; z += entityData.get(OFFZ) * w;
+        Quat q = m.q.mul(Quat.axisAngle(new V3(0, 1, 0), (back ? Math.PI : 0) + entityData.get(OFFA) * w)).mul(Quat.axisAngle(new V3(1, 0, 0), Math.atan(steep) * up * h.out() * (back ? -1 : 1)));
         Entity ce = c.self(), e = l.self();
         V3 at = new V3(ce.getX(), ce.getY(), ce.getZ()).add(m.q.rot(new V3(x, y + cg, z)));
         p.pos = at; p.q = q; p.vel = m.vel; p.omega = V3.ZERO;

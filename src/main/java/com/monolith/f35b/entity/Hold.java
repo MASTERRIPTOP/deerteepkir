@@ -36,7 +36,7 @@ public record Hold(double half, double floor, double head, V3[] berth, double ed
     /** Five tanks one behind the other; the tail does not open, so everything goes in and out through the nose. */
     public static final Hold AN225 = new Hold(3.1, -2.65, 4.3, new V3[]{new V3(0, 0, 6.3), new V3(0, 0, -2.0), new V3(0, 0, -10.3), new V3(0, 0, -18.6), new V3(0, 0, -26.9)}, -32.15, -39.9, false);
     /** Three lanes, three rows. */
-    public static final Hold ZUBR = new Hold(6.1, 3.22, 4.7, berths(), -26.3, -33.4, false);
+    public static final Hold ZUBR = new Hold(6.1, 3.22, 4.7, berths(), -26.3, -31.0, false);
     /** A car or an armoured carrier; what does not fit goes on the hook. */
     public static final Hold MI26 = new Hold(1.58, -1.78, 3.05, new V3[]{new V3(0, 0, 0.2)}, 3.9, 7.4, false);
     /** A car, a gun or four quad bikes' worth of boxes. */

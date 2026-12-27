@@ -69,7 +69,11 @@ public class RopeEntity extends Entity {
     private static void say(Player p, String k) { p.displayClientMessage(Component.translatable("hud.monolith_f35b." + k), true); }
 
     /** Null when they are too far apart. */
-    public static RopeEntity link(ServerLevel l, Heavy a, Heavy b) {
+    public static RopeEntity link(ServerLevel l, Heavy a, Heavy b) { return link(l, a, b, 18); }
+    /** @param far the longest cable there is */
+    public static RopeEntity link(ServerLevel l, Heavy a, Heavy b, double far) { return link(l, a, b, far, false); }
+    /** @param sling from the belly of the first to the top of the second, whatever the two are */
+    public static RopeEntity link(ServerLevel l, Heavy a, Heavy b, double far, boolean sling) {
         boolean ha = a instanceof HeliEntity, hb = b instanceof HeliEntity;
         int ka = FRONT, kb = FRONT; double d = 1e9;
         for (int i = ha ? BELLY : 0; i < (ha ? 3 : hb ? 0 : 2); i++) for (int j = hb ? BELLY : 0; j < (hb ? 3 : ha ? 0 : 2); j++) {
@@ -77,10 +81,11 @@ public class RopeEntity extends Entity {
             if (q < d) { d = q; ka = i; kb = j; }
         }
         if (ha != hb) { ka = ha ? BELLY : ROOF; kb = hb ? BELLY : ROOF; d = world(a, ka).sub(world(b, kb)).len(); }
-        if (d > 18) return null;
+        if (sling) { ka = BELLY; kb = ROOF; d = world(a, ka).sub(world(b, kb)).len(); }
+        if (d > far) return null;
         RopeEntity r = new RopeEntity(MonolithF35B.ROPE, l);
         r.entityData.set(A, a.self().getId()); r.entityData.set(B, b.self().getId()); r.entityData.set(HOOKS, ka | kb << 4);
-        r.entityData.set(LENGTH, (float) Math.max(ha != hb ? 7 : 3.2, d + 0.4));
+        r.entityData.set(LENGTH, (float) Math.max(ha != hb || sling ? 7 : 3.2, d + 0.4));
         r.setPos(a.self().position().add(b.self().position()).scale(0.5));
         l.addFreshEntity(r);
         l.playSound(null, r.getX(), r.getY(), r.getZ(), MonolithF35B.SND_TANK_LOAD, net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 1.3f);
@@ -94,7 +99,7 @@ public class RopeEntity extends Entity {
         for (double[] b : h.hullShape().boxes()) top = Math.max(top, b[4]);
         return switch (k) { case FRONT -> new V3(0, x[1] * 0.5, x[2]); case REAR -> new V3(0, x[1] * 0.5, x[5]); case BELLY -> new V3(0, x[1], 0); default -> new V3(0, top, 0); };
     }
-    private static V3 world(Heavy h, int k) { Entity e = h.self(); return new V3(e.getX(), e.getY(), e.getZ()).add(h.rigid().q.rot(hook(h, k))); }
+    static V3 world(Heavy h, int k) { Entity e = h.self(); return new V3(e.getX(), e.getY(), e.getZ()).add(h.rigid().q.rot(hook(h, k))); }
 
     public Heavy end(int i) { Entity e = level().getEntity(entityData.get(i == 0 ? A : B)); return e instanceof Heavy h && !e.isRemoved() ? h : null; }
     public int code(int i) { return entityData.get(HOOKS) >> i * 4 & 15; }

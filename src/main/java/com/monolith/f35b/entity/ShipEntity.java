@@ -258,7 +258,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
             Ship.step(st, in, 0.05 / n, this);
             if (!st.towed) continue;
             st.shape = loose(); st.omega = V3.ZERO;                            // nothing that bumps into a ship moves it, but a rope does: it pulls and turns
-            solid.rope().pull(this, i * 0.05 / n, 0.05 / n);
+            solid.pull(this, i * 0.05 / n, 0.05 / n);
             st.yawRate = Math.max(-0.5, Math.min(0.5, st.yawRate + st.omega.y));
             st.shape = hullShape(); st.omega = V3.ZERO;
         }
@@ -613,6 +613,21 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     static List<ShipEntity> near(Level l, Vec3 at, double r) { return ALL.stream().filter(e -> e.level() == l && !e.isRemoved() && e.position().distanceToSqr(at) < r * r).toList(); }
 
     @Override public Hold hold() { return spec() == Ship.ZUBR ? Hold.ZUBR : null; }
+    /**
+     * What wheels and tracks stand on, in the frame of the ship; NaN where there is no deck. A ship with a hold has its floor for a deck, and its ramp
+     * while that is down: without this a tank that drives in by itself rests on its belly, half a block inside the plates.
+     */
+    public double deckAt(double x, double z) {
+        Hold h = hold();
+        if (h != null && Math.abs(x) < h.half() - 0.1) {
+            double in = (z - h.edge()) * -h.out(), foot = Math.abs(h.mouth() - h.edge());             // how far inside the sill, and how long the ramp is
+            if (in >= 0 && in < DECK_DEEP) return h.floor();
+            if (in < 0 && in > -foot && ramp > 0.9) return h.floor() * (1 + in / foot);                   // the ramp comes down to the level the ship stands on
+        }
+        return spec().deck == null ? Double.NaN : spec().deck.applyAsDouble(x, z);
+    }
+    private static final double DECK_DEEP = 44.4;
+    public boolean decked() { return spec().deck != null || hold() != null; }
     @Override public boolean holdOpen() { return ramp > 0.97; }
 
     // =============================================================== shared physics

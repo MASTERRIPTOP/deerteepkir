@@ -9,8 +9,10 @@ import suitkit as sk
 from suitkit import A,clib,ptr,f32
 dc=clib("decal")
 NO=re.compile(r"(wheel|road|sprocket|idler|roller|link|track|rotor|trotor|prop|pusher|hub|disc|barrel|gun|stores|ramp|booster|missile|rocket|cap|jack|ram\d|noz|hatch|hullhatch|pano|rws|lamps|hlamps|glamps|slamps|.*glow|cells|charge|beam|bolt|inside|hold|canopy|swheel|door|rdoor|mount|whip|lid|troop|mast|chute|gear|cloth|strut|bay|st\d|ball|dome|radar|emp|tow$|atgm|spade|thigh|shin|foot|fort|clamps|head|taillight|headlight|tailgate|windows|drone|arm|boom|hook|flap|ail|elev|rudder|gland|mg|screen|lamp|wiper|visor|nozzle|cargo|k_|bow|stern|cab$|cut)")
-FLY=set("a10 an124 b2 f22 f35b fantom il76 j20 rafale su25 su47 su57 tu160 typhoon su35 su34 mig29 mig31 f16 f15 gripen me262 spitfire an2 sr71 b52 vulcan mirage4 h6 an225 bober geran2 harop kosa lancet lis liutyi lucas mq9 orlan palianytsia tb2 tu141 lun".split())
+FLY=set("c17 a10 an124 b2 f22 f35b fantom il76 j20 rafale su25 su47 su57 tu160 typhoon su35 su34 mig29 mig31 f16 f15 gripen me262 spitfire an2 sr71 b52 vulcan mirage4 h6 an225 bober geran2 harop kosa lancet lis liutyi lucas mq9 orlan palianytsia tb2 tu141 lun".split())
 SKIP=set("carbine ewgun flag igla javelin stores terminal quad agro switchblade".split())
+BIG={"admiral":6.0,"gorshkov":4.5,"karakurt":3.4,"an124":3.4,"an225":3.4,"lun":3.2,"c17":3.2}                 # giants: a flag the size of a tank's is a speck on them
+STRICT=set("lyagushka patriot granit ulitka dalny rys baton mamont maxxpro skorpion taiga an124 an225 lun c17".split())           # these carry their name in big letters: the flag keeps off them
 def load(n):
     V=[];T=[];N=[];G={};g="mesh"
     for l in open(A+"/meshes/%s.obj"%n):
@@ -36,10 +38,17 @@ def rects(n,sheet=None):
         hit=idx>=0; pa=np.where(hit,part[idx],-1); nz=np.where(hit,(NN@w)[idx],0); col=tex[np.clip((uv[...,1]*tex.shape[0]).astype(int),0,tex.shape[0]-1),np.clip((uv[...,0]*tex.shape[1]).astype(int),0,tex.shape[1]-1)]; lum=col.mean(-1); med=np.median(lum[hit&np.isin(pa,np.flatnonzero(ok))]) if hit.any() else 1
         hmax=min(2.4,.24*(H[1] if face!="top" else .8*H[0]*.6)) if n not in("f35b",) else .75
         if n in("karakurt","zubr","varshavyanka","admiral","gorshkov","burlak","rybak","lazur"): hmax=min(2.4,.3*H[1])
+        if n in BIG: hmax=BIG[n]
+        letters=None
+        if n in STRICT:                                                                                         # what stands out of the paint around it by a third of its brightness, in strokes thinner than half a metre
+            import cv2
+            l8=np.clip(lum,0,255).astype(np.uint8); k=min(255,max(5,int(.55/res))|1); bg=cv2.medianBlur(l8,k).astype(np.float32)
+            letters=cv2.dilate((hit&(np.abs(lum-bg)>.30*np.maximum(bg,24))).astype(np.uint8),np.ones((2*max(1,int(.035/res))+1,)*2,np.uint8))>0
         I=lambda a:np.pad(np.cumsum(np.cumsum(a.astype(np.float64),0),1),((1,0),(1,0))); best=None
         def box(J,h,ww): return J[h:,ww:]-J[:-h,ww:]-J[h:,:-ww]+J[:-h,:-ww]
         for nzl,lo,cov,flat,worse in((.80,.45,.985,.11,0),(.62,.22,.94,.20,.22)):                              # a clean spot; else over seams, bolts and dark patches
             good=hit&ok[pa]&(nz>nzl)&(lum>med*lo)&(lum<max(med*2.6,130))
+            if letters is not None: good&=~letters
             gI=I(good); zI=I(np.where(good,z,0)); z2=I(np.where(good,z.astype(np.float64)**2,0)); lI=I(np.where(good,lum,0)); l2=I(np.where(good,lum.astype(np.float64)**2,0)); pI=I(np.where(good,pa,0)); p2=I(np.where(good,pa.astype(np.float64)**2,0)); h=hmax
             while h>max(.045,hmax*.16):
                 hp,wp=max(4,int(h/res)),max(6,int(h*5/3/res))

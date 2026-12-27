@@ -52,8 +52,10 @@ public final class Solid implements TankModel.Ground {
     private final double[] water = new double[N];
     private final byte[] known = new byte[N];
 
-    private RopeEntity rope;
-    private int ropeAge = 99, calm = 20, bumped, idle = 99;
+    /** Two cables at most: a load too heavy for one helicopter hangs under two. */
+    private final RopeEntity[] ropes = new RopeEntity[2];
+    private final int[] ropeAge = {99, 99};
+    private int calm = 20, bumped, idle = 99;
     /** Seconds spent on the side or the roof; the driver is holding the key that rocks it back. */
     public double tipped;
     public boolean press;
@@ -78,7 +80,7 @@ public final class Solid implements TankModel.Ground {
         Rigid r = h.rigid();
         boolean client = l.isClientSide(), mine = h.here();
         r.shape = h.hullShape();
-        idle++; ropeAge++; lashAge++; hungAge++;
+        idle++; ropeAge[0]++; ropeAge[1]++; lashAge++; hungAge++;
         Wheels.tick(h, client); Tracks.tick(e);
         if (!client) { fuel.tick(); Glass.tick(h); Burn.tick(h); com.monolith.f35b.garage.Keys.tick(h); if ((e.tickCount & 1) == 0 && !lashed() && r.vel.lenSq() > 0.1) com.monolith.f35b.block.Army.press((ServerLevel) l, h); }
         if (calm > 0) calm--;
@@ -271,7 +273,7 @@ public final class Solid implements TankModel.Ground {
     private void move(double dt, int i) {
         Rigid r = h.rigid();
         double up = r.q.up().y;
-        if (e instanceof WreckEntity) knock = Math.max(knock, Dynamics.lie(r, this, true, roped() && rope.winch ? 0.14 : 0.75, dt));        // on the cable of a recovery truck it is hauled on skids, or no truck would move a tank
+        if (e instanceof WreckEntity) knock = Math.max(knock, Dynamics.lie(r, this, true, roped() && rope().winch ? 0.14 : 0.75, dt));        // on the cable of a recovery truck it is hauled on skids, or no truck would move a tank
         else if (!h.flies()) {
             if (up < 0.85) {
                 double k = Dynamics.lie(r, this, up < 0.6, 0.55, dt);
@@ -294,7 +296,7 @@ public final class Solid implements TankModel.Ground {
         }
         if (wetNear) { double[] w = Dynamics.swim(r, this, flow, r.flood, dt); r.wet = w[0]; r.flood = w[1]; }
         else if (r.flood > 0 || r.wet > 0) { r.wet = 0; r.flood = Math.max(0, r.flood - 0.08 * dt); }
-        if (roped()) rope.pull(h, i * dt, dt);
+        pull(h, i * dt, dt);
     }
 
     /** Water in the engine. */
@@ -325,9 +327,18 @@ public final class Solid implements TankModel.Ground {
     void calm() { calm = 10; }
 
     // ------------------------------------------------------------------ rope
-    public void tie(RopeEntity r) { rope = r; ropeAge = 0; }
-    public boolean roped() { return rope != null && ropeAge < 4 && !rope.isRemoved(); }
-    public RopeEntity rope() { return roped() ? rope : null; }
+    public void tie(RopeEntity r) {
+        for (int i = 0; i < 2; i++) if (ropes[i] == r) { ropeAge[i] = 0; return; }
+        for (int i = 0; i < 2; i++) if (!live(i)) { ropes[i] = r; ropeAge[i] = 0; return; }
+    }
+    private boolean live(int i) { return ropes[i] != null && ropeAge[i] < 4 && !ropes[i].isRemoved(); }
+    public boolean roped() { return live(0) || live(1); }
+    /** The first of them. */
+    public RopeEntity rope() { return live(0) ? ropes[0] : live(1) ? ropes[1] : null; }
+    public RopeEntity rope(int i) { return live(i) ? ropes[i] : null; }
+    public int ropes() { return (live(0) ? 1 : 0) + (live(1) ? 1 : 0); }
+    /** Every cable pulls on its hook. */
+    public void pull(Heavy h, double ahead, double dt) { for (int i = 0; i < 2; i++) if (live(i)) ropes[i].pull(h, ahead, dt); }
 
     // ------------------------------------------------------------------ what it stands on
     private static int key(double x, double z) { return ((int) Math.floor(x) & 15) | ((int) Math.floor(z) & 15) << 4; }

@@ -40,7 +40,7 @@ public final class PhysClient {
             boolean pull = false;
             while (KeyBinds.UNHOOK.consumeClick()) pull = true;
             if (pull && mc.player != null && mc.player.getVehicle() instanceof com.monolith.f35b.entity.JetEntity j && j.hold() != null && !j.st.onGround) JetArmsClient.doors(260);
-            if (pull && mc.player != null && mc.player.getVehicle() instanceof Heavy h && (h.solid().roped() || h.solid().lashed() || h instanceof com.monolith.f35b.entity.Holder c && c.hold() != null)) ClientPlayNetworking.send(new ModNetwork.Unhook(h.self().getId()));
+            if (pull && mc.player != null && mc.player.getVehicle() instanceof Heavy h && (h.solid().roped() || h.solid().lashed() || h instanceof com.monolith.f35b.entity.HeliEntity || h instanceof com.monolith.f35b.entity.Holder c && c.hold() != null)) ClientPlayNetworking.send(new ModNetwork.Unhook(h.self().getId()));
         });
         HudElementRegistry.addLast(MonolithF35B.id("phys_hud"), PhysClient::hud);
     }
@@ -55,7 +55,8 @@ public final class PhysClient {
         else if (s.stalled() && r.flood > 0.5) mid(g, mc, y, TankHud.t("drowned"), TankHud.RED);
         else if (r.flood > 0.04 && r.wet > 0.02) mid(g, mc, y, TankHud.t("flood", Math.round(r.flood * 100)), TankHud.AMBER);
         int x = w - 8;
-        if (s.roped()) { Component m = TankHud.t("rope", KeyBinds.UNHOOK.getTranslatedKeyMessage()); TankHud.text(g, x - mc.font.width(m), 34, m, TankHud.AMBER); }
+        if (h instanceof com.monolith.f35b.entity.HeliEntity he && sling(g, mc, he, g.guiHeight() / 2 + 50)) { }
+        else if (s.roped()) { Component m = TankHud.t("rope", KeyBinds.UNHOOK.getTranslatedKeyMessage()); TankHud.text(g, x - mc.font.width(m), 34, m, TankHud.AMBER); }
         double wind = Math.hypot(r.wind.x, r.wind.z);
         if (h.flies() && wind > 0.5) {
             V3 b = r.q.inv(r.wind);
@@ -63,6 +64,24 @@ public final class PhysClient {
             Component m = TankHud.t("wind", Math.round(wind), "↑↗→↘↓↙←↖".substring(a, a + 1));
             TankHud.text(g, x - mc.font.width(m), 22, m, wind > 9 ? TankHud.RED : wind > 5 ? TankHud.AMBER : TankHud.DIM);
         }
+    }
+    private static net.minecraft.world.entity.Entity slingSeen; private static int slingAge = 99;
+    /** The hook under a helicopter: what hangs on it, or what it would take. False when there is nothing to say and the usual line may stand. */
+    private static boolean sling(GuiGraphics g, Minecraft mc, com.monolith.f35b.entity.HeliEntity he, int y) {
+        Component key = KeyBinds.UNHOOK.getTranslatedKeyMessage(); long can = Math.round(com.monolith.f35b.entity.Sling.lifts(he));
+        if (he.solid().roped()) {
+            var r = he.solid().rope(); Heavy o = r.end(0) == he ? r.end(1) : r.end(0);
+            if (o == null || r.code(r.end(0) == he ? 0 : 1) != com.monolith.f35b.entity.RopeEntity.BELLY) return false;      // it is the one that hangs
+            double load = com.monolith.f35b.entity.Sling.tons(o); boolean heavy = load > com.monolith.f35b.entity.Sling.lifts(he) && o.solid().ropes() < 2;
+            mid(g, mc, y, heavy ? TankHud.t("sling_load_heavy", o.self().getType().getDescription(), Math.round(load), can, key) : TankHud.t("sling_load", o.self().getType().getDescription(), Math.round(load), key), heavy ? TankHud.AMBER : TankHud.GREEN);
+            return true;
+        }
+        if (he.st.onGround || mc.level == null) { slingSeen = null; return false; }
+        if (++slingAge > 10) { slingAge = 0; slingSeen = com.monolith.f35b.entity.Sling.under(he, mc.level); }
+        if (slingSeen == null || slingSeen.isRemoved() || !(slingSeen instanceof Heavy o)) return false;
+        double load = com.monolith.f35b.entity.Sling.tons(o); boolean heavy = load > com.monolith.f35b.entity.Sling.lifts(he) && o.solid().ropes() == 0;
+        mid(g, mc, y, heavy ? TankHud.t("sling_cannot", key, slingSeen.getType().getDescription(), Math.round(load), can) : TankHud.t("sling_can", key, slingSeen.getType().getDescription(), Math.round(load)), heavy ? TankHud.AMBER : TankHud.DIM);
+        return true;
     }
     private static void mid(GuiGraphics g, Minecraft mc, int y, Component m, int col) { TankHud.text(g, g.guiWidth() / 2 - mc.font.width(m) / 2, y, m, col); }
 
