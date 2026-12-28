@@ -225,6 +225,7 @@ public final class Trailer {
         long now = System.nanoTime(); boolean paced = Math.abs(server.tickRateManager().tickrate() - 20f) > 0.05f;
         s.clock += paced ? 1 : (now - s.stamp) / 5.0e7; s.stamp = now;
         int n = (int) Math.min(s.last, Math.floor(s.clock)), more = 0;
+        if (server.getTickCount() % 10 == 0) { CompoundTag t = new CompoundTag(); t.putString("do", "sync"); t.putDouble("at", s.clock); OsServer.tell(p, "trailer", t); }   // twice a second: where the film is here. A game that heard of the film late, having stood still while the studio arrived, finds its place by it
         while (s.done < n && more++ < 40) { step(s, l, ++s.done); s.steps++; }                   // a server that has slept catches up: the music does not wait
         if (more > 1) s.late += more - 1;
         if (s.done >= s.last) end(true);

@@ -146,7 +146,7 @@ public final class Script {
             else { V3 a = Lot.stand(30, -5.1, 0); o.x = a.x; o.z = a.z; o.yaw = (float) Lot.FIRE_YAW + 180 - 8; }
             return;
         }
-        if (k < F) { o.x = -100 + i * 2; o.y = -46; o.z = 100; return; }                         // not on yet
+        if (k < E3) { o.x = -100 + i * 2; o.y = -46; o.z = 100; return; }                        // not on yet; they take their places a shot before they are seen, so that nobody arrives in the first picture of the clearing
         if (i <= 4) {                                                                             // one at the tail of every ramp
             double[] r = Lot.RAMPS[i - 1]; V3 a = Lot.stand(r[0] - 2.4, r[1] + (i % 2 == 0 ? 0.9 : -0.9), 0); o.x = a.x; o.z = a.z; o.yaw = (float) Lot.FIRE_YAW + (i % 2 == 0 ? 35 : -35); o.act = WORKS;
         } else if (i <= 6) {                                                                      // two who let the small ones go

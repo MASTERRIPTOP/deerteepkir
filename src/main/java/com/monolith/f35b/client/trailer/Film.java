@@ -47,10 +47,12 @@ public final class Film {
     private static boolean safe;
     /** This game's ticks, and the one on which the film's tick 0 falls. */
     private static long ticks, zero;
+    /** The clock on the wall when this side was told of the film, and how many ticks it has had to skip since to keep up with it. */
+    private static long toldAt; private static int skipped;
     private static double time;
     private static int[] units = {}, flight = {};
     private static final Script.Cam CAM = new Script.Cam();
-    private static final Script.Pose POSE = new Script.Pose();
+    private static final Script.Pose POSE = new Script.Pose(), WAS = new Script.Pose();
     private static final java.util.Random RANDOM = new java.util.Random();
 
     /** What the player had set, to be put back afterwards. */
@@ -72,15 +74,23 @@ public final class Film {
     public static Plan plan() { return plan; }
     public static String note() { return scoreNote; }
     public static int drift() { return drift; }
+    /** How many ticks this side has skipped to keep up with the clock: for whoever tests it. */
+    public static int skipped() { return skipped; }
 
     /** From the server: a film begins, or it is over. */
     public static void told(CompoundTag t) {
         Minecraft mc = Minecraft.getInstance();
+        if (t.getStringOr("do", "").equals("sync")) {
+            // The server says where the film is. Its word is a moment old when it gets here, never early: so this side may be behind it, but must not be behind by more than the wire takes.
+            // If the server is ahead of this side's clock by a tick or more, this side was told of the film late (it stood still while the studio arrived) and moves up.
+            if (on) { double ahead = t.getDoubleOr("at", -1e9) - (ticks - zero); if (ahead >= 1 && ahead < 400) { int k = (int) Math.floor(ahead); zero -= k; skipped += k; toldAt -= (long) (k * 5.0e7); } }
+            return;
+        }
         if (!t.getStringOr("do", "").equals("play")) { stop(mc, true); return; }
         if (on) stop(mc, true);
         plan = Plan.of(t.getCompoundOrEmpty("plan")); first = t.getIntOr("first", 0); last = t.getIntOr("last", plan.total()); only = t.getIntOr("only", -1);
         upright = t.getBooleanOr("upright", false); flip = t.getBooleanOr("flip", false); music = t.getBooleanOr("music", true); safe = t.getBooleanOr("safe", false); if (safe) upright = true;
-        zero = ticks + t.getIntOr("in", Plan.LEAD) - t.getIntOr("at", first); time = first - 1; begun = ticks - zero;
+        zero = ticks + t.getIntOr("in", Plan.LEAD) - t.getIntOr("at", first); time = first - 1; begun = ticks - zero; toldAt = System.nanoTime(); skipped = 0;
         units = t.getIntArray("units").orElse(new int[0]); flight = t.getIntArray("flight").orElse(new int[0]);
         var o = mc.options;
         hadHide = o.hideGui; hadView = o.getCameraType(); hadDistance = o.renderDistance().get(); hadClouds = o.cloudStatus().get(); hadParticles = o.particles().get(); hadEntities = o.entityDistanceScaling().get(); hadGamma = o.gamma().get(); hadBuilder = o.prioritizeChunkUpdates().get();
@@ -128,17 +138,29 @@ public final class Film {
         if (!on) return;
         if (mc.level == null || mc.player == null) { stop(mc, false); return; }
         if (mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen || mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen) { mc.setScreen(null); quit(mc); return; }   // Esc, or a word to say: the film is over
+        // The server stages by the clock on the wall and the music plays by it. This side counts its own ticks, and a game that has stood still for a moment (the land of the studio
+        // arriving, a heavy picture) has lost some for good: everything would be seen late to the music from then on. So what was lost is skipped. A game told to run slower or faster is left alone.
+        var pace = mc.level.tickRateManager();
+        if (pace.runsNormally() && Math.abs(pace.tickrate() - 20f) < 0.05f) {
+            double late = begun + (System.nanoTime() - toldAt) / 5.0e7 - (ticks - zero);
+            if (late >= 2) { int k = (int) Math.floor(late - 1); zero -= k; skipped += k; }
+        } else toldAt = System.nanoTime() - (long) ((ticks - zero - begun) * 5.0e7);              // while it is paced the wall clock is set by the ticks, so that nothing is skipped when it runs normally again
         int n = (int) (ticks - zero);
         if (n > last + 60) { stop(mc, false); return; }                                          // the server has not said that it is over: then it is over anyway
         mc.options.hideGui = true; if (mc.options.getCameraType() != CameraType.FIRST_PERSON) mc.options.setCameraType(CameraType.FIRST_PERSON);
         ClientLevel l = mc.level;
         for (int u = 0; u < units.length && u < Script.UNITS; u++) {
             Entity e = l.getEntity(units[u]); if (e == null) continue;
-            Script.unit(plan, n, u, POSE); if (!POSE.shown) continue;
-            if (e instanceof RigEntity r) { r.st.pos = POSE.pos; r.st.q = POSE.q; } else if (e instanceof TankEntity k) { k.st.pos = POSE.pos; k.st.q = POSE.q; }
-            e.setPos(POSE.pos.x, POSE.pos.y, POSE.pos.z);
+            // What is drawn until the next tick lies between tick n - 1 and tick n of the film, and a cut may fall exactly on tick n. A machine drawn between its place in the old picture
+            // and its place in the new one would be seen sliding away for a twentieth of a second before every cut. So both ends are those of the picture that tick n - 1 belongs to.
+            Script.unit(plan, n - 1, u, WAS); Script.unit(plan, n - 0.001, u, POSE); if (!POSE.shown || !WAS.shown) continue;
+            if (e instanceof RigEntity r) { r.prevQ = WAS.q; r.st.pos = POSE.pos; r.st.q = POSE.q; } else if (e instanceof TankEntity k) { k.prevQ = WAS.q; k.st.pos = POSE.pos; k.st.q = POSE.q; }
+            e.setPos(POSE.pos.x, POSE.pos.y, POSE.pos.z); e.xo = e.xOld = WAS.pos.x; e.yo = e.yOld = WAS.pos.y; e.zo = e.zOld = WAS.pos.z;
         }
-        if (n >= plan.start[Plan.I] && n <= plan.start[Plan.J]) for (int i = 0; i < flight.length; i++) { Entity e = l.getEntity(flight[i]); if (e != null) { V3 at = Script.flight(plan, n, i); e.setPos(at.x, at.y, at.z); } }
+        if (n > plan.start[Plan.I] && n <= plan.start[Plan.J]) for (int i = 0; i < flight.length; i++) {
+            Entity e = l.getEntity(flight[i]); if (e == null) continue;
+            V3 was = Script.flight(plan, n - 1, i), at = Script.flight(plan, n - 0.001, i); e.setPos(at.x, at.y, at.z); e.xo = e.xOld = was.x; e.yo = e.yOld = was.y; e.zo = e.zOld = was.z;
+        }
         sky(l);
         int shot = plan.at(Math.max(n, first));
         if (shot >= 0 && shot < Plan.SHOTS.length && Script.snows(shot) && n >= first - 40) {
