@@ -109,7 +109,7 @@ public final class Stance {
         for (Iterator<Map.Entry<UUID, Kept>> i = NOW.entrySet().iterator(); i.hasNext(); ) {
             Map.Entry<UUID, Kept> e = i.next(); Kept k = e.getValue(); ServerPlayer p = server.getPlayerList().getPlayer(e.getKey());
             if (p == null) { i.remove(); Acts.dirty = true; continue; }
-            boolean over = !p.isAlive() || p.isSpectator() || p.isPassenger() || Life.down(p) || Captive.bound(p) || Captive.stunned(p) || p.isInWater() || p.isFallFlying() || p.getAbilities().flying;
+            boolean over = !p.isAlive() || p.isSpectator() || p.isPassenger() || p.isSleeping() || Life.down(p) || Captive.bound(p) || Captive.stunned(p) || p.isInWater() || p.isFallFlying() || p.getAbilities().flying;
             long age = p.level().getGameTime() - k.since; double gone = p.position().subtract(k.at).horizontalDistanceSqr(), up = Math.abs(p.getY() - k.at.y);
             if (!over && k.kind == SIT) over = age > 6 && (gone > 0.2 || up > 0.6);                              // a step, and he is on his feet
             if (!over && k.kind == DEAD) {

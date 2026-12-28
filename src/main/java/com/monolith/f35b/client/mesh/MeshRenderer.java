@@ -156,8 +156,8 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
         String k = n.endsWith("_l") || n.endsWith("_r") ? n.substring(0, n.length() - 2) : n;
         switch (k) {
             case "visor" -> turn(ps, p, 90f * lift);
-            case "rampf1" -> turn(ps, p, -88f + 73.3f * fold);
-            case "rampf2" -> { turn(ps, m.get("rampf1"), -88f + 73.3f * fold); turn(ps, p, 176f * (1 - fold)); }
+            case "rampf1" -> turn(ps, p, (float) com.monolith.f35b.entity.Matter.bow1(fold));
+            case "rampf2" -> { turn(ps, m.get("rampf1"), (float) com.monolith.f35b.entity.Matter.bow1(fold)); turn(ps, p, (float) com.monolith.f35b.entity.Matter.bow2(fold)); }
             case "rampr" -> turn(ps, p, -33f + (parked ? 50.5f : 40f) * tail);
             case "petal" -> turn(ps, p, -side * 75f * tail);
             case "flap1", "flap2" -> turn(ps, p, 32f * v[FLAPS] * (1 - 0.5f * dump));

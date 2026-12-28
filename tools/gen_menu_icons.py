@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """The little signs of the main menu: white on nothing, 64 by 64 each, eight in a row. python3 gen_menu_icons.py [sheet.png]
-0 play  1 man  2 globe  3 tank  4 cog  5 sun  6 puzzle  7 layers  /  8 door  9 link  10 speech  11 paper plane  12 arrow  13 star"""
+0 play  1 man  2 globe  3 tank  4 cog  5 sun  6 puzzle  7 layers  /  8 door  9 link  10 speech  11 paper plane  12 arrow  13 star  14 picture  15 people"""
 import math, os, sys
 from PIL import Image, ImageDraw
 
@@ -55,6 +55,15 @@ def star():
     im, d = new(); p = []
     for i in range(10): a = -math.pi / 2 + i * math.pi / 5; r = 104 if i % 2 == 0 else 44; p.append((128 + math.cos(a) * r, 132 + math.sin(a) * r))
     d.polygon(p, fill=W); return im
+def picture():
+    """A framed photograph, for a page of pictures. A sign of our own, nobody's mark."""
+    im, d = new(); d.rounded_rectangle((34, 54, 222, 202), 22, outline=W, width=16)
+    d.polygon([(60, 186), (108, 120), (138, 158), (162, 134), (198, 186)], fill=W); d.ellipse((152, 80, 184, 112), fill=W); return im
+def people():
+    """Two heads, for a page where people talk. A sign of our own, nobody's mark."""
+    im, d = new(); d.ellipse((142, 48, 200, 106), fill=W); d.pieslice((108, 116, 234, 262), 180, 360, fill=W)
+    d.ellipse((50, 58, 136, 144), fill=O); d.pieslice((10, 138, 178, 330), 180, 360, fill=O)
+    d.ellipse((60, 68, 126, 134), fill=W); d.pieslice((22, 150, 166, 318), 180, 360, fill=W); d.rectangle((0, 222, 256, 256), fill=O); return im
 
 
 LANG = """
@@ -76,7 +85,7 @@ menu.monolith_f35b.new_4|Ранения, времена года, тренажё
 if __name__ == "__main__":
     import gen_life as G
     G.LANG = LANG; G.write_lang()
-    icons = [play(), man(), globe(), tank(), cog(), sun(), puzzle(), layers(), door(), link(), speech(), plane(), arrow(), star()]
+    icons = [play(), man(), globe(), tank(), cog(), sun(), puzzle(), layers(), door(), link(), speech(), plane(), arrow(), star(), picture(), people()]
     sheet = Image.new("RGBA", (512, 128), O)
     for i, im in enumerate(icons): sheet.paste(im.resize((64, 64), Image.LANCZOS), (i % 8 * 64, i // 8 * 64))
     sheet.save(OUT)

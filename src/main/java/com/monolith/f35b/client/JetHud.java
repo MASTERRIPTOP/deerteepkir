@@ -12,6 +12,8 @@ import net.minecraft.network.chat.Component;
 /** Speed, height, power, gear, mode. Anything else appears only when it needs attention. */
 public final class JetHud implements HudElement {
     private static final int GREEN = 0xFF6CFFB0, DIM = 0xFF3FB07A, AMBER = 0xFFFFC14C, RED = 0xFFFF5A4C;
+    /** Where the word about the bomb sight stands this frame: a row higher when the hold has a line of its own. */
+    private static int sightY;
 
     public static void register() { HudElementRegistry.addLast(MonolithF35B.id("jet_hud"), new JetHud()); }
 
@@ -60,16 +62,21 @@ public final class JetHud implements HudElement {
                 g.fill((int) (cx + i * k * c - off * s), (int) (cy + i * k * s + off * c), (int) (cx + i * k * c - off * s) + 2, (int) (cy + i * k * s + off * c) + 1, DIM);
         }
 
-        arms(g, mc, jet, delta.getGameTimeDeltaPartialTick(false));
+        // Two lines over the hotbar and no more: the hold's own, and over it the word about the bomb sight. Each has its row, so they never print over one another.
+        Component low = null;
         if (jet instanceof com.monolith.f35b.entity.Holder h && h.hold() != null) {
             int load = com.monolith.f35b.entity.LashEntity.count(h);
-            Component m = st.onGround ? st.vel.len() < 4 ? t(JetArmsClient.ramp ? "ship_ramp_close" : "ship_ramp_open", KeyBinds.GEAR.getTranslatedKeyMessage()) : null : load > 0 ? t("il76_drop") : null;
-            if (m != null) text(g, cx - mc.font.width(m) / 2, g.guiHeight() - 46, m, GREEN);
+            low = st.onGround ? st.vel.len() < 4 ? t(JetArmsClient.ramp ? "ship_ramp_close" : "ship_ramp_open", KeyBinds.GEAR.getTranslatedKeyMessage()) : null : load > 0 ? t("il76_drop") : null;
         }
+        sightY = g.guiHeight() - (low != null ? 58 : 52);
+        arms(g, mc, jet, delta.getGameTimeDeltaPartialTick(false));
+        if (low != null) text(g, cx - mc.font.width(low) / 2, g.guiHeight() - 46, low, GREEN);
+        // The autopilot speaks at the top, in the middle. The corner on the left belongs to the map, and with the instruments moved to the top
+        // the list of weapons stands right under this line: then the second line goes over it, not under.
         Component ap = AutoClient.words(jet);
         if (ap != null) { int aw = mc.font.width(ap); g.fill(cx - aw / 2 - 5, 24, cx + aw / 2 + 5, 38, 0x90101418); g.fill(cx - aw / 2 - 5, 38, cx + aw / 2 + 5, 39, GREEN); text(g, cx - aw / 2, 27, ap, GREEN); }
-        else if (jet.canAuto()) { Component m = t("auto_key", KeyBinds.VTOL.getTranslatedKeyMessage()); text(g, 8, 8, m, DIM); }
-        if (ap != null && !st.onGround && jet instanceof com.monolith.f35b.entity.Holder ch && ch.hold() != null) { Component m = t("auto_walk", mc.options.keyShift.getTranslatedKeyMessage()); text(g, cx - mc.font.width(m) / 2, 42, m, DIM); }
+        else if (jet.canAuto()) { Component m = t("auto_key", KeyBinds.VTOL.getTranslatedKeyMessage()); text(g, cx - mc.font.width(m) / 2, 27, m, DIM); }
+        if (ap != null && !st.onGround && jet instanceof com.monolith.f35b.entity.Holder ch && ch.hold() != null) { Component m = t("auto_walk", mc.options.keyShift.getTranslatedKeyMessage()); text(g, cx - mc.font.width(m) / 2, Layout.side == Layout.TOP ? 12 : 42, m, DIM); }
         DeckClient.render(g, mc, jet, delta.getGameTimeDeltaPartialTick(false));
         int wy = cy + 30;
         if (JetArmsClient.warned && jet.tickCount % 8 < 5) wy = warn(g, mc, cx, wy, "missile", RED);
@@ -107,7 +114,7 @@ public final class JetHud implements HudElement {
         }
         if (sight) Optics.take();
         if (s.bay()) { double b = jet.st.bays; if (b > 0.02) { Component m = t(b > 0.9 ? "bay_open" : "bay_moving"); text(g, cx - mc.font.width(m) / 2, h - 92, m, b > 0.9 ? GREEN : AMBER); } }
-        if (s.bomb() && !sight) { Component m = t("bombsight"); text(g, cx - mc.font.width(m) / 2, h - 52, m, DIM); }
+        if (s.bomb() && !sight) { Component m = t("bombsight"); text(g, cx - mc.font.width(m) / 2, sightY > 0 ? sightY : h - 52, m, DIM); }
         if (s.map()) { Component m = t("jet_map"); text(g, cx - mc.font.width(m) / 2, h - 52, m, jet.ammo[JetArmsClient.weapon] > 0 ? GREEN : RED); }
         if (s.seeker()) {
             Component m;

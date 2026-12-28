@@ -246,7 +246,7 @@ Personal hobby project, a game mod (fiction, game mechanics only). All rights re
 
 «Арсенал»: 224 машины на поворотном столе, мышь крутит, колёсико приближает, стрелки листают; в творческом режиме «Взять в руки» кладёт машину в руку.
 
-Настройки в `config/monolith_menu.json`: `menu` выключает своё меню, `server` и `server_name` дают кнопку «В бой», `site`, `discord` и `telegram` это ссылки (только https), `live_menu: false` убирает машину с первого экрана, `far_models` это дальность моделей (0, 1 или 2).
+Настройки в `config/monolith_menu.json`: `menu` выключает своё меню, `server` и `server_name` дают кнопку «В бой», `site`, `discord`, `telegram`, `instagram` и `facebook` это ссылки (только https; пустая строка убирает кнопку, шесть кнопок встают в два ряда), `live_menu: false` убирает машину с первого экрана, `far_models` это дальность моделей (0, 1 или 2).
 
 ## Сборка
 

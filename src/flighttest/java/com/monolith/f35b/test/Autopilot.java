@@ -782,6 +782,7 @@ public class Autopilot implements ClientModInitializer {
         each("ruslan", () -> {
             calm(); cmd("tp @a 74040 -48 -60 40 14"); waitTicks(140);
             int j = put("an124", 74000.5, -60 + 4.7, 0, NORTH, V3.ZERO); waitTicks(40); shot("ruslan_1_parked");
+            at(74012, -58.4, -44, 74000.5, -57.4, -27); waitTicks(5); shot("ruslan_1_nose"); nose(j, "ruslan parked");
             server(l -> l.players().get(0).startRiding(l.getEntity(j))); waitTicks(40); shot("ruslan_2_cockpit");
             tap(KeyBinds.GEAR); view(CameraType.THIRD_PERSON_FRONT); waitTicks(60); shot("ruslan_3_opening"); waitTicks(80); shot("ruslan_4_open"); view(CameraType.FIRST_PERSON);
             hold(o -> o.keyShift); waitTicks(16); release(o -> o.keyShift); waitTicks(5); if (get(m -> m.player.isPassenger())) cmd("ride @a dismount"); waitTicks(5);
@@ -794,6 +795,11 @@ public class Autopilot implements ClientModInitializer {
             server(l -> l.players().get(0).startRiding(l.getEntity(j))); waitTicks(60); if (get(m -> F35BClient.localJet == null)) throw new AssertionError("nobody at the controls of the Ruslan");
             tap(KeyBinds.ENGINE); view(CameraType.THIRD_PERSON_BACK); for (int i = 0; i < 8; i++) fly("ruslan start", 20); if (get(m -> F35BClient.localJet == null)) throw new AssertionError("thrown out of the loaded Ruslan"); { double v = get(m -> F35BClient.localJet.st.vel.len()); if (v > 1.2) { bad++; say("ruslan NOT AT REST " + v); } }
             tap(KeyBinds.BRAKE); tap(KeyBinds.AFTERBURNER); height(110); level(100); fly("ruslan air", 20); shot("ruslan_8_air"); level(100);
+            {   // the autopilot's two lines with the instruments moved to the top of the screen: they stand over the list of weapons, not on it
+                int side = get(m -> com.monolith.f35b.client.Layout.side); run(m -> com.monolith.f35b.client.Layout.side = com.monolith.f35b.client.Layout.TOP);
+                autoGo(74000, -6000); waitTicks(30); shot("ruslan_8_auto_top"); check(get(m -> F35BClient.localJet.auto.on()), "the autopilot holds the loaded Ruslan");
+                run(m -> { com.monolith.f35b.client.AutoClient.key(m, F35BClient.localJet); com.monolith.f35b.client.Layout.side = side; }); waitTicks(4); level(100);
+            }
             tap(KeyBinds.UNHOOK); for (int i = 0; i < 220; i++) { level(110); waitTicks(1); if (i == 40 || i == 70 || i == 100) shot("ruslan_9_drop" + i); if (i % 40 == 39) say("ruslan still tied " + srv(l -> com.monolith.f35b.entity.LashEntity.count((com.monolith.f35b.entity.Holder) l.getEntity(j)))); }
             if (srv(l -> com.monolith.f35b.entity.LashEntity.count((com.monolith.f35b.entity.Holder) l.getEntity(j))) != 0) { bad++; say("ruslan NOT DROPPED"); } eject("ruslan cargo");
         });
@@ -1089,7 +1095,9 @@ public class Autopilot implements ClientModInitializer {
     private void mriya() {
         each("mriya", () -> {
             int x = 175000; calm(); cmd("tp @a " + (x + 40) + " -48 -60 40 14"); waitTicks(140); double cg = com.monolith.f35b.entity.JetKind.of("an225").cg;
-            int j = put("an225", x + .5, -60 + cg, 0, NORTH, V3.ZERO); waitTicks(40); shot("mriya_1_parked"); server(l -> l.players().get(0).startRiding(l.getEntity(j))); waitTicks(40);
+            int j = put("an225", x + .5, -60 + cg, 0, NORTH, V3.ZERO); waitTicks(40); shot("mriya_1_parked");
+            at(x + 12.5, -58.4, -52, x + .5, -57.4, -35); waitTicks(5); shot("mriya_1_nose"); nose(j, "mriya parked");
+            server(l -> l.players().get(0).startRiding(l.getEntity(j))); waitTicks(40);
             tap(KeyBinds.GEAR); view(CameraType.THIRD_PERSON_FRONT); waitTicks(140); shot("mriya_2_open"); view(CameraType.FIRST_PERSON); hold(o -> o.keyShift); waitTicks(16); release(o -> o.keyShift); waitTicks(5); if (get(m -> m.player.isPassenger())) cmd("ride @a dismount"); waitTicks(5);
             double nose = srv(l -> l.getEntity(j).getZ()) - 46; int[] t = new int[2];
             for (int i = 0; i < 2; i++) { t[i] = put("t90m", x + .5, -58.9, nose, NORTH, V3.ZERO); at(x + 12, -55, nose - 14, x, -57, nose + 8); for (int k = 0; k < 13; k++) { waitTicks(20); if (i == 0 && (k == 3 || k == 7)) shot("mriya_3_drive" + k); } }
@@ -1433,6 +1441,30 @@ public class Autopilot implements ClientModInitializer {
         tap(KeyBinds.ENGINE); fly(name + " start", 160); tap(KeyBinds.BRAKE); tap(KeyBinds.AFTERBURNER); view(CameraType.THIRD_PERSON_BACK);
         for (int i = 0; i < 40 && get(m -> F35BClient.localJet.st.tas < 64); i++) { if (i == 6) shot(name + "_4_roll"); fly(name + " roll", 10); }
         hold(o -> o.keyDown); fly(name + " rotate", 40); release(o -> o.keyDown); tap(KeyBinds.GEAR); fly(name + " climb", 90); shot(name + "_5_climb"); fly(name + " climb", 40); shot(name + "_6_clean");
+        if (name.equals("an124") || name.equals("an225")) {                      // the nose that opens: from in front nothing of the ramp may be seen
+            view(CameraType.THIRD_PERSON_FRONT); fly(name + " nose", 12); shot(name + "_6_nose"); view(CameraType.THIRD_PERSON_BACK);
+            nose(get(m -> F35BClient.localJet.getId()), name + " in the air");
+        }
+    }
+    /**
+     * The nose ramp, stowed: it stands inside the nose, so its lowest point is at the sill it hangs on. Hanging down under the nose it would be
+     * four metres lower. Measured on the shape that people walk on, in the aircraft's own frame, so the attitude does not matter.
+     */
+    private void nose(int id, String what) {
+        double[] r = srv(l -> {
+            var e = l.getEntity(id); var f = e instanceof com.monolith.f35b.entity.Heavy h ? com.monolith.f35b.entity.Matter.form(h) : null;
+            if (f == null || f.now == null) return new double[]{Double.NaN, 0};
+            int body = -1; double low = 1e9, sill = 0;
+            for (int i = 0; i < f.g.length; i++) if (f.g[i].name.equals("body")) body = i;
+            if (body < 0) return new double[]{Double.NaN, 0};
+            for (int i = 0; i < f.g.length; i++) {
+                var g = f.g[i]; if (!g.name.startsWith("rampf")) continue;
+                if (g.name.equals("rampf1")) sill = g.pivot.y;
+                for (int c = 0; c < 8; c++) low = Math.min(low, f.now[body].in(f.now[i].out(new V3((c & 1) == 0 ? g.x0 : g.x1(), (c & 2) == 0 ? g.lo : g.hi, (c & 4) == 0 ? g.z0 : g.z1()))).y);
+            }
+            return new double[]{low, sill};
+        });
+        check(r[0] > r[1] - 0.4 && r[0] < r[1] + 1, what + ": the nose ramp is stowed inside, lowest point " + String.format(Locale.ROOT, "%.2f", r[0]) + ", sill " + String.format(Locale.ROOT, "%.2f", r[1]));
     }
     /** A strafing run at a tank 170 blocks ahead. */
     private void strafe(String name, int ticks) {
@@ -3077,6 +3109,13 @@ public class Autopilot implements ClientModInitializer {
     private void menu() {
         sleep(3500); say("language " + get(m -> m.options.languageCode)); run(m -> { if (!(m.screen instanceof com.monolith.f35b.client.menu.HomeScreen)) m.setScreen(new net.minecraft.client.gui.screens.TitleScreen()); }); sleep(2500); say("menu " + get(m -> m.screen.getClass().getSimpleName()) + " lines " + get(m -> m.screen.children().size()) + " fps " + get(m -> m.getFps()));
         expect("our menu", get(m -> m.screen instanceof com.monolith.f35b.client.menu.HomeScreen)); shot("menu_1");
+        {   // every link the owner can name at once: six small buttons do not fit one row of the column, the last ones go under it and stay on the screen
+            String ig = com.monolith.f35b.client.menu.Menu.instagram; expect("the page of pictures is in the menu from the start: " + ig, ig.equals("https://www.instagram.com/monolitharsenal") && get(m -> ((com.monolith.f35b.client.menu.HomeScreen) m.screen).where("instagram")) != null && get(m -> ((com.monolith.f35b.client.menu.HomeScreen) m.screen).where("facebook")) == null);
+            run(m -> { com.monolith.f35b.client.menu.Menu.discord = "https://discord.gg/example"; com.monolith.f35b.client.menu.Menu.telegram = "https://t.me/example"; com.monolith.f35b.client.menu.Menu.facebook = "https://www.facebook.com/example"; }); sleep(700); shot("menu_1_links");
+            float[] q = get(m -> ((com.monolith.f35b.client.menu.HomeScreen) m.screen).where("quit")), f = get(m -> ((com.monolith.f35b.client.menu.HomeScreen) m.screen).where("facebook")), t = get(m -> ((com.monolith.f35b.client.menu.HomeScreen) m.screen).where("telegram"));
+            expect("six links: the last stands in a second row, inside the column and on the screen " + java.util.Arrays.toString(f), f != null && q != null && t != null && f[1] > q[1] + 40 && f[2] <= q[0] + 541 && f[3] <= com.monolith.f35b.client.menu.Menu.H - 40 && t[2] <= q[0] + 541);
+            run(m -> { com.monolith.f35b.client.menu.Menu.discord = ""; com.monolith.f35b.client.menu.Menu.telegram = ""; com.monolith.f35b.client.menu.Menu.facebook = ""; }); sleep(300);
+        }
         run(m -> { var w = m.getWindow(); org.lwjgl.glfw.GLFW.glfwSetCursorPos(w.handle(), w.getScreenWidth() * 0.12, w.getScreenHeight() * 0.53); }); sleep(900); shot("menu_2_hover"); sleep(13000); shot("menu_3_next"); sleep(16000); shot("menu_4_third");
         run(m -> m.setScreen(new net.minecraft.client.gui.screens.worldselection.SelectWorldScreen(m.screen))); sleep(1500); shot("menu_5_worlds"); run(m -> m.screen.onClose()); sleep(400);
         run(m -> m.setScreen(new net.minecraft.client.gui.screens.options.OptionsScreen(m.screen, m.options))); sleep(900); shot("menu_6_options"); run(m -> m.screen.onClose()); sleep(400);
@@ -5270,6 +5309,17 @@ public class Autopilot implements ClientModInitializer {
             press(o -> o.keyJump); waitTicks(18);
             check(srv(l -> com.monolith.f35b.act.Stance.of(first(l))) == 0 && get(m -> m.player.getPose() == net.minecraft.world.entity.Pose.STANDING), "the jump key, and he gets up");
             cmd("fill " + (X - 1) + " -59 " + bz + " " + (X + 1) + " -59 " + (bz - 1) + " minecraft:air");
+            // lying flat, he is put to bed: the bed takes him as he is, and he is no longer "lying" for the mod
+            {
+                int bx = X + 3, bedZ = (int) Math.floor(get(m -> m.player.getZ()));
+                cmd("time set 18000"); cmd("setblock " + bx + " -60 " + bedZ + " minecraft:red_bed[part=foot,facing=north]"); cmd("setblock " + bx + " -60 " + (bedZ - 1) + " minecraft:red_bed[part=head,facing=north]"); waitTicks(4);
+                anim("lie"); waitTicks(12); boolean lay = doing().equals("lie");
+                srv(l -> { first(l).startSleeping(new net.minecraft.core.BlockPos(bx, -60, bedZ - 1)); return 0; }); waitTicks(6);
+                boolean abed = srv(l -> first(l).isSleeping()); int st = srv(l -> com.monolith.f35b.act.Stance.of(first(l)));
+                check(lay && abed && st == 0, "in bed he is asleep and not lying on his stomach: lay " + lay + ", in bed " + abed + ", stance " + st);
+                srv(l -> { first(l).stopSleepInBed(true, true); return 0; }); waitTicks(6); cmd("fill " + bx + " -60 " + (bedZ - 1) + " " + bx + " -60 " + bedZ + " minecraft:air"); cmd("time set 6000"); waitTicks(10);
+                cmd(String.format(Locale.ROOT, "tp @a %d.5 -60 %d.5 180 0", X, bedZ)); waitTicks(10);
+            }
             // as if dead
             waitTicks(30); double pz = get(m -> m.player.getZ());
             cmd(String.format(Locale.ROOT, "summon minecraft:husk %.1f -60 %.1f {PersistenceRequired:1b,Silent:1b}", X + 0.5, pz - 12)); int t = 0;

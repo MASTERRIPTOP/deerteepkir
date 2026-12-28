@@ -33,6 +33,8 @@ public final class Menu {
     public static String server = "", serverName = "MONOLITH", site = "https://monolith-arsenal.com";
     /** Where the players talk: links for two more buttons, nothing for none. And whether a machine turns in the first screen, or only pictures change. */
     public static String discord = "", telegram = "";
+    /** Two more of the same kind. The first is the page the owner has named; the second waits for the address of his page there. */
+    public static String instagram = "https://www.instagram.com/monolitharsenal", facebook = "";
     public static boolean live = true;
     private static final String[] SCENES = {"hangar", "field", "strip"};
     private static final Identifier SHADE = pic("shade"), GLOW = MonolithF35B.id("textures/gui/optic/glow.png");
@@ -57,9 +59,11 @@ public final class Menu {
                 if (o.has("instruments")) com.monolith.f35b.client.Layout.side = Math.floorMod(o.get("instruments").getAsInt(), com.monolith.f35b.client.Layout.SIDES);
                 if (o.has("discord")) discord = o.get("discord").getAsString().trim();
                 if (o.has("telegram")) telegram = o.get("telegram").getAsString().trim();
+                if (o.has("instagram")) instagram = o.get("instagram").getAsString().trim();
+                if (o.has("facebook")) facebook = o.get("facebook").getAsString().trim();
                 if (o.has("live_menu")) live = o.get("live_menu").getAsBoolean();
             } else {
-                JsonObject o = new JsonObject(); o.addProperty("menu", true); o.addProperty("server", ""); o.addProperty("server_name", serverName); o.addProperty("site", site); o.addProperty("discord", ""); o.addProperty("telegram", ""); o.addProperty("live_menu", true);
+                JsonObject o = new JsonObject(); o.addProperty("menu", true); o.addProperty("server", ""); o.addProperty("server_name", serverName); o.addProperty("site", site); o.addProperty("discord", ""); o.addProperty("telegram", ""); o.addProperty("instagram", instagram); o.addProperty("facebook", ""); o.addProperty("live_menu", true);
                 Files.createDirectories(f.getParent()); Files.writeString(f, new GsonBuilder().setPrettyPrinting().create().toJson(o));
             }
         } catch (Exception e) { System.err.println("[monolith_f35b] menu config: " + e); }

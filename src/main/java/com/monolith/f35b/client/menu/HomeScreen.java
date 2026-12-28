@@ -54,6 +54,8 @@ public final class HomeScreen extends TitleScreen {
     /** For the tests: what can be pressed now, and what stands on the turntable. */
     public int buttons() { return hits.size(); }
     public String names() { StringBuilder b = new StringBuilder(); for (Hit h : hits) b.append(h.id).append(' '); return b.toString().trim(); }
+    /** For the tests: where a button stands, in the units of the menu: left, top, right, bottom. Nothing when there is no such button. */
+    public float[] where(String id) { for (Hit h : hits) if (h.id.equals(id)) return new float[]{h.x, h.y, h.x + h.w, h.y + h.h}; return null; }
     public boolean press(String id) { for (Hit h : hits) if (h.id.equals(id)) { h.go.run(); return true; } return false; }
     public String star() { Catalog.Entry e = star0(); return e == null ? "" : e.id; }
     public static boolean threeD() { return Menu.live && heroes != null && !heroes.isEmpty() && !com.monolith.f35b.guard.Guard.locked(); }
@@ -170,18 +172,25 @@ public final class HomeScreen extends TitleScreen {
         if (Menu.has("iris")) tiles.add(new Tile("shaders", 5, Menu.t("shaders.note"), () -> mc.setScreen(Menu.shaders(this))));
         if (Menu.has("modmenu")) tiles.add(new Tile("mods", 6, Menu.t("mods.note"), () -> mc.setScreen(Menu.mods(this))));
         tiles.add(new Tile("models", 7, Menu.t("far_" + Menu.detail()), Menu::nextDetail));
-        int rows = (tiles.size() + 1) / 2; float room = Menu.H - 96 - y, th = Math.min(88, (room - (rows - 1) * 10) / rows), tw = (col - 10) / 2;
+        // the small ones under them: the way out and where the others are. They are counted first: what does not fit the column goes to a second row, and the tiles give it the room.
+        record Pill(String id, int icon, Component c, Runnable go) { }
+        List<Pill> pills = new ArrayList<>();
+        pills.add(new Pill("quit", 8, Menu.t("quit"), mc::stop));
+        if (Menu.site.startsWith("https://")) pills.add(new Pill("site", 9, Menu.t("site"), () -> web(Menu.site)));
+        if (Menu.discord.startsWith("https://")) pills.add(new Pill("discord", 10, Component.literal("Discord"), () -> web(Menu.discord)));
+        if (Menu.telegram.startsWith("https://")) pills.add(new Pill("telegram", 11, Component.literal("Telegram"), () -> web(Menu.telegram)));
+        if (Menu.instagram.startsWith("https://")) pills.add(new Pill("instagram", 14, Component.literal("Instagram"), () -> web(Menu.instagram)));
+        if (Menu.facebook.startsWith("https://")) pills.add(new Pill("facebook", 15, Component.literal("Facebook"), () -> web(Menu.facebook)));
+        int prows = 1; float taken = 0;
+        for (Pill p : pills) { float pw = pillWide(p.c); if (taken > 0 && taken + pw > col) { prows++; taken = 0; } taken += pw + 8; }
+        int rows = (tiles.size() + 1) / 2; float room = Menu.H - 96 - (prows - 1) * 52 - y, th = Math.min(88, (room - (rows - 1) * 10) / rows), tw = (col - 10) / 2;
         for (int i = 0; i < tiles.size(); i++) {
             Tile q = tiles.get(i);
             tile(g, q.key, left + i % 2 * (tw + 10), y + i / 2 * (th + 10), tw, th, q.icon, Menu.t(q.key), q.note, q.go, ux, uy, dt, a, i);
         }
         y += rows * (th + 10) + 2;
-        // the small ones: the way out and where the others are
         float px = left;
-        px += pill(g, "quit", px, y, 8, Menu.t("quit"), mc::stop, ux, uy, dt, a) + 8;
-        if (Menu.site.startsWith("https://")) px += pill(g, "site", px, y, 9, Menu.t("site"), () -> web(Menu.site), ux, uy, dt, a) + 8;
-        if (Menu.discord.startsWith("https://")) px += pill(g, "discord", px, y, 10, Component.literal("Discord"), () -> web(Menu.discord), ux, uy, dt, a) + 8;
-        if (Menu.telegram.startsWith("https://")) pill(g, "telegram", px, y, 11, Component.literal("Telegram"), () -> web(Menu.telegram), ux, uy, dt, a);
+        for (Pill p : pills) { if (px > left && px - left + pillWide(p.c) > col) { px = left; y += 52; } px += pill(g, p.id, px, y, p.icon, p.c, p.go, ux, uy, dt, a) + 8; }
 
         // who plays
         g.fill(w - 44 - 52, 30, w - 44, 82, 0x101214 | (int) (a * 190) << 24);
@@ -258,8 +267,10 @@ public final class HomeScreen extends TitleScreen {
         if (note != null) { float nw = font.width(note.copy().withStyle(q -> q.withFont(com.monolith.f35b.client.Optics.UI))) * 17 / 16f, ns = Math.min(1, room / Math.max(1, nw)); Menu.text(g, note, 17 * ns, tx, base + 22, 0, Menu.mix(0x8E8B83, 0xFFC87A, k) | ink); }
     }
     /** @return its width */
+    /** How wide such a small button comes out with this word on it. */
+    private float pillWide(Component c) { return font.width(c.copy().withStyle(q -> q.withFont(com.monolith.f35b.client.Optics.UI))) * 20 / 16f + 62; }
     private float pill(GuiGraphics g, String id, float x, float y, int icon, Component c, Runnable go, float ux, float uy, float dt, float a) {
-        float tw = font.width(c.copy().withStyle(q -> q.withFont(com.monolith.f35b.client.Optics.UI))) * 20 / 16f, w = tw + 62, h = 44;
+        float w = pillWide(c), h = 44;
         int n = hits.size(); hit(id, x, y, w, h, go, ux, uy, dt); float k = n < hot.length ? hot[n] : 0; int ink = (int) (a * 255) << 24;
         g.fill((int) x, (int) y, (int) (x + w), (int) (y + h), Menu.mix(0x101214, 0x262019, k) | (int) (a * 190) << 24); g.fill((int) x, (int) (y + h - 2), (int) (x + w), (int) (y + h), 0xFFB03A | (int) (a * (70 + 185 * k)) << 24);
         Menu.icon(g, icon, x + 14, y + 11, 22, Menu.mix(0xA9A69D, 0xFFB03A, k) | ink);

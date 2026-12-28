@@ -86,6 +86,14 @@ public final class Matter {
         return false;
     }
     private static double smooth(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+    /**
+     * The nose ramp of the Ruslan and the Mriya, in degrees about its hinge at the sill: stowed it stands upright inside the nose, behind the
+     * closed visor, and open it slopes down to the ground. The inner half comes down first and the outer half unfolds over it afterwards, so
+     * nothing sweeps through the flight deck above. One law for what is drawn and for what is walked on.
+     */
+    public static double bow1(double fold) { return 88 - 102.7 * smooth(fold / 0.6); }
+    /** The outer half about its own hinge at the end of the inner one: 176 lies folded back on it, 0 is its straight continuation. */
+    public static double bow2(double fold) { return 176 * (1 - smooth((fold - 0.4) / 0.6)); }
     private static final V3 X = new V3(1, 0, 0), Y = new V3(0, 1, 0);
 
     private static void pose(Form f) {
@@ -135,8 +143,8 @@ public final class Matter {
             double bow = parked ? bay : 0, lift = smooth(bow * 1.9), fold = smooth(bow * 1.9 - 0.9), tail = parked ? f.id.equals("an124") ? fold : 0 : smooth(bay);     // on the ground the Ruslan opens at both ends
             return switch (g.name) {
                 case "visor" -> b.turned(g.pivot, g.axis, 90 * deg * lift);
-                case "rampf1" -> b.turned(g.pivot, g.axis, (-88 + 73.3 * fold) * deg);
-                case "rampf2" -> { Hull.Group r = f.hull.groups.get("rampf1"); yield b.turned(r.pivot, r.axis, (-88 + 73.3 * fold) * deg).turned(g.pivot, g.axis, 176 * (1 - fold) * deg); }
+                case "rampf1" -> b.turned(g.pivot, g.axis, bow1(fold) * deg);
+                case "rampf2" -> { Hull.Group r = f.hull.groups.get("rampf1"); yield b.turned(r.pivot, r.axis, bow1(fold) * deg).turned(g.pivot, g.axis, bow2(fold) * deg); }
                 case "rampr" -> b.turned(g.pivot, g.axis, (-33 + (parked ? 50.5 : 40) * tail) * deg);          // in the air it lies level, on the ground it comes down to it
                 default -> b.turned(g.pivot, g.axis, (g.name.endsWith("l") ? -75 : 75) * tail * deg);
             };
