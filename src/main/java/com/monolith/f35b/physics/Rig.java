@@ -6,7 +6,8 @@ package com.monolith.f35b.physics;
  */
 public final class Rig {
     public static final double G = 9.81, STEP = 1.35;
-    private static final double SAG = 0.12;
+    /** How far a wheel is pressed in by what it carries standing still, m; and its damper as a share of its spring. */
+    static final double SAG = 0.12, DAMP = 0.115;
 
     /** Everything that differs from one machine to the next. Metres above ground / right / behind the hull centre. */
     public static final class Spec {
@@ -236,7 +237,7 @@ public final class Rig {
             s.wheel[i] = clamp(travel, -SAG, 0.26);
             if (comp <= 0) continue;
             V3 vp = s.vel.add(s.q.rot(s.omega.cross(r)));
-            double fn = clamp(spring * comp + Math.max(0, comp - 0.34) * spring * 6 - 0.115 * spring * vp.y, 0, 3.4 * n0) * stand;
+            double fn = clamp(spring * comp + Math.max(0, comp - 0.34) * spring * 6 - DAMP * spring * vp.y, 0, 3.4 * n0) * stand;
             load += fn;
             double mu = g.grip(p.x, p.z), soft = g.soft(p.x, p.z);
             if (odd != null) { mu = odd.hold(i, mu, soft); soft = odd.drag(i, soft, speed); }

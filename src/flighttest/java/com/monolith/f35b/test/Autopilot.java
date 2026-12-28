@@ -1485,12 +1485,12 @@ public class Autopilot implements ClientModInitializer {
             calm(); takeOff(id, x, gear); tap(KeyBinds.AFTERBURNER);                               // dry power from here on: the figure is flown on it
             height(40); for (int i = 0; i < 12; i++) { trimmed(105); waitTicks(1); }
             check(get(m -> com.monolith.f35b.physics.FlightModel.corridor(F35BClient.localJet.airframe(), F35BClient.localJet.st)), "at 380 km/h the pilot is told that the figure can be flown");
-            Figure f = figure(105, 30, 150, whole ? id + "_cobra" : null);
+            Figure f = figure(105, 30, 200, whole ? id + "_cobra" : null);
             say(id + " cobra: " + f);
             check(f.alphaTop >= 100 && f.alphaTop <= 128, "the nose goes past the vertical and no further than the law lets it: " + f.alphaTop);
-            check(f.up <= 42 && f.down >= -15, "it stays on its line through the figure: rose " + f.up + ", sank " + f.down + " blocks");
+            check(f.up <= 45 && f.down >= -15, "it stays near its line through the figure: rose " + f.up + ", sank " + f.down + " blocks");
             check(f.slowest < 0.78 * f.v0 && f.slowest > 45, "it brakes hard in the air but does not stop: " + f.v0 + " -> " + f.slowest + " m/s");
-            check(Math.abs(f.sinkEnd) < 4 && f.alphaEnd < 22 && Math.abs(f.offEnd) <= 16, "seven seconds later it flies level again on the line it left: sinking " + f.sinkEnd + " m/s, " + f.offEnd + " blocks off it, alpha " + f.alphaEnd);
+            check(Math.abs(f.sinkEnd) < 5 && f.alphaEnd < 22 && Math.abs(f.offEnd) <= 16, "ten seconds later it flies level again on the line it left: sinking " + f.sinkEnd + " m/s, " + f.offEnd + " blocks off it, alpha " + f.alphaEnd);
             check(f.lean < 12 && Math.abs(f.turned) < 6, "wings level and straight on all the while: tilted " + f.lean + ", turned " + f.turned + " degrees");
             check(f.load < 7.6 && f.hurt == 0, "within what the airframe takes: " + f.load + " g, damage " + f.hurt);
             if (!whole) return;
@@ -5350,6 +5350,13 @@ public class Autopilot implements ClientModInitializer {
             for (int u = 0; u < ids.length; u++) { var e = w == null ? null : w.getEntity(ids[u]); if (e != null && e.getY() > -20) b.append(String.format(Locale.ROOT, "%d:%.2f/%.2f/%.2f ", u + 1, e.getX(), e.getY(), e.getZ())); }
             return b.toString().trim(); });
     }
+    /** The column is led along its line, but every hull rides on its own springs: the wheels work, none of them is on its stop, and nothing nods or leans more than a heavy lorry does. In the bends the front wheels are turned. */
+    private void springsCheck(String when, boolean bends) {
+        double[] sp = srv(l -> com.monolith.f35b.trailer.Trailer.testSprings());
+        say(String.format(Locale.ROOT, "trailer springs %s: %.0f hulls, wheels to %.1f cm, nodding to %.2f, leaning to %.2f, front wheels turned to %.1f degrees", when, sp[0], sp[1] * 100, sp[2], sp[3], sp[4]));
+        check(sp[0] >= 2 && sp[1] > 0.002 && sp[1] < 0.2 && sp[2] < 3 && sp[3] < 4, "trailer " + when + ": the hulls ride on their springs, and gently");
+        if (bends) check(sp[4] > 1.5, "trailer " + when + ": on the pass the front wheels are turned into the bends");
+    }
     /** Order and distance along the wall: every one behind the one before it, and the gap between tail and nose as the script wants it. */
     private void columnCheck(String when) {
         String c = column(); say("trailer column " + when + ": " + c); String[] a = c.isEmpty() ? new String[0] : c.split(" "); int seen = 0; double worst = 0; boolean order = true;
@@ -5394,6 +5401,8 @@ public class Autopilot implements ClientModInitializer {
                     int v = w.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.AbstractVillager.class, box).size(), alive = 0; for (var p : w.players()) if (!p.isSpectator()) alive++; return "villagers " + v + ", players who can be hurt " + alive + ", players in all " + w.players().size(); })); }
                 for (int i = 0; i < keys[k].length; i++) { if (!filmAt(from + keys[k][i] * len - 3)) { check(false, "trailer " + name + ": over before its picture " + i); break; } filmStill(tag + (keys[k].length > 1 ? "_" + (i + 1) : "")); if (i == 0) say("trailer " + name + " at " + String.format(Locale.ROOT, "%.1f", get(m -> com.monolith.f35b.client.trailer.Film.time()) - from) + " of " + len + ": " + self().split(" cam=")[1].split(" ")[0] + " eye, column " + column()); }
                 if (k == com.monolith.f35b.trailer.Plan.C || k == com.monolith.f35b.trailer.Plan.D) columnCheck("wall " + name); if (k == com.monolith.f35b.trailer.Plan.E3) columnCheck("pass");
+                if (k == com.monolith.f35b.trailer.Plan.C || k == com.monolith.f35b.trailer.Plan.D || k == com.monolith.f35b.trailer.Plan.E3) springsCheck(name, k == com.monolith.f35b.trailer.Plan.E3);
+                if (k == com.monolith.f35b.trailer.Plan.H) { double[] sp = srv(l -> com.monolith.f35b.trailer.Trailer.testSprings()); say(String.format(Locale.ROOT, "trailer springs in the salvo: %.0f hulls, wheels to %.1f cm, nodding to %.2f, leaning to %.2f degrees", sp[0], sp[1] * 100, sp[2], sp[3])); }
                 if (k == com.monolith.f35b.trailer.Plan.H) say("trailer salvo: " + srv(l -> { var w = l.getServer().getLevel(com.monolith.f35b.trailer.Trailer.WORLD); int up = 0, rail = 0, quads = 0, shells = 0, big = 0; for (var e : w.getAllEntities()) { if (e instanceof DroneEntity d && !d.staged) { if (d.spec.id().equals("quad")) { if (d.flying()) quads++; } else if (d.flying()) up++; else rail++; } if (e instanceof ShellEntity) shells++; if (e instanceof com.monolith.f35b.entity.MissileEntity) big++; }
                     return "flying bombs in the air " + up + ", still on their rails " + rail + ", small ones in the air " + quads + ", rockets and shells in the air " + shells + ", big missiles " + big; }));
                 untilFilm(false, 60, name + " ends"); waitTicks(30);

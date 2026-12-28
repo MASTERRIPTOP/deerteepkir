@@ -36,6 +36,8 @@ public final class FlightModel {
     static final double PATH_GAIN = 1.1, PATH_DOWN = -0.4, PATH_NOSE = 2.5;
     // The wings are held as they lay; the figure is ended for the pilot when the path has sunk SINK rad or the nose is past OVER rad
     static final double LEAN_GAIN = 3.0, LEAN_BACK = 2.5, SINK = 0.10, OVER = 2.18;
+    // With the wing made to let go, the flow is gone within SHED_WIDE rad past the stall instead of 0.30, and what is left lifts like a plate of SHED_PLATE; it takes a quarter of a second
+    static final double SHED_WIDE = 0.14, SHED_PLATE = 0.90, SHED_RATE = 4.0;
     public static final double ALPHA_LIM = Math.toRadians(20.0);
     public static final double ALPHA_LIM_HI = Math.toRadians(50.0);
     public static final double G = 9.80665;
@@ -173,6 +175,9 @@ public final class FlightModel {
             s.figure = taken || away || s.onGround || hoverAuth > 0 ? 0 : Math.max(0, s.figure - dt);
         }
         boolean direct = !c.fcsOn || post;
+        // For the figure the wing is made to let go: a wing that hangs on to the flow on the way up throws the jet off its line.
+        // It stays so until the nose is back down, and in ordinary flight nothing of it is there.
+        s.shed = approach(s.shed, post && c.pitch > 0 || s.figure > 0 && alpha > af.alphaLim ? 1 : 0, SHED_RATE, dt);
         // back from a figure and too slow to fly: the engines go to full dry power by themselves and stay there until it flies again
         if (s.figure > 0 && !post && s.engine >= 1) nCmd = Math.max(nCmd, IDLE_N1 + (1 - IDLE_N1) * clamp((af.slow * 1.25 - V) / (af.slow * 0.15), 0, 1));
         if (!direct) {
@@ -255,9 +260,9 @@ public final class FlightModel {
 
         // ------------------------------------------------------------ lift/drag
         double aa = Math.abs(alpha);
-        double sep = Math.exp(-Math.pow(Math.max(0, aa - af.aStall) / 0.30, 2));   // 1 = attached
+        double sep = Math.exp(-Math.pow(Math.max(0, aa - af.aStall) / (0.30 - (0.30 - SHED_WIDE) * s.shed), 2));   // 1 = attached
         double clLin = af.cl0 + af.clAlpha * alpha + 0.30 * s.lef + 0.45 * s.flaps;
-        double clPlate = af.clMaxPlate * Math.sin(2 * alpha);
+        double clPlate = (af.clMaxPlate - Math.max(0, af.clMaxPlate - SHED_PLATE) * s.shed) * Math.sin(2 * alpha);
         double cl = sep * clLin + (1 - sep) * clPlate;
 
         double cd = af.cd0 + af.oswaldK * cl * cl

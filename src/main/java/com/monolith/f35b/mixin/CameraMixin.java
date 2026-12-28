@@ -31,6 +31,7 @@ public abstract class CameraMixin {
 
     @Inject(method = "setRotation(FF)V", at = @At("TAIL"))
     private void monolith$ride(float yRot, float xRot, CallbackInfo ci) {
+        if (com.monolith.f35b.client.os.Shots.lens || com.monolith.f35b.client.os.CamScreen.now != null) return;      // the eye stands on a tripod or hangs on a wall: it does not turn with the cockpit its owner sits in
         AircraftEntity jet = F35BClient.localJet;
         float shake = BlastClient.shake;
         float lean = DroneClient.roll(0);

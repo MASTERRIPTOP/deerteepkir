@@ -11,6 +11,7 @@ import com.monolith.f35b.entity.SoldierEntity;
 import com.monolith.f35b.entity.Strikes;
 import com.monolith.f35b.entity.TankEntity;
 import com.monolith.f35b.os.OsServer;
+import com.monolith.f35b.physics.Sprung;
 import com.monolith.f35b.physics.Quat;
 import com.monolith.f35b.physics.Rig;
 import com.monolith.f35b.physics.TankModel;
@@ -86,6 +87,8 @@ public final class Trailer {
         final DroneEntity[] geran = new DroneEntity[Lot.RAMPS.length], quad = new DroneEntity[2], flight = new DroneEntity[Script.FLIGHT]; final RigEntity[] gun = new RigEntity[2];
         final Script.Pose pose = new Script.Pose(); final Script.Man m = new Script.Man(); final Script.Cam cam = new Script.Cam();
         int steps, late;
+        /** The hull of every unit on its springs, and what is needed to see how it is led: when and where it last was, how fast, how many rockets it had sent, where its front wheels point. */
+        final Sprung[] body = new Sprung[Script.UNITS]; final double[] bodyAt = new double[Script.UNITS], steer = new double[Script.UNITS]; final V3[] bodyPos = new V3[Script.UNITS], bodyVel = new V3[Script.UNITS]; final int[] bodyShots = new int[Script.UNITS];
     }
     private static MinecraftServer server;
     private static Show show;
@@ -260,7 +263,7 @@ public final class Trailer {
             Entity e = make(l, Lot.UNITS[u]);
             if (e instanceof RigEntity r) r.rails = true; else if (e instanceof TankEntity t) t.rails = true;
             e.setAttached(Livery.TYPE, new Livery(Look.CUSTOM, "black")); e.setAttached(Look.BANNER, Emblem.flag(u + 1));        // black, the letter, and its number on its side
-            s.unit[u] = e; drive(e, u, s.plan, s.pre, s.pose); l.addFreshEntity(e);
+            s.unit[u] = e; drive(s, e, u, s.plan, s.pre, s.pose); l.addFreshEntity(e);
         }
         for (int i = 0; i < s.man.length; i++) {
             SoldierEntity m = MonolithF35B.SOLDIER.create(l, EntitySpawnReason.COMMAND); m.addTag(TAG);
@@ -277,22 +280,49 @@ public final class Trailer {
         }
         s.dolly = EntityType.BLOCK_DISPLAY.create(l, EntitySpawnReason.COMMAND); s.dolly.addTag(TAG); l.addFreshEntity(s.dolly);
     }
-    /** Puts one of the column where the script has it at this tick. */
-    private static void drive(Entity e, int u, Plan plan, double n, Script.Pose o) {
+    /**
+     * Puts one of the column where the script has it at this tick. Where it goes is the script's; what its hull does on the way is its own:
+     * it rides on its springs (see {@link Sprung}), squats and dives, leans out of the bends, rocks when a rocket leaves it, and its front wheels are turned into the bend.
+     */
+    private static void drive(Show s, Entity e, int u, Plan plan, double n, Script.Pose o) {
         Script.unit(plan, n, u, o); V3 v = o.q.forward().mul(o.speed);
+        Sprung b = s.body[u];
+        if (b == null) b = s.body[u] = e instanceof RigEntity r ? Sprung.of(r.spec) : e instanceof TankEntity t ? Sprung.of(t.st.sp) : null;
+        double steer = 0;
+        if (b != null) {
+            double dt = (n - s.bodyAt[u]) / 20; V3 was = s.bodyPos[u];
+            // led on from where it was, or put somewhere else by a cut: then it stands there as if it had always stood there
+            boolean led = o.shown && was != null && dt > 0 && dt <= 0.25 && o.pos.sub(was).len() < 0.6 + 3 * dt * Math.max(o.speed, s.bodyVel[u].len());
+            if (!led) { b.rest(); s.steer[u] = 0; }
+            else {
+                V3 a = v.sub(s.bodyVel[u]).mul(1 / dt), f = o.q.forward(), fl = new V3(f.x, 0, f.z).norm(), right = new V3(-fl.z, 0, fl.x);
+                double left = Math.max(-5, Math.min(5, -a.dot(right)));
+                b.step(dt, Math.max(-5, Math.min(5, a.dot(fl))), left, o.speed, o.speed > 0.2 ? ROUGH : 0, o.jack);
+                if (e instanceof RigEntity r && !r.spec.tracked && o.speed > 0.5) steer = Math.max(-r.spec.lock, Math.min(r.spec.lock, Math.atan(r.spec.base * left / (o.speed * o.speed))));
+                s.steer[u] += Math.max(-1.1 * dt, Math.min(1.1 * dt, steer - s.steer[u]));
+                if (e instanceof RigEntity r && r.shots > s.bodyShots[u] && !r.spec.heavy) b.kick(KICK * (r.shots - s.bodyShots[u]), r.spec.hingeZ);
+            }
+            s.bodyAt[u] = n; s.bodyPos[u] = o.pos; s.bodyVel[u] = v; if (e instanceof RigEntity r) s.bodyShots[u] = r.shots;
+        }
+        V3 pos = b == null ? o.pos : o.pos.add(o.q.up().mul(b.heave));
+        Quat q = b == null ? o.q : o.q.mul(Quat.axisAngle(new V3(1, 0, 0), b.pitch)).mul(Quat.axisAngle(new V3(0, 0, 1), b.roll)).normalize();
         if (e instanceof RigEntity r) {
-            Rig.State st = r.st; st.pos = o.pos; st.q = o.q; st.vel = v; st.omega = V3.ZERO; st.engine = 1; st.steer = 0;
+            Rig.State st = r.st; st.pos = pos; st.q = q; st.vel = v; st.omega = V3.ZERO; st.engine = 1; st.steer = s.steer[u];
             st.rpm = o.speed > 0.2 ? 0.5 : o.el > 0.01 && o.el < 0.99 ? 0.55 : 0.3; st.rollL += o.speed / 20; st.rollR += o.speed / 20;
             st.jack = o.jack; st.el = o.el * r.spec.elMax; st.lid = o.lid; st.aligned = o.el >= 1 && o.lid >= 1;
+            if (b != null) for (int i = 0; i < Math.min(st.wheel.length, b.travel.length); i++) st.wheel[i] = b.travel[i];
             r.applyToEntity();
         } else if (e instanceof TankEntity t) {
-            TankModel.State st = t.st; st.pos = o.pos; st.q = o.q; st.vel = v; st.omega = V3.ZERO; st.engine = 1; st.rpm = o.speed > 0.2 ? 0.55 : 0.3;
+            TankModel.State st = t.st; st.pos = pos; st.q = q; st.vel = v; st.omega = V3.ZERO; st.engine = 1; st.rpm = o.speed > 0.2 ? 0.55 : 0.3;
             st.trackL += o.speed / 20; st.trackR += o.speed / 20; st.speedL = st.speedR = o.speed;
+            if (b != null) for (int i = 0; i < Math.min(st.wheel.length, b.travel.length); i++) st.wheel[i] = b.travel[i];
             t.applyToEntity();
         }
     }
+    /** How rough the studio's roads are for the springs (1: a good road), and the push of one rocket leaving a light launcher, N s. */
+    private static final double ROUGH = 1.3, KICK = 3300;
     private static void place(Show s, ServerLevel l, int n) {
-        for (int u = 0; u < s.unit.length; u++) if (s.unit[u] != null && !s.unit[u].isRemoved()) drive(s.unit[u], u, s.plan, n, s.pose);
+        for (int u = 0; u < s.unit.length; u++) if (s.unit[u] != null && !s.unit[u].isRemoved()) drive(s, s.unit[u], u, s.plan, n, s.pose);
         for (int i = 0; i < s.man.length; i++) if (s.man[i] != null && !s.man[i].isRemoved()) { Script.man(s.plan, n, i, s.m); s.man[i].stand(s.m.x, s.m.y, s.m.z, s.m.yaw, s.m.act); }
         boolean over = n >= s.plan.start[Plan.I] - 2 && n <= s.plan.start[Plan.J];
         for (int i = 0; i < s.flight.length; i++) if (s.flight[i] != null && !s.flight[i].isRemoved()) {
@@ -375,6 +405,12 @@ public final class Trailer {
     // ------------------------------------------------------------------ for the test
     public static int[] testIds() { Show s = show; if (s == null) return new int[0]; int[] a = new int[s.unit.length]; for (int i = 0; i < a.length; i++) a[i] = s.unit[i] == null ? -1 : s.unit[i].getId(); return a; }
     public static int testTick() { return show == null ? Integer.MIN_VALUE : show.done; }
+    /** For the trial: how many hulls ride on their springs, and the most any wheel has come in or out (m), any hull nods and leans (degrees), any front wheel is turned (degrees). */
+    public static double[] testSprings() {
+        Show s = show; double[] a = new double[5]; if (s == null) return a;
+        for (int u = 0; u < s.body.length; u++) { Sprung b = s.body[u]; if (b == null || s.unit[u] == null || s.unit[u].getY() < -20) continue; a[0]++; for (double t : b.travel) a[1] = Math.max(a[1], Math.abs(t)); a[2] = Math.max(a[2], Math.abs(Math.toDegrees(b.pitch))); a[3] = Math.max(a[3], Math.abs(Math.toDegrees(b.roll))); a[4] = Math.max(a[4], Math.abs(Math.toDegrees(s.steer[u]))); }
+        return a;
+    }
     /** The sets stand and nobody is working on them. */
     public static boolean built() { ServerLevel l = server == null ? null : server.getLevel(WORLD); return l != null && Studio.job == null && Studio.stands(l); }
     public static boolean kept(ServerPlayer p) { return server != null && Files.exists(file(server, p.getUUID())); }

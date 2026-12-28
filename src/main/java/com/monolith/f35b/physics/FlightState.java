@@ -38,6 +38,8 @@ public final class FlightState extends Rigid {
     public double leanKept;
     /** The figure ran out of speed and the computer has ended it, though the pilot still holds the stick; until he lets go. */
     public boolean spent;
+    /** 0..1: for a figure beyond the stall the computer turns the leading edges down and the flaperons up, and the wing lets go of the flow at once instead of slowly. */
+    public double shed;
     public double vsiPrev;
     public double engine = 0;       // 0 = cold, 1 = at idle or above
     public double doors = 0;        // lift fan / intake doors, 0..1
@@ -53,7 +55,7 @@ public final class FlightState extends Rigid {
         fanRpm = s.fanRpm; n1 = s.n1;
         elevator = s.elevator; aileron = s.aileron; rudder = s.rudder; lef = s.lef; flaps = s.flaps;
         tvcPitch = s.tvcPitch; tvcYaw = s.tvcYaw;
-        damage = s.damage; pitchIntegral = s.pitchIntegral; figure = s.figure; pathKept = s.pathKept; pathFrom = s.pathFrom; leanKept = s.leanKept; spent = s.spent;
+        damage = s.damage; pitchIntegral = s.pitchIntegral; figure = s.figure; pathKept = s.pathKept; pathFrom = s.pathFrom; leanKept = s.leanKept; spent = s.spent; shed = s.shed;
     }
 
 }
