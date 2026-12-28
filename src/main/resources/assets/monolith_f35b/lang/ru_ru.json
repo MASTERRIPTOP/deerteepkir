@@ -35,6 +35,8 @@
   "hud.monolith_f35b.normal": "ПОЛЁТ",
   "hud.monolith_f35b.fuel": "МАЛО ТОПЛИВА",
   "hud.monolith_f35b.stall": "СВАЛИВАНИЕ",
+  "hud.monolith_f35b.cobra": "КОБРА",
+  "hud.monolith_f35b.cobra_key": "Кобра: держи %s и %s",
   "hud.monolith_f35b.gear_warn": "ВЫПУСТИ ШАССИ",
   "hud.monolith_f35b.brake": "ТОРМОЗ",
   "subtitles.monolith_f35b.f35b_engine": "Двигатель F-35B",

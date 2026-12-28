@@ -28,6 +28,16 @@ public final class FlightState extends Rigid {
     public double wow;              // weight on wheels 0..1
     public double damage;           // 0..1
     public double pitchIntegral;    // FCS state
+    /** Seconds the computer still has to bring it back from a figure flown beyond the stall; 0: nothing to bring back. */
+    public double figure;
+    /** The climb angle of its path when that figure began, radians: where the path is put back to afterwards. */
+    public double pathKept;
+    /** Where it was when that figure began: together with the angle, the line it is put back on. */
+    public V3 pathFrom = V3.ZERO;
+    /** How its wings lay when the figure began: the height of the right wing tip over the left, as a share of the span. */
+    public double leanKept;
+    /** The figure ran out of speed and the computer has ended it, though the pilot still holds the stick; until he lets go. */
+    public boolean spent;
     public double vsiPrev;
     public double engine = 0;       // 0 = cold, 1 = at idle or above
     public double doors = 0;        // lift fan / intake doors, 0..1
@@ -43,7 +53,7 @@ public final class FlightState extends Rigid {
         fanRpm = s.fanRpm; n1 = s.n1;
         elevator = s.elevator; aileron = s.aileron; rudder = s.rudder; lef = s.lef; flaps = s.flaps;
         tvcPitch = s.tvcPitch; tvcYaw = s.tvcYaw;
-        damage = s.damage; pitchIntegral = s.pitchIntegral;
+        damage = s.damage; pitchIntegral = s.pitchIntegral; figure = s.figure; pathKept = s.pathKept; pathFrom = s.pathFrom; leanKept = s.leanKept; spent = s.spent;
     }
 
 }

@@ -113,6 +113,7 @@ public class Autopilot implements ClientModInitializer {
                     case "truck" -> truck();
                     case "garrison" -> garrison();
                     case "jets" -> jets();
+                    case "cobra" -> cobra();
                     case "ifv" -> ifv();
                     case "raskol" -> raskol();
                     case "lun" -> lun();
@@ -1419,6 +1420,103 @@ public class Autopilot implements ClientModInitializer {
     private void hang(int n) {
         V3 p = here();
         for (int i = 0; i < n; i++) { run(m -> { var j = F35BClient.localJet; if (j == null) return; j.setPos(p.x, p.y, p.z); j.st.pos = p; j.st.q = facing(new V3(0, 0, -1)); j.st.omega = V3.ZERO; j.st.vel = new V3(0, 0, -100); }); waitTicks(1); }
+    }
+    // ------------------------------------------------------------------ Pugachev's Cobra
+    /** Level flight at this speed with the nose as high as the wing needs it there, so that the path really is level and not a slide down. */
+    private void trimmed(double speed) {
+        run(m -> { var j = F35BClient.localJet; if (j == null) return; var af = j.airframe();
+            double rho = 1.225 * Math.exp(-Math.max(0, j.getY() - com.monolith.f35b.physics.FlightModel.SEA_LEVEL) * com.monolith.f35b.physics.FlightModel.ALT_SCALE / 8500.0), q = 0.5 * rho * speed * speed * af.wingArea;
+            double a = ((af.massEmpty + Math.max(0, j.st.fuel)) * com.monolith.f35b.physics.FlightModel.G / q - af.cl0) / (af.clAlpha + 0.30 / Math.toRadians(25));
+            j.st.q = facing(new V3(0, Math.sin(a), -Math.cos(a))); j.st.omega = V3.ZERO; j.st.vel = new V3(0, 0, -speed); j.st.figure = 0; j.st.pitchIntegral = 0; });
+    }
+    /** What a figure did: the steepest the air met the wing, the most it rose over and sank under its line (blocks), the least speed, the most the wings tilted and the load, and how it flew when it was over. */
+    private record Figure(double alphaTop, double up, double down, double slowest, double lean, double load, double alphaAtLetGo, double alphaEnd, double sinkEnd, double offEnd, double speedEnd, double turned, double hurt, double v0) { }
+    /**
+     * The limiter held off and the stick pulled for so many ticks, then both let go, as a pilot does it with his two keys; watched for so many ticks more.
+     * With a name for pictures the game is slowed to two ticks a second and every tick of the figure is kept as a picture, seen from a tripod beside the line it flies along.
+     */
+    private Figure figure(double speed, int held, int after, String film) {
+        height(40); for (int i = 0; i < 12; i++) { trimmed(speed); waitTicks(1); } waitTicks(4);
+        V3 p0 = here(); double v0 = get(m -> F35BClient.localJet.st.tas); net.minecraft.world.phys.Vec3 tripod = new net.minecraft.world.phys.Vec3(p0.x + 105, p0.y - 7, p0.z - 105);
+        int fov = get(m -> m.options.fov().get()); boolean hid = get(m -> m.options.hideGui);
+        if (film != null) { run(m -> { m.options.fov().set(30); m.options.hideGui = true; com.monolith.f35b.client.mesh.ObjMesh.whole = true; }); cmd("tick rate 2"); waitTicks(2); }
+        int n = held + after; java.util.List<double[]> log = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        try {
+            // the keys go down and come up on exact ticks, and every tick is measured, however slowly this machine draws
+            everyTick(m -> {
+                int t = log.size(); if (t >= n) return; var j = F35BClient.localJet; if (j == null) { log.add(null); return; }
+                if (t == 0) { KeyMapping.set(KeyBindingHelper.getBoundKeyOf(KeyBinds.LIMITER), true); KeyMapping.set(KeyBindingHelper.getBoundKeyOf(m.options.keyDown), true); }
+                if (t == held) { KeyMapping.set(KeyBindingHelper.getBoundKeyOf(KeyBinds.LIMITER), false); KeyMapping.set(KeyBindingHelper.getBoundKeyOf(m.options.keyDown), false); }
+                log.add(new double[]{j.st.alphaDeg, j.st.pos.y, j.st.tas, j.st.vel.y, j.st.q.right().y, j.st.nz, j.st.damage, j.st.pos.x, j.st.pos.z, j.st.figure, j.st.spent ? 1 : 0});
+            });
+            for (int seen = 0; seen < n; ) {
+                int have = log.size(); if (have <= seen) { sleep(3); continue; }
+                int t = have - 1; double[] s = log.get(t); seen = have;
+                if (s == null) throw new IllegalStateException("out of the jet in the middle of the figure, tick " + t);
+                if (film != null) {
+                    double dx = s[7] - tripod.x, dy = s[1] + 1.5 - tripod.y, dz = s[8] - tripod.z; float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz)), pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)));
+                    run(m -> { com.monolith.f35b.client.os.Shots.lensEye = tripod; com.monolith.f35b.client.os.Shots.lensYaw = yaw; com.monolith.f35b.client.os.Shots.lensPitch = pitch; com.monolith.f35b.client.os.Shots.lens = true; });
+                    sleep(300); String name = String.format(Locale.ROOT, "%s_%03d", film, t); snaps.incrementAndGet();
+                    run(m -> Screenshot.takeScreenshot(m.getMainRenderTarget(), 1, im -> { try (im) { byte[] b = com.monolith.f35b.client.os.Pics.jpeg(im, 88); var d = m.gameDirectory.toPath().resolve("screenshots"); java.nio.file.Files.createDirectories(d); java.nio.file.Files.write(d.resolve(name + ".jpg"), b); } catch (Exception e) { say("WRONG: picture " + name + ": " + e); bad++; } finally { snaps.decrementAndGet(); } }));
+                    for (int i = 0; i < 200 && snaps.get() > 0; i++) sleep(10);
+                }
+            }
+        } finally {
+            everyTick(null); release(o -> o.keyDown); release(KeyBinds.LIMITER);
+            if (film != null) { cmd("tick rate 20"); run(m -> { com.monolith.f35b.client.os.Shots.lens = false; m.options.fov().set(fov); m.options.hideGui = hid; com.monolith.f35b.client.mesh.ObjMesh.whole = false; }); waitTicks(5); }
+        }
+        double[] top = {0, 0, 0, 1e9, 0, 0, 0}, last = log.get(n - 1);
+        for (int t = 0; t < n; t++) {
+            double[] s = log.get(t); if (s == null) throw new IllegalStateException("out of the jet in the middle of the figure, tick " + t);
+            top[0] = Math.max(top[0], s[0]); top[1] = Math.max(top[1], s[1] - p0.y); top[2] = Math.min(top[2], s[1] - p0.y); top[3] = Math.min(top[3], s[2]);
+            top[4] = Math.max(top[4], Math.abs(Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, s[4])))))); top[5] = Math.max(top[5], s[5]); if (t == held) top[6] = s[0];
+            if (t % 10 == 0 || t == held) say(String.format(Locale.ROOT, "figure %3d: alpha %6.1f  y %+6.1f  V %5.1f  vs %+5.1f  load %4.1f  computer %.1f%s", t, s[0], s[1] - p0.y, s[2], s[3], s[5], s[9], s[10] > 0 ? " (ended for him)" : ""));
+        }
+        return new Figure(top[0], top[1], top[2], top[3], top[4], top[5], top[6], last[0], last[3], last[1] - p0.y, last[2], Math.toDegrees(Math.atan2(last[7] - p0.x, -(last[8] - p0.z))), last[6], v0);
+    }
+    /** Run at the end of every tick of the game while it is set: for what has to be done or measured on an exact tick. */
+    private volatile java.util.function.Consumer<Minecraft> everyTick; private boolean everyTickOn;
+    private void everyTick(java.util.function.Consumer<Minecraft> f) {
+        if (!everyTickOn) { everyTickOn = true; run(m -> ClientTickEvents.END_CLIENT_TICK.register(c -> { var g = everyTick; if (g != null) g.accept(c); })); }
+        everyTick = f;
+    }
+    private void cobraOf(String id, int x, double gear, boolean whole) {
+        each(id + " cobra", () -> {
+            calm(); takeOff(id, x, gear); tap(KeyBinds.AFTERBURNER);                               // dry power from here on: the figure is flown on it
+            height(40); for (int i = 0; i < 12; i++) { trimmed(105); waitTicks(1); }
+            check(get(m -> com.monolith.f35b.physics.FlightModel.corridor(F35BClient.localJet.airframe(), F35BClient.localJet.st)), "at 380 km/h the pilot is told that the figure can be flown");
+            Figure f = figure(105, 30, 150, whole ? id + "_cobra" : null);
+            say(id + " cobra: " + f);
+            check(f.alphaTop >= 100 && f.alphaTop <= 128, "the nose goes past the vertical and no further than the law lets it: " + f.alphaTop);
+            check(f.up <= 42 && f.down >= -15, "it stays on its line through the figure: rose " + f.up + ", sank " + f.down + " blocks");
+            check(f.slowest < 0.78 * f.v0 && f.slowest > 45, "it brakes hard in the air but does not stop: " + f.v0 + " -> " + f.slowest + " m/s");
+            check(Math.abs(f.sinkEnd) < 4 && f.alphaEnd < 22 && Math.abs(f.offEnd) <= 16, "seven seconds later it flies level again on the line it left: sinking " + f.sinkEnd + " m/s, " + f.offEnd + " blocks off it, alpha " + f.alphaEnd);
+            check(f.lean < 12 && Math.abs(f.turned) < 6, "wings level and straight on all the while: tilted " + f.lean + ", turned " + f.turned + " degrees");
+            check(f.load < 7.6 && f.hurt == 0, "within what the airframe takes: " + f.load + " g, damage " + f.hurt);
+            if (!whole) return;
+            run(m -> m.options.hideGui = false); view(CameraType.THIRD_PERSON_BACK);
+            // seen by the pilot: the word on his display while the figure lasts
+            height(40); for (int i = 0; i < 12; i++) { trimmed(105); waitTicks(1); } waitTicks(4);
+            hold(KeyBinds.LIMITER); hold(o -> o.keyDown); waitTicks(24); shot(id + "_cobra_display"); release(o -> o.keyDown); release(KeyBinds.LIMITER); waitTicks(120);
+            // held far too long: the computer ends it for him, and he does not fall out of the sky
+            Figure g = figure(105, 100, 130, null);
+            say(id + " held: " + g);
+            check(g.alphaAtLetGo < 35, "held for five seconds, the computer has long ended the figure by itself: alpha " + g.alphaAtLetGo + " as he lets go");
+            check(g.alphaTop <= 130 && g.down >= -48 && g.hurt == 0, "and the jet neither fell over backwards nor fell out of the sky: top " + g.alphaTop + ", sank " + g.down + " blocks");
+            check(Math.abs(g.sinkEnd) < 5 && g.speedEnd > 75, "it flies on: " + g.speedEnd + " m/s, sinking " + g.sinkEnd);
+            // far too fast: there is no figure, holding the limiter off only moves the limit
+            Figure h = figure(220, 16, 50, null);
+            say(id + " fast: " + h);
+            check(h.alphaTop < 45 && h.load < 9.8 && h.hurt == 0, "at 790 km/h the same keys give a hard pull and no somersault: alpha " + h.alphaTop + ", " + h.load + " g");
+            height(40); for (int i = 0; i < 6; i++) { trimmed(220); waitTicks(1); }
+            check(!get(m -> com.monolith.f35b.physics.FlightModel.corridor(F35BClient.localJet.airframe(), F35BClient.localJet.st)), "and at that speed he is not offered the figure");
+            view(CameraType.FIRST_PERSON); eject(id);
+        });
+    }
+    private void cobra() {
+        cobraOf("su57", 96000, 2.0, true);
+        cobraOf("su47", 97000, 2.15, false);
+        cobraOf("f22", 98000, 2.05, false);
     }
     private V3 here() { return get(m -> { var j = F35BClient.localJet; return j == null ? new V3(m.player.getX(), m.player.getY(), m.player.getZ()) : j.st.pos; }); }
     private int tank(double x, double z) {

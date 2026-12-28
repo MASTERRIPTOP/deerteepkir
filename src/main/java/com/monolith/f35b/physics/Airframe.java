@@ -73,6 +73,8 @@ public final class Airframe {
     public boolean hasLiftSystem() { return liftFan > 0; }
     public boolean hasBurner() { return thrustAb > thrustMil; }
     public boolean hasTvc() { return tvcPitchDeg > 0; }
+    /** The most the wing gives on its way through the stall, as a coefficient: what a sudden pull loads the airframe with. */
+    public double liftTop() { return cl0 + clAlpha * (aStall + 0.12) + 0.2; }
 
     // ------------------------------------------------------------------ data
     public static final Airframe F35B = new Builder("F-35B Lightning II")

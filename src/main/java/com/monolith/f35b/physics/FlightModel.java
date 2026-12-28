@@ -27,6 +27,15 @@ public final class FlightModel {
     public static final double NOZZLE_MAX_DEG = 95.0;  // three-bearing swivel module
 
     public static final double NZ_MAX = 7.0, NZ_MIN = -2.0;
+    /** Seconds the computer takes at most to put the jet back on its path after a figure flown beyond the stall. */
+    public static final double FIGURE = 9.0;
+    // The law beyond the stall, for the jets that vector their thrust. The nose goes up at POST_RATE rad/s: fast enough that the wing
+    // has thrown the jet upwards for a third of a second only, which is what keeps a Cobra on its line. It comes back at BACK_RATE.
+    static final double POST_RATE = 2.0, POST_GAIN = 3.2, BACK_GAIN = 2.4, BACK_RATE = 1.45;
+    // Afterwards: how hard the path is pulled back to where it was, the least load that is used for it, how fast the nose follows
+    static final double PATH_GAIN = 1.1, PATH_DOWN = -0.4, PATH_NOSE = 2.5;
+    // The wings are held as they lay; the figure is ended for the pilot when the path has sunk SINK rad or the nose is past OVER rad
+    static final double LEAN_GAIN = 3.0, LEAN_BACK = 2.5, SINK = 0.10, OVER = 2.18;
     public static final double ALPHA_LIM = Math.toRadians(20.0);
     public static final double ALPHA_LIM_HI = Math.toRadians(50.0);
     public static final double G = 9.80665;
@@ -143,11 +152,32 @@ public final class FlightModel {
         double hoverAuth = conv * clamp(((leavingHover ? 125.0 : 85.0) - V) / 30.0, 0, 1);
 
         // With the limiter held off, a vectoring jet hands pitch straight to the pilot. The Cobra is
-        // flown by hand: pull, let go, and the normal law brings the nose back down.
-        boolean direct = !c.fcsOn || (c.highAlpha && af.hasTvc() && Math.abs(c.pitch) > 0.1);
+        // flown by hand: pull, let go, and the computer brings the nose back down and the path back
+        // to where it was. Only inside the corridor, though: faster than that the wing would load the
+        // airframe beyond its limit on the way up, and holding the limiter off just moves the limit.
+        double gamma = V > 15 ? Math.asin(clamp(airV.y / V, -1, 1)) : 0;
+        boolean corridor = corridor(af, qbar, mass);
+        boolean pull = c.fcsOn && c.highAlpha && af.hasTvc() && Math.abs(c.pitch) > 0.1 && s.nozzle < 0.02 && !s.onGround;
+        if (Math.abs(c.pitch) <= 0.1) s.spent = false;                          // the stick is back in the middle: the next pull is a new figure
+        // out of speed with the nose still up, falling through its path or the nose too far over: the computer ends the figure itself, whatever the pilot holds
+        if (pull && s.figure > 0 && alpha > af.alphaLim && (V < af.slow * 0.9 || gamma < s.pathKept - SINK || alpha > OVER)) s.spent = true;
+        boolean post = pull && !s.spent && (corridor || s.figure > 0);
+        double lean = s.q.right().y;
+        if (post) { if (s.figure <= 0) { s.pathKept = gamma; s.pathFrom = s.pos; s.leanKept = Math.abs(lean) < 0.35 ? lean : 0; } s.figure = FIGURE; }
+        else if (s.figure > 0) {
+            // the pilot has let go: it is the computer's now, until he takes the stick again or it is back on its path
+            // a key let go is a stick that takes a fifth of a second to come back to the middle; one that is still held after that is a pilot flying
+            // Until the nose is back down it stays the computer's whatever the stick says: a pilot who flies by pointing has his stick pushed over all the while
+            boolean taken = Math.abs(c.pitch) > 0.1 && !s.spent && s.figure < FIGURE - 0.4 && Math.abs(alpha) < af.alphaLim;
+            boolean away = Math.abs(alpha) < af.alphaLim && (Math.abs(lean - s.leanKept) > 0.5 || Math.abs(c.roll) > 0.3);      // banked or rolling: he is flying something else
+            s.figure = taken || away || s.onGround || hoverAuth > 0 ? 0 : Math.max(0, s.figure - dt);
+        }
+        boolean direct = !c.fcsOn || post;
+        // back from a figure and too slow to fly: the engines go to full dry power by themselves and stay there until it flies again
+        if (s.figure > 0 && !post && s.engine >= 1) nCmd = Math.max(nCmd, IDLE_N1 + (1 - IDLE_N1) * clamp((af.slow * 1.25 - V) / (af.slow * 0.15), 0, 1));
         if (!direct) {
             // --- pitch: load-factor command, flight-path hold with the stick centred
-            double stick = clamp(c.pitch, -1, 1);
+            double stick = s.spent && s.figure > 0 ? 0 : clamp(c.pitch, -1, 1);
             double nzCmd = nzHold + (stick >= 0 ? stick * (af.nzMax - nzHold) : stick * (nzHold - af.nzMin));
             // running out of speed: let the nose come down by itself instead of hanging on to a stall
             if (hoverAuth < 0.05 && !s.onGround && s.q.up().y > 0 && s.q.forward().y > -0.1)
@@ -159,8 +189,25 @@ public final class FlightModel {
             double Vq = Math.max(V, af.slow * 0.643);
             double qCmd = (nzCmd * G - gAero.z) / Vq;
             qCmd = clamp(qCmd, -1.2, 1.2);
+            if (s.figure > 0) {
+                // back from beyond the stall: first the nose to the path, as fast as it went up, then the path to where it was
+                double rest = af.alphaLim * 0.55;
+                if (alpha > af.alphaLim) qCmd = Math.min(qCmd, -clamp(BACK_GAIN * (alpha - rest), 0, BACK_RATE));
+                else {
+                    // the load that bends the path back, the angle of attack that gives this load at this speed, and the nose put there
+                    // above its old line it comes down to it, never the other way: height is bought with speed, and it has none to spare.
+                    // Too slow to fly level at all, it lets the path sink and takes the speed that gives
+                    double line = s.pathFrom.y + Math.tan(s.pathKept) * Math.hypot(s.pos.x - s.pathFrom.x, s.pos.z - s.pathFrom.z);
+                    double poor = clamp((af.slow * 0.95 - V) / (af.slow * 0.25), 0, 1);
+                    double want = s.pathKept + clamp((line - s.pos.y) / (Vq * 2.5), -0.14, 0) * clamp((s.figure - 1.0) / 1.5, 0, 1) - 0.30 * poor;
+                    double nzD = clamp(Math.cos(gamma) + PATH_GAIN * (want - gamma) * Vq / G, PATH_DOWN, 2.4);
+                    double aD = clamp((nzD * mass * G / Math.max(qbar * af.wingArea, 1) - af.cl0 - 0.30 * s.lef) / af.clAlpha, -0.06, af.alphaLim * (0.9 - 0.45 * poor));
+                    qCmd = clamp((nzD - Math.cos(gamma)) * G / Vq + PATH_NOSE * (aD - alpha), -1.2, 1.2);
+                }
+            }
             double err = qCmd - qr;
-            s.pitchIntegral = clamp(s.pitchIntegral + err * dt * 1.4, -0.9, 0.9);
+            if (s.figure > 0 && alpha > af.alphaLim) s.pitchIntegral = 0;       // the nose is being thrown back: nothing to trim yet
+            else s.pitchIntegral = clamp(s.pitchIntegral + err * dt * 1.4, -0.9, 0.9);
             elevCmd = clamp(2.6 * err + s.pitchIntegral, -1, 1);
 
             // --- roll: rate command
@@ -169,6 +216,7 @@ public final class FlightModel {
             // stick centred and nearly level: hold the wings level instead of drifting off
             double bank = Math.toRadians(s.q.bankDeg());
             if (Math.abs(c.roll) < 0.05 && Math.abs(bank) < 0.21) pCmd = -bank * 1.2;
+            if (s.figure > 0 && Math.abs(c.roll) < 0.05 && (alpha > af.alphaLim || Math.abs(bank) >= 0.21)) pCmd = clamp(LEAN_BACK * (lean - s.leanKept), -pMax, pMax);
             ailCmd = clamp(4.5 * (pCmd - p) / Math.max(pMax, 0.4), -1, 1);
 
             // --- yaw: turn coordination plus a yaw damper, pedals bias the sideslip target
@@ -179,8 +227,8 @@ public final class FlightModel {
         } else if (c.highAlpha && af.hasTvc()) {
             // post-stall law: the stick asks for a pitch rate, fading out near 115 degrees of AoA
             double room = c.pitch > 0 ? clamp((Math.toRadians(115) - alpha) / 0.7, 0, 1) : 1;
-            elevCmd = clamp(2.4 * (clamp(c.pitch, -1, 1) * 1.5 * room - qr), -1, 1);
-            ailCmd = clamp(clamp(c.roll, -1, 1) - 1.2 * p, -1, 1);
+            elevCmd = clamp(POST_GAIN * (clamp(c.pitch, -1, 1) * POST_RATE * room - qr), -1, 1);
+            ailCmd = clamp(clamp(c.roll, -1, 1) - 1.2 * p + (Math.abs(c.roll) < 0.05 ? LEAN_GAIN * (lean - s.leanKept) : 0), -1, 1);
             rudCmd = clamp(clamp(c.yaw, -1, 1) - 1.6 * r + 1.5 * beta, -1, 1);
             s.pitchIntegral = 0;
         } else {
@@ -457,6 +505,13 @@ public final class FlightModel {
         s.vsi = s.vel.y;
         s.stalled = sep < 0.75 && V > 25 && !s.onGround;
         s.gearOverspeed = s.gear > 0.2 && s.ias > 140;    // ~270 kt gear limit
+    }
+
+    /** Slow enough for a figure beyond the stall: the wing could not load the airframe past its limit on the way up. */
+    public static boolean corridor(Airframe af, double qbar, double mass) { return qbar * af.wingArea * af.liftTop() < mass * G * af.nzMax; }
+    /** The same for the pilot's display: is this a jet that can, and is it flying where it may. */
+    public static boolean corridor(Airframe af, FlightState s) {
+        return af.hasTvc() && !s.onGround && s.nozzle < 0.02 && s.tas > af.slow * 1.2 && corridor(af, s.qbar, af.massEmpty + Math.max(0, s.fuel));
     }
 
     /** Flat ground helper, used by the standalone tests. */

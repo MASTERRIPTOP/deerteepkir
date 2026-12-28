@@ -81,7 +81,12 @@ public final class JetHud implements HudElement {
         int wy = cy + 30;
         if (JetArmsClient.warned && jet.tickCount % 8 < 5) wy = warn(g, mc, cx, wy, "missile", RED);
         if (st.fuel < jet.airframe().fuelMax * 0.1) wy = warn(g, mc, cx, wy, "fuel", AMBER);
-        if (st.stalled) wy = warn(g, mc, cx, wy, "stall", RED);
+        // beyond the stall on purpose is a figure, not a warning; and where such a figure can be flown the pilot is told how
+        if (st.figure > 0 && st.alphaDeg > Math.toDegrees(jet.airframe().alphaLim)) wy = warn(g, mc, cx, wy, "cobra", GREEN);
+        else if (st.stalled) wy = warn(g, mc, cx, wy, "stall", RED);
+        else if (jet.locallyControlled && !hover && st.figure <= 0 && st.gear < 0.5 && com.monolith.f35b.physics.FlightModel.corridor(jet.airframe(), st)) {
+            Component m = t("cobra_key", KeyBinds.LIMITER.getTranslatedKeyMessage(), mc.options.keyDown.getTranslatedKeyMessage()); text(g, cx - mc.font.width(m) / 2, wy, m, DIM); wy += 12;
+        }
         if (!hover && st.gear < 0.5 && st.aglM < 40 && st.vsi < -6) wy = warn(g, mc, cx, wy, "gear_warn", RED);
         if (st.onGround && F35BClient.brakeOn()) warn(g, mc, cx, wy, "brake", AMBER);
     }

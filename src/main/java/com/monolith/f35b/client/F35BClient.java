@@ -140,6 +140,7 @@ public class F35BClient implements ClientModInitializer {
             r = clamp(off * 1.3 * far - Math.toRadians(jet.st.q.bankDeg()) * (1 - far), -1, 1);
             y += clamp(aim.x * 0.6, -0.4, 0.4);
             if (o.keyLeft.isDown() || o.keyRight.isDown()) r = axis(o.keyRight, o.keyLeft);
+            if (limiterOff && (o.keyDown.isDown() || o.keyUp.isDown())) p = axis(o.keyDown, o.keyUp);      // a figure beyond the stall is pulled by hand, also by a pilot who flies by pointing
         } else {
             p = axis(o.keyDown, o.keyUp);                                       // S pulls, W pushes
             r = axis(o.keyRight, o.keyLeft);
