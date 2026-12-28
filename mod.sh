@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Ставит на сервер MONOLITH мод 9.4.0 с замком (мостики кораблей, центральный пост подлодки, авианосец в деталях, входящие в КПК): модели и скины в файле зашифрованы, ключ игрокам выдаёт только этот сервер, когда пустит в игру.
+# Ставит на сервер MONOLITH мод 9.6.0 с замком (файлы из Telegram в КПК, камера на штативе, оружие нового рисунка, руки из Майнкрафта): модели и скины в файле зашифрованы, ключ игрокам выдаёт только этот сервер, когда пустит в игру.
 # Мод «Зона» при этом убирается с сервера в mods-old, как просил владелец: её существа и предметы пропадут из мира. Оставить её: ZONA=1 bash mod.sh
 # Сервер скачивает мод сам. Файл заперт паролем, пароль есть только у владельца.
 #     bash mod.sh
 # Перед установкой делает копию мира. Не запустится с новым модом: вернёт прежний. Прежний мод не удаляет, он лежит в mods-old.
 set -euo pipefail
 export LC_ALL=C.UTF-8
-V=9.4.0; SUM=6ed10d39fd1b03b0bd1fee67291fd9029ea7cfdc32c753ef6224e58b43036de1; JAR=0ea30955bd83c770b8c06b8e5fc531650c2045d4db7e459fc52de61486821ce2; PARTS="00 01"
-SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/4753f08f44d72b205ccec1769f9985997e9b687f}
+V=9.6.0; SUM=193c75659902728bc4407dfc6e55581bbae1a60f9e7ef9c506380c5a5b3a0d4e; JAR=44d5e049fe3f0ef09a1812b422d8bafa69886d0854d3ec959ff14737c79b9977; PARTS="00 01"
+SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/09e4cb5e00848a7d7a7dd5a9be4ed80903930260}
 DIR=/opt/monolith; F=monolith-aviation-pilot-$V.jar; B=mod-$V.tar; W=/var/tmp/monolith-mod; G=$DIR/config/monolith; HOME_KEY=/root/monolith-hozyain; OLD=; NEW=
 say(){ printf '\n\033[1;31m☢\033[0m %s\n' "$*"; }
 die(){ printf '\nСТОП: %s\n' "$*"; exit 1; }
@@ -84,3 +84,14 @@ OLD=; rm -rf "$W"
 printf '\n\033[1;32mГОТОВО.\033[0m На сервере мод %s, замок работает\n' "$V"; ls "$DIR/mods" | sed 's/^/  /'
 printf '\nЧтобы самолёты не ждали землю, зайди в игру оператором и один раз набери: /monolith world make 3000\nСервер заранее создаст мир на 3000 блоков вокруг тебя, понемногу, без зависаний. Сколько готово: /monolith world status\n'
 printf '\nИгрокам нужна новая сборка: /play в боте или кабинет на сайте. Они собирают её из папки этого сервера, там уже %s.\nСо старым модом на сервер не пустит.\n\nБез этого сервера модели в сборке не открываются.\nСвоя копия ключа, для одиночной игры: %s/owner_permit.dat. Никому её не давай.\n' "$V" "$HOME_KEY"
+# песни m4a и видео из Telegram сервер переводит программой ffmpeg; мод замечает её и без перезапуска, через минуту после установки
+if ! command -v "${MOD_FFMPEG:-ffmpeg}" >/dev/null 2>&1; then
+  printf '\nПесни m4a и видео из Telegram сервер переводит программой ffmpeg, а её здесь нет.\nБез неё в КПК из Telegram приходят только mp3, ogg и wav.\n'
+  if ! command -v apt-get >/dev/null 2>&1; then echo "  Поставь её тем, чем ставишь программы на этой системе: пакет называется ffmpeg. Сервер перезапускать не нужно."; exit 0; fi
+  read -rp "Поставить ffmpeg сейчас? Напиши ДА: " ff || ff=
+  case "${ff//[[:space:]]/}" in
+    ДА|Да|да|YES|Yes|yes|Y|y) echo "  Ставлю, это минута-две."
+      if (apt-get update -qq && apt-get install -y -qq ffmpeg) >/dev/null 2>&1; then echo "  ffmpeg поставлен. Сервер перезапускать не нужно: он заметит сам."; else echo "  Не поставился. Позже набери: apt-get update && apt-get install -y ffmpeg"; fi;;
+    *) echo "  Не ставлю. Если понадобится: apt-get update && apt-get install -y ffmpeg";;
+  esac
+fi
