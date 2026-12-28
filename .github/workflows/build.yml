@@ -76,6 +76,37 @@ jobs:
           [ -n "$ok" ] || { echo "the build failed; what it said is sealed in phys-log.bin"; exit 1; }
           openssl cms -encrypt -binary -stream -aes256 -outform DER -in $(ls physsrc/build/libs/*.jar | grep -v sources | head -1) -out phys-jar.bin .github/build.pem .github/factory.pem && gh release upload $SHELF phys-jar.bin --clobber
           rm -rf physsrc phys.log
+  # a mod that a studio made for the owner and that is not public. Its source comes sealed for this machine alone (.github/door.sh); the jars, what the
+  # build said and what the game showed leave sealed for one key. What is built and run here gets no token: the checkout keeps none, that step is given none
+  studio:
+    if: contains(github.event.head_commit.message, '[studio]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.2.1", cache-read-only: true }
+      - name: Take the source on board
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash .github/door.sh studio > /dev/null
+      - name: Build and fly
+        run: |
+          sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 >/dev/null
+          bash studio/ci.sh > /dev/null 2>&1 || true
+          cat studio/out/verdict.txt 2>/dev/null || echo "studio: no verdict"
+      - name: Keep what came of it, sealed
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          [ -d studio/out ] || { echo "nothing came of it"; exit 1; }
+          (cd studio/out && zip -qr ../../studio.zip .)
+          gh release view $SHELF >/dev/null 2>&1 || gh release create $SHELF --prerelease --target "$GITHUB_SHA" --title $SHELF --notes "Sealed test files."
+          openssl cms -encrypt -binary -stream -aes256 -outform DER -in studio.zip -out ev-studio.bin .github/build.pem && gh release upload $SHELF ev-studio.bin --clobber
+          v=$(cat studio/out/verdict.txt 2>/dev/null); rm -rf studio studio.zip
+          case "$v" in *"build ok"*"finished yes"*) ;; *) exit 1;; esac
   # names and signatures of the game that the local checks need; sealed like everything else
   peek:
     if: contains(github.event.head_commit.message, '[peek]')
