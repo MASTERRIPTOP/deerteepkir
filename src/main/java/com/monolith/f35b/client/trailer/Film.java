@@ -96,7 +96,6 @@ public final class Film {
         hadHide = o.hideGui; hadView = o.getCameraType(); hadDistance = o.renderDistance().get(); hadClouds = o.cloudStatus().get(); hadParticles = o.particles().get(); hadEntities = o.entityDistanceScaling().get(); hadGamma = o.gamma().get(); hadBuilder = o.prioritizeChunkUpdates().get();
         o.hideGui = true; o.setCameraType(CameraType.FIRST_PERSON);
         if (hadDistance < 16) o.renderDistance().set(16);                                       // the whole lot, from wherever the eye stands in it: then no piece of land has to be drawn anew after a cut
-        if (hadBuilder != net.minecraft.client.PrioritizeChunkUpdates.NEARBY) o.prioritizeChunkUpdates().set(net.minecraft.client.PrioritizeChunkUpdates.NEARBY);     // and what is next to the eye is drawn at once, not a few pictures late
         if (hadClouds == CloudStatus.OFF) o.cloudStatus().set(CloudStatus.FANCY);
         if (hadParticles != ParticleStatus.ALL) o.particles().set(ParticleStatus.ALL);
         if (hadEntities < 2.0) o.entityDistanceScaling().set(2.0);
@@ -148,6 +147,13 @@ public final class Film {
         int n = (int) (ticks - zero);
         if (n > last + 60) { stop(mc, false); return; }                                          // the server has not said that it is over: then it is over anyway
         mc.options.hideGui = true; if (mc.options.getCameraType() != CameraType.FIRST_PERSON) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        // Where the server lets this side see less than the whole lot (a dedicated server with a short view distance), land that comes back into view after a cut is drawn at once
+        // if it is next to the eye, not a few pictures late. Where the whole lot is in view, all of it was drawn in the dark before the first picture, and the game's own way is left
+        // alone: drawing at once would hold the picture up while the base is torn apart next to the eye.
+        if (hadBuilder != null && n >= begun + 20) {
+            var want = mc.options.getEffectiveRenderDistance() < 16 ? net.minecraft.client.PrioritizeChunkUpdates.NEARBY : hadBuilder;
+            if (mc.options.prioritizeChunkUpdates().get() != want) mc.options.prioritizeChunkUpdates().set(want);
+        }
         ClientLevel l = mc.level;
         for (int u = 0; u < units.length && u < Script.UNITS; u++) {
             Entity e = l.getEntity(units[u]); if (e == null) continue;
