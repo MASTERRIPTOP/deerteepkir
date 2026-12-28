@@ -84,7 +84,7 @@ public final class Script {
     public static final double V_WALL = 7, V_LIGHT = 9, V_PASS = 7, AXLE = 2.2;
     public static double vHeavy(Plan p) { return AXLE * Math.max(60, Math.min(240, p.bpm)) / 60; }
     /** Where the featured unit is, east of the gate, when its part begins. */
-    private static final double X_C = 64, X_D1 = 35.05, X_D = 22, X_E = 14, X_E2 = 62;
+    private static final double X_C = 57.5, X_D1 = 35.05, X_D = 22, X_E = 14, X_E2 = 62;
 
     private static void hide(int u, Pose o) { o.shown = false; o.speed = 0; o.pos = new V3(-104 + u * 7, -46, 104); o.q = Quat.ID; }
     /** On the road past the wall, its middle so far from the eastern end. */
