@@ -72,6 +72,7 @@ public class Autopilot implements ClientModInitializer {
 
     private void script() {
             com.monolith.f35b.client.suit.LookScreen.ask = false;
+            if ("guest".equals(System.getenv("TEST_ONLY"))) { guest(); return; }      // the guest's own driver opens the world from the first screen, nothing here must wait for that screen
             until("title screen", 180, m -> m.getOverlay() == null && m.screen != null && ticks > 40);
             if (String.valueOf(System.getenv("TEST_ONLY")).contains("home")) home(); if ("home".equals(System.getenv("TEST_ONLY"))) return;
             if (String.valueOf(System.getenv("TEST_ONLY")).contains("menu")) menu();
@@ -4104,6 +4105,31 @@ public class Autopilot implements ClientModInitializer {
         view(CameraType.FIRST_PERSON); say("duel done");
     }
     /** A jar locked as it goes out opens with the owner's permit, and what the lock is for really lies under it. A plain jar has nothing to show here. */
+    /** Another mod of the owner's flies an aircraft of its own in this game, driven by its own test driver from a file that driver is told of
+     *  (the trial group "guest"). The driver makes the world and flies; this trial lets it, waits for the last picture it takes, then stands a machine
+     *  of ours beside the aircraft: the two mods in one game, each doing its own work. */
+    private void guest() {
+        say("=== guest === " + (System.currentTimeMillis() - began) / 1000 + " s");
+        check(net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("monolith_arsenal"), "the other mod is in the game beside ours");
+        until("the guest's world", 300, m -> m.level != null && m.player != null);
+        waitTicks(60); say("in the guest's world"); sealedOrNot();
+        String open = get(m -> m.screen == null ? null : m.screen.getClass().getName()); if (open != null) { say("a screen is open as the world begins, shut: " + open); run(m -> m.setScreen(null)); }
+        java.io.File game = get(m -> m.gameDirectory), last = new java.io.File(game, "screenshots/10_out.png"); boolean flown = false;
+        for (int i = 0; i < 900 && !flown; i++) { sleep(1000); flown = last.isFile(); if (i % 30 == 29) say("the guest is at work, " + (i + 1) + " s, a screen of ours open: " + get(m -> m.screen == null ? "none" : m.screen.getClass().getName())); }
+        check(flown, "the guest flew to its last picture");
+        waitTicks(40);
+        double[] at = srv(l -> { for (var e : l.getAllEntities()) if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getNamespace().equals("monolith_arsenal")) return new double[]{e.getX(), e.getY(), e.getZ()}; return null; });
+        check(at != null, "its aircraft stands in the world after the flight");
+        if (at == null) return;
+        say(String.format(Locale.ROOT, "the guest's aircraft at %.1f %.1f %.1f", at[0], at[1], at[2]));
+        cmd(String.format(Locale.ROOT, "summon monolith_f35b:t90m %.1f -59.05 %.1f", at[0], at[2] + 13)); waitTicks(40);
+        cmd(String.format(Locale.ROOT, "tp @a %.1f -55.5 %.1f facing %.1f -58 %.1f", at[0] - 17, at[2] + 24, at[0] + 1, at[2] + 6)); waitTicks(60);
+        int ours = srv(l -> { int n = 0; for (var e : l.getAllEntities()) if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals("t90m")) n++; return n; });
+        check(ours == 1, "a tank of ours stands beside it: " + ours);
+        run(m -> { m.options.hideGui = false; m.options.setCameraType(CameraType.FIRST_PERSON); if (m.screen != null) m.setScreen(null); }); waitTicks(20);
+        shot("guest_ours_beside_theirs");
+    }
+
     private void sealedOrNot() {
         boolean sealed = com.monolith.f35b.guard.Guard.sealedJar();
         say("the jar is " + (sealed ? "sealed" : "plain") + ", the lock is " + (com.monolith.f35b.guard.Guard.open() ? "open" : "shut"));
