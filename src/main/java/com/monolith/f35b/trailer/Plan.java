@@ -26,6 +26,8 @@ public final class Plan {
     public double bpm = 130, drop = 12.0, offset = 0;
     /** The file with the music, beside the game of whoever films: in its folder config. The mod carries no music of its own. */
     public String music = "monolith_trailer.mp3";
+    /** So many thousandths of a second further into the track the music begins: for a recording on which the sound comes late (more) or early (less than nought). */
+    public int shift;
     /** What the script asks for, shot by shot, in seconds. */
     public final double[] asked = NOMINAL.clone();
     /** The first tick of every shot, counted from the first picture; one more entry for the end. */
@@ -83,25 +85,26 @@ public final class Plan {
                 if (o.has("music_offset")) p.offset = o.get("music_offset").getAsDouble();
                 if (o.has("music_file")) p.music = o.get("music_file").getAsString().trim();
                 if (o.has("snap_to_beat")) p.snap = o.get("snap_to_beat").getAsBoolean();
+                if (o.has("music_shift_ms")) p.shift = Math.max(-2000, Math.min(2000, o.get("music_shift_ms").getAsInt()));
                 if (o.has("shots") && o.get("shots").isJsonObject()) { JsonObject s = o.getAsJsonObject("shots"); for (int i = 0; i < SHOTS.length; i++) if (s.has(SHOTS[i])) p.asked[i] = Math.max(0.5, Math.min(60, s.get(SHOTS[i]).getAsDouble())); }
             } else write(dir, p);
         } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] trailer: " + f + " cannot be read, the script keeps its own numbers: " + e); return new Plan().settle(); }
         return p.settle();
     }
     private static void write(Path dir, Plan p) throws IOException {
-        StringBuilder b = new StringBuilder("{\n  \"_\": \"Trailer of MONOLITH: ARSENAL. t_drop: the second of the track where its bass comes in. music_offset: the second of the track that sounds with the first picture. music_file lies in the folder config of the game that films. snap_to_beat: every cut after the drop falls on a beat.\",\n");
-        b.append("  \"bpm\": ").append(p.bpm).append(",\n  \"t_drop\": ").append(p.drop).append(",\n  \"music_offset\": ").append(p.offset).append(",\n  \"music_file\": \"").append(p.music).append("\",\n  \"snap_to_beat\": ").append(p.snap).append(",\n  \"shots\": {");
+        StringBuilder b = new StringBuilder("{\n  \"_\": \"Trailer of MONOLITH: ARSENAL. t_drop: the second of the track where its bass comes in. music_offset: the second of the track that sounds with the first picture. music_file lies in the folder config of the game that films. snap_to_beat: every cut after the drop falls on a beat. music_shift_ms: start the music so much further into the track, when the sound of a recording comes late.\",\n");
+        b.append("  \"bpm\": ").append(p.bpm).append(",\n  \"t_drop\": ").append(p.drop).append(",\n  \"music_offset\": ").append(p.offset).append(",\n  \"music_shift_ms\": ").append(p.shift).append(",\n  \"music_file\": \"").append(p.music).append("\",\n  \"snap_to_beat\": ").append(p.snap).append(",\n  \"shots\": {");
         for (int i = 0; i < SHOTS.length; i++) b.append(i == 0 ? "" : ", ").append('"').append(SHOTS[i]).append("\": ").append(NOMINAL[i]);
         b.append("}\n}\n"); Files.createDirectories(dir); Files.writeString(dir.resolve(FILE), b.toString(), StandardCharsets.UTF_8);
     }
 
     // ------------------------------------------------------------------ over the wire
     public CompoundTag tag() {
-        CompoundTag t = new CompoundTag(); t.putDouble("bpm", bpm); t.putDouble("drop", drop); t.putDouble("offset", offset); t.putString("music", music); t.putBoolean("snap", snap);
+        CompoundTag t = new CompoundTag(); t.putDouble("bpm", bpm); t.putDouble("drop", drop); t.putDouble("offset", offset); t.putString("music", music); t.putBoolean("snap", snap); t.putInt("shift", shift);
         long[] a = new long[SHOTS.length]; for (int i = 0; i < a.length; i++) a[i] = Double.doubleToLongBits(asked[i]); t.putLongArray("asked", a); return t;
     }
     public static Plan of(CompoundTag t) {
-        Plan p = new Plan(); p.bpm = t.getDoubleOr("bpm", p.bpm); p.drop = t.getDoubleOr("drop", p.drop); p.offset = t.getDoubleOr("offset", p.offset); p.music = t.getStringOr("music", p.music); p.snap = t.getBooleanOr("snap", true);
+        Plan p = new Plan(); p.bpm = t.getDoubleOr("bpm", p.bpm); p.drop = t.getDoubleOr("drop", p.drop); p.offset = t.getDoubleOr("offset", p.offset); p.music = t.getStringOr("music", p.music); p.snap = t.getBooleanOr("snap", true); p.shift = t.getIntOr("shift", 0);
         long[] a = t.getLongArray("asked").orElse(new long[0]); for (int i = 0; i < Math.min(a.length, SHOTS.length); i++) p.asked[i] = Double.longBitsToDouble(a[i]);
         return p.settle();
     }

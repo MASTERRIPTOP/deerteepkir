@@ -165,6 +165,8 @@ public final class Trailer {
     private static int play(CommandSourceStack src, int only, String how) {
         if (!(src.getEntity() instanceof ServerPlayer p)) return no(src, "Показ идёт для игрока, который пишет экран: дай команду из игры");
         if (show != null) return no(src, "Показ уже идёт: /trailer stop");
+        if (p.isDeadOrDying() || p.isSleeping()) return no(src, "Сначала встань на ноги");
+        if (com.monolith.f35b.war.Arena.here(p.level())) return no(src, "С арены показ не начать: сначала /arena leave");
         if (Studio.job != null) return no(src, "Студия сейчас строится: " + (int) (Studio.job.part() * 100) + "%, подожди");
         ServerLevel l = world(); if (l == null) return no(src, "Мир студии не поднялся: смотри журнал сервера");
         Show s = new Show(); s.who = p.getUUID(); s.plan = Plan.read(FabricLoader.getInstance().getConfigDir()); s.only = only;
@@ -189,9 +191,9 @@ public final class Trailer {
         sweep(l);
         try { cast(s, l); } catch (RuntimeException e) { System.err.println("[monolith_f35b] trailer: the cast could not come on: " + e); say(p, "Актёры не вышли: " + e.getMessage()); end(false); return; }
         place(s, l, s.pre);
-        Script.cam(s.plan, s.first, s.upright, s.cam); s.dolly.snapTo(s.cam.eye.x, s.cam.eye.y, s.cam.eye.z, s.cam.yaw(), s.cam.pitch());
+        V3 at = seat(s, s.first);
         p.stopRiding(); p.closeContainer();
-        p.teleportTo(l, s.cam.eye.x, s.cam.eye.y, s.cam.eye.z, Set.of(), s.cam.yaw(), s.cam.pitch(), true); p.setGameMode(GameType.SPECTATOR);
+        p.teleportTo(l, at.x, at.y, at.z, Set.of(), s.cam.yaw(), s.cam.pitch(), true); p.setGameMode(GameType.SPECTATOR);
         s.t0 = System.nanoTime() + (long) (Plan.LEAD - s.pre) * 50_000_000L; s.done = s.pre - 1; s.stage = RUN;
         CompoundTag t = new CompoundTag(); t.putString("do", "play"); t.put("plan", s.plan.tag()); t.putInt("first", s.first); t.putInt("last", s.last); t.putInt("at", s.pre); t.putInt("in", Plan.LEAD);
         t.putBoolean("upright", s.upright); t.putBoolean("flip", s.flip); t.putBoolean("music", s.music); t.putBoolean("safe", s.safe); t.putInt("only", s.only);
@@ -215,8 +217,12 @@ public final class Trailer {
         if (s.done >= s.last) end(true);
     }
     private static void step(Show s, ServerLevel l, int n) {
-        place(s, l, n); events(s, l, n);
-        Script.cam(s.plan, Math.max(n, s.first), s.upright, s.cam); s.dolly.snapTo(s.cam.eye.x, s.cam.eye.y, s.cam.eye.z, s.cam.yaw(), s.cam.pitch());
+        place(s, l, n); events(s, l, n); seat(s, Math.max(n, s.first));
+    }
+    /** Carries whoever watches to where this tick wants him: with the eye, or where the script seats him. */
+    private static V3 seat(Show s, int n) {
+        Script.cam(s.plan, n, s.upright, s.cam); V3 at = Script.seat(s.plan, n); if (at == null) at = s.cam.eye;
+        s.dolly.snapTo(at.x, at.y, at.z, s.cam.yaw(), s.cam.pitch()); return at;
     }
     /** Over: everybody off, whoever watched goes back. */
     private static void end(boolean whole) {
@@ -283,6 +289,7 @@ public final class Trailer {
     // ------------------------------------------------------------------ what happens
     /** Where the rockets come down on the base, one after another: from its far end towards the eye. */
     private static final double[][] HITS = {{44, 46}, {52, 58}, {47, 52}, {60, 44}, {56, 66}, {66, 50}, {71, 58}, {64, 62}, {78, 46}, {84, 54}, {74, 66}, {90, 48}};
+    private static final int[][] GERANS = {{46, 54}, {51, 45}, {57, 61}, {44, 63}};
     private static void rocket(Show s, ServerLevel l, int u) {
         if (!(s.unit[u] instanceof RigEntity r) || r.isRemoved() || r.ammo <= 0) return; Rig.Spec k = r.spec;
         ShellEntity.climb(l, r, null, Rig.onMount(k, r.st, k.tubes[r.nextTube()]), Rig.dir(k, r.st), k.heavy ? ShellEntity.ATACMS : ShellEntity.GMLRS); r.ammo--; r.shots++;
@@ -290,7 +297,7 @@ public final class Trailer {
     /** The events of the film, by its ticks. What flies and what explodes is the game's own: the film only says when. */
     private static void events(Show s, ServerLevel l, int n) {
         Plan p = s.plan; int beat = (int) Math.round(p.beat());
-        if (n >= p.start[Plan.B] && n < p.start[Plan.E3] && n % 10 == 0) Studio.wink(l, n / 10 % 2 == 0);
+        if (n < p.start[Plan.E3] && n % 6 == 0) Studio.wink(l, n / 6 % 2 == 0);
         // the little ones go up from the hands of their men
         int g = p.start[Plan.G]; for (int i = 0; i < s.quad.length; i++) if (n == g + 14 + i * 12 && alive(s.quad[i])) { V3 at = Script.lifter(i).add(Lot.FIRE.mul(0.55)); s.quad[i].send(null, new int[]{(int) Math.floor(at.x), (int) Math.floor(at.z), 8 + i * 2}, 0); }
         // the salvo
@@ -301,8 +308,8 @@ public final class Trailer {
         for (int u = 3; u <= 5; u++) if (n == Script.topol(p, u) && s.unit[u] instanceof RigEntity r && !r.isRemoved()) {
             MissileEntity.launch(l, Rig.onMount(r.spec, r.st, r.spec.tubes[0]), Lot.FIRE); r.ammo = 0; r.shots++;
         }
-        int ger = h + cu[Script.H_GERAN] + 1;
-        for (int i = 0; i < s.geran.length; i++) if (n == ger + i * 5 && alive(s.geran[i])) s.geran[i].send(null, new int[]{62 + i * 12, 102, 42}, 0);
+        int ger = h + cu[Script.H_GERAN];                                                         // a flying bomb leaves its rail a second and a half after it is told to: its engine has to run up
+        for (int i = 0; i < s.geran.length; i++) if (n == ger + 1 + i * 5 - 29 && alive(s.geran[i])) s.geran[i].send(null, new int[]{GERANS[i][0], GERANS[i][1], 36}, 0);
         if (n == ger) for (int i = 0; i < s.quad.length; i++) if (alive(s.quad[i])) s.quad[i].send(null, new int[]{(int) Lot.BASE.x - 20 + i * 30, (int) Lot.BASE.z, 30}, 0);
         // one comes back, and the air defence takes it
         int pat = h + cu[Script.H_PATRIOT];

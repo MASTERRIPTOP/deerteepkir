@@ -170,7 +170,7 @@ public final class Script {
         switch (k) {
             case A1 -> {                                                                         // the sleeve, from the road side, swaying with his steps
                 man(p, tick, 0, m); double bob = 0.012 * Math.sin(sec * 2 * Math.PI * 1.9), sway = 0.02 * Math.sin(sec * 2 * Math.PI * 0.95);
-                set(c, new V3(m.x + 0.2 + sway, 1.6 + bob, m.z + 1.3), new V3(m.x + 0.06, 1.3 + bob * 0.5, m.z + 0.34), upright ? 38 : 30);
+                set(c, new V3(m.x + 0.22 + sway, 1.55 + bob, m.z + 1.45), new V3(m.x + 0.07, 1.25 + bob * 0.5, m.z + 0.34), upright ? 42 : 34);
             }
             case A2 -> {                                                                         // beside him along the wall, low, so that the lamps are in the picture
                 man(p, tick, 0, m);
@@ -250,6 +250,12 @@ public final class Script {
             default -> { set(c, new V3(88, 1.8, 84), new V3(60, 10, 50), 70); c.black = 1; }    // the card: nothing to look at, but the eye stays where it was, and so does what is heard
         }
     }
+
+    /**
+     * Where whoever watches is kept while the eye is somewhere else, or null: with the eye. The land and the machines reach his game from where he is,
+     * so before a cut to another corner of the lot he sits between the two, and what the next shot shows is with him when it begins.
+     */
+    public static V3 seat(Plan p, double tick) { int k = p.at((int) Math.floor(tick)); return k == E2 ? new V3(30, 20, -60) : k == E3 ? new V3(10, 25, -10) : null; }
 
     // ------------------------------------------------------------------ what flies
     /** How high the flying bombs go over the clouds, and how fast, m/s. */

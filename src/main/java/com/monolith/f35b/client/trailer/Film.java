@@ -140,10 +140,10 @@ public final class Film {
             l.addParticle(ParticleTypes.SNOWFLAKE, true, true, eye.x + (RANDOM.nextDouble() - 0.5) * 30, Math.max(0.5, eye.y - 2) + RANDOM.nextDouble() * 9, eye.z + (RANDOM.nextDouble() - 0.5) * 30, -0.03 + RANDOM.nextGaussian() * 0.01, -0.05, 0.015);
         if (music && !scored && n >= first) {
             scored = true; byte[] b = score;
-            if (b != null && !Cast.score(b, (int) Math.round((plan.offset + n / 20.0) * 1000), 1f)) scoreNote = "музыка не играет: формат не разобран";
+            if (b != null && !Cast.score(b, (int) Math.round((plan.offset + n / 20.0) * 1000) + plan.shift, 1f)) scoreNote = "музыка не играет: формат не разобран";
             else if (b == null && scoreNote.isEmpty()) scoreNote = "музыка не успела прочитаться";
         }
-        if (scored && Cast.scoreAt() >= 0 && n % 20 == 0) drift = Cast.scoreAt() - (int) Math.round((plan.offset + n / 20.0) * 1000);
+        if (scored && Cast.scoreAt() >= 0 && n % 20 == 0) drift = Cast.scoreAt() - plan.shift - (int) Math.round((plan.offset + n / 20.0) * 1000);
         if (n % 20 == 0) mc.getMusicManager().stopPlaying();
     }
     /** The hour and the weather of the shot. Called every tick and again whenever the server says what time it is: the film's hour stands. */

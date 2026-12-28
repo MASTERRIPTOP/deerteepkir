@@ -4886,6 +4886,19 @@ public class Autopilot implements ClientModInitializer {
             each("a jet on a real server, the wire late by " + q[0] + " ms", () -> { wire.delay = q[0]; wire.jitter = q[1]; onServer("su47", X + k * 6000, 2.15, "jet" + q[0], 250); });
             each("the big freighter on a real server, the wire late by " + q[0] + " ms", () -> { wire.delay = q[0]; wire.jitter = q[1]; onServer("an124", X + 3000 + k * 6000, 4.7, "an124_" + q[0], 200); });
         }
+        each("the trailer on a real server, the wire late by 90 ms", () -> {                         // the film is staged by another process and comes over a wire like a phone's
+            wire.delay = 90; wire.jitter = 70; cmd("op " + me); cmd("gamemode survival " + me); waitTicks(40);
+            java.util.function.Supplier<String> self = () -> get(m -> String.format(Locale.ROOT, "%.1f/%.1f/%.1f %s", m.player.getX(), m.player.getY(), m.player.getZ(), m.gameMode.getPlayerMode())); String was = self.get();
+            order("trailer shot D"); untilFilm(true, 120, "D begins on the real server"); com.monolith.f35b.trailer.Plan plan = get(m -> com.monolith.f35b.client.trailer.Film.plan()); int d = plan.start[com.monolith.f35b.trailer.Plan.D], len = plan.length(com.monolith.f35b.trailer.Plan.D);
+            check(filmAt(d + 14), "the film reaches its pictures"); filmStill("real_trailer_D_1"); filmAt(d + len * 0.5); filmStill("real_trailer_D_2");
+            check(get(m -> m.options.hideGui && m.player.isSpectator()), "while it runs he only watches, and nothing is written on his screen");
+            untilFilm(false, 60, "D ends on the real server"); waitTicks(80); String after = self.get();
+            check(after.equals(was) && !get(m -> m.options.hideGui), "after the shot he is back where he was, as he was: " + after + (after.equals(was) ? "" : ", was " + was));
+            int h = plan.start[com.monolith.f35b.trailer.Plan.H]; order("trailer shot H"); untilFilm(true, 120, "H begins on the real server"); filmAt(h + 12); filmStill("real_trailer_H_1"); filmAt(h + 104); filmStill("real_trailer_H_2");
+            filmAt(h + 130); order("trailer stop"); untilFilm(false, 30, "the film stops when told"); waitTicks(80); after = self.get();
+            check(after.equals(was), "after /trailer stop in the middle he is back too: " + after);
+            order("trailer clear"); waitTicks(200); cmd("gamemode creative " + me); cmd("deop " + me); waitTicks(20);
+        });
         wire.delay = 0; wire.jitter = 0;
     }
 
@@ -5247,7 +5260,7 @@ public class Autopilot implements ClientModInitializer {
             for (int i = 0; i < 600 && !srv(l -> com.monolith.f35b.trailer.Trailer.built()); i++) waitTicks(4);
             check(srv(l -> com.monolith.f35b.trailer.Trailer.built()), "trailer: the studio stands after " + (System.currentTimeMillis() - t0) / 1000 + " s"); check(self().equals(before), "trailer: building takes the player nowhere");
             // ---- every shot alone
-            double[][] keys = {{0.3, 0.8}, {0.3, 0.75}, {0.15, 0.9}, {0.3, 0.8}, {0.12, 0.5, 0.85}, {0.08, 0.42, 0.75}, {0.2, 0.75}, {0.6}, {0.2, 0.9}, {0.75}, {0.07, 0.18, 0.3, 0.4, 0.56, 0.68, 0.8, 0.93}, {0.3, 0.75}, {0.2, 0.62, 0.93}, {0.6}};
+            double[][] keys = {{0.3, 0.8}, {0.3, 0.75}, {0.15, 0.9}, {0.3, 0.8}, {0.12, 0.5, 0.85}, {0.08, 0.42, 0.75}, {0.2, 0.75}, {0.6}, {0.2, 0.9}, {0.75}, {0.07, 0.18, 0.3, 0.4, 0.56, 0.68, 0.8, 0.93}, {0.3, 0.75}, {0.22, 0.55, 0.84}, {0.6}};
             for (int k = 0; k < com.monolith.f35b.trailer.Plan.SHOTS.length; k++) {
                 String name = com.monolith.f35b.trailer.Plan.SHOTS[k], tag = String.format("trailer_%02d_%s", k + 1, name); int from = plan.start[k], len = plan.length(k);
                 order("trailer shot " + name); untilFilm(true, 60, name + " begins");

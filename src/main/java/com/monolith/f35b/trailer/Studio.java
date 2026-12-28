@@ -39,7 +39,7 @@ public final class Studio {
         void stencil(int x0, int yTop, int z, String[] rows, int paint) { for (int r = 0; r < rows.length; r++) for (int i = 0; i < rows[r].length(); i++) if (rows[r].charAt(i) == 'X') set(x0 + i, yTop - r, z, paint); }
     }
     private static final String[] M5 = {"X...X", "XX.XX", "X.X.X", "X...X", "X...X"};
-    private static final String[] M11 = {"XX.......XX", "XXX.....XXX", "XX.X...X.XX", "XX..X.X..XX", "XX...X...XX", "XX.......XX", "XX.......XX"};
+    private static final String[] M13 = {"XXX.......XXX", "XXXX.....XXXX", "XXXXX...XXXXX", "XXX.XX.XX.XXX", "XXX..XXX..XXX", "XXX...X...XXX", "XXX.......XXX"};
 
     private static byte[] cells;
     /** The whole lot as it should stand. Worked out once and kept: a few megabytes. */
@@ -69,7 +69,7 @@ public final class Studio {
             if (Math.floorMod(x, 8) < 3) b.set(x, -1, Lot.ROAD_Z0 + 4, white);
             b.set(x, -1, Lot.ROAD_Z1 + 1, gravel); b.set(x, -1, Lot.ROAD_Z1 + 2, gravel);
             for (int z = Lot.ROAD_Z1 + 3; z <= Lot.ROAD_Z1 + 8; z++) { b.set(x, -1, z, drift); if (r.nextInt(100) < 70) b.set(x, 0, z, snow); }
-            if (Math.floorMod(x, 5) == 2) { b.set(x, 4, Lot.ROAD_Z0 + 2, glow); b.set(x, 4, Lot.ROAD_Z1 - 2, glow); b.set(x, 4, Lot.WALK_Z0 + 2, glow); b.set(x, 3, Lot.ROAD_Z1 + 5, glow); }   // the night is lit where the column goes, from nowhere one could point at
+            if (Math.floorMod(x, 5) == 2) { b.set(x, 4, Lot.ROAD_Z0 + 2, glow); b.set(x, 4, Lot.ROAD_Z1 - 2, glow); b.set(x, 4, Lot.WALK_Z0 + 2, glow); }   // the night is lit where the column goes, from nowhere one could point at
         }
         // pillars with a lamp on an arm, and between every two of them the letter in red
         for (int x = -102; x <= 102; x += 12) {
@@ -84,13 +84,15 @@ public final class Studio {
             b.box(mid - 1, Lot.TOWER_TOP, z0, mid + 1, Lot.TOWER_TOP, z1, iron); b.set(mid, Lot.TOWER_TOP + 1, z0 + 1, beacon);               // a beam straight up out of each
             b.box(mid - 2, 3, z1 + 2, mid + 2, 11, z1 + 2, cloth); b.stencil(mid - 2, 10, z1 + 2, M5, redCloth);
         }
-        b.box(-Lot.GATE - 1, 0, z0 + 1, Lot.GATE + 1, top - 1, z0 + 1, dark); b.stencil(-5, 7, z0 + 1, M11, red);
-        b.set(0, top + 2, z0 + 1, alarm); b.set(-1, top + 2, z0 + 1, cope); b.set(1, top + 2, z0 + 1, cope);
+        b.box(-Lot.GATE - 1, 0, z0 + 1, Lot.GATE + 1, top - 1, z0 + 1, dark); b.stencil(-6, 7, z0 + 1, M13, red);
+        for (int x = -1; x <= 1; x++) { b.set(x, top + 2, z0 + 1, alarm); b.set(x, top + 2, z0 + 2, air); }          // three red lamps over the gate, see wink
         // the two ends: a wall across with a mouth the column comes out of and goes into
         for (int s = -1; s <= 1; s += 2) for (int x = 109; x <= 111; x++) for (int z = z1 + 1; z <= Lot.ROAD_Z1 + 6; z++) for (int y = 0; y <= top; y++) b.set(x * s, y, z, z >= Lot.ROAD_Z0 && z <= Lot.ROAD_Z1 && y <= 6 ? air : y < 2 ? grey : light);
     }
-    /** The lamp over the gate, on and off: the only block of the lot that changes while a film runs. */
-    static void wink(ServerLevel l, boolean on) { l.setBlock(new BlockPos(0, Lot.WALL_TOP + 2, Lot.WALL_Z0 + 1), Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, on), 18); }
+    /** The lamps over the gate: the outer two take turns, the middle one burns. The only blocks of the lot that change while a film runs. */
+    static void wink(ServerLevel l, boolean on) {
+        for (int x = -1; x <= 1; x += 2) l.setBlock(new BlockPos(x, Lot.WALL_TOP + 2, Lot.WALL_Z0 + 1), Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, on == x < 0), 18);
+    }
 
     // ------------------------------------------------------------------ the wood and the clearing
     private static void wood(Board b) {
