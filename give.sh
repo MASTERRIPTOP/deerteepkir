@@ -6,8 +6,8 @@
 # Файлы бота не меняются. При любой ошибке бот остаётся таким, каким был. Убрать потом: bash /root/monolith-give/install.sh --undo
 set -euo pipefail
 export LC_ALL=C.UTF-8
-V=1.0; SUM=9a489569b16d0a445f6dcadcced7e584225fff12100b0565a54492ff4081ee28
-SRC=${GIVE_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/d1cfabcb5f4a859a8fc81c91906c90db9e2f8e3c}
+V=1.1; SUM=98973b2555ef7e13b7fc63101d02ce18af34873dbd716de5cdda1a7f7548e50a
+SRC=${GIVE_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/55ed445d678fe99e2a1b0cc629d3d8d47f568dd4}
 W=/var/tmp/monolith-give; DIR=/root/monolith-give
 die(){ printf '\nСТОП: %s\n' "$*"; exit 1; }
 sum(){ sha256sum < "$1" | cut -c1-64; }
