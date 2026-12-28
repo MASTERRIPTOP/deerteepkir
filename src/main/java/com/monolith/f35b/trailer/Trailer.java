@@ -74,7 +74,9 @@ public final class Trailer {
     private static final String HELP = "Трейлер MONOLITH: ARSENAL\n/trailer build: построить студию\n/trailer play [vertical] [flip] [safe] [nomusic]: показать весь ролик. vertical: кадр лежит на боку, запись экрана потом повернуть на 90°; flip: на другой бок; safe: кадр не повёрнут, важное в полосе 9:16 по центру; nomusic: без музыки\n/trailer shot <кадр> [то же]: один кадр (A1 A2 B C D E E2 E3 F G H I J K)\n/trailer stop: остановить и вернуться\n/trailer clear: убрать студию\n/trailer status: длины кадров и что со студией\nМузыка: свой файл monolith_trailer.mp3 (или .ogg, .wav) в папке config игры, с которой идёт запись. Числа: config/monolith_trailer.json";
 
     static final class Show {
-        UUID who; Plan plan; int stage = BUILD, only = -1, first, last, pre, done; long t0; boolean upright, flip, music, safe;
+        UUID who; Plan plan; int stage = BUILD, only = -1, first, last, pre, done; boolean upright, flip, music, safe;
+        /** Where the film is, in its own ticks and parts of them, and when that was last reckoned. */
+        double clock; long stamp;
         Entity dolly; final Entity[] unit = new Entity[Script.UNITS]; final SoldierEntity[] man = new SoldierEntity[Script.MEN];
         final DroneEntity[] geran = new DroneEntity[Lot.RAMPS.length], quad = new DroneEntity[2], flight = new DroneEntity[Script.FLIGHT]; final RigEntity[] gun = new RigEntity[2];
         final Script.Pose pose = new Script.Pose(); final Script.Man m = new Script.Man(); final Script.Cam cam = new Script.Cam();
@@ -128,6 +130,7 @@ public final class Trailer {
                     net.minecraft.world.level.biome.BiomeManager.obfuscateSeed(d.worldGenOptions().seed()), List.of(), false, s.overworld().getRandomSequences());
             a.monolith$levels().put(WORLD, l);
             net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents.LOAD.invoker().onWorldLoad(s, l);
+            if (show == null) force(l, false);                                                    // a showing that a crash cut short may have left the lot awake
             return l;
         } catch (Exception e) { System.err.println("[monolith_f35b] trailer: no world for the studio: " + e); return null; }
     }
@@ -194,7 +197,7 @@ public final class Trailer {
         V3 at = seat(s, s.first);
         p.stopRiding(); p.closeContainer();
         p.teleportTo(l, at.x, at.y, at.z, Set.of(), s.cam.yaw(), s.cam.pitch(), true); p.setGameMode(GameType.SPECTATOR);
-        s.t0 = System.nanoTime() + (long) (Plan.LEAD - s.pre) * 50_000_000L; s.done = s.pre - 1; s.stage = RUN;
+        s.clock = s.pre - Plan.LEAD; s.stamp = System.nanoTime(); s.done = s.pre - 1; s.stage = RUN;
         CompoundTag t = new CompoundTag(); t.putString("do", "play"); t.put("plan", s.plan.tag()); t.putInt("first", s.first); t.putInt("last", s.last); t.putInt("at", s.pre); t.putInt("in", Plan.LEAD);
         t.putBoolean("upright", s.upright); t.putBoolean("flip", s.flip); t.putBoolean("music", s.music); t.putBoolean("safe", s.safe); t.putInt("only", s.only);
         int[] u = new int[s.unit.length]; for (int i = 0; i < u.length; i++) u[i] = s.unit[i].getId(); t.putIntArray("units", u);
@@ -211,7 +214,10 @@ public final class Trailer {
         if (p == null || l == null || p.level() != l) { end(false); return; }                    // gone, or somebody has called him away
         if (p.getCamera() != s.dolly) p.setCamera(s.dolly);
         if (server.getTickCount() % 20 == 0) p.connection.send(new ClientboundSetCameraPacket(s.dolly));      // said again: the first time his game may not have known the thing yet
-        int n = (int) Math.min(s.last, Math.floorDiv(System.nanoTime() - s.t0, 50_000_000L)), more = 0;
+        // the film goes by the clock on the wall, because the music does; but when the game itself is told to run slower or faster (/tick rate), it keeps step with the game
+        long now = System.nanoTime(); boolean paced = Math.abs(server.tickRateManager().tickrate() - 20f) > 0.05f;
+        s.clock += paced ? 1 : (now - s.stamp) / 5.0e7; s.stamp = now;
+        int n = (int) Math.min(s.last, Math.floor(s.clock)), more = 0;
         while (s.done < n && more++ < 40) { step(s, l, ++s.done); s.steps++; }                   // a server that has slept catches up: the music does not wait
         if (more > 1) s.late += more - 1;
         if (s.done >= s.last) end(true);
@@ -231,7 +237,7 @@ public final class Trailer {
         ServerPlayer p = player(s.who); ServerLevel l = server.getLevel(WORLD);
         last = "тики с " + s.pre + " по " + s.done + " из " + s.last + ", нагонять пришлось " + s.late + (whole ? "" : ", остановлен");
         if (p != null) { CompoundTag t = new CompoundTag(); t.putString("do", "stop"); OsServer.tell(p, "trailer", t); home(p); if (whole) say(p, "Показ окончен: " + String.format(java.util.Locale.ROOT, "%.2f", (s.last - s.first) / 20.0) + " с"); }
-        if (l != null) { Studio.wink(l, true); sweep(l); force(l, false); }
+        if (l != null) { Studio.wink(l, true); Studio.beams(l, true); sweep(l); force(l, false); }
         Studio.forget();
     }
 
@@ -298,6 +304,7 @@ public final class Trailer {
     private static void events(Show s, ServerLevel l, int n) {
         Plan p = s.plan; int beat = (int) Math.round(p.beat());
         if (n < p.start[Plan.E3] && n % 6 == 0) Studio.wink(l, n / 6 % 2 == 0);
+        Studio.beams(l, n < p.start[Plan.E3] - 3);                                               // the towers' beams belong to the wall: put out a moment before the eye leaves it
         // the little ones go up from the hands of their men
         int g = p.start[Plan.G]; for (int i = 0; i < s.quad.length; i++) if (n == g + 14 + i * 12 && alive(s.quad[i])) { V3 at = Script.lifter(i).add(Lot.FIRE.mul(0.55)); s.quad[i].send(null, new int[]{(int) Math.floor(at.x), (int) Math.floor(at.z), 8 + i * 2}, 0); }
         // the salvo

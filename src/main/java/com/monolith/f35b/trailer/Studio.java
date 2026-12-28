@@ -94,6 +94,14 @@ public final class Studio {
         for (int x = -1; x <= 1; x += 2) l.setBlock(new BlockPos(x, Lot.WALL_TOP + 2, Lot.WALL_Z0 + 1), Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, on == x < 0), 18);
     }
 
+    /** The searchlights of the gate towers: a lid over the lamp puts its beam out, and with the lid off it burns again. From the pass, the clearing and the base they would be two lines across a sky that nobody there is lighting. */
+    static void beams(ServerLevel l, boolean on) {
+        for (int s = -1; s <= 1; s += 2) {
+            BlockPos at = new BlockPos((Lot.TOWER_IN * s + Lot.TOWER_OUT * s) / 2, Lot.TOWER_TOP + 2, Lot.WALL_Z0 + 1);
+            if (l.getBlockState(at).isAir() != on) l.setBlock(at, on ? Blocks.AIR.defaultBlockState() : Blocks.BLACK_CONCRETE.defaultBlockState(), 18);
+        }
+    }
+
     // ------------------------------------------------------------------ the wood and the clearing
     private static void wood(Board b) {
         int log = p(Blocks.SPRUCE_LOG.defaultBlockState().setValue(RotatedPillarBlock.AXIS, Direction.Axis.Y)), leaf = p(Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true)),

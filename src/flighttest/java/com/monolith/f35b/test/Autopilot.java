@@ -198,6 +198,7 @@ public class Autopilot implements ClientModInitializer {
                     case "panel" -> panel();
                     case "acts" -> acts();
                     case "trailer" -> trailer();
+                    case "film" -> trailerFilm();
                     case "camera" -> camera();
                     case "rescue" -> rescue();
                     case "icons" -> icons();
@@ -5217,7 +5218,7 @@ public class Autopilot implements ClientModInitializer {
     private boolean filming() { return get(m -> com.monolith.f35b.client.trailer.Film.on); }
     private void untilFilm(boolean on, int seconds, String what) { for (int i = 0; i < seconds * 10; i++) { if (filming() == on) return; sleep(100); } throw new IllegalStateException("timed out: " + what); }
     /** Waits for a tick of the film, counted from its first picture. @return false when the film was over before */
-    private boolean filmAt(double tick) { for (int i = 0; i < 1500; i++) { double t = get(m -> com.monolith.f35b.client.trailer.Film.on ? com.monolith.f35b.client.trailer.Film.time() : 1e9); if (t >= 1e8) return false; if (t >= tick) return true; sleep(20); } return false; }
+    private boolean filmAt(double tick) { for (int i = 0; i < 4000; i++) { double t = get(m -> com.monolith.f35b.client.trailer.Film.on ? com.monolith.f35b.client.trailer.Film.time() : 1e9); if (t >= 1e8) return false; if (t >= tick) return true; sleep(20); } return false; }
     /** The column as the server has it: every unit that is on, with its place. */
     private String column() {
         return srv(l -> { var w = l.getServer().getLevel(com.monolith.f35b.trailer.Trailer.WORLD); int[] ids = com.monolith.f35b.trailer.Trailer.testIds(); StringBuilder b = new StringBuilder();
@@ -5299,6 +5300,28 @@ public class Autopilot implements ClientModInitializer {
             order("trailer clear"); for (int i = 0; i < 600 && srv(l -> com.monolith.f35b.trailer.Trailer.built()); i++) waitTicks(4);
             check(!srv(l -> com.monolith.f35b.trailer.Trailer.built()) && self().equals(before), "trailer: the studio is cleared away, the player has not moved");
             try { java.nio.file.Files.deleteIfExists(conf.resolve("monolith_trailer.wav")); } catch (java.io.IOException ignored) { }
+        });
+    }
+
+    /** The whole film with the game slowed down, so that every one of its ticks can be photographed: the pictures make a preview that can be looked at without the game. */
+    private void trailerFilm() {
+        each("trailer film", () -> {
+            calm(); cmd("gamemode survival @a"); cmd("tp @a 310000.5 -59 0.5 30 10"); waitTicks(100);
+            order("trailer build"); for (int i = 0; i < 600 && !srv(l -> com.monolith.f35b.trailer.Trailer.built()); i++) waitTicks(4);
+            for (int pass = 0; pass < 2; pass++) {
+                boolean up = pass == 1; int rate = 4, every = 1, taken = 0; String pre = up ? "pu" : "pv";
+                order("trailer play nomusic" + (up ? " vertical" : "")); untilFilm(true, 90, "the film begins"); cmd("tick rate " + rate);
+                com.monolith.f35b.trailer.Plan plan = get(m -> com.monolith.f35b.client.trailer.Film.plan()); int total = plan.total();
+                for (int t = 0; t < total; t += every) {
+                    if (!filmAt(t)) break; int at = (int) Math.round(get(m -> com.monolith.f35b.client.trailer.Film.time()) * 10); String name = String.format("%s_%05d", pre, at); snaps.incrementAndGet(); taken++;
+                    run(m -> Screenshot.takeScreenshot(m.getMainRenderTarget(), 1, im -> { try (im) { byte[] b = com.monolith.f35b.client.os.Pics.jpeg(im, 80); var d = m.gameDirectory.toPath().resolve("screenshots"); java.nio.file.Files.createDirectories(d); java.nio.file.Files.write(d.resolve(name + ".jpg"), b); } catch (Exception e) { say("WRONG: picture " + name + ": " + e); bad++; } finally { snaps.decrementAndGet(); } }));
+                    for (int i = 0; i < 200 && snaps.get() > 0; i++) sleep(10);
+                }
+                cmd("tick rate 20"); untilFilm(false, 240, "the film ends"); waitTicks(40);
+                say("trailer preview " + (up ? "upright" : "wide") + ": " + taken + " pictures of " + total + " ticks, " + srv(l -> com.monolith.f35b.trailer.Trailer.last));
+                check(taken > total / every * 0.8, "trailer preview: most of the film's ticks have their picture");
+            }
+            order("trailer clear"); for (int i = 0; i < 600 && srv(l -> com.monolith.f35b.trailer.Trailer.built()); i++) waitTicks(4);
         });
     }
 
