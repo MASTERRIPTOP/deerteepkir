@@ -1448,11 +1448,12 @@ public class Autopilot implements ClientModInitializer {
     }
     /**
      * The nose ramp, stowed: it stands inside the nose, so its lowest point is at the sill it hangs on. Hanging down under the nose it would be
-     * four metres lower. Measured on the shape that people walk on, in the aircraft's own frame, so the attitude does not matter.
+     * four metres lower. Measured on the shape that people walk on, in the aircraft's own frame, so the attitude does not matter. It is the
+     * player's side that is asked: that is the shape he sees and walks on, and on a real server this test has no other side to ask.
      */
     private void nose(int id, String what) {
-        double[] r = srv(l -> {
-            var e = l.getEntity(id); var f = e instanceof com.monolith.f35b.entity.Heavy h ? com.monolith.f35b.entity.Matter.form(h) : null;
+        double[] r = get(m -> {
+            var e = m.level.getEntity(id); var f = e instanceof com.monolith.f35b.entity.Heavy h ? com.monolith.f35b.entity.Matter.form(h) : null;
             if (f == null || f.now == null) return new double[]{Double.NaN, 0};
             int body = -1; double low = 1e9, sill = 0;
             for (int i = 0; i < f.g.length; i++) if (f.g[i].name.equals("body")) body = i;
