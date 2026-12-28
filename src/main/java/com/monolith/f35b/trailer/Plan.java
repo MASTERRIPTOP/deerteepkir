@@ -16,14 +16,21 @@ import java.nio.file.Path;
  */
 public final class Plan {
     public static final String[] SHOTS = {"A1", "A2", "B", "C", "D", "E", "E2", "E3", "F", "G", "H", "I", "J", "K"};
-    private static final double[] NOMINAL = {2.0, 3.0, 2.5, 4.5, 4.5, 3.0, 2.0, 2.5, 3.5, 3.0, 8.0, 2.0, 4.0, 3.5};
+    /**
+     * What every shot is asked to last, in seconds. The script was written for 2.0 3.0 2.5 4.5 | 4.5 3.0 2.0 2.5 3.5 3.0 8.0 2.0 | 4.0 3.5; these are the same shots
+     * laid on the track it is filmed to, which goes at 98 beats a minute: sixteen beats before its bass comes in (the second eight of them louder), sixteen beats
+     * of bass alone, thirty-two with the drums (which pause for the two beats before the middle and before the end), then sixteen quiet ones.
+     * In beats: 3 5 | 3 5 || 8 5 3 || 4 6 6 | 13 3 || 7 and the card. So the gate opens the louder half of the beginning, the big ones come with the bass, the whole
+     * column with the drums, the salvo when the drums come back, and the strike falls into the quiet.
+     */
+    private static final double[] NOMINAL = {1.84, 3.06, 1.84, 3.06, 4.90, 3.06, 1.84, 2.45, 3.67, 3.67, 7.96, 1.84, 4.29, 3.5};
     public static final int A1 = 0, A2 = 1, B = 2, C = 3, D = 4, E = 5, E2 = 6, E3 = 7, F = 8, G = 9, H = 10, I = 11, J = 12, K = 13;
     /** Ticks between the order and the first picture: the land arrives at the player's, the music is read from his disk. */
     public static final int LEAD = 100;
     public static final String FILE = "monolith_trailer.json";
 
     /** Beats a minute; the second of the track at which its bass comes in; the second of the track that sounds with the first picture. */
-    public double bpm = 130, drop = 12.0, offset = 0;
+    public double bpm = 98, drop = 9.8, offset = 0;
     /** The file with the music, beside the game of whoever films: in its folder config. The mod carries no music of its own. */
     public String music = "monolith_trailer.mp3";
     /** So many thousandths of a second further into the track the music begins: for a recording on which the sound comes late (more) or early (less than nought). */
@@ -32,7 +39,7 @@ public final class Plan {
     public final double[] asked = NOMINAL.clone();
     /** The first tick of every shot, counted from the first picture; one more entry for the end. */
     public final int[] start = new int[SHOTS.length + 1];
-    /** Every cut after the drop falls on a beat: a shot then lasts up to half a beat more or less than it was asked to. */
+    /** Every cut falls on a beat, counted from the drop both ways: a shot then lasts up to half a beat more or less than it was asked to. */
     public boolean snap = true;
     /** Set when the shot before the drop had to give way: what it was asked to last and what it lasts. */
     public String note = "";
@@ -52,6 +59,12 @@ public final class Plan {
         start[SHOTS.length] = (int) Math.round(t * 20);
         if (snap) {
             int beats = 0;
+            for (int i = D - 1; i >= 1; i--) {                                                   // back from the drop: the beginning of the track has no drum, but it has the same beat
+                beats = Math.min(beats - 1, (int) Math.round((start[i] - start[D]) / beat())); int at = (int) Math.round(beatTick(beats));
+                if (at <= i) break;                                                              // no room left before the drop: what is left keeps the lengths it was given
+                start[i] = at;
+            }
+            beats = 0;
             for (int i = D + 1; i < SHOTS.length; i++) { beats = Math.max(beats + 1, (int) Math.round((start[i] - start[D]) / beat())); start[i] = (int) Math.round(beatTick(beats)); }
             start[SHOTS.length] = start[K] + (int) Math.round(asked[K] * 20);
         }
@@ -92,7 +105,7 @@ public final class Plan {
         return p.settle();
     }
     private static void write(Path dir, Plan p) throws IOException {
-        StringBuilder b = new StringBuilder("{\n  \"_\": \"Trailer of MONOLITH: ARSENAL. t_drop: the second of the track where its bass comes in. music_offset: the second of the track that sounds with the first picture. music_file lies in the folder config of the game that films. snap_to_beat: every cut after the drop falls on a beat. music_shift_ms: start the music so much further into the track, when the sound of a recording comes late.\",\n");
+        StringBuilder b = new StringBuilder("{\n  \"_\": \"Trailer of MONOLITH: ARSENAL. t_drop: the second of the track where its bass comes in. music_offset: the second of the track that sounds with the first picture. music_file lies in the folder config of the game that films. snap_to_beat: every cut falls on a beat. music_shift_ms: start the music so much further into the track, when the sound of a recording comes late.\",\n");
         b.append("  \"bpm\": ").append(p.bpm).append(",\n  \"t_drop\": ").append(p.drop).append(",\n  \"music_offset\": ").append(p.offset).append(",\n  \"music_shift_ms\": ").append(p.shift).append(",\n  \"music_file\": \"").append(p.music).append("\",\n  \"snap_to_beat\": ").append(p.snap).append(",\n  \"shots\": {");
         for (int i = 0; i < SHOTS.length; i++) b.append(i == 0 ? "" : ", ").append('"').append(SHOTS[i]).append("\": ").append(NOMINAL[i]);
         b.append("}\n}\n"); Files.createDirectories(dir); Files.writeString(dir.resolve(FILE), b.toString(), StandardCharsets.UTF_8);

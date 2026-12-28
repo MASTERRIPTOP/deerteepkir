@@ -180,6 +180,8 @@ public final class Cast {
         try { score = start(new FileFeed(sounds, Math.max(0, ms)), loud, null); return true; } catch (java.io.IOException | RuntimeException e) { return false; }
     }
     public static void unscore() { if (score != null) score.end(); score = null; }
+    /** How loud the score is from now on, 0..1: a film lets its music die away with its last picture. */
+    public static void scoreLoud(float loud) { if (score != null) score.loud = Math.max(0, Math.min(1, loud)); }
     /** The moment of the score that is being heard, in thousandths of a second; -1 when there is none. */
     public static int scoreAt() { return score == null ? -1 : (int) (score.feed.from + (now() - score.feed.begun)); }
 

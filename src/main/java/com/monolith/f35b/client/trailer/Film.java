@@ -55,6 +55,9 @@ public final class Film {
 
     /** What the player had set, to be put back afterwards. */
     private static Integer hadDistance; private static Boolean hadHide; private static CameraType hadView; private static CloudStatus hadClouds; private static ParticleStatus hadParticles; private static Double hadEntities, hadGamma;
+    private static net.minecraft.client.PrioritizeChunkUpdates hadBuilder;
+    /** The tick of the film at which this side was told of it: the dark before the first picture begins here. */
+    private static double begun;
     /** The music: read from the player's own disk while the screen is still dark. */
     private static volatile byte[] score; private static volatile String scoreNote = ""; private static boolean scored; private static int drift;
 
@@ -77,12 +80,13 @@ public final class Film {
         if (on) stop(mc, true);
         plan = Plan.of(t.getCompoundOrEmpty("plan")); first = t.getIntOr("first", 0); last = t.getIntOr("last", plan.total()); only = t.getIntOr("only", -1);
         upright = t.getBooleanOr("upright", false); flip = t.getBooleanOr("flip", false); music = t.getBooleanOr("music", true); safe = t.getBooleanOr("safe", false); if (safe) upright = true;
-        zero = ticks + t.getIntOr("in", Plan.LEAD) - t.getIntOr("at", first); time = first - 1;
+        zero = ticks + t.getIntOr("in", Plan.LEAD) - t.getIntOr("at", first); time = first - 1; begun = ticks - zero;
         units = t.getIntArray("units").orElse(new int[0]); flight = t.getIntArray("flight").orElse(new int[0]);
         var o = mc.options;
-        hadHide = o.hideGui; hadView = o.getCameraType(); hadDistance = o.renderDistance().get(); hadClouds = o.cloudStatus().get(); hadParticles = o.particles().get(); hadEntities = o.entityDistanceScaling().get(); hadGamma = o.gamma().get();
+        hadHide = o.hideGui; hadView = o.getCameraType(); hadDistance = o.renderDistance().get(); hadClouds = o.cloudStatus().get(); hadParticles = o.particles().get(); hadEntities = o.entityDistanceScaling().get(); hadGamma = o.gamma().get(); hadBuilder = o.prioritizeChunkUpdates().get();
         o.hideGui = true; o.setCameraType(CameraType.FIRST_PERSON);
-        if (hadDistance < 12) o.renderDistance().set(12);
+        if (hadDistance < 16) o.renderDistance().set(16);                                       // the whole lot, from wherever the eye stands in it: then no piece of land has to be drawn anew after a cut
+        if (hadBuilder != net.minecraft.client.PrioritizeChunkUpdates.NEARBY) o.prioritizeChunkUpdates().set(net.minecraft.client.PrioritizeChunkUpdates.NEARBY);     // and what is next to the eye is drawn at once, not a few pictures late
         if (hadClouds == CloudStatus.OFF) o.cloudStatus().set(CloudStatus.FANCY);
         if (hadParticles != ParticleStatus.ALL) o.particles().set(ParticleStatus.ALL);
         if (hadEntities < 2.0) o.entityDistanceScaling().set(2.0);
@@ -108,11 +112,12 @@ public final class Film {
         var o = mc.options;
         if (hadHide != null) o.hideGui = hadHide; if (hadView != null) o.setCameraType(hadView);
         if (hadDistance != null && !hadDistance.equals(o.renderDistance().get())) o.renderDistance().set(hadDistance);
+        if (hadBuilder != null && hadBuilder != o.prioritizeChunkUpdates().get()) o.prioritizeChunkUpdates().set(hadBuilder);
         if (hadClouds != null && hadClouds != o.cloudStatus().get()) o.cloudStatus().set(hadClouds);
         if (hadParticles != null && hadParticles != o.particles().get()) o.particles().set(hadParticles);
         if (hadEntities != null && !hadEntities.equals(o.entityDistanceScaling().get())) o.entityDistanceScaling().set(hadEntities);
         if (hadGamma != null && !hadGamma.equals(o.gamma().get())) o.gamma().set(hadGamma);
-        hadGamma = null; hadHide = null; hadView = null; hadDistance = null; hadClouds = null; hadParticles = null; hadEntities = null;
+        hadGamma = null; hadHide = null; hadView = null; hadDistance = null; hadClouds = null; hadParticles = null; hadEntities = null; hadBuilder = null;
         if (mc.player != null) { o.broadcastOptions(); if (music && !scoreNote.isEmpty()) mc.player.displayClientMessage(Component.literal("Трейлер шёл без музыки: " + scoreNote), false); }
     }
     /** The player wants out: the server is asked to take him back, and the picture is his again at once. */
@@ -136,14 +141,17 @@ public final class Film {
         if (n >= plan.start[Plan.I] && n <= plan.start[Plan.J]) for (int i = 0; i < flight.length; i++) { Entity e = l.getEntity(flight[i]); if (e != null) { V3 at = Script.flight(plan, n, i); e.setPos(at.x, at.y, at.z); } }
         sky(l);
         int shot = plan.at(Math.max(n, first));
-        if (shot >= 0 && shot < Plan.SHOTS.length && Script.snows(shot) && n >= first - 40) for (int i = 0; i < 12; i++)
-            l.addParticle(ParticleTypes.SNOWFLAKE, true, true, eye.x + (RANDOM.nextDouble() - 0.5) * 30, Math.max(0.5, eye.y - 2) + RANDOM.nextDouble() * 9, eye.z + (RANDOM.nextDouble() - 0.5) * 30, -0.03 + RANDOM.nextGaussian() * 0.01, -0.05, 0.015);
+        if (shot >= 0 && shot < Plan.SHOTS.length && Script.snows(shot) && n >= first - 40) {
+            Vec3 by = eye; if (n < first) { Script.cam(plan, first, upright, CAM); by = new Vec3(CAM.eye.x, CAM.eye.y, CAM.eye.z); }      // before the first picture it already snows where that picture will be taken
+            for (int i = 0; i < 12; i++) l.addParticle(ParticleTypes.SNOWFLAKE, true, true, by.x + (RANDOM.nextDouble() - 0.5) * 30, Math.max(0.5, by.y - 2) + RANDOM.nextDouble() * 9, by.z + (RANDOM.nextDouble() - 0.5) * 30, -0.03 + RANDOM.nextGaussian() * 0.01, -0.05, 0.015);
+        }
         if (music && !scored && n >= first) {
             scored = true; byte[] b = score;
             if (b != null && !Cast.score(b, (int) Math.round((plan.offset + n / 20.0) * 1000) + plan.shift, 1f)) scoreNote = "музыка не играет: формат не разобран";
             else if (b == null && scoreNote.isEmpty()) scoreNote = "музыка не успела прочитаться";
         }
         if (scored && Cast.scoreAt() >= 0 && n % 20 == 0) drift = Cast.scoreAt() - plan.shift - (int) Math.round((plan.offset + n / 20.0) * 1000);
+        if (scored) Cast.scoreLoud((last - n) / 16f);                                             // the music is not cut off: it dies away under the last picture
         if (n % 20 == 0) mc.getMusicManager().stopPlaying();
     }
     /** The hour and the weather of the shot. Called every tick and again whenever the server says what time it is: the film's hour stands. */
@@ -157,6 +165,13 @@ public final class Film {
     public static void frame(float pt) {
         if (!on || plan == null) return;
         time = ticks - zero - 1 + pt;
+        if (time < first - 8 && time >= begun) {
+            // In the dark before the first picture the eye stands high over the middle of the lot and looks all the way round it, and once straight down:
+            // the game draws a piece of land when it is first looked at, and what is drawn now is not drawn late after a cut. Nothing of it is seen, and what is heard does not jump about.
+            int step = (int) Math.floor((time - begun) / 4.0) % 13;
+            eye = new Vec3(0.5, 72, 0.5); yaw = step == 12 ? 0 : step * 30; pitch = step == 12 ? 89 : 24; roll = 0; fov = 108; black = 1; white = 0;
+            return;
+        }
         Script.cam(plan, Math.max(first, Math.min(last - 0.001, time)), upright, CAM);
         black = time < first ? 1 : (float) CAM.black; white = time < first ? 0 : (float) CAM.white;
         double a = CAM.shake, t = time / 20.0;
@@ -199,6 +214,7 @@ public final class Film {
             if (unit >= 0) {                                                                     // which machine this is: its number in the column and its name
                 boolean ru = mc.getLanguageManager().getSelected().startsWith("ru"); String no = Script.pair(plan, time) ? "12–13" : Script.number(unit), name = (ru ? Lot.NAMES_RU : Lot.NAMES_EN)[unit];
                 float k1 = 3.3f * u, k2 = 1.7f * u, x = 13 * u, y = ch - (upright && !safe ? 58 : 40) * u;
+                g.fill((int) (x - 3 * u), (int) (y - 3 * u), (int) (x + 6 * u + f.width(no) * k1 + 6 * u + f.width(name) * k2 + 5 * u), (int) (y + 8 * k1 + 2 * u), 0x8C000000);    // a dark plate under it: what is written on the machines themselves must not show through the letters
                 g.fill((int) x, (int) y, (int) (x + 2.2f * u), (int) (y + 8 * k1), 0xFF000000 | Emblem.RED);
                 text(g, f, no, x + 6 * u + 0.6f * u, y + 0.6f * u, k1, 0xB0000000); text(g, f, no, x + 6 * u, y, k1, 0xFFF4F4F2);
                 float nx = x + 6 * u + f.width(no) * k1 + 6 * u, ny = y + 8 * k1 - 8 * k2;

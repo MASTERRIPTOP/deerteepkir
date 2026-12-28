@@ -198,7 +198,8 @@ public class Autopilot implements ClientModInitializer {
                     case "panel" -> panel();
                     case "acts" -> acts();
                     case "trailer" -> trailer();
-                    case "film" -> trailerFilm();
+                    case "film" -> trailerFilm(false);
+                    case "filmup" -> trailerFilm(true);
                     case "camera" -> camera();
                     case "rescue" -> rescue();
                     case "icons" -> icons();
@@ -5261,7 +5262,7 @@ public class Autopilot implements ClientModInitializer {
             for (int i = 0; i < 600 && !srv(l -> com.monolith.f35b.trailer.Trailer.built()); i++) waitTicks(4);
             check(srv(l -> com.monolith.f35b.trailer.Trailer.built()), "trailer: the studio stands after " + (System.currentTimeMillis() - t0) / 1000 + " s"); check(self().equals(before), "trailer: building takes the player nowhere");
             // ---- every shot alone
-            double[][] keys = {{0.3, 0.8}, {0.3, 0.75}, {0.15, 0.9}, {0.3, 0.8}, {0.12, 0.5, 0.85}, {0.08, 0.42, 0.75}, {0.2, 0.75}, {0.6}, {0.2, 0.9}, {0.75}, {0.07, 0.18, 0.3, 0.4, 0.56, 0.68, 0.8, 0.93}, {0.3, 0.75}, {0.22, 0.55, 0.84}, {0.6}};
+            double[][] keys = {{0.3, 0.8}, {0.3, 0.75}, {0.15, 0.9}, {0.3, 0.8}, {0.12, 0.5, 0.85}, {0.08, 0.42, 0.75}, {0.18, 0.5, 0.86}, {0.6}, {0.2, 0.9}, {0.75}, {0.069, 0.138, 0.214, 0.346, 0.616, 0.748, 0.836, 0.975}, {0.3, 0.75}, {0.22, 0.55, 0.84}, {0.6}};
             for (int k = 0; k < com.monolith.f35b.trailer.Plan.SHOTS.length; k++) {
                 String name = com.monolith.f35b.trailer.Plan.SHOTS[k], tag = String.format("trailer_%02d_%s", k + 1, name); int from = plan.start[k], len = plan.length(k);
                 order("trailer shot " + name); untilFilm(true, 60, name + " begins");
@@ -5278,9 +5279,9 @@ public class Autopilot implements ClientModInitializer {
             // ---- the whole film, with something to hear
             try { clicks(conf.resolve("monolith_trailer.wav"), plan.bpm, plan.drop, total / 20.0 + 1); } catch (java.io.IOException e) { throw new IllegalStateException(e); }
             order("trailer play"); untilFilm(true, 60, "the film begins"); filmAt(0); long began = System.currentTimeMillis();
-            int[] look = {plan.start[com.monolith.f35b.trailer.Plan.C] + 30, plan.start[com.monolith.f35b.trailer.Plan.D] + 1, plan.start[com.monolith.f35b.trailer.Plan.E3] + 30, plan.start[com.monolith.f35b.trailer.Plan.H] + 100, plan.start[com.monolith.f35b.trailer.Plan.J] + 60};
-            String[] what = {"C", "D_first_tick", "E3", "H", "J"};
-            for (int i = 0; i < look.length; i++) { filmAt(look[i]); filmStill("trailer_film_" + what[i]); if (i == 0) columnCheck("wall in the film"); if (i == 2) columnCheck("pass in the film"); if (i == 1) { double seen = get(m -> com.monolith.f35b.client.trailer.Film.time()); say("trailer film: the picture of tick " + String.format(Locale.ROOT, "%.2f", seen) + " is the first of D, which begins at " + plan.start[com.monolith.f35b.trailer.Plan.D]); } }
+            int[] look = {plan.start[com.monolith.f35b.trailer.Plan.A1], plan.start[com.monolith.f35b.trailer.Plan.C] + 30, plan.start[com.monolith.f35b.trailer.Plan.D] + 1, plan.start[com.monolith.f35b.trailer.Plan.E3] + 1, plan.start[com.monolith.f35b.trailer.Plan.E3] + 30, plan.start[com.monolith.f35b.trailer.Plan.F] + 1, plan.start[com.monolith.f35b.trailer.Plan.H] + 100, plan.start[com.monolith.f35b.trailer.Plan.J] + 1, plan.start[com.monolith.f35b.trailer.Plan.J] + 60};
+            String[] what = {"A1_first_tick", "C", "D_first_tick", "E3_first_tick", "E3", "F_first_tick", "H", "J_first_tick", "J"};      // the first picture after every far cut: is the land there at once, at the speed the film really runs
+            for (int i = 0; i < look.length; i++) { filmAt(look[i]); filmStill("trailer_film_" + what[i]); if (i == 1) columnCheck("wall in the film"); if (i == 4) columnCheck("pass in the film"); if (i == 2) { double seen = get(m -> com.monolith.f35b.client.trailer.Film.time()); say("trailer film: the picture of tick " + String.format(Locale.ROOT, "%.2f", seen) + " is the first of D, which begins at " + plan.start[com.monolith.f35b.trailer.Plan.D]); } }
             say("trailer film music: " + get(m -> "heard at " + com.monolith.f35b.client.os.Cast.scoreAt() + " ms, the film at " + Math.round(com.monolith.f35b.client.trailer.Film.time() * 50 + com.monolith.f35b.client.trailer.Film.plan().offset * 1000) + " ms, apart " + com.monolith.f35b.client.trailer.Film.drift() + " ms, note '" + com.monolith.f35b.client.trailer.Film.note() + "'"));
             check(get(m -> com.monolith.f35b.client.os.Cast.scoreAt() >= 0 && Math.abs(com.monolith.f35b.client.trailer.Film.drift()) < 400), "trailer: the music plays with the film, " + get(m -> com.monolith.f35b.client.trailer.Film.drift()) + " ms apart");
             untilFilm(false, 90, "the film ends"); double lasted = (System.currentTimeMillis() - began) / 1000.0; waitTicks(30);
@@ -5304,12 +5305,12 @@ public class Autopilot implements ClientModInitializer {
     }
 
     /** The whole film with the game slowed down, so that every one of its ticks can be photographed: the pictures make a preview that can be looked at without the game. */
-    private void trailerFilm() {
+    private void trailerFilm(boolean up) {
         each("trailer film", () -> {
             calm(); cmd("gamemode survival @a"); cmd("tp @a 310000.5 -59 0.5 30 10"); waitTicks(100);
             order("trailer build"); for (int i = 0; i < 600 && !srv(l -> com.monolith.f35b.trailer.Trailer.built()); i++) waitTicks(4);
-            for (int pass = 0; pass < 2; pass++) {
-                boolean up = pass == 1; int rate = 4, every = 1, taken = 0; String pre = up ? "pu" : "pv";
+            {
+                int rate = 2, every = 1, taken = 0; String pre = up ? "pu" : "pv";                  // half a second a tick: slow enough for this machine to draw and keep a picture of every one
                 order("trailer play nomusic" + (up ? " vertical" : "")); untilFilm(true, 90, "the film begins"); cmd("tick rate " + rate);
                 com.monolith.f35b.trailer.Plan plan = get(m -> com.monolith.f35b.client.trailer.Film.plan()); int total = plan.total();
                 for (int t = 0; t < total; t += every) {

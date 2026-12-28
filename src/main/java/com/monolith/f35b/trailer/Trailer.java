@@ -68,8 +68,13 @@ public final class Trailer {
     public static final ResourceKey<Level> WORLD = ResourceKey.create(Registries.DIMENSION, MonolithF35B.id("studio"));
     public static final String TAG = "monolith_trailer";
     /** A shot shown alone begins so many ticks before its first picture, with nothing to be seen: what was fired in the shots before it has to be in the air. */
-    private static final int[] PRE = new int[Plan.SHOTS.length];
-    static { PRE[Plan.I] = 96; PRE[Plan.J] = 70; }
+    private static int pre(Plan p, int shot) {
+        if (shot == Plan.I) return Math.max(40, p.start[Plan.I] - Script.topol(p, 3) + 4);        // the big ones that come up through the clouds were sent in the salvo
+        if (shot == Plan.J) return Math.max(70, p.start[Plan.J] - firstHit(p) + 4);               // and what falls on the base is three seconds on its way
+        return 0;
+    }
+    /** The tick at which the first rocket for the base is ordered, see events. */
+    private static int firstHit(Plan p) { int big = p.start[Plan.K] - 28, span = Math.max(HITS.length - 1, big - 3 - (p.start[Plan.J] + 12)); return big - 3 - span - 60; }
     private static final int BUILD = 0, RUN = 1;
     private static final String HELP = "Трейлер MONOLITH: ARSENAL\n/trailer build: построить студию\n/trailer play [vertical] [flip] [safe] [nomusic]: показать весь ролик. vertical: кадр лежит на боку, запись экрана потом повернуть на 90°; flip: на другой бок; safe: кадр не повёрнут, важное в полосе 9:16 по центру; nomusic: без музыки\n/trailer shot <кадр> [то же]: один кадр (A1 A2 B C D E E2 E3 F G H I J K)\n/trailer stop: остановить и вернуться\n/trailer clear: убрать студию\n/trailer status: длины кадров и что со студией\nМузыка: свой файл monolith_trailer.mp3 (или .ogg, .wav) в папке config игры, с которой идёт запись. Числа: config/monolith_trailer.json";
 
@@ -174,9 +179,11 @@ public final class Trailer {
         ServerLevel l = world(); if (l == null) return no(src, "Мир студии не поднялся: смотри журнал сервера");
         Show s = new Show(); s.who = p.getUUID(); s.plan = Plan.read(FabricLoader.getInstance().getConfigDir()); s.only = only;
         String h = " " + how.toLowerCase(java.util.Locale.ROOT) + " "; s.safe = h.contains(" safe "); s.upright = h.contains(" vertical ") || s.safe; s.flip = h.contains(" flip "); s.music = !h.contains(" nomusic ");
-        s.first = only < 0 ? 0 : s.plan.start[only]; s.last = only < 0 ? s.plan.total() : s.plan.start[only + 1]; s.pre = s.first - (only < 0 ? 0 : PRE[only]);
+        s.first = only < 0 ? 0 : s.plan.start[only]; s.last = only < 0 ? s.plan.total() : s.plan.start[only + 1]; s.pre = s.first - (only < 0 ? 0 : pre(s.plan, only));
         show = s; force(l, true); boolean stands = Studio.stands(l);
-        if (server.getPlayerList().getViewDistance() < 8) say(p, "Дальность прорисовки сервера " + server.getPlayerList().getViewDistance() + " чанков: для трейлера нужно 8 и больше (view-distance в server.properties), иначе края кадра будут пустыми");
+        int far = server.getPlayerList().getViewDistance();
+        if (far < 8) say(p, "Дальность прорисовки сервера " + far + " чанков: для трейлера нужно 8 и больше (view-distance в server.properties), иначе края кадра будут пустыми");
+        else if (far < 16 && server.isDedicatedServer()) say(p, "Дальность прорисовки сервера " + far + " чанков. Для чистых склеек лучше 16 (view-distance в server.properties) или снимать в одиночном мире: иначе после дальней склейки земля на краю кадра может дорисовываться");
         Studio.begin(l, true, stands ? Studio.BROKEN : null, n -> { Studio.forget(); roll(s, l); });
         return say(src, stands ? "Готовлю студию к показу…" : "Студии ещё нет: строю, показ начнётся сам…");
     }
@@ -306,7 +313,7 @@ public final class Trailer {
         if (n < p.start[Plan.E3] && n % 6 == 0) Studio.wink(l, n / 6 % 2 == 0);
         Studio.beams(l, n < p.start[Plan.E3] - 3);                                               // the towers' beams belong to the wall: put out a moment before the eye leaves it
         // the little ones go up from the hands of their men
-        int g = p.start[Plan.G]; for (int i = 0; i < s.quad.length; i++) if (n == g + 14 + i * 12 && alive(s.quad[i])) { V3 at = Script.lifter(i).add(Lot.FIRE.mul(0.55)); s.quad[i].send(null, new int[]{(int) Math.floor(at.x), (int) Math.floor(at.z), 8 + i * 2}, 0); }
+        int g = p.start[Plan.G]; for (int i = 0; i < s.quad.length; i++) if (n == g + (int) Math.round((2 + 2 * i) * p.beat()) && alive(s.quad[i])) { V3 at = Script.lifter(i).add(Lot.FIRE.mul(0.55)); s.quad[i].send(null, new int[]{(int) Math.floor(at.x), (int) Math.floor(at.z), 8 + i * 2}, 0); }
         // the salvo
         int h = p.start[Plan.H]; int[] cu = Script.cuts(p, Plan.H);
         int grads = h + cu[Script.H_GRADS] + 2; if (n >= grads && n < h + cu[Script.H_ISKANDER]) rocket(s, l, 6 + (n - grads) % 3);
@@ -316,7 +323,7 @@ public final class Trailer {
             MissileEntity.launch(l, Rig.onMount(r.spec, r.st, r.spec.tubes[0]), Lot.FIRE); r.ammo = 0; r.shots++;
         }
         int ger = h + cu[Script.H_GERAN];                                                         // a flying bomb leaves its rail a second and a half after it is told to: its engine has to run up
-        for (int i = 0; i < s.geran.length; i++) if (n == ger + 1 + i * 5 - 29 && alive(s.geran[i])) s.geran[i].send(null, new int[]{GERANS[i][0], GERANS[i][1], 36}, 0);
+        for (int i = 0; i < s.geran.length; i++) if (n == ger + 1 + i * 3 - 29 && alive(s.geran[i])) s.geran[i].send(null, new int[]{GERANS[i][0], GERANS[i][1], 36}, 0);
         if (n == ger) for (int i = 0; i < s.quad.length; i++) if (alive(s.quad[i])) s.quad[i].send(null, new int[]{(int) Lot.BASE.x - 20 + i * 30, (int) Lot.BASE.z, 30}, 0);
         // one comes back, and the air defence takes it
         int pat = h + cu[Script.H_PATRIOT];
@@ -329,9 +336,11 @@ public final class Trailer {
             V3 up = Lot.FIRE.mul(-0.75).add(new V3(0, 1.1, 0)).add(new V3(l.random.nextGaussian(), l.random.nextGaussian(), l.random.nextGaussian()).mul(0.07)).norm();
             ShellEntity.launch(l, gun, Rig.onMount(gun.spec, gun.st, gun.spec.muzzles[(n / 2) % gun.spec.muzzles.length]), up, ShellEntity.CANNON, V3.ZERO);
         }
-        for (int i = 0; i < HITS.length; i++) if (n == j + 12 + i * 3 - 60 && alive(s.unit[6 + i % 3])) Strikes.schedule(l, s.unit[6 + i % 3], HITS[i][0], HITS[i][1], 12, 3.0);
-        if (n == j + 38 - 60 && alive(s.unit[2])) Strikes.schedule(l, s.unit[2], 67, 52, 1, 3.0);
-        if (n == j + 46 - 60 && alive(s.unit[4])) Strikes.oreshnik(l, s.unit[4], 78.5, 58.5, 3.0);
+        // what falls on it is counted back from the end of the shot, which is white: the rockets one after another up to the big one, the big one 28 ticks before the cut. Everything is three seconds on its way.
+        int big = p.start[Plan.K] - 28, span = Math.max(HITS.length - 1, big - 3 - (j + 12));
+        for (int i = 0; i < HITS.length; i++) if (n == big - 3 - (int) Math.round((HITS.length - 1 - i) * span / (HITS.length - 1.0)) - 60 && alive(s.unit[6 + i % 3])) Strikes.schedule(l, s.unit[6 + i % 3], HITS[i][0], HITS[i][1], 12, 3.0);
+        if (n == big - 8 - 60 && alive(s.unit[2])) Strikes.schedule(l, s.unit[2], 67, 52, 1, 3.0);
+        if (n == big - 60 && alive(s.unit[4])) Strikes.oreshnik(l, s.unit[4], 78.5, 58.5, 3.0);
     }
     private static boolean alive(Entity e) { return e != null && !e.isRemoved(); }
 

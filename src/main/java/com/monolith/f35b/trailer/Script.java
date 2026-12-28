@@ -29,7 +29,7 @@ public final class Script {
     public static String number(int unit) { return (unit < 9 ? "0" : "") + (unit + 1); }
 
     // ------------------------------------------------------------------ the parts of a shot
-    /** Where a shot is cut inside, as parts of its length; after the drop every such cut goes to the nearest beat. */
+    /** Where a shot is cut inside, as parts of its length; every such cut goes to the nearest beat. */
     private static final double[][] PARTS = new double[SHOTS.length][];
     static {
         for (int i = 0; i < SHOTS.length; i++) PARTS[i] = new double[]{0};
@@ -37,19 +37,29 @@ public final class Script {
         PARTS[D] = new double[]{0, 1 / 3.0, 2 / 3.0};
         PARTS[E] = new double[]{0, 1 / 6.0, 2 / 6.0, 3 / 6.0, 4 / 6.0, 5 / 6.0};
         PARTS[E2] = new double[]{0, 0.25, 0.5};
-        PARTS[H] = new double[]{0, 0.115, 0.23, 0.346, 0.46, 0.75, 0.865};
+        PARTS[H] = new double[]{0, 1 / 13.0, 2 / 13.0, 3 / 13.0, 5 / 13.0, 10 / 13.0, 11 / 13.0};      // of thirteen beats: one, one, one, two, five for the biggest (its three engines light on three of them), one, two
     }
     /** In shot H: the rockets from afar, the rockets from near by, the old launcher, the two big ones, the biggest, the flying bombs, the air defence. */
     public static final int H_GRADS = 0, H_TUBES = 1, H_KATYUSHA = 2, H_ISKANDER = 3, H_TOPOL = 4, H_GERAN = 5, H_PATRIOT = 6;
-    /** The first tick of every part of a shot, counted from the shot's own beginning, and one more for its end. */
+    /**
+     * The first tick of every part of a shot, counted from the shot's own beginning, and one more for its end.
+     * A cut inside a shot sits on a beat of the track, and no two of them on the same beat. A shot that has fewer beats inside it than it has cuts keeps
+     * its parts evenly apart instead; only the light ones (E), whose pictures are all of the same three, show a picture less for every beat they lack.
+     */
     public static int[] cuts(Plan p, int shot) {
-        double[] f = PARTS[shot]; int[] c = new int[f.length + 1]; int len = p.length(shot);
-        for (int i = 1; i < f.length; i++) {
-            double t = f[i] * len;
-            if (shot >= D) t = Math.round(p.beatTick((int) Math.round((p.start[shot] + t - p.start[D]) / p.beat()))) - p.start[shot];
-            c[i] = (int) Math.max(c[i - 1], Math.min(len, Math.round(t)));
+        double[] f = PARTS[shot]; int n = f.length, len = p.length(shot); int[] c = new int[n + 1]; c[n] = len;
+        if (n == 1) return c;
+        double beat = p.beat(), from = p.start[shot] - p.start[D];
+        int lo = (int) Math.floor(from / beat) - 1; while (Math.round(p.beatTick(lo)) - p.start[shot] <= 0) lo++;                 // the first beat inside the shot
+        int hi = (int) Math.ceil((from + len) / beat) + 1; while (Math.round(p.beatTick(hi)) - p.start[shot] >= len) hi--;         // and the last
+        int room = Math.max(0, hi - lo + 1), shown = Math.min(n - 1, room);
+        if (shown < n - 1 && shot != E) { for (int i = 1; i < n; i++) c[i] = (int) Math.max(c[i - 1], Math.min(len, Math.round(f[i] * len))); return c; }
+        for (int i = 1, prev = lo - 1; i < n; i++) {
+            if (i > shown) { c[i] = len; continue; }
+            int b = (int) Math.round((from + f[i] * len) / beat); b = Math.max(prev + 1, Math.min(hi - (shown - i), b)); prev = b;
+            c[i] = (int) Math.round(p.beatTick(b)) - p.start[shot];
         }
-        c[f.length] = len; return c;
+        return c;
     }
     public static int part(int[] cuts, double n) { int j = 0; while (j + 2 < cuts.length && n >= cuts[j + 1]) j++; return j; }
     /** The tick, counted from the first picture, at which a part of a shot begins. */
@@ -114,7 +124,7 @@ public final class Script {
     public static int topol(Plan p, int unit) {
         int at = partTick(p, H, H_TOPOL) + 1 + (unit - 3) * (int) Math.round(p.beat());
         int lit = (int) Math.round(p.beatTick((int) Math.ceil((at + 26 - p.start[D]) / p.beat() - 0.3)));
-        return Math.max(partTick(p, H, H_TOPOL), lit - 26);
+        return Math.max(partTick(p, H, H_TOPOL) - 3, lit - 26);                                 // a tick or two before the cut to it does no harm: it is still coming out when the eye arrives
     }
 
     // ------------------------------------------------------------------ the men
