@@ -5217,10 +5217,11 @@ public class Autopilot implements ClientModInitializer {
         for (int i = 0; i + 1 < a.length; i++) {
             int u = Integer.parseInt(a[i].split(":")[0]) - 1, v = Integer.parseInt(a[i + 1].split(":")[0]) - 1; if (v != u + 1) continue;
             String[] p = a[i].split(":")[1].split("/"), q = a[i + 1].split(":")[1].split("/"); double d = Math.sqrt(Math.pow(Double.parseDouble(q[0]) - Double.parseDouble(p[0]), 2) + Math.pow(Double.parseDouble(q[2]) - Double.parseDouble(p[2]), 2));
+            if (!when.startsWith("wall")) { d = com.monolith.f35b.trailer.Lot.nearPass(Double.parseDouble(p[0]), Double.parseDouble(p[2]))[2] - com.monolith.f35b.trailer.Lot.nearPass(Double.parseDouble(q[0]), Double.parseDouble(q[2]))[2]; if (d <= 0) order = false; }   // on the pass the way between two of them is not straight: it is measured along the road
             double want = com.monolith.f35b.trailer.Script.TAIL[u] + com.monolith.f35b.trailer.Lot.GAP + com.monolith.f35b.trailer.Script.NOSE[v]; seen++; worst = Math.max(worst, Math.abs(d - want));
             if (when.startsWith("wall") && Double.parseDouble(q[0]) <= Double.parseDouble(p[0])) order = false;
         }
-        check(seen >= 2 && order && worst < (when.startsWith("wall") ? 0.6 : 2.5), "trailer column " + when + ": pairs " + seen + ", in order " + order + ", distance off by at most " + String.format(Locale.ROOT, "%.2f", worst) + " m");
+        check(seen >= 2 && order && worst < (when.startsWith("wall") ? 0.6 : 1.6), "trailer column " + when + ": pairs " + seen + ", in order " + order + ", distance off by at most " + String.format(Locale.ROOT, "%.2f", worst) + " m");
     }
     /** A minute of clicks on the beat, from the drop on, so that the film has something to play that belongs to nobody. */
     private void clicks(java.nio.file.Path f, double bpm, double drop, double seconds) throws java.io.IOException {
@@ -5246,14 +5247,16 @@ public class Autopilot implements ClientModInitializer {
             for (int i = 0; i < 600 && !srv(l -> com.monolith.f35b.trailer.Trailer.built()); i++) waitTicks(4);
             check(srv(l -> com.monolith.f35b.trailer.Trailer.built()), "trailer: the studio stands after " + (System.currentTimeMillis() - t0) / 1000 + " s"); check(self().equals(before), "trailer: building takes the player nowhere");
             // ---- every shot alone
-            double[][] keys = {{0.45}, {0.55}, {0.15, 0.9}, {0.3, 0.8}, {0.12, 0.5, 0.85}, {0.08, 0.42, 0.75}, {0.2, 0.75}, {0.6}, {0.2, 0.9}, {0.75}, {0.07, 0.18, 0.3, 0.4, 0.56, 0.68, 0.8, 0.93}, {0.3, 0.75}, {0.2, 0.62, 0.93}, {0.6}};
+            double[][] keys = {{0.3, 0.8}, {0.3, 0.75}, {0.15, 0.9}, {0.3, 0.8}, {0.12, 0.5, 0.85}, {0.08, 0.42, 0.75}, {0.2, 0.75}, {0.6}, {0.2, 0.9}, {0.75}, {0.07, 0.18, 0.3, 0.4, 0.56, 0.68, 0.8, 0.93}, {0.3, 0.75}, {0.2, 0.62, 0.93}, {0.6}};
             for (int k = 0; k < com.monolith.f35b.trailer.Plan.SHOTS.length; k++) {
                 String name = com.monolith.f35b.trailer.Plan.SHOTS[k], tag = String.format("trailer_%02d_%s", k + 1, name); int from = plan.start[k], len = plan.length(k);
                 order("trailer shot " + name); untilFilm(true, 60, name + " begins");
+                if (k == com.monolith.f35b.trailer.Plan.J) { filmAt(from + 2); say("trailer base: " + srv(l -> { var w = l.getServer().getLevel(com.monolith.f35b.trailer.Trailer.WORLD); var box = new net.minecraft.world.phys.AABB(com.monolith.f35b.trailer.Lot.BASE_X0 - 20, -20, com.monolith.f35b.trailer.Lot.BASE_Z0 - 20, 130, 120, 130);
+                    int v = w.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.AbstractVillager.class, box).size(), alive = 0; for (var p : w.players()) if (!p.isSpectator()) alive++; return "villagers " + v + ", players who can be hurt " + alive + ", players in all " + w.players().size(); })); }
                 for (int i = 0; i < keys[k].length; i++) { if (!filmAt(from + keys[k][i] * len - 3)) { check(false, "trailer " + name + ": over before its picture " + i); break; } filmStill(tag + (keys[k].length > 1 ? "_" + (i + 1) : "")); if (i == 0) say("trailer " + name + " at " + String.format(Locale.ROOT, "%.1f", get(m -> com.monolith.f35b.client.trailer.Film.time()) - from) + " of " + len + ": " + self().split(" cam=")[1].split(" ")[0] + " eye, column " + column()); }
                 if (k == com.monolith.f35b.trailer.Plan.C || k == com.monolith.f35b.trailer.Plan.D) columnCheck("wall " + name); if (k == com.monolith.f35b.trailer.Plan.E3) columnCheck("pass");
-                if (k == com.monolith.f35b.trailer.Plan.J) say("trailer base: " + srv(l -> { var w = l.getServer().getLevel(com.monolith.f35b.trailer.Trailer.WORLD); var box = new net.minecraft.world.phys.AABB(com.monolith.f35b.trailer.Lot.BASE_X0 - 20, -20, com.monolith.f35b.trailer.Lot.BASE_Z0 - 20, 130, 120, 130);
-                    int v = w.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.AbstractVillager.class, box).size(), alive = 0; for (var p : w.players()) if (!p.isSpectator()) alive++; return "villagers " + v + ", players who can be hurt " + alive + ", players in all " + w.players().size(); }));
+                if (k == com.monolith.f35b.trailer.Plan.H) say("trailer salvo: " + srv(l -> { var w = l.getServer().getLevel(com.monolith.f35b.trailer.Trailer.WORLD); int up = 0, rail = 0, quads = 0, shells = 0, big = 0; for (var e : w.getAllEntities()) { if (e instanceof DroneEntity d && !d.staged) { if (d.spec.id().equals("quad")) { if (d.flying()) quads++; } else if (d.flying()) up++; else rail++; } if (e instanceof ShellEntity) shells++; if (e instanceof com.monolith.f35b.entity.MissileEntity) big++; }
+                    return "flying bombs in the air " + up + ", still on their rails " + rail + ", small ones in the air " + quads + ", rockets and shells in the air " + shells + ", big missiles " + big; }));
                 untilFilm(false, 60, name + " ends"); waitTicks(30);
                 check(self().equals(before), "trailer " + name + ": back where he was, as he was" + (self().equals(before) ? "" : ": " + self()));
             }
@@ -5277,7 +5280,8 @@ public class Autopilot implements ClientModInitializer {
             check(get(m -> com.monolith.f35b.client.trailer.Film.upright() && Math.abs(Math.abs(com.monolith.f35b.client.trailer.Film.roll) - 90) < 8), "trailer: the upright film lies on its side, roll " + get(m -> com.monolith.f35b.client.trailer.Film.roll));
             say("trailer in the middle: " + self()); order("trailer stop"); untilFilm(false, 20, "the film stops"); waitTicks(30);
             check(self().equals(before), "trailer: after /trailer stop he is back where he was, with what he had and in his mode" + (self().equals(before) ? "" : ": " + self()));
-            for (String s : new String[]{"H", "K"}) { order("trailer shot " + s + " vertical nomusic"); untilFilm(true, 60, s + " upright begins"); int k = com.monolith.f35b.trailer.Plan.index(s); filmAt(plan.start[k] + plan.length(k) * (s.equals("H") ? 0.62 : 0.6)); filmStill("trailer_up_" + s); untilFilm(false, 60, s + " upright ends"); waitTicks(30); }
+            for (String s : new String[]{"E3", "F", "H", "J", "K"}) { order("trailer shot " + s + " vertical nomusic"); untilFilm(true, 60, s + " upright begins"); int k = com.monolith.f35b.trailer.Plan.index(s); filmAt(plan.start[k] + plan.length(k) * (s.equals("H") ? 0.62 : s.equals("J") ? 0.45 : 0.6)); filmStill("trailer_up_" + s); untilFilm(false, 60, s + " upright ends"); waitTicks(30); }
+            order("trailer shot D safe nomusic"); untilFilm(true, 60, "D in the strip begins"); filmAt(plan.start[com.monolith.f35b.trailer.Plan.D] + 40); filmStill("trailer_strip_D"); check(get(m -> Math.abs(com.monolith.f35b.client.trailer.Film.roll) < 8), "trailer: with the strip in the middle the picture is not turned"); untilFilm(false, 60, "D in the strip ends"); waitTicks(30);
             // ---- and away with it
             order("trailer clear"); for (int i = 0; i < 600 && srv(l -> com.monolith.f35b.trailer.Trailer.built()); i++) waitTicks(4);
             check(!srv(l -> com.monolith.f35b.trailer.Trailer.built()) && self().equals(before), "trailer: the studio is cleared away, the player has not moved");

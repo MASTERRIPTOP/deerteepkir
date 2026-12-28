@@ -26,6 +26,7 @@ public class GearLayer<S extends HumanoidRenderState> extends RenderLayer<S, Hum
         piece(s.headEquipment, EquipmentSlot.HEAD, ps, out, light, s, m); piece(s.chestEquipment, EquipmentSlot.CHEST, ps, out, light, s, m); piece(s.legsEquipment, EquipmentSlot.LEGS, ps, out, light, s, m); piece(s.feetEquipment, EquipmentSlot.FEET, ps, out, light, s, m);
         Worn w = ((Worn.Has) s).monolith$worn();
         if (w != null && w.pack() != null && !s.isInvisible && !s.isPassenger && ((Crew.Posed) s).monolith$pose() == null) GearRenderer.pack(w, ps, out, light, m.body, Gear.of(s.chestEquipment) != null ? 2.1f / 16 : .02f);
+        if (w != null && w.style() != null && !w.style().isEmpty()) Dress.draw(w, s, m, ps, out, light);          // a soldier may wear a hat of the wardrobe too: the general of the trailer does
     }
     private static void piece(ItemStack i, EquipmentSlot at, PoseStack ps, SubmitNodeCollector out, int light, HumanoidRenderState s, HumanoidModel<HumanoidRenderState> m) {
         Gear g = Gear.of(i); if (g != null) BY.computeIfAbsent(g, GearRenderer::new).render(ps, out, i, s, at, light, m);

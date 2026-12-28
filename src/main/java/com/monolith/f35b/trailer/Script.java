@@ -74,7 +74,7 @@ public final class Script {
     public static final double V_WALL = 7, V_LIGHT = 9, V_PASS = 7, AXLE = 2.2;
     public static double vHeavy(Plan p) { return AXLE * Math.max(60, Math.min(240, p.bpm)) / 60; }
     /** Where the featured unit is, east of the gate, when its part begins. */
-    private static final double X_C = 74, X_D1 = 35.05, X_D = 22, X_E = 14, X_E2 = 62;
+    private static final double X_C = 64, X_D1 = 35.05, X_D = 22, X_E = 14, X_E2 = 62;
 
     private static void hide(int u, Pose o) { o.shown = false; o.speed = 0; o.pos = new V3(-104 + u * 7, -46, 104); o.q = Quat.ID; }
     /** On the road past the wall, its middle so far from the eastern end. */
@@ -124,6 +124,8 @@ public final class Script {
     public static final int MEN = 9;
     /** What a man does with his hands: nothing, behind his back, on a thing in front of him, up with a thing that flies. */
     public static final int IDLE = 0, BEHIND = 1, WORKS = 2, LIFTS = 3;
+    /** Where the two stand who let the small ones go, on the ground. */
+    public static V3 lifter(int i) { return Lot.stand(i == 0 ? 7.5 : 9, i == 0 ? -17.5 : -24.5, 0); }
     /** The general is the first; the eight others are the crews at the ramps and the launchers. */
     public static void man(Plan p, double tick, int i, Man o) {
         int k = Math.max(0, Math.min(SHOTS.length - 1, p.at((int) Math.floor(tick)))); o.walks = false; o.y = 0; o.act = IDLE;
@@ -138,7 +140,7 @@ public final class Script {
         if (i <= 4) {                                                                             // one at the tail of every ramp
             double[] r = Lot.RAMPS[i - 1]; V3 a = Lot.stand(r[0] - 2.4, r[1] + (i % 2 == 0 ? 0.9 : -0.9), 0); o.x = a.x; o.z = a.z; o.yaw = (float) Lot.FIRE_YAW + (i % 2 == 0 ? 35 : -35); o.act = WORKS;
         } else if (i <= 6) {                                                                      // two who let the small ones go
-            V3 a = Lot.stand(9.5, i == 5 ? -18.5 : -24.5, 0); o.x = a.x; o.z = a.z; o.yaw = (float) Lot.FIRE_YAW + (i == 5 ? 20 : -20); o.act = LIFTS;
+            V3 a = lifter(i - 5); o.x = a.x; o.z = a.z; o.yaw = (float) Lot.FIRE_YAW + (i == 5 ? 20 : -20); o.act = LIFTS;
         } else {                                                                                  // two by the big ones
             V3 a = Lot.stand(i == 7 ? 4 : -3, i == 7 ? -15.5 : -8.2, 0); o.x = a.x; o.z = a.z; o.yaw = (float) Lot.FIRE_YAW + (i == 7 ? 100 : -80); o.act = WORKS;
         }
@@ -168,7 +170,7 @@ public final class Script {
         switch (k) {
             case A1 -> {                                                                         // the sleeve, from the road side, swaying with his steps
                 man(p, tick, 0, m); double bob = 0.012 * Math.sin(sec * 2 * Math.PI * 1.9), sway = 0.02 * Math.sin(sec * 2 * Math.PI * 0.95);
-                set(c, new V3(m.x - 0.42 + sway, 1.52 + bob, m.z + 1.05), new V3(m.x + 0.02, 1.36 + bob * 0.5, m.z + 0.28), upright ? 34 : 27);
+                set(c, new V3(m.x + 0.2 + sway, 1.6 + bob, m.z + 1.3), new V3(m.x + 0.06, 1.3 + bob * 0.5, m.z + 0.34), upright ? 38 : 30);
             }
             case A2 -> {                                                                         // beside him along the wall, low, so that the lamps are in the picture
                 man(p, tick, 0, m);
@@ -176,11 +178,11 @@ public final class Script {
             }
             case B -> {                                                                          // from the letter on the gate back to the whole wall
                 double e = ease(t);
-                set(c, new V3(0, lerp(3.4, upright ? 7 : 9.5, e), lerp(-91.5, upright ? -52 : -58, e)), new V3(0, lerp(4.3, upright ? 9 : 6.5, e), -100), lerp(46, 62, e));
+                set(c, new V3(0, lerp(3.4, upright ? 4.5 : 9.5, e), lerp(-91.5, upright ? -67 : -58, e)), new V3(0, lerp(4.3, upright ? 13 : 6.5, e), -100), lerp(46, 62, e));
             }
             case C -> {
                 int[] cu = cuts(p, C);
-                if (part(cu, n) == 0) { double e = ease(n / Math.max(1, cu[1])); set(c, new V3(lerp(40, 38, e), 1.5, -82.2), new V3(62, lerp(2.1, 2.4, e), -88.6), wide(upright, 52, 1.2)); }
+                if (part(cu, n) == 0) { double e = ease(n / Math.max(1, cu[1])); set(c, new V3(lerp(41.5, 40, e), 1.35, -82.6), new V3(58, lerp(2.0, 2.3, e), -88.4), wide(upright, 54, 1.2)); }
                 else ride(c, p, tick, 2, upright ? 13 : 9.5, 1.7, 3, 0, 1.45, 0.5, wide(upright, 56, 1.25));
             }
             case D -> {                                                                          // the big ones, one for every third of the shot, from the height of the wheels
@@ -211,8 +213,8 @@ public final class Script {
             }
             case E3 -> {                                                                         // the whole pass from afar; upright, along its legs
                 double e = ease(t);
-                if (upright) set(c, new V3(lerp(8, 12, e), 19, lerp(-88, -84, e)), new V3(60, 11, -18), 56);
-                else set(c, new V3(lerp(-6, 0, e), lerp(17, 16.4, e), lerp(-34, -31, e)), new V3(62, 10.5, -18), 48);
+                // from over the top of the pass, down its legs and into the evening
+                set(c, new V3(lerp(119, 117, e), lerp(37, 35.5, e), lerp(31, 29, e)), new V3(58, upright ? 4 : 9, -16), upright ? 60 : 52);
             }
             case F -> {                                                                          // from the front of the clearing: everything stands up at once
                 V3 eye = Lot.stand(34, -4, 2.3), look = Lot.stand(0, 3, upright ? 9 : 6);
@@ -220,7 +222,7 @@ public final class Script {
             }
             case G -> {                                                                          // along the row of ramps, at the height of a man
                 double e = ease(t);
-                set(c, Lot.stand(lerp(12.5, 11.5, e), -15.2, 1.55), Lot.stand(1.5, -25, upright ? 1.6 : 1.15), upright ? 68 : 56);
+                set(c, Lot.stand(lerp(11.5, 10.6, e), -14.4, 1.5), Lot.stand(1.5, -24.5, upright ? 1.7 : 1.25), upright ? 68 : 56);
             }
             case H -> {
                 int[] cu = cuts(p, H); int j = part(cu, n); double e = (n - cu[j]) / Math.max(1, cu[j + 1] - cu[j]);
@@ -229,7 +231,7 @@ public final class Script {
                     case H_TUBES -> ride(c, p, tick, 6, 5.6, 2.1, -1.2, 0, 3.3, 0.8, wide(upright, 58, 1.2));
                     case H_KATYUSHA -> ride(c, p, tick, 9, -4.2, 1.5, -7, 0, 3.2, 2.5, wide(upright, 62, 1.15));
                     case H_ISKANDER -> set(c, Lot.stand(14, -6, 0.9), Lot.stand(-1, -11, lerp(6, 20, ease(e))), upright ? 84 : 72);
-                    case H_TOPOL -> set(c, Lot.stand(11, 4, 1.0), Lot.stand(-17, 6, lerp(9, 58, ease(Math.max(0, e - 0.45) / 0.55))), upright ? 88 : 76);
+                    case H_TOPOL -> set(c, Lot.stand(11, 4, 1.0), Lot.stand(-19, 6, lerp(9, 58, ease(Math.max(0, e - 0.45) / 0.55))), upright ? 88 : 76);
                     case H_GERAN -> set(c, Lot.stand(-5, -24.5, 2.1), Lot.stand(20, -24, lerp(5, 8, e)), upright ? 74 : 62);
                     default -> set(c, Lot.stand(2.5, 29.5, 1.7), Lot.stand(20, 21, lerp(14, 30, ease(e))), upright ? 84 : 72);
                 }
@@ -242,10 +244,10 @@ public final class Script {
             }
             case J -> {                                                                          // on the ground of the base, among what is about to be hit
                 double e = ease(t);
-                set(c, new V3(lerp(69, 67.5, e), 1.7, lerp(69.5, 68, e)), new V3(60, lerp(7.5, upright ? 12 : 9, e), 46), upright ? 82 : 70);
+                set(c, new V3(lerp(89, 88, e), 1.8, lerp(85, 84, e)), new V3(upright ? 70 : 60, lerp(8.5, upright ? 15 : 10, e), 50), upright ? 82 : 70);
                 c.shake = 0.3 + 2.4 * beat + 3 * clamp((n - (len - 30)) / 30); c.white = clamp((n - (len - 9)) / 7.0);
             }
-            default -> { set(c, new V3(67.5, 1.7, 68), new V3(60, 9, 46), 70); c.black = 1; }    // the card: nothing to look at, but the eye stays where it was, and so does what is heard
+            default -> { set(c, new V3(88, 1.8, 84), new V3(60, 10, 50), 70); c.black = 1; }    // the card: nothing to look at, but the eye stays where it was, and so does what is heard
         }
     }
 

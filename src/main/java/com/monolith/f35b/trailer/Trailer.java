@@ -71,9 +71,10 @@ public final class Trailer {
     private static final int[] PRE = new int[Plan.SHOTS.length];
     static { PRE[Plan.I] = 96; PRE[Plan.J] = 70; }
     private static final int BUILD = 0, RUN = 1;
+    private static final String HELP = "Трейлер MONOLITH: ARSENAL\n/trailer build: построить студию\n/trailer play [vertical] [flip] [safe] [nomusic]: показать весь ролик. vertical: кадр лежит на боку, запись экрана потом повернуть на 90°; flip: на другой бок; safe: кадр не повёрнут, важное в полосе 9:16 по центру; nomusic: без музыки\n/trailer shot <кадр> [то же]: один кадр (A1 A2 B C D E E2 E3 F G H I J K)\n/trailer stop: остановить и вернуться\n/trailer clear: убрать студию\n/trailer status: длины кадров и что со студией\nМузыка: свой файл monolith_trailer.mp3 (или .ogg, .wav) в папке config игры, с которой идёт запись. Числа: config/monolith_trailer.json";
 
     static final class Show {
-        UUID who; Plan plan; int stage = BUILD, only = -1, first, last, pre, done; long t0; boolean upright, flip, music;
+        UUID who; Plan plan; int stage = BUILD, only = -1, first, last, pre, done; long t0; boolean upright, flip, music, safe;
         Entity dolly; final Entity[] unit = new Entity[Script.UNITS]; final SoldierEntity[] man = new SoldierEntity[Script.MEN];
         final DroneEntity[] geran = new DroneEntity[Lot.RAMPS.length], quad = new DroneEntity[2], flight = new DroneEntity[Script.FLIGHT]; final RigEntity[] gun = new RigEntity[2];
         final Script.Pose pose = new Script.Pose(); final Script.Man m = new Script.Man(); final Script.Cam cam = new Script.Cam();
@@ -94,8 +95,8 @@ public final class Trailer {
     private static ServerPlayer player(UUID id) { return server == null ? null : server.getPlayerList().getPlayer(id); }
 
     public static void init() {
-        SuggestionProvider<CommandSourceStack> shots = (c, b) -> SharedSuggestionProvider.suggest(Plan.SHOTS, b), how = (c, b) -> SharedSuggestionProvider.suggest(List.of("vertical", "vertical nomusic", "nomusic", "vertical flip"), b);
-        CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("trailer").requires(Trailer::may)
+        SuggestionProvider<CommandSourceStack> shots = (c, b) -> SharedSuggestionProvider.suggest(Plan.SHOTS, b), how = (c, b) -> SharedSuggestionProvider.suggest(List.of("vertical", "vertical nomusic", "nomusic", "vertical flip", "safe"), b);
+        CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("trailer").requires(Trailer::may).executes(c -> say(c.getSource(), HELP))
                 .then(literal("build").executes(c -> build(c.getSource())))
                 .then(literal("play").executes(c -> play(c.getSource(), -1, "")).then(argument("how", StringArgumentType.greedyString()).suggests(how).executes(c -> play(c.getSource(), -1, StringArgumentType.getString(c, "how")))))
                 .then(literal("shot").then(argument("shot", StringArgumentType.word()).suggests(shots).executes(c -> shot(c.getSource(), StringArgumentType.getString(c, "shot"), ""))
@@ -167,7 +168,7 @@ public final class Trailer {
         if (Studio.job != null) return no(src, "Студия сейчас строится: " + (int) (Studio.job.part() * 100) + "%, подожди");
         ServerLevel l = world(); if (l == null) return no(src, "Мир студии не поднялся: смотри журнал сервера");
         Show s = new Show(); s.who = p.getUUID(); s.plan = Plan.read(FabricLoader.getInstance().getConfigDir()); s.only = only;
-        String h = " " + how.toLowerCase(java.util.Locale.ROOT) + " "; s.upright = h.contains(" vertical "); s.flip = h.contains(" flip "); s.music = !h.contains(" nomusic ");
+        String h = " " + how.toLowerCase(java.util.Locale.ROOT) + " "; s.safe = h.contains(" safe "); s.upright = h.contains(" vertical ") || s.safe; s.flip = h.contains(" flip "); s.music = !h.contains(" nomusic ");
         s.first = only < 0 ? 0 : s.plan.start[only]; s.last = only < 0 ? s.plan.total() : s.plan.start[only + 1]; s.pre = s.first - (only < 0 ? 0 : PRE[only]);
         show = s; force(l, true); boolean stands = Studio.stands(l);
         if (server.getPlayerList().getViewDistance() < 8) say(p, "Дальность прорисовки сервера " + server.getPlayerList().getViewDistance() + " чанков: для трейлера нужно 8 и больше (view-distance в server.properties), иначе края кадра будут пустыми");
@@ -193,7 +194,7 @@ public final class Trailer {
         p.teleportTo(l, s.cam.eye.x, s.cam.eye.y, s.cam.eye.z, Set.of(), s.cam.yaw(), s.cam.pitch(), true); p.setGameMode(GameType.SPECTATOR);
         s.t0 = System.nanoTime() + (long) (Plan.LEAD - s.pre) * 50_000_000L; s.done = s.pre - 1; s.stage = RUN;
         CompoundTag t = new CompoundTag(); t.putString("do", "play"); t.put("plan", s.plan.tag()); t.putInt("first", s.first); t.putInt("last", s.last); t.putInt("at", s.pre); t.putInt("in", Plan.LEAD);
-        t.putBoolean("upright", s.upright); t.putBoolean("flip", s.flip); t.putBoolean("music", s.music); t.putInt("only", s.only);
+        t.putBoolean("upright", s.upright); t.putBoolean("flip", s.flip); t.putBoolean("music", s.music); t.putBoolean("safe", s.safe); t.putInt("only", s.only);
         int[] u = new int[s.unit.length]; for (int i = 0; i < u.length; i++) u[i] = s.unit[i].getId(); t.putIntArray("units", u);
         int[] f = new int[s.flight.length]; for (int i = 0; i < f.length; i++) f[i] = s.flight[i].getId(); t.putIntArray("flight", f);
         OsServer.tell(p, "trailer", t);
@@ -222,7 +223,7 @@ public final class Trailer {
         Show s = show; show = null; if (s == null || server == null) return;
         if (s.stage == BUILD) Studio.job = null;
         ServerPlayer p = player(s.who); ServerLevel l = server.getLevel(WORLD);
-        last = (s.done - s.pre + 1) + " тиков из " + (s.last - s.pre) + ", из них с опозданием " + s.late + (whole ? "" : ", остановлен");
+        last = "тики с " + s.pre + " по " + s.done + " из " + s.last + ", нагонять пришлось " + s.late + (whole ? "" : ", остановлен");
         if (p != null) { CompoundTag t = new CompoundTag(); t.putString("do", "stop"); OsServer.tell(p, "trailer", t); home(p); if (whole) say(p, "Показ окончен: " + String.format(java.util.Locale.ROOT, "%.2f", (s.last - s.first) / 20.0) + " с"); }
         if (l != null) { Studio.wink(l, true); sweep(l); force(l, false); }
         Studio.forget();
@@ -238,20 +239,21 @@ public final class Trailer {
         for (int u = 0; u < s.unit.length; u++) {
             Entity e = make(l, Lot.UNITS[u]);
             if (e instanceof RigEntity r) r.rails = true; else if (e instanceof TankEntity t) t.rails = true;
-            e.setAttached(Livery.TYPE, new Livery(Look.CUSTOM, "black")); e.setAttached(Look.BANNER, Emblem.flag());
+            e.setAttached(Livery.TYPE, new Livery(Look.CUSTOM, "black")); e.setAttached(Look.BANNER, Emblem.flag(u + 1));        // black, the letter, and its number on its side
             s.unit[u] = e; drive(e, u, s.plan, s.pre, s.pose); l.addFreshEntity(e);
         }
         for (int i = 0; i < s.man.length; i++) {
             SoldierEntity m = MonolithF35B.SOLDIER.create(l, EntitySpawnReason.COMMAND); m.addTag(TAG);
             m.stage(black, i == 0 ? Look.RANKS : 2 + i % 3, i == 0); m.setAttached(Look.CHEVRON, Emblem.chevron()); m.setAttached(Look.BANNER, Emblem.flag());
+            if (i == 0) m.setAttached(com.monolith.f35b.suit.Style.TYPE, "peaked.3");                                      // the general: an officer's cap, black
             Script.man(s.plan, s.pre, i, s.m); m.stand(s.m.x, s.m.y, s.m.z, s.m.yaw, s.m.act); s.man[i] = m; l.addFreshEntity(m);
         }
         for (int i = 0; i < s.geran.length; i++) { DroneEntity d = (DroneEntity) make(l, "geran2"); d.onRail(Lot.stand(Lot.RAMPS[i][0], Lot.RAMPS[i][1], 0), (float) Lot.FIRE_YAW); s.geran[i] = d; l.addFreshEntity(d); }
-        for (int i = 0; i < s.quad.length; i++) { DroneEntity d = (DroneEntity) make(l, "quad"); d.onRail(Lot.stand(9.5 + 0.55, i == 0 ? -18.5 : -24.5, 2.05), (float) Lot.FIRE_YAW); s.quad[i] = d; l.addFreshEntity(d); }
+        for (int i = 0; i < s.quad.length; i++) { DroneEntity d = (DroneEntity) make(l, "quad"); V3 at = Script.lifter(i).add(Lot.FIRE.mul(0.55)); d.onRail(new V3(at.x, 2.05, at.z), (float) Lot.FIRE_YAW); s.quad[i] = d; l.addFreshEntity(d); }
         for (int i = 0; i < s.flight.length; i++) { DroneEntity d = (DroneEntity) make(l, "geran2"); d.stage(new V3(-60 + i * 6, -46, 90), Lot.FIRE, 0, 0); s.flight[i] = d; l.addFreshEntity(d); }
         for (int i = 0; i < s.gun.length; i++) {                                                 // what the base has against the sky
             RigEntity g = (RigEntity) make(l, "shilka"); g.rails = true; s.gun[i] = g;
-            g.st.pos = new V3(i == 0 ? 50.5 : 87.5, g.spec.cg, i == 0 ? 66.5 : 68.5); g.st.q = Quat.fromYawPitchRoll(Lot.FIRE_YAW + 180 + (i == 0 ? 14 : -12), 0, 0); g.st.el = 1.0; g.st.engine = 1; g.applyToEntity(); l.addFreshEntity(g);
+            g.st.pos = new V3(i == 0 ? 52.5 : 84.5, g.spec.cg, i == 0 ? 68.5 : 68.5); g.st.q = Quat.fromYawPitchRoll(Lot.FIRE_YAW + 180 + (i == 0 ? 14 : -12), 0, 0); g.st.el = 1.0; g.st.engine = 1; g.applyToEntity(); l.addFreshEntity(g);
         }
         s.dolly = EntityType.BLOCK_DISPLAY.create(l, EntitySpawnReason.COMMAND); s.dolly.addTag(TAG); l.addFreshEntity(s.dolly);
     }
@@ -279,7 +281,8 @@ public final class Trailer {
     }
 
     // ------------------------------------------------------------------ what happens
-    private static final double[][] HITS = {{47, 50}, {70, 47}, {89, 55}, {58, 64}, {81, 45}, {52, 44}, {74, 60}, {93, 48}, {64, 52}, {44, 58}, {86, 62}, {67, 44}};
+    /** Where the rockets come down on the base, one after another: from its far end towards the eye. */
+    private static final double[][] HITS = {{44, 46}, {52, 58}, {47, 52}, {60, 44}, {56, 66}, {66, 50}, {71, 58}, {64, 62}, {78, 46}, {84, 54}, {74, 66}, {90, 48}};
     private static void rocket(Show s, ServerLevel l, int u) {
         if (!(s.unit[u] instanceof RigEntity r) || r.isRemoved() || r.ammo <= 0) return; Rig.Spec k = r.spec;
         ShellEntity.climb(l, r, null, Rig.onMount(k, r.st, k.tubes[r.nextTube()]), Rig.dir(k, r.st), k.heavy ? ShellEntity.ATACMS : ShellEntity.GMLRS); r.ammo--; r.shots++;
@@ -289,7 +292,7 @@ public final class Trailer {
         Plan p = s.plan; int beat = (int) Math.round(p.beat());
         if (n >= p.start[Plan.B] && n < p.start[Plan.E3] && n % 10 == 0) Studio.wink(l, n / 10 % 2 == 0);
         // the little ones go up from the hands of their men
-        int g = p.start[Plan.G]; for (int i = 0; i < s.quad.length; i++) if (n == g + 14 + i * 12 && alive(s.quad[i])) { V3 at = Lot.stand(9.5 + 0.55, i == 0 ? -18.5 : -24.5, 0); s.quad[i].send(null, new int[]{(int) Math.floor(at.x), (int) Math.floor(at.z), 8 + i * 2}, 0); }
+        int g = p.start[Plan.G]; for (int i = 0; i < s.quad.length; i++) if (n == g + 14 + i * 12 && alive(s.quad[i])) { V3 at = Script.lifter(i).add(Lot.FIRE.mul(0.55)); s.quad[i].send(null, new int[]{(int) Math.floor(at.x), (int) Math.floor(at.z), 8 + i * 2}, 0); }
         // the salvo
         int h = p.start[Plan.H]; int[] cu = Script.cuts(p, Plan.H);
         int grads = h + cu[Script.H_GRADS] + 2; if (n >= grads && n < h + cu[Script.H_ISKANDER]) rocket(s, l, 6 + (n - grads) % 3);
@@ -313,8 +316,8 @@ public final class Trailer {
             ShellEntity.launch(l, gun, Rig.onMount(gun.spec, gun.st, gun.spec.muzzles[(n / 2) % gun.spec.muzzles.length]), up, ShellEntity.CANNON, V3.ZERO);
         }
         for (int i = 0; i < HITS.length; i++) if (n == j + 12 + i * 3 - 60 && alive(s.unit[6 + i % 3])) Strikes.schedule(l, s.unit[6 + i % 3], HITS[i][0], HITS[i][1], 12, 3.0);
-        if (n == j + 38 - 60 && alive(s.unit[2])) Strikes.schedule(l, s.unit[2], 88, 52, 1, 3.0);
-        if (n == j + 46 - 60 && alive(s.unit[4])) Strikes.oreshnik(l, s.unit[4], 67.5, 52.5, 3.0);
+        if (n == j + 38 - 60 && alive(s.unit[2])) Strikes.schedule(l, s.unit[2], 67, 52, 1, 3.0);
+        if (n == j + 46 - 60 && alive(s.unit[4])) Strikes.oreshnik(l, s.unit[4], 78.5, 58.5, 3.0);
     }
     private static boolean alive(Entity e) { return e != null && !e.isRemoved(); }
 

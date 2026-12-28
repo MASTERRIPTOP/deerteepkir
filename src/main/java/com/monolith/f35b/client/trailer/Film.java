@@ -43,6 +43,8 @@ public final class Film {
     private static Plan plan;
     private static int first, last, only;
     private static boolean upright, flip, music;
+    /** The other way to an upright film: the picture stays as it is and only its middle is meant, a strip nine wide and sixteen high. */
+    private static boolean safe;
     /** This game's ticks, and the one on which the film's tick 0 falls. */
     private static long ticks, zero;
     private static double time;
@@ -52,7 +54,7 @@ public final class Film {
     private static final java.util.Random RANDOM = new java.util.Random();
 
     /** What the player had set, to be put back afterwards. */
-    private static Integer hadDistance; private static Boolean hadHide; private static CameraType hadView; private static CloudStatus hadClouds; private static ParticleStatus hadParticles; private static Double hadEntities;
+    private static Integer hadDistance; private static Boolean hadHide; private static CameraType hadView; private static CloudStatus hadClouds; private static ParticleStatus hadParticles; private static Double hadEntities, hadGamma;
     /** The music: read from the player's own disk while the screen is still dark. */
     private static volatile byte[] score; private static volatile String scoreNote = ""; private static boolean scored; private static int drift;
 
@@ -60,7 +62,7 @@ public final class Film {
         ClientTickEvents.END_CLIENT_TICK.register(Film::tick);
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(() -> stop(mc, false)));
     }
-    public static boolean upright() { return on && upright; }
+    public static boolean upright() { return on && upright && !safe; }
     /** The tick of the film that is on the screen, and the shot it belongs to: for whoever takes pictures of it. */
     public static double time() { return time; }
     public static int shot() { return !on || plan == null ? -1 : plan.at((int) Math.floor(time)); }
@@ -74,16 +76,17 @@ public final class Film {
         if (!t.getStringOr("do", "").equals("play")) { stop(mc, true); return; }
         if (on) stop(mc, true);
         plan = Plan.of(t.getCompoundOrEmpty("plan")); first = t.getIntOr("first", 0); last = t.getIntOr("last", plan.total()); only = t.getIntOr("only", -1);
-        upright = t.getBooleanOr("upright", false); flip = t.getBooleanOr("flip", false); music = t.getBooleanOr("music", true);
+        upright = t.getBooleanOr("upright", false); flip = t.getBooleanOr("flip", false); music = t.getBooleanOr("music", true); safe = t.getBooleanOr("safe", false); if (safe) upright = true;
         zero = ticks + t.getIntOr("in", Plan.LEAD) - t.getIntOr("at", first); time = first - 1;
         units = t.getIntArray("units").orElse(new int[0]); flight = t.getIntArray("flight").orElse(new int[0]);
         var o = mc.options;
-        hadHide = o.hideGui; hadView = o.getCameraType(); hadDistance = o.renderDistance().get(); hadClouds = o.cloudStatus().get(); hadParticles = o.particles().get(); hadEntities = o.entityDistanceScaling().get();
+        hadHide = o.hideGui; hadView = o.getCameraType(); hadDistance = o.renderDistance().get(); hadClouds = o.cloudStatus().get(); hadParticles = o.particles().get(); hadEntities = o.entityDistanceScaling().get(); hadGamma = o.gamma().get();
         o.hideGui = true; o.setCameraType(CameraType.FIRST_PERSON);
         if (hadDistance < 12) o.renderDistance().set(12);
         if (hadClouds == CloudStatus.OFF) o.cloudStatus().set(CloudStatus.FANCY);
         if (hadParticles != ParticleStatus.ALL) o.particles().set(ParticleStatus.ALL);
         if (hadEntities < 2.0) o.entityDistanceScaling().set(2.0);
+        if (hadGamma < 1.0) o.gamma().set(1.0);                                                 // night is night, but what moves in it has to be seen on a phone
         o.broadcastOptions();
         Cast.stop(); Cast.unscore(); score = null; scored = false; scoreNote = ""; drift = 0;
         if (music) {
@@ -108,7 +111,8 @@ public final class Film {
         if (hadClouds != null && hadClouds != o.cloudStatus().get()) o.cloudStatus().set(hadClouds);
         if (hadParticles != null && hadParticles != o.particles().get()) o.particles().set(hadParticles);
         if (hadEntities != null && !hadEntities.equals(o.entityDistanceScaling().get())) o.entityDistanceScaling().set(hadEntities);
-        hadHide = null; hadView = null; hadDistance = null; hadClouds = null; hadParticles = null; hadEntities = null;
+        if (hadGamma != null && !hadGamma.equals(o.gamma().get())) o.gamma().set(hadGamma);
+        hadGamma = null; hadHide = null; hadView = null; hadDistance = null; hadClouds = null; hadParticles = null; hadEntities = null;
         if (mc.player != null) { o.broadcastOptions(); if (music && !scoreNote.isEmpty()) mc.player.displayClientMessage(Component.literal("Трейлер шёл без музыки: " + scoreNote), false); }
     }
     /** The player wants out: the server is asked to take him back, and the picture is his again at once. */
@@ -157,7 +161,9 @@ public final class Film {
         black = time < first ? 1 : (float) CAM.black; white = time < first ? 0 : (float) CAM.white;
         double a = CAM.shake, t = time / 20.0;
         float sx = (float) (a * (Math.sin(t * 43.1) + 0.6 * Math.sin(t * 71.7 + 1.3)) * 0.6), sy = (float) (a * (Math.sin(t * 37.9 + 0.7) + 0.5 * Math.sin(t * 83.3)) * 0.45), sr = (float) (a * Math.sin(t * 29.3 + 2.1) * 0.4);
-        eye = new Vec3(CAM.eye.x, CAM.eye.y, CAM.eye.z); yaw = CAM.yaw() + sy; pitch = Math.max(-89.5f, Math.min(89.5f, CAM.pitch() + sx)); roll = (upright ? flip ? 90 : -90 : 0) + sr; fov = (float) Math.max(10, Math.min(110, CAM.fov));
+        eye = new Vec3(CAM.eye.x, CAM.eye.y, CAM.eye.z); yaw = CAM.yaw() + sy; pitch = Math.max(-89.5f, Math.min(89.5f, CAM.pitch() + sx)); roll = (upright && !safe ? flip ? 90 : -90 : 0) + sr;
+        double lens = safe ? Math.toDegrees(2 * Math.atan(Math.tan(Math.toRadians(CAM.fov / 2)) * 16 / 9)) : CAM.fov;          // the strip in the middle is to show what the upright picture would
+        fov = (float) Math.max(10, Math.min(safe ? 120 : 110, lens));
     }
 
     // ------------------------------------------------------------------ what is written over the picture
@@ -177,7 +183,8 @@ public final class Film {
         if (white > 0.003f) g.fill(0, 0, w, h, shade(white, 0xFFFFFF));
         if (black > 0.003f) g.fill(0, 0, w, h, shade(black, 0x000000));
         var m = g.pose(); m.pushMatrix(); float cw = w, ch = h;
-        if (upright) { m.translate(w / 2f, h / 2f); m.rotate((float) (flip ? Math.PI / 2 : -Math.PI / 2)); cw = h; ch = w; m.translate(-cw / 2f, -ch / 2f); }   // written lying down, so that it stands when the picture is turned
+        if (safe) { cw = h * 9 / 16f; m.translate((w - cw) / 2f, 0); }                              // written into the strip in the middle
+        else if (upright) { m.translate(w / 2f, h / 2f); m.rotate((float) (flip ? Math.PI / 2 : -Math.PI / 2)); cw = h; ch = w; m.translate(-cw / 2f, -ch / 2f); }   // written lying down, so that it stands when the picture is turned
         float u = Math.min(cw, ch) / 180f;
         if (time < first) {                                                                     // dark before the first picture: a small clock for whoever cuts the recording
             int left = (int) Math.ceil((first - time) / 20.0); String s = "MONOLITH: ARSENAL  " + left; float k = 1.0f * u;
@@ -191,7 +198,7 @@ public final class Film {
             int unit = Script.named(plan, time);
             if (unit >= 0) {                                                                     // which machine this is: its number in the column and its name
                 boolean ru = mc.getLanguageManager().getSelected().startsWith("ru"); String no = Script.pair(plan, time) ? "12–13" : Script.number(unit), name = (ru ? Lot.NAMES_RU : Lot.NAMES_EN)[unit];
-                float k1 = 3.3f * u, k2 = 1.7f * u, x = 13 * u, y = ch - (upright ? 58 : 40) * u;
+                float k1 = 3.3f * u, k2 = 1.7f * u, x = 13 * u, y = ch - (upright && !safe ? 58 : 40) * u;
                 g.fill((int) x, (int) y, (int) (x + 2.2f * u), (int) (y + 8 * k1), 0xFF000000 | Emblem.RED);
                 text(g, f, no, x + 6 * u + 0.6f * u, y + 0.6f * u, k1, 0xB0000000); text(g, f, no, x + 6 * u, y, k1, 0xFFF4F4F2);
                 float nx = x + 6 * u + f.width(no) * k1 + 6 * u, ny = y + 8 * k1 - 8 * k2;

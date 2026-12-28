@@ -18,7 +18,7 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, SoldierR
     private static final Identifier[][] TEX = new Identifier[2][SKINS];
     static { for (int i = 0; i < SKINS; i++) { TEX[0][i] = MonolithF35B.id("textures/entity/npc/friend_" + i + ".png"); TEX[1][i] = MonolithF35B.id("textures/entity/npc/enemy_" + i + ".png"); } }
 
-    public static class State extends HumanoidRenderState { public Identifier skin = TEX[0][0]; public float stoop; }
+    public static class State extends HumanoidRenderState { public Identifier skin = TEX[0][0]; public float stoop; /** What an actor does with his hands, see the script of the trailer. */ public int act; /** He wears a hat of the wardrobe: the one painted on his skin stays under it. */ public boolean capped; }
 
     public SoldierRenderer(EntityRendererProvider.Context c) { super(c, new Body(c.bakeLayer(ModelLayers.PLAYER)), 0.5f); addLayer(new com.monolith.f35b.client.suit.GearLayer<>(this)); }
 
@@ -27,8 +27,11 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, SoldierR
         Body(net.minecraft.client.model.geom.ModelPart p) { super(p); }
         @Override public void setupAnim(State s) {
             super.setupAnim(s);
+            if (s.act == 1) { rightArm.xRot = 0.5f; rightArm.yRot = 0; rightArm.zRot = -0.3f; leftArm.xRot = 0.5f; leftArm.yRot = 0; leftArm.zRot = 0.3f; }                 // hands behind his back
+            else if (s.act == 2) { rightArm.xRot = -1.05f; leftArm.xRot = -0.8f; rightArm.yRot = -0.15f; leftArm.yRot = 0.15f; rightArm.zRot = leftArm.zRot = 0; }           // on the thing in front of him
+            else if (s.act == 3) { rightArm.xRot = leftArm.xRot = -2.7f; rightArm.yRot = leftArm.yRot = 0; rightArm.zRot = -0.14f; leftArm.zRot = 0.14f; }                  // up, with the thing that is to fly
             body.visible = leftArm.visible = rightArm.visible = leftLeg.visible = rightLeg.visible = com.monolith.f35b.suit.Gear.of(s.legsEquipment) == null;
-            hat.visible = com.monolith.f35b.suit.Gear.of(s.headEquipment) == null;
+            hat.visible = com.monolith.f35b.suit.Gear.of(s.headEquipment) == null && !s.capped;
         }
     }
 
@@ -41,7 +44,7 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, SoldierR
         ((com.monolith.f35b.client.suit.Worn.Has) s).monolith$worn(com.monolith.f35b.client.suit.Worn.of(e));
         s.skin = TEX[e.raider() ? 1 : 0][Math.floorMod(e.getUUID().hashCode(), SKINS)];
         s.stoop = Mth.lerp(0.35f, s.stoop, e.crouch());
-        s.isCrouching = e.crouch() > 0.5f;
+        s.isCrouching = e.crouch() > 0.5f; s.act = e.act(); String style = e.getAttached(com.monolith.f35b.suit.Style.TYPE); s.capped = style != null && com.monolith.f35b.suit.Style.read(style).containsKey("hat");
     }
 
     /** Both hands on the weapon. The guns of Monolith Arsenal bring their own pose on top of this. */

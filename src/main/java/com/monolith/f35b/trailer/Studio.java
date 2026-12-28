@@ -58,7 +58,7 @@ public final class Studio {
                 gravel = p(Blocks.GRAVEL.defaultBlockState()), drift = p(Blocks.SNOW_BLOCK.defaultBlockState()), dark = p(Blocks.POLISHED_BLACKSTONE.defaultBlockState()), iron = p(Blocks.IRON_BLOCK.defaultBlockState()),
                 beacon = p(Blocks.BEACON.defaultBlockState()), cloth = p(Blocks.BLACK_WOOL.defaultBlockState()), redCloth = p(Blocks.RED_WOOL.defaultBlockState()),
                 arm = p(Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP)), lamp = p(Blocks.LANTERN.defaultBlockState().setValue(LanternBlock.HANGING, true)),
-                glow = p(Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 14)), alarm = p(Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, true)), air = p(Blocks.AIR.defaultBlockState());
+                glow = p(Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 15)), alarm = p(Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, true)), air = p(Blocks.AIR.defaultBlockState());
         int z0 = Lot.WALL_Z0, z1 = Lot.WALL_Z1, top = Lot.WALL_TOP; Random r = new Random(71);
         for (int x = -Lot.HALF; x <= Lot.HALF; x++) {
             boolean gate = Math.abs(x) <= Lot.GATE + 1;
@@ -69,7 +69,7 @@ public final class Studio {
             if (Math.floorMod(x, 8) < 3) b.set(x, -1, Lot.ROAD_Z0 + 4, white);
             b.set(x, -1, Lot.ROAD_Z1 + 1, gravel); b.set(x, -1, Lot.ROAD_Z1 + 2, gravel);
             for (int z = Lot.ROAD_Z1 + 3; z <= Lot.ROAD_Z1 + 8; z++) { b.set(x, -1, z, drift); if (r.nextInt(100) < 70) b.set(x, 0, z, snow); }
-            if (Math.floorMod(x, 6) == 3) { b.set(x, 5, Lot.ROAD_Z0 + 2, glow); b.set(x, 5, Lot.ROAD_Z1 - 2, glow); b.set(x, 4, Lot.WALK_Z0 + 2, glow); }   // the night is lit where the column goes, from nowhere one could point at
+            if (Math.floorMod(x, 5) == 2) { b.set(x, 4, Lot.ROAD_Z0 + 2, glow); b.set(x, 4, Lot.ROAD_Z1 - 2, glow); b.set(x, 4, Lot.WALK_Z0 + 2, glow); b.set(x, 3, Lot.ROAD_Z1 + 5, glow); }   // the night is lit where the column goes, from nowhere one could point at
         }
         // pillars with a lamp on an arm, and between every two of them the letter in red
         for (int x = -102; x <= 102; x += 12) {
@@ -116,7 +116,7 @@ public final class Studio {
         }
         for (double[] q : Lot.RAMPS) { com.monolith.f35b.physics.V3 at = Lot.stand(q[0] + 1, q[1], 0); for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) b.set((int) Math.floor(at.x) + dx, -1, (int) Math.floor(at.z) + dz, gravel); }
         for (int x = (int) (Lot.GLADE_X - Lot.GLADE_RX); x <= Lot.GLADE_X + Lot.GLADE_RX; x += 7) for (int z = (int) (Lot.GLADE_Z - Lot.GLADE_RZ); z <= Lot.GLADE_Z + Lot.GLADE_RZ; z += 7) if (Lot.glade(x, z)) b.set(x, 9, z, glow);
-        for (double[] q : new double[][]{{30, 8}, {-2, -33}, {-33, 0}, {6, 33}}) { com.monolith.f35b.physics.V3 at = Lot.stand(q[0], q[1], 0); int x = (int) Math.floor(at.x), z = (int) Math.floor(at.z); for (int y = 0; y < 5; y++) b.set(x, y, z, post); b.set(x, 5, z, lamp); }
+        for (double[] q : new double[][]{{30, 8}, {-2, -33}, {-33, 0}, {-16, 31}}) { com.monolith.f35b.physics.V3 at = Lot.stand(q[0], q[1], 0); int x = (int) Math.floor(at.x), z = (int) Math.floor(at.z); for (int y = 0; y < 5; y++) b.set(x, y, z, post); b.set(x, 5, z, lamp); }
     }
 
     // ------------------------------------------------------------------ the pass
@@ -140,7 +140,7 @@ public final class Studio {
         }
         for (int gx = Lot.PASS_X0 + 2; gx <= Lot.PASS_X1 - 3; gx += 5) for (int gz = Lot.PASS_Z0 + 2; gz <= Lot.PASS_Z1 - 3; gz += 5) {
             int x = gx + r.nextInt(4), z = gz + r.nextInt(4); double[] n = Lot.nearPass(x + .5, z + .5); double hh = Lot.hill(x + .5, z + .5);
-            if (n[0] < Lot.ROAD_HALF + 4.5 || hh < 0.6 || r.nextInt(100) < 45) continue;
+            if (n[0] < Lot.ROAD_HALF + 7 || hh < 0.6 || r.nextInt(100) < 68) continue;                 // a few on the banks: the road is what is to be seen
             int y0 = (int) Math.round(hh), h = 6 + r.nextInt(6);
             for (int y = 0; y < h; y++) b.set(x, y0 + y, z, log);
             for (int y = 2; y <= h + 1; y++) { double rad = Math.min(2.6, (h + 1.5 - y) * 0.42) - (y % 2 == 0 ? 0 : 0.7); int m = (int) Math.ceil(rad); for (int dx = -m; dx <= m; dx++) for (int dz = -m; dz <= m; dz++) if ((dx != 0 || dz != 0 || y >= h) && dx * dx + dz * dz <= rad * rad + 0.3 && b.get(x + dx, y0 + y, z + dz) == 0) b.set(x + dx, y0 + y, z + dz, leaf); }
@@ -185,7 +185,7 @@ public final class Studio {
         for (int[] q : TANKS) { for (int dx = -4; dx <= 4; dx++) for (int dz = -4; dz <= 4; dz++) { int d = dx * dx + dz * dz; if (d <= 17) { for (int y = 0; y <= 6; y++) b.set(q[0] + dx, y, q[1] + dz, y == 4 ? red : white); if (d <= 10) b.set(q[0] + dx, 7, q[1] + dz, white); } } }
         // two long huts with lit windows, and boxes on the apron
         for (int k = 0; k < 2; k++) { int bz = 70 + k * 12; b.box(40, 0, bz, 58, 3, bz + 7, brick); b.box(41, 0, bz + 1, 57, 3, bz + 6, p(Blocks.AIR.defaultBlockState())); b.box(40, 4, bz, 58, 4, bz + 7, grey); for (int x = 43; x <= 55; x += 4) { b.set(x, 2, bz + 7, glass); b.set(x, 2, bz, glass); b.set(x, 1, bz + 4, warm); } }
-        for (int i = 0; i < 9; i++) { int cx = 64 + r.nextInt(28), cz = 78 + r.nextInt(14), c = paint[r.nextInt(paint.length)]; boolean turn = r.nextBoolean(); b.box(cx, 0, cz, cx + (turn ? 2 : 5), 2, cz + (turn ? 5 : 2), c); }
+        for (int i = 0; i < 8; i++) { int cx = 62 + r.nextInt(16), cz = 86 + r.nextInt(8), c = paint[r.nextInt(paint.length)]; boolean turn = r.nextBoolean(); b.box(cx, 0, cz, cx + (turn ? 2 : 5), 2, cz + (turn ? 5 : 2), c); }
         // four masts with floodlights in the corners
         for (int sx = 0; sx < 2; sx++) for (int sz = 0; sz < 2; sz++) { int x = sx == 0 ? x0 + 3 : x1 - 3, z = sz == 0 ? z0 + 3 : z1 - 3; b.box(x, 0, z, x, 11, z, bars); b.box(x - 1, 12, z, x + 1, 12, z, lamp); }
     }
