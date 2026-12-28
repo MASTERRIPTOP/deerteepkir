@@ -5192,7 +5192,7 @@ public class Autopilot implements ClientModInitializer {
             // a key held down is a press every four ticks; if the server runs ahead between two of them by more than the mod counts as "still held", the trial has lifted the finger without meaning to: then once more
             int widest = 0; for (int go = 0; go < 3; go++) {
                 hand.accept(null); pause.accept(30); int last = -1; widest = 0;
-                for (int i = 0; i < 6; i++) { int at = srv(l -> { net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(first(l), l, InteractionHand.MAIN_HAND, john, null); return l.getServer().getTickCount(); }); if (last >= 0) widest = Math.max(widest, at - last); last = at; pause.accept(4); }
+                for (int i = 0; i < 6; i++) { int at = srv(l -> { net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(first(l), l, InteractionHand.MAIN_HAND, john, null); return l.getServer().getTickCount(); }); if (last >= 0) widest = Math.max(widest, at - last); last = at; sleep(60); }      // no asking the server for its clock in between: each question costs it ticks, and three of them made the gap wider than a held key's
                 if (widest <= com.monolith.f35b.act.Captive.FRESH) break;
                 say("held down: the server ran " + widest + " ticks between two presses, which the mod takes for a finger lifted: once more"); srv(l -> { com.monolith.f35b.life.DragEntity.free(john); return 0; });
             }
