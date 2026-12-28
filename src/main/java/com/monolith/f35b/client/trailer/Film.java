@@ -1,0 +1,204 @@
+package com.monolith.f35b.client.trailer;
+
+import com.monolith.f35b.client.os.Cast;
+import com.monolith.f35b.entity.RigEntity;
+import com.monolith.f35b.entity.TankEntity;
+import com.monolith.f35b.physics.V3;
+import com.monolith.f35b.trailer.Emblem;
+import com.monolith.f35b.trailer.Lot;
+import com.monolith.f35b.trailer.Plan;
+import com.monolith.f35b.trailer.Script;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.client.CameraType;
+import net.minecraft.client.CloudStatus;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ParticleStatus;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.phys.Vec3;
+
+import java.nio.file.Files;
+import java.nio.file.Path;
+
+/**
+ * The eye of the trailer. The server stages the film; this side looks at it: the camera goes along the keys of the script, the hand and everything written
+ * on the screen are gone, the keys of the player move nothing, the hour and the weather are those of the shot, and the titles are laid over the picture.
+ * It counts the same ticks as the server and puts the column exactly where the script has it, so that what the camera follows does not tremble.
+ */
+public final class Film {
+    /** A film is on: the camera, the lens and the sky are the script's. */
+    public static boolean on;
+    public static Vec3 eye = Vec3.ZERO;
+    /** Degrees; the roll is a quarter turn for an upright film. */
+    public static float yaw, pitch, roll, fov = 70;
+    private static float white, black;
+
+    private static Plan plan;
+    private static int first, last, only;
+    private static boolean upright, flip, music;
+    /** This game's ticks, and the one on which the film's tick 0 falls. */
+    private static long ticks, zero;
+    private static double time;
+    private static int[] units = {}, flight = {};
+    private static final Script.Cam CAM = new Script.Cam();
+    private static final Script.Pose POSE = new Script.Pose();
+    private static final java.util.Random RANDOM = new java.util.Random();
+
+    /** What the player had set, to be put back afterwards. */
+    private static Integer hadDistance; private static Boolean hadHide; private static CameraType hadView; private static CloudStatus hadClouds; private static ParticleStatus hadParticles; private static Double hadEntities;
+    /** The music: read from the player's own disk while the screen is still dark. */
+    private static volatile byte[] score; private static volatile String scoreNote = ""; private static boolean scored; private static int drift;
+
+    public static void init() {
+        ClientTickEvents.END_CLIENT_TICK.register(Film::tick);
+        ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(() -> stop(mc, false)));
+    }
+    public static boolean upright() { return on && upright; }
+    /** The tick of the film that is on the screen, and the shot it belongs to: for whoever takes pictures of it. */
+    public static double time() { return time; }
+    public static int shot() { return !on || plan == null ? -1 : plan.at((int) Math.floor(time)); }
+    public static Plan plan() { return plan; }
+    public static String note() { return scoreNote; }
+    public static int drift() { return drift; }
+
+    /** From the server: a film begins, or it is over. */
+    public static void told(CompoundTag t) {
+        Minecraft mc = Minecraft.getInstance();
+        if (!t.getStringOr("do", "").equals("play")) { stop(mc, true); return; }
+        if (on) stop(mc, true);
+        plan = Plan.of(t.getCompoundOrEmpty("plan")); first = t.getIntOr("first", 0); last = t.getIntOr("last", plan.total()); only = t.getIntOr("only", -1);
+        upright = t.getBooleanOr("upright", false); flip = t.getBooleanOr("flip", false); music = t.getBooleanOr("music", true);
+        zero = ticks + t.getIntOr("in", Plan.LEAD) - t.getIntOr("at", first); time = first - 1;
+        units = t.getIntArray("units").orElse(new int[0]); flight = t.getIntArray("flight").orElse(new int[0]);
+        var o = mc.options;
+        hadHide = o.hideGui; hadView = o.getCameraType(); hadDistance = o.renderDistance().get(); hadClouds = o.cloudStatus().get(); hadParticles = o.particles().get(); hadEntities = o.entityDistanceScaling().get();
+        o.hideGui = true; o.setCameraType(CameraType.FIRST_PERSON);
+        if (hadDistance < 12) o.renderDistance().set(12);
+        if (hadClouds == CloudStatus.OFF) o.cloudStatus().set(CloudStatus.FANCY);
+        if (hadParticles != ParticleStatus.ALL) o.particles().set(ParticleStatus.ALL);
+        if (hadEntities < 2.0) o.entityDistanceScaling().set(2.0);
+        o.broadcastOptions();
+        Cast.stop(); Cast.unscore(); score = null; scored = false; scoreNote = ""; drift = 0;
+        if (music) {
+            Path named = FabricLoader.getInstance().getConfigDir().resolve(plan.music); String stem = plan.music.replaceFirst("\\.[A-Za-z0-9]+$", "");
+            for (String end : new String[]{".mp3", ".ogg", ".wav"}) if (!Files.isRegularFile(named) && Files.isRegularFile(named.resolveSibling(stem + end))) named = named.resolveSibling(stem + end);   // whatever kind of file it is, as long as it bears the name
+            Path f = named;
+            Thread reader = new Thread(() -> {
+                try { if (!Files.isRegularFile(f)) { scoreNote = "нет файла " + f.getFileName() + " в папке config"; return; } if (Files.size(f) > 64L << 20) { scoreNote = "файл музыки больше 64 МБ"; return; } score = Files.readAllBytes(f); }
+                catch (java.io.IOException | RuntimeException e) { scoreNote = "музыка не читается: " + e.getMessage(); }
+            }, "monolith trailer music");
+            reader.setDaemon(true); reader.start();
+        }
+        on = true;
+    }
+
+    private static void stop(Minecraft mc, boolean told) {
+        if (!on) return;
+        on = false; Cast.unscore(); white = black = 0;
+        var o = mc.options;
+        if (hadHide != null) o.hideGui = hadHide; if (hadView != null) o.setCameraType(hadView);
+        if (hadDistance != null && !hadDistance.equals(o.renderDistance().get())) o.renderDistance().set(hadDistance);
+        if (hadClouds != null && hadClouds != o.cloudStatus().get()) o.cloudStatus().set(hadClouds);
+        if (hadParticles != null && hadParticles != o.particles().get()) o.particles().set(hadParticles);
+        if (hadEntities != null && !hadEntities.equals(o.entityDistanceScaling().get())) o.entityDistanceScaling().set(hadEntities);
+        hadHide = null; hadView = null; hadDistance = null; hadClouds = null; hadParticles = null; hadEntities = null;
+        if (mc.player != null) { o.broadcastOptions(); if (music && !scoreNote.isEmpty()) mc.player.displayClientMessage(Component.literal("Трейлер шёл без музыки: " + scoreNote), false); }
+    }
+    /** The player wants out: the server is asked to take him back, and the picture is his again at once. */
+    private static void quit(Minecraft mc) { if (mc.player != null) mc.player.connection.sendCommand("trailer stop"); stop(mc, false); }
+
+    private static void tick(Minecraft mc) {
+        ticks++;
+        if (!on) return;
+        if (mc.level == null || mc.player == null) { stop(mc, false); return; }
+        if (mc.screen instanceof net.minecraft.client.gui.screens.PauseScreen || mc.screen instanceof net.minecraft.client.gui.screens.ChatScreen) { mc.setScreen(null); quit(mc); return; }   // Esc, or a word to say: the film is over
+        int n = (int) (ticks - zero);
+        if (n > last + 60) { stop(mc, false); return; }                                          // the server has not said that it is over: then it is over anyway
+        mc.options.hideGui = true; if (mc.options.getCameraType() != CameraType.FIRST_PERSON) mc.options.setCameraType(CameraType.FIRST_PERSON);
+        ClientLevel l = mc.level;
+        for (int u = 0; u < units.length && u < Script.UNITS; u++) {
+            Entity e = l.getEntity(units[u]); if (e == null) continue;
+            Script.unit(plan, n, u, POSE); if (!POSE.shown) continue;
+            if (e instanceof RigEntity r) { r.st.pos = POSE.pos; r.st.q = POSE.q; } else if (e instanceof TankEntity k) { k.st.pos = POSE.pos; k.st.q = POSE.q; }
+            e.setPos(POSE.pos.x, POSE.pos.y, POSE.pos.z);
+        }
+        if (n >= plan.start[Plan.I] && n <= plan.start[Plan.J]) for (int i = 0; i < flight.length; i++) { Entity e = l.getEntity(flight[i]); if (e != null) { V3 at = Script.flight(plan, n, i); e.setPos(at.x, at.y, at.z); } }
+        sky(l);
+        int shot = plan.at(Math.max(n, first));
+        if (shot >= 0 && shot < Plan.SHOTS.length && Script.snows(shot) && n >= first - 40) for (int i = 0; i < 12; i++)
+            l.addParticle(ParticleTypes.SNOWFLAKE, true, true, eye.x + (RANDOM.nextDouble() - 0.5) * 30, Math.max(0.5, eye.y - 2) + RANDOM.nextDouble() * 9, eye.z + (RANDOM.nextDouble() - 0.5) * 30, -0.03 + RANDOM.nextGaussian() * 0.01, -0.05, 0.015);
+        if (music && !scored && n >= first) {
+            scored = true; byte[] b = score;
+            if (b != null && !Cast.score(b, (int) Math.round((plan.offset + n / 20.0) * 1000), 1f)) scoreNote = "музыка не играет: формат не разобран";
+            else if (b == null && scoreNote.isEmpty()) scoreNote = "музыка не успела прочитаться";
+        }
+        if (scored && Cast.scoreAt() >= 0 && n % 20 == 0) drift = Cast.scoreAt() - (int) Math.round((plan.offset + n / 20.0) * 1000);
+        if (n % 20 == 0) mc.getMusicManager().stopPlaying();
+    }
+    /** The hour and the weather of the shot. Called every tick and again whenever the server says what time it is: the film's hour stands. */
+    public static void sky(ClientLevel l) {
+        if (!on || plan == null) return;
+        int shot = Math.max(0, Math.min(Plan.SHOTS.length - 1, plan.at((int) Math.max(first, ticks - zero))));
+        l.getLevelData().setDayTime(Script.hour(shot)); l.setRainLevel(0); l.setThunderLevel(0);
+    }
+
+    /** Once a picture, before it is drawn: where the eye is now. */
+    public static void frame(float pt) {
+        if (!on || plan == null) return;
+        time = ticks - zero - 1 + pt;
+        Script.cam(plan, Math.max(first, Math.min(last - 0.001, time)), upright, CAM);
+        black = time < first ? 1 : (float) CAM.black; white = time < first ? 0 : (float) CAM.white;
+        double a = CAM.shake, t = time / 20.0;
+        float sx = (float) (a * (Math.sin(t * 43.1) + 0.6 * Math.sin(t * 71.7 + 1.3)) * 0.6), sy = (float) (a * (Math.sin(t * 37.9 + 0.7) + 0.5 * Math.sin(t * 83.3)) * 0.45), sr = (float) (a * Math.sin(t * 29.3 + 2.1) * 0.4);
+        eye = new Vec3(CAM.eye.x, CAM.eye.y, CAM.eye.z); yaw = CAM.yaw() + sy; pitch = Math.max(-89.5f, Math.min(89.5f, CAM.pitch() + sx)); roll = (upright ? flip ? 90 : -90 : 0) + sr; fov = (float) Math.max(10, Math.min(110, CAM.fov));
+    }
+
+    // ------------------------------------------------------------------ what is written over the picture
+    private static void text(GuiGraphics g, Font f, String s, float x, float y, float scale, int colour) {
+        var m = g.pose(); m.pushMatrix(); m.translate(x, y); m.scale(scale, scale); g.drawString(f, s, 0, 0, colour, false); m.popMatrix();
+    }
+    private static int shade(float a, int rgb) { return Math.max(0, Math.min(255, Math.round(a * 255))) << 24 | rgb & 0xFFFFFF; }
+    /** The letter, built of small squares. */
+    private static void letter(GuiGraphics g, float x, float y, float size, int colour) {
+        int n = 44; float c = size / n; var m = g.pose(); m.pushMatrix(); m.translate(x, y); m.scale(c, c);
+        for (int j = 0; j < n; j++) { int from = -1; for (int i = 0; i <= n; i++) { boolean in = i < n && Emblem.letter((i + 0.5) / n, (j + 0.5) / n, 0.2); if (in && from < 0) from = i; if (!in && from >= 0) { g.fill(from, j, i, j + 1, colour); from = -1; } } }
+        m.popMatrix();
+    }
+    public static void draw(GuiGraphics g) {
+        if (!on || plan == null) return;
+        Minecraft mc = Minecraft.getInstance(); Font f = mc.font; int w = g.guiWidth(), h = g.guiHeight();
+        if (white > 0.003f) g.fill(0, 0, w, h, shade(white, 0xFFFFFF));
+        if (black > 0.003f) g.fill(0, 0, w, h, shade(black, 0x000000));
+        var m = g.pose(); m.pushMatrix(); float cw = w, ch = h;
+        if (upright) { m.translate(w / 2f, h / 2f); m.rotate((float) (flip ? Math.PI / 2 : -Math.PI / 2)); cw = h; ch = w; m.translate(-cw / 2f, -ch / 2f); }   // written lying down, so that it stands when the picture is turned
+        float u = Math.min(cw, ch) / 180f;
+        if (time < first) {                                                                     // dark before the first picture: a small clock for whoever cuts the recording
+            int left = (int) Math.ceil((first - time) / 20.0); String s = "MONOLITH: ARSENAL  " + left; float k = 1.0f * u;
+            text(g, f, s, (cw - f.width(s) * k) / 2, ch / 2 - 4 * k, k, 0xFF3A3A3E);
+        } else if (shot() == Plan.K) {
+            float t = (float) ((time - plan.start[Plan.K]) / 20.0), in = Math.min(1, t / 0.35f), size = 58 * u, x = (cw - size) / 2, y = ch / 2 - size * 0.86f;
+            letter(g, x, y, size, shade(in, Emblem.RED));
+            String a = "MONOLITH: ARSENAL", b = "discord.gg/monolitharsenal"; float ka = Math.min(2.6f * u, cw * 0.86f / f.width(a)), kb = Math.min(1.25f * u, cw * 0.8f / f.width(b)), in2 = Math.max(0, Math.min(1, (t - 0.35f) / 0.4f));
+            if (in2 > 0.02f) { text(g, f, a, (cw - f.width(a) * ka) / 2, y + size + 12 * u, ka, shade(in2, 0xF2F2F0)); g.fill((int) (cw / 2 - 22 * u), (int) (y + size + 12 * u + 9.5f * ka + 4 * u), (int) (cw / 2 + 22 * u), (int) (y + size + 12 * u + 9.5f * ka + 5 * u), shade(in2, Emblem.RED)); text(g, f, b, (cw - f.width(b) * kb) / 2, y + size + 12 * u + 9.5f * ka + 10 * u, kb, shade(in2 * 0.85f, 0xB8B8B4)); }
+        } else {
+            int unit = Script.named(plan, time);
+            if (unit >= 0) {                                                                     // which machine this is: its number in the column and its name
+                boolean ru = mc.getLanguageManager().getSelected().startsWith("ru"); String no = Script.pair(plan, time) ? "12–13" : Script.number(unit), name = (ru ? Lot.NAMES_RU : Lot.NAMES_EN)[unit];
+                float k1 = 3.3f * u, k2 = 1.7f * u, x = 13 * u, y = ch - (upright ? 58 : 40) * u;
+                g.fill((int) x, (int) y, (int) (x + 2.2f * u), (int) (y + 8 * k1), 0xFF000000 | Emblem.RED);
+                text(g, f, no, x + 6 * u + 0.6f * u, y + 0.6f * u, k1, 0xB0000000); text(g, f, no, x + 6 * u, y, k1, 0xFFF4F4F2);
+                float nx = x + 6 * u + f.width(no) * k1 + 6 * u, ny = y + 8 * k1 - 8 * k2;
+                text(g, f, name, nx + 0.5f * u, ny + 0.5f * u, k2, 0xB0000000); text(g, f, name, nx, ny, k2, 0xFF000000 | Emblem.RED);
+            }
+        }
+        m.popMatrix();
+    }
+    private Film() { }
+}

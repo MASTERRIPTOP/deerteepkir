@@ -61,6 +61,8 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     public final Rig.Input in = new Rig.Input();
     public Quat prevQ = Quat.ID;
     public boolean locallyControlled, exitAllowed, hatchWanted;
+    /** On rails: somebody else says where it stands and how far its launcher is up, and the ground under it is not asked. See the trailer. */
+    public boolean rails;
     /** 0 driver's seat, 1 outside, 2 through the roof sight. Client only. */
     public int eye;
     /** How far the outside camera has to climb so that looking up does not push it into the ground. Client only. */
@@ -146,6 +148,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
 
     // ================================================================ behaviour
     @Override public boolean isPickable() { return !isRemoved(); }
+    @Override public boolean shouldBeSaved() { return !rails && super.shouldBeSaved(); }
     @Override public boolean isPushable() { return false; }
     @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() < seats.count(); }
 
@@ -273,6 +276,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
                 if (hunted != null && !hunted.isRemoved()) { Vec3 h = horn(); in.aim = new V3(hunted.getX() - h.x, hunted.getY() - h.y, hunted.getZ() - h.z).norm(); }   // follows the nearest drone by itself
                 // a parked vehicle on solid ground costs nothing
                 restTicks = st.vel.len() < 0.02 && st.omega.len() < 0.01 && (!spec.erects || st.jack == 0) && (!duty() || st.aligned) && hunted == null && op == null && mission == null ? restTicks + 1 : 0;
+                if (rails) restTicks = 0; else
                 if (solid().adrift()) { st.vel = V3.ZERO; st.omega = V3.ZERO; } else if (restTicks < 30 || solid().riding() || tickCount % 20 == 0) simulate();
             }
             else mission = null;                                             // somebody has taken the wheel

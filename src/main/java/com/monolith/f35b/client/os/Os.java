@@ -200,6 +200,7 @@ public final class Os {
             case "board" -> { news = list(t, "news"); ads = list(t, "ads"); }
             case "linknote" -> { if (!OsScreen.watching("link")) note(L(t.getStringOr("ru", ""), t.getStringOr("en", ""))); }          // the program itself shows it, and the code on it is not to be covered
             case "replay" -> com.monolith.f35b.client.KillCam.play(t);
+            case "trailer" -> com.monolith.f35b.client.trailer.Film.told(t);
             case "charges" -> com.monolith.f35b.client.ChargeClient.told(t);
             case "tech.works", "tech.unit", "tech.radar", "tech.calls" -> com.monolith.f35b.client.tech.TechClient.told(op, t);
             case "mien" -> com.monolith.f35b.client.act.ActClient.told(t);

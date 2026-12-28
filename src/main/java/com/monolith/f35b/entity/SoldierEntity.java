@@ -46,8 +46,24 @@ public class SoldierEntity extends PathfinderMob {
     /** Whose own flag he wears: number of the base or the player, 0 nobody. The picture itself is sent once, with that one. */
     private static final EntityDataAccessor<Integer> LORD = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
     private byte[] shown;
-    public byte[] banner() { Entity e = entityData.get(LORD) == 0 ? null : level().getEntity(entityData.get(LORD)); byte[] b = e == null ? null : e.getAttached(Look.BANNER); return b != null ? shown = b : shown; }
+    public byte[] banner() { byte[] own = getAttached(Look.BANNER); if (own != null) return own; Entity e = entityData.get(LORD) == 0 ? null : level().getEntity(entityData.get(LORD)); byte[] b = e == null ? null : e.getAttached(Look.BANNER); return b != null ? shown = b : shown; }
     private static final EntityDataAccessor<Float> CROUCH = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.FLOAT);
+    /** An actor: what he does with his hands, see the script of the trailer; 0 for a soldier like any other. */
+    private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
+    private boolean staged;
+    public int act() { return entityData.get(ACT); }
+    /**
+     * Puts him on a stage: he is nobody's man, sees no enemy, carries nothing and stands where he is put. He is not written to the disk.
+     * @param bare no helmet, for whoever wears something else on his head
+     */
+    public void stage(Look look, int rank, boolean bare) {
+        staged = true; equipped = true; kit = ""; setNoAi(true); setInvulnerable(true); setSilent(true); setCustomName(null);
+        dress(look); setAttached(Look.RANK, rank); setAttached(com.monolith.f35b.suit.Gears.PACK, null); if (bare) setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
+        setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
+    }
+    /** Where an actor stands, which way he looks and what his hands do. */
+    public void stand(double x, double y, double z, float yaw, int act) { setPos(x, y, z); turn(yaw); setDeltaMovement(Vec3.ZERO); fallDistance = 0; if (act() != act) entityData.set(ACT, act); }
+    @Override public boolean shouldBeSaved() { return !staged && super.shouldBeSaved(); }
     private static final String[] MINE = {"tacz:mil_ak12", "tacz:mil_pecheneg", "tacz:mil_svdm"}, THEIRS = {"tacz:m4a1", "tacz:m249", "tacz:mk14"};
     private static final int[] ROUNDS = {30, 100, 10};
 
@@ -85,7 +101,7 @@ public class SoldierEntity extends PathfinderMob {
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
     }
 
-    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { super.defineSynchedData(b); b.define(AIMING, false); b.define(RAIDER, false); b.define(CROUCH, 0f); b.define(LORD, 0); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { super.defineSynchedData(b); b.define(AIMING, false); b.define(RAIDER, false); b.define(CROUCH, 0f); b.define(LORD, 0); b.define(ACT, 0); }
     @Override public boolean removeWhenFarAway(double d) { return false; }
     /** Bent double under the low roof of the bay, 0..1. */
     public float crouch() { return entityData.get(CROUCH); }
@@ -192,7 +208,7 @@ public class SoldierEntity extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel sl) || !isAlive()) return;
+        if (!(level() instanceof ServerLevel sl) || !isAlive() || staged) return;
         if (!equipped) equip(); else if ((tickCount + getId()) % 60 == 0) { Look l = colours(sl); if (!l.equals(getAttached(Look.TYPE)) || !kit.equals(cut)) dress(l); }
         if (getVehicle() instanceof MonolithVehicle && !(getVehicle().getAttached(com.monolith.f35b.suit.Livery.TYPE) instanceof com.monolith.f35b.suit.Livery y && !y.flag().isEmpty()) && getAttached(Look.TYPE) instanceof Look l) { Look f = l.flag().isEmpty() ? l.flag(l.army()) : l; Entity b = home == null ? null : sl.getEntity(home); com.monolith.f35b.suit.Livery.mark(getVehicle(), f, b == null ? null : b.getAttached(Look.BANNER)); }
         if (getVehicle() instanceof MonolithVehicle) { enemy = null; return; }     // the vehicle does the shooting

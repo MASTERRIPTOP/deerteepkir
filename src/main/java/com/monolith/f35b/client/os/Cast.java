@@ -172,6 +172,17 @@ public final class Cast {
     /** Bars for the eye; quiet when nothing plays. */
     public static float[] levels() { Voice v = radio != null ? radio : player != null ? player : tvVoice; return v == null ? new float[4] : v.feed.heard(); }
 
+    // ------------------------------------------------------------------ the score of a film
+    private static Voice score;
+    /** Plays sounds that have been read before, from this moment of theirs and at once: for a film that cannot wait for the disk. All around, like the player. */
+    public static boolean score(byte[] sounds, int ms, float loud) {
+        unscore();
+        try { score = start(new FileFeed(sounds, Math.max(0, ms)), loud, null); return true; } catch (java.io.IOException | RuntimeException e) { return false; }
+    }
+    public static void unscore() { if (score != null) score.end(); score = null; }
+    /** The moment of the score that is being heard, in thousandths of a second; -1 when there is none. */
+    public static int scoreAt() { return score == null ? -1 : (int) (score.feed.from + (now() - score.feed.begun)); }
+
     // ------------------------------------------------------------------ sets in the world
     private static final class Standing { Voice v; long seen, begun; String station; }
     private static final Map<BlockPos, Standing> SETS = new HashMap<>();

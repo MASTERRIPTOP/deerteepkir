@@ -112,6 +112,12 @@ public class DroneEntity extends Entity implements MonolithVehicle {
         vis[QW] = 1; vis[HP] = (float) hp;
     }
 
+    /** On a stage: it flies where it is put and never comes down on anybody. It is not written to the disk. See the trailer. */
+    public boolean staged;
+    public void stage(V3 at, V3 dir, double speed, double bank) {
+        staged = true; st.pos = at; st.dir = dir.norm(); st.speed = speed; st.bank = bank; st.phase = DroneModel.FLY; st.armed = true; st.prop = 1; st.age = Math.max(st.age, 9);
+        apply();
+    }
     /** Sets the drone on its rail. */
     public void onRail(V3 base, float yaw) {
         Quat turn = Quat.fromYawPitchRoll(yaw, 0, 0);
@@ -150,7 +156,7 @@ public class DroneEntity extends Entity implements MonolithVehicle {
         o.putInt("fly", st.phase == DroneModel.RAIL ? 0 : 1);
     }
     /** A drone with a charge survives a restart only on its rail; a peaceful one finds its way home. */
-    @Override public boolean shouldBeSaved() { return (st.phase == DroneModel.RAIL || spec.civil()) && super.shouldBeSaved(); }
+    @Override public boolean shouldBeSaved() { return !staged && (st.phase == DroneModel.RAIL || spec.civil()) && super.shouldBeSaved(); }
 
     // ================================================================ behaviour
     @Override public boolean isPickable() { return !isRemoved(); }
@@ -431,6 +437,7 @@ public class DroneEntity extends Entity implements MonolithVehicle {
             if (clientEffects != null) clientEffects.accept(this);
             return;
         }
+        if (staged) { fillVis(); for (int i = 0; i < COUNT; i++) entityData.set(SYNC[i], vis[i]); return; }
         ServerLevel sl = (ServerLevel) level();
         com.monolith.f35b.war.Blame.fly(this);                                   // the way it came, for the replay
         if (decoy > 0) decoy--;

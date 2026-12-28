@@ -1,0 +1,355 @@
+package com.monolith.f35b.trailer;
+
+import com.mojang.brigadier.arguments.StringArgumentType;
+import com.mojang.brigadier.suggestion.SuggestionProvider;
+import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.entity.DroneEntity;
+import com.monolith.f35b.entity.MissileEntity;
+import com.monolith.f35b.entity.RigEntity;
+import com.monolith.f35b.entity.ShellEntity;
+import com.monolith.f35b.entity.SoldierEntity;
+import com.monolith.f35b.entity.Strikes;
+import com.monolith.f35b.entity.TankEntity;
+import com.monolith.f35b.os.OsServer;
+import com.monolith.f35b.physics.Quat;
+import com.monolith.f35b.physics.Rig;
+import com.monolith.f35b.physics.TankModel;
+import com.monolith.f35b.physics.V3;
+import com.monolith.f35b.suit.Livery;
+import com.monolith.f35b.suit.Look;
+import com.monolith.f35b.suit.Staff;
+import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.fabricmc.loader.api.FabricLoader;
+import net.minecraft.commands.CommandSourceStack;
+import net.minecraft.commands.SharedSuggestionProvider;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
+import net.minecraft.nbt.NbtAccounter;
+import net.minecraft.nbt.NbtIo;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetCameraPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.GameType;
+import net.minecraft.world.level.Level;
+import net.minecraft.world.level.storage.LevelResource;
+
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import java.util.WeakHashMap;
+
+import static net.minecraft.commands.Commands.argument;
+import static net.minecraft.commands.Commands.literal;
+
+/**
+ * The trailer: one order and the game plays a film of its own, in a world of its own, and whoever gave the order only has to record his screen.
+ * Here is the director: he builds the sets, brings the cast on, counts the ticks and lets happen what the script says. The eye is the player's own game,
+ * which counts the same ticks. Nothing outside the studio is touched, and whoever watches gets back where he was, as he was.
+ */
+public final class Trailer {
+    public static final ResourceKey<Level> WORLD = ResourceKey.create(Registries.DIMENSION, MonolithF35B.id("studio"));
+    public static final String TAG = "monolith_trailer";
+    /** A shot shown alone begins so many ticks before its first picture, with nothing to be seen: what was fired in the shots before it has to be in the air. */
+    private static final int[] PRE = new int[Plan.SHOTS.length];
+    static { PRE[Plan.I] = 96; PRE[Plan.J] = 70; }
+    private static final int BUILD = 0, RUN = 1;
+
+    static final class Show {
+        UUID who; Plan plan; int stage = BUILD, only = -1, first, last, pre, done; long t0; boolean upright, flip, music;
+        Entity dolly; final Entity[] unit = new Entity[Script.UNITS]; final SoldierEntity[] man = new SoldierEntity[Script.MEN];
+        final DroneEntity[] geran = new DroneEntity[Lot.RAMPS.length], quad = new DroneEntity[2], flight = new DroneEntity[Script.FLIGHT]; final RigEntity[] gun = new RigEntity[2];
+        final Script.Pose pose = new Script.Pose(); final Script.Man m = new Script.Man(); final Script.Cam cam = new Script.Cam();
+        int steps, late;
+    }
+    private static MinecraftServer server;
+    private static Show show;
+    private static final Map<ServerPlayer, Integer> BACK = new WeakHashMap<>();
+    /** What the last showing was like, for whoever wants to know afterwards: ticks shown, ticks that came late. */
+    public static String last = "";
+
+    public static boolean here(Level l) { return l != null && l.dimension() == WORLD; }
+    public static boolean showing() { return show != null; }
+    private static boolean may(CommandSourceStack s) { return !(s.getEntity() instanceof ServerPlayer p) || Staff.commander(p); }
+    private static int say(CommandSourceStack s, String t) { s.sendSuccess(() -> Component.literal(t), false); return 1; }
+    private static int no(CommandSourceStack s, String t) { s.sendFailure(Component.literal(t)); return 0; }
+    private static void say(ServerPlayer p, String t) { if (p != null) p.sendSystemMessage(Component.literal(t)); }
+    private static ServerPlayer player(UUID id) { return server == null ? null : server.getPlayerList().getPlayer(id); }
+
+    public static void init() {
+        SuggestionProvider<CommandSourceStack> shots = (c, b) -> SharedSuggestionProvider.suggest(Plan.SHOTS, b), how = (c, b) -> SharedSuggestionProvider.suggest(List.of("vertical", "vertical nomusic", "nomusic", "vertical flip"), b);
+        CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("trailer").requires(Trailer::may)
+                .then(literal("build").executes(c -> build(c.getSource())))
+                .then(literal("play").executes(c -> play(c.getSource(), -1, "")).then(argument("how", StringArgumentType.greedyString()).suggests(how).executes(c -> play(c.getSource(), -1, StringArgumentType.getString(c, "how")))))
+                .then(literal("shot").then(argument("shot", StringArgumentType.word()).suggests(shots).executes(c -> shot(c.getSource(), StringArgumentType.getString(c, "shot"), ""))
+                        .then(argument("how", StringArgumentType.greedyString()).suggests(how).executes(c -> shot(c.getSource(), StringArgumentType.getString(c, "shot"), StringArgumentType.getString(c, "how"))))))
+                .then(literal("stop").executes(c -> stop(c.getSource())))
+                .then(literal("clear").executes(c -> clear(c.getSource())))
+                .then(literal("status").executes(c -> status(c.getSource())))));
+        ServerLifecycleEvents.SERVER_STARTED.register(s -> server = s);
+        ServerLifecycleEvents.SERVER_STOPPING.register(s -> { end(false); for (ServerPlayer p : List.copyOf(s.getPlayerList().getPlayers())) home(p); });
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { server = null; show = null; Studio.job = null; BACK.clear(); });
+        ServerTickEvents.END_SERVER_TICK.register(s -> tick());
+        ServerPlayConnectionEvents.JOIN.register((h, out, s) -> { if (Files.exists(file(s, h.player.getUUID()))) BACK.put(h.player, 40); });
+        ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> s.execute(() -> { if (show != null && show.who.equals(h.player.getUUID())) end(false); }));
+    }
+
+    // ------------------------------------------------------------------ the world of the studio
+    /**
+     * A flat, empty world of its own, put up when it is first wanted: a server that never films never has it. What is built in it stays on the disk,
+     * so after a restart it only has to be put up again, from the same description.
+     */
+    private static ServerLevel world() {
+        MinecraftServer s = server; if (s == null) return null;
+        if (s.getLevel(WORLD) != null) return s.getLevel(WORLD);
+        try (java.io.InputStream in = Trailer.class.getResourceAsStream("/data/monolith_f35b/trailer/studio.json")) {
+            var json = com.google.gson.JsonParser.parseReader(new java.io.InputStreamReader(in, java.nio.charset.StandardCharsets.UTF_8));
+            var stem = net.minecraft.world.level.dimension.LevelStem.CODEC.parse(net.minecraft.resources.RegistryOps.create(com.mojang.serialization.JsonOps.INSTANCE, s.registryAccess()), json).getOrThrow();
+            var a = (com.monolith.f35b.mixin.WorldsMixin) s; var d = s.getWorldData();
+            ServerLevel l = new ServerLevel(s, a.monolith$executor(), a.monolith$storage(), new net.minecraft.world.level.storage.DerivedLevelData(d, d.overworldData()), WORLD, stem, d.isDebugWorld(),
+                    net.minecraft.world.level.biome.BiomeManager.obfuscateSeed(d.worldGenOptions().seed()), List.of(), false, s.overworld().getRandomSequences());
+            a.monolith$levels().put(WORLD, l);
+            net.fabricmc.fabric.api.event.lifecycle.v1.ServerWorldEvents.LOAD.invoker().onWorldLoad(s, l);
+            return l;
+        } catch (Exception e) { System.err.println("[monolith_f35b] trailer: no world for the studio: " + e); return null; }
+    }
+    /** The whole lot and a ring around it stay awake while something is shown: what stands far from the eye has to go on living. */
+    private static void force(ServerLevel l, boolean on) { for (int x = -9; x <= 8; x++) for (int z = -9; z <= 8; z++) l.setChunkForced(x, z, on); }
+    /** The studio is the film's alone: whatever is in it that is not a player belongs to a showing, this one or one that was cut short. */
+    private static void sweep(ServerLevel l) { List<Entity> rest = new ArrayList<>(); for (Entity e : l.getAllEntities()) if (!(e instanceof Player)) rest.add(e); rest.forEach(Entity::discard); }
+
+    // ------------------------------------------------------------------ the orders
+    private static int build(CommandSourceStack src) {
+        if (show != null) return no(src, "Идёт показ: сначала /trailer stop");
+        if (Studio.job != null) return no(src, "Студия уже строится: " + (int) (Studio.job.part() * 100) + "%");
+        ServerLevel l = world(); if (l == null) return no(src, "Мир студии не поднялся: смотри журнал сервера");
+        force(l, true);
+        Studio.begin(l, true, null, n -> { if (show == null) force(l, false); Studio.forget(); src.sendSuccess(() -> Component.literal("Студия стоит: стена с воротами, дорога, серпантин, лес с поляной, база. Поставлено блоков: " + n + ". Дальше: /trailer play"), true); });
+        return say(src, "Строю студию в её собственном мире, это несколько секунд…");
+    }
+    private static int clear(CommandSourceStack src) {
+        if (show != null) return no(src, "Идёт показ: сначала /trailer stop");
+        if (Studio.job != null) return no(src, "Студия сейчас строится, подожди");
+        ServerLevel l = world(); if (l == null) return no(src, "Мира студии нет: убирать нечего");
+        force(l, true); sweep(l);
+        Studio.begin(l, false, null, n -> { force(l, false); Studio.forget(); src.sendSuccess(() -> Component.literal("Студия убрана: снято блоков " + n + ", актёров и техники не осталось"), true); });
+        return say(src, "Убираю студию…");
+    }
+    private static int status(CommandSourceStack src) {
+        Plan p = Plan.read(FabricLoader.getInstance().getConfigDir()); StringBuilder b = new StringBuilder("Трейлер: " + String.format(java.util.Locale.ROOT, "%.2f", p.total() / 20.0) + " с, bpm " + p.bpm + ", t_drop " + p.drop + ", музыка с " + p.offset + " с");
+        for (int i = 0; i < Plan.SHOTS.length; i++) b.append(i == 0 ? "\n" : "  ").append(Plan.SHOTS[i]).append(' ').append(String.format(java.util.Locale.ROOT, "%.2f", p.seconds(i)));
+        if (!p.note.isEmpty()) b.append("\n").append(p.note);
+        ServerLevel l = server == null ? null : server.getLevel(WORLD);
+        b.append("\nСтудия: ").append(l == null ? "мир не поднят" : Studio.stands(l) ? "стоит" : "не построена").append(show == null ? "" : ", идёт показ").append(last.isEmpty() ? "" : "\nПрошлый показ: " + last);
+        return say(src, b.toString());
+    }
+    private static int shot(CommandSourceStack src, String name, String how) { int k = Plan.index(name); return k < 0 ? no(src, "Нет такого кадра: " + name + ". Есть: " + String.join(" ", Plan.SHOTS)) : play(src, k, how); }
+    private static int play(CommandSourceStack src, int only, String how) {
+        if (!(src.getEntity() instanceof ServerPlayer p)) return no(src, "Показ идёт для игрока, который пишет экран: дай команду из игры");
+        if (show != null) return no(src, "Показ уже идёт: /trailer stop");
+        if (Studio.job != null) return no(src, "Студия сейчас строится: " + (int) (Studio.job.part() * 100) + "%, подожди");
+        ServerLevel l = world(); if (l == null) return no(src, "Мир студии не поднялся: смотри журнал сервера");
+        Show s = new Show(); s.who = p.getUUID(); s.plan = Plan.read(FabricLoader.getInstance().getConfigDir()); s.only = only;
+        String h = " " + how.toLowerCase(java.util.Locale.ROOT) + " "; s.upright = h.contains(" vertical "); s.flip = h.contains(" flip "); s.music = !h.contains(" nomusic ");
+        s.first = only < 0 ? 0 : s.plan.start[only]; s.last = only < 0 ? s.plan.total() : s.plan.start[only + 1]; s.pre = s.first - (only < 0 ? 0 : PRE[only]);
+        show = s; force(l, true); boolean stands = Studio.stands(l);
+        if (server.getPlayerList().getViewDistance() < 8) say(p, "Дальность прорисовки сервера " + server.getPlayerList().getViewDistance() + " чанков: для трейлера нужно 8 и больше (view-distance в server.properties), иначе края кадра будут пустыми");
+        Studio.begin(l, true, stands ? Studio.BROKEN : null, n -> { Studio.forget(); roll(s, l); });
+        return say(src, stands ? "Готовлю студию к показу…" : "Студии ещё нет: строю, показ начнётся сам…");
+    }
+    private static int stop(CommandSourceStack src) {
+        if (show == null) { if (src.getEntity() instanceof ServerPlayer p && Files.exists(file(server, p.getUUID()))) { home(p); return say(src, "Показа нет; ты возвращён туда, где был"); } return no(src, "Показа нет"); }
+        end(false); return say(src, "Показ остановлен");
+    }
+
+    // ------------------------------------------------------------------ the showing
+    /** The sets stand: the cast comes on, whoever watches is taken into the studio, and the clock is set. */
+    private static void roll(Show s, ServerLevel l) {
+        ServerPlayer p = player(s.who);
+        if (show != s || p == null) { if (show == s) end(false); return; }
+        if (!keep(p)) { say(p, "Не удалось записать, где ты стоишь: показ не начат"); end(false); return; }
+        sweep(l);
+        try { cast(s, l); } catch (RuntimeException e) { System.err.println("[monolith_f35b] trailer: the cast could not come on: " + e); say(p, "Актёры не вышли: " + e.getMessage()); end(false); return; }
+        place(s, l, s.pre);
+        Script.cam(s.plan, s.first, s.upright, s.cam); s.dolly.snapTo(s.cam.eye.x, s.cam.eye.y, s.cam.eye.z, s.cam.yaw(), s.cam.pitch());
+        p.stopRiding(); p.closeContainer();
+        p.teleportTo(l, s.cam.eye.x, s.cam.eye.y, s.cam.eye.z, Set.of(), s.cam.yaw(), s.cam.pitch(), true); p.setGameMode(GameType.SPECTATOR);
+        s.t0 = System.nanoTime() + (long) (Plan.LEAD - s.pre) * 50_000_000L; s.done = s.pre - 1; s.stage = RUN;
+        CompoundTag t = new CompoundTag(); t.putString("do", "play"); t.put("plan", s.plan.tag()); t.putInt("first", s.first); t.putInt("last", s.last); t.putInt("at", s.pre); t.putInt("in", Plan.LEAD);
+        t.putBoolean("upright", s.upright); t.putBoolean("flip", s.flip); t.putBoolean("music", s.music); t.putInt("only", s.only);
+        int[] u = new int[s.unit.length]; for (int i = 0; i < u.length; i++) u[i] = s.unit[i].getId(); t.putIntArray("units", u);
+        int[] f = new int[s.flight.length]; for (int i = 0; i < f.length; i++) f[i] = s.flight[i].getId(); t.putIntArray("flight", f);
+        OsServer.tell(p, "trailer", t);
+    }
+
+    private static void tick() {
+        if (server == null) return;
+        Studio.work();
+        for (var it = BACK.entrySet().iterator(); it.hasNext(); ) { var e = it.next(); if (e.getValue() > 0) { e.setValue(e.getValue() - 1); continue; } it.remove(); if (!e.getKey().isRemoved() && (show == null || !show.who.equals(e.getKey().getUUID()))) home(e.getKey()); }
+        Show s = show; if (s == null || s.stage != RUN) return;
+        ServerPlayer p = player(s.who); ServerLevel l = server.getLevel(WORLD);
+        if (p == null || l == null || p.level() != l) { end(false); return; }                    // gone, or somebody has called him away
+        if (p.getCamera() != s.dolly) p.setCamera(s.dolly);
+        if (server.getTickCount() % 20 == 0) p.connection.send(new ClientboundSetCameraPacket(s.dolly));      // said again: the first time his game may not have known the thing yet
+        int n = (int) Math.min(s.last, Math.floorDiv(System.nanoTime() - s.t0, 50_000_000L)), more = 0;
+        while (s.done < n && more++ < 40) { step(s, l, ++s.done); s.steps++; }                   // a server that has slept catches up: the music does not wait
+        if (more > 1) s.late += more - 1;
+        if (s.done >= s.last) end(true);
+    }
+    private static void step(Show s, ServerLevel l, int n) {
+        place(s, l, n); events(s, l, n);
+        Script.cam(s.plan, Math.max(n, s.first), s.upright, s.cam); s.dolly.snapTo(s.cam.eye.x, s.cam.eye.y, s.cam.eye.z, s.cam.yaw(), s.cam.pitch());
+    }
+    /** Over: everybody off, whoever watched goes back. */
+    private static void end(boolean whole) {
+        Show s = show; show = null; if (s == null || server == null) return;
+        if (s.stage == BUILD) Studio.job = null;
+        ServerPlayer p = player(s.who); ServerLevel l = server.getLevel(WORLD);
+        last = (s.done - s.pre + 1) + " тиков из " + (s.last - s.pre) + ", из них с опозданием " + s.late + (whole ? "" : ", остановлен");
+        if (p != null) { CompoundTag t = new CompoundTag(); t.putString("do", "stop"); OsServer.tell(p, "trailer", t); home(p); if (whole) say(p, "Показ окончен: " + String.format(java.util.Locale.ROOT, "%.2f", (s.last - s.first) / 20.0) + " с"); }
+        if (l != null) { Studio.wink(l, true); sweep(l); force(l, false); }
+        Studio.forget();
+    }
+
+    // ------------------------------------------------------------------ the cast
+    private static Entity make(ServerLevel l, String id) {
+        if (!BuiltInRegistries.ENTITY_TYPE.containsKey(MonolithF35B.id(id))) throw new IllegalStateException("the game knows no " + id);
+        Entity e = BuiltInRegistries.ENTITY_TYPE.getValue(MonolithF35B.id(id)).create(l, EntitySpawnReason.COMMAND); e.addTag(TAG); return e;
+    }
+    private static void cast(Show s, ServerLevel l) {
+        Look black = new Look(Look.CUSTOM, "black", 0, 7);
+        for (int u = 0; u < s.unit.length; u++) {
+            Entity e = make(l, Lot.UNITS[u]);
+            if (e instanceof RigEntity r) r.rails = true; else if (e instanceof TankEntity t) t.rails = true;
+            e.setAttached(Livery.TYPE, new Livery(Look.CUSTOM, "black")); e.setAttached(Look.BANNER, Emblem.flag());
+            s.unit[u] = e; drive(e, u, s.plan, s.pre, s.pose); l.addFreshEntity(e);
+        }
+        for (int i = 0; i < s.man.length; i++) {
+            SoldierEntity m = MonolithF35B.SOLDIER.create(l, EntitySpawnReason.COMMAND); m.addTag(TAG);
+            m.stage(black, i == 0 ? Look.RANKS : 2 + i % 3, i == 0); m.setAttached(Look.CHEVRON, Emblem.chevron()); m.setAttached(Look.BANNER, Emblem.flag());
+            Script.man(s.plan, s.pre, i, s.m); m.stand(s.m.x, s.m.y, s.m.z, s.m.yaw, s.m.act); s.man[i] = m; l.addFreshEntity(m);
+        }
+        for (int i = 0; i < s.geran.length; i++) { DroneEntity d = (DroneEntity) make(l, "geran2"); d.onRail(Lot.stand(Lot.RAMPS[i][0], Lot.RAMPS[i][1], 0), (float) Lot.FIRE_YAW); s.geran[i] = d; l.addFreshEntity(d); }
+        for (int i = 0; i < s.quad.length; i++) { DroneEntity d = (DroneEntity) make(l, "quad"); d.onRail(Lot.stand(9.5 + 0.55, i == 0 ? -18.5 : -24.5, 2.05), (float) Lot.FIRE_YAW); s.quad[i] = d; l.addFreshEntity(d); }
+        for (int i = 0; i < s.flight.length; i++) { DroneEntity d = (DroneEntity) make(l, "geran2"); d.stage(new V3(-60 + i * 6, -46, 90), Lot.FIRE, 0, 0); s.flight[i] = d; l.addFreshEntity(d); }
+        for (int i = 0; i < s.gun.length; i++) {                                                 // what the base has against the sky
+            RigEntity g = (RigEntity) make(l, "shilka"); g.rails = true; s.gun[i] = g;
+            g.st.pos = new V3(i == 0 ? 50.5 : 87.5, g.spec.cg, i == 0 ? 66.5 : 68.5); g.st.q = Quat.fromYawPitchRoll(Lot.FIRE_YAW + 180 + (i == 0 ? 14 : -12), 0, 0); g.st.el = 1.0; g.st.engine = 1; g.applyToEntity(); l.addFreshEntity(g);
+        }
+        s.dolly = EntityType.BLOCK_DISPLAY.create(l, EntitySpawnReason.COMMAND); s.dolly.addTag(TAG); l.addFreshEntity(s.dolly);
+    }
+    /** Puts one of the column where the script has it at this tick. */
+    private static void drive(Entity e, int u, Plan plan, double n, Script.Pose o) {
+        Script.unit(plan, n, u, o); V3 v = o.q.forward().mul(o.speed);
+        if (e instanceof RigEntity r) {
+            Rig.State st = r.st; st.pos = o.pos; st.q = o.q; st.vel = v; st.omega = V3.ZERO; st.engine = 1; st.steer = 0;
+            st.rpm = o.speed > 0.2 ? 0.5 : o.el > 0.01 && o.el < 0.99 ? 0.55 : 0.3; st.rollL += o.speed / 20; st.rollR += o.speed / 20;
+            st.jack = o.jack; st.el = o.el * r.spec.elMax; st.lid = o.lid; st.aligned = o.el >= 1 && o.lid >= 1;
+            r.applyToEntity();
+        } else if (e instanceof TankEntity t) {
+            TankModel.State st = t.st; st.pos = o.pos; st.q = o.q; st.vel = v; st.omega = V3.ZERO; st.engine = 1; st.rpm = o.speed > 0.2 ? 0.55 : 0.3;
+            st.trackL += o.speed / 20; st.trackR += o.speed / 20; st.speedL = st.speedR = o.speed;
+            t.applyToEntity();
+        }
+    }
+    private static void place(Show s, ServerLevel l, int n) {
+        for (int u = 0; u < s.unit.length; u++) if (s.unit[u] != null && !s.unit[u].isRemoved()) drive(s.unit[u], u, s.plan, n, s.pose);
+        for (int i = 0; i < s.man.length; i++) if (s.man[i] != null && !s.man[i].isRemoved()) { Script.man(s.plan, n, i, s.m); s.man[i].stand(s.m.x, s.m.y, s.m.z, s.m.yaw, s.m.act); }
+        boolean over = n >= s.plan.start[Plan.I] - 2 && n <= s.plan.start[Plan.J];
+        for (int i = 0; i < s.flight.length; i++) if (s.flight[i] != null && !s.flight[i].isRemoved()) {
+            if (over) s.flight[i].stage(Script.flight(s.plan, n, i), Lot.FIRE, Script.CRUISE, 0.06 * Math.sin(n * 0.09 + i)); else if (n == s.pre || n == s.plan.start[Plan.J] + 1) s.flight[i].stage(new V3(-60 + i * 6, -46, 90), Lot.FIRE, 0, 0);
+        }
+    }
+
+    // ------------------------------------------------------------------ what happens
+    private static final double[][] HITS = {{47, 50}, {70, 47}, {89, 55}, {58, 64}, {81, 45}, {52, 44}, {74, 60}, {93, 48}, {64, 52}, {44, 58}, {86, 62}, {67, 44}};
+    private static void rocket(Show s, ServerLevel l, int u) {
+        if (!(s.unit[u] instanceof RigEntity r) || r.isRemoved() || r.ammo <= 0) return; Rig.Spec k = r.spec;
+        ShellEntity.climb(l, r, null, Rig.onMount(k, r.st, k.tubes[r.nextTube()]), Rig.dir(k, r.st), k.heavy ? ShellEntity.ATACMS : ShellEntity.GMLRS); r.ammo--; r.shots++;
+    }
+    /** The events of the film, by its ticks. What flies and what explodes is the game's own: the film only says when. */
+    private static void events(Show s, ServerLevel l, int n) {
+        Plan p = s.plan; int beat = (int) Math.round(p.beat());
+        if (n >= p.start[Plan.B] && n < p.start[Plan.E3] && n % 10 == 0) Studio.wink(l, n / 10 % 2 == 0);
+        // the little ones go up from the hands of their men
+        int g = p.start[Plan.G]; for (int i = 0; i < s.quad.length; i++) if (n == g + 14 + i * 12 && alive(s.quad[i])) { V3 at = Lot.stand(9.5 + 0.55, i == 0 ? -18.5 : -24.5, 0); s.quad[i].send(null, new int[]{(int) Math.floor(at.x), (int) Math.floor(at.z), 8 + i * 2}, 0); }
+        // the salvo
+        int h = p.start[Plan.H]; int[] cu = Script.cuts(p, Plan.H);
+        int grads = h + cu[Script.H_GRADS] + 2; if (n >= grads && n < h + cu[Script.H_ISKANDER]) rocket(s, l, 6 + (n - grads) % 3);
+        int kat = h + cu[Script.H_KATYUSHA] + 1; if (n >= kat && n < h + cu[Script.H_ISKANDER] + 6) rocket(s, l, 9);
+        int isk = h + cu[Script.H_ISKANDER] + 3; if (n == isk || n == isk + beat) rocket(s, l, 2);
+        for (int u = 3; u <= 5; u++) if (n == Script.topol(p, u) && s.unit[u] instanceof RigEntity r && !r.isRemoved()) {
+            MissileEntity.launch(l, Rig.onMount(r.spec, r.st, r.spec.tubes[0]), Lot.FIRE); r.ammo = 0; r.shots++;
+        }
+        int ger = h + cu[Script.H_GERAN] + 1;
+        for (int i = 0; i < s.geran.length; i++) if (n == ger + i * 5 && alive(s.geran[i])) s.geran[i].send(null, new int[]{62 + i * 12, 102, 42}, 0);
+        if (n == ger) for (int i = 0; i < s.quad.length; i++) if (alive(s.quad[i])) s.quad[i].send(null, new int[]{(int) Lot.BASE.x - 20 + i * 30, (int) Lot.BASE.z, 30}, 0);
+        // one comes back, and the air defence takes it
+        int pat = h + cu[Script.H_PATRIOT];
+        if (n == pat - 14) { V3 from = Lot.stand(170, 22, 152), to = Lot.stand(-6, 10, 0); ShellEntity.fall(l, s.gun[0], null, from, to.sub(from), ShellEntity.GMLRS); }
+        if (s.unit[10] instanceof RigEntity r && !r.isRemoved()) { boolean want = n >= pat - 1 && n < pat + 30; if (r.duty() != want) r.order(null, RigEntity.DUTY, 0, 0); }
+        // the base
+        int j = p.start[Plan.J];
+        if (n == j) l.playSound(null, s.cam.eye.x, s.cam.eye.y, s.cam.eye.z, MonolithF35B.SND_SIREN, SoundSource.BLOCKS, 3f, 1f);
+        if (n >= j - 6 && n < p.start[Plan.K] - 6 && n % 2 == 0) for (RigEntity gun : s.gun) if (alive(gun) && gun.spec.muzzles != null) {
+            V3 up = Lot.FIRE.mul(-0.75).add(new V3(0, 1.1, 0)).add(new V3(l.random.nextGaussian(), l.random.nextGaussian(), l.random.nextGaussian()).mul(0.07)).norm();
+            ShellEntity.launch(l, gun, Rig.onMount(gun.spec, gun.st, gun.spec.muzzles[(n / 2) % gun.spec.muzzles.length]), up, ShellEntity.CANNON, V3.ZERO);
+        }
+        for (int i = 0; i < HITS.length; i++) if (n == j + 12 + i * 3 - 60 && alive(s.unit[6 + i % 3])) Strikes.schedule(l, s.unit[6 + i % 3], HITS[i][0], HITS[i][1], 12, 3.0);
+        if (n == j + 38 - 60 && alive(s.unit[2])) Strikes.schedule(l, s.unit[2], 88, 52, 1, 3.0);
+        if (n == j + 46 - 60 && alive(s.unit[4])) Strikes.oreshnik(l, s.unit[4], 67.5, 52.5, 3.0);
+    }
+    private static boolean alive(Entity e) { return e != null && !e.isRemoved(); }
+
+    // ------------------------------------------------------------------ where he was
+    private static Path file(MinecraftServer s, UUID id) { return s.getWorldPath(LevelResource.ROOT).resolve("monolith").resolve("trailer").resolve(id + ".dat"); }
+    /** Written before he is taken anywhere, and read back, so that a crash in the middle of the film costs him nothing. What he carries is never touched. */
+    private static boolean keep(ServerPlayer p) {
+        try {
+            Path f = file(server, p.getUUID()); if (Files.exists(f)) return true;                // he is still away from an earlier showing: where he was then is where he goes back to
+            CompoundTag t = new CompoundTag(); t.putString("dim", p.level().dimension().identifier().toString()); t.putDouble("x", p.getX()); t.putDouble("y", p.getY()); t.putDouble("z", p.getZ());
+            t.putFloat("yaw", p.getYRot()); t.putFloat("pitch", p.getXRot()); t.putInt("mode", p.gameMode().getId()); t.putBoolean("fly", p.getAbilities().flying);
+            Files.createDirectories(f.getParent()); Path n = f.resolveSibling(f.getFileName() + ".new"); NbtIo.writeCompressed(t, n);
+            if (!NbtIo.readCompressed(n, NbtAccounter.unlimitedHeap()).getStringOr("dim", "").equals(t.getStringOr("dim", "?"))) return false;
+            Files.move(n, f, java.nio.file.StandardCopyOption.REPLACE_EXISTING); return true;
+        } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] trailer: where " + p.getGameProfile().name() + " stands cannot be written: " + e); return false; }
+    }
+    /** Back where he came from, in the mode he had. */
+    private static void home(ServerPlayer p) {
+        if (server == null) return; Path f = file(server, p.getUUID()); if (!Files.exists(f)) return;
+        try {
+            CompoundTag t = NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap());
+            ServerLevel l = null; for (ServerLevel o : server.getAllLevels()) if (o.dimension().identifier().equals(Identifier.parse(t.getStringOr("dim", "minecraft:overworld")))) l = o; if (l == null) l = server.overworld();
+            p.setCamera(p); p.stopRiding();
+            p.teleportTo(l, t.getDoubleOr("x", 0), t.getDoubleOr("y", 80), t.getDoubleOr("z", 0), Set.of(), t.getFloatOr("yaw", 0), t.getFloatOr("pitch", 0), true);
+            p.setGameMode(GameType.byId(t.getIntOr("mode", 0)));
+            if (t.getBooleanOr("fly", false) && p.getAbilities().mayfly) { p.getAbilities().flying = true; p.onUpdateAbilities(); }
+            p.fallDistance = 0; Files.delete(f);
+        } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] trailer: " + p.getGameProfile().name() + " could not be taken back, " + f + " stays: " + e); say(p, "Не удалось вернуть тебя на место: скажи админу"); }
+    }
+
+    // ------------------------------------------------------------------ for the test
+    public static int[] testIds() { Show s = show; if (s == null) return new int[0]; int[] a = new int[s.unit.length]; for (int i = 0; i < a.length; i++) a[i] = s.unit[i] == null ? -1 : s.unit[i].getId(); return a; }
+    public static int testTick() { return show == null ? Integer.MIN_VALUE : show.done; }
+    /** The sets stand and nobody is working on them. */
+    public static boolean built() { ServerLevel l = server == null ? null : server.getLevel(WORLD); return l != null && Studio.job == null && Studio.stands(l); }
+    public static boolean kept(ServerPlayer p) { return server != null && Files.exists(file(server, p.getUUID())); }
+    private Trailer() { }
+}

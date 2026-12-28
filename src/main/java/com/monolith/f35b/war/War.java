@@ -98,7 +98,7 @@ public final class War {
             return i != com.monolith.f35b.block.Army.ITEMS.get("standard") && (puts && !mayBuild(q, sl, at.relative(hit.getDirection()), true) || opens && !mayBuild(q, sl, at, true)) ? InteractionResult.FAIL : InteractionResult.PASS;
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((who, src) -> { if (who instanceof SoldierEntity e && e.raider() && src.getEntity() instanceof ServerPlayer p) Jobs.did(p, "raid", "", 1); });
-        Commands.init(); Blame.init(); Arena.init(); Pregen.init();
+        Commands.init(); Blame.init(); Arena.init(); Pregen.init(); com.monolith.f35b.trailer.Trailer.init();
         ServerTickEvents.END_SERVER_TICK.register(s -> { if (server == null) return; Arena.tick(); if (s.getTickCount() % 20 == 7) Blame.watch(); });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> Blame.clear());
     }

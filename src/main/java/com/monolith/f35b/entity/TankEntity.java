@@ -57,6 +57,8 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
     public final TankModel.Input in = new TankModel.Input();
     public Quat prevQ = Quat.ID;
     public boolean locallyControlled, exitAllowed, hatchWanted, outsideView;
+    /** On rails: somebody else says where it stands, and the ground under it is not asked. See the trailer. */
+    public boolean rails;
     public int shots, shell;
     public double hatch, damage;
     public int ap = maxAp(), he = maxHe();
@@ -130,6 +132,7 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
 
     // ================================================================ behaviour
     @Override public boolean isPickable() { return !isRemoved(); }
+    @Override public boolean shouldBeSaved() { return !rails && super.shouldBeSaved(); }
     @Override public boolean isPushable() { return false; }
     @Override protected boolean canAddPassenger(Entity p) { return getPassengers().size() < seats.count(); }
     @Override public boolean dismountsUnderwater() { return false; }
@@ -377,6 +380,7 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
                 }
                 // a parked tank on solid ground costs nothing
                 restTicks = gunner == null && !tablet && st.vel.len() < 0.02 && st.omega.len() < 0.01 && st.recoil == 0 ? restTicks + 1 : 0;
+                if (rails) restTicks = 0; else
                 if (solid().adrift()) { st.vel = V3.ZERO; st.omega = V3.ZERO; } else if (restTicks < 30 || solid().riding() || tickCount % 20 == 0) simulate();
             } else if (getControllingPassenger() instanceof SoldierEntity s) {
                 serve((ServerLevel) level(), s);

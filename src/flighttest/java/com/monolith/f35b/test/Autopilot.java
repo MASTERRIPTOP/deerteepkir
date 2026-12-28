@@ -197,6 +197,7 @@ public class Autopilot implements ClientModInitializer {
                     case "strip" -> strip();
                     case "panel" -> panel();
                     case "acts" -> acts();
+                    case "trailer" -> trailer();
                     case "camera" -> camera();
                     case "rescue" -> rescue();
                     case "icons" -> icons();
@@ -5186,6 +5187,104 @@ public class Autopilot implements ClientModInitializer {
     // ================================================================== drill, gestures, and a man taken alive
     private void anim(String id) { run(m -> m.player.connection.sendCommand("anim " + id)); }
     private String doing() { return srv(l -> { var a = com.monolith.f35b.act.Acts.doing(first(l)); return a == null ? "" : a.id(); }); }
+    // ------------------------------------------------------------------ the trailer
+    private void order(String line) { run(m -> m.player.connection.sendCommand(line)); waitTicks(4); }
+    /** A picture of the film as it is this moment, whole, as a JPEG: it is taken at once, the film does not wait. */
+    private void filmStill(String name) {
+        snaps.incrementAndGet();
+        run(m -> Screenshot.takeScreenshot(m.getMainRenderTarget(), 1, im -> { try (im) { byte[] b = com.monolith.f35b.client.os.Pics.jpeg(im, 88); var d = m.gameDirectory.toPath().resolve("screenshots"); java.nio.file.Files.createDirectories(d); java.nio.file.Files.write(d.resolve(name + ".jpg"), b); } catch (Exception e) { say("WRONG: picture " + name + ": " + e); bad++; } finally { snaps.decrementAndGet(); } }));
+        for (int i = 0; i < 100 && snaps.get() > 0; i++) sleep(30);
+    }
+    /** Where the player is and what he has, as the server knows it. */
+    private String self() {
+        return srv(l -> { var p = l.getServer().getPlayerList().getPlayers().get(0); StringBuilder b = new StringBuilder(String.format(Locale.ROOT, "%s %.3f/%.3f/%.3f %s cam=%s", p.level().dimension().identifier(), p.getX(), p.getY(), p.getZ(), p.gameMode(), p.getCamera() == p ? "own" : "other"));
+            for (int i = 0; i < p.getInventory().getContainerSize(); i++) { var s = p.getInventory().getItem(i); if (!s.isEmpty()) b.append(' ').append(i).append(':').append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(s.getItem()).getPath()).append('x').append(s.getCount()); }
+            return b.toString(); });
+    }
+    private boolean filming() { return get(m -> com.monolith.f35b.client.trailer.Film.on); }
+    private void untilFilm(boolean on, int seconds, String what) { for (int i = 0; i < seconds * 10; i++) { if (filming() == on) return; sleep(100); } throw new IllegalStateException("timed out: " + what); }
+    /** Waits for a tick of the film, counted from its first picture. @return false when the film was over before */
+    private boolean filmAt(double tick) { for (int i = 0; i < 1500; i++) { double t = get(m -> com.monolith.f35b.client.trailer.Film.on ? com.monolith.f35b.client.trailer.Film.time() : 1e9); if (t >= 1e8) return false; if (t >= tick) return true; sleep(20); } return false; }
+    /** The column as the server has it: every unit that is on, with its place. */
+    private String column() {
+        return srv(l -> { var w = l.getServer().getLevel(com.monolith.f35b.trailer.Trailer.WORLD); int[] ids = com.monolith.f35b.trailer.Trailer.testIds(); StringBuilder b = new StringBuilder();
+            for (int u = 0; u < ids.length; u++) { var e = w == null ? null : w.getEntity(ids[u]); if (e != null && e.getY() > -20) b.append(String.format(Locale.ROOT, "%d:%.2f/%.2f/%.2f ", u + 1, e.getX(), e.getY(), e.getZ())); }
+            return b.toString().trim(); });
+    }
+    /** Order and distance along the wall: every one behind the one before it, and the gap between tail and nose as the script wants it. */
+    private void columnCheck(String when) {
+        String c = column(); say("trailer column " + when + ": " + c); String[] a = c.isEmpty() ? new String[0] : c.split(" "); int seen = 0; double worst = 0; boolean order = true;
+        for (int i = 0; i + 1 < a.length; i++) {
+            int u = Integer.parseInt(a[i].split(":")[0]) - 1, v = Integer.parseInt(a[i + 1].split(":")[0]) - 1; if (v != u + 1) continue;
+            String[] p = a[i].split(":")[1].split("/"), q = a[i + 1].split(":")[1].split("/"); double d = Math.sqrt(Math.pow(Double.parseDouble(q[0]) - Double.parseDouble(p[0]), 2) + Math.pow(Double.parseDouble(q[2]) - Double.parseDouble(p[2]), 2));
+            double want = com.monolith.f35b.trailer.Script.TAIL[u] + com.monolith.f35b.trailer.Lot.GAP + com.monolith.f35b.trailer.Script.NOSE[v]; seen++; worst = Math.max(worst, Math.abs(d - want));
+            if (when.startsWith("wall") && Double.parseDouble(q[0]) <= Double.parseDouble(p[0])) order = false;
+        }
+        check(seen >= 2 && order && worst < (when.startsWith("wall") ? 0.6 : 2.5), "trailer column " + when + ": pairs " + seen + ", in order " + order + ", distance off by at most " + String.format(Locale.ROOT, "%.2f", worst) + " m");
+    }
+    /** A minute of clicks on the beat, from the drop on, so that the film has something to play that belongs to nobody. */
+    private void clicks(java.nio.file.Path f, double bpm, double drop, double seconds) throws java.io.IOException {
+        int rate = 22050, n = (int) (seconds * rate); byte[] b = new byte[44 + n * 2]; java.nio.ByteBuffer o = java.nio.ByteBuffer.wrap(b).order(java.nio.ByteOrder.LITTLE_ENDIAN);
+        o.put("RIFF".getBytes()).putInt(36 + n * 2).put("WAVEfmt ".getBytes()).putInt(16).putShort((short) 1).putShort((short) 1).putInt(rate).putInt(rate * 2).putShort((short) 2).putShort((short) 16).put("data".getBytes()).putInt(n * 2);
+        for (int i = 0; i < n; i++) { double t = i / (double) rate, s = t < drop ? 0 : (t - drop) % (60 / bpm); o.putShort((short) (t >= drop && s < 0.05 ? Math.sin(s * 2 * Math.PI * 110) * 14000 * (1 - s / 0.05) : Math.sin(t * 2 * Math.PI * 55) * 900)); }
+        java.nio.file.Files.write(f, b);
+    }
+    /** The trailer: the studio, every shot alone with pictures of its moments, the whole film with its music, an upright one cut short, and what was promised about it. */
+    private void trailer() {
+        each("trailer", () -> {
+            var P = com.monolith.f35b.trailer.Plan.class; java.nio.file.Path conf = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir();
+            try { java.nio.file.Files.deleteIfExists(conf.resolve(com.monolith.f35b.trailer.Plan.FILE)); } catch (java.io.IOException e) { throw new IllegalStateException(e); }
+            calm(); cmd("gamemode survival @a"); cmd("clear @a"); cmd("tp @a 310000.5 -59 0.5 30 10"); waitTicks(100); cmd("give @a minecraft:diamond 7"); cmd("give @a minecraft:bread 3"); waitTicks(20);
+            String before = self(); say("trailer before: " + before);
+            com.monolith.f35b.trailer.Plan plan = com.monolith.f35b.trailer.Plan.read(conf); int total = plan.total();
+            StringBuilder cuts = new StringBuilder(); double sum = 0; for (int k = 0; k < com.monolith.f35b.trailer.Plan.SHOTS.length; k++) { cuts.append(com.monolith.f35b.trailer.Plan.SHOTS[k]).append('=').append(plan.length(k)).append(' '); sum += plan.length(k); }
+            say("trailer plan: " + total + " ticks, bpm " + plan.bpm + ", drop " + plan.drop + ", D begins at tick " + plan.start[com.monolith.f35b.trailer.Plan.D] + ", shots " + cuts.toString().trim() + (plan.note.isEmpty() ? "" : ", " + plan.note));
+            check(plan.start[com.monolith.f35b.trailer.Plan.D] == (int) Math.round((plan.drop - plan.offset) * 20), "trailer: the big ones come on at the drop, tick " + plan.start[com.monolith.f35b.trailer.Plan.D] + " = second " + plan.drop);
+            check(Math.abs(sum - total) < 0.5 && java.nio.file.Files.exists(conf.resolve(com.monolith.f35b.trailer.Plan.FILE)), "trailer: the film lasts the sum of its shots, " + total + " ticks; the file with the numbers is written");
+            // ---- the studio
+            long t0 = System.currentTimeMillis(); order("trailer build");
+            for (int i = 0; i < 600 && !srv(l -> com.monolith.f35b.trailer.Trailer.built()); i++) waitTicks(4);
+            check(srv(l -> com.monolith.f35b.trailer.Trailer.built()), "trailer: the studio stands after " + (System.currentTimeMillis() - t0) / 1000 + " s"); check(self().equals(before), "trailer: building takes the player nowhere");
+            // ---- every shot alone
+            double[][] keys = {{0.45}, {0.55}, {0.15, 0.9}, {0.3, 0.8}, {0.12, 0.5, 0.85}, {0.08, 0.42, 0.75}, {0.2, 0.75}, {0.6}, {0.2, 0.9}, {0.75}, {0.07, 0.18, 0.3, 0.4, 0.56, 0.68, 0.8, 0.93}, {0.3, 0.75}, {0.2, 0.62, 0.93}, {0.6}};
+            for (int k = 0; k < com.monolith.f35b.trailer.Plan.SHOTS.length; k++) {
+                String name = com.monolith.f35b.trailer.Plan.SHOTS[k], tag = String.format("trailer_%02d_%s", k + 1, name); int from = plan.start[k], len = plan.length(k);
+                order("trailer shot " + name); untilFilm(true, 60, name + " begins");
+                for (int i = 0; i < keys[k].length; i++) { if (!filmAt(from + keys[k][i] * len - 3)) { check(false, "trailer " + name + ": over before its picture " + i); break; } filmStill(tag + (keys[k].length > 1 ? "_" + (i + 1) : "")); if (i == 0) say("trailer " + name + " at " + String.format(Locale.ROOT, "%.1f", get(m -> com.monolith.f35b.client.trailer.Film.time()) - from) + " of " + len + ": " + self().split(" cam=")[1].split(" ")[0] + " eye, column " + column()); }
+                if (k == com.monolith.f35b.trailer.Plan.C || k == com.monolith.f35b.trailer.Plan.D) columnCheck("wall " + name); if (k == com.monolith.f35b.trailer.Plan.E3) columnCheck("pass");
+                if (k == com.monolith.f35b.trailer.Plan.J) say("trailer base: " + srv(l -> { var w = l.getServer().getLevel(com.monolith.f35b.trailer.Trailer.WORLD); var box = new net.minecraft.world.phys.AABB(com.monolith.f35b.trailer.Lot.BASE_X0 - 20, -20, com.monolith.f35b.trailer.Lot.BASE_Z0 - 20, 130, 120, 130);
+                    int v = w.getEntitiesOfClass(net.minecraft.world.entity.npc.villager.AbstractVillager.class, box).size(), alive = 0; for (var p : w.players()) if (!p.isSpectator()) alive++; return "villagers " + v + ", players who can be hurt " + alive + ", players in all " + w.players().size(); }));
+                untilFilm(false, 60, name + " ends"); waitTicks(30);
+                check(self().equals(before), "trailer " + name + ": back where he was, as he was" + (self().equals(before) ? "" : ": " + self()));
+            }
+            check(srv(l -> { var w = l.getServer().getLevel(com.monolith.f35b.trailer.Trailer.WORLD); int n = 0; for (var e : w.getAllEntities()) if (!(e instanceof net.minecraft.world.entity.player.Player)) n++; return n; }) == 0, "trailer: nobody is left in the studio between two showings");
+            // ---- the whole film, with something to hear
+            try { clicks(conf.resolve("monolith_trailer.wav"), plan.bpm, plan.drop, total / 20.0 + 1); } catch (java.io.IOException e) { throw new IllegalStateException(e); }
+            order("trailer play"); untilFilm(true, 60, "the film begins"); filmAt(0); long began = System.currentTimeMillis();
+            int[] look = {plan.start[com.monolith.f35b.trailer.Plan.C] + 30, plan.start[com.monolith.f35b.trailer.Plan.D] + 1, plan.start[com.monolith.f35b.trailer.Plan.E3] + 30, plan.start[com.monolith.f35b.trailer.Plan.H] + 100, plan.start[com.monolith.f35b.trailer.Plan.J] + 60};
+            String[] what = {"C", "D_first_tick", "E3", "H", "J"};
+            for (int i = 0; i < look.length; i++) { filmAt(look[i]); filmStill("trailer_film_" + what[i]); if (i == 0) columnCheck("wall in the film"); if (i == 2) columnCheck("pass in the film"); if (i == 1) { double seen = get(m -> com.monolith.f35b.client.trailer.Film.time()); say("trailer film: the picture of tick " + String.format(Locale.ROOT, "%.2f", seen) + " is the first of D, which begins at " + plan.start[com.monolith.f35b.trailer.Plan.D]); } }
+            say("trailer film music: " + get(m -> "heard at " + com.monolith.f35b.client.os.Cast.scoreAt() + " ms, the film at " + Math.round(com.monolith.f35b.client.trailer.Film.time() * 50 + com.monolith.f35b.client.trailer.Film.plan().offset * 1000) + " ms, apart " + com.monolith.f35b.client.trailer.Film.drift() + " ms, note '" + com.monolith.f35b.client.trailer.Film.note() + "'"));
+            check(get(m -> com.monolith.f35b.client.os.Cast.scoreAt() >= 0 && Math.abs(com.monolith.f35b.client.trailer.Film.drift()) < 400), "trailer: the music plays with the film, " + get(m -> com.monolith.f35b.client.trailer.Film.drift()) + " ms apart");
+            untilFilm(false, 90, "the film ends"); double lasted = (System.currentTimeMillis() - began) / 1000.0; waitTicks(30);
+            say("trailer film: " + srv(l -> com.monolith.f35b.trailer.Trailer.last) + "; from first picture to last " + String.format(Locale.ROOT, "%.2f", lasted) + " s, the script says " + String.format(Locale.ROOT, "%.2f", total / 20.0));
+            check(Math.abs(lasted - total / 20.0) < 1.5, "trailer: the film lasts what its shots add up to: " + String.format(Locale.ROOT, "%.2f", lasted) + " s of " + String.format(Locale.ROOT, "%.2f", total / 20.0));
+            check(self().equals(before), "trailer: after the whole film he is back where he was, as he was" + (self().equals(before) ? "" : ": " + self()));
+            say("trailer base after the film: " + srv(l -> { var w = l.getServer().getLevel(com.monolith.f35b.trailer.Trailer.WORLD); int air = 0, all = 0; for (int x = 40; x <= 96; x++) for (int z = 42; z <= 62; z++) { all++; if (w.getBlockState(new net.minecraft.core.BlockPos(x, -1, z)).isAir()) air++; } return air + " of " + all + " blocks of the floor under the hangars are gone"; }));
+            // ---- upright, and cut short
+            order("trailer play vertical nomusic"); untilFilm(true, 60, "the upright film begins");
+            filmAt(plan.start[com.monolith.f35b.trailer.Plan.A2] + 30); filmStill("trailer_up_A2"); filmAt(plan.start[com.monolith.f35b.trailer.Plan.B] + 40); filmStill("trailer_up_B"); filmAt(plan.start[com.monolith.f35b.trailer.Plan.D] + 12); filmStill("trailer_up_D");
+            check(get(m -> com.monolith.f35b.client.trailer.Film.upright() && Math.abs(Math.abs(com.monolith.f35b.client.trailer.Film.roll) - 90) < 8), "trailer: the upright film lies on its side, roll " + get(m -> com.monolith.f35b.client.trailer.Film.roll));
+            say("trailer in the middle: " + self()); order("trailer stop"); untilFilm(false, 20, "the film stops"); waitTicks(30);
+            check(self().equals(before), "trailer: after /trailer stop he is back where he was, with what he had and in his mode" + (self().equals(before) ? "" : ": " + self()));
+            for (String s : new String[]{"H", "K"}) { order("trailer shot " + s + " vertical nomusic"); untilFilm(true, 60, s + " upright begins"); int k = com.monolith.f35b.trailer.Plan.index(s); filmAt(plan.start[k] + plan.length(k) * (s.equals("H") ? 0.62 : 0.6)); filmStill("trailer_up_" + s); untilFilm(false, 60, s + " upright ends"); waitTicks(30); }
+            // ---- and away with it
+            order("trailer clear"); for (int i = 0; i < 600 && srv(l -> com.monolith.f35b.trailer.Trailer.built()); i++) waitTicks(4);
+            check(!srv(l -> com.monolith.f35b.trailer.Trailer.built()) && self().equals(before), "trailer: the studio is cleared away, the player has not moved");
+            try { java.nio.file.Files.deleteIfExists(conf.resolve("monolith_trailer.wav")); } catch (java.io.IOException ignored) { }
+        });
+    }
+
     private void acts() {
         final int X = 157000; say("=== acts === " + (System.currentTimeMillis() - began) / 1000 + " s"); clean(X); sweep(); calm(); russian();
         String me = get(m -> m.player.getScoreboardName());

@@ -54,6 +54,7 @@ public final class GunClient {
         EntityRendererRegistry.register(MonolithF35B.GRENADE, GrenadeRenderer::new);
         ChargeClient.init();
         FlashFx.init();
+        com.monolith.f35b.client.trailer.Film.init();
         ClientTickEvents.END_CLIENT_TICK.register(GunClient::tick);
         HudElementRegistry.addLast(MonolithF35B.id("gun_hud"), GunClient::hud);
         // the attack key is the trigger: nothing is punched or dug with a grenade launcher in the hands

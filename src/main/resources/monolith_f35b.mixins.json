@@ -31,6 +31,10 @@
   ],
   "client": [
     "CameraMixin",
+    "FilmCameraMixin",
+    "FilmLensMixin",
+    "FilmTitlesMixin",
+    "FilmSkyMixin",
     "HandMixin",
     "RiderMixin",
     "ZoomMixin",
