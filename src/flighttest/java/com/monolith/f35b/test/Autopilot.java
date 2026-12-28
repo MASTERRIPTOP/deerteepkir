@@ -5189,7 +5189,14 @@ public class Autopilot implements ClientModInitializer {
             cmd("tp " + me + " " + (X + 0.5) + " -60 26.5"); waitTicks(3); look(X + 0.5, -58.9, 24.3); waitTicks(4);
             // led by the shoulder: by a press of its own, not by the key that is still down from the cuffing
             check(srv(l -> john.getVehicle() == null), "the key still held when the cuffs went on has not taken him by the shoulder as well");
-            hand.accept(null); pause.accept(30); held.accept(6); check(srv(l -> john.getVehicle() instanceof com.monolith.f35b.life.DragEntity d && d.escorting()), "an empty hand takes him by the shoulder, and held down it takes him once: it does not lead and let go by turns");
+            // a key held down is a press every four ticks; if the server runs ahead between two of them by more than the mod counts as "still held", the trial has lifted the finger without meaning to: then once more
+            int widest = 0; for (int go = 0; go < 3; go++) {
+                hand.accept(null); pause.accept(30); int last = -1; widest = 0;
+                for (int i = 0; i < 6; i++) { int at = srv(l -> { net.fabricmc.fabric.api.event.player.UseEntityCallback.EVENT.invoker().interact(first(l), l, InteractionHand.MAIN_HAND, john, null); return l.getServer().getTickCount(); }); if (last >= 0) widest = Math.max(widest, at - last); last = at; pause.accept(4); }
+                if (widest <= com.monolith.f35b.act.Captive.FRESH) break;
+                say("held down: the server ran " + widest + " ticks between two presses, which the mod takes for a finger lifted: once more"); srv(l -> { com.monolith.f35b.life.DragEntity.free(john); return 0; });
+            }
+            check(srv(l -> john.getVehicle() instanceof com.monolith.f35b.life.DragEntity d && d.escorting()), "an empty hand takes him by the shoulder, and held down it takes him once: it does not lead and let go by turns (widest gap between presses " + widest + " ticks)");
             pause.accept(30); held.accept(1); check(srv(l -> john.getVehicle() == null), "a second press lets him go"); pause.accept(30); held.accept(1);
             check(srv(l -> john.getVehicle() instanceof com.monolith.f35b.life.DragEntity d && d.escorting()), "and a third takes him again"); pause.accept(20);
             double z0 = srv(l -> john.getZ()); look(X + 0.5, -58.4, 0); hold(o -> o.keyUp); waitTicks(40); view(CameraType.THIRD_PERSON_BACK); waitTicks(3); shot("cap_2_led"); view(CameraType.FIRST_PERSON); waitTicks(17); release(o -> o.keyUp); waitTicks(10);
@@ -5288,7 +5295,9 @@ public class Autopilot implements ClientModInitializer {
             cmd("fill " + (X + 28) + " -60 " + (Z - 1) + " " + (X + 32) + " -60 " + (Z - 9) + " minecraft:stone_bricks");                      // one high: a jump does it
             java.util.function.BiFunction<Double, Double, double[]> go = (x, want) -> {
                 at(x, -60, Z + 1.3, x, -58.4, Z - 12); run(m -> m.player.getAbilities().flying = false); waitTicks(20); int had = get(m -> com.monolith.f35b.client.act.Climb.taken);
-                hold(o -> o.keyUp); hold(o -> o.keyJump); double top = -99; int t = 0; for (; t < 30; t++) { waitTicks(2); double y = get(m -> m.player.getY()); top = Math.max(top, y); if (Math.abs(y - want) < 0.05 && get(m -> m.player.onGround())) break; }
+                // the jump key is let go as soon as the edge has been taken and he is up (or, at a block a jump clears, as soon as he is in the air): held on, he would hop along the top and off its far side
+                hold(o -> o.keyUp); hold(o -> o.keyJump); double top = -99; int t = 0;
+                for (; t < 45; t++) { waitTicks(1); double[] q = get(m -> new double[]{m.player.getY(), com.monolith.f35b.client.act.Climb.taken, com.monolith.f35b.client.act.Climb.busy() ? 1 : 0}); top = Math.max(top, q[0]); if (q[1] > had && q[2] == 0 || Math.abs(want + 59) < 0.01 && q[0] > -59.4) break; }
                 release(o -> o.keyJump); waitTicks(16); release(o -> o.keyUp); waitTicks(6);
                 return new double[]{get(m -> m.player.getY()), get(m -> m.player.getZ()), top, get(m -> com.monolith.f35b.client.act.Climb.taken) - had, srv(l -> first(l).getY())};
             };
