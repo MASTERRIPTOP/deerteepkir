@@ -213,7 +213,8 @@ public final class Film {
             int unit = Script.named(plan, time);
             if (unit >= 0) {                                                                     // which machine this is: its number in the column and its name
                 boolean ru = mc.getLanguageManager().getSelected().startsWith("ru"); String no = Script.pair(plan, time) ? "12–13" : Script.number(unit), name = (ru ? Lot.NAMES_RU : Lot.NAMES_EN)[unit];
-                float k1 = 3.3f * u, k2 = 1.7f * u, x = 13 * u, y = ch - (upright && !safe ? 58 : 40) * u;
+                // in the wide picture it stands at the bottom; in the upright one a quarter of the way up, above what the apps that show such films write over their lower edge, and inside 9:16 on a screen that is longer than that
+                float k1 = 3.3f * u, k2 = 1.7f * u, x = 13 * u, y = upright ? ch * 0.74f - 8 * k1 : ch - 40 * u;
                 g.fill((int) (x - 3 * u), (int) (y - 3 * u), (int) (x + 6 * u + f.width(no) * k1 + 6 * u + f.width(name) * k2 + 5 * u), (int) (y + 8 * k1 + 2 * u), 0x8C000000);    // a dark plate under it: what is written on the machines themselves must not show through the letters
                 g.fill((int) x, (int) y, (int) (x + 2.2f * u), (int) (y + 8 * k1), 0xFF000000 | Emblem.RED);
                 text(g, f, no, x + 6 * u + 0.6f * u, y + 0.6f * u, k1, 0xB0000000); text(g, f, no, x + 6 * u, y, k1, 0xFFF4F4F2);
