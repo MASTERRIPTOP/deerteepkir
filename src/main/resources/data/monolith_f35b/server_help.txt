@@ -47,7 +47,8 @@ donate.json: ссылка на магазин (site), статусы, их цв�
 bridge.json: боты Discord и Telegram. Как включить, по шагам: файл «DISCORD И TELEGRAM.txt» в этой папке. Токены из него никому не показывай.
 
   perks: tag звезда перед именем, color цвет имени, accents цвета КПК, salute салют, join объявление о входе, slot место на полном сервере
-  camos: carbon, circuit, neon, royal, inferno, galaxy
+  camos: carbon, circuit, neon, royal, inferno, galaxy, toxic, aurora
+  known_camos мод пишет сам, как known у биржи и наборов: новый камуфляж из обновления один раз добавится в те статусы, где он стоит в моде, а вычеркнутый тобой не вернётся
 
   Правила Minecraft не разрешают продавать преимущество в бою. За деньги давай вид и удобства, а технику и оружие оставь для игры:
   https://www.minecraft.net/en-us/usage-guidelines

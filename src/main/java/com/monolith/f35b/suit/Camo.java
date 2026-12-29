@@ -11,7 +11,7 @@ import java.util.concurrent.ConcurrentHashMap;
  * Written down it is one word: the name of a ready one, or "c" pattern "." size "." four colours for one that somebody has put together himself, as in c3.2.5b6b3c2f4a2c8c8a5a22301f.
  */
 public record Camo(int style, int[] colours, float size) {
-    public static final int PATCH = 0, DIGITAL = 1, TIGER = 2, SPLINTER = 3, DAZZLE = 4, HEX = 5, FLECK = 6, WASH = 7, LAYERS = 8, LINES = 9, STYLES = 10, SIZES = 5, WEAVE = 10, CIRCUIT = 11, FLAME = 12, STARS = 13;
+    public static final int PATCH = 0, DIGITAL = 1, TIGER = 2, SPLINTER = 3, DAZZLE = 4, HEX = 5, FLECK = 6, WASH = 7, LAYERS = 8, LINES = 9, STYLES = 10, SIZES = 5, WEAVE = 10, CIRCUIT = 11, FLAME = 12, STARS = 13, BLOCKS = 14, SPOTS = 15, WAVES = 16, ACID = 17;
     private static final float[] SCALE = {.45f, .7f, 1, 1.5f, 2.3f};
     private static final Map<String, Camo> READY = new LinkedHashMap<>();
     private static void add(String n, int style, float size, int a, int b, int c, int d) { READY.put(n, new Camo(style, new int[]{a, b, c, d}, size)); }
@@ -25,12 +25,16 @@ public record Camo(int style, int[] colours, float size) {
         add("redforest", FLECK, 1.1f, 0x7b4c2b, 0x4c3222, 0x9c5f2f, 0x2f261e); add("steppe", LAYERS, 1.3f, 0x87834a, 0x696838, 0x9d955d, 0x4f4d2d); add("desert", DIGITAL, .8f, 0xb39d76, 0x927d58, 0x725e41, 0xcab896); add("ambush", FLECK, .8f, 0x988350, 0x5b5b34, 0x6b4029, 0xb6a26a);
         add("arctic", DIGITAL, .9f, 0xd4d8d9, 0xaeb7bc, 0x7a868d, 0xeceff0); add("wash", WASH, 1f, 0x5b6046, 0x454a35, 0x373b2c, 0xe0e3df); add("city", SPLINTER, .7f, 0x878b8d, 0x565b5e, 0x2d3033, 0xb4b8ba); add("sea", DAZZLE, 1.2f, 0x62788a, 0x3f5464, 0x27343f, 0x93a7b4);
         add("aggressor", SPLINTER, 1f, 0x40658c, 0x6e93b2, 0x243850, 0xa4bccd); add("zebra", DAZZLE, 1f, 0xdcdcd4, 0x26282a, 0x1a1b1c, 0xc4c6c0); add("monolith", LINES, .9f, 0x181a1e, 0x21252b, 0x101215, 0x27a6c8); add("ember", LINES, .8f, 0x1a1a1b, 0x2a1713, 0x101010, 0xd0512c); add("gold", HEX, .7f, 0xc69f33, 0x98731f, 0x6d5116, 0xeacf78);
+        // 9.10: for the snow and for the cities
+        add("frost", SPLINTER, .9f, 0xe4e9ec, 0xbccad4, 0x8fa2b0, 0xf7f9fa); add("blizzard", FLECK, 1f, 0xe1e5e6, 0xf4f6f6, 0xa3acaf, 0x575e61); add("tundra", PATCH, 1.25f, 0xd3d7d2, 0x8d8769, 0x5c5b45, 0xf0f2ee); add("irbis", SPOTS, 1f, 0xcdd1d0, 0xa3a8a8, 0x33383b, 0xeef0ef);
+        add("concrete", PATCH, 1.2f, 0x8c8f8d, 0x717573, 0x565a58, 0xa6a9a7); add("berlin", BLOCKS, 1f, 0x8b8e90, 0x5d4b3c, 0x2f3133, 0xd9d9d3); add("asphalt", HEX, .8f, 0x3b3e41, 0x2c2f32, 0x202224, 0x4f5356); add("brick", BLOCKS, .55f, 0x7c4a3a, 0x673d30, 0x8f8a84, 0x4a352e);
     }
     /** Of the names, those that uniforms are made in too come first; "" is the paint of the factory. */
     public static final List<String> NAMES; static { NAMES = new ArrayList<>(READY.keySet()); NAMES.add(0, ""); }
     /** Thanks for those who support the server: patterns the drawing board does not have. */
     public static final List<String> EXTRA; static {
         int n = READY.size(); add("carbon", WEAVE, .8f, 0x1c1e22, 0x2b2e35, 0x101114, 0xc9a13a); add("circuit", CIRCUIT, .9f, 0x0f2a22, 0x143a2e, 0x0a1c17, 0x46e39a); add("neon", CIRCUIT, .8f, 0x16122a, 0x241b44, 0x0e0b1c, 0xff4fc8); add("royal", WEAVE, 1f, 0x2e1b4e, 0x43296f, 0x1a0f2e, 0xe0b84a); add("inferno", FLAME, 1.2f, 0x17181a, 0xa3261a, 0xe8722a, 0xffd257); add("galaxy", STARS, 1f, 0x10142e, 0x2b2360, 0x5f3190, 0xf4f0ff);
+        add("toxic", ACID, 1f, 0x131613, 0x245c1b, 0x7fdc2e, 0xe9ff6a); add("aurora", WAVES, 1f, 0x081a24, 0x0e5a63, 0x35d6b8, 0xd6fff2);
         EXTRA = List.copyOf(new ArrayList<>(READY.keySet()).subList(n, READY.size()));
     }
     private static final Map<String, Camo> OWN = new ConcurrentHashMap<>();
@@ -106,6 +110,30 @@ public record Camo(int style, int[] colours, float size) {
             case FLAME -> {
                 if (side == 1) { lay(o, c[1], .8f * step(noise(a * 1.2f, b * 1.2f, 3, 98), .42f, .12f)); break; }
                 float n = .55f * noise(a * 1.5f, b * .8f, side * 4f, 98) + .28f * noise(a * 3.4f, b * 1.9f, side * 4f, 99), t = b * .62f - n - .16f * (float) Math.abs(Math.sin(a * 2.2f)); lay(o, c[1], step(-t, -.92f, .06f)); lay(o, c[2], step(-t, -.52f, .06f)); lay(o, c[3], step(-t, -.12f, .06f));
+            }
+            case BLOCKS -> {                                              // straight-edged slabs laid in courses, the paint of a city brigade; small, they read as brickwork
+                float v = b * 1.9f; int j = (int) Math.floor(v); float u = a * 1.15f + rnd(j, 7, side, 111) * 5f; int i = (int) Math.floor(u);
+                float h = rnd(i, j, side, 112); if (rnd(i, j, side, 113) < .35f && v - j > .5f) h = rnd(i, j + 97, side, 114);                 // now and then a slab is of two halves
+                set(o, h < .36f ? c[0] : h < .62f ? c[1] : h < .84f ? c[2] : c[3]);
+            }
+            case SPOTS -> {                                               // rosettes of a big cat: a dark ring round a grey heart, on fur that is lighter in clouds
+                lay(o, c[3], step(noise(a * .8f, b * .8f, side * 2.9f, 121), .1f, .3f)); float q = 1.75f, u = a * q, v = b * q, best = 9, turn = 0, wob = 1 + .3f * noise(a * 3.1f, b * 3.1f, side * 1.7f, 127); int i = (int) Math.floor(u), j = (int) Math.floor(v);
+                for (int di = -1; di <= 1; di++) for (int dj = -1; dj <= 1; dj++) {
+                    int ci = i + di, cj = j + dj; if (rnd(ci, cj, side, 122) < .22f) continue;
+                    float px = ci + .25f + .5f * rnd(ci, cj, side, 123), py = cj + .25f + .5f * rnd(ci, cj, side, 124), r = .24f + .17f * rnd(ci, cj, side, 125), dx = u - px, dy = (v - py) * 1.2f, d = (float) Math.sqrt(dx * dx + dy * dy) / r * wob;
+                    if (d < best) { best = d; turn = (float) Math.atan2(dy, dx) + 6.283f * rnd(ci, cj, side, 126); }
+                }
+                float open = step((float) Math.cos(turn), .72f, .2f);                                                  // the ring is open on one side, as on the animal
+                lay(o, c[2], step(-best, -1f, .14f) * (1 - open)); lay(o, c[1], step(-best, -.5f, .14f)); lay(o, c[2], .8f * step(-best, -.16f, .1f) * step(rnd(i, j, side, 128), .5f, .01f));
+            }
+            case WAVES -> {                                               // curtains of the northern lights: a wide glow, a brighter band in it and a thin line of light
+                float n = noise(a * .55f, b * .35f, side * 3.1f, 131), w = b * 1.6f + 1.4f * n + .35f * noise(a * 1.9f, b * .6f, side, 132), k = Math.abs(w - (float) Math.floor(w) - .5f);
+                lay(o, c[1], step(-k, -.34f, .2f)); lay(o, c[2], step(-k, -.16f, .12f)); lay(o, c[3], .85f * step(-k, -.035f, .03f));
+            }
+            case ACID -> {                                                // splashes of acid: a dark pool, a bright one in it, a burning edge and drops flung about
+                float n = noise(x * .8f, y * 1.0f, z * .8f, 141) + .38f * noise(x * 2.3f, y * 2.5f, z * 2.3f, 142); lay(o, c[1], step(n, .06f, .07f)); lay(o, c[2], step(n, .3f, .05f)); lay(o, c[3], .9f * step(-Math.abs(n - .3f), -.03f, .03f));
+                float q = 3.4f, u = a * q, v = b * q; int i = (int) Math.floor(u), j = (int) Math.floor(v); float h = rnd(i, j, side, 143);
+                if (h > .8f && n < .02f) { float du = u - i - .3f - .4f * rnd(i, j, side, 144), dv = v - j - .3f - .4f * rnd(i, j, side, 145), d = (float) Math.sqrt(du * du + dv * dv) / (.1f + .55f * (h - .8f)); lay(o, c[2], step(-d, -1f, .25f)); lay(o, c[3], .8f * step(-d, -.45f, .25f)); }
             }
             case STARS -> {
                 float n = noise(x * .7f, y * .9f, z * .7f, 100) + .4f * noise(x * 1.9f, y * 2.1f, z * 1.9f, 101), q = 8.5f; lay(o, c[1], step(n, -.02f, .55f)); lay(o, c[2], .9f * step(n, .45f, .5f)); int i = (int) Math.floor(a * q), j = (int) Math.floor(b * q); float h = rnd(i, j, side, 102);

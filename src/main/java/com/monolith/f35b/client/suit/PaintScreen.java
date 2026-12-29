@@ -26,12 +26,14 @@ import java.util.Random;
 
 /** The paint shop for what one is driving: a strip along the lower edge, the vehicle itself is the picture. Three boards: flag, ready camouflage, one's own. */
 public class PaintScreen extends Screen {
-    private static final int W = 384, H = 78, CELL = 18, HIGH = 13, SW = 28, SH = 18;
+    /** As many rows of cells as the ready camouflages need, and one cell more for the own one; the strip is as high for all three boards, so that nothing jumps under the finger. */
+    private static final int W = 384, CELL = 18, HIGH = 13, SW = 28, SH = 18, ROWS = Math.max(4, (Camo.NAMES.size() + 11) / 11), H = 39 + ROWS * HIGH;
     public static final int FLAG = 0, CAMO = 1, OWN = 2;
-    /** Paint in tins: light, middle, dark. */
+    /** Paint in tins: light, middle, dark, and a row of signal paint for those who want to be seen. */
     private static final int[] TINS = {0xd8dad6, 0xb8babb, 0xcab896, 0xb8a278, 0x8c8a5a, 0x6b833c, 0x93a7b4, 0x6e93b2, 0xd0512c, 0xeacf78, 0xe07a9a,
             0x878b8d, 0x565b5e, 0x927d58, 0x7a5f3c, 0x6c6b41, 0x48602e, 0x62788a, 0x40658c, 0xa02c22, 0xc69f33, 0x7b4fa0,
-            0x2d3033, 0x1a1b1c, 0x5e4431, 0x3e2d20, 0x45492c, 0x28381f, 0x3f5464, 0x243850, 0x5a1c18, 0x6d5116, 0x27a6c8};
+            0x2d3033, 0x1a1b1c, 0x5e4431, 0x3e2d20, 0x45492c, 0x28381f, 0x3f5464, 0x243850, 0x5a1c18, 0x6d5116, 0x27a6c8,
+            0xf4f5f2, 0x0c0d0e, 0xf08a1c, 0xf4d21f, 0x9bd61f, 0x1faa4b, 0x21c7c0, 0x2a5fd8, 0xe0281e, 0xe8479a, 0x8a3fd0};
     private static int tab = CAMO, slot;
     private final Entity v;
     private final CameraType before;
@@ -65,7 +67,9 @@ public class PaintScreen extends Screen {
     private static String own() { if (own == null) { try { own = Files.readString(KEPT).trim(); } catch (Exception e) { own = ""; } if (!Camo.isOwn(own)) own = ""; } return own; }
     private static void keep() { try { Files.writeString(KEPT, own); } catch (Exception e) { /* then it is gone next time */ } }
     /** What is on the drawing board: the paint of the vehicle, taken apart; or the last own one. */
-    private Camo board() { Camo c = Camo.of(camo); if (c == null) c = Camo.of(own()); return c == null ? Camo.of("splinter") : c; }
+    private Camo board() { Camo c = Camo.of(camo); if (c == null) c = Camo.of(own()); if (c == null) c = Camo.of("splinter"); return c.style() < Camo.STYLES ? c : new Camo(LIKE[c.style() - Camo.STYLES], c.colours(), c.size()); }
+    /** A ready camouflage whose pattern is not for sale in tins comes to the drawing board as the nearest one that is: its colours stay. */
+    private static final int[] LIKE = {Camo.LINES, Camo.LINES, Camo.TIGER, Camo.FLECK, Camo.DIGITAL, Camo.PATCH, Camo.LAYERS, Camo.PATCH};
     private void draw(int style, int size, int[] c) { choose(flag, Camo.own(style, size, c)); }
     private void tin(int rgb) { Camo b = board(); int[] c = b.colours().clone(); c[slot] = rgb; draw(b.style(), b.sizeStep(), c); }
     private void chance() { Random r = new Random(); int[] c = new int[4]; for (int i = 0; i < 4; i++) c[i] = TINS[r.nextInt(TINS.length)]; draw(r.nextInt(Camo.STYLES), 2 + r.nextInt(3), c); }
@@ -75,7 +79,7 @@ public class PaintScreen extends Screen {
     private static DynamicTexture card, mine; private static String shown = "";
     private static void samples() {
         if (card != null) return; int n = Camo.NAMES.size();
-        NativeImage im = new NativeImage(SW * 11, SH * 3, true); for (int i = 1; i < n; i++) lay(im, i % 11 * SW, i / 11 * SH, Camo.NAMES.get(i));
+        NativeImage im = new NativeImage(SW * 11, SH * ROWS, true); for (int i = 1; i < n; i++) lay(im, i % 11 * SW, i / 11 * SH, Camo.NAMES.get(i));
         Minecraft.getInstance().getTextureManager().register(CARD, card = new DynamicTexture(() -> "monolith paint samples", im));
         Minecraft.getInstance().getTextureManager().register(MINE, mine = new DynamicTexture(() -> "monolith own paint", new NativeImage(SW, SH, true)));
     }
@@ -92,7 +96,7 @@ public class PaintScreen extends Screen {
         samples(); int x = left() + 4, y = top() + 34, r = x + 11 * CELL + 6;
         String[] names = {"tab_flag", "tab_camo", "tab_own"}; int[] wide = {50, 78, 50}; for (int i = 0, bx = x; i < 3; bx += wide[i++] + 2) { int n = i; Button b = Button.builder(t(names[i]), q -> board(n)).bounds(bx, top() + 3, wide[i], 16).build(); b.active = tab != i; addRenderableWidget(b); }
         put(left() + W - 172, top() + 3, 110, 16, t("everything"), this::all).setTooltip(Tooltip.create(t(tab == FLAG ? "everything_flag" : "everything_camo"))); put(left() + W - 60, top() + 3, 56, 16, t("done"), this::onClose);
-        for (int i = 0; i < 33; i++) {
+        for (int i = 0, all = cells(); i < all; i++) {
             Button b;
             if (tab == FLAG) { String f = i == Look.FLAGS.size() ? Look.CUSTOM : Look.FLAGS.get(i); b = cell(x, y, i, t("flag_" + f), () -> choose(f, camo)); b.active = !f.equals(Look.CUSTOM) || minecraft.player.hasAttached(Look.BANNER); }
             else if (tab == CAMO) { String c = i == Camo.NAMES.size() ? own() : Camo.NAMES.get(i); b = cell(x, y, i, (i == Camo.NAMES.size() ? t("camo_mine") : name(c)).copy().append(c.isEmpty() ? Component.empty() : t("hides", Math.round(Hide.fits(ground, c) * 100))), () -> choose(flag, c)); b.active = i < Camo.NAMES.size() || !c.isEmpty(); }
@@ -108,6 +112,8 @@ public class PaintScreen extends Screen {
             put(r + 75, y + 20, 36, 19, Component.literal("×" + b.sizeStep()), () -> draw(b.style(), b.sizeStep() % Camo.SIZES + 1, b.colours())).setTooltip(Tooltip.create(t("size"))); put(r + 112, y + 20, 58, 19, t("chance"), this::chance);
         }
     }
+    /** Cells on this board: the flags and the own one, the ready camouflages and the own one, the tins. */
+    private static int cells() { return tab == FLAG ? Look.FLAGS.size() + 1 : tab == CAMO ? Camo.NAMES.size() + 1 : TINS.length; }
     private Button cell(int x, int y, int i, Component tip, Runnable r) { Button b = put(x + i % 11 * CELL, y + i / 11 * HIGH, CELL, HIGH, Component.empty(), r); if (tip != null) b.setTooltip(Tooltip.create(tip)); return b; }
     private Button put(int x, int y, int w, int h, Component c, Runnable r) { return addRenderableWidget(Button.builder(c, b -> r.run()).bounds(x, y, w, h).build()); }
     private static Component name(String c) { return Camo.isOwn(c) ? t("camo_mine") : t("camo_" + (c.isEmpty() ? "factory" : c)); }
@@ -120,8 +126,8 @@ public class PaintScreen extends Screen {
         g.drawString(font, v.getDisplayName().copy().append(": ").append(tab == FLAG ? flag.isEmpty() ? t("flag_none") : t("flag_" + flag) : name(camo)), x, top() + 23, 0xFFE8E4D0);
         if (Liveries.busy()) g.drawString(font, t("drying"), r, top() + 23, 0xFFF0C04A);
         else if (!camo.isEmpty()) { int k = Math.round(Hide.fits(ground, camo) * 100); g.drawString(font, t("hidden", k), r, top() + 23, k > 65 ? 0xFF7FD07A : k > 30 ? 0xFFF0C04A : 0xFFE07A60); }
-        for (int i = 0; i < 33; i++) {
-            int fx = x + i % 11 * CELL, fy = y + i / 11 * HIGH; boolean last = i == 32;
+        for (int i = 0, all = cells(); i < all; i++) {
+            int fx = x + i % 11 * CELL, fy = y + i / 11 * HIGH; boolean last = i == all - 1;
             if (tab == FLAG) {
                 if ((last ? Look.CUSTOM : Look.FLAGS.get(i)).equals(flag)) g.fill(fx, fy, fx + CELL, fy + HIGH, 0xFFF0C04A);
                 if (!last) g.blit(RenderPipelines.GUI_TEXTURED, Marks.SHEET, fx + 2, fy + 2, i % 8 * 12 + 1f, Marks.v(i) + 1f, CELL - 4, HIGH - 4, 10, Marks.ROWS[i], Marks.SW, Marks.SH);
@@ -129,7 +135,7 @@ public class PaintScreen extends Screen {
             } else if (tab == CAMO) {
                 if (last ? Camo.isOwn(camo) : Camo.NAMES.get(i).equals(camo)) g.fill(fx, fy, fx + CELL, fy + HIGH, 0xFFF0C04A);
                 if (i == 0) { g.fill(fx + 2, fy + 2, fx + CELL - 2, fy + HIGH - 2, 0xFF2A2D2A); g.drawCenteredString(font, "–", fx + CELL / 2, fy + 3, 0xFFE8E4D0); }
-                else if (!last) g.blit(RenderPipelines.GUI_TEXTURED, CARD, fx + 2, fy + 2, i % 11 * SW, i / 11 * SH, CELL - 4, HIGH - 4, SW, SH, SW * 11, SH * 3);
+                else if (!last) g.blit(RenderPipelines.GUI_TEXTURED, CARD, fx + 2, fy + 2, i % 11 * SW, i / 11 * SH, CELL - 4, HIGH - 4, SW, SH, SW * 11, SH * ROWS);
                 else if (!own().isEmpty()) { mine(own()); g.blit(RenderPipelines.GUI_TEXTURED, MINE, fx + 2, fy + 2, 0f, 0f, CELL - 4, HIGH - 4, SW, SH, SW, SH); }
             } else { if (TINS[i] == board().colours()[slot]) g.fill(fx, fy, fx + CELL, fy + HIGH, 0xFFF0C04A); g.fill(fx + 2, fy + 2, fx + CELL - 2, fy + HIGH - 2, 0xFF000000 | TINS[i]); }
         }

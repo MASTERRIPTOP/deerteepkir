@@ -36,6 +36,26 @@ public final class Rig {
     public static String give(String who, String tier, int days, String order) { return Donors.give(who, tier, days, order); }
     public static long until(String who) { Donors.Donor d = Donors.donor(who); return d == null ? -1 : d.until; }
     public static boolean slot(String name) { return Donors.slot("nobody", name); }
+    /** What the statuses may wear, as the server holds it now. */
+    public static String camos() { StringBuilder b = new StringBuilder(); for (Conf.Tier t : Conf.donate.tiers) b.append(t.id).append('=').append(String.join(",", t.camos)).append(' '); return b.toString().trim(); }
+    /** A server that has run an older version: its donate.json has heard of the first six camouflages only and says the old words. What the statuses may wear once the mod has read it and whether the veteran's words are the new ones; the same after the owner has struck one out and written words of his own; whether the file says what it has been offered. The file is put back as it was. */
+    public static String grown() {
+        java.nio.file.Path f = Conf.dir().resolve("donate.json");
+        try {
+            String was = java.nio.file.Files.readString(f); com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(was).getAsJsonObject(); o.remove("known_camos"); strike(o, null, "То же и салют над базой, кибервизор, реактор на груди, камуфляжи «Карбон» и «Схема»");
+            java.nio.file.Files.writeString(f, o.toString()); Conf.load(); String first = camos() + " " + said();
+            o = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(f)).getAsJsonObject(); boolean known = o.has("known_camos"); strike(o, "legend", null); strike(o, "veteran", "свои слова"); java.nio.file.Files.writeString(f, o.toString()); Conf.load(); String second = camos() + " " + said();
+            java.nio.file.Files.writeString(f, was); Conf.load(); return first + " | " + second + " | " + known + " | " + camos();
+        } catch (java.io.IOException e) { return "no: " + e; }
+    }
+    private static String said() { for (Conf.Tier t : Conf.donate.tiers) if (t.id.equals("veteran")) return t.about_ru.contains("Токсик") ? "new" : t.about_ru.equals("свои слова") ? "own" : "old"; return "none"; }
+    /** Takes Toxic and Aurora out of every status, or Toxic out of this one; with words, the veteran says them. */
+    private static void strike(com.google.gson.JsonObject o, String tier, String words) {
+        for (var t : o.getAsJsonArray("tiers")) {
+            var q = t.getAsJsonObject(); String id = q.get("id").getAsString(); if (words != null && id.equals("veteran")) q.addProperty("about_ru", words); if (tier != null && !tier.equals(id)) continue;
+            var left = new com.google.gson.JsonArray(); for (var e : q.getAsJsonArray("camos")) { String c = e.getAsString(); if (!c.equals("toxic") && (tier != null || !c.equals("aurora"))) left.add(e); } q.add("camos", left);
+        }
+    }
     public static void again() { War.save(); try { var m = War.class.getDeclaredMethod("load"); m.setAccessible(true); m.invoke(null); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }
     public static void web() { Web.write(); }
     public static boolean open(long ms) { return War.open(ms); } public static long turn() { return War.turn(); }

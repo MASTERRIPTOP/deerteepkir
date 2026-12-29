@@ -33,7 +33,13 @@ public final class Conf {
         Tier(String id, String ru, String en, String color, String star, String about, String abouten, List<String> perks, List<String> camos) { this.id = id; this.ru = ru; this.en = en; this.color = color; this.star = star; about_ru = about; about_en = abouten; this.perks = new ArrayList<>(perks); this.camos = new ArrayList<>(camos); }
         public int rgb() { try { return 0xFF000000 | Integer.parseInt(color.replace("#", ""), 16); } catch (NumberFormatException e) { return 0xFFFFFFFF; } }
     }
-    public static final class Donate { public String site = ""; public int goal_reward_hours = 3; public List<Tier> tiers = new ArrayList<>(); }
+    /** known_camos: what of the supporters' camouflages this file has been offered already; what the owner has struck out of a tier does not come back, what is new in the mod is added to the tiers that have it by default. */
+    public static final class Donate { public String site = ""; public int goal_reward_hours = 3; public List<Tier> tiers = new ArrayList<>(); public List<String> known_camos; }
+    private static final List<String> FIRST_CAMOS = List.of("carbon", "circuit", "neon", "royal", "inferno", "galaxy");
+    /** What two statuses said of themselves before 9.10. A server that has kept these words gets the new ones along with the new camouflage; words the owner has written himself stay his. */
+    private static final java.util.Map<String, String[]> SAID = java.util.Map.of(
+            "veteran", new String[]{"То же и салют над базой, кибервизор, реактор на груди, камуфляжи «Карбон» и «Схема»", "The same, a salute over the base, a cyber visor, a reactor on the chest, Carbon and Circuit camouflage"},
+            "guard", new String[]{"То же, вход с объявлением, нимб, летающая тарелка, камуфляжи «Неон» и «Королевский»", "The same, an announced arrival, a halo, a flying saucer, Neon and Royal camouflage"});
 
     /** Everything a tier can give. None of it helps in a fight. */
     public static final List<String> PERKS = List.of("tag", "color", "join", "salute", "accents", "slot");
@@ -52,7 +58,7 @@ public final class Conf {
     static List<String> load() {
         List<String> bad = new ArrayList<>();
         main = read("server.json", Main.class, Main::new, bad); Goods g = read("market.json", Goods.class, () -> { Goods n = new Goods(); n.goods = goods(); return n; }, bad); goods = g.goods == null ? goods() : g.goods;
-        Kits k = read("kits.json", Kits.class, () -> { Kits n = new Kits(); n.kits = kits(); return n; }, bad); kits = k.kits == null ? kits() : k.kits; grow(g, k, bad); donate = read("donate.json", Donate.class, Conf::donate, bad);
+        Kits k = read("kits.json", Kits.class, () -> { Kits n = new Kits(); n.kits = kits(); return n; }, bad); kits = k.kits == null ? kits() : k.kits; grow(g, k, bad); donate = read("donate.json", Donate.class, Conf::donate, bad); if (donate.tiers == null) donate.tiers = new ArrayList<>(); grow(donate, bad);
         Main m = main; m.region_size = Math.max(64, m.region_size); m.map_radius = Math.max(m.region_size, m.map_radius); m.claim_minutes = Math.max(1, m.claim_minutes); m.capture_minutes = Math.max(1, m.capture_minutes); m.capture_radius = Math.max(6, Math.min(m.region_size / 2, m.capture_radius)); m.pay_minutes = Math.max(1, m.pay_minutes); if (m.war_days == null) m.war_days = new ArrayList<>(); if (donate.tiers == null) donate.tiers = new ArrayList<>();
         goods.removeIf(x -> x == null || x.item == null || x.price <= 0 || x.stock < 1); kits.removeIf(x -> x == null || x.id == null || x.id.isEmpty() || x.items == null); donate.tiers.removeIf(x -> x == null || x.id == null || x.id.isEmpty()); for (Tier t : donate.tiers) { if (t.perks == null) t.perks = new ArrayList<>(); if (t.camos == null) t.camos = new ArrayList<>(); }
         Media.guide("/data/monolith_f35b/server_help.txt", "НАСТРОЙКА СЕРВЕРА.txt", "SERVER GUIDE.txt");
@@ -66,6 +72,15 @@ public final class Conf {
         had = k.known != null ? k.known : FIRST_KITS; now = kits().stream().map(x -> x.id).toList();
         List<String> all = had; for (Kit d : kits()) if (!all.contains(d.id) && kits.stream().noneMatch(x -> x != null && d.id.equals(x.id))) kits.add(d);
         if (!now.equals(k.known) && !bad.contains("kits.json")) { k.kits = kits; k.known = now; write("kits.json", k); }
+    }
+    /** Camouflages for supporters that came with a newer version than the file of this server: each goes to the tiers that have it in the mod, once. */
+    private static void grow(Donate d, List<String> bad) {
+        List<String> had = d.known_camos != null ? d.known_camos : FIRST_CAMOS, now = new ArrayList<>(); Donate usual = donate();
+        for (Tier u : usual.tiers) for (String c : u.camos) {
+            if (!now.contains(c)) now.add(c); if (had.contains(c)) continue;
+            for (Tier t : d.tiers) if (t != null && u.id.equals(t.id)) { if (t.camos == null) t.camos = new ArrayList<>(); if (!t.camos.contains(c)) t.camos.add(c); String[] s = SAID.get(u.id); if (s != null && s[0].equals(t.about_ru)) t.about_ru = u.about_ru; if (s != null && s[1].equals(t.about_en)) t.about_en = u.about_en; }
+        }
+        if (!now.equals(d.known_camos) && !bad.contains("donate.json")) { d.known_camos = now; write("donate.json", d); }
     }
     private static void write(String name, Object t) { try { Files.createDirectories(dir()); Files.write(dir().resolve(name), GSON.toJson(t).getBytes(StandardCharsets.UTF_8)); } catch (IOException e) { System.err.println("[monolith_f35b] " + name + ": " + e); } }
     private static <T> T read(String name, Class<T> as, Supplier<T> usual, List<String> bad) {
@@ -105,9 +120,9 @@ public final class Conf {
     private static Donate donate() {
         Donate d = new Donate();
         d.tiers.add(new Tier("volunteer", "Доброволец", "Volunteer", "#7FD7A0", "★", "Звезда и цвет имени, свои цвета КПК, след из сердечек, подарочный набор раз в неделю", "A star and a coloured name, more colours for the pocket computer, a trail of hearts, a parcel every week", List.of("tag", "color", "accents"), List.of("carbon")));
-        d.tiers.add(new Tier("veteran", "Ветеран", "Veteran", "#5AA8F4", "★★", "То же и салют над базой, кибервизор, реактор на груди, камуфляжи «Карбон» и «Схема»", "The same, a salute over the base, a cyber visor, a reactor on the chest, Carbon and Circuit camouflage", List.of("tag", "color", "accents", "salute"), List.of("carbon", "circuit")));
-        d.tiers.add(new Tier("guard", "Гвардеец", "Guard", "#B07CF0", "★★★", "То же, вход с объявлением, нимб, летающая тарелка, камуфляжи «Неон» и «Королевский»", "The same, an announced arrival, a halo, a flying saucer, Neon and Royal camouflage", List.of("tag", "color", "accents", "salute", "join"), List.of("carbon", "circuit", "neon", "royal")));
-        d.tiers.add(new Tier("legend", "Легенда", "Legend", "#F0B04A", "✦", "Всё, что есть: место на полном сервере, корона, стальные крылья, камуфляжи «Пламя» и «Галактика»", "Everything: a place on a full server, a crown, steel wings, Inferno and Galaxy camouflage", List.of("tag", "color", "accents", "salute", "join", "slot"), List.of("carbon", "circuit", "neon", "royal", "inferno", "galaxy")));
+        d.tiers.add(new Tier("veteran", "Ветеран", "Veteran", "#5AA8F4", "★★", "То же и салют над базой, кибервизор, реактор на груди, камуфляжи «Карбон», «Схема» и «Токсик»", "The same, a salute over the base, a cyber visor, a reactor on the chest, Carbon, Circuit and Toxic camouflage", List.of("tag", "color", "accents", "salute"), List.of("carbon", "circuit", "toxic")));
+        d.tiers.add(new Tier("guard", "Гвардеец", "Guard", "#B07CF0", "★★★", "То же, вход с объявлением, нимб, летающая тарелка, камуфляжи «Неон», «Королевский» и «Сияние»", "The same, an announced arrival, a halo, a flying saucer, Neon, Royal and Aurora camouflage", List.of("tag", "color", "accents", "salute", "join"), List.of("carbon", "circuit", "toxic", "neon", "royal", "aurora")));
+        d.tiers.add(new Tier("legend", "Легенда", "Legend", "#F0B04A", "✦", "Всё, что есть: место на полном сервере, корона, стальные крылья, камуфляжи «Пламя» и «Галактика»", "Everything: a place on a full server, a crown, steel wings, Inferno and Galaxy camouflage", List.of("tag", "color", "accents", "salute", "join", "slot"), List.of("carbon", "circuit", "toxic", "neon", "royal", "aurora", "inferno", "galaxy")));
         return d;
     }
     private Conf() { }
