@@ -1,10 +1,10 @@
 name: world
 on: [push, workflow_dispatch]
 permissions: { contents: write }
-env: { REL: dev-worldmap, MSG: "${{ github.event.head_commit.message }}", GH_TOKEN: "${{ github.token }}" }
+env: { REL: dev-ultra, MSG: "${{ github.event.head_commit.message }}", GH_TOKEN: "${{ github.token }}" }
 jobs:
   build:
-    if: github.ref_name == 'worldmap' && !contains(github.event.head_commit.message, '[skip ci]')
+    if: github.ref_name == 'worldmap-ultra' && !contains(github.event.head_commit.message, '[skip ci]')
     runs-on: ubuntu-latest
     timeout-minutes: 100
     steps:
@@ -55,6 +55,6 @@ jobs:
         if: always()
         run: |
           gh release view $REL >/dev/null 2>&1 || gh release create $REL --prerelease --target "$GITHUB_SHA" --title "World map" --notes "Sealed test files."
-          seal() { openssl cms -encrypt -binary -stream -aes256 -outform DER -in "$1" -out "$2" .github/seal.pem .github/build.pem; }
-          J=$(ls build/libs/*.jar 2>/dev/null | grep -v sources | head -1); if [ -n "$J" ]; then seal "$J" jar.bin && gh release upload $REL jar.bin --clobber; fi
-          (cd ev && zip -qr ../ev.zip .) && seal ev.zip ev.bin && gh release upload $REL ev.bin --clobber
+          seal() { openssl cms -encrypt -binary -stream -aes256 -outform DER -in "$1" -out "$2" .github/ultra.pem; }
+          J=$(ls build/libs/*.jar 2>/dev/null | grep -v sources | head -1); if [ -n "$J" ]; then seal "$J" wm-jar.bin && gh release upload $REL wm-jar.bin --clobber; fi
+          (cd ev && zip -qr ../ev.zip .) && seal ev.zip wm-ev.bin && gh release upload $REL wm-ev.bin --clobber
