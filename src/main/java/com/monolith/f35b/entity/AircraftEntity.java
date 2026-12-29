@@ -67,6 +67,13 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
 
     public final FlightState st = new FlightState();
     public final Controls ctl = new Controls();
+    /** On rails: a script says where it is and how it lies in the air. Nothing flies it then, and nothing hurts it. See the trailer. */
+    public boolean rails;
+    /** For a film, on the side that draws: how it lay a tick ago and how it lies now, as the script has it. */
+    public void led(Quat was, Quat now) {
+        visOld[QX] = (float) was.x; visOld[QY] = (float) was.y; visOld[QZ] = (float) was.z; visOld[QW] = (float) was.w;
+        vis[QX] = (float) now.x; vis[QY] = (float) now.y; vis[QZ] = (float) now.z; vis[QW] = (float) now.w; prevQ = was; st.q = now;
+    }
 
     /** Previous-tick attitude, for render interpolation. */
     public Quat prevQ = Quat.ID;
@@ -338,7 +345,8 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
                 flownBy = hand;
                 if (hand instanceof net.minecraft.server.level.ServerPlayer sp && auto.on()) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(sp, plan());
             }
-            if (getControllingPassenger() == null && auto.on()) {                 // nobody at the controls, and nobody needed
+            if (rails) { vis[GUNFIRE] = 0; st.damage = 0; }                        // led by a script: where it is and how it looks has been set, and goes out as it is
+            else if (getControllingPassenger() == null && auto.on()) {            // nobody at the controls, and nobody needed
                 tickBoarding();
                 vis[GUNFIRE] = 0;
                 ctl.baysOpen = rampAsked != null && rampAsked && this instanceof Holder c && c.hold() != null;

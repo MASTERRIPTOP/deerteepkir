@@ -1,5 +1,6 @@
 package com.monolith.f35b.trailer;
 
+import com.monolith.f35b.physics.Quat;
 import com.monolith.f35b.physics.V3;
 
 /**
@@ -118,6 +119,23 @@ public final class UltraScript {
         else if (b < 112) air(a, 1500, 60, 280, 0xBCC6D0, 0.22, 0);                              // morning
         else if (b < 144) air(a, (long) lerp(12550, 13050, (b - 112) / 32), 20, 170, 0x272A35, 0.72, 1);   // dusk, and a thunderstorm
         else air(a, 15200, 20, 190, 0x0B0D13, 0.86, 0);                                         // night, fire and tracers
+    }
+
+    // ------------------------------------------------------------------ the one in the air
+    /**
+     * The three have one of their own in the air. While the man walks to the third it comes in from the north over the roofs; as he stands on the armour it is beside the obelisk,
+     * and there it rears up and stands on its tail, as that machine can: nose past the upright, all but stopped in the air, and down again. Then it is gone over the row to the south.
+     */
+    public static final double JET_ON = 138, JET_UP = 141.7, JET_OFF = 148;
+    private static final double[] JET_T = {0, 3.7, 5.0, 6.4, 10}, JET_V = {100, 100, 30, 70, 120};      // beats since it came, and blocks a second then
+    public static void jet(Plan p, double tick, Script.Pose o) {
+        double b = p.beatAt(tick); o.shown = p.ultra() && b >= JET_ON && b < JET_OFF; o.speed = 0; o.jack = o.el = o.lid = 0;
+        if (!o.shown) { o.pos = new V3(CX + 60, -46, CZ + 104); o.q = Quat.ID; return; }
+        double beat = 60 / p.bpm, t = b - JET_ON, s = 0, v = JET_V[0];
+        for (int i = 0; i + 1 < JET_T.length && t > JET_T[i]; i++) { double u = Math.min(t, JET_T[i + 1]) - JET_T[i], v1 = JET_V[i] + (JET_V[i + 1] - JET_V[i]) * u / (JET_T[i + 1] - JET_T[i]); s += (JET_V[i] + v1) / 2 * u * beat; v = v1; }
+        double up = b - JET_UP, pitch = up <= 0 ? 0 : up < 1.1 ? 112 * ease(up / 1.1) : up < 1.5 ? 112 : up < 2.7 ? 112 - 104 * ease((up - 1.5) / 1.2) : 8;
+        double rise = up <= 0 ? 0 : 9 * ease(Math.min(1, up / 1.6)) + Math.max(0, up - 2.6) * 6;
+        o.pos = new V3(CX + 12, 46 + rise, CZ - 282.6 + s); o.q = Quat.fromYawPitchRoll(0, -pitch, 0); o.speed = v; o.el = pitch;
     }
 
     // ------------------------------------------------------------------ the pace

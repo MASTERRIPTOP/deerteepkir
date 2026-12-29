@@ -56,6 +56,8 @@ public final class Ultra {
 
     static final class Cast {
         SoldierEntity man; final UltraScript.Man m = new UltraScript.Man();
+        /** The one in the air, and where the script has it. */
+        com.monolith.f35b.entity.AircraftEntity jet; final com.monolith.f35b.trailer.Script.Pose air = new com.monolith.f35b.trailer.Script.Pose();
         final boolean[] lit = new boolean[Pitch.N]; final Entity[] beam = new Entity[Pitch.N];
         /** The ticks of the film at which the pistol has been heard in this showing: at the sky, at the eye. */
         int sky = -1, eye = -1;
@@ -97,6 +99,10 @@ public final class Ultra {
             s.unit[u] = e; lead(s, u, s.pre); l.addFreshEntity(e);
             if (b0 >= UltraWays.lost(u)) lose(s, l, u, UltraWays.tickAt(p, UltraWays.lost(u)), false);                                   // lost before this part of the film begins: it is a wreck already
         }
+        // the one in the air: there for the showings that reach its beats, led like the rest
+        if (p.beatAt(s.last) > UltraScript.JET_ON && b0 < UltraScript.JET_OFF && Trailer.make(l, "su57") instanceof com.monolith.f35b.entity.AircraftEntity a) {
+            a.rails = true; a.setAttached(Livery.TYPE, new Livery("mono", "")); c.jet = a; fly(c, p, s.pre); l.addFreshEntity(a);
+        }
         // every shot, reckoned once
         int n = UltraWays.SHOTS.size(); c.fire = new int[n]; c.life = new int[n]; c.arrive = new int[n]; c.from = new V3[n]; c.dir = new V3[n]; c.far = new double[n]; c.shell = new Entity[n]; c.hit = new boolean[n];
         for (int i = 0; i < n; i++) {
@@ -120,7 +126,15 @@ public final class Ultra {
         }
     }
     /** What the game of whoever watches has to know of the cast. */
-    static void tell(Trailer.Show s, CompoundTag t) { t.putInt("man", s.ultra.man.getId()); }
+    static void tell(Trailer.Show s, CompoundTag t) { t.putInt("man", s.ultra.man.getId()); t.putInt("jet", s.ultra.jet == null ? -1 : s.ultra.jet.getId()); }
+    /** The one in the air at a tick: where it is, how it lies, burners lit, wheels up; its nose flaps out while it stands on its tail. */
+    private static void fly(Cast c, Plan p, double n) {
+        com.monolith.f35b.entity.AircraftEntity a = c.jet; UltraScript.jet(p, n, c.air); com.monolith.f35b.trailer.Script.Pose o = c.air;
+        a.st.pos = o.pos; a.st.q = o.q; a.st.vel = new V3(0, 0, o.speed); a.st.omega = V3.ZERO; a.st.onGround = false; a.st.gear = 0; a.st.canopy = 0; a.st.engine = 1; a.st.n1 = 1;
+        a.st.strut[0] = a.st.strut[1] = a.st.strut[2] = 0; a.st.elevator = o.el > 4 && o.el < 111 ? 1 : 0; a.st.lef = o.el > 20 ? 1 : 0;
+        a.ctl.afterburner = o.shown; a.ctl.throttle = 1; a.ctl.gearUp = true; a.ctl.engineOn = true;
+        a.setPos(o.pos.x, o.pos.y, o.pos.z);
+    }
     private static void stand(SoldierEntity m, UltraScript.Man o) { if (o.shown) m.stand(o.x, o.y, o.z, o.yaw, SoldierEntity.STAR); else m.stand(Pitch.CX, -40, Pitch.CZ, 0, SoldierEntity.STAR); }
 
     /** Puts a machine where the script has it at a tick: its hull on its springs, its turret and gun where the script lays them, its gun as far back as its last shot has left it. */
@@ -137,6 +151,7 @@ public final class Ultra {
         Cast c = s.ultra; Plan p = s.plan;
         if (c.man != null && !c.man.isRemoved()) { UltraScript.man(p, n, c.m); stand(c.man, c.m); }
         for (int u = 0; u < s.unit.length; u++) if (s.unit[u] != null && !s.unit[u].isRemoved()) lead(s, u, n);
+        if (c.jet != null && !c.jet.isRemoved()) fly(c, p, n);
         for (int k = 0; k < Pitch.N; k++) {
             boolean want = UltraScript.lit(p, n, k); if (want == c.lit[k]) continue;
             c.lit[k] = want; lamp(l, k, want);

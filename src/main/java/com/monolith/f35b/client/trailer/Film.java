@@ -44,7 +44,7 @@ public final class Film {
     /** The mist of the shot, for the mixin that makes it: whether there is any, where it begins and where nothing is seen any more, its colour and how much of that is its own. */
     public static boolean fog; public static float fogFrom, fogTo, fogOwn; public static int fogRgb;
     /** The second film: the man it is about, as the server numbers him. */
-    private static int man = -1;
+    private static int man = -1, jet = -1;
     public static int first() { return first; }
     public static int last() { return last; }
     public static boolean ultra() { return on && plan != null && plan.ultra(); }
@@ -111,7 +111,7 @@ public final class Film {
         plan = Plan.of(t.getCompoundOrEmpty("plan")); first = t.getIntOr("first", 0); last = t.getIntOr("last", plan.total()); only = t.getIntOr("only", -1);
         upright = t.getBooleanOr("upright", false); flip = t.getBooleanOr("flip", false); music = t.getBooleanOr("music", true); safe = t.getBooleanOr("safe", false); if (safe) upright = true;
         zero = ticks + t.getIntOr("in", Plan.LEAD) - t.getIntOr("at", first); extra = 0; worth = 1; paced = t.getBooleanOr("paced", false); time = first - 1; begun = ticks - zero; toldAt = System.nanoTime(); skipped = 0;
-        units = t.getIntArray("units").orElse(new int[0]); flight = t.getIntArray("flight").orElse(new int[0]); man = t.getIntOr("man", -1);
+        units = t.getIntArray("units").orElse(new int[0]); flight = t.getIntArray("flight").orElse(new int[0]); man = t.getIntOr("man", -1); jet = t.getIntOr("jet", -1);
         var o = mc.options;
         hadHide = o.hideGui; hadView = o.getCameraType(); hadDistance = o.renderDistance().get(); hadClouds = o.cloudStatus().get(); hadParticles = o.particles().get(); hadEntities = o.entityDistanceScaling().get(); hadGamma = o.gamma().get(); hadBuilder = o.prioritizeChunkUpdates().get();
         o.hideGui = true; o.setCameraType(CameraType.FIRST_PERSON);
@@ -137,7 +137,7 @@ public final class Film {
 
     private static void stop(Minecraft mc, boolean told) {
         if (!on) return;
-        on = false; Cast.unscore(); white = black = 0; fog = false; man = -1;
+        on = false; Cast.unscore(); white = black = 0; fog = false; man = -1; jet = -1;
         var o = mc.options;
         if (hadHide != null) o.hideGui = hadHide; if (hadView != null) o.setCameraType(hadView);
         if (hadDistance != null && !hadDistance.equals(o.renderDistance().get())) o.renderDistance().set(hadDistance);
@@ -178,7 +178,7 @@ public final class Film {
             if (mc.options.prioritizeChunkUpdates().get() != want) mc.options.prioritizeChunkUpdates().set(want);
         }
         ClientLevel l = mc.level;
-        if (plan.ultra()) UltraFilm.place(l, plan, n, worth, units, man);
+        if (plan.ultra()) UltraFilm.place(l, plan, n, worth, units, man, jet);
         else for (int u = 0; u < units.length && u < Script.UNITS; u++) {
             Entity e = l.getEntity(units[u]); if (e == null) continue;
             // What is drawn until the next tick lies between tick n - 1 and tick n of the film, and a cut may fall exactly on tick n. A machine drawn between its place in the old picture

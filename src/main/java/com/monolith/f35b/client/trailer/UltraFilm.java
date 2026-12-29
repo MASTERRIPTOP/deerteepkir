@@ -2,7 +2,9 @@ package com.monolith.f35b.client.trailer;
 
 import com.monolith.f35b.trailer.Emblem;
 import com.monolith.f35b.trailer.Pitch;
+import com.monolith.f35b.physics.V3;
 import com.monolith.f35b.trailer.Plan;
+import com.monolith.f35b.trailer.Script;
 import com.monolith.f35b.trailer.UltraScript;
 import com.monolith.f35b.trailer.UltraWays;
 import com.monolith.f35b.entity.TankEntity;
@@ -20,6 +22,7 @@ public final class UltraFilm {
     private static final UltraScript.Man NOW = new UltraScript.Man(), WAS = new UltraScript.Man();
     private static final UltraScript.Air AIR = new UltraScript.Air();
     private static final UltraWays.Car CAR = new UltraWays.Car(), CAR_WAS = new UltraWays.Car();
+    private static final com.monolith.f35b.trailer.Script.Pose JET = new com.monolith.f35b.trailer.Script.Pose(), JET_WAS = new com.monolith.f35b.trailer.Script.Pose();
     private static final int GOLD = 0xE8B73B, PALE = 0xF4F4F2;
 
     /** Once a tick: everybody stands where the script has him, and came from where it had him a tick ago, both reckoned inside the picture that is being drawn. */
@@ -37,7 +40,11 @@ public final class UltraFilm {
         if (best < 1e8) { V3 by = d.mul(lag); c.eye = c.eye.add(by); c.look = c.look.add(by); }
     }
 
-    static void place(ClientLevel l, Plan plan, int n, double worth, int[] units, int man) {
+    static void place(ClientLevel l, Plan plan, int n, double worth, int[] units, int man, int jet) {
+        if (jet >= 0 && l.getEntity(jet) instanceof com.monolith.f35b.entity.AircraftEntity a) {      // the one in the air: between its two places of the script, like everybody
+            UltraScript.jet(plan, n - worth, JET_WAS); UltraScript.jet(plan, n - 0.001, JET);
+            if (JET.shown && JET_WAS.shown) { a.led(JET_WAS.q, JET.q); a.setPos(JET.pos.x, JET.pos.y, JET.pos.z); a.xo = a.xOld = JET_WAS.pos.x; a.yo = a.yOld = JET_WAS.pos.y; a.zo = a.zOld = JET_WAS.pos.z; }
+        }
         Entity e = man < 0 ? null : l.getEntity(man);
         if (e != null) {
             UltraScript.man(plan, n - worth, WAS); UltraScript.man(plan, n - 0.001, NOW);
