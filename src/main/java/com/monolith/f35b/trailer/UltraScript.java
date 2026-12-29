@@ -245,7 +245,10 @@ public final class UltraScript {
                 if (j == 0) set(c, f(-5.6, 2.2, 27.5), f(12, 4.2, 11.5), upright ? 74 : 66); else if (j == 1) set(c, f(upright ? -5.6 : -4.6, upright ? 3.7 : 3.4, upright ? 20.3 : 21.6), f(upright ? 18 : 20, upright ? 2.0 : 1.6, 23.2), upright ? 70 : 62); else set(c, f(4.4, 1.5, 28), f(0, 2.3, 19), upright ? 52 : 44);
             }
             case M6 -> set(c, f(5.0, 0.45, -6.0), mix(f(0.5, 9, -12.5), f(2, 30, -16), ease(t)), upright ? 88 : 80);                                                                          // from the ground, up at what comes down
-            case M7 -> set(c, new V3(m.x + 0.55, 1.5, m.z + (upright ? 3.9 : 3.3)), new V3(m.x, upright ? 1.9 : 1.55, m.z), upright ? 56 : 50);                    // backing away before him
+            case M7 -> {                                                                         // backing away before him; his machine stands behind the eye, so it stops short of it and he walks up to it: his face fills the picture
+                double back = upright ? 3.9 : 3.3, ez = Math.min(m.z + back, CENTURION.z - 4.9), near = Math.max(0, Math.min(1, (m.z + back - ez) / 2.0));
+                set(c, new V3(m.x + 0.55, 1.5 + 0.14 * near, ez), new V3(m.x, (upright ? 1.9 : 1.55) + (upright ? 0.0 : 0.16) * near, m.z), upright ? 56 : 50);
+            }
             case M8 -> set(c, f(2.4, 0.7, 27.6), new V3(m.x, m.y + 1.2, m.z), upright ? 70 : 62);                                                                  // from below, the three closing up
             case A1 -> { double x = lerp(-27, 27, t); set(c, f(x, 0.9, 28.8), f(x + 4.5, 2.1, 36), upright ? 68 : 58); if (b >= 147) c.shake = 0.5 * Math.exp(-(b - 147) * 3); }   // along the row, low, head on
             case A2 -> { double e = ease(t / 0.9); set(c, mix(f(0, 72, 46), f(1.6, 7.6, 27.5), e), mix(f(0, 0, 14), new V3(m.x, m.y + 1.35, m.z), e), lerp(82, 34, e)); }                 // from on high down to the man

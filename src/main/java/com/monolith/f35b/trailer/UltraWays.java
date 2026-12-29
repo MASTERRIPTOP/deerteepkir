@@ -215,7 +215,7 @@ public final class UltraWays {
         // the crossroads in the west: a shot that glances off a turret, one that takes a track; smoke, and they part
         jump(2, 92, xz(-30, -21), 180); go(2, 92, 93.2, 0, 0.4, null, xz(-30, -11)); aim(2, 92.1, 93.3, UNIT, 8, 1.6, 0); shot(93.5, 2, 6, 0, GLANCE, 8, 0);
         jump(8, 92, xz(-45, 0), 90); go(8, 92, 93.3, 0, 0.4, null, xz(-35, 0)); aim(8, 92.1, 93.4, UNIT, 2, 0.9, 0); shot(95.0, 8, 6, 0, TRACK, 2, 1);
-        event(96.2, SMOKE, 2, 0); event(96.2, SMOKE, 8, 0); back(8, 96.6, 98, 0.3, 0.3, null, xz(-42, 0)); turn(2, 96.6, 98, 205);
+        event(96.2, SMOKE, 2, 0); event(96.2, SMOKE, 8, 0); event(96.9, SMOKE, 2, 0); event(96.9, SMOKE, 8, 0); back(8, 96.6, 98, 0.3, 0.3, null, xz(-42, 0)); turn(2, 96.6, 98, 205);
         // the long street in the east: a shell down the whole of it, met by active protection before it arrives
         // Its first two beats run slow: the shell is seen to leave the gun and crawl; then the game has its pace again and the shell the rest of the street in a beat
         jump(0, 98, xz(30, -30), 180); aim(0, 97.6, 98.0, UNIT, 4, 1.6, 0); DOWN_STREET = shot(98.3, 0, 3.1, 34, MET, 4, 0); back(0, 100.8, 102, 0.3, 0.3, null, xz(30, -35));
@@ -261,7 +261,7 @@ public final class UltraWays {
         for (int i = 0; i < 3; i++) { aim(three[i], 131.2, 132.2, UNIT, CENTURION, 1.3, 0); shot(132.6 + 0.4 * i, three[i], 7, 0, SPARKS, CENTURION, 0); }
         // six missiles of the first, out of the sky: three machines have active protection, and it meets theirs
         int[] prey = {14, 3, 11, 16, 4, 9}; for (int i = 0; i < 6; i++) event(134.3 + 0.3 * i, MISSILE, prey[i], i % 2 == 0 ? 1 : 0);
-        event(140.2, DROP, 0, 0);
+        event(138.5, DROP, 0, 0); event(140.45, DROP, 1, 0);                                    // it is let go high over the square, and two beats later it is down: beside him, while the eye before him sees it
         // the wedge: the other two come up on either side of the third, on which the man stands
         jump(PRIGOVOR, 142, xz(-6.2, 10.5), 180); go(PRIGOVOR, 142.1, 143.7, 0.2, 0.4, null, xz(-6.2, 16.5)); jump(RASKOL, 142, xz(6.2, 10.5), 180); go(RASKOL, 142.1, 143.7, 0.2, 0.4, null, xz(6.2, 16.5));
         // ---- all against one: the eleven flagships in one row south of the square, and everybody else who is left round the town; all guns on the three; the salvo

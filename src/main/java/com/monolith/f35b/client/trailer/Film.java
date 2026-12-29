@@ -104,10 +104,11 @@ public final class Film {
             // The server says where the film is. Its word is a moment old when it gets here, never early: so this side may be behind it, but must not be behind by more than the wire takes.
             // If the server is ahead of this side's clock by a tick or more, this side was told of the film late (it stood still while the studio arrived) and moves up.
             if (on) {
-                double ahead = t.getDoubleOr("at", -1e9) - now() - (worth - 1);                 // where a tick is worth four, being three behind is being in step
+                double ahead = t.getDoubleOr("at", -1e9) - now() - Math.max(0, worth - 1);      // where a tick is worth four, being three behind is being in step
                 if (ahead >= 1 && ahead < 400) { int k = (int) Math.floor(ahead); zero -= k; skipped += k; toldAt -= (long) (k * 5.0e7); }
                 // When somebody else sets the pace of the game, both sides count its ticks and nothing but this word holds them together: then this side must not be ahead either.
-                else if (paced && ahead <= -(2 + Math.max(1, worth)) && ahead > -400) { int k = (int) Math.floor(-ahead - Math.max(1, worth)); zero += k; pulled += k; }
+                // In step it is at the server's tick or one of its own ticks before it, never more than a tick of the film past it; two more than a whole tick of its own is out of step.
+                else if (paced) { double lead = now() - t.getDoubleOr("at", 1e9); if (lead >= Math.max(1, worth) + 2 && lead < 400) { int k = (int) Math.floor(lead); zero += k; pulled += k; } }
             }
             return;
         }

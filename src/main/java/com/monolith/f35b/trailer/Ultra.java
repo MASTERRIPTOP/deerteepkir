@@ -134,6 +134,16 @@ public final class Ultra {
         a.st.strut[0] = a.st.strut[1] = a.st.strut[2] = 0; a.st.elevator = o.el > 4 && o.el < 111 ? 1 : 0; a.st.lef = o.el > 20 ? 1 : 0;
         a.ctl.afterburner = o.shown; a.ctl.throttle = 1; a.ctl.gearUp = true; a.ctl.engineOn = true;
         a.setPos(o.pos.x, o.pos.y, o.pos.z);
+        if (!(a.level() instanceof ServerLevel l) || !o.shown) return;
+        // In the dark a dark machine is not seen: as it rears up it lets its decoys go, and the air over its wings turns white while it stands on its tail.
+        // The decoys are the film's own, tick for tick: the machine's own salvo would burn on for as long as it likes, whenever the showing began.
+        double b = p.beatAt(n);
+        if (b >= UltraScript.JET_UP + 0.6 && b < UltraScript.JET_UP + 2.5 && (int) Math.round(n) % 3 == 0) for (int k = -1; k <= 1; k += 2) {
+            V3 at = o.pos.add(o.q.rot(new V3(k * 1.4, -0.8, 4)));
+            for (int i = 0; i < 3; i++) l.sendParticles(Fx.FIREWORK, true, true, at.x, at.y - i * 0.4, at.z, 6, 0.3, 0.3, 0.3, 0.12);
+            l.sendParticles(Fx.FLAME, true, true, at.x, at.y, at.z, 14, 0.5, 0.5, 0.5, 0.10); l.sendParticles(Fx.CAMPFIRE_COSY_SMOKE, true, true, at.x, at.y, at.z, 4, 0.4, 0.4, 0.4, 0.02);
+        }
+        if (o.el > 35) { V3 right = o.q.rot(new V3(1, 0, 0)), back = o.q.rot(new V3(0, 0.6, 2.5)); for (int k = -1; k <= 1; k += 2) { V3 w = o.pos.add(right.mul(k * 3.2)).add(back); l.sendParticles(Fx.CLOUD, true, true, w.x, w.y, w.z, 4, 0.9, 0.25, 0.9, 0.015); } }
     }
     private static void stand(SoldierEntity m, UltraScript.Man o) { if (o.shown) m.stand(o.x, o.y, o.z, o.yaw, SoldierEntity.STAR); else m.stand(Pitch.CX, -40, Pitch.CZ, 0, SoldierEntity.STAR); }
 
@@ -224,7 +234,7 @@ public final class Ultra {
                 case UltraWays.RAIL -> { hole(l, seen); if (seen && s.unit[u] instanceof PrigovorEntity g && !g.isRemoved()) { g.reload = 0; g.ap = Math.max(1, g.ap); g.trigger(ShellEntity.AP); } }
                 case UltraWays.WAVE -> { if (seen && s.unit[u] instanceof RaskolEntity g && !g.isRemoved()) { g.waveCd = 0; g.charges = RaskolEntity.MAX_CHARGES; g.trigger(RaskolEntity.WAVE); } }
                 case UltraWays.PULSE -> { if (seen) pulse(s, l, u); }
-                case UltraWays.DROP -> { if (seen) drop(s, l, n); }
+                case UltraWays.DROP -> { if (seen) drop(l, u); }
                 default -> { }
             }
         }
@@ -265,10 +275,16 @@ public final class Ultra {
             l.sendParticles(Fx.CLOUD, true, true, at.x + f.x * on - f.z * side, at.y - UltraWays.SPEC[u].cg + 0.2, at.z + f.z * on + f.x * side, 0, f.x + l.random.nextGaussian() * 0.2, 0.18 + l.random.nextDouble() * 0.2, f.z + l.random.nextGaussian() * 0.2, 0.32);
         }
     }
+    /**
+     * A machine puts smoke before its gun. The film's own smoke, not the machine's screen: that one hangs for twelve seconds, and four seconds on another shot is taken at the
+     * same crossroads. This one is thick while the shot lasts and has blown away before the next comes there.
+     */
     private static void smoke(Trailer.Show s, ServerLevel l, int u) {
-        if (s.unit[u] instanceof FleetTank f && !f.isRemoved() && f.smokes > 0) { f.smokeCd = 0; f.trigger(FleetTank.SMOKE); return; }
-        Cast c = s.ultra; UltraWays.unit(s.plan, s.done, u, c.car); V3 at = c.car.pose.pos.add(c.car.pose.q.forward().mul(7));
-        l.sendParticles(Fx.LARGE_SMOKE, true, true, at.x, at.y + 1.2, at.z, 90, 3.2, 1.6, 3.2, 0.03); l.sendParticles(Fx.CAMPFIRE_COSY_SMOKE, true, true, at.x, at.y + 1.5, at.z, 40, 3.0, 1.4, 3.0, 0.01);
+        Cast c = s.ultra; V3 bore = UltraWays.muzzle(s.plan, s.done, u)[1], d = new V3(bore.x, 0, bore.z); UltraWays.unit(s.plan, s.done, u, c.car); if (!c.car.pose.shown || d.len() < 1e-3) return;
+        V3 at = c.car.pose.pos.add(d.norm().mul(6));
+        l.sendParticles(Fx.LARGE_SMOKE, true, true, at.x, at.y + 1.2, at.z, 120, 3.4, 1.5, 3.4, 0.03); l.sendParticles(Fx.CAMPFIRE_COSY_SMOKE, true, true, at.x, at.y + 1.6, at.z, 60, 3.2, 1.4, 3.2, 0.01);
+        l.sendParticles(Fx.GREAT_SOOT, true, true, at.x, at.y + 2.0, at.z, 3, 2.2, 0.6, 2.2, 0.01);
+        l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_ATGM, SoundSource.BLOCKS, 0.9f, 1.7f);
     }
     /** The pulse of the second of MONOLITH: its ring is seen, and the five that stand before it go dark. The game's own pulse would put out everything on the field, the other two of MONOLITH with it. */
     private static void pulse(Trailer.Show s, ServerLevel l, int u) {
@@ -277,9 +293,14 @@ public final class Ultra {
         for (Entity e : s.unit) if (e instanceof TankEntity t && !t.isRemoved() && t != g && !(t instanceof PrigovorEntity) && !(t instanceof CenturionEntity) && t.distanceTo(g) < 42 && t.getX() < g.getX() - 4 && Math.abs(t.getZ() - g.getZ()) < 8) Jam.hit(l, t, 110);
     }
     /** A turret out of the sky, down beside the man as he walks: one that was blown off somewhere behind him. */
-    private static void drop(Trailer.Show s, ServerLevel l, int n) {
-        UltraScript.Man m = s.ultra.m; UltraScript.man(s.plan, n, m); V3 at = new V3(m.x - 4.2, 15, m.z - 2.8);
-        Breakup.piece(l, "tiger2", "turret", at, Quat.fromYawPitchRoll(130, 20, 10), new V3(-0.5, -9, -0.3), new V3(1.1, 0.5, 0.7));
+    /**
+     * A turret torn off somewhere comes down beside the man as he walks to his machine: behind him and to the side the eye before him looks past, on the paving by the basin.
+     * It is let go seventeen blocks up and is down two beats later; then the dust of it. He does not look round.
+     */
+    private static void drop(ServerLevel l, int down) {
+        V3 at = new V3(Pitch.CX - 2.4, Pitch.ground(Pitch.CX - 2.4, Pitch.CZ + 7.2), Pitch.CZ + 7.2);
+        if (down == 0) Breakup.piece(l, "tiger2", "turret", new V3(at.x - 0.3, at.y + 17, at.z - 0.2), Quat.fromYawPitchRoll(200, 25, 15), new V3(0.3, -10, 0.2), new V3(0.9, 0.4, 0.6));
+        else { l.sendParticles(Fx.CLOUD, true, true, at.x, at.y + 0.9, at.z, 46, 1.5, 0.25, 1.5, 0.11); l.sendParticles(Fx.LARGE_SMOKE, true, true, at.x, at.y + 1.2, at.z, 18, 1.2, 0.4, 1.2, 0.02); }
     }
 
     // ------------------------------------------------------------------ what the film breaks on the field

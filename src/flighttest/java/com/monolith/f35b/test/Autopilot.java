@@ -5534,7 +5534,9 @@ public class Autopilot implements ClientModInitializer {
                 order("trailer shot ultra " + name + " nomusic"); untilFilm(true, 60, name + " begins");
                 check(get(m -> com.monolith.f35b.client.trailer.Film.ultra() && com.monolith.f35b.client.trailer.Film.first() == from), "ultra " + name + ": this game films the second film, from tick " + from);
                 for (int i = 1; i < s.length; i++) { if (!filmAt(from + Double.parseDouble(s[i]) * len - (len > 12 ? 2 : 0))) { check(false, "ultra " + name + ": over before its picture " + i); break; } filmStill(String.format("ultra_%02d_%s", k + 1, name) + (s.length > 2 ? "_" + i : ""));
-                    double d = get(m -> com.monolith.f35b.client.trailer.Film.on ? com.monolith.f35b.client.trailer.Film.time() - com.monolith.f35b.trailer.Trailer.clock() : 0.0); int slow = name.equals("L1") || name.equals("L2") || name.equals("D5") || name.equals("M4") ? 1 : 0;
+                    // asked six times over a fifth of a second, and the nearest answer counts: the server's clock is as old as its last tick, and on a busy machine that may be a few ticks ago
+                    double d = 1e9; for (int j = 0; j < 6; j++) { double x = get(m -> com.monolith.f35b.client.trailer.Film.on ? com.monolith.f35b.client.trailer.Film.time() - com.monolith.f35b.trailer.Trailer.clock() : 0.0); if (Math.abs(x) < Math.abs(d)) d = x; sleep(35); }
+                    int slow = name.equals("L1") || name.equals("L2") || name.equals("D5") || name.equals("M4") ? 1 : 0;
                     if (Math.abs(d) < 1e6 && Math.abs(d) > Math.abs(step[slow])) { step[slow] = d; worst[slow] = name; } }
                 if (name.equals("H2")) { int[] u = srv(l -> com.monolith.f35b.trailer.Trailer.testUltra()); check(u[2] >= 9, "ultra H2: the searchlights have come on round the ring, " + u[2] + " of 11 burn near its end"); }
                 if (name.equals("S0")) { String r = ring.get(); say("ultra S0: " + r); check(r.startsWith("tanks 37, of today on the field 17, old ones on the field 0") && Double.parseDouble(r.substring(r.lastIndexOf(' ') + 1)) < 0.8, "ultra S0: thirty-seven machines are in the cast, the seventeen of today stand on the line, the old ones are not there yet"); }
@@ -5634,7 +5636,7 @@ public class Autopilot implements ClientModInitializer {
             say("ultra preview part " + part + (up ? " upright" : " wide") + ": " + at[1] + " pictures of ticks " + first + " to " + last + ", " + srv(l -> com.monolith.f35b.trailer.Trailer.last)
                 + String.format(java.util.Locale.ROOT, "; this game at most %.1f ticks of the film ahead of the server and %.1f behind it, moved up by %d and put back by %d", apart[0], apart[1], skipped, pulled));
             check(at[1] > (last - first) * per * 0.93, "ultra preview: nearly all the ticks of the part have their three pictures");
-            check(apart[0] <= 5.5 && apart[1] <= 5.5 && pulled == 0, "ultra preview: this game and the server keep step all through the part");
+            check(apart[0] <= 5.5 && apart[1] <= 8.5 && pulled == 0, "ultra preview: this game and the server keep step all through the part");       // in a slow shot a tick of the game is four of the film: ahead by one of them at most, behind by two
             order("trailer clear"); for (int i = 0; i < 900 && srv(l -> com.monolith.f35b.trailer.Trailer.built(1)); i++) waitTicks(4);
         });
     }
