@@ -1,0 +1,15 @@
+# The same world goes on under the map 1.2.0: what was built stands, the bunker is as it was left, and land made now meets land made then without a seam.
+forceload add 8200 0 8215 15
+forceload add -8184 0 -8169 15
+forceload add 1168 5568 1256 5656
+#wait 30
+execute if block 8205 200 5 minecraft:gold_block run say CHECK_BASE_KEPT
+execute if blocks 8200 40 0 8215 90 15 -8184 40 0 all run say CHECK_OLD_LAND_MEETS_NEW
+execute if block 1212 74 5629 minecraft:air run say CHECK_BUNKER_STILL_OPEN
+mw check
+mw board
+mw season
+mw event close
+#wait 14
+execute if block 1212 74 5629 minecraft:iron_block run say CHECK_BUNKER_SHUTS_UNDER_NEW
+mw board

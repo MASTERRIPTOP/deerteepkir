@@ -1,0 +1,13 @@
+# A world begun by the map 1.1.0: a stretch of land beyond the edge of the world, something a player has built there, the bunker opened.
+forceload add 8200 0 8215 15
+forceload add 1168 5568 1256 5656
+#wait 30
+setblock 8205 200 5 minecraft:gold_block
+execute if block 8205 200 5 minecraft:gold_block run say CHECK_OLD_BASE_BUILT
+execute if block 1212 74 5629 minecraft:iron_block run say CHECK_OLD_BUNKER_SHUT
+mw event bunker
+#wait 14
+execute if block 1212 74 5629 minecraft:air run say CHECK_OLD_BUNKER_OPEN
+mw season
+save-all flush
+#wait 6

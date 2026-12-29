@@ -34,6 +34,27 @@ jobs:
           for k in $(grep -o 'CHECK_[A-Z_]*' tools/server_test.txt | sort -u); do grep -q "\] $k\$" ev/server.log || { echo "the server never said $k"; exit 1; }; done; echo "every check of the list was said"
           grep -q '\]: mwboard season day=1 week=1 need=4 ' ev/server.log && grep -q '\]: mwboard bunker state=open min=[0-9]* x=1212 z=5612 name=' ev/server.log && grep -q '\]: mwboard drop state=' ev/server.log && grep -q '\]: mwboard end$' ev/server.log || { echo "the board for the bot is not as it should be"; grep mwboard ev/server.log | tail -8; exit 1; }
           for k in '"ip":"1212 5612|30|I|' '"what":"mw:open"' '"what":"mw:shut"' '"what":"mw:drop' '"name":"MONOLITH"'; do grep -qF "$k" ev/news.txt || { echo "the news for the bot lacks $k"; cat ev/news.txt; exit 1; }; done; echo "the board and the news for the bot are as they should be"
+      - name: A world of 1.1.0 goes on under this map
+        if: contains(github.event.head_commit.message, '[upgrade]')
+        run: |
+          OLD=4becde1776677e8e358973b9870c583d62a53cb2
+          git fetch -q --depth 1 origin $OLD && git worktree add -q /tmp/oldmap $OLD
+          (cd /tmp/oldmap && for i in 1 2 3; do gradle build > $GITHUB_WORKSPACE/ev/build_old.log 2>&1 && break; grep -q "Could not GET\|timed out\|Could not resolve" $GITHUB_WORKSPACE/ev/build_old.log || break; sleep 25; done); OJ=$(ls /tmp/oldmap/build/libs/*.jar | grep -v sources | head -1); ls -la $OJ
+          unzip -p $OJ fabric.mod.json | grep -q '"version": "1.1.0"'
+          rm -rf sv2; mkdir -p sv2/mods sv2/link/news && cp $OJ sv2/mods/
+          [ -f sv/s.jar ] && cp sv/s.jar sv2/s.jar || curl -sSfL -o sv2/s.jar https://meta.fabricmc.net/v2/versions/loader/1.21.11/0.19.2/1.0.1/server/jar
+          [ -f sv/mods/api.jar ] && cp sv/mods/api.jar sv2/mods/api.jar || curl -sSfL -o sv2/mods/api.jar https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.141.4+1.21.11/fabric-api-0.141.4+1.21.11.jar
+          echo eula=true > sv2/eula.txt; printf 'level-type=monolith_world\\:loop\nonline-mode=false\nview-distance=8\npause-when-empty-seconds=-1\n' > sv2/server.properties
+          SV_DIR=sv2 bash tools/server_test.sh ../tools/upgrade_1.txt 900 upgrade_old.log
+          for k in $(grep -o 'CHECK_[A-Z_]*' tools/upgrade_1.txt | sort -u); do grep -q "\] $k\$" ev/upgrade_old.log || { echo "the world of 1.1.0 never said $k"; exit 1; }; done
+          grep -q 'the looped world is up' ev/upgrade_old.log && ! grep -q mwboard ev/upgrade_old.log && [ -z "$(ls sv2/link/news)" ] && echo "that was the map 1.1.0: no board, no news"
+          cp sv2/world/monolith_world/state.json ev/state_old.json; rm sv2/mods/$(basename $OJ); cp rel/*.jar sv2/mods/; ls sv2/mods
+          SV_DIR=sv2 bash tools/server_test.sh ../tools/upgrade_2.txt 900 upgrade_new.log
+          cp sv2/world/monolith_world/state.json ev/state_new.json; cat sv2/link/news/*.json > ev/upgrade_news.txt 2>/dev/null || true
+          for k in $(grep -o 'CHECK_[A-Z_]*' tools/upgrade_2.txt | sort -u); do grep -q "\] $k\$" ev/upgrade_new.log || { echo "under the new map the world never said $k"; grep -a "CHECK_\|mwboard\|ERROR" ev/upgrade_new.log | tail -20; exit 1; }; done
+          grep -q '\]: mwboard bunker state=open ' ev/upgrade_new.log && grep -q '\]: mwboard bunker state=shut ' ev/upgrade_new.log && grep -qF '"what":"mw:shut"' ev/upgrade_news.txt || { echo "the bunker left open by 1.1.0 is not open under 1.2.0, or its shutting is not told"; grep -a mwboard ev/upgrade_new.log; exit 1; }
+          ! grep -a "ERROR\|Exception" ev/upgrade_new.log | grep -v "yggdrasil\|authlib\|Realms" | grep -q . && echo "no errors in the log of the world that went on"
+          echo "a world begun by 1.1.0 goes on under 1.2.0: what was built stands, the land meets without a seam, the bunker is as it was left"
       - name: A player without the map joins
         if: contains(github.event.head_commit.message, '[join]') && contains(github.event.head_commit.message, '[server]')
         run: |
