@@ -78,6 +78,8 @@ public final class Shots {
     // ------------------------------------------------------------------ a film
     /** Set while one picture is drawn out of a camera that stands apart from the player. Read by CameraMixin. */
     public static volatile boolean lens; public static net.minecraft.world.phys.Vec3 lensEye = net.minecraft.world.phys.Vec3.ZERO; public static float lensYaw, lensPitch;
+    /** A tripod with a hand on it: asked before every picture is drawn, with how far the game is between two ticks, to turn the lens after what it films. Null: the lens stands as it was set. */
+    public static volatile java.util.function.Consumer<Float> follow;
     private static volatile Film film;
     /** The camera the film is taken out of, or 0: the player's own eyes. */
     public static long from() { Film f = film; return f == null || f.from == null ? 0 : f.cam; }

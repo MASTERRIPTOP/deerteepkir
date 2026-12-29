@@ -1437,10 +1437,11 @@ public class Autopilot implements ClientModInitializer {
      */
     private Figure figure(double speed, int held, int after, String film) {
         height(40); for (int i = 0; i < 12; i++) { trimmed(speed); waitTicks(1); } waitTicks(4);
-        V3 p0 = here(); double v0 = get(m -> F35BClient.localJet.st.tas); net.minecraft.world.phys.Vec3 tripod = new net.minecraft.world.phys.Vec3(p0.x + 105, p0.y - 7, p0.z - 105);
+        V3 p0 = here(); double v0 = get(m -> F35BClient.localJet.st.tas); net.minecraft.world.phys.Vec3 tripod = new net.minecraft.world.phys.Vec3(p0.x + 85, p0.y - 7, p0.z - 115);
         int fov = get(m -> m.options.fov().get()); boolean hid = get(m -> m.options.hideGui);
-        if (film != null) { run(m -> { m.options.fov().set(30); m.options.hideGui = true; com.monolith.f35b.client.mesh.ObjMesh.whole = true; }); cmd("tick rate 2"); waitTicks(2); }
+        if (film != null) { run(m -> { m.options.fov().set(30); m.options.hideGui = true; com.monolith.f35b.client.mesh.ObjMesh.whole = true; }); cmd("tick rate 1"); waitTicks(1); }
         int n = held + after; java.util.List<double[]> log = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+        double[] phase = {-9};                                                                    // where the picture last drawn stands in the figure, in ticks and parts of them
         try {
             // the keys go down and come up on exact ticks, and every tick is measured, however slowly this machine draws
             everyTick(m -> {
@@ -1449,28 +1450,38 @@ public class Autopilot implements ClientModInitializer {
                 if (t == held) { KeyMapping.set(KeyBindingHelper.getBoundKeyOf(KeyBinds.LIMITER), false); KeyMapping.set(KeyBindingHelper.getBoundKeyOf(m.options.keyDown), false); }
                 log.add(new double[]{j.st.alphaDeg, j.st.pos.y, j.st.tas, j.st.vel.y, j.st.q.right().y, j.st.nz, j.st.damage, j.st.pos.x, j.st.pos.z, j.st.figure, j.st.spent ? 1 : 0});
             });
-            for (int seen = 0; seen < n; ) {
-                int have = log.size(); if (have <= seen) { sleep(3); continue; }
-                int t = have - 1; double[] s = log.get(t); seen = have;
-                if (s == null) throw new IllegalStateException("out of the jet in the middle of the figure, tick " + t);
-                if (film != null) {
-                    double dx = s[7] - tripod.x, dy = s[1] + 1.5 - tripod.y, dz = s[8] - tripod.z; float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz)), pitch = (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)));
-                    run(m -> { com.monolith.f35b.client.os.Shots.lensEye = tripod; com.monolith.f35b.client.os.Shots.lensYaw = yaw; com.monolith.f35b.client.os.Shots.lensPitch = pitch; com.monolith.f35b.client.os.Shots.lens = true; });
-                    sleep(300); String name = String.format(Locale.ROOT, "%s_%03d", film, t); snaps.incrementAndGet();
-                    run(m -> Screenshot.takeScreenshot(m.getMainRenderTarget(), 1, im -> { try (im) { byte[] b = com.monolith.f35b.client.os.Pics.jpeg(im, 88); var d = m.gameDirectory.toPath().resolve("screenshots"); java.nio.file.Files.createDirectories(d); java.nio.file.Files.write(d.resolve(name + ".jpg"), b); } catch (Exception e) { say("WRONG: picture " + name + ": " + e); bad++; } finally { snaps.decrementAndGet(); } }));
-                    for (int i = 0; i < 200 && snaps.get() > 0; i++) sleep(10);
+            if (film == null) while (log.size() < n) sleep(5);
+            else {
+                // The game goes at one tick a second and draws many pictures between two ticks, each a little further on: three of them are kept for every tick,
+                // which makes sixty a second when they are shown at the speed of the game. The tripod's lens is turned after the jet before every one of them.
+                run(m -> { com.monolith.f35b.client.os.Shots.lensEye = tripod; com.monolith.f35b.client.os.Shots.follow = pt -> {
+                    var j = F35BClient.localJet; if (j == null) return; var p = j.getPosition(pt);
+                    double dx = p.x - tripod.x, dy = p.y + 1.5 - tripod.y, dz = p.z - tripod.z;
+                    com.monolith.f35b.client.os.Shots.lensYaw = (float) Math.toDegrees(Math.atan2(-dx, dz)); com.monolith.f35b.client.os.Shots.lensPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)));
+                    phase[0] = log.size() - 2 + pt; };
+                    com.monolith.f35b.client.os.Shots.lens = true; });
+                int per = 3, done = 0, kept = 0;
+                while (log.size() < n) {
+                    double ph = phase[0]; int k = (int) Math.floor(ph * per + 0.1);
+                    if (k <= done || ph < 0) { sleep(2); continue; }
+                    done = k; kept++; String name = String.format(Locale.ROOT, "%s_%05d", film, Math.round(ph * 100)); snaps.incrementAndGet();
+                    run(m -> Screenshot.takeScreenshot(m.getMainRenderTarget(), 1, im -> { try (im) { byte[] b = com.monolith.f35b.client.os.Pics.jpeg(im, 90); var d = m.gameDirectory.toPath().resolve("screenshots"); java.nio.file.Files.createDirectories(d); java.nio.file.Files.write(d.resolve(name + ".jpg"), b); } catch (Exception e) { say("WRONG: picture " + name + ": " + e); bad++; } finally { snaps.decrementAndGet(); } }));
+                    for (int i = 0; i < 300 && snaps.get() > 2; i++) sleep(5);
                 }
+                for (int i = 0; i < 600 && snaps.get() > 0; i++) sleep(10);
+                say("figure film " + film + ": " + kept + " pictures of " + n + " ticks"); check(kept > n * per * 0.85, "the figure is on film: " + kept + " pictures, three a tick");
             }
         } finally {
             everyTick(null); release(o -> o.keyDown); release(KeyBinds.LIMITER);
-            if (film != null) { cmd("tick rate 20"); run(m -> { com.monolith.f35b.client.os.Shots.lens = false; m.options.fov().set(fov); m.options.hideGui = hid; com.monolith.f35b.client.mesh.ObjMesh.whole = false; }); waitTicks(5); }
+            if (film != null) { cmd("tick rate 20"); run(m -> { com.monolith.f35b.client.os.Shots.follow = null; com.monolith.f35b.client.os.Shots.lens = false; m.options.fov().set(fov); m.options.hideGui = hid; com.monolith.f35b.client.mesh.ObjMesh.whole = false; }); waitTicks(5); }
         }
+        if (log.size() < n) throw new IllegalStateException("the figure was cut short at tick " + log.size());
         double[] top = {0, 0, 0, 1e9, 0, 0, 0}, last = log.get(n - 1);
         for (int t = 0; t < n; t++) {
             double[] s = log.get(t); if (s == null) throw new IllegalStateException("out of the jet in the middle of the figure, tick " + t);
             top[0] = Math.max(top[0], s[0]); top[1] = Math.max(top[1], s[1] - p0.y); top[2] = Math.min(top[2], s[1] - p0.y); top[3] = Math.min(top[3], s[2]);
             top[4] = Math.max(top[4], Math.abs(Math.toDegrees(Math.asin(Math.max(-1, Math.min(1, s[4])))))); top[5] = Math.max(top[5], s[5]); if (t == held) top[6] = s[0];
-            if (t % 10 == 0 || t == held) say(String.format(Locale.ROOT, "figure %3d: alpha %6.1f  y %+6.1f  V %5.1f  vs %+5.1f  load %4.1f  computer %.1f%s", t, s[0], s[1] - p0.y, s[2], s[3], s[5], s[9], s[10] > 0 ? " (ended for him)" : ""));
+            if (t % 10 == 0 || t == held || film != null) say(String.format(Locale.ROOT, "figure %3d: alpha %6.1f  y %+6.1f  V %5.1f  vs %+5.1f  load %4.1f  computer %.1f%s", t, s[0], s[1] - p0.y, s[2], s[3], s[5], s[9], s[10] > 0 ? " (ended for him)" : ""));
         }
         return new Figure(top[0], top[1], top[2], top[3], top[4], top[5], top[6], last[0], last[3], last[1] - p0.y, last[2], Math.toDegrees(Math.atan2(last[7] - p0.x, -(last[8] - p0.z))), last[6], v0);
     }
@@ -5402,7 +5413,7 @@ public class Autopilot implements ClientModInitializer {
                 for (int i = 0; i < keys[k].length; i++) { if (!filmAt(from + keys[k][i] * len - 3)) { check(false, "trailer " + name + ": over before its picture " + i); break; } filmStill(tag + (keys[k].length > 1 ? "_" + (i + 1) : "")); if (i == 0) say("trailer " + name + " at " + String.format(Locale.ROOT, "%.1f", get(m -> com.monolith.f35b.client.trailer.Film.time()) - from) + " of " + len + ": " + self().split(" cam=")[1].split(" ")[0] + " eye, column " + column()); }
                 if (k == com.monolith.f35b.trailer.Plan.C || k == com.monolith.f35b.trailer.Plan.D) columnCheck("wall " + name); if (k == com.monolith.f35b.trailer.Plan.E3) columnCheck("pass");
                 if (k == com.monolith.f35b.trailer.Plan.C || k == com.monolith.f35b.trailer.Plan.D || k == com.monolith.f35b.trailer.Plan.E3) springsCheck(name, k == com.monolith.f35b.trailer.Plan.E3);
-                if (k == com.monolith.f35b.trailer.Plan.H) { double[] sp = srv(l -> com.monolith.f35b.trailer.Trailer.testSprings()); say(String.format(Locale.ROOT, "trailer springs in the salvo: %.0f hulls, wheels to %.1f cm, nodding to %.2f, leaning to %.2f degrees", sp[0], sp[1] * 100, sp[2], sp[3])); }
+                if (k == com.monolith.f35b.trailer.Plan.H) { double[] sp = srv(l -> com.monolith.f35b.trailer.Trailer.testSprings()); say(String.format(Locale.ROOT, "trailer springs in the salvo: %.0f hulls, the most a standing hull has nodded %.2f degrees", sp[0], sp[5])); check(sp[5] > 0.05 && sp[5] < 3, "trailer H: the light launchers rock on their springs as their rockets leave"); }
                 if (k == com.monolith.f35b.trailer.Plan.H) say("trailer salvo: " + srv(l -> { var w = l.getServer().getLevel(com.monolith.f35b.trailer.Trailer.WORLD); int up = 0, rail = 0, quads = 0, shells = 0, big = 0; for (var e : w.getAllEntities()) { if (e instanceof DroneEntity d && !d.staged) { if (d.spec.id().equals("quad")) { if (d.flying()) quads++; } else if (d.flying()) up++; else rail++; } if (e instanceof ShellEntity) shells++; if (e instanceof com.monolith.f35b.entity.MissileEntity) big++; }
                     return "flying bombs in the air " + up + ", still on their rails " + rail + ", small ones in the air " + quads + ", rockets and shells in the air " + shells + ", big missiles " + big; }));
                 untilFilm(false, 60, name + " ends"); waitTicks(30);

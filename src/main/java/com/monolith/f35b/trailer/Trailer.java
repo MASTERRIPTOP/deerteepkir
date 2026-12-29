@@ -88,7 +88,7 @@ public final class Trailer {
         final Script.Pose pose = new Script.Pose(); final Script.Man m = new Script.Man(); final Script.Cam cam = new Script.Cam();
         int steps, late;
         /** The hull of every unit on its springs, and what is needed to see how it is led: when and where it last was, how fast, how many rockets it had sent, where its front wheels point. */
-        final Sprung[] body = new Sprung[Script.UNITS]; final double[] bodyAt = new double[Script.UNITS], steer = new double[Script.UNITS]; final V3[] bodyPos = new V3[Script.UNITS], bodyVel = new V3[Script.UNITS]; final int[] bodyShots = new int[Script.UNITS];
+        final Sprung[] body = new Sprung[Script.UNITS]; final double[] bodyAt = new double[Script.UNITS], steer = new double[Script.UNITS]; final V3[] bodyPos = new V3[Script.UNITS], bodyVel = new V3[Script.UNITS]; final int[] bodyShots = new int[Script.UNITS]; double rocked;
     }
     private static MinecraftServer server;
     private static Show show;
@@ -296,9 +296,11 @@ public final class Trailer {
             if (!led) { b.rest(); s.steer[u] = 0; }
             else {
                 V3 a = v.sub(s.bodyVel[u]).mul(1 / dt), f = o.q.forward(), fl = new V3(f.x, 0, f.z).norm(), right = new V3(-fl.z, 0, fl.x);
-                double left = Math.max(-5, Math.min(5, -a.dot(right)));
-                b.step(dt, Math.max(-5, Math.min(5, a.dot(fl))), left, o.speed, o.speed > 0.2 ? ROUGH : 0, o.jack);
-                if (e instanceof RigEntity r && !r.spec.tracked && o.speed > 0.5) steer = Math.max(-r.spec.lock, Math.min(r.spec.lock, Math.atan(r.spec.base * left / (o.speed * o.speed))));
+                // what the script asks of a lorry in a hairpin no lorry could take: its hull feels no more than its tyres could hold. Only the heavy ones stand on legs to fire
+                double left = Math.max(-3, Math.min(3, -a.dot(right))), bend = -a.dot(right);
+                b.step(dt, Math.max(-4, Math.min(4, a.dot(fl))), left, o.speed, o.speed > 0.2 ? ROUGH : 0, e instanceof RigEntity r && r.spec.mass > 20000 ? o.jack : 0);
+                if (o.speed < 0.05 && e instanceof RigEntity r && r.shots > 0 && r.spec.mass <= 20000) s.rocked = Math.max(s.rocked, Math.abs(Math.toDegrees(b.pitch)));
+                if (e instanceof RigEntity r && !r.spec.tracked && o.speed > 0.5) steer = Math.max(-r.spec.lock, Math.min(r.spec.lock, Math.atan(r.spec.base * bend / (o.speed * o.speed))));
                 s.steer[u] += Math.max(-1.1 * dt, Math.min(1.1 * dt, steer - s.steer[u]));
                 if (e instanceof RigEntity r && r.shots > s.bodyShots[u] && !r.spec.heavy) b.kick(KICK * (r.shots - s.bodyShots[u]), r.spec.hingeZ);
             }
@@ -405,9 +407,9 @@ public final class Trailer {
     // ------------------------------------------------------------------ for the test
     public static int[] testIds() { Show s = show; if (s == null) return new int[0]; int[] a = new int[s.unit.length]; for (int i = 0; i < a.length; i++) a[i] = s.unit[i] == null ? -1 : s.unit[i].getId(); return a; }
     public static int testTick() { return show == null ? Integer.MIN_VALUE : show.done; }
-    /** For the trial: how many hulls ride on their springs, and the most any wheel has come in or out (m), any hull nods and leans (degrees), any front wheel is turned (degrees). */
+    /** For the trial: how many hulls ride on their springs, and the most any wheel has come in or out (m), any hull nods and leans (degrees), any front wheel is turned (degrees); and the most a light launcher has nodded after its first rocket, in this showing. */
     public static double[] testSprings() {
-        Show s = show; double[] a = new double[5]; if (s == null) return a;
+        Show s = show; double[] a = new double[6]; if (s == null) return a; a[5] = s.rocked;
         for (int u = 0; u < s.body.length; u++) { Sprung b = s.body[u]; if (b == null || s.unit[u] == null || s.unit[u].getY() < -20) continue; a[0]++; for (double t : b.travel) a[1] = Math.max(a[1], Math.abs(t)); a[2] = Math.max(a[2], Math.abs(Math.toDegrees(b.pitch))); a[3] = Math.max(a[3], Math.abs(Math.toDegrees(b.roll))); a[4] = Math.max(a[4], Math.abs(Math.toDegrees(s.steer[u]))); }
         return a;
     }
