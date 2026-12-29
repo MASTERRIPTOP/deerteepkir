@@ -1,0 +1,98 @@
+package com.monolith.f35b.client.trailer;
+
+import com.monolith.f35b.trailer.Emblem;
+import com.monolith.f35b.trailer.Pitch;
+import com.monolith.f35b.trailer.Plan;
+import com.monolith.f35b.trailer.UltraScript;
+import net.minecraft.client.gui.Font;
+import net.minecraft.client.gui.GuiGraphics;
+import net.minecraft.client.multiplayer.ClientLevel;
+import net.minecraft.world.entity.Entity;
+
+/**
+ * What the game of whoever films does for the second film, beside what {@link Film} does for both: it puts the cast where the script has it between the server's
+ * ticks, sets the hour and the air of the shot, and writes the titles: the man's name, the countries with their flags, the count before the shot, the word that
+ * comes with MONOLITH, and the card at the end.
+ */
+public final class UltraFilm {
+    private static final UltraScript.Man NOW = new UltraScript.Man(), WAS = new UltraScript.Man();
+    private static final UltraScript.Air AIR = new UltraScript.Air();
+    private static final int GOLD = 0xE8B73B, PALE = 0xF4F4F2;
+
+    /** Once a tick: everybody stands where the script has him, and came from where it had him a tick ago, both reckoned inside the picture that is being drawn. */
+    static void place(ClientLevel l, Plan plan, int n, int[] units, int man) {
+        Entity e = man < 0 ? null : l.getEntity(man);
+        if (e != null) {
+            UltraScript.man(plan, n - 1, WAS); UltraScript.man(plan, n - 0.001, NOW);
+            if (NOW.shown) { UltraScript.Man w = WAS.shown ? WAS : NOW; e.setPos(NOW.x, NOW.y, NOW.z); e.xo = e.xOld = w.x; e.yo = e.yOld = w.y; e.zo = e.zOld = w.z; }
+        }
+    }
+
+    static void sky(ClientLevel l, Plan plan, double tick) {
+        UltraScript.air(plan, tick, AIR); l.getLevelData().setDayTime(AIR.hour); l.setRainLevel(AIR.rain); l.setThunderLevel(AIR.thunder);
+        Film.fog = AIR.to > 0; Film.fogFrom = AIR.from; Film.fogTo = AIR.to; Film.fogRgb = AIR.rgb; Film.fogOwn = AIR.own;
+    }
+
+    // ------------------------------------------------------------------ what is written over the picture
+    private static void flag(GuiGraphics g, int k, float x, float y, float cell, float a) {
+        for (int j = 0; j < 6; j++) for (int i = 0; i < 9; i++)
+            g.fill(Math.round(x + i * cell), Math.round(y + j * cell), Math.round(x + (i + 1) * cell), Math.round(y + (j + 1) * cell), Film.shade(a, Pitch.rgb(Pitch.FLAGS[k][j].charAt(i))));
+    }
+    private static void centred(GuiGraphics g, Font f, String s, float mid, float y, float size, float a, int rgb) {
+        float x = mid - f.width(s) * size / 2; Film.text(g, f, s, x + 0.12f * size, y + 0.12f * size, size, Film.shade(a * 0.75f, 0)); Film.text(g, f, s, x, y, size, Film.shade(a, rgb));
+    }
+    private static float in(double n, double ticks) { return (float) Math.max(0, Math.min(1, n / ticks)); }
+
+    /**
+     * @param cw the width and height of the picture as it will be looked at, u a hundred-and-eightieth of its short side
+     * @param upright such a picture keeps its lower fifth and the right-hand strip free: whatever shows it puts its own buttons there
+     */
+    static void titles(GuiGraphics g, Font f, Plan p, double time, float cw, float ch, float u, boolean upright, boolean ru) {
+        int k = p.at((int) Math.floor(time)); if (k < 0 || k >= p.names.length) return;
+        double n = time - p.start[k], len = p.length(k), b = p.beatAt(time); float wide = upright ? cw * 0.85f : cw, low = upright ? ch * 0.80f : ch, mid = wide / 2;
+        if (k == UltraScript.H1) {                                                              // who he is
+            String s = ru ? "РИП" : "RIP"; float a = in(n, 5) * in(len - n, 4), size = 5.2f * u * (1.14f - 0.14f * in(n, 5)), y = low - (upright ? 30 : 44) * u - 8 * size;
+            centred(g, f, s, mid, y, size, a, PALE);
+            g.fill(Math.round(mid - 34 * u * in(n, 8)), Math.round(y + 8.7f * size), Math.round(mid + 34 * u * in(n, 8)), Math.round(y + 8.7f * size + 1.3f * u), Film.shade(a, GOLD));
+        } else if (k >= UltraScript.S1 && k <= UltraScript.S11) {                               // a country: its flag, its name, its tank
+            int land = k - UltraScript.S1, tank = UltraScript.FLAGSHIP[land]; String name = (ru ? Pitch.RU : Pitch.EN)[land], what = (ru ? UltraScript.NAMES_RU : UltraScript.NAMES_EN)[tank];
+            float a = in(n, 3) * in(len - n, 2), cell = 2.5f * u, x = 13 * u, k1 = Math.min(3.0f * u, (wide - x - 9 * cell - 12 * u) / f.width(name)), k2 = 1.7f * u, y = upright ? ch * 0.74f - 6 * cell : ch - 40 * u;
+            g.fill(Math.round(x - 3 * u), Math.round(y - 3 * u), Math.round(x + 9 * cell + 6 * u + Math.max(f.width(name) * k1, f.width(what) * k2) + 5 * u), Math.round(y + 6 * cell + 3 * u), Film.shade(a * 0.55f, 0));
+            flag(g, land, x, y, cell, a);
+            float tx = x + 9 * cell + 6 * u; Film.text(g, f, name, tx + 0.5f * u, y + 0.5f * u, k1, Film.shade(a * 0.7f, 0)); Film.text(g, f, name, tx, y, k1, Film.shade(a, PALE));
+            Film.text(g, f, what, tx, y + 6 * cell - 8 * k2, k2, Film.shade(a, Emblem.RED));
+        } else if (k == UltraScript.L2) {                                                       // the oldest of them all, and its year
+            String s = ru ? "Рено FT-17, 1917" : "Renault FT-17, 1917"; float a = in(n - len * 0.35, 4) * in(len - n, 3), size = 2.4f * u;
+            if (a > 0.01f) centred(g, f, s, mid, low - (upright ? 26 : 34) * u - 8 * size, size, a, PALE);
+        } else if (k >= UltraScript.C1 && k <= UltraScript.C1 + 2) {                            // three, two, one: as high as the picture
+            String s = String.valueOf(3 - (k - UltraScript.C1)); float a = 0.85f * in(n, 2) * (0.45f + 0.55f * in(len - n, len * 0.8)), size = 15f * u * (1.2f - 0.2f * in(n, 4));
+            centred(g, f, s, mid, (upright ? ch * 0.42f : ch * 0.5f) - 4 * size, size, a, PALE);
+        } else if (k == UltraScript.M1) {                                                       // a syllable a beat, and on the third the word stands
+            int had = (int) Math.min(2, Math.floor(b - p.from[UltraScript.M1])); String[] parts = ru ? new String[]{"МО", "НО", "ЛИТ"} : new String[]{"MO", "NO", "LITH"};
+            String s = had >= 2 ? parts[0] + parts[1] + parts[2] : had == 1 ? parts[0] + parts[1] : parts[0], whole = parts[0] + parts[1] + parts[2];
+            double since = (b - p.from[UltraScript.M1] - had) * p.beat(); float size = Math.min(6.2f * u, wide * 0.86f / f.width(whole)) * (1.1f - 0.1f * in(since, 3)), x = mid - f.width(whole) * size / 2, y = (upright ? ch * 0.36f : ch * 0.5f) - 4 * size;
+            Film.text(g, f, s, x + 0.12f * size, y + 0.12f * size, size, Film.shade(0.75f, 0)); Film.text(g, f, s, x, y, size, Film.shade(1, Emblem.RED));
+        } else if (k == UltraScript.F1) {
+            String s = ru ? "Чья возьмёт?" : "Who takes it?"; float size = Math.min(4.2f * u, wide * 0.84f / f.width(s));
+            centred(g, f, s, mid, (upright ? ch * 0.40f : ch * 0.5f) - 4 * size, size, in(n - 1, 3), PALE);
+        } else if (k == UltraScript.F2) {                                                       // choose your country: the flags come on one after another
+            String s = ru ? "Выбери страну" : "Choose your country"; float size = Math.min(3.6f * u, wide * 0.84f / f.width(s)), top = upright ? ch * 0.30f : ch * 0.30f;
+            centred(g, f, s, mid, top, size, in(n - 1, 3), PALE);
+            int row = upright ? 6 : Pitch.N; float cell = upright ? 2.1f * u : 2.4f * u, gap = upright ? 4 * u : 5 * u, fy = top + 8 * size + 14 * u;
+            for (int i = 0; i < Pitch.N; i++) {
+                int r = i / row, c = i % row, inRow = Math.min(row, Pitch.N - r * row); float w = inRow * 9 * cell + (inRow - 1) * gap, a = in(n - len * 0.12 - i * len * 0.07, 2);
+                if (a > 0.01f) flag(g, i, mid - w / 2 + c * (9 * cell + gap), fy + r * (6 * cell + gap), cell, a);
+            }
+        } else if (k == UltraScript.F3) {                                                       // the letter, the name, where to find it
+            float t = (float) (n / 20.0), a1 = Math.min(1, t / 0.35f), size = 54 * u, x = mid - size / 2, y = (upright ? ch * 0.40f : ch * 0.5f) - size * 0.9f;
+            Film.letter(g, x, y, size, Film.shade(a1, Emblem.RED));
+            String a = "MONOLITH: ARSENAL", s1 = "monolith-arsenal.com", s2 = "discord.gg/monolitharsenal"; float ka = Math.min(2.6f * u, wide * 0.86f / f.width(a)), kb = Math.min(1.25f * u, wide * 0.8f / f.width(s2)), a2 = Math.max(0, Math.min(1, (t - 0.35f) / 0.4f));
+            if (a2 > 0.02f) {
+                float ty = y + size + 12 * u; Film.text(g, f, a, mid - f.width(a) * ka / 2, ty, ka, Film.shade(a2, 0xF2F2F0));
+                g.fill(Math.round(mid - 22 * u), Math.round(ty + 9.5f * ka + 4 * u), Math.round(mid + 22 * u), Math.round(ty + 9.5f * ka + 5 * u), Film.shade(a2, Emblem.RED));
+                Film.text(g, f, s1, mid - f.width(s1) * kb / 2, ty + 9.5f * ka + 10 * u, kb, Film.shade(a2, 0xC9C9C6)); Film.text(g, f, s2, mid - f.width(s2) * kb / 2, ty + 9.5f * ka + 10 * u + 11 * kb, kb, Film.shade(a2, 0xC9C9C6));
+            }
+        }
+    }
+    private UltraFilm() { }
+}

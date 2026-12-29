@@ -61,6 +61,14 @@ public class SoldierEntity extends PathfinderMob {
         dress(look); setAttached(Look.RANK, rank); setAttached(com.monolith.f35b.suit.Gears.PACK, null); if (bare) setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY);
         setItemSlot(EquipmentSlot.MAINHAND, ItemStack.EMPTY);
     }
+    /** What an actor does with his hands when he is the man of the second film: his looks and all he does are the script's then, see the renderer. */
+    public static final int STAR = 100;
+    /** Puts him on a stage as himself: no uniform over what he wears in his own skin, nothing on his head, nothing in his hands. */
+    public void star() {
+        staged = true; equipped = true; kit = ""; setNoAi(true); setInvulnerable(true); setSilent(true); setCustomName(null);
+        for (EquipmentSlot at : EquipmentSlot.values()) setItemSlot(at, ItemStack.EMPTY);
+        setAttached(com.monolith.f35b.suit.Gears.PACK, null); entityData.set(ACT, STAR);
+    }
     /** Where an actor stands, which way he looks and what his hands do. */
     public void stand(double x, double y, double z, float yaw, int act) { setPos(x, y, z); turn(yaw); setDeltaMovement(Vec3.ZERO); fallDistance = 0; if (act() != act) entityData.set(ACT, act); }
     @Override public boolean shouldBeSaved() { return !staged && super.shouldBeSaved(); }

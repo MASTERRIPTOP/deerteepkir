@@ -37,6 +37,7 @@
   "hud.monolith_f35b.stall": "STALL",
   "hud.monolith_f35b.cobra": "COBRA",
   "hud.monolith_f35b.cobra_key": "Cobra: hold %s and %s",
+  "item.monolith_f35b.golden_deagle": "Golden Deagle",
   "hud.monolith_f35b.gear_warn": "LANDING GEAR",
   "hud.monolith_f35b.brake": "BRAKES ON",
   "subtitles.monolith_f35b.f35b_engine": "F-35B engine",

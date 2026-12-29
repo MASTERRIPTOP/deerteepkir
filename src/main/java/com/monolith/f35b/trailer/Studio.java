@@ -24,13 +24,15 @@ import java.util.Random;
  */
 public final class Studio {
     private static final int W = 2 * Lot.HALF + 1, H = Lot.HIGH - Lot.LOW + 1;
-    private static final List<BlockState> PAL = new ArrayList<>();
-    private static int p(BlockState s) { int i = PAL.indexOf(s); if (i < 0) { PAL.add(s); i = PAL.size() - 1; } return i + 1; }
+    /** Two lots, each with the blocks it is made of: the first film's and the field of the second, which stands {@link Pitch#OX} blocks east of it. */
+    @SuppressWarnings("unchecked") private static final List<BlockState>[] PALS = new List[]{new ArrayList<BlockState>(), new ArrayList<BlockState>()};
+    private static List<BlockState> PAL = PALS[0];
+    static int p(BlockState s) { int i = PAL.indexOf(s); if (i < 0) { PAL.add(s); i = PAL.size() - 1; } return i + 1; }
     /** What the world is made of where nothing was built: as the description of the dimension lays it. */
     private static BlockState natural(int y) { return y >= 0 ? Blocks.AIR.defaultBlockState() : y == -1 ? Blocks.GRASS_BLOCK.defaultBlockState() : y >= -4 ? Blocks.DIRT.defaultBlockState() : Blocks.STONE.defaultBlockState(); }
 
     // ------------------------------------------------------------------ the drawing board
-    private static final class Board {
+    static final class Board {
         final byte[] c = new byte[W * W * H];
         void set(int x, int y, int z, int what) { if (x < -Lot.HALF || x > Lot.HALF || z < -Lot.HALF || z > Lot.HALF || y < Lot.LOW || y > Lot.HIGH) return; c[x + Lot.HALF + W * (z + Lot.HALF + W * (y - Lot.LOW))] = (byte) what; }
         int get(int x, int y, int z) { if (x < -Lot.HALF || x > Lot.HALF || z < -Lot.HALF || z > Lot.HALF || y < Lot.LOW || y > Lot.HIGH) return 0; return c[x + Lot.HALF + W * (z + Lot.HALF + W * (y - Lot.LOW))] & 255; }
@@ -41,14 +43,14 @@ public final class Studio {
     private static final String[] M5 = {"X...X", "XX.XX", "X.X.X", "X...X", "X...X"};
     private static final String[] M13 = {"XXX.......XXX", "XXXX.....XXXX", "XXXXX...XXXXX", "XXX.XX.XX.XXX", "XXX..XXX..XXX", "XXX...X...XXX", "XXX.......XXX"};
 
-    private static byte[] cells;
-    /** The whole lot as it should stand. Worked out once and kept: a few megabytes. */
-    private static synchronized byte[] cells() {
-        if (cells != null) return cells;
-        PAL.clear(); Board b = new Board();
-        wall(b); wood(b); pass(b); base(b);
+    private static final byte[][] cells = new byte[2][];
+    /** A whole lot as it should stand. Worked out once and kept: a few megabytes. */
+    private static synchronized byte[] cells(int lot) {
+        if (cells[lot] != null) return cells[lot];
+        PAL = PALS[lot]; PAL.clear(); Board b = new Board();
+        if (lot == 0) { wall(b); wood(b); pass(b); base(b); } else Pitch.draw(b);
         b.set(0, Lot.LOW, 0, p(Blocks.GOLD_BLOCK.defaultBlockState()));                           // the sign that it stands
-        return cells = b.c;
+        return cells[lot] = b.c;
     }
 
     // ------------------------------------------------------------------ the wall, the gate, the road
@@ -203,8 +205,8 @@ public final class Studio {
     // ------------------------------------------------------------------ putting it there
     /** The work that is still to be done on the lot: a place in the list of all places, and what is wanted there. */
     static final class Job {
-        final ServerLevel level; final boolean build; final int x0, z0, x1, z1; int at; int changed; final java.util.function.IntConsumer done;
-        Job(ServerLevel l, boolean build, int[] box, java.util.function.IntConsumer done) { level = l; this.build = build; this.done = done; x0 = box == null ? -Lot.HALF : box[0]; z0 = box == null ? -Lot.HALF : box[1]; x1 = box == null ? Lot.HALF : box[2]; z1 = box == null ? Lot.HALF : box[3]; }
+        final ServerLevel level; final boolean build; final int lot, ox, x0, z0, x1, z1; int at; int changed; final java.util.function.IntConsumer done;
+        Job(ServerLevel l, int lot, boolean build, int[] box, java.util.function.IntConsumer done) { level = l; this.lot = lot; ox = lot == 0 ? 0 : Pitch.OX; this.build = build; this.done = done; x0 = box == null ? -Lot.HALF : box[0]; z0 = box == null ? -Lot.HALF : box[1]; x1 = box == null ? Lot.HALF : box[2]; z1 = box == null ? Lot.HALF : box[3]; }
         int all() { return (x1 - x0 + 1) * (z1 - z0 + 1) * H; }
         float part() { return at / (float) all(); }
     }
@@ -212,24 +214,27 @@ public final class Studio {
     /** The part of the lot that the film itself breaks: the base and what lies around it. Put right before every showing. */
     static final int[] BROKEN = {Lot.BASE_X0 - 22, Lot.BASE_Z0 - 22, Lot.HALF, Lot.HALF};
     /** @param box x and z of two corners, null for the whole lot  @param done is told how many blocks had to be changed */
-    static void begin(ServerLevel l, boolean build, int[] box, java.util.function.IntConsumer done) { job = new Job(l, build, box, done); }
+    static void begin(ServerLevel l, boolean build, int[] box, java.util.function.IntConsumer done) { begin(l, 0, build, box, done); }
+    /** @param lot 0: the lot of the first film, 1: the field of the second; a box is given in the lot's own measure */
+    static void begin(ServerLevel l, int lot, boolean build, int[] box, java.util.function.IntConsumer done) { job = new Job(l, lot, build, box, done); }
     /** So many places a tick are looked at, so many are changed at most: the server stays awake over it. */
     static void work() {
         Job j = job; if (j == null) return;
-        byte[] c = j.build ? cells() : null; int looked = 0, set = 0, all = j.all(), wide = j.x1 - j.x0 + 1, deep = j.z1 - j.z0 + 1; BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        byte[] c = j.build ? cells(j.lot) : null; List<BlockState> pal = PALS[j.lot]; int looked = 0, set = 0, all = j.all(), wide = j.x1 - j.x0 + 1, deep = j.z1 - j.z0 + 1; BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
         while (j.at < all && looked < 260_000 && set < 7000) {
             int i = j.at++, x = i % wide + j.x0, z = i / wide % deep + j.z0, y = i / (wide * deep) + Lot.LOW; looked++;
             int cell = c == null ? 0 : c[x + Lot.HALF + W * (z + Lot.HALF + W * (y - Lot.LOW))] & 255;
-            BlockState want = cell == 0 ? natural(y) : PAL.get(cell - 1);
-            m.set(x, y, z); BlockState is = j.level.getBlockState(m);
+            BlockState want = cell == 0 ? natural(y) : pal.get(cell - 1);
+            m.set(x + j.ox, y, z); BlockState is = j.level.getBlockState(m);
             if (is != want) { j.level.setBlock(m, want, 18); set++; j.changed++; }
         }
         if (j.at >= all) { job = null; if (j.done != null) j.done.accept(j.changed); }
     }
     /** Nothing is being shown and nothing built: the drawing of the lot need not be kept. */
-    static synchronized void forget() { if (job == null) cells = null; }
+    static synchronized void forget() { if (job == null) cells[0] = cells[1] = null; }
     /** Whether the lot stands in this world. */
-    static boolean stands(ServerLevel l) { return l.getBlockState(new BlockPos(0, Lot.LOW, 0)).is(Blocks.GOLD_BLOCK); }
+    static boolean stands(ServerLevel l) { return stands(l, 0); }
+    static boolean stands(ServerLevel l, int lot) { return l.getBlockState(new BlockPos(lot == 0 ? 0 : Pitch.OX, Lot.LOW, 0)).is(Blocks.GOLD_BLOCK); }
 
     private Studio() { }
 }

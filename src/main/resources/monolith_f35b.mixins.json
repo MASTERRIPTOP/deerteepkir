@@ -35,6 +35,7 @@
     "FilmLensMixin",
     "FilmTitlesMixin",
     "FilmSkyMixin",
+    "FilmFogMixin",
     "HandMixin",
     "RiderMixin",
     "ZoomMixin",

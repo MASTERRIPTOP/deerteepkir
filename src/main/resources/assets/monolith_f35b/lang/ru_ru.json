@@ -37,6 +37,7 @@
   "hud.monolith_f35b.stall": "СВАЛИВАНИЕ",
   "hud.monolith_f35b.cobra": "КОБРА",
   "hud.monolith_f35b.cobra_key": "Кобра: держи %s и %s",
+  "item.monolith_f35b.golden_deagle": "Золотой «Дигл»",
   "hud.monolith_f35b.gear_warn": "ВЫПУСТИ ШАССИ",
   "hud.monolith_f35b.brake": "ТОРМОЗ",
   "subtitles.monolith_f35b.f35b_engine": "Двигатель F-35B",

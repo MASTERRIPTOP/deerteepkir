@@ -202,6 +202,9 @@ public class Autopilot implements ClientModInitializer {
                     case "trailer" -> trailer();
                     case "film" -> trailerFilm(false);
                     case "filmup" -> trailerFilm(true);
+                    case "ultra" -> ultra();
+                    case "ultra1", "ultra2", "ultra3", "ultra4", "ultra5" -> ultraFilm(only.charAt(5) - '0', false);
+                    case "ultraup1", "ultraup2", "ultraup3", "ultraup4", "ultraup5" -> ultraFilm(only.charAt(7) - '0', true);
                     case "camera" -> camera();
                     case "rescue" -> rescue();
                     case "icons" -> icons();
@@ -5478,6 +5481,107 @@ public class Autopilot implements ClientModInitializer {
                 check(taken > total * per * 0.8, "trailer preview: most of the film's ticks have their three pictures");
             }
             order("trailer clear"); for (int i = 0; i < 600 && srv(l -> com.monolith.f35b.trailer.Trailer.built()); i++) waitTicks(4);
+        });
+    }
+
+    /** The second film, "the tanks of all countries": its numbers, its field, its man, every shot that is written so far alone, and that whoever watches comes back as he was. */
+    private void ultra() {
+        each("ultra trailer", () -> {
+            var P = com.monolith.f35b.trailer.Plan.class; java.nio.file.Path conf = net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir();
+            try { java.nio.file.Files.deleteIfExists(conf.resolve(com.monolith.f35b.trailer.Plan.ULTRA_FILE)); } catch (java.io.IOException e) { throw new IllegalStateException(e); }
+            calm(); cmd("gamemode survival @a"); cmd("clear @a"); cmd("tp @a 310000.5 -59 0.5 30 10"); waitTicks(100); cmd("give @a minecraft:diamond 7"); cmd("give @a monolith_f35b:golden_deagle 1"); waitTicks(20);
+            String before = self(); say("ultra before: " + before); check(before.contains("golden_deagle"), "ultra: the golden pistol is a thing that can be given");
+            com.monolith.f35b.trailer.Plan plan = com.monolith.f35b.trailer.Plan.read(conf, com.monolith.f35b.trailer.Plan.ULTRA); int total = plan.total(), shots = plan.names.length;
+            double beats = 0, sum = 0; for (int k = 0; k < shots; k++) { beats += plan.asked[k]; sum += plan.length(k); }
+            java.util.function.Function<String, Double> second = n -> plan.offset + plan.start[plan.shot(n)] / 20.0;
+            say(String.format(Locale.ROOT, "ultra plan: %d shots, %.1f beats, %d ticks = %.2f s, ends at second %.2f of the track; P5 %.2f, H5 %.2f, C5 %.2f, D1 %.2f, M0 %.2f%s", shots, beats, total, total / 20.0, plan.offset + total / 20.0, second.apply("P5"), second.apply("H5"), second.apply("C5"), second.apply("D1"), second.apply("M0"), plan.note.isEmpty() ? "" : ", " + plan.note));
+            check(shots == 55 && Math.abs(beats - 176) < 1e-6 && Math.abs(sum - total) < 0.5, "ultra: 55 shots of 176 beats, and the film lasts the sum of its shots, " + total + " ticks");
+            check(Math.abs(second.apply("P5") - 8.24) <= 0.1 && Math.abs(second.apply("H5") - 16.77) <= 0.1 && Math.abs(second.apply("C5") - 42.23) <= 0.1, "ultra: P5, H5 and C5 begin on the three hits of the bass, to two ticks");
+            check(Math.abs(second.apply("D1") - plan.drop) <= 0.05 && Math.abs(second.apply("M0") - plan.drop2) <= 0.05 && plan.note.isEmpty(), "ultra: D1 begins on the drop and M0 on the second anchor, to a tick");
+            check(Math.abs(plan.offset + total / 20.0 - 93.57) < 0.1 && java.nio.file.Files.exists(conf.resolve(com.monolith.f35b.trailer.Plan.ULTRA_FILE)), "ultra: the film ends at second 93.57 of the track; the file with its numbers is written");
+            com.monolith.f35b.trailer.Plan first = com.monolith.f35b.trailer.Plan.read(conf); check(!first.ultra() && first.names.length == 14 && first.bpm == 98, "ultra: the first film keeps its own numbers, " + first.total() + " ticks at " + first.bpm);
+            // ---- the field
+            long t0 = System.currentTimeMillis(); order("trailer build ultra");
+            for (int i = 0; i < 900 && !srv(l -> com.monolith.f35b.trailer.Trailer.built(1)); i++) waitTicks(4);
+            check(srv(l -> com.monolith.f35b.trailer.Trailer.built(1)), "ultra: the field stands after " + (System.currentTimeMillis() - t0) / 1000 + " s"); check(self().equals(before), "ultra: building takes the player nowhere");
+            check(!srv(l -> com.monolith.f35b.trailer.Trailer.built()), "ultra: building the field does not build the first film's lot");
+            String field = srv(l -> { var w = l.getServer().getLevel(com.monolith.f35b.trailer.Trailer.WORLD); int ox = com.monolith.f35b.trailer.Pitch.OX, bridges = 0, lamps = 0, flags = 0;
+                for (int k = 0; k < com.monolith.f35b.trailer.Pitch.N; k++) {
+                    var mid = com.monolith.f35b.trailer.Pitch.at(com.monolith.f35b.trailer.Pitch.RIVER, com.monolith.f35b.trailer.Pitch.bearing(k), 0); var at = net.minecraft.core.BlockPos.containing(mid.x, 1, mid.z);
+                    if (!w.getBlockState(at).isAir() && w.getBlockState(at.below(2)).getFluidState().isSource()) bridges++;
+                    int[] a = com.monolith.f35b.trailer.Pitch.lamp(k), m = com.monolith.f35b.trailer.Pitch.mast(k);
+                    if (w.getBlockState(new net.minecraft.core.BlockPos(a[0] + ox, a[1], a[2])).is(net.minecraft.world.level.block.Blocks.REDSTONE_LAMP)) lamps++;
+                    if (w.getBlockState(new net.minecraft.core.BlockPos(m[0] + ox, m[1], m[2])).is(net.minecraft.world.level.block.Blocks.IRON_BARS)) flags++;
+                }
+                boolean obelisk = w.getBlockState(new net.minecraft.core.BlockPos(ox, 10, 0)).is(net.minecraft.world.level.block.Blocks.BLACK_CONCRETE) && w.getBlockState(new net.minecraft.core.BlockPos(ox, 31, 0)).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK), letter = w.getBlockState(new net.minecraft.core.BlockPos(ox - 2, 22, 2)).is(net.minecraft.world.level.block.Blocks.OCHRE_FROGLIGHT);
+                boolean pedestal = !w.getBlockState(new net.minecraft.core.BlockPos(ox, 1, 4)).isAir() && w.getBlockState(new net.minecraft.core.BlockPos(ox, 2, 4)).isAir(), river = w.getBlockState(new net.minecraft.core.BlockPos(ox + 23, -1, 55)).getFluidState().isSource();
+                return "obelisk " + obelisk + ", letter " + letter + ", pedestal " + pedestal + ", river " + river + ", bridges " + bridges + ", lamps " + lamps + ", masts " + flags; });
+            say("ultra field: " + field); check(field.equals("obelisk true, letter true, pedestal true, river true, bridges 11, lamps 11, masts 11"), "ultra: the obelisk with its letter, the pedestal, the river with eleven bridges, eleven searchlights and eleven masts stand");
+            check(Math.abs(com.monolith.f35b.trailer.Pitch.ground(com.monolith.f35b.trailer.Pitch.CX, com.monolith.f35b.trailer.Pitch.CZ + 60) - 2) < 0.01 && com.monolith.f35b.trailer.Pitch.ground(com.monolith.f35b.trailer.Pitch.CX, com.monolith.f35b.trailer.Pitch.CZ + 90) == 0, "ultra: the ground rises two blocks on a bridge and is flat on the line");
+            // ---- shots alone, a picture or two of each
+            String[][] look = {{"P1", "0.5"}, {"P2", "0.5"}, {"P3", "0.25", "0.85"}, {"P4", "0.3", "0.95"}, {"P5", "0.7"}, {"H1", "0.25", "0.75"}, {"H2", "0.15", "0.55", "0.97"}, {"H3", "0.5"}, {"H5", "0.6"}, {"S3", "0.5"}, {"S13", "0.8"}, {"L2", "0.8"},
+                    {"C1", "0.5"}, {"C2", "0.3", "0.6", "0.8"}, {"C3", "0.7"}, {"C4", "0.5"}, {"C5", "0.12", "0.6"}, {"D8", "0.5"}, {"M0", "0.8"}, {"M1", "0.9"}, {"A4", "0.5"}, {"F1", "0.6"}, {"F2", "0.95"}, {"F3", "0.5"}};
+            for (String[] s : look) {
+                String name = s[0]; int k = plan.shot(name), from = plan.start[k], len = plan.length(k);
+                order("trailer shot ultra " + name + " nomusic"); untilFilm(true, 60, name + " begins");
+                check(get(m -> com.monolith.f35b.client.trailer.Film.ultra() && com.monolith.f35b.client.trailer.Film.first() == from), "ultra " + name + ": this game films the second film, from tick " + from);
+                for (int i = 1; i < s.length; i++) { if (!filmAt(from + Double.parseDouble(s[i]) * len - (len > 12 ? 2 : 0))) { check(false, "ultra " + name + ": over before its picture " + i); break; } filmStill(String.format("ultra_%02d_%s", k + 1, name) + (s.length > 2 ? "_" + i : "")); }
+                if (name.equals("H2")) { int[] u = srv(l -> com.monolith.f35b.trailer.Trailer.testUltra()); check(u[2] >= 9, "ultra H2: the searchlights have come on round the ring, " + u[2] + " of 11 burn at its end"); }
+                if (name.equals("P3")) say("ultra man: " + srv(l -> { var w = l.getServer().getLevel(com.monolith.f35b.trailer.Trailer.WORLD); for (var e : w.getAllEntities()) if (e instanceof com.monolith.f35b.entity.SoldierEntity m) return String.format(Locale.ROOT, "%.2f/%.2f/%.2f act %d, in his hand %s, on his head %s", m.getX(), m.getY(), m.getZ(), m.act(), m.getMainHandItem(), m.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)); return "nobody"; }));
+                untilFilm(false, 60, name + " ends"); waitTicks(25);
+                check(self().equals(before), "ultra " + name + ": back where he was, as he was" + (self().equals(before) ? "" : ": " + self()));
+            }
+            // ---- the shot at the sky, ten times over: the same shot every time
+            int c5 = plan.shot("C5"); java.util.Set<String> seen = new java.util.TreeSet<>();
+            for (int i = 0; i < 10; i++) {
+                order("trailer shot ultra C5 nomusic"); untilFilm(true, 60, "C5 begins"); filmAt(plan.start[c5] + 5);
+                seen.add(srv(l -> { int[] u = com.monolith.f35b.trailer.Trailer.testUltra(); var w = l.getServer().getLevel(com.monolith.f35b.trailer.Trailer.WORLD); int cases = 0; for (var e : w.getAllEntities()) if (e instanceof net.minecraft.world.entity.item.ItemEntity) cases++; return "fired at tick " + u[0] + ", cases " + cases; }));
+                untilFilm(false, 60, "C5 ends"); waitTicks(20);
+            }
+            say("ultra C5 ten times: " + seen); check(seen.size() == 1 && seen.iterator().next().equals("fired at tick " + plan.start[c5] + ", cases 1"), "ultra: C5 shown ten times is the same shot ten times, fired on the first tick of the shot, one case each");
+            // ---- upright, a part of the film, and cut short
+            order("trailer play ultra vertical nomusic to H1"); untilFilm(true, 60, "the upright part begins");
+            check(get(m -> com.monolith.f35b.client.trailer.Film.last() == plan.start[plan.shot("H1") + 1]), "ultra: a part of the film ends with the shot it was told to end with");
+            filmAt(plan.start[plan.shot("P2")] + 20); filmStill("ultra_up_P2"); filmAt(plan.start[plan.shot("P4")] + 30); filmStill("ultra_up_P4"); filmAt(plan.start[plan.shot("P5")] + 4); filmStill("ultra_up_P5"); filmAt(plan.start[plan.shot("H1")] + 20); filmStill("ultra_up_H1");
+            check(get(m -> com.monolith.f35b.client.trailer.Film.upright() && Math.abs(Math.abs(com.monolith.f35b.client.trailer.Film.roll) - 90) < 8), "ultra: the upright film lies on its side");
+            say("ultra in the middle: " + self()); order("trailer stop"); untilFilm(false, 20, "the film stops"); waitTicks(30);
+            check(self().equals(before), "ultra: after /trailer stop he is back where he was, with what he had and in his mode" + (self().equals(before) ? "" : ": " + self()));
+            check(srv(l -> { var w = l.getServer().getLevel(com.monolith.f35b.trailer.Trailer.WORLD); int n = 0; for (var e : w.getAllEntities()) if (!(e instanceof net.minecraft.world.entity.player.Player)) n++; return n; }) == 0, "ultra: nobody is left on the field between two showings");
+            check(srv(l -> l.getServer().tickRateManager().tickrate()) == 20f, "ultra: the game runs at its own pace again");
+            // ---- the first film is still the one that plays without a name
+            order("trailer shot B nomusic"); untilFilm(true, 120, "the first film's B begins"); check(get(m -> !com.monolith.f35b.client.trailer.Film.ultra() && com.monolith.f35b.client.trailer.Film.plan().names.length == 14), "ultra: /trailer shot B is the first film's"); filmAt(first.start[com.monolith.f35b.trailer.Plan.B] + 20); filmStill("ultra_first_film_B"); untilFilm(false, 60, "B ends"); waitTicks(30);
+            check(self().equals(before), "ultra: and after it he is back as well");
+            order("trailer clear"); for (int i = 0; i < 900 && srv(l -> com.monolith.f35b.trailer.Trailer.built() || com.monolith.f35b.trailer.Trailer.built(1)); i++) waitTicks(4);
+            check(!srv(l -> com.monolith.f35b.trailer.Trailer.built(1) || com.monolith.f35b.trailer.Trailer.built()) && self().equals(before), "ultra: both lots are cleared away, the player has not moved");
+        });
+    }
+
+    /** A part of the second film with the game slowed down, three pictures a tick: sixty a second when they are put together. The parts: 1 the prologue and the master, 2 the roll-call and the count, 3 the clash, 4 MONOLITH, 5 all against one and the card. */
+    private void ultraFilm(int part, boolean up) {
+        each("ultra film " + part, () -> {
+            String[][] parts = {{"P1", "H5"}, {"S0", "C5"}, {"D1", "D8"}, {"M0", "M8"}, {"A1", "F3"}}; String from = parts[part - 1][0], to = parts[part - 1][1];
+            calm(); cmd("gamemode survival @a"); cmd("tp @a 310000.5 -59 0.5 30 10"); waitTicks(100);
+            order("trailer build ultra"); for (int i = 0; i < 900 && !srv(l -> com.monolith.f35b.trailer.Trailer.built(1)); i++) waitTicks(4);
+            int rate = 1, per = 3; String pre = up ? "uu" : "uv";
+            cmd("tick rate " + rate); waitTicks(4);
+            order("trailer play ultra nomusic from " + from + " to " + to + (up ? " vertical" : "")); untilFilm(true, 180, "the film begins");
+            int first = get(m -> com.monolith.f35b.client.trailer.Film.first()), last = get(m -> com.monolith.f35b.client.trailer.Film.last()); int[] at = {first * per - 1, 0};
+            while (true) {
+                double ph = get(m -> {
+                    double t = com.monolith.f35b.client.trailer.Film.on ? com.monolith.f35b.client.trailer.Film.time() : 1e9; if (t >= last || t < first) return t;
+                    int k = (int) Math.floor(t * per + 0.1); if (k <= at[0]) return t;
+                    at[0] = k; at[1]++; String name = String.format("%s_%06d", pre, Math.round(t * 100)); snaps.incrementAndGet();
+                    Screenshot.takeScreenshot(m.getMainRenderTarget(), 1, im -> { try (im) { byte[] b = com.monolith.f35b.client.os.Pics.jpeg(im, 85); var d = m.gameDirectory.toPath().resolve("screenshots"); java.nio.file.Files.createDirectories(d); java.nio.file.Files.write(d.resolve(name + ".jpg"), b); } catch (Exception e) { say("WRONG: picture " + name + ": " + e); bad++; } finally { snaps.decrementAndGet(); } });
+                    return t; });
+                if (ph >= last) break;
+                for (int i = 0; i < 300 && snaps.get() > 2; i++) sleep(5);
+                sleep(3);
+            }
+            for (int i = 0; i < 600 && snaps.get() > 0; i++) sleep(10);
+            cmd("tick rate 20"); untilFilm(false, 240, "the film ends"); waitTicks(40);
+            say("ultra preview part " + part + (up ? " upright" : " wide") + ": " + at[1] + " pictures of ticks " + first + " to " + last + ", " + srv(l -> com.monolith.f35b.trailer.Trailer.last));
+            check(at[1] > (last - first) * per * 0.8, "ultra preview: most of the ticks of the part have their three pictures");
+            order("trailer clear"); for (int i = 0; i < 900 && srv(l -> com.monolith.f35b.trailer.Trailer.built(1)); i++) waitTicks(4);
         });
     }
 

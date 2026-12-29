@@ -6,8 +6,10 @@ import com.monolith.f35b.entity.TankEntity;
 import com.monolith.f35b.physics.V3;
 import com.monolith.f35b.trailer.Emblem;
 import com.monolith.f35b.trailer.Lot;
+import com.monolith.f35b.trailer.Pitch;
 import com.monolith.f35b.trailer.Plan;
 import com.monolith.f35b.trailer.Script;
+import com.monolith.f35b.trailer.UltraScript;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayConnectionEvents;
 import net.fabricmc.loader.api.FabricLoader;
@@ -39,6 +41,13 @@ public final class Film {
     /** Degrees; the roll is a quarter turn for an upright film. */
     public static float yaw, pitch, roll, fov = 70;
     private static float white, black;
+    /** The mist of the shot, for the mixin that makes it: whether there is any, where it begins and where nothing is seen any more, its colour and how much of that is its own. */
+    public static boolean fog; public static float fogFrom, fogTo, fogOwn; public static int fogRgb;
+    /** The second film: the man it is about, as the server numbers him. */
+    private static int man = -1;
+    public static int first() { return first; }
+    public static int last() { return last; }
+    public static boolean ultra() { return on && plan != null && plan.ultra(); }
 
     private static Plan plan;
     private static int first, last, only;
@@ -86,12 +95,16 @@ public final class Film {
             if (on) { double ahead = t.getDoubleOr("at", -1e9) - (ticks - zero); if (ahead >= 1 && ahead < 400) { int k = (int) Math.floor(ahead); zero -= k; skipped += k; toldAt -= (long) (k * 5.0e7); } }
             return;
         }
+        if (t.getStringOr("do", "").equals("can")) {                                             // the server asks whether this game knows a film: it answers for the ones it knows, and says nothing for the others
+            if (Plan.ULTRA.equals(t.getStringOr("film", "")) && mc.player != null) mc.player.connection.sendCommand("trailer go");
+            return;
+        }
         if (!t.getStringOr("do", "").equals("play")) { stop(mc, true); return; }
         if (on) stop(mc, true);
         plan = Plan.of(t.getCompoundOrEmpty("plan")); first = t.getIntOr("first", 0); last = t.getIntOr("last", plan.total()); only = t.getIntOr("only", -1);
         upright = t.getBooleanOr("upright", false); flip = t.getBooleanOr("flip", false); music = t.getBooleanOr("music", true); safe = t.getBooleanOr("safe", false); if (safe) upright = true;
         zero = ticks + t.getIntOr("in", Plan.LEAD) - t.getIntOr("at", first); time = first - 1; begun = ticks - zero; toldAt = System.nanoTime(); skipped = 0;
-        units = t.getIntArray("units").orElse(new int[0]); flight = t.getIntArray("flight").orElse(new int[0]);
+        units = t.getIntArray("units").orElse(new int[0]); flight = t.getIntArray("flight").orElse(new int[0]); man = t.getIntOr("man", -1);
         var o = mc.options;
         hadHide = o.hideGui; hadView = o.getCameraType(); hadDistance = o.renderDistance().get(); hadClouds = o.cloudStatus().get(); hadParticles = o.particles().get(); hadEntities = o.entityDistanceScaling().get(); hadGamma = o.gamma().get(); hadBuilder = o.prioritizeChunkUpdates().get();
         o.hideGui = true; o.setCameraType(CameraType.FIRST_PERSON);
@@ -117,7 +130,7 @@ public final class Film {
 
     private static void stop(Minecraft mc, boolean told) {
         if (!on) return;
-        on = false; Cast.unscore(); white = black = 0;
+        on = false; Cast.unscore(); white = black = 0; fog = false; man = -1;
         var o = mc.options;
         if (hadHide != null) o.hideGui = hadHide; if (hadView != null) o.setCameraType(hadView);
         if (hadDistance != null && !hadDistance.equals(o.renderDistance().get())) o.renderDistance().set(hadDistance);
@@ -155,7 +168,8 @@ public final class Film {
             if (mc.options.prioritizeChunkUpdates().get() != want) mc.options.prioritizeChunkUpdates().set(want);
         }
         ClientLevel l = mc.level;
-        for (int u = 0; u < units.length && u < Script.UNITS; u++) {
+        if (plan.ultra()) UltraFilm.place(l, plan, n, units, man);
+        else for (int u = 0; u < units.length && u < Script.UNITS; u++) {
             Entity e = l.getEntity(units[u]); if (e == null) continue;
             // What is drawn until the next tick lies between tick n - 1 and tick n of the film, and a cut may fall exactly on tick n. A machine drawn between its place in the old picture
             // and its place in the new one would be seen sliding away for a twentieth of a second before every cut. So both ends are those of the picture that tick n - 1 belongs to.
@@ -163,13 +177,13 @@ public final class Film {
             if (e instanceof RigEntity r) { r.prevQ = WAS.q; r.st.pos = POSE.pos; r.st.q = POSE.q; } else if (e instanceof TankEntity k) { k.prevQ = WAS.q; k.st.pos = POSE.pos; k.st.q = POSE.q; }
             e.setPos(POSE.pos.x, POSE.pos.y, POSE.pos.z); e.xo = e.xOld = WAS.pos.x; e.yo = e.yOld = WAS.pos.y; e.zo = e.zOld = WAS.pos.z;
         }
-        if (n > plan.start[Plan.I] && n <= plan.start[Plan.J]) for (int i = 0; i < flight.length; i++) {
+        if (!plan.ultra() && n > plan.start[Plan.I] && n <= plan.start[Plan.J]) for (int i = 0; i < flight.length; i++) {
             Entity e = l.getEntity(flight[i]); if (e == null) continue;
             V3 was = Script.flight(plan, n - 1, i), at = Script.flight(plan, n - 0.001, i); e.setPos(at.x, at.y, at.z); e.xo = e.xOld = was.x; e.yo = e.yOld = was.y; e.zo = e.zOld = was.z;
         }
         sky(l);
         int shot = plan.at(Math.max(n, first));
-        if (shot >= 0 && shot < Plan.SHOTS.length && Script.snows(shot) && n >= first - 40) {
+        if (!plan.ultra() && shot >= 0 && shot < Plan.SHOTS.length && Script.snows(shot) && n >= first - 40) {
             Vec3 by = eye; if (n < first) { Script.cam(plan, first, upright, CAM); by = new Vec3(CAM.eye.x, CAM.eye.y, CAM.eye.z); }      // before the first picture it already snows where that picture will be taken
             for (int i = 0; i < 12; i++) l.addParticle(ParticleTypes.SNOWFLAKE, true, true, by.x + (RANDOM.nextDouble() - 0.5) * 30, Math.max(0.5, by.y - 2) + RANDOM.nextDouble() * 9, by.z + (RANDOM.nextDouble() - 0.5) * 30, -0.03 + RANDOM.nextGaussian() * 0.01, -0.05, 0.015);
         }
@@ -185,6 +199,7 @@ public final class Film {
     /** The hour and the weather of the shot. Called every tick and again whenever the server says what time it is: the film's hour stands. */
     public static void sky(ClientLevel l) {
         if (!on || plan == null) return;
+        if (plan.ultra()) { UltraFilm.sky(l, plan, Math.max(first, ticks - zero)); return; }
         int shot = Math.max(0, Math.min(Plan.SHOTS.length - 1, plan.at((int) Math.max(first, ticks - zero))));
         l.getLevelData().setDayTime(Script.hour(shot)); l.setRainLevel(0); l.setThunderLevel(0);
     }
@@ -197,10 +212,10 @@ public final class Film {
             // In the dark before the first picture the eye stands high over the middle of the lot and looks all the way round it, and once straight down:
             // the game draws a piece of land when it is first looked at, and what is drawn now is not drawn late after a cut. Nothing of it is seen, and what is heard does not jump about.
             int step = (int) Math.floor((time - begun) / 4.0) % 13;
-            eye = new Vec3(0.5, 72, 0.5); yaw = step == 12 ? 0 : step * 30; pitch = step == 12 ? 89 : 24; roll = 0; fov = 108; black = 1; white = 0;
+            eye = plan.ultra() ? new Vec3(Pitch.CX, 72, Pitch.CZ) : new Vec3(0.5, 72, 0.5); yaw = step == 12 ? 0 : step * 30; pitch = step == 12 ? 89 : 24; roll = 0; fov = 108; black = 1; white = 0;
             return;
         }
-        Script.cam(plan, Math.max(first, Math.min(last - 0.001, time)), upright, CAM);
+        if (plan.ultra()) UltraScript.cam(plan, Math.max(first, Math.min(last - 0.001, time)), upright, CAM); else Script.cam(plan, Math.max(first, Math.min(last - 0.001, time)), upright, CAM);
         black = time < first ? 1 : (float) CAM.black; white = time < first ? 0 : (float) CAM.white;
         double a = CAM.shake, t = time / 20.0;
         float sx = (float) (a * (Math.sin(t * 43.1) + 0.6 * Math.sin(t * 71.7 + 1.3)) * 0.6), sy = (float) (a * (Math.sin(t * 37.9 + 0.7) + 0.5 * Math.sin(t * 83.3)) * 0.45), sr = (float) (a * Math.sin(t * 29.3 + 2.1) * 0.4);
@@ -210,12 +225,12 @@ public final class Film {
     }
 
     // ------------------------------------------------------------------ what is written over the picture
-    private static void text(GuiGraphics g, Font f, String s, float x, float y, float scale, int colour) {
+    static void text(GuiGraphics g, Font f, String s, float x, float y, float scale, int colour) {
         var m = g.pose(); m.pushMatrix(); m.translate(x, y); m.scale(scale, scale); g.drawString(f, s, 0, 0, colour, false); m.popMatrix();
     }
-    private static int shade(float a, int rgb) { return Math.max(0, Math.min(255, Math.round(a * 255))) << 24 | rgb & 0xFFFFFF; }
+    static int shade(float a, int rgb) { return Math.max(0, Math.min(255, Math.round(a * 255))) << 24 | rgb & 0xFFFFFF; }
     /** The letter, built of small squares. */
-    private static void letter(GuiGraphics g, float x, float y, float size, int colour) {
+    static void letter(GuiGraphics g, float x, float y, float size, int colour) {
         int n = 44; float c = size / n; var m = g.pose(); m.pushMatrix(); m.translate(x, y); m.scale(c, c);
         for (int j = 0; j < n; j++) { int from = -1; for (int i = 0; i <= n; i++) { boolean in = i < n && Emblem.letter((i + 0.5) / n, (j + 0.5) / n, 0.2); if (in && from < 0) from = i; if (!in && from >= 0) { g.fill(from, j, i, j + 1, colour); from = -1; } } }
         m.popMatrix();
@@ -232,6 +247,8 @@ public final class Film {
         if (time < first) {                                                                     // dark before the first picture: a small clock for whoever cuts the recording
             int left = (int) Math.ceil((first - time) / 20.0); String s = "MONOLITH: ARSENAL  " + left; float k = 1.0f * u;
             text(g, f, s, (cw - f.width(s) * k) / 2, ch / 2 - 4 * k, k, 0xFF3A3A3E);
+        } else if (plan.ultra()) {
+            UltraFilm.titles(g, f, plan, time, cw, ch, u, upright, mc.getLanguageManager().getSelected().startsWith("ru"));
         } else if (shot() == Plan.K) {
             float t = (float) ((time - plan.start[Plan.K]) / 20.0), in = Math.min(1, t / 0.35f), size = 58 * u, x = (cw - size) / 2, y = ch / 2 - size * 0.86f;
             letter(g, x, y, size, shade(in, Emblem.RED));

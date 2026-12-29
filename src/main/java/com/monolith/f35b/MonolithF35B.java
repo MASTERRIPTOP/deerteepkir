@@ -383,6 +383,8 @@ public class MonolithF35B implements ModInitializer {
         ResourceKey<Item> k = ResourceKey.create(Registries.ITEM, id(name));
         return Registry.register(BuiltInRegistries.ITEM, k, make.apply(new Item.Properties().stacksTo(stack).setId(k)));
     }
+    /** The golden pistol of the man of the second trailer. In the film it fires as the script says; in a hand it is a thing to carry and to show. */
+    public static final Item DEAGLE_ITEM = item("golden_deagle", Item::new, 1);
     /** 40 mm grenades of the Bulldog: fragmentation, the jumping one, thermobaric, smoke, and the sticky one that waits for the button. */
     public static final Item[] VOG = {item("vog25", Item::new, 24), item("vog25p", Item::new, 24), item("vg40tb", Item::new, 24), item("gdm40", Item::new, 24), item("vog_sticky", com.monolith.f35b.item.TipItem::new, 24)};
     /** A block of C-4 and the button that sets off everything its owner has stuck somewhere. */
@@ -524,6 +526,7 @@ public class MonolithF35B implements ModInitializer {
         l.addAll(CONVOY_ITEMS); l.addAll(DRONE_ITEMS.values()); l.add(com.monolith.f35b.oil.Oil.of("pumpjack")); l.add(com.monolith.f35b.oil.Oil.of("refinery"));
         l.addAll(java.util.List.of(MORTAR82_ITEM, MORTAR120_ITEM)); l.addAll(java.util.List.of(TERMINAL_ITEM, NEMESIS_ITEM, GARRISON_ITEM, JAVELIN_ITEM, JAVELIN_MISSILE, IGLA_ITEM, IGLA_MISSILE, EWGUN_ITEM, ROPE_ITEM));
         l.addAll(java.util.List.of(BULLDOG_ITEM, VOG[0], VOG[1], VOG[2], VOG[3], VOG[4], C4_ITEM, DETONATOR_ITEM, NADES[0], NADES[1], NADES[2]));
+        l.add(DEAGLE_ITEM);
         return l;
     }
 }
