@@ -844,6 +844,18 @@ public class Autopilot implements ClientModInitializer {
             int sx = x + 2000; cmd("tp @a " + sx + " -20 40"); waitTicks(80); int s = put("admiral", sx + .5, -41, 14, NORTH, V3.ZERO); coat(s, "ru", ""); waitTicks(60);
             at(sx + 120, -8, 14, sx, -34, 14); waitTicks(10); shot("flag_admiral_right"); at(sx - 120, -8, 14, sx, -34, 14); waitTicks(10); shot("flag_admiral_left"); srv(l -> { l.getEntity(s).discard(); return 0; });
         });
+        each("an enderman stands as the game made it", () -> {
+            // the physics of the body gives everybody built like a man the stance of one; an enderman's model is a human's by its class, but its trunk hangs fourteen higher on long legs, and the stance broke it
+            calm(); cmd("tp @a 84900 -60 0"); waitTicks(100); cmd("gamemode creative @a"); cmd("time set noon"); cmd("kill @e[type=!player]"); waitTicks(5);
+            cmd("summon minecraft:enderman 84898.5 -60 7.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f]}"); cmd("summon minecraft:zombie 84901.5 -60 7.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f]}"); waitTicks(20);
+            at(84900, -58.4, 1.5, 84900, -58.2, 7.5); waitTicks(40); shot("enderman_1");
+            java.util.function.Function<Class<?>, float[]> parts = kind -> get(m -> { for (var q : m.level.entitiesForRendering()) if (kind.isInstance(q) && m.getEntityRenderDispatcher().getRenderer(q) instanceof net.minecraft.client.renderer.entity.LivingEntityRenderer<?, ?, ?> lr && lr.getModel() instanceof net.minecraft.client.model.HumanoidModel<?> h) return new float[]{h.head.y, h.body.y, h.rightArm.y, h.rightLeg.y, h.head.getInitialPose().y(), h.body.getInitialPose().y()}; return null; });
+            float[] e = parts.apply(net.minecraft.world.entity.monster.EnderMan.class), z = parts.apply(net.minecraft.world.entity.monster.zombie.Zombie.class);
+            say("the enderman's model: head " + (e == null ? "?" : e[0]) + " trunk " + (e == null ? "?" : e[1]) + " arm " + (e == null ? "?" : e[2]) + " leg " + (e == null ? "?" : e[3]) + ", as built: head " + (e == null ? "?" : e[4]) + " trunk " + (e == null ? "?" : e[5]) + "; the zombie's: head " + (z == null ? "?" : z[0]) + " trunk " + (z == null ? "?" : z[1]));
+            expect("the enderman's head and trunk are where its own model has them, high above the ground", e != null && Math.abs(e[1] + 14) < .01f && e[0] < -12.9f && Math.abs(e[2] + 12) < .01f);
+            expect("a zombie, built like a man, has his as a man has them", z != null && Math.abs(z[1]) < 6 && Math.abs(z[0]) < 6);
+            cmd("kill @e[type=!player]");
+        });
         each("paint shop", () -> {
             calm(); cmd("tp @a 85000 -60 0"); waitTicks(120); cmd("gamemode creative @a");
             run(m -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.monolith.f35b.net.ModNetwork.LookPick(new com.monolith.f35b.suit.Look("kz", "", 0, 7)))); waitTicks(6);
