@@ -4416,13 +4416,13 @@ public class Autopilot implements ClientModInitializer {
             cmd("give @a monolith_f35b:raw_nickel 4"); cmd("give @a minecraft:coal 3"); cmd("give @a minecraft:iron_ingot 6"); cmd("give @a monolith_f35b:nickel_ingot 1"); cmd("give @a monolith_f35b:chromium_ingot 1"); waitTicks(10);
             techAt(X + 5.5, 5.5, X + 5.5, -59.4, 2.5); waitTicks(10); int dark = get(m -> m.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, new net.minecraft.core.BlockPos(X + 5, -60, 3)));
             techUse(X + 5.5, 4.5, X + 5.5, -59.4, 2.5); check(worksWin(X + 5, 2), "a touch opens the window of the smelter"); sleep(300); shot("tech_20_smelter");
-            key("make:nickel_x2"); waitTicks(12);
+            check(!get(m -> com.monolith.f35b.client.os.Ui.last.containsKey("make:nickel_x2")) && reach("make:nickel_x2"), "its list is longer than the window, and a finger pulls it up to the nickel"); sleep(200); shot("tech_20a_smelter_list"); key("make:nickel_x2"); waitTicks(12);
             check(srv(l -> { var w = works(l, X + 5, 2); return w.job.equals("nickel_x2") && lit(l, X + 5, 2); }) && have("monolith_f35b:raw_nickel") == 0 && have("minecraft:coal") == 2, "told to smelt nickel it takes four raw and one coal and lights up: " + have("monolith_f35b:raw_nickel") + " " + have("minecraft:coal"));
             shut(); waitTicks(30); int bright = get(m -> m.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, new net.minecraft.core.BlockPos(X + 5, -60, 3)));
             check(dark < 4 && bright >= 12, "at work it is a light in the night: " + dark + " -> " + bright); techAt(X + 7.5, 4.5, X + 5.5, -59.2, 2.5); waitTicks(30); shot("tech_21_smelter_works");
             waitTicks(12 * 20);
             check(srv(l -> { var w = works(l, X + 5, 2); return w.job.isEmpty() && !lit(l, X + 5, 2); }) && inChest(X + 5, -61, 2, "monolith_f35b:nickel_ingot") == 8, "twelve seconds later eight bars lie in the chest below, twice what a furnace gives: " + inChest(X + 5, -61, 2, "monolith_f35b:nickel_ingot"));
-            techUse(X + 5.5, 4.5, X + 5.5, -59.4, 2.5); check(worksWin(X + 5, 2), "its window again"); key("make:steel_alloyed"); waitTicks(12 * 20 + 30);
+            techUse(X + 5.5, 4.5, X + 5.5, -59.4, 2.5); check(worksWin(X + 5, 2), "its window again"); reach("make:steel_alloyed"); key("make:steel_alloyed"); waitTicks(12 * 20 + 30);
             check(inChest(X + 5, -61, 2, "monolith_f35b:part_steel") == 4 && have("minecraft:iron_ingot") == 0 && have("monolith_f35b:chromium_ingot") == 0, "six iron with nickel and chromium come out as four steel parts: " + inChest(X + 5, -61, 2, "monolith_f35b:part_steel")); shut();
             cmd("time set noon"); cmd("gamemode creative @a"); waitTicks(6); run(m -> m.player.getAbilities().flying = false); waitTicks(4);
             // somebody else's machine
@@ -5053,8 +5053,9 @@ public class Autopilot implements ClientModInitializer {
     private int counted(String what, int x0, int y0, int z0, int x1, int y1, int z1) { String q = what + " " + x0 + " " + y0 + " " + z0 + " " + x1 + " " + y1 + " " + z1; cmd("?count " + q); for (int i = 0; i < 120; i++) { waitTicks(10); String r = host().get("count " + q); if (r != null) return Integer.parseInt(r.trim()); } return -1; }
     /** Takes the guest to a place of the world and waits until the land has come. */
     private void mapAt(String me, double x, double y, double z, double tx, double ty, double tz) {
+        run(m -> { if (m.player.getAbilities().mayfly) { m.player.getAbilities().flying = true; m.player.onUpdateAbilities(); } });               // he hangs where he is put and does not fall while the land comes
         cmd(String.format(Locale.ROOT, "tp %s %.1f %.1f %.1f", me, x, y, z)); waitTicks(20); wait(40, m -> Math.abs(m.player.getX() - x) < 3 && Math.abs(m.player.getZ() - z) < 3 && m.level.getChunkSource().hasChunk((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4));
-        waitTicks(60); run(m -> m.player.getAbilities().flying = true); look(tx, ty, tz); waitTicks(10);
+        waitTicks(60); look(tx, ty, tz); waitTicks(10);
     }
     private String worldState() { try { return java.nio.file.Files.readString(hostDir.resolve("world/monolith_world/state.json")); } catch (java.io.IOException e) { return ""; } }
     private void mapTrial() {
@@ -5071,15 +5072,15 @@ public class Autopilot implements ClientModInitializer {
             cmd("execute at " + me + " run mw wake"); waitTicks(100); int men = beings("minecraft:mannequin", 80); check(men >= 4, "its helpers stand on the square: " + men); shot("map_02_helpers");
         });
         each("peace in the town, and only in two", () -> {
-            cmd("gamemode survival " + me); waitTicks(20); var feet = get(m -> m.player.blockPosition().below()); String was = block(feet.getX(), feet.getY(), feet.getZ());
+            cmd("deop " + me); cmd("gamemode survival " + me); waitTicks(20); var feet = get(m -> m.player.blockPosition().below()); String was = block(feet.getX(), feet.getY(), feet.getZ());          // the staff may dig anywhere, so for this he is nobody
             run(m -> { m.player.getAbilities().flying = false; }); look(feet.getX() + 0.5, feet.getY() + 0.5, feet.getZ() + 0.5); waitTicks(5); hold(o -> o.keyAttack); waitTicks(160); release(o -> o.keyAttack); waitTicks(10);
-            check(block(feet.getX(), feet.getY(), feet.getZ()).equals(was), "a player cannot dig up the square of the peaceful town: " + was);
-            cmd("gamemode creative " + me); waitTicks(10);
+            check(block(feet.getX(), feet.getY(), feet.getZ()).equals(was), "a player cannot dig up the square of the peaceful town: " + was + " -> " + block(feet.getX(), feet.getY(), feet.getZ()));
+            cmd("op " + me); cmd("gamemode creative " + me); waitTicks(10);
             String st = ""; try { st = java.nio.file.Files.readString(hostDir.resolve("world/monolith_world/places.json")); } catch (java.io.IOException e) { say("places.json: " + e); }
             int peace = st.split("\"peace\": true", -1).length - 1; check(peace == 2, "two places of the world are peaceful: " + peace);
         });
         each("a mine with the new ores", () -> {
-            mapAt(me, -555.5, 110, -5945.5, -575, 70, -5945); int ores = around(60, 60, n -> n.startsWith("monolith_f35b:") && n.endsWith("_ore")), fresh = around(60, 60, n -> n.equals("monolith_f35b:nickel_ore") || n.equals("monolith_f35b:lead_ore") || n.equals("monolith_f35b:sulfur_ore") || n.equals("monolith_f35b:chromium_ore") || n.equals("monolith_f35b:lithium_ore") || n.equals("monolith_f35b:uranium_ore"));
+            mapAt(me, -555.5, 113, -5945.5, -575, 98, -5945); int ores = around(60, 60, n -> n.startsWith("monolith_f35b:") && n.endsWith("_ore")), fresh = around(60, 60, n -> n.equals("monolith_f35b:nickel_ore") || n.equals("monolith_f35b:lead_ore") || n.equals("monolith_f35b:sulfur_ore") || n.equals("monolith_f35b:chromium_ore") || n.equals("monolith_f35b:lithium_ore") || n.equals("monolith_f35b:uranium_ore"));
             say("the mine: ores of ours in sight " + ores + ", of the new six " + fresh); check(ores > 20 && fresh > 5, "the pit shows our ores in its walls, the new ones among them: " + ores + " / " + fresh); shot("map_03_mine");
         });
         each("oil only where it is pumped", () -> {
@@ -5123,11 +5124,13 @@ public class Autopilot implements ClientModInitializer {
             cmd("mw event close"); waitTicks(300); check(block(1212, 59, 5580).equals("minecraft:netherite_block") && block(1212, 74, 5629).equals("monolith_f35b:armor_steel"), "told to, it shuts both doors again: " + block(1212, 74, 5629)); cmd("gamemode creative " + me);
         });
         each("the vault of the Citadel asks for four keys", () -> {
-            cmd("gamemode survival " + me); mapAt(me, 262.5, 182, 239.5, 262.5, 182.5, 237.5); run(m -> m.player.getAbilities().flying = false); String lever = block(262, 182, 237), door = block(242, 53, 258); say("the handle of the vault is " + lever + ", its door " + door);
+            // the garrison of the Citadel shoots whoever comes, as it should; this trial is about the lock, so its men are taken away first and again before every pull
+            Runnable calm = () -> { cmd("kill @e[type=monolith_f35b:garrison,x=250,y=120,z=250,distance=..300]"); cmd("kill @e[type=monolith_f35b:soldier,x=250,y=120,z=250,distance=..300]"); waitTicks(8); };
+            mapAt(me, 262.5, 182, 239.5, 262.5, 182.5, 237.5); waitTicks(100); calm.run(); cmd("gamemode survival " + me); waitTicks(10); run(m -> m.player.getAbilities().flying = false); String lever = block(262, 182, 237), door = block(242, 53, 258); say("the handle of the vault is " + lever + ", its door " + door);
             check(lever.equals("minecraft:lever") && door.equals("minecraft:netherite_block"), "the handle is where the plan has it and the vault is shut");
-            look(262.5, 182.5, 237.5); waitTicks(5); press(o -> o.keyUse); waitTicks(120); check(block(242, 53, 258).equals("minecraft:netherite_block"), "with no keys the handle does not give way");
-            order("mw key 1"); order("mw key 2"); order("mw key 3"); waitTicks(10); look(262.5, 182.5, 237.5); press(o -> o.keyUse); waitTicks(120); check(block(242, 53, 258).equals("minecraft:netherite_block"), "nor with three");
-            order("mw key 4"); waitTicks(10); look(262.5, 182.5, 237.5); press(o -> o.keyUse); waitTicks(260);
+            calm.run(); look(262.5, 182.5, 237.5); waitTicks(5); press(o -> o.keyUse); waitTicks(120); check(block(242, 53, 258).equals("minecraft:netherite_block") && get(m -> m.player.getHealth()) > 19, "with no keys the handle does not give way, and nobody has hurt him: " + get(m -> m.player.getHealth()));
+            order("mw key 1"); order("mw key 2"); order("mw key 3"); waitTicks(10); calm.run(); look(262.5, 182.5, 237.5); press(o -> o.keyUse); waitTicks(120); check(block(242, 53, 258).equals("minecraft:netherite_block"), "nor with three");
+            order("mw key 4"); waitTicks(10); calm.run(); look(262.5, 182.5, 237.5); press(o -> o.keyUse); waitTicks(260); say("he stands at " + get(m -> String.format(Locale.ROOT, "%.1f %.1f %.1f", m.player.getX(), m.player.getY(), m.player.getZ())) + " with health " + get(m -> m.player.getHealth()));
             check(block(242, 53, 258).equals("minecraft:air"), "all four open it: " + block(242, 53, 258)); check(get(m -> { int n = 0; var inv = m.player.getInventory(); for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(net.minecraft.world.item.Items.TRIAL_KEY)) n++; return n; }) == 0, "and the keys stay in the lock");
             cmd("save-all flush"); waitTicks(60); String st = worldState(); check(st.contains("\"wins\":[\"" + me), "the world writes down who has done it: " + (st.contains("\"wins\"") ? st.substring(st.indexOf("\"wins\""), Math.min(st.length(), st.indexOf("\"wins\"") + 60)) : "nothing")); shot("map_09_vault"); cmd("gamemode creative " + me);
         });
@@ -6550,6 +6553,11 @@ public class Autopilot implements ClientModInitializer {
     // ------------------------------------------------------------------ the computers
     private void tapUi(double x, double y) { run(m -> { var i = new net.minecraft.client.input.MouseButtonInfo(0, 0); var e = new net.minecraft.client.input.MouseButtonEvent(x, y, i); m.screen.mouseClicked(e, false); m.screen.mouseReleased(e); }); sleep(150); }
     private void drag(double x, double y, double dx, double dy) { run(m -> m.screen.mouseClicked(new net.minecraft.client.input.MouseButtonEvent(x, y, new net.minecraft.client.input.MouseButtonInfo(0, 0)), false)); sleep(80); for (int i = 1; i <= 5; i++) { int k = i; run(m -> m.screen.mouseDragged(new net.minecraft.client.input.MouseButtonEvent(x + dx * k / 5, y + dy * k / 5, new net.minecraft.client.input.MouseButtonInfo(0, 0)), dx / 5, dy / 5)); sleep(60); } run(m -> m.screen.mouseReleased(new net.minecraft.client.input.MouseButtonEvent(x + dx, y + dy, new net.minecraft.client.input.MouseButtonInfo(0, 0)))); sleep(150); }
+    /** Pulls the list of a window up with a finger, as on a phone, until the button of this name shows. */
+    private boolean reach(String word) {
+        for (int t = 0; t < 16; t++) { if (get(m -> com.monolith.f35b.client.os.Ui.last.containsKey(word))) return true; int[] wh = get(m -> new int[]{m.screen.width, m.screen.height}); drag(wh[0] / 2.0 - 40, wh[1] / 2.0 + 30, 0, -70); sleep(120); }
+        return get(m -> com.monolith.f35b.client.os.Ui.last.containsKey(word));
+    }
     /** Presses the button with these words. */
     private boolean key(String... words) { for (int t = 0; t < 10; t++) { int[] p = get(m -> { for (String w : words) if (com.monolith.f35b.client.os.Ui.last.get(w) instanceof int[] a) return a; return null; }); if (p != null) { tapUi(p[0], p[1]); return true; } sleep(100); } say("WRONG: no button " + java.util.Arrays.toString(words) + " among " + get(m -> new java.util.TreeSet<>(com.monolith.f35b.client.os.Ui.last.keySet()).toString())); bad++; return false; }
     private void type(String s) { run(m -> { for (int c : s.codePoints().toArray()) m.screen.charTyped(new net.minecraft.client.input.CharacterEvent(c, 0)); }); sleep(80); }
