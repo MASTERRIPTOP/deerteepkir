@@ -60,6 +60,7 @@ execute if block 1212 74 5629 minecraft:air run say CHECK_BUNKER_OPEN
 execute if block 1212 59 5580 minecraft:air run say CHECK_STRONGROOM_OPEN
 execute unless block 1212 58 5580 minecraft:water unless block 1212 58 5579 minecraft:water unless block 1212 58 5582 minecraft:water run say CHECK_STRONGROOM_DRY
 mw season
+mw board
 mw event close
 #wait 14
 execute if block 1212 74 5629 minecraft:iron_block run say CHECK_BUNKER_SHUT_AGAIN

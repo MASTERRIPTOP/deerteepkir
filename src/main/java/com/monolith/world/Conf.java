@@ -48,6 +48,8 @@ public final class Conf {
     public int drop_minutes = 40, drop_live_minutes = 20;
     /** The season: days until the bunker gives the next of the four keys, and how many keys the vault of the Citadel asks for (0: it opens to anybody, as before). */
     public double key_days = 7; public int vault_keys = 4;
+    /** Everybody is told when a key comes into somebody's hands (true), or nobody knows who holds the keys (false). */
+    public boolean key_news = true;
 
     public static Conf now = new Conf();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();

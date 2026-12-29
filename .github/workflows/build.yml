@@ -26,10 +26,14 @@ jobs:
           curl -sSfL -o sv/s.jar https://meta.fabricmc.net/v2/versions/loader/1.21.11/0.19.2/1.0.1/server/jar
           curl -sSfL -o sv/mods/api.jar https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.141.4+1.21.11/fabric-api-0.141.4+1.21.11.jar
           echo eula=true > sv/eula.txt; printf 'level-type=monolith_world\\:loop\nonline-mode=false\nview-distance=8\npause-when-empty-seconds=-1\n' > sv/server.properties
+          mkdir -p sv/link/news          # where the agent of the owner's server takes the news for his bot from
           bash tools/server_test.sh ../tools/server_test.txt 1500
+          cat sv/link/news/*.json > ev/news.txt 2>/dev/null || true; echo; echo "news left for the bot: $(ls sv/link/news | wc -l)"
           cp -r sv/monolith_world_out ev/ 2>/dev/null || true; cp sv/crash-reports/* ev/ 2>/dev/null || true
           grep -c . ev/server.log; grep -q 'the looped world is up' ev/server.log
           for k in $(grep -o 'CHECK_[A-Z_]*' tools/server_test.txt | sort -u); do grep -q "\] $k\$" ev/server.log || { echo "the server never said $k"; exit 1; }; done; echo "every check of the list was said"
+          grep -q '\]: mwboard season day=1 week=1 need=4 ' ev/server.log && grep -q '\]: mwboard bunker state=open min=[0-9]* x=1212 z=5612 name=' ev/server.log && grep -q '\]: mwboard drop state=' ev/server.log && grep -q '\]: mwboard end$' ev/server.log || { echo "the board for the bot is not as it should be"; grep mwboard ev/server.log | tail -8; exit 1; }
+          for k in '"ip":"1212 5612|30|I|' '"what":"mw:open"' '"what":"mw:shut"' '"what":"mw:drop' '"name":"MONOLITH"'; do grep -qF "$k" ev/news.txt || { echo "the news for the bot lacks $k"; cat ev/news.txt; exit 1; }; done; echo "the board and the news for the bot are as they should be"
       - name: A player without the map joins
         if: contains(github.event.head_commit.message, '[join]') && contains(github.event.head_commit.message, '[server]')
         run: |

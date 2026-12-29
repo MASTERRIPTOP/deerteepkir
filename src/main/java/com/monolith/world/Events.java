@@ -70,7 +70,7 @@ public final class Events {
             l.playSound(null, p.blockPosition(), SoundEvents.IRON_DOOR_CLOSE, SoundSource.BLOCKS, 2f, 0.5f); return false;
         }
         if (!p.isCreative()) { boolean[] gone = new boolean[4]; var inv = p.getInventory(); for (int i = 0; i < inv.getContainerSize(); i++) { int k = keyOf(inv.getItem(i)); if (k >= 1 && k <= 4 && !gone[k - 1]) { gone[k - 1] = true; inv.getItem(i).shrink(1); } } }
-        String who = p.getGameProfile().name(); int d = day(); State.now.wins.add(who + " " + d + " " + System.currentTimeMillis()); State.now.won = System.currentTimeMillis(); State.dirty = true;
+        String who = p.getGameProfile().name(); int d = day(); State.now.wins.add(who + " " + d + " " + System.currentTimeMillis()); State.now.won = System.currentTimeMillis(); State.dirty = true; Link.tell("mw:win", who, d + "|" + State.now.wins.size());
         for (ServerPlayer o : l.getServer().getPlayerList().getPlayers()) {
             o.sendSystemMessage(Component.literal("МОНОЛИТ ПРОЙДЕН. " + who + " открывает хранилище Цитадели на " + d + "-й день сезона.").withColor(0xF0B04A));
             o.connection.send(new net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket(10, 100, 30)); o.connection.send(new net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket(Component.literal(who + ", день " + d).withColor(0xF0B04A)));
@@ -79,7 +79,7 @@ public final class Events {
         l.playSound(null, p.blockPosition(), SoundEvents.UI_TOAST_CHALLENGE_COMPLETE, SoundSource.MASTER, 60f, 1f);
         return true;
     }
-    static void restart() { State.now.season = System.currentTimeMillis(); State.now.won = 0; State.now.bunkerNext = 0; State.now.bunkerUntil = 0; State.now.bunkerWarned = State.now.bunkerLast = State.now.bunkerFresh = false; State.dirty = true; }
+    static void restart() { State.now.season = System.currentTimeMillis(); State.now.won = 0; State.now.bunkerNext = 0; State.now.bunkerUntil = 0; State.now.bunkerWarned = State.now.bunkerLast = State.now.bunkerFresh = false; State.dirty = true; HELD.clear(); SAID.clear(); Link.tell("mw:season", Link.NOBODY, Conf.now.key_days + "|" + Math.max(0, Math.min(4, Conf.now.vault_keys))); }
     /** A few lines for anybody who asks how the season stands. */
     static String season() {
         long now = System.currentTimeMillis(); Site b = bunker(); int w = week(); StringBuilder s = new StringBuilder();
@@ -100,7 +100,36 @@ public final class Events {
         if (s.getTickCount() % 20 != 7) return; ServerLevel l = s.overworld(); if (!WorldMod.on(l)) return;
         long now = System.currentTimeMillis(); if (State.now.season <= 0) { State.now.season = now; State.dirty = true; }
         boolean anybody = false; for (ServerPlayer p : l.players()) if (!p.isSpectator()) { anybody = true; break; }
-        try { bunker(s, l, now, anybody); drop(s, l, now, anybody); } catch (Throwable e) { System.err.println("[monolith_world] events: " + e); }
+        try { bunker(s, l, now, anybody); drop(s, l, now, anybody); holders(s, now); } catch (Throwable e) { System.err.println("[monolith_world] events: " + e); }
+    }
+
+    // ------------------------------------------------------------------ who holds the keys
+    /** The keys each man was last seen with, as bits; and when each of his keys was last spoken of. Not kept: after a restart the first look only notes what he has. */
+    private static final java.util.Map<java.util.UUID, Integer> HELD = new java.util.HashMap<>(); private static final java.util.Map<String, Long> SAID = new java.util.HashMap<>();
+    static int bits(ServerPlayer p) { boolean[] has = keys(p); int b = 0; for (int i = 0; i < 4; i++) if (has[i]) b |= 1 << i; return b; }
+    /** A key has come into somebody's hands: everybody hears of it, so that the keys are fought for. A key that only changes pockets back and forth is not cried out twice in ten minutes. */
+    private static void holders(MinecraftServer s, long now) {
+        if (!Conf.now.key_news) return;
+        for (ServerPlayer p : s.getPlayerList().getPlayers()) {
+            if (p.isSpectator() || p.isCreative()) continue; int b = bits(p); Integer was = HELD.put(p.getUUID(), b); if (was == null || (b & ~was) == 0) continue;
+            int n = Integer.bitCount(b), need = Math.max(1, Math.min(4, Conf.now.vault_keys)); String who = p.getGameProfile().name();
+            for (int i = 0; i < 4; i++) if ((b & ~was & 1 << i) != 0) {
+                Long last = SAID.put(who + i, now); if (last != null && now - last < 600_000L) continue;
+                all(s, who + " держит ключ Монолита " + ROMAN[i] + ": у него " + n + " из " + need + ".", TINT[i]); Link.tell("mw:key", who, ROMAN[i] + "|" + n + "|" + need);
+            }
+        }
+    }
+    /** For the bot of the owner, which reads the console: how the season, the bunker and the load stand, who holds keys and who has opened the vault. A name that may hold a space comes last in its line. */
+    static List<String> board(MinecraftServer s) {
+        long now = System.currentTimeMillis(); List<String> o = new ArrayList<>(); int w = week(); Site b = bunker();
+        o.add("mwboard season day=" + day() + " week=" + w + " need=" + Math.max(0, Math.min(4, Conf.now.vault_keys)) + " next_key_min=" + (w < 4 && State.now.season > 0 ? Math.max(0, State.now.season + w * stage() - now) / 60_000 : -1) + " won=" + State.now.won + " key=" + ROMAN[w - 1]);
+        if (b == null || Conf.now.bunker_minutes <= 0) o.add("mwboard bunker state=off");
+        else o.add("mwboard bunker state=" + (State.now.bunkerUntil > now ? "open" : "shut") + " min=" + (State.now.bunkerUntil > now ? (State.now.bunkerUntil - now) / 60_000 : State.now.bunkerNext > now ? (State.now.bunkerNext - now) / 60_000 : -1) + " x=" + b.x + " z=" + b.z + " name=" + b.name);
+        boolean lies = State.now.dropAt != null && State.now.dropUntil > now;
+        o.add("mwboard drop state=" + (Conf.now.drop_minutes <= 0 ? "off" : lies ? "lies" : "none") + (lies ? " x=" + State.now.dropAt[0] + " y=" + State.now.dropAt[1] + " z=" + State.now.dropAt[2] + " min=" + (State.now.dropUntil - now) / 60_000 : "") + " next_min=" + (State.now.dropNext > now ? (State.now.dropNext - now) / 60_000 : -1));
+        for (ServerPlayer p : s.getPlayerList().getPlayers()) { if (p.isSpectator() || p.isCreative()) continue; boolean[] has = keys(p); StringBuilder k = new StringBuilder(); for (int i = 0; i < 4; i++) if (has[i]) k.append(k.length() > 0 ? "+" : "").append(ROMAN[i]); if (k.length() > 0) o.add("mwboard keys " + k + " " + p.getGameProfile().name()); }
+        List<String> wins = State.now.wins; for (int i = Math.max(0, wins.size() - 10); i < wins.size(); i++) { String[] q = wins.get(i).split(" "); if (q.length == 3) o.add("mwboard win " + (i + 1) + " " + q[1] + " " + q[2] + " " + q[0]); }
+        o.add("mwboard end"); return o;
     }
 
     // ------------------------------------------------------------------ the bunker
@@ -111,24 +140,24 @@ public final class Events {
             if (State.now.bunkerFresh) fresh(s, l, b);
             long left = State.now.bunkerUntil - now;
             if (left <= 0) shut(s, l, b, now);
-            else if (left <= 5 * 60_000L && !State.now.bunkerLast && Conf.now.bunker_open_minutes > 6) { State.now.bunkerLast = true; State.dirty = true; all(s, b.name + " закроется через 5 минут.", 0xF0B04A); }
+            else if (left <= 5 * 60_000L && !State.now.bunkerLast && Conf.now.bunker_open_minutes > 6) { State.now.bunkerLast = true; State.dirty = true; all(s, b.name + " закроется через 5 минут.", 0xF0B04A); Link.tell("mw:last", Link.NOBODY, b.x + " " + b.z + "|5|" + b.name); }
             return;
         }
         if (State.now.bunkerNext <= 0) { State.now.bunkerNext = now + Math.max(1, Conf.now.bunker_first_minutes) * 60_000L; State.dirty = true; }
         long warn = Math.max(0, Conf.now.bunker_warn_minutes) * 60_000L, to = State.now.bunkerNext - now;
         if (!anybody) { if (to < warn) { State.now.bunkerNext = now + warn; State.now.bunkerWarned = false; State.dirty = true; } return; }       // the hour waits for somebody to come
         if (to <= 0) open(s, l, b, now);
-        else if (to <= warn && !State.now.bunkerWarned) { State.now.bunkerWarned = true; State.dirty = true; all(s, b.name + " откроется через " + span(to) + ": " + b.x + " " + b.z + ". В хранилище ключ Монолита " + ROMAN[week() - 1] + ".", 0xF0B04A); horn(l, 1.3f); }
+        else if (to <= warn && !State.now.bunkerWarned) { State.now.bunkerWarned = true; State.dirty = true; all(s, b.name + " откроется через " + span(to) + ": " + b.x + " " + b.z + ". В хранилище ключ Монолита " + ROMAN[week() - 1] + ".", 0xF0B04A); horn(l, 1.3f); Link.tell("mw:warn", Link.NOBODY, b.x + " " + b.z + "|" + Math.max(1, Math.round(to / 60_000f)) + "|" + ROMAN[week() - 1] + "|" + b.name); }
     }
     static void open(MinecraftServer s, ServerLevel l, Site b, long now) {
         for (String g : new String[]{"door", "strongroom"}) { Gates.Gate q = Gates.find(b.id + "." + g); if (q != null) Gates.set(q, 1); }
         State.now.bunkerUntil = now + Math.max(1, Conf.now.bunker_open_minutes) * 60_000L; State.now.bunkerWarned = false; State.now.bunkerLast = false; State.now.bunkerFresh = true; State.dirty = true;
-        all(s, b.name + " ОТКРЫТ на " + span(State.now.bunkerUntil - now) + ": " + b.x + " " + b.z + ". Охрана на местах, в хранилище ключ Монолита " + ROMAN[week() - 1] + ".", 0xE8605A); horn(l, 0.8f);
+        all(s, b.name + " ОТКРЫТ на " + span(State.now.bunkerUntil - now) + ": " + b.x + " " + b.z + ". Охрана на местах, в хранилище ключ Монолита " + ROMAN[week() - 1] + ".", 0xE8605A); horn(l, 0.8f); Link.tell("mw:open", Link.NOBODY, b.x + " " + b.z + "|" + Math.max(1, Conf.now.bunker_open_minutes) + "|" + ROMAN[week() - 1] + "|" + b.name);
     }
     static void shut(MinecraftServer s, ServerLevel l, Site b, long now) {
         for (String g : new String[]{"door", "strongroom"}) { Gates.Gate q = Gates.find(b.id + "." + g); if (q != null) Gates.set(q, 0); }
         State.now.bunkerUntil = 0; State.now.bunkerFresh = false; State.now.bunkerNext = now + Math.max(1, Conf.now.bunker_minutes) * 60_000L; State.dirty = true;
-        all(s, b.name + " закрыт. Следующий раз через " + span(State.now.bunkerNext - now) + ". Кто остался внутри, выйдет рычагом у ворот.", 0xB8C0C8);
+        all(s, b.name + " закрыт. Следующий раз через " + span(State.now.bunkerNext - now) + ". Кто остался внутри, выйдет рычагом у ворот.", 0xB8C0C8); Link.tell("mw:shut", Link.NOBODY, Math.max(1, Conf.now.bunker_minutes) + "|" + b.name);
     }
     /** When the first man is near enough for the place to be there: the guards are back at their posts, the chests are full again and the key lies in its box. */
     private static void fresh(MinecraftServer s, ServerLevel l, Site b) {
@@ -187,7 +216,7 @@ public final class Events {
         Brain.run(s, l, "data merge block " + x + " " + y + " " + z + " {LootTable:\"monolith_world:chests/drop" + (Brain.ARSENAL ? "" : "_plain") + "\"}");
         BlockPos fire = at.east(); if (l.getBlockState(fire).isAir() || l.getBlockState(fire).canBeReplaced()) { l.setBlock(fire.below(), Blocks.HAY_BLOCK.defaultBlockState(), 3); Brain.run(s, l, "setblock " + fire.getX() + " " + fire.getY() + " " + fire.getZ() + " minecraft:campfire[lit=true,signal_fire=true]"); }
         State.now.dropAt = new int[]{x, y, z}; State.now.dropUntil = now + Math.max(1, Conf.now.drop_live_minutes) * 60_000L; State.dirty = true;
-        all(s, "Сброс груза: " + x + " " + y + " " + z + " (" + Planet.get().layout.where(x, z) + "). Дым видно издалека, лежит " + span(State.now.dropUntil - now) + ".", 0x6FD0FF);
+        all(s, "Сброс груза: " + x + " " + y + " " + z + " (" + Planet.get().layout.where(x, z) + "). Дым видно издалека, лежит " + span(State.now.dropUntil - now) + ".", 0x6FD0FF); Link.tell("mw:drop", Link.NOBODY, x + " " + y + " " + z + "|" + Math.max(1, Conf.now.drop_live_minutes) + "|" + Planet.get().layout.where(x, z));
         for (ServerPlayer o : l.players()) l.playSound(null, o.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.MASTER, 3f, 0.7f);
     }
     private static void clear(ServerLevel l, BlockPos at) {
