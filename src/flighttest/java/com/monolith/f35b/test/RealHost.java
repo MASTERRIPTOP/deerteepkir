@@ -22,6 +22,18 @@ final class RealHost {
     private static long read;
     private static int tick;
     private static final java.util.Map<String, net.minecraft.core.BlockPos> ASKED = new java.util.LinkedHashMap<>();
+    private static final java.util.Map<String, Integer> COUNTED = new java.util.LinkedHashMap<>();
+    /** How many blocks of a kind lie in a box of the world; a star in the name stands for anything. The land is made if it is not there yet. */
+    private static int count(net.minecraft.server.level.ServerLevel l, String what, int x0, int y0, int z0, int x1, int y1, int z1) {
+        int star = what.indexOf('*'); String pre = star < 0 ? what : what.substring(0, star), suf = star < 0 ? null : what.substring(star + 1);
+        java.util.Map<net.minecraft.world.level.block.Block, Boolean> known = new java.util.HashMap<>(); int n = 0; var p = new net.minecraft.core.BlockPos.MutableBlockPos();
+        for (int cx = x0 >> 4; cx <= x1 >> 4; cx++) for (int cz = z0 >> 4; cz <= z1 >> 4; cz++) {
+            var c = l.getChunk(cx, cz);
+            for (int x = Math.max(x0, cx << 4); x <= Math.min(x1, (cx << 4) + 15); x++) for (int z = Math.max(z0, cz << 4); z <= Math.min(z1, (cz << 4) + 15); z++) for (int y = y0; y <= y1; y++)
+                if (known.computeIfAbsent(c.getBlockState(p.set(x, y, z)).getBlock(), k -> { String id = net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(k).toString(); return suf == null ? id.equals(pre) : id.startsWith(pre) && id.endsWith(suf); })) n++;
+        }
+        return n;
+    }
 
     static void init() {
         System.out.println("JETTEST a real server is up for the trial");
@@ -44,6 +56,7 @@ final class RealHost {
                         for (String line : fresh.split("\n")) if (!line.isBlank()) {
                             System.out.println("JETTEST cmd " + line.strip());
                             if (line.startsWith("?chest ")) { String[] w = line.strip().split(" "); ASKED.put(w[1] + " " + w[2] + " " + w[3], new net.minecraft.core.BlockPos(Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]))); }      // a question, not a command: what lies in that box
+                            else if (line.startsWith("?count ")) { String[] w = line.strip().split(" "); COUNTED.put(line.strip().substring(7), count(s.overworld(), w[1], Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4]), Integer.parseInt(w[5]), Integer.parseInt(w[6]), Integer.parseInt(w[7]))); }
                             else s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), line.strip());
                         }
                     }
@@ -56,6 +69,7 @@ final class RealHost {
                     for (int i = 0; c != null && i < c.getContainerSize(); i++) { var st = c.getItem(i); if (!st.isEmpty()) lies.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).getPath()).append('*').append(st.getCount()).append(st.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME) ? "[" + st.getHoverName().getString() + "]" : "").append(';'); }
                     o.append("chest ").append(q.getKey()).append('=').append(lies).append('\n');
                 }
+                for (var q : COUNTED.entrySet()) o.append("count ").append(q.getKey()).append('=').append(q.getValue()).append('\n');
                 o.append("tick=").append(tick).append('\n').append(String.format(Locale.ROOT, "mspt=%.2f\n", s.getAverageTickTimeNanos() / 1e6)).append("saved=").append(com.monolith.f35b.entity.Free.saved).append('\n').append("land=").append(com.monolith.f35b.war.Pregen.made()).append(' ').append(com.monolith.f35b.war.Pregen.running()).append('\n');
                 for (ServerPlayer p : s.getPlayerList().getPlayers()) {
                     Entity v = p.getVehicle();
