@@ -72,6 +72,6 @@ public final class Paint {
         }
     }
     /** A little picture of a camouflage for the menu: a side view, some three patches wide. */
-    public static int[] swatch(String camo, int w, int h) { Camo k = Camo.of(camo); int[] o = new int[w * h]; if (k == null) return o; float[] m = new float[3]; for (int i = 0; i < w * h; i++) { k.at(1.3f, -(i / w) * 3.1f / w, (i % w) * 3.1f / w + 4, 0, m); o[i] = 0xFF000000 | Math.round(m[0]) << 16 | Math.round(m[1]) << 8 | Math.round(m[2]); } return o; }
+    public static int[] swatch(String camo, int w, int h) { Camo k = Camo.of(camo); int[] o = new int[w * h]; if (k == null) return o; float[] m = new float[3]; for (int i = 0; i < w * h; i++) { k.at(1.3f, (h - 1 - i / w) * 3.1f / w, (i % w) * 3.1f / w + 4, 0, m); o[i] = 0xFF000000 | Math.round(m[0]) << 16 | Math.round(m[1]) << 8 | Math.round(m[2]); } return o; }
     private Paint() { }
 }

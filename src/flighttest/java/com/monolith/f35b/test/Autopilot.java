@@ -3685,6 +3685,11 @@ public class Autopilot implements ClientModInitializer {
             int Z = X + 700; cmd("tp @a " + Z + ".5 -60 8.5 180 0"); waitTicks(60); String[] cs = {"carbon", "circuit", "neon", "royal", "inferno", "galaxy", "toxic", "aurora"}; for (int i = 0; i < 8; i++) { int id = put(i % 2 == 0 ? "t90m" : "leopard2a7", Z - 18.2 + i * 5.2, -59.05, i % 2 == 0 ? -8 : -10, yaw(28), V3.ZERO); String k = cs[i]; srv(l -> { l.getEntity(id).setAttached(com.monolith.f35b.suit.Livery.TYPE, new com.monolith.f35b.suit.Livery("mono", k)); return 0; }); } run(m -> m.options.hideGui = true); at(Z, -56.4, 12.5, Z, -59, -9); sleep(6000); shot("f_27_tanks"); at(Z - 11, -58, 0, Z - 13, -59, -8); sleep(700); shot("f_28_tanks_near"); at(Z + 2, -58, 0, Z, -59, -9); sleep(700); shot("f_29_tanks_near"); at(Z + 14, -58, 0.5, Z + 15.6, -59, -9); sleep(700); shot("f_29b_tanks_new"); run(m -> m.options.hideGui = false); sweep();
             String may = srv(l -> com.monolith.f35b.war.Rig.camos()); check(may.equals("volunteer=carbon veteran=carbon,circuit,toxic guard=carbon,circuit,toxic,neon,royal,aurora legend=carbon,circuit,toxic,neon,royal,aurora,inferno,galaxy"), "who may wear what: " + may);
             String grown = srv(l -> com.monolith.f35b.war.Rig.grown()); String[] gr = grown.split(" \\| "); check(gr.length == 4 && gr[0].equals("volunteer=carbon veteran=carbon,circuit,toxic guard=carbon,circuit,neon,royal,toxic,aurora legend=carbon,circuit,neon,royal,inferno,galaxy,toxic,aurora new") && gr[1].equals("volunteer=carbon veteran=carbon,circuit guard=carbon,circuit,neon,royal,toxic,aurora legend=carbon,circuit,neon,royal,inferno,galaxy,aurora own") && gr[2].equals("true") && gr[3].equals(may), "a server of an older version is given the new ones once, and what its owner struck out or wrote himself stays: " + grown);
+            // what the owner's Telegram bot asks the console
+            java.util.List<String> lands = answer("monolith board lands"), rich = answer("monolith board money 10 all"), known = answer("monolith card " + me + " all"); say("boards: " + lands + " " + rich); say("card: " + known);
+            check(lands.size() == 5 && lands.get(4).equals("board end lands 4 4") && lands.get(0).startsWith("board lands 1 ") && lands.stream().anyMatch(q -> q.matches("board lands \\d \\d+ СЕВ \\d+ \\d+ Северный союз")), "countries by their land, and a name of two words comes whole: " + lands);
+            check(rich.size() >= 2 && rich.stream().anyMatch(q -> q.matches("board money \\d+ \\d+ " + me + " \\d+")) && rich.get(rich.size() - 1).startsWith("board end money "), "the richest, the player among them: " + rich);
+            check(known.size() == 1 && known.get(0).startsWith("card " + me + " money=") && known.get(0).contains(" tier=legend until=") && !known.get(0).contains(" until=0 ") && known.get(0).contains(" tag=МОН nation="), "what is known of a man with a country and a status: " + known);
         });
         each("front duty", () -> {
             os("duty"); for (String[] q : new String[][]{{"где нефть", "геолог"}, {"что нужно для абрамса", "Абрамс"}, {"почём солярка", "кр"}, {"как захватить область", "Штандарт"}, {"когда война", "всегда"}, {"кто побеждает", "Твоя страна"}, {"asdf qwer", "Не понял"}}) { words("ask", q[0]); enter(257); check(wait(4, m -> { var t = com.monolith.f35b.client.os.Lands.TALK; var z = t.get(t.size() - 1); return z[0].isEmpty() && z[1].contains(q[1]); }), q[0] + " -> " + get(m -> { var t = com.monolith.f35b.client.os.Lands.TALK; return t.get(t.size() - 1)[1]; })); sleep(300); } shot("f_30_duty"); key("home"); sleep(400); shot("f_31_home"); run(m -> m.screen.onClose());
@@ -5007,6 +5012,21 @@ public class Autopilot implements ClientModInitializer {
     }
     /** What the server's side knows, as it wrote it down a moment ago. */
     private java.util.Map<String, String> host() { var m = new java.util.HashMap<String, String>(); try { for (String l : java.nio.file.Files.readAllLines(hostDir.resolve("real.txt"))) { int i = l.indexOf('='); if (i > 0) m.put(l.substring(0, i), l.substring(i + 1)); } } catch (java.io.IOException e) { } return m; }
+    /** What a command answers to the console of this game's own server, a line at a time. */
+    private java.util.List<String> answer(String line) {
+        return srv(l -> { java.util.List<String> out = new java.util.ArrayList<>(); var s = l.getServer(); s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSource(new net.minecraft.commands.CommandSource() {
+            @Override public void sendSystemMessage(Component c) { for (String q : c.getString().split("\n")) out.add(q); }
+            @Override public boolean acceptsSuccess() { return true; } @Override public boolean acceptsFailure() { return true; } @Override public boolean shouldInformAdmins() { return false; }
+        }), line); return out; });
+    }
+    /** What the console of the server answers to a command that only asks, a line at a time. */
+    private java.util.List<String> asks(String line) {
+        String was = host().getOrDefault("asked", "0"); cmd("?ask " + line); wait(8, m -> !was.equals(host().getOrDefault("asked", "0"))); waitTicks(4);
+        var h = host(); java.util.List<String> l = new java.util.ArrayList<>(); try { for (int i = 0; i < Integer.parseInt(h.getOrDefault("said", "0")); i++) l.add(h.getOrDefault("said." + i, "")); } catch (NumberFormatException e) { } return l;
+    }
+    /** The news our mods have left for the owner's bot so far: "what name text". */
+    private java.util.List<String> news() { var h = host(); java.util.List<String> l = new java.util.ArrayList<>(); try { for (int i = 0; i < Integer.parseInt(h.getOrDefault("news", "0")); i++) l.add(h.getOrDefault("news." + i, "")); } catch (NumberFormatException e) { } return l; }
+    private boolean told(String start) { return wait(8, m -> news().stream().anyMatch(n -> n.startsWith(start))); }
     private double[] hostAt(String k) { String v = host().get(k); if (v == null) return null; String[] w = v.split(" "); try { return new double[]{Double.parseDouble(w[0]), Double.parseDouble(w[1]), Double.parseDouble(w[2])}; } catch (RuntimeException e) { return null; } }
     private static double sq(double v) { return v * v; }
     private void joinReal() {
@@ -5089,7 +5109,9 @@ public class Autopilot implements ClientModInitializer {
             say("mods of ours on the server: " + String.join(" ", java.util.Arrays.stream(hostDir.resolve("mods").toFile().list()).filter(n -> n.startsWith("monolith")).sorted().toList()));
             check("LoopGenerator".equals(host().get("gen")), "the server's world is the looped one of the map mod: " + host().get("gen"));
             // the map's jar lies in the mods folder of this game too, as it would if a player were handed it by mistake: it says it is of the server side, and the game leaves it alone
-            check(get(m -> java.nio.file.Files.exists(m.gameDirectory.toPath().resolve("mods/monolith-world-1.1.0.jar")) && !net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("monolith_world")), "the map is a mod of the server side: the guest's own game has its file and has not loaded it");
+            String[] maps = get(m -> m.gameDirectory.toPath().resolve("mods").toFile().list((d, n) -> n.startsWith("monolith-world-") && n.endsWith(".jar"))); say("the map's file in the guest's own game: " + (maps == null ? "none" : String.join(" ", maps)));
+            check(maps != null && maps.length == 1 && !net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("monolith_world"), "the map is a mod of the server side: the guest's own game has its file and has not loaded it");
+            check(told("ml:new " + me), "the owner's bot is told of a newcomer: " + news());
             double[] at = hostAt("pos"); say("a newcomer appears at " + (at == null ? "?" : String.format(Locale.ROOT, "%.0f %.0f %.0f", at[0], at[1], at[2])));
             check(at != null && Math.abs(at[0] + 1968) < 300 && Math.abs(at[2] + 928) < 300, "and that is the peaceful town of the newcomers");
             cmd("gamemode creative " + me); cmd("gamerule advance_time false"); cmd("time set noon"); cmd("weather clear"); waitTicks(40);
@@ -5143,11 +5165,14 @@ public class Autopilot implements ClientModInitializer {
         each("the bunker opens at its hour", () -> {
             mapAt(me, 1212.5, 78, 5646.5, 1212.5, 75, 5630); String leaf = block(1212, 74, 5629); check(leaf.equals("monolith_f35b:armor_steel"), "the bunker stands shut behind a door of our steel: " + leaf); shot("map_06_bunker_shut");
             cmd("mw event bunker"); waitTicks(300); check(block(1212, 74, 5629).equals("minecraft:air"), "told that its hour has come, it opens: " + block(1212, 74, 5629)); shot("map_07_bunker_open");
+            check(told("mw:open MONOLITH 1212 5612|30|I|"), "and the bot hears that it is open, where, for how long and with which key: " + news());
+            java.util.List<String> mw = asks("mw board"); say("the map's board: " + mw); check(mw.size() >= 4 && mw.get(0).startsWith("mwboard season day=1 week=1 need=4 ") && mw.stream().anyMatch(q -> q.startsWith("mwboard bunker state=open min=") && q.contains(" x=1212 z=5612 name=")) && mw.stream().anyMatch(q -> q.startsWith("mwboard drop state=")) && mw.get(mw.size() - 1).equals("mwboard end"), "the map answers the bot how the season, the bunker and the load stand");
             boolean guards = wait(40, m -> { int n = 0; for (var e : m.level.entitiesForRendering()) if (e instanceof com.monolith.f35b.entity.SoldierEntity && e.distanceTo(m.player) < 90) n++; return n >= 5; }); check(guards, "its guards are at their posts: soldiers of ours in sight " + get(m -> { int n = 0; for (var e : m.level.entitiesForRendering()) if (e instanceof com.monolith.f35b.entity.SoldierEntity) n++; return n; }));
             cmd("gamemode spectator " + me); mapAt(me, 1212.5, 59, 5576.5, 1212.5, 59.5, 5573.5); cmd("?chest 1212 59 5573"); waitTicks(40); String box = host().get("chest 1212 59 5573"); say("the box of the strongroom: " + box);
             check(box != null && box.contains("trial_key") && box.contains("Ключ Монолита I"), "the key of the first week lies in the strongroom"); check(block(1212, 59, 5580).equals("minecraft:air"), "and the second door stands open: " + block(1212, 59, 5580)); shot("map_08_strongroom");
             cmd("save-all flush"); waitTicks(60); String st = worldState(); check(st.contains("\"bunkerUntil\":") && !st.contains("\"bunkerUntil\":0,"), "the world remembers that the bunker is open");
             cmd("mw event close"); waitTicks(300); check(block(1212, 59, 5580).equals("minecraft:netherite_block") && block(1212, 74, 5629).equals("monolith_f35b:armor_steel"), "told to, it shuts both doors again: " + block(1212, 74, 5629)); cmd("gamemode creative " + me);
+            check(told("mw:shut MONOLITH 180|"), "and the bot hears that it has shut and when it opens next: " + news());
         });
         each("the vault of the Citadel asks for four keys", () -> {
             // the garrison of the Citadel shoots whoever comes, as it should; this trial is about the lock, so its men are taken away first and again before every pull
@@ -5160,6 +5185,8 @@ public class Autopilot implements ClientModInitializer {
             order("mw key 1"); order("mw key 2"); order("mw key 3"); waitTicks(10); calm.run(); look(262.5, 182.5, 237.5); press(o -> o.keyUse); waitTicks(120); check(block(242, 53, 258).equals("minecraft:netherite_block"), "nor with three");
             order("mw key 4"); waitTicks(10); calm.run(); look(262.5, 182.5, 237.5); press(o -> o.keyUse); waitTicks(260); say("he stands at " + get(m -> String.format(Locale.ROOT, "%.1f %.1f %.1f", m.player.getX(), m.player.getY(), m.player.getZ())) + " with health " + get(m -> m.player.getHealth()));
             check(block(242, 53, 258).equals("minecraft:air"), "all four open it: " + block(242, 53, 258)); check(get(m -> { int n = 0; var inv = m.player.getInventory(); for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(net.minecraft.world.item.Items.TRIAL_KEY)) n++; return n; }) == 0, "and the keys stay in the lock");
+            check(told("mw:key " + me + " IV|4|4") && told("mw:win " + me + " 1|1"), "the bot hears who has taken the last key and who has opened the vault: " + news());
+            java.util.List<String> won = asks("mw board"); check(won.stream().anyMatch(q -> q.startsWith("mwboard win 1 1 ") && q.endsWith(" " + me)), "and the map's board names him: " + won);
             cmd("gamerule spawn_mobs true"); cmd("save-all flush"); waitTicks(60); String st = worldState(); check(st.contains("\"wins\":[\"" + me), "the world writes down who has done it: " + (st.contains("\"wins\"") ? st.substring(st.indexOf("\"wins\""), Math.min(st.length(), st.indexOf("\"wins\"") + 60)) : "nothing")); shot("map_09_vault"); cmd("gamemode creative " + me);
         });
         each("a load from the sky", () -> {
@@ -5167,11 +5194,26 @@ public class Autopilot implements ClientModInitializer {
             String st = worldState(); int i = st.indexOf("\"dropAt\":["); check(i >= 0, "a load has been dropped and the world knows where"); if (i < 0) return;
             String[] w = st.substring(i + 10, st.indexOf(']', i)).split(","); int x = Integer.parseInt(w[0].trim()), y = Integer.parseInt(w[1].trim()), z = Integer.parseInt(w[2].trim()); say("the load lies at " + x + " " + y + " " + z);
             mapAt(me, x + 6.5, y + 5, z + 6.5, x + 0.5, y + 0.5, z + 0.5); check(block(x, y, z).equals("minecraft:barrel") && block(x + 1, y, z).equals("minecraft:campfire"), "a barrel on dry land with a fire beside it that smokes: " + block(x, y, z) + ", " + block(x + 1, y, z)); shot("map_10_drop");
+            check(told("mw:drop MONOLITH " + x + " " + y + " " + z + "|20|") || told("mw:drop#1/2."), "the bot hears where the load lies: " + news());
         });
         each("the smelter and the ores, on the server of the map", () -> {
             int g = get(m -> m.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, m.player.getBlockX() + 3, m.player.getBlockZ())); int x = get(m -> m.player.getBlockX() + 3), z = get(m -> m.player.getBlockZ());
             cmd("setblock " + x + " " + g + " " + z + " monolith_f35b:smelter[facing=north]"); cmd("setblock " + x + " " + (g + 1) + " " + (z + 3) + " monolith_f35b:deepslate_uranium_ore"); waitTicks(20);
             check(block(x, g, z).equals("monolith_f35b:smelter") && block(x, g + 1, z + 3).equals("monolith_f35b:deepslate_uranium_ore"), "the server of the map knows the smelter and the new ores"); shot("map_11_smelter");
+        });
+        each("what the owner's bot can ask the console", () -> {
+            cmd("monolith money give " + me + " 2500"); cmd("monolith xp " + me + " 700"); waitTicks(10);
+            java.util.List<String> top = asks("monolith board money 5 all"), plain = asks("monolith board money 5"), lvl = asks("monolith board level 5 all"), bad = asks("monolith board nonsense"), card = asks("monolith card " + me + " all"), lands = asks("monolith board lands");
+            say("boards: " + top + " " + plain + " " + lvl + " " + bad + " " + lands); say("card: " + card);
+            java.util.regex.Matcher known = java.util.regex.Pattern.compile("^card " + me + " money=(\\d+) level=(\\d+) xp=(\\d+) ").matcher(card.isEmpty() ? "" : card.get(0)); boolean read = known.find(); long money = read ? Long.parseLong(known.group(1)) : -1; int level = read ? Integer.parseInt(known.group(2)) : -1, xp = read ? Integer.parseInt(known.group(3)) : -1;
+            check(top.size() == 2 && top.get(0).equals("board money 1 " + money + " " + me + " " + level) && money >= 3500 && top.get(1).equals("board end money 1 1"), "who is richest, a line a place and how many there are: " + top);
+            check(plain.size() == 1 && plain.get(0).equals("board end money 0 0"), "an operator is left out of the list unless asked for: " + plain);
+            check(lvl.size() == 2 && lvl.get(0).equals("board level 1 " + level + " " + me + " " + xp) && xp >= 700 && level >= 4, "levels by experience: " + lvl); check(bad.size() == 1 && bad.get(0).equals("board none nonsense"), "a list that is not there: " + bad);
+            check(lands.size() == 1 && lands.get(0).equals("board end lands 0 0"), "no countries yet: " + lands);
+            check(card.size() == 1 && read && card.get(0).contains(" place_money=1 place_level=1 place_kills=") && card.get(0).contains(" medals=") && card.get(0).contains(" online=true ") && card.get(0).contains(" staff=true ") && card.get(0).endsWith(" tag=- nation=-"), "what is known of one man, in one line: " + card);
+            check(asks("monolith card Nobody_here").equals(java.util.List.of("card none Nobody_here")), "and of one who was never here");
+            cmd("monolith donate give " + me + " veteran 30 trial-1"); check(told("ml:donate " + me + " Ветеран|30|★★"), "the bot hears of a status given: " + news());
+            check(news().stream().noneMatch(n -> n.endsWith(" STALE")), "every piece of news bears the time it was written");
         });
         say("the server's tick at the end " + host().get("mspt") + " ms, chunks it holds " + host().get("chunks"));
     }

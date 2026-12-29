@@ -26,7 +26,7 @@ public record Camo(int style, int[] colours, float size) {
         add("arctic", DIGITAL, .9f, 0xd4d8d9, 0xaeb7bc, 0x7a868d, 0xeceff0); add("wash", WASH, 1f, 0x5b6046, 0x454a35, 0x373b2c, 0xe0e3df); add("city", SPLINTER, .7f, 0x878b8d, 0x565b5e, 0x2d3033, 0xb4b8ba); add("sea", DAZZLE, 1.2f, 0x62788a, 0x3f5464, 0x27343f, 0x93a7b4);
         add("aggressor", SPLINTER, 1f, 0x40658c, 0x6e93b2, 0x243850, 0xa4bccd); add("zebra", DAZZLE, 1f, 0xdcdcd4, 0x26282a, 0x1a1b1c, 0xc4c6c0); add("monolith", LINES, .9f, 0x181a1e, 0x21252b, 0x101215, 0x27a6c8); add("ember", LINES, .8f, 0x1a1a1b, 0x2a1713, 0x101010, 0xd0512c); add("gold", HEX, .7f, 0xc69f33, 0x98731f, 0x6d5116, 0xeacf78);
         // 9.10: for the snow and for the cities
-        add("frost", SPLINTER, .9f, 0xe4e9ec, 0xbccad4, 0x8fa2b0, 0xf7f9fa); add("blizzard", FLECK, 1f, 0xe1e5e6, 0xf4f6f6, 0xa3acaf, 0x575e61); add("tundra", PATCH, 1.25f, 0xd3d7d2, 0x8d8769, 0x5c5b45, 0xf0f2ee); add("irbis", SPOTS, 1f, 0xcdd1d0, 0xa3a8a8, 0x33383b, 0xeef0ef);
+        add("frost", SPLINTER, .9f, 0xe4e9ec, 0xbccad4, 0x8fa2b0, 0xf7f9fa); add("blizzard", FLECK, 1f, 0xe1e5e6, 0xf4f6f6, 0xa3acaf, 0x575e61); add("tundra", PATCH, 1.25f, 0xd3d7d2, 0x8d8769, 0x5c5b45, 0xf0f2ee); add("irbis", SPOTS, 1f, 0xd2d6d5, 0xa3a8a8, 0x2f3437, 0xf0f2f1);
         add("concrete", PATCH, 1.2f, 0x8c8f8d, 0x717573, 0x565a58, 0xa6a9a7); add("berlin", BLOCKS, 1f, 0x8b8e90, 0x5d4b3c, 0x2f3133, 0xd9d9d3); add("asphalt", HEX, .8f, 0x3b3e41, 0x2c2f32, 0x202224, 0x4f5356); add("brick", BLOCKS, .55f, 0x7c4a3a, 0x673d30, 0x8f8a84, 0x4a352e);
     }
     /** Of the names, those that uniforms are made in too come first; "" is the paint of the factory. */
@@ -117,10 +117,10 @@ public record Camo(int style, int[] colours, float size) {
                 set(o, h < .36f ? c[0] : h < .62f ? c[1] : h < .84f ? c[2] : c[3]);
             }
             case SPOTS -> {                                               // rosettes of a big cat: a dark ring round a grey heart, on fur that is lighter in clouds
-                lay(o, c[3], step(noise(a * .8f, b * .8f, side * 2.9f, 121), .1f, .3f)); float q = 1.75f, u = a * q, v = b * q, best = 9, turn = 0, wob = 1 + .3f * noise(a * 3.1f, b * 3.1f, side * 1.7f, 127); int i = (int) Math.floor(u), j = (int) Math.floor(v);
+                lay(o, c[3], step(noise(a * .8f, b * .8f, side * 2.9f, 121), .1f, .3f)); float q = 1.05f, u = a * q, v = b * q, best = 9, turn = 0, wob = 1 + .3f * noise(a * 2.3f, b * 2.3f, side * 1.7f, 127); int i = (int) Math.floor(u), j = (int) Math.floor(v);
                 for (int di = -1; di <= 1; di++) for (int dj = -1; dj <= 1; dj++) {
                     int ci = i + di, cj = j + dj; if (rnd(ci, cj, side, 122) < .22f) continue;
-                    float px = ci + .25f + .5f * rnd(ci, cj, side, 123), py = cj + .25f + .5f * rnd(ci, cj, side, 124), r = .24f + .17f * rnd(ci, cj, side, 125), dx = u - px, dy = (v - py) * 1.2f, d = (float) Math.sqrt(dx * dx + dy * dy) / r * wob;
+                    float px = ci + .28f + .44f * rnd(ci, cj, side, 123), py = cj + .28f + .44f * rnd(ci, cj, side, 124), r = .27f + .16f * rnd(ci, cj, side, 125), dx = u - px, dy = (v - py) * 1.2f, d = (float) Math.sqrt(dx * dx + dy * dy) / r * wob;
                     if (d < best) { best = d; turn = (float) Math.atan2(dy, dx) + 6.283f * rnd(ci, cj, side, 126); }
                 }
                 float open = step((float) Math.cos(turn), .72f, .2f);                                                  // the ring is open on one side, as on the animal

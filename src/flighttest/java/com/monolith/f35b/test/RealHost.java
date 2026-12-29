@@ -23,6 +23,20 @@ final class RealHost {
     private static int tick;
     private static final java.util.Map<String, net.minecraft.core.BlockPos> ASKED = new java.util.LinkedHashMap<>();
     private static final java.util.Map<String, Integer> COUNTED = new java.util.LinkedHashMap<>();
+    /** The news our mods have left for the owner's bot, taken away as his agent would take it: "what name text" a piece. And what the console answered to the last question put with "?ask". */
+    private static final java.util.List<String> NEWS = new java.util.ArrayList<>(), SAID = new java.util.ArrayList<>(); private static int asked;
+    private static void news(Path box) {
+        try (var all = Files.list(box)) { for (Path f : all.filter(q -> q.getFileName().toString().matches("[0-9a-f]{32}\\.json")).sorted().toList()) { var o = com.google.gson.JsonParser.parseString(Files.readString(f, StandardCharsets.UTF_8)).getAsJsonObject(); NEWS.add(o.get("what").getAsString() + " " + o.get("name").getAsString() + " " + o.get("ip").getAsString() + (Math.abs(System.currentTimeMillis() - o.get("time").getAsLong()) < 60_000 ? "" : " STALE")); Files.delete(f); } }
+        catch (IOException | RuntimeException e) { System.out.println("JETTEST news: " + e); }
+    }
+    private static void ask(net.minecraft.server.MinecraftServer s, String line) {
+        SAID.clear(); asked++;
+        s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSource(new net.minecraft.commands.CommandSource() {
+            @Override public void sendSystemMessage(net.minecraft.network.chat.Component c) { for (String l : c.getString().split("\n")) SAID.add(l); }
+            @Override public boolean acceptsSuccess() { return true; } @Override public boolean acceptsFailure() { return true; } @Override public boolean shouldInformAdmins() { return false; }
+        }), line);
+        s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), line);                     // and once as the console itself, so that the answer stands in the server's log as the agent would read it
+    }
     /** How many blocks of a kind lie in a box of the world; a star in the name stands for anything. The land is made if it is not there yet. */
     private static int count(net.minecraft.server.level.ServerLevel l, String what, int x0, int y0, int z0, int x1, int y1, int z1) {
         int star = what.indexOf('*'); String pre = star < 0 ? what : what.substring(0, star), suf = star < 0 ? null : what.substring(star + 1);
@@ -39,6 +53,7 @@ final class RealHost {
         System.out.println("JETTEST a real server is up for the trial");
         Path dir = FabricLoader.getInstance().getGameDir(), in = dir.resolve("real.cmd"), out = dir.resolve("real.txt"), tmp = dir.resolve("real.tmp");
         try { Files.deleteIfExists(in); Files.deleteIfExists(out); } catch (IOException e) { }
+        Path box = dir.resolve("link").resolve("news"); try { Files.createDirectories(box); } catch (IOException e) { System.out.println("JETTEST no box for the news: " + e); }
         ServerPlayConnectionEvents.JOIN.register((h, sender, s) -> {
             String n = h.player.getScoreboardName();
             System.out.println("JETTEST joined " + n);
@@ -56,13 +71,16 @@ final class RealHost {
                         for (String line : fresh.split("\n")) if (!line.isBlank()) {
                             System.out.println("JETTEST cmd " + line.strip());
                             if (line.startsWith("?chest ")) { String[] w = line.strip().split(" "); ASKED.put(w[1] + " " + w[2] + " " + w[3], new net.minecraft.core.BlockPos(Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]))); }      // a question, not a command: what lies in that box
+                            else if (line.startsWith("?ask ")) ask(s, line.strip().substring(5));
                             else if (line.startsWith("?count ")) { String[] w = line.strip().split(" "); COUNTED.put(line.strip().substring(7), count(s.overworld(), w[1], Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4]), Integer.parseInt(w[5]), Integer.parseInt(w[6]), Integer.parseInt(w[7]))); }
                             else s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), line.strip());
                         }
                     }
                 }
                 if (tick % 2 != 0) return;
-                StringBuilder o = new StringBuilder();
+                news(box); StringBuilder o = new StringBuilder();
+                o.append("news=").append(NEWS.size()).append('\n'); for (int i = 0; i < NEWS.size(); i++) o.append("news.").append(i).append('=').append(NEWS.get(i)).append('\n');
+                o.append("asked=").append(asked).append('\n').append("said=").append(SAID.size()).append('\n'); for (int i = 0; i < SAID.size(); i++) o.append("said.").append(i).append('=').append(SAID.get(i)).append('\n');
                 o.append("gen=").append(s.overworld().getChunkSource().getGenerator().getClass().getSimpleName()).append('\n');
                 for (var q : ASKED.entrySet()) {
                     var c = s.overworld().isLoaded(q.getValue()) ? net.minecraft.world.level.block.entity.HopperBlockEntity.getContainerAt(s.overworld(), q.getValue()) : null; StringBuilder lies = new StringBuilder(c == null ? "none" : "");

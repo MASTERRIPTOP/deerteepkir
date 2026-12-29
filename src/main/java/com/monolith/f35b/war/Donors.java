@@ -69,6 +69,7 @@ public final class Donors {
         boolean same = runs(d) && d.tier.equals(tier), higher = runs(d) && height(d.tier) > height(tier); if (higher) { if (!order.isEmpty()) book.orders.remove(order); return name + " уже имеет статус выше: " + d.tier; }
         if (!same) { d.tier = tier; d.since = now; d.until = days <= 0 ? 0 : now + days * 86_400_000L; } else if (days <= 0) d.until = 0; else if (d.until != 0) d.until += days * 86_400_000L; if (!order.isEmpty()) { d.orders.add(order); }
         boolean ok = save(); write("+ " + name + " " + tier + " " + (days <= 0 ? "навсегда" : days + " д") + (order.isEmpty() ? "" : " заказ " + order)); ServerPlayer p = War.server.getPlayerList().getPlayerByName(name); if (p != null) { War.card(p, "Спасибо за поддержку!", "Thank you for your support!", "Статус: " + t.ru, "Status: " + t.en, t.rgb() & 0xFFFFFF); War.tag(p); War.mine(p); }
+        com.monolith.f35b.os.Link.tell("ml:donate", name, t.ru + "|" + (d.until == 0 ? 0 : Math.max(1, days)) + "|" + t.star);
         return (ok ? "" : "НЕ ЗАПИСАНО НА ДИСК! ") + name + ": " + tier + (d.until == 0 ? " навсегда" : " до " + Instant.ofEpochMilli(d.until).truncatedTo(ChronoUnit.MINUTES));
     }
     static String take(String name) { Donor d = donor(name); if (d == null) return "нет такого: " + name; d.tier = ""; d.until = 0; save(); write("- " + name); ServerPlayer p = War.server.getPlayerList().getPlayerByName(name); if (p != null) { War.tag(p); War.mine(p); } return name + ": статус снят"; }

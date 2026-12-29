@@ -40,13 +40,14 @@ public final class Rig {
     public static String camos() { StringBuilder b = new StringBuilder(); for (Conf.Tier t : Conf.donate.tiers) b.append(t.id).append('=').append(String.join(",", t.camos)).append(' '); return b.toString().trim(); }
     /** A server that has run an older version: its donate.json has heard of the first six camouflages only and says the old words. What the statuses may wear once the mod has read it and whether the veteran's words are the new ones; the same after the owner has struck one out and written words of his own; whether the file says what it has been offered. The file is put back as it was. */
     public static String grown() {
-        java.nio.file.Path f = Conf.dir().resolve("donate.json");
+        java.nio.file.Path f = Conf.dir().resolve("donate.json"); Conf.Main main = Conf.main; var goods = Conf.goods; var kits = Conf.kits;               // reading the files anew would undo what a trial has set by hand: the map of the war is put back
         try {
             String was = java.nio.file.Files.readString(f); com.google.gson.JsonObject o = com.google.gson.JsonParser.parseString(was).getAsJsonObject(); o.remove("known_camos"); strike(o, null, "То же и салют над базой, кибервизор, реактор на груди, камуфляжи «Карбон» и «Схема»");
             java.nio.file.Files.writeString(f, o.toString()); Conf.load(); String first = camos() + " " + said();
             o = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(f)).getAsJsonObject(); boolean known = o.has("known_camos"); strike(o, "legend", null); strike(o, "veteran", "свои слова"); java.nio.file.Files.writeString(f, o.toString()); Conf.load(); String second = camos() + " " + said();
             java.nio.file.Files.writeString(f, was); Conf.load(); return first + " | " + second + " | " + known + " | " + camos();
         } catch (java.io.IOException e) { return "no: " + e; }
+        finally { Conf.main = main; Conf.goods = goods; Conf.kits = kits; }
     }
     private static String said() { for (Conf.Tier t : Conf.donate.tiers) if (t.id.equals("veteran")) return t.about_ru.contains("Токсик") ? "new" : t.about_ru.equals("свои слова") ? "own" : "old"; return "none"; }
     /** Takes Toxic and Aurora out of every status, or Toxic out of this one; with words, the veteran says them. */

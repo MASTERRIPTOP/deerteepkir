@@ -31,9 +31,11 @@ public final class Trophies {
             new Medal("arena", 1, "Первая победа", "First victory"), new Medal("arena", 10, "Гладиатор", "Gladiator"), new Medal("arena", 50, "Легенда арены", "Legend of the arena")};
 
     // ------------------------------------------------------------------ feats
+    /** How many medals so many of this feat have brought. */
+    static int medals(String feat, int n) { int k = 0; for (Medal d : MEDALS) if (d.feat.equals(feat) && n >= d.n) k++; return k; }
     static void feat(ServerPlayer p, String what) {
         War.Man m = War.man(p); int n = m.feats.merge(what, 1, Integer::sum); War.dirty = true;
-        for (Medal d : MEDALS) if (d.feat.equals(what) && d.n == n) { War.card(p, "Награда: " + d.ru, "Medal: " + d.en, "КПК → «Трофеи»", "Pocket computer, Trophies", 0xF0B04A); Jobs.xp(p, 50); }
+        for (Medal d : MEDALS) if (d.feat.equals(what) && d.n == n) { War.card(p, "Награда: " + d.ru, "Medal: " + d.en, "КПК → «Трофеи»", "Pocket computer, Trophies", 0xF0B04A); Jobs.xp(p, 50); com.monolith.f35b.os.Link.tell("ml:medal", p.getGameProfile().name(), d.ru); }
     }
     /** The machine that made the kill keeps count, if it is a trophy of its driver. */
     static void scored(ServerPlayer p, UUID mount) { if (mount != null) for (Trophy t : War.man(p).trophies) if (t.id.equals(mount.toString())) { t.kills++; War.dirty = true; } }

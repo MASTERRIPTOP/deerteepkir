@@ -126,7 +126,7 @@ public final class War {
     static void note(ServerPlayer p, String ru, String en) { OsServer.note(p, ru, en); }
     static void note(String nation, String ru, String en) { for (ServerPlayer p : citizens(nation)) note(p, ru, en); }
     static void card(ServerPlayer p, String ru, String en, String ru2, String en2, int colour) { CompoundTag t = new CompoundTag(); t.putString("ru", ru); t.putString("en", en); t.putString("ru2", ru2); t.putString("en2", en2); t.putInt("c", 0xFF000000 | colour); OsServer.tell(p, "card", t); }
-    static void log(String ru, String en) { Event e = new Event(); e.time = now(); e.ru = ru; e.en = en; st.log.add(0, e); while (st.log.size() > 80) st.log.remove(st.log.size() - 1); dirty = true; com.monolith.f35b.os.Bridge.news(ru, en); }
+    static void log(String ru, String en) { Event e = new Event(); e.time = now(); e.ru = ru; e.en = en; st.log.add(0, e); while (st.log.size() > 80) st.log.remove(st.log.size() - 1); dirty = true; com.monolith.f35b.os.Bridge.news(ru, en); com.monolith.f35b.os.Link.tell("ml:log", com.monolith.f35b.os.Link.NOBODY, ru); }
     static String num(long v) { return String.format(Locale.ROOT, "%,d", v).replace(',', ' '); }
     static ListTag strings(Iterable<String> l) { ListTag t = new ListTag(); for (String s : l) t.add(net.minecraft.nbt.StringTag.valueOf(s)); return t; }
 
@@ -368,7 +368,7 @@ public final class War {
     private static final Map<ServerPlayer, Set<String>> CLOTHS = new WeakHashMap<>();
     private static final Set<ServerPlayer> TOLD = java.util.Collections.newSetFromMap(new WeakHashMap<>());
     private static void joined(ServerPlayer p) {
-        if (server == null) server = p.level().getServer(); Man m = man(p); m.seen = now(); Donors.joined(p); if (!m.nation.isEmpty() && !st.nations.containsKey(m.nation)) { m.nation = ""; m.role = CITIZEN; } if (Conf.main.enabled) { nations(p); tag(p); } mine(p);
+        if (server == null) server = p.level().getServer(); boolean first = !st.men.containsKey(p.getStringUUID()); Man m = man(p); m.seen = now(); if (first) com.monolith.f35b.os.Link.tell("ml:new", m.name, ""); Donors.joined(p); if (!m.nation.isEmpty() && !st.nations.containsKey(m.nation)) { m.nation = ""; m.role = CITIZEN; } if (Conf.main.enabled) { nations(p); tag(p); } mine(p);
     }
     private static void nations() { for (ServerPlayer p : players()) nations(p); }
     private static void nations(ServerPlayer p) {
