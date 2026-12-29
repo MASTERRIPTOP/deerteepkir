@@ -5521,7 +5521,9 @@ public class Autopilot implements ClientModInitializer {
             // ---- shots alone, a picture or two of each
             String[][] look = {{"P1", "0.5"}, {"P2", "0.5"}, {"P3", "0.25", "0.85"}, {"P4", "0.3", "0.95"}, {"P5", "0.7"}, {"H1", "0.25", "0.75"}, {"H2", "0.15", "0.55", "0.9"}, {"H3", "0.3", "0.8"}, {"H4", "0.3", "0.8"}, {"H5", "0.3", "0.85"},
                     {"S0", "0.5"}, {"S1", "0.6"}, {"S2", "0.6"}, {"S3", "0.6"}, {"S4", "0.6"}, {"S6", "0.6"}, {"S12", "0.7"}, {"S13", "0.8"}, {"L1", "0.3", "0.8"}, {"L2", "0.35", "0.6", "0.85"},
-                    {"C1", "0.5"}, {"C2", "0.3", "0.6", "0.8"}, {"C3", "0.7"}, {"C4", "0.5"}, {"C5", "0.12", "0.6"}, {"D1", "0.15", "0.4", "0.8"}, {"D3", "0.5"}, {"D8", "0.5"}, {"M0", "0.5"}, {"M1", "0.9"}, {"A4", "0.5"}, {"F1", "0.6"}, {"F2", "0.95"}, {"F3", "0.5"}};
+                    {"C1", "0.5"}, {"C2", "0.3", "0.6", "0.8"}, {"C3", "0.7"}, {"C4", "0.5"}, {"C5", "0.12", "0.6"}, {"D1", "0.15", "0.4", "0.8"}, {"D2", "0.1", "0.4", "0.65", "0.9"}, {"D3", "0.12", "0.4", "0.62", "0.9"}, {"D4", "0.28", "0.55", "0.9"}, {"D5", "0.2", "0.45", "0.8"},
+                    {"D6", "0.3", "0.5", "0.8"}, {"D7", "0.3", "0.6"}, {"D8", "0.5"}, {"M0", "0.5"}, {"M1", "0.2", "0.5", "0.9"}, {"M2", "0.2", "0.45", "0.7"}, {"M3", "0.3", "0.7"}, {"M4", "0.3", "0.75"}, {"M5", "0.2", "0.3", "0.5", "0.85"}, {"M6", "0.4", "0.7"}, {"M7", "0.6"}, {"M8", "0.7"},
+                    {"A1", "0.3", "0.85"}, {"A2", "0.2", "0.9"}, {"A3", "0.2", "0.7"}, {"A4", "0.5", "0.7"}, {"F1", "0.6"}, {"F2", "0.95"}, {"F3", "0.5"}};
             java.util.function.Supplier<String> ring = () -> srv(l -> { var w = l.getServer().getLevel(com.monolith.f35b.trailer.Trailer.WORLD); int[] ids = com.monolith.f35b.trailer.Trailer.testIds(); int tanks = 0, today = 0, old = 0; double off = 0;
                 for (int u = 0; u < ids.length; u++) { var e = w == null ? null : w.getEntity(ids[u]); if (!(e instanceof TankEntity)) continue; tanks++; if (e.getY() < -20) continue;
                     double r = Math.hypot(e.getX() - com.monolith.f35b.trailer.Pitch.CX, e.getZ() - com.monolith.f35b.trailer.Pitch.CZ); if (u < 17) { today++; off = Math.max(off, Math.abs(r - com.monolith.f35b.trailer.UltraWays.STAND)); } else if (u < 34) old++; }
@@ -5535,6 +5537,10 @@ public class Autopilot implements ClientModInitializer {
                 if (name.equals("S0")) { String r = ring.get(); say("ultra S0: " + r); check(r.startsWith("tanks 37, of today on the field 17, old ones on the field 0") && Double.parseDouble(r.substring(r.lastIndexOf(' ') + 1)) < 0.8, "ultra S0: thirty-seven machines are in the cast, the seventeen of today stand on the line, the old ones are not there yet"); }
                 if (name.equals("C3")) { String r = ring.get(); say("ultra C3: " + r); check(r.contains("of today on the field 17, old ones on the field 17"), "ultra C3: thirty-four stand round the ring"); }
                 if (name.equals("D1")) { int[] u = srv(l -> com.monolith.f35b.trailer.Trailer.testUltra()); String r = ring.get(); say("ultra D1: shells fired " + u[3] + "; " + r); check(u[3] == 11 && r.startsWith("tanks 37"), "ultra D1: the eleven flagships have fired, and nothing has come of it for anybody: all thirty-seven are there"); }
+                if (name.equals("M2") || name.equals("M5") || name.equals("A2") || name.equals("A3")) { int[] u = srv(l -> com.monolith.f35b.trailer.Trailer.testUltra()); String r = ring.get(); say("ultra " + name + ": shells fired " + u[3] + ", wrecks " + u[4] + ", machines with a track off " + u[5] + "; " + r);
+                    if (name.equals("M2")) check(u[4] >= 2 && r.startsWith("tanks 3"), "ultra M2: the rail has taken the turrets off the old ones in its way, " + u[4] + " by the picture");
+                    if (name.equals("A2")) check(u[4] == 5 && u[5] == 0 && r.startsWith("tanks 32"), "ultra A2: five old ones are lost and nobody else: thirty-two machines are left, twenty-nine against three, all on their tracks");
+                    if (name.equals("A3")) check(u[3] == 29, "ultra A3: twenty-nine guns have fired, " + u[3]); }
                 if (name.equals("P3")) say("ultra man: " + srv(l -> { var w = l.getServer().getLevel(com.monolith.f35b.trailer.Trailer.WORLD); for (var e : w.getAllEntities()) if (e instanceof com.monolith.f35b.entity.SoldierEntity m) return String.format(Locale.ROOT, "%.2f/%.2f/%.2f act %d, in his hand %s, on his head %s", m.getX(), m.getY(), m.getZ(), m.act(), m.getMainHandItem(), m.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.HEAD)); return "nobody"; }));
                 untilFilm(false, 60, name + " ends"); waitTicks(25);
                 check(self().equals(before), "ultra " + name + ": back where he was, as he was" + (self().equals(before) ? "" : ": " + self()));
@@ -5547,6 +5553,17 @@ public class Autopilot implements ClientModInitializer {
                 untilFilm(false, 60, "C5 ends"); waitTicks(20);
             }
             say("ultra C5 ten times: " + seen); check(seen.size() == 1 && seen.iterator().next().equals("fired at tick " + plan.start[c5] + ", cases 1"), "ultra: C5 shown ten times is the same shot ten times, fired on the first tick of the shot, one case each");
+            // ---- the crossroads, ten times over: the same shot that glances off and the same track every time
+            int d4 = plan.shot("D4"); java.util.Set<String> duel = new java.util.TreeSet<>();
+            for (int i = 0; i < 10; i++) {
+                order("trailer shot ultra D4 nomusic"); untilFilm(true, 60, "D4 begins"); filmAt(plan.start[d4] + plan.length(d4) * 0.62);
+                duel.add(srv(l -> { int[] u = com.monolith.f35b.trailer.Trailer.testUltra(); var w = l.getServer().getLevel(com.monolith.f35b.trailer.Trailer.WORLD); int[] ids = com.monolith.f35b.trailer.Trailer.testIds(); StringBuilder b = new StringBuilder("shells " + u[3] + ", tracks off " + u[5]);
+                    for (int k : new int[]{2, 8}) { var e = w.getEntity(ids[k]); if (e instanceof TankEntity t) { var tr = com.monolith.f35b.entity.Tracks.of(t); b.append(String.format(Locale.ROOT, "; %d at %.0f/%.0f left %s right %s", k, e.getX() - com.monolith.f35b.trailer.Pitch.CX, e.getZ() - com.monolith.f35b.trailer.Pitch.CZ, tr != null && tr.off(0) ? "off" : "on", tr != null && tr.off(1) ? "off" : "on")); } }
+                    return b.toString(); }));
+                untilFilm(false, 60, "D4 ends"); waitTicks(20);
+            }
+            String d1 = duel.iterator().next(); say("ultra D4 ten times: " + duel);
+            check(duel.size() == 1 && d1.startsWith("shells 2, tracks off 1; 2 at ") && d1.contains(" left on right off; 8 at ") && d1.endsWith("left on right on"), "ultra: D4 shown ten times is the same duel ten times: two shells, one of them takes the right track of the one it is meant for and nobody else's");
             // ---- upright, a part of the film, and cut short
             order("trailer play ultra vertical nomusic to H5"); untilFilm(true, 60, "the upright part begins");
             check(get(m -> com.monolith.f35b.client.trailer.Film.last() == plan.start[plan.shot("H5") + 1]), "ultra: a part of the film ends with the shot it was told to end with");

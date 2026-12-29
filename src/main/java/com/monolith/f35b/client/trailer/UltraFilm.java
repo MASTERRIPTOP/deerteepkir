@@ -60,9 +60,9 @@ public final class UltraFilm {
         int k = p.at((int) Math.floor(time)); if (k < 0 || k >= p.names.length) return;
         double n = time - p.start[k], len = p.length(k), b = p.beatAt(time); float wide = upright ? cw * 0.85f : cw, low = upright ? ch * 0.80f : ch, mid = wide / 2;
         if (k == UltraScript.H1) {                                                              // who he is
-            String s = ru ? "РИП" : "RIP"; float a = in(n, 5) * in(len - n, 4), size = 5.2f * u * (1.14f - 0.14f * in(n, 5)), y = low - (upright ? 30 : 44) * u - 8 * size;
-            centred(g, f, s, mid, y, size, a, PALE);
-            g.fill(Math.round(mid - 34 * u * in(n, 8)), Math.round(y + 8.7f * size), Math.round(mid + 34 * u * in(n, 8)), Math.round(y + 8.7f * size + 1.3f * u), Film.shade(a, GOLD));
+            String s = ru ? "РИП" : "RIP"; float a = in(n, 5) * in(len - n, 4), size = 5.2f * u * (1.14f - 0.14f * in(n, 5)), y = upright ? ch * 0.66f - 8 * size : ch * 0.5f - 4 * size, x = upright ? mid : wide * 0.72f;
+            centred(g, f, s, x, y, size, a, PALE);                                                // beside him in the wide picture, under him in the upright one
+            g.fill(Math.round(x - 34 * u * in(n, 8)), Math.round(y + 8.7f * size), Math.round(x + 34 * u * in(n, 8)), Math.round(y + 8.7f * size + 1.3f * u), Film.shade(a, GOLD));
         } else if (k >= UltraScript.S1 && k <= UltraScript.S11) {                               // a country: its flag, its name, its tank
             int land = k - UltraScript.S1, tank = UltraScript.FLAGSHIP[land]; String name = (ru ? Pitch.RU : Pitch.EN)[land], what = (ru ? UltraScript.NAMES_RU : UltraScript.NAMES_EN)[tank];
             float a = in(n, 3) * in(len - n, 2), cell = 3.6f * u, x = 13 * u, k1 = Math.min(1.75f * u, (wide - x - 9 * cell - 14 * u) / f.width(name)), k2 = Math.min(1.0f * u, (wide - x - 9 * cell - 14 * u) / f.width(what)), y = upright ? ch * 0.74f - 6 * cell : ch - 42 * u;

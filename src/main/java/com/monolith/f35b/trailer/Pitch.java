@@ -23,6 +23,8 @@ public final class Pitch {
     /** How far from the obelisk things lie: the edge of the square, of the town, the middle of the river and half its width, the line, the mouths of the caponiers. */
     public static final double SQUARE = 14, TOWN = 45, RIVER = 60, WET = 4, LINE = 90, CAPONIER = 96, DEEP = 15;
     public static final int TALL = 30, STREET = 4, RING = 30, MAST = 16, LAMP = 10;
+    /** A caponier is a bay as wide as the four machines that stand abreast in the middle of a country's row: so far from the road to the crest of either of its banks. */
+    public static final double BAY = 13.7;
     /** Where the man stands on his pedestal, at the south face of the obelisk, looking south. */
     public static final V3 STAND = new V3(CX, 2, CZ + 4);
     /** The countries in the order of their names in Russian; what is written of them, and their flags, nine by six, the hoist on the left. */
@@ -71,9 +73,9 @@ public final class Pitch {
     /** How high a bridge carries its road over the river, by how far from the obelisk. */
     private static double deck(double r) { return 2 * smooth((7 - Math.abs(r - RIVER)) / 5); }
     private static double hill(double dx, double dz, double r, double off) {
-        if (r <= 66 || r >= 86) return 0;
+        if (r <= 66 || r >= 82) return 0;                                                          // they end well before the line: who is called forward out of it stands on the flat
         double n = noise(dx / 13.0, dz / 13.0, 7); n = Math.min(1, n * n * 1.9);
-        return 6 * n * smooth((r - 66) / 5) * smooth((86 - r) / 5) * smooth((Math.abs(off) - 5) / 7);
+        return 6 * n * smooth((r - 66) / 5) * smooth((82 - r) / 5) * smooth((Math.abs(off) - 5) / 7);
     }
     /** How high the ground stands under a place of the world: nought on the flat, up to two blocks on a bridge, up to six on the hills between the roads. */
     public static double ground(double wx, double wz) {
@@ -84,16 +86,16 @@ public final class Pitch {
     }
 
     // ------------------------------------------------------------------ what the film itself breaks
-    /** Boxes of the field, x z y of two corners, counted from the obelisk: the wall the Maus comes through, the barricade the rail goes through, the house the cutter fells, the corner a tank takes off a house. */
-    public static final int[] RAIL_WALL = {-13, -34, 0, -12, -26, 4}, CUT_HOUSE = {16, -14, 0, 25, -5, 17}, CORNER = {-26, -15, 0, -22, -11, 13};
+    /** Boxes of the field, x z y of two corners, counted from the obelisk: the barricade across the north street that the rail goes through, the house the cutter fells, the corner a tank takes off a house. */
+    public static final int[] RAIL_WALL = {-4, -22, 0, 4, -21, 4}, CUT_HOUSE = {16, 5, 0, 25, 14, 17}, CORNER = {-26, 8, 0, -22, 14, 13};
     /** The wall in the field, between Germany's road and Israel's: its middle, the bearing it stands across, half its length, its height. */
     public static final double WALL_R = 99, WALL_BEARING = bearing(1) + 180.0 / N, WALL_HALF = 8; public static final int WALL_HIGH = 5;
     /** The columns around the basin: so many, so far out, the bearing of the first. */
-    public static final int COLUMNS = 12; public static final double COLUMN_R = 12, COLUMN_0 = 15;
+    public static final int COLUMNS = 12; public static final double COLUMN_R = 13.5, COLUMN_0 = 15;
     public static int[] column(int i) { double a = Math.toRadians(COLUMN_0 + i * 360.0 / COLUMNS); return new int[]{(int) Math.round(COLUMN_R * Math.sin(a)), (int) Math.round(-COLUMN_R * Math.cos(a))}; }
     /** The lamp of a country's searchlight and the foot of its mast, x y z counted from the obelisk. */
-    public static int[] lamp(int k) { V3 p = at(CAPONIER, bearing(k), 8, 0); return new int[]{(int) Math.floor(p.x) - OX, LAMP, (int) Math.floor(p.z)}; }
-    public static int[] mast(int k) { V3 p = at(CAPONIER, bearing(k), -8, 0); return new int[]{(int) Math.floor(p.x) - OX, MAST, (int) Math.floor(p.z)}; }
+    public static int[] lamp(int k) { V3 p = at(CAPONIER, bearing(k), BAY, 0); return new int[]{(int) Math.floor(p.x) - OX, LAMP, (int) Math.floor(p.z)}; }
+    public static int[] mast(int k) { V3 p = at(CAPONIER, bearing(k), -BAY, 0); return new int[]{(int) Math.floor(p.x) - OX, MAST, (int) Math.floor(p.z)}; }
 
     // ------------------------------------------------------------------ the drawing
     private static final String[] M5 = {"X...X", "XX.XX", "X.X.X", "X...X", "X...X"};
@@ -139,6 +141,7 @@ public final class Pitch {
             int[] ix = rows[qx < 0 ? -1 - qx : qx], iz = rows[qz < 0 ? -1 - qz : qz];
             int x0 = qx < 0 ? -ix[1] : ix[0], x1 = qx < 0 ? -ix[0] : ix[1], z0 = qz < 0 ? -iz[1] : iz[0], z1 = qz < 0 ? -iz[0] : iz[1], seed = qx * 31 + qz * 7 + 100;
             if (Math.hypot((x0 + x1) / 2.0, (z0 + z1) / 2.0) > TOWN + 1) continue;
+            if (qz >= 1 && qx >= -2 && qx <= 1 || qz == 0 && (qx == -1 || qx == 0)) continue;       // south of the square nothing stands: the ground on which all meet at the end
             boolean whole = x0 == CUT_HOUSE[0] && z0 == CUT_HOUSE[1];                                // the one that is to be felled stands whole until then
             int floors = whole ? 4 : 2 + (int) (rnd(qx, qz, 3) * 4), high = floors * 4, wall = whole ? grey : walls[(int) (rnd(qx, qz, 4) * 6)];
             for (int x = x0; x <= x1; x++) for (int z = z0; z <= z1; z++) {
@@ -156,6 +159,8 @@ public final class Pitch {
         for (int x = -47; x <= 47; x++) for (int z = -47; z <= 47; z++) {
             double r = Math.hypot(x, z); if (r < SQUARE + 2 || r > TOWN || !street(x, z) || b.get(x, 0, z) != 0) continue;
             int ax = Math.abs(x), az = Math.abs(z); boolean side = ax == STREET || az == STREET || Math.abs(ax - RING) == STREET || Math.abs(az - RING) == STREET;
+            if (ax < STREET || az < STREET || Math.abs(ax - RING) < STREET || Math.abs(az - RING) < STREET) continue;                 // the edge of one street where it crosses another is no edge
+            if (z >= 15 && ax <= 26) continue;                                                     // and none on the open ground
             if (side && rnd(x, z, 10) < 0.22) b.set(x, 0, z, rnd(x, z, 11) < 0.5 ? half : pick(x, z) ? cobble : gravel);
         }
         // the obelisk: black, a cap of gold, and on each face the shield with the letter burning in it
@@ -180,12 +185,12 @@ public final class Pitch {
             double a = Math.toRadians(WALL_BEARING), along = x * Math.sin(a) - z * Math.cos(a), off = x * Math.cos(a) + z * Math.sin(a);
             if (Math.abs(along - WALL_R) <= 0.8 && Math.abs(off) <= WALL_HALF) for (int y = 0; y < WALL_HIGH - (rnd(x, z, 12) < 0.25 ? 1 : 0); y++) b.set(x, y, z, rnd(x + y * 3, z, 13) < 0.2 ? mossy : red);
         }
-        // the caponiers: two banks of earth on either side of the road, a searchlight on the right-hand one and the flag on the left
+        // the caponiers: two banks of earth on either side of a bay, a searchlight on the right-hand one and the flag on the left. Nobody who stands on the line stands in a bank
         for (int x = -Lot.HALF; x <= Lot.HALF; x++) for (int z = -Lot.HALF; z <= Lot.HALF; z++) {
             double[] o = road(x, z); double off = Math.abs(o[0]);
-            if (o[1] < CAPONIER || o[1] > CAPONIER + DEEP || off > 9.6) continue;
-            if (off < 6.4) { b.set(x, -1, z, rnd(x, z, 14) < 0.4 ? gravel : coarse); continue; }
-            int h = Math.abs(off - 8) < 0.7 ? 3 : Math.abs(off - 8) < 1.3 ? 2 : 1; if (o[1] < CAPONIER + 1.5 || o[1] > CAPONIER + DEEP - 1.5) h--;
+            if (o[1] < CAPONIER || o[1] > CAPONIER + DEEP || off > BAY + 1) continue;
+            if (off < BAY - 1) { b.set(x, -1, z, rnd(x, z, 14) < 0.4 ? gravel : coarse); continue; }
+            int h = Math.abs(off - BAY) < 0.5 ? 3 : 2; if (o[1] < CAPONIER + 1.5 || o[1] > CAPONIER + DEEP - 1.5) h--;
             for (int y = 0; y < h; y++) b.set(x, y, z, y == h - 1 ? grass : dirt);
         }
         for (int k = 0; k < N; k++) {

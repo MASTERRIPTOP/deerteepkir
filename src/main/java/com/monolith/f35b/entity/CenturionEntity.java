@@ -162,7 +162,7 @@ public class CenturionEntity extends TankEntity {
         if (level() instanceof ServerLevel sl) {
             boolean jam = Jam.on(this);
             Entity who = gunner();
-            if (who == null) fortWanted = fortWanted && fort > 0.5;             // left as it was
+            if (who == null && !rails) fortWanted = fortWanted && fort > 0.5;   // left as it was; led by a script, its shutters and its cutter are the script's
             if (!jam) {
                 double was = fort;
                 fort = Math.max(0, Math.min(1, fort + (fortWanted ? 0.025 : -0.025)));
@@ -171,7 +171,7 @@ public class CenturionEntity extends TankEntity {
                 if (loaded < 2 && ap + he > loaded) { loadT -= fort > 0.98 ? 0.05 * LOAD / LOAD_FORT : 0.05; if (loadT <= 0) { loaded++; loadT = loaded < 2 ? LOAD : 0; } }
                 if (fort > 0.98 && damage > 0) damage = Math.max(0, damage - 0.05 / 60);                 // the crew repairs behind the shutters
             }
-            boolean on = !jam && who instanceof Player && vis[CUT] > 0.5f && !hot && cell > 0;
+            boolean on = !jam && (who instanceof Player || rails) && vis[CUT] > 0.5f && !hot && cell > 0;
             if (on) {
                 cell -= 0.05 / BURN;
                 if (cell <= 0) { cell = 0; hot = true; }
@@ -182,7 +182,7 @@ public class CenturionEntity extends TankEntity {
                 cell = Math.min(1, cell + 0.05 / COOL);
                 if (cell > 0.4) hot = false;
             }
-            if (who == null) vis[CUT] = 0;
+            if (who == null && !rails) vis[CUT] = 0;
         }
         super.tick();
     }

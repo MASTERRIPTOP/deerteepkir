@@ -65,12 +65,16 @@ public final class Breakup {
         return switch (kind) { case "f35b" -> 1.8; case "su57" -> 2.0; case "su47" -> 2.15; case "a10" -> 1.95; default -> 3.05; };
     }
 
-    public static void of(Entity e) {
-        if (!(e.level() instanceof ServerLevel l) || !(e instanceof Heavy h)) return;
-        com.monolith.f35b.war.Blame.wrecked(e);
+    public static void of(Entity e) { of(e, null); }
+    /**
+     * @param toss for a film: the turret, and nothing else, comes off and flies with this speed, every time; nobody is blamed for the wreck
+     */
+    public static WreckEntity of(Entity e, V3 toss) {
+        if (!(e.level() instanceof ServerLevel l) || !(e instanceof Heavy h)) return null;
+        if (toss == null) com.monolith.f35b.war.Blame.wrecked(e);
         String kind = EntityType.getKey(e.getType()).getPath();
         Map<String, Chunk> have = ALL.get(kind);
-        if (have == null) return;
+        if (have == null) return null;
         RandomSource r = l.random;
         Rigid b = h.rigid();
         Body.Shape was = h.hullShape();
@@ -89,8 +93,9 @@ public final class Breakup {
                 case "road", "roller", "wheel", "blade", "trotor", "gun", "canopy" -> 1; case "hullhatch", "tailgate" -> 0.8;
                 default -> c.name.startsWith("wing") ? 0.75 : c.name.startsWith("door") ? 0.65 : 0.5;
             };
+            if (toss != null && !c.name.equals("turret")) continue;
             for (int i = 0; i < c.n; i++) {
-                if (r.nextDouble() > (c.n > 1 && !(e instanceof PickupEntity) ? 0.75 : chance)) continue;
+                if (toss == null && r.nextDouble() > (c.n > 1 && !(e instanceof PickupEntity) ? 0.75 : chance)) continue;
                 V3 spot = c.middle(); Quat q = b.q;
                 boolean big = c.name.equals("turret") || c.name.equals("table");
                 if (big) {
@@ -108,7 +113,7 @@ public final class Breakup {
                 if (c.name.equals("wheel") && e instanceof PickupEntity) bare = true;
                 V3 off = spot.sub(new V3(0, cg, 0)), side = b.q.rot(new V3(off.x, 0, off.z)).norm();
                 double light = Math.min(1.6, Math.pow(400 / Math.max(25, c.mass), 0.3));
-                V3 fly = big ? new V3(r.nextGaussian() * 2.2, 7 + r.nextDouble() * 8, r.nextGaussian() * 2.2)
+                V3 fly = big && toss != null ? toss : big ? new V3(r.nextGaussian() * 2.2, 7 + r.nextDouble() * 8, r.nextGaussian() * 2.2)
                         : side.mul((3 + 5 * r.nextDouble()) * light).add(new V3(r.nextGaussian(), (3 + 6 * r.nextDouble()) * light, r.nextGaussian()));
                 double s = big ? 2.2 : 7 * light;
                 V3 spin = new V3((r.nextDouble() - 0.5) * 2 * s, (r.nextDouble() - 0.5) * s, (r.nextDouble() - 0.5) * 2 * s);
@@ -132,11 +137,15 @@ public final class Breakup {
         double tumble = e instanceof AircraftEntity || e instanceof HeliEntity ? 1.8 : e instanceof PickupEntity ? 1.4 : 0.25;
         V3 spin = b.spin().add(new V3(r.nextGaussian(), r.nextGaussian() * 0.7, r.nextGaussian()).mul(tumble));
         WreckEntity.source = e;
-        WreckEntity.make(l, kind, "", h.frozen(), String.join(",", gone), Body.Shape.of(m, was.inertia().mul(0.8), was.air() * 0.6, 0.35, flat), at, b.q, v.add(kick), spin, 1f);
+        WreckEntity hull = WreckEntity.make(l, kind, "", h.frozen(), String.join(",", gone), Body.Shape.of(m, was.inertia().mul(0.8), was.air() * 0.6, 0.35, flat), at, b.q, v.add(kick), spin, 1f);
         out.forEach(Runnable::run);
         WreckEntity.source = null;
         tidy(l);
+        return hull;
     }
+
+    /** One piece of a machine by itself, thrown from a place with a speed and a spin: for a film. */
+    public static void piece(ServerLevel l, String kind, String name, V3 at, Quat q, V3 v, V3 spin) { Chunk c = chunk(kind, name); if (c != null) WreckEntity.make(l, kind, name, new float[0], "", c.shape(), at, q, v, spin, 0.8f); }
 
     private static V3 wheel(Entity e, int i, RandomSource r) {
         int s = i % 2 == 0 ? -1 : 1;

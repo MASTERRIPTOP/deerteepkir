@@ -2,16 +2,25 @@ package com.monolith.f35b.trailer;
 
 import com.monolith.f35b.Fx;
 import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.entity.Breakup;
+import com.monolith.f35b.entity.CenturionEntity;
+import com.monolith.f35b.entity.FleetTank;
+import com.monolith.f35b.entity.Jam;
+import com.monolith.f35b.entity.PrigovorEntity;
+import com.monolith.f35b.entity.RaskolEntity;
 import com.monolith.f35b.entity.ShellEntity;
 import com.monolith.f35b.entity.SoldierEntity;
 import com.monolith.f35b.entity.TankEntity;
+import com.monolith.f35b.entity.Tracks;
+import com.monolith.f35b.physics.Quat;
 import com.monolith.f35b.physics.Sprung;
-import com.monolith.f35b.suit.Livery;
 import com.monolith.f35b.physics.V3;
+import com.monolith.f35b.suit.Livery;
 import com.mojang.math.Transformation;
 import net.minecraft.core.BlockPos;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundEvents;
 import net.minecraft.sounds.SoundSource;
 import net.minecraft.util.Brightness;
 import net.minecraft.world.entity.Display;
@@ -30,8 +39,9 @@ import org.joml.Vector3f;
 
 /**
  * The director of the second film. The first film's director, {@link Trailer}, keeps the house: the world of the studio, the orders, the clock, the way back
- * for whoever watches. This one brings on the cast of the field, puts everybody where {@link UltraScript} has him at every tick, and lets happen what it says.
- * Whatever the film changes on the field is told from the tick alone, never remembered: a shot shown alone finds the field as the whole film would have left it.
+ * for whoever watches. This one brings on the cast of the field, puts everybody where {@link UltraScript} and {@link UltraWays} have him at every tick, and lets
+ * happen what they say. Whatever the film changes on the field is told from the tick alone, never remembered: a shot shown alone finds the field as the whole
+ * film would have left it. Nothing on the field is hurt by chance: the machines are led and cannot be harmed, the shells are shells of the film.
  */
 public final class Ultra {
     /**
@@ -41,6 +51,8 @@ public final class Ultra {
     static final V3 SEAT = new V3(Pitch.CX, 40, Pitch.CZ);
     /** Where the searchlights point: a place high over the obelisk. */
     private static final V3 APEX = new V3(Pitch.CX, 72, Pitch.CZ);
+    /** The flags of the eleven countries, as the mod names them, in the order of {@link Pitch}. */
+    private static final String[] FLAG = {"gb", "de", "il", "it", "cn", "ru", "us", "ua", "fr", "kr", "jp"};
 
     static final class Cast {
         SoldierEntity man; final UltraScript.Man m = new UltraScript.Man();
@@ -48,39 +60,62 @@ public final class Ultra {
         /** The ticks of the film at which the pistol has been heard in this showing: at the sky, at the eye. */
         int sky = -1, eye = -1;
         final UltraWays.Car car = new UltraWays.Car();
-        /** What the film has broken on the field so far in this showing, by its place in the list of what happens; and how many shells have been fired. */
-        final boolean[] done = new boolean[UltraWays.EVENTS.size()]; int shells;
+        /** What has happened on the field so far in this showing, by its place in the list; how many shells have been fired; which machines are wrecks, and where. */
+        final boolean[] done = new boolean[UltraWays.EVENTS.size()]; int shells; final V3[] wreck = new V3[UltraScript.UNITS]; final Entity[] hulk = new Entity[UltraScript.UNITS];
+        /** Every shot of the film reckoned once: the tick it is fired on, the tick its shell arrives, where it leaves the gun, which way, how far it flies. */
+        int[] fire, arrive; V3[] from, dir; double[] far;
     }
 
     /** So many ticks before its first picture a part of the film begins, with nothing to be seen: what is in the air in that picture has to have been fired. */
-    static int pre(Plan p, int first) { return 0; }
+    static int pre(Plan p, int first) { return first > 0 ? 12 : 0; }
 
     static void cast(Trailer.Show s, ServerLevel l) {
-        Cast c = s.ultra = new Cast();
+        Cast c = s.ultra = new Cast(); Plan p = s.plan; double b0 = p.beatAt(s.pre);
         SoldierEntity m = MonolithF35B.SOLDIER.create(l, EntitySpawnReason.COMMAND); m.addTag(Trailer.TAG); m.star();
-        UltraScript.man(s.plan, s.pre, c.m); stand(m, c.m); c.man = m; l.addFreshEntity(m);
+        UltraScript.man(p, s.pre, c.m); stand(m, c.m); c.man = m; l.addFreshEntity(m);
         s.dolly = EntityType.BLOCK_DISPLAY.create(l, EntitySpawnReason.COMMAND); s.dolly.addTag(Trailer.TAG); l.addFreshEntity(s.dolly);
         for (int k = 0; k < Pitch.N; k++) lamp(l, k, false);
         for (int u = 0; u < UltraScript.UNITS; u++) {
             Entity e = Trailer.make(l, UltraScript.UNIT[u]); if (!(e instanceof TankEntity t)) throw new IllegalStateException(UltraScript.UNIT[u] + " is no tank");
             t.rails = true; int k = UltraScript.LAND[u]; e.setAttached(Livery.TYPE, new Livery(k < 0 ? "mono" : FLAG[k], ""));               // its country's flag on its own paint; the three of MONOLITH carry the letter
+            if (t instanceof PrigovorEntity g && UltraWays.cloaked(b0)) { g.hide = true; g.cloak = 1; }
             s.unit[u] = e; lead(s, u, s.pre); l.addFreshEntity(e);
+            if (b0 >= UltraWays.lost(u)) lose(s, l, u, UltraWays.tickAt(p, UltraWays.lost(u)), false);                                   // lost before this part of the film begins: it is a wreck already
         }
-        for (int i = 0; i < c.done.length; i++) {                                                // what was broken before this part of the film begins is found broken
-            double[] ev = UltraWays.EVENTS.get(i); if (ev[1] == UltraWays.BREAK_WALL && s.plan.beatAt(s.pre) > ev[0]) { c.done[i] = true; breach(s, l, (int) ev[2], UltraWays.tickAt(s.plan, ev[0]), false); }
+        // every shot, reckoned once
+        int n = UltraWays.SHOTS.size(); c.fire = new int[n]; c.arrive = new int[n]; c.from = new V3[n]; c.dir = new V3[n]; c.far = new double[n];
+        for (int i = 0; i < n; i++) {
+            UltraWays.Shot sh = UltraWays.SHOTS.get(i); c.fire[i] = (int) Math.ceil(UltraWays.tickAt(p, sh.beat) - 1e-6);
+            V3[] mz = UltraWays.muzzle(p, c.fire[i], sh.unit); c.from[i] = mz[0]; c.dir[i] = mz[1]; double far = sh.far;
+            if (far <= 0 && sh.at >= 0) { UltraWays.unit(p, c.fire[i], sh.at, c.car); far = Math.max(2, c.car.pose.pos.sub(mz[0]).len() + sh.far); }
+            c.far[i] = far; c.arrive[i] = c.fire[i] + Math.max(1, (int) Math.ceil(far / sh.speed));
         }
-    }
-    /** The flags of the eleven countries, as the mod names them, in the order of {@link Pitch}. */
-    private static final String[] FLAG = {"gb", "de", "il", "it", "cn", "ru", "us", "ua", "fr", "kr", "jp"};
-    /** Puts a machine where the script has it at a tick: its hull on its springs, its turret and gun where the script lays them, its gun as far back as its last shot has left it. */
-    private static void lead(Trailer.Show s, int u, double n) {
-        Cast c = s.ultra; TankEntity t = (TankEntity) s.unit[u]; UltraWays.unit(s.plan, n, u, c.car);
-        t.st.turret = c.car.turret; t.st.gun = c.car.gun; t.st.recoil = UltraWays.recoil(u, c.car.since); t.shots = c.car.shots;
-        Trailer.lead(s, t, u, n, c.car.pose);
+        // what was broken before this part of the film begins is found broken
+        for (int i = 0; i < c.done.length; i++) {
+            double[] ev = UltraWays.EVENTS.get(i); if (b0 <= ev[0]) continue; c.done[i] = true; double at = UltraWays.tickAt(p, ev[0]);
+            if (ev[1] == UltraWays.BREAK_WALL) breach(s, l, (int) ev[2], at, false);
+            if (ev[1] == UltraWays.SMASH) smash(l, (int) ev[2], false);
+            if (ev[1] == UltraWays.RAIL) hole(l, false);
+        }
+        for (int i = 0; i < n; i++) {
+            UltraWays.Shot sh = UltraWays.SHOTS.get(i); if (c.arrive[i] >= s.pre) continue;
+            if (sh.effect == UltraWays.COLUMN) column(l, sh.arg, false);
+            if (sh.effect == UltraWays.TRACK && b0 < UltraWays.MENDED && s.unit[sh.at] instanceof TankEntity t) Tracks.snap(l, t, sh.arg);
+        }
     }
     /** What the game of whoever watches has to know of the cast. */
     static void tell(Trailer.Show s, CompoundTag t) { t.putInt("man", s.ultra.man.getId()); }
     private static void stand(SoldierEntity m, UltraScript.Man o) { if (o.shown) m.stand(o.x, o.y, o.z, o.yaw, SoldierEntity.STAR); else m.stand(Pitch.CX, -40, Pitch.CZ, 0, SoldierEntity.STAR); }
+
+    /** Puts a machine where the script has it at a tick: its hull on its springs, its turret and gun where the script lays them, its gun as far back as its last shot has left it. */
+    private static void lead(Trailer.Show s, int u, double n) {
+        Cast c = s.ultra; TankEntity t = (TankEntity) s.unit[u]; UltraWays.unit(s.plan, n, u, c.car); double b = s.plan.beatAt(n);
+        t.st.turret = c.car.turret; t.st.gun = c.car.gun; t.st.recoil = UltraWays.recoil(u, c.car.since); t.shots = c.car.shots;
+        if (t instanceof PrigovorEntity g) { g.hide = UltraWays.cloaked(b); g.charge = UltraWays.charging(b); }
+        if (t instanceof CenturionEntity g) { g.fortWanted = UltraWays.shut(b) > 0.5; g.fort = UltraWays.shut(b); g.vis[CenturionEntity.CUT] = UltraWays.cutting(b) ? 1 : 0; g.cell = 1; g.hot = false; }
+        if (t instanceof RaskolEntity g) g.charges = RaskolEntity.MAX_CHARGES;
+        Trailer.lead(s, t, u, n, c.car.pose);
+    }
 
     static void place(Trailer.Show s, ServerLevel l, int n) {
         Cast c = s.ultra; Plan p = s.plan;
@@ -106,7 +141,7 @@ public final class Ultra {
         e.setBrightnessOverride(new Brightness(15, 15)); e.setViewRange(8f); e.setPos(from.x, from.y, from.z); e.addTag(Trailer.TAG); l.addFreshEntity(e); return e;
     }
 
-    // ------------------------------------------------------------------ what happens
+    // ------------------------------------------------------------------ the pistol
     /** Where the mouth of his pistol is when he fires at the sky from his pedestal, and when he fires at the eye from the armour: beside his right shoulder, as far as his arm and the pistol reach. */
     private static V3 muzzle(UltraScript.Man m, boolean up) { return up ? new V3(m.x - 0.44, m.y + 2.18, m.z + 0.06) : new V3(m.x - 0.34, m.y + 1.30, m.z + 0.88); }
     private static void shot(ServerLevel l, UltraScript.Man m, boolean up) {
@@ -118,24 +153,73 @@ public final class Ultra {
         ItemEntity shell = new ItemEntity(l, at.x - 0.05, at.y - 0.15, at.z - 0.05, new ItemStack(Items.GOLD_NUGGET), -0.16, 0.24, up ? -0.05 : -0.1);      // the case, out to his right
         shell.setNeverPickUp(); shell.addTag(Trailer.TAG); l.addFreshEntity(shell);
     }
+
+    // ------------------------------------------------------------------ what happens
     static void events(Trailer.Show s, ServerLevel l, int n) {
         Cast c = s.ultra; Plan p = s.plan; double b = p.beatAt(n), was = p.beatAt(n - 1);
         double sky = UltraScript.shotSky(p), eye = UltraScript.shotEye(p);
         if (was < sky && b >= sky) { UltraScript.man(p, n, c.m); shot(l, c.m, true); c.sky = n; }
         if (was < eye && b >= eye) { UltraScript.man(p, n, c.m); shot(l, c.m, false); c.eye = n; }
         // the guns: a shell leaves on the tick its beat falls on; it harms nothing, and what it does where it arrives is written down with it
-        for (UltraWays.Shot sh : UltraWays.SHOTS) {
-            if (was < sh.beat && b >= sh.beat && s.unit[sh.unit] instanceof TankEntity t && !t.isRemoved()) {
-                V3[] m = UltraWays.muzzle(p, n, sh.unit);
-                ShellEntity.ghost(l, t, m[0], m[1].mul(sh.speed), ShellEntity.AP, (int) Math.ceil(sh.far / sh.speed)); c.shells++;
+        for (int i = 0; i < c.fire.length; i++) {
+            UltraWays.Shot sh = UltraWays.SHOTS.get(i);
+            if (n == c.fire[i] && s.unit[sh.unit] instanceof TankEntity t && !t.isRemoved()) {
+                ShellEntity.ghost(l, t, c.from[i], c.dir[i].mul(sh.speed), sh.unit == UltraWays.RASKOL || sh.unit == UltraWays.CENTURION ? ShellEntity.AP152 : ShellEntity.AP, c.arrive[i] - c.fire[i]); c.shells++;
                 Sprung body = s.body[sh.unit]; if (body != null) body.kick(UltraWays.SPEC[sh.unit].mass * 0.1, 2.0);
             }
+            if (n == c.arrive[i]) arrive(s, l, sh, c.from[i].add(c.dir[i].mul(c.far[i])), c.dir[i]);
+        }
+        // the machines that are lost: the turret off and up, the hull a wreck, and smoke over it for the rest of the film
+        for (int u = 0; u < UltraScript.UNITS; u++) {
+            if (was < UltraWays.lost(u) && b >= UltraWays.lost(u)) lose(s, l, u, n, true);
+            if (c.hulk[u] != null && !c.hulk[u].isRemoved()) c.wreck[u] = new V3(c.hulk[u].getX(), c.hulk[u].getY(), c.hulk[u].getZ());       // what is left of it may roll on a little
+            if (c.wreck[u] != null && n % 3 == 0) { V3 w = c.wreck[u]; l.sendParticles(Fx.CAMPFIRE_SIGNAL_SMOKE, true, true, w.x, w.y + 1.6, w.z, 0, 0.02, 0.09, 0.02, 1.0); if (n % 6 == 0) l.sendParticles(Fx.FLAME, true, true, w.x, w.y + 1.2, w.z, 2, 0.9, 0.3, 0.9, 0.01); }
         }
         for (int i = 0; i < c.done.length; i++) {
-            double[] ev = UltraWays.EVENTS.get(i); if (c.done[i] || b < ev[0]) continue; c.done[i] = true; int u = (int) ev[2];
-            if (ev[1] == UltraWays.DUST && was < ev[0]) dust(s, l, u);
-            if (ev[1] == UltraWays.BREAK_WALL) breach(s, l, u, n, was < ev[0]);
+            double[] ev = UltraWays.EVENTS.get(i); int kind = (int) ev[1], u = (int) ev[2];
+            if (kind == UltraWays.MISSILE) { missile(s, l, n, (int) Math.ceil(UltraWays.tickAt(p, ev[0]) - 1e-6), u, ev[3] > 0.5, i); continue; }
+            if (c.done[i] || b < ev[0]) continue; c.done[i] = true; boolean seen = was < ev[0];
+            switch (kind) {
+                case UltraWays.DUST -> { if (seen) dust(s, l, u); }
+                case UltraWays.BREAK_WALL -> breach(s, l, u, n, seen);
+                case UltraWays.SMOKE -> { if (seen) smoke(s, l, u); }
+                case UltraWays.MEND -> { if (s.unit[u] instanceof TankEntity t) Tracks.fit(t, (int) ev[3]); }
+                case UltraWays.SMASH -> smash(l, u, seen);
+                case UltraWays.RAIL -> { hole(l, seen); if (seen && s.unit[u] instanceof PrigovorEntity g && !g.isRemoved()) { g.reload = 0; g.ap = Math.max(1, g.ap); g.trigger(ShellEntity.AP); } }
+                case UltraWays.WAVE -> { if (seen && s.unit[u] instanceof RaskolEntity g && !g.isRemoved()) { g.waveCd = 0; g.charges = RaskolEntity.MAX_CHARGES; g.trigger(RaskolEntity.WAVE); } }
+                case UltraWays.PULSE -> { if (seen) pulse(s, l, u); }
+                case UltraWays.DROP -> { if (seen) drop(s, l, n); }
+                default -> { }
+            }
         }
+    }
+    private static void burst(ServerLevel l, V3 at, float loud) {
+        l.sendParticles(Fx.EXPLOSION, true, true, at.x, at.y, at.z, 3, 0.5, 0.4, 0.5, 0); l.sendParticles(Fx.CLOUD, true, true, at.x, at.y, at.z, 30, 0.8, 0.6, 0.8, 0.09); l.sendParticles(Fx.ELECTRIC_SPARK, true, true, at.x, at.y, at.z, 24, 0.3, 0.3, 0.3, 0.7);
+        l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_BLAST, SoundSource.BLOCKS, loud, 1.25f);
+    }
+    private static void sparks(ServerLevel l, V3 at) {
+        l.sendParticles(Fx.ELECTRIC_SPARK, true, true, at.x, at.y, at.z, 46, 0.25, 0.25, 0.25, 0.9); l.sendParticles(Fx.SMOKE, true, true, at.x, at.y, at.z, 8, 0.3, 0.3, 0.3, 0.02);
+        l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_TANK_HIT, SoundSource.BLOCKS, 2.5f, 0.95f);
+    }
+    /** A shell of the film is where it was sent: what the script says happens there, happens. */
+    private static void arrive(Trailer.Show s, ServerLevel l, UltraWays.Shot sh, V3 at, V3 dir) {
+        switch (sh.effect) {
+            case UltraWays.SPARKS -> sparks(l, at);
+            case UltraWays.GLANCE -> { sparks(l, at); V3 off = new V3(dir.x * 0.55 - dir.z * 0.35, 0.62, dir.z * 0.55 + dir.x * 0.35).norm(); ShellEntity.ghost(l, null, at, off.mul(5), ShellEntity.AP, 12); }       // off the turret and away over the roofs
+            case UltraWays.TRACK -> { sparks(l, at); if (s.unit[sh.at] instanceof TankEntity t && !t.isRemoved()) Tracks.snap(l, t, sh.arg); }
+            case UltraWays.MET -> { burst(l, at, 2.5f); l.sendParticles(Fx.CLOUD, true, true, at.x, at.y, at.z, 50, 1.4, 1.0, 1.4, 0.16); }
+            case UltraWays.COLUMN -> column(l, sh.arg, true);
+            case UltraWays.BURST -> { burst(l, at, 4f); l.sendParticles(Fx.EXPLOSION_EMITTER, true, true, at.x, at.y + 0.5, at.z, 1, 0, 0, 0, 0); }
+            case UltraWays.SHIELD -> { l.sendParticles(Fx.ELECTRIC_SPARK, true, true, at.x, at.y, at.z, 60, 0.5, 0.9, 0.5, 0.5); l.sendParticles(Fx.END_ROD, true, true, at.x, at.y, at.z, 14, 0.6, 1.0, 0.6, 0.05); l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_REPULSE, SoundSource.BLOCKS, 1.6f, 1.5f); }
+            default -> { }
+        }
+    }
+    /** A machine is lost: its turret flies up, what is left of it stands and burns. Seen: with the blast; not seen: it was so before this part of the film began. */
+    private static void lose(Trailer.Show s, ServerLevel l, int u, double n, boolean seen) {
+        Cast c = s.ultra; if (!(s.unit[u] instanceof TankEntity t) || t.isRemoved()) return;
+        UltraWays.unit(s.plan, n, u, c.car); V3 at = c.car.pose.pos; c.wreck[u] = at;
+        if (seen) { burst(l, at.add(new V3(0, 1.2, 0)), 5f); l.sendParticles(Fx.EXPLOSION_EMITTER, true, true, at.x, at.y + 1.5, at.z, 1, 0, 0, 0, 0); l.sendParticles(Fx.FLAME, true, true, at.x, at.y + 1.5, at.z, 24, 1.2, 0.8, 1.2, 0.05); }
+        long h = u * 0x9E3779B97F4A7C15L; c.hulk[u] = Breakup.of(t, new V3(((h >>> 11 & 255) / 255.0 - 0.5) * 3, seen ? 11.5 + (h >>> 21 & 3) : 2, ((h >>> 31 & 255) / 255.0 - 0.5) * 3)); t.discard();
     }
     /** A tank has braked hard: the dust it was trailing goes on ahead of it. */
     private static void dust(Trailer.Show s, ServerLevel l, int u) {
@@ -145,6 +229,26 @@ public final class Ultra {
             l.sendParticles(Fx.CLOUD, true, true, at.x + f.x * on - f.z * side, at.y - UltraWays.SPEC[u].cg + 0.2, at.z + f.z * on + f.x * side, 0, f.x + l.random.nextGaussian() * 0.2, 0.18 + l.random.nextDouble() * 0.2, f.z + l.random.nextGaussian() * 0.2, 0.32);
         }
     }
+    private static void smoke(Trailer.Show s, ServerLevel l, int u) {
+        if (s.unit[u] instanceof FleetTank f && !f.isRemoved() && f.smokes > 0) { f.smokeCd = 0; f.trigger(FleetTank.SMOKE); return; }
+        Cast c = s.ultra; UltraWays.unit(s.plan, s.done, u, c.car); V3 at = c.car.pose.pos.add(c.car.pose.q.forward().mul(7));
+        l.sendParticles(Fx.LARGE_SMOKE, true, true, at.x, at.y + 1.2, at.z, 90, 3.2, 1.6, 3.2, 0.03); l.sendParticles(Fx.CAMPFIRE_COSY_SMOKE, true, true, at.x, at.y + 1.5, at.z, 40, 3.0, 1.4, 3.0, 0.01);
+    }
+    /** The pulse of the second of MONOLITH: its ring is seen, and the five that stand before it go dark. The game's own pulse would put out everything on the field, the other two of MONOLITH with it. */
+    private static void pulse(Trailer.Show s, ServerLevel l, int u) {
+        if (!(s.unit[u] instanceof RaskolEntity g) || g.isRemoved()) return; g.pulses++;
+        l.playSound(null, g.getX(), g.getY(), g.getZ(), MonolithF35B.SND_EMP, SoundSource.NEUTRAL, 3f, 1f);
+        for (Entity e : s.unit) if (e instanceof TankEntity t && !t.isRemoved() && t != g && !(t instanceof PrigovorEntity) && !(t instanceof CenturionEntity) && t.distanceTo(g) < 42 && t.getX() < g.getX() - 4 && Math.abs(t.getZ() - g.getZ()) < 8) Jam.hit(l, t, 110);
+    }
+    /** A turret out of the sky, down beside the man as he walks: one that was blown off somewhere behind him. */
+    private static void drop(Trailer.Show s, ServerLevel l, int n) {
+        UltraScript.Man m = s.ultra.m; UltraScript.man(s.plan, n, m); V3 at = new V3(m.x + 3.4, 15, m.z - 0.6);
+        Breakup.piece(l, "tiger2", "turret", at, Quat.fromYawPitchRoll(130, 20, 10), new V3(-0.2, -9, 0.3), new V3(1.1, 0.5, 0.7));
+    }
+
+    // ------------------------------------------------------------------ what the film breaks on the field
+    private static void fling(ServerLevel l, BlockPos at, BlockState is, V3 v) { FallingBlockEntity b = FallingBlockEntity.fall(l, at, is); b.disableDrop(); b.addTag(Trailer.TAG); b.setDeltaMovement(v.x, v.y, v.z); b.hurtMarked = true; }
+    private static double part(BlockPos m, int shift) { long h = m.asLong() * 0x9E3779B97F4A7C15L; return (h >>> shift & 1023) / 1023.0; }
     /** A machine goes through the old wall in the field: what of the wall is before its nose is thrown ahead of it, or, when that happened before this part of the film began, is simply gone. */
     private static void breach(Trailer.Show s, ServerLevel l, int u, double n, boolean seen) {
         Cast c = s.ultra; UltraWays.unit(s.plan, n, u, c.car); V3 f = c.car.pose.q.forward(), at = c.car.pose.pos.add(f.mul(UltraWays.HALF[u] + 1.5)); BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
@@ -153,17 +257,66 @@ public final class Ultra {
             if (!is.is(Blocks.BRICKS) && !is.is(Blocks.MOSSY_STONE_BRICKS)) continue;
             double dx = m.getX() + 0.5 - at.x, dz = m.getZ() + 0.5 - at.z; if (Math.abs(dx * f.z - dz * f.x) > 3.3) continue;         // only as wide as the machine is
             if (!seen) { l.setBlock(m, Blocks.AIR.defaultBlockState(), 18); continue; }
-            FallingBlockEntity b = FallingBlockEntity.fall(l, m.immutable(), is); b.disableDrop(); b.addTag(Trailer.TAG);
-            long h = m.asLong() * 0x9E3779B97F4A7C15L; double a = ((h >>> 20 & 1023) / 1023.0 - 0.5), k = (h >>> 40 & 1023) / 1023.0;
-            b.setDeltaMovement(f.x * (0.35 + 0.4 * k) - f.z * a * 0.5, 0.18 + 0.07 * y + 0.2 * k, f.z * (0.35 + 0.4 * k) + f.x * a * 0.5); b.hurtMarked = true;
+            double a = part(m, 20) - 0.5, k = part(m, 40);
+            fling(l, m.immutable(), is, new V3(f.x * (0.35 + 0.4 * k) - f.z * a * 0.5, 0.18 + 0.07 * y + 0.2 * k, f.z * (0.35 + 0.4 * k) + f.x * a * 0.5));
         }
         if (seen) { l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_TANK_HIT, SoundSource.BLOCKS, 3f, 0.6f); l.sendParticles(Fx.CLOUD, true, true, at.x, 2, at.z, 60, 2.5, 1.6, 2.5, 0.08); }
     }
+    /** A piece of the town comes down: the corner of a house a tank drives through (0), or the house the cutter has gone through (1). One block in five is seen to fall; the rest is gone in the dust. */
+    private static void smash(ServerLevel l, int which, boolean seen) {
+        int[] box = which == 0 ? Pitch.CORNER : Pitch.CUT_HOUSE; V3 push = which == 0 ? new V3(-0.42, 0, 0.26) : new V3(0.30, 0, -0.10); BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int y = box[5]; y >= box[2]; y--) for (int x = box[0]; x <= box[3]; x++) for (int z = box[1]; z <= box[4]; z++) {
+            m.set(x + Pitch.OX, y, z); BlockState is = l.getBlockState(m); if (is.isAir()) continue;
+            if (seen && part(m, 12) < 0.2) fling(l, m.immutable(), is, new V3(push.x * (0.6 + part(m, 22)) + (part(m, 32) - 0.5) * 0.25, 0.05 + 0.3 * part(m, 42), push.z * (0.6 + part(m, 22)) + (part(m, 52) - 0.5) * 0.25));
+            else l.setBlock(m, Blocks.AIR.defaultBlockState(), 18);
+        }
+        if (!seen) return; double cx = (box[0] + box[3]) / 2.0 + Pitch.OX + 0.5, cz = (box[1] + box[4]) / 2.0 + 0.5, wide = (box[3] - box[0]) / 2.0 + 1, deep = (box[4] - box[1]) / 2.0 + 1, high = which == 0 ? 3 : 6;
+        l.sendParticles(Fx.CLOUD, true, true, cx, high, cz, which == 0 ? 90 : 260, wide, high, deep, 0.07); l.sendParticles(Fx.LARGE_SMOKE, true, true, cx, high, cz, which == 0 ? 20 : 80, wide, high, deep, 0.02);
+        l.playSound(null, cx, 3, cz, MonolithF35B.SND_BLAST, SoundSource.BLOCKS, which == 0 ? 3f : 5f, 0.7f); l.playSound(null, cx, 3, cz, SoundEvents.GENERIC_EXPLODE.value(), SoundSource.BLOCKS, 3f, 0.6f);
+    }
+    /** The rail has gone through the barricade across the north street: a hole as wide as a tank, its edges thrown up the street. */
+    private static void hole(ServerLevel l, boolean seen) {
+        int[] box = Pitch.RAIL_WALL; BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int x = -2; x <= 2; x++) for (int z = box[1]; z <= box[4]; z++) for (int y = box[5]; y >= box[2]; y--) {
+            m.set(x + Pitch.OX, y, z); BlockState is = l.getBlockState(m); if (is.isAir()) continue;
+            if (seen && part(m, 14) < 0.5) fling(l, m.immutable(), is, new V3((part(m, 24) - 0.5) * 0.5, 0.25 + 0.3 * part(m, 34), -0.5 - 0.5 * part(m, 44))); else l.setBlock(m, Blocks.AIR.defaultBlockState(), 18);
+        }
+    }
+    /** A column of the square is hit and falls outwards. */
+    private static void column(ServerLevel l, int i, boolean seen) {
+        int[] at = Pitch.column(i); double a = Math.toRadians(Pitch.COLUMN_0 + i * 360.0 / Pitch.COLUMNS); BlockPos.MutableBlockPos m = new BlockPos.MutableBlockPos();
+        for (int y = 6; y >= 1; y--) {
+            m.set(at[0] + Pitch.OX, y, at[1]); BlockState is = l.getBlockState(m); if (is.isAir()) continue;
+            if (seen) fling(l, m.immutable(), is, new V3(Math.sin(a) * (0.08 + 0.07 * y), 0.1 + 0.02 * y, -Math.cos(a) * (0.08 + 0.07 * y))); else l.setBlock(m, Blocks.AIR.defaultBlockState(), 18);
+        }
+        if (seen) { V3 p = new V3(at[0] + Pitch.OX + 0.5, 3, at[1] + 0.5); burst(l, p, 3f); l.sendParticles(Fx.CLOUD, true, true, p.x, p.y, p.z, 50, 0.8, 2.2, 0.8, 0.06); }
+    }
+
+    // ------------------------------------------------------------------ the missiles of the first of MONOLITH
+    /**
+     * One of its six: up out of its back, over, and down on a machine. Twelve ticks up, then as long down as the way is far. It is met in the air above a machine
+     * that has active protection, and bursts beside one that has none: nobody is lost by it.
+     */
+    private static void missile(Trailer.Show s, ServerLevel l, int n, int t0, int prey, boolean met, int i) {
+        if (n < t0 || n > t0 + 90 || !(s.unit[UltraWays.PRIGOVOR] instanceof TankEntity g) || g.isRemoved()) return; Cast c = s.ultra; Plan p = s.plan;
+        UltraWays.unit(p, t0, UltraWays.PRIGOVOR, c.car); int side = i % 2 == 0 ? -1 : 1; V3 from = c.car.pose.at(side * 0.9, 1.6, -1.6);
+        UltraWays.unit(p, t0 + 12, prey, c.car); V3 to = c.car.pose.pos.add(new V3(met ? 0 : side * 4.5, met ? 13 : -0.4, met ? 0 : 3.5));      // met high over the roofs, where it can be seen from the square
+        V3 flat = new V3(to.x - from.x, 0, to.z - from.z), up = flat.norm().mul(0.32).add(new V3(0, 0.95, 0)).norm(), top = from.add(up.mul(2.3 * 12)), down = to.sub(top); int fall = Math.max(4, (int) Math.ceil(down.len() / 3.2));
+        if (n == t0) { ShellEntity.ghost(l, g, from, up.mul(2.3), ShellEntity.JAVELIN, 12); l.sendParticles(Fx.CLOUD, true, true, from.x, from.y, from.z, 16, 0.2, 0.2, 0.2, 0.12); l.playSound(null, from.x, from.y, from.z, MonolithF35B.SND_ATGM, SoundSource.NEUTRAL, 3f, 1f); }
+        if (n == t0 + 12) ShellEntity.ghost(l, g, top, down.norm().mul(down.len() / fall), ShellEntity.JAVELIN, fall);
+        if (n == t0 + 12 + fall) { if (met) { burst(l, to, 3f); l.sendParticles(Fx.CLOUD, true, true, to.x, to.y, to.z, 60, 1.6, 1.0, 1.6, 0.18); } else { burst(l, to.add(new V3(0, 0.8, 0)), 4f); l.sendParticles(Fx.EXPLOSION_EMITTER, true, true, to.x, to.y + 1, to.z, 1, 0, 0, 0, 0); } }
+    }
+
     /** The film is over or was stopped: the field is left dark. Its cast is swept away by the first director. */
     static void over(Trailer.Show s, ServerLevel l) { for (int k = 0; k < Pitch.N; k++) lamp(l, k, false); }
 
     // ------------------------------------------------------------------ for the test
-    static int[] testShots(Trailer.Show s) { return s == null || s.ultra == null ? new int[]{-1, -1, 0, 0} : new int[]{s.ultra.sky, s.ultra.eye, lit(s.ultra), s.ultra.shells}; }
-    private static int lit(Cast c) { int n = 0; for (int k = 0; k < Pitch.N; k++) if (c.lit[k] && c.beam[k] != null && !c.beam[k].isRemoved()) n++; return n; }
+    static int[] testShots(Trailer.Show s) {
+        if (s == null || s.ultra == null) return new int[]{-1, -1, 0, 0, 0, 0}; Cast c = s.ultra; int lit = 0, wrecks = 0, off = 0;
+        for (int k = 0; k < Pitch.N; k++) if (c.lit[k] && c.beam[k] != null && !c.beam[k].isRemoved()) lit++;
+        for (V3 w : c.wreck) if (w != null) wrecks++;
+        for (Entity e : s.unit) if (e instanceof TankEntity t && !t.isRemoved() && Tracks.of(t) != null && (Tracks.of(t).off(0) || Tracks.of(t).off(1))) off++;
+        return new int[]{c.sky, c.eye, lit, c.shells, wrecks, off};
+    }
     private Ultra() { }
 }
