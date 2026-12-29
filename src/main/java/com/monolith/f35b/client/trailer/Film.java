@@ -56,6 +56,13 @@ public final class Film {
     private static boolean safe;
     /** This game's ticks, and the one on which the film's tick 0 falls. */
     private static long ticks, zero;
+    /**
+     * The second film runs slow in places: there a tick of the game is worth several of the film. What the film is ahead of the game's ticks by that, the worth of the last
+     * tick, and whether somebody else sets the pace of the game (then the film's plan says where it is slow; otherwise the pace the game is running at says it).
+     */
+    private static double extra, worth = 1; private static boolean paced;
+    /** The tick of the film this side is at. */
+    private static double now() { return ticks - zero + extra; }
     /** The clock on the wall when this side was told of the film, and how many ticks it has had to skip since to keep up with it. */
     private static long toldAt; private static int skipped;
     private static double time;
@@ -92,7 +99,7 @@ public final class Film {
         if (t.getStringOr("do", "").equals("sync")) {
             // The server says where the film is. Its word is a moment old when it gets here, never early: so this side may be behind it, but must not be behind by more than the wire takes.
             // If the server is ahead of this side's clock by a tick or more, this side was told of the film late (it stood still while the studio arrived) and moves up.
-            if (on) { double ahead = t.getDoubleOr("at", -1e9) - (ticks - zero); if (ahead >= 1 && ahead < 400) { int k = (int) Math.floor(ahead); zero -= k; skipped += k; toldAt -= (long) (k * 5.0e7); } }
+            if (on) { double ahead = t.getDoubleOr("at", -1e9) - now() - (worth - 1); if (ahead >= 1 && ahead < 400) { int k = (int) Math.floor(ahead); zero -= k; skipped += k; toldAt -= (long) (k * 5.0e7); } }       // where a tick is worth four, being three behind is being in step
             return;
         }
         if (t.getStringOr("do", "").equals("can")) {                                             // the server asks whether this game knows a film: it answers for the ones it knows, and says nothing for the others
@@ -103,7 +110,7 @@ public final class Film {
         if (on) stop(mc, true);
         plan = Plan.of(t.getCompoundOrEmpty("plan")); first = t.getIntOr("first", 0); last = t.getIntOr("last", plan.total()); only = t.getIntOr("only", -1);
         upright = t.getBooleanOr("upright", false); flip = t.getBooleanOr("flip", false); music = t.getBooleanOr("music", true); safe = t.getBooleanOr("safe", false); if (safe) upright = true;
-        zero = ticks + t.getIntOr("in", Plan.LEAD) - t.getIntOr("at", first); time = first - 1; begun = ticks - zero; toldAt = System.nanoTime(); skipped = 0;
+        zero = ticks + t.getIntOr("in", Plan.LEAD) - t.getIntOr("at", first); extra = 0; worth = 1; paced = t.getBooleanOr("paced", false); time = first - 1; begun = ticks - zero; toldAt = System.nanoTime(); skipped = 0;
         units = t.getIntArray("units").orElse(new int[0]); flight = t.getIntArray("flight").orElse(new int[0]); man = t.getIntOr("man", -1);
         var o = mc.options;
         hadHide = o.hideGui; hadView = o.getCameraType(); hadDistance = o.renderDistance().get(); hadClouds = o.cloudStatus().get(); hadParticles = o.particles().get(); hadEntities = o.entityDistanceScaling().get(); hadGamma = o.gamma().get(); hadBuilder = o.prioritizeChunkUpdates().get();
@@ -153,11 +160,14 @@ public final class Film {
         // The server stages by the clock on the wall and the music plays by it. This side counts its own ticks, and a game that has stood still for a moment (the land of the studio
         // arriving, a heavy picture) has lost some for good: everything would be seen late to the music from then on. So what was lost is skipped. A game told to run slower or faster is left alone.
         var pace = mc.level.tickRateManager();
+        if (plan.ultra()) {                                                                      // what this tick of the game is worth in ticks of the film
+            double slow = UltraScript.pace(plan, now() - 1); worth = paced ? 1 / slow : plan.slow < 0.999 && Math.abs(pace.tickrate() - 20 * plan.slow) < 0.05f ? 1 / plan.slow : 1; extra += worth - 1;
+        }
         if (pace.runsNormally() && Math.abs(pace.tickrate() - 20f) < 0.05f) {
-            double late = begun + (System.nanoTime() - toldAt) / 5.0e7 - (ticks - zero);
+            double late = begun + (System.nanoTime() - toldAt) / 5.0e7 - now();
             if (late >= 2) { int k = (int) Math.floor(late - 1); zero -= k; skipped += k; }
-        } else toldAt = System.nanoTime() - (long) ((ticks - zero - begun) * 5.0e7);              // while it is paced the wall clock is set by the ticks, so that nothing is skipped when it runs normally again
-        int n = (int) (ticks - zero);
+        } else toldAt = System.nanoTime() - (long) ((now() - begun) * 5.0e7);                    // while it is paced the wall clock is set by the ticks, so that nothing is skipped when it runs normally again
+        int n = (int) Math.floor(now());
         if (n > last + 60) { stop(mc, false); return; }                                          // the server has not said that it is over: then it is over anyway
         mc.options.hideGui = true; if (mc.options.getCameraType() != CameraType.FIRST_PERSON) mc.options.setCameraType(CameraType.FIRST_PERSON);
         // Where the server lets this side see less than the whole lot (a dedicated server with a short view distance), land that comes back into view after a cut is drawn at once
@@ -168,7 +178,7 @@ public final class Film {
             if (mc.options.prioritizeChunkUpdates().get() != want) mc.options.prioritizeChunkUpdates().set(want);
         }
         ClientLevel l = mc.level;
-        if (plan.ultra()) UltraFilm.place(l, plan, n, units, man);
+        if (plan.ultra()) UltraFilm.place(l, plan, n, worth, units, man);
         else for (int u = 0; u < units.length && u < Script.UNITS; u++) {
             Entity e = l.getEntity(units[u]); if (e == null) continue;
             // What is drawn until the next tick lies between tick n - 1 and tick n of the film, and a cut may fall exactly on tick n. A machine drawn between its place in the old picture
@@ -199,7 +209,7 @@ public final class Film {
     /** The hour and the weather of the shot. Called every tick and again whenever the server says what time it is: the film's hour stands. */
     public static void sky(ClientLevel l) {
         if (!on || plan == null) return;
-        if (plan.ultra()) { UltraFilm.sky(l, plan, Math.max(first, ticks - zero)); return; }
+        if (plan.ultra()) { UltraFilm.sky(l, plan, Math.max(first, now())); return; }
         int shot = Math.max(0, Math.min(Plan.SHOTS.length - 1, plan.at((int) Math.max(first, ticks - zero))));
         l.getLevelData().setDayTime(Script.hour(shot)); l.setRainLevel(0); l.setThunderLevel(0);
     }
@@ -207,7 +217,7 @@ public final class Film {
     /** Once a picture, before it is drawn: where the eye is now. */
     public static void frame(float pt) {
         if (!on || plan == null) return;
-        time = ticks - zero - 1 + pt;
+        time = now() - worth + pt * worth;
         if (time < first - 8 && time >= begun) {
             // In the dark before the first picture the eye stands high over the middle of the lot and looks all the way round it, and once straight down:
             // the game draws a piece of land when it is first looked at, and what is drawn now is not drawn late after a cut. Nothing of it is seen, and what is heard does not jump about.
@@ -215,7 +225,8 @@ public final class Film {
             eye = plan.ultra() ? new Vec3(Pitch.CX, 72, Pitch.CZ) : new Vec3(0.5, 72, 0.5); yaw = step == 12 ? 0 : step * 30; pitch = step == 12 ? 89 : 24; roll = 0; fov = 108; black = 1; white = 0;
             return;
         }
-        if (plan.ultra()) UltraScript.cam(plan, Math.max(first, Math.min(last - 0.001, time)), upright, CAM); else Script.cam(plan, Math.max(first, Math.min(last - 0.001, time)), upright, CAM);
+        if (plan.ultra()) { UltraScript.cam(plan, Math.max(first, Math.min(last - 0.001, time)), upright, CAM); if (CAM.follow != 0) UltraFilm.follow(Minecraft.getInstance().level, pt, CAM); }
+        else Script.cam(plan, Math.max(first, Math.min(last - 0.001, time)), upright, CAM);
         black = time < first ? 1 : (float) CAM.black; white = time < first ? 0 : (float) CAM.white;
         double a = CAM.shake, t = time / 20.0;
         float sx = (float) (a * (Math.sin(t * 43.1) + 0.6 * Math.sin(t * 71.7 + 1.3)) * 0.6), sy = (float) (a * (Math.sin(t * 37.9 + 0.7) + 0.5 * Math.sin(t * 83.3)) * 0.45), sr = (float) (a * Math.sin(t * 29.3 + 2.1) * 0.4);

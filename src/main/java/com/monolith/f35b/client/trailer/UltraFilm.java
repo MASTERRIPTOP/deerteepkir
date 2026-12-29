@@ -23,15 +23,29 @@ public final class UltraFilm {
     private static final int GOLD = 0xE8B73B, PALE = 0xF4F4F2;
 
     /** Once a tick: everybody stands where the script has him, and came from where it had him a tick ago, both reckoned inside the picture that is being drawn. */
-    static void place(ClientLevel l, Plan plan, int n, int[] units, int man) {
+    /**
+     * The eye rides behind a shell: the script says where the shell ought to be, but what is drawn is the shell as this game has it, a tick or two of the wire behind that.
+     * So the eye is moved along the line of fire by as much as the shell that is seen lies behind the one that is reckoned. No shell to be seen: the script's word stands.
+     */
+    static void follow(ClientLevel l, float pt, Script.Cam c) {
+        if (l == null) return; V3 d = c.look.sub(c.eye).norm(); double best = 1e9, lag = 0;
+        for (Entity e : l.entitiesForRendering()) {
+            if (!(e instanceof com.monolith.f35b.entity.ShellEntity)) continue; net.minecraft.world.phys.Vec3 at = e.getPosition(pt);
+            V3 rel = new V3(at.x - c.eye.x, at.y - c.eye.y, at.z - c.eye.z); double along = rel.dot(d), off = rel.sub(d.mul(along)).len();
+            if (off < 1.6 && along > -14 && along < 14 && off < best) { best = off; lag = along - 2.6; }       // the one on this line of fire; the script holds the eye 2.6 behind its shell
+        }
+        if (best < 1e8) { V3 by = d.mul(lag); c.eye = c.eye.add(by); c.look = c.look.add(by); }
+    }
+
+    static void place(ClientLevel l, Plan plan, int n, double worth, int[] units, int man) {
         Entity e = man < 0 ? null : l.getEntity(man);
         if (e != null) {
-            UltraScript.man(plan, n - 1, WAS); UltraScript.man(plan, n - 0.001, NOW);
+            UltraScript.man(plan, n - worth, WAS); UltraScript.man(plan, n - 0.001, NOW);
             if (NOW.shown) { UltraScript.Man w = WAS.shown ? WAS : NOW; e.setPos(NOW.x, NOW.y, NOW.z); e.xo = e.xOld = w.x; e.yo = e.yOld = w.y; e.zo = e.zOld = w.z; }
         }
         for (int u = 0; u < units.length && u < UltraScript.UNITS; u++) {
             if (units[u] < 0 || !(l.getEntity(units[u]) instanceof TankEntity k)) continue;
-            UltraWays.unit(plan, n - 1, u, CAR_WAS); UltraWays.unit(plan, n - 0.001, u, CAR); if (!CAR.pose.shown || !CAR_WAS.pose.shown) continue;
+            UltraWays.unit(plan, n - worth, u, CAR_WAS); UltraWays.unit(plan, n - 0.001, u, CAR); if (!CAR.pose.shown || !CAR_WAS.pose.shown) continue;
             k.prevQ = CAR_WAS.pose.q; k.st.pos = CAR.pose.pos; k.st.q = CAR.pose.q;
             k.setPos(CAR.pose.pos.x, CAR.pose.pos.y, CAR.pose.pos.z); k.xo = k.xOld = CAR_WAS.pose.pos.x; k.yo = k.yOld = CAR_WAS.pose.pos.y; k.zo = k.zOld = CAR_WAS.pose.pos.z;
         }
@@ -74,12 +88,12 @@ public final class UltraFilm {
             String s = ru ? "Рено FT-17, 1917" : "Renault FT-17, 1917"; float a = in(n - len * 0.35, 4) * in(len - n, 3), size = 2.4f * u;
             if (a > 0.01f) centred(g, f, s, mid, low - (upright ? 26 : 34) * u - 8 * size, size, a, PALE);
         } else if (k >= UltraScript.C1 && k <= UltraScript.C1 + 2) {                            // three, two, one: as high as the picture
-            String s = String.valueOf(3 - (k - UltraScript.C1)); float a = 0.85f * in(n, 2) * (0.45f + 0.55f * in(len - n, len * 0.8)), size = 15f * u * (1.2f - 0.2f * in(n, 4));
-            centred(g, f, s, mid, (upright ? ch * 0.42f : ch * 0.5f) - 4 * size, size, a, PALE);
+            String s = String.valueOf(3 - (k - UltraScript.C1)); float a = 0.85f * in(n, 2) * (0.45f + 0.55f * in(len - n, len * 0.8)), size = 9.5f * u * (1.2f - 0.2f * in(n, 4));
+            centred(g, f, s, upright ? mid : wide * 0.13f, (upright ? ch * 0.16f : ch * 0.5f) - 4 * size, size, a, PALE);       // beside what is shown, not on it: at the left in the wide picture, at the top in the upright one
         } else if (k == UltraScript.M1) {                                                       // a syllable a beat, and on the third the word stands
             int had = (int) Math.min(2, Math.floor(b - p.from[UltraScript.M1])); String[] parts = ru ? new String[]{"МО", "НО", "ЛИТ"} : new String[]{"MO", "NO", "LITH"};
             String s = had >= 2 ? parts[0] + parts[1] + parts[2] : had == 1 ? parts[0] + parts[1] : parts[0], whole = parts[0] + parts[1] + parts[2];
-            double since = (b - p.from[UltraScript.M1] - had) * p.beat(); float size = Math.min(6.2f * u, wide * 0.86f / f.width(whole)) * (1.1f - 0.1f * in(since, 3)), x = mid - f.width(whole) * size / 2, y = (upright ? ch * 0.36f : ch * 0.5f) - 4 * size;
+            double since = (b - p.from[UltraScript.M1] - had) * p.beat(); float size = Math.min(4.4f * u, wide * 0.8f / f.width(whole)) * (1.1f - 0.1f * in(since, 3)), x = mid - f.width(whole) * size / 2, y = (upright ? ch * 0.64f : ch * 0.80f) - 4 * size;
             Film.text(g, f, s, x + 0.12f * size, y + 0.12f * size, size, Film.shade(0.75f, 0)); Film.text(g, f, s, x, y, size, Film.shade(1, Emblem.RED));
         } else if (k == UltraScript.F1) {
             String s = ru ? "Чья возьмёт?" : "Who takes it?"; float size = Math.min(4.2f * u, wide * 0.84f / f.width(s));

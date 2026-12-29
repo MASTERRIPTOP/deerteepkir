@@ -41,7 +41,7 @@ public final class Pitch {
             {"LLLLLLLLL", "LLLLLLLLL", "LLLLLLLLL", "YYYYYYYYY", "YYYYYYYYY", "YYYYYYYYY"},
             {"BBBWWWRRR", "BBBWWWRRR", "BBBWWWRRR", "BBBWWWRRR", "BBBWWWRRR", "BBBWWWRRR"},
             {"WWWWWWWWW", "WKWWWWWKW", "WWWRRRWWW", "WWWBBBWWW", "WKWWWWWKW", "WWWWWWWWW"},
-            {"WWWWWWWWW", "WWWWRWWWW", "WWWRRRWWW", "WWWRRRWWW", "WWWWRWWWW", "WWWWWWWWW"}};
+            {"WWWWWWWWW", "WWWRRRWWW", "WWRRRRRWW", "WWRRRRRWW", "WWWRRRWWW", "WWWWWWWWW"}};
     /** The colour of a letter of a flag, for whoever paints it on the screen. */
     public static int rgb(char c) { return switch (c) { case 'W' -> 0xF4F4F2; case 'B' -> 0x21409A; case 'R' -> 0xC8102E; case 'K' -> 0x151515; case 'Y' -> 0xFFCE00; case 'G' -> 0x009246; default -> 0x3A8FDE; }; }
     private static BlockState cloth(char c) {

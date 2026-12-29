@@ -85,6 +85,8 @@ public final class Trailer {
         Ultra.Cast ultra;
         /** Where the film is, in its own ticks and parts of them, and when that was last reckoned. */
         double clock; long stamp;
+        /** The second film: somebody else sets the pace of the game (who records it picture by picture), and the film keeps step with the game; the film has stopped the game. */
+        boolean paced, froze;
         Entity dolly; final Entity[] unit; final SoldierEntity[] man = new SoldierEntity[Script.MEN];
         final DroneEntity[] geran = new DroneEntity[Lot.RAMPS.length], quad = new DroneEntity[2], flight = new DroneEntity[Script.FLIGHT]; final RigEntity[] gun = new RigEntity[2];
         final Script.Pose pose = new Script.Pose(); final Script.Man m = new Script.Man(); final Script.Cam cam = new Script.Cam();
@@ -243,6 +245,12 @@ public final class Trailer {
         ServerPlayer p = player(s.who);
         if (show != s || p == null) { if (show == s) end(false); return; }
         if (!keep(p)) { say(p, "Не удалось записать, где ты стоишь: показ не начат"); end(false); return; }
+        if (s.plan.ultra()) {
+            // The second film slows the game down in four of its shots and stops it for a beat. That is done to the whole game: with others playing on this server it is left out,
+            // and so it is when the plan says so (slow_rate 1). When the game is already running at somebody's pace, he is recording: the film touches nothing and keeps step.
+            var pace = server.tickRateManager(); s.paced = Math.abs(pace.tickrate() - 20f) > 0.05f || pace.isFrozen();
+            if (!s.paced && s.plan.slow < 0.999 && server.getPlayerList().getPlayerCount() > 1) { s.plan.slow = 1; say(p, "На сервере есть другие игроки: замедление и стоп-кадр пропущены, чтобы их игра не тормозила"); }
+        }
         sweep(l);
         try { cast(s, l); } catch (RuntimeException e) { System.err.println("[monolith_f35b] trailer: the cast could not come on: " + e); say(p, "Актёры не вышли: " + e.getMessage()); end(false); return; }
         place(s, l, s.pre);
@@ -251,7 +259,7 @@ public final class Trailer {
         p.teleportTo(l, at.x, at.y, at.z, Set.of(), s.cam.yaw(), s.cam.pitch(), true); p.setGameMode(GameType.SPECTATOR);
         s.clock = s.pre - Plan.LEAD; s.stamp = System.nanoTime(); s.done = s.pre - 1; s.stage = RUN;
         CompoundTag t = new CompoundTag(); t.putString("do", "play"); t.put("plan", s.plan.tag()); t.putInt("first", s.first); t.putInt("last", s.last); t.putInt("at", s.pre); t.putInt("in", Plan.LEAD);
-        t.putBoolean("upright", s.upright); t.putBoolean("flip", s.flip); t.putBoolean("music", s.music); t.putBoolean("safe", s.safe); t.putInt("only", s.only);
+        t.putBoolean("upright", s.upright); t.putBoolean("flip", s.flip); t.putBoolean("music", s.music); t.putBoolean("safe", s.safe); t.putInt("only", s.only); t.putBoolean("paced", s.paced);
         int[] u = new int[s.unit.length]; for (int i = 0; i < u.length; i++) u[i] = s.unit[i] == null ? -1 : s.unit[i].getId(); t.putIntArray("units", u);
         int[] f = new int[s.flight.length]; for (int i = 0; i < f.length; i++) f[i] = s.flight[i] == null ? -1 : s.flight[i].getId(); t.putIntArray("flight", f);
         if (s.ultra != null) Ultra.tell(s, t);
@@ -270,12 +278,22 @@ public final class Trailer {
         if (p.getCamera() != s.dolly) p.setCamera(s.dolly);
         if (server.getTickCount() % 20 == 0) p.connection.send(new ClientboundSetCameraPacket(s.dolly));      // said again: the first time his game may not have known the thing yet
         // the film goes by the clock on the wall, because the music does; but when the game itself is told to run slower or faster (/tick rate), it keeps step with the game
-        long now = System.nanoTime(); boolean paced = Math.abs(server.tickRateManager().tickrate() - 20f) > 0.05f;
-        s.clock += paced ? 1 : (now - s.stamp) / 5.0e7; s.stamp = now;
+        long now = System.nanoTime(); int due = 1, trick = 0;
+        if (s.plan.ultra()) {
+            // The second film sets the pace itself where it runs slow, and goes by the clock on the wall all the same: four of its ticks to one of the game's.
+            // When somebody else sets the pace, it counts the game's ticks, and in its slow shots four of its own for each.
+            var pace = server.tickRateManager(); double k = 1 / UltraScript.pace(s.plan, Math.max(s.pre, s.clock)); due = (int) Math.ceil(k);
+            if (s.paced) s.clock += k;
+            else { s.clock += (now - s.stamp) / 5.0e7; float want = (float) (20 * UltraScript.pace(s.plan, s.clock)); if (Math.abs(pace.tickrate() - want) > 0.05f) pace.setTickRate(want); }
+            boolean still = UltraScript.still(s.plan, s.clock), was = s.froze; if (still != s.froze) { pace.setFrozen(still); s.froze = still; }
+            trick = (k > 1.01 ? 1 : 0) | (was && still ? 2 : 0);
+        } else { boolean paced = Math.abs(server.tickRateManager().tickrate() - 20f) > 0.05f; s.clock += paced ? 1 : (now - s.stamp) / 5.0e7; }
+        s.stamp = now;
         int n = (int) Math.min(s.last, Math.floor(s.clock)), more = 0;
         if (server.getTickCount() % 10 == 0) { CompoundTag t = new CompoundTag(); t.putString("do", "sync"); t.putDouble("at", s.clock); OsServer.tell(p, "trailer", t); }   // twice a second: where the film is here. A game that heard of the film late, having stood still while the studio arrived, finds its place by it
         while (s.done < n && more++ < 40) { step(s, l, ++s.done); s.steps++; }                   // a server that has slept catches up: the music does not wait
-        if (more > 1) s.late += more - 1;
+        if (more > due) s.late += more - due;
+        if (s.plan.ultra()) Ultra.paced(s, server.overworld().getGameTime(), (trick & 1) != 0, (trick & 2) != 0, Math.min(more, 40));
         if (s.done >= s.last) end(true);
     }
     private static void step(Show s, ServerLevel l, int n) {
@@ -294,6 +312,7 @@ public final class Trailer {
         ServerPlayer p = player(s.who); ServerLevel l = server.getLevel(WORLD);
         last = "тики с " + s.pre + " по " + s.done + " из " + s.last + ", нагонять пришлось " + s.late + (whole ? "" : ", остановлен");
         if (p != null) { CompoundTag t = new CompoundTag(); t.putString("do", "stop"); OsServer.tell(p, "trailer", t); home(p); if (whole) say(p, "Показ окончен: " + String.format(java.util.Locale.ROOT, "%.2f", (s.last - s.first) / 20.0) + " с"); }
+        if (s.plan.ultra() && s.stage == RUN) { var pace = server.tickRateManager(); if (s.froze) pace.setFrozen(false); if (!s.paced && Math.abs(pace.tickrate() - 20f) > 0.05f) pace.setTickRate(20f); }      // the game has its own pace again
         if (l != null && s.plan.ultra()) { if (s.ultra != null) Ultra.over(s, l); sweep(l); force(l, 1, false); }
         else if (l != null) { Studio.wink(l, true); Studio.beams(l, true); sweep(l); force(l, false); }
         Studio.forget();

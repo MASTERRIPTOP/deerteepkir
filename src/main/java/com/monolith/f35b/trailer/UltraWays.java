@@ -19,6 +19,10 @@ public final class UltraWays {
     public static final int PRIGOVOR = 34, RASKOL = 35, CENTURION = 36;
     /** How far from the obelisk the two of the carousel run: between the rim of the basin and the ring of columns. */
     public static final double LANE = 9.6;
+    /** The bearing on which the first six old ones come out of the mist: due east, between two roads, so that the low sun of that hour stands behind them. */
+    public static final double OLD_AXIS = Pitch.bearing(2) + 180.0 / Pitch.N;
+    /** The shot down the long street that the eye flies behind. */
+    public static Shot DOWN_STREET;
     public static final TankModel.Spec[] SPEC = new TankModel.Spec[N];
     /** Half the length of each, metres; on the line: how far to the right of its country's bearing it stands, and that bearing. */
     public static final double[] HALF = new double[N], SLOT = new double[N], BEAR = new double[N];
@@ -44,7 +48,7 @@ public final class UltraWays {
     }
     public static final int NOTHING = 0, SPARKS = 1, GLANCE = 2, TRACK = 3, MET = 4, COLUMN = 5, BURST = 6, SHIELD = 7;
     public static final List<Shot> SHOTS = new ArrayList<>();
-    private static void shot(double b, int u, double v, double far, int e, int at, int arg) { SHOTS.add(new Shot(b, u, v, far, e, at, arg)); }
+    private static Shot shot(double b, int u, double v, double far, int e, int at, int arg) { Shot s = new Shot(b, u, v, far, e, at, arg); SHOTS.add(s); return s; }
     /**
      * Something that happens at a beat: {beat, kind, unit or place, a}. Dust thrown ahead by a tank that brakes; the old wall broken by a machine; a smoke screen;
      * a track put on again; a piece of the town thrown down (0 the corner, 1 the house); the rail; the wave; the pulse; a missile from the first of MONOLITH at a
@@ -140,7 +144,7 @@ public final class UltraWays {
         lay(u, i < 0 ? null : aims.get(i), b, pivot, o.q, now);
         if (i >= 0 && b < aims.get(i)[1]) { lay(u, i == 0 ? null : aims.get(i - 1), b, pivot, o.q, was); double e = UltraScript.ease((b - aims.get(i)[0]) / (aims.get(i)[1] - aims.get(i)[0])); now[0] = was[0] + Math.toRadians(wrap(Math.toDegrees(now[0] - was[0]))) * e; now[1] = was[1] + (now[1] - was[1]) * e; }
         c.turret = now[0]; c.gun = now[1];
-        for (Shot s : SHOTS) if (s.unit == u && s.beat <= b) { c.shots++; c.since = tick - tickAt(p, s.beat); }
+        for (Shot s : SHOTS) if (s.unit == u && s.beat <= b) { c.shots++; c.since = UltraScript.world(p, tick) - UltraScript.world(p, tickAt(p, s.beat)); }       // by the game's own ticks: where the film runs slow, the gun comes back slowly
     }
     /** The tick of the film on which a beat of the script falls: the other way round from {@link Plan#beatAt}. */
     public static double tickAt(Plan p, double beat) { int k = 0; while (k + 1 < p.names.length && p.from[k + 1] <= beat) k++; return p.start[k] + (beat - p.from[k]) * p.length(k) / p.asked[k]; }
@@ -183,8 +187,8 @@ public final class UltraWays {
                 go(u, 36.1 + 2 * k, 37.35 + 2 * k, 0.3, 0.4, null, at(STAND - 7, be, SLOT[u]));
                 aim(u, 36.25 + 2 * k, 37.6 + 2 * k, REL, 0, 12, 0);                             // called: the turret comes round to the obelisk
                 aim(u, 58.15, 59.7, POINT, 0, 3.6, 4);                                          // all eleven come down on the man in the middle
-                aim(u, 78.5, 79.85, POINT, 0, 25, 0);                                           // and up again for the salvo over his head
-                shot(80.0, u, 6, 150, NOTHING, -1, 0);
+                aim(u, 78.5, 79.85, POINT, 0, 27, 0);                                           // and up again for the salvo over his head
+                shot(80.0, u, 6, 77, MET, -1, 0);                                               // each shell bursts in the air short of the obelisk: a crown of them round its top
                 aim(u, 81.0, 82.5, REL, 0, 2, 0);
             } else aim(u, 80.3, 81.8, REL, 0, 2, 0);
             // the clash, until each has its own part in it: across the field, over its bridge and to the edge of the town. Three flagships are at their bridges a beat apart
@@ -196,13 +200,13 @@ public final class UltraWays {
         // what moves in them moves at a quarter of its pace, and between two pictures each is in its own place
         for (int u = MOD; u < OLD; u++) { double be = BEAR[u]; home(u, at(STAND, be, SLOT[u]), be + 180); SEEN[u] = 68; }
         // six of them first, in one picture: three from the east in a row, three from the west behind them in a wedge
-        double axis = Pitch.bearing(5) + 180.0 / Pitch.N; int[] six = {24, 25, 26, 18, 20, 19}; double[][] off = {{0, -6.5}, {0, 0}, {0, 6.5}, {12, -3.25}, {12, 3.25}, {22, 0}};
+        double axis = OLD_AXIS; int[] six = {24, 25, 26, 18, 20, 19}; double[][] off = {{0, -6.5}, {0, 0}, {0, 6.5}, {12, -3.25}, {12, 3.25}, {22, 0}};
         for (int i = 0; i < 6; i++) { int u = six[i]; SEEN[u] = 64; home(u, at(114 + off[i][0], axis, off[i][1]), axis + 180); go(u, 64, 68, 0, 0, null, at(107.5 + off[i][0], axis, off[i][1])); jump(u, 68, at(STAND, BEAR[u], SLOT[u]), BEAR[u] + 180); }
         for (int u = MOD; u < OLD; u++) {
             double be = BEAR[u];
             if (u == 22) { home(u, at(104.6, be, SLOT[u]), be + 180); go(u, 68, 72, 0, 0, null, at(99.4, be, SLOT[u])); jump(u, 72, at(STAND, be, SLOT[u]), be + 180); EVENTS.add(new double[]{69.5, BREAK_WALL, u, 0}); }   // the Maus, through the wall
             else if (u == 32) {                                                                 // the Renault, across before it under its gun; then to its own country
-                home(u, at(88.6, BEAR[22], SLOT[22] + 8), BEAR[22] - 90); go(u, 69.6, 72, 0.1, 0, null, at(88.6, BEAR[22], SLOT[22] - 3.5)); jump(u, 72, at(STAND, be, SLOT[u]), be + 180);
+                home(u, at(88.6, BEAR[22], SLOT[22] + 2.4), BEAR[22] - 90); go(u, 68.2, 72, 0.1, 0, null, at(88.6, BEAR[22], SLOT[22] - 1.8)); jump(u, 72, at(STAND, be, SLOT[u]), be + 180);   // the shot runs slow: four blocks are all it makes
             }
             aim(u, 72.2, 73.5, REL, 0, 6, 0);
             go(u, 84 + 0.1 * (u - MOD), 110, 0.1, 0.2, u == 22 ? at(84, be, SLOT[u]) : null, at(72, be, SLOT[u] * 0.8));        // in the clash they press on from the outskirts; the biggest straight out of its gap in the wall first
@@ -213,16 +217,17 @@ public final class UltraWays {
         jump(8, 92, xz(-45, 0), 90); go(8, 92, 93.3, 0, 0.4, null, xz(-35, 0)); aim(8, 92.1, 93.4, UNIT, 2, 0.9, 0); shot(95.0, 8, 6, 0, TRACK, 2, 1);
         event(96.2, SMOKE, 2, 0); event(96.2, SMOKE, 8, 0); back(8, 96.6, 98, 0.3, 0.3, null, xz(-42, 0)); turn(2, 96.6, 98, 205);
         // the long street in the east: a shell down the whole of it, met by active protection before it arrives
-        jump(0, 98, xz(30, -30), 180); aim(0, 98.0, 98.3, UNIT, 4, 1.6, 0); shot(98.4, 0, 2.3, 44, MET, 4, 0); back(0, 100.6, 102, 0.3, 0.3, null, xz(30, -35));
-        jump(4, 98, xz(30, 34), 0); go(4, 98, 100.2, 0.2, 0.3, null, xz(30, 27)); aim(4, 98.0, 98.6, UNIT, 0, 1.6, 0); shot(101.0, 4, 8, 0, SPARKS, 0, 0);
-        // the carousel: two of them round the basin, one after the other, gun to gun across the water behind the obelisk, while the man before it does not stir. Between the rim of
-        // the basin and the columns there is room for just one machine, and no gun can be laid across the middle: they run a hundred and thirty degrees apart, on the far side from
-        // the man, so that each has the other over the water and neither gun comes near him. Each fires once, a beat apart: one shell passes behind a tail, the other before a nose,
-        // and each brings down the column beyond
-        ring(15, 102, 106, LANE, 20, 110); ring(14, 102, 106, LANE, 250, 340);
-        int[] c1 = Pitch.column(1), c11 = Pitch.column(11);
-        aim(14, 102, 102.5, UNIT, 15, 1.7, 0); aim(14, 103.4, 103.9, POINT, c1[0], 2.6, c1[1]); shot(104.0, 14, 8, 12.5, COLUMN, -1, 1); aim(14, 104.2, 104.8, UNIT, 15, 1.7, 0);
-        aim(15, 102, 102.5, UNIT, 14, 1.7, 0); aim(15, 104.4, 104.9, POINT, c11[0], 2.6, c11[1]); shot(105.0, 15, 8, 11, COLUMN, -1, 11);
+        // Its first two beats run slow: the shell is seen to leave the gun and crawl; then the game has its pace again and the shell the rest of the street in a beat
+        jump(0, 98, xz(30, -30), 180); aim(0, 97.6, 98.0, UNIT, 4, 1.6, 0); DOWN_STREET = shot(98.3, 0, 3.1, 34, MET, 4, 0); back(0, 100.8, 102, 0.3, 0.3, null, xz(30, -35));
+        jump(4, 98, xz(30, 27), 0); aim(4, 97.6, 98.0, UNIT, 0, 1.6, 0); shot(101.35, 4, 8, 0, SPARKS, 0, 0);
+        // the carousel: two of them round the basin, one after the other, gun to gun before the man on his pedestal, who does not stir. Between the rim of the basin and the columns
+        // there is room for just one machine. They run a hundred degrees apart: then the line from gun to gun passes two blocks before the pedestal, over its lowest steps, and the
+        // muzzles all but touch on it; nothing of either gun comes nearer to him than that. Half way through, that place is straight before him. Then each fires once, half a beat
+        // apart: one shell goes by behind a tail and across before the man, the other brings a column down before a nose
+        ring(15, 102, 106, LANE, 185, 275); ring(14, 102, 106, LANE, 85, 175);
+        int[] c7 = Pitch.column(7), c6 = Pitch.column(6);
+        aim(14, 102, 102.4, UNIT, 15, 1.7, 0); aim(14, 104.1, 104.45, POINT, c7[0], 2.6, c7[1]); shot(104.5, 14, 8, 9.5, COLUMN, -1, 7); aim(14, 104.7, 105.2, UNIT, 15, 1.7, 0);
+        aim(15, 102, 102.4, UNIT, 14, 1.7, 0); aim(15, 104.6, 104.95, POINT, c6[0], 2.6, c6[1]); shot(105.0, 15, 8, 5, COLUMN, -1, 6);
         jump(15, 106, xz(-12, -30), 90); jump(14, 106, xz(12, -30), 270); aim(15, 106, 106.6, UNIT, 14, 1.6, 0); aim(14, 106, 106.6, UNIT, 15, 1.6, 0);
         // one comes out through the corner of a house at the flank of another; the turret comes round, and the guns stand against each other
         jump(1, 106, xz(-31.5, 36), 0); go(1, 106, 107.3, 0.1, 0.4, null, xz(-31.5, 13)); aim(1, 107.4, 108.8, UNIT, 5, 1.5, 0);

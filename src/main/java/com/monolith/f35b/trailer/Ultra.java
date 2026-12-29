@@ -62,15 +62,30 @@ public final class Ultra {
         final UltraWays.Car car = new UltraWays.Car();
         /** What has happened on the field so far in this showing, by its place in the list; how many shells have been fired; which machines are wrecks, and where. */
         final boolean[] done = new boolean[UltraWays.EVENTS.size()]; int shells; final V3[] wreck = new V3[UltraScript.UNITS]; final Entity[] hulk = new Entity[UltraScript.UNITS];
-        /** Every shot of the film reckoned once: the tick it is fired on, the tick its shell arrives, where it leaves the gun, which way, how far it flies. */
-        int[] fire, arrive; V3[] from, dir; double[] far;
+        /**
+         * Every shot of the film reckoned once: the tick it is fired on, how many ticks of the game its shell flies, the tick of the film on which that is over, where it leaves
+         * the gun, which way, how far it flies. A shell that was fired in this showing says itself when it is there; one fired before this part of the film began goes by the tick.
+         */
+        int[] fire, life, arrive; V3[] from, dir; double[] far; Entity[] shell; boolean[] hit;
+        /** How many cases his pistol has thrown out; and, once the showing is over, how many machines were left then and how many of them had a track off. */
+        int cases, alive = -1, off;
+        /** How the game went while the film ran slow, and while it stood still: ticks of the film gone by then, and ticks of the game. */
+        long gameAt = -1; int slowFilm, slowGame, stillFilm, stillGame;
     }
+    /** Told once a tick of the game, after the film's ticks of it are done: how many those were, and whether the film runs slow or stands still just now. */
+    static void paced(Trailer.Show s, long game, boolean slow, boolean still, int steps) {
+        Cast c = s.ultra; if (c == null) return;
+        if (c.gameAt >= 0) { int moved = (int) (game - c.gameAt); if (slow) { c.slowFilm += steps; c.slowGame += moved; } if (still) { c.stillFilm += steps; c.stillGame += moved; } }
+        c.gameAt = game;
+    }
+    /** What the last showing was like, kept when it is over: whoever asks afterwards is not racing its end. */
+    private static Cast last;
 
     /** So many ticks before its first picture a part of the film begins, with nothing to be seen: what is in the air in that picture has to have been fired. */
     static int pre(Plan p, int first) { return first > 0 ? 12 : 0; }
 
     static void cast(Trailer.Show s, ServerLevel l) {
-        Cast c = s.ultra = new Cast(); Plan p = s.plan; double b0 = p.beatAt(s.pre);
+        Cast c = s.ultra = last = new Cast(); Plan p = s.plan; double b0 = p.beatAt(s.pre);
         SoldierEntity m = MonolithF35B.SOLDIER.create(l, EntitySpawnReason.COMMAND); m.addTag(Trailer.TAG); m.star();
         UltraScript.man(p, s.pre, c.m); stand(m, c.m); c.man = m; l.addFreshEntity(m);
         s.dolly = EntityType.BLOCK_DISPLAY.create(l, EntitySpawnReason.COMMAND); s.dolly.addTag(Trailer.TAG); l.addFreshEntity(s.dolly);
@@ -83,12 +98,13 @@ public final class Ultra {
             if (b0 >= UltraWays.lost(u)) lose(s, l, u, UltraWays.tickAt(p, UltraWays.lost(u)), false);                                   // lost before this part of the film begins: it is a wreck already
         }
         // every shot, reckoned once
-        int n = UltraWays.SHOTS.size(); c.fire = new int[n]; c.arrive = new int[n]; c.from = new V3[n]; c.dir = new V3[n]; c.far = new double[n];
+        int n = UltraWays.SHOTS.size(); c.fire = new int[n]; c.life = new int[n]; c.arrive = new int[n]; c.from = new V3[n]; c.dir = new V3[n]; c.far = new double[n]; c.shell = new Entity[n]; c.hit = new boolean[n];
         for (int i = 0; i < n; i++) {
             UltraWays.Shot sh = UltraWays.SHOTS.get(i); c.fire[i] = (int) Math.ceil(UltraWays.tickAt(p, sh.beat) - 1e-6);
             V3[] mz = UltraWays.muzzle(p, c.fire[i], sh.unit); c.from[i] = mz[0]; c.dir[i] = mz[1]; double far = sh.far;
             if (far <= 0 && sh.at >= 0) { UltraWays.unit(p, c.fire[i], sh.at, c.car); far = Math.max(2, c.car.pose.pos.sub(mz[0]).len() + sh.far); }
-            c.far[i] = far; c.arrive[i] = c.fire[i] + Math.max(1, (int) Math.ceil(far / sh.speed));
+            c.far[i] = far; c.life[i] = Math.max(1, (int) Math.ceil(far / sh.speed));
+            c.arrive[i] = (int) Math.ceil(UltraScript.film(p, UltraScript.world(p, c.fire[i]) + c.life[i]) - 1e-6);            // where the film runs slow, the shell is longer on its way by the film's clock
         }
         // what was broken before this part of the film begins is found broken
         for (int i = 0; i < c.done.length; i++) {
@@ -98,7 +114,7 @@ public final class Ultra {
             if (ev[1] == UltraWays.RAIL) hole(l, false);
         }
         for (int i = 0; i < n; i++) {
-            UltraWays.Shot sh = UltraWays.SHOTS.get(i); if (c.arrive[i] >= s.pre) continue;
+            UltraWays.Shot sh = UltraWays.SHOTS.get(i); if (c.arrive[i] >= s.pre) continue; c.hit[i] = true;
             if (sh.effect == UltraWays.COLUMN) column(l, sh.arg, false);
             if (sh.effect == UltraWays.TRACK && b0 < UltraWays.MENDED && s.unit[sh.at] instanceof TankEntity t) Tracks.snap(l, t, sh.arg);
         }
@@ -144,10 +160,10 @@ public final class Ultra {
     // ------------------------------------------------------------------ the pistol
     /** Where the mouth of his pistol is when he fires at the sky from his pedestal, and when he fires at the eye from the armour: beside his right shoulder, as far as his arm and the pistol reach. */
     private static V3 muzzle(UltraScript.Man m, boolean up) { return up ? new V3(m.x - 0.44, m.y + 2.18, m.z + 0.06) : new V3(m.x - 0.34, m.y + 1.30, m.z + 0.88); }
-    private static void shot(ServerLevel l, UltraScript.Man m, boolean up) {
-        V3 at = muzzle(m, up), d = up ? new V3(0, 1, 0) : new V3(0, 0, 1);
+    private static void shot(Cast c, ServerLevel l, UltraScript.Man m, boolean up) {
+        V3 at = muzzle(m, up), d = up ? new V3(0, 1, 0) : new V3(0, 0, 1); c.cases++;
         l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_RIFLE, SoundSource.PLAYERS, 3f, 0.72f);
-        for (int i = 0; i < 3; i++) { V3 q = at.add(d.mul(0.1 + i * 0.12)); l.sendParticles(Fx.FLAME, true, true, q.x, q.y, q.z, 1, 0.01, 0.01, 0.01, 0.01); }
+        for (int i = 0; i < 4; i++) { V3 q = at.add(d.mul(0.08 + i * 0.1)); l.sendParticles(Fx.ELECTRIC_SPARK, true, true, q.x, q.y, q.z, 3, 0.02, 0.02, 0.02, 0.02); }       // the flash: bright and gone in half a second, not a torch
         l.sendParticles(Fx.ELECTRIC_SPARK, true, true, at.x + d.x * 0.2, at.y + d.y * 0.2, at.z + d.z * 0.2, 10, 0.05, 0.05, 0.05, 0.25);
         l.sendParticles(Fx.SMOKE, true, true, at.x + d.x * 0.3, at.y + d.y * 0.3, at.z + d.z * 0.3, 6, 0.04, 0.04, 0.04, 0.01);
         ItemEntity shell = new ItemEntity(l, at.x - 0.05, at.y - 0.15, at.z - 0.05, new ItemStack(Items.GOLD_NUGGET), -0.16, 0.24, up ? -0.05 : -0.1);      // the case, out to his right
@@ -158,16 +174,21 @@ public final class Ultra {
     static void events(Trailer.Show s, ServerLevel l, int n) {
         Cast c = s.ultra; Plan p = s.plan; double b = p.beatAt(n), was = p.beatAt(n - 1);
         double sky = UltraScript.shotSky(p), eye = UltraScript.shotEye(p);
-        if (was < sky && b >= sky) { UltraScript.man(p, n, c.m); shot(l, c.m, true); c.sky = n; }
-        if (was < eye && b >= eye) { UltraScript.man(p, n, c.m); shot(l, c.m, false); c.eye = n; }
+        if (was < sky && b >= sky) { UltraScript.man(p, n, c.m); shot(c, l, c.m, true); c.sky = n; }
+        if (was < eye && b >= eye) { UltraScript.man(p, n, c.m); shot(c, l, c.m, false); c.eye = n; }
         // the guns: a shell leaves on the tick its beat falls on; it harms nothing, and what it does where it arrives is written down with it
         for (int i = 0; i < c.fire.length; i++) {
             UltraWays.Shot sh = UltraWays.SHOTS.get(i);
             if (n == c.fire[i] && s.unit[sh.unit] instanceof TankEntity t && !t.isRemoved()) {
-                ShellEntity.ghost(l, t, c.from[i], c.dir[i].mul(sh.speed), sh.unit == UltraWays.RASKOL || sh.unit == UltraWays.CENTURION ? ShellEntity.AP152 : ShellEntity.AP, c.arrive[i] - c.fire[i]); c.shells++;
+                c.shell[i] = ShellEntity.ghost(l, t, c.from[i], c.dir[i].mul(sh.speed), sh.unit == UltraWays.RASKOL || sh.unit == UltraWays.CENTURION ? ShellEntity.AP152 : ShellEntity.AP, c.life[i]); c.shells++;
                 Sprung body = s.body[sh.unit]; if (body != null) body.kick(UltraWays.SPEC[sh.unit].mass * 0.1, 2.0);
             }
-            if (n == c.arrive[i]) arrive(s, l, sh, c.from[i].add(c.dir[i].mul(c.far[i])), c.dir[i]);
+            if (c.shell[i] != null && !c.shell[i].isRemoved() && c.far[i] >= 20 && sh.speed >= 4.5) {                                         // a salvo is seen from afar by the lines its shells leave
+                V3 at = new V3(c.shell[i].getX(), c.shell[i].getY(), c.shell[i].getZ()); int k = (int) Math.ceil(sh.speed / 1.5);
+                for (int j = 0; j < k; j++) { V3 q = at.sub(c.dir[i].mul(sh.speed * j / k)); l.sendParticles(Fx.ELECTRIC_SPARK, true, true, q.x, q.y, q.z, 1, 0.02, 0.02, 0.02, 0); }
+            }
+            boolean there = c.shell[i] != null ? c.shell[i].isRemoved() || c.shell[i].tickCount >= c.life[i] : n == c.arrive[i];
+            if (there && !c.hit[i]) { c.hit[i] = true; c.shell[i] = null; arrive(s, l, sh, c.from[i].add(c.dir[i].mul(c.far[i])), c.dir[i]); }
         }
         // the machines that are lost: the turret off and up, the hull a wreck, and smoke over it for the rest of the film
         for (int u = 0; u < UltraScript.UNITS; u++) {
@@ -242,8 +263,8 @@ public final class Ultra {
     }
     /** A turret out of the sky, down beside the man as he walks: one that was blown off somewhere behind him. */
     private static void drop(Trailer.Show s, ServerLevel l, int n) {
-        UltraScript.Man m = s.ultra.m; UltraScript.man(s.plan, n, m); V3 at = new V3(m.x + 3.4, 15, m.z - 0.6);
-        Breakup.piece(l, "tiger2", "turret", at, Quat.fromYawPitchRoll(130, 20, 10), new V3(-0.2, -9, 0.3), new V3(1.1, 0.5, 0.7));
+        UltraScript.Man m = s.ultra.m; UltraScript.man(s.plan, n, m); V3 at = new V3(m.x - 4.2, 15, m.z - 2.8);
+        Breakup.piece(l, "tiger2", "turret", at, Quat.fromYawPitchRoll(130, 20, 10), new V3(-0.5, -9, -0.3), new V3(1.1, 0.5, 0.7));
     }
 
     // ------------------------------------------------------------------ what the film breaks on the field
@@ -308,15 +329,23 @@ public final class Ultra {
     }
 
     /** The film is over or was stopped: the field is left dark. Its cast is swept away by the first director. */
-    static void over(Trailer.Show s, ServerLevel l) { for (int k = 0; k < Pitch.N; k++) lamp(l, k, false); }
+    static void over(Trailer.Show s, ServerLevel l) {
+        for (int k = 0; k < Pitch.N; k++) lamp(l, k, false);
+        Cast c = s.ultra; c.alive = 0; c.off = 0;
+        for (Entity e : s.unit) if (e instanceof TankEntity t && !t.isRemoved()) { c.alive++; if (Tracks.of(t) != null && (Tracks.of(t).off(0) || Tracks.of(t).off(1))) c.off++; }
+    }
 
     // ------------------------------------------------------------------ for the test
+    /**
+     * The tick his pistol went off at the sky, and at the eye; searchlights burning; shells fired; wrecks; machines with a track off; cases thrown out; machines left;
+     * ticks of the film and of the game while it ran slow; the same while it stood still. Of the showing that is on, or of the last one.
+     */
     static int[] testShots(Trailer.Show s) {
-        if (s == null || s.ultra == null) return new int[]{-1, -1, 0, 0, 0, 0}; Cast c = s.ultra; int lit = 0, wrecks = 0, off = 0;
+        Cast c = s != null && s.ultra != null ? s.ultra : last; if (c == null) return new int[]{-1, -1, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0}; int lit = 0, wrecks = 0, off = c.off, alive = c.alive;
         for (int k = 0; k < Pitch.N; k++) if (c.lit[k] && c.beam[k] != null && !c.beam[k].isRemoved()) lit++;
         for (V3 w : c.wreck) if (w != null) wrecks++;
-        for (Entity e : s.unit) if (e instanceof TankEntity t && !t.isRemoved() && Tracks.of(t) != null && (Tracks.of(t).off(0) || Tracks.of(t).off(1))) off++;
-        return new int[]{c.sky, c.eye, lit, c.shells, wrecks, off};
+        if (s != null && s.ultra == c && c.alive < 0) { alive = 0; for (Entity e : s.unit) if (e instanceof TankEntity t && !t.isRemoved()) { alive++; if (Tracks.of(t) != null && (Tracks.of(t).off(0) || Tracks.of(t).off(1))) off++; } }
+        return new int[]{c.sky, c.eye, lit, c.shells, wrecks, off, c.cases, alive, c.slowFilm, c.slowGame, c.stillFilm, c.stillGame};
     }
     private Ultra() { }
 }

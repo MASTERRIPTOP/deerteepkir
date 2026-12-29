@@ -161,6 +161,8 @@ public final class Script {
         public V3 eye = V3.ZERO, look = new V3(0, 0, -1);
         /** Degrees across the short side of the picture; how hard it shakes, in degrees; white over everything, 0..1; nothing to be seen, 0..1. */
         public double fov = 60, shake, white, black;
+        /** Not nought: the eye rides behind a shell in flight, and whoever draws the picture may put it behind the shell as he sees it. Only the second film says so. */
+        public int follow;
         public float yaw() { V3 d = look.sub(eye); return (float) -Math.toDegrees(Math.atan2(d.x, d.z)); }
         public float pitch() { V3 d = look.sub(eye); return (float) -Math.toDegrees(Math.atan2(d.y, Math.hypot(d.x, d.z))); }
     }
