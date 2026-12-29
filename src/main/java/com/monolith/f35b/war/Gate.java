@@ -59,9 +59,10 @@ public final class Gate {
     /** One line in the server's log at its start, so that the owner can see which way the list is read. */
     static void hello() {
         var s = War.server; if (s == null || !s.isDedicatedServer()) return;
-        System.out.println("[MONOLITH] " + (s.usesAuthentication() ? "белый список читается по номеру игрока, как в игре: сервер проверяет лицензию"
-                : Conf.main.whitelist_by_name ? "белый список читается по нику, регистр букв не важен: сервер без проверки лицензии"
-                : "белый список читается по номеру игрока, как в игре: whitelist_by_name выключен в server.json"));
+        // the first words in plain letters: a server that nobody has told its language writes question marks for Russian ones, and the installer looks for this line
+        System.out.println("[MONOLITH] " + (s.usesAuthentication() ? "whitelist by number: белый список читается по номеру игрока, как в игре (сервер проверяет лицензию)"
+                : Conf.main.whitelist_by_name ? "whitelist by name: белый список читается по нику, регистр букв не важен (сервер без проверки лицензии)"
+                : "whitelist by number: белый список читается по номеру игрока, как в игре (whitelist_by_name выключен в server.json)"));
     }
 
     private Gate() { }

@@ -5102,6 +5102,8 @@ public class Autopilot implements ClientModInitializer {
         each("the white list knows a man by his name", () -> {
             try {
                 check(asks("monolith reload").stream().anyMatch(s -> s.contains("настройки прочитаны")), "the settings are read");
+                String log = ""; try { log = java.nio.file.Files.readString(hostDir.resolve("logs").resolve("latest.log")); } catch (java.io.IOException | RuntimeException e) { say("the server's log could not be read: " + e); }
+                check(log.contains("[MONOLITH] whitelist by name"), "the server has written in its log that it reads the list by name: the installer looks for that line");
                 walkOut(); cmd("deop " + me);
                 try { java.nio.file.Files.writeString(hostDir.resolve("whitelist.json"), "[{\"uuid\":\"" + java.util.UUID.randomUUID() + "\",\"name\":\"" + other + "\"}]"); } catch (java.io.IOException e) { throw new IllegalStateException(e); }
                 cmd("whitelist reload"); cmd("whitelist on"); waitTicks(20);
