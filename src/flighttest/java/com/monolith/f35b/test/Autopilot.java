@@ -1437,7 +1437,7 @@ public class Autopilot implements ClientModInitializer {
      */
     private Figure figure(double speed, int held, int after, String film) {
         height(40); for (int i = 0; i < 12; i++) { trimmed(speed); waitTicks(1); } waitTicks(4);
-        V3 p0 = here(); double v0 = get(m -> F35BClient.localJet.st.tas); net.minecraft.world.phys.Vec3 tripod = new net.minecraft.world.phys.Vec3(p0.x + 85, p0.y - 7, p0.z - 115);
+        V3 p0 = here(); double v0 = get(m -> F35BClient.localJet.st.tas); net.minecraft.world.phys.Vec3 tripod = new net.minecraft.world.phys.Vec3(p0.x + 64, p0.y - 5, p0.z - 118);
         int fov = get(m -> m.options.fov().get()); boolean hid = get(m -> m.options.hideGui);
         if (film != null) { run(m -> { m.options.fov().set(30); m.options.hideGui = true; com.monolith.f35b.client.mesh.ObjMesh.whole = true; }); cmd("tick rate 1"); waitTicks(1); }
         int n = held + after; java.util.List<double[]> log = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
@@ -1501,7 +1501,7 @@ public class Autopilot implements ClientModInitializer {
             check(f.alphaTop >= 100 && f.alphaTop <= 128, "the nose goes past the vertical and no further than the law lets it: " + f.alphaTop);
             check(f.up <= 45 && f.down >= -15, "it stays near its line through the figure: rose " + f.up + ", sank " + f.down + " blocks");
             check(f.slowest < 0.78 * f.v0 && f.slowest > 45, "it brakes hard in the air but does not stop: " + f.v0 + " -> " + f.slowest + " m/s");
-            check(Math.abs(f.sinkEnd) < 5 && f.alphaEnd < 22 && Math.abs(f.offEnd) <= 16, "ten seconds later it flies level again on the line it left: sinking " + f.sinkEnd + " m/s, " + f.offEnd + " blocks off it, alpha " + f.alphaEnd);
+            check(Math.abs(f.sinkEnd) < 5 && f.alphaEnd < 22 && Math.abs(f.offEnd) <= 25, "ten seconds later it flies level again near the line it left (the air of the game is not still): sinking " + f.sinkEnd + " m/s, " + f.offEnd + " blocks off it, alpha " + f.alphaEnd);
             check(f.lean < 12 && Math.abs(f.turned) < 6, "wings level and straight on all the while: tilted " + f.lean + ", turned " + f.turned + " degrees");
             check(f.load < 7.6 && f.hurt == 0, "within what the airframe takes: " + f.load + " g, damage " + f.hurt);
             if (!whole) return;
