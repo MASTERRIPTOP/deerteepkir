@@ -5195,6 +5195,7 @@ public class Autopilot implements ClientModInitializer {
             String[] w = st.substring(i + 10, st.indexOf(']', i)).split(","); int x = Integer.parseInt(w[0].trim()), y = Integer.parseInt(w[1].trim()), z = Integer.parseInt(w[2].trim()); say("the load lies at " + x + " " + y + " " + z);
             mapAt(me, x + 6.5, y + 5, z + 6.5, x + 0.5, y + 0.5, z + 0.5); check(block(x, y, z).equals("minecraft:barrel") && block(x + 1, y, z).equals("minecraft:campfire"), "a barrel on dry land with a fire beside it that smokes: " + block(x, y, z) + ", " + block(x + 1, y, z)); shot("map_10_drop");
             check(told("mw:drop MONOLITH " + x + " " + y + " " + z + "|20|") || told("mw:drop#1/2."), "the bot hears where the load lies: " + news());
+            java.util.List<String> lies = asks("mw board"); check(lies.stream().anyMatch(q -> q.startsWith("mwboard drop state=lies x=" + x + " y=" + y + " z=" + z + " min=")), "and the map's board says that it lies there and for how long: " + lies);
         });
         each("the smelter and the ores, on the server of the map", () -> {
             int g = get(m -> m.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, m.player.getBlockX() + 3, m.player.getBlockZ())); int x = get(m -> m.player.getBlockX() + 3), z = get(m -> m.player.getBlockZ());
