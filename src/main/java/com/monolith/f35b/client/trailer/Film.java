@@ -183,6 +183,9 @@ public final class Film {
         if (pace.runsNormally() && Math.abs(pace.tickrate() - 20f) < 0.05f) {
             double late = begun + (System.nanoTime() - toldAt) / 5.0e7 - now();
             if (late >= 2) { int k = (int) Math.floor(late - 1); zero -= k; skipped += k; }
+            // After a short halt the game makes up for the ticks it missed, all at once, a moment later: with what was skipped for them this side would be ahead of the clock, the
+            // picture ahead of the music and of what the server stages, by a tick or two more after every halt. So what it is ahead by is held back again.
+            else if (late <= -2) { int k = (int) Math.floor(-late - 1); zero += k; skipped -= k; }
         } else toldAt = System.nanoTime() - (long) ((now() - begun) * 5.0e7);                    // while it is paced the wall clock is set by the ticks, so that nothing is skipped when it runs normally again
         int n = (int) Math.floor(now());
         if (n > last + 60) { stop(mc, false); return; }                                          // the server has not said that it is over: then it is over anyway

@@ -282,8 +282,9 @@ public final class Ultra {
     private static void smoke(Trailer.Show s, ServerLevel l, int u) {
         Cast c = s.ultra; V3 bore = UltraWays.muzzle(s.plan, s.done, u)[1], d = new V3(bore.x, 0, bore.z); UltraWays.unit(s.plan, s.done, u, c.car); if (!c.car.pose.shown || d.len() < 1e-3) return;
         V3 at = c.car.pose.pos.add(d.norm().mul(6));
-        l.sendParticles(Fx.LARGE_SMOKE, true, true, at.x, at.y + 1.2, at.z, 120, 3.4, 1.5, 3.4, 0.03); l.sendParticles(Fx.CAMPFIRE_COSY_SMOKE, true, true, at.x, at.y + 1.6, at.z, 60, 3.2, 1.4, 3.2, 0.01);
-        l.sendParticles(Fx.GREAT_SOOT, true, true, at.x, at.y + 2.0, at.z, 3, 2.2, 0.6, 2.2, 0.01);
+        // grey, as a screen is: a wall of haze with pale dust in it and a little dark at its foot; nothing black over the whole picture
+        l.sendParticles(Fx.CAMPFIRE_COSY_SMOKE, true, true, at.x, at.y + 1.5, at.z, 150, 3.4, 1.5, 3.4, 0.012); l.sendParticles(Fx.CLOUD, true, true, at.x, at.y + 1.0, at.z, 70, 3.2, 1.2, 3.2, 0.05);
+        l.sendParticles(Fx.LARGE_SMOKE, true, true, at.x, at.y + 0.9, at.z, 24, 3.0, 0.8, 3.0, 0.02);
         l.playSound(null, at.x, at.y, at.z, MonolithF35B.SND_ATGM, SoundSource.BLOCKS, 0.9f, 1.7f);
     }
     /** The pulse of the second of MONOLITH: its ring is seen, and the five that stand before it go dark. The game's own pulse would put out everything on the field, the other two of MONOLITH with it. */
