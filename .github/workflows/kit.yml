@@ -6,6 +6,26 @@ on:
 permissions: { contents: write }
 env: { GH_TOKEN: "${{ github.token }}" }
 jobs:
+  assets:
+    if: contains(github.event.head_commit.message, '[assets]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: ultra, path: mod }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.2.1", cache-read-only: false }
+      - run: |
+          cd mod; for i in 1 2 3; do gradle downloadAssets jar remapJar configureLaunch -x test > /tmp/b.log 2>&1 && break; sleep 20; done; tail -5 /tmp/b.log
+          python3 ../tools/kitassets.py; find ~/.gradle .gradle -name '*mappings*.jar' -o -name 'mappings*.tiny' -o -name 'mappings*.jar' | head -20
+          mkdir -p kit/dev; ls -la build/devlibs build/libs; cp build/devlibs/*-dev.jar kit/dev/ 2>/dev/null || true; cp $(find ~/.gradle .gradle -name 'mappings.jar' -path '*1_21_11*' | head -1) kit/dev/ 2>/dev/null || true
+          find .gradle ~/.gradle -name 'launch.cfg' -o -name 'remapClasspath.txt' -o -name 'log4j.xml' | head; cp .gradle/loom-cache/launch.cfg .gradle/loom-cache/log4j.xml .gradle/loom-cache/remapClasspath.txt kit/dev/ 2>/dev/null || true
+          ls -la kit kit/dev; du -sh kit; tar cf kit.tar kit; zstd -q -T0 -9 kit.tar -o kit.tar.zst; ls -la kit.tar.zst
+          openssl cms -encrypt -binary -stream -aes256 -outform DER -in kit.tar.zst -out assets.bin ../.github/build.pem
+          for i in 1 2 3 4 5; do gh release upload dev-works assets.bin --clobber && break; sleep 20; done
   kit:
     if: contains(github.event.head_commit.message, '[kit]')
     runs-on: ubuntu-24.04
