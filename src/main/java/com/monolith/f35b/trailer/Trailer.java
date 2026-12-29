@@ -301,7 +301,7 @@ public final class Trailer {
         if (server.getTickCount() % 10 == 0) { CompoundTag t = new CompoundTag(); t.putString("do", "sync"); t.putDouble("at", s.clock); OsServer.tell(p, "trailer", t); }   // twice a second: where the film is here. A game that heard of the film late, having stood still while the studio arrived, finds its place by it
         while (s.done < n && more++ < 40) { step(s, l, ++s.done); s.steps++; }                   // a server that has slept catches up: the music does not wait
         if (more > due) s.late += more - due;
-        if (s.plan.ultra()) Ultra.paced(s, server.overworld().getGameTime(), (trick & 1) != 0, (trick & 2) != 0, Math.min(more, 40));
+        if (s.plan.ultra() && s.clock < s.last + 1) Ultra.paced(s, server.overworld().getGameTime(), (trick & 1) != 0, (trick & 2) != 0, Math.min(more, 40));      // while there is film left to stage: the wait after its last tick is not counted as a slow shot
         // The last tick has been staged; whoever watches may be a few ticks behind (his game shows what it has been sent, and that takes a moment), so the end waits for him:
         // his picture stands on the last one meanwhile.
         if (s.clock >= s.last + TAIL) end(true);
