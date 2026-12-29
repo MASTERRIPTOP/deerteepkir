@@ -60,7 +60,9 @@ public final class Film {
      * The second film runs slow in places: there a tick of the game is worth several of the film. What the film is ahead of the game's ticks by that, the worth of the last
      * tick, and whether somebody else sets the pace of the game (then the film's plan says where it is slow; otherwise the pace the game is running at says it).
      */
-    private static double extra, worth = 1; private static boolean paced;
+    private static double extra, worth = 1; private static boolean paced, held;
+    /** The tick of the film the server begins to stage at: nothing before it is slow or stands still. How often this side was put back because it had run ahead of the server. */
+    private static int pre, pulled;
     /** The tick of the film this side is at. */
     private static double now() { return ticks - zero + extra; }
     /** The clock on the wall when this side was told of the film, and how many ticks it has had to skip since to keep up with it. */
@@ -92,6 +94,8 @@ public final class Film {
     public static int drift() { return drift; }
     /** How many ticks this side has skipped to keep up with the clock: for whoever tests it. */
     public static int skipped() { return skipped; }
+    /** How many ticks this side was put back because it had run ahead of the server: nought when all is well. */
+    public static int pulled() { return pulled; }
 
     /** From the server: a film begins, or it is over. */
     public static void told(CompoundTag t) {
@@ -99,7 +103,12 @@ public final class Film {
         if (t.getStringOr("do", "").equals("sync")) {
             // The server says where the film is. Its word is a moment old when it gets here, never early: so this side may be behind it, but must not be behind by more than the wire takes.
             // If the server is ahead of this side's clock by a tick or more, this side was told of the film late (it stood still while the studio arrived) and moves up.
-            if (on) { double ahead = t.getDoubleOr("at", -1e9) - now() - (worth - 1); if (ahead >= 1 && ahead < 400) { int k = (int) Math.floor(ahead); zero -= k; skipped += k; toldAt -= (long) (k * 5.0e7); } }       // where a tick is worth four, being three behind is being in step
+            if (on) {
+                double ahead = t.getDoubleOr("at", -1e9) - now() - (worth - 1);                 // where a tick is worth four, being three behind is being in step
+                if (ahead >= 1 && ahead < 400) { int k = (int) Math.floor(ahead); zero -= k; skipped += k; toldAt -= (long) (k * 5.0e7); }
+                // When somebody else sets the pace of the game, both sides count its ticks and nothing but this word holds them together: then this side must not be ahead either.
+                else if (paced && ahead <= -(2 + Math.max(1, worth)) && ahead > -400) { int k = (int) Math.floor(-ahead - Math.max(1, worth)); zero += k; pulled += k; }
+            }
             return;
         }
         if (t.getStringOr("do", "").equals("can")) {                                             // the server asks whether this game knows a film: it answers for the ones it knows, and says nothing for the others
@@ -110,7 +119,7 @@ public final class Film {
         if (on) stop(mc, true);
         plan = Plan.of(t.getCompoundOrEmpty("plan")); first = t.getIntOr("first", 0); last = t.getIntOr("last", plan.total()); only = t.getIntOr("only", -1);
         upright = t.getBooleanOr("upright", false); flip = t.getBooleanOr("flip", false); music = t.getBooleanOr("music", true); safe = t.getBooleanOr("safe", false); if (safe) upright = true;
-        zero = ticks + t.getIntOr("in", Plan.LEAD) - t.getIntOr("at", first); extra = 0; worth = 1; paced = t.getBooleanOr("paced", false); time = first - 1; begun = ticks - zero; toldAt = System.nanoTime(); skipped = 0;
+        pre = t.getIntOr("at", first); zero = ticks + t.getIntOr("in", Plan.LEAD) - pre; extra = 0; worth = 1; paced = t.getBooleanOr("paced", false); held = false; time = first - 1; begun = ticks - zero; toldAt = System.nanoTime(); skipped = 0; pulled = 0;
         units = t.getIntArray("units").orElse(new int[0]); flight = t.getIntArray("flight").orElse(new int[0]); man = t.getIntOr("man", -1); jet = t.getIntOr("jet", -1);
         var o = mc.options;
         hadHide = o.hideGui; hadView = o.getCameraType(); hadDistance = o.renderDistance().get(); hadClouds = o.cloudStatus().get(); hadParticles = o.particles().get(); hadEntities = o.entityDistanceScaling().get(); hadGamma = o.gamma().get(); hadBuilder = o.prioritizeChunkUpdates().get();
@@ -160,8 +169,15 @@ public final class Film {
         // The server stages by the clock on the wall and the music plays by it. This side counts its own ticks, and a game that has stood still for a moment (the land of the studio
         // arriving, a heavy picture) has lost some for good: everything would be seen late to the music from then on. So what was lost is skipped. A game told to run slower or faster is left alone.
         var pace = mc.level.tickRateManager();
-        if (plan.ultra()) {                                                                      // what this tick of the game is worth in ticks of the film
-            double slow = UltraScript.pace(plan, now() - 1); worth = paced ? 1 / slow : plan.slow < 0.999 && Math.abs(pace.tickrate() - 20 * plan.slow) < 0.05f ? 1 / plan.slow : 1; extra += worth - 1;
+        if (plan.ultra()) {
+            // What this tick of the game is worth in ticks of the film. Before the tick the server begins to stage at, nothing is slow: the dark before a part of the film is not
+            // a piece of the shot before it. And a game that stands still goes on ticking twenty times a second on this side whatever pace it was told to keep, while the server
+            // counts at that pace: then a tick of this side is worth only so much of one of the film.
+            boolean stood = held; held = !pace.runsNormally();
+            double slow = UltraScript.pace(plan, Math.max(pre, now() - 1)); worth = paced ? 1 / slow : plan.slow < 0.999 && Math.abs(pace.tickrate() - 20 * plan.slow) < 0.05f ? 1 / plan.slow : 1;
+            if (held) worth *= pace.tickrate() / 20;
+            extra += worth - 1;
+            if (stood && !held) extra += Math.rint(now()) - now();                               // it runs again: back on whole ticks, where the cuts are
         }
         if (pace.runsNormally() && Math.abs(pace.tickrate() - 20f) < 0.05f) {
             double late = begun + (System.nanoTime() - toldAt) / 5.0e7 - now();
@@ -178,7 +194,7 @@ public final class Film {
             if (mc.options.prioritizeChunkUpdates().get() != want) mc.options.prioritizeChunkUpdates().set(want);
         }
         ClientLevel l = mc.level;
-        if (plan.ultra()) UltraFilm.place(l, plan, n, worth, units, man, jet);
+        if (plan.ultra()) UltraFilm.place(l, plan, now(), worth, units, man, jet);
         else for (int u = 0; u < units.length && u < Script.UNITS; u++) {
             Entity e = l.getEntity(units[u]); if (e == null) continue;
             // What is drawn until the next tick lies between tick n - 1 and tick n of the film, and a cut may fall exactly on tick n. A machine drawn between its place in the old picture

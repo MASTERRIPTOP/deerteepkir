@@ -86,7 +86,7 @@ public final class Trailer {
         /** Where the film is, in its own ticks and parts of them, and when that was last reckoned. */
         double clock; long stamp;
         /** The second film: somebody else sets the pace of the game (who records it picture by picture), and the film keeps step with the game; the film has stopped the game. */
-        boolean paced, froze;
+        boolean paced, froze, held;
         Entity dolly; final Entity[] unit; final SoldierEntity[] man = new SoldierEntity[Script.MEN];
         final DroneEntity[] geran = new DroneEntity[Lot.RAMPS.length], quad = new DroneEntity[2], flight = new DroneEntity[Script.FLIGHT]; final RigEntity[] gun = new RigEntity[2];
         final Script.Pose pose = new Script.Pose(); final Script.Man m = new Script.Man(); final Script.Cam cam = new Script.Cam();
@@ -100,6 +100,8 @@ public final class Trailer {
     private static final Map<ServerPlayer, Integer> BACK = new WeakHashMap<>();
     /** What the last showing was like, for whoever wants to know afterwards: ticks shown, ticks that came late. */
     public static String last = "";
+    /** The tick of the film the showing is at on this side, or -1e9 when nothing is shown: for whoever wants to know whether both sides keep step. */
+    public static double clock() { Show s = show; return s == null || s.stage != RUN ? -1e9 : s.clock; }
 
     public static boolean here(Level l) { return l != null && l.dimension() == WORLD; }
     public static boolean showing() { return show != null; }
@@ -248,7 +250,7 @@ public final class Trailer {
         if (s.plan.ultra()) {
             // The second film slows the game down in four of its shots and stops it for a beat. That is done to the whole game: with others playing on this server it is left out,
             // and so it is when the plan says so (slow_rate 1). When the game is already running at somebody's pace, he is recording: the film touches nothing and keeps step.
-            var pace = server.tickRateManager(); s.paced = Math.abs(pace.tickrate() - 20f) > 0.05f || pace.isFrozen();
+            var pace = server.tickRateManager(); s.held = pace.isFrozen(); s.paced = Math.abs(pace.tickrate() - 20f) > 0.05f || s.held;
             if (!s.paced && s.plan.slow < 0.999 && server.getPlayerList().getPlayerCount() > 1) { s.plan.slow = 1; say(p, "На сервере есть другие игроки: замедление и стоп-кадр пропущены, чтобы их игра не тормозила"); }
         }
         sweep(l);
@@ -284,8 +286,9 @@ public final class Trailer {
             // When somebody else sets the pace, it counts the game's ticks, and in its slow shots four of its own for each.
             var pace = server.tickRateManager(); double k = 1 / UltraScript.pace(s.plan, Math.max(s.pre, s.clock)); due = (int) Math.ceil(k);
             if (s.paced) s.clock += k;
-            else { s.clock += (now - s.stamp) / 5.0e7; float want = (float) (20 * UltraScript.pace(s.plan, s.clock)); if (Math.abs(pace.tickrate() - want) > 0.05f) pace.setTickRate(want); }
-            boolean still = UltraScript.still(s.plan, s.clock), was = s.froze; if (still != s.froze) { pace.setFrozen(still); s.froze = still; }
+            else { s.clock += (now - s.stamp) / 5.0e7; float want = (float) (20 * UltraScript.pace(s.plan, Math.max(s.pre, s.clock))); if (Math.abs(pace.tickrate() - want) > 0.05f) pace.setTickRate(want); }
+            // nothing is slow and nothing stands still in the dark before a part of the film: that dark is not a piece of the shot before it
+            boolean still = s.clock >= s.pre && UltraScript.still(s.plan, s.clock), was = s.froze; if (still != s.froze) { pace.setFrozen(still || s.held); s.froze = still; }
             trick = (k > 1.01 ? 1 : 0) | (was && still ? 2 : 0);
         } else { boolean paced = Math.abs(server.tickRateManager().tickrate() - 20f) > 0.05f; s.clock += paced ? 1 : (now - s.stamp) / 5.0e7; }
         s.stamp = now;
@@ -312,7 +315,7 @@ public final class Trailer {
         ServerPlayer p = player(s.who); ServerLevel l = server.getLevel(WORLD);
         last = "тики с " + s.pre + " по " + s.done + " из " + s.last + ", нагонять пришлось " + s.late + (whole ? "" : ", остановлен");
         if (p != null) { CompoundTag t = new CompoundTag(); t.putString("do", "stop"); OsServer.tell(p, "trailer", t); home(p); if (whole) say(p, "Показ окончен: " + String.format(java.util.Locale.ROOT, "%.2f", (s.last - s.first) / 20.0) + " с"); }
-        if (s.plan.ultra() && s.stage == RUN) { var pace = server.tickRateManager(); if (s.froze) pace.setFrozen(false); if (!s.paced && Math.abs(pace.tickrate() - 20f) > 0.05f) pace.setTickRate(20f); }      // the game has its own pace again
+        if (s.plan.ultra() && s.stage == RUN) { var pace = server.tickRateManager(); if (s.froze) pace.setFrozen(s.held); if (!s.paced && Math.abs(pace.tickrate() - 20f) > 0.05f) pace.setTickRate(20f); }      // the game has its own pace again
         if (l != null && s.plan.ultra()) { if (s.ultra != null) Ultra.over(s, l); sweep(l); force(l, 1, false); }
         else if (l != null) { Studio.wink(l, true); Studio.beams(l, true); sweep(l); force(l, false); }
         Studio.forget();

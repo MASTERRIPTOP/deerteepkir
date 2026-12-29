@@ -5528,11 +5528,14 @@ public class Autopilot implements ClientModInitializer {
                 for (int u = 0; u < ids.length; u++) { var e = w == null ? null : w.getEntity(ids[u]); if (!(e instanceof TankEntity)) continue; tanks++; if (e.getY() < -20) continue;
                     double r = Math.hypot(e.getX() - com.monolith.f35b.trailer.Pitch.CX, e.getZ() - com.monolith.f35b.trailer.Pitch.CZ); if (u < 17) { today++; off = Math.max(off, Math.abs(r - com.monolith.f35b.trailer.UltraWays.STAND)); } else if (u < 34) old++; }
                 return String.format(Locale.ROOT, "tanks %d, of today on the field %d, old ones on the field %d, the farthest of today's from the line %.2f", tanks, today, old, off); });
+            double[] step = {0, 0}; String[] worst = {"", ""};                                // how far this game's film was from the server's at the pictures: in the ordinary shots, and in the slow ones
             for (String[] s : look) {
                 String name = s[0]; int k = plan.shot(name), from = plan.start[k], len = plan.length(k);
                 order("trailer shot ultra " + name + " nomusic"); untilFilm(true, 60, name + " begins");
                 check(get(m -> com.monolith.f35b.client.trailer.Film.ultra() && com.monolith.f35b.client.trailer.Film.first() == from), "ultra " + name + ": this game films the second film, from tick " + from);
-                for (int i = 1; i < s.length; i++) { if (!filmAt(from + Double.parseDouble(s[i]) * len - (len > 12 ? 2 : 0))) { check(false, "ultra " + name + ": over before its picture " + i); break; } filmStill(String.format("ultra_%02d_%s", k + 1, name) + (s.length > 2 ? "_" + i : "")); }
+                for (int i = 1; i < s.length; i++) { if (!filmAt(from + Double.parseDouble(s[i]) * len - (len > 12 ? 2 : 0))) { check(false, "ultra " + name + ": over before its picture " + i); break; } filmStill(String.format("ultra_%02d_%s", k + 1, name) + (s.length > 2 ? "_" + i : ""));
+                    double d = get(m -> com.monolith.f35b.client.trailer.Film.on ? com.monolith.f35b.client.trailer.Film.time() - com.monolith.f35b.trailer.Trailer.clock() : 0.0); int slow = name.equals("L1") || name.equals("L2") || name.equals("D5") || name.equals("M4") ? 1 : 0;
+                    if (Math.abs(d) < 1e6 && Math.abs(d) > Math.abs(step[slow])) { step[slow] = d; worst[slow] = name; } }
                 if (name.equals("H2")) { int[] u = srv(l -> com.monolith.f35b.trailer.Trailer.testUltra()); check(u[2] >= 9, "ultra H2: the searchlights have come on round the ring, " + u[2] + " of 11 burn near its end"); }
                 if (name.equals("S0")) { String r = ring.get(); say("ultra S0: " + r); check(r.startsWith("tanks 37, of today on the field 17, old ones on the field 0") && Double.parseDouble(r.substring(r.lastIndexOf(' ') + 1)) < 0.8, "ultra S0: thirty-seven machines are in the cast, the seventeen of today stand on the line, the old ones are not there yet"); }
                 if (name.equals("C3")) { String r = ring.get(); say("ultra C3: " + r); check(r.contains("of today on the field 17, old ones on the field 17"), "ultra C3: thirty-four stand round the ring"); }
@@ -5547,6 +5550,8 @@ public class Autopilot implements ClientModInitializer {
                     if (name.equals("A2")) check(u[4] == 5 && u[5] == 0 && u[7] == 32, "ultra A2: five old ones are lost and nobody else: thirty-two machines are left, twenty-nine against three, all on their tracks");
                     if (name.equals("A3")) check(u[3] == 29 && u[7] == 32, "ultra A3: twenty-nine guns have fired, and nobody is lost by it"); }
             }
+            say(String.format(Locale.ROOT, "ultra in step: this game's film against the server's at the pictures, at most %.1f ticks (%s); in the slow shots %.1f (%s)", step[0], worst[0], step[1], worst[1]));
+            check(Math.abs(step[0]) < 3.5 && Math.abs(step[1]) < 9, "ultra: at every picture this game's film is where the server's is");
             // ---- the shot at the sky, ten times over: the same shot every time
             int c5 = plan.shot("C5"); java.util.Set<String> seen = new java.util.TreeSet<>();
             for (int i = 0; i < 10; i++) {
@@ -5607,21 +5612,29 @@ public class Autopilot implements ClientModInitializer {
             cmd("tick rate " + rate); waitTicks(4);
             order("trailer play ultra nomusic from " + from + " to " + to + (up ? " vertical" : "")); untilFilm(true, 180, "the film begins");
             int first = get(m -> com.monolith.f35b.client.trailer.Film.first()), last = get(m -> com.monolith.f35b.client.trailer.Film.last()); int[] at = {first * per - 1, 0};
+            // A picture is taken where the game draws, and made into a file elsewhere: in the slow shots twelve of them are due every second, and the game must not wait for a file.
+            var pool = java.util.concurrent.Executors.newFixedThreadPool(3, r -> { Thread t = new Thread(r, "film pictures"); t.setDaemon(true); return t; });
+            double[] apart = {0, 0};                                                             // the most this game was ahead of the server in the part, and behind it: in ticks of the film
             while (true) {
                 double ph = get(m -> {
                     double t = com.monolith.f35b.client.trailer.Film.on ? com.monolith.f35b.client.trailer.Film.time() : 1e9; if (t >= last || t < first) return t;
+                    double there = com.monolith.f35b.trailer.Trailer.clock(); if (there > -1e8) { apart[0] = Math.max(apart[0], t - there); apart[1] = Math.max(apart[1], there - t); }
                     int k = (int) Math.floor(t * per + 0.1); if (k <= at[0]) return t;
                     at[0] = k; at[1]++; String name = String.format("%s_%06d", pre, Math.round(t * 100)); snaps.incrementAndGet();
-                    Screenshot.takeScreenshot(m.getMainRenderTarget(), 1, im -> { try (im) { byte[] b = com.monolith.f35b.client.os.Pics.jpeg(im, 85); var d = m.gameDirectory.toPath().resolve("screenshots"); java.nio.file.Files.createDirectories(d); java.nio.file.Files.write(d.resolve(name + ".jpg"), b); } catch (Exception e) { say("WRONG: picture " + name + ": " + e); bad++; } finally { snaps.decrementAndGet(); } });
+                    Screenshot.takeScreenshot(m.getMainRenderTarget(), 1, im -> pool.execute(() -> { try (im) { byte[] b = com.monolith.f35b.client.os.Pics.jpeg(im, 85); var d = m.gameDirectory.toPath().resolve("screenshots"); java.nio.file.Files.createDirectories(d); java.nio.file.Files.write(d.resolve(name + ".jpg"), b); } catch (Exception e) { say("WRONG: picture " + name + ": " + e); bad++; } finally { snaps.decrementAndGet(); } }));
                     return t; });
                 if (ph >= last) break;
-                for (int i = 0; i < 300 && snaps.get() > 2; i++) sleep(5);
+                for (int i = 0; i < 300 && snaps.get() > 6; i++) sleep(5);
                 sleep(3);
             }
             for (int i = 0; i < 600 && snaps.get() > 0; i++) sleep(10);
+            pool.shutdown();
+            int pulled = get(m -> com.monolith.f35b.client.trailer.Film.pulled()), skipped = get(m -> com.monolith.f35b.client.trailer.Film.skipped());
             cmd("tick rate 20"); untilFilm(false, 240, "the film ends"); waitTicks(40);
-            say("ultra preview part " + part + (up ? " upright" : " wide") + ": " + at[1] + " pictures of ticks " + first + " to " + last + ", " + srv(l -> com.monolith.f35b.trailer.Trailer.last));
-            check(at[1] > (last - first) * per * 0.8, "ultra preview: most of the ticks of the part have their three pictures");
+            say("ultra preview part " + part + (up ? " upright" : " wide") + ": " + at[1] + " pictures of ticks " + first + " to " + last + ", " + srv(l -> com.monolith.f35b.trailer.Trailer.last)
+                + String.format(java.util.Locale.ROOT, "; this game at most %.1f ticks of the film ahead of the server and %.1f behind it, moved up by %d and put back by %d", apart[0], apart[1], skipped, pulled));
+            check(at[1] > (last - first) * per * 0.93, "ultra preview: nearly all the ticks of the part have their three pictures");
+            check(apart[0] <= 5.5 && apart[1] <= 5.5 && pulled == 0, "ultra preview: this game and the server keep step all through the part");
             order("trailer clear"); for (int i = 0; i < 900 && srv(l -> com.monolith.f35b.trailer.Trailer.built(1)); i++) waitTicks(4);
         });
     }

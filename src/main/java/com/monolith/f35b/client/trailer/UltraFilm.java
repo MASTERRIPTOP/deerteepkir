@@ -40,19 +40,24 @@ public final class UltraFilm {
         if (best < 1e8) { V3 by = d.mul(lag); c.eye = c.eye.add(by); c.look = c.look.add(by); }
     }
 
-    static void place(ClientLevel l, Plan plan, int n, double worth, int[] units, int man, int jet) {
+    /**
+     * Everybody between two places of the script: where the film was a tick of the game ago, and where it is now, less a hair, so that a cut falling on this tick is not seen
+     * before it is there. A tick of the game may be worth four of the film (a slow shot) or a twentieth of one (the game stands still, and this side ticks on).
+     */
+    static void place(ClientLevel l, Plan plan, double at, double worth, int[] units, int man, int jet) {
+        double n = at, hair = 0.001 * Math.min(1, worth);
         if (jet >= 0 && l.getEntity(jet) instanceof com.monolith.f35b.entity.AircraftEntity a) {      // the one in the air: between its two places of the script, like everybody
-            UltraScript.jet(plan, n - worth, JET_WAS); UltraScript.jet(plan, n - 0.001, JET);
+            UltraScript.jet(plan, n - worth, JET_WAS); UltraScript.jet(plan, n - hair, JET);
             if (JET.shown && JET_WAS.shown) { a.led(JET_WAS.q, JET.q); a.setPos(JET.pos.x, JET.pos.y, JET.pos.z); a.xo = a.xOld = JET_WAS.pos.x; a.yo = a.yOld = JET_WAS.pos.y; a.zo = a.zOld = JET_WAS.pos.z; }
         }
         Entity e = man < 0 ? null : l.getEntity(man);
         if (e != null) {
-            UltraScript.man(plan, n - worth, WAS); UltraScript.man(plan, n - 0.001, NOW);
+            UltraScript.man(plan, n - worth, WAS); UltraScript.man(plan, n - hair, NOW);
             if (NOW.shown) { UltraScript.Man w = WAS.shown ? WAS : NOW; e.setPos(NOW.x, NOW.y, NOW.z); e.xo = e.xOld = w.x; e.yo = e.yOld = w.y; e.zo = e.zOld = w.z; }
         }
         for (int u = 0; u < units.length && u < UltraScript.UNITS; u++) {
             if (units[u] < 0 || !(l.getEntity(units[u]) instanceof TankEntity k)) continue;
-            UltraWays.unit(plan, n - worth, u, CAR_WAS); UltraWays.unit(plan, n - 0.001, u, CAR); if (!CAR.pose.shown || !CAR_WAS.pose.shown) continue;
+            UltraWays.unit(plan, n - worth, u, CAR_WAS); UltraWays.unit(plan, n - hair, u, CAR); if (!CAR.pose.shown || !CAR_WAS.pose.shown) continue;
             k.prevQ = CAR_WAS.pose.q; k.st.pos = CAR.pose.pos; k.st.q = CAR.pose.q;
             k.setPos(CAR.pose.pos.x, CAR.pose.pos.y, CAR.pose.pos.z); k.xo = k.xOld = CAR_WAS.pose.pos.x; k.yo = k.yOld = CAR_WAS.pose.pos.y; k.zo = k.zOld = CAR_WAS.pose.pos.z;
         }
