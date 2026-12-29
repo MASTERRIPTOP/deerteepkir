@@ -321,8 +321,8 @@ public final class Trailer {
             t.applyToEntity();
         }
     }
-    /** How rough the studio's roads are for the springs (1: a good road), and the push of one rocket leaving a light launcher, N s. */
-    private static final double ROUGH = 1.3, KICK = 3300;
+    /** How rough the studio's roads are for the springs (1: a good road), and the push of one rocket leaving a light launcher, N s: what its flame and its rail give the lorry, a small part of what the rocket itself gets. */
+    private static final double ROUGH = 1.3, KICK = 1500;
     private static void place(Show s, ServerLevel l, int n) {
         for (int u = 0; u < s.unit.length; u++) if (s.unit[u] != null && !s.unit[u].isRemoved()) drive(s, s.unit[u], u, s.plan, n, s.pose);
         for (int i = 0; i < s.man.length; i++) if (s.man[i] != null && !s.man[i].isRemoved()) { Script.man(s.plan, n, i, s.m); s.man[i].stand(s.m.x, s.m.y, s.m.z, s.m.yaw, s.m.act); }
