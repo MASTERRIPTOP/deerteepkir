@@ -4189,6 +4189,17 @@ public class Autopilot implements ClientModInitializer {
             boolean up = false; for (int i = 0; i < 90 && !up; i++) { waitTicks(20); up = srv(l -> com.monolith.f35b.war.War.man(first(l)).trophies.size() == 1); } check(up, "the workshop raises it and it is a trophy: " + srv(l -> com.monolith.f35b.war.War.man(first(l)).trophies.stream().map(o -> o.type + " of " + o.from + " " + o.how).toList())); shot("d_07_raised"); off();
             cmd("give @a monolith_f35b:pda"); waitTicks(10); os("trophies"); sleep(700); shot("d_08_hangar"); key("Награды"); sleep(400); shot("d_09_medals"); shut();
         });
+        each("late", () -> {                                                                    // his own game stands still (a new world loads) while his machine is made, turned and manned: it must take the machine as the server gave it
+            sweep(); at(X + 0.5, -60, 0.5, X, -59, -10); waitTicks(20); var host = mc.getSingleplayerServer();
+            mc.execute(() -> sleep(1500)); sleep(150);
+            int id = host.submit(() -> { var l = (net.minecraft.server.level.ServerLevel) host.getPlayerList().getPlayers().get(0).level(); var e = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(MonolithF35B.id("t90m")).create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND);
+                e.setPos(X + 0.5, -58.9, -14); var r = ((com.monolith.f35b.entity.Heavy) e).rigid(); r.pos = new V3(X + 0.5, -58.9, -14); r.q = yaw(90); r.vel = V3.ZERO; ((com.monolith.f35b.entity.Heavy) e).applyToEntity(); l.addFreshEntity(e); return e.getId(); }).join();
+            sleep(400); V3 was = host.submit(() -> { var l = (net.minecraft.server.level.ServerLevel) host.getPlayerList().getPlayers().get(0).level(); V3 f = ((com.monolith.f35b.entity.Heavy) l.getEntity(id)).rigid().q.forward(); l.players().get(0).startRiding(l.getEntity(id)); return f; }).join();
+            sleep(1300); waitTicks(40); check(get(m -> m.player.getVehicle() instanceof TankEntity t && t.locallyControlled), "manned while his game stood still: he is at the controls");
+            V3 now = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(id)).rigid().q.forward()), seen = get(m -> ((TankEntity) m.player.getVehicle()).st.q.forward());
+            check(now.dot(was) > 0.95 && seen.dot(was) > 0.95, String.format(Locale.ROOT, "and the machine keeps the way it was turned: was %.2f %.2f, the server has %.2f %.2f, his game %.2f %.2f", was.x, was.z, now.x, now.z, seen.x, seen.z));
+            cmd("ride @a dismount"); waitTicks(10);
+        });
         each("arena", () -> {
             sweep(); at(X + 0.5, -60, 0.5, X, -59, -10); cmd("clear @a"); cmd("give @a monolith_f35b:pda"); cmd("give @a minecraft:diamond 7"); cmd("item replace entity @a armor.chest with minecraft:diamond_chestplate[custom_name='\"Mine\"']"); waitTicks(10); os("arena"); sleep(1500); shot("d_10_arena_app");
             check(srv(l -> com.monolith.f35b.war.Arena.TANKS.stream().allMatch(t -> net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(MonolithF35B.id(t)).create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND) instanceof TankEntity)), "every tank on the list is there");
@@ -5168,7 +5179,8 @@ public class Autopilot implements ClientModInitializer {
             say("things " + list.size() + " on " + sheets + " sheets; the window is " + size[0] + " x " + size[1] + ", drawn " + size[2] + " wide");
             check(list.size() > 500 && tabs.size() >= 8, "more than five hundred things in " + tabs.size() + " pages");
             java.util.List<?> rest = (java.util.List<?>) tabs.get(tabs.size() - 1)[2]; StringBuilder left = new StringBuilder(); for (Object q : rest) { String path = get(m -> net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(((net.minecraft.world.item.ItemStack) q).getItem()).getPath()); left.append(path).append(' '); }
-            say("on no page of the inventory: " + left); check(rest.size() <= 2, "nothing a player should find is left off the pages of the inventory: " + left); check(size[0] == 1280 && size[2] == 320, "sixteen in a row fit the window: " + size[0] + " / " + size[2]);
+            boolean props = true; for (String w : left.toString().trim().split(" ")) props &= w.isEmpty() || java.util.Set.of("carbine", "test_gun", "golden_deagle").contains(w);   // the films' props and the trial gun are not for players
+            say("on no page of the inventory: " + left); check(props && rest.size() <= 3, "nothing a player should find is left off the pages of the inventory: " + left); check(size[0] == 1280 && size[2] == 320, "sixteen in a row fit the window: " + size[0] + " / " + size[2]);
         });
     }
 
