@@ -24,7 +24,7 @@ public class Bunker extends Site {
             for (int u = -6; u <= 6; u += 6) c.set(u, 4, 12, P.SEA_LANTERN);
             c.clear(-3, 1, 19, 3, 4, 19); c.fill(-4, 5, 20, 4, 6, 20, P.HAZARD); c.set(0, 6, 21, c.f(P.SIREN, S)); c.set(-6, 5, 20, c.f(P.SEARCHLIGHT, S)); c.set(6, 5, 20, c.f(P.SEARCHLIGHT, S));
         }
-        Mil.slideGate(c, "door", "Ворота бункера", true, -3, 3, 17, 18, 1, 4, P.STEEL, "armor_steel|iron_block", new int[]{6, 2, 16}, false);
+        Mil.slideGate(c, "door", "Ворота бункера", true, -3, 3, 17, 18, 1, 4, P.STEEL, "armor_steel|iron_block", new int[]{6, 2, 16}, false, -999);
         if (c.near(4, 14, 8, 18)) Mil.lever(c, 6, 2, 16, N);
         // the stair: fourteen steps down to the north under a vault of concrete
         for (int i = 0; i <= 14; i++) {
@@ -55,7 +55,7 @@ public class Bunker extends Site {
             c.fill(-1, -14, -39, 1, -14, -39, P.NETHERITE); c.set(0, -13, -39, c.f("chest[facing=%s,type=single]", S)); c.mark("keybox", 0, -13, -39); c.set(0, -11, -39, P.BEACON);
             c.mark("garrison", 0, -14, -36).with("size", 4).with("radius", 8).with("hostile", 1).with("army", "").with("kit", "black").with("crew", 0);
         }
-        Mil.slideGate(c, "strongroom", "Хранилище бункера", true, -2, 2, -32, -31, -14, -11, P.NETHERITE, "netherite_block", null, false);
+        Mil.slideGate(c, "strongroom", "Хранилище бункера", true, -2, 2, -32, -31, -14, -11, P.NETHERITE, "netherite_block", null, false, -999);          // dry: it lies below the level of the sea, and a gate that knows of the sea would let water in
         // what stands above: wire, towers, nests of sandbags, a mast with a lamp
         Kit.fenceBox(c, -39, -39, 39, 39, 0, 3, P.WIRE_FENCE, P.CONC_WALL); c.clear(-4, 1, 39, 4, 3, 39);
         for (int[] q : new int[][]{{-34, -34}, {34, -34}, {-34, 34}, {34, 34}}) Kit.watchtower(c, q[0], q[1], 0, 9, P.IRON, P.STEEL_FLOOR, P.OLIVE);

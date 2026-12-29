@@ -372,7 +372,7 @@ public class Citadel extends Site {
         for (int i = 0; i <= 24; i++) { int u = 269 - i, y = 8 - i; c.fill(u, y - 1, 260, u, y, 263, P.BLACK); c.set(u, y, 261, c.f("polished_blackstone_stairs[facing=%s]", E)); c.set(u, y, 262, c.f("polished_blackstone_stairs[facing=%s]", E)); c.clear(u, y + 1, 261, u, y + 4, 262); if (i % 6 == 3) c.set(u, y + 5, 261, P.SEA_LANTERN); }
         c.clear(240, fy + 1, 261, 244, fy + 4, 262); c.fill(240, fy, 260, 246, fy, 263, P.POLISHED_DEEP); c.set(242, fy + 5, 261, P.SEA_LANTERN);     // the landing before the door
         c.clear(231, fy + 1, 231, 269, fy + 6, 256); c.fill(231, fy, 231, 269, fy, 256, P.POLISHED_DEEP);
-        Mil.slideGate(c, "vault", "Хранилище", true, 241, 244, 258, 258, fy + 1, fy + 4, P.NETHERITE, "netherite_block", new int[]{262, cy + 1, v0 + 1}, false);
+        Mil.slideGate(c, "vault", "Хранилище", true, 241, 244, 258, 258, fy + 1, fy + 4, P.NETHERITE, "netherite_block", new int[]{262, cy + 1, v0 + 1}, false, -999);     // a cellar below the level of the sea, and dry: its door must not let water in as the sea gate does
         c.clear(241, fy + 1, 257, 244, fy + 4, 257); c.clear(241, fy + 1, 259, 244, fy + 4, 260); c.fill(240, fy + 5, 257, 245, fy + 5, 259, P.HAZARD);
         Mil.lever(c, 262, cy + 1, v0 + 1, S); c.mark("vault", 262, cy + 1, v0 + 1).with("gate", "vault");
         // what lies in it

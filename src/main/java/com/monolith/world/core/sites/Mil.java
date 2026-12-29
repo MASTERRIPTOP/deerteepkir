@@ -47,7 +47,9 @@ public final class Mil {
      * A gate of two steel leaves that slide apart into the wall. The opening runs along u (alongU) or along v from a0 to a1,
      * the leaves are t0..t1 thick across it and stand from y0 to y1. Drawn shut; the game moves it. lever: where the handle is, {u, y, v, facing}.
      */
-    public static void slideGate(Canvas c, String id, String name, boolean alongU, int a0, int a1, int t0, int t1, int y0, int y1, short leaf, String leafSpec, int[] lever, boolean startOpen) {
+    public static void slideGate(Canvas c, String id, String name, boolean alongU, int a0, int a1, int t0, int t1, int y0, int y1, short leaf, String leafSpec, int[] lever, boolean startOpen) { slideGate(c, id, name, alongU, a0, a1, t0, t1, y0, y1, leaf, leafSpec, lever, startOpen, Geo.SEA - 1); }
+    /** The same with the level said up to which the sea comes into the room a leaf leaves: a gate under the ground that has no sea behind it says a level below the world. */
+    public static void slideGate(Canvas c, String id, String name, boolean alongU, int a0, int a1, int t0, int t1, int y0, int y1, short leaf, String leafSpec, int[] lever, boolean startOpen, int sea) {
         int n = a1 - a0 + 1, l1 = (n + 1) / 2, l2 = n - l1, m = a0 + l1;      // first leaf a0..m-1, second m..a1
         boolean hit = alongU ? c.near(a0 - l1 - 1, t0 - 1, a1 + l2 + 1, t1 + 1) : c.near(t0 - 1, a0 - l1 - 1, t1 + 1, a1 + l2 + 1); if (!hit) return;
         // the slots in the wall and the opening itself
@@ -59,8 +61,8 @@ public final class Mil {
         int d1 = alongU ? W : N, d2 = alongU ? E : S;
         int[] b1 = alongU ? c.box(a0, y0, t0, m - 1, y1, t1) : c.box(t0, y0, a0, t1, y1, m - 1), b2 = alongU ? c.box(m, y0, t0, a1, y1, t1) : c.box(t0, y0, m, t1, y1, a1);
         int w1 = c.world(d1), w2 = c.world(d2);
-        c.mark("gate", alongU ? a0 : t0, y0, alongU ? t0 : a0).with("id", id).with("name", name).with("box", join(b1)).with("dx", du(w1)).with("dz", dv(w1)).with("steps", l1).with("block", leafSpec).with("open", startOpen ? 1 : 0).with("sea", Geo.SEA - 1);
-        c.mark("gate", alongU ? m : t0, y0, alongU ? t0 : m).with("id", id).with("name", name).with("box", join(b2)).with("dx", du(w2)).with("dz", dv(w2)).with("steps", l2).with("block", leafSpec).with("open", startOpen ? 1 : 0).with("sea", Geo.SEA - 1);
+        c.mark("gate", alongU ? a0 : t0, y0, alongU ? t0 : a0).with("id", id).with("name", name).with("box", join(b1)).with("dx", du(w1)).with("dz", dv(w1)).with("steps", l1).with("block", leafSpec).with("open", startOpen ? 1 : 0).with("sea", sea);
+        c.mark("gate", alongU ? m : t0, y0, alongU ? t0 : m).with("id", id).with("name", name).with("box", join(b2)).with("dx", du(w2)).with("dz", dv(w2)).with("steps", l2).with("block", leafSpec).with("open", startOpen ? 1 : 0).with("sea", sea);
         if (lever != null) c.mark("lever", lever[0], lever[1], lever[2]).with("gate", id).with("name", name);
     }
     static String join(int[] a) { StringBuilder s = new StringBuilder(); for (int v : a) { if (s.length() > 0) s.append(','); s.append(v); } return s.toString(); }

@@ -38,6 +38,10 @@ public final class Conf {
     public boolean set_spawn = true;
     /** Which capitals are peaceful, by their short names (hub ru us ua de gb fr cn il). An empty list: all nine. Set before the world is first made: the green posts of a peaceful town are built with it. */
     public List<String> peace_towns = new ArrayList<>(List.of("hub", "il"));
+    /** Which oil fields have oil under them, by their names for commands (oil1 ... oil11). The rest stand dry: towers and rust. An empty list: all of them. Set before the world is first made. */
+    public List<String> oil_fields = new ArrayList<>(com.monolith.world.core.sites.OilField.FOUR);
+    /** Oil rock strewn about the wild land by the MONOLITH mod stays (true) or is turned to stone (false), so that pumps are rich only on the fields. */
+    public boolean wild_oil = false;
     /** The bunker: minutes from one opening to the next (0: never), how long it stays open, how long before it everybody is told, and how soon after the server first starts. */
     public int bunker_minutes = 180, bunker_open_minutes = 30, bunker_warn_minutes = 10, bunker_first_minutes = 20;
     /** A load from the sky: minutes between two (0: never) and how long one lies before it is taken away. */
@@ -51,7 +55,7 @@ public final class Conf {
     public static String load() {
         try {
             Path f = file();
-            if (Files.isRegularFile(f)) { Conf c = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Conf.class); if (c != null) { if (c.kit == null) c.kit = new ArrayList<>(); if (c.peace_towns == null) c.peace_towns = new ArrayList<>(); c.wrap_margin = Math.max(4, Math.min(200, c.wrap_margin)); now = c; return "настройки прочитаны"; } }
+            if (Files.isRegularFile(f)) { Conf c = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Conf.class); if (c != null) { if (c.kit == null) c.kit = new ArrayList<>(); if (c.peace_towns == null) c.peace_towns = new ArrayList<>(); if (c.oil_fields == null) c.oil_fields = new ArrayList<>(); c.wrap_margin = Math.max(4, Math.min(200, c.wrap_margin)); now = c; return "настройки прочитаны"; } }
             now = new Conf(); Files.createDirectories(f.getParent()); Files.writeString(f, GSON.toJson(now), StandardCharsets.UTF_8); return "настройки записаны: " + f;
         } catch (Exception e) { now = new Conf(); return "ошибка в monolith_world.json, взяты обычные значения: " + e; }
     }

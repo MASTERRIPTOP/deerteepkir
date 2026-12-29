@@ -18,16 +18,18 @@ jobs:
           mkdir -p ev; git rev-parse HEAD > ev/commit.txt
           for i in 1 2 3; do gradle build --stacktrace > ev/build.log 2>&1 && break; grep -q "Could not GET\|timed out\|Could not resolve" ev/build.log || break; sleep 25; done
           tail -5 ev/build.log; ls build/libs/*.jar
+          mkdir -p rel && cp $(ls build/libs/*.jar | grep -v sources | head -1) rel/ && unzip -p rel/*.jar fabric.mod.json | grep -q '"environment": "server"'
       - name: A dedicated server
         if: contains(github.event.head_commit.message, '[server]')
         run: |
-          mkdir -p sv/mods && cp $(ls build/libs/*.jar | grep -v sources | head -1) sv/mods/
+          mkdir -p sv/mods && cp rel/*.jar sv/mods/
           curl -sSfL -o sv/s.jar https://meta.fabricmc.net/v2/versions/loader/1.21.11/0.19.2/1.0.1/server/jar
           curl -sSfL -o sv/mods/api.jar https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.141.4+1.21.11/fabric-api-0.141.4+1.21.11.jar
           echo eula=true > sv/eula.txt; printf 'level-type=monolith_world\\:loop\nonline-mode=false\nview-distance=8\npause-when-empty-seconds=-1\n' > sv/server.properties
           bash tools/server_test.sh ../tools/server_test.txt 1500
           cp -r sv/monolith_world_out ev/ 2>/dev/null || true; cp sv/crash-reports/* ev/ 2>/dev/null || true
           grep -c . ev/server.log; grep -q 'the looped world is up' ev/server.log
+          for k in $(grep -o 'CHECK_[A-Z_]*' tools/server_test.txt | sort -u); do grep -q "\] $k\$" ev/server.log || { echo "the server never said $k"; exit 1; }; done; echo "every check of the list was said"
       - name: A player without the map joins
         if: contains(github.event.head_commit.message, '[join]') && contains(github.event.head_commit.message, '[server]')
         run: |
@@ -48,7 +50,7 @@ jobs:
           which xvfb-run >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 >/dev/null; }; export ALSOFT_DRIVERS=null
           rm -rf build/flighttest; mkdir -p build/flighttest/mods
           printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:16\nsimulationDistance:5\nmaxFps:60\nguiScale:2\nnarrator:0\noverrideWidth:1280\noverrideHeight:720\nlang:ru_ru\n' > build/flighttest/options.txt
-          for i in 1 2; do xvfb-run -a -s "-screen 0 1280x720x24" timeout 2400 gradle flyReleaseJar > ev/game.log 2>&1 || true; grep -aq JETTEST ev/game.log && break; grep -aq "timed out\|Could not GET" ev/game.log || break; sleep 25; done
+          for i in 1 2; do xvfb-run -a -s "-screen 0 1280x720x24" timeout 2400 gradle flyReleaseJar '-Penv=*' > ev/game.log 2>&1 || true; grep -aq JETTEST ev/game.log && break; grep -aq "timed out\|Could not GET" ev/game.log || break; sleep 25; done
           grep -a JETTEST ev/game.log | cut -c1-300 | tail -40; mkdir -p ev/shots; find build/flighttest -name '*.png' -path '*screenshots*' -exec cp {} ev/shots/ \;; find build/flighttest -name 'crash-*.txt' -exec cp {} ev/ \;; cp build/flighttest/logs/latest.log ev/client.log 2>/dev/null || true
           grep -aq 'JETTEST ALL DONE' ev/game.log
       - name: Seal
@@ -56,5 +58,5 @@ jobs:
         run: |
           gh release view $REL >/dev/null 2>&1 || gh release create $REL --prerelease --target "$GITHUB_SHA" --title "World map" --notes "Sealed test files."
           seal() { openssl cms -encrypt -binary -stream -aes256 -outform DER -in "$1" -out "$2" .github/ultra.pem; }
-          J=$(ls build/libs/*.jar 2>/dev/null | grep -v sources | head -1); if [ -n "$J" ]; then seal "$J" wm-jar.bin && gh release upload $REL wm-jar.bin --clobber; fi
+          J=$(ls rel/*.jar 2>/dev/null | head -1); if [ -n "$J" ]; then seal "$J" wm-jar.bin && gh release upload $REL wm-jar.bin --clobber; fi
           (cd ev && zip -qr ../ev.zip .) && seal ev.zip wm-ev.bin && gh release upload $REL wm-ev.bin --clobber

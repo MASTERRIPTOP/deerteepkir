@@ -89,6 +89,8 @@ public final class Helpers {
         return (s.name.indexOf('«') >= 0 ? s.name : "«" + s.name + "»") + ": " + (int) Geo.dist(x, z, s.x, s.z) + " блоков " + Cmd.side(Geo.delta(x, s.x), Geo.delta(z, s.z)) + " (" + s.x + " " + s.z + ")" + (s.hostile ? " — держат рейдеры" : s.peace ? " — мирный город" : " — свободно");
     }
     private static boolean is(Site s, String type) { return s.type.equals(type); }
+    /** A field or a platform at sea that has oil under it. */
+    public static boolean wet(Site s) { return s instanceof com.monolith.world.core.sites.OilField f && !f.dry || s instanceof com.monolith.world.core.sites.Rig r && !r.dry; }
 
     private static void talk(ServerLevel l, ServerPlayer p, Entity e) {
         String role = role(e); int x = p.getBlockX(), z = p.getBlockZ(); Site here = Planet.get().layout.at(x, z); String town = here == null ? "мирном городе" : "городе «" + here.name + "»";
@@ -132,17 +134,20 @@ public final class Helpers {
             }
             case "oilman" -> {
                 say(p, e, "Нефть качают качалками на промыслах и платформах, везут на НПЗ, там делают топливо.");
-                line(p, "Промысел: " + way(p, nearest(x, z, s -> is(s, "oil"))), GREY);
-                line(p, "Свободный промысел: " + way(p, nearest(x, z, s -> is(s, "oil") && !s.hostile)), GREY);
-                line(p, "Платформа в море: " + way(p, nearest(x, z, s -> is(s, "rig"))), GREY);
+                line(p, "Ближайшая нефть: " + way(p, nearest(x, z, s -> wet(s))), GREY);
+                line(p, "Без охраны: " + way(p, nearest(x, z, s -> wet(s) && !s.hostile)), GREY);
+                line(p, "Нефть в этом мире есть только там, где качают: таких мест " + Planet.get().layout.sites.stream().filter(Helpers::wet).count() + ". Заброшенные промыслы и платформы стоят сухие.", GREY);
+                line(p, "Платформа с нефтью: " + way(p, nearest(x, z, s -> wet(s) && is(s, "rig"))), GREY);
                 line(p, "НПЗ: " + way(p, nearest(x, z, s -> is(s, "refinery"))), GREY);
                 line(p, "Заправка есть в каждой столице. Кто держит нефть — тот держит войну.", GREY);
             }
             default -> {
-                say(p, e, "Ты в " + town + ". Это мирная зона: здесь не стреляют, не взрывают и не ломают.");
+                if (here != null && !here.peace) say(p, e, "Ты в " + town + ". Это вольный город: здесь стреляют. Мирных городов в мире " + Planet.get().layout.sites.stream().filter(s -> s.peace).count() + ", туда летает Диспетчер.");
+                else say(p, e, "Ты в " + town + ". Это мирная зона: здесь не стреляют, не взрывают и не ломают.");
                 line(p, "За столбами с зелёными огнями — война. Мир замкнут: идёшь в одну сторону — выходишь с другой.", 0xFFFFFF);
                 line(p, "В центре моря — ЦИТАДЕЛЬ МОНОЛИТ (0 0), самая богатая база мира: гарнизон, флот, аэродром,", 0xFFFFFF);
                 line(p, "хранилище под чёрной башней. Кто вскроет хранилище — получит " + Conf.now.vault_reward + " кр.", 0xFFFFFF);
+                if (Conf.now.vault_keys > 0 && Events.bunker() != null) { line(p, "ПРОЙТИ МОНОЛИТ: хранилище открывают четыре ключа сразу. Ключи лежат в бункере, по одному на каждую", 0xE8C36A); line(p, "неделю сезона. Бункер открывается по часам, о нём объявляют всем. Что сейчас: /mw season", 0xE8C36A); for (String t : Events.season().split("\n")) line(p, t, GREY); }
                 line(p, "Морские ворота Цитадели открывает рычаг в южной башне ворот. Мост к ней идёт с юга.", GREY);
                 line(p, "Базы рейдеров (техника и ящики): " + way(p, nearest(x, z, s -> s.hostile && s.rank >= 1 && !is(s, "citadel"))), GREY);
                 line(p, "Команды: /mw — где я, /mw places — города, /mw go <город> — рейс, /mw kit — набор.", GREY);

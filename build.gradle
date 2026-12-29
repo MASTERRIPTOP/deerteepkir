@@ -52,10 +52,14 @@ loom {
     }
 }
 
+// The released jar says "server": the game of a player never loads it, and the server's own packer of the players' set (it leaves out mods of the server side) never hands it out.
+// Only the trial in a single game (flyReleaseJar) is built with -Penv=* to see the world from inside without a server.
+def side = (project.findProperty('env') ?: 'server').toString()
 processResources {
     inputs.property 'version', project.version
+    inputs.property 'env', side
     filesMatching('fabric.mod.json') {
-        expand 'version': project.version
+        expand 'version': project.version, 'env': side
     }
 }
 

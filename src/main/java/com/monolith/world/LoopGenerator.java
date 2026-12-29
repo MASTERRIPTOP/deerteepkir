@@ -107,7 +107,7 @@ public class LoopGenerator extends ChunkGenerator {
     @Override public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> l, RandomState r, long seed) { return ChunkGeneratorStructureState.createForFlat(r, seed, biomeSource, Stream.empty()); }
     @Override public void applyBiomeDecoration(WorldGenLevel l, ChunkAccess c, StructureManager m) {
         ChunkPos at = c.getPos(); Planet w = Planet.get();
-        if (w.layout.wild(at.x, at.z)) super.applyBiomeDecoration(l, c, m);
+        if (w.layout.wild(at.x, at.z)) { super.applyBiomeDecoration(l, c, m); if (!Conf.now.wild_oil) dry(l, at, w); }
         int[] in = INSIDE.remove(at.toLong());
         if (in == null && w.layout.built(at.x, at.z)) {                     // made before a restart: look again
             short[] b = w.chunk(at.x, at.z); List<Integer> f = new ArrayList<>(); byte[] kd = kinds;
@@ -115,6 +115,25 @@ public class LoopGenerator extends ChunkGenerator {
             in = f.stream().mapToInt(Integer::intValue).toArray();
         }
         if (in != null) { BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(); for (int i = 0; i + 1 < in.length; i += 2) { int k = in[i]; l.setBlock(p.set(at.getMinBlockX() + (k & 15), Geo.MIN_Y + (k >> 8), at.getMinBlockZ() + (k >> 4 & 15)), state((short) in[i + 1]), 2); } }
+    }
+    /** Oil is where the living fields and platforms are. What the game has strewn into the wild land of this chunk and of those about it is turned back to stone, so that a pump is rich only there. */
+    private static volatile net.minecraft.world.level.block.Block oilRock; private static volatile boolean asked;
+    private static void dry(WorldGenLevel l, ChunkPos at, Planet w) {
+        if (!asked) { oilRock = BuiltInRegistries.BLOCK.getOptional(net.minecraft.resources.Identifier.parse("monolith_f35b:oil_rock")).orElse(null); asked = true; }
+        net.minecraft.world.level.block.Block oil = oilRock; if (oil == null) return;
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
+            ChunkAccess c = l.getChunk(at.x + dx, at.z + dz); LevelChunkSection[] ss = c.getSections();
+            for (int i = 0; i < ss.length; i++) {
+                LevelChunkSection sec = ss[i]; if (sec == null || sec.hasOnlyAir() || !sec.maybeHas(st -> st.is(oil))) continue;
+                int y0 = c.getSectionYFromSectionIndex(i) << 4, x0 = c.getPos().getMinBlockX(), z0 = c.getPos().getMinBlockZ();
+                for (int y = 0; y < 16; y++) for (int z = 0; z < 16; z++) for (int x = 0; x < 16; x++) {
+                    if (!sec.getBlockState(x, y, z).is(oil)) continue;
+                    if (Helpers.wet(w.layout.at(x0 + x, z0 + z))) continue;          // the oil of a field or of a platform that lives is its own
+                    l.setBlock(p.set(x0 + x, y0 + y, z0 + z), (y0 + y < 0 ? Blocks.DEEPSLATE : Blocks.STONE).defaultBlockState(), 2);
+                }
+            }
+        }
     }
     @Override public void applyCarvers(WorldGenRegion l, long seed, RandomState r, BiomeManager b, StructureManager m, ChunkAccess c) { }
     @Override public void buildSurface(WorldGenRegion l, StructureManager m, RandomState r, ChunkAccess c) { }

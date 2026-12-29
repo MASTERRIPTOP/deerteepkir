@@ -41,7 +41,7 @@ public class WorldMod implements ModInitializer {
     public void onInitialize() {
         Registry.register(BuiltInRegistries.BIOME_SOURCE, id("loop"), LoopBiomes.CODEC);
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("loop"), LoopGenerator.CODEC);
-        Conf.load(); Planet.peaceful = Conf.now.peace_towns.isEmpty() ? null : new java.util.HashSet<>(Conf.now.peace_towns);                  // which capitals are peaceful is the owner's word, and the plan is drawn with it
+        Conf.load(); Planet.peaceful = Conf.now.peace_towns.isEmpty() ? null : new java.util.HashSet<>(Conf.now.peace_towns); com.monolith.world.core.sites.OilField.live = Conf.now.oil_fields.isEmpty() ? null : new java.util.HashSet<>(Conf.now.oil_fields);                  // which capitals are peaceful is the owner's word, and the plan is drawn with it
         Thread t = new Thread(Planet::get, "monolith-world-layout"); t.setDaemon(true); t.start();          // the plan of the world is drawn while the game starts
         Peace.init(); Cmd.init(); Helpers.init();
         ServerLifecycleEvents.SERVER_STARTED.register(WorldMod::started);
