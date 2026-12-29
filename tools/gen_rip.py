@@ -119,8 +119,8 @@ def build(glint):
 
 img, elements = build(None); img.save(os.path.join(item_tex, 'golden_deagle.png'))
 display = {
-    'thirdperson_righthand': {'rotation': [0, 0, 0], 'translation': [0, 1.125, -0.75], 'scale': [0.5, 0.5, 0.5]},
-    'thirdperson_lefthand': {'rotation': [0, 0, 0], 'translation': [0, 1.125, -0.75], 'scale': [0.5, 0.5, 0.5]},
+    'thirdperson_righthand': {'rotation': [0, 0, 0], 'translation': [0, 1.0125, -0.525], 'scale': [0.45, 0.45, 0.45]},
+    'thirdperson_lefthand': {'rotation': [0, 0, 0], 'translation': [0, 1.0125, -0.525], 'scale': [0.45, 0.45, 0.45]},
     'firstperson_righthand': {'rotation': [0, 0, 0], 'translation': [1.5, 3.2, -2.5], 'scale': [0.62, 0.62, 0.62]},
     'firstperson_lefthand': {'rotation': [0, 0, 0], 'translation': [1.5, 3.2, -2.5], 'scale': [0.62, 0.62, 0.62]},
     'gui': {'rotation': [0, 90, 0], 'translation': [0, 2.6, 0], 'scale': [0.92, 0.92, 0.92]},

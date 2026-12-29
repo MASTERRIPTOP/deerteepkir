@@ -300,7 +300,7 @@ public final class Trailer {
     }
 
     // ------------------------------------------------------------------ the cast
-    private static Entity make(ServerLevel l, String id) {
+    static Entity make(ServerLevel l, String id) {
         if (!BuiltInRegistries.ENTITY_TYPE.containsKey(MonolithF35B.id(id))) throw new IllegalStateException("the game knows no " + id);
         Entity e = BuiltInRegistries.ENTITY_TYPE.getValue(MonolithF35B.id(id)).create(l, EntitySpawnReason.COMMAND); e.addTag(TAG); return e;
     }

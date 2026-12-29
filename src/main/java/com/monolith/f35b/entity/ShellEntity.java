@@ -94,6 +94,17 @@ public class ShellEntity extends Entity {
     }
 
     /** @param carrier velocity of the vehicle, m/s */
+    /** A shell of a film, with so many ticks to live: it flies straight, goes through whatever is in its way and harms nothing. What happens where it arrives is the script's. */
+    public int ghost;
+    /** @param perTick how far it flies in a tick  @param ticks how long it flies */
+    public static ShellEntity ghost(ServerLevel sl, Entity vehicle, V3 from, V3 perTick, int type, int ticks) {
+        ShellEntity s = new ShellEntity(MonolithF35B.SHELL, sl);
+        s.setPos(from.x, from.y, from.z); s.vehicle = vehicle; s.ghost = Math.max(1, ticks);
+        s.entityData.set(D[0], (float) type);
+        s.entityData.set(D[1], (float) perTick.x); s.entityData.set(D[2], (float) perTick.y); s.entityData.set(D[3], (float) perTick.z);
+        sl.addFreshEntity(s);
+        return s;
+    }
     public static ShellEntity launch(ServerLevel sl, Entity vehicle, V3 from, V3 dir, int type, V3 carrier) {
         ShellEntity s = new ShellEntity(MonolithF35B.SHELL, sl);
         V3 v = dir.norm().mul(SPEED[type]).add(carrier).mul(0.05);
@@ -371,6 +382,7 @@ public class ShellEntity extends Entity {
             setPos(to);
             return;
         }
+        if (ghost > 0) { if (tickCount > ghost) discard(); else setPos(to); return; }
         com.monolith.f35b.war.Blame.fly(this);
         if (climbing && tickCount > 13) { discard(); return; }
         if (tickCount > LIFE[kind()] || !(level() instanceof ServerLevel sl)) { discard(); return; }

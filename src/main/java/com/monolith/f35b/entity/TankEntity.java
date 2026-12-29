@@ -393,7 +393,8 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
             crush();
             fillVis();
             for (int i = 0; i < COUNT; i++) entityData.set(SYNC[i], vis[i]);
-            if (damage >= 1) explode();
+            if (rails) damage = 0;                                                                // a machine that is led by a script is not hurt: what becomes of it is the script's as well
+            else if (damage >= 1) explode();
         }
     }
 

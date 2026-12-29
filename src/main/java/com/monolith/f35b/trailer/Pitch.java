@@ -112,7 +112,7 @@ public final class Pitch {
                 grey = Studio.p(Blocks.LIGHT_GRAY_CONCRETE.defaultBlockState()), clay = Studio.p(Blocks.TERRACOTTA.defaultBlockState()), floor = Studio.p(Blocks.SMOOTH_STONE_SLAB.defaultBlockState().setValue(SlabBlock.TYPE, SlabType.TOP)),
                 post = Studio.p(Blocks.POLISHED_DEEPSLATE_WALL.defaultBlockState()), bars = Studio.p(Blocks.IRON_BARS.defaultBlockState()), lamp = Studio.p(Blocks.REDSTONE_LAMP.defaultBlockState().setValue(RedstoneLampBlock.LIT, false)),
                 log = Studio.p(Blocks.SPRUCE_LOG.defaultBlockState()), leaves = Studio.p(Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true)),
-                dim = Studio.p(Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 8)), dimmer = Studio.p(Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 6));
+                dim = Studio.p(Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 13)), dimmer = Studio.p(Blocks.LIGHT.defaultBlockState().setValue(LightBlock.LEVEL, 10));
         int[] walls = {bricks, red, slate, grey, clay, bricks}, street = {cobble, rock, andesite, gravel, cobble, rock};
         // the ground: square, streets, river, roads, the line, hills
         for (int x = -Lot.HALF; x <= Lot.HALF; x++) for (int z = -Lot.HALF; z <= Lot.HALF; z++) {
@@ -172,7 +172,8 @@ public final class Pitch {
         }
         b.box(-1, 0, 3, 1, 1, 5, stone); b.box(-1, 1, 3, 1, 1, 5, tile); b.box(-1, 0, 6, 1, 0, 6, stone); b.box(-1, 0, 7, 1, 0, 7, step);
         for (int i = 0; i < COLUMNS; i++) { int[] c = column(i); int h = i == 3 ? 3 : i == 8 ? 4 : 6; b.box(c[0], 0, c[1], c[0], h - 1, c[1], pillar); if (h == 6) b.set(c[0], 6, c[1], capital); }
-        b.set(0, 4, 9, dim); b.set(0, 3, 16, dimmer); b.set(0, 3, 24, dimmer); b.set(0, 3, 32, dimmer); b.set(9, 4, 0, dimmer); b.set(-9, 4, 0, dimmer); b.set(0, 4, -9, dimmer);
+        // light that has no lamp: what the burning letter would throw on the man before it, on the square and down the street he comes by
+        b.set(-2, 4, 8, dim); b.set(2, 4, 8, dim); b.set(0, 5, 7, dim); b.set(0, 3, 14, dimmer); b.set(0, 3, 20, dimmer); b.set(0, 3, 26, dimmer); b.set(0, 3, 32, dimmer); b.set(9, 4, 0, dimmer); b.set(-9, 4, 0, dimmer); b.set(0, 4, -9, dimmer);
         // the barricade across the north street, and the old wall in the field
         b.box(RAIL_WALL[0], 0, RAIL_WALL[1], RAIL_WALL[3], RAIL_WALL[5], RAIL_WALL[4], grey);
         for (int x = -Lot.HALF; x <= Lot.HALF; x++) for (int z = -Lot.HALF; z <= Lot.HALF; z++) {

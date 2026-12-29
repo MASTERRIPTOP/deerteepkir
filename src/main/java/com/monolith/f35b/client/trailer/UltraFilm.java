@@ -4,6 +4,8 @@ import com.monolith.f35b.trailer.Emblem;
 import com.monolith.f35b.trailer.Pitch;
 import com.monolith.f35b.trailer.Plan;
 import com.monolith.f35b.trailer.UltraScript;
+import com.monolith.f35b.trailer.UltraWays;
+import com.monolith.f35b.entity.TankEntity;
 import net.minecraft.client.gui.Font;
 import net.minecraft.client.gui.GuiGraphics;
 import net.minecraft.client.multiplayer.ClientLevel;
@@ -17,6 +19,7 @@ import net.minecraft.world.entity.Entity;
 public final class UltraFilm {
     private static final UltraScript.Man NOW = new UltraScript.Man(), WAS = new UltraScript.Man();
     private static final UltraScript.Air AIR = new UltraScript.Air();
+    private static final UltraWays.Car CAR = new UltraWays.Car(), CAR_WAS = new UltraWays.Car();
     private static final int GOLD = 0xE8B73B, PALE = 0xF4F4F2;
 
     /** Once a tick: everybody stands where the script has him, and came from where it had him a tick ago, both reckoned inside the picture that is being drawn. */
@@ -25,6 +28,12 @@ public final class UltraFilm {
         if (e != null) {
             UltraScript.man(plan, n - 1, WAS); UltraScript.man(plan, n - 0.001, NOW);
             if (NOW.shown) { UltraScript.Man w = WAS.shown ? WAS : NOW; e.setPos(NOW.x, NOW.y, NOW.z); e.xo = e.xOld = w.x; e.yo = e.yOld = w.y; e.zo = e.zOld = w.z; }
+        }
+        for (int u = 0; u < units.length && u < UltraScript.UNITS; u++) {
+            if (units[u] < 0 || !(l.getEntity(units[u]) instanceof TankEntity k)) continue;
+            UltraWays.unit(plan, n - 1, u, CAR_WAS); UltraWays.unit(plan, n - 0.001, u, CAR); if (!CAR.pose.shown || !CAR_WAS.pose.shown) continue;
+            k.prevQ = CAR_WAS.pose.q; k.st.pos = CAR.pose.pos; k.st.q = CAR.pose.q;
+            k.setPos(CAR.pose.pos.x, CAR.pose.pos.y, CAR.pose.pos.z); k.xo = k.xOld = CAR_WAS.pose.pos.x; k.yo = k.yOld = CAR_WAS.pose.pos.y; k.zo = k.zOld = CAR_WAS.pose.pos.z;
         }
     }
 
@@ -56,10 +65,10 @@ public final class UltraFilm {
             g.fill(Math.round(mid - 34 * u * in(n, 8)), Math.round(y + 8.7f * size), Math.round(mid + 34 * u * in(n, 8)), Math.round(y + 8.7f * size + 1.3f * u), Film.shade(a, GOLD));
         } else if (k >= UltraScript.S1 && k <= UltraScript.S11) {                               // a country: its flag, its name, its tank
             int land = k - UltraScript.S1, tank = UltraScript.FLAGSHIP[land]; String name = (ru ? Pitch.RU : Pitch.EN)[land], what = (ru ? UltraScript.NAMES_RU : UltraScript.NAMES_EN)[tank];
-            float a = in(n, 3) * in(len - n, 2), cell = 2.5f * u, x = 13 * u, k1 = Math.min(3.0f * u, (wide - x - 9 * cell - 12 * u) / f.width(name)), k2 = 1.7f * u, y = upright ? ch * 0.74f - 6 * cell : ch - 40 * u;
+            float a = in(n, 3) * in(len - n, 2), cell = 3.6f * u, x = 13 * u, k1 = Math.min(1.75f * u, (wide - x - 9 * cell - 14 * u) / f.width(name)), k2 = Math.min(1.0f * u, (wide - x - 9 * cell - 14 * u) / f.width(what)), y = upright ? ch * 0.74f - 6 * cell : ch - 42 * u;
             g.fill(Math.round(x - 3 * u), Math.round(y - 3 * u), Math.round(x + 9 * cell + 6 * u + Math.max(f.width(name) * k1, f.width(what) * k2) + 5 * u), Math.round(y + 6 * cell + 3 * u), Film.shade(a * 0.55f, 0));
-            flag(g, land, x, y, cell, a);
-            float tx = x + 9 * cell + 6 * u; Film.text(g, f, name, tx + 0.5f * u, y + 0.5f * u, k1, Film.shade(a * 0.7f, 0)); Film.text(g, f, name, tx, y, k1, Film.shade(a, PALE));
+            flag(g, land, x, y, cell, a);                                                       // the flag as high as the two lines beside it: the country above, its tank below
+            float tx = x + 9 * cell + 6 * u; Film.text(g, f, name, tx + 0.4f * u, y + 0.4f * u, k1, Film.shade(a * 0.7f, 0)); Film.text(g, f, name, tx, y, k1, Film.shade(a, PALE));
             Film.text(g, f, what, tx, y + 6 * cell - 8 * k2, k2, Film.shade(a, Emblem.RED));
         } else if (k == UltraScript.L2) {                                                       // the oldest of them all, and its year
             String s = ru ? "Рено FT-17, 1917" : "Renault FT-17, 1917"; float a = in(n - len * 0.35, 4) * in(len - n, 3), size = 2.4f * u;

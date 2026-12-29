@@ -148,7 +148,7 @@ public final class Tracks {
 
     private static void worn(ServerLevel l, TankEntity t, int i, double share) {
         Pair p = t.tracks;
-        if (share <= 0 || p.off(i)) return;
+        if (share <= 0 || p.off(i) || t.rails && share < 9) return;                               // a tank led by a script loses a track only when the script snaps it
         int was = (int) Math.ceil(p.whole[i] * 100);
         p.whole[i] = Math.max(0, p.whole[i] - (float) share);
         if (p.whole[i] < 0.02f) p.whole[i] = 0;

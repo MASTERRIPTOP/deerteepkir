@@ -184,10 +184,11 @@ public class PrigovorEntity extends TankEntity {
             boolean jam = Jam.on(this);
             volleyCd = Math.max(0, volleyCd - 0.05);
             bolt = Math.max(0, bolt - 0.045);
-            if (!isVehicle()) { charge = 0; hide = false; }
+            if (!isVehicle() && !rails) { charge = 0; hide = false; }                             // led by a script it hides and shows itself when the script says, with nobody in it
             if (damage > hurt + 1e-4 || jam) reveal();                         // a hit or a pulse tears the picture
             hurt = damage;
-            if (hide) { cell -= 0.05 / HIDDEN * (st.vel.len() > 1.5 ? 2 : 1); if (cell <= 0) { cell = 0; hide = false; } }
+            if (hide && rails) cell = 1;
+            else if (hide) { cell -= 0.05 / HIDDEN * (st.vel.len() > 1.5 ? 2 : 1); if (cell <= 0) { cell = 0; hide = false; } }
             else if (cloak <= 0) cell = Math.min(1, cell + 0.05 / REST);
             double was = cloak;
             cloak = Math.max(0, Math.min(1, cloak + (hide ? 0.04 : -0.10)));
