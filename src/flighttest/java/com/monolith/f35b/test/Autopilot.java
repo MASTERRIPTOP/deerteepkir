@@ -5357,6 +5357,8 @@ public class Autopilot implements ClientModInitializer {
             return b.toString(); });
     }
     private boolean filming() { return get(m -> com.monolith.f35b.client.trailer.Film.on); }
+    /** Waits until the server's side of a showing is at a tick of the film. @return false when the showing was over before */
+    private boolean showAt(double tick) { for (int i = 0; i < 8000; i++) { double c = com.monolith.f35b.trailer.Trailer.clock(); if (c < -1e8) return false; if (c >= tick) return true; sleep(5); } return false; }
     private void untilFilm(boolean on, int seconds, String what) { for (int i = 0; i < seconds * 10; i++) { if (filming() == on) return; sleep(100); } throw new IllegalStateException("timed out: " + what); }
     /** Waits for a tick of the film, counted from its first picture. @return false when the film was over before */
     private boolean filmAt(double tick) { for (int i = 0; i < 4000; i++) { double t = get(m -> com.monolith.f35b.client.trailer.Film.on ? com.monolith.f35b.client.trailer.Film.time() : 1e9); if (t >= 1e8) return false; if (t >= tick) return true; sleep(20); } return false; }
@@ -5539,8 +5541,9 @@ public class Autopilot implements ClientModInitializer {
                     // asked once, in passing: the pictures of a shot are a few ticks apart, and the film does not wait. The server's side is told as of this moment
                     double d = get(m -> com.monolith.f35b.client.trailer.Film.on ? com.monolith.f35b.client.trailer.Film.time() - com.monolith.f35b.trailer.Trailer.clock() : 0.0); int slow = name.equals("L1") || name.equals("L2") || name.equals("D5") || name.equals("M4") ? 1 : 0;
                     if (Math.abs(d) < 1e6 && Math.abs(d) > 2.5) say(String.format(Locale.ROOT, "ultra %s picture %d: this game's film is %.1f ticks from the server's", name, i, d));
+                    // the searchlights are the server's: it is asked by its own clock, four fifths through the shot, when nine of the eleven are due. This game's picture may be a few ticks behind
+                    if (name.equals("H2") && i == 2) { boolean on = showAt(from + 0.80 * len); int[] u = srv(l -> com.monolith.f35b.trailer.Trailer.testUltra()); check(on && u[2] >= 9, "ultra H2: the searchlights have come on round the ring, " + u[2] + " of 11 burn four fifths through it"); }
                     if (Math.abs(d) < 1e6 && Math.abs(d) > Math.abs(step[slow])) { step[slow] = d; worst[slow] = name; } }
-                if (name.equals("H2")) { int[] u = srv(l -> com.monolith.f35b.trailer.Trailer.testUltra()); check(u[2] >= 9, "ultra H2: the searchlights have come on round the ring, " + u[2] + " of 11 burn near its end"); }
                 if (name.equals("S0")) { String r = ring.get(); say("ultra S0: " + r); check(r.startsWith("tanks 37, of today on the field 17, old ones on the field 0") && Double.parseDouble(r.substring(r.lastIndexOf(' ') + 1)) < 0.8, "ultra S0: thirty-seven machines are in the cast, the seventeen of today stand on the line, the old ones are not there yet"); }
                 if (name.equals("C3")) { String r = ring.get(); say("ultra C3: " + r); check(r.contains("of today on the field 17, old ones on the field 17"), "ultra C3: thirty-four stand round the ring"); }
                 if (name.equals("D1")) { int[] u = srv(l -> com.monolith.f35b.trailer.Trailer.testUltra()); String r = ring.get(); say("ultra D1: shells fired " + u[3] + "; " + r); check(u[3] == 11 && r.startsWith("tanks 37"), "ultra D1: the eleven flagships have fired, and nothing has come of it for anybody: all thirty-seven are there"); }
@@ -5555,7 +5558,8 @@ public class Autopilot implements ClientModInitializer {
                     if (name.equals("A3")) check(u[3] == 29 && u[7] == 32, "ultra A3: twenty-nine guns have fired, and nobody is lost by it"); }
             }
             say(String.format(Locale.ROOT, "ultra in step: this game's film against the server's at the pictures, at most %.1f ticks (%s); in the slow shots %.1f (%s)", step[0], worst[0], step[1], worst[1]));
-            check(Math.abs(step[0]) < 4.5 && Math.abs(step[1]) < 10, "ultra: at every picture this game's film is where the server's is");
+            double ahead = Math.max(0, step[0]), behind = Math.max(0, -step[0]);                // this game shows what it has been sent: a few ticks behind is its place, ahead is not
+            check(ahead < 3.5 && behind < 6.5 && Math.abs(step[1]) < 10, "ultra: at every picture this game's film is where the server's is, or a moment behind it");
             // ---- the shot at the sky, ten times over: the same shot every time
             int c5 = plan.shot("C5"); java.util.Set<String> seen = new java.util.TreeSet<>();
             for (int i = 0; i < 10; i++) {
@@ -5592,18 +5596,21 @@ public class Autopilot implements ClientModInitializer {
             // ---- the whole film at the pace it is meant to be seen at: it lasts what its shots add up to, and from the first tick to the last this game's picture is where the server stages
             order("trailer play ultra nomusic"); untilFilm(true, 120, "the whole film begins"); filmAt(0); long wholeBegan = System.currentTimeMillis(); int all = plan.total();
             double[] whole = {0, 0, 0, 0}, where = {0, 0};                                        // ahead and behind in the ordinary shots, ahead and behind in the slow ones; the ticks of the worst two
+            StringBuilder way = new StringBuilder(); int asked = 0;                              // every two seconds: the tick of the film and how far this game is from the server there
             while (true) {
                 double[] r = get(m -> { if (!com.monolith.f35b.client.trailer.Film.on) return new double[]{1e9, 0, 0}; double t = com.monolith.f35b.client.trailer.Film.time(), there = com.monolith.f35b.trailer.Trailer.clock(); var pl = com.monolith.f35b.client.trailer.Film.plan();
                     return new double[]{t, there < -1e8 ? 0 : t - there, com.monolith.f35b.trailer.UltraScript.pace(pl, t) < 0.99 || com.monolith.f35b.trailer.UltraScript.pace(pl, t - 6) < 0.99 ? 1 : 0}; });
                 if (r[0] >= 1e8) break;
+                if (r[0] >= 0 && asked++ % 10 == 0) way.append(String.format(Locale.ROOT, "%.0f:%.1f ", r[0], r[1]));
                 if (r[0] >= 0 && r[0] < all - 2) { int s = r[2] > 0 ? 2 : 0; if (r[1] > whole[s]) { whole[s] = r[1]; if (s == 0) where[0] = r[0]; } if (-r[1] > whole[s + 1]) { whole[s + 1] = -r[1]; if (s == 0) where[1] = r[0]; } }
                 sleep(200);
             }
             double wholeLasted = (System.currentTimeMillis() - wholeBegan) / 1000.0; int net = get(m -> com.monolith.f35b.client.trailer.Film.skipped()); waitTicks(30);
             say(String.format(Locale.ROOT, "ultra whole film: %.2f s from first picture to last, the script says %.2f; this game at most %.1f ticks ahead of the server (at tick %.0f) and %.1f behind it (at tick %.0f), in the slow shots %.1f and %.1f; ticks skipped less ticks held back %d; %s",
                 wholeLasted, all / 20.0, whole[0], where[0], whole[1], where[1], whole[2], whole[3], net, srv(l -> com.monolith.f35b.trailer.Trailer.last)));
+            say("ultra whole film, tick and ticks apart: " + way);
             check(Math.abs(wholeLasted - all / 20.0) < 1.5, "ultra: the whole film lasts what its shots add up to: " + String.format(Locale.ROOT, "%.2f", wholeLasted) + " s of " + String.format(Locale.ROOT, "%.2f", all / 20.0));
-            check(whole[0] < 4.5 && whole[1] < 4.5 && whole[2] < 10 && whole[3] < 10, "ultra: all through the whole film this game's picture is where the server's is");
+            check(whole[0] < 3.5 && whole[1] < 6.5 && whole[2] < 10 && whole[3] < 10, "ultra: all through the whole film this game's picture is where the server's is, or a moment behind it");
             check(self().equals(before) && gamePace.get().equals("20.0 running"), "ultra: after the whole film he is back where he was, as he was, and the game runs at its own pace" + (self().equals(before) ? "" : ": " + self()));
             // ---- upright, a part of the film, and cut short
             order("trailer play ultra vertical nomusic to H5"); untilFilm(true, 60, "the upright part begins");

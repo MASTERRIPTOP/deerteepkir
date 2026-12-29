@@ -100,6 +100,8 @@ public final class Trailer {
     private static final Map<ServerPlayer, Integer> BACK = new WeakHashMap<>();
     /** What the last showing was like, for whoever wants to know afterwards: ticks shown, ticks that came late. */
     public static String last = "";
+    /** How many ticks a showing stays on after its last tick has been staged. */
+    private static final int TAIL = 8;
     /**
      * The tick of the film the showing is at on this side, or -1e9 when nothing is shown: for whoever wants to know whether both sides keep step.
      * A showing that goes by the clock on the wall is told as of this moment, not as of the server's last tick, which on a busy machine may be a while ago.
@@ -300,7 +302,9 @@ public final class Trailer {
         while (s.done < n && more++ < 40) { step(s, l, ++s.done); s.steps++; }                   // a server that has slept catches up: the music does not wait
         if (more > due) s.late += more - due;
         if (s.plan.ultra()) Ultra.paced(s, server.overworld().getGameTime(), (trick & 1) != 0, (trick & 2) != 0, Math.min(more, 40));
-        if (s.done >= s.last) end(true);
+        // The last tick has been staged; whoever watches may be a few ticks behind (his game shows what it has been sent, and that takes a moment), so the end waits for him:
+        // his picture stands on the last one meanwhile.
+        if (s.clock >= s.last + TAIL) end(true);
     }
     private static void step(Show s, ServerLevel l, int n) {
         place(s, l, n); events(s, l, n); seat(s, Math.max(n, s.first));

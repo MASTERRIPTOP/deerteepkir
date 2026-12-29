@@ -103,7 +103,13 @@ public final class Film {
         if (t.getStringOr("do", "").equals("sync")) {
             // The server says where the film is. Its word is a moment old when it gets here, never early: so this side may be behind it, but must not be behind by more than the wire takes.
             // If the server is ahead of this side's clock by a tick or more, this side was told of the film late (it stood still while the studio arrived) and moves up.
-            if (on) {
+            if (on && byClock(mc)) {
+                // The film goes by the clock on the wall: then the server's word is held against this side's own clock, not against its count of ticks. That count stands still
+                // while the game does (a heavy picture, land arriving) and is made up a moment later; moved up for such a halt as well, this side would be ahead by the length
+                // of every halt for the rest of the film. Its clock is only ever behind the server's by what the first word took to get here: that is what is made good, once.
+                double ahead = t.getDoubleOr("at", -1e9) - (begun + (System.nanoTime() - toldAt) / 5.0e7);
+                if (ahead >= 1 && ahead < 400) toldAt -= (long) (Math.floor(ahead) * 5.0e7);     // the clock moves up; the ticks follow it on their next
+            } else if (on) {
                 double ahead = t.getDoubleOr("at", -1e9) - now() - Math.max(0, worth - 1);      // where a tick is worth four, being three behind is being in step
                 if (ahead >= 1 && ahead < 400) { int k = (int) Math.floor(ahead); zero -= k; skipped += k; toldAt -= (long) (k * 5.0e7); }
                 // When somebody else sets the pace of the game, both sides count its ticks and nothing but this word holds them together: then this side must not be ahead either.
@@ -162,6 +168,11 @@ public final class Film {
     /** The player wants out: the server is asked to take him back, and the picture is his again at once. */
     private static void quit(Minecraft mc) { if (mc.player != null) mc.player.connection.sendCommand("trailer stop"); stop(mc, false); }
 
+    /** Whether the film goes by the clock on the wall: the second one always, unless somebody else sets the pace of the game; the first one while the game runs at its own pace. */
+    private static boolean byClock(Minecraft mc) {
+        if (plan == null || mc.level == null) return false; var pace = mc.level.tickRateManager();
+        return plan.ultra() ? !paced : pace.runsNormally() && Math.abs(pace.tickrate() - 20f) < 0.05f;
+    }
     private static void tick(Minecraft mc) {
         ticks++;
         if (!on) return;
@@ -182,8 +193,7 @@ public final class Film {
         }
         // The second film goes by the clock on the wall all the way through, its slow shots and the beat that stands still included, unless somebody else sets the pace of the game:
         // otherwise what this side gains or loses while the pace changes under it (up to three ticks each time) would stay with it to the end, and the picture would be ahead of the music.
-        boolean byClock = plan.ultra() ? !paced : pace.runsNormally() && Math.abs(pace.tickrate() - 20f) < 0.05f;
-        if (byClock) {
+        if (byClock(mc)) {
             double late = begun + (System.nanoTime() - toldAt) / 5.0e7 - now() + Math.max(0, worth - 1);        // where a tick is worth four, its count is three ahead of the clock when it is in step
             if (late >= 2) { int k = (int) Math.floor(late - 1); zero -= k; skipped += k; }
             // After a short halt the game makes up for the ticks it missed, all at once, a moment later: with what was skipped for them this side would be ahead of the clock, the
