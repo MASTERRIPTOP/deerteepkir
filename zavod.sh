@@ -6,7 +6,7 @@
 set -euo pipefail
 export LC_ALL=C.UTF-8
 V=1.1.0; SUM=2ad1f7133c8e8b7462509305da4aaf47fe8c0e1f8fe94cfde88eab76656ab30e; BOX=5c0f61016e0f4bd4589e5d309e206be0c10e158e7bfade49ca9421d9d530c4c0
-URL=${WORKS_URL:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/@COMMIT@/zavod.bin}
+URL=${WORKS_URL:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/b79b31953fe0c61c1cc82d4647bce8e770d0bfa2/zavod.bin}
 DIR=${MONOLITH_DIR:-/opt/monolith}; F=$DIR/mods/monolith-works-$V.jar; T=
 say(){ printf '\n\033[1;31m☢\033[0m %s\n' "$*"; }
 die(){ printf '\nСТОП: %s\n' "$*"; exit 1; }
