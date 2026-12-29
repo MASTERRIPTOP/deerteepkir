@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# Ставит на сервер MONOLITH мод 9.9.0 с замком (шесть новых руд, плавильная печь «Домна»; команды /trailer на сервере игроков больше нет; кобра Пугачёва на Су-57; ручные гранаты, лечь и сесть, залезание, голосовые из Telegram; носовая рампа Ан-124 и Ан-225 убрана внутрь): модели и скины в файле зашифрованы, ключ игрокам выдаёт только этот сервер, когда пустит в игру.
+# Ставит на сервер MONOLITH мод 9.10.0 с замком (десять новых раскрасок техники; топы, карточки и новости для бота в Телеграме; внутри всё из 9.9.0: руды, печь «Домна»; кобра Пугачёва на Су-57; ручные гранаты, лечь и сесть, залезание, голосовые из Telegram; носовая рампа Ан-124 и Ан-225 убрана внутрь): модели и скины в файле зашифрованы, ключ игрокам выдаёт только этот сервер, когда пустит в игру.
 # Мод «Зона» при этом убирается с сервера в mods-old, как просил владелец: её существа и предметы пропадут из мира. Оставить её: ZONA=1 bash mod.sh
 # Сервер скачивает мод сам. Файл заперт паролем, пароль есть только у владельца.
 #     bash mod.sh
 # Перед установкой делает копию мира. Не запустится с новым модом: вернёт прежний. Прежний мод не удаляет, он лежит в mods-old.
 set -euo pipefail
 export LC_ALL=C.UTF-8
-V=9.9.0; SUM=c10f3405c3a4f7f0c0dda19ee7b02d70253e1ffe20aada11b2a555b82ed77549; JAR=2f8a39cd7e3dba17827bf11267899d1ad01bdad551c778d9b4678833d358c2c0; PARTS="00 01"
-SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/299b1cd428939196e6bc9191d7b9df8aa768f745}
+V=9.10.0; SUM=4c5c1279b9d99354f314d86fd25dd51fd2ab58500ab0b0f805fd437dac1acf54; JAR=45050b02cd1193dd33e2ff93dd0f84d818edf539a477f9c6c38e241d5e7c9f32; PARTS="00 01"
+SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/4da880b45303a51af345d07869c4ee06b9545abc}
 DIR=/opt/monolith; F=monolith-aviation-pilot-$V.jar; B=mod-$V.tar; W=/var/tmp/monolith-mod; G=$DIR/config/monolith; HOME_KEY=/root/monolith-hozyain; OLD=; NEW=
 say(){ printf '\n\033[1;31m☢\033[0m %s\n' "$*"; }
 die(){ printf '\nСТОП: %s\n' "$*"; exit 1; }
@@ -84,7 +84,7 @@ OLD=; rm -rf "$W"
 printf '\n\033[1;32mГОТОВО.\033[0m На сервере мод %s, замок работает\n' "$V"; ls "$DIR/mods" | sed 's/^/  /'
 printf '\nЧтобы самолёты не ждали землю, зайди в игру оператором и один раз набери: /monolith world make 3000\nСервер заранее создаст мир на 3000 блоков вокруг тебя, понемногу, без зависаний. Сколько готово: /monolith world status\n'
 printf '\nИгрокам нужна новая сборка: /play в боте или кабинет на сайте. Они собирают её из папки этого сервера, там уже %s.\nСо старым модом на сервер не пустит.\n\nБез этого сервера модели в сборке не открываются.\nСвоя копия ключа, для одиночной игры: %s/owner_permit.dat. Никому её не давай.\n' "$V" "$HOME_KEY"
-printf '\nКарта мира для тестеров ставится следующей командой, уже после мода:\n  bash <(curl -fsSL https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/delivery-ultra/map.sh)\n'
+printf '\nКарта мира 1.2.0 ставится или обновляется следующей командой (если карта уже стоит, мир остаётся тот же):\n  bash <(curl -fsSL https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/delivery-ultra/map.sh)\n'
 # песни m4a и видео из Telegram сервер переводит программой ffmpeg; мод замечает её и без перезапуска, через минуту после установки
 if ! command -v "${MOD_FFMPEG:-ffmpeg}" >/dev/null 2>&1; then
   printf '\nПесни m4a и видео из Telegram сервер переводит программой ffmpeg, а её здесь нет.\nБез неё в КПК из Telegram приходят только mp3, ogg и wav.\n'
