@@ -35,6 +35,9 @@ public class ProbeItem extends Item {
         String[] k = {"bauxite", "titanium", "tungsten"};
         for (int i = 0; i < 3; i++) n[i] = Oil.seek(l, at, Oil.BLOCKS.get(k[i] + "_ore"), 1, 16).all() + Oil.seek(l, at, Oil.BLOCKS.get("deepslate_" + k[i] + "_ore"), 1, 16).all();
         p.displayClientMessage(Component.translatable("hud.monolith_f35b.probe_ores", n[0], n[1], n[2]), false);
+        Object[] more = new Object[Oil.MORE.length];
+        for (int i = 0; i < more.length; i++) more[i] = Oil.seek(l, at, Oil.BLOCKS.get(Oil.MORE[i] + "_ore"), 1, 16).all() + Oil.seek(l, at, Oil.BLOCKS.get("deepslate_" + Oil.MORE[i] + "_ore"), 1, 16).all();
+        p.displayClientMessage(Component.translatable("hud.monolith_f35b.probe_ores2", more), false);
         return InteractionResult.SUCCESS;
     }
 }

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "group": "lithium_ingot",
+  "ingredient": "monolith_f35b:raw_lithium",
+  "result": {
+    "id": "monolith_f35b:lithium_ingot"
+  },
+  "experience": 1.0,
+  "cookingtime": 200
+}

@@ -19,7 +19,7 @@ jobs:
           python3 - <<'P' >> $GITHUB_OUTPUT
           import os, json
           full = ["tank,heli,truck", "ifv,raskol,rig", "drone", "uav", "garrison", "mi24", "td,cent", "pvo", "verdict", "jets", "f35", "phys", "civil,reb", "lun,pickup", "convoy", "fleet", "arty", "crew", "bjets1", "bjets2", "bheavy", "bheli", "bland", "bnavy"]
-          extra = ["bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu", "os", "doors", "gun", "strike", "front", "server", "voice", "exo", "style", "net", "join", "guard", "duel", "nomob", "life", "c4", "tech", "kit", "home", "arms", "evac", "tanks1", "line", "tanks2", "ifv1", "ifv2", "guns", "rigs", "cars1", "cars2", "cars3", "works", "helis1", "helis2", "wings1", "wings2", "wings3", "wings4", "wings5", "fleetsea", "decks", "parade1", "parade2", "parade3", "crowd", "glass", "bikes", "wheels", "eyes", "world", "near", "real", "panel", "strip", "hover", "sling", "acts", "camera", "rescue", "icons", "review1", "review2", "review3", "review4", "review5", "review6", "review7", "review8", "reviewsea", "reviewpick", "reviewifv", "trailer", "film", "filmup", "guest", "cobra", "ultra", "ultra1", "ultra2", "ultra3", "ultra4", "ultra5", "ultraup1", "ultraup2", "ultraup3", "ultraup4", "ultraup5", "ultrahd1", "ultrahd2", "ultrahd3", "ultrahd4", "ultrahd5", "ultrahdup1", "ultrahdup2", "ultrahdup3", "ultrahdup4", "ultrahdup5"]
+          extra = ["map", "bcargo", "ruslan", "armor", "factory", "walk", "fx", "nato", "iskander", "oil", "army", "livery", "sight", "menu", "os", "doors", "gun", "strike", "front", "server", "voice", "exo", "style", "net", "join", "guard", "duel", "nomob", "life", "c4", "tech", "kit", "home", "arms", "evac", "tanks1", "line", "tanks2", "ifv1", "ifv2", "guns", "rigs", "cars1", "cars2", "cars3", "works", "helis1", "helis2", "wings1", "wings2", "wings3", "wings4", "wings5", "fleetsea", "decks", "parade1", "parade2", "parade3", "crowd", "glass", "bikes", "wheels", "eyes", "world", "near", "real", "panel", "strip", "hover", "sling", "acts", "camera", "rescue", "icons", "review1", "review2", "review3", "review4", "review5", "review6", "review7", "review8", "reviewsea", "reviewpick", "reviewifv", "trailer", "film", "filmup", "guest", "cobra", "ultra", "ultra1", "ultra2", "ultra3", "ultra4", "ultra5", "ultraup1", "ultraup2", "ultraup3", "ultraup4", "ultraup5", "ultrahd1", "ultrahd2", "ultrahd3", "ultrahd4", "ultrahd5", "ultrahdup1", "ultrahdup2", "ultrahdup3", "ultrahdup4", "ultrahdup5"]
           msg = os.environ["MSG"]
           tags = [t for g in full + extra for t in g.split(",") if "[%s]" % t in msg]
           if "[bonus]" in msg: tags += [g for g in full if g[0] == "b"]
@@ -198,8 +198,8 @@ jobs:
           fi
           RUN=flyReleaseJar; [ "$TEST_ONLY" = server ] && RUN=serveReleaseJar && export LC_ALL=C   # a server nobody has told its language, as many are
           case "$MSG" in *"[sealed]"*) RUN="$RUN -Psealed";; esac                                  # the jar locked as it goes out, with a key made up here
-          if [ "$TEST_ONLY" = real ]; then                                                           # a server of its own, in another process, for the game to join as a player joins one
-            HOST=hostReleaseJar; case "$MSG" in *"[sealed]"*) HOST="$HOST -Psealed";; esac
+          if [ "$TEST_ONLY" = real ] || [ "$TEST_ONLY" = map ]; then                                 # a server of its own, in another process, for the game to join as a player joins one; "map": with the looped world of the map mod, which the door has laid into testrun/mods
+            HOST=hostReleaseJar; case "$MSG" in *"[sealed]"*) HOST="$HOST -Psealed";; esac; [ "$TEST_ONLY" = map ] && HOST="$HOST -Pworld"
             (timeout 6000 gradle $HOST > host.log 2>&1 &)
             for i in $(seq 1 240); do grep -aq 'Done (\|BUILD FAILED\|FAILURE:' host.log && break; sleep 5; done
             grep -a 'JETTEST\|Done (' host.log | head -5; grep -aq 'Done (' host.log || { if [ -f .private ]; then echo "the server did not come up"; else tail -40 host.log; fi; }
@@ -209,7 +209,7 @@ jobs:
       - name: Collect evidence
         if: always()
         run: |
-          mkdir -p ev; cp game.log ev/ || true; cp host.log ev/ 2>/dev/null || true; cp build/hosttest/logs/latest.log ev/host-latest.log 2>/dev/null || true; cp build/hosttest/real.txt ev/ 2>/dev/null || true
+          mkdir -p ev; cp game.log ev/ || true; cp host.log ev/ 2>/dev/null || true; cp build/hosttest/logs/latest.log ev/host-latest.log 2>/dev/null || true; cp build/hosttest/real.txt ev/ 2>/dev/null || true; cp build/hosttest/world/monolith_world/state.json ev/map-state.json 2>/dev/null || true; cp build/hosttest/config/monolith_world.json ev/ 2>/dev/null || true
           if [ -f /tmp/voice/game.raw ]; then pkill parec || true; sox -t raw -r 24000 -c 2 -b 16 -e signed-integer /tmp/voice/game.raw ev/game.flac || true; sox -t raw -r 24000 -c 1 -b 16 -e signed-integer /tmp/voice/mouth.raw ev/mouth.flac || true; cp /tmp/voice/start.txt /tmp/voice/speech.raw ev/ || true; fi
           find build/flighttest build/servertest \( -path '*screenshots*' \( -name '*.png' -o -name '*.jpg' \) -o -name front.json -o -name icons_catalog.json -o -name latest.log -o -name 'crash-*.txt' \) -exec cp {} ev/ \; 2>/dev/null || true
           echo "N=$(echo $TEST_ONLY | tr , -)$(case "$MSG" in *"[join]"*) echo -j;; esac)" >> $GITHUB_ENV

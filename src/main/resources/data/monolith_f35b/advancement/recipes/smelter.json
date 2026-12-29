@@ -1,0 +1,43 @@
+{
+  "parent": "minecraft:recipes/root",
+  "criteria": {
+    "has_steel": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "monolith_f35b:part_steel"
+          }
+        ]
+      }
+    },
+    "has_furnace": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": "minecraft:blast_furnace"
+          }
+        ]
+      }
+    },
+    "has_it": {
+      "trigger": "minecraft:recipe_unlocked",
+      "conditions": {
+        "recipe": "monolith_f35b:smelter"
+      }
+    }
+  },
+  "requirements": [
+    [
+      "has_steel",
+      "has_furnace",
+      "has_it"
+    ]
+  ],
+  "rewards": {
+    "recipes": [
+      "monolith_f35b:smelter"
+    ]
+  }
+}

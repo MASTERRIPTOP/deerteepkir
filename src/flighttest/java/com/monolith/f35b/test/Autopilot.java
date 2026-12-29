@@ -49,7 +49,9 @@ import java.util.function.Predicate;
 public class Autopilot implements ClientModInitializer {
     private final Minecraft mc = Minecraft.getInstance();
     /** The trial "real": this game is a guest on a server of its own process, reached over a wire that can be made as poor as a phone's. */
-    private final boolean real = "real".equals(System.getenv("TEST_ONLY"));
+    private final boolean real = "real".equals(System.getenv("TEST_ONLY")) || "map".equals(System.getenv("TEST_ONLY"));
+    /** The trial "map": the same guest, on a server that has the looped world of the map mod beside ours. */
+    private final boolean map = "map".equals(System.getenv("TEST_ONLY"));
     private Wire wire;
     private java.nio.file.Path hostDir;
     private volatile long ticks;
@@ -77,7 +79,7 @@ public class Autopilot implements ClientModInitializer {
             if (String.valueOf(System.getenv("TEST_ONLY")).contains("home")) home(); if ("home".equals(System.getenv("TEST_ONLY"))) return;
             if (String.valueOf(System.getenv("TEST_ONLY")).contains("menu")) menu();
             if (String.valueOf(System.getenv("TEST_ONLY")).equals("pack")) { sleep(4000); say("language " + get(m -> m.options.languageCode)); run(m -> { if (!(m.screen instanceof com.monolith.f35b.client.menu.HomeScreen)) m.setScreen(new net.minecraft.client.gui.screens.TitleScreen()); }); sleep(3000); say("pack menu " + get(m -> m.screen.getClass().getSimpleName()) + " mods " + net.fabricmc.loader.api.FabricLoader.getInstance().getAllMods().size()); shot("pack_1_menu"); keys(); }
-            if (real) { joinReal(); real(); return; }
+            if (real) { joinReal(); if (map) mapTrial(); else real(); return; }
             run(m -> CreateWorldScreen.openFresh(m, () -> { }));
             until("create world screen", 60, m -> m.screen instanceof CreateWorldScreen);
             run(m -> {
@@ -3592,10 +3594,13 @@ public class Autopilot implements ClientModInitializer {
             for (var b : com.monolith.f35b.oil.Oil.BLOCKS.entrySet()) { String d = srv(l -> net.minecraft.world.level.block.Block.getDrops(b.getValue().defaultBlockState(), l, new net.minecraft.core.BlockPos(92000, -60, 0), null, l.players().get(0), new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE)).toString()); say("drops of " + b.getKey() + ": " + d); check(!d.equals("[]"), b.getKey() + " drops something"); }
             check(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE).isCorrectToolForDrops(O.get("titanium_ore") instanceof net.minecraft.world.item.BlockItem q ? q.getBlock().defaultBlockState() : null), "iron digs titanium");
             check(!new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_PICKAXE).isCorrectToolForDrops(com.monolith.f35b.oil.Oil.BLOCKS.get("titanium_ore").defaultBlockState()), "stone does not");
+            check(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.DIAMOND_PICKAXE).isCorrectToolForDrops(com.monolith.f35b.oil.Oil.BLOCKS.get("deepslate_uranium_ore").defaultBlockState()) && !new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.IRON_PICKAXE).isCorrectToolForDrops(com.monolith.f35b.oil.Oil.BLOCKS.get("uranium_ore").defaultBlockState())
+                    && new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE_PICKAXE).isCorrectToolForDrops(com.monolith.f35b.oil.Oil.BLOCKS.get("lead_ore").defaultBlockState()) && com.monolith.f35b.oil.Oil.BLOCKS.get("uranium_ore").defaultBlockState().getLightEmission() == 5, "uranium wants diamond and glows, lead gives way to stone");
+            check(com.monolith.f35b.oil.Oil.BLOCKS.size() == 19 && com.monolith.f35b.oil.Oil.of("raw_sulfur") != null && com.monolith.f35b.oil.Oil.of("sulfur_ingot") == null && com.monolith.f35b.oil.Oil.of("uranium_ingot") != null, "nine metals, sulphur and the oil rock: " + com.monolith.f35b.oil.Oil.BLOCKS.size() + " blocks");
             cmd("fill 92040 -60 -8 92060 -40 12 stone"); waitTicks(5);
-            for (String f : new String[]{"bauxite_ore", "titanium_ore", "tungsten_ore", "oil_rock"}) { for (int k = 0; k < 6; k++) cmd("place feature monolith_f35b:" + f + " " + (92045 + k * 2) + " -50 " + (k * 2 - 4)); waitTicks(4); int n = srv(l -> { int c = 0; for (var p : net.minecraft.core.BlockPos.betweenClosed(92040, -60, -8, 92060, -40, 12)) if (l.getBlockState(p).is(com.monolith.f35b.oil.Oil.BLOCKS.get(f))) c++; return c; }); say("vein " + f + " " + n); check(n > 0, "a vein of " + f + " can grow"); }
-            check(srv(l -> { var g = l.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME).getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS).value().getGenerationSettings().features(); int c = 0; for (var h : g) for (var q : h) if (q.unwrapKey().map(k -> k.identifier().getNamespace().equals("monolith_f35b")).orElse(false)) c++; return c; }) == 5, "the plains know all five");
-            for (String r : new String[]{"titanium_ingot_from_smelting_raw_titanium", "aluminium_ingot_from_blasting_raw_bauxite", "can_empty", "oil_probe"}) check(srv(l -> l.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, com.monolith.f35b.MonolithF35B.id(r))).isPresent()), "recipe " + r);
+            for (String f : new String[]{"bauxite_ore", "titanium_ore", "tungsten_ore", "oil_rock", "nickel_ore", "chromium_ore", "lead_ore", "lithium_ore", "uranium_ore", "sulfur_ore"}) { for (int k = 0; k < 6; k++) cmd("place feature monolith_f35b:" + f + " " + (92045 + k * 2) + " -50 " + (k * 2 - 4)); waitTicks(4); int n = srv(l -> { int c = 0; for (var p : net.minecraft.core.BlockPos.betweenClosed(92040, -60, -8, 92060, -40, 12)) if (l.getBlockState(p).is(com.monolith.f35b.oil.Oil.BLOCKS.get(f))) c++; return c; }); say("vein " + f + " " + n); check(n > 0, "a vein of " + f + " can grow"); }
+            check(srv(l -> { var g = l.registryAccess().lookupOrThrow(net.minecraft.core.registries.Registries.BIOME).getOrThrow(net.minecraft.world.level.biome.Biomes.PLAINS).value().getGenerationSettings().features(); int c = 0; for (var h : g) for (var q : h) if (q.unwrapKey().map(k -> k.identifier().getNamespace().equals("monolith_f35b")).orElse(false)) c++; return c; }) == 11, "the plains know all eleven");
+            for (String r : new String[]{"titanium_ingot_from_smelting_raw_titanium", "aluminium_ingot_from_blasting_raw_bauxite", "can_empty", "oil_probe", "nickel_ingot_from_smelting_raw_nickel", "uranium_ingot_from_blasting_deepslate_uranium_ore", "smelter"}) check(srv(l -> l.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, com.monolith.f35b.MonolithF35B.id(r))).isPresent()), "recipe " + r);
         });
         each("pump", () -> {
             cmd("tp @a 92100.5 -60 6 180 30"); waitTicks(60); cmd("fill 92096 -63 -6 92105 -62 5 monolith_f35b:oil_rock"); cmd("item replace entity @a hotbar.0 with monolith_f35b:oil_probe"); run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(10); press(o -> o.keyUse); waitTicks(4); shot("oil_2_probe");
@@ -4378,7 +4383,7 @@ public class Autopilot implements ClientModInitializer {
         say("=== tech === " + (System.currentTimeMillis() - began) / 1000 + " s");
         each("tech line", () -> {
             final int X = 146000; techStart(X);
-            check(srv(l -> com.monolith.f35b.tech.Tech.RECIPES.size() == 17 && com.monolith.f35b.tech.Tech.of(0).size() == 2 && com.monolith.f35b.tech.Tech.of(1).size() == 3 && com.monolith.f35b.tech.Tech.of(2).size() == 12), "the three machines know their seventeen recipes: " + srv(l -> com.monolith.f35b.tech.Tech.RECIPES.size()));
+            check(srv(l -> com.monolith.f35b.tech.Tech.RECIPES.size() == 35 && com.monolith.f35b.tech.Tech.of(0).size() == 2 && com.monolith.f35b.tech.Tech.of(1).size() == 3 && com.monolith.f35b.tech.Tech.of(2).size() == 12 && com.monolith.f35b.tech.Tech.of(3).size() == 18), "the three machines know their seventeen recipes and the smelter its eighteen: " + srv(l -> com.monolith.f35b.tech.Tech.RECIPES.size()));
             cmd("setblock " + (X - 2) + " -60 2 monolith_f35b:crystal_furnace[facing=south]"); cmd("setblock " + X + " -60 2 monolith_f35b:lithograph[facing=south]"); cmd("setblock " + (X + 2) + " -60 2 monolith_f35b:chip_bench[facing=south]");
             cmd("setblock " + (X - 2) + " -61 2 minecraft:chest"); cmd("setblock " + (X - 3) + " -60 2 minecraft:chest[facing=south]");
             cmd("give @a minecraft:quartz 4"); cmd("give @a minecraft:coal 2"); waitTicks(10);
@@ -4404,6 +4409,20 @@ public class Autopilot implements ClientModInitializer {
             check(srv(l -> works(l, X, 2).out.getOrDefault("monolith_f35b:chip_1", 0) == 2 && works(l, X, 2).job.isEmpty()), "in creative it prints at once and for nothing, and with no chest below keeps the chips: " + srv(l -> works(l, X, 2).out + " " + works(l, X, 2).job)); sleep(600); shot("tech_04_litho_done");
             key("Забрать", "Take"); waitTicks(10); check(pocket("chip_1") == 2 && srv(l -> works(l, X, 2).out.isEmpty()), "and hands them over when asked: " + pocket("chip_1")); shut();
             techUse(X + 2.5, 4.5, X + 2.5, -59.4, 2.5); check(worksWin(X + 2, 2), "and the assembly bench"); sleep(300); shot("tech_05_bench"); shut();
+            // the smelter: twice the metal out of raw ore, an alloy straight into parts, a light and smoke while it works
+            cmd("gamemode survival @a"); cmd("clear @a"); waitTicks(6); cmd("setblock " + (X + 5) + " -60 2 monolith_f35b:smelter[facing=south]"); cmd("setblock " + (X + 5) + " -61 2 minecraft:chest"); cmd("time set midnight"); waitTicks(10);
+            cmd("give @a monolith_f35b:raw_nickel 4"); cmd("give @a minecraft:coal 3"); cmd("give @a minecraft:iron_ingot 6"); cmd("give @a monolith_f35b:nickel_ingot 1"); cmd("give @a monolith_f35b:chromium_ingot 1"); waitTicks(10);
+            techAt(X + 5.5, 5.5, X + 5.5, -59.4, 2.5); waitTicks(10); int dark = get(m -> m.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, new net.minecraft.core.BlockPos(X + 5, -60, 3)));
+            techUse(X + 5.5, 4.5, X + 5.5, -59.4, 2.5); check(worksWin(X + 5, 2), "a touch opens the window of the smelter"); sleep(300); shot("tech_20_smelter");
+            key("make:nickel_x2"); waitTicks(12);
+            check(srv(l -> { var w = works(l, X + 5, 2); return w.job.equals("nickel_x2") && lit(l, X + 5, 2); }) && have("monolith_f35b:raw_nickel") == 0 && have("minecraft:coal") == 2, "told to smelt nickel it takes four raw and one coal and lights up: " + have("monolith_f35b:raw_nickel") + " " + have("minecraft:coal"));
+            shut(); waitTicks(30); int bright = get(m -> m.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, new net.minecraft.core.BlockPos(X + 5, -60, 3)));
+            check(dark < 4 && bright >= 12, "at work it is a light in the night: " + dark + " -> " + bright); techAt(X + 7.5, 4.5, X + 5.5, -59.2, 2.5); waitTicks(30); shot("tech_21_smelter_works");
+            waitTicks(12 * 20);
+            check(srv(l -> { var w = works(l, X + 5, 2); return w.job.isEmpty() && !lit(l, X + 5, 2); }) && inChest(X + 5, -61, 2, "monolith_f35b:nickel_ingot") == 8, "twelve seconds later eight bars lie in the chest below, twice what a furnace gives: " + inChest(X + 5, -61, 2, "monolith_f35b:nickel_ingot"));
+            techUse(X + 5.5, 4.5, X + 5.5, -59.4, 2.5); check(worksWin(X + 5, 2), "its window again"); key("make:steel_alloyed"); waitTicks(12 * 20 + 30);
+            check(inChest(X + 5, -61, 2, "monolith_f35b:part_steel") == 4 && have("minecraft:iron_ingot") == 0 && have("monolith_f35b:chromium_ingot") == 0, "six iron with nickel and chromium come out as four steel parts: " + inChest(X + 5, -61, 2, "monolith_f35b:part_steel")); shut();
+            cmd("time set noon"); cmd("gamemode creative @a"); waitTicks(6); run(m -> m.player.getAbilities().flying = false); waitTicks(4);
             // somebody else's machine
             net.minecraft.server.level.ServerPlayer[] john = new net.minecraft.server.level.ServerPlayer[1];
             srv(l -> { john[0] = Mate.join(l, "John", X + 0.5, -60, 5.5, 180); var w = works(l, X, 2); w.owner = first(l).getStringUUID(); w.out.put("monolith_f35b:chip_1", 2); return 0; }); waitTicks(5);
@@ -5024,6 +5043,86 @@ public class Autopilot implements ClientModInitializer {
         check(get(m -> !m.player.isInWall()) && "0".equals(host().get("buried")) && get(m -> m.player.getY()) > -62, tag + ": three seconds later he still is not: y " + get(m -> m.player.getY()));
         cmd("tp " + me + " " + x + " -60 30"); waitTicks(40);
     }
+    // ------------------------------------------------------------ the map: the looped world of the map mod with our mod beside it, on a real server
+    private String block(int x, int y, int z) { return get(m -> net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(m.level.getBlockState(new net.minecraft.core.BlockPos(x, y, z)).getBlock()).toString()); }
+    private int around(int r, int up, Predicate<String> which) { return get(m -> { int n = 0; var at = m.player.blockPosition(); for (var q : net.minecraft.core.BlockPos.betweenClosed(at.offset(-r, -up, -r), at.offset(r, up, r))) if (which.test(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(m.level.getBlockState(q).getBlock()).toString())) n++; return n; }); }
+    private int beings(String type, int r) { return get(m -> { int n = 0; for (var e : m.level.entitiesForRendering()) if (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).toString().equals(type) && e.distanceTo(m.player) < r) n++; return n; }); }
+    /** Takes the guest to a place of the world and waits until the land has come. */
+    private void mapAt(String me, double x, double y, double z, double tx, double ty, double tz) {
+        cmd(String.format(Locale.ROOT, "tp %s %.1f %.1f %.1f", me, x, y, z)); waitTicks(20); wait(40, m -> Math.abs(m.player.getX() - x) < 3 && Math.abs(m.player.getZ() - z) < 3 && m.level.getChunkSource().hasChunk((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4));
+        waitTicks(60); run(m -> m.player.getAbilities().flying = true); look(tx, ty, tz); waitTicks(10);
+    }
+    private String worldState() { try { return java.nio.file.Files.readString(hostDir.resolve("world/monolith_world/state.json")); } catch (java.io.IOException e) { return ""; } }
+    private void mapTrial() {
+        String me = get(m -> m.player.getScoreboardName()); say("=== map === the guest is " + me);
+        each("the looped world takes him in", () -> {
+            check(get(m -> m.getSingleplayerServer() == null && m.getConnection() != null), "this game is a guest: the server is another process");
+            check(wait(30, m -> me.equals(host().get("name"))), "the server knows him: " + host().get("name"));
+            check("LoopGenerator".equals(host().get("gen")), "the server's world is the looped one of the map mod: " + host().get("gen"));
+            double[] at = hostAt("pos"); say("a newcomer appears at " + (at == null ? "?" : String.format(Locale.ROOT, "%.0f %.0f %.0f", at[0], at[1], at[2])));
+            check(at != null && Math.abs(at[0] + 1968) < 300 && Math.abs(at[2] + 928) < 300, "and that is the peaceful town of the newcomers");
+            cmd("gamemode creative " + me); cmd("gamerule advance_time false"); cmd("time set noon"); cmd("weather clear"); waitTicks(40);
+            int ours = around(40, 12, n -> n.startsWith("monolith_f35b:")); say("blocks of our mod within forty blocks of him: " + ours + ", the server's tick " + host().get("mspt") + " ms");
+            check(ours > 40, "the town is built of our blocks, not of the plain ones: " + ours); shot("map_01_town");
+            cmd("execute at " + me + " run mw wake"); waitTicks(100); int men = beings("minecraft:mannequin", 80); check(men >= 4, "its helpers stand on the square: " + men); shot("map_02_helpers");
+        });
+        each("peace in the town, and only in two", () -> {
+            cmd("gamemode survival " + me); waitTicks(20); var feet = get(m -> m.player.blockPosition().below()); String was = block(feet.getX(), feet.getY(), feet.getZ());
+            run(m -> { m.player.getAbilities().flying = false; }); look(feet.getX() + 0.5, feet.getY() + 0.5, feet.getZ() + 0.5); waitTicks(5); hold(o -> o.keyAttack); waitTicks(160); release(o -> o.keyAttack); waitTicks(10);
+            check(block(feet.getX(), feet.getY(), feet.getZ()).equals(was), "a player cannot dig up the square of the peaceful town: " + was);
+            cmd("gamemode creative " + me); waitTicks(10);
+            String st = ""; try { st = java.nio.file.Files.readString(hostDir.resolve("world/monolith_world/places.json")); } catch (java.io.IOException e) { say("places.json: " + e); }
+            int peace = st.split("\"peace\": true", -1).length - 1; check(peace == 2, "two places of the world are peaceful: " + peace);
+        });
+        each("a mine with the new ores", () -> {
+            mapAt(me, -555.5, 110, -5945.5, -575, 70, -5945); int ores = around(60, 60, n -> n.startsWith("monolith_f35b:") && n.endsWith("_ore")), fresh = around(60, 60, n -> n.equals("monolith_f35b:nickel_ore") || n.equals("monolith_f35b:lead_ore") || n.equals("monolith_f35b:sulfur_ore") || n.equals("monolith_f35b:chromium_ore") || n.equals("monolith_f35b:lithium_ore") || n.equals("monolith_f35b:uranium_ore"));
+            say("the mine: ores of ours in sight " + ores + ", of the new six " + fresh); check(ores > 20 && fresh > 5, "the pit shows our ores in its walls, the new ones among them: " + ores + " / " + fresh); shot("map_03_mine");
+        });
+        each("a tank of ours over the edge of the world", () -> {
+            int ez = -8150; mapAt(me, -2600.5, 140, ez + 0.5, -2600, 80, ez - 30); int g = get(m -> m.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, -2601, ez)); say("the ground by the northern edge: " + g);
+            cmd(String.format(Locale.ROOT, "summon monolith_f35b:t90m -2600.5 %d %d.5 {Rotation:[180f,0f],Tags:[\"mapt\"]}", g + 2, ez)); waitTicks(60);
+            cmd(String.format(Locale.ROOT, "tp %s -2600.5 %d %d.5", me, g + 4, ez + 3)); waitTicks(30); cmd("ride " + me + " mount @e[tag=mapt,limit=1]"); waitTicks(40);
+            check(wait(10, m -> m.player.getVehicle() instanceof TankEntity), "he sits in a tank of ours by the edge: " + host().get("veh")); view(CameraType.THIRD_PERSON_BACK); waitTicks(20); shot("map_04_tank_edge");
+            double[] v0 = hostAt("vpos"); hold(o -> o.keyUp); boolean over = false; double far = 0;
+            for (int i = 0; i < 45 && !over; i++) { waitTicks(20); double[] v = hostAt("vpos"); if (v != null) { far = v[2]; over = v[2] > 8000; } }
+            release(o -> o.keyUp); waitTicks(40); double[] v1 = hostAt("vpos"), p1 = hostAt("pos");
+            say("the tank began at z " + (v0 == null ? "?" : String.format(Locale.ROOT, "%.1f", v0[2])) + " and is at z " + (v1 == null ? "?" : String.format(Locale.ROOT, "%.1f", v1[2])) + ", the man at " + (p1 == null ? "?" : String.format(Locale.ROOT, "%.1f", p1[2])) + ", in " + host().get("veh"));
+            check(over, "driven north past the edge, tank and man come out in the far south: z " + String.format(Locale.ROOT, "%.1f", far));
+            check(v1 != null && p1 != null && "t90m".equals(host().get("veh")) && Math.abs(v1[2] - p1[2]) < 6 && get(m -> m.player.getVehicle() instanceof TankEntity t && Math.abs(t.getZ() - v1[2]) < 12), "and he still sits in it, and his own game has the tank where the server has it"); shot("map_05_tank_over");
+            cmd("ride " + me + " dismount"); waitTicks(10); cmd("kill @e[tag=mapt]"); view(CameraType.FIRST_PERSON);
+        });
+        each("the bunker opens at its hour", () -> {
+            mapAt(me, 1212.5, 78, 5646.5, 1212.5, 75, 5630); String leaf = block(1212, 74, 5629); check(leaf.equals("monolith_f35b:armor_steel"), "the bunker stands shut behind a door of our steel: " + leaf); shot("map_06_bunker_shut");
+            cmd("mw event bunker"); waitTicks(300); check(block(1212, 74, 5629).equals("minecraft:air"), "told that its hour has come, it opens: " + block(1212, 74, 5629)); shot("map_07_bunker_open");
+            boolean guards = wait(40, m -> { int n = 0; for (var e : m.level.entitiesForRendering()) if (e instanceof com.monolith.f35b.entity.SoldierEntity && e.distanceTo(m.player) < 90) n++; return n >= 5; }); check(guards, "its guards are at their posts: soldiers of ours in sight " + get(m -> { int n = 0; for (var e : m.level.entitiesForRendering()) if (e instanceof com.monolith.f35b.entity.SoldierEntity) n++; return n; }));
+            cmd("gamemode spectator " + me); mapAt(me, 1212.5, 59, 5576.5, 1212.5, 59.5, 5573.5); cmd("?chest 1212 59 5573"); waitTicks(40); String box = host().get("chest 1212 59 5573"); say("the box of the strongroom: " + box);
+            check(box != null && box.contains("trial_key") && box.contains("Ключ Монолита I"), "the key of the first week lies in the strongroom"); check(block(1212, 59, 5580).equals("minecraft:air"), "and the second door stands open: " + block(1212, 59, 5580)); shot("map_08_strongroom");
+            cmd("save-all flush"); waitTicks(60); String st = worldState(); check(st.contains("\"bunkerUntil\":") && !st.contains("\"bunkerUntil\":0,"), "the world remembers that the bunker is open");
+            cmd("mw event close"); waitTicks(300); check(block(1212, 59, 5580).equals("minecraft:netherite_block") && block(1212, 74, 5629).equals("monolith_f35b:armor_steel"), "told to, it shuts both doors again: " + block(1212, 74, 5629)); cmd("gamemode creative " + me);
+        });
+        each("the vault of the Citadel asks for four keys", () -> {
+            cmd("gamemode survival " + me); mapAt(me, 262.5, 182, 239.5, 262.5, 182.5, 237.5); run(m -> m.player.getAbilities().flying = false); String lever = block(262, 182, 237), door = block(242, 53, 258); say("the handle of the vault is " + lever + ", its door " + door);
+            check(lever.equals("minecraft:lever") && door.equals("minecraft:netherite_block"), "the handle is where the plan has it and the vault is shut");
+            look(262.5, 182.5, 237.5); waitTicks(5); press(o -> o.keyUse); waitTicks(120); check(block(242, 53, 258).equals("minecraft:netherite_block"), "with no keys the handle does not give way");
+            order("mw key 1"); order("mw key 2"); order("mw key 3"); waitTicks(10); look(262.5, 182.5, 237.5); press(o -> o.keyUse); waitTicks(120); check(block(242, 53, 258).equals("minecraft:netherite_block"), "nor with three");
+            order("mw key 4"); waitTicks(10); look(262.5, 182.5, 237.5); press(o -> o.keyUse); waitTicks(260);
+            check(block(242, 53, 258).equals("minecraft:air"), "all four open it: " + block(242, 53, 258)); check(get(m -> { int n = 0; var inv = m.player.getInventory(); for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(net.minecraft.world.item.Items.TRIAL_KEY)) n++; return n; }) == 0, "and the keys stay in the lock");
+            cmd("save-all flush"); waitTicks(60); String st = worldState(); check(st.contains("\"wins\":[\"" + me), "the world writes down who has done it: " + (st.contains("\"wins\"") ? st.substring(st.indexOf("\"wins\""), Math.min(st.length(), st.indexOf("\"wins\"") + 60)) : "nothing")); shot("map_09_vault"); cmd("gamemode creative " + me);
+        });
+        each("a load from the sky", () -> {
+            mapAt(me, -2400.5, 120, -2600.5, -2400, 80, -2580); cmd("execute at " + me + " run mw event drop"); waitTicks(60); cmd("save-all flush"); waitTicks(60);
+            String st = worldState(); int i = st.indexOf("\"dropAt\":["); check(i >= 0, "a load has been dropped and the world knows where"); if (i < 0) return;
+            String[] w = st.substring(i + 10, st.indexOf(']', i)).split(","); int x = Integer.parseInt(w[0].trim()), y = Integer.parseInt(w[1].trim()), z = Integer.parseInt(w[2].trim()); say("the load lies at " + x + " " + y + " " + z);
+            mapAt(me, x + 6.5, y + 5, z + 6.5, x + 0.5, y + 0.5, z + 0.5); check(block(x, y, z).equals("minecraft:barrel") && block(x + 1, y, z).equals("minecraft:campfire"), "a barrel on dry land with a fire beside it that smokes: " + block(x, y, z) + ", " + block(x + 1, y, z)); shot("map_10_drop");
+        });
+        each("the smelter and the ores, on the server of the map", () -> {
+            int g = get(m -> m.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, m.player.getBlockX() + 3, m.player.getBlockZ())); int x = get(m -> m.player.getBlockX() + 3), z = get(m -> m.player.getBlockZ());
+            cmd("setblock " + x + " " + g + " " + z + " monolith_f35b:smelter[facing=north]"); cmd("setblock " + x + " " + (g + 1) + " " + (z + 3) + " monolith_f35b:deepslate_uranium_ore"); waitTicks(20);
+            check(block(x, g, z).equals("monolith_f35b:smelter") && block(x, g + 1, z + 3).equals("monolith_f35b:deepslate_uranium_ore"), "the server of the map knows the smelter and the new ores"); shot("map_11_smelter");
+        });
+        say("the server's tick at the end " + host().get("mspt") + " ms, chunks it holds " + host().get("chunks"));
+    }
+
     private void real() {
         final int X = 152000; String me = get(m -> m.player.getScoreboardName());
         each("a real server takes him in", () -> {

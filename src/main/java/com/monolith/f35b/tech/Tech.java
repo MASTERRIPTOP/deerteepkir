@@ -31,7 +31,7 @@ import java.util.function.Consumer;
 import java.util.function.Function;
 
 /**
- * Electronics. Three machines turn quartz into wafers, wafers into microchips and chips into the parts of a computer;
+ * Electronics and metal. Three machines turn quartz into wafers, wafers into microchips and chips into the parts of a computer; a fourth, the smelter, turns raw ore into twice the metal and into alloyed parts;
  * the parts go into a system unit beside a desk, and what the unit is made of decides how much the desk can do:
  * how many devices it reaches and how far, how fast and how full its radar picture is, how much it keeps.
  * The list of what each machine makes is {@code tech.txt}, read the same on both sides.
@@ -86,7 +86,7 @@ public final class Tech {
     }
 
     public static void init() {
-        for (int k = 0; k < Machine.ID.length; k++) { int kind = k; block(Machine.ID[k], 3.5f, null, p -> new Machine.Stand(p, kind)); }
+        for (int k = 0; k < Machine.ID.length; k++) { int kind = k; block(Machine.ID[k], 3.5f, null, p -> new Machine.Stand(p.lightLevel(s -> s.getValue(com.monolith.f35b.block.Army.LIT) ? (kind == Machine.SMELTER ? 14 : 9) : 0), kind)); }      // a machine at work is a light in the dark
         block("pc_unit", 2.5f, four(4, 0, 1, 12, 15, 15), p -> new Unit.Case(p, four(4, 0, 1, 12, 15, 15)));
         VoxelShape[] mast = {Shapes.or(Block.box(1, 0, 1, 15, 6, 15), Block.box(6, 6, 6, 10, 16, 10))};
         block("radar_station", 4f, new VoxelShape[]{mast[0], mast[0], mast[0], mast[0]}, p -> new Radar.Tower(p, new VoxelShape[]{mast[0], mast[0], mast[0], mast[0]}));

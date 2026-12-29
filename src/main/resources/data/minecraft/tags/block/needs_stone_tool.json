@@ -2,6 +2,10 @@
   "replace": false,
   "values": [
     "monolith_f35b:bauxite_ore",
-    "monolith_f35b:deepslate_bauxite_ore"
+    "monolith_f35b:deepslate_bauxite_ore",
+    "monolith_f35b:lead_ore",
+    "monolith_f35b:deepslate_lead_ore",
+    "monolith_f35b:sulfur_ore",
+    "monolith_f35b:deepslate_sulfur_ore"
   ]
 }

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:blasting",
+  "category": "misc",
+  "group": "lead_ingot",
+  "ingredient": "monolith_f35b:lead_ore",
+  "result": {
+    "id": "monolith_f35b:lead_ingot"
+  },
+  "experience": 1.0,
+  "cookingtime": 100
+}

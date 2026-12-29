@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "misc",
+  "pattern": [
+    "ibi",
+    "sfs",
+    "sss"
+  ],
+  "key": {
+    "i": "minecraft:iron_ingot",
+    "b": "minecraft:iron_bars",
+    "f": "minecraft:blast_furnace",
+    "s": "monolith_f35b:part_steel"
+  },
+  "result": {
+    "id": "monolith_f35b:smelter",
+    "count": 1
+  }
+}

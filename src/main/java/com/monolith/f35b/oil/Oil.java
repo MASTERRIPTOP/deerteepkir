@@ -34,14 +34,18 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-/** What lies under the ground and what is made of it: three metals, oil, the pump, the refinery and the canisters. */
+/** What lies under the ground and what is made of it: nine metals and sulphur, oil, the pump, the refinery and the canisters. */
 public final class Oil {
     public static final Map<String, Block> BLOCKS = new LinkedHashMap<>();
     public static final Map<String, Item> ITEMS = new LinkedHashMap<>();
     public static final Block ROCK = block("oil_rock", 2.4f, SoundType.STONE);
+    /** The second lot of ores, found by the same names in the ground, in the hand and in the bar; sulphur has no bar. */
+    public static final String[] MORE = {"nickel", "chromium", "lead", "lithium", "uranium", "sulfur"};
     static {
         for (String m : new String[]{"bauxite", "titanium", "tungsten"}) { block(m + "_ore", 3, SoundType.STONE); block("deepslate_" + m + "_ore", 4.5f, SoundType.DEEPSLATE); }
         for (String i : new String[]{"raw_bauxite", "raw_titanium", "raw_tungsten", "aluminium_ingot", "titanium_ingot", "tungsten_ingot"}) item(i, new Item(props(i)));
+        for (String m : MORE) { int glow = m.equals("uranium") ? 5 : 0; block(m + "_ore", m.equals("uranium") ? 4 : 3, SoundType.STONE, glow); block("deepslate_" + m + "_ore", m.equals("uranium") ? 5.5f : 4.5f, SoundType.DEEPSLATE, glow); }
+        for (String m : MORE) { item("raw_" + m, new Item(props("raw_" + m))); if (!m.equals("sulfur")) item(m + "_ingot", new Item(props(m + "_ingot"))); }
         for (String i : new String[]{"can_empty", "can_oil", "can_gasoline", "can_diesel", "can_kerosene"}) item(i, new Item(props(i).stacksTo(16)));
         item("oil_probe", new ProbeItem(props("oil_probe").stacksTo(1)));
         item("pumpjack", new PlantItem(props("pumpjack").stacksTo(1), false)); item("refinery", new PlantItem(props("refinery").stacksTo(1), true));
@@ -53,9 +57,10 @@ public final class Oil {
 
     private static Item.Properties props(String id) { return new Item.Properties().setId(ResourceKey.create(Registries.ITEM, MonolithF35B.id(id))); }
     private static void item(String id, Item i) { ITEMS.put(id, Registry.register(BuiltInRegistries.ITEM, MonolithF35B.id(id), i)); }
-    private static Block block(String id, float hard, SoundType sound) {
+    private static Block block(String id, float hard, SoundType sound) { return block(id, hard, sound, 0); }
+    private static Block block(String id, float hard, SoundType sound, int glow) {
         Block b = Registry.register(BuiltInRegistries.BLOCK, MonolithF35B.id(id),
-                new Block(BlockBehaviour.Properties.of().strength(hard, 3f).requiresCorrectToolForDrops().sound(sound).setId(ResourceKey.create(Registries.BLOCK, MonolithF35B.id(id)))));
+                new Block(BlockBehaviour.Properties.of().strength(hard, 3f).requiresCorrectToolForDrops().sound(sound).lightLevel(s -> glow).setId(ResourceKey.create(Registries.BLOCK, MonolithF35B.id(id)))));
         BLOCKS.put(id, b);
         item(id, new BlockItem(b, props(id).useBlockDescriptionPrefix()));
         return b;
@@ -66,7 +71,7 @@ public final class Oil {
     }
 
     public static void init() {
-        for (String f : new String[]{"bauxite_ore", "titanium_ore", "tungsten_ore", "oil_rock", "oil_rock_deep"})
+        for (String f : new String[]{"bauxite_ore", "titanium_ore", "tungsten_ore", "oil_rock", "oil_rock_deep", "nickel_ore", "chromium_ore", "lead_ore", "lithium_ore", "uranium_ore", "sulfur_ore"})
             BiomeModifications.addFeature(BiomeSelectors.foundInOverworld().or(BiomeSelectors.tag(net.minecraft.tags.BiomeTags.IS_OVERWORLD)), GenerationStep.Decoration.UNDERGROUND_ORES, ResourceKey.create(Registries.PLACED_FEATURE, MonolithF35B.id(f)));
         PayloadTypeRegistry.playS2C().register(ModNetwork.FuelState.TYPE, ModNetwork.FuelState.CODEC);
         PayloadTypeRegistry.playC2S().register(ModNetwork.PlantAsk.TYPE, ModNetwork.PlantAsk.CODEC);

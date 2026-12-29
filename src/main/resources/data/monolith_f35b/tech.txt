@@ -17,3 +17,22 @@ chip_bench cpu_3 cpu_3 1 80 part_board=2 chip_3=2 chip_2=2
 chip_bench ram_3 ram_3 1 80 part_board=2 chip_3=2 minecraft:gold_ingot=1
 chip_bench ssd_3 ssd_3 1 80 part_board=2 chip_3=3
 chip_bench netcard_3 netcard_3 1 80 part_board=2 chip_3=1 chip_2=2 minecraft:gold_ingot=1
+# The smelter: twice the metal out of raw ore, and alloys straight into the parts of the assembly shop.
+smelter iron_x2 minecraft:iron_ingot 8 12 minecraft:raw_iron=4 minecraft:coal=1
+smelter copper_x2 minecraft:copper_ingot 8 12 minecraft:raw_copper=4 minecraft:coal=1
+smelter gold_x2 minecraft:gold_ingot 8 12 minecraft:raw_gold=4 minecraft:coal=1
+smelter aluminium_x2 aluminium_ingot 8 12 raw_bauxite=4 minecraft:coal=1
+smelter titanium_x2 titanium_ingot 8 16 raw_titanium=4 minecraft:coal=2
+smelter tungsten_x2 tungsten_ingot 8 20 raw_tungsten=4 minecraft:coal=2
+smelter nickel_x2 nickel_ingot 8 12 raw_nickel=4 minecraft:coal=1
+smelter chromium_x2 chromium_ingot 8 16 raw_chromium=4 minecraft:coal=2
+smelter lead_x2 lead_ingot 8 10 raw_lead=4 minecraft:coal=1
+smelter lithium_x2 lithium_ingot 8 12 raw_lithium=4 minecraft:coal=1
+smelter uranium_bar uranium_ingot 4 30 raw_uranium=4 minecraft:coal=4
+smelter steel_alloyed part_steel 4 12 minecraft:iron_ingot=6 nickel_ingot=1 chromium_ingot=1 minecraft:coal=2
+smelter alloy_lithium part_alloy 3 12 aluminium_ingot=3 titanium_ingot=1 lithium_ingot=1
+smelter gun_chromed part_gun 2 16 minecraft:iron_ingot=6 tungsten_ingot=2 chromium_ingot=1
+smelter gun_uranium part_gun 3 20 minecraft:iron_ingot=6 uranium_ingot=1 lead_ingot=1
+smelter board_lithium part_board 2 10 minecraft:redstone=4 minecraft:copper_ingot=2 lithium_ingot=1
+smelter rocket_sulfur part_rocket 2 10 aluminium_ingot=2 raw_sulfur=3 minecraft:coal=1
+smelter powder minecraft:gunpowder 6 8 raw_sulfur=2 minecraft:coal=2

@@ -18,7 +18,7 @@ public class ServerCheck implements ModInitializer {
     private int tick, bad;
     @Override
     public void onInitialize() {
-        if (FabricLoader.getInstance().getEnvironmentType() == EnvType.SERVER && "real".equals(System.getenv("TEST_ONLY"))) { RealHost.init(); return; }
+        if (FabricLoader.getInstance().getEnvironmentType() == EnvType.SERVER && ("real".equals(System.getenv("TEST_ONLY")) || "map".equals(System.getenv("TEST_ONLY")))) { RealHost.init(); return; }
         if (FabricLoader.getInstance().getEnvironmentType() != EnvType.SERVER || !"server".equals(System.getenv("TEST_ONLY"))) return;
         System.out.println("JETTEST the mods are loaded on a dedicated server");
         ServerTickEvents.END_SERVER_TICK.register(s -> { if (++tick == 3) { try { run(s); } catch (Throwable e) { bad++; System.out.println("JETTEST WRONG: " + e); e.printStackTrace(); } System.out.println(bad == 0 ? "JETTEST ALL DONE" : "JETTEST DONE, FAILED " + bad); System.out.flush(); Runtime.getRuntime().halt(0); } });
@@ -102,6 +102,7 @@ public class ServerCheck implements ModInitializer {
         System.out.println("JETTEST the jar is " + (sealed ? "sealed" : "plain") + ", the server " + (com.monolith.f35b.guard.GuardNet.armed() ? "holds the key" : "holds no key"));
         if (sealed) check(com.monolith.f35b.guard.GuardNet.armed(), "a server with a permit holds the key of a sealed jar");
         arena(s); life(s);
+        check(s.getCommands().getDispatcher().getRoot().getChild("trailer") == null && s.getCommands().getDispatcher().getRoot().getChild("arena") != null, "a server that players live on has no film command at all, and has the rest");
         check(s.isDedicatedServer() || s.getClass().getSimpleName().length() > 0, "server " + s.getClass().getName() + ", " + s.getAllLevels().iterator().next().dimension().identifier());
         var dir = FabricLoader.getInstance().getGameDir().resolve("monolith"); System.out.println("JETTEST names of files in " + System.getProperty("sun.jnu.encoding")); for (String f : new String[]{"server.json", "market.json", "kits.json", "donate.json"}) check(Files.size(dir.resolve(f)) > 50, "written: " + f); check(size(dir, "НАСТРОЙКА СЕРВЕРА.txt", "SERVER GUIDE.txt") > 3000, "the guide");
         check(!Rig.open(at(25, 18, 59)) && Rig.open(at(25, 19, 0)) && Rig.open(at(25, 22, 59)) && !Rig.open(at(25, 23, 0)), "hours of war from 19 to 23"); Conf.main.war_from = "22:00"; Conf.main.war_to = "02:00"; Conf.main.war_days = new java.util.ArrayList<>(java.util.List.of(5)); check(Rig.open(at(25, 23, 30)) && Rig.open(at(26, 1, 30)) && !Rig.open(at(26, 23, 30)) && !Rig.open(at(25, 1, 30)), "over midnight, on Fridays only"); long t = Rig.turn(); check(t > System.currentTimeMillis() && Rig.open(t) != Rig.open(t - 60_000), "the next turn is found");

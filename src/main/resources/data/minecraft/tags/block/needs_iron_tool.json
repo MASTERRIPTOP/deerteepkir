@@ -4,6 +4,12 @@
     "monolith_f35b:titanium_ore",
     "monolith_f35b:deepslate_titanium_ore",
     "monolith_f35b:tungsten_ore",
-    "monolith_f35b:deepslate_tungsten_ore"
+    "monolith_f35b:deepslate_tungsten_ore",
+    "monolith_f35b:nickel_ore",
+    "monolith_f35b:deepslate_nickel_ore",
+    "monolith_f35b:chromium_ore",
+    "monolith_f35b:deepslate_chromium_ore",
+    "monolith_f35b:lithium_ore",
+    "monolith_f35b:deepslate_lithium_ore"
   ]
 }

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "group": "lead_ingot",
+  "ingredient": "monolith_f35b:deepslate_lead_ore",
+  "result": {
+    "id": "monolith_f35b:lead_ingot"
+  },
+  "experience": 1.0,
+  "cookingtime": 200
+}

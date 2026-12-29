@@ -21,6 +21,7 @@ import java.util.Locale;
 final class RealHost {
     private static long read;
     private static int tick;
+    private static final java.util.Map<String, net.minecraft.core.BlockPos> ASKED = new java.util.LinkedHashMap<>();
 
     static void init() {
         System.out.println("JETTEST a real server is up for the trial");
@@ -40,11 +41,21 @@ final class RealHost {
                     if (b.length > read) {
                         int end = b.length; while (end > read && b[end - 1] != '\n') end--;              // a line that is still being written waits
                         String fresh = new String(b, (int) read, (int) (end - read), StandardCharsets.UTF_8); read = end;
-                        for (String line : fresh.split("\n")) if (!line.isBlank()) { System.out.println("JETTEST cmd " + line.strip()); s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), line.strip()); }
+                        for (String line : fresh.split("\n")) if (!line.isBlank()) {
+                            System.out.println("JETTEST cmd " + line.strip());
+                            if (line.startsWith("?chest ")) { String[] w = line.strip().split(" "); ASKED.put(w[1] + " " + w[2] + " " + w[3], new net.minecraft.core.BlockPos(Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]))); }      // a question, not a command: what lies in that box
+                            else s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), line.strip());
+                        }
                     }
                 }
                 if (tick % 2 != 0) return;
                 StringBuilder o = new StringBuilder();
+                o.append("gen=").append(s.overworld().getChunkSource().getGenerator().getClass().getSimpleName()).append('\n');
+                for (var q : ASKED.entrySet()) {
+                    var c = s.overworld().isLoaded(q.getValue()) ? net.minecraft.world.level.block.entity.HopperBlockEntity.getContainerAt(s.overworld(), q.getValue()) : null; StringBuilder lies = new StringBuilder(c == null ? "none" : "");
+                    for (int i = 0; c != null && i < c.getContainerSize(); i++) { var st = c.getItem(i); if (!st.isEmpty()) lies.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(st.getItem()).getPath()).append('*').append(st.getCount()).append(st.has(net.minecraft.core.component.DataComponents.CUSTOM_NAME) ? "[" + st.getHoverName().getString() + "]" : "").append(';'); }
+                    o.append("chest ").append(q.getKey()).append('=').append(lies).append('\n');
+                }
                 o.append("tick=").append(tick).append('\n').append(String.format(Locale.ROOT, "mspt=%.2f\n", s.getAverageTickTimeNanos() / 1e6)).append("saved=").append(com.monolith.f35b.entity.Free.saved).append('\n').append("land=").append(com.monolith.f35b.war.Pregen.made()).append(' ').append(com.monolith.f35b.war.Pregen.running()).append('\n');
                 for (ServerPlayer p : s.getPlayerList().getPlayers()) {
                     Entity v = p.getVehicle();

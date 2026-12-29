@@ -110,6 +110,8 @@ public final class Trailer {
 
     public static boolean here(Level l) { return l != null && l.dimension() == WORLD; }
     public static boolean showing() { return show != null; }
+    /** The films are shot in a world of one's own. A server that players live on has no such command at all, unless whoever starts it says so: java -Dmonolith.trailer=true. */
+    private static final boolean ON_SERVERS = Boolean.getBoolean("monolith.trailer");
     private static boolean may(CommandSourceStack s) { return !(s.getEntity() instanceof ServerPlayer p) || Staff.commander(p); }
     private static int say(CommandSourceStack s, String t) { s.sendSuccess(() -> Component.literal(t), false); return 1; }
     private static int no(CommandSourceStack s, String t) { s.sendFailure(Component.literal(t)); return 0; }
@@ -119,7 +121,7 @@ public final class Trailer {
     public static void init() {
         SuggestionProvider<CommandSourceStack> shots = (c, b) -> SharedSuggestionProvider.suggest(Plan.SHOTS, b), how = (c, b) -> SharedSuggestionProvider.suggest(List.of("vertical", "vertical nomusic", "nomusic", "vertical flip", "safe"), b),
                 shots2 = (c, b) -> SharedSuggestionProvider.suggest(Plan.ULTRA_SHOTS, b), how2 = (c, b) -> SharedSuggestionProvider.suggest(List.of("vertical", "vertical nomusic", "nomusic", "to D8", "from D1", "safe"), b);
-        CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("trailer").requires(Trailer::may).executes(c -> say(c.getSource(), HELP))
+        CommandRegistrationCallback.EVENT.register((d, reg, env) -> { if (env == net.minecraft.commands.Commands.CommandSelection.DEDICATED && !ON_SERVERS) return; d.register(literal("trailer").requires(Trailer::may).executes(c -> say(c.getSource(), HELP))
                 .then(literal("build").executes(c -> build(c.getSource(), 0)).then(literal(Plan.ULTRA).executes(c -> build(c.getSource(), 1))))
                 .then(literal("play").executes(c -> play(c.getSource(), "", -1, ""))
                         .then(literal(Plan.ULTRA).executes(c -> play(c.getSource(), Plan.ULTRA, -1, "")).then(argument("how", StringArgumentType.greedyString()).suggests(how2).executes(c -> play(c.getSource(), Plan.ULTRA, -1, StringArgumentType.getString(c, "how")))))
@@ -132,7 +134,7 @@ public final class Trailer {
                 .then(literal("go").executes(c -> go(c.getSource())))
                 .then(literal("stop").executes(c -> stop(c.getSource())))
                 .then(literal("clear").executes(c -> clear(c.getSource())))
-                .then(literal("status").executes(c -> status(c.getSource())))));
+                .then(literal("status").executes(c -> status(c.getSource())))); });
         ServerLifecycleEvents.SERVER_STARTED.register(s -> server = s);
         ServerLifecycleEvents.SERVER_STOPPING.register(s -> { end(false); for (ServerPlayer p : List.copyOf(s.getPlayerList().getPlayers())) home(p); });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> { server = null; show = null; Studio.job = null; BACK.clear(); });

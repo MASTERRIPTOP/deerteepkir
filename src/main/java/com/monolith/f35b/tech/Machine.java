@@ -36,13 +36,14 @@ import java.util.Map;
 
 /**
  * The three machines of the chip line: the crystal furnace grows wafers, the lithograph prints chips on them, the bench puts chips on boards.
+ * The fourth is the smelter: twice the metal out of raw ore, and alloys straight into the parts the assembly shop asks for.
  * A machine is told what to make from its window: it takes the material from the pockets of whoever asked and from the chests that touch it,
  * works for its time and puts the goods into the chest below, or keeps them until somebody comes for them.
  * Told to repeat, it goes on by itself for as long as the chests beside it have what it needs: with hoppers that is a production line.
  */
 public final class Machine {
-    public static final int FURNACE = 0, LITHO = 1, BENCH = 2;
-    public static final String[] ID = {"crystal_furnace", "lithograph", "chip_bench"};
+    public static final int FURNACE = 0, LITHO = 1, BENCH = 2, SMELTER = 3;
+    public static final String[] ID = {"crystal_furnace", "lithograph", "chip_bench", "smelter"};
     /** As much as it keeps inside before it stops and waits to be emptied. */
     public static final int FULL = 256, MOST = 64;
 
@@ -141,7 +142,12 @@ public final class Machine {
             if (!job.isEmpty()) {
                 Tech.Recipe r = Tech.RECIPES.get(job);
                 if (r == null) { job = ""; times = 0; lit(false); changed(); return; }
-                if (++beat % 30 == 0) l.playSound(null, worldPosition, kind() == FURNACE ? SoundEvents.BLASTFURNACE_FIRE_CRACKLE : kind() == LITHO ? SoundEvents.BEACON_AMBIENT : SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, 0.35f, kind() == BENCH ? 1.6f : 1.1f);
+                if (++beat % 30 == 0) l.playSound(null, worldPosition, kind() == FURNACE || kind() == SMELTER ? SoundEvents.BLASTFURNACE_FIRE_CRACKLE : kind() == LITHO ? SoundEvents.BEACON_AMBIENT : SoundEvents.PISTON_CONTRACT, SoundSource.BLOCKS, kind() == SMELTER ? 0.7f : 0.35f, kind() == BENCH ? 1.6f : kind() == SMELTER ? 0.8f : 1.1f);
+                if (kind() == SMELTER && beat % 6 == 0) {                                      // its stack smokes while it works, and now and then a spark flies
+                    double x = worldPosition.getX() + 0.5, y = worldPosition.getY() + 1.95, z = worldPosition.getZ() + 0.5;
+                    l.sendParticles(net.minecraft.core.particles.ParticleTypes.CAMPFIRE_COSY_SMOKE, x, y, z, 1, 0.06, 0.05, 0.06, 0.012);
+                    if (beat % 24 == 0) l.sendParticles(net.minecraft.core.particles.ParticleTypes.LAVA, x, y - 0.1, z, 1, 0.05, 0, 0.05, 0);
+                }
                 if (--left > 0) return;
                 give(l, r.out(), r.count());
                 if (times > 0 && inside() < FULL) { times--; left = total; changed(); return; }

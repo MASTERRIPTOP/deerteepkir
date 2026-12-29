@@ -117,12 +117,12 @@ tasks.register('hostReleaseJar', net.fabricmc.loom.task.prod.ServerProductionRun
     installerVersion = '1.0.1'
     mods.from(tasks.named('remapFlighttestJar'))
     runDir = layout.buildDirectory.dir('hosttest')
-    jvmArgs.addAll('-Xmx3G')
+    jvmArgs.addAll('-Xmx3G', '-Dmonolith.trailer=true')        // the trial films on a real server too; a server of players has no such command
     def from_ = file('testrun/mods'), to_ = file('build/hosttest')
     doFirst {
         to_.mkdirs()
         new File(to_, 'eula.txt').text = 'eula=true\n'
-        new File(to_, 'server.properties').text = 'online-mode=false\nlevel-type=minecraft\\:flat\ngenerate-structures=false\nserver-port=25565\nview-distance=8\nsimulation-distance=8\nspawn-protection=0\ngamemode=creative\nallow-flight=true\nmax-tick-time=-1\nmotd=trial\n'
+        new File(to_, 'server.properties').text = 'online-mode=false\nlevel-type=' + (project.hasProperty('world') ? 'monolith_world\\:loop' : 'minecraft\\:flat') + '\ngenerate-structures=false\nserver-port=25565\nview-distance=8\nsimulation-distance=8\nspawn-protection=0\ngamemode=creative\nallow-flight=true\nmax-tick-time=-1\nmotd=trial\n'      // -Pworld: the looped world of the map mod, which must lie in testrun/mods
         if (from_.isDirectory()) new groovy.ant.AntBuilder().copy(todir: new File(to_, 'mods'), overwrite: true) { fileset(dir: from_) }
     }
 }

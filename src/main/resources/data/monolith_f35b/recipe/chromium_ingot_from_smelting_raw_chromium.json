@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "misc",
+  "group": "chromium_ingot",
+  "ingredient": "monolith_f35b:raw_chromium",
+  "result": {
+    "id": "monolith_f35b:chromium_ingot"
+  },
+  "experience": 1.0,
+  "cookingtime": 200
+}
