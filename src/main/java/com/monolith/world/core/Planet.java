@@ -11,7 +11,9 @@ public final class Planet {
     public static Planet get() { Planet p = one; if (p == null) synchronized (Planet.class) { p = one; if (p == null) one = p = new Planet(); } return p; }
 
     public final Layout layout;
-    private Planet() { long t = System.nanoTime(); layout = new Layout(); System.out.println("[monolith_world] the world is laid out: " + layout.sites.size() + " places, " + layout.roads.count() + " roads, " + (System.nanoTime() - t) / 1000000 + " ms"); }
+    /** The short names of the capitals that are peaceful, said before the plan is first asked for. Null: all of them, as the plan itself has it. */
+    public static volatile java.util.Set<String> peaceful;
+    private Planet() { long t = System.nanoTime(); layout = new Layout(); java.util.Set<String> only = peaceful; if (only != null) for (Site s : layout.sites) if (s.peace && !only.contains(s.id)) s.peace = false; System.out.println("[monolith_world] the world is laid out: " + layout.sites.size() + " places, " + layout.roads.count() + " roads, " + (System.nanoTime() - t) / 1000000 + " ms"); }
 
     /** One column of land as it would be with the roads and the building plots levelled. */
     public Layout.Col col(int x, int z) { return layout.col(x, z, new Layout.Col()); }

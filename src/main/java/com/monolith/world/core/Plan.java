@@ -131,6 +131,9 @@ final class Plan {
             if (wet < 2 || !free(l, q[0], q[1], 500)) continue; boolean far = true; for (Site s : l.sites) if (s instanceof Lighthouse && Geo.dist(s.x, s.z, q[0], q[1]) < 2200) far = false; if (!far) continue;
             n++; l.add(new Lighthouse("light" + n, "Маяк", q[0], q[1], c.land, (int) c.h));
         }
+        // the bunker that opens at its hour. It comes last, and no road leads to it, so that everything else stands where it stood before there was one
+        int[] bq = inland(l, 1200, 5600, 46, 900, Geo.WASTE, 9); if (bq == null) bq = inland(l, 1200, 5600, 46, 1500, -1, 12);
+        if (bq != null) l.add(new Bunker("bunker1", "Бункер «Объект 17»", bq[0], bq[1], K.land[K.k(bq[0], bq[1])], bq[2])); else System.out.println("[monolith_world] no room for the bunker");
     }
 
     /** The net of roads: every place to its neighbours, the capitals by highways, the Citadel to the southern cape by the long bridge. */

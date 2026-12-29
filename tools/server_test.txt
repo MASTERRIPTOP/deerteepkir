@@ -40,3 +40,20 @@ forceload add -2640 -7890 -2600 -7850
 mw check
 mw places
 #wait 1
+forceload add 1168 5568 1256 5656
+#wait 25
+execute if block 1212 74 5629 minecraft:iron_block run say CHECK_BUNKER_SHUT
+execute if block 1212 59 5573 minecraft:chest run say CHECK_BUNKER_KEYBOX
+mw season
+mw event bunker
+#wait 14
+execute if block 1212 74 5629 minecraft:air run say CHECK_BUNKER_OPEN
+execute if block 1212 59 5580 minecraft:air run say CHECK_STRONGROOM_OPEN
+mw season
+mw event close
+#wait 14
+execute if block 1212 74 5629 minecraft:iron_block run say CHECK_BUNKER_SHUT_AGAIN
+execute positioned -2400 70 -2600 run mw event drop
+#wait 6
+mw season
+mw places

@@ -41,16 +41,18 @@ public class WorldMod implements ModInitializer {
     public void onInitialize() {
         Registry.register(BuiltInRegistries.BIOME_SOURCE, id("loop"), LoopBiomes.CODEC);
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("loop"), LoopGenerator.CODEC);
+        Conf.load(); Planet.peaceful = Conf.now.peace_towns.isEmpty() ? null : new java.util.HashSet<>(Conf.now.peace_towns);                  // which capitals are peaceful is the owner's word, and the plan is drawn with it
         Thread t = new Thread(Planet::get, "monolith-world-layout"); t.setDaemon(true); t.start();          // the plan of the world is drawn while the game starts
         Peace.init(); Cmd.init(); Helpers.init();
         ServerLifecycleEvents.SERVER_STARTED.register(WorldMod::started);
         ServerLifecycleEvents.BEFORE_SAVE.register((s, flush, force) -> State.save(s));
         ServerLifecycleEvents.SERVER_STOPPING.register(State::save);
-        ServerTickEvents.END_SERVER_TICK.register(s -> { if (!up) return; Wrap.tick(s); Gates.tick(s); Brain.tick(s); if (s.getTickCount() % 600 == 40) Hook.tick(); });
+        ServerTickEvents.END_SERVER_TICK.register(s -> { if (!up) return; Wrap.tick(s); Gates.tick(s); Brain.tick(s); Events.tick(s); if (s.getTickCount() % 600 == 40) Hook.tick(); });
         // the handles of the gates
         UseBlockCallback.EVENT.register((p, l, hand, hit) -> {
             if (!up || hand != InteractionHand.MAIN_HAND || !(p instanceof ServerPlayer sp) || !(l instanceof ServerLevel sl) || !on(sl) || p.isSpectator()) return InteractionResult.PASS;
             Gates.Gate g = Gates.at(hit.getBlockPos()); if (g == null) return InteractionResult.PASS;
+            if (hit.getBlockPos().equals(g.vault) && !g.open() && !Events.unlock(sl, sp)) return InteractionResult.FAIL;       // the vault asks for the keys of the season
             Gates.set(g, -1); boolean open = g.open();
             sp.displayClientMessage(Component.literal("«" + g.name + "»: " + (open ? "открываются" : "закрываются")).withColor(open ? 0x4CD08C : 0xE8605A), true);
             sl.playSound(null, hit.getBlockPos(), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 4f, 0.6f);

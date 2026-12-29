@@ -6,7 +6,10 @@ import static com.monolith.world.core.Canvas.*;
 /** An open pit with ore in its walls, a headframe over it and heaps of what was dug. */
 public class Mine extends Site {
     final int seed;
-    static final short[] ORES = {B.m("bauxite_ore", "iron_ore"), B.m("titanium_ore", "copper_ore"), B.m("tungsten_ore", "coal_ore"), B.b("iron_ore"), B.b("coal_ore"), B.b("copper_ore")};
+    /** What shows in the walls of the pit. The first three are also what lies one block deeper; the metals that came later stand among them, uranium once in seventeen. */
+    static final short[] ORES = {B.m("bauxite_ore", "iron_ore"), B.m("titanium_ore", "copper_ore"), B.m("tungsten_ore", "coal_ore"), B.b("iron_ore"), B.b("coal_ore"), B.b("copper_ore"),
+            B.m("nickel_ore", "iron_ore"), B.m("chromium_ore", "copper_ore"), B.m("lead_ore", "coal_ore"), B.m("lithium_ore", "redstone_ore"), B.m("sulfur_ore", "coal_ore"),
+            B.b("iron_ore"), B.b("coal_ore"), B.m("nickel_ore", "iron_ore"), B.m("lead_ore", "coal_ore"), B.m("sulfur_ore", "coal_ore"), B.m("uranium_ore", "emerald_ore")};
     public Mine(String id, String name, int x, int z, int land, int y, boolean guarded) {
         this.id = id; this.name = name; this.x = x; this.z = z; this.land = land; this.y = y; type = "mine"; war = STEEL; rank = 1; hostile = guarded; hu = hv = 66; seed = id.hashCode();
         pad(-60, -60, 60, 60, 0, 26, P.GRAVEL, B.STONE); doors = new int[][]{{62, 0}};

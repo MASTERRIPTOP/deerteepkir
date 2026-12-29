@@ -9,7 +9,9 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 
 /** What has happened in this world so far: which places have come to life, how the gates stand, who has taken what. Kept in the world's folder. */
@@ -21,6 +23,12 @@ public final class State {
     public Map<String, Long> kit = new HashMap<>(), travel = new HashMap<>(), heal = new HashMap<>();
     public long vault;
     public boolean spawn;
+    /** When the season began and when its vault was opened; who opened it in every season so far: "name day time". */
+    public long season, won; public List<String> wins = new ArrayList<>();
+    /** The bunker: when it opens next, until when it is open (0: shut), whether everybody has been told, and whether its guards and chests are still to be made new. */
+    public long bunkerNext, bunkerUntil; public boolean bunkerWarned, bunkerLast, bunkerFresh;
+    /** The load from the sky: when the next falls, where the last lies and until when. */
+    public long dropNext, dropUntil; public int[] dropAt;
 
     static State now = new State();
     static boolean dirty;
@@ -28,7 +36,7 @@ public final class State {
     static Path dir(MinecraftServer s) { return s.getWorldPath(LevelResource.ROOT).resolve("monolith_world"); }
     static void load(MinecraftServer s) {
         now = new State(); dirty = false;
-        try { Path f = dir(s).resolve("state.json"); if (Files.isRegularFile(f)) { State t = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), State.class); if (t != null) { if (t.done == null) t.done = new HashMap<>(); if (t.gates == null) t.gates = new HashMap<>(); if (t.kit == null) t.kit = new HashMap<>(); if (t.travel == null) t.travel = new HashMap<>(); if (t.heal == null) t.heal = new HashMap<>(); now = t; } } }
+        try { Path f = dir(s).resolve("state.json"); if (Files.isRegularFile(f)) { State t = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), State.class); if (t != null) { if (t.done == null) t.done = new HashMap<>(); if (t.gates == null) t.gates = new HashMap<>(); if (t.wins == null) t.wins = new ArrayList<>(); if (t.kit == null) t.kit = new HashMap<>(); if (t.travel == null) t.travel = new HashMap<>(); if (t.heal == null) t.heal = new HashMap<>(); now = t; } } }
         catch (Exception e) { System.err.println("[monolith_world] state.json: " + e); }
     }
     static void save(MinecraftServer s) {

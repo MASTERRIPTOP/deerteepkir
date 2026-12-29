@@ -36,6 +36,14 @@ public final class Conf {
     public boolean map_kinds = true;
     /** New players appear in the neutral town, not at 0 0. */
     public boolean set_spawn = true;
+    /** Which capitals are peaceful, by their short names (hub ru us ua de gb fr cn il). An empty list: all nine. Set before the world is first made: the green posts of a peaceful town are built with it. */
+    public List<String> peace_towns = new ArrayList<>(List.of("hub", "il"));
+    /** The bunker: minutes from one opening to the next (0: never), how long it stays open, how long before it everybody is told, and how soon after the server first starts. */
+    public int bunker_minutes = 180, bunker_open_minutes = 30, bunker_warn_minutes = 10, bunker_first_minutes = 20;
+    /** A load from the sky: minutes between two (0: never) and how long one lies before it is taken away. */
+    public int drop_minutes = 40, drop_live_minutes = 20;
+    /** The season: days until the bunker gives the next of the four keys, and how many keys the vault of the Citadel asks for (0: it opens to anybody, as before). */
+    public double key_days = 7; public int vault_keys = 4;
 
     public static Conf now = new Conf();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
@@ -43,7 +51,7 @@ public final class Conf {
     public static String load() {
         try {
             Path f = file();
-            if (Files.isRegularFile(f)) { Conf c = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Conf.class); if (c != null) { if (c.kit == null) c.kit = new ArrayList<>(); c.wrap_margin = Math.max(4, Math.min(200, c.wrap_margin)); now = c; return "настройки прочитаны"; } }
+            if (Files.isRegularFile(f)) { Conf c = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Conf.class); if (c != null) { if (c.kit == null) c.kit = new ArrayList<>(); if (c.peace_towns == null) c.peace_towns = new ArrayList<>(); c.wrap_margin = Math.max(4, Math.min(200, c.wrap_margin)); now = c; return "настройки прочитаны"; } }
             now = new Conf(); Files.createDirectories(f.getParent()); Files.writeString(f, GSON.toJson(now), StandardCharsets.UTF_8); return "настройки записаны: " + f;
         } catch (Exception e) { now = new Conf(); return "ошибка в monolith_world.json, взяты обычные значения: " + e; }
     }
