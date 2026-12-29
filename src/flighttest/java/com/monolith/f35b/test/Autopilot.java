@@ -5589,6 +5589,22 @@ public class Autopilot implements ClientModInitializer {
             check(gamePace.get().equals("20.0 running"), "ultra: after the beat that stands still the game runs again, " + gamePace.get());
             order("trailer shot ultra L2 nomusic"); untilFilm(true, 60, "L2 begins"); filmAt(plan.start[l2] + 20); String p5 = gamePace.get(); order("trailer stop"); untilFilm(false, 30, "L2 stops when told"); waitTicks(10);
             check(p5.equals("5.0 running") && gamePace.get().equals("20.0 running"), "ultra: stopped in the middle of a slow shot, the game has its pace back at once: " + p5 + " then " + gamePace.get());
+            // ---- the whole film at the pace it is meant to be seen at: it lasts what its shots add up to, and from the first tick to the last this game's picture is where the server stages
+            order("trailer play ultra nomusic"); untilFilm(true, 120, "the whole film begins"); filmAt(0); long wholeBegan = System.currentTimeMillis(); int all = plan.total();
+            double[] whole = {0, 0, 0, 0}, where = {0, 0};                                        // ahead and behind in the ordinary shots, ahead and behind in the slow ones; the ticks of the worst two
+            while (true) {
+                double[] r = get(m -> { if (!com.monolith.f35b.client.trailer.Film.on) return new double[]{1e9, 0, 0}; double t = com.monolith.f35b.client.trailer.Film.time(), there = com.monolith.f35b.trailer.Trailer.clock(); var pl = com.monolith.f35b.client.trailer.Film.plan();
+                    return new double[]{t, there < -1e8 ? 0 : t - there, com.monolith.f35b.trailer.UltraScript.pace(pl, t) < 0.99 || com.monolith.f35b.trailer.UltraScript.pace(pl, t - 6) < 0.99 ? 1 : 0}; });
+                if (r[0] >= 1e8) break;
+                if (r[0] >= 0 && r[0] < all - 2) { int s = r[2] > 0 ? 2 : 0; if (r[1] > whole[s]) { whole[s] = r[1]; if (s == 0) where[0] = r[0]; } if (-r[1] > whole[s + 1]) { whole[s + 1] = -r[1]; if (s == 0) where[1] = r[0]; } }
+                sleep(200);
+            }
+            double wholeLasted = (System.currentTimeMillis() - wholeBegan) / 1000.0; int net = get(m -> com.monolith.f35b.client.trailer.Film.skipped()); waitTicks(30);
+            say(String.format(Locale.ROOT, "ultra whole film: %.2f s from first picture to last, the script says %.2f; this game at most %.1f ticks ahead of the server (at tick %.0f) and %.1f behind it (at tick %.0f), in the slow shots %.1f and %.1f; ticks skipped less ticks held back %d; %s",
+                wholeLasted, all / 20.0, whole[0], where[0], whole[1], where[1], whole[2], whole[3], net, srv(l -> com.monolith.f35b.trailer.Trailer.last)));
+            check(Math.abs(wholeLasted - all / 20.0) < 1.5, "ultra: the whole film lasts what its shots add up to: " + String.format(Locale.ROOT, "%.2f", wholeLasted) + " s of " + String.format(Locale.ROOT, "%.2f", all / 20.0));
+            check(whole[0] < 4.5 && whole[1] < 4.5 && whole[2] < 10 && whole[3] < 10, "ultra: all through the whole film this game's picture is where the server's is");
+            check(self().equals(before) && gamePace.get().equals("20.0 running"), "ultra: after the whole film he is back where he was, as he was, and the game runs at its own pace" + (self().equals(before) ? "" : ": " + self()));
             // ---- upright, a part of the film, and cut short
             order("trailer play ultra vertical nomusic to H5"); untilFilm(true, 60, "the upright part begins");
             check(get(m -> com.monolith.f35b.client.trailer.Film.last() == plan.start[plan.shot("H5") + 1]), "ultra: a part of the film ends with the shot it was told to end with");

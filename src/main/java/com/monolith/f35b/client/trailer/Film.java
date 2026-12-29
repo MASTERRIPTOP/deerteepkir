@@ -180,8 +180,11 @@ public final class Film {
             extra += worth - 1;
             if (stood && !held) extra += Math.rint(now()) - now();                               // it runs again: back on whole ticks, where the cuts are
         }
-        if (pace.runsNormally() && Math.abs(pace.tickrate() - 20f) < 0.05f) {
-            double late = begun + (System.nanoTime() - toldAt) / 5.0e7 - now();
+        // The second film goes by the clock on the wall all the way through, its slow shots and the beat that stands still included, unless somebody else sets the pace of the game:
+        // otherwise what this side gains or loses while the pace changes under it (up to three ticks each time) would stay with it to the end, and the picture would be ahead of the music.
+        boolean byClock = plan.ultra() ? !paced : pace.runsNormally() && Math.abs(pace.tickrate() - 20f) < 0.05f;
+        if (byClock) {
+            double late = begun + (System.nanoTime() - toldAt) / 5.0e7 - now() + Math.max(0, worth - 1);        // where a tick is worth four, its count is three ahead of the clock when it is in step
             if (late >= 2) { int k = (int) Math.floor(late - 1); zero -= k; skipped += k; }
             // After a short halt the game makes up for the ticks it missed, all at once, a moment later: with what was skipped for them this side would be ahead of the clock, the
             // picture ahead of the music and of what the server stages, by a tick or two more after every halt. So what it is ahead by is held back again.
