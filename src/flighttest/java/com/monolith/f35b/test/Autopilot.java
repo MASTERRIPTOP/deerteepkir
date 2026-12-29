@@ -5063,6 +5063,16 @@ public class Autopilot implements ClientModInitializer {
         each("the looped world takes him in", () -> {
             check(get(m -> m.getSingleplayerServer() == null && m.getConnection() != null), "this game is a guest: the server is another process");
             check(wait(30, m -> me.equals(host().get("name"))), "the server knows him: " + host().get("name"));
+            // the owner's own server mod may lie beside ours, as on his server: it holds every guest where he came in until he has said his password, and an operator gets his from the console
+            if (java.nio.file.Files.exists(hostDir.resolve("mods/monolith-server-1.0.0.jar"))) {
+                String word = "t" + Long.toHexString(System.nanoTime()); waitTicks(60); cmd("msrv password " + me + " " + word); waitTicks(30); order("login " + word); waitTicks(60);
+                String book = ""; try { book = java.nio.file.Files.readString(hostDir.resolve("config/monolith_server/accounts.json")); } catch (java.io.IOException e) { say("accounts.json: " + e); }
+                double[] a0 = hostAt("pos"); cmd(String.format(Locale.ROOT, "tp %s %.1f %.1f %.1f", me, a0[0] + 6, a0[1] + 1, a0[2])); waitTicks(60); double[] a1 = hostAt("pos");
+                say("the server mod of the owner is beside ours: the book of names is " + book.length() + " long, he was moved by " + String.format(Locale.ROOT, "%.1f", a1[0] - a0[0]));
+                check(book.contains(me) && Math.abs(a1[0] - a0[0] - 6) < 1.5, "with the owner's server mod beside, the guest says his password and is no longer held where he came in");
+                cmd(String.format(Locale.ROOT, "tp %s %.1f %.1f %.1f", me, a0[0], a0[1], a0[2])); waitTicks(20);
+            }
+            say("mods of ours on the server: " + String.join(" ", java.util.Arrays.stream(hostDir.resolve("mods").toFile().list()).filter(n -> n.startsWith("monolith")).sorted().toList()));
             check("LoopGenerator".equals(host().get("gen")), "the server's world is the looped one of the map mod: " + host().get("gen"));
             // the map's jar lies in the mods folder of this game too, as it would if a player were handed it by mistake: it says it is of the server side, and the game leaves it alone
             check(get(m -> java.nio.file.Files.exists(m.gameDirectory.toPath().resolve("mods/monolith-world-1.1.0.jar")) && !net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("monolith_world")), "the map is a mod of the server side: the guest's own game has its file and has not loaded it");
