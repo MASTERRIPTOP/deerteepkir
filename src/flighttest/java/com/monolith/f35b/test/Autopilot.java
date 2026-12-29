@@ -5064,6 +5064,8 @@ public class Autopilot implements ClientModInitializer {
             check(get(m -> m.getSingleplayerServer() == null && m.getConnection() != null), "this game is a guest: the server is another process");
             check(wait(30, m -> me.equals(host().get("name"))), "the server knows him: " + host().get("name"));
             check("LoopGenerator".equals(host().get("gen")), "the server's world is the looped one of the map mod: " + host().get("gen"));
+            // the map's jar lies in the mods folder of this game too, as it would if a player were handed it by mistake: it says it is of the server side, and the game leaves it alone
+            check(get(m -> java.nio.file.Files.exists(m.gameDirectory.toPath().resolve("mods/monolith-world-1.1.0.jar")) && !net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("monolith_world")), "the map is a mod of the server side: the guest's own game has its file and has not loaded it");
             double[] at = hostAt("pos"); say("a newcomer appears at " + (at == null ? "?" : String.format(Locale.ROOT, "%.0f %.0f %.0f", at[0], at[1], at[2])));
             check(at != null && Math.abs(at[0] + 1968) < 300 && Math.abs(at[2] + 928) < 300, "and that is the peaceful town of the newcomers");
             cmd("gamemode creative " + me); cmd("gamerule advance_time false"); cmd("time set noon"); cmd("weather clear"); waitTicks(40);
