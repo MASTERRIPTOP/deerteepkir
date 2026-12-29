@@ -79,9 +79,10 @@ public final class TruckClient {
                 if (Sight.zoomed) mc.options.setCameraType(before);
                 Sight.zoomed = false;
             }
+            boolean took = mine && (t != truck || !drives);
             truck = t; drives = mine; guns = gun;
             if (t == null) return;
-            t.locallyControlled = mine; t.viewer = mc.player; t.in.target = null;
+            t.locallyControlled = mine; if (took) t.heard(); t.viewer = mc.player; t.in.target = null;
             seated = exitHeld = fireHeld = 0; leaving = false; engine = t.st.engine > 0.5; shotsSeen = t.shots;
             ordered.clear();
             mc.player.setYRot(t.st.q.mcYaw());

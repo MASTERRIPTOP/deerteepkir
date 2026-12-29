@@ -85,10 +85,10 @@ public final class LunClient {
                 if (Sight.zoomed) mc.options.setCameraType(before);
                 Sight.zoomed = false;
             }
-            boolean fresh = t != ship;
+            boolean fresh = t != ship, took = mine && (fresh || !drives);
             ship = t; target = null; lock = 0; MARK.clear(); drives = mine; guns = gun;
             if (t != null) {
-                t.locallyControlled = mine; t.viewer = mc.player; if (fresh) seated = exitHeld = 0; moskit = false; fireWas = true; engine = t.st.engine > 0.5;
+                t.locallyControlled = mine; if (took) t.heard(); t.viewer = mc.player; if (fresh) seated = exitHeld = 0; moskit = false; fireWas = true; engine = t.st.engine > 0.5;
                 mc.player.setYRot(t.st.q.mcYaw()); mc.player.setXRot(3);
             }
         }

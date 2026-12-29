@@ -92,6 +92,7 @@ public class F35BClient implements ClientModInitializer {
             if (localJet != null) { localJet.locallyControlled = false; JetArmsClient.leave(mc); }
             localJet = jet; flies = fl; guns = gu;
             if (jet == null) return;
+            if (fl) jet.heard();                      // a machine that has only just come: as the server gave it
             jet.locallyControlled = fl;               // take over exactly what is there
             if (fl) AutoClient.adopt(jet);
             throttle = 0; stickP = stickR = stickY = 0; seated = 0; exitHeld = 0;

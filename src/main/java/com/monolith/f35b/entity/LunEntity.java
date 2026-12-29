@@ -435,6 +435,8 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
     @Override public com.monolith.f35b.physics.Rigid rigid() { return st; }
     @Override public com.monolith.f35b.physics.Body.Shape hullShape() { return SHAPE; }
     @Override public boolean own() { return locallyControlled; }
+    /** What the server last said of it, taken at once: for the game that sits down at the controls of a machine that has not yet lived a tick here, and would drive it off as all machines are born, nose to the north. */
+    public void heard() { float[] v = new float[COUNT]; for (int i = 0; i < COUNT; i++) v[i] = entityData.get(SYNC[i]); if (v[QX] == 0 && v[QY] == 0 && v[QZ] == 0 && v[QW] == 0) return; adopt(v, true); prevQ = st.q; }
     @Override public void harm(double share) { damage += share * 0.2; }
     @Override public net.minecraft.world.entity.InterpolationHandler getInterpolation() { return solid == null ? null : solid.glide; }
     /** Three hundred and eighty tons: nobody pushes it. */

@@ -644,6 +644,8 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     private com.monolith.f35b.physics.Body.Shape loose;
     private com.monolith.f35b.physics.Body.Shape loose() { if (loose == null) { var h = hullShape(); loose = new com.monolith.f35b.physics.Body.Shape(h.mass(), h.inertia(), h.boxes(), h.air(), h.leak(), false); } return loose; }
     @Override public boolean own() { return locallyControlled; }
+    /** What the server last said of it, taken at once: for the game that sits down at the controls of a machine that has not yet lived a tick here, and would drive it off as all machines are born, nose to the north. */
+    public void heard() { float[] v = new float[COUNT]; for (int i = 0; i < COUNT; i++) v[i] = entityData.get(SYNC[i]); if (v[QX] == 0 && v[QY] == 0 && v[QZ] == 0 && v[QW] == 0) return; adopt(v, true); prevQ = st.q; }
     @Override public void harm(double share) { damage += share * (spec().lever ? 0.15 : 0.6); }
     @Override public net.minecraft.world.entity.InterpolationHandler getInterpolation() { return solid == null ? null : solid.glide; }
     @Override public boolean flies() { return true; }

@@ -99,7 +99,7 @@ public final class TankClient {
         int s = t == null ? -1 : t.seats().of(mc.player);
         boolean d = t != null && t.getControllingPassenger() == mc.player, g = t != null && t.seats().acts(Seats.GUNNER) == mc.player;
         if (t != tank || s != seatNo || d != drives || g != guns) {
-            boolean fresh = t != tank;
+            boolean fresh = t != tank, took = d && (fresh || !drives);
             if (tank != null) {
                 tank.locallyControlled = false;
                 if (fresh) tank.viewer = null;
@@ -108,7 +108,7 @@ public final class TankClient {
             }
             tank = t; seatNo = s; drives = d; guns = g;
             if (t == null) { commands = cupola = marking = false; return; }
-            t.locallyControlled = d;
+            t.locallyControlled = d; if (took) t.heard();                           // a machine that has only just come is taken as the server gave it, not as machines are born
             t.viewer = mc.player; t.view = t.placeOf(mc.player);
             if (fresh) { seated = 0; exitHeld = 0; }
             leaving = false; marking = false; held = 0;

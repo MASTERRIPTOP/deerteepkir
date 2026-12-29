@@ -464,6 +464,8 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
     @Override public com.monolith.f35b.physics.Rigid rigid() { return st; }
     @Override public com.monolith.f35b.physics.Body.Shape hullShape() { return com.monolith.f35b.physics.Shapes.truck(); }
     @Override public boolean own() { return locallyControlled; }
+    /** What the server last said of it, taken at once: for the game that sits down at the controls of a machine that has not yet lived a tick here, and would drive it off as all machines are born, nose to the north. */
+    public void heard() { float[] v = new float[COUNT]; for (int i = 0; i < COUNT; i++) v[i] = entityData.get(SYNC[i]); if (v[QX] == 0 && v[QY] == 0 && v[QZ] == 0 && v[QW] == 0) return; adopt(v, true); prevQ = st.q; }
     @Override public void harm(double share) { damage += share; }
     @Override public net.minecraft.world.entity.InterpolationHandler getInterpolation() { return solid == null ? null : solid.glide; }
     @Override public float[] frozen() { float[] v = vis.clone(); v[ENGINE] = 0; return v; }

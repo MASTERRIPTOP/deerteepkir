@@ -86,7 +86,7 @@ public final class HeliClient {
         boolean f = t != null && t.getControllingPassenger() == mc.player, g = t != null && t.seats().acts(Seats.GUNNER) == mc.player;
         if (!f && !g) t = null;                                                    // in the cabin there is nothing to work
         if (t != heli || f != flies || g != guns) {
-            boolean fresh = t != heli;
+            boolean fresh = t != heli, took = f && (fresh || !flies);
             if (heli != null) {
                 heli.locallyControlled = false;
                 heli.eye = 0; heli.viewer = null;
@@ -96,7 +96,7 @@ public final class HeliClient {
             heli = t; flies = f; guns = g;
             target = null; lock = 0; incoming = false; CONTACTS.clear();
             if (t == null) return;
-            t.locallyControlled = f;
+            t.locallyControlled = f; if (took) t.heard();
             t.viewer = mc.player;
             if (fresh) { seated = exitHeld = 0; manual = false; }
             wait = 0; leaving = false; engine = t.st.engine > 0.5; weapon = Math.max(0, Math.min(2, t.weapon));

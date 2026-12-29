@@ -116,10 +116,11 @@ public final class RigClient {
                 if (Sight.zoomed) mc.options.setCameraType(before);
                 Sight.zoomed = false;
             }
+            boolean took = mine && (t != rig || !drives);
             rig = t; drives = mine; guns = gun; raise = trigger = false;
             prey = null; lock = 0; spot = null; TARGETS.clear(); CONTACTS.clear(); ECHOES = List.of(); echo = null;
             if (t != null) {
-                t.locallyControlled = mine; t.viewer = mc.player;
+                t.locallyControlled = mine; if (took) t.heard(); t.viewer = mc.player;
                 seated = exitHeld = sent = afterShot = 0; leaving = false; engine = t.st.engine > 0.5; shotsSeen = t.shots; attackWas = fireWas = true;
                 deploy = (t.spec.far || t.spec.salvo) && t.st.el > 0.05;
                 V3 d = t.spec.erects ? t.st.q.forward() : Rig.dir(t.spec, t.st);

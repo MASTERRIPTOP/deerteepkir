@@ -95,7 +95,7 @@ public final class PickupClient {
             ride = t; seat = s; seated = 0; horn = false; range = -1;
             if (t == null) return;
             if (s == 0) {
-                t.locallyControlled = true;
+                t.locallyControlled = true; t.heard();
                 engine = t.st.engine > 0.5;
                 var m = t.getDeltaMovement();
                 t.st.vel = new V3(m.x, m.y, m.z).mul(20); t.st.omega = V3.ZERO;

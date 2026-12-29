@@ -82,10 +82,10 @@ public final class ShipClient {
                 if (Sight.zoomed) mc.options.setCameraType(before);
                 Sight.zoomed = false;
             }
-            boolean fresh = t != ship;
+            boolean fresh = t != ship, took = mine && (fresh || !drives);
             ship = t; target = null; lock = 0; drives = mine; guns = gun;
             if (t != null) {
-                t.locallyControlled = mine; t.viewer = mc.player; fireWas = true; engine = t.st.engine > 0.5; pick = gun && !fresh ? t.arm() : 0;
+                t.locallyControlled = mine; if (took) t.heard(); t.viewer = mc.player; fireWas = true; engine = t.st.engine > 0.5; pick = gun && !fresh ? t.arm() : 0;
                 if (fresh) seated = exitHeld = 0;
                 if (mine && gun) t.vis[ARM] = pick;
                 mc.player.setYRot(t.st.q.mcYaw()); mc.player.setXRot(4);
