@@ -845,7 +845,7 @@ public class Autopilot implements ClientModInitializer {
             at(sx + 120, -8, 14, sx, -34, 14); waitTicks(10); shot("flag_admiral_right"); at(sx - 120, -8, 14, sx, -34, 14); waitTicks(10); shot("flag_admiral_left"); srv(l -> { l.getEntity(s).discard(); return 0; });
         });
         each("an enderman stands as the game made it", () -> {
-            // the physics of the body gives everybody built like a man the stance of one; an enderman's model is a human's by its class, but its trunk hangs fourteen higher on long legs, and the stance broke it
+            // the physics of the body gives everybody built like a man the stance of one; an enderman's model is a human's by its class, but its trunk hangs fourteen higher on long legs, and the stance broke it (put right in the physics 1.1.2: only a body of the build of a man takes the stance)
             calm(); cmd("tp @a 84900 -60 0"); waitTicks(100); cmd("gamemode creative @a"); cmd("time set noon"); cmd("kill @e[type=!player]"); waitTicks(5);
             cmd("summon minecraft:enderman 84898.5 -60 7.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f]}"); cmd("summon minecraft:zombie 84901.5 -60 7.5 {NoAI:1b,PersistenceRequired:1b,Rotation:[180f,0f]}"); waitTicks(20);
             at(84900, -58.4, 1.5, 84900, -58.2, 7.5); waitTicks(40); shot("enderman_1");
