@@ -97,7 +97,7 @@ public final class UltraFilm {
             float tx = x + 9 * cell + 6 * u; Film.text(g, f, name, tx + 0.4f * u, y + 0.4f * u, k1, Film.shade(a * 0.7f, 0)); Film.text(g, f, name, tx, y, k1, Film.shade(a, PALE));
             Film.text(g, f, what, tx, y + 6 * cell - 8 * k2, k2, Film.shade(a, Emblem.RED));
         } else if (k == UltraScript.L2) {                                                       // the oldest of them all, and its year
-            String s = ru ? "Рено FT-17, 1917" : "Renault FT-17, 1917"; float a = in(n - len * 0.35, 4) * in(len - n, 3), size = 2.4f * u;
+            String s = ru ? "Рено FT-17, 1917" : "Renault FT-17, 1917"; float a = in(n - len * 0.35, 4) * in(len - n, 3), size = Math.min(2.4f * u, wide * 0.92f / Math.max(1, f.width(s)));      // never wider than the picture: the upright one is narrow
             if (a > 0.01f) centred(g, f, s, mid, low - (upright ? 26 : 34) * u - 8 * size, size, a, PALE);
         } else if (k >= UltraScript.C1 && k <= UltraScript.C1 + 2) {                            // three, two, one: as high as the picture
             String s = String.valueOf(3 - (k - UltraScript.C1)); float a = 0.85f * in(n, 2) * (0.45f + 0.55f * in(len - n, len * 0.8)), size = 9.5f * u * (1.2f - 0.2f * in(n, 4));

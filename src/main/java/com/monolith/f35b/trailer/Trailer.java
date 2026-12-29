@@ -100,8 +100,11 @@ public final class Trailer {
     private static final Map<ServerPlayer, Integer> BACK = new WeakHashMap<>();
     /** What the last showing was like, for whoever wants to know afterwards: ticks shown, ticks that came late. */
     public static String last = "";
-    /** The tick of the film the showing is at on this side, or -1e9 when nothing is shown: for whoever wants to know whether both sides keep step. */
-    public static double clock() { Show s = show; return s == null || s.stage != RUN ? -1e9 : s.clock; }
+    /**
+     * The tick of the film the showing is at on this side, or -1e9 when nothing is shown: for whoever wants to know whether both sides keep step.
+     * A showing that goes by the clock on the wall is told as of this moment, not as of the server's last tick, which on a busy machine may be a while ago.
+     */
+    public static double clock() { Show s = show; return s == null || s.stage != RUN ? -1e9 : s.plan.ultra() && !s.paced ? s.clock + (System.nanoTime() - s.stamp) / 5.0e7 : s.clock; }
 
     public static boolean here(Level l) { return l != null && l.dimension() == WORLD; }
     public static boolean showing() { return show != null; }

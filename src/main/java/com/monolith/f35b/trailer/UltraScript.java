@@ -135,7 +135,7 @@ public final class UltraScript {
         for (int i = 0; i + 1 < JET_T.length && t > JET_T[i]; i++) { double u = Math.min(t, JET_T[i + 1]) - JET_T[i], v1 = JET_V[i] + (JET_V[i + 1] - JET_V[i]) * u / (JET_T[i + 1] - JET_T[i]); s += (JET_V[i] + v1) / 2 * u * beat; v = v1; }
         double up = b - JET_UP, pitch = up <= 0 ? 0 : up < 1.1 ? 112 * ease(up / 1.1) : up < 1.5 ? 112 : up < 2.7 ? 112 - 104 * ease((up - 1.5) / 1.2) : 8;
         double rise = up <= 0 ? 0 : 9 * ease(Math.min(1, up / 1.6)) + Math.max(0, up - 2.6) * 6;
-        o.pos = new V3(CX + 12, 46 + rise, CZ - 282.6 + s); o.q = Quat.fromYawPitchRoll(0, -pitch, 0); o.speed = v; o.el = pitch;
+        o.pos = new V3(CX + 12, 32 + rise, CZ - 272.6 + s); o.q = Quat.fromYawPitchRoll(0, -pitch, 0); o.speed = v; o.el = pitch;
     }
 
     // ------------------------------------------------------------------ the pace
@@ -197,7 +197,7 @@ public final class UltraScript {
             case S0 -> set(c, new V3(m.x + 1.2, 0.95, m.z - (upright ? 4.6 : 3.9)), new V3(m.x + 0.5, upright ? 2.9 : 2.5, m.z + 5), upright ? 56 : 60);       // beside him along the line, low: the guns over him
             case S12 -> { double a = Math.toRadians(180 + 30 * t); set(c, new V3(CX, 70, CZ), new V3(CX + 6 * Math.sin(a), 0, CZ - 6 * Math.cos(a)), 106); }   // from over the obelisk straight down, turning: all eleven
             case L1 -> {                                                                         // low before the first three as they come out of the mist
-                double axis = UltraWays.OLD_AXIS; set(c, Pitch.at(lerp(89, 88, t), axis, lerp(3.6, 2.4, t), 0.7), Pitch.at(113, axis, 0, 2.5), upright ? 42 : 30);
+                double axis = UltraWays.OLD_AXIS; set(c, Pitch.at(upright ? lerp(91.8, 91.0, t) : lerp(89, 88, t), axis, lerp(3.6, 2.4, t), 0.7), Pitch.at(113, axis, 0, 2.5), upright ? 42 : 30);       // upright, beyond the white line of the field: the tall picture would have it as a slab along its lower edge
             }
             case L2 -> set(c, Pitch.at(lerp(86, 85, t), UltraWays.BEAR[22], UltraWays.SLOT[22] + lerp(9, 7.5, t), 1.2), Pitch.at(99, UltraWays.BEAR[22], UltraWays.SLOT[22] - 0.5, 2.9), upright ? 60 : 54);   // the wall, and what comes through it
             case C1 -> set(c, new V3(st.x - (upright ? 1.7 : 1.35), st.y + 0.8, st.z + 0.75), new V3(st.x - 0.34, st.y + 0.68, st.z + 0.02), upright ? 36 : 30);
@@ -206,11 +206,11 @@ public final class UltraScript {
             case D1 -> { double a = Math.toRadians(180 + 14 * t); set(c, new V3(CX, upright ? lerp(124, 112, t) : lerp(118, 108, t), CZ), new V3(CX + 2 * Math.sin(a), 0, CZ - 2 * Math.cos(a)), upright ? 104 : 98); c.shake = 0.5 * beat; }   // from high over the obelisk, straight down: the salvo runs in to the middle, and the ring breaks loose
             case H5 -> { set(c, Pitch.at(84.2, 180, upright ? 0 : -1.5, 0.85), Pitch.at(95, 180, 0, upright ? 2.6 : 1.9), upright ? 78 : 66); c.shake = 0.7 * Math.exp(-t * 3); }                  // before the four that stand due south, as they halt
             case S13 -> { double e = ease(t); set(c, new V3(st.x - lerp(4.2, 1.9, e), st.y + 1.55, st.z + lerp(6.5, 3.0, e)), new V3(st.x, st.y + 1.5, st.z), upright ? 38 : 34); }
-            case C4 -> set(c, new V3(st.x - 0.42, st.y + 1.62, st.z + lerp(1.5, 1.25, t)), new V3(st.x - 0.1, st.y + 1.57, st.z), 24);                                                               // his eye, and above it the hand with the pistol
+            case C4 -> set(c, new V3(st.x - 0.42, st.y + 1.62, st.z + lerp(1.5, 1.25, t)), new V3(st.x - (upright ? 0.0 : 0.1), st.y + 1.57, st.z), upright ? 36 : 24);                                                               // his eye, and above it the hand with the pistol
             case C5 -> { set(c, new V3(st.x + 1.9, st.y + 0.4, st.z + 2.6), new V3(st.x - 0.25, st.y + (upright ? 1.7 : 2.0), st.z), upright ? 54 : 56); c.white = Math.exp(-t * 4.5); c.shake = 0.9 * Math.exp(-t * 3); }
             case D2 -> {                                                                         // across the field, a beat a machine: at its track, riding with it
                 int j = (int) Math.min(3, Math.floor(b - p.from[D2])), u = new int[]{7, 11, 2, 14}[j], side = j % 2 == 0 ? -1 : 1;
-                ride(c, p, tick, u, side * 3.5, -0.45, -1.2, side * 1.3, -0.05, 4.5, upright ? 70 : 62); c.shake = 0.45 * beat + 0.12;
+                ride(c, p, tick, u, side * 3.5, -0.45, -1.2, side * 1.3, upright ? 0.85 : -0.05, 4.5, upright ? 70 : 62); c.shake = 0.45 * beat + 0.12;       // upright, the eye looks up a little: the machine in the middle of the tall picture, not the ground
             }
             case D3 -> {                                                                         // three bridges, each from the water; on the last beat the river
                 int j = (int) Math.min(3, Math.floor(b - p.from[D3]));
@@ -219,7 +219,7 @@ public final class UltraScript {
             }
             case D4 -> {                                                                         // the crossroads: the two meet; the track, close; smoke, and they part
                 int j = (int) Math.min(2, Math.floor((b - p.from[D4]) / 2));
-                if (j == 0) set(c, f(-27.2, 1.3, 3.4), f(-33, 2.0, -6), upright ? 72 : 64);
+                if (j == 0) { if (upright) set(c, f(-28.5, 1.5, 9.5), f(-32.4, 2.0, -1.85), 72); else set(c, f(-27.2, 1.3, 3.4), f(-33, 2.0, -6), 64); }       // upright from farther down the street: both in the narrow picture
                 else if (j == 1) set(c, f(-32.9, 0.7, -6.6), f(-31.7, 0.7, -11), upright ? 50 : 42);
                 else set(c, f(-27.2, lerp(7.5, 9.5, t), 3.6), f(-32.5, 1, -6.5), upright ? 74 : 66);
             }
