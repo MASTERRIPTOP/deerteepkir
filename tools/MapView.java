@@ -5,6 +5,7 @@ import java.awt.*; import java.awt.image.BufferedImage; import java.io.File; imp
 public class MapView {
     static final int[] COL = {0x2f5f9e, 0x234b86, 0x3a6a94, 0xbfd6e6, 0x3f86b8, 0xe6dcae, 0xeef0f0, 0x8fb858, 0x4f8a3a, 0x7fae58, 0x3f7050, 0x9fb8a8, 0xf4f6f6, 0xe3d08c, 0xb8b05a, 0x3f9a2e, 0x5a7044, 0x9ac27a, 0x9a9a9a, 0x3f78c8, 0xc8e0f0, 0xb8c84a, 0x7f8f6f, 0x2f5f3f, 0xc8703a, 0x5fae2e, 0xf0b0c8, 0xe8eef4, 0xc8d8d0, 0x808080};
     public static void main(String[] a) throws Exception {
+        Planet.peaceful = new java.util.HashSet<>(java.util.List.of("hub", "il"));          // as the server has it by default: two peaceful towns
         int n = a.length > 1 ? Integer.parseInt(a[1]) : 2048; boolean grid = a.length > 2 && a[2].equals("grid"), names = a.length > 3; double k = Geo.SIZE / (double) n; Layout L = Planet.get().layout;
         BufferedImage im = new BufferedImage(n, n, 1); float[] hh = new float[n * n]; int[] bb = new int[n * n]; byte[] kind = new byte[n * n];
         IntStream.range(0, n).parallel().forEach(j -> { Layout.Col c = new Layout.Col(); for (int i = 0; i < n; i++) { int x = (int) (-Geo.HALF + (i + .5) * k), z = (int) (-Geo.HALF + (j + .5) * k); L.col(x, z, c); hh[j * n + i] = (float) c.h; bb[j * n + i] = c.biome; kind[j * n + i] = (byte) (c.road == 1 ? 2 : c.site != null && c.cover != 0 ? 1 : 0); } });
