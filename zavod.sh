@@ -5,8 +5,8 @@
 # Кладёт в папку mods один мод рядом с основным и перезапускает сервер. Не запустился с ним, вернёт всё как было.
 set -euo pipefail
 export LC_ALL=C.UTF-8
-V=1.0.0; SUM=972b32ba76af6903819962380dcf3c3b6bb463e5bc0abdd70c2a927f67729924; BOX=9212728f4aecc5d4952bd2b4885e2ff45f0a79f557e917fdd262483ce16248d8
-URL=${WORKS_URL:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/1fb7ba5e1c415047f18bfa215b3c7cb69313f10b/zavod.bin}
+V=1.1.0; SUM=2ad1f7133c8e8b7462509305da4aaf47fe8c0e1f8fe94cfde88eab76656ab30e; BOX=5c0f61016e0f4bd4589e5d309e206be0c10e158e7bfade49ca9421d9d530c4c0
+URL=${WORKS_URL:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/@COMMIT@/zavod.bin}
 DIR=${MONOLITH_DIR:-/opt/monolith}; F=$DIR/mods/monolith-works-$V.jar; T=
 say(){ printf '\n\033[1;31m☢\033[0m %s\n' "$*"; }
 die(){ printf '\nСТОП: %s\n' "$*"; exit 1; }
@@ -50,7 +50,8 @@ install -m 644 "$T/works.jar" "$F"; chown --reference="$DIR/mods" "$F"
 if start && said | grep -E 'monolith_works' >/dev/null; then
   printf '\n\033[1;32mГОТОВО.\033[0m Мод стоит, версия %s.\n' "$V"
   echo "Игрокам нужно заново скачать сборку, без неё сервер теперь не пустит."
-  echo "Посмотреть готовый завод: встань на ровное место и напиши в игре /zavod"
+  echo "Готовый завод: встань на ровное место и напиши в игре /zavod"
+  echo "Кольцо с поездом, который ездит сам: ровное место 110 на 50 блоков и /poezd"
 else
   say "С новым модом не запустился, возвращаю как было"; said | grep -v '^\s*at ' | tail -n 40 > /root/zavod-oshibka.txt || true
   systemctl stop monolith; rm -f "$F"; mv "$T"/old/*.jar "$DIR/mods/" 2>/dev/null || true; if start; then echo "Сервер снова работает как раньше."; fi; echo "Пришли мне: cat /root/zavod-oshibka.txt"; exit 1

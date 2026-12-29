@@ -50,7 +50,8 @@ install -m 644 "$T/works.jar" "$F"; chown --reference="$DIR/mods" "$F"
 if start && said | grep -E 'monolith_works' >/dev/null; then
   printf '\n\033[1;32mГОТОВО.\033[0m Мод стоит, версия %s.\n' "$V"
   echo "Игрокам нужно заново скачать сборку, без неё сервер теперь не пустит."
-  echo "Посмотреть готовый завод: встань на ровное место и напиши в игре /zavod"
+  echo "Готовый завод: встань на ровное место и напиши в игре /zavod"
+  echo "Кольцо с поездом, который ездит сам: ровное место 110 на 50 блоков и /poezd"
 else
   say "С новым модом не запустился, возвращаю как было"; said | grep -v '^\s*at ' | tail -n 40 > /root/zavod-oshibka.txt || true
   systemctl stop monolith; rm -f "$F"; mv "$T"/old/*.jar "$DIR/mods/" 2>/dev/null || true; if start; then echo "Сервер снова работает как раньше."; fi; echo "Пришли мне: cat /root/zavod-oshibka.txt"; exit 1
