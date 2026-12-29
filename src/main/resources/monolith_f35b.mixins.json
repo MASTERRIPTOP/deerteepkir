@@ -17,6 +17,8 @@
     "BurnMixin",
     "BlastMixin",
     "SlotMixin",
+    "GateMixin",
+    "KnockMixin",
     "WorldsMixin",
     "DownMixin",
     "StanceMixin",

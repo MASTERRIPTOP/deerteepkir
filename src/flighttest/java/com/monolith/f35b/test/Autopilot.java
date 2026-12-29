@@ -5052,6 +5052,81 @@ public class Autopilot implements ClientModInitializer {
             return m.level != null && m.player != null && m.screen == null; });
         waitTicks(100); say("in the server's world");
     }
+    /** Out of the server, as a player who presses "disconnect". */
+    private void walkOut() {
+        if (get(m -> m.level != null)) run(m -> m.disconnectFromWorld(Component.literal("trial")));
+        until("out of the server", 60, m -> m.level == null && m.player == null); waitTicks(40);
+    }
+    /** Knocks at the server's door. Nothing if he is let in; what the server says if he is not. */
+    private String knock() {
+        String[] no = {null};
+        run(m -> net.minecraft.client.gui.screens.ConnectScreen.startConnecting(m.screen, m, net.minecraft.client.multiplayer.resolver.ServerAddress.parseString("127.0.0.1:25566"), new net.minecraft.client.multiplayer.ServerData("trial", "127.0.0.1:25566", net.minecraft.client.multiplayer.ServerData.Type.OTHER), false, null));
+        until("an answer at the door", 240, m -> {
+            if (m.level != null && m.player != null && m.screen != null) { String c = m.screen.getClass().getName(); if (c.startsWith("com.monolith.") && !c.startsWith("com.monolith.f35b.")) m.setScreen(null); }
+            if (m.screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen d) { no[0] = d.getNarrationMessage().getString().replace('\n', ' '); return true; }
+            return m.level != null && m.player != null && m.screen == null; });
+        if (no[0] == null) waitTicks(60);
+        return no[0];
+    }
+    private static String offline(String name) { return java.util.UUID.nameUUIDFromBytes(("OfflinePlayer:" + name).getBytes(java.nio.charset.StandardCharsets.UTF_8)).toString(); }
+    /** The server's white list as it lies in its file: "name number" a line. */
+    private java.util.List<String[]> listed() {
+        java.util.List<String[]> l = new java.util.ArrayList<>();
+        try { for (var e : com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(hostDir.resolve("whitelist.json"))).getAsJsonArray()) { var o = e.getAsJsonObject(); l.add(new String[]{o.get("name").getAsString(), o.get("uuid").getAsString()}); } }
+        catch (java.io.IOException | RuntimeException e) { say("the white list could not be read: " + e); }
+        return l;
+    }
+    private void byName(boolean on) {
+        java.nio.file.Path f = hostDir.resolve("monolith").resolve("server.json");
+        try { var o = com.google.gson.JsonParser.parseString(java.nio.file.Files.readString(f)).getAsJsonObject(); o.addProperty("whitelist_by_name", on); java.nio.file.Files.writeString(f, o.toString()); }
+        catch (java.io.IOException | RuntimeException e) { throw new IllegalStateException("the server's settings: " + e); }
+        cmd("monolith reload"); waitTicks(10);
+    }
+    /**
+     * The white list of a server that knows its players by name only, as the owner's is. The game writes a name down with a number, and for a
+     * name it has never seen that number is not the one the player comes with: he is turned away though he is on the list. With our mod the
+     * list is read by name. Last of all steps: the player leaves the server and comes back several times.
+     */
+    private void gate(String me) {
+        String other = me.equals(me.toUpperCase(Locale.ROOT)) ? me.toLowerCase(Locale.ROOT) : me.toUpperCase(Locale.ROOT), not = Component.translatable("multiplayer.disconnect.not_whitelisted").getString();
+        each("the white list: what the game writes down for a name it has never seen", () -> {
+            cmd("whitelist add Notch"); cmd("whitelist add Trial_Man_Q7x"); waitTicks(100);
+            var l = listed(); String[] a = l.stream().filter(e -> e[0].equalsIgnoreCase("Notch")).findFirst().orElse(null), b = l.stream().filter(e -> e[0].equalsIgnoreCase("Trial_Man_Q7x")).findFirst().orElse(null);
+            say("for Notch the server wrote " + (a == null ? "nothing" : a[0] + " " + a[1] + (a[1].equals("069a79f4-44e9-4726-a5be-fca90e38aaf5") ? " (the number of the licensed Notch, asked of Mojang)" : a[1].equals(offline("notch")) ? " (the number of the name in small letters: Mojang was not reached)" : "")) + "; a player of that name comes here with " + offline("Notch"));
+            say("for Trial_Man_Q7x the server wrote " + (b == null ? "nothing" : b[0] + " " + b[1]) + "; a player of that name comes here with " + offline("Trial_Man_Q7x") + ", and in small letters it would be " + offline("trial_man_q7x"));
+            check(a != null && !a[1].equals(offline("Notch")), "the number written for a name that a licensed player bears is not the number its player comes with on this server");
+            check(b != null && !b[1].equals(offline("Trial_Man_Q7x")), "nor is the number written for a name nobody has a licence for" + (b != null && b[1].equals(offline("trial_man_q7x")) ? ": the game took the name in small letters" : ""));
+            cmd("whitelist remove Notch"); cmd("whitelist remove Trial_Man_Q7x"); waitTicks(40);
+            check(listed().stream().noneMatch(e -> e[0].equalsIgnoreCase("Notch") || e[0].equalsIgnoreCase("Trial_Man_Q7x")), "both are taken off again: " + listed().stream().map(e -> e[0]).toList());
+        });
+        each("the white list knows a man by his name", () -> {
+            try {
+                check(asks("monolith reload").stream().anyMatch(s -> s.contains("настройки прочитаны")), "the settings are read");
+                walkOut(); cmd("deop " + me);
+                try { java.nio.file.Files.writeString(hostDir.resolve("whitelist.json"), "[{\"uuid\":\"" + java.util.UUID.randomUUID() + "\",\"name\":\"" + other + "\"}]"); } catch (java.io.IOException e) { throw new IllegalStateException(e); }
+                cmd("whitelist reload"); cmd("whitelist on"); waitTicks(20);
+                say("on the list stands " + listed().stream().map(e -> e[0] + " " + e[1]).toList() + ", the player is " + me + " and comes with " + offline(me));
+                byName(false); String alone = knock();
+                check(alone != null && alone.contains(not), "the game alone turns him away though his name is on the list: " + alone);
+                check(told("ml:gate " + me), "and the owner's bot hears who has knocked: " + news().stream().filter(n -> n.startsWith("ml:gate")).toList());
+                byName(true); String ours = knock();
+                check(ours == null && wait(20, m -> me.equals(host().get("name"))), "with the list read by name he is let in" + (ours == null ? "" : ": " + ours));
+                cmd("deop " + me); cmd("whitelist remove " + me); cmd("kick " + me);
+                until("thrown out", 60, m -> m.screen instanceof net.minecraft.client.gui.screens.DisconnectedScreen || m.level == null); waitTicks(40);
+                check(listed().stream().noneMatch(e -> e[0].equalsIgnoreCase(me)), "taken off the list by the name he plays under, the other spelling goes too: " + listed().stream().map(e -> e[0]).toList());
+                String off = knock();
+                check(off != null && off.contains(not), "and then he is kept out: " + off);
+                check(news().stream().filter(n -> n.startsWith("ml:gate " + me)).count() == 1, "of one name the bot hears once in ten minutes, however often he knocks");
+                cmd("whitelist add " + me); waitTicks(20); String again = knock();
+                check(again == null, "put on the list the usual way, he comes in" + (again == null ? "" : ": " + again));
+                check(listed().stream().anyMatch(e -> e[0].equals(me) && e[1].equals(offline(me))), "this time with his own number, for the server has seen him: " + listed().stream().map(e -> e[0] + " " + e[1]).toList());
+            } finally {
+                cmd("whitelist off"); byName(true);
+                if (get(m -> m.level == null || m.player == null)) { String back = knock(); if (back != null) throw new IllegalStateException("he could not come back at the end: " + back); }
+                cmd("op " + me); waitTicks(20);
+            }
+        });
+    }
     /** One machine flown on the real server: do the eyes stay in the seat, does the land come, does the server keep him, and where is he when he gets out. */
     private void onServer(String kind, int x, double gear, String tag, int speed) {
         String me = get(m -> m.player.getScoreboardName());
@@ -5228,6 +5303,7 @@ public class Autopilot implements ClientModInitializer {
             cmd("monolith donate give " + me + " veteran 30 trial-1"); check(told("ml:donate " + me + " Ветеран|30|★★"), "the bot hears of a status given: " + news());
             check(news().stream().noneMatch(n -> n.endsWith(" STALE")), "every piece of news bears the time it was written");
         });
+        gate(me);
         say("the server's tick at the end " + host().get("mspt") + " ms, chunks it holds " + host().get("chunks"));
     }
 
@@ -5260,6 +5336,7 @@ public class Autopilot implements ClientModInitializer {
             order("trailer clear"); waitTicks(200); cmd("gamemode creative " + me); cmd("deop " + me); waitTicks(20);
         });
         wire.delay = 0; wire.jitter = 0;
+        gate(me);
     }
 
     // ================================================================== the instruments out from under a phone's buttons

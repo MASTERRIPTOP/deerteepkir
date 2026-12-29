@@ -85,7 +85,7 @@ public final class War {
     private static int tick;
 
     public static void init() {
-        ServerLifecycleEvents.SERVER_STARTED.register(s -> { server = s; Conf.load(); load(); Donors.load(); kinds = null; });
+        ServerLifecycleEvents.SERVER_STARTED.register(s -> { server = s; Conf.load(); load(); Donors.load(); kinds = null; Gate.hello(); });
         ServerLifecycleEvents.BEFORE_SAVE.register((s, flush, force) -> save());
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> { save(); st = new State(); server = null; TOLD.clear(); WHERE.clear(); CLOTHS.clear(); });
         ServerPlayConnectionEvents.JOIN.register((h, out, s) -> joined(h.player));
