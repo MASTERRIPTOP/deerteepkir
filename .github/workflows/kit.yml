@@ -1,0 +1,35 @@
+name: kit
+# What a workplace needs to compile this mod by itself: the libraries of the build with the readable names, and the mod it stands beside. Leaves sealed, for the workplace only.
+on:
+  push:
+    branches: [works]
+permissions: { contents: write }
+env: { GH_TOKEN: "${{ github.token }}" }
+jobs:
+  kit:
+    if: contains(github.event.head_commit.message, '[kit]')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: ultra, path: mod }
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: 21 }
+      - uses: gradle/actions/setup-gradle@v4
+        with: { gradle-version: "9.2.1", cache-read-only: false }
+      - run: |
+          cd mod; cat > kit.gradle <<'G'
+          allprojects { afterEvaluate {
+            tasks.register('kitCompile', Copy) { from configurations.compileClasspath; into 'kit/compile' }
+            tasks.register('kitRun', Copy) { from configurations.runtimeClasspath; into 'kit/run' }
+          } }
+          G
+          for i in 1 2 3; do gradle -I kit.gradle remapJar kitCompile kitRun -x test > /tmp/b.log 2>&1 && break; sleep 20; done; tail -5 /tmp/b.log
+          gradle genSourcesWithVineflower > /tmp/s.log 2>&1 || tail -5 /tmp/s.log
+          mkdir -p kit/src kit/mod; find ~/.gradle .gradle -name '*minecraft*sources*.jar' -exec cp {} kit/src/ \;
+          cp $(ls build/libs/*.jar | grep -v -e sources -e dev | head -1) kit/mod/monolith.jar; ls -la kit/*; du -sh kit
+          tar cf kit.tar kit; zstd -q -T0 -9 kit.tar -o kit.tar.zst; ls -la kit.tar.zst
+          openssl cms -encrypt -binary -stream -aes256 -outform DER -in kit.tar.zst -out kit.bin ../.github/build.pem
+          gh release view dev-works >/dev/null 2>&1 || gh release create dev-works --prerelease --target "$GITHUB_SHA" --title dev-works --notes "Sealed test files."
+          for i in 1 2 3 4 5; do gh release upload dev-works kit.bin --clobber && break; sleep 20; done
