@@ -5454,18 +5454,28 @@ public class Autopilot implements ClientModInitializer {
             calm(); cmd("gamemode survival @a"); cmd("tp @a 310000.5 -59 0.5 30 10"); waitTicks(100);
             order("trailer build"); for (int i = 0; i < 600 && !srv(l -> com.monolith.f35b.trailer.Trailer.built()); i++) waitTicks(4);
             {
-                int rate = 2, every = 1, taken = 0; String pre = up ? "pu" : "pv";                  // half a second a tick: slow enough for this machine to draw and keep a picture of every one
+                int rate = 1, per = 3, taken = 0, done = -1; String pre = up ? "pu" : "pv";         // a second a tick: slow enough for this machine to draw many pictures between two ticks, of which three a tick are kept: sixty a second when the film is shown
                 cmd("tick rate " + rate); waitTicks(4);                                             // slowed before the film is ordered: a game slowed in the middle of it leaves this side some ticks ahead of the server's, and what the server does (lamps, launches) would be seen late
                 order("trailer play nomusic" + (up ? " vertical" : "")); untilFilm(true, 120, "the film begins");
                 com.monolith.f35b.trailer.Plan plan = get(m -> com.monolith.f35b.client.trailer.Film.plan()); int total = plan.total();
-                for (int t = 0; t < total; t += every) {
-                    if (!filmAt(t)) break; int at = (int) Math.round(get(m -> com.monolith.f35b.client.trailer.Film.time()) * 10); String name = String.format("%s_%05d", pre, at); snaps.incrementAndGet(); taken++;
-                    run(m -> Screenshot.takeScreenshot(m.getMainRenderTarget(), 1, im -> { try (im) { byte[] b = com.monolith.f35b.client.os.Pics.jpeg(im, 80); var d = m.gameDirectory.toPath().resolve("screenshots"); java.nio.file.Files.createDirectories(d); java.nio.file.Files.write(d.resolve(name + ".jpg"), b); } catch (Exception e) { say("WRONG: picture " + name + ": " + e); bad++; } finally { snaps.decrementAndGet(); } }));
-                    for (int i = 0; i < 200 && snaps.get() > 0; i++) sleep(10);
+                int[] at = {done, 0};
+                while (true) {
+                    // read where the film stands and keep the picture in one go, between two pictures drawn: then the picture kept is the one the number belongs to
+                    double ph = get(m -> {
+                        double t = com.monolith.f35b.client.trailer.Film.on ? com.monolith.f35b.client.trailer.Film.time() : 1e9; if (t >= total || t < 0) return t;
+                        int k = (int) Math.floor(t * per + 0.1); if (k <= at[0]) return t;
+                        at[0] = k; at[1]++; String name = String.format("%s_%06d", pre, Math.round(t * 100)); snaps.incrementAndGet();
+                        Screenshot.takeScreenshot(m.getMainRenderTarget(), 1, im -> { try (im) { byte[] b = com.monolith.f35b.client.os.Pics.jpeg(im, 85); var d = m.gameDirectory.toPath().resolve("screenshots"); java.nio.file.Files.createDirectories(d); java.nio.file.Files.write(d.resolve(name + ".jpg"), b); } catch (Exception e) { say("WRONG: picture " + name + ": " + e); bad++; } finally { snaps.decrementAndGet(); } });
+                        return t; });
+                    if (ph >= total) break;
+                    for (int i = 0; i < 300 && snaps.get() > 2; i++) sleep(5);
+                    sleep(3);
                 }
+                taken = at[1];
+                for (int i = 0; i < 600 && snaps.get() > 0; i++) sleep(10);
                 cmd("tick rate 20"); untilFilm(false, 240, "the film ends"); waitTicks(40);
                 say("trailer preview " + (up ? "upright" : "wide") + ": " + taken + " pictures of " + total + " ticks, " + srv(l -> com.monolith.f35b.trailer.Trailer.last));
-                check(taken > total / every * 0.8, "trailer preview: most of the film's ticks have their picture");
+                check(taken > total * per * 0.8, "trailer preview: most of the film's ticks have their three pictures");
             }
             order("trailer clear"); for (int i = 0; i < 600 && srv(l -> com.monolith.f35b.trailer.Trailer.built()); i++) waitTicks(4);
         });
