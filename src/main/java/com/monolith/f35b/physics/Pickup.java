@@ -122,6 +122,8 @@ public final class Pickup {
         public double wheelie, leap;
         /** Highest edge the wheels take: from the water a bank of one block counts from the keel, so more. */
         public double climb = STEP;
+        /** Seconds since it last swam, counted down: the bank is climbed to the end, though the nose is out of the water long before the stern. */
+        double bank;
         public double forwardSpeed() { return vel.dot(q.forward()); }
     }
 
@@ -134,6 +136,8 @@ public final class Pickup {
 
     private static final double[] GEAR = {0.09, 0.17, 0.28, 0.42, 0.60, 1.05};
     private static final double SAG = 0.10, LOCK = Math.toRadians(36);
+
+    private static double pitched(State s) { V3 f = s.q.forward(); return Math.asin(clamp(f.y, -1, 1)); }
 
     public static void step(Spec k, State s, Input c, double dt, TankModel.Ground g) {
         double M = k.mass, IX = M * k.ix, IY = M * k.iy, IZ = M * k.iz;
@@ -161,6 +165,7 @@ public final class Pickup {
         // at speed the wheels feel a smoothed road: a kerb is a ramp, not a launch pad
         Road road = s.road;
         double pace = Math.hypot(s.vel.x, s.vel.z), hill = Math.atan(road.rise);
+        road.keel = s.climb > STEP ? s.pos.y - k.cg : -1e9;
         road.begin(g, pace, k.bike ? 3.0 : 3.4);
         double lean = Math.atan2(fwd.y, up.y), tilt = lean - hill;                              // all the way round, nose up is +; the same against the road it is on
         V3 nrm = k.bike && up.y > 0.3 && (c.trick || Math.abs(tilt) > 0.5) ? road.up : up;      // on one wheel the road still pushes straight away from itself
@@ -201,8 +206,8 @@ public final class Pickup {
         if (k.tracked && load > 0) torque = torque.add(new V3(0, (c.turn * (s.engine >= 1 ? 1 : 0) * 0.95 / (1 + speed * 0.10) - s.omega.y) * IY * 7 * Math.min(1, load / (M * G)), 0));      // one track faster than the other
         // a hull in the water: every corner is pushed up by what it has under the surface, a screw at the back does the rest
         double under = c.water - (s.pos.y - k.cg);
-        s.climb = k.draught > 0 && under > 0.05 ? 2.3 : STEP;
         s.afloat = k.draught > 0 && under > 0.35;
+        s.bank = s.afloat ? 3.5 : Math.max(0, s.bank - dt); s.climb = s.bank > 0 ? 2.65 : STEP;                                  // out of a lake: over a bank a block higher than the water
         if (s.afloat) {
             for (int i = 0; i < 4; i++) {
                 V3 r = new V3(i % 2 == 0 ? -k.half : k.half, -k.cg, i < 2 ? k.nose * 0.8 : k.tail * 0.8);
@@ -211,13 +216,19 @@ public final class Pickup {
                 double vy = s.vel.add(s.q.rot(s.omega.cross(r))).y, lift = M * G / 4 * Math.min(2.2, d / k.draught) - M / 4 * 2.4 * vy;
                 V3 u = new V3(0, Math.max(0, lift), 0);
                 force = force.add(u);
-                torque = torque.add(r.cross(s.q.inv(u)));
+                torque = torque.add(new V3(r.x, r.y * 0.2, r.z).cross(s.q.inv(u)));
             }
-            double deep = Math.min(1, under / k.draught), swim = Math.max(0, 1 - Math.abs(v) / 2.9);
+            V3 lie = s.q.inv(new V3(0, 1, 0)); double deep = Math.min(1, under / k.draught), nose = Math.atan2(-lie.z, lie.y), wing = Math.atan2(lie.x, lie.y), swim = Math.max(0, 1 - Math.abs(v) / 2.9);
             force = force.add(f.mul(drive * M * 1.5 * swim * deep)).add(new V3(-s.vel.x, 0, -s.vel.z).mul(M * 0.42 * deep));
-            torque = torque.add(new V3(-s.omega.x * IX * 1.6, (c.turn * 0.5 * (drive != 0 || speed > 0.5 ? 1 : 0.35) - s.omega.y) * IY * 1.8 * deep, -s.omega.z * IZ * 1.6));
+            // whatever way it has fallen in, it comes to lie on its keel
+            torque = torque.add(new V3(clamp(-nose * 4, -5, 5) * IX * deep - s.omega.x * IX * 1.6, (c.turn * 0.5 * (drive != 0 || speed > 0.5 ? 1 : 0.35) - s.omega.y) * IY * 1.8 * deep, clamp(-wing * 7, -8, 8) * IZ * deep - s.omega.z * IZ * 1.8));
         }
         s.load = load / (M * G);
+        // half out of the water, its wheels on the bank: the wave at its stern and the screw help it over the edge, and it does not stand up on its tail
+        if (s.bank > 0 && s.load > 0.08 && drive != 0 && speed < 3 && pitched(s) * drive > 0.05) {
+            double a = Math.abs(pitched(s)); if (s.vel.y < 1.3) force = force.add(new V3(0, M * G * 0.42, 0)).add(f.mul(drive * M * 2.2));
+            torque = torque.add(new V3(-Math.signum(drive) * clamp((a - 0.5) * 16, 0, 9) * IX - s.omega.x * IX * 1.2, 0, 0));
+        }
         road.end(f, side, dt);
         double goal = 0, mean = load > 1 ? mus / load : 1;
         boolean park = foot >= 0.6 || c.brake;

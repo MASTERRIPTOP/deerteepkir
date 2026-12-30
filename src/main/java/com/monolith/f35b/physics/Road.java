@@ -48,6 +48,9 @@ public final class Road {
     public V3 up = new V3(0, 1, 0);
     private double sw, sa, sb, se, saa, sbb, sae, sbe, sab;
 
+    /** Height of the wheels of a hull that swims: what lies deeper under it is no hole it could go down into, and the bank is climbed from here. Far below for all that drive. */
+    public double keel = -1e9;
+
     /** For trials. */
     public double[] felt() { return felt; }
     /** Forget everything: it has been put somewhere else. */
@@ -158,7 +161,7 @@ public final class Road {
         for (int j = 1; j <= HALF; j++) {
             double px = x + dx * j, pz = z + dz * j, v = top(floor(px), floor(pz));
             if (v - run > step) return;                                     // whatever is behind it is not to be stood on from here
-            run = Math.max(v, run - gap);                                   // a narrow ditch is bridged, a wide one is gone down into
+            run = Math.max(Math.max(v, keel), run - gap);                   // a narrow ditch is bridged, a wide one is gone down into
             int i = HALF + way * j;
             h[i] = smooth(px, pz, v, step); r[i] = low = Math.max(h[i], low - gap);
             if (way > 0) last = i; else first = i;
@@ -240,7 +243,7 @@ public final class Road {
                 if (ox) { outX = -ix; outZ = 0; deep = (len - t) * Math.abs(dx); } else { outX = 0; outZ = -iz; deep = (len - t) * Math.abs(dz); }
                 return true;
             }
-            run = Math.max(v, run - (to - t));
+            run = Math.max(Math.max(v, keel), run - (to - t));
         }
     }
 
