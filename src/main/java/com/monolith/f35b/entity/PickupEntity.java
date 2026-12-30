@@ -489,6 +489,8 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         setXRot(st.q.mcPitch());
     }
 
+    /** Whoever is shown it for the first time gets it as it is, not as machines are born: he may sit at its controls already and would fly on with an empty tank. */
+    @Override public void tell() { fillVis(); for (int i = 0; i < COUNT; i++) entityData.set(SYNC[i], vis[i]); }
     public void fillVis() {
         float[] v = vis;
         v[QX] = (float) st.q.x; v[QY] = (float) st.q.y; v[QZ] = (float) st.q.z; v[QW] = (float) st.q.w;

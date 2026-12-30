@@ -15,6 +15,8 @@ public final class Follow {
         Follow follow();
         /** The way it lies now. */
         Quat lies();
+        /** Server: writes everything down that is told to others, before anybody has been shown it. */
+        default void tell() { }
     }
 
     private final Trail trail = new Trail();
@@ -40,6 +42,9 @@ public final class Follow {
         trail.from(new V3(e.getX(), e.getY(), e.getZ()), r.q, r.vel.mul(0.05)); shown = false;
     }
 
+    /** Its way so far goes one lap on with it. */
+    void lap(V3 d) { trail.lap(d.x, d.z); if (told != null) told = told.add(d); }
+
     /** Carried by something that is shown itself. */
     public void carried() { trail.clear(); shown = false; }
 
@@ -47,7 +52,11 @@ public final class Follow {
     public boolean show(Entity e, Quat q) {
         double now = now();
         shown = trail.live(now) && trail.play(now);
-        if (shown) e.setPos(trail.pos.x, trail.pos.y, trail.pos.z);
+        if (shown) {
+            V3 d = Lap.of(e.getX(), e.getY(), e.getZ(), trail.pos.x, trail.pos.y, trail.pos.z);
+            if (d != null) Lap.place(e, d);                                                       // it has gone past the edge of the world: nothing is drawn on the way across
+            e.setPos(trail.pos.x, trail.pos.y, trail.pos.z);
+        }
         else trail.from(new V3(e.getX(), e.getY(), e.getZ()), q, V3.ZERO);
         return shown;
     }

@@ -253,7 +253,8 @@ public final class ModNetwork {
             var player = ctx.player();
             if (!(player.level().getEntity(p.id()) instanceof PickupEntity t)) return;
             if (t.getControllingPassenger() != player || !p.sane() || Tracks.far(player, t, p.x(), p.y(), p.z(), 50)) return;
-            t.moved(p.x(), p.y(), p.z(), new V3(p.vx(), p.vy(), p.vz()), p.vis());
+            V3 at = com.monolith.f35b.entity.Lap.near(t, p.x(), p.y(), p.z());
+            t.moved(at.x, at.y, at.z, new V3(p.vx(), p.vy(), p.vz()), p.vis());
             Tracks.told(player, t);
         });
         ServerPlayNetworking.registerGlobalReceiver(PickupOrder.TYPE, (p, ctx) -> {
@@ -633,7 +634,8 @@ public final class ModNetwork {
             if (t.getControllingPassenger() != player || !p.sane() || Tracks.far(player, t, p.x(), p.y(), p.z(), 60)) return;
             t.adopt(p.vis());
             t.ay = p.ay() < -9000 ? Double.NaN : p.ay();
-            t.follow(p.x(), p.y(), p.z());
+            V3 at = com.monolith.f35b.entity.Lap.near(t, p.x(), p.y(), p.z());
+            t.follow(at.x, at.y, at.z);
             Tracks.told(player, t);
         });
         PayloadTypeRegistry.playC2S().register(RigState.TYPE, RigState.CODEC);
@@ -644,7 +646,7 @@ public final class ModNetwork {
             if (t.getControllingPassenger() != player || !p.sane() || Tracks.far(player, t, p.x(), p.y(), p.z(), 40)) return;
             t.adopt(p.vis(), false);
             t.st.vel = new V3(p.vx(), p.vy(), p.vz());
-            t.st.pos = new V3(p.x(), p.y(), p.z());
+            t.st.pos = com.monolith.f35b.entity.Lap.near(t, p.x(), p.y(), p.z());
             t.applyToEntity();
             Tracks.told(player, t);
         });
@@ -657,7 +659,7 @@ public final class ModNetwork {
             if (t.getControllingPassenger() != player || !p.sane() || Tracks.far(player, t, p.x(), p.y(), p.z(), 40)) return;
             t.adopt(p.vis(), false);
             t.st.vel = new V3(p.vx(), p.vy(), p.vz());
-            t.st.pos = new V3(p.x(), p.y(), p.z());
+            t.st.pos = com.monolith.f35b.entity.Lap.near(t, p.x(), p.y(), p.z());
             t.applyToEntity();
             Tracks.told(player, t);
         });
@@ -675,7 +677,7 @@ public final class ModNetwork {
             if (t.getControllingPassenger() != player || !p.sane() || Tracks.far(player, t, p.x(), p.y(), p.z(), 80)) return;
             t.adopt(p.vis(), false);
             t.st.vel = new V3(p.vx(), p.vy(), p.vz());
-            t.st.pos = new V3(p.x(), p.y(), p.z());
+            t.st.pos = com.monolith.f35b.entity.Lap.near(t, p.x(), p.y(), p.z());
             t.applyToEntity();
             Tracks.told(player, t);
             com.monolith.f35b.physics.Ahead.wake(t, p.vx(), p.vz());
@@ -686,7 +688,7 @@ public final class ModNetwork {
             if (t.getControllingPassenger() != player || !p.sane() || Tracks.far(player, t, p.x(), p.y(), p.z(), 40)) return;
             t.adopt(p.vis(), false);
             t.st.vel = new V3(p.vx(), p.vy(), p.vz());
-            t.st.pos = new V3(p.x(), p.y(), p.z());
+            t.st.pos = com.monolith.f35b.entity.Lap.near(t, p.x(), p.y(), p.z());
             t.applyToEntity();
             Tracks.told(player, t);
         });
@@ -698,7 +700,7 @@ public final class ModNetwork {
             if (t.getControllingPassenger() != player || !p.sane() || Tracks.far(player, t, p.x(), p.y(), p.z(), 80)) return;
             t.adopt(p.vis(), false);
             t.st.vel = new V3(p.vx(), p.vy(), p.vz());
-            t.st.pos = new V3(p.x(), p.y(), p.z());
+            t.st.pos = com.monolith.f35b.entity.Lap.near(t, p.x(), p.y(), p.z());
             t.applyToEntity();
             Tracks.told(player, t);
         });
@@ -709,7 +711,7 @@ public final class ModNetwork {
             if (t.getControllingPassenger() != player || !p.sane() || Tracks.far(player, t, p.x(), p.y(), p.z(), 80)) return;
             t.adopt(p.vis(), false);
             t.st.vel = new V3(p.vx(), p.vy(), p.vz());
-            t.st.pos = new V3(p.x(), p.y(), p.z());
+            t.st.pos = com.monolith.f35b.entity.Lap.near(t, p.x(), p.y(), p.z());
             t.applyToEntity();
             Tracks.told(player, t);
         });
@@ -818,7 +820,7 @@ public final class ModNetwork {
             if (Tracks.far(player, jet, p.x(), p.y(), p.z(), 200)) return;     // and not teleport
             jet.adopt(p.vis());
             jet.st.vel = new V3(p.vx(), p.vy(), p.vz());
-            jet.st.pos = new V3(p.x(), p.y(), p.z());
+            jet.st.pos = com.monolith.f35b.entity.Lap.near(jet, p.x(), p.y(), p.z());
             jet.applyToEntity();
             Tracks.told(player, jet);
             double ws = com.monolith.f35b.physics.FlightModel.worldScale(jet.st.vel.len());

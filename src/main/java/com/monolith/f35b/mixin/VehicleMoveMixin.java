@@ -1,9 +1,12 @@
 package com.monolith.f35b.mixin;
 
+import com.monolith.f35b.entity.Lap;
 import com.monolith.f35b.entity.MonolithVehicle;
+import net.minecraft.network.protocol.game.ServerboundMovePlayerPacket;
 import net.minecraft.network.protocol.game.ServerboundMoveVehiclePacket;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.network.ServerGamePacketListenerImpl;
+import net.minecraft.world.phys.Vec3;
 import org.spongepowered.asm.mixin.Mixin;
 import org.spongepowered.asm.mixin.Shadow;
 import org.spongepowered.asm.mixin.injection.At;
@@ -22,4 +25,14 @@ public abstract class VehicleMoveMixin {
     private void monolith$jetsMoveThemselves(ServerboundMoveVehiclePacket packet, CallbackInfo ci) {
         if (player.getVehicle() instanceof MonolithVehicle) ci.cancel();
     }
+
+    @Shadow public abstract void resetPosition();
+    /** He walks about in a machine that has just gone past the edge of the world: his own game has him where the machine is by now, and that is right. */
+    @Inject(method = "handleMovePlayer", at = @At("HEAD"))
+    private void monolith$goesAlong(ServerboundMovePlayerPacket m, CallbackInfo ci) {
+        if (!player.level().getServer().isSameThread() || !m.hasPosition() || player.isPassenger() || awaitingPositionFromClient != null || !Lap.went(player)) return;
+        double x = Lap.near(m.getX(0), player.getX()), z = Lap.near(m.getZ(0), player.getZ()), d = player.distanceToSqr(x, m.getY(0), z);
+        if (d > 25 && d < 60 * 60) { player.absSnapTo(x, m.getY(0), z); resetPosition(); }
+    }
+    @Shadow private Vec3 awaitingPositionFromClient;
 }

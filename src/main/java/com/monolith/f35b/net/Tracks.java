@@ -52,6 +52,7 @@ public final class Tracks {
     /** A driver's word is too far from where the server knows his machine. A few such words are on the way after it has been put somewhere else; if it goes on, the driver is put back. */
     public static boolean far(ServerPlayer by, Entity e, double x, double y, double z, double most) {
         Follow f = of(e);
+        x = com.monolith.f35b.entity.Lap.near(x, e.getX()); z = com.monolith.f35b.entity.Lap.near(z, e.getZ());                  // said before it went past the edge of the world
         if (e.distanceToSqr(x, y, z) <= most * most) { if (f != null) f.refused = 0; return false; }
         if (f != null && ++f.refused % 24 == 0 && ServerPlayNetworking.canSend(by, Put.TYPE)) ServerPlayNetworking.send(by, new Put(e.getId(), e.getX(), e.getY(), e.getZ()));
         return true;

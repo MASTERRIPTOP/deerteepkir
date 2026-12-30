@@ -1,5 +1,6 @@
 package com.monolith.f35b.physics;
 
+import com.monolith.f35b.entity.Lap;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.TicketType;
@@ -31,6 +32,7 @@ public final class Ahead {
         if (sp < 8 && there(l, x, z)) return Math.min(1, was + 0.05);
         double dx = sp < 1e-6 ? 0 : vx / sp, dz = sp < 1e-6 ? 0 : vz / sp, far = Math.max(NEAR + 8, Math.min(FAR, reach - 24)), free = far;      // the outermost ring is the last to come and the first to go
         for (double d = 0; d < far; d += 8) if (!there(l, x + dx * d, z + dz * d)) { free = d; break; }
+        if (free > NEAR && Lap.fresh()) free = far;                // has just gone past the edge of the world: the rest of the land is on its way
         double goal = Mth.clamp((free - NEAR) / (far - NEAR), 0, 1);
         if (free <= NEAR) return 0;                                                         // at the edge it stops there and then: this is the way through the world only, nobody is thrown forward
         return goal < was ? Math.max(goal, was - 0.12) : Math.min(goal, was + 0.02);
@@ -45,6 +47,7 @@ public final class Ahead {
         double sp = Math.hypot(vx, vz), dx = sp < 1e-6 ? 0 : vx / sp, dz = sp < 1e-6 ? 0 : vz / sp, far = 14 + Math.min(34, sp * 0.9), free = far;
         if (!there(l, x, z)) return 0;
         for (double d = 4; d < far; d += 6) if (!there(l, x + dx * d, z + dz * d)) { free = d; break; }
+        if (free > 9 && Lap.fresh()) free = far;
         double goal = Mth.clamp((free - 9) / (far - 9), 0, 1);
         return goal < was ? Math.max(goal, was - 0.2) : Math.min(goal, was + 0.05);
     }
@@ -59,7 +62,7 @@ public final class Ahead {
         if (sp < 25) return;
         for (int i = 1; i <= 3; i++) {
             double d = Math.min(sp * 1.6 * i, 150.0 * i);
-            l.getChunkSource().addTicketWithRadius(TicketType.PORTAL, new ChunkPos(BlockPos.containing(e.getX() + vx / sp * d, 0, e.getZ() + vz / sp * d)), 3);
+            l.getChunkSource().addTicketWithRadius(TicketType.PORTAL, new ChunkPos(BlockPos.containing(Lap.home(l, e.getX() + vx / sp * d), 0, Lap.home(l, e.getZ() + vz / sp * d))), 3);
         }
     }
     private Ahead() { }

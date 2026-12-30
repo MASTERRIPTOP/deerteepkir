@@ -72,6 +72,13 @@ public class LashEntity extends Entity {
         for (LashEntity e : ALL) if (!e.isRemoved() && e.level() == c.self().level() && e.entityData.get(CARRIER) == c.self().getId() && e.phase() != CHUTE && e.berth() == berth) return e;
         return null;
     }
+    /** What is chained down in there, and who sits in it. */
+    static void freight(Entity carrier, Set<Integer> things, Set<net.minecraft.server.level.ServerPlayer> who) {
+        for (LashEntity e : ALL) if (!e.isRemoved() && e.level() == carrier.level() && e.entityData.get(CARRIER) == carrier.getId()) {
+            things.add(e.getId()); Heavy h = e.load(); if (h == null) continue;
+            things.add(h.self().getId()); Lap.men(h.self(), who);
+        }
+    }
     /** How much is chained down in there. */
     public static int count(Holder c) { int n = 0; for (LashEntity e : ALL) if (!e.isRemoved() && e.level() == c.self().level() && e.phase() != CHUTE && e.entityData.get(CARRIER) == c.self().getId()) n++; return n; }
     private int berth() { return entityData.get(BERTH) % 100; }

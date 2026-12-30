@@ -37,6 +37,8 @@ public final class Matter {
         public Hull.Pose[] now, was;
         private int age;
         private boolean moved;
+        /** Where the hull has been lately: somebody who walks about in it is heard of late, and is where it was then. */
+        private final java.util.ArrayDeque<Hull.Pose> past = new java.util.ArrayDeque<>();
         private final boolean[] off;
         Form(Heavy h, String id, Hull hull) { this.h = h; this.id = id; this.hull = hull; g = hull.groups.values().toArray(Hull.Group[]::new); off = new boolean[g.length]; }
         public Hull.Pose body() { return now[0]; }
@@ -78,6 +80,31 @@ public final class Matter {
         return c;
     }
     static double up(Heavy h) { Form f = form(h); return f == null ? 0 : cg(h.self(), f.id); }
+    /** Players on foot in this machine or on top of it, on the server: their own games move them, and their word comes late. */
+    static List<net.minecraft.server.level.ServerPlayer> aboard(Heavy h) {
+        Form f = world(h.self().level()).forms.get(h.self().getId());
+        if (f == null || f.now == null || !(h.self().level() instanceof ServerLevel l)) return List.of();
+        List<net.minecraft.server.level.ServerPlayer> o = new ArrayList<>(2);
+        for (net.minecraft.server.level.ServerPlayer p : l.players()) if (!p.isPassenger() && !p.isSpectator() && in(f, p)) o.add(p);
+        return o;
+    }
+    private static boolean in(Form f, Entity e) {
+        V3 at = v(e.position());
+        if (at.sub(v(f.h.self().position())).lenSq() > sq(f.hull.reach + 80)) return false;
+        Hull.Group g = f.g[0];
+        for (Hull.Pose p : f.past) {
+            V3 q = p.in(at);
+            if (q.x > g.x0 - 0.8 && q.x < g.x1() + 0.8 && q.z > g.z0 - 0.8 && q.z < g.z1() + 0.8 && q.y > g.lo - 0.8 && q.y < g.hi + 2.6) return true;
+        }
+        return false;
+    }
+    /** Walks about in something that moves by itself. */
+    static boolean in(net.minecraft.server.level.ServerPlayer p) {
+        World w = WORLD.get(p.level());
+        if (w != null && !p.isPassenger() && !p.isSpectator()) for (Form f : w.forms.values()) if (f.hull.reach > 7 && f.now != null && in(f, p)) return true;
+        return false;
+    }
+
     /** Stands in the middle of something solid. */
     public static boolean stuck(Entity e) {
         World w = WORLD.get(e.level());
@@ -102,6 +129,13 @@ public final class Matter {
         Hull.Pose b = new Hull.Pose(v(e.position()).sub(q.rot(new V3(0, cg(e, f.id), 0))), q);
         Hull.Pose[] n = new Hull.Pose[f.g.length];
         for (int i = 0; i < n.length; i++) { f.off[i] = false; n[i] = f.g[i].name.equals("body") ? b : part(f, i, b); }
+        V3 lap = f.now == null ? null : Lap.of(f.now[0].at(), b.at());
+        if (lap != null) {                                                                   // past the edge of the world: whoever stands on it goes along
+            for (int i = 0; i < f.now.length; i++) f.now[i] = new Hull.Pose(f.now[i].at().add(lap), f.now[i].q());
+            f.past.clear();
+            for (var r : world(e.level()).rides.entrySet()) if (r.getValue().f == f && r.getKey() != null && Lap.of(v(r.getKey().position()), b.at()) != null) Lap.shift(r.getKey(), lap);
+        }
+        if (!e.level().isClientSide() && f.hull.reach > 7) { f.past.addLast(b); if (f.past.size() > 16) f.past.removeFirst(); }
         f.was = f.now == null || v(e.position()).sub(b.at()).len() > 1e4 || f.now[0].at().sub(b.at()).len() > 12 ? n : f.now;
         f.now = n;
         f.moved = false;

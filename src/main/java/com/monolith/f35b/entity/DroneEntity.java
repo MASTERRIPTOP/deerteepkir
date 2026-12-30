@@ -665,6 +665,8 @@ public class DroneEntity extends Entity implements MonolithVehicle, Follow.Seen 
     public boolean waiting() { return wait > 0; }
 
     // --------------------------------------------------------------- data sync
+    /** Whoever is shown it for the first time gets it as it is, not as machines are born: he may sit at its controls already and would fly on with an empty tank. */
+    @Override public void tell() { fillVis(); for (int i = 0; i < COUNT; i++) entityData.set(SYNC[i], vis[i]); }
     public void fillVis() {
         float[] v = vis;
         v[QX] = (float) q.x; v[QY] = (float) q.y; v[QZ] = (float) q.z; v[QW] = (float) q.w;

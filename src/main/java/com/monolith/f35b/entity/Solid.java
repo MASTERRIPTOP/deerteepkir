@@ -108,6 +108,20 @@ public final class Solid implements TankModel.Ground {
         last = r.vel;
     }
 
+    /** The whole world has gone one lap on under it, see {@link Lap}: every place it remembers goes along. */
+    void lap(V3 d, boolean way) {
+        if (seen != null) seen = seen.add(d);
+        if (rode != null) rodeAt = rodeAt.add(d);
+        h.rigid().pos = at(e);
+        if (h.rigid() instanceof com.monolith.f35b.physics.HeliModel.State s) Lap.hold(s, d);
+        if (way) follow.lap(d);
+        glide.cancel();
+    }
+    /** It stands on that ship. */
+    boolean on(Entity ship) { return rode == ship && ship != null && e.tickCount - rodeTick < 8; }
+    /** They hang on one rope. */
+    boolean tied(Heavy o) { for (int i = 0; i < 2; i++) if (live(i) && (ropes[i].end(0) == o || ropes[i].end(1) == o)) return true; return false; }
+
     /** After the server's last word has been taken over: the way it lies is that of the picture. */
     public void look() { Quat q = follow.q(); if (q != null) h.rigid().q = q; }
 

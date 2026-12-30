@@ -10,6 +10,8 @@ import java.util.Arrays;
  */
 public final class Trail {
     private static final int N = 32;
+    /** Size of the world that repeats itself. */
+    private static final double LAP = 16384;
     private final int[] at = new int[N];
     private final double[] x = new double[N], y = new double[N], z = new double[N];
     private final Quat[] q = new Quat[N];
@@ -31,6 +33,12 @@ public final class Trail {
 
     public void clear() { n = ways = wayAt = 0; head = Double.NaN; heard = -1e9; offset = V3.ZERO; turn = Quat.ID; expect = null; expectQ = null; behind = 0; }
 
+    /** Everything known of the way goes that far on: the world is a ring. */
+    public void lap(double dx, double dz) {
+        for (int i = 0; i < n; i++) { x[i] += dx; z[i] += dz; }
+        V3 d = new V3(dx, 0, dz); pos = pos.add(d); if (expect != null) expect = expect.add(d);
+    }
+
     /** What is shown now comes from elsewhere; the way goes on from there as soon as pieces come again. */
     public void from(V3 at, Quat r, V3 speed) { if (n > 0) clear(); pos = at; rot = r; pace = speed; expect = at.add(speed); expectQ = r; expectAt = Double.NaN; }
 
@@ -43,6 +51,8 @@ public final class Trail {
         source = far;
         if (n > 0) {
             int l = n - 1;
+            double lx = Math.rint((px - x[l]) / LAP) * LAP, lz = Math.rint((pz - z[l]) / LAP) * LAP;
+            if (lx != 0 || lz != 0) lap(lx, lz);                                                                         // past the edge of the world: the same way, one lap on
             double d = Math.abs(px - x[l]) + Math.abs(py - y[l]) + Math.abs(pz - z[l]);
             if (d > 64 + 40.0 * Math.max(1, stamp - at[l])) { clear(); source = far; }                                     // put somewhere else: nobody flies there
             else if (stamp <= at[l]) return;
