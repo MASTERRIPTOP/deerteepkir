@@ -12,9 +12,10 @@ public final class Planet {
 
     /**
      * The edition of the plan: 0 the map 1.2.0 and older; 1 the map 1.3.0, with order on the roads; 2 the map 1.4.0, with a square of its own for those who
-     * come, more bunkers, the catacombs and the locks of the vault. A chunk remembers under which it was made, and is brought up to this one from there.
+     * come, more bunkers, the catacombs and the locks of the vault; 3 the map 1.5.0, with stores of shells, batteries, trenches, garrison towns, dead districts, a power
+     * station and what has fallen from the sky, and with more houses on the bases there were. A chunk remembers under which it was made, and is brought up to this one from there.
      */
-    public static final int NOW = 2;
+    public static final int NOW = 3;
 
     public final Layout layout;
     /** The short names of the capitals that are peaceful, said before the plan is first asked for. Null: all of them, as the plan itself has it. */

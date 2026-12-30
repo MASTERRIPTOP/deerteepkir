@@ -36,5 +36,7 @@ public class Silo extends Site {
         Kit.fenceBox(c, -55, -55, 55, 55, 0, 3, P.WIRE_FENCE, P.CONC_WALL); Kit.fenceBox(c, -51, -51, 51, 51, 0, 2, P.CHAIN_FENCE, P.CONC_WALL); c.clear(-3, 1, 51, 3, 3, 55);
         for (int[] q : new int[][]{{-48, -48}, {48, -48}, {-48, 48}, {48, 48}}) Kit.watchtower(c, q[0], q[1], 0, 9, P.IRON, P.STEEL_FLOOR, P.OLIVE);
         Kit.mast(c, 44, 40, 0, 26);
+        if (c.ed < 3) return; Base.barracks(c, 14, 29, 40, 43, 2, Base.home(land), seed + 2, N); Base.men(c, 30, 1, 36, 10, 44); Base.garages(c, -49, -10, E, "btr82", "-"); c.set(46, 1, -8, c.f(P.CRATE_AMMO, W)); c.mark("loot", 46, 1, -8).with("table", Base.rounds(land)); c.set(46, 1, -5, c.f(P.CRATE_AMMO, W)); c.mark("loot", 46, 1, -5).with("table", Base.rounds(land)); Base.net(c, 40, -11, 48, -2, 5);
+        Mil.gunpit(c, -18, 44, 4, N); Base.machine(c, -18, 1, 44, "shilka", S, "aa"); Base.checkpoint(c, 0, 44, N);
     }
 }

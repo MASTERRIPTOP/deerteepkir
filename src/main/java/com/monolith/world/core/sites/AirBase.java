@@ -29,5 +29,15 @@ public class AirBase extends Site {
         Kit.fenceBox(c, -290, -106, 290, 106, 0, 3, P.CHAIN_FENCE, P.CONC_WALL); c.clear(-4, 1, 106, 4, 4, 106); c.fill(-4, 0, 70, 4, 0, 110, P.ASPHALT);
         for (int[] q : new int[][]{{-284, -100}, {284, -100}, {-284, 100}, {284, 100}, {-12, 100}, {12, 100}}) Kit.watchtower(c, q[0], q[1], 0, 9, P.IRON, P.STEEL_FLOOR, P.OLIVE);
         for (int i = 0; i < 7; i++) c.set(-3 + i, 1, 96 - (i % 2) * 6, c.f(P.JERSEY, E));
+        if (c.ed >= 3) more(c);
+    }
+    /** Since the map 1.5.0 an airfield is a town of its own: stores of bombs, a staff, a mess, a hospital, garages, launchers in their banks. */
+    private void more(Canvas c) {
+        short[] f = land >= Geo.RU && land <= Geo.IL ? Civ.flag(land) : new short[]{P.BLACK, P.RED, P.BLACK}; boolean west = land == Geo.US || land == Geo.DE || land == Geo.IL || land == Geo.GB || land == Geo.FR;
+        for (int i = 0; i < 3; i++) { int v = -46 + i * 19; Mil.igloo(c, -254, v, -234, v + 11, E, seed + 20 + i); for (int k = 0; k < 2; k++) { c.set(-251 + k * 4, 1, v + 2, c.f(P.CRATE_AMMO, S)); c.mark("loot", -251 + k * 4, 1, v + 2).with("table", Base.rounds(land)); } c.fill(-233, 0, v + 4, -222, 0, v + 7, P.ASPHALT); } c.fill(-226, 0, -49, -221, 0, 20, P.ASPHALT); Kit.fenceBox(c, -259, -49, -228, 6, 0, 3, P.WIRE_FENCE, P.CONC_WALL); for (int i = 0; i < 3; i++) c.clear(-228, 1, -43 + i * 19, -228, 3, -38 + i * 19);
+        Base.barracks(c, -254, 26, -206, 42, 2, Base.home(land), seed + 23, S); Base.mess(c, -196, 28, -168, 44, Base.home(land), seed + 24, S); Base.men(c, -230, 1, 34, 12, 44); Base.parade(c, -214, 64, -176, 92, f); Base.range(c, -254, 98, 4, 32); Kit.lamp(c, -200, 50, 0, 6); Kit.lamp(c, -164, 50, 0, 6);
+        Base.staff(c, 84, 42, 112, 60, 3, Mil.office(), seed + 25, S, f); Base.men(c, 98, 1, 51, 12, 44); Base.hospital(c, 122, 42, 150, 60, 2, seed + 26, S); Base.garages(c, 96, 84, N, west ? "stryker" : "btr82", "", "-", "tigr", "-"); Base.waterTower(c, 162, 64, 16); Base.fuel(c, 188, 54); c.fill(82, 0, 66, 176, 0, 70, P.ASPHALT);
+        c.fill(254, 0, -2, 270, 0, 22, P.PLATE); Base.berm(c, 253, -4, 271, 24, 3, S); Base.machine(c, 262, 1, 10, west ? "patriot" : "buk", N, "aa"); Base.berm(c, 222, -46, 240, -24, 3, E); c.fill(223, 0, -45, 239, 0, -25, P.PLATE); Base.machine(c, 231, 1, -35, west ? "patriot" : "s400", W, "aa");
+        Base.dugIn(c, -36, 88, S, west ? "m1a2" : "t72b3"); Base.dugIn(c, 36, 88, S, west ? "m2a3" : "bmp3"); c.mark("vehicle", 140, 2, -30).with("id", west ? "uh60" : "mi8").with("yaw", c.yaw(N)).with("group", "air"); Base.trench(c, -60, 100, -24, 100, S); Base.trench(c, 24, 100, 60, 100, S); Base.steps(c, -42, 99, N); Base.steps(c, 42, 99, N);
     }
 }

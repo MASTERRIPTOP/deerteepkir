@@ -22,5 +22,15 @@ public class Outpost extends Site {
         for (int i = 0; i < 6; i++) c.set(10 + i % 3, 1, 28 + i / 3, i % 2 == 0 ? P.DRUM_OLIVE : P.DRUM_RED);
         Kit.flag(c, 0, -12, 0, 10, P.BLACK, P.BLACK, P.RED); Kit.mast(c, -30, -30, 0, 22); Kit.lamp(c, 0, 10, 0, 6);
         c.mark("vehicle", 2, 1, 26).with("id", (seed & 1) == 0 ? "tigr" : "btr82").with("yaw", c.yaw(S)).with("group", "armor");
+        if (c.ed < 3) return;
+        // since the map 1.5.0 no two camps are the same: a store of shells everywhere, and one thing more
+        Mil.igloo(c, 17, -34, 33, -22, S, seed + 3); c.set(20, 1, -31, c.f(P.CRATE_AMMO, S)); c.mark("loot", 20, 1, -31).with("table", Base.rounds(land)); int v = Math.floorMod(seed >> 3, 4);
+        switch (v) {
+            case 0 -> { Base.waterTower(c, -26, -22, 12); Base.garages(c, 26, 26, W, "-"); }
+            case 1 -> { for (int i = 0; i < 2; i++) { Mil.gunpit(c, -24, -30 + i * 14, 3, E); c.mark("entity", -24, 1, -30 + i * 14).with("id", "monolith_f35b:mortar82").with("yaw", c.yaw(S)); } Base.net(c, -30, -36, -18, -10, 6); }
+            case 2 -> { c.fill(-32, 1, -30, -24, 3, -27, P.BOX_OLIVE); c.fill(-31, 1, -29, -25, 2, -28, B.AIR); c.clear(-28, 1, -27, -28, 2, -27); c.set(-31, 1, -28, c.f(P.RACK, E)); c.set(-25, 1, -28, c.f(P.COMPUTER, W)); c.set(-22, 1, -28, c.f(P.GENERATOR, S)); Kit.radome(c, -27, -17, 0, 4, 3); Base.net(c, -34, -33, -21, -24, 5); }
+            default -> { Base.hospital(c, -34, -34, -17, -20, 1, seed, E); }
+        }
+        Base.trench(c, 28, 4, 28, 16, E); Base.steps(c, 28, 17, S);
     }
 }

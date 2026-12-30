@@ -16,5 +16,7 @@ public class Radar extends Site {
         String[] v = {"buk", "tor", "pantsir"}; int k = 0;
         for (int[] q : new int[][]{{-28, -26}, {28, 6}, {14, 30}}) { Mil.gunpit(c, q[0], q[1], 6, S); c.mark("vehicle", q[0], 1, q[1]).with("id", v[k++]).with("yaw", 0).with("group", "aa"); }
         Kit.fenceBox(c, -39, -39, 39, 39, 0, 3, P.WIRE_FENCE, P.CONC_WALL); c.clear(-2, 1, 39, 2, 3, 39); Kit.watchtower(c, -34, 34, 0, 8, P.IRON, P.STEEL_FLOOR, P.OLIVE);
+        if (c.ed < 3) return; Base.staff(c, -37, -13, -18, 6, 2, Mil.office(), seed + 2, E, null); Base.men(c, -27, 1, -4, 8, 36); c.set(20, 1, -34, c.f(P.GENERATOR, S)); c.set(17, 1, -34, c.f(P.GENERATOR, S)); Base.net(c, 12, -37, 24, -31, 5); c.set(14, 1, -34, c.f(P.CRATE_AMMO, S)); c.mark("loot", 14, 1, -34).with("table", Base.rounds(land));
+        Kit.nest(c, -8, 34, 0, 2, N); Kit.nest(c, 8, 34, 0, 2, N); Kit.pillbox(c, 33, -14, 0, 3, W);
     }
 }

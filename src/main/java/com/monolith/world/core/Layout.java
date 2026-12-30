@@ -33,7 +33,7 @@ public final class Layout {
         index();
         Roads r = new Roads(this); Plan.roads(this, r);
         roads = r;
-        int had = sites.size(); Plan.later(this); if (sites.size() > had) index();                 // the roads know nothing of these, and so they run as they ran before
+        int had = sites.size(); Plan.later(this); Plan.latest(this); if (sites.size() > had) index();                 // the roads know nothing of these, and so they run as they ran before
     }
 
     /** Puts a place on the map; false if it would overlap one that is there already. */

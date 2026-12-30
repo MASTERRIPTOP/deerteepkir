@@ -160,6 +160,31 @@ final class Plan {
             l.add(new Catacombs("catacombs" + n, (String) q[0], p[0], p[1], K.land[K.k(p[0], p[1])], p[2])); }
     }
 
+    private interface Maker { Site make(String id, String name, int x, int z, int rot, int land, int y); }
+    private static int put(Layout l, String id, int n, String name, int r, int rough, int land, int wx, int wz, Maker m) {
+        int[] p = apart(l, wx, wz, r, 700, land, rough); if (p == null) p = apart(l, wx, wz, r, 1300, land, rough + 5); if (p == null) p = apart(l, wx, wz, r, 1500, -1, rough + 8); if (p == null) { System.out.println("[monolith_world] no room for " + name); return n; }
+        Site s = m.make(id + (n + 1), name, p[0], p[1], turn(p[0], p[1]), K.land[K.k(p[0], p[1])], p[2]); return l.add(s) ? n + 1 : n;
+    }
+    /**
+     * What has come with the map 1.5.0, set down like {@link #later}: nothing that stood before has moved. The largest go first, they are the hardest to find room for.
+     */
+    static void latest(Layout l) {
+        int n = put(l, "station", 0, "АЭС «Монолит»", 200, 14, Geo.UA, -1500, -1900, Forts.Station::new);
+        n = put(l, "ruins", 0, "Мёртвый район «Полесье»", 124, 13, Geo.DE, -5400, -2600, Forts.Ruins::new); put(l, "ruins", n, "Мёртвый район «Стекло»", 124, 12, Geo.WASTE, 4300, 4700, Forts.Ruins::new);
+        Object[][] g = {{"Гарнизон «Гвардейский»", Geo.RU, 1700, -4900}, {"Форт «Либерти»", Geo.US, -3000, 4700}, {"Гарнизон «Лотос»", Geo.CN, 5600, -1200}, {"Казармы «Рейн»", Geo.DE, -4500, -3300}}; n = 0; for (Object[] q : g) n = put(l, "garrison", n, (String) q[0], 124, 12, (Integer) q[1], (Integer) q[2], (Integer) q[3], Forts.Garrison::new);
+        Object[][] y = {{"Полигон «Капустник»", Geo.RU, 300, -5000}, {"Полигон «Мираж»", Geo.WASTE, 3000, 4500}}; n = 0; for (Object[] q : y) n = put(l, "range", n, (String) q[0], 128, 12, (Integer) q[1], (Integer) q[2], (Integer) q[3], Forts.Range::new);
+        Object[][] d = {{"Арсенал «Сосна»", Geo.RU, 3200, -5900}, {"Арсенал «Каньон»", Geo.US, -4900, 4300}, {"Арсенал «Нефрит»", Geo.CN, 6100, 300}, {"Арсенал «Ржавый»", Geo.WASTE, 2700, 5900}, {"Арсенал «Степь»", Geo.UA, -2000, -3400}, {"Арсенал «Шварц»", Geo.DE, -5600, -2700}}; n = 0; for (Object[] q : d) n = put(l, "depot", n, (String) q[0], 70, 12, (Integer) q[1], (Integer) q[2], (Integer) q[3], Forts.Depot::new);
+        Object[][] b = {{"Батарея «Гром»", Geo.RU, -300, -4000}, {"Батарея «Молния»", Geo.US, -2600, 6400}, {"Батарея «Тайфун»", Geo.CN, 4600, 1500}, {"Батарея «Кресси»", Geo.FR, -5700, -300}, {"Батарея «Пепел»", Geo.WASTE, 4800, 5200}}; n = 0; for (Object[] q : b) n = put(l, "battery", n, (String) q[0], 66, 12, (Integer) q[1], (Integer) q[2], (Integer) q[3], Forts.Battery::new);
+        Object[][] a = {{"Позиция ПВО «Щит»", Geo.RU, 2100, -6200}, {"Позиция ПВО «Пэтриот»", Geo.US, -1500, 5000}, {"Позиция ПВО «Красный флаг»", Geo.CN, 5300, -2600}, {"Позиция ПВО «Купол»", Geo.IL, 2400, 3500}, {"Позиция ПВО «Чайка»", Geo.UA, -3300, -3300}}; n = 0; for (Object[] q : a) n = put(l, "sam", n, (String) q[0], 66, 12, (Integer) q[1], (Integer) q[2], (Integer) q[3], Forts.Sam::new);
+        Object[][] t = {{"Укрепрайон «Рубеж»", Geo.RU, 500, -2200}, {"Укрепрайон «Аламо»", Geo.US, -3700, 3700}, {"Укрепрайон «Стена»", Geo.CN, 4100, -2700}, {"Укрепрайон «Запад»", Geo.DE, -4800, -3000}, {"Укрепрайон «Серый»", Geo.WASTE, 3600, 6000}, {"Укрепрайон «Нива»", Geo.UA, -2700, -2300}}; n = 0; for (Object[] q : t) n = put(l, "line", n, (String) q[0], 78, 12, (Integer) q[1], (Integer) q[2], (Integer) q[3], Forts.Line::new);
+        // strewn over all lands: what has come down or was left behind
+        String[] what = {"Упавший транспортник", "Сбитый вертолёт", "Разбитая колонна"}; n = 0;
+        for (int k = 0; k < 4000 && n < 24; k++) {
+            int[] p = strewn(k, 307); int q0 = K.k(p[0], p[1]); if (K.h[q0] < Geo.SEA + 3 || K.river[q0] || K.land[q0] == Geo.CITADEL || K.land[q0] == Geo.HUB) continue; boolean far = true; for (Site s : l.sites) if (s instanceof Forts.Crash && Geo.dist(s.x, s.z, p[0], p[1]) < 1700) far = false; if (!far) continue;
+            int[] at = apart(l, p[0], p[1], 34, 128, -1, 9); if (at == null) continue; final int kind = n % 3; Site s = new Forts.Crash("crash" + (n + 1), what[kind], at[0], at[1], turn(at[0], at[1]), K.land[K.k(at[0], at[1])], at[2], kind); if (l.add(s)) n++;
+        }
+    }
+
     /** The net of roads: every place to its neighbours, the capitals by highways, the Citadel to the southern cape by the long bridge. */
     static void roads(Layout l, Roads r) {
         long t = System.nanoTime(); r.survey();
