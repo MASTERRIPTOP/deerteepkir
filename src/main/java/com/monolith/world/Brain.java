@@ -29,8 +29,8 @@ import java.util.UUID;
 
 /**
  * Brings the places to life. When somebody first comes near a place, its garrisons take their posts, its machines are parked,
- * its chests are filled and its helpers stand where they belong: once, the world remembers. And it keeps watch: a base that
- * still has its own men raises the alarm when strangers come inside and shuts the gates it had left open.
+ * its chests are filled and its helpers stand where they belong: the world remembers, and does it again when the hour of plenty has struck
+ * ({@link Fresh}). And it keeps watch: a base that still has its own men raises the alarm when strangers come inside and shuts the gates it had left open.
  */
 public final class Brain {
     private Brain() { }
@@ -46,21 +46,22 @@ public final class Brain {
         if (t % 40 == 11 && Conf.now.populate) { int budget = 10; for (ServerPlayer p : l.players()) for (Site site : Planet.get().layout.near(p.getBlockX(), p.getBlockZ())) { if (Geo.dist(site.x, site.z, p.getX(), p.getZ()) > Math.hypot(site.hu, site.hv) + 110) continue; budget = wake(s, l, site, budget, false); if (budget <= 0) return; } }
         if (t % 40 == 27) { names(l); if (Conf.now.alarm) watch(s, l); }
         if (t % 10 == 3 && Conf.now.helpers) Helpers.tick(l);
-        if (t % 40 == 33) { Boards.tick(l); gone(l); } if (t % 100 == 71) Locks.show(l); if (t % 1200 == 555) refills(l);
+        if (t % 40 == 33) { Boards.tick(l); gone(l); } if (t % 100 == 71) Locks.show(l); if (t % 400 == 155) refills(l);
     }
 
     /** Does what is left to do at a place and can be done now. */
     static int wake(MinecraftServer s, ServerLevel l, Site site, int budget, boolean force) {
         List<Mark> ms = site.marks(); if (ms.isEmpty()) return budget;
-        String was = State.now.done.getOrDefault(site.id, ""); if (was.length() == ms.size() && was.indexOf('0') < 0) return budget;
+        String was = State.now.done.getOrDefault(site.id, ""); if (was.length() == ms.size() && was.indexOf('0') < 0 && was.indexOf('2') < 0) return budget;
+        if (was.isEmpty()) { long now = System.currentTimeMillis(); State.now.filled.put(site.id, now); State.now.parked.put(site.id, now); }
         char[] d = new char[ms.size()]; for (int i = 0; i < d.length; i++) d[i] = i < was.length() ? was.charAt(i) : '0';
         boolean changed = was.length() != d.length;
         for (int i = 0; i < d.length && budget > 0; i++) {
-            if (d[i] != '0') continue; Mark m = ms.get(i);
+            if (d[i] != '0' && d[i] != '2') continue; Mark m = ms.get(i);
             if (!acts(m.kind)) { d[i] = '1'; changed = true; continue; }
             BlockPos at = new BlockPos(m.x, m.y, m.z); if (!l.isLoaded(at) || !l.areEntitiesLoaded(ChunkPos.asLong(at)) || !Mend.ready(l, at)) continue;
             if (!force && !comes(l, site, m)) continue;
-            try { make(s, l, site, m); made++; } catch (Throwable e) { failed++; System.err.println("[monolith_world] " + site.id + " " + m + ": " + e); }
+            try { if (!make(s, l, site, m, d[i] == '2')) continue; made++; } catch (Throwable e) { failed++; System.err.println("[monolith_world] " + site.id + " " + m + ": " + e); }
             d[i] = '1'; changed = true; budget--;
         }
         if (changed) { State.now.done.put(site.id, new String(d)); State.dirty = true; }
@@ -76,6 +77,57 @@ public final class Brain {
     }
     private static boolean acts(String kind) { return kind.equals("garrison") || kind.equals("vehicle") || kind.equals("entity") || kind.equals("loot") || kind.equals("npc") || kind.equals("text") || kind.equals("cage"); }
 
+    /** The places the Monolith takes back whoever has driven it out. */
+    private static boolean deep(Site s) { return s.type.equals("citadel") || s.type.equals("catacombs") || s.type.equals("bunker"); }
+    /** Does somebody else hold this place by now: does its land belong to a country, or do men of a player stand in it? */
+    private static boolean taken(ServerLevel l, Site site, Mark m) {
+        try {
+            Class<?> war = Class.forName("com.monolith.f35b.war.War"); Method f = war.getDeclaredMethod("owner", int.class); f.setAccessible(true);
+            if (!String.valueOf(f.invoke(null, (int) war.getMethod("cell", double.class, double.class).invoke(null, m.x + 0.5, m.z + 0.5))).isEmpty()) return true;
+        } catch (ReflectiveOperationException | RuntimeException e) { /* a mod built otherwise: then only the men count */ }
+        double r = Math.hypot(site.hu, site.hv); for (Entity e : l.getEntities((Entity) null, new AABB(m.x - r, m.y - 60, m.z - r, m.x + r, m.y + 60, m.z + r), q -> id(q).equals("monolith_f35b:garrison"))) if (!foe(e)) return true; return false;
+    }
+    private static boolean close(ServerLevel l, Mark m, double r) { return l.getNearestPlayer(m.x + 0.5, m.y, m.z + 0.5, r, e -> !e.isSpectator() && !((net.minecraft.world.entity.player.Player) e).isCreative()) != null; }
+    /** Something of the arsenal that is no man and lies in nobody's hand: a machine, a gun, a pump. */
+    private static Entity found(ServerLevel l, Mark m, String id, double r) { List<Entity> q = l.getEntities((Entity) null, new AABB(m.x + 0.5 - r, m.y - 2, m.z + 0.5 - r, m.x + 0.5 + r, m.y + 4, m.z + 0.5 + r), e -> id.isEmpty() ? id(e).startsWith("monolith_f35b:") && e.getBbWidth() >= 1.4 && e.isPickable() && !(e instanceof net.minecraft.world.entity.LivingEntity) : id(e).equals(id)); return q.isEmpty() ? null : q.get(0); }
+    /** The tanks of a refinery or of a filling station come up to what they held at first. */
+    private static void pour(Entity e, int n) {
+        if (n <= 0) return; try { Method get = e.getClass().getMethod("stock", int.class), set = e.getClass().getMethod("stock", int.class, int.class); for (int k = 1; k <= 3; k++) if ((Integer) get.invoke(e, k) < n) set.invoke(e, k, n); } catch (ReflectiveOperationException | RuntimeException x) { /* this one holds nothing */ }
+    }
+    /** Were the yards of this place filled the last time it was made fresh, or only its chests? */
+    private static boolean yards(Site site) { return State.now.parked.getOrDefault(site.id, 0L) >= State.now.filled.getOrDefault(site.id, 0L); }
+
+    /** Does what a mark says. {@code again}: it was done before and is to be done once more. False: not yet, somebody stands there. */
+    private static boolean make(MinecraftServer s, ServerLevel l, Site site, Mark m, boolean again) throws Exception {
+        if (again) switch (m.kind) {
+            case "garrison" -> { if (!deep(site) && ARSENAL) { if (taken(l, site, m)) return true; if (found(l, m, "monolith_f35b:garrison", 1.5) == null && close(l, m, 26)) return false; } }
+            case "vehicle" -> { if (found(l, m, "", 3) != null) return true; if (close(l, m, 18)) return false; }
+            case "entity" -> { Entity e = found(l, m, m.get("id", ""), 3); if (e != null) { pour(e, m.num("stock", 0)); return true; } if (!yards(site)) return true; if (close(l, m, 12)) return false; }
+            case "loot" -> { return fill(s, l, site, m); }
+            default -> { }
+        }
+        make(s, l, site, m); return true;
+    }
+    private static final int KEEPS = 5;
+    /**
+     * A chest that has been filled before. An empty one is as at first. One somebody has left a thing or two in gets new things beside them; one with more in it than that is still
+     * full, or it has become somebody's own. One that has been broken stands there again, but not in a town, where the house may be somebody's by now.
+     */
+    private static boolean fill(MinecraftServer s, ServerLevel l, Site site, Mark m) {
+        BlockPos at = new BlockPos(m.x, m.y, m.z); String table = "chests/" + m.get("table", "common") + (ARSENAL ? "" : "_plain");
+        if (l.getBlockEntity(at) == null && l.getBlockState(at).isAir() && !site.type.equals("town") && !site.type.equals("village") && !site.type.equals("capital")) {
+            short b = Planet.get().chunk(at.getX() >> 4, at.getZ() >> 4)[Planet.index(at.getX(), at.getY(), at.getZ())]; if (b > 0) l.setBlock(at, LoopGenerator.state(b), 3);
+        }
+        if (!(l.getBlockEntity(at) instanceof net.minecraft.world.Container c)) return true;
+        if (c instanceof net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity r && r.getLootTable() != null) return true;                 // nobody has opened it yet
+        if (c.isEmpty()) { run(s, l, "data merge block " + m.x + " " + m.y + " " + m.z + " {LootTable:\"monolith_world:" + table + "\"}"); return true; }
+        int n = c.getContainerSize(), full = 0; for (int i = 0; i < n; i++) if (!c.getItem(i).isEmpty()) full++; if (full >= KEEPS) return true;
+        var t = s.reloadableRegistries().getLootTable(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.LOOT_TABLE, WorldMod.id(table)));
+        var with = new net.minecraft.world.level.storage.loot.LootParams.Builder(l).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, net.minecraft.world.phys.Vec3.atCenterOf(at)).create(net.minecraft.world.level.storage.loot.parameters.LootContextParamSets.CHEST);
+        for (var x : t.getRandomItems(with)) for (int k = 0, i = l.random.nextInt(n); k < n; k++, i = (i + 1) % n) if (c.getItem(i).isEmpty()) { c.setItem(i, x); break; }
+        c.setChanged(); return true;
+    }
+
     private static void make(MinecraftServer s, ServerLevel l, Site site, Mark m) throws Exception {
         String at = String.format(Locale.ROOT, "%.1f %d %.1f", m.x + 0.5, m.y, m.z + 0.5);
         switch (m.kind) {
@@ -84,7 +136,7 @@ public final class Brain {
                 // a post its own men still hold stays as it is; one that has been taken from them is taken back
                 boolean held = false; for (Entity e : l.getEntities((Entity) null, new AABB(m.x - 1, m.y - 1, m.z - 1, m.x + 2, m.y + 3, m.z + 2), q -> id(q).equals("monolith_f35b:garrison"))) { if (m.num("hostile", 0) == 0 || foe(e)) held = true; else { call(e, "withdraw", l); e.discard(); } } if (held) return;
                 int size = Math.max(1, Math.min(16, (int) Math.round(m.num("size", 8) * Conf.now.soldiers)));
-                run(s, l, "summon monolith_f35b:garrison " + at + " {hostile:" + m.num("hostile", 0) + "b,size:" + size + ",radius:" + m.num("radius", 20) + ",crew:" + m.num("crew", 1) + "b,army:\"" + m.get("army", "") + "\",kit:\"" + m.get("kit", "") + "\",Tags:[\"mw\"]}");
+                run(s, l, "summon monolith_f35b:garrison " + at + " {hostile:" + m.num("hostile", 0) + "b,size:" + size + ",radius:" + m.num("radius", 20) + ",crew:" + m.num("crew", 1) + "b,army:\"" + m.get("army", "") + "\",kit:\"" + m.get("kit", "") + "\"" + drill(site, m) + ",Tags:[\"mw\"]}");
                 for (Entity e : l.getEntities((Entity) null, new AABB(m.x - 1, m.y - 1, m.z - 1, m.x + 2, m.y + 3, m.z + 2), q -> id(q).equals("monolith_f35b:garrison"))) { Method f = e.getClass().getDeclaredMethod("deploy", ServerLevel.class); f.setAccessible(true); f.invoke(e, l); }
             }
             case "vehicle" -> { if (Conf.now.vehicles && ARSENAL) run(s, l, "summon monolith_f35b:" + m.get("id", "t90m") + " " + at + " {Rotation:[" + m.get("yaw", "0") + "f,0f],Tags:[\"mw\"]}"); }
@@ -95,6 +147,11 @@ public final class Brain {
             case "cage" -> run(s, l, "data merge block " + m.x + " " + m.y + " " + m.z + " {SpawnData:{entity:{id:\"" + m.get("id", "minecraft:husk") + "\"}},SpawnPotentials:[],RequiredPlayerRange:12s,MaxNearbyEntities:4s,SpawnCount:2s,SpawnRange:3s,MinSpawnDelay:300s,MaxSpawnDelay:900s}");
             default -> { }
         }
+    }
+    /** What a mark asks of its men besides their number: how hard they fight, and whether the Warden of the Monolith is among them. A mod from before 9.14 knows nothing of either and passes them by. */
+    static String drill(Site site, Mark m) {
+        boolean core = site.type.equals("citadel"); String d = core && !Conf.now.citadel_level.isBlank() ? Conf.now.citadel_level.replaceAll("[^a-z_]", "") : m.get("drill", ""); boolean w = m.num("warden", 0) == 1 && (!core || Conf.now.citadel_warden);
+        return (d.isEmpty() ? "" : ",drill:\"" + d + "\"") + (w ? ",warden:1b" : "");
     }
     /** People and guards who stood where an older map had them and nobody stands now: they go when their chunk is there. */
     private static void gone(ServerLevel l) {
@@ -108,24 +165,25 @@ public final class Brain {
     private static boolean foe(Entity e) { try { return (Boolean) e.getClass().getMethod("hostile").invoke(e); } catch (ReflectiveOperationException | RuntimeException x) { return true; } }
     private static void call(Entity e, String name, ServerLevel l) { try { Method f = e.getClass().getDeclaredMethod(name, ServerLevel.class); f.setAccessible(true); f.invoke(e, l); } catch (ReflectiveOperationException | RuntimeException x) { System.err.println("[monolith_world] " + name + ": " + x); } }
 
-    /** Marks of a place that are to be done once more: chests filled, men at posts nobody holds any longer. */
+    /** Marks of a place that are to be done once more: chests filled, men at posts nobody holds any longer, machines in their yards. */
     static int refill(ServerLevel l, Site site, java.util.function.Predicate<Mark> which) {
         List<Mark> ms = site.marks(); String was = State.now.done.getOrDefault(site.id, ""); if (was.length() != ms.size()) return 0; char[] d = was.toCharArray(); int n = 0;
-        for (int i = 0; i < d.length; i++) if (d[i] == '1' && which.test(ms.get(i))) { d[i] = '0'; n++; }
+        for (int i = 0; i < d.length; i++) if (d[i] == '1' && which.test(ms.get(i))) { d[i] = '2'; n++; }
         if (n > 0) { State.now.done.put(site.id, new String(d)); State.dirty = true; } return n;
     }
     /**
-     * The Citadel and the catacombs live on: after so many hours, when nobody is near, their chests are full again and their posts manned. A chest is only
-     * filled anew where its chunk can be looked at: what somebody has laid into one of them stays, and nothing is put to it.
+     * What the hour of plenty means for the places people have been to. A bunker is stocked when it opens; the Citadel and the catacombs wait until nobody is near, for they take
+     * their posts back; everywhere else a chest is filled at once and the men come when nobody stands on their post.
      */
-    private static void refills(ServerLevel l) {
-        if (Conf.now.refill_hours <= 0) return; long now = System.currentTimeMillis();
+    static void refills(ServerLevel l) {
+        long hour = State.now.fresh, now = System.currentTimeMillis(); if (hour <= 0 || Fresh.period() == 0) return; int places = 0, n = 0;
         for (Site s : Planet.get().layout.sites) {
-            if (!s.type.equals("citadel") && !s.type.equals("catacombs") || !State.now.done.containsKey(s.id)) continue; Long last = State.now.filled.get(s.id); if (last == null) { State.now.filled.put(s.id, now); State.dirty = true; continue; }
-            if (now - last < Conf.now.refill_hours * 3_600_000L) continue; boolean near = false; for (ServerPlayer p : l.players()) if (Geo.dist(s.x, s.z, p.getX(), p.getZ()) < Math.hypot(s.hu, s.hv) + 160) near = true; if (near) continue;
-            State.now.filled.put(s.id, now); int vault = s.y - 8; boolean shut = !Locks.done() || Locks.need() == 0;
-            int n = refill(l, s, m -> m.kind.equals("garrison") || m.kind.equals("loot") && !(s.type.equals("citadel") && m.get("table", "").equals("vault") && m.y < vault && shut)); System.out.println("[monolith_world] " + s.name + " is manned and stocked anew: " + n);
+            if (s.type.equals("bunker") || !State.now.done.containsKey(s.id)) continue; Long last = State.now.filled.get(s.id); if (last != null && last >= hour) continue;
+            if (deep(s)) { boolean near = false; for (ServerPlayer p : l.players()) if (Geo.dist(s.x, s.z, p.getX(), p.getZ()) < Math.hypot(s.hu, s.hv) + 160) near = true; if (near) continue; }
+            State.now.filled.put(s.id, now); State.dirty = true; int vault = s.y - 8; boolean shut = !Locks.done() || Locks.need() == 0, yards = Conf.now.refill_vehicle_hours > 0 && now - State.now.parked.getOrDefault(s.id, 0L) >= Conf.now.refill_vehicle_hours * 3_600_000d - 60_000; if (yards) State.now.parked.put(s.id, now);
+            n += refill(l, s, m -> m.kind.equals("garrison") && Conf.now.refill_garrisons || m.kind.equals("loot") && !(s.type.equals("citadel") && m.get("table", "").equals("vault") && m.y < vault && shut) || m.kind.equals("entity") && (yards || m.num("stock", 0) > 0) || yards && m.kind.equals("vehicle")); places++;
         }
+        if (places > 0) System.out.println("[monolith_world] made fresh: " + places + " places, " + n + " chests, posts and yards");
     }
     static String id(Entity e) { return String.valueOf(BuiltInRegistries.ENTITY_TYPE.getKey(e.getType())); }
 
@@ -166,7 +224,7 @@ public final class Brain {
                 BlockPos at = new BlockPos(x, y, z); if (!l.isLoaded(at) || !l.getBlockState(at).isAir() || !l.getBlockState(at.above()).isAir() || !l.getBlockState(at.below()).isFaceSturdy(l, at.below(), net.minecraft.core.Direction.UP)) continue;
                 // out of a corner nobody looks into, as long as there is one
                 if (k < 40) { boolean seen = false; for (ServerPlayer o : in) if (o.distanceToSqr(x, y, z) < 90 * 90 && l.clip(new net.minecraft.world.level.ClipContext(o.getEyePosition(), new net.minecraft.world.phys.Vec3(x + .5, y + 1.6, z + .5), net.minecraft.world.level.ClipContext.Block.VISUAL, net.minecraft.world.level.ClipContext.Fluid.NONE, o)).getType() == net.minecraft.world.phys.HitResult.Type.MISS) seen = true; if (seen) break; }
-                run(s, l, "summon monolith_f35b:garrison " + (x + .5) + " " + y + " " + (z + .5) + " {hostile:1b,size:" + Math.min(12, 4 + n) + ",radius:30,crew:0b,army:\"mono\",kit:\"black\",Tags:[\"mw\",\"mw_wave\"]}");
+                run(s, l, "summon monolith_f35b:garrison " + (x + .5) + " " + y + " " + (z + .5) + " {hostile:1b,size:" + Math.min(12, 4 + n) + ",radius:30,crew:0b,army:\"mono\",kit:\"black\"" + (Conf.now.citadel_level.isBlank() ? "" : ",drill:\"" + Conf.now.citadel_level.replaceAll("[^a-z_]", "") + "\"") + ",Tags:[\"mw\",\"mw_wave\"]}");
                 for (Entity e : l.getEntities((Entity) null, new AABB(at).inflate(1), q -> q.getTags().contains("mw_wave"))) {
                     call(e, "deploy", l);
                     // they do not hold this corner: they go where he was seen

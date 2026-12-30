@@ -36,8 +36,10 @@ public final class State {
     public long dropNext, dropUntil; public int[] dropAt;
     /** The sockets of the vault that are filled, as bits, and who has filled each of them. */
     public int locks; public String[] lockBy = {"", "", "", ""};
-    /** When the chests of a place that fills itself again were last filled. */
-    public Map<String, Long> filled = new HashMap<>();
+    /** When a place was last made fresh, and when its machines were last put into its yards; and the hour the whole map was last made fresh at. */
+    public Map<String, Long> filled = new HashMap<>(), parked = new HashMap<>(); public long fresh;
+    /** Who has already seen the picture of all the keys in one hand, and in which season. */
+    public Map<String, Long> seen = new HashMap<>();
     /** The edition of the plan this book was last kept under, and what still stands where it had it: "x y z" of people and signs that are to go. */
     public int edition; public List<String> gone = new ArrayList<>();
 
@@ -47,7 +49,7 @@ public final class State {
     static Path dir(MinecraftServer s) { return s.getWorldPath(LevelResource.ROOT).resolve("monolith_world"); }
     static void load(MinecraftServer s) {
         now = new State(); dirty = false;
-        try { Path f = dir(s).resolve("state.json"); if (Files.isRegularFile(f)) { State t = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), State.class); if (t != null) { if (t.done == null) t.done = new HashMap<>(); if (t.gates == null) t.gates = new HashMap<>(); if (t.wins == null) t.wins = new ArrayList<>(); if (t.kit == null) t.kit = new HashMap<>(); if (t.travel == null) t.travel = new HashMap<>(); if (t.heal == null) t.heal = new HashMap<>(); if (t.filled == null) t.filled = new HashMap<>(); if (t.gone == null) t.gone = new ArrayList<>(); if (t.bunkerAt == null) t.bunkerAt = ""; if (t.lockBy == null || t.lockBy.length != 4) t.lockBy = new String[]{"", "", "", ""}; now = t; } } }
+        try { Path f = dir(s).resolve("state.json"); if (Files.isRegularFile(f)) { State t = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), State.class); if (t != null) { if (t.done == null) t.done = new HashMap<>(); if (t.gates == null) t.gates = new HashMap<>(); if (t.wins == null) t.wins = new ArrayList<>(); if (t.kit == null) t.kit = new HashMap<>(); if (t.travel == null) t.travel = new HashMap<>(); if (t.heal == null) t.heal = new HashMap<>(); if (t.filled == null) t.filled = new HashMap<>(); if (t.parked == null) t.parked = new HashMap<>(); if (t.seen == null) t.seen = new HashMap<>(); if (t.gone == null) t.gone = new ArrayList<>(); if (t.bunkerAt == null) t.bunkerAt = ""; if (t.lockBy == null || t.lockBy.length != 4) t.lockBy = new String[]{"", "", "", ""}; now = t; } } }
         catch (Exception e) { System.err.println("[monolith_world] state.json: " + e); }
     }
     /**

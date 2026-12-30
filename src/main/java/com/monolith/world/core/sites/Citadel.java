@@ -421,6 +421,7 @@ public class Citadel extends Site {
         int cy = 8 + 21 * 5 + 1; c.set(262, cy, 240, c.f(P.DESK, S)); c.set(264, cy, 240, c.f(P.COMPUTER, S)); c.set(266, cy, 240, c.f(P.RADIO, S)); for (int v = 244; v <= 258; v += 2) c.set(270, cy, v, c.f(P.RACK, W)); c.set(252, cy, 240, c.f(P.MAP_TABLE, S)); c.set(240, cy + 1, 263, c.f(P.TV, N));
         c.set(258, cy, 262, P.CHEST); c.mark("loot", 258, cy, 262).with("table", "command");
         for (int k : new int[]{0, 7, 14, 21}) c.mark("garrison", 250, 8 + k * 5 + 1, 250).with("size", 12).with("radius", 26).with("hostile", 1).with("army", "mono").with("kit", "black");
+        if (c.ed >= 3) throne(c);
         // ---- the vault: down a long stair from the hall, behind a steel door that only the top floor opens
         int fy = -17;                                                                  // its floor
         c.fill(226, fy - 3, 226, 274, fy + 9, 266, P.BUNKER); c.fill(228, fy - 1, 228, 272, fy + 8, 259, P.OBSIDIAN);
@@ -438,6 +439,16 @@ public class Citadel extends Site {
         for (int i = 0; i < 6; i++) { c.set(232, fy + 1, 244 + i * 2, c.f("chest[facing=%s,type=single]", E)); c.mark("loot", 232, fy + 1, 244 + i * 2).with("table", "vault"); c.set(268, fy + 1, 244 + i * 2, c.f("chest[facing=%s,type=single]", W)); c.mark("loot", 268, fy + 1, 244 + i * 2).with("table", "vault"); }
         for (int i = 0; i < 4; i++) { c.set(252 + i * 4, fy + 1, 255, c.f(P.CRATE_WEAPON, N)); c.mark("loot", 252 + i * 4, fy + 1, 255).with("table", "weapons"); }
         c.fill(236, fy + 1, 252, 238, fy + 2, 254, P.DIAMOND); c.fill(262, fy + 1, 248, 264, fy + 1, 250, P.EMERALD); c.set(250, fy + 1, 246, P.BEACON); c.fill(249, fy, 245, 251, fy, 247, P.IRON);
+    }
+
+    /** Since the map 1.5.0 the ground floor of the tower is the hall of the Warden: whoever wants to the vault from above goes past him. Two storeys high in the middle, columns with blue fire, a red way from the door to his seat. */
+    private void throne(Canvas c) {
+        if (!c.near(228, 236, 272, 264)) return; int y = 9; c.clear(240, 13, 241, 262, 17, 258); c.walls(239, 14, 240, 263, 14, 259, P.IRON_BARS); c.walls(239, 13, 240, 263, 13, 259, P.BLACKSTONE);
+        for (int u = 242; u <= 260; u += 6) for (int v = 243; v <= 256; v += 13) { c.fill(u, y, v, u, 17, v, P.BLACKSTONE); c.set(u, y, v - 1, P.OBSIDIAN); c.set(u, y, v + 1, P.OBSIDIAN); c.set(u - 1, y, v, P.OBSIDIAN); c.set(u + 1, y, v, P.OBSIDIAN); c.set(u - 1, y + 1, v, P.SOUL_LANTERN); c.set(u + 1, y + 1, v, P.SOUL_LANTERN); c.set(u, 17, v, P.SEA_LANTERN); }
+        c.fill(249, 8, 243, 251, 8, 264, P.RED); c.fill(248, 8, 243, 248, 8, 264, P.GOLD); c.fill(252, 8, 243, 252, 8, 264, P.GOLD);
+        c.fill(244, y, 238, 256, y, 241, P.POLISHED_DEEP); c.fill(246, y + 1, 238, 254, y + 1, 239, P.POLISHED_DEEP); c.fill(248, y + 2, 237, 252, 16, 237, P.OBSIDIAN); c.fill(250, y + 3, 237, 250, 15, 237, P.SEA_LANTERN); c.set(250, y + 2, 239, c.f("polished_blackstone_stairs[facing=%s]", N)); c.fill(249, y + 2, 239, 249, y + 3, 239, P.NETHERITE); c.fill(251, y + 2, 239, 251, y + 3, 239, P.NETHERITE);
+        for (int s = -1; s <= 1; s += 2) { c.set(250 + s * 5, y + 1, 240, P.SOUL_LANTERN); c.set(250 + s * 8, y, 239, c.f("chest[facing=%s,type=single]", S)); c.mark("loot", 250 + s * 8, y, 239).with("table", s < 0 ? "command" : "weapons"); c.set(250 + s * 10, y, 239, c.f(P.CRATE_AMMO, S)); c.mark("loot", 250 + s * 10, y, 239).with("table", "rounds_mono"); }
+        c.mark("text", 250, 17, 241).with("id", "warden").with("yaw", c.yaw(S)).with("scale", 1).with("text", "ЗАЛ ХРАНИТЕЛЯ"); c.mark("garrison", 250, y, 246).with("size", 6).with("radius", 22).with("hostile", 1).with("army", "mono").with("kit", "black").with("crew", 0).with("warden", 1);
     }
 
     // ------------------------------------------------------------------ outside the walls

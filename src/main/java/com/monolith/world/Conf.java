@@ -28,8 +28,14 @@ public final class Conf {
     public long vault_reward = 100000; public double vault_hours = 24;
     /** The Citadel does not give in: while strangers are inside and its men are alive, so many times a fresh squad comes at them, one every so many seconds. 0: never. */
     public int citadel_waves = 6, citadel_wave_seconds = 100;
-    /** The Citadel and the catacombs fill their chests anew after so many hours, once nobody is near. 0: only once. */
-    public double refill_hours = 24;
+    /** Every so many hours the map is as rich as at first, by the clock: 0, 3, 6 and so on. Chests and crates are full, garrisons stand where nobody else holds the place. 0: never. */
+    public double refill_hours = 3;
+    /** Minutes before it that everybody is told (0: nobody); and ore in the mines, oil rock under the derricks and what is sown come again too. */
+    public int refill_warn_minutes = 5; public boolean refill_ores = true, refill_garrisons = true;
+    /** Machines that have been driven away from their bases stand there again after so many hours. 0: never. */
+    public double refill_vehicle_hours = 24;
+    /** The men of the Citadel: easy, normal, hard or hardcore. Empty: as the window «НПС» of the pocket computer has it for the whole Monolith. And whether the Warden waits in the black tower. */
+    public String citadel_level = ""; public boolean citadel_warden = true;
     /** Minutes between two free journeys from one peaceful town to another. */
     public int travel_minutes = 20;
     /** Minutes between two hand-outs of bandages by the medic of a peaceful town; he heals every time. */
@@ -70,20 +76,24 @@ public final class Conf {
     public List<String> ward_places = new ArrayList<>(List.of("citadel", "bunker", "catacombs"));
     /** Which version of the map has last gone over this file. */
     public int edition;
-    private static final int EDITION = 2;
+    private static final int EDITION = 3;
 
+    private static final String BEFORE = "monolith_world.before-1.5.json";
     public static Conf now = new Conf();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     public static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("monolith_world.json"); }
-    /** A file from before 1.4.0 gets the new settings written into it, so that the owner can see them; the reward for the vault is raised and a pistol goes into the kit of a newcomer, unless he has set his own. The file as it was lies beside it. */
+    /**
+     * A file of an older map gets the new settings written into it, so that the owner can see them. Since 1.4.0 the reward for the vault is higher and a pistol goes into the kit of a
+     * newcomer, since 1.5.0 the map is made fresh every three hours and not once a day; but whatever he has set himself stays. The file as it was lies beside it.
+     */
     private static boolean renew(Path f, Conf c) throws java.io.IOException {
-        if (c.edition >= EDITION) return false; Files.copy(f, f.resolveSibling("monolith_world.before-1.4.json"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        if (c.vault_reward == 15000) c.vault_reward = 100000; if (c.kit.equals(KIT_BEFORE)) c.kit = kit(); c.edition = EDITION; Files.writeString(f, GSON.toJson(c), StandardCharsets.UTF_8); return true;
+        if (c.edition >= EDITION) return false; Files.copy(f, f.resolveSibling(BEFORE), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
+        if (c.edition < 2) { if (c.vault_reward == 15000) c.vault_reward = 100000; if (c.kit.equals(KIT_BEFORE)) c.kit = kit(); } if (c.refill_hours == 24) c.refill_hours = 3; c.edition = EDITION; Files.writeString(f, GSON.toJson(c), StandardCharsets.UTF_8); return true;
     }
     public static String load() {
         try {
             Path f = file();
-            if (Files.isRegularFile(f)) { Conf c = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Conf.class); if (c != null) { if (c.kit == null) c.kit = new ArrayList<>(); if (c.peace_towns == null) c.peace_towns = new ArrayList<>(); if (c.oil_fields == null) c.oil_fields = new ArrayList<>(); if (c.ward_places == null) c.ward_places = new ArrayList<>(); c.wrap_margin = Math.max(4, Math.min(200, c.wrap_margin)); now = c; return renew(f, c) ? "настройки прочитаны и дополнены новыми, прежние лежат рядом: monolith_world.before-1.4.json" : "настройки прочитаны"; } }
+            if (Files.isRegularFile(f)) { Conf c = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Conf.class); if (c != null) { if (c.kit == null) c.kit = new ArrayList<>(); if (c.peace_towns == null) c.peace_towns = new ArrayList<>(); if (c.oil_fields == null) c.oil_fields = new ArrayList<>(); if (c.ward_places == null) c.ward_places = new ArrayList<>(); if (c.citadel_level == null) c.citadel_level = ""; c.wrap_margin = Math.max(4, Math.min(200, c.wrap_margin)); now = c; return renew(f, c) ? "настройки прочитаны и дополнены новыми, прежние лежат рядом: " + BEFORE : "настройки прочитаны"; } }
             now = new Conf(); now.edition = EDITION; Files.createDirectories(f.getParent()); Files.writeString(f, GSON.toJson(now), StandardCharsets.UTF_8); return "настройки записаны: " + f;
         } catch (Exception e) { now = new Conf(); return "ошибка в monolith_world.json, взяты обычные значения: " + e; }
     }

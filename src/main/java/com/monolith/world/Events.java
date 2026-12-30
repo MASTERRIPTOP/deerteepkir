@@ -52,20 +52,28 @@ public final class Events {
     /** Which key the season has come to: 1 to 4. */
     static int week() { return State.now.season <= 0 ? 1 : (int) Math.max(1, Math.min(4, 1 + (System.currentTimeMillis() - State.now.season) / stage())); }
     static int day() { return State.now.season <= 0 ? 1 : (int) (1 + (System.currentTimeMillis() - State.now.season) / 86_400_000L); }
+    /** The keys of the MONOLITH mod, since its 9.14; before it, and without it, a key is a trial key with a name. */
+    private static net.minecraft.world.item.Item[] own;
+    static net.minecraft.world.item.Item own(int k) {
+        if (own == null) { own = new net.minecraft.world.item.Item[4]; for (int i = 0; i < 4; i++) own[i] = net.minecraft.core.registries.BuiltInRegistries.ITEM.getOptional(net.minecraft.resources.Identifier.fromNamespaceAndPath("monolith_f35b", "monolith_key_" + (i + 1))).orElse(null); }
+        return own[k - 1];
+    }
     static ItemStack key(int k) {
-        k = Math.max(1, Math.min(4, k)); ItemStack s = new ItemStack(Items.TRIAL_KEY);
+        k = Math.max(1, Math.min(4, k)); if (own(k) != null) return new ItemStack(own(k)); ItemStack s = new ItemStack(Items.TRIAL_KEY);
         s.set(DataComponents.CUSTOM_NAME, Component.literal("Ключ Монолита " + ROMAN[k - 1]).withColor(TINT[k - 1]));
         s.set(DataComponents.LORE, new ItemLore(List.of(Component.literal("Один из четырёх. Все четыре вместе").withColor(0xB8C0C8), Component.literal("открывают хранилище Цитадели.").withColor(0xB8C0C8), Component.literal("Лежит в бункере, когда тот открыт.").withColor(0x808890))));
         s.set(DataComponents.ENCHANTMENT_GLINT_OVERRIDE, true);
         CompoundTag t = new CompoundTag(); t.putInt("monolith_key", k); s.set(DataComponents.CUSTOM_DATA, CustomData.of(t));
         return s;
     }
-    static int keyOf(ItemStack s) { if (s == null || s.isEmpty() || !s.is(Items.TRIAL_KEY)) return 0; CustomData d = s.get(DataComponents.CUSTOM_DATA); return d == null ? 0 : d.copyTag().getIntOr("monolith_key", 0); }
+    static int keyOf(ItemStack s) { if (s == null || s.isEmpty()) return 0; for (int k = 1; k <= 4; k++) if (own(k) != null && s.is(own(k))) return k; return old(s); }
+    /** A key as the map gave it out before. */
+    private static int old(ItemStack s) { if (!s.is(Items.TRIAL_KEY)) return 0; CustomData d = s.get(DataComponents.CUSTOM_DATA); return d == null ? 0 : d.copyTag().getIntOr("monolith_key", 0); }
     static boolean[] keys(ServerPlayer p) { boolean[] has = new boolean[4]; var inv = p.getInventory(); for (int i = 0; i < inv.getContainerSize(); i++) { int k = keyOf(inv.getItem(i)); if (k >= 1 && k <= 4) has[k - 1] = true; } return has; }
     static String list(boolean[] has, boolean want) { StringBuilder b = new StringBuilder(); for (int i = 0; i < 4; i++) if (has[i] == want) b.append(b.length() > 0 ? ", " : "").append(ROMAN[i]); return b.length() == 0 ? "нет" : b.toString(); }
 
     static void restart(ServerLevel l) { if (State.now.bunkerUntil > 0 && bunker() != null) for (String g : new String[]{"door", "strongroom"}) { Gates.Gate q = Gates.find(bunker().id + "." + g); if (q != null) Gates.set(q, 0); }
-        State.now.season = System.currentTimeMillis(); State.now.won = 0; State.now.bunkerNext = 0; State.now.bunkerUntil = 0; State.now.bunkerWarned = State.now.bunkerLast = State.now.bunkerFresh = false; State.dirty = true; HELD.clear(); SAID.clear(); Locks.clear(l); Link.tell("mw:season", Link.NOBODY, Conf.now.key_days + "|" + Math.max(0, Math.min(4, Conf.now.vault_keys))); }
+        State.now.season = System.currentTimeMillis(); State.now.won = 0; State.now.bunkerNext = 0; State.now.bunkerUntil = 0; State.now.bunkerWarned = State.now.bunkerLast = State.now.bunkerFresh = false; State.now.seen.clear(); State.dirty = true; HELD.clear(); SAID.clear(); Locks.clear(l); Link.tell("mw:season", Link.NOBODY, Conf.now.key_days + "|" + Math.max(0, Math.min(4, Conf.now.vault_keys))); }
     /** A few lines for anybody who asks how the season stands. */
     static String season() {
         long now = System.currentTimeMillis(); Site b = bunker(); int w = week(); StringBuilder s = new StringBuilder();
@@ -75,7 +83,7 @@ public final class Events {
         if (State.now.won > 0) s.append("; в этом сезоне оно уже вскрыто");
         if (b != null && Conf.now.bunker_minutes > 0) s.append(".\n").append(b.name).append(" (").append(b.x).append(' ').append(b.z).append("): ").append(State.now.bunkerUntil > now ? "открыт ещё " + span(State.now.bunkerUntil - now) : State.now.bunkerNext > now ? "откроется через " + span(State.now.bunkerNext - now) : "откроется, когда на сервере кто-нибудь будет");
         if (State.now.dropAt != null && State.now.dropUntil > now) s.append(".\nГруз лежит: ").append(State.now.dropAt[0]).append(' ').append(State.now.dropAt[1]).append(' ').append(State.now.dropAt[2]).append(", ещё ").append(span(State.now.dropUntil - now));
-        return s.append('.').toString();
+        return s.append(".\n").append(Fresh.when()).toString();
     }
     static String span(long ms) { long m = Math.max(0, ms) / 60_000; return m >= 2880 ? m / 1440 + " дн" : m >= 120 ? m / 60 + " ч" : m >= 1 ? m + " мин" : "минуту"; }
     static void all(MinecraftServer s, String text, int colour) { for (ServerPlayer o : s.getPlayerList().getPlayers()) o.sendSystemMessage(Component.literal(text).withColor(colour)); }
@@ -86,10 +94,19 @@ public final class Events {
         if (s.getTickCount() % 20 != 7) return; ServerLevel l = s.overworld(); if (!WorldMod.on(l)) return;
         long now = System.currentTimeMillis(); if (State.now.season <= 0) { State.now.season = now; State.dirty = true; }
         boolean anybody = false; for (ServerPlayer p : l.players()) if (!p.isSpectator()) { anybody = true; break; }
-        try { bunker(s, l, now, anybody); drop(s, l, now, anybody); holders(s, now); } catch (Throwable e) { System.err.println("[monolith_world] events: " + e); }
+        try { bunker(s, l, now, anybody); drop(s, l, now, anybody); for (ServerPlayer p : s.getPlayerList().getPlayers()) { change(p); whole(s, l, p); } holders(s, now); } catch (Throwable e) { System.err.println("[monolith_world] events: " + e); }
     }
 
     // ------------------------------------------------------------------ who holds the keys
+    /** Keys of the old kind in somebody's bag become those of the mod. */
+    private static void change(ServerPlayer p) { if (own(1) == null) return; var bag = p.getInventory(); for (int i = 0; i < bag.getContainerSize(); i++) { int k = old(bag.getItem(i)); if (k >= 1 && k <= 4) bag.setItem(i, new ItemStack(own(k), bag.getItem(i).getCount())); } }
+    /** With what he carries and what is in the locks already the vault can be opened: he sees it, once a season, and is led to the locks. */
+    private static void whole(MinecraftServer s, ServerLevel l, ServerPlayer p) {
+        int need = Locks.need(), b = bits(p); if (need == 0 || b == 0 || Locks.done() || p.isSpectator() || Integer.bitCount((b | State.now.locks) & 15) < need) return; BlockPos at = Locks.place(); if (at == null) return;
+        Long was = State.now.seen.get(p.getStringUUID()); if (was != null && was == State.now.season) return; State.now.seen.put(p.getStringUUID(), State.now.season); State.dirty = true; String who = p.getGameProfile().name();
+        p.sendSystemMessage(Component.literal("Ключей хватает! Хранилище Цитадели ждёт: замки в подвале чёрной башни, " + at.getX() + " " + at.getY() + " " + at.getZ() + ". Нажми любым ключом на любой замок, остальные встанут сами.").withColor(0xF0B04A));
+        if (!Brain.ARSENAL) return; Brain.run(s, l, "monolith lead " + who + " " + at.getX() + " " + at.getY() + " " + at.getZ() + " Замки хранилища"); Brain.run(s, l, "monolith scene keys " + who + " " + (b & 15) + " " + need + " " + at.getX() + " " + at.getY() + " " + at.getZ());
+    }
     /** The keys each man was last seen with, as bits; and when each of his keys was last spoken of. Not kept: after a restart the first look only notes what he has. */
     private static final java.util.Map<java.util.UUID, Integer> HELD = new java.util.HashMap<>(); private static final java.util.Map<String, Long> SAID = new java.util.HashMap<>();
     static int bits(ServerPlayer p) { boolean[] has = keys(p); int b = 0; for (int i = 0; i < 4; i++) if (has[i]) b |= 1 << i; return b; }
@@ -116,6 +133,8 @@ public final class Events {
         for (ServerPlayer p : s.getPlayerList().getPlayers()) { if (p.isSpectator() || p.isCreative()) continue; boolean[] has = keys(p); StringBuilder k = new StringBuilder(); for (int i = 0; i < 4; i++) if (has[i]) k.append(k.length() > 0 ? "+" : "").append(ROMAN[i]); if (k.length() > 0) o.add("mwboard keys " + k + " " + p.getGameProfile().name()); }
         o.add("mwboard locks need=" + Locks.need() + " in=" + Locks.filled()); for (int i = 0; i < 4; i++) if ((State.now.locks >> i & 1) != 0) o.add("mwboard lock " + ROMAN[i] + " " + State.now.lockBy[i]);
         List<String> wins = State.now.wins; for (int i = Math.max(0, wins.size() - 10); i < wins.size(); i++) { String[] q = wins.get(i).split(" "); if (q.length == 3) o.add("mwboard win " + (i + 1) + " " + q[1] + " " + q[2] + " " + q[0]); }
+        // for the windows of the pocket computer; the bot is not shown these (see /mw board)
+        if (Locks.place() != null) o.add("mwboard citadel x=" + Locks.place().getX() + " y=" + Locks.place().getY() + " z=" + Locks.place().getZ()); if (Fresh.period() > 0) o.add("mwboard fresh min=" + Math.max(0, Fresh.next() - now) / 60_000);
         o.add("mwboard end"); return o;
     }
 

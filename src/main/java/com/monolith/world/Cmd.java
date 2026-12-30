@@ -66,7 +66,10 @@ final class Cmd {
                     .then(Commands.literal("locks").requires(Cmd::staff).executes(c -> say(c, Locks.state()))
                             .then(Commands.literal("fill").then(Commands.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 4)).then(Commands.argument("who", StringArgumentType.word()).executes(c -> { Locks.fill(c.getSource().getServer().overworld(), s(c, "who"), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "n")); return say(c, Locks.state()); }))))
                             .then(Commands.literal("clear").executes(c -> { Locks.clear(c.getSource().getServer().overworld()); return say(c, "Замки пусты, хранилище заперто"); })))
-                    .then(Commands.literal("board").requires(Cmd::staff).executes(c -> { List<String> l = Events.board(c.getSource().getServer()); for (String q : l) c.getSource().sendSuccess(() -> Component.literal(q), false); return l.size(); }))
+                    // when the map is as rich again as at first; the staff may have it so at once
+                    .then(Commands.literal("fresh").executes(c -> say(c, Fresh.when()))
+                            .then(Commands.literal("now").requires(Cmd::staff).executes(c -> { if (Fresh.period() == 0) return fail(c, "обновление выключено: refill_hours 0"); Fresh.renew(c.getSource().getServer(), c.getSource().getServer().overworld(), Math.max(State.now.fresh + 1, System.currentTimeMillis())); return say(c, "Карта обновлена сейчас. " + Fresh.when()); })))
+                    .then(Commands.literal("board").requires(Cmd::staff).executes(c -> { List<String> l = new ArrayList<>(Events.board(c.getSource().getServer())); l.removeIf(q -> q.startsWith("mwboard citadel") || q.startsWith("mwboard fresh")); for (String q : l) c.getSource().sendSuccess(() -> Component.literal(q), false); return l.size(); }))
                     .then(Commands.literal("reload").requires(Cmd::staff).executes(c -> say(c, Conf.load())))
                     .then(Commands.literal("mend").requires(Cmd::staff).executes(Cmd::mended)
                             .then(Commands.literal("here").executes(c -> { var p = c.getSource().getPosition(); int n = Mend.again(c.getSource().getLevel(), (int) Math.floor(p.x), (int) Math.floor(p.z), 10); return say(c, "Чищу заново " + n + " чанков вокруг. Итог: /mw mend"); }))

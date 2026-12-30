@@ -12,6 +12,8 @@ public final class Forts {
     private static void base(Site s, String type, String id, String name, int x, int z, int rot, int land, int y, int hu, int hv) { s.id = id; s.name = name; s.x = x; s.z = z; s.rot = rot; s.land = land; s.y = y; s.type = type; s.rank = 1; s.hostile = true; s.hu = hu; s.hv = hv; s.since = 3; s.doors = new int[0][]; s.war = Site.STEEL; }
     private static short top(int land) { return Base.dry(land) ? B.SAND : P.GRASS; } private static short under(int land) { return Base.dry(land) ? B.STONE : P.DIRT; }
     private static short[] flag(int land) { return land >= Geo.RU && land <= Geo.IL ? Civ.flag(land) : new short[]{P.BLACK, P.RED, P.BLACK}; }
+    /** Room for men among the rubble. */
+    private static void room(Canvas c, int u, int y, int v) { c.clear(u - 1, y, v - 1, u + 1, y + 2, v + 1); c.fill(u - 1, y - 1, v - 1, u + 1, y - 1, v + 1, P.CRACKED); }
     /** One of several, by the land. */
     private static String pick(int land, String east, String west, String china) { return land == Geo.CN ? china : land == Geo.US || land == Geo.DE || land == Geo.GB || land == Geo.FR || land == Geo.IL ? west : east; }
 
@@ -131,7 +133,7 @@ public final class Forts {
             wheel(c, -28, 26); for (int i = 0; i < 6; i++) { int u = -44 + i * 6, v = 40; c.fill(u, 1, v, u + 2, 1, v + 1, i % 2 == 0 ? P.RUST : P.TERRA_LBLUE); }                     // the little cars of the fair
             for (int i = 0; i < 26; i++) { boolean alongU = i % 2 == 0; int lane = new int[]{-58, -2, 54}[i % 3] + (i % 4 < 2 ? 0 : 3), t = -100 + (Nz.hash(i, 7, seed) >>> 8) % 200; Base.car(c, alongU ? t : lane, alongU ? lane : t, alongU, seed + i); } Base.hulk(c, 30, 0, W, seed); Base.hulk(c, -2, -72, S, seed + 4); Base.copter(c, 34, 36, seed);
             for (int v = -104; v <= 104; v++) for (int u = -104; u <= 104; u++) { if (!c.in(u, v) || c.get(u, 1, v) != 0 || c.get(u, 0, v) != P.GRASS) continue; float r = Nz.rnd(u, v, seed + 40); if (r < 0.02f) c.set(u, 1, v, P.DEAD_BUSH); else if (r < 0.22f) c.set(u, 1, v, P.SHORT_GRASS); else if (r < 0.26f) c.set(u, 1, v, P.FERN); } for (int i = 0; i < 40; i++) { int u = -100 + (Nz.hash(i, 8, seed) >>> 8) % 200, v = -100 + (Nz.hash(i, 9, seed) >>> 8) % 200; if (c.near(u, v, u, v) && Math.abs(u + 28) > 22) Kit.tree(c, u, v, 0, i % 3, seed + i); }
-            Base.men(c, -28, 1, -38, 14, 48).with("army", "mono").with("drill", "hard"); Base.men(c, 28, 1, 84, 14, 48).with("army", "mono").with("drill", "hard"); Base.men(c, 72, 1, 17, 10, 44).with("army", "mono");
+            room(c, -28, 1, -38); room(c, 28, 1, 84); room(c, 72, 1, 17); Base.men(c, -28, 1, -38, 14, 48).with("army", "mono").with("drill", "max_hard"); Base.men(c, 28, 1, 84, 14, 48).with("army", "mono").with("drill", "max_hard"); Base.men(c, 72, 1, 17, 10, 44).with("army", "mono");
             int k = 0; for (int[] q : new int[][]{{-14, -46}, {42, -44}, {44, 96}, {-72, 28}, {98, 22}, {-66, 78}}) { c.clear(q[0], 1, q[1], q[0], 2, q[1]); String[] t = {"weapons", "food", "med", "parts", "rounds", "common"}, b = {P.CRATE_WEAPON, P.CRATE_FOOD, P.CRATE_MED, "chest[facing=%s,type=single]", P.CRATE_AMMO, "chest[facing=%s,type=single]"}; c.set(q[0], 1, q[1], c.f(b[k], N)); c.mark("loot", q[0], 1, q[1]).with("table", t[k++]); }
         }
         /** The big wheel that never turned. */
@@ -144,10 +146,10 @@ public final class Forts {
     // ================================================================== the power station the Monolith holds
     public static final class Station extends Site {
         final int seed;
-        public Station(String id, String name, int x, int z, int rot, int land, int y) { base(this, "station", id, name, x, z, rot, land, y, 176, 136); seed = id.hashCode(); war = PLANT; pad(-172, -132, 172, 132, 0, 40, P.GRASS, P.DIRT); basin(-160, 92, 40, 124, 6); }
+        public Station(String id, String name, int x, int z, int rot, int land, int y) { base(this, "station", id, name, x, z, rot, land, y, 176, 136); seed = id.hashCode(); war = PLANT; pad(-172, -132, 172, 132, 0, 40, P.GRASS, P.DIRT); dig(-160, 92, 40, 124, -6, P.CONC); }
         @Override protected void build(Canvas c) {
             c.fill(-166, 0, 76, 168, 0, 84, P.ASPHALT); c.fill(60, 0, -124, 68, 0, 130, P.ASPHALT); c.fill(-120, 0, -20, 60, 0, 76, P.PLATE);
-            block(c, -84, true); block(c, 4, false);
+            c.fill(-160, -5, 92, 40, -1, 124, B.WATER); c.walls(-161, 0, 91, 41, 1, 125, P.CONC); block(c, -84, true); block(c, 4, false);
             // the hall of the turbines runs before both blocks
             Kit.shed(c, -118, 30, 52, 66, 0, 18, P.LGRAY, P.STEEL_FLOOR, P.PLATE, 2 | 8, 13, 12); if (c.near(-118, 30, 52, 66)) for (int i = 0; i < 4; i++) { int u = -98 + i * 38; c.fill(u, 1, 42, u + 26, 1, 54, P.CONC); for (int x = 0; x <= 26; x++) { double r = x < 8 ? 3.2 : x < 18 ? 4.6 : 2.6; for (int y2 = -5; y2 <= 5; y2++) for (int z2 = -5; z2 <= 5; z2++) if (Math.hypot(y2, z2) <= r && y2 > -4) c.set(u + x, 6 + y2, 48 + z2, x % 9 == 8 ? P.STEEL : x > 18 ? P.TERRA_LBLUE : P.GREEN); } c.fill(u, 9, 40, u + 26, 9, 40, P.GRATE); }
             Kit.chimney(c, -40, -30, 0, 78, 5.5); Kit.cooling(c, 120, -80, 0, 56, 26); Kit.cooling(c, 120, -10, 0, 56, 26);
@@ -160,7 +162,7 @@ public final class Forts {
             for (int[] w : new int[][]{{-168, -128, 168, -126}, {-168, 128, 168, 130}, {-168, -128, -166, 130}, {166, -128, 168, 130}}) Mil.wall(c, w[0], w[1], w[2], w[3], 7); c.clear(59, 1, 127, 69, 7, 131); c.clear(59, 1, -129, 69, 7, -125); Base.checkpoint(c, 64, 118, N); Base.checkpoint(c, 64, -116, N); for (int[] q : new int[][]{{-164, -124}, {164, -124}, {-164, 126}, {164, 126}, {50, 128}, {78, 128}}) Mil.tower(c, q[0], q[1], 4, 3, seed, -1, 7);
             Mil.teeth(c, 40, 140, 90, 140, seed); for (int[] q : new int[][]{{-140, 20}, {-140, -50}, {156, 20}, {30, -110}}) { Mil.gunpit(c, q[0], q[1], 6, S); Base.machine(c, q[0], 1, q[1], q[1] > 0 ? "pantsir" : q[0] < 0 ? "tor" : "buk", N, "aa"); }
             Base.dugIn(c, -150, 60, W, "t90m"); Base.dugIn(c, 140, 76, S, "t90m");
-            String[][] g = {{"-66", "2", "-44", "16"}, {"36", "2", "-10", "16"}, {"-60", "1", "36", "14"}, {"90", "1", "47", "14"}, {"30", "1", "-104", "12"}, {"-130", "1", "-20", "12"}}; int k = 0; for (String[] q : g) { Mark m = Base.men(c, Integer.parseInt(q[0]), Integer.parseInt(q[1]), Integer.parseInt(q[2]), Integer.parseInt(q[3]), 48).with("army", "mono"); if (k++ == 0) m.with("warden", 1); }
+            String[][] g = {{"-66", "2", "-44", "16"}, {"36", "2", "-10", "16"}, {"-60", "1", "36", "14"}, {"90", "1", "47", "14"}, {"46", "1", "-100", "12"}, {"-130", "1", "-20", "12"}}; int k = 0; room(c, 36, 2, -10); for (String[] q : g) { Mark m = Base.men(c, Integer.parseInt(q[0]), Integer.parseInt(q[1]), Integer.parseInt(q[2]), Integer.parseInt(q[3]), 48).with("army", "mono"); if (k++ == 0) m.with("warden", 1); }
             for (int u = -150; u <= 40; u += 24) { Kit.lamp(c, u, 74, 0, 8); Kit.lamp(c, u, 88, 0, 8); } for (int i = 0; i < 6; i++) Base.car(c, -100 + i * 22, 80, true, seed + i); Base.copter(c, -130, -60 + 30, seed);
         }
         /** A block of the station: the hall of the reactor in its tower, and for the one that stands whole a floor full of what is under it. */

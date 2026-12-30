@@ -28,6 +28,8 @@ T = {
  "drop": (6, 9, [("bread", 6, 4, 10), ("cooked_beef", 6, 3, 8), ("golden_apple", 2, 1, 1), ("torch", 4, 8, 16), ("iron_ingot", 7, 6, 16), ("copper_ingot", 5, 6, 14), ("coal", 6, 8, 20), ("redstone", 4, 6, 14), ("gunpowder", 5, 6, 16), ("diamond", 2, 1, 2),
     (M+"bandage", 8, 3, 8), (M+"medkit", 5, 1, 2), (M+"tourniquet", 4, 1, 2), (M+"can_diesel", 8, 1, 3), (M+"can_gasoline", 7, 1, 3), (M+"can_empty", 4, 2, 4), (M+"part_steel", 8, 3, 8), (M+"part_board", 5, 1, 4), (M+"part_alloy", 4, 1, 3),
     (M+"repair_kit", 5, 1, 2), (M+"tyre_army", 3, 1, 2), (M+"javelin_missile", 2, 1, 1), (M+"c4", 3, 1, 2)]),
+ # stores of shells: what the guns of an army fire (the tables of the MONOLITH mod since its 9.14, see ROUNDS below), and small rounds beside them
+ "rounds": (1, 2, [("gunpowder", 8, 4, 14), ("iron_nugget", 4, 6, 20), ("copper_ingot", 5, 3, 9), (M+"part_steel", 5, 1, 4), (M+"part_rocket", 4, 1, 3)]),
  "food": (4, 7, [("bread", 10, 3, 8), ("baked_potato", 7, 3, 8), ("cooked_beef", 6, 2, 6), ("cooked_chicken", 6, 2, 6), ("carrot", 6, 3, 8), ("apple", 6, 2, 6), ("pumpkin_pie", 3, 1, 3), ("cookie", 4, 2, 8), ("honey_bottle", 2, 1, 2), ("wheat_seeds", 4, 2, 8)]),
 }
 # ---------------------------------------------------------------- the guns
@@ -78,6 +80,12 @@ MORE = {
  "crypt_deep": [pool(1, 1, ref("guns/mid", 5), ref("guns/top", 2), nothing(8)), pool(1, 2, ref("ammo")), pool(1, 1, ref("mods", 3), ref("paints", 2), ref("bombs", 3), nothing(4))],
  "common": [pool(1, 1, stack("ammo_9x18", 6, 16, 2), stack("ammo_12", 4, 10, 2), nothing(18))],
 }
+# a store of shells for every army: its own table of the big mod, twice; a mod that has none yet gives nothing for it, and the chest still has its cartridges and bombs
+ARMIES = ("ru", "us", "ua", "de", "gb", "fr", "cn", "il", "mono")
+def shells(n): return {"type": "minecraft:loot_table", "value": M + "chests/" + n}
+for a in ("",) + tuple("_" + x for x in ARMIES):
+    if a: T["rounds" + a] = T["rounds"]
+    MORE["rounds" + a] = [pool(1, 1, shells("rounds" + a)), pool(1, 1, shells("rounds" + a), nothing(1)), pool(1, 2, ref("ammo")), pool(0, 1, ref("bombs"))]
 out = os.path.join(os.path.dirname(__file__), "..", "src", "main", "resources", "data", "monolith_world", "loot_table", "chests"); os.makedirs(out, exist_ok=True)
 def table(lo, hi, items):
     return {"type": "minecraft:chest", "pools": [{"rolls": {"type": "minecraft:uniform", "min": lo, "max": hi}, "entries": [
