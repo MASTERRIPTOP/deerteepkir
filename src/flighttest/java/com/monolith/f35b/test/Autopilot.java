@@ -5102,7 +5102,8 @@ public class Autopilot implements ClientModInitializer {
             // as a player: the pocket computer
             cmd("tp @a 84950 -60 0"); waitTicks(60); cmd("gamemode creative @a"); cmd("time set noon"); var game = get(m -> m.player.getSkin());
             expect("before anything he wears the skin of the game", !ownTexture(game) && get(m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE)) == null);
-            os("skin"); expect("the pocket computer has the program", get(m -> com.monolith.f35b.client.os.OsScreen.front()) instanceof com.monolith.f35b.client.os.AppSkin);
+            cmd("clear @a"); cmd("give @a monolith_f35b:pda"); waitTicks(20);
+            os("skin"); expect("the pocket computer has the program, and its picture on the first screen opens it", get(m -> com.monolith.f35b.client.os.OsScreen.front()) instanceof com.monolith.f35b.client.os.AppSkin);
             key("Файл", "File"); sleep(1800); expect("the folder's pictures are listed, and what is no PNG is not", get(m -> com.monolith.f35b.client.os.Ui.last.containsKey("skin:trial_a_wide.png") && !com.monolith.f35b.client.os.Ui.last.containsKey("skin:notes.txt")));
             key("skin:trial_f_photo.png"); expect("a wrong picture is refused in plain words: " + (wait(5, m -> skinNote().contains("100x80")) ? get(m -> skinNote()) : get(m -> skinNote())), get(m -> skinNote().contains("100x80") && com.monolith.f35b.client.suit.OwnSkins.trying == null));
             key("skin:trial_a_wide.png"); expect("a tap on a file tries it on", wait(5, m -> com.monolith.f35b.client.suit.OwnSkins.trying != null)); sleep(400);
