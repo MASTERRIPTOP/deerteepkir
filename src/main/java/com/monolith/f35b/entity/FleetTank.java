@@ -172,13 +172,13 @@ public class FleetTank extends DestroyerEntity implements Remote {
             if (s.prey() != this && s.position().add(v.scale(t)).distanceTo(c) > REACH + (dazzle ? 2 : 0)) continue;          // a miss
             shield--; shieldT = 0; stops++;
             if (dazzle) {
-                s.dazzle();
+                s.over("stopped", this); s.dazzle();
                 var red = new DustParticleOptions(0xFF3020, 1.4f);
                 for (int i = 1; i < 40; i++) { Vec3 p = c.add(0, 1.6, 0).lerp(s.position(), i / 40.0); sl.sendParticles(red, true, true, p.x, p.y, p.z, 1, 0.02, 0.02, 0.02, 0); }
                 sl.playSound(null, getX(), getY() + 1, getZ(), MonolithF35B.SND_REPULSE, net.minecraft.sounds.SoundSource.NEUTRAL, 0.7f, 1.9f);
             } else {
                 Vec3 at = len < 5 ? s.position() : c.add(to.scale(-5.5 / len));
-                s.discard();
+                s.over("stopped", this); s.discard();
                 sl.sendParticles(Fx.EXPLOSION, true, true, at.x, at.y, at.z, 3, 0.4, 0.4, 0.4, 0);
                 sl.sendParticles(Fx.FLAME, true, true, at.x, at.y, at.z, 34, 0.2, 0.2, 0.2, 0.22);
                 sl.sendParticles(Fx.LARGE_SMOKE, true, true, at.x, at.y, at.z, 26, 0.5, 0.5, 0.5, 0.06);

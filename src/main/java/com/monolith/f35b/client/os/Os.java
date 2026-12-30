@@ -191,6 +191,7 @@ public final class Os {
                 }
             }
             case "guns" -> guns = list(t, "list");
+            case "arm.who" -> com.monolith.f35b.client.ArmsClient.who(t); case "arm.aimed" -> com.monolith.f35b.client.SeekerHud.aimed(t); case "arm.over" -> com.monolith.f35b.client.SeekerHud.over(t);
             case "shot" -> { Shot s = new Shot(t.getStringOr("type", ""), t.getIntOr("x", 0), t.getIntOr("z", 0), t.getStringOr("d", ""), System.currentTimeMillis() + (long) (t.getFloatOr("s", 5) * 1000)); SHOTS.add(s); long now = System.currentTimeMillis(); Card old = CARDS.peekLast(); boolean more = now - fired < 4000 && old != null && old.title.startsWith(L("ПУСК", "AWAY")); salvo = more ? salvo + 1 : 1; fired = now;
                 // a salvo is one card that counts, not twenty of them
                 if (more) { CARDS.pollLast(); CARDS.addLast(new Card(L("ПУСК ×", "AWAY ×") + salvo, L("Залп → ", "Salvo → ") + s.x + " / " + s.z, 0xFFE8605A, now + 6000, 6600)); } else show(L("ПУСК", "AWAY"), vehicle(s.type) + " → " + s.x + " / " + s.z, 0xFFE8605A, 6000, ""); }

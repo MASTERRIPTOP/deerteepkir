@@ -61,7 +61,10 @@ public final class Npc {
 
     public static Level find(String id) { for (Level l : LEVELS) if (l.id.equals(id)) return l; return null; }
     /** @param own what a garrison has been told for itself, "" for what holds for all of its kind  @param army whose uniform it wears */
-    public static Level of(boolean hostile, String army, String own) { Level l = own.isEmpty() ? null : find(own); if (l == null) l = find(!hostile ? now.own : army.equals("mono") ? now.monolith : now.raiders); return l == null ? NORMAL : l; }
+    public static Level of(boolean hostile, String army, String own) {
+        boolean cap = own.startsWith("max_"); Level l = own.isEmpty() ? null : find(cap ? own.substring(4) : own), set = find(!hostile ? now.own : army.equals("mono") ? now.monolith : now.raiders); if (set == null) set = NORMAL;
+        return l == null ? set : cap && LEVELS.indexOf(set) < LEVELS.indexOf(l) ? set : l;
+    }
 
     // ------------------------------------------------------------------ the window and the commands
     public static final List<String> KNOBS = List.of("raiders", "monolith", "own", "numbers", "health", "aim", "sight", "reinforce_seconds", "grenades", "medics", "patrols", "officers", "heavies", "loot", "warden", "warden_health");

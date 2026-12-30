@@ -31,9 +31,19 @@ public final class ArmsClient {
     public static Entity target;
     public static float lock;
     public static int inBeam;
+    /** The Javelin goes straight at it and not from above; how many targets there are to choose from; how strongly this one shows and what spoils it, see {@link com.monolith.f35b.item.Seeker}. */
+    public static boolean flat; static int many, why; static float signal;
+    /** Whose it is: 1 one of ours, 0 a stranger, -1 the server has not said yet; and what its coat leaves of it. */
+    static int friend = -1; private static float hide = 1; private static int asked = -1, told;
+    /** Blocks a tick, smoothed. */
+    static double pace; private static Vec3 stood;
     private static boolean trigger;
-    private static double range;
+    static double range;
     private static int slip;
+    /** For the trials. */
+    public static float shows() { return signal; } public static int spoiled() { return why; }
+    /** From the server: whose the thing is that I am looking at. */
+    public static void who(net.minecraft.nbt.CompoundTag t) { if (target != null && target.getId() == t.getIntOr("id", -1)) { friend = t.getBooleanOr("f", false) ? 1 : 0; hide = t.getFloatOr("h", 1); } }
 
     public static void init() {
         MeshItem.register(); com.monolith.f35b.client.suit.PackModel.register();
@@ -57,11 +67,15 @@ public final class ArmsClient {
         BlastClient.shake = Math.max(BlastClient.shake, air ? 0.9f : 1.3f);
     }
     private static Vec3 middle(Entity e) { return e.position().add(0, e.getBbHeight() * 0.45, 0); }
+    private static void drop() { target = null; lock = 0; many = 0; asked = -1; friend = -1; hide = 1; stood = null; pace = 0; }
+    /** How long a hand may shake or a pole may stand in between before what it holds is gone. */
+    private static final int HOLDS = 14;
 
     private static void tick(Minecraft mc) {
         var p = mc.player;
         boolean was = scoped;
-        if (p == null || mc.level == null || p.isPassenger()) { scoped = false; target = null; lock = 0; return; }
+        SeekerHud.watch(mc);
+        if (p == null || mc.level == null || p.isPassenger()) { scoped = false; drop(); return; }
         ItemStack held = p.getMainHandItem();
         boolean using = p.isUsingItem() && ItemStack.isSameItem(p.getUseItem(), held);
         LauncherItem k = held.getItem() instanceof LauncherItem l ? l : null;
@@ -75,39 +89,48 @@ public final class ArmsClient {
             for (Entity e : mc.level.entitiesForRendering()) if (e instanceof DroneEntity d && d.flying() && EwItem.inBeam(mc.level, p, p.getEyePosition(), p.getLookAngle(), e)) inBeam++;
         boolean down = mc.options.keyAttack.isDown() && mc.screen == null, pressed = down && !trigger;
         trigger = down;
-        if (k == null || !using || p.getCooldowns().isOnCooldown(held)) { target = null; lock = 0; return; }
+        if (k == null || !using || p.getCooldowns().isOnCooldown(held)) { drop(); return; }
+        while (mc.options.keySwapOffhand.consumeClick()) if (!k.air) { flat = !flat; p.playSound(MonolithF35B.SND_SERVO, 0.5f, flat ? 0.9f : 1.25f); }
+        boolean next = false; while (KeyBinds.VTOL.consumeClick()) next = true;
 
         Vec3 eye = p.getEyePosition(), look = p.getLookAngle();
-        Entity best = null;
-        double wide = Math.cos(Math.toRadians(k.air ? 9 : 4)), bc = wide;
+        // everything that could be meant, the nearest to the middle first; what it has hold of it keeps as long as it is anywhere near
+        double wide = Math.toRadians(k.air ? 10 : Math.max(2.2, 5 * Sight.fov)), keep = Math.toRadians(k.air ? 24 : 12); java.util.List<Entity> all = new java.util.ArrayList<>(); java.util.Map<Entity, Double> off = new java.util.HashMap<>();
         for (Entity e : mc.level.entitiesForRendering()) {
-            if (!k.suits(e)) continue;
-            Vec3 d = middle(e).subtract(eye);
-            double c = d.normalize().dot(look) + (e == target ? 0.002 : 0);
-            if (d.length() < k.range && d.length() > (k.air ? 6 : 10) && c > bc && Posts.sees(mc.level, p, eye, middle(e))) { bc = c; best = e; }
+            if (!k.suits(e)) continue; Vec3 d = com.monolith.f35b.item.Seeker.middle(e).subtract(eye); double far = d.length(), a = Math.max(0, Math.acos(Math.min(1, d.normalize().dot(look))) - Math.atan2(Math.max(e.getBbWidth(), e.getBbHeight()) * 0.5, far));      // off its edge, not off its middle: near by it fills the glass
+            if (far > k.range * 1.1 || far < 4 || a > (e == target ? keep : wide) || !Posts.sees(mc.level, p, eye, middle(e))) continue; all.add(e); off.put(e, a);
         }
-        // the seeker does not forget the target because the hand twitched
-        if (best == null && target != null && k.suits(target) && ++slip < 10 && middle(target).subtract(eye).normalize().dot(look) > 0.93) best = target;
-        else if (best != null) slip = 0;
-        if (best != target) lock = 0;
+        all.sort(java.util.Comparator.comparingDouble(off::get)); many = (int) all.stream().filter(e -> off.get(e) < wide).count();
+        Entity best = target != null && all.contains(target) && !target.isRemoved() ? target : all.isEmpty() ? null : all.get(0);
+        if (next && all.size() > 1) { all.sort(java.util.Comparator.comparingInt(Entity::getId)); best = all.get((all.indexOf(best) + 1) % all.size()); }
+        // a lock that has only begun goes over to whatever is nearer to the middle; one that is there does not
+        else if (best == target && best != null && lock < 0.35f && all.get(0) != best && off.get(all.get(0)) < off.get(best) - Math.toRadians(k.air ? 2 : 0.7)) best = all.get(0);
+        if (best == null && target != null && k.suits(target) && !target.isRemoved() && ++slip < HOLDS && com.monolith.f35b.item.Seeker.middle(target).subtract(eye).normalize().dot(look) > Math.cos(keep)) best = target; else if (best != null) slip = 0;
+        if (best != target) { drop(); if (best != null && next) p.playSound(MonolithF35B.SND_SERVO, 0.4f, 1.6f); }
         target = best;
         if (best != null) {
-            float before = lock;
-            lock = Math.min(1, lock + (k.air ? 0.045f : 0.05f));
-            if (lock >= 1 ? p.tickCount % 3 == 0 : (int) (before * 5) != (int) (lock * 5)) mc.level.playLocalSound(p.getX(), p.getEyeY(), p.getZ(), MonolithF35B.SND_LOCK, SoundSource.PLAYERS, 0.35f, lock >= 1 ? 1.35f : 0.9f, false);
+            many = Math.max(1, many); Vec3 at = best.position(); if (stood != null) pace += (Math.min(12, at.distanceTo(stood)) - pace) * 0.2; stood = at;
+            if (asked != best.getId() || p.tickCount - told > 40) { asked = best.getId(); told = p.tickCount; ClientPlayNetworking.send(new ModNetwork.ArmsAim(best.getId(), 0)); }
+            com.monolith.f35b.item.Seeker.Look q = com.monolith.f35b.item.Seeker.at(mc.level, eye, best, k.air, k.range, flat, hide); signal += (q.signal() - signal) * 0.35f; why = q.why(); float before = lock, step = com.monolith.f35b.item.Seeker.pace(q.signal(), k.air);
+            if (friend == 1 && !p.isShiftKeyDown()) lock = 0; else if (slip > 0) lock = Math.max(0, lock - 0.02f); else if (step <= 0) lock = Math.max(0, lock - 0.05f); else lock = Math.min(1, lock + step);
+            if (lock > 0 && p.tickCount % 6 == 0 || before < 1 && lock >= 1) ClientPlayNetworking.send(new ModNetwork.ArmsAim(best.getId(), lock >= 1 ? 2 : 1));
+            // the tone: slow and low while it is looking, quicker the better it shows, one long shrill when it has it
+            int every = lock >= 1 ? 2 : Math.max(3, Math.round(12 - 9 * signal)); if (lock > 0 && p.tickCount % every == 0) mc.level.playLocalSound(p.getX(), p.getEyeY(), p.getZ(), MonolithF35B.SND_LOCK, SoundSource.PLAYERS, lock >= 1 ? 0.42f : 0.3f, lock >= 1 ? 1.5f : 0.72f + 0.5f * signal, false);
         }
         ShellEntity.Hit h = ShellEntity.trace(mc.level, p, eye.add(look), eye.add(look.scale(k.range)), p);
         range = best != null ? middle(best).distanceTo(eye) : h == null ? -1 : h.at().distanceTo(eye);
         if (!pressed || p.getTicksUsingItem() < 5) return;
-        if (best != null && lock >= 1) ClientPlayNetworking.send(new ModNetwork.ArmsFire(best.getId(), 0, 0, 0));
-        else if (!k.air && best == null && h != null && range > 14) ClientPlayNetworking.send(new ModNetwork.ArmsFire(-1, h.at().x, h.at().y, h.at().z));
+        if (best != null && friend == 1 && !p.isShiftKeyDown()) { p.displayClientMessage(Component.translatable("hud.monolith_f35b.arm_friend_shut").withStyle(net.minecraft.ChatFormatting.GREEN), true); return; }
+        if (best != null && lock >= 1) ClientPlayNetworking.send(new ModNetwork.ArmsFire(best.getId(), 0, 0, 0, flat));
+        else if (!k.air && best == null && h != null && range > (flat ? 9 : 14)) ClientPlayNetworking.send(new ModNetwork.ArmsFire(-1, h.at().x, h.at().y, h.at().z, flat));
         else return;
         lock = 0;
     }
 
     private static void hud(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui || mc.player.isPassenger() || mc.screen != null) return;
+        if (mc.player == null || mc.options.hideGui) return; if (mc.level != null) SeekerHud.warnings(g, mc, delta.getGameTimeDeltaPartialTick(false));
+        if (mc.player.isPassenger() || mc.screen != null) return;
         ItemStack held = mc.player.getMainHandItem();
         int w = g.guiWidth(), h = g.guiHeight(), cx = w / 2, cy = h / 2;
         float pt = delta.getGameTimeDeltaPartialTick(false);
@@ -123,22 +146,16 @@ public final class ArmsClient {
         if (!(held.getItem() instanceof LauncherItem k)) return;
         boolean using = mc.player.isUsingItem(), cold = mc.player.getCooldowns().isOnCooldown(held);
         if (scoped) { Optics.range((int) range); Optics.state(cold ? 0.4 : 1, target != null ? lock : -1, 0); }
-        else if (using) TankHud.ring(g, cx, cy, h / 9, target != null ? TankHud.GREEN : TankHud.AMBER);
-        if (using && target != null) {
-            int r = (int) (26 - 16 * lock), c = lock >= 1 ? TankHud.RED : TankHud.AMBER;
-            TankHud.mark(g, mc, pt, middle(target), 4, r, c);
-            if (lock >= 1) TankHud.mark(g, mc, pt, middle(target), 4, r - 4, c);
-        }
-        if (using && range > 0 && !scoped) g.drawString(mc.font, TankHud.t("range", (int) range), cx + 16, cy + 8, TankHud.GREEN, true);
         int left = LauncherItem.count(mc.player, k.missile.get());
         Component msg; int c = TankHud.AMBER;
         if (cold) msg = TankHud.t("arm_reload");
         else if (left == 0 && !mc.player.hasInfiniteMaterials()) { msg = TankHud.t("arm_empty", new ItemStack(k.missile.get()).getHoverName()); c = TankHud.RED; }
         else if (!using) msg = TankHud.t("arm_hold");
-        else if (target == null) msg = TankHud.t(k.air ? "arm_seek_air" : range > 14 ? "arm_point" : "arm_seek");
-        else if (lock < 1) msg = TankHud.t("arm_locking");
-        else { msg = TankHud.t("arm_locked"); c = TankHud.GREEN; }
-        if (scoped) Optics.say(msg, c); else say(g, mc, cx, h - 62, msg, c);
+        else if (target == null) msg = TankHud.t(k.air ? "arm_seek_air" : range > (flat ? 9 : 14) ? "arm_point" : "arm_seek");
+        else if (friend == 1 && !mc.player.isShiftKeyDown()) { msg = TankHud.t("arm_friend"); c = TankHud.GREEN; }
+        else if (lock >= 1) { msg = TankHud.t("arm_locked"); c = TankHud.RED; }
+        else msg = why != 0 && (signal < 0.45f || why >= com.monolith.f35b.item.Seeker.FAR) ? TankHud.t("arm_why_" + why) : TankHud.t("arm_locking", (int) (lock * 100));
+        if (scoped) Optics.say(msg, c); if (using) SeekerHud.aiming(g, mc, pt, k.air, scoped, cold ? null : msg, c); else say(g, mc, cx, h - 62, msg, c);
     }
 
     private static void say(GuiGraphics g, Minecraft mc, int cx, int y, Component c, int col) { g.drawString(mc.font, c, cx - mc.font.width(c) / 2, y, col, true); }

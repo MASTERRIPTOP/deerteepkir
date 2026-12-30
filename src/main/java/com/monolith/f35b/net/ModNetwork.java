@@ -507,10 +507,17 @@ public final class ModNetwork {
         public static final StreamCodec<RegistryFriendlyByteBuf, Gun> CODEC = StreamCodec.of((b, p) -> b.writeInt(p.what), b -> new Gun(b.readInt()));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
-    public record ArmsFire(int target, double x, double y, double z) implements CustomPacketPayload {
+    /** @param target what it holds, -1: only the point  @param flat straight at it and not from above */
+    public record ArmsFire(int target, double x, double y, double z, boolean flat) implements CustomPacketPayload {
         public static final Type<ArmsFire> TYPE = new Type<>(MonolithF35B.id("arms_fire"));
         public static final StreamCodec<RegistryFriendlyByteBuf, ArmsFire> CODEC = StreamCodec.of(
-                (b, p) -> { b.writeInt(p.target); b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z); }, b -> new ArmsFire(b.readInt(), b.readDouble(), b.readDouble(), b.readDouble()));
+                (b, p) -> { b.writeInt(p.target); b.writeDouble(p.x); b.writeDouble(p.y); b.writeDouble(p.z); b.writeBoolean(p.flat); }, b -> new ArmsFire(b.readInt(), b.readDouble(), b.readDouble(), b.readDouble(), b.readBoolean()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
+    /** The eye of a launcher is on something: whose is it (0), it is taking hold (1), it has it (2). Those who sit in it hear of that. */
+    public record ArmsAim(int target, int state) implements CustomPacketPayload {
+        public static final Type<ArmsAim> TYPE = new Type<>(MonolithF35B.id("arms_aim"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, ArmsAim> CODEC = StreamCodec.of((b, p) -> { b.writeInt(p.target); b.writeByte(p.state); }, b -> new ArmsAim(b.readInt(), b.readByte()));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
@@ -584,7 +591,9 @@ public final class ModNetwork {
         PayloadTypeRegistry.playC2S().register(Gun.TYPE, Gun.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Gun.TYPE, (p, ctx) -> { if (com.monolith.f35b.life.Life.down(ctx.player())) return; if (p.what() == 0) com.monolith.f35b.item.BulldogItem.fire(ctx.player()); else com.monolith.f35b.item.BulldogItem.load(ctx.player(), p.what() == 9 ? 0 : p.what()); });
         PayloadTypeRegistry.playC2S().register(GarrisonOrder.TYPE, GarrisonOrder.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(ArmsFire.TYPE, (p, ctx) -> { if (!com.monolith.f35b.life.Life.down(ctx.player())) com.monolith.f35b.item.LauncherItem.fire(ctx.player(), p.target(), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z())); });
+        ServerPlayNetworking.registerGlobalReceiver(ArmsFire.TYPE, (p, ctx) -> { if (!com.monolith.f35b.life.Life.down(ctx.player())) com.monolith.f35b.item.LauncherItem.fire(ctx.player(), p.target(), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z()), p.flat()); });
+        PayloadTypeRegistry.playC2S().register(ArmsAim.TYPE, ArmsAim.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(ArmsAim.TYPE, (p, ctx) -> { if (!com.monolith.f35b.life.Life.down(ctx.player())) com.monolith.f35b.item.LauncherItem.aim(ctx.player(), p.target(), p.state()); });
         ServerPlayNetworking.registerGlobalReceiver(GarrisonOrder.TYPE, (p, ctx) -> {
             if (ctx.player().level().getEntity(p.id()) instanceof com.monolith.f35b.entity.GarrisonEntity g) g.order(ctx.player(), p.action(), p.hostile(), p.size(), p.radius(), p.crew(), p.army(), p.kit());
         });

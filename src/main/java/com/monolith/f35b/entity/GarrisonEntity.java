@@ -233,7 +233,7 @@ public class GarrisonEntity extends Entity {
             SoldierEntity best = null;
             for (SoldierEntity s : men(l)) if (s.getVehicle() == null && (s.role == SoldierEntity.RIFLE || s.role == SoldierEntity.RESERVE) && (best == null || s.distanceToSqr(t) < best.distanceToSqr(t))) best = s;
             if (best == null) return;
-            best.startRiding(t, true, true);
+            best.startRiding(t, true, true); if (hostile()) Shells.fill(t);                        // nobody has shot at them for a while: they have had time to load
         }
     }
 

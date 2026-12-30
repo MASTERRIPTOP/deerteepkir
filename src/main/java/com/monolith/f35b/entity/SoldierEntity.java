@@ -392,6 +392,7 @@ public class SoldierEntity extends PathfinderMob {
             if (tickCount % 10 == 0) sl.playSound(null, getX(), getY(), getZ(), MonolithF35B.SND_EW, SoundSource.NEUTRAL, 0.5f, 1f);
             return true;
         }
+        if (locked % 8 == 1) com.monolith.f35b.item.LauncherItem.warn(sl, this, big, role == AIR_DEFENCE, locked > (role == TANK_HUNTER ? 36 : 24) ? 2 : 1);
         if (++locked % 8 == 0) sl.playSound(null, big.getX(), big.getY(), big.getZ(), MonolithF35B.SND_LOCK, SoundSource.HOSTILE, 1f, 0.8f + locked * 0.006f);   // the crew hears it coming
         if (locked < (role == TANK_HUNTER ? 50 : 34)) return true;
         locked = 0;

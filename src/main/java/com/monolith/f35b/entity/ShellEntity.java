@@ -67,7 +67,7 @@ public class ShellEntity extends Entity {
     /** Only seen going up; the shell itself comes down through {@link Strikes}. */
     public boolean climbing;
     /** Jammed: flies on wherever it happens to point. */
-    public void blind() { blinded = true; prey = null; gunner = null; spot = null; }
+    public void blind() { over("flares", null); blinded = true; prey = null; gunner = null; spot = null; }
 
     /** A laser in the eye of the seeker: blind, and thrown off its line. */
     public void dazzle() {
@@ -182,15 +182,29 @@ public class ShellEntity extends Entity {
     }
 
     /** Fire and forget: climbs, then comes down on the roof of {@code prey}, or on the spot when there is none. */
-    public static void javelin(ServerLevel sl, Entity shooter, V3 from, V3 dir, Entity prey, Vec3 spot) {
-        ShellEntity s = new ShellEntity(MonolithF35B.SHELL, sl);
-        V3 v = dir.norm().add(new V3(0, 0.28, 0)).norm().mul(0.9);                  // pushed out of the tube, the engine lights in the air
+    public static void javelin(ServerLevel sl, Entity shooter, V3 from, V3 dir, Entity prey, Vec3 spot) { javelin(sl, shooter, from, dir, prey, spot, false); }
+    /** @param flat straight at it, for what stands under a roof or too near for the climb */
+    public static ShellEntity javelin(ServerLevel sl, Entity shooter, V3 from, V3 dir, Entity prey, Vec3 spot, boolean flat) {
+        ShellEntity s = new ShellEntity(MonolithF35B.SHELL, sl); s.flat = flat; if (flat) s.delay = 4;
+        V3 v = dir.norm().add(new V3(0, flat ? 0.07 : 0.28, 0)).norm().mul(0.9);                  // pushed out of the tube, the engine lights in the air
         s.setPos(from.x, from.y, from.z);
         s.vehicle = shooter; s.gunner = shooter; s.prey = prey; s.spot = spot;
         s.entityData.set(D[0], (float) JAVELIN);
         s.entityData.set(D[1], (float) v.x); s.entityData.set(D[2], (float) v.y); s.entityData.set(D[3], (float) v.z);
-        sl.addFreshEntity(s);
+        sl.addFreshEntity(s); return s;
     }
+
+    // ------------------------------------------------------------------ whoever let it go from the shoulder hears how it ended
+    private boolean flat; private java.util.UUID waits;
+    public void tell(net.minecraft.server.level.ServerPlayer p) { waits = p.getUUID(); }
+    /** @param how hit, flares, smoke, stopped or miss */
+    void over(String how, Entity what) {
+        if (waits == null || !(level() instanceof ServerLevel l)) return; var p = l.getServer().getPlayerList().getPlayer(waits); waits = null; if (p == null) return;
+        var t = new net.minecraft.nbt.CompoundTag(); t.putString("r", how); if (what != null) { t.putString("n", net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(what.getType()).toString()); t.putInt("m", (int) what.distanceTo(p)); }
+        com.monolith.f35b.os.OsServer.tell(p, "arm.over", t);
+    }
+    /** Taken out of the air by somebody else, for whatever goes its own way says so itself before. */
+    @Override public void remove(RemovalReason why) { if (why == RemovalReason.DISCARDED && !level().isClientSide()) over("stopped", null); super.remove(why); }
 
     /** The same trick from a helicopter: faster, and it starts with the speed of the machine. */
     public static void hellfire(ServerLevel sl, Entity heli, V3 from, V3 dir, V3 carrier, Entity prey, Vec3 spot) {
@@ -385,7 +399,7 @@ public class ShellEntity extends Entity {
         if (ghost > 0) { if (tickCount > ghost) discard(); else setPos(to); return; }
         com.monolith.f35b.war.Blame.fly(this);
         if (climbing && tickCount > 13) { discard(); return; }
-        if (tickCount > LIFE[kind()] || !(level() instanceof ServerLevel sl)) { discard(); return; }
+        if (tickCount > LIFE[kind()] || !(level() instanceof ServerLevel sl)) { over("miss", null); discard(); return; }
         if (kind() == ATGM && !blinded && vehicle instanceof Guide heli && vehicle.isAlive() && heli.guiding() && tickCount > 4) {
             v = steer(from, v, heli);
             to = from.add(v);
@@ -407,12 +421,12 @@ public class ShellEntity extends Entity {
             to = from.add(v);
         }
         if ((kind() == JAVELIN || kind() == AGM) && prey != null && tickCount % 4 == 0 && Smoke.covers(sl, prey.position())) {       // lost in the smoke
-            spot = prey.position().add((random.nextBoolean() ? 1 : -1) * (9 + random.nextDouble() * 6), 0, (random.nextBoolean() ? 1 : -1) * (9 + random.nextDouble() * 6));
+            over("smoke", prey); spot = prey.position().add((random.nextBoolean() ? 1 : -1) * (9 + random.nextDouble() * 6), 0, (random.nextBoolean() ? 1 : -1) * (9 + random.nextDouble() * 6));
             prey = null;
         }
         if (kind() == JAVELIN) {
-            if (fooled()) { spot = burning(v); prey = null; }
-            v = top(from, v);
+            if (fooled()) { over("flares", prey); spot = burning(v); prey = null; }
+            v = flat ? straight(from, v) : top(from, v);
             to = from.add(v);
         }
         if (kind() == AGM) {
@@ -443,10 +457,10 @@ public class ShellEntity extends Entity {
                 }
                 if (skipped) setPos(from);
             }
-            if (fooled()) { spot = burning(v); prey = null; gunner = null; }
+            if (fooled()) { over("flares", prey); spot = burning(v); prey = null; gunner = null; }
             if (prey instanceof DroneEntity d) {
                 if (d.getControllingPassenger() == null && d.distanceTo(this) < 70) d.flare();                  // the automatics look after an unattended drone
-                if (d.decoy > 0 && d.distanceTo(this) > 12) prey = null;
+                if (d.decoy > 0 && d.distanceTo(this) > 12) { over("flares", d); prey = null; }
                 if (prey == null) gunner = null;
             }
             v = home(from, v);
@@ -536,7 +550,7 @@ public class ShellEntity extends Entity {
         discard();
     }
 
-    private void blame(Vec3 at, Entity e) { int k = kind(); com.monolith.f35b.war.Blame.land(this, vehicle, gunner, at, e, k, k == MG || k == HMG || k == DART || k == GAU || k == CANNON || k == FLAK); }
+    private void blame(Vec3 at, Entity e) { if (waits != null) over(e != null && !(e instanceof net.minecraft.world.entity.decoration.HangingEntity) ? "hit" : "miss", e); int k = kind(); com.monolith.f35b.war.Blame.land(this, vehicle, gunner, at, e, k, k == MG || k == HMG || k == DART || k == GAU || k == CANNON || k == FLAK); }
 
     /** Beam riding: the missile keeps itself on the line from the launcher's sight to where it looks. */
     private Vec3 steer(Vec3 at, Vec3 v, Guide heli) {
@@ -553,6 +567,12 @@ public class ShellEntity extends Entity {
         if (e instanceof ShellEntity s) return s.flight();
         Vec3 m = e.getDeltaMovement(), d = e.position().subtract(e.xo, e.yo, e.zo);
         return d.lengthSqr() > m.lengthSqr() ? d : m;
+    }
+
+    /** Straight at it, for what stands under a bridge or too near for the climb. */
+    private Vec3 straight(Vec3 at, Vec3 v) {
+        if (tickCount < delay) return v; Vec3 t = prey != null && prey.isAlive() ? com.monolith.f35b.item.Seeker.middle(prey).add(pace(prey).scale(Math.min(10, at.distanceTo(prey.position()) / 5.2))) : spot; if (t == null) return v; if (prey != null) spot = t;
+        V3 now = new V3(v.x, v.y, v.z).norm(), want = new V3(t.x - at.x, t.y - at.y, t.z - at.z); if (prey == null && want.dot(now) <= 0) return v; V3 d = now.add(want.norm().sub(now).clampLen(0.24)).norm().mul(Math.min(fast, v.length() + 0.45)); put(d); return new Vec3(d.x, d.y, d.z);
     }
 
     /** Up at a steep angle, along at height, and down almost vertically. */

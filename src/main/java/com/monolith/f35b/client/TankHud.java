@@ -93,8 +93,8 @@ public final class TankHud implements HudElement {
             text(g, x, y + 24, j.volleyCd > 0 ? t("volley_wait", (int) Math.ceil(j.volleyCd)) : t("volley", KeyBinds.VTOL.getTranslatedKeyMessage()), j.volleyCd > 0 ? DIM : GREEN);
             text(g, x, y + 48, t(j.hidden() ? "cloak_on" : "cloak", (int) Math.round(j.cell * 100), KeyBinds.BRAKE.getTranslatedKeyMessage()), j.hidden() ? 0xFFB088FF : j.cell > 0.3 ? GREEN : AMBER);
         } else if (f != null) {
-            text(g, x, y + 12, t(f.kind().id.equals("malka") ? "arty_guided203" : f.kind().arty ? "arty_guided" : "ap", t.ap), sh == ShellEntity.AP ? GREEN : DIM);
-            text(g, x, y + 24, t(f.kind().id.equals("malka") ? "arty_he203" : f.kind().arty ? "arty_he" : f.kind().hesh ? "squash" : "he", t.he), sh == ShellEntity.HE || sh == ShellEntity.HESH || sh == ShellEntity.HE152 ? GREEN : DIM);
+            text(g, x, y + 12, f.kind().arty ? shells(f, "ap", t.ap, "arty_guided") : t("ap", t.ap), sh == ShellEntity.AP ? GREEN : DIM);
+            text(g, x, y + 24, f.kind().arty ? shells(f, "he", t.he, "arty_he") : t(f.kind().hesh ? "squash" : "he", t.he), sh == ShellEntity.HE || sh == ShellEntity.HESH || sh == ShellEntity.HE152 ? GREEN : DIM);
             for (int i = 0; i < more.size(); i++) text(g, x, y + 48 + 12 * i, more.get(i), tint.get(i));
         } else if (td != null) {
             text(g, x, y + 12, t(td.fv() ? "hesh" : td.jagd() ? "ap128" : "ap", t.ap), sh == td.kinds()[0] ? GREEN : DIM);
@@ -193,6 +193,8 @@ public final class TankHud implements HudElement {
         if (Optics.on()) { if (!Optics.taking) Optics.ring(g, x, y, r, c); return; }
         for (int i = 0; i < 40; i++) dot(g, x + Math.cos(i * Math.PI / 20) * r, y + Math.sin(i * Math.PI / 20) * r, c);
     }
+    /** What this gun really fires, by the name that stands on the crate. */
+    private static Component shells(com.monolith.f35b.entity.FleetTank f, String slot, int n, String or) { var r = com.monolith.f35b.ammo.Rounds.of(f.kind().id, slot); return r == null ? t(or, n) : Component.empty().append(r.name()).append(": " + n); }
     static Component t(String key, Object... a) { return Component.translatable("hud.monolith_f35b." + key, a); }
     static void text(GuiGraphics g, int x, int y, Component c, int col) { if (!Optics.line(g, x, y, c, col)) g.drawString(Minecraft.getInstance().font, c, x + Layout.dx(g, x, y), y + Layout.dy(g, x, y), col, true); }
 }
