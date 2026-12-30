@@ -88,14 +88,34 @@ public final class Matter {
         for (net.minecraft.server.level.ServerPlayer p : l.players()) if (!p.isPassenger() && !p.isSpectator() && in(f, p)) o.add(p);
         return o;
     }
-    private static boolean in(Form f, Entity e) {
-        V3 at = v(e.position());
-        if (at.sub(v(f.h.self().position())).lenSq() > sq(f.hull.reach + 80)) return false;
+    /** So many poses, two ticks apart: whoever hears of the machine late and is heard late himself is in it all the same. */
+    private static final int PAST = 32;
+    private static boolean in(Form f, Entity e) { return in(f, v(e.position())); }
+    private static boolean in(Form f, V3 at) {
+        if (f.past.isEmpty()) return false;
+        V3 now = v(f.h.self().position());
+        if (at.sub(now).lenSq() > sq(f.hull.reach + 12 + f.past.getFirst().at().sub(now).len())) return false;
         Hull.Group g = f.g[0];
         for (Hull.Pose p : f.past) {
             V3 q = p.in(at);
             if (q.x > g.x0 - 0.8 && q.x < g.x1() + 0.8 && q.z > g.z0 - 0.8 && q.z < g.z1() + 0.8 && q.y > g.lo - 0.8 && q.y < g.hi + 2.6) return true;
         }
+        return false;
+    }
+    /** What somebody who is on foot is in or on: by where he stands, and on his own screen by what carries him. */
+    public static Heavy machine(Entity e) {
+        World w = WORLD.get(e.level());
+        if (w == null || e.isPassenger()) return null;
+        Ride r = w.rides.get(e); if (r != null) return r.f.h;
+        if (!e.level().isClientSide()) for (Form f : w.forms.values()) if (f.hull.reach > 7 && f.now != null && in(f, e)) return f.h;
+        return null;
+    }
+    /** Server: somebody on foot in a fast machine says he has got to there. @return whether the machine has carried him: then no speed is too high */
+    public static boolean carried(net.minecraft.server.level.ServerPlayer p, double x, double y, double z) {
+        World w = WORLD.get(p.level());
+        if (w == null) return false;
+        V3 to = new V3(x, y, z);
+        for (Form f : w.forms.values()) if (f.hull.reach > 7 && f.now != null && !f.past.isEmpty() && f.past.getFirst().at().sub(f.now[0].at()).lenSq() > 25 && in(f, to) && in(f, p)) return true;
         return false;
     }
     /** Walks about in something that moves by itself. */
@@ -132,10 +152,10 @@ public final class Matter {
         V3 lap = f.now == null ? null : Lap.of(f.now[0].at(), b.at());
         if (lap != null) {                                                                   // past the edge of the world: whoever stands on it goes along
             for (int i = 0; i < f.now.length; i++) f.now[i] = new Hull.Pose(f.now[i].at().add(lap), f.now[i].q());
-            f.past.clear();
+            for (int i = f.past.size(); i > 0; i--) { Hull.Pose q = f.past.removeFirst(); f.past.addLast(new Hull.Pose(q.at().add(lap), q.q())); }
             for (var r : world(e.level()).rides.entrySet()) if (r.getValue().f == f && r.getKey() != null && Lap.of(v(r.getKey().position()), b.at()) != null) Lap.shift(r.getKey(), lap);
         }
-        if (!e.level().isClientSide() && f.hull.reach > 7) { f.past.addLast(b); if (f.past.size() > 16) f.past.removeFirst(); }
+        if (!e.level().isClientSide() && f.hull.reach > 7 && (f.age & 1) == 0) { f.past.addLast(b); if (f.past.size() > PAST) f.past.removeFirst(); }
         f.was = f.now == null || v(e.position()).sub(b.at()).len() > 1e4 || f.now[0].at().sub(b.at()).len() > 12 ? n : f.now;
         f.now = n;
         f.moved = false;

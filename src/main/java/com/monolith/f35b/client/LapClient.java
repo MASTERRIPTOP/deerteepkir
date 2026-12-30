@@ -6,6 +6,7 @@ import com.mojang.blaze3d.systems.RenderSystem;
 import com.mojang.blaze3d.textures.FilterMode;
 import com.mojang.blaze3d.textures.TextureFormat;
 import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.entity.Heavy;
 import com.monolith.f35b.entity.Lap;
 import com.monolith.f35b.mixin.ChunkPacketAt;
 import com.monolith.f35b.physics.V3;
@@ -87,6 +88,14 @@ public final class LapClient {
         Lap.shift(e, d);
         if (me) land(d);
         return true;
+    }
+
+    /** Whatever this player is in lives on over land that he has not been sent: it is not to stop under his feet. */
+    public static boolean mine(Entity e) {
+        LocalPlayer p = Minecraft.getInstance().player;
+        if (p == null || p.level() != e.level()) return false;
+        Heavy h = Lap.machine(p);
+        return h != null && (h.self() == e || Lap.machine(e) == h);
     }
 
     /** The client's store of land, see LapStoreMixin. */

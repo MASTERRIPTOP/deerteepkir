@@ -116,18 +116,26 @@ public final class Lap {
     /** Whether it stays in this player's sight whatever has become of the land under it. */
     public static boolean keeps(ServerPlayer p, Entity e) {
         if (p.isPassenger() && p.getRootVehicle() == e.getRootVehicle()) return true;
-        if (WITH.isEmpty()) return false;
-        Company c = WITH.get(p.getUUID());
-        return c != null && c.until >= p.level().getServer().getTickCount() && c.things.contains(e.getId());
+        Company c = WITH.isEmpty() ? null : WITH.get(p.getUUID());
+        if (c != null && c.until >= p.level().getServer().getTickCount() && c.things.contains(e.getId())) return true;
+        Heavy h = machine(p);
+        return h != null && h == machine(e);
+    }
+    /** The machine somebody or something is in: at the controls, on a seat, on foot in the hold, chained down there, or in something that is chained down there. */
+    public static Heavy machine(Entity e) {
+        if (e instanceof LashEntity a) return a.carrier();
+        if (e.getRootVehicle() instanceof Heavy h) return h.solid().lashed() && h.solid().lash() != null && h.solid().lash().carrier() != null ? h.solid().lash().carrier() : h;
+        return Matter.machine(e);
     }
     private static final Map<UUID, double[]> LATE = new HashMap<>();
-    /** He has gone over on foot, or in a machine he walks about in: his first words from there may come from a good way on, seventy metres in all. */
+    /** He has gone over on foot, or in a machine he walks about in: his first words from there may come from a good way on, seventy metres in all, and many at once. */
     public static boolean late(ServerPlayer p, double far) {
         double[] t = LATE.isEmpty() ? null : LATE.get(p.getUUID());
         if (t == null) return false;
         if (t[0] < p.level().getServer().getTickCount()) { LATE.remove(p.getUUID()); return false; }
-        if (far < 5 || far > t[1]) return false;
-        t[1] -= far; return true;
+        if (far > t[1]) return false;
+        if (far > 5) t[1] -= far;
+        return true;
     }
 
     // ================================================================== the server: the land over there is ready before he comes
@@ -169,7 +177,7 @@ public final class Lap {
         LongOpenHashSet l = new LongOpenHashSet();
         p.getChunkTrackingView().forEach(c -> { if (!p.connection.chunkSender.isPending(c.toLong())) l.add(ChunkPos.asLong(c.x + sx, c.z + sz)); });
         KNOWN.values().removeIf(k -> k.until < now); KNOWN.put(p.getUUID(), new Known(now + 400, l));
-        LATE.put(p.getUUID(), new double[]{now + 100, 70});
+        LATE.put(p.getUUID(), new double[]{now + 50, 70});
     }
     /** The next {@code n} pieces of land for him out of those that wait, or null when the game's own order will do: what lies before somebody fast comes first, what he knows already last. */
     public static List<Long> first(ServerPlayer p, ChunkPos at, LongSet all, int n) {

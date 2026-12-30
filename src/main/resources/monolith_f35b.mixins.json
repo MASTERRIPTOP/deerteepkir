@@ -39,6 +39,7 @@
   "server": ["AwakeMixin"],
   "client": [
     "LapPacketMixin",
+    "LapLifeMixin",
     "LapStoreMixin",
     "LapViewAt",
     "LapAreaAt",
