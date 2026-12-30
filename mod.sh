@@ -1,14 +1,14 @@
 #!/usr/bin/env bash
-# Ставит на сервер MONOLITH мод 9.10.1 с замком (белый список сервера читается по нику: игрока из списка пускает, как бы ни был написан его ник и когда бы его ни добавили; внутри всё из 9.10.0: эндермены, десять раскрасок, топы, карточки и новости для бота в Телеграме): модели и скины в файле зашифрованы, ключ игрокам выдаёт только этот сервер, когда пустит в игру.
+# Ставит на сервер MONOLITH мод 9.11.0 с замком (свой скин из КПК: по нику лицензии, по ссылке или из файла, сервер хранит его с игроком и раздаёт всем; внутри всё из 9.10.1: белый список по нику, эндермены, десять раскрасок, топы, карточки и новости для бота в Телеграме): модели и скины в файле зашифрованы, ключ игрокам выдаёт только этот сервер, когда пустит в игру.
 # Мод «Зона» при этом убирается с сервера в mods-old, как просил владелец: её существа и предметы пропадут из мира. Оставить её: ZONA=1 bash mod.sh
 # Сервер скачивает мод сам. Файл заперт паролем, пароль есть только у владельца.
 #     bash mod.sh
 # Перед установкой делает копию мира. Не запустится с новым модом: вернёт прежний. Прежний мод не удаляет, он лежит в mods-old.
 set -euo pipefail
 export LC_ALL=C.UTF-8
-V=9.10.1; SUM=d22b1f0df77768ef7c7e297bde538448412ab9f3b9ae173c1e92d0c48a28e358; JAR=23b6b11d3727e1cafeb1840d3ca215f62d7c7e17441f4bb37423d7e662564ea5; PARTS="00 01"
-SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/9d61ae2f22bbbcd189b5be4cd30eb67e65fbc1fa}
-DIR=/opt/monolith; F=monolith-aviation-pilot-$V.jar; B=mod-$V.tar; W=/var/tmp/monolith-mod; G=$DIR/config/monolith; HOME_KEY=/root/monolith-hozyain; OLD=; NEW=
+V=9.11.0; SUM=5ca64b767801dcfc1b281af5ba305cb707a5ee97b91bbeeecb2f07ebfd048327; JAR=c837dbf0b523bf767a6b67313f8155b8fdc92802a2292334dff01956a1fe9222; PARTS="00 01"
+SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/4dc8f1de04c21513076ed7109097cddceb065985}
+DIR=/opt/monolith; F=monolith-aviation-pilot-$V.jar; B=mod-$V.tar; W=/var/tmp/monolith-mod; G=$DIR/config/monolith; HOME_KEY=/root/monolith-hozyain; OLD=; NEW=; WZ=$DIR/config/monolith_war.json; ZOFF=
 say(){ printf '\n\033[1;31m☢\033[0m %s\n' "$*"; }
 die(){ printf '\nСТОП: %s\n' "$*"; exit 1; }
 sum(){ sha256sum < "$1" | cut -c1-64; }
@@ -41,6 +41,7 @@ back(){
     journalctl -u monolith --since "$since" -o cat 2>/dev/null | grep -v '^\s*at ' | tail -n 40 > /root/mod-oshibka.txt || true
     systemctl stop monolith.service || true; [ -z "$NEW" ] || rm -f "$DIR/mods/$F" "$G/server_permit.dat" "$G/server_key.dat"
     [ ! -d "$OLD/config" ] || cp -a "$OLD/config/." "$G/"
+    [ ! -f "$OLD/monolith_war.json" ] || cp -p "$OLD/monolith_war.json" "$WZ"
     find "$OLD" -maxdepth 1 -name '*.jar' -exec mv -t "$DIR/mods/" {} +
     if start; then echo "Сервер снова работает с прежним модом."; else echo "И с прежним не запустился. Пришли мне: journalctl -u monolith -n 60"; fi
     echo "Пришли мне: cat /root/mod-oshibka.txt"
@@ -49,9 +50,12 @@ back(){
 }
 trap back EXIT
 
-# сборку игрокам бот и сайт собирают из папки этого сервера: после установки они сами отдают новую, а старая у игроков перестаёт подходить
-printf '\nЭто мод %s. Бот и сайт собирают сборку из папки этого сервера: после установки они сами отдают %s.\nСо старой сборкой на сервер не пустит: игрокам надо взять новую, /play в боте или кабинет на сайте.\n' "$V" "$V"
+# сборку игрокам бот и сайт собирают из папки этого сервера: после установки они сами отдают новую; со старой у игрока нет приложения «Скин» и не видно чужих скинов
+printf '\nЭто мод %s. Бот и сайт собирают сборку из папки этого сервера: после установки они сами отдают %s.\nСвой скин ставят и видят только с новой сборкой: игрокам надо взять её, /play в боте или кабинет на сайте.\n' "$V" "$V"
 if [ "${ZONA:-0}" != 1 ] && ls "$DIR"/mods/monolith-zone*.jar >/dev/null 2>&1; then printf '\nМод «Зона» уберу с сервера, как ты просил: файл ляжет в mods-old, его существа и предметы пропадут из мира и из сборки игроков.\nПеред этим делается копия мира. Оставить «Зону»: останови меня (НЕТ) и запусти так: ZONA=1 bash <(curl ...)\n'; fi
+# «ЗОНА» старого мода «Война»: круг, где награды вдвое больше; её радиус стоит в его настройках
+warzone(){ [ "${WARZONE:-0}" != 1 ] && ls "$DIR"/mods/monolith-war*.jar >/dev/null 2>&1 && grep -qs '"zoneRadius": *[1-9]' "$WZ"; }
+if warzone; then printf '\n«ЗОНУ» старого мода «Война» («Награды вдвое больше, законов нет») выключу, как ты просил. Остальное в нём не меняется.\nОставить её: останови меня (НЕТ) и запусти так: WARZONE=1 bash <(curl ...)\n'; fi
 read -rp "Ставить $V? Напиши ДА: " ok; case "${ok//[[:space:]]/}" in ДА|Да|да|YES|Yes|yes|Y|y) ;; *) trap - EXIT; die "не ставлю. На сервере ничего не изменилось";; esac
 mkdir -p "$W"; chmod 700 "$W"; free=$(df -Pm "$W" | awk 'NR==2{print $4}'); [ "$free" -gt 3000 ] || die "мало места: $free МБ"
 if [ ! -f "$W/$B" ] || [ "$(sum "$W/$B")" != "$SUM" ]; then
@@ -73,6 +77,7 @@ runuser -u minecraft -- "$DIR/backup.sh" now || echo "  копия мира не
 OLD=$DIR/mods-old/$(date +%Y-%m-%d_%H-%M-%S); mkdir -p "$OLD"
 find "$DIR/mods" -maxdepth 1 \( -name 'monolith-aviation*.jar' -o -name 'monolith-physics*.jar' \) -print -exec mv -t "$OLD/" {} +       # физика теперь внутри мода
 if [ "${ZONA:-0}" != 1 ]; then find "$DIR/mods" -maxdepth 1 -name 'monolith-zone*.jar' -print -exec mv -t "$OLD/" {} +; fi                    # «Зона» убрана по просьбе владельца; лежит в mods-old
+if warzone; then cp -p "$WZ" "$OLD/"; sed -i 's/"zoneRadius": *[0-9][0-9]*/"zoneRadius": 0/' "$WZ"; chown --reference="$OLD/monolith_war.json" "$WZ"; chmod --reference="$OLD/monolith_war.json" "$WZ"; ZOFF=1; fi
 install -d -o minecraft -g minecraft "$DIR/config" "$G"; for f in server_permit.dat server_key.dat; do if [ -f "$G/$f" ]; then install -d -m 700 "$OLD/config"; mv "$G/$f" "$OLD/config/"; fi; done
 NEW=1; install -m 644 -o minecraft -g minecraft "$W/$F" "$DIR/mods/$F"; for f in server_permit.dat server_key.dat; do install -m 600 -o minecraft -g minecraft "$W/$f" "$G/$f"; done
 install -d -m 700 "$HOME_KEY"; install -m 600 "$W/owner_permit.dat" "$HOME_KEY/"; chown -R minecraft:minecraft "$DIR/mods-old"
@@ -88,8 +93,9 @@ if journalctl -u monolith --since "$since" -o cat 2>/dev/null | grep -F "[MONOLI
 else
   printf '\nБелый список: сервер не написал, что читает его по нику. Так бывает, если в server.properties стоит online-mode=true\nили в %s/monolith/server.json выключен whitelist_by_name. Покажи мне строку: journalctl -u monolith | grep "MONOLITH. whitelist"\n' "$DIR"
 fi
-printf '\nИгрокам с 9.10.0 ничего качать не нужно: в %s изменился только сервер. У кого сборка старее, пусть возьмут новую:\n/play в боте или кабинет на сайте. Они собирают её из папки этого сервера.\n\nБез этого сервера модели в сборке не открываются.\nСвоя копия ключа, для одиночной игры: %s/owner_permit.dat. Никому её не давай.\n' "$V" "$HOME_KEY"
-printf '\nКарта мира 1.2.0 ставится или обновляется следующей командой (если карта уже стоит, мир остаётся тот же):\n  bash <(curl -fsSL https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/delivery-ultra/map.sh)\n'
+[ -z "$ZOFF" ] || printf '\n«ЗОНА» старого мода «Война» выключена. Вернуть: "zoneRadius": 350 в %s и /war reload в игре\n' "$WZ"
+printf '\nСвой скин: КПК (F7) -> «Скин». Плохой скин снимает оператор: /monolith skin clear Ник, запретить: /monolith skin bar Ник\nИгрокам нужна новая сборка %s: /play в боте или кабинет на сайте. Они собирают её из папки этого сервера.\n\nБез этого сервера модели в сборке не открываются.\nСвоя копия ключа, для одиночной игры: %s/owner_permit.dat. Никому её не давай.\n' "$V" "$HOME_KEY"
+printf '\nКарта мира ставится или обновляется своей командой (если карта уже стоит, мир остаётся тот же):\n  bash <(curl -fsSL https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/delivery-ultra/map.sh)\n'
 # песни m4a и видео из Telegram сервер переводит программой ffmpeg; мод замечает её и без перезапуска, через минуту после установки
 if ! command -v "${MOD_FFMPEG:-ffmpeg}" >/dev/null 2>&1; then
   printf '\nПесни m4a и видео из Telegram сервер переводит программой ffmpeg, а её здесь нет.\nБез неё в КПК из Telegram приходят только mp3, ogg и wav.\n'
