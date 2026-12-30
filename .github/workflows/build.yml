@@ -204,7 +204,7 @@ jobs:
             for i in $(seq 1 240); do grep -aq 'Done (\|BUILD FAILED\|FAILURE:' host.log && break; sleep 5; done
             grep -a 'JETTEST\|Done (' host.log | head -5; grep -aq 'Done (' host.log || { if [ -f .private ]; then echo "the server did not come up"; else tail -40 host.log; fi; }
           fi
-          for i in 1 2 3 4 5 6 7 8; do xvfb-run -a -s "-screen 0 1920x1080x24" timeout 6600 gradle $RUN > game.log 2>&1 || true; grep -aq JETTEST game.log && break; grep -aq "timed out\|Could not GET\|Could not HEAD\|Could not resolve\|Too Many Requests" game.log || break; sleep $((50 * i + RANDOM % 90)); done
+          for i in 1 2 3 4 5 6 7 8; do xvfb-run -a -s "-screen 0 1920x1080x24" timeout 6600 gradle $RUN > game.log 2>&1 || true; grep -aq JETTEST game.log && break; grep -aq "timed out\|Could not GET\|Could not HEAD\|Could not resolve\|Too Many Requests\|Failed to download" game.log || break; sleep $((50 * i + RANDOM % 90)); done
           grep -a 'JETTEST\|SEALJAR\|\[guard\]' game.log || { if [ -f .private ]; then echo "no word from the trial; with source on board that is not public, the log stays sealed in the evidence"; else tail -40 game.log; fi; }; grep -aq 'JETTEST ALL DONE' game.log
       - name: Collect evidence
         if: always()

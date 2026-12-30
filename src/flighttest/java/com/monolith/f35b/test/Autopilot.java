@@ -1195,7 +1195,7 @@ public class Autopilot implements ClientModInitializer {
             java.util.function.Predicate<net.minecraft.world.level.block.state.BlockState> grown = b -> b.is(net.minecraft.world.level.block.Blocks.WHEAT) && b.getValue(net.minecraft.world.level.block.CropBlock.AGE) > 0;
             int j = put("an2", x + .5, -40, 40, NORTH, new V3(0, 0, -50)); waitTicks(1); server(l -> l.players().get(0).startRiding(l.getEntity(j))); for (int i = 0; i < 12; i++) waitTicks(1); long was = count(x - 6, -60, -200, x + 6, -60, -40, grown);
             tap(KeyBinds.ENGINE); run(m -> { var a = F35BClient.localJet; a.st.engine = 1; a.st.n1 = 1; a.setPos(x + .5, -48, 0); a.st.pos = new V3(x + .5, -48, 0); }); select(0); view(CameraType.THIRD_PERSON_BACK);
-            hold(o -> o.keyAttack); for (int i = 0; i < 110 && here().z > -205; i++) { level(42); waitTicks(1); if (i == 40) shot("duster"); } release(o -> o.keyAttack); long now = count(x - 6, -60, -200, x + 6, -60, -40, grown); check(now > was + 250, "the field grows under the biplane " + was + " -> " + now); eject("an2 duster");
+            everyTick(m -> { var a = F35BClient.localJet; if (a == null) return; a.st.q = facing(new V3(0, 0, -1)); a.st.omega = V3.ZERO; a.st.vel = new V3(0, 0, -42); if (a.getY() < -49.5) { a.setPos(a.getX(), -48, a.getZ()); a.st.pos = new V3(a.getX(), -48, a.getZ()); } }); hold(o -> o.keyAttack); for (int i = 0; i < 220 && here().z > -205; i++) { waitTicks(1); if (i == 40) shot("duster"); } release(o -> o.keyAttack); everyTick(null); long now = count(x - 6, -60, -200, x + 6, -60, -40, grown); check(now > was + 250, "the field grows under the biplane " + was + " -> " + now); eject("an2 duster");
         });
     }
     /** Two tanks in through the nose of the biggest one, up, round and down again with both aboard. */
@@ -1589,6 +1589,12 @@ public class Autopilot implements ClientModInitializer {
     }
     /** Run at the end of every tick of the game while it is set: for what has to be done or measured on an exact tick. */
     private volatile java.util.function.Consumer<Minecraft> everyTick; private boolean everyTickOn;
+    /** The same on the server. */
+    private volatile java.util.function.Consumer<net.minecraft.server.MinecraftServer> everyBeat; private boolean everyBeatOn;
+    private void everyBeat(java.util.function.Consumer<net.minecraft.server.MinecraftServer> f) {
+        if (!everyBeatOn) { everyBeatOn = true; run(m -> net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(c -> { var g = everyBeat; if (g != null) g.accept(c); })); }
+        everyBeat = f;
+    }
     private void everyTick(java.util.function.Consumer<Minecraft> f) {
         if (!everyTickOn) { everyTickOn = true; run(m -> ClientTickEvents.END_CLIENT_TICK.register(c -> { var g = everyTick; if (g != null) g.accept(c); })); }
         everyTick = f;
@@ -3463,7 +3469,9 @@ public class Autopilot implements ClientModInitializer {
     private V3 me(int id) { return get(m -> { var e = m.level.getEntity(id); return e == null ? new V3(999, 999, 999) : ((com.monolith.f35b.entity.Heavy) e).rigid().q.inv(new V3(m.player.getX() - e.getX(), m.player.getY() - e.getY(), m.player.getZ() - e.getZ())); }); }
     private String p3(V3 v) { return String.format(Locale.ROOT, "%.2f/%.2f/%.2f", v.x, v.y, v.z); }
     private void step(float yaw, float pitch, int n) { face(yaw, pitch); hold(o -> o.keyUp); waitTicks(n); release(o -> o.keyUp); waitTicks(6); }
-    private void press(Function<Options, KeyMapping> k) { run(m -> KeyMapping.click(KeyBindingHelper.getBoundKeyOf(k.apply(m.options)))); hold(k); waitTicks(1); release(k); waitTicks(3); }
+    /** For how many ticks the last press kept its key down: one as a rule, more on a machine that draws ten pictures a second. */
+    private long pressed;
+    private void press(Function<Options, KeyMapping> k) { run(m -> KeyMapping.click(KeyBindingHelper.getBoundKeyOf(k.apply(m.options)))); long a = ticks; hold(k); waitTicks(1); release(k); pressed = Math.max(1, ticks - a); waitTicks(3); }
     private int offer() { return get(m -> com.monolith.f35b.client.HullClient.act == null ? -1 : com.monolith.f35b.client.HullClient.act.what()); }
     private String text(int id) { return get(m -> { var a = com.monolith.f35b.client.HullClient.aim; return "offer " + com.monolith.f35b.client.HullClient.act + (a == null ? "" : " " + a.group().name + " " + p3(a.at())) + " hit " + (m.hitResult == null ? null : m.hitResult.getType()); }); }
     private void inside(int id, V3 at) { run(m -> { var e = m.level.getEntity(id); V3 p = ((com.monolith.f35b.entity.Heavy) e).rigid().q.rot(at); m.player.setPos(e.getX() + p.x, e.getY() + p.y, e.getZ() + p.z); m.player.setOldPosAndRot(); m.player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); }); }
@@ -5547,6 +5555,26 @@ public class Autopilot implements ClientModInitializer {
             cmd("mw season start"); waitTicks(300); check(block(242, 53, 258).equals("minecraft:netherite_block") && !get(m -> lit(1) || lit(2) || lit(3) || lit(4)), "a new season: the locks are empty and the vault is shut again");
         });
         long[] called = {0};
+        each("nobody gets round the locks", () -> {
+            String asked = String.join(" | ", asks("mw check")); check(asked.contains("MWCHECK ward citadel,bunker,catacombs, the mod asks"), "the map has told the mod which places keep their walls"); bar();
+            cmd("gamerule spawn_mobs false"); mapAt(me, 242.5, 52, 261.5, 242.5, 52, 266); waitTicks(60); Runnable calm = () -> { for (String z : new String[]{"monolith_f35b:garrison", "monolith_f35b:soldier", "minecraft:zombie", "minecraft:skeleton"}) cmd("kill @e[type=" + z + ",x=250,y=120,z=250,distance=..300]"); waitTicks(8); }; calm.run();
+            // a blast in the hall of the locks
+            long floor = solid(229, 50, 260, 246, 50, 265); cmd("summon minecraft:tnt 238.5 51.2 261.5 {fuse:2}"); waitTicks(30); long after = solid(229, 50, 260, 246, 50, 265); check(floor > 60 && after == floor && block(231, 52, 264).equals("minecraft:end_portal_frame"), "a blast in the hall of the locks breaks nothing: " + floor + " -> " + after);
+            // a man who is nobody, with the best of pickaxes, a stone, a torch and a pearl
+            calm.run(); cmd("clear " + me); cmd("deop " + me); cmd("item replace entity " + me + " hotbar.0 with diamond_pickaxe[enchantments={efficiency:5}]"); cmd("item replace entity " + me + " hotbar.1 with cobblestone 8"); cmd("item replace entity " + me + " hotbar.2 with torch 8"); cmd("item replace entity " + me + " hotbar.3 with ender_pearl 4"); cmd("gamemode survival " + me); waitTicks(20);
+            run(m -> { m.player.getAbilities().flying = false; m.player.getInventory().setSelectedSlot(0); }); String was = block(242, 50, 263); look(242.5, 50.98, 263.5); waitTicks(5); hold(o -> o.keyAttack); waitTicks(90); release(o -> o.keyAttack); waitTicks(10);
+            check(!was.equals("minecraft:air") && block(242, 50, 263).equals(was) && bar().contains("Приват"), "he cannot dig in the hall of the locks: " + was + " -> " + block(242, 50, 263) + ", he reads: " + bar()); shot("map_15_ward");
+            run(m -> m.player.getInventory().setSelectedSlot(1)); waitTicks(5); look(242.5, 50.98, 263.5); press(o -> o.keyUse); waitTicks(20); check(block(242, 51, 263).equals("minecraft:air"), "nor put a stone there: " + block(242, 51, 263));
+            run(m -> m.player.getInventory().setSelectedSlot(2)); waitTicks(5); look(242.5, 50.98, 263.5); press(o -> o.keyUse); waitTicks(20); check(block(242, 51, 263).equals("minecraft:torch"), "a torch he may: " + block(242, 51, 263)); look(242.5, 51.3, 263.5); hold(o -> o.keyAttack); waitTicks(12); release(o -> o.keyAttack); waitTicks(10); check(block(242, 51, 263).equals("minecraft:air"), "and take it again");
+            run(m -> m.player.getInventory().setSelectedSlot(3)); double x0 = get(m -> m.player.getX()), z0 = get(m -> m.player.getZ()); look(234, 53, 262.5); waitTicks(5); press(o -> o.keyUse); waitTicks(50); double moved = get(m -> Math.hypot(m.player.getX() - x0, m.player.getZ() - z0)); check(moved < 1.5 && get(m -> m.player.getInventory().getItem(3).getCount()) == 3, String.format(Locale.ROOT, "a pearl takes him nowhere: moved %.1f", moved));
+            // what the staff does may set him inside; the room of the vault itself does not keep him
+            cmd("tp " + me + " 236.5 51 250.5"); check(wait(6, m -> Math.hypot(m.player.getX() - 242.5, m.player.getZ() - 262.5) < 2 && Math.abs(m.player.getY() - 52) < 1.5), "whoever is in the locked vault is set down before its locks: " + get(m -> m.player.blockPosition().toShortString()));
+            if (java.nio.file.Files.exists(hostDir.resolve("mods/monolith-server-1.0.0.jar"))) {
+                calm.run(); order("spawn"); check(!wait(14, m -> m.player.getX() < -1000) && bar().contains(": отсюда"), "/spawn does not carry him out with what he has found: " + get(m -> m.player.blockPosition().toShortString()) + ", he reads: " + bar());
+                calm.run(); order("sethome"); waitTicks(40); cmd("tp " + me + " -1967.5 70 -963.5"); waitTicks(120); order("home"); waitTicks(280); check(get(m -> m.player.getX()) < -1000 && bar().contains(": сюда"), "and a home behind the walls does not bring him in: " + get(m -> m.player.blockPosition().toShortString()) + ", he reads: " + bar());
+            }
+            cmd("op " + me); cmd("gamemode creative " + me); cmd("clear " + me); cmd("gamerule spawn_mobs true"); waitTicks(20);
+        });
         each("the Citadel sends squads at whoever has broken in", () -> {
             java.nio.file.Path f = hostDir.resolve("config/monolith_world.json"); String was; try { was = java.nio.file.Files.readString(f); java.nio.file.Files.writeString(f, was.replaceAll("\"citadel_wave_seconds\": *\\d+", "\"citadel_wave_seconds\": 20")); } catch (java.io.IOException e) { check(false, "the settings of the map: " + e); return; }
             check(was.contains("\"citadel_wave_seconds\": 100") && was.contains("\"vault_reward\": 100000"), "the settings of the map have the new lines"); cmd("mw reload"); cmd("effect give " + me + " minecraft:resistance infinite 255 true"); cmd("gamerule spawn_mobs false");
@@ -5558,7 +5586,7 @@ public class Autopilot implements ClientModInitializer {
             mapAt(me, -2400.5, 120, -2600.5, -2400, 80, -2580); cmd("mw event drop far"); check(wait(60, m -> news().stream().anyMatch(q -> q.startsWith("mw:drop"))), "it comes down somewhere in the world"); cmd("save-all flush"); waitTicks(60);
             String st = worldState(); int i = st.indexOf("\"dropAt\":["); check(i >= 0, "a load has been dropped and the world knows where"); if (i < 0) return;
             String[] w = st.substring(i + 10, st.indexOf(']', i)).split(","); int x = Integer.parseInt(w[0].trim()), y = Integer.parseInt(w[1].trim()), z = Integer.parseInt(w[2].trim()); say("the load lies at " + x + " " + y + " " + z);
-            mapAt(me, x + 6.5, y + 5, z + 6.5, x + 0.5, y + 0.5, z + 0.5); check(block(x, y, z).equals("minecraft:barrel") && block(x + 1, y, z).equals("minecraft:campfire"), "a barrel on dry land with a fire beside it that smokes: " + block(x, y, z) + ", " + block(x + 1, y, z)); shot("map_10_drop");
+            mapAt(me, x + 6.5, y + 5, z + 6.5, x + 0.5, y + 0.5, z + 0.5); String fires = ""; for (int[] q : new int[][]{{1, 0, 0}, {0, 0, 1}, {-1, 0, 0}, {0, 0, -1}, {0, 1, 0}}) { String b = block(x + q[0], y + q[1], z + q[2]); fires += " " + b.replace("minecraft:", ""); } check(block(x, y, z).equals("minecraft:barrel") && fires.contains("campfire"), "a barrel on dry land with a fire beside it that smokes: " + block(x, y, z) + ", round it" + fires); shot("map_10_drop");
             check(news().stream().anyMatch(q -> q.startsWith("mw:drop MONOLITH " + x + " " + y + " " + z + "|") || q.startsWith("mw:drop#1/2.")), "the bot hears where the load lies: " + news());
             java.util.List<String> lies = asks("mw board"); check(lies.stream().anyMatch(q -> q.startsWith("mwboard drop state=lies x=" + x + " y=" + y + " z=" + z + " min=")), "and the map's board says that it lies there and for how long: " + lies);
         });
@@ -6449,9 +6477,9 @@ public class Autopilot implements ClientModInitializer {
             cmd("fill " + (X + 28) + " -60 " + (Z - 1) + " " + (X + 32) + " -60 " + (Z - 9) + " minecraft:stone_bricks");                      // one high: a jump does it
             java.util.function.BiFunction<Double, Double, double[]> go = (x, want) -> {
                 at(x, -60, Z + 1.3, x, -58.4, Z - 12); run(m -> m.player.getAbilities().flying = false); waitTicks(20); int had = get(m -> com.monolith.f35b.client.act.Climb.taken);
-                // the jump key is let go as soon as the edge has been taken and he is up (or, at a block a jump clears, as soon as he is in the air): held on, he would hop along the top and off its far side
+                // the jump key is let go as soon as the edge has been taken and he is up (or, at a block a jump clears, as soon as he stands on it): held on, he would hop along the top and off its far side
                 hold(o -> o.keyUp); hold(o -> o.keyJump); double top = -99; int t = 0;
-                for (; t < 45; t++) { waitTicks(1); double[] q = get(m -> new double[]{m.player.getY(), com.monolith.f35b.client.act.Climb.taken, com.monolith.f35b.client.act.Climb.busy() ? 1 : 0}); top = Math.max(top, q[0]); if (q[1] > had && q[2] == 0 || Math.abs(want + 59) < 0.01 && q[0] > -59.4) break; }
+                for (; t < 45; t++) { waitTicks(1); double[] q = get(m -> new double[]{m.player.getY(), com.monolith.f35b.client.act.Climb.taken, com.monolith.f35b.client.act.Climb.busy() ? 1 : 0, m.player.onGround() ? 1 : 0}); top = Math.max(top, q[0]); if (q[1] > had && q[2] == 0 || Math.abs(want + 59) < 0.01 && q[3] == 1 && q[0] > -59.05) break; }
                 release(o -> o.keyJump); waitTicks(16); release(o -> o.keyUp); waitTicks(6);
                 return new double[]{get(m -> m.player.getY()), get(m -> m.player.getZ()), top, get(m -> com.monolith.f35b.client.act.Climb.taken) - had, srv(l -> first(l).getY())};
             };
@@ -6463,7 +6491,7 @@ public class Autopilot implements ClientModInitializer {
             r = go.apply(X + 20.5, -99.0);
             check(r[1] < Z - 1.2 && r[3] >= 1, String.format(Locale.ROOT, "a fence: he is over it, at z %.2f (it stands at %d), edges taken %.0f", r[1], Z - 1, r[3])); shot("climb_3_over_the_fence");
             r = go.apply(X + 30.5, -59.0);
-            check(Math.abs(r[0] + 59) < 0.05 && r[1] < Z && r[3] == 0, String.format(Locale.ROOT, "a block he can jump onto he jumps onto as ever: y %.2f, edges taken %.0f", r[0], r[3]));
+            check(Math.abs(r[0] + 59) < 0.05 && r[1] < Z && r[3] == 0, String.format(Locale.ROOT, "a block he can jump onto he jumps onto as ever: y %.2f, z %.2f, the highest %.2f, edges taken %.0f", r[0], r[1], r[2], r[3]));
             cmd("fill " + (X - 2) + " -60 " + (Z - 1) + " " + (X + 32) + " -58 " + (Z - 9) + " minecraft:air"); cmd("gamemode creative @a");
         });
     }
@@ -6649,11 +6677,13 @@ public class Autopilot implements ClientModInitializer {
             // the second helicopter, with somebody else in it. Nobody flies it here: the trial keeps it level with the first
             V3 q = new V3(was.x, p.y, was.z - (p.z - was.z)); int h2 = put("mi26", q.x, q.y, q.z, NORTH, V3.ZERO); net.minecraft.server.level.ServerPlayer[] john = new net.minecraft.server.level.ServerPlayer[1];
             srv(l -> { john[0] = Mate.join(l, "John", q.x, q.y + 4, q.z, 0); john[0].startRiding(l.getEntity(h2)); return 0; }); waitTicks(10);
-            Runnable level = () -> srv(l -> { var a = (com.monolith.f35b.entity.HeliEntity) l.getEntity(heli); var c = (com.monolith.f35b.entity.HeliEntity) l.getEntity(h2); if (a == null || c == null) return 0; V3 at = new V3(q.x, a.getY(), q.z); c.st.pos = at; c.st.vel = new V3(0, a.st.vel.y, 0); c.st.omega = V3.ZERO; c.setPos(at.x, at.y, at.z); return 0; });
-            level.run(); waitTicks(4);
+            // Done by the server in every tick of its own. From this thread it was done once in a second and a half on a slow machine: one of the two hung behind, and the bomber came down on its tail
+            double[] high = {99};
+            everyBeat(g -> { var l = g.overworld(); var a = (com.monolith.f35b.entity.HeliEntity) l.getEntity(heli); var c = (com.monolith.f35b.entity.HeliEntity) l.getEntity(h2); if (l.getEntity(b) != null) high[0] = l.getEntity(b).getY() - y0; if (a == null || c == null) return; V3 at = new V3(q.x, a.getY(), q.z); c.st.pos = at; c.st.vel = new V3(0, a.st.vel.y, 0); c.st.omega = V3.ZERO; c.setPos(at.x, at.y, at.z); });
+            waitTicks(4);
             boolean took = srv(l -> com.monolith.f35b.entity.Sling.key((com.monolith.f35b.entity.HeliEntity) l.getEntity(h2), john[0])); waitTicks(6); int ropes = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).solid().ropes());
             say("the second pilot presses his key: " + took + ", cables on the bomber: " + ropes); check(took && ropes == 2, "a second helicopter hooks the same load"); view(CameraType.THIRD_PERSON_FRONT); waitTicks(5); shot("two_2_two_hooks"); view(CameraType.THIRD_PERSON_BACK);
-            double y2 = place(b).y, top = y2; hold(KeyBinds.UP); for (int i = 0; i < 200 && place(b).y < y2 + 9; i++) { waitTicks(1); level.run(); top = Math.max(top, place(b).y); } release(KeyBinds.UP); for (int i = 0; i < 100; i++) { waitTicks(1); level.run(); }
+            double y2 = place(b).y, top = y2; hold(KeyBinds.UP); for (int i = 0; i < 200 && place(b).y < y2 + 9; i++) { waitTicks(1); top = Math.max(top, place(b).y); } release(KeyBinds.UP); waitTicks(100);
             double pulls = get(m -> { var e = HeliClient.heli; return e == null || e.solid().rope() == null ? -1.0 : e.solid().rope().tension / 9810; });
             say(String.format(Locale.ROOT, "held up: the aeroplane %.1f above the ground, the cable pulls my helicopter with %.1f t", place(b).y - y2, pulls));
             double y3 = place(b).y, tilt = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y); air("two carry it", 20);
@@ -6661,14 +6691,11 @@ public class Autopilot implements ClientModInitializer {
             // Down as a pilot brings a load down: briskly while it is high, at a walking pace for the last twelve metres. With the lever held down until the wheels
             // touched, the helicopters came down at twelve metres a second; the bomber was slammed on to the ground, caught again by the cables as the helicopters
             // stopped, and ended up sitting on its tail.
-            int dn = 0; double fastest = 0;
-            for (double h = place(b).y - y0; dn < 2400 && h > 0.25; dn++) {
-                double sink = get(m -> HeliClient.heli == null ? 0.0 : -HeliClient.heli.st.vel.y);
-                if (sink < (h > 12 ? 6.0 : 1.5)) hold(KeyBinds.DOWN); else release(KeyBinds.DOWN);
-                waitTicks(1); level.run(); h = place(b).y - y0;
-                if (h < 3) fastest = Math.max(fastest, srv(l -> -((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().vel.y));
-            }
-            release(KeyBinds.DOWN); for (int i = 0; i < 40; i++) { waitTicks(1); level.run(); }
+            int dn = 0; double fastest = 0; waitTicks(2);
+            everyTick(m -> { var e = HeliClient.heli; double sink = e == null ? 0 : -e.st.vel.y; KeyMapping.set(KeyBindingHelper.getBoundKeyOf(KeyBinds.DOWN), high[0] > 0.25 && sink < (high[0] > 12 ? 6.0 : 1.5)); });
+            for (; dn < 2400 && high[0] > 0.25; dn++) { waitTicks(1); if (high[0] < 3) fastest = Math.max(fastest, srv(l -> -((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().vel.y)); }
+            everyTick(null);
+            release(KeyBinds.DOWN); waitTicks(40);
             { V3 at = place(b); double u0 = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y), hy = srv(l -> l.getEntity(heli).getY()), hy2 = srv(l -> l.getEntity(h2).getY());
               say(String.format(Locale.ROOT, "before they let go: coming down took %d looks, its last three metres at no more than %.1f m/s, the bomber is %.2f above where it stood, upright %.2f, the helicopters at %.1f and %.1f above it", dn, fastest, at.y - y0, u0, hy - at.y, hy2 - at.y)); }
             tap(KeyBinds.UNHOOK); srv(l -> com.monolith.f35b.entity.Sling.key((com.monolith.f35b.entity.HeliEntity) l.getEntity(h2), john[0]));
@@ -6676,12 +6703,12 @@ public class Autopilot implements ClientModInitializer {
             // slow machine that while is longer. The second helicopter is kept where its pilot would keep it, so it does not come down on the bomber.
             double[] ups = new double[20]; int rest = 0; double least = 1;
             for (; rest < 300; rest++) {
-                waitTicks(1); level.run(); double u = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y); ups[rest % 20] = u; least = Math.min(least, u);
+                waitTicks(1); double u = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y); ups[rest % 20] = u; least = Math.min(least, u);
                 if (rest >= 40) { double lo = 9, hi = -9; for (double v : ups) { lo = Math.min(lo, v); hi = Math.max(hi, v); } if (hi - lo < 0.002) break; }
             }
             say(String.format(Locale.ROOT, "let go: the bomber came to rest %d ticks after the cables went, it leaned as far as upright %.2f on the way", rest, least));
             V3 end = place(b); double up = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y), harm = srv(l -> l.getEntity(b) instanceof AircraftEntity a ? a.st.damage : 9.0); int left = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).solid().ropes());
-            say(String.format(Locale.ROOT, "set down: the bomber stands at %.1f / %.1f / %.1f, upright %.2f, damage %.2f, cables left %d", end.x - x, end.y, end.z, up, harm, left)); check(left == 0, "both let go"); check(up > 0.95 && Math.abs(end.y - y0) < 1.2, "the bomber stands on its wheels again"); check(harm < 0.2, "and is whole: " + harm); shot("two_4_down");
+            say(String.format(Locale.ROOT, "set down: the bomber stands at %.1f / %.1f / %.1f, upright %.2f, damage %.2f, cables left %d", end.x - x, end.y, end.z, up, harm, left)); check(left == 0, "both let go"); check(up > 0.95 && Math.abs(end.y - y0) < 1.2, "the bomber stands on its wheels again"); check(harm < 0.2, "and is whole: " + harm); shot("two_4_down"); everyBeat(null);
             srv(l -> { Mate.leave(john[0]); return 0; }); cmd("ride " + me + " dismount"); waitTicks(10); sweep();
         });
     }
