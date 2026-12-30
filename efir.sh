@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
-# «Эфир» для бота MONOLITH в Телеграме: события игрового сервера в чат, топы, карточки игроков, сезон, статусы.
+# «Эфир» для бота MONOLITH в Телеграме: события игрового сервера в чат, топы, карточки игроков, сезон, статусы, тикеты из Discord.
 # Запускать от root на VPS 1, где сайт и бот (НЕ на игровом сервере):
 #     bash <(curl -fsSL https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/delivery-ultra/efir.sh)
 # Скачивает архив, запертый тем же паролем, что и мод, кладёт его в /root/monolith-efir и запускает оттуда install.sh.
 # Файлы бота не меняются. При любой ошибке бот остаётся таким, каким был. Убрать потом: bash /root/monolith-efir/install.sh --undo
 set -euo pipefail
 export LC_ALL=C.UTF-8
-V=1.1; SUM=670e9e145dc8104d899f660700b8f664a2ae0f31f81a1ef816c439bb93a18d56
-SRC=${EFIR_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/9d61ae2f22bbbcd189b5be4cd30eb67e65fbc1fa}
+V=1.2; SUM=01f54553f8b13f9b1951450c864f8d7c23f1d99225572953b40234b55a8d9b51
+SRC=${EFIR_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/f83c72c348e7818a09a08e00e6d863577dec89b8}
 W=$(mktemp -d /var/tmp/monolith-efir.XXXXXX); DIR=${EFIR_DIR:-/root/monolith-efir}; BOT=${EFIR_BOT:-/root/monolith-bot}
 die(){ printf '\nСТОП: %s\n' "$*"; rm -rf "$W"; exit 1; }
 sum(){ sha256sum < "$1" | cut -c1-64; }
@@ -23,6 +23,6 @@ for i in 1 2 3; do
   rm -f "$W/efir.tar"; [ "$i" != 3 ] || die "пароль не подошёл три раза. На сервере ничего не изменилось. Запусти меня ещё раз"; echo "Не подошёл, попробуй ещё."
 done
 rm -rf "$DIR.new"; mkdir -p "$DIR.new"; tar -C "$DIR.new" -xf "$W/efir.tar"; rm -rf "$W"
-[ -f "$DIR.new/install.sh" ] && [ -f "$DIR.new/bot/efir.py" ] && [ -f "$DIR.new/bot/efir_boot.py" ] || { rm -rf "$DIR.new"; printf '\nСТОП: архив битый, запусти меня ещё раз\n'; exit 1; }
+[ -f "$DIR.new/install.sh" ] && [ -f "$DIR.new/bot/efir.py" ] && [ -f "$DIR.new/bot/efir_boot.py" ] && [ -f "$DIR.new/bot/efir_tickets.py" ] && [ -f "$DIR.new/bot/efir_line/gateway.py" ] || { rm -rf "$DIR.new"; printf '\nСТОП: архив битый, запусти меня ещё раз\n'; exit 1; }
 rm -rf "$DIR"; mv "$DIR.new" "$DIR"
 exec bash "$DIR/install.sh"

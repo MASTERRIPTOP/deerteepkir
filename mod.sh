@@ -1,14 +1,15 @@
 #!/usr/bin/env bash
-# Ставит на сервер MONOLITH мод 9.11.0 с замком (свой скин из КПК: по нику лицензии, по ссылке или из файла, сервер хранит его с игроком и раздаёт всем; внутри всё из 9.10.1: белый список по нику, эндермены, десять раскрасок, топы, карточки и новости для бота в Телеграме): модели и скины в файле зашифрованы, ключ игрокам выдаёт только этот сервер, когда пустит в игру.
+# Ставит на сервер MONOLITH мод 9.13.1 с замком (роты и танковые дозоры вокруг баз, «Военачальник», голосовые, музыка и видео между КПК, Telegram и Discord; и всё из 9.13.0 и 9.12.0, которые отдельно не выдавались: техника едет в гору, чужая техника без рывков, объёмные рюкзаки и плащи, край мира без рывка, окно «За кого воюешь?» со своей страной, невидимость без следов, мини-карта, /c, /pay, /country): модели и скины в файле зашифрованы, ключ игрокам выдаёт только этот сервер, когда пустит в игру.
 # Мод «Зона» при этом убирается с сервера в mods-old, как просил владелец: её существа и предметы пропадут из мира. Оставить её: ZONA=1 bash mod.sh
+# Старый мод «Война» (monolith-war) уходит туда же: страны, фронт и магазин теперь в самом MONOLITH. Деньги и звания игроков мод переносит сам. Оставить: WAR=1 bash mod.sh
 # Сервер скачивает мод сам. Файл заперт паролем, пароль есть только у владельца.
 #     bash mod.sh
 # Перед установкой делает копию мира. Не запустится с новым модом: вернёт прежний. Прежний мод не удаляет, он лежит в mods-old.
 set -euo pipefail
 export LC_ALL=C.UTF-8
-V=9.11.0; SUM=5ca64b767801dcfc1b281af5ba305cb707a5ee97b91bbeeecb2f07ebfd048327; JAR=c837dbf0b523bf767a6b67313f8155b8fdc92802a2292334dff01956a1fe9222; PARTS="00 01"
-SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/4dc8f1de04c21513076ed7109097cddceb065985}
-DIR=/opt/monolith; F=monolith-aviation-pilot-$V.jar; B=mod-$V.tar; W=/var/tmp/monolith-mod; G=$DIR/config/monolith; HOME_KEY=/root/monolith-hozyain; OLD=; NEW=; WZ=$DIR/config/monolith_war.json; ZOFF=
+V=9.13.1; SUM=49ace16fb9b00524b6d732676cd655b7f7fbe754ef8a2410855260f9a85ed3db; JAR=28da85e79ea143ba6fa66512b8574b61ecdcded829657ae57e37cf7d5eddbdd6; PARTS="00 01"
+SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/f83c72c348e7818a09a08e00e6d863577dec89b8}
+DIR=/opt/monolith; F=monolith-aviation-pilot-$V.jar; B=mod-$V.tar; W=/var/tmp/monolith-mod; G=$DIR/config/monolith; HOME_KEY=/root/monolith-hozyain; OLD=; NEW=; WZ=$DIR/config/monolith_war.json; ZOFF=; WARS=
 say(){ printf '\n\033[1;31m☢\033[0m %s\n' "$*"; }
 die(){ printf '\nСТОП: %s\n' "$*"; exit 1; }
 sum(){ sha256sum < "$1" | cut -c1-64; }
@@ -51,10 +52,12 @@ back(){
 trap back EXIT
 
 # сборку игрокам бот и сайт собирают из папки этого сервера: после установки они сами отдают новую; со старой у игрока нет приложения «Скин» и не видно чужих скинов
-printf '\nЭто мод %s. Бот и сайт собирают сборку из папки этого сервера: после установки они сами отдают %s.\nСвой скин ставят и видят только с новой сборкой: игрокам надо взять её, /play в боте или кабинет на сайте.\n' "$V" "$V"
+printf '\nЭто мод %s. Бот и сайт собирают сборку из папки этого сервера: после установки они сами отдают %s.\nСо старой сборкой на сервер не зайти: игрокам надо взять новую, /play в боте или кабинет на сайте.\n' "$V" "$V"
 if [ "${ZONA:-0}" != 1 ] && ls "$DIR"/mods/monolith-zone*.jar >/dev/null 2>&1; then printf '\nМод «Зона» уберу с сервера, как ты просил: файл ляжет в mods-old, его существа и предметы пропадут из мира и из сборки игроков.\nПеред этим делается копия мира. Оставить «Зону»: останови меня (НЕТ) и запусти так: ZONA=1 bash <(curl ...)\n'; fi
 # «ЗОНА» старого мода «Война»: круг, где награды вдвое больше; её радиус стоит в его настройках
-warzone(){ [ "${WARZONE:-0}" != 1 ] && ls "$DIR"/mods/monolith-war*.jar >/dev/null 2>&1 && grep -qs '"zoneRadius": *[1-9]' "$WZ"; }
+oldwar(){ [ "${WAR:-0}" != 1 ] && ls "$DIR"/mods/monolith-war*.jar >/dev/null 2>&1; }
+if oldwar; then printf '\nСтарый мод «Война» уберу с сервера: файл ляжет в mods-old. Страны, фронт, магазин и чат страны теперь в самом MONOLITH, одна система вместо двух, как ты выбрал.\nДеньги и звания игроков перенесутся: каждый получит своё, когда зайдёт. Страны и земли старого мода не переносятся, игроки создают их заново.\nОставить его: останови меня (НЕТ) и запусти так: WAR=1 bash <(curl ...)\n'; fi
+warzone(){ [ "${WAR:-0}" = 1 ] && [ "${WARZONE:-0}" != 1 ] && ls "$DIR"/mods/monolith-war*.jar >/dev/null 2>&1 && grep -qs '"zoneRadius": *[1-9]' "$WZ"; }
 if warzone; then printf '\n«ЗОНУ» старого мода «Война» («Награды вдвое больше, законов нет») выключу, как ты просил. Остальное в нём не меняется.\nОставить её: останови меня (НЕТ) и запусти так: WARZONE=1 bash <(curl ...)\n'; fi
 read -rp "Ставить $V? Напиши ДА: " ok; case "${ok//[[:space:]]/}" in ДА|Да|да|YES|Yes|yes|Y|y) ;; *) trap - EXIT; die "не ставлю. На сервере ничего не изменилось";; esac
 mkdir -p "$W"; chmod 700 "$W"; free=$(df -Pm "$W" | awk 'NR==2{print $4}'); [ "$free" -gt 3000 ] || die "мало места: $free МБ"
@@ -77,6 +80,7 @@ runuser -u minecraft -- "$DIR/backup.sh" now || echo "  копия мира не
 OLD=$DIR/mods-old/$(date +%Y-%m-%d_%H-%M-%S); mkdir -p "$OLD"
 find "$DIR/mods" -maxdepth 1 \( -name 'monolith-aviation*.jar' -o -name 'monolith-physics*.jar' \) -print -exec mv -t "$OLD/" {} +       # физика теперь внутри мода
 if [ "${ZONA:-0}" != 1 ]; then find "$DIR/mods" -maxdepth 1 -name 'monolith-zone*.jar' -print -exec mv -t "$OLD/" {} +; fi                    # «Зона» убрана по просьбе владельца; лежит в mods-old
+if oldwar; then find "$DIR/mods" -maxdepth 1 -name 'monolith-war*.jar' -print -exec mv -t "$OLD/" {} +; WARS=1; fi                               # старая «Война» заменена; лежит в mods-old
 if warzone; then cp -p "$WZ" "$OLD/"; sed -i 's/"zoneRadius": *[0-9][0-9]*/"zoneRadius": 0/' "$WZ"; chown --reference="$OLD/monolith_war.json" "$WZ"; chmod --reference="$OLD/monolith_war.json" "$WZ"; ZOFF=1; fi
 install -d -o minecraft -g minecraft "$DIR/config" "$G"; for f in server_permit.dat server_key.dat; do if [ -f "$G/$f" ]; then install -d -m 700 "$OLD/config"; mv "$G/$f" "$OLD/config/"; fi; done
 NEW=1; install -m 644 -o minecraft -g minecraft "$W/$F" "$DIR/mods/$F"; for f in server_permit.dat server_key.dat; do install -m 600 -o minecraft -g minecraft "$W/$f" "$G/$f"; done
@@ -87,18 +91,23 @@ start || exit 1
 armed "$since" || { echo "  сервер не открыл замок"; exit 1; }
 OLD=; rm -rf "$W"
 printf '\n\033[1;32mГОТОВО.\033[0m На сервере мод %s, замок работает\n' "$V"; ls "$DIR/mods" | sed 's/^/  /'
-printf '\nЧтобы самолёты не ждали землю, зайди в игру оператором и один раз набери: /monolith world make 3000\nСервер заранее создаст мир на 3000 блоков вокруг тебя, понемногу, без зависаний. Сколько готово: /monolith world status\n'
+printf '\nЧтобы самолёты не ждали землю, один раз набери здесь же: monolith cmd monolith world all\nСервер заранее сделает всю карту мира, понемногу, без зависаний, и после перезапуска продолжит. Сколько готово: monolith cmd monolith world status\nБез карты мира: зайди в игру оператором и набери /monolith world make 3000\nСобираешься обнулять сервер: сначала обнули, потом набирай.\n'
 if journalctl -u monolith --since "$since" -o cat 2>/dev/null | grep -F "[MONOLITH] whitelist by name" >/dev/null; then
   printf '\nБелый список теперь читается по нику, регистр букв не важен: кто в списке, того пустит.\nЕсли выключал список, включай обратно. В боте: «Сервер» → «Вайтлист» → «Включить вайтлист». В консоли: whitelist on\n'
 else
   printf '\nБелый список: сервер не написал, что читает его по нику. Так бывает, если в server.properties стоит online-mode=true\nили в %s/monolith/server.json выключен whitelist_by_name. Покажи мне строку: journalctl -u monolith | grep "MONOLITH. whitelist"\n' "$DIR"
 fi
+if [ -n "$WARS" ]; then
+  moved=$(journalctl -u monolith --since "$since" -o cat 2>/dev/null | grep -oE 'taken over from the war mod before this one: [0-9]+ players, [0-9]+' | tail -n 1 || true)
+  if [ -n "$moved" ]; then printf '\nСтарый мод «Война» убран. Перенёс игроков: %s, у них в кошельках %s. Каждый получит своё при входе.\n' "$(echo "$moved" | grep -oE '[0-9]+' | head -n 1)" "$(echo "$moved" | grep -oE '[0-9]+' | tail -n 1)"
+  else printf '\nСтарый мод «Война» убран. Переносить было нечего: его файла monolith_war.json в этом мире нет.\n'; fi
+fi
 [ -z "$ZOFF" ] || printf '\n«ЗОНА» старого мода «Война» выключена. Вернуть: "zoneRadius": 350 в %s и /war reload в игре\n' "$WZ"
-printf '\nСвой скин: КПК (F7) -> «Скин». Плохой скин снимает оператор: /monolith skin clear Ник, запретить: /monolith skin bar Ник\nИгрокам нужна новая сборка %s: /play в боте или кабинет на сайте. Они собирают её из папки этого сервера.\n\nБез этого сервера модели в сборке не открываются.\nСвоя копия ключа, для одиночной игры: %s/owner_permit.dat. Никому её не давай.\n' "$V" "$HOME_KEY"
+printf '\nНовичка на входе встречает окно «За кого воюешь?». Посмотреть самому: /country. Показать игроку: /monolith welcome Ник\nИгрокам нужна новая сборка %s: /play в боте или кабинет на сайте. Они собирают её из папки этого сервера.\n\nБез этого сервера модели в сборке не открываются.\nСвоя копия ключа, для одиночной игры: %s/owner_permit.dat. Никому её не давай.\n' "$V" "$HOME_KEY"
 printf '\nКарта мира ставится или обновляется своей командой (если карта уже стоит, мир остаётся тот же):\n  bash <(curl -fsSL https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/delivery-ultra/map.sh)\n'
 # песни m4a и видео из Telegram сервер переводит программой ffmpeg; мод замечает её и без перезапуска, через минуту после установки
 if ! command -v "${MOD_FFMPEG:-ffmpeg}" >/dev/null 2>&1; then
-  printf '\nПесни m4a и видео из Telegram сервер переводит программой ffmpeg, а её здесь нет.\nБез неё в КПК из Telegram приходят только mp3, ogg и wav.\n'
+  printf '\nПесни m4a и видео в обе стороны сервер переводит программой ffmpeg, а её здесь нет.\nБез неё из Telegram приходят только mp3, ogg и wav, а ролик из игры уходит туда файлом, без просмотра.\n'
   if ! command -v apt-get >/dev/null 2>&1; then echo "  Поставь её тем, чем ставишь программы на этой системе: пакет называется ffmpeg. Сервер перезапускать не нужно."; exit 0; fi
   read -rp "Поставить ffmpeg сейчас? Напиши ДА: " ff || ff=
   case "${ff//[[:space:]]/}" in
