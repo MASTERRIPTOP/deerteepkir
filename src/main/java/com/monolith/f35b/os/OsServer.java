@@ -143,7 +143,8 @@ public final class OsServer {
         // a camera on a tripod is looked through and filmed from with bare hands too: its owner needs no pocket computer for that
         if (op.equals("cams")) { CompoundTag r = new CompoundTag(); r.put("cams", cams(p)); tell(p, "cams", r); return; }
         if (op.equals("film")) { filming(p, t.getBooleanOr("on", false), t.getLongOr("cam", 0)); return; }
-        if (!linked(p)) return;
+        if (op.startsWith("hi.")) { com.monolith.f35b.war.Greet.hear(p, op.substring(3)); return; }
+        if (!linked(p) && !(op.startsWith("w.") && com.monolith.f35b.war.Greet.open(p))) return;
         if (op.startsWith("w.")) { com.monolith.f35b.war.War.hear(p, op.substring(2), t); return; }
         if (op.equals("link")) { Bridge.order(p, t); return; }
         if (Bazaar.hear(p, op, t)) return;
@@ -343,7 +344,7 @@ public final class OsServer {
     /** What moves: friends, vehicles, the sky. */
     static void live(ServerPlayer p) {
         CompoundTag t = new CompoundTag(); ListTag men = new ListTag(), marks = new ListTag(), cams; String f = freq(p), dim = dim(p);
-        for (ServerPlayer o : mates(f)) if (o != p && !man(o).getBooleanOr("hide", false)) { CompoundTag c = new CompoundTag(); c.putString("n", o.getGameProfile().name()); c.putString("id", o.getStringUUID()); c.putInt("x", o.getBlockX()); c.putInt("y", o.getBlockY()); c.putInt("z", o.getBlockZ()); c.putFloat("r", o.getYRot()); c.putFloat("hp", o.getHealth() / o.getMaxHealth()); c.putString("d", dim(o)); men.add(c); }
+        for (ServerPlayer o : mates(f)) if (o != p && !man(o).getBooleanOr("hide", false) && !com.monolith.f35b.act.Unseen.of(o)) { CompoundTag c = new CompoundTag(); c.putString("n", o.getGameProfile().name()); c.putString("id", o.getStringUUID()); c.putInt("x", o.getBlockX()); c.putInt("y", o.getBlockY()); c.putInt("z", o.getBlockZ()); c.putFloat("r", o.getYRot()); c.putFloat("hp", o.getHealth() / o.getMaxHealth()); c.putString("d", dim(o)); men.add(c); }
         for (CompoundTag m : MARKS.getOrDefault(p.getStringUUID(), List.of())) marks.add(m.copy());
         if (!f.isEmpty()) for (CompoundTag m : MARKS.getOrDefault("f:" + f, List.of())) marks.add(m.copy());
         cams = cams(p);

@@ -19,6 +19,9 @@
     "SlotMixin",
     "GateMixin",
     "KnockMixin",
+    "UnseenTeamMixin",
+    "UnseenDustMixin",
+    "UnseenSwirlMixin",
     "WorldsMixin",
     "DownMixin",
     "StanceMixin",
@@ -32,6 +35,8 @@
     "LeaveMixin"
   ],
   "client": [
+    "UnseenDrawMixin",
+    "UnseenLayerMixin",
     "OwnSkinMixin",
     "OwnFaceMixin",
     "CameraMixin",

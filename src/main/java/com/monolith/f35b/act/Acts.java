@@ -74,6 +74,7 @@ public final class Acts {
         ServerPlayConnectionEvents.JOIN.register((h, out, s) -> s.execute(() -> { Captive.joined(h.player); dirty = true; }));
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> s.execute(() -> { NOW.remove(h.player.getUUID()); Captive.left(h.player); Stance.left(h.player); dirty = true; }));
         ServerTickEvents.END_SERVER_TICK.register(s -> { if (server != null) tick(); });
+        net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents.AFTER_DAMAGE.register((who, src, dealt, taken, blocked) -> Unseen.shot(src.getEntity()));      // a blow or a shot that lands gives an unseen man away
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("anim")
                 .executes(c -> { list(c.getSource().getPlayerOrException()); return 1; })
                 .then(argument("name", StringArgumentType.word()).suggests(NAMES).executes(c -> { ServerPlayer p = c.getSource().getPlayerOrException(); String n = StringArgumentType.getString(c, "name").toLowerCase(java.util.Locale.ROOT);

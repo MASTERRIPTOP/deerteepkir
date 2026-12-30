@@ -29,7 +29,7 @@ import static com.monolith.f35b.client.os.Os.L;
 
 /** What this side knows of the countries, the front, the market and of oneself, and what is drawn of it over the game. */
 public final class Lands {
-    public record Nation(String id, String name, String tag, String lead, String flag, String motto, int colour, int join, int capital, int men, int on, int held, int taken) { public int rgb() { return 0xFF000000 | War.COLOURS[Math.floorMod(colour, War.COLOURS.length)]; } }
+    public record Nation(String id, String name, String tag, String lead, String flag, String motto, int colour, int join, int capital, int men, int on, int held, int taken, boolean full) { public int rgb() { return 0xFF000000 | War.COLOURS[Math.floorMod(colour, War.COLOURS.length)]; } }
     public record Cell(int cell, String own, String by, float prog, int st, long at, int shield) { }
     public static final Map<String, Nation> ALL = new LinkedHashMap<>(); private static final Map<String, byte[]> CLOTH = new HashMap<>();
     public static String me = "";
@@ -53,7 +53,8 @@ public final class Lands {
 
     static boolean hear(String op, CompoundTag t) {
         switch (op) {
-            case "nations" -> { ALL.clear(); for (CompoundTag c : list(t, "list")) ALL.put(c.getStringOr("id", ""), new Nation(c.getStringOr("id", ""), c.getStringOr("n", "?"), c.getStringOr("t", "?"), c.getStringOr("lead", "?"), c.getStringOr("f", ""), c.getStringOr("m", ""), c.getIntOr("c", 0), c.getIntOr("j", 0), c.getIntOr("cap", -1), c.getIntOr("men", 0), c.getIntOr("on", 0), c.getIntOr("held", 0), c.getIntOr("taken", 0))); me = t.getStringOr("me", ""); }
+            case "nations" -> { ALL.clear(); for (CompoundTag c : list(t, "list")) ALL.put(c.getStringOr("id", ""), new Nation(c.getStringOr("id", ""), c.getStringOr("n", "?"), c.getStringOr("t", "?"), c.getStringOr("lead", "?"), c.getStringOr("f", ""), c.getStringOr("m", ""), c.getIntOr("c", 0), c.getIntOr("j", 0), c.getIntOr("cap", -1), c.getIntOr("men", 0), c.getIntOr("on", 0), c.getIntOr("held", 0), c.getIntOr("taken", 0), c.getBooleanOr("full", false))); me = t.getStringOr("me", ""); }
+            case "welcome" -> WelcomeScreen.come(t);
             case "cloth" -> CLOTH.put(t.getStringOr("id", ""), t.getByteArray("d").orElse(new byte[0]));
             case "mine" -> { mine = t; mineAt = System.currentTimeMillis(); me = t.getStringOr("nation", ""); accents = perk("accents"); }
             case "market" -> { market = t; marketAt = System.currentTimeMillis(); }

@@ -44,6 +44,8 @@ public final class Visor {
     }
     /** As if he had just come into the world. */
     public static void askAgain() { asked = false; }
+    /** A server that meets him with a window of its own asks for the flag there. */
+    public static void askedAlready() { asked = true; }
     private static void send(int what) { ClientPlayNetworking.send(new ModNetwork.SuitAct(what)); }
 
     private static void tick(Minecraft mc) {

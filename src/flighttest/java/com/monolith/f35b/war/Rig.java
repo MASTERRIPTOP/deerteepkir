@@ -23,6 +23,27 @@ public final class Rig {
     /** Puts him into a country with this rank. */
     public static void enlist(String man, String nation, int role) { War.Man m = War.man(man, null); m.nation = nation; m.role = role; if (role == War.LEADER) War.st.nations.get(nation).leader = man; War.changed(); }
     public static void quit(String man) { War.leave(man, false); }
+    public static void purse(ServerPlayer p, long n) { War.man(p).money = n; War.dirty = true; War.mine(p); }
+    /** A country of five beside others, and whether it takes one more as the server fills: "its of all" with the word. */
+    public static String crowd() {
+        var was = new java.util.HashMap<>(War.st.men); War.st.men.clear(); War.Nation n = new War.Nation(), o = new War.Nation(); n.id = "big"; o.id = "small"; StringBuilder b = new StringBuilder();
+        for (int[] q : new int[][]{{4, 9}, {5, 10}, {5, 11}, {6, 12}}) {
+            War.st.men.clear(); for (int i = 0; i < q[1]; i++) { War.Man m = new War.Man(); m.seen = War.now(); m.nation = i < q[0] ? "big" : "small"; War.st.men.put("t" + i, m); }
+            War.Man away = new War.Man(); away.nation = "big"; away.seen = War.now() - 30 * 86_400_000L; War.st.men.put("away", away);                                   // gone for a month: does not count
+            b.append(b.isEmpty() ? "" : ", ").append(q[0]).append(" of ").append(q[1]).append(War.crowded(n) ? " full" : " open");
+        }
+        War.st.men.clear(); War.st.men.putAll(was); return b.toString();
+    }
+    /** The war mod that came before is gone from the server and has left its file and a team in the world: what becomes of them. */
+    public static String heir(ServerPlayer p) {
+        try {
+            var f = War.server.getWorldPath(net.minecraft.world.level.storage.LevelResource.ROOT).resolve("monolith_war.json"); var b = War.server.getScoreboard(); var t = b.addPlayerTeam("war_RU"); b.addPlayerToTeam(p.getScoreboardName(), t);
+            java.nio.file.Files.writeString(f, "{\"soldiers\":{\"" + p.getStringUUID() + "\":{\"name\":\"" + p.getScoreboardName() + "\",\"country\":\"RU\",\"lang\":\"auto\",\"money\":12345,\"xp\":5300,\"kills\":7,\"deaths\":3},\"nonsense\":{\"money\":5}},\"countries\":{},\"points\":[],\"land\":{\"0,0\":\"RU\"},\"ready\":true}");
+            War.st.heir = false; long had = War.man(p).money; OldWar.inherit(); War.Man m = War.man(p); StringBuilder r = new StringBuilder(b.getPlayerTeam("war_RU") == null && b.getPlayersTeam(p.getScoreboardName()) == null ? "team gone" : "team there");
+            r.append(", waiting ").append(m.heirMoney).append(" and rank ").append(m.heirRank); OldWar.joined(p, m); r.append(", purse +").append(m.money - had).append(", rank ").append(com.monolith.f35b.suit.Look.rank(p));
+            long now = m.money; OldWar.inherit(); OldWar.joined(p, m); r.append(m.money == now && m.heirMoney == 0 ? ", second time nothing" : ", second time again"); java.nio.file.Files.deleteIfExists(f); return r.toString();
+        } catch (java.io.IOException e) { return "no: " + e; }
+    }
     public static void attack(int cell, String by) { War.Region r = War.region(cell); r.by = by; if (r.at == 0) r.at = new BlockPos(War.midX(cell), -60, War.midZ(cell)).asLong(); try { var m = War.class.getDeclaredMethod("alarm", War.Region.class); m.setAccessible(true); m.invoke(null, r); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } r.by = ""; }
     public static void harvest() { for (int i = 0; i < 6; i++) War.harvest(); }
     public static void minutes(int n) { for (int i = 0; i < n; i++) { Market.minute(); if (i % 9 == 0) { Conf.Good g = Conf.goods.get(i % Conf.goods.size()); Market.shelf(g).stock *= i % 2 == 0 ? 0.5 : 1.6; } } }

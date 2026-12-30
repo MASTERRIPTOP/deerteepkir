@@ -34,7 +34,7 @@ public final class AppsWar {
     /** One country in a list with what one can do about it; how high it is. */
     private static int row(Ui u, Lands.Nation n, int x, int y, int w) {
         boolean mine = n.id().equals(Lands.me); int s = 0; u.soft(x, y, w, 28, mine ? mix(CARD, n.rgb(), 0.25f) : CARD); u.box(x, y + 1, 2, 26, n.rgb()); Lands.flag(u.g, n.id(), x + 7, y + 5, 23, 14); int bw = 0;
-        if (Lands.me.isEmpty()) { String b = n.join() == War.OPEN ? L("Вступить", "Join") : n.join() == War.ASK ? L("Заявка", "Ask") : L("Закрыта", "Closed"); bw = 56; u.spot("join:" + n.tag(), x + w - bw - 3, y + 6, bw, 16); if (u.button(b, x + w - bw - 3, y + 6, bw, 16, n.join() != War.SHUT, false)) Os.send("w.join", "id", n.id()); }
+        if (Lands.me.isEmpty()) { String b = n.join() == War.SHUT ? L("Закрыта", "Closed") : n.full() ? L("Полна", "Full") : n.join() == War.OPEN ? L("Вступить", "Join") : L("Заявка", "Ask"); bw = 56; u.spot("join:" + n.tag(), x + w - bw - 3, y + 6, bw, 16); if (u.button(b, x + w - bw - 3, y + 6, bw, 16, n.join() != War.SHUT && !n.full(), false)) Os.send("w.join", "id", n.id()); }
         else if (!mine) {
             CompoundTag p = pact(n.id()); s = p.getIntOr("s", 0); int offer = p.getIntOr("o", -1); boolean our = p.getBooleanOr("our", false), boss = Lands.role() == War.LEADER; long in = p.getLongOr("in", 0); int bx = x + w - 3;
             if (boss && offer >= 0 && !our) { bx -= 46; if (u.button(L("Отказ", "Refuse"), bx, y + 6, 44, 16)) Os.send("w.refuse", "id", n.id()); bx -= 54; if (u.button(offer == War.ALLY ? L("В союз", "Ally") : L("Мир", "Peace"), bx, y + 6, 52, 16, true, true)) Os.send("w.accept", "id", n.id()); }
@@ -44,8 +44,10 @@ public final class AppsWar {
         u.text(n.name() + "  [" + n.tag() + "]", x + 36, y + 5, n.rgb(), w - 42 - bw); u.text(n.lead() + L(" · в сети ", " · online ") + n.on() + "/" + n.men() + L(" · областей ", " · regions ") + n.held(), x + 36, y + 16, DIM, w - 42 - bw); return 31;
     }
     private static String SURE = ""; private static long SURED; static boolean sure(String k) { return SURE.equals(k) && System.currentTimeMillis() - SURED < 4000; } static void ask(String k) { SURE = k; SURED = System.currentTimeMillis(); }
-    private static void countries(Ui u, int x, int y, int w, int h) {
-        List<Lands.Nation> l = new ArrayList<>(Lands.ALL.values()); l.sort((a, b) -> b.held() != a.held() ? b.held() - a.held() : b.men() - a.men()); if (l.isEmpty()) { u.wrap(L("Стран пока нет. Стань первым: «Страна» → «Основать».", "No countries yet. Be the first: Country, Found."), x + 16, y + h / 2 - 10, w - 32, DIM); return; }
+    private static void countries(Ui u, int x, int y, int w, int h) { countries(u, x, y, w, h, false); }
+    /** For a newcomer those that take him in come first, and of these the ones that are short of people. */
+    static void countries(Ui u, int x, int y, int w, int h, boolean fresh) {
+        List<Lands.Nation> l = new ArrayList<>(Lands.ALL.values()); if (fresh) l.sort(java.util.Comparator.comparing((Lands.Nation a) -> a.join() == War.SHUT || a.full()).thenComparingInt(a -> a.join() == War.OPEN ? 0 : 1).thenComparingInt(Lands.Nation::men)); else l.sort((a, b) -> b.held() != a.held() ? b.held() - a.held() : b.men() - a.men()); if (l.isEmpty()) { u.wrap(L("Стран пока нет. Стань первым: «Страна» → «Основать».", "No countries yet. Be the first: Country, Found."), x + 16, y + h / 2 - 10, w - 32, DIM); return; }
         int o = u.roll("nations", x, y, w, h, l.size() * 31), at = y - o; for (Lands.Nation n : l) at += row(u, n, x, at, w - 4); u.rolled();
     }
 
@@ -83,7 +85,7 @@ public final class AppsWar {
 
     // ================================================================== the country
     public static final class Country extends App {
-        private static int tab; private final Field name = new Field(L("Название", "Name"), 24), tag = new Field(L("Метка", "Tag"), 4), sum = new Field("1000", 9), motto = new Field(L("Девиз страны", "Motto"), 80); private int colour = (int) (System.nanoTime() / 1000 % 16), tick, join = -1; private float tax = -1; private String of = "";
+        private static int tab; private final Founding form = new Founding(); private final Field sum = new Field("1000", 9), motto = new Field(L("Девиз страны", "Motto"), 80); private int tick, join = -1; private float tax = -1; private String of = "";
         public Country() { wide = 340; high = 220; Lands.ask("nation"); }
         @Override public void tick() { if (++tick % 30 == 0) Lands.ask("nation"); }
         @Override
@@ -94,10 +96,9 @@ public final class AppsWar {
             switch (tab) { case 0 -> home(u, n, X, y, W, H); case 1 -> people(u, X, y, W, H, boss); case 2 -> stores(u, X, y, W, H); case 3 -> countries(u, X, y, W, H); default -> rule(u, n, X, y, W); }
         }
         private void found(Ui u, int X, int y, int W) {
-            u.field(name, X, y, W - 62, 16); u.field(tag, X + W - 58, y, 58, 16); y += 21; int cw = Math.min(20, W / 16); for (int i = 0; i < 16; i++) { u.soft(X + i * cw, y, cw - 3, 13, 0xFF000000 | War.COLOURS[i]); if (i == colour) u.frame(X + i * cw - 1, y - 1, cw - 1, 15, INK); if (u.tapped(X + i * cw, y, cw, 14)) colour = i; } y += 20;
-            Look l = Minecraft.getInstance().player.getAttachedOrElse(Look.TYPE, Look.PLAIN); boolean has = Look.FLAGS.contains(l.flag()) || l.flag().equals(Look.CUSTOM); u.text(L("Флаг: ", "Flag: ") + (has ? L("как у твоего бойца", "the one your soldier wears") : L("не выбран, будет цвет страны", "none chosen, the colour of the country")), X, y + 4, has ? INK : DIM, W - 96); if (u.button(L("Выбрать флаг", "Choose a flag"), X + W - 92, y, 92, 16)) Minecraft.getInstance().setScreen(new LookScreen()); y += 22;
-            int price = Lands.front.getIntOr("found", 0); long money = Lands.mine.getLongOr("money", 0); if (Lands.frontAt == 0 && tick % 20 == 1) Lands.ask("front"); y += u.wrap(L("Потом поставь блок «Штандарт области» под открытым небом, и область станет твоей. Рядом с ней занимай следующие.", "Then put a region standard under the open sky and the region is yours. Take the next ones beside it."), X, y, W, DIM) + 6;
-            boolean may = Lands.front.getBooleanOr("may", true); if (!may) u.text(L("Страны здесь создаёт командир сервера", "The commander of the server makes the countries here"), X, y + 4, AMBER, W); else { u.text(L("У тебя ", "You have ") + cr(money), X, y + 5, money >= price ? GREEN : RED); if (u.button(L("Основать за ", "Found for ") + cr(price), X + W - 150, y, 150, 17, money >= price && name.get().strip().length() >= 3 && tag.get().strip().length() >= 2, true)) Os.send("w.found", "name", name.get(), "tag", tag.get(), "color", colour); }
+            if (Lands.frontAt == 0 && tick % 20 == 1) Lands.ask("front"); if (!Lands.front.getBooleanOr("may", true)) { u.wrap(L("Страны здесь создаёт командир сервера. Вступи в готовую.", "The commander of the server makes the countries here. Join one that is there."), X, y + 10, W, AMBER); return; }
+            if (form.frame(u, X, y + 1, W, Lands.mine.getIntOr("found", 0), Lands.money())) Os.send("w.found", form.form()); y += Founding.HIGH + 8;
+            u.wrap(L("Потом поставь блок «Штандарт области» под открытым небом, и область станет твоей. Рядом с ней занимай следующие. Штандарт к первой стране дают сразу.", "Then put a region standard under the open sky and the region is yours. Take the next ones beside it. A first country comes with a standard."), X, y, W, DIM);
         }
         private void home(Ui u, Lands.Nation n, int X, int y, int W, int H) {
             CompoundTag c = Lands.home(); Lands.flag(u.g, n.id(), X, y, 60, 36); u.big(u.cut(n.name(), (int) ((W - 70) / 1.35f)), X + 68, y + 1, 1.35f, n.rgb()); u.text("[" + n.tag() + "]  " + L("лидер ", "led by ") + n.lead(), X + 68, y + 15, DIM, W - 70); u.text(n.motto().isEmpty() ? L("девиза пока нет", "no motto yet") : "«" + n.motto() + "»", X + 68, y + 26, n.motto().isEmpty() ? 0xFF56645F : INK, W - 70); y += 42; int k = (W - 6) / 3;
