@@ -32,12 +32,14 @@ import java.util.concurrent.ConcurrentLinkedQueue;
  * what has grown on a road is taken away, and what this plan builds otherwise than the old one (the street lamps that stood on a
  * carriageway, the grass between a road and its street) is changed where it still stands as the old plan left it. A block somebody has
  * put or taken is never touched: a column is changed only if every block of it that the plan has changed is still the old one.
+ * <p>A place that this map has and the older one had not (a bunker, the catacombs) is built where wild land was made before it came: there the caves the
+ * game has cut count as land too, for a bunker with a cave through its hall would be none.
  */
 public final class Mend {
     private Mend() { }
     /** The edition of the plan a chunk has been brought up to; kept with the chunk. */
     private static final AttachmentType<Integer> DONE = AttachmentRegistry.createPersistent(WorldMod.id("mended"), Codec.INT);
-    private static final Integer NOW = 1;
+    private static final Integer NOW = Planet.NOW;
     private static final Queue<Long> QUEUE = new ConcurrentLinkedQueue<>(), AGAIN = new ConcurrentLinkedQueue<>();
     /** Since the server started: chunks looked at, chunks in which anything was changed, columns of a town changed, things taken off the roads. */
     public static volatile int looked, changed, columns, grown;
@@ -48,6 +50,9 @@ public final class Mend {
     static void init() {
         ServerChunkEvents.CHUNK_LOAD.register((l, c) -> { if (Conf.now.tidy_roads && WorldMod.on(l) && !NOW.equals(((AttachmentTarget) c).getAttached(DONE))) QUEUE.add(c.getPos().toLong()); });
     }
+    /** Is this chunk there, and as this map has it? Until it is, nothing is set up in it: a chest that is yet to be built takes no goods, and a gate that is yet to be built does not move. */
+    public static boolean ready(ServerLevel l, int cx, int cz) { LevelChunk c = l.getChunkSource().getChunkNow(cx, cz); return c != null && (!Conf.now.tidy_roads || NOW.equals(((AttachmentTarget) c).getAttached(DONE))); }
+    static boolean ready(ServerLevel l, BlockPos at) { return ready(l, at.getX() >> 4, at.getZ() >> 4); }
     public static int waiting() { return QUEUE.size() + AGAIN.size(); }
     /** Mends the loaded chunks about a point once more, whatever they say of themselves; how many were asked. */
     public static int again(ServerLevel l, int x, int z, int chunks) {
@@ -84,18 +89,22 @@ public final class Mend {
         return same(have, was) || EARTH.contains(was) && earth(have);
     }
 
+    /** Nothing a hand has made: land of any kind, a cave in it, water, what has grown. */
+    private static boolean nature(ChunkAccess c, BlockState s, BlockPos at) { return s.isAir() || s.is(Blocks.WATER) || s.is(Blocks.LAVA) || s.is(Blocks.SNOW) || s.is(Blocks.SEAGRASS) || s.is(Blocks.KELP) || s.is(Blocks.KELP_PLANT) || s.is(Blocks.TALL_SEAGRASS) || s.is(Blocks.ICE) || s.is(Blocks.POINTED_DRIPSTONE) || s.is(Blocks.DRIPSTONE_BLOCK) || s.is(Blocks.GLOW_LICHEN) || earth(s) || grown(c, s, at); }
+
     /** One chunk; true if anything was changed. */
     static boolean mend(ServerLevel l, LevelChunk c) {
         Planet w = Planet.get(); ChunkPos at = c.getPos(); int x0 = at.getMinBlockX(), z0 = at.getMinBlockZ(), did = 0; BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(); BlockState air = Blocks.AIR.defaultBlockState();
         // What this plan has otherwise than the map 1.2.0 had it: lamps, posts and paving in the towns, and the level of a road's last stretch.
         // A column is changed only if every block of it that the plan has changed is still as the old plan left it, with nothing set on top.
-        if (w.layout.built(at.x, at.z) || w.layout.roads.regraded(at.x, at.z)) {
-            short[][] both = w.both(at.x, at.z); short[] now = both[0], then = both[1];
+        Integer mark = ((AttachmentTarget) c).getAttached(DONE); int from = mark == null ? 0 : Math.min(mark, Planet.NOW); boolean added = w.layout.added(at.x, at.z, from);
+        if (added || w.layout.built(at.x, at.z) || from == 0 && w.layout.roads.regraded(at.x, at.z)) {
+            short[][] both = w.both(at.x, at.z, from); short[] now = both[0], then = both[1];
             for (int k = 0; k < 256; k++) {
                 int x = x0 + (k & 15), z = z0 + (k >> 4), lo = -1, hi = -1; boolean untouched = true;
-                for (int y = 0; y < Geo.HEIGHT && untouched; y++) { int a = y << 8 | k; if (now[a] == then[a]) continue; if (lo < 0) lo = y; hi = y; untouched = left(c, c.getBlockState(p.set(x, Geo.MIN_Y + y, z)), then[a], p); }
+                for (int y = 0; y < Geo.HEIGHT && untouched; y++) { int a = y << 8 | k; if (now[a] == then[a]) continue; if (lo < 0) lo = y; hi = y; BlockState have = c.getBlockState(p.set(x, Geo.MIN_Y + y, z)); untouched = left(c, have, then[a], p) || added && nature(c, have, p); }
                 if (lo < 0 || !untouched) continue;
-                if (hi + 1 < Geo.HEIGHT && !left(c, c.getBlockState(p.set(x, Geo.MIN_Y + hi + 1, z)), then[(hi + 1) << 8 | k], p)) continue;          // somebody has built on it
+                if (hi + 1 < Geo.HEIGHT && !left(c, c.getBlockState(p.set(x, Geo.MIN_Y + hi + 1, z)), then[(hi + 1) << 8 | k], p) && !(added && nature(c, c.getBlockState(p), p))) continue;          // somebody has built on it
                 for (int y = lo; y <= hi; y++) { int a = y << 8 | k; if (now[a] != then[a]) l.setBlock(p.set(x, Geo.MIN_Y + y, z), LoopGenerator.state(now[a]), FLAGS); }
                 // what grew on the old ground hangs in the air now, or stands on paving: grass goes at once, and a tree is felled so that its leaves fall by themselves
                 for (int y = hi + 1; y < Math.min(Geo.HEIGHT, hi + 40); y++) {

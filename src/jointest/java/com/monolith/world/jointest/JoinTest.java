@@ -5,9 +5,15 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.world.InteractionHand;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.EndPortalFrameBlock;
+import net.minecraft.world.phys.BlockHitResult;
+import net.minecraft.world.phys.Vec3;
 
 import java.util.Locale;
 import java.util.function.Function;
@@ -34,7 +40,7 @@ public class JoinTest implements ClientModInitializer {
         say("joined; the map mod on this client: " + FabricLoader.getInstance().isModLoaded("monolith_world") + ", mods " + FabricLoader.getInstance().getAllMods().size());
         waitTicks(120); say("first at " + pos()); shot("join_0_arrived");
         // the server puts the newcomer before the commandant
-        until("standing before the helpers", 180, m -> m.player.distanceToSqr(-1986.5, 69, -915.5) < 16);
+        until("standing before the helpers", 180, m -> m.player.distanceToSqr(-1957.5, 69, -955.5) < 9);
         waitTicks(140); say("now at " + pos() + " chunks " + get(m -> m.level.getChunkSource().getLoadedChunksCount())); shot("join_1_helpers");
         Entity e = get(m -> { Entity best = null; for (Entity q : m.level.entitiesForRendering()) if (q != m.player && !(q instanceof Player) && q.hasCustomName() && (best == null || q.distanceToSqr(m.player) < best.distanceToSqr(m.player))) best = q; return best; });
         say("nearest helper: " + (e == null ? "none" : e.getCustomName().getString() + " at " + e.blockPosition().toShortString() + ", " + String.format(Locale.ROOT, "%.1f", Math.sqrt(get(m -> e.distanceToSqr(m.player)))) + " blocks away"));
@@ -42,7 +48,13 @@ public class JoinTest implements ClientModInitializer {
         cmd("mw"); waitTicks(30); cmd("mw kit"); waitTicks(40); shot("join_3_kit");
         say("things in the inventory: " + get(m -> { int c = 0; for (int i = 0; i < m.player.getInventory().getContainerSize(); i++) if (!m.player.getInventory().getItem(i).isEmpty()) c++; return c; }));
         cmd("mw places"); waitTicks(30); shot("join_4_places");
+        // the hall of the locks: the server brings him there with the second key of the Monolith in his hand
+        run(m -> { m.gui.getChat().clearMessages(false); m.player.connection.sendChat("to the locks"); }); until("the hall of the locks", 240, m -> m.player.distanceToSqr(234.5, 52, 261.5) < 6); until("the lock before him", 120, m -> m.level.getBlockState(LOCK).is(Blocks.END_PORTAL_FRAME)); waitTicks(140);
+        say("in his hand: " + get(m -> m.player.getMainHandItem().getHoverName().getString())); shot("join_5_locks"); run(m -> m.gameMode.useItem(m.player, InteractionHand.MAIN_HAND)); waitTicks(30); shot("join_6_where_the_key_belongs");
+        run(m -> m.gameMode.useItemOn(m.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(LOCK), Direction.NORTH, LOCK, false)));
+        until("the key is in the lock", 20, m -> m.level.getBlockState(LOCK).getValue(EndPortalFrameBlock.HAS_EYE)); waitTicks(60); shot("join_7_key_in"); boolean gone = get(m -> m.player.getMainHandItem().isEmpty()); say("the key stays in the lock: " + gone); if (!gone) throw new IllegalStateException("the key is still in his hand");
     }
+    private static final BlockPos LOCK = new BlockPos(234, 52, 264);
     private String pos() { return get(m -> String.format(Locale.ROOT, "%.0f %.0f %.0f on %s", m.player.getX(), m.player.getY(), m.player.getZ(), m.level.getBlockState(m.player.blockPosition().below()).getBlock())); }
     private static void say(String s) { System.out.println("JOINTEST " + s); }
     private static void sleep(long ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { throw new RuntimeException(e); } }

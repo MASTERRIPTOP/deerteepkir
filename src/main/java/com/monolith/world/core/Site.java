@@ -29,6 +29,8 @@ public abstract class Site {
     public boolean gated;
     /** Held by men who shoot at everybody. */
     public boolean hostile;
+    /** The edition of the map the place came with: in a world begun under an older one it is built when its chunks are first loaded again. */
+    public int since;
     /** Where roads may come in, as the place counts: {u, v}. Null: the middle of each side. Empty: no road comes here. */
     public int[][] doors;
     /** The plan this place is part of: set when it is put on the map. */
@@ -119,6 +121,8 @@ public abstract class Site {
     /** Draws the place. Called once for every chunk it touches, and once more with a canvas that only collects marks. */
     protected abstract void build(Canvas c);
 
+    /** What came to life here under an older map, in its order: the world's own book counts by it. */
+    public List<Mark> marks(int ed) { if (ed >= Planet.NOW) return marks(); List<Mark> l = new ArrayList<>(); if (since <= ed) build(new Canvas(this, null, 0, 0, l, ed)); return l; }
     private volatile List<Mark> marks;
     /** What comes to life here. */
     public List<Mark> marks() {

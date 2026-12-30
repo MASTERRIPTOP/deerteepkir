@@ -34,6 +34,60 @@ public class Citadel extends Site {
 
     @Override protected void build(Canvas c) {
         streets(c); walls(c); harbour(c); airfield(c); works(c); keep(c); outside(c);
+        if (c.ed >= 2) { under(c); locks(c); }
+    }
+
+    // ------------------------------------------------------------------ under the fortress
+    /** The mazes under the Citadel: twenty cells each way, two levels, their first cell here. */
+    private static final int MN = 20, MU = -80, MV = -80, D1 = -30, D2 = -40, VF = -17, IN = 19;
+    private final Maze upper = new Maze(MN, MN, 77001, 26), lower = new Maze(MN, MN, 77002, 16);
+    private static int cu(int i) { return MU + i * Crypt.CELL + Crypt.MID; }
+    private static int cv(int j) { return MV + j * Crypt.CELL + Crypt.MID; }
+    /**
+     * The other way into the vault: from a hut by the western landing, outside the wall, a stair and a long passage under the wall lead into a maze under
+     * the middle of the Citadel; one must go down to its lower level and come up again in another corner to find the passage that ends before the locks.
+     */
+    private void under(Canvas c) {
+        Crypt.Look a = Crypt.stone(), b = Crypt.black(); a.lights = 4; a.posts = 4; a.squad = 5; a.army = "mono"; a.kit = "black"; a.cages = 5; a.beasts = new String[]{"minecraft:husk", "minecraft:skeleton", "minecraft:zombie"}; a.chests = 45; a.loot = "crypt";
+        b.lights = 5; b.posts = 4; b.squad = 6; b.army = "mono"; b.kit = "black"; b.cages = 4; b.beasts = new String[]{"minecraft:wither_skeleton", "minecraft:stray", "minecraft:husk"}; b.chests = 70; b.loot = "crypt_deep";
+        // the hut on the way from the landing, and the stair in it
+        if (c.near(-548, 9, -528, 26)) {
+            c.fill(-546, 0, 10, -530, 0, 24, P.CONC); c.fill(-546, -3, 10, -530, -1, 24, P.BUNKER); c.walls(-546, 1, 10, -530, 5, 24, P.BUNKER); c.clear(-545, 1, 11, -531, 4, 23); c.fill(-546, 5, 10, -530, 5, 24, P.PLATE); c.clear(-540, 1, 10, -537, 3, 10); c.set(-538, 4, 9, c.f(P.LAMP, N)); c.set(-545, 4, 15, P.SEA_LANTERN);
+            c.set(-545, 1, 23, P.DRUM_RUST); c.set(-544, 1, 23, P.DRUM_OLIVE); c.set(-545, 1, 11, P.BARREL); c.mark("garrison", -534, 1, 13).with("size", 5).with("radius", 22).with("hostile", 1).with("army", "mono").with("kit", "black").with("crew", 0);
+        }
+        int n = Crypt.flight(c, -543, IN, E, 1, D1, a, 77003, false); int foot = -543 + n; Crypt.passage(c, foot, IN, MU - 1, IN, D1, a, 77004);
+        for (int u = -460; u < MU - 20; u += 90) if (c.near(u - 8, IN - 7, u + 8, IN + 7)) { Crypt.hall(c, u - 5, IN - 4, u + 5, IN + 4, D1, 5, a, 77005 + u); c.walls(u - 6, D1 - 1, IN - 5, u + 6, D1 + 4, IN + 5, P.STONE_BRICKS); c.clear(u - 6, D1, IN - 1, u - 6, D1 + 2, IN + 1); c.clear(u + 6, D1, IN - 1, u + 6, D1 + 2, IN + 1); c.set(u - 4, D1, IN - 4, P.BARREL); c.set(u + 4, D1, IN + 4, P.BARREL); c.set(u, D1 + 4, IN, P.SEA_LANTERN); c.mark("garrison", u, D1, IN + 2).with("size", 6).with("radius", 20).with("hostile", 1).with("army", "mono").with("kit", "black").with("crew", 0); }
+        // the mazes; the passage comes in at the west, in the row of cells whose middle it runs along
+        int in = (IN - Crypt.MID - MV) / Crypt.CELL; int[] s1 = {17, 2}, s2 = {2, 17};
+        Crypt.maze(c, upper, MU, MV, D1, a, 77010); Crypt.maze(c, lower, MU, MV, D2, b, 77011);
+        if (c.near(MU - 2, cv(in) - 2, MU + 4, cv(in) + 2)) c.clear(MU - 1, D1, cv(in) - 1, cu(0), D1 + 2, cv(in) + 1);
+        for (int[] s : new int[][]{s1}) { int u = MU + s[0] * Crypt.CELL, v = MV + s[1] * Crypt.CELL; c.clear(u, D1, v, u + 6, D1 + 3, v + 6); c.clear(u, D2, v, u + 6, D2 + 3, v + 6); Crypt.winding(c, cu(s[0]), cv(s[1]), D2, D1, b, 77012); }
+        // the hall of the guard in the middle of the lower level
+        int h0 = MU + 8 * Crypt.CELL + 1, h1 = MU + 12 * Crypt.CELL - 2; if (c.near(h0 - 1, h0 - 1, h1 + 1, h1 + 1)) {
+            Crypt.hall(c, h0, h0, h1, h1, D2, 7, b, 77013); Crypt.upper(c, h0, h0, h1, h1, D2 + 4, D2 + 6, b, 77013); int m = (h0 + h1) / 2;
+            for (int u = h0 + 6; u <= h1 - 6; u += 9) for (int v = h0 + 6; v <= h1 - 6; v += 9) c.fill(u, D2, v, u + 1, D2 + 6, v + 1, P.BLACKSTONE); c.fill(m - 1, D2, m - 1, m + 1, D2, m + 1, P.GOLD); c.set(m, D2 + 1, m, c.f("chest[facing=%s,type=single]", S)); c.mark("loot", m, D2 + 1, m).with("table", "crypt_deep");
+            c.mark("garrison", m, D2, m + 5).with("size", 14).with("radius", 26).with("hostile", 1).with("army", "mono").with("kit", "black").with("crew", 0);
+        }
+        // from the far corner of the lower level under the black tower, round its foot, and by a long stair up into the hall of the locks through its southern wall
+        int gu = MU + MN * Crypt.CELL, gv = cv(s2[1]); Crypt.passage(c, gu, gv, 224, gv, D2, b, 77014); Crypt.passage(c, 224, gv, 224, 293, D2, b, 77015); Crypt.passage(c, 224, 293, 243, 293, D2, b, 77016);
+        if (c.near(gu - 6, gv - 2, gu + 1, gv + 2)) c.clear(cu(MN - 1), D2, gv - 1, gu, D2 + 2, gv + 1); if (c.near(221, gv - 2, 226, gv + 2)) c.clear(221, D2, gv - 1, 225, D2 + 2, gv + 1); if (c.near(222, 289, 227, 295)) c.clear(223, D2, 289, 226, D2 + 2, 294);
+        if (c.near(239, 264, 247, 296)) {
+            c.mix(241, VF - 1, 265, 245, VF + 6, 268, b.wall, 77017); Crypt.flight(c, 243, 268, S, VF + 1, D2, b, 77018, true); c.clear(242, VF + 1, 265, 244, VF + 4, 267); c.fill(242, VF, 265, 244, VF, 267, P.POLISHED_DEEP); c.set(243, VF + 5, 267, Crypt.SOUL);
+        }
+    }
+    /**
+     * The hall before the vault: four sockets, one for each key of the Monolith, in a row before the door. A key is put into its socket with the hand; what
+     * is in stays in until the season ends, whoever has brought it, and when all are there the door goes.
+     */
+    private void locks(Canvas c) {
+        if (!c.near(226, 257, 250, 267)) return; int fy = VF;
+        c.clear(229, fy + 1, 260, 244, fy + 5, 264); c.clear(229, fy + 1, 265, 241, fy + 5, 265); c.fill(229, fy, 260, 246, fy, 265, P.POLISHED_DEEP); c.fill(229, fy, 262, 244, fy, 262, P.RED); c.fill(229, fy + 6, 260, 244, fy + 6, 265, P.BLACKSTONE); for (int u = 231; u <= 243; u += 4) c.set(u, fy + 6, 262, P.SEA_LANTERN);
+        c.clear(241, fy + 1, 259, 244, fy + 4, 259); c.fill(240, fy + 5, 259, 245, fy + 5, 259, P.HAZARD);
+        for (int k = 0; k < 4; k++) {
+            int u = 231 + k * 3; c.set(u, fy + 1, 264, Crypt.GILDED); c.set(u, fy + 2, 264, c.f("end_portal_frame[eye=false,facing=%s]", N)); c.fill(u, fy + 1, 265, u, fy + 5, 265, P.OBSIDIAN); c.fill(u - 1, fy + 1, 265, u - 1, fy + 5, 265, P.BLACKSTONE); if (k == 3) c.fill(u + 1, fy + 1, 265, u + 1, fy + 5, 265, P.BLACKSTONE);
+            c.mark("lock", u, fy + 2, 264).with("k", k + 1).with("yaw", c.yaw(N)); c.mark("text", u, fy + 4, 264).with("id", "lock_" + (k + 1)).with("yaw", c.yaw(N)).with("scale", 1).with("text", "ЗАМОК " + new String[]{"I", "II", "III", "IV"}[k]).with("lock", k + 1);
+        }
+        c.mark("text", 242, fy + 6, 257).with("id", "vault").with("yaw", c.yaw(S)).with("scale", 1).with("text", "ХРАНИЛИЩЕ МОНОЛИТА");
     }
 
     // ------------------------------------------------------------------ the wall and its gates

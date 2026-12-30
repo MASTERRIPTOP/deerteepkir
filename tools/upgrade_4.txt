@@ -1,0 +1,29 @@
+# The same world under this map: the square, the hall of the locks, the bunker and the catacombs are built into the chunks the older map had made; what a hand has built stands;
+# the helpers have moved, each is there once; newcomers appear on the platform.
+forceload add -2000 -1000 -1936 -908
+forceload add 224 224 280 272
+forceload add -3680 3092 -3584 3188
+forceload add -4936 136 -4808 264
+#wait 110
+mw mend
+execute if block -1968 69 -964 minecraft:red_concrete if block -1968 70 -970 minecraft:black_concrete run say CHECK_PLATFORM_IN_THE_OLD_TOWN
+execute if block -1960 69 -935 minecraft:gold_block if block -4872 90 200 minecraft:gold_block if block -4878 101 192 minecraft:oak_planks run say CHECK_WHAT_WAS_BUILT_STANDS
+execute if block 234 52 264 minecraft:end_portal_frame if block 230 52 262 minecraft:air run say CHECK_LOCKS_UNDER_THE_OLD_TOWER
+execute positioned -1968 70 -964 run mw wake
+#wait 6
+execute store result score npc t if entity @e[type=minecraft:mannequin,tag=mw_npc]
+execute if score npc t matches 6 run say CHECK_SIX_HELPERS_STILL
+execute positioned -1952 69 -956 if entity @e[type=minecraft:mannequin,tag=mw_npc,distance=..1.5] run say CHECK_HELPER_AT_HIS_STAND
+execute if entity @e[type=minecraft:text_display,tag=mw_t_hub_board_now] run say CHECK_BOARDS_IN_THE_OLD_TOWN
+execute if block -3649 68 3140 minecraft:iron_block if block -3593 54 3140 minecraft:chest run say CHECK_BUNKER_IN_WILD_LAND_OF_BEFORE
+mw event bunker bunker3
+#wait 14
+execute if block -3649 68 3140 minecraft:air run say CHECK_AND_IT_OPENS
+mw event close
+#wait 14
+execute positioned -4872 78 200 run mw wake
+#wait 4
+execute if data block -4921 49 147 SpawnData{entity:{id:"minecraft:stray"}} if data block -4825 59 163 {LootTable:"monolith_world:chests/crypt_plain"} run say CHECK_CATACOMBS_IN_WILD_LAND_OF_BEFORE
+mw check
+mw board
+mw mend

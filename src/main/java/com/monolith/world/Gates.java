@@ -64,7 +64,7 @@ public final class Gates {
             for (Leaf f : g.leaves) {
                 int k = Math.min(st[0], f.steps), k2 = Math.min(to, f.steps); if (k == k2) continue;
                 int ax = f.x0 + f.dx * Math.min(k, k2), az = f.z0 + f.dz * Math.min(k, k2), bx = f.x1 + f.dx * Math.max(k, k2), bz = f.z1 + f.dz * Math.max(k, k2);
-                for (int cx = Math.min(ax, bx) >> 4; cx <= Math.max(ax, bx) >> 4; cx++) for (int cz = Math.min(az, bz) >> 4; cz <= Math.max(az, bz) >> 4; cz++) { if (!l.hasChunk(cx, cz)) ready = false; if (s.getTickCount() % 60 == 0 || !ready) l.getChunkSource().addTicketWithRadius(TicketType.PORTAL, new ChunkPos(cx, cz), 1); }
+                for (int cx = Math.min(ax, bx) >> 4; cx <= Math.max(ax, bx) >> 4; cx++) for (int cz = Math.min(az, bz) >> 4; cz <= Math.max(az, bz) >> 4; cz++) { if (!l.hasChunk(cx, cz) || !Mend.ready(l, cx, cz)) ready = false; if (s.getTickCount() % 60 == 0 || !ready) l.getChunkSource().addTicketWithRadius(TicketType.PORTAL, new ChunkPos(cx, cz), 1); }
                 if (!ready) continue;
                 // the slice the leaf is about to move into
                 int mx = f.dx * (k2 - k), mz = f.dz * (k2 - k); int nx0 = f.x0 + f.dx * k2, nx1 = f.x1 + f.dx * k2, nz0 = f.z0 + f.dz * k2, nz1 = f.z1 + f.dz * k2;

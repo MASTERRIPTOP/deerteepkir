@@ -33,6 +33,7 @@ public final class Layout {
         index();
         Roads r = new Roads(this); Plan.roads(this, r);
         roads = r;
+        int had = sites.size(); Plan.later(this); if (sites.size() > had) index();                 // the roads know nothing of these, and so they run as they ran before
     }
 
     /** Puts a place on the map; false if it would overlap one that is there already. */
@@ -63,25 +64,30 @@ public final class Layout {
         c.biome = Geo.biome(s, x, z); c.top = (int) Math.floor(c.h);
         return c;
     }
-    public Col col(int x, int z, Col c) { return col(x, z, c, false); }
-    /** old: with the roads at the levels the map 1.2.0 gave them. */
-    public Col col(int x, int z, Col c, boolean old) {
+    public Col col(int x, int z, Col c) { return col(x, z, c, Planet.NOW); }
+    /** ed: as which map has it, see {@link Planet#NOW}. */
+    public Col col(int x, int z, Col c, int ed) {
         x = Geo.wrap(x); z = Geo.wrap(z);
         wild(x, z, c);
         Site[] n = near == null ? NONE : near[((z + Geo.HALF) / CELL) * CELLS + (x + Geo.HALF) / CELL];
-        for (Site s : n) { double dx = Geo.delta(s.x, x), dz = Geo.delta(s.z, z); if (Math.abs(dx) > s.reach() || Math.abs(dz) > s.reach()) continue; s.shape(s.lu(dx, dz), s.lv(dx, dz), c); }
-        if (roads != null) roads.shape(x, z, c, old);
+        for (Site s : n) { if (s.since > ed) continue; double dx = Geo.delta(s.x, x), dz = Geo.delta(s.z, z); if (Math.abs(dx) > s.reach() || Math.abs(dz) > s.reach()) continue; s.shape(s.lu(dx, dz), s.lv(dx, dz), c); }
+        if (roads != null) roads.shape(x, z, c, ed == 0);
         if (c.wet && (c.biome == Geo.FROZEN_OCEAN || c.biome == Geo.FROZEN_RIVER || c.biome == Geo.SNOWY_BEACH || c.biome == Geo.SNOWY_PLAINS || c.biome == Geo.SNOWY_TAIGA)) c.biome = Geo.COLD_OCEAN;      // a harbour is kept free of ice
         c.top = (int) Math.floor(c.h);
         return c;
     }
 
-    void build(short[] b, int cx, int cz) { build(b, cx, cz, false); }
-    /** old: as the map 1.2.0 built it. */
-    void build(short[] b, int cx, int cz, boolean old) {
+    void build(short[] b, int cx, int cz) { build(b, cx, cz, Planet.NOW); }
+    void build(short[] b, int cx, int cz, int ed) {
         int x = (cx << 4) + 8, z = (cz << 4) + 8;
-        for (Site s : near(x, z)) { double dx = Geo.delta(s.x, x), dz = Geo.delta(s.z, z); int r = (int) Math.hypot(s.hu, s.hv) + 24; if (Math.abs(dx) > r || Math.abs(dz) > r) continue; s.build(new Canvas(s, b, cx, cz, null, old)); }
-        roads.build(b, cx, cz, old);
+        for (Site s : near(x, z)) { if (s.since > ed) continue; double dx = Geo.delta(s.x, x), dz = Geo.delta(s.z, z); int r = (int) Math.hypot(s.hu, s.hv) + 24; if (Math.abs(dx) > r || Math.abs(dz) > r) continue; s.build(new Canvas(s, b, cx, cz, null, ed)); }
+        roads.build(b, cx, cz, ed == 0);
+    }
+    /** Does a place that this map has and the map of that edition had not change anything in this chunk? */
+    public boolean added(int cx, int cz, int ed) {
+        int x = (cx << 4) + 8, z = (cz << 4) + 8;
+        for (Site s : near(x, z)) { if (s.since <= ed) continue; double dx = Geo.delta(s.x, x), dz = Geo.delta(s.z, z); int r = s.reach() + 12; if (Math.abs(dx) <= r && Math.abs(dz) <= r) return true; }
+        return false;
     }
     /** May the game plant its trees and ores in this chunk? Not where any of it is somebody's paved plot: a tree must not come up through a floor. */
     public boolean wild(int cx, int cz) {

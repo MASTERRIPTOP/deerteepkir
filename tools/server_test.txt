@@ -77,3 +77,46 @@ execute if block -2079 69 -1044 minecraft:air if block -2076 69 -1044 minecraft:
 execute if block -2171 68 -928 minecraft:gray_concrete if block -2171 69 -928 minecraft:air if block -2170 68 -928 minecraft:gray_concrete run say CHECK_ROAD_MEETS_STREET
 execute if block -2180 69 -924 minecraft:air if block -2180 68 -924 minecraft:cyan_terracotta run say CHECK_NO_POST_ON_ROAD
 mw mend
+# ---- the map 1.4.0: the platform where newcomers appear, its boards, the locks before the vault, a second bunker, the catacombs
+forceload add -2000 -1000 -1936 -908
+#wait 20
+execute if block -1968 69 -964 minecraft:red_concrete if block -1968 70 -970 minecraft:black_concrete if block -1968 70 -964 minecraft:air run say CHECK_PLATFORM_STANDS
+execute positioned -1968 70 -964 run mw wake
+#wait 3
+execute if entity @e[type=minecraft:text_display,tag=mw_t_hub_board_start] if entity @e[type=minecraft:text_display,tag=mw_t_hub_board_now] if entity @e[type=minecraft:text_display,tag=mw_t_hub_board_rules] if entity @e[type=minecraft:text_display,tag=mw_t_hub_board_keys] run say CHECK_FOUR_BOARDS
+data get entity @e[type=minecraft:text_display,tag=mw_t_hub_board_now,limit=1] text
+data get entity @e[type=minecraft:text_display,tag=mw_t_hub_board_rules,limit=1] text
+mw check
+mw locks
+execute if block 234 52 264 minecraft:end_portal_frame[eye=false] if block 234 52 265 minecraft:obsidian run say CHECK_LOCK_EMPTY
+mw locks fill 1 Tester
+mw locks fill 2 Tester
+mw locks fill 3 Another
+#wait 9
+execute if block 234 52 264 minecraft:end_portal_frame[eye=true] if block 234 52 265 minecraft:verdant_froglight if block 240 52 264 minecraft:end_portal_frame[eye=false] run say CHECK_LOCK_LIT
+execute if block 242 53 258 minecraft:netherite_block run say CHECK_THREE_KEYS_ARE_NOT_ENOUGH
+mw locks fill 4 Another
+#wait 14
+execute if block 242 53 258 minecraft:air run say CHECK_FOUR_KEYS_OPEN_THE_VAULT
+mw board
+mw season start
+#wait 14
+execute if block 242 53 258 minecraft:netherite_block if block 234 52 264 minecraft:end_portal_frame[eye=false] if block 234 52 265 minecraft:obsidian run say CHECK_NEW_SEASON_NEW_LOCKS
+forceload add -3680 3092 -3584 3188
+#wait 30
+execute if block -3649 68 3140 minecraft:iron_block if block -3593 54 3140 minecraft:chest run say CHECK_SECOND_BUNKER_SHUT
+mw event bunker bunker3
+#wait 14
+execute if block -3649 68 3140 minecraft:air if block -3600 53 3140 minecraft:air run say CHECK_SECOND_BUNKER_OPEN
+mw board
+mw event close
+#wait 14
+execute if block -3649 68 3140 minecraft:iron_block run say CHECK_SECOND_BUNKER_SHUT_AGAIN
+mw board
+forceload add -4936 136 -4808 264
+#wait 40
+execute positioned -4872 78 200 run mw wake
+#wait 4
+execute if data block -4921 49 147 SpawnData{entity:{id:"minecraft:stray"}} if data block -4833 39 179 SpawnData{entity:{id:"minecraft:husk"}} run say CHECK_CAGES_HOLD_THEIR_BEASTS
+execute if data block -4825 59 163 {LootTable:"monolith_world:chests/crypt_plain"} run say CHECK_CRYPT_CHEST_FILLED
+mw check

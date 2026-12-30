@@ -117,6 +117,7 @@ public class Town extends Site {
     }
 
     private void square(Canvas c) {
+        if (id.equals("hub") && c.ed >= 2) { Arrival.draw(c, this); return; }                       // the town where everybody begins has a square of its own
         int q = grid - 7; if (!c.near(-q - 2, -q - 2, q + 2, q + 2)) return;
         short[] f = Civ.flag(land); int g = size == VILLAGE ? 3 : 4;
         // four quarters round the crossing: the hall, the market, a park, the inn

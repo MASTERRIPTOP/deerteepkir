@@ -4,21 +4,21 @@
   {
    "rolls": {
     "type": "minecraft:uniform",
-    "min": 10,
-    "max": 16
+    "min": 14,
+    "max": 20
    },
    "entries": [
     {
      "type": "minecraft:item",
      "name": "minecraft:gold_ingot",
-     "weight": 12,
+     "weight": 9,
      "functions": [
       {
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 8,
-        "max": 24
+        "min": 12,
+        "max": 32
        }
       }
      ]
@@ -26,14 +26,14 @@
     {
      "type": "minecraft:item",
      "name": "minecraft:gold_block",
-     "weight": 5,
+     "weight": 6,
      "functions": [
       {
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 1,
-        "max": 4
+        "min": 2,
+        "max": 6
        }
       }
      ]
@@ -47,8 +47,8 @@
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 2,
-        "max": 8
+        "min": 4,
+        "max": 12
        }
       }
      ]
@@ -56,14 +56,14 @@
     {
      "type": "minecraft:item",
      "name": "minecraft:emerald",
-     "weight": 6,
+     "weight": 5,
      "functions": [
       {
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 2,
-        "max": 10
+        "min": 4,
+        "max": 14
        }
       }
      ]
@@ -71,7 +71,22 @@
     {
      "type": "minecraft:item",
      "name": "minecraft:netherite_ingot",
-     "weight": 2,
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:diamond_block",
+     "weight": 3,
      "functions": [
       {
        "function": "minecraft:set_count",
@@ -85,8 +100,38 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:diamond_block",
+     "name": "minecraft:netherite_block",
      "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 1
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:enchanted_golden_apple",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:totem_of_undying",
+     "weight": 2,
      "functions": [
       {
        "function": "minecraft:set_count",
@@ -107,8 +152,8 @@
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 6,
-        "max": 20
+        "min": 10,
+        "max": 30
        }
       }
      ]
@@ -122,8 +167,8 @@
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 6,
-        "max": 20
+        "min": 10,
+        "max": 30
        }
       }
      ]
@@ -131,14 +176,14 @@
     {
      "type": "minecraft:item",
      "name": "monolith_f35b:aluminium_ingot",
-     "weight": 8,
+     "weight": 7,
      "functions": [
       {
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 8,
-        "max": 24
+        "min": 12,
+        "max": 32
        }
       }
      ]
@@ -152,8 +197,8 @@
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 1,
-        "max": 4
+        "min": 2,
+        "max": 5
        }
       }
      ]
@@ -167,8 +212,8 @@
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 1,
-        "max": 4
+        "min": 2,
+        "max": 5
        }
       }
      ]
@@ -182,8 +227,8 @@
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 2,
-        "max": 6
+        "min": 3,
+        "max": 8
        }
       }
      ]
@@ -197,8 +242,8 @@
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 2,
-        "max": 8
+        "min": 4,
+        "max": 10
        }
       }
      ]
@@ -212,8 +257,8 @@
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 2,
-        "max": 8
+        "min": 4,
+        "max": 10
        }
       }
      ]
@@ -227,8 +272,8 @@
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 1,
-        "max": 4
+        "min": 2,
+        "max": 5
        }
       }
      ]
@@ -251,14 +296,14 @@
     {
      "type": "minecraft:item",
      "name": "monolith_f35b:plate_br6",
-     "weight": 2,
+     "weight": 4,
      "functions": [
       {
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
         "min": 1,
-        "max": 1
+        "max": 2
        }
       }
      ]
@@ -266,7 +311,7 @@
     {
      "type": "minecraft:item",
      "name": "monolith_f35b:plate_special",
-     "weight": 1,
+     "weight": 2,
      "functions": [
       {
        "function": "minecraft:set_count",
@@ -287,8 +332,8 @@
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 1,
-        "max": 3
+        "min": 2,
+        "max": 4
        }
       }
      ]
@@ -296,14 +341,14 @@
     {
      "type": "minecraft:item",
      "name": "monolith_f35b:chip_3",
-     "weight": 4,
+     "weight": 5,
      "functions": [
       {
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 1,
-        "max": 3
+        "min": 2,
+        "max": 4
        }
       }
      ]
@@ -311,7 +356,142 @@
     {
      "type": "minecraft:item",
      "name": "monolith_f35b:exo_heavy",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 1
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:exo_assault",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 1
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:suit_monolith",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 1
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:suit_h_monolith",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 1
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:suit_obelisk",
      "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 1
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:suit_h_obelisk",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 1
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:mod_shield",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 1
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:mod_jump",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 1
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:mod_auto",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 1
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:mod_thermal",
+     "weight": 2,
      "functions": [
       {
        "function": "minecraft:set_count",

@@ -35,7 +35,9 @@ final class Cmd {
     private static String s(CommandContext<CommandSourceStack> c, String k) { return StringArgumentType.getString(c, k); }
     static Site find(String q) { q = q.trim(); for (Site s : L().sites) if (s.id.equalsIgnoreCase(q) || s.name.equalsIgnoreCase(q)) return s; String lo = q.toLowerCase(Locale.ROOT); for (Site s : L().sites) if (s.name.toLowerCase(Locale.ROOT).contains(lo) || s.id.contains(lo)) return s; return null; }
     /** Where one arrives at a place: its square, on the ground. */
-    static int[] arrive(Site s) { for (Mark m : s.marks()) if (m.kind.equals("spawn") || m.kind.equals("plaza")) return new int[]{m.x, m.y, m.z}; return new int[]{s.x, Planet.get().ground(s.x, s.z) + 1, s.z}; }
+    static int[] arrive(Site s) { return arrive(s, Planet.NOW); }
+    /** The same as the map of an older edition had it. The fourth number is the way one looks. */
+    static int[] arrive(Site s, int ed) { for (Mark m : s.marks(ed)) if (m.kind.equals("spawn") || m.kind.equals("plaza")) return new int[]{m.x, m.y, m.z, Math.round(Float.parseFloat(m.get("yaw", "0")))}; return new int[]{s.x, Planet.get().ground(s.x, s.z) + 1, s.z, 0}; }
     static String code(int x, int z) { int a = Math.floorDiv(x + Geo.HALF, 512), b = Math.floorDiv(z + Geo.HALF, 512); return (a >= 26 ? "A" : "") + (char) ('A' + a % 26) + "-" + (b + 1); }
 
     static void init() {
@@ -55,12 +57,15 @@ final class Cmd {
                     .then(Commands.literal("wake").requires(Cmd::staff).executes(c -> { ServerLevel l = c.getSource().getLevel(); var p = c.getSource().getPosition(); Site st = L().at((int) p.x, (int) p.z); if (st == null) return fail(c, "здесь нет места с именем"); int left = Brain.wake(c.getSource().getServer(), l, st, 400, true); return say(c, st.name + ": оживлено, отметок " + st.marks().size()); })
                             .then(Commands.literal("again").executes(c -> { var p = c.getSource().getPosition(); Site st = L().at((int) p.x, (int) p.z); if (st == null) return fail(c, "здесь нет места с именем"); State.now.done.remove(st.id); State.dirty = true; return say(c, st.name + ": будет оживлено заново (старые бойцы и техника остаются)"); })))
                     .then(Commands.literal("season").executes(c -> say(c, Events.season()))
-                            .then(Commands.literal("start").requires(Cmd::staff).executes(c -> { Events.restart(); return say(c, "Сезон начат заново: день 1, бункер даёт ключ I.\n" + Events.season()); })))
+                            .then(Commands.literal("start").requires(Cmd::staff).executes(c -> { Events.restart(c.getSource().getServer().overworld()); return say(c, "Сезон начат заново: день 1, бункеры дают ключ I, замки хранилища пусты.\n" + Events.season()); })))
                     .then(Commands.literal("event").requires(Cmd::staff)
-                            .then(Commands.literal("bunker").executes(c -> { Site b = Events.bunker(); if (b == null) return fail(c, "бункера в этом мире нет"); if (State.now.bunkerUntil > 0) return fail(c, "бункер уже открыт"); Events.open(c.getSource().getServer(), c.getSource().getLevel(), b, System.currentTimeMillis()); return say(c, b.name + ": открыт"); }))
+                            .then(Commands.literal("bunker").executes(c -> bunker(c, "")).then(Commands.argument("id", StringArgumentType.word()).suggests((c, b) -> SharedSuggestionProvider.suggest(L().sites.stream().filter(x -> x.type.equals("bunker")).map(x -> x.id), b)).executes(c -> bunker(c, s(c, "id")))))
                             .then(Commands.literal("close").executes(c -> { Site b = Events.bunker(); if (b == null || State.now.bunkerUntil <= 0) return fail(c, "бункер не открыт"); Events.shut(c.getSource().getServer(), c.getSource().getLevel(), b, System.currentTimeMillis()); return say(c, b.name + ": закрыт"); }))
-                            .then(Commands.literal("drop").executes(c -> { var p = c.getSource().getPosition(); int[] q = Events.spot((int) p.x, (int) p.z); if (q == null) return fail(c, "рядом нет ничьей сухой земли"); if (State.now.dropAt != null) return fail(c, "прошлый груз ещё лежит: " + State.now.dropAt[0] + " " + State.now.dropAt[1] + " " + State.now.dropAt[2]); Events.land(c.getSource().getServer(), c.getSource().getLevel(), q[0], q[1], System.currentTimeMillis()); return say(c, "груз сброшен: " + q[0] + " " + q[1]); })))
+                            .then(Commands.literal("drop").executes(c -> drop(c, false)).then(Commands.literal("far").executes(c -> drop(c, true)))))
                     .then(Commands.literal("key").requires(Cmd::staff).then(Commands.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 4)).executes(c -> { ServerPlayer p = c.getSource().getPlayerOrException(); int n = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "n"); if (!p.getInventory().add(Events.key(n))) p.drop(Events.key(n), false); return say(c, "выдан ключ Монолита " + Events.ROMAN[n - 1]); })))
+                    .then(Commands.literal("locks").requires(Cmd::staff).executes(c -> say(c, Locks.state()))
+                            .then(Commands.literal("fill").then(Commands.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 4)).then(Commands.argument("who", StringArgumentType.word()).executes(c -> { Locks.fill(c.getSource().getServer().overworld(), s(c, "who"), com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "n")); return say(c, Locks.state()); }))))
+                            .then(Commands.literal("clear").executes(c -> { Locks.clear(c.getSource().getServer().overworld()); return say(c, "Замки пусты, хранилище заперто"); })))
                     .then(Commands.literal("board").requires(Cmd::staff).executes(c -> { List<String> l = Events.board(c.getSource().getServer()); for (String q : l) c.getSource().sendSuccess(() -> Component.literal(q), false); return l.size(); }))
                     .then(Commands.literal("reload").requires(Cmd::staff).executes(c -> say(c, Conf.load())))
                     .then(Commands.literal("mend").requires(Cmd::staff).executes(Cmd::mended)
@@ -70,6 +75,16 @@ final class Cmd {
         });
     }
 
+    /** Opens the bunker whose turn it is, or the one that is named. */
+    private static int bunker(CommandContext<CommandSourceStack> c, String id) {
+        if (State.now.bunkerUntil > 0) return fail(c, "бункер уже открыт: " + Events.bunker().name); if (!id.isEmpty()) { Site q = L().byId(id); if (q == null || !q.type.equals("bunker")) return fail(c, "нет такого бункера: " + id); State.now.bunkerAt = id; State.dirty = true; }
+        Site b = Events.bunker(); if (b == null) return fail(c, "бункера в этом мире нет"); Events.open(c.getSource().getServer(), c.getSource().getServer().overworld(), b, System.currentTimeMillis()); return say(c, b.name + ": открыт, " + b.x + " " + b.z);
+    }
+    /** Calls the load down: near whoever asks for it, or anywhere in the world, as the hour does. */
+    private static int drop(CommandContext<CommandSourceStack> c, boolean far) {
+        if (State.now.dropAt != null) return fail(c, "прошлый груз ещё лежит: " + State.now.dropAt[0] + " " + State.now.dropAt[1] + " " + State.now.dropAt[2]); if (far) { State.now.dropNext = 1; State.dirty = true; return say(c, "груз падает где-то в мире, сейчас скажут где"); }
+        var p = c.getSource().getPosition(); int[] q = Events.spot((int) p.x, (int) p.z); if (q == null) return fail(c, "рядом нет ничьей сухой земли"); Events.land(c.getSource().getServer(), c.getSource().getServer().overworld(), q[0], q[1], System.currentTimeMillis()); return say(c, "груз упал: " + q[0] + " " + q[1]);
+    }
     private static int where(CommandContext<CommandSourceStack> c) {
         var p = c.getSource().getPosition(); int x = (int) Math.floor(p.x), z = (int) Math.floor(p.z); Layout.Col col = L().col(x, z, new Layout.Col()); Site s = L().at(x, z);
         Site near = null; double best = 1e9; for (Site q : L().sites) if (q.rank >= 1) { double dd = Geo.dist(x, z, q.x, q.z); if (dd < best) { best = dd; near = q; } }
@@ -93,7 +108,7 @@ final class Cmd {
             long left = State.now.travel.getOrDefault(p.getStringUUID(), 0L) + Conf.now.travel_minutes * 60_000L - System.currentTimeMillis(); if (left > 0) return fail(c, "Следующий рейс через " + (left / 60_000 + 1) + " мин");
             State.now.travel.put(p.getStringUUID(), System.currentTimeMillis()); State.dirty = true;
         }
-        int[] q = arrive(to); p.teleportTo(c.getSource().getServer().overworld(), q[0] + 0.5, q[1] + 0.2, q[2] + 0.5, Set.of(), p.getYRot(), p.getXRot(), true);
+        int[] q = arrive(to); p.teleportTo(c.getSource().getServer().overworld(), q[0] + 0.5, q[1] + 0.2, q[2] + 0.5, Set.of(), q[3], 0, true);
         return say(c, "Прибытие: " + to.name);
     }
     private static int tp(CommandContext<CommandSourceStack> c) throws com.mojang.brigadier.exceptions.CommandSyntaxException {
@@ -123,6 +138,7 @@ final class Cmd {
         o.add("MWCHECK world " + (WorldMod.on(l) ? "looped " + Geo.SIZE : "NOT the looped world")); o.add("MWCHECK places " + L().sites.size() + " roads " + L().roads.count() + " gates " + Gates.ALL.size());
         o.add("MWCHECK arsenal " + Brain.ARSENAL + " made " + Brain.made + " failed " + Brain.failed + " carried " + Wrap.moved + " hook " + Hook.state);
         o.add("MWCHECK missing blocks " + LoopGenerator.MISSING.size() + (LoopGenerator.MISSING.isEmpty() ? "" : " e.g. " + LoopGenerator.MISSING.iterator().next()) + " unknown blocks " + LoopGenerator.BAD.size() + (LoopGenerator.BAD.isEmpty() ? "" : " " + LoopGenerator.BAD));
+        var rs = l.getRespawnData(); o.add("MWCHECK spawn " + rs.pos().getX() + " " + rs.pos().getY() + " " + rs.pos().getZ() + " yaw " + Math.round(rs.yaw()) + " edition " + State.now.edition + " bunker " + State.now.bunkerAt + " locks " + Locks.filled() + " of " + Locks.need());
         for (Gates.Gate g : Gates.ALL.values()) { int[] st = g.st(); o.add("MWCHECK gate " + g.id + " at " + st[0] + " of " + g.max + " wants " + st[1] + " leaves " + g.leaves.size() + " levers " + g.levers); }
         int marks = 0, done = 0; for (Site s : L().sites) { String dn = State.now.done.getOrDefault(s.id, ""); if (!dn.isEmpty()) { marks += s.marks().size(); for (char ch : dn.toCharArray()) if (ch == '1') done++; } } o.add("MWCHECK awake marks " + done + " of " + marks);
         for (String s : o) { System.out.println(s); } return say(c, String.join("\n", o));

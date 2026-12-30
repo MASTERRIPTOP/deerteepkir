@@ -4,21 +4,21 @@
   {
    "rolls": {
     "type": "minecraft:uniform",
-    "min": 8,
-    "max": 13
+    "min": 12,
+    "max": 17
    },
    "entries": [
     {
      "type": "minecraft:item",
      "name": "minecraft:gold_ingot",
-     "weight": 12,
+     "weight": 9,
      "functions": [
       {
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 8,
-        "max": 24
+        "min": 12,
+        "max": 32
        }
       }
      ]
@@ -26,14 +26,14 @@
     {
      "type": "minecraft:item",
      "name": "minecraft:gold_block",
-     "weight": 5,
+     "weight": 6,
      "functions": [
       {
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 1,
-        "max": 4
+        "min": 2,
+        "max": 6
        }
       }
      ]
@@ -47,8 +47,8 @@
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 2,
-        "max": 8
+        "min": 4,
+        "max": 12
        }
       }
      ]
@@ -56,14 +56,14 @@
     {
      "type": "minecraft:item",
      "name": "minecraft:emerald",
-     "weight": 6,
+     "weight": 5,
      "functions": [
       {
        "function": "minecraft:set_count",
        "count": {
         "type": "minecraft:uniform",
-        "min": 2,
-        "max": 10
+        "min": 4,
+        "max": 14
        }
       }
      ]
@@ -71,7 +71,22 @@
     {
      "type": "minecraft:item",
      "name": "minecraft:netherite_ingot",
-     "weight": 2,
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:diamond_block",
+     "weight": 3,
      "functions": [
       {
        "function": "minecraft:set_count",
@@ -85,8 +100,38 @@
     },
     {
      "type": "minecraft:item",
-     "name": "minecraft:diamond_block",
+     "name": "minecraft:netherite_block",
      "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 1
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:enchanted_golden_apple",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 2
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "minecraft:totem_of_undying",
+     "weight": 2,
      "functions": [
       {
        "function": "minecraft:set_count",

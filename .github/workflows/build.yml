@@ -66,6 +66,29 @@ jobs:
           grep -a 'MWMEND' ev/upgrade_new.log | tail -1 | grep -q ' waiting=0$' || { echo "the mending has not come to an end"; exit 1; }
           ! grep -a "ERROR\|Exception" ev/upgrade_new.log | grep -v "yggdrasil\|authlib\|Realms" | grep -q . && echo "no errors in the log of the world that went on"
           echo "a world begun by 1.2.0 goes on under 1.3.0: what was built stands, the land meets without a seam, the bunker is as it was left, the roads are cleared and the road meets its street"
+      - name: A world of 1.3.0 goes on under this map
+        if: contains(github.event.head_commit.message, '[upgrade]')
+        run: |
+          OLD=e46957596b55c24b0a9b603ca10f663a61ad11ba
+          git fetch -q --depth 1 origin $OLD && git worktree add -q /tmp/map13 $OLD
+          (cd /tmp/map13 && for i in 1 2 3; do gradle build > $GITHUB_WORKSPACE/ev/build_13.log 2>&1 && break; grep -q "Could not GET\|timed out\|Could not resolve" $GITHUB_WORKSPACE/ev/build_13.log || break; sleep 25; done); OJ=$(ls /tmp/map13/build/libs/*.jar | grep -v sources | head -1)
+          unzip -p $OJ fabric.mod.json | grep -q '"version": "1.3.0"'
+          rm -rf sv3; mkdir -p sv3/mods sv3/link/news && cp $OJ sv3/mods/
+          [ -f sv/s.jar ] && cp sv/s.jar sv3/s.jar || curl -sSfL -o sv3/s.jar https://meta.fabricmc.net/v2/versions/loader/1.21.11/0.19.2/1.0.1/server/jar
+          [ -f sv/mods/api.jar ] && cp sv/mods/api.jar sv3/mods/api.jar || curl -sSfL -o sv3/mods/api.jar https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.141.4+1.21.11/fabric-api-0.141.4+1.21.11.jar
+          echo eula=true > sv3/eula.txt; printf 'level-type=monolith_world\\:loop\nonline-mode=false\nview-distance=8\npause-when-empty-seconds=-1\n' > sv3/server.properties
+          SV_DIR=sv3 bash tools/server_test.sh ../tools/upgrade_3.txt 900 upgrade_13.log
+          for k in $(grep -o 'CHECK_[A-Z_]*' tools/upgrade_3.txt | sort -u); do grep -q "\] $k\$" ev/upgrade_13.log || { echo "the world of 1.3.0 never said $k"; grep -a "CHECK_\|ERROR" ev/upgrade_13.log | tail -20; exit 1; }; done
+          grep -a 'MWCHECK\|vault_reward' ev/upgrade_13.log | cut -c1-200; cp sv3/world/monolith_world/state.json ev/state_13.json; rm sv3/mods/$(basename $OJ); cp rel/*.jar sv3/mods/; ls sv3/mods; grep -o '"vault_reward": [0-9]*' sv3/config/monolith_world.json
+          SV_DIR=sv3 bash tools/server_test.sh ../tools/upgrade_4.txt 900 upgrade_14.log
+          cp sv3/world/monolith_world/state.json ev/state_14.json; cp sv3/config/monolith_world*.json ev/ 2>/dev/null || true
+          grep -a 'MWCHECK spawn\|MWMEND\|begun under\|mwboard bunker' ev/upgrade_14.log | cut -c1-240
+          for k in $(grep -o 'CHECK_[A-Z_]*' tools/upgrade_4.txt | sort -u); do grep -q "\] $k\$" ev/upgrade_14.log || { echo "under the new map the world of 1.3.0 never said $k"; grep -a "CHECK_\|mwboard\|MWMEND\|ERROR" ev/upgrade_14.log | tail -30; exit 1; }; done
+          grep -aq 'MWCHECK spawn -1968 70 -964 yaw 0 edition 2 ' ev/upgrade_14.log || { echo "newcomers do not appear on the platform"; exit 1; }
+          grep -a 'MWMEND' ev/upgrade_14.log | tail -1 | grep -q ' waiting=0$' || { echo "the mending has not come to an end"; exit 1; }
+          grep -q '"vault_reward": 100000' sv3/config/monolith_world.json && [ -f sv3/config/monolith_world.before-1.4.json ] || { echo "the settings were not renewed"; exit 1; }
+          ! grep -a "ERROR\|Exception" ev/upgrade_14.log | grep -v "yggdrasil\|authlib\|Realms" | grep -q . && echo "no errors in the log of the world that went on"
+          echo "a world begun by 1.3.0 goes on under 1.4.0: the platform, the locks, the bunker and the catacombs are built into it, what was built stands"
       - name: A player without the map joins
         if: contains(github.event.head_commit.message, '[join]') && contains(github.event.head_commit.message, '[server]')
         run: |

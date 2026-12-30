@@ -1,7 +1,14 @@
 #until joined the game
-#wait 6
-tp @a -1986.5 69 -915.5 0 0
+#wait 8
+tp @a -1957.5 69 -955.5 -90 0
+#until to the locks
+difficulty peaceful
+clear @a
+effect give @a minecraft:resistance infinite 255 true
+tp @a 234.5 52 261.5 0 25
+execute as @a run mw key 2
 #until left the game
 #wait 2
+mw locks
 mw check
 #wait 1

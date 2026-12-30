@@ -136,6 +136,30 @@ final class Plan {
         if (bq != null) l.add(new Bunker("bunker1", "Бункер «Объект 17»", bq[0], bq[1], K.land[K.k(bq[0], bq[1])], bq[2])); else System.out.println("[monolith_world] no room for the bunker");
     }
 
+    /** A plot as {@link #inland} finds it, but with no road on it or beside it. */
+    private static int[] apart(Layout l, int wx, int wz, int r, int search, int land, int rough) {
+        int[] best = null; double bs = 1e18;
+        for (int dz = -search; dz <= search; dz += 32) for (int dx = -search; dx <= search; dx += 32) {
+            int x = Geo.wrap(wx + dx), z = Geo.wrap(wz + dz); int k = K.k(x, z); if (K.h[k] < Geo.SEA + 2 || land >= 0 && K.land[k] != land || K.river[k]) continue;
+            double score = Math.hypot(dx, dz); if (score >= bs) continue; int[] g = ground(l, x, z, r); if (g[2] > 0 || g[1] > rough) continue; score += g[1] * 12; if (score >= bs || !free(l, x, z, r + 60)) continue;
+            boolean way = false; int q = r + 30; for (int b = -q; b <= q && !way; b += 12) for (int a = -q; a <= q && !way; a += 12) { double[] road = l.roads.by(Geo.wrap(x + a), Geo.wrap(z + b)); way = road != null && road[0] <= road[2] + 16; }
+            if (!way) { bs = score; best = new int[]{x, z, g[0]}; }
+        }
+        return best;
+    }
+    /**
+     * What has come with the map 1.4.0. It is set down when the roads are drawn already and where none of them runs, so that every place and every road
+     * stands where it stood: more bunkers, one in every corner of the world, and the catacombs.
+     */
+    static void later(Layout l) {
+        Object[][] b = {{"Бункер «Объект 4»", Geo.RU, -600, -4900}, {"Бункер «Объект 33»", Geo.US, -3500, 2600}, {"Бункер «Объект 58»", Geo.CN, 4900, -2300}, {"Бункер «Объект 101»", Geo.UA, -3300, -2000}}; int n = 1;
+        for (Object[] q : b) { n++; int[] p = apart(l, (Integer) q[2], (Integer) q[3], 46, 900, (Integer) q[1], 10); if (p == null) p = apart(l, (Integer) q[2], (Integer) q[3], 46, 1400, -1, 12); if (p == null) { System.out.println("[monolith_world] no room for " + q[0]); continue; }
+            Bunker s = new Bunker("bunker" + n, (String) q[0], p[0], p[1], K.land[K.k(p[0], p[1])], p[2]); s.rot = turn(p[0], p[1]); s.since = 2; l.add(s); }
+        Object[][] c = {{"Катакомбы «Старый собор»", Geo.FR, -4900, 300}, {"Катакомбы «Чёрный склеп»", Geo.DE, -4000, -3400}, {"Катакомбы «Песчаные»", Geo.IL, 2700, 3300}}; n = 0;
+        for (Object[] q : c) { n++; int[] p = apart(l, (Integer) q[2], (Integer) q[3], 62, 900, (Integer) q[1], 12); if (p == null) p = apart(l, (Integer) q[2], (Integer) q[3], 62, 1500, -1, 14); if (p == null) { System.out.println("[monolith_world] no room for " + q[0]); continue; }
+            l.add(new Catacombs("catacombs" + n, (String) q[0], p[0], p[1], K.land[K.k(p[0], p[1])], p[2])); }
+    }
+
     /** The net of roads: every place to its neighbours, the capitals by highways, the Citadel to the southern cape by the long bridge. */
     static void roads(Layout l, Roads r) {
         long t = System.nanoTime(); r.survey();

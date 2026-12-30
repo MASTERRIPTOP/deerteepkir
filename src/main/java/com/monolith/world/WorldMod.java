@@ -51,24 +51,31 @@ public class WorldMod implements ModInitializer {
         // the handles of the gates
         UseBlockCallback.EVENT.register((p, l, hand, hit) -> {
             if (!up || hand != InteractionHand.MAIN_HAND || !(p instanceof ServerPlayer sp) || !(l instanceof ServerLevel sl) || !on(sl) || p.isSpectator()) return InteractionResult.PASS;
+            InteractionResult lock = Locks.use(sl, sp, hit.getBlockPos(), p.getItemInHand(hand)); if (lock != InteractionResult.PASS) return lock;
             Gates.Gate g = Gates.at(hit.getBlockPos()); if (g == null) return InteractionResult.PASS;
-            if (hit.getBlockPos().equals(g.vault) && !g.open() && !Events.unlock(sl, sp)) return InteractionResult.FAIL;       // the vault asks for the keys of the season
+            if (hit.getBlockPos().equals(g.vault) && !g.open() && !Locks.handle(sl, sp)) return InteractionResult.FAIL;       // the vault asks for the keys of the season
             Gates.set(g, -1); boolean open = g.open();
             sp.displayClientMessage(Component.literal("«" + g.name + "»: " + (open ? "открываются" : "закрываются")).withColor(open ? 0x4CD08C : 0xE8605A), true);
             sl.playSound(null, hit.getBlockPos(), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 4f, 0.6f);
-            if (open && hit.getBlockPos().equals(g.vault)) vault(sl, sp);
+            if (open && hit.getBlockPos().equals(g.vault) && Locks.need() == 0) vault(sl, sp);                                 // with locks the reward is paid when the last of them opens
             return InteractionResult.PASS;
         });
+        // a key of the Monolith in the hand and nothing before it: it says where it belongs
+        net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((p, l, hand) -> up && p instanceof ServerPlayer sp && l instanceof ServerLevel && !p.isSpectator() && Locks.ask(sp, p.getItemInHand(hand)) ? InteractionResult.SUCCESS : InteractionResult.PASS);
     }
     private static volatile boolean up;
 
     private static void started(MinecraftServer s) {
         ServerLevel l = s.overworld(); up = on(l); if (!up) return;
-        System.out.println("[monolith_world] " + Conf.load()); State.load(s); Gates.load(); Hook.tick();
-        Planet w = Planet.get();
+        System.out.println("[monolith_world] " + Conf.load()); State.load(s);
+        Planet w = Planet.get(); Site first = w.layout.byId("hub"); int[] was = first == null || State.now.edition >= Planet.NOW || !State.now.spawn ? null : Cmd.arrive(first, Planet.NOW - 1);
+        if (State.renew()) System.out.println("[monolith_world] this world was begun under an older map: its book is brought up to this one, " + State.now.gone.size() + " posts are given up");
+        Gates.load(); Locks.load(); Hook.tick();
+        // newcomers of a world begun under an older map appeared on the old square: they appear on the new platform now, unless the owner has set the spawn elsewhere
+        if (was != null && Conf.now.set_spawn) { BlockPos at = l.getRespawnData().pos(); if (Math.abs(at.getX() - was[0]) <= 3 && Math.abs(at.getZ() - was[2]) <= 3) State.now.spawn = false; }
         if (Conf.now.set_spawn && !State.now.spawn) {
             Site hub = w.layout.byId("hub");
-            if (hub != null) { int[] q = Cmd.arrive(hub); l.setRespawnData(LevelData.RespawnData.of(Level.OVERWORLD, new BlockPos(q[0], q[1], q[2]), 0, 0)); State.now.spawn = true; State.dirty = true; System.out.println("[monolith_world] spawn: " + hub.name + " " + q[0] + " " + q[1] + " " + q[2]);
+            if (hub != null) { int[] q = Cmd.arrive(hub); l.setRespawnData(LevelData.RespawnData.of(Level.OVERWORLD, new BlockPos(q[0], q[1], q[2]), q.length > 3 ? q[3] : 0, 0)); State.now.spawn = true; State.dirty = true; System.out.println("[monolith_world] spawn: " + hub.name + " " + q[0] + " " + q[1] + " " + q[2]);
                 // newcomers appear on the square itself, not on a roof ten blocks away; the rule has had two names
                 for (String rule : new String[]{"respawn_radius", "spawnRadius"}) try { Brain.run(s, l, "gamerule " + rule + " 3"); } catch (Throwable e) { /* the other name is the right one */ } }
         }
