@@ -20,6 +20,8 @@ public final class AppRadio extends App {
     private final Ui.Field number = new Ui.Field("145.5", 7); private boolean typing, latched, was;
     public AppRadio() { wide = 330; high = 214; }
     @Override public void closed() { latched = false; Talker.ptt = false; }
+    /** The key that speaks with the pocket computer shut, by the letter that is printed on it here. */
+    static String key() { String k = KeyBinds.RADIO.getTranslatedKeyMessage().getString(); return k.equals("`") ? L("Ё", k) : k; }
     private static boolean land() { return Os.set.radioLand && !Lands.me.isEmpty(); }
     private static void tune(String f) { Os.send("freq", "f", f); if (Os.set.radioLand) { Os.set.radioLand = false; Os.changed(); } if (Os.set.voiceTo == 2) { Os.set.voiceTo = 1; Os.changed(); } }
     /** Half a megahertz up or down. */
@@ -28,6 +30,7 @@ public final class AppRadio extends App {
     @Override
     public void frame(Ui u) {
         var s = Os.set; int X = u.x + 5, W = u.w - 10, y = u.y + 4; boolean land = land(), tuned = land || !Os.freq.isEmpty(), can = s.mic && tuned && Talker.trouble.isEmpty();
+        if (was && !Talker.ptt) was = latched = false;                                            // it was put away in the meantime
         List<CompoundTag> with = land ? Os.landWave : Os.wave; int pw = Math.max(86, W * 30 / 100), gw = W - pw - 5, gh = 60, ph = gh + 21;
 
         // the glass
@@ -53,7 +56,7 @@ public final class AppRadio extends App {
 
         // the wave
         if (typing) { int fw = gw - 78; if (u.field(number, X, y, fw, 17) | u.button("OK", X + fw + 3, y, 32, 17, true, true)) { String f = number.get().strip().replace(',', '.'); if (!f.isEmpty()) tune(f); typing = false; u.focus = null; } if (u.button("×", X + fw + 38, y, 40, 17)) { typing = false; u.focus = null; } }
-        else { int b = (gw - 9) / 4; if (u.button("◄", X, y, b, 17)) tune(step(-0.5)); if (u.button("►", X + b + 3, y, b, 17)) tune(step(0.5)); if (u.button(L("Набрать", "Dial"), X + 2 * (b + 3), y, b, 17)) { typing = true; number.set(""); u.focus = number; } if (u.button(L("Выкл", "Off"), X + 3 * (b + 3), y, b, 17, !Os.freq.isEmpty(), false)) tune(""); }
+        else { int b = (gw - 9) / 4; if (u.button("-0.5", X, y, b, 17)) tune(step(-0.5)); if (u.button("+0.5", X + b + 3, y, b, 17)) tune(step(0.5)); if (u.button(L("Набрать", "Dial"), X + 2 * (b + 3), y, b, 17)) { typing = true; number.set(""); u.focus = number; } if (u.button(L("Выкл", "Off"), X + 3 * (b + 3), y, b, 17, !Os.freq.isEmpty(), false)) tune(""); }
         y += 21;
         // what is kept: an empty place takes the wave that is on, the one that is on is wiped by another touch
         int sw = (W - (SLOTS - 1) * 3) / SLOTS; while (s.radioSlots.size() < SLOTS) s.radioSlots.add("");
@@ -67,8 +70,15 @@ public final class AppRadio extends App {
         y += 15; int room = u.y + u.h - y - 3; if (room < 12) return;
         // who hears it
         if (!Talker.trouble.isEmpty() && s.mic) { u.wrap(Talker.trouble, X, y, W, RED); return; }
-        String key = KeyBinds.RADIO.getTranslatedKeyMessage().getString(); StringBuilder names = new StringBuilder(); for (CompoundTag c : with) names.append(names.isEmpty() ? "" : ", ").append(c.getStringOr("n", "?"));
-        u.wrap(!tuned ? L("Возьми с друзьями одну частоту, и слышно будет на любом расстоянии. Канал страны слышат все её граждане.", "Take one frequency with your friends and distance is nothing. The channel of the country is heard by all of its citizens.")
-                : L("Слышат: ", "Heard by: ") + names + L(". С закрытым КПК держи [", ". With this shut hold [") + key + "].", X, y, W, DIM);
+        String mine = net.minecraft.client.Minecraft.getInstance().getUser().getName(); StringBuilder names = new StringBuilder(); for (CompoundTag c : with) if (!c.getStringOr("n", "?").equals(mine)) names.append(names.isEmpty() ? "" : ", ").append(c.getStringOr("n", "?"));
+        int used = u.wrap(!tuned ? L("Возьми с друзьями одну частоту, и слышно будет на любом расстоянии. Канал страны слышат все её граждане.", "Take one frequency with your friends and distance is nothing. The channel of the country is heard by all of its citizens.")
+                : (names.isEmpty() ? L("Пока на волне ты один", "You are alone on this wave") : L("Слышат: ", "Heard by: ") + names) + L(". С закрытым КПК держи [", ". With this shut hold [") + key() + "].", X, y, W, DIM);
+        // who has spoken lately
+        int at = y + used + 5; long now = System.currentTimeMillis();
+        var heard = Talker.recent(); heard.removeIf(r -> r.mode != Voice.RADIO && r.mode != Voice.COUNTRY || now - r.last > 600_000); heard.sort((a, c) -> Long.compare(c.last, a.last));
+        for (Talker.Speaker r : heard) {
+            if (at + 13 > u.y + u.h) break; long ago = (now - r.last) / 1000; boolean talks = now - r.last < 350;
+            u.soft(X, at, W, 12, CARD); u.box(X, at, 2, 12, talks ? LIT : FAINT); u.text(r.name, X + 7, at + 2, talks ? LIT : INK, W - 90); String when = talks ? L("говорит", "speaks") : ago < 60 ? ago + L(" с назад", " s ago") : ago / 60 + L(" мин назад", " min ago"); u.text(when, X + W - 6 - u.font.width(when), at + 2, talks ? LIT : DIM); at += 14;
+        }
     }
 }

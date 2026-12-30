@@ -128,7 +128,7 @@ public final class Dress {
         if (s.isInvisible || air(s) < .35f || com.monolith.f35b.client.act.Lie.of(s) != null) return; Crew.Pose seat = ((Crew.Posed) s).monolith$pose(); if (seat != null || GearRenderer.ownEyes(m, seat)) return;
         ObjMesh o = GearRenderer.mesh("suit_a_handset"); if (o.parts.isEmpty()) return; Identifier tx = GearRenderer.tex("suit_a_handset", null); ModelPart a = m.leftArm;
         for (ObjMesh.Part p : o.parts.values()) {
-            boolean glow = p.name.endsWith("Glow"); GearRenderer.bone(ps, a, -.3125f, 1.375f); ps.translate(-.375f, .875f, 0); ps.mulPose(new Quaternionf().rotationX(a.xRot).rotateY(a.yRot + .4f + Mth.PI)); ps.translate(-.172f, -1.08f, .187f);
+            boolean glow = p.name.endsWith("Glow"); GearRenderer.bone(ps, a, -.3125f, 1.375f); ps.translate(-.375f, .875f, 0); ps.mulPose(new Quaternionf().rotationX(a.xRot).rotateY(a.yRot + .4f + Mth.PI)); ps.translate(-.172f, -.99f, .187f);
             out.submitCustomGeometry(ps, glow ? RenderTypes.eyes(tx) : RenderTypes.entityCutoutNoCull(tx), (po, v) -> p.emit(po, v, glow ? LightTexture.FULL_BRIGHT : light, 1, 1, 1, 1)); ps.popPose();
         }
     }
