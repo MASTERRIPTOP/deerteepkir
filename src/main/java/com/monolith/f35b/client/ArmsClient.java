@@ -125,7 +125,7 @@ public final class ArmsClient {
         if (best != null && friend == 1 && !p.isShiftKeyDown()) { p.displayClientMessage(Component.translatable("hud.monolith_f35b.arm_friend_shut").withStyle(net.minecraft.ChatFormatting.GREEN), true); return; }
         if (best != null && lock >= 1) { shotAt = best; shotTo = null; ClientPlayNetworking.send(new ModNetwork.ArmsFire(best.getId(), 0, 0, 0, flat)); }
         else if (!k.air && best == null && h != null && range > (flat ? 9 : 14)) { shotAt = null; shotTo = h.at(); ClientPlayNetworking.send(new ModNetwork.ArmsFire(-1, h.at().x, h.at().y, h.at().z, flat)); }
-        else return;
+        else { p.playSound(net.minecraft.sounds.SoundEvents.DISPENSER_FAIL, 0.35f, 1.5f); return; }                    // a dry click: it has no hold of anything yet
         lock = 0;
     }
 
