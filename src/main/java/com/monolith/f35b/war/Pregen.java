@@ -56,7 +56,9 @@ public final class Pregen {
     private static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("monolith").resolve("world_make.txt"); }
     /** While it works the server does not go to sleep for want of players. */
     public static boolean running() { return level != null || wait != null; }
-    public static int made() { return done; }
+    /** Pieces of land that are there by now; and how many it is to be. */
+    public static int made() { return done * STEP * STEP; }
+    public static int asked() { return total * STEP * STEP; }
 
     static String start(CommandSourceStack by, int blocks) { return start(by, by.getLevel(), Mth.floor(by.getPosition().x) >> 4, Mth.floor(by.getPosition().z) >> 4, blocks); }
     /** The whole of a looped map, with the strip past its edge that is seen from this side. */

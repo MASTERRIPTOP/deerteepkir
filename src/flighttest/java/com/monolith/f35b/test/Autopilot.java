@@ -4374,7 +4374,7 @@ public class Autopilot implements ClientModInitializer {
             say("--- recovery"); int w = srv(l -> { for (var e : l.getEntitiesOfClass(com.monolith.f35b.entity.WreckEntity.class, new net.minecraft.world.phys.AABB(X - 40, -64, -70, X + 40, -40, 20))) if (e.hull()) return e.getId(); return -1; }); check(w >= 0, "the wreck lies there");
             double wx = srv(l -> l.getEntity(w).getX()), wz = srv(l -> l.getEntity(w).getZ()); int a = put("angel", wx, -58.6, wz - 13, NORTH, V3.ZERO); sitIn(a); waitTicks(20); tap(KeyBinds.AFTERBURNER); waitTicks(20);
             check(srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(w)).solid().roped()), "one key puts the cable on"); shot("d_05_cable"); hold(o -> o.keyUp); for (int i = 0; i < 8; i++) { waitTicks(20); phlog("tow", w); if (i == 4) shot("d_06_tow"); } release(o -> o.keyUp);
-            double dz = srv(l -> l.getEntity(w) == null ? 999.0 : wz - l.getEntity(w).getZ()); check(dz > 6, "the wreck has been dragged " + String.format(Locale.ROOT, "%.1f", dz) + " blocks"); hold(KeyBinds.BRAKE); waitTicks(50); release(KeyBinds.BRAKE); tap(KeyBinds.AFTERBURNER); waitTicks(10); phlog("left", w); phlog("truck", a);
+            double dz = srv(l -> l.getEntity(w) == null ? 999.0 : wz - l.getEntity(w).getZ()); check(dz > 6, "the wreck has been dragged " + String.format(Locale.ROOT, "%.1f", dz) + " blocks"); hold(o -> o.keyJump); waitTicks(80); release(o -> o.keyJump); tap(KeyBinds.AFTERBURNER); waitTicks(10); phlog("left", w); phlog("truck", a);
             boolean up = false; for (int i = 0; i < 90 && !up; i++) { waitTicks(20); up = srv(l -> com.monolith.f35b.war.War.man(first(l)).trophies.size() == 1); } check(up, "the workshop raises it and it is a trophy: " + srv(l -> com.monolith.f35b.war.War.man(first(l)).trophies.stream().map(o -> o.type + " of " + o.from + " " + o.how).toList())); shot("d_07_raised"); off();
             cmd("give @a monolith_f35b:pda"); waitTicks(10); os("trophies"); sleep(700); shot("d_08_hangar"); key("Награды"); sleep(400); shot("d_09_medals"); shut();
         });
@@ -7045,7 +7045,7 @@ public class Autopilot implements ClientModInitializer {
             for (int i = 0; i < 900 && srv(l -> com.monolith.f35b.war.Pregen.running()); i++) { waitTicks(4); if (i == 20) cmd("monolith world status"); }
             int n = srv(l -> com.monolith.f35b.war.Pregen.made());
             say(String.format(Locale.ROOT, "land beforehand: %d chunks in %.1f s with a player on, the mean tick of the server %.1f ms", n, (System.currentTimeMillis() - t0) / 1000.0, srv(l -> l.getServer().getAverageTickTimeNanos() / 1e6)));
-            check(!srv(l -> com.monolith.f35b.war.Pregen.running()) && n == 27 * 27, "it makes the whole square and stops by itself: " + n + " of " + 27 * 27);
+            check(!srv(l -> com.monolith.f35b.war.Pregen.running()) && n >= 27 * 27 && n == srv(l -> com.monolith.f35b.war.Pregen.asked()), "it makes the whole square and stops by itself: " + n + ", at least " + 27 * 27);
             check(!java.nio.file.Files.exists(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("monolith").resolve("world_make.txt")), "and leaves nothing to go on with");
         });
         each("nobody is left in the ground", () -> {
@@ -7662,6 +7662,8 @@ public class Autopilot implements ClientModInitializer {
         var forgotten = new java.util.ArrayList<String>();
         for (var i : com.monolith.f35b.MonolithF35B.vehicles()) if (com.monolith.f35b.entity.Workshop.ALL.values().stream().noneMatch(r -> r.item() == i)) forgotten.add(i.toString());
         for (var i : com.monolith.f35b.suit.Gears.items()) if (com.monolith.f35b.entity.Workshop.ALL.values().stream().noneMatch(r -> r.item() == i)) forgotten.add(i.toString());
+        // what is put together on the game's own workbench, and the pistol of the film, which nobody makes
+        forgotten.removeIf(k -> k.endsWith(":golden_deagle") || srv(l -> l.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, com.monolith.f35b.MonolithF35B.id(k.substring(k.indexOf(':') + 1)))).isPresent()));
         check(forgotten.isEmpty(), com.monolith.f35b.entity.Workshop.ALL.size() + " things are made here, forgotten " + forgotten);
         cmd("item replace entity @a hotbar.0 with monolith_f35b:factory"); cmd("tp @a 70000.5 -60 6.5 180 45"); waitTicks(20);
         run(m -> m.player.getInventory().setSelectedSlot(0));
