@@ -186,10 +186,16 @@ public final class War {
     public static void give(ServerPlayer p, long n) { if (server == null) return; man(p).money += n; dirty = true; mine(p); }
     /** The same for somebody who may be away. */
     public static void earn(String id, long n) { if (server == null) return; man(id, null).money += n; dirty = true; for (ServerPlayer p : players()) if (p.getStringUUID().equals(id)) mine(p); }
+    /**
+     * Places that belong to nobody and are still not to be taken to pieces, at any hour: the map of the world names its own here (the Citadel, the bunkers, the
+     * catacombs), so that nobody shoots himself a way past their locks. It finds this field by its name.
+     */
+    public static java.util.function.BiPredicate<Level, BlockPos> ward;
+    private static boolean shut(Level l) { return server != null && Conf.main.enabled && Conf.main.protect_land && !st.regions.isEmpty() && l == server.overworld() && !open(now()); }
     /** Is there any land at all that is guarded now? Asked first, because a blast has thousands of blocks. */
-    public static boolean guards(Level l) { return server != null && Conf.main.enabled && Conf.main.protect_land && !st.regions.isEmpty() && l == server.overworld() && !open(now()); }
+    public static boolean guards(Level l) { return ward != null && server != null && l == server.overworld() || shut(l); }
     /** Outside the hours of war a country's land cannot be blown to pieces. */
-    public static boolean safe(Level l, BlockPos at) { return Arena.here(l) || l.getBlockState(at).getBlock() instanceof Standard || guards(l) && !owner(cell(at.getX(), at.getZ())).isEmpty(); }
+    public static boolean safe(Level l, BlockPos at) { return Arena.here(l) || l.getBlockState(at).getBlock() instanceof Standard || ward != null && ward.test(l, at) || shut(l) && !owner(cell(at.getX(), at.getZ())).isEmpty(); }
 
     // ------------------------------------------------------------------ peace and war
     private static String key(String a, String b) { return a.compareTo(b) < 0 ? a + "|" + b : b + "|" + a; }

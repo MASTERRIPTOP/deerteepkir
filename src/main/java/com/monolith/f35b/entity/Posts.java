@@ -60,6 +60,16 @@ public final class Posts {
     private static boolean stand(Level l, BlockPos p) { double t = top(l, p.below()); return t > 0.4 && t <= 1 && open(l, p) && open(l, p.above()); }
     private static int sky(Level l, BlockPos p) { return l.getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()); }
 
+    /**
+     * Is what lies over this room a roof, or the face of the earth over a cellar? Between storeys there is a floor of a block or two; where six blocks lie on one
+     * another without a gap it is rock, and whoever is to hold the cellar has nothing to do on the grass above it.
+     */
+    private static boolean roof(Level l, int x, int z, int from, int to) {
+        int run = 0; BlockPos.MutableBlockPos q = new BlockPos.MutableBlockPos();
+        for (int y = from; y < to; y++) { if (top(l, q.set(x, y, z)) <= 0.4) run = 0; else if (++run > 5) return false; }
+        return true;
+    }
+
     public static List<Post> find(ServerLevel l, BlockPos flag, int radius, int want) {
         // rooms, stairs and doorways reachable from the flag
         BlockPos start = flag;
@@ -79,15 +89,15 @@ public final class Posts {
             }
         }
         List<BlockPos> inside = new ArrayList<>(), all = new ArrayList<>();
-        Set<Long> columns = new HashSet<>();
-        for (BlockPos p : seen) if (sky(l, p) > p.getY() + 2) { inside.add(p); columns.add(BlockPos.asLong(p.getX(), 0, p.getZ())); }
+        java.util.Map<Long, Integer> columns = new java.util.HashMap<>();       // every column of the plan and its highest floor
+        for (BlockPos p : seen) if (sky(l, p) > p.getY() + 2) { inside.add(p); columns.merge(BlockPos.asLong(p.getX(), 0, p.getZ()), p.getY(), Math::max); }
         boolean building = inside.size() >= 8;
         if (building) {
             all.addAll(inside);
-            for (long c : columns) {                                       // the roof over the rooms, even if no stairs lead there
-                int x = BlockPos.getX(c), z = BlockPos.getZ(c);
+            for (var c : columns.entrySet()) {                             // the roof over the rooms, even if no stairs lead there
+                int x = BlockPos.getX(c.getKey()), z = BlockPos.getZ(c.getKey());
                 BlockPos r = new BlockPos(x, l.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z);
-                if (r.getY() - flag.getY() < 45 && stand(l, r)) all.add(r);
+                if (r.getY() - flag.getY() < 45 && stand(l, r) && roof(l, x, z, c.getValue() + 2, r.getY())) all.add(r);
             }
         } else all.addAll(seen);                                           // an open position
         java.util.Collections.shuffle(all, new java.util.Random(flag.asLong()));

@@ -231,6 +231,7 @@
   "subtitles.monolith_f35b.lock": "Захват цели",
   "subtitles.monolith_f35b.ew_beam": "Глушилка",
   "item.monolith_f35b.carbine": "Автомат бойца",
+  "hud.monolith_f35b.carbine_real": "«Автомат бойца» был муляжом. Вместо него АК-12, заряжен",
   "entity.monolith_f35b.su47": "Су-47 «Беркут»",
   "item.monolith_f35b.su47": "Су-47 «Беркут»",
   "entity.monolith_f35b.a10": "A-10C «Бородавочник»",
