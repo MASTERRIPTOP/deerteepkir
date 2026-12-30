@@ -217,6 +217,8 @@ public class GarrisonEntity extends Entity {
         for (int dy : new int[]{0, 1, -1, 2, -2, 3, -3, 4}) if (Posts.stand(level(), p.above(dy))) return p.above(dy); return null;
     }
     private long called;
+    /** From which tick on the next grenade may fly from here. */
+    long nades;
     /** Men of this flag are in a fight: the flags of the same side within reach send those who have no window to hold. */
     void radio(ServerLevel l, Vec3 at, double far) {
         if (l.getGameTime() - called < 300) return; called = l.getGameTime();

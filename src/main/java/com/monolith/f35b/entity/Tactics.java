@@ -60,7 +60,7 @@ final class Tactics {
     boolean step(ServerLevel l, GarrisonEntity g, Npc.Level k, int beat) {
         Entity e = s.enemy(); float hp = s.getHealth() / s.getMaxHealth();
         if (nadeCd > 0) nadeCd--;
-        if (k.nade() > 0 && Npc.now.grenades && beat % 10 == 3 && nadeCd == 0 && nades > 0 && seen != null && toss(l, e)) return true;
+        if (k.nade() > 0 && Npc.now.grenades && beat % 10 == 3 && nadeCd == 0 && nades > 0 && seen != null && (g == null || l.getGameTime() >= g.nades) && toss(l, e)) { if (g != null) g.nades = l.getGameTime() + k.nade() / 2; return true; }      // one after another, not all of them at once
         boolean shotAt = now() - hurtAt < 30;
         if (state == HOLD || state == PATROL || state == SEARCH) {
             boolean dry = s.reloading() && e != null, bad = hp < 0.45f && kits > 0 && Npc.now.medics;
