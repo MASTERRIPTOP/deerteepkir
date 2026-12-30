@@ -4750,7 +4750,8 @@ public class Autopilot implements ClientModInitializer {
         say("=== tech === " + (System.currentTimeMillis() - began) / 1000 + " s");
         each("tech line", () -> {
             final int X = 146000; techStart(X);
-            check(srv(l -> com.monolith.f35b.tech.Tech.RECIPES.size() == 35 && com.monolith.f35b.tech.Tech.of(0).size() == 2 && com.monolith.f35b.tech.Tech.of(1).size() == 3 && com.monolith.f35b.tech.Tech.of(2).size() == 12 && com.monolith.f35b.tech.Tech.of(3).size() == 18), "the three machines know their seventeen recipes and the smelter its eighteen: " + srv(l -> com.monolith.f35b.tech.Tech.RECIPES.size()));
+            int[] knows = srv(l -> { int[] n = new int[5]; for (var r : com.monolith.f35b.tech.Tech.RECIPES.values()) n[r.id().startsWith("round_") ? 4 : Math.min(3, r.machine())]++; return n; });
+            check(knows[0] == 2 && knows[1] == 3 && knows[2] == 12 && knows[3] == 18, "the three machines know their seventeen recipes and the smelter its eighteen: " + java.util.Arrays.toString(knows)); check(knows[4] == com.monolith.f35b.ammo.Rounds.ALL.size() && srv(l -> com.monolith.f35b.tech.Tech.RECIPES.values().stream().allMatch(r -> !r.id().startsWith("round_") || r.machine() == com.monolith.f35b.tech.Machine.PRESS)), "and the press one for every kind of shell besides: " + knows[4]);
             cmd("setblock " + (X - 2) + " -60 2 monolith_f35b:crystal_furnace[facing=south]"); cmd("setblock " + X + " -60 2 monolith_f35b:lithograph[facing=south]"); cmd("setblock " + (X + 2) + " -60 2 monolith_f35b:chip_bench[facing=south]");
             cmd("setblock " + (X - 2) + " -61 2 minecraft:chest"); cmd("setblock " + (X - 3) + " -60 2 minecraft:chest[facing=south]");
             cmd("give @a minecraft:quartz 4"); cmd("give @a minecraft:coal 2"); waitTicks(10);
@@ -5722,7 +5723,8 @@ public class Autopilot implements ClientModInitializer {
         });
         each("a company marches round a garrison of the map", () -> {
             // the flag at the barracks of «Гвардейский», 1576 77 -4982: fourteen men have posts there, sixteen more go round it with the colours
-            cmd("gamemode creative " + me); mapAt(me, 1600.5, 104, -4930.5, 1576.5, 78.0, -4982.5); run(m -> { m.player.getAbilities().flying = true; }); int most = 0; for (int i = 0; i < 60 && most < 12; i++) { waitTicks(20); most = Math.max(most, get(m -> { int n = 0; for (var e : m.level.entitiesForRendering()) if (e instanceof SoldierEntity q && q.act() >= com.monolith.f35b.army.Company.RANK && q.act() <= com.monolith.f35b.army.Company.SALUTE) n++; return n; })); }
+            cmd("gamemode creative " + me); mapAt(me, 1592.5, 106, -4960.5, 1576.5, 78.0, -4982.5); run(m -> { m.player.getAbilities().flying = true; }); int most = 0; for (int i = 0; i < 130 && most < 12; i++)      // it begins on the far side, where nobody sees it come, and is a minute on its way
+                { waitTicks(20); most = Math.max(most, get(m -> { int n = 0; for (var e : m.level.entitiesForRendering()) if (e instanceof SoldierEntity q && q.act() >= com.monolith.f35b.army.Company.RANK && q.act() <= com.monolith.f35b.army.Company.SALUTE) n++; return n; })); }
             shot("map_15_company"); check(most >= 12, "a company is on its round there, in ranks: " + most);
         });
         each("the vault of the Citadel asks for four keys", () -> {
@@ -7012,6 +7014,17 @@ public class Autopilot implements ClientModInitializer {
             boolean put = srv(l -> { var c = net.minecraft.world.level.block.entity.HopperBlockEntity.getContainerAt(l, new net.minecraft.core.BlockPos(X + 4, -60, -1)); if (c == null) return false; c.setItem(0, new net.minecraft.world.item.ItemStack(com.monolith.f35b.ammo.Rounds.get("ap125").item(), 16)); c.setItem(1, new net.minecraft.world.item.ItemStack(com.monolith.f35b.ammo.Rounds.get("he120").item(), 5)); c.setChanged(); return true; }); check(put, "the crate holds things");
             waitTicks(170); int[] r = srv(l -> { var c = net.minecraft.world.level.block.entity.HopperBlockEntity.getContainerAt(l, new net.minecraft.core.BlockPos(X + 4, -60, -1)); return new int[]{((com.monolith.f35b.entity.TankEntity) l.getEntity(t)).ap, c.getItem(0).getCount(), c.getItem(1).getCount()}; });
             say("out of the crate: ap " + r[0] + ", left " + r[1] + " and " + r[2]); check(r[0] >= 10 && r[0] + r[1] == 16 && r[2] == 5, "the crew takes what is its own out of the crate by itself, and nothing else"); shot("shells_3_crate");
+        });
+        each("a shell flies on where nobody is near", () -> {
+            sweep(); cmd("gamemode creative @a"); cmd("clear @a"); int sim = get(m -> m.options.simulationDistance().get()); run(m -> m.options.simulationDistance().set(5)); int t = put("t90m", X + 900.5, -58.9, -139.5, NORTH, V3.ZERO); at(X + 900.5, -60, 0.5, X + 900.5, -58.6, -139.5); waitTicks(80);
+            check(srv(l -> !l.isPositionEntityTicking(l.getEntity(t).blockPosition())), "nothing moves by itself where the tank stands");
+            java.util.function.BiFunction<String, java.util.function.BiFunction<net.minecraft.server.level.ServerLevel, net.minecraft.server.level.ServerPlayer, ShellEntity>, String> go = (name, let) -> {
+                run(m -> com.monolith.f35b.client.SeekerHud.forget()); srv(l -> { var p = l.players().get(0); let.apply(l, p).tell(p); return 0; }); int n = 0; while (n < 260 && over().isEmpty()) { waitTicks(2); n += 2; } say(name + ": " + over() + " after " + n + " ticks, still in the air " + srv(l -> l.getEntities(MonolithF35B.SHELL, q -> true).size())); String r = over(); waitTicks(70); return r; };      // the land falls asleep again in between
+            check(go.apply("a shell of a gun", (l, p) -> ShellEntity.launch(l, null, new V3(X + 900.5, -57.4, -3), new V3(0, 0, -1), ShellEntity.AP, V3.ZERO)).equals("hit"), "a shell of a gun hits a tank out there");
+            check(go.apply("a Javelin", (l, p) -> ShellEntity.javelin(l, p, new V3(X + 900.5, -58, -1), new V3(0, 0, -1), l.getEntity(t), null, false)).equals("hit"), "a missile from above does as well");
+            check(go.apply("an Igla", (l, p) -> ShellEntity.sam(l, p, p, new V3(X + 900.5, -58, -1), new V3(0, 0.1, -1), l.getEntity(t), ShellEntity.SAM)).equals("hit"), "and one that chases");
+            check(go.apply("a burst into the air", (l, p) -> ShellEntity.launch(l, null, new V3(X + 900.5, -58, -1), new V3(0, 0.5, -1), ShellEntity.MG, V3.ZERO)).equals("miss") && srv(l -> l.getEntities(MonolithF35B.SHELL, q -> true).isEmpty()), "and what has hit nothing does not hang in the air");
+            run(m -> m.options.simulationDistance().set(sim)); waitTicks(20);
         });
         each("a launcher without rockets waits for some", () -> {
             sweep(); int h = put("himars", X + 200.5, -58.6, 0.5, NORTH, V3.ZERO); cmd("tp @a " + (X + 203) + ".5 -60 0.5 90 10"); waitTicks(50); server(l -> { var e = (com.monolith.f35b.entity.TruckEntity) l.getEntity(h); e.ammo = 0; e.stock[0] = e.stock[1] = 0; e.reload = 0; l.players().get(0).startRiding(e); return 0; });

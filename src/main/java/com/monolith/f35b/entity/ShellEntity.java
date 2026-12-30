@@ -400,6 +400,7 @@ public class ShellEntity extends Entity {
         com.monolith.f35b.war.Blame.fly(this);
         if (climbing && tickCount > 13) { discard(); return; }
         if (tickCount > LIFE[kind()] || !(level() instanceof ServerLevel sl)) { over("miss", null); discard(); return; }
+        if (!skims(kind()) && kind() != SAM4 && !climbing && !onward(sl, from, v)) { over("miss", null); discard(); return; }
         if (kind() == ATGM && !blinded && vehicle instanceof Guide heli && vehicle.isAlive() && heli.guiding() && tickCount > 4) {
             v = steer(from, v, heli);
             to = from.add(v);
@@ -592,6 +593,18 @@ public class ShellEntity extends Entity {
     }
 
     private static boolean ticking(ServerLevel l, Vec3 at) { return l.isPositionEntityTicking(net.minecraft.core.BlockPos.containing(at)); }
+    /** Where it was let go. */
+    private Vec3 born;
+    /** Small ones are not sent for so far as a shell of a gun or a missile. */
+    private static double reach(int k) { return k == MG || k == HMG || k == DART || k == CANNON || k == FLAK || k == GAU ? 340 : 1000; }
+    /**
+     * Nothing moves where no player is near, and a shell is out of his land in six ticks. So it wakes the land it comes to, a good way ahead, as far as its kind goes; and what has flown
+     * farther than that is over, instead of hanging in the air until somebody comes by and it goes on at him.
+     */
+    private boolean onward(ServerLevel l, Vec3 at, Vec3 v) {
+        if (born == null) born = at; double s = v.length(), far = Math.min(130, Math.max(24, s * 7)), most = reach(kind()); if (s < 1e-3) return true;
+        for (double q = s; ; q = Math.min(far, q + 20)) { Vec3 p = at.add(v.scale(q / s)); if (!ticking(l, p) && (born.distanceToSqr(p) > most * most || !Lap.wake(l, p))) return q > s; if (q >= far) return true; }
+    }
 
     /** Lead pursuit: flies at where the target will be, turning no harder than a missile can. */
     private Vec3 home(Vec3 at, Vec3 v) {

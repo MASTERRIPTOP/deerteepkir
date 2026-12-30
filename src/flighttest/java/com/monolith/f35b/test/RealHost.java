@@ -49,6 +49,19 @@ final class RealHost {
         return n;
     }
 
+    /** How long each of the last ticks has taken, in millionths of a second. */
+    private static final long[] TOOK = new long[1200]; private static int took; private static long began;
+    private static void mate(net.minecraft.server.MinecraftServer s, String name, double x, double z, String how) {
+        var l = s.overworld(); l.getChunk((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4); int y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+        for (ServerPlayer p : Mate.ALL) if (p.getScoreboardName().equals(name)) { Mate.move(p, x, y, z, 0); l.getChunkSource().move(p); return; }
+        ServerPlayer p = Mate.join(l, name, x, y, z, 0); l.getChunkSource().move(p); p.setInvulnerable(true); if (how.equals("armed")) p.getInventory().add(new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.BREAD));
+    }
+    private static void time(net.minecraft.server.MinecraftServer s) {
+        int n = Math.min(took, TOOK.length); long[] a = new long[n]; for (int i = 0; i < n; i++) a[i] = TOOK[(took - 1 - i + TOOK.length * 2) % TOOK.length]; java.util.Arrays.sort(a); double sum = 0; for (long q : a) sum += q;
+        java.util.Map<String, Integer> kinds = new java.util.TreeMap<>(); int all = 0; for (Entity e : s.overworld().getAllEntities()) { kinds.merge(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath(), 1, Integer::sum); all++; }
+        System.out.println(String.format(Locale.ROOT, "JETTEST time: %d players, %d entities, %d chunks; over %d ticks: mean %.1f ms, half under %.1f, 95 of 100 under %.1f, 99 of 100 under %.1f, the worst %.1f; %s", s.getPlayerCount(), all, s.overworld().getChunkSource().getLoadedChunksCount(), n, sum / Math.max(1, n) / 1000, n == 0 ? 0 : a[n / 2] / 1000.0, n == 0 ? 0 : a[n * 95 / 100] / 1000.0, n == 0 ? 0 : a[n * 99 / 100] / 1000.0, n == 0 ? 0 : a[n - 1] / 1000.0, kinds)); took = 0;
+    }
+
     static void init() {
         System.out.println("JETTEST a real server is up for the trial");
         Path dir = FabricLoader.getInstance().getGameDir(), in = dir.resolve("real.cmd"), out = dir.resolve("real.txt"), tmp = dir.resolve("real.tmp");
@@ -60,8 +73,9 @@ final class RealHost {
             s.execute(() -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), "op " + n));
         });
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> System.out.println("JETTEST left " + h.player.getScoreboardName()));
+        ServerTickEvents.START_SERVER_TICK.register(s -> began = System.nanoTime());
         ServerTickEvents.END_SERVER_TICK.register(s -> {
-            tick++;
+            tick++; TOOK[took++ % TOOK.length] = (System.nanoTime() - began) / 1000;
             try {
                 if (Files.exists(in)) {
                     byte[] b = Files.readAllBytes(in);
@@ -72,6 +86,10 @@ final class RealHost {
                             System.out.println("JETTEST cmd " + line.strip());
                             if (line.startsWith("?chest ")) { String[] w = line.strip().split(" "); ASKED.put(w[1] + " " + w[2] + " " + w[3], new net.minecraft.core.BlockPos(Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]))); }      // a question, not a command: what lies in that box
                             else if (line.startsWith("?ask ")) ask(s, line.strip().substring(5));
+                            else if (line.startsWith("?mate ")) { String[] w = line.strip().split(" "); mate(s, w[1], Double.parseDouble(w[2]), Double.parseDouble(w[3]), w.length > 4 ? w[4] : ""); }      // somebody made up, so that the server is as full as on a good evening
+                            else if (line.startsWith("?time")) time(s);
+                            else if (line.startsWith("?wake ")) { String[] w = line.strip().split(" "); com.monolith.f35b.army.Rounds.wake(s.overworld(), Integer.parseInt(w[1]), Integer.parseInt(w[2])); }
+                            else if (line.startsWith("?rounds ")) { String[] w = line.strip().split(" "); System.out.println("JETTEST rounds " + w[1] + ": " + com.monolith.f35b.army.Rounds.near(s.overworld(), Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4]))); }
                             else if (line.startsWith("?count ")) { String[] w = line.strip().split(" "); COUNTED.put(line.strip().substring(7), count(s.overworld(), w[1], Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4]), Integer.parseInt(w[5]), Integer.parseInt(w[6]), Integer.parseInt(w[7]))); }
                             else s.getCommands().performPrefixedCommand(s.createCommandSourceStack(), line.strip());
                         }

@@ -177,6 +177,14 @@ public final class Lap {
 
     // ================================================================== the server: the land over there is ready before he comes
     private static final TicketType OVER = Registry.register(BuiltInRegistries.TICKET_TYPE, MonolithF35B.id("over"), new TicketType(60L, TicketType.FLAG_LOADING));
+    // ================================================================== the server: the land a shell comes to
+    private static final TicketType WAY = Registry.register(BuiltInRegistries.TICKET_TYPE, MonolithF35B.id("way"), new TicketType(60L, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION));
+    /** Things happen there for the next three seconds, in this piece of land and the ones around it. @return false: there is no land like that */
+    static boolean wake(ServerLevel l, Vec3 at) {
+        if (!l.isInWorldBounds(net.minecraft.core.BlockPos.containing(at.x, 0, at.z)) || ring(l) && Math.max(Math.abs(at.x), Math.abs(at.z)) > SIZE / 2.0 + 200) return false;
+        l.getChunkSource().addTicketWithRadius(WAY, new ChunkPos(Mth.floor(at.x) >> 4, Mth.floor(at.z) >> 4), 3); return true;
+    }
+
     public static void init() {
         ServerTickEvents.END_SERVER_TICK.register(Lap::tick);
         ServerTickEvents.END_SERVER_TICK.register(Lap::watch);
