@@ -368,6 +368,7 @@ public final class War {
     private static final Map<ServerPlayer, Set<String>> CLOTHS = new WeakHashMap<>();
     private static final Set<ServerPlayer> TOLD = java.util.Collections.newSetFromMap(new WeakHashMap<>());
     private static void joined(ServerPlayer p) {
+        com.monolith.f35b.suit.OwnSkin.joined(p);
         if (server == null) server = p.level().getServer(); boolean first = !st.men.containsKey(p.getStringUUID()); Man m = man(p); m.seen = now(); if (first) com.monolith.f35b.os.Link.tell("ml:new", m.name, ""); Donors.joined(p); if (!m.nation.isEmpty() && !st.nations.containsKey(m.nation)) { m.nation = ""; m.role = CITIZEN; } if (Conf.main.enabled) { nations(p); tag(p); } mine(p);
     }
     private static void nations() { for (ServerPlayer p : players()) nations(p); }

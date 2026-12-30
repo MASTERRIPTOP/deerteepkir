@@ -32,6 +32,8 @@
     "LeaveMixin"
   ],
   "client": [
+    "OwnSkinMixin",
+    "OwnFaceMixin",
     "CameraMixin",
     "FilmCameraMixin",
     "FilmLensMixin",

@@ -139,7 +139,7 @@ public final class OsServer {
             if (com.monolith.f35b.act.Acts.start(p, com.monolith.f35b.act.Acts.of("climb"), true)) { p.causeFoodExhaustion(0.25f); p.level().playSound(null, p.getX(), p.getY(), p.getZ(), net.minecraft.sounds.SoundEvents.ARMOR_EQUIP_LEATHER.value(), net.minecraft.sounds.SoundSource.PLAYERS, 0.55f, 0.75f); }
             return;
         }
-        if (Guns.hear(p, op, t) || com.monolith.f35b.suit.Exos.hear(p, op, t) || com.monolith.f35b.suit.Style.hear(p, op, t) || com.monolith.f35b.life.Life.hear(p, op, t) || Stereo.hear(p, op, t) || com.monolith.f35b.tech.Tech.hear(p, op, t) || com.monolith.f35b.kit.Kit.hear(p, op, t)) return;
+        if (Guns.hear(p, op, t) || com.monolith.f35b.suit.Exos.hear(p, op, t) || com.monolith.f35b.suit.Style.hear(p, op, t) || com.monolith.f35b.suit.OwnSkin.hear(p, op, t) || com.monolith.f35b.life.Life.hear(p, op, t) || Stereo.hear(p, op, t) || com.monolith.f35b.tech.Tech.hear(p, op, t) || com.monolith.f35b.kit.Kit.hear(p, op, t)) return;
         // a camera on a tripod is looked through and filmed from with bare hands too: its owner needs no pocket computer for that
         if (op.equals("cams")) { CompoundTag r = new CompoundTag(); r.put("cams", cams(p)); tell(p, "cams", r); return; }
         if (op.equals("film")) { filming(p, t.getBooleanOr("on", false), t.getLongOr("cam", 0)); return; }

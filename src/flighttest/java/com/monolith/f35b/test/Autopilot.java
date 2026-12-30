@@ -856,6 +856,7 @@ public class Autopilot implements ClientModInitializer {
             expect("a zombie, built like a man, has his as a man has them", z != null && Math.abs(z[1]) < 6 && Math.abs(z[0]) < 6);
             cmd("kill @e[type=!player]");
         });
+        ownSkin();
         each("paint shop", () -> {
             calm(); cmd("tp @a 85000 -60 0"); waitTicks(120); cmd("gamemode creative @a");
             run(m -> net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking.send(new com.monolith.f35b.net.ModNetwork.LookPick(new com.monolith.f35b.suit.Look("kz", "", 0, 7)))); waitTicks(6);
@@ -5052,6 +5053,98 @@ public class Autopilot implements ClientModInitializer {
             return m.level != null && m.player != null && m.screen == null; });
         waitTicks(100); say("in the server's world");
     }
+    /** A picture file of four bytes a point, written by hand: the trial brings its own skins. */
+    private static byte[] png(int w, int h, int[] argb) {
+        try {
+            byte[] raw = new byte[h * (1 + w * 4)]; for (int y = 0; y < h; y++) for (int x = 0; x < w; x++) { int c = argb[y * w + x], i = y * (1 + w * 4) + 1 + x * 4; raw[i] = (byte) (c >> 16); raw[i + 1] = (byte) (c >> 8); raw[i + 2] = (byte) c; raw[i + 3] = (byte) (c >>> 24); }
+            var z = new java.io.ByteArrayOutputStream(); try (var d = new java.util.zip.DeflaterOutputStream(z)) { d.write(raw); }
+            var o = new java.io.ByteArrayOutputStream(); o.write(new byte[]{(byte) 137, 80, 78, 71, 13, 10, 26, 10});
+            java.util.function.BiConsumer<String, byte[]> chunk = (name, data) -> { var c = new java.util.zip.CRC32(); byte[] n = name.getBytes(java.nio.charset.StandardCharsets.US_ASCII); c.update(n); c.update(data); var b = java.nio.ByteBuffer.allocate(12 + data.length); b.putInt(data.length).put(n).put(data).putInt((int) c.getValue()); o.writeBytes(b.array()); };
+            chunk.accept("IHDR", java.nio.ByteBuffer.allocate(13).putInt(w).putInt(h).put((byte) 8).put((byte) 6).put((byte) 0).put((byte) 0).put((byte) 0).array()); chunk.accept("IDAT", z.toByteArray()); chunk.accept("IEND", new byte[0]);
+            return o.toByteArray();
+        } catch (java.io.IOException e) { throw new IllegalStateException(e); }
+    }
+    /** A sheet for a skin: the head brown, the trunk and the right limbs blue, the left ones green, a red seam down the right leg, the second layer empty. */
+    private static int[] skinSheet(boolean thin) {
+        int[] a = new int[64 * 64];
+        for (int y = 0; y < 16; y++) for (int x = 0; x < 32; x++) a[y * 64 + x] = 0xFFC08060;
+        for (int y = 16; y < 32; y++) for (int x = 0; x < 64; x++) a[y * 64 + x] = 0xFF2060C0;
+        for (int y = 48; y < 64; y++) for (int x = 16; x < 48; x++) a[y * 64 + x] = 0xFF20A060;
+        for (int y = 20; y < 32; y++) a[y * 64 + 4] = 0xFFFF0000;
+        a[10 * 64 + 10] = a[10 * 64 + 13] = 0xFF202020;
+        if (thin) { for (int y = 16; y < 32; y++) for (int x = 54; x < 56; x++) a[y * 64 + x] = 0; for (int y = 48; y < 64; y++) for (int x = 46; x < 48; x++) a[y * 64 + x] = 0; }
+        return a;
+    }
+    private static boolean ownTexture(net.minecraft.world.entity.player.PlayerSkin s) { var t = s.body().texturePath(); return t.getNamespace().equals("monolith_f35b") && t.getPath().startsWith("skin/"); }
+    private static String skinNote() { var a = com.monolith.f35b.client.os.OsScreen.front(); return a instanceof com.monolith.f35b.client.os.AppSkin ? String.valueOf(part(a, "note")) : "no window"; }
+    /** A skin of one's own, as a player gets it: files beside the game, the pocket computer, the server's say in it. */
+    private void ownSkin() {
+        each("a skin of one's own", () -> {
+            var dir = com.monolith.f35b.client.suit.OwnSkins.folder(); String me = get(m -> m.player.getScoreboardName());
+            try (var s = java.nio.file.Files.list(dir)) { for (var f : s.toList()) java.nio.file.Files.delete(f); }
+            int[] old = new int[64 * 32]; for (int i = 0; i < old.length; i++) old[i] = i % 64 >= 32 && i / 64 < 16 ? 0xFF101010 : 0xFF2060C0; for (int y = 20; y < 32; y++) old[y * 64 + 4] = 0xFFFF0000;
+            int[] fine = new int[128 * 128]; int[] w0 = skinSheet(false); for (int i = 0; i < fine.length; i++) fine[i] = w0[i / 128 / 2 * 64 + i % 128 / 2];
+            int[] holes = skinSheet(false); for (int y = 20; y < 26; y++) for (int x = 20; x < 24; x++) holes[y * 64 + x] = 0x00FFFFFF; holes[4 * 64 + 40] = 0x80FFFFFF;
+            java.nio.file.Files.write(dir.resolve("trial_a_wide.png"), png(64, 64, skinSheet(false))); java.nio.file.Files.write(dir.resolve("trial_b_thin.png"), png(64, 64, skinSheet(true))); java.nio.file.Files.write(dir.resolve("trial_c_old.png"), png(64, 32, old));
+            java.nio.file.Files.write(dir.resolve("trial_d_fine.png"), png(128, 128, fine)); java.nio.file.Files.write(dir.resolve("trial_e_holes.png"), png(64, 64, holes)); java.nio.file.Files.write(dir.resolve("trial_f_photo.png"), png(100, 80, new int[8000]));
+            java.nio.file.Files.write(dir.resolve("trial_g_ghost.png"), png(64, 64, new int[4096])); java.nio.file.Files.write(dir.resolve("trial_h_text.png"), "not a picture at all".getBytes(java.nio.charset.StandardCharsets.UTF_8)); java.nio.file.Files.write(dir.resolve("notes.txt"), new byte[]{1});
+            // the sheets themselves
+            byte[] wide = com.monolith.f35b.client.suit.OwnSkins.file(dir.resolve("trial_a_wide.png")), thin = com.monolith.f35b.client.suit.OwnSkins.file(dir.resolve("trial_b_thin.png")); int[] u = com.monolith.f35b.suit.OwnSkin.unpack(wide), t = com.monolith.f35b.suit.OwnSkin.unpack(thin);
+            expect("a sheet of 64 by 64 is read point for point, and is small when packed: " + wide.length + " bytes", u != null && u[0] == 0xFFC08060 && u[20 * 64 + 4] == 0xFFFF0000 && u[60 * 64 + 20] == 0xFF20A060 && u[8 * 64 + 40] == 0 && wide.length < 2000);
+            expect("usual arms where the fourth column of the arm is drawn, thin ones where it is empty", !com.monolith.f35b.suit.OwnSkin.slim(wide) && com.monolith.f35b.suit.OwnSkin.slim(thin) && t != null);
+            int[] o = com.monolith.f35b.suit.OwnSkin.unpack(com.monolith.f35b.client.suit.OwnSkins.file(dir.resolve("trial_c_old.png")));
+            expect("an old sheet of 64 by 32 gets its left leg from the right one in a mirror, and its black box of a hat is hidden", o != null && o[52 * 64 + 23] == 0xFFFF0000 && o[52 * 64 + 20] == 0xFF2060C0 && o[8 * 64 + 40] >>> 24 == 0 && o[20 * 64 + 40] == 0xFF2060C0);
+            expect("a sheet drawn twice as fine is the same skin", java.util.Arrays.equals(com.monolith.f35b.suit.OwnSkin.unpack(com.monolith.f35b.client.suit.OwnSkins.file(dir.resolve("trial_d_fine.png"))), u));
+            int[] hs = com.monolith.f35b.suit.OwnSkin.unpack(com.monolith.f35b.client.suit.OwnSkins.file(dir.resolve("trial_e_holes.png")));
+            expect("holes cut in the first layer are closed, as the game closes them; the second layer keeps its glass", hs != null && hs[22 * 64 + 21] >>> 24 == 255 && hs[4 * 64 + 40] == 0x80FFFFFF);
+            java.util.function.Function<String, String> refused = n -> { try { com.monolith.f35b.client.suit.OwnSkins.file(dir.resolve(n)); return "taken"; } catch (java.io.IOException e) { return String.valueOf(e.getMessage()); } };
+            expect("a picture of another size, an empty sheet and a file that is no picture are not skins: " + refused.apply("trial_f_photo.png") + ", " + refused.apply("trial_g_ghost.png") + ", " + refused.apply("trial_h_text.png"), refused.apply("trial_f_photo.png").equals("size 100x80") && refused.apply("trial_g_ghost.png").equals("empty") && refused.apply("trial_h_text.png").equals("picture"));
+            // as a player: the pocket computer
+            cmd("tp @a 84950 -60 0"); waitTicks(60); cmd("gamemode creative @a"); cmd("time set noon"); var game = get(m -> m.player.getSkin());
+            expect("before anything he wears the skin of the game", !ownTexture(game) && get(m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE)) == null);
+            app("skin"); expect("the pocket computer has the program", get(m -> com.monolith.f35b.client.os.OsScreen.front()) instanceof com.monolith.f35b.client.os.AppSkin);
+            key("Файл", "File"); sleep(1800); expect("the folder's pictures are listed, and what is no PNG is not", get(m -> com.monolith.f35b.client.os.Ui.last.containsKey("skin:trial_a_wide.png") && !com.monolith.f35b.client.os.Ui.last.containsKey("skin:notes.txt")));
+            key("skin:trial_f_photo.png"); expect("a wrong picture is refused in plain words: " + (wait(5, m -> skinNote().contains("100x80")) ? get(m -> skinNote()) : get(m -> skinNote())), get(m -> skinNote().contains("100x80") && com.monolith.f35b.client.suit.OwnSkins.trying == null));
+            key("skin:trial_a_wide.png"); expect("a tap on a file tries it on", wait(5, m -> com.monolith.f35b.client.suit.OwnSkins.trying != null)); sleep(400);
+            expect("in the mirror he is in it already, on the server not yet", get(m -> ownTexture(m.player.getSkin()) && m.player.getSkin().model() == net.minecraft.world.entity.player.PlayerModelType.WIDE) && srv(l -> first(l).getAttached(com.monolith.f35b.suit.OwnSkin.TYPE)) == null); shot("skin_1_try");
+            key("Руки: обычные", "Arms: usual"); sleep(300); expect("the arms can be changed by hand", get(m -> m.player.getSkin().model() == net.minecraft.world.entity.player.PlayerModelType.SLIM)); key("Руки: тонкие", "Arms: thin"); sleep(300);
+            key("Надеть", "Put on"); expect("put on: the server has it and has given it back to him", wait(6, m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE) != null) && java.util.Arrays.equals(srv(l -> first(l).getAttached(com.monolith.f35b.suit.OwnSkin.TYPE)), wide)); sleep(300);
+            expect("the trying is over and he wears it: " + get(m -> skinNote()), get(m -> com.monolith.f35b.client.suit.OwnSkins.trying == null && ownTexture(m.player.getSkin()) && ownTexture(m.getConnection().getPlayerInfo(m.player.getUUID()).getSkin())));
+            // at once again: the server asks for a moment's patience and says so in the window
+            key("skin:trial_b_thin.png"); wait(5, m -> com.monolith.f35b.client.suit.OwnSkins.trying != null); key("Надеть", "Put on");
+            expect("a second sheet within three seconds is put off, and the window says why: " + (wait(4, m -> skinNote().contains("Подожди") || skinNote().contains("Wait")) ? "" : get(m -> skinNote())), get(m -> skinNote().contains("Подожди") || skinNote().contains("Wait")) && java.util.Arrays.equals(srv(l -> first(l).getAttached(com.monolith.f35b.suit.OwnSkin.TYPE)), wide));
+            sleep(3200); key("Надеть", "Put on"); expect("after that it goes on, thin arms and all", wait(6, m -> com.monolith.f35b.suit.OwnSkin.slim(m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE))) && get(m -> m.player.getSkin().model() == net.minecraft.world.entity.player.PlayerModelType.SLIM));
+            run(m -> m.setScreen(null)); sleep(200); view(CameraType.THIRD_PERSON_FRONT); waitTicks(30); shot("skin_2_worn_front"); view(CameraType.THIRD_PERSON_BACK); waitTicks(20); shot("skin_3_worn_back"); view(CameraType.FIRST_PERSON);
+            // what the server will not take, whoever sends it
+            sleep(3200); byte[] had = srv(l -> first(l).getAttached(com.monolith.f35b.suit.OwnSkin.TYPE));
+            run(m -> com.monolith.f35b.client.os.Os.send("k.set", "d", new byte[]{0, 1, 2, 3, 4, 5, 6, 7, 8, 9})); sleep(3300); run(m -> com.monolith.f35b.client.os.Os.send("k.set", "d", com.monolith.f35b.suit.OwnSkin.pack(new int[4096], false))); sleep(3300);
+            run(m -> com.monolith.f35b.client.os.Os.send("k.set", "d", new byte[30000])); sleep(3300);
+            expect("rubbish, an empty sheet and a parcel too big leave him as he was", srv(l -> first(l).getAttached(com.monolith.f35b.suit.OwnSkin.TYPE)) == had);
+            int[] glass = skinSheet(false); for (int i = 0; i < 4096; i++) if (i % 3 != 0) glass[i] &= 0x00FFFFFF; glass[9 * 64 + 9] |= 0xFF000000; glass[22 * 64 + 22] |= 0xFF000000; glass[22 * 64 + 45] |= 0xFF000000; glass[22 * 64 + 5] |= 0xFF000000;
+            run(m -> com.monolith.f35b.client.os.Os.send("k.set", "d", com.monolith.f35b.suit.OwnSkin.pack(glass, false))); sleep(800);
+            int[] kept = com.monolith.f35b.suit.OwnSkin.unpack(srv(l -> first(l).getAttached(com.monolith.f35b.suit.OwnSkin.TYPE))); boolean solid = kept != null; if (solid) for (int y = 0; y < 64; y++) for (int x = 0; x < 64; x++) if ((y < 16 && x < 32 || y >= 16 && y < 32 || y >= 48 && x >= 16 && x < 48) && kept[y * 64 + x] >>> 24 != 255) solid = false;
+            expect("a sheet sent past the window with a body of glass is made solid by the server: nobody walks about unseen", solid && kept[8 * 64 + 40] >>> 24 == 0);
+            // the staff
+            sleep(3200); expect("the staff bars him: " + answer("monolith skin bar " + me), wait(4, m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE) == null && Boolean.TRUE.equals(m.player.getAttached(com.monolith.f35b.suit.OwnSkin.BARRED))) && get(m -> !ownTexture(m.player.getSkin())));
+            run(m -> com.monolith.f35b.client.os.Os.send("k.set", "d", wide)); sleep(800); expect("barred, he cannot put one on", srv(l -> first(l).getAttached(com.monolith.f35b.suit.OwnSkin.TYPE)) == null);
+            app("skin"); sleep(400); shot("skin_4_barred"); run(m -> m.setScreen(null));
+            expect("and is let again: " + answer("monolith skin free " + me), wait(4, m -> !Boolean.TRUE.equals(m.player.getAttached(com.monolith.f35b.suit.OwnSkin.BARRED))));
+            sleep(3200); run(m -> com.monolith.f35b.client.os.Os.send("k.set", "d", wide)); expect("then he can", wait(5, m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE) != null));
+            expect("the staff takes a skin off without barring: " + answer("monolith skin clear " + me), wait(4, m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE) == null));
+            // a server that wants none
+            boolean was = com.monolith.f35b.war.Conf.main.skins; srv(l -> com.monolith.f35b.war.Conf.main.skins = false); sleep(3200); run(m -> com.monolith.f35b.client.os.Os.send("k.set", "d", wide)); sleep(800);
+            expect("a server that has switched own skins off takes none", srv(l -> first(l).getAttached(com.monolith.f35b.suit.OwnSkin.TYPE)) == null); srv(l -> com.monolith.f35b.war.Conf.main.skins = was);
+            // taken off by himself
+            sleep(3200); run(m -> com.monolith.f35b.client.os.Os.send("k.set", "d", wide)); wait(5, m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE) != null); app("skin"); sleep(300); key("Снять скин", "Take it off");
+            expect("he takes it off himself and is in the game's skin again", wait(5, m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE) == null) && get(m -> !ownTexture(m.player.getSkin()))); run(m -> m.setScreen(null));
+            // the skin of a licensed name: asked of Mojang from here, as a player's game would ask
+            try { byte[] n = com.monolith.f35b.client.suit.OwnSkins.named("Notch"); int[] q = com.monolith.f35b.suit.OwnSkin.unpack(n); expect("the skin of the licensed Notch comes from Mojang as a whole sheet with usual arms: " + (n == null ? 0 : n.length) + " bytes", q != null && com.monolith.f35b.suit.OwnSkin.drawn(q) && !com.monolith.f35b.suit.OwnSkin.slim(n));
+                run(m -> com.monolith.f35b.client.suit.OwnSkins.trying = n); view(CameraType.THIRD_PERSON_FRONT); waitTicks(30); shot("skin_5_notch"); view(CameraType.FIRST_PERSON); run(m -> com.monolith.f35b.client.suit.OwnSkins.trying = null); }
+            catch (java.io.IOException e) { say("Mojang could not be asked from this machine, so the skin by name was not tried: " + e); }
+            String none; try { com.monolith.f35b.client.suit.OwnSkins.named("bad name!"); none = "taken"; } catch (java.io.IOException e) { none = String.valueOf(e.getMessage()); } expect("what cannot be a name is not asked about: " + none, none.equals("name"));
+            try (var s = java.nio.file.Files.list(dir)) { for (var f : s.toList()) java.nio.file.Files.delete(f); }
+        });
+    }
     /** Out of the server, as a player who presses "disconnect". */
     private void walkOut() {
         if (get(m -> m.level != null)) run(m -> m.disconnectFromWorld(Component.literal("trial")));
@@ -5338,7 +5431,20 @@ public class Autopilot implements ClientModInitializer {
             order("trailer clear"); waitTicks(200); cmd("gamemode creative " + me); cmd("deop " + me); waitTicks(20);
         });
         wire.delay = 0; wire.jitter = 0;
+        int[] drawn = skinSheet(true); com.monolith.f35b.suit.OwnSkin.solid(drawn); byte[] sheet = com.monolith.f35b.suit.OwnSkin.pack(drawn, true);       // as the window sends it: the first layer closed already
+        each("a skin of one's own on the real server", () -> {
+            expect("before anything he has none", get(m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE)) == null && get(m -> !ownTexture(m.player.getSkin())));
+            run(m -> com.monolith.f35b.client.os.Os.send("k.set", "d", sheet));
+            expect("the server takes the sheet and sends it back to him over the wire", wait(8, m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE) != null) && get(m -> ownTexture(m.player.getSkin()) && m.player.getSkin().model() == net.minecraft.world.entity.player.PlayerModelType.SLIM));
+            view(CameraType.THIRD_PERSON_FRONT); waitTicks(30); shot("real_skin_1"); view(CameraType.FIRST_PERSON);
+            expect("the console takes it off him: " + asks("monolith skin clear " + me), wait(6, m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE) == null));
+            sleep(3200); run(m -> com.monolith.f35b.client.os.Os.send("k.set", "d", sheet)); expect("and he puts it on again", wait(8, m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE) != null));
+        });
         gate(me);
+        each("the skin has come back with him", () -> {
+            expect("he has left the server and come back several times, and still wears his skin", wait(10, m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE) != null) && get(m -> ownTexture(m.player.getSkin()) && java.util.Arrays.equals(m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE), sheet)));
+            view(CameraType.THIRD_PERSON_FRONT); waitTicks(30); shot("real_skin_2"); view(CameraType.FIRST_PERSON); asks("monolith skin clear " + me);
+        });
     }
 
     // ================================================================== the instruments out from under a phone's buttons
