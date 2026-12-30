@@ -6902,7 +6902,7 @@ public class Autopilot implements ClientModInitializer {
             for (int i = 0; i < 900 && srv(l -> com.monolith.f35b.war.Pregen.running()); i++) { waitTicks(4); if (i == 20) cmd("monolith world status"); }
             int n = srv(l -> com.monolith.f35b.war.Pregen.made());
             say(String.format(Locale.ROOT, "land beforehand: %d chunks in %.1f s with a player on, the mean tick of the server %.1f ms", n, (System.currentTimeMillis() - t0) / 1000.0, srv(l -> l.getServer().getAverageTickTimeNanos() / 1e6)));
-            check(!srv(l -> com.monolith.f35b.war.Pregen.running()) && n == 27 * 27, "it makes the whole square and stops by itself: " + n + " of " + 27 * 27);
+            check(!srv(l -> com.monolith.f35b.war.Pregen.running()) && n >= 27 * 27 && n == srv(l -> com.monolith.f35b.war.Pregen.asked()), "it makes the whole square and stops by itself: " + n + ", at least " + 27 * 27);
             check(!java.nio.file.Files.exists(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("monolith").resolve("world_make.txt")), "and leaves nothing to go on with");
         });
         each("nobody is left in the ground", () -> {
