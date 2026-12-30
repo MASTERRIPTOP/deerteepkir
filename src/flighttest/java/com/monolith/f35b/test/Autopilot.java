@@ -3803,6 +3803,17 @@ public class Autopilot implements ClientModInitializer {
             srv(l -> { com.monolith.f35b.war.Rig.oldWar(true); return 0; }); waitTicks(20); check(!drawn.getAsBoolean(), "where the old war mod draws its own, ours is not drawn over it"); srv(l -> { com.monolith.f35b.war.Rig.oldWar(false); return 0; }); waitTicks(20); check(drawn.getAsBoolean(), "without that mod it is back");
             os("settings"); sleep(300); shot("f_04d_settings"); key("Мини-карта в углу", "home"); run(m -> { if (m.screen != null) m.screen.onClose(); com.monolith.f35b.client.os.Os.set.mini = true; });
         });
+        each("front ward", () -> {
+            // a place the map of the world names: nobody's, for everybody, and no blast opens it
+            int wx = gx + 1400, wz = gz; at(wx + 0.5, -50, wz - 14, wx, -58, wz); waitTicks(60); cmd("fill " + (wx - 3) + " -60 " + (wz - 3) + " " + (wx + 3) + " -56 " + (wz + 3) + " stone"); cmd("setblock " + wx + " -58 " + (wz - 3) + " glass"); waitTicks(10);
+            java.util.function.IntSupplier stones = () -> srv(l -> { int n = 0; for (var q : net.minecraft.core.BlockPos.betweenClosed(wx - 3, -60, wz - 3, wx + 3, -56, wz + 3)) if (l.getBlockState(q).is(net.minecraft.world.level.block.Blocks.STONE)) n++; return n; });
+            Runnable boom = () -> { srv(l -> { l.explode(null, wx + 0.5, -58.5, wz - 4.2, 5f, net.minecraft.world.level.Level.ExplosionInteraction.TNT); return 0; }); waitTicks(12); };
+            int all = stones.getAsInt(); srv(l -> { com.monolith.f35b.war.War.ward = (w, q) -> Math.abs(q.getX() - wx) < 20 && Math.abs(q.getZ() - wz) < 20 || Math.abs(q.getX() - gx) < 40 && Math.abs(q.getZ() - gz) < 40; return 0; });
+            boom.run(); int kept = stones.getAsInt(); boolean pane = srv(l -> l.getBlockState(new net.minecraft.core.BlockPos(wx, -58, wz - 3)).isAir()); check(all == 244 && kept == all && pane, "a blast at the wall of a warded place takes the pane and not one stone: " + all + " -> " + kept + ", the pane is gone " + pane);
+            String land = srv(l -> { var j = Mate.join(l, "Karl", gx + 5, -60, gz + 4, 180); var q = new net.minecraft.core.BlockPos(gx + 9, -60, gz + 9); boolean with = com.monolith.f35b.war.War.mayPut(j, l, q); var w = com.monolith.f35b.war.War.ward; com.monolith.f35b.war.War.ward = null; boolean without = com.monolith.f35b.war.War.mayPut(j, l, q); Mate.leave(j); return with + " " + without; });
+            check(land.equals("true false"), "in somebody's region it is still for everybody, the rest of the region is not: " + land);
+            boom.run(); int left = stones.getAsInt(); check(left < all - 10, "and without a ward the same blast makes a hole: " + left);
+        });
         each("front commands", () -> {
             String who = get(m -> m.player.getGameProfile().name()); cmd("monolith lead " + who + " " + (gx + 200) + " -60 " + gz + " Замки хранилища");
             check(wait(4, m -> com.monolith.f35b.client.os.Os.route != null && com.monolith.f35b.client.os.Os.route[0] == gx + 200 && com.monolith.f35b.client.os.Os.routeName.equals("Замки хранилища")), "the server shows him the way as if he had set it himself"); sleep(900); shot("f_04e_lead"); run(m -> com.monolith.f35b.client.os.Os.route = null);
