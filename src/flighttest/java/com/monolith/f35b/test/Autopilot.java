@@ -7519,6 +7519,8 @@ public class Autopilot implements ClientModInitializer {
         var forgotten = new java.util.ArrayList<String>();
         for (var i : com.monolith.f35b.MonolithF35B.vehicles()) if (com.monolith.f35b.entity.Workshop.ALL.values().stream().noneMatch(r -> r.item() == i)) forgotten.add(i.toString());
         for (var i : com.monolith.f35b.suit.Gears.items()) if (com.monolith.f35b.entity.Workshop.ALL.values().stream().noneMatch(r -> r.item() == i)) forgotten.add(i.toString());
+        // what is put together on the game's own workbench, and the pistol of the film, which nobody makes
+        forgotten.removeIf(k -> k.endsWith(":golden_deagle") || srv(l -> l.getServer().getRecipeManager().byKey(net.minecraft.resources.ResourceKey.create(net.minecraft.core.registries.Registries.RECIPE, com.monolith.f35b.MonolithF35B.id(k.substring(k.indexOf(':') + 1)))).isPresent()));
         check(forgotten.isEmpty(), com.monolith.f35b.entity.Workshop.ALL.size() + " things are made here, forgotten " + forgotten);
         cmd("item replace entity @a hotbar.0 with monolith_f35b:factory"); cmd("tp @a 70000.5 -60 6.5 180 45"); waitTicks(20);
         run(m -> m.player.getInventory().setSelectedSlot(0));
