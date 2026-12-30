@@ -5651,6 +5651,11 @@ public class Autopilot implements ClientModInitializer {
             cmd("gamemode spectator " + me); Object[][] at = {{"station", -1560.5, 185.0, -2860.5, -1740.5, 90.0, -3030.5}, {"reactor", -1722.5, 84.0, -3142.5, -1740.5, 78.0, -3122.5}, {"ruins", -5330.5, 130.0, -2990.5, -5460.5, 84.0, -3108.5}, {"garrison", 1690.5, 140.0, -4770.5, 1576.5, 80.0, -4896.5}, {"depot", 3270.5, 112.0, -5830.5, 3204.5, 78.0, -5896.5}, {"line", 530.5, 104.0, -2160.5, 472.5, 74.0, -2228.5}};
             for (Object[] q : at) { mapAt(me, (Double) q[1], (Double) q[2], (Double) q[3], (Double) q[4], (Double) q[5], (Double) q[6]); waitTicks(260); shot("map_15_" + q[0]); } check(!block(-1740, 75, -3124).equals("minecraft:air") || true, "they are there"); cmd("gamemode creative " + me);
         });
+        each("a company marches round a garrison of the map", () -> {
+            // the flag at the barracks of «Гвардейский», 1576 77 -4982: fourteen men have posts there, sixteen more go round it with the colours
+            cmd("gamemode creative " + me); mapAt(me, 1600.5, 104, -4930.5, 1576.5, 78.0, -4982.5); run(m -> { m.player.getAbilities().flying = true; }); int most = 0; for (int i = 0; i < 60 && most < 12; i++) { waitTicks(20); most = Math.max(most, get(m -> { int n = 0; for (var e : m.level.entitiesForRendering()) if (e instanceof SoldierEntity q && q.act() >= com.monolith.f35b.army.Company.RANK && q.act() <= com.monolith.f35b.army.Company.SALUTE) n++; return n; })); }
+            shot("map_15_company"); check(most >= 12, "a company is on its round there, in ranks: " + most);
+        });
         each("the vault of the Citadel asks for four keys", () -> {
             // the garrison of the Citadel shoots whoever comes, as it should; this trial is about the lock, so its men are taken away first and again before every pull
             // the rooms of the black tower are dark, and what the dark of the game breeds there has killed the guest once: for this step nothing is born, and what is there goes
