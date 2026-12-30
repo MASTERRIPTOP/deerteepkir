@@ -138,7 +138,9 @@ public final class Pregen {
         if (level == null) return;
         ServerLevel l = level; var src = l.getChunkSource(); var server = l.getServer(); long now = System.currentTimeMillis();
         for (Iterator<Job> it = flying.iterator(); it.hasNext(); ) { Job j = it.next(); if (j.ready.isDone() || now - j.since > 120_000) { src.removeTicketWithRadius(MAKING, j.at, R); it.remove(); done++; } }
-        long room = Math.max(2500, Math.min(16000, Runtime.getRuntime().maxMemory() / 1_100_000));                  // land that waits to be written takes memory
+        long mem = Runtime.getRuntime().maxMemory(), room = Math.max(2500, Math.min(16000, mem / 1_100_000)), theirs = 0;                  // land that waits to be written takes memory
+        for (var p : server.getPlayerList().getPlayers()) { long side = 2L * (Math.min(server.getPlayerList().getViewDistance(), Math.max(2, p.requestedViewDistance())) + 13) + 1; theirs += side * side; }      // what is there for those who play is not ours
+        room = Math.max(room, Math.min(room + theirs, mem / 350_000));
         while (flying.size() < window && next < total && src.getLoadedChunksCount() < room) {
             int[] q = step(); next++; ChunkPos p = new ChunkPos(cx + q[0] * STEP, cz + q[1] * STEP);
             if (!l.getWorldBorder().isWithinBounds(p)) { done++; continue; }
