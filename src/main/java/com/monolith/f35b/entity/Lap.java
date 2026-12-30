@@ -6,6 +6,9 @@ import com.monolith.f35b.physics.HeliModel;
 import com.monolith.f35b.physics.V3;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import it.unimi.dsi.fastutil.longs.LongSet;
+import com.monolith.f35b.mixin.LevelThingsAt;
+import com.monolith.f35b.mixin.ThingsAt;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
@@ -16,12 +19,17 @@ import net.minecraft.server.level.TicketType;
 import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Relative;
+import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.entity.Visibility;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.IdentityHashMap;
+import java.util.Iterator;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -140,9 +148,40 @@ public final class Lap {
         return true;
     }
 
+    // ================================================================== the server: nothing falls asleep under a player
+    /**
+     * What stands on land that is not there yet is taken out of the game until it is, and then it is a new thing to everybody, without speed: a plane would stop in the
+     * air and fall. So a machine with a player in it stays in the game whatever has become of the land. The game asks for this at every step from one piece of land to the
+     * next and counts on it that nothing changes in between: so it is only ever set where it makes no difference, and where it is taken back it is made good at once.
+     */
+    private static final Set<Entity> AWAKE = Collections.newSetFromMap(new IdentityHashMap<>());
+    public static boolean awake(Entity e) { return !AWAKE.isEmpty() && AWAKE.contains(e); }
+    private static void add(Entity e, Set<Entity> to) { to.add(e); for (Entity r : e.getIndirectPassengers()) if (!(r instanceof Player)) to.add(r); }
+    private static void watch(MinecraftServer s) {
+        Set<Entity> want = Collections.newSetFromMap(new IdentityHashMap<>());
+        for (ServerPlayer p : s.getPlayerList().getPlayers()) {
+            Heavy h = machine(p);
+            if (h != null && !want.contains(h.self())) { add(h.self(), want); for (Entity e : LashEntity.freight(h.self())) add(e, want); }
+        }
+        for (Iterator<Entity> i = AWAKE.iterator(); i.hasNext(); ) {
+            Entity e = i.next();
+            if (!e.isRemoved() && want.contains(e)) continue;
+            i.remove();
+            if (e.isRemoved() || !(e.level() instanceof ServerLevel l)) continue;
+            ThingsAt t = (ThingsAt) ((LevelThingsAt) l).monolith$things(); Visibility v = t.monolith$land().get(e.chunkPosition().toLong());
+            if (!v.isTicking()) t.monolith$rest(e);
+            if (!v.isAccessible()) t.monolith$hide(e);
+        }
+        for (Entity e : want) if (!e.isRemoved() && !AWAKE.contains(e) && e.level() instanceof ServerLevel l && ((LevelThingsAt) l).monolith$things().canPositionTick(e.chunkPosition())) AWAKE.add(e);
+    }
+
     // ================================================================== the server: the land over there is ready before he comes
     private static final TicketType OVER = Registry.register(BuiltInRegistries.TICKET_TYPE, MonolithF35B.id("over"), new TicketType(60L, TicketType.FLAG_LOADING));
-    public static void init() { ServerTickEvents.END_SERVER_TICK.register(Lap::tick); }
+    public static void init() {
+        ServerTickEvents.END_SERVER_TICK.register(Lap::tick);
+        ServerTickEvents.END_SERVER_TICK.register(Lap::watch);
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { AWAKE.clear(); WITH.clear(); LATE.clear(); KNOWN.clear(); });
+    }
     /** How fast something really goes over the land, blocks a second. */
     private static V3 pace(ServerPlayer p) {
         Entity e = p.getRootVehicle();

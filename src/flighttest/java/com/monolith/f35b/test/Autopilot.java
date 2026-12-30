@@ -55,11 +55,13 @@ public class Autopilot implements ClientModInitializer {
     private Wire wire;
     private java.nio.file.Path hostDir;
     private volatile long ticks;
+    /** Written to once a tick, when a trial has to see every one of them. */
+    private volatile java.util.function.Consumer<Minecraft> tape;
     private int bad;
 
     @Override
     public void onInitializeClient() {
-        ClientTickEvents.END_CLIENT_TICK.register(m -> ticks++);
+        ClientTickEvents.END_CLIENT_TICK.register(m -> { ticks++; var t = tape; if (t != null && m.player != null) t.accept(m); });
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ITEM, GUN, new GunItem(new net.minecraft.world.item.Item.Properties().setId(GUN)));
         net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(MonolithF35B.id("test_frames"), (g, t) -> COUNT[0]++);
         Thread t = new Thread(() -> {
@@ -196,6 +198,7 @@ public class Autopilot implements ClientModInitializer {
                     case "eyes" -> eyes();
                     case "world" -> world();
                     case "near" -> near();
+                    case "drive" -> drive();
                     case "hover" -> hover();
                     case "sling" -> sling();
                     case "strip" -> strip();
@@ -6699,6 +6702,45 @@ public class Autopilot implements ClientModInitializer {
     // ================================================================== the pocket computer held against a hull, and a strike on one's own place
     private java.util.List<String> tiedKinds() { return get(m -> com.monolith.f35b.client.os.Os.guns.stream().filter(g -> !g.getBooleanOr("here", false)).map(g -> g.getStringOr("type", "")).toList()); }
     private void untieAll() { run(m -> com.monolith.f35b.client.os.Os.send("guns")); sleep(500); for (String id : get(m -> com.monolith.f35b.client.os.Os.guns.stream().map(g -> g.getStringOr("id", "")).toList())) run(m -> com.monolith.f35b.client.os.Os.send("untie", "id", id)); sleep(500); run(m -> com.monolith.f35b.client.os.Os.send("guns")); sleep(400); }
+    private void drive() {
+        final int X = 189000; say("=== drive === " + (System.currentTimeMillis() - began) / 1000 + " s"); clean(X); sweep(); calm(); cmd("gamemode creative @a"); russian();
+        each("up a hill of blocks", () -> {
+            String[] ids = {"t90m", "m2a3", "himars", "v9", "enduro"}; double[] most = {14, 13, 12, 7, 8.5};
+            for (int k = 0; k < ids.length; k++) {
+                int x = X + 40 * k; cmd("tp @a " + x + ".5 -59 6 180 0"); waitTicks(40);
+                for (int i = 0; i < 24; i++) cmd(String.format(Locale.ROOT, "fill %d %d %d %d %d %d stone", x - 6, -60, -14 - i, x + 6, -60 + Math.min(12, i), -14 - i));      // one block up for every block on
+                cmd(String.format(Locale.ROOT, "fill %d %d %d %d %d %d stone", x - 6, -60, -80, x + 6, -48, -38));
+                int e = put(ids[k], x + 0.5, -58.6, 0.5, NORTH, V3.ZERO); waitTicks(50); server(l -> l.players().get(0).startRiding(l.getEntity(e))); waitTicks(25); view(CameraType.THIRD_PERSON_BACK);
+                hold(o -> o.keyUp); long t0 = ticks; boolean up = false; for (int i = 0; i < 400 && !up; i++) { waitTicks(1); up = get(m -> m.player.getZ() < -40 && m.player.getY() > -50); } double sec = (ticks - t0) / 20.0;
+                if (k == 0) shot("drive_1_hill"); release(o -> o.keyUp); say(String.format(Locale.ROOT, "%s is on top after %.1f s, %s", ids[k], sec, up)); check(up && sec < most[k], ids[k] + " climbs a staircase of blocks, 45 degrees: " + String.format(Locale.ROOT, "%.1f s", sec));
+                cmd("ride @a dismount"); waitTicks(5); gone(e);
+            }
+        });
+        for (String id : new String[]{"v9", "su47"}) each("one lap on in a world that repeats itself: " + id, () -> {
+            // the flat world is the same everywhere: what the map does past its edge is done by hand here
+            boolean jet = id.equals("su47"); int x = X + 1000 + (jet ? 400 : 0); cmd("tp @a " + x + ".5 " + (jet ? 90 : -59) + " 8 180 0"); waitTicks(80);
+            int e = put(id, x + 0.5, jet ? 90 : -59.0, 0.5, NORTH, jet ? new V3(0, 0, -140) : V3.ZERO);
+            if (jet) server(l -> { var a = (AircraftEntity) l.getEntity(e); a.st.engine = 1; a.st.n1 = 0.95; a.st.gear = 0; a.st.onGround = false; a.st.vel = new V3(0, 0, -140); l.players().get(0).startRiding(a); return 0; });
+            else { waitTicks(40); server(l -> l.players().get(0).startRiding(l.getEntity(e))); }
+            waitTicks(jet ? 4 : 30); if (jet) { level(140); hold(KeyBinds.UP); } else hold(o -> o.keyUp); view(CameraType.THIRD_PERSON_BACK); waitTicks(jet ? 50 : 90);
+            java.util.List<double[]> way = java.util.Collections.synchronizedList(new java.util.ArrayList<>());
+            tape = m -> { var v = m.player.getVehicle(); way.add(v == null ? new double[]{0, 0, 0, 0} : new double[]{v.getId(), v.getX(), v.getZ(), m.level.getChunkSource().getLoadedChunksCount()}); };
+            waitTicks(20); shot("drive_2_before_" + id);
+            server(l -> { var v = l.getEntity(e); return v.teleportTo(l, v.getX() + com.monolith.f35b.entity.Lap.SIZE, v.getY(), v.getZ(), net.minecraft.world.entity.Relative.union(net.minecraft.world.entity.Relative.DELTA, net.minecraft.world.entity.Relative.ROTATION), 0, 0, false); });
+            waitTicks(6); shot("drive_3_after_" + id); waitTicks(40); tape = null; if (jet) release(KeyBinds.UP); else release(o -> o.keyUp);
+            int lost = 0, over = -1; double worst = 0, pace = 0, was = 0, land = 1e9; for (int i = 0; i < way.size(); i++) { double[] a = way.get(i); if (a[0] != e) lost++; if (i == 0) continue; double[] b = way.get(i - 1); if (a[1] - b[1] > 8000) over = i;
+                double st = Math.hypot(com.monolith.f35b.entity.Lap.near(a[1], b[1]) - b[1], a[2] - b[2]); if (i > 1) worst = Math.max(worst, Math.abs(st - was)); was = st; pace += st / (way.size() - 1); if (over >= 0) land = Math.min(land, a[3]); }
+            final double w = worst, p = pace; int laid = com.monolith.f35b.client.LapClient.laid; say(String.format(Locale.ROOT, "%s went over at tick %d of %d, %.2f a tick, its pace never changed by more than %.3f in a tick; without its machine %d ticks; land laid down %d in %.1f ms, least land after it %.0f, before it %.0f", id, over, way.size(), p, w, lost, laid, com.monolith.f35b.client.LapClient.took, land, way.get(0)[3]));
+            check(over > 0 && lost == 0, "he goes one lap on in the same " + id + ", without a tick out of it"); check(p > (jet ? 2.5 : 0.5) && w < (jet ? 0.5 : 0.12), "and as fast as before, no tick of it a jerk"); check(laid > 60 && land > way.get(0)[3] * 0.8, "with the land that was round him");
+            check(srv(l -> Math.abs(l.getEntity(e).getX() - l.players().get(0).getX()) < 8 && l.players().get(0).getX() > x + 8000), "and the server has both of them over there"); view(CameraType.FIRST_PERSON);
+        });
+        each("a pack thrown away is gone from the back", () -> {
+            cmd("ride @a dismount"); cmd("tp @a " + (X + 2000) + ".5 -59 0.5 180 0"); waitTicks(20); cmd("clear @a"); cmd("give @a monolith_f35b:suit_p_ru"); waitTicks(10); run(m -> m.player.getInventory().setSelectedSlot(8)); waitTicks(5);
+            check(srv(l -> "ru".equals(l.players().get(0).getAttached(com.monolith.f35b.suit.Gears.PACK))), "a pack among one's things is on one's back"); view(CameraType.THIRD_PERSON_BACK); waitTicks(5); shot("drive_4_pack");
+            srv(l -> { var p = l.players().get(0); for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).getItem() instanceof com.monolith.f35b.suit.PackItem) p.drop(p.getInventory().removeItemNoUpdate(i), false); return 0; }); waitTicks(3);
+            check(srv(l -> l.players().get(0).getAttached(com.monolith.f35b.suit.Gears.PACK) == null) && get(m -> m.player.getAttached(com.monolith.f35b.suit.Gears.PACK) == null), "thrown away it is gone from there at once"); shot("drive_5_thrown"); view(CameraType.FIRST_PERSON);
+        });
+    }
     private void near() {
         final int X = 151000; say("=== near === " + (System.currentTimeMillis() - began) / 1000 + " s"); clean(X); sweep(); calm(); cmd("gamemode creative @a"); russian();
         each("the computer against any part of a hull", () -> {

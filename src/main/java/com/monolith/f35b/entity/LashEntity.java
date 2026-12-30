@@ -21,6 +21,8 @@ import net.minecraft.world.level.levelgen.Heightmap;
 import net.minecraft.world.level.storage.ValueInput;
 import net.minecraft.world.level.storage.ValueOutput;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.Set;
 
 /**
@@ -78,6 +80,11 @@ public class LashEntity extends Entity {
             things.add(e.getId()); Heavy h = e.load(); if (h == null) continue;
             things.add(h.self().getId()); Lap.men(h.self(), who);
         }
+    }
+    static List<Entity> freight(Entity carrier) {
+        List<Entity> l = new ArrayList<>(0);
+        for (LashEntity e : ALL) if (!e.isRemoved() && e.level() == carrier.level() && e.entityData.get(CARRIER) == carrier.getId() && e.phase() != CHUTE) { l.add(e); Heavy h = e.load(); if (h != null) l.add(h.self()); }
+        return l;
     }
     /** The hold has gone one lap on: what is chained down in it is there already. */
     static void lap(Entity carrier, V3 d) {
