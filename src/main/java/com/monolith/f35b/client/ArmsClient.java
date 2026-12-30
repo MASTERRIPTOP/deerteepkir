@@ -69,7 +69,9 @@ public final class ArmsClient {
         BlastClient.shake = Math.max(BlastClient.shake, air ? 0.9f : 1.3f);
     }
     private static Vec3 middle(Entity e) { return e.position().add(0, e.getBbHeight() * 0.45, 0); }
-    private static void drop() { target = null; lock = 0; many = 0; asked = -1; friend = -1; hide = 1; stood = null; pace = 0; }
+    /** It had full hold of it a moment ago: a finger that comes half a second late, while the hand shakes, still counts. */
+    private static final int FIRM = 10; private static int firm;
+    private static void drop() { target = null; lock = 0; firm = 0; many = 0; asked = -1; friend = -1; hide = 1; stood = null; pace = 0; }
     /** How long a hand may shake or a pole may stand in between before what it holds is gone. */
     private static final int HOLDS = 14;
 
@@ -115,6 +117,7 @@ public final class ArmsClient {
             if (asked != best.getId() || p.tickCount - told > 40) { asked = best.getId(); told = p.tickCount; ClientPlayNetworking.send(new ModNetwork.ArmsAim(best.getId(), 0)); }
             com.monolith.f35b.item.Seeker.Look q = com.monolith.f35b.item.Seeker.at(mc.level, eye, best, k.air, k.range, flat, hide); signal += (q.signal() - signal) * 0.35f; why = q.why(); float before = lock, step = com.monolith.f35b.item.Seeker.pace(q.signal(), k.air);
             if (friend == 1 && !p.isShiftKeyDown()) lock = 0; else if (slip > 0) lock = Math.max(0, lock - 0.02f); else if (step <= 0) lock = Math.max(0, lock - 0.05f); else lock = Math.min(1, lock + step);
+            if (lock >= 1) firm = FIRM; else if (firm > 0) firm--;
             if (lock > 0 && p.tickCount % 6 == 0 || before < 1 && lock >= 1) ClientPlayNetworking.send(new ModNetwork.ArmsAim(best.getId(), lock >= 1 ? 2 : 1));
             // the tone: slow and low while it is looking, quicker the better it shows, one long shrill when it has it
             int every = lock >= 1 ? 2 : Math.max(3, Math.round(12 - 9 * signal)); if (lock > 0 && p.tickCount % every == 0) mc.level.playLocalSound(p.getX(), p.getEyeY(), p.getZ(), MonolithF35B.SND_LOCK, SoundSource.PLAYERS, lock >= 1 ? 0.42f : 0.3f, lock >= 1 ? 1.5f : 0.72f + 0.5f * signal, false);
@@ -123,10 +126,10 @@ public final class ArmsClient {
         range = best != null ? middle(best).distanceTo(eye) : h == null ? -1 : h.at().distanceTo(eye);
         if (!pressed || p.getTicksUsingItem() < 5) return;
         if (best != null && friend == 1 && !p.isShiftKeyDown()) { p.displayClientMessage(Component.translatable("hud.monolith_f35b.arm_friend_shut").withStyle(net.minecraft.ChatFormatting.GREEN), true); return; }
-        if (best != null && lock >= 1) { shotAt = best; shotTo = null; ClientPlayNetworking.send(new ModNetwork.ArmsFire(best.getId(), 0, 0, 0, flat)); }
+        if (best != null && (lock >= 1 || firm > 0)) { shotAt = best; shotTo = null; ClientPlayNetworking.send(new ModNetwork.ArmsFire(best.getId(), 0, 0, 0, flat)); }
         else if (!k.air && best == null && h != null && range > (flat ? 9 : 14)) { shotAt = null; shotTo = h.at(); ClientPlayNetworking.send(new ModNetwork.ArmsFire(-1, h.at().x, h.at().y, h.at().z, flat)); }
         else { p.playSound(net.minecraft.sounds.SoundEvents.DISPENSER_FAIL, 0.35f, 1.5f); return; }                    // a dry click: it has no hold of anything yet
-        lock = 0;
+        lock = 0; firm = 0;
     }
 
     private static void hud(GuiGraphics g, DeltaTracker delta) {
@@ -155,7 +158,7 @@ public final class ArmsClient {
         else if (!using) msg = TankHud.t("arm_hold");
         else if (target == null) msg = TankHud.t(k.air ? "arm_seek_air" : range > (flat ? 9 : 14) ? "arm_point" : "arm_seek");
         else if (friend == 1 && !mc.player.isShiftKeyDown()) { msg = TankHud.t("arm_friend"); c = TankHud.GREEN; }
-        else if (lock >= 1) { msg = TankHud.t("arm_locked"); c = TankHud.RED; }
+        else if (lock >= 1 || firm > 0) { msg = TankHud.t("arm_locked"); c = TankHud.RED; }
         else msg = why != 0 && (signal < 0.45f || why >= com.monolith.f35b.item.Seeker.FAR) ? TankHud.t("arm_why_" + why) : TankHud.t("arm_locking", (int) (lock * 100));
         if (scoped) Optics.say(msg, c); if (using) SeekerHud.aiming(g, mc, pt, k.air, scoped, cold ? null : msg, c); else say(g, mc, cx, h - 62, msg, c);
     }

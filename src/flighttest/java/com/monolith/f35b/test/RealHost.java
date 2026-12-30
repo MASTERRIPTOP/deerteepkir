@@ -59,6 +59,12 @@ final class RealHost {
     private static void time(net.minecraft.server.MinecraftServer s) {
         int n = Math.min(took, TOOK.length); long[] a = new long[n]; for (int i = 0; i < n; i++) a[i] = TOOK[(took - 1 - i + TOOK.length * 2) % TOOK.length]; java.util.Arrays.sort(a); double sum = 0; for (long q : a) sum += q;
         java.util.Map<String, Integer> kinds = new java.util.TreeMap<>(); int all = 0; for (Entity e : s.overworld().getAllEntities()) { kinds.merge(net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath(), 1, Integer::sum); all++; }
+        String held = ""; try {                     // who keeps land awake: only where the game's own names are to be had
+            var c = s.overworld().getChunkSource(); var f = net.minecraft.server.level.ServerChunkCache.class.getDeclaredField("ticketStorage"); f.setAccessible(true); var g = net.minecraft.world.level.TicketStorage.class.getDeclaredField("tickets"); g.setAccessible(true); java.util.Map<String, int[]> by = new java.util.TreeMap<>();
+            for (Object v : ((java.util.Map<?, ?>) g.get(f.get(c))).values()) for (Object t : (java.util.List<?>) v) { var k = (net.minecraft.server.level.Ticket) t; by.computeIfAbsent(net.minecraft.core.registries.BuiltInRegistries.TICKET_TYPE.getKey(k.getType()).getPath() + "@" + k.getTicketLevel(), q -> new int[1])[0]++; }
+            for (var e : by.entrySet()) held += e.getKey() + "*" + e.getValue()[0] + " "; held += "| ticking " + c.chunkMap.getDistanceManager().getNaturalSpawnChunkCount();
+        } catch (ReflectiveOperationException | RuntimeException e) { held = e.toString(); }
+        System.out.println("JETTEST tickets: " + held);
         System.out.println(String.format(Locale.ROOT, "JETTEST time: %d players, %d entities, %d chunks; over %d ticks: mean %.1f ms, half under %.1f, 95 of 100 under %.1f, 99 of 100 under %.1f, the worst %.1f; %s", s.getPlayerCount(), all, s.overworld().getChunkSource().getLoadedChunksCount(), n, sum / Math.max(1, n) / 1000, n == 0 ? 0 : a[n / 2] / 1000.0, n == 0 ? 0 : a[n * 95 / 100] / 1000.0, n == 0 ? 0 : a[n * 99 / 100] / 1000.0, n == 0 ? 0 : a[n - 1] / 1000.0, kinds)); took = 0;
     }
 

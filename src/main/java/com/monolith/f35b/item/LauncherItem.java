@@ -95,6 +95,7 @@ public class LauncherItem extends Item {
         if (e != null && (!k.suits(e) || e.distanceTo(p) > k.range * 1.1 + 20 || e.position().subtract(eye).normalize().dot(look) < 0.85 || !Posts.sees(l, p, eye, e.position().add(0, e.getBbHeight() * 0.45, 0)))) e = null;
         if (e != null && Seeker.at(l, eye, e, k.air, k.range, flat, com.monolith.f35b.suit.Hide.seen(e)).signal() < Seeker.LEAST * 0.5f) { p.displayClientMessage(Component.translatable("hud.monolith_f35b.arm_slipped"), true); return; }
         if (e != null && !p.isShiftKeyDown() && friend(p, e)) { p.displayClientMessage(Component.translatable("hud.monolith_f35b.arm_friend_shut").withStyle(net.minecraft.ChatFormatting.GREEN), true); return; }
+        if (e == null && target >= 0) { p.displayClientMessage(Component.translatable("hud.monolith_f35b.arm_slipped"), true); return; }                   // out of his sight on this side of the game
         if (e == null && (k.air || !Double.isFinite(at.x + at.y + at.z) || at.distanceTo(eye) > k.range + 20)) return;
         if (!p.hasInfiniteMaterials()) {
             if (count(p, k.missile.get()) == 0) { p.displayClientMessage(Component.translatable("hud.monolith_f35b.arm_empty", new ItemStack(k.missile.get()).getHoverName()), true); return; }
