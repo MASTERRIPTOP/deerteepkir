@@ -24,7 +24,7 @@ import java.util.WeakHashMap;
  * The server only passes them on: nothing is kept.
  */
 public final class Voice {
-    public static final int NEAR = 0, WHISPER = 1, SHOUT = 2, RADIO = 3, COUNTRY = 4, SELF = 5, /* the intercom of a vehicle */ CREW = 6, /* a flag: jammed */ NOISE = 16;
+    public static final int NEAR = 0, WHISPER = 1, SHOUT = 2, RADIO = 3, COUNTRY = 4, SELF = 5, /* the intercom of a vehicle */ CREW = 6, /* a flag: jammed */ NOISE = 16, /* a flag for those who stand beside him: he speaks into a radio */ HANDSET = 32;
     /** Goes over a wire or the air and not from where the speaker stands. */
     public static boolean wired(int mode) { return mode == RADIO || mode == COUNTRY || mode == CREW; }
     /** Metres: spoken, whispered, shouted. */
@@ -65,13 +65,13 @@ public final class Voice {
         if (u.mode == SELF) { send(p, p, SELF, u); return; }
         if (u.mode == RADIO || u.mode == COUNTRY) {
             if (!OsServer.linked(p)) return; boolean noise = noisy(p); var to = u.mode == COUNTRY ? War.citizens(War.side(p)) : OsServer.mates(OsServer.freq(p));
-            var by = near(p, u, NEAR); for (ServerPlayer o : to) if (o != p && !by.contains(o.getUUID()) && OsServer.linked(o)) send(o, p, u.mode | (noise || noisy(o) ? NOISE : 0), u);                      // whoever stands beside him hears him all the same, and only once
-        } else near(p, u, u.mode == WHISPER || u.mode == SHOUT ? u.mode : NEAR);
+            var by = near(p, u, NEAR, HANDSET); for (ServerPlayer o : to) if (o != p && !by.contains(o.getUUID()) && OsServer.linked(o)) send(o, p, u.mode | (noise || noisy(o) ? NOISE : 0), u);                      // whoever stands beside him hears him all the same, and only once
+        } else near(p, u, u.mode == WHISPER || u.mode == SHOUT ? u.mode : NEAR, 0);
     }
     /** Out of a closed machine little is heard; those inside it have the intercom. Returns who has got it. */
-    private static Set<UUID> near(ServerPlayer p, Up u, int mode) {
+    private static Set<UUID> near(ServerPlayer p, Up u, int mode, int flag) {
         Set<UUID> got = new HashSet<>(); var car = p.getRootVehicle() instanceof MonolithVehicle v ? v : null; double r = (double) REACH[mode] * REACH[mode] * (car == null ? 1 : 0.16);
-        for (ServerPlayer o : p.level().players()) { if (o == p) continue; boolean crew = car != null && o.getRootVehicle() == car; if (!crew && o.distanceToSqr(p) >= r) continue; send(o, p, crew ? CREW : mode, u); got.add(o.getUUID()); }
+        for (ServerPlayer o : p.level().players()) { if (o == p) continue; boolean crew = car != null && o.getRootVehicle() == car; if (!crew && o.distanceToSqr(p) >= r) continue; send(o, p, (crew ? CREW : mode) | flag, u); got.add(o.getUUID()); }
         return got;
     }
     private Voice() { }

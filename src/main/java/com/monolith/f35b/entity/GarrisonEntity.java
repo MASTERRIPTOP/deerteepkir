@@ -217,13 +217,16 @@ public class GarrisonEntity extends Entity {
         return s;
     }
 
+    /** How willingly he is spared for a tank: 0 at once, 1 for the round only, 2 never. */
+    private static int fits(SoldierEntity s) { return s.role == SoldierEntity.RIFLE || s.role == SoldierEntity.RESERVE ? 0 : s.role == SoldierEntity.MG ? 1 : 2; }
     /** Puts gunners into empty tanks standing by. */
     private void man(ServerLevel l) {
         for (TankEntity t : l.getEntitiesOfClass(TankEntity.class, getBoundingBox().inflate(radius() + 12), t -> t.isAlive() && t.getPassengers().isEmpty())) {
             SoldierEntity best = null;
-            for (SoldierEntity s : men(l)) if (s.getVehicle() == null && (s.role == SoldierEntity.RIFLE || s.role == SoldierEntity.RESERVE) && (best == null || s.distanceToSqr(t) < best.distanceToSqr(t))) best = s;
+            // riflemen first; for machines that are to go on the round a machine gunner leaves his place as well
+            for (SoldierEntity s : men(l)) if (s.getVehicle() == null && fits(s) < (rides() ? 2 : 1) && (best == null || fits(s) < fits(best) || fits(s) == fits(best) && s.distanceToSqr(t) < best.distanceToSqr(t))) best = s;
             if (best == null) return;
-            best.startRiding(t, true, true);
+            best.startRiding(t, true, true); t.seats().post(best, t.seats().seat(Seats.DRIVER));                             // at the levers and not on the bench of those who ride along
         }
     }
 
@@ -231,7 +234,7 @@ public class GarrisonEntity extends Entity {
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel l)) return;
-        if (tickCount % 40 == 1) { colours(l); if (tickCount > 60) settle(l); company.enlist(); patrol.enlist(); }
+        if (tickCount % 40 == 1) { colours(l); if (tickCount > 60) settle(l); company.enlist(); patrol.enlist(); if (rides() && !idle && tickCount % 200 == 41) man(l); }
         if (tickCount % 10 == 0 && !idle) {
             List<SoldierEntity> men = men(l);
             entityData.set(ALIVE, men.size());

@@ -41,6 +41,8 @@ public final class Os {
         public int shot = 1;
         /** How much land the small map shows: see MiniMap. */
         public int miniStep = 0;
+        /** The walkie-talkie: speaks to the country and not on the frequency; a press begins and another one ends; how loud; its breath of noise and the tone at the end; the frequencies kept in it. */
+        public boolean radioLand = false, radioLock = false, radioHiss = true, radioBeep = true; public float radioVolume = 0.5f; public List<String> radioSlots = new ArrayList<>();
     }
     public static Settings set = new Settings();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -65,6 +67,8 @@ public final class Os {
     public static boolean own; /** The largest file this server takes into its talks, in bytes; 0 and it takes none. */ public static int clip; private static final List<Msg> WAIT = new ArrayList<>();
     public static final Map<String, List<Msg>> CHAT = new LinkedHashMap<>();
     public static final Map<String, Integer> FRESH = new LinkedHashMap<>();
+    /** Everybody on my frequency, and everybody of my country who is in the game. */
+    public static List<CompoundTag> wave = List.of(), landWave = List.of();
     public static List<CompoundTag> men = List.of(), marks = List.of(), fleet = List.of(), cams = List.of(), guns = List.of(), doors = List.of(), news = List.of(), ads = List.of(), sales = List.of();
     /** When the list of machines for sale last came. */
     public static long salesAt;
@@ -184,7 +188,7 @@ public final class Os {
             }
             case "tr" -> { List<Msg> l = CHAT.getOrDefault(t.getStringOr("ch", ""), List.of()); for (Msg m : l) if (m.id == t.getLongOr("id", 0)) { m.tr = t.getStringOr("tr", ""); if (WAIT.remove(m)) tell(m); } }
             case "sales" -> { sales = list(t, "l"); salesAt = System.currentTimeMillis(); }
-            case "live" -> { live = t; men = list(t, "men"); marks = list(t, "marks"); fleet = list(t, "fleet"); cams = list(t, "cams"); doors = list(t, "doors"); }
+            case "live" -> { live = t; men = list(t, "men"); marks = list(t, "marks"); fleet = list(t, "fleet"); cams = list(t, "cams"); doors = list(t, "doors"); wave = list(t, "wave"); landWave = list(t, "landwave"); }
             case "cams" -> {
                 cams = list(t, "cams");
                 if (camWanted != null) {

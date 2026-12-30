@@ -32,6 +32,8 @@ public final class Ui {
     private boolean began(int a, int b, int c, int d) { return downX >= a && downY >= b && downX < a + c && downY < b + d; }
     /** A finger or the mouse has touched this and let go again. */
     public boolean tapped(int a, int b, int c, int d) { if (tap && in(a, b, c, d) && began(a, b, c, d)) { tap = false; Os.sound(net.minecraft.sounds.SoundEvents.UI_BUTTON_CLICK.value(), 0.25f); return true; } return false; }
+    /** A finger or the mouse is on this and has not let go yet, even if it has slid aside a little. */
+    public boolean pushed(int a, int b, int c, int d) { return live && held && began(a, b, c, d); }
     public void spot(String s, int a, int b, int c, int d) { spots.put(s, new int[]{a + c / 2, b + d / 2}); }
 
     // ------------------------------------------------------------------ drawing
