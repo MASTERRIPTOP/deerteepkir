@@ -36,6 +36,8 @@ public final class Conf {
     public double refill_vehicle_hours = 24;
     /** The men of the Citadel: easy, normal, hard or hardcore. Empty: as the window «НПС» of the pocket computer has it for the whole Monolith. And whether the Warden waits in the black tower. */
     public String citadel_level = ""; public boolean citadel_warden = true;
+    /** A company with a flag marches round each of the great bases. */
+    public boolean companies = true;
     /** Minutes between two free journeys from one peaceful town to another. */
     public int travel_minutes = 20;
     /** Minutes between two hand-outs of bandages by the medic of a peaceful town; he heals every time. */

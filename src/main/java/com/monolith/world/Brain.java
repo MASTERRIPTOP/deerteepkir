@@ -136,7 +136,7 @@ public final class Brain {
                 // a post its own men still hold stays as it is; one that has been taken from them is taken back
                 boolean held = false; for (Entity e : l.getEntities((Entity) null, new AABB(m.x - 1, m.y - 1, m.z - 1, m.x + 2, m.y + 3, m.z + 2), q -> id(q).equals("monolith_f35b:garrison"))) { if (m.num("hostile", 0) == 0 || foe(e)) held = true; else { call(e, "withdraw", l); e.discard(); } } if (held) return;
                 int size = Math.max(1, Math.min(16, (int) Math.round(m.num("size", 8) * Conf.now.soldiers)));
-                run(s, l, "summon monolith_f35b:garrison " + at + " {hostile:" + m.num("hostile", 0) + "b,size:" + size + ",radius:" + m.num("radius", 20) + ",crew:" + m.num("crew", 1) + "b,army:\"" + m.get("army", "") + "\",kit:\"" + m.get("kit", "") + "\"" + drill(site, m) + ",Tags:[\"mw\"]}");
+                run(s, l, "summon monolith_f35b:garrison " + at + " {hostile:" + m.num("hostile", 0) + "b,size:" + size + ",radius:" + m.num("radius", 20) + ",crew:" + m.num("crew", 1) + "b,army:\"" + m.get("army", "") + "\",kit:\"" + m.get("kit", "") + "\"" + drill(site, m) + march(site, m) + ",Tags:[\"mw\"]}");
                 for (Entity e : l.getEntities((Entity) null, new AABB(m.x - 1, m.y - 1, m.z - 1, m.x + 2, m.y + 3, m.z + 2), q -> id(q).equals("monolith_f35b:garrison"))) { Method f = e.getClass().getDeclaredMethod("deploy", ServerLevel.class); f.setAccessible(true); f.invoke(e, l); }
             }
             case "vehicle" -> { if (Conf.now.vehicles && ARSENAL) run(s, l, "summon monolith_f35b:" + m.get("id", "t90m") + " " + at + " {Rotation:[" + m.get("yaw", "0") + "f,0f],Tags:[\"mw\"]}"); }
@@ -148,6 +148,17 @@ public final class Brain {
             default -> { }
         }
     }
+    /**
+     * A company marches round each of the great bases, day and night, sent out by the flag that keeps the widest watch there. The MONOLITH mod before 9.14 does not know the word and
+     * passes it over.
+     */
+    private static String march(Site s, Mark m) {
+        int n = switch (s.type) { case "citadel" -> 20; case "garrison" -> 16; case "airbase", "station" -> 12; case "depot", "silo" -> 8; default -> 0; }; if (n == 0 || !Conf.now.companies || m.num("hostile", 0) == 0) return "";
+        Mark best = null; for (Mark q : s.marks()) if (q.kind.equals("garrison") && q.num("hostile", 0) == 1 && Math.abs(q.y - s.y) <= 3 && (best == null || wide(q) > wide(best))) best = q;
+        return best != null && best.x == m.x && best.y == m.y && best.z == m.z ? ",company:" + n : "";
+    }
+    private static int wide(Mark m) { return m.num("radius", 0) * 100 + m.num("size", 0); }
+
     /** What a mark asks of its men besides their number: how hard they fight, and whether the Warden of the Monolith is among them. A mod from before 9.14 knows nothing of either and passes them by. */
     static String drill(Site site, Mark m) {
         boolean core = site.type.equals("citadel"); String d = core && !Conf.now.citadel_level.isBlank() ? Conf.now.citadel_level.replaceAll("[^a-z_]", "") : m.get("drill", ""); boolean w = m.num("warden", 0) == 1 && (!core || Conf.now.citadel_warden);
