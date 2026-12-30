@@ -42,7 +42,7 @@ public class GearRenderer implements ArmorRenderer {
 
     @Override
     public void render(PoseStack ps, SubmitNodeCollector out, ItemStack stack, HumanoidRenderState s, EquipmentSlot slot, int light, HumanoidModel<HumanoidRenderState> m) {
-        ObjMesh o = mesh(gear);
+        on(m); ObjMesh o = mesh(gear);
         if (o.parts.isEmpty()) return;
         float a = s.isInvisible ? .055f + .025f * Mth.sin(s.ageInTicks * .35f) : 1;             // under the cloak only a shimmer is left
         Identifier tx = tex(gear.id(), worn(s) == null ? null : worn(s).look());
@@ -89,9 +89,12 @@ public class GearRenderer implements ArmorRenderer {
     /** Looking down at oneself: the head of the model is put away so it does not stand in the eyes, and the arms belong to the first person. */
     static boolean ownEyes(HumanoidModel<?> m, Crew.Pose seat) { return seat == null && !m.head.visible; }
 
+    /** The whole body that is being dressed: a man who sits on the ground is moved by it. None for the arm of the first person. */
+    private static ModelPart root;
+    static void on(HumanoidModel<?> m) { root = m == null ? null : m.root(); }
     /** From the joint of a vanilla part (y down) into the space of the mesh (metres, y up, feet at zero). The caller pops. */
     static void bone(PoseStack ps, ModelPart p, float x, float y) {
-        ps.pushPose(); boolean v = p.visible; p.visible = true; p.translateAndRotate(ps); p.visible = v;
+        ps.pushPose(); if (root != null) root.translateAndRotate(ps); boolean v = p.visible; p.visible = true; p.translateAndRotate(ps); p.visible = v;
         ps.mulPose(new Quaternionf().rotationZ(Mth.PI)); ps.translate(-x, -y, 0);
     }
     static void at(PoseStack ps, ObjMesh.Part p, Quaternionf q) { ps.translate(p.pivot.x, p.pivot.y, p.pivot.z); ps.mulPose(q); ps.translate(-p.pivot.x, -p.pivot.y, -p.pivot.z); }
@@ -131,7 +134,7 @@ public class GearRenderer implements ArmorRenderer {
 
     /** The bare hand of the first person view, dressed. */
     public static void hand(Gear g, PoseStack ps, SubmitNodeCollector out, int light, ModelPart arm, boolean right) {
-        arm.resetPose(); arm.zRot = right ? .1f : -.1f;
+        on(null); arm.resetPose(); arm.zRot = right ? .1f : -.1f;
         bone(ps, arm, right ? .3125f : -.3125f, 1.375f);
         var me = net.minecraft.client.Minecraft.getInstance().player; Worn w = me == null ? null : Worn.of(me); Marks.Set mk = Marks.of(w, g.nation);
         new Draw(mesh(g), ps, out, RenderTypes.entityCutoutNoCull(tex(g.id(), w == null ? null : w.look())), RenderTypes.eyes(tex(g.id(), w == null ? null : w.look())), light, 1).part(right ? "armR" : "armL"); if (mk != null) Marks.arm(ps, out, light, mk, Marks.size(g.id(), mesh(g)), right);

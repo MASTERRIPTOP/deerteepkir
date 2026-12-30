@@ -51,6 +51,12 @@ public final class Lie {
                 || i.getClass().getSimpleName().contains("Gun") || GunBridge.isGun(s);
     }
 
+    /** For what hangs on him: how much he lies, 0..1; and in the space of his model down, behind him, and a place on the ground. */
+    public double flat() { return Mth.clamp(-p.tilt / 1.3, 0, 1); }
+    public V3 down() { return new V3(0, Math.cos(p.tilt), Math.sin(p.tilt)); }
+    public V3 behind() { return new V3(0, -Math.sin(p.tilt), Math.cos(p.tilt)); }
+    public V3 ground() { return new V3(0, 12, 0).add(down().mul(p.hipY)); }
+
     /** Lays the whole of him over, about his hips, instead of the game's plank that falls about its feet. */
     public void root(PoseStack ps) { ps.translate(0, (float) p.hipY * PX, (float) p.hipZ * PX); ps.mulPose(Axis.XP.rotation((float) p.tilt)); ps.translate(0, -(1.501f - 0.75f) * 0.9375f, 0); }
 

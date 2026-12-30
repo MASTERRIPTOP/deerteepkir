@@ -16,7 +16,7 @@ public class PackLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
 
     @Override
     public void submit(PoseStack ps, SubmitNodeCollector out, int light, AvatarRenderState s, float yaw, float pitch) {
-        Worn w = ((Worn.Has) s).monolith$worn(); if (s.isSpectator) return;
+        Worn w = ((Worn.Has) s).monolith$worn(); if (s.isSpectator) return; GearRenderer.on(getParentModel());
         Dress.exo(s, getParentModel(), ps, out, light); if (w != null) Dress.draw(w, s, getParentModel(), ps, out, light);
         if (w != null && w.kit() != 0 && !s.isPassenger && ((Crew.Posed) s).monolith$pose() == null) { Gear worn = Gear.of(s.chestEquipment); com.monolith.f35b.client.kit.KitDraw.draw(w.kit(), s, getParentModel(), ps, out, light, worn != null ? 2.1f / 16 : s.chestEquipment.isEmpty() ? .02f : 1.05f / 16); }
         if (w != null && (w.kit() & (com.monolith.f35b.kit.Kit.RIG | com.monolith.f35b.kit.Kit.BREATH | com.monolith.f35b.kit.Kit.CANOPY)) != 0) return;      // the rig or the tank has the back: the pack is under it

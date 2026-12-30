@@ -73,6 +73,7 @@ public final class Dress {
         for (Style.Worn q : l.values()) {
             String id = q.piece().id(), slot = q.piece().slot(); if (slot.equals("trail") || slot.equals("hat") && !bare || slot.equals("face") && !face && !id.equals("shemagh")) continue;
             if (eyes && (slot.equals("hat") || slot.equals("face") || slot.equals("neck") || slot.equals("pal"))) continue;                // nothing may hang before his own eyes: what sits on the head and round the neck is for the others to see if (slot.equals("back") && (sit || wings || f != null || w.pack() != null || suit != null && !suit.vest())) continue;
+            if (slot.equals("cloak")) { if (seat != null && !seat.free() || wings) continue; Cloak.draw(q, w, s, m, ps, out, light, GearRenderer.deep(s.chestEquipment), pad.arm, w.pack() != null || l.containsKey("back")); }
             piece(id, slot, Style.DYE[q.colour()], w, s, m, ps, out, light, pad, f != null, eyes);
         }
     }
@@ -90,7 +91,7 @@ public final class Dress {
                 case "torso", "wingR", "wingL", "keyTurn" -> {
                     GearRenderer.bone(ps, m.body, 0, 1.5f);
                     if (slot.equals("back")) {
-                        ps.translate(0, 0, pad.body / 16);
+                        ps.translate(0, 0, (pad.body + (w.style().contains(",") && Style.read(w.style()).containsKey("cloak") ? 2.1f : 0)) / 16);           // over the cloak, not under it
                         switch (id) {
                             case "guitar", "katana", "shovel" -> { ps.translate(0, 1.1f, 0); ps.mulPose(new Quaternionf().rotationZ(id.equals("guitar") ? -.62f : id.equals("katana") ? .72f : -.55f)); ps.translate(0, -1.1f, 0); }
                             case "flagpole" -> { ps.translate(0, .8f, .2f); ps.mulPose(new Quaternionf().rotationX(.12f + pace * .06f)); ps.translate(0, -.8f, -.2f); }
@@ -98,7 +99,8 @@ public final class Dress {
                             case "windup" -> { if (n.equals("keyTurn")) GearRenderer.at(ps, p, new Quaternionf().rotationZ(t * (.05f + pace * .25f))); }
                             default -> { }
                         }
-                    } else if (id.equals("scarf") || id.equals("shemagh")) { ps.translate(0, 1.45f, 0); ps.scale(1 + pad.body * .05f, 1, 1 + pad.body * .24f); ps.translate(0, -1.45f, 0); }
+                    } else if (slot.equals("cloak")) { GearRenderer.Deep d = GearRenderer.deep(s.chestEquipment); ps.translate(0, 1.45f, 0); ps.scale(1 + pad.arm * .06f, 1, 1 + Math.max(0, Math.max(d.front(), d.rear()) - 2) * .10f); ps.translate(0, -1.45f + (d.front() > 2.2f ? .03f : 0), 0); }
+                    else if (id.equals("scarf") || id.equals("shemagh")) { ps.translate(0, 1.45f, 0); ps.scale(1 + pad.body * .05f, 1, 1 + pad.body * .24f); ps.translate(0, -1.45f, 0); }
                     else if (slot.equals("belt")) ps.scale(1 + pad.body * .06f, 1, 1 + pad.body * .13f);
                     else ps.translate(0, 0, -(pad.body + (framed ? 1.1f : 0)) / 16);
                 }
@@ -121,10 +123,16 @@ public final class Dress {
     /** Round a limb: grows with the thickness of the sleeve. */
     private static void ring(PoseStack ps, ModelPart arm, float px, float middle, float pad) { GearRenderer.bone(ps, arm, px, 1.375f); float k = 1 + pad * .24f; ps.translate(middle, 0, 0); ps.scale(k, 1, k); ps.translate(-middle, 0, 0); }
 
-    /** The own flag streams back from the pole. */
-    private static void flag(Worn w, HumanoidRenderState s, HumanoidModel<?> m, PoseStack ps, SubmitNodeCollector out, int light, Pad pad, float pace) {
+    /** The flag somebody has chosen, or his own picture: where on which sheet. */
+    record Flag(Identifier tx, float u0, float v0, float u1, float v1) { }
+    static Flag flagOf(Worn w) {
         Look k = w.look() == null ? Look.PLAIN : w.look(); Identifier tx; float u0 = 0, v0 = 0, u1 = 1, v1 = 1; Identifier own = k.flag().equals(Look.CUSTOM) ? Chevrons.texture(w.banner()) : null;
         if (own != null) tx = own; else { int i = Math.max(0, Look.FLAGS.indexOf(k.flag().isEmpty() || k.flag().equals(Look.NONE) || k.flag().equals(Look.CUSTOM) ? "mono" : k.flag())); tx = Marks.SHEET; u0 = (i % 8 * 12 + 1.02f) / Marks.SW; v0 = (Marks.v(i) + 1.02f) / Marks.SH; u1 = (i % 8 * 12 + 10.98f) / Marks.SW; v1 = (Marks.v(i) + 1 + Marks.ROWS[i] - .02f) / Marks.SH; }
+        return new Flag(tx, u0, v0, u1, v1);
+    }
+    /** The own flag streams back from the pole. */
+    private static void flag(Worn w, HumanoidRenderState s, HumanoidModel<?> m, PoseStack ps, SubmitNodeCollector out, int light, Pad pad, float pace) {
+        Flag f = flagOf(w); Identifier tx = f.tx; float u0 = f.u0, v0 = f.v0, u1 = f.u1, v1 = f.v1;
         GearRenderer.bone(ps, m.body, 0, 1.5f); ps.translate(0, .8f, .2f + pad.body / 16); ps.mulPose(new Quaternionf().rotationX(.12f + pace * .06f)); ps.translate(0, -.8f, -.2f);
         float t = s.ageInTicks * (.14f + .1f * pace), long_ = 1.05f, high = .63f, top = 2.42f, sag = .22f * (1 - pace), a0 = u0, b0 = v0, a1 = u1, b1 = v1; int nx = 10, ny = 3;
         out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(tx), (po, v) -> { for (int side = 0; side < 2; side++) for (int j = 0; j < ny; j++) for (int i = 0; i < nx; i++) { float a = i / (float) nx, c = (i + 1) / (float) nx, d = j / (float) ny, e = (j + 1) / (float) ny; float[][] q = side == 0 ? new float[][]{{a, d}, {a, e}, {c, e}, {c, d}} : new float[][]{{a, d}, {c, d}, {c, e}, {a, e}}; for (float[] z : q) cloth(po, v, z[0], z[1], top, long_, high, sag, t, side == 0 ? 1 : -1, a0 + (a1 - a0) * z[0], b0 + (b1 - b0) * z[1], light); } });
@@ -151,7 +159,7 @@ public final class Dress {
     }
     /** What the own hand wears in the first person: watch, glove, the arm of the frame. */
     public static void hand(PoseStack ps, SubmitNodeCollector out, int light, ModelPart arm, boolean right) {
-        LocalPlayer me = Minecraft.getInstance().player; if (me == null || me.isInvisible()) return; ItemStack c = Exo.chest(me); Gear g = Gear.of(c); float pad = g != null ? g.vest() ? .35f : 1 : 0; arm.resetPose(); arm.zRot = right ? .1f : -.1f; Exo x = Exo.of(c); String side = right ? "armR" : "armL";
+        LocalPlayer me = Minecraft.getInstance().player; if (me == null || me.isInvisible()) return; GearRenderer.on(null); ItemStack c = Exo.chest(me); Gear g = Gear.of(c); float pad = g != null ? g.vest() ? .35f : 1 : 0; arm.resetPose(); arm.zRot = right ? .1f : -.1f; Exo x = Exo.of(c); String side = right ? "armR" : "armL";
         if (x.body() != null) { ObjMesh o = GearRenderer.mesh("suit_x_" + x.frame()); GearRenderer.bone(ps, arm, right ? .3125f : -.3125f, 1.375f); ps.translate((right ? pad : -pad) / 16, 0, 0); new Part(o, ps, out, GearRenderer.tex("suit_x_" + x.frame(), null), light, x.charge() > 0).part(side); ps.popPose(); }
         Style.Worn q = Style.read(worn(me)).get("arm"); if (q == null) return; String id = "suit_a_" + q.piece().id(); ObjMesh o = GearRenderer.mesh(id); Identifier tx = GearRenderer.tex(id, null); int dye = Style.DYE[q.colour()];
         for (ObjMesh.Part p : o.parts.values()) if (p.name.startsWith(side)) { boolean glow = p.name.endsWith("Glow"), tint = p.name.contains("Tint"); ring(ps, arm, right ? .3125f : -.3125f, right ? .375f : -.375f, pad); float r = tint ? (dye >> 16 & 255) / 255f : 1, gr = tint ? (dye >> 8 & 255) / 255f : 1, b = tint ? (dye & 255) / 255f : 1; out.submitCustomGeometry(ps, glow ? RenderTypes.eyes(tx) : RenderTypes.entityCutoutNoCull(tx), (po, v) -> p.emit(po, v, glow ? LightTexture.FULL_BRIGHT : light, r, gr, b, 1)); ps.popPose(); }

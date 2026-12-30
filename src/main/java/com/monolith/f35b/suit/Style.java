@@ -22,7 +22,7 @@ import java.util.concurrent.ConcurrentHashMap;
 
 /** The cherry on everybody's cake: hats, glasses, guitars, a companion over the shoulder, a trail behind. Looks and nothing else; chosen in the pocket computer, seen by all. */
 public final class Style {
-    public static final List<String> SLOTS = List.of("hat", "face", "neck", "chest", "back", "arm", "belt", "pal", "trail");
+    public static final List<String> SLOTS = List.of("hat", "face", "neck", "chest", "cloak", "back", "arm", "belt", "pal", "trail");
     /** Sixteen colours for whatever can be dyed. */
     public static final int[] DYE = {0xE8E8E4, 0x9AA0A2, 0x3A3E42, 0x1C1E21, 0xC8342C, 0xE88A2E, 0xF0C94A, 0x9AC83E, 0x3E8E46, 0x6B7048, 0x3FB5C4, 0x4C9DF0, 0x2F55B0, 0x8A4FC8, 0xE87FB0, 0x96683E};
     /**
@@ -41,6 +41,8 @@ public final class Style {
         add("neck", "tags", "Жетоны", "Dog tags", 0, -1); add("neck", "scarf", "Шарф", "Scarf", 0, 4); add("neck", "tie", "Галстук", "Tie", 400, 4); add("neck", "bowtie", "Бабочка", "Bow tie", 500, 13); add("neck", "chain", "Золотая цепь", "Gold chain", 3000, -1);
         add("chest", "handset", "Рация", "Radio set", 0, -1); add("chest", "gopro", "Камера", "Action camera", 600, -1); rank("chest", "medals", "Медали", "Medals", 4, -1); rank("chest", "star", "Золотая звезда", "Gold star", 8, -1); gift("chest", "reactor", "Реактор", "Reactor", "veteran", 10);
         add("back", "shovel", "Лопата", "Shovel", 0, -1); add("back", "flagpole", "Свой флаг", "Own flag", 500, -1); add("back", "guitar", "Гитара", "Guitar", 1500, 5); add("back", "teddy", "Мишка", "Teddy bear", 1800, 15); add("back", "antenna", "Радиостанция", "Field radio", 900, -1); add("back", "turtle", "Панцирь", "Turtle shell", 1600, 8); add("back", "katana", "Катана", "Katana", 3500, 4); add("back", "windup", "Заводной ключ", "Wind-up key", 2500, -1); rank("back", "jetpack", "Ранец-ракета", "Rocket pack", 7, 0); gift("back", "wings", "Стальные крылья", "Steel wings", "legend", 10);
+        add("cloak", "poncho", "Плащ-палатка", "Shelter cape", 0, 9); add("cloak", "cape", "Дорожный плащ", "Travelling cloak", 0, 15); add("cloak", "ragged", "Рваный плащ", "Ragged cloak", 900, 1); add("cloak", "winter", "Зимний плащ", "Winter cloak", 1500, 0); add("cloak", "officer", "Офицерская накидка", "Officer's cape", 1800, 12);
+        add("cloak", "leshy", "Маскировка «Леший»", "Bush cloak", 2000, 9); add("cloak", "banner", "Плащ с флагом", "Flag cloak", 2200, 0); add("cloak", "knight", "Рыцарский плащ", "Knight's cloak", 2600, 12); add("cloak", "night", "Ночной плащ", "Night cloak", 3000, 3); add("cloak", "royal", "Королевская мантия", "Royal mantle", 12000, 4); rank("cloak", "monocloak", "Плащ МОНОЛИТА", "MONOLITH cloak", 10, 3);
         add("arm", "watch", "Часы", "Watch", 0, 7); add("arm", "gloves", "Перчатки", "Gloves", 0, 3); add("arm", "wristpda", "КПК на руке", "Wrist computer", 1000, -1); add("arm", "bracelet", "Браслет", "Bracelet", 2000, 10);
         add("belt", "flask", "Фляга", "Flask", 0, -1); add("belt", "holster", "Кобура", "Holster", 300, -1); add("belt", "cassette", "Плеер", "Cassette player", 700, 6); add("belt", "lantern", "Фонарь", "Lantern", 800, -1);
         add("pal", "minidrone", "Дрон-малыш", "Little drone", 4000, 5); add("pal", "crow", "Ворон", "Crow", 3500, -1); add("pal", "kitten", "Котёнок", "Kitten", 5000, 5); rank("pal", "orb", "Робот-шар", "Robot ball", 9, 4); gift("pal", "ufo", "Летающая тарелка", "Flying saucer", "guard", 7);
