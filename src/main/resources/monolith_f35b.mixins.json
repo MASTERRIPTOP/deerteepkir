@@ -5,6 +5,7 @@
   "compatibilityLevel": "JAVA_21",
   "mixins": [
     "LapMixin",
+    "SendOrderMixin",
     "FirstSightMixin",
     "LapWalkMixin",
     "LapSightMixin",
@@ -38,6 +39,7 @@
   "server": ["AwakeMixin"],
   "client": [
     "LapPacketMixin",
+    "LapStoreMixin",
     "LapViewAt",
     "LapAreaAt",
     "LapPieceMixin",

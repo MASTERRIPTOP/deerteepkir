@@ -14,6 +14,8 @@ public abstract class LapWalkMixin {
     @Inject(method = "teleport(Lnet/minecraft/world/level/portal/TeleportTransition;)Lnet/minecraft/server/level/ServerPlayer;", at = @At("HEAD"), cancellable = true)
     private void monolith$waits(TeleportTransition t, CallbackInfoReturnable<ServerPlayer> cir) {
         ServerPlayer p = (ServerPlayer) (Object) this;
-        if (!t.asPassenger() && t.newLevel() == p.level() && Lap.waits(p, t.position())) cir.setReturnValue(null);
+        if (t.newLevel() != p.level() || Lap.of(p, t.position()) == null) return;
+        if (!t.asPassenger() && Lap.waits(p, t.position())) cir.setReturnValue(null);
+        else Lap.knows(p, t.position());
     }
 }

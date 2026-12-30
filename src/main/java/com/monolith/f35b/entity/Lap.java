@@ -1,11 +1,22 @@
 package com.monolith.f35b.entity;
 
+import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.physics.FlightModel;
 import com.monolith.f35b.physics.HeliModel;
 import com.monolith.f35b.physics.V3;
+import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
+import it.unimi.dsi.fastutil.longs.LongSet;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.server.level.TicketType;
+import net.minecraft.util.Mth;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.Relative;
+import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
@@ -109,8 +120,71 @@ public final class Lap {
         Company c = WITH.get(p.getUUID());
         return c != null && c.until >= p.level().getServer().getTickCount() && c.things.contains(e.getId());
     }
-    /** He went over on foot with a machine a moment ago: his own word about where he is comes from a little farther on. */
-    public static boolean went(ServerPlayer p) { Company c = WITH.get(p.getUUID()); return c != null && c.until >= p.level().getServer().getTickCount(); }
+    private static final Map<UUID, double[]> LATE = new HashMap<>();
+    /** He has gone over on foot, or in a machine he walks about in: his first words from there may come from a good way on, seventy metres in all. */
+    public static boolean late(ServerPlayer p, double far) {
+        double[] t = LATE.isEmpty() ? null : LATE.get(p.getUUID());
+        if (t == null) return false;
+        if (t[0] < p.level().getServer().getTickCount()) { LATE.remove(p.getUUID()); return false; }
+        if (far < 5 || far > t[1]) return false;
+        t[1] -= far; return true;
+    }
+
+    // ================================================================== the server: the land over there is ready before he comes
+    private static final TicketType OVER = Registry.register(BuiltInRegistries.TICKET_TYPE, MonolithF35B.id("over"), new TicketType(60L, TicketType.FLAG_LOADING));
+    public static void init() { ServerTickEvents.END_SERVER_TICK.register(Lap::tick); }
+    /** How fast something really goes over the land, blocks a second. */
+    private static V3 pace(ServerPlayer p) {
+        Entity e = p.getRootVehicle();
+        if (e instanceof AircraftEntity a) return a.st.vel.mul(FlightModel.worldScale(a.st.vel.len()));
+        if (e instanceof Heavy h) return h.rigid().speed3();
+        Vec3 v = p.getKnownMovement(); return new V3(v.x * 20, v.y * 20, v.z * 20);
+    }
+    private static void tick(MinecraftServer s) {
+        if (s.getTickCount() % 10 != 4) return;
+        for (ServerLevel l : s.getAllLevels()) {
+            if (l.players().isEmpty() || !ring(l)) continue;
+            for (ServerPlayer p : l.players()) {
+                double x = p.getX(), z = p.getZ(), far = SIZE / 2.0 + 24;
+                V3 v = pace(p);
+                double t = Math.min(over(x, v.x, far), over(z, v.z, far));
+                if (t > 6) continue;
+                double nx = x + v.x * (t + 0.5), nz = z + v.z * (t + 0.5); if (Math.abs(nx) > far - 40) nx -= Math.signum(nx) * SIZE; if (Math.abs(nz) > far - 40) nz -= Math.signum(nz) * SIZE;
+                int r = Math.min(s.getPlayerList().getViewDistance(), Math.max(2, p.requestedViewDistance())) + 1;
+                l.getChunkSource().addTicketWithRadius(OVER, new ChunkPos(Mth.floor(nx) >> 4, Mth.floor(nz) >> 4), r);
+            }
+        }
+    }
+    /** Seconds until the edge is passed that way. */
+    private static double over(double at, double v, double far) { return Math.abs(at) > far - 40 ? 0 : Math.abs(v) < 0.5 ? 99 : (Math.signum(v) * far - at) / v; }
+
+    // ================================================================== the server: which land first
+    private record Known(int until, LongOpenHashSet land) { }
+    private static final Map<UUID, Known> KNOWN = new HashMap<>();
+    /** He goes over: the land he has been sent is the land over there as well, so that can wait. */
+    public static void knows(ServerPlayer p, Vec3 to) {
+        V3 d = of(p, to);
+        if (d == null || p.connection == null) return;
+        int sx = (int) d.x >> 4, sz = (int) d.z >> 4, now = p.level().getServer().getTickCount();
+        LongOpenHashSet l = new LongOpenHashSet();
+        p.getChunkTrackingView().forEach(c -> { if (!p.connection.chunkSender.isPending(c.toLong())) l.add(ChunkPos.asLong(c.x + sx, c.z + sz)); });
+        KNOWN.values().removeIf(k -> k.until < now); KNOWN.put(p.getUUID(), new Known(now + 400, l));
+        LATE.put(p.getUUID(), new double[]{now + 100, 70});
+    }
+    /** The next {@code n} pieces of land for him out of those that wait, or null when the game's own order will do: what lies before somebody fast comes first, what he knows already last. */
+    public static List<Long> first(ServerPlayer p, ChunkPos at, LongSet all, int n) {
+        Known k = KNOWN.isEmpty() ? null : KNOWN.get(p.getUUID());
+        if (k != null && k.until < p.level().getServer().getTickCount()) { KNOWN.remove(p.getUUID()); k = null; }
+        Entity e = p.getRootVehicle(); double vx, vz;
+        if (e instanceof Heavy h) { V3 v = h.rigid().speed3(); vx = v.x; vz = v.z; } else { Vec3 v = p.getKnownMovement(); vx = v.x * 20; vz = v.z * 20; }
+        double sp = Math.hypot(vx, vz);
+        if (k == null && sp < 16 || n < 1) return null;
+        final double ux = sp < 1 ? 0 : vx / sp, uz = sp < 1 ? 0 : vz / sp, lean = Math.min(0.75, sp / 60); final LongOpenHashSet had = k == null ? null : k.land;
+        return all.longStream().boxed().collect(com.google.common.collect.Comparators.least(n, java.util.Comparator.comparingDouble((Long c) -> {
+            double x = ChunkPos.getX(c) - at.x, z = ChunkPos.getZ(c) - at.z, r = Math.sqrt(x * x + z * z);
+            return r * r * (r < 2 ? 0.2 : 1 - lean * (x * ux + z * uz) / r) + (had != null && had.contains(c.longValue()) ? 1e6 : 0);
+        })));
+    }
 
     private Lap() { }
 }

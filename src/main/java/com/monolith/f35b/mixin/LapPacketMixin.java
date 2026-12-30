@@ -6,6 +6,8 @@ import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.protocol.game.ClientboundEntityPositionSyncPacket;
+import net.minecraft.network.protocol.game.ClientboundForgetLevelChunkPacket;
+import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.network.protocol.game.ClientboundTeleportEntityPacket;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.PositionMoveRotation;
@@ -34,6 +36,10 @@ public abstract class LapPacketMixin {
         if (p != null && e != p) monolith$old = p.oldPosition();
         if (e == p || e.isLocalInstanceAuthoritative()) cir.setReturnValue(false);                       // moved from here: the server's place for it is a moment old
     }
+    @Inject(method = "handleLevelChunkWithLight", at = @At("TAIL"))
+    private void monolith$came(ClientboundLevelChunkWithLightPacket k, CallbackInfo ci) { LapClient.came(k.getX(), k.getZ()); }
+    @Inject(method = "handleForgetLevelChunk", at = @At("TAIL"))
+    private void monolith$gone(ClientboundForgetLevelChunkPacket k, CallbackInfo ci) { LapClient.came(k.pos().x, k.pos().z); }
     /** The game sets whoever rides to where he is and forgets where he was: the eye would jerk within the tick. */
     @Inject(method = "handleTeleportEntity", at = @At("TAIL"))
     private void monolith$old(ClientboundTeleportEntityPacket k, CallbackInfo ci) {

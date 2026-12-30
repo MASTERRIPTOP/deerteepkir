@@ -30,9 +30,9 @@ public abstract class VehicleMoveMixin {
     /** He walks about in a machine that has just gone past the edge of the world: his own game has him where the machine is by now, and that is right. */
     @Inject(method = "handleMovePlayer", at = @At("HEAD"))
     private void monolith$goesAlong(ServerboundMovePlayerPacket m, CallbackInfo ci) {
-        if (!player.level().getServer().isSameThread() || !m.hasPosition() || player.isPassenger() || awaitingPositionFromClient != null || !Lap.went(player)) return;
-        double x = Lap.near(m.getX(0), player.getX()), z = Lap.near(m.getZ(0), player.getZ()), d = player.distanceToSqr(x, m.getY(0), z);
-        if (d > 25 && d < 60 * 60) { player.absSnapTo(x, m.getY(0), z); resetPosition(); }
+        if (!player.level().getServer().isSameThread() || !m.hasPosition() || player.isPassenger() || awaitingPositionFromClient != null) return;
+        double x = Lap.near(m.getX(0), player.getX()), z = Lap.near(m.getZ(0), player.getZ());
+        if (Lap.late(player, Math.sqrt(player.distanceToSqr(x, m.getY(0), z)))) { player.absSnapTo(x, m.getY(0), z); resetPosition(); }
     }
     @Shadow private Vec3 awaitingPositionFromClient;
 }
