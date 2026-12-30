@@ -72,6 +72,14 @@ public final class AppsNet {
     public static final class Chat extends App {
         public static String open = "all"; static String with = "", withName = "";
         private final Field text = new Field(L("Сообщение…", "Message…"), 240), freq = new Field("145.5", 7); private boolean picking, tuning, saying; private long sos; private List<Path> photos = List.of();
+        /** What is being picked: photographs, songs, films; and the songs or films with their names and sizes, read once when the shelf is opened. */
+        private int shelf; private record Thing(Path file, String title, String size) { } private List<Thing> things = List.of();
+        private void shelve(int n) {
+            shelf = Os.clip > 0 ? n : 0; if (shelf == 0) { photos = AppsMedia.files(com.monolith.f35b.os.Media.PICTURE, true); return; }
+            List<Thing> l = new ArrayList<>(); for (Path p : AppsMedia.files(shelf == 1 ? com.monolith.f35b.os.Media.SOUND : com.monolith.f35b.os.Media.VIDEO, true)) { long z; try { z = Files.size(p); } catch (java.io.IOException e) { continue; } l.add(new Thing(p, com.monolith.f35b.os.Media.title(p), size(z))); if (l.size() >= 300) break; } things = l;
+        }
+        static String size(long z) { return z >= 1 << 20 ? String.format(java.util.Locale.ROOT, "%.1f ", z / 1048576f) + L("МБ", "MB") : Math.max(1, z >> 10) + L(" КБ", " KB"); }
+        @Override public void closed() { if (VoiceNote.on()) { VoiceNote.cancel(); Os.note(L("Голосовое не отправлено", "The voice message was not sent")); } }
         public Chat() { wide = 330; high = 210; }
         static void write(String uuid, String name) { with = uuid; withName = name; String me = Minecraft.getInstance().player.getStringUUID(); open = UUID.fromString(me).compareTo(UUID.fromString(uuid)) < 0 ? "d:" + me + ":" + uuid : "d:" + uuid + ":" + me; }
         @Override
@@ -116,23 +124,56 @@ public final class AppsNet {
                 }
                 y += hh;
             }
-            u.live = live; u.rolled(); int fy = Y + H - 18; boolean go = u.field(text, mx, fy, mw - 144, 16); if (u.button(L("Фразы", "Phrases"), mx + mw - 142, fy, 40, 16, true, saying)) { saying = !saying; picking = false; } boolean sure = System.currentTimeMillis() - sos < 3000;
-            if (u.button(PicUp.progress() >= 0 ? (int) (PicUp.progress() * 100) + "%" : L("Фото", "Photo"), mx + mw - 100, fy, 34, 16, true, picking)) { picking = !picking; saying = false; photos = AppsMedia.files(com.monolith.f35b.os.Media.PICTURE, true); } if (u.button(sure ? L("Да?", "Sure?") : "SOS", mx + mw - 64, fy, 32, 16, true, sure)) { if (sure) { Os.send("sos"); sos = 0; } else sos = System.currentTimeMillis(); } if (u.button("►", mx + mw - 30, fy, 30, 16) || go) { if (!text.get().isBlank()) { send(text.get(), null); text.set(""); } if (go) u.focus = text; }
+            u.live = live; u.rolled(); int fy = Y + H - 18;
+            if (VoiceNote.on()) speaking(u, mx, fy, mw);
+            else {
+                boolean go = u.field(text, mx, fy, mw - 144, 16); if (u.button(L("Фразы", "Phrases"), mx + mw - 142, fy, 40, 16, true, saying)) { saying = !saying; picking = false; } boolean sure = System.currentTimeMillis() - sos < 3000;
+                String sends = PicUp.progress() >= 0 ? (int) (PicUp.progress() * 100) + "%" : ClipUp.busy() ? ClipUp.percent() + "%" : Os.clip > 0 ? L("Файл", "File") : L("Фото", "Photo");
+                if (u.button(sends, mx + mw - 100, fy, 34, 16, true, picking)) { picking = !picking; saying = false; if (picking) shelve(shelf); }
+                if (u.button(sure ? L("Да?", "Sure?") : "SOS", mx + mw - 64, fy, 32, 16, true, sure)) { if (sure) { Os.send("sos"); sos = 0; } else sos = System.currentTimeMillis(); }
+                // one button for both, as on a telephone: with something written it sends, with nothing written it listens
+                if (text.get().isBlank() && Os.clip > 0 && !go) { u.spot("mic", mx + mw - 30, fy, 30, 16); if (u.button("", mx + mw - 30, fy, 30, 16)) { picking = saying = false; VoiceNote.begin(open); } VoiceNote.icon(u, mx + mw - 19, fy + 2, INK); }
+                else if (u.button("►", mx + mw - 30, fy, 30, 16) || go) { if (!text.get().isBlank()) { send(text.get(), null); text.set(""); } if (go) u.focus = text; }
+            }
             if (saying) {
                 u.soft(mx, Y + 4, mw, area - 8, 0xFF101617); u.frame(mx, Y + 4, mw, area - 8, 0xFF33464A); u.text(L("Каждый прочтёт на своём языке", "Everybody reads it in his own language"), mx + 5, Y + 8, DIM, mw - 10); int cols = mw > 250 ? 3 : 2, cw = (mw - 8) / cols; o = u.roll("phrases", mx + 2, Y + 20, mw - 4, area - 26, (Phrases.ALL.length + cols - 1) / cols * 17);
                 for (int i = 0; i < Phrases.ALL.length; i++) if (u.button(Phrases.of(i), mx + 4 + i % cols * cw, Y + 20 + i / cols * 17 - o, cw - 3, 15)) { send(Phrases.code(i), null); saying = false; } u.rolled();
             }
             if (picking) {
-                u.soft(mx, Y + 4, mw, area - 8, 0xFF101617); u.frame(mx, Y + 4, mw, area - 8, 0xFF33464A); u.text(photos.isEmpty() ? L("Фото нет. Сними что-нибудь камерой.", "No photos. Take some with the camera.") : L("Какое фото отправить?", "Which photo to send?"), mx + 5, Y + 8, INK, mw - 10); int cols = Math.max(1, (mw - 6) / 62); o = u.roll("pics", mx + 2, Y + 20, mw - 4, area - 26, (photos.size() + cols - 1) / cols * 38);
-                for (int i = 0; i < photos.size(); i++) { int px = mx + 4 + i % cols * 62, py = Y + 20 + i / cols * 38 - o; if (py < Y - 20 || py > Y + area) continue; Pics.Pic p = Pics.file(photos.get(i), 160); u.box(px, py, 60, 36, 0xFF0A0F10); if (p.id != null) u.cover(p.id, p.w, p.h, px, py, 60, 36); if (u.tapped(px, py, 60, 36)) { Path f = photos.get(i); picking = false; String to = open, id = with; Store.WORK.execute(() -> { try { byte[] raw = Files.readAllBytes(f), b = Pics.letter(raw, com.monolith.f35b.os.OsServer.BIG, 1600, 86); Minecraft.getInstance().execute(() -> PicUp.send(to, b, raw)); } catch (java.io.IOException | RuntimeException | LinkageError e) { Minecraft.getInstance().execute(() -> Os.note(L("Фото не отправилось", "The photo was not sent"))); } }); } }
-                u.rolled();
+                u.soft(mx, Y + 4, mw, area - 8, 0xFF101617); u.frame(mx, Y + 4, mw, area - 8, 0xFF33464A); int top = Y + 20;
+                if (Os.clip > 0) { int n = u.tabs(new String[]{L("Фото", "Photos"), L("Музыка", "Music"), L("Видео", "Films")}, shelf, mx + 4, Y + 7, mw - 8, 14); if (n != shelf) shelve(n); top = Y + 25; }
+                else u.text(photos.isEmpty() ? L("Фото нет. Сними что-нибудь камерой.", "No photos. Take some with the camera.") : L("Какое фото отправить?", "Which photo to send?"), mx + 5, Y + 8, INK, mw - 10);
+                if (shelf == 0) {
+                    if (photos.isEmpty() && Os.clip > 0) u.wrap(L("Фото нет. Сними что-нибудь камерой.", "No photos. Take some with the camera."), mx + 8, top + 6, mw - 16, DIM);
+                    int cols = Math.max(1, (mw - 6) / 62); o = u.roll("pics", mx + 2, top, mw - 4, Y + area - 6 - top, (photos.size() + cols - 1) / cols * 38);
+                    for (int i = 0; i < photos.size(); i++) { int px = mx + 4 + i % cols * 62, py = top + i / cols * 38 - o; if (py < Y - 20 || py > Y + area) continue; Pics.Pic p = Pics.file(photos.get(i), 160); u.box(px, py, 60, 36, 0xFF0A0F10); if (p.id != null) u.cover(p.id, p.w, p.h, px, py, 60, 36); if (u.tapped(px, py, 60, 36)) { Path f = photos.get(i); picking = false; String to = open, id = with; Store.WORK.execute(() -> { try { byte[] raw = Files.readAllBytes(f), b = Pics.letter(raw, com.monolith.f35b.os.OsServer.BIG, 1600, 86); Minecraft.getInstance().execute(() -> PicUp.send(to, b, raw)); } catch (java.io.IOException | RuntimeException | LinkageError e) { Minecraft.getInstance().execute(() -> Os.note(L("Фото не отправилось", "The photo was not sent"))); } }); } }
+                    u.rolled();
+                } else {
+                    if (things.isEmpty()) u.wrap(shelf == 1 ? L("Песен нет. Скачай их из чата или положи mp3, ogg, wav в папку monolith/media.", "No songs. Download some from a talk, or put mp3, ogg, wav into monolith/media.") : L("Видео нет. Сними ролик камерой КПК.", "No films. Shoot one with the camera."), mx + 8, top + 6, mw - 16, DIM);
+                    o = u.roll("things" + shelf, mx + 2, top, mw - 4, Y + area - 6 - top, things.size() * 18);
+                    for (int i = 0; i < things.size(); i++) {
+                        Thing q = things.get(i); int y0 = top + i * 18 - o; if (y0 < Y - 20 || y0 > Y + area) continue; int zw = u.font.width(q.size); u.soft(mx + 4, y0, mw - 10, 16, u.in(mx + 4, y0, mw - 10, 16) ? 0xFF22312F : CARD); u.text(shelf == 1 ? "♪" : "►", mx + 9, y0 + 4, Os.accent()); u.text(q.title, mx + 21, y0 + 4, INK, mw - 42 - zw); u.end(q.size, mx + mw - 12, y0 + 4, DIM); u.spot("thing:" + q.title, mx + 4, y0, mw - 10, 16);
+                        if (u.tapped(mx + 4, y0, mw - 10, 16)) { picking = false; ClipUp.file(open, q.file); }
+                    }
+                    u.rolled();
+                }
             }
+        }
+        /** The row at the bottom while he speaks: for how long, how loud, let it be, send it. */
+        private void speaking(Ui u, int mx, int fy, int mw) {
+            int ms = VoiceNote.ms(), w = mw - 98; u.soft(mx, fy, w, 16, 0xFF2A1A1A); if (System.currentTimeMillis() / 500 % 2 == 0 || VoiceNote.full()) u.soft(mx + 5, fy + 5, 6, 6, 0xFFE84A3C); String t = AppsMedia.time(ms) + " / 2:00";
+            if (ms == 0 && !com.monolith.f35b.client.voice.Talker.trouble.isEmpty()) u.text(com.monolith.f35b.client.voice.Talker.trouble, mx + 15, fy + 4, RED, w - 18);
+            else { u.text(t, mx + 15, fy + 4, INK); int bx = mx + 21 + u.font.width(t), bw = Math.max(0, w - (bx - mx) - 6); u.box(bx, fy + 6, bw, 4, 0xFF3A2A2A); u.box(bx, fy + 6, (int) (bw * Math.min(1, com.monolith.f35b.client.voice.Talker.level)), 4, GREEN); }
+            if (u.button(L("Отмена", "Cancel"), mx + mw - 96, fy, 52, 16)) VoiceNote.cancel(); else if (u.button("►", mx + mw - 42, fy, 42, 16, true, true)) VoiceNote.send();
         }
         public static void send(String s, byte[] pic) { say(open, s, pic, ""); }
         /** @param ch the talk it goes into, by its key here @param pich a photograph the server has already, by its sum */
-        static void say(String ch, String s, byte[] pic, String pich) {
+        static void say(String ch, String s, byte[] pic, String pich) { say(ch, s, pic, pich, ""); }
+        /** A voice, a song or a film the server has already, by its sum. */
+        static void clip(String ch, String sum) { say(ch, "", null, "", sum); }
+        private static void say(String ch, String s, byte[] pic, String pich, String clip) {
             if (ch.equals("!in") || Minecraft.getInstance().player == null) return;
-            CompoundTag t = new CompoundTag(); t.putString("ch", ch.equals("all") ? "all" : ch.startsWith("f:") ? "f" : ch.startsWith("c:") ? "c" : "d"); if (ch.startsWith("d:")) { String me = Minecraft.getInstance().player.getStringUUID(); String[] w = ch.split(":"); t.putString("to", w[1].equals(me) ? w[2] : w[1]); } t.putString("text", s); if (pic != null) t.putByteArray("pic", pic); if (!pich.isEmpty()) t.putString("pich", pich); Os.send("say", t);
+            CompoundTag t = new CompoundTag(); if (!clip.isEmpty()) t.putString("clip", clip); t.putString("ch", ch.equals("all") ? "all" : ch.startsWith("f:") ? "f" : ch.startsWith("c:") ? "c" : "d"); if (ch.startsWith("d:")) { String me = Minecraft.getInstance().player.getStringUUID(); String[] w = ch.split(":"); t.putString("to", w[1].equals(me) ? w[2] : w[1]); } t.putString("text", s); if (pic != null) t.putByteArray("pic", pic); if (!pich.isEmpty()) t.putString("pich", pich); Os.send("say", t);
         }
         /** How wide a photograph stands in a line of the talk. */
         private static int picW(int mw) { return Math.max(104, Math.min(mw * 4 / 5 - 8, 200)); }
@@ -156,15 +197,17 @@ public final class AppsNet {
             u.rolled();
         }
         private static int high(Ui u, Os.Msg m, int mw) { return 17 + (m.foreign() ? 10 : 0) + (m.text.isEmpty() ? 0 : u.lines(m.shown(), Math.min(mw * 4 / 5, 9999) - 8) * 10) + (m.pic.isEmpty() ? 0 : picW(mw) * 9 / 16 + 2) + (m.fk.isEmpty() ? 0 : 24); }
-        /** A song or a film in a message: its name, how large it is, and the button that brings it into the Player. */
+        /** A voice, a song or a film in a message: a button that plays it here, its name, how long and how large it is, and the button that brings it into the Player. */
         private static int file(Ui u, Os.Msg m, int x, int y, int w) {
-            boolean film = m.fk.equals("video"); int bw = 50; float k = Saved.progress(m);
-            u.box(x, y, w, 22, 0xFF0D1314); u.box(x, y, 2, 22, Os.accent()); u.text(film ? "▶" : "♪", x + 6, y + 7, Os.accent()); u.text(m.fn, x + 17, y + 3, INK, w - 22 - bw);
-            String size = m.fs <= 0 ? "" : m.fs >= 1 << 20 ? String.format(java.util.Locale.ROOT, "%.1f ", m.fs / 1048576f) + L("МБ", "MB") : Math.max(1, m.fs >> 10) + L(" КБ", " KB"), len = m.ft <= 0 ? "" : m.ft / 60 + ":" + (m.ft % 60 < 10 ? "0" : "") + m.ft % 60;
-            String under = !m.wrong.isEmpty() ? Saved.brief(m.wrong) : m.kept ? L("лежит в «Плеере»", "it is in the Player") : k < 0 ? len + (len.isEmpty() || size.isEmpty() ? "" : " · ") + size : k < 0.01f ? L("сервер готовит…", "the server prepares it…") : L("загрузка ", "loading ") + (int) (k * 100) + "%";
-            u.text(under, x + 17, y + 12, !m.wrong.isEmpty() ? RED : m.kept ? Os.accent() : DIM, w - 22 - (Saved.never(m.wrong) ? 0 : bw)); u.spot("file:" + m.fn, x, y, w, 22);
+            boolean film = m.fk.equals("video"), spoken = m.fk.equals("voice"), here = Play.is(m), on = here && !Play.waiting(); int bw = 50, ix = x + 23; float k = Saved.progress(m); u.box(x, y, w, 22, 0xFF0D1314); u.spot("play:" + m.id, x + 2, y + 2, 18, 18);
+            if (u.button(here && Play.waiting() ? "…" : here && Play.playing() ? "||" : "►", x + 2, y + 2, 18, 18, true, here)) { if (film) Play.Cine.open(m); else Play.press(m); }
+            boolean never = Saved.never(m.wrong), side = !m.kept && !never; int room = w - 26 - (side || k >= 0 ? bw + 4 : 0); u.text(spoken ? L("Голосовое", "Voice message") : film ? "▶ " + m.fn : "♪ " + m.fn, ix, y + 3, INK, room);
+            String size = m.fs <= 0 ? "" : size(m.fs), len = m.ft <= 0 ? "" : m.ft / 60 + ":" + (m.ft % 60 < 10 ? "0" : "") + m.ft % 60;
+            String under = !m.wrong.isEmpty() ? Saved.brief(m.wrong) : on ? AppsMedia.time(Play.at()) + " / " + AppsMedia.time(Play.length()) : here ? Play.coming() < 0.01f ? L("сервер готовит", "being made ready") : L("загрузка ", "loading ") + (int) (Play.coming() * 100) + "%" : k >= 0 ? k < 0.01f ? L("сервер готовит", "being made ready") : L("загрузка ", "loading ") + (int) (k * 100) + "%" : m.kept ? L("лежит в «Плеере»", "it is in the Player") : len + (len.isEmpty() || size.isEmpty() || spoken ? "" : " · ") + (spoken && !len.isEmpty() ? "" : size);
+            u.text(under, ix, y + 12, !m.wrong.isEmpty() ? RED : on || m.kept ? Os.accent() : DIM, room); u.spot("file:" + m.fn, x, y, w, 22);
+            if (on && Play.length() > 0) u.box(ix, y + 21, (int) ((long) room * Play.at() / Play.length()), 1, Os.accent());
             if (k >= 0) { u.box(x + w - bw - 2, y + 9, bw, 4, 0xFF1C2628); u.box(x + w - bw - 2, y + 9, Math.max(1, (int) (bw * k)), 4, Os.accent()); }
-            else if (!m.kept && !Saved.never(m.wrong) && u.button(m.wrong.isEmpty() ? L("Скачать", "Download") : L("Ещё раз", "Again"), x + w - bw - 2, y + 4, bw, 14)) Saved.ask(m);
+            else if (side && u.button(m.wrong.isEmpty() ? L("Скачать", "Download") : L("Ещё раз", "Again"), x + w - bw - 2, y + 4, bw, 14)) Saved.ask(m);
             return 24;
         }
     }

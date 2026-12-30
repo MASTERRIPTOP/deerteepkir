@@ -30,12 +30,14 @@ public final class Fit {
         } catch (IOException | RuntimeException e) { has = false; } catch (InterruptedException e) { Thread.currentThread().interrupt(); return false; }
         return has;
     }
-    private static long asked;
+    private static long asked; private static Boolean nice;
+    /** Whether this machine knows how to let the game go first. */
+    private static synchronized boolean polite() { if (nice == null) nice = Files.isExecutable(Path.of("/usr/bin/nice")) || Files.isExecutable(Path.of("/bin/nice")); return nice; }
     static synchronized void again() { has = null; }
 
     public static Made make(String kind, String name, byte[] raw) throws No, IOException, InterruptedException {
         String stem = name.lastIndexOf('.') > 0 ? name.substring(0, name.lastIndexOf('.')) : name;
-        if (kind.equals("music")) {
+        if (kind.equals("music") || kind.equals("voice")) {
             if (name.matches(Media.SOUND) && Media.millis(raw) >= 500) return new Made(name, raw);
             byte[] said = voice(raw); if (said != null) return new Made(stem + ".wav", said);                // a voice message: opened here, no tool asked for
             String in = sound(raw); if (in == null) throw new No("bad"); if (!ffmpeg()) throw new No("tool");
@@ -53,6 +55,22 @@ public final class Fit {
         throw new No("kind");
     }
 
+    /**
+     * A film of the game, or one of another messenger, as Telegram and Discord show it where it stands: MP4, no larger than this. Two threads at most and
+     * behind everything else, since the game runs on the same machine. Null when there is no ffmpeg here or it did not work.
+     */
+    static byte[] mp4(byte[] raw, int secs, long most) throws IOException, InterruptedException {
+        String in = film(raw) ? "avi" : moving(raw); if (in == null || !ffmpeg()) return null; int len = secs > 0 ? secs : Math.max(1, Media.millis(raw) / 1000), sound = 64, kbps = (int) Math.max(90, Math.min(2200, most * 8 * 0.9 / len / 1000 - sound));
+        String look = "scale=w='min(960,iw)':h='min(960,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2";
+        for (String[] c : new String[][]{{"-c:v", "libx264", "-preset", "veryfast", "-crf", "25", "-maxrate", kbps + "k", "-bufsize", kbps * 2 + "k"}, {"-c:v", "mpeg4", "-b:v", Math.min(1400, kbps) + "k", "-maxrate", kbps + "k", "-bufsize", kbps * 2 + "k"}}) {
+            List<String> how = new ArrayList<>(List.of("-threads", "2", "-t", "600", "-vf", look)); how.addAll(List.of(c)); how.addAll(List.of("-pix_fmt", "yuv420p", "-c:a", "aac", "-b:a", sound + "k", "-ac", "2", "-movflags", "+faststart", "-f", "mp4"));
+            try { byte[] o = run(raw, in, "mp4", 300, how.toArray(new String[0])); if (o != null && o.length <= most) return o; } catch (No e) { /* the other way, then */ }
+        }
+        return null;
+    }
+
+    /** Opus in an Ogg file, which the player of the game opens through {@link #voice}. */
+    public static boolean opus(byte[] b) { return b.length > 64 && is(b, 0, "OggS") && is(b, 28, "OpusHead"); }
     /**
      * A voice message as Telegram and Discord send them: Opus in an Ogg file, which the game does not play. It is opened with the coder the mod's
      * own radio speaks through and written out as plain sound, one channel at 16000 a second: a minute is two megabytes. This needs no ffmpeg.
@@ -121,7 +139,7 @@ public final class Fit {
         Path dir = Files.createTempDirectory("monolith-fit"), a = dir.resolve("in." + in), b = dir.resolve("out." + out), log = dir.resolve("log.txt");
         try {
             Files.write(a, raw);
-            List<String> c = new ArrayList<>(List.of(tool(), "-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-protocol_whitelist", "file", "-i", a.toString(), "-map_metadata", "-1"));
+            List<String> c = new ArrayList<>(polite() ? List.of("nice", "-n", "15") : List.of()); c.addAll(List.of(tool(), "-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-protocol_whitelist", "file", "-i", a.toString(), "-map_metadata", "-1"));
             c.addAll(List.of(how)); c.add(b.toString());
             Process p = new ProcessBuilder(c).directory(dir.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start(); p.getOutputStream().close();
             if (!p.waitFor(seconds, TimeUnit.SECONDS)) { p.destroyForcibly(); p.waitFor(5, TimeUnit.SECONDS); System.err.println("[monolith_f35b] ffmpeg took over " + seconds + " s, stopped"); return null; }

@@ -41,6 +41,16 @@ public final class Talker {
     private record Where(Vec3 at, boolean wall) { }
     private static final Map<UUID, Where> PLACES = new ConcurrentHashMap<>();
     private static Thread thread;
+    /** A voice message being spoken. While it runs the microphone serves it alone: nobody near hears it and no radio carries it. */
+    public static final class Tape {
+        public static final int MOST = 120_000; private final com.monolith.f35b.os.Ogg.Writer w; public volatile int ms; public volatile boolean full;
+        private Tape() throws OpusException { w = new com.monolith.f35b.os.Ogg.Writer(); }
+        public static Tape make() { try { return new Tape(); } catch (OpusException | RuntimeException | LinkageError e) { return null; } }
+        private void add(short[] f) throws OpusException { if (full) return; w.add(f); ms = w.ms(); full = ms >= MOST; }
+        /** The file, an Opus voice as the messengers send them. */
+        public byte[] end() { return w.end(); }
+    }
+    public static volatile Tape tape;
     /** For the tests: speaks instead of the microphone. */
     public static volatile Supplier<short[]> instead;
 
@@ -62,7 +72,7 @@ public final class Talker {
     // ------------------------------------------------------------------ the thread
     private static void run() {
         while (true) {
-            try { if (!world) { close(); hush(); Thread.sleep(200); continue; } boolean busy = mic(); busy |= ears(); Thread.sleep(busy ? 5 : Os.set.mic || instead != null ? 10 : 40); }
+            try { if (!world) { close(); hush(); Thread.sleep(200); continue; } boolean busy = mic(); busy |= ears(); Thread.sleep(busy ? 5 : Os.set.mic || instead != null || tape != null ? 10 : 40); }
             catch (InterruptedException e) { return; }
             catch (Throwable e) { trouble = String.valueOf(e.getMessage()); System.err.println("[monolith_f35b] voice: " + e); try { close(); hush(); Thread.sleep(3000); } catch (InterruptedException x) { return; } catch (Throwable x) { return; } }
         }
@@ -87,13 +97,19 @@ public final class Talker {
     }
     private static float low1, low2;
     private static boolean mic() throws OpusException {
-        boolean on = Os.set.mic || instead != null; if (!on) { if (device != 0) close(); level = 0; talking = false; if (was) finish(); return false; } listen(); boolean any = false;
+        Tape w = tape; boolean on = Os.set.mic || instead != null || w != null; if (!on) { if (device != 0) close(); level = 0; talking = false; if (was) finish(); return false; } listen(); boolean any = false;
         for (short[] f; (f = HEARD.poll()) != null; any = true) { frames++;
             double sum = 0; float gain = Os.set.micGain * 2.2f; for (int i = 0; i < FRAME; i++) { float v = f[i]; hp1 = 0.985f * (hp1 + v - hp0); hp0 = v; float o = hp1 * gain; o = o > 24000 ? 24000 + (o - 24000) * 0.25f : o < -24000 ? -24000 + (o + 24000) * 0.25f : o; f[i] = (short) Math.max(-32768, Math.min(32767, o)); sum += o * (double) o; }
             float l = (float) Math.min(1, Math.sqrt(sum / FRAME) / 7000); level = level * 0.7f + l * 0.3f; floor += (l - floor) * (l < floor ? 0.08f : 0.0015f); boolean key = near || radio, voice = l > Math.max(Os.set.vadAt * Os.set.vadAt, Math.max(Math.min(0.25f, floor * 2.4f), echo())); if (Os.set.vad && voice) hang = 20; else if (hang > 0) hang--; boolean speak = Os.set.selfTest || key || Os.set.vad && hang > 0;
+            if (w != null) { if (was) finish(); if (voice) hang = 0; even(f, l, voice); w.add(f); talking = false; BEFORE.clear(); continue; }                 // spoken into a message, not into the air
             int how = Os.set.selfTest ? Voice.SELF : radio ? Os.set.voiceTo == 2 ? Voice.COUNTRY : Voice.RADIO : near || Os.set.voiceTo == 0 ? new int[]{Voice.WHISPER, Voice.NEAR, Voice.SHOUT}[Math.max(0, Math.min(2, Os.set.voiceLoud))] : Os.set.voiceTo == 2 ? Voice.COUNTRY : Voice.RADIO;
-            if (was && (!speak || how != wasMode)) finish(); if (speak) { if (enc == null) { enc = new OpusEncoder(RATE, 1, OpusApplication.OPUS_APPLICATION_VOIP); enc.setBitrate(26000); enc.setComplexity(4); enc.setSignalType(OpusSignal.OPUS_SIGNAL_VOICE); } if (!was) { was = true; wasMode = how; if (!key) for (short[] b : BEFORE) pack(b); } mode = how; if (Os.set.micAuto) { if (voice) { float want = 0.32f / Math.max(0.01f, l * auto); auto = Math.max(0.6f, Math.min(5, auto * (want < 1 ? Math.max(0.96f, want) : Math.min(1.012f, want)))); } for (int i = 0; i < FRAME; i++) { float o = f[i] * auto; f[i] = (short) (o > 24000 ? 24000 + Math.min(8000, (o - 24000) * 0.25f) : o < -24000 ? -24000 + Math.max(-8000, (o + 24000) * 0.25f) : o); } } pack(f); } talking = speak; if (!speak) { BEFORE.add(f); while (BEFORE.size() > 3) BEFORE.poll(); } else BEFORE.clear();     // the moments before, so that the first sound is not cut off
+            if (was && (!speak || how != wasMode)) finish(); if (speak) { if (enc == null) { enc = new OpusEncoder(RATE, 1, OpusApplication.OPUS_APPLICATION_VOIP); enc.setBitrate(26000); enc.setComplexity(4); enc.setSignalType(OpusSignal.OPUS_SIGNAL_VOICE); } if (!was) { was = true; wasMode = how; if (!key) for (short[] b : BEFORE) pack(b); } mode = how; if (Os.set.micAuto) even(f, l, voice); pack(f); } talking = speak; if (!speak) { BEFORE.add(f); while (BEFORE.size() > 3) BEFORE.poll(); } else BEFORE.clear();     // the moments before, so that the first sound is not cut off
         } return any;
+    }
+    /** Brings a quiet voice up and a loud one down, slowly, so that all of them are about as loud. */
+    private static void even(short[] f, float l, boolean voice) {
+        if (voice) { float want = 0.32f / Math.max(0.01f, l * auto); auto = Math.max(0.6f, Math.min(5, auto * (want < 1 ? Math.max(0.96f, want) : Math.min(1.012f, want)))); }
+        for (int i = 0; i < FRAME; i++) { float o = f[i] * auto; f[i] = (short) (o > 24000 ? 24000 + Math.min(8000, (o - 24000) * 0.25f) : o < -24000 ? -24000 + Math.max(-8000, (o + 24000) * 0.25f) : o); }
     }
     /** Without headphones: while somebody else is heard one has to speak louder than his echo. */
     private static float echo() { if (!Os.set.aloud) return 0; float e = 0; long now = System.currentTimeMillis(); for (Speaker s : VOICES.values()) if (now - s.last < 600) e = Math.max(e, s.loud); return e * 0.7f; }

@@ -67,7 +67,7 @@ public final class TankClient {
         for (var k : com.monolith.f35b.physics.Fleet.ALL) if (!k.ifv) EntityRendererRegistry.register(MonolithF35B.FLEET.get(k.id), c -> new TankRenderer(c, TankRenderer.of(k)));
         for (var k : com.monolith.f35b.physics.Fleet.ALL) if (k.ifv) EntityRendererRegistry.register(MonolithF35B.IFVS.get(k.id), c -> new TankRenderer(c, TankRenderer.of(k)));
         EntityRendererRegistry.register(MonolithF35B.IFVS.get("btr4"), c -> new TankRenderer(c, TankRenderer.BTR4));
-        EntityRendererRegistry.register(MonolithF35B.SOLDIER, SoldierRenderer::new);
+        EntityRendererRegistry.register(MonolithF35B.SOLDIER, SoldierRenderer::new); EntityRendererRegistry.register(MonolithF35B.WARLORD, c -> (net.minecraft.client.renderer.entity.EntityRenderer) new SoldierRenderer(c));
         EntityRendererRegistry.register(MonolithF35B.SHELL, ShellRenderer::new);
         TankHud.register();
         TankEntity.clientDrive = TankClient::drive;

@@ -53,8 +53,9 @@ final class Dc implements Bridge.Bot {
     /** Says how long the place it wrote to wants to rest now. */
     private record Reply(JsonElement body, long rest) { }
     private HttpRequest.Builder to(String path, boolean mine) { HttpRequest.Builder b = HttpRequest.newBuilder(URI.create(api + path)).timeout(Duration.ofSeconds(25)).header("User-Agent", AGENT); return mine ? b.header("Authorization", "Bot " + token) : b; }
-    private Reply rest(String how, String path, JsonElement body, byte[] pic, boolean mine) throws IOException, InterruptedException {
-        HttpRequest.Builder b = to(path, mine);
+    private Reply rest(String how, String path, JsonElement body, byte[] pic, boolean mine) throws IOException, InterruptedException { return rest(how, path, body, pic, null, mine); }
+    private Reply rest(String how, String path, JsonElement body, byte[] pic, Bridge.Out file, boolean mine) throws IOException, InterruptedException {
+        HttpRequest.Builder b = to(path, mine); if (file != null) { String edge = Tg.edge(); b.timeout(Duration.ofSeconds(240)).header("Content-Type", "multipart/form-data; boundary=" + edge).method(how, HttpRequest.BodyPublishers.ofByteArray(Tg.parts(edge, of("payload_json", G.toJson(body)), "files[0]", file))); } else
         if (pic != null) { String edge = Tg.edge(); b.header("Content-Type", "multipart/form-data; boundary=" + edge).method(how, HttpRequest.BodyPublishers.ofByteArray(Tg.parts(edge, of("payload_json", G.toJson(body)), "files[0]", Tg.file(pic), pic))); }
         else if (body != null) b.header("Content-Type", "application/json").method(how, HttpRequest.BodyPublishers.ofString(G.toJson(body))); else b.method(how, HttpRequest.BodyPublishers.noBody());
         HttpResponse<String> a = net.send(b.build(), HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8)); int c = a.statusCode(); long rest = a.headers().firstValue("x-ratelimit-remaining").orElse("1").equals("0") ? seconds(a.headers().firstValue("x-ratelimit-reset-after").orElse("1")) : 0;
@@ -117,7 +118,8 @@ final class Dc implements Bridge.Bot {
         JsonObject a = in(m, "author"); int type = m.has("type") ? m.get("type").getAsInt() : 0; if (a == null || Tg.is(a, "bot") || m.has("webhook_id") || type != 0 && type != 19) return; String chat = s(m, "channel_id"), id = s(m, "id"), who = s(a, "id"); boolean direct = s(m, "guild_id").isEmpty(); if (direct) doors.put(who, chat);
         String by = s(in(m, "member"), "nick"); if (by.isEmpty()) by = s(a, "global_name"); if (by.isEmpty()) by = s(a, "username"); String text = plain(m), shot = ""; StringBuilder more = new StringBuilder(); Bridge.File sent = null; boolean wanted = Bridge.wanted(Bridge.DC, chat, "", direct, who);
         if (m.has("attachments")) for (JsonElement e : m.getAsJsonArray("attachments")) { JsonObject f = e.getAsJsonObject(); String mime = s(f, "content_type"), name = s(f, "filename"), kind = mime.startsWith("audio/") || name.matches("(?i).*\\.(mp3|ogg|oga|opus|wav|m4a|aac|flac)") ? "music" : mime.startsWith("video/") || name.matches("(?i).*\\.(mp4|m4v|mov|mkv|webm|avi)") ? "video" : "";
-            if (sent == null && wanted && !kind.isEmpty() && !s(f, "id").isEmpty()) { sent = new Bridge.File(kind, name.isEmpty() ? kind + " " + id : name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", " ").strip(), f.has("size") && f.get("size").isJsonPrimitive() ? f.get("size").getAsLong() : 0, "dc:" + chat + "/" + id + "/" + s(f, "id"), 0); continue; }      // a song or a film: fetched when somebody in the game asks for it
+            boolean spoken = f.has("waveform") || f.has("duration_secs") && kind.equals("music") && name.startsWith("voice-message"); if (spoken) kind = "voice"; int secs = f.has("duration_secs") && f.get("duration_secs").isJsonPrimitive() ? (int) Math.ceil(f.get("duration_secs").getAsDouble()) : 0;
+            if (sent == null && wanted && !kind.isEmpty() && !s(f, "id").isEmpty()) { sent = new Bridge.File(kind, name.isEmpty() ? kind + " " + id : name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", " ").strip(), f.has("size") && f.get("size").isJsonPrimitive() ? f.get("size").getAsLong() : 0, "dc:" + chat + "/" + id + "/" + s(f, "id"), secs); continue; }      // a song or a film: fetched when somebody in the game asks for it
             if (shot.isEmpty() && s(f, "content_type").startsWith("image/")) shot = small(f); else more.append(s(f, "content_type").startsWith("video/") ? "[видео] " : s(f, "content_type").startsWith("audio/") ? "[голосовое] " : "[файл " + s(f, "filename") + "] "); }
         if (m.has("sticker_items")) for (JsonElement e : m.getAsJsonArray("sticker_items")) more.append("[стикер ").append(s(e.getAsJsonObject(), "name")).append("] ");
         Bridge.File file = sent;
@@ -162,7 +164,8 @@ final class Dc implements Bridge.Bot {
     }
 
     // ------------------------------------------------------------------ speaking
-    private static final class Said extends Mail.Job { final Room room; final Line line; Said(Room r, Line l) { room = r; line = l; } }
+    private boolean fits(Bridge.Out f) { return f != null && f.data() != null && f.data().length < (long) Math.max(1, Bridge.set.discord_file_mb) * 1_000_000L; }
+    private static final class Said extends Mail.Job { final Room room; final Line line; boolean named; Said(Room r, Line l) { room = r; line = l; } }
     private static final class Told extends Mail.Job { final String who, lang, about; final Line line; Told(String w, String g, Line l, String a) { who = w; lang = g; line = l; about = a; } }
     private static final class Answer extends Mail.Job { final String chat, to, text; final byte[] png; Answer(String c, String n, String t, byte[] p) { chat = c; to = n; text = t; png = p; } }
     private static final class Late extends Mail.Job { final String key, text; final byte[] png; Late(String k, String t, byte[] p) { key = k; text = t; png = p; } }
@@ -195,20 +198,22 @@ final class Dc implements Bridge.Bot {
                 case Commands c -> { commands(); return new Sent(1, 0); }
                 case Told t -> {
                     String at = doors.get(t.who); if (at == null) { at = s(rest("POST", "/users/@me/channels", of("recipient_id", t.who), null, true).body.getAsJsonObject(), "id"); doors.put(t.who, at); } String[] w = t.line.in(t.lang);
-                    Reply r = rest("POST", "/channels/" + at + "/messages", of("content", cut((t.line.sign.isEmpty() ? "" : t.line.sign + " ") + (t.line.by.isEmpty() ? "" : "**" + safe(t.line.by) + "**: ") + words(w)), "allowed_mentions", silent(), "flags", 4), t.line.pic, true); Bridge.about(Bridge.DC, at, s(r.body.getAsJsonObject(), "id"), t.about); return new Sent(1, 900 + r.rest);
+                    Reply r = rest("POST", "/channels/" + at + "/messages", of("content", cut((t.line.sign.isEmpty() ? "" : t.line.sign + " ") + (t.line.by.isEmpty() ? "" : "**" + safe(t.line.by) + "**: ") + words(w) + (t.line.file == null || fits(t.line.file) ? "" : " " + safe(t.line.file.mark()))), "allowed_mentions", silent(), "flags", 4), t.line.pic, fits(t.line.file) ? t.line.file : null, true); Bridge.about(Bridge.DC, at, s(r.body.getAsJsonObject(), "id"), t.about); return new Sent(1, 900 + r.rest);
                 }
                 case Said x -> { return room(x, q); }
                 default -> { return new Sent(1, 0); }
             }
         }
+        /** It is larger than this server of Discord takes: from now on only its name goes. */
+        private void fallen(Said x) { x.named = true; }
         private Sent room(Said x, List<Job> q) throws IOException, InterruptedException {
             Room r = x.room; if (r.hook.isEmpty()) hook(r); boolean hook = !r.hook.equals("-"); int all = 0; for (Job j : q) if (j instanceof Said) all++; boolean crowd = all > 6 || !hook;              // when much has gathered, or without a webhook, several people go into one message
-            StringBuilder b = new StringBuilder(); byte[] pic = null; int n = 0; String by = x.line.by; for (Job j : q) { if (!(j instanceof Said k) || k.room != r || n > 0 && (k.line.pic != null || !crowd && !k.line.by.equals(by) || b.length() > 1200)) break; if (n++ > 0) b.append('\n'); String[] w = k.line.in(r.lang); if (!k.line.sign.isEmpty()) b.append(k.line.sign).append(' '); if (crowd && !k.line.by.isEmpty()) b.append("**").append(safe(k.line.by)).append("**: "); b.append(words(w)); if (k.line.pic != null) { pic = k.line.pic; break; } }
+            StringBuilder b = new StringBuilder(); byte[] pic = null; Bridge.Out file = null; int n = 0; String by = x.line.by; for (Job j : q) { if (!(j instanceof Said k) || k.room != r || n > 0 && (k.line.pic != null || k.line.file != null || !crowd && !k.line.by.equals(by) || b.length() > 1200)) break; if (n++ > 0) b.append('\n'); String[] w = k.line.in(r.lang); if (!k.line.sign.isEmpty()) b.append(k.line.sign).append(' '); if (crowd && !k.line.by.isEmpty()) b.append("**").append(safe(k.line.by)).append("**: "); b.append(words(w)); if (k.line.file != null) { if (fits(k.line.file) && !k.named) file = k.line.file; else b.append(b.length() == 0 || b.charAt(b.length() - 1) == ' ' ? "" : " ").append(safe(k.line.file.mark())); break; } if (k.line.pic != null) { pic = k.line.pic; break; } }
             JsonObject o = of("content", cut(b.toString()), "allowed_mentions", silent(), "flags", 4); Reply a;
             if (hook) {
                 String face = x.line.face; o.addProperty("username", crowd || by.isEmpty() ? "MONOLITH" : called(by)); if (!crowd && !avatar.isEmpty() && face.matches("\\w{2,16}")) o.addProperty("avatar_url", avatar.replace("{name}", face));
-                try { a = rest("POST", "/webhooks/" + r.hook + "?wait=true" + (r.parent.isEmpty() ? "" : "&thread_id=" + r.id), o, pic, false); } catch (Refused e) { if (e.code != 404) throw e; r.hook = ""; if (++x.tries > 2) throw e; return new Sent(0, 500); }          // somebody has deleted it
-            } else a = rest("POST", "/channels/" + r.id + "/messages", o, pic, true);
+                try { a = rest("POST", "/webhooks/" + r.hook + "?wait=true" + (r.parent.isEmpty() ? "" : "&thread_id=" + r.id), o, pic, file, false); } catch (Refused e) { if (e.code == 413 && file != null) { fallen(x); return new Sent(0, 300); } if (e.code != 404) throw e; r.hook = ""; if (++x.tries > 2) throw e; return new Sent(0, 500); }          // somebody has deleted it
+            } else a = rest("POST", "/channels/" + r.id + "/messages", o, pic, file, true);
             if (r.trouble != null) { r.trouble = null; Bridge.touch(); } return new Sent(n, 350 + a.rest);
         }
         private void look(Room r) throws IOException, InterruptedException { JsonObject c = rest("GET", "/channels/" + r.id, null, null, true).body.getAsJsonObject(); if (List.of("10", "11", "12").contains(s(c, "type"))) r.parent = s(c, "parent_id"); if (!s(c, "name").isEmpty()) r.name = "#" + s(c, "name"); r.hook = ""; Bridge.touch(); }

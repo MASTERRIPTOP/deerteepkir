@@ -92,7 +92,7 @@ public final class OsServer {
         chat.register(first, (m, who, kind) -> { if (server != null) Bridge.game(who, m.signedContent()); return true; });
         net.fabricmc.fabric.api.message.v1.ServerMessageEvents.CHAT_MESSAGE.register((m, who, kind) -> { if (server != null) Talk.game(server, m.signedContent(), who); });
     }
-    private static void clear() { CHAT.clear(); MARKS.clear(); MEN.clear(); FLEET.clear(); NEWS.clear(); ADS.clear(); CAMS.clear(); SEEN.clear(); WANTS.clear(); UPS.clear(); OWN.clear(); MISSED.clear(); FETCHING.clear(); FILMING.clear(); kept = -1; GATES.clear(); Guns.clear(); Art.clear(); next = 1; }
+    private static void clear() { CHAT.clear(); MARKS.clear(); MEN.clear(); FLEET.clear(); NEWS.clear(); ADS.clear(); CAMS.clear(); SEEN.clear(); WANTS.clear(); UPS.clear(); OWN.clear(); Clips.clear(); MISSED.clear(); FETCHING.clear(); FILMING.clear(); kept = -1; GATES.clear(); Guns.clear(); Art.clear(); next = 1; }
 
     // ------------------------------------------------------------------ small things
     public static void tell(ServerPlayer p, String op, CompoundTag t) { if (ServerPlayNetworking.canSend(p, Wire.Tell.TYPE)) ServerPlayNetworking.send(p, new Wire.Tell(op, t)); }
@@ -155,6 +155,7 @@ public final class OsServer {
             case "tongue" -> { me.putBoolean("own", !t.getBooleanOr("on", true)); dirty = true; hello(p); }
             case "say" -> say(p, t);
             case "pic" -> picture(p, t);
+            case "clip" -> Clips.up(p, t);
             case "file" -> file(p, t);
             case "read" -> {
                 String ch = t.getStringOr("ch", ""); long at = Math.min(t.getLongOr("t", 0), System.currentTimeMillis()); if (ch.isEmpty() || ch.length() > 90 || at <= 0) return;
@@ -230,7 +231,9 @@ public final class OsServer {
             if (own == null || !own.contains(big) || f == null || !Files.isRegularFile(f)) { note(p, "Фото не дошло до сервера, отправь ещё раз", "The photo did not reach the server, send it again"); return; }
             pic = Files.readAllBytes(f);
         }
-        if (text.isEmpty() && pic.length == 0 || pic.length > (big.isEmpty() ? PICTURE : BIG)) return;
+        String sum = t.getStringOr("clip", ""); Clips.Held clip = sum.isEmpty() ? null : Clips.held(p, sum);                      // a voice, a song or a film brought up the same way
+        if (!sum.isEmpty() && clip == null) { note(p, "Файл не дошёл до сервера, отправь ещё раз", "The file did not reach the server, send it again"); return; }
+        if (text.isEmpty() && pic.length == 0 && clip == null || pic.length > (big.isEmpty() ? PICTURE : BIG)) return;
         SPOKE.put(p, now);
         List<ServerPlayer> to = new ArrayList<>(); CompoundTag m = new CompoundTag();
         if (ch.equals("f")) { String f = freq(p); if (f.isEmpty()) return; ch = "f:" + f; to = mates(f); }
@@ -246,8 +249,11 @@ public final class OsServer {
             keep(m, pic);
         }
         if (t.getBooleanOr("sos", false)) m.putBoolean("sos", true); m.putString("who", p.getStringUUID()); m.putString("by", p.getGameProfile().name()); m.putString("text", text); String from = text.startsWith("@p:") ? "" : Talk.lang(text);
-        if (ch.startsWith("d")) { String far = Bridge.letter(p.getStringUUID(), p.getGameProfile().name(), m.getStringOr("to", ""), text, from, pic); if (!far.isEmpty()) m.putString("far", far); }
-        spread(ch, m, from, to); Bridge.said(p, ch, m, pic);
+        if (clip != null) clip.into(m); boolean letter = ch.startsWith("d"); String other = m.getStringOr("to", "");
+        if (letter) { String far = clip == null ? Bridge.letter(p.getStringUUID(), p.getGameProfile().name(), other, text, from, pic) : Bridge.far(other); if (!far.isEmpty()) m.putString("far", far); }
+        spread(ch, m, from, to); byte[] shot = pic; String room = ch, lang = from;
+        if (clip == null) Bridge.said(p, ch, m, pic);
+        else if (Bridge.carries(ch, other)) Clips.out(clip, f -> { if (letter) Bridge.letter(p.getStringUUID(), p.getGameProfile().name(), other, text, lang, shot, f); else Bridge.said(p, room, m, shot, f); });
         if (pic.length > 0 && ch.equals("all")) com.monolith.f35b.war.Jobs.did(p, "photo", "", 1);
     }
     private static void keep(CompoundTag m, byte[] pic) throws IOException { String h = Media.hash(pic); Path f = pictures().resolve(h); if (!Files.exists(f)) { Files.createDirectories(pictures()); Files.write(f, pic); } m.putString("pic", h); m.putInt("picn", pic.length); }
@@ -272,10 +278,14 @@ public final class OsServer {
     }
 
     // ------------------------------------------------------------------ songs and films that came with messages from outside
+    /** Voices, songs and films out of a pocket computer: one piece of them, the largest song, the largest film a player sends. The owner may allow less, or none. */
+    public static final int CLIP = 28000, CLIP_SONG = 16 << 20, CLIP_FILM = 24 << 20;
+    /** Work with files beside the game. */
+    static void beside(Runnable r) { FETCH.execute(r); }
     /** Who waits for which file, by the number of its message. */
     private static final Map<Long, java.util.Set<UUID>> FETCHING = new HashMap<>();
     private static final java.util.concurrent.ExecutorService FETCH = java.util.concurrent.Executors.newFixedThreadPool(2, r -> { Thread t = new Thread(r, "monolith-files"); t.setDaemon(true); return t; });
-    private static Path files() { return server.getWorldPath(LevelResource.ROOT).resolve("monolith_os").resolve("files"); }
+    static Path files() { return server.getWorldPath(LevelResource.ROOT).resolve("monolith_os").resolve("files"); }
     /** A message as players get it: where its file is fetched from stays here. */
     private static CompoundTag shown(CompoundTag m) { CompoundTag c = m.copy(); c.remove("fr"); return c; }
     private static CompoundTag find(String ch, long id) { var q = CHAT.get(ch); if (q != null) for (CompoundTag m : q) if (m.getLongOr("id", 0) == id) return m; return null; }
@@ -313,9 +323,10 @@ public final class OsServer {
     }
 
     /** A letter from one player to another, written on a telephone. */
-    static void letter(String from, String by, String to, String text, byte[] pic, String via) {
-        UUID a = uuid(from), b = uuid(to); if (a == null || b == null || a.equals(b) || text.isEmpty() && pic == null) return; if (text.startsWith("@p:")) text = "@ " + text.substring(1); String lang = Talk.lang(text), n = com.monolith.f35b.war.War.nameOfMan(to); CompoundTag m = strange(via, from, by, text, pic); m.putString("to", to); m.putString("toname", n); man(a).putString("name", by); if (!man(b).contains("name")) man(b).putString("name", n);
-        String far = Bridge.letter(from, by, to, text, lang, pic); if (!far.isEmpty()) m.putString("far", far); List<ServerPlayer> l = new ArrayList<>(); for (UUID u : new UUID[]{a, b}) { ServerPlayer p = server.getPlayerList().getPlayer(u); if (p != null) l.add(p); } spread(dm(a, b), m, lang, l);
+    static void letter(String from, String by, String to, String text, byte[] pic, String via) { letter(from, by, to, text, pic, via, null); }
+    static void letter(String from, String by, String to, String text, byte[] pic, String via, Bridge.File file) {
+        UUID a = uuid(from), b = uuid(to); if (a == null || b == null || a.equals(b) || text.isEmpty() && pic == null && file == null) return; if (text.startsWith("@p:")) text = "@ " + text.substring(1); String said = text, lang = Talk.lang(text), n = com.monolith.f35b.war.War.nameOfMan(to); CompoundTag m = strange(via, from, by, text, pic, file); m.putString("to", to); m.putString("toname", n); man(a).putString("name", by); if (!man(b).contains("name")) man(b).putString("name", n);
+        String far = file == null ? Bridge.letter(from, by, to, text, lang, pic) : Bridge.far(to); if (file != null && !far.isEmpty()) Bridge.bring(file, f -> Bridge.letter(from, by, to, said, lang, pic, f)); if (!far.isEmpty()) m.putString("far", far); List<ServerPlayer> l = new ArrayList<>(); for (UUID u : new UUID[]{a, b}) { ServerPlayer p = server.getPlayerList().getPlayer(u); if (p != null) l.add(p); } spread(dm(a, b), m, lang, l);
     }
     static boolean translates(ServerPlayer p) { return !man(p).getBooleanOr("own", false); }
     /** Fetches the other language for a message and sends it after. */
@@ -332,7 +343,7 @@ public final class OsServer {
         CompoundTag man = man(p); if (!man.contains("read")) { CompoundTag r = new CompoundTag(); r.putLong("*", System.currentTimeMillis()); man.put("read", r); dirty = true; }          // what was said before he first came is no news to him
         t.put("read", man.getCompoundOrEmpty("read").copy()); ListTag away = man.getListOrEmpty("away"); if (!away.isEmpty()) { t.put("away", away.copy()); man.remove("away"); dirty = true; }
         MISSED.remove(p.getUUID());
-        t.put("chat", l); t.putString("freq", f); t.putBoolean("hide", man(p).getBooleanOr("hide", false)); t.putBoolean("boss", Staff.commander(p)); t.putBoolean("own", !translates(p));
+        t.put("chat", l); t.putInt("clip", Clips.most()); t.putString("freq", f); t.putBoolean("hide", man(p).getBooleanOr("hide", false)); t.putBoolean("boss", Staff.commander(p)); t.putBoolean("own", !translates(p));
         tell(p, "hello", t); board(p);
     }
     private static void board(ServerPlayer p) { long old = System.currentTimeMillis() - 3 * 86_400_000L; ADS.removeIf(a -> a.getLongOr("time", 0) < old); CompoundTag t = new CompoundTag(); t.put("news", list(NEWS)); t.put("ads", list(ADS)); tell(p, "board", t); }
@@ -558,7 +569,7 @@ public final class OsServer {
         if (at + d.length >= all) { Files.move(tmp, folder.resolve(name), StandardCopyOption.REPLACE_EXISTING); rescan(null); }
         tell(p, "up", a);
     }
-    private static String safe(String s) { s = s.replaceAll("[\\p{Cntrl}\\\\/:*?\"<>|]", " ").strip(); while (s.startsWith(".")) s = s.substring(1); return s.length() > 90 ? s.substring(s.length() - 90) : s; }
+    static String safe(String s) { s = s.replaceAll("[\\p{Cntrl}\\\\/:*?\"<>|]", " ").strip(); while (s.startsWith(".")) s = s.substring(1); return s.length() > 90 ? s.substring(s.length() - 90) : s; }
 
     // ------------------------------------------------------------------ every tick, and between two games
     private static int tick;
@@ -566,7 +577,7 @@ public final class OsServer {
         if (server == null) return;
         serve();
         Guns.tick(); Bridge.tick();
-        if (++tick % 20 == 0) { drivers(); watch(); again(); } if (tick % 10 == 0 && !FILMING.isEmpty()) films(s);
+        if (++tick % 20 == 0) { drivers(); watch(); again(); Clips.tick(); } if (tick % 10 == 0 && !FILMING.isEmpty()) films(s);
         if (tick % 1200 == 0) Talk.minute();
         if (tick % 6000 == 0) { if (dirty) save(); rescan(null); }
     }

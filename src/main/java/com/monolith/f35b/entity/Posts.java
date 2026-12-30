@@ -52,12 +52,12 @@ public final class Posts {
             l.destroyBlock(h.getBlockPos(), false, who);
     }
 
-    private static double top(Level l, BlockPos p) { var s = l.getBlockState(p).getCollisionShape(l, p); return s.isEmpty() ? 0 : s.max(Direction.Axis.Y); }
+    static double top(Level l, BlockPos p) { var s = l.getBlockState(p).getCollisionShape(l, p); return s.isEmpty() ? 0 : s.max(Direction.Axis.Y); }
     private static boolean open(Level l, BlockPos p) {
         BlockState s = l.getBlockState(p);
         return s.getFluidState().isEmpty() && (top(l, p) <= 0.2 || DoorBlock.isWoodenDoor(s) || s.getBlock() instanceof DoorBlock && s.getValue(DoorBlock.OPEN));
     }
-    private static boolean stand(Level l, BlockPos p) { double t = top(l, p.below()); return t > 0.4 && t <= 1 && open(l, p) && open(l, p.above()); }
+    static boolean stand(Level l, BlockPos p) { double t = top(l, p.below()); return t > 0.4 && t <= 1 && open(l, p) && open(l, p.above()); }
     private static int sky(Level l, BlockPos p) { return l.getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()); }
 
     /**

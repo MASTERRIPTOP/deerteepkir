@@ -206,6 +206,8 @@ public class Autopilot implements ClientModInitializer {
                     case "panel" -> panel();
                     case "acts" -> acts();
                     case "unseen" -> unseen();
+                    case "company" -> company();
+                    case "warlord" -> warlord();
                     case "trailer" -> trailer();
                     case "film" -> trailerFilm(false);
                     case "filmup" -> trailerFilm(true);
@@ -446,6 +448,74 @@ public class Autopilot implements ClientModInitializer {
             int p = a[y][x], q = b[y][x]; all++; if (Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255)) > 24) row++;
         }
         return n * 1000.0 / all;
+    }
+    /** The warlord: how he comes, how he fights, his shield and his guard, and what is paid for him. */
+    private void warlord() {
+        final int X = 138000; clean(X); calm(); sweep(); cmd("gamemode creative @a"); cmd("clear @a"); view(CameraType.FIRST_PERSON); final com.monolith.f35b.entity.WarlordEntity[] w = new com.monolith.f35b.entity.WarlordEntity[1];
+        java.util.function.Supplier<Boolean> film = () -> get(m -> com.monolith.f35b.client.Scene.now != null); java.util.function.IntSupplier stage = () -> srv(l -> w[0].stage());
+        each("the warlord comes", () -> {
+            for (int[] h : new int[][]{{-16, -34}, {12, -30}, {-20, -12}}) cmd("fill " + (X + h[0]) + " -60 " + h[1] + " " + (X + h[0] + 6) + " -56 " + (h[1] + 5) + " minecraft:deepslate_bricks"); cmd("time set 13400"); at(X + 0.5, -60, 4.5, X + 0.5, -58.5, -14.5); run(m -> m.player.getAbilities().flying = false); waitTicks(30);
+            srv(l -> { w[0] = com.monolith.f35b.entity.WarlordEntity.call(l, new net.minecraft.world.phys.Vec3(X + 0.5, -60, -14.5)); return 0; }); boolean on = false; for (int i = 0; i < 30 && !on; i++) { waitTicks(1); on = film.get(); } check(on, "whoever is near sees him come as a film shows it");
+            waitTicks(34); shot("wa_1_boots"); waitTicks(20); shot("wa_2_nearer"); waitTicks(22); shot("wa_3_visor"); float had = get(m -> m.player.getHealth()); cmd("gamemode survival @a"); srv(l -> { var pl = l.players().get(0); pl.hurtServer(l, l.damageSources().generic(), 6); return 0; }); waitTicks(3); check(get(m -> m.player.getHealth()) >= had - 0.01f, "while it runs nobody is hurt"); cmd("gamemode creative @a");
+            waitTicks(24); shot("wa_4_his_men"); waitTicks(16); shot("wa_5_title"); boolean off = false; for (int i = 0; i < 90 && !off; i++) { waitTicks(1); off = !film.get(); } check(off, "then everybody has his own eyes again"); waitTicks(12);
+            check(stage.getAsInt() == com.monolith.f35b.entity.WarlordEntity.FIRST, "and he fights: stage " + stage.getAsInt()); int men = srv(l -> w[0].guard().size()); check(men >= 3, "his men stand behind him: " + men); check(get(m -> m.level.getEntity(srv0(w)) instanceof com.monolith.f35b.entity.WarlordEntity e && !e.isInvisible() && e.getBbHeight() > 2.4f), "he is there himself, not his bar alone, and taller than any man"); shot("wa_6_bar");
+        });
+        each("the warlord fights", () -> {
+            cmd("kill @e[type=monolith_f35b:soldier]"); cmd("gamemode survival @a"); cmd("effect give @a minecraft:resistance infinite 255 true"); cmd("effect give @a minecraft:saturation infinite 4 true"); java.util.Set<Integer> seen = new java.util.TreeSet<>(); String[] name = {"stride", "stand", "aim", "throw", "lift", "slam", "call", "crouch", "kneel"};
+            for (int i = 0; i < 260 && seen.size() < 5; i++) { waitTicks(4); int a = srv(l -> w[0].act()); if (a >= 20 && seen.add(a)) { waitTicks(a == com.monolith.f35b.entity.WarlordEntity.AIM ? 34 : 8); shot("wa_7_" + name[a - 20]); } if (i % 40 == 20) { double[] at = srv(l -> new double[]{w[0].getX(), w[0].getZ()}); double r = i % 80 == 20 ? 3.5 : 12; at(at[0] + r, -60, at[1] + 1, at[0], -58.2, at[1]); run(m -> m.player.getAbilities().flying = false); } else { double[] at = srv(l -> new double[]{w[0].getX(), w[0].getZ()}); run(m -> aimAt(m, at[0], -58.2, at[1])); } }
+            check(seen.contains(com.monolith.f35b.entity.WarlordEntity.AIM) && seen.contains(com.monolith.f35b.entity.WarlordEntity.SLAM) || seen.size() >= 5, "he strides, fires, throws and stamps: " + seen);
+        });
+        each("the warlord behind his shield", () -> {
+            srv(l -> { w[0].setHealth(w[0].getMaxHealth() * 0.6f); return 0; }); waitTicks(30); boolean up = srv(l -> w[0].shielded()); int men = srv(l -> w[0].guard().size()); check(stage.getAsInt() == com.monolith.f35b.entity.WarlordEntity.SECOND && up && men >= 4, "worn down by a third he calls his guard and stands behind a shield: " + men + " men"); double[] at = srv(l -> new double[]{w[0].getX(), w[0].getZ()}); at(at[0], -60, at[1] + 9, at[0], -58.6, at[1]); run(m -> m.player.getAbilities().flying = false); waitTicks(12); shot("wa_8_shield");
+            float h0 = srv(l -> w[0].getHealth()); srv(l -> w[0].hurtServer(l, l.damageSources().playerAttack(l.players().get(0)), 30) ? 1 : 0); float h1 = srv(l -> w[0].getHealth()); check(h1 >= h0 - 0.01f, "nothing goes through it"); srv(l -> { for (var g : java.util.List.copyOf(w[0].guard())) g.discard(); return 0; }); waitTicks(30); check(!srv(l -> w[0].shielded()), "his guard is gone, and so is the shield");
+            h0 = srv(l -> w[0].getHealth()); srv(l -> w[0].hurtServer(l, l.damageSources().playerAttack(l.players().get(0)), 30) ? 1 : 0); h1 = srv(l -> w[0].getHealth()); check(h1 < h0 - 5, "now he can be hurt: " + (h0 - h1));
+        });
+        each("the warlord out of his mind", () -> {
+            srv(l -> { w[0].setHealth(w[0].getMaxHealth() * 0.3f); return 0; }); waitTicks(20); check(stage.getAsInt() == com.monolith.f35b.entity.WarlordEntity.THIRD, "at a third of his life he loses his head"); boolean leap = false; for (int i = 0; i < 300 && !leap; i++) { waitTicks(3); leap = srv(l -> w[0].act() == com.monolith.f35b.entity.WarlordEntity.CROUCH && !w[0].onGround()); if (i % 30 == 0) { double[] at = srv(l -> new double[]{w[0].getX(), w[0].getZ()}); at(at[0], -60, at[1] + 15, at[0], -58.6, at[1]); run(m -> m.player.getAbilities().flying = false); } } if (leap) shot("wa_9_leap"); check(leap, "and leaps");
+        });
+        each("the warlord falls", () -> {
+            cmd("clear @a"); long m0 = srv(l -> com.monolith.f35b.war.War.moneyOf(l.players().get(0).getStringUUID())); double[] at = srv(l -> new double[]{w[0].getX(), w[0].getZ()}); at(at[0], -60, at[1] + 8, at[0], -58.6, at[1]); run(m -> m.player.getAbilities().flying = false); for (int i = 0; i < 60; i++) { boolean over = srv(l -> { w[0].hurtServer(l, l.damageSources().playerAttack(l.players().get(0)), 40); return w[0].stage() == com.monolith.f35b.entity.WarlordEntity.FALL; }); if (over) break; waitTicks(2); }
+            check(stage.getAsInt() == com.monolith.f35b.entity.WarlordEntity.FALL, "his life is out and he goes down on his knee"); waitTicks(34); check(film.get(), "that too is a film"); shot("wa_a_kneels"); boolean gone = false; for (int i = 0; i < 90 && !gone; i++) { waitTicks(2); gone = srv(l -> w[0].isRemoved()); } shot("wa_b_end"); waitTicks(20); check(gone, "and he is no more");
+            long m1 = srv(l -> com.monolith.f35b.war.War.moneyOf(l.players().get(0).getStringUUID())); check(m1 - m0 >= 15000, "whoever took him alone has all of the reward: " + (m1 - m0)); String bag = srv(l -> { StringBuilder b = new StringBuilder(); var inv = l.players().get(0).getInventory(); for (int i = 0; i < inv.getContainerSize(); i++) if (!inv.getItem(i).isEmpty()) b.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(inv.getItem(i).getItem()).getPath()).append('*').append(inv.getItem(i).getCount()).append(' '); return b.toString(); }); check(bag.contains("ammo_") || bag.isEmpty() && srv(l -> com.monolith.f35b.item.CarbineItem.gun("ak12", 30).isEmpty()), "and the spoils: " + bag); shot("wa_c_after"); cmd("gamemode creative @a"); cmd("effect clear @a"); cmd("kill @e[type=!player]"); cmd("time set noon");
+        });
+    }
+    private int srv0(com.monolith.f35b.entity.WarlordEntity[] w) { return w[0].getId(); }
+    private static void aimAt(Minecraft m, double x, double y, double z) { double dx = x - m.player.getX(), dy = y - m.player.getEyeY(), dz = z - m.player.getZ(); m.player.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz))); m.player.setXRot((float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)))); }
+    /** A company that marches round a base: in step, seen only while somebody is there, breaking up under fire and falling in again. */
+    private void company() {
+        final int X = 137000, Z = 0; clean(X); calm(); sweep(); cmd("gamemode creative @a"); cmd("clear @a"); view(CameraType.FIRST_PERSON); final com.monolith.f35b.army.Company[] c = new com.monolith.f35b.army.Company[1];
+        java.util.function.Supplier<double[]> line = () -> srv(l -> { double[] o = new double[7], r = new double[4]; for (SoldierEntity m : c[0].men()) { c[0].place(m, o); double d = Math.hypot(m.getX() - o[0], m.getZ() - o[2]); r[0] = Math.max(r[0], d); r[1] += d / c[0].men().size(); } r[2] = c[0].men().size(); r[3] = c[0].at; return r; });
+        // beside the way, a little before the column, looking at its middle
+        java.util.function.BiConsumer<Double, Double> beside = (ahead, off) -> { double[] o = srv(l -> { double[] q = new double[7]; c[0].way().at(c[0].at + ahead, q); return q; }); double[] m = srv(l -> { double[] q = new double[7]; c[0].way().at(c[0].at - 5, q); return q; }); at(o[0] + o[4] * off, -58.6, o[2] - o[3] * off, m[0], -59.2, m[2]); };
+        each("a company marches", () -> {
+            // a town of sorts about the base: houses, a pond, a wall with a gate, and the grass between them
+            for (int[] h : new int[][]{{22, 14}, {-26, 20}, {30, -16}, {-20, -30}, {6, 36}}) cmd("fill " + (X + h[0]) + " -60 " + h[1] + " " + (X + h[0] + 7) + " -55 " + (h[1] + 6) + " minecraft:stone_bricks");
+            cmd("fill " + (X - 40) + " -61 -8 " + (X - 27) + " -61 6 minecraft:water"); at(X + 0.5, -50, 6.5, X + 0.5, -60, 0.5);
+            srv(l -> { var g = com.monolith.f35b.entity.GarrisonEntity.place(l, new net.minecraft.core.BlockPos(X, -60, Z), l.players().get(0), 0, false, 2, 12); g.march(24, 34); c[0] = g.company; return 0; });
+            boolean way = false; for (int i = 0; i < 60 && !way; i++) { waitTicks(5); way = srv(l -> c[0].way() != null); } check(way, "the base finds a way round itself, between houses and water"); if (!way) return;
+            double[] w = srv(l -> new double[]{c[0].way().length, c[0].way().shuttle ? 1 : 0}); say("the way is " + Math.round(w[0]) + " blocks long, " + (w[1] > 0 ? "there and back" : "round"));
+            boolean there = false; for (int i = 0; i < 40 && !there; i++) { waitTicks(5); there = line.get()[2] == 24; } check(there, "twenty-four men are on their feet: " + line.get()[2]);
+            waitTicks(60); double[] a = line.get(); beside.accept(9.0, 7.0); waitTicks(14); shot("co_1_beside"); beside.accept(7.0, 1.2); waitTicks(10); shot("co_2_from_before"); double[] b0 = line.get(); waitTicks(100); double[] b = line.get();
+            check(a[1] < 0.6 && b[1] < 0.6 && b[0] < 2.2, String.format(Locale.ROOT, "they keep their places: %.2f off on the average, the worst %.2f", b[1], b[0]));
+            double went = (b[3] - b0[3] + w[0]) % w[0]; int st = srv(l -> c[0].state()); check(st == com.monolith.f35b.army.Company.HALT || went > 5.5 && went < 10.5, String.format(Locale.ROOT, "and go on at a march: %.1f blocks in five seconds, state %d", went, st));
+            int steps = get(m -> { java.util.Set<Integer> s = new java.util.HashSet<>(); for (var e : m.level.entitiesForRendering()) if (e instanceof SoldierEntity o && o.act() >= com.monolith.f35b.army.Company.RANK) s.add(o.act()); return s.size(); }); check(steps >= 3, "the officer, the flag and the ranks each hold themselves in their own way: " + steps);
+            beside.accept(-26.0, 10.0); waitTicks(12); shot("co_3_from_behind"); double[] o = srv(l -> { double[] q = new double[7]; c[0].way().at(c[0].at - 6, q); return q; }); at(o[0], -46, o[2] + 0.5, o[0], -60, o[2]); waitTicks(12); shot("co_4_from_above");
+            boolean halt = false; for (int i = 0; i < 260 && !halt; i++) { waitTicks(4); if (i % 12 == 0) beside.accept(6.0, 6.0); halt = srv(l -> c[0].state() == com.monolith.f35b.army.Company.HALT); } waitTicks(40); beside.accept(5.0, 6.0); waitTicks(10); shot("co_5_halted"); check(halt, "now and then they halt and look outward");
+        });
+        each("nobody there to see it", () -> {
+            double[] a = line.get(); at(X + 400.5, -60, 0.5, X + 400.5, -59, 20); waitTicks(120); double[] b = line.get(); int left = srv(l -> c[0].left);
+            check(b[2] == 0 && left == 24, "left alone the men are not there, but not forgotten: " + b[2] + " on their feet, " + left + " on the list"); double[] q = srv(l -> { double[] r = new double[7]; c[0].way().at(c[0].at, r); return r; }); say("and it has gone on from " + Math.round(a[3]) + " to " + Math.round(b[3]));
+            at(q[0] + 20, -58, q[2], q[0], -59, q[2]); boolean back = false; for (int i = 0; i < 60 && !back; i++) { waitTicks(5); back = line.get()[2] == 24; } check(back, "whoever comes back finds them marching: " + line.get()[2]);
+        });
+        each("a company under fire", () -> {
+            double[] q = srv(l -> { double[] r = new double[7]; c[0].way().at(c[0].at + 18, r); return r; }); at(q[0] + q[4] * 26, -52, q[2] - q[3] * 26, q[0], -60, q[2]); waitTicks(20);
+            srv(l -> { for (int i = 0; i < 6; i++) { var e = (SoldierEntity) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(MonolithF35B.id("soldier")).create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND); e.side = com.monolith.f35b.entity.Sides.ENEMY; e.setPos(q[0] + i * 1.6 - 4, -60, q[2] + 1); l.addFreshEntity(e); } return 0; });
+            boolean fight = false; for (int i = 0; i < 40 && !fight; i++) { waitTicks(3); fight = srv(l -> c[0].state() == com.monolith.f35b.army.Company.FIGHT); } check(fight, "they meet the enemy and break ranks"); waitTicks(50); shot("co_6_fight");
+            double[] off = line.get(); check(off[1] > 1.2, String.format(Locale.ROOT, "nobody stands in the ranks to be shot: %.1f from their places on the average", off[1]));
+            boolean won = false; for (int i = 0; i < 200 && !won; i++) { waitTicks(5); won = srv(l -> { int n = 0; for (var e : l.getEntitiesOfClass(SoldierEntity.class, new net.minecraft.world.phys.AABB(X - 90, -64, -90, X + 90, -30, 90))) if (com.monolith.f35b.entity.Sides.ENEMY.equals(e.side) && e.isAlive()) n++; return n == 0; }); } int left = srv(l -> c[0].men().size()); check(won && left > 0, "six raiders do not stand against them: " + left + " of the company are left"); shot("co_7_after");
+            boolean on = false; for (int i = 0; i < 260 && !on; i++) { waitTicks(5); on = srv(l -> c[0].state() == com.monolith.f35b.army.Company.MARCH) && line.get()[1] < 0.9; } check(on, String.format(Locale.ROOT, "it is quiet, they fall in and march on: %.2f from their places", line.get()[1])); beside.accept(8.0, 6.0); waitTicks(10); shot("co_8_on_again");
+            srv(l -> { c[0].base.discard(); return 0; }); waitTicks(20); check(srv(l -> l.getEntitiesOfClass(SoldierEntity.class, new net.minecraft.world.phys.AABB(X - 90, -64, -90, X + 90, -30, 90)).stream().noneMatch(e -> e.unit >= 0)), "without a flag there is no company"); cmd("kill @e[type=!player]");
+        });
     }
     private void unseen() {
         final int X = 134000; russian(); clean(X); calm(); sweep(); cmd("gamemode creative @a"); cmd("clear @a"); view(CameraType.FIRST_PERSON);
@@ -1589,6 +1659,12 @@ public class Autopilot implements ClientModInitializer {
     }
     /** Run at the end of every tick of the game while it is set: for what has to be done or measured on an exact tick. */
     private volatile java.util.function.Consumer<Minecraft> everyTick; private boolean everyTickOn;
+    /** The same on the server. */
+    private volatile java.util.function.Consumer<net.minecraft.server.MinecraftServer> everyBeat; private boolean everyBeatOn;
+    private void everyBeat(java.util.function.Consumer<net.minecraft.server.MinecraftServer> f) {
+        if (!everyBeatOn) { everyBeatOn = true; run(m -> net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents.END_SERVER_TICK.register(c -> { var g = everyBeat; if (g != null) g.accept(c); })); }
+        everyBeat = f;
+    }
     private void everyTick(java.util.function.Consumer<Minecraft> f) {
         if (!everyTickOn) { everyTickOn = true; run(m -> ClientTickEvents.END_CLIENT_TICK.register(c -> { var g = everyTick; if (g != null) g.accept(c); })); }
         everyTick = f;
@@ -3463,7 +3539,9 @@ public class Autopilot implements ClientModInitializer {
     private V3 me(int id) { return get(m -> { var e = m.level.getEntity(id); return e == null ? new V3(999, 999, 999) : ((com.monolith.f35b.entity.Heavy) e).rigid().q.inv(new V3(m.player.getX() - e.getX(), m.player.getY() - e.getY(), m.player.getZ() - e.getZ())); }); }
     private String p3(V3 v) { return String.format(Locale.ROOT, "%.2f/%.2f/%.2f", v.x, v.y, v.z); }
     private void step(float yaw, float pitch, int n) { face(yaw, pitch); hold(o -> o.keyUp); waitTicks(n); release(o -> o.keyUp); waitTicks(6); }
-    private void press(Function<Options, KeyMapping> k) { run(m -> KeyMapping.click(KeyBindingHelper.getBoundKeyOf(k.apply(m.options)))); hold(k); waitTicks(1); release(k); waitTicks(3); }
+    /** For how many ticks the last press kept its key down: one as a rule, more on a machine that draws ten pictures a second. */
+    private long pressed;
+    private void press(Function<Options, KeyMapping> k) { run(m -> KeyMapping.click(KeyBindingHelper.getBoundKeyOf(k.apply(m.options)))); long a = ticks; hold(k); waitTicks(1); release(k); pressed = Math.max(1, ticks - a); waitTicks(3); }
     private int offer() { return get(m -> com.monolith.f35b.client.HullClient.act == null ? -1 : com.monolith.f35b.client.HullClient.act.what()); }
     private String text(int id) { return get(m -> { var a = com.monolith.f35b.client.HullClient.aim; return "offer " + com.monolith.f35b.client.HullClient.act + (a == null ? "" : " " + a.group().name + " " + p3(a.at())) + " hit " + (m.hitResult == null ? null : m.hitResult.getType()); }); }
     private void inside(int id, V3 at) { run(m -> { var e = m.level.getEntity(id); V3 p = ((com.monolith.f35b.entity.Heavy) e).rigid().q.rot(at); m.player.setPos(e.getX() + p.x, e.getY() + p.y, e.getZ() + p.z); m.player.setOldPosAndRot(); m.player.setDeltaMovement(net.minecraft.world.phys.Vec3.ZERO); }); }
@@ -3926,11 +4004,10 @@ public class Autopilot implements ClientModInitializer {
             if (System.getenv("GITHUB_ACTIONS") != null) check(tool, "the machine of the trial has ffmpeg, so that turning files is really tried");
             f.say(GROUP, "{" + VASYA.replace("777", "778").replace("Вася", "Лена") + ",'caption':'зацените трек','audio':{'file_id':'song1','file_name':'Гимн Монолита.ogg','mime_type':'audio/ogg','file_size':" + song.length + ",'duration':3}}");
             check(inChat(8, z -> z.fk.equals("music") && z.fn.equals("Гимн Монолита.ogg") && z.text.equals("зацените трек") && z.ch.equals("all") && z.via.equals("tg") && z.ft == 3 && z.fs == song.length), "a song sent as a file to the group is a file in the common chat, with its name, size and length");
-            var b = f.wait(20, g -> g.path().startsWith("/webhooks/9001") && g.s("content").contains("Гимн Монолита.ogg")); check(b != null, "Discord is told its name at least: " + b);
-            sleep(1500); check(f.count(g -> g.path().equals("getFile") && g.s("file_id").equals("song1")) == 0, "it is not fetched before anybody asks for it");
+            var b = f.wait(20, g -> g.path().startsWith("/webhooks/9001") && g.s("file_name").equals("Гимн Монолита.ogg")); check(b != null && java.util.Arrays.equals(b.pic(), song) && b.s("content").contains("зацените трек"), "the song itself goes on to Discord, with what was written to it: " + (b == null ? "nothing" : b.s("content") + ", " + b.pic().length + " bytes"));
             os("chat"); run(m -> com.monolith.f35b.client.os.AppsNet.Chat.open = "all"); sleep(900); shot("w_14_file"); check(key("Скачать"), "the card has the button Download");
             check(wait(25, m -> { try { return java.nio.file.Files.isRegularFile(music.resolve("Гимн Монолита.ogg")) && java.util.Arrays.equals(java.nio.file.Files.readAllBytes(music.resolve("Гимн Монолита.ogg")), song); } catch (java.io.IOException e) { return false; } }), "pressed: the song lies among my own music, byte for byte");
-            check(inChat(3, z -> z.fn.equals("Гимн Монолита.ogg") && z.kept && z.wrong.isEmpty()), "and the card says so"); check(f.count(g -> g.path().equals("getFile") && g.s("file_id").equals("song1")) == 1, "fetched from Telegram once"); sleep(700); shot("w_15_kept");
+            check(inChat(3, z -> z.fn.equals("Гимн Монолита.ogg") && z.kept && z.wrong.isEmpty()), "and the card says so"); check(f.count(g -> g.path().equals("getFile") && g.s("file_id").equals("song1")) == 1, "fetched from Telegram once, for Discord and for him together: " + f.count(g -> g.path().equals("getFile") && g.s("file_id").equals("song1"))); sleep(700); shot("w_15_kept");
             // sent to the bot itself by one whose telephone is tied: it lies in a talk with himself
             f.got.clear(); f.say(own(777), "{" + VASYA + ",'video':{'file_id':'clip1','mime_type':'video/mp4','file_size':" + clip.length + ",'duration':2,'width':160,'height':90}}");
             check(inChat(8, z -> z.fk.equals("video") && z.self() && z.via.equals("tg") && z.ch.equals("d:" + id + ":" + id)), "a film sent to the bot itself lies in My files"); var a = f.wait(8, g -> g.path().equals("sendMessage") && g.s("chat_id").equals("777") && g.s("text").contains("Мои файлы")); check(a != null, "and the bot says where to find it: " + a);
@@ -3950,9 +4027,9 @@ public class Autopilot implements ClientModInitializer {
             check(said != null && sm > 1900 && sm < 2100 && loud > 3000 && cross > 1500 && cross < 2000, "a voice message of two seconds with a tone of 440 in it is opened without ffmpeg: " + sm + " ms, as loud as " + (int) loud + " of 6364, " + cross + " crossings of 1760, from " + voice.length + " bytes");
             check(com.monolith.f35b.os.Fit.voice(song) == null, "a song in an Ogg file is not taken for one");
             f.files.put("voice1", voice); f.say(own(777), "{" + VASYA + ",'voice':{'file_id':'voice1','mime_type':'audio/ogg','file_size':" + voice.length + ",'duration':2}}");
-            check(inChat(8, z -> z.fk.equals("music") && z.fn.startsWith("voice ") && z.fn.endsWith(".ogg") && z.ft == 2), "a voice message sent to the bot is a card with its length"); sleep(900); check(key("Скачать"), "Download");
+            check(inChat(8, z -> z.fk.equals("voice") && z.self() && z.fn.startsWith("voice ") && z.fn.endsWith(".ogg") && z.ft == 2), "a voice message sent to the bot by one who talks with nobody is a card in My files, with its length"); sleep(900); check(key("Скачать"), "Download");
             String[] heard = new String[1];
-            check(wait(40, m -> { try (var l = java.nio.file.Files.list(music)) { var o = l.filter(q -> q.getFileName().toString().startsWith("voice ") && q.getFileName().toString().endsWith(".wav")).findFirst(); if (o.isEmpty()) return false; heard[0] = o.get().toString(); return true; } catch (java.io.IOException e) { return false; } }), "pressed: it lies among my own music as plain sound");
+            check(wait(40, m -> { try (var l = java.nio.file.Files.list(com.monolith.f35b.client.os.Store.media().resolve("voice"))) { var o = l.filter(q -> q.getFileName().toString().startsWith("voice ") && q.getFileName().toString().endsWith(".wav")).findFirst(); if (o.isEmpty()) return false; heard[0] = o.get().toString(); return true; } catch (java.io.IOException e) { return false; } }), "pressed: it lies among my own music as plain sound");
             if (heard[0] != null) { byte[] wav = java.nio.file.Files.readAllBytes(java.nio.file.Path.of(heard[0])); int ms = com.monolith.f35b.os.Media.millis(wav); var pcm = com.monolith.f35b.client.os.Pcm.open(wav, 0); short[] two = new short[4096]; int got = pcm.pull(two, 0, 2048); pcm.close(); check(ms > 1900 && ms < 2100 && got == 2048, "two seconds long, and the Player reads it: " + ms + " ms, " + got + " frames of the first 2048"); }
             sleep(600); shot("w_17_film");
             f.say(own(777), "{" + VASYA + ",'document':{'file_id':'big1','file_name':'концерт.mp3','mime_type':'audio/mpeg','file_size':52000000}}"); check(inChat(8, z -> z.fn.equals("концерт.mp3")), "a file too large for a bot still shows"); sleep(900); check(key("Скачать"), "Download");
@@ -3962,6 +4039,38 @@ public class Autopilot implements ClientModInitializer {
             // who comes later finds it all; the place a file is fetched from never leaves the server
             String fr = srv(l -> { try { var c = com.monolith.f35b.os.OsServer.class.getDeclaredField("CHAT"); c.setAccessible(true); StringBuilder s = new StringBuilder(); for (var q : ((java.util.Map<String, java.util.ArrayDeque<net.minecraft.nbt.CompoundTag>>) c.get(null)).values()) for (var m : q) if (m.contains("fr")) s.append(m.getStringOr("fr", "")).append(' '); return s.toString(); } catch (ReflectiveOperationException e) { return "?" + e; } });
             check(fr.contains("tg:song1") && fr.contains("tg:clip1"), "the server remembers where the files come from: " + fr);
+        });
+        each("net media", () -> {
+            // a voice, a song and a film out of the pocket computer, and the same between the messengers
+            java.nio.file.Path media = com.monolith.f35b.client.os.Store.media(); boolean tool = com.monolith.f35b.os.Fit.ffmpeg(); check(get(m -> com.monolith.f35b.client.os.Os.clip) == 24 << 20, "the server says how large a file may be: " + get(m -> com.monolith.f35b.client.os.Os.clip));
+            long t0 = System.nanoTime(); int[] at = {0};                                          // somebody who holds a tone of 440 into the microphone, fifty frames a second
+            com.monolith.f35b.client.voice.Talker.instead = () -> { if (at[0] >= (System.nanoTime() - t0) / 20_000_000L) return null; short[] fr = new short[480]; for (int i = 0; i < 480; i++) fr[i] = (short) (5000 * Math.sin(2 * Math.PI * 440 * (at[0] * 480 + i) / 24000)); at[0]++; return fr; };
+            os("chat"); run(m -> com.monolith.f35b.client.os.AppsNet.Chat.open = "all"); sleep(700); f.got.clear(); shot("w_30_mic"); check(key("mic"), "with nothing written the last button is a microphone"); boolean began = wait(12, m -> com.monolith.f35b.client.os.VoiceNote.ms() > 2300); shot("w_31_speaking"); long up = get(m -> com.monolith.f35b.client.voice.Talker.gotten);
+            check(began, "it listens: " + get(m -> com.monolith.f35b.client.os.VoiceNote.ms()) + " ms, " + com.monolith.f35b.client.voice.Talker.trouble); check(!get(m -> com.monolith.f35b.client.voice.Talker.talking), "and nobody near hears him meanwhile"); check(key("►"), "sent"); com.monolith.f35b.client.voice.Talker.instead = null;
+            check(inChat(15, z -> z.fk.equals("voice") && z.who.equals(id) && z.ch.equals("all") && z.ft >= 2 && !z.fh.isEmpty()), "the voice stands in the talk with its length");
+            var v = f.wait(15, g -> g.path().equals("sendVoice") && g.s("chat_id").equals("-100500")); byte[] back = v == null ? null : com.monolith.f35b.os.Fit.voice(v.pic()); int vm = back == null ? 0 : com.monolith.f35b.os.Media.millis(back), cross = 0; double loud = 0;
+            if (back != null) { for (int i = 44; i + 3 < back.length; i += 2) { int q = (short) (back[i] & 255 | back[i + 1] << 8), nx = (short) (back[i + 2] & 255 | back[i + 3] << 8); loud += (double) q * q; if (q < 0 != nx < 0) cross++; } loud = Math.sqrt(loud / ((back.length - 44) / 2.0)); }
+            check(v != null && v.s("file_field").equals("voice") && v.s("file_type").equals("audio/ogg") && v.s("caption").startsWith(me) && vm > 2000 && loud > 1500 && Math.abs(cross - vm * 0.88) < vm * 0.06, "Telegram gets it as a voice message, and what was said is in it: " + (v == null ? "nothing" : v.body() + ", " + vm + " ms, loud " + (int) loud + ", " + cross + " crossings"));
+            var d = f.wait(20, g -> g.path().startsWith("/webhooks/9001") && g.s("file_name").endsWith(".ogg")); check(d != null && v != null && java.util.Arrays.equals(d.pic(), v.pic()), "Discord gets the same file: " + (d == null ? "nothing" : d.s("file_name")));
+            // heard where it stands
+            var msg = get(m -> com.monolith.f35b.client.os.Os.CHAT.get("all").stream().filter(z -> z.fk.equals("voice")).reduce((a, b) -> b).orElse(null)); check(msg != null && key("play:" + (msg == null ? 0 : msg.id)), "the card has a button that plays it"); check(wait(15, m -> com.monolith.f35b.client.os.Play.playing() && com.monolith.f35b.client.os.Play.at() > 500), "it plays: at " + get(m -> com.monolith.f35b.client.os.Play.at()) + " of " + get(m -> com.monolith.f35b.client.os.Play.length())); shot("w_32_playing");
+            key("play:" + msg.id); int held = get(m -> com.monolith.f35b.client.os.Play.at()); check(!get(m -> com.monolith.f35b.client.os.Play.playing()) && held > 400, "a second press stops it where it is: " + held); key("play:" + msg.id); check(wait(8, m -> !com.monolith.f35b.client.os.Play.playing() && com.monolith.f35b.client.os.Play.at() == 0), "and it plays to its end");
+            // a song of his own
+            java.nio.file.Files.createDirectories(media.resolve("music")); java.nio.file.Files.write(media.resolve("music").resolve("Марш своих.ogg"), sample("song.ogg")); f.got.clear(); check(key("Файл"), "the button File"); sleep(400); shot("w_33_shelf_photos"); key("Музыка"); sleep(500); shot("w_34_shelf_songs"); check(key("thing:Марш своих"), "his songs stand there by their names");
+            check(inChat(15, z -> z.fk.equals("music") && z.fn.equals("Марш своих.ogg") && z.who.equals(id) && z.ft == 3), "the song is in the talk"); var so = f.wait(15, g -> g.path().equals("sendDocument") && g.s("chat_id").equals("-100500")); check(so != null && java.util.Arrays.equals(so.pic(), sample("song.ogg")) && so.s("file_name").equals("Марш своих.ogg"), "Telegram gets the file: " + (so == null ? "nothing" : so.s("file_name"))); check(f.wait(20, g -> g.path().startsWith("/webhooks/9001") && g.s("file_name").equals("Марш своих.ogg")) != null, "and Discord");
+            // a film shot in the game
+            shut(); f.got.clear(); run(m -> com.monolith.f35b.client.os.Shots.film(true)); waitTicks(70); run(m -> com.monolith.f35b.client.os.Shots.film(false)); java.nio.file.Path[] film = new java.nio.file.Path[1]; check(wait(20, m -> { film[0] = newest(media.resolve("video"), ".avi"); return film[0] != null && film[0].getFileName().toString().startsWith("20"); }), "a film of three seconds is shot: " + film[0]);
+            byte[] avi = java.nio.file.Files.readAllBytes(film[0]); int many = com.monolith.f35b.os.Media.millis(avi); int[] told = {0}; var slim = com.monolith.f35b.client.os.Rushes.slim(avi, Math.max(60_000, avi.length / 6), told); byte[] thin = (byte[]) slim[0]; int tm = com.monolith.f35b.os.Media.millis(thin); boolean reads = com.monolith.f35b.client.os.Rushes.reads(thin);
+            say("a film of " + many + " ms, " + avi.length / 1024 + " KB, made to fit " + Math.max(60_000, avi.length / 6) / 1024 + " KB: " + thin.length / 1024 + " KB, " + tm + " ms, " + slim[1]); check(thin.length <= Math.max(60_000, avi.length / 6) && reads && Math.abs(tm - many) < 400 && told[0] > 50, "a film too large to be sent is drawn again smaller, whole and as long as it was");
+            os("chat"); run(m -> com.monolith.f35b.client.os.AppsNet.Chat.open = "all"); sleep(500); key("Файл"); sleep(300); key("Видео"); sleep(400); shot("w_35_shelf_films"); String called = com.monolith.f35b.os.Media.title(film[0]); check(key("thing:" + called), "his films stand there"); check(inChat(40, z -> z.fk.equals("video") && z.who.equals(id) && !z.fh.isEmpty()), "the film is in the talk");
+            var mv = f.wait(tool ? 90 : 20, g -> g.path().equals(tool ? "sendVideo" : "sendDocument") && g.s("chat_id").equals("-100500")); check(mv != null && (!tool || mv.s("file_name").endsWith(".mp4") && mv.pic().length > 2000 && mv.pic()[4] == 'f' && mv.pic()[5] == 't' && mv.pic()[6] == 'y' && mv.pic()[7] == 'p' && mv.s("supports_streaming").equals("true")), "Telegram gets a film it can play: " + (mv == null ? "nothing" : mv.s("file_name") + ", " + mv.pic().length / 1024 + " KB of " + avi.length / 1024));
+            var dv = f.wait(30, g -> g.path().startsWith("/webhooks/9001") && g.s("file_name").matches(tool ? ".*\\.mp4" : ".*\\.avi")); check(dv != null && dv.pic().length < 10_000_000, "and Discord, within what it takes: " + (dv == null ? "nothing" : dv.pic().length / 1024 + " KB")); if (mv != null) java.nio.file.Files.write(net.fabricmc.loader.api.FabricLoader.getInstance().getGameDir().resolve("screenshots/film_sent.png"), com.monolith.f35b.os.Probe.frame(mv.pic()));
+            var fm = get(m -> com.monolith.f35b.client.os.Os.CHAT.get("all").stream().filter(z -> z.fk.equals("video") && z.who.equals(id)).reduce((a, b) -> b).orElse(null)); check(fm != null && key("play:" + (fm == null ? 0 : fm.id)), "its card has the same button"); check(wait(20, m -> m.screen instanceof com.monolith.f35b.client.os.Play.Cine && com.monolith.f35b.client.os.Play.playing() && com.monolith.f35b.client.os.Play.at() > 900), "it plays over the whole screen: at " + get(m -> com.monolith.f35b.client.os.Play.at()) + " of " + get(m -> com.monolith.f35b.client.os.Play.length())); shot("w_36_cinema"); shut(); check(get(m -> !com.monolith.f35b.client.os.Play.playing() && m.screen instanceof com.monolith.f35b.client.os.OsScreen), "shut, it is quiet and the talk is there again"); shut();
+            // from one messenger to the other, and into the game
+            byte[] voice = oggOpus(1.6); f.files.put("vtg", voice); f.files.put("voice-message.ogg", voice); f.got.clear(); f.say(GROUP, "{" + VASYA.replace("777", "778").replace("Вася", "Лена") + ",'voice':{'file_id':'vtg','mime_type':'audio/ogg','file_size':" + voice.length + ",'duration':2}}");
+            check(inChat(8, z -> z.fk.equals("voice") && z.by.equals("Лена") && z.via.equals("tg") && z.ch.equals("all")), "a voice from the group in Telegram is a voice in the game"); d = f.wait(20, g -> g.path().startsWith("/webhooks/9001") && g.s("file_name").endsWith(".ogg")); check(d != null && java.util.Arrays.equals(d.pic(), voice) && d.s("username").equals("Лена (Telegram)"), "and can be heard in Discord: " + (d == null ? "nothing" : d.s("username") + ", " + d.s("file_name")));
+            f.got.clear(); f.write("5005", "33", "{" + MIKE.replace("900", "901") + ",'content':'','flags':8192,'attachments':[{'id':'71','filename':'voice-message.ogg','content_type':'audio/ogg','size':" + voice.length + ",'duration_secs':1.6,'waveform':'AAAA','url':'http://127.0.0.1:" + f.port + "/media/voice-message.ogg'}]}");
+            check(inChat(8, z -> z.fk.equals("voice") && z.via.equals("dc") && z.ft == 2), "a voice message of Discord is a voice in the game too"); v = f.wait(20, g -> g.path().equals("sendVoice") && g.s("chat_id").equals("-100500")); check(v != null && java.util.Arrays.equals(v.pic(), voice), "and a voice message in Telegram: " + (v == null ? "nothing" : v.s("caption")));
         });
         each("net news", () -> {
             String[] n = new String[3]; int c = srv(l -> { com.monolith.f35b.war.Rig.map(X, 0); int q = com.monolith.f35b.war.War.cell(X, 0); n[0] = com.monolith.f35b.war.Rig.rival(l, q - 1, 9, "Монолит", "МОН", 0, "mono"); n[1] = com.monolith.f35b.war.Rig.rival(l, q + 3, 7, "Северный союз", "СЕВ", 1, "se"); n[2] = com.monolith.f35b.war.Rig.rival(l, q - 50, 5, "Дальний Восток", "ДВ", 3, "jp"); com.monolith.f35b.war.Rig.tell("Северный союз берёт область G-7 у страны Монолит", "Северный союз takes G-7 from Монолит"); return q; });
@@ -6449,9 +6558,9 @@ public class Autopilot implements ClientModInitializer {
             cmd("fill " + (X + 28) + " -60 " + (Z - 1) + " " + (X + 32) + " -60 " + (Z - 9) + " minecraft:stone_bricks");                      // one high: a jump does it
             java.util.function.BiFunction<Double, Double, double[]> go = (x, want) -> {
                 at(x, -60, Z + 1.3, x, -58.4, Z - 12); run(m -> m.player.getAbilities().flying = false); waitTicks(20); int had = get(m -> com.monolith.f35b.client.act.Climb.taken);
-                // the jump key is let go as soon as the edge has been taken and he is up (or, at a block a jump clears, as soon as he is in the air): held on, he would hop along the top and off its far side
+                // the jump key is let go as soon as the edge has been taken and he is up (or, at a block a jump clears, as soon as he stands on it): held on, he would hop along the top and off its far side
                 hold(o -> o.keyUp); hold(o -> o.keyJump); double top = -99; int t = 0;
-                for (; t < 45; t++) { waitTicks(1); double[] q = get(m -> new double[]{m.player.getY(), com.monolith.f35b.client.act.Climb.taken, com.monolith.f35b.client.act.Climb.busy() ? 1 : 0}); top = Math.max(top, q[0]); if (q[1] > had && q[2] == 0 || Math.abs(want + 59) < 0.01 && q[0] > -59.4) break; }
+                for (; t < 45; t++) { waitTicks(1); double[] q = get(m -> new double[]{m.player.getY(), com.monolith.f35b.client.act.Climb.taken, com.monolith.f35b.client.act.Climb.busy() ? 1 : 0, m.player.onGround() ? 1 : 0}); top = Math.max(top, q[0]); if (q[1] > had && q[2] == 0 || Math.abs(want + 59) < 0.01 && q[3] == 1 && q[0] > -59.05) break; }
                 release(o -> o.keyJump); waitTicks(16); release(o -> o.keyUp); waitTicks(6);
                 return new double[]{get(m -> m.player.getY()), get(m -> m.player.getZ()), top, get(m -> com.monolith.f35b.client.act.Climb.taken) - had, srv(l -> first(l).getY())};
             };
@@ -6463,7 +6572,7 @@ public class Autopilot implements ClientModInitializer {
             r = go.apply(X + 20.5, -99.0);
             check(r[1] < Z - 1.2 && r[3] >= 1, String.format(Locale.ROOT, "a fence: he is over it, at z %.2f (it stands at %d), edges taken %.0f", r[1], Z - 1, r[3])); shot("climb_3_over_the_fence");
             r = go.apply(X + 30.5, -59.0);
-            check(Math.abs(r[0] + 59) < 0.05 && r[1] < Z && r[3] == 0, String.format(Locale.ROOT, "a block he can jump onto he jumps onto as ever: y %.2f, edges taken %.0f", r[0], r[3]));
+            check(Math.abs(r[0] + 59) < 0.05 && r[1] < Z && r[3] == 0, String.format(Locale.ROOT, "a block he can jump onto he jumps onto as ever: y %.2f, z %.2f, the highest %.2f, edges taken %.0f", r[0], r[1], r[2], r[3]));
             cmd("fill " + (X - 2) + " -60 " + (Z - 1) + " " + (X + 32) + " -58 " + (Z - 9) + " minecraft:air"); cmd("gamemode creative @a");
         });
     }
@@ -6649,11 +6758,13 @@ public class Autopilot implements ClientModInitializer {
             // the second helicopter, with somebody else in it. Nobody flies it here: the trial keeps it level with the first
             V3 q = new V3(was.x, p.y, was.z - (p.z - was.z)); int h2 = put("mi26", q.x, q.y, q.z, NORTH, V3.ZERO); net.minecraft.server.level.ServerPlayer[] john = new net.minecraft.server.level.ServerPlayer[1];
             srv(l -> { john[0] = Mate.join(l, "John", q.x, q.y + 4, q.z, 0); john[0].startRiding(l.getEntity(h2)); return 0; }); waitTicks(10);
-            Runnable level = () -> srv(l -> { var a = (com.monolith.f35b.entity.HeliEntity) l.getEntity(heli); var c = (com.monolith.f35b.entity.HeliEntity) l.getEntity(h2); if (a == null || c == null) return 0; V3 at = new V3(q.x, a.getY(), q.z); c.st.pos = at; c.st.vel = new V3(0, a.st.vel.y, 0); c.st.omega = V3.ZERO; c.setPos(at.x, at.y, at.z); return 0; });
-            level.run(); waitTicks(4);
+            // Done by the server in every tick of its own. From this thread it was done once in a second and a half on a slow machine: one of the two hung behind, and the bomber came down on its tail
+            double[] high = {99};
+            everyBeat(g -> { var l = g.overworld(); var a = (com.monolith.f35b.entity.HeliEntity) l.getEntity(heli); var c = (com.monolith.f35b.entity.HeliEntity) l.getEntity(h2); if (l.getEntity(b) != null) high[0] = l.getEntity(b).getY() - y0; if (a == null || c == null) return; V3 at = new V3(q.x, a.getY(), q.z); c.st.pos = at; c.st.vel = new V3(0, a.st.vel.y, 0); c.st.omega = V3.ZERO; c.setPos(at.x, at.y, at.z); });
+            waitTicks(4);
             boolean took = srv(l -> com.monolith.f35b.entity.Sling.key((com.monolith.f35b.entity.HeliEntity) l.getEntity(h2), john[0])); waitTicks(6); int ropes = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).solid().ropes());
             say("the second pilot presses his key: " + took + ", cables on the bomber: " + ropes); check(took && ropes == 2, "a second helicopter hooks the same load"); view(CameraType.THIRD_PERSON_FRONT); waitTicks(5); shot("two_2_two_hooks"); view(CameraType.THIRD_PERSON_BACK);
-            double y2 = place(b).y, top = y2; hold(KeyBinds.UP); for (int i = 0; i < 200 && place(b).y < y2 + 9; i++) { waitTicks(1); level.run(); top = Math.max(top, place(b).y); } release(KeyBinds.UP); for (int i = 0; i < 100; i++) { waitTicks(1); level.run(); }
+            double y2 = place(b).y, top = y2; hold(KeyBinds.UP); for (int i = 0; i < 200 && place(b).y < y2 + 9; i++) { waitTicks(1); top = Math.max(top, place(b).y); } release(KeyBinds.UP); waitTicks(100);
             double pulls = get(m -> { var e = HeliClient.heli; return e == null || e.solid().rope() == null ? -1.0 : e.solid().rope().tension / 9810; });
             say(String.format(Locale.ROOT, "held up: the aeroplane %.1f above the ground, the cable pulls my helicopter with %.1f t", place(b).y - y2, pulls));
             double y3 = place(b).y, tilt = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y); air("two carry it", 20);
@@ -6661,14 +6772,11 @@ public class Autopilot implements ClientModInitializer {
             // Down as a pilot brings a load down: briskly while it is high, at a walking pace for the last twelve metres. With the lever held down until the wheels
             // touched, the helicopters came down at twelve metres a second; the bomber was slammed on to the ground, caught again by the cables as the helicopters
             // stopped, and ended up sitting on its tail.
-            int dn = 0; double fastest = 0;
-            for (double h = place(b).y - y0; dn < 2400 && h > 0.25; dn++) {
-                double sink = get(m -> HeliClient.heli == null ? 0.0 : -HeliClient.heli.st.vel.y);
-                if (sink < (h > 12 ? 6.0 : 1.5)) hold(KeyBinds.DOWN); else release(KeyBinds.DOWN);
-                waitTicks(1); level.run(); h = place(b).y - y0;
-                if (h < 3) fastest = Math.max(fastest, srv(l -> -((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().vel.y));
-            }
-            release(KeyBinds.DOWN); for (int i = 0; i < 40; i++) { waitTicks(1); level.run(); }
+            int dn = 0; double fastest = 0; waitTicks(2);
+            everyTick(m -> { var e = HeliClient.heli; double sink = e == null ? 0 : -e.st.vel.y; KeyMapping.set(KeyBindingHelper.getBoundKeyOf(KeyBinds.DOWN), high[0] > 0.25 && sink < (high[0] > 12 ? 6.0 : 1.5)); });
+            for (; dn < 2400 && high[0] > 0.25; dn++) { waitTicks(1); if (high[0] < 3) fastest = Math.max(fastest, srv(l -> -((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().vel.y)); }
+            everyTick(null);
+            release(KeyBinds.DOWN); waitTicks(40);
             { V3 at = place(b); double u0 = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y), hy = srv(l -> l.getEntity(heli).getY()), hy2 = srv(l -> l.getEntity(h2).getY());
               say(String.format(Locale.ROOT, "before they let go: coming down took %d looks, its last three metres at no more than %.1f m/s, the bomber is %.2f above where it stood, upright %.2f, the helicopters at %.1f and %.1f above it", dn, fastest, at.y - y0, u0, hy - at.y, hy2 - at.y)); }
             tap(KeyBinds.UNHOOK); srv(l -> com.monolith.f35b.entity.Sling.key((com.monolith.f35b.entity.HeliEntity) l.getEntity(h2), john[0]));
@@ -6676,12 +6784,12 @@ public class Autopilot implements ClientModInitializer {
             // slow machine that while is longer. The second helicopter is kept where its pilot would keep it, so it does not come down on the bomber.
             double[] ups = new double[20]; int rest = 0; double least = 1;
             for (; rest < 300; rest++) {
-                waitTicks(1); level.run(); double u = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y); ups[rest % 20] = u; least = Math.min(least, u);
+                waitTicks(1); double u = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y); ups[rest % 20] = u; least = Math.min(least, u);
                 if (rest >= 40) { double lo = 9, hi = -9; for (double v : ups) { lo = Math.min(lo, v); hi = Math.max(hi, v); } if (hi - lo < 0.002) break; }
             }
             say(String.format(Locale.ROOT, "let go: the bomber came to rest %d ticks after the cables went, it leaned as far as upright %.2f on the way", rest, least));
             V3 end = place(b); double up = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).rigid().q.up().y), harm = srv(l -> l.getEntity(b) instanceof AircraftEntity a ? a.st.damage : 9.0); int left = srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(b)).solid().ropes());
-            say(String.format(Locale.ROOT, "set down: the bomber stands at %.1f / %.1f / %.1f, upright %.2f, damage %.2f, cables left %d", end.x - x, end.y, end.z, up, harm, left)); check(left == 0, "both let go"); check(up > 0.95 && Math.abs(end.y - y0) < 1.2, "the bomber stands on its wheels again"); check(harm < 0.2, "and is whole: " + harm); shot("two_4_down");
+            say(String.format(Locale.ROOT, "set down: the bomber stands at %.1f / %.1f / %.1f, upright %.2f, damage %.2f, cables left %d", end.x - x, end.y, end.z, up, harm, left)); check(left == 0, "both let go"); check(up > 0.95 && Math.abs(end.y - y0) < 1.2, "the bomber stands on its wheels again"); check(harm < 0.2, "and is whole: " + harm); shot("two_4_down"); everyBeat(null);
             srv(l -> { Mate.leave(john[0]); return 0; }); cmd("ride " + me + " dismount"); waitTicks(10); sweep();
         });
     }

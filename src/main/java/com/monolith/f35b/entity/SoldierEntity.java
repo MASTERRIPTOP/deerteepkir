@@ -71,7 +71,7 @@ public class SoldierEntity extends PathfinderMob {
     }
     /** Where an actor stands, which way he looks and what his hands do. */
     public void stand(double x, double y, double z, float yaw, int act) { setPos(x, y, z); turn(yaw); setDeltaMovement(Vec3.ZERO); fallDistance = 0; if (act() != act) entityData.set(ACT, act); }
-    @Override public boolean shouldBeSaved() { return !staged && super.shouldBeSaved(); }
+    @Override public boolean shouldBeSaved() { return !staged && unit < 0 && super.shouldBeSaved(); }
     private static final String[] MINE = {"tacz:mil_ak12", "tacz:mil_pecheneg", "tacz:mil_svdm"}, THEIRS = {"tacz:m4a1", "tacz:m249", "tacz:mk14"};
     private static final int[] ROUNDS = {30, 100, 10};
 
@@ -84,6 +84,8 @@ public class SoldierEntity extends PathfinderMob {
     public long dazed;
     /** The way to look when nothing happens. */
     public float watch;
+    /** His place in a marching company, or -1; and the company itself. Whoever marches is not written to the disk: his company is. */
+    public int unit = -1; public com.monolith.f35b.army.Company company;
 
     private int slot, ramp = -1, burst, pause, reload, cooldown, locked, lost;           // ramp: ticks along the ramp, or -1
     private boolean leaving, equipped, arsenal;           // arsenal: the gun comes from the weapons mod
@@ -215,14 +217,24 @@ public class SoldierEntity extends PathfinderMob {
     private void turn(float yaw) { setYRot(yaw); setYBodyRot(yaw); setYHeadRot(yaw); }
 
     // ===================================================================== brain
+    /** Somebody with a head of his own thinks here, and then nothing of what follows is done. */
+    protected boolean brain(ServerLevel sl) { return false; }
+    protected void raider(boolean v) { entityData.set(RAIDER, v); }
+    /** He has seen to his kit himself. */
+    protected void equipped() { equipped = true; }
+    /** On the client: when he began what he is doing now. */
+    public int acted;
+    @Override public void onSyncedDataUpdated(EntityDataAccessor<?> k) { super.onSyncedDataUpdated(k); if (ACT.equals(k)) acted = tickCount; }
     @Override
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel sl) || !isAlive() || staged) return;
+        if (brain(sl)) return;
         if (!equipped) equip(); else if ((tickCount + getId()) % 60 == 0) { Look l = colours(sl); if (!l.equals(getAttached(Look.TYPE)) || !kit.equals(cut)) dress(l); }
         if (getVehicle() instanceof MonolithVehicle && !(getVehicle().getAttached(com.monolith.f35b.suit.Livery.TYPE) instanceof com.monolith.f35b.suit.Livery y && !y.flag().isEmpty()) && getAttached(Look.TYPE) instanceof Look l) { Look f = l.flag().isEmpty() ? l.flag(l.army()) : l; Entity b = home == null ? null : sl.getEntity(home); com.monolith.f35b.suit.Livery.mark(getVehicle(), f, b == null ? null : b.getAttached(Look.BANNER)); }
         if (getVehicle() instanceof MonolithVehicle) { enemy = null; return; }     // the vehicle does the shooting
         if (cooldown > 0) cooldown--;
+        if (unit >= 0) { if (company == null || company.way() == null) discard(); else company(sl); return; }
         Entity h = home == null ? null : sl.getEntity(home);
         if (h instanceof Carrier b && h.isAlive()) { squad(sl, b); return; }
         if (ramp >= 0) { ramp = -1; noPhysics = false; entityData.set(CROUCH, 0f); }
@@ -268,6 +280,61 @@ public class SoldierEntity extends PathfinderMob {
             if (d > 2.5) go(p, d > 16 ? 1.4 : 1.05);
         }
         shoot(sl);
+    }
+
+    // --------------------------------------------------------------- in a company
+    private final double[] spot = new double[7]; private BlockPos cover; private int hid;
+    /** Has he been shot at and not yet seen by whom? */
+    public boolean wary() { return grudge != null && grudge.isAlive(); }
+    /** The ranks break up: everybody for himself. */
+    public void scatter() { cover = null; hid = 0; getNavigation().stop(); }
+    protected void act(int a) { if (act() != a) entityData.set(ACT, a); }
+
+    private void company(ServerLevel sl) {
+        int beat = tickCount + getId(), st = company.state(); boolean fights = st == com.monolith.f35b.army.Company.FIGHT;
+        // marching, every third man keeps his eyes open for the others; in a fight all do
+        if (beat % (fights ? 8 : 12) == 0 && (fights || unit % 3 == 0)) look(sl);
+        if (beat % 10 == 0 && !special.isEmpty()) lookBig(sl);
+        entityData.set(AIMING, enemy != null);
+        if (fights || enemy != null || big != null) { act(0); fight(sl, beat); return; }
+        boolean flag = unit == 1; take(unit < 2 ? ItemStack.EMPTY : gun); company.place(this, spot);
+        double dx = spot[0] - getX(), dz = spot[2] - getZ(), d = Math.hypot(dx, dz); float yaw = (float) Math.toDegrees(Math.atan2(-spot[3], spot[4]));
+        if (d > 22 || d > 6 && Math.abs(spot[1] - getY()) > 5) { setPos(spot[0], spot[1] + 0.1, spot[2]); getNavigation().stop(); return; }
+        if (d > 2.6) { act(flag ? com.monolith.f35b.army.Company.COLOURS : 0); if (beat % 8 == 0 || getNavigation().isDone() && beat % 3 == 0) go(new Vec3(spot[0], spot[1], spot[2]), d > 7 ? 1.5 : 1.2); return; }      // behind: he runs
+        getNavigation().stop(); boolean on = st == com.monolith.f35b.army.Company.MARCH; double v = on ? com.monolith.f35b.army.Company.PACE : 0, k = d < 0.12 && !on ? 0 : 0.22;
+        double px = (on ? spot[3] * v : 0) + dx * k, pz = (on ? spot[4] * v : 0) + dz * k, l = Math.hypot(px, pz), most = on ? 0.2 : 0.14; if (l > most) { px *= most / l; pz *= most / l; }
+        Vec3 m = getDeltaMovement(); setDeltaMovement(px, m.y, pz); setXRot(0);
+        float turn = net.minecraft.util.Mth.wrapDegrees(yaw - getYRot()), step = Math.max(-14, Math.min(14, turn)); setYRot(getYRot() + step); setYBodyRot(getYRot());
+        Player boss = unit == 0 && beat % 5 == 0 ? passes(sl) : saluted; saluted = unit == 0 ? boss : null;
+        setYHeadRot(saluted == null ? getYRot() : getYRot() + Math.max(-70, Math.min(70, net.minecraft.util.Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(getX() - saluted.getX(), saluted.getZ() - getZ())) - getYRot()))));
+        act(saluted != null ? com.monolith.f35b.army.Company.SALUTE : flag ? com.monolith.f35b.army.Company.COLOURS : unit == 0 ? com.monolith.f35b.army.Company.LEAD : on ? com.monolith.f35b.army.Company.RANK : com.monolith.f35b.army.Company.EASE);
+    }
+    private Player saluted;
+    /** Somebody of his own side whom the officer passes. */
+    private Player passes(ServerLevel sl) { for (Player p : sl.players()) if (!p.isSpectator() && p.distanceToSqr(this) < 81 && friend(p) && getLookAngle().dot(p.position().subtract(position()).normalize()) > -0.2) return p; return null; }
+
+    /** Out of the ranks: behind something, and from there. */
+    private void fight(ServerLevel sl, int beat) {
+        if (big != null && !special.isEmpty() && launcher(sl)) return;
+        take(gun); Entity e = enemy != null ? enemy : grudge;
+        if (e != null && (cover == null || ++hid > 260) && beat % 6 == 0) { cover = cover(sl, e.position()); hid = random.nextInt(80); }
+        if (cover != null) {
+            Vec3 c = Vec3.atBottomCenterOf(cover); double d = position().distanceTo(c); if (d > 0.7) { if (beat % 10 == 0) go(c, 1.35); } else if (enemy != null && distanceTo(enemy) > 40 && beat % 90 == 0) cover = null;
+        } else if (enemy != null && distanceTo(enemy) > 34) { if (beat % 10 == 0) go(enemy.position(), 1.2); }
+        if (enemy == null && e != null && beat % 10 == 0) aim(middle(e));
+        shoot(sl);
+    }
+    /** Within some steps: a place with something before it that hides him to the chest and lets him shoot over it. Where there is none, a step aside does. */
+    private BlockPos cover(ServerLevel sl, Vec3 from) {
+        BlockPos at = blockPosition(), best = null; double bs = -1e9; Vec3 to = from.subtract(position()); double a = Math.atan2(to.z, to.x);
+        for (int i = 0; i < 26; i++) {
+            BlockPos p = at.offset(random.nextInt(17) - 8, 0, random.nextInt(17) - 8); int dy = 3; for (; dy >= -3; dy--) if (Posts.stand(sl, p.above(dy))) break; if (dy < -3) continue; p = p.above(dy);
+            BlockPos q = p.offset((int) Math.round(Math.cos(a)), 0, (int) Math.round(Math.sin(a))); double low = Posts.top(sl, q), high = Posts.top(sl, q.above()); double s = -0.45 * Math.sqrt(p.distSqr(at)) + random.nextDouble() * 2;
+            if (low > 0.4 && high <= 0.2) s += 9; else if (low > 0.4) s += 2.5;                      // over a parapet; or behind a corner
+            if (dy > 0) s += 0.6 * dy; for (SoldierEntity m : company.men()) if (m != this && m.cover != null && m.cover.distSqr(p) < 4) s -= 7;
+            if (s > bs) { bs = s; best = p; }
+        }
+        return best;
     }
 
     /** Holds the post, and goes back to it when pushed away. The reserve hunts whoever has come inside. */

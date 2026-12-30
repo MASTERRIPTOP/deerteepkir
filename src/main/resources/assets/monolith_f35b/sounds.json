@@ -5,6 +5,7 @@
       "monolith_f35b:f35b_engine"
     ]
   },
+  "march_step": {"subtitle": "subtitles.monolith_f35b.march_step", "sounds": ["monolith_f35b:march_step_1", "monolith_f35b:march_step_2", "monolith_f35b:march_step_3"]},
   "su57_engine": {
     "subtitle": "subtitles.monolith_f35b.su57_engine",
     "sounds": [

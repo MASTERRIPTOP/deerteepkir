@@ -32,6 +32,13 @@ final class Commands {
     private static int lines(CommandContext<CommandSourceStack> c, List<String> l) { for (String s : l) c.getSource().sendSuccess(() -> Component.literal(s), false); return l.size(); }
     private static int say(CommandContext<CommandSourceStack> c, String s) { c.getSource().sendSuccess(() -> Component.literal(s), true); return 1; }
     private static int own(CommandContext<CommandSourceStack> c, String s) { c.getSource().sendSuccess(() -> Component.literal(s), false); return 1; }
+    /** The warlord twenty-odd steps before whoever calls him, on the ground; or away with him. */
+    private static int warlord(CommandContext<CommandSourceStack> c, boolean go) {
+        net.minecraft.server.level.ServerLevel l = c.getSource().getLevel(); int n = 0; for (var e : l.getAllEntities()) if (e instanceof com.monolith.f35b.entity.WarlordEntity w && w.isAlive()) { n++; if (go) w.discard(); }
+        if (go) return say(c, n == 0 ? "Военачальника здесь нет" : "Военачальник отозван"); if (n > 0) return say(c, "Военачальник уже здесь. Отозвать: /monolith warlord go");
+        var at = c.getSource().getPosition(); double a = Math.toRadians(c.getSource().getRotation().y), x = at.x - Math.sin(a) * 22, z = at.z + Math.cos(a) * 22; int y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, (int) Math.floor(x), (int) Math.floor(z));
+        return say(c, com.monolith.f35b.entity.WarlordEntity.call(l, new net.minecraft.world.phys.Vec3(x, y, z)) == null ? "Не вышло" : "Военачальник идёт");
+    }
     private static int man(CommandContext<CommandSourceStack> c, Function<War.Man, String> f) { String id = War.idOf(s(c, "who")); if (id == null) { c.getSource().sendFailure(Component.literal("такого игрока здесь не было: " + s(c, "who"))); return 0; } War.Man m = War.st.men.get(id); String r = f.apply(m); War.dirty = true; ServerPlayer p = War.online(id); if (p != null) War.mine(p); return say(c, m.name + ": " + r); }
     private static War.Nation land(String s) { for (War.Nation n : War.st.nations.values()) if (n.tag.equalsIgnoreCase(s) || n.id.equals(s) || n.name.equalsIgnoreCase(s)) return n; return null; }
     private static int land(CommandContext<CommandSourceStack> c, Function<War.Nation, String> f) { War.Nation n = land(s(c, "land")); if (n == null) { c.getSource().sendFailure(Component.literal("нет такой страны: " + s(c, "land"))); return 0; } String r = f.apply(n); War.changed(); return say(c, r); }
@@ -62,6 +69,7 @@ final class Commands {
                 .then(literal("card").then(who().executes(c -> lines(c, Board.card(s(c, "who"), false))).then(literal("all").executes(c -> lines(c, Board.card(s(c, "who"), true))))))
                 .then(literal("warmod").then(literal("money").then(who().then(argument("n", LongArgumentType.longArg()).executes(c -> old(c, u -> OldWar.move(u, LongArgumentType.getLong(c, "n")) ? War.num(OldWar.money(u)) + " ₵" : null)))))
                         .then(literal("rank").then(who().then(argument("rank", IntegerArgumentType.integer(0, 99)).executes(c -> old(c, u -> OldWar.rank(u, War.online(u.toString()), IntegerArgumentType.getInteger(c, "rank")) ? "звание " + OldWar.rank(u) : null))))))
+                .then(literal("warlord").executes(c -> warlord(c, false)).then(literal("go").executes(c -> warlord(c, true))))
                 .then(literal("world").then(literal("make").then(argument("blocks", IntegerArgumentType.integer(64, 16000)).executes(c -> say(c, Pregen.start(c.getSource(), IntegerArgumentType.getInteger(c, "blocks")))))).then(literal("all").executes(c -> say(c, Pregen.all(c.getSource())))).then(literal("status").executes(c -> say(c, Pregen.status()))).then(literal("stop").executes(c -> say(c, Pregen.stop()))))
                 .then(literal("war").then(literal("on").executes(c -> window(c, "on"))).then(literal("off").executes(c -> window(c, "off"))).then(literal("auto").executes(c -> window(c, "auto"))))
                 .then(literal("money").then(literal("give").then(who().then(argument("n", LongArgumentType.longArg()).executes(c -> man(c, m -> { m.money = Math.max(0, m.money + LongArgumentType.getLong(c, "n")); return War.num(m.money) + " кр"; }))))).then(literal("info").then(who().executes(c -> man(c, m -> War.num(m.money) + " кр")))))
