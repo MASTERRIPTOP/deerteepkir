@@ -59,12 +59,20 @@ public final class Brain {
             if (d[i] != '0') continue; Mark m = ms.get(i);
             if (!acts(m.kind)) { d[i] = '1'; changed = true; continue; }
             BlockPos at = new BlockPos(m.x, m.y, m.z); if (!l.isLoaded(at) || !l.areEntitiesLoaded(ChunkPos.asLong(at)) || !Mend.ready(l, at)) continue;
-            if (!force && l.getNearestPlayer(m.x + 0.5, m.y, m.z + 0.5, 150, false) == null) continue;
+            if (!force && !comes(l, site, m)) continue;
             try { make(s, l, site, m); made++; } catch (Throwable e) { failed++; System.err.println("[monolith_world] " + site.id + " " + m + ": " + e); }
             d[i] = '1'; changed = true; budget--;
         }
         if (changed) { State.now.done.put(site.id, new String(d)); State.dirty = true; }
         return budget;
+    }
+    /**
+     * Has anybody come so near that this is to be done? On the surface a hundred and fifty blocks do. What lies deep under a place waits until somebody is
+     * down there: otherwise a walk over the Citadel would call up the thirty posts of the mazes beneath it, and the server would think for two hundred men nobody sees.
+     */
+    private static boolean comes(ServerLevel l, Site site, Mark m) {
+        boolean deep = m.y < site.y - 12; if (!deep) return l.getNearestPlayer(m.x + 0.5, m.y, m.z + 0.5, 150, false) != null;
+        for (ServerPlayer p : l.players()) if (!p.isSpectator() && Math.abs(p.getY() - m.y) < 13 && Math.hypot(p.getX() - m.x, p.getZ() - m.z) < 52) return true; return false;
     }
     private static boolean acts(String kind) { return kind.equals("garrison") || kind.equals("vehicle") || kind.equals("entity") || kind.equals("loot") || kind.equals("npc") || kind.equals("text") || kind.equals("cage"); }
 

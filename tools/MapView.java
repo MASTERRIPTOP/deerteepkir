@@ -31,6 +31,7 @@ public class MapView {
         for (Site s : L.sites) {
             int px = (int) ((s.x + Geo.HALF) / k), pz = (int) ((s.z + Geo.HALF) / k), r = s.rank >= 3 ? n / 110 : s.rank == 2 ? n / 170 : s.rank == 1 ? n / 300 : n / 500; r = Math.max(2, r);
             Color c = s.peace ? new Color(0x4CD08C) : s.type.equals("citadel") ? new Color(0xF0B04A) : s.war == Site.OIL ? new Color(0x202020) : s.type.contains("base") || s.type.equals("outpost") || s.type.equals("radar") || s.type.equals("silo") ? new Color(0xE8605A) : new Color(0xF4F4F0);
+            if (s.type.equals("bunker")) { c = new Color(0xB87BFF); r = Math.max(r, n / 330); } if (s.type.equals("catacombs")) { c = new Color(0xFF5FA8); r = Math.max(r, n / 330); }
             g.setColor(new Color(0, 0, 0, 170)); g.fillOval(px - r - 1, pz - r - 1, 2 * r + 3, 2 * r + 3); g.setColor(c); g.fillOval(px - r, pz - r, 2 * r + 1, 2 * r + 1);
             if (names && s.rank >= 1) { g.setFont(new Font("SansSerif", s.rank >= 2 ? Font.BOLD : Font.PLAIN, s.rank >= 3 ? n / 60 : s.rank == 2 ? n / 85 : n / 130)); FontMetrics fm = g.getFontMetrics(); int tw = fm.stringWidth(s.name), tx = Math.max(2, Math.min(n - tw - 2, px - tw / 2)), ty = pz - r - 4 < fm.getHeight() ? pz + r + fm.getAscent() + 2 : pz - r - 4;
                 g.setColor(new Color(0, 0, 0, 200)); for (int[] o : new int[][]{{-1, 0}, {1, 0}, {0, -1}, {0, 1}, {1, 1}, {-1, -1}}) g.drawString(s.name, tx + o[0], ty + o[1]); g.setColor(Color.WHITE); g.drawString(s.name, tx, ty); }
