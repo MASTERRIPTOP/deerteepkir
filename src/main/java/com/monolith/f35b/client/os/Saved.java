@@ -19,7 +19,7 @@ import static com.monolith.f35b.client.os.Os.L;
 public final class Saved {
     private static final List<Os.Msg> COMING = new ArrayList<>();
 
-    private static Path dir(Os.Msg m) { return Store.media().resolve(m.fk.equals("video") ? "video" : "music"); }
+    private static Path dir(Os.Msg m) { return Store.media().resolve(m.fk.equals("video") ? "video" : m.fk.equals("voice") ? "voice" : "music"); }
     private static String name(Os.Msg m) { String n = (m.fo.isEmpty() ? m.fn : m.fo).replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", " ").strip(); while (n.startsWith(".")) n = n.substring(1); return n.isEmpty() ? m.fh : n; }
     /** The same name with a piece of the sum in it: for a file whose plain name is taken by another one. */
     private static String other(Os.Msg m) { String n = name(m); int dot = n.lastIndexOf('.'); return (dot > 0 ? n.substring(0, dot) : n) + " " + m.fh.substring(0, Math.min(6, m.fh.length())) + (dot > 0 ? n.substring(dot) : ""); }

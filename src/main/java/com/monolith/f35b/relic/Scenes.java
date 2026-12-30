@@ -53,7 +53,7 @@ public final class Scenes {
     public static int vault(ServerLevel l, Vec3 door, double reach, CompoundTag t) {
         t.putString("k", "vault"); int n = 0; for (ServerPlayer p : l.players()) if (!p.isSpectator() && p.isAlive() && p.position().distanceTo(door) < reach) { start(p, t); n++; } return n;
     }
-    private static void start(ServerPlayer p, CompoundTag t) { IN.put(p.getUUID(), p.level().getServer().getTickCount() + LONG); OsServer.tell(p, "scene", t); }
+    private static void start(ServerPlayer p, CompoundTag t) { IN.put(p.getUUID(), p.level().getServer().getTickCount() + LONG); OsServer.tell(p, "relic.scene", t); }
 
     private static void tick(MinecraftServer s) {
         int now = s.getTickCount(); if (now % 5 == 2) IN.values().removeIf(t -> t <= now); if (WAITS.isEmpty() || now % 10 != 4) return;

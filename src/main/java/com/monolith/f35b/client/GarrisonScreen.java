@@ -20,18 +20,19 @@ public class GarrisonScreen extends Screen {
     private int size, radius;
     private boolean hostile, crew;
     private String army, kit;
+    private int marchers;
 
     public GarrisonScreen(GarrisonEntity g) {
         super(t("g_title"));
         this.g = g;
-        size = g.size(); radius = g.radius(); hostile = g.hostile(); crew = g.crews(); army = g.army(); kit = g.kit();
+        size = g.size(); radius = g.radius(); hostile = g.hostile(); crew = g.crews(); army = g.army(); kit = g.kit(); marchers = g.marchers();
     }
 
     private static Component t(String key, Object... a) { return Component.translatable("hud.monolith_f35b." + key, a); }
 
     @Override
     protected void init() {
-        int w = 220, x = width / 2 - w / 2, y = height / 2 - 100;
+        int w = 220, x = width / 2 - w / 2, y = height / 2 - 112;
         step(x, y + 26, w, -1, 1, true);
         step(x, y + 50, w, -4, 4, false);
         put(x, y + 74, w / 2 - 2, t(hostile ? "g_side_enemy" : "g_side_mine"), () -> hostile = !hostile);
@@ -42,9 +43,10 @@ public class GarrisonScreen extends Screen {
         addRenderableWidget(Button.builder(t("g_draw"), b -> minecraft.setScreen(ChevronScreen.base(this, g.getId(), g.getAttached(Look.BANNER), () -> army = Look.CUSTOM))).bounds(x + 160, y + 98, w - 160, 20).build());
         java.util.List<String> k = new java.util.ArrayList<>(java.util.Arrays.asList(com.monolith.f35b.suit.Gear.NATIONS)); k.add(0, ""); k.add("black");
         put(x, y + 122, w, t("g_army", kit.equals("black") ? t("g_army_raiders") : kit.isEmpty() ? t("g_army_auto") : Component.translatable("look.monolith_f35b.flag_" + kit)), () -> kit = k.get((k.indexOf(kit) + 1) % k.size()));
-        order(x, y + 146, w, "g_deploy", GarrisonEntity.DEPLOY);
-        order(x, y + 168, w / 2 - 2, "g_withdraw", GarrisonEntity.WITHDRAW);
-        order(x + w / 2 + 2, y + 168, w / 2 - 2, "g_pack", GarrisonEntity.PACK);
+        int[] n = {0, 8, 16, 24, 32}; put(x, y + 146, w, marchers == 0 ? t("g_company_none") : t("g_company", marchers), () -> { int i = 0; while (i < n.length && n[i] <= marchers) i++; marchers = i >= n.length || n[i] > 16 && !minecraft.player.hasInfiniteMaterials() ? 0 : n[i]; });
+        order(x, y + 170, w, "g_deploy", GarrisonEntity.DEPLOY);
+        order(x, y + 192, w / 2 - 2, "g_withdraw", GarrisonEntity.WITHDRAW);
+        order(x + w / 2 + 2, y + 192, w / 2 - 2, "g_pack", GarrisonEntity.PACK);
     }
 
     private void step(int x, int y, int w, int down, int up, boolean men) {
@@ -55,13 +57,13 @@ public class GarrisonScreen extends Screen {
     }
     private void put(int x, int y, int w, Component label, Runnable r) { addRenderableWidget(Button.builder(label, b -> { r.run(); rebuildWidgets(); }).bounds(x, y, w, 20).build()); }
     private void order(int x, int y, int w, String key, int action) {
-        addRenderableWidget(Button.builder(t(key), b -> { ClientPlayNetworking.send(new ModNetwork.GarrisonOrder(g.getId(), action, hostile, size, radius, crew, army, kit)); onClose(); }).bounds(x, y, w, 20).build());
+        addRenderableWidget(Button.builder(t(key), b -> { ClientPlayNetworking.send(new ModNetwork.GarrisonOrder(g.getId(), action, hostile, size, radius, crew, army, kit, marchers)); onClose(); }).bounds(x, y, w, 20).build());
     }
 
     @Override
     public void render(GuiGraphics gg, int mx, int my, float pt) {
         super.render(gg, mx, my, pt);
-        int c = width / 2, y = height / 2 - 100;
+        int c = width / 2, y = height / 2 - 112;
         gg.drawCenteredString(font, title, c, y - 8, 0xFFFFC14C);
         gg.drawCenteredString(font, t("g_alive", g.alive(), g.size()), c, y + 8, 0xFF7CFFB4);
         gg.drawCenteredString(font, t("g_size", size), c, y + 32, 0xFFFFFFFF);
@@ -71,7 +73,7 @@ public class GarrisonScreen extends Screen {
         if (f >= 0) gg.blit(RenderPipelines.GUI_TEXTURED, Marks.SHEET, l + 4, y + 102, f % 8 * 12 + 1f, Marks.v(f) + 1f, 20, 12, 10, Marks.ROWS[f], Marks.SW, Marks.SH);
         if (pic != null) gg.blit(RenderPipelines.GUI_TEXTURED, pic, l + 4, y + 102, 0f, 0f, 20, 12, 20, 12);
         gg.drawString(font, army.isEmpty() ? t(hostile ? "g_flag_none" : "g_flag_mine") : Component.translatable("look.monolith_f35b.flag_" + army), l + (f >= 0 || pic != null ? 28 : 6), y + 104, 0xFFFFFFFF);
-        gg.drawCenteredString(font, t(GunBridge.ready() ? "g_guns_on" : "g_guns_off"), c, y + 191, 0xFF9FB4C0);
+        gg.drawCenteredString(font, t(GunBridge.ready() ? "g_guns_on" : "g_guns_off"), c, y + 215, 0xFF9FB4C0);
     }
 
     @Override public void tick() { if (g.isRemoved()) onClose(); }

@@ -27,6 +27,11 @@ public final class Probe {
     /** A camera of his that keeps watch. */
     @SuppressWarnings("unchecked")
     public static void camera(ServerPlayer who, net.minecraft.core.BlockPos at, float yaw) { OsServer.camera(who, at, yaw); try { var f = OsServer.class.getDeclaredField("CAMS"); f.setAccessible(true); var l = (List<CompoundTag>) f.get(null); l.get(l.size() - 1).putBoolean("al", true); } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }
+    /** One picture out of a film that went to a messenger, to look at; nothing when this machine cannot. */
+    public static byte[] frame(byte[] film) {
+        try { var d = java.nio.file.Files.createTempDirectory("frame"); var a = d.resolve("a.mp4"); var b = d.resolve("b.png"); java.nio.file.Files.write(a, film); Process p = new ProcessBuilder("ffmpeg", "-loglevel", "error", "-y", "-ss", "1", "-i", a.toString(), "-frames:v", "1", b.toString()).start(); p.waitFor(20, java.util.concurrent.TimeUnit.SECONDS); return java.nio.file.Files.isRegularFile(b) ? java.nio.file.Files.readAllBytes(b) : new byte[0]; }
+        catch (java.io.IOException | InterruptedException e) { return new byte[0]; }
+    }
     public static byte[] small(byte[] jpg) { return Shrink.letter(jpg, 20000); }
     public static void tripod(ServerPlayer who, net.minecraft.core.BlockPos at, float yaw) { OsServer.camera(who, at, yaw, true); }
     public static String bridge() { return Bridge.status(); }

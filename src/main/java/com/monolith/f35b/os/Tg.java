@@ -52,6 +52,11 @@ final class Tg implements Bridge.Bot {
         ByteArrayOutputStream b = new ByteArrayOutputStream(pic.length + 1024); for (var e : o.entrySet()) b.write(("--" + edge + "\r\nContent-Disposition: form-data; name=\"" + e.getKey() + "\"\r\n" + (e.getValue().isJsonPrimitive() ? "" : "Content-Type: application/json\r\n") + "\r\n" + (e.getValue().isJsonPrimitive() ? e.getValue().getAsString() : G.toJson(e.getValue())) + "\r\n").getBytes(StandardCharsets.UTF_8));
         b.write(("--" + edge + "\r\nContent-Disposition: form-data; name=\"" + field + "\"; filename=\"" + file + "\"\r\nContent-Type: " + (file.endsWith("png") ? "image/png" : "image/jpeg") + "\r\n\r\n").getBytes(StandardCharsets.UTF_8)); b.write(pic); b.write(("\r\n--" + edge + "--\r\n").getBytes(StandardCharsets.UTF_8)); return b.toByteArray();
     }
+    /** A request of several parts, one of them a file of any kind. */
+    static byte[] parts(String edge, JsonObject o, String field, Bridge.Out f) throws IOException {
+        ByteArrayOutputStream b = new ByteArrayOutputStream(f.data().length + 1024); for (var e : o.entrySet()) b.write(("--" + edge + "\r\nContent-Disposition: form-data; name=\"" + e.getKey() + "\"\r\n" + (e.getValue().isJsonPrimitive() ? "" : "Content-Type: application/json\r\n") + "\r\n" + (e.getValue().isJsonPrimitive() ? e.getValue().getAsString() : G.toJson(e.getValue())) + "\r\n").getBytes(StandardCharsets.UTF_8));
+        b.write(("--" + edge + "\r\nContent-Disposition: form-data; name=\"" + field + "\"; filename=\"" + f.name().replaceAll("[\"\\r\\n\\\\]", "_") + "\"\r\nContent-Type: " + f.mime() + "\r\n\r\n").getBytes(StandardCharsets.UTF_8)); b.write(f.data()); b.write(("\r\n--" + edge + "--\r\n").getBytes(StandardCharsets.UTF_8)); return b.toByteArray();
+    }
     static String edge() { return "monolith" + Long.toHexString(System.nanoTime()) + "x"; }
     static String file(byte[] pic) { return pic.length > 4 && (pic[0] & 255) == 0x89 ? "photo.png" : "photo.jpg"; }
 
@@ -101,10 +106,10 @@ final class Tg implements Bridge.Bot {
     private static Bridge.File sent(JsonObject m, String num) {
         for (String k : new String[]{"audio", "voice", "video", "animation", "video_note", "document"}) {
             JsonObject f = in(m, k); if (f == null) continue; String mime = s(f, "mime_type"), name = s(f, "file_name");
-            String kind = k.equals("audio") || k.equals("voice") ? "music" : !k.equals("document") ? "video" : mime.startsWith("audio/") || name.matches(SONG) ? "music" : mime.startsWith("video/") || name.matches(FILM) ? "video" : null;
+            String kind = k.equals("voice") ? "voice" : k.equals("audio") ? "music" : !k.equals("document") ? "video" : mime.startsWith("audio/") || name.matches(SONG) ? "music" : mime.startsWith("video/") || name.matches(FILM) ? "video" : null;
             if (kind == null || s(f, "file_id").isEmpty()) return null;
             if (name.isEmpty()) {
-                String t = (s(f, "performer") + " " + s(f, "title")).strip(), end = kind.equals("music") ? mime.contains("ogg") ? ".ogg" : mime.contains("wav") ? ".wav" : mime.contains("mp4") || mime.contains("m4a") || mime.contains("aac") ? ".m4a" : mime.contains("flac") ? ".flac" : ".mp3" : mime.contains("webm") ? ".webm" : mime.contains("quicktime") ? ".mov" : mime.contains("matroska") ? ".mkv" : ".mp4";
+                String t = (s(f, "performer") + " " + s(f, "title")).strip(), end = !kind.equals("video") ? mime.contains("ogg") ? ".ogg" : mime.contains("wav") ? ".wav" : mime.contains("mp4") || mime.contains("m4a") || mime.contains("aac") ? ".m4a" : mime.contains("flac") ? ".flac" : ".mp3" : mime.contains("webm") ? ".webm" : mime.contains("quicktime") ? ".mov" : mime.contains("matroska") ? ".mkv" : ".mp4";
                 name = (t.isEmpty() ? (k.equals("voice") ? "voice " : kind.equals("music") ? "track " : "video ") + num : t) + end;
             }
             name = name.replaceAll("[\\\\/:*?\"<>|\\p{Cntrl}]", " ").strip(); int dot = name.lastIndexOf('.'); if (name.length() > 90) name = name.substring(0, 80) + (dot > 80 ? name.substring(dot) : "");
@@ -165,11 +170,11 @@ final class Tg implements Bridge.Bot {
             switch (q.get(0)) {
                 case Raw r -> { try { ask(r.method, r.body, 15); } catch (Refused e) { if (e.wait > 0) throw e; } return new Sent(1, 40); }          // a thumb up more or less
                 case Answer a -> { JsonObject o = of("chat_id", a.chat, "message_thread_id", a.thread.isEmpty() ? null : Long.parseLong(a.thread), "reply_parameters", of("message_id", Long.parseLong(a.to), "allow_sending_without_reply", true)); send(o, a.text, null, a.png); return new Sent(1, 400); }
-                case Told t -> { StringBuilder b = new StringBuilder(); JsonArray e = new JsonArray(); write(t.line, t.lang, b, e); JsonObject m = send(of("chat_id", t.who), b.toString(), e, t.line.pic); Bridge.about(Bridge.TG, t.who, s(m, "message_id"), t.about); return new Sent(1, 1050); }
+                case Told t -> { StringBuilder b = new StringBuilder(); JsonArray e = new JsonArray(); write(t.line, t.lang, b, e); JsonObject m = t.line.file != null ? carry(of("chat_id", t.who), b.toString(), e, t.line.file) : send(of("chat_id", t.who), b.toString(), e, t.line.pic); Bridge.about(Bridge.TG, t.who, s(m, "message_id"), t.about); return new Sent(1, 1050); }
                 case Said w -> {
-                    Room r = w.room; StringBuilder b = new StringBuilder(); JsonArray e = new JsonArray(); int n = 0; byte[] pic = null;
-                    for (Job j : q) { if (!(j instanceof Said x) || x.room != r || n > 0 && (x.line.pic != null || b.length() > 2400)) break; if (n++ > 0) b.append('\n'); write(x.line, r.lang, b, e); if (x.line.pic != null) { pic = x.line.pic; break; } }          // what has gathered goes out as one
-                    send(of("chat_id", r.id, "message_thread_id", r.thread.isEmpty() ? null : Long.parseLong(r.thread)), b.toString(), e, pic); if (r.trouble != null) { r.trouble = null; Bridge.touch(); } return new Sent(n, r.id.startsWith("-") ? 3100 : 1050);
+                    Room r = w.room; StringBuilder b = new StringBuilder(); JsonArray e = new JsonArray(); int n = 0; byte[] pic = null; Bridge.Out file = null;
+                    for (Job j : q) { if (!(j instanceof Said x) || x.room != r || n > 0 && (x.line.pic != null || x.line.file != null || b.length() > 2400)) break; if (n++ > 0) b.append('\n'); write(x.line, r.lang, b, e); if (x.line.file != null) { file = x.line.file; break; } if (x.line.pic != null) { pic = x.line.pic; break; } }          // what has gathered goes out as one
+                    JsonObject to = of("chat_id", r.id, "message_thread_id", r.thread.isEmpty() ? null : Long.parseLong(r.thread)); if (file != null) carry(to, b.toString(), e, file); else send(to, b.toString(), e, pic); if (r.trouble != null) { r.trouble = null; Bridge.touch(); } return new Sent(n, r.id.startsWith("-") ? 3100 : 1050);
                 }
                 default -> { return new Sent(1, 0); }
             }
@@ -177,6 +182,13 @@ final class Tg implements Bridge.Bot {
         /** "Name: words", the name in bold, below them what was said at first. Telegram counts in the same units as Java. */
         private void write(Line l, String lang, StringBuilder b, JsonArray e) {
             String[] w = l.in(lang); if (!l.sign.isEmpty()) b.append(l.sign).append(' '); if (!l.by.isEmpty()) { e.add(of("type", "bold", "offset", b.length(), "length", l.by.length())); b.append(l.by).append(w[0].isEmpty() ? "" : ": "); } b.append(w[0]); if (!w[1].isEmpty()) { b.append('\n'); e.add(of("type", "italic", "offset", b.length(), "length", w[1].length())); b.append(w[1]); }
+        }
+        /** With a file: a voice is a voice there, a song a song, a film plays where it stands; what Telegram would not know how to show goes as a document. When it takes none of it, the words go alone. */
+        private JsonObject carry(JsonObject o, String text, JsonArray e, Bridge.Out f) throws IOException, InterruptedException {
+            String n = f.name().toLowerCase(Locale.ROOT); boolean film = f.kind().equals("video") && n.endsWith(".mp4"), voice = f.kind().equals("voice") && n.endsWith(".ogg"), song = f.kind().equals("music") && n.endsWith(".mp3"); String field = film ? "video" : voice ? "voice" : song ? "audio" : "document", how = film ? "sendVideo" : voice ? "sendVoice" : song ? "sendAudio" : "sendDocument";
+            JsonObject c = o.deepCopy(); String cap = text.length() > UNDER ? text.substring(0, UNDER) + "…" : text; c.addProperty("caption", cap); if (e != null && !e.isEmpty() && text.length() <= UNDER) c.add("caption_entities", e); if (film) c.addProperty("supports_streaming", true); if (f.secs() > 0 && !field.equals("document")) c.addProperty("duration", f.secs());
+            if (f.data() != null && f.data().length <= 49 << 20) try { String edge = edge(); return ask(how, HttpRequest.BodyPublishers.ofByteArray(parts(edge, c, field, f)), "multipart/form-data; boundary=" + edge, 240).getAsJsonObject(); } catch (Refused x) { if (x.wait > 0 || x.code != 400 && x.code != 413 || x.why.startsWith("moved:")) throw x; }
+            return send(o, text + (text.isEmpty() || text.endsWith(": ") ? "" : "\n") + f.mark(), e, null);
         }
         private JsonObject send(JsonObject o, String text, JsonArray e, byte[] pic) throws IOException, InterruptedException {
             int most = pic == null ? LONGEST : UNDER; if (text.length() > most) { text = text.substring(0, most) + "…"; JsonArray k = new JsonArray(); if (e != null) for (JsonElement x : e) { JsonObject y = x.getAsJsonObject(); if (y.get("offset").getAsInt() + y.get("length").getAsInt() <= most) k.add(y); } e = k; }

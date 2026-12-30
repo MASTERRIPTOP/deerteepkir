@@ -160,6 +160,11 @@ public class MonolithF35B implements ModInitializer {
             EntityType.Builder.<SoldierEntity>of(SoldierEntity::new, MobCategory.MISC)
                     .sized(0.6f, 1.8f).eyeHeight(1.62f).clientTrackingRange(10).build(SOLDIER_KEY));
 
+    /** The warlord: a soldier in the making of his model, and nobody's soldier. */
+    public static final ResourceKey<EntityType<?>> WARLORD_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("warlord"));
+    public static final EntityType<com.monolith.f35b.entity.WarlordEntity> WARLORD = Registry.register(BuiltInRegistries.ENTITY_TYPE, WARLORD_KEY,
+            EntityType.Builder.<com.monolith.f35b.entity.WarlordEntity>of(com.monolith.f35b.entity.WarlordEntity::new, MobCategory.MISC).sized(0.6f, 1.8f).eyeHeight(1.62f).fireImmune().clientTrackingRange(10).build(WARLORD_KEY));
+
     public static final ResourceKey<EntityType<?>> KA52_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("ka52"));
     public static final EntityType<HeliEntity> KA52 = Registry.register(BuiltInRegistries.ENTITY_TYPE, KA52_KEY,
             EntityType.Builder.<HeliEntity>of((t, l) -> new HeliEntity(t, l, com.monolith.f35b.physics.HeliModel.KA52), MobCategory.MISC)
@@ -445,6 +450,8 @@ public class MonolithF35B implements ModInitializer {
             SND_DRONE_PISTON = sound("drone_piston", 190), SND_DRONE_ELECTRIC = sound("drone_electric", 110),
             SND_BIKE = sound("bike_engine", 64), SND_BIKE_TWO = sound("bike_two", 56), SND_BIKE_ELECTRIC = sound("bike_electric", 22);
 
+    /** Thirty pairs of boots set down as one. */
+    public static final SoundEvent SND_MARCH = sound("march_step", 56);
     private static SoundEvent sound(String name, float range) {
         Identifier rl = id(name);
         return Registry.register(BuiltInRegistries.SOUND_EVENT, rl, SoundEvent.createFixedRangeEvent(rl, range));
@@ -470,7 +477,7 @@ public class MonolithF35B implements ModInitializer {
         com.monolith.f35b.suit.Gears.init(); com.monolith.f35b.ammo.Rounds.init(); com.monolith.f35b.entity.Shells.init(); com.monolith.f35b.relic.Relics.init();
         com.monolith.f35b.block.Army.init(); com.monolith.f35b.os.OsBlocks.init(); com.monolith.f35b.war.Standard.init(); com.monolith.f35b.war.War.init();
         com.monolith.f35b.oil.Oil.init();
-        com.monolith.f35b.act.Acts.init();
+        com.monolith.f35b.act.Acts.init(); com.monolith.f35b.army.Company.init();
         com.monolith.f35b.entity.Rescue.init();
         com.monolith.f35b.life.Life.init();
         com.monolith.f35b.kit.Nades.init();
@@ -479,7 +486,7 @@ public class MonolithF35B implements ModInitializer {
         com.monolith.f35b.entity.Workshop.load();
         com.monolith.f35b.entity.LineEntity.config();
         com.monolith.f35b.physics.Hull.load(); com.monolith.f35b.physics.Panes.load(); com.monolith.f35b.entity.Glass.init(); com.monolith.f35b.entity.Wheels.init(); com.monolith.f35b.entity.Tracks.init(); com.monolith.f35b.entity.Burn.init(); com.monolith.f35b.garage.Garage.init(); com.monolith.f35b.garage.Lift.init(); com.monolith.f35b.garage.Keys.init(); com.monolith.f35b.os.Stereo.init(); com.monolith.f35b.os.Bazaar.init(); com.monolith.f35b.entity.Panels.init();
-        net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(SOLDIER, SoldierEntity.attributes());
+        net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(SOLDIER, SoldierEntity.attributes()); net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(WARLORD, com.monolith.f35b.entity.WarlordEntity.attributes()); com.monolith.f35b.entity.WarlordEntity.init();
         tab("arsenal", "itemGroup.monolith_f35b.air", () -> JET_ITEMS.get("f22"), () -> {
             var l = new java.util.ArrayList<>(java.util.List.of(F35B_ITEM, SU57_ITEM, SU47_ITEM, A10_ITEM, B2_ITEM));
             l.addAll(JET_ITEMS.values()); l.addAll(java.util.List.of(KA52_ITEM, MI24_ITEM, AH64_ITEM, RAH66_ITEM)); l.addAll(HELI_ITEMS.values());

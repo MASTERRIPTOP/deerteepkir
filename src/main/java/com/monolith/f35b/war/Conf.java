@@ -25,6 +25,10 @@ public final class Conf {
         public int crowd_percent = 50, crowd_from = 10;
         /** How many times the window of a newcomer opens by itself for one who keeps putting it off, and how many standards come with a first country. */
         public int welcome_times = 3, first_standards = 1;
+        /** Companies that march round the bases: how many men a player may send out from one base, and how many of all of them the server keeps on their feet at a time. */
+        public int company_men = 16, companies_men = 160;
+        /** The largest song or film a player may send in a message of the pocket computer, in megabytes; 0 and nobody sends any. */
+        public int chat_file_mb = 24;
         /** Which version of the mod has last gone over this file. */
         public int edition;
         public double income = 1;

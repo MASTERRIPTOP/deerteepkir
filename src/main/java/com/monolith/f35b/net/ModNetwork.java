@@ -522,11 +522,11 @@ public final class ModNetwork {
     }
 
     /** The garrison menu. */
-    public record GarrisonOrder(int id, int action, boolean hostile, int size, int radius, boolean crew, String army, String kit) implements CustomPacketPayload {
+    public record GarrisonOrder(int id, int action, boolean hostile, int size, int radius, boolean crew, String army, String kit, int marchers) implements CustomPacketPayload {
         public static final Type<GarrisonOrder> TYPE = new Type<>(MonolithF35B.id("garrison_order"));
         public static final StreamCodec<RegistryFriendlyByteBuf, GarrisonOrder> CODEC = StreamCodec.of(
-                (b, p) -> { b.writeVarInt(p.id); b.writeVarInt(p.action); b.writeBoolean(p.hostile); b.writeVarInt(p.size); b.writeVarInt(p.radius); b.writeBoolean(p.crew); b.writeUtf(p.army, 16); b.writeUtf(p.kit, 16); },
-                b -> new GarrisonOrder(b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readUtf(16), b.readUtf(16)));
+                (b, p) -> { b.writeVarInt(p.id); b.writeVarInt(p.action); b.writeBoolean(p.hostile); b.writeVarInt(p.size); b.writeVarInt(p.radius); b.writeBoolean(p.crew); b.writeUtf(p.army, 16); b.writeUtf(p.kit, 16); b.writeVarInt(p.marchers); },
+                b -> new GarrisonOrder(b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readVarInt(), b.readVarInt(), b.readBoolean(), b.readUtf(16), b.readUtf(16), b.readVarInt()));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
 
@@ -595,7 +595,7 @@ public final class ModNetwork {
         PayloadTypeRegistry.playC2S().register(ArmsAim.TYPE, ArmsAim.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(ArmsAim.TYPE, (p, ctx) -> { if (!com.monolith.f35b.life.Life.down(ctx.player())) com.monolith.f35b.item.LauncherItem.aim(ctx.player(), p.target(), p.state()); });
         ServerPlayNetworking.registerGlobalReceiver(GarrisonOrder.TYPE, (p, ctx) -> {
-            if (ctx.player().level().getEntity(p.id()) instanceof com.monolith.f35b.entity.GarrisonEntity g) g.order(ctx.player(), p.action(), p.hostile(), p.size(), p.radius(), p.crew(), p.army(), p.kit());
+            if (ctx.player().level().getEntity(p.id()) instanceof com.monolith.f35b.entity.GarrisonEntity g) g.order(ctx.player(), p.action(), p.hostile(), p.size(), p.radius(), p.crew(), p.army(), p.kit(), p.marchers());
         });
         PayloadTypeRegistry.playC2S().register(TankState.TYPE, TankState.CODEC);
         PayloadTypeRegistry.playC2S().register(TankFire.TYPE, TankFire.CODEC);

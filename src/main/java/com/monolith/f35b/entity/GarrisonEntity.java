@@ -35,7 +35,9 @@ public class GarrisonEntity extends Entity {
     public static final int DEPLOY = 0, WITHDRAW = 1, PACK = 2, MAX = 16;
     private static final EntityDataAccessor<Integer> SIZE = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.INT),
             RADIUS = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.INT), ALIVE = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.INT),
-            CAPTURE = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.INT);
+            CAPTURE = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.INT),
+            /** How many men march round the base, and how far from the flag. */
+            COMPANY = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.INT), BEAT = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Boolean> HOSTILE = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.BOOLEAN),
             CREW = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<String> OWNER = SynchedEntityData.defineId(GarrisonEntity.class, EntityDataSerializers.STRING),
@@ -86,7 +88,7 @@ public class GarrisonEntity extends Entity {
     }
 
     // ===================================================================== data
-    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(SIZE, 8); b.define(RADIUS, 20); b.define(ALIVE, 0); b.define(CAPTURE, 0); b.define(HOSTILE, false); b.define(CREW, true); b.define(OWNER, ""); b.define(ARMY, ""); b.define(FLAG, ""); b.define(KIT, ""); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(SIZE, 8); b.define(RADIUS, 20); b.define(ALIVE, 0); b.define(CAPTURE, 0); b.define(COMPANY, 0); b.define(BEAT, 0); b.define(HOSTILE, false); b.define(CREW, true); b.define(OWNER, ""); b.define(ARMY, ""); b.define(FLAG, ""); b.define(KIT, ""); }
     public String army() { return entityData.get(ARMY); }
     public String flag() { return entityData.get(FLAG); }
     /** How the owner looked when he was last seen: the men keep wearing it while he is away. */
@@ -110,6 +112,11 @@ public class GarrisonEntity extends Entity {
     public int size() { return entityData.get(SIZE); }
     public int radius() { return entityData.get(RADIUS); }
     public int alive() { return entityData.get(ALIVE); }
+    /** The company that marches round it. */
+    public final com.monolith.f35b.army.Company company = new com.monolith.f35b.army.Company(this);
+    public int marchers() { return entityData.get(COMPANY); }
+    public int beat() { return entityData.get(BEAT); }
+    public void march(int men, int round) { company.order(men, round <= 0 ? radius() + 14 : round); entityData.set(COMPANY, company.want); entityData.set(BEAT, company.beat); }
     public boolean hostile() { return entityData.get(HOSTILE); }
     public boolean crews() { return entityData.get(CREW); }
     public String side() { return hostile() ? Sides.ENEMY : entityData.get(OWNER).isEmpty() ? null : "p:" + entityData.get(OWNER); }
@@ -123,12 +130,14 @@ public class GarrisonEntity extends Entity {
         entityData.set(OWNER, n.getStringOr("owner", ""));
         set(n.getBooleanOr("hostile", false), n.getIntOr("size", 8), n.getIntOr("radius", 20), n.getBooleanOr("crew", true));
         entityData.set(ARMY, n.getStringOr("army", "")); own = n.read("look", Look.CODEC).orElse(Look.PLAIN); entityData.set(KIT, n.getStringOr("kit", "")); drawn = n.read("drawn", Look.PICTURE).orElse(null); his = n.read("his", Look.PICTURE).orElse(null);
+        int men = n.getIntOr("company", 0); if (men > 0) { march(men, n.getIntOr("beat", 0)); company.left = Math.max(0, Math.min(men, n.getIntOr("company_left", men))); company.at = n.getDoubleOr("company_at", 0); }
         hp = n.getDoubleOr("hp", 80); reinforce = n.getIntOr("reinforce", 0); drill = n.getStringOr("drill", ""); warden = n.getBooleanOr("warden", false);
     }
     @Override
     protected void addAdditionalSaveData(ValueOutput o) {
         o.putString("owner", entityData.get(OWNER)); o.putBoolean("hostile", hostile()); o.putInt("size", size()); o.putInt("radius", radius()); o.putBoolean("crew", crews());
         o.putString("army", army()); o.store("look", Look.CODEC, own); o.putString("kit", kit()); if (drawn != null) o.store("drawn", Look.PICTURE, drawn); if (his != null) o.store("his", Look.PICTURE, his);
+        if (company.want > 0) { o.putInt("company", company.want); o.putInt("beat", company.beat); o.putInt("company_left", company.left); o.putDouble("company_at", company.at); }
         o.putDouble("hp", hp); o.putInt("reinforce", reinforce); if (!drill.isEmpty()) o.putString("drill", drill); if (warden) o.putBoolean("warden", true);
     }
 
@@ -145,8 +154,10 @@ public class GarrisonEntity extends Entity {
         return InteractionResult.SUCCESS;
     }
 
+    /** Everything but the company, which stays as it is. */
+    public void order(Player p, int action, boolean hostile, int size, int radius, boolean crew, String army, String kit) { order(p, action, hostile, size, radius, crew, army, kit, marchers()); }
     /** From the menu. */
-    public void order(Player p, int action, boolean hostile, int size, int radius, boolean crew, String army, String kit) {
+    public void order(Player p, int action, boolean hostile, int size, int radius, boolean crew, String army, String kit, int marchers) {
         if (!(level() instanceof ServerLevel l) || !ownedBy(p) || p.distanceToSqr(this) > 24 * 24) return;
         withdraw(l);
         if (action == PACK) {
@@ -162,11 +173,12 @@ public class GarrisonEntity extends Entity {
             p.displayClientMessage(Component.translatable("hud.monolith_f35b.g_deployed", alive()), true);
         } else entityData.set(SIZE, Math.max(1, size));
         idle = action == WITHDRAW;
+        march(action == DEPLOY ? Math.min(marchers, p.hasInfiniteMaterials() ? com.monolith.f35b.army.Company.MOST : com.monolith.f35b.war.Conf.main.company_men) : 0, 0);
     }
     private boolean idle;
 
-    private List<SoldierEntity> men(ServerLevel l) { return l.getEntitiesOfClass(SoldierEntity.class, getBoundingBox().inflate(radius() + 90), s -> s.isAlive() && getUUID().equals(s.home)); }
-    private void withdraw(ServerLevel l) { for (SoldierEntity s : men(l)) { s.stopRiding(); s.discard(); } entityData.set(ALIVE, 0); }
+    private List<SoldierEntity> men(ServerLevel l) { return l.getEntitiesOfClass(SoldierEntity.class, getBoundingBox().inflate(radius() + 90), s -> s.isAlive() && s.unit < 0 && getUUID().equals(s.home)); }
+    private void withdraw(ServerLevel l) { company.dismiss(); for (SoldierEntity s : men(l)) { s.stopRiding(); s.discard(); } entityData.set(ALIVE, 0); }
 
     private void deploy(ServerLevel l) {
         colours(l);
@@ -241,7 +253,7 @@ public class GarrisonEntity extends Entity {
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel l)) return;
-        if (tickCount % 40 == 1) colours(l);
+        if (tickCount % 40 == 1) { colours(l); company.enlist(); }
         if (tickCount % 10 == 0 && !idle) {
             List<SoldierEntity> men = men(l);
             entityData.set(ALIVE, men.size());

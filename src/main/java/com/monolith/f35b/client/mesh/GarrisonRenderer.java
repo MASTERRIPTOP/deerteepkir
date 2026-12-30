@@ -54,9 +54,15 @@ public class GarrisonRenderer extends EntityRenderer<GarrisonEntity, GarrisonRen
                         .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, base.nrm[i * 3], base.nrm[i * 3 + 1], base.nrm[i * 3 + 2]);
             }
         });
-        boolean pic = s.own != null; int f = pic ? 0 : s.flag, rows = f < 0 ? 0 : com.monolith.f35b.client.suit.Marks.ROWS[f];                // the country of the men below
-        float t = s.time * 0.19f, r = f >= 0 ? 1 : s.hostile ? 0.92f : 0.36f, g = f >= 0 ? 1 : s.hostile ? 0.24f : 0.62f, b = f >= 0 ? 1 : s.hostile ? 0.20f : 0.98f;
-        out.submitCustomGeometry(ps, f < 0 ? rt : RenderTypes.entityCutoutNoCull(pic ? s.own : com.monolith.f35b.client.suit.Marks.SHEET), (p, buf) -> {
+        cloth(ps, out, rt, cloth, light, s.time, drop, s.own, s.flag, s.hostile);
+        ps.popPose();
+    }
+
+    /** The cloth alone, waving, its staff side at the origin and its top at four metres: of a country, with a picture of its own, or plain. */
+    public static void cloth(PoseStack ps, SubmitNodeCollector out, RenderType rt, ObjMesh.Part cloth, int light, float time, float drop, Identifier own, int flag, boolean hostile) {
+        boolean pic = own != null; int f = pic ? 0 : flag, rows = f < 0 ? 0 : com.monolith.f35b.client.suit.Marks.ROWS[f];                // the country of the men below
+        float t = time * 0.19f, r = f >= 0 ? 1 : hostile ? 0.92f : 0.36f, g = f >= 0 ? 1 : hostile ? 0.24f : 0.62f, b = f >= 0 ? 1 : hostile ? 0.20f : 0.98f;
+        out.submitCustomGeometry(ps, f < 0 ? rt : RenderTypes.entityCutoutNoCull(pic ? own : com.monolith.f35b.client.suit.Marks.SHEET), (p, buf) -> {
             for (int i = 0, n = cloth.pos.length / 3; i < n; i++) {
                 float x = cloth.pos[i * 3], y = cloth.pos[i * 3 + 1], a = x * 4.4f - t + y * 0.6f, k = 0.15f * Math.min(1, x * 0.9f);
                 float z = cloth.pos[i * 3 + 2] + k * Mth.sin(a), slope = 4.4f * k * Mth.cos(a), side = cloth.nrm[i * 3 + 2] > 0 ? 1 : -1, l = Mth.sqrt(1 + slope * slope);
@@ -64,6 +70,5 @@ public class GarrisonRenderer extends EntityRenderer<GarrisonEntity, GarrisonRen
                         .setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(p, -slope / l * side, 0.35f, side / l);
             }
         });
-        ps.popPose();
     }
 }

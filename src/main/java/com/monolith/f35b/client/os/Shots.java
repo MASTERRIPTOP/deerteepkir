@@ -9,9 +9,6 @@ import net.minecraft.client.Screenshot;
 
 import java.io.IOException;
 import java.io.RandomAccessFile;
-import java.nio.ByteBuffer;
-import java.nio.ByteOrder;
-import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
@@ -109,7 +106,7 @@ public final class Shots {
 
     /** AVI with JPEG pictures, written as it comes: a head of fixed length that is filled in at the end, the pictures, the list of where they lie. */
     private static final class Film {
-        static final int MOST = 90_000, HEAD = 224, MOVI = 220; static final double GAP = 62.5; static final long FULL = 88L << 20;        // the player of this game reads no file larger than 96 MB
+        static final int MOST = 90_000, HEAD = Avi.HEAD, MOVI = Avi.MOVI; static final double GAP = 62.5; static final long FULL = 88L << 20;        // the player of this game reads no file larger than 96 MB
         volatile boolean full; private double due;
         final long began = System.currentTimeMillis(); private long last, lastAt; private final Path part, out; private final RandomAccessFile f; private final List<int[]> index = new ArrayList<>();
         private int w, h, largest; private boolean closed; private final AtomicInteger waiting = new AtomicInteger();
@@ -148,26 +145,15 @@ public final class Shots {
         }
         private synchronized void add(byte[] jpg, int iw, int ih, long at) throws IOException {
             if (closed) return; if (w == 0) { w = iw; h = ih; } if (iw != w || ih != h || at < lastAt) return;             // the window changed its size in the middle: such a picture is left out
-            long pos = f.getFilePointer(); ByteBuffer b = ByteBuffer.allocate(8).order(ByteOrder.LITTLE_ENDIAN); b.put("00dc".getBytes(StandardCharsets.US_ASCII)).putInt(jpg.length);
-            f.write(b.array()); f.write(jpg); if ((jpg.length & 1) != 0) f.write(0);
+            long pos = f.getFilePointer(); f.write(Avi.mark(jpg.length)); f.write(jpg); if ((jpg.length & 1) != 0) f.write(0);
             index.add(new int[]{(int) (pos - MOVI), jpg.length}); largest = Math.max(largest, jpg.length); lastAt = at; if (f.getFilePointer() > FULL) full = true;
         }
         synchronized void finish() {
             if (closed) return; closed = true; int n = index.size();
             try {
                 if (n < 4 || lastAt < 400) { f.close(); Files.deleteIfExists(part); Minecraft.getInstance().execute(() -> Os.note(Os.L("Слишком коротко: запись не сохранена", "Too short: nothing kept"))); return; }
-                long end = f.getFilePointer(); ByteBuffer x = ByteBuffer.allocate(8 + n * 16).order(ByteOrder.LITTLE_ENDIAN); x.put("idx1".getBytes(StandardCharsets.US_ASCII)).putInt(n * 16);
-                for (int[] e : index) x.put("00dc".getBytes(StandardCharsets.US_ASCII)).putInt(0x10).putInt(e[0]).putInt(e[1]);
-                f.write(x.array()); long all = f.getFilePointer(); int each = (int) Math.max(5000, lastAt * 1000L / (n - 1));
-                ByteBuffer b = ByteBuffer.allocate(HEAD).order(ByteOrder.LITTLE_ENDIAN); java.util.function.Consumer<String> four = s -> b.put(s.getBytes(StandardCharsets.US_ASCII));
-                four.accept("RIFF"); b.putInt((int) (all - 8)); four.accept("AVI ");
-                four.accept("LIST"); b.putInt(192); four.accept("hdrl");
-                four.accept("avih"); b.putInt(56).putInt(each).putInt((int) Math.min(Integer.MAX_VALUE, (end - HEAD) * 1000L / Math.max(1, lastAt))).putInt(0).putInt(0x10).putInt(n).putInt(0).putInt(1).putInt(largest).putInt(w).putInt(h).putInt(0).putInt(0).putInt(0).putInt(0);
-                four.accept("LIST"); b.putInt(116); four.accept("strl");
-                four.accept("strh"); b.putInt(56); four.accept("vids"); four.accept("MJPG"); b.putInt(0).putShort((short) 0).putShort((short) 0).putInt(0).putInt(each).putInt(1_000_000).putInt(0).putInt(n).putInt(largest).putInt(-1).putInt(0).putShort((short) 0).putShort((short) 0).putShort((short) w).putShort((short) h);
-                four.accept("strf"); b.putInt(40).putInt(40).putInt(w).putInt(h).putShort((short) 1).putShort((short) 24); four.accept("MJPG"); b.putInt(w * h * 3).putInt(0).putInt(0).putInt(0).putInt(0);
-                four.accept("LIST"); b.putInt((int) (end - MOVI)); four.accept("movi");
-                f.seek(0); f.write(b.array()); f.close();
+                long end = f.getFilePointer(); f.write(Avi.index(index)); long all = f.getFilePointer(); int each = (int) Math.max(5000, lastAt * 1000L / (n - 1));
+                f.seek(0); f.write(Avi.head(n, each, w, h, largest, end, all, lastAt)); f.close();
                 Files.move(part, out, StandardCopyOption.REPLACE_EXISTING);
                 int secs = (int) Math.round(lastAt / 1000.0), fps = (int) Math.round(1_000_000.0 / each);
                 Minecraft.getInstance().execute(() -> Os.note(Os.L("Видео сохранено: " + secs + " с, " + w + "×" + h + ", " + fps + " к/с. Смотри в «Медиа», вкладка «Видео»", "Film kept: " + secs + " s, " + w + "×" + h + ", " + fps + " fps. See Media, the Video tab")));

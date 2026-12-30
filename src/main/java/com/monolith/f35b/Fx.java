@@ -17,6 +17,8 @@ public final class Fx {
     public static final ParticleType<BlockParticleOption> BLOCK = ParticleTypes.BLOCK;
 
     private static SimpleParticleType own(String n) { return Registry.register(BuiltInRegistries.PARTICLE_TYPE, MonolithF35B.id("fx_" + n), FabricParticleTypes.simple(true)); }
+    /** A coloured mote: a line of light, a ring on the ground. */
+    public static net.minecraft.core.particles.DustParticleOptions dust(int rgb, float size) { return new net.minecraft.core.particles.DustParticleOptions(rgb, size); }
     public static void init() { }
     private Fx() { }
 }

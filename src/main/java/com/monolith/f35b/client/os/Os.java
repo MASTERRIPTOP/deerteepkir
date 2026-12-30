@@ -55,14 +55,14 @@ public final class Os {
         public String fk = "", fn = "", fh = "", fo = "", wrong = ""; public long fs, fz, asked; public int ft; public boolean kept;
         /** A talk with myself: what I sent to the bot from my telephone. */
         public boolean self() { return !who.isEmpty() && who.equals(to); }
-        public String file() { return (fk.equals("video") ? "🎬 " : "🎵 ") + fn; }
+        public String file() { return fk.equals("voice") ? "🎙 " + L("Голосовое", "A voice message") + (ft > 0 ? " " + ft / 60 + ":" + (ft % 60 < 10 ? "0" : "") + ft % 60 : "") : (fk.equals("video") ? "🎬 " : "🎵 ") + fn; }
         /** Written in a language that is not mine. */
         public boolean foreign() { return !lang.isEmpty() && !own && !lang.equals(russian ? "ru" : "en"); }
         /** What stands in the bubble. */
         public String shown() { return text.startsWith("@p:") ? Phrases.say(text) : foreign() && !tr.isEmpty() && !raw ? tr : text; }
     }
     /** The player wants every word as it was written. */
-    public static boolean own; private static final List<Msg> WAIT = new ArrayList<>();
+    public static boolean own; /** The largest file this server takes into its talks, in bytes; 0 and it takes none. */ public static int clip; private static final List<Msg> WAIT = new ArrayList<>();
     public static final Map<String, List<Msg>> CHAT = new LinkedHashMap<>();
     public static final Map<String, Integer> FRESH = new LinkedHashMap<>();
     public static List<CompoundTag> men = List.of(), marks = List.of(), fleet = List.of(), cams = List.of(), guns = List.of(), doors = List.of(), news = List.of(), ads = List.of(), sales = List.of();
@@ -162,6 +162,7 @@ public final class Os {
             case "part" -> Store.part(t);
             case "stations" -> { Cast.offset = t.getLongOr("now", System.currentTimeMillis()) - System.currentTimeMillis(); stations = Media.read(t); }
             case "hello" -> {
+                clip = t.getIntOr("clip", 0);
                 int before = fresh(); hello = true; freq = t.getStringOr("freq", ""); hidden = t.getBooleanOr("hide", false); boss = t.getBooleanOr("boss", false); own = t.getBooleanOr("own", false); CHAT.clear(); for (CompoundTag m : list(t, "chat")) add(m);
                 if (t.contains("read")) {                                                                  // the server knows what I have read: whatever came later is new, also what came when I was not here
                     CompoundTag r = t.getCompoundOrEmpty("read"); READ.clear(); for (String k : r.keySet()) READ.put(k, r.getLongOr(k, 0)); FRESH.clear(); String me = me();
@@ -175,7 +176,8 @@ public final class Os {
                 int now = fresh(); if (now > before || !away.isEmpty()) show(L("Пока тебя не было на связи", "While you were off the network"), (now > before ? L("Новых сообщений: ", "New messages: ") + now : "") + (now > before && !away.isEmpty() ? "  ·  " : "") + (away.isEmpty() ? "" : L("Событий: ", "Events: ") + away.size()) + L(". Всё лежит в КПК: Чат → Входящие", ". All of it is in the pocket computer: Chat → Inbox"), accent(), 9000, "");
             }
             case "pic" -> PicUp.heard(t);
-            case "file" -> { for (Msg m : CHAT.getOrDefault(t.getStringOr("ch", ""), List.of())) if (m.id == t.getLongOr("id", 0)) { m.wrong = t.getStringOr("e", ""); if (m.wrong.isEmpty()) { m.fh = t.getStringOr("h", ""); m.fo = t.getStringOr("n", m.fn); m.fz = t.getLongOr("z", 0); Saved.want(m); } else { m.asked = 0; note(Saved.why(m.wrong)); } } }
+            case "file" -> { for (Msg m : CHAT.getOrDefault(t.getStringOr("ch", ""), List.of())) if (m.id == t.getLongOr("id", 0)) { m.wrong = t.getStringOr("e", ""); if (m.wrong.isEmpty()) { m.fh = t.getStringOr("h", ""); m.fo = t.getStringOr("n", m.fn); m.fz = t.getLongOr("z", 0); Saved.want(m); } else { m.asked = 0; note(Saved.why(m.wrong)); } Play.heard(m); } }
+            case "clip" -> ClipUp.heard(t);
             case "msg" -> {
                 Msg m = add(t); if (m.who.equals(me()) && !m.self()) return;                                // what I sent to the bot for myself is news to this computer
                 if (!(OsScreen.watching("chat") && AppsNet.Chat.open.equals(m.ch))) { FRESH.merge(m.ch, 1, Integer::sum); if (m.quiet) return; if (m.foreign() && m.tr.isEmpty()) WAIT.add(m); else tell(m); }
@@ -202,8 +204,9 @@ public final class Os {
             case "code" -> Minecraft.getInstance().setScreen(new CodeScreen(net.minecraft.core.BlockPos.of(t.getLongOr("pos", 0))));
             case "board" -> { news = list(t, "news"); ads = list(t, "ads"); }
             case "linknote" -> { if (!OsScreen.watching("link")) note(L(t.getStringOr("ru", ""), t.getStringOr("en", ""))); }          // the program itself shows it, and the code on it is not to be covered
-            case "replay" -> com.monolith.f35b.client.KillCam.play(t); case "scene" -> com.monolith.f35b.client.SceneScreen.play(t);
+            case "replay" -> com.monolith.f35b.client.KillCam.play(t); case "relic.scene" -> com.monolith.f35b.client.SceneScreen.play(t);
             case "season" -> { AppSeason.data = t; AppSeason.at = System.currentTimeMillis(); } case "npc" -> AppNpc.data = t;
+            case "scene" -> com.monolith.f35b.client.Scene.play(t); case "shake" -> com.monolith.f35b.client.BlastClient.shake = Math.max(com.monolith.f35b.client.BlastClient.shake, Math.min(6, t.getFloatOr("k", 0)));
             case "trailer" -> com.monolith.f35b.client.trailer.Film.told(t);
             case "charges" -> com.monolith.f35b.client.ChargeClient.told(t);
             case "tech.works", "tech.unit", "tech.radar", "tech.calls" -> com.monolith.f35b.client.tech.TechClient.told(op, t);
@@ -273,7 +276,7 @@ public final class Os {
     private static int here;
     private static void tick(Minecraft mc) {
         SHOTS.removeIf(s -> System.currentTimeMillis() - s.at > 2500); Saved.tick();
-        if (mc.level == null || mc.player == null) { here = 0; WelcomeScreen.leave(); Shots.film(false); if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); Saved.leave(); CHAT.clear(); FRESH.clear(); READ.clear(); LOG.clear(); NOTED.clear(); PicUp.leave(); SHOTS.clear(); WAIT.clear(); Lands.leave(); AppLink.leave(); com.monolith.f35b.client.voice.Talker.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
+        if (mc.level == null || mc.player == null) { here = 0; WelcomeScreen.leave(); Shots.film(false); if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); Saved.leave(); CHAT.clear(); FRESH.clear(); READ.clear(); LOG.clear(); NOTED.clear(); PicUp.leave(); ClipUp.leave(); VoiceNote.cancel(); Play.stop(); clip = 0; SHOTS.clear(); WAIT.clear(); Lands.leave(); AppLink.leave(); com.monolith.f35b.client.voice.Talker.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
         tick++; if (++here == 18) send("hi.here"); WelcomeScreen.tick(mc);
         Atlas.tick(tick);
         if (level != mc.level) { level = mc.level; russian = RU.contains(mc.getLanguageManager().getSelected()); }
@@ -285,7 +288,7 @@ public final class Os {
         if (!WAIT.isEmpty() && tick % 10 == 0) for (Msg m : List.copyOf(WAIT)) if (System.currentTimeMillis() - m.came > 3500) { WAIT.remove(m); tell(m); }
         if (tick % 200 == 0) save();
         Updates.tick(tick);
-        Store.tick(); Pics.tick(); PicUp.tick(); Reel.tick(); Cast.tick(mc); AppsMedia.tick(); Gallery.beat(); Shots.tick(mc);
+        Store.tick(); Pics.tick(); PicUp.tick(); ClipUp.tick(); Reel.tick(); Cast.tick(mc); Play.tick(mc); AppsMedia.tick(); Gallery.beat(); Shots.tick(mc);
     }
     private static final String[] WINDS_RU = {"к северу", "к северо-востоку", "к востоку", "к юго-востоку", "к югу", "к юго-западу", "к западу", "к северо-западу"}, WINDS_EN = {"north", "north-east", "east", "south-east", "south", "south-west", "west", "north-west"};
     /** Somebody of ours is down: how far and which way. In an ambulance it is a call, and the way there is laid out at once. */

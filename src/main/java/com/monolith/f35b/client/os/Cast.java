@@ -118,14 +118,14 @@ public final class Cast {
         void end() { feed.closed = true; stop(); Minecraft.getInstance().getSoundManager().stop(this); }
         boolean alive() { return !isStopped() && Minecraft.getInstance().getSoundManager().isActive(this); }
     }
-    private static Voice start(Feed f, float loud, BlockPos at) { Voice v = new Voice(f, loud, at); Minecraft.getInstance().getSoundManager().play(v); return v; }
+    static Voice start(Feed f, float loud, BlockPos at) { Voice v = new Voice(f, loud, at); Minecraft.getInstance().getSoundManager().play(v); return v; }
 
     // ------------------------------------------------------------------ the own receiver
     public static double freq = 101.7; public static boolean on; public static float volume = 0.6f;
     private static Voice radio; private static Media.Station heard; private static long begun;
     public static Media.Station near(double f) { Media.Station b = null; for (Media.Station s : Os.stations) if (!s.tv() && Math.abs(s.freq() - f) < 0.35 && (b == null || Math.abs(s.freq() - f) < Math.abs(b.freq() - f))) b = s; return b; }
     public static void tune(double f) { freq = Math.round(Math.max(87.5, Math.min(108, f)) * 10) / 10.0; if (on) on(true); Os.changed(); }
-    public static void on(boolean y) { on = y; if (!y) { if (radio != null) radio.end(); radio = null; heard = null; return; } if (tv != null) watch(null); if (playing()) pause(); receive(); }
+    public static void on(boolean y) { on = y; if (y) Play.pause(); if (!y) { if (radio != null) radio.end(); radio = null; heard = null; return; } if (tv != null) watch(null); if (playing()) pause(); receive(); }
     private static void receive() {
         Media.Station s = near(freq);
         boolean same = radio != null && s == heard && System.currentTimeMillis() - begun < 1500 || radio != null && s == heard && radio.alive();
@@ -153,14 +153,14 @@ public final class Cast {
         stop(); song = p; list = among; stoppedAt = 0; songMs = 0; songBytes = null; film = null; if (on) on(false); watch(null);
         Store.WORK.execute(() -> {
             byte[] b; Reel.Film fi = null; int ms;
-            try { if (java.nio.file.Files.size(p) > Media.MOST * 2) throw new java.io.IOException("too large"); b = java.nio.file.Files.readAllBytes(p); ms = Media.millis(b); if (p.toString().matches(Media.VIDEO)) { fi = new Reel.Film(b); b = fi.sound; ms = fi.ms(); } } catch (java.io.IOException | RuntimeException e) { Minecraft.getInstance().execute(() -> { song = null; Os.note(Os.L("Не открывается: ", "Cannot open: ") + p.getFileName()); }); return; }
+            try { if (java.nio.file.Files.size(p) > Media.MOST * 2) throw new java.io.IOException("too large"); b = java.nio.file.Files.readAllBytes(p); ms = Media.millis(b); if (p.toString().matches(Media.VIDEO)) { fi = new Reel.Film(b); b = fi.sound; ms = fi.ms(); } else if (com.monolith.f35b.os.Fit.opus(b)) try { byte[] w = com.monolith.f35b.os.Fit.voice(b); if (w != null) { b = w; ms = Media.millis(w); } } catch (com.monolith.f35b.os.Fit.No e) { throw new java.io.IOException("too long"); } } catch (java.io.IOException | RuntimeException e) { Minecraft.getInstance().execute(() -> { song = null; Os.note(Os.L("Не открывается: ", "Cannot open: ") + p.getFileName()); }); return; }
             byte[] got = b; Reel.Film g = fi; int m = ms;
             Minecraft.getInstance().execute(() -> { if (song != p) return; songBytes = got; songMs = m; film = g; go(0); });
         });
     }
     /** From this moment on. */
     public static void go(int ms) {
-        if (songBytes == null) return; if (player != null) player.end(); player = null; stoppedAt = Math.max(0, Math.min(songMs, ms));
+        if (songBytes == null) return; Play.pause(); if (player != null) player.end(); player = null; stoppedAt = Math.max(0, Math.min(songMs, ms));
         if (on) on(false); watch(null);
         try { player = start(songBytes.length == 0 ? new Mute(stoppedAt) : new FileFeed(songBytes, stoppedAt), volume, null); songBegun = System.currentTimeMillis(); } catch (java.io.IOException e) { Os.note(Os.L("Не играет: ", "Cannot play: ") + song.getFileName()); }
     }
