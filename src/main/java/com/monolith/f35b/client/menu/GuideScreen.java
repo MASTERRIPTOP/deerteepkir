@@ -19,7 +19,7 @@ import java.util.List;
  */
 public final class GuideScreen extends Screen {
     /** The pages, in the order of the list. Their words are in the language files: menu.monolith_f35b.guide.<name> and .text */
-    public static final String[] PAGES = {"start", "plane", "auto", "heli", "hook", "cargo", "carrier", "strike", "lock", "captive", "acts", "camera", "server"};
+    public static final String[] PAGES = {"start", "plane", "auto", "heli", "hook", "cargo", "carrier", "strike", "arms", "shells", "lock", "captive", "acts", "camera", "citadel", "server"};
     private static int page;
     private final Screen back; private float shown, scroll, most; private boolean grab;
 
@@ -44,7 +44,8 @@ public final class GuideScreen extends Screen {
                 .replace("{engine}", key(KeyBinds.ENGINE)).replace("{up}", key(KeyBinds.UP)).replace("{down}", key(KeyBinds.DOWN)).replace("{gear}", key(KeyBinds.GEAR)).replace("{brake}", key(KeyBinds.BRAKE))
                 .replace("{burner}", key(KeyBinds.AFTERBURNER)).replace("{flares}", key(KeyBinds.FLARES)).replace("{auto}", key(KeyBinds.VTOL)).replace("{hook}", key(KeyBinds.UNHOOK)).replace("{seat}", key(KeyBinds.SEAT))
                 .replace("{hud}", key(KeyBinds.HUD)).replace("{look}", key(KeyBinds.LOOK)).replace("{pda}", key(KeyBinds.PDA)).replace("{sneak}", key(o.keyShift)).replace("{use}", key(o.keyUse))
-                .replace("{fwd}", key(o.keyUp)).replace("{back}", key(o.keyDown)).replace("{left}", key(o.keyLeft)).replace("{right}", key(o.keyRight));
+                .replace("{fwd}", key(o.keyUp)).replace("{back}", key(o.keyDown)).replace("{left}", key(o.keyLeft)).replace("{right}", key(o.keyRight))
+                .replace("{fire}", key(o.keyAttack)).replace("{swap}", key(o.keySwapOffhand));
     }
     private float width(String s, float px) { return font.width(Component.literal(s).withStyle(q -> q.withFont(Optics.UI))) * px / 16f; }
     /** Broken into lines no wider than the column; an empty one between paragraphs. */
