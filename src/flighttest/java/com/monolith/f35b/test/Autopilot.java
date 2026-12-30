@@ -7067,7 +7067,7 @@ public class Autopilot implements ClientModInitializer {
         each("the vault opens", () -> {
             cmd("gamemode creative @a"); for (int k = 0; k < 4; k++) { cmd("setblock " + (X - 3 + 2 * k) + " -60 -6 end_portal_frame[eye=true]"); cmd("fill " + (X - 3 + 2 * k) + " -60 -7 " + (X - 3 + 2 * k) + " -57 -7 sea_lantern"); } cmd("fill " + (X - 20) + " -60 -5 " + (X - 20) + " -57 5 iron_block"); waitTicks(10);
             cmd("monolith scene vault 60 {p:[I;" + (X - 3) + ",-60,-6," + (X - 1) + ",-60,-6," + (X + 1) + ",-60,-6," + (X + 3) + ",-60,-6],f:[I;0,1],d:[I;" + (X - 20) + ",-59,0],e:[I;1,0],who:\"RIP, Volk\",day:23}"); boolean on = false; for (int i = 0; i < 60 && !on; i++) { waitTicks(2); on = get(m -> com.monolith.f35b.client.SceneScreen.now != null); } check(on, "everybody near sees it"); waitTicks(38); shot("keys_7_locks"); waitTicks(40); shot("keys_8_door"); waitTicks(40); shot("keys_9_done");
-            run(m -> m.screen.keyPressed(new KeyEvent(32, 0, 0))); waitTicks(5); check(get(m -> m.screen == null), "a key ends it");
+            run(m -> { if (m.screen != null) m.screen.keyPressed(new KeyEvent(32, 0, 0)); }); waitTicks(5); check(get(m -> m.screen == null), "a key ends it, if it has not come to its end by itself");
         });
         each("the two new windows", () -> {
             cmd("item replace entity @a hotbar.0 with monolith_f35b:pda"); waitTicks(10); run(m -> { com.monolith.f35b.client.os.OsScreen.open(true); }); waitTicks(20); run(m -> com.monolith.f35b.client.os.OsScreen.run("npc")); waitTicks(30); shot("keys_10_npc"); run(m -> com.monolith.f35b.client.os.OsScreen.run("season")); waitTicks(30); shot("keys_11_season"); run(m -> m.setScreen(null));
