@@ -24,6 +24,7 @@ jobs:
         run: |
           bash tools/run.sh Ends | tee ev/plan.txt; grep -q 'ENDS ALL RIGHT' ev/plan.txt
           bash tools/run.sh Posts | tee -a ev/plan.txt; grep -q 'POSTS ALL RIGHT' ev/plan.txt
+          bash tools/run.sh Stand | tee -a ev/plan.txt; grep -q 'STAND ALL RIGHT' ev/plan.txt
       - name: A dedicated server
         if: contains(github.event.head_commit.message, '[server]')
         run: |

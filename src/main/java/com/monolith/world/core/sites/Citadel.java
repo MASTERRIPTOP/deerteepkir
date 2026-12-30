@@ -59,6 +59,7 @@ public class Citadel extends Site {
         for (int u = -460; u < MU - 20; u += 90) if (c.near(u - 8, IN - 7, u + 8, IN + 7)) { Crypt.hall(c, u - 5, IN - 4, u + 5, IN + 4, D1, 5, a, 77005 + u); c.walls(u - 6, D1 - 1, IN - 5, u + 6, D1 + 4, IN + 5, P.STONE_BRICKS); c.clear(u - 6, D1, IN - 1, u - 6, D1 + 2, IN + 1); c.clear(u + 6, D1, IN - 1, u + 6, D1 + 2, IN + 1); c.set(u - 4, D1, IN - 4, P.BARREL); c.set(u + 4, D1, IN + 4, P.BARREL); c.set(u, D1 + 4, IN, P.SEA_LANTERN); c.mark("garrison", u, D1, IN + 2).with("size", 6).with("radius", 20).with("hostile", 1).with("army", "mono").with("kit", "black").with("crew", 0); }
         // the mazes; the passage comes in at the west, in the row of cells whose middle it runs along
         int in = (IN - Crypt.MID - MV) / Crypt.CELL; int[] s1 = {17, 2}, s2 = {2, 17};
+        a.rooms = new int[][]{{s1[0], s1[1], s1[0], s1[1]}, {0, in, 0, in}}; b.rooms = new int[][]{{s1[0], s1[1], s1[0], s1[1]}, {8, 8, 11, 11}, {MN - 1, s2[1], MN - 1, s2[1]}};
         Crypt.maze(c, upper, MU, MV, D1, a, 77010); Crypt.maze(c, lower, MU, MV, D2, b, 77011);
         if (c.near(MU - 2, cv(in) - 2, MU + 4, cv(in) + 2)) c.clear(MU - 1, D1, cv(in) - 1, cu(0), D1 + 2, cv(in) + 1);
         for (int[] s : new int[][]{s1}) { int u = MU + s[0] * Crypt.CELL, v = MV + s[1] * Crypt.CELL; c.clear(u, D1, v, u + 6, D1 + 3, v + 6); c.clear(u, D2, v, u + 6, D2 + 3, v + 6); Crypt.winding(c, cu(s[0]), cv(s[1]), D2, D1, b, 77012); }

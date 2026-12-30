@@ -118,5 +118,6 @@ forceload add -4936 136 -4808 264
 execute positioned -4872 78 200 run mw wake
 #wait 4
 execute if data block -4921 49 147 SpawnData{entity:{id:"minecraft:stray"}} if data block -4833 39 179 SpawnData{entity:{id:"minecraft:husk"}} run say CHECK_CAGES_HOLD_THEIR_BEASTS
+execute if data block -4863 49 205 SpawnData{entity:{id:"minecraft:skeleton"}} if data block -4882 49 186 SpawnData{entity:{id:"minecraft:skeleton"}} if block -4873 50 196 minecraft:chest run say CHECK_THE_HALL_OF_BONES
 execute if data block -4825 59 163 {LootTable:"monolith_world:chests/crypt_plain"} run say CHECK_CRYPT_CHEST_FILLED
 mw check

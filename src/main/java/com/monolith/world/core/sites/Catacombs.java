@@ -31,19 +31,22 @@ public class Catacombs extends Site {
         a.lights = 2; a.posts = 4; a.squad = 4; a.kit = ""; a.army = ""; a.chests = 55; a.loot = "crypt"; a.bones = 9; a.cages = 0;
         b.lights = 4; b.cages = 3; b.beasts = new String[]{"minecraft:husk", "minecraft:skeleton", "minecraft:stray", "minecraft:zombie"}; b.chests = 60; b.loot = "crypt"; b.webs = 3; b.bones = 3;
         d.lights = 5; d.cages = 4; d.beasts = new String[]{"minecraft:wither_skeleton", "minecraft:husk", "minecraft:cave_spider"}; d.posts = 5; d.squad = 5; d.chests = 75; d.loot = "crypt_deep"; d.webs = 4; d.bones = 4;
+        a.rooms = new int[][]{cell(S1), cell(S2), {2, 2, 3, 3}, {9, 8, 10, 9}}; b.rooms = new int[][]{cell(S2), cell(S3), {5, 5, 7, 7}}; d.rooms = new int[][]{cell(S3), {4, 4, 8, 8}};
         // down from the chapel: a flight of stairs, the room of the guard, and the winding stair to the first level
         if (c.near(-7, -19, 5, 4)) {
             Crypt.hall(c, -5, -17, 3, -9, ANTE, 4, a, seed); c.mix(-6, ANTE - 1, -18, 4, ANTE + 4, -18, a.wall, seed); c.mix(-6, ANTE - 1, -8, 4, ANTE + 4, -8, a.wall, seed); c.mix(-6, ANTE - 1, -17, -6, ANTE + 4, -9, a.wall, seed); c.mix(4, ANTE - 1, -17, 4, ANTE + 4, -9, a.wall, seed);
             Crypt.flight(c, -1, 2, N, 1, ANTE, a, seed, false);
             c.set(-5, ANTE, -9, P.BARREL); c.set(-5, ANTE + 1, -9, P.BARREL); c.set(3, ANTE, -9, Crypt.CANDLE); c.set(-5, ANTE, -17, Crypt.CANDLE); c.set(3, ANTE, -17, Crypt.BONES);
         }
-        Crypt.maze(c, first, U0, V0, L1, a, seed); Crypt.maze(c, second, U0, V0, L2, b, seed + 1); Crypt.maze(c, third, U0, V0, L3, d, seed + 2);
+        // the hall of the shard is as high as the rock between two levels allows: it is made before the level above, whose floor closes it
+        Crypt.maze(c, first, U0, V0, L1, a, seed); Crypt.maze(c, third, U0, V0, L3, d, seed + 2); shard(c, d); Crypt.maze(c, second, U0, V0, L2, b, seed + 1);
         landing(c, S1, L1, a); Crypt.winding(c, cu(S1[0]), cv(S1[1]), L1, ANTE, a, seed);
         landing(c, S2, L1, a); landing(c, S2, L2, b); Crypt.winding(c, cu(S2[0]), cv(S2[1]), L2, L1, b, seed);
         landing(c, S3, L2, b); landing(c, S3, L3, d); Crypt.winding(c, cu(S3[0]), cv(S3[1]), L3, L2, d, seed);
-        stores(c, 2, 2, a); stores(c, 9, 8, a); ossuary(c, b); shard(c, d);
+        stores(c, 2, 2, a); stores(c, 9, 8, a); ossuary(c, b);
     }
 
+    private static int[] cell(int[] s) { return new int[]{s[0], s[1], s[0], s[1]}; }
     /** The corners inside of a room made of cells i0, j0 .. i1, j1. */
     private static int[] room(int i0, int j0, int i1, int j1) { return new int[]{U0 + i0 * Crypt.CELL + 1, V0 + j0 * Crypt.CELL + 1, U0 + (i1 + 1) * Crypt.CELL - 2, V0 + (j1 + 1) * Crypt.CELL - 2}; }
     /** Where the smugglers keep their goods: two cells by two. */
@@ -60,13 +63,13 @@ public class Catacombs extends Site {
         int m = (q[0] + q[2]) / 2, w = (q[1] + q[3]) / 2; c.fill(m - 1, L2, w - 1, m + 1, L2, w + 1, Crypt.CHISELED); for (int s = -1; s <= 1; s += 2) { c.set(m + s, L2 + 1, w, c.f("chest[facing=%s,type=single]", s < 0 ? W : E)); c.mark("loot", m + s, L2 + 1, w).with("table", "crypt"); }
         c.set(m, L2 + 1, w, Crypt.SOUL_FIRE); for (int[] e : new int[][]{{q[0] + 1, q[1] + 1}, {q[2] - 1, q[1] + 1}, {q[0] + 1, q[3] - 1}, {q[2] - 1, q[3] - 1}}) { c.set(e[0], L2, e[1], Crypt.SPAWNER); c.mark("cage", e[0], L2, e[1]).with("id", (e[0] + e[1] & 1) == 0 ? "minecraft:skeleton" : "minecraft:husk"); }
     }
-    /** The hall of the shard: the middle of the third level, nine high, with pillars, tombs, and the shard itself. */
+    /** The hall of the shard: the middle of the third level, eight high, with pillars, tombs, and the shard itself. */
     private void shard(Canvas c, Crypt.Look k) {
-        int[] q = room(4, 4, 8, 8); if (!c.near(q[0] - 1, q[1] - 1, q[2] + 1, q[3] + 1)) return; int y = L3, high = 9; Crypt.hall(c, q[0], q[1], q[2], q[3], y, high, k, seed); Crypt.upper(c, q[0], q[1], q[2], q[3], y + 4, y + high - 1, k, seed);
+        int[] q = room(4, 4, 8, 8); if (!c.near(q[0] - 1, q[1] - 1, q[2] + 1, q[3] + 1)) return; int y = L3, high = 8; Crypt.hall(c, q[0], q[1], q[2], q[3], y, high, k, seed); Crypt.upper(c, q[0], q[1], q[2], q[3], y + 4, y + high - 1, k, seed);
         int m = (q[0] + q[2]) / 2, w = (q[1] + q[3]) / 2;
         for (int u = q[0] + 5; u <= q[2] - 5; u += 9) for (int v = q[1] + 5; v <= q[3] - 5; v += 9) { if (Math.abs(u - m) < 6 && Math.abs(v - w) < 6) continue; c.fill(u, y, v, u + 1, y + high - 1, v + 1, P.BLACKSTONE); c.set(u, y + 4, v - 1, c.f("soul_wall_torch[facing=%s]", N)); c.set(u + 1, y + 4, v + 2, c.f("soul_wall_torch[facing=%s]", S)); }
         // the shard on its steps: a leaning slab that still glows
-        c.fill(m - 4, y, w - 4, m + 4, y, w + 4, P.POLISHED_DEEP); c.fill(m - 3, y + 1, w - 3, m + 3, y + 1, w + 3, P.BLACKSTONE); c.fill(m - 1, y + 2, w, m + 1, y + 7, w, P.OBSIDIAN); c.fill(m, y + 3, w, m, y + 6, w, P.CRYING); c.set(m + 1, y + 7, w, B.AIR); c.set(m, y + 2, w - 1, Crypt.SOUL_FIRE); c.set(m, y + 2, w + 1, Crypt.SOUL_FIRE);
+        c.fill(m - 4, y, w - 4, m + 4, y, w + 4, P.POLISHED_DEEP); c.fill(m - 3, y + 1, w - 3, m + 3, y + 1, w + 3, P.BLACKSTONE); c.fill(m - 1, y + 2, w, m + 1, y + 6, w, P.OBSIDIAN); c.fill(m, y + 3, w, m, y + 5, w, P.CRYING); c.set(m + 1, y + 6, w, B.AIR); c.set(m, y + 2, w - 1, Crypt.SOUL_FIRE); c.set(m, y + 2, w + 1, Crypt.SOUL_FIRE);
         for (int s = 0; s < 4; s++) { int u = m + du(s) * 3, v = w + dv(s) * 3; c.set(u, y + 2, v, c.f("chest[facing=%s,type=single]", s)); c.mark("loot", u, y + 2, v).with("table", "crypt_deep"); }
         // tombs along the walls
         for (int u = q[0] + 4; u <= q[2] - 6; u += 7) for (int v : new int[]{q[1] + 2, q[3] - 3}) { c.fill(u, y, v, u + 2, y, v + 1, P.DEEP_BRICKS); c.fill(u, y + 1, v, u + 2, y + 1, v + 1, B.b("polished_deepslate_slab[type=bottom]")); }

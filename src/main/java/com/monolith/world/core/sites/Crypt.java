@@ -21,6 +21,9 @@ final class Crypt {
         int cages; String[] beasts = {"minecraft:husk"};
         /** Men at their posts: one crossing in so many, how many at each. */
         int posts, squad = 4; String kit = "black", army = "";
+        /** Cells of the maze where a hall or a stair is built afterwards, from i0, j0 to i1, j1: the maze leaves nothing in them that would be lost. */
+        int[][] rooms = {};
+        boolean room(int i, int j) { for (int[] r : rooms) if (i >= r[0] && j >= r[1] && i <= r[2] && j <= r[3]) return true; return false; }
         Look(short[] wall, short[] floor, String arch) { this.wall = wall; this.floor = floor; this.arch = arch; }
     }
     static Look stone() { return new Look(new short[]{P.STONE_BRICKS, P.STONE_BRICKS, MOSSY_BRICKS, CRACKED_STONE, P.COBBLE}, new short[]{P.COBBLE, P.MOSSY, P.GRAVEL, P.STONE_BRICKS}, "stone_brick_stairs[facing=%s,half=top]"); }
@@ -39,6 +42,7 @@ final class Crypt {
                 for (int s = 2; s <= far; s++) rib(c, cu + du(d) * s, cv + dv(d) * s, y, d, k);
             }
             c.mix(U, y - 1, V, U + CELL - 1, y - 1, V + CELL - 1, k.floor, seed + 1);
+            if (k.room(i, j)) continue;
             if (k.lights > 0 && h % k.lights == 0) c.set(cu, y + HIGH - 1, cv, k.light);
             if (k.webs > 0 && (h >> 3) % k.webs == 0) { c.set(cu - 1, y + HIGH - 1, cv + 1, WEB); if ((h & 1) == 0) c.set(cu + 1, y + HIGH - 1, cv - 1, WEB); }
             if (k.bones > 0 && (h >> 5) % k.bones == 0) c.set(cu + 1, y, cv - 1, (h & 2) == 0 ? BONES : SKULLS[(h >> 7) & 3]);
