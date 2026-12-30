@@ -314,7 +314,7 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
 
     /** Mouth of a container; they empty from the last to the first, port side first. */
     public V3 container(int i) {
-        double a = Math.toRadians(17), z = new double[]{-10, 2.5, 15}[i / 2];
+        double a = Math.toRadians(17), z = new double[]{-10, 2.5, 15}[Math.max(0, Math.min(2, i / 2))];
         return EkranoModel.at(st, new V3(i % 2 == 0 ? 1.12 : -1.12, 10.55 + Math.sin(a) * 5.4, z - Math.cos(a) * 5.4));
     }
 
