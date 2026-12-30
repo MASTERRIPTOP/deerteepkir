@@ -437,9 +437,9 @@ public class Autopilot implements ClientModInitializer {
     }
     /** How much of the picture where he stands, name and all, is not what it was: in thousandths. The sky above drifts, and one's own hand sways below. */
     private static double unlike(int[][] a, int[][] b) {
-        int h = a.length, w = a[0].length, n = 0, all = 0;
-        for (int y = h / 4; y < h * 7 / 10; y++) for (int x = w * 43 / 100; x < w * 57 / 100; x++) {
-            int p = a[y][x], q = b[y][x]; all++; if (Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255)) > 24) n++;
+        int h = a.length, w = a[0].length, n = 0, all = 0, row = 0;
+        for (int y = h / 4; y < h * 7 / 10; y++, n += row > (w * 57 / 100 - w * 43 / 100) * 9 / 10 ? 0 : row, row = 0) for (int x = w * 43 / 100; x < w * 57 / 100; x++) {          // a row that has changed from side to side is the horizon, where far land has come in
+            int p = a[y][x], q = b[y][x]; all++; if (Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255)) > 24) row++;
         }
         return n * 1000.0 / all;
     }
@@ -453,11 +453,12 @@ public class Autopilot implements ClientModInitializer {
             run(m -> m.options.hideGui = false); face.run(); int[][] empty = screen(); shot("un_0_nobody");
             him[0] = srv(l -> { var p = Mate.join(l, NAME, X + 0.5, -60, 1.5, 0); Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.HEAD, stack("minecraft:iron_helmet")); Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.CHEST, stack("minecraft:iron_chestplate"));
                 Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.LEGS, stack("minecraft:iron_leggings")); Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.FEET, stack("minecraft:iron_boots")); Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.MAINHAND, stack("minecraft:diamond_sword")); return p; });
-            // a country as the war mod before ours makes it: one team, and its men see each other's ghosts
+            // a country as the war mod before ours makes it: one team, and its men see each other's ghosts. The game is as it was from here on, for ours does not even tell a client that such a team may see them
+            com.monolith.f35b.act.Unseen.off = true;
             cmd("team add war_RU"); cmd("team modify war_RU seeFriendlyInvisibles true"); cmd("team join war_RU @a"); cmd("team join war_RU " + NAME); cmd("effect give " + NAME + " minecraft:resistance infinite 255 true"); waitTicks(30);
             var s = drawn.get(); int[][] seen = screen(); shot("un_1_seen"); double d = unlike(empty, seen);
             check(s.nameTag != null && !s.isInvisible && d > 60, String.format(Locale.ROOT, "to begin with he is there, name and all: %.0f thousandths of the picture are he", d));
-            com.monolith.f35b.act.Unseen.off = true; cmd("effect give " + NAME + " minecraft:invisibility infinite 0 false"); srv(l -> { him[0].setSprinting(true); return 0; }); waitTicks(60);
+            cmd("effect give " + NAME + " minecraft:invisibility infinite 0 false"); srv(l -> { him[0].setSprinting(true); return 0; }); waitTicks(60);
             s = drawn.get(); int[][] was = screen(); shot("un_2_as_it_was"); d = unlike(empty, was); String swirl = get(m -> m.particleEngine.countParticles()); boolean dust = get(m -> his.apply(m).canSpawnSprintParticle());
             check(s.isInvisible && !s.isInvisibleToPlayer && s.nameTag != null && d > 30 && dust && !swirl.trim().equals("0"), String.format(Locale.ROOT, "the game by itself leaves his armour, his sword, his ghost (%s), his name (%s), the dust (%s) and the swirls (%s): %.0f thousandths", !s.isInvisibleToPlayer, s.nameTag != null, dust, swirl, d));
             com.monolith.f35b.act.Unseen.off = false; cmd("effect give " + NAME + " minecraft:invisibility infinite 1 false"); waitTicks(100);
@@ -3776,6 +3777,14 @@ public class Autopilot implements ClientModInitializer {
             run(m -> { com.monolith.f35b.client.os.Os.set.miniStep = 0; com.monolith.f35b.client.os.Os.set.mini = false; }); check(!drawn.getAsBoolean(), "it can be switched off"); run(m -> com.monolith.f35b.client.os.Os.set.mini = true); check(drawn.getAsBoolean(), "and on again");
             srv(l -> { com.monolith.f35b.war.Rig.oldWar(true); return 0; }); waitTicks(20); check(!drawn.getAsBoolean(), "where the old war mod draws its own, ours is not drawn over it"); srv(l -> { com.monolith.f35b.war.Rig.oldWar(false); return 0; }); waitTicks(20); check(drawn.getAsBoolean(), "without that mod it is back");
             os("settings"); sleep(300); shot("f_04d_settings"); key("Мини-карта в углу", "home"); run(m -> { if (m.screen != null) m.screen.onClose(); com.monolith.f35b.client.os.Os.set.mini = true; });
+        });
+        each("front commands", () -> {
+            String who = get(m -> m.player.getGameProfile().name()); cmd("monolith lead " + who + " " + (gx + 200) + " -60 " + gz + " Замки хранилища");
+            check(wait(4, m -> com.monolith.f35b.client.os.Os.route != null && com.monolith.f35b.client.os.Os.route[0] == gx + 200 && com.monolith.f35b.client.os.Os.routeName.equals("Замки хранилища")), "the server shows him the way as if he had set it himself"); sleep(900); shot("f_04e_lead"); run(m -> com.monolith.f35b.client.os.Os.route = null);
+            srv(l -> { var p = Mate.join(l, "John", gx + 5, -60, gz + 4, 180); com.monolith.f35b.war.Rig.purse(p, 100); com.monolith.f35b.war.Rig.purse(l.getServer().getPlayerList().getPlayerByName(who), 5000); return 0; }); waitTicks(20);
+            cmd("execute as " + who + " run pay John 1500"); check(wait(4, m -> com.monolith.f35b.client.os.Lands.mine.getLongOr("money", 0) == 3500), "/pay takes it out of his purse: " + get(m -> com.monolith.f35b.client.os.Lands.mine.getLongOr("money", 0)));
+            check(srv(l -> com.monolith.f35b.war.Rig.purse(l.getServer().getPlayerList().getPlayerByName("John"))) == 1600, "and puts it into the other's"); cmd("execute as " + who + " run pay John 999999"); waitTicks(20); check(get(m -> com.monolith.f35b.client.os.Lands.mine.getLongOr("money", 0)) == 3500, "but not more than there is");
+            srv(l -> { Mate.leave(l.getServer().getPlayerList().getPlayerByName("John")); return 0; }); waitTicks(20); cmd("execute as " + who + " run c Свои, привет"); check(inChat(5, q -> q.ch.startsWith("c:") && q.text.equals("Свои, привет")), "/c speaks in the channel of his own country"); run(m -> m.gui.getChat().clearMessages(false));
         });
         each("front rules", () -> {
             int far = c + 4; cmd("tp @a " + com.monolith.f35b.war.Rig.midX(far) + ".5 -60 " + (com.monolith.f35b.war.Rig.midZ(far) + 3) + ".5 180 40"); waitTicks(60); run(m -> m.player.getInventory().setSelectedSlot(1)); at(com.monolith.f35b.war.Rig.midX(far) + 0.5, -60, com.monolith.f35b.war.Rig.midZ(far) + 3.5, com.monolith.f35b.war.Rig.midX(far) + 0.5, -60.5, com.monolith.f35b.war.Rig.midZ(far) + 0.5); press(o -> o.keyUse); waitTicks(10); check(srv(l -> l.getBlockState(new net.minecraft.core.BlockPos(com.monolith.f35b.war.Rig.midX(far), -60, com.monolith.f35b.war.Rig.midZ(far))).isAir()), "no standard far from one's own land");

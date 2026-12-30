@@ -54,11 +54,12 @@ final class MiniMap {
         if (Os.route != null) dot(u, x, y, S, k, Os.route[0] + .5 - px, Os.route[2] + .5 - pz, AMBER, true);
         String here = mc.level.dimension().identifier().toString(); for (CompoundTag m : Os.men) if (m.getStringOr("d", here).equals(here)) dot(u, x, y, S, k, m.getIntOr("x", 0) + .5 - px, m.getIntOr("z", 0) + .5 - pz, GREEN, false);
         AppsNet.Chart.arrow(u, x + S / 2, y + S / 2, p.getYRot(pt), INK); u.big(L("С", "N"), x + S / 2f - 2 < 0 ? x : x + S / 2 - 2, y + 2, .75f, 0xFFF4F0DC); g.disableScissor(); y += S + 4;
-        CompoundTag e = Lands.entered; if (e != null) { Lands.Nation a = Lands.ALL.get(e.getStringOr("o", "")); line(u, e.getStringOr("c", "") + " " + (a == null ? L("ничья земля", "nobody's land") : a.name()), x, y, a == null ? DIM : a.rgb()); y += 9; }
-        line(u, p.getBlockX() + " " + p.getBlockY() + " " + p.getBlockZ(), x, y, DIM); y += 9;
+        CompoundTag e = Lands.entered; if (e != null) { Lands.Nation a = Lands.ALL.get(e.getStringOr("o", "")); line(u, e.getStringOr("c", "") + " " + (a == null ? L("ничья земля", "nobody's land") : a.name()), x, y, a == null ? INK : a.rgb()); y += 10; }
+        line(u, p.getBlockX() + " " + p.getBlockY() + " " + p.getBlockZ(), x, y, INK); y += 10;
         if (Lands.mineAt != 0) line(u, Lands.num(Lands.money()) + L(" кр · ур. ", " cr · lv ") + Lands.level(), x, y, AMBER);
     }
-    private static void line(Ui u, String s, int x, int y, int col) { u.g.pose().pushMatrix(); u.g.pose().translate(x, y); u.g.pose().scale(.85f, .85f); u.g.drawString(u.font, u.cut(s, 130), 0, 0, col, true); u.g.pose().popMatrix(); }
+    /** Letters at their own size on a dark strip: they are to be read against the sky and against snow. */
+    private static void line(Ui u, String s, int x, int y, int col) { String t = u.cut(s, 130); u.box(x - 1, y - 1, u.font.width(t) + 3, 10, 0xB0101416); u.g.drawString(u.font, t, x + 1, y, col, false); }
     /** A mark; one that is out of the picture lies on its edge, if it is the way one is going. */
     private static void dot(Ui u, int x, int y, int S, int k, double dx, double dz, int col, boolean edge) {
         double a = dx / k, b = dz / k, m = Math.max(Math.abs(a), Math.abs(b)), r = S / 2.0 - 3; if (m > r) { if (!edge) return; a *= r / m; b *= r / m; }

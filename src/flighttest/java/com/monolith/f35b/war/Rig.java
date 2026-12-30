@@ -23,6 +23,7 @@ public final class Rig {
     /** Puts him into a country with this rank. */
     public static void enlist(String man, String nation, int role) { War.Man m = War.man(man, null); m.nation = nation; m.role = role; if (role == War.LEADER) War.st.nations.get(nation).leader = man; War.changed(); }
     public static void quit(String man) { War.leave(man, false); }
+    public static long purse(ServerPlayer p) { return War.man(p).money; }
     public static void purse(ServerPlayer p, long n) { War.man(p).money = n; War.dirty = true; War.mine(p); }
     /** A country of five beside others, and whether it takes one more as the server fills: "its of all" with the word. */
     public static String crowd() {

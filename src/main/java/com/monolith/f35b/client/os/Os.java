@@ -211,6 +211,7 @@ public final class Os {
             case "trophy" -> card(L("ТРОФЕЙ: ", "TROPHY: ") + vehicle(t.getStringOr("type", "")), t.getStringOr("how", "").equals("stolen") ? L("Угнан у: ", "Taken from: ") + t.getStringOr("from", "?") : L("Поднят из обломков. Был у: ", "Raised from a wreck. Belonged to: ") + t.getStringOr("from", "?"), 0xFFF0B04A);
             case "trophies" -> AppsDuel.Hangar.data = t; case "arena" -> AppsDuel.Arena.data = t;
             case "note" -> note(L(t.getStringOr("ru", ""), t.getStringOr("en", "")));
+            case "lead" -> { int[] to = {t.getIntOr("x", 0), t.getIntOr("y", 0), t.getIntOr("z", 0)}; if (route == null || !java.util.Arrays.equals(route, to)) lead(to[0], to[1], to[2], t.getStringOr("n", "")); }
             case "k.no" -> AppSkin.refused = L(t.getStringOr("ru", ""), t.getStringOr("en", ""));
             case "wounded" -> wounded(t);
             case "burglar" -> card(L("СИГНАЛИЗАЦИЯ!", "CAR ALARM!"), vehicle(t.getStringOr("name", "")) + ", " + t.getStringOr("at", "") + (t.getStringOr("by", "").isEmpty() ? "" : ": " + t.getStringOr("by", "")), 0xFFE8605A);

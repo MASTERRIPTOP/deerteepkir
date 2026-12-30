@@ -60,8 +60,8 @@ public final class WelcomeScreen extends UiScreen {
         u.x = x - 4; u.y = y - 3; u.w = w + 8; u.h = h - 18; skin.frame(u);
     }
     private void first(Ui u, int x, int y, int w, int h) {
-        Lands.Nation n = Lands.ALL.get(Lands.me); u.big(n == null ? L("Готово, поехали", "All set") : L("Ты за ", "You fight for ") + n.name(), x, y, 1.35f, n == null ? INK : n.rgb()); y += 18; String key = KeyBinds.PDA.getTranslatedKeyMessage().getString();
-        if (founder) y = line(u, Lands.stack("standard"), L("Займи землю", "Take land"), L("Поставь «Штандарт области» под открытым небом, он уже у тебя. Область станет твоей.", "Put the region standard under the open sky, you have one. The region will be yours."), x, y, w);
+        Lands.Nation n = Lands.ALL.get(Lands.me); u.big(n == null ? L("Готово, поехали", "All set") : L("Твоя страна: ", "Your country: ") + n.name(), x, y, 1.35f, n == null ? INK : n.rgb()); y += 18; String key = KeyBinds.PDA.getTranslatedKeyMessage().getString();
+        if (founder) y = line(u, Lands.stack("standard"), L("Займи землю", "Take land"), L("Поставь свой «Штандарт области» под открытым небом.", "Put your region standard under the open sky."), x, y, w);
         else if (n != null) y = line(u, Lands.stack("standard"), L("Твоя страна", "Your country"), L("Лидер ", "Led by ") + n.lead() + L(". Чат страны: КПК → «Чат».", ". The chat of the country: PDA, Chat."), x, y, w);
         else y = line(u, Lands.stack("standard"), L("Страна", "A country"), L("Создать или вступить можно позже: КПК → «Страна».", "Found or join one later: PDA, Country."), x, y, w);
         y = line(u, new ItemStack(OsBlocks.PDA), "КПК [" + key + "]", L("Карта, работа, магазин, чат и рация. Он уже в инвентаре.", "Map, work, market, chat and radio. It is in your inventory."), x, y, w);
@@ -71,7 +71,7 @@ public final class WelcomeScreen extends UiScreen {
         u.spot("play", x + w - 140, by, 140, 17); if (u.button(L("Играть", "Play"), x + w - 140, by, 140, 17, true, true)) onClose();
     }
     private int Y(int h) { int all = Math.min(H, height - 4); return (height - all) / 2 + all - 6; }
-    private static int line(Ui u, ItemStack i, String a, String b, int x, int y, int w) { u.soft(x, y, w, 27, CARD); u.item(i, x + 6, y + 5); u.text(a, x + 30, y + 4, AMBER, w - 34); u.wrap(b, x + 30, y + 15, w - 34, DIM); return y + 30; }
+    private static int line(Ui u, ItemStack i, String a, String b, int x, int y, int w) { u.soft(x, y, w, 27, CARD); u.item(i, x + 6, y + 5); u.text(a, x + 30, y + 4, AMBER, w - 34); u.text(b, x + 30, y + 15, DIM, w - 34); return y + 30; }
 
     @Override
     public void onClose() {

@@ -218,6 +218,8 @@ public final class OsServer {
 
     // ------------------------------------------------------------------ messages
     static List<ServerPlayer> mates(String f) { List<ServerPlayer> l = new ArrayList<>(); if (!f.isEmpty()) for (ServerPlayer o : players()) if (freq(o).equals(f)) l.add(o); return l; }
+    /** The same as writing it in the pocket computer: "c" is the country's own channel. */
+    public static void speak(ServerPlayer p, String ch, String text) { CompoundTag t = new CompoundTag(); t.putString("ch", ch); t.putString("text", text); try { say(p, t); } catch (IOException e) { System.err.println("[monolith_f35b] a word could not be kept: " + e); } }
     private static void say(ServerPlayer p, CompoundTag t) throws IOException {
         long now = System.currentTimeMillis();
         if (now - SPOKE.getOrDefault(p, 0L) < 600) { note(p, "Не так быстро", "Not so fast"); return; }
