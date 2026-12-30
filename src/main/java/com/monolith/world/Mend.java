@@ -13,6 +13,7 @@ import net.minecraft.core.BlockPos;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.tags.BlockTags;
+import net.minecraft.world.entity.ai.village.poi.PoiTypes;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.block.Block;
 import net.minecraft.world.level.block.Blocks;
@@ -92,6 +93,11 @@ public final class Mend {
     /** Nothing a hand has made: land of any kind, a cave in it, water, what has grown. */
     private static boolean nature(ChunkAccess c, BlockState s, BlockPos at) { return s.isAir() || s.is(Blocks.WATER) || s.is(Blocks.LAVA) || s.is(Blocks.SNOW) || s.is(Blocks.SEAGRASS) || s.is(Blocks.KELP) || s.is(Blocks.KELP_PLANT) || s.is(Blocks.TALL_SEAGRASS) || s.is(Blocks.ICE) || s.is(Blocks.POINTED_DRIPSTONE) || s.is(Blocks.DRIPSTONE_BLOCK) || s.is(Blocks.GLOW_LICHEN) || earth(s) || grown(c, s, at); }
 
+    /** The generator lays beds, barrels and benches without telling the book the game keeps of them, and the game would complain of each one that goes. */
+    private static void known(ServerLevel l, BlockPos p) {
+        BlockState s = l.getBlockState(p); if (!PoiTypes.hasPoi(s)) return; var book = l.getPoiManager(); if (book.getType(p).isEmpty()) PoiTypes.forState(s).ifPresent(t -> book.add(p.immutable(), t));
+    }
+
     /** One chunk; true if anything was changed. */
     static boolean mend(ServerLevel l, LevelChunk c) {
         Planet w = Planet.get(); ChunkPos at = c.getPos(); int x0 = at.getMinBlockX(), z0 = at.getMinBlockZ(), did = 0; BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(); BlockState air = Blocks.AIR.defaultBlockState();
@@ -105,7 +111,7 @@ public final class Mend {
                 for (int y = 0; y < Geo.HEIGHT && untouched; y++) { int a = y << 8 | k; if (now[a] == then[a]) continue; if (lo < 0) lo = y; hi = y; BlockState have = c.getBlockState(p.set(x, Geo.MIN_Y + y, z)); untouched = left(c, have, then[a], p) || added && nature(c, have, p); }
                 if (lo < 0 || !untouched) continue;
                 if (hi + 1 < Geo.HEIGHT && !left(c, c.getBlockState(p.set(x, Geo.MIN_Y + hi + 1, z)), then[(hi + 1) << 8 | k], p) && !(added && nature(c, c.getBlockState(p), p))) continue;          // somebody has built on it
-                for (int y = lo; y <= hi; y++) { int a = y << 8 | k; if (now[a] != then[a]) l.setBlock(p.set(x, Geo.MIN_Y + y, z), LoopGenerator.state(now[a]), FLAGS); }
+                for (int y = lo; y <= hi; y++) { int a = y << 8 | k; if (now[a] != then[a]) { known(l, p.set(x, Geo.MIN_Y + y, z)); l.setBlock(p, LoopGenerator.state(now[a]), FLAGS); } }
                 // what grew on the old ground hangs in the air now, or stands on paving: grass goes at once, and a tree is felled so that its leaves fall by themselves
                 for (int y = hi + 1; y < Math.min(Geo.HEIGHT, hi + 40); y++) {
                     if (now[y << 8 | k] != 0) break; BlockState s = c.getBlockState(p.set(x, Geo.MIN_Y + y, z)); if (s.isAir()) continue;
