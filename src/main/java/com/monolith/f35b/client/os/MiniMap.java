@@ -26,6 +26,8 @@ final class MiniMap {
     private static DynamicTexture tex; private static int atX, atZ, step; private static long painted; private static Object world;
     /** For the trials: when it was last drawn. */
     static long shown;
+    /** Where the line of the radio begins: beside the small map while it lies there. */
+    static int beside() { return System.currentTimeMillis() - shown < 500 ? SPAN + 12 : 4; }
 
     private static void paint(int x, int z, int k) {
         long now = System.currentTimeMillis(); Object w = Minecraft.getInstance().level; int far = Math.max(Math.abs(x - atX), Math.abs(z - atZ)) / k;

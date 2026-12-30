@@ -5383,6 +5383,9 @@ public class Autopilot implements ClientModInitializer {
         cmd(String.format(Locale.ROOT, "tp %s %.1f %.1f %.1f", me, x, y, z)); waitTicks(20); wait(40, m -> Math.abs(m.player.getX() - x) < 3 && Math.abs(m.player.getZ() - z) < 3 && m.level.getChunkSource().hasChunk((int) Math.floor(x) >> 4, (int) Math.floor(z) >> 4));
         waitTicks(60); look(tx, ty, tz); waitTicks(10);
     }
+    /** Takes a key of the Monolith out of his bag into his hand: 1 to 4. */
+    private boolean takeKey(int k) { String end = " " + new String[]{"I", "II", "III", "IV"}[k - 1]; return get(m -> { var inv = m.player.getInventory(); for (int i = 0; i < 9; i++) if (inv.getItem(i).is(net.minecraft.world.item.Items.TRIAL_KEY) && inv.getItem(i).getHoverName().getString().endsWith(end)) { inv.setSelectedSlot(i); return true; } return false; }); }
+    private static boolean lit(int k) { var b = Minecraft.getInstance().level.getBlockState(new net.minecraft.core.BlockPos(228 + 3 * k, 52, 264)); return b.is(net.minecraft.world.level.block.Blocks.END_PORTAL_FRAME) && b.getValue(net.minecraft.world.level.block.EndPortalFrameBlock.HAS_EYE); }
     private String worldState() { try { return java.nio.file.Files.readString(hostDir.resolve("world/monolith_world/state.json")); } catch (java.io.IOException e) { return ""; } }
     private void mapTrial() {
         String me = get(m -> m.player.getScoreboardName()); say("=== map === the guest is " + me); run(m -> com.monolith.f35b.client.os.WelcomeScreen.ask = true);
@@ -5411,11 +5414,16 @@ public class Autopilot implements ClientModInitializer {
             check(maps != null && maps.length == 1 && !net.fabricmc.loader.api.FabricLoader.getInstance().isModLoaded("monolith_world"), "the map is a mod of the server side: the guest's own game has its file and has not loaded it");
             check(told("ml:new " + me), "the owner's bot is told of a newcomer: " + news());
             double[] at = hostAt("pos"); say("a newcomer appears at " + (at == null ? "?" : String.format(Locale.ROOT, "%.0f %.0f %.0f", at[0], at[1], at[2])));
-            check(at != null && Math.abs(at[0] + 1968) < 300 && Math.abs(at[2] + 928) < 300, "and that is the peaceful town of the newcomers");
+            check(at != null && Math.hypot(at[0] + 1967.5, at[2] + 963.5) < 5 && Math.abs(at[1] - 70) < 1.6, "and that is the platform in the first square");
             cmd("gamemode creative " + me); cmd("gamerule advance_time false"); cmd("time set noon"); cmd("weather clear"); waitTicks(40);
             int ours = around(40, 12, n -> n.startsWith("monolith_f35b:")); say("blocks of our mod within forty blocks of him: " + ours + ", the server's tick " + host().get("mspt") + " ms");
             check(ours > 40, "the town is built of our blocks, not of the plain ones: " + ours); shot("map_01_town");
-            cmd("execute at " + me + " run mw wake"); waitTicks(100); int men = beings("minecraft:mannequin", 80); check(men >= 4, "its helpers stand on the square: " + men); shot("map_02_helpers");
+            cmd("execute at " + me + " run mw wake"); waitTicks(100); int men = beings("minecraft:mannequin", 80); check(men == 6, "its six helpers stand about it: " + men); int words = beings("minecraft:text_display", 80); check(words == 11, "with a sign over each of them, a greeting and four boards: " + words);
+            mapAt(me, -1967.5, 70, -963.5, -1967.5, 71, -940.5); shot("map_02_helpers"); mapAt(me, -1967.5, 76, -933.5, -1967.5, 73, -969.5); shot("map_02a_arrival");
+            mapAt(me, -1970.5, 70.5, -963.5, -1979.5, 72.5, -963.5); shot("map_02b_board_now"); mapAt(me, -1965.5, 70.5, -963.5, -1955.5, 72.5, -963.5); shot("map_02c_board_start"); mapAt(me, -1950.5, 70.5, -937.5, -1939.5, 72.5, -937.5); shot("map_02d_board_where"); mapAt(me, -1985.5, 70.5, -937.5, -1995.5, 72.5, -937.5); shot("map_02e_board_keys"); mapAt(me, -1967.5, 70, -963.5, -1967.5, 71, -940.5);
+        });
+        if (java.nio.file.Files.exists(hostDir.resolve("mods/monolith-server-1.0.0.jar"))) each("/spawn of the owner's server mod", () -> {
+            mapAt(me, -2100.5, 90, -928.5, -2000, 80, -928); order("spawn"); check(wait(12, m -> Math.hypot(m.player.getX() + 1967.5, m.player.getZ() + 963.5) < 2.5 && Math.abs(m.player.getY() - 70) < 2), "leads to the platform, where newcomers appear: " + get(m -> m.player.blockPosition().toShortString()));
         });
         each("peace in the town, and only in two", () -> {
             cmd("deop " + me); cmd("gamemode survival " + me); waitTicks(20); var feet = get(m -> m.player.blockPosition().below()); String was = block(feet.getX(), feet.getY(), feet.getZ());          // the staff may dig anywhere, so for this he is nobody
@@ -5471,6 +5479,8 @@ public class Autopilot implements ClientModInitializer {
             cmd("save-all flush"); waitTicks(60); String st = worldState(); check(st.contains("\"bunkerUntil\":") && !st.contains("\"bunkerUntil\":0,"), "the world remembers that the bunker is open");
             cmd("mw event close"); waitTicks(300); check(block(1212, 59, 5580).equals("minecraft:netherite_block") && block(1212, 74, 5629).equals("monolith_f35b:armor_steel"), "told to, it shuts both doors again: " + block(1212, 74, 5629)); cmd("gamemode creative " + me);
             check(told("mw:shut MONOLITH 180|"), "and the bot hears that it has shut and when it opens next: " + news());
+            java.util.List<String> then = asks("mw board"); check(then.stream().anyMatch(q -> q.startsWith("mwboard bunker state=shut ") && !q.contains(" x=1212 z=5612 ")), "the next to open is another of the five: " + then);
+            order("mw key 1"); waitTicks(10); check(takeKey(1), "he has the first key in his hand"); mapAt(me, 1212.5, 90, 5660.5, 1212.5, 140, 5600); press(o -> o.keyUse); check(wait(5, m -> com.monolith.f35b.client.os.Os.route != null && com.monolith.f35b.client.os.Os.route[0] == 231 && com.monolith.f35b.client.os.Os.route[2] == 264), "pressed to nothing, the key says where it belongs and the pocket computer leads there"); waitTicks(20); shot("map_08b_key_leads"); run(m -> com.monolith.f35b.client.os.Os.route = null); cmd("clear " + me + " minecraft:trial_key"); waitTicks(10);
         });
         each("the vault of the Citadel asks for four keys", () -> {
             // the garrison of the Citadel shoots whoever comes, as it should; this trial is about the lock, so its men are taken away first and again before every pull
@@ -5479,21 +5489,49 @@ public class Autopilot implements ClientModInitializer {
             Runnable calm = () -> { cmd("kill @e[type=monolith_f35b:garrison,x=250,y=120,z=250,distance=..300]"); cmd("kill @e[type=monolith_f35b:soldier,x=250,y=120,z=250,distance=..300]"); cmd("kill @e[type=minecraft:zombie,x=250,y=120,z=250,distance=..300]"); waitTicks(8); };
             mapAt(me, 262.5, 182, 239.5, 262.5, 182.5, 237.5); waitTicks(100); calm.run(); cmd("gamemode survival " + me); waitTicks(10); run(m -> m.player.getAbilities().flying = false); String lever = block(262, 182, 237), door = block(242, 53, 258); say("the handle of the vault is " + lever + ", its door " + door);
             check(lever.equals("minecraft:lever") && door.equals("minecraft:netherite_block"), "the handle is where the plan has it and the vault is shut");
-            calm.run(); look(262.5, 182.5, 237.5); waitTicks(5); press(o -> o.keyUse); waitTicks(120); check(block(242, 53, 258).equals("minecraft:netherite_block") && get(m -> m.player.getHealth()) > 19, "with no keys the handle does not give way, and nobody has hurt him: " + get(m -> m.player.getHealth()));
-            order("mw key 1"); order("mw key 2"); order("mw key 3"); waitTicks(10); calm.run(); look(262.5, 182.5, 237.5); press(o -> o.keyUse); waitTicks(120); check(block(242, 53, 258).equals("minecraft:netherite_block"), "nor with three");
-            order("mw key 4"); waitTicks(10); calm.run(); look(262.5, 182.5, 237.5); press(o -> o.keyUse); waitTicks(260); say("he stands at " + get(m -> String.format(Locale.ROOT, "%.1f %.1f %.1f", m.player.getX(), m.player.getY(), m.player.getZ())) + " with health " + get(m -> m.player.getHealth()));
-            check(block(242, 53, 258).equals("minecraft:air"), "all four open it: " + block(242, 53, 258)); check(get(m -> { int n = 0; var inv = m.player.getInventory(); for (int i = 0; i < inv.getContainerSize(); i++) if (inv.getItem(i).is(net.minecraft.world.item.Items.TRIAL_KEY)) n++; return n; }) == 0, "and the keys stay in the lock");
-            check(told("mw:key " + me + " IV|4|4") && told("mw:win " + me + " 1|1"), "the bot hears who has taken the last key and who has opened the vault: " + news());
-            java.util.List<String> won = asks("mw board"); check(won.stream().anyMatch(q -> q.startsWith("mwboard win 1 1 ") && q.endsWith(" " + me)), "and the map's board names him: " + won);
+            calm.run(); look(262.5, 182.5, 237.5); waitTicks(5); press(o -> o.keyUse); waitTicks(120); check(block(242, 53, 258).equals("minecraft:netherite_block") && get(m -> m.player.getHealth()) > 19, "while its locks are empty the handle does not give way, and nobody has hurt him: " + get(m -> m.player.getHealth()));
+            // down to the hall of the locks, under the tower
+            cmd("gamemode creative " + me); mapAt(me, 242.5, 52, 261.5, 233, 53, 264.5); waitTicks(60); calm.run(); check(block(231, 52, 264).equals("minecraft:end_portal_frame") && block(240, 52, 264).equals("minecraft:end_portal_frame"), "four locks stand in the hall under the tower"); int plates = beings("minecraft:text_display", 24); check(plates >= 4, "with a plate over each: " + plates); shot("map_09a_locks");
+            for (int k = 1; k <= 4; k++) order("mw key " + k); waitTicks(40); check(told("mw:key " + me + " IV|4|4"), "the bot hears who holds all four keys: " + news()); cmd("gamemode survival " + me); waitTicks(10);
+            java.util.function.LongSupplier purse = () -> { for (String q : asks("monolith purse " + me)) { var w = java.util.regex.Pattern.compile("bank=(\\d+)").matcher(q); if (w.find()) return Long.parseLong(w.group(1)); } return -1; }; long had = purse.getAsLong();
+            int n = 0; for (int k : new int[]{3, 1, 4, 2}) {                                                  // into any of the sockets, not into its own
+                calm.run(); double sx = 231.5 + 3 * (k % 4); cmd(String.format(Locale.ROOT, "tp %s %.1f 52 262.2", me, sx)); waitTicks(12); check(takeKey(k), "the key " + k + " is in his hand"); look(sx, 52.6, 264.3); waitTicks(4); press(o -> o.keyUse); n++; final int kk = k, now = n;
+                check(wait(6, m -> lit(kk)), "the key " + k + " goes into its own lock, whichever he has pressed it to"); if (n < 4) { waitTicks(60); check(block(242, 53, 258).equals("minecraft:netherite_block"), "with " + n + " of four the vault is shut"); }
+            }
+            waitTicks(260); check(block(242, 53, 258).equals("minecraft:air"), "the fourth opens it: " + block(242, 53, 258)); check(get(m -> { int c = 0; var inv = m.player.getInventory(); for (int q = 0; q < inv.getContainerSize(); q++) if (inv.getItem(q).is(net.minecraft.world.item.Items.TRIAL_KEY)) c++; return c; }) == 0, "and the keys stay in the locks");
+            long has = purse.getAsLong(); check(has - had == 100000, "the reward comes to him who has brought them: " + had + " -> " + has); check(told("mw:win " + me + " 1|1"), "the bot hears who has opened the vault: " + news());
+            java.util.List<String> won = asks("mw board"); check(won.stream().anyMatch(q -> q.startsWith("mwboard win 1 1 ") && q.endsWith(" " + me)) && won.contains("mwboard locks need=4 in=4") && won.contains("mwboard lock III " + me), "and the map's board names him: " + won);
+            cmd("gamemode creative " + me); mapAt(me, 242.5, 52, 261.5, 233, 53, 264.5); waitTicks(40); shot("map_09b_locks_lit"); mapAt(me, 243.5, 53, 262.5, 246.5, 54, 250.5); waitTicks(20);
             cmd("gamerule spawn_mobs true"); cmd("save-all flush"); waitTicks(60); String st = worldState(); check(st.contains("\"wins\":[\"" + me), "the world writes down who has done it: " + (st.contains("\"wins\"") ? st.substring(st.indexOf("\"wins\""), Math.min(st.length(), st.indexOf("\"wins\"") + 60)) : "nothing")); shot("map_09_vault"); cmd("gamemode creative " + me);
+            cmd("mw season start"); waitTicks(300); check(block(242, 53, 258).equals("minecraft:netherite_block") && !get(m -> lit(1) || lit(2) || lit(3) || lit(4)), "a new season: the locks are empty and the vault is shut again");
+        });
+        long[] called = {0};
+        each("the Citadel sends squads at whoever has broken in", () -> {
+            java.nio.file.Path f = hostDir.resolve("config/monolith_world.json"); String was; try { was = java.nio.file.Files.readString(f); java.nio.file.Files.writeString(f, was.replaceAll("\"citadel_wave_seconds\": *\\d+", "\"citadel_wave_seconds\": 20")); } catch (java.io.IOException e) { check(false, "the settings of the map: " + e); return; }
+            check(was.contains("\"citadel_wave_seconds\": 100") && was.contains("\"vault_reward\": 100000"), "the settings of the map have the new lines"); cmd("mw reload"); cmd("effect give " + me + " minecraft:resistance infinite 255 true"); cmd("gamerule spawn_mobs false");
+            mapAt(me, -104.5, 69, 346.5, -104.5, 69, 369.5); waitTicks(120); int posted = beings("monolith_f35b:garrison", 120); cmd("gamemode survival " + me); boolean came = false; for (int i = 0; i < 50 && !came; i++) { waitTicks(20); came = asks("execute if entity @e[tag=mw_wave]").stream().anyMatch(q -> q.contains("count") || q.matches(".*[1-9].*")); }
+            called[0] = System.currentTimeMillis(); waitTicks(60); int men = beings("monolith_f35b:soldier", 70); say("posts of the garrison about him " + posted + ", soldiers within seventy blocks " + men); check(posted >= 1 && came, "the alarm calls a squad out"); check(men >= 6, "and it is there: " + men); shot("map_12_squad");
+            cmd("gamemode creative " + me); cmd("effect clear " + me); waitTicks(10);
         });
         each("a load from the sky", () -> {
-            mapAt(me, -2400.5, 120, -2600.5, -2400, 80, -2580); cmd("execute at " + me + " run mw event drop"); waitTicks(60); cmd("save-all flush"); waitTicks(60);
+            mapAt(me, -2400.5, 120, -2600.5, -2400, 80, -2580); cmd("mw event drop far"); check(wait(60, m -> news().stream().anyMatch(q -> q.startsWith("mw:drop"))), "it comes down somewhere in the world"); cmd("save-all flush"); waitTicks(60);
             String st = worldState(); int i = st.indexOf("\"dropAt\":["); check(i >= 0, "a load has been dropped and the world knows where"); if (i < 0) return;
             String[] w = st.substring(i + 10, st.indexOf(']', i)).split(","); int x = Integer.parseInt(w[0].trim()), y = Integer.parseInt(w[1].trim()), z = Integer.parseInt(w[2].trim()); say("the load lies at " + x + " " + y + " " + z);
             mapAt(me, x + 6.5, y + 5, z + 6.5, x + 0.5, y + 0.5, z + 0.5); check(block(x, y, z).equals("minecraft:barrel") && block(x + 1, y, z).equals("minecraft:campfire"), "a barrel on dry land with a fire beside it that smokes: " + block(x, y, z) + ", " + block(x + 1, y, z)); shot("map_10_drop");
-            check(told("mw:drop MONOLITH " + x + " " + y + " " + z + "|20|") || told("mw:drop#1/2."), "the bot hears where the load lies: " + news());
+            check(news().stream().anyMatch(q -> q.startsWith("mw:drop MONOLITH " + x + " " + y + " " + z + "|") || q.startsWith("mw:drop#1/2.")), "the bot hears where the load lies: " + news());
             java.util.List<String> lies = asks("mw board"); check(lies.stream().anyMatch(q -> q.startsWith("mwboard drop state=lies x=" + x + " y=" + y + " z=" + z + " min=")), "and the map's board says that it lies there and for how long: " + lies);
+        });
+        each("the catacombs under the old church", () -> {
+            cmd("time set noon"); cmd("gamerule spawn_mobs false"); mapAt(me, -4871.5, 93, 246.5, -4871.5, 84, 200.5); cmd("execute at " + me + " run mw wake"); waitTicks(100); shot("map_13_chapel"); cmd("gamemode spectator " + me); mapAt(me, -4865.5, 50, 203.5, -4876.5, 50, 192.5); waitTicks(40); shot("map_13a_crypt");
+            check(block(-4863, 49, 205).equals("minecraft:spawner") && block(-4882, 49, 186).equals("minecraft:spawner"), "cages stand in the hall of bones"); cmd("gamemode creative " + me); mapAt(me, -4866.5, 49, 201.5, -4862.5, 49.5, 205.5);
+            boolean bred = wait(75, m -> { for (var e : m.level.entitiesForRendering()) { String n = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath(); if ((n.equals("skeleton") || n.equals("husk")) && e.distanceTo(m.player) < 26) return true; } return false; }); check(bred, "and something comes out of them"); shot("map_13b_cage");
+            cmd("gamemode spectator " + me); mapAt(me, -4871.5, 40, 206.5, -4871.5, 42.5, 196.5); waitTicks(60); int men = beings("monolith_f35b:soldier", 40); check(men >= 6, "the shard on the third level has its own guard: " + men); shot("map_13c_shard");
+            mapAt(me, -545.5, 71, 30.5, -545.5, 69, 19.5); waitTicks(40); shot("map_14_hut"); mapAt(me, 0.5, 29, 18.5, 0.5, 30, 4.5); waitTicks(40); shot("map_14a_maze"); cmd("gamemode creative " + me);
+        });
+        each("the alarm is over", () -> {
+            if (called[0] == 0) return; mapAt(me, -104.5, 90, 346.5, -104.5, 69, 369.5); boolean gone = false;
+            for (int i = 0; i < 300 && !gone; i++) { waitTicks(20); if (i % 5 == 0) gone = asks("execute if entity @e[tag=mw_wave]").stream().noneMatch(q -> q.contains("count") || q.matches(".*[1-9].*")); }
+            check(gone, "the squads it had called are gone, " + (System.currentTimeMillis() - called[0]) / 1000 + " s after the first of them");
         });
         each("the smelter and the ores, on the server of the map", () -> {
             int g = get(m -> m.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, m.player.getBlockX() + 3, m.player.getBlockZ())); int x = get(m -> m.player.getBlockX() + 3), z = get(m -> m.player.getBlockZ());

@@ -304,13 +304,13 @@ public final class Os {
         if (route != null && set.hudRoute) {
             double dx = route[0] + 0.5 - mc.player.getX(), dz = route[2] + 0.5 - mc.player.getZ(); int m = (int) Math.hypot(dx, dz);
             float a = net.minecraft.util.Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - mc.player.getYRot());
-            int w = 120, x = g.guiWidth() / 2, y = 26; g.fill(x - w / 2, y, x + w / 2, y + 22, 0xA00C1414); g.fill(x - w / 2, y + 21, x + w / 2, y + 22, accent());
+            String far = "  " + (m < 1000 ? m + L(" м", " m") : m / 100 / 10.0 + L(" км", " km")); int w = net.minecraft.util.Mth.clamp(f.width(routeName + far) + 12, 120, 190), room = w - 12 - f.width(far), x = g.guiWidth() / 2, y = 26; g.fill(x - w / 2, y, x + w / 2, y + 22, 0xA00C1414); g.fill(x - w / 2, y + 21, x + w / 2, y + 22, accent());
             int px = x + (int) (net.minecraft.util.Mth.clamp(a / 90f, -1, 1) * (w / 2 - 6)); g.fill(x, y + 2, x + 1, y + 5, 0x80FFFFFF);
             for (int i = 0; i < 4; i++) g.fill(px - i, y + 3 + i, px + i + 1, y + 4 + i, accent());
-            String s = f.plainSubstrByWidth(routeName, 70) + "  " + (m < 1000 ? m + L(" м", " m") : m / 100 / 10.0 + L(" км", " km")); g.drawCenteredString(f, s, x, y + 11, 0xFFE8F0EC);
+            g.drawCenteredString(f, (f.width(routeName) <= room ? routeName : f.plainSubstrByWidth(routeName, room - 6) + "…") + far, x, y + 11, 0xFFE8F0EC);
         }
         shots(g, f);
-        if (Cast.on || Cast.playing()) { String s = "♪ " + (Cast.on ? Cast.near(Cast.freq) == null ? Cast.freq + " MHz" : name(Cast.near(Cast.freq)) : Media.title(Cast.song)); s = f.plainSubstrByWidth(s, 130); g.drawString(f, s, 4, 4, 0xB0D8F0E4); }
+        if (Cast.on || Cast.playing()) { String s = "♪ " + (Cast.on ? Cast.near(Cast.freq) == null ? Cast.freq + " MHz" : name(Cast.near(Cast.freq)) : Media.title(Cast.song)); s = f.plainSubstrByWidth(s, 130); g.drawString(f, s, MiniMap.beside(), 4, 0xB0D8F0E4); }
     }
     /** Seconds until it comes down, for whoever has fired. */
     private static void shots(GuiGraphics g, net.minecraft.client.gui.Font f) {
