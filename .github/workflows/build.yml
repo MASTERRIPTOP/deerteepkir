@@ -4,7 +4,7 @@ permissions: { contents: write }
 env: { REL: dev-ultra, MSG: "${{ github.event.head_commit.message }}", GH_TOKEN: "${{ github.token }}" }
 jobs:
   build:
-    if: github.ref_name == 'worldmap-ultra' && !contains(github.event.head_commit.message, '[skip ci]')
+    if: (github.ref_name == 'worldmap-ultra' || github.ref_name == 'worldmap-drive') && !contains(github.event.head_commit.message, '[skip ci]')
     runs-on: ubuntu-latest
     timeout-minutes: 100
     steps:
@@ -114,7 +114,7 @@ jobs:
           grep -a JETTEST ev/game.log | cut -c1-300 | tail -40; mkdir -p ev/shots; find build/flighttest -name '*.png' -path '*screenshots*' -exec cp {} ev/shots/ \;; find build/flighttest -name 'crash-*.txt' -exec cp {} ev/ \;; cp build/flighttest/logs/latest.log ev/client.log 2>/dev/null || true
           grep -aq 'JETTEST ALL DONE' ev/game.log
       - name: Seal
-        if: always()
+        if: always() && github.ref_name == 'worldmap-ultra'          # the other branch is only tried, it puts nothing on the shelf
         run: |
           gh release view $REL >/dev/null 2>&1 || gh release create $REL --prerelease --target "$GITHUB_SHA" --title "World map" --notes "Sealed test files."
           seal() { openssl cms -encrypt -binary -stream -aes256 -outform DER -in "$1" -out "$2" .github/ultra.pem; }
