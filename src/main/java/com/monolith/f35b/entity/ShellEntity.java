@@ -595,15 +595,15 @@ public class ShellEntity extends Entity {
     private static boolean ticking(ServerLevel l, Vec3 at) { return l.isPositionEntityTicking(net.minecraft.core.BlockPos.containing(at)); }
     /** Where it was let go. */
     private Vec3 born;
-    /** Small ones are not sent for so far as a shell of a gun or a missile. */
-    private static double reach(int k) { return k == MG || k == HMG || k == DART || k == CANNON || k == FLAK || k == GAU ? 340 : 1000; }
+    /** Rockets, missiles, bombs and the shells of howitzers go where nobody is; whatever else a barrel sends goes as far as somebody can see. */
+    private static boolean goes(int k) { return k == ROCKET || k == ATGM || k == THERMO || k == HE152 || k == JAVELIN || k == AGM || k == TORPEDO || homing(k) || strike(k) || bomb(k) || k == WARHEAD; }
     /**
-     * Nothing moves where no player is near, and a shell is out of his land in six ticks. So it wakes the land it comes to, a good way ahead, as far as its kind goes; and what has flown
-     * farther than that is over, instead of hanging in the air until somebody comes by and it goes on at him.
+     * Nothing moves where no player is near, and a shell is out of his land in six ticks. So it wakes the land it comes to, a good way ahead; and what has flown farther than its kind goes
+     * is over, instead of hanging in the air until somebody comes by and it goes on at him.
      */
     private boolean onward(ServerLevel l, Vec3 at, Vec3 v) {
-        if (born == null) born = at; double s = v.length(), far = Math.min(130, Math.max(24, s * 7)), most = reach(kind()); if (s < 1e-3) return true;
-        for (double q = s; ; q = Math.min(far, q + 20)) { Vec3 p = at.add(v.scale(q / s)); if (!ticking(l, p) && (born.distanceToSqr(p) > most * most || !Lap.wake(l, p))) return q > s; if (q >= far) return true; }
+        if (born == null) born = at; double s = v.length(), far = Math.min(130, Math.max(24, s * 7)); boolean goes = goes(kind()); if (s < 1e-3) return true;
+        for (double q = s; ; q = Math.min(far, q + 16)) { Vec3 p = at.add(v.scale(q / s)); if (!ticking(l, p) && (goes && born.distanceToSqr(p) > 1000 * 1000 || !Lap.wake(l, p, goes))) return q > s; if (q >= far) return true; }
     }
 
     /** Lead pursuit: flies at where the target will be, turning no harder than a missile can. */

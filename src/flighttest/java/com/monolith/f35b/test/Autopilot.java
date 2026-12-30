@@ -6996,6 +6996,7 @@ public class Autopilot implements ClientModInitializer {
     private void use(int id) { run(m -> m.gameMode.interact(m.player, m.level.getEntity(id), InteractionHand.MAIN_HAND)); waitTicks(8); }
     private int inHand() { return srv(l -> l.players().get(0).getMainHandItem().getCount()); }
     /** Every gun has shells of its own, and they run out. */
+    private static final ShellEntity[] FAR = new ShellEntity[2];
     private void shells() {
         final int X = 191000; say("=== shells === " + (System.currentTimeMillis() - began) / 1000 + " s"); clean(X); sweep(); calm(); russian(); run(m -> m.player.getInventory().setSelectedSlot(0));
         each("a shell in the hand and a hand on the hull", () -> {
@@ -7022,7 +7023,10 @@ public class Autopilot implements ClientModInitializer {
                 run(m -> com.monolith.f35b.client.SeekerHud.forget()); srv(l -> { var p = l.players().get(0); let.apply(l, p).tell(p); return 0; }); int n = 0; while (n < 260 && over().isEmpty()) { waitTicks(2); n += 2; } say(name + ": " + over() + " after " + n + " ticks, still in the air " + srv(l -> l.getEntities(MonolithF35B.SHELL, q -> true).size())); String r = over(); waitTicks(70); return r; };      // the land falls asleep again in between
             check(go.apply("a shell of a gun", (l, p) -> ShellEntity.launch(l, null, new V3(X + 900.5, -57.4, -3), new V3(0, 0, -1), ShellEntity.AP, V3.ZERO)).equals("hit"), "a shell of a gun hits a tank out there");
             check(go.apply("a Javelin", (l, p) -> ShellEntity.javelin(l, p, new V3(X + 900.5, -58, -1), new V3(0, 0, -1), l.getEntity(t), null, false)).equals("hit"), "a missile from above does as well");
-            check(go.apply("an Igla", (l, p) -> ShellEntity.sam(l, p, p, new V3(X + 900.5, -58, -1), new V3(0, 0.1, -1), l.getEntity(t), ShellEntity.SAM)).equals("hit"), "and one that chases");
+            check(go.apply("a howitzer's shell", (l, p) -> ShellEntity.launch(l, null, new V3(X + 900.5, -57.2, -3), new V3(0, 0.011, -1), ShellEntity.HE152, V3.ZERO)).equals("hit"), "and so does a shell of a howitzer");
+            // out of everybody's sight a bullet is over, and a rocket is not
+            srv(l -> { var b = ShellEntity.launch(l, null, new V3(X + 900.5, -58, -1), new V3(0, 0.45, -1), ShellEntity.CANNON, V3.ZERO); var r = ShellEntity.launch(l, null, new V3(X + 903.5, -58, -1), new V3(0, 0.6, -1), ShellEntity.THERMO, V3.ZERO); FAR[0] = b; FAR[1] = r; return null; }); double bz = 0, rz = 0; boolean over = false; for (int i = 0; i < 75; i++) { waitTicks(2); double[] z = srv(l -> new double[]{FAR[0].getZ(), FAR[1].getZ(), FAR[0].isRemoved() ? 1 : 0}); bz = Math.min(bz, z[0]); rz = Math.min(rz, z[1]); over = z[2] > 0; }
+            int sees = srv(l -> l.getServer().getPlayerList().getViewDistance()); say(String.format(Locale.ROOT, "a cannon's shell is over at %.0f, a rocket is at %.0f, land is seen for %d chunks", bz, rz, sees)); check(over && bz > -sees * 16 - 60 && bz < -120, "a cannon's shell goes as far as anybody sees and no farther"); check(rz < -300, "a rocket goes on over land that nobody has with him"); waitTicks(150);
             check(go.apply("a burst into the air", (l, p) -> ShellEntity.launch(l, null, new V3(X + 900.5, -58, -1), new V3(0, 0.5, -1), ShellEntity.MG, V3.ZERO)).equals("miss") && srv(l -> l.getEntities(MonolithF35B.SHELL, q -> true).isEmpty()), "and what has hit nothing does not hang in the air");
             run(m -> m.options.simulationDistance().set(sim)); waitTicks(20);
         });

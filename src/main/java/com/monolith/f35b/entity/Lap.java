@@ -179,10 +179,16 @@ public final class Lap {
     private static final TicketType OVER = Registry.register(BuiltInRegistries.TICKET_TYPE, MonolithF35B.id("over"), new TicketType(60L, TicketType.FLAG_LOADING));
     // ================================================================== the server: the land a shell comes to
     private static final TicketType WAY = Registry.register(BuiltInRegistries.TICKET_TYPE, MonolithF35B.id("way"), new TicketType(60L, TicketType.FLAG_LOADING | TicketType.FLAG_SIMULATION));
-    /** Things happen there for the next three seconds, in this piece of land and the ones around it. @return false: there is no land like that */
-    static boolean wake(ServerLevel l, Vec3 at) {
+    /**
+     * Things are to happen there for a while, although no player is near.
+     * @param fetch land that nobody has with him is sent for; otherwise only what somebody can see is woken
+     * @return false: there is no land like that, or nobody sees it
+     */
+    static boolean wake(ServerLevel l, Vec3 at, boolean fetch) {
         if (!l.isInWorldBounds(net.minecraft.core.BlockPos.containing(at.x, 0, at.z)) || ring(l) && Math.max(Math.abs(at.x), Math.abs(at.z)) > SIZE / 2.0 + 200) return false;
-        l.getChunkSource().addTicketWithRadius(WAY, new ChunkPos(Mth.floor(at.x) >> 4, Mth.floor(at.z) >> 4), 3); return true;
+        if (fetch) { Strikes.ticket(l, at.x, at.z, 3); return true; }
+        double far = l.getServer().getPlayerList().getViewDistance() * 16 + 8; boolean seen = false; for (ServerPlayer p : l.players()) if (Math.abs(p.getX() - at.x) < far && Math.abs(p.getZ() - at.z) < far) { seen = true; break; }
+        if (seen) l.getChunkSource().addTicketWithRadius(WAY, new ChunkPos(Mth.floor(at.x) >> 4, Mth.floor(at.z) >> 4), 2); return seen;
     }
 
     public static void init() {
