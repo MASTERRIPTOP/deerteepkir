@@ -6,8 +6,8 @@
 # Файлы бота не меняются. При любой ошибке бот остаётся таким, каким был. Убрать потом: bash /root/monolith-efir/install.sh --undo
 set -euo pipefail
 export LC_ALL=C.UTF-8
-V=1.0; SUM=e9cdac51af429395569c72afca88b339104caeae540f8378d1395f94b391e168
-SRC=${EFIR_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/4da880b45303a51af345d07869c4ee06b9545abc}
+V=1.1; SUM=670e9e145dc8104d899f660700b8f664a2ae0f31f81a1ef816c439bb93a18d56
+SRC=${EFIR_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/9d61ae2f22bbbcd189b5be4cd30eb67e65fbc1fa}
 W=$(mktemp -d /var/tmp/monolith-efir.XXXXXX); DIR=${EFIR_DIR:-/root/monolith-efir}; BOT=${EFIR_BOT:-/root/monolith-bot}
 die(){ printf '\nСТОП: %s\n' "$*"; rm -rf "$W"; exit 1; }
 sum(){ sha256sum < "$1" | cut -c1-64; }
