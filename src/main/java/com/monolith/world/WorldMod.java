@@ -47,7 +47,7 @@ public class WorldMod implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(WorldMod::started);
         ServerLifecycleEvents.BEFORE_SAVE.register((s, flush, force) -> State.save(s));
         ServerLifecycleEvents.SERVER_STOPPING.register(State::save);
-        ServerTickEvents.END_SERVER_TICK.register(s -> { if (!up) return; Wrap.tick(s); Gates.tick(s); Brain.tick(s); Events.tick(s); Mend.tick(s); if (s.getTickCount() % 600 == 40) Hook.tick(); });
+        ServerTickEvents.END_SERVER_TICK.register(s -> { if (!up) return; if (fresh) { fresh = false; Site hub = Planet.get().layout.byId("hub"); if (hub != null && Conf.now.set_spawn) Beside.spawn(s.overworld(), hub, Cmd.arrive(hub), before); } Wrap.tick(s); Gates.tick(s); Brain.tick(s); Events.tick(s); Mend.tick(s); if (s.getTickCount() % 600 == 40) Hook.tick(); });
         // the handles of the gates
         UseBlockCallback.EVENT.register((p, l, hand, hit) -> {
             if (!up || hand != InteractionHand.MAIN_HAND || !(p instanceof ServerPlayer sp) || !(l instanceof ServerLevel sl) || !on(sl) || p.isSpectator()) return InteractionResult.PASS;
@@ -64,11 +64,14 @@ public class WorldMod implements ModInitializer {
         net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((p, l, hand) -> up && p instanceof ServerPlayer sp && l instanceof ServerLevel && !p.isSpectator() && Locks.ask(sp, p.getItemInHand(hand)) ? InteractionResult.SUCCESS : InteractionResult.PASS);
     }
     private static volatile boolean up;
+    /** Where people of an older map appeared; and the first tick, when every mod beside this one has started too. */
+    private static int[] before; private static boolean fresh;
 
     private static void started(MinecraftServer s) {
         ServerLevel l = s.overworld(); up = on(l); if (!up) return;
         System.out.println("[monolith_world] " + Conf.load()); State.load(s);
         Planet w = Planet.get(); Site first = w.layout.byId("hub"); int[] was = first == null || State.now.edition >= Planet.NOW || !State.now.spawn ? null : Cmd.arrive(first, Planet.NOW - 1);
+        before = first == null ? null : Cmd.arrive(first, Planet.NOW - 1); fresh = true;
         if (State.renew()) System.out.println("[monolith_world] this world was begun under an older map: its book is brought up to this one, " + State.now.gone.size() + " posts are given up");
         Gates.load(); Locks.load(); Hook.tick();
         // newcomers of a world begun under an older map appeared on the old square: they appear on the new platform now, unless the owner has set the spawn elsewhere
