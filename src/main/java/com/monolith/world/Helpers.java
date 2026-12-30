@@ -130,6 +130,9 @@ public final class Helpers {
                 line(p, "Рудник: " + way(p, nearest(x, z, s -> is(s, "mine"))), GREY);
                 line(p, "Трофеи: технику рейдеров можно угнать. Аэродром: " + way(p, nearest(x, z, s -> is(s, "airbase"))), GREY);
                 line(p, "Лагерь: " + way(p, nearest(x, z, s -> is(s, "outpost"))), GREY);
+                line(p, "Снаряды кончаются. Полные ящики стоят на арсеналах и батареях, или делай сам на снарядном прессе.", 0xFFFFFF);
+                line(p, "Арсенал: " + way(p, nearest(x, z, s -> is(s, "depot"))), GREY);
+                line(p, "Батарея: " + way(p, nearest(x, z, s -> is(s, "battery"))), GREY);
                 line(p, "Гараж с верстаком и заправка — здесь, в " + town + ", рядом с площадью.", GREY);
             }
             case "oilman" -> {
@@ -149,6 +152,8 @@ public final class Helpers {
                 line(p, "хранилище под чёрной башней. Кто его вскроет — разделит " + Conf.now.vault_reward + " кр.", 0xFFFFFF);
                 if (Conf.now.vault_keys > 0 && Events.bunker() != null) { line(p, "ПРОЙТИ МОНОЛИТ: у хранилища четыре замка, они в подвале чёрной башни. Ключи лежат в бункерах, по одному", 0xE8C36A); line(p, "на неделю сезона. Бункер открывается по часам, каждый раз другой. Ключ в руку и нажми на замок: он остаётся", 0xE8C36A); line(p, "там до конца сезона, приносить ключи могут разные люди. Что сейчас: /mw season", 0xE8C36A); for (String t : Events.season().split("\n")) line(p, t, GREY); }
                 line(p, "Морские ворота Цитадели открывает рычаг в южной башне ворот. Мост к ней идёт с юга, подземный ход с запада.", GREY);
+                if (Fresh.period() > 0) line(p, "Ящики, руда, нефть и урожай по всему миру обновляются раз в " + Fresh.hours() + " ч, по часам. Когда следующий раз: /mw fresh.", 0xFFFFFF);
+                line(p, "Станция «Монолит» и мёртвые районы: " + way(p, nearest(x, z, s -> is(s, "station") || is(s, "ruins"))), GREY);
                 line(p, "Подземелья (темно, нечисть и клады): " + way(p, nearest(x, z, s -> is(s, "catacombs"))), GREY);
                 line(p, "Базы рейдеров (техника и ящики): " + way(p, nearest(x, z, s -> s.hostile && s.rank >= 1 && !is(s, "citadel"))), GREY);
                 line(p, "Команды: /mw — где я, /mw places — города, /mw go <город> — рейс, /mw kit — набор.", GREY);

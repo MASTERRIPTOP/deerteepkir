@@ -48,6 +48,8 @@ final class Fresh {
 
     /** From one hour of plenty to the next, in thousandths of a second; 0: never. */
     static long period() { return Conf.now.refill_hours <= 0 ? 0 : Math.max(60_000L, (long) (Conf.now.refill_hours * 3_600_000d)); }
+    /** As people say it: 3, or 1.5. */
+    static String hours() { double h = Conf.now.refill_hours; return h == Math.rint(h) ? String.valueOf((long) h) : String.valueOf(h); }
     static long next() { long p = period(); return p == 0 ? 0 : (System.currentTimeMillis() / p + 1) * p; }
     static String when() { return period() == 0 ? "Карта сама не обновляется (refill_hours: 0)." : "Ящики, руда и гарнизоны на карте обновятся через " + Events.span(next() - System.currentTimeMillis()) + ", дальше каждые " + Events.span(period()) + "."; }
 
