@@ -1,4 +1,4 @@
-package com.monolith.war;
+package com.monolith.oldwar;
 
 /** Only in the trials: the steps of the war mod's ranks, as that mod has them. */
 public final class Rank {

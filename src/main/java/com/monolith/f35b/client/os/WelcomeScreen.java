@@ -18,7 +18,7 @@ public final class WelcomeScreen extends UiScreen {
     public static boolean ask = true;
     private static CompoundTag news;
     private static final int W = 360, H = 206;
-    final Founding form = new Founding(); private final CompoundTag word; private int step, tab; private AppSkin skin; private long sent, opened = System.currentTimeMillis(); private boolean founder, asked;
+    final Founding form = new Founding(); private final CompoundTag word; private int step, tab; private AppSkin skin; private long sent; private boolean founder;
 
     private WelcomeScreen(CompoundTag t) { super("welcome"); word = t; if (!t.getBooleanOr("may", true)) tab = 1; }
     /** The server has asked for the window. */
@@ -46,16 +46,17 @@ public final class WelcomeScreen extends UiScreen {
         u.big(L("За кого воюешь?", "Whom do you fight for?"), x, y, 1.35f, INK); y += 16; boolean may = word.getBooleanOr("may", true); int n = Lands.ALL.size();
         int t = u.tabs(new String[]{L("Своя страна", "A country of my own"), L("Вступить · ", "Join · ") + n}, tab, x, y, w, 16); if (t != tab) { tab = t; u.focus = null; } u.spot("own", x, y, w / 2, 16); u.spot("join", x + w / 2, y, w / 2, 16); y += 21; h -= 37;
         if (tab == 0 && !may) { u.wrap(L("Страны на этом сервере создаёт командир. Вступи в готовую.", "On this server the commander makes the countries. Join one that is there."), x, y + 20, w, AMBER); return; }
-        if (tab == 0) { if (form.frame(u, x, y, w, Lands.mine.getIntOr("found", word.getIntOr("price", 0)), Lands.money()) && System.currentTimeMillis() - sent > 1500) { sent = System.currentTimeMillis(); founder = true; Os.send("w.found", form.form()); } }
-        else { if (n == 0) u.wrap(L("Стран пока нет. Создай первую: это бесплатно.", "There are no countries yet. Found the first one: it is free."), x, y + h / 2 - 14, w, DIM); else AppsWar.countries(u, x, y, w, h - 12, true); }
+        if (tab == 0) { if (form.frame(u, x, y, w, Lands.mine.getIntOr("found", word.getIntOr("price", 0)), Lands.money()) && Cast.now() - sent > 1500) { sent = Cast.now(); founder = true; Os.send("w.found", form.form()); } }
+        else if (n == 0) u.wrap(L("Стран пока нет. Создай первую: это бесплатно.", "There are no countries yet. Found the first one: it is free."), x, y + h / 2 - 14, w, DIM);
+        else { boolean tap = u.tap; AppsWar.countries(u, x, y, w, h - 12, true); if (tap && !u.tap) sent = Cast.now(); }
         // what the server has said to it, if it did not like it
-        Os.Note last = Os.LOG.isEmpty() ? null : Os.LOG.get(Os.LOG.size() - 1); String say = last != null && last.time() > opened && System.currentTimeMillis() - last.time() < 9000 ? last.text() : "";
+        Os.Note last = Os.LOG.isEmpty() ? null : Os.LOG.get(Os.LOG.size() - 1); String say = sent != 0 && last != null && last.time() >= sent - 500 && Cast.now() - last.time() < 9000 ? last.text() : "";
         if (!say.isEmpty()) u.text(say, x, y + h - 8, AMBER, w); else if (tab == 1 && n > 0) u.text(L("Сменить страну можно потом: КПК → «Страна»", "The country can be changed later: PDA, Country"), x, y + h - 8, DIM, w);
     }
     private void face(Ui u, int x, int y, int w, int h) {
         if (skin == null) skin = new AppSkin(); int nx = x + w - 92; u.spot("next", nx, y + h - 17, 92, 17);
         if (u.button(L("Дальше", "Next"), nx, y + h - 17, 92, 17, true, true)) { go(2); return; }
-        u.text(L("Поставь свой скин, его увидят все. Или нажми «Дальше».", "Put on a skin of your own, everybody will see it. Or press Next."), x, y + h - 12, DIM, w - 98);
+        u.text(L("Свой скин увидят все. Можно и потом, в КПК", "Everybody sees your skin. It can wait, too"), x, y + h - 12, DIM, w - 98);
         u.x = x - 4; u.y = y - 3; u.w = w + 8; u.h = h - 18; skin.frame(u);
     }
     private void first(Ui u, int x, int y, int w, int h) {

@@ -39,10 +39,12 @@ public final class Greet {
         m.greeted++; War.dirty = true; OPEN.add(p.getUUID()); War.watch(p);
         CompoundTag t = new CompoundTag(); t.putInt("price", War.price(m)); t.putBoolean("may", Conf.main.players_may_found || Staff.commander(p)); t.putBoolean("skins", Conf.main.skins); OsServer.tell(p, "welcome", t); return true;
     }
-    /** A pocket computer for whoever has never been given one: without it there is no country, no work and no map. */
+    /** A pocket computer for whoever has never been given one: without it there is no country, no work and no map. It goes into the bag and not into his hand: with it in his hand he asks a machine about itself instead of getting in. */
     private static void pocket(ServerPlayer p) {
         War.Man m = War.man(p); if (m.pocket || !Conf.main.pda_to_newcomers) return; m.pocket = true; War.dirty = true;
-        if (!p.getInventory().contains(i -> i.is(OsBlocks.PDA))) p.getInventory().placeItemBackInInventory(new ItemStack(OsBlocks.PDA));
+        var bag = p.getInventory(); if (bag.contains(i -> i.is(OsBlocks.PDA))) return;
+        for (int i = 9; i < 36; i++) if (bag.getItem(i).isEmpty()) { bag.setItem(i, new ItemStack(OsBlocks.PDA)); return; }
+        bag.placeItemBackInInventory(new ItemStack(OsBlocks.PDA));
     }
     private Greet() { }
 }

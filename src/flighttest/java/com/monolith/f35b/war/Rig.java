@@ -34,6 +34,8 @@ public final class Rig {
         }
         War.st.men.clear(); War.st.men.putAll(was); return b.toString();
     }
+    /** With a stand-in for the war mod that came before, or without it. */
+    public static void oldWar(boolean there) { OldWar.lookIn(there ? "com.monolith.oldwar" : "com.monolith.war"); for (ServerPlayer p : War.players()) War.mine(p); }
     /** The war mod that came before is gone from the server and has left its file and a team in the world: what becomes of them. */
     public static String heir(ServerPlayer p) {
         try {

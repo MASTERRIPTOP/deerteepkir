@@ -44,7 +44,7 @@ final class Founding {
     static boolean taken(int c) { java.util.Set<Integer> u = new java.util.HashSet<>(); for (Lands.Nation n : Lands.ALL.values()) u.add(Math.floorMod(n.colour(), War.COLOURS.length)); return u.size() < War.COLOURS.length && u.contains(c); }
     void dice() {
         String s = ""; for (int i = 0; i < 40 && (s.isEmpty() || named(s)); i++) s = L(RU1[DICE.nextInt(RU1.length)] + " " + RU2[DICE.nextInt(RU2.length)], EN1[DICE.nextInt(EN1.length)] + " " + EN2[DICE.nextInt(EN2.length)]);
-        name.set(s); tag.set(auto = tagFor(s)); seen = s; for (int i = 0; i < 80; i++) { colour = DICE.nextInt(War.COLOURS.length); if (!taken(colour)) break; }
+        name.put(s); tag.put(auto = tagFor(s)); seen = s; for (int i = 0; i < 80; i++) { colour = DICE.nextInt(War.COLOURS.length); if (!taken(colour)) break; }
         do second = DICE.nextInt(SECOND.length); while (near(War.COLOURS[colour], SECOND[second])); design = DICE.nextInt(DESIGNS); ready = ""; drawn = false;
     }
     private static boolean near(int a, int b) { return Math.abs((a >> 16 & 255) - (b >> 16 & 255)) + Math.abs((a >> 8 & 255) - (b >> 8 & 255)) + Math.abs((a & 255) - (b & 255)) < 170; }
@@ -100,7 +100,7 @@ final class Founding {
     static final int HIGH = 128;
     /** Draws it; true in the moment the country is founded. */
     boolean frame(Ui u, int X, int y, int W, int price, long money) {
-        if (!name.get().equals(seen)) { boolean own = !tag.get().equals(auto); seen = name.get(); if (!own) tag.set(auto = tagFor(seen)); }                        // the tag follows the name until he writes one himself
+        if (!name.get().equals(seen)) { boolean own = !tag.get().equals(auto); seen = name.get(); if (!own) tag.put(auto = tagFor(seen)); }                        // the tag follows the name until he writes one himself
         int rgb = War.COLOURS[colour], fw = 80, fh = 48, rx = X + fw + 8, rw = W - fw - 8;
         u.box(X - 1, y - 1, fw + 2, fh + 2, 0xFF35444A); if (!ready.isEmpty()) ready(u, ready, X, y, fw, fh); else { Identifier i = Chevrons.texture(cloth()); if (i != null) u.image(i, X, y, fw, fh); }
         u.field(name, rx, y, rw - 58, 16); u.spot("another", rx + rw - 54, y, 54, 16); if (u.button(L("Другая", "Another"), rx + rw - 54, y, 54, 16)) dice();
@@ -109,7 +109,7 @@ final class Founding {
         y += fh + 6;
         for (int i = 0; i < 16; i++) { int x = X + i * 15; boolean busy = taken(i) && i != colour; u.soft(x, y, 13, 12, busy ? mix(0xFF000000 | War.COLOURS[i], BACK, .72f) : 0xFF000000 | War.COLOURS[i]); if (i == colour) u.frame(x - 1, y - 1, 15, 14, INK); if (!busy && u.tapped(x - 1, y - 1, 15, 14)) { colour = i; if (!list) { ready = ""; drawn = false; } } }
         u.text(L("цвет страны", "colour"), X + 246, y + 2, DIM, W - 246); y += 16;
-        for (int i = 0; i < SECOND.length; i++) { int x = X + i * 15; u.soft(x, y, 13, 12, 0xFF000000 | SECOND[i]); if (i == second) u.frame(x - 1, y - 1, 15, 14, INK); if (u.tapped(x - 1, y - 1, 15, 14)) { second = i; ready = ""; drawn = false; } }
+        for (int i = 0; i < SECOND.length; i++) { int x = X + i * 15; u.soft(x, y, 13, 12, 0xFF4A5A5E); u.box(x + 1, y + 1, 11, 10, 0xFF000000 | SECOND[i]); if (i == second) u.frame(x - 1, y - 1, 15, 14, INK); if (u.tapped(x - 1, y - 1, 15, 14)) { second = i; ready = ""; drawn = false; } }
         u.text(L("второй цвет флага", "second colour of the flag"), X + 156, y + 2, DIM, W - 156); y += 17;
         if (list) { int k = 16, cw = Math.min(21, W / k); for (int i = 0; i < Look.FLAGS.size(); i++) { int x = X + i % k * cw, q = y + i / k * 12; String f = Look.FLAGS.get(i); if (f.equals(ready)) u.box(x - 1, q - 1, cw - 1, 12, INK); ready(u, f, x, q, cw - 3, 10); if (u.tapped(x, q - 1, cw, 12)) { ready = f; drawn = false; } } }
         else { int cw = Math.min(28, W / DESIGNS); for (int i = 0; i < DESIGNS; i++) { int x = X + i * cw; boolean on = i == design && ready.isEmpty() && !drawn; if (on) u.box(x - 1, y - 1, cw - 1, 17, INK); small(u, i, rgb, SECOND[second], x, y, cw - 3, 15); u.spot("pattern:" + i, x, y, cw - 3, 15); if (u.tapped(x, y - 1, cw, 17)) { design = i; ready = ""; drawn = false; } } }

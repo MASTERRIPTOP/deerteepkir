@@ -435,10 +435,10 @@ public class Autopilot implements ClientModInitializer {
         for (int i = 0; i < 100 && got[0] == null; i++) sleep(50);
         if (got[0] == null) throw new AssertionError("no picture"); return got[0];
     }
-    /** How much of the middle of the screen, where he stands, is not what it was: in thousandths. */
+    /** How much of the picture where he stands, name and all, is not what it was: in thousandths. The sky above drifts, and one's own hand sways below. */
     private static double unlike(int[][] a, int[][] b) {
         int h = a.length, w = a[0].length, n = 0, all = 0;
-        for (int y = h / 10; y < h * 9 / 10; y++) for (int x = w * 3 / 10; x < w * 7 / 10; x++) {
+        for (int y = h / 4; y < h * 7 / 10; y++) for (int x = w * 43 / 100; x < w * 57 / 100; x++) {
             int p = a[y][x], q = b[y][x]; all++; if (Math.abs((p >> 16 & 255) - (q >> 16 & 255)) + Math.abs((p >> 8 & 255) - (q >> 8 & 255)) + Math.abs((p & 255) - (q & 255)) > 24) n++;
         }
         return n * 1000.0 / all;
@@ -454,12 +454,12 @@ public class Autopilot implements ClientModInitializer {
             him[0] = srv(l -> { var p = Mate.join(l, NAME, X + 0.5, -60, 1.5, 0); Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.HEAD, stack("minecraft:iron_helmet")); Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.CHEST, stack("minecraft:iron_chestplate"));
                 Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.LEGS, stack("minecraft:iron_leggings")); Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.FEET, stack("minecraft:iron_boots")); Mate.wear(p, net.minecraft.world.entity.EquipmentSlot.MAINHAND, stack("minecraft:diamond_sword")); return p; });
             // a country as the war mod before ours makes it: one team, and its men see each other's ghosts
-            cmd("team add war_RU"); cmd("team modify war_RU seeFriendlyInvisibles true"); cmd("team join war_RU @a"); cmd("effect give " + NAME + " minecraft:resistance infinite 255 true"); waitTicks(30);
+            cmd("team add war_RU"); cmd("team modify war_RU seeFriendlyInvisibles true"); cmd("team join war_RU @a"); cmd("team join war_RU " + NAME); cmd("effect give " + NAME + " minecraft:resistance infinite 255 true"); waitTicks(30);
             var s = drawn.get(); int[][] seen = screen(); shot("un_1_seen"); double d = unlike(empty, seen);
             check(s.nameTag != null && !s.isInvisible && d > 60, String.format(Locale.ROOT, "to begin with he is there, name and all: %.0f thousandths of the picture are he", d));
             com.monolith.f35b.act.Unseen.off = true; cmd("effect give " + NAME + " minecraft:invisibility infinite 0 false"); srv(l -> { him[0].setSprinting(true); return 0; }); waitTicks(60);
             s = drawn.get(); int[][] was = screen(); shot("un_2_as_it_was"); d = unlike(empty, was); String swirl = get(m -> m.particleEngine.countParticles()); boolean dust = get(m -> his.apply(m).canSpawnSprintParticle());
-            check(s.isInvisible && !s.isInvisibleToPlayer && s.nameTag != null && d > 30 && dust && !swirl.trim().equals("0"), String.format(Locale.ROOT, "the game by itself leaves his armour, his sword, his ghost, his name, the dust and the swirls: %.0f thousandths, particles %s", d, swirl));
+            check(s.isInvisible && !s.isInvisibleToPlayer && s.nameTag != null && d > 30 && dust && !swirl.trim().equals("0"), String.format(Locale.ROOT, "the game by itself leaves his armour, his sword, his ghost (%s), his name (%s), the dust (%s) and the swirls (%s): %.0f thousandths", !s.isInvisibleToPlayer, s.nameTag != null, dust, swirl, d));
             com.monolith.f35b.act.Unseen.off = false; cmd("effect give " + NAME + " minecraft:invisibility infinite 1 false"); waitTicks(100);
             s = drawn.get(); int n0 = com.monolith.f35b.act.Unseen.undrawn; waitTicks(10); int n1 = com.monolith.f35b.act.Unseen.undrawn; int[][] now = screen(); shot("un_3_now"); d = unlike(empty, now); swirl = get(m -> m.particleEngine.countParticles()); dust = get(m -> his.apply(m).canSpawnSprintParticle());
             check(s.isInvisible && s.isInvisibleToPlayer && s.nameTag == null, "with ours a countryman has neither his ghost nor his name: name " + (s.nameTag == null ? "none" : s.nameTag.getString()));
@@ -469,17 +469,17 @@ public class Autopilot implements ClientModInitializer {
             srv(l -> { him[0].setSprinting(false); Mate.wear(him[0], net.minecraft.world.entity.EquipmentSlot.HEAD, stack("suit_h_ru")); Mate.wear(him[0], net.minecraft.world.entity.EquipmentSlot.CHEST, stack("suit_ru")); Mate.wear(him[0], net.minecraft.world.entity.EquipmentSlot.LEGS, stack("suit_l_ru")); Mate.wear(him[0], net.minecraft.world.entity.EquipmentSlot.FEET, stack("suit_b_ru")); Mate.wear(him[0], net.minecraft.world.entity.EquipmentSlot.MAINHAND, stack("javelin")); Mate.wear(him[0], net.minecraft.world.entity.EquipmentSlot.OFFHAND, stack("minecraft:shield")); return 0; }); waitTicks(20);
             now = screen(); shot("un_4_suit"); d = unlike(empty, now); check(d < 1.5, String.format(Locale.ROOT, "in one of our suits, with a launcher and a shield, he is not there either: %.2f thousandths", d));
             // the heat sight of a helmet finds him
-            cmd("item replace entity @a[name=!" + NAME + "] armor.chest with monolith_f35b:suit_sarcophagus"); cmd("item replace entity @a[name=!" + NAME + "] armor.head with monolith_f35b:suit_h_sarcophagus"); waitTicks(20); int[][] glass = screen(); tap(KeyBinds.VISION); waitTicks(6); tap(KeyBinds.VISION); waitTicks(30);
+            cmd("item replace entity @a armor.chest with monolith_f35b:suit_sarcophagus"); cmd("item replace entity @a armor.head with monolith_f35b:suit_h_sarcophagus"); waitTicks(20); int[][] glass = screen(); tap(KeyBinds.VISION); waitTicks(6); tap(KeyBinds.VISION); waitTicks(30);
             boolean marked = get(m -> com.monolith.f35b.client.suit.Visor.marked(his.apply(m))); shot("un_5_heat"); s = drawn.get(); check(marked && s.appearsGlowing() && s.nameTag == null, "only a heat sight finds him, and it knows no name"); tap(KeyBinds.VISION); waitTicks(10);
-            cmd("clear @a[name=!" + NAME + "]"); cmd("effect clear " + NAME + " minecraft:invisibility"); waitTicks(20); s = drawn.get(); shot("un_6_back"); check(!s.isInvisible && s.nameTag != null, "it wears off, and he is there again with his name");
+            cmd("clear @a"); cmd("effect clear " + NAME + " minecraft:invisibility"); waitTicks(20); s = drawn.get(); shot("un_6_back"); check(!s.isInvisible && s.nameTag != null, "it wears off, and he is there again with his name");
         });
         each("unseen by himself", () -> {
-            srv(l -> { Mate.move(him[0], X + 30, -60, 40, 0); return 0; }); at(X + 0.5, -60, 0.5, X + 0.5, -58.4, 12); run(m -> m.player.getAbilities().flying = false); cmd("item replace entity @a[name=!" + NAME + "] armor.chest with minecraft:iron_chestplate"); view(CameraType.THIRD_PERSON_FRONT); waitTicks(20);
-            shot("un_7_me"); cmd("effect give @a[name=!" + NAME + "] minecraft:invisibility infinite 0 true"); waitTicks(20); int[][] ghost = screen(); shot("un_8_my_ghost"); int n0 = com.monolith.f35b.act.Unseen.undrawn; waitTicks(10); int more = com.monolith.f35b.act.Unseen.undrawn - n0;
-            cmd("gamemode spectator @a[name=!" + NAME + "]"); waitTicks(10); view(CameraType.FIRST_PERSON); at(X + 0.5, -60, 0.5, X + 0.5, -58.4, 12); check(more == 0, "from outside he sees his own ghost, so as not to lose himself: " + more + " times not drawn"); cmd("gamemode creative @a[name=!" + NAME + "]"); cmd("effect clear @a[name=!" + NAME + "]"); cmd("clear @a[name=!" + NAME + "]"); waitTicks(10);
+            srv(l -> { Mate.move(him[0], X + 30, -60, 40, 0); return 0; }); at(X + 0.5, -60, 0.5, X + 0.5, -58.4, 12); run(m -> m.player.getAbilities().flying = false); cmd("item replace entity @a armor.chest with minecraft:iron_chestplate"); view(CameraType.THIRD_PERSON_FRONT); waitTicks(20);
+            shot("un_7_me"); cmd("effect give @a minecraft:invisibility infinite 0 true"); waitTicks(20); int[][] ghost = screen(); shot("un_8_my_ghost"); int n0 = com.monolith.f35b.act.Unseen.undrawn; waitTicks(10); int more = com.monolith.f35b.act.Unseen.undrawn - n0;
+            cmd("gamemode spectator @a"); waitTicks(10); view(CameraType.FIRST_PERSON); at(X + 0.5, -60, 0.5, X + 0.5, -58.4, 12); check(more == 0, "from outside he sees his own ghost, so as not to lose himself: " + more + " times not drawn"); cmd("gamemode creative @a"); cmd("effect clear @a"); cmd("clear @a"); waitTicks(10);
         });
         each("unseen by soldiers and beasts", () -> {
-            cmd("team leave @a"); at(X + 0.5, -54, 30, X + 0.5, -60, 0); srv(l -> { Mate.move(him[0], X + 0.5, -60, 0.5, 180); return 0; });
+            cmd("team leave @a"); cmd("team leave " + NAME); at(X + 0.5, -54, 30, X + 0.5, -60, 0); srv(l -> { Mate.move(him[0], X + 0.5, -60, 0.5, 180); return 0; });
             int s = server(l -> { var e = (SoldierEntity) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(MonolithF35B.id("soldier")).create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND); e.side = com.monolith.f35b.entity.Sides.ENEMY; e.setPos(X + 0.5, -60, -17.5); l.addFreshEntity(e); return e.getId(); });
             java.util.function.BooleanSupplier has = () -> srv(l -> l.getEntity(s) instanceof SoldierEntity e && e.enemy() == him[0]); java.util.function.BiFunction<Boolean, Integer, Boolean> till = (want, ticks) -> { for (int i = 0; i < ticks; i += 2) { if (has.getAsBoolean() == want) return true; waitTicks(2); } return has.getAsBoolean() == want; };
             check(till.apply(true, 160), "a soldier eighteen blocks off has him in his eye"); cmd("effect give " + NAME + " minecraft:invisibility infinite 0 true"); check(till.apply(false, 60), "he fades, and the soldier has lost him"); waitTicks(60); check(!has.getAsBoolean(), "and does not find him again");
@@ -3744,7 +3744,7 @@ public class Autopilot implements ClientModInitializer {
         Object f = get(m -> part(part(m.screen, "form"), "name")); field(f); run(m -> ((com.monolith.f35b.client.os.Ui.Field) f).set("")); type("Тестовая Застава"); sleep(300); shot(pic + "_4_named"); check(line.apply("tag").equals("ТЗА"), "the tag follows the name until he writes one himself: " + line.apply("tag"));
         long had = get(m -> com.monolith.f35b.client.os.Lands.mine.getLongOr("money", -1)); int cost = get(m -> com.monolith.f35b.client.os.Lands.mine.getIntOr("found", -1)); check(cost == 0, "his first country costs him nothing: " + cost);
         key("found"); boolean led = wait(8, m -> !com.monolith.f35b.client.os.Lands.me.isEmpty()); check(led, "one press, and the country is there"); if (!led) { shot(pic + "_refused"); run(m -> m.screen.onClose()); return; }
-        check(wait(4, m -> m.screen instanceof com.monolith.f35b.client.os.WelcomeScreen w && w.step() == 1), "the next page asks for a face"); var n = get(m -> com.monolith.f35b.client.os.Lands.ALL.get(com.monolith.f35b.client.os.Lands.me));
+        check(wait(4, m -> m.screen instanceof com.monolith.f35b.client.os.WelcomeScreen w && w.step() == 1), "the next page asks for a face"); check(wait(4, m -> com.monolith.f35b.client.os.Lands.ALL.containsKey(com.monolith.f35b.client.os.Lands.me)), "it stands in the list of countries"); var n = get(m -> com.monolith.f35b.client.os.Lands.ALL.get(com.monolith.f35b.client.os.Lands.me));
         check(n.name().equals("Тестовая Застава") && n.tag().equals("ТЗА") && n.flag().equals(com.monolith.f35b.suit.Look.CUSTOM), "it has the name, the tag and a flag of its own: " + n.name() + " [" + n.tag() + "] " + n.flag());
         check(wait(5, m -> m.player.getAttached(com.monolith.f35b.suit.Look.BANNER) != null && m.player.getAttachedOrElse(com.monolith.f35b.suit.Look.TYPE, com.monolith.f35b.suit.Look.PLAIN).flag().equals(com.monolith.f35b.suit.Look.CUSTOM)), "and he wears it on his sleeve");
         check(wait(4, m -> com.monolith.f35b.client.os.Lands.mine.getIntOr("found", -1) == 3000) && get(m -> com.monolith.f35b.client.os.Lands.mine.getLongOr("money", -1)) == had, "his money is untouched, and a second country would cost 3000"); sleep(500); shot(pic + "_5_skin");
@@ -3770,6 +3770,13 @@ public class Autopilot implements ClientModInitializer {
             cmd("item replace entity @a hotbar.1 with monolith_f35b:standard 8"); run(m -> m.player.getInventory().setSelectedSlot(1)); at(gx + 0.5, -60, gz + 3.5, gx + 0.5, -60.5, gz + 0.5); waitTicks(5); press(o -> o.keyUse); waitTicks(10); boolean st = false; for (int i = 0; i < 20 && !st; i++) { waitTicks(3); st = srv(l -> { for (var q : net.minecraft.core.BlockPos.betweenClosed(gx - 2, -61, gz - 2, gx + 2, -58, gz + 4)) if (l.getBlockState(q).getBlock() instanceof com.monolith.f35b.war.Standard) return true; return false; }); } check(st, "the standard stands"); check(srv(l -> com.monolith.f35b.war.Rig.owner(c)).isEmpty(), "but the land is not ours at once"); at(gx - 7, -57.5, gz + 9, gx + 1, -55.6, gz); sleep(3000); check(wait(3, m -> m.level != null) && srv(l -> com.monolith.f35b.war.Rig.prog(c)) > 0.02f, "the flag goes up while one stands by: " + srv(l -> com.monolith.f35b.war.Rig.prog(c))); srv(l -> { com.monolith.f35b.war.Rig.hurry(c, 0.55f); return 0; }); sleep(6500); shot("f_02_rising"); srv(l -> { com.monolith.f35b.war.Rig.hurry(c, 0.985f); return 0; }); check(owns(c, "МОН"), "the region is ours"); sleep(900); shot("f_03_ours"); sleep(6000); run(m -> m.options.hideGui = true); shot("f_04_flag"); run(m -> m.options.hideGui = false);
         });
         int c = srv(l -> com.monolith.f35b.war.War.cell(X, 0)), gx = com.monolith.f35b.war.Rig.midX(c), gz = com.monolith.f35b.war.Rig.midZ(c);
+        each("front small map", () -> {
+            java.util.function.BooleanSupplier drawn = () -> { sleep(400); return get(m -> { try { var f = Class.forName("com.monolith.f35b.client.os.MiniMap").getDeclaredField("shown"); f.setAccessible(true); return System.currentTimeMillis() - f.getLong(null) < 300; } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); } }); };
+            at(gx + 6, -60, gz + 9, gx, -58, gz); waitTicks(50); check(drawn.getAsBoolean(), "a small map lies in the corner while he walks"); shot("f_04b_small_map"); run(m -> com.monolith.f35b.client.os.Os.set.miniStep = 1); waitTicks(50); shot("f_04c_small_map_2");
+            run(m -> { com.monolith.f35b.client.os.Os.set.miniStep = 0; com.monolith.f35b.client.os.Os.set.mini = false; }); check(!drawn.getAsBoolean(), "it can be switched off"); run(m -> com.monolith.f35b.client.os.Os.set.mini = true); check(drawn.getAsBoolean(), "and on again");
+            srv(l -> { com.monolith.f35b.war.Rig.oldWar(true); return 0; }); waitTicks(20); check(!drawn.getAsBoolean(), "where the old war mod draws its own, ours is not drawn over it"); srv(l -> { com.monolith.f35b.war.Rig.oldWar(false); return 0; }); waitTicks(20); check(drawn.getAsBoolean(), "without that mod it is back");
+            os("settings"); sleep(300); shot("f_04d_settings"); key("Мини-карта в углу", "home"); run(m -> { if (m.screen != null) m.screen.onClose(); com.monolith.f35b.client.os.Os.set.mini = true; });
+        });
         each("front rules", () -> {
             int far = c + 4; cmd("tp @a " + com.monolith.f35b.war.Rig.midX(far) + ".5 -60 " + (com.monolith.f35b.war.Rig.midZ(far) + 3) + ".5 180 40"); waitTicks(60); run(m -> m.player.getInventory().setSelectedSlot(1)); at(com.monolith.f35b.war.Rig.midX(far) + 0.5, -60, com.monolith.f35b.war.Rig.midZ(far) + 3.5, com.monolith.f35b.war.Rig.midX(far) + 0.5, -60.5, com.monolith.f35b.war.Rig.midZ(far) + 0.5); press(o -> o.keyUse); waitTicks(10); check(srv(l -> l.getBlockState(new net.minecraft.core.BlockPos(com.monolith.f35b.war.Rig.midX(far), -60, com.monolith.f35b.war.Rig.midZ(far))).isAir()), "no standard far from one's own land");
             srv(l -> { com.monolith.f35b.war.Rig.rival(l, c + 1, 6, "Северный союз", "СЕВ", 1, "se"); com.monolith.f35b.war.Rig.rival(l, c - 5, 5, "Дальний Восток", "ДВ", 3, "jp"); com.monolith.f35b.war.Rig.rival(l, c - 33, 4, "Степь", "СТП", 2, "kz"); return 0; }); check(wait(6, m -> com.monolith.f35b.client.os.Lands.ALL.size() == 4), "the others are known");
@@ -5680,7 +5687,7 @@ public class Autopilot implements ClientModInitializer {
 
     // ================================================================== a helicopter that comes by itself
     private long warPurse() { return srv(l -> com.monolith.f35b.war.OldWar.money(first(l).getUUID())); }
-    private void warPurse(long sum) { srv(l -> { com.monolith.war.Data.of(first(l).getUUID()).money = sum; return 0; }); }
+    private void warPurse(long sum) { srv(l -> { com.monolith.oldwar.Data.of(first(l).getUUID()).money = sum; return 0; }); }
     private long bank() { return srv(l -> com.monolith.f35b.war.War.man(first(l)).money); }
     private void bank(long sum) { srv(l -> { com.monolith.f35b.war.War.man(first(l)).money = sum; return 0; }); }
     private int rescuers(int X) { return srv(l -> l.getEntitiesOfClass(HeliEntity.class, new net.minecraft.world.phys.AABB(X - 500, -64, -500, X + 500, 300, 500), h -> h.script != null).size()); }
@@ -5693,7 +5700,7 @@ public class Autopilot implements ClientModInitializer {
             int load = put("himars", X + 0.5, -57.4, 0.5, NORTH, V3.ZERO); waitTicks(200);
             check(place(load).y < -56 && srv(l -> ((com.monolith.f35b.entity.Heavy) l.getEntity(load)).rigid().flood) > 0.5, "a launcher put into the basin lies on the bottom, full of water");
             at(X + 0.5, -60, 40.5, X + 0.5, -52, 0); run(m -> m.player.getAbilities().flying = false); waitTicks(20);
-            check(warPurse() >= 0, "the purse of the war mod is found by its names"); int marks = com.monolith.war.Data.changes;
+            srv(l -> { com.monolith.f35b.war.Rig.oldWar(true); return 0; }); check(warPurse() >= 0, "the purse of the war mod is found by its names"); int marks = com.monolith.oldwar.Data.changes;
             warPurse(PRICE * 3); cmd("ride " + me + " mount @e[type=monolith_f35b:himars,sort=nearest,limit=1]"); waitTicks(15);
             if (srv(l -> first(l).getVehicle() == l.getEntity(load))) {
                 run(m -> m.player.connection.sendCommand("rescue")); waitTicks(20);
@@ -5704,7 +5711,7 @@ public class Autopilot implements ClientModInitializer {
             check(srv(l -> com.monolith.f35b.entity.Rescue.phase(l.getEntity(load))) < 0 && warPurse() == 300 && bank() == 9000 && rescuers(X) == 0, "with three hundred in one purse and nine thousand in the other nothing comes and nothing is taken");
             warPurse(PRICE + 5000); bank(PRICE + 700); run(m -> m.player.connection.sendCommand("rescue")); waitTicks(20);
             check(srv(l -> com.monolith.f35b.entity.Rescue.phase(l.getEntity(load))) >= 0 && rescuers(X) == 1, "asked for, one helicopter is on its way");
-            check(warPurse() == 5000 && bank() == PRICE + 700 && com.monolith.war.Data.changes > marks, "and ten thousand are taken from the purse that is on the screen, which is told of it; the bank is left alone: " + warPurse() + ", " + bank());
+            check(warPurse() == 5000 && bank() == PRICE + 700 && com.monolith.oldwar.Data.changes > marks, "and ten thousand are taken from the purse that is on the screen, which is told of it; the bank is left alone: " + warPurse() + ", " + bank());
             run(m -> m.player.connection.sendCommand("rescue")); waitTicks(10); check(warPurse() == 5000 && rescuers(X) == 1, "asked for once more while it flies, no second one comes and nothing more is taken");
             int seen = -2; long t0 = System.currentTimeMillis(); double fast = 0, low = 1e9; int heli = srv(l -> l.getEntitiesOfClass(HeliEntity.class, new net.minecraft.world.phys.AABB(X - 500, -64, -500, X + 500, 300, 500), h -> h.script != null).get(0).getId());
             for (int i = 0; i < 1800; i++) {
@@ -5743,16 +5750,16 @@ public class Autopilot implements ClientModInitializer {
         });
         each("what the bot gives: the two purses and the rank of the war mod, by a word of the console", () -> {
             java.util.UUID id = get(m -> m.player.getUUID());
-            warPurse(100); bank(200); srv(l -> { com.monolith.war.Data.of(id).xp = 150; return 0; }); int calls = com.monolith.war.Core.rewards;
+            srv(l -> { com.monolith.f35b.war.Rig.oldWar(true); return 0; }); warPurse(100); bank(200); srv(l -> { com.monolith.oldwar.Data.of(id).xp = 150; return 0; }); int calls = com.monolith.oldwar.Core.rewards;
             cmd("monolith warmod money " + me + " 900"); waitTicks(10); check(warPurse() == 1000, "nine hundred are added to the purse on the screen: " + warPurse());
             cmd("monolith warmod money " + me + " -5000"); waitTicks(10); check(warPurse() == 1000, "more than there is cannot be taken from it: " + warPurse());
             cmd("monolith warmod money " + me + " -400"); waitTicks(10); check(warPurse() == 600, "four hundred are taken: " + warPurse());
             cmd("monolith money give " + me + " 300"); waitTicks(10); check(bank() == 500, "three hundred are added to the bank: " + bank());
             check(com.monolith.f35b.war.OldWar.rank(id) == 1 && com.monolith.f35b.war.OldWar.ranks() == 15, "with a hundred and fifty he holds the second of fifteen ranks");
-            cmd("monolith warmod rank " + me + " 7"); waitTicks(10); long xp = srv(l -> com.monolith.war.Data.of(id).xp);
-            check(com.monolith.f35b.war.OldWar.rank(id) == 7 && xp == 5200 && com.monolith.war.Core.rewards == calls + 1, "the eighth rank is given, by that mod's own promotion: xp " + xp);
-            srv(l -> { com.monolith.war.Data.of(id).xp = 6000; return 0; }); cmd("monolith warmod rank " + me + " 7"); waitTicks(10); check(srv(l -> com.monolith.war.Data.of(id).xp) == 6000L, "given the rank he has, he keeps what he has earned towards the next");
-            cmd("monolith warmod rank " + me + " 2"); waitTicks(10); xp = srv(l -> com.monolith.war.Data.of(id).xp); check(com.monolith.f35b.war.OldWar.rank(id) == 2 && xp == 300, "and it can be taken down again: xp " + xp);
+            cmd("monolith warmod rank " + me + " 7"); waitTicks(10); long xp = srv(l -> com.monolith.oldwar.Data.of(id).xp);
+            check(com.monolith.f35b.war.OldWar.rank(id) == 7 && xp == 5200 && com.monolith.oldwar.Core.rewards == calls + 1, "the eighth rank is given, by that mod's own promotion: xp " + xp);
+            srv(l -> { com.monolith.oldwar.Data.of(id).xp = 6000; return 0; }); cmd("monolith warmod rank " + me + " 7"); waitTicks(10); check(srv(l -> com.monolith.oldwar.Data.of(id).xp) == 6000L, "given the rank he has, he keeps what he has earned towards the next");
+            cmd("monolith warmod rank " + me + " 2"); waitTicks(10); xp = srv(l -> com.monolith.oldwar.Data.of(id).xp); check(com.monolith.f35b.war.OldWar.rank(id) == 2 && xp == 300, "and it can be taken down again: xp " + xp);
             cmd("monolith warmod rank " + me + " 40"); waitTicks(10); check(com.monolith.f35b.war.OldWar.rank(id) == 2, "a rank that does not exist changes nothing");
             cmd("monolith purse " + me); waitTicks(5);
         });

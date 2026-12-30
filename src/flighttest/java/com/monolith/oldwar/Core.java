@@ -1,4 +1,4 @@
-package com.monolith.war;
+package com.monolith.oldwar;
 
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;

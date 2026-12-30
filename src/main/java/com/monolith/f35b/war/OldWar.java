@@ -23,15 +23,18 @@ import java.util.UUID;
  * what it has kept for the players is taken over from its file: the money and the rank.
  */
 public final class OldWar {
+    /** Where the classes of that mod are; the trials have a stand-in for it elsewhere. */
+    private static String home = "com.monolith.war";
+    static void lookIn(String pack) { home = pack; looked = false; of = changed = reward = null; money = xp = null; steps = null; }
     private static boolean looked; private static Method of, changed, reward; private static Field money, xp; private static int[] steps;
     private static void look() {
         if (looked) return; looked = true;
         try {
-            Class<?> d = Class.forName("com.monolith.war.Data"), s = Class.forName("com.monolith.war.Data$Soldier");
+            Class<?> d = Class.forName(home + ".Data"), s = Class.forName(home + ".Data$Soldier");
             try { d.getField("BRIDGE"); return; } catch (NoSuchFieldException e) { }                    // only our own signpost with the names of that mod: it leads back here
             of = d.getMethod("of", UUID.class); changed = d.getMethod("changed"); money = s.getField("money");
-            try { xp = s.getField("xp"); steps = (int[]) Class.forName("com.monolith.war.Rank").getField("XP").get(null); } catch (ReflectiveOperationException | RuntimeException e) { xp = null; steps = null; }
-            try { reward = Class.forName("com.monolith.war.Core").getMethod("reward", ServerPlayer.class, long.class, long.class, Component.class); } catch (ReflectiveOperationException | LinkageError e) { reward = null; }
+            try { xp = s.getField("xp"); steps = (int[]) Class.forName(home + ".Rank").getField("XP").get(null); } catch (ReflectiveOperationException | RuntimeException e) { xp = null; steps = null; }
+            try { reward = Class.forName(home + ".Core").getMethod("reward", ServerPlayer.class, long.class, long.class, Component.class); } catch (ReflectiveOperationException | LinkageError e) { reward = null; }
         } catch (ReflectiveOperationException | LinkageError e) { of = null; }
     }
     public static boolean there() { look(); return of != null; }

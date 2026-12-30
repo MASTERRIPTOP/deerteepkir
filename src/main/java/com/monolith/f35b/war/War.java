@@ -443,7 +443,7 @@ public final class War {
         if (server == null) return;
         switch (op) {
             case "open" -> { switch (t.getStringOr("w", "")) { case "front" -> map(p); case "market" -> Market.write(p); default -> { } } if (TOLD.add(p)) nations(p); mine(p); }
-            case "found" -> { found(p, t); mine(p); }
+            case "found" -> { found(p, t); nations(p); mine(p); }
             case "war", "peace", "ally" -> { talk(p, t.getStringOr("id", ""), op); mine(p); }
             case "accept" -> { talk(p, t.getStringOr("id", ""), "yes"); mine(p); } case "refuse" -> { talk(p, t.getStringOr("id", ""), "no"); mine(p); }
             case "sell", "buy", "pay" -> { Market.hear(p, op, t); mine(p); }
