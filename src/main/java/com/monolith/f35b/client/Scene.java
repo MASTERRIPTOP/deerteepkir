@@ -19,14 +19,14 @@ public final class Scene extends Screen {
     /** Read by CameraMixin. */
     public static Scene now;
     public static final int COMES = 1, FALLS = 2; private static final int[] LONG = {0, 150, 76};
-    private final int kind, id; private final Vec3 spot, f, r; private int tick; private boolean hid; public Vec3 eye; public float yaw, pitch;
+    private final int kind, id; /** The Warden of the Citadel has the same film with words of his own. */ private final boolean warden; private final Vec3 spot, f, r; private int tick; private boolean hid; public Vec3 eye; public float yaw, pitch;
 
     public static void play(CompoundTag t) {
         Minecraft mc = Minecraft.getInstance(); if (mc.level == null || mc.player == null || now != null || mc.player.isDeadOrDying() || mc.player.getVehicle() != null) return;          // nobody is torn from the controls of a machine
         if (mc.screen == null) mc.setScreen(new Scene(t));
     }
     private Scene(CompoundTag t) {
-        super(Component.literal("scene")); kind = Mth.clamp(t.getIntOr("k", COMES), 1, 2); id = t.getIntOr("id", 0); spot = new Vec3(t.getDoubleOr("x", 0), t.getDoubleOr("y", 0), t.getDoubleOr("z", 0));
+        super(Component.literal("scene")); kind = Mth.clamp(t.getIntOr("k", COMES), 1, 2); warden = t.getStringOr("who", "").equals("warden"); id = t.getIntOr("id", 0); spot = new Vec3(t.getDoubleOr("x", 0), t.getDoubleOr("y", 0), t.getDoubleOr("z", 0));
         double a = Math.toRadians(t.getFloatOr("yaw", 0)); f = new Vec3(-Math.sin(a), 0, Math.cos(a)); r = new Vec3(-f.z, 0, f.x); look(0);
     }
     private static float ease(float t, float a, float b) { float u = Mth.clamp((t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }
@@ -54,7 +54,7 @@ public final class Scene extends Screen {
     public void render(GuiGraphics g, int mx, int my, float pt) {
         float s = tick + Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true), in = ease(s, 0, 8) * (1 - ease(s, LONG[kind] - 8, LONG[kind])); int h = (int) (Math.max(20, height / 7.5f) * in); g.fill(0, 0, width, h, 0xFF000000); g.fill(0, height - h, width, height, 0xFF000000);
         float from = kind == COMES ? 92 : 14, k = ease(s, from, from + 7) * (1 - ease(s, LONG[kind] - 10, LONG[kind] - 2)); if (k > 0.02f) {
-            String a = kind == COMES ? Os.L("ВОЕНАЧАЛЬНИК", "THE WARLORD") : Os.L("ВОЕНАЧАЛЬНИК УБИТ", "THE WARLORD IS DEAD"), b = kind == COMES ? Os.L("командир чёрной роты", "commander of the black company") : Os.L("добыча тем, кто его взял", "the spoils to those who took him"); int al = (int) (255 * k) << 24;
+            String a = warden ? Os.L("ХРАНИТЕЛЬ", "THE WARDEN") : kind == COMES ? Os.L("ВОЕНАЧАЛЬНИК", "THE WARLORD") : Os.L("ВОЕНАЧАЛЬНИК УБИТ", "THE WARLORD IS DEAD"), b = warden ? Os.L("он стережёт Монолит", "he guards the Monolith") : kind == COMES ? Os.L("командир чёрной роты", "commander of the black company") : Os.L("добыча тем, кто его взял", "the spoils to those who took him"); int al = (int) (255 * k) << 24;
             float big = Math.min(4f, width * 0.62f / font.width(a)) * (1 + 0.5f * (1 - ease(s, from, from + 7))); var m = g.pose(); m.pushMatrix(); m.translate(width / 2f, height * 0.62f); m.scale(big, big); int w = font.width(a); g.drawString(font, a, -w / 2 + 1, -3, al, false); g.drawString(font, a, -w / 2, -4, al | (kind == COMES ? 0xE8483C : 0xF0C94A), false); m.popMatrix();
             int y = (int) (height * 0.62f + big * 7); int half = (int) (width * 0.16f * k); g.fill(width / 2 - half, y, width / 2 + half, y + 1, al | 0xE8483C); g.drawCenteredString(font, b, width / 2, y + 6, al | 0xE8ECEA);
         }

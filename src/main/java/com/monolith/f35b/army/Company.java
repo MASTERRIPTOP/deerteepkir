@@ -117,7 +117,7 @@ public final class Company {
     private final double[] o = new double[7];
     private void tick(ServerLevel l) {
         if (want <= 0) { dismiss(); ALL.remove(this); return; } if (beat < 12) beat = Math.max(16, base.radius() + 14); if (way == null) { dismiss(); plan(l); return; }
-        men.removeIf(s -> !s.isAlive() || s.isRemoved()); if (!men.isEmpty()) left = men.size();
+        for (var i = men.iterator(); i.hasNext(); ) { SoldierEntity s = i.next(); if (s.isAlive()) continue; i.remove(); if (dead(s)) left = Math.max(0, left - 1); }          // whoever is only gone with his piece of land is still one of them
         if (left < want && ++fresh >= FRESH) { fresh = 0; if (state != FIGHT) { left++; if (!men.isEmpty()) join(l); } }
         way.at(at, o); double hx = o[0], hz = o[2], near = 1e9; for (ServerPlayer p : l.players()) if (!p.isSpectator()) near = Math.min(near, Math.hypot(p.getX() - hx, p.getZ() - hz));
         if (men.isEmpty()) {
@@ -172,6 +172,8 @@ public final class Company {
     }
     private static double ground(ServerLevel l, double[] o) { BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(); int y = (int) Math.round(o[1]); for (int k = 2; k >= -3; k--) { p.set((int) Math.floor(o[0]), y + k - 1, (int) Math.floor(o[2])); double h = Survey.high(l, p); if (h > 0.4) return p.getY() + h + 0.01; } return o[1]; }
     /** They are gone, their number is remembered. */
-    public void dismiss() { if (men.isEmpty()) return; left = 0; for (SoldierEntity s : men) if (s.isAlive()) { left++; if (!s.isRemoved()) s.discard(); } men.clear(); state = MARCH; since = 0; }
+    public void dismiss() { if (men.isEmpty()) return; for (SoldierEntity s : men) if (dead(s)) left = Math.max(0, left - 1); else if (!s.isRemoved()) s.discard(); men.clear(); state = MARCH; since = 0; }
+    /** Fallen, and not merely put away with the chunk he stood in. */
+    private static boolean dead(SoldierEntity s) { return s.getHealth() <= 0 || s.getRemovalReason() == net.minecraft.world.entity.Entity.RemovalReason.KILLED; }
 
 }

@@ -53,6 +53,11 @@ public final class Scenes {
     public static int vault(ServerLevel l, Vec3 door, double reach, CompoundTag t) {
         t.putString("k", "vault"); int n = 0; for (ServerPlayer p : l.players()) if (!p.isSpectator() && p.isAlive() && p.position().distanceTo(door) < reach) { start(p, t); n++; } return n;
     }
+    /** Somebody makes his entrance: whoever is near and sees him sees it as a film does, and nobody is hurt while it runs. @return for how many it plays */
+    public static int entrance(ServerLevel l, Entity who, String name, float yaw, double reach, int ticks) {
+        CompoundTag t = new CompoundTag(); t.putInt("k", 1); t.putString("who", name); t.putInt("id", who.getId()); t.putDouble("x", who.getX()); t.putDouble("y", who.getY()); t.putDouble("z", who.getZ()); t.putFloat("yaw", yaw); int n = 0;
+        for (ServerPlayer p : l.players()) if (p.isAlive() && !p.isSpectator() && !p.isPassenger() && p.distanceTo(who) < reach && p.hasLineOfSight(who)) { IN.put(p.getUUID(), l.getServer().getTickCount() + ticks); OsServer.tell(p, "scene", t); n++; } return n;
+    }
     private static void start(ServerPlayer p, CompoundTag t) { IN.put(p.getUUID(), p.level().getServer().getTickCount() + LONG); OsServer.tell(p, "relic.scene", t); }
 
     private static void tick(MinecraftServer s) {

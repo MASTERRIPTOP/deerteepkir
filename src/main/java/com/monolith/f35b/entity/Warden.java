@@ -8,6 +8,7 @@ import com.monolith.f35b.war.Npc;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.registries.Registries;
+import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
 import net.minecraft.resources.ResourceKey;
 import net.minecraft.server.level.ServerBossEvent;
@@ -44,7 +45,7 @@ import java.util.UUID;
 public final class Warden {
     private static final class Fight {
         final ServerBossEvent bar = new ServerBossEvent(Component.translatable("entity.monolith_f35b.warden"), BossEvent.BossBarColor.RED, BossEvent.BossBarOverlay.NOTCHED_12);
-        final Map<UUID, Float> dealt = new LinkedHashMap<>(); int phase, alone; long shield, call = -1, nextCall, nextLeap, nextThrow, fly = -1, hidden, met = -1;
+        final Map<UUID, Float> dealt = new LinkedHashMap<>(); int phase, alone; long shield, call = -1, nextCall, nextLeap, nextThrow, fly = -1, hidden, met = -1, film = -1; float yaw;
     }
     private static final Map<UUID, Fight> FIGHTS = new HashMap<>();
     private static final double REACH = 26;
@@ -69,6 +70,15 @@ public final class Warden {
     public static boolean opens(SoldierEntity s) { Fight f = FIGHTS.get(s.getUUID()); if (f != null) f.shield = 0; return true; }
     static void hurt(SoldierEntity s, Entity by, float amount) { if (by instanceof ServerPlayer p) fight(s).dealt.merge(p.getUUID(), amount, Float::sum); }
 
+    /** How long the film of his entrance lasts, see client.Scene. He stands in it like a statue in smoke, his arms go up, and the hall shakes. */
+    private static final int FILM = 150;
+    private static void film(SoldierEntity s, ServerLevel l, int n, float yaw) {
+        s.getNavigation().stop(); s.setDeltaMovement(0, s.getDeltaMovement().y, 0); s.setYRot(yaw); s.setYBodyRot(yaw); s.setYHeadRot(yaw); s.setXRot(0); s.act(n >= 86 && n < 128 ? 3 : 0); double a = Math.toRadians(yaw), x = s.getX() + Math.sin(a) * 1.2, z = s.getZ() - Math.cos(a) * 1.2;
+        if (n < 80 && n % 3 == 0) { l.sendParticles(Fx.CAMPFIRE_COSY_SMOKE, true, true, x, s.getY() + 0.4, z, 8, 1.4, 0.5, 1.4, 0.012); l.sendParticles(Fx.SOUL, x, s.getY() + 0.6, z, 4, 1.2, 0.8, 1.2, 0.01); }
+        if (n % 11 == 5 && n < 60) l.playSound(null, s.blockPosition(), SoundEvents.IRON_GOLEM_STEP, SoundSource.HOSTILE, 1.6f, 0.5f); if (n == 66) l.playSound(null, s.blockPosition(), MonolithF35B.SND_RAIL_CHARGE, SoundSource.HOSTILE, 1.5f, 0.55f);
+        if (n == 86) { l.playSound(null, s.blockPosition(), SoundEvents.RAVAGER_ROAR, SoundSource.HOSTILE, 3f, 0.5f); CompoundTag t = new CompoundTag(); t.putFloat("k", 1.2f); for (ServerPlayer p : l.players()) if (p.distanceToSqr(s) < 40 * 40) com.monolith.f35b.os.OsServer.tell(p, "shake", t); }
+    }
+
     private static void say(ServerLevel l, SoldierEntity s, String key, boolean title) {
         for (ServerPlayer p : l.players()) if (p.distanceToSqr(s) < 80 * 80) p.displayClientMessage(Component.translatable("hud.monolith_f35b.warden_" + key).withColor(0xE8605A), title);
     }
@@ -84,7 +94,11 @@ public final class Warden {
             // nobody left to fight: he comes to himself again
             if (any) f.alone = 0; else if ((f.alone += 5) > 600 && left < 1) { s.heal(s.getMaxHealth() * 0.02f); if (s.getHealth() >= s.getMaxHealth()) { f.phase = 0; f.dealt.clear(); f.met = -1; } }
         }
-        if (e instanceof ServerPlayer && f.met < 0) { f.met = t; f.nextCall = t + 200; f.nextLeap = t + 120; f.nextThrow = t + 90; say(l, s, "meet", false); l.playSound(null, s.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1.4f, 0.6f); }
+        if (e instanceof ServerPlayer && f.met < 0) {
+            f.yaw = (float) Math.toDegrees(Math.atan2(s.getX() - e.getX(), e.getZ() - s.getZ())); int seen = com.monolith.f35b.relic.Scenes.entrance(l, s, "warden", f.yaw, 40, FILM + 20); f.film = seen > 0 ? t : -1; long from = seen > 0 ? t + FILM : t;
+            f.met = t; f.nextCall = from + 200; f.nextLeap = from + 120; f.nextThrow = from + 90; if (seen > 0) f.shield = Math.max(f.shield, from); say(l, s, "meet", false); l.playSound(null, s.blockPosition(), SoundEvents.WITHER_SPAWN, SoundSource.HOSTILE, 1.4f, 0.6f);
+        }
+        if (f.film >= 0) { if (t - f.film < FILM) { film(s, l, (int) (t - f.film), f.yaw); return true; } f.film = -1; s.act(0); }
 
         // ---- a third of his life is gone: the shield, and men
         int phase = left > 0.66f ? 0 : left > 0.33f ? 1 : 2;
