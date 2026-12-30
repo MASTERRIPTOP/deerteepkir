@@ -1,0 +1,248 @@
+# Written by tools/gen_rounds.py: change the table there, not here.
+# id, tab of the press, rounds in one thing, things in a slot, how many a job makes, seconds, what goes in
+ap37 shell 10 16 2 5 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1
+he37 shell 10 16 2 5 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1 minecraft:tnt=1
+ap75 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1
+he75 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1 minecraft:tnt=1
+ap85 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1
+he85 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1 minecraft:tnt=1
+ap88 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1
+he88 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1 minecraft:tnt=1
+ap100 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 tungsten_ingot=1
+he100 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1 minecraft:tnt=1
+ap105 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 tungsten_ingot=1
+he105 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1 minecraft:tnt=1
+hesh105 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:slime_ball=1 minecraft:tnt=1
+ap115 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 tungsten_ingot=1
+he115 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1 minecraft:tnt=1
+ap120 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 tungsten_ingot=1
+he120 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1 minecraft:tnt=1
+hesh120 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:slime_ball=1 minecraft:tnt=1
+ap122 shell 1 16 3 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1
+he122 shell 1 16 3 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1 minecraft:tnt=1
+ap125 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 tungsten_ingot=1
+he125 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1 minecraft:tnt=1
+ap128 shell 1 16 3 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1
+he128 shell 1 16 3 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1 minecraft:tnt=1
+ap130 shell 1 16 3 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 tungsten_ingot=1
+he130 shell 1 16 3 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1 minecraft:tnt=1
+ap152 shell 1 16 2 8 minecraft:copper_ingot=1 minecraft:gunpowder=2 tungsten_ingot=2
+he152 shell 1 16 2 8 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1 minecraft:tnt=2
+he155 shell 1 16 2 8 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=2 minecraft:tnt=1
+he183 shell 1 8 1 10 minecraft:copper_ingot=2 minecraft:gunpowder=4 minecraft:iron_ingot=2 minecraft:tnt=3
+he203 shell 1 8 1 10 minecraft:copper_ingot=2 minecraft:gunpowder=4 minecraft:iron_ingot=3 minecraft:tnt=3
+gd122 shell 1 8 2 14 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=2 minecraft:tnt=1 part_board=1
+gd152 shell 1 8 2 14 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=2 minecraft:tnt=1 part_board=1
+gd155 shell 1 8 2 14 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=2 minecraft:tnt=1 part_board=1
+gd203 shell 1 8 1 14 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=2 minecraft:tnt=3 part_board=1
+slug_rail shell 1 16 2 10 tungsten_ingot=2 minecraft:copper_ingot=2 minecraft:redstone=2
+gm_barrel shell 1 8 2 14 part_rocket=1 part_board=1 minecraft:tnt=1
+mine82 shell 1 16 6 5 minecraft:iron_ingot=2 minecraft:gunpowder=3
+mine120 shell 1 16 4 7 minecraft:iron_ingot=3 minecraft:gunpowder=3 minecraft:tnt=1
+smoke_pot shell 1 16 4 4 minecraft:iron_ingot=1 minecraft:gunpowder=1 minecraft:coal=2
+aps_charge shell 1 16 2 8 part_board=1 minecraft:gunpowder=2 minecraft:iron_ingot=2
+b762 belt 250 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 minecraft:iron_ingot=1
+b127 belt 100 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 minecraft:iron_ingot=1
+b145 belt 100 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 minecraft:iron_ingot=1
+b20 belt 100 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 minecraft:iron_ingot=1
+b23 belt 100 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 minecraft:iron_ingot=1
+ap25 belt 50 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 tungsten_ingot=1
+he25 belt 50 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 minecraft:iron_ingot=1
+b27 belt 60 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 minecraft:iron_ingot=1
+ap30 belt 50 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 tungsten_ingot=1
+he30 belt 50 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 minecraft:iron_ingot=1
+b30air belt 150 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 minecraft:iron_ingot=1
+b30gau belt 150 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 tungsten_ingot=1
+b30aa belt 200 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 minecraft:iron_ingot=1
+ap35 belt 40 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 tungsten_ingot=1
+he35 belt 40 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 minecraft:iron_ingot=1
+flak35 belt 80 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 minecraft:iron_ingot=1
+ap40 belt 30 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 tungsten_ingot=1
+he40 belt 30 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 minecraft:iron_ingot=1
+slug57 belt 100 16 4 5 tungsten_ingot=2 minecraft:copper_ingot=2 minecraft:redstone=2
+n30 belt 500 16 4 5 minecraft:copper_ingot=2 minecraft:gunpowder=2 minecraft:iron_ingot=1
+n76 belt 16 16 2 8 minecraft:copper_ingot=2 minecraft:gunpowder=4 minecraft:iron_ingot=3
+n130 belt 6 16 2 10 minecraft:copper_ingot=2 minecraft:gunpowder=4 minecraft:iron_ingot=3 minecraft:tnt=1
+kornet missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:tnt=1
+tow missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:tnt=1
+spike missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:tnt=1
+vikhr missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:tnt=1
+shturm missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:tnt=1
+ataka missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:tnt=1
+hellfire missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:tnt=1
+igla_v missile 1 8 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
+stinger missile 1 8 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
+r73 missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
+r77 missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
+r37 missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
+aim120 missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
+aim47 missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
+pl15 missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
+mica missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
+meteor missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
+kh29 missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:tnt=1
+maverick missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:tnt=1
+aasm missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:tnt=1
+s5 missile 16 8 2 8 part_rocket=1 minecraft:gunpowder=2 minecraft:iron_ingot=1
+s8 missile 20 8 2 8 part_rocket=1 minecraft:gunpowder=2 minecraft:iron_ingot=1
+hydra missile 19 8 2 8 part_rocket=1 minecraft:gunpowder=2 minecraft:iron_ingot=1
+s68 missile 13 8 2 8 part_rocket=1 minecraft:gunpowder=2 minecraft:iron_ingot=1
+rp3 missile 4 8 2 8 part_rocket=1 minecraft:gunpowder=2 minecraft:iron_ingot=1
+r4m missile 12 8 2 8 part_rocket=1 minecraft:gunpowder=2 minecraft:iron_ingot=1
+ogon140 missile 2 8 2 8 part_rocket=1 minecraft:gunpowder=2 minecraft:iron_ingot=1
+r122 heavy 4 16 2 10 part_rocket=1 minecraft:tnt=1
+r132 heavy 4 16 2 10 part_rocket=1 minecraft:tnt=1
+r220 heavy 2 16 2 10 part_rocket=1 minecraft:tnt=2
+r300 heavy 1 12 1 10 part_rocket=1 minecraft:tnt=2
+thermo220 heavy 3 8 1 10 part_rocket=2 minecraft:tnt=1 minecraft:blaze_powder=2
+gmlrs heavy 6 4 1 20 part_rocket=3 part_board=1 minecraft:tnt=3
+atacms heavy 1 2 1 40 part_rocket=4 part_board=2 minecraft:tnt=6
+z57e6 heavy 1 8 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=3
+z9m311 heavy 1 8 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=3
+z9m331 heavy 1 8 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=3
+z9m37 heavy 1 8 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=3
+tamir heavy 1 8 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=3
+irist heavy 1 8 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=3
+pac3 heavy 1 4 2 14 part_rocket=2 part_board=1 minecraft:gunpowder=6
+z9m317 heavy 1 4 1 20 part_rocket=2 part_board=1 minecraft:gunpowder=6
+z48n6 heavy 1 2 1 20 part_rocket=2 part_board=1 minecraft:gunpowder=6
+x101 heavy 1 2 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
+agm86 heavy 1 2 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
+cj20 heavy 1 2 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
+stormshadow heavy 1 2 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
+scalp heavy 1 2 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
+kalibr heavy 1 2 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
+moskit heavy 1 1 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
+kinzhal heavy 1 1 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
+m9m723 heavy 1 1 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
+torpedo heavy 1 2 1 40 part_rocket=2 part_board=1 part_steel=2 minecraft:tnt=6
+oreshnik heavy 1 1 1 180 part_rocket=12 part_board=6 part_steel=12 tungsten_ingot=12
+flares missile 6 16 4 5 minecraft:iron_ingot=1 minecraft:gunpowder=2 minecraft:glowstone_dust=2
+fab100 bomb 1 16 4 8 minecraft:iron_ingot=2 minecraft:tnt=1
+fab250 bomb 1 16 4 8 minecraft:iron_ingot=2 minecraft:tnt=1
+fab500 bomb 1 8 2 8 minecraft:iron_ingot=4 minecraft:tnt=2
+fab3000 bomb 1 2 1 30 minecraft:iron_ingot=24 minecraft:tnt=12
+fab9000 bomb 1 1 1 30 minecraft:iron_ingot=32 minecraft:tnt=32 part_steel=4
+foab bomb 1 1 1 30 part_steel=6 minecraft:tnt=40 minecraft:blaze_powder=12 part_board=1
+moab bomb 1 1 1 30 part_steel=6 minecraft:tnt=48 part_board=1
+mk82 bomb 1 16 4 8 minecraft:iron_ingot=2 minecraft:tnt=1
+mk13 bomb 1 8 2 8 minecraft:iron_ingot=3 minecraft:tnt=1
+gp500 bomb 1 16 4 8 minecraft:iron_ingot=2 minecraft:tnt=1
+sc250 bomb 1 16 4 8 minecraft:iron_ingot=2 minecraft:tnt=1
+bl250 bomb 1 16 4 8 minecraft:iron_ingot=2 minecraft:tnt=1
+kab500 bomb 1 8 2 8 minecraft:iron_ingot=4 minecraft:tnt=2 part_board=1
+gbu31 bomb 1 4 2 8 minecraft:iron_ingot=7 minecraft:tnt=3 part_board=1
+gbu32 bomb 1 8 2 8 minecraft:iron_ingot=3 minecraft:tnt=1 part_board=1
+gbu39 bomb 1 16 4 8 minecraft:iron_ingot=2 minecraft:tnt=1 part_board=1
+gbu57 bomb 1 1 1 30 part_steel=10 tungsten_ingot=8 minecraft:tnt=32 part_board=2
+ls6 bomb 1 8 2 8 minecraft:iron_ingot=4 minecraft:tnt=2 part_board=1
+paveway bomb 1 8 2 8 minecraft:iron_ingot=3 minecraft:tnt=1 part_board=1
+# what each machine takes: tanks ap he gm, launchers shot belt big, cars gun, mortars mine
+@t90m ap=ap125 he=he125 gm=gm_barrel
+@t14 ap=ap125 he=he125 gm=gm_barrel
+@oplot ap=ap125 he=he125 gm=gm_barrel
+@type99a ap=ap125 he=he125 gm=gm_barrel
+@t72b3 ap=ap125 he=he125 gm=gm_barrel
+@t80bvm ap=ap125 he=he125 gm=gm_barrel
+@t64bv ap=ap125 he=he125 gm=gm_barrel
+@sprut ap=ap125 he=he125 gm=gm_barrel
+@goliaf ap=ap125 he=he125 gm=gm_barrel
+@t62m ap=ap115 he=he115 gm=gm_barrel
+@t55a ap=ap100 he=he100
+@m1a2 ap=ap120 he=he120 gm=gm_barrel
+@leopard2a7 ap=ap120 he=he120 gm=gm_barrel
+@challenger3 ap=ap120 he=he120 gm=gm_barrel
+@leclerc ap=ap120 he=he120 gm=gm_barrel
+@merkava4 ap=ap120 he=he120 gm=gm_barrel
+@type10 ap=ap120 he=he120 gm=gm_barrel
+@type90 ap=ap120 he=he120 gm=gm_barrel
+@k2 ap=ap120 he=he120 gm=gm_barrel
+@ariete ap=ap120 he=he120 gm=gm_barrel
+@challenger2 ap=ap120 he=hesh120
+@chieftain ap=ap120 he=hesh120
+@kf51 ap=ap130 he=he130
+@leopard1 ap=ap105 he=he105
+@type74 ap=ap105 he=he105
+@m60a3 ap=ap105 he=hesh105
+@raskol ap=ap152 he=he152
+@centurion ap=ap152 he=he152
+@kv2 ap=ap152 he=he152
+@is3 ap=ap122 he=he122
+@t34 ap=ap85 he=he85
+@tiger1 ap=ap88 he=he88
+@tiger2 ap=ap88 he=he88
+@panther ap=ap75 he=he75
+@pz4 ap=ap75 he=he75
+@sherman ap=ap75 he=he75
+@maus ap=ap128 he=he128
+@jagdtiger ap=ap128 he=he128
+@ft17 ap=ap37 he=he37
+@prigovor ap=slug_rail
+@fv4005 ap=he183 he=he183
+@pzh2000 ap=gd155 he=he155
+@as90 ap=gd155 he=he155
+@plz05 ap=gd155 he=he155
+@type99sp ap=gd155 he=he155
+@paladin ap=gd155 he=he155
+@k9 ap=gd155 he=he155
+@msta ap=gd152 he=he152
+@koalitsiya ap=gd152 he=he152
+@akatsiya ap=gd152 he=he152
+@gvozdika ap=gd122 he=he122
+@malka ap=gd203 he=he203
+@terminator ap=ap30 he=he30 gm=kornet
+@btr4 ap=ap30 he=he30 gm=kornet
+@bmp2 ap=ap30 he=he30 gm=kornet
+@bmp3 ap=ap30 he=he30 gm=kornet
+@bmd4m ap=ap30 he=he30 gm=kornet
+@t15 ap=ap30 he=he30 gm=kornet
+@btr82 ap=ap30 he=he30 gm=kornet
+@puma ap=ap30 he=he30 gm=spike
+@boxer ap=ap30 he=he30 gm=spike
+@rosomak ap=ap30 he=he30 gm=spike
+@warrior ap=ap30 he=he30 gm=spike
+@stryker ap=ap30 he=he30 gm=tow
+@marder ap=b20 he=b20 gm=spike
+@cv90 ap=ap40 he=he40
+@lynx ap=ap35 he=he35 gm=spike
+@lav25 ap=ap25 he=he25
+@m2a3 ap=ap25 he=he25 gm=tow
+@pantsir shot=z57e6 belt=b30aa
+@tunguska shot=z9m311 belt=b30aa
+@s400 shot=z48n6
+@klyatva belt=slug57
+@tos shot=thermo220
+@smerch shot=r300
+@grad shot=r122
+@uragan shot=r220
+@katyusha shot=r132
+@m270 shot=gmlrs
+@himars shot=gmlrs big=atacms
+@topol shot=oreshnik
+@patriot shot=pac3
+@gepard belt=flak35
+@dome shot=tamir
+@iskander shot=m9m723
+@tor shot=z9m331
+@buk shot=z9m317
+@shilka belt=b23
+@strela10 shot=z9m37
+@irist shot=irist
+@shakal gun=b127
+@bars gun=b127
+@mamont gun=b127
+@bobr gun=b127
+@strazh gun=b127
+@shchuka gun=b127
+@skorpion gun=b127
+@brdm2 gun=b127
+@tigr gun=b127
+@humvee gun=b127
+@maxxpro gun=b127
+@m72 gun=b127
+@shershen gun=s8
+@mortar82 mine=mine82
+@mortar120 mine=mine120
+@lun gun=b23 moskit=moskit
+# helicopters, aircraft and ships: by the name of the slot
+@* gun30=he30 gun23=b23 gun23x2=b23 gun20=b20 smerch30=b30air minigun=b762 s8=s8 hydra=hydra s68=s68 vikhr=vikhr shturm=shturm ataka=ataka hellfire=hellfire spike=spike tow=tow igla_v=igla_v stinger=stinger gsh301=b30air gsh302=b30air gsh630=b30air gsh623=b23 gau22=he25 m61=b20 gau8=b30gau m791=b30air bk27=b27 mk108=b30air hispano=b20 s5=s5 rp3=rp3 r4m=r4m r73=r73 r77=r77 r37=r37 aim120=aim120 aim47=aim47 pl15=pl15 mica=mica meteor=meteor kh29=kh29 maverick=maverick aasm=aasm x101=x101 agm86=agm86 cj20=cj20 stormshadow=stormshadow scalp=scalp kinzhal=kinzhal fab100=fab100 gb250=fab250 fab500=fab500 fab3000=fab3000 fab9000=fab9000 foab=foab moab=moab mk82=mk82 mk13=mk13 gp500=gp500 sc250=sc250 bl250=bl250 kab500=kab500 gbu31=gbu31 gbu32=gbu32 gbu39=gbu39 gbu57=gbu57 ls6=ls6 paveway=paveway ak176=n76 a192=n130 ak630=n30 palash=n30 pantsir_m=n30 ogon=ogon140 kalibr=kalibr torpedo=torpedo mg145=b145

@@ -33,7 +33,7 @@ import java.util.function.Consumer;
 /** Topol, Pantsir or TOS-1A, depending on its {@link Rig.Spec}: the bridge between the physics and the world, and the server side of the weapons. */
 public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire, Seats.Host, Remote {
     public static final int QX = 0, QY = 1, QZ = 2, QW = 3, ENGINE = 4, RPM = 5, STEER = 6, AZ = 7, EL = 8, ROLL_L = 9, ROLL_R = 10, SPEED = 11,
-            JACK = 12, LID = 13, DOOR = 14, TRIGGER = 15, SHOTS = 16, AMMO = 17, BELT = 18, RELOAD = 19, DAMAGE = 20, WHEEL = 21, /* the launcher looks where it was told */ ALIGNED = 37, COUNT = 38;
+            JACK = 12, LID = 13, DOOR = 14, TRIGGER = 15, SHOTS = 16, AMMO = 17, BELT = 18, RELOAD = 19, DAMAGE = 20, WHEEL = 21, /* the launcher looks where it was told */ ALIGNED = 37, /* what waits to be loaded: rockets, belt rounds */ STOCK = 38, CANS = 39, COUNT = 40;
     /** A launcher may be told to hit the ground it stands on: whoever orders that knows what he does, and the pocket computer warns him. */
     public static final int MIN_RANGE = 0, MAX_RANGE = 12000, BELT_FULL = 1400;
     /** Orders a crew can give, see {@code ModNetwork.RigOrder}. */
@@ -69,6 +69,10 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     public double hatch, damage;
     /** Owned by the server: rockets left, cannon rounds left, seconds until the next load is on. */
     public int shots, ammo, belt = BELT_FULL;
+    /** Rockets and belt rounds laid in and not on the rails yet, see {@link Shells}. */
+    public int stock, cans;
+    /** How many rockets may wait for their turn: another load, but none for the one that carries a single big one. */
+    public int reserve() { return spec.kin == Rig.TOPOL ? 0 : spec.rounds; }
     public double reload;
     public final Rig.Spec spec;
     private int gap;
@@ -127,7 +131,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1)); solid().moored(n.getStringOr("moored", ""));
         damage = n.getDoubleOr("damage", 0);
         ammo = Math.min(spec.rounds, n.getIntOr("ammo", spec.rounds));
-        belt = n.getIntOr("belt", full());
+        belt = n.getIntOr("belt", full()); stock = n.getIntOr("stock", 0); cans = n.getIntOr("cans", 0);
         mine = n.getStringOr("mine", "");
         st.az = n.getDoubleOr("az", 0);
         st.el = spec.erects ? 0 : n.getDoubleOr("el", 0);
@@ -138,7 +142,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     @Override
     protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left()); o.putString("moored", solid().moored());
         o.putDouble("damage", damage);
-        o.putInt("belt", belt);
+        o.putInt("belt", belt); o.putInt("stock", stock); o.putInt("cans", cans);
         o.putString("mine", mine);
         o.putDouble("az", st.az); o.putDouble("el", st.el);
         o.putInt("ammo", ammo);
@@ -186,6 +190,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        if (!spec.jam && Shells.load(this, player, hand)) return InteractionResult.SUCCESS;
         if (player.isSecondaryUseActive() || player.getVehicle() == this || seats.full()) return InteractionResult.PASS;
         if (!getPassengers().isEmpty() || Seats.peek(this, player) > 0) { if (!level().isClientSide()) player.startRiding(this); return InteractionResult.SUCCESS; }
         if (!level().isClientSide()) boarding = player.getUUID();
@@ -325,11 +330,11 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         v[ROLL_L] = (float) st.rollL; v[ROLL_R] = (float) st.rollR; v[SPEED] = (float) st.forwardSpeed(); v[JACK] = (float) st.jack; v[LID] = (float) st.lid; v[DOOR] = (float) hatch;
         for (int i = 0; i < 16; i++) v[WHEEL + i] = (float) st.wheel[i];
         v[ALIGNED] = st.aligned ? 1 : 0;
-        v[SHOTS] = shots; v[AMMO] = ammo; v[BELT] = belt; v[RELOAD] = (float) reload; v[DAMAGE] = (float) damage;
+        v[SHOTS] = shots; v[AMMO] = ammo; v[STOCK] = stock; v[CANS] = cans; v[BELT] = belt; v[RELOAD] = (float) reload; v[DAMAGE] = (float) damage;
     }
 
     private void fromServer() {
-        shots = Math.round(entityData.get(SYNC[SHOTS])); ammo = Math.round(entityData.get(SYNC[AMMO])); belt = Math.round(entityData.get(SYNC[BELT]));
+        shots = Math.round(entityData.get(SYNC[SHOTS])); ammo = Math.round(entityData.get(SYNC[AMMO])); belt = Math.round(entityData.get(SYNC[BELT])); stock = Math.round(entityData.get(SYNC[STOCK])); cans = Math.round(entityData.get(SYNC[CANS]));
         reload = entityData.get(SYNC[RELOAD]); damage = entityData.get(SYNC[DAMAGE]);
     }
 
@@ -341,7 +346,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         st.jack = v[JACK]; st.lid = v[LID]; st.aligned = v[ALIGNED] > 0.5f;            // only the side that moves it works this out
         for (int i = 0; i < 16; i++) st.wheel[i] = v[WHEEL + i];
         hatch = v[DOOR];
-        if (trusted) { shots = Math.round(v[SHOTS]); ammo = Math.round(v[AMMO]); belt = Math.round(v[BELT]); reload = v[RELOAD]; damage = v[DAMAGE]; }
+        if (trusted) { shots = Math.round(v[SHOTS]); ammo = Math.round(v[AMMO]); belt = Math.round(v[BELT]); stock = Math.round(v[STOCK]); cans = Math.round(v[CANS]); reload = v[RELOAD]; damage = v[DAMAGE]; }
     }
 
     public float vis(int i, float pt) {
@@ -363,14 +368,14 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         if (what == DUTY && spec.guards) { belt ^= 1; return; }
         if (spec.jam) { mine = Sides.player(by); if (what == DUTY) belt ^= 1; else if (what == RELOAD_NOW) belt ^= 2; return; }
         if (what == RELOAD_NOW) {
-            if (reload <= 0 && spec.kin != Rig.TOPOL && (ammo < spec.rounds || spec.muzzles != null && belt < full() - 1)) { reload = spec.reload; }
+            if (reload <= 0 && spec.kin != Rig.TOPOL && (Shells.free(this) ? ammo < spec.rounds || spec.muzzles != null && belt < full() - 1 : ammo < spec.rounds && stock > 0 || spec.muzzles != null && rounds() < spec.belt && cans > 0)) { reload = spec.reload; }
             return;
         }
         if (reload > 0 || ammo <= 0 || gap > 0) return;
         if (what == LAUNCH && spec.kin == Rig.TOPOL) {
             double x = a + 0.5, z = b + 0.5, d = Math.hypot(x - getX(), z - getZ());
             if (st.el < spec.elMax - 0.01 || st.lid < 0.9 || d < MIN_RANGE || d > MAX_RANGE) return;
-            ammo = 0; shots++; reload = spec.reload;
+            ammo = 0; shots++; reload = Shells.free(this) ? spec.reload : 0;
             MissileEntity.launch(sl, Rig.onMount(spec, st, spec.tubes[0]), d < 1 ? Rig.dir(spec, st) : new V3(x - getX(), 0, z - getZ()).norm());
             Strikes.oreshnik(sl, this, x, z, flightTime(d));
         } else if (what == MISSILE && spec.far) {
@@ -378,7 +383,6 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
             if (st.el < spec.elMax - 0.01 || st.lid < 0.9 || t == null || !airTarget(sl, t)) return;
             ShellEntity.sam(sl, this, by, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), t, ShellEntity.SAM4);
             ammo--; shots++; gap = 20;
-            if (ammo == 0) reload = spec.reload;
         } else if (what == MISSILE && spec.kin == Rig.DOME) {
             Entity t = a < 0 ? null : sl.getEntity(a);
             if (t != null) tamir(sl, by, t);
@@ -386,21 +390,28 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
             Entity t = a < 0 ? null : sl.getEntity(a);
             ShellEntity.sam(sl, this, by, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), t);
             ammo--; shots++; gap = 8;
-            if (ammo == 0) reload = spec.reload;
         }
     }
 
+    /** The new load is on: out of what has been laid in, or out of nowhere for whoever has that right. */
+    private void fresh() {
+        boolean free = Shells.free(this); int n = free ? spec.rounds - ammo : Math.min(spec.rounds - ammo, stock); ammo += n; stock = Math.max(0, stock - n);
+        if (spec.muzzles == null) { if (free && !spec.guards && !spec.jam) belt = full(); return; }
+        int have = rounds(), m = free ? spec.belt - have : Math.min(spec.belt - have, cans); cans = Math.max(0, cans - m); have += m; belt = spec.guards ? have * 2 + belt % 2 : have;
+    }
     private void fireControl() {
         ServerLevel sl = (ServerLevel) level();
         if (gap > 0) gap--;
         if (reload > 0) {
             if (st.vel.len() < 0.5 && (!spec.erects || st.el < 0.01)) {     // a fresh load goes on while the vehicle stands still
                 reload = Math.max(0, reload - 0.05);
-                if (reload == 0) { ammo = spec.rounds; if (!spec.guards) belt = full(); else if (spec.muzzles != null) belt = spec.belt * 2 + belt % 2; playSound(MonolithF35B.SND_TANK_LOAD, 1f, 0.8f); }
+                if (reload == 0) { fresh(); playSound(MonolithF35B.SND_TANK_LOAD, 1f, 0.8f); }
             }
             return;
         }
-        if (ammo == 0 && spec.rounds > 0) { reload = spec.reload; return; }
+        if (ammo == 0 && spec.rounds > 0 && (stock > 0 || Shells.free(this))) { reload = spec.reload; return; }
+        if (spec.muzzles != null && rounds() <= 0 && (cans > 0 || Shells.free(this))) { reload = spec.reload; return; }
+        if (ammo == 0 && spec.muzzles == null && spec.rounds > 0) return;                              // nothing on the rails and nothing to put there
         if (spec.salvo) { salvo(sl); return; }
         if (duty() && gap == 0 && !Jam.on(this) && (!spec.erects || raised())) guard(sl);
         if (gunner() == null || vis[TRIGGER] < 0.5f || Jam.on(this)) return;
@@ -413,19 +424,19 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
             int side = belt % 2 == 0 ? -1 : 1;
             V3 aim = d.add(new V3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).mul(0.004)).norm();
             ShellEntity.launch(sl, this, Rig.onMount(spec, st, spec.muzzles[side < 0 ? 0 : spec.muzzles.length / 2 + (belt / 2) % (spec.muzzles.length / 2)]), aim, ShellEntity.CANNON, st.vel);
-            if (--belt == 0) reload = spec.reload;
+            --belt;
         } else if (spec.kin == Rig.KLYATVA && rounds() > 0) {                    // two rails at a time, round the bundles
             for (int i = 0; i < 2; i++) {
                 V3 aim = d.add(new V3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).mul(0.0022)).norm();
                 ShellEntity.launch(sl, this, Rig.onMount(spec, st, spec.muzzles[rail++ % 8]), aim, ShellEntity.SLUG, st.vel);
             }
-            if ((belt = Math.max(belt % 2, belt - 4)) < 2) reload = spec.reload;
+            belt = Math.max(belt % 2, belt - 4);
         } else if (spec.kin == Rig.GEPARD && belt > 0) {
             for (V3 m : spec.muzzles) {
                 V3 aim = d.add(new V3(random.nextGaussian(), random.nextGaussian(), random.nextGaussian()).mul(0.0035)).norm();
                 ShellEntity.launch(sl, this, Rig.onMount(spec, st, m), aim, ShellEntity.FLAK, st.vel);
             }
-            if ((belt = Math.max(0, belt - spec.muzzles.length)) == 0) reload = spec.reload;
+            belt = Math.max(0, belt - spec.muzzles.length);
         }
     }
 
@@ -433,7 +444,6 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     private void tamir(ServerLevel sl, Entity by, Entity t) {
         ShellEntity.sam(sl, this, by, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), t, ShellEntity.TAMIR);
         ammo--; shots++; gap = 3;
-        if (ammo == 0) reload = spec.reload;
     }
 
     /** Looks for the next rocket, shell or drone that is going to come down on the covered ground. */
@@ -464,7 +474,6 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         taken.put(e.getId(), tickCount + 2 + (int) (at.distanceTo(position()) / (ShellEntity.SPEED[ShellEntity.SLUG] / 20)));      // the next pair goes to somebody else until these arrive
         for (int i = 0; i < 2; i++) { V3 m = Rig.onMount(spec, st, spec.muzzles[rail++ % 8]); ShellEntity.slug(sl, this, gunner(), m, to.sub(m).norm(), e); }
         belt -= 4; gap = 1;
-        if (belt < 2) reload = spec.reload;
         playSound(MonolithF35B.SND_RAIL, 0.5f, 1.7f);
     }
     private int rail;
@@ -506,7 +515,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         ShellEntity.climb(sl, this, ordered, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), spec.heavy ? ShellEntity.ATACMS : ShellEntity.GMLRS);
         Strikes.schedule(sl, this, x, z, spec.heavy ? 1 : spec.strike, Math.max(3.0 + d / 420, 5.0 - d / 75));          // a rocket sent to a place near by goes up and comes down, and that takes its time too
         ammo--; shots++; gap = spec.heavy ? 60 : spec.gap;
-        if (ammo == 0) { reload = spec.reload; orders.clear(); }
+        if (ammo == 0) orders.clear();
     }
     @Override public int mapMin() { return MIN_RANGE; }
     @Override public int mapMax() { return spec.heavy ? 10000 : spec.salvo ? spec.reachMap : 0; }

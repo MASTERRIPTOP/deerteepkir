@@ -241,7 +241,12 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         var held = player.getItemInHand(hand);
-        boolean shells = held.is(net.minecraft.world.item.Items.TNT) && (ammo[0] < arms()[0].max() || ammo[1] < arms()[1].max() || ammo[2] < arms()[2].max());
+        if (Shells.load(this, player, hand)) return InteractionResult.SUCCESS;
+        if (held.is(net.minecraft.world.item.Items.BONE_MEAL) && arms()[0].type() == JetArms.SPRAY && ammo[0] < arms()[0].max()) {      // what a crop duster scatters
+            if (!level().isClientSide()) { int n = Math.min(held.getCount(), (arms()[0].max() - ammo[0] + 24) / 25); if (n > 0) { ammo[0] = Math.min(arms()[0].max(), ammo[0] + n * 25); if (!player.hasInfiniteMaterials()) held.shrink(n); playSound(com.monolith.f35b.MonolithF35B.SND_TANK_LOAD, 0.6f, 1.4f); } }
+            return InteractionResult.SUCCESS;
+        }
+        boolean shells = held.is(net.minecraft.world.item.Items.TNT) && Shells.free(this) && (ammo[0] < arms()[0].max() || ammo[1] < arms()[1].max() || ammo[2] < arms()[2].max());
         boolean fuel = held.is(net.minecraft.world.item.Items.COAL_BLOCK) && st.fuel < airframe().fuelMax * 0.98 && getPassengers().isEmpty();
         if (shells || fuel) {                                                    // resupply in the field
             if (!level().isClientSide()) {
@@ -412,6 +417,8 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
             for (ShellEntity e : sl.getEntitiesOfClass(ShellEntity.class, getBoundingBox().inflate(130)))
                 if (e.hunts(this) && random.nextInt(5) == 0) e.blind();
         }
+        // a camera and a jammer are looked after on the ground, whoever has brought no shells
+        if (tickCount % 100 == 7 && st.onGround && st.vel.len() < 0.6) for (int i = 0; i < 3; i++) if (arms()[i].box()) ammo[i] = arms()[i].max();
         // parked in creative mode the ground crew does everything by itself
         rested = pilot != null && pilot.hasInfiniteMaterials() && st.onGround && st.vel.len() < 0.6 ? rested + 1 : 0;
         if (rested == 60) {

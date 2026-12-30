@@ -467,7 +467,7 @@ public class MonolithF35B implements ModInitializer {
         com.monolith.f35b.entity.Runs.init();
         com.monolith.f35b.entity.Charges.init();
         com.monolith.f35b.entity.RopeEntity.init();
-        com.monolith.f35b.suit.Gears.init();
+        com.monolith.f35b.suit.Gears.init(); com.monolith.f35b.ammo.Rounds.init(); com.monolith.f35b.entity.Shells.init();
         com.monolith.f35b.block.Army.init(); com.monolith.f35b.os.OsBlocks.init(); com.monolith.f35b.war.Standard.init(); com.monolith.f35b.war.War.init();
         com.monolith.f35b.oil.Oil.init();
         com.monolith.f35b.act.Acts.init();
@@ -497,6 +497,7 @@ public class MonolithF35B implements ModInitializer {
             l.addAll(java.util.List.of(NEMESIS_ITEM, JAVELIN_ITEM, JAVELIN_MISSILE, IGLA_ITEM, IGLA_MISSILE, EWGUN_ITEM, BULLDOG_ITEM, VOG[0], VOG[1], VOG[2], VOG[3], VOG[4], C4_ITEM, DETONATOR_ITEM, NADES[0], NADES[1], NADES[2]));
             return l;
         });
+        tab("arsenal_rounds", "itemGroup.monolith_f35b.rounds", () -> com.monolith.f35b.ammo.Rounds.get("he125").item(), () -> { var l = new java.util.ArrayList<>(com.monolith.f35b.ammo.Rounds.items()); l.add(0, com.monolith.f35b.tech.Tech.item("shell_press")); return l; });
         tab("arsenal_navy", "itemGroup.monolith_f35b.navy", () -> SHIP_ITEMS.get("karakurt"), () -> { var l = new java.util.ArrayList<>(SHIP_ITEMS.values()); l.add(LUN_ITEM); return l; });
         tab("arsenal_armor", "itemGroup.monolith_f35b.armor", () -> com.monolith.f35b.suit.Gear.SARCOPHAGUS.item, com.monolith.f35b.suit.Gears::items);
         tab("arsenal_blocks", "itemGroup.monolith_f35b.blocks", () -> com.monolith.f35b.block.Army.ITEMS.get("sandbags"), () -> { var l = new java.util.ArrayList<>(com.monolith.f35b.block.Army.all()); l.add(0, com.monolith.f35b.os.OsBlocks.PDA); return l; });

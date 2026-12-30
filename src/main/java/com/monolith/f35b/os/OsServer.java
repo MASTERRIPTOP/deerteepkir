@@ -145,6 +145,7 @@ public final class OsServer {
         if (op.equals("film")) { filming(p, t.getBooleanOr("on", false), t.getLongOr("cam", 0)); return; }
         if (op.startsWith("hi.")) { com.monolith.f35b.war.Greet.hear(p, op.substring(3)); return; }
         if (!linked(p) && !(op.startsWith("w.") && com.monolith.f35b.war.Greet.open(p))) return;
+        if (op.startsWith("npc.")) { com.monolith.f35b.war.Npc.hear(p, op.substring(4), t); return; }
         if (op.startsWith("w.")) { com.monolith.f35b.war.War.hear(p, op.substring(2), t); return; }
         if (op.equals("link")) { Bridge.order(p, t); return; }
         if (Bazaar.hear(p, op, t)) return;

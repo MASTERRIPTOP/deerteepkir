@@ -1,0 +1,64 @@
+{
+ "type": "minecraft:chest",
+ "pools": [
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 3,
+    "max": 6
+   },
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_f35b:chests/rounds_ru",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_f35b:chests/rounds_us",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_f35b:chests/rounds_de",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_f35b:chests/rounds_cn",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:round_smoke_pot",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 4
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:round_flares",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 1,
+        "max": 3
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

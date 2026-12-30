@@ -1,0 +1,20 @@
+{
+ "type": "minecraft:crafting_shaped",
+ "category": "misc",
+ "pattern": [
+  "ipi",
+  "sas",
+  "iri"
+ ],
+ "key": {
+  "i": "minecraft:iron_ingot",
+  "p": "minecraft:piston",
+  "s": "monolith_f35b:part_steel",
+  "a": "minecraft:anvil",
+  "r": "minecraft:redstone_block"
+ },
+ "result": {
+  "id": "monolith_f35b:shell_press",
+  "count": 1
+ }
+}

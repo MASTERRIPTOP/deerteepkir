@@ -162,7 +162,8 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     public void board(Player p) {
         if (p.isPassenger() || p.isSecondaryUseActive() || away(p.getEyePosition()) > 8 || st.sink > 0) return;
         ItemStack held = p.getMainHandItem();
-        if (held.is(Items.TNT) && wantsAmmo()) {
+        if (Shells.load(this, p, InteractionHand.MAIN_HAND)) return;
+        if (held.is(Items.TNT) && wantsAmmo() && Shells.free(this)) {
             supply(4);
             if (!p.hasInfiniteMaterials()) held.shrink(1);
             playSound(MonolithF35B.SND_TANK_LOAD, 1f, 0.7f);
@@ -404,7 +405,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
         boolean jam = Jam.on(this);
         missiles(sl, jam);
         // alongside a pier or at anchor the magazines fill up slowly
-        if (st.vel.len() < 1 && wantsAmmo() && !isUnderFire()) { if (++rearm % 200 == 0) supply(12, rearm % 1200 == 0); } else rearm = 0;
+        if (st.vel.len() < 1 && wantsAmmo() && !isUnderFire() && Shells.free(this)) { if (++rearm % 200 == 0) supply(12, rearm % 1200 == 0); } else rearm = 0;
         Ship.Arm a = armed();
         int i = arm();
         if (seats.remote(Seats.GUNNER) != null) crewInputs();

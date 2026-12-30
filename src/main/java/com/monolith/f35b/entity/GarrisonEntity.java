@@ -46,7 +46,20 @@ public class GarrisonEntity extends Entity {
     /** Trades in the order they are filled. */
     private static final int[] TRADES = {SoldierEntity.RIFLE, SoldierEntity.MG, SoldierEntity.TANK_HUNTER, SoldierEntity.SNIPER, SoldierEntity.JAMMER, SoldierEntity.AIR_DEFENCE, SoldierEntity.RESERVE, SoldierEntity.RIFLE,
             SoldierEntity.RIFLE, SoldierEntity.MG, SoldierEntity.TANK_HUNTER, SoldierEntity.RESERVE, SoldierEntity.SNIPER, SoldierEntity.AIR_DEFENCE, SoldierEntity.RIFLE, SoldierEntity.RIFLE};
-    private static final int CAPTURE_TICKS = 160, REINFORCE = 20 * 60;
+    private static final int CAPTURE_TICKS = 160;
+    /** Who stands at the n-th place: with the ordinary trades go a medic, an officer, and in a hard army men in frames. */
+    private int trade(int i) {
+        int t = TRADES[i % TRADES.length]; var c = com.monolith.f35b.war.Npc.now; var k = com.monolith.f35b.war.Npc.of(hostile(), army(), drill());
+        if (c.medics && (i == 7 || i == 12)) return SoldierEntity.MEDIC; if (c.officers && i == 8) return SoldierEntity.OFFICER;
+        if (c.heavies && hostile() && (k == com.monolith.f35b.war.Npc.CORE || army().equals("mono") && k == com.monolith.f35b.war.Npc.HARD) && (i == 0 && size() > 4 || i == 9 || i == 14)) return SoldierEntity.HEAVY;
+        return i == 15 ? SoldierEntity.RESERVE : t;
+    }
+    /** The men a flag of the raiders really has: as many as it says, times what the owner of the server has set. */
+    private int force() { return hostile() ? Math.max(1, Math.min(28, (int) Math.round(size() * com.monolith.f35b.war.Npc.now.numbers))) : size(); }
+    /** The level it was given for itself, "" for that of its kind; whether the Warden of the Monolith stands under it. */
+    private String drill = ""; private boolean warden;
+    public String drill() { return drill; }
+    public boolean warden() { return warden; }
 
     /** Opens the menu; set by the client. */
     public static Consumer<GarrisonEntity> clientMenu;
@@ -110,13 +123,13 @@ public class GarrisonEntity extends Entity {
         entityData.set(OWNER, n.getStringOr("owner", ""));
         set(n.getBooleanOr("hostile", false), n.getIntOr("size", 8), n.getIntOr("radius", 20), n.getBooleanOr("crew", true));
         entityData.set(ARMY, n.getStringOr("army", "")); own = n.read("look", Look.CODEC).orElse(Look.PLAIN); entityData.set(KIT, n.getStringOr("kit", "")); drawn = n.read("drawn", Look.PICTURE).orElse(null); his = n.read("his", Look.PICTURE).orElse(null);
-        hp = n.getDoubleOr("hp", 80); reinforce = n.getIntOr("reinforce", 0);
+        hp = n.getDoubleOr("hp", 80); reinforce = n.getIntOr("reinforce", 0); drill = n.getStringOr("drill", ""); warden = n.getBooleanOr("warden", false);
     }
     @Override
     protected void addAdditionalSaveData(ValueOutput o) {
         o.putString("owner", entityData.get(OWNER)); o.putBoolean("hostile", hostile()); o.putInt("size", size()); o.putInt("radius", radius()); o.putBoolean("crew", crews());
         o.putString("army", army()); o.store("look", Look.CODEC, own); o.putString("kit", kit()); if (drawn != null) o.store("drawn", Look.PICTURE, drawn); if (his != null) o.store("his", Look.PICTURE, his);
-        o.putDouble("hp", hp); o.putInt("reinforce", reinforce);
+        o.putDouble("hp", hp); o.putInt("reinforce", reinforce); if (!drill.isEmpty()) o.putString("drill", drill); if (warden) o.putBoolean("warden", true);
     }
 
     // ================================================================ behaviour
@@ -157,22 +170,24 @@ public class GarrisonEntity extends Entity {
 
     private void deploy(ServerLevel l) {
         colours(l);
-        int n = size();
+        int n = force();
         posts = Posts.find(l, blockPosition(), radius(), n);
         List<Posts.Post> free = new ArrayList<>(posts);
         // whoever needs a view chooses first
-        int[] order = {SoldierEntity.SNIPER, SoldierEntity.AIR_DEFENCE, SoldierEntity.TANK_HUNTER, SoldierEntity.JAMMER, SoldierEntity.MG, SoldierEntity.RIFLE, SoldierEntity.RESERVE};
+        int[] order = {SoldierEntity.SNIPER, SoldierEntity.AIR_DEFENCE, SoldierEntity.TANK_HUNTER, SoldierEntity.JAMMER, SoldierEntity.MG, SoldierEntity.RIFLE, SoldierEntity.HEAVY, SoldierEntity.OFFICER, SoldierEntity.MEDIC, SoldierEntity.RESERVE};
         int made = 0;
         for (int role : order) for (int i = 0; i < n; i++) {
-            if (TRADES[i] != role || free.isEmpty()) continue;
+            if (trade(i) != role || free.isEmpty()) continue;
             Posts.Post best = null; double bs = -1e9;
             for (Posts.Post q : free) {
-                double s = q.score() + (q.high() ? role == SoldierEntity.SNIPER || role == SoldierEntity.AIR_DEFENCE ? 12 : role == SoldierEntity.RESERVE ? -12 : 0 : 0) - (role == SoldierEntity.RESERVE ? 2 * q.score() : 0);
+                boolean walks = role == SoldierEntity.RESERVE || role >= SoldierEntity.MEDIC;
+                double s = q.score() + (q.high() ? role == SoldierEntity.SNIPER || role == SoldierEntity.AIR_DEFENCE ? 12 : walks ? -12 : 0 : 0) - (walks ? 2 * q.score() : 0);
                 if (s > bs) { bs = s; best = q; }
             }
             free.remove(best);
             if (recruit(l, best, role, true) != null) made++;
         }
+        if (warden && hostile() && com.monolith.f35b.war.Npc.now.warden && men(l).stream().noneMatch(s -> s.role == SoldierEntity.WARDEN)) recruit(l, new Posts.Post(blockPosition(), getYRot(), 0, false), SoldierEntity.WARDEN, true);
         entityData.set(ALIVE, made);
         idle = false;
         reinforce = 0;
@@ -188,6 +203,26 @@ public class GarrisonEntity extends Entity {
         s.setYRot(q.yaw()); s.setYBodyRot(q.yaw()); s.setYHeadRot(q.yaw());
         l.addFreshEntity(s);
         return s;
+    }
+
+    /** Somebody more than the flag has places for: called for this fight, and gone with it. */
+    SoldierEntity helper(ServerLevel l, BlockPos at, int role) { SoldierEntity s = recruit(l, new Posts.Post(at, random.nextFloat() * 360 - 180, 0, false), role, true); if (s != null) { s.called = true; s.post = null; } return s; }
+    void hold(int men, String level, boolean warden) { set(true, men, 24, false); entityData.set(ARMY, "mono"); entityData.set(KIT, "black"); drill = com.monolith.f35b.war.Npc.find(level) == null ? "" : level; this.warden = warden; }
+    void raise(ServerLevel l) { deploy(l); }
+
+    /** Somewhere about the flag where a man on his rounds may go; null: there is nothing to stand on. */
+    BlockPos somewhere(net.minecraft.util.RandomSource r) {
+        if (!posts.isEmpty() && r.nextInt(3) == 0) return posts.get(r.nextInt(posts.size())).at();
+        double a = r.nextDouble() * Math.PI * 2, d = 3 + r.nextDouble() * Math.min(30, radius() * 0.9); BlockPos p = BlockPos.containing(getX() + Math.cos(a) * d, getY(), getZ() + Math.sin(a) * d);
+        for (int dy : new int[]{0, 1, -1, 2, -2, 3, -3, 4}) if (Posts.stand(level(), p.above(dy))) return p.above(dy); return null;
+    }
+    private long called;
+    /** Men of this flag are in a fight: the flags of the same side within reach send those who have no window to hold. */
+    void radio(ServerLevel l, Vec3 at, double far) {
+        if (l.getGameTime() - called < 300) return; called = l.getGameTime();
+        for (GarrisonEntity o : l.getEntitiesOfClass(GarrisonEntity.class, getBoundingBox().inflate(far, 24, far), o -> o != this && side() != null && side().equals(o.side()))) {
+            int n = 0; for (SoldierEntity s : o.men(l)) if (s.roams() && n < Math.max(1, o.size() / 4)) { s.mind().help(at); n++; }
+        }
     }
 
     /** Puts gunners into empty tanks standing by. */
@@ -209,17 +244,18 @@ public class GarrisonEntity extends Entity {
             List<SoldierEntity> men = men(l);
             entityData.set(ALIVE, men.size());
             boolean contested = !l.getEntities(this, getBoundingBox().inflate(12, 5, 12), e -> e.isAlive() && (e instanceof Player p && !p.isSpectator() || e instanceof SoldierEntity) && Sides.hostile(side(), e)).isEmpty();
-            if (men.size() < size() && !contested) {
-                if ((reinforce += 10) >= REINFORCE) {
+            men.removeIf(s -> s.role == SoldierEntity.WARDEN || s.called); int force = force();
+            if (men.size() < force && !contested) {
+                if ((reinforce += 10) >= com.monolith.f35b.war.Npc.now.reinforce_seconds * 20) {
                     reinforce = 0;
-                    if (posts.isEmpty()) posts = Posts.find(l, blockPosition(), radius(), size());
-                    int[] have = new int[7];
+                    if (posts.isEmpty()) posts = Posts.find(l, blockPosition(), radius(), force);
+                    int[] have = new int[SoldierEntity.WARDEN + 1];
                     for (SoldierEntity s : men) have[s.role]++;
                     int role = SoldierEntity.RIFLE;
-                    for (int i = 0; i < size(); i++) if (--have[TRADES[i]] < 0) { role = TRADES[i]; break; }
+                    for (int i = 0; i < force; i++) if (--have[trade(i)] < 0) { role = trade(i); break; }
                     for (Posts.Post q : posts) if (men.stream().noneMatch(s -> q.at().equals(s.post))) { recruit(l, q, role, false); break; }
                 }
-            } else if (men.size() >= size()) reinforce = 0;
+            } else if (men.size() >= force) reinforce = 0;
         }
         capture(l);
     }

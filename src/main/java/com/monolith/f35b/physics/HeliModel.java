@@ -78,6 +78,7 @@ public final class HeliModel {
     public static final Spec KA52 = new Spec("ka52"), MI24 = new Spec("mi24"), AH64 = new Spec("ah64"), RAH66 = new Spec("rah66"), EC665 = new Spec("ec665"), GROM = new Spec("grom"), MI26 = new Spec("mi26");
     /** The bonus three and the second hundred's; registered by name. */
     public static final Spec[] BONUS;
+    public static java.util.List<Spec> all() { var l = new java.util.ArrayList<>(java.util.List.of(KA52, MI24, AH64, RAH66)); l.addAll(java.util.Arrays.asList(BONUS)); return l; }
     static { Spec[] more = HeliMore.all(); BONUS = new Spec[3 + more.length]; BONUS[0] = EC665; BONUS[1] = GROM; BONUS[2] = MI26; System.arraycopy(more, 0, BONUS, 3, more.length); }
     static {
         Spec k = KA52;

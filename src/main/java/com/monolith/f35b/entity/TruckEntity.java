@@ -38,7 +38,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
     /** Client: the one who watches here. */
     public Entity viewer;
     public static final int QX = 0, QY = 1, QZ = 2, QW = 3, ENGINE = 4, RPM = 5, STEER = 6, AZ = 7, EL = 8, ROLL = 9, SPEED = 10,
-            WHEEL = 11, DOOR = 17, SHOTS = 18, AMMO = 19, KIND = 20, RELOAD = 21, DAMAGE = 22, /* the launcher points at its target */ ALIGNED = 23, COUNT = 24;
+            WHEEL = 11, DOOR = 17, SHOTS = 18, AMMO = 19, KIND = 20, RELOAD = 21, DAMAGE = 22, /* the launcher points at its target */ ALIGNED = 23, /* what lies beside the launcher: rockets, and the big missile */ STOCK = 24, STOCK_BIG = 25, COUNT = 26;
     /** Rockets in a pod: six guided 227 mm, or one ATACMS. */
     public static final int[] POD = {6, 1};
     public static final int GMLRS = 0, ATACMS = 1, MIN_RANGE = 0;
@@ -62,6 +62,8 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
     public double hatch, damage;
     /** Owned by the server: rockets left, pod type, seconds until the next pod is on. */
     public int shots, ammo = 6, kind;
+    /** Rockets and big missiles laid in and not in the launcher, see {@link Shells}. */
+    public final int[] stock = new int[2];
     public double reload;
     private final java.util.ArrayDeque<int[]> ripple = new java.util.ArrayDeque<>();
     private int gap;
@@ -87,7 +89,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
     protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1)); solid().moored(n.getStringOr("moored", ""));
         damage = n.getDoubleOr("damage", 0);
         kind = n.getIntOr("kind", 0) == 1 ? 1 : 0;
-        ammo = n.getIntOr("ammo", POD[kind]);
+        ammo = n.getIntOr("ammo", POD[kind]); stock[0] = n.getIntOr("stock0", 0); stock[1] = n.getIntOr("stock1", 0);
         st.q = new Quat(n.getDoubleOr("qx", 0), n.getDoubleOr("qy", 0), n.getDoubleOr("qz", 0), n.getDoubleOr("qw", 1)).normalize();
         st.pos = new V3(getX(), getY(), getZ());
     }
@@ -96,7 +98,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
     protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left()); o.putString("moored", solid().moored());
         o.putDouble("damage", damage);
         o.putInt("kind", kind);
-        o.putInt("ammo", ammo);
+        o.putInt("ammo", ammo); o.putInt("stock0", stock[0]); o.putInt("stock1", stock[1]);
         o.putDouble("qx", st.q.x); o.putDouble("qy", st.q.y); o.putDouble("qz", st.q.z); o.putDouble("qw", st.q.w);
     }
 
@@ -134,6 +136,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
 
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
+        if (Shells.load(this, player, hand)) return InteractionResult.SUCCESS;
         if (player.isSecondaryUseActive() || player.getVehicle() == this || seats.full()) return InteractionResult.PASS;
         if (!getPassengers().isEmpty() || Seats.peek(this, player) > 0) { if (!level().isClientSide()) player.startRiding(this); return InteractionResult.SUCCESS; }
         if (!level().isClientSide()) boarding = player.getUUID();
@@ -263,11 +266,11 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
         v[ROLL] = (float) st.roll; v[SPEED] = (float) st.forwardSpeed(); v[DOOR] = (float) hatch;
         for (int i = 0; i < 6; i++) v[WHEEL + i] = (float) st.wheel[i];
         v[ALIGNED] = st.aligned ? 1 : 0;
-        v[SHOTS] = shots; v[AMMO] = ammo; v[KIND] = kind; v[RELOAD] = (float) reload; v[DAMAGE] = (float) damage;
+        v[SHOTS] = shots; v[AMMO] = ammo; v[STOCK] = stock[0]; v[STOCK_BIG] = stock[1]; v[KIND] = kind; v[RELOAD] = (float) reload; v[DAMAGE] = (float) damage;
     }
 
     private void fromServer() {
-        shots = Math.round(entityData.get(SYNC[SHOTS])); ammo = Math.round(entityData.get(SYNC[AMMO])); kind = Math.round(entityData.get(SYNC[KIND]));
+        shots = Math.round(entityData.get(SYNC[SHOTS])); ammo = Math.round(entityData.get(SYNC[AMMO])); kind = Math.round(entityData.get(SYNC[KIND])); stock[0] = Math.round(entityData.get(SYNC[STOCK])); stock[1] = Math.round(entityData.get(SYNC[STOCK_BIG]));
         reload = entityData.get(SYNC[RELOAD]); damage = entityData.get(SYNC[DAMAGE]);
     }
 
@@ -278,7 +281,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
         st.engine = v[ENGINE]; st.rpm = v[RPM]; st.steer = v[STEER]; st.az = v[AZ]; st.el = v[EL]; st.roll = v[ROLL];
         for (int i = 0; i < 6; i++) st.wheel[i] = v[WHEEL + i];
         hatch = v[DOOR]; st.aligned = v[ALIGNED] > 0.5f;                  // only the side that moves it works this out
-        if (trusted) { shots = Math.round(v[SHOTS]); ammo = Math.round(v[AMMO]); kind = Math.round(v[KIND]); reload = v[RELOAD]; damage = v[DAMAGE]; }
+        if (trusted) { shots = Math.round(v[SHOTS]); ammo = Math.round(v[AMMO]); kind = Math.round(v[KIND]); stock[0] = Math.round(v[STOCK]); stock[1] = Math.round(v[STOCK_BIG]); reload = v[RELOAD]; damage = v[DAMAGE]; }
     }
 
     public float vis(int i, float pt) {
@@ -328,6 +331,9 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
 
     public void swapPod(int to) {
         if (to < 0 || to > 1 || to == kind || !ripple.isEmpty()) return;
+        boolean free = Shells.free(this);
+        if (!free && stock[to] < 1) { for (Entity p : getPassengers()) if (p instanceof Player q) q.displayClientMessage(net.minecraft.network.chat.Component.translatable("hud.monolith_f35b.round_none", com.monolith.f35b.ammo.Rounds.of("himars", to == GMLRS ? "shot" : "big").name()), true); return; }
+        if (!free) stock[kind] += ammo;                                 // the pod that comes off goes on lying there
         kind = to;
         ammo = 0;
         reload = 8;
@@ -335,10 +341,10 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
 
     private void fireControl() {
         ServerLevel sl = (ServerLevel) level();
-        if (ammo == 0 && ripple.isEmpty() && reload <= 0) reload = 15;
+        if (ammo == 0 && ripple.isEmpty() && reload <= 0 && (stock[kind] > 0 || Shells.free(this))) reload = 15;
         if (reload > 0 && st.vel.len() < 0.5) {                  // a fresh pod goes on while the truck stands still
             reload = Math.max(0, reload - 0.05);
-            if (reload == 0) { ammo = POD[kind]; playSound(MonolithF35B.SND_TANK_LOAD, 1f, 0.8f); }
+            if (reload == 0) { if (Shells.free(this)) ammo = POD[kind]; else { ammo = Math.min(POD[kind], stock[kind]); stock[kind] -= ammo; } playSound(MonolithF35B.SND_TANK_LOAD, 1f, 0.8f); }
         }
         if (Jam.on(this)) return;
         if (ripple.isEmpty() || --gap > 0) return;
@@ -353,7 +359,6 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
         V3 m = tubeMouth(tube);
         ShellEntity.launch(sl, this, m, TruckModel.podDir(st), kind == ATACMS ? ShellEntity.ATACMS : ShellEntity.GMLRS, V3.ZERO);
         Strikes.schedule(sl, this, x, z, kind, flightTime(Math.hypot(x - getX(), z - getZ()), kind));
-        if (ammo == 0) reload = 15;
     }
 
     public V3 tubeMouth(int tube) {

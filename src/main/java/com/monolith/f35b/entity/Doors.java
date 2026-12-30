@@ -53,7 +53,7 @@ public final class Doors {
     /** Things that are meant for the machine itself. */
     private static boolean thing(Heavy h, Player p) {
         ItemStack s = p.getMainHandItem();
-        return p.isSecondaryUseActive() || Deck.sets(p, h) || com.monolith.f35b.garage.Garage.tool(s) || s.is(MonolithF35B.ROPE_ITEM) || s.is(Items.TNT) || s.is(Items.COAL_BLOCK) && h instanceof AircraftEntity || s.is(Items.BREAD) && h instanceof HeliEntity || s.is(Items.IRON_INGOT) && h instanceof PickupEntity;
+        return p.isSecondaryUseActive() || Deck.sets(p, h) || com.monolith.f35b.garage.Garage.tool(s) || s.is(MonolithF35B.ROPE_ITEM) || s.is(Items.TNT) || com.monolith.f35b.ammo.Rounds.of(s) != null || s.is(Items.BONE_MEAL) && h instanceof AircraftEntity || s.is(Items.COAL_BLOCK) && h instanceof AircraftEntity || s.is(Items.BREAD) && h instanceof HeliEntity || s.is(Items.IRON_INGOT) && h instanceof PickupEntity;
     }
 
     // ------------------------------------------------------------------ which place the hand means

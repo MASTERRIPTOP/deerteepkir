@@ -15,7 +15,9 @@ import java.util.function.Supplier;
 /** What the owner of the server sets, in the folder monolith beside the game: server.json, market.json, kits.json and donate.json. A missing one is written with the usual values; a broken one is left alone and the usual values are used. */
 public final class Conf {
     public static final class Main {
-        public boolean enabled = true, protect_land = true, name_tags = true, players_may_found = true, adjacent_only = true, war_always = false, auto_ranks = false, friendly_fire = true, market = true, market_needs_desk = false, contracts = true, web_export = true, translate = true, translate_game_chat = true, voice = true, callsigns = true, whitelist_by_name = true, skins = true, welcome = true, first_country_free = true, pda_to_newcomers = true;
+        public boolean enabled = true, protect_land = true, name_tags = true, players_may_found = true, adjacent_only = true, war_always = false, auto_ranks = false, friendly_fire = true, market = true, market_needs_desk = false, contracts = true, web_export = true, translate = true, translate_game_chat = true, voice = true, callsigns = true, whitelist_by_name = true, skins = true, welcome = true, first_country_free = true, pda_to_newcomers = true,
+                /** Guns and rails fire only what somebody has brought: false gives everybody rounds without end, as it was before 9.14. */
+                finite_shells = true;
         public int center_x = 0, center_z = 0, map_radius = 8192, region_size = 512;
         public int claim_minutes = 3, capture_minutes = 15, capture_radius = 24, shield_minutes = 30, war_delay_minutes = 10;
         public int found_price = 3000, max_countries = 64, start_money = 1000, pay_minutes = 10;
@@ -67,15 +69,18 @@ public final class Conf {
         Kits k = read("kits.json", Kits.class, () -> { Kits n = new Kits(); n.kits = kits(); return n; }, bad); kits = k.kits == null ? kits() : k.kits; grow(g, k, bad); donate = read("donate.json", Donate.class, Conf::donate, bad); if (donate.tiers == null) donate.tiers = new ArrayList<>(); grow(donate, bad);
         Main m = main; m.region_size = Math.max(64, m.region_size); m.map_radius = Math.max(m.region_size, m.map_radius); m.claim_minutes = Math.max(1, m.claim_minutes); m.capture_minutes = Math.max(1, m.capture_minutes); m.capture_radius = Math.max(6, Math.min(m.region_size / 2, m.capture_radius)); m.pay_minutes = Math.max(1, m.pay_minutes); if (m.war_days == null) m.war_days = new ArrayList<>(); if (donate.tiers == null) donate.tiers = new ArrayList<>();
         goods.removeIf(x -> x == null || x.item == null || x.price <= 0 || x.stock < 1); kits.removeIf(x -> x == null || x.id == null || x.id.isEmpty() || x.items == null); donate.tiers.removeIf(x -> x == null || x.id == null || x.id.isEmpty()); for (Tier t : donate.tiers) { if (t.perks == null) t.perks = new ArrayList<>(); if (t.camos == null) t.camos = new ArrayList<>(); }
+        Npc.load(bad);
         Media.guide("/data/monolith_f35b/server_help.txt", "НАСТРОЙКА СЕРВЕРА.txt", "SERVER GUIDE.txt");
         return bad;
     }
-    private static final int EDITION = 2;
+    /** What has been turned in the game is written down. */
+    static void keep() { write("server.json", main); }
+    private static final int EDITION = 3;
     /** A file from before 9.12 has twenty-four countries at the most, too few now that everybody may found one: the usual number is raised, one the owner has set himself stays. What is new is written into the file, so that he can see it, and the file as it was lies beside it. */
     private static void renew(Main m, List<String> bad) {
         if (m.edition >= EDITION || bad.contains("server.json")) return;
-        try { Files.copy(dir().resolve("server.json"), dir().resolve("server-before-9.12.json"), java.nio.file.StandardCopyOption.REPLACE_EXISTING); } catch (IOException e) { System.err.println("[monolith_f35b] server.json is not renewed, no copy of it could be made: " + e); return; }
-        if (m.max_countries == 24) m.max_countries = 64; m.edition = EDITION; write("server.json", m);
+        try { Files.copy(dir().resolve("server.json"), dir().resolve("server-before-9.14.json"), java.nio.file.StandardCopyOption.REPLACE_EXISTING); } catch (IOException e) { System.err.println("[monolith_f35b] server.json is not renewed, no copy of it could be made: " + e); return; }
+        if (m.edition < 2 && m.max_countries == 24) m.max_countries = 64; m.edition = EDITION; write("server.json", m);
     }
     /** Goods and kits that came with a newer version than the files of this server. */
     private static void grow(Goods g, Kits k, List<String> bad) {

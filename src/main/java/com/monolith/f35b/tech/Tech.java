@@ -124,6 +124,7 @@ public final class Tech {
                 RECIPES.put(w[1], new Recipe(w[1], machine, out, Integer.parseInt(w[3]), Integer.parseInt(w[4]), cost));
             }
         } catch (java.io.IOException | RuntimeException e) { throw new IllegalStateException("tech.txt", e); }
+        com.monolith.f35b.ammo.Rounds.jobs();
     }
     private static Item find(String name) {
         Identifier id = name.indexOf(':') < 0 ? MonolithF35B.id(name) : Identifier.parse(name);

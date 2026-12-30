@@ -183,7 +183,8 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
     public InteractionResult interact(Player player, InteractionHand hand) {
         if (script != null) return InteractionResult.PASS;
         ItemStack held = player.getItemInHand(hand);
-        if (held.is(Items.TNT) && (ammo[0] < spec().max[0] || ammo[1] < spec().max[1] || ammo[2] < spec().max[2] || flares < spec().flares)) {      // resupply in the field
+        if (Shells.load(this, player, hand)) return InteractionResult.SUCCESS;
+        if (held.is(Items.TNT) && Shells.free(this) && (ammo[0] < spec().max[0] || ammo[1] < spec().max[1] || ammo[2] < spec().max[2] || flares < spec().flares)) {      // resupply in the field
             if (!level().isClientSide()) {
                 for (int i = 0; i < 3; i++) ammo[i] = Math.min(spec().max[i], ammo[i] + spec().crate[i]);
                 flares = Math.min(spec().flares, flares + 3);

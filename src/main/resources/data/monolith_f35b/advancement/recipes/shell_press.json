@@ -1,0 +1,43 @@
+{
+ "parent": "minecraft:recipes/root",
+ "criteria": {
+  "has_steel": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "monolith_f35b:part_steel"
+     }
+    ]
+   }
+  },
+  "has_anvil": {
+   "trigger": "minecraft:inventory_changed",
+   "conditions": {
+    "items": [
+     {
+      "items": "minecraft:anvil"
+     }
+    ]
+   }
+  },
+  "has_it": {
+   "trigger": "minecraft:recipe_unlocked",
+   "conditions": {
+    "recipe": "monolith_f35b:shell_press"
+   }
+  }
+ },
+ "requirements": [
+  [
+   "has_steel",
+   "has_anvil",
+   "has_it"
+  ]
+ ],
+ "rewards": {
+  "recipes": [
+   "monolith_f35b:shell_press"
+  ]
+ }
+}

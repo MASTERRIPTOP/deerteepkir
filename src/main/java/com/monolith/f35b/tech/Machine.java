@@ -42,8 +42,8 @@ import java.util.Map;
  * Told to repeat, it goes on by itself for as long as the chests beside it have what it needs: with hoppers that is a production line.
  */
 public final class Machine {
-    public static final int FURNACE = 0, LITHO = 1, BENCH = 2, SMELTER = 3;
-    public static final String[] ID = {"crystal_furnace", "lithograph", "chip_bench", "smelter"};
+    public static final int FURNACE = 0, LITHO = 1, BENCH = 2, SMELTER = 3, /** Shells, belts, missiles and bombs: what it makes stands in rounds.txt. */ PRESS = 4;
+    public static final String[] ID = {"crystal_furnace", "lithograph", "chip_bench", "smelter", "shell_press"};
     /** As much as it keeps inside before it stops and waits to be emptied. */
     public static final int FULL = 256, MOST = 64;
 

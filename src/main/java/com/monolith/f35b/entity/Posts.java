@@ -57,7 +57,7 @@ public final class Posts {
         BlockState s = l.getBlockState(p);
         return s.getFluidState().isEmpty() && (top(l, p) <= 0.2 || DoorBlock.isWoodenDoor(s) || s.getBlock() instanceof DoorBlock && s.getValue(DoorBlock.OPEN));
     }
-    private static boolean stand(Level l, BlockPos p) { double t = top(l, p.below()); return t > 0.4 && t <= 1 && open(l, p) && open(l, p.above()); }
+    static boolean stand(Level l, BlockPos p) { double t = top(l, p.below()); return t > 0.4 && t <= 1 && open(l, p) && open(l, p.above()); }
     private static int sky(Level l, BlockPos p) { return l.getHeight(Heightmap.Types.MOTION_BLOCKING, p.getX(), p.getZ()); }
 
     public static List<Post> find(ServerLevel l, BlockPos flag, int radius, int want) {

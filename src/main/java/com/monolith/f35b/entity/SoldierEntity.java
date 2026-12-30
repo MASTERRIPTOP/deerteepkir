@@ -40,7 +40,8 @@ import java.util.UUID;
  * and by trade carries a rifle, a machine gun, a sniper rifle, a Javelin, an Igla or the anti-drone gun.
  */
 public class SoldierEntity extends PathfinderMob {
-    public static final int RIFLE = 0, MG = 1, SNIPER = 2, TANK_HUNTER = 3, AIR_DEFENCE = 4, JAMMER = 5, RESERVE = 6;
+    public static final int RIFLE = 0, MG = 1, SNIPER = 2, TANK_HUNTER = 3, AIR_DEFENCE = 4, JAMMER = 5, RESERVE = 6, /* dresses the wounds of the others */ MEDIC = 7, /* in a frame, with a machine gun */ HEAVY = 8, /* the men about him shoot better */ OFFICER = 9, /* see Warden */ WARDEN = 10;
+    private static final int[] RANKS = {1, 2, 3, 4, 3, 5, 3, 3, 4, 7, 11};
     private static final EntityDataAccessor<Boolean> AIMING = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.BOOLEAN),
             RAIDER = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.BOOLEAN);
     /** Whose own flag he wears: number of the base or the player, 0 nobody. The picture itself is sent once, with that one. */
@@ -82,6 +83,8 @@ public class SoldierEntity extends PathfinderMob {
     public BlockPos post;
     /** Blinded and deafened until this tick of the world: he sees nobody and does not fire. */
     public long dazed;
+    /** Called by the Warden: he counts for no post. */
+    boolean called;
     /** The way to look when nothing happens. */
     public float watch;
 
@@ -123,7 +126,7 @@ public class SoldierEntity extends PathfinderMob {
         super.addAdditionalSaveData(o);
         if (home != null) o.putString("home", home.toString());
         if (side != null) o.putString("side", side);
-        o.putInt("slot", slot); o.putInt("role", role); o.putDouble("watch", watch);
+        o.putInt("slot", slot); o.putInt("role", role); o.putDouble("watch", watch); if (called) o.putBoolean("called", true);
         if (post != null) { o.putBoolean("posted", true); o.putInt("px", post.getX()); o.putInt("py", post.getY()); o.putInt("pz", post.getZ()); }
     }
 
@@ -133,12 +136,12 @@ public class SoldierEntity extends PathfinderMob {
         String h = n.getStringOr("home", "");
         try { home = h.isEmpty() ? null : UUID.fromString(h); } catch (IllegalArgumentException e) { home = null; }
         side = n.getStringOr("side", ""); if (side.isEmpty()) side = null;
-        slot = n.getIntOr("slot", 0); role = n.getIntOr("role", RIFLE); watch = (float) n.getDoubleOr("watch", 0);
+        slot = n.getIntOr("slot", 0); role = n.getIntOr("role", RIFLE); watch = (float) n.getDoubleOr("watch", 0); called = n.getBooleanOr("called", false);
         if (n.getBooleanOr("posted", false)) post = new BlockPos(n.getIntOr("px", 0), n.getIntOr("py", 0), n.getIntOr("pz", 0));
     }
 
     // ===================================================================== kit
-    private int calibre() { return role == MG ? 1 : role == SNIPER ? 2 : 0; }
+    private int calibre() { return role == MG || role == HEAVY || role == WARDEN ? 1 : role == SNIPER ? 2 : 0; }
 
     private void equip() {
         equipped = true;
@@ -152,7 +155,7 @@ public class SoldierEntity extends PathfinderMob {
         special = role == TANK_HUNTER ? new ItemStack(MonolithF35B.JAVELIN_ITEM) : role == AIR_DEFENCE ? new ItemStack(MonolithF35B.IGLA_ITEM) : role == JAMMER ? new ItemStack(MonolithF35B.EWGUN_ITEM) : ItemStack.EMPTY;
         setDropChance(EquipmentSlot.MAINHAND, 0);
         take(gun);
-        if (level() instanceof ServerLevel l) dress(colours(l));
+        if (level() instanceof ServerLevel l) { dress(colours(l)); strength(true); }
     }
 
     /** The colours of the flag he serves, or of the player whose man he is. */
@@ -167,10 +170,17 @@ public class SoldierEntity extends PathfinderMob {
     private String kit = "", cut;
     private void dress(Look l) {
         String n = kit.equals("black") || kit.isEmpty() && l.flag().equals(Look.NONE) ? "us" : kit.isEmpty() ? l.army() : kit; cut = kit;
-        setAttached(Look.TYPE, l); setAttached(Look.RANK, new int[]{1, 2, 3, 4, 3, 5, 3}[role]);
-        setAttached(com.monolith.f35b.suit.Gears.PACK, role == RIFLE || role == SNIPER ? null : n);
+        setAttached(Look.TYPE, l); setAttached(Look.RANK, RANKS[Math.max(0, Math.min(WARDEN, role))]);
+        setAttached(com.monolith.f35b.suit.Gears.PACK, role == RIFLE || role == SNIPER || role == OFFICER || role == HEAVY || role == WARDEN ? null : n);
         wear(EquipmentSlot.HEAD, "suit_h_" + n); wear(EquipmentSlot.CHEST, "suit_" + n); wear(EquipmentSlot.LEGS, "suit_l_" + n); wear(EquipmentSlot.FEET, "suit_b_" + n);
+        if (role == WARDEN) { Warden.dress(this); return; }
+        // no two of them alike: a scarf, glasses, a radio; the officer goes without a helmet
+        int h = Math.floorMod(getUUID().hashCode() / 7, 100); String own = role == OFFICER ? "beret." + (kit.equals("black") ? 4 : 12) + ",aviator.0,handset.0" : (h < 16 ? "balaclava.3" : h < 28 ? "shemagh." + (h % 2 == 0 ? 9 : 15) : h < 38 ? "aviator.0" : h < 46 ? "ski.5" : "") + (h % 5 == 0 ? ",handset.0" : "") + (h % 7 == 0 ? ",gloves.3" : "") + (h % 11 == 0 ? ",flask.0" : "");
+        if (own.startsWith(",")) own = own.substring(1); setAttached(com.monolith.f35b.suit.Style.TYPE, own.isEmpty() ? null : own); if (role == OFFICER) setItemSlot(EquipmentSlot.HEAD, ItemStack.EMPTY); if (role == MEDIC) setAttached(com.monolith.f35b.suit.Gears.PACK, "med");
+        String f = role == HEAVY ? "heavy" : kit.equals("mono") && drill() == com.monolith.f35b.war.Npc.CORE && (getId() & 3) == 0 ? "assault" : "";
+        if (!f.isEmpty()) { ItemStack c = getItemBySlot(EquipmentSlot.CHEST); com.monolith.f35b.suit.Exo.NONE.frame(f, com.monolith.f35b.suit.Exo.FULL).onto(c); setItemSlot(EquipmentSlot.CHEST, c); }
     }
+    void wearIt(EquipmentSlot at, String id) { wear(at, id); }
     private void wear(EquipmentSlot at, String id) {
         ItemStack i = new ItemStack(com.monolith.f35b.suit.Gear.ALL.get(id).item);
         i.set(net.minecraft.core.component.DataComponents.ATTRIBUTE_MODIFIERS, net.minecraft.world.item.component.ItemAttributeModifiers.EMPTY);
@@ -214,11 +224,40 @@ public class SoldierEntity extends PathfinderMob {
 
     private void turn(float yaw) { setYRot(yaw); setYBodyRot(yaw); setYHeadRot(yaw); }
 
+    // ===================================================================== how well he fights
+    private final Tactics mind = new Tactics(this);
+    Tactics mind() { return mind; }
+    private com.monolith.f35b.war.Npc.Level drill = com.monolith.f35b.war.Npc.NORMAL; private int turned = -1;
+    /** His level: what his flag says, or what holds for all of its kind. */
+    com.monolith.f35b.war.Npc.Level drill() { return drill; }
+    private void strength(boolean fresh) {
+        if (!(level() instanceof ServerLevel l)) return; GarrisonEntity g = home != null && l.getEntity(home) instanceof GarrisonEntity q ? q : null;
+        com.monolith.f35b.war.Npc.Level k = com.monolith.f35b.war.Npc.of(Sides.ENEMY.equals(side), g == null ? "" : g.army(), g == null ? "" : g.drill()); if (!fresh && k == drill && turned == com.monolith.f35b.war.Npc.turn) return;
+        drill = k; turned = com.monolith.f35b.war.Npc.turn; double many = role == HEAVY ? 3 : role == OFFICER ? 1.4 : role == WARDEN ? Warden.health(k) / 30 / k.health() : 1;
+        double h = Math.min(1024, 30 * k.health() * (role == WARDEN ? 1 : com.monolith.f35b.war.Npc.now.health) * many); float share = fresh && getHealth() >= getMaxHealth() ? 1 : getHealth() / Math.max(1, getMaxHealth());
+        base(Attributes.MAX_HEALTH, h); setHealth((float) (h * share)); base(Attributes.ARMOR, Math.min(30, k.armour() + (role == HEAVY ? 8 : role == WARDEN ? 10 : 0))); base(Attributes.MOVEMENT_SPEED, 0.29 * k.speed() * (role == HEAVY ? 0.84 : 1));
+        base(Attributes.KNOCKBACK_RESISTANCE, role == HEAVY ? 0.8 : role == WARDEN ? 1 : 0); base(Attributes.SCALE, role == WARDEN ? 1.35 : role == HEAVY ? 1.08 : 1);
+    }
+    private void base(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> a, double v) { var i = getAttribute(a); if (i != null && Math.abs(i.getBaseValue() - v) > 1e-4) i.setBaseValue(v); }
+    /** No window and no roof is his: he walks about, and goes where he is needed. */
+    boolean roams() { return role == RESERVE || role == MEDIC || role == OFFICER || role == HEAVY; }
+    boolean heavy() { return role == HEAVY || role == WARDEN; }
+    boolean reloading() { return reload > 0; }
+    /** Bent double behind something, 0 to 1. */
+    void stoop(float k) { if (entityData.get(CROUCH) != k) entityData.set(CROUCH, k); }
+    /** So many ticks until the next burst at the least. */
+    void hush(int n) { pause = Math.max(pause, n); }
+    void lookTo(Vec3 at) { aim(at); }
+    void act(int n) { if (act() != n) entityData.set(ACT, n); }
+    private long led;
+    private boolean led(ServerLevel sl) { return sl.getGameTime() < led; }
+
     // ===================================================================== brain
     @Override
     public void tick() {
         super.tick();
         if (!(level() instanceof ServerLevel sl) || !isAlive() || staged) return;
+        if (equipped && (tickCount + getId()) % 100 == 0) strength(false);
         if (!equipped) equip(); else if ((tickCount + getId()) % 60 == 0) { Look l = colours(sl); if (!l.equals(getAttached(Look.TYPE)) || !kit.equals(cut)) dress(l); }
         if (getVehicle() instanceof MonolithVehicle && !(getVehicle().getAttached(com.monolith.f35b.suit.Livery.TYPE) instanceof com.monolith.f35b.suit.Livery y && !y.flag().isEmpty()) && getAttached(Look.TYPE) instanceof Look l) { Look f = l.flag().isEmpty() ? l.flag(l.army()) : l; Entity b = home == null ? null : sl.getEntity(home); com.monolith.f35b.suit.Livery.mark(getVehicle(), f, b == null ? null : b.getAttached(Look.BANNER)); }
         if (getVehicle() instanceof MonolithVehicle) { enemy = null; return; }     // the vehicle does the shooting
@@ -274,11 +313,15 @@ public class SoldierEntity extends PathfinderMob {
     private void garrison(ServerLevel sl, GarrisonEntity g) {
         int beat = tickCount + getId();
         if (beat % 8 == 0) look(sl);
+        if (enemy != null) mind.sees(enemy);
+        if (role == OFFICER && beat % 40 == 0) for (SoldierEntity o : sl.getEntitiesOfClass(SoldierEntity.class, getBoundingBox().inflate(22), this::friend)) o.led = sl.getGameTime() + 60;
+        if (role == WARDEN && Warden.tick(this, sl, g)) return;
         if (beat % 10 == 0 && !special.isEmpty()) lookBig(sl);
         if (big != null && !special.isEmpty() && launcher(sl)) return;
         take(gun);
         entityData.set(AIMING, enemy != null);
-        if (post != null) {
+        boolean away = role == WARDEN ? enemy != null : mind.step(sl, g, drill, beat);
+        if (!away && post != null) {
             Vec3 p = Vec3.atBottomCenterOf(post);
             double d = position().distanceTo(p);
             boolean hunt = role == RESERVE && enemy != null && g != null && enemy.distanceToSqr(g) < (g.radius() + 10) * (g.radius() + 10);
@@ -289,24 +332,26 @@ public class SoldierEntity extends PathfinderMob {
                 if (d < 1.4 && getNavigation().isDone()) setDeltaMovement(getDeltaMovement().add((p.x - getX()) * 0.05, 0, (p.z - getZ()) * 0.05));
             }
         }
-        if (enemy == null && getNavigation().isDone()) {                      // scan the sector
-            float yaw = watch + 34 * (float) Math.sin((tickCount + getId() * 37) * 0.022);
-            setYBodyRot(watch); setYHeadRot(yaw); setYRot(watch); setXRot(4);
-        }
+        if (!away && enemy == null && getNavigation().isDone()) scan();
         shoot(sl);
     }
+    /** Looks over his sector, or to where he has last seen somebody. */
+    void scan() {
+        Vec3 m = mind.mind(); float to = m == null ? watch : (float) Math.toDegrees(Math.atan2(getX() - m.x, m.z - getZ())), yaw = to + (m == null ? 34 : 14) * (float) Math.sin((tickCount + getId() * 37) * (m == null ? 0.022 : 0.05));
+        setYBodyRot(to); setYHeadRot(yaw); setYRot(to); setXRot(4);
+    }
 
-    private void go(Vec3 to, double speed) { getNavigation().moveTo(to.x, to.y, to.z, speed); }
+    void go(Vec3 to, double speed) { getNavigation().moveTo(to.x, to.y, to.z, speed); }
     private static Vec3 middle(Entity e) { return e.position().add(0, e.getBbHeight() * (e instanceof MonolithVehicle ? 0.45 : 0.62), 0); }
     private static boolean safe(Entity e) { return e instanceof Player p && (p.isCreative() || p.isSpectator()); }
 
     /** The nearest enemy on foot, or a drone low enough to shoot at. */
     private void look(ServerLevel sl) {
-        double r = role == SNIPER ? 90 : 52;
+        double r = (role == SNIPER ? 90 : role == WARDEN ? 70 : 52) * drill.sight() * com.monolith.f35b.war.Npc.now.sight;
         if (sl.getGameTime() < dazed) { enemy = null; return; }
         if (grudge != null && (!grudge.isAlive() || grudge.distanceToSqr(this) > r * r || safe(grudge) || friend(grudge) || com.monolith.f35b.act.Stance.fools(this, grudge))) grudge = null;
         Vec3 eye = getEyePosition();
-        if (grudge != null && Posts.sees(sl, this, eye, middle(grudge))) { enemy = grudge; return; }
+        if (grudge != null && Posts.sees(sl, this, eye, middle(grudge))) { if (enemy != grudge) mind.spotted(sl, grudge, drill); enemy = grudge; return; }
         List<Entity> near = new ArrayList<>(sl.getEntities(this, getBoundingBox().inflate(r, 40, r), e -> e.isAlive() && e.distanceToSqr(this) < r * r && !safe(e) && !com.monolith.f35b.act.Stance.fools(this, e)
                 && !(e.getVehicle() instanceof MonolithVehicle) && (e instanceof LivingEntity || e instanceof DroneEntity d && d.flying() && role != JAMMER) && Sides.hostile(side, e) && (!(e instanceof DroneEntity) || e == enemy || e.distanceTo(this) < r * Hide.seen(e))));
         near.sort(Comparator.comparingDouble(e -> e.distanceToSqr(this)));
@@ -314,6 +359,7 @@ public class SoldierEntity extends PathfinderMob {
         enemy = null;
         for (int i = 0; i < Math.min(7, near.size()) && enemy == null; i++) if (Posts.sees(sl, this, eye, middle(near.get(i)))) enemy = near.get(i);
         if (enemy == null && was != null && was.isAlive() && !com.monolith.f35b.act.Stance.fools(this, was) && ++lost < 3) enemy = was; else lost = 0;
+        if (enemy != null && enemy != was) mind.spotted(sl, enemy, drill);
     }
 
     /** Vehicles, aircraft and drones, depending on what is carried. */
@@ -378,14 +424,14 @@ public class SoldierEntity extends PathfinderMob {
         if (burst == 0) {
             if (blocked(sl, eye, at)) { pause = 8; return; }                 // a friend is in the way
             Posts.smash(sl, this, eye, at);
-            burst = role == SNIPER ? 1 : role == MG ? 8 + random.nextInt(8) : 3 + random.nextInt(3);
+            burst = role == SNIPER ? 1 : heavy() ? 14 + random.nextInt(12) : role == MG ? 8 + random.nextInt(8) : 3 + random.nextInt(3);
         }
-        double e = role == SNIPER ? 0.004 : role == MG ? 0.018 : 0.012;
+        double e = (role == SNIPER ? 0.004 : role == MG || role == HEAVY ? 0.018 : 0.012) * drill.spread() / com.monolith.f35b.war.Npc.now.aim * (led(sl) && role != OFFICER ? 0.82 : 1) * (crouch() > 0.4f ? 0.85 : 1);
         if (real) {
             float p = getXRot() + (float) Math.toDegrees(random.nextGaussian() * e), y = yaw + (float) Math.toDegrees(random.nextGaussian() * e);
             String r = GunBridge.shoot(this, p, y);
             if (r == null) { arsenal = false; take(gun = new ItemStack(MonolithF35B.CARBINE)); return; }
-            if (r.equals("NO_AMMO")) { reload = role == MG ? 90 : 50; burst = 0; return; }
+            if (r.equals("NO_AMMO")) { reload = calibre() == 1 ? 90 : 50; burst = 0; return; }
             if (!r.equals("SUCCESS")) return;
         } else {
             if (tickCount % 2 != 0) return;
@@ -396,7 +442,7 @@ public class SoldierEntity extends PathfinderMob {
             ShellEntity.launch(sl, this, from, d.add(new V3(random.nextGaussian() * e, random.nextGaussian() * e, random.nextGaussian() * e)), ShellEntity.MG, V3.ZERO);
             sl.playSound(null, from.x, from.y, from.z, MonolithF35B.SND_RIFLE, SoundSource.NEUTRAL, 0.7f, 0.95f + random.nextFloat() * 0.1f);
         }
-        if (--burst == 0) pause = role == SNIPER ? 34 : role == MG ? 10 + random.nextInt(10) : 14 + random.nextInt(16);
+        if (--burst == 0) pause = (int) ((role == SNIPER ? 34 : calibre() == 1 ? 10 + random.nextInt(10) : 14 + random.nextInt(16)) * (0.55 + 0.45 * drill.spread()));
     }
 
     private boolean blocked(ServerLevel sl, Vec3 a, Vec3 b) {
@@ -418,12 +464,24 @@ public class SoldierEntity extends PathfinderMob {
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         Entity by = source.getEntity();
-        if (friend(by) || onRamp()) return false;
+        if (friend(by) || onRamp() || role == WARDEN && Warden.shielded(this, level)) return false;
+        mind.hurt();
         if (by instanceof LivingEntity le && le != this) {
             alarm(le);
             for (SoldierEntity s : level.getEntitiesOfClass(SoldierEntity.class, getBoundingBox().inflate(24), this::friend)) s.alarm(le);
         }
-        return super.hurtServer(level, source, amount);
+        boolean hit = super.hurtServer(level, source, amount); if (hit && role == WARDEN) Warden.hurt(this, by, amount); return hit;
+    }
+    @Override public void die(DamageSource source) { super.die(source); if (role == WARDEN && level() instanceof ServerLevel l) Warden.fell(this, l); }
+    @Override public void remove(RemovalReason r) { if (role == WARDEN && !level().isClientSide()) Warden.gone(this); super.remove(r); }
+    /** A raider's pockets are worth looking into, if the owner of the server wants it so; those of a friend are not. */
+    @Override protected boolean shouldDropLoot(ServerLevel l) { return Sides.ENEMY.equals(side) && com.monolith.f35b.war.Npc.now.loot; }
+    @Override
+    protected void dropCustomDeathLoot(ServerLevel l, DamageSource source, boolean byPlayer) {
+        super.dropCustomDeathLoot(l, source, byPlayer); if (!byPlayer || !shouldDropLoot(l)) return;
+        if (role == HEAVY) { spawnAtLocation(l, new ItemStack(com.monolith.f35b.ammo.Rounds.get("b127").item(), 1 + random.nextInt(2))); if (random.nextInt(3) == 0) spawnAtLocation(l, new ItemStack(com.monolith.f35b.suit.Exos.CELL)); }
+        else if (role == MEDIC && random.nextInt(2) == 0) spawnAtLocation(l, new ItemStack(com.monolith.f35b.life.Med.of("medkit")));
+        else if (role == TANK_HUNTER && random.nextInt(3) == 0) spawnAtLocation(l, new ItemStack(MonolithF35B.JAVELIN_MISSILE)); else if (role == AIR_DEFENCE && random.nextInt(3) == 0) spawnAtLocation(l, new ItemStack(MonolithF35B.IGLA_MISSILE));
     }
 
     /** What the crew of a tank should fire at: the worst threat it can see. One that is painted like the country must come closer; one they have found already they do not lose again. */

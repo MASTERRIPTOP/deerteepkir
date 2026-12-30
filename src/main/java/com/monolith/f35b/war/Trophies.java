@@ -28,6 +28,7 @@ public final class Trophies {
             new Medal("sea", 1, "Потопитель", "Ship breaker"), new Medal("sea", 5, "Морской волк", "Sea wolf"),
             new Medal("far", 1, "За горизонт", "Beyond the horizon"), new Medal("far", 10, "Дальнобойщик", "Long arm"),
             new Medal("trophy", 1, "Трофейщик", "Trophy hunter"), new Medal("trophy", 5, "Чужой гараж", "Somebody else's garage"), new Medal("trophy", 20, "Коллекционер", "Collector"),
+            new Medal("warden", 1, "Гроза Монолита", "Bane of the Monolith"), new Medal("warden", 10, "Охотник на Хранителей", "Warden hunter"),
             new Medal("arena", 1, "Первая победа", "First victory"), new Medal("arena", 10, "Гладиатор", "Gladiator"), new Medal("arena", 50, "Легенда арены", "Legend of the arena")};
 
     // ------------------------------------------------------------------ feats

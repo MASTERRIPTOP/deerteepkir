@@ -13,7 +13,7 @@ public final class Fx {
     public static final SimpleParticleType FLAME = own("flame"), BALL = own("ball"), EXPLOSION = BALL, GREAT_BALL = own("great"), GREAT_SOOT = own("cloud"), EXPLOSION_EMITTER = own("burst"), SMOKE = own("thin"), LARGE_SMOKE = own("smoke"), SOOT = own("soot"),
             CAMPFIRE_COSY_SMOKE = own("haze"), CAMPFIRE_SIGNAL_SMOKE = own("column"), CLOUD = own("dust"), POOF = CLOUD, WHITE_SMOKE = CLOUD, DROP = own("drop"), LAVA = own("ember"), ELECTRIC_SPARK = own("spark"), CRIT = ELECTRIC_SPARK;
     public static final SimpleParticleType END_ROD = ParticleTypes.END_ROD, FIREWORK = ParticleTypes.FIREWORK, SPLASH = ParticleTypes.SPLASH, BUBBLE_POP = ParticleTypes.BUBBLE_POP, FALLING_WATER = ParticleTypes.FALLING_WATER,
-            HEART = ParticleTypes.HEART, ASH = ParticleTypes.ASH, GLOW = ParticleTypes.GLOW, PORTAL = ParticleTypes.PORTAL;
+            HEART = ParticleTypes.HEART, HAPPY_VILLAGER = ParticleTypes.HAPPY_VILLAGER, SOUL = ParticleTypes.SOUL_FIRE_FLAME, ASH = ParticleTypes.ASH, GLOW = ParticleTypes.GLOW, PORTAL = ParticleTypes.PORTAL;
     public static final ParticleType<BlockParticleOption> BLOCK = ParticleTypes.BLOCK;
 
     private static SimpleParticleType own(String n) { return Registry.register(BuiltInRegistries.PARTICLE_TYPE, MonolithF35B.id("fx_" + n), FabricParticleTypes.simple(true)); }

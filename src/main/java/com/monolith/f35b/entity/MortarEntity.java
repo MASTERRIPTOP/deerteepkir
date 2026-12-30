@@ -35,7 +35,7 @@ public class MortarEntity extends Entity implements Remote {
     /** Client: opens the panel; what is seen and heard of a shot. */
     public static Consumer<MortarEntity> clientOpen, clientEffects;
     private static final EntityDataAccessor<Float> AZ = SynchedEntityData.defineId(MortarEntity.class, EntityDataSerializers.FLOAT), EL = SynchedEntityData.defineId(MortarEntity.class, EntityDataSerializers.FLOAT), RELOAD = SynchedEntityData.defineId(MortarEntity.class, EntityDataSerializers.FLOAT);
-    private static final EntityDataAccessor<Integer> AMMO = SynchedEntityData.defineId(MortarEntity.class, EntityDataSerializers.INT), SHOTS = SynchedEntityData.defineId(MortarEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> AMMO = SynchedEntityData.defineId(MortarEntity.class, EntityDataSerializers.INT), SHOTS = SynchedEntityData.defineId(MortarEntity.class, EntityDataSerializers.INT), STOCK = SynchedEntityData.defineId(MortarEntity.class, EntityDataSerializers.INT);
     private static final double PIVOT = 0.12;
 
     public float az, azOld, el, elOld, kick, kickOld; public int shotsSeen = -1;
@@ -44,6 +44,10 @@ public class MortarEntity extends Entity implements Remote {
     public MortarEntity(EntityType<? extends MortarEntity> type, Level level) { super(type, level); blocksBuilding = true; el = elOld = 1.2f; }
     public boolean heavy() { return getType() == MonolithF35B.MORTAR120; }
     public int full() { return heavy() ? 6 : 10; }
+    /** Bombs in the tubes of the crew and beside it, see {@link Shells}: three loads at the most. */
+    public int mines() { return entityData.get(AMMO) + entityData.get(STOCK); }
+    public int most() { return full() * 3; }
+    void mines(int n) { entityData.set(STOCK, Math.max(0, n - entityData.get(AMMO))); }
     /** Length of the tube. */
     public double tube() { return heavy() ? 1.72 : 1.22; }
     /** How high the tube must look for this distance, radians. */
@@ -73,8 +77,8 @@ public class MortarEntity extends Entity implements Remote {
         }
         if (tickCount % 20 == 0 && sl.getBlockState(blockPosition().below()).getCollisionShape(sl, blockPosition().below()).isEmpty()) { pack(sl, null); return; }
         if (hurt > 0) hurt = Math.max(0, hurt - 0.01); if (gap > 0) gap--;
-        float r = entityData.get(RELOAD); if (r > 0) { r = Math.max(0, r - 0.05f); entityData.set(RELOAD, r); if (r == 0) { entityData.set(AMMO, full()); playSound(MonolithF35B.SND_TANK_LOAD, 0.6f, 1.5f); } }
-        else if (entityData.get(AMMO) == 0) entityData.set(RELOAD, heavy() ? 26f : 18f);
+        float r = entityData.get(RELOAD); if (r > 0) { r = Math.max(0, r - 0.05f); entityData.set(RELOAD, r); if (r == 0) { int n = full() - entityData.get(AMMO); if (!Shells.free(this)) { n = Math.min(n, entityData.get(STOCK)); entityData.set(STOCK, entityData.get(STOCK) - n); } entityData.set(AMMO, entityData.get(AMMO) + n); playSound(MonolithF35B.SND_TANK_LOAD, 0.6f, 1.5f); } }
+        else if (entityData.get(AMMO) == 0 && (entityData.get(STOCK) > 0 || Shells.free(this))) entityData.set(RELOAD, heavy() ? 26f : 18f);
         if (mission != null) work(sl);
         entityData.set(AZ, az); entityData.set(EL, el);
     }
@@ -100,11 +104,13 @@ public class MortarEntity extends Entity implements Remote {
     @Override
     public InteractionResult interact(Player p, InteractionHand hand) {
         if (p.getItemInHand(hand).is(OsBlocks.PDA)) return InteractionResult.PASS;
+        if (Shells.load(this, p, hand)) return InteractionResult.SUCCESS;
         if (p.isSecondaryUseActive()) { if (level() instanceof ServerLevel sl) pack(sl, p); return InteractionResult.SUCCESS; }
         if (level().isClientSide() && clientOpen != null) clientOpen.accept(this);
         return InteractionResult.SUCCESS;
     }
     private void pack(ServerLevel sl, Player p) {
+        for (int n = Shells.free(this) ? 0 : mines(); n > 0; n -= 16) { ItemStack b = new ItemStack(com.monolith.f35b.ammo.Rounds.of(Shells.id(this), "mine").item(), Math.min(16, n)); if (p == null || !p.getInventory().add(b)) spawnAtLocation(sl, b); }
         discard(); Guns.gone(this); ItemStack s = new ItemStack(heavy() ? MonolithF35B.MORTAR120_ITEM : MonolithF35B.MORTAR82_ITEM);
         if (p == null || !p.hasInfiniteMaterials() && !p.getInventory().add(s)) spawnAtLocation(sl, s);
         sl.playSound(null, blockPosition(), SoundEvents.ANVIL_LAND, SoundSource.BLOCKS, 0.4f, 1.4f);
@@ -117,12 +123,14 @@ public class MortarEntity extends Entity implements Remote {
         discard(); Guns.gone(this); sl.sendParticles(Fx.LARGE_SMOKE, getX(), getY() + 0.6, getZ(), 24, 0.4, 0.4, 0.4, 0.03); sl.playSound(null, blockPosition(), SoundEvents.ANVIL_DESTROY, SoundSource.BLOCKS, 0.8f, 0.8f);
         return true;
     }
-    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(AZ, 0f); b.define(EL, 1.2f); b.define(RELOAD, 0f); b.define(AMMO, 6); b.define(SHOTS, 0); }
-    @Override protected void readAdditionalSaveData(ValueInput n) { az = azOld = n.getFloatOr("az", 0); el = elOld = n.getFloatOr("el", 1.2f); entityData.set(AZ, az); entityData.set(EL, el); entityData.set(AMMO, n.getIntOr("ammo", full())); }
-    @Override protected void addAdditionalSaveData(ValueOutput o) { o.putFloat("az", az); o.putFloat("el", el); o.putInt("ammo", entityData.get(AMMO)); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(AZ, 0f); b.define(EL, 1.2f); b.define(RELOAD, 0f); b.define(AMMO, 6); b.define(SHOTS, 0); b.define(STOCK, 0); }
+    @Override protected void readAdditionalSaveData(ValueInput n) { az = azOld = n.getFloatOr("az", 0); el = elOld = n.getFloatOr("el", 1.2f); entityData.set(AZ, az); entityData.set(EL, el); entityData.set(AMMO, n.getIntOr("ammo", full())); entityData.set(STOCK, n.getIntOr("stock", 0)); }
+    @Override protected void addAdditionalSaveData(ValueOutput o) { o.putFloat("az", az); o.putFloat("el", el); o.putInt("ammo", entityData.get(AMMO)); o.putInt("stock", entityData.get(STOCK)); }
     @Override public boolean isPickable() { return !isRemoved(); }
     @Override public boolean canBeCollidedWith(Entity by) { return !isRemoved(); }
     public void lay(float yaw) { az = azOld = (float) Math.toRadians(-yaw); entityData.set(AZ, az); entityData.set(AMMO, full()); }
+    /** Set up by somebody who has to bring his own bombs. */
+    public void bare() { entityData.set(AMMO, 0); }
 
     public static final class Set extends Item {
         private final boolean heavy;
@@ -132,7 +140,7 @@ public class MortarEntity extends Entity implements Remote {
             Player p = c.getPlayer(); if (p == null) return InteractionResult.PASS; if (!(c.getLevel() instanceof ServerLevel l)) return InteractionResult.SUCCESS;
             BlockPos at = c.getClickedPos().relative(c.getClickedFace()); MortarEntity m = new MortarEntity(heavy ? MonolithF35B.MORTAR120 : MonolithF35B.MORTAR82, l); Vec3 v = Vec3.atBottomCenterOf(at); m.setPos(v);
             if (!l.noCollision(m, new AABB(v, v).inflate(0.4, 0, 0.4).expandTowards(0, 1, 0).move(0, 0.02, 0)) || l.getBlockState(at.below()).getCollisionShape(l, at.below()).isEmpty()) return InteractionResult.FAIL;
-            m.lay(p.getYRot()); l.addFreshEntity(m); l.playSound(null, at, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.5f, 1.3f); if (!p.hasInfiniteMaterials()) c.getItemInHand().shrink(1);
+            m.lay(p.getYRot()); if (com.monolith.f35b.war.Conf.main.finite_shells && !p.hasInfiniteMaterials()) m.bare(); l.addFreshEntity(m); l.playSound(null, at, SoundEvents.ANVIL_PLACE, SoundSource.BLOCKS, 0.5f, 1.3f); if (!p.hasInfiniteMaterials()) c.getItemInHand().shrink(1);
             return InteractionResult.SUCCESS;
         }
     }

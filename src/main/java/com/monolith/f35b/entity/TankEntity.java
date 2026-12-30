@@ -187,7 +187,8 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
     @Override
     public InteractionResult interact(Player player, InteractionHand hand) {
         ItemStack held = player.getItemInHand(hand);
-        if (held.is(Items.TNT) && wantsAmmo()) {      // resupply in the field
+        if (Shells.load(this, player, hand)) return InteractionResult.SUCCESS;
+        if (held.is(Items.TNT) && wantsAmmo() && Shells.free(this)) {      // resupply in the field
             if (!level().isClientSide()) {
                 resupply();
                 if (!player.hasInfiniteMaterials()) held.shrink(1);

@@ -207,7 +207,8 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         if (p.getVehicle() == this) return InteractionResult.PASS;
         ItemStack held = p.getItemInHand(hand);
         boolean server = !level().isClientSide();
-        if (held.is(Items.TNT) && spec.weapon != Pickup.NONE && vis[SPARE] < spec.spare) {
+        if (com.monolith.f35b.ammo.Rounds.of(held) != null && spec.weapon != Pickup.NONE && Shells.load(this, p, hand)) return InteractionResult.SUCCESS;
+        if (held.is(Items.TNT) && Shells.free(this) && spec.weapon != Pickup.NONE && vis[SPARE] < spec.spare) {
             if (server) { vis[SPARE] = spec.spare; if (!p.hasInfiniteMaterials()) held.shrink(1); playSound(MonolithF35B.SND_TANK_LOAD, 1f, 1f); }
             return InteractionResult.SUCCESS;
         }
@@ -465,7 +466,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         for (Entity e : sl.getEntities(this, getBoundingBox().inflate(angel ? 24 : 9, angel ? 10 : 9, angel ? 24 : 9), e -> (e instanceof MonolithVehicle || angel && e instanceof WreckEntity w && w.hull()) && e.getDeltaMovement().lengthSqr() < 0.01)) {
             boolean done;
             if (e instanceof WreckEntity w) done = w.mend(sl, this);
-            else { done = Depot.mend(e, angel ? 0.05f : 0.02f); if (angel || e instanceof PickupEntity) done |= Depot.supply(e); }
+            else { done = Depot.mend(e, angel ? 0.05f : 0.02f); if (angel || e instanceof PickupEntity) done |= Shells.free(e) ? Depot.supply(e) : Shells.supply(this, e); }
             if (!done) continue;
             if (e.distanceToSqr(this) < near) { near = e.distanceToSqr(this); patient = e; }
             sl.sendParticles(Fx.ELECTRIC_SPARK, e.getX(), e.getY() + 0.6, e.getZ(), 10, 1.2, 0.5, 1.2, 0.1);
