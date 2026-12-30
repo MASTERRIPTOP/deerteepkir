@@ -36,7 +36,7 @@ public final class ArmsClient {
     private static int slip;
 
     public static void init() {
-        MeshItem.register();
+        MeshItem.register(); com.monolith.f35b.client.suit.PackModel.register();
         LauncherItem.ownEyes = () -> Minecraft.getInstance().isSameThread() && Minecraft.getInstance().options.getCameraType().isFirstPerson();
         EntityRendererRegistry.register(MonolithF35B.GARRISON, GarrisonRenderer::new);
         GarrisonEntity.clientMenu = g -> Minecraft.getInstance().setScreen(new GarrisonScreen(g));

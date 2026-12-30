@@ -25,7 +25,7 @@ import net.minecraft.world.level.Level;
 
 import java.util.function.Consumer;
 
-/** A soldier's pack. Carried anywhere in the inventory it hangs on the back; the things inside travel with the item. */
+/** A soldier's pack. Carried anywhere in the inventory it hangs on the back, taken in the hand it is in the hand, thrown away it lies on the ground; the things inside travel with the item. */
 public class PackItem extends Item {
     public final String nation;
     /** Rows of nine. */
@@ -38,6 +38,14 @@ public class PackItem extends Item {
         for (int i = 0; i < v.getContainerSize(); i++) if (v.getItem(i).getItem() instanceof PackItem) return v.getItem(i);
         return ItemStack.EMPTY;
     }
+    /** The one that hangs on his back: the first that he carries and does not hold in his hands. */
+    public static ItemStack worn(Player p) {
+        Inventory v = p.getInventory(); ItemStack held = p.getMainHandItem(), off = p.getOffhandItem();
+        for (int i = 0; i < v.getContainerSize(); i++) { ItemStack s = v.getItem(i); if (s.getItem() instanceof PackItem && s != held && s != off) return s; }
+        return ItemStack.EMPTY;
+    }
+    /** What is seen on his back, or null. */
+    public static String seen(Player p) { return worn(p).getItem() instanceof PackItem i ? i.nation : null; }
     private static boolean holds(Player p, ItemStack s) {
         Inventory v = p.getInventory();
         for (int i = 0; i < v.getContainerSize(); i++) if (v.getItem(i) == s) return true;
@@ -69,6 +77,8 @@ public class PackItem extends Item {
 
     @Override public InteractionResult use(Level l, Player p, InteractionHand hand) { open(p, p.getItemInHand(hand)); return InteractionResult.SUCCESS; }
     @Override public boolean canFitInsideContainerItems() { return false; }
+    /** Left on the ground it stays twice as long as other things: a man's whole belongings are in it. */
+    public static void lies(ItemEntity e) { if (e.getItem().getItem() instanceof PackItem && e.getAge() >= 0 && e.getAge() < 20) e.setExtendedLifetime(); }
     /** Burnt or blown up on the ground: what was inside falls out. */
     @Override public void onDestroyed(ItemEntity e) {
         ItemContainerContents c = e.getItem().set(DataComponents.CONTAINER, ItemContainerContents.EMPTY);

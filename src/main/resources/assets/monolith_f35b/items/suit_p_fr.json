@@ -1,1 +1,30 @@
-{"model": {"type": "minecraft:model", "model": "monolith_f35b:item/suit_p_fr"}}
+{
+ "model": {
+  "type": "minecraft:select",
+  "property": "minecraft:display_context",
+  "cases": [
+   {
+    "when": [
+     "gui",
+     "none"
+    ],
+    "model": {
+     "type": "minecraft:model",
+     "model": "monolith_f35b:item/suit_p_fr"
+    }
+   }
+  ],
+  "fallback": {
+   "type": "minecraft:special",
+   "base": "monolith_f35b:item/suit_p_held",
+   "model": {
+    "type": "monolith_f35b:worn",
+    "mesh": "suit_p_fr",
+    "low": 10.88,
+    "high": 27.0,
+    "front": -3.55,
+    "rear": 10.56
+   }
+  }
+ }
+}

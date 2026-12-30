@@ -20,6 +20,7 @@ public abstract class CrewPoseMixin {
 
     @Inject(method = "setupAnim(Lnet/minecraft/client/renderer/entity/state/HumanoidRenderState;)V", at = @At("TAIL"))
     private void monolith$atTheControls(HumanoidRenderState s, CallbackInfo ci) {
+        com.monolith.f35b.client.act.Lie flat = com.monolith.f35b.client.act.Lie.of(s); if (flat != null) flat.pose((HumanoidModel<?>) (Object) this);
         Crew.Pose p = ((Crew.Posed) s).monolith$pose();
         com.monolith.f35b.client.suit.Worn worn = p != null ? null : ((com.monolith.f35b.client.suit.Worn.Has) s).monolith$worn();
         if (worn != null && !s.isPassenger) {                                                  // under a canopy, or on the air before it opens

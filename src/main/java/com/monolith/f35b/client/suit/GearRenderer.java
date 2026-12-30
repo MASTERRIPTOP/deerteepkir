@@ -106,10 +106,27 @@ public class GearRenderer implements ArmorRenderer {
         }
     }
 
-    /** A pack: the straps lie on the wearer, the bag itself moves back by the thickness of what he wears. */
-    static void pack(Worn w, PoseStack ps, SubmitNodeCollector out, int light, ModelPart body, float back) {
-        String id = "suit_p_" + w.pack(); ObjMesh o = mesh(id); Draw d = new Draw(o, ps, out, RenderTypes.entityCutoutNoCull(tex(id, w.look())), RenderTypes.eyes(tex(id, w.look())), light, 1); Marks.Set mk = Marks.of(w, w.pack());
-        bone(ps, body, 0, 1.5f); d.part("cape"); ps.translate(0, 0, back); d.part("torso"); if (mk != null) Marks.pack(ps, out, light, mk, Marks.size(id, o)); ps.popPose();
+    /** How far a suit stands out in front, where the straps of a pack run, and behind, where the bag rests; in model pixels from the middle. */
+    record Deep(float front, float rear) { static final Deep SKIN = new Deep(2, 2); }
+    private static final Map<String, Deep> DEEP = new HashMap<>();
+    static Deep deep(String id) {
+        ObjMesh o = mesh(id); if (o.parts.isEmpty()) return Deep.SKIN;
+        return DEEP.computeIfAbsent(id, k -> { ObjMesh.Part t = o.get("torso"); return new Deep(-Marks.far(t, 2, -1, -2, -3.4f, 3.4f, 17.5f, 23), Marks.far(t, 2, 1, 2, -4.2f, 4.2f, 13.5f, 23)); });
+    }
+    /** What of his clothes the pack has to go over. */
+    static Deep deep(ItemStack chest) {
+        Gear g = Gear.of(chest); Deep d = g != null ? deep(g.id()) : chest.isEmpty() || chest.getItem() instanceof com.monolith.f35b.suit.ExoItem ? Deep.SKIN : new Deep(3.1f, 3.1f);
+        com.monolith.f35b.suit.Exo.Frame f = com.monolith.f35b.suit.Exo.of(chest).body(); if (f == null) return d;
+        Deep x = deep("suit_x_" + f.key); return new Deep(Math.max(d.front, x.front), d.rear + x.rear - 2);                      // the frame carries it
+    }
+    /** A pack: the straps go round the wearer and whatever he has on, the bag itself rests against his back; it bobs with his stride. */
+    static void pack(Worn w, HumanoidRenderState s, PoseStack ps, SubmitNodeCollector out, int light, ModelPart body, Deep d) {
+        String id = "suit_p_" + w.pack(); ObjMesh o = mesh(id); Draw q = new Draw(o, ps, out, RenderTypes.entityCutoutNoCull(tex(id, w.look())), RenderTypes.eyes(tex(id, w.look())), light, 1); Marks.Set mk = Marks.of(w, w.pack());
+        float pace = Math.min(1, s.walkAnimationSpeed), step = s.isPassenger || s.isVisuallySwimming ? 0 : pace * Mth.sin(s.walkAnimationPos * .6662f), bob = Math.abs(step);
+        bone(ps, body, 0, 1.5f);
+        ps.pushPose(); ps.translate(0, .75f, 0); ps.scale(1 + (d.front - 2) * .02f, 1 + (d.front - 2) * .012f, Math.max(1, (d.front + .9f) / 2.9f)); ps.translate(0, -.75f, 0); q.part("cape"); ps.popPose();
+        ps.translate(0, 1.4f, Math.max(0, d.rear - 2.3f) / 16); ps.mulPose(new Quaternionf().rotationX(-.05f * bob).rotateZ(.035f * step)); ps.translate(0, -1.4f - .012f * bob, 0);
+        q.part("torso"); if (mk != null) Marks.pack(ps, out, light, mk, Marks.size(id, o)); ps.popPose();
     }
 
     /** The bare hand of the first person view, dressed. */

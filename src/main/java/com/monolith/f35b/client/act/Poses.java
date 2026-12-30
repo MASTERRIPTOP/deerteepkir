@@ -32,7 +32,7 @@ public final class Poses {
     public static void apply(HumanoidModel<?> m, HumanoidRenderState s) {
         if (MOVED.remove(m)) m.root().resetPose();
         ActClient.Mien q = ((ActClient.Has) s).monolith$mien();
-        if (q == null) return;
+        if (q == null || Lie.of(s) != null) return;                                                             // whoever lies has been laid there already
         ModelPart head = m.head, body = m.body, ra = m.rightArm, la = m.leftArm, rl = m.rightLeg, ll = m.leftLeg;
         float age = q.age, t = age / 20f;
         if ((q.bits & Captive.STUN) != 0) {                                                                     // every muscle at once

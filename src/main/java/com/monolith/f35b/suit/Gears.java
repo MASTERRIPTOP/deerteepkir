@@ -67,10 +67,10 @@ public final class Gears {
     public static final AttachmentType<String> PACK = AttachmentRegistry.create(MonolithF35B.id("pack"), b -> b.syncWith(net.minecraft.network.codec.ByteBufCodecs.STRING_UTF8, net.fabricmc.fabric.api.attachment.v1.AttachmentSyncPredicate.all()));
     public static final List<PackItem> PACKS = new ArrayList<>();
     private static void packs() {
-        int[] rows = {4, 5, 4, 5, 5, 4, 3, 3};
-        for (int i = 0; i < Gear.NATIONS.length; i++) {
-            ResourceKey<Item> k = ResourceKey.create(Registries.ITEM, MonolithF35B.id("suit_p_" + Gear.NATIONS[i]));
-            PACKS.add(Registry.register(BuiltInRegistries.ITEM, k, new PackItem(new Item.Properties().setId(k).stacksTo(1).component(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.EMPTY), Gear.NATIONS[i], rows[i])));
+        String[] who = {"ru", "us", "ua", "de", "gb", "fr", "cn", "il", "med", "drone", "mono", "trek"}; int[] rows = {4, 5, 4, 5, 5, 4, 3, 3, 4, 4, 6, 6};      // those of eight armies and four of a trade
+        for (int i = 0; i < who.length; i++) {
+            ResourceKey<Item> k = ResourceKey.create(Registries.ITEM, MonolithF35B.id("suit_p_" + who[i]));
+            PACKS.add(Registry.register(BuiltInRegistries.ITEM, k, new PackItem(new Item.Properties().setId(k).stacksTo(1).component(net.minecraft.core.component.DataComponents.CONTAINER, net.minecraft.world.item.component.ItemContainerContents.EMPTY), who[i], rows[i])));
         }
     }
     /** Ticks: a round of the active protection, the pulse. */
@@ -130,6 +130,7 @@ public final class Gears {
             g.item = Registry.register(BuiltInRegistries.ITEM, k, new GearItem(p, g));
         }
         ServerLivingEntityEvents.ALLOW_DEATH.register((who, source, amount) -> dies(who, source));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((e, l) -> { if (e instanceof net.minecraft.world.entity.item.ItemEntity i) PackItem.lies(i); });
         ServerTickEvents.END_SERVER_TICK.register(s -> { for (ServerPlayer p : s.getPlayerList().getPlayers()) tick(p); });
     }
     /** Suit and helmet side by side, strongest last. */
@@ -263,7 +264,7 @@ public final class Gears {
         }
         if (p.tickCount % 20 == 1) { boolean boss = Staff.commander(p); if (boss != p.getAttachedOrElse(Look.BOSS, false)) p.setAttached(Look.BOSS, boss); }
         if (p.tickCount % 10 == 3) Livery.ride(p);
-        if (p.tickCount % 5 == 0) { String has = PackItem.carried(p).getItem() instanceof PackItem i ? i.nation : null; if (!java.util.Objects.equals(has, p.getAttached(PACK))) p.setAttached(PACK, has); }
+        String has = p.isAlive() ? PackItem.seen(p) : null; if (!java.util.Objects.equals(has, p.getAttached(PACK))) p.setAttached(PACK, has);      // at once: thrown away means gone from the back
         if (!p.isAlive()) return;
         float jam = Gear.jam(p);
         if (jam > 0 && !p.isSpectator()) Jammer.emit(p.level(), p, p.getEyePosition(), jam, null, 0, 1.6, Sides.player(p), true);

@@ -213,7 +213,7 @@ def packs(n):
         y0,z0=dict(ru=(18.5,7),us=(18.5,7.5),ua=(18,5.5),de=(18.5,6.5),gb=(18.5,6.5),fr=(18.5,6),cn=(18,5.5),il=(18.5,6))[n]; h=len(BIG[n])/2; k.box(T,(-3,y0,z0),(6,h+1,.5),"cloth","17191a",on={"back":grid_(BIG[n])})
     return k
 for _n in ARMY:
-    S["l_%s_u"%_n]=(lambda n=_n:uniform(n)); S["b_%s_b"%_n]=(lambda n=_n:boots(n)); S["p_%s_p"%_n]=(lambda n=_n:packs(n))
+    S["l_%s_u"%_n]=(lambda n=_n:uniform(n)); S["b_%s_b"%_n]=(lambda n=_n:boots(n))
 # ================================================================= helmets
 def army(k,C,lo=None,rad=(5.05,5.9,5.35),strap_="33362a"): shell(k,"fab",C,lo or low(29.2,27.0,25.8),rad); chin(k,strap_); k.pair("head",(4.1,24.0,-1.6),(.5,3.4,.8),"strap",strap_); k.box("head",(-4.3,23.6,-1.7),(8.6,.6,1.0),"strap",strap_)
 @st

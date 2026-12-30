@@ -20,9 +20,8 @@ public class PackLayer extends RenderLayer<AvatarRenderState, PlayerModel> {
         Dress.exo(s, getParentModel(), ps, out, light); if (w != null) Dress.draw(w, s, getParentModel(), ps, out, light);
         if (w != null && w.kit() != 0 && !s.isPassenger && ((Crew.Posed) s).monolith$pose() == null) { Gear worn = Gear.of(s.chestEquipment); com.monolith.f35b.client.kit.KitDraw.draw(w.kit(), s, getParentModel(), ps, out, light, worn != null ? 2.1f / 16 : s.chestEquipment.isEmpty() ? .02f : 1.05f / 16); }
         if (w != null && (w.kit() & (com.monolith.f35b.kit.Kit.RIG | com.monolith.f35b.kit.Kit.BREATH | com.monolith.f35b.kit.Kit.CANOPY)) != 0) return;      // the rig or the tank has the back: the pack is under it
-        if (w == null || w.pack() == null || s.isInvisible || s.isPassenger || s.isSpectator || ((Crew.Posed) s).monolith$pose() != null) return;
-        var chest = s.chestEquipment; Gear g = Gear.of(chest);
-        if (g != null && !g.vest() || chest.has(DataComponents.GLIDER) || com.monolith.f35b.suit.Exo.of(chest).body() != null) return;                   // a full suit has a back of its own, wings need theirs free
-        GearRenderer.pack(w, ps, out, light, getParentModel().body, g != null ? 2.1f / 16 : chest.isEmpty() ? .02f : 1.05f / 16);
+        Crew.Pose seat = ((Crew.Posed) s).monolith$pose(); if (w == null || w.pack() == null || s.isInvisible || seat != null && (!seat.free() || seat.headless())) return;           // where there is a back to the seat there is no room for it
+        var chest = s.chestEquipment; Gear g = Gear.of(chest); if (chest.has(DataComponents.GLIDER) || g != null && g.flight) return;                                                    // wings and jets need their back free
+        GearRenderer.pack(w, s, ps, out, light, getParentModel().body, GearRenderer.deep(chest));
     }
 }

@@ -60,7 +60,7 @@
     "MenuMixin",
     "BackdropMixin",
     "LoadingMixin",
-    "PackLayerMixin",
+    "PackLayerMixin", "LieMixin", "LieDownMixin", "LieBendMixin", "LieLayersMixin", "LieHeldMixin",
     "CoatStateMixin",
     "CoatMixin",
     "CrewFigureMixin"

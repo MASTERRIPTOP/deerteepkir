@@ -87,21 +87,23 @@ def pack(n):
         C,P,S="6a4a2e","59412b","2f2418"; harness(k,S,"3d3022"); k.box(T,(-4.75,11,2),(9.5,14.5,6),"fab",C); k.box(T,(-5,24.75,1.5),(10,3,7.5),"leather","4a3222"); k.box(T,(-4,27.5,2.5),(8,1,5.5),"leather","5a3e2a"); loop(k,26.5,1.25,"2f2418"); mat_(k,6.5,30,5,1.75,"5f6a48"); mat_(k,6,9,5.25,1.75,"7a3a2a","cloth"); pocket(k,-3.25,11.75,8,6.5,6,2.25,P,S,n=2); pocket(k,-2.75,18.75,8,5.5,4,1.75,P,S)
         k.pair(T,(4.5,11.75,2.5),(2.75,8.5,5),"fab",P); k.pair(T,(4.25,19.25,2.25),(3.25,2,5.75),"leather","4a3222"); k.pair(T,(5.25,13,7.5),(1,6,.5),"strap",S); tie(k,3.25,2,9,21.5,28.2,S,"8a7a4c"); k.box(T,(-7.25,22,5),(2.5,2.5,2.5),"metal","7c8286"); k.box(T,(-7.5,24.25,4.75),(3,.75,3),"metal","5a6064"); k.box(T,(-6.25,21.5,7.5),(.5,3.5,.5),"metal","5a6064")
         k.box(T,(5.5,21.5,6.75),(2.5,.75,2.5),"metal","3a3530"); k.box(T,(5.75,22.25,7),(2,2.25,2),"led","ffc860",solid=False); k.box(T,(5.5,24.5,6.75),(2.5,.75,2.5),"metal","3a3530"); k.box(T,(6.5,25.25,7.75),(.5,1.25,.5),"metal","3a3530"); coil(k,-1.75,24.6,9.1); k.box(T,(-7.75,11.5,3.5),(1,12,1),"leather","a8743c"); k.box(T,(-8.25,22.5,2),(2,1.5,4),"metal","8a9094")
-    if G.ICON and n in BIG: y0,z0=dict(ru=(20,8.8),us=(17,10.4),ua=(16,9.4),de=(14.5,9.9),gb=(15,10.2),fr=(15,9.6),cn=(14.5,8.7),il=(16,9.4))[n]; h=len(BIG[n])/2; k.box(T,(-3,y0-h/2,z0),(6,h+1,.5),"cloth","17191a",on={"back":grid_(BIG[n])})
+    if G.ICON and n in ARMY: y0=dict(ru=19.5,us=17.2,ua=15.5,de=15,gb=15,fr=15,cn=15,il=16)[n]; h=len(BIG[n])/2; k.box(T,(-3,y0-h/2,9.6 if n=="cn" else 10.8),(6,h+1,.5),"cloth","17191a",on={"back":grid_(BIG[n])})
     return k
 ALL="ru us ua de gb fr cn il med drone mono trek".split()
-def icon_(k):                                               # thirty-two texels, from behind and a little above
-    im=pic([k],150,14,128,128,bg=(255,0,255),body=False).astype(int); m=(np.abs(im-np.array((255,0,255))).sum(-1)<150); a=np.dstack([im,np.where(m,0,255)]).astype(np.uint8); i=Image.fromarray(a)
-    b=np.array(i).astype(float); o=np.zeros((32,32,4),np.uint8)
-    for y in range(32):
-        for x in range(32):
-            q=b[y*4:y*4+4,x*4:x*4+4].reshape(-1,4); s=q[q[:,3]>0]
-            if len(s)>=7: o[y,x]=(*np.clip(np.median(s[:,:3],0)*1.12,0,255),255)
-    e=o[...,3]>0; edge=e&~(np.roll(e,1,0)&np.roll(e,-1,0)&np.roll(e,1,1)&np.roll(e,-1,1)); o[edge,:3]=(o[edge,:3]*.62).astype(np.uint8); Image.fromarray(o).save(A+"/textures/item/suit_%s.png"%k.key)
+def box_(k):                                                 # how far it reaches: what stands on the ground and what fills the frame
+    P=[]
+    for l in open(A+"/meshes/suit_%s.obj"%k.key):
+        if l[:2]=="v ": P.append([float(x)*16 for x in l.split()[1:4]])
+    P=np.array(P); return dict(low=round(float(P[:,1].min()),2),high=round(float(min(P[:,1].max(),27)),2),front=round(float(P[:,2].min()),2),rear=round(float(P[:,2].max()),2))
+def data(k):                                                # flat in the pocket, a thing of its own everywhere else
+    import json
+    i="monolith_f35b:item/suit_%s"%k.key
+    json.dump({"model":{"type":"minecraft:select","property":"minecraft:display_context","cases":[{"when":["gui","none"],"model":{"type":"minecraft:model","model":i}}],"fallback":{"type":"minecraft:special","base":"monolith_f35b:item/suit_p_held","model":dict(type="monolith_f35b:worn",mesh="suit_"+k.key,**box_(k))}}},open(A+"/items/suit_%s.json"%k.key,"w"),indent=1)
+    json.dump({"parent":"minecraft:item/generated","textures":{"layer0":i}},open(A+"/models/item/suit_%s.json"%k.key,"w"))
 if __name__=="__main__":
     a=sys.argv[1:]; todo=[n for n in a if n in ALL] or ALL; B={}
-    if "noicon" not in a: G.ICON=True; [icon_(pack(n).write()) for n in todo]; G.ICON=False
-    for n in todo: B[n]=pack(n).write()
+    if "noicon" not in a: G.ICON=True; [G.icon(pack(n).write(),False) for n in todo]; G.ICON=False
+    for n in todo: B[n]=pack(n).write(); data(B[n])
     if "camo" in a: [variants(k) for k in B.values()]
     if "sheet" in a:
         R=[]

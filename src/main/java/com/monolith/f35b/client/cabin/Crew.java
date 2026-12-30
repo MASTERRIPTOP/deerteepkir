@@ -24,7 +24,8 @@ import java.util.List;
 /** The people inside: real players in their own skins, turning their heads where they look, hands on what they steer with. */
 public final class Crew {
     /** Points the hands reach for, in the model's own measure (sixteenths, y down), or null; no head for one's own eyes. */
-    public record Pose(Vector3f right, Vector3f left, boolean headless, boolean sits) { }
+    /** @param free nothing behind his back: on a motorcycle, on the armour of a tank */
+    public record Pose(Vector3f right, Vector3f left, boolean headless, boolean sits, boolean free) { }
     public interface Posed { Pose monolith$pose(); void monolith$pose(Pose p); }
     /** One of them, ready to be drawn. at: under the feet if he stood. */
     public record Rider(EntityRenderState state, Vector3f at, float yaw, float scale, String helmet, float headYaw, float headPitch, int light) { }
@@ -91,12 +92,15 @@ public final class Crew {
             if (busy) { h.rightHandItemState.clear(); h.leftHandItemState.clear(); h.rightArmPose = h.leftArmPose = HumanoidModel.ArmPose.EMPTY; h.isUsingItem = false; h.attackTime = 0; }
             hat = h.headEquipment.isEmpty() && h.headItem.isEmpty();
             if (own) { h.headEquipment = ItemStack.EMPTY; h.headItem.clear(); h.wornHeadType = null; }
-            ((Posed) r).monolith$pose(new Pose(measure(right, at, yaw, scale), measure(left, at, yaw, scale), own, sits));
+            ((Posed) r).monolith$pose(new Pose(measure(right, at, yaw, scale), measure(left, at, yaw, scale), own, sits, free(p.getVehicle(), sits)));
         }
         if (r instanceof AvatarRenderState a) { a.showCape = false; a.parrotOnLeftShoulder = null; a.parrotOnRightShoulder = null; a.fallFlyingTimeInTicks = 0; }
         return new Rider(r, at, yaw, scale, hat && !own ? helmet : null, hy, hp, r.lightCoords);
     }
 
+    private static boolean free(Entity v, boolean sits) {
+        return v instanceof com.monolith.f35b.entity.PickupEntity b && b.spec.bike || v instanceof com.monolith.f35b.entity.TankEntity && sits;
+    }
     /** From the hull's space to that of the model: sixteenths from the neck, x to the left, y down, the face towards -z. */
     private static Vector3f measure(Vector3f p, Vector3f at, float yaw, float scale) {
         if (p == null) return null;

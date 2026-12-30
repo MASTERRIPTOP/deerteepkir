@@ -244,6 +244,10 @@ suit_p_il armor 6 minecraft:leather=4 minecraft:gray_wool=4 minecraft:chest=1
 suit_p_ru armor 6 minecraft:leather=4 minecraft:green_wool=4 minecraft:chest=1
 suit_p_ua armor 6 minecraft:leather=4 minecraft:light_gray_wool=4 minecraft:chest=1
 suit_p_us armor 6 minecraft:leather=4 minecraft:yellow_wool=4 minecraft:chest=1
+suit_p_med armor 6 minecraft:leather=4 minecraft:red_wool=4 minecraft:chest=1
+suit_p_drone armor 6 minecraft:leather=4 minecraft:black_wool=4 minecraft:chest=1
+suit_p_mono armor 6 minecraft:leather=4 minecraft:light_blue_wool=4 minecraft:ender_chest=1
+suit_p_trek armor 6 minecraft:leather=4 minecraft:white_wool=4 minecraft:barrel=1
 # exoskeletons, their modules, cells and injectors: the assembly shop asks for the same as the crafting table
 exo_scout armor 18 part_alloy=6 part_board=1 exo_cell=1
 exo_assault armor 20 part_steel=4 part_board=1 part_alloy=2 exo_cell=1 part_engine=1

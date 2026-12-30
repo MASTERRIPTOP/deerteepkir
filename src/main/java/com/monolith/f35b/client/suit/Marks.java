@@ -38,7 +38,7 @@ public final class Marks {
         });
     }
     /** The outermost surface that looks along an axis within a window over the two other axes. Aerials and hoses are too small to count. */
-    private static float far(ObjMesh.Part p, int axis, int sign, float least, float u0, float u1, float v0, float v1) {
+    static float far(ObjMesh.Part p, int axis, int sign, float least, float u0, float u1, float v0, float v1) {
         if (p == null) return least;
         int u = axis == 0 ? 1 : 0, v = axis == 2 ? 1 : 2; float best = least;
         for (int q = 0; q < p.quads; q++) {
@@ -137,6 +137,6 @@ public final class Marks {
             }
         });
     }
-    static void pack(PoseStack ps, SubmitNodeCollector out, int light, Set s, Size z) { if (ownBack(s)) own(ps, out, light, s, REAR, 0, 20, z.back + .5f); else if (s.flies() && s.at(Look.BACK)) { draw(ps, out, light, p -> p.any(REAR, 0, 20, z.back + .5f, s, true)); pic(ps, out, light, s, REAR, 0, 20, z.back + .5f); } }
+    static void pack(PoseStack ps, SubmitNodeCollector out, int light, Set s, Size z) { if (ownBack(s)) own(ps, out, light, s, REAR, 0, 20, z.back + .95f); else if (s.flies() && s.at(Look.BACK)) { draw(ps, out, light, p -> p.any(REAR, 0, 20, z.back + .95f, s, true)); pic(ps, out, light, s, REAR, 0, 20, z.back + .95f); } }
     private Marks() { }
 }
