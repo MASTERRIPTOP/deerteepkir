@@ -37,7 +37,7 @@ jobs:
           cp -r sv/monolith_world_out ev/ 2>/dev/null || true; cp sv/crash-reports/* ev/ 2>/dev/null || true
           grep -c . ev/server.log; grep -q 'the looped world is up' ev/server.log
           for k in $(grep -o 'CHECK_[A-Z_]*' tools/server_test.txt | sort -u); do grep -q "\] $k\$" ev/server.log || { echo "the server never said $k"; exit 1; }; done; echo "every check of the list was said"
-          grep -a 'MWROADS\|MWMEND' ev/server.log | cut -c1-200; grep -aq 'MWROADS chunks=[1-9][0-9]* columns=[1-9][0-9]* grown=0 beside=[1-9]' ev/server.log || { echo "the track through the bamboo is not clear, or there is no bamboo beside it to speak of"; exit 1; }
+          grep -a 'MWROADS\|MWMEND' ev/server.log | cut -c1-200; grep -aq 'MWROADS chunks=[1-9][0-9]* columns=[1-9][0-9]* grown=0 light=[0-9]* beside=[1-9]' ev/server.log || { echo "the track through the bamboo is not clear, or there is no bamboo beside it to speak of"; exit 1; }
           grep -a 'MWMEND' ev/server.log | tail -1 | grep -q 'on=true .* waiting=0$' || { echo "the mending has not come to an end"; exit 1; }; echo "the roads of a new world are open"
           grep -q '\]: mwboard season day=1 week=1 need=4 ' ev/server.log && grep -q '\]: mwboard bunker state=open min=[0-9]* x=1212 z=5612 name=' ev/server.log && grep -q '\]: mwboard drop state=' ev/server.log && grep -q '\]: mwboard end$' ev/server.log || { echo "the board for the bot is not as it should be"; grep mwboard ev/server.log | tail -8; exit 1; }
           for k in '"ip":"1212 5612|30|I|' '"what":"mw:open"' '"what":"mw:shut"' '"what":"mw:drop' '"name":"MONOLITH"'; do grep -qF "$k" ev/news.txt || { echo "the news for the bot lacks $k"; cat ev/news.txt; exit 1; }; done; echo "the board and the news for the bot are as they should be"
@@ -62,7 +62,7 @@ jobs:
           grep -q '\]: mwboard bunker state=open ' ev/upgrade_new.log && grep -q '\]: mwboard bunker state=shut ' ev/upgrade_new.log && grep -qF '"what":"mw:shut"' ev/upgrade_news.txt || { echo "the bunker left open by the old map is not open under this one, or its shutting is not told"; grep -a mwboard ev/upgrade_new.log; exit 1; }
           grep -a 'MWROADS\|MWMEND' ev/upgrade_new.log | cut -c1-200
           grep -a 'MWMEND' ev/upgrade_new.log | head -1 | grep -q 'on=true looked=[1-9][0-9]* changed=[1-9][0-9]* columns=[1-9][0-9]* grown=[1-9]' || { echo "nothing was mended in the old world"; exit 1; }
-          grep -aq 'MWROADS chunks=[1-9][0-9]* columns=[1-9][0-9]* grown=0 beside=[1-9]' ev/upgrade_new.log || { echo "the track of the old world is not clear"; exit 1; }
+          grep -aq 'MWROADS chunks=[1-9][0-9]* columns=[1-9][0-9]* grown=0 light=[0-9]* beside=[1-9]' ev/upgrade_new.log || { echo "the track of the old world is not clear"; exit 1; }
           grep -a 'MWMEND' ev/upgrade_new.log | tail -1 | grep -q ' waiting=0$' || { echo "the mending has not come to an end"; exit 1; }
           ! grep -a "ERROR\|Exception" ev/upgrade_new.log | grep -v "yggdrasil\|authlib\|Realms" | grep -q . && echo "no errors in the log of the world that went on"
           echo "a world begun by 1.2.0 goes on under 1.3.0: what was built stands, the land meets without a seam, the bunker is as it was left, the roads are cleared and the road meets its street"

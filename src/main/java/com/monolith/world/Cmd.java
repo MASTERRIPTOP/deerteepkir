@@ -65,7 +65,7 @@ final class Cmd {
                     .then(Commands.literal("reload").requires(Cmd::staff).executes(c -> say(c, Conf.load())))
                     .then(Commands.literal("mend").requires(Cmd::staff).executes(Cmd::mended)
                             .then(Commands.literal("here").executes(c -> { var p = c.getSource().getPosition(); int n = Mend.again(c.getSource().getLevel(), (int) Math.floor(p.x), (int) Math.floor(p.z), 10); return say(c, "Чищу заново " + n + " чанков вокруг. Итог: /mw mend"); }))
-                            .then(Commands.literal("look").executes(c -> { var p = c.getSource().getPosition(); int[] n = Mend.survey(c.getSource().getLevel(), (int) Math.floor(p.x), (int) Math.floor(p.z), 10); String s = "MWROADS chunks=" + n[0] + " columns=" + n[1] + " grown=" + n[2] + " beside=" + n[3]; System.out.println(s); return say(c, "Дороги вокруг: чанков с дорогой " + n[0] + ", на дороге выросло " + n[2] + ", рядом с дорогой растёт " + n[3] + "\n" + s); })))
+                            .then(Commands.literal("look").executes(c -> { var p = c.getSource().getPosition(); int[] n = Mend.survey(c.getSource().getLevel(), (int) Math.floor(p.x), (int) Math.floor(p.z), 10); String s = "MWROADS chunks=" + n[0] + " columns=" + n[1] + " grown=" + n[2] + " light=" + n[4] + " beside=" + n[3] + " what=" + Mend.found; System.out.println(s); return say(c, "Дороги вокруг: чанков с дорогой " + n[0] + ", на дороге мешает проехать " + n[2] + ", свисает лиан и травы " + n[4] + ", рядом с дорогой растёт " + n[3] + "\n" + s); })))
                     .then(Commands.literal("check").requires(Cmd::staff).executes(Cmd::check)));
         });
     }

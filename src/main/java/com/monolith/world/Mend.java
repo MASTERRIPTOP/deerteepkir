@@ -148,9 +148,16 @@ public final class Mend {
         return true;
     }
 
-    /** How overgrown the roads of the loaded chunks about a point are: {chunks with a road, columns of road, things grown on them, things grown within six blocks beside them}. Changes nothing. */
+    /** Does a thing that has grown stand in the way? Bamboo, leaves and wood do; a creeper hanging down, grass and flowers do not: one walks and drives through them. */
+    private static boolean bars(ChunkAccess c, BlockState s, BlockPos at) { return s.is(Blocks.SWEET_BERRY_BUSH) || s.is(Blocks.CACTUS) || !s.getCollisionShape(c, at).isEmpty(); }
+    /** What the last survey found on the roads, by name. */
+    public static volatile String found = "";
+    /**
+     * How overgrown the roads of the loaded chunks about a point are: {chunks with a road, columns of road, things grown on them that stand in the
+     * way, things grown within six blocks beside them, things grown on them that do not stand in the way}. Changes nothing.
+     */
     public static int[] survey(ServerLevel l, int x, int z, int chunks) {
-        Planet w = Planet.get(); int[] n = new int[4]; BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        Planet w = Planet.get(); int[] n = new int[5]; BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(); java.util.Map<String, Integer> names = new java.util.TreeMap<>();
         for (int dz = -chunks; dz <= chunks; dz++) for (int dx = -chunks; dx <= chunks; dx++) {
             int cx = (x >> 4) + dx, cz = (z >> 4) + dz; LevelChunk c = l.getChunkSource().getChunkNow(cx, cz); if (c == null || !w.layout.roads.any(cx, cz)) continue; boolean any = false;
             for (int k = 0; k < 256; k++) {
@@ -158,11 +165,13 @@ public final class Mend {
                 boolean road = r[0] <= r[2] + Roads.VERGE; if (road) { n[1]++; any = true; } int y = (int) Math.floor(r[1]);
                 for (int q = Math.min(Geo.MAX_Y - 1, y + HEADROOM); q > Math.max(Geo.MIN_Y, y - 8); q--) {
                     BlockState s = c.getBlockState(p.set(bx, q, bz)); if (s.isAir()) continue;
-                    if (grown(c, s, p)) n[road ? 2 : 3]++; else if (q <= y) break;
+                    if (grown(c, s, p)) { if (!road) n[3]++; else { n[bars(c, s, p) ? 2 : 4]++; names.merge(net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath() + "@" + (q - y), 1, Integer::sum); } }
+                    else if (q <= y) break;
                 }
             }
             if (any) n[0]++;
         }
+        StringBuilder sb = new StringBuilder(); int shown = 0; for (var e : names.entrySet()) { if (shown++ >= 12) break; sb.append(sb.length() > 0 ? "," : "").append(e.getKey()).append("x").append(e.getValue()); } found = sb.toString();
         return n;
     }
 }
