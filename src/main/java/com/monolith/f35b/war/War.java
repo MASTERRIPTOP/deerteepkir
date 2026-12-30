@@ -177,6 +177,7 @@ public final class War {
     private static final Map<ServerPlayer, Long> DENIED = new WeakHashMap<>();
     /** May he build and open things here? At war everything is allowed to the enemy while the hours of war last. */
     static boolean mayBuild(ServerPlayer p, ServerLevel l, BlockPos at, boolean say) {
+        if (ward != null && ward.test(l, at)) return true;                       // nobody's place in somebody's region: its gates and its chests are for everybody, and what may be broken there the map says itself
         if (server == null || !Conf.main.enabled || !Conf.main.protect_land || l != server.overworld()) return true; String o = owner(cell(at.getX(), at.getZ())); if (o.isEmpty()) return true; String mine = man(p).nation;
         if (o.equals(mine) || relation(o, mine) == ALLY || Staff.commander(p) || fighting(o, mine) && open(now())) return true;
         if (say && now() - DENIED.getOrDefault(p, 0L) > 2500) { DENIED.put(p, now()); Nation n = st.nations.get(o); note(p, "Чужая земля: " + n.name, "Foreign land: " + n.name); } return false;
@@ -186,10 +187,21 @@ public final class War {
     public static void give(ServerPlayer p, long n) { if (server == null) return; man(p).money += n; dirty = true; mine(p); }
     /** The same for somebody who may be away. */
     public static void earn(String id, long n) { if (server == null) return; man(id, null).money += n; dirty = true; for (ServerPlayer p : players()) if (p.getStringUUID().equals(id)) mine(p); }
+    /**
+     * Places that belong to nobody and are still not to be taken to pieces, at any hour: the map of the world names its own here (the Citadel, the bunkers, the
+     * catacombs), so that nobody shoots himself a way past their locks. No country has such a place for its own either. The map finds this field by its name.
+     */
+    public static java.util.function.BiPredicate<Level, BlockPos> ward;
+    /** What is shot to pieces even there: panes, leaves, grass. A lever that moves a gate is not. */
+    private static boolean brittle(Level l, BlockPos at) {
+        var s = l.getBlockState(at); if (s.getBlock() instanceof net.minecraft.world.level.block.LeverBlock) return false;
+        return s.isAir() || s.is(net.minecraft.tags.BlockTags.IMPERMEABLE) || s.is(net.minecraft.tags.BlockTags.LEAVES) || s.is(net.minecraft.world.level.block.Blocks.GLASS_PANE) || s.getBlock() instanceof net.minecraft.world.level.block.StainedGlassPaneBlock || s.getCollisionShape(l, at).isEmpty();
+    }
+    private static boolean shut(Level l) { return server != null && Conf.main.enabled && Conf.main.protect_land && !st.regions.isEmpty() && l == server.overworld() && !open(now()); }
     /** Is there any land at all that is guarded now? Asked first, because a blast has thousands of blocks. */
-    public static boolean guards(Level l) { return server != null && Conf.main.enabled && Conf.main.protect_land && !st.regions.isEmpty() && l == server.overworld() && !open(now()); }
+    public static boolean guards(Level l) { return ward != null && server != null && l == server.overworld() || shut(l); }
     /** Outside the hours of war a country's land cannot be blown to pieces. */
-    public static boolean safe(Level l, BlockPos at) { return Arena.here(l) || l.getBlockState(at).getBlock() instanceof Standard || guards(l) && !owner(cell(at.getX(), at.getZ())).isEmpty(); }
+    public static boolean safe(Level l, BlockPos at) { return Arena.here(l) || l.getBlockState(at).getBlock() instanceof Standard || ward != null && ward.test(l, at) && !brittle(l, at) || shut(l) && !owner(cell(at.getX(), at.getZ())).isEmpty(); }
 
     // ------------------------------------------------------------------ peace and war
     private static String key(String a, String b) { return a.compareTo(b) < 0 ? a + "|" + b : b + "|" + a; }

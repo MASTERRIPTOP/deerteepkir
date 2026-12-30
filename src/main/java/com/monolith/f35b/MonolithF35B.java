@@ -406,7 +406,7 @@ public class MonolithF35B implements ModInitializer {
             IGLA_ITEM = item("igla", p -> new LauncherItem(p, true, 260, 100, () -> IGLA_MISSILE), 1),
             EWGUN_ITEM = item("ewgun", EwItem::new, 1), NEMESIS_ITEM = item("nemesis", com.monolith.f35b.item.NemesisItem::new, 1), TERMINAL_ITEM = item("terminal", com.monolith.f35b.item.TerminalItem::new, 1), GARRISON_ITEM = item("garrison", GarrisonItem::new, 16), BUKOVEL_ITEM = item("bukovel", com.monolith.f35b.item.BukovelItem::new, 4),
             ROPE_ITEM = item("tow_rope", Item::new, 16), FACTORY_ITEM = item("factory", com.monolith.f35b.item.FactoryItem::new, 1), LINE_ITEM = item("line", com.monolith.f35b.item.LineItem::new, 1),
-            /* what soldiers carry when the weapons mod is not there; not for players */ CARBINE = item("carbine", Item::new, 1);
+            /* what soldiers carry when the weapons mod is not there; not for players */ CARBINE = item("carbine", com.monolith.f35b.item.CarbineItem::new, 1);
     /** What the assembly shop makes everything else from. */
     public static final java.util.List<Item> PARTS = java.util.stream.Stream.of("steel", "alloy", "engine", "board", "gun", "rocket").map(n -> item("part_" + n, Item::new, 64)).toList();
     public static final ResourceKey<EntityType<?>> FACTORY_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("factory"));

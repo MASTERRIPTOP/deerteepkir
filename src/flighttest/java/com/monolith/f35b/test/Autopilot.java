@@ -39,6 +39,7 @@ import net.minecraft.client.gui.screens.worldselection.WorldCreationUiState;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.world.InteractionHand;
+import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.levelgen.presets.WorldPresets;
 
 import java.util.Locale;
@@ -1880,6 +1881,31 @@ public class Autopilot implements ClientModInitializer {
         cmd("tp @a 6003 -59 83 -60 5"); waitTicks(8); shot("g_23_enemy_inside");
         srv(l -> { l.getEntitiesOfClass(SoldierEntity.class, l.players().get(0).getBoundingBox().inflate(200), m -> com.monolith.f35b.entity.Sides.ENEMY.equals(m.side)).forEach(m -> m.discard()); return 0; });
         cmd("tp @a 6007 -59 84 0 10"); waitTicks(100); shot("g_24_capture"); waitTicks(90); men("captured");
+        cellar(); spoils();
+    }
+    /** A room deep under the earth: whoever is to hold it stands in it, and not on the grass above. A house on the ground still has men on its roof. */
+    private void cellar() {
+        cmd("kill @e[type=!player]"); cmd("tp @a 6420 -30 -14 0 30"); waitTicks(60);
+        cmd("fill 6400 -60 0 6440 -48 40 stone"); cmd("fill 6400 -47 0 6440 -36 40 stone"); cmd("fill 6405 -59 5 6435 -56 35 air"); waitTicks(20);
+        int[] at = srv(l -> { var g = com.monolith.f35b.entity.GarrisonEntity.place(l, new net.minecraft.core.BlockPos(6420, -59, 20), l.players().get(0), 0, false, 12, 16); int in = 0, over = 0; for (SoldierEntity m : l.getEntitiesOfClass(SoldierEntity.class, g.getBoundingBox().inflate(60))) if (m.getY() < -54) in++; else over++; return new int[]{in, over}; });
+        say("the cellar: in it " + at[0] + ", on the earth over it " + at[1]); check(at[1] == 0 && at[0] == 12, "a garrison under the earth stands in its cellar, all twelve: " + at[0] + ", above " + at[1]);
+        cmd("kill @e[type=!player]"); cmd("tp @a 6507 -40 -14 0 30"); waitTicks(60); house(6500, 0); waitTicks(10);
+        int[] up = srv(l -> { var g = com.monolith.f35b.entity.GarrisonEntity.place(l, new net.minecraft.core.BlockPos(6507, -59, 6), l.players().get(0), 0, false, 12, 20); int in = 0, roof = 0; for (SoldierEntity m : l.getEntitiesOfClass(SoldierEntity.class, g.getBoundingBox().inflate(60))) if (m.getY() < -52.5) in++; else roof++; return new int[]{in, roof}; });
+        say("the house: inside " + up[0] + ", on the roof " + up[1]); check(up[1] >= 1 && up[0] + up[1] == 12, "and a house keeps its men on the roof: inside " + up[0] + ", on it " + up[1]); cmd("kill @e[type=!player]");
+    }
+    /** What a killed soldier leaves, and what becomes of the dummy he held when a player has it. */
+    private void spoils() {
+        boolean guns = srv(l -> !com.monolith.f35b.item.CarbineItem.gun("ak12", 30).isEmpty()); cmd("gamemode survival @a"); cmd("clear @a"); cmd("tp @a 6520 -60 -40 0 0"); waitTicks(20);
+        cmd("give @a monolith_f35b:carbine"); waitTicks(30); String has = srv(l -> { ItemStack q = l.players().get(0).getInventory().getItem(0); return net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(q.getItem()).getPath() + " " + q.getComponentsPatch(); }); say("the dummy in a player's pocket is " + has);
+        check(guns ? has.startsWith("ak12 ") && has.contains("30") : has.startsWith("carbine"), guns ? "the dummy turns into a gun that fires, with a full magazine" : "without guns in the mod it stays what it is"); shot("g_30_dummy");
+        cmd("kill @e[type=item]"); cmd("gamemode creative @a"); if (!guns) return;
+        String[] trade = {"rifleman", "machine gunner", "sniper", "tank hunter", "air defence", "jammer", "reserve"}; java.util.Map<String, Integer> all = new java.util.TreeMap<>(); boolean every = true, loaded = true;
+        for (int role = 0; role < 7; role++) {
+            final int k = role; java.util.List<String> left = srv(l -> { var pl = l.players().get(0); for (int i = 0; i < 40; i++) { var m = com.monolith.f35b.MonolithF35B.SOLDIER.create(l, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED); m.side = com.monolith.f35b.entity.Sides.ENEMY; m.role = k; m.setPos(6520.5, -60, -30.5); l.addFreshEntity(m); m.hurtServer(l, l.damageSources().playerAttack(pl), 500); }
+                java.util.List<String> q = new java.util.ArrayList<>(); for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(6510, -62, -40, 6530, -50, -20))) { ItemStack i = e.getItem(); q.add(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(i.getItem()).getPath() + "*" + i.getCount() + (i.getItem() instanceof net.minecraft.world.item.Item g && i.getComponentsPatch().toString().contains("gun_ammo") ? "!" : "")); e.discard(); } return q; });
+            for (String q : left) all.merge(q.split("\\*")[0], Integer.parseInt(q.split("\\*")[1].replace("!", "")), Integer::sum); every &= left.stream().anyMatch(q -> q.startsWith("ammo_")); for (String q : left) if (java.util.List.of("aks", "ak12", "hk416", "pecheneg", "svd").contains(q.split("\\*")[0])) loaded &= q.endsWith("!"); say("forty of a trade, " + trade[k] + ": " + left);
+        }
+        say("two hundred and eighty soldiers have left " + all); check(every, "every trade leaves rounds of its own"); check(loaded && all.keySet().stream().anyMatch(q -> java.util.List.of("aks", "ak12", "hk416", "pecheneg", "svd").contains(q)), "some leave their guns, with rounds in them"); check(!all.containsKey("carbine"), "and nobody leaves the dummy"); cmd("kill @e[type=item]");
     }
 
     // ------------------------------------------------------------------ M2A3
@@ -3782,6 +3808,17 @@ public class Autopilot implements ClientModInitializer {
             srv(l -> { com.monolith.f35b.war.Rig.oldWar(true); return 0; }); waitTicks(20); check(!drawn.getAsBoolean(), "where the old war mod draws its own, ours is not drawn over it"); srv(l -> { com.monolith.f35b.war.Rig.oldWar(false); return 0; }); waitTicks(20); check(drawn.getAsBoolean(), "without that mod it is back");
             os("settings"); sleep(300); shot("f_04d_settings"); key("Мини-карта в углу", "home"); run(m -> { if (m.screen != null) m.screen.onClose(); com.monolith.f35b.client.os.Os.set.mini = true; });
         });
+        each("front ward", () -> {
+            // a place the map of the world names: nobody's, for everybody, and no blast opens it
+            int wx = gx + 1400, wz = gz; at(wx + 0.5, -50, wz - 14, wx, -58, wz); waitTicks(60); cmd("fill " + (wx - 3) + " -60 " + (wz - 3) + " " + (wx + 3) + " -56 " + (wz + 3) + " stone"); cmd("setblock " + wx + " -58 " + (wz - 3) + " glass"); waitTicks(10);
+            java.util.function.IntSupplier stones = () -> srv(l -> { int n = 0; for (var q : net.minecraft.core.BlockPos.betweenClosed(wx - 3, -60, wz - 3, wx + 3, -56, wz + 3)) if (l.getBlockState(q).is(net.minecraft.world.level.block.Blocks.STONE)) n++; return n; });
+            Runnable boom = () -> { srv(l -> { l.explode(null, wx + 0.5, -58.5, wz - 4.2, 5f, net.minecraft.world.level.Level.ExplosionInteraction.TNT); return 0; }); waitTicks(12); };
+            int all = stones.getAsInt(); srv(l -> { com.monolith.f35b.war.War.ward = (w, q) -> Math.abs(q.getX() - wx) < 20 && Math.abs(q.getZ() - wz) < 20 || Math.abs(q.getX() - gx) < 40 && Math.abs(q.getZ() - gz) < 40; return 0; });
+            boom.run(); int kept = stones.getAsInt(); boolean pane = srv(l -> l.getBlockState(new net.minecraft.core.BlockPos(wx, -58, wz - 3)).isAir()); check(all == 244 && kept == all && pane, "a blast at the wall of a warded place takes the pane and not one stone: " + all + " -> " + kept + ", the pane is gone " + pane);
+            String land = srv(l -> { var j = Mate.join(l, "Karl", gx + 5, -60, gz + 4, 180); var q = new net.minecraft.core.BlockPos(gx + 9, -60, gz + 9); boolean with = com.monolith.f35b.war.War.mayPut(j, l, q); var w = com.monolith.f35b.war.War.ward; com.monolith.f35b.war.War.ward = null; boolean without = com.monolith.f35b.war.War.mayPut(j, l, q); Mate.leave(j); return with + " " + without; });
+            check(land.equals("true false"), "in somebody's region it is still for everybody, the rest of the region is not: " + land);
+            boom.run(); int left = stones.getAsInt(); check(left < all - 10, "and without a ward the same blast makes a hole: " + left);
+        });
         each("front commands", () -> {
             String who = get(m -> m.player.getGameProfile().name()); cmd("monolith lead " + who + " " + (gx + 200) + " -60 " + gz + " Замки хранилища");
             check(wait(4, m -> com.monolith.f35b.client.os.Os.route != null && com.monolith.f35b.client.os.Os.route[0] == gx + 200 && com.monolith.f35b.client.os.Os.routeName.equals("Замки хранилища")), "the server shows him the way as if he had set it himself"); sleep(900); shot("f_04e_lead"); run(m -> com.monolith.f35b.client.os.Os.route = null);
@@ -5534,8 +5571,18 @@ public class Autopilot implements ClientModInitializer {
             cmd("execute at " + me + " run mw wake"); waitTicks(60); cmd("gamemode spectator " + me); mapAt(me, -4865.5, 50, 203.5, -4876.5, 50, 192.5); waitTicks(40); shot("map_13a_crypt");
             check(block(-4863, 49, 205).equals("minecraft:spawner") && block(-4882, 49, 186).equals("minecraft:spawner"), "cages stand in the hall of bones"); cmd("gamemode creative " + me); mapAt(me, -4866.5, 49, 201.5, -4862.5, 49.5, 205.5);
             boolean bred = wait(75, m -> { for (var e : m.level.entitiesForRendering()) { String n = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath(); if ((n.equals("skeleton") || n.equals("husk")) && e.distanceTo(m.player) < 26) return true; } return false; }); check(bred, "and something comes out of them"); shot("map_13b_cage");
-            cmd("gamemode spectator " + me); mapAt(me, -4871.5, 40, 206.5, -4871.5, 42.5, 196.5); waitTicks(60); int men = beings("monolith_f35b:soldier", 40); check(men >= 6, "the shard on the third level has its own guard: " + men); shot("map_13c_shard");
+            cmd("gamemode spectator " + me); mapAt(me, -4871.5, 40, 206.5, -4871.5, 42.5, 196.5); waitTicks(60); int men = beings("monolith_f35b:soldier", 40); check(men >= 10, "the shard on the third level has its own guard, and it stands down here: " + men); shot("map_13c_shard");
             mapAt(me, -545.5, 71, 30.5, -545.5, 69, 19.5); waitTicks(40); shot("map_14_hut"); mapAt(me, 0.5, 29, 18.5, 0.5, 30, 4.5); waitTicks(40); shot("map_14a_maze"); cmd("gamemode creative " + me);
+        });
+        each("what lies in the chests", () -> {
+            // every kind of chest, thrown out on the ground by the server forty times: guns are guns, with rounds in them, and the dummy is nowhere
+            cmd("gamemode creative " + me); mapAt(me, -2380.5, 90, -2600.5, -2380, 80, -2590); int gy = get(m -> m.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, -2381, -2590)); java.util.List<String> guns = java.util.List.of("pm", "grach", "shotgun", "mp5", "vityaz", "aks", "ak12", "hk416", "val", "vss", "svd", "pecheneg", "barrett", "gauss");
+            for (String t : new String[]{"weapons", "ammo", "command", "bunker", "vault", "drop", "crypt", "crypt_deep"}) {
+                cmd("kill @e[type=item]"); for (int i = 0; i < 40; i++) cmd("loot spawn -2380 " + (gy + 1) + " -2590 loot monolith_world:chests/" + t); waitTicks(30);
+                String got = get(m -> { java.util.Map<String, Integer> n = new java.util.TreeMap<>(); int bare = 0, all = 0; for (var e : m.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.item.ItemEntity q) { all++; String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(q.getItem().getItem()).getPath(); if (guns.contains(id)) { n.merge(id, 1, Integer::sum); if (!q.getItem().getComponentsPatch().toString().contains("gun_ammo")) bare++; } if (id.equals("carbine")) n.merge(id, 1, Integer::sum); } return all + " things, bare " + bare + ", guns " + n; });
+                say("forty chests of " + t + ": " + got); check(!got.startsWith("0 ") && got.contains("bare 0,") && !got.contains("carbine") && (t.equals("ammo") || !got.endsWith("guns {}")), "chests of " + t + ": what is a gun fires, " + got);
+            }
+            cmd("kill @e[type=item]");
         });
         each("the alarm is over", () -> {
             if (called[0] == 0) return; mapAt(me, -104.5, 90, 346.5, -104.5, 69, 369.5); boolean gone = false;
