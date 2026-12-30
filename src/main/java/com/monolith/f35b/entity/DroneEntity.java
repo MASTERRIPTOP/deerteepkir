@@ -34,7 +34,14 @@ import java.util.function.Consumer;
  * Lyuty, Kosa, Lis-2, Strizh, or a peaceful one: Orlan-10, camera quadcopter, farm hexacopter. While someone flies it he "rides" it, which keeps the chunks loading around the camera;
  * his body stays behind, see {@link Operators}. Without anybody it goes on by itself: to a map target, after an aircraft, or down.
  */
-public class DroneEntity extends Entity implements MonolithVehicle {
+public class DroneEntity extends Entity implements MonolithVehicle, Follow.Seen {
+    /** What others fly is shown here as it went, see {@link Follow}. */
+    private final Follow follow = new Follow();
+    private final net.minecraft.world.entity.InterpolationHandler glide = new net.minecraft.world.entity.InterpolationHandler(this, 2);
+    @Override public Follow follow() { return follow; }
+    @Override public Quat lies() { return q; }
+    @Override public net.minecraft.world.entity.InterpolationHandler getInterpolation() { return glide; }
+
     public static final int QX = 0, QY = 1, QZ = 2, QW = 3, PHASE = 4, PROP = 5, SPEED = 6, BANK = 7, ARMED = 8, AUTO = 9, AX = 10, AZ = 11, AGE = 12, HP = 13, LEG = 14, ARMS = 15, FLARES = 16, DECOY = 17, HX = 18, HY = 19, HZ = 20, HD = 21, COUNT = 22;
     /** Who steers: the operator, the map route, straight at a marked spot, or the seeker of the interceptor (AX is then an entity id). */
     public static final int HAND = 0, ROUTE = 1, SPOT = 2, CHASE = 3, HOME = 4, LOITER = 5;
@@ -431,14 +438,20 @@ public class DroneEntity extends Entity implements MonolithVehicle {
         spinOld = spin;
         super.tick();
         if (level().isClientSide()) {
-            if (locallyControlled && clientFly != null) { clientFly.accept(this); fromServer(); fillVis(); }
-            else { float[] v = new float[COUNT]; for (int i = 0; i < COUNT; i++) v[i] = entityData.get(SYNC[i]); adopt(v); fromServer(); System.arraycopy(v, 0, vis, 0, COUNT); }
+            if (locallyControlled && clientFly != null) { glide.cancel(); follow.carried(); clientFly.accept(this); fromServer(); fillVis(); }
+            else {
+                if (follow.show(this, q)) glide.cancel(); else glide.interpolate();
+                float[] v = new float[COUNT]; for (int i = 0; i < COUNT; i++) v[i] = entityData.get(SYNC[i]);
+                adopt(follow.late(v)); fromServer(); System.arraycopy(v, 0, vis, 0, COUNT);
+                if (follow.q() != null) { q = follow.q(); if (!st.hover) st.dir = q.forward(); }
+            }
             spin += vis[PROP] * 1.9f;
             if (clientEffects != null) clientEffects.accept(this);
             return;
         }
         if (staged) { fillVis(); for (int i = 0; i < COUNT; i++) entityData.set(SYNC[i], vis[i]); return; }
         ServerLevel sl = (ServerLevel) level();
+        com.monolith.f35b.net.Tracks.step(this, follow, q, getControllingPassenger() == null || silent > 12);
         com.monolith.f35b.war.Blame.fly(this);                                   // the way it came, for the replay
         if (decoy > 0) decoy--;
         if (wait > 0 && --wait == 0) st.armed = true;

@@ -45,7 +45,9 @@ public final class Solid implements TankModel.Ground {
 
     public final Heavy h;
     private final Entity e;
-    /** Copies of what is simulated elsewhere glide between the positions the server sends. */
+    /** What is moved elsewhere is shown here as it went, see {@link Follow}. */
+    public final Follow follow = new Follow();
+    /** And glides between the positions the server sends when nothing has been told about its way. */
     public final InterpolationHandler glide;
     private DoubleBinaryOperator height = (x, z) -> -1e9;
     private final float[] grip = new float[N], soft = new float[N];
@@ -70,7 +72,7 @@ public final class Solid implements TankModel.Ground {
     public Solid(Heavy h) { this.h = h; e = h.self(); fuel = new com.monolith.f35b.oil.Fuel(e); glide = new InterpolationHandler(e, 2); }
 
     /** Everything heavy in this world. */
-    static java.util.List<Heavy> all(Level l) { Map<Integer, Heavy> m = WORLD.get(l); return m == null ? java.util.List.of() : new java.util.ArrayList<>(m.values()); }
+    public static java.util.List<Heavy> all(Level l) { Map<Integer, Heavy> m = WORLD.get(l); return m == null ? java.util.List.of() : new java.util.ArrayList<>(m.values()); }
     private static V3 at(Entity e) { return new V3(e.getX(), e.getY(), e.getZ()); }
 
     // ================================================================== every tick, both sides
@@ -85,7 +87,12 @@ public final class Solid implements TankModel.Ground {
         if (!client) { fuel.tick(); Glass.tick(h); Burn.tick(h); com.monolith.f35b.garage.Keys.tick(h); if ((e.tickCount & 1) == 0 && !lashed() && r.vel.lenSq() > 0.1) com.monolith.f35b.block.Army.press((ServerLevel) l, h); }
         if (calm > 0) calm--;
         if (bumped > 0) bumped--;
-        if (client) { if (mine) glide.cancel(); else glide.interpolate(); }
+        if (client) {
+            if (mine) { glide.cancel(); follow.mine(e, r); }
+            else if (lashed()) { follow.carried(); glide.interpolate(); }
+            else if (follow.show(e, r.q)) glide.cancel();
+            else glide.interpolate();
+        }
         if (!mine) {
             r.pos = at(e);
             if (client) { r.vel = seen == null || r.pos.sub(seen).len() > 12 ? V3.ZERO : r.pos.sub(seen).mul(20); r.omega = V3.ZERO; }
@@ -100,6 +107,9 @@ public final class Solid implements TankModel.Ground {
         if ((!client || mine) && !lashed()) meet(all, r, client, mine);
         last = r.vel;
     }
+
+    /** After the server's last word has been taken over: the way it lies is that of the picture. */
+    public void look() { Quat q = follow.q(); if (q != null) h.rigid().q = q; }
 
     private static boolean still(Rigid r) { return r.vel.lenSq() < 4e-4 && r.omega.lenSq() < 4e-4; }
 

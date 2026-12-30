@@ -259,7 +259,8 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
             } else {
                 float[] v = new float[COUNT];
                 for (int i = 0; i < COUNT; i++) v[i] = entityData.get(SYNC[i]);
-                adopt(v, true);
+                adopt(solid.follow.late(v), true);
+                solid.look();
             }
             mastOld = mast; mast = Math.max(0, Math.min(1, mast + (emitting() ? 0.025f : -0.025f)));
             if (clientEffects != null) clientEffects.accept(this);

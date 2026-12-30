@@ -132,6 +132,7 @@ public class WreckEntity extends Entity implements Heavy {
         if (level().isClientSide()) {
             solid.tick();
             body.q = new Quat(entityData.get(QX), entityData.get(QY), entityData.get(QZ), entityData.get(QW)).normalize();
+            solid.look();
             if (tickCount == 1) prevQ = body.q;
             smoke();
             return;

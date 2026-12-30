@@ -365,7 +365,8 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
             } else {
                 float[] v = new float[COUNT];
                 for (int i = 0; i < COUNT; i++) v[i] = entityData.get(SYNC[i]);
-                adopt(v);
+                adopt(solid.follow.late(v, DRIVEN));
+                solid.look();
                 System.arraycopy(v, DRIVEN, vis, DRIVEN, COUNT - DRIVEN);
                 st.vel = new V3(getX() - xo, getY() - yo, getZ() - zo).mul(20);
             }

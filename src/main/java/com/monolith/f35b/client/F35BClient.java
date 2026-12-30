@@ -56,6 +56,7 @@ public class F35BClient implements ClientModInitializer {
         PickupClient.init();
         JamClient.init();
         PhysClient.init();
+        TracksClient.init();
         DroneClient.init();
         ArmsClient.init();
         TerminalScreen.setup();

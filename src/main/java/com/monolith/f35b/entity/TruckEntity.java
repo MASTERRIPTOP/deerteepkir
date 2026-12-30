@@ -207,7 +207,8 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
             } else {
                 float[] v = new float[COUNT];
                 for (int i = 0; i < COUNT; i++) v[i] = entityData.get(SYNC[i]);
-                adopt(v, true);
+                adopt(solid.follow.late(v), true);
+                solid.look();
             }
             if (clientEffects != null) clientEffects.accept(this);
         } else {

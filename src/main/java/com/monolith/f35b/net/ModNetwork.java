@@ -252,10 +252,9 @@ public final class ModNetwork {
         ServerPlayNetworking.registerGlobalReceiver(PickupState.TYPE, (p, ctx) -> {
             var player = ctx.player();
             if (!(player.level().getEntity(p.id()) instanceof PickupEntity t)) return;
-            if (t.getControllingPassenger() != player || !p.sane() || t.distanceToSqr(p.x(), p.y(), p.z()) > 50 * 50) return;
+            if (t.getControllingPassenger() != player || !p.sane() || Tracks.far(player, t, p.x(), p.y(), p.z(), 50)) return;
             t.moved(p.x(), p.y(), p.z(), new V3(p.vx(), p.vy(), p.vz()), p.vis());
-            t.positionRider(player);
-            player.level().getChunkSource().move(player);
+            Tracks.told(player, t);
         });
         ServerPlayNetworking.registerGlobalReceiver(PickupOrder.TYPE, (p, ctx) -> {
             if (com.monolith.f35b.life.Life.down(ctx.player())) return;                     // a wounded man in the back gives no orders
@@ -631,25 +630,23 @@ public final class ModNetwork {
         ServerPlayNetworking.registerGlobalReceiver(DroneState.TYPE, (p, ctx) -> {
             var player = ctx.player();
             if (!(player.level().getEntity(p.id()) instanceof DroneEntity t)) return;
-            if (t.getControllingPassenger() != player || !p.sane() || t.distanceToSqr(p.x(), p.y(), p.z()) > 60 * 60) return;
+            if (t.getControllingPassenger() != player || !p.sane() || Tracks.far(player, t, p.x(), p.y(), p.z(), 60)) return;
             t.adopt(p.vis());
             t.ay = p.ay() < -9000 ? Double.NaN : p.ay();
             t.follow(p.x(), p.y(), p.z());
-            t.positionRider(player);
-            player.level().getChunkSource().move(player);
+            Tracks.told(player, t);
         });
         PayloadTypeRegistry.playC2S().register(RigState.TYPE, RigState.CODEC);
         PayloadTypeRegistry.playC2S().register(RigOrder.TYPE, RigOrder.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(RigState.TYPE, (p, ctx) -> {
             var player = ctx.player();
             if (!(player.level().getEntity(p.id()) instanceof RigEntity t)) return;
-            if (t.getControllingPassenger() != player || !p.sane() || t.distanceToSqr(p.x(), p.y(), p.z()) > 40 * 40) return;
+            if (t.getControllingPassenger() != player || !p.sane() || Tracks.far(player, t, p.x(), p.y(), p.z(), 40)) return;
             t.adopt(p.vis(), false);
             t.st.vel = new V3(p.vx(), p.vy(), p.vz());
             t.st.pos = new V3(p.x(), p.y(), p.z());
             t.applyToEntity();
-            t.positionRider(player);
-            player.level().getChunkSource().move(player);
+            Tracks.told(player, t);
         });
         ServerPlayNetworking.registerGlobalReceiver(RigOrder.TYPE, (p, ctx) -> {
             if (ctx.player().level().getEntity(p.id()) instanceof RigEntity t && t.seats().acts(com.monolith.f35b.entity.Seats.GUNNER) == ctx.player()) t.order(ctx.player(), p.what(), p.a(), p.b());
@@ -657,13 +654,12 @@ public final class ModNetwork {
         ServerPlayNetworking.registerGlobalReceiver(TruckState.TYPE, (p, ctx) -> {
             var player = ctx.player();
             if (!(player.level().getEntity(p.id()) instanceof TruckEntity t)) return;
-            if (t.getControllingPassenger() != player || !p.sane() || t.distanceToSqr(p.x(), p.y(), p.z()) > 40 * 40) return;
+            if (t.getControllingPassenger() != player || !p.sane() || Tracks.far(player, t, p.x(), p.y(), p.z(), 40)) return;
             t.adopt(p.vis(), false);
             t.st.vel = new V3(p.vx(), p.vy(), p.vz());
             t.st.pos = new V3(p.x(), p.y(), p.z());
             t.applyToEntity();
-            t.positionRider(player);
-            player.level().getChunkSource().move(player);
+            Tracks.told(player, t);
         });
         ServerPlayNetworking.registerGlobalReceiver(TruckOrder.TYPE, (p, ctx) -> {
             if (p.xz().length > 80) return;
@@ -676,50 +672,46 @@ public final class ModNetwork {
         ServerPlayNetworking.registerGlobalReceiver(HeliState.TYPE, (p, ctx) -> {
             var player = ctx.player();
             if (!(player.level().getEntity(p.id()) instanceof HeliEntity t)) return;
-            if (t.getControllingPassenger() != player || !p.sane() || t.distanceToSqr(p.x(), p.y(), p.z()) > 80 * 80) return;
+            if (t.getControllingPassenger() != player || !p.sane() || Tracks.far(player, t, p.x(), p.y(), p.z(), 80)) return;
             t.adopt(p.vis(), false);
             t.st.vel = new V3(p.vx(), p.vy(), p.vz());
             t.st.pos = new V3(p.x(), p.y(), p.z());
             t.applyToEntity();
-            t.positionRider(player);
-            player.level().getChunkSource().move(player);
+            Tracks.told(player, t);
             com.monolith.f35b.physics.Ahead.wake(t, p.vx(), p.vz());
         });
         ServerPlayNetworking.registerGlobalReceiver(TankState.TYPE, (p, ctx) -> {
             var player = ctx.player();
             if (!(player.level().getEntity(p.id()) instanceof TankEntity t)) return;
-            if (t.getControllingPassenger() != player || !p.sane() || t.distanceToSqr(p.x(), p.y(), p.z()) > 40 * 40) return;
+            if (t.getControllingPassenger() != player || !p.sane() || Tracks.far(player, t, p.x(), p.y(), p.z(), 40)) return;
             t.adopt(p.vis(), false);
             t.st.vel = new V3(p.vx(), p.vy(), p.vz());
             t.st.pos = new V3(p.x(), p.y(), p.z());
             t.applyToEntity();
-            t.positionRider(player);
-            player.level().getChunkSource().move(player);
+            Tracks.told(player, t);
         });
         PayloadTypeRegistry.playC2S().register(LunState.TYPE, LunState.CODEC);
         PayloadTypeRegistry.playC2S().register(LunOrder.TYPE, LunOrder.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(LunState.TYPE, (p, ctx) -> {
             var player = ctx.player();
             if (!(player.level().getEntity(p.id()) instanceof LunEntity t)) return;
-            if (t.getControllingPassenger() != player || !p.sane() || t.distanceToSqr(p.x(), p.y(), p.z()) > 80 * 80) return;
+            if (t.getControllingPassenger() != player || !p.sane() || Tracks.far(player, t, p.x(), p.y(), p.z(), 80)) return;
             t.adopt(p.vis(), false);
             t.st.vel = new V3(p.vx(), p.vy(), p.vz());
             t.st.pos = new V3(p.x(), p.y(), p.z());
             t.applyToEntity();
-            t.positionRider(player);
-            player.level().getChunkSource().move(player);
+            Tracks.told(player, t);
         });
         PayloadTypeRegistry.playC2S().register(ShipState.TYPE, ShipState.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(ShipState.TYPE, (p, ctx) -> {
             var player = ctx.player();
             if (!(player.level().getEntity(p.id()) instanceof com.monolith.f35b.entity.ShipEntity t)) return;
-            if (t.getControllingPassenger() != player || !p.sane() || t.distanceToSqr(p.x(), p.y(), p.z()) > 80 * 80) return;
+            if (t.getControllingPassenger() != player || !p.sane() || Tracks.far(player, t, p.x(), p.y(), p.z(), 80)) return;
             t.adopt(p.vis(), false);
             t.st.vel = new V3(p.vx(), p.vy(), p.vz());
             t.st.pos = new V3(p.x(), p.y(), p.z());
             t.applyToEntity();
-            t.positionRider(player);
-            player.level().getChunkSource().move(player);
+            Tracks.told(player, t);
         });
         ServerPlayNetworking.registerGlobalReceiver(LunOrder.TYPE, (p, ctx) -> {
             if (ctx.player().level().getEntity(p.id()) instanceof com.monolith.f35b.entity.ShipEntity s && Double.isFinite(p.x() + p.y() + p.z())) { s.order(ctx.player(), p.what(), p.target(), new net.minecraft.world.phys.Vec3(p.x(), p.y(), p.z())); return; }
@@ -823,13 +815,12 @@ public final class ModNetwork {
             var player = ctx.player();
             if (!(player.level().getEntity(p.id()) instanceof AircraftEntity jet)) return;
             if (jet.getControllingPassenger() != player || !p.sane()) return;   // only the pilot may drive
-            if (jet.distanceToSqr(p.x(), p.y(), p.z()) > 200 * 200) return;     // and not teleport
+            if (Tracks.far(player, jet, p.x(), p.y(), p.z(), 200)) return;     // and not teleport
             jet.adopt(p.vis());
             jet.st.vel = new V3(p.vx(), p.vy(), p.vz());
             jet.st.pos = new V3(p.x(), p.y(), p.z());
             jet.applyToEntity();
-            jet.positionRider(player);
-            player.level().getChunkSource().move(player);        // keep chunks loading around the pilot
+            Tracks.told(player, jet);
             double ws = com.monolith.f35b.physics.FlightModel.worldScale(jet.st.vel.len());
             com.monolith.f35b.physics.Ahead.wake(jet, p.vx() * ws, p.vz() * ws);                                       // and the land ahead is made before he is there
         });

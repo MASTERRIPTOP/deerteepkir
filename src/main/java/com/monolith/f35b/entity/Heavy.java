@@ -7,8 +7,10 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.entity.player.Player;
 
 /** Has weight: can be rammed, thrown by a blast, turned over, sunk and towed. */
-public interface Heavy {
+public interface Heavy extends Follow.Seen {
     Solid solid();
+    @Override default Follow follow() { return solid().follow; }
+    @Override default Quat lies() { return rigid().q; }
     Rigid rigid();
     Body.Shape hullShape();
     /** Moves the entity to where its rigid body is. */

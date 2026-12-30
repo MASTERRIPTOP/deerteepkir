@@ -575,7 +575,8 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     private void readSynced() {
         float[] v = new float[COUNT];
         for (int i = 0; i < COUNT; i++) v[i] = entityData.get(SYNC[i]);
-        adopt(v);
+        adopt(solid.follow.late(v));
+        solid.look();
     }
 
     /** Interpolated value for the renderer. */
