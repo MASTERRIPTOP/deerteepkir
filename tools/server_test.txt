@@ -128,4 +128,42 @@ summon minecraft:tnt -4808.5 121 200.5 {fuse:2}
 #wait 3
 execute if block -4820 120 200 minecraft:stone if block -4820 120 202 minecraft:air run say CHECK_A_BLAST_LEAVES_A_WARDED_WALL
 execute if block -4809 120 200 minecraft:air run say CHECK_AND_BREAKS_ONE_OUTSIDE
+# ---- the map 1.5.0: a store of shells, the hour of plenty, the hall of the Warden
+mw fresh
+forceload add 3130 -5970 3278 -5822
+#wait 45
+execute positioned 3204 75 -5896 run mw wake
+#wait 6
+execute if data block 3242 75 -5928 {LootTable:"monolith_world:chests/rounds_ru_plain"} run say CHECK_CRATE_OF_THE_DEPOT_IS_FULL
+# one crate is empty, one has two things left, one is somebody's store, one is broken
+data remove block 3242 75 -5928 LootTable
+data remove block 3242 75 -5925 LootTable
+item replace block 3242 75 -5925 container.3 with minecraft:dirt 5
+item replace block 3242 75 -5925 container.7 with minecraft:bread 2
+data remove block 3222 75 -5928 LootTable
+item replace block 3222 75 -5928 container.0 with minecraft:dirt 5
+item replace block 3222 75 -5928 container.1 with minecraft:stone 5
+item replace block 3222 75 -5928 container.2 with minecraft:sand 5
+item replace block 3222 75 -5928 container.3 with minecraft:oak_log 5
+item replace block 3222 75 -5928 container.4 with minecraft:diamond 5
+setblock 3222 75 -5925 air
+forceload add -1520 -4230 -1500 -4120
+#wait 20
+execute if block -1513 74 -4221 minecraft:wheat run say CHECK_CORN_STANDS
+setblock -1513 74 -4221 air
+setblock -1513 73 -4221 dirt
+#wait 2
+mw fresh now
+#wait 12
+execute positioned 3204 75 -5896 run mw wake
+#wait 6
+execute if data block 3242 75 -5928 {LootTable:"monolith_world:chests/rounds_ru_plain"} run say CHECK_EMPTY_CRATE_IS_FULL_AGAIN
+execute if data block 3242 75 -5925 Items[{Slot:3b,id:"minecraft:dirt"}] if data block 3242 75 -5925 Items[2] run say CHECK_TWO_THINGS_LEFT_AND_NEW_ONES_BESIDE
+execute unless data block 3222 75 -5928 Items[5] if data block 3222 75 -5928 Items[{id:"minecraft:diamond",count:5}] run say CHECK_A_STORE_IS_LEFT_ALONE
+execute if data block 3222 75 -5925 {LootTable:"monolith_world:chests/rounds_ru_plain"} run say CHECK_BROKEN_CRATE_STANDS_AGAIN
+execute if block -1513 74 -4221 minecraft:wheat if block -1513 73 -4221 minecraft:farmland run say CHECK_CORN_IS_BACK
+execute if block 234 52 264 minecraft:end_portal_frame run fill 234 51 264 234 56 265 air
+#wait 8
+execute if block 234 52 264 minecraft:end_portal_frame if block 234 51 264 minecraft:gilded_blackstone if block 234 53 265 minecraft:obsidian run say CHECK_A_BROKEN_LOCK_IS_SET_ANEW
+execute if block 250 74 255 minecraft:red_concrete if block 242 78 243 minecraft:polished_blackstone run say CHECK_HALL_OF_THE_WARDEN
 mw check

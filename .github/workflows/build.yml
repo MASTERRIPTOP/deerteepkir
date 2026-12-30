@@ -66,7 +66,7 @@ jobs:
           grep -aq 'MWROADS chunks=[1-9][0-9]* columns=[1-9][0-9]* grown=0 light=[0-9]* beside=[1-9]' ev/upgrade_new.log || { echo "the track of the old world is not clear"; exit 1; }
           grep -a 'MWMEND' ev/upgrade_new.log | tail -1 | grep -q ' waiting=0$' || { echo "the mending has not come to an end"; exit 1; }
           ! grep -a "ERROR\|Exception" ev/upgrade_new.log | grep -v "yggdrasil\|authlib\|Realms" | grep -q . && echo "no errors in the log of the world that went on"
-          echo "a world begun by 1.2.0 goes on under 1.3.0: what was built stands, the land meets without a seam, the bunker is as it was left, the roads are cleared and the road meets its street"
+          echo "a world begun by 1.2.0 goes on under this map: what was built stands, the land meets without a seam, the bunker is as it was left, the roads are cleared and the road meets its street"
       - name: A world of 1.3.0 goes on under this map
         if: contains(github.event.head_commit.message, '[upgrade]')
         run: |
@@ -85,11 +85,11 @@ jobs:
           cp sv3/world/monolith_world/state.json ev/state_14.json; cp sv3/config/monolith_world*.json ev/ 2>/dev/null || true
           grep -a 'MWCHECK spawn\|MWMEND\|begun under\|mwboard bunker' ev/upgrade_14.log | cut -c1-240
           for k in $(grep -o 'CHECK_[A-Z_]*' tools/upgrade_4.txt | sort -u); do grep -q "\] $k\$" ev/upgrade_14.log || { echo "under the new map the world of 1.3.0 never said $k"; grep -a "CHECK_\|mwboard\|MWMEND\|ERROR" ev/upgrade_14.log | tail -30; exit 1; }; done
-          grep -aq 'MWCHECK spawn -1968 70 -964 yaw 0 edition 2 ' ev/upgrade_14.log || { echo "newcomers do not appear on the platform"; exit 1; }
+          grep -aq 'MWCHECK spawn -1968 70 -964 yaw 0 edition 3 ' ev/upgrade_14.log || { echo "newcomers do not appear on the platform"; exit 1; }
           grep -a 'MWMEND' ev/upgrade_14.log | tail -1 | grep -q ' waiting=0$' || { echo "the mending has not come to an end"; exit 1; }
-          grep -q '"vault_reward": 100000' sv3/config/monolith_world.json && [ -f sv3/config/monolith_world.before-1.4.json ] || { echo "the settings were not renewed"; exit 1; }
+          grep -q '"vault_reward": 100000' sv3/config/monolith_world.json && [ -f sv3/config/monolith_world.before-1.5.json ] || { echo "the settings were not renewed"; exit 1; }
           ! grep -a "ERROR\|Exception" ev/upgrade_14.log | grep -v "yggdrasil\|authlib\|Realms" | grep -q . && echo "no errors in the log of the world that went on"
-          echo "a world begun by 1.3.0 goes on under 1.4.0: the platform, the locks, the bunker and the catacombs are built into it, what was built stands"
+          echo "a world begun by 1.3.0 goes on under this map: the platform, the locks, the bunker, the catacombs and the new bases are built into it, what was built stands"
       - name: A player without the map joins
         if: contains(github.event.head_commit.message, '[join]') && contains(github.event.head_commit.message, '[server]')
         run: |

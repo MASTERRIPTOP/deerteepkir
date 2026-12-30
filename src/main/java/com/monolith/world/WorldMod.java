@@ -65,17 +65,18 @@ public class WorldMod implements ModInitializer {
     }
     private static volatile boolean up;
     /** Where people of an older map appeared; and the first tick, when every mod beside this one has started too. */
-    private static int[] before; private static boolean fresh;
+    /** Where the maps before this one let newcomers appear, the oldest first. */
+    private static java.util.List<int[]> before = java.util.List.of(); private static boolean fresh;
 
     private static void started(MinecraftServer s) {
         ServerLevel l = s.overworld(); up = on(l); if (!up) return;
         System.out.println("[monolith_world] " + Conf.load()); State.load(s);
-        Planet w = Planet.get(); Site first = w.layout.byId("hub"); int[] was = first == null || State.now.edition >= Planet.NOW || !State.now.spawn ? null : Cmd.arrive(first, Planet.NOW - 1);
-        before = first == null ? null : Cmd.arrive(first, Planet.NOW - 1); fresh = true;
+        Planet w = Planet.get(); Site first = w.layout.byId("hub"); boolean older = first != null && State.now.edition < Planet.NOW && State.now.spawn;
+        before = first == null ? java.util.List.of() : Cmd.arrivals(first); fresh = true;
         if (State.renew()) System.out.println("[monolith_world] this world was begun under an older map: its book is brought up to this one, " + State.now.gone.size() + " posts are given up");
         Gates.load(); Locks.load(); Ward.forget(); Fresh.forget(); Hook.tick();
         // newcomers of a world begun under an older map appeared on the old square: they appear on the new platform now, unless the owner has set the spawn elsewhere
-        if (was != null && Conf.now.set_spawn) { BlockPos at = l.getRespawnData().pos(); if (Math.abs(at.getX() - was[0]) <= 3 && Math.abs(at.getZ() - was[2]) <= 3) State.now.spawn = false; }
+        if (older && Conf.now.set_spawn) { BlockPos at = l.getRespawnData().pos(); for (int[] was : before) if (Math.abs(at.getX() - was[0]) <= 3 && Math.abs(at.getZ() - was[2]) <= 3) State.now.spawn = false; }
         if (Conf.now.set_spawn && !State.now.spawn) {
             Site hub = w.layout.byId("hub");
             if (hub != null) { int[] q = Cmd.arrive(hub); l.setRespawnData(LevelData.RespawnData.of(Level.OVERWORLD, new BlockPos(q[0], q[1], q[2]), q.length > 3 ? q[3] : 0, 0)); State.now.spawn = true; State.dirty = true; System.out.println("[monolith_world] spawn: " + hub.name + " " + q[0] + " " + q[1] + " " + q[2]);

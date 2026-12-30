@@ -4,7 +4,9 @@ forceload add -2000 -1000 -1936 -908
 forceload add 224 224 280 272
 forceload add -3680 3092 -3584 3188
 forceload add -4936 136 -4808 264
-#wait 110
+forceload add -2000 -3400 -1928 -3328
+forceload add -3440 -2910 -3360 -2834
+#wait 170
 mw mend
 execute if block -1968 69 -964 minecraft:red_concrete if block -1968 70 -970 minecraft:black_concrete run say CHECK_PLATFORM_IN_THE_OLD_TOWN
 execute if block -1960 69 -935 minecraft:gold_block if block -4872 90 200 minecraft:gold_block if block -4878 101 192 minecraft:oak_planks run say CHECK_WHAT_WAS_BUILT_STANDS
@@ -24,6 +26,10 @@ mw event close
 execute positioned -4872 78 200 run mw wake
 #wait 4
 execute if data block -4921 49 147 SpawnData{entity:{id:"minecraft:stray"}} if data block -4825 59 163 {LootTable:"monolith_world:chests/crypt_plain"} run say CHECK_CATACOMBS_IN_WILD_LAND_OF_BEFORE
+# the map 1.5.0: a store of shells and trenches on land that lay wild before, round what a hand has built there
+execute if block -1964 120 -3364 minecraft:gold_block if block -1990 78 -3364 minecraft:gold_block if block -1949 78 -3349 minecraft:oak_planks if block -3400 100 -2872 minecraft:gold_block run say CHECK_HAND_BUILT_ON_THE_NEW_PLACES_STANDS
+execute positioned -1964 80 -3364 run mw wake
+#wait 4
 mw check
 mw board
 mw mend

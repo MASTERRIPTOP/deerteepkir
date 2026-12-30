@@ -38,6 +38,8 @@ final class Cmd {
     static int[] arrive(Site s) { return arrive(s, Planet.NOW); }
     /** The same as the map of an older edition had it. The fourth number is the way one looks. */
     static int[] arrive(Site s, int ed) { for (Mark m : s.marks(ed)) if (m.kind.equals("spawn") || m.kind.equals("plaza")) return new int[]{m.x, m.y, m.z, Math.round(Float.parseFloat(m.get("yaw", "0")))}; return new int[]{s.x, Planet.get().ground(s.x, s.z) + 1, s.z, 0}; }
+    /** Every other square on which the maps before this one let people appear. */
+    static List<int[]> arrivals(Site s) { int[] now = arrive(s); List<int[]> l = new ArrayList<>(); for (int ed = 0; ed < Planet.NOW; ed++) { int[] q = arrive(s, ed); if (q[0] == now[0] && q[2] == now[2]) continue; boolean had = false; for (int[] o : l) had |= o[0] == q[0] && o[2] == q[2]; if (!had) l.add(q); } return l; }
     static String code(int x, int z) { int a = Math.floorDiv(x + Geo.HALF, 512), b = Math.floorDiv(z + Geo.HALF, 512); return (a >= 26 ? "A" : "") + (char) ('A' + a % 26) + "-" + (b + 1); }
 
     static void init() {

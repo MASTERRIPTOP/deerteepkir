@@ -4,7 +4,10 @@ forceload add -2000 -1000 -1936 -908
 forceload add 224 224 280 272
 forceload add -3680 3092 -3584 3188
 forceload add -4936 136 -4808 264
-#wait 110
+# wild land where the map 1.5.0 has a store of shells and a line of trenches
+forceload add -2000 -3400 -1928 -3328
+forceload add -3440 -2910 -3360 -2834
+#wait 150
 execute positioned -1986 69 -912 run mw wake
 #wait 3
 scoreboard objectives add t dummy
@@ -15,6 +18,11 @@ execute if block 234 52 264 minecraft:gray_concrete run say CHECK_OLD_CITADEL_HA
 setblock -1960 69 -935 minecraft:gold_block
 setblock -4872 90 200 minecraft:gold_block
 fill -4880 100 190 -4876 102 194 minecraft:oak_planks
+setblock -1964 120 -3364 minecraft:gold_block
+setblock -1990 78 -3364 minecraft:gold_block
+fill -1950 77 -3350 -1948 79 -3348 minecraft:oak_planks
+setblock -3400 100 -2872 minecraft:gold_block
+execute if block -1990 78 -3364 minecraft:gold_block run say CHECK_OLD_BUILT_IN_THE_WILD
 mw check
 save-all flush
 #wait 8
