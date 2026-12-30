@@ -83,8 +83,19 @@ public class WarlordEntity extends SoldierEntity {
     @Override protected void addAdditionalSaveData(ValueOutput o) { super.addAdditionalSaveData(o); o.putInt("stage", stage()); o.putBoolean("called", called); }
     @Override protected void readAdditionalSaveData(ValueInput n) { super.readAdditionalSaveData(n); int s = n.getIntOr("stage", WAIT); called = n.getBooleanOr("called", false); if (s != WAIT) { entityData.set(STAGE, s == SCENE || s == FALL ? FIRST : s); entityData.set(EYES, true); } }
     @Override public boolean fireImmune() { return true; }
+    /** As tall for a bullet as he is for the eye: the game measures a man again only when his size changes, and his has never been another. */
+    @Override public void tick() { if (getBbHeight() < 2.6f) refreshDimensions(); super.tick(); }
     @Override public boolean causeFallDamage(double d, float k, DamageSource s) { return false; }
-    @Override public void remove(RemovalReason r) { for (ServerBossEvent b : bars.values()) b.removeAllPlayers(); bars.clear(); super.remove(r); }
+    @Override public void remove(RemovalReason r) { for (ServerBossEvent b : bars.values()) b.removeAllPlayers(); bars.clear(); if (r.shouldDestroy() && level() instanceof ServerLevel && getTags().contains(com.monolith.f35b.war.Boss.TAG)) com.monolith.f35b.war.Boss.over(); super.remove(r); }
+    /** Within so many blocks of a place: ground he can come out on, under the open sky and level about him; null, there is none. */
+    public static Vec3 ground(ServerLevel l, int x, int z, int far) {
+        for (int r = 0; r <= far; r += 2) for (int i = 0, n = Math.max(1, r * 3); i < n; i++) {
+            int a = x + (int) Math.round(Math.cos(Math.PI * 2 * i / n) * r), b = z + (int) Math.round(Math.sin(Math.PI * 2 * i / n) * r), y = l.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, a, b); int good = 0;
+            for (int dx = -3; dx <= 3; dx++) for (int dz = -3; dz <= 3; dz++) for (int dy = 1; dy >= -1; dy--) if (Posts.stand(l, new BlockPos(a + dx, y + dy, b + dz))) { good++; break; }
+            if (good >= 42) return new Vec3(a + 0.5, y, b + 0.5);
+        }
+        return null;
+    }
 
     // ------------------------------------------------------------------ what he is
     private boolean dressed;

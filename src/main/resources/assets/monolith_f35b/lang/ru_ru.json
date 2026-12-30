@@ -120,6 +120,8 @@
   "entity.monolith_f35b.warlord": "ВОЕНАЧАЛЬНИК",
   "hud.monolith_f35b.g_company": "Рота в обход: %s",
   "hud.monolith_f35b.g_company_none": "Рота в обход: НЕТ",
+  "hud.monolith_f35b.g_ride_on": "Дозор на технике: ДА",
+  "hud.monolith_f35b.g_ride_off": "Дозор на технике: НЕТ",
   "subtitles.monolith_f35b.march_step": "Шаг роты",
   "hud.monolith_f35b.dart": "БОПС 25: %s",
   "hud.monolith_f35b.hei": "ОФС 25: %s",
