@@ -82,10 +82,12 @@ public final class LapClient {
     /** The server puts something to {@code to}. @return true if that is one lap on and has been done: nothing else about it changes */
     public static boolean jump(Entity e, Vec3 to) {
         V3 d = Lap.of(e, to);
-        if (d == null) return false;
         LocalPlayer p = Minecraft.getInstance().player;
+        if (d == null) return e == p && !p.isPassenger() && Lap.fresh() && p.position().distanceToSqr(to) < 130 * 130 && Lap.machine(p) != null;      // he went over with the machine he walks about in: the server's word for him is a moment old
         boolean me = p != null && (e == p || e.hasIndirectPassenger(p));
+        Heavy h = me ? Lap.machine(p) : null;
         Lap.shift(e, d);
+        if (h != null && Lap.of(h.self(), p.position()) != null) Lap.whole(h, d);
         if (me) land(d);
         return true;
     }

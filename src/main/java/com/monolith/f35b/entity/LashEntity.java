@@ -79,6 +79,12 @@ public class LashEntity extends Entity {
             things.add(h.self().getId()); Lap.men(h.self(), who);
         }
     }
+    /** The hold has gone one lap on: what is chained down in it is there already. */
+    static void lap(Entity carrier, V3 d) {
+        for (LashEntity e : ALL) if (!e.isRemoved() && e.level() == carrier.level() && e.entityData.get(CARRIER) == carrier.getId() && e.phase() != CHUTE) {
+            Heavy h = e.load(); if (Lap.of(e, carrier.position()) != null) Lap.shift(e, d); if (h != null && Lap.of(h.self(), carrier.position()) != null) Lap.shift(h.self(), d);
+        }
+    }
     /** How much is chained down in there. */
     public static int count(Holder c) { int n = 0; for (LashEntity e : ALL) if (!e.isRemoved() && e.level() == c.self().level() && e.phase() != CHUTE && e.entityData.get(CARRIER) == c.self().getId()) n++; return n; }
     private int berth() { return entityData.get(BERTH) % 100; }

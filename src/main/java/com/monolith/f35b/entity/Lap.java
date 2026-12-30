@@ -67,6 +67,8 @@ public final class Lap {
         if (e instanceof Heavy h) h.solid().lap(d, way);
         for (Entity p : e.getPassengers()) put(p, d, way);
     }
+    /** A whole machine with all that is in it, on the screen of somebody who is in it. */
+    public static void whole(Heavy h, V3 d) { shift(h.self(), d); LashEntity.lap(h.self(), d); Matter.lap(h, d); }
     static void hold(HeliModel.State s, V3 d) { s.holdX += d.x; s.holdZ += d.z; }
 
     // ================================================================== this player's own side

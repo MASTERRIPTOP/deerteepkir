@@ -143,6 +143,13 @@ public final class Matter {
     public static double bow2(double fold) { return 176 * (1 - smooth((fold - 0.4) / 0.6)); }
     private static final V3 X = new V3(1, 0, 0), Y = new V3(0, 1, 0);
 
+    private static void lap(Form f, V3 d) {
+        for (int i = 0; i < f.now.length; i++) f.now[i] = new Hull.Pose(f.now[i].at().add(d), f.now[i].q());
+        for (int i = f.past.size(); i > 0; i--) { Hull.Pose q = f.past.removeFirst(); f.past.addLast(new Hull.Pose(q.at().add(d), q.q())); }
+    }
+    /** The machine under somebody's feet has gone one lap on with him, in the same moment. */
+    public static void lap(Heavy h, V3 d) { Form f = world(h.self().level()).forms.get(h.self().getId()); if (f != null && f.now != null) lap(f, d); }
+
     private static void pose(Form f) {
         Entity e = f.h.self();
         Quat q = f.h.rigid().q;
@@ -151,8 +158,7 @@ public final class Matter {
         for (int i = 0; i < n.length; i++) { f.off[i] = false; n[i] = f.g[i].name.equals("body") ? b : part(f, i, b); }
         V3 lap = f.now == null ? null : Lap.of(f.now[0].at(), b.at());
         if (lap != null) {                                                                   // past the edge of the world: whoever stands on it goes along
-            for (int i = 0; i < f.now.length; i++) f.now[i] = new Hull.Pose(f.now[i].at().add(lap), f.now[i].q());
-            for (int i = f.past.size(); i > 0; i--) { Hull.Pose q = f.past.removeFirst(); f.past.addLast(new Hull.Pose(q.at().add(lap), q.q())); }
+            lap(f, lap);
             for (var r : world(e.level()).rides.entrySet()) if (r.getValue().f == f && r.getKey() != null && Lap.of(v(r.getKey().position()), b.at()) != null) Lap.shift(r.getKey(), lap);
         }
         if (!e.level().isClientSide() && f.hull.reach > 7 && (f.age & 1) == 0) { f.past.addLast(b); if (f.past.size() > PAST) f.past.removeFirst(); }
