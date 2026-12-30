@@ -81,7 +81,39 @@ public class Town extends Site {
     private void streets(Canvas c) {
         boolean lamps = size != VILLAGE; int w = size == VILLAGE ? 2 : 3;
         int n = (R + 6) / grid;
-        for (int k = -n; k <= n; k++) { int p = k * grid; if (Math.abs(p) > R) continue; int ww = k == 0 ? w + 1 : w; Civ.street(c, -R, p - ww, R, p + ww, lamps); Civ.street(c, p - ww, -R, p + ww, R, lamps); }
+        for (int k = -n; k <= n; k++) { int p = k * grid; if (Math.abs(p) > R) continue; int ww = k == 0 ? w + 1 : w; Civ.street(c, -R, p - ww, R, p + ww, lamps && c.old); Civ.street(c, p - ww, -R, p + ww, R, lamps && c.old); }
+        if (c.old) return;
+        // Where two streets cross, the kerb of the one drawn later ran right across the carriageway of the other, and its dashes through the
+        // middle. A crossing is plain asphalt now, with stone only at its four corners.
+        for (int k = -n; k <= n; k++) for (int j = -n; j <= n; j++) {
+            int p = k * grid, q = j * grid; if (Math.abs(p) > R || Math.abs(q) > R) continue; int wp = k == 0 ? w + 1 : w, wq = j == 0 ? w + 1 : w;
+            if (!c.touches(p - wp - 1, q - wq - 1, p + wp + 1, q + wq + 1)) continue;
+            c.fill(p - wp, 0, q - wq - 1, p + wp, 0, q + wq + 1, P.ASPHALT); c.fill(p - wp - 1, 0, q - wq, p + wp + 1, 0, q + wq, P.ASPHALT);
+        }
+        if (!lamps) return;
+        // The lamps stand where they stood, one every twenty-six blocks on one kerb and thirteen further on on the other, but never in the mouth of
+        // a street that crosses: the map 1.2.0 put such a lamp on that street's carriageway. Here it steps aside to the corner of the two kerbs.
+        for (int k = -n; k <= n; k++) {
+            int p = k * grid; if (Math.abs(p) > R) continue; int ww = k == 0 ? w + 1 : w;
+            for (int t = -R + 10; t < R - 4; t += 26) {
+                int a = aside(t, n, w), b = aside(t + 13, n, w);
+                Kit.lamp(c, a, p - ww - 1, 0, 5); Kit.lamp(c, b, p + ww + 1, 0, 5); Kit.lamp(c, p - ww - 1, a, 0, 5); Kit.lamp(c, p + ww + 1, b, 0, 5);
+            }
+        }
+        // The way out: the plot ends four blocks beyond the streets and the road begins only there. Those four blocks are paved, a little wider
+        // than the street, for the road comes half a block to one side of it; people cross here.
+        for (int[] d : doors) {
+            double[] road = layout.roads.by(c.wx(d[0], d[1]), c.wz(d[0], d[1])); if (road == null || road[0] > road[2] + 1) continue;        // no road has come to this side
+            boolean alongU = Math.abs(d[0]) > Math.abs(d[1]); int sg = (alongU ? d[0] : d[1]) > 0 ? 1 : -1, a = sg * (R + 1), b = sg * (R + 4);
+            if (alongU) { c.fill(a, 0, -5, b, 0, 5, P.ASPHALT); for (int v = -4; v <= 4; v += 2) c.fill(sg * (R + 2), 0, v, sg * (R + 3), 0, v, P.WHITE_LINE); }
+            else { c.fill(-5, 0, a, 5, 0, b, P.ASPHALT); for (int u = -4; u <= 4; u += 2) c.fill(u, 0, sg * (R + 2), u, 0, sg * (R + 3), P.WHITE_LINE); }
+        }
+    }
+    /** Where a lamp at t along a street may stand: t itself, or the corner beside the street that crosses there. */
+    private int aside(int t, int n, int w) {
+        int k = Math.round(t / (float) grid); if (Math.abs(k) > n || Math.abs(k * grid) > R) return t;
+        int q = k * grid, wq = k == 0 ? w + 1 : w; if (t < q - wq || t > q + wq) return t;
+        return t < q || t == q && (k & 1) == 0 ? q - wq - 1 : q + wq + 1;
     }
 
     private void square(Canvas c) {
@@ -206,7 +238,13 @@ public class Town extends Site {
         for (int u = -hu; u <= hu; u += 16) for (int v : new int[]{-hv, hv}) post(c, u, v);
         for (int v = -hv; v <= hv; v += 16) for (int u : new int[]{-hu, hu}) post(c, u, v);
     }
-    private void post(Canvas c, int u, int v) { if (!c.in(u, v)) return; int g = Mil.groundAbove(c, u, v); if (g < Mil.sea(c) - 2) return; g = Math.max(g, Mil.sea(c) + 1); c.fill(u, g, v, u, g + 2, v, B.b("lime_concrete")); c.set(u, g + 3, v, P.SEA_LANTERN); }
+    private void post(Canvas c, int u, int v) {
+        if (!c.in(u, v)) return;
+        if (!c.old) { double[] r = layout.roads.by(c.wx(u, v), c.wz(u, v)); if (r != null && r[0] <= r[2] + Roads.VERGE + 1) return; }       // the map 1.2.0 stood a post on the road where the road crosses the border
+        int g = Mil.groundAbove(c, u, v); if (g < Mil.sea(c) - 2) return; g = Math.max(g, Mil.sea(c) + 1);
+        if (!c.old) { short on = c.get(u, g - 1, v); if (on == P.ASPHALT || on == P.ASPHALT_WORN || on == P.WHITE_LINE) return; }               // nor on the runway, which is longer than the peace is wide
+        c.fill(u, g, v, u, g + 2, v, B.b("lime_concrete")); c.set(u, g + 3, v, P.SEA_LANTERN);
+    }
 
     /** Quays round a basin, two piers, sheds, a crane and a light at the mouth. */
     private void harbour(Canvas c) {

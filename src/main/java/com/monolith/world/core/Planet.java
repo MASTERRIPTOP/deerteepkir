@@ -24,17 +24,23 @@ public final class Planet {
     public static int index(int x, int y, int z) { return (y - Geo.MIN_Y) << 8 | (z & 15) << 4 | (x & 15); }
 
     /** 16 x 384 x 16 blocks, index (y + 64) << 8 | z << 4 | x. */
-    public short[] chunk(int cx, int cz) {
+    public short[] chunk(int cx, int cz) { short[] b = land(cx, cz, false); layout.build(b, cx, cz); return b; }
+    /**
+     * The chunk as this plan has it and as the plan of the map 1.2.0 had it: {now, then}. The land is the same in both but for the last stretch
+     * of a few roads, which that map brought to their gates at the wrong level; what stands in the towns differs in lamps, posts and paving.
+     */
+    public short[][] both(int cx, int cz) { short[] b = land(cx, cz, false), o = layout.roads.regraded(cx, cz) ? land(cx, cz, true) : b.clone(); layout.build(b, cx, cz, false); layout.build(o, cx, cz, true); return new short[][]{b, o}; }
+    /** The bare land of a chunk, with the plots levelled and the roads cut, and nothing standing on it. */
+    private short[] land(int cx, int cz, boolean old) {
         short[] b = new short[Geo.HEIGHT << 8];
         int x0 = cx << 4, z0 = cz << 4;
         Layout.Col[] cols = new Layout.Col[18 * 18];
-        for (int j = -1; j <= 16; j++) for (int i = -1; i <= 16; i++) cols[(j + 1) * 18 + i + 1] = layout.col(x0 + i, z0 + j, new Layout.Col());
+        for (int j = -1; j <= 16; j++) for (int i = -1; i <= 16; i++) cols[(j + 1) * 18 + i + 1] = layout.col(x0 + i, z0 + j, new Layout.Col(), old);
         for (int j = 0; j < 16; j++) for (int i = 0; i < 16; i++) {
             Layout.Col c = cols[(j + 1) * 18 + i + 1]; int x = x0 + i, z = z0 + j, h = c.top;
             int slope = Math.max(Math.max(Math.abs(h - cols[(j + 1) * 18 + i].top), Math.abs(h - cols[(j + 1) * 18 + i + 2].top)), Math.max(Math.abs(h - cols[j * 18 + i + 1].top), Math.abs(h - cols[(j + 2) * 18 + i + 1].top)));
             Ground.column(b, i, j, x, z, c, slope);
         }
-        layout.build(b, cx, cz);
         return b;
     }
 }

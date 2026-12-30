@@ -50,6 +50,7 @@ public class Autopilot implements ClientModInitializer {
             if (w[0].equals("wait")) { waitTicks(Integer.parseInt(w[1])); continue; }
             if (w[0].equals("npc")) { try { npcs(Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4])); } catch (Throwable e) { say("npc FAILED " + e); } continue; }
             if (w[0].equals("wrap")) { try { wrap(); } catch (Throwable e) { say("wrap FAILED " + e); } continue; }
+            if (w[0].equals("roads")) { roads(); continue; }
             if (w.length < 6) continue;
             if (w.length > 6) { cmd("time set " + w[6]); }
             see(String.format(Locale.ROOT, "%02d_%s", n++, w[0]), Integer.parseInt(w[1]), Integer.parseInt(w[2]), Integer.parseInt(w[3]), Integer.parseInt(w[4]), Integer.parseInt(w[5]));
@@ -79,6 +80,25 @@ public class Autopilot implements ClientModInitializer {
         }
         say("npc inventory " + get(m -> { int c = 0; for (int i = 0; i < m.player.getInventory().getContainerSize(); i++) if (!m.player.getInventory().getItem(i).isEmpty()) c++; return c; }));
         run(m -> m.options.hideGui = true); cmd("gamemode spectator");
+    }
+    /**
+     * The roads as a player finds them. A track through the bamboo is first made with the tidying switched off, which is how the map 1.2.0 made
+     * it; then it is mended the way a world begun under that map is mended when its chunks are loaded. Another road is made tidy from the first.
+     */
+    private void roads() {
+        var srv = mc.getSingleplayerServer(); int x = 4272, z = 240;
+        srv.submit(() -> { com.monolith.world.Conf.now.tidy_roads = false; }).join();
+        see("road_1_as_the_game_plants_it", x - 14, z, 5, -90, 18);
+        int[] a = srv.submit(() -> com.monolith.world.Mend.survey(srv.overworld(), x, z, 6)).join(); say("road before: chunks " + a[0] + " columns " + a[1] + " grown on the road " + a[2] + " beside " + a[3] + (a[2] > 0 ? " OVERGROWN" : " NOTHING GREW, the trial shows nothing"));
+        int was = com.monolith.world.Mend.grown;
+        srv.submit(() -> { com.monolith.world.Conf.now.tidy_roads = true; return com.monolith.world.Mend.again(srv.overworld(), x, z, 10); }).join();
+        for (int i = 0; i < 600 && srv.submit(com.monolith.world.Mend::waiting).join() > 0; i++) waitTicks(5);
+        waitTicks(40); int[] b = srv.submit(() -> com.monolith.world.Mend.survey(srv.overworld(), x, z, 6)).join();
+        say("road after: grown on the road " + b[2] + " beside " + b[3] + ", taken away " + (com.monolith.world.Mend.grown - was) + (b[2] == 0 && a[2] > 0 ? " CLEARED" : " NOT cleared"));
+        see("road_2_mended", x - 14, z, 5, -90, 18);
+        see("road_3_made_tidy", 4902, 454, 6, -45, 18); int[] c = srv.submit(() -> com.monolith.world.Mend.survey(srv.overworld(), 4912, 464, 6)).join();
+        say("road new: columns " + c[1] + " grown on the road " + c[2] + " beside " + c[3] + (c[2] == 0 && c[3] > 0 ? " OPEN" : " NOT open"));
+        if (a[2] == 0 || b[2] != 0 || c[2] != 0 || c[3] == 0) throw new IllegalStateException("the roads are not as they should be: before " + a[2] + ", after " + b[2] + ", new " + c[2] + " with " + c[3] + " beside");
     }
     /** Over the edge of the world: on foot (flying) and in a boat. */
     private void wrap() {

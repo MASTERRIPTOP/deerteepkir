@@ -63,6 +63,9 @@ final class Cmd {
                     .then(Commands.literal("key").requires(Cmd::staff).then(Commands.argument("n", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 4)).executes(c -> { ServerPlayer p = c.getSource().getPlayerOrException(); int n = com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "n"); if (!p.getInventory().add(Events.key(n))) p.drop(Events.key(n), false); return say(c, "выдан ключ Монолита " + Events.ROMAN[n - 1]); })))
                     .then(Commands.literal("board").requires(Cmd::staff).executes(c -> { List<String> l = Events.board(c.getSource().getServer()); for (String q : l) c.getSource().sendSuccess(() -> Component.literal(q), false); return l.size(); }))
                     .then(Commands.literal("reload").requires(Cmd::staff).executes(c -> say(c, Conf.load())))
+                    .then(Commands.literal("mend").requires(Cmd::staff).executes(Cmd::mended)
+                            .then(Commands.literal("here").executes(c -> { var p = c.getSource().getPosition(); int n = Mend.again(c.getSource().getLevel(), (int) Math.floor(p.x), (int) Math.floor(p.z), 10); return say(c, "Чищу заново " + n + " чанков вокруг. Итог: /mw mend"); }))
+                            .then(Commands.literal("look").executes(c -> { var p = c.getSource().getPosition(); int[] n = Mend.survey(c.getSource().getLevel(), (int) Math.floor(p.x), (int) Math.floor(p.z), 10); String s = "MWROADS chunks=" + n[0] + " columns=" + n[1] + " grown=" + n[2] + " beside=" + n[3]; System.out.println(s); return say(c, "Дороги вокруг: чанков с дорогой " + n[0] + ", на дороге выросло " + n[2] + ", рядом с дорогой растёт " + n[3] + "\n" + s); })))
                     .then(Commands.literal("check").requires(Cmd::staff).executes(Cmd::check)));
         });
     }
@@ -109,6 +112,11 @@ final class Cmd {
     }
     private static int gate(CommandContext<CommandSourceStack> c, int want) {
         Gates.Gate g = Gates.find(s(c, "id")); if (g == null) return fail(c, "нет таких ворот: /mw gate"); Gates.set(g, want); return say(c, "«" + g.name + "»: " + (g.open() ? "открываются" : "закрываются"));
+    }
+    private static int mended(CommandContext<CommandSourceStack> c) {
+        String s = "MWMEND on=" + Conf.now.tidy_roads + " looked=" + Mend.looked + " changed=" + Mend.changed + " columns=" + Mend.columns + " grown=" + Mend.grown + " waiting=" + Mend.waiting();
+        System.out.println(s);
+        return say(c, (Conf.now.tidy_roads ? "Порядок на дорогах включён" : "Порядок на дорогах выключен (tidy_roads)") + ". С запуска сервера: проверено чанков " + Mend.looked + ", поправлено " + Mend.changed + ", в городах заменено столбцов " + Mend.columns + ", с дорог убрано " + Mend.grown + ", в очереди " + Mend.waiting() + "\n" + s);
     }
     private static int check(CommandContext<CommandSourceStack> c) {
         ServerLevel l = c.getSource().getServer().overworld(); List<String> o = new ArrayList<>();

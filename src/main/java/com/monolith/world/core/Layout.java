@@ -63,21 +63,25 @@ public final class Layout {
         c.biome = Geo.biome(s, x, z); c.top = (int) Math.floor(c.h);
         return c;
     }
-    public Col col(int x, int z, Col c) {
+    public Col col(int x, int z, Col c) { return col(x, z, c, false); }
+    /** old: with the roads at the levels the map 1.2.0 gave them. */
+    public Col col(int x, int z, Col c, boolean old) {
         x = Geo.wrap(x); z = Geo.wrap(z);
         wild(x, z, c);
         Site[] n = near == null ? NONE : near[((z + Geo.HALF) / CELL) * CELLS + (x + Geo.HALF) / CELL];
         for (Site s : n) { double dx = Geo.delta(s.x, x), dz = Geo.delta(s.z, z); if (Math.abs(dx) > s.reach() || Math.abs(dz) > s.reach()) continue; s.shape(s.lu(dx, dz), s.lv(dx, dz), c); }
-        if (roads != null) roads.shape(x, z, c);
+        if (roads != null) roads.shape(x, z, c, old);
         if (c.wet && (c.biome == Geo.FROZEN_OCEAN || c.biome == Geo.FROZEN_RIVER || c.biome == Geo.SNOWY_BEACH || c.biome == Geo.SNOWY_PLAINS || c.biome == Geo.SNOWY_TAIGA)) c.biome = Geo.COLD_OCEAN;      // a harbour is kept free of ice
         c.top = (int) Math.floor(c.h);
         return c;
     }
 
-    void build(short[] b, int cx, int cz) {
+    void build(short[] b, int cx, int cz) { build(b, cx, cz, false); }
+    /** old: as the map 1.2.0 built it. */
+    void build(short[] b, int cx, int cz, boolean old) {
         int x = (cx << 4) + 8, z = (cz << 4) + 8;
-        for (Site s : near(x, z)) { double dx = Geo.delta(s.x, x), dz = Geo.delta(s.z, z); int r = (int) Math.hypot(s.hu, s.hv) + 24; if (Math.abs(dx) > r || Math.abs(dz) > r) continue; s.build(new Canvas(s, b, cx, cz, null)); }
-        roads.build(b, cx, cz);
+        for (Site s : near(x, z)) { double dx = Geo.delta(s.x, x), dz = Geo.delta(s.z, z); int r = (int) Math.hypot(s.hu, s.hv) + 24; if (Math.abs(dx) > r || Math.abs(dz) > r) continue; s.build(new Canvas(s, b, cx, cz, null, old)); }
+        roads.build(b, cx, cz, old);
     }
     /** May the game plant its trees and ores in this chunk? Not where any of it is somebody's paved plot: a tree must not come up through a floor. */
     public boolean wild(int cx, int cz) {

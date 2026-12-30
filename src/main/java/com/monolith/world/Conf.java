@@ -50,6 +50,8 @@ public final class Conf {
     public double key_days = 7; public int vault_keys = 4;
     /** Everybody is told when a key comes into somebody's hands (true), or nobody knows who holds the keys (false). */
     public boolean key_news = true;
+    /** The roads are kept clear of what the game plants on them, and a world begun under an older map is brought up to the plan of this one, chunk by chunk as it is loaded. */
+    public boolean tidy_roads = true;
 
     public static Conf now = new Conf();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();

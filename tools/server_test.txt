@@ -68,3 +68,12 @@ execute positioned -2400 70 -2600 run mw event drop
 #wait 6
 mw season
 mw places
+forceload add 4208 208 4335 271
+forceload add -2208 -1056 -2064 -896
+#wait 75
+execute positioned 4272 70 240 run mw mend look
+execute if block 4272 69 240 minecraft:gravel if block 4272 70 240 minecraft:air run say CHECK_TRACK_IN_THE_BAMBOO_IS_OPEN
+execute if block -2079 69 -1044 minecraft:air if block -2076 69 -1044 minecraft:andesite_wall if block -2076 74 -1044 minecraft:sea_lantern run say CHECK_LAMP_ON_THE_CORNER
+execute if block -2171 68 -928 minecraft:gray_concrete if block -2171 69 -928 minecraft:air if block -2170 68 -928 minecraft:gray_concrete run say CHECK_ROAD_MEETS_STREET
+execute if block -2180 69 -924 minecraft:air if block -2180 68 -924 minecraft:cyan_terracotta run say CHECK_NO_POST_ON_ROAD
+mw mend

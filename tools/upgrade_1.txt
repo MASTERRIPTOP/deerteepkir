@@ -1,7 +1,10 @@
-# A world begun by the map 1.1.0: a stretch of land beyond the edge of the world, something a player has built there, the bunker opened.
+# A world begun by the map 1.2.0: a stretch of land beyond the edge of the world, something a player has built there, the bunker opened;
+# the first town with its lamps on the carriageways and the road that comes to it four blocks over the street; a track through the bamboo.
 forceload add 8200 0 8215 15
 forceload add 1168 5568 1256 5656
-#wait 30
+forceload add -2208 -1056 -2064 -896
+forceload add 4208 208 4335 271
+#wait 90
 setblock 8205 200 5 minecraft:gold_block
 execute if block 8205 200 5 minecraft:gold_block run say CHECK_OLD_BASE_BUILT
 execute if block 1212 74 5629 minecraft:iron_block run say CHECK_OLD_BUNKER_SHUT
@@ -9,5 +12,27 @@ mw event bunker
 #wait 14
 execute if block 1212 74 5629 minecraft:air run say CHECK_OLD_BUNKER_OPEN
 mw season
+# as the map 1.2.0 made it
+execute if block -2079 69 -1044 minecraft:andesite_wall if block -2079 68 -1044 minecraft:gray_concrete run say CHECK_OLD_LAMP_ON_THE_CARRIAGEWAY
+execute if block -2171 72 -928 minecraft:gray_concrete if block -2171 69 -928 minecraft:stone if block -2170 69 -928 minecraft:air run say CHECK_OLD_ROAD_FOUR_BLOCKS_OVER_THE_STREET
+execute if block -2170 68 -928 minecraft:grass_block run say CHECK_OLD_GRASS_BEFORE_THE_STREET
+execute if block -2180 75 -924 minecraft:lime_concrete if block -2180 74 -924 minecraft:cyan_terracotta run say CHECK_OLD_POST_ON_THE_ROAD
+# what the game plants on a road, set here by hand so that it is surely there: bamboo in the gravel of the track and of its verge, a trunk across it with leaves on
+setblock 4272 70 240 minecraft:bamboo
+setblock 4272 71 240 minecraft:bamboo
+setblock 4273 70 243 minecraft:bamboo
+setblock 4268 70 240 minecraft:jungle_log[axis=z]
+setblock 4268 71 240 minecraft:jungle_leaves[persistent=false,distance=1]
+execute if block 4272 70 240 minecraft:bamboo if block 4273 70 243 minecraft:bamboo if block 4268 70 240 minecraft:jungle_log run say CHECK_OLD_TRACK_OVERGROWN
+# and what a player builds on a road: this must stand
+setblock 4280 70 240 minecraft:gold_block
+setblock 4282 70 240 minecraft:oak_leaves[persistent=true]
+setblock 4284 70 240 minecraft:oak_log
+setblock 4284 70 241 minecraft:oak_planks
+# a lamp somebody has rebuilt, gold for its lantern, is his own business even where it stands badly; so is a house on ground that is to be cut away
+setblock -2079 74 -988 minecraft:gold_block
+setblock -2179 74 -930 minecraft:oak_planks
+setblock -2179 75 -930 minecraft:oak_planks
+execute if block -2079 74 -988 minecraft:gold_block if block -2179 73 -930 minecraft:gray_concrete if block -2179 74 -930 minecraft:oak_planks run say CHECK_OLD_PLAYER_HAS_BUILT
 save-all flush
-#wait 6
+#wait 8

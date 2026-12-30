@@ -100,5 +100,5 @@ public final class Mil {
         for (int i = 0; i <= n; i++) for (int row = -1; row <= 1; row++) { if (Math.floorMod(i + row, 2) != 0) continue; int u = alongU ? u0 + s * i : u0 + row * 2, v = alongU ? v0 + row * 2 : v0 + s * i; if (!c.in(u, v)) continue; c.put(u, groundAbove(c, u, v), v, Nz.rnd(u, v, seed) < 0.22f ? P.HEDGEHOG : P.DRAGON); }
     }
     /** For things that stand on the natural ground outside the plot: the first free block over it, as the place counts heights. */
-    public static int groundAbove(Canvas c, int u, int v) { return c.s.layout.col(c.wx(u, v), c.wz(u, v), new Layout.Col()).top + 1 - c.s.y; }
+    public static int groundAbove(Canvas c, int u, int v) { return c.s.layout.col(c.wx(u, v), c.wz(u, v), new Layout.Col(), c.old).top + 1 - c.s.y; }
 }

@@ -11,7 +11,12 @@ import java.util.PriorityQueue;
  */
 public final class Roads {
     /** One road: points eight blocks apart with the level of the carriageway at each, and whether that point hangs over water. */
-    public static final class Road { public double[] x, z, y, s; public boolean[] bridge; public int kind; public String a, b; }
+    public static final class Road { public double[] x, z, y, s; public boolean[] bridge; public int kind; public String a, b;
+        /** The levels as the map 1.2.0 had them, where they are others now: that map let a road come to its second place blocks over it or under it. Null: the same. */
+        public double[] was; }
+    /** The chunks about the stretches of road that have another level now than under the map 1.2.0. */
+    private final java.util.Set<Long> regraded = new java.util.HashSet<>();
+    public boolean regraded(int cx, int cz) { return regraded.contains((long) Math.floorMod(cx, Geo.SIZE >> 4) << 32 | Math.floorMod(cz, Geo.SIZE >> 4)); }
     public final List<Road> all = new ArrayList<>();
     private static final int G = 32, N = Geo.SIZE / G;                 // the coarse grid the ways are found on
     private static final int CELL = 64, CELLS = Geo.SIZE / CELL;
@@ -99,6 +104,13 @@ public final class Roads {
         for (int it = 0; it < 2; it++) { for (int i = 1; i < n; i++) { double m = 1.6; if (o.y[i] > o.y[i - 1] + m) o.y[i] = o.y[i - 1] + m; if (o.y[i] < o.y[i - 1] - m) o.y[i] = o.y[i - 1] - m; } for (int i = n - 2; i >= 0; i--) { double m = 1.6; if (o.y[i] > o.y[i + 1] + m) o.y[i] = o.y[i + 1] + m; if (o.y[i] < o.y[i + 1] - m) o.y[i] = o.y[i + 1] - m; } }
         // a low road over water is a bridge too
         for (int i = 0; i < n; i++) if (nat[i] < Geo.SEA - 0.5 && o.y[i] < Geo.SEA + 3) o.y[i] = Geo.SEA + 3;
+        // The far end is held to its gate as the near one is. The slope was set right from the near end on, and where the land before the far
+        // gate lay higher or lower than the place, that pushed the end of the road off the level of the gate: a step of up to eight blocks
+        // between the road and the street. Now the last stretch climbs or falls to the gate, one in five, and nothing else of the road moves.
+        double[] y = o.y.clone(); y[n - 1] = to.y + 0.5; if (n > 4) y[n - 2] = y[n - 1];
+        for (int i = (n > 4 ? n - 3 : n - 2); i >= 2 && !o.bridge[i]; i--) { double v = Math.max(y[i + 1] - 1.6, Math.min(y[i + 1] + 1.6, y[i])); if (v == y[i]) break; y[i] = v; }
+        boolean moved = false; for (int i = 0; i < n; i++) if (Math.abs(y[i] - o.y[i]) > 1e-9) { moved = true; for (int dz = -2; dz <= 2; dz++) for (int dx = -2; dx <= 2; dx++) regraded.add((long) Math.floorMod(((int) Math.floor(o.x[i]) >> 4) + dx, Geo.SIZE >> 4) << 32 | Math.floorMod(((int) Math.floor(o.z[i]) >> 4) + dz, Geo.SIZE >> 4)); }
+        if (moved) { o.was = o.y; o.y = y; }
         int id = all.size(); all.add(o);
         List<List<Integer>> tmp = null;
         for (int i = 0; i + 1 < n; i++) {
@@ -108,21 +120,31 @@ public final class Roads {
     }
 
     /** What a column has to do with the roads: {distance from the middle, level, kind, distance along, bridge 0/1}, or null. */
-    private double[] nearest(int x, int z) {
+    private double[] nearest(int x, int z) { return nearest(x, z, false); }
+    private double[] nearest(int x, int z, boolean old) {
         int[] segs = index[((z + Geo.HALF) / CELL) * CELLS + (x + Geo.HALF) / CELL]; if (segs == null) return null;
         double best = 1e9, by = 0, bs = 0; int bk = 0; boolean bb = false; double px = x + 0.5, pz = z + 0.5;
         for (int sg : segs) {
             Road o = all.get(sg >>> 12); int i = sg & 4095; double ax = o.x[i], az = o.z[i], bx = o.x[i + 1] - ax, bz = o.z[i + 1] - az, qx = Geo.delta(ax, px), qz = Geo.delta(az, pz);
             double t = Nz.clamp((qx * bx + qz * bz) / (bx * bx + bz * bz), 0, 1), dx = qx - bx * t, dz = qz - bz * t, d = Math.sqrt(dx * dx + dz * dz) - (HALF[o.kind] - HALF[2]);
-            if (d < best) { best = d; by = o.y[i] + (o.y[i + 1] - o.y[i]) * t; bk = o.kind; bs = o.s[i] + (o.s[i + 1] - o.s[i]) * t; bb = o.bridge[i] && o.bridge[i + 1] || (t < 0.5 ? o.bridge[i] : o.bridge[i + 1]); }
+            double[] oy = old && o.was != null ? o.was : o.y;
+            if (d < best) { best = d; by = oy[i] + (oy[i + 1] - oy[i]) * t; bk = o.kind; bs = o.s[i] + (o.s[i + 1] - o.s[i]) * t; bb = o.bridge[i] && o.bridge[i + 1] || (t < 0.5 ? o.bridge[i] : o.bridge[i + 1]); }
         }
         if (best > 14) return null;
         return new double[]{best + (HALF[bk] - HALF[2]), by, bk, bs, bb ? 1 : 0};
     }
 
-    void shape(int x, int z, Layout.Col c) {
+    /** Does any road pass through this chunk or close by it? */
+    public boolean any(int cx, int cz) { return index[((Geo.wrap(cz << 4) + Geo.HALF) / CELL) * CELLS + (Geo.wrap(cx << 4) + Geo.HALF) / CELL] != null; }
+    /** How a column stands to the nearest road: {blocks from the middle of it, the level of the carriageway, half its width, 1 on a bridge}; null where none is near. */
+    public double[] by(int x, int z) { double[] r = nearest(Geo.wrap(x), Geo.wrap(z)); return r == null ? null : new double[]{r[0], r[1], HALF[(int) r[2]], r[4]}; }
+    /** The verge beside the carriageway, in blocks: what {@link #shape} paves with gravel. */
+    public static final double VERGE = 1.5;
+
+    void shape(int x, int z, Layout.Col c) { shape(x, z, c, false); }
+    void shape(int x, int z, Layout.Col c, boolean old) {
         if (c.site != null && c.cover != 0 || c.wet && c.site != null) return;
-        double[] r = nearest(x, z); if (r == null) return;
+        double[] r = nearest(x, z, old); if (r == null) return;
         double half = HALF[(int) r[2]], d = r[0]; boolean bridge = r[4] > 0;
         if (bridge && c.h < r[1] - 1.0) { if (d <= half + 1) c.road = 3; return; }   // the deck is built, the land under it stays; where a bank stands as high as the deck the road is cut into it like anywhere else
         if (c.site != null) return;
@@ -134,12 +156,13 @@ public final class Roads {
     }
 
     /** Bridges: a deck, railings, piers down to the bottom. */
-    void build(short[] b, int cx, int cz) {
+    void build(short[] b, int cx, int cz) { build(b, cx, cz, false); }
+    void build(short[] b, int cx, int cz, boolean old) {
         int x0 = Geo.wrap(cx << 4), z0 = Geo.wrap(cz << 4);
         int[] segs = index[((z0 + Geo.HALF) / CELL) * CELLS + (x0 + Geo.HALF) / CELL]; if (segs == null) return;
         boolean any = false; for (int sg : segs) { Road o = all.get(sg >>> 12); int i = sg & 4095; if (o.bridge[i] || o.bridge[i + 1]) { any = true; break; } } if (!any) return;
         for (int j = 0; j < 16; j++) for (int i = 0; i < 16; i++) {
-            double[] r = nearest(x0 + i, z0 + j); if (r == null || r[4] == 0) continue; double half = HALF[(int) r[2]], d = r[0]; if (d > half + 1) continue;
+            double[] r = nearest(x0 + i, z0 + j, old); if (r == null || r[4] == 0) continue; double half = HALF[(int) r[2]], d = r[0]; if (d > half + 1) continue;
             int y = (int) Math.floor(r[1]), k = j << 4 | i; if (y <= Geo.MIN_Y + 8 || y >= Geo.MAX_Y - 8) continue;
             int ground = Geo.MAX_Y - 1; while (ground > Geo.MIN_Y && (b[(ground - Geo.MIN_Y) << 8 | k] == 0 || b[(ground - Geo.MIN_Y) << 8 | k] == B.WATER)) ground--;
             if (ground >= y) continue;                                             // the land has come up to the road

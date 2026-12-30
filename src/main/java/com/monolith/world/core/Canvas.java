@@ -18,9 +18,12 @@ public final class Canvas {
     public final int rot;
     private final int lu0, lu1, lv0, lv1;    // the chunk as the place sees it
     final List<Mark> marks;
+    /** Draw the place as the map 1.2.0 drew it: the lamps where they stood then, no way paved to the road. Worlds begun then are mended by what differs. */
+    public final boolean old;
 
-    Canvas(Site s, short[] b, int cx, int cz, List<Mark> marks) {
-        this.s = s; this.b = b; this.rot = s.rot; this.marks = marks;
+    Canvas(Site s, short[] b, int cx, int cz, List<Mark> marks) { this(s, b, cx, cz, marks, false); }
+    Canvas(Site s, short[] b, int cx, int cz, List<Mark> marks, boolean old) {
+        this.s = s; this.b = b; this.rot = s.rot; this.marks = marks; this.old = old;
         if (b == null) { cx0 = cz0 = 0; lu0 = lv0 = 1; lu1 = lv1 = 0; return; }
         // the copy of the chunk that lies nearest to the place, round the world
         int ox = s.x + (int) Geo.delta(s.x, (cx << 4) + 8) - 8, oz = s.z + (int) Geo.delta(s.z, (cz << 4) + 8) - 8;

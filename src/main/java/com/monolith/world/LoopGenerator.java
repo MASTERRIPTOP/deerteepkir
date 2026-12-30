@@ -107,7 +107,7 @@ public class LoopGenerator extends ChunkGenerator {
     @Override public ChunkGeneratorStructureState createState(HolderLookup<StructureSet> l, RandomState r, long seed) { return ChunkGeneratorStructureState.createForFlat(r, seed, biomeSource, Stream.empty()); }
     @Override public void applyBiomeDecoration(WorldGenLevel l, ChunkAccess c, StructureManager m) {
         ChunkPos at = c.getPos(); Planet w = Planet.get();
-        if (w.layout.wild(at.x, at.z)) { super.applyBiomeDecoration(l, c, m); if (!Conf.now.wild_oil) dry(l, at, w); }
+        if (w.layout.wild(at.x, at.z)) { super.applyBiomeDecoration(l, c, m); if (!Conf.now.wild_oil) dry(l, at, w); if (Conf.now.tidy_roads) sweep(l, at, w); }
         int[] in = INSIDE.remove(at.toLong());
         if (in == null && w.layout.built(at.x, at.z)) {                     // made before a restart: look again
             short[] b = w.chunk(at.x, at.z); List<Integer> f = new ArrayList<>(); byte[] kd = kinds;
@@ -115,6 +115,34 @@ public class LoopGenerator extends ChunkGenerator {
             in = f.stream().mapToInt(Integer::intValue).toArray();
         }
         if (in != null) { BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(); for (int i = 0; i + 1 < in.length; i += 2) { int k = in[i]; l.setBlock(p.set(at.getMinBlockX() + (k & 15), Geo.MIN_Y + (k >> 8), at.getMinBlockZ() + (k >> 4 & 15)), state((short) in[i + 1]), 2); } }
+    }
+    /**
+     * The game has just planted its forest in this chunk, and it plants on roads too: bamboo in the gravel of a verge, a bush on a track, the
+     * crown of a tree over the asphalt, a pool across the lot. The roads of this chunk and of those about it, into which the trees of this
+     * one reach, are put back as the plan has them, from a little under the carriageway to well over a lorry's roof.
+     */
+    private static void sweep(WorldGenLevel l, ChunkPos at, Planet w) {
+        BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
+        for (int dz = -1; dz <= 1; dz++) for (int dx = -1; dx <= 1; dx++) {
+            int cx = at.x + dx, cz = at.z + dz; if (!w.layout.roads.any(cx, cz)) continue;
+            short[] plan = null; ChunkAccess c = null; int x0 = cx << 4, z0 = cz << 4;
+            for (int k = 0; k < 256; k++) {
+                int x = x0 + (k & 15), z = z0 + (k >> 4); double[] r = w.layout.roads.by(x, z); if (r == null || r[0] > r[2] + com.monolith.world.core.Roads.VERGE) continue;
+                if (plan == null) { plan = planOf(w, cx, cz); c = l.getChunk(cx, cz); }
+                int y = (int) Math.floor(r[1]);
+                for (int q = Math.min(Geo.MAX_Y - 1, y + Mend.HEADROOM); q >= Math.max(Geo.MIN_Y + 1, y - 3); q--) {
+                    int want = plan[(q - Geo.MIN_Y) << 8 | k]; BlockState should = state((short) want), have = c.getBlockState(p.set(x, q, z));
+                    if (have.getBlock() == should.getBlock() || kinds[want] == 2) continue;      // a chest is set down by its own chunk
+                    l.setBlock(p, should, 2);
+                }
+            }
+        }
+    }
+    /** The last plans asked for: every chunk beside a road is asked for up to nine times, once by each neighbour. */
+    private static final java.util.LinkedHashMap<Long, short[]> PLANS = new java.util.LinkedHashMap<>(64, 0.75f, true) { @Override protected boolean removeEldestEntry(Map.Entry<Long, short[]> e) { return size() > 48; } };
+    private static short[] planOf(Planet w, int cx, int cz) {
+        long key = ChunkPos.asLong(cx, cz); short[] b; synchronized (PLANS) { b = PLANS.get(key); } if (b != null) return b;
+        b = w.chunk(cx, cz); synchronized (PLANS) { PLANS.put(key, b); } return b;
     }
     /** Oil is where the living fields and platforms are. What the game has strewn into the wild land of this chunk and of those about it is turned back to stone, so that a pump is rich only there. */
     private static volatile net.minecraft.world.level.block.Block oilRock; private static volatile boolean asked;
