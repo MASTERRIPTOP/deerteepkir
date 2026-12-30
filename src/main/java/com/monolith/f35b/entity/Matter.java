@@ -236,6 +236,11 @@ public final class Matter {
     /** How far a machine may get in one tick and still take along whoever stands in it. On the server that is its own speed. The picture is played by the clock: when the game has stood still for half a second,
      *  the machine makes up for all of it in one step, and a man who was left behind for that fell out of the aircraft he stood in. */
     private static double leap(Form f) { return !f.h.self().level().isClientSide() ? 12 : f.hull.reach > 7 ? 260 : 45; }
+    /** He has just been put into the hold, and from now on he goes where it goes. His own feet find the floor with his first step; but over land that has not been sent yet a player's game does not move him at all, and the aircraft fell away from round him. */
+    public static void take(Entity e, Heavy h) {
+        World w = WORLD.get(e.level()); Form f = w == null ? null : w.forms.get(h.self().getId()); if (f == null || f.now == null || e.isPassenger() || w.rides.containsKey(e)) return;
+        Ride r = new Ride(); r.f = f; for (int i = 0; i < f.g.length; i++) if (f.g[i].name.equals("body")) r.g = i; w.rides.put(e, r);
+    }
     /** Whoever stands on something goes where it goes. */
     private static void carry(World w) {
         for (Iterator<Map.Entry<Entity, Ride>> it = w.rides.entrySet().iterator(); it.hasNext(); ) {

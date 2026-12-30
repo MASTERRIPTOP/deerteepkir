@@ -62,6 +62,7 @@ public final class Talker {
 
     public static void tick(Minecraft mc) {
         var p = mc.player; world = mc.level != null && p != null && ClientPlayNetworking.canSend(Voice.Up.TYPE); if (!world) { PLACES.clear(); return; }
+        if (ptt && !com.monolith.f35b.client.os.OsScreen.watching("handset")) ptt = false;                    // put away while it was speaking: nobody goes on listening to a pocket
         near = KeyBinds.VOICE.isDown(); radio = KeyBinds.RADIO.isDown() || ptt; master = mc.options.getSoundSourceVolume(SoundSource.VOICE) * mc.options.getSoundSourceVolume(SoundSource.MASTER);
         if ((near || radio) && !Os.set.mic && mc.screen == null && !asked) { asked = true; Os.note(radio ? Os.L("Микрофон выключен. Включить: КПК → «Рация»", "The microphone is off. Switch it on: pocket computer, Walkie-talkie") : Os.L("Голосовой чат выключен. Включить: КПК → «Голос»", "The voice chat is off. Switch it on: pocket computer, Voice")); }
         if (!Os.set.mic && !Os.set.voiceHint && p.tickCount % 100 == 60 && p.tickCount > 400 && mc.screen == null && Os.carried() && mc.level.players().size() > 1) { Os.set.voiceHint = true; Os.changed(); Os.note(Os.L("Здесь есть голосовой чат: КПК → «Голос»", "There is a voice chat: pocket computer, Voice")); }
