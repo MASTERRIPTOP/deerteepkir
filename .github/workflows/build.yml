@@ -37,7 +37,7 @@ jobs:
           cat sv/link/news/*.json > ev/news.txt 2>/dev/null || true; echo; echo "news left for the bot: $(ls sv/link/news | wc -l)"
           cp -r sv/monolith_world_out ev/ 2>/dev/null || true; cp sv/crash-reports/* ev/ 2>/dev/null || true
           grep -c . ev/server.log; grep -q 'the looped world is up' ev/server.log
-          for k in $(grep -o 'CHECK_[A-Z_]*' tools/server_test.txt | sort -u); do grep -q "\] $k\$" ev/server.log || { echo "the server never said $k"; exit 1; }; done; echo "every check of the list was said"
+          miss=; for k in $(grep -o 'CHECK_[A-Z_]*' tools/server_test.txt | sort -u); do grep -q "\] $k\$" ev/server.log || { echo "the server never said $k"; miss=1; }; done; [ -z "$miss" ] || { grep -a "ERROR\|MWCHECK missing" ev/server.log | tail -12 | cut -c1-300; exit 1; }; echo "every check of the list was said"
           grep -a 'MWROADS\|MWMEND' ev/server.log | cut -c1-200; grep -aq 'MWROADS chunks=[1-9][0-9]* columns=[1-9][0-9]* grown=0 light=[0-9]* beside=[1-9]' ev/server.log || { echo "the track through the bamboo is not clear, or there is no bamboo beside it to speak of"; exit 1; }
           grep -a 'MWMEND' ev/server.log | tail -1 | grep -q 'on=true .* waiting=0$' || { echo "the mending has not come to an end"; exit 1; }; echo "the roads of a new world are open"
           grep -q '\]: mwboard season day=1 week=1 need=4 ' ev/server.log && grep -q '\]: mwboard bunker state=open min=[0-9]* x=1212 z=5612 name=' ev/server.log && grep -q '\]: mwboard drop state=' ev/server.log && grep -q '\]: mwboard end$' ev/server.log || { echo "the board for the bot is not as it should be"; grep mwboard ev/server.log | tail -8; exit 1; }
