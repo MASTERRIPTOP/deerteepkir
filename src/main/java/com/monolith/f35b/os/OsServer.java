@@ -174,6 +174,7 @@ public final class OsServer {
             case "freq" -> {
                 String f = t.getStringOr("f", "").replace(',', '.').replaceAll("[^0-9.]", "");
                 if (!f.isEmpty() && !f.matches("\\d{1,3}(\\.\\d{1,3})?")) { note(p, "Частота такая: 145.5", "A frequency looks like 145.5"); return; }
+                if (!f.isEmpty()) { f = new java.math.BigDecimal(f).stripTrailingZeros().toPlainString(); if (f.equals("0")) f = ""; }                      // 146 and 146.0 are one wave
                 me.putString("freq", f); dirty = true; hello(p); live(p);
             }
             case "share" -> { me.putBoolean("hide", !t.getBooleanOr("on", true)); dirty = true; }
@@ -226,6 +227,7 @@ public final class OsServer {
     }
 
     // ------------------------------------------------------------------ messages
+    private static CompoundTag called(ServerPlayer o) { CompoundTag c = new CompoundTag(); c.putString("n", o.getGameProfile().name()); return c; }
     static List<ServerPlayer> mates(String f) { List<ServerPlayer> l = new ArrayList<>(); if (!f.isEmpty()) for (ServerPlayer o : players()) if (freq(o).equals(f)) l.add(o); return l; }
     /** The same as writing it in the pocket computer: "c" is the country's own channel. */
     public static void speak(ServerPlayer p, String ch, String text) { CompoundTag t = new CompoundTag(); t.putString("ch", ch); t.putString("text", text); try { say(p, t); } catch (IOException e) { System.err.println("[monolith_f35b] a word could not be kept: " + e); } }
@@ -369,6 +371,7 @@ public final class OsServer {
         for (CompoundTag m : MARKS.getOrDefault(p.getStringUUID(), List.of())) marks.add(m.copy());
         if (!f.isEmpty()) for (CompoundTag m : MARKS.getOrDefault("f:" + f, List.of())) marks.add(m.copy());
         for (CompoundTag m : MARKS.getOrDefault("*", List.of())) marks.add(m.copy());
+        ListTag wave = new ListTag(), landwave = new ListTag(); for (ServerPlayer o : mates(f)) wave.add(called(o)); for (ServerPlayer o : com.monolith.f35b.war.War.citizens(com.monolith.f35b.war.War.side(p))) if (linked(o)) landwave.add(called(o)); t.put("wave", wave); t.put("landwave", landwave);
         cams = cams(p);
         ListTag doors = new ListTag(); for (CompoundTag c : GATES) if (mayGate(p, c)) { BlockPos at = BlockPos.of(c.getLongOr("pos", 0)); for (ServerLevel q : server.getAllLevels()) if (q.dimension().identifier().toString().equals(c.getStringOr("d", "")) && q.isLoaded(at) && q.getBlockState(at).getBlock() instanceof Walls.Gate) c.putBoolean("open", q.getBlockState(at).getValue(Walls.OPEN)); doors.add(c.copy()); } t.put("doors", doors);
         t.put("men", men); t.put("marks", marks); t.put("cams", cams); t.put("fleet", list(FLEET.getOrDefault(p.getUUID(), new LinkedHashMap<>()).values()));

@@ -79,6 +79,7 @@ public final class Dress {
     }
     private static final Quaternionf NONE = new Quaternionf();
     private static void piece(String id, String slot, int dye, Worn w, HumanoidRenderState s, HumanoidModel<?> m, PoseStack ps, SubmitNodeCollector out, int light, Pad pad, boolean framed, boolean eyes) {
+        if (id.equals("handset") && air(s) >= .35f) return;                                                                                // it is in his hand
         ObjMesh o = GearRenderer.mesh("suit_a_" + id); if (o.parts.isEmpty()) return; Identifier tx = GearRenderer.tex("suit_a_" + id, null); RenderType rt = RenderTypes.entityCutoutNoCull(tx), lamp = RenderTypes.eyes(tx); float t = s.ageInTicks, pace = Math.min(1, s.walkAnimationSpeed);
         for (ObjMesh.Part p : o.parts.values()) {
             String n = p.name; boolean glow = n.endsWith("Glow"); if (glow) n = n.substring(0, n.length() - 4); boolean tint = n.endsWith("Tint"); if (tint) n = n.substring(0, n.length() - 4);
@@ -119,6 +120,17 @@ public final class Dress {
             float r = tint ? (dye >> 16 & 255) / 255f : 1, g = tint ? (dye >> 8 & 255) / 255f : 1, b = tint ? (dye & 255) / 255f : 1; int li = glow ? LightTexture.FULL_BRIGHT : light; float fold = n.equals("armR") ? -GearRenderer.joint(m.rightArm) : n.equals("armL") ? -GearRenderer.joint(m.leftArm) : 0; out.submitCustomGeometry(ps, glow ? lamp : rt, (po, v) -> p.emitBent(po, v, li, r, g, b, 1, GearRenderer.ELBOW, fold)); ps.popPose();
         }
         if (id.equals("flagpole")) flag(w, s, m, ps, out, light, pad, pace);
+    }
+    /** How far the radio of a man is at his mouth. */
+    private static float air(HumanoidRenderState s) { var q = ((com.monolith.f35b.client.act.ActClient.Has) s).monolith$mien(); return q == null || !s.leftHandItemState.isEmpty() ? 0 : q.air; }
+    /** The radio in the left hand of whoever speaks into it: upright whatever the arm does, its face to his mouth. */
+    static void radio(HumanoidRenderState s, HumanoidModel<?> m, PoseStack ps, SubmitNodeCollector out, int light) {
+        if (s.isInvisible || air(s) < .35f || com.monolith.f35b.client.act.Lie.of(s) != null) return; Crew.Pose seat = ((Crew.Posed) s).monolith$pose(); if (seat != null || GearRenderer.ownEyes(m, seat)) return;
+        ObjMesh o = GearRenderer.mesh("suit_a_handset"); if (o.parts.isEmpty()) return; Identifier tx = GearRenderer.tex("suit_a_handset", null); ModelPart a = m.leftArm;
+        for (ObjMesh.Part p : o.parts.values()) {
+            boolean glow = p.name.endsWith("Glow"); GearRenderer.bone(ps, a, -.3125f, 1.375f); ps.translate(-.375f, .875f, 0); ps.mulPose(new Quaternionf().rotationX(a.xRot).rotateY(a.yRot + .4f + Mth.PI)); ps.translate(-.172f, -1.08f, .187f);
+            out.submitCustomGeometry(ps, glow ? RenderTypes.eyes(tx) : RenderTypes.entityCutoutNoCull(tx), (po, v) -> p.emit(po, v, glow ? LightTexture.FULL_BRIGHT : light, 1, 1, 1, 1)); ps.popPose();
+        }
     }
     /** Round a limb: grows with the thickness of the sleeve. */
     private static void ring(PoseStack ps, ModelPart arm, float px, float middle, float pad) { GearRenderer.bone(ps, arm, px, 1.375f); float k = 1 + pad * .24f; ps.translate(middle, 0, 0); ps.scale(k, 1, k); ps.translate(-middle, 0, 0); }

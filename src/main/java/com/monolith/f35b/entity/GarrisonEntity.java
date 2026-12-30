@@ -263,7 +263,7 @@ public class GarrisonEntity extends Entity {
             // riflemen first; for machines that are to go on the round a machine gunner or the medic leaves his place as well
             for (SoldierEntity s : men(l)) if (s.getVehicle() == null && fits(s) < (rides() ? 2 : 1) && (best == null || fits(s) < fits(best) || fits(s) == fits(best) && s.distanceToSqr(t) < best.distanceToSqr(t))) best = s;
             if (best == null) return;
-            best.startRiding(t, true, true); t.seats().post(best, Seats.DRIVER); if (hostile()) Shells.fill(t);                        // nobody has shot at them for a while: they have had time to load
+            best.startRiding(t, true, true); t.seats().post(best, t.seats().seat(Seats.DRIVER)); if (hostile()) Shells.fill(t);                        // nobody has shot at them for a while: they have had time to load
         }
     }
 

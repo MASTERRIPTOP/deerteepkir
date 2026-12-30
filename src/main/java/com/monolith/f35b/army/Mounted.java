@@ -77,15 +77,17 @@ public final class Mounted {
     private void tick(ServerLevel l) {
         if (!on) { halt(); ALL.remove(this); return; } if (way == null) { plan(l); return; }
         for (int i = riders.size() - 1; i >= 0; i--) if (!riders.get(i).fit(l)) { riders.get(i).leave(); riders.remove(i); }
-        if (l.getGameTime() % 40 == Math.floorMod(base.getId(), 40) && riders.size() < MOST) enrol(l);
+        if (l.getGameTime() % 40 == Math.floorMod(base.getId(), 40) && riders.size() < most()) enrol(l);
         for (Rider r : riders) r.look(l);
     }
+    /** As many as find room on it one behind another. */
+    private int most() { return Math.max(1, Math.min(MOST, (int) ((way.shuttle ? way.length / 2 : way.length) / (GAP * 1.7)))); }
     private boolean mine(Entity e) { return e instanceof SoldierEntity s && base.getUUID().equals(s.home); }
     /** A machine of the base with one of its men at the levers: he gets his orders. */
     private void enrol(ServerLevel l) {
         double far = round + 34;
         for (TankEntity t : l.getEntitiesOfClass(TankEntity.class, new AABB(base.blockPosition()).inflate(far, 40, far), t -> t.isAlive() && t.helm == null && !t.anchored() && !t.rails && t.spec().vMax > 1.5 && mine(t.getControllingPassenger()) && !t.solid().roped() && !t.solid().lashed())) {
-            if (riders.size() >= MOST) return; riders.add(new Rider(t)); return;                                   // one at a time, so that they come out one behind another
+            riders.add(new Rider(t)); return;                                   // one at a time, so that they come out one behind another
         }
     }
     /** They all turn about: what stands there does not move. */
@@ -93,12 +95,14 @@ public final class Mounted {
 
     // ------------------------------------------------------------------ one machine
     private final class Rider implements TankEntity.Helm {
-        final TankEntity t; double at; private List<double[]> lead; private CompletableFuture<List<int[]>> run; private int leg, waits, idle, tries, flips, back, hot, rest, side = 1, still; private double push, mark; private boolean astray; private Entity ahead; private double free = 99;
+        final TankEntity t; double at; private List<double[]> lead; private CompletableFuture<List<int[]>> run; private int leg, waits, idle, tries, flips, back, hot, rest, side = 1, still, keeps; private double push, mark; private boolean astray; private Entity ahead; private double free = 99;
         private final double[] o = new double[7], p = new double[7]; private final double phase = Math.random() * 100;
 
         Rider(TankEntity t) {
-            this.t = t; t.helm = this; V3 a = t.st.pos; at = mark = way.nearest(a.x, a.z); way.at(at, o); if (Math.hypot(o[0] - a.x, o[2] - a.z) >= 5) find(0);
+            this.t = t; t.helm = this; V3 a = t.st.pos; at = mark = nearest(a); way.at(at, o); if (Math.hypot(o[0] - a.x, o[2] - a.z) >= 5) find(0);
         }
+        /** Where on the round the place nearest to him is. A way that goes there and back is one lane for machines: they all go there, turn about and all come back. */
+        private double nearest(V3 a) { double s = way.nearest(a.x, a.z); return way.shuttle && s > way.length / 2 ? way.length - s : s; }
         /** A way from here to the round, so many blocks further on. */
         private void find(double on) {
             way.at(at + dir * on, o); int[] from = near(t.st.pos), to = near(new V3(o[0], o[1], o[2])); lead = null; if (from == null || to == null) { rest = 20 * 60; return; }
@@ -146,17 +150,21 @@ public final class Mounted {
             double want = PACE, tx, tz;
             if (lead != null) {
                 while (leg < lead.size() - 1 && Math.hypot(lead.get(leg)[0] - a.x, lead.get(leg)[1] - a.z) < 4.8) leg++; tx = lead.get(leg)[0]; tz = lead.get(leg)[1]; want = 2.6;
-                if (leg == lead.size() - 1 && Math.hypot(tx - a.x, tz - a.z) < 6) { lead = null; at = mark = way.nearest(a.x, a.z); }
+                if (leg == lead.size() - 1 && Math.hypot(tx - a.x, tz - a.z) < 6) { lead = null; at = mark = nearest(a); }
             } else {
-                double best = 1e18, s = at; for (double d = -5; d <= 13; d += 0.5) { way.at(at + d * dir, o); double q = (o[0] - a.x) * (o[0] - a.x) + (o[2] - a.z) * (o[2] - a.z) + Math.abs(d) * 0.02; if (q < best) { best = q; s = at + d * dir; } } at = ((s % way.length) + way.length) % way.length;
+                double best = 1e18, s = at; for (double d = -5; d <= 13; d += 0.5) { way.at(at + d * dir, o); double q = (o[0] - a.x) * (o[0] - a.x) + (o[2] - a.z) * (o[2] - a.z) + Math.abs(d) * 0.02; if (q < best) { best = q; s = at + d * dir; } } at = way.shuttle ? Math.max(0, Math.min(way.length / 2, s)) : ((s % way.length) + way.length) % way.length;
+                if (way.shuttle && (dir > 0 ? at > way.length / 2 - 9 : at < 9)) { about(); return hot == 0; }
                 way.at(at + dir * (4.6 + 0.6 * Math.abs(v)), o); tx = o[0]; tz = o[2]; way.at(at + dir * 14, p); double bend = Math.abs(Math.atan2(o[3] * p[4] - o[4] * p[3], o[3] * p[3] + o[4] * p[4])); want -= Math.min(1.7, bend * 1.6);
-                for (Rider r : riders) if (r != this && r.lead == null && r.run == null) { double gap = (((r.at - at) * dir) % way.length + way.length) % way.length; if (gap < GAP) want = Math.min(want, Math.max(0, (gap - 10) * 0.5)); }
+                // one behind another; of two that come to the same place from both sides the elder goes first, and nobody waits for ever
+                double room = want; for (Rider r : riders) if (r != this && r.lead == null && r.run == null) { double gap = (((r.at - at) * dir) % way.length + way.length) % way.length; if (gap < GAP && (gap > 4 || r.t.getId() < t.getId())) room = Math.min(room, Math.max(0, (gap - 10) * 0.5)); }
+                if (room < 0.05) keeps++; else if (keeps > 0 && keeps < 200) keeps = 0; if (keeps > 200) { if (++keeps > 300) keeps = 0; } else want = room;
                 if (Math.abs(((at - mark) * dir % way.length + way.length) % way.length) > 24 && ((at - mark) * dir % way.length + way.length) % way.length < way.length / 2) { mark = at; tries = flips = 0; }
             }
             double dx = tx - a.x, dz = tz - a.z, e = Math.atan2(fz * dx - fx * dz, fx * dx + fz * dz), ae = Math.abs(e); boolean wheels = t.spec().wheeled;
 
             if (hot > 0 && prey != null && hot % 250 < 165) { in.turn = 0; push = 0; return false; }                      // stands and shoots, and then goes somewhere else
-            if (ahead != null) { waits++; if (waits > (ahead instanceof MonolithVehicle ? 110 : 220) && lead == null) { about(); return hot == 0; } want = free < 2.2 ? 0 : Math.min(want, free * 0.5); if (waits > 500) { rest = 300; waits = 0; } } else waits = 0;
+            boolean there = ahead != null && ae < 0.6;                                                                          // what stands before the bow is of no account while he is turning away from it
+            if (there) { waits++; if (waits > (ahead instanceof MonolithVehicle ? 110 : 220) && lead == null) { about(); return hot == 0; } want = free < 2.2 ? 0 : Math.min(want, free * 0.5); if (waits > 500) { rest = 300; waits = 0; } } else waits = 0;
 
             // out of where it is caught
             if (back > 0) { back--; in.brake = false; in.drive = -0.75; in.turn = (wheels ? -1 : 1) * side * 0.7; return hot == 0; }
@@ -165,8 +173,8 @@ public final class Mounted {
             if (astray) { astray = false; find(9); return hot == 0; }                                                              // not the same way into the same wall once more
 
             if (want <= 0.05) { push = 0; return hot == 0; }
-            if (!wheels && ae > 0.9) { in.brake = false; in.turn = Math.signum(e); push = 0; return hot == 0; }                       // tracks: turns on the spot
-            if (wheels && ae > 1.25) { boolean fore = (t.tickCount + t.getId()) % 90 < 48; in.brake = false; in.drive = fore ? 0.35 : -0.35; in.turn = fore ? Math.signum(e) : -Math.signum(e); if (Math.abs(v) > 2.4) in.drive = 0; push = 0; return hot == 0; }   // wheels: to and fro
+            if (!wheels && (ae > 0.9 || ahead != null && !there)) { in.brake = false; in.turn = Math.signum(e); push = 0; return hot == 0; }                       // tracks: turns on the spot
+            if (wheels && (ae > 1.25 || ahead != null && !there)) { boolean fore = (t.tickCount + t.getId()) % 90 < 48 && (ahead == null || free > 3); in.brake = false; in.drive = fore ? 0.35 : -0.35; in.turn = fore ? Math.signum(e) : -Math.signum(e); if (Math.abs(v) > 2.4) in.drive = 0; push = 0; return hot == 0; }   // wheels: to and fro
             want *= Math.max(0.35, 1 - 0.8 * Math.max(0, ae - 0.15)); double err = want - v; push = Math.max(0, Math.min(0.9, push + err * 0.012));
             in.brake = v > want + 1.8; in.drive = in.brake ? 0 : Math.max(0, Math.min(1, err * 0.35 + push)); in.turn = Math.max(-1, Math.min(1, e * (wheels ? 2.2 : 1.9))); return hot == 0;
         }

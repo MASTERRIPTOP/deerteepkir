@@ -16,11 +16,13 @@ import java.util.Set;
 /** This side's knowledge of who does what with his body, and the little that the player's own game has to do about it. */
 public final class ActClient {
     /** What the model of one body is told for one picture. */
-    public static final class Mien { public int act, bits; public float age, walk, pace; /** Nothing in the hand he works with. */ public boolean bare; }
+    public static final class Mien { public int act, bits; public float age, walk, pace; /** How far his radio is at his mouth, 0 to 1. */ public float air; /** Nothing in the hand he works with. */ public boolean bare; }
     public interface Has { Mien monolith$mien(); void monolith$mien(Mien m); }
 
     /** Steps of somebody who is led: he rides a hand, and the game gives a rider no steps. Entity id -> {distance gone, speed}. */
     private static final Map<Integer, float[]> STEPS = new HashMap<>();
+    /** Whoever speaks into a radio, or has just stopped: entity id -> {how far it is up, a tick ago}. */
+    private static final Map<Integer, float[]> AIR = new HashMap<>();
     private static long turned = Long.MIN_VALUE; private static float turnLeft, turnStep; private static boolean jumped;
 
     public static void init() { ClientTickEvents.END_CLIENT_TICK.register(ActClient::tick); Climb.init(); }
@@ -42,7 +44,8 @@ public final class ActClient {
     }
 
     private static void tick(Minecraft mc) {
-        if (mc.level == null || mc.player == null) { if (!Acts.HERE.isEmpty()) Acts.HERE.clear(); STEPS.clear(); return; }
+        if (mc.level == null || mc.player == null) { if (!Acts.HERE.isEmpty()) Acts.HERE.clear(); STEPS.clear(); AIR.clear(); return; }
+        for (var p : mc.level.players()) { boolean on = com.monolith.f35b.client.voice.Talker.onAir(p); float[] a = AIR.get(p.getId()); if (a == null) { if (!on) continue; AIR.put(p.getId(), a = new float[2]); } a[1] = a[0]; a[0] = Math.max(0, Math.min(1, a[0] + (on ? 0.22f : -0.16f))); if (a[0] == 0 && a[1] == 0) AIR.remove(p.getId()); }
         for (Map.Entry<Integer, long[]> e : Acts.HERE.entrySet()) {
             if ((e.getValue()[2] & Captive.LED) == 0) continue;
             Entity who = mc.level.getEntity(e.getKey()); if (who == null) continue;
@@ -67,8 +70,8 @@ public final class ActClient {
 
     /** For the picture of one body. */
     public static Mien of(Entity e, float pt) {
-        long[] m = Acts.HERE.get(e.getId()); if (m == null) return null;
-        Mien q = new Mien(); q.act = (int) m[0]; q.bits = (int) m[2]; q.age = Math.max(0, e.level().getGameTime() - m[1] + pt);
+        long[] m = Acts.HERE.get(e.getId()); float[] air = AIR.get(e.getId()); if (m == null && air == null) return null;
+        Mien q = new Mien(); if (air != null) q.air = air[1] + (air[0] - air[1]) * pt; if (m != null) { q.act = (int) m[0]; q.bits = (int) m[2]; q.age = Math.max(0, e.level().getGameTime() - m[1] + pt); }
         float[] s = STEPS.get(e.getId()); if (s != null) { q.walk = s[0]; q.pace = s[1]; }
         q.bare = !(e instanceof net.minecraft.world.entity.LivingEntity l) || l.getMainHandItem().isEmpty();
         return q;

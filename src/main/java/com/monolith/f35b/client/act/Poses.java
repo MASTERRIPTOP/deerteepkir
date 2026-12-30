@@ -48,6 +48,9 @@ public final class Poses {
             }
             return;
         }
+        if (q.air > 0 && (q.bits >> com.monolith.f35b.act.Stance.SHIFT & 3) != com.monolith.f35b.act.Stance.DEAD) {                    // the left hand brings the radio to the mouth, and the chin goes down to it
+            float up = q.air * q.air * (3 - 2 * q.air); to(la, up, -1.86f + 0.55f * head.xRot, 0.535f + 0.6f * Mth.clamp(head.yRot, -0.7f, 0.7f), 0); head.xRot += 0.12f * up; head.zRot = Mth.lerp(up, head.zRot, -0.08f);
+        }
         Acts.Act a = Acts.of(q.act);
         int stance = (q.bits >> com.monolith.f35b.act.Stance.SHIFT) & 3;
         if (stance == com.monolith.f35b.act.Stance.SIT) {                                                      // on the ground, legs before him; what he holds he goes on holding

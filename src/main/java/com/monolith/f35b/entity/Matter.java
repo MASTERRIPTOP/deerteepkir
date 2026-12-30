@@ -162,7 +162,7 @@ public final class Matter {
             for (var r : world(e.level()).rides.entrySet()) if (r.getValue().f == f && r.getKey() != null && Lap.of(v(r.getKey().position()), b.at()) != null) Lap.shift(r.getKey(), lap);
         }
         if (!e.level().isClientSide() && f.hull.reach > 7 && (f.age & 1) == 0) { f.past.addLast(b); if (f.past.size() > PAST) f.past.removeFirst(); }
-        f.was = f.now == null || v(e.position()).sub(b.at()).len() > 1e4 || f.now[0].at().sub(b.at()).len() > 12 ? n : f.now;
+        f.was = f.now == null || v(e.position()).sub(b.at()).len() > 1e4 || f.now[0].at().sub(b.at()).len() > leap(f) ? n : f.now;
         f.now = n;
         f.moved = false;
         for (int i = 0; i < n.length && !f.moved; i++) f.moved = differ(n[i], f.was[i]);
@@ -233,6 +233,9 @@ public final class Matter {
         if (l.isClientSide()) sinceWall++;
     }
 
+    /** How far a machine may get in one tick and still take along whoever stands in it. On the server that is its own speed. The picture is played by the clock: when the game has stood still for half a second,
+     *  the machine makes up for all of it in one step, and a man who was left behind for that fell out of the aircraft he stood in. */
+    private static double leap(Form f) { return !f.h.self().level().isClientSide() ? 12 : f.hull.reach > 7 ? 260 : 45; }
     /** Whoever stands on something goes where it goes. */
     private static void carry(World w) {
         for (Iterator<Map.Entry<Entity, Ride>> it = w.rides.entrySet().iterator(); it.hasNext(); ) {
@@ -249,8 +252,9 @@ public final class Matter {
             }
             r.v = d;
             if (d.lenSq() < 1e-12) continue;
-            if (d.len() > 14) { it.remove(); continue; }
-            Vec3 m = Entity.collideBoundingBox(e, v(d), e.getBoundingBox(), e.level(), List.of());
+            double far = d.len();
+            if (far > leap(r.f) + 2) { it.remove(); continue; }
+            Vec3 m = far > 14 ? v(d) : Entity.collideBoundingBox(e, v(d), e.getBoundingBox(), e.level(), List.of());
             e.setPos(e.getX() + m.x, e.getY() + m.y, e.getZ() + m.z);
             float yaw = r.f.now[r.g].q().mcYaw() - r.f.was[r.g].q().mcYaw();
             yaw -= 360 * Math.round(yaw / 360);

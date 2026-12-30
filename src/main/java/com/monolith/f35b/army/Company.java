@@ -92,7 +92,7 @@ public final class Company {
     /** Nobody has seen it yet: it begins where it is farthest from everybody. */
     private double away(ServerLevel l) {
         double best = 0, bd = -1; double[] q = new double[7];
-        for (int i = 0; i < 24; i++) { double s = way.length * i / 24, d = 1e9; way.at(s, q); for (ServerPlayer p : l.players()) if (!p.isSpectator()) d = Math.min(d, Math.hypot(p.getX() - q[0], p.getZ() - q[2])); if (d > bd) { bd = d; best = s; } } return best;
+        for (int i = 0; i < 24; i++) { double s = way.length * i / 24, d = 1e9; way.at(s, q); for (ServerPlayer p : l.players()) d = Math.min(d, Math.hypot(p.getX() - q[0], p.getZ() - q[2])); if (d > bd) { bd = d; best = s; } } return best;
     }
 
     // ------------------------------------------------------------------ life
@@ -102,7 +102,7 @@ public final class Company {
         for (SoldierEntity s : men) if (s.isRemoved() && !fallen(s)) { dismiss(); return; }          // the land under some of them has gone to sleep: they are away, not dead
         men.removeIf(Company::fallen); if (!men.isEmpty()) left = men.size();
         if (left < want && ++fresh >= FRESH) { fresh = 0; if (state != FIGHT) { left++; if (!men.isEmpty()) join(l); } }
-        way.at(at, o); double hx = o[0], hz = o[2], near = 1e9; for (ServerPlayer p : l.players()) if (!p.isSpectator()) near = Math.min(near, Math.hypot(p.getX() - hx, p.getZ() - hz));
+        way.at(at, o); double hx = o[0], hz = o[2], near = 1e9; for (ServerPlayer p : l.players()) near = Math.min(near, Math.hypot(p.getX() - hx, p.getZ() - hz));
         if (men.isEmpty()) {
             at = (at + PACE) % way.length;                                                         // nobody sees it, and it marches on
             if (near < SEEN && left > 0 && l.getGameTime() % 20 == Math.floorMod(base.getId(), 20) && afoot() + left <= Conf.main.companies_men) muster(l);
