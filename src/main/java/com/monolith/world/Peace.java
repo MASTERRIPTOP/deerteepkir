@@ -56,7 +56,7 @@ public final class Peace {
             var i = p.getItemInHand(hand).getItem(); if (!(i instanceof BlockItem || i instanceof BucketItem || i instanceof FlintAndSteelItem)) return InteractionResult.PASS;
             BlockPos at = hit.getBlockPos().relative(hit.getDirection());
             if (beyond(at.getX(), at.getZ())) { tell(p, "Край мира: здесь не строят, пройди дальше"); return InteractionResult.FAIL; }
-            if (at(at.getX(), at.getZ()) && l.getBlockState(hit.getBlockPos()).getMenuProvider(l, hit.getBlockPos()) == null) { tell(p, "Мирная зона: здесь не строят"); return InteractionResult.FAIL; }
+            if (at(at.getX(), at.getZ()) && !Ward.handled(l, hit.getBlockPos(), p)) { tell(p, "Мирная зона: здесь не строят"); return InteractionResult.FAIL; }
             return InteractionResult.PASS;
         });
         AttackEntityCallback.EVENT.register((p, l, hand, e, hit) -> {

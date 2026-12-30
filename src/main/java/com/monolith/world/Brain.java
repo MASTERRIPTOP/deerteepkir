@@ -134,7 +134,7 @@ public final class Brain {
         for (ServerPlayer p : l.players()) {
             Site site = Planet.get().layout.at(p.getBlockX(), p.getBlockZ()); String n = site == null || site.rank < 1 ? "" : site.id, was = WHERE.put(p.getUUID(), n);
             if (site != null && !n.isEmpty() && !n.equals(was)) {
-                p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 15)); p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(site.peace ? "мирная зона" : site.hostile ? "запретная зона" : "").withColor(site.peace ? 0x4CD08C : 0xE8605A)));
+                p.connection.send(new ClientboundSetTitlesAnimationPacket(10, 50, 15)); p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(site.peace ? "мирная зона" : Ward.on(l) && Ward.is(site) ? "приват Монолита: не ломать, не строить" : site.hostile ? "запретная зона" : "").withColor(site.peace ? 0x4CD08C : 0xE8605A)));
                 p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(site.name)));
             }
         }

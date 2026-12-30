@@ -120,4 +120,12 @@ execute positioned -4872 78 200 run mw wake
 execute if data block -4921 49 147 SpawnData{entity:{id:"minecraft:stray"}} if data block -4833 39 179 SpawnData{entity:{id:"minecraft:husk"}} run say CHECK_CAGES_HOLD_THEIR_BEASTS
 execute if data block -4863 49 205 SpawnData{entity:{id:"minecraft:skeleton"}} if data block -4882 49 186 SpawnData{entity:{id:"minecraft:skeleton"}} if block -4873 50 196 minecraft:chest run say CHECK_THE_HALL_OF_BONES
 execute if data block -4825 59 163 {LootTable:"monolith_world:chests/crypt_plain"} run say CHECK_CRYPT_CHEST_FILLED
+setblock -4820 120 200 minecraft:stone
+setblock -4820 120 202 minecraft:glass
+setblock -4809 120 200 minecraft:stone
+summon minecraft:tnt -4819.5 121 201.5 {fuse:2}
+summon minecraft:tnt -4808.5 121 200.5 {fuse:2}
+#wait 3
+execute if block -4820 120 200 minecraft:stone if block -4820 120 202 minecraft:air run say CHECK_A_BLAST_LEAVES_A_WARDED_WALL
+execute if block -4809 120 200 minecraft:air run say CHECK_AND_BREAKS_ONE_OUTSIDE
 mw check

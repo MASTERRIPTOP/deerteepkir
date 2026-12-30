@@ -3,6 +3,6 @@
  "minVersion": "0.8",
  "package": "com.monolith.world.mixin",
  "compatibilityLevel": "JAVA_21",
- "mixins": ["ExplosionMixin", "LakeMixin"],
+ "mixins": ["ExplosionMixin", "LakeMixin", "WardBreakMixin", "WardChorusMixin", "WardCommandMixin", "WardPearlMixin"],
  "injectors": {"defaultRequire": 1}
 }

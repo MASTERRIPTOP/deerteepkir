@@ -15,7 +15,12 @@ final class Hook {
     private Hook() { }
     private static byte[] mine; private static boolean dead; static String state = "нет мода MONOLITH";
 
+    private static boolean asked; static String wards = "is not asked";
+    /** The MONOLITH mod asks before a weapon takes a block away: here it learns which places keep theirs. A mod from before 9.12 has no such question. */
+    private static void ward() { if (asked || !Brain.ARSENAL) return; asked = true; try { Class.forName("com.monolith.f35b.war.War").getField("ward").set(null, Ward.PLACE); wards = "asks"; } catch (ReflectiveOperationException | RuntimeException e) { System.err.println("[monolith_world] the mod does not ask which places are warded: " + e); } }
+
     static void tick() {
+        ward();
         if (dead || !Conf.now.map_kinds || !Brain.ARSENAL) return;
         try {
             Class<?> conf = Class.forName("com.monolith.f35b.war.Conf"), war = Class.forName("com.monolith.f35b.war.War"); Object m = conf.getField("main").get(null); Class<?> mc = m.getClass();
