@@ -149,13 +149,13 @@ public final class Brain {
         }
     }
     /**
-     * A company marches round each of the great bases, day and night, sent out by the flag that keeps the widest watch there. The MONOLITH mod before 9.14 does not know the word and
-     * passes it over.
+     * A company marches round each of the great bases, day and night, sent out by the flag that keeps the widest watch there, and the machines of that flag drive round it. The other
+     * camps of the raiders see to it themselves (raiders_company of the MONOLITH mod), with fewer men. A mod before 9.13.1 does not know these words and passes them over.
      */
     private static String march(Site s, Mark m) {
         int n = switch (s.type) { case "citadel" -> 20; case "garrison" -> 16; case "airbase", "station" -> 12; case "depot", "silo" -> 8; default -> 0; }; if (n == 0 || !Conf.now.companies || m.num("hostile", 0) == 0) return "";
         Mark best = null; for (Mark q : s.marks()) if (q.kind.equals("garrison") && q.num("hostile", 0) == 1 && Math.abs(q.y - s.y) <= 3 && (best == null || wide(q) > wide(best))) best = q;
-        return best != null && best.x == m.x && best.y == m.y && best.z == m.z ? ",company:" + n : "";
+        return best != null && best.x == m.x && best.y == m.y && best.z == m.z ? ",company:" + n + ",ride:1b" : "";
     }
     private static int wide(Mark m) { return m.num("radius", 0) * 100 + m.num("size", 0); }
 
