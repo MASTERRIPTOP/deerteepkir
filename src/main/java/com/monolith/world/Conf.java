@@ -62,6 +62,12 @@ public final class Conf {
     /** The roads are kept clear of what the game plants on them, and a world begun under an older map is brought up to the plan of this one, chunk by chunk as it is loaded. */
     public boolean tidy_roads = true;
 
+    /**
+     * The places whose locks are part of the game: nothing is dug, built or blown up there but by the staff, and nobody is teleported in. By kind (citadel, bunker, catacombs, base,
+     * outpost, silo and so on) or by name (the ids of /mw places all). ward_no_escape: nobody leaves them by a command either.
+     */
+    public boolean ward = true, ward_no_escape = true;
+    public List<String> ward_places = new ArrayList<>(List.of("citadel", "bunker", "catacombs"));
     /** Which version of the map has last gone over this file. */
     public int edition;
     private static final int EDITION = 2;
@@ -77,7 +83,7 @@ public final class Conf {
     public static String load() {
         try {
             Path f = file();
-            if (Files.isRegularFile(f)) { Conf c = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Conf.class); if (c != null) { if (c.kit == null) c.kit = new ArrayList<>(); if (c.peace_towns == null) c.peace_towns = new ArrayList<>(); if (c.oil_fields == null) c.oil_fields = new ArrayList<>(); c.wrap_margin = Math.max(4, Math.min(200, c.wrap_margin)); now = c; return renew(f, c) ? "настройки прочитаны и дополнены новыми, прежние лежат рядом: monolith_world.before-1.4.json" : "настройки прочитаны"; } }
+            if (Files.isRegularFile(f)) { Conf c = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Conf.class); if (c != null) { if (c.kit == null) c.kit = new ArrayList<>(); if (c.peace_towns == null) c.peace_towns = new ArrayList<>(); if (c.oil_fields == null) c.oil_fields = new ArrayList<>(); if (c.ward_places == null) c.ward_places = new ArrayList<>(); c.wrap_margin = Math.max(4, Math.min(200, c.wrap_margin)); now = c; return renew(f, c) ? "настройки прочитаны и дополнены новыми, прежние лежат рядом: monolith_world.before-1.4.json" : "настройки прочитаны"; } }
             now = new Conf(); now.edition = EDITION; Files.createDirectories(f.getParent()); Files.writeString(f, GSON.toJson(now), StandardCharsets.UTF_8); return "настройки записаны: " + f;
         } catch (Exception e) { now = new Conf(); return "ошибка в monolith_world.json, взяты обычные значения: " + e; }
     }

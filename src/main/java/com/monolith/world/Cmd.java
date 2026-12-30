@@ -28,7 +28,7 @@ import java.util.Set;
 /** /mw: where am I, what is where, a journey between peaceful towns, the newcomer's kit; for the staff: gates, places, checks. */
 final class Cmd {
     private Cmd() { }
-    private static boolean staff(CommandSourceStack s) { return !(s.getEntity() instanceof ServerPlayer p) || Peace.staff(p); }
+    static boolean staff(CommandSourceStack s) { return !(s.getEntity() instanceof ServerPlayer p) || Peace.staff(p); }
     private static int say(CommandContext<CommandSourceStack> c, String s) { c.getSource().sendSuccess(() -> Component.literal(s), false); return 1; }
     private static int fail(CommandContext<CommandSourceStack> c, String s) { c.getSource().sendFailure(Component.literal(s)); return 0; }
     private static Layout L() { return Planet.get().layout; }
@@ -88,7 +88,7 @@ final class Cmd {
     private static int where(CommandContext<CommandSourceStack> c) {
         var p = c.getSource().getPosition(); int x = (int) Math.floor(p.x), z = (int) Math.floor(p.z); Layout.Col col = L().col(x, z, new Layout.Col()); Site s = L().at(x, z);
         Site near = null; double best = 1e9; for (Site q : L().sites) if (q.rank >= 1) { double dd = Geo.dist(x, z, q.x, q.z); if (dd < best) { best = dd; near = q; } }
-        String t = (s != null ? "«" + s.name + "»" + (s.peace ? " (мирная зона)" : s.hostile ? " (запретная зона)" : "") + ", " : "") + Geo.LAND_RU[col.land < 0 ? Geo.ISLES : col.land] + ", область " + code(Geo.wrap(x), Geo.wrap(z)) + ", " + Geo.wrap(x) + " " + Geo.wrap(z);
+        String t = (s != null ? "«" + s.name + "»" + (s.peace ? " (мирная зона)" : Ward.is(s) && Conf.now.ward ? " (приват Монолита: не ломают, не строят, не телепортируют)" : s.hostile ? " (запретная зона)" : "") + ", " : "") + Geo.LAND_RU[col.land < 0 ? Geo.ISLES : col.land] + ", область " + code(Geo.wrap(x), Geo.wrap(z)) + ", " + Geo.wrap(x) + " " + Geo.wrap(z);
         if (near != null && near != s) t += "\nБлижайшее: «" + near.name + "», " + (int) best + " блоков, " + side(Geo.delta(x, near.x), Geo.delta(z, near.z)) + " (" + near.x + " " + near.z + ")";
         return say(c, t);
     }
@@ -142,7 +142,7 @@ final class Cmd {
     private static int check(CommandContext<CommandSourceStack> c) {
         ServerLevel l = c.getSource().getServer().overworld(); List<String> o = new ArrayList<>();
         o.add("MWCHECK world " + (WorldMod.on(l) ? "looped " + Geo.SIZE : "NOT the looped world")); o.add("MWCHECK places " + L().sites.size() + " roads " + L().roads.count() + " gates " + Gates.ALL.size());
-        o.add("MWCHECK arsenal " + Brain.ARSENAL + " made " + Brain.made + " failed " + Brain.failed + " carried " + Wrap.moved + " hook " + Hook.state);
+        o.add("MWCHECK ward " + (Conf.now.ward ? String.join(",", Conf.now.ward_places) + (Conf.now.ward_no_escape ? "" : " way out free") : "off") + ", the mod " + Hook.wards); o.add("MWCHECK arsenal " + Brain.ARSENAL + " made " + Brain.made + " failed " + Brain.failed + " carried " + Wrap.moved + " hook " + Hook.state);
         o.add("MWCHECK missing blocks " + LoopGenerator.MISSING.size() + (LoopGenerator.MISSING.isEmpty() ? "" : " e.g. " + LoopGenerator.MISSING.iterator().next()) + " unknown blocks " + LoopGenerator.BAD.size() + (LoopGenerator.BAD.isEmpty() ? "" : " " + LoopGenerator.BAD));
         var rs = l.getRespawnData(); o.add("MWCHECK spawn " + rs.pos().getX() + " " + rs.pos().getY() + " " + rs.pos().getZ() + " yaw " + Math.round(rs.yaw()) + " edition " + State.now.edition + " bunker " + State.now.bunkerAt + " locks " + Locks.filled() + " of " + Locks.need());
         for (Gates.Gate g : Gates.ALL.values()) { int[] st = g.st(); o.add("MWCHECK gate " + g.id + " at " + st[0] + " of " + g.max + " wants " + st[1] + " leaves " + g.leaves.size() + " levers " + g.levers); }
