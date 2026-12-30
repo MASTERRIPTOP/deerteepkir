@@ -62,14 +62,15 @@ final class Tactics {
         if (nadeCd > 0) nadeCd--;
         if (k.nade() > 0 && Npc.now.grenades && beat % 10 == 3 && nadeCd == 0 && nades > 0 && seen != null && (g == null || l.getGameTime() >= g.nades) && toss(l, e)) { if (g != null) g.nades = l.getGameTime() + k.nade() / 2; return true; }      // one after another, not all of them at once
         boolean shotAt = now() - hurtAt < 30;
+        boolean free = s.roams() || g == null && s.post == null;                          // whoever has no flag and no window comes out again and looks for the other side, or a fight would never end
         if (state == HOLD || state == PATROL || state == SEARCH) {
             boolean dry = s.reloading() && e != null, bad = hp < 0.45f && kits > 0 && Npc.now.medics;
             if (k.cover() && !s.heavy() && (bad && now() - hurtAt < 200 || shotAt && s.getRandom().nextInt(12) == 0 || dry && s.getRandom().nextInt(30) == 0)) {
                 Vec3 c = cover(l, e != null ? e.getEyePosition() : seen != null ? seen.add(0, 1.6, 0) : null); if (c != null) { go(COVER, c, bad ? 160 : 70 + s.getRandom().nextInt(50), 1.4); return true; }
             }
             if (bad && e == null && now() - hurtAt > 80) { go(HEAL, null, 60, 1); return true; }
-            if (e != null && k.flank() && s.roams() && still > 60 && beat % 20 == 7) { Vec3 c = flank(l, e); if (c != null) { go(FLANK, c, 260, 1.3); still = 0; return true; } }
-            if (e == null && seen != null && s.roams() && now() - seenAt > 40 && now() - seenAt < 300 && near(g, seen, 34) && state != SEARCH) { go(SEARCH, seen, 260, 1.15); return true; }
+            if (e != null && k.flank() && free && still > 60 && beat % 20 == 7) { Vec3 c = flank(l, e); if (c != null) { go(FLANK, c, 260, 1.3); still = 0; return true; } }
+            if (e == null && seen != null && free && now() - seenAt > 40 && now() - seenAt < 300 && near(g, seen, 34) && state != SEARCH) { go(SEARCH, seen, 260, 1.15); return true; }
             if (e == null && s.role == SoldierEntity.MEDIC && beat % 20 == 5 && Npc.now.medics) { patient = wounded(l); if (patient != null) { go(TEND, patient.position(), 200, 1.3); return true; } }
         }
         switch (state) {
