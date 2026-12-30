@@ -72,6 +72,7 @@ public final class OwnSkins {
             s.body = new ClientAsset.ResourceTexture(s.id, s.id); s.model = OwnSkin.slim(b) ? PlayerModelType.SLIM : PlayerModelType.WIDE;
             if (SHOWN.size() > 64) for (Iterator<Shown> i = SHOWN.values().iterator(); i.hasNext(); ) { Shown o = i.next(); if (o != s && o.id != null && now - o.used > 60_000) { Minecraft.getInstance().getTextureManager().release(o.id); i.remove(); } }
         }
+        if (game.body() == s.body) return game;                               // dressed already: the list of players has done it, and the player asks the list
         if (s.over != game || s.made == null) { s.over = game; s.made = new PlayerSkin(s.body, game.cape(), game.elytra(), s.model, false); }
         return s.made;
     }

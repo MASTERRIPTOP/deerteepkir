@@ -5102,7 +5102,7 @@ public class Autopilot implements ClientModInitializer {
             // as a player: the pocket computer
             cmd("tp @a 84950 -60 0"); waitTicks(60); cmd("gamemode creative @a"); cmd("time set noon"); var game = get(m -> m.player.getSkin());
             expect("before anything he wears the skin of the game", !ownTexture(game) && get(m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE)) == null);
-            app("skin"); expect("the pocket computer has the program", get(m -> com.monolith.f35b.client.os.OsScreen.front()) instanceof com.monolith.f35b.client.os.AppSkin);
+            os("skin"); expect("the pocket computer has the program", get(m -> com.monolith.f35b.client.os.OsScreen.front()) instanceof com.monolith.f35b.client.os.AppSkin);
             key("Файл", "File"); sleep(1800); expect("the folder's pictures are listed, and what is no PNG is not", get(m -> com.monolith.f35b.client.os.Ui.last.containsKey("skin:trial_a_wide.png") && !com.monolith.f35b.client.os.Ui.last.containsKey("skin:notes.txt")));
             key("skin:trial_f_photo.png"); expect("a wrong picture is refused in plain words: " + (wait(5, m -> skinNote().contains("100x80")) ? get(m -> skinNote()) : get(m -> skinNote())), get(m -> skinNote().contains("100x80") && com.monolith.f35b.client.suit.OwnSkins.trying == null));
             key("skin:trial_a_wide.png"); expect("a tap on a file tries it on", wait(5, m -> com.monolith.f35b.client.suit.OwnSkins.trying != null)); sleep(400);
@@ -5127,7 +5127,7 @@ public class Autopilot implements ClientModInitializer {
             // the staff
             sleep(3200); expect("the staff bars him: " + answer("monolith skin bar " + me), wait(4, m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE) == null && Boolean.TRUE.equals(m.player.getAttached(com.monolith.f35b.suit.OwnSkin.BARRED))) && get(m -> !ownTexture(m.player.getSkin())));
             run(m -> com.monolith.f35b.client.os.Os.send("k.set", "d", wide)); sleep(800); expect("barred, he cannot put one on", srv(l -> first(l).getAttached(com.monolith.f35b.suit.OwnSkin.TYPE)) == null);
-            app("skin"); sleep(400); shot("skin_4_barred"); run(m -> m.setScreen(null));
+            os("skin"); sleep(400); shot("skin_4_barred"); run(m -> m.setScreen(null));
             expect("and is let again: " + answer("monolith skin free " + me), wait(4, m -> !Boolean.TRUE.equals(m.player.getAttached(com.monolith.f35b.suit.OwnSkin.BARRED))));
             sleep(3200); run(m -> com.monolith.f35b.client.os.Os.send("k.set", "d", wide)); expect("then he can", wait(5, m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE) != null));
             expect("the staff takes a skin off without barring: " + answer("monolith skin clear " + me), wait(4, m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE) == null));
@@ -5135,7 +5135,7 @@ public class Autopilot implements ClientModInitializer {
             boolean was = com.monolith.f35b.war.Conf.main.skins; srv(l -> com.monolith.f35b.war.Conf.main.skins = false); sleep(3200); run(m -> com.monolith.f35b.client.os.Os.send("k.set", "d", wide)); sleep(800);
             expect("a server that has switched own skins off takes none", srv(l -> first(l).getAttached(com.monolith.f35b.suit.OwnSkin.TYPE)) == null); srv(l -> com.monolith.f35b.war.Conf.main.skins = was);
             // taken off by himself
-            sleep(3200); run(m -> com.monolith.f35b.client.os.Os.send("k.set", "d", wide)); wait(5, m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE) != null); app("skin"); sleep(300); key("Снять скин", "Take it off");
+            sleep(3200); run(m -> com.monolith.f35b.client.os.Os.send("k.set", "d", wide)); wait(5, m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE) != null); os("skin"); sleep(300); key("Снять скин", "Take it off");
             expect("he takes it off himself and is in the game's skin again", wait(5, m -> m.player.getAttached(com.monolith.f35b.suit.OwnSkin.TYPE) == null) && get(m -> !ownTexture(m.player.getSkin()))); run(m -> m.setScreen(null));
             // the skin of a licensed name: asked of Mojang from here, as a player's game would ask
             try { byte[] n = com.monolith.f35b.client.suit.OwnSkins.named("Notch"); int[] q = com.monolith.f35b.suit.OwnSkin.unpack(n); expect("the skin of the licensed Notch comes from Mojang as a whole sheet with usual arms: " + (n == null ? 0 : n.length) + " bytes", q != null && com.monolith.f35b.suit.OwnSkin.drawn(q) && !com.monolith.f35b.suit.OwnSkin.slim(n));
