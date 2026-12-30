@@ -403,8 +403,10 @@ public class Autopilot implements ClientModInitializer {
         try { r.go(); say(what + " PASSED THROUGH"); } catch (Throwable e) { bad++; say("FAILED IN " + what + ": " + e); e.printStackTrace(); shot("failure_" + what); }
         run(m -> { if (m.screen != null) m.screen.onClose(); net.minecraft.client.KeyMapping.releaseAll(); });
         view(CameraType.FIRST_PERSON); if (get(m -> m.player.isPassenger())) { cmd("ride @a dismount"); waitTicks(10); }
-        cmd("kill @e[type=!player]"); waitTicks(10);
+        if (!stays) cmd("kill @e[type=!player]"); waitTicks(10);
     }
+    /** What stands there after a step is wanted in the next one: nothing is cleared away between them. */
+    private boolean stays;
     /** Every machine on a meadow as the player sees it, without the game's own signs: pictures to look through, and proof that each of them can be drawn. */
     private void stand(String id, double x, double y) {
         if (com.monolith.f35b.client.menu.Catalog.all().stream().anyMatch(c -> c.id.equals(id) && c.group.equals("drone"))) { cmd("summon monolith_f35b:" + id + " " + x + " " + Math.max(y, -59.4) + " 0.5"); waitTicks(3); } else put(id, x, y, 0.5, NORTH, V3.ZERO);
@@ -454,6 +456,7 @@ public class Autopilot implements ClientModInitializer {
     private void warlord() {
         final int X = 138000; clean(X); calm(); sweep(); cmd("gamemode creative @a"); cmd("clear @a"); view(CameraType.FIRST_PERSON); final com.monolith.f35b.entity.WarlordEntity[] w = new com.monolith.f35b.entity.WarlordEntity[1];
         java.util.function.Supplier<Boolean> film = () -> get(m -> com.monolith.f35b.client.Scene.now != null); java.util.function.IntSupplier stage = () -> srv(l -> w[0].stage());
+        stays = true;
         each("the warlord comes", () -> {
             for (int[] h : new int[][]{{-16, -34}, {12, -30}, {-20, -12}}) cmd("fill " + (X + h[0]) + " -60 " + h[1] + " " + (X + h[0] + 6) + " -56 " + (h[1] + 5) + " minecraft:deepslate_bricks"); cmd("time set 13400"); at(X + 0.5, -60, 4.5, X + 0.5, -58.5, -14.5); run(m -> m.player.getAbilities().flying = false); waitTicks(30);
             srv(l -> { w[0] = com.monolith.f35b.entity.WarlordEntity.call(l, new net.minecraft.world.phys.Vec3(X + 0.5, -60, -14.5)); return 0; }); boolean on = false; for (int i = 0; i < 30 && !on; i++) { waitTicks(1); on = film.get(); } check(on, "whoever is near sees him come as a film shows it");
@@ -479,6 +482,7 @@ public class Autopilot implements ClientModInitializer {
             check(stage.getAsInt() == com.monolith.f35b.entity.WarlordEntity.FALL, "his life is out and he goes down on his knee"); waitTicks(34); check(film.get(), "that too is a film"); shot("wa_a_kneels"); boolean gone = false; for (int i = 0; i < 90 && !gone; i++) { waitTicks(2); gone = srv(l -> w[0].isRemoved()); } shot("wa_b_end"); waitTicks(20); check(gone, "and he is no more");
             long m1 = srv(l -> com.monolith.f35b.war.War.moneyOf(l.players().get(0).getStringUUID())); check(m1 - m0 >= 15000, "whoever took him alone has all of the reward: " + (m1 - m0)); String bag = srv(l -> { StringBuilder b = new StringBuilder(); var inv = l.players().get(0).getInventory(); for (int i = 0; i < inv.getContainerSize(); i++) if (!inv.getItem(i).isEmpty()) b.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(inv.getItem(i).getItem()).getPath()).append('*').append(inv.getItem(i).getCount()).append(' '); return b.toString(); }); check(bag.contains("ammo_") || bag.isEmpty() && srv(l -> com.monolith.f35b.item.CarbineItem.gun("ak12", 30).isEmpty()), "and the spoils: " + bag); shot("wa_c_after"); cmd("gamemode creative @a"); cmd("effect clear @a"); cmd("kill @e[type=!player]"); cmd("time set noon");
         });
+        stays = false; cmd("kill @e[type=!player]"); waitTicks(10);
     }
     private int srv0(com.monolith.f35b.entity.WarlordEntity[] w) { return w[0].getId(); }
     private static void aimAt(Minecraft m, double x, double y, double z) { double dx = x - m.player.getX(), dy = y - m.player.getEyeY(), dz = z - m.player.getZ(); m.player.setYRot((float) Math.toDegrees(Math.atan2(-dx, dz))); m.player.setXRot((float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz)))); }
@@ -490,6 +494,7 @@ public class Autopilot implements ClientModInitializer {
         java.util.function.Supplier<double[]> line = () -> srv(l -> { double[] o = new double[7], r = new double[4]; for (SoldierEntity m : c[0].men()) { c[0].place(m, o); double d = Math.hypot(m.getX() - o[0], m.getZ() - o[2]); r[0] = Math.max(r[0], d); r[1] += d / c[0].men().size(); } r[2] = c[0].men().size(); r[3] = c[0].at; return r; });
         // beside the way, a little before the column, looking at its middle
         java.util.function.BiConsumer<Double, Double> beside = (ahead, off) -> { double[] o = srv(l -> { double[] q = new double[7]; c[0].way().at(c[0].at + ahead, q); return q; }); double[] m = srv(l -> { double[] q = new double[7]; c[0].way().at(c[0].at - 5, q); return q; }); at(o[0] + o[4] * off, -58.6, o[2] - o[3] * off, m[0], -59.2, m[2]); };
+        stays = true;
         each("a company marches", () -> {
             // a town of sorts about the base: houses, a pond, a wall with a gate, and the grass between them
             for (int[] h : new int[][]{{22, 14}, {-26, 20}, {30, -16}, {-20, -30}, {6, 36}}) cmd("fill " + (X + h[0]) + " -60 " + h[1] + " " + (X + h[0] + 7) + " -55 " + (h[1] + 6) + " minecraft:stone_bricks");
@@ -519,6 +524,7 @@ public class Autopilot implements ClientModInitializer {
             boolean on = false; for (int i = 0; i < 260 && !on; i++) { waitTicks(5); on = srv(l -> c[0].state() == com.monolith.f35b.army.Company.MARCH) && line.get()[1] < 0.9; } check(on, String.format(Locale.ROOT, "it is quiet, they fall in and march on: %.2f from their places", line.get()[1])); beside.accept(8.0, 6.0); waitTicks(10); shot("co_8_on_again");
             srv(l -> { c[0].base.discard(); return 0; }); waitTicks(20); check(srv(l -> l.getEntitiesOfClass(SoldierEntity.class, new net.minecraft.world.phys.AABB(X - 90, -64, -90, X + 90, -30, 90)).stream().noneMatch(e -> e.unit >= 0)), "without a flag there is no company"); cmd("kill @e[type=!player]"); cmd("forceload remove " + (X - 64) + " -64 " + (X + 64) + " 64");
         });
+        stays = false; cmd("kill @e[type=!player]"); waitTicks(10);
     }
     private void unseen() {
         final int X = 134000; russian(); clean(X); calm(); sweep(); cmd("gamemode creative @a"); cmd("clear @a"); view(CameraType.FIRST_PERSON);
