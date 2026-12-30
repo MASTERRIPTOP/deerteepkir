@@ -97,6 +97,8 @@ public final class Ui {
         public Field(String hint, int most) { e.setMaxLength(most); e.setBordered(false); e.setHint(Component.literal(hint).withColor(0xFF6F807A)); e.setTextColor(INK); e.setTextShadow(false); }
         public String get() { return e.getValue(); }
         public void set(String s) { e.setValue(s); e.moveCursorToEnd(false); }
+        /** Written by the program and not by a hand: it is shown from its beginning. */
+        public void put(String s) { e.setValue(s); e.moveCursorToStart(false); }
         public boolean key(KeyEvent k) { if (k.key() == 257 || k.key() == 335) { enter = true; return true; } return e.keyPressed(k); }
     }
     /** True when the writer has finished the line. */

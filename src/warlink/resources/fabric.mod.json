@@ -1,0 +1,11 @@
+{
+  "schemaVersion": 1,
+  "id": "monolith_war",
+  "version": "0.0.1",
+  "name": "MONOLITH: signpost for the War mod's names",
+  "description": "Lets the server's own mod pay its rewards into the purse of MONOLITH: ARSENAL when the War mod is not on the server any more. Travels inside MONOLITH: ARSENAL; the real War mod takes its place where it is installed.",
+  "authors": ["MONOLITH"],
+  "license": "All Rights Reserved",
+  "environment": "server",
+  "depends": { "fabricloader": ">=0.15.0" }
+}

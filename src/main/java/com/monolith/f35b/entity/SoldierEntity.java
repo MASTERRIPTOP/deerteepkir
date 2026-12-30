@@ -89,6 +89,8 @@ public class SoldierEntity extends PathfinderMob {
     private boolean leaving, equipped, arsenal;           // arsenal: the gun comes from the weapons mod
     private ItemStack gun = ItemStack.EMPTY, special = ItemStack.EMPTY;
     private Entity enemy, big;
+    /** Whom he has in his eye. */
+    public Entity enemy() { return enemy; }
     private LivingEntity grudge;
 
     public SoldierEntity(EntityType<? extends SoldierEntity> type, Level level) {
@@ -427,7 +429,7 @@ public class SoldierEntity extends PathfinderMob {
     /** What the crew of a tank should fire at: the worst threat it can see. One that is painted like the country must come closer; one they have found already they do not lose again. */
     Entity prey(ServerLevel sl, Entity vehicle, Vec3 eye, Entity had) {
         Entity best = null; double bd = 1e9;
-        for (Entity e : sl.getEntities(vehicle, vehicle.getBoundingBox().inflate(130, 60, 130), e -> e.isAlive() && e != this && !safe(e) && Sides.hostile(side, e)
+        for (Entity e : sl.getEntities(vehicle, vehicle.getBoundingBox().inflate(130, 60, 130), e -> e.isAlive() && e != this && !safe(e) && !com.monolith.f35b.act.Stance.fools(vehicle, e) && Sides.hostile(side, e)
                 && (e instanceof MonolithVehicle || e instanceof LivingEntity && !(e.getVehicle() instanceof MonolithVehicle)))) {
             double d = e.distanceTo(vehicle) * (Sides.armour(e) ? 0.35 : 1);
             if (d < bd && d > 4 && (e == had || !(e instanceof MonolithVehicle) || e.distanceTo(vehicle) < 130 * Hide.seen(e)) && Posts.sees(sl, vehicle, eye, middle(e))) { bd = d; best = e; }

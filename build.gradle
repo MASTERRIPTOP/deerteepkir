@@ -33,6 +33,10 @@ sourceSets {
         compileClasspath += main.compileClasspath + main.output
         runtimeClasspath += main.runtimeClasspath + main.output
     }
+    // the names of the war mod that came before, for the server's own mod which still asks for them: a small mod of its own inside the released jar
+    warlink {
+        compileClasspath += main.compileClasspath + main.output
+    }
 }
 
 loom {
@@ -78,6 +82,24 @@ jar {
 // ---- other mods of ours ride inside the released jar: whatever lies in extra/ when it is built. They are not public, a test machine gets them sealed (.github/door.sh) ----
 remapJar {
     nestedJars.from(fileTree(dir: 'extra', include: '*.jar'))
+}
+tasks.register('warlinkJar', Jar) {
+    from sourceSets.warlink.output
+    archiveBaseName = 'monolith-war-signpost'
+    archiveClassifier = 'dev'
+    destinationDirectory = layout.buildDirectory.dir('warlink')
+}
+tasks.register('remapWarlinkJar', net.fabricmc.loom.task.RemapJarTask) {
+    dependsOn 'warlinkJar'
+    inputFile = tasks.named('warlinkJar').flatMap { it.archiveFile }
+    archiveBaseName = 'monolith-war-signpost'
+    destinationDirectory = layout.buildDirectory.dir('warlink')
+    addNestedDependencies = false
+    classpath.from(sourceSets.main.output, sourceSets.main.compileClasspath)
+}
+remapJar {
+    dependsOn 'remapWarlinkJar'
+    nestedJars.from(tasks.named('remapWarlinkJar').flatMap { it.archiveFile })
 }
 
 // ---- fly the very jar that gets released, in a normal (not development) game ----

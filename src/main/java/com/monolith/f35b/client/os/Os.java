@@ -35,10 +35,12 @@ import java.util.Map;
 public final class Os {
     /** Kept beside the game. */
     public static final class Settings {
-        public int accent = 0; public String wall = "lines", photo = "", seen = ""; public boolean hudNotes = true, hudRoute = true, sounds = true, hudLand = true, mapLand = true, mic = false, voiceHint = false, micAuto = true, /* the others come out of a loudspeaker and get into the microphone again */ aloud = String.valueOf(System.getProperty("os.version")).startsWith("Android"), vad = true, deaf = false; public String micName = ""; public float micGain = 0.5f, vadAt = 0.3f, voiceVolume = 0.65f; public int voiceTo = 0, voiceLoud = 1; public Map<String, Float> voices = new LinkedHashMap<>(); public transient boolean selfTest; public double freq = 101.7; public float volume = 0.6f; public boolean shuffle;
+        public int accent = 0; public String wall = "lines", photo = "", seen = ""; public boolean hudNotes = true, hudRoute = true, sounds = true, hudLand = true, mini = true, mapLand = true, mic = false, voiceHint = false, micAuto = true, /* the others come out of a loudspeaker and get into the microphone again */ aloud = String.valueOf(System.getProperty("os.version")).startsWith("Android"), vad = true, deaf = false; public String micName = ""; public float micGain = 0.5f, vadAt = 0.3f, voiceVolume = 0.65f; public int voiceTo = 0, voiceLoud = 1; public Map<String, Float> voices = new LinkedHashMap<>(); public transient boolean selfTest; public double freq = 101.7; public float volume = 0.6f; public boolean shuffle;
         public Map<String, String> notes = new LinkedHashMap<>(); public Map<String, Integer> best = new LinkedHashMap<>();
         /** How large the camera's photographs are: see Shots. */
         public int shot = 1;
+        /** How much land the small map shows: see MiniMap. */
+        public int miniStep = 0;
     }
     public static Settings set = new Settings();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
@@ -209,6 +211,7 @@ public final class Os {
             case "trophy" -> card(L("ТРОФЕЙ: ", "TROPHY: ") + vehicle(t.getStringOr("type", "")), t.getStringOr("how", "").equals("stolen") ? L("Угнан у: ", "Taken from: ") + t.getStringOr("from", "?") : L("Поднят из обломков. Был у: ", "Raised from a wreck. Belonged to: ") + t.getStringOr("from", "?"), 0xFFF0B04A);
             case "trophies" -> AppsDuel.Hangar.data = t; case "arena" -> AppsDuel.Arena.data = t;
             case "note" -> note(L(t.getStringOr("ru", ""), t.getStringOr("en", "")));
+            case "lead" -> { int[] to = {t.getIntOr("x", 0), t.getIntOr("y", 0), t.getIntOr("z", 0)}; if (route == null || !java.util.Arrays.equals(route, to)) lead(to[0], to[1], to[2], t.getStringOr("n", "")); }
             case "k.no" -> AppSkin.refused = L(t.getStringOr("ru", ""), t.getStringOr("en", ""));
             case "wounded" -> wounded(t);
             case "burglar" -> card(L("СИГНАЛИЗАЦИЯ!", "CAR ALARM!"), vehicle(t.getStringOr("name", "")) + ", " + t.getStringOr("at", "") + (t.getStringOr("by", "").isEmpty() ? "" : ": " + t.getStringOr("by", "")), 0xFFE8605A);
@@ -264,10 +267,12 @@ public final class Os {
     }
     public static void sound(SoundEvent e, float v) { if (set.sounds) Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(e, 1f, v)); }
     private static Object level;
+    /** For how long he has been in this world. */
+    private static int here;
     private static void tick(Minecraft mc) {
         SHOTS.removeIf(s -> System.currentTimeMillis() - s.at > 2500); Saved.tick();
-        if (mc.level == null || mc.player == null) { Shots.film(false); if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); Saved.leave(); CHAT.clear(); FRESH.clear(); READ.clear(); LOG.clear(); NOTED.clear(); PicUp.leave(); SHOTS.clear(); WAIT.clear(); Lands.leave(); AppLink.leave(); com.monolith.f35b.client.voice.Talker.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
-        tick++;
+        if (mc.level == null || mc.player == null) { here = 0; WelcomeScreen.leave(); Shots.film(false); if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); Saved.leave(); CHAT.clear(); FRESH.clear(); READ.clear(); LOG.clear(); NOTED.clear(); PicUp.leave(); SHOTS.clear(); WAIT.clear(); Lands.leave(); AppLink.leave(); com.monolith.f35b.client.voice.Talker.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
+        tick++; if (++here == 18) send("hi.here"); WelcomeScreen.tick(mc);
         Atlas.tick(tick);
         if (level != mc.level) { level = mc.level; russian = RU.contains(mc.getLanguageManager().getSelected()); }
         if (tick % 20 == 0) { pocket = carried(); russian = RU.contains(mc.getLanguageManager().getSelected()); if (pocket && !hello) send("hello"); if (tick == 40 && set.deaf) send("voice", "deaf", true); }
@@ -295,16 +300,17 @@ public final class Os {
         boolean screen = mc.screen instanceof OsScreen;
         if (!screen) { cards(g, g.guiWidth() - 4, mc.screen == null ? Lands.below(g.guiWidth()) : 4); if (mc.screen == null) Lands.hud(g, d); } AppVoice.hud(g);
         if (screen) return; var f = mc.font; if (!pocket) { shots(g, f); return; }
+        MiniMap.draw(g, d);
         if (route != null && set.hudRoute) {
             double dx = route[0] + 0.5 - mc.player.getX(), dz = route[2] + 0.5 - mc.player.getZ(); int m = (int) Math.hypot(dx, dz);
             float a = net.minecraft.util.Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - mc.player.getYRot());
-            int w = 120, x = g.guiWidth() / 2, y = 26; g.fill(x - w / 2, y, x + w / 2, y + 22, 0xA00C1414); g.fill(x - w / 2, y + 21, x + w / 2, y + 22, accent());
+            String far = "  " + (m < 1000 ? m + L(" м", " m") : m / 100 / 10.0 + L(" км", " km")); int w = net.minecraft.util.Mth.clamp(f.width(routeName + far) + 12, 120, 190), room = w - 12 - f.width(far), x = g.guiWidth() / 2, y = 26; g.fill(x - w / 2, y, x + w / 2, y + 22, 0xA00C1414); g.fill(x - w / 2, y + 21, x + w / 2, y + 22, accent());
             int px = x + (int) (net.minecraft.util.Mth.clamp(a / 90f, -1, 1) * (w / 2 - 6)); g.fill(x, y + 2, x + 1, y + 5, 0x80FFFFFF);
             for (int i = 0; i < 4; i++) g.fill(px - i, y + 3 + i, px + i + 1, y + 4 + i, accent());
-            String s = f.plainSubstrByWidth(routeName, 70) + "  " + (m < 1000 ? m + L(" м", " m") : m / 100 / 10.0 + L(" км", " km")); g.drawCenteredString(f, s, x, y + 11, 0xFFE8F0EC);
+            g.drawCenteredString(f, (f.width(routeName) <= room ? routeName : f.plainSubstrByWidth(routeName, room - 6) + "…") + far, x, y + 11, 0xFFE8F0EC);
         }
         shots(g, f);
-        if (Cast.on || Cast.playing()) { String s = "♪ " + (Cast.on ? Cast.near(Cast.freq) == null ? Cast.freq + " MHz" : name(Cast.near(Cast.freq)) : Media.title(Cast.song)); s = f.plainSubstrByWidth(s, 130); g.drawString(f, s, 4, 4, 0xB0D8F0E4); }
+        if (Cast.on || Cast.playing()) { String s = "♪ " + (Cast.on ? Cast.near(Cast.freq) == null ? Cast.freq + " MHz" : name(Cast.near(Cast.freq)) : Media.title(Cast.song)); s = f.plainSubstrByWidth(s, 130); g.drawString(f, s, MiniMap.beside(), 4, 0xB0D8F0E4); }
     }
     /** Seconds until it comes down, for whoever has fired. */
     private static void shots(GuiGraphics g, net.minecraft.client.gui.Font f) {
@@ -316,7 +322,7 @@ public final class Os {
         for (Shot s : SHOTS) { long left = s.at - now; String a = left > 0 ? vehicle(s.type) + "  " + String.format("%.1f", left / 1000.0) : vehicle(s.type) + L("  УДАР", "  IMPACT"); int w = f.width(a) + 14, x = g.guiWidth() / 2 - w / 2; g.fill(x, y, x + w, y + 13, left > 0 ? 0xB0241414 : 0xD0A82A1E); g.fill(x, y, x + 2, y + 13, 0xFFE8605A); g.drawString(f, a, x + 8, y + 3, 0xFFFFE0D8); y += 15; if (y > 100) break; }
     }
     private static Boolean phone;
-    private static boolean phone() { if (phone == null) phone = com.monolith.f35b.client.Layout.phone(); return phone; }
+    static boolean phone() { if (phone == null) phone = com.monolith.f35b.client.Layout.phone(); return phone; }
     static void cards(GuiGraphics g, int right, int y) {
         long now = System.currentTimeMillis(); CARDS.removeIf(c -> c.till < now); Minecraft mc = Minecraft.getInstance(); boolean inside = mc.screen instanceof OsScreen; if (!set.hudNotes && !inside) return;
         var f = mc.font;

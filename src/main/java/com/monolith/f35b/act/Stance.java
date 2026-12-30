@@ -48,8 +48,8 @@ public final class Stance {
     /** Flat on the ground, whatever for. */
     public static boolean low(Player p) { int k = of(p); return k == PRONE || k == DEAD; }
     public static boolean feigning(Entity e) { return of(e) == DEAD; }
-    /** Whether this one takes that one for dead. */
-    public static boolean fools(Entity viewer, Entity e) { return feigning(e) && (viewer == null || viewer.distanceToSqr(e) > NEAR * NEAR); }
+    /** Whether this one takes that one for dead, or looks right through him. */
+    public static boolean fools(Entity viewer, Entity e) { return feigning(e) && (viewer == null || viewer.distanceToSqr(e) > NEAR * NEAR) || Unseen.from(viewer, e); }
     /** Hands that cannot fire: spread out like a dead man's, or still pushing him up from the ground. */
     public static boolean still(Player p) {
         if (of(p) == DEAD) return true; if (!(p instanceof ServerPlayer)) return false;
