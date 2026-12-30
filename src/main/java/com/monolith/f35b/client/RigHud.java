@@ -73,6 +73,7 @@ public final class RigHud implements HudElement {
         int hp = (int) Math.max(0, Math.round(100 * (1 - t.damage)));
         text(g, x + 80, y, Component.literal(hp + "%"), hp > 55 ? GREEN : hp > 25 ? AMBER : RED);
         text(g, x, y + 12, gepard ? t(t.spec.rounds_ != null ? t.spec.rounds_ : oath ? "belt57" : "belt35", t.rounds()) : t(t.spec.shots != null ? t.spec.shots : topol ? "oreshnik" : t.spec.heavy ? "iskander" : salvo ? "rockets300" : t.spec.kin == Rig.PATRIOT ? "pac3" : far ? "sam400" : dome ? "tamir" : pantsir ? "sam" : "thermo", t.ammo), gepard ? t.rounds() > 0 ? GREEN : AMBER : t.ammo > 0 ? GREEN : AMBER);
+        if (t.stock + t.cans > 0) text(g, x + 104, y + 12, Component.literal("+" + (gepard ? t.cans : t.stock)), DIM);
         if (topol) {
             text(g, x, y + 24, t("erector", (int) Math.round(Math.toDegrees(t.st.el))), t.st.aligned ? GREEN : DIM);
             text(g, x, y + 36, t("map_key", KeyBinds.VTOL.getTranslatedKeyMessage()), DIM);
@@ -83,6 +84,7 @@ public final class RigHud implements HudElement {
 
         Component m; c = AMBER;
         if (t.reload > 0) m = t(topol && t.st.lid >= 1 ? "launching" : topol && t.st.el > 0.01 ? "lowering" : t.st.vel.len() > 0.5 ? "reload_stop" : "reloading", (int) Math.ceil(t.reload));
+        else if (none(t) != null) m = Component.translatable("hud.monolith_f35b.round_none", none(t)); 
         else if (topol) {
             if (RigClient.ready()) { m = t("launch_ready", KeyBinds.BRAKE.getTranslatedKeyMessage()); c = RED; }
             else if (RigClient.TARGETS.isEmpty()) m = t("mark_topol", KeyBinds.VTOL.getTranslatedKeyMessage());
@@ -109,6 +111,12 @@ public final class RigHud implements HudElement {
             m = t(!RigClient.inReach ? "out_of_reach" : ok ? "tos_ready" : "laying"); c = ok ? GREEN : AMBER;
         }
         text(g, cx - mc.font.width(m) / 2, h - 92, m, c);
+    }
+
+    /** What it has run out of, tubes and reserve, or null. */
+    private static Component none(RigEntity t) {
+        boolean guns = t.spec.muzzles != null && t.rounds() <= 0 && t.cans <= 0, tubes = t.spec.rounds > 0 && t.ammo <= 0 && t.stock <= 0; if (!tubes && !guns || !tubes && t.spec.rounds > 0) return null;
+        var r = com.monolith.f35b.ammo.Rounds.of(net.minecraft.world.entity.EntityType.getKey(t.getType()).getPath(), tubes ? "shot" : "belt"); return r == null ? null : r.name();
     }
 
     /** Krasukha and Fuchs: the scope shows the beam and every drone the station hears. */

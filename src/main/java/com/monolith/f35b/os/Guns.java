@@ -140,7 +140,7 @@ public final class Guns {
         if (r.mission() != null) { ru = "Уже выполняет приказ"; en = "It is busy with an order"; }
         else if (manned(e, null)) { ru = "В технике экипаж, стреляет он"; en = "There is a crew inside, they do the shooting"; }
         else if (Jam.on(e)) { ru = "Помехи: установка не слышит планшет"; en = "Jamming: the launcher does not hear the tablet"; }
-        else if (r.remoteReload() > 0) { ru = "Перезаряжается"; en = "Reloading"; } else if (r.remoteRounds() <= 0) { ru = "Нет снарядов, пополни тротилом или на складе"; en = "Out of shells, refill with TNT or at a depot"; }
+        else if (r.remoteReload() > 0) { ru = "Перезаряжается"; en = "Reloading"; } else if (r.remoteRounds() <= 0) { ru = "Нет снарядов: поднеси их к установке или поставь рядом ящик с боеприпасами"; en = "Out of shells: bring some to the launcher or set an ammunition crate beside it"; }
         else if (d < r.remoteMin()) { ru = "Слишком близко"; en = "Too close"; } else if (d > r.remoteMax()) { ru = "Не достанет"; en = "Out of reach"; }
         return ru == null ? null : new String[]{ru, en};
     }

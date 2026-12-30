@@ -199,6 +199,7 @@ public class Autopilot implements ClientModInitializer {
                     case "world" -> world();
                     case "near" -> near();
                     case "drive" -> drive();
+                    case "shells" -> shells(); case "npc" -> npc(); case "relics" -> relics();
                     case "hover" -> hover();
                     case "sling" -> sling();
                     case "strip" -> strip();
@@ -6740,6 +6741,102 @@ public class Autopilot implements ClientModInitializer {
             srv(l -> { var p = l.players().get(0); for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).getItem() instanceof com.monolith.f35b.suit.PackItem) p.drop(p.getInventory().removeItemNoUpdate(i), false); return 0; }); waitTicks(3);
             check(srv(l -> l.players().get(0).getAttached(com.monolith.f35b.suit.Gears.PACK) == null) && get(m -> m.player.getAttached(com.monolith.f35b.suit.Gears.PACK) == null), "thrown away it is gone from there at once"); shot("drive_5_thrown"); view(CameraType.FIRST_PERSON);
         });
+    }
+    private static final String RND = "monolith_f35b:round_";
+    private void use(int id) { run(m -> m.gameMode.interact(m.player, m.level.getEntity(id), InteractionHand.MAIN_HAND)); waitTicks(8); }
+    private int inHand() { return srv(l -> l.players().get(0).getMainHandItem().getCount()); }
+    /** Every gun has shells of its own, and they run out. */
+    private void shells() {
+        final int X = 191000; say("=== shells === " + (System.currentTimeMillis() - began) / 1000 + " s"); clean(X); sweep(); calm(); russian(); run(m -> m.player.getInventory().setSelectedSlot(0));
+        each("a shell in the hand and a hand on the hull", () -> {
+            int t = put("t90m", X + 0.5, -58.9, 0.5, NORTH, V3.ZERO); waitTicks(50);
+            server(l -> { var e = (com.monolith.f35b.entity.TankEntity) l.getEntity(t); for (var b : com.monolith.f35b.entity.Shells.bays(e)) b.to().accept(0); e.he = 3; return 0; }); cmd("gamemode survival @a"); cmd("clear @a"); cmd("tp @a " + (X + 3) + ".5 -60 0.5 90 10"); waitTicks(20);
+            say("it takes " + srv(l -> { var b = new StringBuilder(); for (var q : com.monolith.f35b.entity.Shells.bays(l.getEntity(t))) b.append(q.round().id()).append(' ').append(q.have()).append('/').append(q.hold()).append(", "); return b.toString(); }));
+            cmd("item replace entity @a hotbar.0 with " + RND + "he125 16"); waitTicks(6); use(t); int he = srv(l -> ((com.monolith.f35b.entity.TankEntity) l.getEntity(t)).he), left = inHand(); say("after one: he " + he + ", in the hand " + left);
+            check(he == 4 && left == 15 && get(m -> !m.player.isPassenger()), "one shell goes in, one is gone from the hand, and nobody has climbed aboard"); shot("shells_1_hand");
+            hold(o -> o.keyShift); waitTicks(6); use(t); release(o -> o.keyShift); int he2 = srv(l -> ((com.monolith.f35b.entity.TankEntity) l.getEntity(t)).he); say("after a stack: he " + he2 + ", in the hand " + inHand()); check(he2 > he + 5 && he2 - he == left - inHand(), "sneaking, as many as fit go in at once");
+            cmd("item replace entity @a hotbar.0 with " + RND + "he120 4"); waitTicks(6); use(t); check(inHand() == 4 && get(m -> !m.player.isPassenger()), "a foreign shell stays in the hand, and nobody climbs in with it"); shot("shells_2_wrong");
+            cmd("item replace entity @a hotbar.0 with air"); waitTicks(4);
+        });
+        each("the crew loads out of a crate", () -> {
+            cmd("gamemode survival @a"); int t = put("t90m", X + 0.5, -58.9, 0.5, NORTH, V3.ZERO); cmd("tp @a " + (X + 3) + ".5 -60 0.5 90 10"); waitTicks(50);
+            server(l -> { ((com.monolith.f35b.entity.TankEntity) l.getEntity(t)).ap = 0; return 0; }); cmd("setblock " + (X + 4) + " -60 -1 monolith_f35b:ammo_crate"); waitTicks(4);
+            boolean put = srv(l -> { var c = net.minecraft.world.level.block.entity.HopperBlockEntity.getContainerAt(l, new net.minecraft.core.BlockPos(X + 4, -60, -1)); if (c == null) return false; c.setItem(0, new net.minecraft.world.item.ItemStack(com.monolith.f35b.ammo.Rounds.get("ap125").item(), 16)); c.setItem(1, new net.minecraft.world.item.ItemStack(com.monolith.f35b.ammo.Rounds.get("he120").item(), 5)); c.setChanged(); return true; }); check(put, "the crate holds things");
+            waitTicks(170); int[] r = srv(l -> { var c = net.minecraft.world.level.block.entity.HopperBlockEntity.getContainerAt(l, new net.minecraft.core.BlockPos(X + 4, -60, -1)); return new int[]{((com.monolith.f35b.entity.TankEntity) l.getEntity(t)).ap, c.getItem(0).getCount(), c.getItem(1).getCount()}; });
+            say("out of the crate: ap " + r[0] + ", left " + r[1] + " and " + r[2]); check(r[0] >= 10 && r[0] + r[1] == 16 && r[2] == 5, "the crew takes what is its own out of the crate by itself, and nothing else"); shot("shells_3_crate");
+        });
+        each("a launcher without rockets waits for some", () -> {
+            sweep(); int h = put("himars", X + 200.5, -58.6, 0.5, NORTH, V3.ZERO); cmd("tp @a " + (X + 203) + ".5 -60 0.5 90 10"); waitTicks(50); server(l -> { var e = (com.monolith.f35b.entity.TruckEntity) l.getEntity(h); e.ammo = 0; e.stock[0] = e.stock[1] = 0; e.reload = 0; l.players().get(0).startRiding(e); return 0; });
+            waitTicks(120); double[] a = srv(l -> { var e = (com.monolith.f35b.entity.TruckEntity) l.getEntity(h); return new double[]{e.ammo, e.reload}; }); say(String.format(Locale.ROOT, "himars, nothing brought: ammo %.0f reload %.1f", a[0], a[1])); check(a[0] == 0 && a[1] <= 0, "with nothing in reserve it does not load out of the air"); view(CameraType.FIRST_PERSON); shot("shells_4_none");
+            cmd("ride @a dismount"); until("he is out of the launcher", 20, m -> !m.player.isPassenger()); cmd("tp @a " + (X + 203) + ".5 -60 0.5 90 10"); waitTicks(20); cmd("item replace entity @a hotbar.0 with " + RND + "gmlrs 1"); waitTicks(6); say("in the hand " + srv(l -> l.players().get(0).getMainHandItem().toString()) + ", far " + get(m -> String.format(Locale.ROOT, "%.1f", m.player.distanceTo(m.level.getEntity(h)))) + ", riding " + get(m -> m.player.isPassenger()) + ", " + srv(l -> { var b = new StringBuilder(); for (var q : com.monolith.f35b.entity.Shells.bays(l.getEntity(h))) b.append(q.round().id()).append(' ').append(q.have()).append('/').append(q.hold()).append(q.wants() ? " wants, " : ", "); return b.toString(); })); use(h); say("left in the hand " + inHand()); shot("shells_4b_pod"); cmd("item replace entity @a hotbar.0 with air"); int had = srv(l -> ((com.monolith.f35b.entity.TruckEntity) l.getEntity(h)).stock[0]); server(l -> l.players().get(0).startRiding(l.getEntity(h))); waitTicks(460);
+            int n = srv(l -> ((com.monolith.f35b.entity.TruckEntity) l.getEntity(h)).ammo); say("himars, a pod of six brought: reserve " + had + ", then on the rails " + n); check(had == 6 && n == 6, "a pod of six goes into the reserve and from there onto the rails");
+            cmd("ride @a dismount"); cmd("gamemode creative @a"); server(l -> { var e = (com.monolith.f35b.entity.TruckEntity) l.getEntity(h); e.ammo = 0; e.stock[0] = 0; e.reload = 0; l.players().get(0).startRiding(e); return 0; }); waitTicks(460); int c = srv(l -> ((com.monolith.f35b.entity.TruckEntity) l.getEntity(h)).ammo); check(c == 6, "in creative mode they have no end: " + c); cmd("ride @a dismount");
+        });
+        each("the press", () -> {
+            cmd("gamemode survival @a"); cmd("tp @a " + (X + 400) + ".5 -60 3.5 180 10"); waitTicks(40); cmd("setblock " + (X + 400) + " -60 0 monolith_f35b:shell_press[facing=south]"); cmd("setblock " + (X + 401) + " -60 0 chest"); cmd("setblock " + (X + 400) + " -61 0 chest"); waitTicks(5);
+            cmd("item replace block " + (X + 401) + " -60 0 container.0 with copper_ingot 16"); cmd("item replace block " + (X + 401) + " -60 0 container.1 with gunpowder 32"); cmd("item replace block " + (X + 401) + " -60 0 container.2 with iron_ingot 16"); cmd("item replace block " + (X + 401) + " -60 0 container.3 with tnt 8"); waitTicks(5); shot("shells_5_press");
+            useBlock(X + 400, -60, 0); waitTicks(30); check(get(m -> m.screen != null), "the press opens its window"); shot("shells_6_window");
+            run(m -> com.monolith.f35b.client.os.Os.send("works.make", "pos", new net.minecraft.core.BlockPos(X + 400, -60, 0).asLong(), "id", "round_he125", "n", 2)); waitTicks(330); int n = srv(l -> { int k = 0; for (int y : new int[]{-61, -60}) { var c = net.minecraft.world.level.block.entity.HopperBlockEntity.getContainerAt(l, new net.minecraft.core.BlockPos(X + 400, y, 0)); if (c != null) for (int i = 0; i < c.getContainerSize(); i++) if (com.monolith.f35b.ammo.Rounds.of(c.getItem(i)) == com.monolith.f35b.ammo.Rounds.get("he125")) k += c.getItem(i).getCount(); } return k; });
+            say("the press has made " + n); check(n == 8, "two jobs of four shells lie in the chest under it"); run(m -> m.setScreen(null)); cmd("gamemode creative @a");
+        });
+        sweep();
+    }
+    private void useBlock(int x, int y, int z) { run(m -> m.gameMode.useItemOn(m.player, InteractionHand.MAIN_HAND, new net.minecraft.world.phys.BlockHitResult(new net.minecraft.world.phys.Vec3(x + 0.5, y + 0.5, z + 1), net.minecraft.core.Direction.SOUTH, new net.minecraft.core.BlockPos(x, y, z), false))); }
+
+    /** Soldiers that think, their levels, and the Warden. */
+    private void npc() {
+        final int X = 193000; say("=== npc === " + (System.currentTimeMillis() - began) / 1000 + " s"); clean(X); sweep(); calm(); russian(); run(m -> m.player.getInventory().setSelectedSlot(8));
+        each("a base of the Monolith, all its trades", () -> {
+            for (int i = 0; i < 9; i++) cmd(String.format(Locale.ROOT, "fill %d -60 %d %d -58 %d stone_bricks", X - 14 + i * 4, -8 - (i % 3) * 5, X - 12 + i * 4, -8 - (i % 3) * 5));
+            cmd("tp @a " + X + ".5 -57 9 180 25"); waitTicks(10); cmd("execute positioned " + X + ".5 -60 -10.5 run monolith npc base 16 hardcore"); waitTicks(60);
+            int[] n = new int[11]; srv(l -> { for (var e : l.getEntitiesOfClass(com.monolith.f35b.entity.SoldierEntity.class, new net.minecraft.world.phys.AABB(X - 70, -64, -80, X + 70, -30, 60))) n[e.role]++; return 0; }); say("trades " + java.util.Arrays.toString(n)); check(n[7] >= 1 && n[8] >= 2 && n[9] >= 1, "medics, heavies and an officer are among them"); shot("npc_1_base");
+            say("they stand " + srv(l -> { var b = new StringBuilder(); for (var e : l.getEntitiesOfClass(com.monolith.f35b.entity.SoldierEntity.class, new net.minecraft.world.phys.AABB(X - 70, -64, -80, X + 70, -30, 60))) b.append(e.role).append(':').append(Math.round(e.getHealth())).append('/').append(Math.round(e.getMaxHealth())).append(' '); return b.toString(); }));
+            for (int role : new int[]{7, 8, 9, 1}) { srv(l -> { for (var e : l.getEntitiesOfClass(com.monolith.f35b.entity.SoldierEntity.class, new net.minecraft.world.phys.AABB(X - 70, -64, -80, X + 70, -30, 60))) if (e.role == role) { var p = l.players().get(0); double a = Math.toRadians(e.getYRot()); p.teleportTo(l, e.getX() - Math.sin(a) * 3.2, e.getY() + 0.3, e.getZ() + Math.cos(a) * 3.2, java.util.Set.of(), e.getYRot() + 180, 6, false); break; } return 0; }); waitTicks(12); shot("npc_2_trade" + role); }
+        });
+        each("they fight with their heads", () -> {
+            cmd("tp @a " + X + ".5 -60 24 180 0"); cmd("gamemode survival @a"); cmd("effect give @a resistance 600 4 true"); cmd("effect give @a regeneration 600 4 true"); java.util.TreeSet<Integer> did = new java.util.TreeSet<>(); int thrown = 0, seen = 0; java.util.Set<Integer> known = new java.util.HashSet<>();
+            for (int i = 0; i < 90; i++) {
+                waitTicks(10); if (i % 12 == 5) srv(l -> { int k = 0; for (var e : l.getEntitiesOfClass(com.monolith.f35b.entity.SoldierEntity.class, new net.minecraft.world.phys.AABB(X - 70, -64, -80, X + 70, -30, 60))) if (k++ % 3 == 0) e.hurtServer(l, l.damageSources().playerAttack(l.players().get(0)), 22); return 0; });
+                int[] r = srv(l -> { int g = 0, o = 0; for (var e : l.getEntitiesOfClass(com.monolith.f35b.entity.SoldierEntity.class, new net.minecraft.world.phys.AABB(X - 70, -64, -80, X + 70, -30, 60))) { did.add(e.doing()); if (e.enemy() != null) o++; } for (var e : l.getEntitiesOfClass(com.monolith.f35b.entity.GrenadeEntity.class, new net.minecraft.world.phys.AABB(X - 70, -64, -80, X + 70, -20, 80))) if (known.add(e.getId())) g++; return new int[]{g, o}; }); thrown += r[0]; seen = Math.max(seen, r[1]);
+                if (i == 30) shot("npc_3_fight"); if (i == 45) { cmd("setblock " + X + " -60 21 stone_bricks"); cmd("fill " + (X - 2) + " -60 20 " + (X + 2) + " -58 20 stone_bricks"); } if (i == 70) shot("npc_4_fight");
+            }
+            say("they have done " + did + " (0 post, 1 cover, 2 dress, 3 flank, 4 search, 5 help, 6 rounds, 7 tend), grenades " + thrown + ", saw me at once " + seen); check(did.contains(1) && did.size() >= 4, "they take cover and do other things besides standing"); check(thrown >= 2, "and throw grenades at whoever sits behind a wall"); double[] ms = {srv(l -> l.getServer().getAverageTickTimeNanos() / 1e6)}; say(String.format(Locale.ROOT, "a tick of the server %.1f ms", ms[0])); cmd("gamemode creative @a");
+        });
+        each("the Warden", () -> {
+            sweep(); int Z = X + 400; cmd("tp @a " + Z + ".5 -60 9 180 0"); waitTicks(60); cmd("execute positioned " + Z + ".5 -60 -4.5 run monolith npc base 1 hardcore warden"); waitTicks(30);
+            java.util.function.Function<net.minecraft.server.level.ServerLevel, com.monolith.f35b.entity.SoldierEntity> who = l -> { for (var e : l.getEntitiesOfClass(com.monolith.f35b.entity.SoldierEntity.class, new net.minecraft.world.phys.AABB(Z - 60, -64, -60, Z + 60, -20, 60))) if (e.role == 10) return e; return null; };
+            check(srv(l -> who.apply(l) != null && who.apply(l).getMaxHealth() > 800), "he is there, with more than eight hundred points of life"); srv(l -> { var w = who.apply(l); w.teleportTo(Z + 0.5, -60, 2.5); w.setYRot(0); w.setYBodyRot(0); w.setYHeadRot(0); return 0; }); waitTicks(6); shot("npc_5_warden");
+            cmd("tp @a " + Z + ".5 -60 14 180 0"); cmd("gamemode survival @a"); cmd("effect give @a resistance 600 4 true"); cmd("effect give @a regeneration 600 4 true"); waitTicks(60); shot("npc_6_warden_fires"); boolean dark = false; for (int i = 0; i < 40 && !dark; i++) { waitTicks(10); dark = srv(l -> l.players().get(0).hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS)); if (i == 18) shot("npc_7_warden_calls"); } check(dark, "whoever stands in his sight hears the call");
+            srv(l -> { var w = who.apply(l); w.invulnerableTime = 0; w.setHealth(w.getMaxHealth() * 0.6f); return 0; }); waitTicks(30); shot("npc_8_warden_shield"); float a = srv(l -> { var w = who.apply(l); w.invulnerableTime = 0; float h = w.getHealth(); w.hurtServer(l, l.damageSources().playerAttack(l.players().get(0)), 50); return h - w.getHealth(); }); int men = srv(l -> l.getEntitiesOfClass(com.monolith.f35b.entity.SoldierEntity.class, new net.minecraft.world.phys.AABB(Z - 60, -64, -60, Z + 60, -20, 60)).size());
+            say(String.format(Locale.ROOT, "at two thirds: the shield let %.1f through, men about him %d", a, men)); check(a <= 0 && men >= 4, "the shield holds everything back, and men have come"); waitTicks(200);
+            srv(l -> { var w = who.apply(l); for (int i = 0; i < 60 && w.isAlive(); i++) { w.invulnerableTime = 0; if (com.monolith.f35b.entity.Warden.opens(w)) w.hurtServer(l, l.damageSources().playerAttack(l.players().get(0)), 200); } return 0; }); waitTicks(3); shot("npc_9_warden_falls"); waitTicks(12);
+            String loot = srv(l -> { var b = new StringBuilder(); for (var e : l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(Z - 60, -64, -60, Z + 60, -20, 60))) b.append(e.getItem()).append(", "); return b.toString(); }); say("he leaves " + loot); check(srv(l -> who.apply(l) == null || !who.apply(l).isAlive()) && loot.contains("monolith_shard"), "he falls and leaves his shard"); shot("npc_10_loot"); cmd("gamemode creative @a");
+        });
+        sweep();
+    }
+
+    /** The four keys, and the two pictures. */
+    private void relics() {
+        final int X = 195000; say("=== keys === " + (System.currentTimeMillis() - began) / 1000 + " s"); clean(X); sweep(); calm(); russian(); String me = get(m -> m.player.getGameProfile().name());
+        each("the keys as things", () -> {
+            cmd("clear @a"); for (int k = 1; k <= 4; k++) cmd("item replace entity @a hotbar." + (k - 1) + " with monolith_f35b:monolith_key_" + k); cmd("item replace entity @a hotbar.4 with monolith_f35b:monolith_shard"); run(m -> m.player.getInventory().setSelectedSlot(0)); cmd("tp @a " + X + ".5 -60 4 180 20"); waitTicks(15); shot("keys_1_hand");
+            for (int k = 1; k <= 4; k++) cmd("summon item " + (X - 2 + k) + " -59.5 0.5 {Item:{id:\"monolith_f35b:monolith_key_" + k + "\",count:1},PickupDelay:32767}"); cmd("summon item " + (X + 3) + " -59.5 0.5 {Item:{id:\"monolith_f35b:monolith_shard\",count:1},PickupDelay:32767}"); waitTicks(20); shot("keys_2_ground");
+            check(srv(l -> l.getEntitiesOfClass(net.minecraft.world.entity.item.ItemEntity.class, new net.minecraft.world.phys.AABB(X - 9, -64, -9, X + 9, -50, 9)).stream().allMatch(e -> e.isInvulnerable() && e.hasGlowingTag())), "lying about they shine and nothing destroys them"); sweep();
+        });
+        each("all the keys are in one hand", () -> {
+            cmd("gamemode survival @a"); cmd("tp @a " + X + ".5 -60 4 180 0"); waitTicks(200); cmd("monolith scene keys " + me + " 15 4 300 64 -200"); boolean on = false; for (int i = 0; i < 60 && !on; i++) { waitTicks(2); on = get(m -> com.monolith.f35b.client.SceneScreen.now != null); } check(on, "the picture begins"); waitTicks(16); shot("keys_3_first"); waitTicks(26); shot("keys_4_four");
+            float h = srv(l -> { var p = l.players().get(0); float was = p.getHealth(); p.hurtServer(l, l.damageSources().generic(), 6); return was - p.getHealth(); }); check(h == 0, "nothing hurts him in it"); waitTicks(38); shot("keys_5_spin"); waitTicks(26); shot("keys_6_title"); waitTicks(60); check(get(m -> m.screen == null && !m.options.hideGui), "and it is over by itself"); waitTicks(10);
+            float g = srv(l -> { var p = l.players().get(0); p.invulnerableTime = 0; float was = p.getHealth(); p.hurtServer(l, l.damageSources().generic(), 3); return was - p.getHealth(); }); check(g > 0, "after it he is a man like any other");
+        });
+        each("the vault opens", () -> {
+            cmd("gamemode creative @a"); for (int k = 0; k < 4; k++) { cmd("setblock " + (X - 3 + 2 * k) + " -60 -6 end_portal_frame[eye=true]"); cmd("fill " + (X - 3 + 2 * k) + " -60 -7 " + (X - 3 + 2 * k) + " -57 -7 sea_lantern"); } cmd("fill " + (X - 20) + " -60 -5 " + (X - 20) + " -57 5 iron_block"); waitTicks(10);
+            cmd("monolith scene vault 60 {p:[I;" + (X - 3) + ",-60,-6," + (X - 1) + ",-60,-6," + (X + 1) + ",-60,-6," + (X + 3) + ",-60,-6],f:[I;0,1],d:[I;" + (X - 20) + ",-59,0],e:[I;1,0],who:\"RIP, Volk\",day:23}"); boolean on = false; for (int i = 0; i < 60 && !on; i++) { waitTicks(2); on = get(m -> com.monolith.f35b.client.SceneScreen.now != null); } check(on, "everybody near sees it"); waitTicks(38); shot("keys_7_locks"); waitTicks(40); shot("keys_8_door"); waitTicks(40); shot("keys_9_done");
+            run(m -> m.screen.keyPressed(new KeyEvent(32, 0, 0))); waitTicks(5); check(get(m -> m.screen == null), "a key ends it");
+        });
+        each("the two new windows", () -> {
+            cmd("item replace entity @a hotbar.0 with monolith_f35b:pda"); waitTicks(10); run(m -> { com.monolith.f35b.client.os.OsScreen.open(true); }); waitTicks(20); run(m -> com.monolith.f35b.client.os.OsScreen.run("npc")); waitTicks(30); shot("keys_10_npc"); run(m -> com.monolith.f35b.client.os.OsScreen.run("season")); waitTicks(30); shot("keys_11_season"); run(m -> m.setScreen(null));
+        });
+        sweep();
     }
     private void near() {
         final int X = 151000; say("=== near === " + (System.currentTimeMillis() - began) / 1000 + " s"); clean(X); sweep(); calm(); cmd("gamemode creative @a"); russian();

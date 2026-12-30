@@ -105,8 +105,7 @@ public final class OsScreen extends Screen {
     }
     private void icons(int x0, int y0, int cols, int cw, int ch, int s) {
         int i = 0;
-        for (var e : Apps.ALL.values()) {
-            if (Apps.DESK.contains(e.id())) continue;
+        for (var e : Apps.seen(false)) {
             int x = x0 + i % cols * cw, y = y0 + i / cols * ch; i++; if (y > top + h) break;
             boolean over = u.in(x, y, cw - 2, ch - 1); if (over) u.soft(x, y, cw - 2, ch - 1, 0x38FFFFFF);
             u.icon(e.id(), x + (cw - 2 - s) / 2, y + 2, s); String n = Apps.name(e.id()); int tw = font.width(n); float k = Math.min(1, (cw - 3) / (float) tw); u.g.pose().pushMatrix(); u.g.pose().translate(x + (cw - 2) / 2f, y + s + 4); u.g.pose().scale(k, k); u.g.drawString(font, n, -tw / 2, 0, 0xFFF4FAF6, true); u.g.pose().popMatrix();
@@ -117,7 +116,7 @@ public final class OsScreen extends Screen {
     private void pocket() {
         GuiGraphics g = u.g; g.fill(left, top, left + w, top + 12, 0xD00C1212);
         if (pocket == null) {
-            u.text("МОНОЛИТ ОС", left + 4, top + 2, Os.accent()); state(g, left + w, top + 2, Ui.INK); int cols = Math.max(4, Math.min(7, w / 56)), rows = (Apps.ALL.size() - Apps.DESK.size() + cols - 1) / cols, ch = Math.min(56, (h - 16) / rows), s = Math.min(32, ch - 15); icons(left + 3, top + 14, cols, (w - 6) / cols, ch, s);
+            u.text("МОНОЛИТ ОС", left + 4, top + 2, Os.accent()); state(g, left + w, top + 2, Ui.INK); int cols = Math.max(4, Math.min(7, w / 56)), rows = (Apps.seen(false).size() + cols - 1) / cols, ch = Math.min(56, (h - 16) / rows), s = Math.min(32, ch - 15); icons(left + 3, top + 14, cols, (w - 6) / cols, ch, s);
         } else {
             App a = pocket; boolean over = u.in(left, top, 60, 12); u.text("‹ " + a.title(), left + 4, top + 2, over ? Os.accent() : Ui.INK); u.spot("back", left, top, 60, 12); boolean leave = u.tapped(left, top, 90, 12); state(g, left + w, top + 2, Ui.INK);
             g.fill(left, top + 12, left + w, top + h, Ui.BACK); body(a, left, top + 12, w, h - 12, true); if (leave) back();
@@ -135,7 +134,7 @@ public final class OsScreen extends Screen {
         GuiGraphics g = u.g; int bottom = top + h - BAR; boolean bar = u.my >= bottom, menu = start && u.mx < left + 124 && u.my >= bottom - 178;
         Win hot = bar || menu ? null : under(u.mx, u.my); if (hot != null && u.press && hot != WINS.get(WINS.size() - 1)) { WINS.remove(hot); WINS.add(hot); u.focus = null; }
         u.live = hot == null && !bar && !menu; int ch = Math.min(46, (h - BAR - 4) / Math.max(1, (h - BAR - 4) / 44)), rows = Math.max(1, (h - BAR - 4) / ch); int i = 0;
-        for (var e : Apps.ALL.values()) { int x = left + 3 + i / rows * 54, y = top + 3 + i % rows * ch; i++; boolean over = u.in(x, y, 52, ch - 2); if (over) u.soft(x, y, 52, ch - 2, 0x38FFFFFF); u.icon(e.id(), x + 12, y + 2, 28); String n = Apps.name(e.id()); int tw = font.width(n); float k = Math.min(1, 52f / tw); g.pose().pushMatrix(); g.pose().translate(x + 26, y + 32); g.pose().scale(k, k); g.drawString(font, n, -tw / 2, 0, 0xFFF4FAF6, true); g.pose().popMatrix(); if (e.id().equals("chat") && Os.fresh() > 0) { u.soft(x + 34, y, 6 + font.width("" + Os.fresh()), 10, Ui.RED); u.text("" + Os.fresh(), x + 37, y + 1, 0xFFFFFFFF); } u.spot("app:" + e.id(), x, y, 52, ch - 2); if (u.tapped(x, y, 52, ch - 2)) { run(e.id()); break; } }
+        for (var e : Apps.seen(true)) { int x = left + 3 + i / rows * 54, y = top + 3 + i % rows * ch; i++; boolean over = u.in(x, y, 52, ch - 2); if (over) u.soft(x, y, 52, ch - 2, 0x38FFFFFF); u.icon(e.id(), x + 12, y + 2, 28); String n = Apps.name(e.id()); int tw = font.width(n); float k = Math.min(1, 52f / tw); g.pose().pushMatrix(); g.pose().translate(x + 26, y + 32); g.pose().scale(k, k); g.drawString(font, n, -tw / 2, 0, 0xFFF4FAF6, true); g.pose().popMatrix(); if (e.id().equals("chat") && Os.fresh() > 0) { u.soft(x + 34, y, 6 + font.width("" + Os.fresh()), 10, Ui.RED); u.text("" + Os.fresh(), x + 37, y + 1, 0xFFFFFFFF); } u.spot("app:" + e.id(), x, y, 52, ch - 2); if (u.tapped(x, y, 52, ch - 2)) { run(e.id()); break; } }
         if (drag != null) { if (!held) drag = null; else if (grab == 0) { drag.x += (int) Math.round(u.dx); drag.y += (int) Math.round(u.dy); } else { drag.w += (int) Math.round(u.dx); drag.h += (int) Math.round(u.dy); } }
         Win gone = null; List<Win> all = List.copyOf(WINS);
         for (Win o : all) {
@@ -155,7 +154,7 @@ public final class OsScreen extends Screen {
         state(g, left + w, bottom + 5, Ui.INK);
         if (start) {
             int my0 = bottom - 176; g.fill(left, my0, left + 122, bottom, 0xFF141C1E); u.frame(left, my0, 122, 176, 0xFF2C3A3C); u.text(minecraft.player.getGameProfile().name(), left + 26, my0 + 8, Ui.INK, 90); var info = minecraft.getConnection().getPlayerInfo(minecraft.player.getUUID()); if (info != null) net.minecraft.client.gui.components.PlayerFaceRenderer.draw(g, info.getSkin(), left + 6, my0 + 4, 16);
-            int o = u.roll("start", left + 1, my0 + 24, 120, 132, Apps.ALL.size() * 15), k = 0; for (var e : Apps.ALL.values()) { int y = my0 + 24 + k++ * 15 - o; if (u.in(left + 1, y, 118, 15)) g.fill(left + 1, y, left + 119, y + 15, 0xFF26393A); u.icon(e.id(), left + 5, y + 1, 13); u.text(Apps.name(e.id()), left + 23, y + 4, Ui.INK); if (u.tapped(left + 1, y, 118, 15)) { run(e.id()); start = false; } } u.rolled();
+            int o = u.roll("start", left + 1, my0 + 24, 120, 132, Apps.seen(true).size() * 15), k = 0; for (var e : Apps.seen(true)) { int y = my0 + 24 + k++ * 15 - o; if (u.in(left + 1, y, 118, 15)) g.fill(left + 1, y, left + 119, y + 15, 0xFF26393A); u.icon(e.id(), left + 5, y + 1, 13); u.text(Apps.name(e.id()), left + 23, y + 4, Ui.INK); if (u.tapped(left + 1, y, 118, 15)) { run(e.id()); start = false; } } u.rolled();
             if (u.button(Os.L("Выключить", "Shut down"), left + 4, bottom - 17, 114, 14)) { home(); booted = 0; onClose(); }
             if (press || u.press && !menu && !bar) start = false;
         }

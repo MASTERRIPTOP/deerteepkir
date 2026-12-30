@@ -87,6 +87,7 @@ public final class Npc {
     private static String num(double v) { return v == Math.rint(v) ? "" + (long) v : String.format(java.util.Locale.ROOT, "%.2f", v); }
     /** What the console offers for a knob. */
     static List<String> values(String k) { return switch (k) { case "raiders", "monolith", "own" -> LEVELS.stream().map(Level::id).toList(); case "grenades", "medics", "patrols", "officers", "heavies", "loot", "warden" -> List.of("true", "false"); case "reinforce_seconds" -> List.of("30", "60", "180", "600"); default -> List.of("0.5", "1", "1.5", "2"); }; }
+    static String word(String l, boolean ru) { return switch (l) { case "easy" -> ru ? "лёгкий уровень" : "easy"; case "hard" -> ru ? "сложный уровень" : "hard"; case "hardcore" -> ru ? "хардкор" : "hardcore"; default -> ru ? "обычный уровень" : "normal"; }; }
     static String all() { StringBuilder b = new StringBuilder("НПС:"); for (String k : KNOBS) b.append("\n  ").append(k).append(" = ").append(get(k)); return b.toString(); }
 
     /** From the window of the pocket computer: only whoever commands the server may look and turn. */

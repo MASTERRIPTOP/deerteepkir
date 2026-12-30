@@ -243,6 +243,8 @@ public class SoldierEntity extends PathfinderMob {
     boolean roams() { return role == RESERVE || role == MEDIC || role == OFFICER || role == HEAVY; }
     boolean heavy() { return role == HEAVY || role == WARDEN; }
     boolean reloading() { return reload > 0; }
+    /** What he is at, for trials: see Tactics. */
+    public int doing() { return mind.state; }
     /** Bent double behind something, 0 to 1. */
     void stoop(float k) { if (entityData.get(CROUCH) != k) entityData.set(CROUCH, k); }
     /** So many ticks until the next burst at the least. */

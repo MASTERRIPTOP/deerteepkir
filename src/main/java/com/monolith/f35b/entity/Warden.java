@@ -65,6 +65,8 @@ public final class Warden {
         Fight f = FIGHTS.get(s.getUUID()); if (f == null || l.getGameTime() >= f.shield) return false;
         if (s.getRandom().nextInt(3) == 0) l.playSound(null, s.blockPosition(), SoundEvents.SHIELD_BLOCK.value(), SoundSource.HOSTILE, 0.8f, 0.7f); return true;
     }
+    /** For trials: no shield round him now; if there is one it is taken away. */
+    public static boolean opens(SoldierEntity s) { Fight f = FIGHTS.get(s.getUUID()); if (f != null) f.shield = 0; return true; }
     static void hurt(SoldierEntity s, Entity by, float amount) { if (by instanceof ServerPlayer p) fight(s).dealt.merge(p.getUUID(), amount, Float::sum); }
 
     private static void say(ServerLevel l, SoldierEntity s, String key, boolean title) {

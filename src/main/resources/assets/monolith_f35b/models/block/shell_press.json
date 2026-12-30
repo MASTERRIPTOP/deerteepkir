@@ -4,7 +4,6 @@
   "s": "monolith_f35b:block/shell_press_side",
   "f": "monolith_f35b:block/shell_press_front",
   "t": "monolith_f35b:block/shell_press_top",
-  "b": "monolith_f35b:item/round/he125",
   "particle": "monolith_f35b:block/shell_press_side"
  },
  "elements": [

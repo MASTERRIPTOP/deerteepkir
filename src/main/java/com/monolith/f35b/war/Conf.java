@@ -53,13 +53,15 @@ public final class Conf {
     public static final List<String> PERKS = List.of("tag", "color", "join", "salute", "accents", "slot");
 
     public static Main main = new Main();
+    /** Ammunition that is traded: what most machines ask for. The rest one makes oneself or finds. */
+    private static final List<String> SOLD = List.of("ap125", "he125", "ap120", "he120", "ap105", "he105", "he122", "he152", "he155", "ap30", "he30", "ap25", "he25", "b762", "b127", "b23", "b20", "b30air", "mine82", "mine120", "smoke_pot", "flares", "kornet", "tow", "s8", "hydra", "r122");
     public static List<Good> goods = goods();
     public static List<Kit> kits = kits();
     public static Donate donate = donate();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     /** Known: what of the usual list this file has been offered already; what the owner has struck out does not come back, what is new in the mod is added. */
     static final class Goods { List<Good> goods; List<String> known; } static final class Kits { List<Kit> kits; List<String> known; }
-    private static final List<String> FIRST_KITS = List.of("recruit", "sapper", "driver", "builder", "oilman", "gunner", "tanker", "medic", "lynx", "officer", "gift"), NEW_GOODS = List.of("rubber", "tyre_road", "tyre_army", "repair_kit", "bandage", "splint", "medkit", "saline");
+    private static final List<String> FIRST_KITS = List.of("recruit", "sapper", "driver", "builder", "oilman", "gunner", "tanker", "medic", "lynx", "officer", "gift"), NEW_GOODS = List.of("rubber", "tyre_road", "tyre_army", "repair_kit", "bandage", "splint", "medkit", "saline", "monolith_shard");
 
     static Path dir() { return Media.root(); }
     /** Reads all four again; the names of those that could not be read. */
@@ -84,7 +86,7 @@ public final class Conf {
     }
     /** Goods and kits that came with a newer version than the files of this server. */
     private static void grow(Goods g, Kits k, List<String> bad) {
-        List<String> had = g.known != null ? g.known : goods().stream().map(x -> x.item).filter(x -> !NEW_GOODS.contains(x)).toList(), now = goods().stream().map(x -> x.item).toList();
+        List<String> had = g.known != null ? g.known : goods().stream().map(x -> x.item).filter(x -> !NEW_GOODS.contains(x) && !x.startsWith("round_")).toList(), now = goods().stream().map(x -> x.item).toList();
         for (Good d : goods()) if (!had.contains(d.item) && goods.stream().noneMatch(x -> x != null && d.item.equals(x.item))) goods.add(d);
         if (!now.equals(g.known) && !bad.contains("market.json")) { g.goods = goods; g.known = now; write("market.json", g); }
         had = k.known != null ? k.known : FIRST_KITS; now = kits().stream().map(x -> x.id).toList();
@@ -110,7 +112,14 @@ public final class Conf {
     }
 
     // ------------------------------------------------------------------ the usual values
+    /** What goes into it and half as much again; what the market does not know has a price of its own here. */
+    private static double worth(List<Good> l, com.monolith.f35b.ammo.Rounds.Round r) {
+        double all = 0; for (var e : r.cost().entrySet()) { double p = switch (e.getKey()) { case "minecraft:gunpowder" -> 9; case "minecraft:tnt" -> 55; case "minecraft:slime_ball" -> 12; default -> 14; }; for (Good g : l) if (g.item.equals(e.getKey())) p = g.price; all += p * e.getValue(); } return Math.max(3, Math.round(all / r.made() * 1.5));
+    }
     private static List<Good> goods() {
+        List<Good> l = stuff(); for (String id : SOLD) { var r = com.monolith.f35b.ammo.Rounds.get(id); if (r != null) l.add(new Good("round_" + id, worth(l, r), 240)); } l.add(new Good("monolith_shard", 2500, 6)); return l;
+    }
+    private static List<Good> stuff() {
         return new ArrayList<>(List.of(new Good("minecraft:iron_ingot", 12, 2000), new Good("minecraft:coal", 4, 3000), new Good("minecraft:copper_ingot", 5, 2000), new Good("minecraft:gold_ingot", 40, 600), new Good("minecraft:redstone", 5, 2000), new Good("minecraft:diamond", 260, 120), new Good("minecraft:gunpowder", 14, 800), new Good("minecraft:bread", 6, 1500),
                 new Good("aluminium_ingot", 22, 1200), new Good("titanium_ingot", 48, 700), new Good("tungsten_ingot", 60, 600), new Good("can_oil", 60, 400), new Good("can_diesel", 110, 400), new Good("can_gasoline", 110, 400), new Good("can_kerosene", 150, 300),
                 new Good("part_steel", 48, 700), new Good("part_alloy", 115, 400), new Good("part_board", 84, 500), new Good("part_engine", 200, 160), new Good("part_gun", 230, 200), new Good("part_rocket", 125, 300),
@@ -129,6 +138,7 @@ public final class Conf {
                 new Kit("gunner", "Миномётчик", "Gunner", "mortar82", 6, 72, "mortar82 1", "sandbags 32"),
                 new Kit("tanker", "Танкист", "Tanker", "t34", 8, 168, "t34 1", "can_diesel 4"),
                 new Kit("doctor", "Санинструктор", "Field medic", "medkit", 2, 24, "bandage 8", "tourniquet 2", "splint 2", "medkit 1", "syringe_pain 2", "saline 1"),
+                new Kit("loader", "Заряжающий", "Loader", "shell_press", 5, 72, "shell_press 1", "minecraft:copper_ingot 32", "minecraft:gunpowder 48", "tungsten_ingot 8", "round_smoke_pot 4"),
                 new Kit("medic", "Медик", "Medic", "inj_heal", 4, 48, "inj_heal 4", "inj_cure 2", "inj_guard 2", "mod_auto 1"),
                 new Kit("lynx", "Экзоскелет «Рысь»", "Lynx exoskeleton", "exo_scout", 9, 168, "exo_scout 1", "exo_cell 2", "mod_magnet 1"),
                 new Kit("officer", "Офицер", "Officer", "command_desk", 10, 168, "command_desk 1", "laptop 1", "camera 4", "part_board 16", "part_engine 2")));

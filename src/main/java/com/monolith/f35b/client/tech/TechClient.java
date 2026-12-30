@@ -84,7 +84,9 @@ public final class TechClient {
 
     // ------------------------------------------------------------------ a machine
     static final class WorksScreen extends UiScreen {
-        private final BlockPos at; private int tick;
+        private final BlockPos at; private int tick, tab;
+        /** The kinds of ammunition, for the press that makes them. */
+        private static final String[] ROUND_RU = {"Снаряды", "Ленты", "Ракеты", "Бомбы", "Большие"}, ROUND_EN = {"Shells", "Belts", "Missiles", "Bombs", "Heavy"};
         WorksScreen(BlockPos at) { super("machine"); this.at = at; }
         @Override public void tick() { if (++tick % 10 == 0) Os.send("works.poll", "pos", at.asLong()); if (minecraft != null && minecraft.player != null && !minecraft.player.blockPosition().closerThan(at, 8)) onClose(); }
         private void ask(String op, Object... kv) { Object[] a = new Object[kv.length + 2]; a[0] = "pos"; a[1] = at.asLong(); System.arraycopy(kv, 0, a, 2, kv.length); Os.send("works." + op, a); }
@@ -114,7 +116,11 @@ public final class TechClient {
             }
             // what it can make
             List<Tech.Recipe> list = Tech.of(kind); int rowH = 40, top = y + 26, room = H - (top - Y) - 30;
-            int roll = u.roll("works" + kind, X + 6, top, W - 12, room, list.size() * rowH);
+            if (kind == Machine.PRESS) {
+                String[] n5 = new String[ROUND_RU.length]; for (int i = 0; i < n5.length; i++) n5[i] = L(ROUND_RU[i], ROUND_EN[i]); tab = u.tabs(n5, tab, X + 6, top, W - 12, 14); top += 17; room -= 17;
+                String want = com.monolith.f35b.ammo.Rounds.TABS.get(tab); list.removeIf(r -> { var q = com.monolith.f35b.ammo.Rounds.of(new ItemStack(r.out())); return q == null || !q.tab().equals(want); });
+            }
+            int roll = u.roll("works" + kind + "." + tab, X + 6, top, W - 12, room, list.size() * rowH);
             for (int i = 0; i < list.size(); i++) {
                 Tech.Recipe r = list.get(i); int ry = top + i * rowH - roll;
                 if (ry + rowH < top || ry > top + room) continue;

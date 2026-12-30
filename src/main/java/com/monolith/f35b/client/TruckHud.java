@@ -44,6 +44,7 @@ public final class TruckHud implements HudElement {
         int hp = (int) Math.max(0, Math.round(100 * (1 - t.damage)));
         text(g, x + 80, y, Component.literal(hp + "%"), hp > 55 ? GREEN : hp > 25 ? AMBER : RED);
         text(g, x, y + 12, t(t.kind == 0 ? "gmlrs" : "atacms", t.ammo), t.ammo > 0 ? GREEN : AMBER);
+        if (t.stock[t.kind] > 0) text(g, x + 104, y + 12, Component.literal("+" + t.stock[t.kind]), DIM);
         text(g, x, y + 24, t("targets", TruckClient.TARGETS.size()), GREEN);
         if (d > 0) text(g, x + 62, y + 24, t("range", d), GREEN);
         text(g, x, y + 36, t("map_key", KeyBinds.VTOL.getTranslatedKeyMessage()), DIM);
@@ -51,6 +52,7 @@ public final class TruckHud implements HudElement {
         Component m;
         int c = AMBER;
         if (t.reload > 0) m = t("reloading", (int) Math.ceil(t.reload));
+        else if (t.ammo <= 0 && t.stock[t.kind] <= 0 && com.monolith.f35b.ammo.Rounds.of("himars", t.kind == 0 ? "shot" : "big") != null) m = Component.translatable("hud.monolith_f35b.round_none", com.monolith.f35b.ammo.Rounds.of("himars", t.kind == 0 ? "shot" : "big").name());
         else if (TruckClient.launching()) { m = t("launching"); c = RED; }
         else if (TruckClient.TARGETS.isEmpty()) m = t(TruckClient.engineOn() ? "mark" : "tank_start");
         else if (TruckClient.ready()) { m = t("fire", KeyBinds.BRAKE.getTranslatedKeyMessage()); c = GREEN; }

@@ -287,6 +287,31 @@ for id, d in T.items():
     put(A + "items/round_%s.json" % id, {"model": {"type": "minecraft:model", "model": N + "item/round_" + id}})
     if len(sys.argv) > 1: shots[id] = view(els, im, show)
 
+# ------------------------------------------------------------------------------------------------- the four keys of the Monolith and the shard of its Warden
+GLOWS = [(0x6F, 0xD0, 0xFF), (0x7C, 0xE0, 0x8A), (0xF0, 0xB0, 0x4A), (0xE8, 0x60, 0x5A)]; STONE, STONE2, GOLD = (30, 32, 40), (46, 50, 62), (170, 146, 92)
+def crystal(rng, col):
+    """Something that shines from within: bright down the middle, with a few sparks."""
+    col = np.array(col, float)
+    def paint(c, w, h):
+        x = np.abs((np.arange(w) + .5) / w - .5) * 2; a = np.zeros((h, w, 3)); a[:] = col * (1.12 - .34 * x)[None, :, None] + 50 * (1 - x)[None, :, None]
+        for _ in range(max(1, w * h // 9)): a[rng.integers(h), rng.integers(w)] = np.minimum(255, col * .4 + 160)
+        return a
+    return paint
+def relic(k):
+    t = Thing("relic%d" % k); g = t.rng
+    if k <= 4:                                                                         # a slab with a cut corner and a slit of light; below it the bit, with as many teeth as its number
+        c = GLOWS[k - 1]; rock = flat(g, STONE, noise=.09); t.box(5, 7, 6.5, 11, 14, 9.5, rock); t.box(6, 14, 6.5, 11, 15, 9.5, rock); t.box(8, 15, 6.5, 11, 16, 9.5, rock)
+        t.box(7.4, 8.4, 6.3, 8.6, 13.4, 9.7, crystal(g, c), glow=True); t.box(4.6, 6, 6.1, 11.4, 7, 9.9, metal(g, GOLD)); t.box(7.1, -1, 7.1, 8.9, 6, 8.9, metal(g, STONE2, [(1, 1, GOLD)])); t.box(6.8, -2, 6.8, 9.2, -1, 9.2, metal(g, GOLD))
+        for i in range(k): t.box(8.9, -.9 + i * 1.6, 7.4, 11.6 - (i % 2) * .9, .2 + i * 1.6, 8.6, crystal(g, c), glow=True)
+        return t, dict(SHOW, gui={"rotation": [18, -32, -40], "translation": [-.3, .3, 0], "scale": [.86, .86, .86]}, ground={"translation": [0, 5, 0], "scale": [.9, .9, .9]}, thirdperson_righthand={"rotation": [0, 90, 0], "translation": [0, 5, 1], "scale": [.62, .62, .62]}, thirdperson_lefthand={"rotation": [0, 90, 0], "translation": [0, 5, 1], "scale": [.62, .62, .62]})
+    c = (0x8A, 0xE6, 0xFF); t.box(6.6, 1, 6.6, 9.4, 13, 9.4, crystal(g, c), glow=True); t.box(7.2, 13, 7.2, 8.8, 15, 8.8, crystal(g, c), glow=True)
+    t.box(4.2, 1, 7, 6.6, 8, 9, crystal(g, (70, 170, 220)), glow=True); t.box(9.4, 1, 6.4, 11.6, 10, 8.4, crystal(g, (90, 190, 235)), glow=True); t.box(7, 1, 9.4, 9, 6, 11.2, crystal(g, (70, 170, 220)), glow=True); t.box(4.4, 0, 5.4, 11.6, 2, 11, flat(g, STONE, noise=.1))
+    return t, dict(SHOW, gui={"rotation": [16, 34, -14], "scale": [.96, .96, .96]}, ground={"translation": [0, 4, 0], "scale": [.8, .8, .8]})
+for k in range(1, 6):
+    n = "monolith_key_%d" % k if k <= 4 else "monolith_shard"; th, show = relic(k); im, els = th.sheet(); Image.fromarray(im).save(A + "textures/item/%s.png" % n, optimize=True)
+    put(A + "models/item/%s.json" % n, {"textures": {"t": N + "item/" + n, "particle": N + "item/" + n}, "elements": els, "display": show, "gui_light": "side"}); put(A + "items/%s.json" % n, {"model": {"type": "minecraft:model", "model": N + "item/" + n}})
+    if len(sys.argv) > 1: shots["~" + n] = view(els, im, show)
+
 # ---------------------------------------------------------------------------------------------------------------------- what the game reads
 full = lambda i: i if ":" in i else i
 with open(D + "rounds.txt", "w", encoding="utf-8") as o:
@@ -321,7 +346,7 @@ def cube(a, b, tex, front=None, up=None):
         w = abs(b[0] - a[0]) if c in ("north", "south", "up", "down") else abs(b[2] - a[2]); h = abs(b[1] - a[1]) if c not in ("up", "down") else abs(b[2] - a[2]); f[c] = {"texture": "#" + (front if front and c == "north" else up if up and c == "up" else tex), "uv": [0, 0, min(16, max(1, w)), min(16, max(1, h))]}
     return {"from": a, "to": b, "faces": f}
 for on in ("", "_on"):
-    put(A + "models/block/shell_press%s.json" % on, {"parent": "minecraft:block/block", "textures": {"s": N + "block/shell_press_side", "f": N + "block/shell_press_front" + on, "t": N + "block/shell_press_top", "b": N + "item/round/he125", "particle": N + "block/shell_press_side"},
+    put(A + "models/block/shell_press%s.json" % on, {"parent": "minecraft:block/block", "textures": {"s": N + "block/shell_press_side", "f": N + "block/shell_press_front" + on, "t": N + "block/shell_press_top", "particle": N + "block/shell_press_side"},
         "elements": [cube([0, 0, 0], [16, 14, 16], "s", "f", "t"), cube([3, 14, 3], [13, 20, 13], "s"), cube([5, 20, 5], [11, 23, 11], "t"), cube([-1, 3, 4], [0, 10, 12], "s"), cube([16, 3, 4], [17, 10, 12], "s")]}, 1)
 v = {}
 for f, y in (("north", 0), ("east", 90), ("south", 180), ("west", 270)):

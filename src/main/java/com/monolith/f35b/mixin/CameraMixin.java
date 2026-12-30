@@ -68,6 +68,8 @@ public abstract class CameraMixin {
     private void monolith$replay(CallbackInfo ci) {
         var c = com.monolith.f35b.client.KillCam.now;
         if (c != null) { c.look(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)); setRotation(c.yaw, c.pitch); setPosition(c.eye); }
+        var s = com.monolith.f35b.client.SceneScreen.now;
+        if (s != null) { s.look(Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(true)); setRotation(s.yaw, s.pitch); setPosition(s.eye); detached = true; }      // he sees himself
     }
     @Shadow protected abstract void setRotation(float yRot, float xRot);
     @Shadow public abstract net.minecraft.world.phys.Vec3 position();
@@ -88,7 +90,7 @@ public abstract class CameraMixin {
     /** Into a seat, out of it, over to the next one: the eye travels there through the door. */
     @Inject(method = "setup", at = @At("TAIL"))
     private void monolith$entry(net.minecraft.world.level.Level level, net.minecraft.world.entity.Entity entity, boolean detached, boolean mirrored, float pt, CallbackInfo ci) {
-        if (com.monolith.f35b.client.os.CamScreen.now != null || com.monolith.f35b.client.KillCam.now != null) return;
+        if (com.monolith.f35b.client.os.CamScreen.now != null || com.monolith.f35b.client.KillCam.now != null || com.monolith.f35b.client.SceneScreen.now != null) return;
         net.minecraft.world.phys.Vec3 p = com.monolith.f35b.client.Entry.eye(position(), pt);
         if (p == null) return;
         setPosition(p);
