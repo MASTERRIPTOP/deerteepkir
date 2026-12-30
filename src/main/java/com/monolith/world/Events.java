@@ -6,6 +6,7 @@ import com.monolith.world.core.Mark;
 import com.monolith.world.core.Planet;
 import com.monolith.world.core.Site;
 import net.minecraft.core.BlockPos;
+import net.minecraft.core.Direction;
 import net.minecraft.core.component.DataComponents;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.Component;
@@ -241,14 +242,19 @@ public final class Events {
         l.getChunk(x >> 4, z >> 4); int y = l.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, x, z); BlockPos at = new BlockPos(x, y, z);
         l.setBlock(at, Blocks.BARREL.defaultBlockState(), 3);
         Brain.run(s, l, "data merge block " + x + " " + y + " " + z + " {LootTable:\"monolith_world:chests/drop" + (Brain.ARSENAL ? "" : "_plain") + "\"}");
-        BlockPos fire = at.east(); if (l.getBlockState(fire).isAir() || l.getBlockState(fire).canBeReplaced()) { l.setBlock(fire.below(), Blocks.HAY_BLOCK.defaultBlockState(), 3); Brain.run(s, l, "setblock " + fire.getX() + " " + fire.getY() + " " + fire.getZ() + " minecraft:campfire[lit=true,signal_fire=true]"); }
+        BlockPos fire = hearth(l, at); if (!fire.equals(at.above())) l.setBlock(fire.below(), Blocks.HAY_BLOCK.defaultBlockState(), 3); Brain.run(s, l, "setblock " + fire.getX() + " " + fire.getY() + " " + fire.getZ() + " minecraft:campfire[lit=true,signal_fire=true]");
         State.now.dropAt = new int[]{x, y, z}; long live = lies(l, x, z); State.now.dropUntil = now + live; State.dirty = true;
         all(s, "Сброс груза: " + x + " " + y + " " + z + " (" + Planet.get().layout.where(x, z) + "). Дым видно издалека, лежит " + span(State.now.dropUntil - now) + ".", 0x6FD0FF); Link.tell("mw:drop", Link.NOBODY, x + " " + y + " " + z + "|" + Math.max(1, live / 60_000) + "|" + Planet.get().layout.where(x, z));
         for (ServerPlayer o : l.players()) l.playSound(null, o.blockPosition(), SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.MASTER, 3f, 0.7f);
     }
+    /** Where its fire burns: beside it on bare ground, on grass, snow or a bed of flowers alike, and on the barrel itself when it has come down between trunks. */
+    private static BlockPos hearth(ServerLevel l, BlockPos at) {
+        for (Direction d : new Direction[]{Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.NORTH}) { BlockPos q = at.relative(d); var b = l.getBlockState(q); if (b.getFluidState().isEmpty() && (b.isAir() || b.canBeReplaced() || b.getCollisionShape(l, q).isEmpty())) return q; }
+        return at.above();
+    }
     private static void clear(ServerLevel l, BlockPos at) {
         BlockEntity be = l.getBlockEntity(at); if (be instanceof RandomizableContainerBlockEntity r) { r.setLootTable(null); r.clearContent(); }
         if (l.getBlockState(at).is(Blocks.BARREL)) l.setBlock(at, Blocks.AIR.defaultBlockState(), 3);
-        BlockPos fire = at.east(); if (l.getBlockState(fire).is(Blocks.CAMPFIRE)) { l.setBlock(fire, Blocks.AIR.defaultBlockState(), 3); if (l.getBlockState(fire.below()).is(Blocks.HAY_BLOCK)) l.setBlock(fire.below(), Blocks.DIRT.defaultBlockState(), 3); }
+        for (Direction d : new Direction[]{Direction.EAST, Direction.SOUTH, Direction.WEST, Direction.NORTH, Direction.UP}) { BlockPos fire = at.relative(d); if (l.getBlockState(fire).is(Blocks.CAMPFIRE)) { l.setBlock(fire, Blocks.AIR.defaultBlockState(), 3); if (l.getBlockState(fire.below()).is(Blocks.HAY_BLOCK)) l.setBlock(fire.below(), Blocks.DIRT.defaultBlockState(), 3); } }
     }
 }
