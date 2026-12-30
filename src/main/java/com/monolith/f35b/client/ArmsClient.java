@@ -55,6 +55,8 @@ public final class ArmsClient {
     }
 
     private static boolean cooling;
+    /** What the trigger was pulled on: the missile is on its way to it as soon as the server lets it go. */
+    private static Entity shotAt; private static Vec3 shotTo;
     private static void launched(Minecraft mc, boolean air) {
         var p = mc.player;
         Vec3 look = p.getLookAngle(), eye = p.getEyePosition();
@@ -80,7 +82,7 @@ public final class ArmsClient {
         boolean using = p.isUsingItem() && ItemStack.isSameItem(p.getUseItem(), held);
         LauncherItem k = held.getItem() instanceof LauncherItem l ? l : null;
         boolean cool = k != null && p.getCooldowns().isOnCooldown(held);
-        if (cool && !cooling && k != null) launched(mc, k.air);                    // the missile has left the tube: the blast goes out behind, the tube jumps
+        if (cool && !cooling && k != null) { launched(mc, k.air); if (shotAt != null || shotTo != null) SeekerHud.sent(shotAt, shotTo); shotAt = null; shotTo = null; }                    // the missile has left the tube: the blast goes out behind, the tube jumps
         cooling = cool;
         scoped = k != null && !k.air && using && p.getTicksUsingItem() > 4 && mc.options.getCameraType().isFirstPerson();
         if (scoped || was || Sight.fov < 0.99f) Sight.tick(scoped);
@@ -121,15 +123,15 @@ public final class ArmsClient {
         range = best != null ? middle(best).distanceTo(eye) : h == null ? -1 : h.at().distanceTo(eye);
         if (!pressed || p.getTicksUsingItem() < 5) return;
         if (best != null && friend == 1 && !p.isShiftKeyDown()) { p.displayClientMessage(Component.translatable("hud.monolith_f35b.arm_friend_shut").withStyle(net.minecraft.ChatFormatting.GREEN), true); return; }
-        if (best != null && lock >= 1) ClientPlayNetworking.send(new ModNetwork.ArmsFire(best.getId(), 0, 0, 0, flat));
-        else if (!k.air && best == null && h != null && range > (flat ? 9 : 14)) ClientPlayNetworking.send(new ModNetwork.ArmsFire(-1, h.at().x, h.at().y, h.at().z, flat));
+        if (best != null && lock >= 1) { shotAt = best; shotTo = null; ClientPlayNetworking.send(new ModNetwork.ArmsFire(best.getId(), 0, 0, 0, flat)); }
+        else if (!k.air && best == null && h != null && range > (flat ? 9 : 14)) { shotAt = null; shotTo = h.at(); ClientPlayNetworking.send(new ModNetwork.ArmsFire(-1, h.at().x, h.at().y, h.at().z, flat)); }
         else return;
         lock = 0;
     }
 
     private static void hud(GuiGraphics g, DeltaTracker delta) {
         Minecraft mc = Minecraft.getInstance();
-        if (mc.player == null || mc.options.hideGui) return; if (mc.level != null) SeekerHud.warnings(g, mc, delta.getGameTimeDeltaPartialTick(false));
+        if (mc.player == null || mc.options.hideGui) return; if (mc.level != null) { SeekerHud.way(g, mc, delta.getGameTimeDeltaPartialTick(false)); SeekerHud.warnings(g, mc, delta.getGameTimeDeltaPartialTick(false)); }
         if (mc.player.isPassenger() || mc.screen != null) return;
         ItemStack held = mc.player.getMainHandItem();
         int w = g.guiWidth(), h = g.guiHeight(), cx = w / 2, cy = h / 2;

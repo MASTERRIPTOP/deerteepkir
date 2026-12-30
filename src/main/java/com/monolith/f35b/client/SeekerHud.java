@@ -87,11 +87,34 @@ public final class SeekerHud {
     }
     /** Every tick: is one of the missiles in the air coming at me? Helicopters and jets have instruments of their own for that. */
     static void watch(Minecraft mc) {
-        near = null; if (mc.player == null || mc.level == null) return; Entity v = mc.player.getRootVehicle(); if (!(v instanceof MonolithVehicle) && !Sides.armour(v)) return; double best = 170;
+        near = null; if (mc.player == null || mc.level == null) { sent = 0; return; } follow(mc); Entity v = mc.player.getRootVehicle(); if (!(v instanceof MonolithVehicle) && !Sides.armour(v)) return; double best = 170;
         for (Entity e : mc.level.entitiesForRendering()) if (e instanceof ShellEntity s && (s.kind() == ShellEntity.JAVELIN || s.kind() == ShellEntity.SAM || s.kind() == ShellEntity.ATGM) && s.tickCount > 4) {
             Vec3 to = v.position().subtract(e.position()), f = s.flight(); double d = to.length(); if (d > best || d < 5) continue; Vec3 flat = new Vec3(to.x, 0, to.z), way = new Vec3(f.x, 0, f.z); if (d > 14 && flat.length() > 4 && way.length() > 0.2 && flat.normalize().dot(way.normalize()) < 0.965) continue; best = d; near = e;
         }
         boolean told = System.currentTimeMillis() - seen < 700; int every = near != null ? 3 : told ? eye.getIntOr("s", 1) > 1 ? 5 : 11 : 0; if (every > 0 && ++rings % every == 0) mc.level.playLocalSound(mc.player.getX(), mc.player.getEyeY(), mc.player.getZ(), MonolithF35B.SND_LOCK, SoundSource.PLAYERS, near != null ? 0.6f : 0.4f, near != null ? 1.7f : 0.7f, false);
+    }
+    // ------------------------------------------------------------------ my own missile on its way
+    private static Entity goal; private static Vec3 spot; private static long sent; private static ShellEntity mine;
+    /** It has left the tube: after what, or to which point. */
+    static void sent(Entity at, Vec3 to) { goal = at; spot = to; sent = System.currentTimeMillis(); mine = null; end = null; }
+    private static void follow(Minecraft mc) {
+        if (sent == 0) return; long now = System.currentTimeMillis(); if (end != null && ended >= sent || now - sent > 45_000 || goal != null && goal.isRemoved() || goal == null && spot == null) { sent = 0; mine = null; return; }
+        if (mine != null && !mine.isRemoved() || now - sent > 1500) return; double best = 50;
+        for (Entity e : mc.level.entitiesForRendering()) if (e instanceof ShellEntity s && (s.kind() == ShellEntity.JAVELIN || s.kind() == ShellEntity.SAM) && s.tickCount < 25 && s.distanceTo(mc.player) < best) { best = s.distanceTo(mc.player); mine = s; }
+    }
+    /** Is my missile still in the air, and do I see it? For the trials. */
+    public static boolean flying() { return sent != 0 && mine != null && !mine.isRemoved(); }
+    /** Four corners stay on the target until the server says how it has ended, with how far the missile has still to go; a small mark goes with the missile. */
+    static void way(GuiGraphics g, Minecraft mc, float pt) {
+        if (sent == 0 || System.currentTimeMillis() - sent < 200) return; Vec3 at = goal != null ? between(goal, pt).add(Seeker.middle(goal).subtract(goal.position())) : spot; float s = g.guiHeight() / (float) H; g.pose().pushMatrix(); g.pose().scale(s, s); g.pose().translate(g.guiWidth() / s / 2, H / 2f);
+        double[] q = project(mc, pt, at); boolean see = flying();
+        if (q != null && Math.abs(q[1]) < H / 2.0 - 60) {
+            double w = goal == null ? 20 : Mth.clamp(Math.max(goal.getBbWidth(), 2) * 0.62 * q[2], 16, 240), h = goal == null ? 20 : Mth.clamp(Math.max(goal.getBbHeight(), 1.4) * 0.66 * q[2], 14, 200);
+            for (int i = -1; i <= 1; i += 2) for (int j = -1; j <= 1; j += 2) { double cx = q[0] + i * w, cy = q[1] + j * h; bar(g, Math.min(cx, cx - i * 9), cy - 1, Math.max(cx, cx - i * 9), cy + 1, AMBER); bar(g, cx - 1, Math.min(cy, cy - j * 9), cx + 1, Math.max(cy, cy - j * 9), AMBER); }
+            if (see) { Component c = Component.translatable("hud.monolith_f35b.arm_way", (int) between(mine, pt).distanceTo(at)); float l = wide(c, Optics.UI, 22) + 20; bar(g, q[0] - l / 2, q[1] + h + 8, q[0] + l / 2, q[1] + h + 36, PLATE); say(g, Optics.UI, c, 22, q[0], q[1] + h + 28, 0.5f, AMBER); }
+        }
+        if (see) { double[] m = project(mc, pt, between(mine, pt)); if (m != null) for (int i = 0; i <= 7; i++) for (int j = 0; j < 4; j++) { double f = j < 2 ? i : -i, o = 7 - i; bar(g, m[0] + f - 1, m[1] + (j % 2 == 0 ? o : -o) - 1, m[0] + f + 1, m[1] + (j % 2 == 0 ? o : -o) + 1, AMBER); } }
+        g.pose().popMatrix();
     }
     /** For the trials. */
     public static CompoundTag last() { return end; } public static void forget() { end = null; } public static boolean told() { return eye != null && System.currentTimeMillis() - seen < 700; } public static boolean coming() { return near != null; }

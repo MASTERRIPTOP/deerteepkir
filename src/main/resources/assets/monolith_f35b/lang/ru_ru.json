@@ -2752,6 +2752,7 @@
   "hud.monolith_f35b.arm_aimed_seek": "НА ТЕБЯ НАВОДЯТ %s",
   "hud.monolith_f35b.arm_aimed_held": "ТЕБЯ ЗАХВАТИЛ %s",
   "hud.monolith_f35b.arm_incoming": "РАКЕТА, %s м",
+  "hud.monolith_f35b.arm_way": "ракете %s м до цели",
   "hud.monolith_f35b.arm_over_hit": "ПОПАЛ",
   "hud.monolith_f35b.arm_over_miss": "МИМО",
   "hud.monolith_f35b.arm_over_flares": "УШЛА НА ЛОВУШКИ",

@@ -2752,6 +2752,7 @@
   "hud.monolith_f35b.arm_aimed_seek": "SOMEBODY AIMS %s AT YOU",
   "hud.monolith_f35b.arm_aimed_held": "%s IS LOCKED ON YOU",
   "hud.monolith_f35b.arm_incoming": "MISSILE, %s m",
+  "hud.monolith_f35b.arm_way": "missile: %s m to go",
   "hud.monolith_f35b.arm_over_hit": "HIT",
   "hud.monolith_f35b.arm_over_miss": "MISSED",
   "hud.monolith_f35b.arm_over_flares": "WENT FOR THE FLARES",
