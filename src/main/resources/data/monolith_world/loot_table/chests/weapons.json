@@ -55,21 +55,6 @@
     },
     {
      "type": "minecraft:item",
-     "name": "monolith_f35b:carbine",
-     "weight": 7,
-     "functions": [
-      {
-       "function": "minecraft:set_count",
-       "count": {
-        "type": "minecraft:uniform",
-        "min": 1,
-        "max": 1
-       }
-      }
-     ]
-    },
-    {
-     "type": "minecraft:item",
      "name": "monolith_f35b:javelin",
      "weight": 3,
      "functions": [
@@ -247,6 +232,91 @@
        }
       }
      ]
+    }
+   ]
+  },
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 1,
+    "max": 2
+   },
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:guns/low",
+     "weight": 9
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:guns/mid",
+     "weight": 8
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:guns/top",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 3,
+    "max": 4
+   },
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:ammo",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 0,
+    "max": 2
+   },
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:mods",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 1,
+    "max": 2
+   },
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:bombs",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:heavy",
+     "weight": 7
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:paints",
+     "weight": 4
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 9
     }
    ]
   }

@@ -1,0 +1,165 @@
+{
+ "type": "minecraft:chest",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:vss",
+     "weight": 4,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "monolith_f35b:gun_ammo": 20,
+        "monolith_f35b:gun_mods": [
+         "foregrip",
+         "extmag"
+        ],
+        "monolith_f35b:gun_skin": "monolith"
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:vss",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "monolith_f35b:gun_ammo": 20,
+        "monolith_f35b:gun_mods": [
+         "foregrip",
+         "extmag"
+        ],
+        "monolith_f35b:gun_skin": "gold"
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:vss",
+     "weight": 3,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "monolith_f35b:gun_ammo": 20,
+        "monolith_f35b:gun_mods": [
+         "foregrip",
+         "extmag"
+        ],
+        "monolith_f35b:gun_skin": "damascus"
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:vss",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "monolith_f35b:gun_ammo": 20,
+        "monolith_f35b:gun_mods": [
+         "foregrip",
+         "extmag"
+        ],
+        "monolith_f35b:gun_skin": "magma"
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:vss",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "monolith_f35b:gun_ammo": 20,
+        "monolith_f35b:gun_mods": [
+         "foregrip",
+         "extmag"
+        ],
+        "monolith_f35b:gun_skin": "neon"
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:vss",
+     "weight": 2,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "monolith_f35b:gun_ammo": 20,
+        "monolith_f35b:gun_mods": [
+         "foregrip",
+         "extmag"
+        ],
+        "monolith_f35b:gun_skin": "acid"
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:vss",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "monolith_f35b:gun_ammo": 20,
+        "monolith_f35b:gun_mods": [
+         "foregrip",
+         "extmag"
+        ],
+        "monolith_f35b:gun_skin": "khokhloma"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "rolls": 2,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:ammo_9x39",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 30,
+        "max": 60
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "fabric:load_conditions": [
+  {
+   "condition": "fabric:registry_contains",
+   "registry": "minecraft:item",
+   "values": [
+    "monolith_f35b:ak12"
+   ]
+  }
+ ]
+}

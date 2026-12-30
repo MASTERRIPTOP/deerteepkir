@@ -1,0 +1,118 @@
+{
+ "type": "minecraft:chest",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:grach",
+     "weight": 6,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "monolith_f35b:gun_ammo": 18
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:grach",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "monolith_f35b:gun_ammo": 18,
+        "monolith_f35b:gun_mods": [
+         "suppressor"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:grach",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "monolith_f35b:gun_ammo": 18,
+        "monolith_f35b:gun_mods": [
+         "reddot"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:grach",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "monolith_f35b:gun_ammo": 18,
+        "monolith_f35b:gun_mods": [
+         "laser"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:grach",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "monolith_f35b:gun_ammo": 18,
+        "monolith_f35b:gun_mods": [
+         "suppressor",
+         "reddot",
+         "laser"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:ammo_9x19",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 18,
+        "max": 45
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "fabric:load_conditions": [
+  {
+   "condition": "fabric:registry_contains",
+   "registry": "minecraft:item",
+   "values": [
+    "monolith_f35b:ak12"
+   ]
+  }
+ ]
+}

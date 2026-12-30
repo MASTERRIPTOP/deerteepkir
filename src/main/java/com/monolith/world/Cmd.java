@@ -120,9 +120,15 @@ final class Cmd {
         String r = giveKit(p); return r == null ? fail(c, "Набор новичка выдают один раз") : say(c, r);
     }
     /** Hands the newcomer's kit to a player; null if he has had it already. */
+    /** The third number of a line of the kit: how many rounds are in the gun of the MONOLITH mod it names. */
+    @SuppressWarnings("unchecked")
+    private static void rounds(ItemStack st, String n) {
+        var c = BuiltInRegistries.DATA_COMPONENT_TYPE.getOptional(Identifier.fromNamespaceAndPath("monolith_f35b", "gun_ammo")).orElse(null);
+        try { if (c != null) st.set((net.minecraft.core.component.DataComponentType<Integer>) c, Math.max(0, Integer.parseInt(n))); } catch (NumberFormatException e) { /* it is given empty */ }
+    }
     static String giveKit(ServerPlayer p) {
         if (State.now.kit.containsKey(p.getStringUUID())) return null;
-        int n = 0; for (String line : Conf.now.kit) { String[] w = line.trim().split("\\s+"); Identifier id = Identifier.tryParse(w[0]); if (id == null) continue; Item it = BuiltInRegistries.ITEM.getOptional(id).orElse(null); if (it == null || it == Items.AIR) continue; int k = 1; try { if (w.length > 1) k = Math.max(1, Integer.parseInt(w[1])); } catch (NumberFormatException e) { k = 1; } ItemStack st = new ItemStack(it, k); if (!p.getInventory().add(st)) p.drop(st, false); n++; }
+        int n = 0; for (String line : Conf.now.kit) { String[] w = line.trim().split("\\s+"); Identifier id = Identifier.tryParse(w[0]); if (id == null) continue; Item it = BuiltInRegistries.ITEM.getOptional(id).orElse(null); if (it == null || it == Items.AIR) continue; int k = 1; try { if (w.length > 1) k = Math.max(1, Integer.parseInt(w[1])); } catch (NumberFormatException e) { k = 1; } ItemStack st = new ItemStack(it, k); if (w.length > 2) rounds(st, w[2]); if (!p.getInventory().add(st)) p.drop(st, false); n++; }
         State.now.kit.put(p.getStringUUID(), System.currentTimeMillis()); State.dirty = true; return "Набор новичка выдан: " + n + " предметов. Удачи, боец";
     }
     private static int gate(CommandContext<CommandSourceStack> c, int want) {

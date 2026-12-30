@@ -4,8 +4,8 @@
   {
    "rolls": {
     "type": "minecraft:uniform",
-    "min": 14,
-    "max": 20
+    "min": 9,
+    "max": 12
    },
    "entries": [
     {
@@ -502,6 +502,60 @@
        }
       }
      ]
+    }
+   ]
+  },
+  {
+   "rolls": 2,
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:guns/fine",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "rolls": 2,
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:ammo",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 1,
+    "max": 2
+   },
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:mods",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:paints",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:heavy",
+     "weight": 1
     }
    ]
   }

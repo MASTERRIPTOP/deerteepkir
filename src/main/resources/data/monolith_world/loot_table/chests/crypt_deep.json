@@ -444,6 +444,63 @@
      ]
     }
    ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:guns/mid",
+     "weight": 5
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:guns/top",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 8
+    }
+   ]
+  },
+  {
+   "rolls": {
+    "type": "minecraft:uniform",
+    "min": 1,
+    "max": 2
+   },
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:ammo",
+     "weight": 1
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:mods",
+     "weight": 3
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:paints",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:bombs",
+     "weight": 3
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 4
+    }
+   ]
   }
  ],
  "fabric:load_conditions": [

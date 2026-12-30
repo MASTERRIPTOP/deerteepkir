@@ -35,7 +35,10 @@ public final class Conf {
     /** Minutes between two hand-outs of bandages by the medic of a peaceful town; he heals every time. */
     public int medic_minutes = 30;
     /** Things a newcomer may take once in a peaceful town: "item count". */
-    public List<String> kit = new ArrayList<>(List.of("minecraft:bread 16", "minecraft:iron_pickaxe 1", "minecraft:iron_axe 1", "minecraft:iron_shovel 1", "minecraft:torch 32", "minecraft:white_bed 1", "monolith_f35b:pda 1", "monolith_f35b:bandage 4"));
+    private static final List<String> KIT_BEFORE = List.of("minecraft:bread 16", "minecraft:iron_pickaxe 1", "minecraft:iron_axe 1", "minecraft:iron_shovel 1", "minecraft:torch 32", "minecraft:white_bed 1", "monolith_f35b:pda 1", "monolith_f35b:bandage 4");
+    /** What a newcomer is given: the thing and how many, and for a gun a third number, the rounds in it. */
+    public List<String> kit = kit();
+    private static List<String> kit() { List<String> l = new ArrayList<>(KIT_BEFORE); l.add("monolith_f35b:pm 1 12"); l.add("monolith_f35b:ammo_9x18 36"); return l; }
     /** Tell the war map of the MONOLITH mod what every region really is: oil where the oil fields are, cities where the cities are. */
     public boolean map_kinds = true;
     /** New players appear in the neutral town, not at 0 0. */
@@ -66,10 +69,10 @@ public final class Conf {
     public static Conf now = new Conf();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     public static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("monolith_world.json"); }
-    /** A file from before 1.4.0 gets the new settings written into it, so that the owner can see them; and the reward for the vault is raised, unless he has set one of his own. The file as it was lies beside it. */
+    /** A file from before 1.4.0 gets the new settings written into it, so that the owner can see them; the reward for the vault is raised and a pistol goes into the kit of a newcomer, unless he has set his own. The file as it was lies beside it. */
     private static boolean renew(Path f, Conf c) throws java.io.IOException {
         if (c.edition >= EDITION) return false; Files.copy(f, f.resolveSibling("monolith_world.before-1.4.json"), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        if (c.vault_reward == 15000) c.vault_reward = 100000; c.edition = EDITION; Files.writeString(f, GSON.toJson(c), StandardCharsets.UTF_8); return true;
+        if (c.vault_reward == 15000) c.vault_reward = 100000; if (c.kit.equals(KIT_BEFORE)) c.kit = kit(); c.edition = EDITION; Files.writeString(f, GSON.toJson(c), StandardCharsets.UTF_8); return true;
     }
     public static String load() {
         try {

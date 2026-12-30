@@ -1,0 +1,79 @@
+{
+ "type": "minecraft:chest",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:paint_rust",
+     "weight": 5
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:paint_digital",
+     "weight": 5
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:paint_tiger",
+     "weight": 5
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:paint_frost",
+     "weight": 5
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:paint_khokhloma",
+     "weight": 4
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:paint_carbon",
+     "weight": 4
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:paint_damascus",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:paint_acid",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:paint_magma",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:paint_neon",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:paint_gold",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:paint_monolith",
+     "weight": 1
+    }
+   ]
+  }
+ ],
+ "fabric:load_conditions": [
+  {
+   "condition": "fabric:registry_contains",
+   "registry": "minecraft:item",
+   "values": [
+    "monolith_f35b:ak12"
+   ]
+  }
+ ]
+}

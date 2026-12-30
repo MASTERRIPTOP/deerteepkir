@@ -354,6 +354,53 @@
      ]
     }
    ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:guns/low",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 8
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:ammo",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 3
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:mods",
+     "weight": 1
+    },
+    {
+     "type": "minecraft:loot_table",
+     "value": "monolith_world:bombs",
+     "weight": 2
+    },
+    {
+     "type": "minecraft:empty",
+     "weight": 9
+    }
+   ]
   }
  ],
  "fabric:load_conditions": [

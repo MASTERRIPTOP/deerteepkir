@@ -1,0 +1,118 @@
+{
+ "type": "minecraft:chest",
+ "pools": [
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:pecheneg",
+     "weight": 6,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "monolith_f35b:gun_ammo": 100
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:pecheneg",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "monolith_f35b:gun_ammo": 100,
+        "monolith_f35b:gun_mods": [
+         "compensator"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:pecheneg",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "monolith_f35b:gun_ammo": 100,
+        "monolith_f35b:gun_mods": [
+         "reddot"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:pecheneg",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "monolith_f35b:gun_ammo": 100,
+        "monolith_f35b:gun_mods": [
+         "foregrip"
+        ]
+       }
+      }
+     ]
+    },
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:pecheneg",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_components",
+       "components": {
+        "monolith_f35b:gun_ammo": 100,
+        "monolith_f35b:gun_mods": [
+         "compensator",
+         "reddot",
+         "foregrip"
+        ]
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "rolls": 1,
+   "entries": [
+    {
+     "type": "minecraft:item",
+     "name": "monolith_f35b:ammo_762",
+     "weight": 1,
+     "functions": [
+      {
+       "function": "minecraft:set_count",
+       "count": {
+        "type": "minecraft:uniform",
+        "min": 48,
+        "max": 64
+       }
+      }
+     ]
+    }
+   ]
+  }
+ ],
+ "fabric:load_conditions": [
+  {
+   "condition": "fabric:registry_contains",
+   "registry": "minecraft:item",
+   "values": [
+    "monolith_f35b:ak12"
+   ]
+  }
+ ]
+}
