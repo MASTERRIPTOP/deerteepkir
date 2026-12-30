@@ -231,6 +231,7 @@
   "subtitles.monolith_f35b.lock": "Target lock",
   "subtitles.monolith_f35b.ew_beam": "Jammer",
   "item.monolith_f35b.carbine": "Soldier carbine",
+  "hud.monolith_f35b.carbine_real": "The soldier's carbine was a prop. An AK-12 instead of it, loaded",
   "entity.monolith_f35b.su47": "Su-47 Berkut",
   "item.monolith_f35b.su47": "Su-47 Berkut",
   "entity.monolith_f35b.a10": "A-10C Warthog",
