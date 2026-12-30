@@ -5521,10 +5521,10 @@ public class Autopilot implements ClientModInitializer {
         // out of it, fast and high, over land that may not be there yet on the server's side
         double[] at = get(m -> { var j = F35BClient.localJet; return j == null ? null : new double[]{j.getX(), j.getY(), j.getZ()}; });
         cmd("ride " + me + " dismount"); waitTicks(30 + (int) (late / 25));
-        double[] sp = hostAt("pos"), cp = get(m -> new double[]{m.player.getX(), m.player.getY(), m.player.getZ()});
+        double[] sp = hostAt("pos"), cp = get(m -> new double[]{m.player.getX(), m.player.getY(), m.player.getZ(), m.player.getDeltaMovement().horizontalDistance() * 20});      // thrown out of a jet he goes on as fast as it went, and the word of him comes late
         boolean rides = get(m -> m.player.isPassenger());
         say(String.format(Locale.ROOT, "%s out of the seat: here %.1f %.1f %.1f, on the server %s, the machine was at %s, buried %s", tag, cp[0], cp[1], cp[2], sp == null ? "?" : String.format(Locale.ROOT, "%.1f %.1f %.1f", sp[0], sp[1], sp[2]), at == null ? "?" : String.format(Locale.ROOT, "%.1f %.1f %.1f", at[0], at[1], at[2]), host().get("buried")));
-        check(!rides, tag + ": he is out of it"); check(sp != null && Math.hypot(sp[0] - cp[0], sp[2] - cp[2]) < 8 && Math.abs(sp[1] - cp[1]) < 30, tag + ": both sides have him at one place (he may be falling, and the two were not asked in the same instant)");
+        check(!rides, tag + ": he is out of it"); check(sp != null && Math.hypot(sp[0] - cp[0], sp[2] - cp[2]) < 8 + cp[3] * (late / 1000.0 + 0.25) && Math.abs(sp[1] - cp[1]) < 30, tag + ": both sides have him at one place (he may be falling, and the two were not asked in the same instant)");
         check(cp[1] > -62 && "0".equals(host().get("buried")), tag + ": and that place is not in the ground: y " + cp[1]);
         waitTicks(60); shot("real_" + tag + "_out");
         check(get(m -> !m.player.isInWall()) && "0".equals(host().get("buried")) && get(m -> m.player.getY()) > -62, tag + ": three seconds later he still is not: y " + get(m -> m.player.getY()));
