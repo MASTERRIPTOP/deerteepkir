@@ -125,6 +125,7 @@ public final class HullClient {
                     p.setOldPosAndRot();
                     p.setDeltaMovement(Vec3.ZERO);
                 }
+                if (at != null) Matter.take(p, h);
             } else seat = null;
         }
         if (p == null || mc.level == null || p.isPassenger() || p.isSpectator() || com.monolith.f35b.life.Life.down(p)) return;
