@@ -190,6 +190,7 @@ public final class Solid implements TankModel.Ground {
     /** Before the first step of a tick. @param y ground height, the way this vehicle looks for it */
     public Solid begin(DoubleBinaryOperator y) {
         Rigid r = h.rigid();
+        r.road.fresh();
         height = y;
         Arrays.fill(known, (byte) 0);
         r.wind = h.flies() ? wind() : V3.ZERO;

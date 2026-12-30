@@ -61,8 +61,9 @@ public final class TankModel {
         }
         Spec done(double front, double half) {
             sag = mass * G / 12 / k;
-            probes = new double[][]{{-half + 0.25, -front}, {0, -front}, {half - 0.25, -front}, {-half + 0.25, front + 0.05}, {0, front + 0.05}, {half - 0.25, front + 0.05},
-                    {-half, -1.8}, {-half, 1.8}, {half, -1.8}, {half, 1.8}};
+            double a = Math.min(-front * 0.5, wheelZ[0]), b = Math.max(front * 0.5, wheelZ[wheelZ.length - 1]), in = Math.min(half - 0.25, trackX);
+            probes = new double[][]{{-half + 0.12, -front, -in, a}, {0, -front, 0, a}, {half - 0.12, -front, in, a}, {-half + 0.12, front + 0.05, -in, b}, {0, front + 0.05, 0, b}, {half - 0.12, front + 0.05, in, b},
+                    {-half, -1.8, -in, -1.8}, {-half, 0, -in, 0}, {-half, 1.8, -in, 1.8}, {half, -1.8, in, -1.8}, {half, 0, in, 0}, {half, 1.8, in, 1.8}};
             return this;
         }
     }
@@ -191,19 +192,24 @@ public final class TankModel {
         V3 up = s.q.up(), fwd = s.q.forward();
         V3 f = new V3(fwd.x, 0, fwd.z).norm(), side = new V3(-f.z, 0, f.x);
         V3 force = new V3(0, -s.sp.mass * G, 0), torque = V3.ZERO;           // torque in body axes
-        double load = 0, mu = 0, soft = 0, stand = clamp((up.y - 0.1) / 0.3, 0, 1);      // tracks only carry what is above them
+        double load = 0, mu = 0, soft = 0, near = 9, stand = clamp((up.y - 0.1) / 0.3, 0, 1);      // tracks only carry what is above them
+        Road road = s.road;
+        double pace = Math.hypot(s.vel.x, s.vel.z);
+        road.begin(g, pace, 4.2);
 
         // ---------------------------------------------------------------- suspension
         for (int i = 0; i < 12; i++) {
             double sx = i < 6 ? -s.sp.trackX : s.sp.trackX, wz = s.sp.wheelZ[i % 6];
             V3 r = new V3(sx, -s.sp.cg, wz), rw = s.q.rot(r), p = s.pos.add(rw);
-            double travel = trackGround(g, p, f, side) - p.y;           // + pushes the wheel up into the hull
+            double land = road.under(i, p, f, side, 0.22, STEP, pace, dt), travel = land - p.y;      // + pushes the wheel up into the hull
+            road.take(rw, f, side, land);
             if (odd != null) travel -= odd.sink(i, (i < 6 ? s.trackL : s.trackR) / 0.55, s.vel.len());
             double comp = travel + s.sp.sag - (s.sp.hydro > 0 ? s.kneel - wz * s.tilt : 0);
             s.wheel[i] = clamp(travel, -s.sp.sag - (s.sp.hydro > 0 ? 0.24 : 0), s.sp.hydro > 0 ? 0.42 : 0.26);
-            if (comp <= 0) continue;
+            near = Math.min(near, -comp);
+            if (comp <= 0) { road.off(i); continue; }
             V3 vp = s.vel.add(s.q.rot(s.omega.cross(r)));
-            double fn = s.sp.k * comp + Math.max(0, comp - 0.38) * s.sp.k * 5 - s.sp.c * vp.y;
+            double vn = vp.dot(road.up), fn = s.sp.k * comp + Math.max(0, comp - 0.38) * s.sp.k * (vn > 0 ? 1.2 : 5) - s.sp.c * vn;      // against the slope, not against the sky: a hill is climbed on soft springs too
             fn = clamp(fn, 0, s.sp.push * s.sp.mass * G) * stand;
             load += fn;
             double m1 = g.grip(p.x, p.z), s1 = g.soft(p.x, p.z);
@@ -213,6 +219,7 @@ public final class TankModel {
             force = force.add(fw);
             torque = torque.add(r.cross(s.q.inv(fw)));
         }
+        road.end(f, side, dt);
         mu = load > 1 ? mu / load : 1; soft = load > 1 ? soft / load : 0;
         double press = Math.min(load, s.sp.mass * G * 1.6), grip = press * mu;
         s.load = load / (s.sp.mass * G);
@@ -228,7 +235,7 @@ public final class TankModel {
         if (drive != 0 && !opposing && !c.brake) {
             double top = Math.min(odd == null ? 1e9 : odd.most(), (drive > 0 ? s.sp.vMax : s.sp.vRev) * c.limit * (odd == null ? 1 : odd.top()));
             if (live == 1) top = Math.min(top, 1.7);
-            double pull = Math.min(0.72 * grip, s.sp.power / Math.max(speed, 1.3)) * (s.shift > 0 ? 0.15 : 1);
+            double pull = Math.min(0.72 * grip, s.sp.power / Math.max(speed, 1.3)) * (s.shift > 0 ? 0.15 : 1) * (road.pressed > 0 && turn != 0 && !s.sp.wheeled && speed < 2 ? 0.12 : 1);
             fx += drive * pull * clamp((top - speed) / 0.8, 0, 1) * Math.min(1, press / (s.sp.mass * G * 0.3));
         }
         double pivot = Math.abs(wantW) * s.sp.trackX * 0.8;                 // slow turns hinge on the braked inner track
@@ -237,6 +244,7 @@ public final class TankModel {
         double hold = c.brake ? 0.75 : opposing ? 0.6 : drive == 0 && !pivoting ? (c.free ? 0 : speed < 0.6 ? 0.7 : 0.09) : 0;
         fx -= clamp(v * s.sp.mass / 0.10, -hold * grip, hold * grip);
         fx -= clamp(v * s.sp.mass / 0.5, -1, 1) * press * (0.040 + soft + 0.05 * Math.abs(w) + (2 - live) * 0.13) + v * speed * 14;      // bare road wheels dig themselves in
+        if (!c.free) fx += Road.over(v, v > 0 ? s.sp.vMax : s.sp.vRev, mu) * press / G;
         if (c.limit < 1) fx -= clamp((v - clamp(v, -s.sp.vRev * c.limit, s.sp.vMax * c.limit)) * s.sp.mass * 1.6, -5 * s.sp.mass, 5 * s.sp.mass);     // water brakes hard
         double fy = -clamp(vs * s.sp.mass / 0.08, -0.85 * grip, 0.85 * grip);
         // act along the slope, at ground level, so the hull squats, dives and leans by itself
@@ -247,15 +255,16 @@ public final class TankModel {
         torque = torque.add(new V3(0, clamp((wantW - w) * s.sp.iy / 0.14, -s.sp.grunt, s.sp.grunt) * grab, 0));
 
         // ---------------------------------------------------------------- rigid body
-        s.vel = s.vel.add(force.mul(dt / s.sp.mass));
-        if (hold >= 0.6 && speed < 0.15 && press > s.sp.mass * G * 0.4 && Math.abs(fwd.y) < 0.55 * mu)      // parked: static friction
+        s.vel = s.vel.add(force.mul(dt / s.sp.mass)).add(road.ease(f, side, opposing || c.brake ? 0 : drive, hold >= 0.6, s.load, mu, s.sp.power / s.sp.mass, v, 0.72).mul(dt));
+        if (hold >= 0.6 && speed < 0.15 && press > s.sp.mass * G * 0.4 && road.holds(mu))                   // parked: static friction
             s.vel = new V3(0, s.vel.y, 0);
         V3 h = new V3(s.omega.x * s.sp.ix, s.omega.y * s.sp.iy, s.omega.z * s.sp.iz);
         V3 t = torque.sub(s.omega.cross(h));
         s.omega = s.omega.add(new V3(t.x / s.sp.ix, t.y / s.sp.iy, t.z / s.sp.iz).mul(dt));
         s.omega = new V3(s.omega.x * (1 - 0.5 * dt * stand), s.omega.y * (1 - 0.4 * dt * (1 - stand)), s.omega.z * (1 - 0.8 * dt * stand)).clampLen(6);
-        walls(s, g, f, side);
-        s.pos = s.pos.add(s.vel.mul(dt));
+        road.keep(s, s.load, near, dt);
+        s.bump = road.walls(s, g, f, side, s.sp.cg, s.sp.probes, s.sp.mass, s.sp.iy, STEP, turn, dt);
+        s.pos = s.pos.add(s.vel.mul(dt * s.ready));
         s.q = s.q.mul(Quat.fromOmega(s.omega, dt)).normalize();
 
         // ---------------------------------------------------------------- gearbox and tracks for eyes and ears
@@ -277,44 +286,6 @@ public final class TankModel {
         turret(s, c, dt);
         s.recoilAge += dt;
         s.recoil = s.recoilAge < s.sp.recoilBack ? s.recoilAge / s.sp.recoilBack : Math.max(0, 1 - smooth((s.recoilAge - s.sp.recoilBack * 1.6) / s.sp.recoilOut));
-    }
-
-    /**
-     * What the track feels: the highest ground under the link, with every step turned into a ramp,
-     * because a track hangs in a slope from the idler and lays itself over an edge.
-     */
-    private static double trackGround(Ground g, V3 p, V3 f, V3 side) {
-        double best = -1e9;
-        for (int k = -1; k <= 1; k += 2) for (int j = -4; j <= 4; j++) {
-            double d = j * 0.3, x = p.x + f.x * d + side.x * 0.24 * k, z = p.z + f.z * d + side.z * 0.24 * k;
-            double y = g.y(x, z);
-            if (y - p.y > STEP) continue;                               // a wall is not something to stand on
-            best = Math.max(best, y - 0.85 * Math.abs(d));
-        }
-        // Nothing round it is low enough to stand on: it is not before a wall, it is IN the ground, driven there by a hard landing. Without this it found
-        // no ground at all from then on and fell out of the world. It stands on what is above it.
-        if (best < -1e8) { double y = g.y(p.x, p.z); if (y - p.y < 5) best = y; }
-        return best;
-    }
-
-    private static void walls(State s, Ground g, V3 f, V3 side) {
-        s.bump = 0;
-        for (int i = 0; i < s.sp.probes.length; i++) {
-            double lx = s.sp.probes[i][0], lz = s.sp.probes[i][1];
-            V3 r = f.mul(-lz).add(side.mul(lx)), p = s.pos.add(r);
-            double foot = s.pos.y + s.q.rot(new V3(lx, -s.sp.cg, lz)).y;
-            if (g.y(p.x, p.z) - foot <= STEP) continue;
-            V3 n = i < 3 ? f : i < 6 ? f.neg() : lx < 0 ? side.neg() : side;
-            double yaw = s.omega.y;                                     // world velocity of that corner
-            V3 vp = s.vel.add(new V3(yaw * r.z, 0, -yaw * r.x));
-            double into = vp.dot(n);
-            if (into > 0) {
-                s.bump = Math.max(s.bump, into);
-                s.vel = s.vel.sub(n.mul(Math.max(0, s.vel.dot(n))));
-                s.omega = new V3(s.omega.x, s.omega.y * 0.97, s.omega.z);       // scrape round, do not lock up
-            }
-            s.pos = s.pos.sub(n.mul(0.006 + Math.max(0, into) * 0.0125));
-        }
     }
 
     private static void turret(State s, Input c, double dt) {

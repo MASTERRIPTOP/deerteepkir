@@ -81,6 +81,17 @@ public final class Rig {
             for (int i = 0; i < n; i++) share[i] = 1.0 / n - mean / sq * (axle[i] - mean);
         }
         public int wheels() { return axle.length * 2; }
+        /** Corners of the hull and the points under it from which the way out to them is felt: right of, behind the centre. */
+        private double[][] corners;
+        double[][] corners() {
+            if (corners != null) return corners;
+            double in = Math.min(half - 0.2, wheelX), a = Math.min(-front * 0.4, axle[0]), b = Math.max(back * 0.4, axle[axle.length - 1]), w = half * 0.92;
+            int along = (int) Math.max(2, Math.floor((front + back) / 2.2)), n = 0;
+            double[][] c = new double[6 + along * 2][];
+            for (int i = -1; i <= 1; i++) { c[n++] = new double[]{i * w, -front, i * in, a}; c[n++] = new double[]{i * w, back, i * in, b}; }
+            for (int i = 0; i < along; i++) { double z = -front + (front + back) * (i + 0.5) / along; c[n++] = new double[]{-half, z, -in, z}; c[n++] = new double[]{half, z, in, z}; }
+            return corners = c;
+        }
     }
 
     private static V3[] pantsirTubes() {
@@ -228,16 +239,20 @@ public final class Rig {
         hold = c.brake || s.jack > 0.02 ? 0.75 : opposing ? 0.6 : drive > 0 && s.rough && k.dirt > 0 && speed > k.dirt + 0.3 ? 0.05 : drive == 0 && !pivoting ? (c.free ? 0.01 : speed < 0.7 ? 0.7 : 0.035) : 0;
 
         V3 force = new V3(0, -k.mass * G, 0).add(f.mul(-k.mass / 15000 * (v * speed * 5.5 + v * 60))), torque = V3.ZERO;
-        double load = 0, mus = 0, softs = 0, stand = clamp((up.y - 0.1) / 0.3, 0, 1);
+        double load = 0, mus = 0, softs = 0, near = 9, stand = clamp((up.y - 0.1) / 0.3, 0, 1), pace = Math.hypot(s.vel.x, s.vel.z);
+        Road road = s.road;
+        road.begin(g, pace, 3.8);
         for (int i = 0; i < k.wheels(); i++) {
             int ax = i / 2;
             double sx = i % 2 == 0 ? -k.wheelX : k.wheelX, n0 = k.mass * G * k.share[ax] / 2, spring = n0 / SAG;
-            V3 r = new V3(sx, -k.cg, k.axle[ax]), p = s.pos.add(s.q.rot(r));
-            double low = odd == null ? 0 : odd.sink(i, (i % 2 == 0 ? s.rollL : s.rollR) / k.wheelR, speed), travel = tyre(g, p, f, side) - p.y - low, comp = travel + SAG;
+            V3 r = new V3(sx, -k.cg, k.axle[ax]), rw = s.q.rot(r), p = s.pos.add(rw);
+            double land = road.under(i, p, f, side, 0.16, STEP, pace, dt), low = odd == null ? 0 : odd.sink(i, (i % 2 == 0 ? s.rollL : s.rollR) / k.wheelR, speed), travel = land - p.y - low, comp = travel + SAG;
+            road.take(rw, f, side, land);
             s.wheel[i] = clamp(travel, -SAG, 0.26);
-            if (comp <= 0) continue;
+            near = Math.min(near, -comp);
+            if (comp <= 0) { road.off(i); continue; }
             V3 vp = s.vel.add(s.q.rot(s.omega.cross(r)));
-            double fn = clamp(spring * comp + Math.max(0, comp - 0.34) * spring * 6 - DAMP * spring * vp.y, 0, 3.4 * n0) * stand;
+            double vn = vp.dot(road.up), fn = clamp(spring * comp + Math.max(0, comp - 0.34) * spring * (vn > 0 ? 1.5 : 6) - DAMP * spring * vn, 0, 3.4 * n0) * stand;
             load += fn;
             double mu = g.grip(p.x, p.z), soft = g.soft(p.x, p.z);
             if (odd != null) { mu = odd.hold(i, mu, soft); soft = odd.drag(i, soft, speed); }
@@ -250,28 +265,31 @@ public final class Rig {
                 double fx = pull * k.share[ax] / 2 * Math.min(1, press / n0) - clamp(vf * m / 0.08, -hold * grip, hold * grip) - clamp(vf * m / 0.3, -soft * press, soft * press);
                 double fy = -clamp(vs * m / 0.07, -0.64 * grip, 0.64 * grip), sum = Math.hypot(fx, fy), most = 0.86 * grip;
                 if (sum > most) { fx *= most / sum; fy *= most / sum; }
-                V3 t = wf.mul(fx).add(ws.mul(fy));
-                all = all.add(t.sub(up.mul(t.dot(up))));
+                all = all.add(Road.along(wf, up).mul(fx)).add(Road.along(ws, up).mul(fy));
             }
             force = force.add(all);
             torque = torque.add(r.cross(s.q.inv(all)));
         }
         s.load = load / (k.mass * G);
+        road.end(f, side, dt);
         if (k.tracked) {
-            double mu = load > 1 ? mus / load : 1, soft = load > 1 ? softs / load : 0, press = Math.min(load, k.mass * G * 1.6), grip = press * mu, wantW = turn * Math.min(0.6, 3.2 / Math.max(speed, 1e-3)), fx = clamp(pull, -0.72 * grip, 0.72 * grip) * Math.min(1, s.load / 0.3);
+            double mu = load > 1 ? mus / load : 1, soft = load > 1 ? softs / load : 0, press = Math.min(load, k.mass * G * 1.6), grip = press * mu, wantW = turn * Math.min(0.6, 3.2 / Math.max(speed, 1e-3)), fx = clamp(pull, -0.72 * grip, 0.72 * grip) * Math.min(1, s.load / 0.3) * (road.pressed > 0 && turn != 0 && speed < 2 ? 0.12 : 1);
             fx -= clamp(v * k.mass / 0.10, -hold * grip, hold * grip) + clamp(v * k.mass / 0.5, -1, 1) * press * (0.035 + soft + 0.05 * Math.abs(w));
             double fy = -clamp(s.vel.dot(side) * k.mass / 0.08, -0.85 * grip, 0.85 * grip);
             force = force.add(fwd.mul(fx)).add(s.q.right().mul(fy));
             torque = torque.add(new V3(0, -k.cg, 0).cross(new V3(fy, 0, -fx)))
                     .add(new V3(0, clamp((wantW - w) * k.iy / 0.14, -370e3, 370e3) * Math.min(1, s.load / 0.4) * Math.min(1, mu * 1.25), 0));
         }
-        s.vel = s.vel.add(force.mul(dt / k.mass));
-        if (hold >= 0.6 && speed < 0.15 && s.load > 0.4 && Math.abs(fwd.y) < 0.5 * mus / Math.max(1, load)) s.vel = new V3(0, s.vel.y, 0);
+        double mean = load > 1 ? mus / load : 1;
+        s.vel = s.vel.add(force.mul(dt / k.mass)).add(road.ease(f, side, opposing || c.brake ? 0 : drive, hold >= 0.6, s.load, mean, k.power / k.mass, v, 0.66).mul(dt));
+        if (!c.free) s.vel = s.vel.add(f.mul(Road.over(v, v > 0 ? k.vMax : k.vRev, mean) * Math.min(1, s.load) * dt));
+        if (hold >= 0.6 && speed < 0.15 && s.load > 0.4 && road.holds(mean)) s.vel = new V3(0, s.vel.y, 0);
         V3 h = new V3(s.omega.x * k.ix, s.omega.y * k.iy, s.omega.z * k.iz), t = torque.sub(s.omega.cross(h));
         s.omega = s.omega.add(new V3(t.x / k.ix, t.y / k.iy, t.z / k.iz).mul(dt));
-        s.omega = new V3(s.omega.x * (1 - 0.5 * dt), s.omega.y, s.omega.z * (1 - 1.5 * dt * stand)).clampLen(6);
-        walls(k, s, g, f, side);
-        s.pos = s.pos.add(s.vel.mul(dt));
+        s.omega = new V3(s.omega.x * (1 - 0.5 * dt), s.omega.y * (k.tracked || turn != 0 ? 1 : 1 - Math.min(0.5, 4 * dt)), s.omega.z * (1 - 1.5 * dt * stand)).clampLen(6);      // hands on the wheel, straight on: a slope does not turn it
+        road.keep(s, s.load, near, dt);
+        road.walls(s, g, f, side, k.cg, k.corners(), k.mass, k.iy, STEP, turn, dt);
+        s.pos = s.pos.add(s.vel.mul(dt * s.ready));
         s.q = s.q.mul(Quat.fromOmega(s.omega, dt)).normalize();
 
         v = s.vel.dot(f);
@@ -313,35 +331,6 @@ public final class Rig {
         s.az = TankModel.wrap(s.az + clamp(dA * 0.35, -k.azRate * dt, k.azRate * dt));
         s.el = clamp(s.el + clamp(dE * 0.35, -k.elRate * dt, k.elRate * dt), k.elMin, k.elMax);
         s.aligned = Math.abs(dA) < 0.03 && Math.abs(dE) < 0.03;
-    }
-
-    private static double tyre(TankModel.Ground g, V3 p, V3 f, V3 side) {
-        double best = -1e9;
-        for (int k = -1; k <= 1; k += 2) for (int j = -6; j <= 6; j++) {
-            double d = j * 0.28, y = g.y(p.x + f.x * d + side.x * 0.17 * k, p.z + f.z * d + side.z * 0.17 * k);
-            if (y - p.y <= STEP) best = Math.max(best, y - 0.62 * Math.abs(d));
-        }
-        // Nothing round it is low enough to stand on: it is not before a wall, it is IN the ground, driven there by a hard landing. Without this it found
-        // no ground at all from then on and fell out of the world. It stands on what is above it.
-        if (best < -1e8) { double y = g.y(p.x, p.z); if (y - p.y < 5) best = y; }
-        return best;
-    }
-
-    private static void walls(Spec k, State s, TankModel.Ground g, V3 f, V3 side) {
-        int along = (int) Math.max(2, Math.floor((k.front + k.back) / 2.2));
-        for (int i = 0; i < 6 + along * 2; i++) {
-            double lx, lz; V3 n;
-            if (i < 6) { lx = (i % 3 - 1) * k.half * 0.92; lz = i < 3 ? -k.front : k.back; n = i < 3 ? f : f.neg(); }
-            else { boolean left = i % 2 == 0; lx = left ? -k.half : k.half; lz = -k.front + (k.front + k.back) * ((i - 6) / 2 + 0.5) / along; n = left ? side.neg() : side; }
-            V3 r = f.mul(-lz).add(side.mul(lx)), p = s.pos.add(r);
-            if (g.y(p.x, p.z) - (s.pos.y + s.q.rot(new V3(lx, -k.cg, lz)).y) <= STEP) continue;
-            double w = s.omega.y, into = s.vel.add(new V3(w * r.z, 0, -w * r.x)).dot(n);
-            if (into > 0) {
-                s.vel = s.vel.sub(n.mul(Math.max(0, s.vel.dot(n))));
-                s.omega = new V3(s.omega.x, s.omega.y * 0.95, s.omega.z);
-            }
-            s.pos = s.pos.sub(n.mul(0.006 + Math.max(0, into) * 0.0125));
-        }
     }
 
     /** A point that turns with the table only (metres above ground, launcher stowed), in the hull's own metres. */

@@ -51,16 +51,20 @@ public final class TruckModel {
         hold = c.brake ? 0.75 : opposing ? 0.6 : drive == 0 ? (c.free ? 0.01 : speed < 0.7 ? 0.7 : 0.035) : 0;
 
         V3 force = new V3(0, -MASS * G, 0).add(f.mul(-(v * speed * 5.5 + v * 60))), torque = V3.ZERO;
-        double load = 0, mus = 0, stand = clamp((up.y - 0.1) / 0.3, 0, 1);
+        double load = 0, mus = 0, near = 9, stand = clamp((up.y - 0.1) / 0.3, 0, 1), pace = Math.hypot(s.vel.x, s.vel.z);
+        Road road = s.road;
+        road.begin(g, pace, 3.8);
         for (int i = 0; i < 6; i++) {
             int ax = i / 2;
             double sx = i % 2 == 0 ? -WHEEL_X : WHEEL_X, n0 = MASS * G * SHARE[ax] / 2, k = n0 / SAG;
-            V3 r = new V3(sx, -CG, AXLE[ax]), p = s.pos.add(s.q.rot(r));
-            double low = odd == null ? 0 : odd.sink(i, s.roll, speed), travel = tyre(g, p, f, side) - p.y - low, comp = travel + SAG;
+            V3 r = new V3(sx, -CG, AXLE[ax]), rw = s.q.rot(r), p = s.pos.add(rw);
+            double land = road.under(i, p, f, side, 0.15, STEP, pace, dt), low = odd == null ? 0 : odd.sink(i, s.roll, speed), travel = land - p.y - low, comp = travel + SAG;
+            road.take(rw, f, side, land);
             s.wheel[i] = clamp(travel, -SAG, 0.24);
-            if (comp <= 0) continue;
+            near = Math.min(near, -comp);
+            if (comp <= 0) { road.off(i); continue; }
             V3 vp = s.vel.add(s.q.rot(s.omega.cross(r)));
-            double fn = clamp(k * comp + Math.max(0, comp - 0.34) * k * 6 - 0.115 * k * vp.y, 0, 3.4 * n0) * stand;
+            double vn = vp.dot(road.up), fn = clamp(k * comp + Math.max(0, comp - 0.34) * k * (vn > 0 ? 1.5 : 6) - 0.115 * k * vn, 0, 3.4 * n0) * stand;
             load += fn;
             double mu = g.grip(p.x, p.z), soft = g.soft(p.x, p.z);
             if (odd != null) { mu = odd.hold(i, mu, soft); soft = odd.drag(i, soft, speed); }
@@ -72,18 +76,22 @@ public final class TruckModel {
             double fy = -clamp(vs * m / 0.07, -0.64 * grip, 0.64 * grip), sum = Math.hypot(fx, fy), most = 0.86 * grip;
             if (sum > most) { fx *= most / sum; fy *= most / sum; }                  // a tyre has only so much to give: brake hard and it stops steering
             // tyres work along the slope the hull stands on
-            V3 t = wf.mul(fx).add(ws.mul(fy)), all = up.mul(fn).add(t.sub(up.mul(t.dot(up))));
+            V3 all = up.mul(fn).add(Road.along(wf, up).mul(fx)).add(Road.along(ws, up).mul(fy));
             force = force.add(all);
             torque = torque.add(r.cross(s.q.inv(all)));
         }
         s.load = load / (MASS * G);
-        s.vel = s.vel.add(force.mul(dt / MASS));
-        if (hold >= 0.6 && speed < 0.15 && s.load > 0.4 && Math.abs(fwd.y) < 0.5 * mus / Math.max(1, load)) s.vel = new V3(0, s.vel.y, 0);
+        road.end(f, side, dt);
+        double mean = load > 1 ? mus / load : 1;
+        s.vel = s.vel.add(force.mul(dt / MASS)).add(road.ease(f, side, opposing || c.brake ? 0 : drive, hold >= 0.6, s.load, mean, POWER / MASS, v, 0.66).mul(dt));
+        if (!c.free) s.vel = s.vel.add(f.mul(Road.over(v, v > 0 ? V_MAX : V_REV, mean) * Math.min(1, s.load) * dt));
+        if (hold >= 0.6 && speed < 0.15 && s.load > 0.4 && road.holds(mean)) s.vel = new V3(0, s.vel.y, 0);
         V3 h = new V3(s.omega.x * IX, s.omega.y * IY, s.omega.z * IZ), t = torque.sub(s.omega.cross(h));
         s.omega = s.omega.add(new V3(t.x / IX, t.y / IY, t.z / IZ).mul(dt));
-        s.omega = new V3(s.omega.x * (1 - 0.4 * dt), s.omega.y, s.omega.z * (1 - 1.5 * dt * stand)).clampLen(6);
-        walls(s, g, f, side);
-        s.pos = s.pos.add(s.vel.mul(dt));
+        s.omega = new V3(s.omega.x * (1 - 0.4 * dt), s.omega.y * (c.turn != 0 ? 1 : 1 - Math.min(0.5, 4 * dt)), s.omega.z * (1 - 1.5 * dt * stand)).clampLen(6);
+        road.keep(s, s.load, near, dt);
+        road.walls(s, g, f, side, CG, PROBES, MASS, IY, STEP, c.turn, dt);
+        s.pos = s.pos.add(s.vel.mul(dt * s.ready));
         s.q = s.q.mul(Quat.fromOmega(s.omega, dt)).normalize();
 
         v = s.vel.dot(f);
@@ -115,35 +123,9 @@ public final class TruckModel {
         s.aligned = fire && Math.abs(d) < 0.02 && s.el > FIRE_EL - 0.02;
     }
 
-    private static double tyre(TankModel.Ground g, V3 p, V3 f, V3 side) {
-        double best = -1e9;
-        for (int k = -1; k <= 1; k += 2) for (int j = -6; j <= 6; j++) {
-            double d = j * 0.28, y = g.y(p.x + f.x * d + side.x * 0.15 * k, p.z + f.z * d + side.z * 0.15 * k);
-            if (y - p.y <= STEP) best = Math.max(best, y - 0.62 * Math.abs(d));
-        }
-        // Nothing round it is low enough to stand on: it is not before a wall, it is IN the ground, driven there by a hard landing. Without this it found
-        // no ground at all from then on and fell out of the world. It stands on what is above it.
-        if (best < -1e8) { double y = g.y(p.x, p.z); if (y - p.y < 5) best = y; }
-        return best;
-    }
-
-    private static final double[][] PROBES = {{-1.05, -3.55}, {0, -3.55}, {1.05, -3.55}, {-1.05, 3.5}, {0, 3.5}, {1.05, 3.5},
-            {-1.2, -1.8}, {-1.2, 1.8}, {1.2, -1.8}, {1.2, 1.8}};
-
-    private static void walls(State s, TankModel.Ground g, V3 f, V3 side) {
-        for (int i = 0; i < PROBES.length; i++) {
-            double lx = PROBES[i][0], lz = PROBES[i][1];
-            V3 r = f.mul(-lz).add(side.mul(lx)), p = s.pos.add(r);
-            if (g.y(p.x, p.z) - (s.pos.y + s.q.rot(new V3(lx, -CG, lz)).y) <= STEP) continue;
-            V3 n = i < 3 ? f : i < 6 ? f.neg() : lx < 0 ? side.neg() : side;
-            double w = s.omega.y, into = s.vel.add(new V3(w * r.z, 0, -w * r.x)).dot(n);
-            if (into > 0) {
-                s.vel = s.vel.sub(n.mul(Math.max(0, s.vel.dot(n))));
-                s.omega = new V3(s.omega.x, s.omega.y * 0.95, s.omega.z);
-            }
-            s.pos = s.pos.sub(n.mul(0.006 + Math.max(0, into) * 0.0125));
-        }
-    }
+    /** Corners of the hull and the points under it from which the way out to them is felt: right of, behind the centre. */
+    private static final double[][] PROBES = {{-1.12, -3.55, -0.9, -2.35}, {0, -3.55, 0, -2.35}, {1.12, -3.55, 0.9, -2.35}, {-1.12, 3.5, -0.9, 2.55}, {0, 3.5, 0, 2.55}, {1.12, 3.5, 0.9, 2.55},
+            {-1.2, -2.2, -0.9, -2.2}, {-1.2, 0, -0.9, 0}, {-1.2, 2.2, -0.9, 2.2}, {1.2, -2.2, 0.9, -2.2}, {1.2, 0, 0.9, 0}, {1.2, 2.2, 0.9, 2.2}};
 
     /** A point of the pod (metres above ground, behind the centre, launcher stowed) with the launcher as it is now, world. */
     public static V3 onPod(State s, double x, double y, double z) {

@@ -29,7 +29,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
-import java.util.Arrays;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -458,7 +457,8 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
     public void simulate() {
         if (solid.lashed()) return;                                       // somebody else's problem, see LashEntity
         st.pos = new V3(getX(), getY(), getZ());
-        Arrays.fill(known, false);
+        st.ready = com.monolith.f35b.physics.Ahead.road(level(), getX(), getZ(), st.vel.x, st.vel.z, st.ready);
+        columns.begin(st, getY() + 1.1);
         in.limit = swims() ? 0.21 : 1;
         if (anchored()) { in.drive = in.turn = 0; in.brake = true; }
         Solid g = solid.begin(this::groundAt);
@@ -519,14 +519,14 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
     }
 
     // ------------------------------------------------------------------ world
-    private final double[] heights = new double[256];
-    private final boolean[] known = new boolean[256];
+    private final Columns columns = new Columns();
 
     /** Ground height with a per-tick memory: the suspension asks for the same few columns hundreds of times. */
-    private double groundAt(double x, double z) {
-        int k = ((int) Math.floor(x) & 15) | ((int) Math.floor(z) & 15) << 4;
-        if (!known[k]) { heights[k] = surface(x, z); known[k] = true; }
-        return heights[k];
+    private double groundAt(double x, double z) { return columns.at(level(), x, z, this::stand); }
+    private double stand(BlockPos.MutableBlockPos p, BlockState s) {
+        if (s.isAir() || crushable(p, s)) return Double.NaN;
+        if (floats() && s.getFluidState().is(net.minecraft.tags.FluidTags.WATER)) return p.getY() + s.getFluidState().getHeight(level(), p) - 1.12;   // the hull carries itself
+        return Columns.shape(level(), p, s);
     }
 
     public double surface(double x, double z) {
@@ -534,13 +534,7 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
         if (deck == deck) return deck;
         int bx = (int) Math.floor(x), bz = (int) Math.floor(z), from = (int) Math.floor(getY() + 1.1);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int y = from; y >= from - 12; y--) {
-            BlockState s = level().getBlockState(p.set(bx, y, bz));
-            if (s.isAir() || crushable(p, s)) continue;
-            if (floats() && s.getFluidState().is(net.minecraft.tags.FluidTags.WATER)) return y + s.getFluidState().getHeight(level(), p) - 1.12;   // the hull carries itself
-            var shape = s.getCollisionShape(level(), p);
-            if (!shape.isEmpty()) return y + shape.max(Direction.Axis.Y);
-        }
+        for (int y = from; y >= from - 12; y--) { double t = stand(p.set(bx, y, bz), level().getBlockState(p)); if (t == t) return t; }
         return from - 13;
     }
 

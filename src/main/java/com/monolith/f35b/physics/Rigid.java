@@ -12,6 +12,8 @@ public class Rigid implements Body {
     public V3 wind = V3.ZERO;
     /** Part of it that is under water, and how full it has run: 0..1. */
     public double wet, flood;
+    /** The land under its wheels or tracks. */
+    public final Road road = new Road();
     /** What it rolls on, null for tracks, wings and keels. */
     public Tyres tyres;
     /** The tyres, if anything about them is not as usual. */

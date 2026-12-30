@@ -36,6 +36,19 @@ public final class Ahead {
         return goal < was ? Math.max(goal, was - 0.12) : Math.min(goal, was + 0.02);
     }
 
+    /**
+     * The same for what rolls: it is slower, so it goes on until the land really ends a little way ahead, and there it waits instead of driving off the edge
+     * and falling under the world.
+     */
+    public static double road(Level l, double x, double z, double vx, double vz, double was) {
+        if (!l.isClientSide()) return 1;
+        double sp = Math.hypot(vx, vz), dx = sp < 1e-6 ? 0 : vx / sp, dz = sp < 1e-6 ? 0 : vz / sp, far = 14 + Math.min(34, sp * 0.9), free = far;
+        if (!there(l, x, z)) return 0;
+        for (double d = 4; d < far; d += 6) if (!there(l, x + dx * d, z + dz * d)) { free = d; break; }
+        double goal = Mth.clamp((free - 9) / (far - 9), 0, 1);
+        return goal < was ? Math.max(goal, was - 0.2) : Math.min(goal, was + 0.05);
+    }
+
     /** Whether this side has the land at that place. A client's world says yes to everything when asked itself, so the store of its chunks is asked. */
     public static boolean there(Level l, double x, double z) { return l.getChunkSource().hasChunk(Mth.floor(x) >> 4, Mth.floor(z) >> 4); }
 

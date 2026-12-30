@@ -27,7 +27,6 @@ import net.minecraft.world.phys.AABB;
 import net.minecraft.world.phys.Vec3;
 import org.joml.Quaternionf;
 
-import java.util.Arrays;
 import java.util.UUID;
 import java.util.function.Consumer;
 
@@ -293,7 +292,8 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     public void simulate() {
         if (solid.lashed()) return;                                       // somebody else's problem, see LashEntity
         st.pos = new V3(getX(), getY(), getZ());
-        Arrays.fill(known, false);
+        st.ready = com.monolith.f35b.physics.Ahead.road(level(), getX(), getZ(), st.vel.x, st.vel.z, st.ready);
+        columns.begin(st, getY() + 1.1);
         Solid g = solid.begin(this::groundAt);
         if (solid.stalled()) { in.engineOn = false; in.drive = in.turn = 0; }                    // water in the engine
         if (spec.dirt > 0 && tickCount % 5 == 0) {
@@ -574,27 +574,18 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     }
 
     // ------------------------------------------------------------------ world
-    private final double[] heights = new double[1024];
-    private final boolean[] known = new boolean[1024];
+    private final Columns columns = new Columns();
 
     /** Ground height with a per-tick memory: the suspension asks for the same few columns hundreds of times. */
-    private double groundAt(double x, double z) {
-        int k = ((int) Math.floor(x) & 31) | ((int) Math.floor(z) & 31) << 5;
-        if (!known[k]) { heights[k] = surface(x, z); known[k] = true; }
-        return heights[k];
-    }
+    private double groundAt(double x, double z) { return columns.at(level(), x, z, this::stand); }
+    private double stand(BlockPos.MutableBlockPos p, BlockState s) { return s.isAir() || crushable(p, s) ? Double.NaN : Columns.shape(level(), p, s); }
 
     private double surface(double x, double z) {
         double deck = solid().deck(x, z);
         if (deck == deck) return deck;
         int bx = (int) Math.floor(x), bz = (int) Math.floor(z), from = (int) Math.floor(getY() + 1.1);
         BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos();
-        for (int y = from; y >= from - 12; y--) {
-            BlockState s = level().getBlockState(p.set(bx, y, bz));
-            if (s.isAir() || crushable(p, s)) continue;
-            var shape = s.getCollisionShape(level(), p);
-            if (!shape.isEmpty()) return y + shape.max(Direction.Axis.Y);
-        }
+        for (int y = from; y >= from - 12; y--) { double t = stand(p.set(bx, y, bz), level().getBlockState(p)); if (t == t) return t; }
         return from - 13;
     }
 
