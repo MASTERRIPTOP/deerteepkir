@@ -466,7 +466,7 @@ public class Autopilot implements ClientModInitializer {
         });
         each("the warlord fights", () -> {
             cmd("kill @e[type=monolith_f35b:soldier]"); cmd("gamemode survival @a"); cmd("effect give @a minecraft:resistance infinite 255 true"); cmd("effect give @a minecraft:saturation infinite 4 true"); java.util.Set<Integer> seen = new java.util.TreeSet<>(); String[] name = {"stride", "stand", "aim", "throw", "lift", "slam", "call", "crouch", "kneel"};
-            for (int i = 0; i < 260 && seen.size() < 5; i++) { waitTicks(4); int a = srv(l -> w[0].act()); if (a >= 20 && seen.add(a)) { waitTicks(a == com.monolith.f35b.entity.WarlordEntity.AIM ? 34 : 8); shot("wa_7_" + name[a - 20]); } if (i % 40 == 20) { double[] at = srv(l -> new double[]{w[0].getX(), w[0].getZ()}); double r = i % 80 == 20 ? 3.5 : 12; at(at[0] + r, -60, at[1] + 1, at[0], -58.2, at[1]); run(m -> m.player.getAbilities().flying = false); } else { double[] at = srv(l -> new double[]{w[0].getX(), w[0].getZ()}); run(m -> aimAt(m, at[0], -58.2, at[1])); } }
+            for (int i = 0; i < 260 && seen.size() < 5; i++) { waitTicks(4); if (i % 5 == 2) whole();                         /* a man who lies senseless is nobody to stamp at */ int a = srv(l -> w[0].act()); if (a >= 20 && seen.add(a)) { waitTicks(a == com.monolith.f35b.entity.WarlordEntity.AIM ? 34 : 8); shot("wa_7_" + name[a - 20]); } if (i % 40 == 20) { double[] at = srv(l -> new double[]{w[0].getX(), w[0].getZ()}); double r = i % 120 == 100 ? 12 : 3.5; at(at[0] + r, -60, at[1] + 1, at[0], -58.2, at[1]); run(m -> m.player.getAbilities().flying = false); } else { double[] at = srv(l -> new double[]{w[0].getX(), w[0].getZ()}); run(m -> aimAt(m, at[0], -58.2, at[1])); } }
             check(seen.contains(com.monolith.f35b.entity.WarlordEntity.AIM) && seen.contains(com.monolith.f35b.entity.WarlordEntity.SLAM) || seen.size() >= 5, "he strides, fires, throws and stamps: " + seen);
         });
         each("the warlord behind his shield", () -> {
@@ -3731,16 +3731,17 @@ public class Autopilot implements ClientModInitializer {
             V3 h0 = me(j); hold(o -> o.keyUp); waitTicks(10); release(o -> o.keyUp); V3 h1 = me(j); check(h1.sub(h0).len() > 0.8 && h1.sub(h0).len() < 4, "walks about in flight " + p3(h1.sub(h0))); check(get(m -> m.player.getHealth() > 19), "unhurt in flight");
         });
         each("walk seats", () -> {                                                             // a passenger leaves his seat in the air and takes it again
-            boolean out = false, in = false; String where = "";
-            for (int t = 0; t < 3 && !(out && in); t++) {                                        // nobody is at the controls: now and then the floor drops away under his feet, so he gets three goes
+            boolean out = false, in = false, hitch = false; String where = "", after = "";
+            for (int t = 0; t < 4 && !(out && in && hitch); t++) {                                        // nobody is at the controls: now and then the floor drops away under his feet, so he gets three goes
                 sweep(); cmd("gamemode creative @a"); int j = put("il76", 80000.5, 160, -300, NORTH, new V3(0, 0, -120)); server(l -> { var pl = l.players().get(0); pl.teleportTo(80000.5, 160, -300); return 0; }); waitTicks(4);
                 server(l -> { var z = net.minecraft.world.entity.EntityType.VILLAGER.create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND); var e = l.getEntity(j); z.setPos(e.position()); l.addFreshEntity(z); boolean k = z.startRiding(e, true, true); l.players().get(0).startRiding(e); say("riders " + k + " " + e.getPassengers()); return 0; }); waitTicks(20); cmd("gamemode survival @a");
                 say("second seat " + p3(me(j)) + " " + get(m -> m.player.isPassenger())); srv(l -> { l.players().get(0).stopRiding(); return 0; }); waitTicks(8); V3 a = me(j); where = p3(a);
                 out = !get(m -> m.player.isPassenger()) && Math.abs(a.y + 2.26) < 0.4 && a.z > -13; say("go " + t + ": out of the seat at " + where + " " + out); if (t == 0) shot("walk_8b_left");
                 if (!out) continue;
+                if (!hitch) { run(m -> { try { Thread.sleep(500); } catch (InterruptedException e) { throw new RuntimeException(e); } }); waitTicks(4); V3 b = me(j); after = p3(b); hitch = Math.abs(b.x) < 2.2 && b.y > -2.7 && b.y < 1.6 && b.z > -14 && b.z < 13; say("go " + t + ": the game has stood still for half a second, he is at " + after + " " + hitch); if (!hitch) { out = false; continue; } }
                 face(180, 0); waitTicks(4); say("looks forward " + text(j)); press(o -> o.keyUse); waitTicks(12); in = get(m -> m.player.isPassenger()); say("go " + t + ": back in the seat " + in);
             }
-            check(out, "from the seat into the hold in flight " + where); check(in, "and back into the seat");
+            check(out, "from the seat into the hold in flight " + where); check(hitch, "a hitch of the game does not throw him out of the hold " + after); check(in, "and back into the seat");
             sweep();
         });
         each("walk tank", () -> {
