@@ -54,6 +54,13 @@ public class LauncherItem extends Item {
         return n;
     }
 
+    @Override public void appendHoverText(ItemStack s, TooltipContext c, net.minecraft.world.item.component.TooltipDisplay d, java.util.function.Consumer<Component> out, net.minecraft.world.item.TooltipFlag f) {
+        out.accept(Component.translatable("info.monolith_f35b." + (air ? "arm_air" : "arm_ground"), (int) range).withStyle(net.minecraft.ChatFormatting.YELLOW));
+        out.accept(Component.translatable("info.monolith_f35b.arm_takes", new ItemStack(missile.get()).getHoverName()).withStyle(net.minecraft.ChatFormatting.GRAY));
+        out.accept(Component.translatable("info.monolith_f35b.arm_keys", Component.keybind("key.use"), Component.keybind("key.attack")).withStyle(net.minecraft.ChatFormatting.GRAY));
+        out.accept((air ? Component.translatable("info.monolith_f35b.arm_next", Component.keybind("key.monolith_f35b.vtol")) : Component.translatable("info.monolith_f35b.arm_ways", Component.keybind("key.swapOffhand"), Component.keybind("key.monolith_f35b.vtol"))).withStyle(net.minecraft.ChatFormatting.GRAY));
+    }
+
     // ------------------------------------------------------------------ whose it is, and who hears of it
     /** One of his own: he sits in it, somebody of his country or of an ally does, or it stands empty and belongs to one of them. */
     public static boolean friend(ServerPlayer p, Entity e) {
