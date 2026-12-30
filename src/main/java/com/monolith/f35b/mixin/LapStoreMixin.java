@@ -17,5 +17,7 @@ public abstract class LapStoreMixin implements LapClient.Store {
 
     @Inject(method = "<init>", at = @At("RETURN"))
     private void monolith$here(CallbackInfo ci) { LapClient.store = this; }
+    @Shadow protected abstract LevelChunk getChunk(int i);
+    @Override public boolean monolith$has(LevelChunk c) { return getChunk(getIndex(c.getPos().x, c.getPos().z)) == c; }
     @Override public void monolith$lay(LevelChunk c) { replace(getIndex(c.getPos().x, c.getPos().z), c); }
 }

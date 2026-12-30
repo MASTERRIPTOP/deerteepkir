@@ -4,15 +4,12 @@ import com.monolith.f35b.mixin.LapAreaAt;
 import com.monolith.f35b.mixin.LapViewAt;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.minecraft.client.Minecraft;
-import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.LevelRenderer;
 import net.minecraft.client.renderer.ViewArea;
 import net.minecraft.client.renderer.chunk.CompiledSectionMesh;
 import net.minecraft.client.renderer.chunk.SectionRenderDispatcher;
 import net.minecraft.core.SectionPos;
-import net.minecraft.world.level.block.entity.BlockEntity;
 
-import java.util.List;
 
 /**
  * The land that is drawn already goes one lap on with the player: the same pieces stand in another place of the world, nothing is drawn anew, and the picture after
@@ -51,16 +48,6 @@ public final class LapLand {
         r.getSectionOcclusionGraph().invalidate();
         return true;
     }
-    /** What stands on the land as more than a block does, a chest, a flag, is drawn from the things themselves: from those over there. */
-    static void mend(ClientLevel l, int sx, int sz) {
-        ViewArea a = ((LapViewAt) Minecraft.getInstance().levelRenderer).monolith$area(); if (a == null) return;
-        for (SectionRenderDispatcher.RenderSection s : a.sections) {
-            List<BlockEntity> t = s.getSectionMesh().getRenderableBlockEntities(); if (t.isEmpty()) continue;
-            try { t.replaceAll(e -> { BlockEntity o = l.getBlockEntity(e.getBlockPos().offset(sx << 4, 0, sz << 4)); return o == null ? e : o; }); }
-            catch (UnsupportedOperationException x) { s.setDirty(false); }
-        }
-    }
-
     private static final ThreadLocal<Boolean> ASKS = ThreadLocal.withInitial(() -> false);
     /** The question is whether the land itself is there. */
     public static boolean asks() { return kept != null && ASKS.get(); }

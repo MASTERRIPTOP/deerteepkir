@@ -9,6 +9,7 @@ import com.monolith.f35b.MonolithF35B;
 import com.monolith.f35b.entity.Heavy;
 import com.monolith.f35b.entity.Lap;
 import com.monolith.f35b.mixin.ChunkPacketAt;
+import com.monolith.f35b.mixin.ThingAt;
 import com.monolith.f35b.physics.V3;
 import it.unimi.dsi.fastutil.longs.LongOpenHashSet;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -22,12 +23,10 @@ import net.minecraft.client.player.LocalPlayer;
 import net.minecraft.client.renderer.RenderPipelines;
 import net.minecraft.client.renderer.texture.AbstractTexture;
 import net.minecraft.core.SectionPos;
-import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.protocol.game.ClientboundForgetLevelChunkPacket;
 import net.minecraft.network.protocol.game.ClientboundLevelChunkWithLightPacket;
 import net.minecraft.resources.Identifier;
 import net.minecraft.util.Mth;
-import net.minecraft.util.ProblemReporter;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.level.ChunkPos;
 import net.minecraft.world.level.LightLayer;
@@ -37,7 +36,6 @@ import net.minecraft.world.level.chunk.LevelChunk;
 import net.minecraft.world.level.chunk.UpgradeData;
 import net.minecraft.world.level.chunk.status.ChunkStatus;
 import net.minecraft.world.level.lighting.LevelLightEngine;
-import net.minecraft.world.level.storage.TagValueInput;
 import net.minecraft.world.phys.Vec3;
 import net.minecraft.world.ticks.LevelChunkTicks;
 
@@ -101,7 +99,7 @@ public final class LapClient {
     }
 
     /** The client's store of land, see LapStoreMixin. */
-    public interface Store { void monolith$lay(LevelChunk c); }
+    public interface Store { void monolith$lay(LevelChunk c); boolean monolith$has(LevelChunk c); }
     public static Store store;
     /** Land that has been laid down here and has not come from the server since. */
     private static final LongOpenHashSet OWN = new LongOpenHashSet();
@@ -121,7 +119,7 @@ public final class LapClient {
         Lap.cross(); sky = sky.subtract(d.x, 0, d.z);
         int cx = Mth.floor(p.getX()) >> 4, cz = Mth.floor(p.getZ()) >> 4, sx = (int) d.x >> 4, sz = (int) d.z >> 4;
         boolean drawn = SODIUM ? LapSodium.carry(l, sx, sz) : LapLand.carry(sx, sz);
-        if (drawn) { laid = move(l, cx, cz, sx, sz); if (SODIUM) LapSodium.mend(l, sx, sz); else LapLand.mend(l, sx, sz); }
+        if (drawn) laid = move(l, cx, cz, sx, sz);
         if (!drawn || laid == 0) {
             copy(m, l, cx, cz, sx, sz);
             if (taken) melts = System.nanoTime();
@@ -129,7 +127,7 @@ public final class LapClient {
         took = (System.nanoTime() - t0) / 1e6;
     }
 
-    private record Twin(LevelChunk of, LevelChunk to, DataLayer[] sky, DataLayer[] block, List<BlockEntity> things, List<CompoundTag> tags) { }
+    private record Twin(LevelChunk of, LevelChunk to, DataLayer[] sky, DataLayer[] block) { }
     /** All the land that is there stands one lap on, with its light and with what stands on it. @return pieces */
     private static int move(ClientLevel l, int cx, int cz, int sx, int sz) {
         ClientChunkCache c = l.getChunkSource(); LevelLightEngine light = c.getLightEngine();
@@ -145,31 +143,27 @@ public final class LapClient {
                 DataLayer u = light.getLayerListener(LightLayer.SKY).getDataLayerData(s), v = light.getLayerListener(LightLayer.BLOCK).getDataLayerData(s);
                 a[y] = u; b[y] = v;                                                  // nobody writes into these: the light engine makes a copy of its own before it does
             }
-            List<BlockEntity> things = new ArrayList<>(k.getBlockEntities().values()); List<CompoundTag> tags = new ArrayList<>();
-            for (BlockEntity e : things) { CompoundTag t = null; try { t = e.getUpdateTag(l.registryAccess()); } catch (RuntimeException x) { /* comes with the server's word */ } tags.add(t); }
-            all.add(new Twin(k, to, a, b, things, tags));
+            all.add(new Twin(k, to, a, b));
         }
         Store st = store;
-        if (st == null || all.isEmpty()) return 0;
+        if (st == null || all.isEmpty() || !st.monolith$has(all.get(0).of)) return 0;                     // this is not the store that is in use
+        // a chest, a flag, a screen: the same thing in another place, with all it has on its mind; whoever draws it has it in his hands already
+        List<List<BlockEntity>> things = new ArrayList<>();
+        for (Twin t : all) { things.add(new ArrayList<>(t.of.getBlockEntities().values())); t.of.getBlockEntities().clear(); t.of.clearAllBlockEntities(); }
         c.updateViewCenter(cx, cz); OWN.clear(); stale = 400;
-        st.monolith$lay(all.get(0).to);
-        ChunkPos first = all.get(0).to.getPos();
-        if (c.getChunk(first.x, first.z, ChunkStatus.FULL, false) != all.get(0).to) return 0;              // this is not the store that is in use
         for (int i = 0; i < all.size(); i++) {
             Twin t = all.get(i); ChunkPos at = t.to.getPos();
-            if (i > 0) st.monolith$lay(t.to);
+            st.monolith$lay(t.to);
             OWN.add(at.toLong());
             for (int y = 0; y < n; y++) {
                 if (t.sky[y] != null) light.queueSectionData(LightLayer.SKY, SectionPos.of(at, low + y), t.sky[y]);
                 if (t.block[y] != null) light.queueSectionData(LightLayer.BLOCK, SectionPos.of(at, low + y), t.block[y]);
             }
             light.setLightEnabled(at, true);
-            for (int y = 0; y < t.to.getSectionsCount(); y++) light.updateSectionStatus(SectionPos.of(at, l.getSectionYFromSectionIndex(y)), t.to.getSection(y).hasOnlyAir());
+            if (Math.max(Math.abs(at.x - cx), Math.abs(at.z - cz)) <= NEAR + 1)                          // farther off nobody asks how light it is before the server's word is there
+                for (int y = 0; y < t.to.getSectionsCount(); y++) if (!t.to.getSection(y).hasOnlyAir()) light.updateSectionStatus(SectionPos.of(at, l.getSectionYFromSectionIndex(y)), false);
             l.onChunkLoaded(at);
-            for (int k = 0; k < t.things.size(); k++) {
-                BlockEntity e = t.things.get(k), o = t.to.getBlockEntity(e.getBlockPos().offset(sx << 4, 0, sz << 4), LevelChunk.EntityCreationType.IMMEDIATE);
-                if (o != null && o.getType() == e.getType() && t.tags.get(k) != null) try { o.loadWithComponents(TagValueInput.create(ProblemReporter.DISCARDING, l.registryAccess(), t.tags.get(k))); } catch (RuntimeException x) { /* as above */ }
-            }
+            for (BlockEntity e : things.get(i)) { ((ThingAt) e).monolith$at(e.getBlockPos().offset(sx << 4, 0, sz << 4)); t.to.addAndRegisterBlockEntity(e); }
             Minecraft.getInstance().levelRenderer.onChunkReadyToRender(at);
         }
         return all.size();

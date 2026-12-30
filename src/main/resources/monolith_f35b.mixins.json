@@ -49,6 +49,7 @@
     "LapGraphMixin",
     "LapSkyMixin",
     "ChunkPacketAt",
+    "ThingAt",
     "OwnSkinMixin",
     "OwnFaceMixin",
     "CameraMixin",

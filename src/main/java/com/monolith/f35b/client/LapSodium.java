@@ -8,7 +8,6 @@ import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.core.SectionPos;
 import net.minecraft.world.level.ChunkPos;
-import net.minecraft.world.level.block.entity.BlockEntity;
 import org.joml.Vector3d;
 
 import java.lang.reflect.Constructor;
@@ -25,7 +24,7 @@ import java.util.List;
 final class LapSodium {
     private static final String C = "net.caffeinemc.mods.sodium.client.render.";
     private static boolean tried, able;
-    private static Method renderer, tracker, job, setJob, cancel, built, flags, wait_, busy, queued, add, dirty, place, level, culled, global;
+    private static Method renderer, tracker, job, setJob, cancel, built, flags, wait_, busy, queued, add, dirty, place, level;
     private static Field manager, eye, byPlace, regions, regionMap, tree, sorting, distance, builder, sx, sz, rx, rz, status, ready, load, unload;
     private static Constructor<?> newTree, newSorting;
     private static int first, again, draws;
@@ -43,7 +42,7 @@ final class LapSodium {
             renderer = m(w, "instanceNullable"); manager = f(w, "renderSectionManager"); eye = f(w, "lastCameraPos");
             byPlace = f(g, "sectionByPosition"); regions = f(g, "regions"); tree = f(g, "renderableSectionTree"); sorting = f(g, "sortTriggering"); distance = f(g, "renderDistance"); builder = f(g, "builder"); dirty = m(g, "markGraphDirty");
             regionMap = f(rm, "regions"); rx = f(r, "x"); rz = f(r, "z"); sx = f(s, "chunkX"); sz = f(s, "chunkZ");
-            job = m(s, "getRunningJob"); setJob = m(s, "setRunningJob", j); cancel = m(j, "setCancelled"); built = m(s, "isBuilt"); place = m(s, "getPosition"); level = m(r, "getY"); flags = m(s, "getFlags"); wait_ = m(s, "setPendingUpdate", int.class, long.class); culled = m(s, "getCulledBlockEntities"); global = m(s, "getGlobalBlockEntities");
+            job = m(s, "getRunningJob"); setJob = m(s, "setRunningJob", j); cancel = m(j, "setCancelled"); built = m(s, "isBuilt"); place = m(s, "getPosition"); level = m(r, "getY"); flags = m(s, "getFlags"); wait_ = m(s, "setPendingUpdate", int.class, long.class);
             busy = m(b, "getBusyThreadCount"); queued = m(b, "getScheduledJobCount");
             newTree = tree.getType().getConstructor(float.class); add = m(tree.getType(), "add", s); newSorting = sorting.getType().getConstructor();
             tracker = m(Class.forName(C + "chunk.map.ChunkTrackerHolder"), "get", ClientLevel.class); status = f(t, "chunkStatus"); ready = f(t, "chunkReady"); load = f(t, "loadQueue"); unload = f(t, "unloadQueue");
@@ -100,15 +99,5 @@ final class LapSodium {
     }
     private static long on(long c, int dx, int dz) { return ChunkPos.asLong(ChunkPos.getX(c) + dx, ChunkPos.getZ(c) + dz); }
 
-    static void mend(ClientLevel l, int dx, int dz) {
-        if (!able) return;
-        try {
-            Object w = renderer.invoke(null), g = w == null ? null : manager.get(w); if (g == null) return;
-            for (Object s : ((Long2ReferenceMap<?>) byPlace.get(g)).values()) for (Method q : new Method[]{culled, global}) {
-                BlockEntity[] t = (BlockEntity[]) q.invoke(s); if (t == null) continue;
-                for (int i = 0; i < t.length; i++) { BlockEntity o = l.getBlockEntity(t[i].getBlockPos().offset(dx << 4, 0, dz << 4)); if (o != null) t[i] = o; }
-            }
-        } catch (ReflectiveOperationException | RuntimeException e) { System.out.println("[monolith_f35b] lap: " + e); }
-    }
     private LapSodium() { }
 }
