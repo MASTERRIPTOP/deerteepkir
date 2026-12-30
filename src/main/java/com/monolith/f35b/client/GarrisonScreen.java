@@ -20,12 +20,12 @@ public class GarrisonScreen extends Screen {
     private int size, radius;
     private boolean hostile, crew;
     private String army, kit;
-    private int marchers;
+    private int marchers; private boolean ride;
 
     public GarrisonScreen(GarrisonEntity g) {
         super(t("g_title"));
         this.g = g;
-        size = g.size(); radius = g.radius(); hostile = g.hostile(); crew = g.crews(); army = g.army(); kit = g.kit(); marchers = g.marchers();
+        size = g.size(); radius = g.radius(); hostile = g.hostile(); crew = g.crews(); army = g.army(); kit = g.kit(); marchers = g.marchers(); ride = g.rides();
     }
 
     private static Component t(String key, Object... a) { return Component.translatable("hud.monolith_f35b." + key, a); }
@@ -43,7 +43,8 @@ public class GarrisonScreen extends Screen {
         addRenderableWidget(Button.builder(t("g_draw"), b -> minecraft.setScreen(ChevronScreen.base(this, g.getId(), g.getAttached(Look.BANNER), () -> army = Look.CUSTOM))).bounds(x + 160, y + 98, w - 160, 20).build());
         java.util.List<String> k = new java.util.ArrayList<>(java.util.Arrays.asList(com.monolith.f35b.suit.Gear.NATIONS)); k.add(0, ""); k.add("black");
         put(x, y + 122, w, t("g_army", kit.equals("black") ? t("g_army_raiders") : kit.isEmpty() ? t("g_army_auto") : Component.translatable("look.monolith_f35b.flag_" + kit)), () -> kit = k.get((k.indexOf(kit) + 1) % k.size()));
-        int[] n = {0, 8, 16, 24, 32}; put(x, y + 146, w, marchers == 0 ? t("g_company_none") : t("g_company", marchers), () -> { int i = 0; while (i < n.length && n[i] <= marchers) i++; marchers = i >= n.length || n[i] > 16 && !minecraft.player.hasInfiniteMaterials() ? 0 : n[i]; });
+        int[] n = {0, 8, 16, 24, 32}; put(x, y + 146, w / 2 - 2, marchers == 0 ? t("g_company_none") : t("g_company", marchers), () -> { int i = 0; while (i < n.length && n[i] <= marchers) i++; marchers = i >= n.length || n[i] > 16 && !minecraft.player.hasInfiniteMaterials() ? 0 : n[i]; });
+        put(x + w / 2 + 2, y + 146, w / 2 - 2, t(ride ? "g_ride_on" : "g_ride_off"), () -> ride = !ride);
         order(x, y + 170, w, "g_deploy", GarrisonEntity.DEPLOY);
         order(x, y + 192, w / 2 - 2, "g_withdraw", GarrisonEntity.WITHDRAW);
         order(x + w / 2 + 2, y + 192, w / 2 - 2, "g_pack", GarrisonEntity.PACK);
@@ -57,7 +58,7 @@ public class GarrisonScreen extends Screen {
     }
     private void put(int x, int y, int w, Component label, Runnable r) { addRenderableWidget(Button.builder(label, b -> { r.run(); rebuildWidgets(); }).bounds(x, y, w, 20).build()); }
     private void order(int x, int y, int w, String key, int action) {
-        addRenderableWidget(Button.builder(t(key), b -> { ClientPlayNetworking.send(new ModNetwork.GarrisonOrder(g.getId(), action, hostile, size, radius, crew, army, kit, marchers)); onClose(); }).bounds(x, y, w, 20).build());
+        addRenderableWidget(Button.builder(t(key), b -> { ClientPlayNetworking.send(new ModNetwork.GarrisonOrder(g.getId(), action, hostile, size, radius, crew, army, kit, marchers, ride)); onClose(); }).bounds(x, y, w, 20).build());
     }
 
     @Override

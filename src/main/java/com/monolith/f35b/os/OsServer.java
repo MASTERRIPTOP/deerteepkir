@@ -96,6 +96,11 @@ public final class OsServer {
 
     // ------------------------------------------------------------------ small things
     public static void tell(ServerPlayer p, String op, CompoundTag t) { if (ServerPlayNetworking.canSend(p, Wire.Tell.TYPE)) ServerPlayNetworking.send(p, new Wire.Tell(op, t)); }
+    /** One place that is marked on everybody's map, or none: name null. */
+    public static void beacon(String name, int x, int y, int z, int colour) {
+        MARKS.remove("*"); if (name != null) { CompoundTag m = new CompoundTag(); m.putLong("id", next++); m.putInt("x", x); m.putInt("y", y); m.putInt("z", z); m.putInt("c", colour); m.putString("n", name); m.putString("d", server == null ? "minecraft:overworld" : server.overworld().dimension().identifier().toString()); m.putString("by", "MONOLITH"); m.putBoolean("all", true); MARKS.put("*", new ArrayList<>(List.of(m))); }
+        dirty = true; for (ServerPlayer p : players()) live(p);
+    }
     public static void note(ServerPlayer p, String ru, String en) { CompoundTag t = new CompoundTag(); t.putString("ru", ru); t.putString("en", en); tell(p, "note", t); }
     private static CompoundTag man(ServerPlayer p) { return man(p.getUUID()); }
     private static CompoundTag man(UUID id) { return MEN.computeIfAbsent(id, k -> new CompoundTag()); }
@@ -363,6 +368,7 @@ public final class OsServer {
         for (ServerPlayer o : mates(f)) if (o != p && !man(o).getBooleanOr("hide", false) && !com.monolith.f35b.act.Unseen.of(o)) { CompoundTag c = new CompoundTag(); c.putString("n", o.getGameProfile().name()); c.putString("id", o.getStringUUID()); c.putInt("x", o.getBlockX()); c.putInt("y", o.getBlockY()); c.putInt("z", o.getBlockZ()); c.putFloat("r", o.getYRot()); c.putFloat("hp", o.getHealth() / o.getMaxHealth()); c.putString("d", dim(o)); men.add(c); }
         for (CompoundTag m : MARKS.getOrDefault(p.getStringUUID(), List.of())) marks.add(m.copy());
         if (!f.isEmpty()) for (CompoundTag m : MARKS.getOrDefault("f:" + f, List.of())) marks.add(m.copy());
+        for (CompoundTag m : MARKS.getOrDefault("*", List.of())) marks.add(m.copy());
         cams = cams(p);
         ListTag doors = new ListTag(); for (CompoundTag c : GATES) if (mayGate(p, c)) { BlockPos at = BlockPos.of(c.getLongOr("pos", 0)); for (ServerLevel q : server.getAllLevels()) if (q.dimension().identifier().toString().equals(c.getStringOr("d", "")) && q.isLoaded(at) && q.getBlockState(at).getBlock() instanceof Walls.Gate) c.putBoolean("open", q.getBlockState(at).getValue(Walls.OPEN)); doors.add(c.copy()); } t.put("doors", doors);
         t.put("men", men); t.put("marks", marks); t.put("cams", cams); t.put("fleet", list(FLEET.getOrDefault(p.getUUID(), new LinkedHashMap<>()).values()));

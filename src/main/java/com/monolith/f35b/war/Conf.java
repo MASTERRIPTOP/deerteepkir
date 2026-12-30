@@ -27,6 +27,10 @@ public final class Conf {
         public int welcome_times = 3, first_standards = 1;
         /** Companies that march round the bases: how many men a player may send out from one base, and how many of all of them the server keeps on their feet at a time. */
         public int company_men = 16, companies_men = 160;
+        /** Large camps of the raiders that nobody has set up by hand: how many men march round each, 0 and none do; and do their tanks go on patrol. */
+        public int raiders_company = 10; public boolean raiders_ride = true;
+        /** The warlord comes by himself: how many hours after the last time, 0 and only a command calls him; how many minutes before everybody is told; how long he waits for somebody. */
+        public double warlord_hours = 3; public int warlord_warning_minutes = 5, warlord_stays_minutes = 40;
         /** The largest song or film a player may send in a message of the pocket computer, in megabytes; 0 and nobody sends any. */
         public int chat_file_mb = 24;
         /** Which version of the mod has last gone over this file. */

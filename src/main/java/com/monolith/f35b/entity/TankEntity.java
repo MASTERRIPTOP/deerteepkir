@@ -224,6 +224,15 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
         ShellEntity.fire(this, explosive ? ShellEntity.HE : ShellEntity.AP);
     }
 
+    /** Whoever tells the soldier at the levers where to go: the patrol of a base. */
+    public interface Helm {
+        /** Sets drive, turn and brake; prey: what the gun is being laid on, or null. @return whether the hatches may stand open */
+        boolean steer(TankEntity t, Entity prey);
+        /** Where the gun looks while there is nothing to shoot at, a direction; null: where it is. */
+        V3 view(TankEntity t);
+    }
+    public Helm helm;
+
     // ------------------------------------------------------- a soldier at the gun
     private Entity prey;
     /** Shell for armour and for everything else. */
@@ -240,7 +249,8 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
         Vec3 eye = new Vec3(o.x, o.y + 0.7, o.z);
         if (tickCount % 10 == 0) prey = s.prey(sl, this, eye, prey);
         if (tickCount % 600 == 0) resupply();
-        if (prey == null || !prey.isAlive()) { in.aim = null; return; }
+        if (helm != null) hatchWanted = helm.steer(this, prey != null && prey.isAlive() ? prey : null);
+        if (prey == null || !prey.isAlive()) { in.aim = helm == null ? null : helm.view(this); return; }
         boolean armour = prey instanceof MonolithVehicle && !(prey instanceof DroneEntity);
         shell = shellFor(armour);
         Vec3 c = prey.position().add(0, prey.getBbHeight() * (prey instanceof MonolithVehicle ? 0.35 : 0.55), 0), v = prey.getDeltaMovement();

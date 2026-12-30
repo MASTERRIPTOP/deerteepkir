@@ -78,6 +78,7 @@ public final class War {
     static final class State {
         int season = 1; long started = System.currentTimeMillis(), nextId = 1; String window = "auto"; Map<String, Man> men = new HashMap<>(); Map<String, Nation> nations = new LinkedHashMap<>(); Map<Integer, Region> regions = new LinkedHashMap<>(); Map<String, Pact> pacts = new HashMap<>();
         boolean heir;                                                                     // the war mod that came before has been taken over
+        long bossNext, bossTill; int bossStage, bossX, bossZ;                             // the warlord, see Boss
         List<Event> log = new ArrayList<>(); List<Hall> hall = new ArrayList<>(); Map<String, Market.Shelf> market = new HashMap<>(); Market.Shock shock; long bonus;
     }
     static State st = new State();
@@ -384,7 +385,7 @@ public final class War {
     // ------------------------------------------------------------------ every tick
     private static boolean wasOpen;
     private static void tick() {
-        if (++tick % 20 != 0) return; front(); Jobs.roads(); if (told && tick % 40 == 0) { told = false; nations(); tags(); }
+        if (++tick % 20 != 0) return; front(); Jobs.roads(); Boss.second(); if (told && tick % 40 == 0) { told = false; nations(); tags(); }
         if (tick % 1200 == 0) { Market.minute(); Donors.minute(); if (Conf.main.web_export) Web.write(); }
         if (tick % (1200 * Conf.main.pay_minutes) == 0) harvest();
         if (tick % 100 == 0) { boolean o = open(now()); if (o != wasOpen) { wasOpen = o; if (!always() && !st.nations.isEmpty()) { log(o ? "Окно войны открыто" : "Окно войны закрыто", o ? "The hours of war have begun" : "The hours of war are over"); for (ServerPlayer p : players()) card(p, o ? "ОКНО ВОЙНЫ ОТКРЫТО" : "Окно войны закрыто", o ? "THE HOURS OF WAR" : "The hours of war are over", o ? "Можно захватывать области врага" : "До следующего раза области не взять", o ? "Regions of the enemy can be taken" : "No regions can be taken until next time", o ? 0xE8605A : 0x4CD08C); } } }
