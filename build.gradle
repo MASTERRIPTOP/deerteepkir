@@ -123,7 +123,7 @@ tasks.register('flyReleaseJar', net.fabricmc.loom.task.prod.ClientProductionRunT
     // Gradle empties the directory of a task that has never run here, so what the game must find in it is brought in at the last moment
     def from_ = file('testrun'), to_ = file('build/flighttest')
     doFirst { if (from_.isDirectory()) new groovy.ant.AntBuilder().copy(todir: to_, overwrite: true) { fileset(dir: from_) } }
-    jvmArgs.add(System.getenv('TEST_ONLY') == 'pack' ? '-Xmx6G' : '-Xmx3G')
+    jvmArgs.add(System.getenv('TEST_ONLY') == 'pack' || String.valueOf(System.getenv('TEST_ONLY')).startsWith('sky') ? '-Xmx7G' : '-Xmx3G')
 }
 
 // ---- the released jar on a dedicated server: `gradle serveReleaseJar`. The game-test switch of the Fabric API starts it without a window and without players ----
