@@ -116,6 +116,7 @@ tasks.register('joinReleaseJar', net.fabricmc.loom.task.prod.ClientProductionRun
     mods.setFrom(configurations.productionRuntimeMods, tasks.named('remapJointestJar'))
     runDir = layout.buildDirectory.dir('jointest')
     jvmArgs.add('-Xmx2G')
+    if (project.hasProperty('newyear')) jvmArgs.add('-Dmw.newyear=1')        // looks at the turn of the year instead of the helpers and the locks
     programArgs.addAll('--quickPlayMultiplayer', 'localhost:25565')
 }
 // mistakes in the test code show when the mod is built, not half an hour later

@@ -39,7 +39,7 @@ public class JoinTest implements ClientModInitializer {
         }
         say("joined; the map mod on this client: " + FabricLoader.getInstance().isModLoaded("monolith_world") + ", mods " + FabricLoader.getInstance().getAllMods().size());
         waitTicks(120); say("first at " + pos()); shot("join_0_arrived");
-        if (java.nio.file.Files.exists(FabricLoader.getInstance().getGameDir().resolve("newyear"))) { newYear(); return; }
+        if (System.getProperty("mw.newyear") != null) { newYear(); return; }
         // the server puts the newcomer before the commandant
         until("standing before the helpers", 180, m -> m.player.distanceToSqr(-1957.5, 69, -955.5) < 9);
         waitTicks(140); say("now at " + pos() + " chunks " + get(m -> m.level.getChunkSource().getLoadedChunksCount())); shot("join_1_helpers");
