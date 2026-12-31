@@ -308,7 +308,7 @@ def ka50():
     W=lerp([(-3.4,.34),(-2.9,.38),(-2.3,.42),(-1.7,.44),(-1.2,.45)]); Y=lerp([(-3.35,1.86),(-2.35,2.15),(-1.25,2.47)]); P=V(0,2.50,-2.35)
     clip("ka50",(),[dict(poly=outline(W,-3.18,-1.30),y0=1.30,y1=2.70,only=("body",))]); c=Cabin("ka50"); c.part("body"); tub2(c,"ka50",P,-3.02,-1.32,W,Y,("pfd","map"),True,True,"_l",2.72,wall="turqr",dm="turq",dr=.28); c.finish(extra=hull("ka50",(-.9,.7,-4.6),(.9,3.4,-.6)))
 @cab
-def ah6(): deck("ah6",V(-.32,1.42,-1.10),.62,-.30,False,"heli",ywall=.98,prisms=panes("ah6",("windows@glass",)))
+def ah6(): deck("ah6",V(-.32,1.42,-1.10),.62,-.30,False,"heli",ywall=.98,prisms=panes("ah6",("windows@glass",)),fit=dict(low=.84,reach=.46,ahead=.14,up=.37,top=(.62,.46),bottom=(.44,.30),board=.47))
 @cab
 def fantom(): fj("fantom",dm="grey")
 def rows(c,p,f,names,w=.15,gap=.006,h=None):
@@ -454,18 +454,18 @@ def rig2(key,E,x,zfr,zbk,fl,roof,win,da,db,ru,ops,wall,dashm,mates,extra=None,do
     f=cell(c,-x,x,E,zfr,zbk,fl,roof,win,wall,dashm,ru,ops=ops,mates=mates,door={-1:door_of(key,doors[0],da,db),1:door_of(key,doors[1],da,db)},**k)
     if extra: extra(c,f,"_ru" if ru else "_en")
     c.finish(extra=hull(key,(-x-.4,fl-.4,zfr-.6),(x+.4,roof+.4,zbk+.4),("table","cage","pod","cap","jack","radar","ram0","ram1","ram2","crane","boom"))); return c
-def wide8(key,E,ops,doors=("door_l","door_r"),mate=True):
+def wide8(key,E,ops,doors=("door_l","door_r"),mate=True,zfr=-6.07,zf=-5.80):
     """The S-400's eight-wheeler under another load."""
     def ex(c,f,l):
         tunnel(c,E,l,-.36,fl=1.23,names=("elec",),w=.10); c.panel("body",f.sub(-.42,.0,.002),.20,"truck_ru"); c.panel("body",f.sub(-.42,-.085,.002),.15,"lights_ru",.07); rack(c,"body",rackf(-.35,1.66,-4.02),("radio_ru","cb_ru","cdu_ru")); rack(c,"body",rackf(.05,1.66,-4.02),("elec_ru","arms_ru","radio_ru")); extinguisher(c,"body",(-1.28,1.26,-4.06)); handset(c,"body",(.32,1.95,-4.0),rot((0,1,0),180)); c.panel("body",f.sub(1.22,.0,.002),.15,"radio_ru")
         for x in (-.80,.80): c.box("body",(x,1.55,-4.02),(.34,.30,.05),"olive",bev=.012)
-    rig2(key,E,1.42,-6.07,-3.97,1.23,3.06,2.22,-5.55,-4.35,True,ops,"oliver","olive",(V(.80,2.62,E[2]),) if mate else (),ex,doors=doors,zf=-5.80)
+    rig2(key,E,1.42,zfr,-3.97,1.23,3.06,2.22,-5.55,-4.35,True,ops,"oliver","olive",(V(.80,2.62,E[2]),) if mate else (),ex,doors=doors,zf=zf)
 @cab
 def iskander(): wide8("iskander",V(-.80,2.62,-5.20),((-.14,.0,.21,.21,"txt"),(.18,.0,.28,.215,"map"),(.51,.0,.28,.215,"cam"),(.84,.0,.28,.215,"txt")))
 @cab
 def smerch(): wide8("smerch",V(-.80,2.62,-5.20),((-.14,.0,.21,.21,"txt"),(.18,.0,.28,.215,"map"),(.51,.0,.28,.215,"cam"),(.84,.0,.28,.215,"txt")))
 @cab
-def angel(): wide8("angel",V(-.80,2.62,-5.12),((-.14,.0,.21,.21,"txt"),(.18,.0,.28,.215,"cam"),(.51,.0,.28,.215,"map"),(.84,.0,.28,.215,"eng")),doors=("door_fl","door_fr"))
+def angel(): wide8("angel",V(-.80,2.62,-5.12),((-.14,.0,.21,.21,"txt"),(.18,.0,.28,.215,"cam"),(.51,.0,.28,.215,"map"),(.84,.0,.28,.215,"eng")),doors=("door_fl","door_fr"),zfr=-5.90,zf=-5.66)                                # its nose is shorter than the launcher's
 @cab
 def patriot():
     E=V(-.70,2.52,-4.15)
@@ -495,17 +495,18 @@ def grom(key="grom"):
     clip(key,("seat","pilot_l","pilot_r"),[dict(poly=outline(W,-3.44,-1.02),y0=1.20,y1=2.30,only=("body",))]); c=Cabin(key); c.part("body")
     tub2(c,key,P,-2.13,-1.06,W,Y,("pfd","map"),True,True,"_l",2.86,wall="turqr",dm="turq",dr=.28); tub2(c,key,G,-3.33,-2.26,W,Y,("cam","rad"),True,False,"_r",2.50,wall="turqr",dm="turq")
     c.finish(extra=hull(key,(-1,.6,-4.3),(1,3.2,-.5)))
-def deck(key,P,hw,zb,ru,mode,back=(),ywall=None,cut=(),drop=(),more=None,wall=None,span=None,prisms=()):
+def deck(key,P,hw,zb,ru,mode,back=(),ywall=None,cut=(),drop=(),more=None,wall=None,span=None,prisms=(),fit={}):
     """Flight deck for two side by side: floor, walls, one long board, middle console, roof panel. mode: stick, yoke or heli. back: eyes of those who sit behind."""
-    x0,y,z=abs(P[0]),P[1],P[2]; fl=y-1.10; zf=z-.65; l="_ru" if ru else "_en"; wl=wall or ("turqr" if ru else "grey"); dm="turq" if ru else "dark"; yw=ywall or y-.52
+    low,reach,ahead,up=fit.get("low",1.10),fit.get("reach",.65),fit.get("ahead",.45),fit.get("up",.56); tr,tf=fit.get("top",(hw,hw)); br,bf=fit.get("bottom",(hw,hw))          # in a small nose the floor lies higher, the board is nearer and the walls lean inwards
+    x0,y,z=abs(P[0]),P[1],P[2]; fl=y-low; zf=z-reach; l="_ru" if ru else "_en"; wl=wall or ("turqr" if ru else "grey"); dm="turq" if ru else "dark"; yw=ywall or y-.52
     if cut or drop or prisms: clip(key,drop,prisms,cut)
-    c=Cabin(key); c.cell=.2; p=c.part("body"); c.quad(p,(-hw,fl,zf-.45),(hw,fl,zf-.45),(hw,fl,zb),(-hw,fl,zb),"floor",out=(0,1,0)); c.quad(p,(-hw,yw+.35,zb),(hw,yw+.35,zb),(hw,fl,zb),(-hw,fl,zb),"quilt",out=(0,0,-1)); c.quad(p,(-hw,yw-.10,zf-.45),(hw,yw-.10,zf-.45),(hw,fl,zf-.45),(-hw,fl,zf-.45),"dark",out=(0,0,1))
+    c=Cabin(key); c.cell=.2; p=c.part("body"); c.quad(p,(-bf,fl,zf-ahead),(bf,fl,zf-ahead),(br,fl,zb),(-br,fl,zb),"floor",out=(0,1,0)); c.quad(p,(-tr,yw+.35,zb),(tr,yw+.35,zb),(br,fl,zb),(-br,fl,zb),"quilt",out=(0,0,-1)); c.quad(p,(-tf,yw-.10,zf-ahead),(tf,yw-.10,zf-ahead),(bf,fl,zf-ahead),(-bf,fl,zf-ahead),"dark",out=(0,0,1))
     for sg in (-1,1):
-        c.quad(p,(sg*hw,yw,zf-.45),(sg*hw,yw,zb),(sg*hw,fl,zb),(sg*hw,fl,zf-.45),wl,out=(-sg,0,0)); sw=min(.22,(hw-x0-.26)/2)
+        c.quad(p,(sg*tf,yw,zf-ahead),(sg*tr,yw,zb),(sg*br,fl,zb),(sg*bf,fl,zf-ahead),wl,out=(-sg,0,0)); sw=min(.22,(hw-x0-.26)/2)
         if sw>.07:
             c.box(p,(sg*(hw-sw-.01),fl+.27,z-.04),(sw,.27,.60),dm,bev=.012); zz=z-.60
             for n in ("fuel","elec","radio","lights","cb","oxy","cdu")[(0 if sg<0 else 2):][:5]: c.panel(p,F((sg*(hw-sw-.01),fl+.548,zz+.085),(1,0,0),(0,0,-1)),min(.20,sw*1.8),n+l); zz+=.158
-    f=tilted((0,y-.475,zf),13); bw=min(hw-.03,x0+.42); c.box(p,f.at(0,.0,-.02),(bw,.225,.02),dm,f.R,.006); k=min(.235,(bw-.12)/2.3) if x0<.6 else .235
+    f=tilted((0,y-.475,zf),13); bw=min(hw-.03,x0+.42,fit.get("board",9)); c.box(p,f.at(0,.0,-.02),(bw,.225,.02),dm,f.R,.006); k=min(.235,(bw-.12)/2.3) if x0<.6 else .235
     for sg in (-1,1):
         e=V(sg*x0,y,z); x=e[0]; n="_l" if sg<0 else "_r"
         if ru and mode!="stick":
@@ -513,9 +514,9 @@ def deck(key,P,hw,zb,ru,mode,back=(),ywall=None,cut=(),drop=(),more=None,wall=No
         else:
             c.mfd(p,f.sub(x-k*.55,.06,.002),k,"map" if sg<0 else "rad"); c.mfd(p,f.sub(x+k*.55,.06,.002),k,"pfd")
             for i,nm in enumerate(("lights","arms")): c.panel(p,f.sub(x-k*.5+i*k,-.14,.002),k*.80,nm+l,.115)
-        if mode=="stick": seat_eject(c,e,ru,floor=1.10); g=e+V(.02,-.56,-.33); stick(c,"stick"+n,e+V(0,-1.04,-.37),g); h=e+V(-.335,-.535,-.27); throttle(c,"thr"+n,h-V(0,.18,0),h,2); c.box(p,h-V(0,.115,0),(.055,.03,.15),"dark",bev=.01); c.box(p,h-V(0,.33,0),(.05,.20,.12),"dark",bev=.01); crew(c,e,"jet",("stick"+n,g),("thr"+n,h))
-        elif mode=="yoke": seat_heli(c,e,shell=dm,floor=1.10,armour=False); g=e+V(0,-.60,-.40); r,lft=yoke(c,"yoke"+n,(x,fl+.02,e[2]-.52),g); crew(c,e,"heli",("yoke"+n+"h",r),("yoke"+n+"h",lft))
-        else: seat_heli(c,e,shell=dm,floor=1.10); g=e+V(.02,-.56,-.33); stick(c,"stick"+n,e+V(0,-1.03,-.36),g); cg=e+V(-.262,-.60,-.20); collective(c,"coll"+n,e+V(-.262,-.72,.18),cg); crew(c,e,"heli",("stick"+n,g),("coll"+n,cg))
+        if mode=="stick": seat_eject(c,e,ru,floor=low); g=e+V(.02,-.56,-.33); stick(c,"stick"+n,e+V(0,-1.04,-.37),g); h=e+V(-.335,-.535,-.27); throttle(c,"thr"+n,h-V(0,.18,0),h,2); c.box(p,h-V(0,.115,0),(.055,.03,.15),"dark",bev=.01); c.box(p,h-V(0,.33,0),(.05,.20,.12),"dark",bev=.01); crew(c,e,"jet",("stick"+n,g),("thr"+n,h))
+        elif mode=="yoke": seat_heli(c,e,shell=dm,floor=low,armour=False); g=e+V(0,-.60,-.40); r,lft=yoke(c,"yoke"+n,(x,fl+.02,e[2]-.52),g); crew(c,e,"heli",("yoke"+n+"h",r),("yoke"+n+"h",lft))
+        else: seat_heli(c,e,shell=dm,floor=low); g=e+V(.02,-.56,-.33); stick(c,"stick"+n,e+V(0,-1.03,-.36),g); cg=e+V(-.262,-.60,-.20); collective(c,"coll"+n,e+V(-.262,-.72,.18),cg); crew(c,e,"heli",("stick"+n,g),("coll"+n,cg))
         pedals(c,x,fl,zf-.02)
     cw=min(.155,x0-.30)
     if cw>.06:
@@ -527,15 +528,15 @@ def deck(key,P,hw,zb,ru,mode,back=(),ywall=None,cut=(),drop=(),more=None,wall=No
         if mode=="yoke":                                    # four throttles in a row
             q=c.part("thr",(0,fl+.44,z-.30))
             for i in range(4): xx=-.05+i*.033; c.box(q,(xx,fl+.56,z-.30),(.004,.10,.008),"metal",bev=.001); c.pillow(q,(xx,fl+.665,z-.30),(.0135,.022,.017),"white",e=(.6,.6),n=10,m=7)
-    X=np.linspace(-bw,bw,13); ys=y-.265; c.grid(p,[[(xx,a-.03*(abs(xx)/bw)**3,b) for xx in X] for a,b in ((ys,zf+.05),(ys+.02,zf+.035),(ys+.025,zf-.05),(ys-.02,zf-.42))],"black",out=(0,1,.1)); c.grid(p,[[(xx,a-.03*(abs(xx)/bw)**3,b) for xx in X] for a,b in ((ys,zf+.05),(ys-.015,zf+.045),(ys-.015,zf-.03))],"black",out=(0,-1,.2))
+    X=np.linspace(-bw,bw,13); ys=y-.265; c.grid(p,[[(xx,a-.03*(abs(xx)/bw)**3,b) for xx in X] for a,b in ((ys,zf+.05),(ys+.02,zf+.035),(ys+.025,zf-.05),(ys-.02,zf-min(.42,ahead*.93)))],"black",out=(0,1,.1)); c.grid(p,[[(xx,a-.03*(abs(xx)/bw)**3,b) for xx in X] for a,b in ((ys,zf+.05),(ys-.015,zf+.045),(ys-.015,zf-.03))],"black",out=(0,-1,.2))
     for i,e in enumerate(back):
         e=V(*e); sd=1 if e[0]>0 else -1
-        if mode=="stick": seat_eject(c,e,ru,floor=1.10)
-        else: seat_heli(c,e,shell=dm,floor=1.10,armour=False)
+        if mode=="stick": seat_eject(c,e,ru,floor=low)
+        else: seat_heli(c,e,shell=dm,floor=low,armour=False)
         g=tilted((e[0],e[1]-.42,e[2]-.62),10); c.box(p,g.at(0,0,-.02),(.30,.20,.02),dm,g.R,.006); c.mfd(p,g.sub(-.13,.04,.002),.22,"rad" if sd<0 else "sto"); c.mfd(p,g.sub(.13,.04,.002),.22,"map" if sd<0 else "eng"); c.panel(p,g.sub(0,-.13,.002),.30,("arms" if sd>0 else "radio")+l,.10); c.box(p,(e[0],e[1]-.80,e[2]-.60),(.30,.30,.03),dm,bev=.01); crew(c,e,"jet" if mode=="stick" else "heli")
     for sg in (-1,1): extinguisher(c,p,(sg*(hw-.12),fl+.02,zb-.12)); rack(c,p,rackf(sg*min(hw-.35,.75),fl+.22,zb-.06),tuple(n+l for n in ("radio","cb","elec","cdu")),.30)
-    c.box(p,(0,y+.56,z-.05),(.24,.03,.36),dm,bev=.012)
-    for i,n in enumerate(("lights","elec","cb","fuel")): c.panel(p,F((-.105+i%2*.21,y+.528,z-.20+i//2*.2),(1,0,0),(0,0,1)),.19,n+l)
+    c.box(p,(0,y+up,z-.05),(.24,.03,.36),dm,bev=.012)
+    for i,n in enumerate(("lights","elec","cb","fuel")): c.panel(p,F((-.105+i%2*.21,y+up-.032,z-.20+i//2*.2),(1,0,0),(0,0,1)),.19,n+l)
     if more: more(c,p,l)
     sp=span or (hw+.7,zb-zf+2.4); c.finish(extra=hull(key,(-sp[0],fl-.5,zf-1.6),(sp[0],y+1.3,zb+.6))); return c
 @cab

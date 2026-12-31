@@ -27,6 +27,8 @@ public final class Conf {
         public boolean elections = true; public double election_hours = 24; public int election_days = 7, election_from = 3;
         /** Raiders who are badly hurt and alone give themselves up: whether, and how many of a hundred. */
         public boolean prisoners = true; public int surrender_percent = 60;
+        /** The story in ten chapters; the cosmodrome with its satellites; the command case with its missiles: false, and there is none on this server. */
+        public boolean story = true, space = true, command_case = true;
         /** How many times the window of a newcomer opens by itself for one who keeps putting it off, and how many standards come with a first country. */
         public int welcome_times = 3, first_standards = 1;
         /** Companies that march round the bases: how many men a player may send out from one base, and how many of all of them the server keeps on their feet at a time. */
@@ -89,11 +91,11 @@ public final class Conf {
     }
     /** What has been turned in the game is written down. */
     static void keep() { write("server.json", main); }
-    private static final int EDITION = 3;
+    private static final int EDITION = 4;
     /** A file from before 9.12 has twenty-four countries at the most, too few now that everybody may found one: the usual number is raised, one the owner has set himself stays. What is new is written into the file, so that he can see it, and the file as it was lies beside it. */
     private static void renew(Main m, List<String> bad) {
         if (m.edition >= EDITION || bad.contains("server.json")) return;
-        try { Files.copy(dir().resolve("server.json"), dir().resolve("server-before-9.14.json"), java.nio.file.StandardCopyOption.REPLACE_EXISTING); } catch (IOException e) { System.err.println("[monolith_f35b] server.json is not renewed, no copy of it could be made: " + e); return; }
+        try { Files.copy(dir().resolve("server.json"), dir().resolve("server-before-9.17.json"), java.nio.file.StandardCopyOption.REPLACE_EXISTING); } catch (IOException e) { System.err.println("[monolith_f35b] server.json is not renewed, no copy of it could be made: " + e); return; }
         if (m.edition < 2 && m.max_countries == 24) m.max_countries = 64; m.edition = EDITION; write("server.json", m);
     }
     /** Goods and kits that came with a newer version than the files of this server. */

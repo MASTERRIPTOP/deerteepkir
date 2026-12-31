@@ -99,7 +99,7 @@ public final class Plans {
     private static long rest(ServerPlayer p) { return p.hasInfiniteMaterials() ? 0 : Math.max(0, RESTS.getOrDefault(p.getUUID(), 0L) - p.level().getGameTime()); }
 
     private static void fire(ServerPlayer p, int[] q, boolean wave) {
-        if (q.length == 0) return; for (Plan r : RUN) if (r.by.equals(p.getUUID())) return;
+        if (q.length == 0) return; if (!com.monolith.f35b.war.Conf.main.command_case) { OsServer.note(p, "Командный кейс на этом сервере выключен", "The command case is switched off on this server"); return; } for (Plan r : RUN) if (r.by.equals(p.getUUID())) return;
         long rest = rest(p); if (rest > 0) { OsServer.note(p, "Кейс остывает: ещё " + rest / 20 + " с", "The case is cooling down: " + rest / 20 + " s more"); return; }
         if (!p.hasInfiniteMaterials()) {
             int[] have = have(p), want = new int[have.length]; for (int i = 0; i < q.length; i += 3) want[q[i + 2]]++; StringBuilder no = new StringBuilder(); for (Kind k : Kind.values()) if (want[k.ordinal()] > have[k.ordinal()]) no.append(no.isEmpty() ? "" : ", ").append(Rounds.get(k.round).name().getString()).append(" ×").append(want[k.ordinal()] - have[k.ordinal()]);
@@ -128,7 +128,7 @@ public final class Plans {
     /** Where each comes from and when it has to leave for all to arrive together. */
     private static void lay(Plan q, ServerPlayer p, long now) {
         q.laid = true; double most = 0; double[] time = new double[q.blows.size()];
-        for (int i = 0; i < time.length; i++) { Blow b = q.blows.get(i); if (b.k.shell < 0) time[i] = 130; else { b.from = edge(q.l, b.x + 0.5, b.z + 0.5, p.getX(), p.getZ()); time[i] = Math.hypot(b.from.x - b.x, b.from.z - b.z) / (ShellEntity.SPEED[b.k.shell] / 20) + 14; } most = Math.max(most, time[i]); }
+        for (int i = 0; i < time.length; i++) { Blow b = q.blows.get(i); if (b.k.shell < 0) time[i] = 108; else { b.from = edge(q.l, b.x + 0.5, b.z + 0.5, p.getX(), p.getZ()); double v = ShellEntity.SPEED[b.k.shell] / 20; time[i] = Math.hypot(b.from.x - b.x, b.from.z - b.z) / v + (v - 2) * (v - 2) / (0.84 * v); } /* it starts slowly and gains 0.42 a tick */ most = Math.max(most, time[i]); }
         for (int i = 0; i < time.length; i++) q.blows.get(i).at = now + Math.round(most - time[i]) + (q.wave ? i * 26L : 0);
     }
     /** As far out as the land is alive, on the side of whoever gives the order. */

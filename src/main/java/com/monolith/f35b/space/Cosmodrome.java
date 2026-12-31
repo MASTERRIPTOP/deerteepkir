@@ -101,7 +101,7 @@ public final class Cosmodrome {
         public PadItem(Properties p) { super(p); }
         @Override
         public InteractionResult useOn(UseOnContext c) {
-            if (!(c.getLevel() instanceof ServerLevel l)) return InteractionResult.SUCCESS; Player p = c.getPlayer(); BlockPos at = c.getClickedPos().relative(c.getClickedFace()); String no = c.getClickedFace() != Direction.UP ? "pad_uneven" : why(l, at);
+            if (!(c.getLevel() instanceof ServerLevel l)) return InteractionResult.SUCCESS; Player p = c.getPlayer(); BlockPos at = c.getClickedPos().relative(c.getClickedFace()); String no = !com.monolith.f35b.war.Conf.main.space ? "pad_off" : c.getClickedFace() != Direction.UP ? "pad_uneven" : why(l, at);
             for (Site s : SITES) if (s.l == l && s.at.distSqr(at) < 900) no = "pad_near"; if (no != null) { if (p != null) RocketEntity.say(p, no); return InteractionResult.FAIL; }
             build(l, at, p); if (p != null) { if (!p.hasInfiniteMaterials()) c.getItemInHand().shrink(1); RocketEntity.say(p, "pad_builds"); } return InteractionResult.SUCCESS;
         }

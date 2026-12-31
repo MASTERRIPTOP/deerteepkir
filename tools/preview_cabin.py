@@ -38,15 +38,15 @@ def cut(R,cuts):
 # file: parts, origin, then for each part its name, the number of quads, and four corners each: place in quarters of a millimetre from the origin, texture in 1/65535, normal in 1/127, shade in 1/255
 VT=np.dtype([("p",">i2",3),("t",">u2",2),("n","i1",3),("s","u1")])
 def write_cabin(k,parts):
-    al=[q[...,:3].reshape(-1,3) for q in parts.values() if len(q)]; o=(np.concatenate(al).min(0)+np.concatenate(al).max(0))/2 if al else np.zeros(3); b=[struct.pack(">H3f",len(parts),*o)]
+    al=[q[...,:3].reshape(-1,3) for q in parts.values() if len(q)]; o=(np.concatenate(al).min(0)+np.concatenate(al).max(0))/2 if al else np.zeros(3); far=bool(al) and np.abs(np.concatenate(al)-o).max()>8.1; f=1000 if far else 4000; b=[struct.pack(">H3f",len(parts)|(256 if far else 0),*o)]                # a cabin longer than sixteen metres is measured in millimetres
     for n,q in parts.items():
-        v=np.zeros(q.shape[:2],VT); v["p"]=np.round((q[...,:3]-o)*4000); v["t"]=np.round(np.clip(q[...,3:5],0,1)*65535); v["n"]=np.round(q[...,5:8]*127); v["s"]=np.round(np.clip(q[...,8],0,1)*255); e=n.encode(); b.append(struct.pack(">H",len(e))+e+struct.pack(">i",len(q))+v.tobytes())
+        v=np.zeros(q.shape[:2],VT); v["p"]=np.round((q[...,:3]-o)*f); v["t"]=np.round(np.clip(q[...,3:5],0,1)*65535); v["n"]=np.round(q[...,5:8]*127); v["s"]=np.round(np.clip(q[...,8],0,1)*255); e=n.encode(); b.append(struct.pack(">H",len(e))+e+struct.pack(">i",len(q))+v.tobytes())
     open(A+"/cabins/"+k+".bin","wb").write(b"".join(b))
 def cabin(k):
-    b=open(A+"/cabins/"+k+".bin","rb").read(); n,*org=struct.unpack(">H3f",b[:14]); o=14; R={}
+    b=open(A+"/cabins/"+k+".bin","rb").read(); n,*org=struct.unpack(">H3f",b[:14]); o=14; R={}; f=1000. if n>>8 else 4000.; n&=255
     for _ in range(n):
         l=struct.unpack(">H",b[o:o+2])[0]; name=b[o+2:o+2+l].decode(); o+=2+l; c=struct.unpack(">i",b[o:o+4])[0]; o+=4; v=np.frombuffer(b,VT,c*4,o).reshape(c,4); o+=c*4*VT.itemsize
-        R[name]=np.concatenate([v["p"]/4000.+np.array(org),v["t"]/65535.,v["n"]/127.,v["s"][...,None]/255.],-1).astype(np.float32)
+        R[name]=np.concatenate([v["p"]/f+np.array(org),v["t"]/65535.,v["n"]/127.,v["s"][...,None]/255.],-1).astype(np.float32)
     return R
 def boxes(eye,scale=.86,yaw=0,head=(0,0),hands=None,headless=False):
     """A sitting player with his eyes at eye; returns coloured boxes as list of (8 corners, colour)."""

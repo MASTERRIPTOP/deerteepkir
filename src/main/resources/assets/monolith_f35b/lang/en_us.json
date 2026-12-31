@@ -2941,5 +2941,10 @@
   "hud.monolith_f35b.rocket_p3": "Satellite",
   "hud.monolith_f35b.rocket_fuel": "Kerosene %s/%s",
   "entity.monolith_f35b.rocket": "Rocket Monolith-1",
-  "gui.monolith_f35b.factory.tab.space": "Space"
+  "gui.monolith_f35b.factory.tab.space": "Space",
+  "hud.monolith_f35b.pad_off": "The cosmodrome is switched off on this server",
+  "menu.monolith_f35b.guide.defence": "Air defence and strikes",
+  "menu.monolith_f35b.guide.defence.text": "The tower Pantsir-SMD guards the sky without a crew. Set it on level ground, take a bundle of small missiles and use it on the tower: four at a time, crouching all of them. An empty hand changes the mode: off, drones and missiles, everything strange. Beside a crate of ammunition it loads itself. Crouch and use an empty hand, and it is back in your pocket.\nThe radar Rosa stands beside it. It hears 320 metres, warns its people and gives the tower more reach.\nS-500, S-350, S-125, NASAMS and THAAD work as the S-400 does: stop, [{auto}] raises the tubes, lay the sight on the target and launch with [{brake}]. The ZU-23-2 on its Ural fires bursts.\nThe catapult takes five drones. Lay them on by hand, give them points from a terminal, launch one or all in a row. An empty hand hitches it to a car.\nThe command case opens from the hand. Choose a missile, touch the map, up to twelve targets. Safety off, launch, a count of ten, and all of them arrive together.",
+  "menu.monolith_f35b.guide.space": "The cosmodrome",
+  "menu.monolith_f35b.guide.space.text": "One launch pad is enough, and it wants level ground: 19 by 19 and a clear sky. Use it on the ground, and the pad and its tower build themselves.\nBring the parts in order: first stage, boosters, second stage, satellite. Then 16 cans of kerosene: crouch, and all of them go in at once.\nUse an empty hand twice, and the count begins, one minute. Go well away. An empty hand during the count calls it off.\nA satellite lives for seven days and is worked from the PDA, Space. The Eye photographs any place and shows for a minute who is there. The Link keeps the drones and launchers of your country safe from jammers. The Hammer strikes a point on the map six times from orbit.\nA stranger's satellite is brought down by an S-500: raise the tubes, stand beside it and press Shoot down in the same program."
 }

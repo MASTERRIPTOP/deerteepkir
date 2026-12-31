@@ -53,6 +53,8 @@ public final class Story {
     public record Line(String who, String ru, String en) { }
     /** @param a kind of the operation  @param b how hard  @param arg what is driven off, or the name of the man  @param gifts what one gets to do it with  @param prizes and for having done it */
     public record Chapter(String ru, String en, Task task, int a, int b, String arg, int money, int xp, String[] gifts, String[] prizes, String doRu, String doEn, Line[] before, Line[] after) { }
+    /** How many letters come in a tick, and how long the words of a line stay before the next. */
+    public static final double PACE = 1.7; public static int ticks(String s) { return (int) Math.ceil(s.length() / PACE) + 34 + s.length() / 3; }
     private static final String RIP = "РИП", JAY = "Сойка", OLD = "Дед", FOE = "Фантом";
     private static Line l(String who, String ru, String en) { return new Line(who, ru, en); }
     private static final String[] NO = {};
@@ -63,7 +65,7 @@ public final class Story {
         new Chapter("Склад", "The store", Task.OP, Ops.RAID, 1, "", 2000, 150, NO, NO, "Взорви склад «Фантома» и уйди живым", "Blow up Phantom's store and get away alive",
             new Line[]{l(JAY, "Ящики с ракетами под открытым небом. Охраны немного.", "Crates of missiles under the open sky. Few guards."), l(OLD, "Заряд ставь прямо на ящики. Три секунды, и бегом.", "Set the charge right on the crates. Three seconds, then run."), l(RIP, "Шум поднимется до неба. Этого я и хочу.", "It will be heard all over. That is what I want.")},
             new Line[]{l(RIP, "Красиво горит. Теперь они знают, что мы есть.", "It burns well. Now they know that we exist.")}),
-        new Chapter("Чужими руками", "Somebody else's keys", Task.OP, Ops.HEIST, 1, "btr4", 2000, 150, NO, NO, "Угони БТР из лагеря и приведи на отметку", "Drive the carrier out of the camp and bring it to the mark",
+        new Chapter("Чужими руками", "Somebody else's keys", Task.OP, Ops.HEIST, 1, "btr82", 2000, 150, NO, NO, "Угони БТР из лагеря и приведи на отметку", "Drive the carrier out of the camp and bring it to the mark",
             new Line[]{l(OLD, "Техники у нас кот наплакал. А у них стоит под сеткой, и бак полный.", "We have next to no machines. They have one under a net, with a full tank."), l(RIP, "Значит, возьмём. Садись, заводи и уходи на отметку.", "So we take it. Get in, start it and make for the mark."), l(JAY, "Погоня будет сразу. Не стой на месте.", "They will be after you at once. Do not stand still.")},
             new Line[]{l(OLD, "Ай, хороша! Перекрашу, и родной завод не узнает.", "What a beauty! A coat of paint and its own factory will not know it.")}),
         new Chapter("Глаз в небе", "An eye in the sky", Task.DRONE, 0, 0, "", 2500, 180, new String[]{"terminal", "quad"}, NO, "Подними дрон с терминала и доведи его до отметки", "Fly a drone from the terminal to the mark",
@@ -109,7 +111,7 @@ public final class Story {
     // ------------------------------------------------------------------ the program asks
     /** @return whether this was for us */
     public static boolean hear(ServerPlayer p, String op, CompoundTag t) {
-        if (!op.startsWith("story.") || server == null) return false; Man m = man(p);
+        if (!op.startsWith("story.") || server == null) return false; if (!Conf.main.story) { CompoundTag q = new CompoundTag(); q.putBoolean("off", true); OsServer.tell(p, "story", q); return true; } Man m = man(p);
         switch (op.substring(6)) {
             case "begin" -> begin(p, m);
             case "stop" -> { if (m.on) { drop(p, m); OsServer.note(p, "Глава отложена", "The chapter is put off"); } }
@@ -122,7 +124,7 @@ public final class Story {
     /** The words of a chapter as a film: black strips, the eye goes round the man, the lines come one after another. */
     private static void scene(ServerPlayer p, int c, boolean after, boolean first) {
         Chapter q = ALL[c]; CompoundTag t = new CompoundTag(); t.putInt("c", c); t.putBoolean("after", after); Line[] l = after ? q.after : q.before; boolean film = Scenes.calm(p) && !p.isPassenger();                                     // in a fight, or at the wheel, it comes over the radio
-        t.putBoolean("air", !film); if (film && first) Scenes.watch(p, 60 * l.length + 80); OsServer.tell(p, "story.scene", t);
+        t.putBoolean("air", !film); if (film && first) { int all = 110; for (Line w : l) all += Math.max(ticks(w.ru), ticks(w.en)); Scenes.watch(p, all); } OsServer.tell(p, "story.scene", t);
     }
 
     private static void begin(ServerPlayer p, Man m) {

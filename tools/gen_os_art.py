@@ -129,7 +129,7 @@ def pda():
     b(5,3,27,30,(34,40,34)); b(6,2,26,31,(74,86,58)); b(6,2,26,3,(112,126,86)); b(6,30,26,31,(44,52,36)); b(5,4,6,29,(96,108,74)); b(26,4,27,29,(48,56,40)); b(8,5,24,21,(18,22,22)); b(9,6,23,20,(20,58,46)); b(9,6,23,8,(40,130,96))
     for i,c in enumerate(((240,170,60),(90,210,140),(90,160,250),(230,90,80),(180,120,240),(240,230,200))): x=10+i%3*4; y=10+i//3*5; b(x,y,x+3,y+3,c)
     b(9,23,13,26,(120,130,96)); b(15,23,17,25,(230,80,60)); b(14,25,18,27,(52,60,44)); b(19,23,23,26,(120,130,96)); b(22,0,24,3,(30,34,30)); b(9,28,23,29,(56,64,46)); Image.fromarray(a).save(RS+"textures/item/pda.png")
-    os.makedirs(RS+"models/item",exist_ok=True); open(RS+"models/item/pda.json","w").write('{"parent":"minecraft:item/generated","textures":{"layer0":"monolith_f35b:item/pda"}}\n'); open(RS+"items/pda.json","w").write('{"model":{"type":"minecraft:model","model":"monolith_f35b:item/pda"}}\n')
+    os.makedirs(RS+"models/item",exist_ok=True); open(RS+"models/item/pda.json","w").write('{"parent":"minecraft:item/generated","textures":{"layer0":"monolith_f35b:item/pda"}}\n'); os.path.exists(RS+"items/pda.json") or open(RS+"items/pda.json","w").write('{"model":{"type":"minecraft:model","model":"monolith_f35b:item/pda"}}\n')          # since then it has a shape for the hand
     open(RS+"../../data/monolith_f35b/recipe/pda.json","w").write('{"type":"minecraft:crafting_shaped","category":"equipment","pattern":["igi","ibi","iri"],"key":{"i":"minecraft:iron_ingot","g":"minecraft:glass_pane","b":"monolith_f35b:part_board","r":"minecraft:redstone"},"result":{"id":"monolith_f35b:pda","count":1}}\n')
 def tv():
     import cv2

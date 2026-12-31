@@ -52,6 +52,12 @@ public final class CabinMesh {
     private static final Map<String, CabinMesh> ALL = new HashMap<>();
     private static final CabinMesh NONE = new CabinMesh();
 
+    /** The box all of it lies in: the least and the greatest x, y, z. */
+    public float[] span() {
+        float[] b = {1e9f, 1e9f, 1e9f, -1e9f, -1e9f, -1e9f};
+        for (Part p : parts.values()) for (int i = 0; i < p.d.length; i += 9) for (int j = 0; j < 3; j++) { b[j] = Math.min(b[j], p.d[i + j]); b[j + 3] = Math.max(b[j + 3], p.d[i + j]); }
+        return b;
+    }
     /** The cabin of a vehicle, or null if it has none. */
     public static CabinMesh of(String key) {
         CabinMesh m = ALL.get(key);
@@ -66,6 +72,8 @@ public final class CabinMesh {
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(com.monolith.f35b.guard.Guard.read(MonolithF35B.id("cabins/" + key + ".bin")), 1 << 16));
              InputStreamReader js = new InputStreamReader(rm.open(MonolithF35B.id("cabins/" + key + ".json")), StandardCharsets.UTF_8)) {
             int count = in.readUnsignedShort();
+            float unit = count >> 8 != 0 ? 1000f : 4000f;                        // the long ones (An-225) are measured in millimetres
+            count &= 255;
             float ox = in.readFloat(), oy = in.readFloat(), oz = in.readFloat();
             for (; count > 0; count--) {                                       // see write_cabin in tools/preview_cabin.py
                 byte[] name = new byte[in.readUnsignedShort()];
@@ -76,7 +84,7 @@ public final class CabinMesh {
                 java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(raw);
                 float[] d = new float[vertices * 9];
                 for (int i = 0; i < d.length; i += 9) {
-                    d[i] = ox + b.getShort() / 4000f; d[i + 1] = oy + b.getShort() / 4000f; d[i + 2] = oz + b.getShort() / 4000f;
+                    d[i] = ox + b.getShort() / unit; d[i + 1] = oy + b.getShort() / unit; d[i + 2] = oz + b.getShort() / unit;
                     d[i + 3] = (b.getShort() & 0xFFFF) / 65535f; d[i + 4] = (b.getShort() & 0xFFFF) / 65535f;
                     d[i + 5] = b.get() / 127f; d[i + 6] = b.get() / 127f; d[i + 7] = b.get() / 127f; d[i + 8] = (b.get() & 0xFF) / 255f;
                 }

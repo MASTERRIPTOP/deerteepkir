@@ -59,8 +59,8 @@ public final class StoryScene extends Screen {
     private static String who(Story.Line l) { return switch (l.who()) { case "Сойка" -> Os.L("Сойка", "Jay"); case "Дед" -> Os.L("Дед", "The old man"); case "Фантом" -> Os.L("Фантом", "Phantom"); default -> Os.L("РИП", "RIP"); }; }
     private static String face(Story.Line l) { return switch (l.who()) { case "Сойка" -> "jay"; case "Дед" -> "old"; case "Фантом" -> "foe"; default -> "rip"; }; }
     private static int hue(Story.Line l) { return switch (l.who()) { case "Сойка" -> 0xFF7CB4FF; case "Дед" -> 0xFFFFC46A; case "Фантом" -> 0xFFFF5A4C; default -> 0xFFF6C24E; }; }
-    private static int typed(Story.Line l) { return (int) Math.ceil(text(l).length() / 1.7); }
-    private static int time(Story.Line l) { return typed(l) + 34 + text(l).length() / 3; }
+    private static int typed(Story.Line l) { return (int) Math.ceil(text(l).length() / Story.PACE); }
+    private static int time(Story.Line l) { return Story.ticks(text(l)); }
     private static void blip(String who, boolean first) { float p = who.equals("Сойка") ? 1.5f : who.equals("Дед") ? 0.75f : who.equals("Фантом") ? 0.5f : 1f; Minecraft.getInstance().getSoundManager().play(SimpleSoundInstance.forUI(first ? SoundEvents.NOTE_BLOCK_BIT.value() : SoundEvents.NOTE_BLOCK_HAT.value(), p * (first ? 1.3f : 0.9f), first ? 0.28f : 0.10f)); }
 
     /** Called for every picture. */
@@ -73,22 +73,23 @@ public final class StoryScene extends Screen {
     @Override protected void init() { if (now == null) hid = minecraft.options.hideGui; now = this; minecraft.options.hideGui = true; }
     @Override public void removed() { now = null; minecraft.options.hideGui = hid; Os.send("scene.done"); }
     @Override public void tick() {
-        Story.Line[] l = film.lines(); if (minecraft.level == null || minecraft.player == null || minecraft.player.isDeadOrDying()) { onClose(); return; } all++; if (title && all < 44) { if (all == 2) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BELL_BLOCK, 0.6f, 0.5f)); return; }
+        Story.Line[] l = film.lines(); if (minecraft.level == null || minecraft.player == null || minecraft.player.isDeadOrDying()) { onClose(); return; } all++; if (title && all < 60) { if (all == 2) minecraft.getSoundManager().play(SimpleSoundInstance.forUI(SoundEvents.BELL_BLOCK, 0.6f, 0.5f)); return; }
         tick++; if (tick == 1) blip(l[line].who(), true); else if (tick < typed(l[line]) && tick % 3 == 0) blip(l[line].who(), false); if (tick > time(l[line])) next();
     }
-    private void next() { Story.Line[] l = film.lines(); if (title && all < 44) { all = 44; return; } if (tick < typed(l[line])) { tick = typed(l[line]); return; } tick = 0; if (++line >= l.length) { line = l.length - 1; onClose(); } }
+    private void next() { Story.Line[] l = film.lines(); if (title && all < 60) { all = 60; return; } if (tick < typed(l[line])) { tick = typed(l[line]); return; } tick = 0; if (++line >= l.length) { line = l.length - 1; onClose(); } }
 
     private static void say(GuiGraphics g, Font f, Story.Line l, float s, int x, int y, int w, float k) {
         int a = (int) (255 * k) << 24, p = 48; g.fill(x, y, x + w, y + p + 8, (int) (215 * k) << 24 | 0x0A1012); g.fill(x, y, x + 2, y + p + 8, a | hue(l) & 0xFFFFFF); g.pose().pushMatrix(); g.pose().translate(x + 6, y + 4); g.pose().scale(2f, 2f); g.blit(RenderPipelines.GUI_TEXTURED, MonolithF35B.id("textures/os/story/" + face(l) + ".png"), 0, 0, 0f, 0f, 24, 24, 24, 24, a | 0xFFFFFF); g.pose().popMatrix();
         g.drawString(f, who(l), x + p + 13, y + 6, a | hue(l) & 0xFFFFFF); boolean talks = s < typed(l); for (int i = 0; i < 5; i++) { int h = talks ? 2 + (int) (Math.abs(Mth.sin(s * 0.9f + i * 1.7f)) * 6) : 1; g.fill(x + p + 18 + f.width(who(l)) + i * 3, y + 13 - h, x + p + 20 + f.width(who(l)) + i * 3, y + 13, a | hue(l) & 0xFFFFFF); }
-        String t = text(l); int n = Mth.clamp((int) (s * 1.7f), 0, t.length()); List<net.minecraft.util.FormattedCharSequence> rows = f.split(Component.literal(t), w - p - 20); int left = n, yy = y + 19;
+        String t = text(l); int n = Mth.clamp((int) (s * Story.PACE), 0, t.length()); List<net.minecraft.util.FormattedCharSequence> rows = f.split(Component.literal(t), w - p - 20); int left = n, yy = y + 19;
         for (var r : rows) { StringBuilder b = new StringBuilder(); r.accept((i, st, cp) -> { b.appendCodePoint(cp); return true; }); String q = b.toString(); if (left <= 0) break; g.drawString(f, q.substring(0, Math.min(q.length(), left)), x + p + 13, yy, a | 0xF2F6F4); left -= q.length() + 1; yy += 11; }
     }
     @Override public void renderBackground(GuiGraphics g, int mx, int my, float pt) { }
     @Override public void render(GuiGraphics g, int mx, int my, float pt) {
         float q = all + pt, in = Math.min(1, q / 8f); int h = (int) (Math.max(18, height / 11f) * in); g.fill(0, 0, width, h, 0xFF000000); g.fill(0, height - h, width, height, 0xFF000000); Story.Chapter c = Story.ALL[film.chapter]; Story.Line[] l = film.lines();
-        if (title && all < 44) {
-            float k = Mth.clamp(Math.min(q / 8f, (44 - q) / 7f), 0, 1); int a = Math.max(5, (int) (255 * k)) << 24; String s = Os.L("ГЛАВА ", "CHAPTER ") + (film.chapter + 1), n = Os.L(c.ru(), c.en()); float big = Math.min(3.4f, width * 0.7f / font.width(n)); int y = height / 2 - 18; g.fill(0, y - 14, width, y + 46, (int) (150 * k) << 24);
+        if (title && all < 60) {
+            float k = Mth.clamp(Math.min(q / 9f, (60 - q) / 8f), 0, 1); int a = Math.max(5, (int) (255 * k)) << 24; String s = Os.L("ГЛАВА ", "CHAPTER ") + (film.chapter + 1), n = Os.L(c.ru(), c.en()); float big = Math.min(3.4f, width * 0.7f / font.width(n)); double zoom = 1.04 + q * 0.0011; int pw = (int) Math.ceil(width * zoom), ph = pw / 3, top = height / 2 - ph / 2 - 6; g.fill(0, 0, width, height, 0xFF000000); g.enableScissor(0, height / 2 - width / 6 - 6, width, height / 2 + width / 6 - 6); g.blit(RenderPipelines.GUI_TEXTURED, MonolithF35B.id("textures/os/story/chapter_" + (film.chapter + 1) + ".png"), (width - pw) / 2, top, 0f, 0f, pw, ph, 240, 80, 240, 80, a | 0xFFFFFF);
+            int foot = height / 2 + width / 6 - 6; g.fillGradient(0, foot - 74, width, foot, 0x00000000, (int) (225 * k) << 24); g.disableScissor(); int y = foot - 46;
             g.drawCenteredString(font, s, width / 2, y - 6, a | 0xFFB03A); g.pose().pushMatrix(); g.pose().translate(width / 2f, y + 8); g.pose().scale(big, big); g.drawString(font, n, -font.width(n) / 2, 0, a | 0xFFFFFF); g.pose().popMatrix(); return;
         }
         int w = Math.min(width - 16, 330), x = (width - w) / 2, y = height - Math.max(h, 10) - 62; float s = tick + pt; say(g, font, l[line], s, x, y, w, Math.min(1, s / 4f)); for (int i = 0; i < l.length; i++) g.fill(x + w - 8 - (l.length - i) * 7, y + 5, x + w - 4 - (l.length - i) * 7, y + 7, i <= line ? 0xFFF6C24E : 0xFF3A4A4C);
