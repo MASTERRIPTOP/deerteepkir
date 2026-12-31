@@ -111,7 +111,7 @@ public final class NewYear {
     private static Path file(MinecraftServer s) { return State.dir(s).resolve("newyear.json"); }
     private static Site hub; private static int base, back;
     static void load(MinecraftServer s) {
-        book = new Book(); dirty = false; plan = null; show = null; plane = null; falling.clear(); told.clear(); shift = 0; words.clear(); bigs.clear(); glows.clear(); who[0] = who[1] = null;
+        book = new Book(); dirty = false; plan = null; show = null; plane = null; falling.clear(); told.clear(); shift = 0; words.clear(); bigs.clear(); shells.clear(); who[0] = who[1] = null;
         try { Path f = file(s); if (Files.isRegularFile(f)) { Book b = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Book.class); if (b != null) { if (b.chunks == null) b.chunks = new HashMap<>(); if (b.gifts == null) b.gifts = new HashMap<>(); if (b.shown == null) b.shown = new HashSet<>(); if (b.crates == null) b.crates = new ArrayList<>(); book = b; } } } catch (Exception e) { System.err.println("[monolith_world] newyear.json: " + e); }
         hub = Planet.get().layout.byId("hub"); if (hub != null) { int[] q = Cmd.arrive(hub); base = q[1] - 2; back = q.length > 3 ? q[3] : 0; }
     }
@@ -322,7 +322,7 @@ public final class NewYear {
         }
         boolean end = w.great && w.length - n < 500;
         if (n >= w.next && n < w.length - 30) { w.next = n + (end ? 17 : w.great ? 34 + RND.nextInt(10) : 46); for (Seat q : w.seats) salvo(w, q, n, end); }
-        if (n >= w.big && n < w.length - 80) { w.big = n + (end ? 15 : w.great ? 38 + RND.nextInt(14) : 60); int k = PLAY[w.turn++ % PLAY.length]; for (Seat q : w.seats) lift(l, q, k, (RND.nextDouble() * 2 - 1) * 0.62); }
+        if (n >= w.big && n < w.length - 80) { w.big = n + (end ? 20 : w.great ? 40 + RND.nextInt(14) : 60); int k = PLAY[w.turn++ % PLAY.length]; for (Seat q : w.seats) lift(l, q, k, (RND.nextDouble() * 2 - 1) * 0.62); }
         if (w.great && n == w.length - 76) for (Seat q : w.seats) for (int k = -2; k <= 2; k++) lift(l, q, k == 0 ? 0 : 2 + k & 3, k * 0.5);                 // and at the very end five at once
         for (var it = w.shots.iterator(); it.hasNext(); ) { Shot q = it.next(); if (q.at > n) continue; it.remove(); launch(l, q); }
         for (var it = w.words.iterator(); it.hasNext(); ) { Object[] o = it.next(); if ((Integer) o[0] > n) continue; it.remove(); for (Seat q : w.seats) word(l, q, (String) o[1], (Integer) o[2]); }
@@ -342,26 +342,37 @@ public final class NewYear {
         }
         if (end && RND.nextBoolean()) o.add(new Shot(n + 5, s, (RND.nextDouble() * 2 - 1) * wide, near + RND.nextDouble() * deep, Double.NaN, shell(3, burst(ball, g, false, true))));
     }
-    // the great shells: every spark of them is told where to fly and in what colour, so they are three times as large as the game's own and may draw something
+    // the great shells: made of squares of light that are nowhere but on the eyes of those who are near, each told where to fly, so they are three times as large as the game's own and may draw something
     private static final int[] PLAY = {0, 2, 4, 1, 3, 6, 0, 5, 2, 1, 3};
     private record Big(FireworkRocketEntity r, Seat s, int figure, int[] one, int[] two) { }
-    private static final class Glow { int left, last; List<double[]> at; }
-    private static final List<Big> bigs = new ArrayList<>(); private static final List<Glow> glows = new ArrayList<>();
+    private static final class Shell { int n, figure; List<Display.TextDisplay> e = new ArrayList<>(); List<double[]> at = new ArrayList<>(); List<ServerPlayer> to; }
+    private static final List<Big> bigs = new ArrayList<>(); private static final List<Shell> shells = new ArrayList<>();
     static int opened;
     private static void lift(ServerLevel l, Seat s, int figure, double side) {
-        int[] h = HUES[RND.nextInt(HUES.length)], g = HUES[RND.nextInt(HUES.length)]; if (g == h) g = HUES[7]; if (figure == 5) h = HUES[1]; if (figure == 3) h = HUES[0];
+        int[] h = HUES[RND.nextInt(HUES.length)], g = HUES[RND.nextInt(HUES.length)]; if (g == h) g = HUES[7]; if (figure == 3) h = HUES[0];
         double near = s.kind == 1 ? 6 : s.kind == 2 ? -20 : 34, deep = s.kind == 1 ? 18 : s.kind == 2 ? 40 : 18, wide = s.kind == 1 ? 46 : 38; FireworkRocketEntity r = launch(l, new Shot(0, s, side * wide, near + RND.nextDouble() * deep, Double.NaN, shell(3, burst(FireworkExplosion.Shape.SMALL_BALL, h, false, true)))); if (r != null) bigs.add(new Big(r, s, figure, h, g));
     }
+    private static void send(List<ServerPlayer> to, List<net.minecraft.network.protocol.Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener>> q) { if (q.isEmpty()) return; var b = new net.minecraft.network.protocol.game.ClientboundBundlePacket(q); for (ServerPlayer p : to) if (!p.hasDisconnected()) p.connection.send(b); }
     private static void shells(ServerLevel l) {
         for (var it = bigs.iterator(); it.hasNext(); ) { Big b = it.next(); if (!b.r.isRemoved()) continue; it.remove(); open(l, b); }
-        for (var it = glows.iterator(); it.hasNext(); ) { Glow g = it.next(); if (--g.left > 0) continue; it.remove(); if (g.at.isEmpty()) continue; List<ServerPlayer> to = seeing(l, g.at.get(0)[0], g.at.get(0)[2]); for (double[] p : g.at) spark(l, to, p[0], p[1], p[2], p[0], p[1] - p[4], p[2], (int) p[3], g.last + RND.nextInt(10)); }
+        for (var it = shells.iterator(); it.hasNext(); ) {
+            Shell q = it.next(); int n = q.n++; boolean drawn = q.figure >= 4; int fade = drawn ? 40 : 10, end = drawn ? 56 : 38; if (n != 2 && n != fade && n < end) continue; List<net.minecraft.network.protocol.Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener>> out = new ArrayList<>();
+            if (n >= end) { int[] ids = new int[q.e.size()]; for (int i = 0; i < ids.length; i++) ids[i] = q.e.get(i).getId(); out.add(new net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket(ids)); send(q.to, out); it.remove(); continue; }
+            // flying out, or, later, sinking and going out
+            for (int i = 0; i < q.e.size(); i++) { var t = q.e.get(i); double[] p = q.at.get(i); boolean last = n == fade; double k = last ? drawn ? 1.03 : 1.05 : drawn ? 1 : 0.88, drop = last ? drawn ? 1.5 : 3.6 : 0; float size = last ? drawn ? 1.6f : 1.1f : drawn ? 3.6f : 3.4f; t.setTransformationInterpolationDelay(-1); t.setTransformationInterpolationDuration(last ? end - fade : 8);
+                if (last) t.setBackgroundColor((i % 4 == 0 ? 0xFFFFFF : (int) p[3]) & 0xFFFFFF | 0x14000000); set(t, p[0] * k, p[1] * k - drop, p[2] * k, size); out.add(new net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket(t.getId(), t.getEntityData().getNonDefaultValues())); }
+            send(q.to, out);
+        }
     }
-    private static List<ServerPlayer> seeing(ServerLevel l, double x, double z) { List<ServerPlayer> o = new ArrayList<>(); for (ServerPlayer p : l.players()) if (Geo.dist((int) x, (int) z, p.getX(), p.getZ()) < 230) o.add(p); return o; }
-    private static void spark(ServerLevel l, List<ServerPlayer> to, double x, double y, double z, double tx, double ty, double tz, int colour, int ticks) { var o = new net.minecraft.core.particles.TrailParticleOption(new net.minecraft.world.phys.Vec3(tx, ty, tz), colour, ticks); for (ServerPlayer p : to) l.sendParticles(p, o, true, true, x, y, z, 1, 0, 0, 0, 0); }
+    private static void set(Display.TextDisplay t, double x, double y, double z, float size) { t.setTransformation(new Transformation(new Vector3f((float) x, (float) y, (float) z), new Quaternionf(), new Vector3f(size, size, size), new Quaternionf())); }
     private static void open(ServerLevel l, Big b) {
-        opened++; double cx = b.r.getX(), cy = b.r.getY(), cz = b.r.getZ(); Seat s = b.s; boolean drawn = b.figure >= 4; List<ServerPlayer> to = seeing(l, cx, cz); if (to.isEmpty()) return; Glow g = new Glow(); g.left = drawn ? 14 : 19; g.last = drawn ? 44 : 22; g.at = new ArrayList<>();
-        for (double[] p : figure(b.figure, b.one, b.two)) { double x = cx - s.fz * p[0] + s.fx * p[2], y = cy + p[1], z = cz + s.fx * p[0] + s.fz * p[2]; spark(l, to, cx, cy, cz, x, y, z, (int) p[3], drawn ? 15 : 17 + RND.nextInt(9)); if (drawn || RND.nextInt(5) < 2) g.at.add(new double[]{x, y, z, p[3], drawn ? 1.2 : 3 + RND.nextDouble() * 4}); }
-        glows.add(g); l.playSound(null, cx, cy, cz, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.MASTER, 7f, 0.6f + RND.nextFloat() * 0.15f);
+        double cx = b.r.getX(), cy = b.r.getY(), cz = b.r.getZ(); Shell q = new Shell(); q.figure = b.figure; q.to = new ArrayList<>(); for (ServerPlayer p : l.players()) if (Geo.dist((int) cx, (int) cz, p.getX(), p.getZ()) < 230) q.to.add(p); if (q.to.isEmpty()) return; opened++;
+        List<net.minecraft.network.protocol.Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener>> out = new ArrayList<>();
+        for (double[] p : figure(b.figure, b.one, b.two)) {
+            Display.TextDisplay t = EntityType.TEXT_DISPLAY.create(l, EntitySpawnReason.COMMAND); if (t == null) return; t.setPos(cx, cy, cz); t.setBillboardConstraints(Display.BillboardConstraints.CENTER); t.setText(Component.literal("  ")); t.setBackgroundColor(0xFF000000 | (int) p[3]); t.setBrightnessOverride(Brightness.FULL_BRIGHT); t.setViewRange(8f); set(t, p[0] * 0.07, p[1] * 0.07, p[2] * 0.07, 1.2f);
+            q.e.add(t); q.at.add(p); out.add(new net.minecraft.network.protocol.game.ClientboundAddEntityPacket(t, 0, t.blockPosition())); out.add(new net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket(t.getId(), t.getEntityData().getNonDefaultValues()));
+        }
+        send(q.to, out); shells.add(q); l.playSound(null, cx, cy, cz, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.MASTER, 7f, 0.6f + RND.nextFloat() * 0.15f);
     }
     private static void ball(List<double[]> o, int n, double r0, double r1, int[] hue) { double turn = RND.nextDouble() * 6; for (int i = 0; i < n; i++) { double y = 1 - 2 * (i + 0.5) / n, k = Math.sqrt(1 - y * y), a = i * 2.399963 + turn, r = r0 + RND.nextDouble() * (r1 - r0); o.add(new double[]{Math.cos(a) * k * r, y * r, Math.sin(a) * k * r, hue[i % 4 == 3 ? 1 : 0]}); } }
     private static void line(List<double[]> o, double[] q, double size, double gap, int colour) { for (int i = 0; i + 3 < q.length; i += 2) { double dx = q[i + 2] - q[i], dy = q[i + 3] - q[i + 1]; int n = Math.max(1, (int) Math.round(Math.hypot(dx, dy) * size / gap)); for (int k = 0; k < n; k++) o.add(new double[]{(q[i] + dx * k / n) * size, (q[i + 1] + dy * k / n) * size, 0, colour}); } }
@@ -370,13 +381,13 @@ public final class NewYear {
     private static List<double[]> figure(int k, int[] a, int[] b) {
         List<double[]> o = new ArrayList<>();
         switch (k) {
-            case 0 -> ball(o, 170, 19, 23, a);
-            case 1 -> { ball(o, 84, 11, 13, a); double lean = 0.3 + RND.nextDouble() * 0.35; for (int i = 0; i < 76; i++) { double t = i * Math.PI * 2 / 76; o.add(new double[]{Math.cos(t) * 26, Math.sin(t) * 26 * Math.sin(lean), Math.sin(t) * 26 * Math.cos(lean), b[i & 1]}); } }
-            case 2 -> { ball(o, 60, 9, 10.5, b); ball(o, 130, 20, 23, a); }
-            case 3 -> { for (int i = 0; i < 15; i++) { double t = i * 2.399963, up = 0.15 + RND.nextDouble() * 1.05; for (int n = 2; n <= 9; n++) { double r = n * 2.9; o.add(new double[]{Math.cos(t) * Math.cos(up) * r, Math.sin(up) * r - r * r * 0.015, Math.sin(t) * Math.cos(up) * r, n > 7 ? 0xFFFFFF : a[n & 1]}); } } }
-            case 4 -> { for (int ring = 0; ring < 2; ring++) { double[] q = new double[22]; for (int i = 0; i <= 10; i++) { double t = Math.PI / 2 + i * Math.PI / 5, r = i % 2 == 0 ? 1 : 0.42; q[2 * i] = Math.cos(t) * r; q[2 * i + 1] = Math.sin(t) * r; } line(o, q, ring == 0 ? 23 : 13, 1.5, ring == 0 ? a[0] : b[0]); } }
-            case 5 -> { for (int ring = 0; ring < 2; ring++) for (int i = 0; i < (ring == 0 ? 78 : 44); i++) { double t = i * Math.PI * 2 / (ring == 0 ? 78 : 44), m = ring == 0 ? 1.32 : 0.78; o.add(new double[]{16 * Math.pow(Math.sin(t), 3) * m, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * m, 0, ring == 0 ? 0xFF3355 : 0xFF9AB8}); } }
-            default -> { line(o, FIR, 1.1, 1.45, 0x3FE070); for (int i = 0; i < 22; i++) { double y = -11 + i * 1.35, half = (y < 1 ? (1 - y) * 0.66 + 4 : y < 12 ? (12 - y) * 0.6 + 2 : 1) * 0.7; o.add(new double[]{Math.sin(i * 2.1) * half * 1.1, y * 1.1, 0, i % 3 == 0 ? 0xFF4040 : i % 3 == 1 ? 0xFFC83D : 0x59B8FF}); } double[] q = new double[22]; for (int i = 0; i <= 10; i++) { double t = Math.PI / 2 + i * Math.PI / 5, r = i % 2 == 0 ? 1 : 0.42; q[2 * i] = Math.cos(t) * r; q[2 * i + 1] = Math.sin(t) * r; } int from = o.size(); line(o, q, 5, 1.2, 0xFFD84A); for (int i = from; i < o.size(); i++) o.get(i)[1] += 27; }
+            case 0 -> ball(o, 104, 19, 22, a);
+            case 1 -> { ball(o, 52, 11, 12.5, a); double lean = 0.3 + RND.nextDouble() * 0.35; for (int i = 0; i < 54; i++) { double t = i * Math.PI * 2 / 54; o.add(new double[]{Math.cos(t) * 26, Math.sin(t) * 26 * Math.sin(lean), Math.sin(t) * 26 * Math.cos(lean), b[i & 1]}); } }
+            case 2 -> { ball(o, 34, 9, 10, b); ball(o, 80, 20, 22.5, a); }
+            case 3 -> { for (int i = 0; i < 13; i++) { double t = i * 2.399963, up = 0.15 + RND.nextDouble() * 1.05; for (int n = 3; n <= 9; n++) { double r = n * 2.9; o.add(new double[]{Math.cos(t) * Math.cos(up) * r, Math.sin(up) * r - r * r * 0.015, Math.sin(t) * Math.cos(up) * r, n > 7 ? 0xFFFFFF : a[n & 1]}); } } }
+            case 4 -> { for (int ring = 0; ring < 2; ring++) { double[] q = new double[22]; for (int i = 0; i <= 10; i++) { double t = Math.PI / 2 + i * Math.PI / 5, r = i % 2 == 0 ? 1 : 0.42; q[2 * i] = Math.cos(t) * r; q[2 * i + 1] = Math.sin(t) * r; } line(o, q, ring == 0 ? 23 : 13, 1.9, ring == 0 ? a[0] : b[0]); } }
+            case 5 -> { for (int ring = 0; ring < 2; ring++) for (int i = 0; i < (ring == 0 ? 60 : 34); i++) { double t = i * Math.PI * 2 / (ring == 0 ? 60 : 34), m = ring == 0 ? 1.32 : 0.78; o.add(new double[]{16 * Math.pow(Math.sin(t), 3) * m, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * m, 0, ring == 0 ? 0xFF3355 : 0xFF9AB8}); } }
+            default -> { line(o, FIR, 1.1, 1.9, 0x3FE070); for (int i = 0; i < 22; i++) { double y = -11 + i * 1.35, half = (y < 1 ? (1 - y) * 0.66 + 4 : y < 12 ? (12 - y) * 0.6 + 2 : 1) * 0.7; o.add(new double[]{Math.sin(i * 2.1) * half * 1.1, y * 1.1, 0, i % 3 == 0 ? 0xFF4040 : i % 3 == 1 ? 0xFFC83D : 0x59B8FF}); } double[] q = new double[22]; for (int i = 0; i <= 10; i++) { double t = Math.PI / 2 + i * Math.PI / 5, r = i % 2 == 0 ? 1 : 0.42; q[2 * i] = Math.cos(t) * r; q[2 * i + 1] = Math.sin(t) * r; } int from = o.size(); line(o, q, 5, 1.2, 0xFFD84A); for (int i = from; i < o.size(); i++) o.get(i)[1] += 27; }
         }
         return o;
     }
@@ -393,7 +404,7 @@ public final class NewYear {
     private static void spell() {
         for (var it = words.iterator(); it.hasNext(); ) {
             Word w = it.next(); int n = w.n++; if (w.e.isRemoved()) { it.remove(); continue; }
-            if (n == 2) { w.e.setTransformationInterpolationDelay(0); w.e.setTransformationInterpolationDuration(9); size(w.e, w.size); } if (n == 12) { w.e.setTransformationInterpolationDelay(0); w.e.setTransformationInterpolationDuration(110); size(w.e, w.size * 1.08f); }
+            if (n == 2) { w.e.setTransformationInterpolationDelay(-1); w.e.setTransformationInterpolationDuration(9); size(w.e, w.size); } if (n == 12) { w.e.setTransformationInterpolationDelay(0); w.e.setTransformationInterpolationDuration(110); size(w.e, w.size * 1.08f); }
             if (n > 104 && n % 2 == 0) w.e.setTextOpacity((byte) Math.max(28, 255 - (n - 104) * 13)); if (n >= 122) { w.e.discard(); it.remove(); }
         }
     }
