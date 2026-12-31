@@ -409,10 +409,8 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         }
         if (flareLeft > 0) {
             if (flareLeft-- % 3 == 0) for (int s = -1; s <= 1; s += 2) {
-                V3 at = new V3(getX(), getY(), getZ()).add(st.q.rot(new V3(s * 1.4, -0.8, 4)));
-                for (int i = 0; i < 3; i++) sl.sendParticles(com.monolith.f35b.Fx.FIREWORK, true, true, at.x, at.y - i * 0.4, at.z, 6, 0.3, 0.3, 0.3, 0.12);
-                sl.sendParticles(com.monolith.f35b.Fx.FLAME, true, true, at.x, at.y, at.z, 14, 0.5, 0.5, 0.5, 0.10);
-                sl.sendParticles(com.monolith.f35b.Fx.CAMPFIRE_COSY_SMOKE, true, true, at.x, at.y, at.z, 4, 0.4, 0.4, 0.4, 0.02);
+                V3 at = new V3(getX(), getY(), getZ()).add(st.q.rot(new V3(s * 1.4, -0.8, 4))), u = drift().mul(0.05 * 0.62).add(st.q.rot(new V3(s * (0.30 + 0.16 * random.nextDouble()), 0.04 + 0.14 * random.nextDouble(), 0.25)));
+                sl.sendParticles(com.monolith.f35b.Fx.FLARE, true, true, at.x, at.y, at.z, 0, u.x, u.y, u.z, 1);
             }
             for (ShellEntity e : sl.getEntitiesOfClass(ShellEntity.class, getBoundingBox().inflate(130)))
                 if (e.hunts(this) && random.nextInt(5) == 0) e.blind();

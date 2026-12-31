@@ -24,5 +24,7 @@ public final class Clear {
     public static RenderType of(Identifier texture) {
         return ALL.computeIfAbsent(texture, t -> RenderType.create("monolith_clear", RenderSetup.builder(PIPE).withTexture("Sampler0", t).useLightmap().useOverlay().sortOnUpload().createRenderSetup()));
     }
+    /** To a shader pack it is an ordinary see-through part of an entity. */
+    public static void tell() { Packs.tell(PIPE, "ENTITIES_TRANSLUCENT", "ENTITIES"); }
     private Clear() { }
 }

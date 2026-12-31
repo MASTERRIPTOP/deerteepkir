@@ -69,6 +69,25 @@ public final class FxClient {
         @Override protected int getLightColor(float pt) { return k.what == PUFF ? super.getLightColor(pt) : 0xF000F0; }
     }
 
+    /** The same, but it only adds its light. */
+    private static final SingleQuadParticle.Layer GLOWING = new SingleQuadParticle.Layer(true, TextureAtlas.LOCATION_PARTICLES,
+            com.monolith.f35b.client.mesh.JetFire.pipe("light_particle", BlendFunction.LIGHTNING, 0.5f, false));
+
+    /** A burning flare: a wide shine and a white heart that fall together, with a thread of smoke behind them. */
+    private static final class Flare extends SingleQuadParticle {
+        private final boolean heart; private final float wide; private final JetAir.Trail smoke;
+        Flare(ClientLevel l, double x, double y, double z, double vx, double vy, double vz, SpriteSet set, boolean heart) {
+            super(l, x, y, z, set.first()); this.heart = heart; smoke = heart ? null : JetAir.trail(42, 0.16f, 1.25f, 0.60f, 0.90f, pt -> removed ? null : new V3(net.minecraft.util.Mth.lerp(pt, xo, this.x), net.minecraft.util.Mth.lerp(pt, yo, this.y), net.minecraft.util.Mth.lerp(pt, zo, this.z))); xd = vx; yd = vy; zd = vz; lifetime = 62; friction = 0.95f; gravity = 0; hasPhysics = false; wide = heart ? 0.75f : 3.1f; quadSize = wide; alpha = 1; if (heart) setColor(1f, 0.95f, 0.82f); else setColor(0.92f, 0.52f, 0.22f);
+        }
+        @Override public void tick() {
+            xo = x; yo = y; zo = z; if (age++ >= lifetime) { remove(); return; }
+            xd *= 0.95; zd *= 0.95; yd = yd * 0.96 - 0.016; move(xd, yd, zd); float left = Math.min(1, (lifetime - age) / 9f), r = random.nextFloat(); quadSize = wide * (0.82f + 0.34f * r) * (0.35f + 0.65f * left); float k = (heart ? left : 0.75f * left * (1 - 0.45f * com.monolith.f35b.client.mesh.JetFire.day())) * com.monolith.f35b.client.mesh.JetFire.reach((float) Minecraft.getInstance().gameRenderer.getMainCamera().position().distanceTo(new net.minecraft.world.phys.Vec3(x, y, z))); if (!heart) quadSize *= 1 - 0.40f * com.monolith.f35b.client.mesh.JetFire.day(); if (heart) setColor(k, 0.95f * k, 0.82f * k); else setColor(0.92f * k, 0.52f * k, 0.22f * k);
+            if (heart) return; var e = Minecraft.getInstance().particleEngine; smoke.put(xo, yo, zo, 0.35f + 0.65f * left); if (age % 7 == 1 && !spare(random)) e.createParticle(Fx.ELECTRIC_SPARK, x, y, z, xd + random.nextGaussian() * 0.06, yd + random.nextGaussian() * 0.06, zd + random.nextGaussian() * 0.06);
+        }
+        @Override protected Layer getLayer() { return GLOWING; }
+        @Override protected int getLightColor(float pt) { return 0xF000F0; }
+    }
+
     private static final Kind TONGUE = new Kind(FIRE, 0.95f, 1.15f, 0.002f, 0.90f, 12, 24, 1, 1), JET = new Kind(FIRE, 0.42f, 1.9f, 0.002f, 0.90f, 5, 12, 1, 1),
             BALL = new Kind(FIRE, 2.3f, 1.7f, 0.004f, 0.88f, 13, 24, 1, 1), HUGE = new Kind(FIRE, 4.2f, 1.7f, 0.006f, 0.88f, 16, 30, 1, 1), LIGHT = new Kind(FLASH, 9f, 1.5f, 0, 0.9f, 4, 6, 1, 1),
             GREAT = new Kind(FIRE, 7.5f, 1.6f, 0.008f, 0.90f, 18, 34, 1, 1), CLOUD = new Kind(PUFF, 7.0f, 1.9f, 0.006f, 0.94f, 50, 95, 0.17f, 0.75f),
@@ -111,9 +130,12 @@ public final class FxClient {
     }
 
     public static void init() {
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(mc -> { com.monolith.f35b.client.mesh.Packs.tell(SOFT.pipeline(), "PARTICLES_TRANSLUCENT", "PARTICLES", "TEXTURED"); com.monolith.f35b.client.mesh.Packs.tell(GLOWING.pipeline(), "PARTICLES_TRANSLUCENT", "PARTICLES", "TEXTURED"); com.monolith.f35b.client.mesh.Clear.tell(); com.monolith.f35b.client.mesh.JetFire.tell(); });
+        JetAir.init();
         ParticleFactoryRegistry.getInstance().register(Fx.BALL, set -> { balls = set; return (o, l, x, y, z, vx, vy, vz, r) -> new Soft(l, x, y, z, vx * 0.6, vy * 0.6, vz * 0.6, set, BALL, r, 1); });
         ParticleFactoryRegistry.getInstance().register(Fx.GREAT_BALL, set -> (o, l, x, y, z, vx, vy, vz, r) -> new Soft(l, x, y, z, vx * 0.6, vy * 0.6, vz * 0.6, set, GREAT, r, 1));
         put(Fx.GREAT_SOOT, CLOUD);
+        ParticleFactoryRegistry.getInstance().register(Fx.FLARE, set -> (o, l, x, y, z, vx, vy, vz, r) -> { Minecraft.getInstance().particleEngine.add(new Flare(l, x, y, z, vx, vy, vz, set, true)); return new Flare(l, x, y, z, vx, vy, vz, set, false); });
         net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents.END_CLIENT_TICK.register(FxClient::burn);
         // a flame that stands still burns upwards, one that is thrown out of a barrel is a burst of hot gas
         ParticleFactoryRegistry.getInstance().register(Fx.FLAME, set -> (o, l, x, y, z, vx, vy, vz, r) -> {

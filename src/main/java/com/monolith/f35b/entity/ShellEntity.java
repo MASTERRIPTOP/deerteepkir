@@ -360,6 +360,11 @@ public class ShellEntity extends Entity {
     @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 500 * 500; }
     public void lerpTo(double x, double y, double z, float yr, float xr, int steps) { }
 
+    /** On the player's side: draws the smoke of a missile as one thread and says whether it did; otherwise it is made of puffs. */
+    public static java.util.function.Predicate<ShellEntity> smoke;
+    /** Is its motor still burning? */
+    public boolean burns() { int k = kind(); return k == SAM || k == AGM ? tickCount < 50 : k == SAM4 ? tickCount > 3 && tickCount < 130 : k == JAVELIN ? tickCount > 7 : k == TAMIR || tickCount < 16; }
+
     @Override
     public void tick() {
         super.tick();
@@ -374,9 +379,9 @@ public class ShellEntity extends Entity {
                 for (int i = 0; i < 12; i++) level().addAlwaysVisibleParticle(i % 3 == 0 ? Fx.FLAME : i % 3 == 1 ? Fx.CAMPFIRE_COSY_SMOKE : Fx.CLOUD, true,
                         from.x + v.x * i / 12 + random.nextGaussian() * 0.15, from.y + v.y * i / 12 + random.nextGaussian() * 0.15, from.z + v.z * i / 12 + random.nextGaussian() * 0.15, 0, 0.006, 0);
             } else if (kind() == THERMO || kind() == JAVELIN || kind() == AGM || homing(kind())) {
-                boolean burn = kind() == SAM || kind() == AGM ? tickCount < 50 : kind() == SAM4 ? tickCount > 3 && tickCount < 130 : kind() == JAVELIN ? tickCount > 7 : kind() == TAMIR || tickCount < 16;
+                boolean burn = burns(), thread = (kind() == AGM || homing(kind())) && smoke != null && smoke.test(this);
                 int n = kind() == SAM4 ? 9 : kind() == SAM ? 6 : 5;
-                for (int i = 0; i < n; i++) if (burn || i == 0)
+                for (int i = 0; i < n; i++) if (!thread && (burn || i == 0))
                     level().addAlwaysVisibleParticle(burn && i % 3 == 0 ? Fx.FLAME : i % 2 == 0 ? Fx.CAMPFIRE_COSY_SMOKE : Fx.CLOUD, true,
                             from.x + v.x * i / n, from.y + v.y * i / n, from.z + v.z * i / n, 0, 0.004, 0);
             } else if (strike(kind())) {                                  // a thick white column that hangs in the air
