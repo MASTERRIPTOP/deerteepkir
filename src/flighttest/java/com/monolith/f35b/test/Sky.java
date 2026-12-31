@@ -419,7 +419,7 @@ final class Sky {
         ready(up); window(w, h); Files.createDirectories(shots()); Map<String, Integer> want = new HashMap<>(); for (String n : only.split(",")) { String[] q = n.split("\\*"); want.put(q[0], q.length > 1 ? Integer.parseInt(q[1]) : often); } var pool = java.util.concurrent.Executors.newFixedThreadPool(2, r -> { Thread t = new Thread(r, "film pictures"); t.setDaemon(true); return t; });
         for (int i = 0; i < film.size(); i++) {
             var t = film.take(i); if (!want.containsKey(t.name())) continue; final int moments = want.get(t.name());
-            go(t.set()); hold(); run(() -> mc.particleEngine.clearParticles()); shot = i; long t0 = System.nanoTime(); int a = (int) Math.round(film.start(i) * fps), b = (int) Math.round(film.start(i + 1) * fps); double first = a / (double) fps - film.start(i), s = first - 1.0; written = 0;
+            go(t.set()); hold(); run(() -> mc.particleEngine.clearParticles()); shot = i; long t0 = System.nanoTime(); int a = (int) Math.round(film.start(i) * fps), b = (int) Math.round((film.start(i + 1) + (i + 1 == film.size() ? 1.3 : 0)) * fps); double first = a / (double) fps - film.start(i), s = first - 1.0; written = 0;
             while (s < first - 0.011) { double d = Math.min(0.05, first - 0.01 - s); pass(d * t.pace()); s += d; picture(s, null); } for (int j = 0; j < 8; j++) { pass(0.0004); picture(first - 0.01, null); }
             Open[] last = {null};
             for (int f = a; f < b; f++) {
