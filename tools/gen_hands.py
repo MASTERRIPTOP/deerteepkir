@@ -59,7 +59,7 @@ class Thing:
             q = 8 + f * z; self.box(x - s, y - s, q, x + s, y + s, q + f * .15, "white"); self.box(x - s * .3, y - s * .75, q, x + s * .3, y + s * .75, q + f * .28, "red"); self.box(x - s * .75, y - s * .3, q, x + s * .75, y + s * .3, q + f * .28, "red")
         return self
     def write(self, name, first=None):
-        s = self.size; g = self.grip; t = [round(v, 3) for v in (0 - s * (g[0] - 8), -2 - s * (g[1] - 8), self.out - s * (g[2] - 8))]; f = first or {}; fs = f.get("scale", .5); ft = f.get("move", (0, 2.4, 0)); fr = f.get("turn", (4, -24, 4)); ft = (ft[0], ft[1] + max(0, 5 - ft[1] - fs * (max(e["to"][1] for e in self.e) - g[1])), ft[2])          # what hangs from its handle is lifted, or one would see the handle alone
+        s = self.size; g = self.grip; t = [round(v, 3) for v in (0 - s * (g[0] - 8), -2 - s * (g[1] - 8), self.out - s * (g[2] - 8))]; f = first or getattr(self, "first", None) or {}; fs = f.get("scale", .5); ft = f.get("move", (0, 2.4, 0)); fr = f.get("turn", (4, -24, 4)); ft = (ft[0], ft[1] + max(0, 5 - ft[1] - fs * (max(e["to"][1] for e in self.e) - g[1])), ft[2])          # what hangs from its handle is lifted, or one would see the handle alone
         third = {"rotation": [0, 0, 0], "translation": t, "scale": [s] * 3}; one = {"rotation": list(fr), "translation": [round(v, 3) for v in (ft[0] - fs * (g[0] - 8), ft[1] - fs * (g[1] - 8), ft[2] - fs * (g[2] - 8))], "scale": [fs] * 3}
         d = {"textures": {"0": N + "item/hand", "particle": N + "item/hand"}, "elements": self.e, "display": {"thirdperson_righthand": third, "thirdperson_lefthand": third, "firstperson_righthand": one, "firstperson_lefthand": one}}
         os.makedirs(A + "models/item/hand", exist_ok=True); json.dump(d, open(A + "models/item/hand/" + name + ".json", "w"), separators=(",", ":")); DONE[name] = len(self.e)
@@ -139,6 +139,45 @@ def things():
     for i, m in enumerate(("amber", "ledG", "blueL", "led", "pink", "cream")): t.box(4.6 + i % 3 * 2.5, 10.6 - i // 3 * 2.7, 9.5, 6.4 + i % 3 * 2.5, 12.4 - i // 3 * 2.7, 9.65, m)
     for x, y in ((2.1, -2.5), (12.1, -2.5), (2.1, 13.7), (12.1, 13.7)): t.box(x, y, 6.5, x + 1.8, y + 1.8, 9.5, "black")
     t = T["terminal"] = Thing((8, .5, 8), size=.56, out=-.6); t.box(-2, -1, 6.8, 18, 13, 9.2, "dark").box(-.6, .8, 9.2, 13, 11.8, 9.5, "screen").box(14, 2, 9.2, 17, 5, 9.8, "led").box(14, 7, 9.2, 17, 8.4, 9.6, "ledG").box(14, 9.4, 9.2, 17, 10.8, 9.6, "amber").box(1, 3, 9.5, 11, 3.5, 9.6, "ledG").box(1, 6, 9.5, 8, 6.5, 9.6, "ledG").box(5, 8, 9.5, 9, 10.6, 9.6, "cyan").box(15.4, 13, 7.4, 16.6, 22, 8.6, "black")
+    # ---- the commander's case, open, its lid leaning back
+    t = T["command_case"] = Thing((8, 1, 15), size=.5, out=-2.4); lid = ("x", -22.5, (8, 2.4, 5)); t.first = dict(scale=.56, turn=(30, -14, 2), move=(-1.6, 3.6, -1))
+    t.box(-2, 0, 5, 18, 2.4, 16, "dark").box(-2.2, 1.9, 4.8, 18.2, 2.6, 16.2, "steelD").box(-1.2, 2.6, 5.8, 17.2, 2.75, 15.4, "black").box(-.4, 2.75, 6.6, 9.8, 2.95, 9.2, "screen").box(.2, 2.95, 7.2, 5, 3.05, 7.6, "ledG").box(.2, 2.95, 8.2, 7.4, 3.05, 8.6, "ledG")
+    for i in range(18): t.box(-.4 + i % 6 * 1.75, 2.75, 10 + i // 6 * 1.7, 1 + i % 6 * 1.75, 3.05, 11.3 + i // 6 * 1.7, "rubberL")
+    t.box(11.4, 2.75, 10, 16.6, 3.1, 14.9, "redD").cyl("y", 14, 12.4, 1.5, 3.1, 3.8, "led").box(11.4, 2.75, 6.8, 12.8, 3.4, 8.8, "amber").box(13.4, 2.75, 6.8, 14.8, 3.4, 8.8, "ledG").box(15.4, 2.75, 6.8, 16.6, 3.4, 8.8, "steelL")
+    t.box(-2, 2.4, 3.2, 18, 14.6, 5, "dark", lid).box(-1, 3.4, 5, 17, 13.6, 5.2, "screen", lid)
+    for x0, y0, x1, y1 in ((-.2, 5, 7, 5.25), (6.8, 5, 7.05, 9), (6.8, 9, 13, 9.25), (12.8, 9, 13.05, 12.4), (2, 7.4, 2.25, 12.4), (2, 7.4, 6.8, 7.65)): t.box(x0, y0, 5.2, x1, y1, 5.3, "ledG", lid)
+    for x, y in ((3.6, 10.2), (9.4, 6.2), (15, 11), (10, 11.4), (14.4, 5)): t.box(x, y, 5.2, x + 1, y + 1, 5.42, "led", lid)
+    for x in (1, 13.4): t.box(x, .8, 16, x + 1.6, 2.4, 16.4, "gold")
+    for x in (4.6, 10.4): t.box(x, .7, 16, x + 1, 1.7, 18, "black")
+    t.box(4.6, .7, 17.4, 11.4, 1.7, 18.4, "rubberL")
+    # ---- what goes into space
+    for n in ("eye", "link", "rod"):
+        t = T["sat_" + n] = Thing((8, 5.5, 8), size=.5, out=-1.8); t.box(5, 4, 5, 11, 12, 11, {"eye": "gold", "link": "steelL", "rod": "dark"}[n]).box(4.8, 3.4, 4.8, 11.2, 4, 11.2, "steelD").box(4.8, 12, 4.8, 11.2, 12.6, 11.2, "steelD")
+        for sg in (-1, 1): t.box(8 + sg * 3, 7.6, 7.6, 8 + sg * 4.4, 8.4, 8.4, "steel").box(8 + sg * 4.4, 5, 7.7, 8 + sg * 15, 11, 8.3, "navy").box(8 + sg * 9.6, 5, 7.6, 8 + sg * 9.9, 11, 8.4, "steelL").box(8 + sg * 4.4, 7.9, 7.6, 8 + sg * 15, 8.1, 8.4, "steelL")
+        if n == "eye": t.cyl("z", 8, 8, 2.4, 11, 13.4, "black").cyl("z", 8, 8, 1.8, 13.4, 13.7, "cyan")
+        elif n == "link": t.cyl("y", 8, 8, 3.6, 13.6, 14.2, "white").cyl("y", 8, 8, 2.6, 13, 13.6, "steelL").box(7.7, 14.2, 7.7, 8.3, 16.4, 8.3, "steelD").box(7.4, 16.4, 7.4, 8.6, 17.2, 8.6, "led")
+        else:
+            for i in range(6): t.box(5.4 + i % 3 * 2, -4, 6 + i // 3 * 2.6, 6.6 + i % 3 * 2, 3.4, 7.2 + i // 3 * 2.6, "steelL").box(5.6 + i % 3 * 2, -5.4, 6.2 + i // 3 * 2.6, 6.4 + i % 3 * 2, -4, 7 + i // 3 * 2.6, "red")
+    # ---- the rocket in parts, its pad, and what guards the sky
+    t = T["rocket_core"] = Thing((8, 6, 8), size=.56, out=-1.4); t.cyl("y", 8, 8, 2.7, -4, 17, "white").cyl("y", 8, 8, 2.8, 1, 2.6, "black").cyl("y", 8, 8, 2.8, 11.6, 12.4, "orange").cyl("y", 8, 8, 2.8, 15.6, 17.4, "black").cyl("y", 8, 8, 1.8, -5.6, -4, "steelD").cyl("y", 8, 8, 2.3, -7, -5.6, "dark").box(5.1, 4, 7.6, 5.5, 10, 8.4, "steelL")
+    t = T["rocket_side"] = Thing((8, 5, 8), size=.56, out=-1.4); t.cyl("y", 8, 8, 1.9, -4, 11, "white").cyl("y", 8, 8, 2, 0, 1.2, "black").cyl("y", 8, 8, 1.4, 11, 13.4, "white").cyl("y", 8, 8, .9, 13.4, 15.4, "orange").cyl("y", 8, 8, 1.3, -5.2, -4, "steelD").cyl("y", 8, 8, 1.7, -6.4, -5.2, "dark").box(7.2, -1, 9.8, 8.8, 8, 10.4, "steel")
+    t = T["rocket_top"] = Thing((8, 6, 8), size=.56, out=-1.4); t.cyl("y", 8, 8, 2.2, 0, 7, "white").cyl("y", 8, 8, 2.3, 2.6, 3.6, "black").cyl("y", 8, 8, 2.9, 7, 13, "white").cyl("y", 8, 8, 3, 7.6, 8.2, "orange").cyl("y", 8, 8, 2.3, 13, 15, "white").cyl("y", 8, 8, 1.5, 15, 16.6, "white").cyl("y", 8, 8, .8, 16.6, 17.6, "orange").cyl("y", 8, 8, 1.2, -1.2, 0, "steelD").cyl("y", 8, 8, 1.7, -2.4, -1.2, "dark")
+    t = T["launch_pad"] = Thing((8, .6, 8), size=.5, out=-1.6); t.first = dict(scale=.42, move=(-1.6, 2.6, -1)); t.box(0, 0, 0, 16, 1.2, 16, "grey").ring("y", 7, 8, 3, .9, 1.2, 2, "steelD").box(5.8, 1.2, 6.8, 8.2, 1.3, 9.2, "black")
+    for i in range(8):
+        m = "yellow" if i % 2 else "black"; t.box(i * 2, 1.2, 0, i * 2 + 2, 1.4, 1.2, m).box(i * 2, 1.2, 14.8, i * 2 + 2, 1.4, 16, m)
+    for i in range(5): t.box(11.8, 1.2 + i * 3, 6.9, 14, 4.2 + i * 3, 9.1, "white" if i % 2 else "red")
+    t.box(9.4, 8, 7.6, 11.8, 8.6, 8.4, "steel").box(9.4, 13, 7.6, 11.8, 13.6, 8.4, "steel").box(1.4, 1.2, 11.4, 4.6, 3.6, 14, "blueL").box(1.4, 1.2, 2.4, 3.6, 3, 5, "white")
+    t = T["smd"] = Thing((8, 1, 8), size=.5, out=-1.8); t.first = dict(scale=.42, move=(-1.6, 2.6, -1)); t.box(1.6, 0, 1.6, 14.4, 1, 14.4, "khaki").box(4.6, 1, 4.4, 11.4, 6.6, 11.8, "tan").box(5, 6.6, 5, 11, 7.6, 11, "khaki").box(7.2, 7.6, 10, 8.8, 12, 11.4, "tan").box(4.4, 11, 10.4, 11.6, 15.4, 11.4, "khaki").box(5, 11.6, 11.4, 11, 14.8, 11.55, "oliveD").box(5.4, 2.4, 11.8, 10.6, 4, 12, "black")
+    for x, z in ((.8, .8), (12.8, .8), (.8, 12.8), (12.8, 12.8)): t.box(x, -.6, z, x + 2.4, .8, z + 2.4, "dark")
+    for sg in (-1, 1):
+        for i in range(3): t.cyl("z", 8 + sg * 4.9, 3.4 + i * 2.3, 1.05, 1.4, 14, "khaki").cyl("z", 8 + sg * 4.9, 3.4 + i * 2.3, .8, 1, 1.5, "black").cyl("z", 8 + sg * 4.9, 3.4 + i * 2.3, .8, 13.9, 14.2, "black")
+    t = T["rosa"] = Thing((8, 4, 8), size=.52, out=-1.6); t.first = dict(scale=.42, move=(-1.6, 2.6, -1)); t.box(3.4, 8.4, 7, 12.6, 15.6, 8.4, "khaki").box(6.8, 6.6, 6.8, 9.2, 8.4, 9.2, "tan").box(7.5, 1, 7.5, 8.5, 6.8, 8.5, "tan")
+    for i in range(4): t.box(4, 9 + i * 1.6, 8.4, 12, 10.2 + i * 1.6, 8.6, "olive")
+    for ax, g in (("z", 22.5), ("z", -22.5), ("x", 22.5), ("x", -22.5)): t.box(7.6, -1.4, 7.6, 8.4, 6.6, 8.4, "steelD", (ax, g, (8, 6.6, 8)))
+    t.box(1, -1.2, 9, 4.4, 1.6, 12, "khaki").box(11.6, -1.2, 9, 15, 1.6, 12, "khaki")
+    t = T["catapult"] = Thing((8, 3, 8), size=.5, out=-1.8); t.first = dict(scale=.42, move=(-1.6, 2.6, -1)); up = ("x", 22.5, (8, 4, 12)); t.box(5.6, 2.2, 1, 10.4, 3, 15, "oliveL").box(3, 1.6, 9.4, 13, 2.2, 10.4, "steelD").box(7.3, 3.6, -8, 8.7, 4.6, 20, "olive", up).box(7, 4.6, -7, 7.4, 4.9, 19, "steelL", up).box(8.6, 4.6, -7, 9, 4.9, 19, "steelL", up)
+    for x in (2.2, 12.4): t.cyl("x", 1.6, 9.9, 2.4, x, x + 1.4, "rubber").cyl("x", 1.6, 9.9, 1, x - .1, x + 1.5, "steelL")
+    t.box(7.1, 5, 4, 8.9, 6.4, 13, "grey", up).box(1.6, 5.5, 8, 14.4, 5.9, 10.6, "grey", up).box(5.4, 5.6, 13, 10.6, 5.9, 14.4, "grey", up).box(7.4, 5.2, 2.8, 8.6, 6.2, 4, "dark", up).box(7.6, 0, 1, 8.4, 2.4, 1.8, "steelD")
     # ---- the kitchen
     for n, m, bits in (("kasha", "porridge", "cream"), ("kasha_raw", "porridgeD", "woodD"), ("salad", "leaf", "tomato"), ("borscht", "soup", "cream")):
         t = T[n] = Thing((8, .6, 8), size=.6, out=-1.6); t.cyl("y", 8, 8, 3.6, 0, 1.6, "woodD").cyl("y", 8, 8, 5.2, 1.6, 4, "wood").ring("y", 8, 8, 6.4, 1.2, 4, 6.8, "wood").cyl("y", 8, 8, 5.4, 4, 6, m).box(5.4, 6, 6.4, 7.6, 6.7, 8.6, bits).box(8.4, 6, 8.4, 10.8, 6.6, 10.4, bits).box(8.6, 6, 5, 10, 6.5, 6.4, bits if n != "salad" else "greenL")

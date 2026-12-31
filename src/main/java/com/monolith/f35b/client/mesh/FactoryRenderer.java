@@ -64,6 +64,7 @@ public class FactoryRenderer extends EntityRenderer<FactoryEntity, FactoryRender
 
     /** Things without an entity of their own are shown as the mesh that comes nearest. */
     private static String mesh(String id) {
+        if (id.startsWith("sat_")) return "sats:" + id.substring(4); if (id.equals("command_case")) return "terminal";
         return switch (id) { case "igla_missile" -> "igla"; case "javelin_missile" -> "javelin"; case "vog25", "vog25p", "vg40tb", "gdm40", "vog_sticky" -> "bulldog"; case "nemesis", "c4", "detonator" -> "part_board"; case "titanium_ingot", "aluminium_ingot", "tungsten_ingot" -> "part_alloy"; case "garrison", "tow_rope", "plate_kit" -> "part_steel"; case "exo_cell", "mod_battery" -> "suit_a_reactor"; case "parachute" -> "suit_p_ru"; case "aqualung" -> "suit_a_jetpack"; case "headlamp" -> "suit_a_lantern";
             default -> id.startsWith("plate_") ? "part_steel" : id.startsWith("exo_") ? "suit_x_" + id.substring(4) : id.startsWith("mod_") ? "part_board" : id.startsWith("inj_") ? "suit_a_flask" : id; };
     }
@@ -89,6 +90,10 @@ public class FactoryRenderer extends EntityRenderer<FactoryEntity, FactoryRender
         if (s.box == null) s.part = "";
     }
 
+    /** "sats:eye": one thing out of a file of several. */
+    private static String file(String mesh) { int i = mesh.indexOf(':'); return i < 0 ? mesh : mesh.substring(0, i); }
+    private static boolean shows(String mesh, ObjMesh.Part p) { int i = mesh.indexOf(':'); return i < 0 || p.name.equals(mesh.substring(i + 1)); }
+
     /** Draws it once for nobody and keeps the corners. */
     private static Box measure(EntityRenderState inner) {
         Corners k = new Corners();
@@ -107,7 +112,7 @@ public class FactoryRenderer extends EntityRenderer<FactoryEntity, FactoryRender
     private static Box measure(String mesh) {
         Corners k = new Corners();
         PoseStack ps = new PoseStack();
-        for (ObjMesh.Part p : RigRenderer.mesh(mesh).parts.values()) p.emit(ps.last(), k, 0, 1, 1, 1, 1);
+        for (ObjMesh.Part p : RigRenderer.mesh(file(mesh)).parts.values()) if (shows(mesh, p)) p.emit(ps.last(), k, 0, 1, 1, 1, 1);
         return k.box();
     }
     private static final class Corners implements VertexConsumer {
@@ -197,9 +202,9 @@ public class FactoryRenderer extends EntityRenderer<FactoryEntity, FactoryRender
         ps.pushPose();
         if (s.inner != null) Minecraft.getInstance().getEntityRenderDispatcher().submit(s.inner, cam, 0, 0, 0, ps, to);
         else if (!s.part.isEmpty()) {
-            RenderType rt = RenderTypes.entityCutoutNoCull(s.part.startsWith("suit_") ? MonolithF35B.id("textures/entity/" + s.part + ".png") : RigRenderer.texture(s.part));
+            RenderType rt = RenderTypes.entityCutoutNoCull(s.part.startsWith("suit_") ? MonolithF35B.id("textures/entity/" + s.part + ".png") : RigRenderer.texture(file(s.part)));
             int light = s.lightCoords;
-            for (ObjMesh.Part p : RigRenderer.mesh(s.part).parts.values()) to.submitCustomGeometry(ps, rt, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
+            String of = s.part; for (ObjMesh.Part p : RigRenderer.mesh(file(of)).parts.values()) if (shows(of, p)) to.submitCustomGeometry(ps, rt, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
         }
         ps.popPose();
     }

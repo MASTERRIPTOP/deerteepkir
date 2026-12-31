@@ -7,7 +7,7 @@ import net.minecraft.client.CameraType;
 /** Cabins that had looked out of their hulls or had got lost: every one of them from outside and from the pilot's seat. */
 final class Noses {
     private Noses() { }
-    static final String[] ALL = {"ah6", "ka32", "uh1", "uh60", "mi26", "mi8", "ch47", "il76", "an2", "v22", "h6", "vulcan", "tu160", "su34", "c17", "b52", "spitfire", "an225", "angel"};
+    static final String[] ALL = {"ah6", "ka32", "uh1", "uh60", "mi26", "mi8", "ch47", "il76", "an2", "v22", "h6", "vulcan", "tu160", "su34", "c17", "b52", "spitfire", "an225", "angel", "tu95", "tu22m", "ac130", "mirage4", "f117"};
 
     static void run(Autopilot a) {
         final int X = 201000; int n = 0; a.say("=== noses ==="); a.russian(); a.cmd("gamemode creative @a");
