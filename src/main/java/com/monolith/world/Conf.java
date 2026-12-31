@@ -77,11 +77,17 @@ public final class Conf {
     public boolean ward = true, ward_no_escape = true;
     private static final List<String> WARD_BEFORE = List.of("citadel", "bunker", "catacombs"), WARD = List.of("citadel", "bunker", "catacombs", "airbase", "garrison", "silo", "radar", "battery", "sam", "depot", "outpost");
     public List<String> ward_places = new ArrayList<>(WARD);
+    /**
+     * The turn of the year, from the 20th of December to the 14th of January: the first square is dressed, everybody gets a present once, and at midnight by the clock of new_year_zone there are
+     * fireworks (so many minutes) and an aircraft with chests (so many for every player on the square, 0: none). The present: money of the MONOLITH mod and things, "item count".
+     */
+    public boolean new_year = true; public String new_year_zone = "Europe/Moscow"; public int new_year_minutes = 8, new_year_crates = 3; public long new_year_money = 2027;
+    public List<String> new_year_gifts = new ArrayList<>(List.of("minecraft:firework_rocket 24", "minecraft:cake 1", "minecraft:cookie 12", "minecraft:golden_apple 2", "monolith_f35b:hot_tea 2", "monolith_f35b:ration 3", "monolith_f35b:chip_1 2", "monolith_f35b:grenade_smoke 3"));
     /** Which version of the map has last gone over this file. */
     public int edition;
-    private static final int EDITION = 4;
+    private static final int EDITION = 5;
 
-    private static final String BEFORE = "monolith_world.before-1.5.json";
+    private static final String BEFORE = "monolith_world.before-1.5.2.json";
     public static Conf now = new Conf();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     public static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("monolith_world.json"); }
@@ -93,10 +99,12 @@ public final class Conf {
         if (c.edition >= EDITION) return false; Files.copy(f, f.resolveSibling(BEFORE), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
         if (c.edition < 2) { if (c.vault_reward == 15000) c.vault_reward = 100000; if (c.kit.equals(KIT_BEFORE)) c.kit = kit(); } if (c.edition < 3 && c.refill_hours == 24) c.refill_hours = 3; if (c.edition < 4 && WARD_BEFORE.equals(c.ward_places)) c.ward_places = new ArrayList<>(WARD); c.edition = EDITION; Files.writeString(f, GSON.toJson(c), StandardCharsets.UTF_8); return true;
     }
+    /** Writes the settings as they are now: a command has changed one. */
+    static void write() { try { Files.writeString(file(), GSON.toJson(now), StandardCharsets.UTF_8); } catch (Exception e) { System.err.println("[monolith_world] " + file() + ": " + e); } }
     public static String load() {
         try {
             Path f = file();
-            if (Files.isRegularFile(f)) { Conf c = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Conf.class); if (c != null) { if (c.kit == null) c.kit = new ArrayList<>(); if (c.peace_towns == null) c.peace_towns = new ArrayList<>(); if (c.oil_fields == null) c.oil_fields = new ArrayList<>(); if (c.ward_places == null) c.ward_places = new ArrayList<>(); if (c.citadel_level == null) c.citadel_level = ""; c.wrap_margin = Math.max(4, Math.min(200, c.wrap_margin)); now = c; return renew(f, c) ? "настройки прочитаны и дополнены новыми, прежние лежат рядом: " + BEFORE : "настройки прочитаны"; } }
+            if (Files.isRegularFile(f)) { Conf c = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Conf.class); if (c != null) { if (c.kit == null) c.kit = new ArrayList<>(); if (c.peace_towns == null) c.peace_towns = new ArrayList<>(); if (c.oil_fields == null) c.oil_fields = new ArrayList<>(); if (c.ward_places == null) c.ward_places = new ArrayList<>(); if (c.new_year_gifts == null) c.new_year_gifts = new ArrayList<>(); if (c.new_year_zone == null) c.new_year_zone = "Europe/Moscow"; if (c.citadel_level == null) c.citadel_level = ""; c.wrap_margin = Math.max(4, Math.min(200, c.wrap_margin)); now = c; return renew(f, c) ? "настройки прочитаны и дополнены новыми, прежние лежат рядом: " + BEFORE : "настройки прочитаны"; } }
             now = new Conf(); now.edition = EDITION; Files.createDirectories(f.getParent()); Files.writeString(f, GSON.toJson(now), StandardCharsets.UTF_8); return "настройки записаны: " + f;
         } catch (Exception e) { now = new Conf(); return "ошибка в monolith_world.json, взяты обычные значения: " + e; }
     }

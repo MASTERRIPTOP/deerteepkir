@@ -1,0 +1,8 @@
+#until joined the game
+#wait 4
+op @a
+#until left the game
+#wait 2
+mw check
+mw newyear
+#wait 1

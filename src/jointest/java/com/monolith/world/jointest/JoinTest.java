@@ -39,6 +39,7 @@ public class JoinTest implements ClientModInitializer {
         }
         say("joined; the map mod on this client: " + FabricLoader.getInstance().isModLoaded("monolith_world") + ", mods " + FabricLoader.getInstance().getAllMods().size());
         waitTicks(120); say("first at " + pos()); shot("join_0_arrived");
+        if (java.nio.file.Files.exists(FabricLoader.getInstance().getGameDir().resolve("newyear"))) { newYear(); return; }
         // the server puts the newcomer before the commandant
         until("standing before the helpers", 180, m -> m.player.distanceToSqr(-1957.5, 69, -955.5) < 9);
         waitTicks(140); say("now at " + pos() + " chunks " + get(m -> m.level.getChunkSource().getLoadedChunksCount())); shot("join_1_helpers");
@@ -62,6 +63,32 @@ public class JoinTest implements ClientModInitializer {
         run(m -> m.gameMode.useItemOn(m.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(HIDDEN), Direction.WEST, HIDDEN, false))); waitTicks(40); if (get(m -> m.screen != null)) throw new IllegalStateException("a chest behind the wall was opened: " + get(m -> m.screen.getClass().getSimpleName())); shot("join_9_through_the_wall"); say("a chest behind a wall stays shut");
         run(m -> m.gameMode.useItemOn(m.player, InteractionHand.MAIN_HAND, new BlockHitResult(new Vec3(241.5, 51.875, 261.5), Direction.UP, SEEN, false))); until("the chest he sees opens", 10, m -> m.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen); say("the chest he sees opens"); run(m -> m.player.closeContainer()); waitTicks(10);
     }
+    /** The turn of the year as a player without the map sees it on a real server: the dressed square by day and by night, the last seconds, the rockets, the chests, his present, and the square as it was. */
+    private void newYear() {
+        BlockPos star = new BlockPos(-1987, 113, -910), figure = new BlockPos(-1950, 89, -929), box = new BlockPos(-1979, 69, -956), cover = new BlockPos(-2008, 69, -948);
+        waitTicks(100); cmd("mw newyear clock 2026-12-31T22:10:00+03:00"); cmd("gamemode creative"); cmd("time set 5000"); cmd("weather clear"); cmd("gamerule send_command_feedback false"); waitTicks(20);
+        until("the star stands on the fir", 240, m -> m.level.getBlockState(star).is(Blocks.GOLD_BLOCK)); say("the fir is up"); if (!get(m -> m.level.getBlockState(figure).is(Blocks.GOLD_BLOCK))) throw new IllegalStateException("no figures over the name"); until("snow on the square", 60, m -> m.level.getBlockState(cover).is(Blocks.SNOW)); say("the year stands over the name and snow lies on the square"); waitTicks(500);
+        run(m -> m.options.hideGui = true); cmd("gamemode spectator");
+        String[] by = {"day", "night"}; for (int i = 0; i < 2; i++) { cmd("time set " + (i == 0 ? 5000 : 17500)); see("ny_a_arrived_" + by[i], -1968, 70.2, -964, 0, -6); see("ny_b_from_above_" + by[i], -1968, 128, -1012, 0, 38); see("ny_c_fir_" + by[i], -2024, 92, -872, -135, 0); see("ny_d_way_" + by[i], -1968, 69.5, -953.5, 0, 2); see("ny_e_frost_" + by[i], -1965, 69.2, -952, -40, 6); see("ny_f_town_" + by[i], -1900, 104, -850, 135, 22); }
+        // his present, once
+        cmd("gamemode creative"); cmd("time set 17500"); cmd("tp @s -1964.5 69.1 -950.5 -50 0"); run(m -> { m.options.hideGui = false; m.gui.getChat().clearMessages(false); }); waitTicks(60); int had = things();
+        Entity e = get(m -> { Entity best = null; for (Entity q : m.level.entitiesForRendering()) if (q != m.player && q.hasCustomName() && q.getCustomName().getString().contains("Мороз") && (best == null || q.distanceToSqr(m.player) < best.distanceToSqr(m.player))) best = q; return best; }); if (e == null) throw new IllegalStateException("no Father Frost on the square"); say("he stands at " + e.blockPosition().toShortString());
+        run(m -> m.gameMode.interact(m.player, e, InteractionHand.MAIN_HAND)); waitTicks(40); shot("ny_g_present"); int now = things(); say("things before " + had + ", after " + now); if (now < had + 3) throw new IllegalStateException("no present");
+        cmd("tp @s -1977.5 69.1 -957.5 25 20"); waitTicks(30); run(m -> m.gameMode.useItemOn(m.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(box), Direction.NORTH, box, false))); waitTicks(40); shot("ny_h_box"); if (things() != now) throw new IllegalStateException("a second present for the same man"); say("the second time there is none");
+        // midnight
+        cmd("tp @s -1968.5 70.1 -964.5 0 -14"); run(m -> { m.gui.getChat().clearMessages(false); m.player.getAbilities().flying = false; }); cmd("mw newyear clock 2026-12-31T23:59:35+03:00"); long from = System.currentTimeMillis(); say("the last seconds, the hour in the game " + get(m -> m.level.getDayTime() % 24000));
+        int[] at = {14, 20, 26, 29, 32, 36, 41}; for (int k = 0; k < at.length; k++) { sleep(Math.max(0, from + at[k] * 1000L - System.currentTimeMillis())); shot("ny_i_midnight_" + k); say("at " + at[k] + " s: rockets in sight " + rockets() + ", the hour in the game " + get(m -> m.level.getDayTime() % 24000) + ", fps " + get(m -> m.getFps())); }
+        cmd("tp @s -1968.5 70.1 -964.5 0 -48"); int[] sky = {48, 50, 52, 54, 56, 59}; for (int k = 0; k < sky.length; k++) { sleep(Math.max(0, from + sky[k] * 1000L - System.currentTimeMillis())); shot("ny_j_chests_" + k); }
+        cmd("gamemode spectator"); see("ny_k_square", -1968, 96, -985, 0, 32); see("ny_l_rockets", -1968, 78, -1010, 0, -20); say("chests on the ground " + get(m -> { int c = 0; for (int x = -2015; x <= -1920; x++) for (int z = -980; z <= -876; z++) for (int y = 68; y <= 73; y++) if (m.level.getBlockState(new BlockPos(x, y, z)).is(Blocks.BARREL)) c++; return c; }) + " (barrels of the stands with them)");
+        cmd("mw newyear stop"); cmd("mw newyear show 1"); waitTicks(20); long end = System.currentTimeMillis(); sleep(42_000); for (int k = 0; k < 4; k++) { shot("ny_m_end_" + k); sleep(3000); } say("the end of the show, rockets in sight " + rockets());
+        // the capital of China has its own midnight
+        waitTicks(200); run(m -> { m.options.hideGui = false; m.gui.getChat().clearMessages(false); }); cmd("mw newyear clock 2026-12-31T19:00:05+03:00"); waitTicks(120); shot("ny_n_china");
+        // and when it is over everything is as it was
+        cmd("mw newyear off"); until("the fir is gone", 120, m -> m.level.getBlockState(star).isAir() && m.level.getBlockState(figure).isAir() && m.level.getBlockState(cover).isAir()); waitTicks(200); run(m -> m.options.hideGui = true); cmd("time set 5000"); see("ny_z_as_it_was", -1968, 128, -1012, 0, 38); say("the square is as it was");
+    }
+    private int things() { return get(m -> { int c = 0; for (int i = 0; i < m.player.getInventory().getContainerSize(); i++) if (!m.player.getInventory().getItem(i).isEmpty()) c++; return c; }); }
+    private int rockets() { return get(m -> { int c = 0; for (Entity q : m.level.entitiesForRendering()) if (q instanceof net.minecraft.world.entity.projectile.FireworkRocketEntity) c++; return c; }); }
+    private void see(String n, double x, double y, double z, int yaw, int pitch) { cmd(String.format(Locale.ROOT, "tp @s %.1f %.1f %.1f %d %d", x + 0.5, y, z + 0.5, yaw, pitch)); waitTicks(30); for (int i = 0; i < 100; i++) { waitTicks(5); if (get(m -> m.levelRenderer.hasRenderedAllSections())) break; } waitTicks(10); shot(n); }
     private static final BlockPos LOCK = new BlockPos(234, 52, 264);
     private static final BlockPos HIDDEN = new BlockPos(246, 52, 264), SEEN = new BlockPos(241, 51, 261);
     private void put(BlockPos floor) { run(m -> m.gameMode.useItemOn(m.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false))); }

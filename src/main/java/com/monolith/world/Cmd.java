@@ -71,6 +71,14 @@ final class Cmd {
                     // when the map is as rich again as at first; the staff may have it so at once
                     .then(Commands.literal("fresh").executes(c -> say(c, Fresh.when()))
                             .then(Commands.literal("now").requires(Cmd::staff).executes(c -> { if (Fresh.period() == 0) return fail(c, "обновление выключено: refill_hours 0"); Fresh.renew(c.getSource().getServer(), c.getSource().getServer().overworld(), Math.max(State.now.fresh + 1, System.currentTimeMillis())); return say(c, "Карта обновлена сейчас. " + Fresh.when()); })))
+                    // the turn of the year: how long it is till then; the staff may have the show, the aircraft or an empty square at any time
+                    .then(Commands.literal("newyear").executes(c -> say(c, NewYear.state()))
+                            .then(Commands.literal("show").requires(Cmd::staff).executes(c -> newYear(c, Conf.now.new_year_minutes)).then(Commands.argument("minutes", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 60)).executes(c -> newYear(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "minutes")))))
+                            .then(Commands.literal("stop").requires(Cmd::staff).executes(c -> { NewYear.stop(); return say(c, "Салют остановлен"); }))
+                            .then(Commands.literal("plane").requires(Cmd::staff).executes(c -> { NewYear.drop(c.getSource().getServer(), c.getSource().getServer().overworld()); return say(c, "Самолёт с подарками заходит на площадь Мирного"); }))
+                            .then(Commands.literal("clock").requires(q -> staff(q) && System.getProperty("monolith.trial") != null).then(Commands.argument("at", StringArgumentType.greedyString()).executes(c -> say(c, NewYear.clock(s(c, "at"))))))        // only for trials: another hour than the world outside has
+                            .then(Commands.literal("on").requires(Cmd::staff).executes(c -> { Conf.now.new_year = true; Conf.write(); return say(c, NewYear.state()); }))
+                            .then(Commands.literal("off").requires(Cmd::staff).executes(c -> { Conf.now.new_year = false; Conf.write(); NewYear.stop(); return say(c, "Праздник выключен, площадь станет прежней за минуту, пока кто-нибудь рядом"); })))
                     .then(Commands.literal("board").requires(Cmd::staff).executes(c -> { List<String> l = new ArrayList<>(Events.board(c.getSource().getServer())); l.removeIf(q -> q.startsWith("mwboard citadel") || q.startsWith("mwboard fresh")); for (String q : l) c.getSource().sendSuccess(() -> Component.literal(q), false); return l.size(); }))
                     .then(Commands.literal("reload").requires(Cmd::staff).executes(c -> say(c, Conf.load())))
                     // how the block at his feet, or where the command is run, is kept from strangers
@@ -138,6 +146,7 @@ final class Cmd {
         int n = 0; for (String line : Conf.now.kit) { String[] w = line.trim().split("\\s+"); Identifier id = Identifier.tryParse(w[0]); if (id == null) continue; Item it = BuiltInRegistries.ITEM.getOptional(id).orElse(null); if (it == null || it == Items.AIR) continue; int k = 1; try { if (w.length > 1) k = Math.max(1, Integer.parseInt(w[1])); } catch (NumberFormatException e) { k = 1; } ItemStack st = new ItemStack(it, k); if (w.length > 2) rounds(st, w[2]); if (!p.getInventory().add(st)) p.drop(st, false); n++; }
         State.now.kit.put(p.getStringUUID(), System.currentTimeMillis()); State.dirty = true; return "Набор новичка выдан: " + n + " предметов. Удачи, боец";
     }
+    private static int newYear(CommandContext<CommandSourceStack> c, int minutes) { NewYear.begin(c.getSource().getServer(), true, minutes * 60, List.of()); return say(c, "Салют на " + minutes + " мин. Остановить: /mw newyear stop"); }
     private static int gate(CommandContext<CommandSourceStack> c, int want) {
         Gates.Gate g = Gates.find(s(c, "id")); if (g == null) return fail(c, "нет таких ворот: /mw gate"); Gates.set(g, want); return say(c, "«" + g.name + "»: " + (g.open() ? "открываются" : "закрываются"));
     }
@@ -154,6 +163,7 @@ final class Cmd {
         var rs = l.getRespawnData(); o.add("MWCHECK spawn " + rs.pos().getX() + " " + rs.pos().getY() + " " + rs.pos().getZ() + " yaw " + Math.round(rs.yaw()) + " edition " + State.now.edition + " bunker " + State.now.bunkerAt + " locks " + Locks.filled() + " of " + Locks.need());
         for (Gates.Gate g : Gates.ALL.values()) { int[] st = g.st(); o.add("MWCHECK gate " + g.id + " at " + st[0] + " of " + g.max + " wants " + st[1] + " leaves " + g.leaves.size() + " levers " + g.levers); }
         int marks = 0, done = 0; for (Site s : L().sites) { String dn = State.now.done.getOrDefault(s.id, ""); if (!dn.isEmpty()) { marks += s.marks().size(); for (char ch : dn.toCharArray()) if (ch == '1') done++; } } o.add("MWCHECK awake marks " + done + " of " + marks);
+        o.add(NewYear.check());
         for (String s : o) { System.out.println(s); } return say(c, String.join("\n", o));
     }
 }

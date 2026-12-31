@@ -5,7 +5,7 @@
 cd "${SV_DIR:-sv}" || exit 1
 rm -f in.fifo; mkfifo in.fifo
 LOG=../ev/${3:-server.log}
-timeout ${2:-900} java -Xmx3G -jar s.jar nogui < in.fifo > $LOG 2>&1 &
+timeout ${2:-900} java -Xmx3G ${TRIAL:+-Dmonolith.trial=1} -jar s.jar nogui < in.fifo > $LOG 2>&1 &
 PID=$!
 exec 3> in.fifo
 for i in $(seq 1 300); do grep -q 'Done (' $LOG && break; kill -0 $PID 2>/dev/null || break; sleep 1; done

@@ -87,7 +87,7 @@ jobs:
           for k in $(grep -o 'CHECK_[A-Z_]*' tools/upgrade_4.txt | sort -u); do grep -q "\] $k\$" ev/upgrade_14.log || { echo "under the new map the world of 1.3.0 never said $k"; grep -a "CHECK_\|mwboard\|MWMEND\|ERROR" ev/upgrade_14.log | tail -30; exit 1; }; done
           grep -aq 'MWCHECK spawn -1968 70 -964 yaw 0 edition 3 ' ev/upgrade_14.log || { echo "newcomers do not appear on the platform"; exit 1; }
           grep -a 'MWMEND' ev/upgrade_14.log | tail -1 | grep -q ' waiting=0$' || { echo "the mending has not come to an end"; exit 1; }
-          grep -q '"vault_reward": 100000' sv3/config/monolith_world.json && [ -f sv3/config/monolith_world.before-1.5.json ] || { echo "the settings were not renewed"; exit 1; }
+          grep -q '"vault_reward": 100000' sv3/config/monolith_world.json && [ -f sv3/config/monolith_world.before-1.5.2.json ] || { echo "the settings were not renewed"; exit 1; }
           ! grep -a "ERROR\|Exception" ev/upgrade_14.log | grep -v "yggdrasil\|authlib\|Realms" | grep -q . && echo "no errors in the log of the world that went on"
           echo "a world begun by 1.3.0 goes on under this map: the platform, the locks, the bunker, the catacombs and the new bases are built into it, what was built stands"
       - name: A player without the map joins
@@ -104,6 +104,25 @@ jobs:
           wait $SV || true
           grep -a JOINTEST ev/join.log | cut -c1-300 | tail -20; mkdir -p ev/shots; find build/jointest -name '*.png' -path '*screenshots*' -exec cp {} ev/shots/ \;; cp build/jointest/logs/latest.log ev/join_client.log 2>/dev/null || true
           grep -aq 'JOINTEST ALL DONE' ev/join.log
+      - name: The turn of the year on a real server
+        if: contains(github.event.head_commit.message, '[newyear]')
+        run: |
+          which xvfb-run >/dev/null || { sudo apt-get update -qq && sudo apt-get install -y -qq xvfb libgl1-mesa-dri libglx-mesa0 libopenal1 >/dev/null; }; export ALSOFT_DRIVERS=null
+          rm -rf svn; mkdir -p svn/mods && cp rel/*.jar svn/mods/
+          [ -f sv/s.jar ] && cp sv/s.jar svn/s.jar || curl -sSfL -o svn/s.jar https://meta.fabricmc.net/v2/versions/loader/1.21.11/0.19.2/1.0.1/server/jar
+          [ -f sv/mods/api.jar ] && cp sv/mods/api.jar svn/mods/api.jar || curl -sSfL -o svn/mods/api.jar https://maven.fabricmc.net/net/fabricmc/fabric-api/fabric-api/0.141.4+1.21.11/fabric-api-0.141.4+1.21.11.jar
+          echo eula=true > svn/eula.txt; printf 'level-type=monolith_world\\:loop\nonline-mode=false\nview-distance=10\nsimulation-distance=8\nallow-flight=true\nspawn-protection=0\npause-when-empty-seconds=-1\n' > svn/server.properties
+          rm -rf build/jointest; mkdir -p build/jointest; touch build/jointest/newyear
+          printf 'onboardAccessibility:false\ntutorialStep:none\nskipMultiplayerWarning:true\npauseOnLostFocus:false\nrenderDistance:10\nsimulationDistance:5\nmaxFps:60\nguiScale:2\nnarrator:0\nlang:ru_ru\n' > build/jointest/options.txt
+          SV_DIR=svn TRIAL=1 bash tools/server_test.sh ../tools/newyear_test.txt 1800 server_newyear.log &
+          SV=$!
+          for i in $(seq 1 240); do grep -q 'Done (' ev/server_newyear.log 2>/dev/null && break; sleep 1; done
+          xvfb-run -a -s "-screen 0 1280x720x24" timeout 1500 gradle joinReleaseJar > ev/newyear.log 2>&1 || true
+          grep -aq 'JOINTEST ALL DONE' ev/newyear.log || pkill -f 's.jar nogui' || true
+          wait $SV || true
+          grep -a JOINTEST ev/newyear.log | cut -c1-300 | tail -50; mkdir -p ev/shots; find build/jointest -name '*.png' -path '*screenshots*' -exec cp {} ev/shots/ \;; cp build/jointest/logs/latest.log ev/newyear_client.log 2>/dev/null || true
+          grep -a 'new year\|MWCHECK newyear\|MWCLOCK' ev/server_newyear.log | cut -c1-300 | tail -40; cp svn/world/monolith_world/newyear.json ev/ 2>/dev/null || true
+          grep -aq 'JOINTEST ALL DONE' ev/newyear.log && ! grep -a 'new year: .*\(Exception\|Error\)' ev/server_newyear.log
       - name: In the real game
         if: contains(github.event.head_commit.message, '[play]')
         run: |

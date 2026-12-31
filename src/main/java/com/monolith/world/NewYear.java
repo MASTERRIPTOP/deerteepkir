@@ -1,0 +1,413 @@
+package com.monolith.world;
+
+import com.google.gson.Gson;
+import com.google.gson.GsonBuilder;
+import com.monolith.world.core.Geo;
+import com.monolith.world.core.Mark;
+import com.monolith.world.core.Planet;
+import com.monolith.world.core.Site;
+import com.mojang.math.Transformation;
+import it.unimi.dsi.fastutil.ints.IntList;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.player.UseBlockCallback;
+import net.fabricmc.fabric.api.event.player.UseEntityCallback;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
+import net.minecraft.core.BlockPos;
+import net.minecraft.core.component.DataComponents;
+import net.minecraft.core.particles.ParticleTypes;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.protocol.game.ClientboundSetSubtitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitleTextPacket;
+import net.minecraft.network.protocol.game.ClientboundSetTitlesAnimationPacket;
+import net.minecraft.resources.Identifier;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundEvent;
+import net.minecraft.sounds.SoundEvents;
+import net.minecraft.sounds.SoundSource;
+import net.minecraft.util.Brightness;
+import net.minecraft.world.Container;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.damagesource.DamageTypes;
+import net.minecraft.world.entity.Display;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.EntitySpawnReason;
+import net.minecraft.world.entity.EntityType;
+import net.minecraft.world.entity.projectile.FireworkRocketEntity;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
+import net.minecraft.world.item.component.FireworkExplosion;
+import net.minecraft.world.item.component.Fireworks;
+import net.minecraft.world.level.ChunkPos;
+import net.minecraft.world.level.block.Block;
+import net.minecraft.world.level.block.Blocks;
+import net.minecraft.world.level.block.LeavesBlock;
+import net.minecraft.world.level.block.entity.RandomizableContainerBlockEntity;
+import net.minecraft.world.level.block.state.BlockState;
+import net.minecraft.world.level.levelgen.Heightmap;
+import net.minecraft.world.phys.AABB;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
+
+import java.lang.reflect.Field;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.time.Instant;
+import java.time.OffsetDateTime;
+import java.time.ZoneId;
+import java.time.ZonedDateTime;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Random;
+import java.util.Set;
+
+/**
+ * The turn of the year. From the twentieth of December to the fourteenth of January the first square is dressed for it: a tall fir behind the name, a row of
+ * small ones along the way, the figures of the coming year over the letters, snow on every roof, and Father Frost with his granddaughter, who has a present
+ * for everybody, once. At midnight by the clock of the owner's choosing the whole server counts the last seconds together, and then there are fireworks over
+ * the square and round every player wherever he is, and an aircraft lets chests down on parachutes. When the new year comes to one of the capitals of the
+ * map, its own sky lights up. Nothing here needs anything from the player's game: blocks, texts, rockets and sounds are the game's own.
+ */
+public final class NewYear {
+    private NewYear() { }
+    private static final int GOLD = 0xF0B04A, WHITE = 0xF4F4F0, GREY = 0xB0B8BC, RED = 0xE8605A, BLUE = 0x6FD0FF, GREEN = 0x4CD08C;
+    private static final long SEC = 1000, MIN = 60_000, HOUR = 3_600_000, DAY = 86_400_000;
+    private static final Random RND = new Random();
+
+    // ------------------------------------------------------------------ the clock
+    /** A trial may live at another hour than the world outside. */
+    private static long shift;
+    static long now() { return System.currentTimeMillis() + shift; }
+    private static ZoneId zone() { try { return ZoneId.of(Conf.now.new_year_zone); } catch (RuntimeException e) { return ZoneId.of("Europe/Moscow"); } }
+    /** The year this is about: the coming one before the holiday, the one that has begun after it. */
+    static int year() { ZonedDateTime t = Instant.ofEpochMilli(now()).atZone(zone()); return t.getMonthValue() >= 7 ? t.getYear() + 1 : t.getYear(); }
+    private static long midnight(ZoneId z) { return ZonedDateTime.of(year(), 1, 1, 0, 0, 0, 0, z).toInstant().toEpochMilli(); }
+    static long midnight() { return midnight(zone()); }
+    static boolean season() { if (!Conf.now.new_year) return false; long d = now() - midnight(); return d > -12 * DAY && d < 14 * DAY; }
+    /** Where the new year comes at another hour: the capitals of the map by the clocks of their real ones. */
+    private static final String[][] CLOCKS = {{"cn", "Asia/Shanghai", "в Китай"}, {"ru", "Europe/Moscow", "в Россию"}, {"il", "Asia/Jerusalem", "в Израиль"}, {"ua", "Europe/Kyiv", "в Украину"}, {"de", "Europe/Berlin", "в Германию"}, {"fr", "Europe/Paris", "во Францию"}, {"gb", "Europe/London", "в Британию"}, {"us", "America/New_York", "в США"}};
+
+    // ------------------------------------------------------------------ what has been done, kept in the world's folder
+    static final class Book {
+        /** By chunk: 1 its part of the decoration stands, 2 snow lies on it. */
+        Map<String, Integer> chunks = new HashMap<>();
+        /** Who has had his present, and in which year. */
+        Map<String, Integer> gifts = new HashMap<>();
+        /** What has been shown: "2027" the great show, "2027.cn" that of a capital, "2027+3" the small one three hours after. */
+        Set<String> shown = new HashSet<>();
+        /** The chests from the sky: x, y, z and until when they lie. */
+        List<long[]> crates = new ArrayList<>();
+    }
+    static Book book = new Book(); private static boolean dirty;
+    private static final Gson GSON = new GsonBuilder().disableHtmlEscaping().create();
+    private static Path file(MinecraftServer s) { return State.dir(s).resolve("newyear.json"); }
+    private static Site hub; private static int base, back;
+    static void load(MinecraftServer s) {
+        book = new Book(); dirty = false; plan = null; show = null; plane = null; falling.clear(); told.clear(); shift = 0;
+        try { Path f = file(s); if (Files.isRegularFile(f)) { Book b = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Book.class); if (b != null) { if (b.chunks == null) b.chunks = new HashMap<>(); if (b.gifts == null) b.gifts = new HashMap<>(); if (b.shown == null) b.shown = new HashSet<>(); if (b.crates == null) b.crates = new ArrayList<>(); book = b; } } } catch (Exception e) { System.err.println("[monolith_world] newyear.json: " + e); }
+        hub = Planet.get().layout.byId("hub"); if (hub != null) { int[] q = Cmd.arrive(hub); base = q[1] - 2; back = q.length > 3 ? q[3] : 0; }
+    }
+    static void save(MinecraftServer s) {
+        if (!dirty) return; try { Path f = file(s); Files.createDirectories(f.getParent()); Files.writeString(f, GSON.toJson(book), StandardCharsets.UTF_8); dirty = false; } catch (Exception e) { System.err.println("[monolith_world] newyear.json: " + e); }
+    }
+
+    // ------------------------------------------------------------------ the decoration, block by block
+    private record Put(int x, int y, int z, BlockState s) { }
+    /** Chunk by chunk, in the order in which it is set: a pumpkin before the snow under it, or a snowman would come to life. */
+    private static Map<Long, List<Put>> plan; private static final Set<BlockPos> BOXES = new HashSet<>();
+    private static void put(int u, int y, int v, BlockState s) { int x = hub.wx(u, v), z = hub.wz(u, v); plan.computeIfAbsent(ChunkPos.asLong(x >> 4, z >> 4), k -> new ArrayList<>()).add(new Put(x, base + y, z, s)); }
+    private static void put(int u, int y, int v, Block b) { put(u, y, v, b.defaultBlockState()); }
+    private static BlockState leaves() { return Blocks.SPRUCE_LEAVES.defaultBlockState().setValue(LeavesBlock.PERSISTENT, true); }
+    private static int any(int a, int b, int c) { int h = a * 73856093 ^ b * 19349663 ^ c * 83492791; h ^= h >>> 13; h *= 0x5bd1e995; return (h ^ h >>> 15) & 0x7fffffff; }
+    private static final String[] FIGURES = {"01110 10001 10001 10001 10001 10001 01110", "00100 01100 00100 00100 00100 00100 01110", "01110 10001 00001 00110 01000 10000 11111", "11110 00001 00001 01110 00001 00001 11110", "00010 00110 01010 10010 11111 00010 00010",
+            "11111 10000 11110 00001 00001 10001 01110", "01110 10000 10000 11110 10001 10001 01110", "11111 00001 00010 00100 01000 01000 01000", "01110 10001 10001 01110 10001 10001 01110", "01110 10001 10001 01111 00001 00001 01110"};
+    private static final String[] STAR = {"...#...", "...#...", "..###..", "#######", ".#####.", ".##.##.", "##...##"};
+    private static final Block[] WRAPS = {Blocks.RED_GLAZED_TERRACOTTA, Blocks.WHITE_GLAZED_TERRACOTTA, Blocks.LIME_GLAZED_TERRACOTTA, Blocks.YELLOW_GLAZED_TERRACOTTA, Blocks.CYAN_GLAZED_TERRACOTTA, Blocks.MAGENTA_GLAZED_TERRACOTTA};
+
+    private static void draw() {
+        plan = new HashMap<>(); BOXES.clear(); if (hub == null) return;
+        // the year over the name, bright on a black wall like the letters under it, and to be read from both sides
+        String y = String.valueOf(year()); int[] at = {-19, -11, 7, 15};
+        for (int side = -1; side <= 1; side += 2) for (int u = 5; u <= 21; u++) for (int h = 14; h <= 23; h++) put(side * u, h, 0, h == 23 ? Blocks.RED_CONCRETE : Blocks.BLACK_CONCRETE);
+        for (int face = -1; face <= 1; face += 2) for (int n = 0; n < 4; n++) { String[] row = FIGURES[y.charAt(n) - '0'].split(" "); for (int r = 0; r < 7; r++) for (int k = 0; k < 5; k++) if (row[r].charAt(k) == '1') put(face * (at[n] + k), 21 - r, face, (r + k & 1) == 0 ? Blocks.OCHRE_FROGLIGHT : Blocks.GOLD_BLOCK); }
+        great(19, -18, 38, 10); for (int v = 13; v <= 27; v += 7) for (int side = -1; side <= 1; side += 2) small(side * 9, v);
+        for (int side = -1; side <= 1; side += 2) { put(side * 9, 3, 32, face(Blocks.CARVED_PUMPKIN, back + 180)); put(side * 9, 2, 32, Blocks.SNOW_BLOCK); put(side * 9, 1, 32, Blocks.SNOW_BLOCK); }
+        // presents at the foot of the tall one as well
+        for (int k = 0; k < 14; k++) { double a = k * Math.PI * 2 / 14; box(19 + (int) Math.round(Math.cos(a) * 11.5), -18 + (int) Math.round(Math.sin(a) * 11.5), k); if (k % 3 == 0) put(19 + (int) Math.round(Math.cos(a) * 11.5), 2, -18 + (int) Math.round(Math.sin(a) * 11.5), WRAPS[(k + 2) % WRAPS.length]); }
+    }
+    private static BlockState face(Block b, float yaw) { return b.defaultBlockState().setValue(net.minecraft.world.level.block.CarvedPumpkinBlock.FACING, net.minecraft.core.Direction.fromYRot(yaw)); }
+    private static void box(int u, int v, int k) { put(u, 1, v, WRAPS[Math.floorMod(k, WRAPS.length)]); BOXES.add(new BlockPos(hub.wx(u, v), base + 1, hub.wz(u, v))); }
+    /** The tall fir: skirts of branches one over another, two garlands winding up it, balls, and a star. */
+    private static void great(int cu, int cv, int high, double wide) {
+        for (int y = 1; y < high; y++) for (int d = -1; d <= 1; d++) { put(cu + d, y, cv, Blocks.SPRUCE_LOG); if (d != 0) put(cu, y, cv + d, Blocks.SPRUCE_LOG); }
+        for (int y = 4; y <= high; y++) {
+            double t = (y - 4) / (double) (high - 4), tier = (y - 4) % 6 / 6.0, r = Math.max(0.6, wide * (1 - t) * 0.84 + 2.3 * (1 - tier) * (1 - 0.65 * t)); int q = (int) Math.ceil(r);
+            for (int dv = -q; dv <= q; dv++) for (int du = -q; du <= q; du++) {
+                double d = Math.hypot(du, dv); if (d > r || Math.abs(du) + Math.abs(dv) <= 1 && y < high || d < r - 2.4 && (y - 4) % 6 != 0) continue; BlockState s = leaves();
+                if (d > r - 1.05) {
+                    double a = Math.atan2(dv, du) / (2 * Math.PI) + 0.5; boolean one = false, two = false; for (int n = 0; n < 6; n++) { if ((int) Math.floor(9 * (a + n)) == y - 4) one = true; if ((int) Math.floor(9 * (a + n + 0.5)) == y - 4) two = true; }
+                    int h = any(du, y, dv) % 23; if (one || two) s = ((du + dv & 1) == 0 ? one ? Blocks.OCHRE_FROGLIGHT : Blocks.PEARLESCENT_FROGLIGHT : one ? Blocks.GOLD_BLOCK : Blocks.RED_CONCRETE).defaultBlockState(); else if (h == 0) s = Blocks.RED_CONCRETE.defaultBlockState(); else if (h == 1) s = Blocks.GOLD_BLOCK.defaultBlockState(); else if (h == 2) s = Blocks.SEA_LANTERN.defaultBlockState();
+                }
+                put(cu + du, y, cv + dv, s);
+            }
+        }
+        for (int r = 0; r < 7; r++) for (int k = 0; k < 7; k++) if (STAR[r].charAt(k) == '#') put(cu + k - 3, high + 7 - r, cv, (r + k & 1) == 0 ? Blocks.OCHRE_FROGLIGHT : Blocks.GOLD_BLOCK);
+    }
+    private static final double[] SMALL = {2.5, 2.1, 1.4, 1.9, 1.4, 1.0, 0.4};
+    private static void small(int cu, int cv) {
+        put(cu, 1, cv, Blocks.SPRUCE_LOG);
+        for (int i = 0; i < SMALL.length; i++) for (int dv = -2; dv <= 2; dv++) for (int du = -2; du <= 2; du++) {
+            double d = Math.hypot(du, dv); if (d > SMALL[i]) continue; int h = any(cu + du, i, cv + dv) % 9; boolean rim = d > SMALL[i] - 1.1;
+            put(cu + du, 2 + i, cv + dv, d < 0.5 && i < 5 ? Blocks.SPRUCE_LOG.defaultBlockState() : rim && h == 0 ? Blocks.OCHRE_FROGLIGHT.defaultBlockState() : rim && h == 1 ? Blocks.PEARLESCENT_FROGLIGHT.defaultBlockState() : rim && h == 2 ? Blocks.RED_CONCRETE.defaultBlockState() : leaves());
+        }
+        put(cu, 9, cv, Blocks.OCHRE_FROGLIGHT); int k = any(cu, 1, cv);
+        box(cu + 2, cv + 1, k); box(cu - 2, cv, k + 1); box(cu, cv + 2, k + 2); box(cu + 1, cv - 2, k + 3);
+    }
+
+    private static final int FLAGS = Block.UPDATE_CLIENTS | Block.UPDATE_KNOWN_SHAPE;
+    private static long looked;
+    /** One chunk of the town after another, as they are loaded: dressed while the holiday lasts, as it was when it is over. */
+    private static void dress(ServerLevel l, boolean on) {
+        if (hub == null || !on && book.chunks.isEmpty()) return; if (plan == null) draw();
+        int r = Math.max(hub.hu, hub.hv), n = 2 * (r >> 4) + 1, x0 = (hub.x - r) >> 4, z0 = (hub.z - r) >> 4;
+        for (int tries = 0; tries < 24; tries++) {
+            int k = (int) (looked++ % ((long) (n + 1) * (n + 1))), cx = x0 + k % (n + 1), cz = z0 + k / (n + 1); String key = cx + " " + cz; int has = book.chunks.getOrDefault(key, 0); if (on ? has == 3 : has == 0) continue;
+            if (on && !plan.containsKey(ChunkPos.asLong(cx, cz)) && !town(cx, cz) || !Mend.ready(l, cx, cz)) continue;
+            if (on) { if ((has & 1) == 0) for (Put p : plan.getOrDefault(ChunkPos.asLong(cx, cz), List.of())) { BlockPos at = new BlockPos(p.x, p.y, p.z); BlockState was = l.getBlockState(at); if (was.isAir() || was.is(Blocks.SNOW)) l.setBlock(at, p.s, FLAGS); } snow(l, cx, cz, true); book.chunks.put(key, 3); }
+            else {
+                for (Put p : plan.getOrDefault(ChunkPos.asLong(cx, cz), List.of())) { BlockPos at = new BlockPos(p.x, p.y, p.z); if (!l.getBlockState(at).is(p.s.getBlock())) continue; l.setBlock(at, Blocks.AIR.defaultBlockState(), FLAGS); if (l.getBlockState(at.above()).is(Blocks.SNOW)) l.setBlock(at.above(), Blocks.AIR.defaultBlockState(), FLAGS); }
+                snow(l, cx, cz, false); book.chunks.remove(key); if (book.chunks.isEmpty()) plan = null;
+            }
+            dirty = true; return;
+        }
+    }
+    private static boolean town(int cx, int cz) { for (int k = 0; k < 4; k++) if (hub.holds((cx << 4) + (k & 1) * 15, (cz << 4) + (k >> 1) * 15)) return true; return false; }
+    /** A thin cover on whatever in the town has a whole top: lamps melt it away about themselves, as they do. */
+    private static void snow(ServerLevel l, int cx, int cz, boolean on) {
+        BlockState white = Blocks.SNOW.defaultBlockState();
+        for (int k = 0; k < 256; k++) {
+            int x = (cx << 4) + (k & 15), z = (cz << 4) + (k >> 4); if (!hub.holds(x, z)) continue; BlockPos at = new BlockPos(x, l.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z), z); BlockState s = l.getBlockState(at);
+            if (on) { if (s.isAir() && l.getBlockState(at.below()).isFaceSturdy(l, at.below(), net.minecraft.core.Direction.UP) && white.canSurvive(l, at)) l.setBlock(at, white, FLAGS); } else if (s.is(Blocks.SNOW)) l.setBlock(at, Blocks.AIR.defaultBlockState(), FLAGS);
+        }
+    }
+
+    // ------------------------------------------------------------------ who stands on the square, and what is written over it
+    private static final String CLOCK = "mw_ny_clock", FROST = "mw_ny_frost", MAIDEN = "mw_ny_maiden", CALL = "mw_ny_call";
+    private static final Map<String, Integer> gone = new HashMap<>();
+    private static double wx(double u, double v) { return hub.x + 0.5 + switch (hub.rot) { case 0 -> u; case 1 -> -v; case 2 -> -u; default -> v; }; }
+    private static double wz(double u, double v) { return hub.z + 0.5 + switch (hub.rot) { case 0 -> v; case 1 -> u; case 2 -> -v; default -> -u; }; }
+    private static boolean near(ServerLevel l, double u, double v, double r) { double x = wx(u, v), z = wz(u, v); for (ServerPlayer p : l.players()) if (Geo.dist((int) x, (int) z, p.getX(), p.getZ()) < r) return true; return false; }
+    /** The one that stands there under this name; more of them are taken away; null when it has not been there twice running. */
+    private static Entity one(ServerLevel l, String tag, double x, double y, double z) {
+        Entity a = null; for (Entity e : l.getEntities((Entity) null, new AABB(x - 6, y - 6, z - 6, x + 6, y + 10, z + 6), q -> q.getTags().contains(tag))) { if (a == null) a = e; else e.discard(); } if (a != null) gone.remove(tag); return a;
+    }
+    private static boolean missing(String tag) { return gone.merge(tag, 1, Integer::sum) >= 3; }
+    private static void people(MinecraftServer s, ServerLevel l, boolean on) {
+        if (hub == null || !near(l, 0, 20, 90) || !l.isLoaded(BlockPos.containing(wx(0, 20), base, wz(0, 20)))) return;
+        for (int i = 0; i < 2; i++) {
+            String tag = i == 0 ? FROST : MAIDEN; double x = wx(i == 0 ? -6 : 6, 21), z = wz(i == 0 ? -6 : 6, 21); Entity e = one(l, tag, x, base + 1, z); if (!on) { if (e != null) e.discard(); continue; }
+            if (e == null) { if (missing(tag)) { gone.remove(tag); int c = i == 0 ? 0xB3222C : 0x7FC8F0; String trim = ",\"minecraft:trim\":{pattern:\"minecraft:coast\",material:\"minecraft:quartz\"}"; StringBuilder q = new StringBuilder(); for (String[] w : new String[][]{{"head", "helmet"}, {"chest", "chestplate"}, {"legs", "leggings"}, {"feet", "boots"}}) q.append(w[0]).append(":{id:\"minecraft:leather_").append(w[1]).append("\",count:1,components:{\"minecraft:dyed_color\":").append(c).append(trim).append("}},"); q.append("mainhand:{id:\"minecraft:").append(i == 0 ? "end_rod" : "snowball").append("\",count:1}");
+                Brain.run(s, l, String.format(Locale.ROOT, "summon minecraft:mannequin %.2f %d %.2f ", x, base + 1, z) + "{Rotation:[" + (back + 180 + (i == 0 ? -40 : 40)) + "f,0f],Invulnerable:1b,immovable:1b,PersistenceRequired:1b,CustomName:\"" + (i == 0 ? "Дед Мороз" : "Снегурочка") + "\",CustomNameVisible:1b,description:\"ПКМ: подарок\",Tags:[\"mw\",\"mw_ny\",\"" + tag + "\"],profile:{texture:\"minecraft:entity/player/" + (i == 0 ? "wide/ari" : "slim/sunny") + "\"},equipment:{" + q + "}}"); }
+                continue; }
+            ServerPlayer p = (ServerPlayer) l.getNearestPlayer(x, base + 1, z, 8, false); if (p != null) e.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, p.getEyePosition());
+        }
+        text(l, on, CLOCK, wx(0, 2.3), base + 24.6, wz(0, 2.3), back + 180, 7, sign());
+        text(l, on, CALL, wx(0, 27), base + 4.2, wz(0, 27), Float.NaN, 1.6f, Component.literal("ПОДАРОК КАЖДОМУ\n").withColor(GOLD).append(Component.literal("нажми на коробку под ёлкой\nили на Деда Мороза").withColor(WHITE)));
+    }
+    private static final Map<String, String> SHOWN = new HashMap<>();
+    /** Words in the air. Without a way to look they turn to whoever reads them. */
+    private static void text(ServerLevel l, boolean on, String tag, double x, double y, double z, float yaw, float size, Component c) {
+        Entity e = one(l, tag, x, y, z); if (!on) { if (e != null) e.discard(); return; } Display.TextDisplay t = e instanceof Display.TextDisplay d ? d : null; boolean fresh = t == null;
+        if (fresh) { if (!missing(tag)) return; gone.remove(tag); t = EntityType.TEXT_DISPLAY.create(l, EntitySpawnReason.COMMAND); if (t == null) return; t.addTag("mw"); t.addTag("mw_ny"); t.addTag(tag); t.setPos(x, y, z); boolean turns = Float.isNaN(yaw); if (!turns) t.setYRot(yaw); t.setBillboardConstraints(turns ? Display.BillboardConstraints.CENTER : Display.BillboardConstraints.FIXED); t.setLineWidth(2000); t.setBackgroundColor(0); t.setFlags((byte) 1); t.setBrightnessOverride(Brightness.FULL_BRIGHT); t.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(size, size, size), new Quaternionf())); }
+        String now = c.getString(); if (fresh || !now.equals(SHOWN.get(tag))) { t.setText(c); SHOWN.put(tag, now); } if (fresh) l.addFreshEntity(t);
+    }
+    private static Component sign() {
+        long left = midnight() - now(); if (left <= 0) return Component.literal("С НОВЫМ ГОДОМ!").withColor(GOLD); long s = (left + 999) / 1000;
+        return Component.literal("ДО НОВОГО ГОДА\n").withColor(WHITE).append(Component.literal(s >= 172800 ? s / 86400 + " дн" : String.format("%02d:%02d:%02d", s / 3600, s / 60 % 60, s % 60)).withColor(GOLD));
+    }
+
+    // ------------------------------------------------------------------ the presents
+    static void init() {
+        UseBlockCallback.EVENT.register((p, l, hand, hit) -> { if (hand != InteractionHand.MAIN_HAND || !(p instanceof ServerPlayer sp) || !(l instanceof ServerLevel sl) || !BOXES.contains(hit.getBlockPos()) || !WorldMod.on(sl) || !season() || p.isSpectator()) return InteractionResult.PASS; if (!l.getBlockState(hit.getBlockPos()).is(net.minecraft.tags.BlockTags.TERRACOTTA) && !glazed(l.getBlockState(hit.getBlockPos()))) return InteractionResult.PASS; gift(sp); return InteractionResult.SUCCESS; });
+        UseEntityCallback.EVENT.register((p, l, hand, e, hit) -> { if (!(p instanceof ServerPlayer sp) || !(l instanceof ServerLevel sl) || !(e.getTags().contains(FROST) || e.getTags().contains(MAIDEN))) return InteractionResult.PASS; if (hand == InteractionHand.MAIN_HAND && season()) { sl.playSound(null, e.blockPosition(), SoundEvents.VILLAGER_CELEBRATE, SoundSource.NEUTRAL, 1f, 0.7f); gift(sp); } return InteractionResult.SUCCESS; });
+        // the sky is full of rockets: none of them hurts anybody while they fly for the holiday
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((who, src, much) -> show == null || !src.is(DamageTypes.FIREWORKS));
+        ServerPlayConnectionEvents.JOIN.register((h, out, s) -> joined.put(h.player.getUUID(), s.getTickCount() + 120));
+    }
+    private static boolean glazed(BlockState s) { for (Block b : WRAPS) if (s.is(b)) return true; return false; }
+    private static final Map<java.util.UUID, Integer> joined = new HashMap<>(); private static final Map<java.util.UUID, Long> asked = new HashMap<>();
+    /** His present, once a year: money of the MONOLITH mod, and what the owner has put on the list. */
+    static void gift(ServerPlayer p) {
+        long t = System.currentTimeMillis(); Long was = asked.put(p.getUUID(), t); if (was != null && t - was < 700) return; String id = p.getStringUUID();
+        if (Integer.valueOf(year()).equals(book.gifts.get(id))) { p.sendSystemMessage(Component.literal("Свой подарок ты уже забрал. С праздником!").withColor(GREY)); return; }
+        book.gifts.put(id, year()); dirty = true; ServerLevel l = (ServerLevel) p.level(); int n = 0;
+        for (String line : Conf.now.new_year_gifts) { String[] w = line.trim().split("\\s+"); Identifier k = Identifier.tryParse(w[0]); var it = k == null ? null : BuiltInRegistries.ITEM.getOptional(k).orElse(null); if (it == null || it == Items.AIR) continue; int many = 1; try { if (w.length > 1) many = Math.max(1, Math.min(64, Integer.parseInt(w[1]))); } catch (NumberFormatException e) { many = 1; } ItemStack st = it == Items.FIREWORK_ROCKET ? rocket(many, 2) : new ItemStack(it, many); if (!p.getInventory().add(st)) p.drop(st, false); n++; }
+        if (Brain.ARSENAL && Conf.now.new_year_money > 0) Brain.run(l.getServer(), l, "monolith money give " + p.getGameProfile().name() + " " + Conf.now.new_year_money);
+        p.sendSystemMessage(Component.literal("С Новым " + year() + " годом! ").withColor(GOLD).append(Component.literal("Твой подарок" + (Brain.ARSENAL && Conf.now.new_year_money > 0 ? ": " + Conf.now.new_year_money + " кр и вещи в рюкзаке" : " в рюкзаке") + ". Ракеты запускай куда хочешь.").withColor(WHITE)));
+        l.playSound(null, p.blockPosition(), SoundEvents.PLAYER_LEVELUP, SoundSource.PLAYERS, 1f, 1.2f); l.sendParticles(ParticleTypes.FIREWORK, p.getX(), p.getY() + 1.2, p.getZ(), 40, 0.5, 0.7, 0.5, 0.12);
+        System.out.println("[monolith_world] new year: a present for " + p.getGameProfile().name() + ", " + n + " things");
+    }
+
+    // ------------------------------------------------------------------ rockets
+    private static final int[][] HUES = {{0xFFC83D, 0xFFF3C0}, {0xE8302A, 0xFFFFFF}, {0x3A7BFF, 0xFFFFFF}, {0x3FD96B, 0xFFC83D}, {0xB04CFF, 0xFF8AD8}, {0x35E0E0, 0xFFFFFF}, {0xFF7A1A, 0xFFC83D}, {0xFFFFFF, 0xC8E4FF}};
+    static ItemStack rocket(int n, int flight) {
+        int[] h = HUES[RND.nextInt(HUES.length)], g = HUES[RND.nextInt(HUES.length)]; FireworkExplosion.Shape[] all = {FireworkExplosion.Shape.LARGE_BALL, FireworkExplosion.Shape.LARGE_BALL, FireworkExplosion.Shape.BURST, FireworkExplosion.Shape.STAR}; FireworkExplosion.Shape sh = all[RND.nextInt(all.length)];
+        List<FireworkExplosion> e = new ArrayList<>(); e.add(new FireworkExplosion(sh, IntList.of(h[0], h[1]), IntList.of(h[1]), RND.nextInt(3) > 0, RND.nextInt(3) > 0)); if (RND.nextInt(3) == 0) e.add(new FireworkExplosion(FireworkExplosion.Shape.SMALL_BALL, IntList.of(g[0]), IntList.of(g[1]), false, true));
+        ItemStack s = new ItemStack(Items.FIREWORK_ROCKET, n); s.set(DataComponents.FIREWORKS, new Fireworks(flight, e)); return s;
+    }
+    static int fired;
+    private static void fire(ServerLevel l, double x, double y, double z, ItemStack what) { if (!l.isLoaded(BlockPos.containing(x, y, z))) return; FireworkRocketEntity r = new FireworkRocketEntity(l, x, y, z, what); r.addTag("mw_ny"); l.addFreshEntity(r); fired++; }
+
+    // ------------------------------------------------------------------ the show
+    private static final class Show { int n, length; boolean great; List<Site> over = new ArrayList<>(); List<double[]> seats = new ArrayList<>(); }
+    private static Show show;
+    static boolean on() { return show != null; }
+    static void begin(MinecraftServer s, boolean great, int seconds, List<Site> over) {
+        Show w = new Show(); w.great = great; w.length = Math.max(20, seconds) * 20; w.over.addAll(over); show = w; System.out.println("[monolith_world] new year: a show of " + seconds + " s" + (great ? ", the great one" : "") + (over.isEmpty() ? "" : " over " + over.get(0).name));
+        if (great) { for (ServerPlayer p : s.getPlayerList().getPlayers()) { title(p, "С НОВЫМ ГОДОМ!", "MONOLITH ARSENAL, " + year(), GOLD, 10, 90, 30); p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(SoundEvents.UI_TOAST_CHALLENGE_COMPLETE), SoundSource.MASTER, p.getX(), p.getY(), p.getZ(), 1.4f, 1f, RND.nextLong())); } Events.all(s, "С Новым " + year() + " годом! Пусть небо горит только салютом.", GOLD); }
+    }
+    static void stop() { show = null; }
+    private static void title(ServerPlayer p, String big, String under, int colour, int in, int stay, int out) { p.connection.send(new ClientboundSetTitlesAnimationPacket(in, stay, out)); p.connection.send(new ClientboundSetSubtitleTextPacket(Component.literal(under).withColor(WHITE))); p.connection.send(new ClientboundSetTitleTextPacket(Component.literal(big).withColor(colour))); }
+    private static void sound(ServerPlayer p, SoundEvent e, float loud, float pitch) { p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(e), SoundSource.MASTER, p.getX(), p.getY(), p.getZ(), loud, pitch, RND.nextLong())); }
+
+    private static void play(MinecraftServer s, ServerLevel l) {
+        Show w = show; if (w == null) return; int n = w.n++;
+        if (n % 20 == 0) {
+            // where rockets go up: over the square if anybody is in the town, over the capitals whose hour it is, and round every other player or knot of players
+            w.seats.clear(); if (hub != null && near(l, 0, 0, 170)) w.seats.add(new double[]{hub.x, hub.z, 0, 1}); for (Site c : w.over) for (ServerPlayer p : l.players()) if (Geo.dist(c.x, c.z, p.getX(), p.getZ()) < 260) { w.seats.add(new double[]{c.x, c.z, Planet.get().ground(c.x, c.z) + 1, 2}); break; }
+            for (ServerPlayer p : l.players()) { if (p.isSpectator() && w.seats.size() > 0) continue; boolean seen = false; for (double[] q : w.seats) if (Geo.dist((int) q[0], (int) q[1], p.getX(), p.getZ()) < (q[3] == 0 ? 70 : 150)) seen = true; if (!seen && w.seats.size() < 40) w.seats.add(new double[]{p.getX(), p.getZ(), p.getY(), 0}); }
+        }
+        boolean end = w.length - n < 500 && w.great; int gap = end ? 7 : w.great ? 15 : 24;
+        if (n % gap == 0) for (double[] q : w.seats) volley(l, q, end, w.great);
+        if (w.great && n == 460 && Conf.now.new_year_crates > 0) { drop(s, l); for (double[] q : w.seats) if (q[3] == 0) lone(l, q); }
+        if (n >= w.length) { show = null; if (w.great) Events.all(s, "Подарок у Деда Мороза на площади Мирного ждёт каждого до 14 января.", GREEN); }
+    }
+    private static void volley(ServerLevel l, double[] q, boolean end, boolean great) {
+        if (q[3] == 1) {                                                                                             // the square: by pairs, on either side of the name
+            int pairs = end ? 2 : 1; for (int i = 0; i < pairs; i++) { int u = 8 + RND.nextInt(38), v = RND.nextInt(3) == 0 ? -46 : RND.nextInt(80) - 34; ItemStack r = rocket(1, end ? 2 + RND.nextInt(2) : 2); for (int side = -1; side <= 1; side += 2) fire(l, wx(side * u, v), base + 1.2, wz(side * u, v), r.copy()); } if (great && RND.nextInt(4) == 0) fire(l, wx(0, -9), base + 1.2, wz(0, -9), rocket(1, 3)); return;
+        }
+        int many = end ? 3 : great ? 2 : 1; for (int i = 0; i < many; i++) { double a = RND.nextDouble() * Math.PI * 2, r = 20 + RND.nextDouble() * 26, x = q[0] + Math.cos(a) * r, z = q[1] + Math.sin(a) * r; int top = l.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z)); fire(l, x, q[3] == 0 && q[2] > top + 40 ? q[2] - 12 : top + 0.5, z, rocket(1, 1 + RND.nextInt(3))); }
+    }
+
+    // ------------------------------------------------------------------ the aircraft and its chests
+    private static final class Plane { Entity e; Object st, ctl; int n; double from = 176, to = -230, step = 2.3; float yaw; }
+    private static Plane plane; private static final class Fall { Entity e; double x, y, z; int floor; }
+    private static final List<Fall> falling = new ArrayList<>(); private static int owed, spaced;
+    static String flight = "none yet";
+    private static Object get(Object o, String f) throws ReflectiveOperationException { return o.getClass().getField(f).get(o); }
+    private static void set(Object o, String f, Object v) throws ReflectiveOperationException { Field q = o.getClass().getField(f); q.set(o, v); }
+    /** The great load: an aircraft of the MONOLITH mod comes over the square with its ramp down; without the mod the chests come down all the same. */
+    static void drop(MinecraftServer s, ServerLevel l) {
+        if (hub == null || !near(l, 0, 0, 170)) return; int here = 0; for (ServerPlayer p : l.players()) if (!p.isSpectator() && Geo.dist(hub.x, hub.z, p.getX(), p.getZ()) < 200) here++;
+        owed = Math.max(4, Math.min(24, Conf.now.new_year_crates * Math.max(1, here))); spaced = 0; plane = new Plane(); Plane a = plane; a.yaw = back;
+        if (Brain.ARSENAL) try {
+            var type = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.fromNamespaceAndPath("monolith_f35b", "il76")).orElseThrow(); a.e = type.create(l, EntitySpawnReason.COMMAND); a.st = get(a.e, "st"); a.ctl = get(a.e, "ctl"); set(a.e, "rails", true); a.e.addTag("mw_ny"); lead(a, a.from); l.addFreshEntity(a.e); flight = "il76";
+        } catch (Throwable e) { flight = "without an aircraft: " + e; System.err.println("[monolith_world] new year: " + flight); if (a.e != null) a.e.discard(); a.e = null; } else flight = "without the MONOLITH mod";
+        for (ServerPlayer p : l.players()) if (Geo.dist(hub.x, hub.z, p.getX(), p.getZ()) < 200) p.sendSystemMessage(Component.literal("Смотри вверх: самолёт сбрасывает подарки! Ящиков " + owed + ", кто первый, того и добыча.").withColor(BLUE));
+    }
+    /** Where it is and how it looks: wheels up, engines running, the ramp open while it is over the square. */
+    private static void lead(Plane a, double v) throws ReflectiveOperationException {
+        double x = wx(0, v), z = wz(0, v), y = base + 66; Class<?> v3 = Class.forName("com.monolith.f35b.physics.V3"), quat = Class.forName("com.monolith.f35b.physics.Quat"); var make = v3.getConstructor(double.class, double.class, double.class); double fx = wx(0, v - 1) - x, fz = wz(0, v - 1) - z;
+        set(a.st, "pos", make.newInstance(x, y, z)); set(a.st, "vel", make.newInstance(fx * 60, 0d, fz * 60)); set(a.st, "omega", make.newInstance(0d, 0d, 0d)); set(a.st, "q", quat.getMethod("fromYawPitchRoll", double.class, double.class, double.class).invoke(null, (double) a.yaw, 0d, 0d));
+        set(a.st, "onGround", false); set(a.st, "gear", 0d); set(a.st, "engine", 1d); set(a.st, "n1", 0.8); set(a.st, "bays", Math.max(0, Math.min(1, Math.min((120 - v) / 40, (v + 130) / 40)))); set(a.ctl, "gearUp", true); set(a.ctl, "engineOn", true); set(a.ctl, "throttle", 0.7); a.e.setPos(x, y, z);
+    }
+    private static void fly(MinecraftServer s, ServerLevel l) {
+        Plane a = plane; if (a == null) return; double v = a.from - a.step * a.n++; if (v < a.to) { if (a.e != null) a.e.discard(); plane = null; return; }
+        if (a.e != null) try { if (a.e.isRemoved()) a.e = null; else lead(a, v); } catch (Throwable e) { a.e.discard(); a.e = null; flight = "lost: " + e; }
+        if (v < 52 && v > -50 && owed > 0 && --spaced <= 0) { spaced = Math.max(1, (int) (102 / a.step / Math.max(1, Math.max(4, owed)) * 0.9)); for (int k = 0; k < 14; k++) { int u = RND.nextInt(80) - 40, w = (int) v + RND.nextInt(17) - 8; if (Math.abs(w) > 46) continue; if (chute(s, l, wx(u, w), base + 62, wz(u, w), base)) { owed--; break; } } }
+    }
+    /** One chest under its canopy; false if it could not land there. */
+    private static boolean chute(MinecraftServer s, ServerLevel l, double x, double from, double z, int ground) {
+        int bx = (int) Math.floor(x), bz = (int) Math.floor(z), top = l.getHeight(Heightmap.Types.MOTION_BLOCKING, bx, bz); if (ground > Integer.MIN_VALUE && (top < ground - 1 || top > ground + 3)) return false; BlockPos at = new BlockPos(bx, top, bz); BlockState b = l.getBlockState(at.below()); if (!b.getFluidState().isEmpty() || !b.isFaceSturdy(l, at.below(), net.minecraft.core.Direction.UP) || !(l.getBlockState(at).isAir() || l.getBlockState(at).is(Blocks.SNOW))) return false;
+        String tag = "mw_ny_c" + Long.toHexString(RND.nextLong()); StringBuilder q = new StringBuilder(); String part = "{id:\"minecraft:block_display\",Tags:[\"mw_ny\"],view_range:4f,brightness:{sky:15,block:15},block_state:{Name:\"minecraft:%s\"},transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[%.2ff,%.2ff,%.2ff],scale:[%.2ff,%.2ff,%.2ff]}}"; double[][] w = {{-1.7, 3.5, -1.7, 3.4, 0.35, 3.4}, {-1.15, 3.85, -1.15, 2.3, 0.3, 2.3}, {-1.5, 1, -1.5, 0.07, 2.5, 0.07}, {1.43, 1, -1.5, 0.07, 2.5, 0.07}, {-1.5, 1, 1.43, 0.07, 2.5, 0.07}, {1.43, 1, 1.43, 0.07, 2.5, 0.07}};
+        for (int i = 0; i < w.length; i++) q.append(i == 0 ? "" : ",").append(String.format(Locale.ROOT, part, i == 0 ? "white_wool" : i == 1 ? "red_wool" : "white_concrete", w[i][0], w[i][1], w[i][2], w[i][3], w[i][4], w[i][5]));
+        Brain.run(s, l, String.format(Locale.ROOT, "summon minecraft:block_display %.2f %.2f %.2f ", bx + 0.5, from, bz + 0.5) + "{Tags:[\"mw_ny\",\"" + tag + "\"],teleport_duration:3,view_range:4f,brightness:{sky:15,block:15},block_state:{Name:\"minecraft:red_glazed_terracotta\"},transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[-0.5f,0f,-0.5f],scale:[1f,1f,1f]},Passengers:[" + q + "]}");
+        for (Entity e : l.getEntities((Entity) null, new AABB(bx - 2, from - 2, bz - 2, bx + 3, from + 3, bz + 3), o -> o.getTags().contains(tag))) { Fall f = new Fall(); f.e = e; f.x = bx + 0.5; f.y = from; f.z = bz + 0.5; f.floor = top; falling.add(f); return true; } return false;
+    }
+    private static void fall(MinecraftServer s, ServerLevel l) {
+        for (var it = falling.iterator(); it.hasNext(); ) {
+            Fall f = it.next(); f.y -= 0.42; if (f.y > f.floor && !f.e.isRemoved()) { f.e.setPos(f.x, f.y, f.z); continue; } it.remove(); for (Entity p : List.copyOf(f.e.getPassengers())) p.discard(); f.e.discard();
+            BlockPos at = new BlockPos((int) Math.floor(f.x), f.floor, (int) Math.floor(f.z)); if (!l.getBlockState(at).isAir() && !l.getBlockState(at).is(Blocks.SNOW)) continue; l.setBlock(at, Blocks.BARREL.defaultBlockState(), 3);
+            Brain.run(s, l, "data merge block " + at.getX() + " " + at.getY() + " " + at.getZ() + " {CustomName:\"Новогодний ящик\",LootTable:\"monolith_world:chests/newyear" + (Brain.ARSENAL ? "" : "_plain") + "\"}"); book.crates.add(new long[]{at.getX(), at.getY(), at.getZ(), System.currentTimeMillis() + 15 * MIN}); dirty = true;
+            l.playSound(null, at, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.MASTER, 2f, 1.4f); l.sendParticles(ParticleTypes.FIREWORK, f.x, f.floor + 0.6, f.z, 30, 0.4, 0.3, 0.4, 0.1);
+        }
+    }
+    /** Whoever is far from the square at midnight has a chest come down near him. */
+    private static void lone(ServerLevel l, double[] q) {
+        for (int k = 0; k < 24; k++) { double a = RND.nextDouble() * Math.PI * 2, r = 9 + RND.nextInt(16); int x = (int) Math.floor(q[0] + Math.cos(a) * r), z = (int) Math.floor(q[1] + Math.sin(a) * r); if (!l.isLoaded(new BlockPos(x, 64, z))) continue; Site at = Planet.get().layout.at(x, z); if (at != null && !at.peace) continue; int top = l.getHeight(Heightmap.Types.MOTION_BLOCKING, x, z); if (chute(l.getServer(), l, x, top + 46, z, Integer.MIN_VALUE)) return; }
+    }
+    /** An opened chest goes, and one that has lain for a quarter of an hour; till then a spark over it says where it is. */
+    private static void crates(ServerLevel l) {
+        for (var it = book.crates.iterator(); it.hasNext(); ) {
+            long[] c = it.next(); BlockPos at = new BlockPos((int) c[0], (int) c[1], (int) c[2]); if (!l.isLoaded(at)) { if (System.currentTimeMillis() > c[3] + 3 * DAY) { it.remove(); dirty = true; } continue; }
+            if (!l.getBlockState(at).is(Blocks.BARREL)) { it.remove(); dirty = true; continue; } boolean late = System.currentTimeMillis() > c[3]; if (l.getBlockEntity(at) instanceof RandomizableContainerBlockEntity b) { if (late || b.getLootTable() == null && ((Container) b).isEmpty()) { b.setLootTable(null); b.clearContent(); late = true; } }
+            if (late) { l.setBlock(at, Blocks.AIR.defaultBlockState(), 3); it.remove(); dirty = true; } else l.sendParticles(ParticleTypes.END_ROD, at.getX() + 0.5, at.getY() + 2.2, at.getZ() + 0.5, 5, 0.05, 0.9, 0.05, 0.01);
+        }
+    }
+
+    // ------------------------------------------------------------------ the song of the fir, 1905: L. Bekman to the words of R. Kudasheva
+    private static final int[][] SONG = {{6, 15, 15, 13, 15, 11, 6, 6}, {6, 15, 15, 16, 13, 18}, {18 - 12, 8, 8, 16, 16, 15, 13, 11}, {6, 15, 15, 13, 15, 11}};
+    private static int note = -1, line, rest; private static long sung;
+    private static void sing(ServerLevel l) {
+        if (note < 0) { if (System.currentTimeMillis() - sung < 4 * MIN || show != null || !near(l, 0, 20, 34)) return; note = 0; line = 0; rest = 0; }
+        if (--rest > 0) return; int[] q = SONG[line]; BlockPos at = BlockPos.containing(wx(0, 20), base + 3, wz(0, 20)); float pitch = (float) Math.pow(2, (q[note] - 12) / 12.0); l.playSound(null, at, SoundEvents.NOTE_BLOCK_CHIME.value(), SoundSource.RECORDS, 1.6f, pitch); l.playSound(null, at, SoundEvents.NOTE_BLOCK_BELL.value(), SoundSource.RECORDS, 0.5f, pitch);
+        rest = 7; if (++note >= q.length) { note = 0; rest = 14; if (++line >= SONG.length) { note = -1; sung = System.currentTimeMillis(); } }
+    }
+
+    // ------------------------------------------------------------------ the hours
+    private static final Set<String> told = new HashSet<>();
+    private static void tell(MinecraftServer s, String key, String text, int colour) { if (!told.add(year() + key)) return; Events.all(s, text, colour); for (ServerPlayer p : s.getPlayerList().getPlayers()) sound(p, SoundEvents.BELL_BLOCK, 1.5f, 0.8f); System.out.println("[monolith_world] new year: said " + key); }
+    static String span(long ms) { long m = (ms + MIN - 1) / MIN; return m >= 2880 ? m / 1440 + " дн" : m >= 60 ? m / 60 + " ч" + (m % 60 > 0 ? " " + m % 60 + " мин" : "") : m + " мин"; }
+
+    static void tick(MinecraftServer s) {
+        ServerLevel l = s.overworld(); int t = s.getTickCount(); boolean on = season();
+        try {
+            if (on || !book.chunks.isEmpty()) dress(l, on); if (t % 20 == 3) { people(s, l, on); if (!book.crates.isEmpty()) crates(l); }
+            fly(s, l); if (!falling.isEmpty()) fall(s, l); play(s, l); if (!on) return;
+            sing(l); if (t % 4 == 1 && hub != null) for (ServerPlayer p : l.players()) if (hub.holds(p.getBlockX(), p.getBlockZ())) l.sendParticles(p, ParticleTypes.SNOWFLAKE, false, false, p.getX(), p.getY() + 7, p.getZ(), 9, 11, 3.5, 11, 0.02);
+            if (t % 5 == 0) hours(s, l);
+        } catch (Throwable e) { if (t % 100 == 0 || on && t % 20 == 3) System.err.println("[monolith_world] new year: " + e); }
+    }
+    private static long struck = -1;
+    private static void hours(MinecraftServer s, ServerLevel l) {
+        long now = now(), at = midnight(), left = at - now; boolean anybody = !s.getPlayerList().getPlayers().isEmpty(); String y = String.valueOf(year());
+        for (var it = joined.entrySet().iterator(); it.hasNext(); ) { var e = it.next(); if (s.getTickCount() < e.getValue()) continue; it.remove(); ServerPlayer p = s.getPlayerList().getPlayer(e.getKey()); if (p == null) continue; boolean had = Integer.valueOf(year()).equals(book.gifts.get(p.getStringUUID())); if (left > 0) p.sendSystemMessage(Component.literal("До Нового года " + span(left) + ". ").withColor(GOLD).append(Component.literal("В полночь салют и самолёт с подарками над площадью Мирного." + (had ? "" : " Свой подарок забери у Деда Мороза уже сейчас.")).withColor(WHITE))); else if (!had) p.sendSystemMessage(Component.literal("С Новым " + year() + " годом! ").withColor(GOLD).append(Component.literal("Подарок ждёт у Деда Мороза на площади Мирного.").withColor(WHITE))); }
+        if (left > 0) {
+            for (int[] q : new int[][]{{60, 6}, {30, 4}, {10, 2}, {5, 1}}) if (left <= q[0] * MIN && left > (q[0] - q[1]) * MIN) tell(s, "-" + q[0], q[0] == 60 ? "До Нового года час! В полночь салют, а над площадью Мирного самолёт сбросит подарки. Рейсы в Мирный у Диспетчера." : "До Нового года " + span(left) + "!", GOLD);
+            if (left <= 3 * MIN) night(l);
+            if (left <= 60 * SEC && left > 50 * SEC) tell(s, "-1", "Последняя минута года!", GOLD);
+            long sec = (left + 999) / 1000; if (sec <= 12 && sec != struck) { struck = sec; for (ServerPlayer p : s.getPlayerList().getPlayers()) { title(p, String.valueOf(sec), sec > 6 ? "Старый год уходит" : "Загадывай желание", sec <= 3 ? RED : GOLD, 0, 22, 4); sound(p, SoundEvents.BELL_BLOCK, 2.5f, 0.55f); sound(p, SoundEvents.NOTE_BLOCK_BASEDRUM.value(), 1f, 0.6f); } }
+        } else if (left > -DAY && !book.shown.contains(y)) {
+            // the great show: at the stroke, or, if nobody was there then, soon after the first of them comes
+            if (!anybody) return; boolean late = left < -2 * MIN; if (late && !told.contains(y + "late")) { told.add(y + "late"); after = System.currentTimeMillis() + 75 * SEC; Events.all(s, "Новый год уже наступил, а салют ждал тебя. Начинаем через минуту!", GOLD); } if (late && System.currentTimeMillis() < after) return;
+            book.shown.add(y); dirty = true; struck = -1; begin(s, true, Math.max(1, Conf.now.new_year_minutes) * 60, capitals(List.of("ru")));
+        } else if (left > -26 * HOUR && left < -30 * MIN && anybody && show == null) { long h = -left / HOUR; if (h > 0 && -left % HOUR < 90 * SEC && book.shown.add(y + "+" + h)) { dirty = true; begin(s, false, 75, List.of()); } }
+        if (show != null && show.great) night(l);
+        // the capitals of the map, each at its own midnight
+        if (show == null && anybody) { List<String> ids = new ArrayList<>(), to = new ArrayList<>(); for (String[] c : CLOCKS) { long gone; try { gone = now - midnight(ZoneId.of(c[1])); } catch (RuntimeException e) { continue; } if (gone < 0 || gone > 2 * MIN || book.shown.contains(y + "." + c[0]) || Math.abs(midnight(ZoneId.of(c[1])) - at) < MIN) continue; book.shown.add(y + "." + c[0]); dirty = true; ids.add(c[0]); to.add(c[2]); }
+            if (!ids.isEmpty()) { List<Site> over = capitals(ids); StringBuilder b = new StringBuilder(); for (Site c : over) b.append(b.length() > 0 ? ", " : "").append(c.name).append(' ').append(c.x).append(' ').append(c.z); Events.all(s, "Новый год пришёл " + String.join(" и ", to) + "! Салют" + (b.length() > 0 ? ": " + b : "") + ".", GOLD); begin(s, false, 100, over); } }
+    }
+    private static long after;
+    private static List<Site> capitals(List<String> ids) { List<Site> o = new ArrayList<>(); for (Site c : Planet.get().layout.sites) if (c.type.equals("capital") && ids.contains(c.id)) o.add(c); return o; }
+    /** Rockets want a dark and clear sky: the hour before midnight is held till the show is over, then the night goes on. */
+    private static void night(ServerLevel l) {
+        long t = l.getDayTime(), d = Math.floorMod(t, 24000L); if (d < 13800 || d > 21500) l.setDayTime(t - d + (d > 21500 ? 24000 : 0) + 17000); else if (d > 19500) l.setDayTime(t - d + 17000);
+        if (l.isRaining()) l.setWeatherParameters(24000, 0, false, false);
+    }
+
+    // ------------------------------------------------------------------ for the commands
+    static String clock(String at) { shift = OffsetDateTime.parse(at.trim()).toInstant().toEpochMilli() - System.currentTimeMillis(); struck = -1; return "MWCLOCK " + at + ", " + state(); }
+    static String state() {
+        if (!Conf.now.new_year) return "Праздник выключен: new_year в monolith_world.json"; if (!season()) return "Праздник идёт с 20 декабря по 14 января"; long left = midnight() - now();
+        return (left > 0 ? "До Нового года " + span(left) + " (часы " + Conf.now.new_year_zone + ")" : "С Новым " + year() + " годом!") + ". Подарков забрали: " + book.gifts.values().stream().filter(q -> q == year()).count() + (show != null ? ". Идёт салют" : "");
+    }
+    static String check() { if (plan == null && season()) draw(); int blocks = 0; if (plan != null) for (List<Put> q : plan.values()) blocks += q.size(); return "MWCHECK newyear season " + season() + " year " + year() + " chunks " + book.chunks.size() + " blocks " + blocks + " boxes " + BOXES.size() + " gifts " + book.gifts.size() + " shown " + book.shown + " fired " + fired + " crates " + book.crates.size() + " falling " + falling.size() + " flight " + flight; }
+}

@@ -43,11 +43,11 @@ public class WorldMod implements ModInitializer {
         Registry.register(BuiltInRegistries.CHUNK_GENERATOR, id("loop"), LoopGenerator.CODEC);
         Conf.load(); Planet.peaceful = Conf.now.peace_towns.isEmpty() ? null : new java.util.HashSet<>(Conf.now.peace_towns); com.monolith.world.core.sites.OilField.live = Conf.now.oil_fields.isEmpty() ? null : new java.util.HashSet<>(Conf.now.oil_fields);                  // which capitals are peaceful is the owner's word, and the plan is drawn with it
         Thread t = new Thread(Planet::get, "monolith-world-layout"); t.setDaemon(true); t.start();          // the plan of the world is drawn while the game starts
-        Peace.init(); Ward.init(); Cmd.init(); Helpers.init(); Mend.init(); Fresh.init();
+        NewYear.init(); Peace.init(); Ward.init(); Cmd.init(); Helpers.init(); Mend.init(); Fresh.init();
         ServerLifecycleEvents.SERVER_STARTED.register(WorldMod::started);
-        ServerLifecycleEvents.BEFORE_SAVE.register((s, flush, force) -> State.save(s));
-        ServerLifecycleEvents.SERVER_STOPPING.register(State::save);
-        ServerTickEvents.END_SERVER_TICK.register(s -> { if (!up) return; Ward.work(() -> { if (fresh) { fresh = false; Site hub = Planet.get().layout.byId("hub"); if (hub != null && Conf.now.set_spawn) Beside.spawn(s.overworld(), hub, Cmd.arrive(hub), before); } Wrap.tick(s); Ward.tick(s); Gates.tick(s); Brain.tick(s); Events.tick(s); Locks.tick(s); Mend.tick(s); Fresh.tick(s); if (s.getTickCount() % 600 == 40) Hook.tick(); }); });
+        ServerLifecycleEvents.BEFORE_SAVE.register((s, flush, force) -> { State.save(s); NewYear.save(s); });
+        ServerLifecycleEvents.SERVER_STOPPING.register(s -> { State.save(s); NewYear.save(s); });
+        ServerTickEvents.END_SERVER_TICK.register(s -> { if (!up) return; Ward.work(() -> { if (fresh) { fresh = false; Site hub = Planet.get().layout.byId("hub"); if (hub != null && Conf.now.set_spawn) Beside.spawn(s.overworld(), hub, Cmd.arrive(hub), before); } Wrap.tick(s); Ward.tick(s); Gates.tick(s); Brain.tick(s); Events.tick(s); Locks.tick(s); Mend.tick(s); Fresh.tick(s); NewYear.tick(s); if (s.getTickCount() % 600 == 40) Hook.tick(); }); });
         // the handles of the gates
         UseBlockCallback.EVENT.register((p, l, hand, hit) -> Ward.work(() -> {
             if (!up || hand != InteractionHand.MAIN_HAND || !(p instanceof ServerPlayer sp) || !(l instanceof ServerLevel sl) || !on(sl) || p.isSpectator()) return InteractionResult.PASS;
@@ -74,7 +74,7 @@ public class WorldMod implements ModInitializer {
         Planet w = Planet.get(); Site first = w.layout.byId("hub"); boolean older = first != null && State.now.edition < Planet.NOW && State.now.spawn;
         before = first == null ? java.util.List.of() : Cmd.arrivals(first); fresh = true;
         if (State.renew()) System.out.println("[monolith_world] this world was begun under an older map: its book is brought up to this one, " + State.now.gone.size() + " posts are given up");
-        Gates.load(); Locks.load(); Ward.forget(); Fresh.forget(); Hook.tick();
+        Gates.load(); Locks.load(); Ward.forget(); Fresh.forget(); NewYear.load(s); Hook.tick();
         // newcomers of a world begun under an older map appeared on the old square: they appear on the new platform now, unless the owner has set the spawn elsewhere
         if (older && Conf.now.set_spawn) { BlockPos at = l.getRespawnData().pos(); for (int[] was : before) if (Math.abs(at.getX() - was[0]) <= 3 && Math.abs(at.getZ() - was[2]) <= 3) State.now.spawn = false; }
         if (Conf.now.set_spawn && !State.now.spawn) {

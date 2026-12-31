@@ -28,6 +28,10 @@ T = {
  "drop": (6, 9, [("bread", 6, 4, 10), ("cooked_beef", 6, 3, 8), ("golden_apple", 2, 1, 1), ("torch", 4, 8, 16), ("iron_ingot", 7, 6, 16), ("copper_ingot", 5, 6, 14), ("coal", 6, 8, 20), ("redstone", 4, 6, 14), ("gunpowder", 5, 6, 16), ("diamond", 2, 1, 2),
     (M+"bandage", 8, 3, 8), (M+"medkit", 5, 1, 2), (M+"tourniquet", 4, 1, 2), (M+"can_diesel", 8, 1, 3), (M+"can_gasoline", 7, 1, 3), (M+"can_empty", 4, 2, 4), (M+"part_steel", 8, 3, 8), (M+"part_board", 5, 1, 4), (M+"part_alloy", 4, 1, 3),
     (M+"repair_kit", 5, 1, 2), (M+"tyre_army", 3, 1, 2), (M+"javelin_missile", 2, 1, 1), (M+"c4", 3, 1, 2)]),
+ # what an aircraft lets down on parachutes at the turn of the year
+ "newyear": (6, 9, [("firework_rocket", 9, 6, 20), ("cake", 4, 1, 1), ("cookie", 5, 6, 16), ("golden_apple", 5, 1, 3), ("gold_ingot", 7, 4, 12), ("diamond", 5, 1, 4), ("emerald", 5, 2, 8), ("experience_bottle", 4, 4, 12), ("enchanted_golden_apple", 1, 1, 1), ("name_tag", 2, 1, 1), ("goat_horn", 1, 1, 1),
+    (M+"hot_tea", 6, 1, 3), (M+"ration", 6, 2, 5), (M+"medkit", 5, 1, 2), (M+"repair_kit", 5, 1, 2), (M+"can_kerosene", 5, 1, 3), (M+"part_engine", 3, 1, 2), (M+"part_board", 5, 2, 5), (M+"chip_2", 4, 1, 2), (M+"chip_3", 2, 1, 1), (M+"plate_br5", 2, 1, 1),
+    (M+"parachute", 3, 1, 1), (M+"headlamp", 3, 1, 1), (M+"grenade_smoke", 5, 2, 6), (M+"grenade_flash", 4, 1, 4), (M+"exo_scout", 1, 1, 1), (M+"suit_monolith", 1, 1, 1)]),
  # stores of shells: what the guns of an army fire (the tables of the MONOLITH mod since its 9.14, see ROUNDS below), and small rounds beside them
  "rounds": (1, 2, [("gunpowder", 8, 4, 14), ("iron_nugget", 4, 6, 20), ("copper_ingot", 5, 3, 9), (M+"part_steel", 5, 1, 4), (M+"part_rocket", 4, 1, 3)]),
  "food": (4, 7, [("bread", 10, 3, 8), ("baked_potato", 7, 3, 8), ("cooked_beef", 6, 2, 6), ("cooked_chicken", 6, 2, 6), ("carrot", 6, 3, 8), ("apple", 6, 2, 6), ("pumpkin_pie", 3, 1, 3), ("cookie", 4, 2, 8), ("honey_bottle", 2, 1, 2), ("wheat_seeds", 4, 2, 8)]),
