@@ -141,7 +141,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     public final int[] ammo = new int[3];
     /** Half size of the part that can be hit, model axes. */
     protected V3 core() { return new V3(2.2, 1.8, 6); }
-    private final long[] ready = new long[3];
+    final long[] ready = new long[3];
     private int flareLeft, rested, jamLeft;
     private long flareReady;
 
@@ -387,7 +387,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         return new V3(getX(), getY(), getZ()).add(st.q.rot(f[Math.floorMod(n, f.length)]));
     }
     /** Real movement through the world in blocks per second; at speed it is less than the airspeed. */
-    public V3 drift() { return st.vel.mul(FlightModel.worldScale(st.vel.len()) * st.ready); }
+    public V3 drift() { return st.vel.mul(FlightModel.worldScale(st.vel.len()) * st.ready * st.calm); }
 
     /** Server, every tick: gun, flares, rearming. */
     private void serve() {
@@ -447,6 +447,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
             sl.playSound(null, getX(), getY(), getZ(), com.monolith.f35b.MonolithF35B.SND_SERVO, net.minecraft.sounds.SoundSource.PLAYERS, 1f, 1.8f);
             return;
         }
+        if (s.side()) { Gunship.fire(this, sl, pilot, slot, now); return; }
         V3 from = mount(slot, s.max() - ammo[slot]), nose = st.q.forward();
         Entity prey = target < 0 ? null : sl.getEntity(target);
         if (prey == this || prey != null && prey.distanceToSqr(this) > 420 * 420) prey = null;
@@ -507,7 +508,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         int sub = 4;
         double h = dt / sub;
         st.pos = new V3(getX(), getY(), getZ());
-        double ws = FlightModel.worldScale(st.vel.len());
+        Gunship.calm(this, st); double ws = FlightModel.worldScale(st.vel.len()) * st.calm;
         st.ready = level().isClientSide() ? com.monolith.f35b.physics.Ahead.ready(level(), st.pos.x, st.pos.z, st.vel.x * ws, st.vel.z * ws, st.ready) : 1;       // the land ahead may not have come yet
         solid.begin(this::terrainHeight);
         if (solid.stalled()) { ctl.engineOn = false; ctl.throttle = 0; }
@@ -530,7 +531,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
 
     public void applyToEntity() {
         setPos(st.pos.x, st.pos.y, st.pos.z);
-        double k = FlightModel.worldScale(st.vel.len()) * st.ready / 20.0;
+        double k = FlightModel.worldScale(st.vel.len()) * st.ready * st.calm / 20.0;
         setDeltaMovement(st.vel.x * k, st.vel.y * k, st.vel.z * k);
         // vanilla yaw/pitch are kept at the quaternion's heading purely so that chunk tracking,
         // sounds and other mods see something sane. The renderer ignores them.

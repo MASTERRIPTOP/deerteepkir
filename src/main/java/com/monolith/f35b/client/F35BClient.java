@@ -120,6 +120,7 @@ public class F35BClient implements ClientModInitializer {
             vtol = !vtol; afterburner = false; servo(jet);
             if (!vtol) throttle = jet.st.onGround ? 0 : 1;       // flying away needs full power
         }
+        if (jet.airframe().tilt && jet.st.onGround) vtol = true;                  // propellers as long as a house stand up on the ground: it leaves as a helicopter does
         limiterOff = KeyBinds.LIMITER.isDown();
 
         // one pair of keys: throttle in normal flight, climb and descend in the hover

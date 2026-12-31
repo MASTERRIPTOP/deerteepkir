@@ -7,7 +7,7 @@ from scipy import ndimage as nd
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),"../src/main/resources/"); A=R+"assets/monolith_f35b/meshes/"
 SKIP=("bulldog","can_","oil_probe","pumpjack","refinery","suit","part_","factory","carbine","ewgun","javelin","igla","stores","flag","terminal","bukovel","quad","agro","orlan","lis","kosa","liutyi","lucas","lancet","harop","geran2","bober","palianytsia","switchblade","tu141","tb2","mq9","mk82")
 # drawn many times over from one copy, or not there at all
-COPY={"net","netup","fan0","fan1","fan2","fan3","fan4","fan5","fan6","fan7","arm0","arm1","arm2","tele1","tele2","hook","cable","span0","span1","road","idler","sprocket","roller","link","cap","missile","thigh","shin","slamps","foot","swheel","blade","disc","tdisc","trotor","mast","hub","pusher","prop","headlight","taillight","glow","empglow","cutglow","beam","bolt","charge","lamps","hlamps","glamps","tlamps","clamps","jack","whip","ball","hook","cab","pano","rws","hatch","spark_l","spark_r","drone_0","drone_1","inside"}
+COPY={"prpa0","prpa1","prpa2","prpa3","prpb0","prpb1","prpb2","prpb3","rot_l","rot_r","net","netup","fan0","fan1","fan2","fan3","fan4","fan5","fan6","fan7","arm0","arm1","arm2","tele1","tele2","hook","cable","span0","span1","road","idler","sprocket","roller","link","cap","missile","thigh","shin","slamps","foot","swheel","blade","disc","tdisc","trotor","mast","hub","pusher","prop","headlight","taillight","glow","empglow","cutglow","beam","bolt","charge","lamps","hlamps","glamps","tlamps","clamps","jack","whip","ball","hook","cab","pano","rws","hatch","spark_l","spark_r","drone_0","drone_1","inside"}
 TURRET={"turret","gun","barrel","barrell","barrelr","atgm","tow","cells"}
 MOVE={"c17":["ramp","aftDoor"],"il76":["ramp","cargoDoor_l","cargoDoor_r"],"an124":["visor","rampf1","rampf2","rampr","petal_l","petal_r"],"an225":["visor","rampf1","rampf2"],"mi26":["ramp","cargoDoor_l","cargoDoor_r"],"ch47":["ramp"],"mi8":["slide_l","slide_r"],"uh60":["slide_l","slide_r"],"ka32":["slide_l","slide_r"],"zubr":["ramp"],"m2a3":["ramp"],"merkava4":["ramp"]}
 RIGS={"iskander","pantsir","tos","s400","gepard","dome","krasukha","smerch","patriot","klyatva","topol","himars"}
@@ -67,7 +67,7 @@ def hulls(k):
     G={"body":[]}; piv={}; base=lambda n:n[:-6] if n.endswith("@glass") else n
     for n,Q in M.items():
         b=base(n)
-        if b in COPY or b.startswith(("flame","hf_","st1_","st2_","rocket","msl_","troop_","pilot_","ram0","ram1","ram2","wheelsp")) or (b=="wheel"): continue
+        if b in COPY or b.startswith(("flame","hf_","st0_","st1_","st2_","rocket","msl_","troop_","pilot_","ram0","ram1","ram2","wheelsp")) or (b=="wheel") or (b[:4]=="vnoz" and "rot"+b[4:] in {q.split("@")[0] for q in M}): continue
         if "hull" in M and k not in RIGS and b in TURRET: g="turret"
         elif k in RIGS and b in("table","track","radar") and not(k in("patriot","s400") and b=="radar"): g="table"
         elif k in RIGS and b in("cage","pod","lid"): g="cage"

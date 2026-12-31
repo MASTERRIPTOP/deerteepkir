@@ -18,9 +18,9 @@ public final class Afar extends Hum {
 
     private Afar(Din.One o) {
         super(null, event(o.kind())); id = o.id(); kind = o.kind(); ax = o.x(); ay = o.y(); az = o.z(); note = o.tone() / 127.5f; quick = 0.1f; bend = 0.2f;
-        switch (kind) { case Din.JET -> { ref = 90; far = 1700; afar(50, 240); } case Din.PROPS -> { ref = 22; far = 950; } case Din.ROTOR -> { ref = 46; far = 950; afar(50, 230); } case Din.WING -> { ref = 44; far = 1700; } case Din.PISTON -> { ref = 10; far = 820; } default -> { ref = 26; far = 760; } }
+        switch (kind) { case Din.JET -> { ref = 90; far = 1700; afar(50, 240); } case Din.PROPS -> { ref = 22; far = 950; } case Din.ROTOR -> { ref = 46; far = 950; afar(50, 230); } case Din.WING -> { ref = 44; far = 1700; } case Din.PISTON -> { ref = 10; far = 820; } case Din.TURBO -> { ref = 30; far = 1200; } default -> { ref = 26; far = 760; } }
     }
-    private static SoundEvent event(int k) { return switch (k) { case Din.PROPS -> MonolithF35B.SND_PISTON; case Din.ROTOR -> own("heli_far"); case Din.WING -> MonolithF35B.SND_LUN; case Din.PISTON -> MonolithF35B.SND_DRONE_PISTON; default -> own("jet_far"); }; }
+    private static SoundEvent event(int k) { return switch (k) { case Din.PROPS -> MonolithF35B.SND_PISTON; case Din.TURBO -> MonolithF35B.SND_TURBOPROP; case Din.ROTOR -> own("heli_far"); case Din.WING -> MonolithF35B.SND_LUN; case Din.PISTON -> MonolithF35B.SND_DRONE_PISTON; default -> own("jet_far"); }; }
 
     static void init() {
         ClientPlayNetworking.registerGlobalReceiver(Din.Engines.TYPE, (p, ctx) -> {

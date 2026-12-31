@@ -291,6 +291,14 @@ m60a3 tanks 36 part_steel=32 part_engine=2 part_board=4 part_gun=2
 chieftain tanks 37 part_steel=34 part_engine=2 part_board=4 part_gun=2
 k2 tanks 37 part_steel=34 part_engine=2 part_board=7 part_gun=2
 ariete tanks 37 part_steel=33 part_engine=2 part_board=7 part_gun=2
+obj279 tanks 39 part_steel=37 part_engine=2 part_board=4 part_gun=2
+t35 tanks 36 part_steel=31 part_engine=2 part_board=1 part_gun=1
+kv1 tanks 35 part_steel=29 part_engine=2 part_board=1 part_gun=1
+ferdinand tanks 41 part_steel=40 part_engine=2 part_board=1 part_gun=1
+isu152 tanks 34 part_steel=28 part_engine=2 part_board=1 part_gun=1
+strv103 tanks 33 part_steel=26 part_engine=2 part_board=4 part_gun=2
+leo2a4 tanks 37 part_steel=34 part_engine=2 part_board=4 part_gun=2
+abramsx tanks 36 part_steel=32 part_engine=2 part_board=7 part_gun=2
 bmp2 tanks 22 part_steel=7 part_engine=1 part_board=4 part_gun=1 part_rocket=2
 bmp3 tanks 24 part_steel=10 part_engine=2 part_board=4 part_gun=1 part_rocket=2
 bmd4m tanks 22 part_steel=7 part_engine=1 part_board=4 part_gun=1 part_rocket=2
@@ -305,6 +313,9 @@ stryker tanks 25 part_steel=11 part_engine=2 part_board=4 part_gun=1 part_rocket
 lav25 tanks 21 part_steel=7 part_engine=1 part_board=4 part_gun=1
 boxer tanks 32 part_steel=20 part_engine=2 part_board=7 part_gun=1 part_rocket=2
 rosomak tanks 25 part_steel=12 part_engine=2 part_board=4 part_gun=1 part_rocket=2
+kurganets tanks 27 part_steel=14 part_engine=2 part_board=7 part_gun=1 part_rocket=2
+derivatsia tanks 25 part_steel=11 part_engine=2 part_board=7 part_gun=1
+m113 tanks 21 part_steel=6 part_engine=1 part_board=4 part_gun=1
 msta guns 36 part_steel=18 part_engine=2 part_board=3 part_gun=3
 koalitsiya guns 39 part_steel=21 part_engine=2 part_board=6 part_gun=3
 akatsiya guns 31 part_steel=12 part_engine=2 part_board=1 part_gun=3
@@ -368,6 +379,8 @@ ch47 helis 56 part_alloy=34 part_engine=5 part_board=9 part_gun=1
 ah1z helis 46 part_alloy=16 part_steel=2 part_engine=3 part_board=13 part_gun=1 part_rocket=5
 ka32 helis 38 part_alloy=20 part_engine=3 part_board=6
 uh1 helis 30 part_alloy=14 part_engine=2 part_board=4 part_gun=1 part_rocket=2
+ka50 helis 46 part_alloy=18 part_steel=6 part_engine=3 part_board=14 part_gun=2 part_rocket=6
+ah6 helis 24 part_alloy=8 part_engine=1 part_board=5 part_gun=1 part_rocket=3
 su35 jets 54 part_alloy=26 part_engine=4 part_board=15 part_gun=1 part_rocket=6
 su34 jets 56 part_alloy=30 part_engine=4 part_board=15 part_gun=1 part_rocket=6
 mig29 jets 46 part_alloy=20 part_engine=4 part_board=10 part_gun=1 part_rocket=5
@@ -384,6 +397,14 @@ vulcan jets 74 part_alloy=46 part_engine=6 part_board=12 part_rocket=10
 mirage4 jets 56 part_alloy=26 part_engine=4 part_board=11 part_rocket=7
 h6 jets 76 part_alloy=50 part_engine=6 part_board=12 part_gun=1 part_rocket=12
 an225 jets 110 part_alloy=110 part_engine=14 part_board=18 minecraft:netherite_ingot=1
+tu22m jets 78 part_alloy=48 part_engine=8 part_board=14 part_rocket=12
+f14 jets 56 part_alloy=28 part_engine=4 part_board=15 part_gun=1 part_rocket=8
+mig21 jets 34 part_alloy=13 part_engine=2 part_board=5 part_gun=1 part_rocket=4
+f18 jets 50 part_alloy=22 part_engine=4 part_board=14 part_gun=1 part_rocket=6
+f117 jets 72 part_alloy=32 part_engine=3 part_board=22 part_rocket=3 minecraft:netherite_ingot=1
+v22 jets 60 part_alloy=34 part_engine=8 part_board=14 part_gun=1 part_rocket=2
+tu95 jets 96 part_alloy=74 part_engine=12 part_board=14 part_gun=1 part_rocket=14 minecraft:netherite_ingot=1
+ac130 jets 82 part_alloy=54 part_engine=8 part_board=14 part_gun=6 part_rocket=2 minecraft:netherite_ingot=1
 admiral navy 180 part_steel=160 part_alloy=40 part_engine=14 part_board=36 part_gun=4 part_rocket=18 minecraft:netherite_ingot=2
 gorshkov navy 120 part_steel=88 part_alloy=10 part_engine=9 part_board=30 part_gun=5 part_rocket=18 minecraft:netherite_ingot=1
 burlak navy 36 part_steel=26 part_engine=4 part_board=2

@@ -2,6 +2,7 @@ package com.monolith.f35b.client;
 
 import com.monolith.f35b.MonolithF35B;
 import com.monolith.f35b.entity.AircraftEntity;
+import com.monolith.f35b.entity.Gunship;
 import com.monolith.f35b.entity.Jam;
 import com.monolith.f35b.entity.JetArms;
 import com.monolith.f35b.entity.MonolithVehicle;
@@ -30,6 +31,9 @@ public final class JetArmsClient {
     /** Gun: where the shells go. Bombs: where one let go now would fall. */
     public static Vec3 mark, markOld;
     public static boolean bombsight, warned;
+    /** The eye is at the sight of a gun that looks out of the side; the aircraft goes round by itself. */
+    public static boolean gunner;
+    private static boolean coaxDown; private static float yawWas, pitchWas;
 
     private static int queued;
     private static boolean fireDown;
@@ -48,10 +52,10 @@ public final class JetArmsClient {
 
     public static JetArms.Slot slot(AircraftEntity jet) { return jet.arms()[weapon]; }
 
-    static void enter() { ramp = false; weapon = 0; target = null; lock = 0; mark = markOld = null; hold = wait = 0; useDown = true; warned = false; }
+    static void enter() { gunner = false; ramp = false; weapon = 0; target = null; lock = 0; mark = markOld = null; hold = wait = 0; useDown = true; warned = false; }
     /** Keeps the bomb bay open while the server lets go of the missiles. */
     static void doors(int ticks) { hold = Math.max(hold, ticks); }
-    static void leave(Minecraft mc) { if (bombsight) mc.options.setCameraType(before); bombsight = false; Sight.zoomed = false; Sight.tick(false); target = null; mark = null; }
+    static void leave(Minecraft mc) { if (bombsight) mc.options.setCameraType(before); bombsight = gunner = false; Sight.zoomed = false; Sight.tick(false); target = null; mark = null; }
 
     static void tick(Minecraft mc, AircraftEntity jet, int seated) {
         var o = mc.options;
@@ -63,6 +67,11 @@ public final class JetArmsClient {
 
         // Alt: the camera under the belly looks at the point of impact
         boolean look = hands && s.bomb() && !jet.st.onGround && KeyBinds.COAX.isDown() && mark != null;
+        if (s.side()) {
+            boolean k = hands && KeyBinds.COAX.isDown(); if (k && !coaxDown) { if (gunner) gunner = false; else if (!jet.st.onGround) { gunner = true; post(mc, jet, s); } } coaxDown = k;
+            if (jet.st.onGround) gunner = false; look = gunner;
+        } else { gunner = false; coaxDown = KeyBinds.COAX.isDown(); }
+        if (!gunner && bombsight && !look && yawWas != Float.MAX_VALUE) { mc.player.setYRot(yawWas); mc.player.setXRot(pitchWas); yawWas = Float.MAX_VALUE; }
         if (look != bombsight) {
             if (look) { before = o.getCameraType(); o.setCameraType(CameraType.FIRST_PERSON); } else o.setCameraType(before);
             bombsight = look;
@@ -89,6 +98,7 @@ public final class JetArmsClient {
         jet.ctl.baysOpen = hold > 0 || ramp;
 
         if (s.seeker()) seek(mc, jet, s); else { target = null; lock = 0; }
+        if (s.side() && (!gunner || mark == null || !Gunship.bears(jet, Gunship.lay(jet.mount(weapon, 0), mark, s.shell(), jet.drift())))) shoot = false;
         if (shoot && !s.gun() && wait == 0 && jet.ammo[weapon] > 0 && !jet.st.onGround && (!s.bay() || jet.st.bays > 0.75)
                 && (s.type() != JetArms.AAM || lock >= 1) && (s.type() != JetArms.AGM || lock >= 1 || target == null)) {
             wait = s.pause(); queued = 0;
@@ -101,6 +111,17 @@ public final class JetArmsClient {
             if (d.length() < 320 && m.tickCount > 3 && m.flight().normalize().dot(d.normalize()) > 0.9) warned = true;
         }
         if (warned && jet.tickCount % 4 == 0) sound(jet, MonolithF35B.SND_LOCK, 0.6f, 1.7f);
+    }
+
+    /** He goes to the gun: whoever flies leaves the aircraft to the autopilot, which takes it round the place abeam on the left; his head turns that way. */
+    private static void post(Minecraft mc, AircraftEntity jet, JetArms.Slot s) {
+        yawWas = mc.player.getYRot(); pitchWas = mc.player.getXRot(); V3 l = jet.st.q.right().mul(-1); double h = Math.max(1e-3, Math.hypot(l.x, l.z)), ring = Math.max(Gunship.RING_LEAST, Math.min(Gunship.RING, mc.options.getEffectiveRenderDistance() * 16 * 0.85)), x = jet.st.pos.x + l.x / h * ring, z = jet.st.pos.z + l.z / h * ring;
+        if (jet.getControllingPassenger() == mc.player && !(jet.auto.on() && jet.auto.tight > 0)) {
+            int up = (int) Math.max(70, Math.min(130, jet.st.pos.y - mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(jet.getX()), (int) Math.floor(jet.getZ()))));
+            AutoClient.engage(jet, com.monolith.f35b.physics.AutoFlight.ROUTE, java.util.List.of(new int[]{(int) Math.floor(x), (int) Math.floor(z)}), up); jet.auto.tight = ring;
+        }
+        double[] p = jet.auto.on() && jet.auto.tight > 0 && !jet.auto.points.isEmpty() ? jet.auto.points.get(jet.auto.points.size() - 1) : new double[]{x, z}; V3 eye = Gunship.eye(jet.st.pos, jet.st.q, s);
+        Sight.keepOn(mc.player, new Vec3(p[0], mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(p[0]), (int) Math.floor(p[1])), p[1]), eye);
     }
 
     /** After the jet has moved: the sight picture for this tick. */
@@ -120,7 +141,8 @@ public final class JetArmsClient {
                 if (h != null) break;
             }
             mark = p;
-        } else mark = null;
+        } else if (s.side() && gunner) mark = Gunship.spot(jet.level(), jet, Gunship.eye(jet.st.pos, jet.st.q, s), Minecraft.getInstance().player.getViewVector(1));
+        else mark = null;
         if (markOld == null || mark == null) markOld = mark;
     }
 

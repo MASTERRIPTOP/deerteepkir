@@ -9,7 +9,7 @@ import java.util.Map;
 /** The bonus squadron: one row per aircraft. Everything else is shared, see {@link JetEntity}. */
 public final class JetKind {
     /** Engine note: a fighter's scream, the A-10's whine or the low rumble of the big ones. */
-    public static final int FIGHTER = 0, ATTACK = 1, HEAVY = 2, LIFT = 3, PISTON = 4;
+    public static final int FIGHTER = 0, ATTACK = 1, HEAVY = 2, LIFT = 3, PISTON = 4, TURBOPROP = 5;
 
     public final String id;
     public final Airframe airframe;

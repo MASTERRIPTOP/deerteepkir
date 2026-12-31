@@ -34,8 +34,8 @@ def instance(phase=0.,dy=(0,)*9):
     def put(k,R,t):
         q=np.array(base[k]); vs.append(V0[q].reshape(-1,3)@R.T+t); ns.append(N0[q].reshape(-1,3)@R.T); ts.append(T0[q].reshape(-1,2)); new.extend((np.arange(len(q)*4).reshape(-1,4)+off[0]).tolist()); off[0]+=len(q)*4
     B=belt(dy); L=np.r_[0,np.cumsum(np.hypot(*np.diff(B,axis=0).T))]; LINKS=globals()["LINKS"]=fleet.K[KEY]["links"] if KEY in fleet.K else 104 if KEY=="t90m" else {"raskol":100,"jagdtiger":92,"fv4005":100,"sprut":104,"centurion":110,"prigovor":100}.get(KEY,round(L[-1]/.152)); print(LINKS,"track length %.2f pitch %.4f"%(L[-1],L[-1]/LINKS))
-    for sg in(-1,1):
-        X=sg*TX; F=rod((0,1,0),0 if sg>0 else 180)
+    for sg,x_ in [(q,x) for x in [TX]+([fleet.K[KEY]["x2"]] if KEY in fleet.K and fleet.K[KEY]["x2"] else []) for q in(-1,1)]:
+        X=sg*x_; F=rod((0,1,0),0 if sg>0 else 180)
         for i,(z,d) in enumerate(zip(WZ,dy)): put("road",F,(X+sg*STAG*(1 if i%2==0 else -1),RW+2*TH-.035+d,z))
         put(SW[1],F,(X,ID[1],ID[0]));put(SW[0],F,(X,SP[1],SP[0]))
         for z in ROLL: put("roller",F,(X,RY,z))

@@ -216,7 +216,7 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         float lit = s.crewed ? 1f : 0.25f;
         if (s.feet != null) for (int i = 0; i < 4; i++) leg(ps, out, rt, light, i, s.feet[i], lit);
         else if (mesh.get("wheel") != null) wheels(ps, out, rt, light, v, s.steer);
-        else if (s.cloak < 0.4f && mesh.get("link") != null) out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(tex), (p, buf) -> { for (int side = 0; side < 2; side++) gear(p, buf, light, v, side, s.off[side]); });
+        else if (s.cloak < 0.4f && mesh.get("link") != null) out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(tex), (p, buf) -> { for (int side = 0; side < 2; side++) { gear(p, buf, light, v, side, s.off[side], (float) g.spec.trackX); if (g.spec.inner > 0) gear(p, buf, light, v, side, false, (float) g.spec.inner); } });
         glow(ps, out, rt, "hlamps", lit);
         if (mesh.get("spade") != null) { ps.pushPose(); turn(ps, "spade", 1, 0, 0, -1.25f * (1 - Mth.clamp((v[GUN] - 0.08f) * 5, 0, 1))); draw(ps, out, rt, "spade", light); ps.popPose(); }
         for (int i = 0; i < 2; i++) { String n = i == 0 ? "rdoor_l" : "rdoor_r"; if (mesh.get(n) == null) break; ps.pushPose(); turn(ps, n, 0, 1, 0, (i == 0 ? -1.85f : 1.85f) * smooth(Math.max(v[RAMP], s.back))); draw(ps, out, rt, n, light); ps.popPose(); }
@@ -382,9 +382,9 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
     }
 
     // ------------------------------------------------------------ running gear
-    private void gear(PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer buf, int light, float[] v, int side, boolean bare) {
+    private void gear(PoseStack.Pose pose, com.mojang.blaze3d.vertex.VertexConsumer buf, int light, float[] v, int side, boolean bare, float X) {
         boolean left = side == 0;
-        float X = (float) g.spec.trackX, RW = g.wheel, BASE = RW + 2 * TH - 0.035f, x = left ? -X : X, dist = v[TRACK_L + side];
+        float RW = g.wheel, BASE = RW + 2 * TH - 0.035f, x = left ? -X : X, dist = v[TRACK_L + side];
         int count = g.axles.length;
         float[][] c = new float[2 + count][];
         c[0] = new float[]{g.rear[0], g.rear[1], g.rear[2] + TH};

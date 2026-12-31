@@ -20,20 +20,20 @@ public class JetSound extends Hum {
     public JetSound(AircraftEntity jet, Layer layer) {
         super(jet, pick(jet, layer)); this.jet = jet; this.layer = layer; props = piston(jet); quick = 0.18f; bend = 0.25f;
         switch (layer) {
-            case IDLE -> { ref = 11; far = 280; } case POWER -> { ref = props ? 22 : 32; far = 950; if (!props) near(170, 520); } case BURNER -> { ref = 44; far = 1200; near(260, 780); } case FAN -> { ref = 22; far = 640; }
+            case IDLE -> { ref = 11; far = 280; } case POWER -> { ref = jet instanceof JetEntity j && j.kind().sound == JetKind.TURBOPROP ? 30 : props ? 22 : 32; far = props && ref == 30 ? 1200 : 950; if (!props) near(170, 520); } case BURNER -> { ref = 44; far = 1200; near(260, 780); } case FAN -> { ref = 22; far = 640; }
             case COCKPIT -> { ref = 2; far = 4; } case GATLING -> { ref = 24; far = 640; near(120, 380); } case FAR -> { ref = 90; far = 1700; afar(150, 520); } case GATLING_FAR -> { ref = 60; far = 1100; afar(120, 380); }
         }
     }
     /** Which of them this aircraft has. */
     public static boolean has(AircraftEntity jet, Layer l) {
-        return switch (l) { case FAN -> jet.airframe().hasLiftSystem(); case GATLING, GATLING_FAR -> jet.arms()[0].type() == com.monolith.f35b.entity.JetArms.GATLING; case FAR -> !piston(jet); case BURNER -> jet.airframe().hasBurner(); default -> true; };
+        return switch (l) { case FAN -> jet.airframe().hasLiftSystem() && !jet.airframe().tilt; case GATLING, GATLING_FAR -> jet.arms()[0].type() == com.monolith.f35b.entity.JetArms.GATLING; case FAR -> !piston(jet); case BURNER -> jet.airframe().hasBurner(); default -> true; };
     }
 
     private static SoundEvent pick(AircraftEntity jet, Layer l) {
         return switch (l) {
             case IDLE -> MonolithF35B.SND_IDLE;
             case GATLING -> MonolithF35B.SND_GAU8;
-            case POWER -> jet instanceof JetEntity j ? new SoundEvent[]{MonolithF35B.SND_SU57_ENGINE, MonolithF35B.SND_A10_ENGINE, MonolithF35B.SND_B2_ENGINE, MonolithF35B.SND_ENGINE, MonolithF35B.SND_PISTON}[j.kind().sound] : jet.assetKey().equals("a10") ? MonolithF35B.SND_A10_ENGINE : jet.assetKey().equals("b2") ? MonolithF35B.SND_B2_ENGINE : jet.airframe().hasLiftSystem() ? MonolithF35B.SND_ENGINE : MonolithF35B.SND_SU57_ENGINE;
+            case POWER -> jet instanceof JetEntity j ? new SoundEvent[]{MonolithF35B.SND_SU57_ENGINE, MonolithF35B.SND_A10_ENGINE, MonolithF35B.SND_B2_ENGINE, MonolithF35B.SND_ENGINE, MonolithF35B.SND_PISTON, MonolithF35B.SND_TURBOPROP}[j.kind().sound] : jet.assetKey().equals("a10") ? MonolithF35B.SND_A10_ENGINE : jet.assetKey().equals("b2") ? MonolithF35B.SND_B2_ENGINE : jet.airframe().hasLiftSystem() ? MonolithF35B.SND_ENGINE : MonolithF35B.SND_SU57_ENGINE;
             case BURNER -> MonolithF35B.SND_AB;
             case FAN -> MonolithF35B.SND_FAN;
             case COCKPIT -> MonolithF35B.SND_COCKPIT;

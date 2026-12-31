@@ -317,7 +317,9 @@ public final class FlightModel {
         double climb = clamp(c.climb, -1, 1);
         if (af.hasLiftSystem()) {
             boolean run = s.engine >= 1 && s.fuel > 0;
-            boolean want = run && c.stovlLever > 0.5 && (V < STOVL_MAX_V || s.doors > 0);
+            boolean rest = af.tilt && s.onGround;                       // propellers as long as a house: standing on its wheels it holds them up
+            if (rest) s.doors = 1;
+            boolean want = run && (c.stovlLever > 0.5 && (V < STOVL_MAX_V || s.doors > 0) || rest);
             boolean leaving = !want && s.fanRpm > 0;
             boolean needLift = leaving && !s.onGround && s.nozzle > 0.02;
             s.doors = approach(s.doors, want || s.fanRpm > 0.03 ? 1 : 0, want ? 1.0 / 1.5 : 1.0 / 1.2, dt);
@@ -341,16 +343,16 @@ public final class FlightModel {
             double uT = c.pitch < 0 ? -c.pitch * 14.0 : -c.pitch * 6.0;
             double nozT;
             if (want) {
-                nozT = s.fanRpm > 0.5 ? 0.947 + clamp(0.03 * (uH - uT), -0.16, 0.10) : 0;
-                if (s.settle > 0.5) nozT = s.fanRpm > 0.5 ? 0.947 : 0;
+                nozT = s.fanRpm > 0.5 ? 0.947 + clamp(0.03 * (uH - uT), -0.16, 0.10) : rest ? 0.947 : 0;
+                if (s.settle > 0.5) nozT = s.fanRpm > 0.5 || rest ? 0.947 : 0;
                 if (!s.onGround) Fx -= mass * BACK * smooth(s.nozzle / 0.75) * clamp((uH - uT) / 14.0, 0, 1);      // and out of flight into the hover: the brakes of the whole airframe
                 thetaT = clamp(0.03 * (uH - uT), Math.toRadians(-3), Math.toRadians(V > 12 ? 11 : 3))
                        * clamp((55.0 - V) / 15.0, 0, 1);
             } else if (!leaving) {
-                nozT = 0;
+                nozT = rest ? 0.947 : 0;
             } else {
                 nozT = Math.toDegrees(Math.asin(clamp(fv / (gain * tCap + 1), 0, 1))) / af.nozzleMaxDeg;
-                if (s.onGround) nozT = 0;
+                if (s.onGround) nozT = rest ? 0.947 : 0;
                 nozT *= 1 - smooth((V - 62.0) / 26.0);
                 double path = V > 15 ? Math.toDegrees(Math.asin(clamp(s.vel.y / V, -0.5, 0.5))) : 0;
                 thetaT = Math.toRadians(clamp(4.0 + (V - 30.0) * 0.14, 4.0, 11.0) + path + 8.0 * clamp(c.pitch, -1, 1));
@@ -482,7 +484,7 @@ public final class FlightModel {
 
         // integrate the attitude with the body-frame rate
         s.q = s.q.mul(Quat.fromOmega(toModel(s.omega), dt)).normalize();
-        s.pos = s.pos.add(s.vel.mul(dt * worldScale(s.vel.len()) * s.ready));
+        s.pos = s.pos.add(s.vel.mul(dt * worldScale(s.vel.len()) * s.ready * s.calm));
 
         // ------------------------------------------------- hard terrain contact
         // Wheels are handled above. Anything else touching the ground is a crash.

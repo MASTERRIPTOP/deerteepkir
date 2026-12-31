@@ -4,7 +4,7 @@ import com.monolith.f35b.physics.V3;
 
 /** What an aircraft carries. Three slots each, the first one is always the main weapon. */
 public final class JetArms {
-    public static final int GUN = 0, GATLING = 1, AAM = 2, AGM = 3, BOMB = 4, SMART = 5, BUSTER = 6, FAB = 7, FOAB = 8, MAP = 9, ROCKETS = 10, SPRAY = 11, PHOTO = 12, JAM = 13;
+    public static final int GUN = 0, GATLING = 1, AAM = 2, AGM = 3, BOMB = 4, SMART = 5, BUSTER = 6, FAB = 7, FOAB = 8, MAP = 9, ROCKETS = 10, SPRAY = 11, PHOTO = 12, JAM = 13, /* guns that look out of the left side: the aircraft flies round what they shoot at */ SIDE = 14;
 
     /**
      * @param key    translation key of the name
@@ -22,9 +22,11 @@ public final class JetArms {
         public boolean map() { return type == MAP; }
         /** Unguided, fired in a stream along the nose. */
         public boolean rockets() { return type == ROCKETS; }
+        /** Shoots to the left, where the gunner looks. */
+        public boolean side() { return type == SIDE; }
         /** Needs a target before it goes. */
         public boolean seeker() { return type == AAM || type == AGM; }
-        public int shell() { return type == MAP ? key.equals("kinzhal") ? ShellEntity.ATACMS : ShellEntity.CRUISE
+        public int shell() { return type == SIDE ? key.equals("m102") ? ShellEntity.HE152 : key.equals("l60") ? ShellEntity.HE : ShellEntity.GAU : type == MAP ? key.equals("kinzhal") ? ShellEntity.ATACMS : ShellEntity.CRUISE
                 : new int[]{ShellEntity.CANNON, ShellEntity.GAU, ShellEntity.SAM, ShellEntity.AGM, ShellEntity.MK82, ShellEntity.GBU, ShellEntity.MOP, ShellEntity.FAB, ShellEntity.FOAB, 0, ShellEntity.ROCKET, ShellEntity.MK82, 0, 0}[type]; }
     }
 

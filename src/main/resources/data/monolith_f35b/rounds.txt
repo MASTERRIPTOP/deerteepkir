@@ -2,6 +2,8 @@
 # id, tab of the press, rounds in one thing, things in a slot, how many a job makes, seconds, what goes in
 ap37 shell 10 16 2 5 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1
 he37 shell 10 16 2 5 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1 minecraft:tnt=1
+ap57 shell 10 16 2 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 tungsten_ingot=1
+he57 shell 10 16 2 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1 minecraft:tnt=1
 ap75 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1
 he75 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1 minecraft:tnt=1
 ap85 shell 1 16 4 6 minecraft:copper_ingot=1 minecraft:gunpowder=2 minecraft:iron_ingot=1
@@ -77,6 +79,9 @@ r77 missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
 r37 missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
 aim120 missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
 aim47 missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
+aim54 missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
+aim9 missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
+r60 missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
 pl15 missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
 mica missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
 meteor missile 1 4 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=2
@@ -107,6 +112,7 @@ pac3 heavy 1 4 2 14 part_rocket=2 part_board=1 minecraft:gunpowder=6
 z9m317 heavy 1 4 1 20 part_rocket=2 part_board=1 minecraft:gunpowder=6
 z48n6 heavy 1 2 1 20 part_rocket=2 part_board=1 minecraft:gunpowder=6
 x101 heavy 1 2 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
+kh22 heavy 1 2 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
 agm86 heavy 1 2 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
 cj20 heavy 1 2 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
 stormshadow heavy 1 2 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
@@ -132,6 +138,7 @@ sc250 bomb 1 16 4 8 minecraft:iron_ingot=2 minecraft:tnt=1
 bl250 bomb 1 16 4 8 minecraft:iron_ingot=2 minecraft:tnt=1
 kab500 bomb 1 8 2 8 minecraft:iron_ingot=4 minecraft:tnt=2 part_board=1
 gbu31 bomb 1 4 2 8 minecraft:iron_ingot=7 minecraft:tnt=3 part_board=1
+gbu27 bomb 1 4 2 8 minecraft:iron_ingot=7 minecraft:tnt=3 part_board=1
 gbu32 bomb 1 8 2 8 minecraft:iron_ingot=3 minecraft:tnt=1 part_board=1
 gbu39 bomb 1 16 4 8 minecraft:iron_ingot=2 minecraft:tnt=1 part_board=1
 gbu57 bomb 1 1 1 30 part_steel=10 tungsten_ingot=8 minecraft:tnt=32 part_board=2
@@ -164,6 +171,17 @@ paveway bomb 1 8 2 8 minecraft:iron_ingot=3 minecraft:tnt=1 part_board=1
 @leopard1 ap=ap105 he=he105
 @type74 ap=ap105 he=he105
 @m60a3 ap=ap105 he=hesh105
+@leo2a4 ap=ap120 he=he120
+@abramsx ap=ap120 he=he120 gm=gm_barrel
+@obj279 ap=ap130 he=he130
+@t35 ap=ap75 he=he75
+@kv1 ap=ap75 he=he75
+@ferdinand ap=ap88 he=he88
+@strv103 ap=ap105 he=he105
+@isu152 ap=ap152 he=he152
+@kurganets ap=ap30 he=he30 gm=kornet
+@derivatsia ap=ap57 he=he57
+@m113 ap=b127 he=b127
 @raskol ap=ap152 he=he152
 @centurion ap=ap152 he=he152
 @kv2 ap=ap152 he=he152
@@ -245,4 +263,4 @@ paveway bomb 1 8 2 8 minecraft:iron_ingot=3 minecraft:tnt=1 part_board=1
 @mortar120 mine=mine120
 @lun gun=b23 moskit=moskit
 # helicopters, aircraft and ships: by the name of the slot
-@* gun30=he30 gun23=b23 gun23x2=b23 gun20=b20 smerch30=b30air minigun=b762 s8=s8 hydra=hydra s68=s68 vikhr=vikhr shturm=shturm ataka=ataka hellfire=hellfire spike=spike tow=tow igla_v=igla_v stinger=stinger gsh301=b30air gsh302=b30air gsh630=b30air gsh623=b23 gau22=he25 m61=b20 gau8=b30gau m791=b30air bk27=b27 mk108=b30air hispano=b20 s5=s5 rp3=rp3 r4m=r4m r73=r73 r77=r77 r37=r37 aim120=aim120 aim47=aim47 pl15=pl15 mica=mica meteor=meteor kh29=kh29 maverick=maverick aasm=aasm x101=x101 agm86=agm86 cj20=cj20 stormshadow=stormshadow scalp=scalp kinzhal=kinzhal fab100=fab100 gb250=fab250 fab500=fab500 fab3000=fab3000 fab9000=fab9000 foab=foab moab=moab mk82=mk82 mk13=mk13 gp500=gp500 sc250=sc250 bl250=bl250 kab500=kab500 gbu31=gbu31 gbu32=gbu32 gbu39=gbu39 gbu57=gbu57 ls6=ls6 paveway=paveway ak176=n76 a192=n130 ak630=n30 palash=n30 pantsir_m=n30 ogon=ogon140 kalibr=kalibr torpedo=torpedo mg145=b145
+@* gun30=he30 gun23=b23 gun23x2=b23 gun20=b20 smerch30=b30air minigun=b762 s8=s8 hydra=hydra s68=s68 vikhr=vikhr shturm=shturm ataka=ataka hellfire=hellfire spike=spike tow=tow igla_v=igla_v stinger=stinger gsh301=b30air gsh302=b30air gsh630=b30air gsh623=b23 gau22=he25 m61=b20 gau8=b30gau m791=b30air bk27=b27 mk108=b30air hispano=b20 s5=s5 rp3=rp3 r4m=r4m r73=r73 r77=r77 r37=r37 aim120=aim120 aim47=aim47 aim54=aim54 aim9=aim9 r60=r60 gsh23=b23 gau23=b30gau l60=he40 m102=he105 gau17=b762 pl15=pl15 mica=mica meteor=meteor kh29=kh29 maverick=maverick aasm=aasm x101=x101 kh22=kh22 fab250=fab250 gbu27=gbu27 agm86=agm86 cj20=cj20 stormshadow=stormshadow scalp=scalp kinzhal=kinzhal fab100=fab100 gb250=fab250 fab500=fab500 fab3000=fab3000 fab9000=fab9000 foab=foab moab=moab mk82=mk82 mk13=mk13 gp500=gp500 sc250=sc250 bl250=bl250 kab500=kab500 gbu31=gbu31 gbu32=gbu32 gbu39=gbu39 gbu57=gbu57 ls6=ls6 paveway=paveway ak176=n76 a192=n130 ak630=n30 palash=n30 pantsir_m=n30 ogon=ogon140 kalibr=kalibr torpedo=torpedo mg145=b145

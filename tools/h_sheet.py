@@ -21,7 +21,9 @@ def pose(kind,key):
     if kind=="rig":
         import preview_hrig as P; e=P.k_["mount"]; P.build(0 if not e[3] else 28,min(28,e[6]) if e[6]<80 or P.k_["kin"]!="S400" else 40,10,0); return P.view,36
     if kind=="jet":
-        import preview_mesh as P; [P.F.pop(k,None) for k in list(P.F) if k.startswith("flame")]; return P.view,-142
+        import preview_mesh as P; [P.F.pop(k,None) for k in list(P.F) if k.startswith("flame")]
+        if key=="v22": P.CHAIN.update(rot_l=("vnoz_l",),rot_r=("vnoz_r",)); return (lambda *a,**k:P.view(*a,pose={"vnoz_l":92,"vnoz_r":92},**k)),-142          # it stands with its propellers up
+        return P.view,-142
     if kind=="heli":
         import preview_hheli as P; P.rotors(); return P.view,-142
     import preview_mesh as P; return P.view,38

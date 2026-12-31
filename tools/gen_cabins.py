@@ -280,6 +280,36 @@ def an225():
             sg=-1 if i%2==0 else 1; e=V(sg*2.92,3.28,-23.5+(i//2)*2.4); c.box(p,(sg*2.98,e[1]-.82,e[2]),(.20,.025,.24),"red",bev=.01); c.box(p,(sg*3.16,e[1]-.45,e[2]),(.02,.34,.22),"red",bev=.01); c.cyl(p,(sg*2.80,e[1]-.84,e[2]-.2),(sg*2.80,e[1]-1.23,e[2]-.2),.012,"metal",6); crew(c,e,"truck",yaw=-sg*math.pi/2,scale=.9)
     deck("an225",V(-.72,8.12,-33.35),1.72,-32.25,True,"yoke",ywall=7.45,more=more)
 @cab
+def mig21(): fj("mig21")
+@cab
+def f18(): fj("f18")
+@cab
+def f14(): two("f14",1.55,.04)
+@cab
+def f117(): fj("f117")
+@cab
+def tu95(): deck("tu95",V(-.50,4.90,-16.65),1.10,-14.7,True,"yoke",back=((-.48,4.82,-15.2),(.48,4.82,-15.2)),ywall=4.40)
+@cab
+def tu22m():
+    W=lerp([(-18.9,.12),(-18.4,.62),(-17.7,.86),(-16.8,.94),(-15.7,.92),(-14.9,.86)]); deck("tu22m",V(-.44,4.63,-17.05),.90,-14.95,True,"stick",back=((-.44,4.63,-15.65),(.44,4.63,-15.65)),ywall=4.12,wall="turqr",prisms=[dict(poly=outline(W,-18.8,-14.98,12,.0),y0=3.55,y1=5.9,only=("body",))])
+@cab
+def ac130():
+    def more(c,p,l):                                        # men at the guns: seats that fold down from the right wall
+        for i in range(8): sg=-1 if i%2==0 else 1; e=V(sg*1.30,2.18,1.2+(i//2)*.9); c.box(p,(sg*1.40,e[1]-.82,e[2]),(.19,.022,.22),"red",bev=.01); c.box(p,(sg*1.60,e[1]-.45,e[2]),(.018,.32,.21),"red",bev=.01); crew(c,e,"truck",yaw=-sg*math.pi/2,scale=.88)
+    deck("ac130",V(-.62,3.98,-9.65),1.42,-7.75,False,"yoke",back=((-.9,3.90,-8.3),(.9,3.90,-8.3)),ywall=3.36,more=more)
+@cab
+def v22():
+    def more(c,p,l):
+        for i in range(12): sg=-1 if i%2==0 else 1; e=V(sg*.74,1.87,-1.3+(i//2)*.75); c.box(p,(sg*.82,e[1]-.82,e[2]),(.17,.022,.21),"red",bev=.01); c.box(p,(sg*1.0,e[1]-.45,e[2]),(.018,.32,.20),"red",bev=.01); crew(c,e,"truck",yaw=-sg*math.pi/2,scale=.88)
+    W=lerp([(-6.43,.12),(-5.95,.64),(-5.35,.90),(-4.65,1.04),(-4.05,1.06),(-3.6,.90)]); deck("v22",V(-.52,2.31,-5.0),1.0,-3.75,False,"heli",ywall=1.78,more=more,prisms=[dict(poly=outline(W,-6.36,-3.78,12,.0),y0=1.42,y1=3.5,only=("body",))])
+@cab
+def ka50():
+    """One man in the Black Shark."""
+    W=lerp([(-3.4,.34),(-2.9,.38),(-2.3,.42),(-1.7,.44),(-1.2,.45)]); Y=lerp([(-3.35,1.86),(-2.35,2.15),(-1.25,2.47)]); P=V(0,2.50,-2.35)
+    clip("ka50",(),[dict(poly=outline(W,-3.18,-1.30),y0=1.30,y1=2.70,only=("body",))]); c=Cabin("ka50"); c.part("body"); tub2(c,"ka50",P,-3.02,-1.32,W,Y,("pfd","map"),True,True,"_l",2.72,wall="turqr",dm="turq",dr=.28); c.finish(extra=hull("ka50",(-.9,.7,-4.6),(.9,3.4,-.6)))
+@cab
+def ah6(): deck("ah6",V(-.32,1.42,-1.10),.62,-.30,False,"heli",ywall=.98,prisms=panes("ah6",("windows@glass",)))
+@cab
 def fantom(): fj("fantom",dm="grey")
 def rows(c,p,f,names,w=.15,gap=.006,h=None):
     """Switch panels side by side, from the left, on frame f."""

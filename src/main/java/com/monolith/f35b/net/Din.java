@@ -45,9 +45,9 @@ import java.util.WeakHashMap;
  */
 public final class Din {
     private Din() { }
-    public static final int JET = 0, PROPS = 1, ROTOR = 2, WING = 3, PISTON = 4, SMALL = 5, EVERY = 8, MOST = 12;
+    public static final int JET = 0, PROPS = 1, ROTOR = 2, WING = 3, PISTON = 4, SMALL = 5, TURBO = 6, EVERY = 8, MOST = 12;
     /** How far each of them is told of. */
-    private static final double[] FAR = {1650, 900, 900, 1650, 780, 720};
+    private static final double[] FAR = {1650, 900, 900, 1650, 780, 720, 1150};
 
     /** v in blocks a tick; loud and tone of 255. */
     public record One(int id, int kind, double x, double y, double z, float vx, float vy, float vz, int loud, int tone) { }
@@ -69,7 +69,7 @@ public final class Din {
     private static final Map<ServerLevel, Map<Integer, double[]>> WAS = new WeakHashMap<>();
     /** How hard it works, 0 to 1, and its note; null: it is silent or not heard further than it is seen. */
     private static float[] voice(Entity e) {
-        if (e instanceof AircraftEntity a) { float n = a.vis[AircraftEntity.N1], p = Math.max(0, Math.min(1, (n - 0.16f) / 0.6f)); boolean props = a instanceof JetEntity j && j.kind().sound >= JetKind.PISTON; return props ? n < 0.06f ? null : new float[]{PROPS, 0.45f + 0.55f * p, 0.52f + 0.62f * n} : p < 0.05f ? null : new float[]{JET, Math.min(1, 0.85f * p + 0.3f * a.vis[AircraftEntity.AB]), 0.82f + 0.25f * n}; }
+        if (e instanceof AircraftEntity a) { float n = a.vis[AircraftEntity.N1], p = Math.max(0, Math.min(1, (n - 0.16f) / 0.6f)); boolean props = a instanceof JetEntity j && j.kind().sound >= JetKind.PISTON; return props ? n < 0.06f ? null : new float[]{((JetEntity) a).kind().sound == JetKind.TURBOPROP ? TURBO : PROPS, 0.45f + 0.55f * p, 0.52f + 0.62f * n} : p < 0.05f ? null : new float[]{JET, Math.min(1, 0.85f * p + 0.3f * a.vis[AircraftEntity.AB]), 0.82f + 0.25f * n}; }
         if (e instanceof HeliEntity h) { float r = h.vis[HeliEntity.ROTOR]; return r < 0.35f ? null : new float[]{ROTOR, Math.min(1, r * (0.45f + 0.55f * Math.min(1, h.vis[HeliEntity.COLL] * 1.3f)) * (float) h.spec().loud), (0.5f + 0.5f * r) * (float) h.spec().tone}; }
         if (e instanceof LunEntity w) { float r = (float) Math.min(1, w.st.vel.len() / 60); return r < 0.05f ? null : new float[]{WING, 0.4f + 0.6f * r, 0.8f + 0.25f * r}; }
         if (e instanceof DroneEntity d) { float p = d.vis[DroneEntity.PROP]; return p < 0.2f || d.spec.electric() || d.spec.copter() ? null : new float[]{d.spec.jet() ? SMALL : PISTON, p, d.spec.jet() ? 1.2f : 0.55f + 0.45f * p}; }
@@ -91,9 +91,11 @@ public final class Din {
     }
 
     private static final Map<Entity, Long> LAST = new WeakHashMap<>();
+    /** The one who fires has told everybody himself. */
+    public static boolean told;
     /** A machine has fired: those who do not see it hear the gun. */
     public static void fired(ServerLevel l, Entity by, V3 at, int kind) {
-        if (!(by instanceof MonolithVehicle) || l.players().isEmpty()) return; SoundEvent s; float vol = 1, tone = 1; int pause = 0;
+        if (told || !(by instanceof MonolithVehicle) || l.players().isEmpty()) return; SoundEvent s; float vol = 1, tone = 1; int pause = 0;
         switch (kind) {
             case ShellEntity.AP, ShellEntity.HE, ShellEntity.HESH, ShellEntity.AP128 -> { boolean fleet = by instanceof com.monolith.f35b.entity.FleetTank, big = by instanceof RaskolEntity || by instanceof CenturionEntity || by instanceof DestroyerEntity && !fleet; s = big ? MonolithF35B.SND_RASKOL_SHOT : MonolithF35B.SND_TANK_SHOT; tone = fleet ? (float) (1.19 - 0.17 * ((com.monolith.f35b.entity.FleetTank) by).kind().punch) : 0.98f; }
             case ShellEntity.AP152, ShellEntity.HE152 -> { s = MonolithF35B.SND_RASKOL_SHOT; tone = 0.9f; }

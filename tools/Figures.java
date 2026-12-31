@@ -12,7 +12,7 @@ public class Figures {
         if (O.length() > 2) O.append(",\n");
         O.append("\"%s\":{\"group\":\"%s\",\"mass\":%d,\"kmh\":%d,\"seats\":%d,\"up\":%s,\"arms\":[%s]}".formatted(id, group, Math.round(mass), Math.round(kmh), seats, up, a));
     }
-    static int crew(String id) { return Set.of("t72b3", "t80bvm", "t64bv", "leclerc", "kf51", "type99a", "type10", "type90", "oplot", "t14", "k2", "maus").contains(id) ? 3 : id.equals("ft17") ? 2 : 4; }
+    static int crew(String id) { return Set.of("t72b3", "t80bvm", "t64bv", "leclerc", "kf51", "type99a", "type10", "type90", "oplot", "t14", "k2", "maus", "strv103", "abramsx").contains(id) ? 3 : id.equals("ft17") ? 2 : 4; }
     public static void main(String[] x) {
         for (Fleet.Kind k : Fleet.ALL) {
             double kmh = k.spec.vMax * 3.6; up = k.spec.cg;
@@ -25,7 +25,7 @@ public class Figures {
             boolean gun = k.kin.id.equals("gepard"); up = k.cg;
             put(k.id, "rocket", k.mass, k.vMax * 3.6, 1 + Math.max(1, k.mates.length), k.shots != null ? k.shots : k.kin.id.equals("pantsir") ? "sam" : "rockets300", gun ? 0 : k.rounds, k.rounds_ != null ? k.rounds_ : gun ? "belt35" : "belt", gun || k.kin.id.equals("pantsir") ? k.belt : 0);
         }
-        for (HeliModel.Spec k : HeliModel.BONUS) { up = k.cg; List<Object> a = new ArrayList<>(); if (k.names != null && !k.water) for (int i = 0; i < k.names.length; i++) { a.add(k.names[i]); a.add(k.max[i]); } put(k.id, "heli", k.mass, k.vFwd * 3.6, Math.max(2, 1 + k.seats.length), a.toArray()); }
+        for (HeliModel.Spec k : HeliModel.BONUS) { up = k.cg; List<Object> a = new ArrayList<>(); if (k.names != null && !k.water) for (int i = 0; i < k.names.length; i++) { a.add(k.names[i]); a.add(k.max[i]); } put(k.id, "heli", k.mass, k.vFwd * 3.6, k.id.equals("ka50") ? 1 : Math.max(2, 1 + k.seats.length), a.toArray()); }
         up = 0;
         for (Ship.Spec k : Ship.ALL) { List<Object> a = new ArrayList<>(); for (Ship.Arm i : k.arms) if (!i.key().equals("monitor")) { a.add("w_" + i.key()); a.add(i.max()); } put(k.id, "sea", k.mass, k.vMax * 3.6, k.seats.length, a.toArray()); }
         System.out.println(O.append("\n}"));

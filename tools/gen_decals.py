@@ -9,7 +9,7 @@ import suitkit as sk
 from suitkit import A,clib,ptr,f32
 dc=clib("decal")
 NO=re.compile(r"(wheel|road|sprocket|idler|roller|link|track|rotor|trotor|prop|pusher|hub|disc|barrel|gun|stores|ramp|booster|missile|rocket|cap|jack|ram\d|noz|hatch|hullhatch|pano|rws|lamps|hlamps|glamps|slamps|.*glow|cells|charge|beam|bolt|inside|hold|canopy|swheel|door|rdoor|mount|whip|lid|troop|mast|chute|gear|cloth|strut|bay|st\d|ball|dome|radar|emp|tow$|atgm|spade|thigh|shin|foot|fort|clamps|head|taillight|headlight|tailgate|windows|drone|arm|boom|hook|flap|ail|elev|rudder|gland|mg|screen|lamp|wiper|visor|nozzle|cargo|k_|bow|stern|cab$|cut)")
-FLY=set("c17 a10 an124 b2 f22 f35b fantom il76 j20 rafale su25 su47 su57 tu160 typhoon su35 su34 mig29 mig31 f16 f15 gripen me262 spitfire an2 sr71 b52 vulcan mirage4 h6 an225 bober geran2 harop kosa lancet lis liutyi lucas mq9 orlan palianytsia tb2 tu141 lun".split())
+FLY=set("tu95 tu22m f14 mig21 f18 f117 ac130 v22 c17 a10 an124 b2 f22 f35b fantom il76 j20 rafale su25 su47 su57 tu160 typhoon su35 su34 mig29 mig31 f16 f15 gripen me262 spitfire an2 sr71 b52 vulcan mirage4 h6 an225 bober geran2 harop kosa lancet lis liutyi lucas mq9 orlan palianytsia tb2 tu141 lun".split())
 SKIP=set("carbine ewgun flag igla javelin stores terminal quad agro switchblade".split())
 BIG={"admiral":6.0,"gorshkov":4.5,"karakurt":3.4,"an124":3.4,"an225":3.4,"lun":3.2,"c17":3.2}                 # giants: a flag the size of a tank's is a speck on them
 STRICT=set("lyagushka patriot granit ulitka dalny rys baton mamont maxxpro skorpion taiga an124 an225 lun c17".split())           # these carry their name in big letters: the flag keeps off them
@@ -31,7 +31,7 @@ def rects(n,sheet=None):
     for k,g in enumerate(names):
         q=G[g]; t=np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]); tri.append(t); part+= [k]*len(t)
     tri=np.concatenate(tri); part=np.array(part); P=V[tri[...,0]-1]; UV=T[tri[...,1]-1]; NN=np.cross(P[:,1]-P[:,0],P[:,2]-P[:,0]); L=np.linalg.norm(NN,axis=1,keepdims=True); NN=NN/np.maximum(L,1e-9); vn=N[tri[...,2]-1].mean(1); NN=np.where((NN*vn).sum(1,keepdims=True)<0,-NN,NN)
-    ok=np.array([not NO.match(g) for g in names]); out=[]; size=P.reshape(-1,3).max(0)-P.reshape(-1,3).min(0); body=np.isin(part,np.flatnonzero(ok)); H=P[body].reshape(-1,3); H=H.max(0)-H.min(0); done={}
+    ok=np.array([not NO.match(g) and (n!="obj279" or g=="turret") for g in names]); out=[]; size=P.reshape(-1,3).max(0)-P.reshape(-1,3).min(0); body=np.isin(part,np.flatnonzero(ok)); H=P[body].reshape(-1,3); H=H.max(0)-H.min(0); done={}
     for face in(["right","left"]+(["top"] if n in FLY else [])):
         r,u,w=[np.array(q,float) for q in FACE[face]]; x,y,d=P@r,P@u,P@w; res=min(.04,max(.006,max(np.ptp(x),np.ptp(y))/1100)); x0,y1=x.min(),y.max(); W,Hh=int(np.ptp(x)/res)+2,int(np.ptp(y)/res)+2
         S=np.stack([(x-x0)/res+1,(y1-y)/res+1,d,UV[...,0],1-UV[...,1]],-1); z=np.empty((Hh,W),np.float32); idx=np.empty((Hh,W),np.int32); uv=np.zeros((Hh,W,2),np.float32); dc.ortho(len(S),ptr(f32(S)),W,Hh,ptr(z),ptr(idx),ptr(uv))
@@ -46,7 +46,7 @@ def rects(n,sheet=None):
             letters=cv2.dilate((hit&(np.abs(lum-bg)>.30*np.maximum(bg,24))).astype(np.uint8),np.ones((2*max(1,int(.035/res))+1,)*2,np.uint8))>0
         I=lambda a:np.pad(np.cumsum(np.cumsum(a.astype(np.float64),0),1),((1,0),(1,0))); best=None
         def box(J,h,ww): return J[h:,ww:]-J[:-h,ww:]-J[h:,:-ww]+J[:-h,:-ww]
-        for nzl,lo,cov,flat,worse in((.80,.45,.985,.11,0),(.62,.22,.94,.20,.22)):                              # a clean spot; else over seams, bolts and dark patches
+        for nzl,lo,cov,flat,worse in((.80,.45,.985,.11,0),(.62,.22,.94,.20,.22))+(((.35,.2,.94,.6,.3),) if n=="obj279" else ()):                              # a clean spot; else over seams, bolts and dark patches
             good=hit&ok[pa]&(nz>nzl)&(lum>med*lo)&(lum<max(med*2.6,130))
             if letters is not None: good&=~letters
             gI=I(good); zI=I(np.where(good,z,0)); z2=I(np.where(good,z.astype(np.float64)**2,0)); lI=I(np.where(good,lum,0)); l2=I(np.where(good,lum.astype(np.float64)**2,0)); pI=I(np.where(good,pa,0)); p2=I(np.where(good,pa.astype(np.float64)**2,0)); h=hmax

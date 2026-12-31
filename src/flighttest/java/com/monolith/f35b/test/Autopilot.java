@@ -186,6 +186,13 @@ public class Autopilot implements ClientModInitializer {
                     case "bland" -> bonusLand();
                     case "bnavy" -> bonusNavy();
                     case "tanks1" -> tanks2(0, 9);
+                    case "tanks3" -> { fresh = MORE; tanks2(0, 99); fresh = FRESH; }
+                    case "ifv3" -> { fresh = MORE; ifv2(0, 99); fresh = FRESH; }
+                    case "helis3" -> helis(java.util.Set.of("ka50", "ah6"));
+                    case "wings6" -> wings(176000, "f14", "mig21", "f18");
+                    case "wings7" -> wings(181000, "tu22m", "f117", "tu95");
+                    case "gunship" -> Newer.gunship(this);
+                    case "tilt" -> { Newer.tilt(this); wings(198000, "v22"); }
                     case "tanks2" -> tanks2(9, 99);
                     case "ifv1" -> ifv2(0, 7);
                     case "ifv2" -> ifv2(7, 99);
@@ -253,10 +260,12 @@ public class Autopilot implements ClientModInitializer {
     // ------------------------------------------------------------------ the second hundred
     static final java.util.Set<String> FRESH = java.util.Set.of("t72b3", "t80bvm", "t64bv", "t62m", "t55a", "type74", "is3", "kv2", "ft17", "tiger1", "panther", "pz4", "maus", "sherman", "m60a3", "chieftain", "k2", "ariete",
             "bmp2", "bmp3", "bmd4m", "t15", "cv90", "puma", "marder", "warrior", "lynx", "btr82", "stryker", "lav25", "boxer", "rosomak", "msta", "koalitsiya", "akatsiya", "gvozdika", "paladin", "k9");
+    /** Those of 9.17. */
+    static final java.util.Set<String> MORE = java.util.Set.of("obj279", "t35", "kv1", "ferdinand", "isu152", "strv103", "leo2a4", "abramsx", "kurganets", "derivatsia", "m113"); java.util.Set<String> fresh = FRESH;
     void tanks2(int from, int to) {
         int i = 0;
         for (var k : com.monolith.f35b.physics.Fleet.ALL) {
-            if (!FRESH.contains(k.id) || k.arty || k.ifv) continue;
+            if (!fresh.contains(k.id) || k.arty || k.ifv) continue;
             int n = i++; if (n < from || n >= to) continue;
             String id = k.id; int x = 100000 + 220 * n;
             each(id, () -> {
@@ -272,7 +281,7 @@ public class Autopilot implements ClientModInitializer {
     void ifv2(int from, int to) {
         int i = 0;
         for (var k : com.monolith.f35b.physics.Fleet.ALL) {
-            if (!FRESH.contains(k.id) || !k.ifv) continue;
+            if (!fresh.contains(k.id) || !k.ifv) continue;
             int n = i++; if (n < from || n >= to) continue;
             String id = k.id; int x = 105000 + 260 * n;
             each(id, () -> {

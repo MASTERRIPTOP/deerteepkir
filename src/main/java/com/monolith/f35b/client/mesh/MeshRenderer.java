@@ -212,7 +212,10 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
         switch (n) {
             case "swing_l", "swing_r" -> turn(ps, p, 45f * s.sweep);
             case "rudder" -> turn(ps, p, 22f * v[RUD]);
-            case "vnoz_l", "vnoz_r" -> { turn(ps, p, 92f * v[NOZZLE]); if (v[NOZZLE] < 0.02f) { about(ps, p, 0, 1, 0, 12f * v[RUD]); about(ps, p, 1, 0, 0, -12f * v[ELEV]); } }
+            case "prpa0", "prpa1", "prpa2", "prpa3" -> about(ps, p, 0, 0, 1, s.ageInTicks * (6f + 37f * v[N1]) * (v[N1] > 0.01f ? 1 : 0));
+            case "prpb0", "prpb1", "prpb2", "prpb3" -> about(ps, p, 0, 0, 1, -s.ageInTicks * (6f + 37f * v[N1]) * (v[N1] > 0.01f ? 1 : 0));       // behind the first, the other way round
+            case "rot_l", "rot_r" -> { turn(ps, m.get("vnoz" + n.substring(3)), 92f * v[NOZZLE]); about(ps, p, 0, 0, 1, (n.endsWith("l") ? 1 : -1) * s.ageInTicks * (8f + 39f * v[N1]) * (v[N1] > 0.01f ? 1 : 0)); }
+            case "vnoz_l", "vnoz_r" -> { turn(ps, p, 92f * v[NOZZLE]); if (v[NOZZLE] < 0.02f && m.get("rot_l") == null) { about(ps, p, 0, 1, 0, 12f * v[RUD]); about(ps, p, 1, 0, 0, -12f * v[ELEV]); } }
             case "ramp" -> turn(ps, p, (key.equals("c17") ? 24f : 42f) * smooth(v[BAY]));
             case "aftDoor" -> turn(ps, p, 35f * smooth(v[BAY]));
             case "cargoDoor_l", "cargoDoor_r" -> turn(ps, p, 105f * smooth(v[BAY]));

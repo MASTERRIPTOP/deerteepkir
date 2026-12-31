@@ -8,7 +8,7 @@ from scipy.sparse.csgraph import connected_components
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),"../src/main/resources/"); A=R+"assets/monolith_f35b/"
 # 0: any bullet goes through. 1: holds a rifle until it is worn. 2: thick as a hand, only the large calibres get through at once
 ARMOUR={1:"tigr humvee kaban strazh bars bobr shchuka btm3 himars pantsir s400 topol iskander krasukha dome irist smerch ah64 ec665 rah66 grom ah1z su25 su34 a10 karakurt gorshkov admiral zubr raptor varshavyanka lun",
-        2:"mamont utes tayfun maxxpro brdm2 btr82 btr4 fuchs m270 buk tos strela10 mi28 ka52 mi24"}
+        2:"mamont utes tayfun maxxpro brdm2 btr82 btr4 fuchs m270 buk tos strela10 mi28 ka52 ka50 mi24"}
 CLS={k:c for c,l in ARMOUR.items() for k in l.split()}
 NOT=("headlight","taillight","disc","tdisc","hud","scope","beam","glow","lamp","slamps","hlamps","optic","sight","mirror","beacon","flame","eye","lens","nav","beamglow")
 def load(f):

@@ -26,14 +26,17 @@ if KEY=="pumpjack": F.pop("pitman",None)
 import h_rigs
 if KEY in h_rigs.R_:
     import preview_hrig as T; e_=T.k_["mount"]; T.build(0 if not e_[3] else 25,min(35,e_[6]) if e_[6]<80 or T.k_["kin"]!="S400" else 45,12,1 if T.k_.get("jackZ") else 0)
-import h_helis
+import h_helis2 as h_helis
 if KEY in h_helis.H_:
     import preview_hheli as T; T.rotors(40,2,.62)
 import convoy
 if KEY in convoy.F:
     import preview_convoy as T; T.PM.F.pop("whip",None); T.build(20,-20,8)
 if KEY=="rybak": F.pop("net",None)
-shot=lambda bg:np.array(view({**dict.fromkeys(("admiral","gorshkov","burlak","rybak","lazur","strela"),40),"t90m":-125,"ka52":-135,"mi24":-135,"ah64":-135,"rah66":-135,"ec665":-135,"grom":-135,"mi26":-135,"lun":-140,"himars":-140,"m2a3":40,"v9":40,"shakal":40,"shershen":40,"raskol":-125,"centurion":-125,"prigovor":-125,"jagdtiger":-125,"fv4005":-125,"sprut":-125,"terminal":205,"nemesis":40,"jetski":40,"utes":40,**{k:-135 for k in h_helis.H_}}.get(KEY,40 if KEY in convoy.F or KEY in h_rigs.R_ or KEY in fleet.K and fleet.K[KEY].get("wheeled") else -125 if KEY in fleet.K else -140 if KEY not in("javelin","igla","ewgun","carbine") else 62),24,512,512,bg=bg,ss=1)).astype(int)
+POSE={}
+if KEY=="v22":
+    import preview_mesh as PM; PM.CHAIN.update(rot_l=("vnoz_l",),rot_r=("vnoz_r",)); POSE=dict(pose={"vnoz_l":92,"vnoz_r":92})                     # it stands with its propellers up
+shot=lambda bg:np.array(view({**dict.fromkeys(("admiral","gorshkov","burlak","rybak","lazur","strela"),40),"t90m":-125,"ka52":-135,"mi24":-135,"ah64":-135,"rah66":-135,"ec665":-135,"grom":-135,"mi26":-135,"lun":-140,"himars":-140,"m2a3":40,"v9":40,"shakal":40,"shershen":40,"raskol":-125,"centurion":-125,"prigovor":-125,"jagdtiger":-125,"fv4005":-125,"sprut":-125,"terminal":205,"nemesis":40,"jetski":40,"utes":40,**{k:-135 for k in h_helis.H_}}.get(KEY,40 if KEY in convoy.F or KEY in h_rigs.R_ or KEY in fleet.K and fleet.K[KEY].get("wheeled") else -125 if KEY in fleet.K else -140 if KEY not in("javelin","igla","ewgun","carbine") else 62),24,512,512,bg=bg,ss=1,**POSE)).astype(int)
 m=np.abs(shot((0,0,0))-shot((255,255,255))).max(2)<250; a=np.clip(shot((90,110,125))*(1.0 if KEY in("harop","tb2","mq9","lancet","lucas","palianytsia") else 1.2)+4,0,255)
 im=Image.fromarray(np.uint8(np.dstack([a,m*255])),"RGBA"); b=im.getbbox(); im=im.crop(b)
 def sprite(im,n):

@@ -32,6 +32,7 @@ public abstract class CameraMixin {
     @Inject(method = "setRotation(FF)V", at = @At("TAIL"))
     private void monolith$ride(float yRot, float xRot, CallbackInfo ci) {
         if (com.monolith.f35b.client.os.Shots.lens || com.monolith.f35b.client.os.CamScreen.now != null) return;      // the eye stands on a tripod or hangs on a wall: it does not turn with the cockpit its owner sits in
+        if (com.monolith.f35b.client.JetArmsClient.gunner) return;
         AircraftEntity jet = F35BClient.localJet;
         float shake = BlastClient.shake;
         float lean = DroneClient.roll(0);
@@ -54,6 +55,15 @@ public abstract class CameraMixin {
         forwards.set(0, 0, -1).rotate(rotation);
         up.set(0, 1, 0).rotate(rotation);
         left.set(-1, 0, 0).rotate(rotation);
+    }
+
+    /** Through the sight beside a gunship's gun: where the gunner turns his head, whatever the wing does. */
+    @Inject(method = "setup", at = @At("TAIL"))
+    private void monolith$battery(CallbackInfo ci) {
+        AircraftEntity jet = F35BClient.localJet; var p = Minecraft.getInstance().player; if (jet == null || p == null || !com.monolith.f35b.client.JetArmsClient.gunner) return;
+        float pt = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false); var r = jet.renderQuat(pt); var at = jet.getPosition(pt);
+        var e = com.monolith.f35b.entity.Gunship.eye(new com.monolith.f35b.physics.V3(at.x, at.y, at.z), new com.monolith.f35b.physics.Quat(r.x, r.y, r.z, r.w), com.monolith.f35b.client.JetArmsClient.slot(jet));
+        setRotation(p.getViewYRot(pt), p.getViewXRot(pt)); setPosition(new net.minecraft.world.phys.Vec3(e.x, e.y, e.z));
     }
 
     /** Out of a camera on the wall. */

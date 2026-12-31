@@ -1,7 +1,7 @@
 """The helicopters of the second hundred with their rotors on, one above the other or one behind the other."""
 from preview_mesh import *
 import preview_mesh as PM
-import h_helis
+import h_helis2 as h_helis
 k_=h_helis.H_[KEY][0]
 def rotors(ang=17.,cone=2.,short=1.):
     base={k:PM.F.pop(k) for k in("hub","blade")}; [PM.F.pop(k,None) for k in("disc@glass","tdisc@glass")]; V0,N0,T0=PM.V,PM.N,PM.T; vs,ns,ts=[V0],[N0],[T0];off=[len(V0)];new=[]; t=k_.get("tandem",0)

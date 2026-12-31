@@ -40,6 +40,8 @@ public final class TankModel {
         public double push = 0.9;
         /** How far the gun may turn to either side of the bow. */
         public double yaw = Math.PI;
+        /** A machine on four tracks: how far the inner pair runs from the middle; 0 with every other. */
+        public double inner;
         /** Two barrels: how far each lies from the middle. */
         public double barrelX;
         /** On wheels: cannot turn on the spot, steers the other way when it backs up. */

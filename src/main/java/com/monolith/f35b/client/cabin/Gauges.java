@@ -21,13 +21,14 @@ import java.util.Set;
 
 /** Reads each vehicle for its cabin. Everything here is known on every client, so the needles also move for somebody looking in from outside. */
 public final class Gauges {
-    private static final Set<String> RU = Set.of("ka52", "mi24", "su47", "su57", "lun", "topol", "pantsir", "s400", "krasukha", "su25", "tu160", "il76", "an124", "fantom", "grom", "mi26", "smerch", "iskander", "karakurt", "varshavyanka", "zubr", "angel", "klyatva", "su35", "su34", "mig29", "mig31", "an2", "an225", "mi8", "mi28", "ka32");
+    private static final Set<String> RU = Set.of("ka52", "mi24", "su47", "su57", "lun", "topol", "pantsir", "s400", "krasukha", "su25", "tu160", "il76", "an124", "fantom", "grom", "mi26", "smerch", "iskander", "karakurt", "varshavyanka", "zubr", "angel", "klyatva", "su35", "su34", "mig29", "mig31", "an2", "an225", "mi8", "mi28", "ka32", "tu95", "tu22m", "mig21", "ka50");
     private static final Map<String, String[]> NAME = Map.ofEntries(n("gun30", "30ММ", "30MM"), n("gun23", "23ММ", "23MM"), n("gun20", "20ММ", "20MM"), n("s8", "С-8", "S-8"), n("vikhr", "ВИХРЬ", "VIKHR"), n("shturm", "ШТУРМ", "SHTURM"),
             n("hydra", "HYDRA", "HYDRA"), n("hellfire", "HELLF", "HELLF"), n("stinger", "STING", "STING"), n("gau22", "GAU22", "GAU22"), n("aim120", "AIM120", "AIM120"), n("gbu32", "GBU32", "GBU32"), n("gsh301", "ГШ-30", "GSH30"), n("r77", "Р-77", "R-77"),
             n("kab500", "КАБ500", "KAB500"), n("gau8", "GAU-8", "GAU-8"), n("maverick", "AGM65", "AGM65"), n("mk82", "MK-82", "MK-82"), n("gbu31", "GBU31", "GBU31"), n("gbu57", "GBU57", "GBU57"),
             n("m61", "M61", "M61"), n("gbu39", "GBU39", "GBU39"), n("pl15", "PL-15", "PL-15"), n("ls6", "LS-6", "LS-6"), n("m791", "M791", "M791"), n("mica", "MICA", "MICA"), n("aasm", "AASM", "AASM"), n("bk27", "BK27", "BK27"), n("meteor", "METEOR", "METEOR"),
             n("stormshadow", "STORM", "STORM"), n("gsh302", "ГШ302", "GSH302"), n("kh29", "Х-29", "KH-29"), n("fab3000", "ФАБ3000", "FAB3000"), n("x101", "Х-101", "KH-101"), n("fab9000", "ФАБ9000", "FAB9000"), n("fab500", "ФАБ500", "FAB500"), n("foab", "АВБПМ", "FOAB"),
-            n("gsh630", "ГШ630", "GSH630"), n("r37", "Р-37М", "R-37M"), n("kinzhal", "КИНЖАЛ", "KINZHAL"));
+            n("gsh630", "ГШ630", "GSH630"), n("r37", "Р-37М", "R-37M"), n("kinzhal", "КИНЖАЛ", "KINZHAL"),
+            n("kh22", "Х-22", "KH-22"), n("aim54", "AIM54", "AIM54"), n("aim9", "AIM-9", "AIM-9"), n("gsh23", "ГШ-23", "GSH23"), n("r60", "Р-60", "R-60"), n("fab250", "ФАБ250", "FAB250"), n("gbu27", "GBU27", "GBU27"), n("gau23", "30ММ", "30MM"), n("l60", "40ММ", "40MM"), n("m102", "105ММ", "105MM"), n("gau17", "M134", "M134"));
     private static Map.Entry<String, String[]> n(String k, String ru, String en) { return Map.entry(k, new String[]{ru, en}); }
     private static String name(String k, boolean ru) { String[] a = NAME.get(k); return a == null ? k.toUpperCase() : a[ru ? 0 : 1]; }
 

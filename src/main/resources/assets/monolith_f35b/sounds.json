@@ -942,8 +942,12 @@
     ]
   },
   "turboprop_engine": {
+    "subtitle": "subtitles.monolith_f35b.turboprop_engine",
     "sounds": [
-      "monolith_f35b:turboprop_engine"
+      {
+        "name": "monolith_f35b:turboprop_engine",
+        "attenuation_distance": 220
+      }
     ]
   }
 }

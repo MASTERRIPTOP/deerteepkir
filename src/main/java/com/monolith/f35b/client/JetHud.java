@@ -68,6 +68,7 @@ public final class JetHud implements HudElement {
             int load = com.monolith.f35b.entity.LashEntity.count(h);
             low = st.onGround ? st.vel.len() < 4 ? t(JetArmsClient.ramp ? "ship_ramp_close" : "ship_ramp_open", KeyBinds.GEAR.getTranslatedKeyMessage()) : null : load > 0 ? t("il76_drop") : null;
         }
+        if (low == null && !st.onGround && JetArmsClient.slot(jet) != null && JetArmsClient.slot(jet).side()) low = t(JetArmsClient.gunner ? "side_back" : "side_key", KeyBinds.COAX.getTranslatedKeyMessage());
         sightY = g.guiHeight() - (low != null ? 58 : 52);
         arms(g, mc, jet, delta.getGameTimeDeltaPartialTick(false));
         if (low != null) text(g, cx - mc.font.width(low) / 2, g.guiHeight() - 46, low, GREEN);
@@ -76,6 +77,7 @@ public final class JetHud implements HudElement {
         Component ap = AutoClient.words(jet);
         if (ap != null) { int aw = mc.font.width(ap); g.fill(cx - aw / 2 - 5, 24, cx + aw / 2 + 5, 38, 0x90101418); g.fill(cx - aw / 2 - 5, 38, cx + aw / 2 + 5, 39, GREEN); text(g, cx - aw / 2, 27, ap, GREEN); }
         else if (jet.canAuto() && !RaceClient.on) { Component m = t("auto_key", KeyBinds.VTOL.getTranslatedKeyMessage()); text(g, cx - mc.font.width(m) / 2, 27, m, DIM); }
+        else if (jet.airframe().tilt && jet.locallyControlled && F35BClient.engineOn()) { Component m = st.onGround ? t("tilt_up", KeyBinds.UP.getTranslatedKeyMessage()) : hover ? t("tilt_go", KeyBinds.VTOL.getTranslatedKeyMessage(), KeyBinds.DOWN.getTranslatedKeyMessage()) : t("tilt_back", KeyBinds.VTOL.getTranslatedKeyMessage()); text(g, cx - mc.font.width(m) / 2, 27, m, DIM); }
         if (ap != null && !st.onGround && jet instanceof com.monolith.f35b.entity.Holder ch && ch.hold() != null) { Component m = t("auto_walk", mc.options.keyShift.getTranslatedKeyMessage()); text(g, cx - mc.font.width(m) / 2, Layout.side == Layout.TOP ? 12 : 42, m, DIM); }
         DeckClient.render(g, mc, jet, delta.getGameTimeDeltaPartialTick(false));
         int wy = cy + 30;

@@ -87,22 +87,22 @@ public final class Optics {
         if (ArmsClient.scoped) return Make.CLU;
         Entity v = p.getVehicle();
         if (v instanceof FleetTank f) return switch (f.kind().id) {
-            case "tiger2", "tiger1", "panther", "pz4", "maus", "sherman", "ft17" -> Make.WW2;
-            case "t34", "malka", "is3", "kv2", "t55a", "t62m", "t64bv", "akatsiya", "gvozdika" -> Make.SOVIET;
+            case "tiger2", "tiger1", "panther", "pz4", "maus", "sherman", "ft17", "ferdinand" -> Make.WW2;
+            case "t34", "malka", "is3", "kv2", "t55a", "t62m", "t64bv", "akatsiya", "gvozdika", "kv1", "t35", "isu152", "obj279" -> Make.SOVIET;
             case "t72b3", "t80bvm", "msta", "koalitsiya", "t14", "terminator", "oplot", "type99a", "type99sp", "plz05" -> Make.SOSNA;
             default -> Make.NATO;
         };
         if (v instanceof DestroyerEntity d) return d.sprut() ? Make.SOSNA : Make.WW2;
-        if (v instanceof IfvEntity) return switch (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(v.getType()).getPath()) { case "m2a3", "cv90", "puma", "marder", "warrior", "lynx", "stryker", "lav25", "boxer", "rosomak" -> Make.NATO; default -> Make.SOSNA; };
+        if (v instanceof IfvEntity) return switch (net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(v.getType()).getPath()) { case "m2a3", "cv90", "puma", "marder", "warrior", "lynx", "stryker", "lav25", "boxer", "rosomak", "m113" -> Make.NATO; default -> Make.SOSNA; };
         if (v instanceof BradleyEntity) return Make.NATO;
         if (v instanceof TankEntity) return Make.SOSNA;
-        if (v instanceof HeliEntity h) return switch (h.spec().id) { case "ah64", "rah66", "ec665", "uh60", "ch47", "ah1z", "uh1" -> Make.HELI_EN; default -> Make.HELI_RU; };
+        if (v instanceof HeliEntity h) return switch (h.spec().id) { case "ah64", "rah66", "ec665", "uh60", "ch47", "ah1z", "uh1", "ah6" -> Make.HELI_EN; default -> Make.HELI_RU; };
         if (v instanceof RigEntity r) return r.spec.kin == Rig.GEPARD || r.spec.kin == Rig.DOME || r.spec.kin == Rig.FUCHS || r.spec.kin == Rig.PATRIOT ? Make.PULT_EN : Make.PULT_RU;
         if (v instanceof TruckEntity) return Make.PULT_EN;
         if (v instanceof LunEntity) return Make.PULT_RU;
         if (v instanceof ShipEntity s) return s.spec().type == Ship.SUB ? Make.PERI : Make.BINO;
         if (v instanceof PickupEntity) return Make.BINO;
-        if (v instanceof AircraftEntity a) { String n = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(a.getType()).getPath(); return n.startsWith("su") || n.startsWith("tu") || n.startsWith("il") || n.startsWith("an") ? Make.POD_RU : Make.POD_EN; }
+        if (v instanceof AircraftEntity a) { String n = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(a.getType()).getPath(); return n.startsWith("su") || n.startsWith("mig") || n.startsWith("tu") || n.startsWith("il") || n.startsWith("an") ? Make.POD_RU : Make.POD_EN; }
         return null;
     }
 

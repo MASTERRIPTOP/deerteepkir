@@ -3,7 +3,7 @@ import os,re,sys
 sys.argv=["x"]
 import fleet,convoy,h_rigs,h_all
 P=os.path.join(h_all.H,"../src/main/resources/data/monolith_f35b/factory.txt"); s=open(P).read(); M="# the second hundred\n"; s=s.split(M)[0].rstrip("\n")+"\n"; o=[]
-OLD="is3 kv2 ft17 tiger1 panther pz4 maus sherman t55a t62m type74 katyusha brdm2 m72 gvozdika akatsiya shilka strela10 grad".split(); NEWEST="t80bvm k2 t72b3 ariete t15 puma lynx boxer koalitsiya k9 m270 tor buk irist".split()
+OLD="t35 kv1 ferdinand isu152 is3 kv2 ft17 tiger1 panther pz4 maus sherman t55a t62m type74 katyusha brdm2 m72 gvozdika akatsiya shilka strela10 grad".split(); NEWEST="abramsx kurganets derivatsia t80bvm k2 t72b3 ariete t15 puma lynx boxer koalitsiya k9 m270 tor buk irist".split()
 def line(i,tab,sec,**k): o.append("%s %s %d "%(i,tab,sec)+" ".join("%s=%d"%(q if ":" in q else "part_"+q,v) for q,v in k.items() if v>0))
 clever=lambda i:1 if i in OLD else 7 if i in NEWEST else 4
 for i in h_all.D["tanks"]: m=fleet.K[i]["mass"]; line(i,"tanks",18+int(m*.36),steel=min(56,max(5,int(m*.62))),engine=2 if m>25 else 1,board=clever(i),gun=1 if i in OLD else 2)

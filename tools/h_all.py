@@ -2,7 +2,7 @@
 import sys,json,os
 H=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,H); a=sys.argv[1:]; sys.argv=["x"]
 import fleet,convoy,h_rigs
-T="t72b3 t80bvm t64bv t62m t55a type74 is3 kv2 ft17 tiger1 panther pz4 maus sherman m60a3 chieftain k2 ariete".split(); I="bmp2 bmp3 bmd4m t15 cv90 puma marder warrior lynx btr82 stryker lav25 boxer rosomak".split(); G="msta koalitsiya akatsiya gvozdika paladin k9".split()
+T="t72b3 t80bvm t64bv t62m t55a type74 is3 kv2 ft17 tiger1 panther pz4 maus sherman m60a3 chieftain k2 ariete obj279 t35 kv1 ferdinand isu152 strv103 leo2a4 abramsx".split(); I="bmp2 bmp3 bmd4m t15 cv90 puma marder warrior lynx btr82 stryker lav25 boxer rosomak kurganets derivatsia m113".split(); G="msta koalitsiya akatsiya gvozdika paladin k9".split()
 R=list(h_rigs.R_); C=list(convoy.F)[15:]; X={}
 for q in("helis","jets","ships"):
     p=os.path.join(H,"h_%s.json"%q); X[q]=json.load(open(p)) if os.path.exists(p) else []

@@ -44,7 +44,9 @@ public final class AutoFlight {
         wantStrip();
     }
     public boolean on() { return mode != OFF; }
-    public void off() { mode = OFF; phase = IDLE; stage = 0; ground = Double.NaN; }
+    /** A gunship goes round the last point at this distance, blocks; 0: as wide as it likes. */
+    public double tight;
+    public void off() { tight = 0; mode = OFF; phase = IDLE; stage = 0; ground = Double.NaN; }
 
     public void start(int mode, FlightState s) {
         this.mode = mode; leg = 0; stage = 0; phase = IDLE; ground = Double.NaN; climb = s.vel.y; run = 0; trim = 0; pushed = rolled = 0; hand = 0; flaring = false; path = Double.NaN; curl = 0; power = 0; looked = 0; need = room = 0; giveUp = false; ask = 0; no.clear(); waited = 0; strip = 0; stripTry = 0;
@@ -183,9 +185,9 @@ public final class AutoFlight {
                 if (d < clamp(wheel * Math.tan(Math.min(bend, 2.2) / 2), 60, Math.min(1.3 * wheel, nl * 0.7))            // begins the turn a little early
                         || ahead < 0.7 && d < 2 * wheel * Math.sqrt(Math.max(0, 1 - ahead * ahead))) leg++;               // inside its own turn it would only go round and round
             } else if (mode == ROUTE) {
-                double ring = Math.max(LOITER, radius(vs * 1.9, slant * 0.72));
+                double ring = tight > 0 ? tight : Math.max(LOITER, radius(vs * 1.9, slant * 0.72));
                 phase = d > ring * 1.6 ? EN_ROUTE : CIRCLING; loiter = ring;
-                if (d < ring * 3) speed = Math.min(speed, vs * 1.9);
+                if (d < ring * 3) speed = Math.min(speed, vs * (tight > 0 ? 1.5 : 1.9));
                 double off = Math.toRadians(90) - clamp((d - ring) / (ring * 0.6), -1, 1) * Math.toRadians(80);
                 double cs = Math.cos(off), sn = Math.sin(off);                             // the point stays on the left, where the captain sits
                 tx = (dx * cs - dz * sn) / d; tz = (dz * cs + dx * sn) / d;

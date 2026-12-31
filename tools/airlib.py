@@ -62,6 +62,16 @@ def bogie(d,x,s,top,r,w,axles=(0,),twin=.45,lean=0.,brace=None):
     if len(axles)>1: cyl(n,Pt(x,r,s+axles[0]),Pt(x,r,s+axles[-1]),r*.15,"steel",10)
     for k,o in enumerate(axles):
         cyl(n,Pt(x-twin,r,s+o),Pt(x+twin,r,s+o),r*.12,"steel",10); q=part("wheel_%d%s"%(k,d),Pt(x,r,s+o)); [M.wheel(q,x+t,s+o,r,w) for t in (-twin,twin)]
+def span(T,n):
+    """Sections between the given ones, so that a cowl is round along its length too: (station, half width, half height)."""
+    a,b=smooth([(r[0],r[1]) for r in T]),smooth([(r[0],r[2]) for r in T]); q=sorted({r[0] for r in T}|set(np.arange(T[0][0],T[-1][0],n))); return [(v,a(v),b(v)) for v in q]
+def blades(p,x,y,s,R,k,hand=1,ph=0.,chord=1.,r0=.34):
+    """k broad blades of a turboprop, coloured tips. R = radius; hand = which way they bite."""
+    part(p,Pt(x,y,s),(0,0,1)); c=np.array(Pt(x,y,s)); e=lambda v:r0+(v-.34)*(R-r0)/(2.80-.34); T=[(e(r),w*chord,t) for r,w,t in ((.34,.62,1.05),(.9,.95,.86),(1.5,1.0,.62),(2.1,.92,.46),(2.55,.74,.36),(2.8,.50,.32))]
+    for i in range(k):
+        a=2*math.pi*(i+ph)/k; d=np.array((math.cos(a),math.sin(a),0)); q=np.array((-math.sin(a),math.cos(a),0))*hand
+        for sd in (1,-1):
+            f=lambda T_,kd:grid(p,[[tuple(c+d*r+(q*math.cos(t)+np.array((0,0,1))*math.sin(t))*(u-.5)*.46*w+(q*-math.sin(t)+np.array((0,0,1))*math.cos(t))*sd*.05*w*(1-(2*u-1)**2)) for u in (0,.2,.5,.8,1)] for r,w,t in T_],kind=kd,out=(0,0,sd)); f(T[:5],"blade"); f([(e(2.40),.80*chord,.385),(e(2.62),.70*chord,.35),(R,.50*chord,.32)],"tip")
 def flap_door(name,x0,x1,y,s0,s1,sg):
     """Belly door hinged along its outer edge x1."""
     d="l" if sg<0 else "r"; n=part(name+"_"+d,Pt(sg*x1,y,(s0+s1)/2),(0,0,1)); box(n,Pt(sg*(x0+x1)/2,y,(s0+s1)/2),((x1-x0)/2,.025,(s1-s0)/2),"skin",bev=.008); return n
@@ -81,7 +91,7 @@ def bay(H,w,s0,s1,depth=1.3,n=48):
     part("body")
 def deck(x,y,s,w,mates=2,top=.62): part("body")          # built by gen_cabins.py now
 # ==================================================================== paint
-FLAT={**L.FLAT,"cowl":(150,154,158),"duct":(92,96,100),"spin":(58,60,62),"hot":(96,86,78),"red":(196,40,30),"inner":(196,198,190),"floor":(98,102,100),"coam":(30,32,34),"cabin":(92,104,104),"over":(60,66,68),"flame":(255,190,110),"radome":(60,62,64),"steel":(120,122,122)}
+FLAT={**L.FLAT,"cowl":(150,154,158),"duct":(92,96,100),"spin":(58,60,62),"hot":(96,86,78),"red":(196,40,30),"inner":(196,198,190),"floor":(98,102,100),"coam":(30,32,34),"cabin":(92,104,104),"over":(60,66,68),"flame":(255,190,110),"radome":(60,62,64),"steel":(120,122,122),"blade":(58,62,66),"tip":(214,176,40),"lip":(120,124,126)}
 def roundel(c,A,B,ok,r,rings):
     """rings: (share of the radius, colour) from the outside in."""
     q=np.hypot(A,B)
