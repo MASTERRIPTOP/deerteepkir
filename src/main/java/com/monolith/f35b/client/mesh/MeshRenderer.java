@@ -116,6 +116,7 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
     // ----------------------------------------------------------------- drawing
     @Override
     public void submit(MeshState s, PoseStack pose, SubmitNodeCollector collector, CameraRenderState camera) {
+        Gaze.here = Gaze.of(camera);
         ObjMesh m = mesh();
         if (m.parts.isEmpty() || s.blank) return;
         com.monolith.f35b.client.suit.Liveries.begin(s);
@@ -140,7 +141,7 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
             final int light = s.lightCoords;
             if (isGlass && GlassClient.draw(p, name, pose, collector, glass, light, bare)) { pose.popPose(); continue; }
             collector.order(isGlass ? 1 : 0).submitCustomGeometry(pose, isGlass ? glass : solid,
-                    (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
+                    Gaze.with((po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f)));
             if (!isGlass) com.monolith.f35b.client.suit.Liveries.decal(p, pose, collector, light);
             pose.popPose();
         }

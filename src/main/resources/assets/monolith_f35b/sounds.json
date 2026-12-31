@@ -949,5 +949,29 @@
         "attenuation_distance": 220
       }
     ]
+  },
+  "breech_open": {
+    "subtitle": "subtitles.monolith_f35b.tank_load",
+    "sounds": [
+      "monolith_f35b:breech_open"
+    ]
+  },
+  "breech_ram": {
+    "subtitle": "subtitles.monolith_f35b.tank_load",
+    "sounds": [
+      "monolith_f35b:breech_ram"
+    ]
+  },
+  "breech_shut": {
+    "subtitle": "subtitles.monolith_f35b.tank_load",
+    "sounds": [
+      "monolith_f35b:breech_shut"
+    ]
+  },
+  "breech_case": {
+    "subtitle": "subtitles.monolith_f35b.tank_load",
+    "sounds": [
+      "monolith_f35b:breech_case"
+    ]
   }
 }

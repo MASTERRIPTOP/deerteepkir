@@ -69,6 +69,7 @@ public class LunRenderer extends EntityRenderer<LunEntity, LunRenderer.State> {
 
     @Override
     public void submit(State s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
+        Gaze.here = Gaze.of(cam);
         if (mesh == null) mesh = ObjMesh.load(MonolithF35B.id("meshes/lun.obj"), MonolithF35B.id("meshes/lun_parts.json"));
         com.monolith.f35b.client.suit.Liveries.begin(s);
         RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = Clear.of(tex);
@@ -109,7 +110,7 @@ public class LunRenderer extends EntityRenderer<LunEntity, LunRenderer.State> {
                 }
             }
             if (clear && GlassClient.draw(p, n, ps, out, glass, light, s.within)) { ps.popPose(); continue; }
-            out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
+            out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, Gaze.with((po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f)));
             if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, light);
             ps.popPose();
         }

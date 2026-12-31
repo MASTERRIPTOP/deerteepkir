@@ -203,6 +203,7 @@ public class Autopilot implements ClientModInitializer {
                     case "noses" -> Noses.run(this);
                     case "under" -> Rooms.live(this);
                     case "rooms4" -> Rooms.rigs(this);
+                    case "gaze" -> Rooms.gaze(this);
                     case "rooms1" -> Rooms.look(this, 0, 3);
                     case "rooms2" -> Rooms.look(this, 1, 3);
                     case "rooms3" -> Rooms.look(this, 2, 3);
@@ -1875,8 +1876,8 @@ public class Autopilot implements ClientModInitializer {
         });
         each("behind a wall and behind armour", () -> {
             cmd("tp @a " + X + ".5 -60 0.5 0 0"); waitTicks(20); E.none(); noise(MonolithF35B.SND_RIFLE, X + .5, -58.5, 40, 1, 1); waitTicks(5); double open = num(E.last(), "near "); cmd("fill " + (X - 8) + " -60 5 " + (X + 8) + " -50 6 minecraft:stone"); waitTicks(20); mark("rifle 40 m behind a wall"); E.none(); noise(MonolithF35B.SND_RIFLE, X + .5, -58.5, 40, 1, 1); waitTicks(5); String t = E.last(); check(num(t, "near ") < open * 0.6 && num(t, "far ") > 0.05, "a wall takes the crack away, " + open + " and now " + t); cmd("fill " + (X - 8) + " -60 5 " + (X + 8) + " -50 6 minecraft:air"); waitTicks(30);
-            int id = tank("m1a2", X + 0.5, 6); waitTicks(20); srv(l -> { l.players().get(0).startRiding(l.getEntity(id)); return 0; }); waitTicks(40); run(m -> TankClient.tank.outsideView = false); view(CameraType.FIRST_PERSON); waitTicks(6); E.none(); mark("rifle 40 m from inside a tank"); noise(MonolithF35B.SND_RIFLE, X + .5, -58.5, 46, 1, 1); waitTicks(5); t = E.last(); check(num(t, "near ") < open * 0.45, "armour takes more of it: " + t);
-            tap(KeyBinds.ENGINE); mark("tank from inside"); waitTicks(120); double in = get(m -> (double) com.monolith.f35b.client.sound.Hum.heard(id)[0]); check(in > 0.05, "its own engine is heard inside: " + in); run(m -> TankClient.tank.outsideView = true); waitTicks(20); mark("tank from outside"); waitTicks(60); double out = get(m -> (double) com.monolith.f35b.client.sound.Hum.heard(id)[0]); check(out > in, "and louder with the head out: " + out); hold(o -> o.keyShift); waitTicks(60); release(o -> o.keyShift); waitTicks(10); sweep();
+            int id = tank("m1a2", X + 0.5, 6); waitTicks(20); srv(l -> { l.players().get(0).startRiding(l.getEntity(id)); return 0; }); waitTicks(40); run(m -> { TankClient.tank.outsideView = false; com.monolith.f35b.client.os.Os.set.under = true; }); view(CameraType.FIRST_PERSON); for (int i = 0; i < 60 && !get(m -> com.monolith.f35b.client.cabin.Under.inside); i++) waitTicks(2); waitTicks(6); E.none(); mark("rifle 40 m from inside a tank"); noise(MonolithF35B.SND_RIFLE, X + .5, -58.5, 46, 1, 1); waitTicks(5); t = E.last(); check(num(t, "near ") < open * 0.45, "armour takes more of it: " + t); run(m -> com.monolith.f35b.client.os.Os.set.under = false);
+            tap(KeyBinds.ENGINE); mark("tank from inside"); waitTicks(120); double in = get(m -> (double) com.monolith.f35b.client.sound.Hum.heard(id)[0]); check(in > 0.05, "its own engine is heard inside: " + in); view(CameraType.THIRD_PERSON_BACK); waitTicks(20); mark("tank from outside"); waitTicks(60); double out = get(m -> (double) com.monolith.f35b.client.sound.Hum.heard(id)[0]); check(out > 0.1 && Math.abs(out - in) > 0.001, "and from behind it as it sounds there: " + out); view(CameraType.FIRST_PERSON); waitTicks(4); hold(o -> o.keyShift); waitTicks(60); release(o -> o.keyShift); waitTicks(10); sweep();
         });
         each("a jet goes by", () -> {
             clean(X); sweep(); cmd("tp @a " + X + ".5 -60 0.5 0 0"); cmd("forceload add " + (X - 1520) + " 32 " + (X + 1540) + " 40"); waitTicks(200); int[] by = {srv(l -> { var t = MonolithF35B.SU57.create(l, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED); t.setPos(X - 1500, -20, 36); l.addFreshEntity(t); return t.getId(); }), 0}; waitTicks(10);
@@ -3108,6 +3109,13 @@ public class Autopilot implements ClientModInitializer {
         double h0 = get(m -> DroneClient.drone.getY()); run(m -> m.player.setXRot(0)); hold(KeyBinds.UP); waitTicks(30); release(KeyBinds.UP); say("space climbed " + String.format(Locale.ROOT, "%.0f", get(m -> DroneClient.drone.getY()) - h0));
         hold(o -> o.keyShift); waitTicks(16); release(o -> o.keyShift); cmd("time set noon"); view(CameraType.FIRST_PERSON);
         say("night vision off " + get(m -> !m.player.hasEffect(net.minecraft.world.effect.MobEffects.NIGHT_VISION)));
+        // the operator's picture hangs for two seconds, low over the ground: the drone flies on as he left it
+        cmd("kill @e[type=!player]"); cmd("tp @a 12900.5 -60 6.5 180 40"); waitTicks(120); setDown(12900.5, "liutyi"); cmd("tp @a 12904.5 -60 4.5 90 0"); waitTicks(8); enter("liutyi");
+        hold(o -> o.keyAttack); waitTicks(3); release(o -> o.keyAttack); uav("before it hangs", 50); double low = get(m -> DroneClient.drone.getY()), was = get(m -> DroneClient.drone.getZ());
+        run(m -> { try { Thread.sleep(2000); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } }); waitTicks(8); uav("after it hung", 6);
+        String went = get(m -> DroneClient.drone == null ? "nowhere" : String.format(Locale.ROOT, "%.0f, height %.0f", DroneClient.drone.getZ(), DroneClient.drone.getY() + 60)); boolean flies = get(m -> DroneClient.drone != null && DroneClient.drone.getY() > low - 3);
+        check(flies, "the picture hung for two seconds and the drone flew on, from " + Math.round(was) + " to " + went);
+        if (get(m -> DroneClient.drone != null)) { hold(o -> o.keyShift); waitTicks(16); release(o -> o.keyShift); }
         // Pantsir against a Kosa that flies its program
         cmd("kill @e[type=!player]"); cmd("tp @a 13200.5 -60 6.5 180 40"); waitTicks(120); setDown(13200.5, "kosa");
         cmd("summon monolith_f35b:pantsir 13230.5 -58.5 -150.5"); cmd("tp @a 13204.5 -60 4.5 90 0"); waitTicks(8); enter("kosa");

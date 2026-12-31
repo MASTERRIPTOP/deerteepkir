@@ -51,17 +51,55 @@ public final class CabinMesh {
             }
             return face = f;
         }
+        private float[] ball;
+        /** The middle of every quad and how far its corners reach from there. */
+        private float[] balls() {
+            if (ball != null) return ball;
+            float[] b = new float[d.length / 9];
+            for (int i = 0, q = 0; i + 35 < d.length; i += 36, q += 4) {
+                for (int j = 0; j < 3; j++) b[q + j] = (d[i + j] + d[i + 9 + j] + d[i + 18 + j] + d[i + 27 + j]) / 4;
+                float r = 0;
+                for (int k = 0; k < 36; k += 9) { float x = d[i + k] - b[q], y = d[i + k + 1] - b[q + 1], z = d[i + k + 2] - b[q + 2]; r = Math.max(r, x * x + y * y + z * z); }
+                b[q + 3] = (float) Math.sqrt(r);
+            }
+            return ball = b;
+        }
         public boolean empty() { return d.length == 0; }
         public void emit(PoseStack.Pose pose, VertexConsumer buf, int light, float a) { emit(pose, buf, light, a, 1, null); }
         /** The first so many of a row of like things ("rounds*22"): as many as are left. */
-        public void emit(PoseStack.Pose pose, VertexConsumer buf, int light, float a, float share, Vector3f eye) {
-            int star = name.indexOf('*'), all = star < 0 ? 1 : Integer.parseInt(name.substring(star + 1)), end = star < 0 ? d.length : d.length / all * Math.clamp((int) Math.ceil(share * all - 1e-4), 0, all);
-            float[] f = eye == null ? null : faces();
+        public void emit(PoseStack.Pose pose, VertexConsumer buf, int light, float a, float share, Gaze g) {
+            int star = name.indexOf('*'), all = star < 0 ? 1 : Integer.parseInt(name.substring(star + 1)), end = star < 0 ? d.length : d.length / 36 / all * 36 * Math.clamp((int) Math.ceil(share * all - 1e-4), 0, all);          // whole faces only: half of one would shift all that is written after it
+            float[] f = g == null ? null : faces();
+            if (g == null) g = Gaze.of(pose);                                          // a cockpit, or a part that moves: only what lies beside the picture is left out
+            float[] b = g == null || !g.narrow() ? null : balls(); Vector3f eye = g == null ? null : g.eye;
             for (int i = 0; i < end; i += 9) {
-                if (f != null && i % 36 == 0) { int q = i / 12; if (f[q] * (eye.x - d[i]) + f[q + 1] * (eye.y - d[i + 1]) + f[q + 2] * (eye.z - d[i + 2]) < 0) { i += 27; continue; } }       // its back is turned to him
+                if (i % 36 == 0) {
+                    int q = i / 12;
+                    if (f != null && f[q] * (eye.x - d[i]) + f[q + 1] * (eye.y - d[i + 1]) + f[q + 2] * (eye.z - d[i + 2]) < 0) { i += 27; continue; }       // its back is turned to him
+                    if (b != null && g.misses(b, i / 9)) { i += 27; continue; }       // it lies beside or behind him
+                }
                 float s = d[i + 8];
                 buf.addVertex(pose, d[i], d[i + 1], d[i + 2]).setColor(s, s, s, a).setUv(d[i + 3], d[i + 4]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, d[i + 5], d[i + 6], d[i + 7]);
             }
+        }
+    }
+
+    /** Somebody sits in the middle of it: where his eyes are in the frame of the mesh, which way he looks and how wide his picture is from the middle to the corner. */
+    public record Gaze(Vector3f eye, Vector3f look, float cos, float sin) {
+        boolean narrow() { return cos > 0.08f && !com.monolith.f35b.client.mesh.Gaze.whole; }
+        /** For what stands in the world as large as it is, seen by whoever has the picture just now; null: write all of it. */
+        static Gaze of(PoseStack.Pose pose) {
+            var c = com.monolith.f35b.client.mesh.ObjMesh.cone;
+            if (c == null || com.monolith.f35b.client.mesh.Packs.inUse()) return null;
+            var m = pose.pose(); float s = m.m00() * m.m00() + m.m01() * m.m01() + m.m02() * m.m02();
+            if (s < 0.97f || s > 1.03f) return null;
+            return new Gaze(new Vector3f(-(m.m00() * m.m30() + m.m01() * m.m31() + m.m02() * m.m32()) / s, -(m.m10() * m.m30() + m.m11() * m.m31() + m.m12() * m.m32()) / s, -(m.m20() * m.m30() + m.m21() * m.m31() + m.m22() * m.m32()) / s),
+                    com.monolith.f35b.client.mesh.Gaze.into(c, m.m00(), m.m01(), m.m02(), m.m10(), m.m11(), m.m12(), m.m20(), m.m21(), m.m22(), s), c.cos(), c.sin());
+        }
+        /** Does this ball lie wholly outside the cone of his picture? */
+        boolean misses(float[] b, int q) {
+            float x = b[q] - eye.x, y = b[q + 1] - eye.y, z = b[q + 2] - eye.z, along = x * look.x + y * look.y + z * look.z, t = along * sin + b[q + 3];
+            return t < 0 || (x * x + y * y + z * z - along * along) * cos * cos > t * t;
         }
     }
 
@@ -101,6 +139,9 @@ public final class CabinMesh {
         }
         return m == NONE ? null : m;
     }
+
+    /** Is it being read just now? */
+    public static boolean coming(String key) { var f = COMING.get(key); return f != null && !f.isDone(); }
 
     private static CabinMesh load(String key) {
         var rm = Minecraft.getInstance().getResourceManager();
@@ -206,6 +247,7 @@ public final class CabinMesh {
             case "tlev" -> List.of(new Motion(p.pivot, new Quaternionf().rotationX(0.34f * Math.clamp((n.endsWith("l") ? -l.stickX : l.stickX) + (l.brake ? 1 : 0), 0, 1) - 0.05f), ZERO));       // the lever on the side he turns to is pulled
             case "gun" -> List.of(new Motion(p.pivot, new Quaternionf().rotationX(l.aimEl), ZERO));
             case "breech" -> List.of(new Motion(p.pivot, new Quaternionf().rotationX(l.aimEl), ZERO), new Motion(ZERO, new Quaternionf(), new Vector3f(0, 0, l.recoil)));
+            case "stern_l", "stern_r" -> List.of(new Motion(p.pivot, new Quaternionf().rotationY((n.endsWith("l") ? -1.85f : 1.85f) * ease(Math.clamp(l.ramp, 0, 1))), ZERO));      // the doors behind the squad
             case "wedge" -> { Vector3f to = parts.get("wedge_to").pivot; float o = l.open(); yield List.of(new Motion(p.pivot, new Quaternionf().rotationX(l.aimEl), ZERO), new Motion(ZERO, new Quaternionf(), new Vector3f(to.x * o, to.y * o, to.z * o + l.recoil))); }
             case "load", "tray", "case" -> {                                       // from where it lies to behind the breech, then in; the empty one falls out
                 Vector3f a = parts.get("load_0").pivot, b = parts.get("load_1").pivot, c = parts.get("load_2").pivot, at = new Vector3f(); float t = l.load, laid;

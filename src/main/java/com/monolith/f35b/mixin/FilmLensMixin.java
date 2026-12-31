@@ -11,5 +11,9 @@ import org.spongepowered.asm.mixin.injection.At;
 @Mixin(value = GameRenderer.class, priority = 1500)
 public abstract class FilmLensMixin {
     @ModifyReturnValue(method = "getFov", at = @At("RETURN"))
-    private float monolith$film(float fov, Camera camera, float pt, boolean world) { return Film.on && world ? Film.fov : fov; }
+    private float monolith$film(float fov, Camera camera, float pt, boolean world) {
+        float f = Film.on && world ? Film.fov : fov;
+        if (world) com.monolith.f35b.client.mesh.Gaze.fov = f;
+        return f;
+    }
 }

@@ -66,6 +66,7 @@ public class TruckRenderer extends EntityRenderer<TruckEntity, TruckRenderer.Tru
 
     @Override
     public void submit(TruckRenderState s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
+        Gaze.here = Gaze.of(cam);
         if (mesh == null) mesh = ObjMesh.load(MonolithF35B.id("meshes/himars.obj"), MonolithF35B.id("meshes/himars_parts.json"));
         if (mesh.parts.isEmpty()) return;
         com.monolith.f35b.client.suit.Liveries.begin(s);
@@ -91,7 +92,7 @@ public class TruckRenderer extends EntityRenderer<TruckEntity, TruckRenderer.Tru
                 default -> { }
             }
             if (clear && GlassClient.draw(p, n, ps, out, glass, light, s.eye == 0 || s.within)) { ps.popPose(); continue; }
-            if (!n.equals("pod") || v[RELOAD] <= 0 || v[RELOAD] < 1.5f) { out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f)); if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, light); }
+            if (!n.equals("pod") || v[RELOAD] <= 0 || v[RELOAD] < 1.5f) { out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, Gaze.with((po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f))); if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, light); }
             ps.popPose();
         }
         ObjMesh.Part wheel = mesh.get("wheel"), cap = mesh.get("cap");
@@ -101,7 +102,7 @@ public class TruckRenderer extends EntityRenderer<TruckEntity, TruckRenderer.Tru
             ps.pushPose();
             ps.translate(left ? -(float) TruckModel.WHEEL_X : (float) TruckModel.WHEEL_X, (float) TruckModel.WHEEL_R + v[WHEEL + i], (float) TruckModel.AXLE[i / 2]);
             if (i < 2) ps.mulPose(new Quaternionf().rotateY(v[STEER]));
-            if (!WheelClient.draw(wheel, i, ps, out, solid, light, left, Mth.cos(a), Mth.sin(a))) out.submitCustomGeometry(ps, solid, (po, buf) -> wheel.emitAt(po, buf, light, left, Mth.cos(a), Mth.sin(a), 0, 0, 0));
+            if (!WheelClient.draw(wheel, i, ps, out, solid, light, left, Mth.cos(a), Mth.sin(a))) out.submitCustomGeometry(ps, solid, Gaze.with((po, buf) -> wheel.emitAt(po, buf, light, left, Mth.cos(a), Mth.sin(a), 0, 0, 0)));
             ps.popPose();
         }
         WheelClient.jack(ps, out, light);
@@ -109,9 +110,9 @@ public class TruckRenderer extends EntityRenderer<TruckEntity, TruckRenderer.Tru
         about(ps, mesh.get("table").pivot, 0, 1, 0, v[AZ]);
         about(ps, mesh.get("cage").pivot, 1, 0, 0, v[EL]);
         int spent = v[KIND] > 0.5f ? (v[AMMO] > 0.5f ? 0 : 6) : 6 - Math.round(v[AMMO]);      // an ATACMS pod wears six false caps
-        out.submitCustomGeometry(ps, solid, (po, buf) -> {
+        out.submitCustomGeometry(ps, solid, Gaze.with((po, buf) -> {
             for (int i = spent; i < 6; i++) cap.emitAt(po, buf, light, false, 1, 0, (i % 3 - 1) * 0.385f, (float) TruckModel.POD_Y + (0.5f - i / 3) * 0.385f, -0.90f);
-        });
+        }));
         ps.popPose();
         ps.popPose();
     }

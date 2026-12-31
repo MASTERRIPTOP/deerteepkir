@@ -476,6 +476,7 @@ public class DroneEntity extends Entity implements MonolithVehicle, Follow.Seen 
             else {
             if (dud && spec.civil()) st.phase = DroneModel.CHUTE;
             V3 want = dud || st.phase == DroneModel.RAIL && auto == HAND ? null : guidance();
+            if (want == null && !dud && auto == HAND && st.phase == DroneModel.FLY && getControllingPassenger() != null) want = st.dir;      // the operator's picture hangs for a moment: it flies on as he left it
             simulate(want, dud ? 0 : spec.civil() ? 0.6 : gas);
             }
             lastTick = sl.getServer().getTickCount();

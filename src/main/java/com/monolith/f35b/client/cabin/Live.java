@@ -22,6 +22,8 @@ public final class Live {
     public int weapon = -1;
     /** Under the armour: how far the gun has run back, metres; how far the loading has got, 1 when it is done; the share of the rounds that is left. */
     public float recoil, load = 1, left = 1;
+    /** How far the way out behind is open. */
+    public float ramp;
     /** How far the breech stands open. */
     public float open() { return Math.clamp((load - 0.005f) / 0.03f, 0, 1) * (1 - Math.clamp((load - 0.80f) / 0.08f, 0, 1)); }
 

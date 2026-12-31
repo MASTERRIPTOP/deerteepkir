@@ -54,21 +54,21 @@ public final class Cabin {
         return Math.sqrt(cam.pos.distanceToSqr(s.x + e.x, s.y + e.y, s.z + e.z));
     }
 
-    /** Only the shape of it, before everything else, in a way of its own. */
-    static void shape(CabinMesh m, PoseStack ps, SubmitNodeCollector out, Live l, RenderType type, Vector3f eye) {
+    /** Only the shape of it, before everything else or after it, in a way of its own. */
+    static void shape(CabinMesh m, PoseStack ps, SubmitNodeCollector out, Live l, RenderType type, CabinMesh.Gaze eye, int order) {
         for (CabinMesh.Part p : m.parts.values()) {
             if (p.name.endsWith("@glass") || p.name.startsWith("helmet") || p.empty() || CabinMesh.away(p.name, l)) continue;
             List<CabinMesh.Motion> mo = m.motion(p.name, l, false);
             ps.pushPose(); for (CabinMesh.Motion t : mo) t.apply(ps);
-            out.order(-1).submitCustomGeometry(ps, type, (po, buf) -> p.emit(po, buf, 0xF000F0, 1f, l.left, mo.isEmpty() ? eye : null));
+            out.order(order).submitCustomGeometry(ps, type, (po, buf) -> p.emit(po, buf, 0xF000F0, 1f, l.left, mo.isEmpty() ? eye : null));
             ps.popPose();
         }
     }
 
     /** ps: at the origin of the hull model. d: distance of the eyes. */
     public static void draw(CabinMesh m, PoseStack ps, SubmitNodeCollector out, Live l, int light, double d) { draw(m, ps, out, l, light, d, null); }
-    /** eye: where it is seen from, in the frame of the mesh, by somebody who sits in it: then what turns its back to him is left out. */
-    public static void draw(CabinMesh m, PoseStack ps, SubmitNodeCollector out, Live l, int light, double d, Vector3f eye) {
+    /** eye: where it is seen from, in the frame of the mesh, by somebody who sits in it: then what turns its back to him or lies beside his picture is left out. */
+    public static void draw(CabinMesh m, PoseStack ps, SubmitNodeCollector out, Live l, int light, double d, CabinMesh.Gaze eye) {
         if (d > 48) return;
         RenderType solid = RenderTypes.entityCutoutNoCull(TEX);
         int lit = l.on ? Math.max(light & 0xFFFF, 5 << 4) | light & 0xFFFF0000 : light;                 // the panels are lit from within
@@ -77,7 +77,7 @@ public final class Cabin {
             if (p.name.equals("fine") && d > 9 || p.name.startsWith("pedal") && d > 9 || p.name.startsWith("helmet") || p.empty() || CabinMesh.away(p.name, l)) continue;
             List<CabinMesh.Motion> mo = m.motion(p.name, l, false);
             if (!mo.isEmpty()) { ps.pushPose(); for (CabinMesh.Motion t : mo) t.apply(ps); }
-            out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? com.monolith.f35b.client.mesh.Clear.of(TEX) : solid, (po, buf) -> p.emit(po, buf, lit, 1f, l.left, mo.isEmpty() ? eye : null));
+            out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? com.monolith.f35b.client.mesh.Clear.of(TEX) : solid, com.monolith.f35b.client.mesh.Gaze.with((po, buf) -> p.emit(po, buf, lit, 1f, l.left, mo.isEmpty() ? eye : null)));
             if (!mo.isEmpty()) ps.popPose();
         }
         if (d > 16) return;

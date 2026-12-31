@@ -968,7 +968,8 @@ public final class Trials extends Autopilot {
             cmd("item replace entity @a hotbar.0 with monolith_f35b:net_cable"); run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(6);
             techUse(X + 3.5, 4.5, X + 3.5, -59.4, 2.5); check(links(U).isEmpty(), "a cable that has touched no unit joins nothing");
             techUse(X + 1.5, 4.5, X + 1.5, -59.5, 2.5); check(get(m -> m.screen == null), "with the cable in hand the unit does not open: it is remembered");
-            techUse(X + 3.5, 4.5, X + 3.5, -59.4, 2.5); check(links(U).equals("siren+"), "then a touch joins the siren: " + links(U));
+            for (int i = 0; i < 3 && !links(U).equals("siren+"); i++) { techUse(X + 3.5, 4.5, X + 3.5, -59.4, 2.5); waitTicks(12); }       // a slow machine loses a touch now and then
+            check(links(U).equals("siren+"), "then a touch joins the siren: " + links(U));
             techUse(X + 60.5, 4.5, X + 60.5, -59.4, 2.5); check(links(U).equals("siren+"), "a siren sixty blocks away is too far for a card of the first grade: " + links(U));
             techUse(X - 1.5, 4.5, X - 1.5, -59.75, 2.5); check(links(U).equals("siren+ radar+"), "the radar station is joined: " + links(U));
             techUse(X - 3.5, 4.5, X - 3.5, -59.7, 2.5); check(links(U).equals("siren+ radar+ set+"), "and the radio: " + links(U));

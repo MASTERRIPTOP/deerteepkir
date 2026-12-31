@@ -90,6 +90,10 @@ public final class Ear {
     }
     /** The edge of the wedge behind a machine faster than sound has just gone over the listener: two blows out of the place they were made at. */
     public static void boom(double x, double y, double z, double loud) { Minecraft mc = Minecraft.getInstance(); double in = open(mc); play("sonic_boom", SoundSource.NEUTRAL, loud * (0.3 + 0.7 * in) * (1 - 0.8 * deaf), 0.97f + 0.06f * R.nextFloat(), x, y, z, 0); last = String.format(java.util.Locale.ROOT, "sonic_boom %.2f", loud); }
+    /** Something at his very side, that only this side of the game knows of. */
+    public static void beside(String n, double g, float pitch, Vec3 at) { play(n, SoundSource.NEUTRAL, g * (1 - 0.8 * deaf), pitch * (0.98f + 0.04f * R.nextFloat()), at.x, at.y, at.z, 0); beside = n; }
+    /** For the trials: the last of those. */
+    public static String beside = "";
     /** For the trials: what was heard last, how late in ticks, how loud near and from afar. */
     public static String last = "";
 

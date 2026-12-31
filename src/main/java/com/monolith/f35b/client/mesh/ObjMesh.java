@@ -51,6 +51,8 @@ public class ObjMesh {
         float shade(int quad) { if (built()) return 1; int h = quad / 3 * 0x9E3779B1; h ^= h >>> 15; return tint * (0.72f + 0.56f * ((h & 0xFF) / 255f)); }
     }
     static Look look;
+    /** Which part of the world is in the picture that is being drawn, while a machine writes itself; null: all of it is written. */
+    public static Gaze cone;
     /** More than nothing: only what is not built yet is drawn, as a picture made of light, this strong. The assembly line draws everything twice. */
     static float ghost;
     /** True while a mesh itself draws into the picture of light; whatever else a renderer adds is kept out of it. */
@@ -117,6 +119,22 @@ public class ObjMesh {
                 }
             }
             return halves[side];
+        }
+        /** The middle of every quad and how far its corners reach from there; the last four numbers are those of the whole part. */
+        private float[] ball;
+        private float[] balls() {
+            if (ball != null) return ball;
+            float[] b = new float[quads * 4 + 4]; float lx = 1e9f, ly = 1e9f, lz = 1e9f, hx = -1e9f, hy = -1e9f, hz = -1e9f;
+            for (int q = 0; q < quads; q++) {
+                int i = q * 12, o = q * 4; float x = (pos[i] + pos[i + 3] + pos[i + 6] + pos[i + 9]) / 4, y = (pos[i + 1] + pos[i + 4] + pos[i + 7] + pos[i + 10]) / 4, z = (pos[i + 2] + pos[i + 5] + pos[i + 8] + pos[i + 11]) / 4, r = 0;
+                for (int k = 0; k < 12; k += 3) {
+                    float px = pos[i + k], py = pos[i + k + 1], pz = pos[i + k + 2], dx = px - x, dy = py - y, dz = pz - z;
+                    r = Math.max(r, dx * dx + dy * dy + dz * dz); lx = Math.min(lx, px); hx = Math.max(hx, px); ly = Math.min(ly, py); hy = Math.max(hy, py); lz = Math.min(lz, pz); hz = Math.max(hz, pz);
+                }
+                b[o] = x; b[o + 1] = y; b[o + 2] = z; b[o + 3] = (float) Math.sqrt(r);
+            }
+            int o = quads * 4; b[o] = (lx + hx) / 2; b[o + 1] = (ly + hy) / 2; b[o + 2] = (lz + hz) / 2; b[o + 3] = (float) Math.sqrt((hx - lx) * (hx - lx) + (hy - ly) * (hy - ly) + (hz - lz) * (hz - lz)) / 2;
+            return ball = b;
         }
         /** The box round this part: whoever stands in it may see anything from behind. */
         private float x0, y0, z0, x1, y1, z1;
@@ -251,7 +269,18 @@ public class ObjMesh {
             boolean cull = seen(scale) && !within(ex, ey, ez);
             float len = n00 * n00 + n01 * n01 + n02 * n02, u = len > 0.98f && len < 1.02f || len < 1e-12f ? 1 : (float) (1 / Math.sqrt(len));
             float lx = 9, ly = 9, lz = 9, X = 0, Y = 1, Z = 0; int over = OverlayTexture.NO_OVERLAY;
+            Gaze g = quads > 0 && scale > 0.97f && scale < 1.03f && !bothSides && !Packs.inUse() ? cone : null; float[] bs = null; float gx = 0, gy = 0, gz = 0, sin = 0, cos2 = 0;
+            if (g != null) {
+                Vector3f l = Gaze.into(g, m00, m01, m02, m10, m11, m12, m20, m21, m22, scale); gx = l.x; gy = l.y; gz = l.z; sin = g.sin(); cos2 = g.cos() * g.cos();
+                bs = balls(); int o = quads * 4, in = g.ball(bs[o] - ex, bs[o + 1] - ey, bs[o + 2] - ez, bs[o + 3], gx, gy, gz);
+                if (in == 0) return;
+                if (in == 2) bs = null;
+            }
             for (int j = 0, end = n / 4; j < end; j++) {
+                if (bs != null) {                                                       // beside the picture
+                    int o = j * 4; float vx = bs[o] - ex, vy = bs[o + 1] - ey, vz = bs[o + 2] - ez, along = vx * gx + vy * gy + vz * gz, t = along * sin + bs[o + 3];
+                    if (t < 0 || (vx * vx + vy * vy + vz * vz - along * along) * cos2 > t * t) continue;
+                }
                 if (cull && pl[j * 4] * ex + pl[j * 4 + 1] * ey + pl[j * 4 + 2] * ez < pl[j * 4 + 3]) continue;
                 for (int i = j * 4, stop = i + 4; i < stop; i++) {
                     int p = i * 3; float x = pos[p], y = pos[p + 1], z = pos[p + 2], a = nrm[p], b = nrm[p + 1], c = nrm[p + 2];

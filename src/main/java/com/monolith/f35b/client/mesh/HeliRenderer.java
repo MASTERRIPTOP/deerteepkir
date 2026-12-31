@@ -76,6 +76,7 @@ public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliSt
 
     @Override
     public void submit(HeliState s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
+        Gaze.here = Gaze.of(cam);
         if (mesh == null) {
             tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + s.spec.id + "_mesh.skin"));
             mesh = ObjMesh.load(MonolithF35B.id("meshes/" + s.spec.id + ".obj"), MonolithF35B.id("meshes/" + s.spec.id + "_parts.json"));
@@ -140,7 +141,7 @@ public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliSt
                 default -> { }
             }
             if (clear && GlassClient.draw(p, n, ps, out, glass, light, s.within)) { ps.popPose(); continue; }
-            out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
+            out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, Gaze.with((po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f)));
             if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, light);
             ps.popPose();
         }
@@ -186,7 +187,7 @@ public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliSt
 
     private void draw(PoseStack ps, SubmitNodeCollector out, RenderType rt, String name, int light, float a) {
         ObjMesh.Part p = mesh.get(name);
-        if (p != null) out.order(name.endsWith("@glass") ? 2 : 0).submitCustomGeometry(ps, rt, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, a));
+        if (p != null) out.order(name.endsWith("@glass") ? 2 : 0).submitCustomGeometry(ps, rt, Gaze.with((po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, a)));
     }
 
     private static final java.util.Map<ObjMesh, Vector3f> HINGE = new java.util.IdentityHashMap<>();

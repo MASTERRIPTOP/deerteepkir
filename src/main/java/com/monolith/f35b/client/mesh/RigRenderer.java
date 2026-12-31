@@ -85,6 +85,7 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
 
     @Override
     public void submit(RigRenderState s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
+        Gaze.here = Gaze.of(cam);
         ObjMesh mesh = mesh(k.id);
         if (mesh.parts.isEmpty()) return;
         if (gear == null && k.tracked) gear = new TrackGear(mesh, k);
@@ -125,7 +126,7 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
             }
             int lit = n.endsWith("lamps") || n.equals("clamps") ? glow(n, s, v, light) : light;
             if (clear && GlassClient.draw(p, n, ps, out, glass, lit, s.eye == 0 || s.within)) { ps.popPose(); continue; }
-            out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> p.emit(po, buf, lit, 1f, 1f, 1f, 1f));
+            out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, Gaze.with((po, buf) -> p.emit(po, buf, lit, 1f, 1f, 1f, 1f)));
             if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, lit);
             ps.popPose();
         }
@@ -133,26 +134,26 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
         if (k.tracked) {
             float[] travel = new float[k.wheels()];
             System.arraycopy(v, WHEEL, travel, 0, travel.length);
-            out.submitCustomGeometry(ps, solid, (po, buf) -> { for (int side = 0; side < 2; side++) gear.emit(po, buf, light, v[ROLL_L + side], travel, side); });
+            out.submitCustomGeometry(ps, solid, Gaze.with((po, buf) -> { for (int side = 0; side < 2; side++) gear.emit(po, buf, light, v[ROLL_L + side], travel, side); }));
         } else for (int i = 0; i < k.wheels(); i++) {
             boolean left = i % 2 == 0;
             float a = -v[left ? ROLL_L : ROLL_R] / (float) k.wheelR;
             ps.pushPose();
             ps.translate((float) (left ? -k.wheelX : k.wheelX), (float) k.wheelR + v[WHEEL + i], (float) k.axle[i / 2]);
             if (k.turn[i / 2] != 0) ps.mulPose(new Quaternionf().rotateY(v[STEER] * (float) k.turn[i / 2]));
-            if (!WheelClient.draw(wheel, i, ps, out, solid, light, left, Mth.cos(a), Mth.sin(a))) out.submitCustomGeometry(ps, solid, (po, buf) -> wheel.emitAt(po, buf, light, left, Mth.cos(a), Mth.sin(a), 0, 0, 0));
+            if (!WheelClient.draw(wheel, i, ps, out, solid, light, left, Mth.cos(a), Mth.sin(a))) out.submitCustomGeometry(ps, solid, Gaze.with((po, buf) -> wheel.emitAt(po, buf, light, left, Mth.cos(a), Mth.sin(a), 0, 0, 0)));
             ps.popPose();
         }
         WheelClient.jack(ps, out, light);
-        if (jack != null) out.submitCustomGeometry(ps, solid, (po, buf) -> {
+        if (jack != null) out.submitCustomGeometry(ps, solid, Gaze.with((po, buf) -> {
             for (double z : k.jackZ) for (int sg = -1; sg <= 1; sg += 2) jack.emitAt(po, buf, light, false, 1, 0, (float) (sg * k.jackX), 0.22f - 0.58f * smooth(v[JACK]), (float) z);
-        });
+        }));
         for (double x : k.ramX) ram(ps, out, solid, mesh, light, st, x, k.ramFoot, k.ramHead, (float) k.ramLen, k.ramN);
         if (missile != null && v[AMMO] > 0.5f && v[LID] > 0.02f) {
             ps.pushPose();
             mount(ps, v);
             ps.translate((float) k.tubes[0].x, (float) k.tubes[0].y, (float) k.tubes[0].z);
-            out.submitCustomGeometry(ps, solid, (po, buf) -> missile.emit(po, buf, light, 1f, 1f, 1f, 1f));
+            out.submitCustomGeometry(ps, solid, Gaze.with((po, buf) -> missile.emit(po, buf, light, 1f, 1f, 1f, 1f)));
             ps.popPose();
         }
         if (cap != null) {
@@ -160,9 +161,9 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
             mount(ps, v);
             // while loading, the tubes fill up one after another
             int full = v[RELOAD] > 0 ? (int) Math.max(v[AMMO], k.rounds * Mth.clamp(1.1f - v[RELOAD] / (float) k.reload, 0, 1)) : Math.round(v[AMMO]);
-            out.submitCustomGeometry(ps, solid, (po, buf) -> {
+            out.submitCustomGeometry(ps, solid, Gaze.with((po, buf) -> {
                 for (int i = Math.max(0, (k.rounds - full + k.pack - 1) / k.pack); i < k.tubes.length; i++) cap.emitAt(po, buf, light, false, 1, 0, (float) k.tubes[i].x, (float) k.tubes[i].y, (float) k.tubes[i].z);
-            });
+            }));
             ps.popPose();
         }
         ps.popPose();
@@ -189,7 +190,7 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
             ps.pushPose();
             ps.translate((float) (a.x + d.x * o), (float) (a.y + d.y * o), (float) (a.z + d.z * o));
             ps.mulPose(q);
-            out.submitCustomGeometry(ps, rt, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
+            out.submitCustomGeometry(ps, rt, Gaze.with((po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f)));
             ps.popPose();
         }
     }

@@ -23,7 +23,11 @@ public abstract class SightPictureMixin {
     @Shadow @Final private CrossFrameResourcePool resourcePool;
 
     @ModifyReturnValue(method = "getFov", at = @At("RETURN"))
-    private float monolith$magnify(float fov, Camera camera, float pt, boolean world) { return world && (Sight.fov < 0.999f || Sight.fovOld < 0.999f) ? fov * Sight.at(pt) : fov; }
+    private float monolith$magnify(float fov, Camera camera, float pt, boolean world) {
+        float f = world && (Sight.fov < 0.999f || Sight.fovOld < 0.999f) ? fov * Sight.at(pt) : fov;
+        if (world) com.monolith.f35b.client.mesh.Gaze.fov = f;
+        return f;
+    }
 
     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;doEntityOutline()V", shift = At.Shift.AFTER))
     private void monolith$channel(DeltaTracker delta, boolean world, CallbackInfo ci) {

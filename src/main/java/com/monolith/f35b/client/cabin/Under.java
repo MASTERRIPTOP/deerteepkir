@@ -8,9 +8,11 @@ import com.monolith.f35b.client.Sight;
 import com.monolith.f35b.client.TankClient;
 import com.monolith.f35b.client.mesh.ObjMesh;
 import com.monolith.f35b.client.os.Os;
+import com.monolith.f35b.entity.BradleyEntity;
 import com.monolith.f35b.entity.PickupEntity;
 import com.monolith.f35b.entity.RigEntity;
 import com.monolith.f35b.entity.Seats;
+import com.monolith.f35b.entity.SoldierEntity;
 import com.monolith.f35b.entity.TankEntity;
 import com.monolith.f35b.physics.TankModel;
 import com.monolith.f35b.physics.V3;
@@ -37,7 +39,9 @@ import static com.monolith.f35b.entity.TankEntity.*;
  * the turret stands where the sight has left it. The room is drawn small and close to the eye: on the screen that changes nothing, but no grass, water or rain in the same place can stand in it.
  */
 public final class Under {
-    private static final float CLOSE = 0.35f, FAR = 14, RAD = Mth.DEG_TO_RAD;
+    private static final float FAR = 14, RAD = Mth.DEG_TO_RAD;
+    /** Turrets where the glass stands a hand's breadth from his eyes. */
+    private static final java.util.Set<String> TIGHT = java.util.Set.of("ft17", "btr82", "m113");
     /** The local player looks from inside now. */
     public static boolean inside;
     private static int seat = -1;
@@ -81,13 +85,18 @@ public final class Under {
     }
 
     /** Is there anything to see for him in this one? */
-    public static boolean has(Entity t, Entity p) { return t != null && place(t, p) != null; }
+    public static boolean has(Entity t, Entity p) { return t != null && (place(t, p) != null || at(t, p) >= 0 && CabinMesh.coming(t instanceof TankEntity ? model(t) : model(t) + "_r")); }      // it may still be on its way from the disk
 
     /** The key: the hatch opens or shuts. */
     public static void flip() { Os.set.under = !Os.set.under; Os.changed(); }
 
+    /** Some other eye has the picture: a camera on the wall, a replay, a scene of the story, a drone. */
+    public static boolean elsewhere() {
+        Minecraft mc = Minecraft.getInstance();
+        return mc.getCameraEntity() != mc.player || com.monolith.f35b.client.os.Shots.lens || com.monolith.f35b.client.os.CamScreen.now != null || com.monolith.f35b.client.KillCam.now != null || com.monolith.f35b.client.Scene.now != null || com.monolith.f35b.client.SceneScreen.now != null || com.monolith.f35b.client.StoryScene.now != null;
+    }
     private static boolean wanted(Minecraft mc, Entity t) {
-        return Os.set.under && t != null && t.isAlive() && mc.player != null && mc.options.getCameraType().isFirstPerson() && !Sight.zoomed && upright(t) && has(t, mc.player);
+        return Os.set.under && t != null && t.isAlive() && mc.player != null && !elsewhere() && mc.options.getCameraType().isFirstPerson() && !Sight.zoomed && upright(t) && place(t, mc.player) != null;
     }
 
     /** He is in no machine of this kind any more. */
@@ -95,6 +104,7 @@ public final class Under {
 
     /** Once a tick, after the sight has made up its mind. */
     public static void tick(Minecraft mc, Entity t) {
+        if (t != null) { hull(t); top(t); }                                    // read as soon as he sits, not when the hatch falls shut
         boolean now = wanted(mc, t);
         int s = t == null || mc.player == null ? -1 : at(t, mc.player);
         if (now && (!inside || t != tank || s != seat)) { headYaw = 0; headPitch = 3; if (t instanceof TankEntity) { base = mc.player.getYRot(); look(mc, base, 3); } }
@@ -102,7 +112,18 @@ public final class Under {
             V3 b = Sight.zoomed && TankClient.guns ? TankModel.bore(a.st) : v(ahead(1f));
             look(mc, (float) Math.toDegrees(Math.atan2(-b.x, b.z)), (float) -Math.toDegrees(Math.asin(Mth.clamp(b.y, -1, 1))));
         }
+        loading(t, now && t == tank);
         inside = now; tank = t; seat = s; weeds = now && weeds(mc);
+    }
+    /** How far the loading had got a tick ago. */
+    private static float got = 1;
+    /** What the gun beside him says while it is being loaded, each thing as it is seen: see "load", "case" and "wedge" in CabinMesh.motion. */
+    private static void loading(Entity e, boolean near) {
+        double full = e instanceof TankEntity t ? t.fired() * t.quick() : 0; float l = full < 0.8 ? 1 : (float) Math.clamp(1 - ((TankEntity) e).reload / full, 0, 1), was = l < got ? 0 : got; got = l;
+        if (!near || l >= 1 && was >= 1) return;
+        V3 g = com.monolith.f35b.entity.Mounts.pivot(model(e), "gun"); Vec3 at = g == null ? eye(1f) : world(e, new Vector3f((float) g.x, (float) g.y, (float) g.z + 0.8f), top(e) != null, 1f); if (at == null) return;
+        String[] what = {"breech_open", "breech_case", "breech_ram", "breech_shut"}; double[] when = {0.004, 0.16, 0.74 - 0.36 / full, 0.87};
+        for (int i = 0; i < 4; i++) if (was < when[i] && l >= when[i]) com.monolith.f35b.client.sound.Ear.beside(what[i], i == 1 ? 0.4 : 0.6, 1, at);
     }
     private static void look(Minecraft mc, float yaw, float pitch) { var p = mc.player; p.setYRot(yaw); p.yRotO = yaw; p.setXRot(pitch); p.xRotO = pitch; p.yHeadRot = p.yHeadRotO = yaw; }
     /** The mouse in the seat of a launcher or a carrier moves the head and nothing else. @return whether it has been taken */
@@ -132,19 +153,29 @@ public final class Under {
         Minecraft mc = Minecraft.getInstance();
         Place p = tank == null || mc.player == null ? null : place(tank, mc.player);
         if (p == null) return null;
-        Vector3f e = new Vector3f(p.seat.eye());
-        if (p.top) { V3 h = com.monolith.f35b.entity.Mounts.pivot(model(tank), "turret"); Vector3f c = h == null ? new Vector3f() : new Vector3f((float) h.x, (float) h.y, (float) h.z); e.sub(c).rotateY(swing(tank, pt)).add(c); }
-        e.y -= cg(tank);
-        quat(tank, pt).transform(e);
-        return new Vec3(Mth.lerp(pt, tank.xo, tank.getX()) + e.x, Mth.lerp(pt, tank.yo, tank.getY()) + e.y, Mth.lerp(pt, tank.zo, tank.getZ()) + e.z);
+        return world(tank, new Vector3f(p.seat.eye()), p.top, pt);
+    }
+    /** A place on the model, on the hull or on the turret, in the world; the place itself is used up. */
+    private static Vec3 world(Entity t, Vector3f e, boolean top, float pt) {
+        if (top) { V3 h = com.monolith.f35b.entity.Mounts.pivot(model(t), "turret"); Vector3f c = h == null ? new Vector3f() : new Vector3f((float) h.x, (float) h.y, (float) h.z); e.sub(c).rotateY(swing(t, pt)).add(c); }
+        e.y -= cg(t);
+        quat(t, pt).transform(e);
+        return new Vec3(Mth.lerp(pt, t.xo, t.getX()) + e.x, Mth.lerp(pt, t.yo, t.getY()) + e.y, Mth.lerp(pt, t.zo, t.getZ()) + e.z);
     }
 
     // ------------------------------------------------------------------ what grows where he sits
-    /** Grass at his very eyes stands nearer than the room can be drawn. So first the shape of the room is laid far away wherever something is nearer: it paints nothing and pushes the depth back. */
+    /** The ground, a wall or grass may reach into the room. So first the shape of the room is laid far away wherever something is nearer: it paints nothing and pushes the depth back. A shader pack gets the room a third as large about his eyes instead, nearer than most of it. */
     private static final RenderPipeline PUSH = push();
     private static final RenderType WIPE = PUSH == null ? null : RenderType.create("monolith_wipe", RenderSetup.builder(PUSH).withTexture("Sampler0", Cabin.TEX).useLightmap().createRenderSetup());
     private static RenderPipeline push() {
         try { return RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET).withLocation(MonolithF35B.id("pipeline/wipe")).withCull(false).withColorWrite(false).withDepthWrite(true).withDepthTestFunction(DepthTestFunction.valueOf("GREATER_DEPTH_TEST")).build(); }
+        catch (RuntimeException e) { return null; }
+    }
+    /** And when all of it stands: whatever the game draws after the machines, water, rain, smoke, lies behind these walls however near to his eyes it is. */
+    private static final RenderPipeline NEAR = near();
+    private static final RenderType MASK = NEAR == null ? null : RenderType.create("monolith_mask", RenderSetup.builder(NEAR).withTexture("Sampler0", Cabin.TEX).useLightmap().createRenderSetup());
+    private static RenderPipeline near() {
+        try { return RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET).withLocation(MonolithF35B.id("pipeline/mask")).withFragmentShader(MonolithF35B.id("core/near")).withCull(false).withColorWrite(false).withDepthWrite(true).build(); }
         catch (RuntimeException e) { return null; }
     }
     public static void tell() { if (PUSH != null) com.monolith.f35b.client.mesh.Packs.tell(PUSH, "PARTICLES", "TEXTURED"); }
@@ -159,7 +190,7 @@ public final class Under {
     // ------------------------------------------------------------------ the room
     /** What one frame of the room needs. */
     public static final class Room {
-        final CabinMesh low, high; final Live live; Vector3f eyeLow, eyeHigh; final List<Crew.Rider> below = new ArrayList<>(), above = new ArrayList<>();
+        final CabinMesh low, high; final Live live; Vector3f eyeLow, eyeHigh; float size; final List<Crew.Rider> below = new ArrayList<>(), above = new ArrayList<>();
         Room(CabinMesh low, CabinMesh high, Live live) { this.low = low; this.high = high; this.live = live; }
     }
 
@@ -169,44 +200,76 @@ public final class Under {
         CabinMesh h = hull(t);
         if (h == null) return null;
         Live l = t instanceof TankEntity a ? Gauges.of(a, q, vis, pt) : t instanceof PickupEntity c ? Gauges.of(c, q, vis, pt) : Gauges.of((RigEntity) t, q, vis, pt); float swing = t instanceof TankEntity ? vis[TURRET] : 0;
-        Room r = new Room(h, top(t), l);
+        Room r = new Room(h, top(t), l); r.size = !com.monolith.f35b.client.mesh.Packs.inUse() && WIPE != null && MASK != null ? 1 : TIGHT.contains(model(t)) ? 0.8f : 0.35f;
         Quaternionf up = new Quaternionf(q).rotateY(swing);
         Place me = place(t, Minecraft.getInstance().player);
         if (me != null) {                                                          // his eyes in the frame of the hull and in that of the turret
             V3 h3 = com.monolith.f35b.entity.Mounts.pivot(model(t), "turret"); Vector3f c = h3 == null ? new Vector3f() : new Vector3f((float) h3.x, (float) h3.y, (float) h3.z);
             r.eyeLow = me.top ? new Vector3f(me.seat.eye()).sub(c).rotateY(swing).add(c) : new Vector3f(me.seat.eye()); r.eyeHigh = me.top ? new Vector3f(me.seat.eye()) : new Vector3f(me.seat.eye()).sub(c).rotateY(-swing).add(c);
         }
+        java.util.Set<CabinMesh.Seat> taken = new java.util.HashSet<>();
         for (Entity e : t.getPassengers()) {
             Place p = place(t, e);
             if (p == null) continue;
+            taken.add(p.seat);
             CabinMesh m = p.top ? r.high : h; CabinMesh.Seat s = p.seat;
             Vector3f eye = Crew.own(e) ? s.eye() : new Vector3f(s.eye()).sub(0, 0.0725f * s.scale(), 0);
             Crew.Rider one = Crew.one(e, p.top ? up : q, eye, s.yaw(), s.scale(), s.helmet(), m.held(s.right(), l), m.held(s.left(), l), null, true, true, true, pt);
             if (one != null) (p.top ? r.above : r.below).add(one);
         }
+        if (t instanceof BradleyEntity b) for (int i = h.hold, n = 0; i < h.crew.size() && n < b.troops; i++) {              // the squad it carries is a number until it gets out: here it sits on the benches
+            CabinMesh.Seat s = h.crew.get(i);
+            if (taken.contains(s)) continue;
+            SoldierEntity m = man(n++); if (m == null) break;
+            float k = (t.tickCount + pt) * 0.05f + n * 2.1f;
+            Crew.Rider one = Crew.one(m, q, new Vector3f(s.eye()).sub(0, 0.0725f * s.scale(), 0), s.yaw(), s.scale(), null, null, null, new float[]{16 * Mth.sin(k * 0.7f) * Mth.sin(k * 0.31f), 6 + 5 * Mth.sin(k * 0.43f)}, true, true, true, pt);
+            if (one != null) r.below.add(one);
+        }
         return r;
+    }
+    /** Men who are in no world: only to be drawn on the benches. */
+    private static final List<SoldierEntity> MEN = new ArrayList<>();
+    private static SoldierEntity man(int i) {
+        var l = Minecraft.getInstance().level;
+        if (!MEN.isEmpty() && MEN.get(0).level() != l) MEN.clear();
+        while (l != null && MEN.size() <= i) {
+            SoldierEntity s = MonolithF35B.SOLDIER.create(l, net.minecraft.world.entity.EntitySpawnReason.LOAD);
+            if (s == null) return null;
+            s.setUUID(new java.util.UUID(77, 7919L * (MEN.size() + 1))); MEN.add(s);
+        }
+        return i < MEN.size() ? MEN.get(i) : null;
     }
 
     /** ps: at the middle of the machine, turned with it. The lamps burn as long as there is somebody inside. */
     public static void draw(Room r, ObjMesh mesh, float turret, float cg, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam, int light) {
         if (com.monolith.f35b.client.mesh.Packs.fromTheSun()) return;
-        int lamps = (r.live.on ? 15 : 12) << 4 | Math.min(light >> 20 & 15, 4) << 20;
+        int lamps = (r.live.on ? 15 : 12) << 4 | Math.min(light >> 20 & 15, 4 + Math.round(11 * Math.clamp(r.live.ramp, 0f, 1f))) << 20;                       // through the open doors the day comes in
         lamps = Math.max(lamps & 0xFFFF, light & 0xFFFF) | lamps & 0xFFFF0000;
-        if (weeds && WIPE != null) pass(r, mesh, turret, cg, ps, out, cam, lamps, true);
-        pass(r, mesh, turret, cg, ps, out, cam, lamps, false);
+        if ((weeds || r.size == 1) && WIPE != null) pass(r, mesh, turret, cg, ps, out, cam, lamps, -1);
+        pass(r, mesh, turret, cg, ps, out, cam, lamps, 0);
+        if (r.size == 1) pass(r, mesh, turret, cg, ps, out, cam, lamps, 3);
     }
-    private static void pass(Room r, ObjMesh mesh, float turret, float cg, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam, int lamps, boolean wipe) {
+    /** @param what 0: the room itself; before it its shape laid far away, after it its shape at the very eyes */
+    private static void pass(Room r, ObjMesh mesh, float turret, float cg, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam, int lamps, int what) {
         ps.pushPose();
-        ps.last().pose().scaleLocal(wipe ? FAR : CLOSE);
+        ps.last().pose().scaleLocal(what < 0 ? FAR : r.size); RenderType type = what < 0 ? WIPE : MASK;
         ps.translate(0f, -cg, 0f);
-        if (wipe) Cabin.shape(r.low, ps, out, r.live, WIPE, r.eyeLow); else { Cabin.draw(r.low, ps, out, r.live, lamps, 0, r.eyeLow); Crew.draw(lit(r.below, lamps), ps, out, cam); }
+        if (what != 0) Cabin.shape(r.low, ps, out, r.live, type, gaze(ps, r.eyeLow, cam), what); else { Cabin.draw(r.low, ps, out, r.live, lamps, 0, gaze(ps, r.eyeLow, cam)); Crew.draw(lit(r.below, lamps), ps, out, cam); }
         if (r.high != null) {
             ObjMesh.Part p = mesh.get("turret");
             Vector3f c = p == null ? new Vector3f() : p.pivot;
             ps.translate(c.x, c.y, c.z); ps.mulPose(new Quaternionf().rotationY(turret)); ps.translate(-c.x, -c.y, -c.z);
-            if (wipe) Cabin.shape(r.high, ps, out, r.live, WIPE, r.eyeHigh); else { Cabin.draw(r.high, ps, out, r.live, lamps, 0, r.eyeHigh); Crew.draw(lit(r.above, lamps), ps, out, cam); }
+            if (what != 0) Cabin.shape(r.high, ps, out, r.live, type, gaze(ps, r.eyeHigh, cam), what); else { Cabin.draw(r.high, ps, out, r.live, lamps, 0, gaze(ps, r.eyeHigh, cam)); Crew.draw(lit(r.above, lamps), ps, out, cam); }
         }
         ps.popPose();
+    }
+    /** What of the room can be in his picture at all: a quarter of it, and a telephone need not write the rest. */
+    private static CabinMesh.Gaze gaze(PoseStack ps, Vector3f eye, CameraRenderState cam) {
+        if (eye == null) return null;
+        var c = com.monolith.f35b.client.mesh.Gaze.of(cam);
+        if (c == null) return new CabinMesh.Gaze(eye, new Vector3f(), 0, 1);
+        var m = ps.last().pose();
+        return new CabinMesh.Gaze(eye, com.monolith.f35b.client.mesh.Gaze.into(c, m.m00(), m.m01(), m.m02(), m.m10(), m.m11(), m.m12(), m.m20(), m.m21(), m.m22(), m.m00() * m.m00() + m.m01() * m.m01() + m.m02() * m.m02()), c.cos(), c.sin());
     }
     /** The people inside stand in the light of the room. */
     private static List<Crew.Rider> lit(List<Crew.Rider> a, int light) { for (Crew.Rider r : a) r.state().lightCoords = light; return a; }

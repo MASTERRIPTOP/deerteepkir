@@ -202,8 +202,15 @@ def engine_wall(c,s,z):
     for sg in (-1,1): extinguisher(c,p,(sg*(s.hw-.10),s.fy+.10,z-.09),.42,.055)
     c.tube(p,[(-s.hw+.05,s.ry-.10,z-.05),(-.2,s.ry-.12,z-.06),(.3,s.ry-.09,z-.05),(s.hw-.05,s.ry-.13,z-.05)],.018,"metal",8); c.tube(p,[(-s.hw+.05,s.ry-.16,z-.05),(.0,s.ry-.17,z-.05),(s.hw-.05,s.ry-.19,z-.05)],.010,"orange" if s.new else "dark",7)
 def stern(c,s,z,squad):
-    """The way out behind: two leaves or a ramp with a window in each, handles, a lamp."""
+    """The way out behind: two leaves or a ramp with a window in each, handles, a lamp. Where a squad gets out they are parts of their own and swing on their hinges."""
     p="body"; W=min(s.hw,.92); y0,y1=s.fy+.06,s.ry-.10; w=W-.06
+    if squad:
+        H=y1-y0; v=w+.012
+        for sg,n in ((-1,"stern_l"),(1,"stern_r")):
+            c.part(n,(sg*(w+.012),(y0+y1)/2,z-.004),(0,1,0)); f=F((sg*v/2,(y0+y1)/2,z-.012),(-1,0,0)); pane(c,n,f,v,H,.20,.10,"greym" if s.new else s.low,cell=.24,dy=H*.27); c.box(n,f.at(0,-H*.18,.012),(w*.36,H*.20,.012),s.low,f.R,.01); handle(c,n,f.sub(-sg*(w*.36),0,.0),.16,.05,"red"); c.cyl(n,(sg*(w-.02),y0+.10,z-.034),(sg*(w-.02),y1-.06,z-.034),.016,"metal",9)
+            c.box(p,(sg*(w+.030),(y0+y1)/2,z-.018),(.018,H/2+.02,.018),"rubber",bev=.006)
+            sg>0 and c.box(n,(.004,(y0+y1)/2,z-.026),(.016,H/2-.01,.008),"rubber",bev=.003)
+        c.box(p,(0,y1+.012,z-.018),(w+.048,.014,.018),"rubber",bev=.006); c.box(p,(0,y0-.012,z-.018),(w+.048,.014,.018),"metal",bev=.004); dome(c,p,0,s.ry,z-.42); return
     for sg in (-1,1):
         f=F((sg*(w/2+.01),(y0+y1)/2,z-.012),(-1,0,0)); H=y1-y0; carve(c,[p],F(f.at(0,H*.27),(-1,0,0)),.20,.10,-.4,.1); pane(c,p,f,w-.02,H,.20,.10,"greym" if s.new else s.low,cell=.24,dy=H*.27); c.box(p,f.at(0,-H*.18,.012),(w*.36,H*.20,.012),s.low,f.R,.01); handle(c,p,f.sub(-sg*(w*.36),0,.0),.16,.05,"red"); c.cyl(p,f.at(sg*(w*.47),-H*.4,.02),f.at(sg*(w*.47),H*.42,.02),.016,"metal",9)
     dome(c,p,0,s.ry,z-.42)
@@ -337,7 +344,7 @@ def fight(c,g,s,case=False):
     if tiny: crew(c,Ec,"tank",scale=.78)                       # one man does everything, his head in the ring of glass
     else: zs=window(c,s,Eg,.27,.105); H=sight(c,s,Eg,zs,fl); seat_t(c,p,Eg,fl,"leather" if not s.ww else "tanseat"); crew(c,Eg,"tank",H[0],H[1],scale=.78)
     station(c,s,Ec,hx,hz,fl,tb); crew(c,Ec,"tank",scale=.78); El=None
-    if man and tw>.62 or q["arty"] and not q["auto"]:
+    if man and tw>.62 or q["arty"] and not q["auto"] or k in("pzh2000","plz05","msta","type99sp"):         # the four big howitzers load by themselves, but a fourth man rides in the tower
         lx=-sd if cw==sd else sd; lz=(tf+.62 if lx!=sd else min(tb-.42,max(tz+.55,Eg[2]+.80))); El=V(tx+lx*(side_ if twin else min(.52,tw*.52)),max(yb+.2,min(ty-.26,fl+1.50)),lz)
         if lx!=sd: window(c,s,El,.24,.10)
         else: 
@@ -388,7 +395,11 @@ def belts_(c,s,fl):
     """Boxes of rounds for the small gun, and the chutes that carry the belts up to it."""
     p="body"; g=s.g; m=s.m; y0=max(fl,s.py-.45)
     for sg in (-1,1):
-        X=s.tx+sg*min(s.rr-.18,.34*m+.10); z=g[2]+.34*m+.18; h=min(.20,(g[1]-y0)*.30); c.box(p,(X,y0+h+.02,z),(.085,h,.19),"oliver" if s.ru else "olive",bev=.010); c.box(p,(X,y0+2*h+.028,z),(.088,.008,.193),"dark",bev=.003); c.decal(p,F((X,y0+2*h+.037,z),(1,0,0),(0,0,-1)),.12,.06,"plate",1)
+        X=s.tx+sg*min(s.rr-.18,.34*m+.10); z=g[2]+.34*m+.18; h=min(.20,(g[1]-y0)*.30);
+        if sg==s.sd and abs(X-s.Eg[0])<.30 and -.75<z-.06-s.Eg[2]<.20:                 # its chute would hang between the gunner and his sight: this gun is fed from the other side alone
+            if os.environ.get("SAY"): print("  one belt",s.k,round(X-s.Eg[0],2),round(z-.06-s.Eg[2],2))
+            continue
+        c.box(p,(X,y0+h+.02,z),(.085,h,.19),"oliver" if s.ru else "olive",bev=.010); c.box(p,(X,y0+2*h+.028,z),(.088,.008,.193),"dark",bev=.003); c.decal(p,F((X,y0+2*h+.037,z),(1,0,0),(0,0,-1)),.12,.06,"plate",1)
         a=V(X,y0+2*h+.03,z-.06); b=V(g[0]+sg*.10*m,g[1]+.07*m,g[2]+.38*m); mid=(a+b)/2+V(sg*.07,.10,0); c.strap(p,[a,a*.6+mid*.4+V(sg*.02,.03,0),mid,b*.6+mid*.4+V(0,.025,0),b],.085*m,"metal",side=(0,0,1),out=(sg,.6,0),th=.018)
         for i in range(5): t=(i+.5)/5; w=a*(1-t)**2+2*mid*t*(1-t)+b*t*t; c.box("fine",w,(.012,.012,.046*m),"dark",bev=.003)
 def loader(c,g,s,fl,quick,man):
@@ -575,10 +586,17 @@ def face(cs,flat=None):
     for e,s in zip(E,side): ix=np.where((s<0)&~back)[0]; back[ix]|=sees(e,ix)
     for e,s in zip(E,side): ix=np.where((s>0)&back&~front)[0]; front[ix]|=sees(e,ix)
     if flat is not None: back&=~((np.abs(P[:,:,1]-flat).max(1)<.004)&(f[:,1]<0)&(np.abs(f[:,1])>.98*np.linalg.norm(f,axis=1)))
+    more={}
     for j in np.where(back)[0]:
         c,n,i=ref[j]; q=c.q[n][i]; M=[-np.asarray(v,float) for v in q[2]]
-        if front[j]: c.q[n].append((q[0],q[1],M))
-        else: c.q[n][i]=(q[0],q[1],M)
+        if not front[j]: c.q[n][i]=(q[0],q[1],M)
+        elif "*" in n: more.setdefault((id(c),n),(c,{}))[1].setdefault(i//(len(c.q[n])//int(n.split("*")[1])),[]).append((q[0],q[1],M))
+        else: c.q[n].append((q[0],q[1],M))
+    for (_,n),(c,d) in more.items():                          # a row of rounds: the game takes the last ones away as they are fired, so every round has as many faces as the next one
+        N=int(n.split("*")[1]); m=len(c.q[n])//N; k=max(map(len,d.values())); out=[]
+        for r in range(N):
+            own=c.q[n][r*m:(r+1)*m]; e=d.get(r,[]); z=own[0]; out+=own+e+[([z[0][0]]*4,[z[1][0]]*4,z[2])]*(k-len(e))
+        c.q[n]=out
     return int((back&~front).sum()),int((back&front).sum())
 RIGS=dict(klyatva=(1.50,-1.90,1.395),tos=(1.47,-1.95,1.395),gepard=(1.66,-1.75,1.36),tor=(1.60,-2.60,1.39),buk=(1.59,-3.0,1.39),tunguska=(1.55,-2.70,1.39),shilka=(1.46,-2.30,1.28),strela10=(1.46,-2.40,1.25))   # roof, eyes, middle of the track
 def rig_room(k):
@@ -594,7 +612,11 @@ def carrier(k):
     [print("  LEAK",q) for q in leaks([c])]; face([c]); c.finish(rays=int(os.environ.get("RAYS",48)),reach=.40); f=A+"/cabins/"+c.key+".json"; j=json.load(open(f)); j["hold"]=2; json.dump(j,open(f,"w"),separators=(",",":"))
 def order(cr,xs,od): return [cr[i] for i in od]
 def stern_box(c,s,z,X):
-    ys=s.fy+.56; p="body"; wall(c,p,(-s.hw-.02,z),(s.hw+.02,z),s.fy,s.ry,s.wall,(0,-1),cell=.4)
+    ys=s.fy+.56; p="body"; W=min(s.hw,.92); w=W-.06; y0,y1=s.fy+.06,s.ry-.10
+    if s.q["squad"]:                                          # a wall round the doors
+        for sg in (-1,1): wall(c,p,(sg*(w+.012),z),(sg*(s.hw+.02),z),s.fy,s.ry,s.wall,(0,-1),cell=.4)
+        wall(c,p,(-w-.012,z),(w+.012,z),y1,s.ry,s.wall,(0,-1),cell=.4); wall(c,p,(-w-.012,z),(w+.012,z),s.fy,y0,s.wall,(0,-1),cell=.4)
+    else: wall(c,p,(-s.hw-.02,z),(s.hw+.02,z),s.fy,s.ry,s.wall,(0,-1),cell=.4)
     if X>s.hw+.12: 
         for sg in (-1,1): wall(c,p,(sg*s.hw,z),(sg*X,z),ys,s.ry,s.wall,(0,-1))
 if __name__=="__main__":

@@ -211,7 +211,7 @@ public final class TankClient {
             ClientPlayNetworking.send(new ModNetwork.TankFire(t.getId(), shell));
             kick(t);
             t.reload = t.fired() * t.quick();
-            sound(t, MonolithF35B.SND_TANK_LOAD, 0.7f, 1f);
+            if (!com.monolith.f35b.client.cabin.Under.inside || t.fired() * t.quick() < 0.8) sound(t, MonolithF35B.SND_TANK_LOAD, 0.7f, 1f);      // inside every step of it is heard by itself
         }
         trigger = pressed;
 

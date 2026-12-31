@@ -115,6 +115,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
 
     @Override
     public void submit(State s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
+        Gaze.here = Gaze.of(cam);
         if (mesh == null) { mesh = ObjMesh.load(MonolithF35B.id("meshes/" + s.spec.id + ".obj"), MonolithF35B.id("meshes/" + s.spec.id + "_parts.json")); tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + s.spec.id + "_mesh.skin")); }
         if (mesh.parts.isEmpty()) return;
         if (s.room != null) { ps.pushPose(); ps.mulPose(s.q); com.monolith.f35b.client.cabin.Under.draw(s.room, mesh, 0, (float) s.spec.cg, ps, out, cam, s.lightCoords); ps.popPose(); return; }
@@ -176,13 +177,13 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             }
             int dark = clear || glow == light ? 0 : n.equals("headlight") ? s.dark & 3 : n.equals("taillight") ? s.dark >> 2 & 3 : 0;
             if (dark != 0) {                                                                                               // one of the two is shot out
-                for (int d = 0; d < 2; d++) { ObjMesh.Part q = p.half(d); if (q == null) continue; boolean off = (dark >> d & 1) != 0; int l = off ? light : glow; float w = off ? 0.55f : dim; out.submitCustomGeometry(ps, solid, (po, buf) -> q.emit(po, buf, l, w, w, w, 1f)); }
+                for (int d = 0; d < 2; d++) { ObjMesh.Part q = p.half(d); if (q == null) continue; boolean off = (dark >> d & 1) != 0; int l = off ? light : glow; float w = off ? 0.55f : dim; out.submitCustomGeometry(ps, solid, Gaze.with((po, buf) -> q.emit(po, buf, l, w, w, w, 1f))); }
                 ps.popPose(); continue;
             }
             int lit = glow; float c = dim, red = n.equals("taillight") && glow == BRIGHT ? 1f : c;
             boolean hot = n.equals("taillight") && v[BRAKE] > 0.5f;
             if (clear && GlassClient.draw(p, n, ps, out, glass, lit, s.inside)) { ps.popPose(); continue; }
-            out.submitCustomGeometry(ps, clear ? glass : solid, (po, buf) -> { p.emit(po, buf, lit, red, c, c, 1f); if (hot) p.emit(po, buf, lit, 1f, 1f, 1f, 1f); }); if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, lit);
+            out.submitCustomGeometry(ps, clear ? glass : solid, Gaze.with((po, buf) -> { p.emit(po, buf, lit, red, c, c, 1f); if (hot) p.emit(po, buf, lit, 1f, 1f, 1f, 1f); })); if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, lit);
             ps.popPose();
         }
         if (v[LIGHTS] > 0.5f || v[BRAKE] > 0.5f) {
@@ -196,14 +197,14 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             if (gear == null) gear = new TrackGear(mesh, k);
             float[] travel = new float[k.roads.length * 2];
             for (int i = 0; i < k.roads.length; i++) { int a = 0; while (a < k.axles.length - 2 && k.roads[i] > k.axles[a + 1]) a++; float u = Mth.clamp((float) ((k.roads[i] - k.axles[a]) / (k.axles[a + 1] - k.axles[a])), 0, 1); for (int d = 0; d < 2; d++) travel[i * 2 + d] = Mth.lerp(u, v[WHEEL + a * 2 + d], v[WHEEL + a * 2 + 2 + d]); }
-            out.submitCustomGeometry(ps, solid, (po, buf) -> { for (int side = 0; side < 2; side++) gear.emit(po, buf, light, v[ROLL] * (float) k.R, travel, side); });
+            out.submitCustomGeometry(ps, solid, Gaze.with((po, buf) -> { for (int side = 0; side < 2; side++) gear.emit(po, buf, light, v[ROLL] * (float) k.R, travel, side); }));
         } else if (k.hubs != null) { if (wheel != null) for (int j = 0; j < k.hubs.length; j++) {
             double[] h = k.hubs[j]; int ax = (int) h[2]; float big = h.length > 3 ? (float) h[3] : 1, a = -v[ROLL] / big; boolean flip = !k.bike && h[0] < -0.3;
             ps.pushPose();
             ps.translate((float) h[0], (float) k.R * big + (v[WHEEL + ax * 2] + v[WHEEL + ax * 2 + 1]) / 2, (float) h[1]);
             if (big != 1) ps.scale(big, big, big);
             if (ax < k.steered) ps.mulPose(new Quaternionf().rotateY(v[STEER]));
-            if (!WheelClient.draw(wheel, j, ps, out, solid, light, flip, Mth.cos(a), Mth.sin(a))) out.submitCustomGeometry(ps, solid, (po, buf) -> wheel.emitAt(po, buf, light, flip, Mth.cos(a), Mth.sin(a), 0, 0, 0));
+            if (!WheelClient.draw(wheel, j, ps, out, solid, light, flip, Mth.cos(a), Mth.sin(a))) out.submitCustomGeometry(ps, solid, Gaze.with((po, buf) -> wheel.emitAt(po, buf, light, flip, Mth.cos(a), Mth.sin(a), 0, 0, 0)));
             ps.popPose();
         } } else for (int i = 0; i < s.spec.axles.length * 2; i++) {
             boolean left = i % 2 == 0;
@@ -211,7 +212,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             ps.pushPose();
             ps.translate((left ? -1 : 1) * (float) s.spec.tx, (float) s.spec.R + v[WHEEL + i], (float) s.spec.axles[i / 2]);
             if (i < 2 * s.spec.steered) ps.mulPose(new Quaternionf().rotateY(i < 2 ? v[STEER] : v[STEER] * 0.6f));
-            if (!WheelClient.draw(wheel, i, ps, out, solid, light, left, Mth.cos(a), Mth.sin(a))) out.submitCustomGeometry(ps, solid, (po, buf) -> wheel.emitAt(po, buf, light, left, Mth.cos(a), Mth.sin(a), 0, 0, 0));
+            if (!WheelClient.draw(wheel, i, ps, out, solid, light, left, Mth.cos(a), Mth.sin(a))) out.submitCustomGeometry(ps, solid, Gaze.with((po, buf) -> wheel.emitAt(po, buf, light, left, Mth.cos(a), Mth.sin(a), 0, 0, 0)));
             ps.popPose();
         }
         WheelClient.jack(ps, out, light);
@@ -220,7 +221,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             about(ps, mesh.get("mount").pivot, 0, 1, 0, v[AZ]);
             about(ps, mesh.get("gun").pivot, 1, 0, 0, v[EL]);
             int spent = 20 - Math.round(v[AMMO]);
-            out.submitCustomGeometry(ps, solid, (po, buf) -> { for (int i = Math.max(0, spent); i < 20; i++) cap.emitAt(po, buf, light, false, 1, 0, (float) Pickup.TUBES[i][0], (float) (s.spec.hingeY + Pickup.TUBES[i][1]), (float) (s.spec.pivotZ - 0.74)); });
+            out.submitCustomGeometry(ps, solid, Gaze.with((po, buf) -> { for (int i = Math.max(0, spent); i < 20; i++) cap.emitAt(po, buf, light, false, 1, 0, (float) Pickup.TUBES[i][0], (float) (s.spec.hingeY + Pickup.TUBES[i][1]), (float) (s.spec.pivotZ - 0.74)); }));
             ps.popPose();
         }
         ps.popPose();
