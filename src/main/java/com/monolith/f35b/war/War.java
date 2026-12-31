@@ -104,7 +104,7 @@ public final class War {
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((who, src) -> { if (who instanceof SoldierEntity e && e.raider() && src.getEntity() instanceof ServerPlayer p) Jobs.did(p, "raid", "", 1); });
         ServerLivingEntityEvents.AFTER_DEATH.register((who, src) -> { if (server == null || !(who instanceof ServerPlayer p) || Arena.here(p.level())) return; man(p).deaths++; if (src.getEntity() instanceof ServerPlayer k && k != p) man(k).frags++; dirty = true; });
-        Commands.init(); Blame.init(); Arena.init(); Pregen.init(); com.monolith.f35b.trailer.Trailer.init(); com.monolith.f35b.show.AirShow.init(); com.monolith.f35b.race.Race.init();
+        Commands.init(); Blame.init(); Arena.init(); Pregen.init(); com.monolith.f35b.trailer.Trailer.init(); com.monolith.f35b.show.AirShow.init(); com.monolith.f35b.race.Race.init(); com.monolith.f35b.os.Auction.init();
         ServerTickEvents.END_SERVER_TICK.register(s -> { if (server == null) return; Arena.tick(); if (s.getTickCount() % 20 == 7) Blame.watch(); });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> Blame.clear());
     }

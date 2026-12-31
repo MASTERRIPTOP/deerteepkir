@@ -81,7 +81,7 @@ public final class Matter {
     }
     static double up(Heavy h) { Form f = form(h); return f == null ? 0 : cg(h.self(), f.id); }
     /** Players on foot in this machine or on top of it, on the server: their own games move them, and their word comes late. */
-    static List<net.minecraft.server.level.ServerPlayer> aboard(Heavy h) {
+    public static List<net.minecraft.server.level.ServerPlayer> aboard(Heavy h) {
         Form f = world(h.self().level()).forms.get(h.self().getId());
         if (f == null || f.now == null || !(h.self().level() instanceof ServerLevel l)) return List.of();
         List<net.minecraft.server.level.ServerPlayer> o = new ArrayList<>(2);

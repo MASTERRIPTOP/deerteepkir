@@ -356,11 +356,11 @@ public class LineEntity extends FactoryEntity {
     private int[] water = {0, 0};
     /** The water for a hull that is to float past the end of the belt, asked for as the ship's own papers ask: the height at which it is set down, or nothing if there is too little of it.
      *  Where the world is not loaded nobody knows; if that is most of the place, the hull waits on the slip. */
-    private Double afloat(ServerLevel sl, Entity e, Vec3 at, Vec3 nose) {
+    public static Double afloat(ServerLevel sl, Entity e, double y, Vec3 at, Vec3 nose, int[] water) {
         int good = 0, n = 0, known = 0;
         if (e instanceof ShipEntity s) {
             var k = s.spec();
-            s.setPos(at.x, getY(), at.z);
+            s.setPos(at.x, y, at.z);
             double top = s.surface(at.x, at.z), deep = k.type == com.monolith.f35b.physics.Ship.SUB ? k.keel + 0.5 : k.keel * 0.8;
             boolean air = k.type == com.monolith.f35b.physics.Ship.CUSHION;
             for (int i = -4; i <= 4; i++) for (int w = -1; w <= 1; w++) {
@@ -370,7 +370,7 @@ public class LineEntity extends FactoryEntity {
                 known++;
                 if (Math.abs(s.surface(px, pz) - top) < (air ? 1.6 : 1) && (air || s.water(px, pz) && s.surface(px, pz) - s.ground(px, pz) > deep)) good++;
             }
-            water = new int[]{(int) Math.ceil(k.length()), (int) Math.ceil(deep)};
+            water[0] = (int) Math.ceil(k.length()); water[1] = (int) Math.ceil(deep);
             if (known * 2 < n) return Double.NaN;
             return good < n * 0.85 ? null : top;
         }
@@ -384,7 +384,7 @@ public class LineEntity extends FactoryEntity {
                 known++;
                 if (u.water(px, pz) && u.surface(px, pz) - u.ground(px, pz) > 2.2 && Math.abs(u.surface(px, pz) - top) < 1) good++;
             }
-            water = new int[]{75, 3};
+            water[0] = 75; water[1] = 3;
             if (known * 2 < n) return Double.NaN;
             return good < n * 0.9 ? null : top - 0.11 - 2.2 + com.monolith.f35b.physics.EkranoModel.CG;
         }
@@ -407,7 +407,7 @@ public class LineEntity extends FactoryEntity {
         } else {
             e = born(sl, id);
             if (e instanceof ShipEntity || e instanceof LunEntity) {
-                Double top = afloat(sl, e, at, nose);
+                Double top = afloat(sl, e, getY(), at, nose, water);
                 if (top == null) { entityData.set(SINK, 999f); mode(DRY); return; }
                 if (top.isNaN()) return;
                 if (e instanceof ShipEntity s) { s.face(Math.PI - Math.toRadians(yaw)); s.setPos(at.x, top, at.z); s.st.pos = new V3(at.x, top, at.z); }

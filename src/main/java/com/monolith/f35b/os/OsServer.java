@@ -157,6 +157,7 @@ public final class OsServer {
         if (op.startsWith("npc.")) { com.monolith.f35b.war.Npc.hear(p, op.substring(4), t); return; }
         if (op.startsWith("w.")) { com.monolith.f35b.war.War.hear(p, op.substring(2), t); return; }
         if (op.equals("link")) { Bridge.order(p, t); return; }
+        if (op.equals("auction")) { Auction.hear(p, t); return; }
         if (Bazaar.hear(p, op, t)) return;
         CompoundTag me = man(p);
         switch (op) {
@@ -383,7 +384,7 @@ public final class OsServer {
     }
 
     // ------------------------------------------------------------------ vehicles
-    private static double damage(Heavy h) {
+    static double damage(Heavy h) {
         return switch (h.self()) {
             case TankEntity e -> e.damage; case TruckEntity e -> e.damage; case RigEntity e -> e.damage; case HeliEntity e -> e.damage; case ShipEntity e -> e.damage; case LunEntity e -> e.damage;
             case PickupEntity e -> e.vis[PickupEntity.DAMAGE]; case AircraftEntity e -> e.st.damage; default -> 0;
