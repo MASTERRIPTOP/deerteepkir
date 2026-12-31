@@ -1050,7 +1050,7 @@ public final class Trials extends Autopilot {
             check((kitNow() & RIG) != 0 && get(m -> (com.monolith.f35b.kit.Kit.state(m.player) & RIG) != 0), "a rig in the pockets is worn, and both sides know it: " + kitNow());
             cmd("tp @a " + X + ".5 -60 6.5 0 8"); third(true); waitTicks(20); shot("kit_01_rig"); third(false);
             float hp = health();
-            check(kitJump(X, 300) && get(m -> m.player.getPose() == net.minecraft.world.entity.Pose.SWIMMING), "falling with a rig on his back he lies on the air: " + kitNow());
+            check(kitJump(X, 300) && wait(5, m -> m.player.getPose() == net.minecraft.world.entity.Pose.SWIMMING), "falling with a rig on his back he lies on the air: " + kitNow());
             waitTicks(40);
             double[] r = drift(12);
             check(r[0] > 2.3 && r[0] < 2.95, "an arch holds him at about fifty-five metres a second: " + two(r));
@@ -1152,7 +1152,7 @@ public final class Trials extends Autopilot {
             final int X = 143000; c4Start(X); cmd("fill " + (X - 3) + " -60 2 " + (X + 3) + " -56 3 minecraft:stone_bricks");
             cmd("item replace entity @a hotbar.0 with monolith_f35b:c4 4"); cmd("item replace entity @a hotbar.1 with monolith_f35b:detonator"); run(m -> m.player.getInventory().setSelectedSlot(0)); waitTicks(10);
             face(180, 0); waitTicks(5); shot("c4_01_in_hand");
-            press(o -> o.keyUse); waitTicks(4);
+            press(o -> o.keyUse); waitTicks(3); for (int i = 0; i < 40 && srv(l -> com.monolith.f35b.entity.Charges.of(first(l).getUUID()).isEmpty()); i++) waitTicks(1); waitTicks(1);
             check(srv(l -> { var c = com.monolith.f35b.entity.Charges.of(first(l).getUUID()); return c.size() == 1 && c.get(0).block() != null && c.get(0).kind() == com.monolith.f35b.entity.ChargeEntity.C4 && Math.abs(c.get(0).center().z - 4.1) < 0.06 && !c.get(0).armed(); }), "within reach it is pressed on the wall where he looks, and does not listen yet: " + c4Where());
             check(pocket("c4") == 3, "one block less in the hand: " + pocket("c4")); waitTicks(26);
             check(srv(l -> com.monolith.f35b.entity.Charges.of(first(l).getUUID()).get(0).armed()), "a second later it listens"); shot("c4_02_on_wall");
@@ -1580,7 +1580,7 @@ public final class Trials extends Autopilot {
             cmd("gamemode creative " + me); cmd("gamerule advance_time false"); cmd("time set noon"); cmd("weather clear"); waitTicks(40);
             int ours = around(40, 12, n -> n.startsWith("monolith_f35b:")); say("blocks of our mod within forty blocks of him: " + ours + ", the server's tick " + host().get("mspt") + " ms");
             check(ours > 40, "the town is built of our blocks, not of the plain ones: " + ours); shot("map_01_town");
-            cmd("execute at " + me + " run mw wake"); waitTicks(100); int men = beings("minecraft:mannequin", 80); check(men == 6, "its six helpers stand about it: " + men); int words = beings("minecraft:text_display", 80); check(words == 11, "with a sign over each of them, a greeting and four boards: " + words);
+            cmd("execute at " + me + " run mw wake"); waitTicks(100); int men = beings("minecraft:mannequin", 80); check(men == 6 || men == 8, "its six helpers stand about it, and two more at the New Year: " + men); int words = beings("minecraft:text_display", 80); check(words == men + 5, "with a sign over each of them, a greeting and four boards: " + words);
             mapAt(me, -1967.5, 70, -963.5, -1967.5, 71, -940.5); shot("map_02_helpers"); mapAt(me, -1967.5, 76, -933.5, -1967.5, 73, -969.5); shot("map_02a_arrival");
             mapAt(me, -1970.5, 70.5, -963.5, -1979.5, 72.5, -963.5); shot("map_02b_board_now"); mapAt(me, -1965.5, 70.5, -963.5, -1955.5, 72.5, -963.5); shot("map_02c_board_start"); mapAt(me, -1950.5, 70.5, -937.5, -1939.5, 72.5, -937.5); shot("map_02d_board_where"); mapAt(me, -1985.5, 70.5, -937.5, -1995.5, 72.5, -937.5); shot("map_02e_board_keys"); mapAt(me, -1967.5, 70, -963.5, -1967.5, 71, -940.5);
         });

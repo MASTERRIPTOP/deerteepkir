@@ -426,32 +426,33 @@ public class MonolithF35B implements ModInitializer {
 
     // ------------------------------------------------------------------ sounds
     /** Outside loops carry 160 blocks; cockpit and contact sounds stay close. */
-    public static final SoundEvent SND_FACTORY = sound("factory_weld", 24), SND_FACTORY_DONE = sound("factory_done", 32), SND_AIRRAID = sound("air_siren", 220),
-            SND_OS_STREAM = sound("os_stream", 36), SND_OS_NOTE = sound("os_note", 16), SND_OS_OPEN = sound("os_open", 12), SND_OS_SHUTTER = sound("os_shutter", 16), SND_GATE = sound("gate", 32), SND_MORTAR = sound("mortar", 260);
+    public static final SoundEvent SND_FACTORY = sound("factory_weld", 24), SND_FACTORY_DONE = sound("factory_done", 32), SND_AIRRAID = sound("air_siren", 700),
+            SND_OS_STREAM = sound("os_stream", 36), SND_OS_NOTE = sound("os_note", 16), SND_OS_OPEN = sound("os_open", 12), SND_OS_SHUTTER = sound("os_shutter", 16), SND_GATE = sound("gate", 48), SND_MORTAR = sound("mortar", 620);
     public static final SoundEvent SND_ENGINE = sound("f35b_engine", 160), SND_SU57_ENGINE = sound("su57_engine", 160),
             SND_IDLE = sound("jet_idle", 64), SND_AB = sound("f35b_afterburner", 160),
             SND_FAN = sound("f35b_liftfan", 128), SND_COCKPIT = sound("jet_cockpit", 16),
-            SND_START = sound("jet_start", 64), SND_TOUCH = sound("jet_touch", 64),
-            SND_TOUCH_HARD = sound("jet_touch_hard", 64), SND_SERVO = sound("jet_servo", 24),
+            SND_START = sound("jet_start", 180), SND_TOUCH = sound("jet_touch", 120),
+            SND_TOUCH_HARD = sound("jet_touch_hard", 160), SND_SERVO = sound("jet_servo", 24),
             SND_TANK_ENGINE = sound("tank_engine", 80), SND_TANK_TRACKS = sound("tank_tracks", 64),
-            SND_TANK_TURRET = sound("tank_turret", 24), SND_TANK_START = sound("tank_start", 48),
-            SND_TANK_SHOT = sound("tank_shot", 240), SND_TANK_SHOT_IN = sound("tank_shot_in", 16),
-            SND_TANK_LOAD = sound("tank_load", 16), SND_TANK_MG = sound("tank_mg", 96), SND_TANK_HIT = sound("tank_hit", 80),
-            SND_HELI_ROTOR = sound("heli_rotor", 140), SND_HELI_TURBINE = sound("heli_turbine", 64), SND_HELI_START = sound("heli_start", 64),
-            SND_HELI_CANNON = sound("heli_cannon", 140), SND_ROCKET = sound("rocket", 120), SND_ATGM = sound("atgm", 120),
-            SND_TRUCK = sound("truck_engine", 72), SND_LAUNCH = sound("himars_launch", 320),
-            SND_BLAST = sound("blast", 420), SND_BLAST_BIG = sound("blast_big", 900), SND_INCOMING = sound("incoming", 200), SND_ORESHNIK = sound("oreshnik_launch", 500),
-            SND_BUSHMASTER = sound("bushmaster", 160), SND_RIFLE = sound("rifle", 96), SND_RAMP = sound("ramp", 40),
-            SND_RASKOL_SHOT = sound("raskol_shot", 420), SND_REPULSE = sound("repulse", 160), SND_EMP = sound("emp", 300), SND_PLASMA = sound("plasma", 110),
-            SND_RAIL = sound("rail_shot", 420), SND_RAIL_CHARGE = sound("rail_charge", 64), SND_SIREN = sound("siren", 260), SND_WAIL = sound("police_wail", 180), SND_PISTON = sound("piston_engine", 220), SND_JET_WATER = sound("water_jet", 48), SND_LOCK = sound("lock", 48), SND_BULLDOG_SHOT = sound("bulldog_shot", 110), SND_BULLDOG_LOAD = sound("bulldog_load", 20), SND_EW = sound("ew_beam", 32),
-            SND_A10_ENGINE = sound("a10_engine", 160), SND_B2_ENGINE = sound("b2_engine", 160), SND_GAU8 = sound("gau8", 300), SND_GAU8_END = sound("gau8_end", 300),
-            SND_LUN = sound("lun_engine", 340), SND_LUN_WATER = sound("lun_water", 120), SND_MOSKIT = sound("moskit", 420),
-            SND_PICKUP = sound("pickup_engine", 56), SND_HORN = sound("car_horn", 96), SND_CAR_DOOR = sound("car_door", 24), SND_SKID = sound("tyre_skid", 48), SND_CAR_LIFT = sound("car_lift", 24), SND_CAR_LOCK = sound("car_lock", 24), SND_CAR_UNLOCK = sound("car_unlock", 24), SND_CAR_ALARM = sound("car_alarm", 96), SND_TYRE_BURST = sound("tyre_burst", 40), SND_TYRE_HISS = sound("tyre_hiss", 16), SND_TYRE_FLAP = sound("tyre_flap", 32), SND_RIM = sound("rim_grind", 48), SND_RATCHET = sound("wheel_ratchet", 16), SND_IMPACT = sound("impact_wrench", 24), SND_PUMP = sound("tyre_pump", 16), SND_HMG = sound("hmg", 180),
+            SND_TANK_TURRET = sound("tank_turret", 24), SND_TANK_START = sound("tank_start", 90),
+            SND_TANK_SHOT = sound("tank_shot", 1000), SND_TANK_SHOT_IN = sound("tank_shot_in", 16),
+            SND_TANK_LOAD = sound("tank_load", 16), SND_TANK_MG = sound("tank_mg", 480), SND_TANK_HIT = sound("tank_hit", 360),
+            SND_HELI_ROTOR = sound("heli_rotor", 140), SND_HELI_TURBINE = sound("heli_turbine", 64), SND_HELI_START = sound("heli_start", 160),
+            SND_HELI_CANNON = sound("heli_cannon", 760), SND_ROCKET = sound("rocket", 460), SND_ATGM = sound("atgm", 460),
+            SND_TRUCK = sound("truck_engine", 72), SND_LAUNCH = sound("himars_launch", 1400),
+            SND_BLAST = sound("blast", 1200), SND_BLAST_BIG = sound("blast_big", 3200), SND_INCOMING = sound("incoming", 220), SND_ORESHNIK = sound("oreshnik_launch", 3000),
+            SND_BUSHMASTER = sound("bushmaster", 760), SND_RIFLE = sound("rifle", 520), SND_RAMP = sound("ramp", 60),
+            SND_RASKOL_SHOT = sound("raskol_shot", 1300), SND_REPULSE = sound("repulse", 260), SND_EMP = sound("emp", 420), SND_PLASMA = sound("plasma", 260),
+            SND_RAIL = sound("rail_shot", 700), SND_RAIL_CHARGE = sound("rail_charge", 64), SND_SIREN = sound("siren", 500), SND_WAIL = sound("police_wail", 320), SND_PISTON = sound("piston_engine", 220), SND_JET_WATER = sound("water_jet", 48), SND_LOCK = sound("lock", 48), SND_BULLDOG_SHOT = sound("bulldog_shot", 260), SND_BULLDOG_LOAD = sound("bulldog_load", 20), SND_EW = sound("ew_beam", 32),
+            SND_A10_ENGINE = sound("a10_engine", 160), SND_B2_ENGINE = sound("b2_engine", 160), SND_GAU8 = sound("gau8", 640), SND_GAU8_END = sound("gau8_end", 700),
+            SND_LUN = sound("lun_engine", 340), SND_LUN_WATER = sound("lun_water", 120), SND_MOSKIT = sound("moskit", 900),
+            SND_PICKUP = sound("pickup_engine", 56), SND_HORN = sound("car_horn", 180), SND_CAR_DOOR = sound("car_door", 24), SND_SKID = sound("tyre_skid", 48), SND_CAR_LIFT = sound("car_lift", 24), SND_CAR_LOCK = sound("car_lock", 24), SND_CAR_UNLOCK = sound("car_unlock", 24), SND_CAR_ALARM = sound("car_alarm", 160), SND_TYRE_BURST = sound("tyre_burst", 120), SND_TYRE_HISS = sound("tyre_hiss", 16), SND_TYRE_FLAP = sound("tyre_flap", 32), SND_RIM = sound("rim_grind", 48), SND_RATCHET = sound("wheel_ratchet", 16), SND_IMPACT = sound("impact_wrench", 24), SND_PUMP = sound("tyre_pump", 16), SND_HMG = sound("hmg", 640),
             SND_DRONE_PISTON = sound("drone_piston", 190), SND_DRONE_ELECTRIC = sound("drone_electric", 110),
             SND_BIKE = sound("bike_engine", 64), SND_BIKE_TWO = sound("bike_two", 56), SND_BIKE_ELECTRIC = sound("bike_electric", 22);
 
     /** Thirty pairs of boots set down as one. */
     public static final SoundEvent SND_MARCH = sound("march_step", 56);
+    /** The range is how far the server tells of it and how far it is heard; how it gets thinner, later and duller on the way is in client.sound.Ear. */
     private static SoundEvent sound(String name, float range) {
         Identifier rl = id(name);
         return Registry.register(BuiltInRegistries.SOUND_EVENT, rl, SoundEvent.createFixedRangeEvent(rl, range));

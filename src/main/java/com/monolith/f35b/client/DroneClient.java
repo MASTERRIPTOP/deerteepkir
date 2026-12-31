@@ -429,7 +429,7 @@ public final class DroneClient {
     private static void sounds(Minecraft mc) {
         if (mc.level == null || mc.player == null) { SOUNDING.clear(); return; }
         SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof DroneEntity));
-        for (Entity e : mc.level.entitiesForRendering()) if (e instanceof DroneEntity d && d.distanceTo(mc.player) < 220 && SOUNDING.add(d.getId())) mc.getSoundManager().play(new DroneSound(d));
+        for (Entity e : mc.level.entitiesForRendering()) if (e instanceof DroneEntity d && SOUNDING.add(d.getId())) com.monolith.f35b.client.sound.Hum.start(new DroneSound(d));
     }
 
     private DroneClient() { }

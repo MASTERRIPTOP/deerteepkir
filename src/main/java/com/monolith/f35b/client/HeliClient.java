@@ -319,8 +319,8 @@ public final class HeliClient {
     private static void sounds(Minecraft mc) {
         if (mc.level == null || mc.player == null) { SOUNDING.clear(); return; }
         SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof HeliEntity));
-        for (HeliEntity t : mc.level.getEntitiesOfClass(HeliEntity.class, mc.player.getBoundingBox().inflate(160)))
-            if (SOUNDING.add(t.getId())) for (boolean turbine : new boolean[]{false, true}) mc.getSoundManager().play(new HeliSound(t, turbine));
+        for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering())
+            if (e instanceof HeliEntity t && SOUNDING.add(t.getId())) for (int voice = 0; voice < 3; voice++) com.monolith.f35b.client.sound.Hum.start(new HeliSound(t, voice));
     }
 
     private static void sound(HeliEntity t, SoundEvent e, float vol, float pitch) {

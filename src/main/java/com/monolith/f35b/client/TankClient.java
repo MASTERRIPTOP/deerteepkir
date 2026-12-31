@@ -461,8 +461,8 @@ public final class TankClient {
     private static void sounds(Minecraft mc) {
         if (mc.level == null || mc.player == null) { SOUNDING.clear(); return; }
         SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof TankEntity));
-        for (TankEntity t : mc.level.getEntitiesOfClass(TankEntity.class, mc.player.getBoundingBox().inflate(100)))
-            if (SOUNDING.add(t.getId())) for (TankSound.Layer l : TankSound.Layer.values()) mc.getSoundManager().play(new TankSound(t, l));
+        for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering())
+            if (e instanceof TankEntity t && SOUNDING.add(t.getId())) for (TankSound.Layer l : TankSound.Layer.values()) com.monolith.f35b.client.sound.Hum.start(new TankSound(t, l));
     }
 
     private static void sound(TankEntity t, SoundEvent e, float vol, float pitch) {

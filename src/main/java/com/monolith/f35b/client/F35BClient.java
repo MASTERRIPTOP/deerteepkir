@@ -72,7 +72,7 @@ public class F35BClient implements ClientModInitializer {
         com.monolith.f35b.block.Army.CLEAR.forEach((b, glass) -> net.fabricmc.fabric.api.client.rendering.v1.BlockRenderLayerMap.putBlock(b, glass ? net.minecraft.client.renderer.chunk.ChunkSectionLayer.TRANSLUCENT : net.minecraft.client.renderer.chunk.ChunkSectionLayer.CUTOUT));
         ClientTickEvents.START_CLIENT_TICK.register(F35BClient::tick);
         ClientTickEvents.END_CLIENT_TICK.register(com.monolith.f35b.client.cabin.Gauges::tick);
-        ClientTickEvents.END_CLIENT_TICK.register(F35BClient::tickSounds);
+        ClientTickEvents.END_CLIENT_TICK.register(F35BClient::tickSounds); com.monolith.f35b.client.sound.Ear.init();
         ClientTickEvents.END_CLIENT_TICK.register(KillCam::tick); ClientTickEvents.END_CLIENT_TICK.register(SceneScreen::step);
     }
 
@@ -227,13 +227,10 @@ public class F35BClient implements ClientModInitializer {
     private static void tickSounds(Minecraft mc) {
         if (mc.level == null || mc.player == null) { SOUNDING.clear(); return; }
         SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof AircraftEntity));
-        for (AircraftEntity jet : mc.level.getEntitiesOfClass(AircraftEntity.class, mc.player.getBoundingBox().inflate(200)))
-            {
+        for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) if (e instanceof AircraftEntity jet) {
             gunEffects(jet);
-            if (SOUNDING.add(jet.getId()))
-                for (JetSound.Layer l : JetSound.Layer.values())
-                    if ((l != JetSound.Layer.FAN || jet.airframe().hasLiftSystem()) && (l != JetSound.Layer.GATLING || jet.arms()[0].type() == com.monolith.f35b.entity.JetArms.GATLING)) mc.getSoundManager().play(new JetSound(jet, l));
-            }
+            if (SOUNDING.add(jet.getId())) for (JetSound.Layer l : JetSound.Layer.values()) if (JetSound.has(jet, l)) com.monolith.f35b.client.sound.Hum.start(new JetSound(jet, l));
+        }
     }
 
     /** Flash, smoke and noise of a gun somebody is firing. */

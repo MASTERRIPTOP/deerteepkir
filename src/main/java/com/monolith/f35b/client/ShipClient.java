@@ -313,7 +313,7 @@ public final class ShipClient {
         if (mc.level == null || mc.player == null) { SOUNDING.clear(); return; }
         SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof ShipEntity));
         for (Entity e : mc.level.entitiesForRendering())
-            if (e instanceof ShipEntity t && SOUNDING.add(t.getId())) for (boolean water : new boolean[]{false, true}) mc.getSoundManager().play(new ShipSound(t, water));
+            if (e instanceof ShipEntity t && SOUNDING.add(t.getId())) for (boolean water : new boolean[]{false, true}) com.monolith.f35b.client.sound.Hum.start(new ShipSound(t, water));
     }
 
     private static void sound(ShipEntity t, SoundEvent e, float vol, float pitch) { t.level().playLocalSound(t.getX(), t.getY() + 3, t.getZ(), e, SoundSource.NEUTRAL, vol, pitch, false); }

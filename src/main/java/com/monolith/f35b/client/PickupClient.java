@@ -281,8 +281,8 @@ public final class PickupClient {
     private static void sounds(Minecraft mc) {
         if (mc.level == null || mc.player == null) { SOUNDING.clear(); return; }
         SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof PickupEntity));
-        for (PickupEntity t : mc.level.getEntitiesOfClass(PickupEntity.class, mc.player.getBoundingBox().inflate(80)))
-            if (SOUNDING.add(t.getId())) for (boolean skid : new boolean[]{false, true}) mc.getSoundManager().play(new PickupSound(t, skid));
+        for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering())
+            if (e instanceof PickupEntity t && SOUNDING.add(t.getId())) for (boolean skid : new boolean[]{false, true}) com.monolith.f35b.client.sound.Hum.start(new PickupSound(t, skid));
     }
 
     static void sound(PickupEntity t, SoundEvent e, float vol, float pitch) { t.level().playLocalSound(t.getX(), t.getY() + 1, t.getZ(), e, SoundSource.NEUTRAL, vol, pitch, false); }

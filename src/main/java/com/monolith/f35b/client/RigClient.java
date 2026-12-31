@@ -501,8 +501,8 @@ public final class RigClient {
     private static void sounds(Minecraft mc) {
         if (mc.level == null || mc.player == null) { SOUNDING.clear(); return; }
         SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof RigEntity));
-        for (RigEntity t : mc.level.getEntitiesOfClass(RigEntity.class, mc.player.getBoundingBox().inflate(100)))
-            if (SOUNDING.add(t.getId())) for (int i = 0; i < (t.spec.tracked ? 3 : 2); i++) mc.getSoundManager().play(new RigSound(t, i));
+        for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering())
+            if (e instanceof RigEntity t && SOUNDING.add(t.getId())) for (int i = 0; i < (t.spec.tracked ? 3 : 2); i++) com.monolith.f35b.client.sound.Hum.start(new RigSound(t, i));
     }
 
     private static void startStop(RigEntity t, boolean on) {

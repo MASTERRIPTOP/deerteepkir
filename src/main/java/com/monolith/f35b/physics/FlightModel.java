@@ -51,6 +51,10 @@ public final class FlightModel {
     public static double FAST_SCALE = 0.45;
     public static double worldScale(double v) { return 1 - (1 - FAST_SCALE) * smooth((v - 50.0) / 110.0); }
     /** The lift doors stay shut above this speed, m/s. */
+    /** From the hover into flight: how hard it is pushed, m/s2. */
+    static final double AWAY = 19.0;
+    /** And from flight into the hover: how hard it brakes, m/s2. */
+    static final double BACK = 11.0;
     public static final double STOVL_MAX_V = 125.0;
 
     // aerodynamic coefficients
@@ -316,8 +320,8 @@ public final class FlightModel {
             boolean want = run && c.stovlLever > 0.5 && (V < STOVL_MAX_V || s.doors > 0);
             boolean leaving = !want && s.fanRpm > 0;
             boolean needLift = leaving && !s.onGround && s.nozzle > 0.02;
-            s.doors = approach(s.doors, want || s.fanRpm > 0.03 ? 1 : 0, 1.0 / 2.2, dt);
-            s.fanRpm = approach(s.fanRpm, (want && s.doors > 0.85) || needLift ? 1 : 0, 1.0 / 2.6, dt);
+            s.doors = approach(s.doors, want || s.fanRpm > 0.03 ? 1 : 0, want ? 1.0 / 1.5 : 1.0 / 1.2, dt);
+            s.fanRpm = approach(s.fanRpm, (want && s.doors > 0.85) || needLift ? 1 : 0, want ? 1.0 / 1.8 : 1.0 / 0.9, dt);
             s.hoverMode = want || needLift;
 
             double tCap = af.stovlThrust * (1 - 0.5 * s.damage) * (run ? 1 : 0);
@@ -325,7 +329,7 @@ public final class FlightModel {
             double height = s.pos.y - ground.surfaceY(s.pos.x, s.pos.z) - (af.gearLeft.z + af.wheelR);
             double vsT = climb > 0 ? climb * 5.0 : climb * 3.5;
             if (climb < 0) vsT = Math.max(vsT, -0.7 - 0.30 * Math.max(0, height));   // soft last metres
-            if (needLift) { vsT = 1.4 + 3.0 * climb; tCap *= 1.12; }
+            if (needLift) { vsT = 2.0 + 3.0 * climb; tCap *= 1.2; }
             double aeroUp = s.q.rot(toModel(new V3(Fx, Fy, Fz))).y;
             double tilt = Math.max(0.6, s.q.up().y);
             double fv = (mass * (G + clamp(1.4 * (vsT - s.vel.y), -3.5, 4.0)) - aeroUp) / tilt;
@@ -339,6 +343,7 @@ public final class FlightModel {
             if (want) {
                 nozT = s.fanRpm > 0.5 ? 0.947 + clamp(0.03 * (uH - uT), -0.16, 0.10) : 0;
                 if (s.settle > 0.5) nozT = s.fanRpm > 0.5 ? 0.947 : 0;
+                if (!s.onGround) Fx -= mass * BACK * smooth(s.nozzle / 0.75) * clamp((uH - uT) / 14.0, 0, 1);      // and out of flight into the hover: the brakes of the whole airframe
                 thetaT = clamp(0.03 * (uH - uT), Math.toRadians(-3), Math.toRadians(V > 12 ? 11 : 3))
                        * clamp((55.0 - V) / 15.0, 0, 1);
             } else if (!leaving) {
@@ -346,17 +351,19 @@ public final class FlightModel {
             } else {
                 nozT = Math.toDegrees(Math.asin(clamp(fv / (gain * tCap + 1), 0, 1))) / af.nozzleMaxDeg;
                 if (s.onGround) nozT = 0;
-                nozT *= 1 - smooth((V - 72.0) / 26.0);
+                nozT *= 1 - smooth((V - 62.0) / 26.0);
                 double path = V > 15 ? Math.toDegrees(Math.asin(clamp(s.vel.y / V, -0.5, 0.5))) : 0;
-                thetaT = Math.toRadians(clamp(4.0 + (V - 30.0) * 0.10, 4.0, 10.0) + path + 8.0 * clamp(c.pitch, -1, 1));
+                thetaT = Math.toRadians(clamp(4.0 + (V - 30.0) * 0.14, 4.0, 11.0) + path + 8.0 * clamp(c.pitch, -1, 1));
+                // away with it: as far as the nozzle has let go of the weight, a push from behind such as a catapult gives, until the wing carries and the engine alone goes on
+                if (!s.onGround) Fx += mass * AWAY * smooth(1.25 - s.nozzle) * (1 - smooth((V - 78.0) / 40.0));
             }
-            s.nozzle = approach(s.nozzle, nozT, want ? 1.0 / 4.5 : 1.0 / 5.5, dt);
+            s.nozzle = approach(s.nozzle, nozT, want ? 1.0 / 3.0 : 1.0 / 1.8, dt);
             double sd = Math.sin(Math.toRadians(af.nozzleMaxDeg) * s.nozzle);
             double tT = clamp(fv / (gain * Math.max(sd, 0.12)), 0.04 * tCap, tCap);
             if (needLift && sd < 0.12) tT = tCap;
             s.liftThrust += (tT - s.liftThrust) * Math.min(1, dt * 5.0);
             tLift = Math.min(s.liftThrust, tCap);
-            nCmd = nCmd * (1 - conv) + (0.30 + 0.70 * tLift / af.stovlThrust) * conv;
+            double nLift = Math.min(1.08, 0.30 + 0.70 * tLift / af.stovlThrust); nCmd = nCmd * (1 - conv) + (want ? nLift : Math.max(nCmd, nLift)) * conv;     // on the way out the engine does not take breath between the fan and the nozzle
 
             double lat = clamp(0.055 * (clamp(c.roll, -1, 1) * 8.0 - vR), -0.2, 0.2);
             double fast = clamp((V - 22.0) / 15.0, 0, 1);

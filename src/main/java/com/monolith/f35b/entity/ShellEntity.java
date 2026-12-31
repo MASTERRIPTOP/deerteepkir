@@ -113,7 +113,7 @@ public class ShellEntity extends Entity {
         s.gunner = vehicle == null ? null : vehicle instanceof SoldierEntity ? vehicle : vehicle instanceof PickupEntity p ? p.operator() : vehicle instanceof TankEntity t ? t.gunner() : vehicle instanceof HeliEntity h ? h.gunner() : vehicle.getControllingPassenger();
         s.entityData.set(D[0], (float) type);
         s.entityData.set(D[1], (float) v.x); s.entityData.set(D[2], (float) v.y); s.entityData.set(D[3], (float) v.z);
-        sl.addFreshEntity(s);
+        sl.addFreshEntity(s); com.monolith.f35b.net.Din.fired(sl, vehicle, from, type);
         return s;
     }
 
@@ -126,7 +126,7 @@ public class ShellEntity extends Entity {
         s.vehicle = vehicle; s.gunner = gunner; s.prey = prey;
         s.entityData.set(D[0], (float) kind);
         s.entityData.set(D[1], (float) v.x); s.entityData.set(D[2], (float) v.y); s.entityData.set(D[3], (float) v.z);
-        sl.addFreshEntity(s);
+        sl.addFreshEntity(s); com.monolith.f35b.net.Din.fired(sl, vehicle, from, kind);
         return s;
     }
 

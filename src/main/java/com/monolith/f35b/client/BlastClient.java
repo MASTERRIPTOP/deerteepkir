@@ -6,7 +6,6 @@ import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
-import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.particles.BlockParticleOption;
 import net.minecraft.core.particles.DustParticleOptions;
@@ -57,16 +56,13 @@ public final class BlastClient {
         if (f.kind == 8) return;                                         // only the mark, nothing has happened yet
         if (f.kind >= 10) {                                               // a forty millimetre grenade: a crack, not a roar
             if (f.kind == 13) mc.level.playLocalSound(f.x, f.y, f.z, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.2f, 0.7f, false);
-            else { mc.getSoundManager().playDelayed(new SimpleSoundInstance(MonolithF35B.SND_BLAST, SoundSource.BLOCKS, 0.75f, f.kind == 12 ? 1.25f : 1.7f, RandomSource.create(), f.x, f.y, f.z), f.wave); if (f.kind != 18) bodies(f.x, f.y, f.z, f.kind == 12 ? 4.5 : 3); }
+            else { com.monolith.f35b.client.sound.Ear.shot(MonolithF35B.SND_BLAST, SoundSource.BLOCKS, f.x, f.y, f.z, 0.55f, f.kind == 12 ? 1.25f : 1.55f); if (f.kind != 18) bodies(f.x, f.y, f.z, f.kind == 12 ? 4.5 : 3); }
             return;
         }
         if (f.kind == 9) { f.rod = true; f.kind = 1; flash = Math.max(flash, (float) Math.min(1, 220 / Math.max(120, f.dist))); }
         if (f.kind == 2) flash = Math.max(flash, (float) Math.min(0.4, 40 / Math.max(60, f.dist)));
         if (f.kind == 1) flash = Math.max(flash, (float) Math.min(0.85, 90 / Math.max(60, f.dist)));
-        float far = (float) Math.min(1, f.dist / 500);
-        var sound = new SimpleSoundInstance(f.kind == 1 || f.kind == 2 && RandomSource.create().nextInt(4) == 0 ? MonolithF35B.SND_BLAST_BIG : MonolithF35B.SND_BLAST, SoundSource.BLOCKS,
-                1f, (f.kind == 3 ? 0.72f : f.kind == 2 ? 1.12f : 1f) - 0.25f * far, RandomSource.create(), f.x, f.y, f.z);
-        mc.getSoundManager().playDelayed(sound, f.wave);
+        com.monolith.f35b.client.sound.Ear.shot(f.kind == 1 || f.kind == 2 && RandomSource.create().nextInt(4) == 0 ? MonolithF35B.SND_BLAST_BIG : MonolithF35B.SND_BLAST, SoundSource.BLOCKS, f.x, f.y, f.z, f.kind == 1 ? 1.4f : 1f, f.kind == 3 ? 0.78f : f.kind == 2 ? 1.08f : 1f);          // it comes when sound does, see Ear
     }
 
     private static void tick(Minecraft mc) {

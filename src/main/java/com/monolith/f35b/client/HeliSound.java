@@ -1,38 +1,30 @@
 package com.monolith.f35b.client;
 
+import com.monolith.f35b.client.sound.Hum;
 import com.monolith.f35b.MonolithF35B;
 import com.monolith.f35b.entity.HeliEntity;
-import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
-import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.sounds.SoundSource;
 
 import static com.monolith.f35b.entity.HeliEntity.*;
 
-/** Rotor thump or turbine whine; blades grow louder when they are loaded. */
-public class HeliSound extends AbstractTickableSoundInstance {
+/** Rotor thump, turbine whine, and the beat that is left of it from afar; blades grow louder when they are loaded. */
+public class HeliSound extends Hum {
     private final HeliEntity t;
-    private final boolean turbine;
+    private final boolean turbine, distant;
 
-    public HeliSound(HeliEntity t, boolean turbine) {
-        super(turbine ? MonolithF35B.SND_HELI_TURBINE : MonolithF35B.SND_HELI_ROTOR, SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
-        this.t = t; this.turbine = turbine;
-        looping = true; delay = 0; volume = 0.001f;
-        attenuation = SoundInstance.Attenuation.LINEAR;
-        x = t.getX(); y = t.getY(); z = t.getZ();
+    public HeliSound(HeliEntity t, int voice) {
+        super(t, voice == 1 ? MonolithF35B.SND_HELI_TURBINE : voice == 2 ? own("heli_far") : MonolithF35B.SND_HELI_ROTOR);
+        this.t = t; turbine = voice == 1; distant = voice == 2;
+        quick = 0.2f; bend = 0.25f; if (turbine) { ref = 8; far = 210; } else if (distant) { ref = 46; far = 950; afar(150, 440); } else { ref = 18; far = 640; near(170, 460); }
     }
 
-    @Override public boolean canStartSilent() { return true; }
-
     @Override
-    public void tick() {
-        if (t.isRemoved()) { stop(); return; }
-        x = t.getX(); y = t.getY(); z = t.getZ();
+    protected void tick() {
         boolean inside = t == HeliClient.heli && t.eye != 1;
         float r = t.vis[ROTOR], e = t.vis[ENGINE], want, tone;
         if (turbine) { want = Math.min(1, e * 1.2f) * (inside ? 0.45f : 0.6f); tone = 0.55f + 0.5f * e; }
         else { want = r * (0.45f + 0.55f * Math.min(1, t.vis[COLL] * 1.3f)) * (inside ? 0.5f : 1f); tone = 0.5f + 0.5f * r; }
-        want *= (float) t.spec().loud; if (!turbine) tone *= (float) t.spec().tone;
-        volume += (want - volume) * 0.2f;
-        pitch += (tone - pitch) * 0.25f;
+        want *= distant && inside ? 0 : (float) t.spec().loud; if (!turbine) tone *= (float) t.spec().tone;
+        says(want, tone);
     }
+    @Override protected boolean inside() { return t == HeliClient.heli && t.eye != 1; }
 }

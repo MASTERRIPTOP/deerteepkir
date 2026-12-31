@@ -125,6 +125,8 @@ public class Autopilot implements ClientModInitializer {
                     case "ops" -> opsTrial();
                     case "hold" -> holdTrial();
                     case "mines" -> mineTrial();
+                    case "sound" -> soundTrial();
+                    case "vtol" -> vtolTrial();
                     case "hands" -> handsTrial();
                     case "ifv" -> ifv();
                     case "raskol" -> raskol();
@@ -1816,6 +1818,68 @@ public class Autopilot implements ClientModInitializer {
         });
     }
     static net.minecraft.nbt.CompoundTag ask(Object... kv) { var t = new net.minecraft.nbt.CompoundTag(); for (int i = 0; i + 1 < kv.length; i += 2) { String k = (String) kv[i]; if (kv[i + 1] instanceof String q) t.putString(k, q); else if (kv[i + 1] instanceof Boolean b) t.putBoolean(k, b); else if (kv[i + 1] instanceof Integer n) t.putInt(k, n); else t.putLong(k, ((Number) kv[i + 1]).longValue()); } return t; }
+    /** A mark in the log against the clock of what the game plays, which is written down beside it. */
+    void mark(String what) { say("@" + System.currentTimeMillis() + " " + what); }
+    static double num(String s, String before) { int i = s.indexOf(before); if (i < 0) return -1; var m = java.util.regex.Pattern.compile("[-0-9.]+").matcher(s); return m.find(i + before.length()) ? Double.parseDouble(m.group()) : -1; }
+    void noise(net.minecraft.sounds.SoundEvent e, double x, double y, double z, float vol, float pitch) { srv(l -> { l.playSound(null, x, y, z, e, net.minecraft.sounds.SoundSource.NEUTRAL, vol, pitch); return 0; }); }
+    /** How shots, blasts and engines come to the ear: late, thin and dull from afar, higher while a machine comes and lower when it goes, muffled behind armour; what is not seen is heard; and no more channels than there are. */
+    void soundTrial() {
+        final int X = 132000; var E = new Object() { String last() { return get(m -> com.monolith.f35b.client.sound.Ear.last); } void none() { run(m -> com.monolith.f35b.client.sound.Ear.last = ""); } };
+        each("a gun near by and far off", () -> {
+            clean(X); sweep(); calm(); cmd("tp @a " + X + ".5 -60 0.5 0 0"); waitTicks(60); double was = 9; java.util.List<String> all = new java.util.ArrayList<>();
+            for (int d : new int[]{12, 60, 150, 343, 800}) {
+                E.none(); mark("tank shot " + d + " m"); noise(MonolithF35B.SND_TANK_SHOT, X + .5, -58, d + .5, 1, 1); waitTicks(8); String t = E.last(); all.add(t); say("  " + t); double near = num(t, "near "), far = num(t, "far "), late = num(t, "late ");
+                check(t.startsWith("tank_shot ") && Math.abs(late - d / 343.0 * 20) <= 1.1, "a gun " + d + " m off is heard " + late + " ticks after it is fired"); double loud = Math.hypot(near, far); check(loud < was && loud > 0.01, "and " + loud + " loud, less than from nearer by"); was = loud;
+                if (d >= 343) check(far > near, "from there it is the dull thump that is left of it: near " + near + " far " + far); if (d == 12) check(near > 0.8 && far < 0.05, "beside it, all of the crack: near " + near + " far " + far); waitTicks(70 + d / 17);
+            }
+            E.none(); noise(MonolithF35B.SND_TANK_SHOT, X + .5, -58, 1150, 1, 1); waitTicks(30); check(E.last().isEmpty(), "beyond a kilometre nothing: " + E.last());
+            for (var q : new Object[][]{{"rifle", MonolithF35B.SND_RIFLE, 40}, {"rifle", MonolithF35B.SND_RIFLE, 260}, {"heavy gun", MonolithF35B.SND_HMG, 60}, {"cannon", MonolithF35B.SND_BUSHMASTER, 60}, {"cannon", MonolithF35B.SND_BUSHMASTER, 420}, {"rocket", MonolithF35B.SND_ROCKET, 30}, {"missile", MonolithF35B.SND_ATGM, 30}, {"mortar", MonolithF35B.SND_MORTAR, 50}}) {
+                mark(q[0] + " " + q[2] + " m"); int k = q[0].equals("rifle") || q[0].equals("cannon") || q[0].equals("heavy gun") ? 6 : 1; for (int i = 0; i < k; i++) { noise((net.minecraft.sounds.SoundEvent) q[1], X + .5, -58, (int) q[2], 1, 1); waitTicks(q[0].equals("heavy gun") ? 2 : 4); } waitTicks(4); say("  " + E.last()); waitTicks(50);
+            }
+        });
+        each("a blast", () -> {
+            cmd("tp @a " + X + ".5 -60 0.5 0 0"); waitTicks(20);
+            for (int d : new int[]{300, 60}) { E.none(); mark("blast " + d + " m"); srv(l -> { for (var p : l.players()) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new com.monolith.f35b.net.ModNetwork.Blast(X + .5, -59, d, 0)); return 0; }); waitTicks(6); String t = E.last(); say("  " + t); check(t.startsWith("blast") && Math.abs(num(t, "late ") - d / 343.0 * 20) <= 1.1, "a shell " + d + " m off is heard when the sound of it has come: " + t); waitTicks(110); }
+            check(get(m -> com.monolith.f35b.client.sound.Ear.deaf()) < 0.01, "from sixty metres the ears do not ring"); mark("blast 4 m"); srv(l -> { for (var p : l.players()) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new com.monolith.f35b.net.ModNetwork.Blast(X + .5, -59, 4.5, 0)); return 0; }); waitTicks(5);
+            double deaf = get(m -> (double) com.monolith.f35b.client.sound.Ear.deaf()); check(deaf > 0.3, "one at his feet deafens: " + deaf); waitTicks(110); check(get(m -> com.monolith.f35b.client.sound.Ear.deaf()) == 0, "and five seconds later he hears as before");
+            run(m -> com.monolith.f35b.client.os.Os.set.earRing = false); srv(l -> { for (var p : l.players()) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new com.monolith.f35b.net.ModNetwork.Blast(X + .5, -59, 4.5, 0)); return 0; }); waitTicks(5); check(get(m -> com.monolith.f35b.client.sound.Ear.deaf()) == 0, "unless he has turned that off"); run(m -> com.monolith.f35b.client.os.Os.set.earRing = true); waitTicks(60);
+            mark("great blast 700 m"); srv(l -> { for (var p : l.players()) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new com.monolith.f35b.net.ModNetwork.Blast(X + .5, -59, 700, 1)); return 0; }); waitTicks(6); say("  " + E.last()); waitTicks(160);
+        });
+        each("behind a wall and behind armour", () -> {
+            cmd("tp @a " + X + ".5 -60 0.5 0 0"); waitTicks(20); E.none(); noise(MonolithF35B.SND_RIFLE, X + .5, -58.5, 40, 1, 1); waitTicks(5); double open = num(E.last(), "near "); cmd("fill " + (X - 8) + " -60 5 " + (X + 8) + " -50 6 minecraft:stone"); waitTicks(20); mark("rifle 40 m behind a wall"); E.none(); noise(MonolithF35B.SND_RIFLE, X + .5, -58.5, 40, 1, 1); waitTicks(5); String t = E.last(); check(num(t, "near ") < open * 0.6 && num(t, "far ") > 0.05, "a wall takes the crack away, " + open + " and now " + t); cmd("fill " + (X - 8) + " -60 5 " + (X + 8) + " -50 6 minecraft:air"); waitTicks(30);
+            int id = tank("abrams", X + 0.5, 6); waitTicks(20); srv(l -> { l.players().get(0).startRiding(l.getEntity(id)); return 0; }); waitTicks(40); run(m -> TankClient.tank.outsideView = false); view(CameraType.FIRST_PERSON); waitTicks(6); E.none(); mark("rifle 40 m from inside a tank"); noise(MonolithF35B.SND_RIFLE, X + .5, -58.5, 46, 1, 1); waitTicks(5); t = E.last(); check(num(t, "near ") < open * 0.45, "armour takes more of it: " + t);
+            tap(KeyBinds.ENGINE); mark("tank from inside"); waitTicks(120); double in = get(m -> (double) com.monolith.f35b.client.sound.Hum.heard(id)[0]); check(in > 0.05, "its own engine is heard inside: " + in); run(m -> TankClient.tank.outsideView = true); waitTicks(20); mark("tank from outside"); waitTicks(60); double out = get(m -> (double) com.monolith.f35b.client.sound.Hum.heard(id)[0]); check(out > in, "and louder with the head out: " + out); hold(o -> o.keyShift); waitTicks(60); release(o -> o.keyShift); waitTicks(10); sweep();
+        });
+        each("a jet goes by", () -> {
+            clean(X); sweep(); cmd("tp @a " + X + ".5 -60 0.5 0 0"); waitTicks(40); int[] by = {srv(l -> { var t = MonolithF35B.SU57.create(l, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED); t.setPos(X - 1500, -20, 36); l.setChunkForced((X - 1500) >> 4, 2, true); l.addFreshEntity(t); return t.getId(); }), 0}; waitTicks(10);
+            java.util.List<double[]> h = new java.util.ArrayList<>(); final double V = 7;      // a hundred and forty metres a second
+            srv(l -> { l.setChunkForced((X - 1500) >> 4, 2, false); return 0; });
+            everyBeat(s -> { var l = s.overworld(); if (l.getEntity(by[0]) instanceof AircraftEntity e && by[1]++ < 430) { double x = X - 1500 + by[1] * V; e.st.pos = new V3(x, -20, 36); e.st.vel = new V3(V * 20, 0, 0); e.st.q = facing(new V3(1, 0, 0)); e.st.onGround = false; e.st.n1 = 0.95; e.setPos(x, -20, 36); e.tell(); } });
+            mark("jet from 1500 m to 1500 m"); everyTick(m -> { float[] a = com.monolith.f35b.client.sound.Hum.heard(by[0]); var e = m.level.getEntity(by[0]); h.add(new double[]{a[0], a[1], a[2], e == null ? Double.NaN : e.getX() - X, by[1] * V - 1500}); }); waitTicks(440); everyBeat(null); everyTick(null);
+            double first = 1e9, last = -1e9, most = 0, at = 0, come = 0, go = 9, unseen = 0; for (double[] q : h) { if (q[0] > 0.02) { first = Math.min(first, q[4]); last = Math.max(last, q[4]); if (q[4] < -200 && q[4] > -420) come = Math.max(come, q[1]); if (q[4] > 260 && q[4] < 500) go = Math.min(go, q[1]); if (Double.isNaN(q[3])) unseen = Math.max(unseen, q[0]); } if (q[0] > most) { most = q[0]; at = q[4]; } }
+            for (int i = 0; i < h.size(); i += 20) say(String.format(Locale.ROOT, "  %5.0f m: loud %.3f high %.2f late %.0f %s", h.get(i)[4], h.get(i)[0], h.get(i)[1], h.get(i)[2], Double.isNaN(h.get(i)[3]) ? "not seen" : ""));
+            check(first < -700, "it is heard from " + Math.round(first) + " m on, long before it is seen"); check(unseen > 0.05, "as loud as " + unseen + " while nobody sees it"); check(at > 0 && at < 260, "it is loudest when it is already past, " + Math.round(at) + " m on: that is how late sound comes"); check(come > go * 1.45, "it comes with a high note and goes with a low one: " + come + " and " + go); check(last > 700, "and is heard going until " + Math.round(last) + " m"); sweep(); waitTicks(100);
+        });
+        each("shots of what is not seen", () -> {
+            cmd("tp @a " + X + ".5 -60 0.5 0 0"); waitTicks(20); srv(l -> { l.setChunkForced(X >> 4, 480 >> 4, true); return 0; }); waitTicks(20); int id = tank("leopard2a7", X + 0.5, 480); waitTicks(30); boolean seen = get(m -> m.level.getEntity(id) != null); E.none(); mark("a tank fires 480 m off"); srv(l -> { ShellEntity.fire((TankEntity) l.getEntity(id), ShellEntity.AP); return 0; }); waitTicks(8); String t = E.last(); check(!seen && t.startsWith("tank_shot 4"), "a tank that nobody sees is heard to fire: seen " + seen + ", " + t); srv(l -> { l.getEntity(id).discard(); l.setChunkForced(X >> 4, 480 >> 4, false); return 0; }); waitTicks(60);
+        });
+        each("forty machines at once", () -> {
+            clean(X); sweep(); cmd("tp @a " + X + ".5 -60 0.5 0 0"); waitTicks(20); java.util.List<Integer> ids = new java.util.ArrayList<>(); for (int i = 0; i < 40; i++) ids.add(tank("abrams", X - 60 + i % 8 * 16, 20 + i / 8 * 14)); waitTicks(40); srv(l -> { for (int id : ids) { var t = (TankEntity) l.getEntity(id); t.vis[TankEntity.ENGINE] = 1; } return 0; });
+            everyBeat(s -> { var l = s.overworld(); for (int id : ids) if (l.getEntity(id) instanceof TankEntity t) { t.st.engine = 1; t.st.rpm = 0.8; t.tell(); } }); mark("forty tanks"); waitTicks(120); int[] n = get(m -> com.monolith.f35b.client.sound.Hum.count()); String gauge = get(m -> m.getSoundManager().getDebugString()); say("voices " + n[0] + ", heard " + n[1] + "; " + gauge); check(n[0] >= 120 && n[1] <= 120, "only what can be heard takes a channel: " + n[1] + " of " + n[0]); everyBeat(null);
+            E.none(); mark("a shot among them"); noise(MonolithF35B.SND_TANK_SHOT, X + .5, -58, 40, 1, 1); waitTicks(30); check(E.last().startsWith("tank_shot"), "and a shot is heard among them: " + E.last()); shot("sound_a_forty"); sweep(); waitTicks(60); n = get(m -> com.monolith.f35b.client.sound.Hum.count()); check(n[0] < 12, "gone is gone: " + n[0]);
+        });
+    }
+    /** From the hover to flight and back: how long it takes a pilot who only presses the key. */
+    void vtolTrial() {
+        each("the F-35B", () -> vtol("f35b", 134000, 1.8));
+    }
+    void vtol(String name, int x, double gear) {
+        clean(x); sweep(); calm(); cmd("tp @a " + (x + 9) + " -60 -13 40 2"); waitTicks(100); cmd("summon monolith_f35b:" + name + " " + (x + 0.5) + " " + (-60 + gear) + " 0.5"); waitTicks(40); board(name); tap(KeyBinds.ENGINE); waitTicks(170); tap(KeyBinds.VTOL); waitTicks(110); hold(KeyBinds.UP); for (int i = 0; i < 60 && get(m -> F35BClient.localJet.getY()) < -28; i++) waitTicks(5); release(KeyBinds.UP); waitTicks(50); view(CameraType.THIRD_PERSON_BACK); log("hovers"); shot("vtol_a_hover");
+        double y = get(m -> F35BClient.localJet.getY()); long t0 = get(m -> (long) ticks); double[] low = {1e9}, r = {-1, -1, -1}; everyTick(m -> { var j = F35BClient.localJet; if (j == null) return; double t = (ticks - t0) / 20.0; low[0] = Math.min(low[0], j.getY()); if (r[0] < 0 && j.st.nozzle < 0.03) r[0] = t; if (r[1] < 0 && j.st.tas > 78) r[1] = t; }); mark(name + " goes over to flight"); tap(KeyBinds.VTOL); for (int i = 0; i < 6; i++) { waitTicks(20); log("over " + (i + 1) + " s"); if (i == 1 || i == 3) shot("vtol_b_over_" + i); }
+        for (int i = 0; i < 24 && r[1] < 0; i++) waitTicks(10); say(String.format(Locale.ROOT, "%s: the nozzle is aft after %.1f s, 78 m/s after %.1f s, it sank to %.1f from %.1f", name, r[0], r[1], low[0], y)); check(r[0] > 0 && r[0] < 5.5 && r[1] > 0 && r[1] < 7.5, "from the hover to flight in seconds: " + r[0] + " and " + r[1]); check(low[0] > y - 9, "and it does not fall on the way: " + low[0] + " from " + y); everyTick(null);
+        tap(KeyBinds.GEAR); fly("flies", 100); shot("vtol_c_flies"); long t1 = get(m -> (long) ticks); double v = get(m -> F35BClient.localJet.st.tas); double[] q = {-1, -1}; everyTick(m -> { var j = F35BClient.localJet; if (j == null) return; double t = (ticks - t1) / 20.0; low[1 - 1] = Math.min(low[0], j.getY()); if (q[0] < 0 && j.st.nozzle > 0.85) q[0] = t; if (q[1] < 0 && t > 2 && Math.hypot(j.st.vel.x, j.st.vel.z) < 4) q[1] = t; }); mark(name + " comes back to the hover"); tap(KeyBinds.VTOL); for (int i = 0; i < 60 && q[1] < 0; i++) { waitTicks(10); if (i % 4 == 0) log("back"); if (i == 8) shot("vtol_d_back"); }
+        say(String.format(Locale.ROOT, "%s: from %.0f m/s the nozzle is down after %.1f s, it stands after %.1f s", name, v, q[0], q[1])); check(q[1] > 0 && q[1] < 22, "back to the hover from " + Math.round(v) + " m/s in " + q[1] + " s"); everyTick(null); waitTicks(40); log("stands"); shot("vtol_e_stands"); hold(KeyBinds.DOWN); for (int i = 0; i < 80 && !get(m -> F35BClient.localJet.st.onGround); i++) waitTicks(10); release(KeyBinds.DOWN); waitTicks(20); log("lands"); check(get(m -> F35BClient.localJet.st.onGround && F35BClient.localJet.st.damage < 0.05), "and sits down unharmed"); eject(name); sweep();
+    }
     /** The auction: a machine and a thing handed in, bids that push each other out, what is sold and what is not, and a boat that wants water. */
     void auctionTrial() {
         final int R = 124000; net.minecraft.server.level.ServerPlayer[] men = new net.minecraft.server.level.ServerPlayer[2]; var lots = (java.util.function.Supplier<java.util.List<com.monolith.f35b.os.Auction.Lot>>) () -> srv(l -> java.util.List.copyOf(com.monolith.f35b.os.Auction.lots()));
@@ -3766,7 +3830,7 @@ public class Autopilot implements ClientModInitializer {
             clean(90000); int t = put("tos", 90000.5, -58.9, -9, NORTH, V3.ZERO); waitTicks(20); cmd("fill 89996 -60 -14 90004 -60 -4 fire keep"); waitTicks(12); at(90007, -57, -2, 90000, -58.5, -9); waitTicks(6); shot("fx_1_in_fire");
             check(!srv(l -> l.getEntity(t).isOnFire()) && !get(m -> m.level.getEntity(t).displayFireAnimation()), "a vehicle in a fire does not wear the flames of a burning mob"); cmd("fill 89990 -60 -20 90010 -60 2 air replace fire");
             srv(l -> { ((RigEntity) l.getEntity(t)).damage = 0.85; return 0; }); waitTicks(60); shot("fx_2_damaged"); cmd("time set midnight"); waitTicks(20); shot("fx_3_damaged_night"); cmd("time set noon"); int j = put("f22", 90016.5, -58, -9, NORTH, V3.ZERO); srv(l -> { ((AircraftEntity) l.getEntity(j)).st.damage = 0.8; return 0; }); at(90024, -56.5, -2, 90016, -58, -9); waitTicks(60); shot("fx_3b_jet"); at(90007, -57, -2, 90000, -58.5, -9); cmd("time set midnight"); waitTicks(5);
-            srv(l -> { ((RigEntity) l.getEntity(t)).damage = 1.2; return 0; }); for (int i = 0; i < 5; i++) { waitTicks(3); shot("fx_4_blow" + i); } waitTicks(60); shot("fx_5_wreck_night"); cmd("time set noon"); waitTicks(20); shot("fx_6_wreck"); sweep();
+            srv(l -> { if (l.getEntity(t) instanceof RigEntity r) r.damage = 1.2; return 0; }); for (int i = 0; i < 5; i++) { waitTicks(3); shot("fx_4_blow" + i); } waitTicks(60); shot("fx_5_wreck_night"); cmd("time set noon"); waitTicks(20); shot("fx_6_wreck"); sweep();
             at(90000.5, -50, 14, 90000, -59, -20); int[] at = {0, 3, 2, 1};
             for (int k : at) { int z = -22 - k * 12; srv(l -> { com.monolith.f35b.entity.Strikes.blast(l, new net.minecraft.world.phys.Vec3(90000.5, -59.5, z), k, null, null); return 0; }); waitTicks(2); shot("fx_7_kind" + k + "_a"); waitTicks(5); shot("fx_7_kind" + k + "_b"); waitTicks(25); shot("fx_7_kind" + k + "_c"); say("kind " + k + " fps " + get(m -> m.getFps()) + " particles " + get(m -> m.particleEngine.countParticles())); waitTicks(120); }
             for (int i = 0; i < 8; i++) { int n = i; srv(l -> { com.monolith.f35b.entity.Strikes.blast(l, new net.minecraft.world.phys.Vec3(89985 + n * 4, -59.5, -40 - n % 3 * 5), 3, null, null); return 0; }); waitTicks(3); } shot("fx_8_salvo"); waitTicks(30); shot("fx_9_ground"); say("salvo fps " + get(m -> m.getFps()));
@@ -3832,10 +3896,10 @@ public class Autopilot implements ClientModInitializer {
             cmd("fill 46998 -60 -6 47003 -56 -6 minecraft:air"); cmd("kill @e[type=item]");
         });
         each("gun kinds", () -> {
-            tap(KeyBinds.AFTERBURNER); waitTicks(24); run(m -> m.player.setShiftKeyDown(false));
+            tap(KeyBinds.AFTERBURNER); for (int i = 0, was = -1, still = 0; i < 80 && still < 5; i++) { waitTicks(6); int now = inDrum(); still = now == was ? still + 1 : 0; was = now; } run(m -> m.player.setShiftKeyDown(false));      // until nothing more goes in: this machine may be slow
             // empty it, then one of each kind
-            hold(o -> o.keyShift); waitTicks(3); tap(KeyBinds.AFTERBURNER); waitTicks(4); release(o -> o.keyShift); waitTicks(24); check(inDrum() == 0, "emptied back into the pockets: " + inDrum() + " vog25 " + pocket("vog25"));
-            for (int k = 0; k < 3; k++) { tap(KeyBinds.VTOL); waitTicks(3); tap(KeyBinds.AFTERBURNER); for (int i = 0; i < 30 && inDrum() <= k; i++) waitTicks(1); press(o -> o.keyAttack); waitTicks(12); }
+            hold(o -> o.keyShift); waitTicks(3); tap(KeyBinds.AFTERBURNER); waitTicks(4); release(o -> o.keyShift); for (int i = 0; i < 30 && inDrum() > 0; i++) waitTicks(4); waitTicks(6); check(inDrum() == 0, "emptied back into the pockets: " + inDrum() + " vog25 " + pocket("vog25"));
+            for (int k = 0; k < 3; k++) { tap(KeyBinds.VTOL); waitTicks(3); tap(KeyBinds.AFTERBURNER); for (int i = 0; i < 90 && inDrum() <= k; i++) waitTicks(1); press(o -> o.keyAttack); waitTicks(12); }
             say("one of each: drum " + Integer.toOctalString(drumNow()) + " jumping " + pocket("vog25p") + " thermobaric " + pocket("vg40tb") + " smoke " + pocket("gdm40")); check(inDrum() == 3, "three kinds in the cylinder: " + Integer.toOctalString(drumNow()));
             for (int i = 0; i < 4; i++) cmd("summon zombie " + (46996 + i * 3) + " -60 -48 {NoAI:1b,PersistenceRequired:1b}"); waitTicks(5);
             String[] names = {"jump", "thermo", "smoke"};

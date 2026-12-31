@@ -314,7 +314,7 @@ public final class LunClient {
         if (mc.level == null || mc.player == null) { SOUNDING.clear(); return; }
         SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof LunEntity));
         for (Entity e : mc.level.entitiesForRendering())
-            if (e instanceof LunEntity t && SOUNDING.add(t.getId())) for (boolean water : new boolean[]{false, true}) mc.getSoundManager().play(new LunSound(t, water));
+            if (e instanceof LunEntity t && SOUNDING.add(t.getId())) for (boolean water : new boolean[]{false, true}) com.monolith.f35b.client.sound.Hum.start(new LunSound(t, water));
     }
 
     private static void sound(LunEntity t, SoundEvent e, float vol, float pitch) { t.level().playLocalSound(t.getX(), t.getY() + 5, t.getZ(), e, SoundSource.NEUTRAL, vol, pitch, false); }

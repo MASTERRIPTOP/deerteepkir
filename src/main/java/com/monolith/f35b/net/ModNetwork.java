@@ -599,7 +599,7 @@ public final class ModNetwork {
         });
         PayloadTypeRegistry.playC2S().register(TankState.TYPE, TankState.CODEC);
         PayloadTypeRegistry.playC2S().register(TankFire.TYPE, TankFire.CODEC);
-        PayloadTypeRegistry.playS2C().register(Blast.TYPE, Blast.CODEC);
+        PayloadTypeRegistry.playS2C().register(Blast.TYPE, Blast.CODEC); Din.init();
         PayloadTypeRegistry.playS2C().register(Flash.TYPE, Flash.CODEC);
         PayloadTypeRegistry.playS2C().register(Jammed.TYPE, Jammed.CODEC);
         PayloadTypeRegistry.playS2C().register(DeckCue.TYPE, DeckCue.CODEC);

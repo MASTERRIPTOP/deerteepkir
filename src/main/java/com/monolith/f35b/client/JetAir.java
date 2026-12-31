@@ -83,7 +83,7 @@ public final class JetAir {
     private static void clap(Minecraft mc, Wake w, V3 go) {
         double g = go.len(); if (w.mach < 1.02 || g < 2 || w.of == F35BClient.localJet || w.of.hasPassenger(mc.player)) { w.known = false; return; }
         V3 d = new V3(mc.player.getX(), mc.player.getEyeY(), mc.player.getZ()).sub(w.p), u = go.mul(1 / g); double behind = -d.dot(u), off = d.add(u.mul(behind)).len(), m = Math.min(w.mach, 2.2); boolean in = behind > 0 && off < behind / Math.sqrt(m * m - 1);
-        if (w.known && in && !w.passed) { double far = d.len(); if (far < 380) { claps++; float loud = (float) Math.max(0.25, 1.3 - far / 330); mc.level.playLocalSound(mc.player.getX(), mc.player.getEyeY(), mc.player.getZ(), MonolithF35B.SND_BLAST, SoundSource.NEUTRAL, loud, 1.25f, false); BlastClient.shake = Math.max(BlastClient.shake, (float) Math.max(0, 2.2 - far / 70)); } }
+        if (w.known && in && !w.passed) { double far = d.len(); if (far < 380) { claps++; double run = off / Math.sqrt(1 - 1 / (m * m)); V3 side = off < 0.5 ? new V3(0, 1, 0) : d.add(u.mul(behind)).mul(1 / off), from = new V3(mc.player.getX(), mc.player.getEyeY(), mc.player.getZ()).sub(u.mul(run / m)).sub(side.mul(run * Math.sqrt(1 - 1 / (m * m)))); com.monolith.f35b.client.sound.Ear.boom(from.x, from.y, from.z, Math.max(0.25, 1.15 - far / 400)); BlastClient.shake = Math.max(BlastClient.shake, (float) Math.max(0, 2.2 - far / 70)); } }
         w.passed = in; w.known = true;
     }
     static V3 at(V3 p, Quat q, Vector3f m) { return p.add(q.rot(new V3(m.x, m.y, m.z))); }

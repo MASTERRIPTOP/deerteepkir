@@ -274,8 +274,8 @@ public final class TruckClient {
     private static void sounds(Minecraft mc) {
         if (mc.level == null || mc.player == null) { SOUNDING.clear(); return; }
         SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof TruckEntity));
-        for (TruckEntity t : mc.level.getEntitiesOfClass(TruckEntity.class, mc.player.getBoundingBox().inflate(100)))
-            if (SOUNDING.add(t.getId())) for (boolean servo : new boolean[]{false, true}) mc.getSoundManager().play(new TruckSound(t, servo));
+        for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering())
+            if (e instanceof TruckEntity t && SOUNDING.add(t.getId())) for (boolean servo : new boolean[]{false, true}) com.monolith.f35b.client.sound.Hum.start(new TruckSound(t, servo));
     }
 
     static void sound(TruckEntity t, SoundEvent e, float vol, float pitch) {

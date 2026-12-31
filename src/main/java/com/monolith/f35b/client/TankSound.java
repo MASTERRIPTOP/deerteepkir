@@ -1,40 +1,31 @@
 package com.monolith.f35b.client;
 
+import com.monolith.f35b.client.sound.Hum;
 import com.monolith.f35b.MonolithF35B;
 import com.monolith.f35b.entity.TankEntity;
-import net.minecraft.client.resources.sounds.AbstractTickableSoundInstance;
-import net.minecraft.client.resources.sounds.SoundInstance;
-import net.minecraft.sounds.SoundSource;
 
 import static com.monolith.f35b.entity.TankEntity.*;
 
-public class TankSound extends AbstractTickableSoundInstance {
+public class TankSound extends Hum {
     public enum Layer { ENGINE, TRACKS, TURRET }
 
     private final TankEntity t;
     private final Layer layer;
 
     public TankSound(TankEntity t, Layer layer) {
-        super(layer == Layer.ENGINE ? MonolithF35B.SND_TANK_ENGINE : layer == Layer.TRACKS ? MonolithF35B.SND_TANK_TRACKS : MonolithF35B.SND_TANK_TURRET,
-                SoundSource.NEUTRAL, SoundInstance.createUnseededRandom());
+        super(t, layer == Layer.ENGINE ? MonolithF35B.SND_TANK_ENGINE : layer == Layer.TRACKS ? MonolithF35B.SND_TANK_TRACKS : MonolithF35B.SND_TANK_TURRET);
         this.t = t; this.layer = layer;
-        looping = true; delay = 0; volume = 0.001f;
-        attenuation = SoundInstance.Attenuation.LINEAR;
-        x = t.getX(); y = t.getY(); z = t.getZ();
+        switch (layer) { case ENGINE -> { ref = 9; far = 330; } case TRACKS -> { ref = 6; far = 200; } default -> { ref = 3; far = 44; } }
     }
 
-    @Override public boolean canStartSilent() { return true; }
-
     @Override
-    public void tick() {
-        if (t.isRemoved()) { stop(); return; }
-        x = t.getX(); y = t.getY(); z = t.getZ();
+    protected void tick() {
         boolean inside = t == TankClient.tank && !t.outsideView;
         float[] v = t.vis;
         float want, tone;
         switch (layer) {
             case ENGINE -> { want = Math.min(1, v[RPM] * 4) * (0.45f + 0.55f * v[RPM]) * (inside ? 0.45f : 1f); tone = (t instanceof com.monolith.f35b.entity.FleetTank k ? (float) k.kind().tone : t instanceof com.monolith.f35b.entity.IfvEntity k ? (float) k.kind().tone() : t instanceof com.monolith.f35b.entity.BradleyEntity ? 0.80f : t instanceof com.monolith.f35b.entity.CenturionEntity ? 0.44f : t instanceof com.monolith.f35b.entity.RaskolEntity ? 0.50f : t instanceof com.monolith.f35b.entity.DestroyerEntity d ? (d.jagd() ? 0.46f : d.fv() ? 0.56f : 0.78f) : 0.62f) + 0.95f * v[RPM]; }
-            case TRACKS -> { if (t.spec().wheeled || t instanceof com.monolith.f35b.entity.FleetTank k && k.kind().legs) { volume = 0; return; }
+            case TRACKS -> { if (t.spec().wheeled || t instanceof com.monolith.f35b.entity.FleetTank k && k.kind().legs) { hush(); says(0, 1); return; }
                 float s = Math.max(Math.abs(v[SPEED_L]), Math.abs(v[SPEED_R]));
                 want = Math.min(1, s / 9f) * (inside ? 0.5f : 0.9f); tone = 0.55f + Math.min(1.2f, s / 13f);
             }
@@ -44,7 +35,7 @@ public class TankSound extends AbstractTickableSoundInstance {
             }
         }
         if (t instanceof com.monolith.f35b.entity.PrigovorEntity z) want *= 1 - 0.85f * (float) z.cloak;
-        volume += (want - volume) * 0.25f;
-        pitch += (Math.max(0.5f, Math.min(2f, tone)) - pitch) * 0.3f;
+        says(want, Math.max(0.5f, Math.min(2f, tone)));
     }
+    @Override protected boolean inside() { return t == TankClient.tank && !t.outsideView; }
 }
