@@ -196,7 +196,7 @@ public final class NewYear {
     private static boolean bare(ServerLevel l, BlockPos at) {
         int u = hub.lu(Geo.delta(hub.x, at.getX()), Geo.delta(hub.z, at.getZ())), v = hub.lv(Geo.delta(hub.x, at.getX()), Geo.delta(hub.z, at.getZ())), a = Math.abs(u), b = Math.abs(v); if (a <= 8 && v >= 28 && v <= 43) return true; if (at.getY() != base + 1) return false;
         if (a <= 51 && b <= 51) { double q = Math.hypot(u, v); return a <= 5 && b > 9 || b <= 5 && a > 26 || q >= 29 && q < 30.6; }
-        String k = BuiltInRegistries.BLOCK.getKey(l.getBlockState(at.below()).getBlock()).getPath(); return k.startsWith("asphalt") || k.equals("gray_concrete") || k.equals("white_concrete") || k.equals("yellow_concrete");
+        String k = BuiltInRegistries.BLOCK.getKey(l.getBlockState(at.below()).getBlock()).getPath(); return k.startsWith("asphalt") || k.equals("cyan_terracotta") || k.equals("gray_concrete") || k.equals("white_concrete") || k.equals("yellow_concrete");
     }
     /** A thin cover on whatever in the town has a whole top: lamps melt it away about themselves, as they do. */
     private static void snow(ServerLevel l, int cx, int cz, boolean on) {
