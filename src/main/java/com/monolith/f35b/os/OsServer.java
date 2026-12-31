@@ -151,6 +151,7 @@ public final class OsServer {
         if (op.equals("film")) { filming(p, t.getBooleanOr("on", false), t.getLongOr("cam", 0)); return; }
         if (op.equals("race")) { com.monolith.f35b.race.Race.hear(p, t.getStringOr("op", ""), t); return; }
         if (op.equals("show")) { com.monolith.f35b.show.AirShow.hear(p, t); return; }                          // a pilot has the key of it without a pocket computer
+        if (op.equals("mines")) { com.monolith.f35b.block.Mines.found(p, new BlockPos(t.getIntOr("x", 0), t.getIntOr("y", 0), t.getIntOr("z", 0))); return; }                          // and a sapper needs nothing but his detector
         if (op.startsWith("hi.")) { com.monolith.f35b.war.Greet.hear(p, op.substring(3)); return; }
         if (!linked(p) && !(op.startsWith("w.") && com.monolith.f35b.war.Greet.open(p))) return;
         if (op.equals("season")) { com.monolith.f35b.relic.Season.hear(p); return; }
@@ -159,7 +160,6 @@ public final class OsServer {
         if (op.equals("link")) { Bridge.order(p, t); return; }
         if (op.equals("auction")) { Auction.hear(p, t); return; }
         if (op.equals("ops")) { com.monolith.f35b.war.Ops.hear(p, t); return; }
-        if (op.equals("mines")) { com.monolith.f35b.block.Mines.found(p, new BlockPos(t.getIntOr("x", 0), t.getIntOr("y", 0), t.getIntOr("z", 0))); return; }
         if (Bazaar.hear(p, op, t)) return;
         CompoundTag me = man(p);
         switch (op) {

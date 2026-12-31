@@ -16,7 +16,7 @@ import java.util.Set;
 /** This side's knowledge of who does what with his body, and the little that the player's own game has to do about it. */
 public final class ActClient {
     /** What the model of one body is told for one picture. */
-    public static final class Mien { public int act, bits; public float age, walk, pace; /** How far his radio is at his mouth, 0 to 1. */ public float air; /** Nothing in the hand he works with. */ public boolean bare; }
+    public static final class Mien { public int act, bits; public float age, walk, pace; /** How far his radio is at his mouth, 0 to 1. */ public float air; /** Nothing in the hand he works with. */ public boolean bare; /** What both hands do with a thing, how much of it, and whether he does it with the left one. */ public Handwork.Hands hands; public float handsK; public boolean lefty; }
     public interface Has { Mien monolith$mien(); void monolith$mien(Mien m); }
 
     /** Steps of somebody who is led: he rides a hand, and the game gives a rider no steps. Entity id -> {distance gone, speed}. */
@@ -25,7 +25,7 @@ public final class ActClient {
     private static final Map<Integer, float[]> AIR = new HashMap<>();
     private static long turned = Long.MIN_VALUE; private static float turnLeft, turnStep; private static boolean jumped;
 
-    public static void init() { ClientTickEvents.END_CLIENT_TICK.register(ActClient::tick); Climb.init(); }
+    public static void init() { ClientTickEvents.END_CLIENT_TICK.register(ActClient::tick); Climb.init(); HandsClient.init(); }
 
     /** The server's table, whole: whoever is not in it does nothing. */
     public static void told(CompoundTag t) {
@@ -70,8 +70,8 @@ public final class ActClient {
 
     /** For the picture of one body. */
     public static Mien of(Entity e, float pt) {
-        long[] m = Acts.HERE.get(e.getId()); float[] air = AIR.get(e.getId()); if (m == null && air == null) return null;
-        Mien q = new Mien(); if (air != null) q.air = air[1] + (air[0] - air[1]) * pt; if (m != null) { q.act = (int) m[0]; q.bits = (int) m[2]; q.age = Math.max(0, e.level().getGameTime() - m[1] + pt); }
+        long[] m = Acts.HERE.get(e.getId()); float[] air = AIR.get(e.getId()); if (m == null && air == null && !HandsClient.busy(e)) return null;
+        Mien q = new Mien(); HandsClient.fill(e, q, pt); if (air != null) q.air = air[1] + (air[0] - air[1]) * pt; if (m != null) { q.act = (int) m[0]; q.bits = (int) m[2]; q.age = Math.max(0, e.level().getGameTime() - m[1] + pt); }
         float[] s = STEPS.get(e.getId()); if (s != null) { q.walk = s[0]; q.pace = s[1]; }
         q.bare = !(e instanceof net.minecraft.world.entity.LivingEntity l) || l.getMainHandItem().isEmpty();
         return q;

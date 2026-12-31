@@ -27,11 +27,14 @@ public final class OsScreen extends Screen {
     private double px, py, moved; private boolean tap, press, held; private int downX, downY; private double wheel, ddx, ddy;
     private Win drag; private int grab; private boolean start;
 
-    public static void open(boolean pda) { bare = false; AppsStrike.beside = -1; Os.sound(MonolithF35B.SND_OS_OPEN, 0.5f); Os.send("hello"); Os.send("stations"); Minecraft.getInstance().setScreen(new OsScreen(pda)); }
+    public static void open(boolean pda) { bare = lone = false; AppsStrike.beside = -1; Os.sound(MonolithF35B.SND_OS_OPEN, 0.5f); Os.send("hello"); Os.send("stations"); Minecraft.getInstance().setScreen(new OsScreen(pda)); }
     private OsScreen(boolean pda) { super(Component.literal("MONOLITH OS")); this.pda = pda; if (System.currentTimeMillis() - booted > 600_000) booted = System.currentTimeMillis(); }
     /** The panel of a mortar: the same program without a computer in the bag. */
-    static void aim() { bare = true; if (pocket != null) pocket.closed(); pocket = null; booted = System.currentTimeMillis() - 5000; Minecraft.getInstance().setScreen(new OsScreen(true)); run("strike"); }
-    private static boolean bare;
+    static void aim() { aim("strike"); }
+    private static void aim(String id) { bare = true; lone = false; then = null; if (pocket != null) pocket.closed(); pocket = null; booted = System.currentTimeMillis() - 5000; Minecraft.getInstance().setScreen(new OsScreen(true)); run(id); }
+    private static boolean bare, lone; private static net.minecraft.client.gui.screens.Screen then;
+    /** One program out of the menu or the settings, whether he has a computer with him or not; it closes to where he came from. */
+    public static void alone(String id, net.minecraft.client.gui.screens.Screen from) { aim(id); lone = true; then = from; Os.send("hello"); }
     /** Opens an app here; on a desk an open one comes to the front. */
     public static void run(String id) {
         if (!(Minecraft.getInstance().screen instanceof OsScreen s)) return;
@@ -56,7 +59,7 @@ public final class OsScreen extends Screen {
         var p = minecraft.player; if (p == null || !p.isAlive()) { onClose(); return; }
         if (++tick % 20 == 0) Os.send("poll");
         if (pda && !bare && tick % 10 == 0 && !Os.carried()) { onClose(); return; }
-        if (bare && tick % 10 == 0 && !(minecraft.level.getEntity(AppsStrike.beside) instanceof com.monolith.f35b.entity.MortarEntity m && m.distanceToSqr(p) < 60)) { onClose(); return; }
+        if (bare && !lone && tick % 10 == 0 && !(minecraft.level.getEntity(AppsStrike.beside) instanceof com.monolith.f35b.entity.MortarEntity m && m.distanceToSqr(p) < 60)) { onClose(); return; }
         if (tick % 20 == 0) com.monolith.f35b.client.FireMapScreen.look(p.getX(), p.getZ(), tick);
         if (pda) { if (pocket != null) pocket.tick(); } else for (Win o : List.copyOf(WINS)) o.app.tick();
     }
@@ -177,6 +180,6 @@ public final class OsScreen extends Screen {
     /** The one that is written in, for the tests and the drawing of the caret. */
     public Ui ui() { return u; }
     @Override public void onFilesDrop(List<Path> l) { AppsMedia.dropped(l); }
-    @Override public void onClose() { if (bare) { bare = false; AppsStrike.beside = -1; if (pocket != null) pocket.closed(); pocket = null; } Os.save(); super.onClose(); }
+    @Override public void onClose() { if (bare) { bare = false; AppsStrike.beside = -1; if (pocket != null) pocket.closed(); pocket = null; } Os.save(); if (lone) { lone = false; var t = then; then = null; minecraft.setScreen(t); return; } super.onClose(); }
     @Override public boolean isPauseScreen() { return false; }
 }

@@ -1,6 +1,1 @@
-{
-  "model": {
-    "type": "minecraft:model",
-    "model": "monolith_f35b:item/can_diesel"
-  }
-}
+{"model":{"type":"minecraft:select","property":"minecraft:display_context","cases":[{"when":["none","thirdperson_lefthand","thirdperson_righthand","firstperson_lefthand","firstperson_righthand"],"model":{"type":"minecraft:model","model":"monolith_f35b:item/hand/can_diesel"}}],"fallback":{"type":"minecraft:model","model":"monolith_f35b:item/can_diesel"}}}

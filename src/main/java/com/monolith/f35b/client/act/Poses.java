@@ -62,7 +62,10 @@ public final class Poses {
             to(ra, ks, -0.35f, 0, 1.15f); to(la, ks, -2.2f, 0, -0.7f); to(rl, ks, 0.06f, 0, 0.2f); to(ll, ks, -0.3f, 0, -0.26f); head.xRot = Mth.lerp(ks, head.xRot, 0.12f); head.yRot = Mth.lerp(ks, head.yRot, 0.75f);
             return;
         }
-        if (a == null) return;
+        if (a == null) {
+            if (q.hands != null && q.handsK > 0.01f) { if (q.hands.knee > 0.01 && stance == com.monolith.f35b.act.Stance.NONE && s.walkAnimationSpeed < 0.1f) { float kn = (float) q.hands.knee * q.handsK; whole(m, kn, 6, 0, 0); to(rl, kn, -1.2f, 0, 0); to(ll, kn, 0.9f, 0, 0); } HandsClient.pose(m, q); }
+            return;
+        }
         float k = c01(age / 5f); if (a.kind() == Acts.ONCE) k *= c01((a.ticks() - age) / 5f);
         float pos = s.walkAnimationPos * 0.6662f, sp = Math.min(1, s.walkAnimationSpeed);
         switch (a.id()) {

@@ -75,7 +75,7 @@ public final class JetHud implements HudElement {
         // the list of weapons stands right under this line: then the second line goes over it, not under.
         Component ap = AutoClient.words(jet);
         if (ap != null) { int aw = mc.font.width(ap); g.fill(cx - aw / 2 - 5, 24, cx + aw / 2 + 5, 38, 0x90101418); g.fill(cx - aw / 2 - 5, 38, cx + aw / 2 + 5, 39, GREEN); text(g, cx - aw / 2, 27, ap, GREEN); }
-        else if (jet.canAuto()) { Component m = t("auto_key", KeyBinds.VTOL.getTranslatedKeyMessage()); text(g, cx - mc.font.width(m) / 2, 27, m, DIM); }
+        else if (jet.canAuto() && !RaceClient.on) { Component m = t("auto_key", KeyBinds.VTOL.getTranslatedKeyMessage()); text(g, cx - mc.font.width(m) / 2, 27, m, DIM); }
         if (ap != null && !st.onGround && jet instanceof com.monolith.f35b.entity.Holder ch && ch.hold() != null) { Component m = t("auto_walk", mc.options.keyShift.getTranslatedKeyMessage()); text(g, cx - mc.font.width(m) / 2, Layout.side == Layout.TOP ? 12 : 42, m, DIM); }
         DeckClient.render(g, mc, jet, delta.getGameTimeDeltaPartialTick(false));
         int wy = cy + 30;
