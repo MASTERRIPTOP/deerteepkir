@@ -58,6 +58,10 @@ public final class Scenes {
         CompoundTag t = new CompoundTag(); t.putInt("k", 1); t.putString("who", name); t.putInt("id", who.getId()); t.putDouble("x", who.getX()); t.putDouble("y", who.getY()); t.putDouble("z", who.getZ()); t.putFloat("yaw", yaw); int n = 0;
         for (ServerPlayer p : l.players()) if (p.isAlive() && !p.isSpectator() && !p.isPassenger() && p.distanceTo(who) < reach && p.hasLineOfSight(who)) { IN.put(p.getUUID(), l.getServer().getTickCount() + ticks); OsServer.tell(p, "scene", t); n++; } return n;
     }
+    /** Nobody has touched him for a while. */
+    public static boolean calm(ServerPlayer p) { Integer hit = HIT.get(p.getUUID()); return hit == null || p.level().getServer().getTickCount() - hit > CALM; }
+    /** He sits in another picture for so many ticks, and nothing hurts him there. */
+    public static void watch(ServerPlayer p, int ticks) { IN.put(p.getUUID(), p.level().getServer().getTickCount() + ticks); }
     private static void start(ServerPlayer p, CompoundTag t) { IN.put(p.getUUID(), p.level().getServer().getTickCount() + LONG); OsServer.tell(p, "relic.scene", t); }
 
     private static void tick(MinecraftServer s) {

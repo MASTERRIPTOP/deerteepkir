@@ -29,8 +29,8 @@ import static com.monolith.f35b.client.TankHud.*;
 
 /** The console of the assembly shop: kinds on the left, machines in the middle, the chosen one turning on the right with what it takes. */
 public class FactoryScreen extends Screen {
-    private static final String[] TABS = {"tanks", "guns", "jets", "helis", "navy", "cars", "drones", "arms", "armor", "parts"};
-    private static final String[] ICONS = {"leopard2a7", "patriot", "f22", "ka52", "karakurt", "kaban", "quad", "javelin", "suit_monolith", "part_engine"};
+    private static final String[] TABS = {"tanks", "guns", "jets", "helis", "navy", "cars", "drones", "space", "arms", "armor", "parts"};
+    private static final String[] ICONS = {"leopard2a7", "patriot", "f22", "ka52", "karakurt", "kaban", "quad", "launch_pad", "javelin", "suit_monolith", "part_engine"};
     private static final int CELL = 24, TAB = 22;
     private static final Map<Item, ItemStack> STACKS = new LinkedHashMap<>();
     /** Remembered between openings. */

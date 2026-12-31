@@ -189,7 +189,7 @@ public final class Warden {
         for (int i = 0; i < Math.max(1, Math.min(4, who.size())); i++) for (ItemStack it : table.getRandomItems(new LootParams.Builder(l).withParameter(net.minecraft.world.level.storage.loot.parameters.LootContextParams.ORIGIN, s.position()).create(LootContextParamSets.CHEST))) {
             ItemEntity e = new ItemEntity(l, s.getX(), s.getY() + 1.2, s.getZ(), it); double a = l.random.nextDouble() * 6.283; e.setDeltaMovement(Math.cos(a) * 0.16, 0.32, Math.sin(a) * 0.16); e.setGlowingTag(true); e.setUnlimitedLifetime(); e.setInvulnerable(true); l.addFreshEntity(e);
         }
-        Npc.felled(l, s, who);
+        Npc.felled(l, s, who); for (ServerPlayer p : who) com.monolith.f35b.war.Story.warden(p);
     }
     /** By the order of whoever commands the server: a flag of the Monolith with him under it. */
     public static GarrisonEntity summon(ServerLevel l, BlockPos at, float yaw, int men, String level, boolean warden) {

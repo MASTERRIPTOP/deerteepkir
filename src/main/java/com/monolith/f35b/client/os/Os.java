@@ -202,7 +202,7 @@ public final class Os {
                     if (System.currentTimeMillis() - camAsked < 4000 && Minecraft.getInstance().screen == null) { CompoundTag c = camAt(q); if (c != null) CamScreen.open(c); else note(L("Это чужая камера: её картинку видит хозяин и те, кто на его частоте", "Somebody else's camera: its owner and those on his frequency see its picture")); }
                 }
             }
-            case "guns" -> guns = list(t, "list"); case "case" -> AppsCase.told(t);
+            case "guns" -> guns = list(t, "list"); case "case" -> AppsCase.told(t); case "orbit" -> AppSpace.told(t); case "orbit.shot" -> AppSpace.shot(t);
             case "arm.who" -> com.monolith.f35b.client.ArmsClient.who(t); case "arm.aimed" -> com.monolith.f35b.client.SeekerHud.aimed(t); case "arm.over" -> com.monolith.f35b.client.SeekerHud.over(t);
             case "shot" -> { Shot s = new Shot(t.getStringOr("type", ""), t.getIntOr("x", 0), t.getIntOr("z", 0), t.getStringOr("d", ""), System.currentTimeMillis() + (long) (t.getFloatOr("s", 5) * 1000)); SHOTS.add(s); long now = System.currentTimeMillis(); Card old = CARDS.peekLast(); boolean more = now - fired < 4000 && old != null && old.title.startsWith(L("ПУСК", "AWAY")); salvo = more ? salvo + 1 : 1; fired = now;
                 // a salvo is one card that counts, not twenty of them
@@ -214,7 +214,7 @@ public final class Os {
             case "code" -> Minecraft.getInstance().setScreen(new CodeScreen(net.minecraft.core.BlockPos.of(t.getLongOr("pos", 0))));
             case "board" -> { news = list(t, "news"); ads = list(t, "ads"); }
             case "linknote" -> { if (!OsScreen.watching("link")) note(L(t.getStringOr("ru", ""), t.getStringOr("en", ""))); }          // the program itself shows it, and the code on it is not to be covered
-            case "replay" -> com.monolith.f35b.client.KillCam.play(t); case "relic.scene" -> com.monolith.f35b.client.SceneScreen.play(t);
+            case "replay" -> com.monolith.f35b.client.KillCam.play(t); case "relic.scene" -> com.monolith.f35b.client.SceneScreen.play(t); case "story" -> AppStory.told(t); case "story.scene" -> com.monolith.f35b.client.StoryScene.play(t);
             case "season" -> { AppSeason.data = t; AppSeason.at = System.currentTimeMillis(); } case "npc" -> AppNpc.data = t;
             case "scene" -> com.monolith.f35b.client.Scene.play(t); case "shake" -> com.monolith.f35b.client.BlastClient.shake = Math.max(com.monolith.f35b.client.BlastClient.shake, Math.min(6, t.getFloatOr("k", 0)));
             case "trailer" -> com.monolith.f35b.client.trailer.Film.told(t);

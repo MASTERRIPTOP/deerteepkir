@@ -27,6 +27,10 @@ def gift(p,n,at=(0,0,0),s=1.,turn=True,keep=None,paint=None,mirror=False):
         i+=2 if q is not None else 1
     return made
 # height and z of the airframe's centre, rail pitch (deg), rail length; copied by hand into physics/DroneModel.java
+FLAT.update(army_a=(104,116,74),army_b=(72,82,52))
+def army(c):
+    """The red frame of the launcher in the green of our army."""
+    return None if c[0]<1.8*max(c[1],c[2]) or c[0]<.3 else "army_a" if c[0]>.5 else "army_b"
 RAMP={"geran3":(1.40,1.1,14,3.6),"geran4":(1.40,1.1,14,3.6),"geran5":(1.62,1.5,13,5.4),"filin":(2.04,.2,11.2,2.6)}
 # --------------------------------------------------------------------------------------------- what the air defence fires, each its own
 FLAT.update(m_grey=(150,154,150),m_green=(96,108,78),m_white=(226,228,224),m_sand=(196,178,138),m_dark=(48,50,52),m_black=(26,27,29),m_red=(176,44,36),m_yel=(222,176,52),m_nose=(206,204,192),m_steel=(120,124,126),m_radome=(232,226,206),m_blue=(108,124,138))
@@ -81,7 +85,7 @@ if __name__=="__main__":
     if KEY in("geran3","geran4"): print(gift(B,KEY.replace("n","n_"))); boost(.55 if KEY=="geran3" else .5); rail(.42,(.2,3.0),.42,1.7); finish()
     elif KEY=="geran5": print(gift(B,"geran_5")); boost(.9,1.5,.13,-.36); rail(.34,(.3,4.6),.52,2.4); finish(70)
     elif KEY=="filin":
-        print(gift(B,"filin")); part("booster"); print(gift("booster","filin_booster")); part("ramp"); print(gift("ramp","filin_launcher")); finish(80,2048)
+        print(gift(B,"filin")); part("booster"); print(gift("booster","filin_booster")); part("ramp"); print(gift("ramp","filin_launcher",paint=army)); finish(80,2048)
     elif KEY=="smd":                                         # «Pantsir-SMD»: a tower that stands by itself. The table turns, the racks rise about the axle, the search radar goes round
         HG=(0,2.15,-.10); print(gift(B,"pantsir_base")); part("table",(0,.58,0),(0,1,0)); print(gift("table","pantsir_turret")); part("racks",HG,(1,0,0)); print(gift("racks","pantsir_racks")); part("radar",(0,3.4,1.75),(0,1,0)); print(gift("radar","pantsir_radar"))
         q=part("cap"); lathe(q,[(.02,.115),(-.02,.115),(-.05,.08),(-.065,.03),(-.066,.002)],"m_red",10,"z"); finish(70,2048)
@@ -89,6 +93,6 @@ if __name__=="__main__":
         print(gift(B,"rosa_hull")); part("radar",(0,1.62,0),(0,1,0)); print(gift("radar","rosa_panel",at=(0,1.66,0),s=1.15)); finish(110)
     elif KEY=="catapult":                                    # the same launcher by itself: its legs fold and its wheels turn when it is towed
         AX=.2255; wheel=lambda m:abs(m[0])>.72 and math.hypot(m[1]-.36,m[2]+AX)<.40; leg=lambda m:not wheel(m) and m[1]<.30 and abs(m[0])<.80 and abs(m[2])>.45
-        print(gift(B,"filin_launcher",keep=lambda m,c:not wheel(m) and not leg(m))); part("legs"); print(gift("legs","filin_launcher",keep=lambda m,c:leg(m)))
-        for sg,n in((-1,"wheel_l"),(1,"wheel_r")): part(n,(sg*.9,.36,-AX),(1,0,0)); print(gift(n,"filin_launcher",keep=lambda m,c:wheel(m) and m[0]*sg>0))
+        print(gift(B,"filin_launcher",keep=lambda m,c:not wheel(m) and not leg(m),paint=army)); part("legs"); print(gift("legs","filin_launcher",keep=lambda m,c:leg(m),paint=army))
+        for sg,n in((-1,"wheel_l"),(1,"wheel_r")): part(n,(sg*.9,.36,-AX),(1,0,0)); print(gift(n,"filin_launcher",keep=lambda m,c:wheel(m) and m[0]*sg>0,paint=army))
         finish(80,2048)

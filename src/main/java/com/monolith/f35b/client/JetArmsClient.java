@@ -116,7 +116,9 @@ public final class JetArmsClient {
     /** He goes to the gun: whoever flies leaves the aircraft to the autopilot, which takes it round the place abeam on the left; his head turns that way. */
     private static void post(Minecraft mc, AircraftEntity jet, JetArms.Slot s) {
         yawWas = mc.player.getYRot(); pitchWas = mc.player.getXRot(); V3 l = jet.st.q.right().mul(-1); double h = Math.max(1e-3, Math.hypot(l.x, l.z)), ring = Math.max(Gunship.RING_LEAST, Math.min(Gunship.RING, mc.options.getEffectiveRenderDistance() * 16 * 0.85)), x = jet.st.pos.x + l.x / h * ring, z = jet.st.pos.z + l.z / h * ring;
-        if (jet.getControllingPassenger() == mc.player && !(jet.auto.on() && jet.auto.tight > 0)) {
+        double[] was = jet.auto.on() && jet.auto.tight > 0 && !jet.auto.points.isEmpty() ? jet.auto.points.get(jet.auto.points.size() - 1) : null; boolean round = false;                                                     // still on the ring of before? Only when its middle is near, and on the left
+        if (was != null) { double dx = was[0] - jet.st.pos.x, dz = was[1] - jet.st.pos.z, d = Math.hypot(dx, dz); round = d < 1.8 * jet.auto.tight && (dx * l.x + dz * l.z) / h > 0.4 * d; }
+        if (jet.getControllingPassenger() == mc.player && !round) {
             int up = (int) Math.max(70, Math.min(130, jet.st.pos.y - mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(jet.getX()), (int) Math.floor(jet.getZ()))));
             AutoClient.engage(jet, com.monolith.f35b.physics.AutoFlight.ROUTE, java.util.List.of(new int[]{(int) Math.floor(x), (int) Math.floor(z)}), up); jet.auto.tight = ring;
         }

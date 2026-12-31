@@ -27,7 +27,7 @@ public final class Jammer {
             double d = to.length();
             if (d > reach || dir != null && d > 6 && to.dot(dir) < cos * d) continue;
             if (e instanceof DroneEntity t) {
-                if (!t.flying() || t.dud || foreign && mine != null && mine.equals(t.side())) continue;
+                if (!t.flying() || t.dud || foreign && mine != null && mine.equals(t.side()) || com.monolith.f35b.space.Orbit.linked(t.side())) continue;
                 double dose = power * dose(d / reach, Posts.sees(sl, by, from, e.position()));
                 t.jam(by, dose);
                 if (t.dud) down++;

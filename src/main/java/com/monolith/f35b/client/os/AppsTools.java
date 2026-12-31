@@ -21,7 +21,7 @@ public final class AppsTools {
 
     // ================================================================== everything the factory makes, to turn about and read
     public static final class Catalog extends App {
-        private static final String[] TABS = {"tanks", "guns", "jets", "helis", "navy", "cars", "drones", "arms", "armor", "parts"};
+        private static final String[] TABS = {"tanks", "guns", "jets", "helis", "navy", "cars", "drones", "space", "arms", "armor", "parts"};
         private static String chosen = "t90m"; private static int tab = -1; private final Field find = new Field(L("Поиск", "Search"), 30); private double turn = 35;
         public Catalog() { wide = 340; high = 220; }
         private static String name(Workshop.Recipe r) { return new ItemStack(r.item()).getHoverName().getString(); }

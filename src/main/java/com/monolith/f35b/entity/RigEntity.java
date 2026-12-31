@@ -381,7 +381,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         } else if (what == MISSILE && spec.far) {
             Entity t = sl.getEntity(a);
             if (st.el < spec.elMax - 0.01 || st.lid < 0.9 || t == null || !airTarget(sl, t)) return;
-            ShellEntity.sam(sl, this, by, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), t, ShellEntity.SAM4).from(spec.id);
+            ShellEntity.sam(sl, this, by, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), t, spec.elMax < Math.toRadians(60) ? ShellEntity.SAM : ShellEntity.SAM4).from(spec.id);          // out of a slanting tube it is on its way at once
             ammo--; shots++; gap = 20;
         } else if (what == MISSILE && spec.kin == Rig.DOME) {
             Entity t = a < 0 ? null : sl.getEntity(a);
@@ -508,6 +508,13 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     private final java.util.ArrayDeque<int[]> orders = new java.util.ArrayDeque<>();
     private Player ordered;
     /** The launcher is up. With a driver aboard the server knows the angles only, not the sums made from them. */
+    /** Stands up with a missile in the tube: it can reach for a satellite. */
+    public boolean skyReady() { return raised() && ammo > 0 && reload <= 0 && gap <= 0; }
+    /** Straight up, out of sight. */
+    public boolean atSky() {
+        if (!skyReady() || !(level() instanceof ServerLevel sl)) return false; ShellEntity.fall(sl, this, null, Rig.onMount(spec, st, spec.tubes[nextTube()]), new V3(0, 1, 0), ShellEntity.GMLRS).from(spec.id); ammo--; shots++; gap = 30;
+        com.monolith.f35b.net.Din.heard(sl, this, new V3(getX(), getY() + 4, getZ()), MonolithF35B.SND_ORESHNIK, 1, 1); return true;
+    }
     private boolean raised() { return st.el >= spec.elMax - 0.002 && st.lid > 0.99; }
     private void salvo(ServerLevel sl) {
         if (orders.isEmpty() || gap > 0) return;

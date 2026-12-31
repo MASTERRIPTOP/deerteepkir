@@ -106,17 +106,25 @@ public final class Plans {
             if (!no.isEmpty()) { OsServer.note(p, "Не хватает: " + no, "Missing: " + no); return; }
         }
         Plan r = new Plan(); r.l = p.level(); r.by = p.getUUID(); r.wave = wave; r.start = r.l.getGameTime() + COUNT;
-        for (int i = 0; i < q.length; i += 3) { Blow b = new Blow(); b.x = q[i]; b.z = q[i + 1]; b.k = Kind.values()[q[i + 2]]; if (!p.hasInfiniteMaterials() && !take(p, b.k)) continue; r.blows.add(b); Strikes.ticket(r.l, b.x + 0.5, b.z + 0.5); }
+        for (int i = 0; i < q.length; i += 3) { Blow b = new Blow(); b.x = q[i]; b.z = q[i + 1]; b.k = Kind.values()[q[i + 2]]; if (!p.hasInfiniteMaterials() && !take(p, b.k)) continue; r.blows.add(b); Strikes.ticket(r.l, b.x + 0.5, b.z + 0.5); } way(r, p);
         if (r.blows.isEmpty()) return; RUN.add(r); RESTS.put(p.getUUID(), r.start + REST); p.level().playSound(null, p.blockPosition(), MonolithF35B.SND_LOCK, net.minecraft.sounds.SoundSource.PLAYERS, 0.8f, 0.8f);
     }
 
     static void tick(MinecraftServer s) {
         for (Iterator<Plan> i = RUN.iterator(); i.hasNext(); ) {
             Plan q = i.next(); ServerPlayer p = s.getPlayerList().getPlayer(q.by); if (p == null || p.level() != q.l) { i.remove(); continue; } long now = q.l.getGameTime();
-            if (!q.laid) { if ((q.start - now) % 100 == 0) for (Blow b : q.blows) Strikes.ticket(q.l, b.x + 0.5, b.z + 0.5); if (now >= q.start) lay(q, p, now); continue; }
+            if (!q.laid) { if ((q.start - now) % 100 == 0) { for (Blow b : q.blows) Strikes.ticket(q.l, b.x + 0.5, b.z + 0.5); way(q, p); } if (now >= q.start) lay(q, p, now); continue; }
             q.blows.removeIf(b -> { if (b.at > now) return false; launch(q.l, p, b); return true; }); if (q.blows.isEmpty()) i.remove();
         }
     }
+    /** How far before the points the land is woken up, so that whoever is there sees them come and has time to shoot: on a server only, where that land has been made long ago. */
+    public static int wide = 304;
+    private static void way(Plan q, ServerPlayer p) {
+        if (wide <= 0 || !q.l.getServer().isDedicatedServer() && !woken) return; java.util.Set<Long> done = new java.util.HashSet<>();
+        for (Blow b : q.blows) { double dx = p.getX() - b.x, dz = p.getZ() - b.z, d = Math.max(1, Math.hypot(dx, dz)); for (int far = 64; far <= wide; far += 40) { double x = b.x + dx / d * far, z = b.z + dz / d * far; if (done.add(((long) Math.floorDiv((int) x, 32) << 32) ^ (Math.floorDiv((int) z, 32) & 0xffffffffL)) && done.size() < 60) Strikes.ticket(q.l, x, z, 3); } }
+    }
+    /** For the trials: as on a server. */
+    public static boolean woken;
     /** Where each comes from and when it has to leave for all to arrive together. */
     private static void lay(Plan q, ServerPlayer p, long now) {
         q.laid = true; double most = 0; double[] time = new double[q.blows.size()];

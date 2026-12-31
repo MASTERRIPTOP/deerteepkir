@@ -145,6 +145,13 @@ filin drones 24 part_alloy=6 part_engine=1 part_board=4 part_rocket=4
 catapult drones 10 part_steel=6 part_gun=1 part_board=1
 lancet drones 10 part_alloy=2 part_board=3 part_rocket=1
 terminal drones 8 part_alloy=1 part_board=4
+launch_pad space 60 part_steel=30 part_board=10
+rocket_core space 90 part_alloy=30 part_engine=8 part_board=6
+rocket_side space 70 part_alloy=24 part_engine=8
+rocket_top space 60 part_alloy=18 part_engine=4 part_board=8
+sat_eye space 60 part_alloy=8 part_board=24 minecraft:spyglass=1
+sat_link space 60 part_alloy=8 part_board=26 minecraft:gold_ingot=8
+sat_rod space 120 part_alloy=14 part_board=30 tungsten_ingot=36 minecraft:nether_star=1
 command_case drones 30 part_alloy=2 part_steel=2 part_board=14
 # weapons and gear
 javelin arms 16 part_alloy=2 part_board=4 part_gun=1

@@ -73,7 +73,7 @@ public final class Ops {
     public static final int GATHER = 0, ROAD = 1, FIGHT = 2, OUT = 3, OVER = 4;
     public static final class Op {
         public int id, kind, grade, stage, turn, x, y, z, ox, oy, oz, fx, fz, need, have, deaths, money, xp, wave; public boolean won, rich, built; public long made, till, over;
-        public String name = "", lead = "", prize = "", flag = "", target = "", chief = ""; public int[] main = {}, side = {}; public Map<String, String> men = new LinkedHashMap<>(); public List<int[]> blocks = new ArrayList<>(), dump = new ArrayList<>();
+        public String name = "", lead = "", prize = "", flag = "", target = "", chief = "", /** Whose chapter of the story it is. */ tale = ""; public int[] main = {}, side = {}; public Map<String, String> men = new LinkedHashMap<>(); public List<int[]> blocks = new ArrayList<>(), dump = new ArrayList<>();
         transient int fuse = -1, plant, next, cook = -1, alone; transient String planter = ""; transient Entity thing; transient Set<UUID> foes = new HashSet<>(); transient Map<String, Long> away = new HashMap<>(); transient int from = -1;
     }
     private static final class Book { int form = 1, next = 1; List<Op> offers = new ArrayList<>(), going = new ArrayList<>(), litter = new ArrayList<>(); Map<String, Long> prize = new HashMap<>(); Map<String, int[]> day = new HashMap<>(); }
@@ -143,6 +143,12 @@ public final class Ops {
         if (!plan(o, p.getX(), p.getZ())) { OsServer.note(p, "Рядом нет подходящего места. Отойди подальше от воды и городов", "No fit place near here. Go away from water and towns"); return; }
         book.offers.remove(o); o.made = War.now(); o.lead = p.getStringUUID(); o.men.put(o.lead, p.getGameProfile().name()); o.rich = today(o.lead, false) < 4; o.stage = GATHER; book.going.add(o); dirty = true; chat("Операция «" + o.name + "»: " + p.getGameProfile().name() + " собирает отряд. КПК, «Операции»");
     }
+    /** A chapter of the story: a camp of its own, and he is on his way to it at once. Others can join him. */
+    static boolean story(ServerPlayer p, int kind, int grade, String name, String arg) {
+        Op o = offer(kind); o.grade = grade; o.money = MONEY[kind][grade - 1]; o.xp = o.money / 12; o.name = name; o.tale = p.getStringUUID(); if (kind == HEIST && !arg.isEmpty()) o.prize = arg; if (kind == HUNT) o.chief = arg; if (!plan(o, p.getX(), p.getZ())) return false;
+        o.made = War.now(); o.lead = o.tale; o.men.put(o.lead, p.getGameProfile().name()); o.rich = true; book.going.add(o); go(o); list(p); return true;
+    }
+    static void quit(ServerPlayer p) { Op o = of(p); if (o == null) return; if (o.tale.equals(p.getStringUUID())) lose(o, "глава отложена", "the chapter is put off"); else leave(o, p.getStringUUID()); list(p); }
     private static void go(Op o) { o.stage = ROAD; o.till = War.now() + MINUTES[o.grade - 1] * 60_000L; dirty = true; card(o, "ОПЕРАЦИЯ «" + o.name.toUpperCase(java.util.Locale.ROOT) + "»", "OPERATION " + o.name.toUpperCase(java.util.Locale.ROOT), "На дорогу и работу " + MINUTES[o.grade - 1] + " минут", MINUTES[o.grade - 1] + " minutes for all of it", 0x7FD6A8); lead(o); }
     private static void lead(Op o) { if (o.stage == OUT && o.kind == HEIST) way(o, o.ox, o.oy, o.oz, "Сдать технику", "Hand it over"); else if (o.stage == OUT) way(o, o.ox, o.oy, o.oz, "Отход", "Way out"); else way(o, o.x, o.y, o.z, "Операция «" + o.name + "»", "Operation " + o.name); }
 
@@ -299,17 +305,19 @@ public final class Ops {
 
     // ------------------------------------------------------------------ the end
     private static void win(Op o, ServerPlayer driver, Entity e) {
-        o.won = true; end(o); String kept = ""; if (o.kind == HEIST && e != null) { e.removeTag(TAG); ServerPlayer p = driver != null ? driver : man(o.lead); if (p != null && keeps(p.getStringUUID())) { book.prize.put(p.getStringUUID(), War.now()); kept = p.getGameProfile().name(); OsServer.note(p, "Техника твоя: " + Words.name("entity.monolith_f35b." + o.prize, true), "It is yours: " + Words.name("entity.monolith_f35b." + o.prize, false)); } else { e.ejectPassengers(); e.discard(); o.money = o.money * 8 / 5; say(o, "Технику забрал штаб: одну в сутки можно оставить себе. Денег больше", "Headquarters takes it: one in a day is yours to keep. The pay is higher"); } }
-        List<String> names = new ArrayList<>(); for (ServerPlayer p : squad(o)) { int k = today(p.getStringUUID(), true), f = k > 5 ? 2 : 1; Jobs.pay(p, o.money / f); Jobs.xp(p, o.xp / f); War.card(p, "ОПЕРАЦИЯ ВЫПОЛНЕНА", "OPERATION DONE", "+" + War.num(o.money / f) + " кр, +" + o.xp / f + " опыта", "+" + War.num(o.money / f) + " cr, +" + o.xp / f + " xp", 0x4CD08C); names.add(p.getGameProfile().name()); }
-        chat("Операция «" + o.name + "» выполнена: " + String.join(", ", names) + (kept.isEmpty() ? "" : ". " + kept + " оставляет себе " + Words.name("entity.monolith_f35b." + o.prize, true)));
+        o.won = true; end(o); String kept = ""; if (o.kind == HEIST && e != null) { e.removeTag(TAG); ServerPlayer p = !o.tale.isEmpty() && man(o.tale) != null ? man(o.tale) : driver != null ? driver : man(o.lead); if (p != null && (!o.tale.isEmpty() || keeps(p.getStringUUID()))) { if (o.tale.isEmpty()) book.prize.put(p.getStringUUID(), War.now()); kept = p.getGameProfile().name(); OsServer.note(p, "Техника твоя: " + Words.name("entity.monolith_f35b." + o.prize, true), "It is yours: " + Words.name("entity.monolith_f35b." + o.prize, false)); } else { e.ejectPassengers(); e.discard(); o.money = o.money * 8 / 5; say(o, "Технику забрал штаб: одну в сутки можно оставить себе. Денег больше", "Headquarters takes it: one in a day is yours to keep. The pay is higher"); } }
+        List<String> names = new ArrayList<>(); for (ServerPlayer p : squad(o)) { if (p.getStringUUID().equals(o.tale)) { names.add(p.getGameProfile().name()); continue; } int k = today(p.getStringUUID(), true), f = k > 5 ? 2 : 1; Jobs.pay(p, o.money / f); Jobs.xp(p, o.xp / f); War.card(p, "ОПЕРАЦИЯ ВЫПОЛНЕНА", "OPERATION DONE", "+" + War.num(o.money / f) + " кр, +" + o.xp / f + " опыта", "+" + War.num(o.money / f) + " cr, +" + o.xp / f + " xp", 0x4CD08C); names.add(p.getGameProfile().name()); }
+        chat("Операция «" + o.name + "» выполнена: " + String.join(", ", names) + (kept.isEmpty() ? "" : ". " + kept + " оставляет себе " + Words.name("entity.monolith_f35b." + o.prize, true))); if (!o.tale.isEmpty()) Story.op(o.tale, true);
     }
-    private static void lose(Op o, String ru, String en) { card(o, "ОПЕРАЦИЯ СОРВАНА", "OPERATION FAILED", ru, en, 0xE8605A); end(o); if (o.kind == HEIST && o.thing != null && !o.thing.isRemoved()) { o.thing.ejectPassengers(); o.thing.discard(); } }
+    private static void lose(Op o, String ru, String en) { card(o, "ОПЕРАЦИЯ СОРВАНА", "OPERATION FAILED", ru, en, 0xE8605A); end(o); if (o.kind == HEIST && o.thing != null && !o.thing.isRemoved()) { o.thing.ejectPassengers(); o.thing.discard(); } if (!o.tale.isEmpty()) Story.op(o.tale, false); }
     private static void end(Op o) { all(); for (ServerPlayer p : squad(o)) { CompoundTag t = new CompoundTag(); t.putBoolean("end", true); OsServer.tell(p, "ops.way", t); } o.stage = OVER; o.over = War.now(); if (o.kind == HOLD) for (UUID u : o.foes) { Entity e = world().getEntity(u); if (e != null) e.discard(); } dirty = true; for (ServerPlayer p : squad(o)) list(p); }
     /** Everything of the camp that still stands where it was put goes, and so does everybody who belonged to it. */
     private static void sweep(ServerLevel l, Op o) {
         for (int i = o.blocks.size() - 1; i >= 0; i--) { int[] b = o.blocks.get(i); BlockPos p = new BlockPos(b[0], b[1], b[2]); BlockState s = l.getBlockState(p); if (s.isAir() || s.getBlock() != Block.stateById(b[3]).getBlock()) continue; if (l.getBlockEntity(p) instanceof net.minecraft.world.Container c) c.clearContent(); l.setBlock(p, Blocks.AIR.defaultBlockState(), 2 | 16); }
         UUID f = OsServer.uuid(o.flag); for (Entity e : l.getEntities((Entity) null, box(o, 110), e -> e.getTags().contains(TAG) || e instanceof SoldierEntity s && f != null && f.equals(s.home))) if (!(e instanceof net.minecraft.world.entity.player.Player)) { e.ejectPassengers(); e.discard(); } o.blocks.clear();
     }
+    /** For the trials: it is done, whatever it was. */
+    public static void finish(ServerPlayer p) { Op o = of(p); if (o != null) win(o, p, o.thing); }
     /** For the trials. */
     public static List<Op> going() { return book.going; }
     public static List<Op> offers() { board(); return book.offers; }

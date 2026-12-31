@@ -165,8 +165,20 @@ public final class Shine {
     }
 
     // ------------------------------------------------------------------ the picture
+    /** Many shader packs give a triangle the colour of one of its corners: half of a face would be lit and the other half dark. So there the face goes in small squares, each of one brightness. */
+    private static void flat(VertexConsumer b, PoseStack.Pose pose, Light l, double[] a, float[] f, int o, float ox, float oy, float oz, double lx, double ly, double lz, double strong) {
+        int m = step() > 1 ? 2 : 1; float nx = f[o + 20], ny = f[o + 21], nz = f[o + 22], mx = ox + f[o], my = oy + f[o + 1], mz = oz + f[o + 2], lift = 0.0025f + 0.0004f * (Math.abs(mx) + Math.abs(my) + Math.abs(mz));
+        for (int i = 0; i < m; i++) for (int j = 0; j < m; j++) {
+            double dx = mix(f, o, (i + 0.5f) / m, (j + 0.5f) / m) - lx, dy = mix(f, o + 1, (i + 0.5f) / m, (j + 0.5f) / m) - ly, dz = mix(f, o + 2, (i + 0.5f) / m, (j + 0.5f) / m) - lz, d = Math.sqrt(dx * dx + dy * dy + dz * dz), g = d >= l.range ? 0 : fall(d / l.range); if (g > 0 && l.lamp) g *= open(l, a, dx, dy, dz); if (g <= 0) continue;
+            double face = -(dx * nx + dy * ny + dz * nz) / Math.max(0.05, d); g *= face < -0.02 ? 0 : 0.42 + 0.58 * Math.sqrt(Math.max(0, face)); float s = (float) Math.min(1.6, g * strong) * f[o + 26]; if (s < 0.012f) continue;
+            for (int k = 0; k < 4; k++) { float u = (i + (k == 1 || k == 2 ? 1f : 0)) / m, v = (j + (k > 1 ? 1f : 0)) / m; b.addVertex(pose, ox + mix(f, o, u, v) + nx * lift, oy + mix(f, o + 1, u, v) + ny * lift, oz + mix(f, o + 2, u, v) + nz * lift).setUv(mix(f, o + 3, u, v), mix(f, o + 4, u, v)).setColor(Math.min(1, l.r * f[o + 23] * s), Math.min(1, l.g * f[o + 24] * s), Math.min(1, l.b * f[o + 25] * s), 1f).setLight(JetFire.FULL); }
+        }
+    }
+    /** Between the four corners of a face. */
+    private static float mix(float[] f, int o, float u, float v) { return (1 - u) * (1 - v) * f[o] + u * (1 - v) * f[o + 5] + u * v * f[o + 10] + (1 - u) * v * f[o + 15]; }
     public static void draw(WorldRenderContext c) {
         faces = 0; if (ALL.isEmpty() || c.consumers() == null) return; long t0 = System.nanoTime(); Minecraft mc = Minecraft.getInstance(); Vec3 eye = mc.gameRenderer.getMainCamera().position(); float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true); PoseStack.Pose pose = c.matrices() == null ? new PoseStack().last() : c.matrices().last(); VertexConsumer b = null; double[] a = new double[6]; float[] k = new float[4]; float most = Packs.inUse() ? 0.8f : 1;
+        boolean pack = com.monolith.f35b.client.mesh.Packs.inUse();
         for (Light l : ALL.values()) {
             if (l.n == 0 || !l.lamp && l.left <= 0) continue; for (int i = 0; i < 6; i++) a[i] = l.was[i] + (l.now[i] - l.was[i]) * pt; double strong = l.strong * most; if (!l.lamp) { double e = Mth.clamp((l.left + 1 - pt) / l.life, 0, 1); strong *= e * Math.sqrt(e); }
             float ox = (float) (l.ox - eye.x), oy = (float) (l.oy - eye.y), oz = (float) (l.oz - eye.z); double lx = a[0] - l.ox, ly = a[1] - l.oy, lz = a[2] - l.oz; float[] f = l.f; if (b == null) b = c.consumers().getBuffer(TYPE);
@@ -176,7 +188,7 @@ public final class Shine {
                     double dx = f[o + i * 5] - lx, dy = f[o + i * 5 + 1] - ly, dz = f[o + i * 5 + 2] - lz, d = Math.sqrt(dx * dx + dy * dy + dz * dz), g = d >= l.range ? 0 : fall(d / l.range); if (g > 0 && l.lamp) g *= open(l, a, dx, dy, dz);
                     if (g > 0) { double face = -(dx * nx + dy * ny + dz * nz) / Math.max(0.05, d); g *= face < -0.02 ? 0 : 0.42 + 0.58 * Math.sqrt(Math.max(0, face)); } k[i] = (float) Math.min(1.6, g * strong) * f[o + 26]; top = Math.max(top, k[i]);
                 }
-                if (top < 0.012f) continue; faces++; float mx = ox + f[o], my = oy + f[o + 1], mz = oz + f[o + 2], lift = 0.0025f + 0.0004f * (Math.abs(mx) + Math.abs(my) + Math.abs(mz));                                       // before the face itself, or the two would fight for the place
+                if (top < 0.012f) continue; faces++; if (pack) { flat(b, pose, l, a, f, o, ox, oy, oz, lx, ly, lz, strong); continue; } float mx = ox + f[o], my = oy + f[o + 1], mz = oz + f[o + 2], lift = 0.0025f + 0.0004f * (Math.abs(mx) + Math.abs(my) + Math.abs(mz));                                       // before the face itself, or the two would fight for the place
                 for (int i = 0; i < 4; i++) { float s = k[i]; b.addVertex(pose, ox + f[o + i * 5] + nx * lift, oy + f[o + i * 5 + 1] + ny * lift, oz + f[o + i * 5 + 2] + nz * lift).setUv(f[o + i * 5 + 3], f[o + i * 5 + 4]).setColor(Math.min(1, l.r * f[o + 23] * s), Math.min(1, l.g * f[o + 24] * s), Math.min(1, l.b * f[o + 25] * s), 1f).setLight(JetFire.FULL); }
             }
         }

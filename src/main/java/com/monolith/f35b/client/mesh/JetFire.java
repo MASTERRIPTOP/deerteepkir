@@ -85,7 +85,12 @@ public final class JetFire {
     /** While the machine itself is drawn it says where its pipes are; the light is drawn later. */
     static void add(ObjMesh.Part p, PoseStack.Pose at, float much, float heat, boolean red, int seed) {
         if (much < 0.02f && heat < 0.05f || Packs.fromTheSun() || NOW.size() > 160) return;
-        Vector3f eye = new Matrix4f(at.pose()).invert().transformPosition(new Vector3f()); NOW.add(new Flame(at.copy(), eye, pipe(p), much, heat, red, seed));
+        add(pipe(p), at, much, heat, red, seed);
+    }
+    /** The same for a mouth that is no part of a shape. */
+    static void add(Pipe p, PoseStack.Pose at, float much, float heat, boolean red, int seed) {
+        if (much < 0.02f && heat < 0.05f || Packs.fromTheSun() || NOW.size() > 160) return;
+        Vector3f eye = new Matrix4f(at.pose()).invert().transformPosition(new Vector3f()); NOW.add(new Flame(at.copy(), eye, p, much, heat, red, seed));
     }
 
     // ------------------------------------------------------------------ the drawing

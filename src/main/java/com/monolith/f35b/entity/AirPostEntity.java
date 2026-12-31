@@ -41,6 +41,10 @@ import java.util.UUID;
 public class AirPostEntity extends Entity {
     public static final int OFF = 0, DRONES = 1, ALL = 2, FULL = 48;
     /** How far the tower reaches, how far the radar hears, and how near to it a tower has to stand to be told by it. */
+    /** For the trials: how many missiles all of them have sent up. */
+    public static int sent;
+    /** What is falling is seen from half as far again. */
+    private static final double FAST = 1.6;
     public static final double WATCH = 140, HEARS = 320, HELP = 160;
     private static final EntityDataAccessor<Integer> MODE = SynchedEntityData.defineId(AirPostEntity.class, EntityDataSerializers.INT), ROUNDS = SynchedEntityData.defineId(AirPostEntity.class, EntityDataSerializers.INT), SEEN = SynchedEntityData.defineId(AirPostEntity.class, EntityDataSerializers.INT);
     private static final EntityDataAccessor<Float> BASE = SynchedEntityData.defineId(AirPostEntity.class, EntityDataSerializers.FLOAT), YAW = SynchedEntityData.defineId(AirPostEntity.class, EntityDataSerializers.FLOAT), PITCH = SynchedEntityData.defineId(AirPostEntity.class, EntityDataSerializers.FLOAT);
@@ -113,12 +117,12 @@ public class AirPostEntity extends Entity {
         if (rounds() <= 0) { prey = null; if (Shells.free(this) && ++wait > 300) { wait = 0; rounds(FULL); } return; }
         if (tickCount % 40 == 3) told = told(l, position(), e -> ours(e.side()) || owner == null); taken.values().removeIf(t -> t < tickCount);
         double r = WATCH * (told ? 1.5 : 1); boolean planes = mode() == ALL;
-        if (prey != null && (prey.distanceTo(this) > r * 1.2 || !foe(prey, planes))) prey = null;
-        if (prey == null && tickCount % 4 == 0) prey = next(l, r, planes);
+        if (prey != null && (prey.distanceTo(this) > r * (prey instanceof ShellEntity ? FAST : 1) * 1.2 || !foe(prey, planes))) prey = null;
+        if (prey == null && tickCount % 2 == 0) prey = next(l, r, planes);
         if (prey == null) { entityData.set(PITCH, Math.max(0, entityData.get(PITCH) - 1.5f)); return; }
         V3 axle = new V3(getX(), getY() + AXLE.y, getZ()); Vec3 c = prey.position().add(0, prey.getBbHeight() * 0.4, 0); double dx = c.x - axle.x, dy = c.y - axle.y, dz = c.z - axle.z, flat = Math.hypot(dx, dz);
         float wantYaw = (float) Math.toDegrees(Math.atan2(-dx, dz)), wantPitch = (float) Math.max(0, Math.min(80, Math.toDegrees(Math.atan2(dy, flat)))), yaw = entityData.get(YAW), pitch = entityData.get(PITCH);
-        float a = net.minecraft.util.Mth.wrapDegrees(wantYaw - yaw), b = wantPitch - pitch; yaw = net.minecraft.util.Mth.wrapDegrees(yaw + Math.max(-9, Math.min(9, a))); pitch += Math.max(-6, Math.min(6, b)); entityData.set(YAW, yaw); entityData.set(PITCH, pitch);
+        float a = net.minecraft.util.Mth.wrapDegrees(wantYaw - yaw), b = wantPitch - pitch; yaw = net.minecraft.util.Mth.wrapDegrees(yaw + Math.max(-15, Math.min(15, a))); pitch += Math.max(-10, Math.min(10, b)); entityData.set(YAW, yaw); entityData.set(PITCH, pitch);
         if (gap > 0 || Math.abs(a) > 16 || Math.abs(b) > 16) return;
         fire(l, prey); taken.put(prey.getId(), tickCount + 34); prey = null;
     }
@@ -130,14 +134,14 @@ public class AirPostEntity extends Entity {
     private void fire(ServerLevel l, Entity t) {
         double q = Math.toRadians(entityData.get(PITCH)); V3 dir = Quat.fromYawPitchRoll(entityData.get(YAW), 0, 0).rot(new V3(0, Math.sin(q), -Math.cos(q)));
         V3 from = onRacks(TUBES[(FULL - rounds()) / 4 % 12]); Player p = owner == null ? null : l.getPlayerByUUID(owner);
-        ShellEntity.sam(l, this, p, from, dir, t, ShellEntity.TAMIR).from("smd"); rounds(rounds() - 1); shots++; gap = 5;
+        ShellEntity.sam(l, this, p, from, dir, t, ShellEntity.TAMIR).from("smd"); rounds(rounds() - 1); shots++; sent++; gap = 4;
         l.sendParticles(com.monolith.f35b.Fx.CLOUD, true, true, from.x - dir.x * 3.4, from.y - dir.y * 3.4, from.z - dir.z * 3.4, 10, 0.2, 0.2, 0.2, 0.05);
     }
     private Entity next(ServerLevel l, double r, boolean planes) {
         Entity best = null; double near = 1e18; Vec3 eye = position().add(0, 3.6, 0);
-        for (Entity e : l.getEntities(this, new AABB(position(), position()).inflate(r), e -> e instanceof ShellEntity || e instanceof DroneEntity || planes && (e instanceof AircraftEntity || e instanceof HeliEntity))) {
+        for (Entity e : l.getEntities(this, new AABB(position(), position()).inflate(r * FAST), e -> e instanceof ShellEntity || e instanceof DroneEntity || planes && (e instanceof AircraftEntity || e instanceof HeliEntity))) {
             if (taken.containsKey(e.getId()) || !foe(e, planes)) continue;
-            double d = e.distanceToSqr(this); if (d > r * r) continue; if (e instanceof ShellEntity) d *= 0.25;                    // what is falling already goes first
+            double d = e.distanceToSqr(this); if (d > r * r * (e instanceof ShellEntity ? FAST * FAST : 1)) continue; if (e instanceof ShellEntity) d *= 0.1;                    // what is falling already goes first
             if (d < near && l.clip(new ClipContext(eye, e.position().add(0, e.getBbHeight() * 0.5, 0), ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, this)).getType() == HitResult.Type.MISS) { near = d; best = e; }
         }
         return best;

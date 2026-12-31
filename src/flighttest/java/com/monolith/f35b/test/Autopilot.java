@@ -194,8 +194,10 @@ public class Autopilot implements ClientModInitializer {
                     case "politics" -> Realm.politics(this);
                     case "prison" -> Realm.prison(this);
                     case "guards" -> Guards.guards(this);
+                    case "story" -> Tale.story(this);
                     case "catapult" -> Guards.catapult(this);
                     case "plans" -> Guards.plans(this);
+                    case "space" -> Guards.space(this);
                     case "rigs3" -> rigs2(NEW_RIGS);
                     case "gunship" -> Newer.gunship(this);
                     case "barrels" -> closed("Barrels");

@@ -93,6 +93,13 @@ def ops():
     p.poly([(8,14),(18.6,10),(29.4,14),(40,10),(40,34.6),(29.4,38.6),(18.6,34.6),(8,38.6)],(226,234,206)); p.poly([(18.6,10),(29.4,14),(29.4,38.6),(18.6,34.6)],(198,212,176))
     for x,y in ((11.6,32.6),(14.6,28.6),(18.4,25.6),(22.6,24.6),(26.4,22.4)): p.oval(x,y,1.35,(40,86,160))
     p.arc(32.6,18.6,6.4,0,360,R,2.2); p.oval(32.6,18.6,1.9,R); [p.line(q,R,1.8) for q in ([(32.6,9.8),(32.6,13.2)],[(32.6,24),(32.6,27.4)],[(23.8,18.6),(27.2,18.6)],[(38,18.6),(41.4,18.6)])]; p.save("ops")
+def space():
+    """The programs for satellites and for the command case."""
+    p=Pen((44,58,120),(12,14,38)); [p.oval(x,y,r,(230,236,255)) for x,y,r in ((8,10,.9),(17,6,.7),(40,16,.8),(11,24,.6),(36,8,.6),(42,30,.7))]; p.oval(20,40,17,(58,142,214)); p.oval(15,36,5.5,(92,190,110)); p.oval(27,45,6,(92,190,110)); p.arc(22,40,25,188,318,(150,176,255),1.2)
+    import math as m
+    def turn(q,a=-35,cx=31,cy=17): r=m.radians(a); return [(cx+x*m.cos(r)-y*m.sin(r),cy+x*m.sin(r)+y*m.cos(r)) for x,y in q]
+    [p.poly(turn(((x0,-3.4),(x1,-3.4),(x1,3.4),(x0,3.4))),(74,124,232)) for x0,x1 in ((-14,-5.6),(5.6,14))]; [p.line(turn(((x,-3.4),(x,3.4))),(196,214,255),.7) for x in (-9.8,9.8)]; p.line(turn(((-6,0),(6,0))),(200,206,214),1.4); p.poly(turn(((-3.6,-4.6),(3.6,-4.6),(3.6,4.6),(-3.6,4.6))),(246,196,72)); p.line(turn(((0,4.6),(0,8))),(200,206,214),1.2); p.oval(*turn(((0,9.6),))[0],2.6,(240,244,248)); p.save("space")
+    p=Pen((66,84,66),(24,34,28)); p.box(17,9,31,16,(24,28,30),3); p.box(19.5,11.5,28.5,17,(66,84,66),2); p.box(6,15,42,39,(112,122,78),4); p.box(6,26,42,27.4,(70,78,48)); p.box(11,19,37,35,(20,44,58),2); p.oval(20,27,5.4,(92,214,232),1.1); p.line(((20,20.6),(20,33.4)),(92,214,232),.8); p.line(((13.6,27),(26.4,27)),(92,214,232),.8); [p.line(((29,y),(35,y)),(92,214,232),1) for y in (23,26,29)]; p.oval(32,32.2,1.5,(240,90,70)); [p.box(x,13.5,x+4,18,(168,172,176),1) for x in (10,34)]; p.save("case")
 def logo(d,x,y,h,c):
     """A slab with a cut corner and a slit of light: the monolith."""
     w=h*.42; d.polygon([(x-w/2,y-h/2+h*.12),(x+w*.12,y-h/2),(x+w/2,y-h/2+h*.10),(x+w/2,y+h/2),(x-w/2,y+h/2)],fill=c); d.rectangle((x-w*.10,y-h*.24,x-w*.02,y+h*.40),fill=(110,250,170))
@@ -145,5 +152,11 @@ def tv():
     s=nonlocal_[0]/fps; os.makedirs(RS+"os/tv",exist_ok=True)
     subprocess.run(["ffmpeg","-y","-loglevel","error","-framerate",str(fps),"-i",T+"/%05d.jpg","-ss","16","-i",RS+"os/radio/radar_room.ogg","-t",str(s),"-c:v","mjpeg","-q:v","6","-pix_fmt","yuvj420p","-c:a","libmp3lame","-b:a","96k","-ar","44100","-af","afade=t=out:st=%f:d=1.5"%(s-1.6),RS+"os/tv/monolith.avi"],check=True); print(s,os.path.getsize(RS+"os/tv/monolith.avi"))
 if "war" in sys.argv: war(); sys.exit()
-icons(); more(); war(); walls(); pda(); art()
+def story():
+    """The program of the story: the black slab, its red crack and its long shadow."""
+    p=Pen((196,66,52),(44,14,26)); [p.oval(x,y,r,(255,226,206)) for x,y,r in ((9,12,.8),(38,9,.9),(41,20,.6),(12,22,.6))]; p.oval(33,16,6.2,(255,196,120)); p.oval(33,16,4.4,(255,226,170))
+    p.poly([(0,33),(48,33),(48,48),(0,48)],(30,12,20)); p.poly([(17,36),(29,36),(12,48),(-8,48)],(12,6,12)); p.poly([(17,37),(17,10),(21,7),(29,7),(29,37)],(22,22,30)); p.poly([(17,37),(17,10),(21,7),(21,37)],(44,44,56)); p.line([(25.4,10),(24.2,17),(26.2,22),(24.6,28),(25.6,34)],(255,72,52),1.3); p.line([(24.2,17),(22.8,19.6)],(255,72,52),.8); p.save("story")
+if "story" in sys.argv: story(); sys.exit()
+if "space" in sys.argv: space(); sys.exit()
+icons(); more(); war(); walls(); pda(); art(); space(); story()
 if "tv" in sys.argv: tv()

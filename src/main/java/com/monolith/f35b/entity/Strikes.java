@@ -142,7 +142,7 @@ public final class Strikes {
     }
 
     /** A narrow strip that keeps ticking under something small that flies out of the country where things happen. */
-    static void ticket(ServerLevel l, double x, double z, int radius) {
+    public static void ticket(ServerLevel l, double x, double z, int radius) {
         l.getChunkSource().addTicketWithRadius(TicketType.PORTAL, new ChunkPos(BlockPos.containing(x, 0, z)), radius);
     }
 

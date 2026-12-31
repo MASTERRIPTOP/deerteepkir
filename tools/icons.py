@@ -34,6 +34,7 @@ if KEY in convoy.F:
     import preview_convoy as T; T.PM.F.pop("whip",None); T.build(20,-20,8)
 if KEY=="rybak": F.pop("net",None)
 POSE={}
+if os.environ.get("PARTS"): keep_=set(os.environ["PARTS"].split(",")); [F.pop(k,None) for k in list(F) if k.split("~")[0] not in keep_]          # only some parts of a shape, under a name of their own
 if KEY=="v22":
     import preview_mesh as PM; PM.CHAIN.update(rot_l=("vnoz_l",),rot_r=("vnoz_r",)); POSE=dict(pose={"vnoz_l":92,"vnoz_r":92})                     # it stands with its propellers up
 shot=lambda bg:np.array(view({**dict.fromkeys(("admiral","gorshkov","burlak","rybak","lazur","strela"),40),"t90m":-125,"ka52":-135,"mi24":-135,"ah64":-135,"rah66":-135,"ec665":-135,"grom":-135,"mi26":-135,"lun":-140,"himars":-140,"m2a3":40,"v9":40,"shakal":40,"shershen":40,"raskol":-125,"centurion":-125,"prigovor":-125,"jagdtiger":-125,"fv4005":-125,"sprut":-125,"terminal":205,"nemesis":40,"jetski":40,"utes":40,**{k:-135 for k in h_helis.H_}}.get(KEY,40 if KEY in convoy.F or KEY in h_rigs.R_ or KEY in fleet.K and fleet.K[KEY].get("wheeled") else -125 if KEY in fleet.K else -140 if KEY not in("javelin","igla","ewgun","carbine") else 62),24,512,512,bg=bg,ss=1,**POSE)).astype(int)
@@ -54,4 +55,4 @@ def sprite(im,n):
     rgb[edge]*=.80; rgb[low]*=.80; rgb=np.clip(rgb,0,255).astype(np.uint8)
     flat=Image.fromarray(rgb[on][None]); pal=flat.quantize(20,method=Image.Quantize.MEDIANCUT,dither=Image.Dither.NONE).convert("RGB")
     o=np.zeros((n,n,4),np.uint8); o[on,:3]=np.asarray(pal)[0]; o[on,3]=255; return Image.fromarray(o)
-sprite(im,int(os.environ.get("SIDE","32"))).save((os.environ.get("ICONS") or A+"/textures/item")+"/%s.png"%KEY)
+sprite(im,int(os.environ.get("SIDE","32"))).save((os.environ.get("ICONS") or A+"/textures/item")+"/%s.png"%os.environ.get("NAME",KEY))
