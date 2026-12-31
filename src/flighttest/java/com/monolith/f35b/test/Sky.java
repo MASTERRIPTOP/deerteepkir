@@ -281,9 +281,10 @@ final class Sky {
                 e.setPos(a.p.x, a.p.y, a.p.z); e.setOldPosAndRot(); V3 f = a.q.forward().mul(Math.max(0.5, a.pace / 20)); var d = e.getEntityData(); d.set(SHELL[0][0], Float.parseFloat(a.id.substring(6))); d.set(SHELL[0][1], (float) f.x); d.set(SHELL[0][2], (float) f.y); d.set(SHELL[0][3], (float) f.z); if (e.tickCount < 5) e.tickCount = 5;
             } else { e.setPos(a.p.x, a.p.y, a.p.z); e.setOldPosAndRot(); }
         }
+        List<Integer> others = null; for (Entity e : mc.level.entitiesForRendering()) if (e != mc.player && !CAST.containsValue(e)) { if (others == null) others = new ArrayList<>(); others.add(e.getId()); } if (others != null) for (int id : others) mc.level.removeEntity(id, Entity.RemovalReason.DISCARDED);                 // whoever else lives in that land is not in the picture
         for (var c : CAST.entrySet()) if (!here.contains(c.getKey())) { Entity e = c.getValue(); e.setPos(e.getX(), -4000, e.getZ()); e.setOldPosAndRot(); }
         Film.eye = new Vec3(m.eye.x, m.eye.y, m.eye.z); V3 f = m.look.forward(), u = m.look.up(); double yaw = Math.atan2(-f.x, f.z), h = Math.hypot(f.x, f.z), nose = Math.atan2(f.y, h);
-        V3 right = new V3(-f.z, 0, f.x).norm(), up = right.cross(f).norm(); Film.yaw = (float) Math.toDegrees(yaw); Film.pitch = (float) -Math.toDegrees(nose); Film.roll = (float) Math.toDegrees(Math.atan2(-u.dot(right), u.dot(up))); Film.fov = (float) m.fov;
+        V3 right = new V3(-f.z, 0, f.x).norm(), up = right.cross(f).norm(); Film.yaw = (float) Math.toDegrees(yaw); Film.pitch = (float) -Math.toDegrees(nose); Film.roll = (float) Math.toDegrees(Math.atan2(-u.dot(right), u.dot(up))); Film.fov = (float) m.fov; Film.yaw += (float) (jx * m.fov / 1080); Film.pitch += (float) (jy * m.fov / 1080);                 // a fraction of a pixel to and fro, so that the moments of one picture smooth its edges
         Film.fog = m.fogTo > 0; Film.fogFrom = (float) m.fogFrom; Film.fogTo = (float) m.fogTo; Film.fogRgb = m.fogRgb; Film.fogOwn = (float) m.fogSky; hour(m.hour); lamps(m.lamps); lights(m.lights); Film.on = true;
     }
     /** The threads off the wing tips lie where the tips have been: the script is asked where that was. */
@@ -338,17 +339,20 @@ final class Sky {
     /** Land that is made while one waits: until no more of it has come for some seconds. */
     private static void grown(int most) { long end = System.currentTimeMillis() + most * 1000L; int was = -1, calm = 0, n = 0; while (System.currentTimeMillis() < end && calm < 20) { sleep(500); n = get(() -> mc.level.getChunkSource().getLoadedChunksCount()); calm = n == was && n > 400 ? calm + 1 : 0; was = n; } say("chunks here " + n); }
     private static void settle(int most) { long end = System.currentTimeMillis() + most * 1000L; int calm = 0; while (System.currentTimeMillis() < end && calm < 8) { sleep(250); calm = get(() -> mc.levelRenderer.hasRenderedAllSections()) ? calm + 1 : 0; } }
+    /** Is this a place in the land that the game itself makes? */
+    static boolean real(String set) { return set.equals("gorge") || set.equals("ridge") || set.equals("bend") || set.equals("south"); }
     private static void go(String set) {
         if (set.equals(at)) return; at = set; free(); strike(); dismiss(); lit = new java.util.BitSet(); LIGHTS.clear();
-        V3 p = switch (set) { case "base" -> SkyShots.BASE.add(new V3(90, 26, 30)); case "sea" -> SkyShots.SEA.add(new V3(0, 40, 0)); case "field" -> SkyShots.FIELD.add(new V3(0, 60, 30)); case "gorge" -> SkyShots.GORGE; case "ridge" -> SkyShots.RIDGE; default -> SkyShots.AIR.add(new V3(0, 230, 0)); };
-        long t0 = System.currentTimeMillis(); int far = switch (set) { case "base", "field" -> 18; case "gorge", "ridge" -> 24; case "sea" -> 30; default -> 22; }; run(() -> mc.options.renderDistance().set(far));
+        V3 p = switch (set) { case "base" -> SkyShots.BASE.add(new V3(90, 26, 30)); case "sea" -> SkyShots.SEA.add(new V3(0, 40, 0)); case "field" -> SkyShots.FIELD.add(new V3(0, 60, 30)); case "gorge" -> SkyShots.GORGE; case "ridge" -> SkyShots.RIDGE; case "bend" -> SkyShots.BEND; case "south" -> SkyShots.SOUTH; default -> SkyShots.AIR.add(new V3(0, 230, 0)); };
+        long t0 = System.currentTimeMillis(); int far = switch (set) { case "base", "field" -> 18; case "gorge", "ridge", "bend", "south" -> 24; case "sea" -> 30; default -> 22; }; run(() -> { mc.options.renderDistance().set(far); mc.options.broadcastOptions(); });                                    // the server sends as much land as it is asked for, and it has to be told
         if (BUILT.add(set)) { var srv = mc.getSingleplayerServer(); srv.submit(() -> { var l = srv.overworld(); switch (set) { case "base" -> { SkySet.base(l, (int) SkyShots.BASE.x, (int) SkyShots.BASE.z); for (int i = 0; i < SkyShots.LAMPS; i++) for (int k = -1; k <= 1; k += 2) l.setBlock(lamp(i, k), net.minecraft.world.level.block.Blocks.REDSTONE_LAMP.defaultBlockState(), 18); } case "sea" -> SkySet.sea(l, (int) SkyShots.SEA.x, (int) SkyShots.SEA.z, far + 3); case "field" -> SkySet.field(l, (int) SkyShots.FIELD.x, (int) SkyShots.FIELD.z); case "air" -> SkySet.none(l, (int) SkyShots.AIR.x, (int) SkyShots.AIR.z, far + 3); default -> { } } return 0; }).join(); say("laid " + set + ", " + (System.currentTimeMillis() - t0) / 1000 + " s"); }
         order(String.format(Locale.ROOT, "tp @a %.1f %.1f %.1f 90 20", p.x, p.y, p.z)); sleep(4000);
-        if (set.equals("gorge") || set.equals("ridge")) grown(420);
-        settle(set.equals("gorge") || set.equals("ridge") ? 420 : 120); say("the set " + set + " stands, " + (System.currentTimeMillis() - t0) / 1000 + " s, sections drawn " + get(() -> mc.levelRenderer.hasRenderedAllSections()));
+        if (real(set)) grown(420);
+        settle(real(set) ? 420 : 120); say("the set " + set + " stands, " + (System.currentTimeMillis() - t0) / 1000 + " s, sections drawn " + get(() -> mc.levelRenderer.hasRenderedAllSections()));
     }
 
     // ------------------------------------------------------------------ one shot
+    private static volatile double jx, jy; private static final double[][] JOG = {{-0.25, -0.125}, {0.25, 0.125}, {0.125, -0.25}, {-0.125, 0.25}};
     private static double shown;                      // the second of the shot that is on the screen
     private static SkyScript film; private static int shot;
     private static final SkyScript.Fx FX = (kind, p, v) -> {
@@ -360,6 +364,7 @@ final class Sky {
     private static void picture(double s, Runnable first) {
         frame(() -> { if (first != null) first.run(); shown = s; place = () -> put(film.within(shot, shown)); place.run(); });
         if (fresh) { fresh = false; for (int i = 0; i < 40; i++) { frame(() -> place.run()); if (get(() -> mc.levelRenderer.hasRenderedAllSections()) && i > 2) break; } }
+        else for (int i = 0; i < 14 && !get(() -> mc.levelRenderer.hasRenderedAllSections()); i++) frame(() -> place.run());                 // land that has just come into sight is drawn before the picture is taken
     }
     private static boolean ticking;
     private static void ticks() {
@@ -378,7 +383,7 @@ final class Sky {
         for (int i = 0; i < film.size(); i++) {
             var t = film.take(i); if (want != null && !want.contains(t.name())) continue;
             try {
-                go(t.set()); hold(); shot = i; double len = t.beats() * SkyScript.BEAT; long t0 = System.nanoTime(); int n = 0; double s = -0.9; double[] marks = t.beats() <= 1 ? new double[]{0.5} : new double[]{0.04, 0.5, 0.96}; int k = 0;
+                go(t.set()); hold(); run(() -> mc.particleEngine.clearParticles()); shot = i; double len = t.beats() * SkyScript.BEAT; long t0 = System.nanoTime(); int n = 0; double s = -0.9; double[] marks = t.beats() <= 1 ? new double[]{0.5} : new double[]{0.04, 0.5, 0.96}; int k = 0;
                 while (k < marks.length) { double to = marks[k] * len; while (s < to - 1e-6) { double d = Math.min(0.05, to - s); pass(d * t.pace()); s += d; picture(s, null); n++; } for (int j = 0; j < 4; j++) { pass(0.0005); picture(s, null); } still(String.format("st_%02d_%s_%d%s", i, t.name(), k, up ? "u" : ""), 92); k++; }
                 free(); say(String.format(Locale.ROOT, "still %s: %d pictures, %.2f s each", t.name(), n, (System.nanoTime() - t0) / 1e9 / Math.max(1, n)));
             } catch (Throwable e) { free(); say("WRONG: shot " + t.name() + ": " + e); e.printStackTrace(); }
@@ -414,15 +419,15 @@ final class Sky {
         ready(up); window(w, h); Files.createDirectories(shots()); List<String> want = List.of(only.split(",")); var pool = java.util.concurrent.Executors.newFixedThreadPool(2, r -> { Thread t = new Thread(r, "film pictures"); t.setDaemon(true); return t; });
         for (int i = 0; i < film.size(); i++) {
             var t = film.take(i); if (!want.contains(t.name())) continue;
-            go(t.set()); hold(); shot = i; long t0 = System.nanoTime(); int a = (int) Math.round(film.start(i) * fps), b = (int) Math.round(film.start(i + 1) * fps); double first = a / (double) fps - film.start(i), s = first - 1.0; written = 0;
+            go(t.set()); hold(); run(() -> mc.particleEngine.clearParticles()); shot = i; long t0 = System.nanoTime(); int a = (int) Math.round(film.start(i) * fps), b = (int) Math.round(film.start(i + 1) * fps); double first = a / (double) fps - film.start(i), s = first - 1.0; written = 0;
             while (s < first - 0.011) { double d = Math.min(0.05, first - 0.01 - s); pass(d * t.pace()); s += d; picture(s, null); } for (int j = 0; j < 8; j++) { pass(0.0004); picture(first - 0.01, null); }
             Open[] last = {null};
             for (int f = a; f < b; f++) {
                 Open o = new Open(String.format("%s_%05d", up ? "u" : "w", f), moments, fine);
-                for (int k = 0; k < moments; k++) { double to = f / (double) fps - film.start(i) + k * shutter / moments / fps; pass((to - s) * t.pace()); s = to; Open was = last[0]; picture(s, was == null ? null : () -> expose(was, pool)); last[0] = o; }
+                for (int k = 0; k < moments; k++) { double to = f / (double) fps - film.start(i) + k * shutter / moments / fps; pass((to - s) * t.pace()); s = to; if (moments > 1) { jx = JOG[k % 4][0]; jy = JOG[k % 4][1]; } Open was = last[0]; picture(s, was == null ? null : () -> expose(was, pool)); last[0] = o; }
                 for (int j = 0; j < 6000 && open.get() > moments * 4; j++) sleep(5);
             }
-            Open was = last[0]; picture(s, () -> expose(was, pool)); picture(s, null); picture(s, null); for (int j = 0; j < 6000 && open.get() > 0; j++) { if (j % 100 == 99) picture(s, null); sleep(10); }
+            jx = jy = 0; Open was = last[0]; picture(s, () -> expose(was, pool)); picture(s, null); picture(s, null); for (int j = 0; j < 6000 && open.get() > 0; j++) { if (j % 100 == 99) picture(s, null); sleep(10); }
             free(); strike(); double took = (System.nanoTime() - t0) / 1e9; say(String.format(Locale.ROOT, "%s: rolled %s: %d pictures of %d, %.0f s, %.2f s a moment", written == b - a ? "ok" : "WRONG", t.name(), written, b - a, took, took / Math.max(1, (b - a) * moments)));
         }
         window(1280, 720);
@@ -440,7 +445,7 @@ final class Sky {
     /** Do the shots of this group want real land under them? */
     static boolean wild(String group) {
         if (group == null || !group.startsWith("sky")) return false; SkyScript f = new SkyScript(false);
-        try (var in = Sky.class.getResourceAsStream("/sky.txt")) { for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) { String[] w = l.trim().split("\\s+"); if (w.length > 3 && w[0].equals(group)) for (String n : w[w.length - 1].split(",")) { String set = f.take(f.index(n)).set(); if (set.equals("gorge") || set.equals("ridge")) return true; } } } catch (Exception e) { say("WRONG: the list: " + e); }
+        try (var in = Sky.class.getResourceAsStream("/sky.txt")) { for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) { String[] w = l.trim().split("\\s+"); if (w.length > 3 && w[0].equals(group)) for (String n : w[w.length - 1].split(",")) { String set = f.take(f.index(n)).set(); if (real(set)) return true; } } } catch (Exception e) { say("WRONG: the list: " + e); }
         return false;
     }
     /** What this machine is to do stands in a list beside the trials, a line for every group: "sky3 roll wide 60 4 swan,spirit". */

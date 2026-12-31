@@ -28,5 +28,8 @@ if PACKS:
                 if "//[" in l.replace(" ", "") and ("#define" in l or "const " in l): o.write(n + ": " + l.strip() + "\n")
         if n.endswith("shaders.properties"): o.write("\n".join(l for l in z.read(n).decode("utf8", "replace").splitlines() if l.startswith("profile.")) + "\n")
     o.close()
+    # how the shader is set for the film: a line is "all KEY=VALUE" or "sky3 KEY=VALUE" for one group alone
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "film-shader.txt")
-    if os.path.exists(here): open(os.path.join(RUN, "shaderpacks", names[0] + ".txt"), "w").write(open(here).read()); print("shader settings:", open(here).read().split())
+    if os.path.exists(here):
+        want = [l.split()[1] for l in open(here) if len(l.split()) == 2 and l.split()[0] in ("all", os.environ.get("TEST_ONLY", ""))]
+        if want: open(os.path.join(RUN, "shaderpacks", names[0] + ".txt"), "w").write("\n".join(want) + "\n"); print("shader settings:", want)

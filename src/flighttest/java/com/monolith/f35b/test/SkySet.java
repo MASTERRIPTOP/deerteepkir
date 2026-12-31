@@ -64,7 +64,7 @@ final class SkySet {
         });
         wood(l, X - 190, Z - 230, X + 390, Z + 290, X + 90, Z + 30, 146, land, 17);
         for (int i = 0; i < 4; i++) hangar(l, X + 14 + i * 52, G + 1, Z + 98);
-        tower(l, X + 214, G + 1, Z + 40); dome(l, X + 226, G + 1, Z - 52);
+        tower(l, X + 214, G + 1, Z + 66); dome(l, X + 226, G + 1, Z - 52);
         for (int i = 0; i < 5; i++) mast(l, X - 14 + i * 52, G + 1, Z + 90);
         // the fence round the field and a few things that stand about
         for (int x = X - 60; x <= X + 250; x++) if (x % 3 != 0) l.setBlock(new BlockPos(x, G + 1, Z - 40), s(Blocks.IRON_BARS), 18); else box(l, x, G + 1, Z - 40, x, G + 2, Z - 40, s(Blocks.ANDESITE_WALL));
@@ -99,9 +99,9 @@ final class SkySet {
 
     // ------------------------------------------------------------------ the camp
     static void field(ServerLevel l, int X, int Z) {
-        int G = -61; Top land = (x, z) -> hill(x, z, X, Z, 96, 40); BlockState[] soil = {s(Blocks.COARSE_DIRT), s(Blocks.PODZOL), s(Blocks.DIRT), s(Blocks.GRAVEL), s(Blocks.ROOTED_DIRT), s(Blocks.COARSE_DIRT), s(Blocks.GRASS_BLOCK)};
+        int G = -61; Top land = (x, z) -> hill(x, z, X, Z, 96, 40); BlockState[] soil = {s(Blocks.PODZOL), s(Blocks.DIRT), s(Blocks.MUD), s(Blocks.DIRT), s(Blocks.ROOTED_DIRT), s(Blocks.GRASS_BLOCK), s(Blocks.GRASS_BLOCK)};
         lay(l, X - 330, Z - 250, X + 330, Z + 250, G, land, (x, y, z, t) -> {
-            int b = z - Z; if (t > G) return wild(x, y, z, t); double road = Math.abs(b + 1.5 * Math.sin(x / 40.0)); if (road < 5) return s(Math.abs(road - 2) < 0.9 ? Blocks.COARSE_DIRT : h(x, z, 3) > 0.8 ? Blocks.COARSE_DIRT : Blocks.GRAVEL);
+            int b = z - Z; if (t > G) return wild(x, y, z, t); double road = Math.abs(b + 1.5 * Math.sin(x / 40.0)); if (road < 5) return s(Math.abs(road - 2) < 0.9 ? h(x, z, 8) > 0.3 ? Blocks.MUD : Blocks.PACKED_MUD : h(x, z, 3) > 0.86 ? Blocks.ANDESITE : Blocks.GRAVEL);
             double n = noise(x, z, 13, 1) * 0.6 + noise(x, z, 5, 2) * 0.3 + h(x, z, 5) * 0.2; return soil[Math.min(soil.length - 1, (int) (n * 6.4))];
         });
         wood(l, X - 330, Z - 250, X + 330, Z + 250, X, Z, 100, land, 23);
