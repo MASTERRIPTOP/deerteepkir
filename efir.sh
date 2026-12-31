@@ -7,7 +7,7 @@
 set -euo pipefail
 export LC_ALL=C.UTF-8
 V=1.2; SUM=01f54553f8b13f9b1951450c864f8d7c23f1d99225572953b40234b55a8d9b51
-SRC=${EFIR_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/f83c72c348e7818a09a08e00e6d863577dec89b8}
+SRC=${EFIR_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/f8ae827a982a61748c9920565d3cdfa9b53c7e1d}
 W=$(mktemp -d /var/tmp/monolith-efir.XXXXXX); DIR=${EFIR_DIR:-/root/monolith-efir}; BOT=${EFIR_BOT:-/root/monolith-bot}
 die(){ printf '\nСТОП: %s\n' "$*"; rm -rf "$W"; exit 1; }
 sum(){ sha256sum < "$1" | cut -c1-64; }
