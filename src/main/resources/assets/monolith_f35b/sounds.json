@@ -2,32 +2,63 @@
   "f35b_engine": {
     "subtitle": "subtitles.monolith_f35b.f35b_engine",
     "sounds": [
-      "monolith_f35b:f35b_engine"
+      {
+        "name": "monolith_f35b:f35b_engine",
+        "attenuation_distance": 160
+      }
     ]
   },
-  "march_step": {"subtitle": "subtitles.monolith_f35b.march_step", "sounds": ["monolith_f35b:march_step_1", "monolith_f35b:march_step_2", "monolith_f35b:march_step_3"]},
+  "march_step": {
+    "subtitle": "subtitles.monolith_f35b.march_step",
+    "sounds": [
+      {
+        "name": "monolith_f35b:march_step_1",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "monolith_f35b:march_step_2",
+        "attenuation_distance": 56
+      },
+      {
+        "name": "monolith_f35b:march_step_3",
+        "attenuation_distance": 56
+      }
+    ]
+  },
   "su57_engine": {
     "subtitle": "subtitles.monolith_f35b.su57_engine",
     "sounds": [
-      "monolith_f35b:su57_engine"
+      {
+        "name": "monolith_f35b:su57_engine",
+        "attenuation_distance": 160
+      }
     ]
   },
   "jet_idle": {
     "subtitle": "subtitles.monolith_f35b.jet_idle",
     "sounds": [
-      "monolith_f35b:jet_idle"
+      {
+        "name": "monolith_f35b:jet_idle",
+        "attenuation_distance": 64
+      }
     ]
   },
   "f35b_afterburner": {
     "subtitle": "subtitles.monolith_f35b.f35b_afterburner",
     "sounds": [
-      "monolith_f35b:f35b_afterburner"
+      {
+        "name": "monolith_f35b:f35b_afterburner",
+        "attenuation_distance": 160
+      }
     ]
   },
   "f35b_liftfan": {
     "subtitle": "subtitles.monolith_f35b.f35b_liftfan",
     "sounds": [
-      "monolith_f35b:f35b_liftfan"
+      {
+        "name": "monolith_f35b:f35b_liftfan",
+        "attenuation_distance": 128
+      }
     ]
   },
   "jet_cockpit": {
@@ -39,61 +70,98 @@
   "jet_start": {
     "subtitle": "subtitles.monolith_f35b.jet_start",
     "sounds": [
-      "monolith_f35b:jet_start"
+      {
+        "name": "monolith_f35b:jet_start",
+        "attenuation_distance": 180
+      }
     ]
   },
   "jet_touch": {
     "subtitle": "subtitles.monolith_f35b.jet_touch",
     "sounds": [
-      "monolith_f35b:jet_touch"
+      {
+        "name": "monolith_f35b:jet_touch",
+        "attenuation_distance": 120
+      }
     ]
   },
   "jet_touch_hard": {
     "subtitle": "subtitles.monolith_f35b.jet_touch_hard",
     "sounds": [
-      "monolith_f35b:jet_touch_hard"
+      {
+        "name": "monolith_f35b:jet_touch_hard",
+        "attenuation_distance": 160
+      }
     ]
   },
   "jet_servo": {
     "subtitle": "subtitles.monolith_f35b.jet_servo",
     "sounds": [
-      "monolith_f35b:jet_servo"
+      {
+        "name": "monolith_f35b:jet_servo",
+        "attenuation_distance": 24
+      }
     ]
   },
   "tank_engine": {
     "subtitle": "subtitles.monolith_f35b.tank_engine",
     "sounds": [
-      "monolith_f35b:tank_engine"
+      {
+        "name": "monolith_f35b:tank_engine",
+        "attenuation_distance": 80
+      }
     ]
   },
   "tank_tracks": {
     "subtitle": "subtitles.monolith_f35b.tank_tracks",
     "sounds": [
-      "monolith_f35b:tank_tracks"
+      {
+        "name": "monolith_f35b:tank_tracks",
+        "attenuation_distance": 64
+      }
     ]
   },
   "tank_turret": {
     "subtitle": "subtitles.monolith_f35b.tank_turret",
     "sounds": [
-      "monolith_f35b:tank_turret"
+      {
+        "name": "monolith_f35b:tank_turret",
+        "attenuation_distance": 24
+      }
     ]
   },
   "tank_start": {
     "subtitle": "subtitles.monolith_f35b.tank_start",
     "sounds": [
-      "monolith_f35b:tank_start"
+      {
+        "name": "monolith_f35b:tank_start",
+        "attenuation_distance": 90
+      }
     ]
   },
   "tank_shot": {
     "subtitle": "subtitles.monolith_f35b.tank_shot",
     "sounds": [
-      "monolith_f35b:tank_shot"
+      {
+        "name": "monolith_f35b:tank_shot_1",
+        "attenuation_distance": 1000
+      },
+      {
+        "name": "monolith_f35b:tank_shot_2",
+        "attenuation_distance": 1000
+      },
+      {
+        "name": "monolith_f35b:tank_shot_3",
+        "attenuation_distance": 1000
+      }
     ]
   },
   "tank_shot_in": {
     "subtitle": "subtitles.monolith_f35b.tank_shot_in",
     "sounds": [
-      "monolith_f35b:tank_shot_in"
+      "monolith_f35b:tank_shot_in_1",
+      "monolith_f35b:tank_shot_in_2",
+      "monolith_f35b:tank_shot_in_3"
     ]
   },
   "tank_load": {
@@ -105,277 +173,499 @@
   "tank_mg": {
     "subtitle": "subtitles.monolith_f35b.tank_mg",
     "sounds": [
-      "monolith_f35b:tank_mg"
+      {
+        "name": "monolith_f35b:tank_mg_1",
+        "attenuation_distance": 480
+      },
+      {
+        "name": "monolith_f35b:tank_mg_2",
+        "attenuation_distance": 480
+      },
+      {
+        "name": "monolith_f35b:tank_mg_3",
+        "attenuation_distance": 480
+      }
     ]
   },
   "tank_hit": {
     "subtitle": "subtitles.monolith_f35b.tank_hit",
     "sounds": [
-      "monolith_f35b:tank_hit"
+      {
+        "name": "monolith_f35b:tank_hit_1",
+        "attenuation_distance": 360
+      },
+      {
+        "name": "monolith_f35b:tank_hit_2",
+        "attenuation_distance": 360
+      },
+      {
+        "name": "monolith_f35b:tank_hit_3",
+        "attenuation_distance": 360
+      }
     ]
   },
   "heli_rotor": {
     "subtitle": "subtitles.monolith_f35b.heli_rotor",
     "sounds": [
-      "monolith_f35b:heli_rotor"
+      {
+        "name": "monolith_f35b:heli_rotor",
+        "attenuation_distance": 140
+      }
     ]
   },
   "heli_turbine": {
     "subtitle": "subtitles.monolith_f35b.heli_turbine",
     "sounds": [
-      "monolith_f35b:heli_turbine"
+      {
+        "name": "monolith_f35b:heli_turbine",
+        "attenuation_distance": 64
+      }
     ]
   },
   "heli_start": {
     "subtitle": "subtitles.monolith_f35b.heli_start",
     "sounds": [
-      "monolith_f35b:heli_start"
+      {
+        "name": "monolith_f35b:heli_start",
+        "attenuation_distance": 160
+      }
     ]
   },
   "heli_cannon": {
     "subtitle": "subtitles.monolith_f35b.heli_cannon",
     "sounds": [
-      "monolith_f35b:heli_cannon"
+      {
+        "name": "monolith_f35b:heli_cannon_1",
+        "attenuation_distance": 760
+      },
+      {
+        "name": "monolith_f35b:heli_cannon_2",
+        "attenuation_distance": 760
+      },
+      {
+        "name": "monolith_f35b:heli_cannon_3",
+        "attenuation_distance": 760
+      }
     ]
   },
   "rocket": {
     "subtitle": "subtitles.monolith_f35b.rocket",
     "sounds": [
-      "monolith_f35b:rocket"
+      {
+        "name": "monolith_f35b:rocket_1",
+        "attenuation_distance": 460
+      },
+      {
+        "name": "monolith_f35b:rocket_2",
+        "attenuation_distance": 460
+      },
+      {
+        "name": "monolith_f35b:rocket_3",
+        "attenuation_distance": 460
+      }
     ]
   },
   "atgm": {
     "subtitle": "subtitles.monolith_f35b.atgm",
     "sounds": [
-      "monolith_f35b:atgm"
+      {
+        "name": "monolith_f35b:atgm_1",
+        "attenuation_distance": 460
+      },
+      {
+        "name": "monolith_f35b:atgm_2",
+        "attenuation_distance": 460
+      }
     ]
   },
   "truck_engine": {
     "subtitle": "subtitles.monolith_f35b.truck_engine",
     "sounds": [
-      "monolith_f35b:truck_engine"
+      {
+        "name": "monolith_f35b:truck_engine",
+        "attenuation_distance": 72
+      }
     ]
   },
   "himars_launch": {
     "subtitle": "subtitles.monolith_f35b.himars_launch",
     "sounds": [
-      "monolith_f35b:himars_launch"
+      {
+        "name": "monolith_f35b:himars_launch_1",
+        "attenuation_distance": 1400
+      },
+      {
+        "name": "monolith_f35b:himars_launch_2",
+        "attenuation_distance": 1400
+      }
     ]
   },
   "blast": {
     "subtitle": "subtitles.monolith_f35b.blast",
     "sounds": [
-      "monolith_f35b:blast"
+      {
+        "name": "monolith_f35b:blast_1",
+        "attenuation_distance": 1200
+      },
+      {
+        "name": "monolith_f35b:blast_2",
+        "attenuation_distance": 1200
+      },
+      {
+        "name": "monolith_f35b:blast_3",
+        "attenuation_distance": 1200
+      }
     ]
   },
   "blast_big": {
     "subtitle": "subtitles.monolith_f35b.blast_big",
     "sounds": [
-      "monolith_f35b:blast_big"
+      {
+        "name": "monolith_f35b:blast_big_1",
+        "attenuation_distance": 3200
+      },
+      {
+        "name": "monolith_f35b:blast_big_2",
+        "attenuation_distance": 3200
+      }
     ]
   },
   "incoming": {
     "subtitle": "subtitles.monolith_f35b.incoming",
     "sounds": [
-      "monolith_f35b:incoming"
+      {
+        "name": "monolith_f35b:incoming",
+        "attenuation_distance": 220
+      }
     ]
   },
   "bushmaster": {
     "subtitle": "subtitles.monolith_f35b.bushmaster",
     "sounds": [
-      "monolith_f35b:bushmaster"
+      {
+        "name": "monolith_f35b:bushmaster_1",
+        "attenuation_distance": 760
+      },
+      {
+        "name": "monolith_f35b:bushmaster_2",
+        "attenuation_distance": 760
+      },
+      {
+        "name": "monolith_f35b:bushmaster_3",
+        "attenuation_distance": 760
+      }
     ]
   },
   "rifle": {
     "subtitle": "subtitles.monolith_f35b.rifle",
     "sounds": [
-      "monolith_f35b:rifle"
+      {
+        "name": "monolith_f35b:rifle_1",
+        "attenuation_distance": 520
+      },
+      {
+        "name": "monolith_f35b:rifle_2",
+        "attenuation_distance": 520
+      },
+      {
+        "name": "monolith_f35b:rifle_3",
+        "attenuation_distance": 520
+      }
     ]
   },
   "ramp": {
     "subtitle": "subtitles.monolith_f35b.ramp",
     "sounds": [
-      "monolith_f35b:ramp"
+      {
+        "name": "monolith_f35b:ramp",
+        "attenuation_distance": 60
+      }
     ]
   },
   "oreshnik_launch": {
     "subtitle": "subtitles.monolith_f35b.oreshnik_launch",
     "sounds": [
-      "monolith_f35b:oreshnik_launch"
+      {
+        "name": "monolith_f35b:oreshnik_launch",
+        "attenuation_distance": 3000
+      }
     ]
   },
   "raskol_shot": {
     "subtitle": "subtitles.monolith_f35b.raskol_shot",
     "sounds": [
-      "monolith_f35b:raskol_shot"
+      {
+        "name": "monolith_f35b:raskol_shot_1",
+        "attenuation_distance": 1300
+      },
+      {
+        "name": "monolith_f35b:raskol_shot_2",
+        "attenuation_distance": 1300
+      }
     ]
   },
   "repulse": {
     "subtitle": "subtitles.monolith_f35b.repulse",
     "sounds": [
-      "monolith_f35b:repulse"
+      {
+        "name": "monolith_f35b:repulse",
+        "attenuation_distance": 260
+      }
     ]
   },
   "emp": {
     "subtitle": "subtitles.monolith_f35b.emp",
     "sounds": [
-      "monolith_f35b:emp"
+      {
+        "name": "monolith_f35b:emp",
+        "attenuation_distance": 420
+      }
     ]
   },
   "drone_piston": {
     "subtitle": "subtitles.monolith_f35b.drone_piston",
     "sounds": [
-      "monolith_f35b:drone_piston"
+      {
+        "name": "monolith_f35b:drone_piston",
+        "attenuation_distance": 190
+      }
     ]
   },
   "drone_electric": {
     "subtitle": "subtitles.monolith_f35b.drone_electric",
     "sounds": [
-      "monolith_f35b:drone_electric"
+      {
+        "name": "monolith_f35b:drone_electric",
+        "attenuation_distance": 110
+      }
     ]
   },
   "lock": {
     "subtitle": "subtitles.monolith_f35b.lock",
     "sounds": [
-      "monolith_f35b:lock"
+      {
+        "name": "monolith_f35b:lock",
+        "attenuation_distance": 48
+      }
     ]
   },
   "ew_beam": {
     "subtitle": "subtitles.monolith_f35b.ew_beam",
     "sounds": [
-      "monolith_f35b:ew_beam"
+      {
+        "name": "monolith_f35b:ew_beam",
+        "attenuation_distance": 32
+      }
     ]
   },
   "a10_engine": {
     "subtitle": "subtitles.monolith_f35b.a10_engine",
     "sounds": [
-      "monolith_f35b:a10_engine"
+      {
+        "name": "monolith_f35b:a10_engine",
+        "attenuation_distance": 160
+      }
     ]
   },
   "b2_engine": {
     "subtitle": "subtitles.monolith_f35b.b2_engine",
     "sounds": [
-      "monolith_f35b:b2_engine"
+      {
+        "name": "monolith_f35b:b2_engine",
+        "attenuation_distance": 160
+      }
     ]
   },
   "gau8": {
     "subtitle": "subtitles.monolith_f35b.gau8",
     "sounds": [
-      "monolith_f35b:gau8"
+      {
+        "name": "monolith_f35b:gau8",
+        "attenuation_distance": 640
+      }
     ]
   },
   "gau8_end": {
     "subtitle": "subtitles.monolith_f35b.gau8_end",
     "sounds": [
-      "monolith_f35b:gau8_end"
+      {
+        "name": "monolith_f35b:gau8_end",
+        "attenuation_distance": 700
+      }
     ]
   },
   "plasma": {
     "subtitle": "subtitles.monolith_f35b.plasma",
     "sounds": [
-      "monolith_f35b:plasma"
+      {
+        "name": "monolith_f35b:plasma",
+        "attenuation_distance": 260
+      }
     ]
   },
   "rail_shot": {
     "subtitle": "subtitles.monolith_f35b.rail_shot",
     "sounds": [
-      "monolith_f35b:rail_shot"
+      {
+        "name": "monolith_f35b:rail_shot",
+        "attenuation_distance": 700
+      }
     ]
   },
   "rail_charge": {
     "subtitle": "subtitles.monolith_f35b.rail_charge",
     "sounds": [
-      "monolith_f35b:rail_charge"
+      {
+        "name": "monolith_f35b:rail_charge",
+        "attenuation_distance": 64
+      }
     ]
   },
   "siren": {
     "subtitle": "subtitles.monolith_f35b.siren",
     "sounds": [
-      "monolith_f35b:siren"
+      {
+        "name": "monolith_f35b:siren",
+        "attenuation_distance": 500
+      }
     ]
   },
   "lun_engine": {
     "subtitle": "subtitles.monolith_f35b.lun_engine",
     "sounds": [
-      "monolith_f35b:lun_engine"
+      {
+        "name": "monolith_f35b:lun_engine",
+        "attenuation_distance": 340
+      }
     ]
   },
   "lun_water": {
     "subtitle": "subtitles.monolith_f35b.lun_water",
     "sounds": [
-      "monolith_f35b:lun_water"
+      {
+        "name": "monolith_f35b:lun_water",
+        "attenuation_distance": 120
+      }
     ]
   },
   "moskit": {
     "subtitle": "subtitles.monolith_f35b.moskit",
     "sounds": [
-      "monolith_f35b:moskit"
+      {
+        "name": "monolith_f35b:moskit",
+        "attenuation_distance": 900
+      }
     ]
   },
   "pickup_engine": {
     "subtitle": "subtitles.monolith_f35b.pickup_engine",
     "sounds": [
-      "monolith_f35b:pickup_engine"
+      {
+        "name": "monolith_f35b:pickup_engine",
+        "attenuation_distance": 56
+      }
     ]
   },
   "bike_engine": {
     "subtitle": "subtitles.monolith_f35b.bike_engine",
     "sounds": [
-      "monolith_f35b:bike_engine"
+      {
+        "name": "monolith_f35b:bike_engine",
+        "attenuation_distance": 64
+      }
     ]
   },
   "bike_two": {
     "subtitle": "subtitles.monolith_f35b.bike_engine",
     "sounds": [
-      "monolith_f35b:bike_two"
+      {
+        "name": "monolith_f35b:bike_two",
+        "attenuation_distance": 56
+      }
     ]
   },
   "bike_electric": {
     "subtitle": "subtitles.monolith_f35b.bike_engine",
     "sounds": [
-      "monolith_f35b:bike_electric"
+      {
+        "name": "monolith_f35b:bike_electric",
+        "attenuation_distance": 22
+      }
     ]
   },
   "car_horn": {
     "subtitle": "subtitles.monolith_f35b.car_horn",
     "sounds": [
-      "monolith_f35b:car_horn"
+      {
+        "name": "monolith_f35b:car_horn",
+        "attenuation_distance": 180
+      }
     ]
   },
   "car_door": {
     "subtitle": "subtitles.monolith_f35b.car_door",
     "sounds": [
-      "monolith_f35b:car_door"
+      {
+        "name": "monolith_f35b:car_door_1",
+        "attenuation_distance": 24
+      },
+      {
+        "name": "monolith_f35b:car_door_2",
+        "attenuation_distance": 24
+      }
     ]
   },
   "tyre_skid": {
     "subtitle": "subtitles.monolith_f35b.tyre_skid",
     "sounds": [
-      "monolith_f35b:tyre_skid"
+      {
+        "name": "monolith_f35b:tyre_skid",
+        "attenuation_distance": 48
+      }
     ]
   },
   "hmg": {
     "subtitle": "subtitles.monolith_f35b.hmg",
     "sounds": [
-      "monolith_f35b:hmg"
+      {
+        "name": "monolith_f35b:hmg_1",
+        "attenuation_distance": 640
+      },
+      {
+        "name": "monolith_f35b:hmg_2",
+        "attenuation_distance": 640
+      },
+      {
+        "name": "monolith_f35b:hmg_3",
+        "attenuation_distance": 640
+      }
     ]
   },
   "factory_weld": {
     "subtitle": "subtitles.monolith_f35b.factory_weld",
     "sounds": [
-      "monolith_f35b:factory_weld"
+      {
+        "name": "monolith_f35b:factory_weld",
+        "attenuation_distance": 24
+      }
     ]
   },
   "factory_done": {
     "subtitle": "subtitles.monolith_f35b.factory_done",
     "sounds": [
-      "monolith_f35b:factory_done"
+      {
+        "name": "monolith_f35b:factory_done",
+        "attenuation_distance": 32
+      }
     ]
   },
   "air_siren": {
     "subtitle": "subtitles.monolith_f35b.air_siren",
     "sounds": [
-      "monolith_f35b:air_siren"
+      {
+        "name": "monolith_f35b:air_siren",
+        "attenuation_distance": 700
+      }
     ]
   },
   "os_note": {
@@ -405,50 +695,83 @@
   "bulldog_shot": {
     "subtitle": "subtitles.monolith_f35b.bulldog_shot",
     "sounds": [
-      "monolith_f35b:bulldog_shot"
+      {
+        "name": "monolith_f35b:bulldog_shot_1",
+        "attenuation_distance": 260
+      },
+      {
+        "name": "monolith_f35b:bulldog_shot_2",
+        "attenuation_distance": 260
+      },
+      {
+        "name": "monolith_f35b:bulldog_shot_3",
+        "attenuation_distance": 260
+      }
     ]
   },
   "bulldog_load": {
     "subtitle": "subtitles.monolith_f35b.bulldog_load",
     "sounds": [
-      "monolith_f35b:bulldog_load"
+      {
+        "name": "monolith_f35b:bulldog_load",
+        "attenuation_distance": 20
+      }
     ]
   },
   "gate": {
     "sounds": [
-      "monolith_f35b:gate"
+      {
+        "name": "monolith_f35b:gate",
+        "attenuation_distance": 48
+      }
     ]
   },
   "mortar": {
     "sounds": [
       {
-        "name": "monolith_f35b:mortar",
-        "attenuation_distance": 160
+        "name": "monolith_f35b:mortar_1",
+        "attenuation_distance": 620
+      },
+      {
+        "name": "monolith_f35b:mortar_2",
+        "attenuation_distance": 620
       }
     ]
   },
   "police_wail": {
     "subtitle": "subtitles.monolith_f35b.police_wail",
     "sounds": [
-      "monolith_f35b:police_wail"
+      {
+        "name": "monolith_f35b:police_wail",
+        "attenuation_distance": 320
+      }
     ]
   },
   "water_jet": {
     "subtitle": "subtitles.monolith_f35b.water_jet",
     "sounds": [
-      "monolith_f35b:water_jet"
+      {
+        "name": "monolith_f35b:water_jet",
+        "attenuation_distance": 48
+      }
     ]
   },
   "piston_engine": {
     "subtitle": "subtitles.monolith_f35b.piston_engine",
     "sounds": [
-      "monolith_f35b:piston_engine"
+      {
+        "name": "monolith_f35b:piston_engine",
+        "attenuation_distance": 220
+      }
     ]
   },
   "tyre_burst": {
     "subtitle": "subtitles.monolith_f35b.tyre_burst",
     "sounds": [
-      "monolith_f35b:tyre_burst"
+      {
+        "name": "monolith_f35b:tyre_burst",
+        "attenuation_distance": 120
+      }
     ]
   },
   "tyre_hiss": {
@@ -460,13 +783,19 @@
   "tyre_flap": {
     "subtitle": "subtitles.monolith_f35b.tyre_flap",
     "sounds": [
-      "monolith_f35b:tyre_flap"
+      {
+        "name": "monolith_f35b:tyre_flap",
+        "attenuation_distance": 32
+      }
     ]
   },
   "rim_grind": {
     "subtitle": "subtitles.monolith_f35b.rim_grind",
     "sounds": [
-      "monolith_f35b:rim_grind"
+      {
+        "name": "monolith_f35b:rim_grind",
+        "attenuation_distance": 48
+      }
     ]
   },
   "wheel_ratchet": {
@@ -478,7 +807,10 @@
   "impact_wrench": {
     "subtitle": "subtitles.monolith_f35b.impact_wrench",
     "sounds": [
-      "monolith_f35b:impact_wrench"
+      {
+        "name": "monolith_f35b:impact_wrench",
+        "attenuation_distance": 24
+      }
     ]
   },
   "tyre_pump": {
@@ -490,25 +822,128 @@
   "car_lift": {
     "subtitle": "subtitles.monolith_f35b.car_lift",
     "sounds": [
-      "monolith_f35b:car_lift"
+      {
+        "name": "monolith_f35b:car_lift",
+        "attenuation_distance": 24
+      }
     ]
   },
   "car_lock": {
     "subtitle": "subtitles.monolith_f35b.car_lock",
     "sounds": [
-      "monolith_f35b:car_lock"
+      {
+        "name": "monolith_f35b:car_lock",
+        "attenuation_distance": 24
+      }
     ]
   },
   "car_unlock": {
     "subtitle": "subtitles.monolith_f35b.car_unlock",
     "sounds": [
-      "monolith_f35b:car_unlock"
+      {
+        "name": "monolith_f35b:car_unlock",
+        "attenuation_distance": 24
+      }
     ]
   },
   "car_alarm": {
     "subtitle": "subtitles.monolith_f35b.car_alarm",
     "sounds": [
-      "monolith_f35b:car_alarm"
+      {
+        "name": "monolith_f35b:car_alarm",
+        "attenuation_distance": 160
+      }
+    ]
+  },
+  "blast_big_far": {
+    "sounds": [
+      "monolith_f35b:blast_big_far_1",
+      "monolith_f35b:blast_big_far_2"
+    ]
+  },
+  "blast_far": {
+    "sounds": [
+      "monolith_f35b:blast_far_1",
+      "monolith_f35b:blast_far_2",
+      "monolith_f35b:blast_far_3"
+    ]
+  },
+  "cannon_far": {
+    "sounds": [
+      "monolith_f35b:cannon_far_1",
+      "monolith_f35b:cannon_far_2",
+      "monolith_f35b:cannon_far_3"
+    ]
+  },
+  "ear_ring": {
+    "sounds": [
+      "monolith_f35b:ear_ring"
+    ]
+  },
+  "far_heavy": {
+    "sounds": [
+      "monolith_f35b:far_heavy_1",
+      "monolith_f35b:far_heavy_2",
+      "monolith_f35b:far_heavy_3"
+    ]
+  },
+  "far_pistol": {
+    "sounds": [
+      "monolith_f35b:far_pistol_1",
+      "monolith_f35b:far_pistol_2",
+      "monolith_f35b:far_pistol_3"
+    ]
+  },
+  "far_rifle": {
+    "sounds": [
+      "monolith_f35b:far_rifle_1",
+      "monolith_f35b:far_rifle_2",
+      "monolith_f35b:far_rifle_3",
+      "monolith_f35b:far_rifle_4"
+    ]
+  },
+  "far_shotgun": {
+    "sounds": [
+      "monolith_f35b:far_shotgun_1",
+      "monolith_f35b:far_shotgun_2",
+      "monolith_f35b:far_shotgun_3"
+    ]
+  },
+  "gau8_far": {
+    "sounds": [
+      "monolith_f35b:gau8_far"
+    ]
+  },
+  "heli_far": {
+    "sounds": [
+      "monolith_f35b:heli_far"
+    ]
+  },
+  "jet_far": {
+    "sounds": [
+      "monolith_f35b:jet_far"
+    ]
+  },
+  "launch_far": {
+    "sounds": [
+      "monolith_f35b:launch_far_1"
+    ]
+  },
+  "sonic_boom": {
+    "sounds": [
+      "monolith_f35b:sonic_boom"
+    ]
+  },
+  "tank_shot_far": {
+    "sounds": [
+      "monolith_f35b:tank_shot_far_1",
+      "monolith_f35b:tank_shot_far_2",
+      "monolith_f35b:tank_shot_far_3"
+    ]
+  },
+  "turboprop_engine": {
+    "sounds": [
+      "monolith_f35b:turboprop_engine"
     ]
   }
 }
