@@ -95,6 +95,16 @@ public final class SkyScript {
         a.p = p1; a.q = frame(f, up).mul(Quat.axisAngle(v(0, 0, 1), -Math.toRadians(roll))).mul(Quat.axisAngle(v(1, 0, 0), Math.toRadians(nose))).normalize();
         a.v[LEF] = cl((g - 1.2) / 5); a.v[ELEV] = -cl((g - 1) / 9) * 0.6; return a;
     }
+    /** How far he would lean into his bend at a time, in degrees, the right wing down is more than nought. */
+    static double lean(Way w, double t) {
+        double h = 0.12; V3 p0 = w.at(t - h), p2 = w.at(t + h), f = p2.sub(p0).norm(), up = p2.add(p0).sub(w.at(t).mul(2)).mul(1 / (h * h)).add(v(0, 9.8, 0)); up = up.sub(f.mul(up.dot(f)));
+        if (up.len() < 1.5) return 0; V3 r = f.cross(v(0, 1, 0)).norm(); return Math.toDegrees(Math.atan2(up.dot(r), up.dot(r.cross(f))));
+    }
+    /** The same way, but he rolls from one bend into the next as a machine does that weighs something: he leans the middle of all that lies so many seconds before and after. */
+    static Act glide(Act a, Way w, double t, double calm, double nose) {
+        fly(a, w, t, 0, nose); double sum = 0, all = 0, was = lean(w, t); for (int i = 0; i <= 80; i++) { double k = 1 + Math.cos(Math.PI * i / 81), l = lean(w, t + i * calm / 80); l -= 360 * Math.rint((l - was) / 360); was = l; sum += k * l; all += k; } was = lean(w, t); for (int i = 1; i <= 80; i++) { double k = 1 + Math.cos(Math.PI * i / 81), l = lean(w, t - i * calm / 80); l -= 360 * Math.rint((l - was) / 360); was = l; sum += k * l; all += k; }
+        V3 f = w.at(t + 0.12).sub(w.at(t - 0.12)).norm(); a.q = frame(f, v(0, 1, 0)).mul(Quat.axisAngle(v(0, 0, 1), -Math.toRadians(sum / all))).mul(Quat.axisAngle(v(1, 0, 0), Math.toRadians(nose))).normalize(); return a;
+    }
     /** A smooth way through points that are passed at given times. */
     static Way through(double[] at, V3... p) {
         return t -> {

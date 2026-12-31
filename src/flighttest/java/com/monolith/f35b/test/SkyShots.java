@@ -24,6 +24,8 @@ final class SkyShots {
     private static final double[][] RIVER = {{3330, 104, -520}, {3384, 97, -512}, {3428, 93, -505}, {3476, 92, -491}, {3530, 92, -489}, {3566, 92, -513}, {3589, 91, -558}, {3616, 90, -588}, {3676, 88, -600}, {3744, 88, -592}, {3802, 89, -572}, {3844, 91, -536}, {3861, 93, -480}, {3864, 94, -410}, {3861, 94, -345}, {3843, 93, -291}, {3813, 92, -248}, {3801, 93, -196}, {3806, 96, -160}, {3786, 98, -118}, {3769, 100, -62}, {3752, 104, 0}};
     static final double FAST = 122; private static final Way ALONG = river();
     private static Way river() { V3[] q = new V3[RIVER.length]; double[] t = new double[q.length]; for (int i = 0; i < q.length; i++) { q[i] = v(RIVER[i][0], RIVER[i][1], RIVER[i][2]); if (i > 0) t[i] = t[i - 1] + q[i].sub(q[i - 1]).len() / FAST; } return through(t, q); }
+    /** So many seconds before and after it takes him to roll over between two bends. */
+    private static final double CALM = 0.55;
     /** The same river, so low that the water stands up behind him. */
     private static final Way LOW = t -> { V3 p = ALONG.at(t); double k = ease((t - 2.6) / 0.7) * (1 - ease((t - 4.55) / 0.8)); return v(p.x, lerp(p.y, 67.6, k), p.z); };
     /** Over the snow and down into it: nought when he is level over the river. */
@@ -77,10 +79,10 @@ final class SkyShots {
 
     /** He and the two that hunt him, so many seconds along the river. */
     private void hunt(Moment m, double t) {
-        m.hour = 1700; Act a = m.act("hero", "su57"); fly(a, ALONG, t, 0, 3); a.v[AB] = 1; a.wet(7, 0.8); Act r = m.act("rip", "rip"); r.in = "hero"; r.p = a.at(0, 0.99, 5.62);
-        Act e = m.act("foe", "fantom"), g = m.act("foe2", "fantom"); fly(e, q -> ALONG.at(q).add(v(3.5 * Math.sin(q * 1.3), 3.2 + 1.2 * Math.sin(q * 1.9), 2.5 * Math.cos(q * 1.1))), t - 0.52, 0, 2); fly(g, q -> ALONG.at(q).add(v(-3 * Math.sin(q * 1.2 + 1), 7.5 + 1.3 * Math.sin(q * 1.6 + 2), -3 * Math.cos(q * 1.4))), t - 0.74, 0, 2); e.v[AB] = g.v[AB] = 1; e.wet(5.6, 0.5); g.wet(5.6, 0.5);
+        m.hour = 1700; Act a = m.act("hero", "su57"); glide(a, ALONG, t, CALM, 3); a.v[AB] = 1; a.wet(7, 0.8); Act r = m.act("rip", "rip"); r.in = "hero"; r.p = a.at(0, 0.99, 5.62);
+        Act e = m.act("foe", "fantom"), g = m.act("foe2", "fantom"); glide(e, q -> ALONG.at(q).add(v(3.5 * Math.sin(q * 1.3), 3.2 + 1.2 * Math.sin(q * 1.9), 2.5 * Math.cos(q * 1.1))), t - 0.52, 0.42, 2); glide(g, q -> ALONG.at(q).add(v(-3 * Math.sin(q * 1.2 + 1), 7.5 + 1.3 * Math.sin(q * 1.6 + 2), -3 * Math.cos(q * 1.4))), t - 0.74, 0.46, 2); e.v[AB] = g.v[AB] = 1; e.wet(5.6, 0.5); g.wet(5.6, 0.5);
     }
-    private void arrow(Act k, double s) { double t = 4.15 + s - 0.44 + 0.30 * in(s / 2.1); V3 off = v(1.6 * Math.sin(s * 5), 2.4 - 1.2 * s + 0.6 * Math.sin(s * 7), 1.2 * Math.cos(s * 4)); if (s > 1.7) off = off.add(v(0, 9 * (s - 1.7) * (s - 1.7) * 8, 0)); final V3 o = off; fly(k, q -> ALONG.at(q).add(o), t, 0, 0); k.pace = 160; }
+    private void arrow(Act k, double s) { double t = 4.15 + s - 0.44 + 0.30 * in(s / 2.1); V3 off = v(1.6 * Math.sin(s * 5), 2.4 - 1.2 * s + 0.6 * Math.sin(s * 7), 1.2 * Math.cos(s * 4)); if (s > 1.7) off = off.add(v(0, 9 * (s - 1.7) * (s - 1.7) * 8, 0)); final V3 o = off; glide(k, q -> ALONG.at(q).add(o), t, CALM, 0); k.pace = 160; }
     private void chased(String shot, double s, Fx x) { burn(shot, "hero", s, 1.38, -0.18, 7.6, 3, x); vapour(shot, "hero", s, 7, 0.8, x); burn(shot, "foe", s, 0.8, 0, 8.4, 2, x); vapour(shot, "foe", s, 5.6, 0.5, x); }
     /** The water that stands up behind something that passes low over it: it rises, widens and falls. */
     private void spray(Moment m, Way w, double t, double fast, double level, double much) {
@@ -95,7 +97,7 @@ final class SkyShots {
     private void shed(Moment m, java.util.function.DoubleFunction<Act> who, double from, double to, double now, double every, double aside, double keep) {
         for (int i = 0; from + i * every <= Math.min(to, now); i++) { double e = from + i * every; Act a = who.apply(e), w = who.apply(e - 0.02); V3 vel = a.p.sub(w.p).mul(50); for (int k = -1; k <= 1; k += 2) m.flare(a.at(k * 1.3, -0.7, -3.5), vel.mul(keep).add(a.q.right().mul(k * aside * (0.7 + 0.6 * odd(i, k + 5)))).add(a.q.up().mul(aside * (0.10 + 0.55 * odd(i, k + 9)))), now - e); }
     }
-    private static Act along(double t) { Act a = new Act("x", "su57"); fly(a, ALONG, t, 0, 3); return a; }
+    private static Act along(double t) { Act a = new Act("x", "su57"); glide(a, ALONG, t, CALM, 3); return a; }
     /** The big one over the road and what falls out of it, a pair every eighth of a second. */
     private void buff(Moment m, double s) {
         Act a = m.act("buff", "b52"); a.p = FIELD.add(v(-150 + 84 * s, 92, 0)); a.q = lie(90, 1.5, 0); a.v[BAY] = 1; a.v[N1] = 1;
@@ -180,12 +182,12 @@ final class SkyShots {
         }, (s, b, x) -> { });
         // ================================================================ III. through the gorge, and two behind him
         f.take("dive", 4, "ridge", 1, (s, b, m) -> {
-            m.hour = 1700; double t = s - 1.38; Act h = m.act("hero", "su57"); fly(h, DOWN, t, 0, 2); h.v[AB] = 1; h.wet(7, 0.7); Act r = m.act("rip", "rip"); r.in = "hero"; r.p = h.at(0, 0.99, 5.62);
-            Act e = m.act("foe", "fantom"), g = m.act("foe2", "fantom"); fly(e, q -> DOWN.at(q).add(v(4 * Math.sin(q * 1.3), 5.5, 6)), t - 0.42, 0, 2); fly(g, q -> DOWN.at(q).add(v(-6, 10, -9)), t - 0.62, 0, 2); e.v[AB] = g.v[AB] = 1; e.wet(5.6, 0.4); g.wet(5.6, 0.4);
+            m.hour = 1700; double t = s - 1.38; Act h = m.act("hero", "su57"); glide(h, DOWN, t, CALM, 2); h.v[AB] = 1; h.wet(7, 0.7); Act r = m.act("rip", "rip"); r.in = "hero"; r.p = h.at(0, 0.99, 5.62);
+            Act e = m.act("foe", "fantom"), g = m.act("foe2", "fantom"); glide(e, q -> DOWN.at(q).add(v(4 * Math.sin(q * 1.3), 5.5, 6)), t - 0.42, 0.50, 2); glide(g, q -> DOWN.at(q).add(v(-6, 10, -9)), t - 0.62, 0.50, 2); e.v[AB] = g.v[AB] = 1; e.wet(5.6, 0.4); g.wet(5.6, 0.4);
             V3 eye = v(3338, 127, -480), to = mix(h.p, mix(e.p, g.p, 0.5), 0.05 + 0.80 * step(s, 1.22, 1.66)); see(m, eye, to, up ? 0 : 5, f.lens(lerp(13, 66, step(s, 0.30, 1.30)), lerp(18, 80, step(s, 0.30, 1.30)))); double past = s - 1.42, after = s - 1.80, last = s - 2.0; hand(m, s, 0.25 + 2.0 * Math.exp(-past * past * 40) + 2.2 * Math.exp(-after * after * 60) + 2.2 * Math.exp(-last * last * 60));
         }, (s, b, x) -> chased("dive", s, x));
         f.take("gorge", 4, "bend", 1, (s, b, m) -> {
-            hunt(m, s + 0.55); Act a = m.get("hero"); double t = s + 0.55; V3 back = ALONG.at(t - (up ? 0.185 : 0.155)); Act w = new Act("w", "su57"); fly(w, ALONG, t - 0.10, 0, 0); see(m, back.add(w.q.up().mul(2.7)).add(w.q.right().mul(1.2 * Math.sin(s * 1.7))), a.p.add(a.q.forward().mul(16)).add(v(0, 0.6, 0)), 0, f.lens(72, 88)); m.look = m.look.mul(Quat.axisAngle(v(0, 0, 1), -Math.toRadians(0.45 * w.q.bankDeg()))); hand(m, s, 1.3);
+            hunt(m, s + 0.55); Act a = m.get("hero"); double t = s + 0.55; V3 back = ALONG.at(t - (up ? 0.185 : 0.155)); Act w = new Act("w", "su57"); glide(w, ALONG, t - 0.10, CALM, 0); see(m, back.add(w.q.up().mul(2.7)).add(w.q.right().mul(1.2 * Math.sin(s * 1.7))), a.p.add(a.q.forward().mul(16)).add(v(0, 0.6, 0)), 0, f.lens(72, 88)); m.look = m.look.mul(Quat.axisAngle(v(0, 0, 1), -Math.toRadians(0.45 * w.q.bankDeg()))); hand(m, s, 1.3);
         }, (s, b, x) -> chased("gorge", s, x));
         f.take("cabin", 2, "bend", 1, (s, b, m) -> {
             hunt(m, s + 0.80); m.hour = 10300; Act a = m.get("hero"); m.eye = a.at(0, 1.06 + 0.012 * Math.sin(s * 23), 5.93); m.look = a.q.mul(Quat.axisAngle(v(1, 0, 0), Math.toRadians(-12 + 0.4 * Math.sin(s * 19)))).mul(Quat.axisAngle(v(0, 0, 1), Math.toRadians(-0.18 * a.q.bankDeg()))).normalize(); m.fov = f.lens(68, 86); hand(m, s, 0.7);
