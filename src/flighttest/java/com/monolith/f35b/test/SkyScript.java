@@ -35,6 +35,9 @@ public final class SkyScript {
         public double fogFrom, fogTo, fogSky = 0.6; public int fogRgb = 0xC8D4E8;
         public boolean clouds = true, ground = true; public Double flat; public int flatRgb = 0x2A4A78;
         public final List<Act> cast = new ArrayList<>(); public final List<double[]> boxes = new ArrayList<>(), dots = new ArrayList<>();
+        /** Light with no lamp to it: where, and how much, up to fifteen. */
+        public final List<double[]> lights = new ArrayList<>();
+        void light(V3 p, int level) { lights.add(new double[]{p.x, p.y, p.z, level}); }
         /** Lamps that burn, by their number. */
         public final java.util.BitSet lamps = new java.util.BitSet();
         public Act act(String key, String id) { Act a = new Act(key, id); cast.add(a); return a; }
@@ -102,7 +105,7 @@ public final class SkyScript {
     double lens(double wide, double tall) { return up ? tall : wide; }
 
     static final Map<String, Double> CG = new LinkedHashMap<>();
-    static { Object[] c = {"f35b", 1.8, "su57", 2.0, "su47", 2.15, "a10", 1.95, "b2", 3.05, "f22", 2.05, "j20", 2.15, "rafale", 2.12, "typhoon", 2.16, "su25", 2.35, "tu160", 4.7, "il76", 4.4, "c17", 4.9, "an124", 4.7, "fantom", 2.05, "su35", 2.35, "su34", 2.5, "mig29", 2.1, "mig31", 2.75, "f16", 2.05, "f15", 2.25, "gripen", 2.0, "me262", 1.72, "spitfire", 1.46, "an2", 2.22, "sr71", 2.55, "b52", 3.6, "vulcan", 3.0, "mirage4", 2.5, "h6", 3.2, "an225", 4.7}; for (int i = 0; i < c.length; i += 2) CG.put((String) c[i], (Double) c[i + 1]); }
+    static { Object[] c = {"f35b", 1.8, "su57", 2.0, "su47", 2.15, "a10", 1.95, "b2", 3.05, "f22", 2.05, "j20", 2.15, "rafale", 2.12, "typhoon", 2.16, "su25", 2.35, "tu160", 4.7, "il76", 4.4, "c17", 4.9, "an124", 4.7, "fantom", 2.05, "su35", 2.35, "su34", 2.5, "mig29", 2.1, "mig31", 2.75, "f16", 2.05, "f15", 2.25, "gripen", 2.0, "me262", 1.72, "spitfire", 1.46, "an2", 2.22, "sr71", 2.55, "b52", 3.6, "vulcan", 3.0, "mirage4", 2.5, "h6", 3.2, "an225", 4.7, "t72b3", 1.05, "bmp2", 1.05, "btr82", 1.05, "t80bvm", 1.05}; for (int i = 0; i < c.length; i += 2) CG.put((String) c[i], (Double) c[i + 1]); }
 
     // ================================================================== the film
     final boolean up; final List<Take> takes = new ArrayList<>(); private final double[] from;

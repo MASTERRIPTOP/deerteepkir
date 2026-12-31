@@ -78,7 +78,7 @@ final class Sky {
     static void hook() {
         if (hooked) return; hooked = true;
         run(() -> {
-            WorldRenderEvents.END_MAIN.register(c -> drawn++);
+            WorldRenderEvents.END_MAIN.register(c -> drawn++); WorldRenderEvents.BEFORE_ENTITIES.register(SkyFire::draw);
             // the mod's own film knows nothing of this one and must not tick for it: it sees itself switched off while the game ticks
             ClientTickEvents.START_CLIENT_TICK.register(m -> { if (place != null) Film.on = false; });
             ClientTickEvents.END_CLIENT_TICK.register(m -> { var p = place; if (p != null) { p.run(); Film.on = true; } });
@@ -238,7 +238,7 @@ final class Sky {
                 java.lang.reflect.Method m = null; for (var q : api.getMethods()) if (q.getName().equals("assignPipeline")) m = q; StringBuilder all = new StringBuilder(); for (Object k : kinds.getEnumConstants()) all.append(k).append(' '); say("iris knows " + all + (m == null ? "and takes no pipelines" : ""));
                 if (m == null) return;
                 var pipe = com.monolith.f35b.client.mesh.Clear.class.getDeclaredField("PIPE"); pipe.setAccessible(true); var soft = com.monolith.f35b.client.FxClient.class.getDeclaredField("SOFT"); soft.setAccessible(true);
-                m.invoke(in, pipe.get(null), kind(kinds, "ENTITIES_TRANSLUCENT", "ENTITIES")); m.invoke(in, ((net.minecraft.client.particle.SingleQuadParticle.Layer) soft.get(null)).pipeline(), kind(kinds, "PARTICLES_TRANSLUCENT", "PARTICLES", "TEXTURED"));
+                m.invoke(in, pipe.get(null), kind(kinds, "ENTITIES_TRANSLUCENT", "ENTITIES")); m.invoke(in, ((net.minecraft.client.particle.SingleQuadParticle.Layer) soft.get(null)).pipeline(), kind(kinds, "PARTICLES_TRANSLUCENT", "PARTICLES", "TEXTURED")); for (int i = 0; i < SkyFire.KINDS.length; i++) m.invoke(in, SkyFire.PIPE[i], kind(kinds, SkyFire.KINDS[i], "ENTITIES"));
                 say("iris has been told of the glass and the smoke");
             } catch (Throwable e) { Throwable c = e; while (c.getCause() != null) c = c.getCause(); say("iris was told nothing: " + e + " / " + c); }
         });
@@ -251,17 +251,22 @@ final class Sky {
         Entity e = CAST.get(a.key); if (e != null && !e.isRemoved() && a.id.equals(ROLE.get(a.key))) return e;
         if (e != null) drop(e);
         String id = a.id.equals("rip") ? "soldier" : a.id.startsWith("shell:") ? "shell" : a.id; var t = BuiltInRegistries.ENTITY_TYPE.getValue(MonolithF35B.id(id)); e = t.create(mc.level, EntitySpawnReason.COMMAND); if (e == null) throw new IllegalStateException("no " + id);
-        e.setId(number++); e.setPos(a.p.x, a.p.y, a.p.z); mc.level.addEntity(e); if (e instanceof AircraftEntity j) j.rails = true; if (e instanceof SoldierEntity m) m.star(); CAST.put(a.key, e); ROLE.put(a.key, a.id); return e;
+        e.setId(number++); e.setPos(a.p.x, a.p.y, a.p.z); mc.level.addEntity(e); if (e instanceof AircraftEntity j) j.rails = true; if (e instanceof SoldierEntity m) { m.star(); m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, bare()); } CAST.put(a.key, e); ROLE.put(a.key, a.id); return e;
+    }
+    /** A thing for the head that has no shape: whoever wears it is given no pilot's helmet, and his face is seen. */
+    private static net.minecraft.world.item.ItemStack bare() {
+        var i = new net.minecraft.world.item.ItemStack(net.minecraft.world.item.Items.STONE);
+        i.set(net.minecraft.core.component.DataComponents.EQUIPPABLE, net.minecraft.world.item.equipment.Equippable.builder(net.minecraft.world.entity.EquipmentSlot.HEAD).setAsset(net.minecraft.resources.ResourceKey.create(net.minecraft.world.item.equipment.EquipmentAssets.ROOT_ID, MonolithF35B.id("nothing"))).build()); return i;
     }
     private static void dismiss() { run(() -> { for (Entity e : CAST.values()) drop(e); CAST.clear(); ROLE.clear(); }); }
     private static java.lang.reflect.Field[] legs;
     /** Everything that is seen at this moment, where the script has it. */
     private static void put(SkyScript.Moment m) {
-        Set<String> here = new HashSet<>();
+        Set<String> here = new HashSet<>(); SkyFire.LIT.clear(); SkyFire.time = now / 1e9;
         for (SkyScript.Act a : m.cast) {
             if (!a.on) continue; here.add(a.key); Entity e = body(a);
             if (e instanceof AircraftEntity j) {
-                at(j, a.p, a.q); for (int i = 4; i < SkyScript.COUNT; i++) if (i < 29 || i > 31) vis(j, i, a.v[i]); j.fanSpinPrev = j.fanSpin = (float) (now / 1e9 * 1400 * a.v[SkyScript.FAN] % 3600);
+                at(j, a.p, a.q); for (int i = 4; i < SkyScript.COUNT; i++) if (i < 29 || i > 31) vis(j, i, a.v[i]); if (j.vis[AircraftEntity.AB] > 0.02f) { SkyFire.LIT.put(j, j.vis[AircraftEntity.AB]); vis(j, AircraftEntity.AB, 0.45); } j.fanSpinPrev = j.fanSpin = (float) (now / 1e9 * 1400 * a.v[SkyScript.FAN] % 3600);
                 if (j instanceof com.monolith.f35b.entity.JetEntity w) w.sweep = w.sweepOld = (float) a.sweep; j.wheelRoll = j.wheelRollOld = (float) (a.walked % 3600);
             } else if (e instanceof ShipEntity s) { e.setPos(a.p.x, a.p.y, a.p.z); e.setOldPosAndRot(); s.prevQ = s.st.q = a.q; float[] q = {(float) a.q.x, (float) a.q.y, (float) a.q.z, (float) a.q.w}; for (int i = 0; i < 4; i++) s.vis[i] = s.visOld[i] = q[i]; s.vis[ShipEntity.ENGINE] = s.visOld[ShipEntity.ENGINE] = 1; s.vis[ShipEntity.SPEED] = s.visOld[ShipEntity.SPEED] = 14; }
             else if (e instanceof TankEntity k) { e.setPos(a.p.x, a.p.y, a.p.z); e.setOldPosAndRot(); k.prevQ = k.st.q = a.q; k.st.pos = a.p; }
@@ -276,7 +281,7 @@ final class Sky {
         for (var c : CAST.entrySet()) if (!here.contains(c.getKey())) { Entity e = c.getValue(); e.setPos(e.getX(), -4000, e.getZ()); e.setOldPosAndRot(); }
         Film.eye = new Vec3(m.eye.x, m.eye.y, m.eye.z); V3 f = m.look.forward(), u = m.look.up(); double yaw = Math.atan2(-f.x, f.z), h = Math.hypot(f.x, f.z), nose = Math.atan2(f.y, h);
         V3 right = new V3(-f.z, 0, f.x).norm(), up = right.cross(f).norm(); Film.yaw = (float) Math.toDegrees(yaw); Film.pitch = (float) -Math.toDegrees(nose); Film.roll = (float) Math.toDegrees(Math.atan2(-u.dot(right), u.dot(up))); Film.fov = (float) m.fov;
-        Film.fog = m.fogTo > 0; Film.fogFrom = (float) m.fogFrom; Film.fogTo = (float) m.fogTo; Film.fogRgb = m.fogRgb; Film.fogOwn = (float) m.fogSky; hour(m.hour); lamps(m.lamps); Film.on = true;
+        Film.fog = m.fogTo > 0; Film.fogFrom = (float) m.fogFrom; Film.fogTo = (float) m.fogTo; Film.fogRgb = m.fogRgb; Film.fogOwn = (float) m.fogSky; hour(m.hour); lamps(m.lamps); lights(m.lights); Film.on = true;
     }
     private static void sit(Entity seat, Entity who) {
         try { var f = AircraftEntity.class.getDeclaredField("CREW"); f.setAccessible(true); var y = (com.monolith.f35b.entity.Seats.Sync) f.get(null); seat.getEntityData().set(y.who()[0], who.getId()); } catch (ReflectiveOperationException e) { say("WRONG: nobody can be seated: " + e); }
@@ -291,10 +296,18 @@ final class Sky {
     private static java.util.BitSet lit = new java.util.BitSet();
     /** The lamps along the strip: blocks of this side alone that burn or do not. */
     private static void lamps(java.util.BitSet want) {
-        if (want.equals(lit) || !at.equals("base")) return;
+        if (!at.equals("base") || want.equals(lit)) return;
         for (int i = 0; i < SkyShots.LAMPS; i++) if (want.get(i) != lit.get(i)) for (int k = -1; k <= 1; k += 2)
             mc.level.setBlock(lamp(i, k), net.minecraft.world.level.block.Blocks.REDSTONE_LAMP.defaultBlockState().setValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT, want.get(i)), 19);
         lit = (java.util.BitSet) want.clone(); fresh = true;
+    }
+    private static final Map<net.minecraft.core.BlockPos, Integer> LIGHTS = new HashMap<>();
+    /** Light without a lamp, where the script wants it: blocks of this side alone that nobody sees. */
+    private static void lights(List<double[]> want) {
+        Map<net.minecraft.core.BlockPos, Integer> now = new HashMap<>(); for (double[] w : want) now.put(net.minecraft.core.BlockPos.containing(w[0], w[1], w[2]), (int) w[3]); if (now.equals(LIGHTS)) return;
+        for (var p : LIGHTS.keySet()) if (!now.containsKey(p)) mc.level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 19);
+        for (var p : now.entrySet()) if (!p.getValue().equals(LIGHTS.get(p.getKey()))) mc.level.setBlock(p.getKey(), net.minecraft.world.level.block.Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, p.getValue()), 19);
+        LIGHTS.clear(); LIGHTS.putAll(now); fresh = true;
     }
     private static boolean fresh;
     private static net.minecraft.core.BlockPos lamp(int i, int side) { return net.minecraft.core.BlockPos.containing(SkyShots.BASE.x + 10 + i * SkyShots.LAMP_STEP, SkyShots.BASE.y + 0.1, side * SkyShots.LAMP_SIDE); }
@@ -305,18 +318,12 @@ final class Sky {
     private static void order(String line) { var s = mc.getSingleplayerServer(); s.submit(() -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(), line)).join(); }
     private static void settle(int most) { long end = System.currentTimeMillis() + most * 1000L; int calm = 0; while (System.currentTimeMillis() < end && calm < 8) { sleep(250); calm = get(() -> mc.levelRenderer.hasRenderedAllSections()) ? calm + 1 : 0; } }
     private static void go(String set) {
-        if (set.equals(at)) return; at = set; free(); place = null; run(() -> Film.on = false); dismiss(); V3 p = switch (set) { case "base" -> SkyShots.BASE.add(new V3(90, 26, 30)); case "sea" -> SkyShots.SEA.add(new V3(0, 40, 0)); default -> SkyShots.AIR.add(new V3(0, 230, 0)); };
-        long t0 = System.currentTimeMillis(); order(String.format(Locale.ROOT, "tp @a %.1f %.1f %.1f 90 20", p.x, p.y, p.z)); sleep(3000);
-        if (BUILT.add(set)) switch (set) {
-            case "base" -> {
-                int x = (int) SkyShots.BASE.x, y = (int) SkyShots.BASE.y - 1, z = (int) SkyShots.BASE.z; order("fill " + (x - 60) + " " + y + " " + (z - 60) + " " + (x + 260) + " " + y + " " + (z + 120) + " gray_concrete"); order("fill " + (x - 60) + " " + y + " " + (z - 19) + " " + (x + 260) + " " + y + " " + (z + 19) + " black_concrete");
-                for (int i = 0; i < 30; i++) order("fill " + (x - 58 + i * 11) + " " + y + " " + z + " " + (x - 53 + i * 11) + " " + y + " " + z + " white_concrete"); for (int k = -1; k <= 1; k += 2) order("fill " + (x - 60) + " " + y + " " + (z + k * 18) + " " + (x + 260) + " " + y + " " + (z + k * 18) + " white_concrete");
-                for (int i = 0; i < SkyShots.LAMPS; i++) for (int k = -1; k <= 1; k += 2) { var b = lamp(i, k); order("setblock " + b.getX() + " " + b.getY() + " " + b.getZ() + " redstone_lamp"); } lit = new java.util.BitSet();
-            }
-            case "sea" -> { int x = (int) SkyShots.SEA.x, z = (int) SkyShots.SEA.z, r = 330; for (int i = -r; i < r; i += 60) { order("fill " + (x + i) + " -64 " + (z - r) + " " + (x + i + 59) + " -64 " + (z + r) + " black_concrete"); order("fill " + (x + i) + " -63 " + (z - r) + " " + (x + i + 59) + " -61 " + (z + r) + " water"); } }
-            default -> { }
-        }
-        sleep(1500); settle(90); say("the set " + set + " stands, " + (System.currentTimeMillis() - t0) / 1000 + " s, sections drawn " + get(() -> mc.levelRenderer.hasRenderedAllSections()));
+        if (set.equals(at)) return; at = set; free(); place = null; run(() -> Film.on = false); dismiss(); lit = new java.util.BitSet(); LIGHTS.clear();
+        V3 p = switch (set) { case "base" -> SkyShots.BASE.add(new V3(90, 26, 30)); case "sea" -> SkyShots.SEA.add(new V3(0, 40, 0)); case "field" -> SkyShots.FIELD.add(new V3(0, 60, 30)); case "gorge" -> SkyShots.GORGE; case "ridge" -> SkyShots.RIDGE; default -> SkyShots.AIR.add(new V3(0, 230, 0)); };
+        long t0 = System.currentTimeMillis(); int far = switch (set) { case "base", "field" -> 18; case "gorge", "ridge" -> 24; default -> 22; }; run(() -> mc.options.renderDistance().set(far));
+        if (BUILT.add(set)) { var srv = mc.getSingleplayerServer(); srv.submit(() -> { var l = srv.overworld(); switch (set) { case "base" -> { SkySet.base(l, (int) SkyShots.BASE.x, (int) SkyShots.BASE.z); for (int i = 0; i < SkyShots.LAMPS; i++) for (int k = -1; k <= 1; k += 2) l.setBlock(lamp(i, k), net.minecraft.world.level.block.Blocks.REDSTONE_LAMP.defaultBlockState(), 18); } case "sea" -> SkySet.sea(l, (int) SkyShots.SEA.x, (int) SkyShots.SEA.z, far + 3); case "field" -> SkySet.field(l, (int) SkyShots.FIELD.x, (int) SkyShots.FIELD.z); default -> { } } return 0; }).join(); say("laid " + set + ", " + (System.currentTimeMillis() - t0) / 1000 + " s"); }
+        order(String.format(Locale.ROOT, "tp @a %.1f %.1f %.1f 90 20", p.x, p.y, p.z)); sleep(4000);
+        settle(set.equals("gorge") || set.equals("ridge") ? 420 : 120); say("the set " + set + " stands, " + (System.currentTimeMillis() - t0) / 1000 + " s, sections drawn " + get(() -> mc.levelRenderer.hasRenderedAllSections()));
     }
 
     // ------------------------------------------------------------------ one shot
@@ -324,7 +331,7 @@ final class Sky {
     private static SkyScript film; private static int shot;
     private static final SkyScript.Fx FX = (kind, p, v) -> {
         var t = switch (kind) { case "flame" -> Fx.FLAME; case "ball" -> Fx.BALL; case "great" -> Fx.GREAT_BALL; case "burst" -> Fx.EXPLOSION_EMITTER; case "thin" -> Fx.SMOKE; case "smoke" -> Fx.LARGE_SMOKE; case "soot" -> Fx.SOOT; case "cloud" -> Fx.GREAT_SOOT; case "haze" -> Fx.CAMPFIRE_COSY_SMOKE;
-            case "column" -> Fx.CAMPFIRE_SIGNAL_SMOKE; case "dust" -> Fx.CLOUD; case "drop" -> Fx.DROP; case "ember" -> Fx.LAVA; case "spark" -> Fx.ELECTRIC_SPARK; case "flare" -> Fx.FIREWORK; case "splash" -> Fx.SPLASH; default -> throw new IllegalArgumentException(kind); };
+            case "column" -> Fx.CAMPFIRE_SIGNAL_SMOKE; case "dust" -> Fx.CLOUD; case "drop" -> Fx.DROP; case "ember" -> Fx.LAVA; case "spark" -> Fx.ELECTRIC_SPARK; case "flare" -> Fx.FIREWORK; case "splash" -> Fx.SPLASH; case "thread" -> net.minecraft.core.particles.ParticleTypes.POOF; default -> throw new IllegalArgumentException(kind); };
         mc.level.addAlwaysVisibleParticle(t, true, p.x, p.y, p.z, v.x, v.y, v.z);
     };
     /** Puts the shot at a second of it and draws that picture; the game's clock goes on by so much before the next. */
@@ -398,12 +405,28 @@ final class Sky {
         }
         window(1280, 720);
     }
+    /** The fire of the engines in every way there is to draw it, at night, at sunrise and over the clouds. */
+    static void glow() {
+        ready(false); String[] who = {"fire", "climb", "name2"}; double[] when = {0.9, 0.16, 0.3};
+        for (int i = 0; i < who.length; i++) try {
+            int k = film.index(who[i]); go(film.take(k).set()); hold(); shot = k;
+            for (int way = 0; way <= SkyFire.KINDS.length; way++) { SkyFire.kind = way; for (int j = 0; j < 5; j++) { pass(0.004); picture(when[i], null); } still("glow_" + who[i] + "_" + way, 92); }
+            free();
+        } catch (Throwable e) { free(); say("WRONG: glow " + who[i] + ": " + e); e.printStackTrace(); }
+        SkyFire.kind = 0; place = null; run(() -> Film.on = false); window(1280, 720);
+    }
+    /** Do the shots of this group want real land under them? */
+    static boolean wild(String group) {
+        if (group == null || !group.startsWith("sky")) return false; SkyScript f = new SkyScript(false);
+        try (var in = Sky.class.getResourceAsStream("/sky.txt")) { for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) { String[] w = l.trim().split("\\s+"); if (w.length > 3 && w[0].equals(group)) for (String n : w[w.length - 1].split(",")) { String set = f.take(f.index(n)).set(); if (set.equals("gorge") || set.equals("ridge")) return true; } } } catch (Exception e) { say("WRONG: the list: " + e); }
+        return false;
+    }
     /** What this machine is to do stands in a list beside the trials, a line for every group: "sky3 roll wide 60 4 swan,spirit". */
     static void play(String group) throws Exception {
         try (var in = Sky.class.getResourceAsStream("/sky.txt")) {
             for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
                 String[] w = l.trim().split("\\s+"); if (w.length < 3 || !w[0].equals(group)) continue; boolean up = w[2].equals("tall"); say("sky: " + l.trim());
-                if (w[1].equals("stills")) stills(up, w.length > 3 ? w[3] : ""); else if (w[1].equals("roll")) roll(up, w[5], up ? 1080 : 1920, up ? 1920 : 1080, Integer.parseInt(w[3]), Integer.parseInt(w[4]), 0.6, 94); else if (w[1].equals("draft")) roll(up, w[5], up ? 405 : 720, up ? 720 : 405, Integer.parseInt(w[3]), Integer.parseInt(w[4]), 0.6, 88); return;
+                if (w[1].equals("glow")) glow(); else if (w[1].equals("stills")) stills(up, w.length > 3 ? w[3] : ""); else if (w[1].equals("roll")) roll(up, w[5], up ? 1080 : 1920, up ? 1920 : 1080, Integer.parseInt(w[3]), Integer.parseInt(w[4]), 0.6, 94); else if (w[1].equals("draft")) roll(up, w[5], up ? 405 : 720, up ? 720 : 405, Integer.parseInt(w[3]), Integer.parseInt(w[4]), 0.6, 88); return;
             }
         }
         throw new IllegalStateException("the list has no line for " + group);

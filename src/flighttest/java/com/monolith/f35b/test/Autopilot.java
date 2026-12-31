@@ -89,8 +89,9 @@ public class Autopilot implements ClientModInitializer {
                 CreateWorldScreen scr = (CreateWorldScreen) m.screen;
                 WorldCreationUiState ui = scr.getUiState();
                 ui.setGameMode(WorldCreationUiState.SelectedGameMode.CREATIVE);
+                boolean wild = Sky.wild(System.getenv("TEST_ONLY")); if (wild) ui.setSeed(String.valueOf(SkyShots.SEED));                 // the film's gorge lies in a real land
                 for (var e : ui.getNormalPresetList())
-                    if (e.preset() != null && e.preset().is(WorldPresets.FLAT)) ui.setWorldType(e);
+                    if (!wild && e.preset() != null && e.preset().is(WorldPresets.FLAT)) ui.setWorldType(e);
                 ui.setGenerateStructures(false);
                 for (var w : scr.children())
                     if (w instanceof Button b && b.getMessage().equals(Component.translatable("selectWorld.create"))) {
