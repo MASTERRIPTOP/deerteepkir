@@ -142,7 +142,7 @@ final class SkyShots {
         }, (s, b, x) -> { });
         f.take("abeam", 2, "sea", 1, (s, b, m) -> {
             m.hour = 23700; Act q = ship(m, s + 6); wing(m, q); double go = thrown(s + 0.95) - 8; Act a = rail(m, q, "cat", "rafale", 5, go); for (int i = 0; i < 22; i++) { double z = -8 + 4 * i; if (z < Math.min(80, go - 4)) blow(m, 130 + i, q.at(5, deck(z) + 0.2, z), v(-2.5, 2.0, 0.8 * (odd(i, 3) - 0.5)), s, -9, 1.3, 4, 0.25, 1.4, 0.26, 0.7); }
-            see(m, q.at(5 - (up ? 13 : 10.5), deck(Math.min(80, go)) + 1.0, go - 3 + 9 * s), a.at(0, 0.15, 0.6 - 2 * s), 7, f.lens(50, 66)); hand(m, s, 0.6);
+            double fw = go - 3 + 9 * s; see(m, q.at(5 - (up ? 13 : 10.5), deck(Math.min(80, Math.max(go, fw + 1.5))) + 1.0, fw), a.at(0, 0.15, 0.6 - 2 * s), 7, f.lens(50, 66)); hand(m, s, 0.6);
         }, (s, b, x) -> { });
         f.take("climb", 2, "base", 1, (s, b, m) -> {
             m.hour = 23750; m.flat = BASE.y; m.flatRgb = 0x4A4E50; for (int i = 0; i < LAMPS; i++) { m.lamps.set(i); for (int k = -1; k <= 1; k += 2) m.boxes.add(new double[]{BASE.x + 10 + i * LAMP_STEP, BASE.y + 0.5, BASE.z + k * LAMP_SIDE, 0.5, 0.5, 0.5, 0xFFD890, 1}); }
