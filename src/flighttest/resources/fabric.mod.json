@@ -5,7 +5,7 @@
   "environment": "*",
   "entrypoints": {
     "client": [
-      "com.monolith.f35b.test.Autopilot"
+      "com.monolith.f35b.test.Trials"
     ],
     "main": [
       "com.monolith.f35b.test.ServerCheck"
