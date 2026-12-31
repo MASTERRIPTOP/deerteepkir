@@ -37,15 +37,36 @@ def cut(R,cuts):
     return O
 # file: parts, origin, then for each part its name, the number of quads, and four corners each: place in quarters of a millimetre from the origin, texture in 1/65535, normal in 1/127, shade in 1/255
 VT=np.dtype([("p",">i2",3),("t",">u2",2),("n","i1",3),("s","u1")])
+def _cols(w):
+    """Every value in a row of its own, corner one as the step from the quad before, the others as steps from corner one: packs three times as small. Undone by CabinMesh.rows."""
+    c=len(w)//56; w=np.frombuffer(w,np.uint8).reshape(c,4,14); P=np.frombuffer(w[:,:,:10].tobytes(),">u2").reshape(c,4,5).astype(np.int32); D=P.copy(); D[:,1:]=P[:,1:]-P[:,:1]; D[1:,0]=P[1:,0]-P[:-1,0]; D=(D&0xFFFF).astype(np.uint16); o=[]
+    for a in range(5):
+        for k in range(4): o+=[(D[:,k,a]>>8).astype(np.uint8).tobytes(),(D[:,k,a]&255).astype(np.uint8).tobytes()]
+    N=w[:,:,10:14].astype(np.int32); M=N.copy(); M[:,1:]=N[:,1:]-N[:,:1]; M[1:,0]=N[1:,0]-N[:-1,0]; M=(M&255).astype(np.uint8)
+    return b"".join(o+[M[:,k,a].tobytes() for a in range(4) for k in range(4)])
+def _rows(b):
+    c=len(b)//56; b=np.frombuffer(b,np.uint8); at=0; P=np.zeros((c,4,5),np.int64); N=np.zeros((c,4,4),np.int64)
+    for a in range(5):
+        for k in range(4): d=(b[at:at+c].astype(np.int64)<<8)|b[at+c:at+2*c]; at+=2*c; P[:,k,a]=np.cumsum(d) if k==0 else P[:,0,a]+d
+    for a in range(4):
+        for k in range(4): d=b[at:at+c].astype(np.int64); at+=c; N[:,k,a]=np.cumsum(d) if k==0 else N[:,0,a]+d
+    w=np.zeros((c,4,14),np.uint8); P&=0xFFFF; w[:,:,0:10:2]=P>>8; w[:,:,1:10:2]=P&255; w[:,:,10:]=N&255; return w.tobytes()
+def pack_cabin(b):
+    """An old file as a new one."""
+    n,=struct.unpack(">H",b[:2])
+    if n>>8&2: return b
+    o=14; R=[struct.pack(">H",n|512)+b[2:14]]
+    for _ in range(n&255): l,=struct.unpack(">H",b[o:o+2]); c,=struct.unpack(">i",b[o+2+l:o+6+l]); a=o+6+l; R+=[b[o:a],_cols(b[a:a+c*56])] if c else [b[o:a]]; o=a+c*56
+    return b"".join(R)
 def write_cabin(k,parts):
-    al=[q[...,:3].reshape(-1,3) for q in parts.values() if len(q)]; o=(np.concatenate(al).min(0)+np.concatenate(al).max(0))/2 if al else np.zeros(3); far=bool(al) and np.abs(np.concatenate(al)-o).max()>8.1; f=1000 if far else 4000; b=[struct.pack(">H3f",len(parts)|(256 if far else 0),*o)]                # a cabin longer than sixteen metres is measured in millimetres
+    al=[q[...,:3].reshape(-1,3) for q in parts.values() if len(q)]; o=(np.concatenate(al).min(0)+np.concatenate(al).max(0))/2 if al else np.zeros(3); far=bool(al) and np.abs(np.concatenate(al)-o).max()>8.1; f=1000 if far else 4000; b=[struct.pack(">H3f",len(parts)|(256 if far else 0),*o)]
     for n,q in parts.items():
         v=np.zeros(q.shape[:2],VT); v["p"]=np.round((q[...,:3]-o)*f); v["t"]=np.round(np.clip(q[...,3:5],0,1)*65535); v["n"]=np.round(q[...,5:8]*127); v["s"]=np.round(np.clip(q[...,8],0,1)*255); e=n.encode(); b.append(struct.pack(">H",len(e))+e+struct.pack(">i",len(q))+v.tobytes())
-    open(A+"/cabins/"+k+".bin","wb").write(b"".join(b))
+    open(A+"/cabins/"+k+".bin","wb").write(pack_cabin(b"".join(b)))
 def cabin(k):
-    b=open(A+"/cabins/"+k+".bin","rb").read(); n,*org=struct.unpack(">H3f",b[:14]); o=14; R={}; f=1000. if n>>8 else 4000.; n&=255
+    b=open(A+"/cabins/"+k+".bin","rb").read(); n,*org=struct.unpack(">H3f",b[:14]); o=14; R={}; f=1000. if n>>8&1 else 4000.; cols=n>>8&2; n&=255
     for _ in range(n):
-        l=struct.unpack(">H",b[o:o+2])[0]; name=b[o+2:o+2+l].decode(); o+=2+l; c=struct.unpack(">i",b[o:o+4])[0]; o+=4; v=np.frombuffer(b,VT,c*4,o).reshape(c,4); o+=c*4*VT.itemsize
+        l=struct.unpack(">H",b[o:o+2])[0]; name=b[o+2:o+2+l].decode(); o+=2+l; c=struct.unpack(">i",b[o:o+4])[0]; o+=4; raw=b[o:o+c*56]; v=np.frombuffer(_rows(raw) if cols and c else raw,VT,c*4).reshape(c,4); o+=c*4*VT.itemsize
         R[name]=np.concatenate([v["p"]/f+np.array(org),v["t"]/65535.,v["n"]/127.,v["s"][...,None]/255.],-1).astype(np.float32)
     return R
 def boxes(eye,scale=.86,yaw=0,head=(0,0),hands=None,headless=False):

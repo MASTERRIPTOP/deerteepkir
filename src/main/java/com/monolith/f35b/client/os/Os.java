@@ -48,6 +48,8 @@ public final class Os {
         public int shine = String.valueOf(System.getProperty("os.version")).startsWith("Android") ? 1 : 2;
         /** A blast at one's feet deafens for a moment. */
         public boolean earRing = true;
+        /** In a tank: with the hatch shut, from inside. See cabin.Under. */
+        public boolean under = false;
         public boolean radioLand = false, radioLock = false, radioHiss = true, radioBeep = true; public float radioVolume = 0.5f; public List<String> radioSlots = new ArrayList<>();
     }
     public static Settings set = new Settings();

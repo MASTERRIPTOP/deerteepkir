@@ -104,7 +104,7 @@ public final class TankClient {
                 Sight.zoomed = false;
             }
             tank = t; seatNo = s; drives = d; guns = g;
-            if (t == null) { commands = cupola = marking = false; return; }
+            if (t == null) { commands = cupola = marking = false; com.monolith.f35b.client.cabin.Under.tick(mc, null); return; }
             t.locallyControlled = d; if (took) t.heard();                           // a machine that has only just come is taken as the server gave it, not as machines are born
             t.viewer = mc.player; t.view = t.placeOf(mc.player);
             if (fresh) { seated = 0; exitHeld = 0; }
@@ -126,6 +126,7 @@ public final class TankClient {
 
         while (KeyBinds.ENGINE.consumeClick()) if (drives) startStop(t, !engine);
         while (KeyBinds.HUD.consumeClick()) F35BClient.showHud = !F35BClient.showHud;
+        while (KeyBinds.FLARES.consumeClick()) if (com.monolith.f35b.client.cabin.Under.has(t, mc.player)) { com.monolith.f35b.client.cabin.Under.flip(); sound(t, MonolithF35B.SND_SERVO, 0.5f, 0.7f); }
         while (KeyBinds.AFTERBURNER.consumeClick()) if (guns) { shell = next(t, shell); sound(t, MonolithF35B.SND_SERVO, 0.3f, 1.4f); }
 
         while (KeyBinds.GEAR.consumeClick()) if (t instanceof BradleyEntity && commands) order(t, BradleyEntity.ORDER);
@@ -179,6 +180,7 @@ public final class TankClient {
         boolean out = !o.getCameraType().isFirstPerson();
         if (out != t.outsideView) { t.outsideView = out; if (seated > 12 && (guns || cupola)) Sight.keepOn(mc.player, lookAt, t.eyeAt()); }
         Sight.tick(aim);
+        com.monolith.f35b.client.cabin.Under.tick(mc, t);
 
         boolean pressed = guns && !jam && hands && o.keyAttack.isDown() && seated > 10;
         if (t instanceof PrigovorEntity z) {                                       // hold: the rails take their charge, then it goes by itself
@@ -215,11 +217,12 @@ public final class TankClient {
 
         // a station of my own while somebody else moves the hull: tell the server where I look
         if (guns && !drives) {
-            sight(t, mc.player);
+            boolean shut = com.monolith.f35b.client.cabin.Under.inside;                       // from inside he looks about: the gun obeys him only at the sight
+            if (shut) rest(t); else sight(t, mc.player);
             boolean raw = ArtyClient.busy(t);
             Vec3 at = spot;
             if (raw) { V3 from = TankModel.onTurret(t.st, new V3(t.spec().turretX, t.spec().gunY, t.spec().gunZ)), dir = ArtyClient.lay(t); at = new Vec3(from.x + dir.x, from.y + dir.y, from.z + dir.z); }
-            int bits = Seats.LIVE | (pressed ? Seats.FIRE : 0) | (coax ? Seats.SECOND : 0) | (Sight.zoomed ? Seats.SIGHT : 0) | (cut ? Seats.THIRD : 0) | (raw ? Seats.RAW : 0) | shell << 8;
+            int bits = (shut && !raw ? 0 : Seats.LIVE) | (pressed ? Seats.FIRE : 0) | (coax ? Seats.SECOND : 0) | (Sight.zoomed ? Seats.SIGHT : 0) | (cut ? Seats.THIRD : 0) | (raw ? Seats.RAW : 0) | shell << 8;
             ClientPlayNetworking.send(new ModNetwork.CrewAim(t.getId(), Seats.GUN, at.x, at.y, at.z, bits));
             bore(t);
         } else if (!guns && crew.at(Seats.COMMANDER) == mc.player) {
@@ -272,9 +275,16 @@ public final class TankClient {
         engine = on;
     }
 
+    /** Nobody lays the gun: it looks where it looks, and that is where a shot would go. */
+    private static void rest(TankEntity t) {
+        V3 b = TankModel.bore(t.st), m = TankModel.muzzle(t.st); range = -1; spot = lookAt = new Vec3(m.x + b.x * 300, m.y + b.y * 300, m.z + b.z * 300);
+    }
+
     /** The rangefinder measures what is under the crosshair. */
     private static void sight(TankEntity t, Player p) {
-        Vec3 eye = p.getEyePosition(), look = p.getViewVector(1f), far = eye.add(look.scale(t instanceof PrigovorEntity ? 480 : 320));
+        Vec3 eye = p.getEyePosition(), look = p.getViewVector(1f);
+        if (com.monolith.f35b.client.cabin.Under.inside && com.monolith.f35b.client.cabin.Under.eye(1f) != null) { var d = com.monolith.f35b.client.cabin.Under.ahead(1f); eye = com.monolith.f35b.client.cabin.Under.eye(1f); look = new Vec3(d.x, d.y, d.z); }
+        Vec3 far = eye.add(look.scale(t instanceof PrigovorEntity ? 480 : 320));
         ShellEntity.Hit h = ShellEntity.trace(t.level(), p, eye.add(look.scale(3)), far, t);
         Vec3 at = h == null ? far : h.at();
         range = h == null ? -1 : at.distanceTo(eye);
@@ -297,9 +307,10 @@ public final class TankClient {
         if (p == null) return;
         Seats crew = t.seats();
         if (guns) {
-            sight(t, p);
+            boolean shut = com.monolith.f35b.client.cabin.Under.inside;
+            if (shut) rest(t); else sight(t, p);
             // the computer adds the drop and the tank's own movement
-            t.in.aim = Jam.on(t) ? null : ArtyClient.busy(t) ? ArtyClient.lay(t) : t.lay(spot, shell);
+            t.in.aim = Jam.on(t) ? null : ArtyClient.busy(t) ? ArtyClient.lay(t) : shut ? null : t.lay(spot, shell);
         } else {                                                                    // the turret obeys the man at the sight
             boolean live = crew.remote(Seats.GUNNER) != null && crew.held(Seats.GUN, Seats.LIVE) && !Jam.on(t);
             Vec3 at = crew.spot(Seats.GUN);

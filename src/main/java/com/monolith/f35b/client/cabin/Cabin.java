@@ -55,16 +55,18 @@ public final class Cabin {
     }
 
     /** ps: at the origin of the hull model. d: distance of the eyes. */
-    public static void draw(CabinMesh m, PoseStack ps, SubmitNodeCollector out, Live l, int light, double d) {
+    public static void draw(CabinMesh m, PoseStack ps, SubmitNodeCollector out, Live l, int light, double d) { draw(m, ps, out, l, light, d, null); }
+    /** eye: where it is seen from, in the frame of the mesh, by somebody who sits in it: then what turns its back to him is left out. */
+    public static void draw(CabinMesh m, PoseStack ps, SubmitNodeCollector out, Live l, int light, double d, Vector3f eye) {
         if (d > 48) return;
         RenderType solid = RenderTypes.entityCutoutNoCull(TEX);
         int lit = l.on ? Math.max(light & 0xFFFF, 5 << 4) | light & 0xFFFF0000 : light;                 // the panels are lit from within
         for (CabinMesh.Part p : m.parts.values()) {
             boolean clear = p.name.endsWith("@glass");
-            if (p.name.equals("fine") && d > 9 || p.name.startsWith("pedal") && d > 9 || p.name.startsWith("helmet") || p.empty()) continue;
+            if (p.name.equals("fine") && d > 9 || p.name.startsWith("pedal") && d > 9 || p.name.startsWith("helmet") || p.empty() || CabinMesh.away(p.name, l)) continue;
             List<CabinMesh.Motion> mo = m.motion(p.name, l, false);
             if (!mo.isEmpty()) { ps.pushPose(); for (CabinMesh.Motion t : mo) t.apply(ps); }
-            out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? com.monolith.f35b.client.mesh.Clear.of(TEX) : solid, (po, buf) -> p.emit(po, buf, lit, 1f));
+            out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? com.monolith.f35b.client.mesh.Clear.of(TEX) : solid, (po, buf) -> p.emit(po, buf, lit, 1f, l.left, mo.isEmpty() ? eye : null));
             if (!mo.isEmpty()) ps.popPose();
         }
         if (d > 16) return;
@@ -158,6 +160,7 @@ public final class Cabin {
             case "torq" -> needle(p, arc(l.torque * 0.85f + jig), 0.80f, 0.06f, WHITE);
             case "oil" -> needle(p, arc(l.oil + jig * 0.5f), 0.80f, 0.06f, WHITE);
             case "volt" -> needle(p, arc(l.on ? 0.92f : 0), 0.80f, 0.06f, WHITE);
+            case "az" -> { needle(p, -90 - (float) Math.toDegrees(l.aimAz), 0.80f, 0.09f, AMBER); needle(p, 90 - (float) Math.toDegrees(l.aimAz), 0.40f, 0.05f, WHITE); }
             case "air" -> needle(p, arc(l.on ? 0.78f - (l.brake ? 0.08f : 0) : 0.5f), 0.80f, 0.06f, WHITE);
             default -> { }
         }

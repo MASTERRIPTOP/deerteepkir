@@ -74,6 +74,8 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         public float cloak; public boolean own;
         /** The commander, seen while his hatch is open, and whether that hatch is on the turret; the squad looking over the edge of the hold. */
         public Crew.Rider chief, mechanic;
+        /** I sit in it with the hatch shut: the room in place of the hull. */
+        public com.monolith.f35b.client.cabin.Under.Room room;
         public boolean onTurret, crewed;
         /** How far the turret hatch stands open: a commander at his gun keeps it up whatever the driver does. */
         public float lid;
@@ -118,6 +120,8 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
             s.land[i] = tr.land[i];
         }
         s.chief = s.mechanic = null; s.squad.clear();
+        s.room = s.own ? com.monolith.f35b.client.cabin.Under.room(e, s.q, s.v, pt) : null;
+        if (s.room != null) return;
         s.lid = s.v[HATCH]; s.low = s.v[HATCH]; s.back = 0;
         for (int i = 0, n = e.seats().count(); i < n; i++) {
             float d = e.seats().door(i, pt); int r = e.seats().role(i);
@@ -204,6 +208,13 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         RenderType rt = s.cloak > 0.01f ? RenderTypes.entityTranslucent(tex) : RenderTypes.entityCutoutNoCull(tex);
         final int light = s.lightCoords;
         float[] v = s.v;
+        if (s.room != null) {                                               // through the glass one sees his own barrel, the rest of the machine is round him
+            ps.pushPose(); ps.mulPose(s.q);
+            com.monolith.f35b.client.cabin.Under.draw(s.room, mesh, v[TURRET], (float) g.spec.cg, ps, out, cam, light);
+            ps.translate(0f, (float) -g.spec.cg, 0f); turn(ps, "turret", 0, 1, 0, v[TURRET]); turn(ps, "gun", 1, 0, 0, v[GUN]); ps.translate(0f, 0f, (float) g.spec.recoilLen * v[RECOIL]);
+            for (String n : new String[]{"barrel", "barrell", "barrelr"}) draw(ps, out, rt, n, light);
+            ps.popPose(); return;
+        }
         for (int i = 0; i < 2; i++) if (s.off[i] && s.laid[i] != null && mesh.get("link") != null) {             // it stays where it ran off
             final int side = i; final float[] land = s.land[i];
             ps.pushPose(); ps.translate(s.lies[i].x, s.lies[i].y, s.lies[i].z); ps.mulPose(s.laid[i]); ps.translate(0f, (float) -g.spec.cg, 0f);

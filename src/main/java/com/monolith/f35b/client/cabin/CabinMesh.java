@@ -37,9 +37,28 @@ public final class CabinMesh {
         final float[] d;
         Part(String name, float[] d) { this.name = name; this.d = d; }
 
+        private float[] face;
+        /** Which way every quad looks: square to its diagonals, on the side its corners' normals are. */
+        private float[] faces() {
+            if (face != null) return face;
+            float[] f = new float[d.length / 12];
+            for (int i = 0, q = 0; i + 35 < d.length; i += 36, q += 3) {
+                float ax = d[i + 18] - d[i], ay = d[i + 19] - d[i + 1], az = d[i + 20] - d[i + 2], bx = d[i + 27] - d[i + 9], by = d[i + 28] - d[i + 10], bz = d[i + 29] - d[i + 11];
+                float x = ay * bz - az * by, y = az * bx - ax * bz, z = ax * by - ay * bx, n = 0;
+                for (int k = 0; k < 36; k += 9) n += x * d[i + k + 5] + y * d[i + k + 6] + z * d[i + k + 7];
+                float s = n < 0 ? -1 : 1;
+                f[q] = x * s; f[q + 1] = y * s; f[q + 2] = z * s;
+            }
+            return face = f;
+        }
         public boolean empty() { return d.length == 0; }
-        public void emit(PoseStack.Pose pose, VertexConsumer buf, int light, float a) {
-            for (int i = 0; i < d.length; i += 9) {
+        public void emit(PoseStack.Pose pose, VertexConsumer buf, int light, float a) { emit(pose, buf, light, a, 1, null); }
+        /** The first so many of a row of like things ("rounds*22"): as many as are left. */
+        public void emit(PoseStack.Pose pose, VertexConsumer buf, int light, float a, float share, Vector3f eye) {
+            int star = name.indexOf('*'), all = star < 0 ? 1 : Integer.parseInt(name.substring(star + 1)), end = star < 0 ? d.length : d.length / all * Math.clamp((int) Math.ceil(share * all - 1e-4), 0, all);
+            float[] f = eye == null ? null : faces();
+            for (int i = 0; i < end; i += 9) {
+                if (f != null && i % 36 == 0) { int q = i / 12; if (f[q] * (eye.x - d[i]) + f[q + 1] * (eye.y - d[i + 1]) + f[q + 2] * (eye.z - d[i + 2]) < 0) { i += 27; continue; } }       // its back is turned to him
                 float s = d[i + 8];
                 buf.addVertex(pose, d[i], d[i + 1], d[i + 2]).setColor(s, s, s, a).setUv(d[i + 3], d[i + 4]).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, d[i + 5], d[i + 6], d[i + 7]);
             }
@@ -48,6 +67,8 @@ public final class CabinMesh {
 
     public final Map<String, Part> parts = new LinkedHashMap<>();
     public final List<Seat> crew = new ArrayList<>();
+    /** How many of the seats are for the crew; behind them those of the men in the hold. */
+    public int hold;
     public final List<Plate> screens = new ArrayList<>(), dials = new ArrayList<>(), lamps = new ArrayList<>();
     private static final Map<String, CabinMesh> ALL = new HashMap<>();
     private static final CabinMesh NONE = new CabinMesh();
@@ -72,7 +93,8 @@ public final class CabinMesh {
         try (DataInputStream in = new DataInputStream(new BufferedInputStream(com.monolith.f35b.guard.Guard.read(MonolithF35B.id("cabins/" + key + ".bin")), 1 << 16));
              InputStreamReader js = new InputStreamReader(rm.open(MonolithF35B.id("cabins/" + key + ".json")), StandardCharsets.UTF_8)) {
             int count = in.readUnsignedShort();
-            float unit = count >> 8 != 0 ? 1000f : 4000f;                        // the long ones (An-225) are measured in millimetres
+            float unit = (count >> 8 & 1) != 0 ? 1000f : 4000f;                  // the long ones (An-225) are measured in millimetres
+            boolean columns = (count >> 8 & 2) != 0;                             // packed: see pack_cabin
             count &= 255;
             float ox = in.readFloat(), oy = in.readFloat(), oz = in.readFloat();
             for (; count > 0; count--) {                                       // see write_cabin in tools/preview_cabin.py
@@ -81,6 +103,7 @@ public final class CabinMesh {
                 int vertices = in.readInt() * 4;
                 byte[] raw = new byte[vertices * 14];
                 in.readFully(raw);
+                if (columns) raw = rows(raw, vertices / 4);
                 java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(raw);
                 float[] d = new float[vertices * 9];
                 for (int i = 0; i < d.length; i += 9) {
@@ -97,6 +120,7 @@ public final class CabinMesh {
                 if (p == null) m.parts.put(e.getKey(), p = new Part(e.getKey(), new float[0]));       // hinge of a thing the hull has
                 p.pivot.set(vec(e.getValue().getAsJsonObject().get("pivot"))); p.axis.set(vec(e.getValue().getAsJsonObject().get("axis")));
             }
+            m.hold = j.has("hold") ? j.get("hold").getAsInt() : j.getAsJsonArray("crew").size();
             for (JsonElement e : j.getAsJsonArray("crew")) {
                 JsonObject o = e.getAsJsonObject();
                 m.crew.add(new Seat(vec(o.get("eye")), o.get("yaw").getAsFloat(), o.get("scale").getAsFloat(), o.get("helmet").getAsString(), hand(o.get("r")), hand(o.get("l"))));
@@ -107,6 +131,21 @@ public final class CabinMesh {
             return NONE;
         }
         return m;
+    }
+
+    /** Undoes pack_cabin of tools/preview_cabin.py: every value has a row of its own there, the first corner of a quad as the step from the quad before, the others as steps from the first; so they pack three times as small. */
+    private static byte[] rows(byte[] c, int quads) {
+        byte[] r = new byte[c.length];
+        int at = 0;
+        for (int f = 0; f < 5; f++) for (int k = 0; k < 4; k++, at += 2 * quads) for (int i = 0, was = 0; i < quads; i++) {
+            int to = i * 56 + k * 14 + f * 2, from = k == 0 ? was : (r[i * 56 + f * 2] & 255) << 8 | r[i * 56 + f * 2 + 1] & 255, v = from + ((c[at + i] & 255) << 8 | c[at + quads + i] & 255);
+            r[to] = (byte) (v >> 8); r[to + 1] = (byte) v; was = v;
+        }
+        for (int f = 10; f < 14; f++) for (int k = 0; k < 4; k++, at += quads) for (int i = 0, was = 0; i < quads; i++) {
+            int v = (k == 0 ? was : r[i * 56 + f]) + c[at + i];
+            r[i * 56 + k * 14 + f] = (byte) v; was = v;
+        }
+        return r;
     }
 
     private static void plates(JsonArray a, List<Plate> to, String kind) {
@@ -148,10 +187,27 @@ public final class CabinMesh {
                 Part column = parts.get(n.substring(0, n.length() - 1));
                 yield List.of(new Motion(column.pivot, new Quaternionf().rotationX(0.16f * l.stickY), ZERO), new Motion(p.pivot, new Quaternionf().rotationZ(-0.85f * l.stickX), ZERO));
             }
+            case "tlev" -> List.of(new Motion(p.pivot, new Quaternionf().rotationX(0.34f * Math.clamp((n.endsWith("l") ? -l.stickX : l.stickX) + (l.brake ? 1 : 0), 0, 1) - 0.05f), ZERO));       // the lever on the side he turns to is pulled
+            case "gun" -> List.of(new Motion(p.pivot, new Quaternionf().rotationX(l.aimEl), ZERO));
+            case "breech" -> List.of(new Motion(p.pivot, new Quaternionf().rotationX(l.aimEl), ZERO), new Motion(ZERO, new Quaternionf(), new Vector3f(0, 0, l.recoil)));
+            case "wedge" -> { Vector3f to = parts.get("wedge_to").pivot; float o = l.open(); yield List.of(new Motion(p.pivot, new Quaternionf().rotationX(l.aimEl), ZERO), new Motion(ZERO, new Quaternionf(), new Vector3f(to.x * o, to.y * o, to.z * o + l.recoil))); }
+            case "load", "tray", "case" -> {                                       // from where it lies to behind the breech, then in; the empty one falls out
+                Vector3f a = parts.get("load_0").pivot, b = parts.get("load_1").pivot, c = parts.get("load_2").pivot, at = new Vector3f(); float t = l.load, laid;
+                if (k.equals("case")) { float u = Math.clamp((t - 0.03f) / 0.13f, 0, 1); laid = 1 - u; at.set(c).lerp(b, Math.min(1, u * 1.6f)); at.y -= Math.max(0, u - 0.45f) * Math.max(0, u - 0.45f) * 2.6f; }
+                else if (t < 0.50f || k.equals("tray") && t < 0.80f) { laid = ease(Math.clamp((t - 0.18f) / 0.32f, 0, 1)); at.set(a).lerp(b, laid); }
+                else if (k.equals("tray")) { laid = 1 - ease(Math.clamp((t - 0.80f) / 0.16f, 0, 1)); at.set(a).lerp(b, laid); }
+                else { laid = 1; at.set(b).lerp(c, ease(Math.clamp((t - 0.55f) / 0.20f, 0, 1))); }
+                Part g = parts.get("gun");
+                yield List.of(new Motion(g == null ? ZERO : g.pivot, new Quaternionf().rotationX(l.aimEl * laid), ZERO), new Motion(ZERO, new Quaternionf(), at));
+            }
             case "door" -> List.of(new Motion(p.pivot, new Quaternionf().rotationY(n.endsWith("l") ? -1.15f * l.door : 1.15f * l.doorR), ZERO));
             default -> List.of();
         };
     }
+
+    private static float ease(float t) { return t * t * (3 - 2 * t); }
+    /** Is it to be seen at all now? */
+    public static boolean away(String n, Live l) { return switch (n) { case "load" -> l.load < 0.18f || l.load > 0.78f; case "case" -> l.load < 0.03f || l.load > 0.30f; case "tray" -> l.load < 0.16f || l.load > 0.97f; default -> false; }; }
 
     /** The held point of a control as it stands now, model space. */
     public Vector3f held(Hand h, Live l) {

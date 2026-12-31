@@ -19,7 +19,7 @@ import java.util.List;
  */
 public final class GuideScreen extends Screen {
     /** The pages, in the order of the list. Their words are in the language files: menu.monolith_f35b.guide.<name> and .text */
-    public static final String[] PAGES = {"start", "plane", "auto", "heli", "hook", "cargo", "carrier", "strike", "defence", "space", "arms", "shells", "lock", "captive", "acts", "camera", "citadel", "base", "server"};
+    public static final String[] PAGES = {"start", "tank", "plane", "auto", "heli", "hook", "cargo", "carrier", "strike", "defence", "space", "arms", "shells", "lock", "captive", "acts", "camera", "citadel", "base", "server"};
     private static int page;
     private final Screen back; private float shown, scroll, most; private boolean grab;
 
@@ -42,7 +42,7 @@ public final class GuideScreen extends Screen {
         var o = net.minecraft.client.Minecraft.getInstance().options;
         return Menu.t("guide." + name + ".text").getString()
                 .replace("{engine}", key(KeyBinds.ENGINE)).replace("{up}", key(KeyBinds.UP)).replace("{down}", key(KeyBinds.DOWN)).replace("{gear}", key(KeyBinds.GEAR)).replace("{brake}", key(KeyBinds.BRAKE))
-                .replace("{burner}", key(KeyBinds.AFTERBURNER)).replace("{flares}", key(KeyBinds.FLARES)).replace("{auto}", key(KeyBinds.VTOL)).replace("{hook}", key(KeyBinds.UNHOOK)).replace("{seat}", key(KeyBinds.SEAT))
+                .replace("{burner}", key(KeyBinds.AFTERBURNER)).replace("{flares}", key(KeyBinds.FLARES)).replace("{coax}", key(KeyBinds.COAX)).replace("{auto}", key(KeyBinds.VTOL)).replace("{hook}", key(KeyBinds.UNHOOK)).replace("{seat}", key(KeyBinds.SEAT))
                 .replace("{hud}", key(KeyBinds.HUD)).replace("{look}", key(KeyBinds.LOOK)).replace("{pda}", key(KeyBinds.PDA)).replace("{sneak}", key(o.keyShift)).replace("{use}", key(o.keyUse))
                 .replace("{fwd}", key(o.keyUp)).replace("{back}", key(o.keyDown)).replace("{left}", key(o.keyLeft)).replace("{right}", key(o.keyRight))
                 .replace("{fire}", key(o.keyAttack)).replace("{swap}", key(o.keySwapOffhand));

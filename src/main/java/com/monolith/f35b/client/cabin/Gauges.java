@@ -104,6 +104,20 @@ public final class Gauges {
         return l;
     }
 
+    /** A tank, for the ones who sit inside it: see Under. */
+    public static Live of(com.monolith.f35b.entity.TankEntity e, Quaternionf q, float[] v, float pt) {
+        Live l = base(e, e.model(), q, e.locallyControlled ? e.st.vel : null, pt);
+        l.ru = net.minecraft.client.resources.language.I18n.get("hud.monolith_f35b.speed", 0).contains("км"); l.name = net.minecraft.world.entity.EntityType.getKey(e.getType()).getPath().toUpperCase();
+        float a = v[com.monolith.f35b.entity.TankEntity.SPEED_L], b = v[com.monolith.f35b.entity.TankEntity.SPEED_R], own = e.locallyControlled ? (float) -e.in.turn : Math.clamp((a - b) / 3.5f, -1, 1);
+        l.on = v[com.monolith.f35b.entity.TankEntity.ENGINE] > 0.1f; l.rpm = v[com.monolith.f35b.entity.TankEntity.RPM]; l.kmh = Math.abs(a + b) / 2 * 3.6f; l.temp = l.on ? 0.42f + 0.25f * l.rpm : 0.1f; l.oil = l.on ? 0.45f : 0; l.torque = l.rpm; l.damage = v[com.monolith.f35b.entity.TankEntity.DAMAGE];
+        l.stickX = own; l.stickY = e.locallyControlled ? (float) -e.in.drive * 0.8f : 0; l.steer = -own * 0.14f; l.brake = e.locallyControlled && e.in.brake;
+        l.aimAz = v[com.monolith.f35b.entity.TankEntity.TURRET]; l.aimEl = v[com.monolith.f35b.entity.TankEntity.GUN]; l.recoil = (float) e.spec().recoilLen * v[com.monolith.f35b.entity.TankEntity.RECOIL];
+        int ap = Math.round(v[com.monolith.f35b.entity.TankEntity.AMMO_AP]), he = Math.round(v[com.monolith.f35b.entity.TankEntity.AMMO_HE]), all = e instanceof com.monolith.f35b.entity.FleetTank f ? f.kind().ap + f.kind().he : com.monolith.f35b.entity.TankEntity.MAX_AP + com.monolith.f35b.entity.TankEntity.MAX_HE;
+        l.arms = new String[]{l.ru ? "БРОНЕБ" : "AP", l.ru ? "ФУГАС" : "HE"}; l.ammo = new int[]{ap, he}; l.weapon = Math.round(v[com.monolith.f35b.entity.TankEntity.SHELL]) == com.monolith.f35b.entity.ShellEntity.AP ? 0 : 1; l.left = Math.clamp((ap + he) / (float) Math.max(1, all), 0, 1);
+        double full = e.fired() * e.quick(); l.load = full < 0.8 ? 1 : (float) Math.clamp(1 - (e.reload - (e.reload > 0 ? pt * 0.05 : 0)) / full, 0, 1);
+        return l;
+    }
+
     private static float smooth(float t) { t = Mth.clamp(t, 0, 1); return t * t * (3 - 2 * t); }
     /** Keeps the map under the plane fresh for the one who can see it. */
     public static void tick(Minecraft mc) {

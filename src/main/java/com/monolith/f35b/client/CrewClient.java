@@ -85,6 +85,7 @@ public final class CrewClient implements HudElement {
         }
         if (riders > 0) { lines.add(Component.translatable("hud.monolith_f35b.seat_riders", riding, riders)); tint.add(back ? MINE : riding > 0 ? TAKEN : EMPTY); }
         lines.add(Component.translatable("hud.monolith_f35b.seat_key", KeyBinds.SEAT.getTranslatedKeyMessage())); tint.add(EMPTY);
+        if (mc.player.getVehicle() instanceof com.monolith.f35b.entity.TankEntity t && com.monolith.f35b.client.cabin.Under.has(t, mc.player)) { lines.add(Component.translatable(com.monolith.f35b.client.os.Os.set.under ? "hud.monolith_f35b.hatch_open" : "hud.monolith_f35b.hatch_shut", KeyBinds.FLARES.getTranslatedKeyMessage())); tint.add(EMPTY); }
         int w = 0;
         for (Component c : lines) w = Math.max(w, mc.font.width(c));
         int x = g.guiWidth() - w - 10, y = 48;                                    // under the wind and the rope

@@ -43,7 +43,8 @@ public final class TankHud implements HudElement {
         boolean guns = TankClient.guns, drives = TankClient.drives;
         com.monolith.f35b.entity.Seats crew = t.seats();
         int c = (ready || b != null) && ammo > 0 ? GREEN : AMBER;
-        if (guns) {
+        if (com.monolith.f35b.client.cabin.Under.inside) Optics.state(1, -1, t.damage);         // nothing over the glass and the instruments: they are there to be looked at
+        else if (guns) {
             // centre: where the gunner wants it
             cross(g, cx, cy, c, false);
             mark(g, mc, pt, TankClient.boreHit, 11, 8, c);                    // ring: where the bore points right now
@@ -66,7 +67,7 @@ public final class TankHud implements HudElement {
         }
         if (TankClient.range > 0 && (guns || crew.at(com.monolith.f35b.entity.Seats.COMMANDER) == mc.player)) far(g, cx, cy, TankClient.range); else Optics.range(-1);
         // what the commander points at, for everybody in the vehicle
-        if (crew.remote(com.monolith.f35b.entity.Seats.COMMANDER) != null && crew.held(com.monolith.f35b.entity.Seats.CUPOLA, com.monolith.f35b.entity.Seats.SECOND)) {
+        if (!com.monolith.f35b.client.cabin.Under.inside && crew.remote(com.monolith.f35b.entity.Seats.COMMANDER) != null && crew.held(com.monolith.f35b.entity.Seats.CUPOLA, com.monolith.f35b.entity.Seats.SECOND)) {
             pointer(g, mc, pt, crew.spot(com.monolith.f35b.entity.Seats.CUPOLA));
             if (TankClient.marking) text(g, cx - mc.font.width(t("marking")) / 2, cy + 26, t("marking"), AMBER);
         }

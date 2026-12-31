@@ -57,6 +57,25 @@ public abstract class CameraMixin {
         left.set(-1, 0, 0).rotate(rotation);
     }
 
+    /** Under the armour: the eye is fixed to the seat, the seat to the hull or the turret. */
+    @Inject(method = "setup", at = @At("TAIL"))
+    private void monolith$armour(CallbackInfo ci) {
+        if (!com.monolith.f35b.client.cabin.Under.inside || monolith$elsewhere()) return;
+        float pt = Minecraft.getInstance().getDeltaTracker().getGameTimeDeltaPartialTick(false); var q = com.monolith.f35b.client.cabin.Under.turn(pt); var at = com.monolith.f35b.client.cabin.Under.eye(pt);
+        if (q == null || at == null) return;
+        float shake = BlastClient.shake;
+        if (shake >= 0.01f) {
+            float t = (System.nanoTime() / 1000000L % 100000L) * 0.001f, a = shake * (float) (Math.PI / 180.0);
+            q.rotateX(a * (float) (Math.sin(t * 71) + 0.6 * Math.sin(t * 113))).rotateZ(a * (float) Math.sin(t * 87)).rotateY(a * 0.6f * (float) Math.sin(t * 59));
+        }
+        rotation.set(q); forwards.set(0, 0, -1).rotate(rotation); up.set(0, 1, 0).rotate(rotation); left.set(-1, 0, 0).rotate(rotation);
+        setPosition(at);
+    }
+    /** Some other eye has the picture: a camera on the wall, a replay, a scene of the story. */
+    private static boolean monolith$elsewhere() {
+        return com.monolith.f35b.client.os.Shots.lens || com.monolith.f35b.client.os.CamScreen.now != null || com.monolith.f35b.client.KillCam.now != null || com.monolith.f35b.client.Scene.now != null || com.monolith.f35b.client.SceneScreen.now != null || com.monolith.f35b.client.StoryScene.now != null;
+    }
+
     /** Through the sight beside a gunship's gun: where the gunner turns his head, whatever the wing does. */
     @Inject(method = "setup", at = @At("TAIL"))
     private void monolith$battery(CallbackInfo ci) {
@@ -103,6 +122,7 @@ public abstract class CameraMixin {
     @Inject(method = "setup", at = @At("TAIL"))
     private void monolith$entry(net.minecraft.world.level.Level level, net.minecraft.world.entity.Entity entity, boolean detached, boolean mirrored, float pt, CallbackInfo ci) {
         if (com.monolith.f35b.client.os.CamScreen.now != null || com.monolith.f35b.client.KillCam.now != null || com.monolith.f35b.client.Scene.now != null || com.monolith.f35b.client.SceneScreen.now != null || com.monolith.f35b.client.StoryScene.now != null) return;
+        if (com.monolith.f35b.client.cabin.Under.inside) return;
         net.minecraft.world.phys.Vec3 p = com.monolith.f35b.client.Entry.eye(position(), pt);
         if (p == null) return;
         setPosition(p);

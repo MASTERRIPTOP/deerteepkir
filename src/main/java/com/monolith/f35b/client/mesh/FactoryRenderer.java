@@ -65,6 +65,7 @@ public class FactoryRenderer extends EntityRenderer<FactoryEntity, FactoryRender
     /** Things without an entity of their own are shown as the mesh that comes nearest. */
     private static String mesh(String id) {
         if (id.startsWith("sat_")) return "sats:" + id.substring(4); if (id.equals("command_case")) return "terminal";
+        if (id.equals("rocket_core")) return "rocket:eng,s1"; if (id.equals("rocket_side")) return "rocket:b0"; if (id.equals("rocket_top")) return "rocket:s2,fair0,fair1"; if (id.equals("launch_pad")) return "rocket:eng,s1,b0,b1,b2,b3,s2,fair0,fair1";
         return switch (id) { case "igla_missile" -> "igla"; case "javelin_missile" -> "javelin"; case "vog25", "vog25p", "vg40tb", "gdm40", "vog_sticky" -> "bulldog"; case "nemesis", "c4", "detonator" -> "part_board"; case "titanium_ingot", "aluminium_ingot", "tungsten_ingot" -> "part_alloy"; case "garrison", "tow_rope", "plate_kit" -> "part_steel"; case "exo_cell", "mod_battery" -> "suit_a_reactor"; case "parachute" -> "suit_p_ru"; case "aqualung" -> "suit_a_jetpack"; case "headlamp" -> "suit_a_lantern";
             default -> id.startsWith("plate_") ? "part_steel" : id.startsWith("exo_") ? "suit_x_" + id.substring(4) : id.startsWith("mod_") ? "part_board" : id.startsWith("inj_") ? "suit_a_flask" : id; };
     }
@@ -90,9 +91,9 @@ public class FactoryRenderer extends EntityRenderer<FactoryEntity, FactoryRender
         if (s.box == null) s.part = "";
     }
 
-    /** "sats:eye": one thing out of a file of several. */
+    /** "sats:eye", "rocket:s2,fair0": some things out of a file of several. */
     private static String file(String mesh) { int i = mesh.indexOf(':'); return i < 0 ? mesh : mesh.substring(0, i); }
-    private static boolean shows(String mesh, ObjMesh.Part p) { int i = mesh.indexOf(':'); return i < 0 || p.name.equals(mesh.substring(i + 1)); }
+    private static boolean shows(String mesh, ObjMesh.Part p) { int i = mesh.indexOf(':'); return i < 0 || java.util.Arrays.asList(mesh.substring(i + 1).split(",")).contains(p.name); }
 
     /** Draws it once for nobody and keeps the corners. */
     private static Box measure(EntityRenderState inner) {
