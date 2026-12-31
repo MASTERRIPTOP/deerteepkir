@@ -68,10 +68,11 @@ public final class Ear {
     static double reach(double d, double ref, double far) { if (d >= far) return 0; double e = d / far, g = d <= ref ? 1 : Math.pow(ref / d, 0.6); return g * Math.pow(1 - e * e, 1.5); }
     static double smooth(double d, double a, double b) { double t = Math.max(0, Math.min(1, (d - a) / (b - a))); return t * t * (3 - 2 * t); }
 
-    /** How much of the world outside comes in to where one sits: 1 in the open, a third behind armour. */
+    /** How much of the world outside comes in to where one sits: 1 in the open, more than half with the head out of a hatch, a fifth behind a shut one. */
     public static double open(Minecraft mc) {
         Entity v = mc.player == null ? null : mc.player.getVehicle(); if (v == null) return 1;
-        if (v instanceof TankEntity t) return t == TankClient.tank && t.outsideView ? 1 : mc.options.getCameraType().isFirstPerson() ? 0.34 : 1;
+        if (com.monolith.f35b.client.cabin.Under.inside) return 0.2;                               // the hatch is shut
+        if (v instanceof TankEntity t) return t == TankClient.tank && t.outsideView || !mc.options.getCameraType().isFirstPerson() ? 1 : com.monolith.f35b.client.Sight.zoomed ? 0.34 : 0.62;
         if (!mc.options.getCameraType().isFirstPerson()) return 1;
         if (v instanceof AircraftEntity a) return 0.36 + 0.6 * a.vis[AircraftEntity.CANOPY]; if (v instanceof HeliEntity h) return h == HeliClient.heli && h.eye == 1 ? 1 : 0.55;
         if (v instanceof PickupEntity p) return p.spec.bike ? 1 : 0.66; if (v instanceof TruckEntity t) return t == TruckClient.truck && t.eye == 1 ? 1 : 0.6; if (v instanceof RigEntity r) return r == RigClient.rig && r.eye == 1 ? 1 : 0.6; if (v instanceof LunEntity) return 0.5; return 1;

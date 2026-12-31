@@ -322,10 +322,12 @@ def fight(c,g,s,case=False):
         for i in range(44): a=2*math.pi*i/44; c.box("fine",ci(a,py-.045,rr-.008),(.018,.020,.010),"metal",rot((0,1,0),-math.degrees(a)),0.)
     # eyes
     sd=s.sd; hb=s.B.get("hatch"); hx,hz=((hb[0]+hb[1])/2)[[0,2]] if hb else (tx-sd*.45,tz+.3); rc=max(.20,min(.30,tw*.42)); hx=float(np.clip(hx,tx-tw*.90+rc*1.32,tx+tw*.90-rc*1.32)) if tw*.90>rc*1.32 else tx; hi=tb-rc*1.35-.03; hz=float(np.clip(hz,min(tf+.62+rc,hi),hi)) if not tiny else (tf+tb)/2+.04
+    if k=="btr82": rc=.19; hx=tx-(tw*.90-rc*1.32); s.g=V(.10,ty+.10,s.g[2])                      # its gun lies on the roof, beside the commander's glass
     if not tiny and (hx-tx)*sd>0 and hz-(tf+.60)<.50: hx=tx-sd*abs(hx-tx) if abs(hx-tx)>.12 else tx-sd*max(0.,tw*.90-rc*1.32)
-    xg=tx+sd*min(.52,max(.20,tw*.52)); Eg=V(xg,max(yb+.23,min(ty-.40,g_y(s)+.06)),tf+.60); cw=1. if hx>=tx else -1.
+    twin=abs(float((s.B["barrell"][0]+s.B["barrell"][1])[0]/2)) if "barrell" in s.B else 0.; side_=min(tw-.34,twin+.64) if twin else min(.52,max(.20,tw*.52)); xg=tx+sd*side_; Eg=V(xg,max(yb+.23,min(ty-.40,g_y(s)+.06)),tf+.60); cw=1. if hx>=tx else -1.
     if case: Eg[1]=min(ty-.42,s.fy+1.35)
-    if quick and tw<.62: Eg=V(tx+sd*.26,max(yb+.23,ty-.36),tf+.62)
+    s.Eg=Eg
+    if quick and tw<.62: Eg=V(tx+sd*.26,max(yb+.23,ty-.36),tf+.62); s.Eg=Eg
     # roof ring for the commander
     if ty-Eg[1]<.30: Eg[1]=max(yb+.20,ty-.30)
     # the roof opens under his glass
@@ -336,7 +338,7 @@ def fight(c,g,s,case=False):
     else: zs=window(c,s,Eg,.27,.105); H=sight(c,s,Eg,zs,fl); seat_t(c,p,Eg,fl,"leather" if not s.ww else "tanseat"); crew(c,Eg,"tank",H[0],H[1],scale=.78)
     station(c,s,Ec,hx,hz,fl,tb); crew(c,Ec,"tank",scale=.78); El=None
     if man and tw>.62 or q["arty"] and not q["auto"]:
-        lx=-sd if cw==sd else sd; lz=(tf+.62 if lx!=sd else min(tb-.42,tz+.55)); El=V(tx+lx*min(.52,tw*.52),max(yb+.2,min(ty-.26,fl+1.50)),lz)
+        lx=-sd if cw==sd else sd; lz=(tf+.62 if lx!=sd else min(tb-.42,max(tz+.55,Eg[2]+.80))); El=V(tx+lx*(side_ if twin else min(.52,tw*.52)),max(yb+.2,min(ty-.26,fl+1.50)),lz)
         if lx!=sd: window(c,s,El,.24,.10)
         else: 
             sgn=lx; w0=[a for a in (F((tx+sgn*(tw*.985),El[1],El[2]),(0,0,sgn)),)][0]; carve(c,[p],w0,.24,.10,-.3,.12); rim(c,p,w0,.24,.10,.05,.2)
@@ -432,7 +434,7 @@ def rear(c,s,fl,quick,man):
     p="body"; ty,yb,tb=s.ty,s.py+.05,s.tb; h=ty-yb; w=s.tw*.80; f=F((s.tx,(yb+ty)/2,tb-.004),(-1,0,0)); deep=tb-(s.tz+s.rr*.78); full=not quick and deep>.45 and s.k not in CARO
     if full: return
     k=min(1.,h/.62); a=.24*k if w>.45 else .18*k
-    for i,(x,ns) in enumerate(((-w*.52,("radio"+s.L,"cb"+s.L)),(w*.52,("radio"+s.L,"elec"+s.L)))): rackf(c,p,f.sub(x,-min(h*.40,.02+a*.85),.115),ns if h>.45 else ns[:1],a)
+    for i,(x,ns) in enumerate(((-w*.52,("radio"+s.L,"cb"+s.L)),(w*.52,("radio"+s.L,"elec"+s.L)))): (tb-.23-s.Eg[2]<.24 and abs(f.at(x,0)[0]-s.Eg[0])<a/2+.20) or rackf(c,p,f.sub(x,-min(h*.40,.02+a*.85),.115),ns if h>.45 else ns[:1],a)
     c.box(p,f.at(0,0,.06),(max(.06,w*.52-a/2-.06),h*.30,.055),"quilt" if s.new else s.gear,f.R,.02); cables(c,p,f.at(-w*.9,h*.40,.03),f.at(w*.9,h*.40,.03),4,.007,9)
 def walls_(c,s,fl,Eg,Ec,El,case):
     """Things along the sides: panels, apparatus, cables, a handset, the red cross."""
@@ -533,7 +535,7 @@ def build(k,rays=None):
             for sg in (-1,1): dome(c,"body",sg*s.hw*.55,s.ry,(a+s.tz-s.rr)/2)
         deck(c,s,(s.tx,s.tz,s.rr+.01)); t=Cabin(k+"_t"); t.cell=.2; t.part("body"); fight(t,t,s); out.append(t)
     for q_ in leaks([c]+out): print("  LEAK",q_)
-    face([c]+out)
+    face([c]+out,s.ry)
     for x in [c]+out:
         x.finish(rays=rays or int(os.environ.get("RAYS",48)),reach=.40); f=A+"/cabins/"+x.key+".json"; j=json.load(open(f)); j["hold"]=getattr(x,"hold",len(x.crew)); json.dump(j,open(f,"w"),separators=(",",":"))
     return s
@@ -558,8 +560,8 @@ def leaks(cs):
             e=np.array(m["eye"],np.float32); o=np.zeros(n,np.uint8); k=K.away(fp(e),len(T),fp(T),n,fp(d),o.ctypes.data_as(ctypes.POINTER(ctypes.c_ubyte)))
             if k: q=d[o>0]; w=q.mean(0); R.append("%s %d: %d of %d, mostly towards %s; such as %s"%(c.key,j,k,n,np.round(w,2),np.round(q[::max(1,len(q)//4)][:4],2).tolist()))
     return R
-def face(cs):
-    """Everything shows its good side to whoever sees it, for the game leaves out what turns its back: a quad seen from behind only is turned round, one seen from both sides is made double."""
+def face(cs,flat=None):
+    """Everything shows its good side to whoever sees it, for the game leaves out what turns its back: a quad seen from behind only is turned round, one seen from both sides is made double. flat: the ceiling of the hull at this height is seen from below only, whoever else is above it."""
     so="/tmp/cab/leak2.so"
     if not os.path.exists(so): import subprocess; subprocess.check_call(["gcc","-O3","-march=native","-ffast-math","-shared","-fPIC",os.path.dirname(os.path.abspath(__file__))+"/leak.c","-o",so,"-lm"])
     K=ctypes.CDLL(so); ref=[(c,n,i) for c in cs for n,qs in c.q.items() if "@glass" not in n for i in range(len(qs))]; P=np.array([c.q[n][i][0] for c,n,i in ref],float); N=np.array([c.q[n][i][2] for c,n,i in ref],float).sum(1)
@@ -572,6 +574,7 @@ def face(cs):
     side=[(f*(e-P[:,0])).sum(1) for e in E]
     for e,s in zip(E,side): ix=np.where((s<0)&~back)[0]; back[ix]|=sees(e,ix)
     for e,s in zip(E,side): ix=np.where((s>0)&back&~front)[0]; front[ix]|=sees(e,ix)
+    if flat is not None: back&=~((np.abs(P[:,:,1]-flat).max(1)<.004)&(f[:,1]<0)&(np.abs(f[:,1])>.98*np.linalg.norm(f,axis=1)))
     for j in np.where(back)[0]:
         c,n,i=ref[j]; q=c.q[n][i]; M=[-np.asarray(v,float) for v in q[2]]
         if front[j]: c.q[n].append((q[0],q[1],M))
@@ -582,11 +585,11 @@ def rig_room(k):
     """The two men of a launcher on tracks, side by side before their screens: driver on the left, operator with the radar on the right. <key>_r."""
     ry,dz,tx=RIGS[k]; B,P,Vv,I=IS.mesh(k); b=B.get("hull",B.get("body")); s=NS(k=k,B=dict(B,hull=b),ru=k!="gepard",ww=False,ger=False,old=k in("shilka","gepard","strela10"),fy=b[0][1]+.07,ry=ry-.04,dz=dz,dx=-.5,wall="white",low="grey" if k=="gepard" else "turq",gear="steelo",nr="",q=dict(squad=0)); s.new=True; s.L="_ru" if s.ru else "_en"; s.hw=max(.86,tx-(B["link"][1][0] if "link" in B else .28)-.08); s.W=s.hw; s.tx=0.
     c=Cabin(k+"_r"); c.cell=.2; c.part("body"); X=s.hw; front(c,s,[-X*.49,X*.49],dz+.95,[("txt","eng"),("rad","map")]); [print("  LEAK",q) for q in leaks([c])]; face([c]); c.finish(rays=int(os.environ.get("RAYS",48)),reach=.40); f=A+"/cabins/"+c.key+".json"; j=json.load(open(f)); j["hold"]=len(c.crew); json.dump(j,open(f,"w"),separators=(",",":"))
-CARRY=dict(bobr=(.72,1.98,.88,1.14,-2.35,-.06,2.75,8),strazh=(.78,2.23,.92,1.22,-2.10,.60,3.10,8),shchuka=(.66,1.86,.80,1.02,-.92,.55,2.05,2),mtu72=(.50,1.40,1.00,1.00,-2.05,0,0,0))   # floor, roof, half width below and above, eyes, the hold from and to, men in it
+CARRY=dict(bobr=(.72,1.98,.88,1.14,-2.35,-.06,2.75,8),strazh=(.78,2.23,.92,1.22,-2.10,.60,3.10,8),shchuka=(.66,1.86,.80,1.02,-.92,.55,2.05,2),mtu72=(.50,1.40,1.00,1.00,-2.05,0,0,0),m270=(1.42,2.78,1.18,1.18,-2.35,0,0,0))   # floor, roof, half width below and above, eyes, the hold from and to, men in it
 def carrier(k):
     """Our own carriers: driver and commander before their screens, the squad behind a bulkhead. <key>_r."""
-    fy,ry,hw,W,dz,a,b,n=CARRY[k]; s=NS(k=k,B={"hull":((-hw,fy,dz-1.32),(hw,ry,max(b,dz+1.1)))},ru=True,ww=False,ger=False,old=False,new=True,fy=fy,ry=ry,dz=dz,dx=-.5,wall="cream" if k!="mtu72" else "white",low="oliver" if k!="mtu72" else "turq",gear="steelo",nr="",q=dict(squad=n),L="_ru",hw=hw,W=W,tx=0.,cell=n>0)
-    c=Cabin(k+"_r"); c.cell=.2; c.part("body"); front(c,s,[-hw*.49,hw*.49],dz+.95,[("txt","eng"),("map","cam")])
+    fy,ry,hw,W,dz,a,b,n=CARRY[k]; s=NS(k=k,B={"hull":((-hw,fy,dz-1.32),(hw,ry,max(b,dz+1.1)))},ru=k!="m270",ww=False,ger=False,old=False,new=True,fy=fy,ry=ry,dz=dz,dx=-.5,wall="cream" if k not in("mtu72","m270") else "white",low="oliver" if k!="mtu72" else "turq",gear="steelo",nr="",q=dict(squad=n),L="_ru" if k!="m270" else "_en",hw=hw,W=W,tx=0.,cell=n>0)
+    c=Cabin(k+"_r"); c.cell=.2; c.part("body"); front(c,s,[-hw*.49,hw*.49],dz+.95,[("txt","eng"),("map","cam") if k!="m270" else ("map","sto")])
     if n: X=floor_and_walls(c,s,a,b,None,rear=False,open_front=False); stern_box(c,s,b,X); stern(c,s,b,n); hold(c,s,a+.10,b-.10,n); dome(c,"body",0,ry,(a+b)/2); gear(c,s,F((0,(fy+ry)/2+.06,a+.006)),2*hw-.24,min(.56,(ry-fy)*.46),91)
     [print("  LEAK",q) for q in leaks([c])]; face([c]); c.finish(rays=int(os.environ.get("RAYS",48)),reach=.40); f=A+"/cabins/"+c.key+".json"; j=json.load(open(f)); j["hold"]=2; json.dump(j,open(f,"w"),separators=(",",":"))
 def order(cr,xs,od): return [cr[i] for i in od]

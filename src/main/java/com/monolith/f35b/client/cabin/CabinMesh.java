@@ -86,6 +86,22 @@ public final class CabinMesh {
         return m == NONE ? null : m;
     }
 
+    private static final Map<String, java.util.concurrent.CompletableFuture<CabinMesh>> COMING = new LinkedHashMap<>(16, 0.75f, true);
+    /** The same for the great rooms under the armour: read aside, so that the game does not stop for them; null until it is here. The last few stay in memory. */
+    public static CabinMesh soon(String key) {
+        CabinMesh m = ALL.get(key);
+        if (m == null) {
+            var f = COMING.get(key);
+            if (f == null) {
+                if (com.monolith.f35b.guard.Guard.shut(MonolithF35B.id("cabins/" + key + ".bin"))) return null;
+                COMING.put(key, f = java.util.concurrent.CompletableFuture.supplyAsync(() -> load(key)));
+                if (COMING.size() > 6) { var i = COMING.keySet().iterator(); i.next(); i.remove(); }
+            }
+            m = f.isCompletedExceptionally() ? NONE : f.getNow(NONE);
+        }
+        return m == NONE ? null : m;
+    }
+
     private static CabinMesh load(String key) {
         var rm = Minecraft.getInstance().getResourceManager();
         if (!com.monolith.f35b.guard.Guard.has(MonolithF35B.id("cabins/" + key + ".bin"))) return NONE;

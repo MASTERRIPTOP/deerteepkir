@@ -24,7 +24,7 @@ public final class Packs {
     }
     private static java.lang.reflect.Method shade; private static boolean sought;
     /** Is it the sun that looks just now, for the shadows? */
-    static boolean fromTheSun() {
+    public static boolean fromTheSun() {
         if (!inUse()) return false; if (!sought) { sought = true; try { shade = api.getClass().getMethod("isRenderingShadowPass"); } catch (Throwable e) { shade = null; } }
         if (shade != null) try { return (Boolean) shade.invoke(api); } catch (Throwable e) { shade = null; } return false;
     }

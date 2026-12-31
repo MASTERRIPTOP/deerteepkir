@@ -62,8 +62,8 @@ public final class Under {
     /** Carriers whose first two men ride with their heads out of the hatches. */
     private static final java.util.Set<String> CARRIERS = java.util.Set.of("bobr", "strazh", "shchuka", "mtu72");
 
-    public static CabinMesh hull(Entity e) { return e instanceof TankEntity t ? CabinMesh.of(t.model()) : e instanceof RigEntity r && r.spec.tracked || e instanceof PickupEntity c && CARRIERS.contains(c.spec.id) ? CabinMesh.of(model(e) + "_r") : null; }
-    public static CabinMesh top(Entity e) { return e instanceof TankEntity t ? CabinMesh.of(t.model() + "_t") : null; }
+    public static CabinMesh hull(Entity e) { return e instanceof TankEntity t ? CabinMesh.soon(t.model()) : e instanceof RigEntity r && r.spec.tracked || e instanceof PickupEntity c && CARRIERS.contains(c.spec.id) ? CabinMesh.soon(model(e) + "_r") : null; }
+    public static CabinMesh top(Entity e) { return e instanceof TankEntity t ? CabinMesh.soon(t.model() + "_t") : null; }
 
     /** Where somebody sits inside; null: on the armour, or this machine has no inside. */
     public static Place place(Entity e, Entity p) {
@@ -165,7 +165,7 @@ public final class Under {
 
     /** For the one who sits inside, or null. */
     public static Room room(Entity t, Quaternionf q, float[] vis, float pt) {
-        if (!inside || t != tank) return null;
+        if (!inside || t != tank || com.monolith.f35b.client.mesh.Packs.fromTheSun()) return null;         // the shadow is that of the whole machine
         CabinMesh h = hull(t);
         if (h == null) return null;
         Live l = t instanceof TankEntity a ? Gauges.of(a, q, vis, pt) : t instanceof PickupEntity c ? Gauges.of(c, q, vis, pt) : Gauges.of((RigEntity) t, q, vis, pt); float swing = t instanceof TankEntity ? vis[TURRET] : 0;
@@ -189,6 +189,7 @@ public final class Under {
 
     /** ps: at the middle of the machine, turned with it. The lamps burn as long as there is somebody inside. */
     public static void draw(Room r, ObjMesh mesh, float turret, float cg, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam, int light) {
+        if (com.monolith.f35b.client.mesh.Packs.fromTheSun()) return;
         int lamps = (r.live.on ? 15 : 12) << 4 | Math.min(light >> 20 & 15, 4) << 20;
         lamps = Math.max(lamps & 0xFFFF, light & 0xFFFF) | lamps & 0xFFFF0000;
         if (weeds && WIPE != null) pass(r, mesh, turret, cg, ps, out, cam, lamps, true);
