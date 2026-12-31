@@ -59,7 +59,7 @@ public final class HandsClient {
         for (AbstractClientPlayer p : mc.level.players()) {
             State s = ALL.get(p.getId()); if (s == null) ALL.put(p.getId(), s = new State()); boolean first = p.swinging && (p.swingTime <= 0 || s.swing > p.swingTime); s.swing = p.swinging ? p.swingTime : 9;
             s.walkO = s.walk; double dx = p.getX() - p.xo, dz = p.getZ() - p.zo; s.walk += (Math.min(1, (float) Math.sqrt(dx * dx + dz * dz) * 5) - s.walk) * 0.25f; if (p.isPassenger() || p.isSpectator() || !p.isAlive()) { s.kind = null; continue; }
-            if (p.isUsingItem()) { ItemStack i = p.getUseItem(); Handwork.Kind k = held(i); if (k != s.kind || s.loop || now - s.since < p.getTicksUsingItem() - 3) { s.kind = k; s.loop = false; s.since = now - p.getTicksUsingItem(); s.all = i.getUseDuration(p); s.thing = i.copy(); arm(s, p, p.getUsedItemHand()); } if (k != null) sound(mc, p, k, (int) (now - s.since), s.all); continue; }
+            if (p.isUsingItem()) { ItemStack i = p.getUseItem(); if (i.isEmpty()) i = p.getItemInHand(p.getUsedItemHand()); Handwork.Kind k = held(i); if (k != s.kind || s.loop || now - s.since < p.getTicksUsingItem() - 3) { s.kind = k; s.loop = false; s.since = now - p.getTicksUsingItem(); s.all = i.getUseDuration(p); s.thing = i.copy(); arm(s, p, p.getUsedItemHand()); } if (k != null) sound(mc, p, k, (int) (now - s.since), s.all); continue; }
             if (s.kind == Handwork.Kind.PIN) { s.kind = Handwork.Kind.THROW; s.since = now; s.all = 0; continue; }                    // he has let go of it
             if (s.kind != null && !s.loop && (s.kind.stroke == 0 || now - s.since > s.kind.stroke)) s.kind = null;
             if (first) { InteractionHand h = p.swingingArm == null ? InteractionHand.MAIN_HAND : p.swingingArm; ItemStack i = p.getItemInHand(h); if (i.isEmpty() && s.kind == null && !s.thing.isEmpty() && s.off == (h == InteractionHand.OFF_HAND) && now - s.since < 40) i = s.thing; Handwork.Kind k = Handwork.stroke(name(i)); if (k == null && i.is(ItemTags.SHOVELS) && atMine(mc, p)) k = Handwork.Kind.SPADE; if (k != null && !(s.kind == k && now - s.since < k.stroke * 2 / 3)) { s.kind = k; s.loop = false; s.since = now; s.all = 0; s.thing = i.copy(); arm(s, p, h); sound(mc, p, k, 0, 0); continue; } }
@@ -93,7 +93,7 @@ public final class HandsClient {
         if (h.right) { arm(mc, p, ps, out, light, h.rf, qr, f, !s.left); if (h.item == 1) inFist(mc, p, s.thing, ps, out, light, h.rf, qr, f, h.turn, !s.left); if (h.prop == 1) inFist(mc, p, new ItemStack(Garage.WRENCH), ps, out, light, h.rf, qr, f, new double[3], !s.left); if (h.prop == 2 || h.prop == 3) small(ps, out, light, h.rf, qr, f, h.prop); }
         if (h.left) { arm(mc, p, ps, out, light, h.lf, ql, f, s.left); if (h.item == 2) inFist(mc, p, s.thing, ps, out, light, h.lf, ql, f, h.turn, s.left); if (h.wrapB > h.wrapA) { ps.pushPose(); ps.translate(h.lf[0] * f, h.lf[1], h.lf[2]); ps.mulPose(ql); float r = 2.42f / 16, a = (float) h.wrapA, b = (float) h.wrapB; int c = h.wrap; out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(WHITE), (o, buf) -> box(o, buf, -r, -b, -r, r, -a, r, c, light)); ps.popPose(); } }
         if (h.item == 3) { ps.pushPose(); ps.translate(h.at[0] * f, h.at[1], h.at[2]); turn(ps, h.turn, f); float k = (float) h.size; ps.scale(k, k, k); mc.getEntityRenderDispatcher().getItemInHandRenderer().renderItem(p, s.thing, ItemDisplayContext.NONE, ps, out, light); ps.popPose(); }
-        if (h.hose != null) line(ps, out, light, h, f); return true;
+        if (h.pole != null) shovel(ps, out, light, h.pole, f, s.thing); if (h.hose != null) line(ps, out, light, h, f); return true;
     }
     /** The arm's own space in the eyes': its length runs along the forearm to the knuckles, its front looks up. */
     private static Quaternionf frame(double[] f, double[] e, double roll, int m) {
@@ -110,10 +110,19 @@ public final class HandsClient {
         ps.pushPose(); ps.translate(f[0] * m, f[1], f[2]); ps.mulPose(q); ps.mulPose(new Quaternionf().rotationX((float) -Math.PI / 2)); ps.mulPose(new Quaternionf().rotationY((float) Math.PI)); ps.translate(0, 0.125f, 0); if (turn[0] != 0 || turn[1] != 0 || turn[2] != 0) { ps.translate(0, -0.125f, 0.094f); turn(ps, turn, m); ps.translate(0, 0.125f, -0.094f); }
         mc.getEntityRenderDispatcher().getItemInHandRenderer().renderItem(p, i, right ? ItemDisplayContext.THIRD_PERSON_RIGHT_HAND : ItemDisplayContext.THIRD_PERSON_LEFT_HAND, ps, out, light); ps.popPose();
     }
-    private static final Identifier WHITE = Identifier.withDefaultNamespace("textures/misc/white.png");
+    private static final Identifier WHITE = MonolithF35B.id("textures/misc/white.png");
     /** A spoon, or a needle with its thread. */
     private static void small(PoseStack ps, SubmitNodeCollector out, int light, double[] f, Quaternionf q, int m, int what) {
         ps.pushPose(); ps.translate(f[0] * m, f[1], f[2]); ps.mulPose(q); out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(WHITE), (o, b) -> { if (what == 2) { box(o, b, -0.014f, -0.03f, -0.10f, 0.014f, 0.17f, -0.085f, 0xB9C0C6, light); box(o, b, -0.04f, 0.16f, -0.115f, 0.04f, 0.27f, -0.08f, 0xC9D0D6, light); } else { box(o, b, -0.007f, -0.02f, -0.02f, 0.007f, 0.15f, -0.006f, 0xD6DCE2, light); box(o, b, -0.004f, -0.02f, -0.20f, 0.004f, -0.012f, -0.01f, 0x3C4A2A, light); } }); ps.popPose();
+    }
+    /** A shovel from its handle to its edge, the blade in the colour of what it is made of. */
+    private static void shovel(PoseStack ps, SubmitNodeCollector out, int light, double[] a, int m, ItemStack i) {
+        float dx = (float) (a[3] - a[0]) * m, dy = (float) (a[4] - a[1]), dz = (float) (a[5] - a[2]), len = (float) Math.sqrt(dx * dx + dy * dy + dz * dz); String n = BuiltInRegistries.ITEM.getKey(i.getItem()).getPath();
+        int c = n.startsWith("wooden") ? 0x8A6A3C : n.startsWith("stone") ? 0x8C8C8C : n.startsWith("copper") ? 0xD07A54 : n.startsWith("golden") ? 0xF0CF4A : n.startsWith("diamond") ? 0x5FE0D2 : n.startsWith("netherite") ? 0x4C444A : 0xD2D6D8, d = (c >> 1 & 0x7F7F7F) + (c >> 2 & 0x3F3F3F);
+        Vector3f y = new Vector3f(dx, dy, dz).normalize(), z = new Vector3f(0, 1, 0); z.sub(new Vector3f(y).mul(z.dot(y))).normalize(); Vector3f x = new Vector3f(y).cross(z);
+        ps.pushPose(); ps.translate(a[0] * m, a[1], a[2]); ps.mulPose(new Quaternionf().setFromNormalized(new Matrix3f(x.x, x.y, x.z, y.x, y.y, y.z, z.x, z.y, z.z))); out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(WHITE), (o, b) -> {
+            box(o, b, -0.024f, 0, -0.024f, 0.024f, len - 0.34f, 0.024f, 0x7A5A33, light); box(o, b, -0.09f, -0.03f, -0.026f, 0.09f, 0.022f, 0.026f, 0x5E4426, light); box(o, b, -0.038f, len - 0.42f, -0.038f, 0.038f, len - 0.28f, 0.038f, d, light);
+            box(o, b, -0.15f, len - 0.34f, -0.016f, 0.15f, len - 0.09f, 0.016f, c, light); box(o, b, -0.11f, len - 0.09f, -0.014f, 0.11f, len - 0.03f, 0.014f, c, light); box(o, b, -0.06f, len - 0.03f, -0.012f, 0.06f, len, 0.012f, c, light); box(o, b, -0.022f, len - 0.32f, 0.016f, 0.022f, len - 0.12f, 0.030f, d, light); box(o, b, -0.15f, len - 0.345f, 0.016f, 0.15f, len - 0.325f, 0.030f, d, light); }); ps.popPose();
     }
     /** A tube that hangs a little, and what is at the end of it. */
     private static void line(PoseStack ps, SubmitNodeCollector out, int light, Handwork.Hands h, int m) {
@@ -142,6 +151,6 @@ public final class HandsClient {
         if (h.right) point(r, h.rf, f, k); if (h.left) point(l, h.lf, f, k); m.head.xRot += (float) h.down * k * 0.8f; m.head.yRot += (float) h.aside * f * k * 0.8f;
     }
     private static void point(ModelPart a, double[] p, int f, float k) {
-        double x = -p[0] * f * 16 * 1.15 - a.x, y = 1.2 - (p[1] - 0.12) * 16 - a.y, z = (p[2] + 0.36) * 16 - a.z, d = Math.sqrt(x * x + y * y + z * z); if (d < 1) return; float ax = -(float) Math.acos(Mth.clamp(y / d, -1, 1)), ay = (float) Mth.atan2(-x, -z); a.xRot = Mth.lerp(k, a.xRot, ax); a.yRot = Mth.lerp(k, a.yRot, ay); a.zRot = Mth.lerp(k, a.zRot, 0);
+        double x = -p[0] * f * 16 * 1.15 - a.x, y = 1.2 - (p[1] - Handwork.UP) * 16 - a.y, z = (p[2] + 0.36) * 16 - a.z, d = Math.sqrt(x * x + y * y + z * z); if (d < 1) return; float ax = -(float) Math.acos(Mth.clamp(y / d, -1, 1)), ay = (float) Mth.atan2(-x, -z); a.xRot = Mth.lerp(k, a.xRot, ax); a.yRot = Mth.lerp(k, a.yRot, ay); a.zRot = Mth.lerp(k, a.zRot, 0);
     }
 }

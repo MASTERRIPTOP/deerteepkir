@@ -59,7 +59,7 @@ class Thing:
             q = 8 + f * z; self.box(x - s, y - s, q, x + s, y + s, q + f * .15, "white"); self.box(x - s * .3, y - s * .75, q, x + s * .3, y + s * .75, q + f * .28, "red"); self.box(x - s * .75, y - s * .3, q, x + s * .75, y + s * .3, q + f * .28, "red")
         return self
     def write(self, name, first=None):
-        s = self.size; g = self.grip; t = [round(v, 3) for v in (0 - s * (g[0] - 8), -2 - s * (g[1] - 8), self.out - s * (g[2] - 8))]; f = first or {}; fs = f.get("scale", .5); ft = f.get("move", (0, 2.4, 0)); fr = f.get("turn", (4, -24, 4))
+        s = self.size; g = self.grip; t = [round(v, 3) for v in (0 - s * (g[0] - 8), -2 - s * (g[1] - 8), self.out - s * (g[2] - 8))]; f = first or {}; fs = f.get("scale", .5); ft = f.get("move", (0, 2.4, 0)); fr = f.get("turn", (4, -24, 4)); ft = (ft[0], ft[1] + max(0, 5 - ft[1] - fs * (max(e["to"][1] for e in self.e) - g[1])), ft[2])          # what hangs from its handle is lifted, or one would see the handle alone
         third = {"rotation": [0, 0, 0], "translation": t, "scale": [s] * 3}; one = {"rotation": list(fr), "translation": [round(v, 3) for v in (ft[0] - fs * (g[0] - 8), ft[1] - fs * (g[1] - 8), ft[2] - fs * (g[2] - 8))], "scale": [fs] * 3}
         d = {"textures": {"0": N + "item/hand", "particle": N + "item/hand"}, "elements": self.e, "display": {"thirdperson_righthand": third, "thirdperson_lefthand": third, "firstperson_righthand": one, "firstperson_lefthand": one}}
         os.makedirs(A + "models/item/hand", exist_ok=True); json.dump(d, open(A + "models/item/hand/" + name + ".json", "w"), separators=(",", ":")); DONE[name] = len(self.e)

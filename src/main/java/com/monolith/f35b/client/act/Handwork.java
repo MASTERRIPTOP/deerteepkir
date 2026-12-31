@@ -42,6 +42,8 @@ public final class Handwork {
         public double[] hose, from; public int hoseColour;
         /** A second thing: 1 a wrench, 2 a spoon, 3 a needle in the right hand; 4 the horn of an extinguisher, 5 the end of a hose, both where the line ends. */
         public int prop;
+        /** A shovel by itself: the end of its handle, and the edge of its blade. */
+        public double[] pole;
         /** The body: how far it leans, how much the head goes down and aside, how far he goes down on a knee (0 to 1). */
         public double lean, down, aside, knee, twist;
         Hands r(double x, double y, double z, double ex, double ey, double ez, double roll) { rf[0] = x; rf[1] = y; rf[2] = z; re[0] = ex; re[1] = ey; re[2] = ez; rr = roll; right = true; return this; }
@@ -53,8 +55,8 @@ public final class Handwork {
         Hands line(double[] a, double[] b, int colour) { from = a; hose = b; hoseColour = colour; return this; }
         Hands body(double lean, double down, double aside) { this.lean = lean; this.down = down; this.aside = aside; return this; }
         /** The whole scene, higher and farther off. */
-        private void stage(double y, double z) { shift(y); rf[2] += z; re[2] += z; lf[2] += z; le[2] += z; if (item == 3) at[2] += z; if (hose != null) { hose[2] += z; from[2] += z; } }
-        private void shift(double y) { rf[1] += y; re[1] += y; lf[1] += y; le[1] += y; if (item == 3) at[1] += y; if (hose != null) { hose[1] += y; from[1] += y; } }
+        private void stage(double y, double z) { shift(y); rf[2] += z; re[2] += z; lf[2] += z; le[2] += z; if (item == 3) at[2] += z; if (hose != null) { hose[2] += z; from[2] += z; } if (pole != null) { pole[2] += z; pole[5] += z; } }
+        private void shift(double y) { rf[1] += y; re[1] += y; lf[1] += y; le[1] += y; if (item == 3) at[1] += y; if (hose != null) { hose[1] += y; from[1] += y; } if (pole != null) { pole[1] += y; pole[4] += y; } }
     }
 
     private static double c(double v) { return v < 0 ? 0 : v > 1 ? 1 : v; }
@@ -76,7 +78,9 @@ public final class Handwork {
     }
 
     /** What the hands do {@code t} ticks after they have begun with something that takes {@code all} ticks, or goes on for ever when that is 0 or very much. {@code walk}: how fast he goes, 0 to 1. */
-    public static Hands at(Kind kind, double t, double all, double walk) { Hands h = play(kind, t, all, walk); h.stage(0.12, -0.42); return h; }
+    public static Hands at(Kind kind, double t, double all, double walk) { Hands h = play(kind, t, all, walk); h.stage(UP, -0.42); return h; }
+    /** The scene stands this much higher than its numbers say; what is before one stays free to be looked at. */
+    static final double UP = 0.02;
     private static Hands play(Kind kind, double t, double all, double walk) {
         Hands h = new Hands(); boolean ends = kind.stroke > 0 || all > 0 && all < 2000; if (kind.stroke > 0) all = kind.stroke; double p = ends ? c(t / all) : 0, w = t * 0.05;                        // p how much is done, w seconds
         switch (kind) {
@@ -124,7 +128,7 @@ public final class Handwork {
             case POUR -> { double in = s(t, 0, 6) - s(t, 21, 26), tl = s(t, 4, 10) - s(t, 19, 24); h.r(mix(0.36, 0.30, in), mix(-0.46, -0.10, in), -0.96, 0.66, -0.66, -0.26, 0); h.l(mix(-0.36, -0.10, in), mix(-0.60, -0.32, in), -1.00, -0.62, -0.82, -0.32, 0); h.free(mix(0.30, 0.08, in), mix(-0.62, -0.16, in), -0.88, 6 * sin(t * 0.8) * tl, 14, 78 * tl, 0.52); h.body(0.12, 0.22, -0.1); return h; }
             case KEY -> { double in = s(t, 0, 4) - s(t, 10, 14), k = bump(t, 5, 8); h.r(mix(0.40, 0.18, in), mix(-0.46, -0.16, in), -0.80 - 0.03 * k, 0.60, -0.74, -0.20, 0); h.free(mix(0.36, 0.13, in), mix(-0.34, -0.05, in), -0.84 - 0.03 * k, 8, 16, 0, 0.36); h.body(0, 0.06, 0); return h; }
             case ZAP -> { double k = Math.exp(-t * 0.5) * (t < 0.2 ? 0 : 1); h.r(0.13, -0.17 + 0.03 * k, -0.86 + 0.07 * k, 0.52, -0.66, -0.12, 0); h.l(-0.03, -0.24 + 0.03 * k, -0.82 + 0.06 * k, -0.54, -0.72, -0.16, 0); h.in(1, 8 * k, 0, 0); h.body(-0.02 * k, 0, 0); return h; }
-            case SPADE -> { double dn = s(t, 1, 5) - s(t, 8, 14), y = mix(-0.02, -0.26, dn); h.r(0.20, y, -0.72, 0.62, -0.50, -0.06, 0); h.l(-0.02, y - 0.22, -0.88, -0.56, -0.76, -0.16, 0); h.free(0.08, y - 0.16, -0.86, 24, 0, mix(196, 188, dn), 0.95); h.body(0.18 + 0.22 * dn, 0.34, 0); return h; }
+            case SPADE -> { double dn = s(t, 1, 5) - s(t, 8, 14), ax = 0.36, ay = mix(-0.50, -0.42, dn), az = -0.34, bx = -0.03, by = mix(0.02, -0.16, dn), bz = mix(-1.20, -1.38, dn); h.pole = new double[]{ax, ay, az, bx, by, bz}; h.r(mix(ax, bx, 0.10), mix(ay, by, 0.10), mix(az, bz, 0.10), 0.74, -0.98, 0.16, 0); h.l(mix(ax, bx, 0.44) - 0.03, mix(ay, by, 0.44) - 0.03, mix(az, bz, 0.44), -0.46, -0.98, -0.02, 0); h.item = 0; h.body(0.18 + 0.22 * dn, 0.34, 0); return h; }
             case PROBE -> { double dn = s(t, 2, 9) - s(t, 17, 24), y = mix(-0.14, -0.30, dn); h.r(0.17, y, -0.82, 0.58, y - 0.62, -0.20, 0); h.l(-0.17, y, -0.82, -0.58, y - 0.62, -0.20, 0); h.free(0, y + 0.02, -0.88, -14, 180, 0, 0.55); h.body(0.10 + 0.16 * dn, 0.36, 0); return h; }
             case CHUTE -> { double f = s(t, 0, 4), pull = s(t, 5, 8), dn = s(t, 9, 12); h.r(mix(0.36, 0.08, f) + 0.34 * pull, mix(-0.46, -0.30, f) + 0.08 * pull - 0.5 * dn, mix(-0.60, -0.48, f) - 0.18 * pull, 0.62, -0.70, -0.12, 0); h.item = 0; h.body(0, 0.2 * (1 - pull), 0); return h; }
             case PUTON -> { double up = s(t, 0, 8), dn = s(t, 11, 16); h.r(mix(0.26, 0.24, up), mix(-0.36, 0.16, up) - 0.6 * dn, mix(-0.74, -0.40, up), 0.72, -0.60, -0.10, 0); h.l(mix(-0.26, -0.24, up), mix(-0.36, 0.16, up) - 0.6 * dn, mix(-0.74, -0.40, up), -0.72, -0.60, -0.10, 0); h.free(0, mix(-0.30, 0.34, up), mix(-0.80, -0.44, up), 20 * up, 180, 0, 0.6); if (up > 0.96) h.item = 0; h.body(0, 0.12 * up, 0); return h; }
