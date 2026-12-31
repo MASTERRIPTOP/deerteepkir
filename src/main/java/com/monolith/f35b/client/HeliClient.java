@@ -51,7 +51,7 @@ public final class HeliClient {
     public static boolean incoming;
     /** What the radar above the mast of the AH-64 sees. */
     public static final java.util.List<Entity> CONTACTS = new java.util.ArrayList<>();
-    /** Burning flares everybody can see: place, velocity, age. */
+    /** Flares on their way out: place, velocity, ticks until they catch fire. */
     private static final java.util.List<double[]> FLARES_LIT = new java.util.ArrayList<>();
     private static Vec3 spot;
 
@@ -313,15 +313,7 @@ public final class HeliClient {
     private static void flares(Minecraft mc) {
         if (mc.level == null) { FLARES_LIT.clear(); return; }
         if (mc.isPaused()) return;
-        FLARES_LIT.removeIf(f -> f[6] > 62);
-        for (double[] f : FLARES_LIT) {
-            if (f[6]++ < 0) continue;
-            f[3] *= 0.95; f[5] *= 0.95; f[4] = f[4] * 0.96 - 0.016;
-            for (int i = 0; i < 3; i++) f[i] += f[i + 3];
-            mc.level.addAlwaysVisibleParticle(Fx.END_ROD, true, f[0], f[1], f[2], f[3] * 0.5, f[4] * 0.5, f[5] * 0.5);
-            mc.level.addAlwaysVisibleParticle(Fx.FLAME, true, f[0], f[1], f[2], 0, 0, 0);
-            if (((int) f[6]) % 2 == 0) mc.level.addAlwaysVisibleParticle(Fx.CLOUD, true, f[0], f[1], f[2], 0, 0.01, 0);
-        }
+        FLARES_LIT.removeIf(f -> { if (f[6]++ < 0) return false; mc.level.addAlwaysVisibleParticle(Fx.FLARE, true, f[0], f[1], f[2], f[3], f[4], f[5]); return true; });
     }
 
     private static void sounds(Minecraft mc) {

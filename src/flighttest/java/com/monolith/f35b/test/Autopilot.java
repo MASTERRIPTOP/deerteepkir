@@ -120,6 +120,7 @@ public class Autopilot implements ClientModInitializer {
                     case "garrison" -> garrison();
                     case "jets" -> jets();
                     case "cobra" -> cobra();
+                    case "burner", "skyburn" -> burner();
                     case "ifv" -> ifv();
                     case "raskol" -> raskol();
                     case "lun" -> lun();
@@ -1759,6 +1760,44 @@ public class Autopilot implements ClientModInitializer {
         cobraOf("su47", 97000, 2.15, false);
         cobraOf("f22", 98000, 2.05, false);
     }
+    /** The eye goes along with the jet: how far to the right of it, above and behind, and what in its own axes it looks at. */
+    private void eye(double r, double u, double b, double tr, double tu, double tb) {
+        run(m -> { com.monolith.f35b.client.os.Shots.follow = pt -> {
+            var j = F35BClient.localJet; if (j == null) return; var p = j.getPosition(pt); var o = j.renderQuat(pt); var e = o.transform(new org.joml.Vector3f((float) r, (float) u, (float) b)); var t = o.transform(new org.joml.Vector3f((float) tr, (float) tu, (float) tb)); com.monolith.f35b.client.os.Shots.lensEye = new net.minecraft.world.phys.Vec3(p.x + e.x, p.y + e.y, p.z + e.z);
+            double dx = t.x - e.x, dy = t.y - e.y, dz = t.z - e.z; com.monolith.f35b.client.os.Shots.lensYaw = (float) Math.toDegrees(Math.atan2(-dx, dz)); com.monolith.f35b.client.os.Shots.lensPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))); }; com.monolith.f35b.client.os.Shots.lens = true; });
+    }
+    /** The fire behind a jet and what it leaves in the air, seen from where the film about aircraft has seen it: on the ground over water, in the air by day, at dusk and at night, pulled hard, at the sound, high up; its flares; and the clap of one that goes by. */
+    private void burner() {
+        each("burner", () -> {
+            boolean packs = get(m -> com.monolith.f35b.client.mesh.Packs.inUse()); say("a shader pack is " + (packs ? "on" : "off")); int x = 104000, fov = get(m -> m.options.fov().get());
+            calm(); cmd("kill @e[type=!player]"); cmd("tp @a " + (x + 9) + " -60 -13 40 2"); waitTicks(120); cmd("fill " + (x - 14) + " -61 7 " + (x + 14) + " -61 44 minecraft:water"); cmd("summon monolith_f35b:su57 " + (x + 0.5) + " -58 0.5"); waitTicks(40); cmd("tp @a " + (x + 5) + " -60 -8 40 2"); waitTicks(6); board("su57"); tap(KeyBinds.ENGINE); fly("su57 start", 160);
+            run(m -> m.options.hideGui = true); eye(7, 9, 20, 0, 0, 13); waitTicks(4); shot("burn_a_dry_over_water"); tap(KeyBinds.AFTERBURNER); waitTicks(12); check(get(m -> F35BClient.localJet.vis[AircraftEntity.AB] > 0.5f), "the afterburner is lit on the ground"); shot("burn_b_over_water"); eye(14, 1.5, 9, 0, 0, 9); waitTicks(3); shot("burn_c_ground_side");
+            tap(KeyBinds.GEAR); height(70);
+            for (String[] h : new String[][]{{"day", "3500"}, {"dusk", "12700"}, {"night", "18000"}}) {
+                cmd("time set " + h[1]); fast = 120; keep(true); waitTicks(12); eye(12, 1.2, 8, 0, 0.2, 9); waitTicks(4); shot("burn_d_side_" + h[0]); eye(2.2, 1.5, 25, 0, 0, 6); waitTicks(3); shot("burn_e_behind_" + h[0]); eye(9, 3.5, 21, 0, 0, 7); waitTicks(3); shot("burn_f_quarter_" + h[0]);
+                if (h[0].equals("day")) { eye(8, 14, 12, 0, 0, 10); waitTicks(3); shot("burn_g_above_day"); eye(7, 0.5, -17, 0, 0, 0); waitTicks(3); shot("burn_h_before_day"); }
+                run(m -> m.options.fov().set(30)); eye(30, 25, 250, 0, 0, 0); waitTicks(3); shot("burn_i_afar_" + h[0]); run(m -> m.options.fov().set(fov)); keep(false); height(70);
+            }
+            cmd("time set 3500"); int id = get(m -> F35BClient.localJet.getId()); say("fire and air take " + Math.round(get(m -> com.monolith.f35b.client.JetAir.cost)) + " microseconds of a picture");
+            // pulled hard
+            height(150); fast = 165; keep(true); waitTicks(10); keep(false); eye(8, 6, 24, 0, 0, 2); hold(o -> o.keyDown); waitTicks(9); say("pulled: " + get(m -> com.monolith.f35b.client.JetAir.told(id))); String pulled = get(m -> com.monolith.f35b.client.JetAir.told(id)); shot("burn_j_pull_1"); shot("burn_k_pull_2"); eye(3, 14, 6, 0, 0, 4); shot("burn_l_pull_above"); release(o -> o.keyDown); check(!pulled.contains("pull 0.0") && !pulled.contains("tips ?"), "a wing that is pulled hard leaves threads: " + pulled);
+            // close to the sound
+            height(150); fast = 330; keep(true); waitTicks(4); double son = get(m -> F35BClient.localJet.st.tas / Math.max(0.1, F35BClient.localJet.st.mach)); fast = 0.985 * son; waitTicks(14); String near = get(m -> com.monolith.f35b.client.JetAir.told(id)); say("at the sound (" + Math.round(son) + " m/s): " + near); eye(18, 3, 4, 0, 0, 1); waitTicks(3); shot("burn_m_cone_side"); eye(9, 5, 24, 0, 0, 0); waitTicks(3); shot("burn_n_cone_behind"); check(near.matches(".*cone (0\\.[5-9]|1).*"), "the cone stands about it: " + near); fast = 1.3 * son; waitTicks(20); String past = get(m -> com.monolith.f35b.client.JetAir.told(id)); check(past.contains("cone 0.0"), "past the sound the cone is gone: " + past); keep(false);
+            // high up, where it is cold
+            height(262); fast = 190; keep(true); waitTicks(110); String high = get(m -> com.monolith.f35b.client.JetAir.told(id)); say("high up: " + high); eye(40, -45, 60, 0, 0, 70); waitTicks(3); shot("burn_o_lines_below"); eye(3, 5, 26, 0, 0, 0); waitTicks(3); shot("burn_p_lines_behind"); check(!high.contains("line none") && !high.contains("line 0.0"), "it draws white lines up there: " + high); keep(false);
+            // flares
+            height(120); fast = 120; keep(true); waitTicks(8); eye(14, 5, 36, 0, -2, 14); tap(KeyBinds.FLARES); waitTicks(14); shot("burn_q_flares_1"); shot("burn_r_flares_2"); keep(false); run(m -> m.options.hideGui = false); lensOff(); view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("burn_s_as_he_sees_it"); view(CameraType.FIRST_PERSON); waitTicks(3); shot("burn_t_from_the_seat"); say("fire and air take " + Math.round(get(m -> com.monolith.f35b.client.JetAir.cost)) + " microseconds of a picture");
+            eject("su57"); cmd("kill @e[type=!player]"); cmd("tp @a " + x + " -60 0 0 -20"); waitTicks(60);
+            // somebody goes by faster than his own noise
+            int before = get(m -> com.monolith.f35b.client.JetAir.claps); int[] by = {srv(l -> { var t = com.monolith.f35b.MonolithF35B.SU57.create(l, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED); t.setPos(x - 150, -20, 30); l.addFreshEntity(t); return t.getId(); }), 0};
+            waitTicks(20); everyBeat(s -> { var l = s.overworld(); if (l.getEntity(by[0]) instanceof AircraftEntity e && by[1]++ < 16) { e.st.pos = new V3(x - 150 + by[1] * 20.0, -20, 30); e.st.vel = new V3(400, 0, 0); e.setPos(e.st.pos.x, -20, 30); } }); waitTicks(40); everyBeat(null); int claps = get(m -> com.monolith.f35b.client.JetAir.claps) - before; say("claps heard: " + claps); check(claps == 1, "one that goes by at twice the sound is heard once and all at once: " + claps);
+            cmd("kill @e[type=!player]");
+        });
+    }
+    private volatile double fast;
+    /** Straight on at the speed set, tick by tick. */
+    private void keep(boolean on) { everyTick(on ? m -> { var j = F35BClient.localJet; if (j == null) return; var af = j.airframe(); double v = fast, rho = 1.225 * Math.exp(-Math.max(0, j.getY() - com.monolith.f35b.physics.FlightModel.SEA_LEVEL) * com.monolith.f35b.physics.FlightModel.ALT_SCALE / 8500.0), a = ((af.massEmpty + Math.max(0, j.st.fuel)) * com.monolith.f35b.physics.FlightModel.G / (0.5 * rho * v * v * af.wingArea) - af.cl0) / (af.clAlpha + 0.30 / Math.toRadians(25)); j.st.q = facing(new V3(0, Math.sin(a), -Math.cos(a))); j.st.omega = V3.ZERO; j.st.vel = new V3(0, 0, -v); } : null); }
+    private void lensOff() { run(m -> { com.monolith.f35b.client.os.Shots.follow = null; com.monolith.f35b.client.os.Shots.lens = false; }); waitTicks(2); }
     private V3 here() { return get(m -> { var j = F35BClient.localJet; return j == null ? new V3(m.player.getX(), m.player.getY(), m.player.getZ()) : j.st.pos; }); }
     private int tank(double x, double z) {
         return srv(l -> {

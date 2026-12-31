@@ -62,12 +62,25 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
         return mesh;
     }
 
+    /** The tips of its wings and the mouths of its pipes, seen from the middle of its weight. */
+    public record Air(org.joml.Vector3f[] tips, org.joml.Vector3f[] pipes) { }
+    private Air air;
+    public static Air air(AircraftEntity e) {
+        if (!(Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(e) instanceof MeshRenderer r)) return null; if (r.air != null) return r.air; ObjMesh m = r.mesh(); if (m.parts.isEmpty()) return null;
+        float wide = 0; List<org.joml.Vector3f> pipes = new ArrayList<>(); for (ObjMesh.Part p : m.parts.values()) { if (p.name.startsWith("flame")) { JetFire.Pipe q = JetFire.pipe(p); pipes.add(new org.joml.Vector3f(q.x(), q.y() - r.cgHeight, q.z() + 1.5f)); } else for (int i = 0; i < p.pos.length; i += 3) wide = Math.max(wide, Math.abs(p.pos[i])); }
+        float y = 0, z = -1e9f; for (ObjMesh.Part p : m.parts.values()) if (!p.name.startsWith("flame")) for (int i = 0; i < p.pos.length; i += 3) if (Math.abs(p.pos[i]) > wide - 0.25f && p.pos[i + 2] > z) { z = p.pos[i + 2]; y = p.pos[i + 1]; }
+        if (pipes.isEmpty()) for (int s = -1; s <= 1; s += 2) pipes.add(new org.joml.Vector3f(s * wide * 0.36f, 0, 2));
+        while (pipes.size() > 2) pipes.remove(1);
+        return r.air = new Air(new org.joml.Vector3f[]{new org.joml.Vector3f(-wide, y - r.cgHeight, z), new org.joml.Vector3f(wide, y - r.cgHeight, z)}, pipes.toArray(new org.joml.Vector3f[0]));
+    }
+
     // ------------------------------------------------------------------ state
     public static class MeshState extends EntityRenderState {
         public Quaternionf orientation = new Quaternionf();
         public final float[] v = new float[AircraftEntity.COUNT];
         public float wheelSpin, fanSpin, sweep;
         public boolean inside, blank;
+        public float fire, heat; public int seed;
         public Live live;
         public final List<Crew.Rider> riders = new ArrayList<>();
         public final int[] load = new int[3], max = new int[3];
@@ -83,6 +96,7 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
         super.extractRenderState(e, s, partialTick);
         s.orientation = e.renderQuat(partialTick);
         for (int i = 0; i < s.v.length; i++) s.v[i] = e.vis(i, partialTick);
+        s.fire = JetFire.burning(e, partialTick); s.heat = s.v[ENGINE] < 0.5f ? 0 : Mth.clamp((s.v[N1] - 0.55f) / 0.4f, 0, 1); s.seed = e.getId() * 7;
         s.wheelSpin = Mth.lerp(partialTick, e.wheelRollOld, e.wheelRoll);
         s.fanSpin = Mth.lerp(partialTick, e.fanSpinPrev, e.fanSpin);
         boolean ownEyes = e == F35BClient.localJet && Minecraft.getInstance().options.getCameraType().isFirstPerson();
@@ -118,6 +132,7 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
         for (ObjMesh.Part p : m.parts.values()) {
             boolean isGlass = p.name.endsWith("@glass");
             String name = isGlass ? p.name.substring(0, p.name.length() - 6) : p.name;
+            if (name.startsWith("flame")) { if (s.fire > 0.02f || s.heat > 0.05f) { pose.pushPose(); move(pose, m, p, name, s); JetFire.add(p, pose.last(), s.fire, s.heat, key.equals("fantom"), s.seed + name.length() + name.charAt(name.length() - 1)); pose.popPose(); } continue; }
             boolean bare = isGlass && s.inside;                       // tinted glass is for looking at, not through
             if (hidden(name, s) || bare && !GlassClient.broken()) continue;
             pose.pushPose();
@@ -133,7 +148,6 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
     }
 
     private boolean hidden(String n, MeshState s) {
-        if (n.startsWith("flame")) return s.v[AB] < 0.5f;
         if (n.startsWith("st") && n.charAt(3) == '_') {                          // bombs and missiles disappear as they are used
             int i = n.charAt(2) - '0', k = Integer.parseInt(n.substring(4));
             return k < shown[i] - (int) Math.ceil(shown[i] * s.load[i] / (double) s.max[i]);

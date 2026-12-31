@@ -229,7 +229,7 @@ public class F35BClient implements ClientModInitializer {
         SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof AircraftEntity));
         for (AircraftEntity jet : mc.level.getEntitiesOfClass(AircraftEntity.class, mc.player.getBoundingBox().inflate(200)))
             {
-            gunEffects(jet); vapour(jet);
+            gunEffects(jet);
             if (SOUNDING.add(jet.getId()))
                 for (JetSound.Layer l : JetSound.Layer.values())
                     if ((l != JetSound.Layer.FAN || jet.airframe().hasLiftSystem()) && (l != JetSound.Layer.GATLING || jet.arms()[0].type() == com.monolith.f35b.entity.JetArms.GATLING)) mc.getSoundManager().play(new JetSound(jet, l));
@@ -237,18 +237,6 @@ public class F35BClient implements ClientModInitializer {
     }
 
     /** Flash, smoke and noise of a gun somebody is firing. */
-    /** Pulled hard through the air, a wing makes its own cloud: over the roots, where the flow lets go, and in two threads off the tips. On every jet in sight, whoever flies it. */
-    private static void vapour(AircraftEntity jet) {
-        float steep = jet.vis[AircraftEntity.LEF];                                        // the leading edges go down with the angle the air meets the wing at, and every client is told of them
-        double vx = jet.getX() - jet.xOld, vy = jet.getY() - jet.yOld, vz = jet.getZ() - jet.zOld, speed = Math.sqrt(vx * vx + vy * vy + vz * vz) * 20;
-        if (steep < 0.8f || speed < 42 || speed > 400 || jet.st.onGround) return;
-        var l = jet.level(); var r = l.getRandom(); var q = jet.st.q; double half = jet.airframe().span * 0.5, much = Math.min(1, (speed - 42) / 45) * (steep - 0.8) * 5;
-        for (int i = 0, n = (int) Math.ceil(much * 7); i < n; i++) {
-            V3 p = q.rot(new V3((i % 2 == 0 ? -1 : 1) * half * (0.16 + 0.3 * r.nextDouble()), 0.45 + 0.5 * r.nextDouble(), 0.4 + 2.2 * r.nextDouble())); double back = r.nextDouble();
-            l.addAlwaysVisibleParticle(com.monolith.f35b.Fx.CLOUD, true, jet.getX() + p.x - vx * back, jet.getY() + p.y - vy * back, jet.getZ() + p.z - vz * back, vx * 0.55, vy * 0.55 + 0.01, vz * 0.55);
-        }
-        if (much > 0.3) for (int s = -1; s <= 1; s += 2) { V3 p = q.rot(new V3(s * half, 0.1, 1.2)); l.addAlwaysVisibleParticle(com.monolith.f35b.Fx.CLOUD, true, jet.getX() + p.x, jet.getY() + p.y, jet.getZ() + p.z, vx * 0.2, vy * 0.2, vz * 0.2); }
-    }
     private static void gunEffects(AircraftEntity jet) {
         boolean fire = jet.vis[AircraftEntity.GUNFIRE] > 0.5f, was = jet.visOld[AircraftEntity.GUNFIRE] > 0.5f;
         boolean gatling = jet.arms()[0].type() == com.monolith.f35b.entity.JetArms.GATLING;

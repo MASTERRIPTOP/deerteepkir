@@ -9,7 +9,7 @@ public final class Packs {
     private static boolean looked, use;
     private static long next;
 
-    static boolean inUse() {
+    public static boolean inUse() {
         long now = System.currentTimeMillis();
         if (now < next) return use;
         next = now + 500;
@@ -21,6 +21,12 @@ public final class Packs {
         }
         if (ask != null) try { use = (Boolean) ask.invoke(api); } catch (Throwable e) { use = true; }
         return use;
+    }
+    private static java.lang.reflect.Method shade; private static boolean sought;
+    /** Is it the sun that looks just now, for the shadows? */
+    static boolean fromTheSun() {
+        if (!inUse()) return false; if (!sought) { sought = true; try { shade = api.getClass().getMethod("isRenderingShadowPass"); } catch (Throwable e) { shade = null; } }
+        if (shade != null) try { return (Boolean) shade.invoke(api); } catch (Throwable e) { shade = null; } return false;
     }
     /** Iris leaves out of its picture whatever is drawn in a way it has never heard of. Our glass and our soft smoke are ways of our own, so with a shader pack there were none: it is told what they are like. */
     public static void tell(com.mojang.blaze3d.pipeline.RenderPipeline p, String... like) {
