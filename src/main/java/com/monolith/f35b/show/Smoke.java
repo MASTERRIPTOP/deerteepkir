@@ -22,7 +22,7 @@ import java.util.Map;
  */
 public final class Smoke {
     private Smoke() { }
-    /** "" or nothing: no smoke. One colour in hexadecimal: a thick thread behind the tail. Three with strokes between: the left wing, the tail, the right wing. "rainbow": three that change on the way. */
+    /** "" or nothing: no smoke. One colour in hexadecimal: a thick thread behind the tail. Three with strokes between: the left wing, the tail, the right wing. "rainbow": three that change on the way. Behind it "~" and ticks: how long the thread stands in the sky. */
     public static final AttachmentType<String> SMOKE = AttachmentRegistry.create(MonolithF35B.id("smoke"), b -> b.syncWith(ByteBufCodecs.STRING_UTF8, AttachmentSyncPredicate.all()));
     /** The lamps: by themselves near the ground and in a show, always, never. */
     public static final AttachmentType<Integer> LAMPS = AttachmentRegistry.create(MonolithF35B.id("lamps"), b -> b.persistent(Codec.INT).syncWith(ByteBufCodecs.VAR_INT, AttachmentSyncPredicate.all()));
@@ -31,7 +31,7 @@ public final class Smoke {
     public record Paint(String id, String ru, String en, String word) { }
     public static final List<Paint> ALL = List.of(
             new Paint("white", "Белый", "White", "F4F6F8"), new Paint("red", "Красный", "Red", "F02A22"), new Paint("blue", "Синий", "Blue", "2A6BFF"), new Paint("yellow", "Жёлтый", "Yellow", "FFD21E"),
-            new Paint("green", "Зелёный", "Green", "2FD24C"), new Paint("orange", "Оранжевый", "Orange", "FF7F1A"), new Paint("violet", "Фиолетовый", "Violet", "9A3CFF"), new Paint("pink", "Розовый", "Pink", "FF6FB4"),
+            new Paint("green", "Зелёный", "Green", "2FD24C"), new Paint("orange", "Оранжевый", "Orange", "FF7F1A"), new Paint("violet", "Лиловый", "Violet", "9A3CFF"), new Paint("pink", "Розовый", "Pink", "FF6FB4"),
             new Paint("black", "Чёрный", "Black", "1C1C20"), new Paint("mono", "МОНОЛИТ", "MONOLITH", "F02A22/1C1C20/F02A22"), new Paint("land", "Моя страна", "My country", ""), new Paint("rainbow", "Радуга", "Rainbow", "rainbow"));
     /** The colours of a flag, from the left wing to the right one. */
     private static final Map<String, String> FLAG = Map.ofEntries(Map.entry("ru", "F4F6F8/2A6BFF/F02A22"), Map.entry("ua", "2A8BFF/2A8BFF/FFD21E"), Map.entry("us", "F02A22/F4F6F8/2A6BFF"), Map.entry("de", "1C1C20/F02A22/FFC21E"), Map.entry("gb", "2A6BFF/F4F6F8/F02A22"), Map.entry("fr", "2A6BFF/F4F6F8/F02A22"),

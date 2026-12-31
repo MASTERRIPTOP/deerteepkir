@@ -37,7 +37,7 @@ public final class AppShow extends App {
         // the team
         int h = u.y + u.h - y - 4; if (h < 40) return; u.soft(X, y, W, h, CARD); u.box(X, y + 3, 2, h - 6, RED); u.text(L("Пилотажная группа «Монолит»", "The aerobatic team of MONOLITH"), X + 8, y + 5, INK); int bw = 104;
         u.wrap(L("Пять Су-57, минута программы: клин, фонтан, сердце со стрелой, радужное кольцо и проход над головой. Встань лицом туда, где хочешь это видеть.", "Five Su-57, a minute: a wedge, a fountain, a heart with an arrow, a ring of five colours and a pass over your head. Face the place where you want it."), X + 8, y + 17, W - bw - 20, DIM);
-        if (u.button(Os.boss ? L("Вызвать", "Send for it") : L("Заказать", "Order"), X + W - bw - 5, y + 6, bw, 20)) Os.send("show", "what", "team"); u.spot("team", X + W - bw - 5, y + 6, bw, 20); u.mid(Os.boss ? L("для админа бесплатно", "free for staff") : AirShow.PRICE + L(" кр", " cr"), X + W - bw - 5, y + 30, bw, AMBER);
+        if (u.button(Os.boss ? L("Вызвать", "Send for it") : L("Заказать", "Order"), X + W - bw - 5, y + 6, bw, 20)) Os.send("show", "what", "team"); u.spot("team", X + W - bw - 5, y + 6, bw, 20); u.mid(Os.boss ? L("бесплатно", "free for staff") : AirShow.PRICE + L(" кр", " cr"), X + W - bw - 5, y + 30, bw, AMBER);
         if (Os.boss && h > 56 && u.button(L("Остановить", "Stop it"), X + W - bw - 5, y + h - 20, bw, 16)) Os.send("show", "what", "stop");
     }
 }

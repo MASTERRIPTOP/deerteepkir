@@ -35,7 +35,7 @@ public final class ShowClient {
     /** Ticks a place of a thread lasts, and how many places a thread has at most. */
     private static final int LIFE = 520, PLACES = 300;
     private static final class Thread {
-        Entity of; int id, k; boolean on; int n; final V3[] p = new V3[PLACES]; final int[] c = new int[PLACES], born = new int[PLACES]; final float[] a = new float[PLACES];
+        Entity of; int id, k; boolean on; int n; final V3[] p = new V3[PLACES]; final int[] c = new int[PLACES], born = new int[PLACES]; final float[] a = new float[PLACES]; int life = LIFE;
         void put(V3 at, int colour, int tick, float much) {
             if (n > 1 && a[0] > 0 && much > 0 && p[0].sub(p[1]).len() < 3.2) { p[0] = at; return; }               // the newest place goes with the machine until it is far enough from the last
             if (n == PLACES) n--; System.arraycopy(p, 0, p, 1, n); System.arraycopy(c, 0, c, 1, n); System.arraycopy(born, 0, born, 1, n); System.arraycopy(a, 0, a, 1, n); p[0] = at; c[0] = colour; born[0] = tick; a[0] = much; n++;
@@ -45,9 +45,12 @@ public final class ShowClient {
     /** For the trials: how many threads stand in the sky and how many places they have together; how many lamps burned in the last picture. */
     public static int lamps; public static String told() { int n = 0; for (Thread t : ALL.values()) n += t.n; return ALL.size() + " threads, " + n + " places, " + lamps + " lamps"; }
 
-    public static void init() { ClientTickEvents.END_CLIENT_TICK.register(ShowClient::tick); }
+    public static void init() { ClientTickEvents.END_CLIENT_TICK.register(ShowClient::tick); RaceClient.init(); }
 
+    /** "~" and ticks behind the colours: how long the thread stands in the sky. */
+    private static int life(String s) { int i = s.indexOf('~'); try { return i < 0 ? LIFE : Math.max(40, Math.min(LIFE, Integer.parseInt(s.substring(i + 1)))); } catch (NumberFormatException e) { return LIFE; } }
     private static int[] colours(String s, int t) {
+        int cut = s.indexOf('~'); if (cut >= 0) s = s.substring(0, cut);
         if (s.equals("rainbow")) { int[] o = new int[3]; for (int i = 0; i < 3; i++) o[i] = Mth.hsvToRgb(Mth.positiveModulo(t / 160f + i * 0.09f, 1f), 0.86f, 1f) & 0xFFFFFF; return o; }
         String[] w = s.split("/"); int[] o = new int[w.length]; try { for (int i = 0; i < o.length; i++) o[i] = Integer.parseInt(w[i], 16) & 0xFFFFFF; } catch (NumberFormatException e) { return new int[]{0xF4F6F8}; } return o;
     }
@@ -60,14 +63,14 @@ public final class ShowClient {
     private static boolean runs(Entity e) { return e instanceof AircraftEntity j ? j.vis[AircraftEntity.N1] > 0.12f || j.vis[AircraftEntity.ENGINE] > 0.5f : e instanceof HeliEntity h && h.vis[HeliEntity.ROTOR] > 0.15f; }
 
     private static void tick(Minecraft mc) {
-        LocalPlayer me = mc.player; if (mc.level == null || me == null) { ALL.clear(); here = null; return; } if (here != mc.level) { ALL.clear(); here = mc.level; } if (mc.isPaused()) return; tick++;
+        LocalPlayer me = mc.player; if (mc.level == null || me == null) { ALL.clear(); here = null; RaceClient.leave(); return; } if (here != mc.level) { ALL.clear(); here = mc.level; } if (mc.isPaused()) return; tick++;
         while (KeyBinds.SMOKE.consumeClick()) press(mc, me);
         for (Thread t : ALL.values()) t.on = false;
         for (Entity e : mc.level.entitiesForRendering()) {
             if (!Smoke.fit(e)) continue; String s = Smoke.of(e); if (s.isEmpty() || !runs(e)) continue; int[] c = colours(s, tick); Vector3f[] m = mouths(e, c.length); if (m == null) continue; V3 p = new V3(e.getX(), e.getY(), e.getZ()); Quat q = lies(e);
-            for (int k = 0; k < m.length; k++) { long id = e.getId() * 4L + k; Thread t = ALL.get(id); if (t == null || t.of != e) { if (t != null) ALL.put(-(long) tick * 8 - k - 1, t); t = new Thread(); t.of = e; t.id = e.getId(); t.k = k; ALL.put(id, t); } t.on = true; t.put(JetAir.at(p, q, m[k]), c[Math.min(k, c.length - 1)], tick, 1); }
+            for (int k = 0; k < m.length; k++) { long id = e.getId() * 4L + k; Thread t = ALL.get(id); if (t == null || t.of != e) { if (t != null) ALL.put(-(long) tick * 8 - k - 1, t); t = new Thread(); t.of = e; t.id = e.getId(); t.k = k; ALL.put(id, t); } t.on = true; t.life = life(s); t.put(JetAir.at(p, q, m[k]), c[Math.min(k, c.length - 1)], tick, 1); }
         }
-        for (Iterator<Thread> it = ALL.values().iterator(); it.hasNext(); ) { Thread t = it.next(); if (!t.on && t.n > 0 && t.a[0] > 0) t.put(t.p[0], t.c[0], tick, 0); while (t.n > 0 && tick - t.born[t.n - 1] > LIFE) t.n--; if (t.n == 0 && !t.on) it.remove(); }
+        for (Iterator<Thread> it = ALL.values().iterator(); it.hasNext(); ) { Thread t = it.next(); if (!t.on && t.n > 0 && t.a[0] > 0) t.put(t.p[0], t.c[0], tick, 0); while (t.n > 0 && tick - t.born[t.n - 1] > t.life) t.n--; if (t.n == 0 && !t.on) it.remove(); }
     }
     /** The key of the smoke: on in the colours that were chosen last, and off. */
     private static void press(Minecraft mc, LocalPlayer me) {
@@ -89,15 +92,15 @@ public final class ShowClient {
     /** Where the thread runs now: the wind has bent it, each place in its own way, the more the older it is. */
     private static Vector3f[] places(Thread t, float pt) {
         if (t.n < 2) return null; Vector3f[] q = new Vector3f[t.n]; float near = 1e9f;
-        for (int i = 0; i < t.n; i++) { double age = tick - t.born[i] + pt, w = Math.min(1.9, age * 0.0052); int h = t.born[i] * 7 + t.k * 131; V3 p = t.p[i]; if (i == 0 && t.on && t.of != null && !t.of.isRemoved()) p = head(t, pt); q[i] = JetAir.from(new V3(p.x + (Math.sin(h * 0.13 + age * 0.011) + 0.5 * Math.sin(h * 0.37)) * w + age * 0.006, p.y + (Math.sin(h * 0.19 + 2) * 0.7 + 0.35 * Math.sin(h * 0.41)) * w + age * 0.0045, p.z + (Math.cos(h * 0.11 + age * 0.009) + 0.5 * Math.cos(h * 0.31)) * w)); near = Math.min(near, q[i].lengthSquared()); }
+        for (int i = 0; i < t.n; i++) { double age = tick - t.born[i] + pt, w = Math.min(2.4, age * 0.0072), h = t.born[i] * 0.62 + t.k * 131 + t.id * 7; V3 p = t.p[i]; if (i == 0 && t.on && t.of != null && !t.of.isRemoved()) p = head(t, pt); q[i] = JetAir.from(new V3(p.x + (Math.sin(h * 0.13 + age * 0.011) + 0.45 * Math.sin(h * 0.37)) * w + age * 0.006, p.y + (Math.sin(h * 0.19 + 2) * 0.7 + 0.3 * Math.sin(h * 0.41)) * w + age * 0.0045, p.z + (Math.cos(h * 0.11 + age * 0.009) + 0.45 * Math.cos(h * 0.31)) * w)); near = Math.min(near, q[i].lengthSquared()); }
         return near > 520 * 520 ? null : q;
     }
     private static V3 head(Thread t, float pt) {
-        Entity e = t.of; Quaternionf o = e instanceof AircraftEntity j ? j.renderQuat(pt) : ((HeliEntity) e).renderQuat(pt); Vector3f[] m = mouths(e, 3); if (m == null) return t.p[0]; String s = Smoke.of(e); boolean three = s.equals("rainbow") || s.indexOf('/') > 0; Vector3f at = three ? m[Math.min(2, t.k)] : m[1];
+        Entity e = t.of; Quaternionf o = e instanceof AircraftEntity j ? j.renderQuat(pt) : ((HeliEntity) e).renderQuat(pt); Vector3f[] m = mouths(e, 3); if (m == null) return t.p[0]; String s = Smoke.of(e); boolean three = s.startsWith("rainbow") || s.indexOf('/') > 0; Vector3f at = three ? m[Math.min(2, t.k)] : m[1];
         return new V3(Mth.lerp(pt, e.xOld, e.getX()), Mth.lerp(pt, e.yOld, e.getY()), Mth.lerp(pt, e.zOld, e.getZ())).add(new Quat(o.x, o.y, o.z, o.w).rot(new V3(at.x, at.y, at.z)));
     }
-    private static float strong(Thread t, int i, float pt) { float age = tick - t.born[i] + pt, x = Math.max(0, 1 - age / LIFE); return t.a[i] * Math.min(1, x * 1.9f) * (0.82f + 0.18f * (float) JetAir.any(t.born[i], t.k + 3)); }
-    private static float wide(Thread t, int i, float pt) { float age = Math.max(0, tick - t.born[i] + pt); return (float) (0.42 + 2.3 * (1 - Math.exp(-age / 70)) + age * 0.0042); }
+    private static float strong(Thread t, int i, float pt) { float age = tick - t.born[i] + pt, x = Math.max(0, 1 - age / t.life); return t.a[i] * Math.min(1, x * 2.1f) * (0.82f + 0.18f * (float) JetAir.any(t.born[i], t.k + 3)); }
+    private static float wide(Thread t, int i, float pt) { float age = Math.max(0, tick - t.born[i] + pt); return (float) (0.55 + 2.9 * (1 - Math.exp(-age / 75)) + age * 0.005); }
     private static void band(VertexConsumer b, Thread t, Vector3f[] q, float pt, float share, float much) {
         int n = q.length, step = q[0].length() > 260 ? 2 : 1; Vector3f lastL = null, lastR = null; float lastA = 0; int lastC = 0;
         for (int i = 0; i < n; i = i + step < n || i == n - 1 ? i + step : n - 1) {
@@ -129,11 +132,11 @@ public final class ShowClient {
             Vector3f left = JetAir.from(JetAir.at(p, q, new Vector3f(-wing, m[0].y, m[0].z))), right = JetAir.from(JetAir.at(p, q, new Vector3f(wing, m[2].y, m[2].z))), tail = JetAir.from(JetAir.at(p, q, new Vector3f(0, m[1].y + 0.5f, m[1].z + 0.3f))); if (left.length() > 640) continue;
             glow(left, size, 1f, 0.10f, 0.06f, dim); glow(right, size, 0.08f, 1f, 0.28f, dim); glow(tail, size * 0.8f, 1f, 0.95f, 0.85f, dim * 0.8f);
             double beat = t % 26; if (beat < 1.6 || beat > 4 && beat < 5.6) { flash(left, size, dim); flash(right, size, dim); } float breath = (float) Math.max(0, Math.sin(t * 0.24)); breath *= breath * breath; if (breath > 0.05f) { Vector3f back = JetAir.from(JetAir.at(p, q, new Vector3f(0, jet ? 1.5f : 1.9f, 0))); JetAir.spark(back, 1.5f * size, 1f, 0.12f, 0.06f, 0.55f * breath * dim); JetAir.spark(back, 0.4f * size, 1f, 0.6f, 0.5f, breath); lamps++; }
-            if (down) { V3 f = q.forward(); for (int k = -1; k <= 1; k += 2) { Vector3f a = JetAir.from(JetAir.at(p, q, new Vector3f(k * (jet ? 1.3f : 0.6f), -0.7f, jet ? -4.2f : -2.6f))); float len = a.length(); if (len < 0.5f) continue; float to = (float) -(a.x * f.x + a.y * f.y + a.z * f.z) / len; if (to < 0.15f) continue; float s = (to - 0.15f) / 0.85f; s *= s * s; JetAir.spark(a, (1.2f + 5f * s) * size, 1f, 0.96f, 0.86f, (0.12f + 0.5f * s) * dim); JetAir.spark(a, (0.5f + 0.9f * s) * size, 1f, 1f, 0.97f, 0.35f + 0.65f * s); lamps++; } }
+            if (down) { V3 f = q.forward(); for (int k = -1; k <= 1; k += 2) { Vector3f a = JetAir.from(JetAir.at(p, q, new Vector3f(k * (jet ? 1.3f : 0.6f), -0.7f, jet ? -4.2f : -2.6f))); float len = a.length(); if (len < 0.5f) continue; float to = (float) -(a.x * f.x + a.y * f.y + a.z * f.z) / len; if (to < 0.15f) continue; float s = (to - 0.15f) / 0.85f; s *= s * s; JetAir.spark(a, (1.2f + 5.4f * s) * size, 1f, 0.95f, 0.84f, (0.10f + 0.34f * s) * dim); JetAir.spark(a, (0.6f + 1.5f * s) * size, 1f, 0.97f, 0.9f, (0.16f + 0.3f * s) * dim); JetAir.spark(a, (0.28f + 0.3f * s) * size, 1f, 1f, 1f, 0.5f + 0.5f * s); lamps++; } }
         }
     }
     private static double ground(Minecraft mc, Entity e) { return mc.level.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING, Mth.floor(e.getX()), Mth.floor(e.getZ())); }
     private static void glow(Vector3f p, float size, float r, float g, float b, float a) { JetAir.spark(p, 1.15f * size, r, g, b, 0.5f * a); JetAir.spark(p, 0.32f * size, 0.5f + 0.5f * r, 0.5f + 0.5f * g, 0.5f + 0.5f * b, Math.min(1, a + 0.3f)); lamps++; }
-    private static void flash(Vector3f p, float size, float a) { JetAir.spark(p, 3.4f * size, 0.9f, 0.95f, 1f, 0.55f * a); JetAir.spark(p, 0.8f * size, 1f, 1f, 1f, 1f); lamps++; }
+    private static void flash(Vector3f p, float size, float a) { JetAir.spark(p, 2.3f * size, 0.9f, 0.95f, 1f, 0.42f * a); JetAir.spark(p, 0.55f * size, 1f, 1f, 1f, 1f); lamps++; }
     private ShowClient() { }
 }

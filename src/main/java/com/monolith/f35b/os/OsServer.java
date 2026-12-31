@@ -149,6 +149,7 @@ public final class OsServer {
         // a camera on a tripod is looked through and filmed from with bare hands too: its owner needs no pocket computer for that
         if (op.equals("cams")) { CompoundTag r = new CompoundTag(); r.put("cams", cams(p)); tell(p, "cams", r); return; }
         if (op.equals("film")) { filming(p, t.getBooleanOr("on", false), t.getLongOr("cam", 0)); return; }
+        if (op.equals("race")) { com.monolith.f35b.race.Race.hear(p, t.getStringOr("op", ""), t); return; }
         if (op.equals("show")) { com.monolith.f35b.show.AirShow.hear(p, t); return; }                          // a pilot has the key of it without a pocket computer
         if (op.startsWith("hi.")) { com.monolith.f35b.war.Greet.hear(p, op.substring(3)); return; }
         if (!linked(p) && !(op.startsWith("w.") && com.monolith.f35b.war.Greet.open(p))) return;

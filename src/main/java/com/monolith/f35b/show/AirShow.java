@@ -53,7 +53,7 @@ public final class AirShow {
         boolean smokes(double t) { int i = where(t); return i >= from && i < till; }
     }
     /** One machine on one way: when it begins, the colour behind it, and what it does besides. */
-    private static final class Act { double from; Pen way; String paint; double roll0 = 1e9, roll1 = 1e9, flares = -1; boolean burn; AircraftEntity e; Quat q; boolean over; Act(double from, Pen way, String paint) { this.from = from; this.way = way; this.paint = paint; } Act rolls(double a, double b) { roll0 = a; roll1 = b; return this; } Act burns() { burn = true; return this; } }
+    private static final class Act { double from; Pen way; String paint; double roll0 = 1e9, roll1 = 1e9, flares = -1; int life = 215; boolean burn; AircraftEntity e; Quat q; boolean over; Act(double from, Pen way, String paint) { this.from = from; this.way = way; this.paint = paint; } Act rolls(double a, double b) { roll0 = a; roll1 = b; return this; } Act burns() { burn = true; return this; } }
 
     private static List<Act> programme(String[] land) {
         List<Act> o = new ArrayList<>(); String a = land[0], b = land[1], c = land[2]; double v = 46;
@@ -68,12 +68,12 @@ public final class AirShow {
         for (int side = -1; side <= 1; side += 2) { Pen p = new Pen(v); double low = my - 17 * k3, x = side * 2.2; p.dot(x, low - 30, 168); p.line(x, low - 30, 44); for (int k = 1; k <= 14; k++) { double f = k * Math.PI / 28; p.dot(x, low - 30 * Math.cos(f), 44 - 30 * Math.sin(f)); } p.smoke(); for (int k = 1; k <= 60; k++) { double f = Math.PI * (1 - k / 60.0), s = Math.sin(f); double hx = 16 * s * s * s * k3, hy = (13 * Math.cos(f) - 5 * Math.cos(2 * f) - 2 * Math.cos(3 * f) - Math.cos(4 * f)) * k3; p.dot(side * Math.max(2.2, hx), my + hy, 14); } p.clear(); V3 e = p.p.get(p.p.size() - 1); for (int k = 1; k <= 12; k++) { double f = k * Math.PI / 24; p.dot(e.x, e.y - 30 * Math.sin(f), 14 + 30 * (1 - Math.cos(f))); } e = p.p.get(p.p.size() - 1); p.line(e.x + side * 26, e.y + 10, 172); o.add(new Act(t, p, "FF2A48")); }
         { Pen p = new Pen(v + 6); p.dot(-160, 60, 26); p.line(-92, 78, 26); p.smoke(); p.line(96, 128, 4); p.clear(); p.line(160, 146, -4); o.add(new Act(t + 5.6, p, "F4F6F8")); }
         // four: two round a third
-        t = 25.4; { Pen p = new Pen(v); p.dot(-172, 58, 16); p.line(172, 58, 16); o.add(new Act(t, p, b)); }
+        t = 27.6; { Pen p = new Pen(v); p.dot(-172, 58, 16); p.line(172, 58, 16); o.add(new Act(t, p, b)); }
         for (int side = 0; side < 2; side++) { Pen p = new Pen(v * 1.17); for (int k = 0; k <= 172; k++) { double x = -172 + k * 2, f = x / 344 * 2 * Math.PI * 3.4 + side * Math.PI; p.dot(x - 9, 58 + 11 * Math.sin(f), 16 + 11 * Math.cos(f)); } o.add(new Act(t, p, side == 0 ? a : c)); }
         // five: one ring of five colours
-        t = 32.6; for (int i = 0; i < 5; i++) { double z = 2 + i * 9, r = 45, y = 30; Pen p = new Pen(v + 5); p.dot(-172, y, z); p.line(0, y, z); for (int k = 1; k <= 72; k++) { double f = k * Math.PI / 36; p.dot(r * Math.sin(f), y + r - r * Math.cos(f), z); } p.line(172, y, z); p.from = 18; o.add(new Act(t, p, bow[i])); }
+        t = 35.4; for (int i = 0; i < 5; i++) { double z = 2 + i * 9, r = 45, y = 30; Pen p = new Pen(v + 5); p.dot(-172, y, z); p.line(0, y, z); for (int k = 1; k <= 72; k++) { double f = k * Math.PI / 36; p.dot(r * Math.sin(f), y + r - r * Math.cos(f), z); } p.line(172, y, z); p.from = 18; o.add(new Act(t, p, bow[i])); }
         // six: over the heads, and the last one alone and fast
-        t = 45.4; for (int i = 0; i < 5; i++) { double x = at[i][2] * 0.95, z = -at[i][0] * 0.9; Pen p = new Pen(56); p.dot(x, 62 + at[i][1], 172 + z); p.line(x, 40 + at[i][1], 60 + z); p.line(x, 34 + at[i][1], -72 + z); p.line(x * 1.6, 60 + at[i][1], -232 + z); Act q = new Act(t, p, five[i]).burns(); q.flares = 1.7 + i * 0.05; o.add(q); }
+        t = 48.6; for (int i = 0; i < 5; i++) { double x = at[i][2] * 0.95, z = -at[i][0] * 0.9; Pen p = new Pen(56); p.dot(x, 62 + at[i][1], 172 + z); p.line(x, 40 + at[i][1], 60 + z); p.line(x, 34 + at[i][1], -72 + z); p.line(x * 1.6, 60 + at[i][1], -232 + z); Act q = new Act(t, p, five[i]).burns(); q.life = 420; q.flares = 1.7 + i * 0.05; o.add(q); }
         { Pen p = new Pen(235); p.dot(-172, 24, -6); p.line(172, 30, -2); p.till = 0; o.add(new Act(t + 7.2, p, "").burns()); }
         return o;
     }
@@ -132,7 +132,7 @@ public final class AirShow {
             double d = t - a.from; if (d < 0 || a.over) continue; if (d >= a.way.time()) { a.over = true; if (a.e != null) a.e.discard(); a.e = null; continue; }
             if (a.e == null) { a.e = MonolithF35B.SU57.create(w.l, EntitySpawnReason.COMMAND); if (a.e == null) { a.over = true; continue; } a.e.addTag(TAG); a.e.rails = true; a.e.setInvulnerable(true); a.e.setAttached(Livery.TYPE, new Livery("mono", "")); flown++; lead(w, a, d); w.l.addFreshEntity(a.e); }
             else { if (a.e.isRemoved()) { a.over = true; a.e = null; continue; } lead(w, a, d); }
-            String s = a.way.smokes(d) ? a.paint : ""; if (!Smoke.of(a.e).equals(s)) { if (s.isEmpty()) a.e.removeAttached(Smoke.SMOKE); else a.e.setAttached(Smoke.SMOKE, s); }
+            String s = a.way.smokes(d) && !a.paint.isEmpty() ? a.paint + "~" + a.life : ""; if (!Smoke.of(a.e).equals(s)) { if (s.isEmpty()) a.e.removeAttached(Smoke.SMOKE); else a.e.setAttached(Smoke.SMOKE, s); }
             if (a.flares >= 0 && d >= a.flares) { a.flares = -1; a.e.release(null, AircraftEntity.FLARES, 0); }
         }
     }
