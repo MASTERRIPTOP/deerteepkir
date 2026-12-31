@@ -50,7 +50,7 @@ import java.util.function.Predicate;
 public class Autopilot implements ClientModInitializer {
     private final Minecraft mc = Minecraft.getInstance();
     /** The trial "real": this game is a guest on a server of its own process, reached over a wire that can be made as poor as a phone's. */
-    private final boolean real = "real".equals(System.getenv("TEST_ONLY")) || "map".equals(System.getenv("TEST_ONLY"));
+    private final boolean real = "real".equals(System.getenv("TEST_ONLY")) || "map".equals(System.getenv("TEST_ONLY")) || "newyear".equals(System.getenv("TEST_ONLY"));
     /** The trial "map": the same guest, on a server that has the looped world of the map mod beside ours. */
     private final boolean map = "map".equals(System.getenv("TEST_ONLY"));
     private Wire wire;
@@ -82,7 +82,7 @@ public class Autopilot implements ClientModInitializer {
             if (String.valueOf(System.getenv("TEST_ONLY")).contains("home")) home(); if ("home".equals(System.getenv("TEST_ONLY"))) return;
             if (String.valueOf(System.getenv("TEST_ONLY")).contains("menu")) menu();
             if (String.valueOf(System.getenv("TEST_ONLY")).equals("pack")) { sleep(4000); say("language " + get(m -> m.options.languageCode)); run(m -> { if (!(m.screen instanceof com.monolith.f35b.client.menu.HomeScreen)) m.setScreen(new net.minecraft.client.gui.screens.TitleScreen()); }); sleep(3000); say("pack menu " + get(m -> m.screen.getClass().getSimpleName()) + " mods " + net.fabricmc.loader.api.FabricLoader.getInstance().getAllMods().size()); shot("pack_1_menu"); keys(); }
-            if (real) { joinReal(); if (map) mapTrial(); else real(); return; }
+            if (real) { joinReal(); if ("newyear".equals(System.getenv("TEST_ONLY"))) newYearTrial(); else if (map) mapTrial(); else real(); return; }
             run(m -> CreateWorldScreen.openFresh(m, () -> { }));
             until("create world screen", 60, m -> m.screen instanceof CreateWorldScreen);
             run(m -> {
@@ -5672,6 +5672,27 @@ public class Autopilot implements ClientModInitializer {
     private boolean takeKey(int k) { String end = " " + new String[]{"I", "II", "III", "IV"}[k - 1]; return get(m -> { var inv = m.player.getInventory(); for (int i = 0; i < 9; i++) if (key(inv.getItem(i)) && inv.getItem(i).getHoverName().getString().endsWith(end)) { inv.setSelectedSlot(i); return true; } return false; }); }
     private static boolean lit(int k) { var b = Minecraft.getInstance().level.getBlockState(new net.minecraft.core.BlockPos(228 + 3 * k, 52, 264)); return b.is(net.minecraft.world.level.block.Blocks.END_PORTAL_FRAME) && b.getValue(net.minecraft.world.level.block.EndPortalFrameBlock.HAS_EYE); }
     private String worldState() { try { return java.nio.file.Files.readString(hostDir.resolve("world/monolith_world/state.json")); } catch (java.io.IOException e) { return ""; } }
+    /** The turn of the year of the map mod with ours beside it: money and our things in the present, an aircraft of ours that lets the chests down over the square, rockets. */
+    private void newYearTrial() {
+        String me = get(m -> m.player.getScoreboardName()); say("=== newyear === the guest is " + me); run(m -> com.monolith.f35b.client.os.WelcomeScreen.ask = false); var star = new net.minecraft.core.BlockPos(-2009, 109, -910);
+        each("the turn of the year", () -> {
+            waitTicks(60); run(m -> { if (m.screen != null) m.setScreen(null); }); cmd("gamemode creative " + me); cmd("weather clear"); cmd("time set 17500"); cmd("gamerule spawn_mobs false"); mapAt(me, -1967.5, 70, -963.5, -1967.5, 82, -927.5);
+            check(wait(300, m -> m.level.getBlockState(star).is(net.minecraft.world.level.block.Blocks.GOLD_BLOCK)), "the fir stands on the first square"); waitTicks(400); String st = String.join(" | ", asks("mw check")); say("the map says: " + (st.contains("MWCHECK newyear") ? st.substring(st.indexOf("MWCHECK newyear")) : "nothing of it")); check(st.contains("MWCHECK newyear season true"), "the holiday is on");
+            run(m -> m.options.hideGui = true); waitTicks(10); shot("ny_01_arrived_night"); cmd("time set 5000"); waitTicks(40); shot("ny_02_arrived_day"); mapAt(me, -1967.5, 124, -1008.5, -1974.5, 84, -920.5); shot("ny_03_from_above_day"); cmd("time set 17500"); waitTicks(40); shot("ny_04_from_above_night"); run(m -> m.options.hideGui = false);
+            // his present: money in our purse and our things in his bag
+            java.util.function.LongSupplier purse = () -> { for (String s : asks("monolith purse " + me)) { var q = java.util.regex.Pattern.compile("bank=(\\d+)").matcher(s); if (q.find()) return Long.parseLong(q.group(1)); } return -1; };
+            mapAt(me, -1964.2, 69, -954.6, -1961.3, 70.9, -951.5); long a = purse.getAsLong(); var frost = get(m -> { net.minecraft.world.entity.Entity b = null; for (var e : m.level.entitiesForRendering()) if (e != m.player && e.hasCustomName() && e.getCustomName().getString().contains("Мороз") && e.distanceTo(m.player) < 12) b = e; return b; });
+            check(frost != null, "Father Frost waits by the way"); if (frost == null) return; run(m -> m.gameMode.interact(m.player, frost, net.minecraft.world.InteractionHand.MAIN_HAND)); waitTicks(60); shot("ny_05_present"); long b = purse.getAsLong(); String bag = get(m -> { StringBuilder s = new StringBuilder(); for (int i = 0; i < 36; i++) { var q = m.player.getInventory().getItem(i); if (!q.isEmpty()) s.append(net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(q.getItem()).getPath()).append('*').append(q.getCount()).append(' '); } return s.toString(); });
+            say("in his bag: " + bag); check(a >= 0 && b - a == 2027, "his purse is fuller by the year: " + a + " -> " + b); check(bag.contains("hot_tea") && bag.contains("ration") && bag.contains("firework_rocket"), "and our things and the rockets are in his bag");
+            // the aircraft, seen from the platform
+            mapAt(me, -1967.5, 70, -963.5, -1967.5, 128, -915.5); run(m -> m.options.hideGui = true); cmd("mw newyear plane"); int seen = 0; double near = 1e9; for (int k = 0; k < 11; k++) { waitTicks(16); double d = get(m -> { double r = 1e9; for (var e : m.level.entitiesForRendering()) if (e instanceof AircraftEntity && net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath().equals("il76")) r = Math.min(r, e.distanceTo(m.player)); return r; }); if (d < 1e8) seen++; near = Math.min(near, d); shot("ny_06_aircraft_" + k); }
+            st = String.join(" | ", asks("mw check")); say("the map says: " + st.substring(Math.max(0, st.indexOf("MWCHECK newyear")))); check(st.contains("flight il76") && seen >= 2 && near < 130, "an aircraft of ours came over the square: seen " + seen + " times, " + Math.round(near) + " blocks away at the nearest");
+            waitTicks(120); mapAt(me, -1967.5, 100, -990.5, -1967.5, 69, -935.5); shot("ny_07_chests"); int chests = counted("minecraft:barrel", -2015, 68, -980, -1920, 74, -876); say("barrels on the square " + chests + ", twelve of them at the stands"); check(chests >= 14, "the chests have come down: " + (chests - 12));
+            // a minute of rockets
+            mapAt(me, -1967.5, 71, -963.5, -1967.5, 100, -927.5); cmd("mw newyear show 1"); int most = 0; for (int k = 0; k < 8; k++) { waitTicks(110); most = Math.max(most, get(m -> { int n = 0; for (var e : m.level.entitiesForRendering()) if (e instanceof net.minecraft.world.entity.projectile.FireworkRocketEntity) n++; return n; })); shot("ny_08_rockets_" + k); } check(most >= 2, "rockets go up over the square: " + most + " at once"); say("pictures a second under them " + get(m -> m.getFps()) + ", the server's tick " + host().get("mspt") + " ms"); run(m -> m.options.hideGui = false);
+            cmd("mw newyear off"); check(wait(120, m -> m.level.getBlockState(star).isAir()), "and when it is switched off the square is as it was"); waitTicks(200); cmd("time set 5000"); mapAt(me, -1967.5, 124, -1008.5, -1974.5, 84, -920.5); run(m -> m.options.hideGui = true); waitTicks(10); shot("ny_09_as_it_was"); run(m -> m.options.hideGui = false);
+        });
+    }
     private void mapTrial() {
         String me = get(m -> m.player.getScoreboardName()); say("=== map === the guest is " + me); run(m -> com.monolith.f35b.client.os.WelcomeScreen.ask = true);
         each("the looped world takes him in", () -> {
