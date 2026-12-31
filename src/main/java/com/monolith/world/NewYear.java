@@ -111,7 +111,7 @@ public final class NewYear {
     private static Path file(MinecraftServer s) { return State.dir(s).resolve("newyear.json"); }
     private static Site hub; private static int base, back;
     static void load(MinecraftServer s) {
-        book = new Book(); dirty = false; plan = null; show = null; plane = null; falling.clear(); told.clear(); shift = 0; words.clear(); who[0] = who[1] = null;
+        book = new Book(); dirty = false; plan = null; show = null; plane = null; falling.clear(); told.clear(); shift = 0; words.clear(); bigs.clear(); glows.clear(); who[0] = who[1] = null;
         try { Path f = file(s); if (Files.isRegularFile(f)) { Book b = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Book.class); if (b != null) { if (b.chunks == null) b.chunks = new HashMap<>(); if (b.gifts == null) b.gifts = new HashMap<>(); if (b.shown == null) b.shown = new HashSet<>(); if (b.crates == null) b.crates = new ArrayList<>(); book = b; } } } catch (Exception e) { System.err.println("[monolith_world] newyear.json: " + e); }
         hub = Planet.get().layout.byId("hub"); if (hub != null) { int[] q = Cmd.arrive(hub); base = q[1] - 2; back = q.length > 3 ? q[3] : 0; }
     }
@@ -236,7 +236,7 @@ public final class NewYear {
                 for (Object[] w : TRIM[i]) { double[] d = new double[6]; for (int n = 0; n < 6; n++) d[n] = (Double) w[n + 1] * k; Brain.run(s, l, String.format(Locale.ROOT, "summon minecraft:block_display %.2f %d %.2f {Tags:[\"mw\",\"mw_ny\",\"%s_t\"],Rotation:[%.1ff,0f],teleport_duration:4,%sblock_state:{Name:\"minecraft:%s\"},transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[%.3ff,%.3ff,%.3ff],scale:[%.3ff,%.3ff,%.3ff]}}", x, base + 1, z, tag, turned[i], w[0].equals("sea_lantern") ? "brightness:{sky:15,block:15}," : "", w[0], d[0], d[1], d[2], d[3], d[4], d[5])); }
             } else gone.remove(tag + "_t");
         }
-        text(l, on, CLOCK, wx(0, 2.3), base + 17.2, wz(0, 2.3), back + 180, 4.4f, sign());
+        text(l, on, CLOCK, wx(0, 2.3), base + 24.5, wz(0, 2.3), back + 180, 8f, sign());
         text(l, on, CALL, wx(AT[0][0], AT[0][1]), base + 4.9, wz(AT[0][0], AT[0][1]), Float.NaN, 1f, Component.literal("ПОДАРОК КАЖДОМУ\n").withColor(GOLD).append(Component.literal("нажми на меня или на коробку").withColor(WHITE)));
     }
     /** They look at whoever comes up to them, all of a piece. */
@@ -261,7 +261,7 @@ public final class NewYear {
         UseBlockCallback.EVENT.register((p, l, hand, hit) -> { if (hand != InteractionHand.MAIN_HAND || !(p instanceof ServerPlayer sp) || !(l instanceof ServerLevel sl) || !BOXES.contains(hit.getBlockPos()) || !WorldMod.on(sl) || !season() || p.isSpectator()) return InteractionResult.PASS; if (!l.getBlockState(hit.getBlockPos()).is(net.minecraft.tags.BlockTags.TERRACOTTA) && !glazed(l.getBlockState(hit.getBlockPos()))) return InteractionResult.PASS; gift(sp); return InteractionResult.SUCCESS; });
         UseEntityCallback.EVENT.register((p, l, hand, e, hit) -> { if (!(p instanceof ServerPlayer sp) || !(l instanceof ServerLevel sl) || !(e.getTags().contains(FROST) || e.getTags().contains(MAIDEN))) return InteractionResult.PASS; if (hand == InteractionHand.MAIN_HAND && season()) { sl.playSound(null, e.blockPosition(), SoundEvents.VILLAGER_CELEBRATE, SoundSource.NEUTRAL, 1f, 0.7f); gift(sp); } return InteractionResult.SUCCESS; });
         // the sky is full of rockets: none of them hurts anybody while they fly for the holiday
-        ServerLivingEntityEvents.ALLOW_DAMAGE.register((who, src, much) -> show == null || !src.is(DamageTypes.FIREWORKS));
+        ServerLivingEntityEvents.ALLOW_DAMAGE.register((who, src, much) -> !src.is(DamageTypes.FIREWORKS) || show == null && (src.getDirectEntity() == null || !src.getDirectEntity().getTags().contains("mw_ny")));
         ServerPlayConnectionEvents.JOIN.register((h, out, s) -> joined.put(h.player.getUUID(), s.getTickCount() + 120));
     }
     private static boolean glazed(BlockState s) { for (Block b : WRAPS) if (s.is(b)) return true; return false; }
@@ -295,7 +295,7 @@ public final class NewYear {
     private record Seat(double x, double y, double z, int kind, double fx, double fz) { }
     /** One rocket to come: when, so far to the right and so far ahead; leaning so many degrees, or straight up. */
     private record Shot(int at, Seat s, double right, double ahead, double lean, ItemStack what) { }
-    private static final class Show { int n, length, next; boolean great; List<Site> over = new ArrayList<>(); List<Seat> seats = new ArrayList<>(); List<Shot> shots = new ArrayList<>(); List<Object[]> words = new ArrayList<>(); }
+    private static final class Show { int n, length, next, big = 14, turn; boolean great; List<Site> over = new ArrayList<>(); List<Seat> seats = new ArrayList<>(); List<Shot> shots = new ArrayList<>(); List<Object[]> words = new ArrayList<>(); }
     private static final class Word { Display.TextDisplay e; int n; float size; }
     private static final List<Word> words = new ArrayList<>();
     private static Show show;
@@ -313,7 +313,7 @@ public final class NewYear {
     private static void sound(ServerPlayer p, SoundEvent e, float loud, float pitch) { p.connection.send(new net.minecraft.network.protocol.game.ClientboundSoundPacket(BuiltInRegistries.SOUND_EVENT.wrapAsHolder(e), SoundSource.MASTER, p.getX(), p.getY(), p.getZ(), loud, pitch, RND.nextLong())); }
 
     private static void play(MinecraftServer s, ServerLevel l) {
-        spell(); Show w = show; if (w == null) return; int n = w.n++;
+        spell(); shells(l); Show w = show; if (w == null) return; int n = w.n++;
         if (n % 40 == 0) {
             // over the square if anybody is in the town, over the capitals whose hour it is, and before every other player or knot of players
             w.seats.clear(); if (hub != null && near(l, 0, 0, 170)) w.seats.add(new Seat(wx(0, 0), base, wz(0, 0), 1, wx(0, -1) - wx(0, 0), wz(0, -1) - wz(0, 0)));
@@ -322,6 +322,8 @@ public final class NewYear {
         }
         boolean end = w.great && w.length - n < 500;
         if (n >= w.next && n < w.length - 30) { w.next = n + (end ? 17 : w.great ? 34 + RND.nextInt(10) : 46); for (Seat q : w.seats) salvo(w, q, n, end); }
+        if (n >= w.big && n < w.length - 80) { w.big = n + (end ? 15 : w.great ? 38 + RND.nextInt(14) : 60); int k = PLAY[w.turn++ % PLAY.length]; for (Seat q : w.seats) lift(l, q, k, (RND.nextDouble() * 2 - 1) * 0.62); }
+        if (w.great && n == w.length - 76) for (Seat q : w.seats) for (int k = -2; k <= 2; k++) lift(l, q, k == 0 ? 0 : 2 + k & 3, k * 0.5);                 // and at the very end five at once
         for (var it = w.shots.iterator(); it.hasNext(); ) { Shot q = it.next(); if (q.at > n) continue; it.remove(); launch(l, q); }
         for (var it = w.words.iterator(); it.hasNext(); ) { Object[] o = it.next(); if ((Integer) o[0] > n) continue; it.remove(); for (Seat q : w.seats) word(l, q, (String) o[1], (Integer) o[2]); }
         if (w.great && n == 460 && Conf.now.new_year_crates > 0) { drop(s, l); for (Seat q : w.seats) if (q.kind == 0) lone(l, new double[]{q.x, q.z}); }
@@ -331,7 +333,7 @@ public final class NewYear {
     private static void salvo(Show w, Seat s, int n, boolean end) {
         int[] h = HUES[RND.nextInt(HUES.length)], g = HUES[RND.nextInt(HUES.length)]; double near = s.kind == 1 ? 8 : s.kind == 2 ? -30 : 26, deep = s.kind == 1 ? 26 : s.kind == 2 ? 60 : 24, wide = s.kind == 1 ? 46 : 36; var ball = FireworkExplosion.Shape.LARGE_BALL; var bead = FireworkExplosion.Shape.SMALL_BALL; var star = FireworkExplosion.Shape.STAR; var spray = FireworkExplosion.Shape.BURST; List<Shot> o = w.shots;
         switch (RND.nextInt(6)) {
-            case 0 -> { double a = wide * (0.3 + 0.6 * RND.nextDouble()), f = near + RND.nextDouble() * deep; ItemStack q = shell(3, burst(ball, h, false, true)), v = shell(3, burst(spray, g, true, false)); for (int side = -1; side <= 1; side += 2) { o.add(new Shot(n, s, side * a, f, Double.NaN, q.copy())); o.add(new Shot(n + 7, s, side * a * 0.45, f, Double.NaN, v.copy())); } }
+            case 0 -> { double a = wide * (0.3 + 0.6 * RND.nextDouble()), f = near + RND.nextDouble() * deep; ItemStack q = shell(3, burst(star, h, false, true)), v = shell(3, burst(spray, g, true, false)); for (int side = -1; side <= 1; side += 2) { o.add(new Shot(n, s, side * a, f, Double.NaN, q.copy())); o.add(new Shot(n + 7, s, side * a * 0.45, f, Double.NaN, v.copy())); } }
             case 1 -> { for (int k = -3; k <= 3; k++) o.add(new Shot(n + Math.abs(k) * 2, s, 0, near + 4, k * 14, shell(1, burst(k % 2 == 0 ? bead : spray, k % 2 == 0 ? h : g, k % 2 != 0, true)))); }
             case 2 -> { int way = RND.nextBoolean() ? 1 : -1; for (int k = 0; k < 8; k++) o.add(new Shot(n + k * 3, s, way * wide * (k / 3.5 - 1), near + 6, Double.NaN, shell(3, burst(k % 2 == 0 ? bead : star, k % 2 == 0 ? h : g, false, true)))); }
             case 3 -> { for (int k = 0; k < 8; k++) { double a = k * Math.PI / 4; o.add(new Shot(n, s, Math.cos(a) * 21, near + 12 + Math.sin(a) * 12, Double.NaN, shell(3, burst(bead, k % 2 == 0 ? h : g, false, true)))); } o.add(new Shot(n + 9, s, 0, near + 12, Double.NaN, shell(3, burst(ball, h, false, true)))); }
@@ -340,13 +342,51 @@ public final class NewYear {
         }
         if (end && RND.nextBoolean()) o.add(new Shot(n + 5, s, (RND.nextDouble() * 2 - 1) * wide, near + RND.nextDouble() * deep, Double.NaN, shell(3, burst(ball, g, false, true))));
     }
-    private static void launch(ServerLevel l, Shot q) {
-        Seat s = q.s; double x = s.x + s.fx * q.ahead - s.fz * q.right, z = s.z + s.fz * q.ahead + s.fx * q.right; if (!l.isLoaded(BlockPos.containing(x, 64, z))) return; int top = l.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z)); double y = s.kind == 0 && s.y > top + 40 ? s.y - 14 : top + 0.4; boolean leans = !Double.isNaN(q.lean);
-        FireworkRocketEntity r = leans ? new FireworkRocketEntity(l, q.what, x, y, z, true) : new FireworkRocketEntity(l, x, y, z, q.what); if (leans) { double a = Math.toRadians(q.lean); r.shoot(-s.fz * Math.sin(a), Math.cos(a), s.fx * Math.sin(a), 1.7f, 0f); } r.addTag("mw_ny"); l.addFreshEntity(r); fired++;
+    // the great shells: every spark of them is told where to fly and in what colour, so they are three times as large as the game's own and may draw something
+    private static final int[] PLAY = {0, 2, 4, 1, 3, 6, 0, 5, 2, 1, 3};
+    private record Big(FireworkRocketEntity r, Seat s, int figure, int[] one, int[] two) { }
+    private static final class Glow { int left, last; List<double[]> at; }
+    private static final List<Big> bigs = new ArrayList<>(); private static final List<Glow> glows = new ArrayList<>();
+    static int opened;
+    private static void lift(ServerLevel l, Seat s, int figure, double side) {
+        int[] h = HUES[RND.nextInt(HUES.length)], g = HUES[RND.nextInt(HUES.length)]; if (g == h) g = HUES[7]; if (figure == 5) h = HUES[1]; if (figure == 3) h = HUES[0];
+        double near = s.kind == 1 ? 6 : s.kind == 2 ? -20 : 34, deep = s.kind == 1 ? 18 : s.kind == 2 ? 40 : 18, wide = s.kind == 1 ? 46 : 38; FireworkRocketEntity r = launch(l, new Shot(0, s, side * wide, near + RND.nextDouble() * deep, Double.NaN, shell(3, burst(FireworkExplosion.Shape.SMALL_BALL, h, false, true)))); if (r != null) bigs.add(new Big(r, s, figure, h, g));
+    }
+    private static void shells(ServerLevel l) {
+        for (var it = bigs.iterator(); it.hasNext(); ) { Big b = it.next(); if (!b.r.isRemoved()) continue; it.remove(); open(l, b); }
+        for (var it = glows.iterator(); it.hasNext(); ) { Glow g = it.next(); if (--g.left > 0) continue; it.remove(); if (g.at.isEmpty()) continue; List<ServerPlayer> to = seeing(l, g.at.get(0)[0], g.at.get(0)[2]); for (double[] p : g.at) spark(l, to, p[0], p[1], p[2], p[0], p[1] - p[4], p[2], (int) p[3], g.last + RND.nextInt(10)); }
+    }
+    private static List<ServerPlayer> seeing(ServerLevel l, double x, double z) { List<ServerPlayer> o = new ArrayList<>(); for (ServerPlayer p : l.players()) if (Geo.dist((int) x, (int) z, p.getX(), p.getZ()) < 230) o.add(p); return o; }
+    private static void spark(ServerLevel l, List<ServerPlayer> to, double x, double y, double z, double tx, double ty, double tz, int colour, int ticks) { var o = new net.minecraft.core.particles.TrailParticleOption(new net.minecraft.world.phys.Vec3(tx, ty, tz), colour, ticks); for (ServerPlayer p : to) l.sendParticles(p, o, true, true, x, y, z, 1, 0, 0, 0, 0); }
+    private static void open(ServerLevel l, Big b) {
+        opened++; double cx = b.r.getX(), cy = b.r.getY(), cz = b.r.getZ(); Seat s = b.s; boolean drawn = b.figure >= 4; List<ServerPlayer> to = seeing(l, cx, cz); if (to.isEmpty()) return; Glow g = new Glow(); g.left = drawn ? 14 : 19; g.last = drawn ? 44 : 22; g.at = new ArrayList<>();
+        for (double[] p : figure(b.figure, b.one, b.two)) { double x = cx - s.fz * p[0] + s.fx * p[2], y = cy + p[1], z = cz + s.fx * p[0] + s.fz * p[2]; spark(l, to, cx, cy, cz, x, y, z, (int) p[3], drawn ? 15 : 17 + RND.nextInt(9)); if (drawn || RND.nextInt(5) < 2) g.at.add(new double[]{x, y, z, p[3], drawn ? 1.2 : 3 + RND.nextDouble() * 4}); }
+        glows.add(g); l.playSound(null, cx, cy, cz, SoundEvents.FIREWORK_ROCKET_LARGE_BLAST, SoundSource.MASTER, 7f, 0.6f + RND.nextFloat() * 0.15f);
+    }
+    private static void ball(List<double[]> o, int n, double r0, double r1, int[] hue) { double turn = RND.nextDouble() * 6; for (int i = 0; i < n; i++) { double y = 1 - 2 * (i + 0.5) / n, k = Math.sqrt(1 - y * y), a = i * 2.399963 + turn, r = r0 + RND.nextDouble() * (r1 - r0); o.add(new double[]{Math.cos(a) * k * r, y * r, Math.sin(a) * k * r, hue[i % 4 == 3 ? 1 : 0]}); } }
+    private static void line(List<double[]> o, double[] q, double size, double gap, int colour) { for (int i = 0; i + 3 < q.length; i += 2) { double dx = q[i + 2] - q[i], dy = q[i + 3] - q[i + 1]; int n = Math.max(1, (int) Math.round(Math.hypot(dx, dy) * size / gap)); for (int k = 0; k < n; k++) o.add(new double[]{(q[i] + dx * k / n) * size, (q[i + 1] + dy * k / n) * size, 0, colour}); } }
+    private static final double[] FIR = {0, 22, 6, 12, 3, 12, 10, 1, 5, 1, 14, -12, 2, -12, 2, -18, -2, -18, -2, -12, -14, -12, -5, 1, -10, 1, -3, 12, -6, 12, 0, 22};
+    /** Where the sparks go: to the right, up, towards the depth, and the colour. */
+    private static List<double[]> figure(int k, int[] a, int[] b) {
+        List<double[]> o = new ArrayList<>();
+        switch (k) {
+            case 0 -> ball(o, 170, 19, 23, a);
+            case 1 -> { ball(o, 84, 11, 13, a); double lean = 0.3 + RND.nextDouble() * 0.35; for (int i = 0; i < 76; i++) { double t = i * Math.PI * 2 / 76; o.add(new double[]{Math.cos(t) * 26, Math.sin(t) * 26 * Math.sin(lean), Math.sin(t) * 26 * Math.cos(lean), b[i & 1]}); } }
+            case 2 -> { ball(o, 60, 9, 10.5, b); ball(o, 130, 20, 23, a); }
+            case 3 -> { for (int i = 0; i < 15; i++) { double t = i * 2.399963, up = 0.15 + RND.nextDouble() * 1.05; for (int n = 2; n <= 9; n++) { double r = n * 2.9; o.add(new double[]{Math.cos(t) * Math.cos(up) * r, Math.sin(up) * r - r * r * 0.015, Math.sin(t) * Math.cos(up) * r, n > 7 ? 0xFFFFFF : a[n & 1]}); } } }
+            case 4 -> { for (int ring = 0; ring < 2; ring++) { double[] q = new double[22]; for (int i = 0; i <= 10; i++) { double t = Math.PI / 2 + i * Math.PI / 5, r = i % 2 == 0 ? 1 : 0.42; q[2 * i] = Math.cos(t) * r; q[2 * i + 1] = Math.sin(t) * r; } line(o, q, ring == 0 ? 23 : 13, 1.5, ring == 0 ? a[0] : b[0]); } }
+            case 5 -> { for (int ring = 0; ring < 2; ring++) for (int i = 0; i < (ring == 0 ? 78 : 44); i++) { double t = i * Math.PI * 2 / (ring == 0 ? 78 : 44), m = ring == 0 ? 1.32 : 0.78; o.add(new double[]{16 * Math.pow(Math.sin(t), 3) * m, (13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t)) * m, 0, ring == 0 ? 0xFF3355 : 0xFF9AB8}); } }
+            default -> { line(o, FIR, 1.1, 1.45, 0x3FE070); for (int i = 0; i < 22; i++) { double y = -11 + i * 1.35, half = (y < 1 ? (1 - y) * 0.66 + 4 : y < 12 ? (12 - y) * 0.6 + 2 : 1) * 0.7; o.add(new double[]{Math.sin(i * 2.1) * half * 1.1, y * 1.1, 0, i % 3 == 0 ? 0xFF4040 : i % 3 == 1 ? 0xFFC83D : 0x59B8FF}); } double[] q = new double[22]; for (int i = 0; i <= 10; i++) { double t = Math.PI / 2 + i * Math.PI / 5, r = i % 2 == 0 ? 1 : 0.42; q[2 * i] = Math.cos(t) * r; q[2 * i + 1] = Math.sin(t) * r; } int from = o.size(); line(o, q, 5, 1.2, 0xFFD84A); for (int i = from; i < o.size(); i++) o.get(i)[1] += 27; }
+        }
+        return o;
+    }
+    private static FireworkRocketEntity launch(ServerLevel l, Shot q) {
+        Seat s = q.s; double x = s.x + s.fx * q.ahead - s.fz * q.right, z = s.z + s.fz * q.ahead + s.fx * q.right; if (!l.isLoaded(BlockPos.containing(x, 64, z))) return null; int top = l.getHeight(Heightmap.Types.MOTION_BLOCKING, (int) Math.floor(x), (int) Math.floor(z)); double y = s.kind == 0 && s.y > top + 40 ? s.y - 14 : top + 0.4; boolean leans = !Double.isNaN(q.lean);
+        FireworkRocketEntity r = leans ? new FireworkRocketEntity(l, q.what, x, y, z, true) : new FireworkRocketEntity(l, x, y, z, q.what); if (leans) { double a = Math.toRadians(q.lean); r.shoot(-s.fz * Math.sin(a), Math.cos(a), s.fx * Math.sin(a), 1.7f, 0f); } r.addTag("mw_ny"); l.addFreshEntity(r); fired++; return r;
     }
     /** Letters that open in the sky, as wide as a street of houses, and turn to whoever looks at them. */
     private static void word(ServerLevel l, Seat s, String text, int colour) {
-        double f = s.kind == 1 ? 26 : s.kind == 2 ? 0 : 52, up = s.kind == 0 ? 36 : 54, x = s.x + s.fx * f, z = s.z + s.fz * f; if (!l.isLoaded(BlockPos.containing(x, 64, z))) return; int wide = 1; for (String q : text.split("\n")) wide = Math.max(wide, q.length()); Word w = new Word(); w.size = Math.min(s.kind == 0 ? 52 : 66, (s.kind == 0 ? 300 : 400) / wide);
+        double f = s.kind == 1 ? -5 : s.kind == 2 ? 0 : 52, up = s.kind == 0 ? 36 : s.kind == 1 ? 31 : 54, x = s.x + s.fx * f, z = s.z + s.fz * f; if (!l.isLoaded(BlockPos.containing(x, 64, z))) return; int wide = 1; for (String q : text.split("\n")) wide = Math.max(wide, q.length()); Word w = new Word(); w.size = s.kind == 0 ? Math.min(52, 300f / wide) : s.kind == 1 ? Math.min(34, 215f / wide) : Math.min(66, 400f / wide);
         Display.TextDisplay t = EntityType.TEXT_DISPLAY.create(l, EntitySpawnReason.COMMAND); if (t == null) return; t.addTag("mw_ny"); t.addTag("mw_ny_word"); t.setPos(x, s.y + up, z); t.setBillboardConstraints(Display.BillboardConstraints.CENTER); t.setLineWidth(4000); t.setBackgroundColor(0); t.setBrightnessOverride(Brightness.FULL_BRIGHT); t.setViewRange(8f); t.setText(Component.literal(text).withColor(colour)); size(t, w.size * 0.04f); w.e = t; l.addFreshEntity(t); words.add(w);
     }
     private static void size(Display.TextDisplay t, float k) { t.setTransformation(new Transformation(new Vector3f(), new Quaternionf(), new Vector3f(k, k, k), new Quaternionf())); }
@@ -471,5 +511,5 @@ public final class NewYear {
         if (!Conf.now.new_year) return "Праздник выключен: new_year в monolith_world.json"; if (!season()) return "Праздник идёт с 20 декабря по 14 января"; long left = midnight() - now();
         return (left > 0 ? "До Нового года " + span(left) + " (часы " + Conf.now.new_year_zone + ")" : "С Новым " + year() + " годом!") + ". Подарков забрали: " + book.gifts.values().stream().filter(q -> q == year()).count() + (show != null ? ". Идёт салют" : "");
     }
-    static String check() { if (plan == null && season()) draw(); int blocks = 0; if (plan != null) for (List<Put> q : plan.values()) blocks += q.size(); return "MWCHECK newyear season " + season() + " year " + year() + " chunks " + book.chunks.size() + " blocks " + blocks + " boxes " + BOXES.size() + " gifts " + book.gifts.size() + " shown " + book.shown + " fired " + fired + " crates " + book.crates.size() + " falling " + falling.size() + " flight " + flight; }
+    static String check() { if (plan == null && season()) draw(); int blocks = 0; if (plan != null) for (List<Put> q : plan.values()) blocks += q.size(); return "MWCHECK newyear season " + season() + " year " + year() + " chunks " + book.chunks.size() + " blocks " + blocks + " boxes " + BOXES.size() + " gifts " + book.gifts.size() + " shown " + book.shown + " fired " + fired + " opened " + opened + " crates " + book.crates.size() + " falling " + falling.size() + " flight " + flight; }
 }
