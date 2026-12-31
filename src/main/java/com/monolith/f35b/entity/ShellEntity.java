@@ -78,6 +78,8 @@ public class ShellEntity extends Entity {
     public boolean hunts(Entity e) { return !blinded && prey == e; }
     /** Only seen going up; the shell itself comes down through {@link Strikes}. */
     public boolean climbing;
+    /** After how many ticks of its climb it is out of sight. */
+    public int sight = 13;
     /** Jammed: flies on wherever it happens to point. */
     public void blind() { over("flares", null); blinded = true; prey = null; gunner = null; spot = null; }
 
@@ -416,7 +418,7 @@ public class ShellEntity extends Entity {
         }
         if (ghost > 0) { if (tickCount > ghost) discard(); else setPos(to); return; }
         com.monolith.f35b.war.Blame.fly(this);
-        if (climbing && tickCount > 13) { discard(); return; }
+        if (climbing && tickCount > sight) { discard(); return; }
         if (tickCount > LIFE[kind()] || !(level() instanceof ServerLevel sl)) { over("miss", null); discard(); return; }
         if (!skims(kind()) && kind() != SAM4 && !climbing && !onward(sl, from, v)) { over("miss", null); discard(); return; }
         if (kind() == ATGM && !blinded && vehicle instanceof Guide heli && vehicle.isAlive() && heli.guiding() && tickCount > 4) {
