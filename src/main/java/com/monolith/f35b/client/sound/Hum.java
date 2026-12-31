@@ -19,7 +19,14 @@ import java.util.List;
  */
 public abstract class Hum {
     private static final int N = 128;
+    /** An engine goes on for minutes, a shot is over at once: it must leave the shots room, and one's own must not tire, seen from behind. */
+    private static final double ALL_OF_IT = 0.8, OWN = 0.5;
     private static final List<Hum> ALL = new ArrayList<>();
+    private static final java.util.Set<Entity> BODIES = java.util.Collections.newSetFromMap(new java.util.IdentityHashMap<>());
+    /** How many of them may sound at once: half of what the machine has, for shots must find room too. A telephone may have thirty. */
+    private static int most = 60, asked;
+    private static final java.util.regex.Pattern ROOM = java.util.regex.Pattern.compile("(\\d+)/(\\d+)");
+    public static int most() { return most; }
     protected final Entity body;
     private final SoundEvent event;
     /** As loud as it gets within ref blocks, gone at far. */
@@ -51,7 +58,9 @@ public abstract class Hum {
     /** How much of it goes that way: from the machine to the ear, of length one. */
     protected double way(double dx, double dy, double dz) { return 1; }
 
-    public static void start(Hum h) { ALL.add(h); }
+    public static void start(Hum h) { ALL.add(h); if (h.body != null) BODIES.add(h.body); }
+    /** Whether this very machine has its voices; one that has left and come back is another. */
+    public static boolean has(Entity e) { return BODIES.contains(e); }
     /** For the trials: the loudest voice of this machine as it is heard now, how high, and how many ticks late. */
     public static float[] heard(int id) { float[] a = {0, 1, 0}; for (Hum h : ALL) if (h.id() == id && h.out > a[0]) { a[0] = h.out; a[1] = h.high; a[2] = (float) h.late; } return a; }
     protected int id() { return body.getId(); }
@@ -59,15 +68,19 @@ public abstract class Hum {
     public static int[] count() { int k = 0; for (Hum h : ALL) if (h.now != null) k++; return new int[]{ALL.size(), k}; }
 
     static void tick(Minecraft mc) {
-        if (mc.level == null || mc.player == null) { for (Hum h : ALL) h.now = null; ALL.clear(); return; } if (mc.isPaused()) return;
+        if (mc.level == null || mc.player == null) { for (Hum h : ALL) h.now = null; ALL.clear(); BODIES.clear(); return; } if (mc.isPaused()) return;
+        if (asked++ % 200 == 0) { var m = ROOM.matcher(mc.getSoundManager().getDebugString()); if (m.find()) most = Math.max(8, Math.min(120, Integer.parseInt(m.group(2)) / 2)); }
         int on = 0; for (Hum h : ALL) if (h.now != null) on++; Vec3 ear = mc.gameRenderer.getMainCamera().position(); double open = Ear.open(mc);
         for (var i = ALL.iterator(); i.hasNext(); ) {
-            Hum h = i.next(); if (h.gone(mc)) { h.now = null; i.remove(); continue; }
+            Hum h = i.next(); if (h.gone(mc)) { h.now = null; BODIES.remove(h.body); i.remove(); continue; }
             h.tick(); h.reach(mc, ear, open);
-            if (h.now == null) { if (h.out > 0.004f + on * 0.00012f && on < 120) { h.now = new Play(h); mc.getSoundManager().play(h.now); h.idle = h.since = 0; on++; } }
+            if (h.now == null) { if (h.out > 0.004f + 0.02f * on / most && on < most) { h.now = new Play(h); mc.getSoundManager().play(h.now); h.idle = h.since = 0; on++; } }
             else if (h.out < 0.0015f ? ++h.idle > 40 : (h.idle = 0) > 0) h.now = null;
             else if (++h.since % 50 == 0 && !mc.getSoundManager().isActive(h.now)) h.now = null;            // the sound engine was started anew: it begins again
         }
+        if (on < most) return; Hum loud = null, low = null;                                                         // no room left: the loudest that waits takes the place of the quietest that sounds
+        for (Hum h : ALL) if (h.now == null) { if (h.out > 0.02f && (loud == null || h.out > loud.out)) loud = h; } else if (low == null || h.out < low.out) low = h;
+        if (loud != null && low != null && low.out < loud.out * 0.7f) { low.now = null; loud.now = new Play(loud); loud.idle = loud.since = 0; mc.getSoundManager().play(loud.now); }
     }
 
     private double away(int i, Vec3 e) { int k = n - 1 - i & N - 1; double a = px[k] - e.x, b = py[k] - e.y, c = pz[k] - e.z; return Math.sqrt(a * a + b * b + c * c); }
@@ -83,7 +96,7 @@ public abstract class Hum {
         double t = ago(ear, have); if (t == -1) { late = -1; out *= 0.5f; return; } boolean young = t == -2; if (young) t = have - 1;
         int i = (int) t; double f = t - i; int p = n - 1 - i & N - 1, q = i + 1 < have ? n - 2 - i & N - 1 : p; x = px[p] + (px[q] - px[p]) * f; y = py[p] + (py[q] - py[p]) * f; z = pz[p] + (pz[q] - pz[p]) * f;
         double dx = ear.x - x, dy = ear.y - y, dz = ear.z - z, d = Math.max(0.01, Math.sqrt(dx * dx + dy * dy + dz * dz)), rate = young || late < 0 ? 1 : Math.max(0.5, Math.min(2.2, 1 - (t - late))); late = young ? -1 : t;
-        double g = Ear.reach(d, ref, far); if (part == 1) g *= Math.sqrt(1 - Ear.smooth(d, from, to)); else if (part == 2) g *= Math.sqrt(Ear.smooth(d, from, to)); if (g > 0) g *= way(dx / d, dy / d, dz / d) * (0.3 + 0.7 * open);
+        double g = Ear.reach(d, ref, far); if (part == 1) g *= Math.sqrt(1 - Ear.smooth(d, from, to)); else if (part == 2) g *= Math.sqrt(Ear.smooth(d, from, to)); if (g > 0) g *= way(dx / d, dy / d, dz / d) * (0.3 + 0.7 * open) * (body != null && mc.player.getVehicle() == body ? OWN : ALL_OF_IT);
         if ((n + (hashCode() & 7)) % 8 == 0) wall = g > 0 && Ear.behind(mc, ear, x, y, z); cover += ((wall ? 0.5f : 1) - cover) * 0.15f;
         float aim = (float) ((lo[p] + (lo[q] - lo[p]) * f) * g * cover * (1 - 0.8 * Ear.deaf)); out += (aim - out) * 0.4f; high += ((float) Math.max(0.5, Math.min(2, (hi[p] + (hi[q] - hi[p]) * f) * rate)) - high) * 0.5f;
     }

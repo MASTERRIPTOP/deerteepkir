@@ -34,8 +34,6 @@ import net.minecraft.world.level.Level;
 import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.HashSet;
-import java.util.Set;
 
 import static com.monolith.f35b.entity.ShipEntity.*;
 
@@ -54,7 +52,6 @@ public final class ShipClient {
     private static CameraType before = CameraType.FIRST_PERSON;
     private static boolean engine, useWas, fireWas;
     private static int seated, exitHeld;
-    private static final Set<Integer> SOUNDING = new HashSet<>();
 
     public static void init() {
         for (var t : MonolithF35B.SHIPS.values()) EntityRendererRegistry.register(t, ShipRenderer::new);
@@ -310,10 +307,9 @@ public final class ShipClient {
     private static int mapSlot(Ship.Spec k) { for (int i = 0; i < k.arms.length; i++) if (k.arms[i].what() == Ship.MAP) return i; return -1; }
 
     private static void sounds(Minecraft mc) {
-        if (mc.level == null || mc.player == null) { SOUNDING.clear(); return; }
-        SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof ShipEntity));
+        if (mc.level == null || mc.player == null) return;
         for (Entity e : mc.level.entitiesForRendering())
-            if (e instanceof ShipEntity t && SOUNDING.add(t.getId())) for (boolean water : new boolean[]{false, true}) com.monolith.f35b.client.sound.Hum.start(new ShipSound(t, water));
+            if (e instanceof ShipEntity t && !com.monolith.f35b.client.sound.Hum.has(t)) for (boolean water : new boolean[]{false, true}) com.monolith.f35b.client.sound.Hum.start(new ShipSound(t, water));
     }
 
     private static void sound(ShipEntity t, SoundEvent e, float vol, float pitch) { t.level().playLocalSound(t.getX(), t.getY() + 3, t.getZ(), e, SoundSource.NEUTRAL, vol, pitch, false); }

@@ -16,8 +16,6 @@ import net.minecraft.client.Options;
 import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundSource;
 
-import java.util.HashSet;
-import java.util.Set;
 
 public class F35BClient implements ClientModInitializer {
 
@@ -222,14 +220,12 @@ public class F35BClient implements ClientModInitializer {
     }
 
     // ------------------------------------------------------------------ sound
-    private static final Set<Integer> SOUNDING = new HashSet<>();
 
     private static void tickSounds(Minecraft mc) {
-        if (mc.level == null || mc.player == null) { SOUNDING.clear(); return; }
-        SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof AircraftEntity));
+        if (mc.level == null || mc.player == null) return;
         for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering()) if (e instanceof AircraftEntity jet) {
             gunEffects(jet);
-            if (SOUNDING.add(jet.getId())) for (JetSound.Layer l : JetSound.Layer.values()) if (JetSound.has(jet, l)) com.monolith.f35b.client.sound.Hum.start(new JetSound(jet, l));
+            if (!com.monolith.f35b.client.sound.Hum.has(jet)) for (JetSound.Layer l : JetSound.Layer.values()) if (JetSound.has(jet, l)) com.monolith.f35b.client.sound.Hum.start(new JetSound(jet, l));
         }
     }
 

@@ -50,7 +50,6 @@ public final class PickupClient {
     private static CameraType before = CameraType.FIRST_PERSON;
     private static boolean engine, horn;
     private static int seated;
-    private static final Set<Integer> SOUNDING = new HashSet<>();
 
     public static void init() {
         EntityRendererRegistry.register(MonolithF35B.V9, PickupRenderer::new);
@@ -279,10 +278,9 @@ public final class PickupClient {
     }
 
     private static void sounds(Minecraft mc) {
-        if (mc.level == null || mc.player == null) { SOUNDING.clear(); return; }
-        SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof PickupEntity));
+        if (mc.level == null || mc.player == null) return;
         for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering())
-            if (e instanceof PickupEntity t && SOUNDING.add(t.getId())) for (boolean skid : new boolean[]{false, true}) com.monolith.f35b.client.sound.Hum.start(new PickupSound(t, skid));
+            if (e instanceof PickupEntity t && !com.monolith.f35b.client.sound.Hum.has(t)) for (boolean skid : new boolean[]{false, true}) com.monolith.f35b.client.sound.Hum.start(new PickupSound(t, skid));
     }
 
     static void sound(PickupEntity t, SoundEvent e, float vol, float pitch) { t.level().playLocalSound(t.getX(), t.getY() + 1, t.getZ(), e, SoundSource.NEUTRAL, vol, pitch, false); }

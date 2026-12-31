@@ -83,7 +83,7 @@ public final class Strikes {
         l.playSound(null, at.x, at.y + 4, at.z, com.monolith.f35b.MonolithF35B.SND_SIREN, net.minecraft.sounds.SoundSource.BLOCKS, 1f, 1f);
     }
     public static final int ROD_TICKS = 120;
-    private static void tell(ServerLevel l, Vec3 at, int kind) { for (var p : l.players()) if (p.distanceToSqr(at) < 1200 * 1200) ServerPlayNetworking.send(p, new ModNetwork.Blast(at.x, at.y, at.z, kind)); }
+    private static void tell(ServerLevel l, Vec3 at, int kind) { double far = kind == 1 || kind == 9 ? 3000 : 1200; for (var p : l.players()) if (p.distanceToSqr(at) < far * far) ServerPlayNetworking.send(p, new ModNetwork.Blast(at.x, at.y, at.z, kind)); }
 
     /** Eight tonnes of tungsten at Mach ten: a bowl, a shaft that opens every bunker under it, and nothing alive for forty blocks. */
     private static void rod(ServerLevel l, Vec3 mark, Entity by) {
@@ -230,7 +230,7 @@ public final class Strikes {
         if (kind == 6) { father(l, hit, vehicle, gunner); return; }
         boolean deep = kind == 5, light = kind == 4, heavy = kind == 1 || deep;
         Vec3 at = heavy ? pierce(l, hit, deep ? 14 : 3, deep ? 40 : 16) : hit;
-        for (var p : l.players()) if (p.distanceToSqr(at) < 900 * 900) ServerPlayNetworking.send(p, new ModNetwork.Blast(at.x, deep ? Math.max(at.y, hit.y) : at.y, at.z, deep ? 1 : kind));
+        for (var p : l.players()) if (p.distanceToSqr(at) < (heavy ? 3000. * 3000 : 1100 * 1100)) ServerPlayNetworking.send(p, new ModNetwork.Blast(at.x, deep ? Math.max(at.y, hit.y) : at.y, at.z, deep ? 1 : kind));
         if (kind == 3) l.explode(vehicle, at.x, at.y + 1.2, at.z, 5f, Level.ExplosionInteraction.TNT);   // fire and pressure; the ground burns in BlastClient
         else l.explode(vehicle, at.x, at.y + 0.6, at.z, deep ? 16f : light ? 4.5f : heavy ? 13f : kind == 2 ? 7f : 6.5f, Level.ExplosionInteraction.TNT);
         if (heavy) for (int i = 0; i < 8; i++) {

@@ -335,7 +335,7 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
             missiles--; shots++; lid = 0; cooldown = 14;
             double a = Math.toRadians(17);
             ShellEntity.moskit(sl, this, container(missiles), st.q.rot(new V3(0, Math.sin(a), -Math.cos(a))), st.vel.mul(EkranoModel.worldScale(st.vel.len())), prey, spot);
-            prey = null;
+            prey = null; com.monolith.f35b.net.Din.heard(sl, this, new V3(getX(), getY() + 8, getZ()), MonolithF35B.SND_MOSKIT, 1, 1);
         }
         if (missiles < MAX_MISSILES && st.vel.len() < 1.5 && !armed && Shells.free(this)) { if (++rearm >= 900) { rearm = 0; missiles++; playSound(MonolithF35B.SND_TANK_LOAD, 1f, 0.7f); } } else rearm = 0;
         if (seats.remote(Seats.GUNNER) != null) crewInputs();

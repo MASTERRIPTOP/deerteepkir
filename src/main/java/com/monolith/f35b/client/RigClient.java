@@ -37,9 +37,7 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import static com.monolith.f35b.entity.RigEntity.*;
 
@@ -75,7 +73,6 @@ public final class RigClient {
     private static CameraType before = CameraType.FIRST_PERSON;
     private static boolean engine, leaving, attackWas, fireWas, useWas;
     private static int seated, exitHeld, sent, afterShot, shotsSeen;
-    private static final Set<Integer> SOUNDING = new HashSet<>();
 
     public static void init() {
         EntityRendererRegistry.register(MonolithF35B.TOPOL, c -> new RigRenderer(c, Rig.TOPOL));
@@ -499,10 +496,9 @@ public final class RigClient {
     }
 
     private static void sounds(Minecraft mc) {
-        if (mc.level == null || mc.player == null) { SOUNDING.clear(); return; }
-        SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof RigEntity));
+        if (mc.level == null || mc.player == null) return;
         for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering())
-            if (e instanceof RigEntity t && SOUNDING.add(t.getId())) for (int i = 0; i < (t.spec.tracked ? 3 : 2); i++) com.monolith.f35b.client.sound.Hum.start(new RigSound(t, i));
+            if (e instanceof RigEntity t && !com.monolith.f35b.client.sound.Hum.has(t)) for (int i = 0; i < (t.spec.tracked ? 3 : 2); i++) com.monolith.f35b.client.sound.Hum.start(new RigSound(t, i));
     }
 
     private static void startStop(RigEntity t, boolean on) {

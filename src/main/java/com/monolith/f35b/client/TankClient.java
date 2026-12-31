@@ -35,8 +35,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.HashSet;
-import java.util.Set;
 
 import static com.monolith.f35b.entity.TankEntity.*;
 
@@ -53,7 +51,6 @@ public final class TankClient {
     private static int seated, exitHeld, shell;
     private static boolean trigger;
     private static final net.minecraft.core.particles.DustParticleOptions VIOLET = new net.minecraft.core.particles.DustParticleOptions(0xC79BFF, 2.6f);
-    private static final Set<Integer> SOUNDING = new HashSet<>();
 
     public static void init() {
         EntityRendererRegistry.register(MonolithF35B.T90M, c -> new TankRenderer(c, TankRenderer.T90M));
@@ -459,10 +456,9 @@ public final class TankClient {
     private static final net.minecraft.core.particles.DustParticleOptions WHITE = new net.minecraft.core.particles.DustParticleOptions(0xDADAD2, 4f);
 
     private static void sounds(Minecraft mc) {
-        if (mc.level == null || mc.player == null) { SOUNDING.clear(); return; }
-        SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof TankEntity));
+        if (mc.level == null || mc.player == null) return;
         for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering())
-            if (e instanceof TankEntity t && SOUNDING.add(t.getId())) for (TankSound.Layer l : TankSound.Layer.values()) com.monolith.f35b.client.sound.Hum.start(new TankSound(t, l));
+            if (e instanceof TankEntity t && !com.monolith.f35b.client.sound.Hum.has(t)) for (TankSound.Layer l : TankSound.Layer.values()) com.monolith.f35b.client.sound.Hum.start(new TankSound(t, l));
     }
 
     private static void sound(TankEntity t, SoundEvent e, float vol, float pitch) {

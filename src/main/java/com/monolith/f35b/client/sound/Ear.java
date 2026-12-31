@@ -44,7 +44,7 @@ public final class Ear {
         v("tank_shot", 16, 1000, "tank_shot_far", 170); v("raskol_shot", 20, 1300, "tank_shot_far", 220); v("bushmaster", 11, 760, "cannon_far", 150); v("heli_cannon", 11, 760, "cannon_far", 150); v("hmg", 9, 640, "cannon_far", 140); v("tank_mg", 7, 480, "far_rifle", 110); v("rifle", 6, 520, "far_rifle", 110);
         v("mortar", 9, 620, "cannon_far", 170); v("gau8_end", 20, 700, "gau8_far", 9e9); v("bulldog_shot", 6, 260, null, 0); v("rail_shot", 16, 700, null, 0); v("plasma", 9, 260, null, 0); v("repulse", 12, 260, null, 0); v("emp", 16, 420, null, 0);
         v("rocket", 9, 460, "launch_far", 230); v("atgm", 9, 460, "launch_far", 230); v("moskit", 18, 900, "launch_far", 260); v("himars_launch", 24, 1400, "launch_far", 300); v("oreshnik_launch", 60, 3000, "launch_far", 700); v("tank_hit", 9, 360, null, 0);
-        KNOWN.put("blast", new Voice(18, 1200, "blast_far", 170, true, 9)); KNOWN.put("blast_big", new Voice(60, 3200, "blast_big_far", 420, true, 34)); KNOWN.put("incoming", new Voice(18, 220, null, 0, false, 0));
+        KNOWN.put("blast", new Voice(18, 1200, "blast_far", 170, true, 9)); KNOWN.put("blast_big", new Voice(60, 3200, "blast_big_far", 420, true, 34)); KNOWN.put("incoming", new Voice(18, 220, null, 0, false, 0)); v("air_siren", 45, 700, null, 0); v("siren", 30, 500, null, 0); v("police_wail", 16, 320, null, 0);
         for (String n : new String[]{"pm", "grach", "mp5", "vityaz"}) v("arms_shot_" + n, 4.5, 360, "far_pistol", 95);
         for (String n : new String[]{"aks", "ak12", "hk416", "pecheneg"}) v("arms_shot_" + n, 6, 640, "far_rifle", 120);
         v("arms_shot_shotgun", 5.5, 440, "far_shotgun", 105); v("arms_shot_svd", 7, 820, "far_heavy", 140); v("arms_shot_barrett", 9, 1100, "far_heavy", 170); v("arms_shot_gauss", 8, 560, null, 0); v("arms_shot_hellstorm", 7, 560, "far_rifle", 150); v("arms_shot_widow", 9, 760, null, 0);
@@ -52,7 +52,7 @@ public final class Ear {
     }
     private static Voice of(SoundEvent e, String n) {
         Voice v = KNOWN.get(n); if (v != null) return v; double r = e.fixedRange().orElse(16f);
-        KNOWN.put(n, v = new Voice(Math.max(1.6, Math.min(12, r * 0.07)), r, null, 0, r > 90, 0)); return v;
+        KNOWN.put(n, v = new Voice(Math.max(2.5, Math.min(14, r * 0.12)), r, null, 0, r > 90, 0)); return v;
     }
 
     private static final RandomSource R = RandomSource.create();
@@ -64,7 +64,7 @@ public final class Ear {
     public static void init() { Afar.init(); ClientTickEvents.END_CLIENT_TICK.register(mc -> { tick++; if (mc.level == null) deaf = 0; else if (!mc.isPaused()) deaf = Math.max(0, deaf - 0.011f); Hum.tick(mc); }); }
 
     /** What is left of it at this distance: the land takes more than the air, and at the end it goes out without a step. */
-    static double reach(double d, double ref, double far) { if (d >= far) return 0; double e = d / far, g = d <= ref ? 1 : Math.pow(ref / d, 0.72); return g * Math.pow(1 - e * e, 1.5); }
+    static double reach(double d, double ref, double far) { if (d >= far) return 0; double e = d / far, g = d <= ref ? 1 : Math.pow(ref / d, 0.6); return g * Math.pow(1 - e * e, 1.5); }
     static double smooth(double d, double a, double b) { double t = Math.max(0, Math.min(1, (d - a) / (b - a))); return t * t * (3 - 2 * t); }
 
     /** How much of the world outside comes in to where one sits: 1 in the open, a third behind armour. */

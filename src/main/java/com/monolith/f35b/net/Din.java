@@ -95,7 +95,7 @@ public final class Din {
     public static void fired(ServerLevel l, Entity by, V3 at, int kind) {
         if (!(by instanceof MonolithVehicle) || l.players().isEmpty()) return; SoundEvent s; float vol = 1, tone = 1; int pause = 0;
         switch (kind) {
-            case ShellEntity.AP, ShellEntity.HE, ShellEntity.HESH, ShellEntity.AP128 -> { boolean big = by instanceof RaskolEntity || by instanceof CenturionEntity || by instanceof DestroyerEntity; s = big ? MonolithF35B.SND_RASKOL_SHOT : MonolithF35B.SND_TANK_SHOT; tone = 0.98f; }
+            case ShellEntity.AP, ShellEntity.HE, ShellEntity.HESH, ShellEntity.AP128 -> { boolean fleet = by instanceof com.monolith.f35b.entity.FleetTank, big = by instanceof RaskolEntity || by instanceof CenturionEntity || by instanceof DestroyerEntity && !fleet; s = big ? MonolithF35B.SND_RASKOL_SHOT : MonolithF35B.SND_TANK_SHOT; tone = fleet ? (float) (1.19 - 0.17 * ((com.monolith.f35b.entity.FleetTank) by).kind().punch) : 0.98f; }
             case ShellEntity.AP152, ShellEntity.HE152 -> { s = MonolithF35B.SND_RASKOL_SHOT; tone = 0.9f; }
             case ShellEntity.MG -> { s = MonolithF35B.SND_TANK_MG; pause = 2; } case ShellEntity.HMG -> { s = MonolithF35B.SND_HMG; pause = 2; }
             case ShellEntity.CANNON -> { if (by instanceof ShipEntity) return; s = by instanceof BradleyEntity || by instanceof TankEntity ? MonolithF35B.SND_BUSHMASTER : MonolithF35B.SND_HELI_CANNON; pause = 2; }
@@ -105,6 +105,10 @@ public final class Din {
             default -> { return; }
         }
         long now = l.getGameTime(); if (pause > 0) { Long was = LAST.get(by); if (was != null && now - was < pause && now >= was) return; LAST.put(by, now); }
+        heard(l, by, at, s, vol, tone);
+    }
+    /** Something of this machine is loud enough to be heard further than it is seen. */
+    public static void heard(ServerLevel l, Entity by, V3 at, SoundEvent s, float vol, float tone) {
         float far = s.getRange(vol); Collection<ServerPlayer> see = null; ClientboundSoundPacket word = null;
         for (ServerPlayer p : l.players()) {
             if (p.distanceToSqr(at.x, at.y, at.z) > (double) far * far) continue; if (see == null) see = PlayerLookup.tracking(by); if (see.contains(p) || p.getVehicle() == by) continue;

@@ -377,7 +377,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
             if (st.el < spec.elMax - 0.01 || st.lid < 0.9 || d < MIN_RANGE || d > MAX_RANGE) return;
             ammo = 0; shots++; reload = Shells.free(this) ? spec.reload : 0;
             MissileEntity.launch(sl, Rig.onMount(spec, st, spec.tubes[0]), d < 1 ? Rig.dir(spec, st) : new V3(x - getX(), 0, z - getZ()).norm());
-            Strikes.oreshnik(sl, this, x, z, flightTime(d));
+            Strikes.oreshnik(sl, this, x, z, flightTime(d)); com.monolith.f35b.net.Din.heard(sl, this, new V3(getX(), getY() + 4, getZ()), MonolithF35B.SND_ORESHNIK, 1, 1);
         } else if (what == MISSILE && spec.far) {
             Entity t = sl.getEntity(a);
             if (st.el < spec.elMax - 0.01 || st.lid < 0.9 || t == null || !airTarget(sl, t)) return;
@@ -512,7 +512,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         if (ammo <= 0 || !raised() || Jam.on(this)) { orders.clear(); return; }
         int[] a = orders.poll();
         double x = a[0] + 0.5 + random.nextGaussian() * (spec.heavy ? 1.5 : spec.spread), z = a[1] + 0.5 + random.nextGaussian() * (spec.heavy ? 1.5 : spec.spread), d = Math.hypot(x - getX(), z - getZ());
-        ShellEntity.climb(sl, this, ordered, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), spec.heavy ? ShellEntity.ATACMS : ShellEntity.GMLRS);
+        ShellEntity.climb(sl, this, ordered, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), spec.heavy ? ShellEntity.ATACMS : ShellEntity.GMLRS); com.monolith.f35b.net.Din.fired(sl, this, new V3(getX(), getY() + 4, getZ()), spec.heavy ? ShellEntity.ATACMS : ShellEntity.GMLRS);
         Strikes.schedule(sl, this, x, z, spec.heavy ? 1 : spec.strike, Math.max(3.0 + d / 420, 5.0 - d / 75));          // a rocket sent to a place near by goes up and comes down, and that takes its time too
         ammo--; shots++; gap = spec.heavy ? 60 : spec.gap;
         if (ammo == 0) orders.clear();

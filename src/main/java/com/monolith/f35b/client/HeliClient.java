@@ -32,8 +32,6 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
-import java.util.HashSet;
-import java.util.Set;
 
 import static com.monolith.f35b.entity.HeliEntity.*;
 
@@ -58,7 +56,6 @@ public final class HeliClient {
     private static CameraType before = CameraType.FIRST_PERSON;
     private static boolean engine, leaving;
     private static int seated, exitHeld, weapon, wait;
-    private static final Set<Integer> SOUNDING = new HashSet<>();
 
     public static void init() {
         EntityRendererRegistry.register(MonolithF35B.KA52, HeliRenderer::new);
@@ -317,10 +314,9 @@ public final class HeliClient {
     }
 
     private static void sounds(Minecraft mc) {
-        if (mc.level == null || mc.player == null) { SOUNDING.clear(); return; }
-        SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof HeliEntity));
+        if (mc.level == null || mc.player == null) return;
         for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering())
-            if (e instanceof HeliEntity t && SOUNDING.add(t.getId())) for (int voice = 0; voice < 3; voice++) com.monolith.f35b.client.sound.Hum.start(new HeliSound(t, voice));
+            if (e instanceof HeliEntity t && !com.monolith.f35b.client.sound.Hum.has(t)) for (int voice = 0; voice < 3; voice++) com.monolith.f35b.client.sound.Hum.start(new HeliSound(t, voice));
     }
 
     private static void sound(HeliEntity t, SoundEvent e, float vol, float pitch) {

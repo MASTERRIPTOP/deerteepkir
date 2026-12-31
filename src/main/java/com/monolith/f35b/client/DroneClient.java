@@ -26,9 +26,7 @@ import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import static com.monolith.f35b.entity.DroneEntity.*;
 
@@ -66,7 +64,6 @@ public final class DroneClient {
 
     private static int seated, exitHeld;
     private static CameraType before = CameraType.FIRST_PERSON, own = CameraType.FIRST_PERSON;
-    private static final Set<Integer> SOUNDING = new HashSet<>();
 
     public static void init() {
         for (var k : MonolithF35B.DRONES.values()) EntityRendererRegistry.register(k, DroneRenderer::new);
@@ -427,9 +424,8 @@ public final class DroneClient {
     }
 
     private static void sounds(Minecraft mc) {
-        if (mc.level == null || mc.player == null) { SOUNDING.clear(); return; }
-        SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof DroneEntity));
-        for (Entity e : mc.level.entitiesForRendering()) if (e instanceof DroneEntity d && SOUNDING.add(d.getId())) com.monolith.f35b.client.sound.Hum.start(new DroneSound(d));
+        if (mc.level == null || mc.player == null) return;
+        for (Entity e : mc.level.entitiesForRendering()) if (e instanceof DroneEntity d && !com.monolith.f35b.client.sound.Hum.has(d)) com.monolith.f35b.client.sound.Hum.start(new DroneSound(d));
     }
 
     private DroneClient() { }

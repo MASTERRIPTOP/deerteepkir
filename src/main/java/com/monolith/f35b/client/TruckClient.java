@@ -29,9 +29,7 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.phys.Vec3;
 
 import java.util.ArrayList;
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
 
 import static com.monolith.f35b.entity.TruckEntity.*;
 
@@ -51,7 +49,6 @@ public final class TruckClient {
     private static CameraType before = CameraType.FIRST_PERSON;
     private static boolean engine, leaving, attackWas, fireWas;
     private static int seated, exitHeld, fireHeld, shotsSeen;
-    private static final Set<Integer> SOUNDING = new HashSet<>();
 
     public static void init() {
         EntityRendererRegistry.register(MonolithF35B.HIMARS, TruckRenderer::new);
@@ -272,10 +269,9 @@ public final class TruckClient {
     }
 
     private static void sounds(Minecraft mc) {
-        if (mc.level == null || mc.player == null) { SOUNDING.clear(); return; }
-        SOUNDING.removeIf(id -> !(mc.level.getEntity(id) instanceof TruckEntity));
+        if (mc.level == null || mc.player == null) return;
         for (net.minecraft.world.entity.Entity e : mc.level.entitiesForRendering())
-            if (e instanceof TruckEntity t && SOUNDING.add(t.getId())) for (boolean servo : new boolean[]{false, true}) com.monolith.f35b.client.sound.Hum.start(new TruckSound(t, servo));
+            if (e instanceof TruckEntity t && !com.monolith.f35b.client.sound.Hum.has(t)) for (boolean servo : new boolean[]{false, true}) com.monolith.f35b.client.sound.Hum.start(new TruckSound(t, servo));
     }
 
     static void sound(TruckEntity t, SoundEvent e, float vol, float pitch) {

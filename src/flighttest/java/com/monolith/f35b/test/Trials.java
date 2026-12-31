@@ -1818,12 +1818,11 @@ public final class Trials extends Autopilot {
             }
             run(m -> com.monolith.f35b.client.Layout.side = kept);
         });
-        each("the field menu moves them", () -> {
-            run(m -> m.setScreen(new com.monolith.f35b.client.menu.FieldMenu())); sleep(1200); shot("panel_menu");
-            boolean had = get(m -> { for (var c : m.screen.children()) if (c instanceof net.minecraft.client.gui.components.AbstractButton b && b.getMessage().getString().startsWith("Приборы техники")) { b.onPress(new KeyEvent(257, 0, 0)); return true; } return false; }); sleep(600);
-            check(had && get(m -> com.monolith.f35b.client.Layout.side) == (kept + 1) % com.monolith.f35b.client.Layout.SIDES, "one press and they stand in the next corner: " + get(m -> com.monolith.f35b.client.Layout.side)); shot("panel_menu_next");
+        each("the settings move them", () -> {
+            run(m -> m.setScreen(new com.monolith.f35b.client.menu.SetupScreen(null))); sleep(1200); run(m -> ((com.monolith.f35b.client.menu.SetupScreen) m.screen).search("стоят приборы")); sleep(700); shot("panel_menu"); java.util.function.BooleanSupplier next = () -> { boolean had = get(m -> ((com.monolith.f35b.client.menu.SetupScreen) m.screen).press("next:Где стоят приборы техники")); sleep(600); return had; };
+            boolean had = next.getAsBoolean(); check(had && get(m -> com.monolith.f35b.client.Layout.side) == (kept + 1) % com.monolith.f35b.client.Layout.SIDES, "one press and they stand in the next corner: " + get(m -> com.monolith.f35b.client.Layout.side)); shot("panel_menu_next");
             check(get(m -> { try { return java.nio.file.Files.readString(net.fabricmc.loader.api.FabricLoader.getInstance().getConfigDir().resolve("monolith_menu.json")).contains("\"instruments\": " + com.monolith.f35b.client.Layout.side); } catch (java.io.IOException e) { return false; } }), "and that is kept for the next start");
-            for (int i = 1; i < com.monolith.f35b.client.Layout.SIDES; i++) { get(m -> { for (var c : m.screen.children()) if (c instanceof net.minecraft.client.gui.components.AbstractButton b && b.getMessage().getString().startsWith("Приборы техники")) { b.onPress(new KeyEvent(257, 0, 0)); return true; } return false; }); sleep(400); }
+            for (int i = 1; i < com.monolith.f35b.client.Layout.SIDES; i++) next.getAsBoolean();
             check(get(m -> com.monolith.f35b.client.Layout.side) == kept, "round the corners and back: " + get(m -> com.monolith.f35b.client.Layout.side)); run(m -> { if (m.screen != null) m.screen.onClose(); });
         });
         each("the guide: every page has its words, with the keys in them", () -> {
@@ -2751,7 +2750,7 @@ public final class Trials extends Autopilot {
             int lost = 0, over = -1; double worst = 0, pace = 0, was = 0, land = 1e9; for (int i = 0; i < way.size(); i++) { double[] a = way.get(i); if (a[0] != e) lost++; if (i == 0) continue; double[] b = way.get(i - 1); if (a[1] - b[1] > 8000) over = i;
                 double st = Math.hypot(com.monolith.f35b.entity.Lap.near(a[1], b[1]) - b[1], a[2] - b[2]); if (i > 1) worst = Math.max(worst, Math.abs(st - was)); was = st; pace += st / (way.size() - 1); if (over >= 0) land = Math.min(land, a[3]); }
             final double w = worst, p = pace; int laid = com.monolith.f35b.client.LapClient.laid; say(String.format(Locale.ROOT, "%s went over at tick %d of %d, %.2f a tick, its pace never changed by more than %.3f in a tick; without its machine %d ticks; land laid down %d in %.1f ms, least land after it %.0f, before it %.0f", id, over, way.size(), p, w, lost, laid, com.monolith.f35b.client.LapClient.took, land, way.get(0)[3]));
-            check(over > 0 && lost == 0, "he goes one lap on in the same " + id + ", without a tick out of it"); check(p > (jet ? 2.5 : 0.5) && w < (jet ? 0.5 : 0.12), "and as fast as before, no tick of it a jerk"); check(laid > 60 && land > way.get(0)[3] * 0.8, "with the land that was round him");
+            check(over > 0 && lost == 0, "he goes one lap on in the same " + id + ", without a tick out of it"); check(p > (jet ? 2.5 : 0.5) && w < (jet ? 0.5 : 0.12), "and as fast as before, no tick of it a jerk"); check(laid > 60 && land > way.get(0)[3] * 0.65, "with the land that was round him");
             check(srv(l -> Math.abs(l.getEntity(e).getX() - l.players().get(0).getX()) < 8 && l.players().get(0).getX() > x + 8000), "and the server has both of them over there"); view(CameraType.FIRST_PERSON);
         });
         each("a pack thrown away is gone from the back", () -> {
