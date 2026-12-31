@@ -1778,7 +1778,7 @@ public class Autopilot implements ClientModInitializer {
                 if (h[0].equals("day")) { eye(8, 14, 12, 0, 0, 10); waitTicks(3); shot("burn_g_above_day"); eye(7, 0.5, -17, 0, 0, 0); waitTicks(3); shot("burn_h_before_day"); }
                 run(m -> m.options.fov().set(30)); eye(30, 25, 250, 0, 0, 0); waitTicks(3); shot("burn_i_afar_" + h[0]); run(m -> m.options.fov().set(fov)); keep(false); height(70);
             }
-            cmd("time set 3500"); int id = get(m -> F35BClient.localJet.getId()); say("fire and air take " + Math.round(get(m -> com.monolith.f35b.client.JetAir.cost)) + " microseconds of a picture");
+            cmd("time set 3500"); int id = get(m -> F35BClient.localJet.getId()); took();
             // pulled hard
             height(150); fast = 165; keep(true); waitTicks(10); keep(false); eye(8, 6, 24, 0, 0, 2); hold(o -> o.keyDown); waitTicks(9); say("pulled: " + get(m -> com.monolith.f35b.client.JetAir.told(id))); String pulled = get(m -> com.monolith.f35b.client.JetAir.told(id)); shot("burn_j_pull_1"); shot("burn_k_pull_2"); eye(3, 14, 6, 0, 0, 4); shot("burn_l_pull_above"); release(o -> o.keyDown); check(!pulled.contains("pull 0.0") && !pulled.contains("tips ?"), "a wing that is pulled hard leaves threads: " + pulled);
             // close to the sound
@@ -1786,7 +1786,7 @@ public class Autopilot implements ClientModInitializer {
             // high up, where it is cold
             height(262); fast = 190; keep(true); waitTicks(110); String high = get(m -> com.monolith.f35b.client.JetAir.told(id)); say("high up: " + high); eye(40, -45, 60, 0, 0, 70); waitTicks(3); shot("burn_o_lines_below"); eye(3, 5, 26, 0, 0, 0); waitTicks(3); shot("burn_p_lines_behind"); check(!high.contains("line none") && !high.contains("line 0.0"), "it draws white lines up there: " + high); keep(false);
             // flares
-            height(120); fast = 120; keep(true); waitTicks(8); eye(14, 5, 36, 0, -2, 14); tap(KeyBinds.FLARES); waitTicks(14); shot("burn_q_flares_1"); shot("burn_r_flares_2"); keep(false); run(m -> m.options.hideGui = false); lensOff(); view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("burn_s_as_he_sees_it"); view(CameraType.FIRST_PERSON); waitTicks(3); shot("burn_t_from_the_seat"); say("fire and air take " + Math.round(get(m -> com.monolith.f35b.client.JetAir.cost)) + " microseconds of a picture");
+            height(120); fast = 120; keep(true); waitTicks(8); eye(14, 5, 36, 0, -2, 14); tap(KeyBinds.FLARES); waitTicks(14); shot("burn_q_flares_1"); shot("burn_r_flares_2"); keep(false); run(m -> m.options.hideGui = false); lensOff(); view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("burn_s_as_he_sees_it"); view(CameraType.FIRST_PERSON); waitTicks(3); shot("burn_t_from_the_seat"); took();
             eject("su57"); cmd("kill @e[type=!player]"); cmd("tp @a " + x + " -60 0 0 -20"); waitTicks(60);
             // somebody goes by faster than his own noise
             int before = get(m -> com.monolith.f35b.client.JetAir.claps); int[] by = {srv(l -> { var t = com.monolith.f35b.MonolithF35B.SU57.create(l, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED); t.setPos(x - 150, -20, 30); l.addFreshEntity(t); return t.getId(); }), 0};
@@ -1795,6 +1795,7 @@ public class Autopilot implements ClientModInitializer {
         });
     }
     private volatile double fast;
+    private void took() { double c = get(m -> com.monolith.f35b.client.JetAir.cost); int f = get(m -> m.getFps()); say("fire and air take " + Math.round(c) + " microseconds of a picture, " + f + " pictures a second"); }
     /** Straight on at the speed set, tick by tick. */
     private void keep(boolean on) { everyTick(on ? m -> { var j = F35BClient.localJet; if (j == null) return; var af = j.airframe(); double v = fast, rho = 1.225 * Math.exp(-Math.max(0, j.getY() - com.monolith.f35b.physics.FlightModel.SEA_LEVEL) * com.monolith.f35b.physics.FlightModel.ALT_SCALE / 8500.0), a = ((af.massEmpty + Math.max(0, j.st.fuel)) * com.monolith.f35b.physics.FlightModel.G / (0.5 * rho * v * v * af.wingArea) - af.cl0) / (af.clAlpha + 0.30 / Math.toRadians(25)); j.st.q = facing(new V3(0, Math.sin(a), -Math.cos(a))); j.st.omega = V3.ZERO; j.st.vel = new V3(0, 0, -v); } : null); }
     private void lensOff() { run(m -> { com.monolith.f35b.client.os.Shots.follow = null; com.monolith.f35b.client.os.Shots.lens = false; }); waitTicks(2); }
