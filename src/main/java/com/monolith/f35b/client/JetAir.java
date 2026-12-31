@@ -49,9 +49,9 @@ public final class JetAir {
     public static double cost; public static int claps;
 
     public static void init() {
-        ClientTickEvents.END_CLIENT_TICK.register(JetAir::tick);
+        ClientTickEvents.END_CLIENT_TICK.register(JetAir::tick); com.monolith.f35b.client.light.Shine.init();
         ShellEntity.smoke = JetAir::smoke;
-        WorldRenderEvents.END_MAIN.register(c -> { long t = System.nanoTime(); draw(c); ShowClient.draw(c); RaceClient.draw(c); MineClient.draw(c); JetFire.draw(c); cost += ((System.nanoTime() - t) / 1000.0 - cost) * 0.05; });
+        WorldRenderEvents.END_MAIN.register(c -> { long t = System.nanoTime(); com.monolith.f35b.client.light.Shine.draw(c); draw(c); ShowClient.draw(c); RaceClient.draw(c); MineClient.draw(c); JetFire.draw(c); cost += ((System.nanoTime() - t) / 1000.0 - cost) * 0.05; });
     }
 
     private static double clamp(double x) { return Math.max(0, Math.min(1, x)); }

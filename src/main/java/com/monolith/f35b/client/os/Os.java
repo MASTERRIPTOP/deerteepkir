@@ -44,6 +44,8 @@ public final class Os {
         /** The walkie-talkie: speaks to the country and not on the frequency; a press begins and another one ends; how loud; its breath of noise and the tone at the end; the frequencies kept in it. */
         /** The smoke that the key of it turns on, by its number in Smoke. */
         public int smoke = 0;
+        /** Whether lamps, shots and blasts light up the land: not at all, close by, everywhere. See light.Shine. */
+        public int shine = String.valueOf(System.getProperty("os.version")).startsWith("Android") ? 1 : 2;
         /** A blast at one's feet deafens for a moment. */
         public boolean earRing = true;
         public boolean radioLand = false, radioLock = false, radioHiss = true, radioBeep = true; public float radioVolume = 0.5f; public List<String> radioSlots = new ArrayList<>();

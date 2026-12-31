@@ -192,6 +192,7 @@ public class Autopilot implements ClientModInitializer {
                     case "wings6" -> wings(176000, "f14", "mig21", "f18");
                     case "wings7" -> wings(181000, "tu22m", "f117", "tu95");
                     case "gunship" -> Newer.gunship(this);
+                    case "shine", "skylight" -> Newer.shine(this);
                     case "tilt" -> { Newer.tilt(this); wings(198000, "v22"); }
                     case "tanks2" -> tanks2(9, 99);
                     case "ifv1" -> ifv2(0, 7);

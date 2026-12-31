@@ -94,7 +94,7 @@ public final class Ear {
     /** One of our sounds is made at (x, y, z). True: it has been seen to here; false: it is none of ours, or a sound of a screen, and the game plays it. */
     public static boolean shot(SoundEvent e, SoundSource s, double x, double y, double z, float vol, float pitch) {
         Identifier id = e.location(); String n = id.getPath(); Minecraft mc = Minecraft.getInstance(); if (!id.getNamespace().equals("monolith_f35b") || n.startsWith("os_") || mc.player == null || mc.level == null) return false;
-        Vec3 ear = mc.gameRenderer.getMainCamera().position(); double dx = x - ear.x, dy = y - ear.y, dz = z - ear.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); Voice v = of(e, n);
+        Vec3 ear = mc.gameRenderer.getMainCamera().position(); double dx = x - ear.x, dy = y - ear.y, dz = z - ear.z, d = Math.sqrt(dx * dx + dy * dy + dz * dz); if (d < 120) com.monolith.f35b.client.light.Flashes.of(n, x, y, z); Voice v = of(e, n);
         double more = vol > 1 ? Math.sqrt(vol) : 0.45 + 0.55 * vol, ref = v.ref * Math.min(3, more), far = v.far * Math.min(1.6, more); if (d >= far) return true;
         Entity ride = mc.player.getVehicle(); boolean own = d < 3 || ride != null && ride.getBoundingBox().inflate(3).contains(x, y, z);
         double g = reach(d, ref, far) * Math.min(1, vol), dull = v.twin == null ? 0 : smooth(d, v.from * 0.45, v.from * 1.7);

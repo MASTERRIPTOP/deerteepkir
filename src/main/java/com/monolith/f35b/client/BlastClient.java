@@ -52,7 +52,7 @@ public final class BlastClient {
         f.wave = (int) (f.dist / 17);                                    // sound covers seventeen blocks a tick
         f.dirt = mc.level.getBlockState(BlockPos.containing(f.x, f.y - 1.2, f.z));
         if (f.dirt.isAir()) f.dirt = Blocks.DIRT.defaultBlockState();
-        LIST.add(f);
+        LIST.add(f); com.monolith.f35b.client.light.Flashes.blast(f.kind, f.x, f.y, f.z);
         if (f.kind == 8) return;                                         // only the mark, nothing has happened yet
         if (f.kind >= 10) {                                               // a forty millimetre grenade: a crack, not a roar
             if (f.kind == 13) mc.level.playLocalSound(f.x, f.y, f.z, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.2f, 0.7f, false);

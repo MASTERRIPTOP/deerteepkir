@@ -346,6 +346,7 @@ public final class TankClient {
         } else if (t instanceof BradleyEntity b) {
             if (t.tickCount > 10 && v[SHOTS] != w[SHOTS]) {
                 V3 m = TankModel.muzzle(t.st, -t.barrel()), d = TankModel.bore(t.st);
+                com.monolith.f35b.client.light.Flashes.muzzle(t, m.x, m.y, m.z, false);
                 sound(t, MonolithF35B.SND_BUSHMASTER, t == tank && !t.outsideView ? 0.7f : 1f, 0.96f + r.nextFloat() * 0.08f);
                 for (int i = 0; i < 7; i++) {
                     double k = 0.1 + r.nextDouble() * 0.5;
@@ -367,6 +368,7 @@ public final class TankClient {
             DestroyerEntity td = ft == null && t instanceof DestroyerEntity d ? d : null;
             boolean big = t instanceof RaskolEntity || t instanceof CenturionEntity || td != null;
             if (t instanceof CenturionEntity) m = m.add(b.cross(new V3(0, 1, 0)).norm().mul(Math.round(v[SHOTS]) % 2 == 1 ? -CenturionEntity.BORE : CenturionEntity.BORE));
+            com.monolith.f35b.client.light.Flashes.muzzle(t, m.x + b.x * 0.8, m.y + b.y * 0.8, m.z + b.z * 0.8, true);
             sound(t, big ? MonolithF35B.SND_RASKOL_SHOT : inside ? MonolithF35B.SND_TANK_SHOT_IN : MonolithF35B.SND_TANK_SHOT, big && inside ? 0.6f : 1f, (ft != null ? (float) (1.16 - 0.17 * ft.kind().punch) : td == null ? 0.97f : td.fv() ? 0.74f : td.jagd() ? 0.92f : 1.12f) + r.nextFloat() * 0.06f);
             if (big) {                                            // the brake throws two flames sideways
                 if (t == tank) BlastClient.shake = Math.max(BlastClient.shake, td != null && td.fv() ? 2.6f : 1.2f);
