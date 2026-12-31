@@ -111,7 +111,7 @@ public final class NewYear {
     private static Path file(MinecraftServer s) { return State.dir(s).resolve("newyear.json"); }
     private static Site hub; private static int base, back;
     static void load(MinecraftServer s) {
-        book = new Book(); dirty = false; plan = null; show = null; plane = null; falling.clear(); told.clear(); shift = 0; words.clear(); bigs.clear(); shells.clear(); who[0] = who[1] = null;
+        book = new Book(); dirty = false; plan = null; show = null; plane = null; falling.clear(); told.clear(); shift = 0; words.clear(); bigs.clear(); shells.clear(); strays.clear(); who[0] = who[1] = null;
         try { Path f = file(s); if (Files.isRegularFile(f)) { Book b = GSON.fromJson(Files.readString(f, StandardCharsets.UTF_8), Book.class); if (b != null) { if (b.chunks == null) b.chunks = new HashMap<>(); if (b.gifts == null) b.gifts = new HashMap<>(); if (b.shown == null) b.shown = new HashSet<>(); if (b.crates == null) b.crates = new ArrayList<>(); book = b; } } } catch (Exception e) { System.err.println("[monolith_world] newyear.json: " + e); }
         hub = Planet.get().layout.byId("hub"); if (hub != null) { int[] q = Cmd.arrive(hub); base = q[1] - 2; back = q.length > 3 ? q[3] : 0; }
     }
@@ -263,6 +263,16 @@ public final class NewYear {
         // the sky is full of rockets: none of them hurts anybody while they fly for the holiday
         ServerLivingEntityEvents.ALLOW_DAMAGE.register((who, src, much) -> !src.is(DamageTypes.FIREWORKS) || show == null && (src.getDirectEntity() == null || !src.getDirectEntity().getTags().contains("mw_ny")));
         ServerPlayConnectionEvents.JOIN.register((h, out, s) -> joined.put(h.player.getUUID(), s.getTickCount() + 120));
+        net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((e, l) -> { if (e.getTags().contains("mw_ny") && !(e instanceof FireworkRocketEntity)) strays.add(e); });
+    }
+    /** What a server that stopped in the middle of the show has left in the saved land: an aircraft nobody leads, a chest that hangs in the air, letters in the sky. Looked at once, a while after it has come. */
+    private static final List<Entity> strays = new ArrayList<>();
+    private static void sweep() {
+        for (Entity e : List.copyOf(strays)) {
+            var t = e.getTags(); boolean known = e.isRemoved() || plane != null && plane.e == e; for (String k : new String[]{CLOCK, CALL, FROST, MAIDEN, FROST + "_t", MAIDEN + "_t"}) known |= t.contains(k); for (Fall f : falling) known |= f.e == e || f.e == e.getVehicle(); for (Word w : words) known |= w.e == e;
+            if (!known) { System.out.println("[monolith_world] new year: something left of a show that was cut short is taken away, " + BuiltInRegistries.ENTITY_TYPE.getKey(e.getType())); e.discard(); }
+        }
+        strays.clear();
     }
     private static boolean glazed(BlockState s) { for (Block b : WRAPS) if (s.is(b)) return true; return false; }
     private static final Map<java.util.UUID, Integer> joined = new HashMap<>(); private static final Map<java.util.UUID, Long> asked = new HashMap<>();
@@ -322,7 +332,8 @@ public final class NewYear {
         }
         boolean end = w.great && w.length - n < 500;
         if (n >= w.next && n < w.length - 30) { w.next = n + (end ? 17 : w.great ? 34 + RND.nextInt(10) : 46); for (Seat q : w.seats) salvo(w, q, n, end); }
-        if (n >= w.big && n < w.length - 80) { w.big = n + (end ? 20 : w.great ? 40 + RND.nextInt(14) : 60); int k = PLAY[w.turn++ % PLAY.length]; for (Seat q : w.seats) lift(l, q, k, (RND.nextDouble() * 2 - 1) * 0.62); }
+        if (n >= w.big && n < w.length - 80) { w.big = n + (end ? 20 : w.great ? 40 + RND.nextInt(14) : 60); int k = PLAY[w.turn++ % PLAY.length]; boolean read = false; for (Word o : words) read |= o.n < 70; for (Object[] o : w.words) read |= (Integer) o[0] - n < 60;                       // letters are read in the middle: what is drawn meanwhile opens beside them
+            for (Seat q : w.seats) lift(l, q, k, read ? (RND.nextBoolean() ? 1 : -1) * (0.46 + 0.2 * RND.nextDouble()) : (RND.nextDouble() * 2 - 1) * 0.6); }
         if (w.great && n == w.length - 76) for (Seat q : w.seats) for (int k = -2; k <= 2; k++) lift(l, q, k == 0 ? 0 : 2 + k & 3, k * 0.5);                 // and at the very end five at once
         for (var it = w.shots.iterator(); it.hasNext(); ) { Shot q = it.next(); if (q.at > n) continue; it.remove(); launch(l, q); }
         for (var it = w.words.iterator(); it.hasNext(); ) { Object[] o = it.next(); if ((Integer) o[0] > n) continue; it.remove(); for (Seat q : w.seats) word(l, q, (String) o[1], (Integer) o[2]); }
@@ -359,7 +370,7 @@ public final class NewYear {
             Shell q = it.next(); int n = q.n++; boolean drawn = q.figure >= 4; int fade = drawn ? 40 : 10, end = drawn ? 56 : 38; if (n != 2 && n != fade && n < end) continue; List<net.minecraft.network.protocol.Packet<? super net.minecraft.network.protocol.game.ClientGamePacketListener>> out = new ArrayList<>();
             if (n >= end) { int[] ids = new int[q.e.size()]; for (int i = 0; i < ids.length; i++) ids[i] = q.e.get(i).getId(); out.add(new net.minecraft.network.protocol.game.ClientboundRemoveEntitiesPacket(ids)); send(q.to, out); it.remove(); continue; }
             // flying out, or, later, sinking and going out
-            for (int i = 0; i < q.e.size(); i++) { var t = q.e.get(i); double[] p = q.at.get(i); boolean last = n == fade; double k = last ? drawn ? 1.03 : 1.05 : drawn ? 1 : 0.88, drop = last ? drawn ? 1.5 : 3.6 : 0; float size = last ? drawn ? 1.6f : 1.1f : drawn ? 3.6f : 3.4f; t.setTransformationInterpolationDelay(-1); t.setTransformationInterpolationDuration(last ? end - fade : 8);
+            for (int i = 0; i < q.e.size(); i++) { var t = q.e.get(i); double[] p = q.at.get(i); boolean last = n == fade; double k = last ? drawn ? 1.03 : 1.05 : drawn ? 1 : 0.88, drop = last ? drawn ? 1.5 : 3.6 : 0; float size = last ? drawn ? 1.8f : 1.2f : drawn ? 4.1f : 4.2f; t.setTransformationInterpolationDelay(-1); t.setTransformationInterpolationDuration(last ? end - fade : 8);
                 if (last) t.setBackgroundColor((i % 4 == 0 ? 0xFFFFFF : (int) p[3]) & 0xFFFFFF | 0x14000000); set(t, p[0] * k, p[1] * k - drop, p[2] * k, size); out.add(new net.minecraft.network.protocol.game.ClientboundSetEntityDataPacket(t.getId(), t.getEntityData().getNonDefaultValues())); }
             send(q.to, out);
         }
@@ -482,6 +493,7 @@ public final class NewYear {
     static void tick(MinecraftServer s) {
         ServerLevel l = s.overworld(); int t = s.getTickCount(); boolean on = season();
         try {
+            if (t % 100 == 50 && !strays.isEmpty()) sweep();
             if (on || !book.chunks.isEmpty()) dress(l, on); if (on && t % 4 == 2) turn(l); if (on && t % 3 == 0 && !LIGHTS.isEmpty() && hub != null && near(l, 0, 0, 120)) for (int k = 0; k < 7; k++) { BlockPos b = LIGHTS.get(RND.nextInt(LIGHTS.size())); l.sendParticles(ParticleTypes.END_ROD, true, true, b.getX() + 0.5, b.getY() + 0.5, b.getZ() + 0.5, 1, 0.5, 0.4, 0.5, 0.004); }
             if (t % 20 == 3) { people(s, l, on); if (!book.crates.isEmpty()) crates(l); }
             fly(s, l); if (!falling.isEmpty()) fall(s, l); play(s, l); if (!on) return;
