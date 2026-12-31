@@ -41,7 +41,7 @@ final class SkyShots {
 
     // ------------------------------------------------------------------ on the ship
     /** The carrier s seconds into a shot. */
-    private Act ship(Moment m, double s) { m.flat = SEA.y; Act a = m.act("ship", "admiral"); a.p = SEA.add(v(KNOTS * s, 0, 0)); a.q = lie(90, 0, 0); return a; }
+    private Act ship(Moment m, double s) { m.flat = SEA.y; Act a = m.act("ship", "admiral"); a.p = SEA.add(v(KNOTS * s, 0, 0)); a.q = lie(90, 0, 0); m.plates.add(new V3[]{a.at(-7.95, 17.06, 79.96), a.at(7.95, 17.06, 79.96), a.at(0.6, 8.6, 79.96), a.at(-0.6, 8.6, 79.96), a.q.forward()}); return a; }
     /** A place on her: to starboard, above the water, towards the bow. */
     private static V3 aboard(Act ship, double right, double high, double fwd) { return ship.at(right, high, fwd); }
     static double deck(double fwd) { double u = fwd - 46; return 13.2 + (u > 0 ? 4.6 * u * u / 1156 : 0); }
@@ -115,7 +115,7 @@ final class SkyShots {
         });
         f.take("walk", 4, "base", (s, b, m) -> {
             night(m); for (int i = 0; i < 3; i++) m.light(BASE.add(v(51 + i * 3, 2, -3)), 13); m.light(BASE.add(v(74, 3, 0)), 12); m.light(BASE.add(v(67, 3, 1)), 12); for (int i = 0; i < LAMPS; i++) m.lamps.set(i); Act a = stands(m, "hero", "su57", 74, 0, 262); a.v[CANOPY] = 1; double x = 53.2 + 1.55 * s; Act r = man(m, x, -1.6, -90); r.walked = 1.55 * s; r.pace = 1.55;
-            see(m, BASE.add(v(x - 3.1, 0.62, -0.75)), BASE.add(v(x + 6, 2.35, -1.25)), 0, f.lens(48, 62)); hand(m, s, 0.35);
+            see(m, BASE.add(v(x - 3.1, 0.62, -0.75)), BASE.add(v(x + 6, 2.35, up ? -1.4 : -1.25)), 0, f.lens(48, 72)); hand(m, s, 0.35);
         });
         f.take("glass", 2, "base", (s, b, m) -> {
             night(m); m.light(BASE.add(v(68, 3, 0)), 14); m.light(BASE.add(v(74, 3, 0)), 12); m.light(BASE.add(v(65, 4, 2)), 13); for (int i = 0; i < LAMPS; i++) m.lamps.set(i); Act a = stands(m, "hero", "su57", 74, 0, 262); a.v[CANOPY] = 1 - ease(b / 1.5); Act r = m.act("rip", "rip"); r.in = "hero"; r.p = a.at(0, 0.99, 5.62);
@@ -138,7 +138,7 @@ final class SkyShots {
         // ================================================================ II. up
         f.take("launch", 4, "sea", 1, (s, b, m) -> {
             m.hour = 23600; Act q = ship(m, s + 3); wing(m, q); double go = thrown(s + 0.42) - 8; Act a = rail(m, q, "cat", "su47", -5, go); if (go > 74) a.wet(7.6, cl((go - 74) / 20)); for (int i = 0; i < 22; i++) { double z = -8 + 4 * i; if (z < Math.min(80, go - 4)) blow(m, 100 + i, q.at(-5, deck(z) + 0.2, z), v(-2.5, 2.2, 0.8 * (odd(i, 3) - 0.5)), s, -9, 1.3, 4, 0.25, 1.5, 0.26, 0.7); }
-            V3 eye = q.at(-3.4, 19.9, 87); double past = go - 87; V3 to = a.at(0, 0.2, 1); see(m, eye, to, up ? 0 : -6 * step(s, 0.7, 1.4), f.lens(lerp(40, 74, step(go, 20, 76)) - 22 * step(go, 110, 210), lerp(52, 88, step(go, 20, 76)) - 26 * step(go, 110, 210))); hand(m, s, 0.3 + 1.5 * Math.exp(-past * past / 700));
+            V3 eye = q.at(-3.4, 19.9, 87); double past = go - 87; V3 to = a.at(0, 0.2, 1).add(v(0, (up ? 8 : 2.5) * (1 - step(go, 8, 62)), 0)); see(m, eye, to, up ? 0 : -6 * step(s, 0.7, 1.4), f.lens(lerp(40, 74, step(go, 20, 76)) - 22 * step(go, 110, 210), lerp(52, 88, step(go, 20, 76)) - 26 * step(go, 110, 210))); hand(m, s, 0.3 + 1.5 * Math.exp(-past * past / 700));
         }, (s, b, x) -> { });
         f.take("abeam", 2, "sea", 1, (s, b, m) -> {
             m.hour = 23700; Act q = ship(m, s + 6); wing(m, q); double go = thrown(s + 0.95) - 8; Act a = rail(m, q, "cat", "rafale", 5, go); for (int i = 0; i < 22; i++) { double z = -8 + 4 * i; if (z < Math.min(80, go - 4)) blow(m, 130 + i, q.at(5, deck(z) + 0.2, z), v(-2.5, 2.0, 0.8 * (odd(i, 3) - 0.5)), s, -9, 1.3, 4, 0.25, 1.4, 0.26, 0.7); }
@@ -146,8 +146,8 @@ final class SkyShots {
         }, (s, b, x) -> { });
         f.take("climb", 2, "base", 1, (s, b, m) -> {
             m.hour = 23750; m.flat = BASE.y; m.flatRgb = 0x4A4E50; for (int i = 0; i < LAMPS; i++) { m.lamps.set(i); for (int k = -1; k <= 1; k += 2) m.boxes.add(new double[]{BASE.x + 10 + i * LAMP_STEP, BASE.y + 0.5, BASE.z + k * LAMP_SIDE, 0.5, 0.5, 0.5, 0xFFD890, 1}); }
-            Way w = q -> { double X = 40 + 74 * q + 12 * q * q, r = Math.max(0, X - 74), turn = Math.min(r, 95); return BASE.add(v(74 + (r <= 0 ? X - 74 : 60 * Math.sin(turn / 60)), 1.9 + (r <= 0 ? 0 : 60 * (1 - Math.cos(turn / 60)) + Math.max(0, r - 95)), 0)); };
-            Act a = m.act("hero", "su57"); fly(a, w, s, 0, 9 * step(s, 0.2, 0.5)); a.q = a.q.mul(Quat.axisAngle(v(0, 0, 1), -Math.toRadians(120 * step(s, 0.62, 1.2)))); a.v[GEAR] = 1 - step(s, 0.45, 0.95); a.v[AB] = 1; a.v[LEF] = 0.7; if (s > 0.30) a.wet(7, 1.1 * step(s, 0.30, 0.55));
+            Way w = q -> { double X = 40 + 74 * q + 12 * q * q, r = Math.max(0, X - 74), turn = Math.min(r, 95); return BASE.add(v(74 + (r <= 0 ? X - 74 : 60 * Math.sin(turn / 60)), 1.9 + 1.7 * step(q, 0.24, 0.52) + (r <= 0 ? 0 : 60 * (1 - Math.cos(turn / 60)) + Math.max(0, r - 95)), 0)); };
+            Act a = m.act("hero", "su57"); fly(a, w, s, 0, 9 * step(s, 0.28, 0.58)); a.q = a.q.mul(Quat.axisAngle(v(0, 0, 1), -Math.toRadians(120 * step(s, 0.62, 1.2)))); a.v[GEAR] = 1 - step(s, 0.45, 0.95); a.v[AB] = 1; a.v[LEF] = 0.7; if (s > 0.30) a.wet(7, 1.1 * step(s, 0.30, 0.55));
             Act was = new Act("was", "su57"); fly(was, w, s - 0.2, 0, 0); V3 back = was.q.forward(); see(m, a.p.sub(back.mul(up ? 17 : 14.5)).add(v(0, 2.1 - 1.0 * s, 3.6)), a.p.add(back.mul(7)), 8 - 16 * s, f.lens(66, 80)); hand(m, s, 1.2);
         }, (s, b, x) -> { });
         f.take("hover", 4, "sea", 1, (s, b, m) -> {
@@ -159,12 +159,12 @@ final class SkyShots {
             see(m, AIR.add(v(-70, 214 + 10 * s, 12 + 14 * s)), a.at(0, 0, 4), up ? 0 : -8, f.lens(54, 72)); hand(m, s, 0.7);
         }, (s, b, x) -> { });
         f.take("spirit", 2, "air", 1, (s, b, m) -> {
-            evening(m); m.hour = 12880; V3 vel = way(268, 0).mul(92); Act a = free(m, "spirit", "b2", v(20, 226, 0).add(vel.mul(s)), 268, 2, lerp(20, -9, ease(b / 2))).wet(25, 0.12);
+            evening(m); m.hour = 12880; V3 vel = way(268, 0).mul(92); Act a = free(m, "spirit", "b2", v(20, 226, 0).add(vel.mul(s)), 268, 2, lerp(20, -9, ease(b / 2))).wet(25, 0);
             see(m, a.p.add(v(lerp(31, 24, b / 2), lerp(13, 9, b / 2), lerp(-20, -27, b / 2))), a.p.add(v(-2, 0.5, 1)), up ? 0 : -6, f.lens(52, 70)); hand(m, s, 0.35);
         }, (s, b, x) -> { vapour("spirit", "spirit", s, 25, 0.5, x); });
         // ================================================================ eight names, one a beat
         String[] who = {"f22", "su47", "j20", "typhoon", "sr71", "mig29", "f15", "su35"};
-        long[] hours = {2600, 12400, 12820, 900, 23060, 12150, 3800, 12780};
+        long[] hours = {2600, 12400, 12480, 900, 23060, 12150, 3800, 12780};
         double[][] lies = {{300, 14, 62}, {250, 34, -28}, {285, -4, -74}, {215, 22, 48}, {270, 4, 18}, {318, 46, 20}, {240, -8, 100}, {292, 28, -52}};
         double[][] eyes = {{-9.5, 3.4, 10.5}, {8.4, -3.2, 12}, {-5, 5.8, 12.6}, {9.5, 2.0, 8.5}, {-11, 4.0, 17}, {-7.2, -3.0, 11.5}, {4.5, 6.4, 11.5}, {8.2, 2.6, 11.5}};
         for (int i = 0; i < who.length; i++) {
@@ -175,7 +175,7 @@ final class SkyShots {
         }
         // ================================================================ through the sound
         f.take("boom", 4, "sea", 1, (s, b, m) -> {
-            m.hour = 1200; m.flat = SEA.y; Act a = m.act("fast", "mig31"); Way w = t -> SEA.add(v(-286 + 215 * t, 7.4 + 0.35 * Math.sin(t * 2), 0.4 * Math.sin(t * 1.3))); fly(a, w, s, 0, 1); a.v[AB] = 1; a.wet(6.4, 0); a.cone = 1; spray(m, w, s, 215, SEA.y + 0.1, 0.9);
+            m.hour = 1200; m.flat = SEA.y; Act a = m.act("fast", "mig31"); Way w = t -> SEA.add(v(-286 + 215 * t, 7.4 + 0.35 * Math.sin(t * 2), 0.4 * Math.sin(t * 1.3))); fly(a, w, s, 0, 1); a.v[AB] = 1; a.wet(6.4, 0); a.cone = 1; spray(m, w, s, 215, SEA.y + 0.1, 0.7);
             see(m, SEA.add(v(30, 3.1, up ? 15 : 17)), a.at(0, 0.3, 4), 0, f.lens(lerp(15, 72, step(s, 0.55, 1.5)), lerp(20, 86, step(s, 0.55, 1.5)))); double past = s - 316 / 215.0; hand(m, s, 0.35 + 3.2 * Math.exp(-Math.abs(past) * 5)); jolt(m, past, 3);
         }, (s, b, x) -> { });
         // ================================================================ III. through the gorge, and two behind him
@@ -198,7 +198,7 @@ final class SkyShots {
             hunt(m, s + 2.75); Act a = m.get("hero"); see(m, a.at(lerp(1.25, 0.75, b / 2), 1.62, 8.7 - 0.5 * s), a.at(-0.15, 1.12, 4.6), 0, f.lens(38, 54)); m.look = m.look.mul(Quat.axisAngle(v(0, 0, 1), Math.toRadians(0.5 * a.q.bankDeg()))); hand(m, s, 0.9);
         }, (s, b, x) -> chased("eyes", s, x));
         f.take("missile", 4, "gorge", 1, (s, b, m) -> {
-            hunt(m, s + 4.15); Act k = m.act("arrow", "missile"); arrow(k, s); Act a = m.get("hero"); V3 n = k.q.forward(); shed(m, e -> along(4.15 + e), 0.95, 9, s, 0.08, 17, 0.62); see(m, k.p.sub(n.mul(up ? 4.6 : 3.9)).add(k.q.up().mul(0.95)).add(k.q.right().mul(0.75)), mix(k.p.add(n.mul(14)), a.p, 0.5), 9 * Math.sin(s * 3.1), f.lens(66, 82)); hand(m, s, 1.5);
+            hunt(m, s + 4.15); Act k = m.act("arrow", "missile"); arrow(k, s); Act a = m.get("hero"); V3 n = k.q.forward(); shed(m, e -> along(4.15 + e), 0.95, 9, s, 0.08, 17, 0.62); see(m, k.p.sub(n.mul(up ? 4.6 : 3.9)).add(k.q.up().mul(0.95)).add(k.q.right().mul(up ? 0.40 : 0.75)), mix(k.p.add(n.mul(14)), a.p, 0.5), 9 * Math.sin(s * 3.1), f.lens(66, 82)); hand(m, s, 1.5);
         }, (s, b, x) -> { if (s > 1.98) { Act k = new Act("k", "missile"); arrow(k, s); Act k2 = new Act("k", "missile"); arrow(k2, s - 0.05); V3 go = k.p.sub(k2.p); x.many("great", 6, k.p, 1.2, go.mul(0.3), 0.3); x.many("ember", 20, k.p, 0.5, go.mul(0.4), 0.7); } });
         f.take("flares", 2, "south", 1, (s, b, m) -> {
             hunt(m, s + 6.05); Act a = m.get("hero"); shed(m, e -> along(6.05 + e), -0.7, 0.75, s, 0.08, 17, 0.62); V3 eye = ALONG.at(6.05 + 0.30 + 0.80 * s).add(v(-1.5, 5.2, 0)); see(m, eye, a.p.add(v(0, 0.6, 0)), 7, f.lens(50, 66)); double past = s - 1.45; hand(m, s, 0.9 + 1.4 * Math.exp(-past * past * 30));
@@ -206,8 +206,8 @@ final class SkyShots {
         f.take("guns", 2, "south", 1, (s, b, m) -> {
             double t = s + 7.15; hunt(m, t); Act a = m.get("hero"), e = m.get("foe"); double r = Math.max(0, s - 0.28); V3 at = a.p, d = ALONG.at(t).sub(ALONG.at(t - 0.02)).norm(); a.p = at.add(v(0, 150 * r * r, 0)).sub(d.mul(38 * r * r)); a.q = frame(d.add(v(0, 3.4 * r, 0)), v(0, 1, 0).sub(d.mul(3.4 * r))); a.v[LEF] = 1; a.wet(7, 1.3); e.v[GUNFIRE] = 1;
             for (int i = 0; i < 14; i++) { double u = ((s * 6.5 + i / 14.0) % 1) * 1.0; Act k = m.act("t" + i, "shell:26"); V3 n = e.q.forward(); k.p = e.p.add(n.mul(9 + 170 * u)).add(e.q.right().mul(i % 2 == 0 ? 1.1 : -1.1)); k.q = e.q; k.pace = 400; }
-            m.get("foe2").on = false; V3 eye = ALONG.at(t - 0.665).add(v(0, 7.6, 0)); see(m, eye, mix(a.p, e.p.add(e.q.forward().mul(26)), 0.52 - 0.42 * cl(r * 2)), -6, f.lens(60, 78)); hand(m, s, 1.4);
-        }, (s, b, x) -> { chased("guns", s, x); Act e = then("guns", s).get("foe"); x.many("flame", 5, e.at(0, -0.3, 8.8), 0.15, e.q.forward().mul(1.6), 0.1); x.many("haze", 2, e.at(0, -0.3, 8.4), 0.2, e.q.forward().mul(0.6), 0.1); if (s > 0.3) vapour("guns", "hero", s, 7, 1.5, x); });
+            if ((int) Math.floor(s * 41) % 2 == 0) m.flash(e.at(0, -0.3, 9.2), 0.62); m.get("foe2").on = false; V3 eye = ALONG.at(t - 0.665).add(v(0, 7.6, 0)); see(m, eye, mix(a.p, e.p.add(e.q.forward().mul(26)), 0.52 - 0.42 * cl(r * 2)), -6, f.lens(60, 78)); hand(m, s, 1.4);
+        }, (s, b, x) -> { Act e = then("guns", s).get("foe"); x.many("haze", 2, e.at(0, -0.3, 8.4), 0.2, e.q.forward().mul(0.6), 0.1); });
         f.take("pull", 2, "south", 1, (s, b, m) -> {
             m.hour = 1700; Act h = m.act("hero", "su57"); fly(h, OUT, s, 230 * s - 60, 4); h.v[AB] = 1; h.v[LEF] = 1; h.wet(7, 1.1); Act r = m.act("rip", "rip"); r.in = "hero"; r.p = h.at(0, 0.99, 5.62);
             Act e = m.act("foe", "fantom"), g = m.act("foe2", "fantom"); fly(e, q -> OUT.at(q).add(v(7, 0, 5)), s - 0.36, 40, 3); fly(g, q -> OUT.at(q).add(v(-9, 0, -6)), s - 0.52, -50, 3); e.v[AB] = g.v[AB] = 1; e.wet(5.6, 0.4); g.wet(5.6, 0.4);
@@ -231,10 +231,10 @@ final class SkyShots {
         // ================================================================ and down again: two who came for the ground
         f.take("brrt", 4, "field", 1, (z, b, m) -> { final double s = z - 0.5;
             m.hour = 11900; m.flat = FIELD.y; m.flatRgb = 0x5A4A38; String[] col = {"t72b3", "bmp2", "t72b3", "btr82", "t80bvm", "bmp2", "t72b3"}; for (int i = 0; i < col.length; i++) { Act a = m.act("c" + i, col[i]); a.p = FIELD.add(v(-96 + i * 14.5, 1.05, i % 2 == 0 ? 0.6 : -0.7)); a.q = lie(90 + (i * 37 % 9 - 4), 0, 0); }
-            Act a = m.act("hog", "a10"); Way w = t -> FIELD.add(v(-236 + 158 * t, 47 - 30 * t + 4.4 * t * t, -3 + 3 * t)); fly(a, w, s, -6, 0); a.v[GUNFIRE] = s < 1.15 ? 1 : 0; a.v[LEF] = 0;
+            Act a = m.act("hog", "a10"); Way w = t -> FIELD.add(v(-236 + 158 * t, 47 - 30 * t + 4.4 * t * t, -3 + 3 * t)); fly(a, w, s, -6, 0); a.v[GUNFIRE] = s < 1.15 ? 1 : 0; if (s < 1.15 && (int) Math.floor(s * 41) % 2 == 0) m.flash(a.at(0, -0.6, 9.6), 1.0);
             see(m, FIELD.add(v(9.5, up ? 2.6 : 2.9, up ? 4.6 : 7.4)), mix(FIELD.add(v(-60, 6, 0)), a.p, step(s, 0.1, 1.0) * 0.8 + 0.1), 0, f.lens(lerp(42, 66, step(s, 0.7, 1.4)), lerp(56, 80, step(s, 0.7, 1.4)))); hand(m, s, 0.5 + 1.6 * cl(s / 1.2)); jolt(m, s - 1.28, 3);
         }, (z, b, x) -> { final double s = z - 0.5;
-            double front = -118 + 100 * s; Act a = then("brrt", z).get("hog"); V3 n = a.q.forward(); for (int i = 0; i < 6; i++) x.puff(i < 3 ? "flame" : "haze", a.at(0, -0.6, 8.4 + i * 0.5), n.mul(2.6).add(rnd(0.12)));
+            double front = -118 + 100 * s; Act a = then("brrt", z).get("hog"); V3 n = a.q.forward(); if (s < 1.15) for (int i = 0; i < 3; i++) x.puff("haze", a.at(0, -0.6, 8.8 + i * 0.5), n.mul(2.6).add(rnd(0.12)));
             if (s < 1.25) for (int i = 0; i < 9; i++) { double far = front + 5 * R.nextDouble() * (i % 3); V3 p = FIELD.add(v(far, 0.15, 1.7 * R.nextGaussian())); x.many("dust", 4, p, 0.25, v(0, 0.75, 0), 0.22); x.puff("soot", p, v(0, 0.35, 0)); x.many("spark", 3, p, 0.1, v(0, 0.5, 0), 0.5); x.puff("flame", p, v(0, 0.4, 0)); }
             for (int i = 0; i < 6; i++) { double c = -96 + i * 14.5; if (Math.abs(front - c) < 2.6) { V3 p = FIELD.add(v(c, 1.6, 0)); x.puff("burst", p, V3.ZERO); x.many("great", 3, p, 0.9, v(0, 0.3, 0), 0.18); x.many("ember", 22, p, 0.5, v(0, 0.6, 0), 0.5); x.many("cloud", 2, p, 1, v(0, 0.35, 0), 0.1); } else if (front > c + 3 && R.nextInt(2) == 0) { V3 p = FIELD.add(v(c, 1.9, 0)); x.puff("flame", p, v(0, 0.06, 0)); x.puff("soot", p, v(0.05, 0.22, 0)); } }
         });

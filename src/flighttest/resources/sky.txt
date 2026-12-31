@@ -1,16 +1,13 @@
-sky1 roll wide 60 3 strip,glass
-sky2 roll wide 60 3 line
-sky3 roll wide 60 3 walk
-sky4 roll tall 60 3 strip,glass
-sky5 roll tall 60 3 line
-sky6 roll tall 60 3 walk
-sky7 stills wide fire,climb,launch,hover,boom
-sky8 stills wide swan,name3,name5,cobra,armada,title
-sky9 stills wide gorge,cabin
-sky10 stills wide skim,eyes,missile
-sky11 stills wide flares,guns,pull
-sky12 stills wide brrt,march
-sky13 stills tall gorge,cabin,skim,eyes,missile
-sky14 stills tall launch,hover,boom,spirit,name5,armada,title
-sky15 stills wide hover,name1,name3,boom
-sky16 stills tall dive,flares,guns,pull
+sky1 roll wide 60 3 ship,spirit
+sky2 roll tall 60 3 ship,spirit
+sky3 roll wide 60 3 carpet
+sky4 roll tall 60 3 walk,carpet
+sky5 stills wide fire,climb
+sky6 stills wide cat,launch,hover,boom
+sky7 stills tall launch,cat,boom,fire
+sky8 stills wide flares,guns,pull
+sky9 stills wide skim,eyes,missile
+sky10 stills wide gorge,dive
+sky11 stills wide name1,name2,name3,name4,cobra,kill,title
+sky12 stills wide brrt
+sky13 stills tall guns,flares,brrt

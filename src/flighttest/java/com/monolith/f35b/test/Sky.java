@@ -290,14 +290,14 @@ final class Sky {
     /** The threads off the wing tips lie where the tips have been: the script is asked where that was. */
     private static void wet(SkyScript.Moment m) {
         double th = Math.PI * m.hour / 12000; SkyFire.sun = new org.joml.Vector3f((float) Math.cos(th), (float) Math.max(0.15, Math.sin(th)), 0.12f).normalize();
-        for (double[] q : m.puffs) SkyFire.PUFFS.add(new float[]{(float) q[0], (float) q[1], (float) q[2], (float) q[3], (float) q[4]}); SkyFire.FLARES.addAll(m.flares);
+        for (double[] q : m.puffs) SkyFire.PUFFS.add(new float[]{(float) q[0], (float) q[1], (float) q[2], (float) q[3], (float) q[4]}); SkyFire.FLARES.addAll(m.flares); SkyFire.FLASHES.addAll(m.flashes); SkyFire.PLATES.addAll(m.plates); SkyFire.plate = m.plateRgb;
         Map<String, SkyScript.Act> wet = new HashMap<>(); for (var a : m.cast) if (a.on && a.trail > 0) wet.put(a.key, a);
         if (!wet.isEmpty()) {
-            int n = 13; double step = 0.055; Map<String, V3[][]> way = new HashMap<>(); for (String k : wet.keySet()) way.put(k, new V3[2][n]);
+            int n = 19; double step = 0.037; Map<String, V3[][]> way = new HashMap<>(); for (String k : wet.keySet()) way.put(k, new V3[2][n]);
             for (int i = 0; i < n; i++) { var then = i == 0 ? m : film.within(shot, shown - i * step); for (var a : then.cast) { V3[][] w = way.get(a.key); if (w != null) for (int k = 0; k < 2; k++) w[k][i] = a.at((k == 0 ? -1 : 1) * wet.get(a.key).trail, 0.03, -1.7); } }
-            for (var w : way.values()) for (V3[] t : w) { int have = 0; while (have < n && t[have] != null) have++; if (have > 1) SkyFire.THREADS.add(new SkyFire.Thread3(java.util.Arrays.copyOf(t, have), 0.05f, 0.26f, 0.60f)); }
+            for (var w : way.values()) for (V3[] t : w) { int have = 0; while (have < n && t[have] != null) have++; if (have > 1) SkyFire.THREADS.add(new SkyFire.Thread3(SkyFire.round(java.util.Arrays.copyOf(t, have)), 0.05f, 0.24f, 0.50f)); }
         }
-        for (var a : m.cast) if (a.on && a.id.equals("missile")) { V3[] way = new V3[15]; int have = 0; for (int i = 0; i < way.length; i++) { var then = i == 0 ? m : film.within(shot, shown - i * 0.045); var b = then.get(a.key); if (b == null) break; way[have++] = b.at(0, 0, -1.9); } if (have > 1) SkyFire.THREADS.add(new SkyFire.Thread3(java.util.Arrays.copyOf(way, have), 0.16f, 0.80f, 0.85f)); }
+        for (var a : m.cast) if (a.on && a.id.equals("missile")) { V3[] way = new V3[15]; int have = 0; for (int i = 0; i < way.length; i++) { var then = i == 0 ? m : film.within(shot, shown - i * 0.045); var b = then.get(a.key); if (b == null) break; way[have++] = b.at(0, 0, -1.9); } if (have > 1) SkyFire.THREADS.add(new SkyFire.Thread3(SkyFire.round(java.util.Arrays.copyOf(way, have)), 0.16f, 0.80f, 0.85f)); }
         java.util.Random r = new java.util.Random(now); for (var a : m.cast) if (a.on) {
             for (int i = 0; i < 26 * a.mist; i++) { double k = i % 2 == 0 ? 1 : -1; V3 p = a.at(k * a.trail * (0.14 + 0.52 * r.nextDouble()), 0.25 + 0.75 * r.nextDouble(), 0.6 - 4.6 * r.nextDouble()); SkyFire.PUFFS.add(new float[]{(float) p.x, (float) p.y, (float) p.z, (float) (0.55 + 0.95 * r.nextDouble()), (float) (0.13 + 0.12 * r.nextDouble())}); }
             if (a.cone > 0) SkyFire.CONES.add(new SkyFire.Cone(a.p, a.q, (float) a.cone, 1));

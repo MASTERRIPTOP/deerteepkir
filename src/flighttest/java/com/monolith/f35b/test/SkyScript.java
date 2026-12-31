@@ -46,6 +46,11 @@ public final class SkyScript {
         /** Soft clouds: where, how wide, how thick. And flares: the way each of them has gone, the newest place first. */
         public final List<double[]> puffs = new ArrayList<>(); public final List<V3[]> flares = new ArrayList<>();
         void puff(V3 p, double r, double a) { puffs.add(new double[]{p.x, p.y, p.z, r, a}); }
+        /** The fire before the mouth of a gun: where, and how wide. */
+        public final List<double[]> flashes = new ArrayList<>();
+        void flash(V3 p, double r) { flashes.add(new double[]{p.x, p.y, p.z, r}); }
+        /** Something flat that closes a hole: four corners, the way it looks, its colour. */
+        public final List<V3[]> plates = new ArrayList<>(); public int plateRgb = 0x66717B;
         /** A flare thrown from here with this speed so long ago. */
         void flare(V3 p, V3 v, double age) { if (age <= 0 || age > 3.2) return; int n = 14; List<V3> l = new ArrayList<>(); for (int i = 0; i < n; i++) { double t = age - i * 0.095; if (t < 0) break; l.add(fallen(p, v, t)); } if (l.size() == 1) l.add(p); flares.add(l.toArray(new V3[0])); }
         public Act act(String key, String id) { Act a = new Act(key, id); cast.add(a); return a; }
