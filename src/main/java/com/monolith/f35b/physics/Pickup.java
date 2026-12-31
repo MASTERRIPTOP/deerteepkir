@@ -1,7 +1,8 @@
 package com.monolith.f35b.physics;
 
 /**
- * Pickups and army transport: four, six or eight sprung wheels, an engine with a gearbox, tyres that let go. The handbrake locks the rear axle only, so it drifts.
+ * Pickups and army transport: four, six or eight sprung wheels, an engine with a gearbox, tyres that hold. The wheel alone never breaks them loose: no more lock is given than the
+ * ground can hold, sideways grip comes before engine and brake, and whatever still slides is brought back in line. The handbrake lets the tail out a little, ice a little more.
  * Pure Java. Axes: +X right, +Y up, -Z forward; angles about +Y are to the LEFT.
  */
 public final class Pickup {
@@ -147,7 +148,7 @@ public final class Pickup {
         Tyres odd = s.odd();
         V3 up = s.q.up(), fwd = s.q.forward(), f = new V3(fwd.x, 0, fwd.z).norm(), side = new V3(-f.z, 0, f.x);
         double v = s.vel.dot(f), speed = Math.abs(v), vRev = 32 / 3.6;
-        double lock = Math.min(LOCK, Math.atan((c.brake ? 9 : 6.6) * k.base() / Math.max(6, v * v)));
+        double lock = Math.min(LOCK, Math.atan(Math.max(1.1, Math.min(c.brake ? 7.4 : 6.6, (c.brake ? 7.8 : 6.9) * s.firm)) * k.base() / Math.max(6, v * v)));
         s.steer += clamp(c.turn * lock - s.steer, -2.4 * dt, 2.4 * dt);
 
         if (s.shift > 0) s.shift -= dt;
@@ -191,13 +192,13 @@ public final class Pickup {
             double grip = Math.min(fn, 2.0 * n0), a = rear ? 0 : ax == 0 ? s.steer + (odd == null ? 0 : odd.pull(v)) : s.steer * (k.axles[ax] - k.axles[0] - k.base()) / -k.base(), cs = Math.cos(a), sn = Math.sin(a);
             V3 wf = f.mul(cs).add(side.mul(-sn)), ws = side.mul(cs).add(f.mul(sn));
             double vf = vp.dot(wf), vs = (k.tracked ? s.vel : vp).dot(ws), m = M / n;
-            double hold = rear && c.brake ? 0.75 : foot, lat = rear && c.brake && speed > 2 ? 0.42 : 1;
+            double hold = rear && c.brake ? 0.62 : foot, lat = rear && c.brake && speed > 2 ? 0.80 : 1;
             if (c.brake && speed < 1.5) hold = 0.8;
             double fx = pull * (n > 4 ? 1.0 / n : rear ? 0.30 : 0.20) * Math.min(1, grip / n0) - clamp(vf * m / 0.06, -hold * mu * grip, hold * mu * grip) - clamp(vf * m / 0.3, -soft * grip, soft * grip);
             double fy = -clamp(vs * m / 0.06, -mu * lat * grip, mu * lat * grip);
             double sum = Math.hypot(fx, fy), most = mu * grip * 1.08;
-            if (sum > most) { fx *= most / sum; fy *= most / sum; }
-            if (speed > 3) slip = Math.max(slip, Math.max(rear && c.brake ? 0.8 : 0, clamp((Math.abs(vs) - 1.1) / 2.5, 0, 1)));
+            if (sum > most) { double keep = Math.min(Math.abs(fy), most * 0.96), left = Math.sqrt(most * most - keep * keep); fy = Math.signum(fy) * keep; fx = clamp(fx, -left, left); }      // what holds it sideways comes first
+            if (speed > 3) slip = Math.max(slip, Math.max(rear && c.brake ? 0.45 : 0, clamp((Math.abs(vs) - 1.1) / 2.5, 0, 1)));
             if (opposing && speed > 6) slip = Math.max(slip, 0.6);
             V3 all = nrm.mul(fn).add(Road.along(wf, nrm).mul(fx)).add(Road.along(ws, nrm).mul(fy));
             force = force.add(all);
@@ -224,6 +225,8 @@ public final class Pickup {
             torque = torque.add(new V3(clamp(-nose * 4, -5, 5) * IX * deep - s.omega.x * IX * 1.6, (c.turn * 0.5 * (drive != 0 || speed > 0.5 ? 1 : 0.35) - s.omega.y) * IY * 1.8 * deep, clamp(-wing * 7, -8, 8) * IZ * deep - s.omega.z * IZ * 1.8));
         }
         s.load = load / (M * G);
+        s.feel(load > 1 ? mus / load / 0.88 : s.firm, dt);
+        if (!k.tracked && !s.afloat && s.load > 0.25 && speed > 2.5 && !(k.bike && c.trick)) torque = torque.add(new V3(0, s.line(side, v, k.axles[0] + k.base(), c.brake ? 0.20 : 0.045) * IY * Math.min(1, s.load), 0));
         // half out of the water, its wheels on the bank: the wave at its stern and the screw help it over the edge, and it does not stand up on its tail
         if (s.bank > 0 && s.load > 0.08 && drive != 0 && speed < 3 && pitched(s) * drive > 0.05) {
             double a = Math.abs(pitched(s)); if (s.vel.y < 1.3) force = force.add(new V3(0, M * G * 0.42, 0)).add(f.mul(drive * M * 2.2));

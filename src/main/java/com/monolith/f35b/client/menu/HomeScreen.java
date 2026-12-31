@@ -11,7 +11,6 @@ import net.minecraft.client.gui.screens.ConfirmLinkScreen;
 import net.minecraft.client.gui.screens.ConnectScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.client.gui.screens.multiplayer.JoinMultiplayerScreen;
-import net.minecraft.client.gui.screens.options.OptionsScreen;
 import net.minecraft.client.gui.screens.worldselection.SelectWorldScreen;
 import net.minecraft.client.input.KeyEvent;
 import net.minecraft.client.input.MouseButtonEvent;
@@ -168,10 +167,9 @@ public final class HomeScreen extends TitleScreen {
         tiles.add(new Tile("single", 1, Menu.t("single.note"), () -> mc.setScreen(new SelectWorldScreen(this))));
         if (mc.allowsMultiplayer()) tiles.add(new Tile("multi", 2, Menu.t("multi.note"), () -> mc.setScreen(new JoinMultiplayerScreen(this))));
         tiles.add(new Tile("arsenal", 3, Menu.t("arsenal.note"), this::arsenal));
-        tiles.add(new Tile("options", 4, Menu.t("options.note"), () -> mc.setScreen(new OptionsScreen(this, mc.options))));
-        if (Menu.has("iris")) tiles.add(new Tile("shaders", 5, Menu.t("shaders.note"), () -> mc.setScreen(Menu.shaders(this))));
-        if (Menu.has("modmenu")) tiles.add(new Tile("mods", 6, Menu.t("mods.note"), () -> mc.setScreen(Menu.mods(this))));
-        tiles.add(new Tile("models", 7, Menu.t("far_" + Menu.detail()), Menu::nextDetail));
+        tiles.add(new Tile("options", 4, Menu.t("options.note"), () -> mc.setScreen(new SetupScreen(this))));
+        tiles.add(new Tile("guide", 27, Menu.t("guide.note"), () -> mc.setScreen(new GuideScreen(this))));
+        if (Menu.has("iris")) tiles.add(new Tile("shaders", 5, Menu.t("shaders.note"), () -> mc.setScreen(Menu.shaders(this)))); else if (Menu.has("modmenu")) tiles.add(new Tile("mods", 6, Menu.t("mods.note"), () -> mc.setScreen(Menu.mods(this))));
         // the small ones under them: the way out and where the others are. They are counted first: what does not fit the column goes to a second row, and the tiles give it the room.
         record Pill(String id, int icon, Component c, Runnable go) { }
         List<Pill> pills = new ArrayList<>();

@@ -1,6 +1,7 @@
 # -*- coding: utf-8 -*-
 """The little signs of the main menu: white on nothing, 64 by 64 each, eight in a row. python3 gen_menu_icons.py [sheet.png]
-0 play  1 man  2 globe  3 tank  4 cog  5 sun  6 puzzle  7 layers  /  8 door  9 link  10 speech  11 paper plane  12 arrow  13 star  14 picture  15 people"""
+0 play  1 man  2 globe  3 tank  4 cog  5 sun  6 puzzle  7 layers  /  8 door  9 link  10 speech  11 paper plane  12 arrow  13 star  14 picture  15 people
+16 bolt  17 screen  18 keyboard  19 speaker  20 microphone  21 wheel  22 dots  23 telephone  /  24 lifebelt  25 cup  26 bars  27 book  28 hand  29 glass  30 back  31 computer"""
 import math, os, sys
 from PIL import Image, ImageDraw
 
@@ -66,6 +67,44 @@ def people():
     d.ellipse((60, 68, 126, 134), fill=W); d.pieslice((22, 150, 166, 318), 180, 360, fill=W); d.rectangle((0, 222, 256, 256), fill=O); return im
 
 
+def bolt():
+    im, d = new(); d.polygon([(146, 26), (62, 146), (122, 146), (104, 230), (194, 104), (132, 104)], fill=W); return im
+def screen():
+    im, d = new(); d.rounded_rectangle((28, 48, 228, 176), 16, outline=W, width=16); d.rectangle((116, 176, 140, 204), fill=W); d.rounded_rectangle((78, 200, 178, 216), 8, fill=W); return im
+def keyboard():
+    im, d = new(); d.rounded_rectangle((24, 70, 232, 190), 18, outline=W, width=14)
+    for y in (98, 124):
+        for x in range(54, 210, 28): d.rounded_rectangle((x, y, x + 16, y + 14), 3, fill=W)
+    d.rounded_rectangle((82, 152, 174, 166), 4, fill=W); return im
+def speaker():
+    im, d = new(); d.polygon([(34, 98), (78, 98), (128, 52), (128, 204), (78, 158), (34, 158)], fill=W); d.arc((112, 88, 178, 168), -52, 52, fill=W, width=15); d.arc((96, 52, 222, 204), -50, 50, fill=W, width=15); return im
+def microphone():
+    im, d = new(); d.rounded_rectangle((96, 30, 160, 146), 32, fill=W); d.arc((68, 74, 188, 184), 0, 180, fill=W, width=15); d.rectangle((120, 180, 136, 214), fill=W); d.rounded_rectangle((84, 208, 172, 224), 8, fill=W); return im
+def wheel():
+    im, d = new(); d.ellipse((36, 36, 220, 220), outline=W, width=20); d.ellipse((102, 102, 154, 154), fill=W); d.line((128, 128, 128, 210), fill=W, width=18); d.line((128, 128, 50, 104), fill=W, width=18); d.line((128, 128, 206, 104), fill=W, width=18); return im
+def dots():
+    im, d = new(); [d.ellipse((x - 22, 106, x + 22, 150), fill=W) for x in (58, 128, 198)]; return im
+def telephone():
+    im, d = new(); d.rounded_rectangle((72, 26, 184, 230), 20, fill=W); d.rectangle((86, 52, 170, 192), fill=O); d.ellipse((118, 200, 138, 220), fill=O); return im
+def lifebelt():
+    im, d = new(); d.ellipse((36, 36, 220, 220), outline=W, width=46); [d.line((128 + math.cos(a) * 46, 128 + math.sin(a) * 46, 128 + math.cos(a) * 92, 128 + math.sin(a) * 92), fill=O, width=16) for a in (math.pi / 4 + i * math.pi / 2 for i in range(4))]; return im
+def cup():
+    im, d = new(); d.rectangle((82, 40, 174, 96), fill=W); d.pieslice((82, 50, 174, 142), 0, 180, fill=W); d.arc((46, 46, 106, 116), 60, 270, fill=W, width=13); d.arc((150, 46, 210, 116), -90, 120, fill=W, width=13); d.rectangle((120, 138, 136, 186), fill=W); d.rounded_rectangle((84, 184, 172, 210), 8, fill=W); return im
+def bars():
+    im, d = new(); [d.rounded_rectangle((x, y, x + 36, 212), 6, fill=W) for x, y in ((44, 140), (92, 96), (140, 122), (188, 48))]; return im
+def book():
+    im, d = new(); d.polygon([(28, 58), (118, 78), (118, 214), (28, 190)], fill=W); d.polygon([(228, 58), (138, 78), (138, 214), (228, 190)], fill=W); return im
+def hand():
+    im, d = new(); [d.rounded_rectangle((x, y, x + 26, 150), 13, fill=W) for x, y in ((70, 62), (102, 40), (134, 46), (166, 72))]; d.rounded_rectangle((70, 118, 192, 218), 34, fill=W); d.line((78, 176, 40, 132), fill=W, width=26); d.ellipse((27, 119, 53, 145), fill=W); return im
+def glass():
+    im, d = new(); d.ellipse((40, 40, 168, 168), outline=W, width=20); d.line((158, 158, 214, 214), fill=W, width=26); return im
+def back():
+    im, d = new(); d.arc((56, 62, 206, 212), -110, 150, fill=W, width=20); d.polygon([(36, 82), (112, 30), (116, 122)], fill=W); return im
+def computer():
+    im, d = new(); d.rounded_rectangle((60, 30, 196, 226), 18, fill=W); d.rectangle((78, 50, 178, 142), fill=O); [d.rounded_rectangle((80 + i * 34, 158 + j * 28, 106 + i * 34, 178 + j * 28), 4, fill=O) for i in range(3) for j in range(2)]
+    d.polygon([(96, 128), (120, 84), (138, 108), (150, 94), (166, 128)], fill=W); return im
+
+
 LANG = """
 menu.monolith_f35b.continue|Продолжить|Continue
 menu.monolith_f35b.status.online|онлайн %s из %s  ·  %s мс|%s of %s online  ·  %s ms
@@ -76,17 +115,18 @@ menu.monolith_f35b.site|Сайт|Site
 menu.monolith_f35b.models|Модели|Models
 menu.monolith_f35b.to_arsenal|В арсенал|To the arsenal
 menu.monolith_f35b.new_title|Новое в %s|New in %s
-menu.monolith_f35b.new_1|Парашют с запасным, акваланг, налобный фонарь|A parachute with a reserve, an aqualung, a headlamp
-menu.monolith_f35b.new_2|Чипы, прокачка ПК, радар и диспетчерская|Chips, computer parts, radar and dispatch
-menu.monolith_f35b.new_3|С-4, пульт и липкие гранаты «Бульдога»|C-4, the detonator and sticky Bulldog rounds
-menu.monolith_f35b.new_4|Ранения, времена года, тренажёры|Wounds, seasons, the gym
+menu.monolith_f35b.new_1|Операции: налёт, угон, ликвидация, оборона|Operations: raid, heist, hunt, defence
+menu.monolith_f35b.new_2|Авиашоу с цветным дымом и гонки через кольца|An air show with coloured smoke, races through rings
+menu.monolith_f35b.new_3|Самолёты и корабли собирают под краном|Aircraft and ships are built under a crane
+menu.monolith_f35b.new_4|Аукцион, новые настройки, машины держат дорогу|An auction, new settings, cars that hold the road
 """
 
 if __name__ == "__main__":
     import gen_life as G
     G.LANG = LANG; G.write_lang()
-    icons = [play(), man(), globe(), tank(), cog(), sun(), puzzle(), layers(), door(), link(), speech(), plane(), arrow(), star(), picture(), people()]
-    sheet = Image.new("RGBA", (512, 128), O)
+    icons = [play(), man(), globe(), tank(), cog(), sun(), puzzle(), layers(), door(), link(), speech(), plane(), arrow(), star(), picture(), people(),
+             bolt(), screen(), keyboard(), speaker(), microphone(), wheel(), dots(), telephone(), lifebelt(), cup(), bars(), book(), hand(), glass(), back(), computer()]
+    sheet = Image.new("RGBA", (512, 256), O)
     for i, im in enumerate(icons): sheet.paste(im.resize((64, 64), Image.LANCZOS), (i % 8 * 64, i // 8 * 64))
     sheet.save(OUT)
     if len(sys.argv) > 1: b = Image.new("RGBA", sheet.size, (40, 48, 56, 255)); b.alpha_composite(sheet); b.convert("RGB").save(sys.argv[1])

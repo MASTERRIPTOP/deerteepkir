@@ -25,6 +25,8 @@ public final class Rig {
         public int links;
         public final double mass, ix, iy, iz, cg, wheelX, wheelR, vMax, vRev, power, front, back, half, top, lock, base;
         public final double[] axle, turn, share;
+        /** The place that only follows, behind the centre. */
+        public final double follow;
         public final boolean tracked;
         /** Turntable axis (z), trunnion (y, z). */
         public final double tableZ, hingeY, hingeZ, azRate, elRate, elMin, elMax;
@@ -79,6 +81,8 @@ public final class Rig {
             for (double z : axle) sq += (z - mean) * (z - mean);
             share = new double[n];
             for (int i = 0; i < n; i++) share[i] = 1.0 / n - mean / sq * (axle[i] - mean);
+            // where a wheel would not have to steer at all: the axles, as they are turned, all roll about it
+            double st = 0, m = 0; for (double q : turn) m += q / n; for (int i = 0; i < n; i++) st += (axle[i] - mean) * (turn[i] - m); follow = Math.abs(st) < 1e-6 ? mean : Math.max(axle[0], Math.min(axle[n - 1], mean - m * sq / st));
         }
         public int wheels() { return axle.length * 2; }
         /** Corners of the hull and the points under it from which the way out to them is felt: right of, behind the centre. */
@@ -225,7 +229,7 @@ public final class Rig {
         V3 up = s.q.up(), fwd = s.q.forward();
         V3 f = new V3(fwd.x, 0, fwd.z).norm(), side = new V3(-f.z, 0, f.x);
         double v = s.vel.dot(f), speed = Math.abs(v), w = s.omega.y;
-        double lock = Math.min(k.lock, Math.atan(4.2 * k.base / Math.max(4, v * v)));
+        double lock = Math.min(k.lock, Math.atan(Math.max(0.9, Math.min(4.2, 5 * s.firm)) * k.base / Math.max(4, v * v)));
         s.steer += clamp(turn * lock - s.steer, -1.1 * dt, 1.1 * dt);
 
         double pull = 0, hold;
@@ -264,13 +268,14 @@ public final class Rig {
                 double vf = vp.dot(wf), vs = vp.dot(ws), m = k.mass * k.share[ax] / 2;
                 double fx = pull * k.share[ax] / 2 * Math.min(1, press / n0) - clamp(vf * m / 0.08, -hold * grip, hold * grip) - clamp(vf * m / 0.3, -soft * press, soft * press);
                 double fy = -clamp(vs * m / 0.07, -0.64 * grip, 0.64 * grip), sum = Math.hypot(fx, fy), most = 0.86 * grip;
-                if (sum > most) { fx *= most / sum; fy *= most / sum; }
+                if (sum > most) { double left = Math.sqrt(most * most - fy * fy); fx = clamp(fx, -left, left); }                     // what holds it sideways comes first
                 all = all.add(Road.along(wf, up).mul(fx)).add(Road.along(ws, up).mul(fy));
             }
             force = force.add(all);
             torque = torque.add(r.cross(s.q.inv(all)));
         }
         s.load = load / (k.mass * G);
+        s.feel(load > 1 ? mus / load : s.firm, dt); if (!k.tracked && s.load > 0.25 && speed > 2.5) torque = torque.add(new V3(0, s.line(side, v, k.follow, 0.10) * k.iy * Math.min(1, s.load), 0));
         road.end(f, side, dt);
         if (k.tracked) {
             double mu = load > 1 ? mus / load : 1, soft = load > 1 ? softs / load : 0, press = Math.min(load, k.mass * G * 1.6), grip = press * mu, wantW = turn * Math.min(0.6, 3.2 / Math.max(speed, 1e-3)), fx = clamp(pull, -0.72 * grip, 0.72 * grip) * Math.min(1, s.load / 0.3) * (road.pressed > 0 && turn != 0 && speed < 2 ? 0.12 : 1);

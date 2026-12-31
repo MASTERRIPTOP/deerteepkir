@@ -38,7 +38,7 @@ public final class TruckModel {
         V3 up = s.q.up(), fwd = s.q.forward();
         V3 f = new V3(fwd.x, 0, fwd.z).norm(), side = new V3(-f.z, 0, f.x);
         double v = s.vel.dot(f), speed = Math.abs(v);
-        double lock = Math.min(STEER, Math.atan(4.6 * WHEELBASE / Math.max(4, v * v)));   // no more lock than the tyres can hold
+        double lock = Math.min(STEER, Math.atan(Math.max(0.9, Math.min(4.6, 5 * s.firm)) * WHEELBASE / Math.max(4, v * v)));   // no more lock than the tyres can hold
         s.steer += clamp(c.turn * lock - s.steer, -1.3 * dt, 1.3 * dt);
 
         double pull = 0, hold;
@@ -74,13 +74,14 @@ public final class TruckModel {
             double vf = vp.dot(wf), vs = vp.dot(ws), m = MASS * SHARE[ax] / 2;
             double fx = pull * SHARE[ax] / 2 * Math.min(1, press / n0) - clamp(vf * m / 0.08, -hold * grip, hold * grip) - clamp(vf * m / 0.3, -soft * press, soft * press);
             double fy = -clamp(vs * m / 0.07, -0.64 * grip, 0.64 * grip), sum = Math.hypot(fx, fy), most = 0.86 * grip;
-            if (sum > most) { fx *= most / sum; fy *= most / sum; }                  // a tyre has only so much to give: brake hard and it stops steering
+            if (sum > most) { double left = Math.sqrt(most * most - fy * fy); fx = clamp(fx, -left, left); }                  // a tyre has only so much to give: what holds it sideways comes first
             // tyres work along the slope the hull stands on
             V3 all = up.mul(fn).add(Road.along(wf, up).mul(fx)).add(Road.along(ws, up).mul(fy));
             force = force.add(all);
             torque = torque.add(r.cross(s.q.inv(all)));
         }
         s.load = load / (MASS * G);
+        s.feel(load > 1 ? mus / load : s.firm, dt); if (s.load > 0.25 && speed > 2.5) torque = torque.add(new V3(0, s.line(side, v, AXLE[0] + WHEELBASE, 0.045) * IY * Math.min(1, s.load), 0));
         road.end(f, side, dt);
         double mean = load > 1 ? mus / load : 1;
         s.vel = s.vel.add(force.mul(dt / MASS)).add(road.ease(f, side, opposing || c.brake ? 0 : drive, hold >= 0.6, s.load, mean, POWER / MASS, v, 0.66).mul(dt));

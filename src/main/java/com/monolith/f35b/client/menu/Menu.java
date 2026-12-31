@@ -88,16 +88,16 @@ public final class Menu {
     /** How far the whole models of machines reach before the light ones take over: 0 for a phone or an old card, 1 as meant, 2 for a strong one. */
     static int detail = 1;
     private static void detail(int v) { detail = Math.floorMod(v, 3); com.monolith.f35b.client.mesh.ObjMesh.stretch = new float[]{0.35f, 1, 2.2f}[detail]; }
-    static void nextDetail() {
-        detail(detail + 1); Path f = FabricLoader.getInstance().getConfigDir().resolve("monolith_menu.json");
-        try { JsonObject o = JsonParser.parseString(Files.readString(f)).getAsJsonObject(); o.addProperty("far_models", detail); Files.writeString(f, new GsonBuilder().setPrettyPrinting().create().toJson(o)); } catch (Exception e) { System.err.println("[monolith_f35b] menu config: " + e); }
+    /** One line of the config file, the others stay as they are. */
+    static void keep(String key, Object v) {
+        Path f = FabricLoader.getInstance().getConfigDir().resolve("monolith_menu.json");
+        try { JsonObject o = Files.exists(f) ? JsonParser.parseString(Files.readString(f)).getAsJsonObject() : new JsonObject(); if (v instanceof Boolean b) o.addProperty(key, b); else if (v instanceof Number n) o.addProperty(key, n); else o.addProperty(key, String.valueOf(v)); Files.writeString(f, new GsonBuilder().setPrettyPrinting().create().toJson(o)); } catch (Exception e) { System.err.println("[monolith_f35b] menu config: " + e); }
     }
+    static void detailed(int v) { detail(v); keep("far_models", detail); }
+    static void nextDetail() { detailed(detail + 1); }
 
-    /** The corner the instruments of a machine stand in: the next one, and it is kept. */
-    static void nextSide() {
-        com.monolith.f35b.client.Layout.side = (com.monolith.f35b.client.Layout.side + 1) % com.monolith.f35b.client.Layout.SIDES; Path f = FabricLoader.getInstance().getConfigDir().resolve("monolith_menu.json");
-        try { JsonObject o = JsonParser.parseString(Files.readString(f)).getAsJsonObject(); o.addProperty("instruments", com.monolith.f35b.client.Layout.side); Files.writeString(f, new GsonBuilder().setPrettyPrinting().create().toJson(o)); } catch (Exception e) { System.err.println("[monolith_f35b] menu config: " + e); }
-    }
+    /** The corner the instruments of a machine stand in, and it is kept. */
+    static void sided(int v) { com.monolith.f35b.client.Layout.side = Math.floorMod(v, com.monolith.f35b.client.Layout.SIDES); keep("instruments", com.monolith.f35b.client.Layout.side); }
 
     /** Called with every screen the game is about to open. */
     public static Screen swap(Screen s, boolean nowhere) {
@@ -146,7 +146,7 @@ public final class Menu {
     /** One of the little signs of tools/gen_menu_icons.py, so many units large. */
     static void icon(GuiGraphics g, int n, float x, float y, float size, int col) {
         g.pose().pushMatrix(); g.pose().translate(x, y); g.pose().scale(size / 64f, size / 64f);
-        g.blit(RenderPipelines.GUI_TEXTURED, ICONS, 0, 0, n % 8 * 64f, n / 8 * 64f, 64, 64, 64, 64, 512, 128, col); g.pose().popMatrix();
+        g.blit(RenderPipelines.GUI_TEXTURED, ICONS, 0, 0, n % 8 * 64f, n / 8 * 64f, 64, 64, 64, 64, 512, 256, col); g.pose().popMatrix();
     }
     static int detail() { return detail; }
     /** For the tests. */

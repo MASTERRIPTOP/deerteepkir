@@ -16,6 +16,17 @@ public class Rigid implements Body {
     public final Road road = new Road();
     /** What it rolls on, null for tracks, wings and keels. */
     public Tyres tyres;
+    /** What the ground has given to the tyres lately, 1 = firm and dry. */
+    public double firm = 1;
+    final void feel(double now, double dt) { firm += (Math.min(1.1, now) - firm) * Math.min(1, dt * 6); }
+    /**
+     * The nose is brought back to where the machine is going, as by a driver who steers against the slide: rad/s² about the upright axis.
+     * @param side to its right, level  @param v its speed along the nose  @param back the place that only follows, behind the centre: there every step sideways is a slide  @param free so far it may slide, radians
+     */
+    final double line(V3 side, double v, double back, double free) {
+        double off = Math.atan2(vel.dot(side) + omega.y * back, Math.abs(v)) * (v < 0 ? -1 : 1), over = off - Math.max(-free, Math.min(free, off)); if (over == 0) return 0;
+        double k = Math.max(0.35, Math.min(1, firm)); return Math.max(-5, Math.min(5, -over * 26 * k)) - (over * omega.y < 0 ? 0 : omega.y * 3.2 * k * Math.min(1, Math.abs(over) * 8));
+    }
     /** The tyres, if anything about them is not as usual. */
     public final Tyres odd() { return tyres != null && tyres.changed ? tyres : null; }
 
