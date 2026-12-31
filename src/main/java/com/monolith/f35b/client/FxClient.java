@@ -71,18 +71,18 @@ public final class FxClient {
 
     /** The same, but it only adds its light. */
     private static final SingleQuadParticle.Layer GLOWING = new SingleQuadParticle.Layer(true, TextureAtlas.LOCATION_PARTICLES,
-            RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET).withLocation(MonolithF35B.id("pipeline/light_particle")).withBlend(BlendFunction.LIGHTNING).withDepthWrite(false).build());
+            com.monolith.f35b.client.mesh.JetFire.pipe("light_particle", BlendFunction.LIGHTNING, 0.5f, false));
 
     /** A burning flare: a wide shine and a white heart that fall together, with a thread of smoke behind them. */
     private static final class Flare extends SingleQuadParticle {
-        private final boolean heart; private final float wide;
+        private final boolean heart; private final float wide; private final JetAir.Trail smoke;
         Flare(ClientLevel l, double x, double y, double z, double vx, double vy, double vz, SpriteSet set, boolean heart) {
-            super(l, x, y, z, set.first()); this.heart = heart; xd = vx; yd = vy; zd = vz; lifetime = 62; friction = 0.95f; gravity = 0; hasPhysics = false; wide = heart ? 0.75f : 3.1f; quadSize = wide; alpha = 1; if (heart) setColor(1f, 0.95f, 0.82f); else setColor(0.92f, 0.52f, 0.22f);
+            super(l, x, y, z, set.first()); this.heart = heart; smoke = heart ? null : JetAir.trail(); xd = vx; yd = vy; zd = vz; lifetime = 62; friction = 0.95f; gravity = 0; hasPhysics = false; wide = heart ? 0.75f : 3.1f; quadSize = wide; alpha = 1; if (heart) setColor(1f, 0.95f, 0.82f); else setColor(0.92f, 0.52f, 0.22f);
         }
         @Override public void tick() {
             xo = x; yo = y; zo = z; if (age++ >= lifetime) { remove(); return; }
-            xd *= 0.95; zd *= 0.95; yd = yd * 0.96 - 0.016; move(xd, yd, zd); float left = Math.min(1, (lifetime - age) / 9f), r = random.nextFloat(); quadSize = wide * (0.82f + 0.34f * r) * (0.35f + 0.65f * left); float k = heart ? left : 0.75f * left; if (heart) setColor(k, 0.95f * k, 0.82f * k); else setColor(0.92f * k, 0.52f * k, 0.22f * k);
-            if (heart) return; var e = Minecraft.getInstance().particleEngine; if (age % 2 == 0 || !spare(random)) e.createParticle(Fx.SMOKE, x, y, z, xd * 0.35, yd * 0.35 + 0.006, zd * 0.35); if (age % 7 == 1 && !spare(random)) e.createParticle(Fx.ELECTRIC_SPARK, x, y, z, xd + random.nextGaussian() * 0.06, yd + random.nextGaussian() * 0.06, zd + random.nextGaussian() * 0.06);
+            xd *= 0.95; zd *= 0.95; yd = yd * 0.96 - 0.016; move(xd, yd, zd); float left = Math.min(1, (lifetime - age) / 9f), r = random.nextFloat(); quadSize = wide * (0.82f + 0.34f * r) * (0.35f + 0.65f * left); float k = (heart ? left : 0.75f * left * (1 - 0.45f * com.monolith.f35b.client.mesh.JetFire.day())) * com.monolith.f35b.client.mesh.JetFire.reach((float) Minecraft.getInstance().gameRenderer.getMainCamera().position().distanceTo(new net.minecraft.world.phys.Vec3(x, y, z))); if (!heart) quadSize *= 1 - 0.40f * com.monolith.f35b.client.mesh.JetFire.day(); if (heart) setColor(k, 0.95f * k, 0.82f * k); else setColor(0.92f * k, 0.52f * k, 0.22f * k);
+            if (heart) return; var e = Minecraft.getInstance().particleEngine; smoke.put(x, y, z, 0.35f + 0.65f * left); if (age % 7 == 1 && !spare(random)) e.createParticle(Fx.ELECTRIC_SPARK, x, y, z, xd + random.nextGaussian() * 0.06, yd + random.nextGaussian() * 0.06, zd + random.nextGaussian() * 0.06);
         }
         @Override protected Layer getLayer() { return GLOWING; }
         @Override protected int getLightColor(float pt) { return 0xF000F0; }

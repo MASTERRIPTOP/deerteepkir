@@ -1772,7 +1772,7 @@ public class Autopilot implements ClientModInitializer {
             boolean packs = get(m -> com.monolith.f35b.client.mesh.Packs.inUse()); say("a shader pack is " + (packs ? "on" : "off")); int x = 104000, fov = get(m -> m.options.fov().get());
             calm(); cmd("kill @e[type=!player]"); cmd("tp @a " + (x + 9) + " -60 -13 40 2"); waitTicks(120); cmd("fill " + (x - 14) + " -61 7 " + (x + 14) + " -61 44 minecraft:water"); cmd("summon monolith_f35b:su57 " + (x + 0.5) + " -58 0.5"); waitTicks(40); cmd("tp @a " + (x + 5) + " -60 -8 40 2"); waitTicks(6); board("su57"); tap(KeyBinds.ENGINE); fly("su57 start", 160);
             run(m -> m.options.hideGui = true); eye(7, 9, 20, 0, 0, 13); waitTicks(4); shot("burn_a_dry_over_water"); tap(KeyBinds.AFTERBURNER); waitTicks(12); check(get(m -> F35BClient.localJet.vis[AircraftEntity.AB] > 0.5f), "the afterburner is lit on the ground"); shot("burn_b_over_water"); eye(14, 1.5, 9, 0, 0, 9); waitTicks(3); shot("burn_c_ground_side");
-            tap(KeyBinds.GEAR); height(70);
+            height(70); tap(KeyBinds.GEAR);
             for (String[] h : new String[][]{{"day", "3500"}, {"dusk", "12700"}, {"night", "18000"}}) {
                 cmd("time set " + h[1]); fast = 120; keep(true); waitTicks(12); eye(12, 1.2, 8, 0, 0.2, 9); waitTicks(4); shot("burn_d_side_" + h[0]); eye(2.2, 1.5, 25, 0, 0, 6); waitTicks(3); shot("burn_e_behind_" + h[0]); eye(9, 3.5, 21, 0, 0, 7); waitTicks(3); shot("burn_f_quarter_" + h[0]);
                 if (h[0].equals("day")) { eye(8, 14, 12, 0, 0, 10); waitTicks(3); shot("burn_g_above_day"); eye(7, 0.5, -17, 0, 0, 0); waitTicks(3); shot("burn_h_before_day"); }
@@ -1780,7 +1780,7 @@ public class Autopilot implements ClientModInitializer {
             }
             cmd("time set 3500"); int id = get(m -> F35BClient.localJet.getId()); took();
             // pulled hard
-            height(150); fast = 165; keep(true); waitTicks(10); keep(false); eye(8, 6, 24, 0, 0, 2); hold(o -> o.keyDown); waitTicks(9); say("pulled: " + get(m -> com.monolith.f35b.client.JetAir.told(id))); String pulled = get(m -> com.monolith.f35b.client.JetAir.told(id)); shot("burn_j_pull_1"); shot("burn_k_pull_2"); eye(3, 14, 6, 0, 0, 4); shot("burn_l_pull_above"); release(o -> o.keyDown); check(!pulled.contains("pull 0.0") && !pulled.contains("tips ?"), "a wing that is pulled hard leaves threads: " + pulled);
+            height(150); fast = 165; keep(true); waitTicks(10); keep(false); eye(8, 6, 24, 0, 0, 2); hold(o -> o.keyDown); String pulled = ""; double most = 0; for (int i = 0; i < 9; i++) { waitTicks(1); String s = get(m -> com.monolith.f35b.client.JetAir.told(id)); double v = s.startsWith("pull ") ? Double.parseDouble(s.substring(5, 9)) : 0; if (v >= most) { most = v; pulled = s; } } say("pulled: " + pulled); shot("burn_j_pull_1"); shot("burn_k_pull_2"); eye(3, 14, 6, 0, 0, 4); shot("burn_l_pull_above"); release(o -> o.keyDown); check(most > 0.3 && !pulled.contains("tips ?"), "a wing that is pulled hard leaves threads: " + pulled);
             // close to the sound
             height(150); fast = 330; keep(true); waitTicks(4); double son = get(m -> F35BClient.localJet.st.tas / Math.max(0.1, F35BClient.localJet.st.mach)); fast = 0.985 * son; waitTicks(14); String near = get(m -> com.monolith.f35b.client.JetAir.told(id)); say("at the sound (" + Math.round(son) + " m/s): " + near); eye(18, 3, 4, 0, 0, 1); waitTicks(3); shot("burn_m_cone_side"); eye(9, 5, 24, 0, 0, 0); waitTicks(3); shot("burn_n_cone_behind"); check(near.matches(".*cone (0\\.[5-9]|1).*"), "the cone stands about it: " + near); fast = 1.3 * son; waitTicks(20); String past = get(m -> com.monolith.f35b.client.JetAir.told(id)); check(past.contains("cone 0.0"), "past the sound the cone is gone: " + past); keep(false);
             // high up, where it is cold
@@ -1791,8 +1791,18 @@ public class Autopilot implements ClientModInitializer {
             // somebody goes by faster than his own noise
             int before = get(m -> com.monolith.f35b.client.JetAir.claps); int[] by = {srv(l -> { var t = com.monolith.f35b.MonolithF35B.SU57.create(l, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED); t.setPos(x - 150, -20, 30); l.addFreshEntity(t); return t.getId(); }), 0};
             waitTicks(20); everyBeat(s -> { var l = s.overworld(); if (l.getEntity(by[0]) instanceof AircraftEntity e && by[1]++ < 16) { e.st.pos = new V3(x - 150 + by[1] * 20.0, -20, 30); e.st.vel = new V3(400, 0, 0); e.setPos(e.st.pos.x, -20, 30); } }); waitTicks(40); everyBeat(null); int claps = get(m -> com.monolith.f35b.client.JetAir.claps) - before; say("claps heard: " + claps); check(claps == 1, "one that goes by at twice the sound is heard once and all at once: " + claps);
-            cmd("kill @e[type=!player]");
+            cmd("kill @e[type=!player]"); if (!packs) parade();
         });
+    }
+    /** Every jet that has a flame, each with its burner lit: is there fire in every pipe, and does it come out of the pipe? */
+    private void parade() {
+        int x = 106000; cmd("tp @a " + (x + 9) + " -60 -40 40 2"); waitTicks(120); cmd("time set 12500"); run(m -> m.options.hideGui = true); String bad = "";
+        for (String[] j : new String[][]{{"f15", "2"}, {"f16", "1"}, {"f22", "2"}, {"f35b", "1"}, {"fantom", "2"}, {"gripen", "1"}, {"j20", "2"}, {"mig29", "2"}, {"mig31", "2"}, {"mirage4", "2"}, {"rafale", "2"}, {"sr71", "2"}, {"su34", "2"}, {"su35", "2"}, {"su47", "2"}, {"su57", "2"}, {"tu160", "4"}, {"typhoon", "2"}}) {
+            cmd("kill @e[type=!player]"); cmd("summon monolith_f35b:" + j[0] + " " + (x + 0.5) + " -57 0.5"); waitTicks(22);
+            everyTick(m -> { if (m.level != null) for (var e : m.level.getEntitiesOfClass(AircraftEntity.class, m.player.getBoundingBox().inflate(160))) { e.vis[AircraftEntity.AB] = 1; e.vis[AircraftEntity.N1] = 1; double l = Math.max(12, e.airframe().span); var p = e.position(); com.monolith.f35b.client.os.Shots.follow = pt -> { com.monolith.f35b.client.os.Shots.lensEye = new net.minecraft.world.phys.Vec3(p.x + 0.75 * l, p.y + 0.32 * l, p.z + 1.35 * l); double dx = -0.75 * l, dy = -0.32 * l, dz = -1.05 * l; com.monolith.f35b.client.os.Shots.lensYaw = (float) Math.toDegrees(Math.atan2(-dx, dz)); com.monolith.f35b.client.os.Shots.lensPitch = (float) -Math.toDegrees(Math.atan2(dy, Math.hypot(dx, dz))); }; com.monolith.f35b.client.os.Shots.lens = true; } });
+            waitTicks(12); int n = get(m -> com.monolith.f35b.client.mesh.JetFire.seen); shot("fire_" + j[0]); if (n != Integer.parseInt(j[1])) bad += " " + j[0] + " has fire in " + n + " of " + j[1];
+        }
+        everyTick(null); lensOff(); run(m -> m.options.hideGui = false); check(bad.isEmpty(), "every pipe of every jet with a burner has its fire" + bad); cmd("kill @e[type=!player]");
     }
     private volatile double fast;
     private void took() { double c = get(m -> com.monolith.f35b.client.JetAir.cost); int f = get(m -> m.getFps()); say("fire and air take " + Math.round(c) + " microseconds of a picture, " + f + " pictures a second"); }

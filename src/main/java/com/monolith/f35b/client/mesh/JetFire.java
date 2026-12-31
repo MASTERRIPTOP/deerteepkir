@@ -28,18 +28,31 @@ import java.util.WeakHashMap;
 public final class JetFire {
     private static final int MOMENTS = 8;
     /** What covers a little of what lies behind it, so that the orange stays orange before a bright sky, and what only adds its light. */
-    private static final RenderPipeline COVER = pipe("jet_fire", BlendFunction.TRANSLUCENT), LIGHT = pipe("jet_light", BlendFunction.LIGHTNING);
+    private static final RenderPipeline COVER = pipe("jet_fire", BlendFunction.TRANSLUCENT, 0.65f, false), LIGHT = pipe("jet_light", BlendFunction.LIGHTNING, 0.5f, false);
+    /** Thin cloud: white by day and dark at night, as the sky lights it. A shader pack has a way of its own there, which draws nothing thin, so with one the clouds are light as well. */
+    private static final RenderPipeline CLOUD = pipe("jet_cloud", BlendFunction.TRANSLUCENT, 1, true);
     /** Leaves nothing but its depth: clouds are drawn later still, and those behind a flame are not to lie over it. */
     private static final RenderPipeline SHAPE = RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET).withLocation(MonolithF35B.id("pipeline/jet_shape")).withCull(false).withColorWrite(false).withDepthWrite(true).build();
     private static final RenderType SIDE = type("side", COVER, "jetfire"), MOUTH = type("mouth", COVER, "jetmouth"), SHINE = type("shine", LIGHT, "jetsoft"), HULL = type("hull", SHAPE, "jetfire");
+    private static final RenderType PUFF = type("puff", CLOUD, "jetsoft"), RIBBON = type("ribbon", CLOUD, "jetband"), LIT_PUFF = type("lit_puff", LIGHT, "jetsoft"), LIT_RIBBON = type("lit_ribbon", LIGHT, "jetband");
     /** For the clouds and threads a wing leaves in the air. */
-    public static final RenderType PUFF = type("puff", LIGHT, "jetsoft"), RIBBON = type("ribbon", LIGHT, "jetband");
+    public static RenderType puff() { return Packs.inUse() ? LIT_PUFF : PUFF; }
+    /** Only the depth of it, so that a cloud that stands behind is not drawn over it. */
+    private static final RenderType BANDS = type("bands", RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET).withLocation(MonolithF35B.id("pipeline/jet_edge")).withFragmentShader(MonolithF35B.id("core/jet")).withShaderDefine("HAZE", 1f).withShaderDefine("SOFT").withShaderDefine("CUT", 0.1f).withCull(false).withColorWrite(false).withDepthWrite(true).build(), "jetband");
+    public static RenderType shape() { return BANDS; }
+    public static RenderType ribbon() { return Packs.inUse() ? LIT_RIBBON : RIBBON; }
     public static final int FULL = 0xF000F0, SKY = 0xF00000;
 
-    private static RenderPipeline pipe(String n, BlendFunction how) { return RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET).withLocation(MonolithF35B.id("pipeline/" + n)).withBlend(how).withCull(false).withDepthWrite(false).build(); }
+    /** @param haze how much of it is lost at the edge of what one sees */
+    public static RenderPipeline pipe(String n, BlendFunction how, float haze, boolean soft) { var b = RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET).withLocation(MonolithF35B.id("pipeline/" + n)).withFragmentShader(MonolithF35B.id("core/jet")).withShaderDefine("HAZE", haze).withBlend(how).withCull(false).withDepthWrite(false); if (soft) b.withShaderDefine("SOFT"); return b.build(); }
     private static RenderType type(String n, RenderPipeline p, String picture) { return RenderType.create("monolith_jet_" + n, RenderSetup.builder(p).withTexture("Sampler0", MonolithF35B.id("textures/misc/" + picture + ".png")).useLightmap().createRenderSetup()); }
     /** To a shader pack all of it is what floats in the air. */
-    public static void tell() { for (RenderPipeline p : new RenderPipeline[]{COVER, LIGHT}) Packs.tell(p, "PARTICLES_TRANSLUCENT", "PARTICLES", "TEXTURED"); }
+    public static void tell() { for (RenderPipeline p : new RenderPipeline[]{COVER, LIGHT, CLOUD}) Packs.tell(p, "PARTICLES_TRANSLUCENT", "PARTICLES", "TEXTURED"); }
+
+    /** A shader pack paints even light in the colour of its haze, and a shine far away would be a disc of haze: with one it is gone before that. */
+    public static float reach(float far) { return !Packs.inUse() ? 1 : 1 - smooth((far / (net.minecraft.client.Minecraft.getInstance().options.getEffectiveRenderDistance() * 16f) - 0.28f) / 0.45f); }
+    /** Nought at night, one by day: before a bright sky nobody sees a shine. */
+    public static float day() { var l = net.minecraft.client.Minecraft.getInstance().level; if (l == null) return 0; double up = Math.sin(Math.floorMod(l.getDayTime(), 24000L) / 12000.0 * Math.PI); return smooth((float) (up + 0.12) / 0.55f) * (l.isRaining() ? 0.7f : 1); }
 
     // ------------------------------------------------------------------ how much it burns
     private static final Map<AircraftEntity, float[]> LEVEL = new WeakHashMap<>();
@@ -86,16 +99,18 @@ public final class JetFire {
     }
     /** A shine that looks at the eye, a little in front of what shines. */
     private static void shine(Flame f, float z, float r, float cg, float cb, float a) {
-        Pipe p = f.p; Vector3f to = new Vector3f(f.eye.x - p.x, f.eye.y - p.y, f.eye.z - z); float far = to.length(); if (far < 0.05f) return; to.div(far); r += far * 0.007f; float near = Math.min(far * 0.5f, p.r * 1.1f); a *= Math.min(1, far / (r * 1.4f)); if (a < 0.02f) return; if (f.red) { cg *= 0.45f; cb *= 0.6f; }
-        Vector3f x = Math.abs(to.y) > 0.95f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0), s = new Vector3f(x).cross(to).normalize().mul(r), t = new Vector3f(to).cross(s).normalize().mul(r); float ox = p.x + to.x * near, oy = p.y + to.y * near, oz = z + to.z * near, k = 1; if (a < 0.115f) { k = a / 0.115f; a = 0.115f; }
+        Pipe p = f.p; Vector3f to = new Vector3f(f.eye.x - p.x, f.eye.y - p.y, f.eye.z - z); float far = to.length(); if (far < 0.05f) return; to.div(far); r += far * 0.007f; float near = Math.min(far * 0.5f, p.r * 1.1f); a *= Math.min(1, far / (r * 1.4f)) * reach(far); if (a < 0.02f) return; if (f.red) { cg *= 0.45f; cb *= 0.6f; }
+        Vector3f x = Math.abs(to.y) > 0.95f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0), s = new Vector3f(x).cross(to).normalize().mul(r), t = new Vector3f(to).cross(s).normalize().mul(r); float ox = p.x + to.x * near, oy = p.y + to.y * near, oz = z + to.z * near, k = a = (float) Math.sqrt(a);
         dot(ox - s.x - t.x, oy - s.y - t.y, oz - s.z - t.z, 0, 0, k, cg * k, cb * k, a); dot(ox + s.x - t.x, oy + s.y - t.y, oz + s.z - t.z, 1, 0, k, cg * k, cb * k, a); dot(ox + s.x + t.x, oy + s.y + t.y, oz + s.z + t.z, 1, 1, k, cg * k, cb * k, a); dot(ox - s.x + t.x, oy - s.y + t.y, oz - s.z + t.z, 0, 1, k, cg * k, cb * k, a);
     }
     private static final float[] DEEP = {0.015f, 0.10f, 0.22f, 0.38f, 0.58f}, BROAD = {1.10f, 1.06f, 0.92f, 0.70f, 0.42f}, THICK = {0.95f, 0.60f, 0.50f, 0.45f, 0.40f};
     private static float length(Flame f, double t) { return f.p.len * (0.55f + 0.70f * f.much) * (1 + 0.05f * (float) Math.sin(t * 97 + f.seed) + 0.04f * (float) Math.sin(t * 171 + f.seed * 3)); }
 
+    /** For the trials: how many pipes had fire in them in the last picture. */
+    public static int seen;
     public static void draw(WorldRenderContext c) {
-        if (NOW.isEmpty()) return; List<Flame> all = List.copyOf(NOW); NOW.clear(); var out = c.consumers(); if (out == null) return; double t = Util.getMillis() % 1000000 / 1000.0; int beat = (int) (t * 27);
-        buf = out.getBuffer(SHINE); for (Flame f : all) { pose = f.at; if (f.much > 0.02f) { float k = f.much * (0.92f + 0.08f * (float) Math.sin(t * 61 + f.seed)); shine(f, f.p.z + 0.1f, f.p.r * 4.2f, 0.52f, 0.22f, 0.42f * k); shine(f, f.p.z + 0.34f * length(f, t), f.p.r * 2.8f + 0.16f * f.p.len, 0.44f, 0.15f, 0.26f * k); } }
+        seen = NOW.size(); if (NOW.isEmpty()) return; List<Flame> all = List.copyOf(NOW); NOW.clear(); var out = c.consumers(); if (out == null) return; double t = Util.getMillis() % 1000000 / 1000.0; int beat = (int) (t * 27); float dim = 1 - 0.68f * day();
+        buf = out.getBuffer(SHINE); for (Flame f : all) { pose = f.at; if (f.much > 0.02f) { float k = dim * f.much * (0.92f + 0.08f * (float) Math.sin(t * 61 + f.seed)); shine(f, f.p.z + 0.1f, f.p.r * 4.2f, 0.52f, 0.22f, 0.42f * k); shine(f, f.p.z + 0.34f * length(f, t), f.p.r * 2.8f + 0.16f * f.p.len, 0.44f, 0.15f, 0.26f * k); } }
         buf = out.getBuffer(SIDE); for (Flame f : all) if (f.much > 0.02f) { pose = f.at; int h = (beat + f.seed) * 0x9E3779B9; side(f, length(f, t), 0.94f + 0.06f * f.much, (h >>> 16) % MOMENTS, (h >>> 13 & 1) != 0, 0.35f + 0.62f * f.much); }
         buf = out.getBuffer(MOUTH);
         for (Flame f : all) {
