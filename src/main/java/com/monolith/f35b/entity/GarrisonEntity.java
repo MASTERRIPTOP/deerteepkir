@@ -145,7 +145,7 @@ public class GarrisonEntity extends Entity {
         set(n.getBooleanOr("hostile", false), n.getIntOr("size", 8), n.getIntOr("radius", 20), n.getBooleanOr("crew", true));
         entityData.set(ARMY, n.getStringOr("army", "")); own = n.read("look", Look.CODEC).orElse(Look.PLAIN); entityData.set(KIT, n.getStringOr("kit", "")); drawn = n.read("drawn", Look.PICTURE).orElse(null); his = n.read("his", Look.PICTURE).orElse(null);
         int men = n.getIntOr("company", -1); settled = men >= 0; ride(n.getBooleanOr("ride", false)); if (men > 0) { march(men, n.getIntOr("beat", 0)); company.left = Math.max(0, Math.min(men, n.getIntOr("company_left", men))); company.at = n.getDoubleOr("company_at", 0) + com.monolith.f35b.army.Company.PACE * Math.max(0, level().getGameTime() - n.getLongOr("company_time", level().getGameTime())); }
-        hp = n.getDoubleOr("hp", 80); reinforce = n.getIntOr("reinforce", 0); drill = n.getStringOr("drill", ""); warden = n.getBooleanOr("warden", false);
+        hp = n.getDoubleOr("hp", 80); reinforce = n.getIntOr("reinforce", 0); drill = n.getStringOr("drill", ""); warden = n.getBooleanOr("warden", false); single = n.getBooleanOr("single", false);
     }
     @Override
     protected void addAdditionalSaveData(ValueOutput o) {
@@ -153,7 +153,7 @@ public class GarrisonEntity extends Entity {
         o.putString("army", army()); o.store("look", Look.CODEC, own); o.putString("kit", kit()); if (drawn != null) o.store("drawn", Look.PICTURE, drawn); if (his != null) o.store("his", Look.PICTURE, his);
         if (settled || company.want > 0) o.putInt("company", company.want); if (rides()) o.putBoolean("ride", true);
         if (company.want > 0) { o.putInt("beat", company.beat); o.putLong("company_time", level().getGameTime()); o.putInt("company_left", company.left); o.putDouble("company_at", company.at); }
-        o.putDouble("hp", hp); o.putInt("reinforce", reinforce); if (!drill.isEmpty()) o.putString("drill", drill); if (warden) o.putBoolean("warden", true);
+        o.putDouble("hp", hp); o.putInt("reinforce", reinforce); if (!drill.isEmpty()) o.putString("drill", drill); if (warden) o.putBoolean("warden", true); if (single) o.putBoolean("single", true);
     }
 
     // ================================================================ behaviour
@@ -244,6 +244,15 @@ public class GarrisonEntity extends Entity {
         for (int dy : new int[]{0, 1, -1, 2, -2, 3, -3, 4}) if (Posts.stand(level(), p.above(dy))) return p.above(dy); return null;
     }
     private long called;
+    /** A camp of one fight: nobody comes after the fallen, and nobody takes its flag over. */
+    private boolean single;
+    public static GarrisonEntity camp(ServerLevel l, BlockPos at, float yaw, int size, int radius, boolean crews, String level) {
+        GarrisonEntity g = MonolithF35B.GARRISON.create(l, EntitySpawnReason.SPAWN_ITEM_USE); if (g == null) return null; g.setPos(at.getX() + 0.5, at.getY(), at.getZ() + 0.5); g.setYRot(yaw); g.set(true, size, radius, crews); g.drill = com.monolith.f35b.war.Npc.find(level) == null ? "" : level; g.single = true; g.settled = true; l.addFreshEntity(g); g.deploy(l); return g;
+    }
+    /** The one the others guard: he has a name, more life than an officer, and stays where he is put. */
+    public SoldierEntity chief(ServerLevel l, BlockPos at, String name, int grade) {
+        SoldierEntity s = recruit(l, new Posts.Post(at, getYRot(), 0, false), SoldierEntity.OFFICER, true); if (s == null) return null; s.called = true; s.setCustomName(Component.literal(name)); s.setCustomNameVisible(true); s.life = 1.5 + grade; return s;
+    }
     /** From which tick on the next grenade may fly from here. */
     long nades;
     /** Men of this flag are in a fight: the flags of the same side within reach send those who have no window to hold. */
@@ -277,7 +286,7 @@ public class GarrisonEntity extends Entity {
             entityData.set(ALIVE, men.size());
             boolean contested = !l.getEntities(this, getBoundingBox().inflate(12, 5, 12), e -> e.isAlive() && (e instanceof Player p && !p.isSpectator() || e instanceof SoldierEntity) && Sides.hostile(side(), e)).isEmpty();
             men.removeIf(s -> s.role == SoldierEntity.WARDEN || s.called); int force = force();
-            if (men.size() < force && !contested) {
+            if (men.size() < force && !contested && !single) {
                 if ((reinforce += 10) >= com.monolith.f35b.war.Npc.now.reinforce_seconds * 20) {
                     reinforce = 0;
                     if (posts.isEmpty()) posts = Posts.find(l, blockPosition(), radius(), force);
@@ -293,6 +302,7 @@ public class GarrisonEntity extends Entity {
     }
 
     private void capture(ServerLevel l) {
+        if (single) return;
         Player by = null;
         if (side() != null) for (Player p : l.players()) if (p.isAlive() && !p.isSpectator() && p.distanceToSqr(this) < 12 && Sides.hostile(side(), p)) by = p;
         boolean held = by != null && l.getEntitiesOfClass(SoldierEntity.class, getBoundingBox().inflate(9, 4, 9), s -> s.isAlive() && getUUID().equals(s.home)).isEmpty();

@@ -78,6 +78,8 @@ public class SoldierEntity extends PathfinderMob {
 
     /** The vehicle or the flag this soldier belongs to, and his side. Server only. */
     public UUID home;
+    /** So many times the life of his trade. */
+    double life = 1;
     public String side;
     public int role;
     public BlockPos post;
@@ -236,12 +238,14 @@ public class SoldierEntity extends PathfinderMob {
         if (!(level() instanceof ServerLevel l)) return; GarrisonEntity g = home != null && l.getEntity(home) instanceof GarrisonEntity q ? q : null;
         com.monolith.f35b.war.Npc.Level k = com.monolith.f35b.war.Npc.of(Sides.ENEMY.equals(side), g == null ? "" : g.army(), g == null ? "" : g.drill()); if (!fresh && k == drill && turned == com.monolith.f35b.war.Npc.turn) return;
         drill = k; turned = com.monolith.f35b.war.Npc.turn; double many = role == HEAVY ? 3 : role == OFFICER ? 1.4 : role == WARDEN ? Warden.health(k) / 30 / k.health() : 1;
-        double h = Math.min(1024, 30 * k.health() * (role == WARDEN ? 1 : com.monolith.f35b.war.Npc.now.health) * many); float share = fresh && getHealth() >= getMaxHealth() ? 1 : getHealth() / Math.max(1, getMaxHealth());
+        double h = Math.min(1024, 30 * k.health() * (role == WARDEN ? 1 : com.monolith.f35b.war.Npc.now.health) * many * life); float share = fresh && getHealth() >= getMaxHealth() ? 1 : getHealth() / Math.max(1, getMaxHealth());
         base(Attributes.MAX_HEALTH, h); setHealth((float) (h * share)); base(Attributes.ARMOR, Math.min(30, k.armour() + (role == HEAVY ? 8 : role == WARDEN ? 10 : 0))); base(Attributes.MOVEMENT_SPEED, 0.29 * k.speed() * (role == HEAVY ? 0.84 : 1));
         base(Attributes.KNOCKBACK_RESISTANCE, role == HEAVY ? 0.8 : role == WARDEN ? 1 : 0); base(Attributes.SCALE, role == WARDEN ? 1.35 : role == HEAVY ? 1.08 : 1);
     }
     private void base(net.minecraft.core.Holder<net.minecraft.world.entity.ai.attributes.Attribute> a, double v) { var i = getAttribute(a); if (i != null && Math.abs(i.getBaseValue() - v) > 1e-4) i.setBaseValue(v); }
     /** No window and no roof is his: he walks about, and goes where he is needed. */
+    /** He goes there and fights whatever he meets on the way. */
+    public void send(Vec3 at) { mind.march(at); }
     boolean roams() { return role == RESERVE || role == MEDIC || role == OFFICER || role == HEAVY; }
     boolean heavy() { return role == HEAVY || role == WARDEN; }
     boolean reloading() { return reload > 0; }

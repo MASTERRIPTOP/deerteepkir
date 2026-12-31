@@ -225,6 +225,7 @@ public final class Os {
             case "lead" -> { int[] to = {t.getIntOr("x", 0), t.getIntOr("y", 0), t.getIntOr("z", 0)}; if (route == null || !java.util.Arrays.equals(route, to)) lead(to[0], to[1], to[2], t.getStringOr("n", "")); }
             case "k.no" -> AppSkin.refused = L(t.getStringOr("ru", ""), t.getStringOr("en", ""));
             case "auction" -> AppAuction.hear(t);
+            case "ops", "ops.way" -> com.monolith.f35b.client.OpsClient.hear(op, t);
             case "race.all", "race.go", "race.beat" -> com.monolith.f35b.client.RaceClient.hear(op, t);
             case "wounded" -> wounded(t);
             case "burglar" -> card(L("СИГНАЛИЗАЦИЯ!", "CAR ALARM!"), vehicle(t.getStringOr("name", "")) + ", " + t.getStringOr("at", "") + (t.getStringOr("by", "").isEmpty() ? "" : ": " + t.getStringOr("by", "")), 0xFFE8605A);

@@ -265,7 +265,7 @@ public class ObjMesh {
         private void slowAt(PoseStack.Pose pose, VertexConsumer buf, int light, float k, float c, float s, float tx, float ty, float tz) {
             if (ghost > 0 && !(look.built() && look.edge < 1e6f)) return;
             boolean warm = com.monolith.f35b.client.Optics.heat(), light1 = ghost > 0;
-            lit = light1;
+            lit = light1 || look.cut() != null;
             for (int i = 0, n = worth(pose, 0.0016f); i < n; i++) {
                 float x = pos[i * 3] * k, y = pos[i * 3 + 1], z = pos[i * 3 + 2] * k;
                 if (i % 4 == 0 && look.built() && look.edge < 1e6f) { var m = pose.pose(); float px = x + tx, py = y * c - z * s + ty, pz = y * s + z * c + tz, up = m.m01() * px + m.m11() * py + m.m21() * pz + m.m31(); if ((look.cut() == null ? look.edge - up : look.deep(m.m00() * px + m.m10() * py + m.m20() * pz + m.m30(), up, m.m02() * px + m.m12() * py + m.m22() * pz + m.m32())) < 0 != light1) { i += 3; continue; } }
@@ -301,7 +301,7 @@ public class ObjMesh {
             if (com.monolith.f35b.client.Optics.heat() && a > 0.9f) { g = 0; r = Math.max(r, 0.9f); b = hot ? r : r * 0.62f; }
             float r0 = r, g0 = g, b0 = b, w = 1f;
             int light0 = light;
-            lit = light1;
+            lit = light1 || look.cut() != null;
             for (int i = 0; i < n; i++) {
                 if (building && i % 4 == 0) {
                     float d = look.below(pose, pos, i / 4);

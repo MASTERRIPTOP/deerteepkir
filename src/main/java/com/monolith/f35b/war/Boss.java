@@ -62,17 +62,19 @@ public final class Boss {
         return false;
     }
     private static void all(String s, int colour) { War.server.getPlayerList().broadcastSystemMessage(Component.literal(s).withColor(colour), false); }
-    private static int height(ServerLevel l, int x, int z) { return l.getChunkSource().getGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, l, l.getChunkSource().randomState()); }
+    static int height(ServerLevel l, int x, int z) { return l.getChunkSource().getGenerator().getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, l, l.getChunkSource().randomState()); }
     /** Dry and nearly level, as the land is made; what has been built there since is seen when he comes. */
-    private static boolean open(ServerLevel l, int x, int z) {
+    static boolean open(ServerLevel l, int x, int z) {
         var g = l.getChunkSource().getGenerator(); var r = l.getChunkSource().randomState(); int lo = 1 << 20, hi = -lo;
         for (int[] q : new int[][]{{0, 0}, {7, 0}, {-7, 0}, {0, 7}, {0, -7}}) { int a = g.getBaseHeight(x + q[0], z + q[1], Heightmap.Types.OCEAN_FLOOR_WG, l, r), b = g.getBaseHeight(x + q[0], z + q[1], Heightmap.Types.WORLD_SURFACE_WG, l, r); if (a != b) return false; lo = Math.min(lo, a); hi = Math.max(hi, a); }
         return hi - lo <= 4 && lo > l.getMinY() + 1;
     }
     /** How far it is from the middle of a looped map to its edge; 0 for a world without one. */
-    private static int half(ServerLevel l) { try { return l.getChunkSource().getGenerator().getClass().getName().equals("com.monolith.world.LoopGenerator") ? Class.forName("com.monolith.world.core.Geo").getField("HALF").getInt(null) : 0; } catch (ReflectiveOperationException e) { return 0; } }
+    /** The bottom of the water and its surface, or twice the ground where there is none. */
+    static int[] floors(ServerLevel l, int x, int z) { var g = l.getChunkSource().getGenerator(); var r = l.getChunkSource().randomState(); return new int[]{g.getBaseHeight(x, z, Heightmap.Types.OCEAN_FLOOR_WG, l, r), g.getBaseHeight(x, z, Heightmap.Types.WORLD_SURFACE_WG, l, r)}; }
+    static int half(ServerLevel l) { try { return l.getChunkSource().getGenerator().getClass().getName().equals("com.monolith.world.LoopGenerator") ? Class.forName("com.monolith.world.core.Geo").getField("HALF").getInt(null) : 0; } catch (ReflectiveOperationException e) { return 0; } }
     /** On the map of the world: is there a town, a base or a road's end about it? He keeps to the open. */
-    private static boolean built(int x, int z) {
+    static boolean built(int x, int z) {
         try {
             Object planet = Class.forName("com.monolith.world.core.Planet").getMethod("get").invoke(null), layout = planet.getClass().getField("layout").get(planet); var at = layout.getClass().getMethod("at", int.class, int.class);
             for (int[] q : new int[][]{{0, 0}, {60, 0}, {-60, 0}, {0, 60}, {0, -60}, {42, 42}, {-42, 42}, {42, -42}, {-42, -42}}) if (at.invoke(layout, x + q[0], z + q[1]) != null) return true; return false;

@@ -162,6 +162,8 @@ final class Tactics {
 
     // ================================================================== what is said to him
     /** The flag has heard over the radio that another base is under attack. */
+    /** Sent there by whoever leads the attack, whatever his trade is. */
+    void march(Vec3 at) { if ((state == HOLD || state == PATROL) && s.enemy() == null && (goal == null || goal.distanceToSqr(at) > 1)) go(HELP, at, 900, 1.2); }
     void help(Vec3 at) { if (state == HOLD || state == PATROL) if (s.enemy() == null && s.roams()) go(HELP, at, 900, 1.2); }
     static List<Integer> states() { return List.of(HOLD, COVER, HEAL, FLANK, SEARCH, HELP, PATROL, TEND); }
 }

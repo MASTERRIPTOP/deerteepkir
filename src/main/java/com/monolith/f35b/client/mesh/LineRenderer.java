@@ -254,7 +254,7 @@ public class LineRenderer extends EntityRenderer<LineEntity, LineRenderer.State>
         return Proxy.newProxyInstance(LineRenderer.class.getClassLoader(), new Class<?>[]{as}, (self, method, a) -> {
             try {
                 if (a != null && a.length == 3 && a[2] instanceof SubmitNodeCollector.CustomGeometryRenderer g) {
-                    SubmitNodeCollector.CustomGeometryRenderer solid = (po, buf) -> { ObjMesh.look = k; try { g.render(po, buf); } finally { ObjMesh.look = null; } };
+                    SubmitNodeCollector.CustomGeometryRenderer solid = (po, buf) -> { ObjMesh.look = k; try { if (k == null || k.cut() == null) g.render(po, buf); else { Slice c = new Slice(buf, k); g.render(po, c); c.end(); } } finally { ObjMesh.look = null; ObjMesh.lit = false; } };
                     Object r = method.invoke(to, a[0], a[1], solid);
                     if (glow > 0) {
                         SubmitNodeCollector.CustomGeometryRenderer light = (po, buf) -> { ObjMesh.look = k; ObjMesh.ghost = glow; try { g.render(po, new Gate(buf)); } finally { ObjMesh.look = null; ObjMesh.ghost = 0; ObjMesh.lit = false; } };
@@ -279,6 +279,25 @@ public class LineRenderer extends EntityRenderer<LineEntity, LineRenderer.State>
         @Override public VertexConsumer setUv1(int u, int v) { if (ObjMesh.lit) to.setUv1(u, v); return this; }
         @Override public VertexConsumer setUv2(int u, int v) { if (ObjMesh.lit) to.setUv2(u, v); return this; }
         @Override public VertexConsumer setNormal(float x, float y, float z) { if (ObjMesh.lit) to.setNormal(x, y, z); return this; }
+        @Override public VertexConsumer setLineWidth(float w) { if (ObjMesh.lit) to.setLineWidth(w); return this; }
+    }
+
+    /** Of a section only what belongs to it: a mesh sees to that itself, everything else (the inside of the cockpit, its glass, lamps) is asked here, four corners at a time. */
+    private static final class Slice implements VertexConsumer {
+        private final VertexConsumer to; private final ObjMesh.Look k; private final float[] f = new float[4 * 9]; private final int[] c = new int[4], over = new int[4], sky = new int[4]; private int n;
+        Slice(VertexConsumer to, ObjMesh.Look k) { this.to = to; this.k = k; }
+        private int at() { return Math.max(0, n - 1); }
+        void end() {
+            if (n == 0) return; float x = 0, y = 0, z = 0; for (int i = 0; i < n; i++) { x += f[i * 9]; y += f[i * 9 + 1]; z += f[i * 9 + 2]; }
+            if (k.deep(x / n, y / n, z / n) >= 0) for (int i = 0; i < n; i++) { int q = i * 9; to.addVertex(f[q], f[q + 1], f[q + 2]).setColor(c[i]).setUv(f[q + 3], f[q + 4]).setUv1(over[i] & 0xFFFF, over[i] >> 16 & 0xFFFF).setUv2(sky[i] & 0xFFFF, sky[i] >> 16 & 0xFFFF).setNormal(f[q + 5], f[q + 6], f[q + 7]); } n = 0;
+        }
+        @Override public VertexConsumer addVertex(float x, float y, float z) { if (ObjMesh.lit) { to.addVertex(x, y, z); return this; } if (n == 4) end(); int q = n * 9; f[q] = x; f[q + 1] = y; f[q + 2] = z; f[q + 3] = f[q + 4] = 0; f[q + 5] = 0; f[q + 6] = 1; f[q + 7] = 0; c[n] = -1; over[n] = 10 << 16; sky[n] = 0xF000F0; n++; return this; }
+        @Override public VertexConsumer setColor(int r, int g, int b, int a) { if (ObjMesh.lit) to.setColor(r, g, b, a); else c[at()] = (a & 255) << 24 | (r & 255) << 16 | (g & 255) << 8 | b & 255; return this; }
+        @Override public VertexConsumer setColor(int v) { if (ObjMesh.lit) to.setColor(v); else c[at()] = v; return this; }
+        @Override public VertexConsumer setUv(float u, float v) { if (ObjMesh.lit) to.setUv(u, v); else { f[at() * 9 + 3] = u; f[at() * 9 + 4] = v; } return this; }
+        @Override public VertexConsumer setUv1(int u, int v) { if (ObjMesh.lit) to.setUv1(u, v); else over[at()] = u & 0xFFFF | v << 16; return this; }
+        @Override public VertexConsumer setUv2(int u, int v) { if (ObjMesh.lit) to.setUv2(u, v); else sky[at()] = u & 0xFFFF | v << 16; return this; }
+        @Override public VertexConsumer setNormal(float x, float y, float z) { if (ObjMesh.lit) to.setNormal(x, y, z); else { int q = at() * 9; f[q + 5] = x; f[q + 6] = y; f[q + 7] = z; } return this; }
         @Override public VertexConsumer setLineWidth(float w) { if (ObjMesh.lit) to.setLineWidth(w); return this; }
     }
 

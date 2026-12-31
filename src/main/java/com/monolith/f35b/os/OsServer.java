@@ -113,7 +113,7 @@ public final class OsServer {
     private static ListTag list(Iterable<CompoundTag> l) { ListTag t = new ListTag(); for (CompoundTag c : l) t.add(c.copy()); return t; }
     static MinecraftServer server() { return server; }
     static void dirty() { dirty = true; }
-    static UUID uuid(String s) { try { return UUID.fromString(s); } catch (IllegalArgumentException e) { return null; } }
+    public static UUID uuid(String s) { try { return UUID.fromString(s); } catch (IllegalArgumentException e) { return null; } }
     public static UUID id(String s) { return s == null ? null : uuid(s); }
     private static List<ServerPlayer> players() { return server == null ? List.of() : server.getPlayerList().getPlayers(); }
 
@@ -158,6 +158,7 @@ public final class OsServer {
         if (op.startsWith("w.")) { com.monolith.f35b.war.War.hear(p, op.substring(2), t); return; }
         if (op.equals("link")) { Bridge.order(p, t); return; }
         if (op.equals("auction")) { Auction.hear(p, t); return; }
+        if (op.equals("ops")) { com.monolith.f35b.war.Ops.hear(p, t); return; }
         if (Bazaar.hear(p, op, t)) return;
         CompoundTag me = man(p);
         switch (op) {
