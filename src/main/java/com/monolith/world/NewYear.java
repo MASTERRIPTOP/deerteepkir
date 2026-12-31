@@ -221,7 +221,7 @@ public final class NewYear {
     private static final double[][] AT = {{-6.2, 24}, {6.2, 24}}; private static final Entity[] who = new Entity[2]; private static final float[] turned = new float[2];
     /** What clothes of leather do not have, in blocks of a man's size: of what, where it begins (left, up, forward), how large. The staff comes last and has its own light. */
     private static final Object[][][] TRIM = {
-            {{"white_wool", -0.2, 1.17, 0.16, 0.4, 0.33, 0.18}, {"white_wool", -0.13, 1.0, 0.15, 0.26, 0.18, 0.15}, {"white_wool", -0.16, 1.555, 0.22, 0.32, 0.055, 0.13}, {"white_wool", -0.33, 1.745, -0.33, 0.66, 0.1, 0.66}, {"red_wool", -0.28, 1.845, -0.28, 0.56, 0.2, 0.56}, {"red_wool", -0.19, 2.045, -0.19, 0.38, 0.1, 0.38}, {"white_concrete", -0.42, 0.0, 0.17, 0.055, 2.2, 0.055}, {"sea_lantern", -0.485, 2.2, 0.105, 0.185, 0.185, 0.185}},
+            {{"white_wool", -0.2, 1.17, 0.16, 0.4, 0.33, 0.18}, {"white_wool", -0.13, 1.0, 0.15, 0.26, 0.18, 0.15}, {"white_wool", -0.16, 1.555, 0.22, 0.32, 0.055, 0.13}, {"white_wool", -0.33, 1.745, -0.33, 0.66, 0.1, 0.66}, {"red_wool", -0.28, 1.845, -0.28, 0.56, 0.1, 0.56}, {"white_concrete", -0.42, 0.0, 0.17, 0.055, 2.2, 0.055}, {"sea_lantern", -0.485, 2.2, 0.105, 0.185, 0.185, 0.185}},
             {{"white_wool", -0.33, 1.745, -0.33, 0.66, 0.1, 0.66}, {"light_blue_wool", -0.28, 1.845, -0.28, 0.56, 0.14, 0.56}, {"white_wool", -0.17, 1.985, -0.17, 0.34, 0.07, 0.34}}};
     private static List<Entity> trim(ServerLevel l, int i) { double x = wx(AT[i][0], AT[i][1]), z = wz(AT[i][0], AT[i][1]); String t = i == 0 ? FROST : MAIDEN; return l.getEntities((Entity) null, new AABB(x - 3, base - 2, z - 3, x + 3, base + 6, z + 3), q -> q.getTags().contains(t + "_t")); }
     private static void people(MinecraftServer s, ServerLevel l, boolean on) {
@@ -269,7 +269,7 @@ public final class NewYear {
     private static final List<Entity> strays = new ArrayList<>();
     private static void sweep() {
         for (Entity e : List.copyOf(strays)) {
-            var t = e.getTags(); boolean known = e.isRemoved() || plane != null && plane.e == e; for (String k : new String[]{CLOCK, CALL, FROST, MAIDEN, FROST + "_t", MAIDEN + "_t"}) known |= t.contains(k); for (Fall f : falling) known |= f.e == e || f.e == e.getVehicle(); for (Word w : words) known |= w.e == e;
+            var t = e.getTags(); boolean known = e.isRemoved() || plane != null && (plane.e == e || plane.lamps.contains(e)); for (String k : new String[]{CLOCK, CALL, FROST, MAIDEN, FROST + "_t", MAIDEN + "_t"}) known |= t.contains(k); for (Fall f : falling) known |= f.e == e || f.e == e.getVehicle(); for (Word w : words) known |= w.e == e;
             if (!known) { System.out.println("[monolith_world] new year: something left of a show that was cut short is taken away, " + BuiltInRegistries.ENTITY_TYPE.getKey(e.getType())); e.discard(); }
         }
         strays.clear();
@@ -421,7 +421,7 @@ public final class NewYear {
     }
 
     // ------------------------------------------------------------------ the aircraft and its chests
-    private static final class Plane { Entity e; Object st, ctl; int n; double from = 176, to = -230, step = 2.3; float yaw; }
+    private static final class Plane { Entity e; Object st, ctl; List<Entity> lamps = new ArrayList<>(); List<double[]> at = new ArrayList<>(); int n; double from = 176, to = -230, step = 2.3; float yaw; }
     private static Plane plane; private static final class Fall { Entity e; double x, y, z; int floor; }
     private static final List<Fall> falling = new ArrayList<>(); private static int owed, spaced;
     static String flight = "none yet";
@@ -430,12 +430,19 @@ public final class NewYear {
     /** The great load: an aircraft of the MONOLITH mod comes over the square with its ramp down; without the mod the chests come down all the same. */
     static void drop(MinecraftServer s, ServerLevel l) {
         if (hub == null || !near(l, 0, 0, 170)) return; int here = 0; for (ServerPlayer p : l.players()) if (!p.isSpectator() && Geo.dist(hub.x, hub.z, p.getX(), p.getZ()) < 200) here++;
-        owed = Math.max(4, Math.min(24, Conf.now.new_year_crates * Math.max(1, here))); spaced = 0; plane = new Plane(); Plane a = plane; a.yaw = back;
+        owed = Math.max(4, Math.min(24, Conf.now.new_year_crates * Math.max(1, here))); spaced = 0; if (plane != null) land(plane); plane = new Plane(); Plane a = plane; a.yaw = back;
         if (Brain.ARSENAL) try {
-            var type = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.fromNamespaceAndPath("monolith_f35b", "il76")).orElseThrow(); a.e = type.create(l, EntitySpawnReason.COMMAND); a.st = get(a.e, "st"); a.ctl = get(a.e, "ctl"); set(a.e, "rails", true); a.e.addTag("mw_ny"); lead(a, a.from); l.addFreshEntity(a.e); flight = "il76";
-        } catch (Throwable e) { flight = "without an aircraft: " + e; System.err.println("[monolith_world] new year: " + flight); if (a.e != null) a.e.discard(); a.e = null; } else flight = "without the MONOLITH mod";
+            var type = BuiltInRegistries.ENTITY_TYPE.getOptional(Identifier.fromNamespaceAndPath("monolith_f35b", "il76")).orElseThrow(); a.e = type.create(l, EntitySpawnReason.COMMAND); a.st = get(a.e, "st"); a.ctl = get(a.e, "ctl"); set(a.e, "rails", true); a.e.addTag("mw_ny"); lead(a, a.from); l.addFreshEntity(a.e); flight = "il76"; dressed(l, a);
+        } catch (Throwable e) { flight = "without an aircraft: " + e; System.err.println("[monolith_world] new year: " + flight); if (a.e != null) a.e.discard(); a.e = null; land(a); } else flight = "without the MONOLITH mod";
         for (ServerPlayer p : l.players()) if (Geo.dist(hub.x, hub.z, p.getX(), p.getZ()) < 200) p.sendSystemMessage(Component.literal("Смотри вверх: самолёт сбрасывает подарки! Ящиков " + owed + ", кто первый, того и добыча.").withColor(BLUE));
     }
+    /** A dark machine is not seen in a dark sky: it wears a garland along its wings and its belly, so that one sees it come. */
+    private static void dressed(ServerLevel l, Plane a) throws ReflectiveOperationException {
+        Object f = a.e.getClass().getMethod("airframe").invoke(a.e); double half = f.getClass().getField("span").getDouble(f) / 2; int[] hue = {0xFF3B30, 0xFFC83D, 0x3FE070, 0x4AA8FF, 0xFFFFFF};
+        for (int k = 1; k <= 9; k++) for (int side = -1; side <= 1; side += 2) a.at.add(new double[]{side * half * k / 9 * 0.98, 0.4, half * k / 9 * 0.44 - 2.5, hue[k % 5]}); for (int k = 0; k <= 10; k++) a.at.add(new double[]{0, k < 9 ? -2.6 : -2.6 + (k - 8) * 4.2, -half * 0.82 + k * half * 0.164, hue[(k + 2) % 5]});
+        double v = a.from; for (double[] p : a.at) { Display.TextDisplay t = EntityType.TEXT_DISPLAY.create(l, EntitySpawnReason.COMMAND); if (t == null) return; t.addTag("mw_ny"); t.setPos(wx(p[0], v + p[2]), base + 66 + p[1], wz(p[0], v + p[2])); t.setBillboardConstraints(Display.BillboardConstraints.CENTER); t.setText(Component.literal("  ")); t.setBackgroundColor(0xFF000000 | (int) p[3]); t.setBrightnessOverride(Brightness.FULL_BRIGHT); t.setViewRange(8f); t.setPosRotInterpolationDuration(2); size(t, 4.4f); a.lamps.add(t); l.addFreshEntity(t); }
+    }
+    private static void land(Plane a) { for (Entity q : a.lamps) q.discard(); a.lamps.clear(); if (a.e != null) a.e.discard(); a.e = null; }
     /** Where it is and how it looks: wheels up, engines running, the ramp open while it is over the square. */
     private static void lead(Plane a, double v) throws ReflectiveOperationException {
         double x = wx(0, v), z = wz(0, v), y = base + 66; Class<?> v3 = Class.forName("com.monolith.f35b.physics.V3"), quat = Class.forName("com.monolith.f35b.physics.Quat"); var make = v3.getConstructor(double.class, double.class, double.class); double fx = wx(0, v - 1) - x, fz = wz(0, v - 1) - z;
@@ -443,8 +450,8 @@ public final class NewYear {
         set(a.st, "onGround", false); set(a.st, "gear", 0d); set(a.st, "engine", 1d); set(a.st, "n1", 0.8); set(a.st, "bays", Math.max(0, Math.min(1, Math.min((120 - v) / 40, (v + 130) / 40)))); set(a.ctl, "gearUp", true); set(a.ctl, "engineOn", true); set(a.ctl, "throttle", 0.7); a.e.setPos(x, y, z);
     }
     private static void fly(MinecraftServer s, ServerLevel l) {
-        Plane a = plane; if (a == null) return; double v = a.from - a.step * a.n++; if (v < a.to) { if (a.e != null) a.e.discard(); plane = null; return; }
-        if (a.e != null) try { if (a.e.isRemoved()) a.e = null; else lead(a, v); } catch (Throwable e) { a.e.discard(); a.e = null; flight = "lost: " + e; }
+        Plane a = plane; if (a == null) return; double v = a.from - a.step * a.n++; if (v < a.to) { land(a); plane = null; return; }
+        if (a.e != null) try { if (a.e.isRemoved()) land(a); else { lead(a, v); for (int i = 0; i < a.lamps.size(); i++) { double[] p = a.at.get(i); a.lamps.get(i).setPos(wx(p[0], v + p[2]), base + 66 + p[1], wz(p[0], v + p[2])); } } } catch (Throwable e) { land(a); flight = "lost: " + e; }
         if (v < 52 && v > -50 && owed > 0 && --spaced <= 0) { spaced = Math.max(1, (int) (102 / a.step / Math.max(1, Math.max(4, owed)) * 0.9)); for (int k = 0; k < 14; k++) { int u = RND.nextInt(80) - 40, w = (int) v + RND.nextInt(17) - 8; if (Math.abs(w) > 46) continue; if (chute(s, l, wx(u, w), base + 62, wz(u, w), base)) { owed--; break; } } }
     }
     /** One chest under its canopy; false if it could not land there. */
