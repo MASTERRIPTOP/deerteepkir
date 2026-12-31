@@ -13,6 +13,7 @@ public final class Flashes {
     static {
         Kind small = new Kind(6.5f, 1, 0.80f, 0.50f, 0.9f, 2), gun = new Kind(9, 1, 0.80f, 0.50f, 1.1f, 2), rocket = new Kind(13, 1, 0.72f, 0.42f, 1.25f, 8);
         for (String n : new String[]{"rifle", "tank_mg", "arms_shot_pm", "arms_shot_grach", "arms_shot_mp5", "arms_shot_vityaz", "arms_shot_aks", "arms_shot_ak12", "arms_shot_hk416", "arms_shot_pecheneg", "arms_shot_hellstorm", "arms_shot_shotgun"}) OF.put(n, small);
+        for (String n : ("glock17 gsh18 m17 m1911 m9 mp40 ppsh41 tt uzi ak105 ak47 ak74 akm m16a1 m16a4 m27 m4a1 maxim_tokarev mk18 pkm rpk74").split(" ")) OF.put("arms_shot_" + n, small); for (String n : ("awm hk417 kar98k m110 m24 mosin svdm m590 rem870").split(" ")) OF.put("arms_shot_" + n, gun);
         for (String n : new String[]{"hmg", "heli_cannon", "arms_shot_svd", "arms_shot_barrett", "arms_shot_widow", "mortar"}) OF.put(n, gun);
         OF.put("rocket", rocket); OF.put("atgm", rocket); OF.put("himars_launch", new Kind(26, 1, 0.74f, 0.44f, 1.45f, 18)); OF.put("moskit", new Kind(26, 1, 0.74f, 0.44f, 1.45f, 22)); OF.put("oreshnik_launch", new Kind(28, 1, 0.80f, 0.52f, 1.55f, 60));
         OF.put("rail_shot", new Kind(14, 0.55f, 0.78f, 1, 1.4f, 5)); OF.put("arms_shot_gauss", new Kind(7, 0.55f, 0.78f, 1, 1.1f, 3)); OF.put("plasma", new Kind(9, 0.80f, 0.50f, 1, 1.1f, 5)); OF.put("emp", new Kind(26, 0.60f, 0.72f, 1, 1.3f, 9));

@@ -194,6 +194,7 @@ public class Autopilot implements ClientModInitializer {
                     case "politics" -> Realm.politics(this);
                     case "prison" -> Realm.prison(this);
                     case "gunship" -> Newer.gunship(this);
+                    case "barrels" -> closed("Barrels");
                     case "shine", "skylight" -> Newer.shine(this);
                     case "tilt" -> { Newer.tilt(this); wings(198000, "v22"); }
                     case "tanks2" -> tanks2(9, 99);
@@ -4043,6 +4044,8 @@ public class Autopilot implements ClientModInitializer {
     static volatile String barText = ""; private static boolean barOn;
     /** What the server last wrote above the hotbar. The first call starts listening. */
     String bar() { if (!barOn) { barOn = true; net.fabricmc.fabric.api.client.message.v1.ClientReceiveMessageEvents.GAME.register((msg, overlay) -> { if (overlay) barText = msg.getString(); }); } return barText; }
+    /** A trial of the closed layer, asked for by its name. */
+    private void closed(String name) { try { Class.forName("com.monolith.f35b.test." + name).getDeclaredMethod("run", Trials.class).invoke(null, this); } catch (ReflectiveOperationException e) { check(false, "the trial " + name + ": " + e + " " + e.getCause()); } }
     void check(boolean ok, String what) { say((ok ? "ok: " : "WRONG: ") + what); if (!ok) bad++; }
     String air(int j) { return srv(l -> l.getEntity(j) instanceof AircraftEntity a ? String.format(Locale.ROOT, "%.0f/%.1f/%.0f v%.0f vy%.1f bank%.0f gear%.1f phase%d leg%d mode%d dmg%.2f fuel%.0f riders%d", a.getX(), a.getY(), a.getZ(), a.st.vel.len(), a.st.vel.y, a.st.q.bankDeg(), a.st.gear, a.auto.phase, a.auto.leg, a.auto.mode, a.st.damage, a.st.fuel, a.getPassengers().size()) : "GONE"); }
     String seat() { return get(m -> F35BClient.localJet == null ? "no pilot" : String.format(Locale.ROOT, "pilot v%.0f agl%.0f vy%.1f bank%.0f pitch%.1f thr%.2f phase%d leg%d on%s ground%s", F35BClient.localJet.st.vel.len(), F35BClient.localJet.st.aglM, F35BClient.localJet.st.vel.y, F35BClient.localJet.st.q.bankDeg(), Math.toDegrees(Math.asin(F35BClient.localJet.st.q.forward().y)), F35BClient.localJet.ctl.throttle, F35BClient.localJet.auto.phase, F35BClient.localJet.auto.leg, F35BClient.localJet.auto.on(), F35BClient.localJet.st.onGround)); }

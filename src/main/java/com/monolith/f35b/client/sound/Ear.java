@@ -45,8 +45,9 @@ public final class Ear {
         v("mortar", 9, 620, "cannon_far", 170); v("gau8_end", 20, 700, "gau8_far", 9e9); v("bulldog_shot", 6, 260, null, 0); v("rail_shot", 16, 700, null, 0); v("plasma", 9, 260, null, 0); v("repulse", 12, 260, null, 0); v("emp", 16, 420, null, 0);
         v("rocket", 9, 460, "launch_far", 230); v("atgm", 9, 460, "launch_far", 230); v("moskit", 18, 900, "launch_far", 260); v("himars_launch", 24, 1400, "launch_far", 300); v("oreshnik_launch", 60, 3000, "launch_far", 700); v("tank_hit", 9, 360, null, 0);
         KNOWN.put("blast", new Voice(18, 1200, "blast_far", 170, true, 9)); KNOWN.put("blast_big", new Voice(60, 3200, "blast_big_far", 420, true, 34)); KNOWN.put("incoming", new Voice(18, 220, null, 0, false, 0)); v("air_siren", 45, 700, null, 0); v("siren", 30, 500, null, 0); v("police_wail", 16, 320, null, 0);
-        for (String n : new String[]{"pm", "grach", "mp5", "vityaz"}) v("arms_shot_" + n, 4.5, 360, "far_pistol", 95);
-        for (String n : new String[]{"aks", "ak12", "hk416", "pecheneg"}) v("arms_shot_" + n, 6, 640, "far_rifle", 120);
+        for (String n : new String[]{"pm", "grach", "mp5", "vityaz", "glock17", "gsh18", "m17", "m1911", "m9", "mp40", "ppsh41", "tt", "uzi"}) v("arms_shot_" + n, 4.5, 360, "far_pistol", 95);
+        for (String n : new String[]{"aks", "ak12", "hk416", "pecheneg", "ak105", "ak47", "ak74", "akm", "m16a1", "m16a4", "m27", "m4a1", "maxim_tokarev", "mk18", "pkm", "rpk74"}) v("arms_shot_" + n, 6, 640, "far_rifle", 120);
+        for (String n : new String[]{"hk417", "kar98k", "m110", "m24", "mosin", "svdm"}) v("arms_shot_" + n, 7, 820, "far_heavy", 140); v("arms_shot_awm", 8, 1000, "far_heavy", 160); for (String n : new String[]{"m590", "rem870"}) v("arms_shot_" + n, 5.5, 440, "far_shotgun", 105);
         v("arms_shot_shotgun", 5.5, 440, "far_shotgun", 105); v("arms_shot_svd", 7, 820, "far_heavy", 140); v("arms_shot_barrett", 9, 1100, "far_heavy", 170); v("arms_shot_gauss", 8, 560, null, 0); v("arms_shot_hellstorm", 7, 560, "far_rifle", 150); v("arms_shot_widow", 9, 760, null, 0);
         for (String n : new String[]{"vss", "val", "quiet", "whisper"}) KNOWN.put("arms_shot_" + n, new Voice(2.2, 46, null, 0, false, 0));
     }
