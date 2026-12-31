@@ -117,6 +117,11 @@ public final class JetAir {
         float far = p.length(); a *= Math.max(0, Math.min(1, (far - r * 0.5f) / (r * 2 + 1))); if (far < 0.01f || a < 0.008f) return; Vector3f to = new Vector3f(p).div(-far), u = Math.abs(to.y) > 0.95f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0), x = new Vector3f(u).cross(to).normalize().mul(r), y = new Vector3f(to).cross(x).normalize().mul(r);
         mote(new Vector3f(p).sub(x).sub(y), 0, 0, a); mote(new Vector3f(p).add(x).sub(y), 1, 0, a); mote(new Vector3f(p).add(x).add(y), 1, 1, a); mote(new Vector3f(p).sub(x).add(y), 0, 1, a);
     }
+    /** A shine that turns to the eye. */
+    private static void spark(Vector3f p, float r, float cr, float cg, float cb, float a) {
+        float far = p.length(), s = (float) Math.sqrt(Math.max(0, Math.min(1, a * JetFire.reach(far)))); if (far < 0.5f || s < 0.1f) return; r += far * 0.004f; Vector3f to = new Vector3f(p).div(-far), u = Math.abs(to.y) > 0.95f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0), x = new Vector3f(u).cross(to).normalize().mul(r), y = new Vector3f(to).cross(x).normalize().mul(r);
+        for (int i = 0; i < 4; i++) { int h = i == 1 || i == 2 ? 1 : -1, v = i > 1 ? 1 : -1; buf.addVertex(pose, p.x + x.x * h + y.x * v, p.y + x.y * h + y.y * v, p.z + x.z * h + y.z * v).setUv(h > 0 ? 1 : 0, v > 0 ? 1 : 0).setColor(cr * s, cg * s, cb * s, s).setLight(JetFire.FULL); }
+    }
     private static double any(int i, int k) { double x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }
 
     private static void draw(WorldRenderContext c) {
@@ -131,7 +136,7 @@ public final class JetAir {
             if (mist > 0.04f && far < 260) { buf = c.consumers().getBuffer(JetFire.puff()); int n = few ? 8 : 20; double h = w.half; for (int i = 0; i < n; i++) { double way = t * (3.4 + 1.6 * any(i, 1)) + any(i, 2); int turn = (int) Math.floor(way); double f = way - turn; int j = i * 31 + turn; double side = i % 2 == 0 ? -1 : 1; V3 m = p.add(q.rot(new V3(side * h * (0.12 + 0.50 * any(j, 3)), 0.25 + 0.75 * any(j, 4), -1.0 + 5.4 * f))); blob(from(m), (float) ((0.6 + 0.9 * any(j, 5)) * (0.7 + 0.7 * f) * Math.min(1.6, h / 6.5)), (float) (mist * (lit ? 1 : 1.5) * (0.20 + 0.16 * any(j, 6)) * Math.sin(Math.PI * f) * (own ? 0.35 : 1))); } }
             float cone = w.coneWas + (w.cone - w.coneWas) * pt; if (cone > 0.05f && far < 320 && !own) { buf = c.consumers().getBuffer(JetFire.ribbon()); cone(p, q, cone, (float) (w.half / 7.0), t, lit); }
         }
-        if (!TRAILS.isEmpty()) { buf = c.consumers().getBuffer(JetFire.ribbon()); tone = 0.90f; for (Trail s : TRAILS) s.draw(pt); tone = 1; }
+        if (!TRAILS.isEmpty()) { buf = c.consumers().getBuffer(JetFire.ribbon()); for (Trail s : TRAILS) s.draw(pt); tone = 1; buf = c.consumers().getBuffer(JetFire.SHINE); for (Trail s : TRAILS) s.burn(pt, t); }
     }
     private static final float[] CZ = {3.4f, 1.6f, -0.4f, -2.6f, -4.6f, -5.4f}, CR = {1.1f, 2.6f, 4.2f, 5.7f, 6.7f, 7.0f}, CA = {0, 0.30f, 0.42f, 0.50f, 0.42f, 0};
     /** A thin skin of cloud, seen best where one looks along it, and torn off sharply behind. */
@@ -148,8 +153,8 @@ public final class JetAir {
     public interface Head { V3 at(float pt); }
     /** The smoke one burning thing draws behind it: a thread that grows wide and thins out. */
     public static final class Trail {
-        private final V3[] p; private final float[] a; private final float thin, wide, strong; private final Head head; private boolean fresh; private int idle;
-        private Trail(int places, float thin, float wide, float strong, Head head) { p = new V3[places]; a = new float[places]; this.thin = thin; this.wide = wide; this.strong = strong; this.head = head; }
+        private final V3[] p; private final float[] a; private final float thin, wide, strong, shade; private final Head head; private boolean fresh, fire; private int idle;
+        private Trail(int places, float thin, float wide, float strong, float shade, Head head) { p = new V3[places]; a = new float[places]; this.thin = thin; this.wide = wide; this.strong = strong; this.shade = shade; this.head = head; }
         /** Once a tick: where it was when the tick began. */
         public void put(double x, double y, double z, float much) { fresh = true; shift(new V3(x, y, z), much); }
         private void shift(V3 n, float much) { System.arraycopy(p, 0, p, 1, p.length - 1); System.arraycopy(a, 0, a, 1, a.length - 1); p[0] = n; a[0] = much; }
@@ -158,17 +163,19 @@ public final class JetAir {
         private void draw(float pt) {
             int n = 0; Vector3f[] v = new Vector3f[p.length + 1]; float[] b = new float[v.length]; V3 h = head.at(pt); if (h != null && p[0] != null) { v[0] = from(h); b[0] = a[0]; n = 1; }
             for (int i = 0; i < p.length && p[i] != null; i++) { v[n] = from(p[i]).add(0, 0.011f * i, 0); b[n++] = a[i] * (0.80f + 0.20f * (float) any((int) Math.floor(p[i].x * 9), (int) Math.floor(p[i].z * 9))); }
-            if (n < 3 || v[0].length() > 480) return; if (v[0].length() < 140) { Vector3f[] g = new Vector3f[2 * n]; float[] c = new float[2 * n]; n = bend(v, b, n, g, c); v = g; b = c; } band(v, b, n, thin, wide, lit ? strong * 0.6f : strong);
+            if (n < 3 || v[0].length() > 480) return; if (v[0].length() < 140) { Vector3f[] g = new Vector3f[2 * n]; float[] c = new float[2 * n]; n = bend(v, b, n, g, c); v = g; b = c; } tone = shade; band(v, b, n, thin, wide, lit ? strong * 0.6f : strong);
         }
+        /** The motor at the end of a missile. */
+        private void burn(float pt, double t) { V3 h = fire ? head.at(pt) : null; if (h == null) return; Vector3f q = from(h); if (q.length() > 480) return; float k = 0.9f + 0.1f * (float) Math.sin(t * 90 + thin * 700), s = (0.8f + thin) * k; spark(q, 2.3f * s, 1, 0.50f, 0.20f, 0.42f * (1 - 0.45f * JetFire.day())); spark(q, 0.75f * s, 1, 0.86f, 0.62f, 0.95f); }
     }
     private static final java.util.List<Trail> TRAILS = new java.util.ArrayList<>();
-    public static Trail trail(int places, float thin, float wide, float strong, Head head) { Trail t = new Trail(places, thin, wide, strong, head); if (TRAILS.size() > 95) TRAILS.remove(0); TRAILS.add(t); return t; }
+    public static Trail trail(int places, float thin, float wide, float strong, float shade, Head head) { Trail t = new Trail(places, thin, wide, strong, shade, head); if (TRAILS.size() > 95) TRAILS.remove(0); TRAILS.add(t); return t; }
     private static final Map<ShellEntity, Trail> SMOKE = new java.util.WeakHashMap<>();
     /** What flies on a motor of its own draws a thread too, thick while the motor burns. */
     private static boolean smoke(ShellEntity e) {
         int k = e.kind(); Trail t = SMOKE.get(e); var it = new java.lang.ref.WeakReference<>(e);
-        if (t == null) SMOKE.put(e, t = trail(56, k == ShellEntity.SAM4 ? 0.45f : 0.22f, k == ShellEntity.SAM4 ? 2.8f : 1.5f, 0.80f, pt -> { ShellEntity m = it.get(); return m == null || m.isRemoved() ? null : new V3(net.minecraft.util.Mth.lerp(pt, m.xo, m.getX()), net.minecraft.util.Mth.lerp(pt, m.yo, m.getY()), net.minecraft.util.Mth.lerp(pt, m.zo, m.getZ())); }));
-        t.put(e.getX(), e.getY(), e.getZ(), e.burns() ? 1 : 0.16f); return true;
+        if (t == null) SMOKE.put(e, t = trail(60, k == ShellEntity.SAM4 ? 0.60f : 0.34f, k == ShellEntity.SAM4 ? 3.6f : 2.3f, 0.92f, 0.84f, pt -> { ShellEntity m = it.get(); return m == null || m.isRemoved() ? null : new V3(net.minecraft.util.Mth.lerp(pt, m.xo, m.getX()), net.minecraft.util.Mth.lerp(pt, m.yo, m.getY()), net.minecraft.util.Mth.lerp(pt, m.zo, m.getZ())); }));
+        t.fire = e.burns(); t.put(e.getX(), e.getY(), e.getZ(), t.fire ? 1 : 0.16f); return true;
     }
 
     /** For the trials: how many machines leave something in the air, and how much. */

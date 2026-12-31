@@ -33,7 +33,9 @@ public final class JetFire {
     private static final RenderPipeline CLOUD = pipe("jet_cloud", BlendFunction.TRANSLUCENT, 1, true);
     /** Leaves nothing but its depth: clouds are drawn later still, and those behind a flame are not to lie over it. */
     private static final RenderPipeline SHAPE = RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET).withLocation(MonolithF35B.id("pipeline/jet_shape")).withCull(false).withColorWrite(false).withDepthWrite(true).build();
-    private static final RenderType SIDE = type("side", COVER, "jetfire"), MOUTH = type("mouth", COVER, "jetmouth"), SHINE = type("shine", LIGHT, "jetsoft"), HULL = type("hull", SHAPE, "jetfire");
+    /** Light alone, a round one. */
+    public static final RenderType SHINE = type("shine", LIGHT, "jetsoft");
+    private static final RenderType SIDE = type("side", COVER, "jetfire"), MOUTH = type("mouth", COVER, "jetmouth"), HULL = type("hull", SHAPE, "jetfire");
     private static final RenderType PUFF = type("puff", CLOUD, "jetsoft"), RIBBON = type("ribbon", CLOUD, "jetband"), LIT_PUFF = type("lit_puff", LIGHT, "jetsoft"), LIT_RIBBON = type("lit_ribbon", LIGHT, "jetramp");
     /** For the clouds and threads a wing leaves in the air. */
     public static RenderType puff() { return Packs.inUse() ? LIT_PUFF : PUFF; }

@@ -1787,8 +1787,8 @@ public class Autopilot implements ClientModInitializer {
             height(262); fast = 190; keep(true); waitTicks(110); String high = get(m -> com.monolith.f35b.client.JetAir.told(id)); say("high up: " + high); eye(40, -45, 60, 0, 0, 70); waitTicks(3); shot("burn_o_lines_below"); eye(3, 5, 26, 0, 0, 0); waitTicks(3); shot("burn_p_lines_behind"); check(!high.contains("line none") && !high.contains("line 0.0"), "it draws white lines up there: " + high); keep(false);
             // flares
             height(120); fast = 120; keep(true); waitTicks(8); eye(14, 5, 36, 0, -2, 14); tap(KeyBinds.FLARES); waitTicks(14); shot("burn_q_flares_1"); shot("burn_r_flares_2");
-            srv(l -> { var p = l.players().get(0).position(); com.monolith.f35b.entity.ShellEntity.ghost(l, null, new V3(p.x + 4, p.y - 1, p.z - 20), new V3(0.35, 0.10, -13), com.monolith.f35b.entity.ShellEntity.SAM, 80); com.monolith.f35b.entity.ShellEntity.ghost(l, null, new V3(p.x - 4, p.y - 1, p.z - 20), new V3(-0.9, 0.5, -11), com.monolith.f35b.entity.ShellEntity.AGM, 80); return 0; });
-            eye(9, 4, 22, 0, 1, -30); waitTicks(8); shot("burn_u_missiles_1"); waitTicks(5); shot("burn_v_missiles_2"); keep(false); run(m -> m.options.hideGui = false); lensOff(); view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("burn_s_as_he_sees_it"); view(CameraType.FIRST_PERSON); waitTicks(3); shot("burn_t_from_the_seat"); took();
+            srv(l -> { var p = l.players().get(0).position(); com.monolith.f35b.entity.ShellEntity.ghost(l, null, new V3(p.x + 4, p.y - 1, p.z - 20), new V3(0.45, 0.14, -9), com.monolith.f35b.entity.ShellEntity.SAM, 80); com.monolith.f35b.entity.ShellEntity.ghost(l, null, new V3(p.x - 4, p.y - 1, p.z - 20), new V3(-1.1, 0.5, -8.5), com.monolith.f35b.entity.ShellEntity.AGM, 80); return 0; });
+            eye(9, 4, 22, 0, 1, -30); waitTicks(5); shot("burn_u_missiles_1"); waitTicks(6); shot("burn_v_missiles_2"); eye(34, 3, -60, 0, 2, -75); waitTicks(4); shot("burn_w_missiles_side"); keep(false); run(m -> m.options.hideGui = false); lensOff(); view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("burn_s_as_he_sees_it"); view(CameraType.FIRST_PERSON); waitTicks(3); shot("burn_t_from_the_seat"); took();
             eject("su57"); cmd("kill @e[type=!player]"); cmd("tp @a " + x + " -60 0 0 -20"); waitTicks(60);
             // somebody goes by faster than his own noise
             int before = get(m -> com.monolith.f35b.client.JetAir.claps); int[] by = {srv(l -> { var t = com.monolith.f35b.MonolithF35B.SU57.create(l, net.minecraft.world.entity.EntitySpawnReason.TRIGGERED); t.setPos(x - 150, -20, 30); l.addFreshEntity(t); return t.getId(); }), 0};
@@ -6634,11 +6634,11 @@ public class Autopilot implements ClientModInitializer {
             srv(l -> com.monolith.f35b.act.Acts.start(john, com.monolith.f35b.act.Acts.of("surrender"))); waitTicks(10); shot("cap_6_hands_up"); hand.accept(com.monolith.f35b.act.Captive.TIE_ITEM); use.accept(9); check(kind.get() == 2, "a man with his hands up is tied in a second and a half");
             srv(l -> { com.monolith.f35b.act.Captive.testFree(john); return 0; }); cmd("clear " + me); waitTicks(4);
             // the other way round: my hands
-            cmd(String.format("setblock %d -60 25 minecraft:dirt", X)); srv(l -> { com.monolith.f35b.act.Captive.testBind(first(l), john, 1); return 0; }); waitTicks(10);
+            cmd(String.format("setblock %d -60 25 minecraft:coarse_dirt", X)); srv(l -> { com.monolith.f35b.act.Captive.testBind(first(l), john, 1); return 0; }); waitTicks(10);
             check(get(m -> com.monolith.f35b.act.Captive.bound(m.player)), "cuffed myself, my side knows it");
             anim("smirno"); waitTicks(6); check(doing().isEmpty(), "no drill with tied hands");
             look(X + 0.5, -59.5, 25.5); waitTicks(3); hold(o -> o.keyAttack); waitTicks(60); release(o -> o.keyAttack);
-            check(srv(l -> l.getBlockState(new net.minecraft.core.BlockPos(X, -60, 25)).is(net.minecraft.world.level.block.Blocks.DIRT)), "and my hands break nothing");
+            check(srv(l -> l.getBlockState(new net.minecraft.core.BlockPos(X, -60, 25)).is(net.minecraft.world.level.block.Blocks.COARSE_DIRT)), "and my hands break nothing");
             double sp = get(m -> m.player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED)); view(CameraType.THIRD_PERSON_BACK); waitTicks(4); shot("cap_7_me_cuffed"); view(CameraType.FIRST_PERSON);
             srv(l -> { com.monolith.f35b.act.Captive.testFree(first(l)); return 0; }); waitTicks(10); double sp2 = get(m -> m.player.getAttributeValue(net.minecraft.world.entity.ai.attributes.Attributes.MOVEMENT_SPEED));
             check(sp < sp2 * 0.75 && !get(m -> com.monolith.f35b.act.Captive.bound(m.player)), String.format(Locale.ROOT, "bound I walk slower (%.3f against %.3f), and freed I am as I was", sp, sp2));

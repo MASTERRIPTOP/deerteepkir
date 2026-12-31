@@ -381,7 +381,7 @@ public class ShellEntity extends Entity {
             } else if (kind() == THERMO || kind() == JAVELIN || kind() == AGM || homing(kind())) {
                 boolean burn = burns(), thread = (kind() == AGM || homing(kind())) && smoke != null && smoke.test(this);
                 int n = kind() == SAM4 ? 9 : kind() == SAM ? 6 : 5;
-                for (int i = 0; i < n; i++) if ((burn || i == 0) && (!thread || burn && i % 3 == 0))
+                for (int i = 0; i < n; i++) if (!thread && (burn || i == 0))
                     level().addAlwaysVisibleParticle(burn && i % 3 == 0 ? Fx.FLAME : i % 2 == 0 ? Fx.CAMPFIRE_COSY_SMOKE : Fx.CLOUD, true,
                             from.x + v.x * i / n, from.y + v.y * i / n, from.z + v.z * i / n, 0, 0.004, 0);
             } else if (strike(kind())) {                                  // a thick white column that hangs in the air

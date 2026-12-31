@@ -77,7 +77,7 @@ public final class FxClient {
     private static final class Flare extends SingleQuadParticle {
         private final boolean heart; private final float wide; private final JetAir.Trail smoke;
         Flare(ClientLevel l, double x, double y, double z, double vx, double vy, double vz, SpriteSet set, boolean heart) {
-            super(l, x, y, z, set.first()); this.heart = heart; smoke = heart ? null : JetAir.trail(42, 0.16f, 1.25f, 0.60f, pt -> removed ? null : new V3(net.minecraft.util.Mth.lerp(pt, xo, this.x), net.minecraft.util.Mth.lerp(pt, yo, this.y), net.minecraft.util.Mth.lerp(pt, zo, this.z))); xd = vx; yd = vy; zd = vz; lifetime = 62; friction = 0.95f; gravity = 0; hasPhysics = false; wide = heart ? 0.75f : 3.1f; quadSize = wide; alpha = 1; if (heart) setColor(1f, 0.95f, 0.82f); else setColor(0.92f, 0.52f, 0.22f);
+            super(l, x, y, z, set.first()); this.heart = heart; smoke = heart ? null : JetAir.trail(42, 0.16f, 1.25f, 0.60f, 0.90f, pt -> removed ? null : new V3(net.minecraft.util.Mth.lerp(pt, xo, this.x), net.minecraft.util.Mth.lerp(pt, yo, this.y), net.minecraft.util.Mth.lerp(pt, zo, this.z))); xd = vx; yd = vy; zd = vz; lifetime = 62; friction = 0.95f; gravity = 0; hasPhysics = false; wide = heart ? 0.75f : 3.1f; quadSize = wide; alpha = 1; if (heart) setColor(1f, 0.95f, 0.82f); else setColor(0.92f, 0.52f, 0.22f);
         }
         @Override public void tick() {
             xo = x; yo = y; zo = z; if (age++ >= lifetime) { remove(); return; }
