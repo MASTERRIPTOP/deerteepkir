@@ -415,10 +415,10 @@ final class Sky {
         Screenshot.takeScreenshot(mc.getMainRenderTarget(), 1, got);
     }
     /** @param moments how many moments make one picture, @param shutter how much of a picture's time it is open */
-    static void roll(boolean up, String only, int w, int h, int fps, int moments, double shutter, int fine) throws Exception {
-        ready(up); window(w, h); Files.createDirectories(shots()); List<String> want = List.of(only.split(",")); var pool = java.util.concurrent.Executors.newFixedThreadPool(2, r -> { Thread t = new Thread(r, "film pictures"); t.setDaemon(true); return t; });
+    static void roll(boolean up, String only, int w, int h, int fps, int often, double shutter, int fine) throws Exception {
+        ready(up); window(w, h); Files.createDirectories(shots()); Map<String, Integer> want = new HashMap<>(); for (String n : only.split(",")) { String[] q = n.split("\\*"); want.put(q[0], q.length > 1 ? Integer.parseInt(q[1]) : often); } var pool = java.util.concurrent.Executors.newFixedThreadPool(2, r -> { Thread t = new Thread(r, "film pictures"); t.setDaemon(true); return t; });
         for (int i = 0; i < film.size(); i++) {
-            var t = film.take(i); if (!want.contains(t.name())) continue;
+            var t = film.take(i); if (!want.containsKey(t.name())) continue; final int moments = want.get(t.name());
             go(t.set()); hold(); run(() -> mc.particleEngine.clearParticles()); shot = i; long t0 = System.nanoTime(); int a = (int) Math.round(film.start(i) * fps), b = (int) Math.round(film.start(i + 1) * fps); double first = a / (double) fps - film.start(i), s = first - 1.0; written = 0;
             while (s < first - 0.011) { double d = Math.min(0.05, first - 0.01 - s); pass(d * t.pace()); s += d; picture(s, null); } for (int j = 0; j < 8; j++) { pass(0.0004); picture(first - 0.01, null); }
             Open[] last = {null};
@@ -445,7 +445,7 @@ final class Sky {
     /** Do the shots of this group want real land under them? */
     static boolean wild(String group) {
         if (group == null || !group.startsWith("sky")) return false; SkyScript f = new SkyScript(false);
-        try (var in = Sky.class.getResourceAsStream("/sky.txt")) { for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) { String[] w = l.trim().split("\\s+"); if (w.length > 3 && w[0].equals(group)) for (String n : w[w.length - 1].split(",")) { String set = f.take(f.index(n)).set(); if (real(set)) return true; } } } catch (Exception e) { say("WRONG: the list: " + e); }
+        try (var in = Sky.class.getResourceAsStream("/sky.txt")) { for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) { String[] w = l.trim().split("\\s+"); if (w.length > 3 && w[0].equals(group)) for (String n : w[w.length - 1].split(",")) { String set = f.take(f.index(n.split("\\*")[0])).set(); if (real(set)) return true; } } } catch (Exception e) { say("WRONG: the list: " + e); }
         return false;
     }
     /** What this machine is to do stands in a list beside the trials, a line for every group: "sky3 roll wide 60 4 swan,spirit". */

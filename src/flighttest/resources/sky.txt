@@ -1,13 +1,5 @@
-sky1 roll wide 60 3 ship,spirit
-sky2 roll tall 60 3 ship,spirit
-sky3 roll wide 60 3 carpet
-sky4 roll tall 60 3 walk,carpet
-sky5 stills wide fire,climb
-sky6 stills wide cat,launch,hover,boom
-sky7 stills tall launch,cat,boom,fire
-sky8 stills wide flares,guns,pull
-sky9 stills wide skim,eyes,missile
-sky10 stills wide gorge,dive
-sky11 stills wide name1,name2,name3,name4,cobra,kill,title
-sky12 stills wide brrt
-sky13 stills tall guns,flares,brrt
+sky1 stills wide fire,climb,name1,cobra
+sky2 stills wide hover,boom,cat
+sky3 stills wide eyes,missile,skim
+sky4 stills wide guns,flares,gorge
+sky5 stills tall brrt,march,title

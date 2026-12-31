@@ -82,7 +82,7 @@ final class SkyFire {
             for (int k = 0; k <= SIDES; k++) {
                 double a = k * 2 * Math.PI / SIDES; float c = (float) Math.cos(a), s = (float) Math.sin(a), j = r * (1 + wild * (float) (at[i] / p.len) * (float) (0.6 * Math.sin(k * 2 + time * 151 - at[i] * 5) + 0.4 * Math.sin(k * 3 - time * 233 + at[i] * 9)));
                 float x = p.x + c * j, y = p.y + s * j; Vector3f normal = new Vector3f(c, s, slope).normalize(), look = new Vector3f(eye.x - x, eye.y - y, eye.z - z).normalize(); float face = Math.max((float) Math.pow(Math.abs(normal.dot(look)), soft), 0.9f * (float) Math.pow(Math.abs(look.z), 5));
-                v[i][k] = new float[]{x, y, z, rgba[i][0], rgba[i][1] * (0.40f + 0.60f * Math.min(1, face * 1.3f)), rgba[i][2] * Math.min(1, face * 1.3f), rgba[i][3] <= 0 ? 0 : Math.max(THIN, rgba[i][3] * face)};
+                v[i][k] = new float[]{x, y, z, rgba[i][0] * (0.62f + 0.38f * Math.min(1, face * 2.2f)), rgba[i][1] * (0.45f + 0.55f * Math.min(1, face * 1.4f)), rgba[i][2] * (0.70f + 0.30f * Math.min(1, face * 1.4f)), rgba[i][3] <= 0 ? 0 : Math.max(THIN, rgba[i][3] * face)};
             }
         }
         for (int i = 0; i < n - 1; i++) for (int k = 0; k < SIDES; k++) { float[] a = v[i][k], b = v[i][k + 1], c = v[i + 1][k + 1], d = v[i + 1][k]; for (float[] q : new float[][]{a, b, c, d}) dot(q[0], q[1], q[2], q[3], q[4], q[5], q[6]); }
@@ -105,6 +105,8 @@ final class SkyFire {
             time = was + pass * 0.37;
             // the mouth of the pipe, white hot
             for (int i = 0; i < 4; i++) disc(p.x, p.y, p.z + 0.02f + i * 0.02f, p.r * (0.95f - 0.17f * i), true, 1, 0.60f + 0.10f * i, 0.22f + 0.14f * i, 0.32f * k);
+            // the sheath: violet and blue, thin, and gone before the tail is
+            body(p, new float[]{0, L * 0.12f, L * 0.30f, L * 0.46f, L * 0.58f}, new float[]{0.98f, 1.04f, 0.92f, 0.74f, 0.60f}, new float[][]{{0.42f, 0.44f, 1, 0.34f * k}, {0.46f, 0.38f, 1, 0.30f * k}, {0.56f, 0.32f, 0.96f, 0.24f * k}, {0.40f, 0.20f, 0.62f, 0.21f}, {0.10f, 0.05f, 0.16f, 0.21f}}, 0.10f, 0.5f);
             // the tail
             body(p, new float[]{0, L * 0.10f, L * 0.30f, L * 0.60f, L}, new float[]{0.84f, 0.86f, 0.70f, 0.40f, 0.03f}, new float[][]{{1, 0.56f, 0.20f, 0.44f * k}, {1, 0.52f, 0.16f, 0.44f * k}, {1, 0.43f, 0.11f, 0.42f * k}, {1, 0.34f, 0.08f, 0.36f * k}, {1, 0.26f, 0.05f, 0.24f * k}}, 0.16f, 0.6f);
             // the heart of it
@@ -113,17 +115,6 @@ final class SkyFire {
         time = was;
         // the knots, each a little weaker than the one before
         float step = Math.min(p.r * 1.55f, L * 0.16f); for (int i = 0; i < 5; i++) { float z = step * (0.80f + i), w = 0.42f * (1 - 0.13f * i), a = 0.42f * (float) Math.pow(0.80, i) * k; if (z > L * 0.8f) break; body(p, new float[]{z - step * 0.42f, z - step * 0.12f, z + step * 0.10f, z + step * 0.46f}, new float[]{0.03f, w * 0.8f, w, 0.03f}, new float[][]{{1, 0.8f, 0.5f, THIN}, {1, 0.94f, 0.76f, a}, {1, 0.94f, 0.76f, a}, {1, 0.75f, 0.4f, THIN}}, 0, 0.4f); }
-    }
-    /** What glows round the fire and has no edge at all: a violet sheath at the pipe and an orange breath along the tail. */
-    private static void halo(Pipe p, float much, Vector3f day) {
-        float pulse = 1 + 0.05f * (float) Math.sin(time * 97) + 0.04f * (float) Math.sin(time * 171 + 1), L = p.len * (0.55f + 0.70f * much) * pulse, k = 0.45f + 0.55f * much;
-        shell(p, new float[]{-0.02f, L * 0.08f, L * 0.20f, L * 0.36f, L * 0.56f}, new float[]{1.04f, 1.20f, 1.16f, 1.02f, 0.80f}, new float[][]{{0.40f, 0.42f, 1, 0.55f * k}, {0.44f, 0.38f, 1, 0.62f * k}, {0.62f, 0.34f, 1, 0.48f * k}, {0.86f, 0.34f, 0.70f, 0.26f * k}, {1, 0.36f, 0.30f, 0}}, 1.3f, day);
-        shell(p, new float[]{0, L * 0.12f, L * 0.34f, L * 0.62f, L * 0.86f, L * 1.10f}, new float[]{1.10f, 1.45f, 1.40f, 1.12f, 0.80f, 0.40f}, new float[][]{{1, 0.42f, 0.16f, 0.10f * k}, {1, 0.42f, 0.14f, 0.34f * k}, {1, 0.38f, 0.10f, 0.40f * k}, {1, 0.32f, 0.07f, 0.34f * k}, {1, 0.26f, 0.05f, 0.20f * k}, {1, 0.22f, 0.04f, 0}}, 1.8f, day);
-    }
-    private static void shell(Pipe p, float[] at, float[] wide, float[][] rgba, float soft, Vector3f day) {
-        int n = at.length; float[][][] v = new float[n][SIDES + 1][7];
-        for (int i = 0; i < n; i++) { float z = p.z + at[i], r = p.r * wide[i]; for (int s = 0; s <= SIDES; s++) { double a = s * 2 * Math.PI / SIDES; float c = (float) Math.cos(a), d = (float) Math.sin(a), x = p.x + c * r, y = p.y + d * r; Vector3f look = new Vector3f(eye.x - x, eye.y - y, eye.z - z).normalize(); float face = Math.max((float) Math.pow(Math.abs(c * look.x + d * look.y), soft), 0.8f * (float) Math.pow(Math.abs(look.z), 6)); v[i][s] = new float[]{x, y, z, rgba[i][0], rgba[i][1], rgba[i][2], rgba[i][3] * face}; } }
-        for (int i = 0; i < n - 1; i++) for (int s = 0; s < SIDES; s++) for (float[] q : new float[][]{v[i][s], v[i][s + 1], v[i + 1][s + 1], v[i + 1][s]}) { float a = Math.max(0, Math.min(1, q[6])), t = Math.max(THIN, a), m = a / t; buf.addVertex(pose, q[0], q[1], q[2]).setColor(Math.min(1, q[3] * m), Math.min(1, q[4] * m * green), Math.min(1, q[5] * m * blue), t).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(FULL).setNormal(pose, day.x, day.y, day.z); }
     }
     /** A round patch of one thickness, across the pipe. */
     private static void disc(float x, float y, float z, float r, boolean across, float cr, float cg, float cb, float a) { int S = 18; for (int k = 0; k < S; k += 2) { float[] q = new float[6]; for (int j = 0; j < 3; j++) { double g = (k + j) * 2 * Math.PI / S; q[j * 2] = x + (float) Math.cos(g) * r; q[j * 2 + 1] = y + (float) Math.sin(g) * r; } dot(x, y, z, cr, cg, cb, a); dot(q[0], q[1], z, cr, cg, cb, a); dot(q[2], q[3], z, cr, cg, cb, a); dot(q[4], q[5], z, cr, cg, cb, a); } }
@@ -181,10 +172,10 @@ final class SkyFire {
     static void clear() { THREADS.clear(); PUFFS.clear(); CONES.clear(); FLARES.clear(); ARROWS.clear(); FLASHES.clear(); PLATES.clear(); LIT.clear(); }
     private static void air(WorldRenderContext c) {
         PoseStack ps = new PoseStack(); if (c.matrices() != null) ps = c.matrices(); ps.pushPose();
-        if (!THREADS.isEmpty() || !PUFFS.isEmpty() || !CONES.isEmpty() || !FLARES.isEmpty() || !FLASHES.isEmpty()) c.commandQueue().order(1).submitCustomGeometry(ps, TYPE[2], (po, b) -> { buf = b; pose = po;
+        if (!THREADS.isEmpty() || !PUFFS.isEmpty() || !CONES.isEmpty() || !FLARES.isEmpty() || !FLASHES.isEmpty()) c.commandQueue().order(1).submitCustomGeometry(ps, TYPE[3], (po, b) -> { buf = b; pose = po;
             for (Thread3 t : THREADS) band(t.p, t.w0, t.w1, t.a, 1, 1, 1, 1, 1, 1, SKY); for (float[] q : PUFFS) blob(from(new V3(q[0], q[1], q[2])), q[3], q[4], 1, 1, 1, SKY); for (Cone k : CONES) cone(k);
-            for (V3[] f : FLARES) { band(f, 0.10f, 0.70f, 0.60f, 1, 0.94f, 0.86f, 0.95f, 0.95f, 1, SKY); Vector3f p = from(f[0]); float k = 0.84f + 0.16f * (float) Math.sin(time * 130 + f[0].x * 9); blob(p, 2.3f * k, 0.55f, 1, 0.50f, 0.20f, FULL); blob(p, 0.9f * k, 0.9f, 1, 0.72f, 0.42f, FULL); }
-            for (double[] h : FLASHES) blob(from(new V3(h[0], h[1], h[2])), (float) h[3] * 3.2f, 0.5f, 1, 0.56f, 0.22f, FULL); });
+            for (V3[] f : FLARES) { band(f, 0.10f, 0.70f, 0.60f, 1, 0.94f, 0.86f, 0.95f, 0.95f, 1, SKY); Vector3f p = from(f[0]); float k = 0.84f + 0.16f * (float) Math.sin(time * 130 + f[0].x * 9); blob(p, 2.3f * k, 0.22f, 1, 0.46f, 0.18f, FULL); blob(p, 0.9f * k, 0.50f, 1, 0.70f, 0.38f, FULL); }
+            for (double[] h : FLASHES) blob(from(new V3(h[0], h[1], h[2])), (float) h[3] * 3.2f, 0.24f, 1, 0.52f, 0.20f, FULL); });
         if (!FLARES.isEmpty() || !FLASHES.isEmpty()) c.commandQueue().order(2).submitCustomGeometry(ps, TYPE[3], (po, b) -> { buf = b; pose = po;
             for (V3[] f : FLARES) { Vector3f p = from(f[0]); float k = 0.84f + 0.16f * (float) Math.sin(time * 130 + f[0].x * 9); spark(p, 0.34f * k, 0.60f, 0.28f, 0.7f); spark(p, 0.24f * k, 0.84f, 0.56f, 1); spark(p, 0.17f * k, 0.94f, 0.76f, 1); }
             for (double[] h : FLASHES) { Vector3f p = from(new V3(h[0], h[1], h[2])); float w = (float) h[3]; spark(p, w, 0.52f, 0.18f, 0.5f); spark(p, w * 0.7f, 0.74f, 0.36f, 0.7f); spark(p, w * 0.4f, 0.94f, 0.72f, 1); } });
@@ -196,12 +187,12 @@ final class SkyFire {
             Object r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(w.of); var m = MeshRenderer.class.getDeclaredMethod("mesh"); m.setAccessible(true); var t = MeshRenderer.class.getDeclaredField("texId"); t.setAccessible(true); ObjMesh.Part part = ((ObjMesh) m.invoke(r)).get("st1_0"); if (part == null) continue;
             Vector3f mid = part.middle(), at = from(w.p); Quaternionf q = new Quaternionf((float) w.q.x, (float) w.q.y, (float) w.q.z, (float) w.q.w); PoseStack ps = c.matrices() == null ? new PoseStack() : c.matrices(); ps.pushPose(); ps.translate(at.x, at.y, at.z); ps.mulPose(q); ps.translate(-mid.x, -mid.y, -mid.z);
             c.commandQueue().submitCustomGeometry(ps, net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutNoCull((Identifier) t.get(r)), (po, b) -> part.emit(po, b, SKY, 1f, 1f, 1f, 1f));
-            Vector3f o = new Vector3f(at).negate().rotate(new Quaternionf(q).conjugate()).add(mid); Pipe p = new Pipe(part, "x", mid.x, mid.y, mid.z + 1.68f, 0.12f, 1.5f); Vector3f day = new Vector3f(sun).rotate(new Quaternionf(q).conjugate()); c.commandQueue().order(1).submitCustomGeometry(ps, TYPE[2], (po, b) -> { buf = b; pose = po; eye = o; green = blue = 1; halo(p, 1, day); }); c.commandQueue().order(2).submitCustomGeometry(ps, TYPE[kind], (po, b) -> { buf = b; pose = po; eye = o; green = blue = 1; flame(p, 1); }); ps.popPose();
+            Vector3f o = new Vector3f(at).negate().rotate(new Quaternionf(q).conjugate()).add(mid); Pipe p = new Pipe(part, "x", mid.x, mid.y, mid.z + 1.68f, 0.12f, 1.5f); c.commandQueue().order(2).submitCustomGeometry(ps, TYPE[kind], (po, b) -> { buf = b; pose = po; eye = o; green = blue = 1; flame(p, 1); }); ps.popPose();
         } catch (ReflectiveOperationException x) { Sky.say("WRONG: no missile: " + x); }
     }
     private static void plates(WorldRenderContext c) {
         if (PLATES.isEmpty()) return; PoseStack ps = c.matrices() == null ? new PoseStack() : c.matrices(); ps.pushPose(); float r = (plate >> 16 & 255) / 255f, g = (plate >> 8 & 255) / 255f, bl = (plate & 255) / 255f;
-        c.commandQueue().submitCustomGeometry(ps, net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutNoCull(WHITE), (po, b) -> { for (V3[] q : PLATES) for (int i = 0; i < 4; i++) { Vector3f p = from(q[i]); b.addVertex(po, p.x, p.y, p.z).setColor(r, g, bl, 1f).setUv(i == 0 || i == 3 ? 0 : 1, i < 2 ? 0 : 1).setOverlay(OverlayTexture.NO_OVERLAY).setLight(SKY).setNormal(po, (float) q[4].x, (float) q[4].y, (float) q[4].z); } }); ps.popPose();
+        c.commandQueue().submitCustomGeometry(ps, net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutNoCull(WHITE), (po, b) -> { for (V3[] q : PLATES) { int W = 12, H = 7; for (int i = 0; i < W; i++) for (int j = 0; j < H; j++) for (int k = 0; k < 4; k++) { int x = k == 0 || k == 3 ? 0 : 1, y = k < 2 ? 0 : 1; double u = (i + x) / (double) W, w = (j + y) / (double) H; V3 at = q[0].mul(1 - u).add(q[1].mul(u)).mul(1 - w).add(q[3].mul(1 - u).add(q[2].mul(u)).mul(w)); Vector3f p = from(at); b.addVertex(po, p.x, p.y, p.z).setColor(r, g, bl, 1f).setUv(x, y).setOverlay(OverlayTexture.NO_OVERLAY).setLight(SKY).setNormal(po, (float) q[4].x, (float) q[4].y, (float) q[4].z); } } }); ps.popPose();
     }
     static void draw(WorldRenderContext c) {
         if (Film.on && c.commandQueue() != null) { plates(c); air(c); arrows(c); }
@@ -214,7 +205,6 @@ final class SkyFire {
                 Quaternionf turn = new Quaternionf(); boolean fixed = key.equals("su25") || key.equals("il76") || key.equals("rafale") || key.equals("typhoon") || !(p.name.equals("flame_l") || p.name.equals("flame_r")); if (!fixed) turn.rotateAxis((float) Math.toRadians(16 * rud), 0, 1, 0).rotateAxis((float) Math.toRadians(-16 * elev), 1, 0, 0);
                 ps.translate(p.part.pivot.x, p.part.pivot.y, p.part.pivot.z); ps.mulPose(turn); ps.translate(-p.part.pivot.x, -p.part.pivot.y, -p.part.pivot.z);
                 Vector3f o = new Vector3f((float) (cam.x - e.getX()), (float) (cam.y - e.getY()), (float) (cam.z - e.getZ())); o.rotate(new Quaternionf(q).conjugate()).add(0, cg, 0).sub(p.part.pivot).rotate(new Quaternionf(turn).conjugate()).add(p.part.pivot);
-                Vector3f day = new Vector3f(sun).rotate(new Quaternionf(q).conjugate()).rotate(new Quaternionf(turn).conjugate()); c.commandQueue().order(1).submitCustomGeometry(ps, TYPE[2], (po, b) -> { buf = b; pose = po; eye = o; boolean foe = key.equals("fantom"); green = foe ? 0.42f : 1; blue = foe ? 0.55f : 1; halo(p, much, day); green = blue = 1; });
                 c.commandQueue().order(2).submitCustomGeometry(ps, TYPE[kind], (po, b) -> { buf = b; pose = po; eye = o; boolean foe = key.equals("fantom"); green = foe ? 0.42f : 1; blue = foe ? 0.55f : 1; flame(p, much); green = blue = 1; }); ps.popPose();
             }
         }
