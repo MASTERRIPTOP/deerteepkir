@@ -1,5 +1,16 @@
-sky1 stills wide name1,cobra,title
-sky2 stills wide fire,climb
-sky3 stills wide skim,eyes,missile
-sky4 stills wide flares,guns
-sky5 stills wide launch,boom
+sky1 roll wide 60 3 launch*6,cat,swan
+sky2 roll wide 60 3 boom*6,hover,abeam*5
+sky3 roll wide 60 3 brrt*5,march*5,kill*5
+sky4 roll wide 60 3 fire*4,climb*5,cobra,name1,name2,name3,name4,name5,name6,name7,name8
+sky5 roll wide 60 3 armada,title
+sky6 roll wide 60 3 gorge*6,cabin*5,pull*6
+sky7 roll wide 60 3 skim*6,eyes*4,missile*5
+sky8 roll wide 60 3 dive*6,flares*6,guns*6
+sky9 roll tall 60 3 launch*6,cat,swan
+sky10 roll tall 60 3 boom*6,hover,abeam*5
+sky11 roll tall 60 3 brrt*5,march*5,kill*5
+sky12 roll tall 60 3 fire*4,climb*5,cobra,name1,name2,name3,name4,name5,name6,name7,name8
+sky13 roll tall 60 3 armada,title
+sky14 roll tall 60 3 gorge*6,cabin*5,pull*6
+sky15 roll tall 60 3 skim*6,eyes*4,missile*5
+sky16 roll tall 60 3 dive*6,flares*6,guns*6
