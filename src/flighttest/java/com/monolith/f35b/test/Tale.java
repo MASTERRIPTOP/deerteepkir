@@ -23,8 +23,8 @@ final class Tale {
     /** The film comes, two pictures of it, and it is tapped through. */
     private static boolean film(Autopilot a, String name) {
         boolean came = false; for (int i = 0; i < 40 && !came; i++) { a.waitTicks(3); came = a.get(m -> StoryScene.now != null); } if (!came) { a.shot(name + "_none"); return false; }
-        if (name.endsWith("begin")) { a.waitTicks(18); a.shot(name + "_title"); a.run(m -> m.screen.onClose()); a.waitTicks(4); return true; }
-        a.waitTicks(24); a.shot(name + "_line"); a.run(m -> m.screen.onClose()); a.waitTicks(4); return true;
+        if (name.endsWith("begin")) { a.waitTicks(18); a.shot(name + "_title"); a.run(m -> { if (m.screen != null) m.screen.onClose(); }); a.waitTicks(4); return true; }
+        a.waitTicks(24); a.shot(name + "_line"); a.run(m -> { if (m.screen != null) m.screen.onClose(); }); a.waitTicks(4); return true;
     }
     private static void begin(Autopilot a) { a.run(m -> com.monolith.f35b.client.os.Os.send("story.begin")); a.waitTicks(6); }
     private static int[] mark(Autopilot a) { return a.srv(l -> { var m = Story.man(me(l)); return new int[]{m.x, m.y, m.z, m.stage, m.got}; }); }

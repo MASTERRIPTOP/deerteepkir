@@ -565,7 +565,11 @@ def ka32(): deck("ka32",V(-.50,2.26,-3.18),.92,-2.42,True,"heli",ywall=1.74,pris
 @cab
 def uh60(): deck("uh60",V(-.50,1.98,-3.05),.97,-2.30,False,"heli",ywall=1.46,prisms=panes("uh60",("windows@glass",)))
 @cab
-def ch47(): deck("ch47",V(-.55,2.28,-6.35),1.0,-5.55,False,"heli",ywall=1.76,prisms=panes("ch47",("windows@glass",)))
+def ch47():
+    def more(c,p,l):                                       # the lining under the foot of the front rotor, between the two windscreens
+        Z=((-7.12,2.215,.20),(-7.0,2.30,.30),(-6.8,2.41,.43),(-6.6,2.48,.50),(-6.4,2.56,.54),(-6.2,2.62,.55),(-5.9,2.635,.55),(-5.56,2.635,.55)); c.grid(p,[[(w*x,y-.02*(1-x*x),z) for x in np.linspace(-1,1,9)] for z,y,w in Z],"grey",out=(0,-1,0))
+        for sg in (-1,1): c.grid(p,[[(sg*w,y+d,z) for d in (0,.05,.11)] for z,y,w in Z],"dark",out=(sg,0,0))
+    deck("ch47",V(-.55,2.28,-6.35),1.0,-5.55,False,"heli",ywall=1.76,prisms=panes("ch47",("windows@glass",)),more=more)
 @cab
 def uh1(): deck("uh1",V(-.55,1.94,-2.55),1.0,-1.80,False,"heli",ywall=1.42,prisms=panes("uh1",("windows@glass",)))
 @cab
