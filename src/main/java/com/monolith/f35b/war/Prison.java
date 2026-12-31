@@ -79,9 +79,11 @@ public final class Prison {
     public static void hurt(SoldierEntity s, Entity by) {
         if (!(by instanceof ServerPlayer p) || !fit(s) || s.wavered || s.getHealth() > s.getMaxHealth() * 0.4f || !alone(s, 14)) return; s.wavered = true; if (sure || RND.nextInt(100) < Conf.main.surrender_percent) up(s, p);
     }
+    /** Our own guns and those of the weapons mod. */
+    private static boolean gun(ItemStack s) { return !s.isEmpty() && (s.getItem().getClass().getSimpleName().contains("Gun") || GunBridge.isGun(s)); }
     /** Whoever comes up to a man from behind with a gun in his hands has him. */
     private static void behind(ServerPlayer p) {
-        SoldierEntity best = null; if (!p.isSpectator() && !p.isPassenger() && p.isAlive() && GunBridge.isGun(p.getMainHandItem())) {
+        SoldierEntity best = null; if (!p.isSpectator() && !p.isPassenger() && p.isAlive() && gun(p.getMainHandItem())) {
             Vec3 e = p.getEyePosition(), d = p.getLookAngle();
             for (SoldierEntity s : p.level().getEntitiesOfClass(SoldierEntity.class, p.getBoundingBox().inflate(4.5), s -> fit(s) && s.enemy() != p)) { Vec3 v = s.position().add(0, 1.2, 0).subtract(e); if (v.length() < 4.2 && v.normalize().dot(d) > 0.93 && Vec3.directionFromRotation(0, s.getYRot()).dot(v) > 0 && alone(s, 7)) best = s; }
         }

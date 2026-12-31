@@ -27,8 +27,8 @@ public final class DroneModel {
             return new V3(s * (i < 2 ? 1.55 : 2.15), -0.30, -0.30);
         }
         /** Jet pipe and booster nozzle. */
-        public V3 pipe() { return id.equals("tu141") ? new V3(0, 0.36, 7.2) : new V3(0, 0, length * 0.52); }
-        public V3 boosterPipe() { return id.equals("tu141") ? new V3(0, -0.74, 6.0) : new V3(0, -0.36, 1.75); }
+        public V3 pipe() { return id.equals("tu141") ? new V3(0, 0.36, 7.2) : id.equals("geran3") ? new V3(0, 0.22, 1.75) : id.equals("geran4") ? new V3(0, 0.2, 1.55) : id.equals("geran5") ? new V3(0, 0.55, 3.0) : id.equals("filin") ? new V3(0, 0.2, 3.2) : new V3(0, 0, length * 0.52); }
+        public V3 boosterPipe() { return id.equals("tu141") ? new V3(0, -0.74, 6.0) : id.equals("geran5") ? new V3(0, -0.36, 1.7) : id.equals("filin") ? new V3(0, -0.55, 0.8) : id.startsWith("geran") ? new V3(0, -0.30, 1.05) : new V3(0, -0.36, 1.75); }
         /** Radius of a comfortable circle around a point. */
         public double circle() { return Math.max(45, vMax * 0.8 / turn * 1.5); }
         /** Carries a camera or fertiliser, never a charge. */
@@ -57,8 +57,13 @@ public final class DroneModel {
             HAROP = new Spec("harop", 64, 26, Math.toRadians(80), 15, 34, 1.50, 0.8, Math.toRadians(14), 3.0, 1.5, 2.5, 20, 0, 5000, 80, 6.5, false),
             TB2 = new Spec("tb2", 44, 19, Math.toRadians(34), 6, 28, 1.32, 0, 0, 30, 6, 6.5, 50, -3, 8000, 120, 14, false),
             MQ9 = new Spec("mq9", 66, 28, Math.toRadians(32), 8, 38, 1.70, 0, 0, 42, 10, 11, 70, -3, 12000, 150, 20, false);
+    /** The jets that came as a present: rail numbers from tools/gen_gift_mesh.py. */
+    public static final Spec GERAN3 = new Spec("geran3", 84, 50, Math.toRadians(44), 20, 52, 1.40, 1.1, Math.toRadians(14), 3.6, 1.6, 3.5, 32, 2, 9000, 60, 9, true),
+            GERAN4 = new Spec("geran4", 98, 56, Math.toRadians(48), 24, 56, 1.40, 1.1, Math.toRadians(14), 3.6, 1.6, 3.3, 30, 2, 9500, 55, 9, true),
+            GERAN5 = new Spec("geran5", 112, 62, Math.toRadians(40), 24, 60, 1.62, 1.5, Math.toRadians(13), 5.4, 1.6, 6.5, 46, 1, 12000, 60, 13, true),
+            FILIN = new Spec("filin", 92, 52, Math.toRadians(56), 22, 54, 2.04, 0.2, Math.toRadians(11.2), 2.6, 2.37, 6.7, 44, 2, 10000, 70, 13, true);
     /** Every kind there is; the terminal and the catapults know them by their place here, so new ones go to the end. */
-    public static final Spec[] ALL = {LIUTYI, KOSA, LIS, TU141, PALIANYTSIA, BOBER, LUCAS, GERAN2, LANCET, SWITCHBLADE, HAROP, TB2, MQ9, ORLAN, QUAD, AGRO};
+    public static final Spec[] ALL = {LIUTYI, KOSA, LIS, TU141, PALIANYTSIA, BOBER, LUCAS, GERAN2, LANCET, SWITCHBLADE, HAROP, TB2, MQ9, ORLAN, QUAD, AGRO, GERAN3, GERAN4, GERAN5, FILIN};
     public static int index(Spec k) { for (int i = 0; i < ALL.length; i++) if (ALL[i] == k) return i; return 0; }
 
     /** ROLL: down on its wheels and braking. */

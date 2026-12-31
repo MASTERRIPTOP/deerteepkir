@@ -54,6 +54,9 @@ public final class BlastClient {
         if (f.dirt.isAir()) f.dirt = Blocks.DIRT.defaultBlockState();
         LIST.add(f); com.monolith.f35b.client.light.Flashes.blast(f.kind, f.x, f.y, f.z);
         if (f.kind == 8) return;                                         // only the mark, nothing has happened yet
+        if (f.kind == 19 || f.kind == 20) {                               // a missile's warhead, high up
+            boolean big = f.kind == 19; if (big) flash = Math.max(flash, (float) Math.min(0.35, 46 / Math.max(90, f.dist))); com.monolith.f35b.client.sound.Ear.shot(big ? MonolithF35B.SND_BLAST_BIG : MonolithF35B.SND_BLAST, SoundSource.BLOCKS, f.x, f.y, f.z, big ? 1.1f : 0.9f, big ? 1.35f : 1.3f); return;
+        }
         if (f.kind >= 10) {                                               // a forty millimetre grenade: a crack, not a roar
             if (f.kind == 13) mc.level.playLocalSound(f.x, f.y, f.z, net.minecraft.sounds.SoundEvents.FIRE_EXTINGUISH, SoundSource.BLOCKS, 1.2f, 0.7f, false);
             else { com.monolith.f35b.client.sound.Ear.shot(MonolithF35B.SND_BLAST, SoundSource.BLOCKS, f.x, f.y, f.z, 0.55f, f.kind == 12 ? 1.25f : 1.55f); if (f.kind != 18) bodies(f.x, f.y, f.z, f.kind == 12 ? 4.5 : 3); }
@@ -73,6 +76,7 @@ public final class BlastClient {
         for (int i = LIST.size() - 1; i >= 0; i--) {
             Blow f = LIST.get(i);
             if (f.kind == 8) { mark(mc.level, f); if (++f.age > 122) LIST.remove(i); continue; }
+            if (f.kind == 19 || f.kind == 20) { if (f.age == f.wave) shake = Math.max(shake, (float) ((f.kind == 19 ? 2.4 : 1.0) * Math.exp(-f.dist / 60))); burst(mc.level, f); if (++f.age > 100 && f.age > f.wave) LIST.remove(i); continue; }
             if (f.kind >= 10) { if (f.age == f.wave && f.kind != 13) shake = Math.max(shake, (float) (1.1 * Math.exp(-f.dist / 14))); grenade(mc.level, f); if (++f.age > (f.kind == 13 ? 560 : 40)) LIST.remove(i); continue; }
             if (f.age == f.wave) shake = Math.max(shake, (float) ((f.rod ? 9.0 : f.kind == 1 ? 5.0 : f.kind == 2 ? 3.4 : 1.7) * Math.exp(-f.dist / (f.kind == 1 ? 130 : f.kind == 2 ? 100 : 55))));
             draw(mc.level, f);
@@ -143,6 +147,23 @@ public final class BlastClient {
         if (thermo) { if (a < 7) for (int i = 0; i < 26; i++) puff(l, FIRE, f.x + r.nextGaussian() * (0.6 + a * 0.35), f.y + 0.3 + r.nextDouble() * (1.2 + a * 0.4), f.z + r.nextGaussian() * (0.6 + a * 0.35), 0, 0.5, 0); }
         else if (a < 2) for (int i = 0; i < 10; i++) puff(l, FIRE, f.x + r.nextGaussian() * 0.5, f.y + 0.3 + r.nextDouble() * 0.9, f.z + r.nextGaussian() * 0.5, 0, 0.3, 0);
         if (a < 30 && a % 2 == 0) for (int i = 0; i < 2; i++) puff(l, SOOT, f.x + r.nextGaussian() * 0.8, f.y + 0.5 + r.nextDouble() * (1 + a * 0.08), f.z + r.nextGaussian() * 0.8, 0, 0.4, 0);
+    }
+
+    /** The burst of an air-defence missile: a white heart, a ball of fire, splinters to every side, a ring that runs outwards, and a black cloud that hangs there while the pieces come down. */
+    private static void burst(ClientLevel l, Blow f) {
+        RandomSource r = l.getRandom(); int a = f.age; boolean big = f.kind == 19; great = big; double k = big ? 1 : 0.5;
+        if (a == 0) {
+            for (int i = 0; i < (big ? 5 : 1); i++) add(l, Fx.EXPLOSION_EMITTER, f.x + r.nextGaussian() * 2.5 * k, f.y + r.nextGaussian() * 2.5 * k, f.z + r.nextGaussian() * 2.5 * k, 1, 0, 0);
+            for (int i = 0, n = big ? 130 : 46; i < n; i++) {             // evenly over the whole sphere
+                double u = 1 - 2 * (i + 0.5) / n, an = i * 2.39996, w = Math.sqrt(1 - u * u), v = (0.9 + r.nextDouble() * 1.1) * (big ? 1.5 : 1); add(l, i % 3 == 0 ? Fx.FLAME : Fx.FIREWORK, f.x, f.y, f.z, Math.cos(an) * w * v, u * v, Math.sin(an) * w * v);
+            }
+            for (int i = 0; i < (big ? 26 : 8); i++) add(l, Fx.LAVA, f.x + r.nextGaussian() * 2 * k, f.y + r.nextGaussian() * 2 * k, f.z + r.nextGaussian() * 2 * k, 0, 0, 0);
+        }
+        if (a < 2) for (int i = 0; i < (big ? 22 : 8); i++) puff(l, WHITE, f.x + r.nextGaussian() * k, f.y + r.nextGaussian() * k, f.z + r.nextGaussian() * k, 0, 0, 0);
+        if (a < (big ? 7 : 4)) for (int i = 0; i < (big ? 60 : 20); i++) { double w = (1.2 + a * 0.7) * k; puff(l, FIRE, f.x + r.nextGaussian() * w, f.y + r.nextGaussian() * w, f.z + r.nextGaussian() * w, r.nextGaussian() * 0.3, 0.2, r.nextGaussian() * 0.3); }
+        if (a > 0 && a < 8) for (int i = 0, n = big ? 40 : 16; i < n; i++) { double an = i * Math.PI * 2 / n + a * 0.3, w = a * (big ? 4.2 : 2); add(l, Fx.CLOUD, f.x + Math.cos(an) * w, f.y, f.z + Math.sin(an) * w, Math.cos(an) * 0.35, 0, Math.sin(an) * 0.35); }
+        if (a < (big ? 46 : 26) && a % 2 == 0) for (int i = 0; i < (big ? 9 : 3); i++) { double w = (2 + a * 0.05) * k; puff(l, SOOT, f.x + r.nextGaussian() * w, f.y + 0.5 + r.nextGaussian() * w, f.z + r.nextGaussian() * w, 0, 0.25, 0); add(l, Fx.CAMPFIRE_COSY_SMOKE, f.x + r.nextGaussian() * w, f.y + r.nextGaussian() * w, f.z + r.nextGaussian() * w, 0, 0.02, 0); }
+        if (big && a > 4 && a < 60 && a % 3 == 0) for (int i = 0; i < 3; i++) { double an = i * 2.1 + f.x, t = a / 20.0; add(l, i % 2 == 0 ? Fx.FLAME : Fx.LARGE_SMOKE, f.x + Math.cos(an) * 9 * t, f.y + 4 * t - 6 * t * t, f.z + Math.sin(an) * 9 * t, 0, 0, 0); }      // burning pieces on their way down
     }
 
     private static void draw(ClientLevel l, Blow f) {

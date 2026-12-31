@@ -62,6 +62,8 @@ dome guns 40 part_steel=8 part_engine=1 part_board=14 part_rocket=12
 krasukha guns 40 part_steel=12 part_engine=2 part_board=22
 fuchs guns 34 part_steel=12 part_engine=2 part_board=14
 bukovel guns 14 part_steel=1 part_board=8
+smd guns 40 part_steel=10 part_engine=1 part_board=14 part_gun=1 part_rocket=4
+rosa guns 18 part_steel=2 part_board=10
 mortar82 guns 10 part_steel=3 part_gun=1
 mortar120 guns 16 part_steel=6 part_gun=2 part_alloy=1
 # aircraft
@@ -136,8 +138,14 @@ mq9 drones 36 part_alloy=12 part_engine=2 part_board=10 part_rocket=4
 tb2 drones 30 part_alloy=9 part_engine=1 part_board=8 part_rocket=3
 harop drones 18 part_alloy=4 part_engine=1 part_board=5 part_rocket=2
 geran2 drones 14 part_alloy=3 part_engine=1 part_board=2 part_rocket=2
+geran3 drones 18 part_alloy=4 part_engine=1 part_board=3 part_rocket=3
+geran4 drones 20 part_alloy=5 part_engine=1 part_board=3 part_rocket=3
+geran5 drones 26 part_alloy=7 part_engine=1 part_board=4 part_rocket=5
+filin drones 24 part_alloy=6 part_engine=1 part_board=4 part_rocket=4
+catapult drones 10 part_steel=6 part_gun=1 part_board=1
 lancet drones 10 part_alloy=2 part_board=3 part_rocket=1
 terminal drones 8 part_alloy=1 part_board=4
+command_case drones 30 part_alloy=2 part_steel=2 part_board=14
 # weapons and gear
 javelin arms 16 part_alloy=2 part_board=4 part_gun=1
 javelin_missile arms 6 x2 part_board=1 part_rocket=2
@@ -332,6 +340,12 @@ tunguska guns 38 part_steel=14 part_engine=2 part_board=6 part_gun=2 part_rocket
 shilka guns 30 part_steel=8 part_engine=2 part_board=6 part_gun=2
 strela10 guns 25 part_steel=5 part_engine=1 part_board=6 part_rocket=4
 irist guns 34 part_steel=11 part_engine=2 part_board=12 part_rocket=6
+s500 guns 55 part_steel=26 part_engine=2 part_board=12 part_rocket=3
+s350 guns 40 part_steel=15 part_engine=2 part_board=12 part_rocket=8
+s125 guns 32 part_steel=10 part_engine=2 part_board=6 part_rocket=4
+nasams guns 29 part_steel=7 part_engine=2 part_board=12 part_rocket=5
+thaad guns 42 part_steel=16 part_engine=2 part_board=12 part_rocket=6
+zu23 guns 24 part_steel=5 part_engine=1 part_board=6 part_gun=2
 brdm2 cars 11 part_steel=5 part_engine=1 part_board=2 part_gun=1
 tigr cars 11 part_steel=5 part_engine=1 part_board=2 part_gun=1
 humvee cars 9 part_steel=3 part_engine=1 part_board=2 part_gun=1

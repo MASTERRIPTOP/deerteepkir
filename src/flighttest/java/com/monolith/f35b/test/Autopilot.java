@@ -193,6 +193,10 @@ public class Autopilot implements ClientModInitializer {
                     case "wings7" -> wings(181000, "tu22m", "f117", "tu95");
                     case "politics" -> Realm.politics(this);
                     case "prison" -> Realm.prison(this);
+                    case "guards" -> Guards.guards(this);
+                    case "catapult" -> Guards.catapult(this);
+                    case "plans" -> Guards.plans(this);
+                    case "rigs3" -> rigs2(NEW_RIGS);
                     case "gunship" -> Newer.gunship(this);
                     case "barrels" -> closed("Barrels");
                     case "shine", "skylight" -> Newer.shine(this);
@@ -316,10 +320,12 @@ public class Autopilot implements ClientModInitializer {
             });
         }
     }
-    void rigs2() {
+    static final java.util.Set<String> NEW_RIGS = java.util.Set.of("s500", "s350", "s125", "nasams", "thaad", "zu23", "irist");
+    void rigs2() { rigs2(null); }
+    void rigs2(java.util.Set<String> only) {
         int n = 0;
         for (var k : com.monolith.f35b.physics.Rig.BONUS) {
-            if (k.shots == null && k.rounds_ == null) continue;
+            if (k.shots == null && k.rounds_ == null || (only == null ? NEW_RIGS.contains(k.id) && !k.id.equals("irist") : !only.contains(k.id))) continue;
             String id = k.id; int x = 115000 + 500 * n++;
             each(id, () -> {
                 calm(); place(x, id, k.cg); shot(id + "_1_front"); cmd("tp @a " + (x - 9) + " -59 -14 -35 5"); waitTicks(10); shot(id + "_1_other"); cmd("tp @a " + (x - 7) + " -58 9 -140 10"); waitTicks(10); shot(id + "_2_back"); cmd("tp @a " + (x - 3) + " -60 -6"); waitTicks(5); climbIn(); shot(id + "_3_cab"); view(CameraType.THIRD_PERSON_BACK);
@@ -3580,6 +3586,7 @@ public class Autopilot implements ClientModInitializer {
     }
     void at(double x, double y, double z, double tx, double ty, double tz) { cmd(String.format(Locale.ROOT, "tp @a %.1f %.1f %.1f", x, y, z)); waitTicks(3); run(m -> m.player.getAbilities().flying = true); look(tx, ty, tz); waitTicks(3); }
     void sweep() { cmd("kill @e[type=!player]"); waitTicks(5); }
+    void sweepAll(Class<? extends net.minecraft.world.entity.Entity> c) { srv(l -> { java.util.List<net.minecraft.world.entity.Entity> q = new java.util.ArrayList<>(); for (var e : l.getAllEntities()) if (c.isInstance(e)) q.add(e); q.forEach(net.minecraft.world.entity.Entity::discard); return 0; }); waitTicks(4); }
     void wrecks(String what) {
         say(what + " " + server(l -> { var o = new java.util.ArrayList<String>(); for (var e : l.getAllEntities()) if (e instanceof com.monolith.f35b.entity.WreckEntity w) o.add(String.format(Locale.ROOT, "%s/%s y %.1f v %.1f up %.1f", w.kind(), w.part(), w.getY(), w.body.vel.len(), w.body.q.up().y)); return o.size() + " " + o; }) + " fps " + get(m -> m.getFps()));
     }

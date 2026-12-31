@@ -330,8 +330,8 @@ public class MonolithF35B implements ModInitializer {
     public static final Item LIUTYI_ITEM = droneItem("liutyi", () -> LIUTYI), KOSA_ITEM = droneItem("kosa", () -> KOSA), LIS_ITEM = droneItem("lis", () -> LIS), TU141_ITEM = droneItem("tu141", () -> TU141);
     public static final Item ORLAN_ITEM = droneItem("orlan", () -> ORLAN), QUAD_ITEM = droneItem("quad", () -> QUAD), AGRO_ITEM = droneItem("agro", () -> AGRO);
 
-    // Palianytsia, Bober; LUCAS, Switchblade 600, MQ-9; TB2; Harop; Geran-2, Lancet-3
-    static { for (DroneModel.Spec k : new DroneModel.Spec[]{DroneModel.PALIANYTSIA, DroneModel.BOBER, DroneModel.LUCAS, DroneModel.SWITCHBLADE, DroneModel.MQ9, DroneModel.TB2, DroneModel.HAROP, DroneModel.GERAN2, DroneModel.LANCET}) { EntityType<DroneEntity> t = drone(k); droneItem(k.id(), () -> t); } }
+    // Palianytsia, Bober; LUCAS, Switchblade 600, MQ-9; TB2; Harop; Geran-2 to -5, Filin, Lancet-3
+    static { for (DroneModel.Spec k : new DroneModel.Spec[]{DroneModel.PALIANYTSIA, DroneModel.BOBER, DroneModel.LUCAS, DroneModel.SWITCHBLADE, DroneModel.MQ9, DroneModel.TB2, DroneModel.HAROP, DroneModel.GERAN2, DroneModel.GERAN3, DroneModel.GERAN4, DroneModel.GERAN5, DroneModel.FILIN, DroneModel.LANCET}) { EntityType<DroneEntity> t = drone(k); droneItem(k.id(), () -> t); } }
 
     public static final ResourceKey<EntityType<?>> TERMINAL_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("terminal"));
     public static final EntityType<com.monolith.f35b.entity.TerminalEntity> TERMINAL = Registry.register(BuiltInRegistries.ENTITY_TYPE, TERMINAL_KEY,
@@ -355,6 +355,9 @@ public class MonolithF35B implements ModInitializer {
     public static final ResourceKey<EntityType<?>> RAMP_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("ramp"));
     public static final EntityType<RampEntity> RAMP = Registry.register(BuiltInRegistries.ENTITY_TYPE, RAMP_KEY,
             EntityType.Builder.<RampEntity>of(RampEntity::new, MobCategory.MISC).sized(1f, 1f).clientTrackingRange(10).updateInterval(20).noSummon().build(RAMP_KEY));
+    public static final ResourceKey<EntityType<?>> CATAPULT_KEY = ResourceKey.create(Registries.ENTITY_TYPE, id("catapult"));
+    public static final EntityType<com.monolith.f35b.entity.CatapultEntity> CATAPULT = Registry.register(BuiltInRegistries.ENTITY_TYPE, CATAPULT_KEY,
+            EntityType.Builder.<com.monolith.f35b.entity.CatapultEntity>of(com.monolith.f35b.entity.CatapultEntity::new, MobCategory.MISC).sized(1.9f, 1.5f).clientTrackingRange(12).updateInterval(1).build(CATAPULT_KEY));
 
     // ------------------------------------------------------------- what is left, and what tows it
     public static final EntityType<com.monolith.f35b.entity.WreckEntity> WRECK;
@@ -383,6 +386,9 @@ public class MonolithF35B implements ModInitializer {
 
     private static EntityType<com.monolith.f35b.entity.MortarEntity> mortar(String n, float w, float h) { ResourceKey<EntityType<?>> k = ResourceKey.create(Registries.ENTITY_TYPE, id(n)); return Registry.register(BuiltInRegistries.ENTITY_TYPE, k, EntityType.Builder.<com.monolith.f35b.entity.MortarEntity>of(com.monolith.f35b.entity.MortarEntity::new, MobCategory.MISC).sized(w, h).fireImmune().clientTrackingRange(10).updateInterval(20).build(k)); }
     public static final EntityType<com.monolith.f35b.entity.MortarEntity> MORTAR82 = mortar("mortar82", 0.9f, 1.25f), MORTAR120 = mortar("mortar120", 1.2f, 1.7f);
+    private static EntityType<com.monolith.f35b.entity.AirPostEntity> post(String n, float w, float h) { ResourceKey<EntityType<?>> k = ResourceKey.create(Registries.ENTITY_TYPE, id(n)); return Registry.register(BuiltInRegistries.ENTITY_TYPE, k, EntityType.Builder.<com.monolith.f35b.entity.AirPostEntity>of(com.monolith.f35b.entity.AirPostEntity::new, MobCategory.MISC).sized(w, h).fireImmune().clientTrackingRange(14).updateInterval(2).build(k)); }
+    /** The tower that guards by itself and the small radar beside it. */
+    public static final EntityType<com.monolith.f35b.entity.AirPostEntity> SMD = post("smd", 3.0f, 3.4f), ROSA = post("rosa", 1.0f, 2.4f);
     // ---------------------------------------------------- infantry weapons, garrison
     private static Item item(String name, java.util.function.Function<Item.Properties, Item> make, int stack) {
         ResourceKey<Item> k = ResourceKey.create(Registries.ITEM, id(name));
@@ -410,7 +416,7 @@ public class MonolithF35B implements ModInitializer {
             JAVELIN_ITEM = item("javelin", p -> new LauncherItem(p, false, 200, 120, () -> JAVELIN_MISSILE), 1),
             IGLA_ITEM = item("igla", p -> new LauncherItem(p, true, 260, 100, () -> IGLA_MISSILE), 1),
             EWGUN_ITEM = item("ewgun", EwItem::new, 1), NEMESIS_ITEM = item("nemesis", com.monolith.f35b.item.NemesisItem::new, 1), TERMINAL_ITEM = item("terminal", com.monolith.f35b.item.TerminalItem::new, 1), GARRISON_ITEM = item("garrison", GarrisonItem::new, 16), BUKOVEL_ITEM = item("bukovel", com.monolith.f35b.item.BukovelItem::new, 4),
-            ROPE_ITEM = item("tow_rope", Item::new, 16), FACTORY_ITEM = item("factory", com.monolith.f35b.item.FactoryItem::new, 1), LINE_ITEM = item("line", com.monolith.f35b.item.LineItem::new, 1),
+            ROPE_ITEM = item("tow_rope", Item::new, 16), CATAPULT_ITEM = item("catapult", com.monolith.f35b.entity.CatapultEntity.Set::new, 1), CASE_ITEM = item("command_case", com.monolith.f35b.os.Plans.Case::new, 1), SMD_ITEM = item("smd", p -> new com.monolith.f35b.entity.AirPostEntity.Set(p, false), 1), ROSA_ITEM = item("rosa", p -> new com.monolith.f35b.entity.AirPostEntity.Set(p, true), 4), FACTORY_ITEM = item("factory", com.monolith.f35b.item.FactoryItem::new, 1), LINE_ITEM = item("line", com.monolith.f35b.item.LineItem::new, 1),
             /* what soldiers carry when the weapons mod is not there; not for players */ CARBINE = item("carbine", com.monolith.f35b.item.CarbineItem::new, 1);
     /** What the assembly shop makes everything else from. */
     public static final java.util.List<Item> PARTS = java.util.stream.Stream.of("steel", "alloy", "engine", "board", "gun", "rocket").map(n -> item("part_" + n, Item::new, 64)).toList();
@@ -515,7 +521,7 @@ public class MonolithF35B implements ModInitializer {
         tab("arsenal_support", "itemGroup.monolith_f35b.support", () -> ANGEL_ITEM, () -> {
             var l = new java.util.ArrayList<>(java.util.List.of(FACTORY_ITEM, LINE_ITEM));
             l.addAll(PARTS); l.addAll(com.monolith.f35b.garage.Garage.all()); l.add(com.monolith.f35b.garage.Lift.KIT); l.addAll(com.monolith.f35b.oil.Oil.all()); l.addAll(java.util.List.of(ANGEL_ITEM, V9_ITEM, SHAKAL_ITEM, SHERSHEN_ITEM));
-            l.addAll(CONVOY_ITEMS); l.addAll(DRONE_ITEMS.values()); l.addAll(java.util.List.of(MORTAR82_ITEM, MORTAR120_ITEM, TERMINAL_ITEM, GARRISON_ITEM, ROPE_ITEM));
+            l.addAll(CONVOY_ITEMS); l.addAll(DRONE_ITEMS.values()); l.add(CATAPULT_ITEM); l.add(CASE_ITEM); l.add(SMD_ITEM); l.add(ROSA_ITEM); l.addAll(java.util.List.of(MORTAR82_ITEM, MORTAR120_ITEM, TERMINAL_ITEM, GARRISON_ITEM, ROPE_ITEM));
             return l;
         });
     }
@@ -533,7 +539,7 @@ public class MonolithF35B implements ModInitializer {
         l.addAll(java.util.List.of(M2A3_ITEM, RASKOL_ITEM, CENTURION_ITEM, JAGDTIGER_ITEM, FV4005_ITEM, SPRUT_ITEM, PRIGOVOR_ITEM, HIMARS_ITEM, TOPOL_ITEM, TOS_ITEM, PANTSIR_ITEM, S400_ITEM, GEPARD_ITEM, DOME_ITEM,
                 KRASUKHA_ITEM, FUCHS_ITEM, BUKOVEL_ITEM, V9_ITEM, SHAKAL_ITEM, SHERSHEN_ITEM));
         l.addAll(JET_ITEMS.values()); l.addAll(HELI_ITEMS.values()); l.addAll(IFV_ITEMS.values()); l.addAll(RIG_ITEMS.values()); l.addAll(SHIP_ITEMS.values()); l.add(ANGEL_ITEM);
-        l.addAll(CONVOY_ITEMS); l.addAll(DRONE_ITEMS.values()); l.add(com.monolith.f35b.oil.Oil.of("pumpjack")); l.add(com.monolith.f35b.oil.Oil.of("refinery"));
+        l.addAll(CONVOY_ITEMS); l.addAll(DRONE_ITEMS.values()); l.add(CATAPULT_ITEM); l.add(CASE_ITEM); l.add(SMD_ITEM); l.add(ROSA_ITEM); l.add(com.monolith.f35b.oil.Oil.of("pumpjack")); l.add(com.monolith.f35b.oil.Oil.of("refinery"));
         l.addAll(java.util.List.of(MORTAR82_ITEM, MORTAR120_ITEM)); l.addAll(java.util.List.of(TERMINAL_ITEM, NEMESIS_ITEM, GARRISON_ITEM, JAVELIN_ITEM, JAVELIN_MISSILE, IGLA_ITEM, IGLA_MISSILE, EWGUN_ITEM, ROPE_ITEM));
         l.addAll(java.util.List.of(BULLDOG_ITEM, VOG[0], VOG[1], VOG[2], VOG[3], VOG[4], C4_ITEM, DETONATOR_ITEM, NADES[0], NADES[1], NADES[2]));
         l.add(DEAGLE_ITEM);

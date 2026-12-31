@@ -79,6 +79,7 @@ public final class Shells {
         } else if (e instanceof PickupEntity t) {
             if (t.spec.weapon != Pickup.NONE) bay(l, id, "gun", (int) (t.vis[PickupEntity.AMMO] + t.vis[PickupEntity.SPARE]), t.spec.belt + t.spec.spare, n -> t.vis[PickupEntity.SPARE] = n - t.vis[PickupEntity.AMMO]);
         } else if (e instanceof MortarEntity t) bay(l, id, "mine", t.mines(), t.most(), t::mines);
+        else if (e instanceof AirPostEntity t && !t.radar()) bay(l, id, "shot", t.rounds(), AirPostEntity.FULL, t::rounds);
         return l;
     }
     /** The machines that ask by the names of their slots, for the lines under a round. */
@@ -131,7 +132,7 @@ public final class Shells {
     // ================================================================== out of a crate
     private static final Set<String> CRATES = Set.of("ammo_crate", "weapon_crate");
     /** Crates and racks of ammunition and the bodies of lorries within reach. */
-    static List<Container> stores(ServerLevel l, Entity e, double reach) {
+    public static List<Container> stores(ServerLevel l, Entity e, double reach) {
         List<Container> o = new ArrayList<>(); double w = e.getBbWidth() / 2 + reach; BlockPos at = e.blockPosition();
         for (int cx = (int) Math.floor((e.getX() - w) / 16); cx <= (int) Math.floor((e.getX() + w) / 16); cx++) for (int cz = (int) Math.floor((e.getZ() - w) / 16); cz <= (int) Math.floor((e.getZ() + w) / 16); cz++) {
             LevelChunk c = l.getChunkSource().getChunkNow(cx, cz); if (c == null) continue;

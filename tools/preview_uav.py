@@ -2,7 +2,7 @@
 import sys
 from preview_mesh import *
 import preview_mesh as PM, copy
-RAMP={"palianytsia":(1.45,.9,16),"bober":(1.45,1.0,12),"lucas":(1.30,1.0,14),"geran2":(1.35,1.1,14),"lancet":(1.10,.6,18),"switchblade":(.78,.25,35),"harop":(1.50,.8,14),"tb2":(1.32,0,0),"mq9":(1.70,0,0)}
+RAMP={"palianytsia":(1.45,.9,16),"bober":(1.45,1.0,12),"lucas":(1.30,1.0,14),"geran2":(1.35,1.1,14),"lancet":(1.10,.6,18),"switchblade":(.78,.25,35),"harop":(1.50,.8,14),"tb2":(1.32,0,0),"mq9":(1.70,0,0),"geran3":(1.40,1.1,14),"geran4":(1.40,1.1,14),"geran5":(1.62,1.5,13),"filin":(2.04,.2,11.2)}
 PYL={"tb2":((1.20,-.09,.0),(2.35,-.09,.0)),"mq9":((1.55,-.43,-.10),(2.75,-.38,-.10))}
 def hang():
     if KEY not in PYL or "rocket" not in PM.F: return

@@ -12,7 +12,7 @@ import org.joml.Vector3f;
 
 /** A glowing streak along the line of flight. */
 public class ShellRenderer extends EntityRenderer<ShellEntity, ShellRenderer.Streak> {
-    public static class Streak extends EntityRenderState { public final Vector3f dir = new Vector3f(); public int kind; public float len; }
+    public static class Streak extends EntityRenderState { public final Vector3f dir = new Vector3f(); public int kind; public float len; public ShellEntity.Body body; }
 
     /** Longest streak in blocks, and half its thickness. */
     private static float length(int k) {
@@ -35,12 +35,21 @@ public class ShellRenderer extends EntityRenderer<ShellEntity, ShellRenderer.Str
     public void extractRenderState(ShellEntity e, Streak s, float pt) {
         super.extractRenderState(e, s, pt);
         var v = e.flight();
-        s.kind = e.kind();
+        s.kind = e.kind(); s.body = e.body();
         s.len = (float) Math.min(v.length() * (s.kind == ShellEntity.WARHEAD ? 2 : 1) * Math.min(1, (e.tickCount + pt) / 2f), length(s.kind));
         s.dir.set((float) v.x, (float) v.y, (float) v.z).normalize();
     }
 
-    private static com.monolith.f35b.client.mesh.ObjMesh stores;
+    private static com.monolith.f35b.client.mesh.ObjMesh stores, sams;
+    private static final net.minecraft.resources.Identifier SAMS = com.monolith.f35b.MonolithF35B.id("textures/entity/sams_mesh.skin");
+    /** The missile itself, its flame behind it. */
+    private static void body(Streak s, PoseStack pose, SubmitNodeCollector out) {
+        if (sams == null) sams = com.monolith.f35b.client.mesh.ObjMesh.load(com.monolith.f35b.MonolithF35B.id("meshes/sams.obj"), com.monolith.f35b.MonolithF35B.id("meshes/sams_parts.json"));
+        var p = sams.get(s.body.part()); if (p == null) return; int light = s.lightCoords;
+        pose.pushPose(); pose.mulPose(new org.joml.Quaternionf().rotationTo(0, 0, -1, s.dir.x, s.dir.y, s.dir.z));
+        out.submitCustomGeometry(pose, RenderTypes.entityCutoutNoCull(com.monolith.f35b.guard.Guard.texture(SAMS)), (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f)); pose.popPose();
+        pose.translate(-s.dir.x * s.body.half(), -s.dir.y * s.body.half(), -s.dir.z * s.body.half());
+    }
     private static final net.minecraft.resources.Identifier SKIN = com.monolith.f35b.MonolithF35B.id("textures/entity/stores_mesh.skin");
 
     /** Bombs and guided missiles are big enough to be seen as what they are. */
@@ -60,7 +69,11 @@ public class ShellRenderer extends EntityRenderer<ShellEntity, ShellRenderer.Str
 
     @Override
     public void submit(Streak s, PoseStack pose, SubmitNodeCollector out, CameraRenderState cam) {
+        boolean own = s.body != null && s.body.half() > 0; if (own) { pose.pushPose(); body(s, pose, out); streak(s, pose, out); pose.popPose(); return; }
         if (store(s, pose, out)) return;
+        streak(s, pose, out);
+    }
+    private static void streak(Streak s, PoseStack pose, SubmitNodeCollector out) {
         float w = width(s.kind), g = s.kind == ShellEntity.AP || s.kind == ShellEntity.DART ? 0.35f : 0.62f, b = s.kind == ShellEntity.AP ? 0.20f : s.kind == ShellEntity.AP152 || s.kind == ShellEntity.SLUG ? 1f : 0.25f;
         Vector3f a = new Vector3f(s.dir).cross(0, 1, 0).normalize(w), c = new Vector3f(s.dir).cross(a).normalize(w), t = new Vector3f(s.dir).mul(-s.len);
         out.submitCustomGeometry(pose, RenderTypes.lightning(), (p, buf) -> {

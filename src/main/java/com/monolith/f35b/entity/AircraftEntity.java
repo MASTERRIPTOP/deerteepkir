@@ -454,7 +454,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
         if (s.type() == JetArms.AAM) {
             if (prey == null || !Sides.air(prey)) return;
             Strikes.ticket(sl, prey.getX(), prey.getZ());
-            ShellEntity.sam(sl, this, pilot, from, nose, prey);
+            ShellEntity.sam(sl, this, pilot, from, nose, prey).from("jet");
         } else if (s.type() == JetArms.AGM) {
             if (prey != null && !Sides.armour(prey)) prey = null;
             ShellEntity.Hit h = prey != null ? null : ShellEntity.trace(sl, this, position(), position().add(nose.x * 300, nose.y * 300, nose.z * 300), this);

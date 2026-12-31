@@ -25,7 +25,7 @@ public final class Flashes {
     public static void muzzle(Object gun, double x, double y, double z, boolean big) { Shine.flash(gun, x, y, z, big ? 17 : 8, 1, 0.80f, 0.50f, big ? 1.5f : 1.1f, big ? 4 : 2); }
     /** Of BlastClient's kinds. */
     public static void blast(int kind, double x, double y, double z) {
-        if (kind == 8 || kind == 13) return; boolean great = kind == 1 || kind == 9, gas = kind == 3;
-        Shine.flash(new Object(), x, y + (great ? 3 : 1.6), z, kind >= 10 ? 11 : great ? 28 : kind == 2 || gas ? 26 : 19, 1, gas ? 0.62f : 0.76f, gas ? 0.30f : 0.46f, great ? 1.6f : 1.4f, kind >= 10 ? 4 : great ? 20 : gas ? 24 : kind == 2 ? 12 : 8);
+        if (kind == 8 || kind == 13) return; if (kind == 19 || kind == 20) { Shine.flash(new Object(), x, y, z, kind == 19 ? 34 : 22, 1, 0.82f, 0.56f, kind == 19 ? 1.7f : 1.3f, kind == 19 ? 12 : 7); return; } boolean great = kind == 1 || kind == 9, gas = kind == 3;
+        Shine.flash(new Object(), x, y + (great ? 3 : 1.6), z, kind >= 10 ? 11 : great ? 28 : kind == 2 || gas ? 26 : 19, 1, gas ? 0.62f : 0.76f, gas ? 0.30f : 0.46f, great ? 1.6f : 1.4f, kind >= 10 ? 6 : great ? 20 : gas ? 24 : kind == 2 ? 12 : 8);
     }
 }

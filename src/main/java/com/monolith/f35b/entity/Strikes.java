@@ -25,7 +25,7 @@ import java.util.List;
  */
 public final class Strikes {
     private static final class Strike {
-        ServerLevel level; Entity vehicle, gunner; double x, z, dx, dz; int kind, ticks, stage; double y;
+        ServerLevel level; Entity vehicle, gunner; double x, z, dx, dz; int kind, ticks, stage; double y; String body = "";
     }
 
     private static final List<Strike> LIST = new ArrayList<>();
@@ -36,9 +36,11 @@ public final class Strikes {
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> LIST.clear());
     }
 
-    public static void schedule(ServerLevel l, Entity vehicle, double x, double z, int kind, double seconds) {
+    public static void schedule(ServerLevel l, Entity vehicle, double x, double z, int kind, double seconds) { schedule(l, vehicle, vehicle.getControllingPassenger(), x, z, kind, seconds, ""); }
+    /** @param body what comes down is seen as this missile, see ShellEntity.BODIES */
+    public static void schedule(ServerLevel l, Entity vehicle, Entity gunner, double x, double z, int kind, double seconds, String body) {
         Strike s = new Strike();
-        s.level = l; s.vehicle = vehicle; s.gunner = vehicle.getControllingPassenger();
+        s.level = l; s.vehicle = vehicle; s.gunner = gunner; s.body = body;
         s.x = x; s.z = z; s.kind = kind;
         double dx = vehicle.getX() - x, dz = vehicle.getZ() - z, d = Math.max(1, Math.hypot(dx, dz));
         s.dx = dx / d; s.dz = dz / d;
@@ -135,7 +137,7 @@ public final class Strikes {
     }
 
     /** Loads the impact area for fifteen seconds; the ticket runs out by itself. */
-    static void ticket(ServerLevel l, double x, double z) {
+    public static void ticket(ServerLevel l, double x, double z) {
         l.getChunkSource().addTicketWithRadius(TicketType.PORTAL, new ChunkPos(BlockPos.containing(x, 0, z)), 5);
     }
 
@@ -183,7 +185,7 @@ public final class Strikes {
                 double y = s.level.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz), h = orb ? 310 : 185, back = orb ? 34 : 26;
                 V3 from = new V3(s.x + s.dx * back, y + h, s.z + s.dz * back), dir = new V3(s.x, y, s.z).sub(from);
                 if (!orb || s.y > 0) s.level.playSound(null, s.x, y + 20, s.z, com.monolith.f35b.MonolithF35B.SND_INCOMING, net.minecraft.sounds.SoundSource.BLOCKS, 1f, orb ? 1.5f : s.kind == 1 ? 0.75f : 1f);
-                ShellEntity.fall(s.level, s.vehicle, s.gunner, from, dir, orb ? ShellEntity.WARHEAD : s.kind == 1 ? ShellEntity.ATACMS : ShellEntity.GMLRS);
+                ShellEntity f = ShellEntity.fall(s.level, s.vehicle, s.gunner, from, dir, orb ? ShellEntity.WARHEAD : s.kind == 1 ? ShellEntity.ATACMS : ShellEntity.GMLRS); if (!s.body.isEmpty()) f.from(s.body);
             } else if (s.stage == 2) {
                 s.level.explode(s.vehicle, s.x, s.y, s.z, 5f, Level.ExplosionInteraction.TNT);
             } else {                                                     // the ring of secondary explosions of a heavy warhead
@@ -372,6 +374,16 @@ public final class Strikes {
         l.sendParticles(com.monolith.f35b.Fx.FLAME, true, true, at.x, at.y, at.z, 40, 0.4, 0.4, 0.4, 0.25);
         l.sendParticles(com.monolith.f35b.Fx.CAMPFIRE_COSY_SMOKE, true, true, at.x, at.y, at.z, 14, 1.2, 1.2, 1.2, 0.02);
         l.playSound(null, at.x, at.y, at.z, com.monolith.f35b.MonolithF35B.SND_BLAST, net.minecraft.sounds.SoundSource.BLOCKS, 0.7f, 1.7f);
+    }
+    /** The warhead of a large missile: whatever it was meant for, and its splinters reach the others that fly beside it. */
+    static void burst(ServerLevel l, Vec3 at, Entity hit, Entity vehicle, Entity gunner, ShellEntity.Body b, double k) {
+        k = Math.max(k, b.k()); flak(l, at, hit, vehicle, gunner, k); if (b.half() <= 0) return; boolean great = b.k() >= 5;
+        for (var p : l.players()) if (p.distanceToSqr(at) < (great ? 1600. * 1600 : 900. * 900)) ServerPlayNetworking.send(p, new ModNetwork.Blast(at.x, at.y, at.z, great ? 19 : 20));
+        if (b.far() <= 0) return; String mine = Sides.of(gunner != null ? gunner : vehicle);
+        for (Entity e : l.getEntities(vehicle, new net.minecraft.world.phys.AABB(at, at).inflate(b.far()))) {
+            if (e == hit || e.isRemoved() || !(e instanceof AircraftEntity || e instanceof HeliEntity || e instanceof DroneEntity || e instanceof LunEntity) || e.onGround() || mine != null && mine.equals(Sides.of(e))) continue;
+            double d = 1 - e.position().distanceTo(at) / b.far(); if (d > 0) flak(l, e.position(), e, vehicle, gunner, k * d * d * 0.6);
+        }
     }
     static void flak(ServerLevel l, Vec3 at, Entity hit, Entity vehicle, Entity gunner, double k) {
         l.explode(vehicle, at.x, at.y, at.z, k > 1 ? 3.5f : 2.2f, Level.ExplosionInteraction.NONE);

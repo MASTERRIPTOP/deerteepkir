@@ -467,7 +467,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
                 taken.put(next.getId(), tickCount + (next instanceof ShellEntity ? 22 : 60));
                 V3 o = Ship.at(st, spec() == Ship.KARAKURT ? spec().turrets[1].at().add(new V3(0, 0.8, 0)) : spec().silos[Math.floorMod(quick, spec().silos.length)]);
                 Vec3 to = next.position();
-                ShellEntity.sam(sl, this, gunner(), o, new V3(to.x - o.x, to.y - o.y + 6, to.z - o.z).norm(), next, ShellEntity.TAMIR);
+                ShellEntity.sam(sl, this, gunner(), o, new V3(to.x - o.x, to.y - o.y + 6, to.z - o.z).norm(), next, ShellEntity.TAMIR).from("ship");
                 sl.playSound(null, o.x, o.y, o.z, MonolithF35B.SND_ATGM, SoundSource.NEUTRAL, 1.2f, 1f);
             }
         }
@@ -501,7 +501,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
         double y = sl.getHeight(Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz);
         V3 from = Ship.at(st, spec().silos[n]), dir = spec().type == Ship.SUB ? st.q.forward().mul(0.25).add(new V3(0, 1, 0)) : new V3(0, 1, 0);
         if (st.depth > 1) from = new V3(from.x, surface(from.x, from.z) + 0.6, from.z);                                      // it breaks the surface over the tube
-        ShellEntity.cruise(sl, this, ordered, from, dir, V3.ZERO, new Vec3(gx + 0.5, y, gz + 0.5));
+        if (spec().arms[i].key().equals("zircon")) ShellEntity.cruise(sl, this, ordered, from, dir, V3.ZERO, new Vec3(gx + 0.5, y, gz + 0.5), ShellEntity.MOSKIT).from("zircon"); else ShellEntity.cruise(sl, this, ordered, from, dir, V3.ZERO, new Vec3(gx + 0.5, y, gz + 0.5));
         ammo[i]--; wait[i] = spec().arms[i].pause(); shots++; silo = n;
         sl.playSound(null, from.x, from.y, from.z, MonolithF35B.SND_LAUNCH, SoundSource.NEUTRAL, 1f, 1.1f);
         for (int k = 0; k < 6; k++) sl.sendParticles(k % 2 == 0 ? Fx.CAMPFIRE_SIGNAL_SMOKE : Fx.CLOUD, true, true, from.x, from.y + 0.5, from.z, 14, 0.8, 0.5, 0.8, 0.12);
@@ -515,7 +515,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     @Override public boolean mapReady() { return mapArm() >= 0 && st.sink == 0 && st.depth < 40 && !Jam.on(this); }
     @Override public double mapReload() { return 0; }
     @Override public V3 mapNose() { return st.q.forward(); }
-    @Override public String mapAmmo() { return "w_kalibr"; }
+    @Override public String mapAmmo() { return mapArm() < 0 ? "w_kalibr" : "w_" + spec().arms[mapArm()].key(); }
     @Override public void mapFire(Player by, int[] xz) {
         if (!mapReady() || by != seats.acts(Seats.GUNNER)) return;
         orders.clear(); ordered = by;

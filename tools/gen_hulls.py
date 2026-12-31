@@ -5,7 +5,7 @@ import os,sys,glob,json,gzip,struct
 import numpy as np
 from scipy import ndimage as nd
 R=os.path.join(os.path.dirname(os.path.abspath(__file__)),"../src/main/resources/"); A=R+"assets/monolith_f35b/meshes/"
-SKIP=("bulldog","can_","oil_probe","pumpjack","refinery","suit","part_","factory","carbine","ewgun","javelin","igla","stores","flag","terminal","bukovel","quad","agro","orlan","lis","kosa","liutyi","lucas","lancet","harop","geran2","bober","palianytsia","switchblade","tu141","tb2","mq9","mk82")
+SKIP=("bulldog","can_","oil_probe","pumpjack","refinery","suit","part_","factory","carbine","ewgun","javelin","igla","stores","flag","terminal","bukovel","quad","agro","orlan","lis","kosa","liutyi","lucas","lancet","harop","geran2","bober","palianytsia","switchblade","tu141","tb2","mq9","mk82","geran3","geran4","geran5","filin","catapult","smd","rosa","sams","rocket","sats")
 # drawn many times over from one copy, or not there at all
 COPY={"prpa0","prpa1","prpa2","prpa3","prpb0","prpb1","prpb2","prpb3","rot_l","rot_r","net","netup","fan0","fan1","fan2","fan3","fan4","fan5","fan6","fan7","arm0","arm1","arm2","tele1","tele2","hook","cable","span0","span1","road","idler","sprocket","roller","link","cap","missile","thigh","shin","slamps","foot","swheel","blade","disc","tdisc","trotor","mast","hub","pusher","prop","headlight","taillight","glow","empglow","cutglow","beam","bolt","charge","lamps","hlamps","glamps","tlamps","clamps","jack","whip","ball","hook","cab","pano","rws","hatch","spark_l","spark_r","drone_0","drone_1","inside"}
 TURRET={"turret","gun","barrel","barrell","barrelr","atgm","tow","cells"}

@@ -115,7 +115,7 @@ public final class Os {
             var q = Minecraft.getInstance(); var eye = q.player.getEyePosition(); var to = eye.add(q.player.getViewVector(1f).scale(5)); for (var e : q.level.getEntitiesOfClass(com.monolith.f35b.entity.RigEntity.class, q.player.getBoundingBox().inflate(14))) if (e.remote() && !q.player.isPassenger() && e.traceHull(eye, to) >= 0) return;
             OsScreen.open(true);
         };
-        com.monolith.f35b.entity.MortarEntity.clientOpen = AppsStrike::mortar; com.monolith.f35b.entity.MortarEntity.clientEffects = MortarRenderer::shot;
+        AppsCase.init(); com.monolith.f35b.entity.MortarEntity.clientOpen = AppsStrike::mortar; com.monolith.f35b.entity.MortarEntity.clientEffects = MortarRenderer::shot;
         for (var t : List.of(MonolithF35B.MORTAR82, MonolithF35B.MORTAR120)) net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(t, MortarRenderer::new);
         com.monolith.f35b.os.Walls.openPoster = p -> Minecraft.getInstance().setScreen(new Gallery(p)); com.monolith.f35b.os.Walls.openGate = p -> Minecraft.getInstance().setScreen(new Gallery(p)); com.monolith.f35b.os.Walls.clientTick = WallRenderer::tick;
         net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(com.monolith.f35b.os.Walls.PANEL, WallRenderer::new);
@@ -202,7 +202,7 @@ public final class Os {
                     if (System.currentTimeMillis() - camAsked < 4000 && Minecraft.getInstance().screen == null) { CompoundTag c = camAt(q); if (c != null) CamScreen.open(c); else note(L("Это чужая камера: её картинку видит хозяин и те, кто на его частоте", "Somebody else's camera: its owner and those on his frequency see its picture")); }
                 }
             }
-            case "guns" -> guns = list(t, "list");
+            case "guns" -> guns = list(t, "list"); case "case" -> AppsCase.told(t);
             case "arm.who" -> com.monolith.f35b.client.ArmsClient.who(t); case "arm.aimed" -> com.monolith.f35b.client.SeekerHud.aimed(t); case "arm.over" -> com.monolith.f35b.client.SeekerHud.over(t);
             case "shot" -> { Shot s = new Shot(t.getStringOr("type", ""), t.getIntOr("x", 0), t.getIntOr("z", 0), t.getStringOr("d", ""), System.currentTimeMillis() + (long) (t.getFloatOr("s", 5) * 1000)); SHOTS.add(s); long now = System.currentTimeMillis(); Card old = CARDS.peekLast(); boolean more = now - fired < 4000 && old != null && old.title.startsWith(L("ПУСК", "AWAY")); salvo = more ? salvo + 1 : 1; fired = now;
                 // a salvo is one card that counts, not twenty of them

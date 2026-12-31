@@ -17,6 +17,7 @@ public final class Sides {
         if (e instanceof SoldierEntity s) return s.yield > 0 ? null : s.side;
         if (e instanceof GarrisonEntity g) return g.side();
         if (e instanceof DroneEntity d) return d.side();
+        if (e instanceof AirPostEntity a) return a.side();
         if (e instanceof Player) return player(e);
         if (e instanceof PickupEntity p) return p.getControllingPassenger() != null ? of(p.getControllingPassenger()) : of(p.getFirstPassenger());
         if (e instanceof MonolithVehicle) return of(e.getControllingPassenger());

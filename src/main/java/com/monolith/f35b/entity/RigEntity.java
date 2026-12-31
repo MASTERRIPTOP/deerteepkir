@@ -381,14 +381,14 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         } else if (what == MISSILE && spec.far) {
             Entity t = sl.getEntity(a);
             if (st.el < spec.elMax - 0.01 || st.lid < 0.9 || t == null || !airTarget(sl, t)) return;
-            ShellEntity.sam(sl, this, by, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), t, ShellEntity.SAM4);
+            ShellEntity.sam(sl, this, by, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), t, ShellEntity.SAM4).from(spec.id);
             ammo--; shots++; gap = 20;
         } else if (what == MISSILE && spec.kin == Rig.DOME) {
             Entity t = a < 0 ? null : sl.getEntity(a);
             if (t != null) tamir(sl, by, t);
         } else if (what == MISSILE && spec.kin == Rig.PANTSIR) {
             Entity t = a < 0 ? null : sl.getEntity(a);
-            ShellEntity.sam(sl, this, by, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), t);
+            ShellEntity.sam(sl, this, by, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), t).from(spec.id);
             ammo--; shots++; gap = 8;
         }
     }
@@ -442,15 +442,17 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
 
     // ------------------------------------------------------------- Iron Dome
     private void tamir(ServerLevel sl, Entity by, Entity t) {
-        ShellEntity.sam(sl, this, by, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), t, ShellEntity.TAMIR);
+        ShellEntity.sam(sl, this, by, Rig.onMount(spec, st, spec.tubes[nextTube()]), Rig.dir(spec, st), t, ShellEntity.TAMIR).from(spec.id);
         ammo--; shots++; gap = 3;
     }
 
+    /** A radar of its own people stands near by. */
+    private boolean heard;
     /** Looks for the next rocket, shell or drone that is going to come down on the covered ground. */
     private void guard(ServerLevel sl) {
-        taken.values().removeIf(t -> t < tickCount);
-        Entity best = null; double near = 1e9;
-        for (Entity e : sl.getEntities(this, new AABB(position(), position()).inflate(spec.watch, spec.watch + 60, spec.watch), e -> e instanceof ShellEntity || e instanceof DroneEntity)) {
+        taken.values().removeIf(t -> t < tickCount); if (tickCount % 40 == 0) heard = AirPostEntity.told(sl, position(), e -> e.ours(side()));
+        Entity best = null; double near = 1e9, watch = spec.watch * (heard ? 1.5 : 1);
+        for (Entity e : sl.getEntities(this, new AABB(position(), position()).inflate(watch, watch + 60, watch), e -> e instanceof ShellEntity || e instanceof DroneEntity)) {
             if (taken.containsKey(e.getId()) || !threat(e)) continue;
             double d = e.distanceToSqr(this);
             if (d < near) { near = d; best = e; }

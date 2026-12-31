@@ -433,7 +433,7 @@ public class HeliEntity extends Entity implements MonolithVehicle, Guide, Carrie
         V3[] rack = weapon == 1 ? k.rockets : k.missiles;
         V3 from = HeliModel.at(st, rack[left % rack.length]);
         if (type == ShellEntity.JAVELIN) ShellEntity.hellfire(sl, this, from, HeliModel.limited(st, aim, 0.2, 0.3, 0.2), st.vel, prey, spot);
-        else if (type == ShellEntity.SAM) ShellEntity.sam(sl, this, gunner(), from, HeliModel.limited(st, aim, k.podArc[0], k.podArc[1], k.podArc[2]), prey);
+        else if (type == ShellEntity.SAM) ShellEntity.sam(sl, this, gunner(), from, HeliModel.limited(st, aim, k.podArc[0], k.podArc[1], k.podArc[2]), prey).from("jet");
         else shoot(from, k.podArc, type, type == ShellEntity.ROCKET ? 0.007 : 0);
     }
 

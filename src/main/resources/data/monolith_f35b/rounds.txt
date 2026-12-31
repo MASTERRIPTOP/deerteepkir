@@ -111,6 +111,12 @@ irist heavy 1 8 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=3
 pac3 heavy 1 4 2 14 part_rocket=2 part_board=1 minecraft:gunpowder=6
 z9m317 heavy 1 4 1 20 part_rocket=2 part_board=1 minecraft:gunpowder=6
 z48n6 heavy 1 2 1 20 part_rocket=2 part_board=1 minecraft:gunpowder=6
+z77n6 heavy 1 1 1 20 part_rocket=4 part_board=2 part_steel=1 minecraft:tnt=2
+z9m96 heavy 1 4 2 14 part_rocket=2 part_board=1 minecraft:gunpowder=6
+v601 heavy 1 4 1 20 part_rocket=1 part_board=1 minecraft:gunpowder=3
+amraam heavy 1 8 2 14 part_rocket=1 part_board=1 minecraft:gunpowder=3
+thaad heavy 1 2 1 20 part_rocket=4 part_board=2 part_steel=1 minecraft:tnt=2
+zur1 heavy 4 16 2 10 part_rocket=1 part_board=1 minecraft:gunpowder=2
 x101 heavy 1 2 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
 kh22 heavy 1 2 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
 agm86 heavy 1 2 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
@@ -120,6 +126,7 @@ scalp heavy 1 2 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
 kalibr heavy 1 2 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
 moskit heavy 1 1 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
 kinzhal heavy 1 1 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
+zircon heavy 1 1 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
 m9m723 heavy 1 1 1 40 part_rocket=3 part_board=2 minecraft:tnt=6
 torpedo heavy 1 2 1 40 part_rocket=2 part_board=1 part_steel=2 minecraft:tnt=6
 oreshnik heavy 1 1 1 180 part_rocket=12 part_board=6 part_steel=12 tungsten_ingot=12
@@ -246,6 +253,13 @@ paveway bomb 1 8 2 8 minecraft:iron_ingot=3 minecraft:tnt=1 part_board=1
 @shilka belt=b23
 @strela10 shot=z9m37
 @irist shot=irist
+@s500 shot=z77n6
+@s350 shot=z9m96
+@s125 shot=v601
+@nasams shot=amraam
+@thaad shot=thaad
+@zu23 belt=b23
+@smd shot=zur1
 @shakal gun=b127
 @bars gun=b127
 @mamont gun=b127
@@ -263,4 +277,4 @@ paveway bomb 1 8 2 8 minecraft:iron_ingot=3 minecraft:tnt=1 part_board=1
 @mortar120 mine=mine120
 @lun gun=b23 moskit=moskit
 # helicopters, aircraft and ships: by the name of the slot
-@* gun30=he30 gun23=b23 gun23x2=b23 gun20=b20 smerch30=b30air minigun=b762 s8=s8 hydra=hydra s68=s68 vikhr=vikhr shturm=shturm ataka=ataka hellfire=hellfire spike=spike tow=tow igla_v=igla_v stinger=stinger gsh301=b30air gsh302=b30air gsh630=b30air gsh623=b23 gau22=he25 m61=b20 gau8=b30gau m791=b30air bk27=b27 mk108=b30air hispano=b20 s5=s5 rp3=rp3 r4m=r4m r73=r73 r77=r77 r37=r37 aim120=aim120 aim47=aim47 aim54=aim54 aim9=aim9 r60=r60 gsh23=b23 gau23=b30gau l60=he40 m102=he105 gau17=b762 pl15=pl15 mica=mica meteor=meteor kh29=kh29 maverick=maverick aasm=aasm x101=x101 kh22=kh22 fab250=fab250 gbu27=gbu27 agm86=agm86 cj20=cj20 stormshadow=stormshadow scalp=scalp kinzhal=kinzhal fab100=fab100 gb250=fab250 fab500=fab500 fab3000=fab3000 fab9000=fab9000 foab=foab moab=moab mk82=mk82 mk13=mk13 gp500=gp500 sc250=sc250 bl250=bl250 kab500=kab500 gbu31=gbu31 gbu32=gbu32 gbu39=gbu39 gbu57=gbu57 ls6=ls6 paveway=paveway ak176=n76 a192=n130 ak630=n30 palash=n30 pantsir_m=n30 ogon=ogon140 kalibr=kalibr torpedo=torpedo mg145=b145
+@* gun30=he30 gun23=b23 gun23x2=b23 gun20=b20 smerch30=b30air minigun=b762 s8=s8 hydra=hydra s68=s68 vikhr=vikhr shturm=shturm ataka=ataka hellfire=hellfire spike=spike tow=tow igla_v=igla_v stinger=stinger gsh301=b30air gsh302=b30air gsh630=b30air gsh623=b23 gau22=he25 m61=b20 gau8=b30gau m791=b30air bk27=b27 mk108=b30air hispano=b20 s5=s5 rp3=rp3 r4m=r4m r73=r73 r77=r77 r37=r37 aim120=aim120 aim47=aim47 aim54=aim54 aim9=aim9 r60=r60 gsh23=b23 gau23=b30gau l60=he40 m102=he105 gau17=b762 pl15=pl15 mica=mica meteor=meteor kh29=kh29 maverick=maverick aasm=aasm x101=x101 kh22=kh22 fab250=fab250 gbu27=gbu27 agm86=agm86 cj20=cj20 stormshadow=stormshadow scalp=scalp kinzhal=kinzhal fab100=fab100 gb250=fab250 fab500=fab500 fab3000=fab3000 fab9000=fab9000 foab=foab moab=moab mk82=mk82 mk13=mk13 gp500=gp500 sc250=sc250 bl250=bl250 kab500=kab500 gbu31=gbu31 gbu32=gbu32 gbu39=gbu39 gbu57=gbu57 ls6=ls6 paveway=paveway ak176=n76 a192=n130 ak630=n30 palash=n30 pantsir_m=n30 ogon=ogon140 kalibr=kalibr zircon=zircon torpedo=torpedo mg145=b145

@@ -68,6 +68,8 @@ public final class DroneClient {
     public static void init() {
         for (var k : MonolithF35B.DRONES.values()) EntityRendererRegistry.register(k, DroneRenderer::new);
         EntityRendererRegistry.register(MonolithF35B.RAMP, RampRenderer::new);
+        EntityRendererRegistry.register(MonolithF35B.CATAPULT, com.monolith.f35b.client.mesh.CatapultRenderer::new);
+        EntityRendererRegistry.register(MonolithF35B.SMD, com.monolith.f35b.client.mesh.AirPostRenderer::new); EntityRendererRegistry.register(MonolithF35B.ROSA, com.monolith.f35b.client.mesh.AirPostRenderer::new);
         DroneHud.register();
         DroneEntity.clientFly = DroneClient::fly;
         DroneEntity.clientEffects = DroneClient::effects;

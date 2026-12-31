@@ -84,7 +84,10 @@ def f117():
         # the glass: three panes a side
         a,b,c,A_=V["C1"],V["C2"],V["C3"],V["A"]; k=lambda p,q,t:tuple(p[i]+(q[i]-p[i])*t for i in range(3)); W=lambda p:P(sg*p[0],p[1],p[2]); m=k(b,A_,.92); 
         for t,out in (((a,b,A_,A_),(sg*.35,.6,-.7)),((b,c,A_,A_),(sg*.9,.5,-.2))):
-            quad("canopy",*[W(p) for p in t],"frame",out) if "canopy" in PARTS else (part("canopy",P(0,1.05,8.0)),quad("canopy",*[W(p) for p in t],"frame",out)); ce=np.mean([t[0],t[1],t[2]],0); G_=[tuple(ce+(np.array(p)-ce)*.80+np.array((sg*out[0]*.012,.010,out[2]*.012))) for p in t]; quad("canopy",*[W(p) for p in G_],"glass",out)
+            if "canopy" not in PARTS: part("canopy",P(0,1.05,8.0))
+            ce=np.mean([t[0],t[1],t[2]],0); R_=[tuple(ce+(np.array(p)-ce)*.82) for p in t[:3]]                      # the frame runs round the pane: from the seat one looks through it
+            for i in range(3): quad("canopy",W(t[i]),W(t[(i+1)%3]),W(R_[(i+1)%3]),W(R_[i]),"frame",out)
+            G_=[tuple(ce+(np.array(p)-ce)*.80+np.array((sg*out[0]*.012,.010,out[2]*.012))) for p in t]; quad("canopy",*[W(p) for p in G_],"glass",out)
         wing=edges([(2.55,6.2),(6.6,16.0)],[(2.55,13.3),(6.35,17.35),(6.6,16.55)]); lifting("wing",sg,d,wing,2.55,6.6,[("flap",2.75,4.6,"t",1.15,1.0),("aileron",4.65,6.25,"t",1.0,.80)],y=zero,tc=lambda x:.075-.006*(x-2.55),m=6,dx=1.4)
         fin(sg,d,.30,.30,42,lambda h:(14.7+1.30*h,17.2+.98*h),[0,.35,1.6,2.9,3.1],rud=(.38,2.95,.02),tc=.055); main_gear(sg,d,1.35,11.2,-.42,R=.40,w=.20,foot=1.95,door=(.7,1.5,10.2,12.3,-.44),r=.10); blob("wing_"+d,(sg*6.55,0,16.1),(.03,.03,.10),"lamp_r" if sg<0 else "lamp_g",8,5)
         quad("body",P(sg*.18,.36,16.35),P(sg*1.02,.24,16.1),P(sg*.99,.05,17.0),P(sg*.18,.06,16.52),"hot",(0,.4,1)); [tube("body",(sg*x,y,s),(sg*x*.98,y-.02,s-1.05),.020,"metal",6) for x,y,s in ((.10,.03,.35),(.62,.02,1.55))]; SMARTB("st0_%d"%idx(sg),sg*.55,-.10,8.0,3.8,.22)

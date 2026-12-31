@@ -62,6 +62,8 @@ public final class Radar {
             if (k.kind().equals(Unit.RIG)) { Entity e; try { e = l.getEntity(UUID.fromString(k.uuid())); } catch (IllegalArgumentException x) { continue; } if (!(e instanceof RigEntity r)) continue; range = r.spec.far ? RigEntity.FAR_RANGE : NEAR; }
             eyes.add(new double[]{at.x, at.y, at.z, range});
         }
+        // the small radar on three legs needs no cable
+        for (com.monolith.f35b.entity.AirPostEntity e : l.getEntitiesOfClass(com.monolith.f35b.entity.AirPostEntity.class, new net.minecraft.world.phys.AABB(b.getBlockPos()).inflate(96), e -> e.radar() && e.mode() != 0 && b.ownerId() != null && e.ours("p:" + b.ownerId()))) eyes.add(new double[]{e.getX(), e.getY() + 2, e.getZ(), com.monolith.f35b.entity.AirPostEntity.HEARS});
         return eyes;
     }
     static int kind(Entity e) { return e instanceof HeliEntity ? HELI : e instanceof DroneEntity ? DRONE : e instanceof ShellEntity ? MISSILE : e instanceof Player ? MAN : JET; }

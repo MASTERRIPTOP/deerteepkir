@@ -134,6 +134,11 @@ public class DroneEntity extends Entity implements MonolithVehicle, Follow.Seen 
         prevQ = q;
     }
 
+    /** On a rail that is not its own: here, rising like this. */
+    public void onRail(V3 at, float yaw, double pitch) {
+        st.pos = at; st.dir = Quat.fromYawPitchRoll(yaw, 0, 0).rot(new V3(0, Math.sin(pitch), -Math.cos(pitch))); apply(); prevQ = q;
+    }
+
     private void apply() {
         q = st.q();
         setPos(st.pos.x, st.pos.y, st.pos.z);

@@ -71,13 +71,13 @@ public class JetEntity extends AircraftEntity implements MapFire, Holder {
         ammo[i]--;
         double far = Math.hypot(x - getX(), z - getZ());
         if (s.shell() == ShellEntity.ATACMS) {                       // straight up out of sight, then down on the point at Mach ten
-            ShellEntity.fall(sl, this, ordered, from, st.q.forward().add(new V3(0, 0.55, 0)), ShellEntity.GMLRS);
-            Strikes.schedule(sl, this, x, z, 1, 2.5 + far / 700);
+            ShellEntity.fall(sl, this, ordered, from, st.q.forward().add(new V3(0, 0.55, 0)), ShellEntity.GMLRS).from("kinzhal");
+            Strikes.schedule(sl, this, getControllingPassenger(), x, z, 1, 2.5 + far / 700, "kinzhal");
         } else {
             int gx = (int) Math.floor(x), gz = (int) Math.floor(z);
             sl.getChunk(gx >> 4, gz >> 4);
             double y = sl.getHeight(net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES, gx, gz);
-            ShellEntity.cruise(sl, this, ordered, from, st.q.forward().add(new V3(0, -0.15, 0)), drift(), new net.minecraft.world.phys.Vec3(x, y, z));
+            ShellEntity m = ShellEntity.cruise(sl, this, ordered, from, st.q.forward().add(new V3(0, -0.15, 0)), drift(), new net.minecraft.world.phys.Vec3(x, y, z)); if (s.key().equals("x101")) m.from("kh101");
         }
         sl.playSound(null, getX(), getY(), getZ(), MonolithF35B.SND_MOSKIT, SoundSource.PLAYERS, 0.8f, 1.25f);
     }

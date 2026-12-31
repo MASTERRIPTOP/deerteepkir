@@ -50,6 +50,18 @@ public class ShellEntity extends Entity {
     @SuppressWarnings("unchecked")
     private static final EntityDataAccessor<Float>[] D = new EntityDataAccessor[4];
     static { for (int i = 0; i < 4; i++) D[i] = SynchedEntityData.defineId(ShellEntity.class, EntityDataSerializers.FLOAT); }
+    /** Which missile it is, for whoever sees it: its body in the shape "sams", and what it does when it bursts. */
+    private static final EntityDataAccessor<Integer> LOOK = SynchedEntityData.defineId(ShellEntity.class, EntityDataSerializers.INT);
+    /** @param k how hard it hits, against the lightest missile of the air defence  @param far how far its splinters bring down what flies  @param half half its length */
+    public record Body(String part, double k, double far, float half) { }
+    public static final Body[] BODIES = {new Body("", 1, 0, 0), new Body("m48n6", 9, 26, 3.6f), new Body("m77n6", 14, 34, 4.8f), new Body("m9m96", 6, 18, 2.8f), new Body("v600", 7, 22, 2.95f), new Body("m9m317", 7, 20, 2.75f), new Body("m9m338", 3, 10, 1.5f), new Body("m57e6", 2.5, 9, 1.6f), new Body("m9m333", 1.6, 7, 1.1f),
+            new Body("pac3", 8, 20, 2.6f), new Body("tamir", 2, 9, 1.5f), new Body("irist", 4, 12, 1.75f), new Body("amraam", 4, 12, 1.8f), new Body("thaad", 12, 26, 3.1f), new Body("sm2", 5, 16, 2.35f), new Body("aam", 1, 0, 1.55f), new Body("zur1", 5, 14, 1.5f), new Body("kinzhal", 1, 0, 4f), new Body("zircon", 1, 0, 4.6f), new Body("kh101", 1, 0, 3.7f)};
+    /** What a launcher, a ship or an aircraft fires, by its name. */
+    private static final java.util.Map<String, String> OF = java.util.Map.ofEntries(java.util.Map.entry("s400", "m48n6"), java.util.Map.entry("s500", "m77n6"), java.util.Map.entry("s350", "m9m96"), java.util.Map.entry("s125", "v600"), java.util.Map.entry("buk", "m9m317"), java.util.Map.entry("tor", "m9m338"), java.util.Map.entry("pantsir", "m57e6"), java.util.Map.entry("tunguska", "m57e6"),
+            java.util.Map.entry("strela10", "m9m333"), java.util.Map.entry("patriot", "pac3"), java.util.Map.entry("dome", "tamir"), java.util.Map.entry("irist", "irist"), java.util.Map.entry("nasams", "amraam"), java.util.Map.entry("thaad", "thaad"), java.util.Map.entry("smd", "zur1"), java.util.Map.entry("ship", "sm2"), java.util.Map.entry("jet", "aam"));
+    public Body body() { return BODIES[Math.max(0, Math.min(BODIES.length - 1, entityData.get(LOOK)))]; }
+    /** It is the missile of this launcher. */
+    public ShellEntity from(String who) { String n = OF.getOrDefault(who, who); for (int i = 1; i < BODIES.length; i++) if (BODIES[i].part.equals(n)) entityData.set(LOOK, i); return this; }
 
     private Entity vehicle, gunner, prey;
     /** Top speed in blocks per tick and ticks before it starts to steer, for the missile that comes down from above. */
@@ -118,7 +130,7 @@ public class ShellEntity extends Entity {
     }
 
     /** A guided missile: homes on {@code prey}, or follows the gunner's sight when there is none. */
-    public static void sam(ServerLevel sl, Entity vehicle, Entity gunner, V3 from, V3 dir, Entity prey) { sam(sl, vehicle, gunner, from, dir, prey, SAM); }
+    public static ShellEntity sam(ServerLevel sl, Entity vehicle, Entity gunner, V3 from, V3 dir, Entity prey) { return sam(sl, vehicle, gunner, from, dir, prey, SAM); }
     public static ShellEntity sam(ServerLevel sl, Entity vehicle, Entity gunner, V3 from, V3 dir, Entity prey, int kind) {
         ShellEntity s = new ShellEntity(MonolithF35B.SHELL, sl);
         V3 v = dir.norm().mul(SPEED[kind] / 20);
@@ -297,10 +309,11 @@ public class ShellEntity extends Entity {
     }
 
     /** A cruise missile dropped by an aircraft or thrown up by a ship; it finds its own way to the point. */
-    public static void cruise(ServerLevel sl, Entity carrier, Entity gunner, V3 from, V3 dir, V3 drift, Vec3 spot) {
-        ShellEntity s = made(sl, carrier, gunner, from, dir.norm().mul(2.0).add(drift.mul(0.05)), CRUISE);
+    public static ShellEntity cruise(ServerLevel sl, Entity carrier, Entity gunner, V3 from, V3 dir, V3 drift, Vec3 spot) { return cruise(sl, carrier, gunner, from, dir, drift, spot, CRUISE); }
+    public static ShellEntity cruise(ServerLevel sl, Entity carrier, Entity gunner, V3 from, V3 dir, V3 drift, Vec3 spot, int kind) {
+        ShellEntity s = made(sl, carrier, gunner, from, dir.norm().mul(2.0).add(drift.mul(0.05)), kind);
         s.spot = spot;
-        sl.addFreshEntity(s);
+        sl.addFreshEntity(s); return s;
     }
 
     private Vec3 skim(ServerLevel sl, Vec3 at, Vec3 v) {
@@ -336,7 +349,7 @@ public class ShellEntity extends Entity {
     }
 
     /** A rocket coming down; whoever fired it may be long gone. */
-    public static void fall(ServerLevel sl, Entity vehicle, Entity gunner, V3 from, V3 dir, int type) {
+    public static ShellEntity fall(ServerLevel sl, Entity vehicle, Entity gunner, V3 from, V3 dir, int type) {
         ShellEntity s = new ShellEntity(MonolithF35B.SHELL, sl);
         V3 v = dir.norm().mul(SPEED[type] / 20);
         s.setPos(from.x, from.y, from.z);
@@ -344,14 +357,14 @@ public class ShellEntity extends Entity {
         s.gunner = gunner;
         s.entityData.set(D[0], (float) type);
         s.entityData.set(D[1], (float) v.x); s.entityData.set(D[2], (float) v.y); s.entityData.set(D[3], (float) v.z);
-        sl.addFreshEntity(s);
+        sl.addFreshEntity(s); return s;
     }
 
     public int kind() { return Math.round(entityData.get(D[0])); }
     /** Velocity in blocks per tick. */
     public Vec3 flight() { return new Vec3(entityData.get(D[1]), entityData.get(D[2]) - 9.81 / 400 * DROP[kind()] * tickCount, entityData.get(D[3])); }
 
-    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { for (var d : D) b.define(d, 0f); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { b.define(LOOK, 0); for (var d : D) b.define(d, 0f); }
     @Override protected void readAdditionalSaveData(ValueInput in) { discard(); }
     @Override protected void addAdditionalSaveData(ValueOutput out) { }
     @Override public boolean shouldBeSaved() { return false; }
@@ -478,7 +491,7 @@ public class ShellEntity extends Entity {
                     Vec3 at = from.add(v.scale(f));
                     blame(at, prey);
                     if (prey instanceof ShellEntity p) { p.discard(); Strikes.pop(sl, c.add(m.scale(f))); }
-                    else Strikes.flak(sl, at, prey, vehicle, gunner, kind() == SAM4 ? 4 : 1);
+                    else Strikes.burst(sl, at, prey, vehicle, gunner, body(), kind() == SAM4 ? 4 : 1);
                     discard();
                     return;
                 }
@@ -531,7 +544,7 @@ public class ShellEntity extends Entity {
             if (h.entity instanceof RigEntity t && !homing(kind())) t.shellHit(kind());
             if (h.entity instanceof LunEntity t) t.shellHit(kind());
             if (h.entity instanceof ShipEntity t) t.shellHit(kind());
-            if (homing(kind())) Strikes.flak(sl, h.at, h.entity, vehicle, gunner, kind() == SAM4 ? 4 : 1); else Strikes.blast(sl, h.at, skims(kind()) || kind() == TORPEDO ? 1 : kind() == WARHEAD ? 2 : 3, vehicle, gunner);
+            if (homing(kind())) Strikes.burst(sl, h.at, h.entity, vehicle, gunner, body(), kind() == SAM4 ? 4 : 1); else Strikes.blast(sl, h.at, skims(kind()) || kind() == TORPEDO ? 1 : kind() == WARHEAD ? 2 : 3, vehicle, gunner);
             if (h.entity instanceof PickupEntity t) t.shellHit(kind());
             discard();
             return;

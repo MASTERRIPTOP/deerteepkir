@@ -19,6 +19,9 @@ public class DroneItem extends Item {
 
     public DroneItem(Properties p, Supplier<EntityType<DroneEntity>> type) { super(p); this.type = type; }
 
+    public DroneEntity make(ServerLevel l) { return type.get().create(l, EntitySpawnReason.SPAWN_ITEM_USE); }
+    public com.monolith.f35b.physics.DroneModel.Spec spec() { String id = net.minecraft.core.registries.BuiltInRegistries.ITEM.getKey(this).getPath(); for (var k : com.monolith.f35b.physics.DroneModel.ALL) if (k.id().equals(id)) return k; return com.monolith.f35b.physics.DroneModel.QUAD; }
+
     @Override
     public InteractionResult useOn(UseOnContext c) {
         if (!(c.getLevel() instanceof ServerLevel level)) return InteractionResult.SUCCESS;

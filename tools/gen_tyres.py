@@ -7,8 +7,8 @@ ROAD,MUD,WINTER,ARMY=1,2,3,4
 STOCK={ROAD:"vega taxi patrol vihr bizon baton marshrut dalny ulitka kometa shmel pozharka kaplya v9 yula",
        MUD:"rys taiga kovsh pahar kolos granit zhuravl enduro komar osa bloha kabanchik motylek sarancha sverchok m72 muha lyagushka skorpion shakal shershen katyusha vol"}
 # where the rim ends as a share of the radius; seen on the sheet where the colours are too much alike
-RIM={k:v for v,l in {.53:"angel bobr boxer irist lav25 rosomak stryker himars topol pantsir s400 dome krasukha smerch patriot iskander tur titan kuznets fuchs tayfun uragan maxxpro humvee",
-      .55:"btr82 btr4 katyusha granit kovsh kolos",.56:"pozharka zhuravl",.52:"grad mamont kaban utes strazh shchuka sanitar vol rys skorpion muha bars pahar taiga tigr shakal",.535:"brdm2 shershen",.67:"komar osa sverchok",.68:"kometa"}.items() for k in l.split()}
+RIM={k:v for v,l in {.53:"angel bobr boxer irist lav25 rosomak stryker himars topol pantsir s400 dome krasukha smerch patriot iskander tur titan kuznets fuchs tayfun uragan maxxpro humvee s500 s350 s125 nasams thaad",
+      .55:"btr82 btr4 katyusha granit kovsh kolos",.56:"pozharka zhuravl",.52:"grad zu23 mamont kaban utes strazh shchuka sanitar vol rys skorpion muha bars pahar taiga tigr shakal",.535:"brdm2 shershen",.67:"komar osa sverchok",.68:"kometa"}.items() for k in l.split()}
 NOT=("strela","jetski")                                    # there it is a steering wheel
 def wheel(k):
     V=[];T=[];F=[];g=None

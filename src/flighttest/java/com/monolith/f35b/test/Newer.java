@@ -14,18 +14,21 @@ import java.util.Locale;
 final class Newer {
     private Newer() { }
 
+    /** Pressed by a finger, not by a click alone: what asks whether a key is down sees it too. */
+    private static void key(Autopilot a, net.minecraft.client.KeyMapping k) { a.hold(k); a.waitTicks(3); a.release(k); a.waitTicks(3); }
+
     static void gunship(Autopilot a) {
         a.each("the guns of the left side", () -> {
             final int X = 190000; a.calm(); a.takeOff("ac130", X, JetKind.of("ac130").cg); a.height(20); a.view(CameraType.FIRST_PERSON);
             for (int w = 0; w < 3; w++) {
                 int n = w; a.select(w); a.level(70); V3 p = a.here(); int t = a.tank(p.x - 150, p.z - 90); V3 at = new V3(p.x - 150, -58.6, p.z - 90); int had = a.get(m -> F35BClient.localJet.ammo[n]);
-                a.tap(KeyBinds.COAX); a.waitTicks(3); a.check(a.get(m -> JetArmsClient.gunner), "gun " + w + ": from the wheel to the sight of it");
+                key(a, KeyBinds.COAX); a.check(a.get(m -> JetArmsClient.gunner), "gun " + w + ": from the wheel to the sight of it");
                 a.everyTick(m -> { var j = F35BClient.localJet; if (j == null) return; V3 d = at.sub(Gunship.eye(j.st.pos, j.st.q, j.arms()[n])); double l = d.len(); m.player.setYRot((float) Math.toDegrees(Math.atan2(-d.x, d.z))); m.player.setXRot((float) -Math.toDegrees(Math.asin(d.y / l))); });
                 a.waitTicks(16); a.shot("gunship_" + w + "_a_sight"); a.hold(o -> o.keyAttack); for (int i = 0; i < 4; i++) { a.waitTicks(20); a.shot("gunship_" + w + "_b_fire_" + i); } a.release(o -> o.keyAttack); a.waitTicks(30);
                 String s = a.get(m -> { var j = F35BClient.localJet; return String.format(Locale.ROOT, "at %.0f %.0f %.0f, %.0f from it, bank %.0f, %.0f m/s", j.getX(), j.getY(), j.getZ(), Math.hypot(j.getX() - at.x, j.getZ() - at.z), j.st.q.bankDeg(), j.st.tas); }); int now = a.get(m -> F35BClient.localJet.ammo[n]); String hurt = a.hurt(t); Autopilot.say("gun " + w + ": " + s + "; rounds " + had + " -> " + now + "; " + hurt);
                 a.check(now < had, "gun " + w + " fires: " + had + " -> " + now); a.check(!hurt.equals("tank 0.00"), "and hits what it is laid on: " + hurt);
                 if (w == 0) { double far = 0, near = 1e9; for (int i = 0; i < 12; i++) { a.waitTicks(20); double d = a.get(m -> Math.hypot(F35BClient.localJet.getX() - at.x, F35BClient.localJet.getZ() - at.z)); far = Math.max(far, d); near = Math.min(near, d); } a.check(near > 60 && far < 420, "the aircraft goes round the place by itself: between " + Math.round(near) + " and " + Math.round(far) + " m from it"); a.view(CameraType.THIRD_PERSON_BACK); a.waitTicks(4); a.shot("gunship_round"); a.view(CameraType.FIRST_PERSON); }
-                a.everyTick(null); a.tap(KeyBinds.COAX); a.waitTicks(3); a.check(!a.get(m -> JetArmsClient.gunner), "and back to the wheel"); a.gone(t);
+                a.everyTick(null); key(a, KeyBinds.COAX); a.check(!a.get(m -> JetArmsClient.gunner), "and back to the wheel"); a.gone(t);
             }
             a.eject("ac130"); a.sweep();
         });
@@ -33,7 +36,7 @@ final class Newer {
 
     static void tilt(Autopilot a) {
         a.each("the V-22", () -> {
-            final int x = 194000; a.clean(x); a.sweep(); a.calm(); a.cmd("tp @a " + (x + 14) + " -60 -18 40 2"); a.waitTicks(100); a.cmd("summon monolith_f35b:v22 " + (x + 0.5) + " " + (-60 + JetKind.of("v22").cg) + " 0.5"); a.waitTicks(40); a.shot("v22_a_stands"); a.board("v22"); a.shot("v22_b_cockpit"); a.tap(KeyBinds.ENGINE); a.waitTicks(170); a.view(CameraType.THIRD_PERSON_BACK); a.waitTicks(4); a.shot("v22_c_runs");
+            final int x = 194000; a.clean(x); a.sweep(); a.calm(); a.cmd("tp @a " + (x + 14) + " -60 -18 40 2"); a.waitTicks(100); a.cmd("summon monolith_f35b:v22 " + (x + 0.5) + " " + (-60 + JetKind.of("v22").cg) + " 0.5"); a.waitTicks(40); a.shot("v22_a_stands"); a.cmd("tp @a " + (x + 5) + " -60 -8 40 2"); a.waitTicks(6); a.board("v22"); a.shot("v22_b_cockpit"); a.tap(KeyBinds.ENGINE); a.waitTicks(170); a.view(CameraType.THIRD_PERSON_BACK); a.waitTicks(4); a.shot("v22_c_runs");
             a.hold(KeyBinds.UP); for (int i = 0; i < 70 && a.get(m -> F35BClient.localJet.getY()) < -30; i++) a.waitTicks(5); a.release(KeyBinds.UP); a.waitTicks(50); a.log("hovers"); a.shot("v22_d_hovers"); a.check(a.get(m -> F35BClient.localJet.getY() > -45 && F35BClient.localJet.st.tas < 8), "it rises as a helicopter does");
             double y = a.get(m -> F35BClient.localJet.getY()); long t0 = a.get(m -> (long) a.ticks); double[] r = {-1, -1, 1e9}; a.everyTick(m -> { var j = F35BClient.localJet; if (j == null) return; double t = (a.ticks - t0) / 20.0; r[2] = Math.min(r[2], j.getY()); if (r[0] < 0 && j.st.nozzle < 0.03) r[0] = t; if (r[1] < 0 && j.st.tas > 60) r[1] = t; });
             a.tap(KeyBinds.VTOL); for (int i = 0; i < 16 && (r[0] < 0 || r[1] < 0); i++) { a.waitTicks(20); if (i < 4) a.shot("v22_e_turns_" + i); a.log("over"); } a.check(r[0] > 0 && r[0] < 6 && r[1] > 0 && r[1] < 9, "its propellers come forward after " + r[0] + " s, 60 m/s after " + r[1]); a.check(r[2] > y - 14, "and it does not fall on the way: " + r[2] + " from " + y); a.everyTick(null);
@@ -62,7 +65,7 @@ final class Newer {
         });
         a.each("a shot and a blast", () -> {
             int x = X + 2000; a.clean(x); a.calm(); a.cmd("time set midnight"); a.run(m -> m.options.hideGui = true); a.cmd("fill " + (x - 10) + " -60 -34 " + (x + 10) + " -52 -34 minecraft:bricks"); for (int i = -8; i < 9; i += 4) { a.cmd("fill " + (x + i) + " -60 -14 " + (x + i) + " -57 -14 minecraft:quartz_pillar"); a.cmd("summon cow " + (x + i + 1.5) + " -60 -18 {NoAI:1b}"); } S.see("shine_f_dark", x + 0.5, -56, 6, x, -58, -24);
-            for (int kind : new int[]{0, 2, 1, 3, 11}) { int most = 0; a.srv(l -> { for (var p : l.players()) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new com.monolith.f35b.net.ModNetwork.Blast(x + .5, -59.5, -24, kind)); return 0; }); for (int i = 0; i < 3; i++) { a.waitTicks(1); most = Math.max(most, S.faces()); a.run(m -> net.minecraft.client.Screenshot.grab(m.gameDirectory, "shine_g_blast_" + kind + ".png", m.getMainRenderTarget(), 1, q -> { })); } most = Math.max(most, S.faces()); a.check(most > 100, "a blast of kind " + kind + " lights the land: " + most); a.waitTicks(60); }
+            for (int kind : new int[]{0, 2, 1, 3, 11}) { int most = 0; a.srv(l -> { for (var p : l.players()) net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking.send(p, new com.monolith.f35b.net.ModNetwork.Blast(x + .5, -59.5, -24, kind)); return 0; }); int[] top = {0}; a.everyTick(m -> top[0] = Math.max(top[0], com.monolith.f35b.client.light.Shine.faces)); for (int i = 0; i < 3; i++) { a.waitTicks(1); most = Math.max(most, S.faces()); a.run(m -> net.minecraft.client.Screenshot.grab(m.gameDirectory, "shine_g_blast_" + kind + ".png", m.getMainRenderTarget(), 1, q -> { })); } a.waitTicks(4); a.everyTick(null); most = Math.max(most, top[0]); a.check(most > 100, "a blast of kind " + kind + " lights the land: " + most); a.waitTicks(60); }
             a.noise(com.monolith.f35b.MonolithF35B.SND_RIFLE, x + 0.5, -58.4, -12, 1, 1); a.waitTicks(1); a.shot("shine_h_rifle"); a.waitTicks(20); a.noise(com.monolith.f35b.MonolithF35B.SND_LAUNCH, x + 0.5, -58, -20, 1, 1); a.waitTicks(3); a.shot("shine_h_launch"); a.waitTicks(60); a.check(S.faces() == 0, "and it is dark again: " + S.faces()); a.run(m -> m.options.hideGui = false); a.cmd("time set noon"); a.sweep();
         });
     }
