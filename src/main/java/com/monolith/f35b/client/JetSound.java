@@ -20,8 +20,8 @@ public class JetSound extends Hum {
     public JetSound(AircraftEntity jet, Layer layer) {
         super(jet, pick(jet, layer)); this.jet = jet; this.layer = layer; props = piston(jet); quick = 0.18f; bend = 0.25f;
         switch (layer) {
-            case IDLE -> { ref = 11; far = 280; } case POWER -> { ref = 22; far = 950; if (!props) near(170, 520); } case BURNER -> { ref = 30; far = 1200; near(260, 780); } case FAN -> { ref = 22; far = 640; }
-            case COCKPIT -> { ref = 2; far = 4; } case GATLING -> { ref = 24; far = 640; near(120, 380); } case FAR -> { ref = 70; far = 1700; afar(150, 520); } case GATLING_FAR -> { ref = 60; far = 1100; afar(120, 380); }
+            case IDLE -> { ref = 11; far = 280; } case POWER -> { ref = props ? 22 : 32; far = 950; if (!props) near(170, 520); } case BURNER -> { ref = 44; far = 1200; near(260, 780); } case FAN -> { ref = 22; far = 640; }
+            case COCKPIT -> { ref = 2; far = 4; } case GATLING -> { ref = 24; far = 640; near(120, 380); } case FAR -> { ref = 90; far = 1700; afar(150, 520); } case GATLING_FAR -> { ref = 60; far = 1100; afar(120, 380); }
         }
     }
     /** Which of them this aircraft has. */
