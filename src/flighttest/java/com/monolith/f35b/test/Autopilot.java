@@ -218,7 +218,7 @@ public class Autopilot implements ClientModInitializer {
                     case "ultrahd1", "ultrahd2", "ultrahd3", "ultrahd4", "ultrahd5" -> ultraFilm(only.charAt(7) - '0', false, true);
                     case "ultrahdup1", "ultrahdup2", "ultrahdup3", "ultrahdup4", "ultrahdup5" -> ultraFilm(only.charAt(9) - '0', true, true);
                     case "camera" -> camera();
-                    case "skyscout" -> Sky.scout(); case "skylook" -> Sky.look();
+                    case "skyscout" -> Sky.scout(); case "skylook" -> Sky.look(); case "sky1", "sky2", "sky3", "sky4", "sky5", "sky6", "sky7", "sky8", "sky9", "sky10", "sky11", "sky12", "sky13", "sky14", "sky15", "sky16" -> Sky.play(only);
                     case "rescue" -> rescue();
                     case "icons" -> icons();
                     case "glass" -> { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = false; return 0; }); try { glass(); } finally { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = true; return 0; }); } }       // John is shot at a hundred times: he must not lie down

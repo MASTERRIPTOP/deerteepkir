@@ -1,11 +1,16 @@
 package com.monolith.f35b.test;
 
 import com.mojang.blaze3d.platform.NativeImage;
+import com.monolith.f35b.Fx;
 import com.monolith.f35b.MonolithF35B;
 import com.monolith.f35b.client.mesh.ObjMesh;
 import com.monolith.f35b.client.os.Pics;
 import com.monolith.f35b.client.trailer.Film;
 import com.monolith.f35b.entity.AircraftEntity;
+import com.monolith.f35b.entity.ShellEntity;
+import com.monolith.f35b.entity.ShipEntity;
+import com.monolith.f35b.entity.SoldierEntity;
+import com.monolith.f35b.entity.TankEntity;
 import com.monolith.f35b.physics.Quat;
 import com.monolith.f35b.physics.V3;
 import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
@@ -35,8 +40,12 @@ import java.awt.image.BufferedImage;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.HashSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.function.Consumer;
@@ -172,7 +181,7 @@ final class Sky {
         }
         best.sort((a, b) -> Double.compare(b.worth, a.worth));
         for (int i = 0; i < Math.min(6, best.size()); i++) { Spot s = best.get(i); if ((System.nanoTime() - t0) / 1e9 > 2400) break; png(String.format("near_%d_%d_%d_%d", i, s.seed, s.x, s.z), survey(land(s.seed), s.x, s.z, 256, 12), 256); say(String.format(Locale.ROOT, "near %d: seed %d at %d %d worth %.0f, %.0f s", i, s.seed, s.x, s.z, s.worth, (System.nanoTime() - t0) / 1e9)); }
-        StringBuilder b = new StringBuilder("kinds"); KINDS.entrySet().stream().sorted(java.util.Map.Entry.comparingByValue()).forEach(e -> b.append(' ').append(e.getValue()).append('=').append(e.getKey())); say(b.toString());
+        StringBuilder b = new StringBuilder("kinds"); KINDS.entrySet().stream().sorted(Map.Entry.comparingByValue()).forEach(e -> b.append(' ').append(e.getValue()).append('=').append(e.getKey())); say(b.toString());
     }
 
     // ================================================================== how it looks: every shader there is, and none
@@ -218,5 +227,185 @@ final class Sky {
             frame(() -> { place.run(); Film.on = true; }); if (i == 3) t0 = System.nanoTime(); if (i > 3) n++;
         }
         double each = (System.nanoTime() - t0) / 1e9 / Math.max(1, n); still("look_" + key + "_d_ground", 92); say(String.format(Locale.ROOT, "look %s ground: %.2f s a picture", key, each));
+    }
+
+    // ================================================================== the film itself
+    /** Glass and the soft smoke of this mod are drawn in ways of its own, which Iris does not know and leaves out: it is told what they are like. */
+    static void tellIris() {
+        run(() -> {
+            try {
+                Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi"), kinds = Class.forName("net.irisshaders.iris.api.v0.IrisProgram"); Object in = api.getMethod("getInstance").invoke(null);
+                java.lang.reflect.Method m = null; for (var q : api.getMethods()) if (q.getName().equals("assignPipeline")) m = q; StringBuilder all = new StringBuilder(); for (Object k : kinds.getEnumConstants()) all.append(k).append(' '); say("iris knows " + all + (m == null ? "and takes no pipelines" : ""));
+                if (m == null) return;
+                var pipe = com.monolith.f35b.client.mesh.Clear.class.getDeclaredField("PIPE"); pipe.setAccessible(true); var soft = com.monolith.f35b.client.FxClient.class.getDeclaredField("SOFT"); soft.setAccessible(true);
+                m.invoke(in, pipe.get(null), kind(kinds, "ENTITIES_TRANSLUCENT", "ENTITIES")); m.invoke(in, ((net.minecraft.client.particle.SingleQuadParticle.Layer) soft.get(null)).pipeline(), kind(kinds, "PARTICLES_TRANSLUCENT", "PARTICLES", "TEXTURED"));
+                say("iris has been told of the glass and the smoke");
+            } catch (Throwable e) { Throwable c = e; while (c.getCause() != null) c = c.getCause(); say("iris was told nothing: " + e + " / " + c); }
+        });
+    }
+    private static Object kind(Class<?> kinds, String... names) { for (String n : names) for (Object k : kinds.getEnumConstants()) if (k.toString().equals(n)) return k; throw new IllegalArgumentException("none of " + String.join(" ", names)); }
+
+    private static final Map<String, Entity> CAST = new HashMap<>(); private static final Map<String, String> ROLE = new HashMap<>();
+    @SuppressWarnings("unchecked") private static final net.minecraft.network.syncher.EntityDataAccessor<Float>[][] SHELL = new net.minecraft.network.syncher.EntityDataAccessor[1][];
+    private static Entity body(SkyScript.Act a) {
+        Entity e = CAST.get(a.key); if (e != null && !e.isRemoved() && a.id.equals(ROLE.get(a.key))) return e;
+        if (e != null) drop(e);
+        String id = a.id.equals("rip") ? "soldier" : a.id.startsWith("shell:") ? "shell" : a.id; var t = BuiltInRegistries.ENTITY_TYPE.getValue(MonolithF35B.id(id)); e = t.create(mc.level, EntitySpawnReason.COMMAND); if (e == null) throw new IllegalStateException("no " + id);
+        e.setId(number++); e.setPos(a.p.x, a.p.y, a.p.z); mc.level.addEntity(e); if (e instanceof AircraftEntity j) j.rails = true; if (e instanceof SoldierEntity m) m.star(); CAST.put(a.key, e); ROLE.put(a.key, a.id); return e;
+    }
+    private static void dismiss() { run(() -> { for (Entity e : CAST.values()) drop(e); CAST.clear(); ROLE.clear(); }); }
+    private static java.lang.reflect.Field[] legs;
+    /** Everything that is seen at this moment, where the script has it. */
+    private static void put(SkyScript.Moment m) {
+        Set<String> here = new HashSet<>();
+        for (SkyScript.Act a : m.cast) {
+            if (!a.on) continue; here.add(a.key); Entity e = body(a);
+            if (e instanceof AircraftEntity j) {
+                at(j, a.p, a.q); for (int i = 4; i < SkyScript.COUNT; i++) if (i < 29 || i > 31) vis(j, i, a.v[i]); j.fanSpinPrev = j.fanSpin = (float) (now / 1e9 * 1400 * a.v[SkyScript.FAN] % 3600);
+                if (j instanceof com.monolith.f35b.entity.JetEntity w) w.sweep = w.sweepOld = (float) a.sweep; j.wheelRoll = j.wheelRollOld = (float) (a.walked % 3600);
+            } else if (e instanceof ShipEntity s) { e.setPos(a.p.x, a.p.y, a.p.z); e.setOldPosAndRot(); s.prevQ = s.st.q = a.q; float[] q = {(float) a.q.x, (float) a.q.y, (float) a.q.z, (float) a.q.w}; for (int i = 0; i < 4; i++) s.vis[i] = s.visOld[i] = q[i]; s.vis[ShipEntity.ENGINE] = s.visOld[ShipEntity.ENGINE] = 1; s.vis[ShipEntity.SPEED] = s.visOld[ShipEntity.SPEED] = 14; }
+            else if (e instanceof TankEntity k) { e.setPos(a.p.x, a.p.y, a.p.z); e.setOldPosAndRot(); k.prevQ = k.st.q = a.q; k.st.pos = a.p; }
+            else if (e instanceof SoldierEntity r) {
+                if (a.in != null) { Entity seat = CAST.get(a.in); if (seat != null && r.getVehicle() != seat) { r.startRiding(seat, true, false); sit(seat, r); } }
+                else { e.setPos(a.p.x, a.p.y, a.p.z); e.setYRot((float) a.yaw); r.yBodyRot = r.yBodyRotO = r.yHeadRot = r.yHeadRotO = (float) a.yaw; e.setXRot(0); e.setOldPosAndRot(); stride(r, (float) (a.walked * 4.6), (float) Math.min(1, a.pace * 0.33)); }
+            } else if (e instanceof ShellEntity) {
+                if (SHELL[0] == null) try { var d = ShellEntity.class.getDeclaredField("D"); d.setAccessible(true); SHELL[0] = (net.minecraft.network.syncher.EntityDataAccessor<Float>[]) d.get(null); } catch (ReflectiveOperationException x) { throw new IllegalStateException(x); }
+                e.setPos(a.p.x, a.p.y, a.p.z); e.setOldPosAndRot(); V3 f = a.q.forward().mul(Math.max(0.5, a.pace / 20)); var d = e.getEntityData(); d.set(SHELL[0][0], Float.parseFloat(a.id.substring(6))); d.set(SHELL[0][1], (float) f.x); d.set(SHELL[0][2], (float) f.y); d.set(SHELL[0][3], (float) f.z); if (e.tickCount < 5) e.tickCount = 5;
+            } else { e.setPos(a.p.x, a.p.y, a.p.z); e.setOldPosAndRot(); }
+        }
+        for (var c : CAST.entrySet()) if (!here.contains(c.getKey())) { Entity e = c.getValue(); e.setPos(e.getX(), -4000, e.getZ()); e.setOldPosAndRot(); }
+        Film.eye = new Vec3(m.eye.x, m.eye.y, m.eye.z); V3 f = m.look.forward(), u = m.look.up(); double yaw = Math.atan2(-f.x, f.z), h = Math.hypot(f.x, f.z), nose = Math.atan2(f.y, h);
+        V3 right = new V3(-f.z, 0, f.x).norm(), up = right.cross(f).norm(); Film.yaw = (float) Math.toDegrees(yaw); Film.pitch = (float) -Math.toDegrees(nose); Film.roll = (float) Math.toDegrees(Math.atan2(-u.dot(right), u.dot(up))); Film.fov = (float) m.fov;
+        Film.fog = m.fogTo > 0; Film.fogFrom = (float) m.fogFrom; Film.fogTo = (float) m.fogTo; Film.fogRgb = m.fogRgb; Film.fogOwn = (float) m.fogSky; hour(m.hour); lamps(m.lamps); Film.on = true;
+    }
+    private static void sit(Entity seat, Entity who) {
+        try { var f = AircraftEntity.class.getDeclaredField("CREW"); f.setAccessible(true); var y = (com.monolith.f35b.entity.Seats.Sync) f.get(null); seat.getEntityData().set(y.who()[0], who.getId()); } catch (ReflectiveOperationException e) { say("WRONG: nobody can be seated: " + e); }
+    }
+    /** How far his legs have swung and how wide: the game keeps that to itself. Its numbers in their order: the pace a tick ago, the pace, the way. */
+    private static void stride(SoldierEntity r, float way, float pace) {
+        try {
+            if (legs == null) { List<java.lang.reflect.Field> l = new ArrayList<>(); for (var f : r.walkAnimation.getClass().getDeclaredFields()) if (f.getType() == float.class && !java.lang.reflect.Modifier.isStatic(f.getModifiers())) { f.setAccessible(true); l.add(f); } legs = l.toArray(new java.lang.reflect.Field[0]); }
+            legs[0].setFloat(r.walkAnimation, pace); legs[1].setFloat(r.walkAnimation, pace); legs[2].setFloat(r.walkAnimation, way);
+        } catch (ReflectiveOperationException e) { say("WRONG: his legs: " + e); }
+    }
+    private static java.util.BitSet lit = new java.util.BitSet();
+    /** The lamps along the strip: blocks of this side alone that burn or do not. */
+    private static void lamps(java.util.BitSet want) {
+        if (want.equals(lit) || !at.equals("base")) return;
+        for (int i = 0; i < SkyShots.LAMPS; i++) if (want.get(i) != lit.get(i)) for (int k = -1; k <= 1; k += 2)
+            mc.level.setBlock(lamp(i, k), net.minecraft.world.level.block.Blocks.REDSTONE_LAMP.defaultBlockState().setValue(net.minecraft.world.level.block.RedstoneLampBlock.LIT, want.get(i)), 19);
+        lit = (java.util.BitSet) want.clone(); fresh = true;
+    }
+    private static boolean fresh;
+    private static net.minecraft.core.BlockPos lamp(int i, int side) { return net.minecraft.core.BlockPos.containing(SkyShots.BASE.x + 10 + i * SkyShots.LAMP_STEP, SkyShots.BASE.y + 0.1, side * SkyShots.LAMP_SIDE); }
+
+    // ------------------------------------------------------------------ the places
+    private static String at = "";
+    private static final Set<String> BUILT = new HashSet<>();
+    private static void order(String line) { var s = mc.getSingleplayerServer(); s.submit(() -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(), line)).join(); }
+    private static void settle(int most) { long end = System.currentTimeMillis() + most * 1000L; int calm = 0; while (System.currentTimeMillis() < end && calm < 8) { sleep(250); calm = get(() -> mc.levelRenderer.hasRenderedAllSections()) ? calm + 1 : 0; } }
+    private static void go(String set) {
+        if (set.equals(at)) return; at = set; free(); place = null; run(() -> Film.on = false); dismiss(); V3 p = switch (set) { case "base" -> SkyShots.BASE.add(new V3(90, 26, 30)); case "sea" -> SkyShots.SEA.add(new V3(0, 40, 0)); default -> SkyShots.AIR.add(new V3(0, 230, 0)); };
+        long t0 = System.currentTimeMillis(); order(String.format(Locale.ROOT, "tp @a %.1f %.1f %.1f 90 20", p.x, p.y, p.z)); sleep(3000);
+        if (BUILT.add(set)) switch (set) {
+            case "base" -> {
+                int x = (int) SkyShots.BASE.x, y = (int) SkyShots.BASE.y - 1, z = (int) SkyShots.BASE.z; order("fill " + (x - 60) + " " + y + " " + (z - 60) + " " + (x + 260) + " " + y + " " + (z + 120) + " gray_concrete"); order("fill " + (x - 60) + " " + y + " " + (z - 19) + " " + (x + 260) + " " + y + " " + (z + 19) + " black_concrete");
+                for (int i = 0; i < 30; i++) order("fill " + (x - 58 + i * 11) + " " + y + " " + z + " " + (x - 53 + i * 11) + " " + y + " " + z + " white_concrete"); for (int k = -1; k <= 1; k += 2) order("fill " + (x - 60) + " " + y + " " + (z + k * 18) + " " + (x + 260) + " " + y + " " + (z + k * 18) + " white_concrete");
+                for (int i = 0; i < SkyShots.LAMPS; i++) for (int k = -1; k <= 1; k += 2) { var b = lamp(i, k); order("setblock " + b.getX() + " " + b.getY() + " " + b.getZ() + " redstone_lamp"); } lit = new java.util.BitSet();
+            }
+            case "sea" -> { int x = (int) SkyShots.SEA.x, z = (int) SkyShots.SEA.z, r = 330; for (int i = -r; i < r; i += 60) { order("fill " + (x + i) + " -64 " + (z - r) + " " + (x + i + 59) + " -64 " + (z + r) + " black_concrete"); order("fill " + (x + i) + " -63 " + (z - r) + " " + (x + i + 59) + " -61 " + (z + r) + " water"); } }
+            default -> { }
+        }
+        sleep(1500); settle(90); say("the set " + set + " stands, " + (System.currentTimeMillis() - t0) / 1000 + " s, sections drawn " + get(() -> mc.levelRenderer.hasRenderedAllSections()));
+    }
+
+    // ------------------------------------------------------------------ one shot
+    private static double shown;                      // the second of the shot that is on the screen
+    private static SkyScript film; private static int shot;
+    private static final SkyScript.Fx FX = (kind, p, v) -> {
+        var t = switch (kind) { case "flame" -> Fx.FLAME; case "ball" -> Fx.BALL; case "great" -> Fx.GREAT_BALL; case "burst" -> Fx.EXPLOSION_EMITTER; case "thin" -> Fx.SMOKE; case "smoke" -> Fx.LARGE_SMOKE; case "soot" -> Fx.SOOT; case "cloud" -> Fx.GREAT_SOOT; case "haze" -> Fx.CAMPFIRE_COSY_SMOKE;
+            case "column" -> Fx.CAMPFIRE_SIGNAL_SMOKE; case "dust" -> Fx.CLOUD; case "drop" -> Fx.DROP; case "ember" -> Fx.LAVA; case "spark" -> Fx.ELECTRIC_SPARK; case "flare" -> Fx.FIREWORK; case "splash" -> Fx.SPLASH; default -> throw new IllegalArgumentException(kind); };
+        mc.level.addAlwaysVisibleParticle(t, true, p.x, p.y, p.z, v.x, v.y, v.z);
+    };
+    /** Puts the shot at a second of it and draws that picture; the game's clock goes on by so much before the next. */
+    private static void picture(double s, Runnable first) {
+        frame(() -> { if (first != null) first.run(); shown = s; place = () -> put(film.within(shot, shown)); place.run(); });
+        if (fresh) { fresh = false; for (int i = 0; i < 40; i++) { frame(() -> place.run()); if (get(() -> mc.levelRenderer.hasRenderedAllSections()) && i > 2) break; } }
+    }
+    private static boolean ticking;
+    private static void ticks() {
+        if (ticking) return; ticking = true;
+        run(() -> ClientTickEvents.END_CLIENT_TICK.register(m -> { if (place == null || film == null) return; var t = film.take(shot).tick(); if (t != null) t.at(shown, shown / SkyScript.BEAT, FX); }));
+    }
+    private static void pass(double seconds) { now += Math.round(seconds * 1e9); }
+
+    private static void ready(boolean up) {
+        hook(); options(16); ticks(); film = new SkyScript(up); window(up ? 1080 : 1920, up ? 1920 : 1080);
+        for (String g : new String[]{"advance_time false", "advance_weather false", "spawn_mobs false", "max_block_modifications 9000000"}) order("gamerule " + g); order("weather clear"); order("gamemode spectator @a"); tellIris();
+    }
+    /** Three pictures of every shot: how it looks. */
+    static void stills(boolean up, String only) {
+        ready(up); List<String> want = only == null || only.isEmpty() ? null : List.of(only.split(","));
+        for (int i = 0; i < film.size(); i++) {
+            var t = film.take(i); if (want != null && !want.contains(t.name())) continue;
+            try {
+                go(t.set()); hold(); shot = i; double len = t.beats() * SkyScript.BEAT; long t0 = System.nanoTime(); int n = 0; double s = -0.9; double[] marks = t.beats() <= 1 ? new double[]{0.5} : new double[]{0.04, 0.5, 0.96}; int k = 0;
+                while (k < marks.length) { double to = marks[k] * len; while (s < to - 1e-6) { double d = Math.min(0.05, to - s); pass(d * t.pace()); s += d; picture(s, null); n++; } for (int j = 0; j < 4; j++) { pass(0.0005); picture(s, null); } still(String.format("st_%02d_%s_%d%s", i, t.name(), k, up ? "u" : ""), 92); k++; }
+                free(); say(String.format(Locale.ROOT, "still %s: %d pictures, %.2f s each", t.name(), n, (System.nanoTime() - t0) / 1e9 / Math.max(1, n)));
+            } catch (Throwable e) { free(); say("WRONG: shot " + t.name() + ": " + e); e.printStackTrace(); }
+            place = null; run(() -> Film.on = false);
+        }
+        window(1280, 720);
+    }
+
+    // ------------------------------------------------------------------ and as it goes into the film
+    private static final int[] LIGHT = new int[256]; private static final byte[] DARK = new byte[4097];
+    static { for (int i = 0; i < 256; i++) LIGHT[i] = (int) Math.round(Math.pow(i / 255.0, 2.2) * 65535); for (int i = 0; i <= 4096; i++) DARK[i] = (byte) Math.round(Math.pow(i / 4096.0, 1 / 2.2) * 255); }
+    /** One picture of the film while the shutter is open: the light of all its moments together. */
+    private static final class Open {
+        final String name; final int of, fine; int have; int[] sum; int w, h;
+        Open(String name, int of, int fine) { this.name = name; this.of = of; this.fine = fine; }
+        synchronized boolean take(NativeImage im) {
+            w = im.getWidth(); h = im.getHeight(); int n = w * h; if (sum == null) sum = new int[n * 3]; long at = im.getPointer();
+            for (int i = 0, j = 0; i < n; i++) { int c = org.lwjgl.system.MemoryUtil.memGetInt(at + i * 4L); sum[j++] += LIGHT[c & 255]; sum[j++] += LIGHT[c >> 8 & 255]; sum[j++] += LIGHT[c >> 16 & 255]; }
+            return ++have == of;
+        }
+        void write() throws java.io.IOException {
+            NativeImage o = new NativeImage(w, h, false); try { long to = o.getPointer(); int n = w * h; double k = 4096.0 / 65535 / of; for (int i = 0, j = 0; i < n; i++) { int r = DARK[(int) (sum[j++] * k + 0.5)] & 255, g = DARK[(int) (sum[j++] * k + 0.5)] & 255, b = DARK[(int) (sum[j++] * k + 0.5)] & 255; org.lwjgl.system.MemoryUtil.memPutInt(to + i * 4L, 0xFF000000 | b << 16 | g << 8 | r); } Files.write(shots().resolve(name + ".jpg"), Pics.jpeg(o, fine)); } finally { o.close(); } sum = null;
+        }
+    }
+    private static final AtomicInteger open = new AtomicInteger(); private static volatile int written;
+    private static void expose(Open o, java.util.concurrent.ExecutorService pool) {
+        open.incrementAndGet();
+        Consumer<NativeImage> got = im -> { boolean full; try { full = o.take(im); } finally { im.close(); } if (full) pool.execute(() -> { try { o.write(); written++; } catch (Exception e) { say("WRONG: picture " + o.name + ": " + e); } finally { open.addAndGet(-o.of); } }); };
+        Screenshot.takeScreenshot(mc.getMainRenderTarget(), 1, got);
+    }
+    /** @param moments how many moments make one picture, @param shutter how much of a picture's time it is open */
+    static void roll(boolean up, String only, int w, int h, int fps, int moments, double shutter, int fine) throws Exception {
+        ready(up); window(w, h); Files.createDirectories(shots()); List<String> want = List.of(only.split(",")); var pool = java.util.concurrent.Executors.newFixedThreadPool(2, r -> { Thread t = new Thread(r, "film pictures"); t.setDaemon(true); return t; });
+        for (int i = 0; i < film.size(); i++) {
+            var t = film.take(i); if (!want.contains(t.name())) continue;
+            go(t.set()); hold(); shot = i; long t0 = System.nanoTime(); int a = (int) Math.round(film.start(i) * fps), b = (int) Math.round(film.start(i + 1) * fps); double first = a / (double) fps - film.start(i), s = first - 1.0; written = 0;
+            while (s < first - 0.011) { double d = Math.min(0.05, first - 0.01 - s); pass(d * t.pace()); s += d; picture(s, null); } for (int j = 0; j < 8; j++) { pass(0.0004); picture(first - 0.01, null); }
+            Open[] last = {null};
+            for (int f = a; f < b; f++) {
+                Open o = new Open(String.format("%s_%05d", up ? "u" : "w", f), moments, fine);
+                for (int k = 0; k < moments; k++) { double to = f / (double) fps - film.start(i) + k * shutter / moments / fps; pass((to - s) * t.pace()); s = to; Open was = last[0]; picture(s, was == null ? null : () -> expose(was, pool)); last[0] = o; }
+                for (int j = 0; j < 6000 && open.get() > moments * 4; j++) sleep(5);
+            }
+            Open was = last[0]; picture(s, () -> expose(was, pool)); picture(s, null); picture(s, null); for (int j = 0; j < 6000 && open.get() > 0; j++) { if (j % 100 == 99) picture(s, null); sleep(10); }
+            free(); place = null; run(() -> Film.on = false); double took = (System.nanoTime() - t0) / 1e9; say(String.format(Locale.ROOT, "%s: rolled %s: %d pictures of %d, %.0f s, %.2f s a moment", written == b - a ? "ok" : "WRONG", t.name(), written, b - a, took, took / Math.max(1, (b - a) * moments)));
+        }
+        window(1280, 720);
+    }
+    /** What this machine is to do stands in a list beside the trials, a line for every group: "sky3 roll wide 60 4 swan,spirit". */
+    static void play(String group) throws Exception {
+        try (var in = Sky.class.getResourceAsStream("/sky.txt")) {
+            for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
+                String[] w = l.trim().split("\\s+"); if (w.length < 3 || !w[0].equals(group)) continue; boolean up = w[2].equals("tall"); say("sky: " + l.trim());
+                if (w[1].equals("stills")) stills(up, w.length > 3 ? w[3] : ""); else if (w[1].equals("roll")) roll(up, w[5], up ? 1080 : 1920, up ? 1920 : 1080, Integer.parseInt(w[3]), Integer.parseInt(w[4]), 0.6, 94); else if (w[1].equals("draft")) roll(up, w[5], up ? 405 : 720, up ? 720 : 405, Integer.parseInt(w[3]), Integer.parseInt(w[4]), 0.6, 88); return;
+            }
+        }
+        throw new IllegalStateException("the list has no line for " + group);
     }
 }

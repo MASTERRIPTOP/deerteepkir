@@ -1,6 +1,6 @@
 """For the trial client that shoots a film: Sodium, Iris and shaders from Modrinth, laid beside it on the build machine. They are looked through, nothing of them is kept or passed on.
 python3 .github/film.py run_dir shader[,shader...]"""
-import hashlib, json, os, sys, time, urllib.parse, urllib.request
+import hashlib, json, os, sys, time, urllib.parse, urllib.request, zipfile
 RUN, PACKS = sys.argv[1], [p for p in sys.argv[2].split(",") if p]; MC = "1.21.11"; UA = {"User-Agent": "MASTERRIPTOP/deerteepkir film (github.com/MASTERRIPTOP/deerteepkir)"}
 def get(u, raw=False):
     for i in range(6):
@@ -20,3 +20,13 @@ if PACKS:
     names = [lay(newest(p, "iris", False), "shaderpacks") for p in PACKS]
     os.makedirs(RUN + "/config", exist_ok=True); open(RUN + "/config/iris.properties", "w").write("enableShaders=true\nshaderPack=%s\nmaxShadowRenderDistance=16\ncolorSpace=SRGB\ndisableUpdateMessage=true\n" % names[0])
     open(RUN + "/config/sodium-options.json", "w").write('{"quality":{"weather_quality":"DEFAULT","leaves_quality":"FANCY","enable_vignette":false},"advanced":{"enable_memory_tracing":false,"use_advanced_staging_buffers":true,"cpu_render_ahead_limit":3},"performance":{"chunk_builder_threads":0,"always_defer_chunk_updates_v2":false,"animate_only_visible_textures":true,"use_entity_culling":false,"use_fog_occlusion":false,"use_block_face_culling":true,"use_no_error_g_l_context":true},"notifications":{"has_cleared_donation_button":true,"has_seen_donation_prompt":true}}')
+    # what can be set in the shader, by the names it gives itself: read, not kept
+    z = zipfile.ZipFile(os.path.join(RUN, "shaderpacks", names[0])); o = open(RUN + "/shader-options.txt", "w", encoding="utf-8")
+    for n in z.namelist():
+        if n.endswith((".glsl", ".fsh", ".vsh", ".csh")):
+            for l in z.read(n).decode("utf8", "replace").splitlines():
+                if "//[" in l.replace(" ", "") and ("#define" in l or "const " in l): o.write(n + ": " + l.strip() + "\n")
+        if n.endswith("shaders.properties"): o.write("\n".join(l for l in z.read(n).decode("utf8", "replace").splitlines() if l.startswith("profile.")) + "\n")
+    o.close()
+    here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "film-shader.txt")
+    if os.path.exists(here): open(os.path.join(RUN, "shaderpacks", names[0] + ".txt"), "w").write(open(here).read()); print("shader settings:", open(here).read().split())

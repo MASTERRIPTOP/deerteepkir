@@ -1,0 +1,4 @@
+sky1 stills wide strip,line,walk,glass,fire,climb
+sky2 stills wide ship,cat,launch,abeam,hover,boom
+sky3 stills wide swan,spirit,name1,name2,name3,name4,name5,name6,name7,name8,armada
+sky4 draft wide 30 1 climb,armada
