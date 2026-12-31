@@ -4,6 +4,7 @@
   "entity.monolith_f35b.su57": "Су-57",
   "item.monolith_f35b.su57": "Су-57",
   "key.category.monolith_f35b.main": "MONOLITH: техника",
+  "key.monolith_f35b.smoke": "Дым за самолётом",
   "key.monolith_f35b.engine": "Двигатель: запуск / стоп",
   "key.monolith_f35b.throttle_up": "Тяга больше / в зависании вверх",
   "key.monolith_f35b.throttle_down": "Тяга меньше / в зависании вниз",

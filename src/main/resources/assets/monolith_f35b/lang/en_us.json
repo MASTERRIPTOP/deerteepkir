@@ -4,6 +4,7 @@
   "entity.monolith_f35b.su57": "Su-57",
   "item.monolith_f35b.su57": "Su-57",
   "key.category.monolith_f35b.main": "MONOLITH: vehicles",
+  "key.monolith_f35b.smoke": "Smoke behind the aircraft",
   "key.monolith_f35b.engine": "Engine start / stop",
   "key.monolith_f35b.throttle_up": "Throttle up / climb in hover",
   "key.monolith_f35b.throttle_down": "Throttle down / descend in hover",

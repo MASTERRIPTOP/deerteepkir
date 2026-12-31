@@ -44,6 +44,9 @@ public final class JetFire {
     public static RenderType shape() { return BANDS; }
     /** With a shader pack how strong it is stands in the picture, from left to right: a pack paints a triangle in one colour, and a thread would look like a saw. */
     public static RenderType ribbon() { return Packs.inUse() ? LIT_RIBBON : RIBBON; }
+    /** Coloured smoke is thick enough for a shader pack to draw it as what it is: a thing that covers what lies behind it. */
+    public static RenderType stream() { return RIBBON; }
+    public static RenderType billow() { return PUFF; }
     public static final int FULL = 0xF000F0, SKY = 0xF00000;
 
     /** @param haze how much of it is lost at the edge of what one sees */

@@ -104,7 +104,7 @@ public final class War {
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((who, src) -> { if (who instanceof SoldierEntity e && e.raider() && src.getEntity() instanceof ServerPlayer p) Jobs.did(p, "raid", "", 1); });
         ServerLivingEntityEvents.AFTER_DEATH.register((who, src) -> { if (server == null || !(who instanceof ServerPlayer p) || Arena.here(p.level())) return; man(p).deaths++; if (src.getEntity() instanceof ServerPlayer k && k != p) man(k).frags++; dirty = true; });
-        Commands.init(); Blame.init(); Arena.init(); Pregen.init(); com.monolith.f35b.trailer.Trailer.init();
+        Commands.init(); Blame.init(); Arena.init(); Pregen.init(); com.monolith.f35b.trailer.Trailer.init(); com.monolith.f35b.show.AirShow.init();
         ServerTickEvents.END_SERVER_TICK.register(s -> { if (server == null) return; Arena.tick(); if (s.getTickCount() % 20 == 7) Blame.watch(); });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> Blame.clear());
     }
@@ -118,6 +118,8 @@ public final class War {
     static Man man(String id, String name) { Man m = st.men.get(id); if (m == null) { m = new Man(); m.money = Conf.main.start_money; m.joined = now(); st.men.put(id, m); dirty = true; } if (name != null && !name.equals(m.name)) { m.name = name; dirty = true; } return m; }
     static String idOf(String name) { for (var e : st.men.entrySet()) if (e.getValue().name.equalsIgnoreCase(name)) return e.getKey(); return null; }
     static Nation nation(ServerPlayer p) { return st.nations.get(man(p).nation); }
+    /** The flag a man's country bears and its colour in hexadecimal; null for a man of no country. */
+    public static String[] colours(ServerPlayer p) { if (server == null) return null; Nation n = nation(p); return n == null ? null : new String[]{n.flag, String.format(java.util.Locale.ROOT, "%06X", COLOURS[Math.floorMod(n.color, COLOURS.length)] & 0xFFFFFF)}; }
     /** The country of a player, or "". */
     public static String side(ServerPlayer p) { return server == null ? "" : man(p).nation; }
     public static String tagOf(String nation) { Nation n = st.nations.get(nation); return n == null ? "?" : n.tag; }

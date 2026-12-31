@@ -121,6 +121,7 @@ public class Autopilot implements ClientModInitializer {
                     case "jets" -> jets();
                     case "cobra" -> cobra();
                     case "burner", "skyburn" -> burner();
+                    case "airshow", "skyshow" -> airshow();
                     case "ifv" -> ifv();
                     case "raskol" -> raskol();
                     case "lun" -> lun();
@@ -1795,6 +1796,30 @@ public class Autopilot implements ClientModInitializer {
             waitTicks(20); everyBeat(s -> { var l = s.overworld(); if (l.getEntity(by[0]) instanceof AircraftEntity e && by[1]++ < 16) { e.st.pos = new V3(x - 150 + by[1] * 20.0, -20, 30); e.st.vel = new V3(400, 0, 0); e.setPos(e.st.pos.x, -20, 30); } }); waitTicks(40); everyBeat(null); int claps = get(m -> com.monolith.f35b.client.JetAir.claps) - before; say("claps heard: " + claps); check(claps == 1, "one that goes by at twice the sound is heard once and all at once: " + claps);
             cmd("kill @e[type=!player]"); if (!packs) parade();
         });
+    }
+    /** The air show: the team before his eyes, the lamps of machines at night, the smoke on its key with a loop drawn in it, and the window of all that. */
+    private void airshow() {
+        boolean packs = get(m -> com.monolith.f35b.client.mesh.Packs.inUse()); say("a shader pack is " + (packs ? "on" : "off")); int fov = get(m -> m.options.fov().get());
+        each("the team", () -> {
+            int x = 112000; calm(); cmd("kill @e[type=!player]"); cmd("gamemode creative @a"); cmd("tp @a " + x + ".5 -60 0.5 180 -27"); waitTicks(140); cmd("time set 3000"); run(m -> { m.options.hideGui = true; m.options.fov().set(85); }); waitTicks(20);
+            srv(l -> { com.monolith.f35b.show.AirShow.start(l, x + 0.5, 0.5, 180f, "trial", "F4F6F8/2A6BFF/F02A22"); return 0; }); long from = srv(l -> l.getGameTime()); int most = 0, places = 0; double slow = 1e9;
+            for (int k = 0; k < 40; k++) { long until = from + 50 + k * 28L; while (srv(l -> l.getGameTime()) < until) sleep(15); shot(String.format(Locale.ROOT, "show_a_%02d", k)); String t = srv(l -> com.monolith.f35b.show.AirShow.told()), q = get(m -> com.monolith.f35b.client.ShowClient.told()); say(t + "; " + q + "; " + get(m -> m.getFps()) + " fps"); if (!t.startsWith("none")) most = Math.max(most, Integer.parseInt(t.substring(0, t.indexOf(' ')))); places = Math.max(places, Integer.parseInt(q.substring(q.indexOf(", ") + 2, q.indexOf(" places")))); }
+            check(most >= 5, "five of them are in the air at once: " + most); check(places > 300, "the sky is drawn over: " + places + " places of smoke"); for (int k = 0; k < 40 && !srv(l -> com.monolith.f35b.show.AirShow.told()).startsWith("none"); k++) waitTicks(10); String end = srv(l -> com.monolith.f35b.show.AirShow.told()); waitTicks(10);
+            check(end.startsWith("none") && srv(l -> l.getEntitiesOfClass(AircraftEntity.class, l.players().get(0).getBoundingBox().inflate(500)).size()) == 0, "and then none of them is left: " + end); shot("show_b_after"); run(m -> m.options.fov().set(fov));
+        });
+        each("the lamps", () -> {
+            int x = 113000; cmd("kill @e[type=!player]"); cmd("tp @a " + x + ".5 -58 0.5 180 -12"); waitTicks(120); java.util.List<AircraftEntity> on = new java.util.ArrayList<>(); String[] ids = {"su57", "il76", "mig29", "b2"}; double[][] at = {{-14, 12, -30}, {16, 22, -62}, {4, 7, -22}, {-34, 26, -60}};
+            srv(l -> { for (int i = 0; i < ids.length; i++) { var e = (AircraftEntity) net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(MonolithF35B.id(ids[i])).create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND); e.rails = true; e.setAttached(com.monolith.f35b.show.Smoke.LAMPS, com.monolith.f35b.show.Smoke.ALWAYS); on.add(e); } return 0; });
+            everyBeat(s -> { for (int i = 0; i < on.size(); i++) { var e = on.get(i); e.st.pos = new V3(x + 0.5 + at[i][0], -58 + at[i][1], 0.5 + at[i][2]); e.st.vel = new V3(0, 0, 1); e.st.q = com.monolith.f35b.physics.Quat.axisAngle(new V3(0, 1, 0), Math.toRadians(180 + (i % 2 == 0 ? 24 : -20))); e.st.omega = V3.ZERO; e.st.onGround = false; e.st.gear = 1; e.st.engine = 1; e.st.n1 = 0.5; e.ctl.engineOn = true; e.ctl.gearUp = false; e.setPos(e.st.pos.x, e.st.pos.y, e.st.pos.z); } });
+            srv(l -> { for (var e : on) l.addFreshEntity(e); return 0; }); waitTicks(50); int burned = 0; for (String[] h : new String[][]{{"night", "18000"}, {"dusk", "12700"}, {"day", "4000"}}) { cmd("time set " + h[1]); waitTicks(26); for (int k = 0; k < (h[0].equals("night") ? 4 : 1); k++) { shot("show_c_lamps_" + h[0] + k); burned = Math.max(burned, get(m -> com.monolith.f35b.client.ShowClient.lamps)); waitTicks(7); } }
+            say("lamps that burned at once: " + burned); check(burned >= 16, "three lamps on each of the four machines and two strong ones ahead"); srv(l -> { for (var e : on) e.setAttached(com.monolith.f35b.show.Smoke.LAMPS, com.monolith.f35b.show.Smoke.NEVER); return 0; }); waitTicks(12); check(get(m -> com.monolith.f35b.client.ShowClient.lamps) == 0, "switched off, none of them burns"); everyBeat(null); cmd("kill @e[type=!player]"); cmd("time set 3000");
+        });
+        each("the smoke on its key", () -> {
+            run(m -> { m.options.hideGui = false; com.monolith.f35b.client.os.Os.set.smoke = 1; }); takeOff("su47", 116000, 2.15); height(90); tap(KeyBinds.GEAR); view(CameraType.THIRD_PERSON_BACK); level(120); check(get(m -> com.monolith.f35b.show.Smoke.of(F35BClient.localJet)).isEmpty(), "no smoke before it is asked for");
+            tap(KeyBinds.SMOKE); waitTicks(12); String s = get(m -> com.monolith.f35b.show.Smoke.of(F35BClient.localJet)); check(s.equals("F02A22"), "the key turns the red smoke on: " + s); for (int i = 0; i < 40; i++) { level(120); waitTicks(1); } shot("show_d_red"); run(m -> com.monolith.f35b.client.os.Os.send("show", "what", "smoke", "n", 11)); waitTicks(10); hold(o -> o.keyDown); fly("su47 loop in a rainbow", 60); shot("show_d_loop_1"); fly("su47 loop in a rainbow", 60); shot("show_d_loop_2"); fly("su47 loop in a rainbow", 60); shot("show_d_loop_3"); release(o -> o.keyDown); level(120); waitTicks(10); shot("show_d_loop_4");
+            run(m -> com.monolith.f35b.client.os.Os.send("show", "what", "smoke", "n", 9)); for (int i = 0; i < 50; i++) { level(120); waitTicks(1); } check(get(m -> com.monolith.f35b.show.Smoke.of(F35BClient.localJet)).equals("F02A22/1C1C20/F02A22"), "and the window the three of MONOLITH"); shot("show_d_mono"); tap(KeyBinds.SMOKE); waitTicks(10); check(get(m -> com.monolith.f35b.show.Smoke.of(F35BClient.localJet)).isEmpty(), "the key turns it off"); view(CameraType.FIRST_PERSON); eject("su47"); cmd("kill @e[type=!player]");
+        });
+        each("the window of it", () -> { cmd("tp @a 117000 -60 0 0 0"); cmd("item replace entity @a hotbar.0 with monolith_f35b:pda"); waitTicks(60); os("show"); shot("show_e_app"); key("team"); waitTicks(40); String t = srv(l -> com.monolith.f35b.show.AirShow.told()); check(!t.startsWith("none"), "the button sends for the team: " + t); shot("show_e_sent"); srv(l -> { com.monolith.f35b.show.AirShow.stop(); return 0; }); key("esc"); run(m -> { if (m.screen != null) m.setScreen(null); }); });
     }
     /** Every jet that has a flame, each with its burner lit: is there fire in every pipe, and does it come out of the pipe? */
     private void parade() {

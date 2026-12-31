@@ -42,6 +42,8 @@ public final class Os {
         /** How much land the small map shows: see MiniMap. */
         public int miniStep = 0;
         /** The walkie-talkie: speaks to the country and not on the frequency; a press begins and another one ends; how loud; its breath of noise and the tone at the end; the frequencies kept in it. */
+        /** The smoke that the key of it turns on, by its number in Smoke. */
+        public int smoke = 0;
         public boolean radioLand = false, radioLock = false, radioHiss = true, radioBeep = true; public float radioVolume = 0.5f; public List<String> radioSlots = new ArrayList<>();
     }
     public static Settings set = new Settings();

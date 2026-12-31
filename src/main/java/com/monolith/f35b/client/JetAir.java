@@ -51,7 +51,7 @@ public final class JetAir {
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(JetAir::tick);
         ShellEntity.smoke = JetAir::smoke;
-        WorldRenderEvents.END_MAIN.register(c -> { long t = System.nanoTime(); draw(c); JetFire.draw(c); cost += ((System.nanoTime() - t) / 1000.0 - cost) * 0.05; });
+        WorldRenderEvents.END_MAIN.register(c -> { long t = System.nanoTime(); draw(c); ShowClient.draw(c); JetFire.draw(c); cost += ((System.nanoTime() - t) / 1000.0 - cost) * 0.05; });
     }
 
     private static double clamp(double x) { return Math.max(0, Math.min(1, x)); }
@@ -86,18 +86,18 @@ public final class JetAir {
         if (w.known && in && !w.passed) { double far = d.len(); if (far < 380) { claps++; float loud = (float) Math.max(0.25, 1.3 - far / 330); mc.level.playLocalSound(mc.player.getX(), mc.player.getEyeY(), mc.player.getZ(), MonolithF35B.SND_BLAST, SoundSource.NEUTRAL, loud, 1.25f, false); BlastClient.shake = Math.max(BlastClient.shake, (float) Math.max(0, 2.2 - far / 70)); } }
         w.passed = in; w.known = true;
     }
-    private static V3 at(V3 p, Quat q, Vector3f m) { return p.add(q.rot(new V3(m.x, m.y, m.z))); }
+    static V3 at(V3 p, Quat q, Vector3f m) { return p.add(q.rot(new V3(m.x, m.y, m.z))); }
 
     // ------------------------------------------------------------------ every picture
-    private static VertexConsumer buf; private static PoseStack.Pose pose; private static Vec3 eye;
-    private static Vector3f from(V3 p) { return new Vector3f((float) (p.x - eye.x), (float) (p.y - eye.y), (float) (p.z - eye.z)); }
+    static VertexConsumer buf; static PoseStack.Pose pose; static Vec3 eye;
+    static Vector3f from(V3 p) { return new Vector3f((float) (p.x - eye.x), (float) (p.y - eye.y), (float) (p.z - eye.z)); }
     /** With a shader pack: half of the thinness goes into the colour, for what is thinner than a tenth a pack does not draw at all; where light is only added it comes to the same. */
-    private static boolean lit; private static float tone = 1;
+    static boolean lit; static float tone = 1;
     private static void mote(Vector3f p, float u, float v, float a) { a = Math.max(0, Math.min(1, a)); float t = lit ? (float) Math.sqrt(a) : a, k = lit ? tone * t : tone; buf.addVertex(pose, p.x, p.y, p.z).setUv(u, v).setColor(k, k, k, t).setLight(JetFire.SKY); }
     /** One edge of a band, or a place on the skin of a cone. */
     private static void rim(Vector3f p, float v, float a) { a = Math.max(0, Math.min(1, a)); if (!lit) { mote(p, 0.5f, v, a); return; } buf.addVertex(pose, p.x, p.y, p.z).setUv((0.5f + 63 * (float) Math.sqrt(a)) / 64, v).setColor(tone, tone, tone, 1f).setLight(JetFire.SKY); }
     /** What is right before the eye is not a wall: it thins out there. */
-    private static float near(Vector3f p) { float d = Math.max(0, Math.min(1, (p.length() - 2.5f) / 11)); return 0.12f + 0.88f * d * d * (3 - 2 * d); }
+    static float near(Vector3f p) { float d = Math.max(0, Math.min(1, (p.length() - 2.5f) / 11)); return 0.12f + 0.88f * d * d * (3 - 2 * d); }
 
     /** A band that always shows its flat side; its places from the newest to the oldest. */
     private static void band(Vector3f[] q, float[] a, int n, float w0, float w1, float strong) {
@@ -118,11 +118,11 @@ public final class JetAir {
         mote(new Vector3f(p).sub(x).sub(y), 0, 0, a); mote(new Vector3f(p).add(x).sub(y), 1, 0, a); mote(new Vector3f(p).add(x).add(y), 1, 1, a); mote(new Vector3f(p).sub(x).add(y), 0, 1, a);
     }
     /** A shine that turns to the eye. */
-    private static void spark(Vector3f p, float r, float cr, float cg, float cb, float a) {
+    static void spark(Vector3f p, float r, float cr, float cg, float cb, float a) {
         float far = p.length(), s = (float) Math.sqrt(Math.max(0, Math.min(1, a * JetFire.reach(far)))); if (far < 0.5f || s < 0.1f) return; r += far * 0.004f; Vector3f to = new Vector3f(p).div(-far), u = Math.abs(to.y) > 0.95f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0), x = new Vector3f(u).cross(to).normalize().mul(r), y = new Vector3f(to).cross(x).normalize().mul(r);
         for (int i = 0; i < 4; i++) { int h = i == 1 || i == 2 ? 1 : -1, v = i > 1 ? 1 : -1; buf.addVertex(pose, p.x + x.x * h + y.x * v, p.y + x.y * h + y.y * v, p.z + x.z * h + y.z * v).setUv(h > 0 ? 1 : 0, v > 0 ? 1 : 0).setColor(cr * s, cg * s, cb * s, s).setLight(JetFire.FULL); }
     }
-    private static double any(int i, int k) { double x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }
+    static double any(int i, int k) { double x = Math.sin(i * 127.1 + k * 311.7) * 43758.5453; return x - Math.floor(x); }
 
     private static void draw(WorldRenderContext c) {
         if (ALL.isEmpty() && TRAILS.isEmpty() || c.consumers() == null) return; Minecraft mc = Minecraft.getInstance(); eye = mc.gameRenderer.getMainCamera().position(); float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true); double t = Util.getMillis() % 1000000 / 1000.0; pose = c.matrices() == null ? new PoseStack().last() : c.matrices().last(); lit = Packs.inUse(); tone = 1; boolean few = mc.options.particles().get().name().equals("MINIMAL");
