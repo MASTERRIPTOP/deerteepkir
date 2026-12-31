@@ -34,12 +34,13 @@ public final class JetFire {
     /** Leaves nothing but its depth: clouds are drawn later still, and those behind a flame are not to lie over it. */
     private static final RenderPipeline SHAPE = RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET).withLocation(MonolithF35B.id("pipeline/jet_shape")).withCull(false).withColorWrite(false).withDepthWrite(true).build();
     private static final RenderType SIDE = type("side", COVER, "jetfire"), MOUTH = type("mouth", COVER, "jetmouth"), SHINE = type("shine", LIGHT, "jetsoft"), HULL = type("hull", SHAPE, "jetfire");
-    private static final RenderType PUFF = type("puff", CLOUD, "jetsoft"), RIBBON = type("ribbon", CLOUD, "jetband"), LIT_PUFF = type("lit_puff", LIGHT, "jetsoft"), LIT_RIBBON = type("lit_ribbon", LIGHT, "jetband");
+    private static final RenderType PUFF = type("puff", CLOUD, "jetsoft"), RIBBON = type("ribbon", CLOUD, "jetband"), LIT_PUFF = type("lit_puff", LIGHT, "jetsoft"), LIT_RIBBON = type("lit_ribbon", LIGHT, "jetramp");
     /** For the clouds and threads a wing leaves in the air. */
     public static RenderType puff() { return Packs.inUse() ? LIT_PUFF : PUFF; }
     /** Only the depth of it, so that a cloud that stands behind is not drawn over it. */
     private static final RenderType BANDS = type("bands", RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET).withLocation(MonolithF35B.id("pipeline/jet_edge")).withFragmentShader(MonolithF35B.id("core/jet")).withShaderDefine("HAZE", 1f).withShaderDefine("SOFT").withShaderDefine("CUT", 0.1f).withCull(false).withColorWrite(false).withDepthWrite(true).build(), "jetband");
     public static RenderType shape() { return BANDS; }
+    /** With a shader pack how strong it is stands in the picture, from left to right: a pack paints a triangle in one colour, and a thread would look like a saw. */
     public static RenderType ribbon() { return Packs.inUse() ? LIT_RIBBON : RIBBON; }
     public static final int FULL = 0xF000F0, SKY = 0xF00000;
 

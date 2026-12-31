@@ -77,12 +77,12 @@ public final class FxClient {
     private static final class Flare extends SingleQuadParticle {
         private final boolean heart; private final float wide; private final JetAir.Trail smoke;
         Flare(ClientLevel l, double x, double y, double z, double vx, double vy, double vz, SpriteSet set, boolean heart) {
-            super(l, x, y, z, set.first()); this.heart = heart; smoke = heart ? null : JetAir.trail(); xd = vx; yd = vy; zd = vz; lifetime = 62; friction = 0.95f; gravity = 0; hasPhysics = false; wide = heart ? 0.75f : 3.1f; quadSize = wide; alpha = 1; if (heart) setColor(1f, 0.95f, 0.82f); else setColor(0.92f, 0.52f, 0.22f);
+            super(l, x, y, z, set.first()); this.heart = heart; smoke = heart ? null : JetAir.trail(42, 0.16f, 1.25f, 0.60f, pt -> removed ? null : new V3(net.minecraft.util.Mth.lerp(pt, xo, this.x), net.minecraft.util.Mth.lerp(pt, yo, this.y), net.minecraft.util.Mth.lerp(pt, zo, this.z))); xd = vx; yd = vy; zd = vz; lifetime = 62; friction = 0.95f; gravity = 0; hasPhysics = false; wide = heart ? 0.75f : 3.1f; quadSize = wide; alpha = 1; if (heart) setColor(1f, 0.95f, 0.82f); else setColor(0.92f, 0.52f, 0.22f);
         }
         @Override public void tick() {
             xo = x; yo = y; zo = z; if (age++ >= lifetime) { remove(); return; }
             xd *= 0.95; zd *= 0.95; yd = yd * 0.96 - 0.016; move(xd, yd, zd); float left = Math.min(1, (lifetime - age) / 9f), r = random.nextFloat(); quadSize = wide * (0.82f + 0.34f * r) * (0.35f + 0.65f * left); float k = (heart ? left : 0.75f * left * (1 - 0.45f * com.monolith.f35b.client.mesh.JetFire.day())) * com.monolith.f35b.client.mesh.JetFire.reach((float) Minecraft.getInstance().gameRenderer.getMainCamera().position().distanceTo(new net.minecraft.world.phys.Vec3(x, y, z))); if (!heart) quadSize *= 1 - 0.40f * com.monolith.f35b.client.mesh.JetFire.day(); if (heart) setColor(k, 0.95f * k, 0.82f * k); else setColor(0.92f * k, 0.52f * k, 0.22f * k);
-            if (heart) return; var e = Minecraft.getInstance().particleEngine; smoke.put(x, y, z, 0.35f + 0.65f * left); if (age % 7 == 1 && !spare(random)) e.createParticle(Fx.ELECTRIC_SPARK, x, y, z, xd + random.nextGaussian() * 0.06, yd + random.nextGaussian() * 0.06, zd + random.nextGaussian() * 0.06);
+            if (heart) return; var e = Minecraft.getInstance().particleEngine; smoke.put(xo, yo, zo, 0.35f + 0.65f * left); if (age % 7 == 1 && !spare(random)) e.createParticle(Fx.ELECTRIC_SPARK, x, y, z, xd + random.nextGaussian() * 0.06, yd + random.nextGaussian() * 0.06, zd + random.nextGaussian() * 0.06);
         }
         @Override protected Layer getLayer() { return GLOWING; }
         @Override protected int getLightColor(float pt) { return 0xF000F0; }

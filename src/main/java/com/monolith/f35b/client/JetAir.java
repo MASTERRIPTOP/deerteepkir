@@ -7,6 +7,7 @@ import com.monolith.f35b.client.mesh.JetFire;
 import com.monolith.f35b.client.mesh.MeshRenderer;
 import com.monolith.f35b.client.mesh.Packs;
 import com.monolith.f35b.entity.AircraftEntity;
+import com.monolith.f35b.entity.ShellEntity;
 import com.monolith.f35b.physics.FlightModel;
 import com.monolith.f35b.physics.Quat;
 import com.monolith.f35b.physics.V3;
@@ -49,6 +50,7 @@ public final class JetAir {
 
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(JetAir::tick);
+        ShellEntity.smoke = JetAir::smoke;
         WorldRenderEvents.END_MAIN.register(c -> { long t = System.nanoTime(); draw(c); JetFire.draw(c); cost += ((System.nanoTime() - t) / 1000.0 - cost) * 0.05; });
     }
 
@@ -92,6 +94,8 @@ public final class JetAir {
     /** With a shader pack: half of the thinness goes into the colour, for what is thinner than a tenth a pack does not draw at all; where light is only added it comes to the same. */
     private static boolean lit; private static float tone = 1;
     private static void mote(Vector3f p, float u, float v, float a) { a = Math.max(0, Math.min(1, a)); float t = lit ? (float) Math.sqrt(a) : a, k = lit ? tone * t : tone; buf.addVertex(pose, p.x, p.y, p.z).setUv(u, v).setColor(k, k, k, t).setLight(JetFire.SKY); }
+    /** One edge of a band, or a place on the skin of a cone. */
+    private static void rim(Vector3f p, float v, float a) { a = Math.max(0, Math.min(1, a)); if (!lit) { mote(p, 0.5f, v, a); return; } buf.addVertex(pose, p.x, p.y, p.z).setUv((0.5f + 63 * (float) Math.sqrt(a)) / 64, v).setColor(tone, tone, tone, 1f).setLight(JetFire.SKY); }
     /** What is right before the eye is not a wall: it thins out there. */
     private static float near(Vector3f p) { float d = Math.max(0, Math.min(1, (p.length() - 2.5f) / 11)); return 0.12f + 0.88f * d * d * (3 - 2 * d); }
 
@@ -101,7 +105,7 @@ public final class JetAir {
         for (int i = 0; i < n - 1; i++) {
             float t0 = i / (n - 1f), t1 = (i + 1) / (n - 1f), a0 = a[i] * strong * (1 - t0) * (1 - 0.4f * t0) * near(q[i]), a1 = a[i + 1] * strong * (1 - t1) * (1 - 0.4f * t1) * near(q[i + 1]); if (a0 + a1 < 0.012f) continue;
             float h0 = Math.max(w0 + (w1 - w0) * t0, q[i].length() * 0.0009f), h1 = Math.max(w0 + (w1 - w0) * t1, q[i + 1].length() * 0.0009f);
-            mote(new Vector3f(side[i]).mul(-h0).add(q[i]), 0.5f, 0, a0); mote(new Vector3f(side[i]).mul(h0).add(q[i]), 0.5f, 1, a0); mote(new Vector3f(side[i + 1]).mul(h1).add(q[i + 1]), 0.5f, 1, a1); mote(new Vector3f(side[i + 1]).mul(-h1).add(q[i + 1]), 0.5f, 0, a1);
+            rim(new Vector3f(side[i]).mul(-h0).add(q[i]), 0, a0); rim(new Vector3f(side[i]).mul(h0).add(q[i]), 1, a0); rim(new Vector3f(side[i + 1]).mul(h1).add(q[i + 1]), 1, a1); rim(new Vector3f(side[i + 1]).mul(-h1).add(q[i + 1]), 0, a1);
         }
     }
     /** One place between every two, on the bend and not on the string. */
@@ -121,16 +125,13 @@ public final class JetAir {
             V3 p = w.p; Quat q = w.q; if (w.of != null) { p = new V3(net.minecraft.util.Mth.lerp(pt, w.of.xOld, w.of.getX()), net.minecraft.util.Mth.lerp(pt, w.of.yOld, w.of.getY()), net.minecraft.util.Mth.lerp(pt, w.of.zOld, w.of.getZ())); var o = w.of.renderQuat(pt); q = new Quat(o.x, o.y, o.z, o.w); } if (p == null) continue;
             double far = Math.sqrt(p.sub(new V3(eye.x, eye.y, eye.z)).len()); far *= far; boolean wet = false; for (int i = 0; i < THREAD && !wet; i++) wet = w.pull[i] > 0.02f;
             boolean own = w.of != null && w.of.hasPassenger(mc.player) && mc.options.getCameraType().isFirstPerson() && !com.monolith.f35b.client.os.Shots.lens;
-            if (wet && w.tips != null) { buf = c.consumers().getBuffer(JetFire.ribbon()); for (int k = 0; k < 2; k++) { int n = 0; Vector3f[] s = new Vector3f[THREAD + 1]; float[] a = new float[THREAD + 1]; if (w.of != null) { s[0] = from(at(p, q, w.tips[k])); a[0] = w.pull[0]; n = 1; } for (int i = 0; i < THREAD && w.thread[k][i] != null; i++) { s[n] = from(w.thread[k][i]); a[n++] = w.pull[i]; } if (w.of != null && n > 2) { s[1] = new Vector3f(s[0]).lerp(s[2], 0.5f); } if (n < 3) continue; if (far < 110 && !few) { Vector3f[] g = new Vector3f[2 * n]; float[] b = new float[2 * n]; n = bend(s, a, n, g, b); s = g; a = b; } band(s, a, n, 0.05f, 0.30f, lit ? 0.62f : 0.56f); } }
-            if (w.line != null) for (int pass = 0; pass < (lit ? 1 : 2); pass++) { buf = c.consumers().getBuffer(pass == 0 ? JetFire.ribbon() : JetFire.shape()); for (V3[] l : w.line) { int n = 0; Vector3f[] s = new Vector3f[LINE]; float[] a = new float[LINE]; for (int i = 0; i < LINE && l[i] != null; i++) { s[n] = from(l[i]); a[n++] = w.white[i] * Math.min(1, i / 3f) * (0.78f + 0.22f * (float) any((int) Math.floor(l[i].x * 4), (int) Math.floor(l[i].z * 4))) * (pass == 0 ? 1 : 0.42f); } if (n > 2) band(s, a, n, 0.26f, 2.9f, 0.62f); } }
+            if (wet && w.tips != null) { buf = c.consumers().getBuffer(JetFire.ribbon()); for (int k = 0; k < 2; k++) { int n = 0; Vector3f[] s = new Vector3f[THREAD + 1]; float[] a = new float[THREAD + 1]; if (w.of != null) { s[0] = from(at(p, q, w.tips[k])); a[0] = w.pull[0]; n = 1; } for (int i = 0; i < THREAD && w.thread[k][i] != null; i++) { s[n] = from(w.thread[k][i]); a[n++] = w.pull[i]; } if (w.of != null && n > 2) { s[1] = new Vector3f(s[0]).lerp(s[2], 0.5f); } if (n < 3) continue; if (far < 110 && !few) { Vector3f[] g = new Vector3f[2 * n]; float[] b = new float[2 * n]; n = bend(s, a, n, g, b); s = g; a = b; } band(s, a, n, 0.05f, 0.32f, lit ? 0.62f : 0.74f); } }
+            if (w.line != null) for (int pass = 0; pass < (lit ? 1 : 2); pass++) { buf = c.consumers().getBuffer(pass == 0 ? JetFire.ribbon() : JetFire.shape()); for (V3[] l : w.line) { int n = 0; Vector3f[] s = new Vector3f[LINE]; float[] a = new float[LINE]; for (int i = 0; i < LINE && l[i] != null; i++) { s[n] = from(l[i]); a[n++] = w.white[i] * Math.min(1, i / 3f) * (0.78f + 0.22f * (float) any((int) Math.floor(l[i].x * 4), (int) Math.floor(l[i].z * 4))) * (pass == 0 ? 1 : 0.6f); } if (n > 2) band(s, a, n, 0.26f, 2.9f, lit ? 0.62f : 0.76f); } }
             float mist = w.mistWas + (w.mist - w.mistWas) * pt;
-            if (mist > 0.04f && far < 260) { buf = c.consumers().getBuffer(JetFire.puff()); int n = few ? 8 : 20; double h = w.half; for (int i = 0; i < n; i++) { double way = t * (3.4 + 1.6 * any(i, 1)) + any(i, 2); int turn = (int) Math.floor(way); double f = way - turn; int j = i * 31 + turn; double side = i % 2 == 0 ? -1 : 1; V3 m = p.add(q.rot(new V3(side * h * (0.12 + 0.50 * any(j, 3)), 0.25 + 0.75 * any(j, 4), -1.0 + 5.4 * f))); blob(from(m), (float) ((0.6 + 0.9 * any(j, 5)) * (0.7 + 0.7 * f) * Math.min(1.6, h / 6.5)), (float) (mist * (0.20 + 0.16 * any(j, 6)) * Math.sin(Math.PI * f) * (own ? 0.35 : 1))); } }
-            float cone = w.coneWas + (w.cone - w.coneWas) * pt; if (cone > 0.05f && far < 320 && !own) { buf = c.consumers().getBuffer(JetFire.puff()); cone(p, q, cone, (float) (w.half / 7.0), t, lit); }
+            if (mist > 0.04f && far < 260) { buf = c.consumers().getBuffer(JetFire.puff()); int n = few ? 8 : 20; double h = w.half; for (int i = 0; i < n; i++) { double way = t * (3.4 + 1.6 * any(i, 1)) + any(i, 2); int turn = (int) Math.floor(way); double f = way - turn; int j = i * 31 + turn; double side = i % 2 == 0 ? -1 : 1; V3 m = p.add(q.rot(new V3(side * h * (0.12 + 0.50 * any(j, 3)), 0.25 + 0.75 * any(j, 4), -1.0 + 5.4 * f))); blob(from(m), (float) ((0.6 + 0.9 * any(j, 5)) * (0.7 + 0.7 * f) * Math.min(1.6, h / 6.5)), (float) (mist * (lit ? 1 : 1.5) * (0.20 + 0.16 * any(j, 6)) * Math.sin(Math.PI * f) * (own ? 0.35 : 1))); } }
+            float cone = w.coneWas + (w.cone - w.coneWas) * pt; if (cone > 0.05f && far < 320 && !own) { buf = c.consumers().getBuffer(JetFire.ribbon()); cone(p, q, cone, (float) (w.half / 7.0), t, lit); }
         }
-        if (!TRAILS.isEmpty()) {
-            buf = c.consumers().getBuffer(JetFire.ribbon()); tone = 0.90f;
-            for (Trail s : TRAILS) { int n = 0; Vector3f[] v = new Vector3f[s.p.length]; float[] a = new float[v.length]; for (int i = 0; i < v.length && s.p[i] != null; i++) { v[n] = from(s.p[i]).add(0, 0.011f * i, 0); a[n++] = s.a[i] * (0.80f + 0.20f * (float) any((int) Math.floor(s.p[i].x * 9), (int) Math.floor(s.p[i].z * 9))); } if (n > 2 && v[0].length() < 420) band(v, a, n, 0.16f, 1.25f, lit ? 0.34f : 0.60f); } tone = 1;
-        }
+        if (!TRAILS.isEmpty()) { buf = c.consumers().getBuffer(JetFire.ribbon()); tone = 0.90f; for (Trail s : TRAILS) s.draw(pt); tone = 1; }
     }
     private static final float[] CZ = {3.4f, 1.6f, -0.4f, -2.6f, -4.6f, -5.4f}, CR = {1.1f, 2.6f, 4.2f, 5.7f, 6.7f, 7.0f}, CA = {0, 0.30f, 0.42f, 0.50f, 0.42f, 0};
     /** A thin skin of cloud, seen best where one looks along it, and torn off sharply behind. */
@@ -141,19 +142,34 @@ public final class JetAir {
             V3 m = p.add(q.rot(new V3(Math.cos(g) * r * j * size, Math.sin(g) * r * 0.82 * j * size, -z * size))), nn = q.rot(new V3(Math.cos(g), Math.sin(g), -0.65)).norm(); Vector3f e = from(m), look = new Vector3f(e).negate().normalize();
             float face = Math.abs((float) (nn.x * look.x + nn.y * look.y + nn.z * look.z)); v[i][k] = e; w[i][k] = (float) (a * much * (0.20f + 1.1f * (1 - face) * (1 - face)) * (0.85 + 0.15 * Math.sin(g * 11 + t * 40)));
         }
-        for (int i = 0; i < n - 1; i++) for (int k = 0; k < S; k++) { if (w[i][k] + w[i][k + 1] + w[i + 1][k + 1] + w[i + 1][k] < 0.016f) continue; mote(v[i][k], 0.5f, 0.5f, w[i][k]); mote(v[i][k + 1], 0.5f, 0.5f, w[i][k + 1]); mote(v[i + 1][k + 1], 0.5f, 0.5f, w[i + 1][k + 1]); mote(v[i + 1][k], 0.5f, 0.5f, w[i + 1][k]); }
+        for (int i = 0; i < n - 1; i++) for (int k = 0; k < S; k++) { if (w[i][k] + w[i][k + 1] + w[i + 1][k + 1] + w[i + 1][k] < 0.016f) continue; rim(v[i][k], 0.5f, w[i][k]); rim(v[i][k + 1], 0.5f, w[i][k + 1]); rim(v[i + 1][k + 1], 0.5f, w[i + 1][k + 1]); rim(v[i + 1][k], 0.5f, w[i + 1][k]); }
     }
-    /** The smoke one burning thing draws behind it. */
+    /** Where the thing is that draws it, between two ticks; nothing when it is gone. */
+    public interface Head { V3 at(float pt); }
+    /** The smoke one burning thing draws behind it: a thread that grows wide and thins out. */
     public static final class Trail {
-        private final V3[] p = new V3[42]; private final float[] a = new float[42]; private boolean fresh;
+        private final V3[] p; private final float[] a; private final float thin, wide, strong; private final Head head; private boolean fresh; private int idle;
+        private Trail(int places, float thin, float wide, float strong, Head head) { p = new V3[places]; a = new float[places]; this.thin = thin; this.wide = wide; this.strong = strong; this.head = head; }
+        /** Once a tick: where it was when the tick began. */
         public void put(double x, double y, double z, float much) { fresh = true; shift(new V3(x, y, z), much); }
         private void shift(V3 n, float much) { System.arraycopy(p, 0, p, 1, p.length - 1); System.arraycopy(a, 0, a, 1, a.length - 1); p[0] = n; a[0] = much; }
         /** Is there still something of it in the air? */
         private boolean tick() { if (!fresh && p[0] != null) shift(p[0], 0); if (!fresh && idle++ > 6) { boolean any = false; for (float f : a) any |= f > 0; if (!any) return false; } fresh = false; return true; }
-        private int idle;
+        private void draw(float pt) {
+            int n = 0; Vector3f[] v = new Vector3f[p.length + 1]; float[] b = new float[v.length]; V3 h = head.at(pt); if (h != null && p[0] != null) { v[0] = from(h); b[0] = a[0]; n = 1; }
+            for (int i = 0; i < p.length && p[i] != null; i++) { v[n] = from(p[i]).add(0, 0.011f * i, 0); b[n++] = a[i] * (0.80f + 0.20f * (float) any((int) Math.floor(p[i].x * 9), (int) Math.floor(p[i].z * 9))); }
+            if (n < 3 || v[0].length() > 480) return; if (v[0].length() < 140) { Vector3f[] g = new Vector3f[2 * n]; float[] c = new float[2 * n]; n = bend(v, b, n, g, c); v = g; b = c; } band(v, b, n, thin, wide, lit ? strong * 0.6f : strong);
+        }
     }
     private static final java.util.List<Trail> TRAILS = new java.util.ArrayList<>();
-    public static Trail trail() { Trail t = new Trail(); if (TRAILS.size() > 95) TRAILS.remove(0); TRAILS.add(t); return t; }
+    public static Trail trail(int places, float thin, float wide, float strong, Head head) { Trail t = new Trail(places, thin, wide, strong, head); if (TRAILS.size() > 95) TRAILS.remove(0); TRAILS.add(t); return t; }
+    private static final Map<ShellEntity, Trail> SMOKE = new java.util.WeakHashMap<>();
+    /** What flies on a motor of its own draws a thread too, thick while the motor burns. */
+    private static boolean smoke(ShellEntity e) {
+        int k = e.kind(); Trail t = SMOKE.get(e); var it = new java.lang.ref.WeakReference<>(e);
+        if (t == null) SMOKE.put(e, t = trail(56, k == ShellEntity.SAM4 ? 0.45f : 0.22f, k == ShellEntity.SAM4 ? 2.8f : 1.5f, 0.80f, pt -> { ShellEntity m = it.get(); return m == null || m.isRemoved() ? null : new V3(net.minecraft.util.Mth.lerp(pt, m.xo, m.getX()), net.minecraft.util.Mth.lerp(pt, m.yo, m.getY()), net.minecraft.util.Mth.lerp(pt, m.zo, m.getZ())); }));
+        t.put(e.getX(), e.getY(), e.getZ(), e.burns() ? 1 : 0.16f); return true;
+    }
 
     /** For the trials: how many machines leave something in the air, and how much. */
     public static String told(int id) { Wake w = ALL.get(id); return w == null ? "nothing is known of it" : String.format(java.util.Locale.ROOT, "pull %.2f mist %.2f cone %.2f mach %.2f line %s tips %s", w.pull[0], w.mist, w.cone, w.mach, w.white == null ? "none" : String.format(java.util.Locale.ROOT, "%.2f", w.white[0]), w.tips == null ? "?" : w.tips[1]); }
