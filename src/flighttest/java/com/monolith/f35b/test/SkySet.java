@@ -38,10 +38,10 @@ final class SkySet {
     private static BlockState wild(int x, int y, int z, int top) { if (y < top) return s(y < top - 3 ? Blocks.STONE : Blocks.DIRT); double n = noise(x, z, 9, 8); return s(top > -44 && n > 0.55 ? Blocks.STONE : n < 0.16 ? Blocks.COARSE_DIRT : n > 0.8 ? Blocks.PODZOL : Blocks.GRASS_BLOCK); }
     /** Spruces, close together: their tops make the line of the sky. */
     private static void wood(ServerLevel l, int x0, int z0, int x1, int z1, int cx, int cz, double calm, Top land, int seed) {
-        Random r = new Random(seed); BlockState leaf = s(Blocks.SPRUCE_LEAVES).setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true), log = s(Blocks.SPRUCE_LOG);
+        Random r = new Random(seed); BlockState leaf = s(Blocks.SPRUCE_LEAVES).setValue(net.minecraft.world.level.block.LeavesBlock.PERSISTENT, true), log = s(Blocks.DARK_OAK_LOG);
         for (int x = x0; x < x1; x += 5) for (int z = z0; z < z1; z += 5) {
             int a = x + r.nextInt(4), b = z + r.nextInt(4), tall = 9 + r.nextInt(9); double d = Math.hypot((a - cx) / 1.25, b - cz) - calm; boolean yes = r.nextDouble() < Math.min(0.85, (d + 6) / 40) * (0.35 + noise(a, b, 38, seed)); if (d < 0 || !yes) continue; int y = land.at(a, b) + 1;
-            for (int k = 2; k <= tall; k++) { int w = k == tall ? 0 : Math.max(1, (int) ((tall - k) * 0.30 + (k % 2 == 0 ? 1.1 : 0.2))); for (int i = -w; i <= w; i++) for (int j = -w; j <= w; j++) if (i * i + j * j <= w * w + 1) put(l, a + i, y + k, b + j, leaf); }
+            for (int k = 0; k <= tall; k++) { int w = k == tall ? 0 : Math.max(1, (int) ((tall - k) * 0.27 + (k % 2 == 0 ? 1.1 : 0.2))); for (int i = -w; i <= w; i++) for (int j = -w; j <= w; j++) if (i * i + j * j <= w * w + 1) put(l, a + i, y + k, b + j, leaf); }
             for (int k = 0; k < tall - 1; k++) put(l, a, y + k, b, log);
         }
     }
@@ -94,11 +94,14 @@ final class SkySet {
         for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) { var c = l.getChunk((X >> 4) + i, (Z >> 4) + j); var sec = c.getSection(c.getSectionIndex(-64)); for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) { sec.setBlockState(x, 0, z, dark, false); for (int y = 1; y < 4; y++) sec.setBlockState(x, y, z, water, false); } Heightmap.primeHeightmaps(c, EnumSet.of(Heightmap.Types.MOTION_BLOCKING, Heightmap.Types.WORLD_SURFACE, Heightmap.Types.OCEAN_FLOOR, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES)); c.markUnsaved(); }
     }
 
+    /** Nothing at all under the clouds. */
+    static void none(ServerLevel l, int X, int Z, int r) { BlockState air = s(Blocks.AIR); for (int i = -r; i <= r; i++) for (int j = -r; j <= r; j++) { var c = l.getChunk((X >> 4) + i, (Z >> 4) + j); var sec = c.getSection(c.getSectionIndex(-64)); for (int x = 0; x < 16; x++) for (int z = 0; z < 16; z++) for (int y = 0; y < 4; y++) sec.setBlockState(x, y, z, air, false); Heightmap.primeHeightmaps(c, EnumSet.of(Heightmap.Types.MOTION_BLOCKING, Heightmap.Types.WORLD_SURFACE, Heightmap.Types.OCEAN_FLOOR, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES)); c.markUnsaved(); } }
+
     // ------------------------------------------------------------------ the camp
     static void field(ServerLevel l, int X, int Z) {
-        int G = -61; Top land = (x, z) -> hill(x, z, X, Z, 96, 40); BlockState[] soil = {s(Blocks.COARSE_DIRT), s(Blocks.PODZOL), s(Blocks.DIRT), s(Blocks.GRAVEL), s(Blocks.ROOTED_DIRT), s(Blocks.PACKED_MUD), s(Blocks.GRASS_BLOCK)};
+        int G = -61; Top land = (x, z) -> hill(x, z, X, Z, 96, 40); BlockState[] soil = {s(Blocks.COARSE_DIRT), s(Blocks.PODZOL), s(Blocks.DIRT), s(Blocks.GRAVEL), s(Blocks.ROOTED_DIRT), s(Blocks.COARSE_DIRT), s(Blocks.GRASS_BLOCK)};
         lay(l, X - 330, Z - 250, X + 330, Z + 250, G, land, (x, y, z, t) -> {
-            int b = z - Z; if (t > G) return wild(x, y, z, t); double road = Math.abs(b + 1.5 * Math.sin(x / 40.0)); if (road < 5) return s(Math.abs(road - 2) < 0.9 ? Blocks.PACKED_MUD : h(x, z, 3) > 0.7 ? Blocks.ANDESITE : Blocks.GRAVEL);
+            int b = z - Z; if (t > G) return wild(x, y, z, t); double road = Math.abs(b + 1.5 * Math.sin(x / 40.0)); if (road < 5) return s(Math.abs(road - 2) < 0.9 ? Blocks.COARSE_DIRT : h(x, z, 3) > 0.8 ? Blocks.COARSE_DIRT : Blocks.GRAVEL);
             double n = noise(x, z, 13, 1) * 0.6 + noise(x, z, 5, 2) * 0.3 + h(x, z, 5) * 0.2; return soil[Math.min(soil.length - 1, (int) (n * 6.4))];
         });
         wood(l, X - 330, Z - 250, X + 330, Z + 250, X, Z, 100, land, 23);

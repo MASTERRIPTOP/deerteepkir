@@ -22,6 +22,9 @@ public final class SkyScript {
         public final String key, id; public V3 p = V3.ZERO; public Quat q = Quat.ID; public final double[] v = new double[COUNT]; public boolean on = true; public double cg, sweep;
         /** For a man: which way he looks, how far his legs have swung, whether he sits in another one of the cast. */
         public double yaw, walked, pace; public String in;
+        /** For what is wet in the air: half the span between the two threads off the wing tips, how much mist lies over the wing, how full the cone about it is that comes close to the sound. */
+        public double trail, mist, cone;
+        Act wet(double half, double much) { trail = half; mist = much; return this; }
         Act(String key, String id) { this.key = key; this.id = id; cg = CG.getOrDefault(id, 0.0); v[GEAR] = 0; v[N1] = 1; v[ENGINE] = 1; }
         public V3 at(double right, double up, double fwd) { return p.add(q.rot(new V3(right, up, -fwd))); }
         Act set(int i, double x) { v[i] = x; return this; }
@@ -40,6 +43,11 @@ public final class SkyScript {
         void light(V3 p, int level) { lights.add(new double[]{p.x, p.y, p.z, level}); }
         /** Lamps that burn, by their number. */
         public final java.util.BitSet lamps = new java.util.BitSet();
+        /** Soft clouds: where, how wide, how thick. And flares: the way each of them has gone, the newest place first. */
+        public final List<double[]> puffs = new ArrayList<>(); public final List<V3[]> flares = new ArrayList<>();
+        void puff(V3 p, double r, double a) { puffs.add(new double[]{p.x, p.y, p.z, r, a}); }
+        /** A flare thrown from here with this speed so long ago. */
+        void flare(V3 p, V3 v, double age) { if (age <= 0 || age > 3.2) return; int n = 14; List<V3> l = new ArrayList<>(); for (int i = 0; i < n; i++) { double t = age - i * 0.075; if (t < 0) break; l.add(fallen(p, v, t)); } if (l.size() == 1) l.add(p); flares.add(l.toArray(new V3[0])); }
         public Act act(String key, String id) { Act a = new Act(key, id); cast.add(a); return a; }
         public Act get(String key) { for (Act a : cast) if (a.key.equals(key)) return a; return null; }
     }
@@ -91,6 +99,9 @@ public final class SkyScript {
             double u2 = u * u, u3 = u2 * u; return a.mul(2 * u3 - 3 * u2 + 1).add(ma.mul((u3 - 2 * u2 + u) * d)).add(b.mul(-2 * u3 + 3 * u2)).add(mb.mul((u3 - u2) * d));
         };
     }
+    static V3 fallen(V3 p, V3 v, double t) { double k = 1.15, d = (1 - Math.exp(-k * t)) / k; return p.add(v.mul(d)).add(new V3(0, -3.4 * t * t, 0)); }
+    /** The same number for the same place in a row, always: between nought and one. */
+    static double odd(int i, int j) { long n = i * 73856093L ^ j * 19349663L; n = (n ^ n >>> 13) * 1274126177L; n ^= n >>> 16; return (n & 0xFFFFF) / (double) 0xFFFFF; }
     static Way line(V3 from, V3 vel) { return t -> from.add(vel.mul(t)); }
     /** The eye here, looking there, leaning so many degrees to the right. */
     static void see(Moment m, V3 eye, V3 to, double lean, double fov) { m.eye = eye; m.look = frame(to.sub(eye), v(0, 1, 0)).mul(Quat.axisAngle(v(0, 0, 1), -Math.toRadians(lean))).normalize(); m.fov = fov; }

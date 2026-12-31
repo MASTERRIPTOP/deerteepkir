@@ -9,6 +9,8 @@ import com.monolith.f35b.client.mesh.MeshRenderer;
 import com.monolith.f35b.client.mesh.ObjMesh;
 import com.monolith.f35b.client.trailer.Film;
 import com.monolith.f35b.entity.AircraftEntity;
+import com.monolith.f35b.physics.Quat;
+import com.monolith.f35b.physics.V3;
 import net.fabricmc.fabric.api.client.rendering.v1.world.WorldRenderContext;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.RenderPipelines;
@@ -37,7 +39,7 @@ final class SkyFire {
     static final Map<AircraftEntity, Float> LIT = new HashMap<>();
     /** Counts the moments of the film, so that a flame is not the same twice. */
     static volatile double time;
-    static volatile int kind = 0;
+    static volatile int kind = 3;
 
     // ------------------------------------------------------------------ in which way it is drawn
     private static final Identifier WHITE = MonolithF35B.id("textures/block/canvas_white.png");
@@ -69,9 +71,9 @@ final class SkyFire {
     }
 
     // ------------------------------------------------------------------ the drawing
-    private static final int SIDES = 14;
-    private static VertexConsumer buf; private static PoseStack.Pose pose; private static Vector3f eye;
-    private static void dot(float x, float y, float z, float r, float g, float b, float a) { buf.addVertex(pose, x, y, z).setColor(Math.min(1, r), Math.min(1, g), Math.min(1, b), Math.max(0, Math.min(1, a))).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(pose, 0, 1, 0); }
+    private static final int SIDES = 18;
+    private static VertexConsumer buf; private static PoseStack.Pose pose; private static Vector3f eye; private static float green = 1, blue = 1;
+    private static void dot(float x, float y, float z, float r, float g, float b, float a) { buf.addVertex(pose, x, y, z).setColor(Math.min(1, r), Math.min(1, g * green), Math.min(1, b * blue), Math.max(0, Math.min(1, a))).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(pose, 0, 1, 0); }
     /** A body of light round the axis of the pipe: at every place along it how wide it is and how bright. It is brightest where one looks through the most of it. */
     private static void body(Pipe p, float[] at, float[] wide, float[][] rgba, float wild, float soft) {
         int n = at.length; float[][][] v = new float[n][SIDES + 1][7];
@@ -79,8 +81,8 @@ final class SkyFire {
             float z = p.z + at[i], r = Math.max(0.004f, p.r * wide[i]), slope = i == 0 ? (wide[0] - wide[1]) * p.r / (at[1] - at[0]) : (wide[i - 1] - wide[i]) * p.r / (at[i] - at[i - 1]);
             for (int k = 0; k <= SIDES; k++) {
                 double a = k * 2 * Math.PI / SIDES; float c = (float) Math.cos(a), s = (float) Math.sin(a), j = r * (1 + wild * (float) (at[i] / p.len) * (float) (0.6 * Math.sin(k * 2 + time * 151 - at[i] * 5) + 0.4 * Math.sin(k * 3 - time * 233 + at[i] * 9)));
-                float x = p.x + c * j, y = p.y + s * j; Vector3f normal = new Vector3f(c, s, slope).normalize(), look = new Vector3f(eye.x - x, eye.y - y, eye.z - z).normalize(); float face = (float) Math.pow(Math.abs(normal.dot(look)), soft);
-                v[i][k] = new float[]{x, y, z, rgba[i][0], rgba[i][1], rgba[i][2], rgba[i][3] * face};
+                float x = p.x + c * j, y = p.y + s * j; Vector3f normal = new Vector3f(c, s, slope).normalize(), look = new Vector3f(eye.x - x, eye.y - y, eye.z - z).normalize(); float face = Math.max((float) Math.pow(Math.abs(normal.dot(look)), soft), 0.9f * (float) Math.pow(Math.abs(look.z), 5));
+                v[i][k] = new float[]{x, y, z, rgba[i][0], rgba[i][1], rgba[i][2], rgba[i][3] <= 0 ? 0 : Math.max(THIN, rgba[i][3] * face)};
             }
         }
         for (int i = 0; i < n - 1; i++) for (int k = 0; k < SIDES; k++) { float[] a = v[i][k], b = v[i][k + 1], c = v[i + 1][k + 1], d = v[i + 1][k]; for (float[] q : new float[][]{a, b, c, d}) dot(q[0], q[1], q[2], q[3], q[4], q[5], q[6]); }
@@ -95,23 +97,83 @@ final class SkyFire {
     }
     private static float bell(float t, float middle, float edge) { return edge + (middle - edge) * (1 - t) * (1 - t); }
 
+    /** The shader leaves out whatever is thinner than a tenth, and gives light of its own to what is red through and through. */
+    private static final float THIN = 0.115f;
     private static void flame(Pipe p, float much) {
-        float pulse = 1 + 0.05f * (float) Math.sin(time * 97) + 0.04f * (float) Math.sin(time * 171 + 1), L = p.len * (0.55f + 0.65f * much) * pulse, k = 0.35f + 0.65f * much;
-        // the mouth of the pipe, white hot
-        patch(p.x, p.y, p.z + 0.03f, p.r * 0.94f, true, 1, 0.80f, 0.52f, 0.95f * k, 0.55f * k);
-        // the sheath: violet and blue, thin
-        body(p, new float[]{0, L * 0.12f, L * 0.35f, L * 0.62f, L * 0.88f}, new float[]{0.98f, 1.03f, 0.90f, 0.60f, 0.22f}, new float[][]{{0.50f, 0.52f, 1, 0.50f * k}, {0.52f, 0.44f, 1, 0.42f * k}, {0.80f, 0.36f, 0.72f, 0.30f * k}, {1, 0.36f, 0.26f, 0.16f * k}, {1, 0.30f, 0.12f, 0}}, 0.10f, 0.9f);
-        // the tail
-        body(p, new float[]{0, L * 0.10f, L * 0.30f, L * 0.58f, L}, new float[]{0.84f, 0.86f, 0.70f, 0.42f, 0.08f}, new float[][]{{1, 0.66f, 0.30f, 0.80f * k}, {1, 0.60f, 0.24f, 0.72f * k}, {1, 0.48f, 0.15f, 0.55f * k}, {1, 0.36f, 0.09f, 0.32f * k}, {1, 0.26f, 0.05f, 0}}, 0.16f, 1.2f);
-        // the heart of it
-        body(p, new float[]{0, L * 0.14f, L * 0.34f, L * 0.55f}, new float[]{0.60f, 0.50f, 0.28f, 0.05f}, new float[][]{{1, 0.94f, 0.80f, 0.95f * k}, {1, 0.90f, 0.70f, 0.80f * k}, {1, 0.78f, 0.45f, 0.45f * k}, {1, 0.6f, 0.3f, 0}}, 0.08f, 1.4f);
+        float pulse = 1 + 0.05f * (float) Math.sin(time * 97) + 0.04f * (float) Math.sin(time * 171 + 1), L = p.len * (0.55f + 0.70f * much) * pulse, k = 0.45f + 0.55f * much; double was = time;
+        for (int pass = 0; pass < 2; pass++) {
+            time = was + pass * 0.37;
+            // the mouth of the pipe, white hot
+            for (int i = 0; i < 4; i++) disc(p.x, p.y, p.z + 0.02f + i * 0.02f, p.r * (0.95f - 0.17f * i), true, 1, 0.62f + 0.10f * i, 0.24f + 0.14f * i, 0.42f * k);
+            // the sheath: violet and blue, thin
+            body(p, new float[]{0, L * 0.12f, L * 0.32f, L * 0.52f}, new float[]{0.98f, 1.03f, 0.88f, 0.62f}, new float[][]{{0.42f, 0.44f, 1, 0.34f * k}, {0.46f, 0.38f, 1, 0.30f * k}, {0.78f, 0.34f, 0.86f, 0.22f * k}, {1, 0.36f, 0.40f, THIN}}, 0.10f, 0.5f);
+            // the tail
+            body(p, new float[]{0, L * 0.10f, L * 0.30f, L * 0.60f, L}, new float[]{0.84f, 0.86f, 0.70f, 0.40f, 0.03f}, new float[][]{{1, 0.60f, 0.22f, 0.62f * k}, {1, 0.55f, 0.18f, 0.60f * k}, {1, 0.45f, 0.12f, 0.52f * k}, {1, 0.35f, 0.08f, 0.40f * k}, {1, 0.26f, 0.05f, 0.24f * k}}, 0.16f, 0.6f);
+            // the heart of it
+            body(p, new float[]{0, L * 0.14f, L * 0.36f, L * 0.60f}, new float[]{0.56f, 0.46f, 0.25f, 0.02f}, new float[][]{{1, 0.90f, 0.68f, 0.72f * k}, {1, 0.84f, 0.55f, 0.62f * k}, {1, 0.72f, 0.36f, 0.45f * k}, {1, 0.6f, 0.3f, 0.30f * k}}, 0.08f, 0.6f);
+        }
+        time = was;
         // the knots, each a little weaker than the one before
-        float step = Math.min(p.r * 1.55f, L * 0.16f); for (int i = 0; i < 5; i++) { float z = step * (0.75f + i), w = 0.50f * (1 - 0.13f * i), a = 0.95f * (float) Math.pow(0.74, i) * k; if (z > L * 0.8f) break; body(p, new float[]{z - step * 0.34f, z, z + step * 0.40f}, new float[]{0.03f, w, 0.03f}, new float[][]{{1, 0.8f, 0.5f, 0}, {1, 0.97f, 0.88f, a}, {1, 0.75f, 0.4f, 0}}, 0, 0.8f); }
-        // and what it does to the air round it
-        patch(p.x, p.y, p.z + p.r * 0.9f, p.r * 4.4f, false, 1, 0.52f, 0.22f, 0.30f * k * pulse, 0);
+        float step = Math.min(p.r * 1.55f, L * 0.16f); for (int i = 0; i < 5; i++) { float z = step * (0.80f + i), w = 0.42f * (1 - 0.13f * i), a = 0.60f * (float) Math.pow(0.78, i) * k; if (z > L * 0.8f) break; body(p, new float[]{z - step * 0.42f, z - step * 0.12f, z + step * 0.10f, z + step * 0.46f}, new float[]{0.03f, w * 0.8f, w, 0.03f}, new float[][]{{1, 0.8f, 0.5f, THIN}, {1, 0.94f, 0.76f, a}, {1, 0.94f, 0.76f, a}, {1, 0.75f, 0.4f, THIN}}, 0, 0.4f); }
+    }
+    /** A round patch of one thickness, across the pipe. */
+    private static void disc(float x, float y, float z, float r, boolean across, float cr, float cg, float cb, float a) { int S = 18; for (int k = 0; k < S; k += 2) { float[] q = new float[6]; for (int j = 0; j < 3; j++) { double g = (k + j) * 2 * Math.PI / S; q[j * 2] = x + (float) Math.cos(g) * r; q[j * 2 + 1] = y + (float) Math.sin(g) * r; } dot(x, y, z, cr, cg, cb, a); dot(q[0], q[1], z, cr, cg, cb, a); dot(q[2], q[3], z, cr, cg, cb, a); dot(q[4], q[5], z, cr, cg, cb, a); } }
+
+    // ------------------------------------------------------------------ mist, threads and flares
+    /** A thread of mist: its places, newest first, in the world; how wide it is at both its ends; how thick. */
+    record Thread3(V3[] p, float w0, float w1, float a) { }
+    record Cone(V3 p, Quat q, float much, float size) { }
+    /** A missile on its way, one of those that hang in the bay of this aircraft. */
+    record Arrow(V3 p, Quat q, AircraftEntity of) { }
+    static final List<Thread3> THREADS = new ArrayList<>(); static final List<float[]> PUFFS = new ArrayList<>(); static final List<Cone> CONES = new ArrayList<>(); static final List<V3[]> FLARES = new ArrayList<>(); static final List<Arrow> ARROWS = new ArrayList<>();
+    static volatile Vector3f sun = new Vector3f(0, 1, 0);
+    private static Vector3f from(V3 p) { var c = Film.eye; return new Vector3f((float) (p.x - c.x), (float) (p.y - c.y), (float) (p.z - c.z)); }
+    private static void mote(Vector3f p, float r, float g, float b, float a, int light) { buf.addVertex(pose, p.x, p.y, p.z).setColor(Math.min(1, r), Math.min(1, g), Math.min(1, b), Math.max(0, Math.min(1, a))).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, sun.x, sun.y, sun.z); }
+    /** A band that always shows its flat side, thick in the middle and nothing at its edges. */
+    private static void band(V3[] w, float w0, float w1, float a0, float r, float g, float b, float r1, float g1, float b1, int light) {
+        int n = w.length; if (n < 2) return; Vector3f[] q = new Vector3f[n], side = new Vector3f[n]; for (int i = 0; i < n; i++) q[i] = from(w[i]);
+        for (int i = 0; i < n; i++) { Vector3f d = new Vector3f(q[Math.max(0, i - 1)]).sub(q[Math.min(n - 1, i + 1)]); if (d.length() < 1e-4f) d.set(0, 1, 0); side[i] = d.cross(new Vector3f(q[i]).negate()); if (side[i].length() < 1e-5f) side[i].set(0, 1, 0); side[i].normalize(); }
+        for (int i = 0; i < n - 1; i++) {
+            float t0 = i / (n - 1f), t1 = (i + 1) / (n - 1f), h0 = w0 + (w1 - w0) * t0, h1 = w0 + (w1 - w0) * t1, a = a0 * (1 - t0) * (1 - t0 * 0.4f), e = a0 * (1 - t1) * (1 - t1 * 0.4f);
+            for (int k = -1; k <= 1; k += 2) { Vector3f o0 = new Vector3f(side[i]).mul(k * h0).add(q[i]), o1 = new Vector3f(side[i + 1]).mul(k * h1).add(q[i + 1]); mote(q[i], r + (r1 - r) * t0, g + (g1 - g) * t0, b + (b1 - b) * t0, a, light); mote(o0, r + (r1 - r) * t0, g + (g1 - g) * t0, b + (b1 - b) * t0, 0, light); mote(o1, r + (r1 - r) * t1, g + (g1 - g) * t1, b + (b1 - b) * t1, 0, light); mote(q[i + 1], r + (r1 - r) * t1, g + (g1 - g) * t1, b + (b1 - b) * t1, e, light); }
+        }
+    }
+    /** A round cloud that looks at the eye: slices of one thickness each, the smaller on the larger, so that nothing of it falls under what the shader still draws. */
+    private static void blob(Vector3f p, float r, float a, float cr, float cg, float cb, int light) {
+        Vector3f to = new Vector3f(p).negate(); if (to.length() < 1e-3f) return; to.normalize(); Vector3f u = Math.abs(to.y) > 0.95f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0), x = new Vector3f(u).cross(to).normalize(), y = new Vector3f(to).cross(x).normalize(); int n = Math.max(1, Math.min(6, Math.round(a / THIN))), S = 14; float each = Math.max(THIN, a / n);
+        for (int i = 0; i < n; i++) { float R = r * (float) Math.sqrt((i + 1f) / n); for (int k = 0; k < S; k += 2) { Vector3f[] e = new Vector3f[3]; for (int j = 0; j < 3; j++) { double g = (k + j) * 2 * Math.PI / S; e[j] = new Vector3f(x).mul((float) Math.cos(g) * R).add(new Vector3f(y).mul((float) Math.sin(g) * R)).add(p); } mote(p, cr, cg, cb, each, light); mote(e[0], cr, cg, cb, each, light); mote(e[1], cr, cg, cb, each, light); mote(e[2], cr, cg, cb, each, light); } }
+    }
+    /** The cone of cloud about something that comes close to the sound: a thin skin, seen best where one looks along it, and torn off sharply behind. */
+    private static void cone(Cone c) {
+        float[] z = {3.4f, 1.6f, -0.4f, -2.6f, -4.6f, -5.4f}, r = {1.1f, 2.6f, 4.2f, 5.7f, 6.7f, 7.0f}, a = {0, 0.30f, 0.42f, 0.50f, 0.42f, 0}; int S = 30, n = z.length; Vector3f[][] v = new Vector3f[n][S + 1]; float[][] w = new float[n][S + 1];
+        for (int i = 0; i < n; i++) for (int k = 0; k <= S; k++) {
+            double g = k * 2 * Math.PI / S, j = 1 + 0.035 * Math.sin(k * 3 + time * 60 + i) + 0.03 * Math.sin(k * 5 - time * 83); V3 at = c.p.add(c.q.rot(new V3(Math.cos(g) * r[i] * j * c.size, Math.sin(g) * r[i] * 0.82 * j * c.size, -z[i] * c.size))), nn = c.q.rot(new V3(Math.cos(g), Math.sin(g), -0.65)).norm(); Vector3f q = from(at), look = new Vector3f(q).negate().normalize();
+            float face = Math.abs((float) (nn.x * look.x + nn.y * look.y + nn.z * look.z)); v[i][k] = q; w[i][k] = Math.max(i == 0 || i == n - 1 ? 0 : THIN, a[i] * c.much * (0.34f + 0.95f * (1 - face) * (1 - face)) * (float) (0.88 + 0.12 * Math.sin(k * 7 + time * 40)));
+        }
+        for (int i = 0; i < n - 1; i++) for (int k = 0; k < S; k++) { mote(v[i][k], 1, 1, 1, w[i][k], SKY); mote(v[i][k + 1], 1, 1, 1, w[i][k + 1], SKY); mote(v[i + 1][k + 1], 1, 1, 1, w[i + 1][k + 1], SKY); mote(v[i + 1][k], 1, 1, 1, w[i + 1][k], SKY); }
+    }
+    private static final int SKY = 0xF00000, FULL = 0xF000F0;
+    static void clear() { THREADS.clear(); PUFFS.clear(); CONES.clear(); FLARES.clear(); ARROWS.clear(); LIT.clear(); }
+    private static void air(WorldRenderContext c) {
+        PoseStack ps = new PoseStack(); if (c.matrices() != null) ps = c.matrices(); ps.pushPose();
+        if (!THREADS.isEmpty() || !PUFFS.isEmpty() || !CONES.isEmpty() || !FLARES.isEmpty()) c.commandQueue().order(1).submitCustomGeometry(ps, TYPE[5], (po, b) -> { buf = b; pose = po;
+            for (Thread3 t : THREADS) band(t.p, t.w0, t.w1, t.a, 1, 1, 1, 1, 1, 1, SKY); for (float[] q : PUFFS) blob(from(new V3(q[0], q[1], q[2])), q[3], q[4], 1, 1, 1, SKY); for (Cone k : CONES) cone(k);
+            for (V3[] f : FLARES) band(f, 0.10f, 0.62f, 0.62f, 1, 0.96f, 0.90f, 0.92f, 0.92f, 0.95f, SKY); });
+        if (!FLARES.isEmpty()) c.commandQueue().order(2).submitCustomGeometry(ps, TYPE[3], (po, b) -> { buf = b; pose = po;
+            for (V3[] f : FLARES) { Vector3f p = from(f[0]); float k = 0.86f + 0.14f * (float) Math.sin(time * 130 + f[0].x * 9); blob(p, 1.05f * k, 0.50f, 1, 0.50f, 0.20f, FULL); blob(p, 0.52f * k, 0.9f, 1, 0.74f, 0.40f, FULL); blob(p, 0.28f * k, 1, 1, 0.94f, 0.76f, FULL); blob(p, 0.22f * k, 1, 1, 0.94f, 0.76f, FULL); V3[] hot = java.util.Arrays.copyOf(f, Math.min(4, f.length)); band(hot, 0.20f, 0.05f, 0.75f, 1, 0.72f, 0.38f, 1, 0.42f, 0.16f, FULL); } });
+        ps.popPose();
     }
 
+    private static void arrows(WorldRenderContext c) {
+        for (Arrow w : ARROWS) try {
+            Object r = Minecraft.getInstance().getEntityRenderDispatcher().getRenderer(w.of); var m = MeshRenderer.class.getDeclaredMethod("mesh"); m.setAccessible(true); var t = MeshRenderer.class.getDeclaredField("texId"); t.setAccessible(true); ObjMesh.Part part = ((ObjMesh) m.invoke(r)).get("st1_0"); if (part == null) continue;
+            Vector3f mid = part.middle(), at = from(w.p); Quaternionf q = new Quaternionf((float) w.q.x, (float) w.q.y, (float) w.q.z, (float) w.q.w); PoseStack ps = c.matrices() == null ? new PoseStack() : c.matrices(); ps.pushPose(); ps.translate(at.x, at.y, at.z); ps.mulPose(q); ps.translate(-mid.x, -mid.y, -mid.z);
+            c.commandQueue().submitCustomGeometry(ps, net.minecraft.client.renderer.rendertype.RenderTypes.entityCutoutNoCull((Identifier) t.get(r)), (po, b) -> part.emit(po, b, SKY, 1f, 1f, 1f, 1f));
+            Vector3f o = new Vector3f(at).negate().rotate(new Quaternionf(q).conjugate()).add(mid); Pipe p = new Pipe(part, "x", mid.x, mid.y, mid.z + 1.68f, 0.17f, 2.7f); c.commandQueue().order(2).submitCustomGeometry(ps, TYPE[kind], (po, b) -> { buf = b; pose = po; eye = o; green = blue = 1; flame(p, 1); }); ps.popPose();
+        } catch (ReflectiveOperationException x) { Sky.say("WRONG: no missile: " + x); }
+    }
     static void draw(WorldRenderContext c) {
+        if (Film.on && c.commandQueue() != null) { air(c); arrows(c); }
         if (LIT.isEmpty() || !Film.on || c.commandQueue() == null) return; PoseStack ps = c.matrices(); if (ps == null) ps = new PoseStack(); var cam = Film.eye;
         for (var in : LIT.entrySet()) {
             AircraftEntity e = in.getKey(); float much = in.getValue(); if (much < 0.02f || e.isRemoved()) continue; String key = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getKey(e.getType()).getPath(); List<Pipe> all = pipes(e, key); if (all.isEmpty()) continue;
@@ -121,7 +183,7 @@ final class SkyFire {
                 Quaternionf turn = new Quaternionf(); boolean fixed = key.equals("su25") || key.equals("il76") || key.equals("rafale") || key.equals("typhoon") || !(p.name.equals("flame_l") || p.name.equals("flame_r")); if (!fixed) turn.rotateAxis((float) Math.toRadians(16 * rud), 0, 1, 0).rotateAxis((float) Math.toRadians(-16 * elev), 1, 0, 0);
                 ps.translate(p.part.pivot.x, p.part.pivot.y, p.part.pivot.z); ps.mulPose(turn); ps.translate(-p.part.pivot.x, -p.part.pivot.y, -p.part.pivot.z);
                 Vector3f o = new Vector3f((float) (cam.x - e.getX()), (float) (cam.y - e.getY()), (float) (cam.z - e.getZ())); o.rotate(new Quaternionf(q).conjugate()).add(0, cg, 0).sub(p.part.pivot).rotate(new Quaternionf(turn).conjugate()).add(p.part.pivot);
-                c.commandQueue().order(2).submitCustomGeometry(ps, TYPE[kind], (po, b) -> { buf = b; pose = po; eye = o; flame(p, much); }); ps.popPose();
+                c.commandQueue().order(2).submitCustomGeometry(ps, TYPE[kind], (po, b) -> { buf = b; pose = po; eye = o; boolean foe = key.equals("fantom"); green = foe ? 0.42f : 1; blue = foe ? 0.55f : 1; flame(p, much); green = blue = 1; }); ps.popPose();
             }
         }
     }

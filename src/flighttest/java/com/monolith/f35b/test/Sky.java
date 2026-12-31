@@ -86,6 +86,8 @@ final class Sky {
     }
     static void hold() { run(() -> { if (real == null) { real = Util.timeSource; now = Util.getNanos(); Util.timeSource = () -> now; } }); }
     static void free() { run(() -> { if (real != null) { Util.timeSource = real; real = null; } }); }
+    /** The scene is over: both at once and between two ticks, or the mod's own film would look for a plan it has not got. */
+    static void strike() { run(() -> { place = null; Film.on = false; }); }
     /** One picture: the task is done just before it is drawn, and this comes back when it has been drawn. */
     static void frame(Runnable before) {
         int was = get(() -> { before.run(); return drawn; });
@@ -196,7 +198,7 @@ final class Sky {
                 long t0 = System.nanoTime(); String s = pack == null && all.size() == 1 ? "vanilla" : shader(pack); sleep(1500); String key = pack == null ? "none" : pack.replaceAll("[^A-Za-z0-9]", ""); say(String.format(Locale.ROOT, "shader %s: %s, %.1f s", key, s, (System.nanoTime() - t0) / 1e9));
                 hold(); scene(key, "a_rim", a, 12850, new V3(-13, 1.6, 7), 58); scene(key, "b_lit", a, 12850, new V3(12, 3.5, 9), 58); scene(key, "c_noon", a, 5000, new V3(-13, 5, 10), 64); ground(key, a); free();
             } catch (Throwable e) { say("WRONG: shader " + pack + ": " + e); e.printStackTrace(); free(); }
-            place = null; run(() -> Film.on = false);
+            strike();
         }
         window(1280, 720);
     }
@@ -262,9 +264,10 @@ final class Sky {
     private static java.lang.reflect.Field[] legs;
     /** Everything that is seen at this moment, where the script has it. */
     private static void put(SkyScript.Moment m) {
-        Set<String> here = new HashSet<>(); SkyFire.LIT.clear(); SkyFire.time = now / 1e9;
+        Set<String> here = new HashSet<>(); SkyFire.clear(); SkyFire.time = now / 1e9; wet(m);
         for (SkyScript.Act a : m.cast) {
-            if (!a.on) continue; here.add(a.key); Entity e = body(a);
+            if (!a.on) continue; if (a.id.equals("missile")) { if (CAST.get("foe") instanceof AircraftEntity of) SkyFire.ARROWS.add(new SkyFire.Arrow(a.p, a.q, of)); continue; }
+            here.add(a.key); Entity e = body(a);
             if (e instanceof AircraftEntity j) {
                 at(j, a.p, a.q); for (int i = 4; i < SkyScript.COUNT; i++) if (i < 29 || i > 31) vis(j, i, a.v[i]); if (j.vis[AircraftEntity.AB] > 0.02f) { SkyFire.LIT.put(j, j.vis[AircraftEntity.AB]); vis(j, AircraftEntity.AB, 0.45); } j.fanSpinPrev = j.fanSpin = (float) (now / 1e9 * 1400 * a.v[SkyScript.FAN] % 3600);
                 if (j instanceof com.monolith.f35b.entity.JetEntity w) w.sweep = w.sweepOld = (float) a.sweep; j.wheelRoll = j.wheelRollOld = (float) (a.walked % 3600);
@@ -282,6 +285,22 @@ final class Sky {
         Film.eye = new Vec3(m.eye.x, m.eye.y, m.eye.z); V3 f = m.look.forward(), u = m.look.up(); double yaw = Math.atan2(-f.x, f.z), h = Math.hypot(f.x, f.z), nose = Math.atan2(f.y, h);
         V3 right = new V3(-f.z, 0, f.x).norm(), up = right.cross(f).norm(); Film.yaw = (float) Math.toDegrees(yaw); Film.pitch = (float) -Math.toDegrees(nose); Film.roll = (float) Math.toDegrees(Math.atan2(-u.dot(right), u.dot(up))); Film.fov = (float) m.fov;
         Film.fog = m.fogTo > 0; Film.fogFrom = (float) m.fogFrom; Film.fogTo = (float) m.fogTo; Film.fogRgb = m.fogRgb; Film.fogOwn = (float) m.fogSky; hour(m.hour); lamps(m.lamps); lights(m.lights); Film.on = true;
+    }
+    /** The threads off the wing tips lie where the tips have been: the script is asked where that was. */
+    private static void wet(SkyScript.Moment m) {
+        double th = Math.PI * m.hour / 12000; SkyFire.sun = new org.joml.Vector3f((float) Math.cos(th), (float) Math.max(0.15, Math.sin(th)), 0.12f).normalize();
+        for (double[] q : m.puffs) SkyFire.PUFFS.add(new float[]{(float) q[0], (float) q[1], (float) q[2], (float) q[3], (float) q[4]}); SkyFire.FLARES.addAll(m.flares);
+        Map<String, SkyScript.Act> wet = new HashMap<>(); for (var a : m.cast) if (a.on && a.trail > 0) wet.put(a.key, a);
+        if (!wet.isEmpty()) {
+            int n = 13; double step = 0.055; Map<String, V3[][]> way = new HashMap<>(); for (String k : wet.keySet()) way.put(k, new V3[2][n]);
+            for (int i = 0; i < n; i++) { var then = i == 0 ? m : film.within(shot, shown - i * step); for (var a : then.cast) { V3[][] w = way.get(a.key); if (w != null) for (int k = 0; k < 2; k++) w[k][i] = a.at((k == 0 ? -1 : 1) * wet.get(a.key).trail, 0.03, -1.7); } }
+            for (var w : way.values()) for (V3[] t : w) { int have = 0; while (have < n && t[have] != null) have++; if (have > 1) SkyFire.THREADS.add(new SkyFire.Thread3(java.util.Arrays.copyOf(t, have), 0.05f, 0.26f, 0.60f)); }
+        }
+        for (var a : m.cast) if (a.on && a.id.equals("missile")) { V3[] way = new V3[15]; int have = 0; for (int i = 0; i < way.length; i++) { var then = i == 0 ? m : film.within(shot, shown - i * 0.045); var b = then.get(a.key); if (b == null) break; way[have++] = b.at(0, 0, -1.9); } if (have > 1) SkyFire.THREADS.add(new SkyFire.Thread3(java.util.Arrays.copyOf(way, have), 0.16f, 0.80f, 0.85f)); }
+        java.util.Random r = new java.util.Random(now); for (var a : m.cast) if (a.on) {
+            for (int i = 0; i < 26 * a.mist; i++) { double k = i % 2 == 0 ? 1 : -1; V3 p = a.at(k * a.trail * (0.14 + 0.52 * r.nextDouble()), 0.25 + 0.75 * r.nextDouble(), 0.6 - 4.6 * r.nextDouble()); SkyFire.PUFFS.add(new float[]{(float) p.x, (float) p.y, (float) p.z, (float) (0.55 + 0.95 * r.nextDouble()), (float) (0.13 + 0.12 * r.nextDouble())}); }
+            if (a.cone > 0) SkyFire.CONES.add(new SkyFire.Cone(a.p, a.q, (float) a.cone, 1));
+        }
     }
     private static void sit(Entity seat, Entity who) {
         try { var f = AircraftEntity.class.getDeclaredField("CREW"); f.setAccessible(true); var y = (com.monolith.f35b.entity.Seats.Sync) f.get(null); seat.getEntityData().set(y.who()[0], who.getId()); } catch (ReflectiveOperationException e) { say("WRONG: nobody can be seated: " + e); }
@@ -316,13 +335,16 @@ final class Sky {
     private static String at = "";
     private static final Set<String> BUILT = new HashSet<>();
     private static void order(String line) { var s = mc.getSingleplayerServer(); s.submit(() -> s.getCommands().performPrefixedCommand(s.createCommandSourceStack().withSuppressedOutput(), line)).join(); }
+    /** Land that is made while one waits: until no more of it has come for some seconds. */
+    private static void grown(int most) { long end = System.currentTimeMillis() + most * 1000L; int was = -1, calm = 0, n = 0; while (System.currentTimeMillis() < end && calm < 20) { sleep(500); n = get(() -> mc.level.getChunkSource().getLoadedChunksCount()); calm = n == was && n > 400 ? calm + 1 : 0; was = n; } say("chunks here " + n); }
     private static void settle(int most) { long end = System.currentTimeMillis() + most * 1000L; int calm = 0; while (System.currentTimeMillis() < end && calm < 8) { sleep(250); calm = get(() -> mc.levelRenderer.hasRenderedAllSections()) ? calm + 1 : 0; } }
     private static void go(String set) {
-        if (set.equals(at)) return; at = set; free(); place = null; run(() -> Film.on = false); dismiss(); lit = new java.util.BitSet(); LIGHTS.clear();
+        if (set.equals(at)) return; at = set; free(); strike(); dismiss(); lit = new java.util.BitSet(); LIGHTS.clear();
         V3 p = switch (set) { case "base" -> SkyShots.BASE.add(new V3(90, 26, 30)); case "sea" -> SkyShots.SEA.add(new V3(0, 40, 0)); case "field" -> SkyShots.FIELD.add(new V3(0, 60, 30)); case "gorge" -> SkyShots.GORGE; case "ridge" -> SkyShots.RIDGE; default -> SkyShots.AIR.add(new V3(0, 230, 0)); };
-        long t0 = System.currentTimeMillis(); int far = switch (set) { case "base", "field" -> 18; case "gorge", "ridge" -> 24; default -> 22; }; run(() -> mc.options.renderDistance().set(far));
-        if (BUILT.add(set)) { var srv = mc.getSingleplayerServer(); srv.submit(() -> { var l = srv.overworld(); switch (set) { case "base" -> { SkySet.base(l, (int) SkyShots.BASE.x, (int) SkyShots.BASE.z); for (int i = 0; i < SkyShots.LAMPS; i++) for (int k = -1; k <= 1; k += 2) l.setBlock(lamp(i, k), net.minecraft.world.level.block.Blocks.REDSTONE_LAMP.defaultBlockState(), 18); } case "sea" -> SkySet.sea(l, (int) SkyShots.SEA.x, (int) SkyShots.SEA.z, far + 3); case "field" -> SkySet.field(l, (int) SkyShots.FIELD.x, (int) SkyShots.FIELD.z); default -> { } } return 0; }).join(); say("laid " + set + ", " + (System.currentTimeMillis() - t0) / 1000 + " s"); }
+        long t0 = System.currentTimeMillis(); int far = switch (set) { case "base", "field" -> 18; case "gorge", "ridge" -> 24; case "sea" -> 30; default -> 22; }; run(() -> mc.options.renderDistance().set(far));
+        if (BUILT.add(set)) { var srv = mc.getSingleplayerServer(); srv.submit(() -> { var l = srv.overworld(); switch (set) { case "base" -> { SkySet.base(l, (int) SkyShots.BASE.x, (int) SkyShots.BASE.z); for (int i = 0; i < SkyShots.LAMPS; i++) for (int k = -1; k <= 1; k += 2) l.setBlock(lamp(i, k), net.minecraft.world.level.block.Blocks.REDSTONE_LAMP.defaultBlockState(), 18); } case "sea" -> SkySet.sea(l, (int) SkyShots.SEA.x, (int) SkyShots.SEA.z, far + 3); case "field" -> SkySet.field(l, (int) SkyShots.FIELD.x, (int) SkyShots.FIELD.z); case "air" -> SkySet.none(l, (int) SkyShots.AIR.x, (int) SkyShots.AIR.z, far + 3); default -> { } } return 0; }).join(); say("laid " + set + ", " + (System.currentTimeMillis() - t0) / 1000 + " s"); }
         order(String.format(Locale.ROOT, "tp @a %.1f %.1f %.1f 90 20", p.x, p.y, p.z)); sleep(4000);
+        if (set.equals("gorge") || set.equals("ridge")) grown(420);
         settle(set.equals("gorge") || set.equals("ridge") ? 420 : 120); say("the set " + set + " stands, " + (System.currentTimeMillis() - t0) / 1000 + " s, sections drawn " + get(() -> mc.levelRenderer.hasRenderedAllSections()));
     }
 
@@ -360,7 +382,7 @@ final class Sky {
                 while (k < marks.length) { double to = marks[k] * len; while (s < to - 1e-6) { double d = Math.min(0.05, to - s); pass(d * t.pace()); s += d; picture(s, null); n++; } for (int j = 0; j < 4; j++) { pass(0.0005); picture(s, null); } still(String.format("st_%02d_%s_%d%s", i, t.name(), k, up ? "u" : ""), 92); k++; }
                 free(); say(String.format(Locale.ROOT, "still %s: %d pictures, %.2f s each", t.name(), n, (System.nanoTime() - t0) / 1e9 / Math.max(1, n)));
             } catch (Throwable e) { free(); say("WRONG: shot " + t.name() + ": " + e); e.printStackTrace(); }
-            place = null; run(() -> Film.on = false);
+            strike();
         }
         window(1280, 720);
     }
@@ -401,7 +423,7 @@ final class Sky {
                 for (int j = 0; j < 6000 && open.get() > moments * 4; j++) sleep(5);
             }
             Open was = last[0]; picture(s, () -> expose(was, pool)); picture(s, null); picture(s, null); for (int j = 0; j < 6000 && open.get() > 0; j++) { if (j % 100 == 99) picture(s, null); sleep(10); }
-            free(); place = null; run(() -> Film.on = false); double took = (System.nanoTime() - t0) / 1e9; say(String.format(Locale.ROOT, "%s: rolled %s: %d pictures of %d, %.0f s, %.2f s a moment", written == b - a ? "ok" : "WRONG", t.name(), written, b - a, took, took / Math.max(1, (b - a) * moments)));
+            free(); strike(); double took = (System.nanoTime() - t0) / 1e9; say(String.format(Locale.ROOT, "%s: rolled %s: %d pictures of %d, %.0f s, %.2f s a moment", written == b - a ? "ok" : "WRONG", t.name(), written, b - a, took, took / Math.max(1, (b - a) * moments)));
         }
         window(1280, 720);
     }
@@ -413,7 +435,7 @@ final class Sky {
             for (int way = 0; way <= SkyFire.KINDS.length; way++) { SkyFire.kind = way; for (int j = 0; j < 5; j++) { pass(0.004); picture(when[i], null); } still("glow_" + who[i] + "_" + way, 92); }
             free();
         } catch (Throwable e) { free(); say("WRONG: glow " + who[i] + ": " + e); e.printStackTrace(); }
-        SkyFire.kind = 0; place = null; run(() -> Film.on = false); window(1280, 720);
+        SkyFire.kind = 1; strike(); window(1280, 720);
     }
     /** Do the shots of this group want real land under them? */
     static boolean wild(String group) {
