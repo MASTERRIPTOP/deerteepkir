@@ -232,16 +232,15 @@ final class Sky {
     }
 
     // ================================================================== the film itself
-    /** Glass and the soft smoke of this mod are drawn in ways of its own, which Iris does not know and leaves out: it is told what they are like. */
+    /** The mod itself tells Iris of its glass and its soft smoke; the fire of the film is told of here. */
     static void tellIris() {
         run(() -> {
             try {
                 Class<?> api = Class.forName("net.irisshaders.iris.api.v0.IrisApi"), kinds = Class.forName("net.irisshaders.iris.api.v0.IrisProgram"); Object in = api.getMethod("getInstance").invoke(null);
                 java.lang.reflect.Method m = null; for (var q : api.getMethods()) if (q.getName().equals("assignPipeline")) m = q; StringBuilder all = new StringBuilder(); for (Object k : kinds.getEnumConstants()) all.append(k).append(' '); say("iris knows " + all + (m == null ? "and takes no pipelines" : ""));
                 if (m == null) return;
-                var pipe = com.monolith.f35b.client.mesh.Clear.class.getDeclaredField("PIPE"); pipe.setAccessible(true); var soft = com.monolith.f35b.client.FxClient.class.getDeclaredField("SOFT"); soft.setAccessible(true);
-                m.invoke(in, pipe.get(null), kind(kinds, "ENTITIES_TRANSLUCENT", "ENTITIES")); m.invoke(in, ((net.minecraft.client.particle.SingleQuadParticle.Layer) soft.get(null)).pipeline(), kind(kinds, "PARTICLES_TRANSLUCENT", "PARTICLES", "TEXTURED")); for (int i = 0; i < SkyFire.KINDS.length; i++) m.invoke(in, SkyFire.PIPE[i], kind(kinds, SkyFire.KINDS[i], "ENTITIES"));
-                say("iris has been told of the glass and the smoke");
+                for (int i = 0; i < SkyFire.KINDS.length; i++) m.invoke(in, SkyFire.PIPE[i], kind(kinds, SkyFire.KINDS[i], "ENTITIES"));
+                say("iris has been told of the fire");
             } catch (Throwable e) { Throwable c = e; while (c.getCause() != null) c = c.getCause(); say("iris was told nothing: " + e + " / " + c); }
         });
     }

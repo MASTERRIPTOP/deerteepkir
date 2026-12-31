@@ -111,6 +111,7 @@ public final class FxClient {
     }
 
     public static void init() {
+        net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents.CLIENT_STARTED.register(mc -> { com.monolith.f35b.client.mesh.Packs.tell(SOFT.pipeline(), "PARTICLES_TRANSLUCENT", "PARTICLES", "TEXTURED"); com.monolith.f35b.client.mesh.Clear.tell(); });
         ParticleFactoryRegistry.getInstance().register(Fx.BALL, set -> { balls = set; return (o, l, x, y, z, vx, vy, vz, r) -> new Soft(l, x, y, z, vx * 0.6, vy * 0.6, vz * 0.6, set, BALL, r, 1); });
         ParticleFactoryRegistry.getInstance().register(Fx.GREAT_BALL, set -> (o, l, x, y, z, vx, vy, vz, r) -> new Soft(l, x, y, z, vx * 0.6, vy * 0.6, vz * 0.6, set, GREAT, r, 1));
         put(Fx.GREAT_SOOT, CLOUD);
