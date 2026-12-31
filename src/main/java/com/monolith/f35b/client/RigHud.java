@@ -34,7 +34,7 @@ public final class RigHud implements HudElement {
             text(g, 8, y, t("oreshnik_flight"), AMBER);
             for (int[] f : RigClient.FLYING) text(g, 8, y += 11, f[2] > 0 ? t("impact", f[0], f[1], String.format("%.1f", f[2] / 20.0)) : t("hit", f[0], f[1]), f[2] > 0 ? GREEN : RED);
         }
-        if (t == null) return;
+        if (t == null || com.monolith.f35b.client.cabin.Under.inside) return;       // in there the instruments say it
         float pt = delta.getGameTimeDeltaPartialTick(false);
         if (RigClient.noise > 0.05f) DroneHud.snow(g, w, h, RigClient.noise * 0.8f, 0x80);
         if (t.spec.jam) { jammer(g, mc, t, w, h, pt); return; }

@@ -31,7 +31,7 @@ import java.util.Map;
 
 /** Draws a cabin: the furniture with its moving controls, then everything that glows, live. */
 public final class Cabin {
-    private static final Identifier TEX = MonolithF35B.id("textures/entity/cabin.png"), LAND = MonolithF35B.id("cabin_land");
+    static final Identifier TEX = MonolithF35B.id("textures/entity/cabin.png"), LAND = MonolithF35B.id("cabin_land");
     private static final int BRIGHT = 0xF000F0, GREEN = 0x5CFF8A, AMBER = 0xFFB640, WHITE = 0xF2F6F4, RED = 0xFF4A3A, CYAN = 0x66E0FF, DIM = 0x2E6E46, BLACK = 0x050B09;
     private static final Map<String, float[]> UV = new HashMap<>();
     private static String glyphs = "";
@@ -52,6 +52,17 @@ public final class Cabin {
         if (m.crew.isEmpty()) return 1e9;
         Vector3f e = q.transform(new Vector3f(m.crew.get(0).eye()).sub(0, cg, 0));
         return Math.sqrt(cam.pos.distanceToSqr(s.x + e.x, s.y + e.y, s.z + e.z));
+    }
+
+    /** Only the shape of it, before everything else, in a way of its own. */
+    static void shape(CabinMesh m, PoseStack ps, SubmitNodeCollector out, Live l, RenderType type, Vector3f eye) {
+        for (CabinMesh.Part p : m.parts.values()) {
+            if (p.name.endsWith("@glass") || p.name.startsWith("helmet") || p.empty() || CabinMesh.away(p.name, l)) continue;
+            List<CabinMesh.Motion> mo = m.motion(p.name, l, false);
+            ps.pushPose(); for (CabinMesh.Motion t : mo) t.apply(ps);
+            out.order(-1).submitCustomGeometry(ps, type, (po, buf) -> p.emit(po, buf, 0xF000F0, 1f, l.left, mo.isEmpty() ? eye : null));
+            ps.popPose();
+        }
     }
 
     /** ps: at the origin of the hull model. d: distance of the eyes. */

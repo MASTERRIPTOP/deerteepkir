@@ -30,7 +30,7 @@ public final class PickupHud implements HudElement {
         float[] v = t.vis;
         boolean tool = PickupClient.operator() && t.spec.weapon != Pickup.HMG && t.spec.weapon != Pickup.ROCKETS, gun = PickupClient.operator() && !tool, rockets = t.spec.weapon == Pickup.ROCKETS, armed = t.spec.weapon != Pickup.NONE && t.spec.weapon != Pickup.WATER, tank = t.spec.role >= Pickup.DIG && t.spec.role != Pickup.LIFT && t.spec.role != Pickup.BRIDGE && t.spec.role != Pickup.HOME && t.spec.role < Pickup.TAXI;
         if (tool) { double d = PickupClient.range, reach = t.spec.arm == null ? 60 : t.spec.arm[1] + t.spec.arm[3] + (t.spec.role == Pickup.DIG ? t.spec.arm[2] : 0); cross(g, cx, cy, d > 0 && d < reach + 1.5 ? v[BUSY] > 0.5f ? AMBER : GREEN : RED, false); }
-        if (gun) {
+        if (gun && !com.monolith.f35b.client.cabin.Under.inside) {
             int c = v[AMMO] > 0 && v[RELOAD] <= 0 ? GREEN : AMBER;
             cross(g, cx, cy, c, false);
             V3 b = Pickup.bore(t.st, v[AZ], v[EL]), o = Pickup.onGun(t.spec, t.st, v[AZ], v[EL], 0, t.spec.muzzleY, t.spec.hingeZ);

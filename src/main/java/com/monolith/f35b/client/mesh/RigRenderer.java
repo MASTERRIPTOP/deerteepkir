@@ -58,6 +58,8 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
         public final List<Crew.Rider> riders = new ArrayList<>();
         public boolean within;
         public float time, mast;
+        /** I sit in it with the hatch shut: the room in place of the machine. */
+        public com.monolith.f35b.client.cabin.Under.Room room;
     }
 
     @Override public RigRenderState createRenderState() { return new RigRenderState(); }
@@ -76,6 +78,7 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
         s.within = cabin != null && (s.eye == 0 || e != RigClient.rig && Minecraft.getInstance().options.getCameraType().isFirstPerson() && e.hasPassenger(Minecraft.getInstance().player));
         s.live = Gauges.of(e, s.q, s.v, pt);
         if (cabin != null) Crew.seat(s.riders, e, s.q, cabin, s.live, null, s.within, pt);
+        s.room = e == RigClient.rig ? com.monolith.f35b.client.cabin.Under.room(e, s.q, s.v, pt) : null;
     }
 
     @Override protected AABB getBoundingBoxForCulling(RigEntity e) { return e.getBoundingBox().inflate(k.front, k.kin == Rig.TOPOL ? 22 : k.erects ? 11 : k.jam ? 7 : 5, k.front); }
@@ -91,6 +94,7 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
         float[] v = s.v;
         Rig.State st = new Rig.State();                                 // only the two angles matter here
         st.az = v[AZ]; st.el = v[EL];
+        if (s.room != null) { ps.pushPose(); ps.mulPose(s.q); com.monolith.f35b.client.cabin.Under.draw(s.room, mesh, 0, (float) k.cg, ps, out, cam, light); ps.popPose(); return; }
         ps.pushPose();
         ps.mulPose(s.q);
         ps.translate(0f, (float) -k.cg, 0f);

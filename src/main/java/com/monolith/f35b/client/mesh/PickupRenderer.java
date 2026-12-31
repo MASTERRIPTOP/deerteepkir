@@ -59,6 +59,8 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
         public boolean inside;
         public final List<Crew.Rider> riders = new ArrayList<>();
         public Live live;
+        /** I sit in it with the hatch shut: the room in place of the machine. */
+        public com.monolith.f35b.client.cabin.Under.Room room;
     }
 
     @Override public State createRenderState() { return new State(); }
@@ -83,6 +85,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             s.crane = (float) Math.atan2(-s.bed.x, -s.bed.z + 2.75f);
         }
         s.live = Gauges.of(e, s.q, s.v, pt);
+        s.room = mine ? com.monolith.f35b.client.cabin.Under.room(e, s.q, s.v, pt) : null;
         CabinMesh cabin = CabinMesh.of(e.spec.id);
         for (Entity p : e.getPassengers()) {
             int i = e.seatOf(p);
@@ -114,6 +117,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
     public void submit(State s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
         if (mesh == null) { mesh = ObjMesh.load(MonolithF35B.id("meshes/" + s.spec.id + ".obj"), MonolithF35B.id("meshes/" + s.spec.id + "_parts.json")); tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + s.spec.id + "_mesh.skin")); }
         if (mesh.parts.isEmpty()) return;
+        if (s.room != null) { ps.pushPose(); ps.mulPose(s.q); com.monolith.f35b.client.cabin.Under.draw(s.room, mesh, 0, (float) s.spec.cg, ps, out, cam, s.lightCoords); ps.popPose(); return; }
         com.monolith.f35b.client.suit.Liveries.begin(s);
         RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = Clear.of(tex);
         int light = s.lightCoords;

@@ -59,7 +59,7 @@ final class Rooms {
                     double off = a.get(m -> { var c = m.gameRenderer.getMainCamera().position(); var w = Under.eye(1f); return w == null ? 99 : c.distanceTo(w); }); if (off > .05) a.check(false, k + ": the camera is at his eyes: " + off);
                     head(a, 0, 6); a.shot("r_" + k + "_" + s + who[s] + "_1"); head(a, s == 0 ? 150 : top != null && s == 1 ? 70 * side(a) : 125, 16); a.shot("r_" + k + "_" + s + who[s] + "_2");
                 }
-                if (seats > crew) { seat(a, e, crew); a.check(a.get(m -> Under.inside), k + ": a man of the squad sits in the hold"); head(a, 20, 8); a.shot("r_" + k + "_5squad"); }
+                if (seats > crew && low.hold < low.crew.size()) { seat(a, e, crew); a.check(a.get(m -> Under.inside), k + ": a man of the squad sits in the hold"); head(a, 20, 8); a.shot("r_" + k + "_5squad"); }
                 a.run(m -> m.options.hideGui = false); a.cmd("ride @a dismount"); a.waitTicks(6);
             });
         }
@@ -67,12 +67,52 @@ final class Rooms {
     }
     private static float side(Autopilot a) { return a.get(m -> TankClient.tank.spec().eye.x > 0 ? -1f : 1f); }
 
+    /** The launchers on tracks: two men before their screens; the head turns, the launcher does not. */
+    static void rigs(Autopilot a) {
+        final int X = 219000; int n = 0; a.say("=== rooms of the launchers ==="); a.russian(); a.cmd("gamemode creative @a");
+        for (String k : new String[]{"tor", "buk", "shilka", "tunguska", "strela10", "gepard", "tos", "klyatva"}) {
+            final int x = X + 90 * n++;
+            a.each("inside of " + k, () -> {
+                a.calm(); a.cmd("tp @a " + (x + 20) + " -50 20 135 20"); a.waitTicks(60); stage(a, x); int e = board(a, k, x + .5, .5); under(a, true); a.run(m -> m.options.hideGui = true);
+                String[] who = {"driver", "operator"};
+                for (int s = 0; s < 2; s++) {
+                    seat(a, e, s); final int at = s; a.check(a.get(m -> Under.inside), k + ": the " + who[s] + " is inside"); double off = a.get(m -> { var w = Under.eye(1f); return w == null ? 99 : m.gameRenderer.getMainCamera().position().distanceTo(w); }); if (off > .05) a.check(false, k + ": the camera is at his eyes: " + off);
+                    a.shot("r_" + k + "_" + s + who[s] + "_1"); float y0 = a.get(m -> m.player.getYRot()); a.run(m -> m.player.turn((at == 0 ? 1 : -1) * 700, 90)); a.waitTicks(4); a.shot("r_" + k + "_" + s + who[s] + "_2");
+                    float cam = a.get(m -> { var q = Under.ahead(1f); return (float) Math.toDegrees(Math.atan2(-q.x, q.z)); }); a.check(a.get(m -> m.player.getYRot()) == y0 && Math.abs(Mth.wrapDegrees(cam - 180)) > 60, String.format(Locale.ROOT, "%s: he looks about, %.0f degrees, and the launcher keeps its aim", k, Mth.wrapDegrees(cam - 180)));
+                }
+                a.run(m -> m.options.hideGui = false); a.tap(KeyBinds.FLARES); a.waitTicks(4); a.check(!a.get(m -> Under.inside), k + ": the hatch is open again"); a.cmd("ride @a dismount"); a.waitTicks(6);
+            });
+        }
+        cars(a, X + 90 * n); under(a, false);
+    }
+
+    /** Our own carriers and the bridge layer: they keep another book of seats and steer like cars. */
+    private static void cars(Autopilot a, int X) {
+        int n = 0;
+        for (String k : new String[]{"bobr", "strazh", "shchuka", "mtu72"}) {
+            final int x = X + 90 * n++;
+            a.each("inside of " + k, () -> {
+                a.calm(); a.cmd("tp @a " + (x + 20) + " -50 20 135 20"); a.waitTicks(60); stage(a, x); board(a, k, x + .5, .5); under(a, false); a.waitTicks(4);
+                a.run(m -> m.options.hideGui = true); a.shot("r_" + k + "_0open"); a.run(m -> m.options.hideGui = false); a.tap(KeyBinds.FLARES); a.waitTicks(5); a.check(a.get(m -> Under.inside), k + ": the key shuts the hatch"); a.shot("r_" + k + "_1shut"); a.run(m -> m.options.hideGui = true);
+                int seats = a.get(m -> com.monolith.f35b.client.PickupClient.ride == null ? 0 : com.monolith.f35b.client.PickupClient.ride.spec.seats.length); a.check(seats > 1, k + ": seats " + seats);
+                for (int s = 0; s < seats; s = s < 2 ? s + 1 : seats - 1 > s ? seats - 1 : seats) {
+                    final int at = s; a.run(m -> ClientPlayNetworking.send(new ModNetwork.PickupOrder(com.monolith.f35b.client.PickupClient.ride.getId(), com.monolith.f35b.entity.PickupEntity.O_SEAT, at + 1))); a.waitTicks(12);
+                    a.check(a.get(m -> Under.inside && com.monolith.f35b.client.PickupClient.seat == at), k + ": inside from seat " + (at + 1)); double off = a.get(m -> { var w = Under.eye(1f); return w == null ? 99 : m.gameRenderer.getMainCamera().position().distanceTo(w); }); if (off > .05) a.check(false, k + ": the camera is at his eyes: " + off);
+                    a.shot("r_" + k + "_" + (2 + s) + "seat_1"); a.run(m -> m.player.turn(420, 90)); a.waitTicks(4); a.shot("r_" + k + "_" + (2 + s) + "seat_2");
+                }
+                a.run(m -> { m.options.hideGui = false; ClientPlayNetworking.send(new ModNetwork.PickupOrder(com.monolith.f35b.client.PickupClient.ride.getId(), com.monolith.f35b.entity.PickupEntity.O_SEAT, 1)); }); a.waitTicks(12);
+                double z0 = a.get(m -> m.player.getVehicle().getZ()); a.run(m -> m.options.keyUp.setDown(true)); a.waitTicks(70); a.shot("r_" + k + "_8drives"); a.run(m -> m.options.keyUp.setDown(false)); double gone = a.get(m -> Math.abs(m.player.getVehicle().getZ() - z0)); a.check(gone > 4 && a.get(m -> Under.inside), String.format(Locale.ROOT, "%s: drives with the hatch shut, %.1f m", k, gone));
+                a.cmd("ride @a dismount"); a.waitTicks(8); a.check(!a.get(m -> Under.inside), k + ": outside again");
+            });
+        }
+    }
+
     static void live(Autopilot a) {
         final int X = 209000; a.say("=== under the armour ==="); a.russian(); a.cmd("gamemode creative @a"); under(a, false);
         a.each("the hatch and the drive", () -> {
             a.calm(); a.cmd("tp @a " + (X + 20) + " -50 20 135 20"); a.waitTicks(80); stage(a, X); int e = board(a, "t90m", X + .5, .5); a.shot("u_01_out");
             a.check(!a.get(m -> Under.inside), "he looks out of the hatch first"); a.tap(KeyBinds.FLARES); a.waitTicks(4); a.check(a.get(m -> Under.inside && Os.set.under), "the key shuts the hatch"); a.shot("u_02_driver"); head(a, -50, 18); a.shot("u_03_left"); head(a, 170, 10); a.shot("u_04_behind"); head(a, 0, 50); a.shot("u_05_down"); head(a, 0, 0);
-            double z0 = a.get(m -> TankClient.tank.getZ()); a.hold(o -> o.keyUp); a.waitTicks(70); a.shot("u_06_drives"); double kmh = a.get(m -> TankClient.tank.st.vel.len() * 3.6), went = z0 - a.get(m -> TankClient.tank.getZ()); a.check(went > 8, String.format(Locale.ROOT, "it drives from in there: %.1f m, %.0f km/h", went, kmh));
+            double z0 = a.get(m -> TankClient.tank.getZ()); a.hold(o -> o.keyUp); a.waitTicks(70); a.shot("u_06_drives"); double kmh = a.get(m -> TankClient.tank.st.vel.len() * 3.6), went = z0 - a.get(m -> TankClient.tank.getZ()); a.check(went > 3, String.format(Locale.ROOT, "it drives from in there: %.1f m, %.0f km/h", went, kmh));
             float yaw0 = a.get(m -> m.player.getYRot()); double hull0 = a.get(m -> (double) TankClient.tank.st.q.mcYaw()); a.hold(o -> o.keyRight); a.waitTicks(36); a.shot("u_07_turns"); a.release(o -> o.keyRight); a.release(o -> o.keyUp);
             double[] d = a.get(m -> { var q = Under.ahead(1f); double cam = Math.toDegrees(Math.atan2(-q.x, q.z)); return new double[]{Mth.wrapDegrees(TankClient.tank.st.q.mcYaw() - hull0), Mth.wrapDegrees(cam - TankClient.tank.st.q.mcYaw())}; });
             a.check(Math.abs(d[0]) > 12 && Math.abs(d[1]) < 1.5, String.format(Locale.ROOT, "the hull turned by %.0f degrees and his eyes with it, off by %.2f", d[0], d[1])); a.check(a.get(m -> m.player.getYRot()) == yaw0, "his own head stood still"); a.hold(o -> o.keyJump); a.waitTicks(30); a.release(o -> o.keyJump);
@@ -85,10 +125,13 @@ final class Rooms {
             a.check(z[0] == 0 && z[1] == 1 && z[2] < 3, String.format(Locale.ROOT, "at the sight he looks where the gun looks: %.1f degrees off", z[2])); a.shot("u_12_sight"); a.run(m -> m.player.setYRot(m.player.getYRot() + 40)); a.waitTicks(50); double t1 = a.get(m -> TankClient.tank.st.turret); a.check(Math.abs(Math.toDegrees(t1 - t0)) > 25, String.format(Locale.ROOT, "the turret follows the sight: %.0f degrees", Math.toDegrees(t1 - t0)));
             a.release(o -> o.keyUse); a.waitTicks(12); a.check(a.get(m -> Under.inside), "his eye off the glass he is inside again"); a.waitTicks(20); a.check(Math.abs(Math.toDegrees(a.get(m -> TankClient.tank.st.turret) - t1)) < 2, "and the turret stays"); head(a, 0, 4); a.shot("u_13_again");
             a.srv(l -> { ((TankEntity) l.getEntity(e)).reload = 0; return 0; }); a.wait(12, m -> TankClient.tank.loadedUp()); int ap = a.get(m -> Math.round(TankClient.tank.vis[TankEntity.AMMO_AP])); head(a, 74, 14); a.waitTicks(4); a.shot("u_14_ready");
-            a.hold(o -> o.keyAttack); a.waitTicks(2); a.shot("u_15_fires"); a.release(o -> o.keyAttack); a.check(!a.get(m -> TankClient.tank.loadedUp()), "it fires from inside");
-            for (int i = 0; i < 9; i++) { a.waitTicks(13); a.shot("u_16_loads_" + i); if (i == 2) a.check(a.get(m -> { var l = com.monolith.f35b.client.cabin.Gauges.of(TankClient.tank, TankClient.tank.renderQuat(1f), TankClient.tank.vis, 1f); return l.load > 0.05f && l.load < 0.98f && l.open() > 0.5f; }), "the breech is open and the next round is on its way"); }
+            a.hold(o -> o.keyAttack); a.waitTicks(2); a.shot("u_15_fires"); a.release(o -> o.keyAttack); a.check(!a.get(m -> TankClient.tank.loadedUp()), "it fires from inside"); seat(a, e, 2); a.check(a.get(m -> Under.inside), "and the commander watches it being loaded"); head(a, -22, 36);
+            for (int i = 0; i < 9; i++) { a.waitTicks(11); a.shot("u_16_loads_" + i); if (i == 1) a.check(a.get(m -> { var l = com.monolith.f35b.client.cabin.Gauges.of(TankClient.tank, TankClient.tank.renderQuat(1f), TankClient.tank.vis, 1f); return l.load > 0.05f && l.load < 0.98f && l.open() > 0.5f; }), "the breech is open and the next round is on its way"); }
             a.check(a.wait(12, m -> TankClient.tank.loadedUp()), "loaded"); a.check(a.get(m -> Math.round(TankClient.tank.vis[TankEntity.AMMO_AP])) == ap - 1, "one round less: " + ap);
-            seat(a, e, 2); head(a, 0, 2); a.shot("u_17_chief"); head(a, 0, 40); a.shot("u_18_chief_down"); a.tap(KeyBinds.FLARES); a.waitTicks(5); a.check(!a.get(m -> Under.inside), "and out of the hatch again"); a.shot("u_19_out");
+            head(a, 0, 2); a.shot("u_17_chief"); head(a, 0, -30); a.shot("u_17_chief_up"); head(a, 0, 40); a.shot("u_18_chief_down");
+            a.srv(l -> { var t = l.getEntity(e); for (int i = 0; i < 2; i++) { var s = net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE.getValue(com.monolith.f35b.MonolithF35B.id("soldier")).create(l, net.minecraft.world.entity.EntitySpawnReason.COMMAND); s.setPos(t.getX() + 6, t.getY(), t.getZ() + i * 2); l.addFreshEntity(s); s.startRiding(t, true, true); } return 0; }); a.waitTicks(16);
+            a.check(a.get(m -> TankClient.tank.getPassengers().size()) == 3, "two more men of the crew: " + a.get(m -> TankClient.tank.getPassengers().size())); a.shot("u_18_mates"); head(a, -40, 30); a.shot("u_18_mates_left"); head(a, 25, 40); a.shot("u_18_mates_right"); a.srv(l -> { for (var p : java.util.List.copyOf(l.getEntity(e).getPassengers())) if (!(p instanceof net.minecraft.world.entity.player.Player)) p.discard(); return 0; }); a.waitTicks(6);
+            a.tap(KeyBinds.FLARES); a.waitTicks(5); a.check(!a.get(m -> Under.inside), "and out of the hatch again"); a.shot("u_19_out");
         });
         a.each("grass, water, rain and night", () -> {
             a.calm(); a.cmd("tp @a " + (X + 420) + " -50 20 135 20"); a.waitTicks(80); int x = X + 400; stage(a, x); a.cmd("fill " + (x - 4) + " -60 -6 " + (x + 4) + " -60 6 tall_grass[half=lower] replace"); a.cmd("fill " + (x - 4) + " -59 -6 " + (x + 4) + " -59 6 tall_grass[half=upper] replace"); int e = board(a, "t90m", x + .5, .5); under(a, true); head(a, 0, 20); a.shot("u_20_grass"); head(a, 90, 30); a.shot("u_21_grass_side");

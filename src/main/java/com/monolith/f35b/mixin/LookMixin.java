@@ -11,10 +11,10 @@ import org.spongepowered.asm.mixin.injection.ModifyVariable;
 @Mixin(Entity.class)
 public abstract class LookMixin {
     @ModifyVariable(method = "turn", at = @At("HEAD"), argsOnly = true, ordinal = 0)
-    private double monolith$yaw(double v) { return monolith$fine(v); }
+    private double monolith$yaw(double v) { return (Object) this == Minecraft.getInstance().player && com.monolith.f35b.client.cabin.Under.head(v, 0) ? 0 : monolith$fine(v); }
 
     @ModifyVariable(method = "turn", at = @At("HEAD"), argsOnly = true, ordinal = 1)
-    private double monolith$pitch(double v) { return monolith$fine(v); }
+    private double monolith$pitch(double v) { return (Object) this == Minecraft.getInstance().player && com.monolith.f35b.client.cabin.Under.head(0, v) ? 0 : monolith$fine(v); }
 
     private double monolith$fine(double v) {
         return Sight.zoomed && (Object) this == Minecraft.getInstance().player ? v * Sight.factor() : v;

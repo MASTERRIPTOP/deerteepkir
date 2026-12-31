@@ -125,13 +125,14 @@ public final class RigClient {
                 mc.player.setXRot(4);
             }
         }
-        if (t == null) { boardLongHull(mc); return; }
+        if (t == null) { com.monolith.f35b.client.cabin.Under.gone(mc); boardLongHull(mc); return; }
         if (mc.isPaused()) return;
         seated++;
         Options o = mc.options;
         boolean hands = mc.screen == null, topol = t.spec.kin == Rig.TOPOL, radar = t.spec.radar, far = t.spec.far, salvo = t.spec.salvo;
         while (KeyBinds.ENGINE.consumeClick()) if (drives) startStop(t, !engine);
         while (KeyBinds.HUD.consumeClick()) F35BClient.showHud = !F35BClient.showHud;
+        while (KeyBinds.FLARES.consumeClick()) if (com.monolith.f35b.client.cabin.Under.has(t, mc.player)) { com.monolith.f35b.client.cabin.Under.flip(); sound(t, MonolithF35B.SND_SERVO, 0.5f, 0.7f); }
         while (KeyBinds.AFTERBURNER.consumeClick()) if (guns && !topol) order(t, RELOAD_NOW, 0, 0);
         while (KeyBinds.VTOL.consumeClick()) {
             if (!guns) continue;
@@ -167,6 +168,7 @@ public final class RigClient {
         double up = Math.sin(Math.toRadians(Math.max(0, -mc.player.getXRot()))) * (topol ? 23 : far ? 17 : 13);
         t.lift += ((o.getCameraType().isFirstPerson() ? 0 : up) - t.lift) * 0.5;
         Sight.tick(aim);
+        com.monolith.f35b.client.cabin.Under.tick(mc, t);
         int seat = aim ? 2 : o.getCameraType().isFirstPerson() ? 0 : 1;
         if (seat != t.eye) { t.eye = seat; if (seated > 12) Sight.keepOn(mc.player, lookAt, t.eyeAt()); }
 

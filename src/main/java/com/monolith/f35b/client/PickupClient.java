@@ -92,7 +92,7 @@ public final class PickupClient {
             }
             boolean in = t != null && t != ride;
             ride = t; seat = s; seated = 0; horn = false; range = -1;
-            if (t == null) return;
+            if (t == null) { com.monolith.f35b.client.cabin.Under.gone(mc); return; }
             if (s == 0) {
                 t.locallyControlled = true; t.heard();
                 engine = t.st.engine > 0.5;
@@ -106,6 +106,7 @@ public final class PickupClient {
         Options o = mc.options;
         boolean hands = mc.screen == null;
         while (KeyBinds.HUD.consumeClick()) F35BClient.showHud = !F35BClient.showHud;
+        while (KeyBinds.FLARES.consumeClick()) if (com.monolith.f35b.client.cabin.Under.has(t, mc.player)) { com.monolith.f35b.client.cabin.Under.flip(); sound(t, MonolithF35B.SND_SERVO, 0.5f, 0.7f); }
         while (KeyBinds.VTOL.consumeClick()) if (hands) order(O_SEAT, 0);
         while (KeyBinds.GEAR.consumeClick()) if (hands) order(O_LIGHTS, 0);
         while (KeyBinds.YAW_RIGHT.consumeClick()) if (hands) order(O_TRUNK, 0);
@@ -134,6 +135,7 @@ public final class PickupClient {
             else o.setCameraType(before);
         }
         Sight.tick(aim);
+        com.monolith.f35b.client.cabin.Under.tick(mc, t);
         int e = aim ? 1 : 0;
         if (e != t.eye) { t.eye = e; if (range > 0) Sight.keepOn(mc.player, lookAt, t.eyeOf(s)); }
     }

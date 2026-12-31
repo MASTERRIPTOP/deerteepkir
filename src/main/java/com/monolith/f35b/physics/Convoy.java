@@ -97,7 +97,7 @@ public final class Convoy {
     public static final Spec BTM3 = new Spec("btm3").body(27300, 305, 36, 1.35).wheels(0, 1.2, 0.4, -2.100, -0.700, 0.700, 2.100).size(-3.55, 3.35, 1.55, 3.05, true).cargo(54, 0.22).role(Pickup.TRENCH).tool(4.55, 1, -0.8, 2.2).tracks(95, 1.02, new double[]{2.72, 0.74, 0.32}, new double[]{-2.7, 0.8, 0.33}, new double[]{-1.95, -1, -0.05, 0.9, 1.85}, -1.5, 0, 1.5)
             .seats(new Seat(DRIVER, -0.55, 1.92, -2.30, 0, 0), new Seat(CAB, 0.55, 1.92, -2.30, 0, 1));
     public static final Spec MTU72 = new Spec("mtu72").body(40000, 618, 58, 1.35).wheels(0, 1.395, 0.375, -2.400, -0.800, 0.800, 2.400).size(-3.45, 3.5, 1.8, 2.75, true).cargo(27, 0.06).role(Pickup.BRIDGE).tool(-3.55, 1.8, 0, 5).tracks(103, 0.885, new double[]{2.98, 0.72, 0.295}, new double[]{-3, 0.73, 0.29}, new double[]{-2.17, -1.315, -0.46, 0.395, 1.25, 2.105}, -1.72, 0, 1.72)
-            .seats(new Seat(DRIVER, 0.00, 0.66, -2.05, 0, -2), new Seat(CAB, 0.00, 0.70, -0.55, 0, -2));
+            .seats(new Seat(DRIVER, 0.00, 0.90, -2.05, 0, -2), new Seat(CAB, 0.00, 0.84, -0.55, 0, -2));
     public static final Spec KOMAR = new Spec("komar").body(78, 9, 95, 0.7).wheels(1, 0.504, 0.406, -0.840, 0.840).size(-1.316, 1.26, 0.504, 1.568, false).cargo(27, 2.6).hubs(true, new double[]{0, -0.84, 0}, new double[]{0, 0.84, 1, 0.88})
             .seats(new Seat(DRIVER, 0.00, 1.06, 0.20, 0, -2), new Seat(CAB, 0.00, 1.12, 0.64, 0, -2));
     public static final Spec OSA = new Spec("osa").body(74, 14, 112, 0.742).wheels(1, 0.504, 0.42, -0.868, 0.868).size(-1.358, 1.26, 0.504, 1.652, false).cargo(27, 2.8).hubs(true, new double[]{0, -0.868, 0}, new double[]{0, 0.868, 1, 0.88})
