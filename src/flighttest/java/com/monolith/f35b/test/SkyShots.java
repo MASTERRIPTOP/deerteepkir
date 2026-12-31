@@ -138,7 +138,7 @@ final class SkyShots {
         // ================================================================ II. up
         f.take("launch", 4, "sea", 1, (s, b, m) -> {
             m.hour = 23600; Act q = ship(m, s + 3); wing(m, q); double go = thrown(s + 0.42) - 8; Act a = rail(m, q, "cat", "su47", -5, go); if (go > 74) a.wet(7.6, cl((go - 74) / 20)); for (int i = 0; i < 22; i++) { double z = -8 + 4 * i; if (z < Math.min(80, go - 4)) blow(m, 100 + i, q.at(-5, deck(z) + 0.2, z), v(-2.5, 2.2, 0.8 * (odd(i, 3) - 0.5)), s, -9, 1.3, 4, 0.25, 1.5, 0.26, 0.7); }
-            V3 eye = q.at(-3.4, 19.9, 87); double past = go - 87; V3 to = a.at(0, 0.2, 1).add(v(0, (up ? 8 : 2.5) * (1 - step(go, 8, 62)), 0)); see(m, eye, to, up ? 0 : -6 * step(s, 0.7, 1.4), f.lens(lerp(40, 74, step(go, 20, 76)) - 22 * step(go, 110, 210), lerp(52, 88, step(go, 20, 76)) - 26 * step(go, 110, 210))); hand(m, s, 0.3 + 1.5 * Math.exp(-past * past / 700));
+            V3 eye = q.at(-3.4, 19.9, 87); double past = go - 87; V3 to = a.at(0, 0.2, 1).add(v(0, (up ? 0.15 : 0.035) * Math.max(0, 87 - go), 0)); see(m, eye, to, up ? 0 : -6 * step(s, 0.7, 1.4), f.lens(lerp(40, 74, step(go, 20, 76)) - 22 * step(go, 110, 210), lerp(50, 86, step(go, 50, 82)) - 26 * step(go, 110, 210))); hand(m, s, 0.3 + 1.5 * Math.exp(-past * past / 700));
         }, (s, b, x) -> { });
         f.take("abeam", 2, "sea", 1, (s, b, m) -> {
             m.hour = 23700; Act q = ship(m, s + 6); wing(m, q); double go = thrown(s + 0.95) - 8; Act a = rail(m, q, "cat", "rafale", 5, go); for (int i = 0; i < 22; i++) { double z = -8 + 4 * i; if (z < Math.min(80, go - 4)) blow(m, 130 + i, q.at(5, deck(z) + 0.2, z), v(-2.5, 2.0, 0.8 * (odd(i, 3) - 0.5)), s, -9, 1.3, 4, 0.25, 1.4, 0.26, 0.7); }
