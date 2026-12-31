@@ -47,7 +47,7 @@ public final class ShowClient {
     /** For the trials: how many threads stand in the sky and how many places they have together; how many lamps burned in the last picture. */
     public static int lamps; public static String told() { int n = 0; for (Thread t : ALL.values()) n += t.n; return ALL.size() + " threads, " + n + " places, " + lamps + " lamps"; }
 
-    public static void init() { ClientTickEvents.END_CLIENT_TICK.register(ShowClient::tick); RaceClient.init(); OpsClient.init(); }
+    public static void init() { ClientTickEvents.END_CLIENT_TICK.register(ShowClient::tick); RaceClient.init(); OpsClient.init(); MineClient.init(); }
 
     /** "~" and ticks behind the colours: how long the thread stands in the sky. */
     private static int life(String s) { int i = s.indexOf('~'); try { return i < 0 ? LIFE : Math.max(40, Math.min(LIFE, Integer.parseInt(s.substring(i + 1)))); } catch (NumberFormatException e) { return LIFE; } }
@@ -65,7 +65,7 @@ public final class ShowClient {
     private static boolean runs(Entity e) { return e instanceof AircraftEntity j ? j.vis[AircraftEntity.N1] > 0.12f || j.vis[AircraftEntity.ENGINE] > 0.5f : e instanceof HeliEntity h && h.vis[HeliEntity.ROTOR] > 0.15f; }
 
     private static void tick(Minecraft mc) {
-        LocalPlayer me = mc.player; if (mc.level == null || me == null) { ALL.clear(); here = null; RaceClient.leave(); OpsClient.leave(); return; } if (here != mc.level) { ALL.clear(); here = mc.level; } if (mc.isPaused()) return; tick++;
+        LocalPlayer me = mc.player; if (mc.level == null || me == null) { ALL.clear(); here = null; RaceClient.leave(); OpsClient.leave(); MineClient.leave(); return; } if (here != mc.level) { ALL.clear(); here = mc.level; } if (mc.isPaused()) return; tick++;
         while (KeyBinds.SMOKE.consumeClick()) press(mc, me);
         for (Thread t : ALL.values()) t.on = false;
         for (Entity e : mc.level.entitiesForRendering()) {

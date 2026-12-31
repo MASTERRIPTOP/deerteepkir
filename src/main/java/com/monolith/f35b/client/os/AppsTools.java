@@ -136,7 +136,7 @@ public final class AppsTools {
                 if (cache < 0) cache = Store.prune(Long.MAX_VALUE); u.text(L("Скачано с сервера: ", "Taken from the server: ") + (cache >> 20) + L(" МБ", " MB"), X, y + 3, INK); if (u.button(L("Очистить", "Clear"), X + w - 62, y, 62, 15)) { Store.prune(0); cache = -1; } y += 22; u.text(L("Папка для своих файлов:", "The folder for your files:"), X, y, DIM); y += 11; y += u.wrap(Media.root().toAbsolutePath().normalize().toString(), X, y, w, INK) + 5; if (u.button(L("Открыть папку", "Open the folder"), X, y, 100, 15)) try { net.minecraft.util.Util.getPlatform().openPath(Media.root()); } catch (RuntimeException | LinkageError ignored) { } y += 21;
                 u.wrap(L("media — музыка, фото, видео для себя. radio и tv — станции для всех, на сервере лежат в его папке monolith.", "media: music, photos and films for yourself. radio and tv: stations for everybody; on a server they lie in its own monolith folder."), X, y, w, DIM);
             }
-            u.text("MONOLITH OS 1.0", X, u.y + u.h - 11, 0xFF4A5A5C);
+            u.text("MONOLITH OS 1.0", X, u.y + u.h - 11, 0xFF4A5A5C); if (u.button(L("Все настройки игры", "All settings"), X + w - 124, u.y + u.h - 17, 124, 15)) { Minecraft q = Minecraft.getInstance(); q.setScreen(com.monolith.f35b.client.menu.SetupScreen.at(q.screen, new int[]{2, 4, 5, 0}[tab])); }
         }
     }
     private AppsTools() { }

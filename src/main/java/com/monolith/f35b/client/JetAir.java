@@ -51,7 +51,7 @@ public final class JetAir {
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(JetAir::tick);
         ShellEntity.smoke = JetAir::smoke;
-        WorldRenderEvents.END_MAIN.register(c -> { long t = System.nanoTime(); draw(c); ShowClient.draw(c); RaceClient.draw(c); JetFire.draw(c); cost += ((System.nanoTime() - t) / 1000.0 - cost) * 0.05; });
+        WorldRenderEvents.END_MAIN.register(c -> { long t = System.nanoTime(); draw(c); ShowClient.draw(c); RaceClient.draw(c); MineClient.draw(c); JetFire.draw(c); cost += ((System.nanoTime() - t) / 1000.0 - cost) * 0.05; });
     }
 
     private static double clamp(double x) { return Math.max(0, Math.min(1, x)); }

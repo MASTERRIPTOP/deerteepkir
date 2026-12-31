@@ -308,7 +308,16 @@ public final class Army {
     public static class Mine extends Shaped {
         /** Waits for something heavy; the small one is for boots. */
         public final boolean heavy;
-        public Mine(Properties p, VoxelShape s, boolean heavy) { super(p, s); this.heavy = heavy; }
+        /** What it is dug into, see {@link Mines}: 0 it lies in the open. */
+        public static final IntegerProperty SOIL = IntegerProperty.create("soil", 0, 7); private static final VoxelShape PATCH = Block.box(2, 0, 2, 14, 1, 14);
+        public Mine(Properties p, VoxelShape s, boolean heavy) { super(p, s); this.heavy = heavy; registerDefaultState(stateDefinition.any().setValue(SOIL, 0)); }
+        @Override protected void createBlockStateDefinition(StateDefinition.Builder<Block, BlockState> b) { b.add(SOIL); }
+        /** Under the ground it is felt by nobody but who holds a detector or a shovel. */
+        @Override protected VoxelShape getShape(BlockState s, BlockGetter l, BlockPos p, CollisionContext c) { return s.getValue(SOIL) == 0 ? super.getShape(s, l, p, c) : c instanceof net.minecraft.world.phys.shapes.EntityCollisionContext e && e.getEntity() instanceof Player q && Mines.feels(q) ? PATCH : Shapes.empty(); }
+        @Override public void setPlacedBy(Level l, BlockPos p, BlockState s, LivingEntity by, ItemStack i) { super.setPlacedBy(l, p, s, by, i); if (l instanceof ServerLevel sl) Mines.laid(sl, p, by); }
+        /** Whoever hacks at one that is dug in has it go off in his hands. */
+        @Override public BlockState playerWillDestroy(Level l, BlockPos p, BlockState s, Player by) { if (l instanceof ServerLevel sl && s.getValue(SOIL) != 0 && !by.hasInfiniteMaterials()) bang(sl, p); return super.playerWillDestroy(l, p, s, by); }
+        @Override protected void affectNeighborsAfterRemoval(BlockState s, ServerLevel l, BlockPos p, boolean moved) { if (!(l.getBlockState(p).getBlock() instanceof Mine)) Mines.gone(l, p); super.affectNeighborsAfterRemoval(s, l, p, moved); }
         @Override protected boolean canSurvive(BlockState s, net.minecraft.world.level.LevelReader l, BlockPos p) { return l.getBlockState(p.below()).isFaceSturdy(l, p.below(), Direction.UP); }
         @Override
         protected BlockState updateShape(BlockState s, net.minecraft.world.level.LevelReader l, net.minecraft.world.level.ScheduledTickAccess t, BlockPos p, Direction d, BlockPos q, BlockState n, RandomSource r) {

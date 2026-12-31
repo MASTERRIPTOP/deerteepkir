@@ -199,7 +199,7 @@ public final class Ops {
     private static final String[] CHIEFS = {"Полковник Крюк", "Майор Штиль", "Комбат Сокол", "Полковник Мрак", "Майор Рубин", "Комбат Гранит"};
     private static int tent;
     private static void tent(ServerLevel l, Op o, int u0, int v0, int w, int d) {
-        int y = 0; for (int u = 0; u < w; u++) for (int v = 0; v < d; v++) y = Math.max(y, top(l, at(o, u0 + u, v0 + v))); tent = y; BlockState c = of("canvas_olive"); int door = w / 2;
+        int y = l.getMinY(); for (int u = 0; u < w; u++) for (int v = 0; v < d; v++) y = Math.max(y, top(l, at(o, u0 + u, v0 + v))); tent = y; BlockState c = of("canvas_olive"); int door = w / 2;
         for (int u = 0; u < w; u++) for (int v = 0; v < d; v++) {
             boolean edge = u == 0 || v == 0 || u == w - 1 || v == d - 1; int low = top(l, at(o, u0 + u, v0 + v)); for (int k = low; k < y; k++) set(l, o, u0 + u, v0 + v, k, edge ? c : of("duckboard")); if (edge && !(v == d - 1 && (u == door || u == door - 1))) for (int k = 0; k < 2; k++) set(l, o, u0 + u, v0 + v, y + k, c);
             set(l, o, u0 + u, v0 + v, y + 2 + Math.min(v, d - 1 - v), v == 0 || v == d - 1 ? of("canvas_olive_slab") : c); if (!edge && Math.min(v, d - 1 - v) >= 2 && (u == 1 || u == w - 2)) set(l, o, u0 + u, v0 + v, y + 3, c);
@@ -209,7 +209,7 @@ public final class Ops {
     private static void goods(ServerLevel l, BlockPos b) { if (b != null && l.getBlockEntity(b) instanceof RandomizableContainerBlockEntity c) c.setLootTable(ResourceKey.create(Registries.LOOT_TABLE, MonolithF35B.id("chests/rounds")), RND.nextLong()); }
     /** Four posts and a net over the machine. */
     private static void shed(ServerLevel l, Op o, Direction g) {
-        int y = 0; for (int u = 5; u <= 13; u += 4) for (int v = -11; v <= 1; v += 4) y = Math.max(y, top(l, at(o, u, v))); y += 5;
+        int y = l.getMinY(); for (int u = 5; u <= 13; u += 4) for (int v = -11; v <= 1; v += 4) y = Math.max(y, top(l, at(o, u, v))); y += 5;
         for (int u : new int[]{5, 13}) for (int v : new int[]{-11, 1}) for (int k = top(l, at(o, u, v)); k < y; k++) set(l, o, u, v, k, Blocks.SPRUCE_FENCE.defaultBlockState()); for (int u = 5; u <= 13; u++) for (int v = -11; v <= 1; v++) if ((u * 7 + v * 13 & 15) != 3) set(l, o, u, v, y, of("camo_net_forest"));
     }
     /** What is to be blown up: crates in stacks, red drums beside them. */
@@ -225,7 +225,7 @@ public final class Ops {
     }
     private static void shield(ServerLevel l, Op o) { for (int s = -1; s <= 1; s += 2) for (int k = -1; k <= 1; k++) on(l, o, s * 3 + k, 0, 1, of("jersey_barrier", Direction.NORTH)); }
     private static Entity machine(ServerLevel l, Op o, String id, int u, int v) {
-        Entity e = BuiltInRegistries.ENTITY_TYPE.getOptional(MonolithF35B.id(id)).map(t -> t.create(l, EntitySpawnReason.TRIGGERED)).orElse(null); if (!(e instanceof Heavy h)) return null; int y = 0; for (int a = -2; a <= 2; a += 2) for (int b = -4; b <= 4; b += 2) y = Math.max(y, l.getHeight(Heightmap.Types.WORLD_SURFACE, at(o, u + a, v + b)[0], at(o, u + a, v + b)[1])); int ground = 0; for (int a = -2; a <= 2; a += 2) for (int b = -4; b <= 4; b += 2) { int[] q = at(o, u + a, v + b); BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(q[0], y, q[1]); while (p.getY() > l.getMinY() && (l.getBlockState(p).canBeReplaced() || l.getBlockState(p).getCollisionShape(l, p).isEmpty())) p.move(0, -1, 0); ground = Math.max(ground, p.getY() + 1); }
+        Entity e = BuiltInRegistries.ENTITY_TYPE.getOptional(MonolithF35B.id(id)).map(t -> t.create(l, EntitySpawnReason.TRIGGERED)).orElse(null); if (!(e instanceof Heavy h)) return null; int y = l.getMinY(); for (int a = -2; a <= 2; a += 2) for (int b = -4; b <= 4; b += 2) y = Math.max(y, l.getHeight(Heightmap.Types.WORLD_SURFACE, at(o, u + a, v + b)[0], at(o, u + a, v + b)[1])); int ground = l.getMinY(); for (int a = -2; a <= 2; a += 2) for (int b = -4; b <= 4; b += 2) { int[] q = at(o, u + a, v + b); BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(q[0], y, q[1]); while (p.getY() > l.getMinY() && (l.getBlockState(p).canBeReplaced() || l.getBlockState(p).getCollisionShape(l, p).isEmpty())) p.move(0, -1, 0); ground = Math.max(ground, p.getY() + 1); }
         int[] q = at(o, u, v); double at = ground + Breakup.height(e) + 0.1; float yaw = yaw(o); e.setPos(q[0] + 0.5, at, q[1] + 0.5); e.setYRot(yaw); h.rigid().pos = new V3(q[0] + 0.5, at, q[1] + 0.5); h.rigid().q = Quat.fromYawPitchRoll(yaw, 0, 0); h.rigid().vel = V3.ZERO; l.addFreshEntity(e); return e;
     }
 
@@ -258,7 +258,7 @@ public final class Ops {
     }
     static String task(Op o, boolean ru) { return switch (o.kind) { case RAID -> ru ? "Нажми на ящики склада и держись рядом: заряд ставится три секунды" : "Click the crates of the store and stay: the charge takes three seconds"; case HEIST -> ru ? "Сядь за управление и уходи по отметке" : "Take the controls and follow the mark"; case HUNT -> ru ? o.chief + ". Сними его и уходи" : "Take him out and get away"; default -> ""; }; }
     private static Entity thing(ServerLevel l, Op o) { if (o.thing == null || o.thing.isRemoved()) { UUID u = OsServer.uuid(o.target); Entity e = u == null ? null : l.getEntity(u); if (e != null) o.thing = e; } return o.thing; }
-    private static void count(ServerLevel l, Op o) { UUID f = OsServer.uuid(o.flag); if (f == null) return; o.have = l.getEntitiesOfClass(SoldierEntity.class, box(o, 90), s -> s.isAlive() && f.equals(s.home)).size(); }
+    private static void count(ServerLevel l, Op o) { UUID f = OsServer.uuid(o.flag); if (f == null) return; o.have = l.getEntitiesOfClass(SoldierEntity.class, box(o, 90), s -> s.isAlive() && f.equals(s.home) && !s.getStringUUID().equals(o.target)).size(); }
     private static AABB box(Op o, double r) { return new AABB(o.x - r, o.y - 40, o.z - r, o.x + r, o.y + 60, o.z + r); }
     /** What the squad came for is done; now it gets away. */
     private static void struck(Op o, ServerPlayer by) {
@@ -280,7 +280,7 @@ public final class Ops {
     private static void cook(Op o) {
         ServerLevel l = world(); int[] when = {0, 9, 16, 24, 35, 49}; int k = -1; for (int i = 0; i < when.length; i++) if (when[i] == o.cook) k = i; if (o.cook++ > 60) { o.cook = -1; return; } if (k < 0 || o.dump.isEmpty()) return; int n = o.dump.size(); int[] d = o.dump.get(k * (n - 1) / Math.max(1, when.length - 1)); double x = d[0] + 0.5, y = d[1] + 0.6, z = d[2] + 0.5;
         for (int[] q : o.dump) if (k == 0 || Math.abs(q[0] - d[0]) + Math.abs(q[2] - d[2]) < 5) { BlockPos p = new BlockPos(q[0], q[1], q[2]); if (!l.getBlockState(p).isAir() && Army.BLOCKS.containsValue(l.getBlockState(p).getBlock())) { l.removeBlockEntity(p); l.setBlock(p, Blocks.AIR.defaultBlockState(), 2); } }
-        for (ServerPlayer p : l.players()) if (p.distanceToSqr(x, y, z) < 700 * 700) ServerPlayNetworking.send(p, new ModNetwork.Blast(x + (k % 3 - 1) * 1.6, y + 0.4 * k, z + (k % 2) * 1.5, k == 0 ? 3 : 4)); l.explode(null, x, y, z, k == 0 ? 6f : 3.5f, true, Level.ExplosionInteraction.NONE);
+        for (ServerPlayer p : l.players()) if (p.distanceToSqr(x, y, z) < 700 * 700) ServerPlayNetworking.send(p, new ModNetwork.Blast(x + (k % 3 - 1) * 1.6, y + 0.4 * k, z + (k % 2) * 1.5, k == 0 ? 3 : 4)); l.explode(null, x, y, z, k == 0 ? 6f : 3.5f, false, Level.ExplosionInteraction.NONE);
     }
 
     // ------------------------------------------------------------------ the hill

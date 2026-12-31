@@ -221,10 +221,11 @@ public final class Os {
             case "kill" -> card(L("ПОДБИТ: ", "DESTROYED: ") + vehicle(t.getStringOr("type", "")), (t.getStringOr("who", "").isEmpty() ? "" : t.getStringOr("who", "") + "  ·  ") + t.getIntOr("far", 0) + L(" м", " m"), 0xFF4CD08C);
             case "trophy" -> card(L("ТРОФЕЙ: ", "TROPHY: ") + vehicle(t.getStringOr("type", "")), t.getStringOr("how", "").equals("stolen") ? L("Угнан у: ", "Taken from: ") + t.getStringOr("from", "?") : L("Поднят из обломков. Был у: ", "Raised from a wreck. Belonged to: ") + t.getStringOr("from", "?"), 0xFFF0B04A);
             case "trophies" -> AppsDuel.Hangar.data = t; case "arena" -> AppsDuel.Arena.data = t;
-            case "note" -> note(L(t.getStringOr("ru", ""), t.getStringOr("en", "")));
+            case "note" -> note(named(L(t.getStringOr("ru", ""), t.getStringOr("en", ""))));
             case "lead" -> { int[] to = {t.getIntOr("x", 0), t.getIntOr("y", 0), t.getIntOr("z", 0)}; if (route == null || !java.util.Arrays.equals(route, to)) lead(to[0], to[1], to[2], t.getStringOr("n", "")); }
             case "k.no" -> AppSkin.refused = L(t.getStringOr("ru", ""), t.getStringOr("en", ""));
             case "auction" -> AppAuction.hear(t);
+            case "mines" -> com.monolith.f35b.client.MineClient.hear(t);
             case "ops", "ops.way" -> com.monolith.f35b.client.OpsClient.hear(op, t);
             case "race.all", "race.go", "race.beat" -> com.monolith.f35b.client.RaceClient.hear(op, t);
             case "wounded" -> wounded(t);
@@ -268,6 +269,8 @@ public final class Os {
     // ------------------------------------------------------------------ in the pocket
     public static boolean carried() { var p = Minecraft.getInstance().player; if (p == null) return false; for (int i = 0; i < p.getInventory().getContainerSize(); i++) if (p.getInventory().getItem(i).is(OsBlocks.PDA)) return true; return false; }
     private static boolean pocket;
+    /** The server names what is not ours by its number, {minecraft:diamond}: the word for it is put here, in the language of the game. */
+    public static String named(String s) { int a = s.indexOf('{'), b = s.indexOf('}', a + 1); if (a < 0 || b < 0) return s; var k = net.minecraft.resources.Identifier.tryParse(s.substring(a + 1, b)); return s.substring(0, a) + (k == null ? "?" : new ItemStack(net.minecraft.core.registries.BuiltInRegistries.ITEM.getValue(k)).getHoverName().getString()) + named(s.substring(b + 1)); }
     public static void note(String s) { card("МОНОЛИТ ОС", s, accent(), 3500); }
     public static void card(String title, String text, int colour) { event(title, text, colour, 6000, "", ""); }
     private static void card(String title, String text, int colour, int ms) { if (ms > 4000) event(title, text, colour, ms, "", ""); else show(title, text, colour, ms, ""); }
@@ -315,7 +318,7 @@ public final class Os {
         if (!screen) { cards(g, g.guiWidth() - 4, mc.screen == null ? Lands.below(g.guiWidth()) : 4); if (mc.screen == null) Lands.hud(g, d); } AppVoice.hud(g);
         if (screen) return; var f = mc.font; if (!pocket) { shots(g, f); return; }
         MiniMap.draw(g, d);
-        if (route != null && set.hudRoute) {
+        if (route != null && set.hudRoute && !com.monolith.f35b.client.RaceClient.on) {                       // in a race the rings and the clock stand there
             double dx = route[0] + 0.5 - mc.player.getX(), dz = route[2] + 0.5 - mc.player.getZ(); int m = (int) Math.hypot(dx, dz);
             float a = net.minecraft.util.Mth.wrapDegrees((float) Math.toDegrees(Math.atan2(-dx, dz)) - mc.player.getYRot());
             String far = "  " + (m < 1000 ? m + L(" м", " m") : m / 100 / 10.0 + L(" км", " km")); int w = net.minecraft.util.Mth.clamp(f.width(routeName + far) + 12, 120, 190), room = w - 12 - f.width(far), x = g.guiWidth() / 2, y = 26; g.fill(x - w / 2, y, x + w / 2, y + 22, 0xA00C1414); g.fill(x - w / 2, y + 21, x + w / 2, y + 22, accent());

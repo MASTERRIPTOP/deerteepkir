@@ -159,6 +159,7 @@ public final class OsServer {
         if (op.equals("link")) { Bridge.order(p, t); return; }
         if (op.equals("auction")) { Auction.hear(p, t); return; }
         if (op.equals("ops")) { com.monolith.f35b.war.Ops.hear(p, t); return; }
+        if (op.equals("mines")) { com.monolith.f35b.block.Mines.found(p, new BlockPos(t.getIntOr("x", 0), t.getIntOr("y", 0), t.getIntOr("z", 0))); return; }
         if (Bazaar.hear(p, op, t)) return;
         CompoundTag me = man(p);
         switch (op) {
@@ -232,6 +233,8 @@ public final class OsServer {
 
     // ------------------------------------------------------------------ messages
     private static CompoundTag called(ServerPlayer o) { CompoundTag c = new CompoundTag(); c.putString("n", o.getGameProfile().name()); return c; }
+    /** Whether the two talk on one frequency, also while the other one is away. */
+    public static boolean mates(ServerPlayer p, String id) { String f = freq(p); UUID u = uuid(id); CompoundTag c = u == null || f.isEmpty() ? null : MEN.get(u); return c != null && f.equals(c.getStringOr("freq", "")); }
     static List<ServerPlayer> mates(String f) { List<ServerPlayer> l = new ArrayList<>(); if (!f.isEmpty()) for (ServerPlayer o : players()) if (freq(o).equals(f)) l.add(o); return l; }
     /** The same as writing it in the pocket computer: "c" is the country's own channel. */
     public static void speak(ServerPlayer p, String ch, String text) { CompoundTag t = new CompoundTag(); t.putString("ch", ch); t.putString("text", text); try { say(p, t); } catch (IOException e) { System.err.println("[monolith_f35b] a word could not be kept: " + e); } }

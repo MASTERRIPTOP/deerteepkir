@@ -27,7 +27,7 @@ public final class AppAuction extends App {
     private static String left(long ms) { if (ms <= 0) return L("конец", "over"); long s = ms / 1000; return s >= 86400 ? s / 86400 + L(" д ", " d ") + s / 3600 % 24 + L(" ч", " h") : s >= 3600 ? s / 3600 + L(" ч ", " h ") + s / 60 % 60 + L(" м", " m") : s / 60 + ":" + String.format(Locale.ROOT, "%02d", s % 60); }
     private static ItemStack picture(CompoundTag c) { String t = c.getStringOr("type", ""); Identifier k = Identifier.tryParse(t.indexOf(':') < 0 ? MonolithF35B.id(t).toString() : t); return k == null ? ItemStack.EMPTY : BuiltInRegistries.ITEM.getOptional(k).map(ItemStack::new).orElse(ItemStack.EMPTY); }
     private static void draw(Ui u, CompoundTag c, int x, int y, float k) { ItemStack s = picture(c); if (s.isEmpty()) return; u.g.pose().pushMatrix(); u.g.pose().translate(x, y); u.g.pose().scale(k, k); u.item(s, 0, 0); u.g.pose().popMatrix(); }
-    private static String name(CompoundTag c) { return L(c.getStringOr("n", "?"), c.getStringOr("en", "?")); }
+    private static String name(CompoundTag c) { return Os.named(L(c.getStringOr("n", "?"), c.getStringOr("en", "?"))); }
 
     @Override
     public void frame(Ui u) {
