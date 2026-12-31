@@ -20,6 +20,6 @@ import org.spongepowered.asm.mixin.Shadow;
 public abstract class WardHandMixin {
     @Shadow @Final protected ServerPlayer player;
     @WrapMethod(method = "destroyBlock") private boolean monolith_world$dig(BlockPos p, Operation<Boolean> o) { return Ward.trusted(player) ? Ward.work(() -> o.call(p)) : o.call(p); }
-    @WrapMethod(method = "useItemOn") private InteractionResult monolith_world$build(ServerPlayer who, Level l, ItemStack i, InteractionHand h, BlockHitResult at, Operation<InteractionResult> o) { return Ward.trusted(who) ? Ward.work(() -> o.call(who, l, i, h, at)) : o.call(who, l, i, h, at); }
+    @WrapMethod(method = "useItemOn") private InteractionResult monolith_world$build(ServerPlayer who, Level l, ItemStack i, InteractionHand h, BlockHitResult at, Operation<InteractionResult> o) { if (Ward.trusted(who)) return Ward.work(() -> o.call(who, l, i, h, at)); InteractionResult r = o.call(who, l, i, h, at); if (!r.consumesAction()) Ward.keeps(who, l, at.getBlockPos()); return r; }
     @WrapMethod(method = "useItem") private InteractionResult monolith_world$use(ServerPlayer who, Level l, ItemStack i, InteractionHand h, Operation<InteractionResult> o) { return Ward.trusted(who) ? Ward.work(() -> o.call(who, l, i, h)) : o.call(who, l, i, h); }
 }

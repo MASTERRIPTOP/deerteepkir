@@ -127,6 +127,8 @@ public final class Ward {
         if (to.isAir() || b instanceof LiquidBlock && !from.isAir()) return !(a instanceof LiquidBlock || a instanceof FallingBlock || a instanceof LightBlock || brittle(l, p) || planned(p) != a);
         return !(b instanceof LightBlock || b instanceof BaseTorchBlock && !(b instanceof RedstoneTorchBlock) || b == planned(p));
     }
+    /** Nothing was laid here, but his own game has taken the block out of his hand already: it is told what he really has. */
+    public static void keeps(ServerPlayer p, Level l, BlockPos at) { if (on(l) && at(at.getX(), at.getZ())) p.containerMenu.sendAllDataToRemote(); }
     /** For the staff: how this very block is kept, as if a stranger were at it. */
     static String verdict(Level l, BlockPos p) {
         Site s = Planet.get().layout.at(Geo.wrap(p.getX()), Geo.wrap(p.getZ())); boolean in = on(l) && is(s); StringBuilder b = new StringBuilder("MWWARD " + p.toShortString() + " in=" + in + " sealed=" + (on(l) && sealed(s)) + " place=" + (s == null ? "-" : s.id) + " plan=" + net.minecraft.core.registries.BuiltInRegistries.BLOCK.getKey(planned(p)).getPath());
