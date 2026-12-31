@@ -145,8 +145,8 @@ setblock 705 151 900 minecraft:stone
 setblock 703 151 900 minecraft:repeater[facing=west,delay=4]
 setblock 702 151 900 minecraft:redstone_block
 setblock 710 150 900 minecraft:stone
-summon minecraft:falling_block 236.5 53.6 261.5 {BlockState:{Name:"minecraft:sand"},Time:1,CancelDrop:1b}
-summon minecraft:falling_block 710.5 153.6 900.5 {BlockState:{Name:"minecraft:sand"},Time:1,CancelDrop:1b}
+summon minecraft:falling_block 236.5 53.6 261.5 {BlockState:{Name:"minecraft:sand"},Time:1,DropItem:0b}
+summon minecraft:falling_block 710.5 153.6 900.5 {BlockState:{Name:"minecraft:sand"},Time:1,DropItem:0b}
 summon minecraft:tnt 239.5 51 261.5 {fuse:70}
 #wait 7
 execute if block 232 51 261 minecraft:piston[extended=false] if block 233 51 261 minecraft:stone run say CHECK_WARD_HOLDS_A_PISTON
