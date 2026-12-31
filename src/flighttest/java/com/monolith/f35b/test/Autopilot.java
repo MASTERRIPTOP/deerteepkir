@@ -191,6 +191,8 @@ public class Autopilot implements ClientModInitializer {
                     case "helis3" -> helis(java.util.Set.of("ka50", "ah6"));
                     case "wings6" -> wings(176000, "f14", "mig21", "f18");
                     case "wings7" -> wings(181000, "tu22m", "f117", "tu95");
+                    case "politics" -> Realm.politics(this);
+                    case "prison" -> Realm.prison(this);
                     case "gunship" -> Newer.gunship(this);
                     case "shine", "skylight" -> Newer.shine(this);
                     case "tilt" -> { Newer.tilt(this); wings(198000, "v22"); }

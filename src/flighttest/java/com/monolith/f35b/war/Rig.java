@@ -22,6 +22,23 @@ public final class Rig {
     public static void tell(String ru, String en) { War.log(ru, en); }
     /** Puts him into a country with this rank. */
     public static void enlist(String man, String nation, int role) { War.Man m = War.man(man, null); m.nation = nation; m.role = role; if (role == War.LEADER) War.st.nations.get(nation).leader = man; War.changed(); }
+    /** The leader a made-up country came with goes back into the ranks. */
+    public static void demote(String nation) { for (var e : War.st.men.entrySet()) if (e.getKey().startsWith("00000000-0000-0000") && e.getValue().nation.equals(nation)) e.getValue().role = War.CITIZEN; War.changed(); }
+    public static void vote(String nation) { War.st.nations.get(nation).poll.till = War.now() - 1; Politics.minute(); }
+    /** Who leads and who was his officer. */
+    public static String rule(String nation) { StringBuilder b = new StringBuilder(); for (int r = War.LEADER; r >= War.OFFICER; r--) for (War.Man m : War.st.men.values()) if (m.nation.equals(nation) && m.role == r) b.append(b.isEmpty() ? "" : ", ").append(m.name).append(' ').append(r); return b.toString(); }
+    public static void seen(String man, int days) { War.st.men.get(man).seen = War.now() - days * 86_400_000L; }
+    public static int relation(String a, String b) { return War.relation(a, b); }
+    public static String bonus(ServerPlayer p) { return String.valueOf(Politics.bonus(p)); }
+    public static long gold(String nation) { return War.st.nations.get(nation).gold; } public static void gold(String nation, long n) { War.st.nations.get(nation).gold = n; War.changed(); }
+    public static void payday(String a, String b) { for (Politics.Deal d : War.pact(a, b).deals) if (d.kind.equals("tribute")) d.next = War.now() - 1; Politics.minute(); }
+    public static void expire(String a, String b) { for (Politics.Deal d : War.pact(a, b).deals) d.till = War.now() - 1; Politics.minute(); }
+    public static String deals(String a, String b) { StringBuilder s = new StringBuilder(); for (Politics.Deal d : War.pact(a, b).deals) s.append(s.isEmpty() ? "" : " ").append(d.kind); return s.toString(); }
+    public static void sure(boolean on) { Prison.sure = on; }
+    public static String cells(String nation) { StringBuilder b = new StringBuilder(); var l = War.st.nations.get(nation).cells; for (var h : l) b.append(' ').append(h.name).append(':').append(h.role); return l.size() + " " + b; }
+    public static String caches() { StringBuilder b = new StringBuilder().append(War.st.caches.size()).append(' '); for (var c : War.st.caches) b.append(c.x).append(' ').append(c.z).append(c.laid ? " laid" : " told"); return b.toString(); }
+    public static int[] cache() { var c = War.st.caches.get(0); return new int[]{c.x, c.z}; }
+    public static int capital(String nation) { return War.st.nations.get(nation).capital; }
     public static void quit(String man) { War.leave(man, false); }
     public static long purse(ServerPlayer p) { return War.man(p).money; }
     public static void purse(ServerPlayer p, long n) { War.man(p).money = n; War.dirty = true; War.mine(p); }

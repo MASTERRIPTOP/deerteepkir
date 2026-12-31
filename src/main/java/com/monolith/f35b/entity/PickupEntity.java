@@ -177,6 +177,8 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         if (d >= 0) { if (doorHold[d] == 0) playSound(MonolithF35B.SND_CAR_DOOR, 0.5f, 1.25f); doorHold[d] = 22; }
         else if (d == -1) gateHold = Math.max(gateHold, 24);
     }
+    /** For a prisoner: a place at no controls and at no gun. */
+    private int back() { for (int i = spec.seats.length - 1; i >= 1; i--) if (i != spec.gunner() && in(i) == null) return i; return -1; }
     private int free(int from) {
         int n = spec.seats.length;
         for (int k = 0; k < n; k++) { int i = (from + k) % n; if (in(i) == null) return i; }
@@ -188,7 +190,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         super.addPassenger(p);
         if (!level().isClientSide() && seatOf(p) < 0) {
             int w = p instanceof Player ? Seats.wished(this, p) : -1;
-            int f = w >= 0 && w < spec.seats.length && in(w) == null ? w : p instanceof SoldierEntity && spec.gunner() >= 0 && in(spec.gunner()) == null ? spec.gunner() : free(p instanceof Player ? 0 : 1);
+            int f = w >= 0 && w < spec.seats.length && in(w) == null ? w : p instanceof SoldierEntity s && s.yield > 0 ? back() : p instanceof SoldierEntity && spec.gunner() >= 0 && in(spec.gunner()) == null ? spec.gunner() : free(p instanceof Player ? 0 : 1);
             if (f >= 0) take(p, f);
         }
     }
@@ -312,7 +314,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
             if (pl != operator() || i == 0 || spec.weapon != Pickup.HMG) p.setYRot(p.getYRot() + turnLeft);
             turnLeft = 0;
         }
-        if (p instanceof SoldierEntity s && !level().isClientSide()) {
+        if (p instanceof SoldierEntity s && s.yield == 0 && !level().isClientSide()) {
             V3 b = Pickup.bore(st, vis[AZ], vis[EL]);
             float yaw = (float) Math.toDegrees(Math.atan2(-b.x, b.z));
             s.setYRot(yaw); s.setYBodyRot(yaw); s.setYHeadRot(yaw); s.setXRot((float) -Math.toDegrees(Math.asin(b.y)));

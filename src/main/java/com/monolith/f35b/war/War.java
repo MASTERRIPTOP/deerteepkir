@@ -62,22 +62,26 @@ public final class War {
 
     // ------------------------------------------------------------------ what is kept
     public static final class Man {
-        public String name = "", nation = "", call = ""; public int role, xp, taken, jobsToday; public long money, seen, joined, jobDay, skipped, saluted; public boolean plain; public Map<String, Long> kits = new HashMap<>(); public List<Jobs.Job> jobs = new ArrayList<>();
+        public String name = "", nation = "", call = ""; public int role, xp, taken, jobsToday, took; public long money, seen, joined, jobDay, tookDay, skipped, saluted; public boolean plain; public Map<String, Long> kits = new HashMap<>(); public List<Jobs.Job> jobs = new ArrayList<>();
         public Map<String, Integer> feats = new HashMap<>(); public List<Trophies.Trophy> trophies = new ArrayList<>(); public long arenaDay; public int arenaToday;
         /** How many countries he has founded, how often the window of a newcomer has met him, whether he has been given a pocket computer; frags and deaths; the rank and the money that wait for him from the war mod that came before. */
         public int founded, greeted, frags, deaths, heirRank; public boolean pocket; public long heirMoney;
     }
     public static final class Nation {
         public String id = "", name = "", tag = "", flag = "", banner = "", motto = "", leader = ""; public int color, tax = 5, join = ASK, taken, capital = -1; public long gold, born; public Set<String> asks = new HashSet<>(); public Map<String, Integer> store = new LinkedHashMap<>(); transient byte[] cloth;
+        /** The election that is on, and when the last one ended: see Politics. */
+        public Politics.Poll poll; public long polled;
+        /** Raiders who were taken alive. */
+        public List<Prison.Held> cells = new ArrayList<>();
         byte[] cloth() { if (cloth == null) { try { cloth = banner.isEmpty() ? new byte[0] : Base64.getDecoder().decode(banner); } catch (IllegalArgumentException e) { cloth = new byte[0]; } } return cloth; }
     }
     public static final class Region { public int cell; public String own = "", by = ""; public long at, shield, since; public float prog; transient int st, att, def; transient String why = ""; transient long rang; transient List<ServerPlayer> in = new ArrayList<>(); }
-    public static final class Pact { public int state; public long at; public int offer = -1; public String from = ""; }
+    public static final class Pact { public int state; public long at; public int offer = -1; public String from = ""; public List<Politics.Deal> deals = new ArrayList<>(); public Politics.Deal bid; }
     public static final class Event { public long time; public String ru = "", en = ""; }
     public static final class Hall { public int season; public long time; public List<String> nations = new ArrayList<>(), men = new ArrayList<>(); }
     static final class State {
         int season = 1; long started = System.currentTimeMillis(), nextId = 1; String window = "auto"; Map<String, Man> men = new HashMap<>(); Map<String, Nation> nations = new LinkedHashMap<>(); Map<Integer, Region> regions = new LinkedHashMap<>(); Map<String, Pact> pacts = new HashMap<>();
-        boolean heir;                                                                     // the war mod that came before has been taken over
+        List<Prison.Cache> caches = new ArrayList<>(); boolean heir;                                                                     // the war mod that came before has been taken over
         long bossNext, bossTill; int bossStage, bossX, bossZ;                             // the warlord, see Boss
         List<Event> log = new ArrayList<>(); List<Hall> hall = new ArrayList<>(); Map<String, Market.Shelf> market = new HashMap<>(); Market.Shock shock; long bonus;
     }
@@ -104,8 +108,8 @@ public final class War {
         });
         ServerLivingEntityEvents.AFTER_DEATH.register((who, src) -> { if (who instanceof SoldierEntity e && e.raider() && src.getEntity() instanceof ServerPlayer p) Jobs.did(p, "raid", "", 1); });
         ServerLivingEntityEvents.AFTER_DEATH.register((who, src) -> { if (server == null || !(who instanceof ServerPlayer p) || Arena.here(p.level())) return; man(p).deaths++; if (src.getEntity() instanceof ServerPlayer k && k != p) man(k).frags++; dirty = true; });
-        Commands.init(); Blame.init(); Arena.init(); Pregen.init(); com.monolith.f35b.trailer.Trailer.init(); com.monolith.f35b.show.AirShow.init(); com.monolith.f35b.race.Race.init(); com.monolith.f35b.os.Auction.init(); Ops.init(); com.monolith.f35b.block.Mines.init();
-        ServerTickEvents.END_SERVER_TICK.register(s -> { if (server == null) return; Arena.tick(); if (s.getTickCount() % 20 == 7) Blame.watch(); });
+        Commands.init(); Blame.init(); Arena.init(); Pregen.init(); com.monolith.f35b.trailer.Trailer.init(); com.monolith.f35b.show.AirShow.init(); com.monolith.f35b.race.Race.init(); com.monolith.f35b.os.Auction.init(); Ops.init(); Prison.init(); com.monolith.f35b.block.Mines.init();
+        ServerTickEvents.END_SERVER_TICK.register(s -> { if (server == null) return; Arena.tick(); if (s.getTickCount() % 20 == 7) Blame.watch(); if (s.getTickCount() % 10 == 3) Prison.second(); });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> Blame.clear());
     }
     /** The same man, the same country or an ally of it. */
@@ -208,6 +212,7 @@ public final class War {
 
     // ------------------------------------------------------------------ peace and war
     private static String key(String a, String b) { return a.compareTo(b) < 0 ? a + "|" + b : b + "|" + a; }
+    static Pact pact(String a, String b) { return st.pacts.get(key(a, b)); } static Pact pactOf(String a, String b) { return st.pacts.computeIfAbsent(key(a, b), k -> new Pact()); }
     static int relation(String a, String b) { if (a.isEmpty() || b.isEmpty()) return NEUTRAL; if (a.equals(b)) return ALLY; Pact p = st.pacts.get(key(a, b)); return p == null ? NEUTRAL : p.state; }
     public static boolean foes(ServerPlayer a, ServerPlayer b) { return server != null && fighting(side(a), side(b)); }
     static boolean fighting(String a, String b) { if (a.isEmpty() || b.isEmpty() || a.equals(b)) return false; Pact p = st.pacts.get(key(a, b)); return p != null && p.state == ENEMY && now() >= p.at; }
@@ -216,7 +221,7 @@ public final class War {
         Pact q = st.pacts.computeIfAbsent(key(a.id, b.id), k -> new Pact());
         switch (what) {
             case "war" -> {
-                if (q.state == ENEMY) return; boolean broken = q.state == ALLY; q.state = ENEMY; q.at = now() + Conf.main.war_delay_minutes * 60_000L; q.offer = -1;
+                if (q.state == ENEMY) return; long calm = Politics.truce(a.id, b.id); if (calm > 0) { note(p, "Перемирие ещё " + Politics.span(calm, true) + ". Войну объявить нельзя", "The truce holds for " + Politics.span(calm, false) + ". No war before that"); return; } boolean broken = q.state == ALLY; q.state = ENEMY; q.at = now() + Conf.main.war_delay_minutes * 60_000L; q.offer = -1;
                 log(broken ? a.name + " рвёт союз и объявляет войну: " + b.name : a.name + " объявляет войну: " + b.name, a.name + (broken ? " breaks the alliance and declares war on " : " declares war on ") + b.name);
                 com.monolith.f35b.os.Bridge.alarmLand(b.id, a.name + " объявляет нам войну. Начало через " + Conf.main.war_delay_minutes + " мин", a.name + " declares war on us. It begins in " + Conf.main.war_delay_minutes + " min");
                 for (ServerPlayer o : citizens(b.id)) card(o, "ВОЙНА", "WAR", a.name + " объявляет войну. Начало через " + Conf.main.war_delay_minutes + " мин", a.name + " declares war. It begins in " + Conf.main.war_delay_minutes + " min", 0xE8605A);
@@ -265,7 +270,7 @@ public final class War {
     }
     static ServerPlayer online(String id) { try { return server.getPlayerList().getPlayer(UUID.fromString(id)); } catch (IllegalArgumentException e) { return null; } }
     static void leave(String id, boolean kicked) {
-        Man m = st.men.get(id); if (m == null) return; Nation n = st.nations.get(m.nation); m.nation = ""; m.role = CITIZEN; if (n == null) return; com.monolith.f35b.os.Bridge.quit(id, n.id); ServerPlayer p = online(id); if (p != null && kicked) note(p, "Тебя исключили: " + n.name, "You have been put out of " + n.name); note(n.id, m.name + (kicked ? " исключён" : " уходит из страны"), m.name + (kicked ? " is put out" : " leaves the country"));
+        Man m = st.men.get(id); if (m == null) return; Nation n = st.nations.get(m.nation); m.nation = ""; m.role = CITIZEN; if (n == null) return; Politics.left(n, id); com.monolith.f35b.os.Bridge.quit(id, n.id); ServerPlayer p = online(id); if (p != null && kicked) note(p, "Тебя исключили: " + n.name, "You have been put out of " + n.name); note(n.id, m.name + (kicked ? " исключён" : " уходит из страны"), m.name + (kicked ? " is put out" : " leaves the country"));
         if (n.leader.equals(id)) { String next = null; Man best = null; for (var e : st.men.entrySet()) if (e.getValue().nation.equals(n.id) && (best == null || e.getValue().role > best.role || e.getValue().role == best.role && e.getValue().xp > best.xp)) { next = e.getKey(); best = e.getValue(); } if (next == null) end(n); else { n.leader = next; best.role = LEADER; log("У страны " + n.name + " новый лидер: " + best.name, best.name + " leads " + n.name + " now"); } }
         changed();
     }
@@ -388,7 +393,7 @@ public final class War {
     private static boolean wasOpen;
     private static void tick() {
         if (++tick % 20 != 0) return; front(); Jobs.roads(); Boss.second(); if (told && tick % 40 == 0) { told = false; nations(); tags(); }
-        if (tick % 1200 == 0) { Market.minute(); Donors.minute(); if (Conf.main.web_export) Web.write(); }
+        if (tick % 1200 == 0) { Market.minute(); Donors.minute(); Politics.minute(); if (Conf.main.web_export) Web.write(); }
         if (tick % (1200 * Conf.main.pay_minutes) == 0) harvest();
         if (tick % 100 == 0) { boolean o = open(now()); if (o != wasOpen) { wasOpen = o; if (!always() && !st.nations.isEmpty()) { log(o ? "Окно войны открыто" : "Окно войны закрыто", o ? "The hours of war have begun" : "The hours of war are over"); for (ServerPlayer p : players()) card(p, o ? "ОКНО ВОЙНЫ ОТКРЫТО" : "Окно войны закрыто", o ? "THE HOURS OF WAR" : "The hours of war are over", o ? "Можно захватывать области врага" : "До следующего раза области не взять", o ? "Regions of the enemy can be taken" : "No regions can be taken until next time", o ? 0xE8605A : 0x4CD08C); } } }
     }
@@ -447,8 +452,8 @@ public final class War {
             for (var e : all.subList(0, Math.min(120, all.size()))) { CompoundTag q = new CompoundTag(); q.putString("id", e.getKey()); q.putString("n", e.getValue().name); q.putInt("r", e.getValue().role); q.putInt("l", Jobs.level(e.getValue().xp)); q.putBoolean("on", online(e.getKey()) != null); men.add(q); }
             if (m.role >= OFFICER) for (String a : n.asks) { Man q = st.men.get(a); if (q == null) continue; CompoundTag x = new CompoundTag(); x.putString("id", a); x.putString("n", q.name); x.putInt("l", Jobs.level(q.xp)); asks.add(x); }
             n.store.forEach((k, v) -> { CompoundTag q = new CompoundTag(); q.putString("i", k); q.putInt("n", v); store.add(q); });
-            for (Nation o : st.nations.values()) if (o != n) { Pact x = st.pacts.get(key(o.id, n.id)); if (x == null) continue; CompoundTag q = new CompoundTag(); q.putString("id", o.id); q.putInt("s", x.state); q.putLong("in", Math.max(0, x.at - now())); q.putInt("o", x.offer); q.putBoolean("our", x.from.equals(n.id)); pacts.add(q); }
-            c.put("men", men); c.put("asks", asks); c.put("store", store); c.put("pacts", pacts); t.put("in", c);
+            for (Nation o : st.nations.values()) if (o != n) { Pact x = st.pacts.get(key(o.id, n.id)); if (x == null) continue; CompoundTag q = new CompoundTag(); q.putString("id", o.id); q.putInt("s", x.state); q.putLong("in", Math.max(0, x.at - now())); q.putInt("o", x.offer); q.putBoolean("our", x.from.equals(n.id)); Politics.write(x, n.id, q); pacts.add(q); }
+            c.put("men", men); c.put("asks", asks); c.put("store", store); c.put("pacts", pacts); Politics.write(n, p.getStringUUID(), c); Prison.write(n, p, c); t.put("in", c);
         }
         OsServer.tell(p, "mine", t);
     }
@@ -466,7 +471,7 @@ public final class War {
             case "kit", "promo", "salute", "paint", "plain" -> { Donors.hear(p, op, t); mine(p); }
             case "trophies" -> Trophies.write(p); case "arena" -> Arena.hear(p, t);
             case "duty" -> Duty.hear(p, t.getStringOr("q", ""));
-            default -> { citizens(p, op, t); mine(p); }
+            default -> { if (!Politics.hear(p, op, t) && !Prison.hear(p, op, t)) citizens(p, op, t); mine(p); }
         }
     }
 

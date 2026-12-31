@@ -78,6 +78,17 @@ public class SoldierEntity extends PathfinderMob {
 
     /** The vehicle or the flag this soldier belongs to, and his side. Server only. */
     public UUID home;
+    /** What his hands do when he has given himself up, and when they are tied: see act(). */
+    public static final int HANDS_UP = 3, HANDS_TIED = 1;
+    /** Whether he still fights, see war/Prison: who leads him, since when, whether he has been told to wait, has cuffs on, has once thought of giving up. */
+    public int yield, lags; public UUID captor; public long since; public boolean waits, cuffed, wavered;
+    /** He fights no more: the rifle is gone, his flag and his company count him no longer. */
+    public void give(int how) {
+        yield = how; enemy = big = null; grudge = null; if (company != null) { company.lose(this); company = null; } unit = -1; home = null; post = null; called = true; special = ItemStack.EMPTY; take(ItemStack.EMPTY); entityData.set(AIMING, false); entityData.set(CROUCH, 0f); getNavigation().stop(); act(how == com.monolith.f35b.war.Prison.UP ? HANDS_UP : how == com.monolith.f35b.war.Prison.TIED ? HANDS_TIED : 0);
+    }
+    public void halt() { getNavigation().stop(); }
+    public void walk(Vec3 to, double speed) { go(to, speed); }
+    public void eyes(Vec3 at) { aim(at); }
     /** So many times the life of his trade. */
     double life = 1;
     public String side;
@@ -130,7 +141,7 @@ public class SoldierEntity extends PathfinderMob {
         super.addAdditionalSaveData(o);
         if (home != null) o.putString("home", home.toString());
         if (side != null) o.putString("side", side);
-        o.putInt("slot", slot); o.putInt("role", role); o.putDouble("watch", watch); if (called) o.putBoolean("called", true);
+        o.putInt("slot", slot); o.putInt("role", role); o.putDouble("watch", watch); if (called) o.putBoolean("called", true); if (yield > 0) { o.putInt("yield", yield); o.putBoolean("cuffed", cuffed); o.putBoolean("waits", waits); if (captor != null) o.putString("captor", captor.toString()); }
         if (post != null) { o.putBoolean("posted", true); o.putInt("px", post.getX()); o.putInt("py", post.getY()); o.putInt("pz", post.getZ()); }
     }
 
@@ -140,7 +151,7 @@ public class SoldierEntity extends PathfinderMob {
         String h = n.getStringOr("home", "");
         try { home = h.isEmpty() ? null : UUID.fromString(h); } catch (IllegalArgumentException e) { home = null; }
         side = n.getStringOr("side", ""); if (side.isEmpty()) side = null;
-        slot = n.getIntOr("slot", 0); role = n.getIntOr("role", RIFLE); watch = (float) n.getDoubleOr("watch", 0); called = n.getBooleanOr("called", false);
+        slot = n.getIntOr("slot", 0); role = n.getIntOr("role", RIFLE); watch = (float) n.getDoubleOr("watch", 0); called = n.getBooleanOr("called", false); yield = n.getIntOr("yield", 0); cuffed = n.getBooleanOr("cuffed", false); waits = n.getBooleanOr("waits", false); captor = com.monolith.f35b.os.OsServer.uuid(n.getStringOr("captor", ""));
         if (n.getBooleanOr("posted", false)) post = new BlockPos(n.getIntOr("px", 0), n.getIntOr("py", 0), n.getIntOr("pz", 0));
     }
 
@@ -273,6 +284,7 @@ public class SoldierEntity extends PathfinderMob {
         super.tick();
         if (!(level() instanceof ServerLevel sl) || !isAlive() || staged) return;
         if (brain(sl)) return;
+        if (yield > 0) { if (!equipped) { equipped = true; dress(colours(sl)); take(ItemStack.EMPTY); act(yield == com.monolith.f35b.war.Prison.UP ? HANDS_UP : yield == com.monolith.f35b.war.Prison.TIED ? HANDS_TIED : 0); } com.monolith.f35b.war.Prison.tick(this, sl); return; }
         if (equipped && (tickCount + getId()) % 100 == 0) strength(false);
         if (!equipped) equip(); else if ((tickCount + getId()) % 60 == 0) { Look l = colours(sl); if (!l.equals(getAttached(Look.TYPE)) || !kit.equals(cut)) dress(l); }
         if (getVehicle() instanceof MonolithVehicle && !(getVehicle().getAttached(com.monolith.f35b.suit.Livery.TYPE) instanceof com.monolith.f35b.suit.Livery y && !y.flag().isEmpty()) && getAttached(Look.TYPE) instanceof Look l) { Look f = l.flag().isEmpty() ? l.flag(l.army()) : l; Entity b = home == null ? null : sl.getEntity(home); com.monolith.f35b.suit.Livery.mark(getVehicle(), f, b == null ? null : b.getAttached(Look.BANNER)); }
@@ -543,12 +555,12 @@ public class SoldierEntity extends PathfinderMob {
             alarm(le);
             for (SoldierEntity s : level.getEntitiesOfClass(SoldierEntity.class, getBoundingBox().inflate(24), this::friend)) s.alarm(le);
         }
-        boolean hit = super.hurtServer(level, source, amount); if (hit && role == WARDEN) Warden.hurt(this, by, amount); return hit;
+        boolean hit = super.hurtServer(level, source, amount); if (hit && role == WARDEN) Warden.hurt(this, by, amount); if (hit) com.monolith.f35b.war.Prison.hurt(this, by); return hit;
     }
     @Override public void die(DamageSource source) { super.die(source); if (role == WARDEN && level() instanceof ServerLevel l) Warden.fell(this, l); }
     @Override public void remove(RemovalReason r) { if (role == WARDEN && !level().isClientSide()) Warden.gone(this); super.remove(r); }
     /** A raider's pockets are worth looking into, if the owner of the server wants it so; those of a friend are not. */
-    @Override protected boolean shouldDropLoot(ServerLevel l) { return Sides.ENEMY.equals(side) && com.monolith.f35b.war.Npc.now.loot; }
+    @Override protected boolean shouldDropLoot(ServerLevel l) { return yield == 0 && Sides.ENEMY.equals(side) && com.monolith.f35b.war.Npc.now.loot; }
     @Override
     protected void dropCustomDeathLoot(ServerLevel l, DamageSource source, boolean byPlayer) {
         super.dropCustomDeathLoot(l, source, byPlayer); if (!byPlayer || !shouldDropLoot(l)) return;

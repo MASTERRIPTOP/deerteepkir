@@ -84,7 +84,7 @@ public final class Captive {
     public static final int BOUND = 1, TIE = 2, STUN = 4, LED = 8, HOOD = 16;
     static final int CUFFS_ON = 1, TIE_ON = 2, TEAR = 600, RANGE = 7;
 
-    static final class Rec { int bind; int ticks; String by = ""; }
+    static final class Rec { int bind; int ticks; String by = "", id = "", land = ""; long price; }
     public static final class Conf { public boolean enabled = true, search = true; public int cuffMinutes = 20, tieMinutes = 10; }
     static final class Saved { Map<String, Rec> held = new HashMap<>(); Conf conf = new Conf(); }
     private static Saved st = new Saved();
@@ -188,6 +188,13 @@ public final class Captive {
         Rec r = st.held.get(p.getStringUUID());
         return (r == null ? 0 : BOUND | (r.bind == TIE_ON ? TIE : 0)) | (STUNNED.containsKey(p.getUUID()) ? STUN : 0) | (p.getVehicle() instanceof DragEntity d && d.escorting() ? LED : 0) | (r != null && hooded(p) ? HOOD : 0);
     }
+    /** Who holds him and for which country; null: he is free. */
+    public static String[] captor(ServerPlayer p) { Rec r = st.held.get(p.getStringUUID()); return r == null || r.id == null || r.id.isEmpty() ? null : new String[]{r.id, r.land == null ? "" : r.land}; }
+    /** What is asked for him, 0: nothing yet. */
+    public static long price(ServerPlayer p) { Rec r = st.held.get(p.getStringUUID()); return r == null ? 0 : r.price; }
+    public static void price(ServerPlayer p, long n) { Rec r = st.held.get(p.getStringUUID()); if (r != null) { r.price = n; changed = true; } }
+    /** How many minutes he can still be held. */
+    public static int remains(ServerPlayer p) { Rec r = st.held.get(p.getStringUUID()); return r == null ? 0 : Math.max(0, (r.bind == CUFFS_ON ? st.conf.cuffMinutes : st.conf.tieMinutes) - r.ticks / 1200); }
     /** For the trials: tied by the server's word, and let go by it. */
     public static void testBind(ServerPlayer o, ServerPlayer by, int kind) { bind(o, by, kind); }
     public static void testFree(ServerPlayer o) { release(o, null); STUNNED.remove(o.getUUID()); pace(o); Acts.dirty = true; }
@@ -259,7 +266,7 @@ public final class Captive {
     }
 
     private static void bind(ServerPlayer o, ServerPlayer by, int kind) {
-        Rec r = new Rec(); r.bind = kind; r.by = name(by); st.held.put(o.getStringUUID(), r); changed = true;
+        Rec r = new Rec(); r.bind = kind; r.by = name(by); r.id = by.getStringUUID(); r.land = com.monolith.f35b.war.War.side(by); st.held.put(o.getStringUUID(), r); changed = true;
         Acts.stop(o); TEARING.remove(o.getUUID()); o.stopUsingItem(); pace(o);
         sound(o, kind == CUFFS_ON ? SoundEvents.ARMOR_EQUIP_CHAIN.value() : SoundEvents.ARMOR_EQUIP_LEATHER.value(), kind == CUFFS_ON ? 1.5f : 1.2f);
         bar(by, kind == CUFFS_ON ? "captive.monolith_f35b.did_cuff" : "captive.monolith_f35b.did_tie", name(o));

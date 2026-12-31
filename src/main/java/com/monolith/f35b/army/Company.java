@@ -154,6 +154,8 @@ public final class Company {
         s.setPos(base.getX() + 0.4, base.getY() + 0.1, base.getZ() + 1.2); l.addFreshEntity(s); men.add(s);
     }
     private static double ground(ServerLevel l, double[] o) { BlockPos.MutableBlockPos p = new BlockPos.MutableBlockPos(); int y = (int) Math.round(o[1]); for (int k = 2; k >= -3; k--) { p.set((int) Math.floor(o[0]), y + k - 1, (int) Math.floor(o[2])); double h = Survey.high(l, p); if (h > 0.4) return p.getY() + h + 0.01; } return o[1]; }
+    /** One of them has given himself up: nobody waits for him. */
+    public void lose(SoldierEntity s) { men.remove(s); if (!men.isEmpty()) left = men.size(); else left = 0; }
     /** They are gone, their number is remembered. */
     public void dismiss() { if (men.isEmpty()) return; left = 0; for (SoldierEntity s : men) if (!fallen(s)) { left++; if (!s.isRemoved()) s.discard(); } men.clear(); state = MARCH; since = 0; }
     /** Dead, and not only out of sight. */

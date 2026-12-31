@@ -14,7 +14,7 @@ public final class Sides {
     /** Null for things nobody owns: an empty tank, a pig. */
     public static String of(Entity e) {
         if (e == null) return null;
-        if (e instanceof SoldierEntity s) return s.side;
+        if (e instanceof SoldierEntity s) return s.yield > 0 ? null : s.side;
         if (e instanceof GarrisonEntity g) return g.side();
         if (e instanceof DroneEntity d) return d.side();
         if (e instanceof Player) return player(e);

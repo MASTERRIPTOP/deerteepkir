@@ -23,6 +23,10 @@ public final class Conf {
         public int found_price = 3000, max_countries = 64, start_money = 1000, pay_minutes = 10;
         /** A country does not take in more than this share of all who fight for any, once there are so many of them; 0: no limit. */
         public int crowd_percent = 50, crowd_from = 10;
+        /** Citizens elect their leader: how long they vote, how many days must pass before the next time, how many citizens it takes. */
+        public boolean elections = true; public double election_hours = 24; public int election_days = 7, election_from = 3;
+        /** Raiders who are badly hurt and alone give themselves up: whether, and how many of a hundred. */
+        public boolean prisoners = true; public int surrender_percent = 60;
         /** How many times the window of a newcomer opens by itself for one who keeps putting it off, and how many standards come with a first country. */
         public int welcome_times = 3, first_standards = 1;
         /** Companies that march round the bases: how many men a player may send out from one base, and how many of all of them the server keeps on their feet at a time. */

@@ -371,13 +371,17 @@ public final class OsServer {
         for (CompoundTag c : CAMS) if (c.getStringOr("who", "").equals(p.getStringUUID()) || !f.isEmpty() && man(uuid(c.getStringOr("who", ""))).getStringOr("freq", "").equals(f)) cams.add(c.copy());
         return cams;
     }
+    /** A mark the server itself sets: for a man, a frequency (f:), a country (n:) or everybody (*). */
+    public static long mark(String key, int x, int y, int z, int colour, String name, String by) { CompoundTag m = new CompoundTag(); long id = next++; m.putLong("id", id); m.putInt("x", x); m.putInt("y", y); m.putInt("z", z); m.putInt("c", colour); m.putString("n", name); m.putString("d", "minecraft:overworld"); m.putString("by", by); m.putBoolean("all", true); MARKS.computeIfAbsent(key, k -> new ArrayList<>()).add(m); dirty = true; return id; }
+    public static void unmark(String key, long id) { List<CompoundTag> l = MARKS.get(key); if (l != null && l.removeIf(m -> m.getLongOr("id", 0) == id)) dirty = true; }
+    public static void freshen(ServerPlayer p) { if (linked(p)) live(p); }
     /** What moves: friends, vehicles, the sky. */
     static void live(ServerPlayer p) {
         CompoundTag t = new CompoundTag(); ListTag men = new ListTag(), marks = new ListTag(), cams; String f = freq(p), dim = dim(p);
         for (ServerPlayer o : mates(f)) if (o != p && !man(o).getBooleanOr("hide", false) && !com.monolith.f35b.act.Unseen.of(o)) { CompoundTag c = new CompoundTag(); c.putString("n", o.getGameProfile().name()); c.putString("id", o.getStringUUID()); c.putInt("x", o.getBlockX()); c.putInt("y", o.getBlockY()); c.putInt("z", o.getBlockZ()); c.putFloat("r", o.getYRot()); c.putFloat("hp", o.getHealth() / o.getMaxHealth()); c.putString("d", dim(o)); men.add(c); }
         for (CompoundTag m : MARKS.getOrDefault(p.getStringUUID(), List.of())) marks.add(m.copy());
         if (!f.isEmpty()) for (CompoundTag m : MARKS.getOrDefault("f:" + f, List.of())) marks.add(m.copy());
-        for (CompoundTag m : MARKS.getOrDefault("*", List.of())) marks.add(m.copy());
+        for (CompoundTag m : MARKS.getOrDefault("*", List.of())) marks.add(m.copy()); String land = com.monolith.f35b.war.War.side(p); if (!land.isEmpty()) for (CompoundTag m : MARKS.getOrDefault("n:" + land, List.of())) marks.add(m.copy());
         ListTag wave = new ListTag(), landwave = new ListTag(); for (ServerPlayer o : mates(f)) wave.add(called(o)); for (ServerPlayer o : com.monolith.f35b.war.War.citizens(com.monolith.f35b.war.War.side(p))) if (linked(o)) landwave.add(called(o)); t.put("wave", wave); t.put("landwave", landwave);
         cams = cams(p);
         ListTag doors = new ListTag(); for (CompoundTag c : GATES) if (mayGate(p, c)) { BlockPos at = BlockPos.of(c.getLongOr("pos", 0)); for (ServerLevel q : server.getAllLevels()) if (q.dimension().identifier().toString().equals(c.getStringOr("d", "")) && q.isLoaded(at) && q.getBlockState(at).getBlock() instanceof Walls.Gate) c.putBoolean("open", q.getBlockState(at).getValue(Walls.OPEN)); doors.add(c.copy()); } t.put("doors", doors);

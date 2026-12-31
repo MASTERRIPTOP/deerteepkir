@@ -41,7 +41,7 @@ final class Market {
         War.Man m = War.man(p); if (op.equals("pay")) { pay(p, m, t); return; } if (!Conf.main.market) return; if (Conf.main.market_needs_desk && !OsServer.desk(p)) { War.note(p, "Торговля идёт только с компьютера", "Trade goes through a computer only"); return; }
         if (p.isCreative() && !Staff.commander(p)) { War.note(p, "В творческом режиме биржа не работает", "No trade in creative mode"); return; } Conf.Good g = good(t.getStringOr("i", "")); int n = Math.max(0, Math.min(2304, t.getIntOr("n", 0))); if (g == null || n == 0) return; Item it = item(g.item); Shelf s = shelf(g);
         if (op.equals("sell")) {
-            n = Math.min(n, count(p, it)); if (n == 0) { War.note(p, "Такого у тебя нет", "You have none of it"); return; } long v = sum(g, n, false); int left = n; for (int k = 0; k < 36 && left > 0; k++) { ItemStack q = p.getInventory().getItem(k); if (!q.is(it) || !plain(q)) continue; int c = Math.min(left, q.getCount()); q.shrink(c); left -= c; } p.getInventory().setChanged();
+            n = Math.min(n, count(p, it)); if (n == 0) { War.note(p, "Такого у тебя нет", "You have none of it"); return; } long v = Math.round(sum(g, n, false) * (1 + Politics.bonus(p))); int left = n; for (int k = 0; k < 36 && left > 0; k++) { ItemStack q = p.getInventory().getItem(k); if (!q.is(it) || !plain(q)) continue; int c = Math.min(left, q.getCount()); q.shrink(c); left -= c; } p.getInventory().setChanged();
             s.stock += n; War.Nation a = War.nation(p); long tax = a == null ? 0 : v * a.tax / 100; if (a != null) a.gold += tax; m.money += v - tax; Jobs.did(p, "sell", g.item, n); Jobs.xp(p, (int) Math.min(60, v / 100)); done(p, "Продано", "Sold", it, n, v - tax);
         } else {
             n = (int) Math.min(n, Math.max(0, Math.floor(s.stock) - 1)); int room = 0, most = new ItemStack(it).getMaxStackSize(); for (int k = 0; k < 36; k++) { ItemStack q = p.getInventory().getItem(k); room += q.isEmpty() ? most : q.is(it) && plain(q) ? Math.max(0, most - q.getCount()) : 0; }
@@ -59,7 +59,7 @@ final class Market {
     static void write(ServerPlayer p) {
         CompoundTag t = new CompoundTag(); ListTag l = new ListTag();
         for (Conf.Good g : Conf.goods) { if (item(g.item) == null) continue; Shelf s = shelf(g); CompoundTag c = new CompoundTag(); c.putString("i", g.item); c.putFloat("p", (float) price(g)); c.putFloat("base", (float) g.price); c.putFloat("s", (float) s.stock); c.putInt("us", g.stock); int[] h = new int[s.past.size()]; for (int i = 0; i < h.length; i++) h[i] = s.past.get(i); c.putIntArray("h", h); l.add(c); }
-        t.put("list", l); t.putBoolean("on", Conf.main.market); Shock k = War.st.shock; if (k != null && War.now() < k.until) { t.putString("shock", k.item); t.putFloat("sf", (float) k.factor); t.putLong("till", k.until - War.now()); } OsServer.tell(p, "market", t);
+        t.put("list", l); t.putFloat("bonus", (float) Politics.bonus(p)); t.putBoolean("on", Conf.main.market); Shock k = War.st.shock; if (k != null && War.now() < k.until) { t.putString("shock", k.item); t.putFloat("sf", (float) k.factor); t.putLong("till", k.until - War.now()); } OsServer.tell(p, "market", t);
     }
 
     /** Once a minute the world eats and makes its share. */

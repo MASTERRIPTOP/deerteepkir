@@ -44,6 +44,8 @@ final class Commands {
     private static int land(CommandContext<CommandSourceStack> c, Function<War.Nation, String> f) { War.Nation n = land(s(c, "land")); if (n == null) { c.getSource().sendFailure(Component.literal("нет такой страны: " + s(c, "land"))); return 0; } String r = f.apply(n); War.changed(); return say(c, r); }
 
     static void init() {
+        // whoever is held buys himself free with it: the words in his chat say it for him
+        CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("ransom").executes(c -> { ServerPlayer p = c.getSource().getPlayerOrException(); Prison.pay(p, p.getStringUUID(), false); return 1; })));
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> d.register(literal("arena").executes(c -> { var p = c.getSource().getPlayerOrException(); Arena.join(p, Arena.TANKS.get(0)); return 1; }).then(literal("leave").executes(c -> { Arena.leave(c.getSource().getPlayerOrException()); return 1; }))));
         // what the players of the old war mod are used to, where that mod is gone
         CommandRegistrationCallback.EVENT.register((d, reg, env) -> { if (OldWar.there()) return;
