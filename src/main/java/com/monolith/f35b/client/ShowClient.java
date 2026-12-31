@@ -42,6 +42,8 @@ public final class ShowClient {
         }
     }
     private static final Map<Long, Thread> ALL = new HashMap<>(); private static ClientLevel here; private static int tick;
+    /** A shader pack lets the sky through whatever floats in it: with one the smoke is laid on thicker. */
+    private static boolean pack; private static float thick(float a) { return pack ? 1 - (float) Math.pow(1 - Math.max(0, Math.min(1, a)), 2.6) : a; }
     /** For the trials: how many threads stand in the sky and how many places they have together; how many lamps burned in the last picture. */
     public static int lamps; public static String told() { int n = 0; for (Thread t : ALL.values()) n += t.n; return ALL.size() + " threads, " + n + " places, " + lamps + " lamps"; }
 
@@ -80,7 +82,7 @@ public final class ShowClient {
 
     // ------------------------------------------------------------------ every picture
     static void draw(WorldRenderContext c) {
-        Minecraft mc = Minecraft.getInstance(); lamps = 0; if (mc.level == null || c.consumers() == null) return; JetAir.eye = mc.gameRenderer.getMainCamera().position(); float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true); JetAir.pose = c.matrices() == null ? new PoseStack().last() : c.matrices().last(); boolean few = mc.options.particles().get() == net.minecraft.server.level.ParticleStatus.MINIMAL;
+        Minecraft mc = Minecraft.getInstance(); lamps = 0; if (mc.level == null || c.consumers() == null) return; pack = com.monolith.f35b.client.mesh.Packs.inUse(); JetAir.eye = mc.gameRenderer.getMainCamera().position(); float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(true); JetAir.pose = c.matrices() == null ? new PoseStack().last() : c.matrices().last(); boolean few = mc.options.particles().get() == net.minecraft.server.level.ParticleStatus.MINIMAL;
         if (!ALL.isEmpty()) {
             VertexConsumer b = c.consumers().getBuffer(JetFire.stream()); List<Vector3f[]> way = new ArrayList<>(); List<Thread> who = new ArrayList<>();
             for (Thread t : ALL.values()) { Vector3f[] q = places(t, pt); if (q == null) continue; way.add(q); who.add(t); band(b, t, q, pt, 1f, 0.62f); }
@@ -105,7 +107,7 @@ public final class ShowClient {
         int n = q.length, step = q[0].length() > 260 ? 2 : 1; Vector3f lastL = null, lastR = null; float lastA = 0; int lastC = 0;
         for (int i = 0; i < n; i = i + step < n || i == n - 1 ? i + step : n - 1) {
             Vector3f d = new Vector3f(q[Math.max(0, i - 1)]).sub(q[Math.min(n - 1, i + 1)]); if (d.lengthSquared() < 1e-7f) d.set(0, 1, 0); Vector3f s = d.cross(new Vector3f(q[i]).negate()); if (s.lengthSquared() < 1e-9f) s.set(0, 1, 0); s.normalize();
-            float w = Math.max(wide(t, i, pt) * share, q[i].length() * 0.0011f), a = strong(t, i, pt) * much * JetAir.near(q[i]); Vector3f l = new Vector3f(s).mul(-w).add(q[i]), r = new Vector3f(s).mul(w).add(q[i]);
+            float w = Math.max(wide(t, i, pt) * share, q[i].length() * 0.0011f), a = thick(strong(t, i, pt) * much) * JetAir.near(q[i]); Vector3f l = new Vector3f(s).mul(-w).add(q[i]), r = new Vector3f(s).mul(w).add(q[i]);
             if (lastL != null && lastA + a > 0.01f) { edge(b, lastL, 0, lastC, lastA); edge(b, lastR, 1, lastC, lastA); edge(b, r, 1, t.c[i], a); edge(b, l, 0, t.c[i], a); }
             lastL = l; lastR = r; lastA = a; lastC = t.c[i];
         }
@@ -114,7 +116,7 @@ public final class ShowClient {
     /** Close by a thread is made of clouds. */
     private static int billows(VertexConsumer b, Thread t, Vector3f[] q, float pt, int left) {
         for (int i = 1; i < q.length && left > 0; i++) {
-            float far = q[i].length(); if (far > 150 || far < 1.5f) continue; float r = wide(t, i, pt) * (0.95f + 0.5f * (float) JetAir.any(t.born[i], 11)), a = strong(t, i, pt) * 0.34f * Math.max(0, Math.min(1, (far - r * 0.6f) / (r * 2 + 1))) * Math.min(1, (150 - far) / 40); if (a < 0.02f) continue; left--;
+            float far = q[i].length(); if (far > 150 || far < 1.5f) continue; float r = wide(t, i, pt) * (0.95f + 0.5f * (float) JetAir.any(t.born[i], 11)), a = thick(strong(t, i, pt) * 0.34f) * Math.max(0, Math.min(1, (far - r * 0.6f) / (r * 2 + 1))) * Math.min(1, (150 - far) / 40); if (a < 0.02f) continue; left--;
             Vector3f to = new Vector3f(q[i]).div(-far), u = Math.abs(to.y) > 0.95f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0), x = u.cross(to).normalize().mul(r), y = new Vector3f(to).cross(x).normalize().mul(r); double g = JetAir.any(t.born[i], 5) - 0.5; Vector3f m = new Vector3f(x).mul((float) g * 0.5f).add(new Vector3f(y).mul((float) (JetAir.any(t.born[i], 6) - 0.5) * 0.5f)).add(q[i]); int c = t.c[i]; float k = 0.88f + 0.24f * (float) JetAir.any(t.born[i], 9);
             for (int v = 0; v < 4; v++) { int h = v == 1 || v == 2 ? 1 : -1, w = v > 1 ? 1 : -1; b.addVertex(JetAir.pose, m.x + x.x * h + y.x * w, m.y + x.y * h + y.y * w, m.z + x.z * h + y.z * w).setUv(h > 0 ? 1 : 0, w > 0 ? 1 : 0).setColor(Math.min(1, (c >> 16 & 255) / 255f * k), Math.min(1, (c >> 8 & 255) / 255f * k), Math.min(1, (c & 255) / 255f * k), a).setLight(JetFire.SKY); }
         }

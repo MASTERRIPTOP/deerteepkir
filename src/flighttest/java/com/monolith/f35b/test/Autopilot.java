@@ -7916,7 +7916,7 @@ public class Autopilot implements ClientModInitializer {
 
         // a fighter
         check(orderAt(desk, X, -60, "f22"), "the line takes a fighter: " + lineSays(desk));
-        at(X + 13.5, -53, 11.5, X + 0.5, -58.6, -0.5); waitTicks(170); shot("yard_01_f22_half"); say("f22: " + lineSays(desk) + ", fps " + get(m -> m.getFps()));
+        check(get(m -> com.monolith.f35b.entity.LineEntity.parts(m.level, "f22")) >= 5 && get(m -> com.monolith.f35b.entity.LineEntity.parts(m.level, "m1a2")) == 0, "a fighter comes in sections under the crane, a tank grows from the floor: " + get(m -> com.monolith.f35b.entity.LineEntity.parts(m.level, "f22"))); at(X + 15.5, -51, 15.5, X + 0.5, -56.6, -1.5); for (int q = 0; q < 8; q++) { waitTicks(38); shot("yard_01_f22_" + q); } say("f22: " + lineSays(desk) + ", fps " + get(m -> m.getFps()));
         for (int i = 0; i < 60 && lineMode(desk) != com.monolith.f35b.entity.LineEntity.ROLLS; i++) waitTicks(10);
         check(lineMode(desk) == com.monolith.f35b.entity.LineEntity.ROLLS, "the fighter is whole and leaves: " + lineSays(desk));
         at(X + 30.5, -52, 14.5, X + 12.5, -58.6, -0.5); waitTicks(150); shot("yard_02_f22_rolls");
@@ -7927,13 +7927,14 @@ public class Autopilot implements ClientModInitializer {
 
         // a helicopter
         check(orderAt(desk, X, -60, "mi24"), "the line takes a helicopter: " + lineSays(desk));
-        at(X + 13.5, -53, 11.5, X + 0.5, -58.6, -0.5); waitTicks(250); shot("yard_04_mi24_most");
+        at(X - 13.5, -52, 13.5, X + 0.5, -56.6, -1.5); for (int q = 0; q < 5; q++) { waitTicks(50); shot("yard_04_mi24_" + q); }
         var heli = came(HeliEntity.class, desk, "mi24", 100);
         waitTicks(30); at(X + 36.5, -55, 10.5, X + 24.5, -58.6, -0.5); waitTicks(10); shot("yard_05_mi24_out");
         srv(l -> { for (var e : l.getEntitiesOfClass(HeliEntity.class, near)) e.discard(); return 0; }); waitTicks(10);
 
         // a boat: there is no water, so it waits; then a pool is dug where the slip ends
         check(orderAt(desk, X, -60, "raptor"), "the line takes a boat: " + lineSays(desk));
+        at(X + 17.5, -50, 19.5, X + 0.5, -56.6, -1.5); for (int q = 0; q < 6; q++) { waitTicks(50); shot("yard_06_raptor_" + q); }
         for (int i = 0; i < 140 && lineMode(desk) != com.monolith.f35b.entity.LineEntity.DRY; i++) waitTicks(10);
         check(lineMode(desk) == com.monolith.f35b.entity.LineEntity.DRY, "no water past the belt: the boat waits and the line says: " + lineSays(desk));
         check(srv(l -> l.getEntitiesOfClass(com.monolith.f35b.entity.ShipEntity.class, near).isEmpty()), "no boat on dry land");

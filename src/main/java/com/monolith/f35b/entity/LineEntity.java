@@ -171,6 +171,19 @@ public class LineEntity extends FactoryEntity {
         }
         if (!dark) entityData.set(ARMS, b.toString());
     }
+    /**
+     * Aircraft and ships do not grow from the floor: sections of them hang under a crane that runs along the belt, come down one after another, the tail first, and are joined
+     * where they meet. Into how many a hull is cut; nought for whatever is welded from the floor up.
+     */
+    public static int parts(Level l, String id) { hull(l, id); return PARTS.getOrDefault(id, 0); }
+    private static final Map<String, Integer> PARTS = new ConcurrentHashMap<>();
+    /** The share of a section's time in which it comes down; the rest of it is welding. */
+    public static final float DOWN = 0.55f;
+    /** The place of a joint along the belt, in the frame of the console: nought is the tail. */
+    public static float joint(float mid, float[] h, int parts, int k) { return stand(mid, h) - h[1] + (h[0] + h[1]) * k / Math.max(1, parts); }
+    /** Which section is being worked on, and how far that has come. */
+    public static int section(float done, int parts) { return Math.min(parts - 1, (int) (Math.max(0, done) * parts)); }
+    public static float share(float done, int parts) { return Mth.clamp(done * parts - section(done, parts), 0, 1); }
     /** How far ahead of its own middle the nose of this hull reaches, how far behind the tail, and half the width of the body that the arms work on.
      *  Barrels, aerials, wings and whatever else the picture has may hang over. */
     public static float[] hull(Level l, String id) {
@@ -193,7 +206,8 @@ public class LineEntity extends FactoryEntity {
                     if (a + b > 1) { front = Math.max(0.3, a); back = Math.max(0.3, b); wide = w > 0 ? w : any; }
                 }
             } catch (RuntimeException x) { front = Math.max(front, 2.5); back = Math.max(back, 2.5); }
-            f = new float[]{(float) front, (float) back, (float) Math.max(0.4, wide)};
+            f = new float[]{(float) front, (float) back, (float) Math.max(0.4, wide)}; double all = front + back;
+            PARTS.put(id, e instanceof ShipEntity || e instanceof LunEntity ? Mth.clamp((int) Math.round(all / 7), 5, 14) : e instanceof AircraftEntity ? Mth.clamp((int) Math.round(all / 3.4), 5, 9) : e instanceof HeliEntity ? 4 : 0);
             HULL.put(id, f);
         }
         return f;
@@ -464,9 +478,12 @@ public class LineEntity extends FactoryEntity {
     /** How high the seam is that the arms weld, over the floor that the console stands on. */
     public float seam() { return DECK + Math.max(0.25f, height * done); }
     /** Where the torch of an arm points, in the frame of the console: at the flank that the arm stands by, on the seam, wandering along it; no farther than the arm is long. */
-    public static float[] tip(int i, float ax, float az, float clock, float mid, int back, float[] h, float seam) {
+    public static float[] tip(int i, float ax, float az, float clock, float mid, int back, float[] h, float seam) { return tip(i, ax, az, clock, mid, back, h, seam, Float.NaN); }
+    /** @param joint where two sections meet along the belt: there all of them weld, up and down the flank; no number: along the seam as before */
+    public static float[] tip(int i, float ax, float az, float clock, float mid, int back, float[] h, float seam, float joint) {
         float size = size(az, back), shoulder = 1 + 0.38f * size, side = az > -back ? 1 : -1, reach = Math.max(1.2f, (h[0] + h[1]) / 2 - 0.3f);
-        float x = Mth.clamp(ax + 0.5f * size * (float) Math.sin(clock * 1.1f + i * 2.1f), mid - reach, mid + reach), y = seam + 0.12f * (float) Math.sin(clock * 2.3f + i), z = -back + side * Math.max(0.35f, h[2] - 0.1f);
+        float x = Mth.clamp(ax + 0.5f * size * (float) Math.sin(clock * 1.1f + i * 2.1f), mid - reach, mid + reach), y = seam + 0.12f * (float) Math.sin(clock * 2.3f + i); if (!Float.isNaN(joint)) { x = joint + 0.25f * (float) Math.sin(clock * 1.1f + i * 2.1f); y = DECK + Math.max(0.3f, seam - DECK) * (0.5f + 0.42f * (float) Math.sin(clock * 0.8f + i * 1.9f)); }
+        float z = -back + side * Math.max(0.35f, h[2] - 0.1f);
         float dx = x - ax, dy = y - shoulder, dz = z - az, flat = (float) Math.hypot(dx, dz);
         float r = flat / size - 0.213f, v = dy / size + 0.149f, d = (float) Math.hypot(r, v);        // as the two links and the bent wrist of the arm see it
         if (d > 1.34f) {
@@ -484,10 +501,10 @@ public class LineEntity extends FactoryEntity {
         float[][] a = arms();
         float[] h = hull(level(), shown);
         float mid = mid();
-        int back = back();
+        int back = back(), parts = parts(level(), shown); float at = parts == 0 ? Float.NaN : joint(mid, h, parts, section(done, parts)); if (parts > 0 && share(done, parts) < DOWN) return;       // it still hangs on the crane
         for (int i = 0; i < a.length; i++) {
             if ((int) (clock * 1.3f + i * 1.7f) % 3 == 0 || !reaches(a[i][0], a[i][1], mid, back, h)) continue;
-            float[] t = tip(i, a[i][0], a[i][1], clock, mid, back, h, seam());
+            float[] t = parts == 0 ? tip(i, a[i][0], a[i][1], clock, mid, back, h, seam()) : tip(i, a[i][0], a[i][1], clock, mid, back, h, DECK + height, at); if (parts > 0 && Math.abs(t[0] - at) > 1.3f) continue;
             Vec3 v = out(t[0], t[1], t[2]);
             float big = size(a[i][1], back) / ARM;                                               // a crane throws more sparks, and farther
             for (int k = 0; k < 1 + Math.round(big); k++) level().addParticle(Fx.ELECTRIC_SPARK, v.x, v.y, v.z, random.nextGaussian() * 0.14 * big, (0.05 + random.nextFloat() * 0.14) * big, random.nextGaussian() * 0.14 * big);

@@ -30,17 +30,21 @@ import java.util.Map;
 public class ObjMesh {
 
     /** What a fire has done to a mesh: which parts are gone and how black the rest is. Set around the drawing of a wreck, on the render thread only. */
-    public record Look(java.util.Set<String> gone, float tint, float edge) {
-        public Look(java.util.Set<String> gone, float tint) { this(gone, tint, Float.NaN); }
+    public record Look(java.util.Set<String> gone, float tint, float edge, float[] cut) {
+        public Look(java.util.Set<String> gone, float tint) { this(gone, tint, Float.NaN, null); }
+        /** Being built in sections: what lies between two planes across this direction, as the camera sees it, is there. */
+        public static Look between(float x, float y, float z, float lo, float hi) { return new Look(java.util.Set.of(), 1, 0, new float[]{x, y, z, lo, hi}); }
+        /** How deep a place lies within what is built; less than nothing: it is not there. */
+        float deep(float x, float y, float z) { if (cut == null) return edge - y; float d = cut[0] * x + cut[1] * y + cut[2] * z; return Math.min(d - cut[3], cut[4] - d); }
         /** Not burnt but being built: only what lies below the edge (its height as the camera sees it) is there yet. */
-        public static Look upTo(float edge) { return new Look(java.util.Set.of(), 1, edge); }
+        public static Look upTo(float edge) { return new Look(java.util.Set.of(), 1, edge, null); }
         boolean built() { return !Float.isNaN(edge); }
         /** How far the middle of a quad stands below the edge; less than nothing means that it is not there. */
         float below(PoseStack.Pose pose, float[] pos, int quad) {
             var m = pose.pose();
             int i = quad * 12;
             float x = (pos[i] + pos[i + 3] + pos[i + 6] + pos[i + 9]) / 4, y = (pos[i + 1] + pos[i + 4] + pos[i + 7] + pos[i + 10]) / 4, z = (pos[i + 2] + pos[i + 5] + pos[i + 8] + pos[i + 11]) / 4;
-            return edge - (m.m01() * x + m.m11() * y + m.m21() * z + m.m31());
+            float up = m.m01() * x + m.m11() * y + m.m21() * z + m.m31(); return cut == null ? edge - up : deep(m.m00() * x + m.m10() * y + m.m20() * z + m.m30(), up, m.m02() * x + m.m12() * y + m.m22() * z + m.m32());
         }
         boolean hides(String n) { return !built() && n.endsWith("@glass") || gone.contains(n); }
         /** Soot lies in patches. */
@@ -264,7 +268,7 @@ public class ObjMesh {
             lit = light1;
             for (int i = 0, n = worth(pose, 0.0016f); i < n; i++) {
                 float x = pos[i * 3] * k, y = pos[i * 3 + 1], z = pos[i * 3 + 2] * k;
-                if (i % 4 == 0 && look.built() && look.edge < 1e6f) { var m = pose.pose(); if (m.m01() * (x + tx) + m.m11() * (y * c - z * s + ty) + m.m21() * (y * s + z * c + tz) + m.m31() > look.edge != light1) { i += 3; continue; } }
+                if (i % 4 == 0 && look.built() && look.edge < 1e6f) { var m = pose.pose(); float px = x + tx, py = y * c - z * s + ty, pz = y * s + z * c + tz, up = m.m01() * px + m.m11() * py + m.m21() * pz + m.m31(); if ((look.cut() == null ? look.edge - up : look.deep(m.m00() * px + m.m10() * py + m.m20() * pz + m.m30(), up, m.m02() * px + m.m12() * py + m.m22() * pz + m.m32())) < 0 != light1) { i += 3; continue; } }
                 float a = nrm[i * 3] * k, b = nrm[i * 3 + 1], d = nrm[i * 3 + 2] * k, w = look.shade(i / 4);
                 buf.addVertex(pose, x + tx, y * c - z * s + ty, y * s + z * c + tz)
                    .setColor(light1 ? 0.30f : w, light1 ? 0.86f : warm ? 0 : w, light1 ? 1f : w, light1 ? ghost : 1f)
