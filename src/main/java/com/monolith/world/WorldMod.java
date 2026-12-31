@@ -47,9 +47,9 @@ public class WorldMod implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(WorldMod::started);
         ServerLifecycleEvents.BEFORE_SAVE.register((s, flush, force) -> State.save(s));
         ServerLifecycleEvents.SERVER_STOPPING.register(State::save);
-        ServerTickEvents.END_SERVER_TICK.register(s -> { if (!up) return; if (fresh) { fresh = false; Site hub = Planet.get().layout.byId("hub"); if (hub != null && Conf.now.set_spawn) Beside.spawn(s.overworld(), hub, Cmd.arrive(hub), before); } Wrap.tick(s); Ward.tick(s); Gates.tick(s); Brain.tick(s); Events.tick(s); Locks.tick(s); Mend.tick(s); Fresh.tick(s); if (s.getTickCount() % 600 == 40) Hook.tick(); });
+        ServerTickEvents.END_SERVER_TICK.register(s -> { if (!up) return; Ward.work(() -> { if (fresh) { fresh = false; Site hub = Planet.get().layout.byId("hub"); if (hub != null && Conf.now.set_spawn) Beside.spawn(s.overworld(), hub, Cmd.arrive(hub), before); } Wrap.tick(s); Ward.tick(s); Gates.tick(s); Brain.tick(s); Events.tick(s); Locks.tick(s); Mend.tick(s); Fresh.tick(s); if (s.getTickCount() % 600 == 40) Hook.tick(); }); });
         // the handles of the gates
-        UseBlockCallback.EVENT.register((p, l, hand, hit) -> {
+        UseBlockCallback.EVENT.register((p, l, hand, hit) -> Ward.work(() -> {
             if (!up || hand != InteractionHand.MAIN_HAND || !(p instanceof ServerPlayer sp) || !(l instanceof ServerLevel sl) || !on(sl) || p.isSpectator()) return InteractionResult.PASS;
             InteractionResult lock = Locks.use(sl, sp, hit.getBlockPos(), p.getItemInHand(hand)); if (lock != InteractionResult.PASS) return lock;
             Gates.Gate g = Gates.at(hit.getBlockPos()); if (g == null) return InteractionResult.PASS;
@@ -59,7 +59,7 @@ public class WorldMod implements ModInitializer {
             sl.playSound(null, hit.getBlockPos(), SoundEvents.BELL_BLOCK, SoundSource.BLOCKS, 4f, 0.6f);
             if (open && hit.getBlockPos().equals(g.vault) && Locks.need() == 0) vault(sl, sp);                                 // with locks the reward is paid when the last of them opens
             return InteractionResult.PASS;
-        });
+        }));
         // a key of the Monolith in the hand and nothing before it: it says where it belongs
         net.fabricmc.fabric.api.event.player.UseItemCallback.EVENT.register((p, l, hand) -> up && p instanceof ServerPlayer sp && l instanceof ServerLevel && !p.isSpectator() && Locks.ask(sp, p.getItemInHand(hand)) ? InteractionResult.SUCCESS : InteractionResult.PASS);
     }

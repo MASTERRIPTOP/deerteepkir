@@ -7,6 +7,13 @@ clear @a
 effect give @a minecraft:resistance infinite 255 true
 tp @a 234.5 52 261.5 0 25
 execute as @a run mw key 2
+#until to the walls
+setblock 246 52 264 minecraft:chest
+setblock 241 51 261 minecraft:chest
+clear @a
+item replace entity @a hotbar.0 with minecraft:torch 4
+item replace entity @a hotbar.1 with minecraft:cobblestone 4
+tp @a 243.5 51 262.5 0 25
 #until left the game
 #wait 2
 mw locks

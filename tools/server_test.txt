@@ -128,6 +128,38 @@ summon minecraft:tnt -4808.5 121 200.5 {fuse:2}
 #wait 3
 execute if block -4820 120 200 minecraft:stone if block -4820 120 202 minecraft:air run say CHECK_A_BLAST_LEAVES_A_WARDED_WALL
 execute if block -4809 120 200 minecraft:air run say CHECK_AND_BREAKS_ONE_OUTSIDE
+# ---- the map 1.5.1: nothing that moves by itself moves a block of a warded place. The same thing is done high in the air where nobody guards anything, to see that it works
+execute positioned 234 50 261 run mw ward
+execute positioned 236 51 261 run mw ward
+execute positioned 3500 75 5470 run mw ward
+execute positioned 700 90 900 run mw ward
+setblock 232 51 261 minecraft:piston[facing=east]
+setblock 233 51 261 minecraft:stone
+setblock 231 51 261 minecraft:repeater[facing=west,delay=4]
+setblock 230 51 261 minecraft:redstone_block
+forceload add 696 896 727 911
+#wait 6
+setblock 703 150 900 minecraft:stone
+setblock 704 151 900 minecraft:piston[facing=east]
+setblock 705 151 900 minecraft:stone
+setblock 703 151 900 minecraft:repeater[facing=west,delay=4]
+setblock 702 151 900 minecraft:redstone_block
+setblock 710 150 900 minecraft:stone
+summon minecraft:falling_block 236.5 53.6 261.5 {BlockState:{Name:"minecraft:sand"},Time:1,CancelDrop:1b}
+summon minecraft:falling_block 710.5 153.6 900.5 {BlockState:{Name:"minecraft:sand"},Time:1,CancelDrop:1b}
+summon minecraft:tnt 239.5 51 261.5 {fuse:70}
+#wait 7
+execute if block 232 51 261 minecraft:piston[extended=false] if block 233 51 261 minecraft:stone run say CHECK_WARD_HOLDS_A_PISTON
+execute if block 704 151 900 minecraft:piston[extended=true] if block 706 151 900 minecraft:stone run say CHECK_A_PISTON_ELSEWHERE_WORKS
+execute if block 236 51 261 minecraft:air run say CHECK_WARD_LETS_NOTHING_FALL_IN
+execute if block 710 151 900 minecraft:sand run say CHECK_SAND_ELSEWHERE_LIES
+execute if block 234 52 264 minecraft:end_portal_frame if block 240 52 264 minecraft:end_portal_frame run say CHECK_WARD_HOLDS_A_BLAST
+setblock 230 51 261 minecraft:air
+setblock 231 51 261 minecraft:air
+setblock 232 51 261 minecraft:air
+setblock 233 51 261 minecraft:air
+#wait 2
+execute if block 233 51 261 minecraft:air if block 232 51 261 minecraft:air run say CHECK_THE_STAFF_MAY_BUILD_AND_BREAK
 # ---- the map 1.5.0: a store of shells, the hour of plenty, the hall of the Warden
 mw fresh
 forceload add 3130 -5970 3278 -5822

@@ -71,14 +71,15 @@ public final class Conf {
     public boolean tidy_roads = true;
 
     /**
-     * The places whose locks are part of the game: nothing is dug, built or blown up there but by the staff, and nobody is teleported in. By kind (citadel, bunker, catacombs, base,
-     * outpost, silo and so on) or by name (the ids of /mw places all). ward_no_escape: nobody leaves them by a command either.
+     * The places whose walls are part of the game: nothing is dug, built or blown up there but by the staff, whatever does it, and nobody is teleported in. By kind (citadel, bunker, catacombs,
+     * airbase, garrison, outpost, silo and so on) or by name (the ids of /mw places all). ward_no_escape: nobody leaves the Citadel, a bunker or the catacombs by a command either.
      */
     public boolean ward = true, ward_no_escape = true;
-    public List<String> ward_places = new ArrayList<>(List.of("citadel", "bunker", "catacombs"));
+    private static final List<String> WARD_BEFORE = List.of("citadel", "bunker", "catacombs"), WARD = List.of("citadel", "bunker", "catacombs", "airbase", "garrison", "silo", "radar", "battery", "sam", "depot", "outpost");
+    public List<String> ward_places = new ArrayList<>(WARD);
     /** Which version of the map has last gone over this file. */
     public int edition;
-    private static final int EDITION = 3;
+    private static final int EDITION = 4;
 
     private static final String BEFORE = "monolith_world.before-1.5.json";
     public static Conf now = new Conf();
@@ -90,7 +91,7 @@ public final class Conf {
      */
     private static boolean renew(Path f, Conf c) throws java.io.IOException {
         if (c.edition >= EDITION) return false; Files.copy(f, f.resolveSibling(BEFORE), java.nio.file.StandardCopyOption.REPLACE_EXISTING);
-        if (c.edition < 2) { if (c.vault_reward == 15000) c.vault_reward = 100000; if (c.kit.equals(KIT_BEFORE)) c.kit = kit(); } if (c.refill_hours == 24) c.refill_hours = 3; c.edition = EDITION; Files.writeString(f, GSON.toJson(c), StandardCharsets.UTF_8); return true;
+        if (c.edition < 2) { if (c.vault_reward == 15000) c.vault_reward = 100000; if (c.kit.equals(KIT_BEFORE)) c.kit = kit(); } if (c.edition < 3 && c.refill_hours == 24) c.refill_hours = 3; if (c.edition < 4 && WARD_BEFORE.equals(c.ward_places)) c.ward_places = new ArrayList<>(WARD); c.edition = EDITION; Files.writeString(f, GSON.toJson(c), StandardCharsets.UTF_8); return true;
     }
     public static String load() {
         try {

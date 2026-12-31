@@ -53,8 +53,18 @@ public class JoinTest implements ClientModInitializer {
         say("in his hand: " + get(m -> m.player.getMainHandItem().getHoverName().getString())); shot("join_5_locks"); run(m -> m.gameMode.useItem(m.player, InteractionHand.MAIN_HAND)); waitTicks(30); shot("join_6_where_the_key_belongs");
         run(m -> m.gameMode.useItemOn(m.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(LOCK), Direction.NORTH, LOCK, false)));
         until("the key is in the lock", 20, m -> m.level.getBlockState(LOCK).getValue(EndPortalFrameBlock.HAS_EYE)); waitTicks(60); shot("join_7_key_in"); boolean gone = get(m -> m.player.getMainHandItem().isEmpty()); say("the key stays in the lock: " + gone); if (!gone) throw new IllegalStateException("the key is still in his hand");
+        // what a stranger may do in that hall: a torch, yes; a stone, no; a chest he sees, yes; one behind the wall, no
+        run(m -> { m.gui.getChat().clearMessages(false); m.player.connection.sendChat("to the walls"); }); until("a torch in his hand", 120, m -> m.player.getMainHandItem().is(net.minecraft.world.item.Items.TORCH) && m.player.distanceToSqr(243.5, 51, 262.5) < 4); waitTicks(20);
+        put(new BlockPos(241, 50, 263)); until("the torch stands", 10, m -> m.level.getBlockState(new BlockPos(241, 51, 263)).is(Blocks.TORCH)); say("a torch may be put up");
+        run(m -> m.player.getInventory().setSelectedSlot(1)); waitTicks(6); if (!get(m -> m.player.getMainHandItem().is(net.minecraft.world.item.Items.COBBLESTONE))) throw new IllegalStateException("no stone in his hand");
+        put(new BlockPos(242, 50, 263)); waitTicks(40); if (!get(m -> m.level.getBlockState(new BlockPos(242, 51, 263)).isAir())) throw new IllegalStateException("a stone was laid in a warded place"); say("a stone may not");
+        run(m -> m.player.getInventory().setSelectedSlot(2)); waitTicks(6); shot("join_8_walls");
+        run(m -> m.gameMode.useItemOn(m.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(HIDDEN), Direction.WEST, HIDDEN, false))); waitTicks(40); if (get(m -> m.screen != null)) throw new IllegalStateException("a chest behind the wall was opened: " + get(m -> m.screen.getClass().getSimpleName())); shot("join_9_through_the_wall"); say("a chest behind a wall stays shut");
+        run(m -> m.gameMode.useItemOn(m.player, InteractionHand.MAIN_HAND, new BlockHitResult(new Vec3(241.5, 51.875, 261.5), Direction.UP, SEEN, false))); until("the chest he sees opens", 10, m -> m.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen); say("the chest he sees opens"); run(m -> m.player.closeContainer()); waitTicks(10);
     }
     private static final BlockPos LOCK = new BlockPos(234, 52, 264);
+    private static final BlockPos HIDDEN = new BlockPos(246, 52, 264), SEEN = new BlockPos(241, 51, 261);
+    private void put(BlockPos floor) { run(m -> m.gameMode.useItemOn(m.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(floor).add(0, 0.5, 0), Direction.UP, floor, false))); }
     private String pos() { return get(m -> String.format(Locale.ROOT, "%.0f %.0f %.0f on %s", m.player.getX(), m.player.getY(), m.player.getZ(), m.level.getBlockState(m.player.blockPosition().below()).getBlock())); }
     private static void say(String s) { System.out.println("JOINTEST " + s); }
     private static void sleep(long ms) { try { Thread.sleep(ms); } catch (InterruptedException e) { throw new RuntimeException(e); } }
