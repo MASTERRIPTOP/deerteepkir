@@ -43,6 +43,9 @@ public final class FeastSet {
         // what the garlands and the windows would give: light without a lamp, over the table, about the tree and along the way round it
         for (int i = -9; i <= 9; i += 3) { p.set(X + i, G + 4, 0, "light[level=15]"); p.set(X + i, G + 3, 4, "light[level=15]"); p.set(X + i, G + 4, -4, "light[level=14]"); } for (int i = -9; i <= 9; i += 6) { p.set(X + i, G + 4, 9, "light[level=14]"); p.set(X + i, G + 4, 15, "light[level=14]"); } p.set(X + 2, G + 4, 19, "light[level=13]");
         for (int i = 0; i < 28; i++) { double t = i * Math.PI / 14; for (int k = 0; k < 3; k++) { double w = k == 0 ? 14 : k == 1 ? 21.5 : 31; int a = (int) Math.round(TREE.x + Math.cos(t) * w), b = (int) Math.round(TREE.z + Math.sin(t) * w); if (Math.max(Math.abs(a - CLOCK.x), Math.abs(b - CLOCK.z)) > 8 && Math.abs(a - X) < 34) p.set(a, G + 4 + k, b, "light[level=" + (k == 2 ? 13 : 15) + "]"); } }
+        // where the fighter hangs and where the bus flies by: a machine is as light as the place its middle is at
+        for (int i = 0; i < 4; i++) p.set(X + 20 - 4 * i, G + 4 + i, 1, "light[level=15]"); for (int k = 0; k < 5; k++) p.set(X + 9, G + 8 + 5 * k, 1, "light[level=" + (15 - k) + "]");
+        for (int i = 0; i < 18; i++) { int a = X - 32 + i * 3; double t = (a - X + 30) / 15.0; int b = (int) Math.round(14 - 1.5 * t); p.set(a, -35, b, "light[level=15]"); p.set(a, -24, b, "light[level=13]"); }
         for (int i = -4; i <= 4; i += 4) for (int k = -3; k <= 3; k += 3) p.set((int) CLOCK.x + i, FACE - 60 + k, (int) CLOCK.z + 10, "light[level=15]");
         // a fence to the south, a snowman on either side of the gate, a pile of wood
         for (int a = X - 34; a <= X + 34; a++) if (Math.abs(a - X) > 5) { p.set(a, G + 1, 22, "spruce_fence"); if (a % 6 == 0) { box(p, a, G + 1, 22, a, G + 2, 22, LOG); p.set(a, G + 3, 22, a % 12 == 0 ? "lantern" : "snow[layers=2]"); } }

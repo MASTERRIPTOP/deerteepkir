@@ -219,7 +219,7 @@ final class FeastShots {
     private static final double HIT = 1.55; private static final double HITS = (10 + HIT) * 60 / 140; static final V3 SMALL = road(HITS).add(road(HITS).sub(TREE).norm().mul(.1));
     private void ring(Moment m, double w, double b, double time) {
         yard(m, time + 20, b); table(m.ink, .8 * beat(b), 0, time); clock(m, 2); for (int i = 0; i < ROW.length; i++) ink(m, squat(man(i), y(ROW[i], T, .02), 180, b + (i % 2)));
-        double a = Math.toDegrees(turned(w)), head = a + 180 - 38; V3 p = road(w); Quat q = lie(head, 1.2 * Math.sin(w * 9), 2.5); double tur = Math.toRadians(-w * 250); Act t = m.stand("tank", "t90m", p, q).ch(4, tur).ch(5, .10).ch(8, w * 22).ch(9, w * 22).ch(6, 1).ch(7, 1); t.v[0] = 0;
+        double a = Math.toDegrees(turned(w)), head = a + 180 - 38; V3 p = road(w); Quat q = lie(head, 1.2 * Math.sin(w * 9), 2.5); double tur = Math.toRadians(-w * 250); Act t = m.stand("tank", "t90m", p, q).ch(4, tur).ch(5, .10).ch(8, w * 22).ch(9, w * 22).ch(6, 0).ch(7, 0); t.v[0] = 0;   /* no smoke of its own: at night it hides the tank */
         Quat qt = q.mul(Quat.axisAngle(v(0, 1, 0), tur)); V3 top = p.add(q.rot(v(0, 2.24, -.2))); boolean has = w > HITS; double since = w - HITS;
         // he stands on the roof as on a quay; the other one flies out on the end of the gun
         Doll r = rip(); r.p = top.add(qt.rot(v(.55, 0, .35))); r.q = turn(head + 90).mul(Quat.axisAngle(v(0, 0, 1), Math.toRadians(5 * Math.sin(w * 6)))); r.hip = 1.2; r.leg(true, 11, 9, 0, 22); r.leg(false, 11, 9, 0, 22); r.arm(true, 150 + 9 * Math.sin(w * 7), 20, 0, 24, 0); r.arm(false, 20, 34 + 14 * Math.sin(w * 5), 0, 30, 0); r.headYaw = 12 * Math.sin(w * 3); r.headPitch = 6; ink(m, r); holds(m, r, true, 1, 10 * Math.sin(w * 7));
@@ -235,7 +235,8 @@ final class FeastShots {
         java.util.List<double[]> balls = new java.util.ArrayList<>(); for (int l = 0; l < 4; l++) for (int c = 0; c < 6; c++) { double a = c * 1.047 + l, d = w[l] + .03; double x = Math.max(-d, Math.min(d, Math.cos(a) * d * 1.5)), z = Math.max(-d, Math.min(d, Math.sin(a) * d * 1.5)); balls.add(new double[]{x, .44 + l * .46, z, BULB[(l + c) % 5]}); }
         for (double[] o : balls) { i.box(o[0] - .07, o[1], o[2] - .07, o[0] + .07, o[1] + .14, o[2] + .07, (int) o[3]); } V3[] at2 = balls.stream().map(o -> i.out(v(o[0], o[1] + .07, o[2]))).toArray(V3[]::new); V3 tip = i.out(v(0, 2.85, 0)); i.pop(); for (int n = 0; n < at2.length; n++) if ((n + (int) Math.floor(b)) % 2 == 0) m.glow(at2[n], .3 * k, (int) balls.get(n)[3], .5); star(m, tip, .26 * k, time * 60, .5);
     }
-    private void spray(double s, double b, SkyScript.Fx x) { V3 o = road(s).sub(TREE).norm(), p = road(s).add(o.mul(1.7)), along = v(-o.z, 0, o.x); x.many("dust", 7, p.add(v(0, .4, 0)), .8, o.mul(.16).add(along.mul(.10)).add(v(0, .14, 0)), .05); x.many("drop", 5, p.add(v(0, .5, 0)), .8, o.mul(.3).add(v(0, .3, 0)), .1); }
+    /** The snow it throws up is drawn with the picture (see ring): nothing that the game scatters by chance, so a shot may be cut in two between machines. */
+    private void spray(double s, double b, SkyScript.Fx x) { }
 
     // ------------------------------------------------------------------ the aircraft that drinks with them
     private static V3 tip(double w) { double b = w / SkyScript.BEAT, come = ease(b / 3); return v(lerp(7.5, -.16, come), lerp(3.2, 1.84, come), lerp(-.5, .74, come)); }

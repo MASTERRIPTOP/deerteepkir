@@ -59,10 +59,10 @@ final class SkyFire {
     /** The same soft ball, but it shines by itself: for whatever burns or glows. */
     private static final RenderType SHINE = soft("soft");
     /** And one that covers what is behind it: snow in the air does not shine, it is white. */
-    private static final RenderType CLOUD = RenderType.create("monolith_film_cloud", RenderSetup.builder(PIPE[5]).withTexture("Sampler0", Identifier.fromNamespaceAndPath("monolith_f35b_test", "textures/film/soft.png")).useLightmap().useOverlay().sortOnUpload().createRenderSetup());
-    private static void haze(float[] q) {
+    private static final RenderType CLOUD = RenderType.create("monolith_film_cloud", RenderSetup.builder(PIPE[5]).withTexture("Sampler0", Identifier.fromNamespaceAndPath("monolith_f35b_test", "textures/film/puff.png")).useLightmap().useOverlay().sortOnUpload().createRenderSetup());
+    private static void haze(float[] q, int n) {
         Vector3f p = from(new V3(q[0], q[1], q[2])), to = new Vector3f(p).negate(); float far = to.length(), r = q[3], a = q[4] * Math.max(0, Math.min(1, (far - r * 0.5f) / (r * 1.6f + 1))); if (far < 1e-3f || a < 0.02f) return; to.normalize(); Vector3f u = Math.abs(to.y) > 0.95f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0), x = new Vector3f(u).cross(to).normalize().mul(r), y = new Vector3f(to).cross(x).normalize().mul(r); int light = net.minecraft.client.renderer.LevelRenderer.getLightColor(Minecraft.getInstance().level, net.minecraft.core.BlockPos.containing(q[0], q[1], q[2]));
-        for (int k = 0; k < 4; k++) { float i = k == 0 || k == 3 ? -1 : 1, j = k < 2 ? -1 : 1; buf.addVertex(pose, p.x + x.x * i + y.x * j, p.y + x.y * i + y.y * j, p.z + x.z * i + y.z * j).setColor(0.96f, 0.98f, 1f, a).setUv((i + 1) / 2, (j + 1) / 2).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, sun.x, sun.y, sun.z); }
+        for (int k = 0; k < 4; k++) { float i = k == 0 || k == 3 ? -1 : 1, j = k < 2 ? -1 : 1; buf.addVertex(pose, p.x + x.x * i + y.x * j, p.y + x.y * i + y.y * j, p.z + x.z * i + y.z * j).setColor(0.96f, 0.98f, 1f, a).setUv(((n & 4) > 0 ? ((n & 1) > 0 ? j : -j) : (n & 1) > 0 ? i : -i) * .5f + .5f, ((n & 4) > 0 ? ((n & 2) > 0 ? i : -i) : (n & 2) > 0 ? j : -j) * .5f + .5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(light).setNormal(pose, sun.x, sun.y, sun.z); }
     }
     private static RenderType soft(String n) { return RenderType.create("monolith_film_" + n, RenderSetup.builder(PIPE[3]).withTexture("Sampler0", Identifier.fromNamespaceAndPath("monolith_f35b_test", "textures/film/" + n + ".png")).useLightmap().sortOnUpload().createRenderSetup()); }
 
@@ -191,7 +191,7 @@ final class SkyFire {
             if (!local) for (float[] q : PUFFS) blob(from(new V3(q[0], q[1], q[2])), q[3] * 1.25f, q[4], 1, 1, 1, SKY);
             for (V3[] f : FLARES) { Vector3f p = from(f[0]); float k = 0.84f + 0.16f * (float) Math.sin(time * 130 + f[0].x * 9); blob(p, 3.0f * k, 0.42f, 0.82f, 0.40f, 0.16f, FULL); blob(p, 1.2f * k, 0.75f, 1, 0.66f, 0.41f, FULL); }
             for (double[] h : FLASHES) { Vector3f p = from(new V3(h[0], h[1], h[2])); blob(p, (float) h[3] * 4.2f, 0.45f, 0.82f, 0.42f, 0.18f, FULL); blob(p, (float) h[3] * 1.8f, 0.8f, 1, 0.70f, 0.42f, FULL); } });
-        if (local && !PUFFS.isEmpty()) c.commandQueue().order(1).submitCustomGeometry(ps, CLOUD, (po, b) -> { buf = b; pose = po; for (float[] q : PUFFS) haze(q); });
+        if (local && !PUFFS.isEmpty()) c.commandQueue().order(1).submitCustomGeometry(ps, CLOUD, (po, b) -> { buf = b; pose = po; for (int i = 0; i < PUFFS.size(); i++) haze(PUFFS.get(i), i); });
         if (!GLOWS.isEmpty()) c.commandQueue().order(3).submitCustomGeometry(ps, SHINE, (po, b) -> { buf = b; pose = po; for (float[] g : GLOWS) blob(from(new V3(g[0], g[1], g[2])), g[3], g[7], g[4], g[5], g[6], FULL); });
         if (!CONES.isEmpty() || !FLARES.isEmpty() || !FLASHES.isEmpty()) c.commandQueue().order(2).submitCustomGeometry(ps, TYPE[3], (po, b) -> { buf = b; pose = po; for (Cone k : CONES) cone(k);
             for (V3[] f : FLARES) { Vector3f p = from(f[0]); float k = 0.84f + 0.16f * (float) Math.sin(time * 130 + f[0].x * 9); spark(p, 0.24f * k, 0.84f, 0.56f, 1); spark(p, 0.17f * k, 0.94f, 0.76f, 1); }

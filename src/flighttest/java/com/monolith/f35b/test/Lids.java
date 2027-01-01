@@ -56,6 +56,13 @@ final class Lids {
         var b = Boots.of(id); var k = spec(id); double end = b.front() ? k.nose : k.tail, y = Math.min(b.low() + (b.high() - b.low()) * .45, 1.5), out = b.out();
         a.at(x, -60, z + end + out * 1.9, x, -60 + y, z + b.edge() + out * .12); a.run(m -> m.player.getAbilities().flying = false); a.waitTicks(6);
     }
+    /** The same of a car that has been driven: it stands where it stands, and not square to the world. */
+    private static void behind(Autopilot a, String id, int e) {
+        for (int i = 0; i < 40 && a.srv(l -> t(l, e).st.vel.len()) > .05; i++) a.waitTicks(5);
+        var b = Boots.of(id); var k = spec(id); double end = b.front() ? k.nose : k.tail, y = Math.min(b.low() + (b.high() - b.low()) * .45, 1.5), out = b.out();
+        V3[] w = a.srv(l -> new V3[]{t(l, e).at(0, 0, end + out * 1.9), t(l, e).at(0, y, b.edge() + out * .12)}); a.at(w[0].x, -60, w[0].z, w[1].x, w[1].y, w[1].z); a.run(m -> m.player.getAbilities().flying = false); a.waitTicks(6);
+    }
+    private static String where(Autopilot a, int e) { return a.get(m -> { PickupEntity c = t(m.level, e); V3 f = c.st.q.rot(new V3(0, 0, -1)); return String.format(Locale.ROOT, "car %.2f %.2f %.2f, nose to %.0f, lid %.2f; I %.2f %.2f %.2f, hand on %s", c.st.pos.x, c.st.pos.y, c.st.pos.z, Math.toDegrees(Math.atan2(f.x, -f.z)), c.vis[PickupEntity.GATE], m.player.getX(), m.player.getY(), m.player.getZ(), HullClient.act); }); }
     private static boolean open(Autopilot a) {
         for (int i = 0; i < 3 && a.get(m -> m.screen == null); i++) { a.press(o -> o.keyUse); a.waitTicks(10); }                // a slow machine loses a touch now and then
         return a.get(m -> m.screen instanceof ContainerScreen);
@@ -127,7 +134,7 @@ final class Lids {
             lift(a, e, 120); a.waitTicks(14); a.run(m -> m.options.hideGui = true); a.at(ox - 1.3, -60 + .1, oz + 3.9, ox + .1, -60 + .6, oz + 1.6); a.waitTicks(4); a.shot("lid_3_john"); a.at(ox + .7, -60 + .7, oz + 3.0, ox, -60 + .5, oz + 1.6); a.waitTicks(4); a.shot("lid_3_john_near"); a.run(m -> m.options.hideGui = false);
             a.at(ox - 2.5, -60, oz, ox, -59, oz); a.run(m -> m.player.getAbilities().flying = false); a.waitTicks(4); a.sitIn(e); a.check(a.srv(l -> t(l, e).stowed()) == john, "I drive, he lies"); a.hold(o -> o.keyUp); a.waitTicks(60); a.release(o -> o.keyUp); a.hold(o -> o.keyJump); a.waitTicks(40); a.release(o -> o.keyJump);
             double near = a.srv(l -> (double) john.distanceTo(l.getEntity(e))), way = a.srv(l -> oz - l.getEntity(e).getZ()); a.check(way > 8 && near < 4, String.format(Locale.ROOT, "after %.0f blocks he is still in there, %.1f from the middle of the car", way, near)); a.cmd("ride " + me + " dismount"); a.waitTicks(12); a.view(CameraType.FIRST_PERSON);
-            double nz = a.srv(l -> l.getEntity(e).getZ()), nx = a.srv(l -> l.getEntity(e).getX()); before(a, "vega", nx, nz); a.check(open(a) && buttons(a).contains("trunk_pull") && !buttons(a).contains("trunk_hide"), "the window says that somebody is in there: " + buttons(a)); a.shot("lid_3_pull"); push(a, "trunk_pull"); a.waitTicks(10);
+            behind(a, "vega", e); a.say("behind it: " + where(a, e) + "; " + a.text(e)); a.check(open(a) && buttons(a).contains("trunk_pull") && !buttons(a).contains("trunk_hide"), "the window says that somebody is in there: " + buttons(a)); a.shot("lid_3_pull"); push(a, "trunk_pull"); a.waitTicks(10);
             a.check(a.srv(l -> t(l, e).stowed() == null && john.getVehicle() != t(l, e)) && a.srv(l -> Captive.kind(john)) == 1, "pulled out, and his hands are still tied"); a.srv(l -> { Captive.testFree(john); Mate.leave(john); return 0; }); a.cmd("clear @a");
         });
         a.each("a locked car keeps its boot shut", () -> {
