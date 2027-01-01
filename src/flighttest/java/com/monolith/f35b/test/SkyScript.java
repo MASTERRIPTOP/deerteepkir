@@ -56,6 +56,12 @@ public final class SkyScript {
         public final List<V3[]> plates = new ArrayList<>(); public int plateRgb = 0x3A4249;
         /** What is drawn by hand; balls of light: where, how wide, of what colour, how strong; how much it snows. */
         public final Ink ink = new Ink(); public final List<double[]> glows = new ArrayList<>(); public double snow;
+        /** Bits of snow in the air, square as everything here: where, how large, of what colour. They turn to the eye once it is known where that is. */
+        public final List<double[]> flakes = new ArrayList<>(); void flake(V3 p, double s, int rgb) { flakes.add(new double[]{p.x, p.y, p.z, s, rgb}); }
+        void flurry() {
+            V3 r = look.right(), u = look.up(), to = look.forward().neg(); ink.home(); int k = 0;
+            for (double[] f : flakes) { V3 p = new V3(f[0], f[1], f[2]); double far = p.sub(eye).len(); if (far < .35 + f[3] * 2) continue; if (k++ % 30 == 0) ink.on(Ink.PLAIN, p, false); V3 a = r.mul(f[3]), c = u.mul(f[3]); ink.quad(p.sub(a).add(c), p.add(a).add(c), p.add(a).sub(c), p.sub(a).sub(c), to, (int) f[4]); }
+        }
         void glow(V3 p, double r, int rgb, double a) { glows.add(new double[]{p.x, p.y, p.z, r, rgb, a}); }
         /** A machine on its own ground. */
         Act stand(String key, String id, V3 p, Quat q) { Act a = act(key, id); a.foot = true; a.cg = 0; a.p = p; a.q = q; return a; }
@@ -159,5 +165,5 @@ public final class SkyScript {
     /** Everything at a second of the film. */
     public Moment moment(double t) { int i = on(t); return within(i, t - from[i]); }
     /** Everything so many seconds after a cut, before it as well: what flies has come from somewhere. */
-    public Moment within(int i, double s) { Moment m = new Moment(); takes.get(i).shot.at(s, s / BEAT, m); return m; }
+    public Moment within(int i, double s) { Moment m = new Moment(); takes.get(i).shot.at(s, s / BEAT, m); if (!m.flakes.isEmpty()) m.flurry(); return m; }
 }

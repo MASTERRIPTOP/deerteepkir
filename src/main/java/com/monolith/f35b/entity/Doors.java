@@ -152,7 +152,7 @@ public final class Doors {
         if (Evac.brings(p)) return new Act(LOAD, Evac.bed(h) >= 0 || h instanceof PickupEntity t && t.berth() ? 1 : 0);                 // with a wounded man on his hands
         if (Evac.takes(p, h)) return new Act(UNLOAD, 0);
         if (thing(h, p)) return new Act(THING, 0);
-        if (h instanceof PickupEntity t && Boots.of(t.spec.id) instanceof Boots.Boot b && b.touched(hit.at()) && com.monolith.f35b.garage.Keys.open(p, e)) return new Act(TRUNK, t.berth() ? 1 : 0);      // the lid; a locked car is a locked car on every side
+        if (h instanceof PickupEntity t && Boots.of(t.spec.id) instanceof Boots.Boot b && b.reached(hit.form().body().in(Matter.v(eye)), hit.at()) && com.monolith.f35b.garage.Keys.open(p, e)) return new Act(TRUNK, t.berth() ? 1 : 0);      // the lid; a locked car is a locked car on every side
         Hold hold = h instanceof Holder c ? c.hold() : null;
         V3 at = hit.at();
         double low = hit.form().hull.groups.get("body").lo;

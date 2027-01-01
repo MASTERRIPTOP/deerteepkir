@@ -51,7 +51,8 @@ public final class Doll {
     /** Two bones from a joint: which way each goes and how the piece lies, in the frame it hangs in. */
     private record Limb(V3 joint, Quat upper, V3 knee, Quat lower) { }
     private static Limb byAngles(V3 j, double[] a, double side, double first, double bend) {
-        Quat u = rz(side * a[1]).mul(ry(-side * a[2])).mul(rx(a[0])), l = u.mul(ry(side * a[4])).mul(rx(bend * a[3])); return new Limb(j, u, j.add(u.rot(new V3(0, -first, 0))), l);
+        double away = bend > 0 ? a[1] * Math.cos(Math.toRadians(a[0])) : a[1]; Quat u = rz(side * away).mul(ry(-side * a[2])).mul(rx(a[0])),                  // an arm that is up goes away from the head by the turn that would bring a hanging one to the body
+             l = u.mul(ry(side * a[4])).mul(rx(bend * a[3])); return new Limb(j, u, j.add(u.rot(new V3(0, -first, 0))), l);
     }
     private static Limb byGoal(V3 j, V3 to, V3 pole, double first, double second, double bend) {
         V3 d = to.sub(j); double r = Math.max(Math.abs(first - second) + .02, Math.min(first + second - .02, d.len())); d = d.norm(); double ca = (first * first + r * r - second * second) / (2 * first * r), al = Math.acos(Math.max(-1, Math.min(1, ca)));

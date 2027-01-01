@@ -18,6 +18,8 @@ public final class Boots {
      */
     public record Boot(boolean front, double half, double low, double high, double edge, boolean open, double[][] load, double[] man, double[] eye) {
         public boolean touched(V3 at) { return Math.abs(at.x) <= half && at.y >= low && at.y <= high && (front ? at.z <= edge : at.z >= edge); }
+        /** With the lid up the hand goes in over the edge before it meets anything: that is the boot as well, and not the seat behind its wall. */
+        public boolean reached(V3 eye, V3 at) { if (touched(at)) return true; double d = at.z - eye.z, s = Math.abs(d) < 1e-6 ? -1 : (edge - eye.z) / d; return s > 0 && s < 1 && touched(new V3(eye.x + (at.x - eye.x) * s, eye.y + (at.y - eye.y) * s, edge)); }
         /** Which way out of it is. */
         public int out() { return front ? -1 : 1; }
     }
