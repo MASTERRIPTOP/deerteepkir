@@ -1,0 +1,4 @@
+mono1 stills wide void,walker,eyes,touch,wave,tank,jet,blades,post,edge,street
+mono2 stills wide roll,rail,lift,throw,swarm,hold,whale,giant,pilot,rider
+mono3 stills wide drift,tubes,line,hush,volley,salvo,dive,leap,cobra
+mono4 stills wide fleet,boom,ride,veins,sign,links

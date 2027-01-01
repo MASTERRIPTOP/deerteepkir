@@ -11,7 +11,7 @@ public final class MonoSet {
     /** The ground one stands on at the foot of the stone; x to the east, z to the south. */
     public static final V3 C = new V3(400000, -60, 0);
     /** The stone: how high, how wide at its foot and at its head, how much lower its head is on the western side; the water round it; the paved place; how far the corners of the sign lie from the middle; where the land ends. */
-    public static final double HIGH = 74, FOOT = 8.5, HEAD = 5.5, CUT = 12, WATER = 31, PAVED = 58, SIGN = 172, END = 330;
+    public static final double HIGH = 82, FOOT = 11.49, HEAD = 8.0, CUT = 15, WATER = 35, PAVED = 60, SIGN = 172, END = 330;
     /** Half the width of a road, of the bridges over the water. */
     public static final double ROAD = 9.5, BRIDGE = 3.5;
     /** The sign of the house seen from above, its point to the north: the six corners, and the letter in it. */
@@ -41,7 +41,7 @@ public final class MonoSet {
             if (r < PAVED) { double e = Math.abs(hex(x + .5, z + .5) % 9 - 4.5); b = r > PAVED - 1.4 ? "polished_blackstone" : e < .5 ? "gray_concrete" : n > .74 ? "cracked_deepslate_tiles" : n > .34 ? "deepslate_tiles" : "polished_deepslate"; }
             if (r >= PAVED && s < ROAD) b = s > ROAD - 1 ? "polished_blackstone" : n > .78 ? "cracked_deepslate_bricks" : n > .30 ? "gray_concrete" : n > .2 ? "gray_concrete_powder" : "cobbled_deepslate";
             p.set(X + x, t, z, b);
-            if (r > PAVED && s > ROAD + 1) { double q = h(x, z, 11); if (q > .982 && n > .4) p.set(X + x, t + 1, z, q > .994 ? "dead_bush" : q > .988 ? "tall_dry_grass" : "short_dry_grass"); else if (q < .0016 && r < 300) rock(p, X + x, t, z, 1 + (int) (h(x, z, 12) * 2.4)); }
+            if (r > PAVED && s > ROAD + 1) { double q = h(x, z, 11); if (q > .982 && n > .4) p.set(X + x, t + 1, z, q > .994 ? "dead_bush" : q > .988 ? "tall_dry_grass" : "short_dry_grass"); else if (q < .0016 && r > 186 && r < 300) rock(p, X + x, t, z, 1 + (int) (h(x, z, 12) * 2.4)); }
         }
         water(p); stone(p); masts(p);
     }
@@ -54,7 +54,7 @@ public final class MonoSet {
         int X = (int) C.x, G = -61, W = (int) WATER + 1;
         for (int x = -W; x <= W; x++) for (int z = -W; z <= W; z++) {
             double r = Math.hypot(x + .5, z + .5), q = hex(x + .5, z + .5); if (r >= WATER) continue; boolean way = bridge(x + .5, z + .5);
-            if (q < 15) { int s = q < 11 ? 3 : q < 13 ? 2 : 1; for (int k = 0; k < s; k++) p.set(X + x, G + k, z, k == s - 1 ? h(x, z, 8) > .86 ? "gilded_blackstone" : "polished_blackstone_bricks" : "blackstone"); continue; }
+            if (q < 20) { int s = q < 16 ? 3 : q < 18 ? 2 : 1; for (int k = 0; k < s; k++) p.set(X + x, G + k, z, k == s - 1 ? h(x, z, 8) > .86 ? "gilded_blackstone" : "polished_blackstone_bricks" : "blackstone"); continue; }
             if (way) { p.set(X + x, G, z, h(x, z, 9) > .8 ? "cracked_polished_blackstone_bricks" : "polished_blackstone_bricks"); continue; }
             if (r > WATER - 1.3) { p.set(X + x, G, z, "polished_deepslate"); continue; }
             p.set(X + x, G - 2, z, "black_concrete"); p.set(X + x, G - 1, z, "water"); p.set(X + x, G, z, "air");
@@ -72,7 +72,7 @@ public final class MonoSet {
     private static void masts(FeastSet.Pen p) {
         int X = (int) C.x, G = -61;
         for (double[] c : RING) mast(p, X + (int) Math.round(c[0] * 1.10), G, (int) Math.round(c[1] * 1.10), 26);
-        for (int i = 0; i < 6; i++) { double a = Math.PI / 3 * i; mast(p, X + (int) Math.round(Math.cos(a) * 64), G, (int) Math.round(Math.sin(a) * 64), 15); }
+        for (int i = 0; i < 6; i++) { double a = Math.PI / 3 * i + .19; mast(p, X + (int) Math.round(Math.cos(a) * 57), G, (int) Math.round(Math.sin(a) * 57), 15); }
     }
     private static void mast(FeastSet.Pen p, int x, int y, int z, int tall) {
         for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) p.set(x + i, y + 1, z + j, "polished_deepslate"); for (int k = 2; k < tall; k++) p.set(x, y + k, z, k % 6 == 0 ? "chiseled_deepslate" : "deepslate_tile_wall");

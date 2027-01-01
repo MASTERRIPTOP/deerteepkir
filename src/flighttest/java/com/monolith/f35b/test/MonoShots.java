@@ -60,8 +60,8 @@ final class MonoShots {
     /** Its two lamps, once it is known where the eye is: k how bright. */
     private static void lamps(Moment m, Act a, double k) {
         if (k <= 0) return; Kind c = kind(a.id); double up = Math.min(1.15, c.high * .36);
-        for (int s = -1; s <= 1; s += 2) { V3 q = a.p.add(a.q.rot(v(s * c.half * .66, up, c.front - .08))), d = m.eye.sub(q); double far = d.len(), on = Math.max(0, a.q.forward().dot(d.mul(1 / Math.max(.1, far)))); if (far < .5) continue;
-            m.glow(q, .16 + .0016 * far, LAMP, 1.2 * k); m.glow(q, (.55 + .016 * far) * (.35 + .65 * on), LAMP, .55 * k * (.12 + .88 * on * on)); }
+        for (int s = -1; s <= 1; s += 2) { V3 q = a.p.add(a.q.rot(v(s * c.half * .66, up, c.front - .08))), d = m.eye.sub(q); double far = d.len(), on = Math.max(0, a.q.forward().dot(d.mul(1 / Math.max(.1, far)))), deep = -d.dot(m.look.forward()), e = k * cl((deep - .9) / 2.6); if (e <= 0) continue;
+            m.glow(q, .16 + .0016 * far, LAMP, 1.2 * e); m.glow(q, (.55 + .016 * far) * (.35 + .65 * on), LAMP, .55 * e * (.12 + .88 * on * on)); }
     }
     /** Dust that it leaves behind. */
     private static void dust(Moment m, Act a, double speed, double thick, int seed) {
@@ -74,7 +74,7 @@ final class MonoShots {
     private static final int ROWS = (int) MonoSet.HIGH; private static final List<double[][]> VEINS = new ArrayList<>();
     static {
         for (int side = 0; side < 4; side++) for (int n = 0; n < 5; n++) {
-            double[] x = new double[ROWS + 1], w = new double[ROWS + 1]; double at = (n - 2) * 2.0 + (odd(side, n) - .5) * 1.4, go = 0; int from = n % 2 == 0 ? 0 : (int) (8 + 22 * odd(side * 7, n)), to = (int) (ROWS - 4 - 26 * odd(side + 3, n * 3));
+            double[] x = new double[ROWS + 1], w = new double[ROWS + 1]; double at = (n - 2) * 3.0 + (odd(side, n) - .5) * 1.4, go = 0; int from = n % 2 == 0 ? 0 : (int) (8 + 22 * odd(side * 7, n)), to = (int) (ROWS - 4 - 26 * odd(side + 3, n * 3));
             for (int y = 0; y <= ROWS; y++) { int j = side * 1000 + n * 100 + y; go = go * .72 + (odd(j, 1) - .5) * .85 - at * .012; if (odd(j, 2) > .9) go = (odd(j, 3) - .5) * 2.1; at += go; double most = plane(Math.min(ROWS - 1, y)) * .60 - .4; at = Math.max(-most, Math.min(most, at)); x[y] = at; w[y] = y < from || y > to ? 0 : (.08 + .17 * odd(j, 4)) * (1.25 - .75 * y / ROWS) * Math.min(1, (to - y) / 9.0); }
             VEINS.add(new double[][]{{side}, x, w});
         }
@@ -84,32 +84,35 @@ final class MonoShots {
     /** Its veins burn as high as k says, its sign as bright as `mark`; `pulse`: how the blows go through it. */
     static void stone(Moment m, double k, double mark, double pulse, double time) {
         Ink i = m.ink; double high = k * (ROWS + 10); if (k > 0) {
-            i.home(); i.on(Ink.PLAIN, y(0, 40, 12), true); int n = 0;
+            i.home(); i.on(Ink.PLAIN, y(0, 40, 15), true); int n = 0;
             for (double[][] q : VEINS) { int side = (int) q[0][0]; n++; for (int r = 0; r < ROWS; r++) {
                 double w0 = q[2][r], w1 = q[2][r + 1]; if (w0 <= 0 || w1 <= 0 || r > high) continue; double d = plane(r) + .035, front = cl(1 - (high - r) / 9), glow = (.72 + .5 * pulse * Math.exp(-Math.pow((r - (time * 46 % (ROWS + 30))) / 9, 2)) + .25 * pulse) * (.85 + .15 * Math.sin(time * 3 + r * .3 + n)) + .9 * front * (k < 1 ? 1 : 0);
                 V3 o = away(side); i.quad(wall(side, q[1][r] - w0, r, d), wall(side, q[1][r] + w0, r, d), wall(side, q[1][r + 1] + w1, r + 1, d), wall(side, q[1][r + 1] - w1, r + 1, d), o, shade(RED, glow));
                 i.quad(wall(side, q[1][r] - w0 * .34, r, d + .01), wall(side, q[1][r] + w0 * .34, r, d + .01), wall(side, q[1][r + 1] + w1 * .34, r + 1, d + .01), wall(side, q[1][r + 1] - w1 * .34, r + 1, d + .01), o, shade(CORE, glow * (.7 + .6 * front)));
             } }
         }
+        if (k > .5) for (int side = 0; side < 4; side++) for (int h = 5; h < 60; h += 13) m.light(wall(side, 0, h, plane(h) + 2.5), 12);
         if (mark > 0) for (int side = 0; side < 4; side++) sign(m, side, mark * (.85 + .35 * pulse));
-        if (k > 0) for (int s = 0; s < 4; s++) { V3 o = away(s); m.glow(y(0, STEP + Math.min(high, 60) * .5, 0).add(o.mul(10)), 15, RED, .10 * cl(k * 2) * (.8 + .5 * pulse)); if (mark > 0) m.glow(wall(s, 0, MARK, plane(MARK) + .8), 7.5, RED, .30 * mark * (.8 + .6 * pulse)); }
+        if (k > 0) for (int s = 0; s < 4; s++) { V3 o = away(s); m.glow(y(0, STEP + Math.min(high, 60) * .5, 0).add(o.mul(13)), 17, RED, .10 * cl(k * 2) * (.8 + .5 * pulse)); if (mark > 0) m.glow(wall(s, 0, MARK, plane(MARK) + .8), 7.5, RED, .30 * mark * (.8 + .6 * pulse)); }
     }
-    private static final int MARK = 37;
+    private static final int MARK = 32;
     /** The sign of the house, its point up. */
     private static void sign(Moment m, int side, double k) {
-        Ink i = m.ink; double d = plane(MARK) + .06, R = 4.35, t = .30; i.home(); i.on(Ink.PLAIN, wall(side, 0, MARK, d + 1), true); V3 o = away(side); int c = shade(RED, k * 1.1), h = shade(CORE, k);
+        Ink i = m.ink; double d = plane(MARK) + .06, R = 5.3, t = .36; i.home(); i.on(Ink.PLAIN, wall(side, 0, MARK, d + 1), true); V3 o = away(side); int c = shade(RED, k * 1.1), h = shade(CORE, k);
         for (int n = 0; n < 6; n++) { double a = Math.PI / 2 + n * Math.PI / 3, b = a + Math.PI / 3; for (int q = 0; q < 2; q++) { double r0 = q == 0 ? R : R - t * .7, r1 = q == 0 ? R - 2 * t : R - t * 1.3; i.quad(wall(side, Math.cos(a) * r0, MARK + Math.sin(a) * r0, d + q * .01), wall(side, Math.cos(b) * r0, MARK + Math.sin(b) * r0, d + q * .01), wall(side, Math.cos(b) * r1, MARK + Math.sin(b) * r1, d + q * .01), wall(side, Math.cos(a) * r1, MARK + Math.sin(a) * r1, d + q * .01), o, q == 0 ? c : h); } }
-        double[][] p = {{-1.75, -1.9}, {-1.75, 1.9}, {0, -.55}, {1.75, 1.9}, {1.75, -1.9}}; for (int n = 0; n < 4; n++) for (int q = 0; q < 2; q++) bar(i, side, p[n], p[n + 1], q == 0 ? .31 : .10, d + .02 + q * .01 + n * .002, o, q == 0 ? c : h);
+        double[][] p = {{-2.15, -2.35}, {-2.15, 2.35}, {0, -.65}, {2.15, 2.35}, {2.15, -2.35}}; for (int n = 0; n < 4; n++) for (int q = 0; q < 2; q++) bar(i, side, p[n], p[n + 1], q == 0 ? .38 : .12, d + .02 + q * .01 + n * .002, o, q == 0 ? c : h);
     }
     private static void bar(Ink i, int side, double[] a, double[] b, double w, double d, V3 o, int c) { double dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy), nx = -dy / l * w, ny = dx / l * w, ex = dx / l * w, ey = dy / l * w; i.quad(wall(side, a[0] + nx - ex, MARK + a[1] + ny - ey, d), wall(side, b[0] + nx + ex, MARK + b[1] + ny + ey, d), wall(side, b[0] - nx + ex, MARK + b[1] - ny + ey, d), wall(side, a[0] - nx - ex, MARK + a[1] - ny - ey, d), o, c); }
 
     // ------------------------------------------------------------------ the lines on the ground
     /** Everything that lies nearer to the stone than R: six ways outward, the ring, the letter. */
     static void lines(Moment m, double R, double k, double pulse, double time) {
-        if (R < 12 || k <= 0) return; Ink i = m.ink; i.home(); i.on(Ink.PLAIN, y(0, 3, 40), true);
-        for (int n = 0; n < 6; n++) { double a = Math.PI / 3 * n - Math.PI / 2, c = Math.cos(a), s = Math.sin(a); for (double r = 15.2; r < MonoSet.SIGN - 9; r += 5) if (r < R) strip(i, c * r, s * r, c * Math.min(R, r + 5), s * Math.min(R, r + 5), .13, flow(R, r, k, pulse, time)); }
+        if (R < 20 || k <= 0) return; wide = Math.max(1, (m.eye.y - C.y) / 62); Ink i = m.ink; i.home(); i.on(Ink.PLAIN, y(0, 3, 40), true);
+        for (int n = 0; n < 6; n++) { double a = Math.PI / 3 * n - Math.PI / 2, c = Math.cos(a), s = Math.sin(a); double ray = k * cl(1.6 - (m.eye.y - C.y) / 90); if (ray > .02) for (double r = 20.4; r < MonoSet.SIGN - 9; r += 5) if (r < R) strip(i, c * r, s * r, c * Math.min(R, r + 5), s * Math.min(R, r + 5), .13, flow(R, r, ray, pulse, time)); }
         for (int n = 0; n < 6; n++) path(i, MonoSet.RING[n], MonoSet.RING[(n + 1) % 6], R, k, pulse, time); for (int n = 0; n < 4; n++) path(i, MonoSet.LETTER[n], MonoSet.LETTER[n + 1], R, k, pulse, time);
     }
+    /** How much wider than it is a line is drawn, so that it does not vanish from far above. */
+    private static double wide = 1;
     private static double flow(double R, double r, double k, double pulse, double time) { double front = Math.exp(-(R - r) / 9), run = Math.exp(-Math.pow(((r - time * 95) % 120 + 120) % 120 / 16, 2)); return k * (.62 + .35 * pulse + 1.5 * front + .55 * run); }
     private static void path(Ink i, double[] a, double[] b, double R, double k, double pulse, double time) {
         double l = Math.hypot(b[0] - a[0], b[1] - a[1]), dx = (b[0] - a[0]) / l, dz = (b[1] - a[1]) / l; int n = (int) Math.round(l / 6);
@@ -117,14 +120,14 @@ final class MonoShots {
     }
     private static void strip(Ink i, double x0, double z0, double x1, double z1, double w, double g) {
         double l = Math.hypot(x1 - x0, z1 - z0); if (l < .01) return; double nx = -(z1 - z0) / l, nz = (x1 - x0) / l; V3 o = v(0, 1, 0);
-        for (int q = 0; q < 2; q++) { double e = q == 0 ? w : w * .36, h = .03 + q * .012; i.quad(y(x0 + nx * e, h, z0 + nz * e), y(x1 + nx * e, h, z1 + nz * e), y(x1 - nx * e, h, z1 - nz * e), y(x0 - nx * e, h, z0 - nz * e), o, q == 0 ? shade(RED, g) : shade(CORE, g)); }
+        for (int q = 0; q < 2; q++) { double e = (q == 0 ? w : w * .36) * wide, h = .03 + q * .012 + (wide - 1) * .05; i.quad(y(x0 + nx * e, h, z0 + nz * e), y(x1 + nx * e, h, z1 + nz * e), y(x1 - nx * e, h, z1 - nz * e), y(x0 - nx * e, h, z0 - nz * e), o, q == 0 ? shade(RED, g) : shade(CORE, g)); }
     }
 
     // ================================================================== those who wait
     /** Rows round the stone, all looking at it. wave: how far its light has come, and who it has reached burns his lamps. a0..a1 degrees, the south is ninety. */
     private void host(Moment m, double wave, double a0, double a1, double near) {
         int id = 0; for (int k = 0; k < 6; k++) {
-            double R = 82 + 19.5 * k, gap = 14.5; int n = (int) Math.floor(Math.toRadians(a1 - a0) * R / gap);
+            double R = 68 + 17.5 * k, gap = 13.5; int n = (int) Math.floor(Math.toRadians(a1 - a0) * R / gap);
             for (int i = 0; i < n; i++, id++) {
                 double a = Math.toRadians(a0 + (i + .5) * (a1 - a0) / n), x = Math.cos(a) * R, z = Math.sin(a) * R; boolean way = false; for (int q = 0; q < 6; q++) { double w = Math.PI / 3 * q - Math.PI / 2; if (Math.cos(a - w) > 0 && Math.abs(Math.sin(a - w)) * R < 6.5) way = true; } if (way) continue;
                 V3 p = y(x, 0, z); if (p.sub(m.eye).len() < near) continue; Act c = land(m, "h" + id, LAND.get((id * 37 + k * 11) % LAND.size()), p, heading(-x, -z), 0); lamps(m, c, cl((wave - R) / 6) * (.85 + .15 * odd(id, 3)));
@@ -134,6 +137,12 @@ final class MonoShots {
     /** The hour between night and day: blue, with mist over the plain. */
     private void dusk(Moment m, long hour, double thick) { m.hour = hour; m.ground = false; m.clouds = false; m.flat = C.y; if (thick > 0) { m.fogFrom = 30; m.fogTo = 560 / thick; m.fogRgb = 0x1C2740; m.fogSky = .45; } }
     private void day(Moment m, long hour) { m.hour = hour; m.ground = false; m.clouds = false; m.flat = C.y; }
+
+    /** From the palm it runs into the stone: branches that grow. */
+    private static void spread(Moment m, V3 o, double k) {
+        if (k <= 0) return; Ink i = m.ink; i.home(); i.on(Ink.PLAIN, o.add(v(0, 0, 1)), true); for (int n = 0; n < 11; n++) { double a = n * 2 * Math.PI / 11 + .5 * odd(n, 1), x = Math.cos(a) * .09, h = Math.sin(a) * .09; int S = 15; for (int j = 0; j < S * k; j++) { double b = a + (odd(n, j + 20) - .5) * 1.7, l = .10 + .09 * odd(n, j + 50), X = x + Math.cos(b) * l, H = h + Math.sin(b) * l, w = .017 * (1.2 - j / (double) S), nx = -Math.sin(b) * w, ny = Math.cos(b) * w; double g = 1.1 * (1 - .5 * j / S); if (o.y + h < C.y + STEP + .03) break;
+            for (int q = 0; q < 2; q++) { double e = q == 0 ? 1 : .4; i.quad(o.add(v(x + nx * e, h + ny * e, .004 * q)), o.add(v(X + nx * e, H + ny * e, .004 * q)), o.add(v(X - nx * e, H - ny * e, .004 * q)), o.add(v(x - nx * e, h - ny * e, .004 * q)), v(0, 0, 1), shade(q == 0 ? RED : CORE, g)); } x = X; h = H; a = b * .6 + a * .4; } }
+    }
 
     // ================================================================== people
     static Doll rip() { return FeastShots.rip(); }
@@ -152,19 +161,19 @@ final class MonoShots {
             stone(m, .0001, 0, 0, s); m.glow(y(0, 46, -150), 105, 0x8FB4FF, .34); m.glow(y(0, 40, -120), 46, 0xC9DBFF, .22);
         });
         f.take("walker", 8, "mono", (s, b, m) -> {
-            dusk(m, 13350, 1.15); double z = 29.4 - 1.55 * s; see(m, y(up ? .9 : 1.5, .62, z + lerp(3.3, 2.7, s / 3)), y(0, up ? 9.5 : 5.2, 0), 0, f.lens(74, 92)); hand(m, s, .25);
+            dusk(m, 13350, 1.15); double z = 33.5 - 1.55 * s; see(m, y(up ? .9 : 1.5, .62, z + lerp(3.3, 2.7, s / 3)), y(0, up ? 9.5 : 5.2, 0), 0, f.lens(74, 92)); hand(m, s, .25);
             Doll d = walk(rip(), y(0, 0, z), 0, s * 2.05, 1); ink(m, d); stone(m, .0001, 0, 0, s); host(m, 0, 190, 350, 9); m.glow(y(0, 46, -150), 105, 0x8FB4FF, .34);
         });
         f.take("eyes", 4, "mono", (s, b, m) -> {
-            dusk(m, 13350, 1.15); Doll d = rip(); d.at(y(0, STEP, 10.9), 0); d.headPitch = -7 + 5 * ease(b / 2.5); double on = b < 1 ? 0 : .55 + .45 * Math.exp(-(b - 1) * 1.3); if (b < 1) d.eyes = null; V3 e = y(.20 - .05 * s, STEP + 1.60, 10.9 - lerp(.86, .68, s / 1.5)); ink(m, d); see(m, e, d.face.add(v(0, up ? -.06 : -.01, 0)), 0, f.lens(38, 56)); hand(m, s, .12); eyes(m, d, on, e); host(m, 0, 40, 140, 9); m.glow(y(0, 2.4, 9.3), 1.1, RED, .25 * on);
+            dusk(m, 13350, 1.15); Doll d = rip(); d.at(y(0, STEP, 13.6), 0); d.headPitch = -7 + 5 * ease(b / 2.5); double on = b < 1 ? 0 : .55 + .45 * Math.exp(-(b - 1) * 1.3); if (b < 1) d.eyes = null; V3 e = y(.20 - .05 * s, STEP + 1.60, 13.6 - lerp(.86, .68, s / 1.5)); ink(m, d); see(m, e, d.face.add(v(0, up ? -.06 : -.01, 0)), 0, f.lens(38, 56)); hand(m, s, .12); eyes(m, d, on, e); host(m, 0, 40, 140, 9); m.glow(y(0, 2.4, 12.1), 1.1, RED, .25 * on);
         });
         f.take("touch", 8, "mono", (s, b, m) -> {
-            dusk(m, 13350, 1.1); double run = b < 2 ? 0 : Math.pow(cl((b - 2) / 5.2), 1.5), mark = cl((b - 6) / .5), out = ease(cl((b - 1.9) / 6.3)); Doll d = rip(); V3 palm = y(-.16, STEP + 1.50, 8.08); d.at(y(.02, STEP, 8.52), 0); d.handR = palm.add(v(0, 0, .46 * Math.pow(1 - cl(b / 1.7), 2))); d.headPitch = 14 * out; d.lean = 3;
-            V3 a = y(1.35, STEP + 1.66, 9.35), c = y(8, 7, 24), e = y(up ? 0 : 6, up ? 21 : 18, up ? 50 : 47), eye = bend(a, c, e, out); see(m, eye, bend(palm.add(v(.2, 0, 0)), y(0, 16, 8), y(0, up ? 36 : 35, 4), ease(cl((b - 1.9) / 5.4))), -3 * (1 - out), lerp(f.lens(46, 62), f.lens(60, 76), out)); hand(m, s, .2); jolt(m, (b - 2) * SkyScript.BEAT, .9); jolt(m, (b - 6) * SkyScript.BEAT, 1.1);
-            ink(m, d); stone(m, .02 + run, mark, b > 6 ? beat(b) : .2, s); if (b > 1.9) { double g = Math.exp(-(b - 1.9) * .9); m.glow(palm.add(v(0, 0, .1)), .25 + .9 * g, CORE, .9 * g + .2); m.glow(palm.add(v(0, 0, .2)), 1.9, RED, .6 * g + .15); } lines(m, b > 6 ? 12 + (b - 6) * 11 : 0, 1, beat(b), s); host(m, 0, 20, 160, 14);
+            dusk(m, 13350, 1.1); double run = b < 2 ? 0 : Math.pow(cl((b - 2) / 5.0), 1.6), mark = cl((b - 6) / .5), out = ease(cl((b - 2.5) / 5.5)); Doll d = rip(); double wall = plane(0); V3 palm = y(-.30, STEP + 1.52, wall + .05); d.at(y(.04, STEP, wall + .56), 0); d.handR = palm.add(v(0, -.25 * (1 - cl(b / 1.6)), .44 * Math.pow(1 - cl(b / 1.7), 2))); d.headPitch = 16 * out; d.headYaw = 8 * (1 - out); d.lean = 3;
+            V3 a = y(-1.75, STEP + 1.48, wall + .62), c = y(-7, 6, wall + 20), e = y(up ? 0 : -9, up ? 22 : 19, up ? 64 : 58), eye = bend(a, c, e, out); see(m, eye, bend(palm.add(v(.28, .06, .08)), y(0, 15, wall), y(0, up ? 39 : 37, 4), ease(cl((b - 2.7) / 4.6))), 4 * (1 - out), lerp(f.lens(44, 60), f.lens(60, 76), out)); hand(m, s, .2); jolt(m, (b - 2) * SkyScript.BEAT, .9); jolt(m, (b - 6) * SkyScript.BEAT, 1.1);
+            ink(m, d); stone(m, b < 2 ? 0 : .03 + run, mark, b > 6 ? beat(b) : .2, s); spread(m, palm.add(v(0, 0, -.02)), cl((b - 1.9) / 1.6)); if (b > 1.9) { double g = Math.exp(-(b - 1.9) * .9); m.glow(palm.add(v(0, 0, .1)), .25 + .9 * g, CORE, .9 * g + .2); m.glow(palm.add(v(0, 0, .2)), 1.9, RED, .6 * g + .15); } lines(m, b > 6 ? 20 + (b - 6) * 11 : 0, 1, beat(b), s); host(m, 0, 20, 160, 14);
         });
         f.take("wave", 4, "mono", (s, b, m) -> {
-            dusk(m, 13300, .9); double R = 14 + 205 * Math.pow(b / 3.7, 1.25); see(m, y(up ? -30 : -70, lerp(23, 29, b / 4), up ? 176 : 150), y(up ? -3 : 6, up ? 20 : 11, 20), 0, f.lens(58, 74)); hand(m, s, .2); host(m, R, 10, 170, 12); stone(m, 1, 1, beat(b), s); lines(m, R, 1.25, beat(b), s); ring(m, R, cl(1.2 - b / 4.4));
+            dusk(m, 13300, .9); double R = 26 + 190 * Math.pow(b / 3.6, 1.3); see(m, y(up ? 5 : 9, lerp(11, 15, b / 4), 33), y(up ? -2 : -4, lerp(2, -1, b / 4), 104), lerp(-3, 1, b / 4), f.lens(56, 74)); hand(m, s, .25); host(m, R, 8, 172, 12); lines(m, R, 1.25, beat(b), s); ring(m, R, cl(1.3 - b / 4.4)); jolt(m, s, .8); m.glow(y(0, 3, 40), 30, RED, .05);
         });
         // ------------------------------------------------ and they wake, one on every second beat
         f.take("tank", 2, "mono", (s, b, m) -> {
@@ -172,7 +181,7 @@ final class MonoShots {
             land(m, "w1", "t90m", p.add(v(-6.2, 0, 1.5)), 0, 0); land(m, "w2", "leopard2a7", p.add(v(6.4, 0, 2)), 0, 0); lamps(m, m.get("w1"), b < 1 ? 0 : 1); lamps(m, m.get("w2"), b < 1.5 ? 0 : 1); stone(m, 1, 1, beat(b), s);
         });
         f.take("jet", 2, "mono", (s, b, m) -> {
-            dusk(m, 13300, 1); V3 p = y(-62, 0, 118); double on = b < .5 ? 0 : 1; Act a = parked(m, "w3", "su57", p, 40); a.v[SkyScript.CANOPY] = 1 - ease(b / 1.5); a.v[SkyScript.ENGINE] = 1; a.v[SkyScript.AB] = on * .8; see(m, a.at(up ? 2.4 : 3.4, -.55 + .3 * s, 11.6 - 1.4 * s), a.at(.2, .55, 3), 3, f.lens(46, 66)); hand(m, s, .2);
+            dusk(m, 13300, 1); V3 p = y(-62, 0, 118); double on = b < .5 ? 0 : 1; Act a = parked(m, "w3", "su57", p, 40); a.v[SkyScript.CANOPY] = 1 - ease(b / 1.5); a.v[SkyScript.ENGINE] = 1; a.v[SkyScript.AB] = on * .8; see(m, a.at(up ? 4.2 : 6.4, -.65 + .3 * s, 17.5 - 2 * s), a.at(.4, .5, 4), 3, f.lens(44, 62)); hand(m, s, .2);
             for (int k = -1; k <= 1; k += 2) { m.glow(a.at(k * .9, -1.1, 6.6), .2, LAMP, 1.2 * on); m.glow(a.at(k * .9, -1.1, 6.6), 1.1, LAMP, .6 * on); } m.glow(a.at(-6.4, .1, -2), .5, 0xFF2020, .9 * on); m.glow(a.at(6.4, .1, -2), .5, 0x30FF60, .9 * on); stone(m, 1, 1, beat(b), s);
         });
         f.take("blades", 2, "mono", (s, b, m) -> {
@@ -225,9 +234,9 @@ final class MonoShots {
     // ------------------------------------------------------------------ out of the rising sun
     private void roll(double s, double b, Moment m) {
         day(m, 23450); m.fogFrom = 60; m.fogTo = 620; m.fogRgb = 0xE8A878; m.fogSky = .25; double V = 15.5; String[][] rows = {{"abramsx", "t90m", "leopard2a7", "t14", "k2", "challenger3", "leclerc", "merkava4"}, {"bmp3", "puma", "cv90", "terminator", "lynx", "kurganets", "btr82", "stryker"}, {"tigr", "buk", "pantsir", "msta", "pzh2000", "s400", "himars", "humvee"}, {"is3", "t34", "sherman", "tiger2", "maus", "kv2", "panther", "t35"}, {"kolos", "granit", "kaplya", "pozharka", "marshrut", "taran", "dalny", "zhuravl"}};
-        V3 eye = y(63, lerp(.95, 1.25, s / 3), 0); see(m, eye, y(120, lerp(2.2, 3.4, s / 3), 0), 0, f.lens(50, 74));
+        V3 eye = y(66, lerp(.95, 1.25, s / 3), 0); see(m, eye, y(120, lerp(2.2, 3.4, s / 3), 0), 0, f.lens(50, 74));
         for (int r = 0; r < rows.length; r++) for (int i = 0; i < 8; i++) { double z = (i - 3.5) * 9.3, x = 104 + 15.5 * r + 2.2 * odd(r, i) + (Math.abs(i - 3.5) > 2 ? 3 : 0) - V * s; Act a = land(m, "r" + r + "_" + i, rows[r][i], y(x, .025 * Math.sin(s * 31 + i * 2 + r), z), 270 + 1.2 * Math.sin(s * 2 + i), V * s + i); a.ch(4, 0); if (a.p.x - C.x > 40) { lamps(m, a, .9); dust(m, a, V, .34, r * 8 + i); } }
-        String[] j = {"su57", "f35b", "f22"}; for (int i = 0; i < 3; i++) { Act a = m.act("rj" + i, j[i]); a.p = y(63 + 165 * (1.95 - s) + (i == 0 ? 0 : 22), 24 + 3 * i, (i == 0 ? 0 : i == 1 ? -19 : 19)); a.q = lie(270, 1, 0); a.v[SkyScript.AB] = 1; a.wet(5, .5); }
+        String[] j = {"su57", "f35b", "f22"}; for (int i = 0; i < 3; i++) { Act a = m.act("rj" + i, j[i]); a.p = y(66 + 165 * (1.95 - s) + (i == 0 ? 0 : 22), 24 + 3 * i, (i == 0 ? 0 : i == 1 ? -19 : 19)); a.q = lie(270, 1, 0); a.v[SkyScript.AB] = 1; a.wet(5, .5); }
         hand(m, s, .25); jolt(m, s, 1.0); jolt(m, s - 1.9, 1.5); jolt(m, s - 2.62, 1.2);
     }
     /** Along the road on the eastern side: one on every beat, and the eye runs against them. */
@@ -277,7 +286,7 @@ final class MonoShots {
         day(m, 23650); stone(m, 1, 1, beat(b), s); see(m, y(up ? 4 : 6, 15 + 2 * s, 128), y(0, up ? 31 : 27, 0), 0, f.lens(58, 78)); for (int i = 0; i < 12; i++) { double side = i % 2 == 0 ? 1 : -1, x = side * (13 + 9.5 * (i / 2) % 31), z = -38 + 17 * (i / 2) * .8 + 76 * s + 9 * odd(i, 2), h = 15 + 24 * odd(i, 3); Act a = m.stand("sw" + i, BLADES.get(i % BLADES.size()), y(x + side * 4 * s, h, z), lie(180 + side * 5, -13, side * 7)); a.ch(4, 1).ch(5, 1).ch(7, 0); lampsAir(m, a); }
         for (int i = 0; i < 14; i++) m.puff(y((odd(i, 1) - .5) * 90, 1 + 2 * odd(i, 2), 60 + 60 * odd(i, 3)), 3 + 3 * odd(i, 4), .16); hand(m, s, .3); jolt(m, s, .6);
     }
-    private static void lampsAir(Moment m, Act a) { V3 q = a.p.add(a.q.rot(v(0, 1.0, -5))); double far = q.sub(m.eye).len(); if (far > 3) { m.glow(q, .2 + .002 * far, LAMP, .9); m.glow(q, 1 + .012 * far, LAMP, .28); } }
+    private static void lampsAir(Moment m, Act a) { V3 q = a.p.add(a.q.rot(v(0, 1.0, -5))); double far = q.sub(m.eye).len(); if (q.sub(m.eye).dot(m.look.forward()) > 4) { m.glow(q, .2 + .002 * far, LAMP, .9); m.glow(q, 1 + .012 * far, LAMP, .28); } }
     /** The largest there is, over one's head. */
     private void giant(double s, double b, Moment m) {
         day(m, 23700); double z = -78 + 118 * s; Act a = m.act("big", "an225"); a.parked(); a.p = y(3, 25 - 3 * s, z); a.q = lie(180, 3.5, 0); a.v[SkyScript.GEAR] = 1; a.v[SkyScript.FLAPS] = 1; for (int i = 0; i < 10; i++) { Act c = land(m, "g" + i, HEAVY.get((i * 5 + 9) % HEAVY.size()), y(i % 2 == 0 ? -9 : 11, 0, 44 + 12.5 * (i / 2) - 12 * s), 0, 12 * s); dust(m, c, 12, .22, i); }
@@ -285,8 +294,8 @@ final class MonoShots {
     }
     /** He flies it himself. */
     private void pilot(double s, double b, Moment m) {
-        day(m, 23800); SkyScript.Way w = t -> y(-60 + 95 * t, 66 + 9 * Math.sin(t * 1.1), 92 - 22 * t - 16 * t * t); Act a = m.act("pj", "su57"); SkyScript.glide(a, w, s, .5, 2); a.v[SkyScript.AB] = 1; a.wet(6, .8); Act r = m.act("rip", "rip"); r.in = "pj"; r.p = a.p; for (int i = 0; i < 2; i++) { Act c = m.act("pw" + i, i == 0 ? "f22" : "su47"); double q = i == 0 ? -1 : 1; SkyScript.glide(c, t -> w.at(t - .10).add(v(-6, q * 3, q * 15)), s, .5, 2); c.v[SkyScript.AB] = 1; c.wet(5, .6); }
-        stone(m, 1, 1, beat(b), s); see(m, a.at(up ? 1.0 : 1.7, 1.55, 9.6 - .9 * s), a.at(0, .95, 3.2), 0, f.lens(44, 62)); V3 o = m.look.up(); m.look = m.look.mul(Quat.axisAngle(v(0, 0, 1), Math.toRadians(SkyScript.lean(w, s) * .5))).normalize(); hand(m, s, .3);
+        day(m, 23700); SkyScript.Way w = t -> y(-34 + 9 * t + 7 * Math.sin(t * 1.3), 64 + 5 * t, 62 + 78 * t); Act a = m.act("pj", "su57"); SkyScript.glide(a, w, s, .5, 2); a.v[SkyScript.AB] = 1; a.wet(6, .8); Act r = m.act("rip", "rip"); r.in = "pj"; r.p = a.p; for (int i = 0; i < 2; i++) { Act c = m.act("pw" + i, i == 0 ? "f22" : "su47"); double q = i == 0 ? -1 : 1; SkyScript.glide(c, t -> w.at(t - .16).add(v(q * 17, q * 2.5, 0)), s, .5, 2); c.v[SkyScript.AB] = 1; c.wet(5, .6); }
+        stone(m, 1, 1, beat(b), s); see(m, a.at(up ? .8 : 1.7, 2.1, 9.6 - .7 * s), a.at(-.1, 1.25, 4.6), 0, f.lens(46, 64)); m.look = m.look.mul(Quat.axisAngle(v(0, 0, 1), Math.toRadians(-4 + 6 * s))).normalize(); hand(m, s, .3);
     }
     private void dive(double s, double b, Moment m) {
         day(m, 11900); stone(m, 1, 1, beat(b), s); String[] id = {"su35", "rafale", "f16", "mig29", "f18"}; for (int i = 0; i < 5; i++) { int k = i; SkyScript.Way w = t -> y(-150 + 12 * k + 205 * (t - .10 * k), 92 - 74 * Math.sin(Math.min(1.5, Math.max(0, (t - .1 * k) * 1.02))) + 70 * Math.pow(Math.max(0, t - .1 * k - .85), 2) + 4 * k, 46 + 11 * k - 8 * t); Act a = m.act("dj" + i, id[i]); SkyScript.glide(a, w, s, .4, 0); a.v[SkyScript.AB] = 1; a.wet(5, 1); a.cone = .8 * Math.exp(-Math.pow((s - .9 - .1 * i) / .16, 2)); }
@@ -316,22 +325,22 @@ final class MonoShots {
     private void drift(double s, double b, Moment m) {
         day(m, 23950); stone(m, 1, 1, beat(b), s); String[] id = {"bizon", "taxi", "vihr", "patrol"}; for (int i = 0; i < 4; i++) { double R = 41.5 + 1.6 * (i % 2), an = Math.toRadians(62 - 34 * s + 13.5 * i), x = Math.cos(an) * R, z = Math.sin(an) * R, h = heading(Math.sin(an), -Math.cos(an)) - 36 - 4 * Math.sin(s * 5 + i); Act a = land(m, "d" + i, id[i], y(x, .02, z), h, 24 * s); a.ch(6, .5).ch(29, 1).ch(18, 1); lamps(m, a, .9);
             for (int k = 0; k < 9; k++) { double t = k * .11 + .03, bn = an + .60 * t; V3 q = y(Math.cos(bn) * (R + 1.1), .35 + .9 * t, Math.sin(bn) * (R + 1.1)); m.puff(q.add(v(0, 0, .6 * (odd(k, i) - .5))), .5 + 2.2 * t, .42 * (1.1 - t)); } }
-        double an = Math.toRadians(50 - 34 * s); see(m, y(Math.cos(an) * 35.5, .85, Math.sin(an) * 35.5), y(Math.cos(an + .22) * 42, 1.0, Math.sin(an + .22) * 42), 6, f.lens(60, 80)); hand(m, s, .6); jolt(m, s, .8);
+        double an = Math.toRadians(62 - 34 * s), ca = an - .165; see(m, y(Math.cos(ca) * 38.2, .72, Math.sin(ca) * 38.2), y(Math.cos(an + .05) * 41.6, .95, Math.sin(an + .05) * 41.6), 6, f.lens(62, 82)); hand(m, s, .5); jolt(m, s, .8);
     }
     /** They lift their tubes, one on every beat. */
     private void tubes(double s, double b, Moment m) {
-        day(m, 23970); stone(m, 1, 1, beat(b), s); String[] id = {"s400", "patriot", "s350", "s500", "s400", "thaad", "s350"}; for (int i = 0; i < id.length; i++) { Act a = land(m, "u" + i, id[i], y(-40 + 9.5 * i, 0, 98 + 2.5 * i), 20, 0); double t = cl((b - .15 - .55 * i) / 1.1); a.ch(8, Math.toRadians(88) * ease(t)).ch(12, 1).ch(13, t); if (t > 0 && t < 1) m.puff(a.p.add(v(0, .6, 0)), 2.2, .2 * Math.sin(Math.PI * t)); }
-        see(m, y(lerp(-52, -38, s / 1.5), 1.6, 84 - 2 * s), y(-4, up ? 7.5 : 6.2, 104), -2, f.lens(58, 80)); hand(m, s, .25); for (int i = 0; i < 4; i++) jolt(m, (b - i) * SkyScript.BEAT, .5);
+        day(m, 23900); stone(m, 1, 1, beat(b), s); String[] id = {"s400", "patriot", "s350", "s500", "thaad", "s400", "s350"}; for (int i = 0; i < id.length; i++) { Act a = land(m, "u" + i, id[i], y(-26 + 11.5 * i, 0, 84 - 1.5 * i), 12, 0); double t = cl((b - .1 - .55 * i) / 1.0); a.ch(8, Math.toRadians(88) * ease(t)).ch(12, 1).ch(13, t); if (t > 0) m.puff(a.p.add(v(0, .5, 4)), 2.4, .25 * Math.exp(-t * 2)); }
+        see(m, y(lerp(-40, -33, s / 1.5), 1.35, lerp(101, 97, s / 1.5)), y(-2, up ? 13 : 9.5, 62), -2, f.lens(60, 82)); hand(m, s, .25); for (int i = 0; i < 4; i++) jolt(m, (b - i) * SkyScript.BEAT, .5);
     }
     /** All of them stand, and he before them. */
     private void line(double s, double b, Moment m) {
-        day(m, 50); stone(m, 1, 1, beat(b) * .7, s); double t = ease(b / 8); double a = Math.toRadians(lerp(118, 74, t)), R = lerp(66, 42, t); Doll d = rip(); d.at(y(0, 0, 33.5), 180); d.arm(true, 4, 9, 0, 10, 0); d.arm(false, 4, 9, 0, 10, 0);
-        see(m, y(Math.cos(a) * R * .55, lerp(15, 2.1, t), 33.5 - Math.sin(a) * lerp(30, 6.2, t)), y(0, lerp(4, 2.4, t), lerp(95, 60, t)), 0, f.lens(56, 76)); host(m, 999, 8, 172, 10); for (int i = 0; i < 7; i++) { Act h = m.stand("lh" + i, BLADES.get(i), y(-72 + 24 * i, 27 + 5 * (i % 2), 128 - 5 * Math.abs(i - 3)), lie(0, -2, 0)); h.ch(4, 1).ch(5, 1).ch(7, 0); lampsAir(m, h); } ink(m, d); hand(m, s, .2);
+        day(m, 50); stone(m, 1, 1, beat(b) * .7, s); double t = ease(b / 8); double a = Math.toRadians(lerp(118, 74, t)), R = lerp(66, 42, t); Doll d = rip(); d.at(y(0, 0, 38), 180); d.arm(true, 4, 9, 0, 10, 0); d.arm(false, 4, 9, 0, 10, 0);
+        see(m, y(Math.cos(a) * R * .55, lerp(15, 2.1, t), 38 - Math.sin(a) * lerp(30, 6.2, t)), y(0, lerp(4, 2.4, t), lerp(95, 60, t)), 0, f.lens(56, 76)); host(m, 999, 8, 172, 10); for (int i = 0; i < 7; i++) { Act h = m.stand("lh" + i, BLADES.get(i), y(-72 + 24 * i, 27 + 5 * (i % 2), 128 - 5 * Math.abs(i - 3)), lie(0, -2, 0)); h.ch(4, 1).ch(5, 1).ch(7, 0); lampsAir(m, h); } ink(m, d); hand(m, s, .2);
         for (int i = 0; i < 26; i++) { double k = odd(i, 1) * Math.PI; m.puff(y(Math.cos(k) * (80 + 90 * odd(i, 2)), .8 + 1.5 * odd(i, 3), Math.sin(k) * (80 + 90 * odd(i, 2))), 4 + 4 * odd(i, 4), .18 * (1 - .6 * t)); }
     }
     /** Not a sound. His hand goes up; the fingers snap with the blow. */
     private void hush(double s, double b, Moment m) {
-        day(m, 80); stone(m, 1, .25, 0, s); Doll d = rip(); d.at(y(0, 0, 33.5), 180); double k = ease(b / 2.2), snap = cl((b - 3.3) / .35); d.handR = mix(y(-.42, .95, 33.9), y(-.34, 1.62 + .03 * snap, 33.98), k); d.headPitch = -6; V3 e = y(-.10 + .1 * s, 1.50, 33.5 + lerp(1.55, 1.20, s / 1.5)); ink(m, d); see(m, e, d.face.add(v(-.10, up ? -.12 : -.04, 0)), 0, f.lens(40, 60)); eyes(m, d, .5 + .5 * k, e); hand(m, s, .08); host(m, 999, 190, 350, 10);
+        day(m, 80); stone(m, 1, .25, 0, s); Doll d = rip(); d.at(y(0, 0, 38), 180); double k = ease(b / 2.2), snap = cl((b - 3.3) / .35); d.handR = mix(y(-.42, .95, 38.4), y(-.34, 1.62 + .03 * snap, 38.48), k); d.headPitch = -6; V3 e = y(-.10 + .1 * s, 1.50, 38 + lerp(1.55, 1.20, s / 1.5)); ink(m, d); see(m, e, d.face.add(v(-.10, up ? -.12 : -.04, 0)), 0, f.lens(40, 60)); eyes(m, d, .5 + .5 * k, e); hand(m, s, .08); host(m, 999, 190, 350, 10);
     }
 
     // ------------------------------------------------------------------ the blow
@@ -339,7 +348,7 @@ final class MonoShots {
     private void volley(double s, double b, Moment m) {
         day(m, 11700); double x0 = -66, gap = 9.2, z0 = 104; double[] shot = {0, 1.5}; see(m, y(lerp(-58, 42, ease(s / 3)), lerp(4.6, 3.1, s / 3), lerp(91, 88, s / 3)), y(lerp(-22, 78, ease(s / 3)), 2.2, 101), lerp(4, -3, s / 3), f.lens(58, 80));
         for (int i = 0; i < GUNS.length; i++) { double lag = .018 * (i % 4), e = 99; for (double t : shot) if (s >= t + lag) e = s - t - lag; double kick = e < 90 ? Math.exp(-e * 6) * Math.min(1, e * 60) : 0; Act a = land(m, "v" + i, GUNS[i], y(x0 + gap * i, 0, z0 + .5 * kick), 0, 0); a.q = lie(0, 1.6 * kick, 0); a.ch(4, 0).ch(5, .16).ch(30, kick); V3 muzzle = a.p.add(a.q.rot(v(0, 2.9, kind(GUNS[i]).front - 4.0)));
-            if (e < .11) { double g = 1 - e / .11; m.flash(muzzle, 2.0 + 1.3 * odd(i, 1)); m.glow(muzzle, 9 * g + 3, 0xFFB45A, .8 * g); } if (e < 2.4) for (int k = 0; k < 6; k++) { double u = e * (1.3 + .5 * k); m.puff(muzzle.add(v((odd(i, k) - .5) * (1.5 + 3 * e), (odd(i, k + 7) - .3) * (1 + 2 * e), -2.2 * Math.sqrt(u) * 2.2 - k * .7)), 1.0 + 2.6 * Math.sqrt(e) + .3 * k, .42 * Math.exp(-e * 1.3)); m.puff(a.p.add(v((odd(i, k + 3) - .5) * 7, .4 + 1.2 * e, -5 + (odd(i, k + 5) - .5) * 6)), 1 + 2.2 * Math.sqrt(e), .25 * Math.exp(-e * 1.5)); } }
+            if (e < .11) { double g = 1 - e / .11; m.flash(muzzle, 2.0 + 1.3 * odd(i, 1)); m.glow(muzzle, 9 * g + 3, 0xFFB45A, .8 * g); } if (e < 2.4) for (int k = 0; k < 6; k++) { double u = e * (1.3 + .5 * k); m.puff(muzzle.add(v((odd(i, k) - .5) * (1.5 + 3 * e), (odd(i, k + 7) - .3) * (1 + 2 * e), -2.2 * Math.sqrt(u) * 2.2 - k * .7)), 1.0 + 2.6 * Math.sqrt(e) + .3 * k, .30 * Math.exp(-e * 1.7)); m.puff(a.p.add(v((odd(i, k + 3) - .5) * 7, .4 + 1.2 * e, -5 + (odd(i, k + 5) - .5) * 6)), 1 + 2.2 * Math.sqrt(e), .18 * Math.exp(-e * 1.9)); } }
         stone(m, 1, 1, beat(b), s); hand(m, s, .35); for (double t : shot) jolt(m, s - t, 2.6);
     }
     private void salvo(double s, double b, Moment m) {
@@ -375,7 +384,8 @@ final class MonoShots {
     /** All of them, going: gone metres along the ring; the letter is full when `full` is one; fire: how the engines burn. */
     private void parade(Moment m, double gone, double full, double light, double fire, double speed) {
         double L = MonoSet.SIGN * 6; int n = 78; for (int lane = 0; lane < 2; lane++) for (int i = 0; i < n; i++) { double[] p = ring(L * (i + lane * .5) / n + (lane == 0 ? gone : gone), lane == 0 ? 4.4 : -4.4); String id = LAND.get((i * 29 + lane * 13) % LAND.size()); Act a = land(m, "p" + lane + "_" + i, id, y(p[0], 0, p[1]), p[2], gone); lamps(m, a, light); if (m.eye.y < C.y + 60) dust(m, a, speed, .16, i); }
-        int k = 25; for (int i = 0; i < k; i++) { double[] p = letter(13 + (LONG - 24) * i / (k - 1) - (1 - full) * 60); Act a = parked(m, "l" + i, JETS.get(i % JETS.size()), y(p[0], 0, p[1]), p[2]); a.v[SkyScript.AB] = fire; a.walked = gone * 120; if (fire > 0) { V3 t = a.at(0, 0, -11); m.glow(t, 7, 0xFF7A30, .5 * fire); } m.glow(a.at(0, .8, 0), 1.2, 0xFF3020, .7 * light); }
+        for (int i = 0; i < 114; i++) { double[] p = ring(L * i / 114, 0); m.light(y(p[0], 3.5, p[1]), 13); } for (int i = 0; i < 52; i++) { double[] p = letter(5 + (LONG - 10) * i / 51); m.light(y(p[0], 3.5, p[1]), 13); }
+        int k = 25; for (int i = 0; i < k; i++) { double[] p = letter(13 + (LONG - 24) * i / (k - 1) - (1 - full) * 60); if (Math.hypot(y(p[0], 0, p[1]).x - m.eye.x, p[1] - (m.eye.z - C.z)) < 23 && m.eye.y < C.y + 34) continue; Act a = parked(m, "l" + i, JETS.get(i % JETS.size()), y(p[0], 0, p[1]), p[2]); a.v[SkyScript.AB] = fire; a.walked = gone * 120; if (fire > 0) { V3 t = a.at(0, 0, -11); m.glow(t, 7, 0xFF7A30, .5 * fire); } m.glow(a.at(0, .8, 0), 1.2, 0xFF3020, .7 * light); }
     }
     /** Like blood in veins. */
     private void streams(double s, double b, Moment m) {
@@ -384,12 +394,12 @@ final class MonoShots {
     /** The eye leaves him and climbs until all of it is one sign; the day goes out on the way. */
     private void rise(double s, double b, Moment m) {
         double t = b / 24, k = Math.pow(ease(cl((b - .6) / 18.5)), .92), full = ease(cl((b - 2) / 15.5)), night = ease(cl((b - 4) / 13)), fire = cl((b - 19.7) / .5); m.hour = Math.round(lerp(12500, 14600, night)); m.ground = false; m.clouds = false; m.flat = C.y; double top = up ? 470 : 392;
-        V3 a = y(1.1, 2.0, 41.5), c = y(0, top * .36, 150), e = y(0, top, .6), eye = bend(a, c, e, k); double h = lerp(0, 1, ease(cl(k * 1.25))); V3 to = mix(y(0, 13, 0), y(0, 0, 0), h); m.eye = eye; V3 fw = to.sub(eye).norm(); m.look = SkyScript.frame(fw, mix(v(0, 1, 0), v(0, 0, -1), ease(cl((k - .35) / .5)))); m.fov = lerp(f.lens(62, 80), f.lens(54, 62), ease(k));
-        double go = 13 * s; parade(m, go, full, 1, fire, 13); stone(m, 1, 1, beat(b), s); lines(m, 999, .9 + .5 * night + .5 * fire, beat(b), s); Doll d = rip(); d.at(y(0, 0, 36.5), 0); d.arm(true, 6, 9, 0, 12, 0); d.arm(false, 6, 9, 0, 12, 0); if (k < .25) ink(m, d); hand(m, s, .25 * (1 - k)); jolt(m, (b - 20) * SkyScript.BEAT, .8);
+        V3 a = y(1.2, 2.0, 32.5), c = y(0, top * .36, 150), e = y(0, top, .6), eye = bend(a, c, e, k); double h = lerp(0, 1, ease(cl(k * 1.25))); V3 to = mix(y(0, 12, 0), y(0, 0, 0), h); m.eye = eye; V3 fw = to.sub(eye).norm(); m.look = SkyScript.frame(fw, mix(v(0, 1, 0), v(0, 0, -1), ease(cl((k - .35) / .5)))); m.fov = lerp(f.lens(62, 80), f.lens(54, 62), ease(k));
+        double go = 13 * s; parade(m, go, full, 1, fire, 13); stone(m, 1, 1, beat(b), s); lines(m, 999, .9 + .5 * night + .5 * fire, beat(b), s); Doll d = rip(); d.at(y(0, 0, 27.5), 0); d.arm(true, 6, 9, 0, 12, 0); d.arm(false, 6, 9, 0, 12, 0); if (k < .25) ink(m, d); hand(m, s, .25 * (1 - k)); jolt(m, (b - 20) * SkyScript.BEAT, .8);
         if (b > 17) for (int i = 0; i < 5; i++) { Act j = m.act("sj" + i, JETS.get(i)); double x = (i - 2) * 26; j.p = y(x, 120, 420 - 190 * (s - 17 * SkyScript.BEAT) + 22 * Math.abs(i - 2)); j.q = lie(0, 0, 0); j.v[SkyScript.AB] = 1; j.wet(5, 1); }
     }
     /** It burns below while the addresses stand. */
     private void rest(double s, double b, Moment m) {
-        m.hour = 14600; m.ground = false; m.clouds = false; m.flat = C.y; double top = up ? 470 : 392; V3 eye = y(0, top + 9 * s, .6); m.eye = eye; double a = Math.toRadians(1.6 * s); m.look = SkyScript.frame(v(0, -1, 0), v(Math.sin(a), 0, -Math.cos(a))); m.fov = f.lens(54, 62); parade(m, 13 * (s + 24 * SkyScript.BEAT), 1, 1, .75 + .25 * beat(b / 2), 13); stone(m, 1, 1, beat(b), s); lines(m, 999, 1.3, beat(b / 2), s);
+        m.hour = 14600; m.ground = false; m.clouds = false; m.flat = C.y; double top = up ? 470 : 392; double go = ease(cl(b / 3.2)); V3 eye = y(up ? 0 : 128 * go, top + 9 * s, .6 + (up ? 150 * go : 0)); m.eye = eye; double a = Math.toRadians(.8 * s); m.look = SkyScript.frame(v(0, -1, 0), v(Math.sin(a), 0, -Math.cos(a))); m.fov = f.lens(54, 62); parade(m, 13 * (s + 24 * SkyScript.BEAT), 1, 1, .75 + .25 * beat(b / 2), 13); stone(m, 1, 1, beat(b), s); lines(m, 999, 1.3, beat(b / 2), s);
     }
 }

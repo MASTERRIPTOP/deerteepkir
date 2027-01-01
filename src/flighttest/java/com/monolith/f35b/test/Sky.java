@@ -130,7 +130,7 @@ final class Sky {
         say("the window is " + get(() -> mc.getWindow().getWidth() + "x" + mc.getWindow().getHeight()));
     }
     static void options(int far) {
-        run(() -> { var o = mc.options; o.hideGui = true; o.setCameraType(CameraType.FIRST_PERSON); o.renderDistance().set(far); o.cloudStatus().set(CloudStatus.FANCY); o.cloudRange().set(128); o.entityDistanceScaling().set(5.0); o.framerateLimit().set(260); o.enableVsync().set(false); ObjMesh.whole = true; });
+        run(() -> { var o = mc.options; o.hideGui = true; o.setCameraType(CameraType.FIRST_PERSON); o.renderDistance().set(far); o.cloudStatus().set(CloudStatus.FANCY); o.cloudRange().set(128); o.entityDistanceScaling().set(5.0); o.framerateLimit().set(260); o.enableVsync().set(false); ObjMesh.whole = !which.equals("mono"); });
     }
 
     // ------------------------------------------------------------------ shaders, when Iris is there
@@ -271,7 +271,7 @@ final class Sky {
             if (e instanceof AircraftEntity j) {
                 at(j, a.p, a.q); for (int i = 4; i < SkyScript.COUNT; i++) if (i < 29 || i > 31) vis(j, i, a.v[i]); if (j.vis[AircraftEntity.AB] > 0.02f) { SkyFire.LIT.put(j, j.vis[AircraftEntity.AB]); vis(j, AircraftEntity.AB, 0.45); } j.fanSpinPrev = j.fanSpin = (float) (now / 1e9 * 1400 * a.v[SkyScript.FAN] % 3600);
                 if (j instanceof com.monolith.f35b.entity.JetEntity w) w.sweep = w.sweepOld = (float) a.sweep; j.wheelRoll = j.wheelRollOld = (float) (a.walked % 3600);
-            } else if (e instanceof ShipEntity s && a.foot) { e.setPos(a.p.x, a.p.y, a.p.z); e.setOldPosAndRot(); s.prevQ = s.st.q = a.q; float[] q = {(float) a.q.x, (float) a.q.y, (float) a.q.z, (float) a.q.w}; for (int i = 0; i < 4; i++) s.vis[i] = s.visOld[i] = q[i]; for (var c : a.ch.entrySet()) s.vis[c.getKey()] = s.visOld[c.getKey()] = c.getValue().floatValue(); }
+            } else if (e instanceof ShipEntity s && a.foot) { e.setPos(a.p.x, a.p.y, a.p.z); e.setOldPosAndRot(); s.prevQ = s.st.q = a.q; float[] q = {(float) a.q.x, (float) a.q.y, (float) a.q.z, (float) a.q.w}; for (int i = 0; i < 4; i++) s.vis[i] = s.visOld[i] = q[i]; for (var c : a.ch.entrySet()) if (c.getKey() >= 100) s.shield[c.getKey() - 100] = s.shieldOld[c.getKey() - 100] = c.getValue().floatValue(); else s.vis[c.getKey()] = s.visOld[c.getKey()] = c.getValue().floatValue(); }
             else if (e instanceof com.monolith.f35b.entity.Heavy h && a.foot) stand(h, e, a);
             else if (e instanceof ShipEntity s) { e.setPos(a.p.x, a.p.y, a.p.z); e.setOldPosAndRot(); s.prevQ = s.st.q = a.q; float[] q = {(float) a.q.x, (float) a.q.y, (float) a.q.z, (float) a.q.w}; for (int i = 0; i < 4; i++) s.vis[i] = s.visOld[i] = q[i]; s.vis[ShipEntity.ENGINE] = s.visOld[ShipEntity.ENGINE] = 1; s.vis[ShipEntity.SPEED] = s.visOld[ShipEntity.SPEED] = 14; }
             else if (e instanceof TankEntity k) { e.setPos(a.p.x, a.p.y, a.p.z); e.setOldPosAndRot(); k.prevQ = k.st.q = a.q; k.st.pos = a.p; }
@@ -297,7 +297,8 @@ final class Sky {
     private static void stand(com.monolith.f35b.entity.Heavy h, Entity e, SkyScript.Act a) {
         V3 c = a.p.add(a.q.rot(new V3(0, com.monolith.f35b.entity.Breakup.height(e), 0))); e.setPos(c.x, c.y, c.z); e.setOldPosAndRot(); float[] v = h.frozen(); v[0] = (float) a.q.x; v[1] = (float) a.q.y; v[2] = (float) a.q.z; v[3] = (float) a.q.w;
         if (e instanceof com.monolith.f35b.entity.PickupEntity) for (int i = com.monolith.f35b.entity.PickupEntity.SEAT; i < v.length; i++) v[i] = -1;
-        for (var k : a.ch.entrySet()) v[k.getKey()] = k.getValue().floatValue(); h.thaw(v, a.q, a.q); h.rigid().pos = c; h.rigid().vel = V3.ZERO;
+        if (a.gone != 0) { float g = (float) a.gone; if (e instanceof TankEntity) v[TankEntity.TRACK_L] = v[TankEntity.TRACK_R] = g; else if (e instanceof com.monolith.f35b.entity.RigEntity) v[com.monolith.f35b.entity.RigEntity.ROLL_L] = v[com.monolith.f35b.entity.RigEntity.ROLL_R] = g; else if (e instanceof com.monolith.f35b.entity.PickupEntity w) v[com.monolith.f35b.entity.PickupEntity.ROLL] = g / (float) w.spec.R; else if (e instanceof com.monolith.f35b.entity.TruckEntity) v[com.monolith.f35b.entity.TruckEntity.ROLL] = g / 0.6f; }
+        for (var k : a.ch.entrySet()) if (k.getKey() < v.length) v[k.getKey()] = k.getValue().floatValue(); h.thaw(v, a.q, a.q); h.rigid().pos = c; h.rigid().vel = V3.ZERO;
         if (e instanceof com.monolith.f35b.entity.HeliEntity t) t.spin = t.spinOld = (float) (now / 1e9 * 32.4 * v[com.monolith.f35b.entity.HeliEntity.ROTOR] % 6283.1853);
     }
     /** The threads off the wing tips lie where the tips have been: the script is asked where that was. */
@@ -377,13 +378,14 @@ final class Sky {
     static boolean real(String set) { return set.equals("gorge") || set.equals("ridge") || set.equals("bend") || set.equals("south"); }
     private static void go(String set) {
         if (set.equals(at)) return; at = set; free(); strike(); dismiss(); lit = new java.util.BitSet(); LIGHTS.clear();
-        V3 p = switch (set) { case "base" -> SkyShots.BASE.add(new V3(90, 26, 30)); case "sea" -> SkyShots.SEA.add(new V3(0, 40, 0)); case "field" -> SkyShots.FIELD.add(new V3(0, 60, 30)); case "gorge" -> SkyShots.GORGE; case "ridge" -> SkyShots.RIDGE; case "bend" -> SkyShots.BEND; case "south" -> SkyShots.SOUTH; case "yard" -> FeastSet.YARD.add(new V3(0, 14, 4)); case "hill" -> FeastSet.HILL.add(new V3(190, 50, 0)); case "feastsea" -> FeastShots.SEA.add(new V3(0, 40, 0)); default -> SkyShots.AIR.add(new V3(0, 230, 0)); };
-        long t0 = System.currentTimeMillis(); int far = switch (set) { case "base", "field" -> 18; case "gorge", "ridge", "bend", "south" -> 24; case "sea" -> 30; case "yard" -> 10; case "hill" -> 20; case "feastsea" -> 24; default -> 22; }; run(() -> { mc.options.renderDistance().set(far); mc.options.broadcastOptions(); });                                    // the server sends as much land as it is asked for, and it has to be told
-        if (BUILT.add(set)) { var srv = mc.getSingleplayerServer(); srv.submit(() -> { var l = srv.overworld(); switch (set) { case "base" -> { SkySet.base(l, (int) SkyShots.BASE.x, (int) SkyShots.BASE.z); for (int i = 0; i < SkyShots.LAMPS; i++) for (int k = -1; k <= 1; k += 2) l.setBlock(lamp(i, k), net.minecraft.world.level.block.Blocks.REDSTONE_LAMP.defaultBlockState(), 18); } case "sea" -> SkySet.sea(l, (int) SkyShots.SEA.x, (int) SkyShots.SEA.z, far + 3); case "field" -> SkySet.field(l, (int) SkyShots.FIELD.x, (int) SkyShots.FIELD.z); case "yard" -> FeastLay.lay(l, FeastSet::yard); case "hill" -> FeastLay.lay(l, FeastSet::hill); case "feastsea" -> SkySet.sea(l, (int) FeastShots.SEA.x, (int) FeastShots.SEA.z, far + 3); case "air" -> SkySet.none(l, (int) SkyShots.AIR.x, (int) SkyShots.AIR.z, far + 3); default -> { } } return 0; }).join(); say("laid " + set + ", " + (System.currentTimeMillis() - t0) / 1000 + " s"); }
+        V3 p = switch (set) { case "base" -> SkyShots.BASE.add(new V3(90, 26, 30)); case "sea" -> SkyShots.SEA.add(new V3(0, 40, 0)); case "field" -> SkyShots.FIELD.add(new V3(0, 60, 30)); case "gorge" -> SkyShots.GORGE; case "ridge" -> SkyShots.RIDGE; case "bend" -> SkyShots.BEND; case "south" -> SkyShots.SOUTH; case "yard" -> FeastSet.YARD.add(new V3(0, 14, 4)); case "hill" -> FeastSet.HILL.add(new V3(190, 50, 0)); case "feastsea" -> FeastShots.SEA.add(new V3(0, 40, 0)); case "mono" -> MonoSet.C.add(new V3(0, 90, 60)); default -> SkyShots.AIR.add(new V3(0, 230, 0)); };
+        long t0 = System.currentTimeMillis(); int far = switch (set) { case "base", "field" -> 18; case "gorge", "ridge", "bend", "south" -> 24; case "sea" -> 30; case "yard" -> 10; case "hill" -> 20; case "feastsea" -> 24; case "mono" -> 24; default -> 22; }; run(() -> { mc.options.renderDistance().set(far); mc.options.broadcastOptions(); });                                    // the server sends as much land as it is asked for, and it has to be told
+        if (BUILT.add(set)) { var srv = mc.getSingleplayerServer(); srv.submit(() -> { var l = srv.overworld(); switch (set) { case "base" -> { SkySet.base(l, (int) SkyShots.BASE.x, (int) SkyShots.BASE.z); for (int i = 0; i < SkyShots.LAMPS; i++) for (int k = -1; k <= 1; k += 2) l.setBlock(lamp(i, k), net.minecraft.world.level.block.Blocks.REDSTONE_LAMP.defaultBlockState(), 18); } case "sea" -> SkySet.sea(l, (int) SkyShots.SEA.x, (int) SkyShots.SEA.z, far + 3); case "field" -> SkySet.field(l, (int) SkyShots.FIELD.x, (int) SkyShots.FIELD.z); case "yard" -> FeastLay.lay(l, FeastSet::yard); case "hill" -> FeastLay.lay(l, FeastSet::hill); case "mono" -> FeastLay.lay(l, MonoSet::plain); case "feastsea" -> SkySet.sea(l, (int) FeastShots.SEA.x, (int) FeastShots.SEA.z, far + 3); case "air" -> SkySet.none(l, (int) SkyShots.AIR.x, (int) SkyShots.AIR.z, far + 3); default -> { } } return 0; }).join(); say("laid " + set + ", " + (System.currentTimeMillis() - t0) / 1000 + " s"); }
         if (set.equals("yard")) { int X = (int) FeastSet.YARD.x; for (int y = -64; y < 96; y += 80) order("fillbiome " + (X - 176) + " " + y + " -192 " + (X + 176) + " " + (y + 79) + " 144 minecraft:snowy_taiga"); }
+        if (set.equals("mono")) { int X = (int) MonoSet.C.x; order("gamerule max_block_modifications 90000000"); for (int y = -64; y < 96; y += 80) for (int x = X - 352; x < X + 352; x += 176) order("fillbiome " + x + " " + y + " -352 " + (x + 175) + " " + (y + 79) + " 352 minecraft:desert"); }
         order(String.format(Locale.ROOT, "tp @a %.1f %.1f %.1f 90 20", p.x, p.y, p.z)); sleep(4000);
         if (real(set)) grown(420);
-        if (set.equals("yard") || set.equals("hill")) relight(set);
+        if (set.equals("yard") || set.equals("hill") || set.equals("mono")) relight(set);
         settle(real(set) ? 420 : 120); say("the set " + set + " stands, " + (System.currentTimeMillis() - t0) / 1000 + " s, sections drawn " + get(() -> mc.levelRenderer.hasRenderedAllSections()));
     }
 
@@ -410,7 +412,7 @@ final class Sky {
     private static void pass(double seconds) { now += Math.round(seconds * 1e9); }
 
     /** Which film it is. */
-    private static String which = "sky"; private static boolean feast() { return which.equals("feast"); }
+    private static String which = "sky"; private static boolean feast() { return !which.equals("sky"); }
     private static void ready(boolean up) {
         hook(); options(16); ticks(); film = new SkyScript(up, which); SkyFire.local = feast(); if (feast()) run(SkyInk::mate); window(up ? 1080 : 1920, up ? 1920 : 1080);
         for (String g : new String[]{"advance_time false", "advance_weather false", "spawn_mobs false", "max_block_modifications 9000000"}) order("gamerule " + g); order("weather clear"); order("gamemode spectator @a"); tellIris();
@@ -488,7 +490,7 @@ final class Sky {
     }
     /** What this machine is to do stands in a list beside the trials, a line for every group: "sky3 roll wide 60 4 swan,spirit". */
     static void play(String group) throws Exception {
-        which = group.startsWith("feast") ? "feast" : "sky";
+        which = group.startsWith("feast") ? "feast" : group.startsWith("mono") ? "mono" : "sky";
         try (var in = Sky.class.getResourceAsStream("/" + which + ".txt")) {
             for (String l : new String(in.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).split("\n")) {
                 String[] w = l.trim().split("\\s+"); if (w.length < 3 || !w[0].equals(group)) continue; boolean up = w[2].equals("tall"); say("sky: " + l.trim());
