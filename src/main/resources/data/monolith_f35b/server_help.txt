@@ -117,6 +117,7 @@ bridge.json: боты Discord и Telegram. Как включить, по шаг�
 
 КОМАНДЫ (командир, консоль, RCON)
 
+  /monolith                                        этот список прямо в чате: нажми на строку, и она встанет в чат
   /monolith donate give Ник статус дни [заказ]     0 дней: навсегда. Один и тот же номер заказа второй раз не выдаётся
   /monolith donate take Ник
   /monolith donate info Ник
@@ -126,7 +127,7 @@ bridge.json: боты Discord и Telegram. Как включить, по шаг�
   /monolith promo list, /monolith promo remove КОД
   /monolith goal set 40000 Новый сервер            общая цель: когда собрана, у всех награды x1,5
   /monolith goal add 500
-  /monolith money give Ник 1000
+  /monolith money give Ник 1000                    дать кроны; take: забрать, set: задать, info: сколько у него
   /monolith xp Ник 500
   /monolith war on | off | auto                    открыть или закрыть войну вручную, auto: по расписанию
   /monolith welcome Ник                            показать игроку окно «За кого воюешь?», если он ни за кого
@@ -148,6 +149,7 @@ bridge.json: боты Discord и Telegram. Как включить, по шаг�
   /monolith callsign clear Ник                     убрать чужой позывной
 
 Команды игроков:
+  /команды (или /commands)                         список всего, что может игрок, прямо в чате
   /country                                         своя страна, а если её нет, окно «За кого воюешь?»
   /c текст                                         написать только своей стране
   /pay Ник сумма                                   перевести деньги

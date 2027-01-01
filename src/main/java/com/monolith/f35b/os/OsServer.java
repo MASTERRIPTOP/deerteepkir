@@ -270,7 +270,7 @@ public final class OsServer {
             if (!jpg && !png) return;
             keep(m, pic);
         }
-        if (t.getBooleanOr("sos", false)) m.putBoolean("sos", true); m.putString("who", p.getStringUUID()); m.putString("by", p.getGameProfile().name()); m.putString("text", text); String from = text.startsWith("@p:") ? "" : Talk.lang(text);
+        if (t.getBooleanOr("sos", false)) m.putBoolean("sos", true); m.putString("who", p.getStringUUID()); m.putString("by", p.getGameProfile().name()); m.putString("text", text); String from = text.startsWith("@p:") || t.getBooleanOr("sos", false) ? "" : Talk.lang(text);
         if (own != null) m.putString("st", st); if (q != null) { keep(m, q.m().sheet()); m.putString("mv", q.m().note()); m.putString("mr", q.ref()); m.putString("ms", q.sign()); } else if (clip != null) clip.into(m); boolean letter = ch.startsWith("d"); String other = m.getStringOr("to", "");
         if (letter) { String far = clip == null && own == null && q == null ? Bridge.letter(p.getStringUUID(), p.getGameProfile().name(), other, text, from, pic) : Bridge.far(other); if (!far.isEmpty()) m.putString("far", far); }
         spread(ch, m, from, to); byte[] shot = pic; String room = ch, lang = from;

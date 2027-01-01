@@ -111,10 +111,10 @@ public final class AppsTools {
                 case "ping", "связь" -> { var i = mc.getConnection().getPlayerInfo(p.getUUID()); say((i == null ? 0 : i.getLatency()) + " ms, " + (Os.hello ? L("сеть МОНОЛИТ на связи", "MONOLITH network is up") : L("сети нет", "no network"))); }
                 case "time", "время" -> { long t = p.level().getDayTime() % 24000; say(String.format("%02d:%02d, ", (t / 1000 + 6) % 24, t % 1000 * 60 / 1000) + L("день ", "day ") + (p.level().getDayTime() / 24000 + 1)); }
                 case "calc", "счёт", "счет" -> say("= " + Calc.count(a.replace(" ", "").replace(',', '.')));
-                case "open", "открыть" -> { String id = null; for (String k : Apps.ALL.keySet()) if (k.equals(a) || Apps.name(k).equalsIgnoreCase(a)) id = k; if (id == null) say(L("Есть: ", "There are: ") + String.join(", ", Apps.ALL.keySet())); else OsScreen.run(id); }
-                case "say", "скажи" -> { if (!a.isBlank()) { AppsNet.Chat.open = "all"; AppsNet.Chat.send(a, null); say("ok"); } }
+                case "open", "открыть" -> { String id = null; for (String k : Apps.ALL.keySet()) if (k.equals(a) || Apps.name(k).equalsIgnoreCase(a)) id = k; if (id == null) say(L("Есть: ", "There are: ") + String.join(", ", Apps.seen(false).stream().map(x -> L(x.ru().toLowerCase(Locale.ROOT), x.id())).toList())); else OsScreen.run(id); }
+                case "say", "скажи" -> { if (!a.isBlank()) { AppsNet.Chat.open = "all"; AppsNet.Chat.send(a, null); say(L("отправлено", "sent")); } else say(L("Напиши слова: say привет", "Some words, please: say hello")); }
                 case "freq", "частота" -> { Os.send("freq", "f", a); say(a.isBlank() ? L("ушёл с частоты", "left the frequency") : "~ " + a); }
-                case "radio", "радио" -> { try { if (a.isBlank()) Cast.on(!Cast.on); else { Cast.tune(Double.parseDouble(a.replace(',', '.'))); Cast.on(true); } say(Cast.on ? "♪ " + Cast.freq : "off"); } catch (NumberFormatException e) { say("radio 101.7"); } }
+                case "radio", "радио" -> { try { if (a.isBlank()) Cast.on(!Cast.on); else { Cast.tune(Double.parseDouble(a.replace(',', '.'))); Cast.on(true); } say(Cast.on ? "♪ " + Cast.freq : L("радио выключено", "the radio is off")); } catch (NumberFormatException e) { say(L("Напиши волну: radio 101.7", "A wave, please: radio 101.7")); } }
                 case "clear", "очистить" -> OUT.clear(); case "matrix", "матрица" -> rain = System.currentTimeMillis() + 9000;
                 case "sudo" -> say(L("Ты не командир… а может, и командир.", "You are not the commander… or are you.")); case "exit", "выход" -> mc.screen.onClose();
                 default -> say(L("Не знаю такой команды: ", "No such command: ") + w[0]);

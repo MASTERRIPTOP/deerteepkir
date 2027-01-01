@@ -102,8 +102,8 @@ public final class Staff {
                         .then(Commands.literal("remove").then(Commands.argument("who", EntityArgument.player()).executes(c -> { noFlag(EntityArgument.getPlayer(c, "who")); c.getSource().sendSuccess(() -> Component.literal("ok"), false); return 1; }))))
                 .then(Commands.literal("chevron").then(Commands.literal("file").then(Commands.argument("who", EntityArgument.player()).then(Commands.argument("name", StringArgumentType.word()).executes(c -> file(c, EntityArgument.getPlayer(c, "who"), StringArgumentType.getString(c, "name"), false)))))
                         .then(Commands.literal("remove").then(Commands.argument("who", EntityArgument.player()).executes(c -> { EntityArgument.getPlayer(c, "who").removeAttached(Look.CHEVRON); c.getSource().sendSuccess(() -> Component.literal("ok"), false); return 1; })))
-                        .then(Commands.literal("forbid").then(Commands.argument("who", EntityArgument.player()).executes(c -> { bar(EntityArgument.getPlayer(c, "who"), true); return 1; })))
-                        .then(Commands.literal("allow").then(Commands.argument("who", EntityArgument.player()).executes(c -> { bar(EntityArgument.getPlayer(c, "who"), false); return 1; }))))));
+                        .then(Commands.literal("forbid").then(Commands.argument("who", EntityArgument.player()).executes(c -> { bar(EntityArgument.getPlayer(c, "who"), true); c.getSource().sendSuccess(() -> Component.literal("ok"), false); return 1; })))
+                        .then(Commands.literal("allow").then(Commands.argument("who", EntityArgument.player()).executes(c -> { bar(EntityArgument.getPlayer(c, "who"), false); c.getSource().sendSuccess(() -> Component.literal("ok"), false); return 1; }))))));
     }
     public static final List<String> BANDS = List.of("none", "white", "red", "blue", "yellow", "green", "orange");
     private static int look(com.mojang.brigadier.context.CommandContext<CommandSourceStack> c, String what) throws com.mojang.brigadier.exceptions.CommandSyntaxException {

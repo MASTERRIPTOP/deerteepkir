@@ -47,8 +47,10 @@ public final class Ui {
     public static java.util.Set<String> odd; private int rolled;
     public void text(String s, int a, int b, int col) { if (odd != null && rolled == 0 && !s.isBlank()) { if (a + font.width(s) > x + w + 2 || a < x - 2) odd.add("out " + s); if (b + 7 > y + h && b < y + h + 60) odd.add("low " + s); } g.drawString(font, s, a, b, col, false); }
     public String cut(String s, int room) { if (font.width(s) <= room) return s; if (odd != null) odd.add("cut " + s + " in " + room); return font.plainSubstrByWidth(s, Math.max(0, room - font.width("…"))) + "…"; }
-    public void text(String s, int a, int b, int col, int room) { text(cut(s, room), a, b, col); }
-    public void mid(String s, int a, int b, int c, int col) { s = cut(s, c); text(s, a + (c - font.width(s)) / 2, b, col); }
+    public void text(String s, int a, int b, int col, int room) { if (!squeezed(s, a, b, col, room)) text(cut(s, room), a, b, col); }
+    public void mid(String s, int a, int b, int c, int col) { if (squeezed(s, a, b, col, c)) return; s = cut(s, c); text(s, a + (c - font.width(s)) / 2, b, col); }
+    /** What is only a little too long is written smaller and not cut short: on a phone every name would lose its end. */
+    private boolean squeezed(String s, int a, int b, int col, int room) { int wide = font.width(s); if (wide <= room || room < wide * 0.6f) return false; float k = room / (float) wide; g.pose().pushMatrix(); g.pose().translate(a, b + 4 * (1 - k)); g.pose().scale(k, k); g.drawString(font, s, 0, 0, col, false); g.pose().popMatrix(); return true; }
     public void end(String s, int a, int b, int col) { text(s, a - font.width(s), b, col); }
     /** Several lines; how high they were. */
     public int wrap(String s, int a, int b, int room, int col) { List<FormattedCharSequence> l = font.split(Component.literal(s), Math.max(20, room)); for (int i = 0; i < l.size(); i++) g.drawString(font, l.get(i), a, b + i * 10, col, false); return l.size() * 10; }

@@ -167,7 +167,7 @@ public final class AppsNet {
         /** The row at the bottom while he speaks: for how long, how loud, let it be, send it. */
         private void speaking(Ui u, int mx, int fy, int mw) {
             int ms = VoiceNote.ms(), w = mw - 98; u.soft(mx, fy, w, 16, 0xFF2A1A1A); if (System.currentTimeMillis() / 500 % 2 == 0 || VoiceNote.full()) u.soft(mx + 5, fy + 5, 6, 6, 0xFFE84A3C); String t = AppsMedia.time(ms) + " / 2:00";
-            if (ms == 0 && !com.monolith.f35b.client.voice.Talker.trouble.isEmpty()) u.text(com.monolith.f35b.client.voice.Talker.trouble, mx + 15, fy + 4, RED, w - 18);
+            if (ms == 0 && !com.monolith.f35b.client.voice.Talker.trouble.isEmpty()) u.text(L("Нет микрофона: разреши его лаунчеру", "No microphone: allow it for the launcher"), mx + 15, fy + 4, RED, w - 18);
             else { u.text(t, mx + 15, fy + 4, INK); int bx = mx + 21 + u.font.width(t), bw = Math.max(0, w - (bx - mx) - 6); u.box(bx, fy + 6, bw, 4, 0xFF3A2A2A); u.box(bx, fy + 6, (int) (bw * Math.min(1, com.monolith.f35b.client.voice.Talker.level)), 4, GREEN); }
             if (u.button(L("Отмена", "Cancel"), mx + mw - 96, fy, 52, 16)) VoiceNote.cancel(); else if (u.button("►", mx + mw - 42, fy, 42, 16, true, true)) VoiceNote.send();
         }

@@ -401,7 +401,7 @@ public final class Bridge {
     }
     /** So that somebody from outside is not heard here any more. */
     public static String block(String name, boolean yes) {
-        if (!yes) { boolean had = st.blocked.values().removeIf(v -> v.equalsIgnoreCase(name)); dirty |= had; return had ? name + " снова слышно" : "такого в списке нет: " + String.join(", ", st.blocked.values()); }
+        if (!yes) { boolean had = st.blocked.values().removeIf(v -> v.equalsIgnoreCase(name)); dirty |= had; return had ? name + " снова слышно" : "такого в списке нет" + (st.blocked.isEmpty() ? ", он пуст" : ". Сейчас не слышно: " + String.join(", ", st.blocked.values())); }
         String k = null; for (var e : CALLED.entrySet()) if (e.getValue().equalsIgnoreCase(name)) k = e.getKey(); if (k == null) return "никто с таким именем не писал из Discord или Telegram с запуска сервера"; st.blocked.put(k, CALLED.get(k)); dirty = true; return CALLED.get(k) + " больше не слышно";
     }
     private Bridge() { }
