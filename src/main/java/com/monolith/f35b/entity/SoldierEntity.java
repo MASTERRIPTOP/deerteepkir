@@ -50,7 +50,21 @@ public class SoldierEntity extends PathfinderMob {
     public byte[] banner() { byte[] own = getAttached(Look.BANNER); if (own != null) return own; Entity e = entityData.get(LORD) == 0 ? null : level().getEntity(entityData.get(LORD)); byte[] b = e == null ? null : e.getAttached(Look.BANNER); return b != null ? shown = b : shown; }
     private static final EntityDataAccessor<Float> CROUCH = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.FLOAT);
     /** An actor: what he does with his hands, see the script of the trailer; 0 for a soldier like any other. */
-    private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<Integer> ACT = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT), WOUNDS = SynchedEntityData.defineId(SoldierEntity.class, EntityDataSerializers.INT);
+    /** His wounds, each where he was struck; null while he has none. What others see of them: {@link com.monolith.f35b.life.Body#look}. */
+    private com.monolith.f35b.life.Body flesh;
+    public int wounds() { return entityData.get(WOUNDS); }
+    /** Somebody has put a bandage on all of it. */
+    void dressed() { if (flesh != null) { flesh.kit(); entityData.set(WOUNDS, flesh.look()); } }
+    private void struck(DamageSource s, float taken) {
+        int kind = com.monolith.f35b.life.Life.kind(s); if (taken <= 0 || kind == com.monolith.f35b.life.Body.OTHER || kind == com.monolith.f35b.life.Body.BURN) return; if (flesh == null) flesh = new com.monolith.f35b.life.Body();
+        int z = com.monolith.f35b.life.Life.zone(this, s, kind); flesh.hit(z, kind == com.monolith.f35b.life.Body.BLAST ? taken * .8f : taken, kind, 1, com.monolith.f35b.life.Life.conf); entityData.set(WOUNDS, flesh.look()); if (flesh.bleed[z] > 0) com.monolith.f35b.life.Life.blood(this, Math.min(10, 3 + (int) taken), z);
+    }
+    /** Once a second: blood runs from where it was let, takes some of his strength, though never the last of it, and stops in its time. */
+    private void bleed() {
+        int w = flesh.worst(); if (w >= com.monolith.f35b.life.Body.MEDIUM && role != WARDEN && getHealth() > 3) setHealth(getHealth() - (w == com.monolith.f35b.life.Body.HEAVY ? .5f : .2f)); if (w > 0 && tickCount / 20 % 2 == 0) com.monolith.f35b.life.Life.blood(this, w + 1, flesh.worstZone());
+        flesh.idle(); int l = flesh.look(); if (l != wounds()) entityData.set(WOUNDS, l); if (l == 0 && !flesh.bleeding()) flesh = null;
+    }
     private boolean staged;
     public int act() { return entityData.get(ACT); }
     /**
@@ -129,7 +143,7 @@ public class SoldierEntity extends PathfinderMob {
         goalSelector.addGoal(1, new OpenDoorGoal(this, true));
     }
 
-    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { super.defineSynchedData(b); b.define(AIMING, false); b.define(RAIDER, false); b.define(CROUCH, 0f); b.define(LORD, 0); b.define(ACT, 0); }
+    @Override protected void defineSynchedData(SynchedEntityData.Builder b) { super.defineSynchedData(b); b.define(AIMING, false); b.define(RAIDER, false); b.define(CROUCH, 0f); b.define(LORD, 0); b.define(ACT, 0); b.define(WOUNDS, 0); }
     @Override public boolean removeWhenFarAway(double d) { return false; }
     /** Bent double under the low roof of the bay, 0..1. */
     public float crouch() { return entityData.get(CROUCH); }
@@ -282,7 +296,7 @@ public class SoldierEntity extends PathfinderMob {
     @Override
     public void tick() {
         super.tick();
-        if (!(level() instanceof ServerLevel sl) || !isAlive() || staged) return;
+        if (!(level() instanceof ServerLevel sl) || !isAlive() || staged) return; if (flesh != null && (tickCount + getId()) % 20 == 0) bleed();
         if (brain(sl)) return;
         if (yield > 0) { if (!equipped) { equipped = true; dress(colours(sl)); take(ItemStack.EMPTY); act(yield == com.monolith.f35b.war.Prison.UP ? HANDS_UP : yield == com.monolith.f35b.war.Prison.TIED ? HANDS_TIED : 0); } com.monolith.f35b.war.Prison.tick(this, sl); return; }
         if (equipped && (tickCount + getId()) % 100 == 0) strength(false);
@@ -555,7 +569,7 @@ public class SoldierEntity extends PathfinderMob {
             alarm(le);
             for (SoldierEntity s : level.getEntitiesOfClass(SoldierEntity.class, getBoundingBox().inflate(24), this::friend)) s.alarm(le);
         }
-        boolean hit = super.hurtServer(level, source, amount); if (hit && role == WARDEN) Warden.hurt(this, by, amount); if (hit) com.monolith.f35b.war.Prison.hurt(this, by); return hit;
+        float was = getHealth(); boolean hit = super.hurtServer(level, source, amount); if (hit) struck(source, was - getHealth()); if (hit && role == WARDEN) Warden.hurt(this, by, amount); if (hit) com.monolith.f35b.war.Prison.hurt(this, by); return hit;
     }
     @Override public void die(DamageSource source) { super.die(source); if (role == WARDEN && level() instanceof ServerLevel l) Warden.fell(this, l); }
     @Override public void remove(RemovalReason r) { if (role == WARDEN && !level().isClientSide()) Warden.gone(this); super.remove(r); }

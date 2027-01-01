@@ -82,7 +82,7 @@ final class Tactics {
             }
             case HEAL -> {
                 s.getNavigation().stop(); s.stoop(0.55f);
-                if ((until - now()) % 12 == 0) { s.heal(s.getMaxHealth() * 0.08f); l.sendParticles(Fx.HAPPY_VILLAGER, s.getX(), s.getY() + 1, s.getZ(), 4, 0.3, 0.4, 0.3, 0); l.playSound(null, s.blockPosition(), SoundEvents.WOOL_BREAK, SoundSource.NEUTRAL, 0.5f, 1.3f); }
+                if ((until - now()) % 12 == 0) { s.heal(s.getMaxHealth() * 0.08f); s.dressed(); l.sendParticles(Fx.HAPPY_VILLAGER, s.getX(), s.getY() + 1, s.getZ(), 4, 0.3, 0.4, 0.3, 0); l.playSound(null, s.blockPosition(), SoundEvents.WOOL_BREAK, SoundSource.NEUTRAL, 0.5f, 1.3f); }
                 if (now() > until) { kits--; hold(); } return state != HOLD;
             }
             case FLANK, SEARCH, HELP -> {
@@ -95,7 +95,7 @@ final class Tactics {
             case TEND -> {
                 if (patient == null || !patient.isAlive() || patient.getHealth() > patient.getMaxHealth() * 0.9f || now() > until) { hold(); return false; }
                 if (s.distanceToSqr(patient) > 5) { if (beat % 10 == 0) s.go(patient.position(), 1.3); }
-                else { s.getNavigation().stop(); s.stoop(0.55f); s.lookTo(patient.getEyePosition()); if (beat % 12 == 0) { patient.heal(patient.getMaxHealth() * 0.07f); l.sendParticles(Fx.HAPPY_VILLAGER, patient.getX(), patient.getY() + 1, patient.getZ(), 4, 0.3, 0.4, 0.3, 0); l.playSound(null, s.blockPosition(), SoundEvents.WOOL_BREAK, SoundSource.NEUTRAL, 0.5f, 1.2f); } }
+                else { s.getNavigation().stop(); s.stoop(0.55f); s.lookTo(patient.getEyePosition()); if (beat % 12 == 0) { patient.heal(patient.getMaxHealth() * 0.07f); patient.dressed(); l.sendParticles(Fx.HAPPY_VILLAGER, patient.getX(), patient.getY() + 1, patient.getZ(), 4, 0.3, 0.4, 0.3, 0); l.playSound(null, s.blockPosition(), SoundEvents.WOOL_BREAK, SoundSource.NEUTRAL, 0.5f, 1.2f); } }
                 return true;
             }
             case PATROL -> {

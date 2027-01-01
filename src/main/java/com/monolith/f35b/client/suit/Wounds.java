@@ -23,10 +23,10 @@ public final class Wounds {
     private static final RenderStateDataKey<Integer> KEY = RenderStateDataKey.create(() -> "monolith_f35b:wounds");
     private static final Identifier BLOOD = MonolithF35B.id("textures/entity/wound_blood.png"), BAND = MonolithF35B.id("textures/entity/wound_band.png");
 
-    public static void extract(Entity who, HumanoidRenderState s) { Integer l = Life.looks.get(who.getId()); if (l != null && l != 0) s.setData(KEY, l); }
+    public static void extract(Entity who, HumanoidRenderState s) { Integer l = who instanceof com.monolith.f35b.entity.SoldierEntity q ? (Integer) q.wounds() : Life.looks.get(who.getId()); s.setData(KEY, l == null ? 0 : l); }
 
     static void draw(HumanoidRenderState s, HumanoidModel<?> m, PoseStack ps, SubmitNodeCollector out, int light) {
-        Integer look = s.getData(KEY); if (look == null || s.isInvisible) return; Crew.Pose seat = ((Crew.Posed) s).monolith$pose(); boolean eyes = GearRenderer.ownEyes(m, seat); if (seat != null && seat.headless()) return;
+        Integer look = s.getData(KEY); if (look == null || look == 0 || s.isInvisible) return; Crew.Pose seat = ((Crew.Posed) s).monolith$pose(); boolean eyes = GearRenderer.ownEyes(m, seat); if (seat != null && seat.headless()) return;
         GearRenderer.Deep d = GearRenderer.deep(s.chestEquipment); Gear g = Gear.of(s.chestEquipment); boolean bare = s.chestEquipment.isEmpty() || s.chestEquipment.getItem() instanceof com.monolith.f35b.suit.ExoItem;
         float arm = (g != null ? g.vest() ? .35f : 1.1f : bare ? .25f : 1.05f) / 16, leg = (g != null && !g.vest() ? .8f : s.legsEquipment.isEmpty() ? .25f : .6f) / 16;
         for (int z = 0; z < Body.ZONES; z++) {
@@ -34,7 +34,7 @@ public final class Wounds {
             ModelPart p = switch (z) { case Body.HEAD -> m.head; case Body.CHEST -> m.body; case Body.ARM_L -> m.leftArm; case Body.ARM_R -> m.rightArm; case Body.LEG_L -> m.leftLeg; default -> m.rightLeg; };
             boolean left = z == Body.ARM_L || z == Body.LEG_L, a = z == Body.ARM_L || z == Body.ARM_R, l = Body.leg(z); float side = left ? -1 : 1, mid = a ? .375f * side : l ? .119f * side : 0;
             // half of the width, before and behind the middle, and from where to where the bandage goes
-            float w = head ? .285f : a ? .125f + arm : l ? .125f + leg : .25f + Math.max(0, d.front() - 2) / 16 * .7f + .02f, front = head ? .285f : a ? .125f + arm : l ? .125f + leg : d.front() / 16 + .022f, rear = head ? .285f : a || l ? front : d.rear() / 16 + .022f;
+            float w = head ? .285f : a ? .125f + arm : l ? .125f + leg : Math.min(.30f, .25f + Math.max(0, d.front() - 2) / 16 * .35f + .02f), front = head ? .285f : a ? .125f + arm : l ? .125f + leg : d.front() / 16 + .022f, rear = head ? .285f : a || l ? front : d.rear() / 16 + .022f;
             float y0 = head ? 1.77f : a ? 1.15f : l ? .44f : .96f, y1 = head ? 1.91f : a ? 1.35f : l ? .65f : 1.20f; if (z != Body.CHEST) { w += .012f; front += .012f; rear += .012f; }
             GearRenderer.bone(ps, p, a ? .3125f * side : l ? .119f * side : 0, a ? 1.375f : l ? .75f : 1.5f); float W = w, F = front, R = rear;
             if (wrapped) out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(BAND), (po, v) -> band(po, v, mid - W, mid + W, y0, y1, -F, R, b > 0, light));

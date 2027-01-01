@@ -22,7 +22,7 @@ public class GearLayer<S extends HumanoidRenderState> extends RenderLayer<S, Hum
     @Override
     @SuppressWarnings("unchecked")
     public void submit(PoseStack ps, SubmitNodeCollector out, int light, S s, float yaw, float pitch) {
-        HumanoidModel<HumanoidRenderState> m = (HumanoidModel<HumanoidRenderState>) (HumanoidModel<?>) getParentModel(); GearRenderer.on(m);
+        HumanoidModel<HumanoidRenderState> m = (HumanoidModel<HumanoidRenderState>) (HumanoidModel<?>) getParentModel(); GearRenderer.on(m); Wounds.draw(s, m, ps, out, light);
         piece(s.headEquipment, EquipmentSlot.HEAD, ps, out, light, s, m); piece(s.chestEquipment, EquipmentSlot.CHEST, ps, out, light, s, m); piece(s.legsEquipment, EquipmentSlot.LEGS, ps, out, light, s, m); piece(s.feetEquipment, EquipmentSlot.FEET, ps, out, light, s, m);
         Worn w = ((Worn.Has) s).monolith$worn();
         if (w != null && w.pack() != null && !s.isInvisible && !s.isPassenger && ((Crew.Posed) s).monolith$pose() == null) GearRenderer.pack(w, s, ps, out, light, m.body, GearRenderer.deep(s.chestEquipment));

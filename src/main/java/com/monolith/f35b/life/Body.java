@@ -166,6 +166,8 @@ public final class Body {
         if (r.temperature) warmth(in);
         return ev;
     }
+    /** A second of somebody who has no more of a body than his wounds, a soldier: they close as they do on anybody. */
+    public void idle() { for (int z = 0; z < ZONES; z++) if (bleed[z] > DRY) { if (++clot[z] > CLOT[bleed[z]]) { clot[z] = 0; bleed[z]--; } } else { hurt[z] = Math.max(0, hurt[z] - .004f); if (hurt[z] <= .02f) dress[z] = 0; } }
     private boolean unset() { for (int z = ARM_L; z < ZONES; z++) if (broken[z] && !splint[z]) return true; return false; }
 
     // ------------------------------------------------------------------ warmth

@@ -129,7 +129,7 @@ public final class Gears {
             if (Plate.issue(g) != null) p.component(Plate.PLATES, Plate.Set.of(Plate.issue(g)));
             g.item = Registry.register(BuiltInRegistries.ITEM, k, new GearItem(p, g));
         }
-        ServerLivingEntityEvents.ALLOW_DEATH.register((who, source, amount) -> dies(who, source));
+        ServerLivingEntityEvents.ALLOW_DEATH.register((who, source, amount) -> dies(who, source, amount));
         net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents.ENTITY_LOAD.register((e, l) -> { if (e instanceof net.minecraft.world.entity.item.ItemEntity i) PackItem.lies(i); });
         ServerTickEvents.END_SERVER_TICK.register(s -> { for (ServerPlayer p : s.getPlayerList().getPlayers()) tick(p); });
     }
@@ -231,9 +231,9 @@ public final class Gears {
         }
         send(p, s);
     }
-    /** The last hit does not kill: injectors, a tourniquet, back on the feet. */
-    private static boolean dies(LivingEntity who, DamageSource source) {
-        if (!(who instanceof ServerPlayer p) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return true;
+    /** The last hit does not kill: injectors, a tourniquet, back on the feet. Against a shell that has hit him there is no medicine. */
+    private static boolean dies(LivingEntity who, DamageSource source, float amount) {
+        if (!(who instanceof ServerPlayer p) || source.is(DamageTypeTags.BYPASSES_INVULNERABILITY) || source.is(com.monolith.f35b.entity.Blow.SHELL) && amount >= com.monolith.f35b.entity.Blow.STRUCK) return true;
         Gear g = Gear.suit(p); St s = st(p);
         if (g == null || g.medic == 0 || s.medic > 0) return true;
         s.medic = g.medic * 20;

@@ -190,7 +190,7 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, SoldierR
     @Override
     public void extractRenderState(SoldierEntity e, State s, float pt) {
         super.extractRenderState(e, s, pt);
-        ((com.monolith.f35b.client.suit.Worn.Has) s).monolith$worn(com.monolith.f35b.client.suit.Worn.of(e));
+        ((com.monolith.f35b.client.suit.Worn.Has) s).monolith$worn(com.monolith.f35b.client.suit.Worn.of(e)); com.monolith.f35b.client.suit.Wounds.extract(e, s);
         if (!(e.act() >= SoldierEntity.STAR)) s.skin = TEX[e.raider() ? 1 : 0][Math.floorMod(e.getUUID().hashCode(), SKINS)];
         s.stoop = Mth.lerp(0.35f, s.stoop, e.crouch());
         star(e, s);

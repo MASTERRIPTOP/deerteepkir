@@ -210,7 +210,7 @@ public final class Life {
         if (v.b.bleed[z] > 0) blood(p, Math.min(12, 2 + (int) taken), z);
         v.fresh = true; dirty = true; mods(p, v.b);
     }
-    private static int kind(DamageSource s) {
+    public static int kind(DamageSource s) {
         if (s.is(DamageTypeTags.IS_FALL)) return Body.FALL;
         if (s.is(net.minecraft.world.damagesource.DamageTypes.FLY_INTO_WALL) || s.getDirectEntity() instanceof MonolithVehicle && !s.is(DamageTypeTags.IS_EXPLOSION)) return Body.BLUNT;          // a crash, or under the wheels
         if (s.is(DamageTypeTags.IS_EXPLOSION)) return Body.BLAST;
@@ -227,7 +227,7 @@ public final class Life {
         for (int z = 0; z < Body.ZONES; z++) { r -= w[z]; if (r < 0) return z; } return Body.CHEST;
     }
     /** Where a blow landed: the way of the bullet, of the arrow, of the blade or of the blast, followed into the body as it stands, crouches or lies. See {@link Anatomy}. */
-    private static int zone(ServerPlayer p, DamageSource s, int kind) {
+    public static int zone(LivingEntity p, DamageSource s, int kind) {
         var r = p.getRandom(); if (kind == Body.FALL) return r.nextBoolean() ? Body.LEG_L : Body.LEG_R; if (kind == Body.BURN) return any(r.nextDouble(), true);
         Entity d = s.getDirectEntity(), by = s.getEntity(); Vec3 feet = p.position(), from = null, way = null; double yaw = Math.toRadians(p.yBodyRot), high = p.getBbHeight();
         if (kind == Body.BLAST) { Vec3 c = s.getSourcePosition(); if (c == null && d != null) c = d.position(); if (c == null) return any(r.nextDouble(), true); c = c.subtract(feet); return Anatomy.torn(c.x, c.y, c.z, yaw, high, r.nextDouble()); }
@@ -237,9 +237,9 @@ public final class Life {
         if (from == null || way == null || way.lengthSqr() < 1e-8) return any(r.nextDouble(), false); from = from.subtract(feet); return Anatomy.struck(from.x, from.y, from.z, way.x, way.y, way.z, yaw, high);
     }
     /** Blood, where the wound is. Of a man who lies it stays behind his head and on the ground: at the height of his own eyes it would fill his whole view with red squares. */
-    static void blood(ServerPlayer p, int n, int zone) {
+    public static void blood(LivingEntity p, int n, int zone) {
         double[] m = Anatomy.middle(zone, Math.toRadians(p.yBodyRot), p.getBbHeight()); boolean low = p.getBbHeight() < 1.2f; double a = Math.toRadians(p.getYRot()), ahead = -m[0] * Math.sin(a) + m[2] * Math.cos(a), back = low ? Math.max(0, ahead + .7) : zone == Body.HEAD ? .25 : 0;
-        p.level().sendParticles(new DustParticleOptions(0x8E0A0A, .8f), p.getX() + m[0] + Math.sin(a) * back, p.getY() + m[1], p.getZ() + m[2] - Math.cos(a) * back, n, .09, low ? .03 : .10, .09, .02);
+        if (p.level() instanceof ServerLevel l) l.sendParticles(new DustParticleOptions(0x8E0A0A, .8f), p.getX() + m[0] + Math.sin(a) * back, p.getY() + m[1], p.getZ() + m[2] - Math.cos(a) * back, n, .09, low ? .03 : .10, .09, .02);
     }
 
     // ------------------------------------------------------------------ hands on another
