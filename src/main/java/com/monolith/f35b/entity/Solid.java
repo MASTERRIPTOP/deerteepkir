@@ -146,6 +146,7 @@ public final class Solid implements TankModel.Ground {
             double far = r.shape.radius() + p.shape.radius();
             if (r.pos.sub(p.pos).lenSq() > far * far || still(r) && still(p) && (e.tickCount & 15) != 0) continue;
             if (h instanceof Holder c && LashEntity.lane(c, oe) || o instanceof Holder d && LashEntity.lane(d, e)) continue;       // on its way up the ramp
+            if (o instanceof ShipEntity s && s.under(s.inside(e.position())) || h instanceof ShipEntity s2 && s2.under(s2.inside(oe.position()))) continue;      // in the hangar or on a lift: walls of their own, see Deck
             if (h instanceof WreckEntity a && o instanceof WreckEntity b && (a.tickCount < 30 || b.tickCount < 30)) continue;      // pieces of the same thing, still flying apart
             boolean theirs = !client && o.here();
             Dynamics.Hit hit = Dynamics.collide(r, p, mine, theirs);
@@ -292,6 +293,7 @@ public final class Solid implements TankModel.Ground {
         moored = high < 5 ? s.getUUID() : null;
         r.wind = r.wind.sub(frame);
         away = false;
+        if (s.spec().carrier && !lashed()) deck.walls(h);
     }
     private boolean away = true;
     /** Back to the speeds of the world. */

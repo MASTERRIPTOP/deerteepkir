@@ -14,6 +14,6 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ShineMixin {
     @Inject(method = "getBlockLightLevel", at = @At("RETURN"), cancellable = true)
     private void monolith$lit(Entity e, BlockPos p, CallbackInfoReturnable<Integer> cir) {
-        int was = cir.getReturnValueI(); if (was >= 15) return; int b = Shine.bright(e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ()); if (b > was) cir.setReturnValue(b);
+        int was = cir.getReturnValueI(); if (was >= 15) return; int b = Math.max(com.monolith.f35b.client.Rooms.lamps(e), Shine.bright(e.getX(), e.getY() + e.getBbHeight() * 0.5, e.getZ())); if (b > was) cir.setReturnValue(b);
     }
 }

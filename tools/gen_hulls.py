@@ -9,7 +9,7 @@ SKIP=("bulldog","can_","oil_probe","pumpjack","refinery","suit","part_","factory
 # drawn many times over from one copy, or not there at all
 COPY={"prpa0","prpa1","prpa2","prpa3","prpb0","prpb1","prpb2","prpb3","rot_l","rot_r","net","netup","fan0","fan1","fan2","fan3","fan4","fan5","fan6","fan7","arm0","arm1","arm2","tele1","tele2","hook","cable","span0","span1","road","idler","sprocket","roller","link","cap","missile","thigh","shin","slamps","foot","swheel","blade","disc","tdisc","trotor","mast","hub","pusher","prop","headlight","taillight","glow","empglow","cutglow","beam","bolt","charge","lamps","hlamps","glamps","tlamps","clamps","jack","whip","ball","hook","cab","pano","rws","hatch","spark_l","spark_r","drone_0","drone_1","inside"}
 TURRET={"turret","gun","barrel","barrell","barrelr","atgm","tow","cells"}
-MOVE={"c17":["ramp","aftDoor"],"il76":["ramp","cargoDoor_l","cargoDoor_r"],"an124":["visor","rampf1","rampf2","rampr","petal_l","petal_r"],"an225":["visor","rampf1","rampf2"],"mi26":["ramp","cargoDoor_l","cargoDoor_r"],"ch47":["ramp"],"mi8":["slide_l","slide_r"],"uh60":["slide_l","slide_r"],"ka32":["slide_l","slide_r"],"zubr":["ramp"],"m2a3":["ramp"],"merkava4":["ramp"]}
+MOVE={"c17":["ramp","aftDoor"],"il76":["ramp","cargoDoor_l","cargoDoor_r"],"an124":["visor","rampf1","rampf2","rampr","petal_l","petal_r"],"an225":["visor","rampf1","rampf2"],"mi26":["ramp","cargoDoor_l","cargoDoor_r"],"ch47":["ramp"],"mi8":["slide_l","slide_r"],"uh60":["slide_l","slide_r"],"ka32":["slide_l","slide_r"],"zubr":["ramp"],"admiral":["lift0","lift1","fence0","fence1"],"m2a3":["ramp"],"merkava4":["ramp"]}
 RIGS={"iskander","pantsir","tos","s400","gepard","dome","krasukha","smerch","patriot","klyatva","topol","himars"}
 sys.argv,_v=["x"],sys.argv
 import h_rigs,h_all
@@ -37,7 +37,7 @@ def columns(P,c,fill=True,down=None,carve=(),who=""):
     h=c*.5; lo=P.min(0)-1e-4; hi=P.max(0)+1e-4; x0,z0=np.floor(lo[0]/c)*c,np.floor(lo[2]/c)*c; y0=lo[1]-2*h
     n=(int(np.ceil((hi[0]-x0)/c)),int(np.ceil((hi[1]-y0)/h))+3,int(np.ceil((hi[2]-z0)/c)))
     i=np.floor((P-[x0,y0,z0])/[c,h,c]).astype(int); i=np.clip(i,0,np.array(n)-1); k=np.ravel_multi_index(i.T,n)
-    T=np.full(np.prod(n),-1e9); B=np.full(np.prod(n),1e9); np.maximum.at(T,k,P[:,1]); np.minimum.at(B,k,P[:,1]); T=T.reshape(n); B=B.reshape(n); S=T>-1e8
+    T=np.full(np.prod(n),-1e9,np.float32); B=np.full(np.prod(n),1e9,np.float32); np.maximum.at(T,k,P[:,1]); np.minimum.at(B,k,P[:,1]); T=T.reshape(n); B=B.reshape(n); S=T>-1e8
     if fill:
         free=np.pad(~S,1,constant_values=True); lab,_=nd.label(free); S=~(lab==lab[0,0,0])[1:-1,1:-1,1:-1]
     X=x0+(np.arange(n[0])+.5)*c; Z=z0+(np.arange(n[2])+.5)*c; Y=y0+(np.arange(n[1])+.5)*h
@@ -63,7 +63,7 @@ def pack(o,name,piv,axis,c,col):
     o.append(bytes(min(255,len(r)) for r in cols)); o.append(np.array([round(v*64) for r in cols for s in r for v in s],">i2").tobytes())
 HOLD={}   # id: cg, half, floor, head, edge, deep end; the same numbers as Hold.java, floor above the ground
 def hulls(k):
-    M=load(A+k+".obj"); J=json.load(open(A+k+"_parts.json"))["parts"]; L=max(np.ptp(np.concatenate(list(M.values())).reshape(-1,3),axis=0)[[0,2]]); c=.15 if L<4.5 else .2 if L<13 else .25 if L<32 else .34 if L<120 else .5
+    M=load(A+k+".obj"); J=json.load(open(A+k+"_parts.json"))["parts"]; L=max(np.ptp(np.concatenate(list(M.values())).reshape(-1,3),axis=0)[[0,2]]); c=.25 if k=="admiral" else .15 if L<4.5 else .2 if L<13 else .25 if L<32 else .34 if L<120 else .5
     G={"body":[]}; piv={}; base=lambda n:n[:-6] if n.endswith("@glass") else n
     for n,Q in M.items():
         b=base(n)
@@ -98,7 +98,19 @@ def holds():
         if m2: deep=float(m2.group(1))+out*-0.3
         HOLD[n.lower()]=(CG[n.lower()],h,f,t,e,deep)
 CG={"c17":4.90,"il76":4.40,"an124":4.70,"zubr":0,"mi26":2.60,"ch47":2.05,"an225":4.70}
+def parted(d):
+    """The packed file as one piece of bytes for every machine."""
+    o={}; n=struct.unpack(">H",d[:2])[0]; p=2
+    for _ in range(n):
+        a=p; l=d[p]; k=d[p+1:p+1+l].decode(); p+=1+l; m=d[p]; p+=1
+        for _ in range(m): l=d[p]; p+=1+l+24; c,x,z,nx,nz=struct.unpack(">3f2H",d[p:p+16]); p+=16; s=sum(d[p:p+nx*nz]); p+=nx*nz+4*s
+        o[k]=d[a:p]
+    assert p==len(d); return o
 if __name__=="__main__":
+    if sys.argv[1:2]==["-only"]:                                               # these machines anew, all the others as they are
+        holds(); f=R+"data/monolith_f35b/hulls.bin"; o=parted(gzip.decompress(open(f,"rb").read()))
+        for k in sys.argv[2:]: b,i=hulls(k); o[k]=b; print(k,*("%s:%d"%q for q in i),len(b)//1024,"KB")
+        d=gzip.compress(struct.pack(">H",len(o))+b"".join(o.values()),9,mtime=0); open(f,"wb").write(d); print(len(o),"machines",len(d)//1024,"KB"); sys.exit()
     holds(); ids=sys.argv[1:] or sorted(os.path.basename(f)[:-4] for f in glob.glob(A+"*.obj")); ids=[k for k in ids if not k.startswith(SKIP) and not k.endswith("_decal")]; o=[]
     for k in ids: b,i=hulls(k); o.append(b); print(k,*("%s:%d"%q for q in i))
     if not sys.argv[1:]:

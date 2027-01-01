@@ -39,6 +39,7 @@ public class ShipRenderer extends EntityRenderer<ShipEntity, ShipRenderer.State>
         public Ship.Spec spec = Ship.KARAKURT;
         public final List<Crew.Rider> riders = new ArrayList<>();
         public boolean within;
+        public final float[] shield = new float[2];
     }
 
     @Override public State createRenderState() { return new State(); }
@@ -53,6 +54,7 @@ public class ShipRenderer extends EntityRenderer<ShipEntity, ShipRenderer.State>
         s.spin = Mth.lerp(pt, e.spinOld, e.spin);
         s.dive = Mth.clamp((e.visOld[DEPTH] - e.vis[DEPTH]) * 4, -0.4f, 0.4f);
         System.arraycopy(e.lids, 0, s.lids, 0, 8);
+        for (int i = 0; i < 2; i++) s.shield[i] = Mth.lerp(pt, e.shieldOld[i], e.shield[i]);
         Ship.Arm a = e.armed();
         for (int n = 0; n < s.spec.turrets.length; n++) {
             boolean mine = false;
@@ -91,6 +93,9 @@ public class ShipRenderer extends EntityRenderer<ShipEntity, ShipRenderer.State>
             String n = clear ? p.name.substring(0, p.name.length() - 6) : p.name;
             if (clear && s.within && !GlassClient.broken()) continue;
             float out_ = v[RAMP];
+            // the carrier: rooms have their own lamps, and some things shine
+            int lit = n.startsWith("lit_") ? 0xF000F0 : n.startsWith("in_") ? 13 << 4 | 3 << 20 : light;
+            if (n.startsWith("fence") && v[LIFT + n.charAt(5) - '0'] < 0.005f) continue;
             if (n.equals("netup") && out_ > 0.35f || n.equals("net") && out_ <= 0.35f) continue;
             ps.pushPose();
             if (n.equals("net")) { float k = 0.15f + 0.85f * smooth((out_ - 0.35f) / 0.65f); ps.translate(p.pivot.x, p.pivot.y, p.pivot.z); ps.scale(0.5f + 0.5f * k, k, k); ps.translate(-p.pivot.x, -p.pivot.y, -p.pivot.z); }
@@ -100,6 +105,9 @@ public class ShipRenderer extends EntityRenderer<ShipEntity, ShipRenderer.State>
                 about(ps, (ring == null ? p : ring).pivot, 0, 1, 0, s.az[i]);
                 if (n.endsWith("_b")) about(ps, p.pivot, 1, 0, 0, s.el[i]);
             } else if (n.startsWith("lid_")) turn(ps, p, 1.9f * smooth(s.lids[n.charAt(4) - '0']));
+            else if (n.startsWith("lift")) ps.translate(0f, (float) (-DROP * eased(v[LIFT + n.charAt(4) - '0'])), 0f);
+            else if (n.startsWith("fence")) ps.translate(0f, -1.15f * (1 - Math.min(1, v[LIFT + n.charAt(5) - '0'] * 9)), 0f);
+            else if (n.startsWith("jbd")) turn(ps, p, -0.92f * smooth(s.shield[n.charAt(3) - '0']));
             else if (n.startsWith("prop")) turn(ps, p, n.endsWith("l") || n.endsWith("0") ? -s.spin : s.spin);
             else if (n.startsWith("rudder")) turn(ps, p, -0.5f * v[TURN]);
             else switch (n) {
@@ -113,7 +121,7 @@ public class ShipRenderer extends EntityRenderer<ShipEntity, ShipRenderer.State>
                 default -> { }
             }
             if (clear && GlassClient.draw(p, n, ps, out, glass, light, s.within)) { ps.popPose(); continue; }
-            out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, Gaze.with((po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f)));
+            out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, Gaze.with((po, buf) -> p.emit(po, buf, lit, 1f, 1f, 1f, 1f)));
             if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, light);
             ps.popPose();
         }

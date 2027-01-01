@@ -321,6 +321,12 @@ public final class ModNetwork {
                 (b, p) -> { b.writeVarInt(p.entity); b.writeFloat(p.x); b.writeFloat(p.y); b.writeFloat(p.z); b.writeFloat(p.ex); b.writeFloat(p.ey); b.writeFloat(p.ez); }, b -> new HullUse(b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat()));
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
+    /** Somebody sits in a machine on the platform of a ship's lift and wants it to go. */
+    public record LiftCall(int n) implements CustomPacketPayload {
+        public static final Type<LiftCall> TYPE = new Type<>(MonolithF35B.id("lift_call"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, LiftCall> CODEC = StreamCodec.of((b, p) -> b.writeVarInt(p.n), b -> new LiftCall(b.readVarInt()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
     /** The screen of the assembly shop: a look, an order, a cancellation. */
     public record FactoryAsk(int entity, int what, String id, int n) implements CustomPacketPayload {
         public static final Type<FactoryAsk> TYPE = new Type<>(MonolithF35B.id("factory_ask"));
@@ -615,6 +621,11 @@ public final class ModNetwork {
         PayloadTypeRegistry.playC2S().register(AutoPlan.TYPE, AutoPlan.CODEC);
         PayloadTypeRegistry.playS2C().register(AutoPlan.TYPE, AutoPlan.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(AutoPlan.TYPE, (p, ctx) -> { if (ctx.player().level().getEntity(p.id()) instanceof AircraftEntity jet && jet.getControllingPassenger() == ctx.player()) jet.plan(p); });
+        PayloadTypeRegistry.playC2S().register(LiftCall.TYPE, LiftCall.CODEC);
+        ServerPlayNetworking.registerGlobalReceiver(LiftCall.TYPE, (p, ctx) -> {
+            var d = ctx.player().getVehicle() instanceof com.monolith.f35b.entity.Heavy h && h.self().getControllingPassenger() == ctx.player() ? com.monolith.f35b.entity.Doors.lifted(h) : null;
+            if (d != null) com.monolith.f35b.entity.Doors.lift(ctx.player(), d.ship(), d.n());
+        });
         PayloadTypeRegistry.playC2S().register(HullUse.TYPE, HullUse.CODEC); com.monolith.f35b.entity.Trunks.init();
         PayloadTypeRegistry.playC2S().register(SeatUse.TYPE, SeatUse.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(SeatUse.TYPE, (p, ctx) -> com.monolith.f35b.entity.Doors.take(ctx.player(), p.entity(), p.seat(), new com.monolith.f35b.physics.V3(p.ex(), p.ey(), p.ez())));

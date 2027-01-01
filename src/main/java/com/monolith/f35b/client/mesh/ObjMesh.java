@@ -98,12 +98,20 @@ public class ObjMesh {
         public Part afar;
         /** From how many blocks on that is. */
         float limit = 34;
+        /** Rooms and halls: every wall is drawn for the side it is seen from, so what turns its back can be left out even for somebody who stands inside. */
+        boolean walls;
+        /** From the eye to the box round this part. */
+        private float off(org.joml.Matrix4f m) {
+            float ex = -(m.m00() * m.m30() + m.m01() * m.m31() + m.m02() * m.m32()), ey = -(m.m10() * m.m30() + m.m11() * m.m31() + m.m12() * m.m32()), ez = -(m.m20() * m.m30() + m.m21() * m.m31() + m.m22() * m.m32());
+            float dx = Math.max(0, Math.max(x0 - ex, ex - x1)), dy = Math.max(0, Math.max(y0 - ey, ey - y1)), dz = Math.max(0, Math.max(z0 - ez, ez - z1));
+            return (float) Math.sqrt(dx * dx + dy * dy + dz * dz);
+        }
         /** The one to draw from here: beyond `limit` blocks two pixels of a skin fall on one of the screen. */
         public Part from(PoseStack.Pose pose) {
             if (afar == null || whole) return this;
             var m = pose.pose();
             if (m.m00() * m.m00() + m.m01() * m.m01() + m.m02() * m.m02() > 64) return this;
-            float far = (float) Math.sqrt(m.m30() * m.m30() + m.m31() * m.m31() + m.m32() * m.m32()) - Math.min(reach, 40);
+            float far = walls ? off(m) : (float) Math.sqrt(m.m30() * m.m30() + m.m31() * m.m31() + m.m32() * m.m32()) - Math.min(reach, 40);
             return far * Math.min(1, com.monolith.f35b.client.Sight.fov) > limit * stretch ? afar : this;
         }
         private Part[] halves;
@@ -224,9 +232,10 @@ public class ObjMesh {
         private int worth(PoseStack.Pose pose, float share) {
             var m = pose.pose();
             if (m.m00() * m.m00() + m.m01() * m.m01() + m.m02() * m.m02() > 64) return piece.length * 4;       // in a window of the inventory a metre is many units long
-            float far = (float) Math.sqrt(m.m30() * m.m30() + m.m31() * m.m31() + m.m32() * m.m32()) - Math.min(reach, 40);
+            float far = walls ? off(m) : (float) Math.sqrt(m.m30() * m.m30() + m.m31() * m.m31() + m.m32() * m.m32()) - Math.min(reach, 40);
+            if (walls && afar == null && name.startsWith("in_") && far > limit) return 0;                                             // nobody looks into a room from there
             if (far < 7 || look != null || piece.length == 0) return piece.length * 4;
-            float least = far * share * Math.min(1, com.monolith.f35b.client.Sight.fov);
+            float least = far * (name.startsWith("lit_") ? share * 0.15f : share) * Math.min(1, com.monolith.f35b.client.Sight.fov);      // lamps are seen from farther off than bolts
             if (piece[piece.length - 1] >= least) return piece.length * 4;
             int lo = 0, hi = piece.length;
             while (lo < hi) { int mid = (lo + hi) >>> 1; if (piece[mid] >= least) lo = mid + 1; else hi = mid; }
@@ -268,7 +277,7 @@ public class ObjMesh {
             float[] pos = this.pos, uv = this.uv, nrm = this.nrm, pl = plane;
             // where the player's eye is, as this part sees it
             float ex = -(m00 * m30 + m01 * m31 + m02 * m32) / scale, ey = -(m10 * m30 + m11 * m31 + m12 * m32) / scale, ez = -(m20 * m30 + m21 * m31 + m22 * m32) / scale;
-            boolean cull = seen(scale) && !within(ex, ey, ez);
+            boolean cull = seen(scale) && (walls || !within(ex, ey, ez));
             float len = n00 * n00 + n01 * n01 + n02 * n02, u = len > 0.98f && len < 1.02f || len < 1e-12f ? 1 : (float) (1 / Math.sqrt(len));
             float lx = 9, ly = 9, lz = 9, X = 0, Y = 1, Z = 0; int over = OverlayTexture.NO_OVERLAY;
             Gaze g = quads > 0 && scale > 0.97f && scale < 1.03f && !bothSides && !Packs.inUse() ? cone : null; float[] bs = null; float gx = 0, gy = 0, gz = 0, sin = 0, cos2 = 0;
@@ -472,6 +481,7 @@ public class ObjMesh {
                 com.monolith.f35b.guard.Guard.read(meta), StandardCharsets.UTF_8))) {
             JsonObject root = JsonParser.parseReader(in).getAsJsonObject();
             if (root.has("afar")) for (Part q : mesh.parts().values()) q.limit = root.get("afar").getAsFloat();
+            if (root.has("walls")) for (Part q : mesh.parts().values()) { q.walls = true; if (q.afar != null) q.afar.walls = true; }
             JsonObject ps = root.getAsJsonObject("parts");
             for (String name : ps.keySet()) {
                 Part part = mesh.parts.get(name);

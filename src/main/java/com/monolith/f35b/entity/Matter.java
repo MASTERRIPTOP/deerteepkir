@@ -192,6 +192,12 @@ public final class Matter {
             if (t.vis[HeliEntity.CABIN] > 0.15) f.off[i] = true;                                // the doors have swung out of the way
             return b;
         }
+        if (f.h instanceof ShipEntity t && t.spec().carrier) {                                    // platforms go down, and a fence comes up round the hole they leave
+            int n = g.name.charAt(g.name.length() - 1) - '0';
+            if (g.name.startsWith("lift")) return b.moved(new V3(0, t.liftTop(n) - ShipEntity.TOP, 0));
+            if (g.name.startsWith("fence") && t.lift[n] < 0.04) f.off[i] = true;
+            return b;
+        }
         if (f.h instanceof ShipEntity t) {
             double a = -2.426 * smooth(t.vis[ShipEntity.RAMP]);
             return b.turned(g.pivot, g.axis, g.name.equals("ramp~") ? a + 2.426 : a);

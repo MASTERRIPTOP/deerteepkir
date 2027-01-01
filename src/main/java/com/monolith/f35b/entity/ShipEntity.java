@@ -42,13 +42,19 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     /** Client: the one who watches here. */
     public Entity viewer;
     public static final int QX = 0, QY = 1, QZ = 2, QW = 3, ENGINE = 4, THROTTLE = 5, TURN = 6, SPEED = 7, DEPTH = 8, AIR = 9, SINK = 10, DAMAGE = 11, AIM = 12, GUNFIRE = 15, ARM = 16, AMMO = 17, SHOTS = 20,
-            RAMP = 21, GAZ = 22, GEL = 23, GUARD = 24, SILO = 25, AFLOAT = 26, YAWRATE = 27, COUNT = 28;
+            RAMP = 21, GAZ = 22, GEL = 23, GUARD = 24, SILO = 25, AFLOAT = 26, YAWRATE = 27, LIFT = 28, COUNT = 30;
     /** Orders from the bridge. */
     public static final int LAUNCH = 0, BOARD = 1, RAMP_KEY = 2, GUARD_KEY = 3;
 
     /** Far longer than the grid in which the game looks for entities, so whoever shoots has to ask here. */
     private static final Set<ShipEntity> ALL = new Both<>();
     static java.util.Collection<ShipEntity> afloat() { return ALL; }
+    private static final java.util.Map<Level, java.util.List<ShipEntity>> CARRIERS = new java.util.WeakHashMap<>(); private static long counted = -1;
+    /** Client: the carriers of this world, looked up once a tick. */
+    public static java.util.List<ShipEntity> near(Level l) {
+        if (counted != l.getGameTime()) { counted = l.getGameTime(); CARRIERS.clear(); }
+        return CARRIERS.computeIfAbsent(l, k -> ALL.stream().filter(s -> s.level() == k && !s.isRemoved() && s.spec().carrier).toList());
+    }
 
     @SuppressWarnings("unchecked")
     private static final EntityDataAccessor<Float>[] SYNC = new EntityDataAccessor[COUNT];
@@ -74,6 +80,71 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     /** Turned by the engines, hatches falling shut again: every client keeps its own. */
     public float spin, spinOld;
     public final float[] lids = new float[8];
+    // ------------------------------------------------------------------ the carrier under her deck. The same numbers as tools/carrier.py
+    /** The platforms of the lifts: x0 x1 z0 z1. */
+    public static final double[][] LIFTS = {{6.4, 17.6, -32, -12}, {6.0, 18.4, 28, 48}};
+    /** The hangar: x0 x1 y0 y1 z0 z1, and how far a platform goes down. */
+    public static final double[] HANGAR = {-10.4, 10.4, 5.0, 11.75, -33, 56};
+    public static final double DROP = 8.2, PIT = 4.13, TOP = 13.2;
+    /** Where one works them from, on the deck and below: which lift, x y z. */
+    public static final double[][] POSTS = {{0, 9.7, 6.1, -11.0}, {1, 9.7, 6.1, 27.0}, {0, 10.7, 14.3, -9.7}, {1, 10.7, 14.3, 26.3}};
+    /** 0 level with the deck, 1 down in the hangar; and where each of them is wanted. */
+    public final double[] lift = new double[2];
+    public final boolean[] low = new boolean[2];
+    /** The blast shields behind the catapults, 0 lying, 1 up; every game raises its own. */
+    public final float[] shield = new float[2], shieldOld = new float[2];
+    public static double eased(double t) { t = Math.max(0, Math.min(1, t)); return t * t * (3 - 2 * t); }
+    /** How high a platform stands now, in the frame of the ship. */
+    public double liftTop(int i) { return TOP - DROP * eased(lift[i]); }
+    /** Over which platform a place lies, -1: over none. */
+    public static int liftAt(double x, double z, double more) { for (int i = 0; i < 2; i++) if (x > LIFTS[i][0] - more && x < LIFTS[i][1] + more && z > LIFTS[i][2] - more && z < LIFTS[i][3] + more) return i; return -1; }
+    /** A place under the deck: in the hangar, or in the shaft of a lift. */
+    public boolean under(V3 p) { return spec().carrier && p.y > PIT - 1 && (p.y < HANGAR[3] + 0.6 && p.x > HANGAR[0] - 0.6 && p.x < HANGAR[1] + 0.6 && p.z > HANGAR[4] - 0.6 && p.z < HANGAR[5] + 0.6 || liftAt(p.x, p.z, 0.4) >= 0 && p.y < TOP + 6 && lift[liftAt(p.x, p.z, 0.4)] > 0); }
+    /** What a machine takes up in the frame of the ship: x0 y0 z0 x1 y1 z1. */
+    public double[] room(Heavy h) {
+        double[] r = {1e9, 1e9, 1e9, -1e9, -1e9, -1e9}; com.monolith.f35b.physics.Rigid m = h.rigid(); V3 c = new V3(getX(), getY(), getZ());
+        for (double[] b : m.shape.boxes()) for (int k = 0; k < 8; k++) {
+            V3 p = st.q.inv(m.pos.add(m.q.rot(new V3(b[(k & 1) * 3], b[1 + (k >> 1 & 1) * 3], b[2 + (k >> 2) * 3]))).sub(c));
+            r[0] = Math.min(r[0], p.x); r[1] = Math.min(r[1], p.y); r[2] = Math.min(r[2], p.z); r[3] = Math.max(r[3], p.x); r[4] = Math.max(r[4], p.y); r[5] = Math.max(r[5], p.z);
+        }
+        return r;
+    }
+    /** Somebody wants a lift to go. Null if it does, or the end of the key of what is in the way. */
+    public String callLift(int i) {
+        if (!spec().carrier || i < 0 || i > 1 || st.sink > 0) return "broken";
+        if (lift[i] > 0.001 && lift[i] < 0.999) return "busy";
+        double[] l = LIFTS[i]; double top = liftTop(i);
+        for (Heavy h : Solid.all(level())) {
+            Entity e = h.self();
+            if (e == this || e.isRemoved() || e instanceof ShipEntity || h.solid().lashed()) continue;
+            V3 c = inside(e.position());
+            if (c.x < l[0] - 20 || c.x > l[1] + 20 || c.z < l[2] - 20 || c.z > l[3] + 20 || c.y < 2 || c.y > 22) continue;
+            double[] r = room(h);
+            if (r[3] < l[0] || r[0] > l[1] || r[5] < l[2] || r[2] > l[3]) continue;
+            if (r[1] > top + 2.5) continue;                                                       // in the air over it
+            if (r[4] < top - 0.5) { if (!low[i]) return "under"; continue; }                      // somebody has parked where it comes down
+            if (r[0] < l[0] - 0.5 || r[3] > l[1] + 0.9 || r[2] < l[2] - 0.4 || r[5] > l[3] + 0.4) return r[3] - r[0] > l[1] - l[0] + 1.2 || r[5] - r[2] > l[3] - l[2] + 0.7 ? "big" : "edge";
+        }
+        low[i] = !low[i];
+        V3 p = Ship.at(st, new V3(12, top, (l[2] + l[3]) / 2));
+        level().playSound(null, p.x, p.y, p.z, MonolithF35B.SND_RAMP, SoundSource.BLOCKS, 2.2f, 0.62f);
+        return null;
+    }
+    private void lifts() {
+        for (int i = 0; i < 2; i++) {
+            double to = low[i] ? 1 : 0, was = lift[i];
+            if (was == to) continue;
+            lift[i] = to > was ? Math.min(1, was + 1 / 170.0) : Math.max(0, was - 1 / 170.0);
+            if (tickCount % 30 == 0 || lift[i] == to) { V3 p = Ship.at(st, new V3(12, liftTop(i), (LIFTS[i][2] + LIFTS[i][3]) / 2)); level().playSound(null, p.x, p.y, p.z, lift[i] == to ? MonolithF35B.SND_TOUCH_HARD : MonolithF35B.SND_SERVO, SoundSource.BLOCKS, 1.6f, 0.5f); }
+        }
+    }
+    /** Every game for itself: who stands on a catapult has the shield up behind him. */
+    private void shields() {
+        boolean[] up = new boolean[2];
+        Deck d = Deck.of(this);
+        for (Heavy h : Solid.all(level())) if (h instanceof AircraftEntity a && !a.isRemoved() && a.distanceToSqr(this) < 120 * 120 && (a.cat >= 0 || d.loaded(a) && a.st.engine > 0.5)) { V3 p = d.in(a.st.pos); if (a.cat < 0 || p.z > -12) up[p.x < 0 ? 0 : 1] = true; }
+        for (int i = 0; i < 2; i++) { shieldOld[i] = shield[i]; shield[i] = Math.max(0, Math.min(1, shield[i] + (up[i] ? 0.06f : -0.05f))); }
+    }
     private Entity threat;
     private int turn, dying, restTicks, rearm, stowed;
     private double crashSeen;
@@ -101,14 +172,14 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1)); solid().load(n);
         damage = n.getDoubleOr("damage", 0);
         for (int i = 0; i < spec().arms.length; i++) ammo[i] = n.getIntOr("ammo" + i, spec().arms[i].max());
-        st.yaw = n.getDoubleOr("yaw", 0); st.depth = n.getDoubleOr("depth", 0); guard = n.getBooleanOr("guard", true); kept = n.getLongOr("kept", Long.MIN_VALUE);
+        st.yaw = n.getDoubleOr("yaw", 0); st.depth = n.getDoubleOr("depth", 0); guard = n.getBooleanOr("guard", true); kept = n.getLongOr("kept", Long.MIN_VALUE); for (int i = 0; i < 2; i++) { low[i] = n.getBooleanOr("low" + i, false); lift[i] = low[i] ? 1 : 0; }
         st.q = Quat.axisAngle(new V3(0, 1, 0), st.yaw);
         st.pos = new V3(getX(), getY(), getZ());
     }
 
     @Override
     protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left()); solid().save(o);
-        o.putDouble("damage", damage); o.putDouble("yaw", st.yaw); o.putDouble("depth", st.depth); o.putBoolean("guard", guard); if (kept != Long.MIN_VALUE) o.putLong("kept", kept);
+        o.putDouble("damage", damage); o.putDouble("yaw", st.yaw); o.putDouble("depth", st.depth); o.putBoolean("guard", guard); if (kept != Long.MIN_VALUE) o.putLong("kept", kept); if (spec().carrier) for (int i = 0; i < 2; i++) o.putBoolean("low" + i, low[i]);
         for (int i = 0; i < spec().arms.length; i++) o.putInt("ammo" + i, ammo[i]);
     }
 
@@ -218,6 +289,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
         System.arraycopy(vis, 0, visOld, 0, COUNT);
         for (Entity e : getPassengers()) e.setAirSupply(e.getMaxAirSupply());                 // the hull keeps the sea out
         if (level().isClientSide()) {
+            if (spec().carrier) shields();
             if (locallyControlled && clientSail != null) { fromServer(); clientSail.accept(this); fillVis(); }
             else {
                 float[] v = new float[COUNT];
@@ -245,7 +317,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
         if (st.vel.len() > 6 || st.sink > 0) { if (rampOpen && spec().net != null) Works.say(getControllingPassenger(), "net_fast"); rampOpen = false; }
         if (spec().net != null) Works.trawl(this, sl);
         if (spec().pool != null && tickCount % 40 == 0) Works.soak(this, sl);
-        if (spec().carrier) { if (tickCount % 20 == 1) anchor(sl); if (tickCount % 10 == 0 && st.sink == 0) Deck.call(this, sl); }
+        if (spec().carrier) { lifts(); if (tickCount % 20 == 1) anchor(sl); if (tickCount % 10 == 0 && st.sink == 0) Deck.call(this, sl); }
         weapons(sl);
         LashEntity.work(this);
         if (damage >= 1 || st.sink > 0) sink(sl);
@@ -331,20 +403,21 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
         v[ENGINE] = (float) st.engine; v[THROTTLE] = (float) st.throttle; v[SPEED] = (float) st.speed(); v[DEPTH] = (float) st.depth; v[AIR] = (float) st.air; v[SINK] = (float) st.sink; v[DAMAGE] = (float) damage;
         v[AIM] = (float) aim.x; v[AIM + 1] = (float) aim.y; v[AIM + 2] = (float) aim.z; v[SHOTS] = shots; v[RAMP] = (float) ramp; v[GUARD] = guard ? 1 : 0; v[SILO] = silo; v[AFLOAT] = (float) st.afloat; v[YAWRATE] = (float) st.yawRate;
         for (int i = 0; i < 3; i++) v[AMMO + i] = ammo[i];
+        v[LIFT] = (float) lift[0]; v[LIFT + 1] = (float) lift[1];
         if (locallyControlled || getControllingPassenger() == null) v[TURN] = (float) in.turn;
     }
 
     private void fromServer() {
         damage = entityData.get(SYNC[DAMAGE]); ramp = entityData.get(SYNC[RAMP]); shots = Math.round(entityData.get(SYNC[SHOTS])); st.sink = entityData.get(SYNC[SINK]); guard = entityData.get(SYNC[GUARD]) > 0.5f; silo = Math.round(entityData.get(SYNC[SILO]));
         for (int i = 0; i < 3; i++) ammo[i] = Math.round(entityData.get(SYNC[AMMO + i]));
-        vis[GAZ] = entityData.get(SYNC[GAZ]); vis[GEL] = entityData.get(SYNC[GEL]);
+        vis[GAZ] = entityData.get(SYNC[GAZ]); vis[GEL] = entityData.get(SYNC[GEL]); lift[0] = entityData.get(SYNC[LIFT]); lift[1] = entityData.get(SYNC[LIFT + 1]);
     }
 
     /** @param trusted false when the block came from a player's client: ammunition and damage are then ignored. */
     public void adopt(float[] v, boolean trusted) {
         float az = vis[GAZ], el = vis[GEL];
         System.arraycopy(v, 0, vis, 0, COUNT);
-        if (!trusted) { vis[GAZ] = az; vis[GEL] = el; }
+        if (!trusted) { vis[GAZ] = az; vis[GEL] = el; vis[LIFT] = (float) lift[0]; vis[LIFT + 1] = (float) lift[1]; }
         st.q = new Quat(v[QX], v[QY], v[QZ], v[QW]).normalize();
         V3 f = st.q.forward(), r = st.q.right();
         st.yaw = Math.atan2(-f.x, -f.z); st.pitch = Math.asin(Math.max(-1, Math.min(1, f.y))); st.roll = Math.asin(Math.max(-1, Math.min(1, r.y / Math.max(0.3, Math.cos(st.pitch)))));
@@ -352,6 +425,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
         aim = new V3(v[AIM], v[AIM + 1], v[AIM + 2]);
         if (aim.lenSq() < 1e-4) aim = f;
         if (!trusted) return;
+        lift[0] = v[LIFT]; lift[1] = v[LIFT + 1];
         shots = Math.round(v[SHOTS]); st.sink = v[SINK]; damage = v[DAMAGE]; ramp = v[RAMP]; guard = v[GUARD] > 0.5f; silo = Math.round(v[SILO]);
         for (int i = 0; i < 3; i++) ammo[i] = Math.round(v[AMMO + i]);
     }
@@ -623,7 +697,14 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
      * What wheels and tracks stand on, in the frame of the ship; NaN where there is no deck. A ship with a hold has its floor for a deck, and its ramp
      * while that is down: without this a tank that drives in by itself rests on its belly, half a block inside the plates.
      */
-    public double deckAt(double x, double z) {
+    public double deckAt(double x, double z) { return deckAt(x, z, 99); }
+    /** @param y how high the machine itself is: one may stand on the flight deck, on a platform or in the hangar under both */
+    public double deckAt(double x, double z, double y) {
+        if (spec().carrier) {
+            int i = liftAt(x, z, 0);
+            if (i >= 0) { double top = liftTop(i); return y < top - 1.5 ? PIT : top; }
+            if (y < HANGAR[3] && x > HANGAR[0] - 0.4 && x < HANGAR[1] + 0.4 && z > HANGAR[4] - 0.4 && z < HANGAR[5] + 0.4) return HANGAR[2];
+        }
         Hold h = hold();
         if (h != null && Math.abs(x) < h.half() - 0.1) {
             double in = (z - h.edge()) * -h.out(), foot = Math.abs(h.mouth() - h.edge());             // how far inside the sill, and how long the ramp is

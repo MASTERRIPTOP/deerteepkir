@@ -27,7 +27,7 @@ import java.util.List;
 
 /** What a hand on a hull means, by the place it is laid on. The screen shows the same answer that the server acts on. */
 public final class Doors {
-    public static final int SEAT = 0, FULL = 1, FAR = 2, RAMP = 3, LADDER = 4, THING = 5, NONE = 6, LOAD = 7, UNLOAD = 8, TRUNK = 9;
+    public static final int SEAT = 0, FULL = 1, FAR = 2, RAMP = 3, LADDER = 4, THING = 5, NONE = 6, LOAD = 7, UNLOAD = 8, TRUNK = 9, LIFT = 10;
     public static final double REACH = 5;
     /** @param n metres to the nearest seat, or 1 for a ramp that is down */
     public record Act(int what, int n, int seat) {
@@ -155,6 +155,11 @@ public final class Doors {
         if (h instanceof PickupEntity t && Boots.of(t.spec.id) instanceof Boots.Boot b && b.reached(hit.form().body().in(Matter.v(eye)), hit.at()) && com.monolith.f35b.garage.Keys.open(p, e)) return new Act(TRUNK, t.berth() ? 1 : 0);      // the lid; a locked car is a locked car on every side
         Hold hold = h instanceof Holder c ? c.hold() : null;
         V3 at = hit.at();
+        if (h instanceof ShipEntity t && t.spec().carrier && Matter.aboard(p, h)) {                                          // a hand on the post of a lift, or on the platform one stands on
+            int n = hit.group().name.startsWith("lift") ? hit.group().name.charAt(4) - '0' : -1;
+            for (double[] o : ShipEntity.POSTS) if (at.sub(new V3(o[1], o[2], o[3])).lenSq() < 1.1) n = (int) o[0];
+            if (n >= 0) return new Act(LIFT, t.lift[n] > 0.001 && t.lift[n] < 0.999 ? 2 : t.lift[n] > 0.5 ? 1 : 0, n);
+        }
         double low = hit.form().hull.groups.get("body").lo;
         boolean in = false;
         if (hold != null) {
@@ -203,6 +208,11 @@ public final class Doors {
             double top = h instanceof ShipEntity t ? t.spec().stand : 14;
             List<V3> s = seats(h);
             V3 from = b.in(s.get(0)), best = null;
+            if (h instanceof ShipEntity t && t.spec().carrier) for (double r = 0.5; r < 3; r += 0.25) for (int i = 0; i < 16; i++) {
+                double x = from.x + r * Math.sin(i * Math.PI / 8), z = from.z + r * Math.cos(i * Math.PI / 8), y = g.top(x, z, from.y - 0.9);
+                if (Double.isNaN(y) || y < from.y - 1.9 || g.overlaps(new double[]{x - 0.32, y + 0.05, z - 0.32, x + 0.32, y + 1.85, z + 0.32})) continue;
+                return Matter.v(b.out(new V3(x, y + 0.05, z)));
+            }
             // out on the open deck first: a man who leaves the bridge is not put into a room of the island or of the hull that has no door. Only a ship that has no open deck at all lets him stand under a roof.
             for (int pass = 0; pass < 2 && best == null; pass++) {
                 double near = 1e9;
@@ -237,6 +247,20 @@ public final class Doors {
         return !(h instanceof HeliEntity t) || t.vis[HeliEntity.STRUT] > 0 || t.vis[HeliEntity.STRUT + 1] > 0 || t.vis[HeliEntity.STRUT + 2] > 0;
     }
 
+    /** A lift of the carrier is called: it goes, or whoever called hears what is in the way. */
+    public static void lift(ServerPlayer p, ShipEntity t, int n) {
+        String why = t.callLift(n);
+        p.displayClientMessage(net.minecraft.network.chat.Component.translatable("hud.monolith_f35b.lift_" + (why != null ? why : t.low[n] ? "goes_down" : "goes_up")), true);
+    }
+    /** Over the platform of which lift a machine stands, and on which ship: for the one who sits in it. Null if on none. */
+    public record Lifted(ShipEntity ship, int n) { }
+    public static Lifted lifted(Heavy h) {
+        if (h == null || h instanceof ShipEntity || h.rigid().vel.sub(h.solid().deck() == null ? V3.ZERO : h.solid().deck().ship.st.vel).len() > 2.5) return null;
+        Deck d = Deck.under(h.self().level(), Matter.v(h.self().position()));
+        if (d == null || !d.ship.spec().carrier) return null;
+        V3 c = d.in(Matter.v(h.self().position())); int n = ShipEntity.liftAt(c.x, c.z, -1);
+        return n < 0 || c.y > d.ship.liftTop(n) + 7 || c.y < d.ship.liftTop(n) ? null : new Lifted(d.ship, n);
+    }
     /** The server's side of it. */
     /** Eyes and look as the machine sees them, put back into the world where the machine is on this side. Null if that is nowhere near the man. */
     private static Vec3[] seen(ServerPlayer p, Heavy h, V3 lookIn, V3 eyeIn) {
@@ -267,6 +291,7 @@ public final class Doors {
                 if (r == InteractionResult.PASS && a.what == THING && p.isSecondaryUseActive() && !(h instanceof PickupEntity) && Trunks.has(h) && !Trunks.orders(h)) Trunks.open(p, h);
             }
             case TRUNK -> Trunks.hand(p, (PickupEntity) h);
+            case LIFT -> lift(p, (ShipEntity) h, a.seat);
             case LOAD -> Evac.load(p, h);
             case UNLOAD -> Evac.unload(p, h);
             case RAMP -> {

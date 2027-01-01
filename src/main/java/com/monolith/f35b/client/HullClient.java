@@ -50,6 +50,7 @@ public final class HullClient {
                 case Doors.FULL -> t("full");
                 case Doors.FAR -> t("far", act.n());
                 case Doors.RAMP -> t(act.n() == 0 ? "ramp_open" : "ramp_close", mc.options.keyUse.getTranslatedKeyMessage());
+                case Doors.LIFT -> t(act.n() == 0 ? "lift_down" : act.n() == 1 ? "lift_up" : "lift_goes", mc.options.keyUse.getTranslatedKeyMessage());
                 case Doors.LADDER -> t("ladder", mc.options.keyUse.getTranslatedKeyMessage());
                 case Doors.LOAD -> act.n() == 1 ? t(com.monolith.f35b.life.Evac.ambulance(about().self()) ? "load_care" : "load", mc.options.keyUse.getTranslatedKeyMessage()) : t("load_none");
                 case Doors.UNLOAD -> t("unload", mc.options.keyUse.getTranslatedKeyMessage());

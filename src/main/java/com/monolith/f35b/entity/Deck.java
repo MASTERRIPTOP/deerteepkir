@@ -29,9 +29,13 @@ public final class Deck {
     private final V3 at;
     private final Quat q;
     private double last;
+    /** How high the machine that asks is, in the frame of the ship. */
+    private double storey = 99;
 
     private Deck(ShipEntity s) { ship = s; at = new V3(s.getX(), s.getY(), s.getZ()); q = s.st.q; last = 8; }
 
+    /** The deck of this ship as somebody sees it who stands on top. */
+    public static Deck of(ShipEntity s) { return new Deck(s); }
     /** The deck below a machine, if there is one. */
     public static Deck under(Level l, V3 p) {
         for (ShipEntity s : ShipEntity.afloat()) {
@@ -39,6 +43,7 @@ public final class Deck {
             double dx = p.x - s.getX(), dz = p.z - s.getZ(), r = s.spec().length() * 0.56;
             if (dx * dx + dz * dz > r * r) continue;
             Deck d = new Deck(s);
+            d.storey = d.in(p).y; if (s.spec().carrier && d.storey < 12) d.last = d.storey;
             double y = d.y(p.x, p.z);
             if (y == y && p.y > y - 1.5 && p.y < y + 80) return d;
         }
@@ -50,7 +55,7 @@ public final class Deck {
         double h = last;
         for (int i = 0; i < 3; i++) {
             V3 p = q.inv(new V3(x - at.x, h, z - at.z));
-            double d = ship.deckAt(p.x, p.z);
+            double d = ship.deckAt(p.x, p.z, storey);
             if (d != d) return d;
             h += d - p.y;
         }
@@ -63,13 +68,42 @@ public final class Deck {
     public V3 out(V3 p) { return at.add(q.rot(p)); }
     Quat pose() { return q; }
 
+    /** Under the deck: on a lift that is not all the way up, or in the hangar. */
+    public boolean below() { return ship.spec().carrier && storey < ShipEntity.TOP; }
+    /**
+     * The hangar has walls, and a shaft has sides: a machine that would go through them stays in and loses the speed it had that way.
+     * Worked out in the frame of the ship, for whoever moves the machine.
+     */
+    void walls(Heavy h) {
+        V3 c = in(h.rigid().pos); int i = ShipEntity.liftAt(c.x, c.z, 0); double[] g = ShipEntity.HANGAR;
+        boolean shaft = i >= 0 && ship.lift[i] > 0 && ship.lift[i] < 0.985 && c.y > ship.liftTop(i) - 1.5;
+        if (!shaft && (c.y > g[3] || !ship.under(c))) return;
+        double[] r = ship.room(h); double x0, x1, z0, z1, dx = 0, dy = 0, dz = 0;
+        if (shaft) { double[] l = ShipEntity.LIFTS[i]; x0 = l[0] + 0.05; x1 = l[1] + 0.6; z0 = l[2] + 0.05; z1 = l[3] - 0.05; }
+        else {
+            x0 = g[0] + 0.15; x1 = g[1] - 0.15; z0 = g[4] + 0.15; z1 = g[5] - 0.15;
+            for (int k = 0; k < 2; k++) {
+                double[] l = ShipEntity.LIFTS[k];
+                if (r[5] < l[2] || r[2] > l[3]) continue;
+                // beside a lift: over its platform when that is down, short of the pit when it is not
+                if (ship.lift[k] >= 0.985) { if (r[2] > l[2] - 0.3 && r[5] < l[3] + 0.3 || c.x < g[1] - 1) x1 = l[1] + 0.6; } else if (c.x < l[0]) x1 = l[0] - 0.05;
+            }
+        }
+        if (r[3] - r[0] < x1 - x0) { if (r[0] < x0) dx = x0 - r[0]; else if (r[3] > x1) dx = x1 - r[3]; } else dx = ((x0 + x1) - (r[0] + r[3])) / 2;
+        if (r[5] - r[2] < z1 - z0) { if (r[2] < z0) dz = z0 - r[2]; else if (r[5] > z1) dz = z1 - r[5]; } else dz = ((z0 + z1) - (r[2] + r[5])) / 2;
+        if (!shaft && r[4] > g[3] && i < 0) dy = Math.max(-0.5, g[3] - r[4]);
+        if (dx == 0 && dy == 0 && dz == 0) return;
+        double most = 0.35; dx = Math.max(-most, Math.min(most, dx)); dz = Math.max(-most, Math.min(most, dz));
+        var m = h.rigid(); m.pos = m.pos.add(q.rot(new V3(dx, dy, dz)));
+        V3 v = q.inv(m.vel); m.vel = q.rot(new V3(dx * v.x < 0 ? 0 : v.x, dy * v.y < 0 ? 0 : v.y, dz * v.z < 0 ? 0 : v.z));
+    }
     // ================================================================== the carrier: up and away, down and stop
     /** Slope of the ski jump at a place along the hull. */
     private double slope(double z) { V3 a = new V3(LANE, 0, z); double d = ship.spec().deck.applyAsDouble(a.x, z - 0.4) - ship.spec().deck.applyAsDouble(a.x, z + 0.4); return d == d ? Math.atan(d / 0.8) : 0; }
 
     /** In the box in front of the blast shields, nose to the bow. */
     public boolean loaded(AircraftEntity a) {
-        if (!ship.spec().carrier || !a.st.onGround || a.airframe().span > 30) return false;
+        if (!ship.spec().carrier || !a.st.onGround || a.airframe().span > 30 || storey < ShipEntity.TOP) return false;
         V3 p = in(a.st.pos), f = q.inv(a.st.q.forward());
         return p.z < START && p.z > -20 && Math.abs(Math.abs(p.x) - LANE) < 3.6 && -f.z > 0.96;
     }
@@ -81,7 +115,7 @@ public final class Deck {
      * and whether a catapult can throw this machine at all; null on a ship that has none
      */
     public double[] way(AircraftEntity a) {
-        if (!ship.spec().carrier) return null;
+        if (!ship.spec().carrier || below()) return null;
         V3 p = in(a.st.pos), f = q.inv(a.st.q.forward());
         double x = (p.x < 0 ? -LANE : LANE) - p.x, z = Math.max(-16, Math.min(START - 4, p.z)) - p.z, fl = Math.max(1e-6, Math.hypot(f.x, f.z));
         return new double[]{Math.hypot(x, z), Math.atan2(f.x / fl * z - f.z / fl * x, f.x / fl * x + f.z / fl * z), -f.z > 0.96 ? 1 : 0, a.airframe().span > 30 ? 0 : 1};
