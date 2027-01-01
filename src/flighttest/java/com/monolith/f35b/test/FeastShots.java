@@ -87,12 +87,12 @@ final class FeastShots {
     static void star(Moment m, V3 at, double r, double turn, double light) {
         Ink i = m.ink; i.home(); i.on(Ink.PLAIN, at, true); i.push(); i.move(at).turn(0, 1, 0, turn); V3[] p = new V3[10]; for (int k = 0; k < 10; k++) { double a = Math.PI / 2 + k * Math.PI / 5, d = k % 2 == 0 ? r : r * .42; p[k] = v(Math.cos(a) * d, Math.sin(a) * d, 0); }
         for (int k = 0; k < 10; k++) for (int s = -1; s <= 1; s += 2) { V3 n = v(Math.cos(Math.PI / 2 + (k + .5) * Math.PI / 5), Math.sin(Math.PI / 2 + (k + .5) * Math.PI / 5), s * 1.6).norm(); i.quad(v(0, 0, s * r * .24), p[k], p[(k + 1) % 10], p[(k + 1) % 10], n, k % 2 == 0 ? 0xFFD447 : 0xFFB21C); } i.pop();
-        m.glow(at, r * 3.2, 0xFFB040, .55 * light); m.glow(at, r * 1.5, 0xFFE0A0, .5 * light);
+        m.glow(at, r * 3.6, 0xFFB040, .62 * light);
     }
     /** The hands of the tower's clock: minutes before (less than nought) or after midnight. */
     static void clock(Moment m, double min) {
         Ink i = m.ink; V3 c = v(CLOCK.x + .5, FeastSet.FACE - 59.5, CLOCK.z + 8.06); i.home(); i.on(Ink.PLAIN, c, true); i.push(); i.move(c); for (int k = 0; k < 12; k++) { i.push().turn(0, 0, 1, -30 * k); double w = k % 3 == 0 ? .22 : .1; i.box(-w, 3.5, 0, w, 4.5, .08, STEEL); i.pop(); }
-        i.push().turn(0, 0, 1, -min * .5); i.box(-.3, -.7, .1, .3, 2.5, .2, STEEL); i.pop(); i.push().turn(0, 0, 1, -min * 6); i.box(-.19, -.9, .22, .19, 3.9, .32, STEEL); i.pop(); i.box(-.4, -.4, .1, .4, .4, .4, GOLD); i.pop(); m.glow(c.add(v(0, 0, .6)), 9, 0xFFE8C0, .16);
+        i.push().turn(0, 0, 1, -min * .5); i.box(-.3, -.7, .1, .3, 2.5, .2, STEEL); i.pop(); i.push().turn(0, 0, 1, -min * 6); i.box(-.19, -.9, .22, .19, 3.9, .32, STEEL); i.pop(); i.box(-.4, -.4, .1, .4, .4, .4, GOLD); i.pop();
     }
     /** Flakes about the eye; each has its own place in a box that goes along with him. */
     static void snow(Moment m, double time, int n, double windX) {
@@ -384,9 +384,9 @@ final class FeastShots {
             Quat qt = a.q.mul(turn(-130)); V3 t = on.apply(v(3.5, DECK, -36)); m.stand("tank", "t90m", t, qt).ch(4, .6).ch(5, -.06); spruce(m, t.add(qt.rot(v(0, 2.2, 0))), qt.mul(lie(0, 9, 7)), 1.15, s, b * .5); m.stand("bus", "marshrut", on.apply(v(-5, DECK, 8)), a.q.mul(turn(62))); m.stand("mi26", "mi26", on.apply(v(-2, DECK, 42)), a.q.mul(turn(160))).ch(4, 0).ch(7, 1); Act j = m.act("su57", "su57"); j.parked(); j.p = on.apply(v(-3, DECK + 2.0, -52)); j.q = a.q.mul(turn(24)); j.v[SkyScript.ENGINE] = 0;
             V3 sl = on.apply(v(5.2, DECK, -12)); Quat qs = a.q.mul(turn(40)); sledge(m.ink, sl, qs); Doll g = frost(); g.q = qs.mul(Quat.axisAngle(v(1, 0, 0), Math.toRadians(78))); g.p = sl.add(qs.rot(v(0, .82, -1.5))); g.arm(true, 10, 70, 0, 0, 0); g.arm(false, 20, 20, 0, 60, 0); ink(m, g); sack(m.ink, sl.add(qs.rot(v(1.7, 0, .6))), qs); m.stand("maus", "maus", on.apply(v(4, DECK, 16)), a.q.mul(turn(200))); }
         if (part == 0) { see(m, by.apply(v(0, .80, 1.52)), by.apply(v(.25 * Math.sin(s), .74, 2.6)), 2 * Math.sin(s * 1.5), f.lens(60, 76)); }
-        else if (part == 1) { double t = ease((b - 7) / 4); V3 e = by.apply(v(-.20, .70, 1.62)); see(m, e, e.add(qc.rot(v(lerp(.05, .22, t), lerp(.28, .74, t), .95))), 9 - 6 * t, f.lens(66, 84)); hand(m, s, .3); }
-        else if (part == 2) { double t = ease((b - 15.5) / 8.3); V3 e = mix(by.apply(v(up ? 1.7 : 2.05, up ? 2.0 : 1.92, up ? 5.0 : 3.55)), by.apply(v(up ? -14 : -24, up ? 40 : 27, up ? 46 : 40)), t), to = mix(by.apply(v(up ? .30 : .10, up ? 1.05 : .98, 1.85)), by.apply(v(0, 0, up ? -2 : 4)), t); see(m, e, to, 0, f.lens(lerp(42, 54, t), lerp(60, 72, t))); hand(m, s, .2 * (1 - t) + .04); }
-        else { see(m, by.apply(v(up ? 2.35 : 2.7, up ? 1.85 : 1.80, up ? 4.7 : 3.42)), by.apply(v(up ? .42 : .38, up ? 1.05 : 1.08, up ? 1.85 : 1.74)), 0, f.lens(39, 58)); hand(m, s, .2); jolt(m, (b - 29.75) * SkyScript.BEAT, 1.4); }
+        else if (part == 1) { double t = ease((b - 7) / 4); V3 e = by.apply(v(up ? -.26 : -.20, .70, 1.62)); see(m, e, e.add(qc.rot(v(up ? lerp(.22, .46, t) : lerp(.05, .22, t), lerp(.28, up ? .66 : .74, t), .95))), 9 - 6 * t, f.lens(66, 92)); hand(m, s, .3); }
+        else if (part == 2) { double t = ease((b - 15.5) / 8.3); V3 e = mix(by.apply(v(up ? 2.5 : 2.05, up ? 2.05 : 1.92, up ? 6.1 : 3.55)), by.apply(v(up ? -14 : -24, up ? 40 : 27, up ? 46 : 40)), t), to = mix(by.apply(v(up ? .66 : .10, up ? 1.05 : .98, 1.85)), by.apply(v(0, 0, up ? -2 : 4)), t); see(m, e, to, 0, f.lens(lerp(42, 54, t), lerp(60, 72, t))); hand(m, s, .2 * (1 - t) + .04); }
+        else { see(m, by.apply(v(up ? 2.55 : 2.7, up ? 1.90 : 1.80, up ? 5.7 : 3.42)), by.apply(v(up ? .66 : .38, up ? 1.02 : 1.08, up ? 1.85 : 1.74)), 0, f.lens(39, 58)); hand(m, s, .2); jolt(m, (b - 29.75) * SkyScript.BEAT, 1.4); }
     }
     /** The lid flies up again, and there he stands with a glass in his hand: who would say no. Everybody dances on the deck; above them there is room to write where all this is. */
     private void encore(double s, double b, Moment m) {

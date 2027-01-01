@@ -57,7 +57,7 @@ final class SkyFire {
     /** A ball and a band of light that fade towards their edges. The shader gives every triangle of a particle one colour only, so what is to fade has to fade in its picture. */
     private static final RenderType BALL = soft("soft"), RIBBON = soft("band");
     /** The same soft ball, but it shines by itself: for whatever burns or glows. */
-    private static final RenderType SHINE = soft("soft");
+    private static final RenderType SHINE = soft("glow");          // its picture is wider than 1100 dots: of smaller ones the shader believes that they are lava or smoke and makes the middle of the ball a bright disc
     /** And one that covers what is behind it: snow in the air does not shine, it is white. */
     private static final RenderType CLOUD = RenderType.create("monolith_film_cloud", RenderSetup.builder(PIPE[5]).withTexture("Sampler0", Identifier.fromNamespaceAndPath("monolith_f35b_test", "textures/film/puff.png")).useLightmap().useOverlay().sortOnUpload().createRenderSetup());
     private static void haze(float[] q, int n) {
@@ -192,7 +192,7 @@ final class SkyFire {
             for (V3[] f : FLARES) { Vector3f p = from(f[0]); float k = 0.84f + 0.16f * (float) Math.sin(time * 130 + f[0].x * 9); blob(p, 3.0f * k, 0.42f, 0.82f, 0.40f, 0.16f, FULL); blob(p, 1.2f * k, 0.75f, 1, 0.66f, 0.41f, FULL); }
             for (double[] h : FLASHES) { Vector3f p = from(new V3(h[0], h[1], h[2])); blob(p, (float) h[3] * 4.2f, 0.45f, 0.82f, 0.42f, 0.18f, FULL); blob(p, (float) h[3] * 1.8f, 0.8f, 1, 0.70f, 0.42f, FULL); } });
         if (local && !PUFFS.isEmpty()) c.commandQueue().order(1).submitCustomGeometry(ps, CLOUD, (po, b) -> { buf = b; pose = po; for (int i = 0; i < PUFFS.size(); i++) haze(PUFFS.get(i), i); });
-        if (!GLOWS.isEmpty()) c.commandQueue().order(3).submitCustomGeometry(ps, SHINE, (po, b) -> { buf = b; pose = po; for (float[] g : GLOWS) blob(from(new V3(g[0], g[1], g[2])), g[3], g[7], g[4], g[5], g[6], FULL); });
+        if (!GLOWS.isEmpty()) c.commandQueue().order(3).submitCustomGeometry(ps, SHINE, (po, b) -> { buf = b; pose = po; for (float[] g : GLOWS) blob(from(new V3(g[0], g[1], g[2])), g[3], g[7] * .62f, g[4], g[5], g[6], FULL); });
         if (!CONES.isEmpty() || !FLARES.isEmpty() || !FLASHES.isEmpty()) c.commandQueue().order(2).submitCustomGeometry(ps, TYPE[3], (po, b) -> { buf = b; pose = po; for (Cone k : CONES) cone(k);
             for (V3[] f : FLARES) { Vector3f p = from(f[0]); float k = 0.84f + 0.16f * (float) Math.sin(time * 130 + f[0].x * 9); spark(p, 0.24f * k, 0.84f, 0.56f, 1); spark(p, 0.17f * k, 0.94f, 0.76f, 1); }
             for (double[] h : FLASHES) { Vector3f p = from(new V3(h[0], h[1], h[2])); float w = (float) h[3]; spark(p, w * 0.55f, 0.80f, 0.42f, 0.7f); spark(p, w * 0.34f, 0.94f, 0.72f, 1); } });

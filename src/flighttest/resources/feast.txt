@@ -14,3 +14,7 @@ feast13 stills wide star,first,boots
 feast14 stills wide slide,scoop,sledge
 feast15 stills wide nose,cobra,bus,maestro
 feast16 stills tall ride,sledge,maestro
+feast17 stills wide star,midnight,cobra,maestro
+feast18 stills tall alive,where,sixth
+feast19 stills wide troika,links,rocket
+feast20 stills tall star,cobra,maestro,links

@@ -60,7 +60,7 @@ public final class SkyScript {
         public final List<double[]> flakes = new ArrayList<>(); void flake(V3 p, double s, int rgb) { flakes.add(new double[]{p.x, p.y, p.z, s, rgb}); }
         void flurry() {
             V3 r = look.right(), u = look.up(), to = look.forward().neg(); ink.home(); int k = 0;
-            for (double[] f : flakes) { V3 p = new V3(f[0], f[1], f[2]); double far = p.sub(eye).len(); if (far < .35 + f[3] * 2) continue; if (k++ % 30 == 0) ink.on(Ink.PLAIN, p, false); V3 a = r.mul(f[3]), c = u.mul(f[3]); ink.quad(p.sub(a).add(c), p.add(a).add(c), p.add(a).sub(c), p.sub(a).sub(c), to, (int) f[4]); }
+            for (double[] f : flakes) { V3 p = new V3(f[0], f[1], f[2]); double far = p.sub(eye).len(), big = f[3] * Math.min(1, (far - .35 - f[3] * 26) / (.3 + f[3] * 22)); if (big <= 0) continue; if (k++ % 30 == 0) ink.on(Ink.PLAIN, p, false); V3 a = r.mul(big), c = u.mul(big);          /* one right before the eye would be a grey pane: it melts away */ ink.quad(p.sub(a).add(c), p.add(a).add(c), p.add(a).sub(c), p.sub(a).sub(c), to, (int) f[4]); }
         }
         void glow(V3 p, double r, int rgb, double a) { glows.add(new double[]{p.x, p.y, p.z, r, rgb, a}); }
         /** A machine on its own ground. */
