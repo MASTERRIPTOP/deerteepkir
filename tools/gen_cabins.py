@@ -345,7 +345,7 @@ def cell(c,x0,x1,E,zfr,zbk,fl,roof,win,wall="oliver",dashm="dark",ru=True,drive=
     for e in mates: seat_truck(c,e,mat=seatmat,floor=e[1]-fl); crew(c,e,"truck")
     for (dx,dy,w2,h2,pg) in ops: c.mfd(p,f.sub(dx,dy,.002),w2,pg,h2)
     c.f=f
-    for e in ([E] if drive else [])+list(mates): roof-y>.16 and c.box(p,(e[0],roof-.055,zf+.33),(.19,.010,.075),"dark",rot((1,0,0),28),.008); c.box(p,(e[0]+(x0 if e[0]<(x0+x1)/2 else x1 if 0 else x0)*0,roof-.02,z-.05),(.05,.012,.03),"white",bev=.006)
+    for e in ([E] if drive else [])+list(mates): roof-y>.16 and c.box(p,(e[0],roof-.055,zf+.33),(.19,.010,.075),"dark",rot((1,0,0),28),.008); c.box(p,(e[0] if roof-y>.16 else (x0+x1)/2,roof-.02,z-.05),(.05,.012,.03),"white",bev=.006)
     return f
 def boxup(c,p,o,h,mat="dark",bev=.012): c.box(p,o,h,mat,bev=bev)
 def door_of(key,n,za,zb): j=json.load(open(A+"/meshes/"+key+"_parts.json")); return (za,zb,j.get("parts",j)[n]["pivot"])

@@ -34,9 +34,11 @@ public final class JetFire {
     /** Leaves nothing but its depth: clouds are drawn later still, and those behind a flame are not to lie over it. */
     private static final RenderPipeline SHAPE = RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET).withLocation(MonolithF35B.id("pipeline/jet_shape")).withCull(false).withColorWrite(false).withDepthWrite(true).build();
     /** Light alone, a round one. */
-    private static final RenderType SHINE = type("shine", LIGHT, "jetsoft"), GLOW = type("glow", LIGHT, "jetglow");
+    private static final RenderType SHINE = type("shine", LIGHT, "jetsoft"), GLOW = type("glow", LIGHT, "jetglow"), LAMP = type("lamp", LIGHT, "jetlamp");
     /** A shader pack throws away every dot that is thinner than a tenth: in the dark a lamp that looked at one stood in a disc with a sharp edge. Its picture there is as thick everywhere and only gets darker towards the edge; and it is wide, for small ones are taken for sparks of lava. */
     public static RenderType shine() { return Packs.inUse() ? GLOW : SHINE; }
+    /** Lamps of machines: a point and a thin halo. A wide even patch becomes a ball under a shader pack, which makes light of light. */
+    public static RenderType lamp() { return Packs.inUse() ? LAMP : SHINE; }
     private static final RenderType SIDE = type("side", COVER, "jetfire"), MOUTH = type("mouth", COVER, "jetmouth"), HULL = type("hull", SHAPE, "jetfire");
     private static final RenderType PUFF = type("puff", CLOUD, "jetsoft"), RIBBON = type("ribbon", CLOUD, "jetband"), LIT_PUFF = type("lit_puff", LIGHT, "jetsoft"), LIT_RIBBON = type("lit_ribbon", LIGHT, "jetramp");
     /** For the clouds and threads a wing leaves in the air. */

@@ -1,5 +1,7 @@
-mono1 stills wide wave,jet,blades
-mono2 stills wide drift,volley
+mono1 roll tall 60 4 swarm*4,hold*4
+mono2 roll wide 60 4 swarm*4,hold*4
+mono39 roll tall 60 4 lift*4,throw*4
+mono40 roll wide 60 4 lift*4,throw*4
 mono3 stills wide whale
 mono4 stills wide touch
 mono5 stills wide links

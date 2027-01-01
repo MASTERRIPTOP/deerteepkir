@@ -129,7 +129,7 @@ public final class ShowClient {
         float day = JetFire.day(), dim = 1 - 0.55f * day; boolean started = false; double now = tick + pt;
         for (Entity e : mc.level.entitiesForRendering()) {
             if (!Smoke.fit(e) || e.isRemoved()) continue; int mode = Smoke.lamps(e); if (mode == Smoke.NEVER || !runs(e)) continue; boolean jet = e instanceof AircraftEntity, down = jet ? ((AircraftEntity) e).vis[AircraftEntity.GEAR] > 0.6f : ((HeliEntity) e).st.onGround || e.getY() - ground(mc, e) < 26; if (mode == Smoke.AUTO && !down && Smoke.of(e).isEmpty()) continue;
-            Vector3f[] m = mouths(e, 3); if (m == null) continue; if (!started) { JetAir.buf = c.consumers().getBuffer(JetFire.shine()); started = true; }
+            Vector3f[] m = mouths(e, 3); if (m == null) continue; if (!started) { JetAir.buf = c.consumers().getBuffer(JetFire.lamp()); started = true; }
             Quaternionf o = jet ? ((AircraftEntity) e).renderQuat(pt) : ((HeliEntity) e).renderQuat(pt); Quat q = new Quat(o.x, o.y, o.z, o.w); V3 p = new V3(Mth.lerp(pt, e.xOld, e.getX()), Mth.lerp(pt, e.yOld, e.getY()), Mth.lerp(pt, e.zOld, e.getZ())); double t = now + e.getId() * 7; float size = jet ? 1 : 0.7f, wing = m[2].x / 0.9f;
             Vector3f left = JetAir.from(JetAir.at(p, q, new Vector3f(-wing, m[0].y, m[0].z))), right = JetAir.from(JetAir.at(p, q, new Vector3f(wing, m[2].y, m[2].z))), tail = JetAir.from(JetAir.at(p, q, new Vector3f(0, m[1].y + 0.5f, m[1].z + 0.3f))); if (left.length() > 640) continue;
             glow(left, size, 1f, 0.10f, 0.06f, dim); glow(right, size, 0.08f, 1f, 0.28f, dim); glow(tail, size * 0.8f, 1f, 0.95f, 0.85f, dim * 0.8f);
