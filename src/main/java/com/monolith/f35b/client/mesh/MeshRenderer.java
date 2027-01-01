@@ -122,8 +122,8 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
         ObjMesh m = mesh();
         if (m.parts.isEmpty() || s.blank) return;
         com.monolith.f35b.client.suit.Liveries.begin(s);
-        RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(m, texId));
-        RenderType glass = Clear.of(texId);
+        RenderType solid = com.monolith.f35b.client.light.Gloss.hull(com.monolith.f35b.client.suit.Liveries.skin(m, texId));
+        RenderType glass = Clear.glass(texId, s.inside);
 
         pose.pushPose();
         // The quaternion already maps model axes (nose -Z) to world axes: no extra yaw needed.

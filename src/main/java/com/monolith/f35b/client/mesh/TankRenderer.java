@@ -208,7 +208,7 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         if (body().parts.isEmpty()) return;
         alpha = 1 - s.cloak * (s.own ? 0.62f : 0.95f - 0.03f * Mth.sin(s.ageInTicks * 0.31f));      // the crew sees a ghost, everybody else a shimmer
         com.monolith.f35b.client.suit.Liveries.begin(s); Identifier tex = com.monolith.f35b.client.suit.Liveries.skin(mesh, this.tex);
-        RenderType rt = s.cloak > 0.01f ? RenderTypes.entityTranslucent(tex) : RenderTypes.entityCutoutNoCull(tex);
+        RenderType rt = s.cloak > 0.01f ? RenderTypes.entityTranslucent(tex) : com.monolith.f35b.client.light.Gloss.hull(tex);
         final int light = s.lightCoords;
         float[] v = s.v;
         if (s.room != null) {                                               // through the glass one sees his own barrel, the rest of the machine is round him
@@ -221,7 +221,7 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         for (int i = 0; i < 2; i++) if (s.off[i] && s.laid[i] != null && mesh.get("link") != null) {             // it stays where it ran off
             final int side = i; final float[] land = s.land[i];
             ps.pushPose(); ps.translate(s.lies[i].x, s.lies[i].y, s.lies[i].z); ps.mulPose(s.laid[i]); ps.translate(0f, (float) -g.spec.cg, 0f);
-            out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(tex), Gaze.with((p, buf) -> strip(p, buf, light, side, land))); ps.popPose();
+            out.submitCustomGeometry(ps, com.monolith.f35b.client.light.Gloss.hull(tex), Gaze.with((p, buf) -> strip(p, buf, light, side, land))); ps.popPose();
         }
         ps.pushPose();
         ps.mulPose(s.q);
@@ -230,7 +230,7 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
         float lit = s.crewed ? 1f : 0.25f;
         if (s.feet != null) for (int i = 0; i < 4; i++) leg(ps, out, rt, light, i, s.feet[i], lit);
         else if (mesh.get("wheel") != null) wheels(ps, out, rt, light, v, s.steer);
-        else if (s.cloak < 0.4f && mesh.get("link") != null) out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(tex), Gaze.with((p, buf) -> { for (int side = 0; side < 2; side++) { gear(p, buf, light, v, side, s.off[side], (float) g.spec.trackX); if (g.spec.inner > 0) gear(p, buf, light, v, side, false, (float) g.spec.inner); } }));
+        else if (s.cloak < 0.4f && mesh.get("link") != null) out.submitCustomGeometry(ps, com.monolith.f35b.client.light.Gloss.hull(tex), Gaze.with((p, buf) -> { for (int side = 0; side < 2; side++) { gear(p, buf, light, v, side, s.off[side], (float) g.spec.trackX); if (g.spec.inner > 0) gear(p, buf, light, v, side, false, (float) g.spec.inner); } }));
         glow(ps, out, rt, "hlamps", lit);
         if (mesh.get("spade") != null) { ps.pushPose(); turn(ps, "spade", 1, 0, 0, -1.25f * (1 - Mth.clamp((v[GUN] - 0.08f) * 5, 0, 1))); draw(ps, out, rt, "spade", light); ps.popPose(); }
         for (int i = 0; i < 2; i++) { String n = i == 0 ? "rdoor_l" : "rdoor_r"; if (mesh.get(n) == null) break; ps.pushPose(); turn(ps, n, 0, 1, 0, (i == 0 ? -1.85f : 1.85f) * smooth(Math.max(v[RAMP], s.back))); draw(ps, out, rt, n, light); ps.popPose(); }
@@ -309,7 +309,7 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
                 ps.translate(b.pivot.x, b.pivot.y, b.pivot.z);
                 ps.scale(w, w, Math.max(1, v[PrigovorEntity.BEAM]));
                 ps.translate(-b.pivot.x, -b.pivot.y, -b.pivot.z);
-                glow(ps, out, RenderTypes.entityCutoutNoCull(tex), "bolt", 1f);
+                glow(ps, out, com.monolith.f35b.client.light.Gloss.hull(tex), "bolt", 1f);
                 ps.popPose();
             }
             if (v[PrigovorEntity.BOLT] > 0.02f) bolt(ps, out, (float) g.spec.gunY, (float) g.spec.muzzleZ, v[PrigovorEntity.BEAM], v[PrigovorEntity.BOLT]);

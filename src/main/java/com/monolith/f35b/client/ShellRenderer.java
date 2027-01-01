@@ -47,7 +47,7 @@ public class ShellRenderer extends EntityRenderer<ShellEntity, ShellRenderer.Str
         if (sams == null) sams = com.monolith.f35b.client.mesh.ObjMesh.later("sams");
         var p = sams.get(s.body.part()); if (p == null) return; int light = s.lightCoords;
         pose.pushPose(); pose.mulPose(new org.joml.Quaternionf().rotationTo(0, 0, -1, s.dir.x, s.dir.y, s.dir.z));
-        out.submitCustomGeometry(pose, RenderTypes.entityCutoutNoCull(com.monolith.f35b.guard.Guard.texture(SAMS)), (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f)); pose.popPose();
+        out.submitCustomGeometry(pose, com.monolith.f35b.client.light.Gloss.hull(com.monolith.f35b.guard.Guard.texture(SAMS)), (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f)); pose.popPose();
         pose.translate(-s.dir.x * s.body.half(), -s.dir.y * s.body.half(), -s.dir.z * s.body.half());
     }
     private static final net.minecraft.resources.Identifier SKIN = com.monolith.f35b.MonolithF35B.id("textures/entity/stores_mesh.skin");
@@ -62,7 +62,7 @@ public class ShellRenderer extends EntityRenderer<ShellEntity, ShellRenderer.Str
         pose.pushPose();
         pose.mulPose(new org.joml.Quaternionf().rotationTo(0, 0, -1, s.dir.x, s.dir.y, s.dir.z));
         int light = s.lightCoords;
-        out.submitCustomGeometry(pose, RenderTypes.entityCutoutNoCull(com.monolith.f35b.guard.Guard.texture(SKIN)), (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
+        out.submitCustomGeometry(pose, com.monolith.f35b.client.light.Gloss.hull(com.monolith.f35b.guard.Guard.texture(SKIN)), (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
         pose.popPose();
         return s.kind != ShellEntity.AGM && s.kind != ShellEntity.CRUISE;                                        // the missile keeps its flame
     }

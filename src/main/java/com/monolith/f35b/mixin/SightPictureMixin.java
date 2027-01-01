@@ -32,6 +32,7 @@ public abstract class SightPictureMixin {
     @Inject(method = "render", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/renderer/LevelRenderer;doEntityOutline()V", shift = At.Shift.AFTER))
     private void monolith$channel(DeltaTracker delta, boolean world, CallbackInfo ci) {
         var id = Optics.effect();
+        if (id == null && world && minecraft.level != null) id = com.monolith.f35b.client.light.Gloss.film();
         if (id == null) return;
         var chain = minecraft.getShaderManager().getPostChain(id, LevelTargetBundle.MAIN_TARGETS);
         if (chain != null) chain.process(minecraft.getMainRenderTarget(), resourcePool);

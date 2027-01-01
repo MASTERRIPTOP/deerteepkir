@@ -39,7 +39,7 @@ public final class PackModel implements NoDataSpecialModelRenderer {
     @Override
     public void submit(ItemDisplayContext ctx, PoseStack ps, SubmitNodeCollector out, int light, int overlay, boolean foil, int outline) {
         ObjMesh o = GearRenderer.mesh(k.mesh); if (o.parts.isEmpty()) return;
-        Identifier tx = GearRenderer.tex(k.mesh, null); var rt = RenderTypes.entityCutoutNoCull(tx); var lamp = RenderTypes.eyes(tx);
+        Identifier tx = GearRenderer.tex(k.mesh, null); var rt = com.monolith.f35b.client.light.Gloss.gear(tx); var lamp = RenderTypes.eyes(tx);
         ps.pushPose(); ps.translate(.5f, y(0), z(0));
         for (ObjMesh.Part p : o.parts.values()) { boolean glow = p.name.endsWith("Glow"); out.submitCustomGeometry(ps, glow ? lamp : rt, (po, b) -> p.emit(po, b, glow ? LightTexture.FULL_BRIGHT : light, 1f, 1f, 1f, 1f)); }
         ps.popPose();

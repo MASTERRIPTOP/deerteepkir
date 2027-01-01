@@ -69,7 +69,7 @@ public class WreckRenderer extends EntityRenderer<WreckEntity, WreckRenderer.Sta
         if (c == null) return;
         ObjMesh m = RigRenderer.mesh(s.kind);
         com.monolith.f35b.client.suit.Liveries.begin(s);
-        RenderType rt = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(m, RigRenderer.texture(s.kind)));
+        RenderType rt = com.monolith.f35b.client.light.Gloss.hull(com.monolith.f35b.client.suit.Liveries.skin(m, RigRenderer.texture(s.kind)));
         V3 mid = c.middle();
         int light = s.lightCoords;
         ps.pushPose();

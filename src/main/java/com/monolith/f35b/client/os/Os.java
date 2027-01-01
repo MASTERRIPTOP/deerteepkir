@@ -46,6 +46,8 @@ public final class Os {
         public int smoke = 0;
         /** Whether lamps, shots and blasts light up the land: not at all, close by, everywhere. See light.Shine. */
         public int shine = String.valueOf(System.getProperty("os.version")).startsWith("Android") ? 1 : 2;
+        /** The picture as a film would show it: no, softly, wholly; and steel and glass that mirror the sky. See light.Gloss. */
+        public int film = String.valueOf(System.getProperty("os.version")).startsWith("Android") ? 1 : 2; public boolean gloss = true;
         /** The pictures of the machines: whole, or half as large each way for a telephone that is short of memory. See mesh.Aside. */
         public int pics = 0;
         /** A blast at one's feet deafens for a moment. */

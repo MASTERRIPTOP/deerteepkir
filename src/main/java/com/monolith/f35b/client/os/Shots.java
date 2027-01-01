@@ -62,7 +62,7 @@ public final class Shots {
             mc.gameRenderer.setRenderBlockOutline(false);
             win.setWidth(s[0]); win.setHeight(s[1]); rt.resize(s[0], s[1]);
             mc.gameRenderer.updateCamera(DeltaTracker.ONE);
-            mc.gameRenderer.renderLevel(DeltaTracker.ONE);
+            mc.gameRenderer.renderLevel(DeltaTracker.ONE); com.monolith.f35b.client.light.Gloss.lay(mc);
             Screenshot.takeScreenshot(rt, s[2], keep); done = true;
         } catch (RuntimeException | LinkageError e) {
             broken = true; System.err.println("[monolith_f35b] photo: the large picture does not work here, the screen is taken as it is: " + e);
@@ -122,7 +122,7 @@ public final class Shots {
             boolean hid = mc.options.hideGui;
             try {
                 mc.options.hideGui = true; lensEye = new net.minecraft.world.phys.Vec3(q[0], q[1], q[2]); lensYaw = (float) q[3]; lensPitch = (float) q[4]; lens = true; mc.gameRenderer.setRenderBlockOutline(false);
-                mc.gameRenderer.updateCamera(DeltaTracker.ONE); mc.gameRenderer.renderLevel(DeltaTracker.ONE); grab(mc);
+                mc.gameRenderer.updateCamera(DeltaTracker.ONE); mc.gameRenderer.renderLevel(DeltaTracker.ONE); com.monolith.f35b.client.light.Gloss.lay(mc); grab(mc);
             } catch (RuntimeException | LinkageError e) {
                 System.err.println("[monolith_f35b] film: the picture out of the tripod does not work here: " + e); from = null; Os.note(Os.L("С этого устройства со штатива снять не выходит: снимаю то, что видишь ты", "Filming out of the tripod does not work on this device: filming what you see"));
             } finally { lens = false; mc.options.hideGui = hid; mc.gameRenderer.setRenderBlockOutline(true); }

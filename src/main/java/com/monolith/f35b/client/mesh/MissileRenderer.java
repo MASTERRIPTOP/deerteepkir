@@ -37,7 +37,7 @@ public class MissileRenderer extends EntityRenderer<MissileEntity, MissileRender
         int light = s.lightCoords;
         ps.pushPose();
         ps.mulPose(s.q);
-        out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(RigRenderer.texture("topol")), (po, buf) -> body.emit(po, buf, light, 1f, 1f, 1f, 1f));
+        out.submitCustomGeometry(ps, com.monolith.f35b.client.light.Gloss.hull(RigRenderer.texture("topol")), (po, buf) -> body.emit(po, buf, light, 1f, 1f, 1f, 1f));
         if (s.flame > 0) out.submitCustomGeometry(ps, RenderTypes.lightning(), (po, buf) -> {
             for (int layer = 0; layer < 3; layer++) {                                 // white core, yellow, red rim
                 float w = new float[]{0.28f, 0.55f, 0.85f}[layer] * s.flame, l = new float[]{5f, 9f, 13f}[layer] * s.flame * (1 + 0.09f * Mth.sin(s.time * 2.7f + layer));

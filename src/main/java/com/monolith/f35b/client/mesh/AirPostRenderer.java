@@ -30,7 +30,7 @@ public class AirPostRenderer extends EntityRenderer<AirPostEntity, AirPostRender
     @Override
     public void submit(State s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
         String id = s.radar ? "rosa" : "smd"; ObjMesh m = RigRenderer.mesh(id); if (m.parts.isEmpty()) return;
-        RenderType rt = RenderTypes.entityCutoutNoCull(RigRenderer.texture(id)); int light = s.lightCoords; float turn = (float) Math.toRadians(s.base - s.yaw), rise = (float) Math.toRadians(s.pitch), spin = (float) Math.toRadians(-s.spin);
+        RenderType rt = com.monolith.f35b.client.light.Gloss.hull(RigRenderer.texture(id)); int light = s.lightCoords; float turn = (float) Math.toRadians(s.base - s.yaw), rise = (float) Math.toRadians(s.pitch), spin = (float) Math.toRadians(-s.spin);
         ps.pushPose(); ps.mulPose(new Quaternionf().rotateY((float) Math.toRadians(180 - s.base)));
         for (ObjMesh.Part p : m.parts.values()) {
             if (p.name.equals("cap")) continue; ps.pushPose();

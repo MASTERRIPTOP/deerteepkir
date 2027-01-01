@@ -31,7 +31,7 @@ public class RocketRenderer extends EntityRenderer<RocketEntity, RocketRenderer.
 
     @Override
     public void submit(State s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
-        ObjMesh m = RigRenderer.mesh("rocket"); if (m.parts.isEmpty()) return; RenderType rt = RenderTypes.entityCutoutNoCull(RigRenderer.texture("rocket")); int light = s.lightCoords, k = s.parts;
+        ObjMesh m = RigRenderer.mesh("rocket"); if (m.parts.isEmpty()) return; RenderType rt = com.monolith.f35b.client.light.Gloss.hull(RigRenderer.texture("rocket")); int light = s.lightCoords, k = s.parts;
         String load = (k & RocketEntity.EYE) != 0 ? "sat_eye" : (k & RocketEntity.LINK) != 0 ? "sat_link" : (k & RocketEntity.ROD) != 0 ? "sat_rod" : null; int bit = (k & RocketEntity.EYE) != 0 ? 3 : (k & RocketEntity.LINK) != 0 ? 4 : 5;
         if (s.state != RocketEntity.FLIES) {
             String[][] what = {{"eng", "s1"}, {"b0", "b1", "b2", "b3"}, {"s2"}}; for (int i = 0; i < 3; i++) if ((k & 1 << i) != 0) { ps.pushPose(); float c = s.comes[i] / 60; ps.translate(0, c * c * 7, 0); for (String n : what[i]) emit(m.get(n), ps, out, rt, light); ps.popPose(); }

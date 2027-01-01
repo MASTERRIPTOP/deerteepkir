@@ -136,7 +136,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
         if (body(s.spec.id).parts.isEmpty()) return;
         if (s.room != null) { ps.pushPose(); ps.mulPose(s.q); com.monolith.f35b.client.cabin.Under.draw(s.room, mesh, 0, (float) s.spec.cg, ps, out, cam, s.lightCoords); ps.popPose(); return; }
         com.monolith.f35b.client.suit.Liveries.begin(s);
-        RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = Clear.of(tex);
+        RenderType solid = com.monolith.f35b.client.light.Gloss.hull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = Clear.glass(tex, s.inside);
         int light = s.lightCoords;
         float[] v = s.v;
         ps.pushPose();

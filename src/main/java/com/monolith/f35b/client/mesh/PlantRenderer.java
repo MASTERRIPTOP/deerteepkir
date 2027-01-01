@@ -32,7 +32,7 @@ public class PlantRenderer extends EntityRenderer<PlantEntity, PlantRenderer.Sta
     public void submit(State s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
         String id = s.refinery ? "refinery" : "pumpjack";
         ObjMesh mesh = RigRenderer.mesh(id);
-        RenderType rt = RenderTypes.entityCutoutNoCull(RigRenderer.texture(id));
+        RenderType rt = com.monolith.f35b.client.light.Gloss.hull(RigRenderer.texture(id));
         // the pin goes round, the beam follows at the distance of the pitman
         double py = CY + PIN * Math.cos(s.turn), pz = CZ + PIN * Math.sin(s.turn), lo = -0.6, hi = 0.6;
         for (int i = 0; i < 18; i++) { double a = (lo + hi) / 2; if (Math.hypot(OY - BACK * Math.sin(a) - py, BACK * Math.cos(a) - pz) > ROD) lo = a; else hi = a; }

@@ -25,7 +25,7 @@ public class CatapultRenderer extends EntityRenderer<CatapultEntity, CatapultRen
     @Override
     public void submit(State s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
         ObjMesh m = RigRenderer.mesh("catapult"); if (m.parts.isEmpty()) return;
-        RenderType rt = RenderTypes.entityCutoutNoCull(RigRenderer.texture("catapult")); int light = s.lightCoords;
+        RenderType rt = com.monolith.f35b.client.light.Gloss.hull(RigRenderer.texture("catapult")); int light = s.lightCoords;
         ps.pushPose(); ps.mulPose(new Quaternionf().rotateY((float) Math.toRadians(180 - s.yaw)));
         for (ObjMesh.Part p : m.parts.values()) {
             ps.pushPose();

@@ -26,7 +26,7 @@ public class RampRenderer extends EntityRenderer<RampEntity, RampRenderer.State>
         int light = s.lightCoords;
         ps.pushPose();
         ps.mulPose(new Quaternionf().rotateY((float) Math.toRadians(180 - s.yaw)));
-        out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(RigRenderer.texture(s.id)), (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
+        out.submitCustomGeometry(ps, com.monolith.f35b.client.light.Gloss.hull(RigRenderer.texture(s.id)), (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
         ps.popPose();
     }
 }

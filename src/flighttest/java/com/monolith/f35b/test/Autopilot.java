@@ -110,6 +110,7 @@ public class Autopilot implements ClientModInitializer {
             // one scenario, several separated by commas, or everything
             for (String only : String.valueOf(System.getenv("TEST_ONLY")).split(",")) {
                 say("=== " + only + " === " + (System.currentTimeMillis() - began) / 1000 + " s");
+                run(m -> com.monolith.f35b.client.os.Os.set.film = only.startsWith("night") ? 2 : 0);          // the other trials measure colours in the picture: they take it as the game draws it
                 try { switch (only) {
                     case "drone" -> { arsenal(); drones(); }
                     case "uav" -> { uavs(); arsenal(); drones(); }
@@ -248,6 +249,7 @@ public class Autopilot implements ClientModInitializer {
                     case "drive" -> drive();
                     case "shells" -> shells(); case "npc" -> npc(); case "relics" -> relics(); case "lock" -> lock();
                     case "hover" -> hover();
+                    case "night1" -> Night.things((Trials) this); case "night2" -> Night.fights((Trials) this); case "night3" -> Night.looks((Trials) this);
                     case "sling" -> sling();
                     case "strip" -> strip();
                     case "panel" -> panel();

@@ -1,0 +1,265 @@
+{
+ "targets": {
+  "swap": {},
+  "near": {
+   "width": 480,
+   "height": 270
+  },
+  "near_b": {
+   "width": 480,
+   "height": 270
+  },
+  "wide": {
+   "width": 120,
+   "height": 68
+  },
+  "wide_b": {
+   "width": 120,
+   "height": 68
+  }
+ },
+ "passes": [
+  {
+   "vertex_shader": "minecraft:core/screenquad",
+   "fragment_shader": "monolith_f35b:post/bright",
+   "inputs": [
+    {
+     "sampler_name": "In",
+     "target": "minecraft:main",
+     "bilinear": true
+    }
+   ],
+   "output": "near",
+   "uniforms": {
+    "BrightConfig": [
+     {
+      "name": "Knee",
+      "type": "float",
+      "value": 0.8
+     }
+    ]
+   }
+  },
+  {
+   "vertex_shader": "minecraft:core/screenquad",
+   "fragment_shader": "monolith_f35b:post/soft",
+   "inputs": [
+    {
+     "sampler_name": "In",
+     "target": "near",
+     "bilinear": true
+    }
+   ],
+   "output": "near_b",
+   "uniforms": {
+    "SoftConfig": [
+     {
+      "name": "Way",
+      "type": "vec2",
+      "value": [
+       1.0,
+       0.0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "vertex_shader": "minecraft:core/screenquad",
+   "fragment_shader": "monolith_f35b:post/soft",
+   "inputs": [
+    {
+     "sampler_name": "In",
+     "target": "near_b",
+     "bilinear": true
+    }
+   ],
+   "output": "near",
+   "uniforms": {
+    "SoftConfig": [
+     {
+      "name": "Way",
+      "type": "vec2",
+      "value": [
+       0.0,
+       1.0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "vertex_shader": "minecraft:core/screenquad",
+   "fragment_shader": "monolith_f35b:post/soft",
+   "inputs": [
+    {
+     "sampler_name": "In",
+     "target": "near",
+     "bilinear": true
+    }
+   ],
+   "output": "wide",
+   "uniforms": {
+    "SoftConfig": [
+     {
+      "name": "Way",
+      "type": "vec2",
+      "value": [
+       2.0,
+       0.0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "vertex_shader": "minecraft:core/screenquad",
+   "fragment_shader": "monolith_f35b:post/soft",
+   "inputs": [
+    {
+     "sampler_name": "In",
+     "target": "wide",
+     "bilinear": true
+    }
+   ],
+   "output": "wide_b",
+   "uniforms": {
+    "SoftConfig": [
+     {
+      "name": "Way",
+      "type": "vec2",
+      "value": [
+       0.0,
+       1.0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "vertex_shader": "minecraft:core/screenquad",
+   "fragment_shader": "monolith_f35b:post/soft",
+   "inputs": [
+    {
+     "sampler_name": "In",
+     "target": "wide_b",
+     "bilinear": true
+    }
+   ],
+   "output": "wide",
+   "uniforms": {
+    "SoftConfig": [
+     {
+      "name": "Way",
+      "type": "vec2",
+      "value": [
+       1.0,
+       0.0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "vertex_shader": "minecraft:core/screenquad",
+   "fragment_shader": "monolith_f35b:post/soft",
+   "inputs": [
+    {
+     "sampler_name": "In",
+     "target": "wide",
+     "bilinear": true
+    }
+   ],
+   "output": "wide_b",
+   "uniforms": {
+    "SoftConfig": [
+     {
+      "name": "Way",
+      "type": "vec2",
+      "value": [
+       0.0,
+       1.0
+      ]
+     }
+    ]
+   }
+  },
+  {
+   "vertex_shader": "minecraft:core/screenquad",
+   "fragment_shader": "monolith_f35b:post/film",
+   "inputs": [
+    {
+     "sampler_name": "In",
+     "target": "minecraft:main",
+     "bilinear": true
+    },
+    {
+     "sampler_name": "Near",
+     "target": "near",
+     "bilinear": true
+    },
+    {
+     "sampler_name": "Wide",
+     "target": "wide_b",
+     "bilinear": true
+    }
+   ],
+   "output": "swap",
+   "uniforms": {
+    "FilmConfig": [
+     {
+      "name": "Glow",
+      "type": "float",
+      "value": 0.85
+     },
+     {
+      "name": "Curve",
+      "type": "float",
+      "value": 0.34
+     },
+     {
+      "name": "Colour",
+      "type": "float",
+      "value": 0.62
+     },
+     {
+      "name": "Edge",
+      "type": "float",
+      "value": 0.2
+     },
+     {
+      "name": "Sharp",
+      "type": "float",
+      "value": 0.38
+     }
+    ]
+   }
+  },
+  {
+   "vertex_shader": "minecraft:core/screenquad",
+   "fragment_shader": "minecraft:post/blit",
+   "inputs": [
+    {
+     "sampler_name": "In",
+     "target": "swap",
+     "bilinear": false
+    }
+   ],
+   "output": "minecraft:main",
+   "uniforms": {
+    "BlitConfig": [
+     {
+      "name": "ColorModulate",
+      "type": "vec4",
+      "value": [
+       1.0,
+       1.0,
+       1.0,
+       1.0
+      ]
+     }
+    ]
+   }
+  }
+ ]
+}

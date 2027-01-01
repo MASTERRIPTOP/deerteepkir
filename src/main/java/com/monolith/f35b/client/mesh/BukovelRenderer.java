@@ -22,7 +22,7 @@ public class BukovelRenderer extends EntityRenderer<BukovelEntity, BukovelRender
     @Override
     public void submit(State s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
         com.monolith.f35b.client.suit.Liveries.begin(s);
-        RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(RigRenderer.mesh("bukovel"), RigRenderer.texture("bukovel")));
+        RenderType solid = com.monolith.f35b.client.light.Gloss.hull(com.monolith.f35b.client.suit.Liveries.skin(RigRenderer.mesh("bukovel"), RigRenderer.texture("bukovel")));
         int light = s.lightCoords;
         ps.pushPose();
         ps.mulPose(new Quaternionf().rotateY((float) Math.toRadians(-s.yaw)));

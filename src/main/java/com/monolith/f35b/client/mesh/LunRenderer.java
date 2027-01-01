@@ -74,7 +74,7 @@ public class LunRenderer extends EntityRenderer<LunEntity, LunRenderer.State> im
         Gaze.here = Gaze.of(cam);
         body();
         com.monolith.f35b.client.suit.Liveries.begin(s);
-        RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = Clear.of(tex);
+        RenderType solid = com.monolith.f35b.client.light.Gloss.hull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = Clear.glass(tex, s.within);
         int light = s.lightCoords;
         float[] v = s.v;
         ps.pushPose();

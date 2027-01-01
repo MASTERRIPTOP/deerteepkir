@@ -173,7 +173,7 @@ public class FactoryRenderer extends EntityRenderer<FactoryEntity, FactoryRender
     public void submit(State s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
         if (s.picture) { thing(s, ps, out, cam, 1e9f); return; }
         ObjMesh m = RigRenderer.mesh("factory");
-        RenderType rt = RenderTypes.entityCutoutNoCull(RigRenderer.texture("factory"));
+        RenderType rt = com.monolith.f35b.client.light.Gloss.hull(RigRenderer.texture("factory"));
         ps.pushPose();
         ps.mulPose(new Quaternionf().rotateY((float) Math.toRadians(-s.yaw)));
         int light = s.lightCoords;
@@ -211,7 +211,7 @@ public class FactoryRenderer extends EntityRenderer<FactoryEntity, FactoryRender
         ps.pushPose();
         if (s.inner != null) Minecraft.getInstance().getEntityRenderDispatcher().submit(s.inner, cam, 0, 0, 0, ps, to);
         else if (!s.part.isEmpty()) {
-            RenderType rt = RenderTypes.entityCutoutNoCull(s.part.startsWith("suit_") ? MonolithF35B.id("textures/entity/" + s.part + ".png") : RigRenderer.texture(file(s.part)));
+            RenderType rt = com.monolith.f35b.client.light.Gloss.hull(s.part.startsWith("suit_") ? MonolithF35B.id("textures/entity/" + s.part + ".png") : RigRenderer.texture(file(s.part)));
             int light = s.lightCoords;
             String of = s.part; for (ObjMesh.Part p : RigRenderer.mesh(file(of)).parts.values()) if (shows(of, p)) to.submitCustomGeometry(ps, rt, (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f));
         }

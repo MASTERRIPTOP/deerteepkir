@@ -43,7 +43,7 @@ public class DroneRenderer extends EntityRenderer<DroneEntity, DroneRenderer.Sta
         if (s.own) return;                                             // the camera is its nose
         ObjMesh mesh = RigRenderer.mesh(s.id);
         com.monolith.f35b.client.suit.Liveries.begin(s);
-        RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, RigRenderer.texture(s.id)));
+        RenderType solid = com.monolith.f35b.client.light.Gloss.hull(com.monolith.f35b.client.suit.Liveries.skin(mesh, RigRenderer.texture(s.id)));
         int light = s.lightCoords;
         ps.pushPose();
         ps.mulPose(s.q);

@@ -86,7 +86,7 @@ public class ShipRenderer extends EntityRenderer<ShipEntity, ShipRenderer.State>
         Gaze.here = Gaze.of(cam);
         if (body(s.spec.id).parts.isEmpty()) return;
         com.monolith.f35b.client.suit.Liveries.begin(s);
-        RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = Clear.of(tex);
+        RenderType solid = com.monolith.f35b.client.light.Gloss.hull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = Clear.glass(tex, s.within);
         int light = s.lightCoords;
         float[] v = s.v;
         ps.pushPose();
