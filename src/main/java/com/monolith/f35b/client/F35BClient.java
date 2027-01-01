@@ -45,9 +45,9 @@ public class F35BClient implements ClientModInitializer {
         JetHud.register();
         CrewClient.init();
         com.monolith.f35b.client.act.ActClient.init();
+        LiftClient.init();                                                        // before all the others: on a lift of the carrier the key of the wheels is the lift's
         TankClient.init();
         HeliClient.init();
-        LiftClient.init();                                                        // before all the others: on a lift of the carrier the key of the wheels is the lift's
         LunClient.init();
         ShipClient.init();
         TruckClient.init();

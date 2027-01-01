@@ -50,6 +50,32 @@ public final class Deck {
         return null;
     }
 
+    /**
+     * Beside a machine that stands on the steel: where somebody stands who gets out of it. The machine itself knows blocks only and names its own roof there.
+     * @param said where it would put him; kept if that is on the same floor and free. Null if it stands on no ship
+     */
+    static Vec3 beside(Heavy h, Vec3 said) {
+        Entity e = h.self();
+        if (h instanceof ShipEntity) return null;
+        Deck d = under(e.level(), Matter.v(e.position()));
+        if (d == null) return null;
+        V3 c = d.in(Matter.v(e.position())); double floor = d.ship.deckAt(c.x, c.z, c.y);
+        if (floor != floor || c.y - floor > 5.5) return null;                                       // it flies
+        Matter.Form own = Matter.form(h), on = Matter.form(d.ship);
+        V3 w = said == null || !Double.isFinite(said.x + said.y + said.z) ? null : d.in(Matter.v(said));
+        if (w != null && Math.abs(w.y - floor) < 1.3 && !Matter.hits(own, Matter.v(said)) && !Matter.hits(on, Matter.v(said).add(new V3(0, 0.05, 0)))) return said;
+        if (w == null) w = c;
+        V3 best = null; double near = 1e9;
+        for (double r = 0.9; r < 8; r += 0.35) for (int i = 0; i < 20; i++) {
+            double x = c.x + r * Math.sin(i * Math.PI / 10), z = c.z + r * Math.cos(i * Math.PI / 10), y = d.ship.deckAt(x, z, c.y), far = Math.hypot(x - w.x, z - w.z) + 0.3 * r;
+            if (far >= near || y != y || Math.abs(y - floor) > 1.2) continue;
+            V3 p = d.out(new V3(x, y + 0.05, z));
+            if (Matter.hits(own, p) || Matter.hits(on, p)) continue;
+            near = far; best = p;
+        }
+        return best == null ? null : Matter.v(best);
+    }
+
     /** Height of the deck at a place of the world, NaN beside it. */
     public double y(double x, double z) {
         double h = last;

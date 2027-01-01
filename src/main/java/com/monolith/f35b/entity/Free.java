@@ -85,6 +85,7 @@ public final class Free {
      * @return the place, and it is always one a man can be in
      */
     public static Vec3 place(net.minecraft.world.entity.LivingEntity who, net.minecraft.world.entity.Entity v, Vec3 to) {
+        if (v instanceof Heavy heavy) { Vec3 steel = Deck.beside(heavy, to); if (steel != null) return steel; }
         net.minecraft.world.level.Level l = v.level();
         double w = who.getBbWidth() / 2, h = who.getBbHeight();
         java.util.function.Function<Vec3, AABB> box = q -> new AABB(q.x - w, q.y, q.z - w, q.x + w, q.y + h, q.z + w).deflate(1e-3);

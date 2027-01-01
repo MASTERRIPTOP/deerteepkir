@@ -409,6 +409,8 @@ public final class Matter {
         for (int i = 0; i < f.g.length; i++) { if (f.off[i]) continue; double t = f.g[i].ray(f.now[i].in(a), f.now[i].in(b)); if (t >= 0 && t < best) { best = t; g = i; } }
         return best > 1 ? null : new Hit(f.h, f, f.g[g], best, from.lerp(to, best), f.body().in(a.add(d.mul(best))));
     }
+    /** Would a man who stands there be in something of this machine. */
+    static boolean hits(Form f, V3 at) { if (f != null && f.now != null) for (int i = 0; i < f.g.length; i++) if (!f.off[i] && Hull.inside(f.g[i], f.now[i], at, 0.32, 1.8)) return true; return false; }
     /** The first machine on a segment. */
     public static Hit ray(Level l, Vec3 from, Vec3 to, Entity ignore) {
         World w = WORLD.get(l);
