@@ -24,12 +24,12 @@ import java.util.Locale;
 /** The bot in Telegram, by its open Bot API. It asks for news by a request that waits, so the server opens no port for it. */
 final class Tg implements Bridge.Bot {
     private static final Gson G = new Gson(); private static final int LONGEST = 3900, UNDER = 1000;
-    private final String token, base; private final HttpClient net; private final Post out = new Post(); private Thread ear; private volatile boolean stop, on; private volatile String name = ""; private volatile String[] trouble;
+    private final String token, base; private final HttpClient net; private final Post out = new Post(); private Thread ear; private volatile boolean stop, on; private volatile String name = ""; private volatile String[] trouble, lacks; private boolean lost;
     Tg(Bridge.Settings s) { token = s.telegram_token.replaceAll("[\\s\"'<>]", ""); base = s.telegram_api.trim().replaceAll("/+$", ""); net = Mail.net(s); }
 
     @Override public boolean on() { return on; }
     @Override public String name() { return name.isEmpty() ? "" : "@" + name; }
-    @Override public String[] trouble() { return trouble; }
+    @Override public String[] trouble() { return trouble != null ? trouble : lacks; }
     @Override public void begin() { if (!token.matches("\\d{5,}:[\\w-]{20,}")) { trouble = new String[]{"токен выглядит не так, как у @BotFather", "the token does not look like one from @BotFather"}; return; } out.start(); ear = new Thread(this::listen, "monolith-telegram"); ear.setDaemon(true); ear.start(); }
     @Override public void end(long ms) { stop = true; if (ear != null) ear.interrupt(); out.end(ms); try { if (out.isAlive()) out.join(ms + 300); } catch (InterruptedException e) { Thread.currentThread().interrupt(); } on = false; out.interrupt(); net.shutdownNow(); }
     @Override public void crowd(int n) { }
@@ -64,7 +64,7 @@ final class Tg implements Bridge.Bot {
     private void listen() {
         long wait = 2000, next = 0;
         while (!stop) try {
-            if (!on) greet();
+            if (!on || lost && lacks != null) greet(); lost = false;
             JsonArray a = ask("getUpdates", of("offset", next, "timeout", 50, "allowed_updates", JsonParser.parseString("[\"message\",\"channel_post\"]")), 65).getAsJsonArray(); wait = 2000; if (trouble != null) { trouble = null; Bridge.touch(); }
             for (JsonElement e : a) { JsonObject u = e.getAsJsonObject(); next = Math.max(next, u.get("update_id").getAsLong() + 1); try { hear(u); } catch (IOException | RuntimeException x) { System.err.println("[monolith_f35b] telegram: " + x.getClass().getSimpleName()); } }
         } catch (Mail.Refused e) {
@@ -72,7 +72,7 @@ final class Tg implements Bridge.Bot {
             if (e.code == 409 && e.why.contains("webhook")) { try { ask("deleteWebhook", new JsonObject(), 15); } catch (IOException x) { nap(5000); } catch (InterruptedException x) { return; } continue; }
             if (e.code == 409) trouble("этот бот уже запущен в другом месте", "this bot is already running somewhere else"); if (!nap(Math.max(e.wait, e.code == 409 ? 12_000 : wait))) return; wait = Math.min(60_000, wait * 2);
         } catch (IOException e) {
-            if (stop) return; if (wait >= 4000 || !on) trouble("нет связи с Telegram: проверь, пускает ли туда хостинг", "Telegram cannot be reached: does the hosting let it through?"); if (!nap(wait)) return; wait = Math.min(60_000, wait * 2);
+            lost = true; if (stop) return; if (wait >= 4000 || !on) trouble("нет связи с Telegram: проверь, пускает ли туда хостинг", "Telegram cannot be reached: does the hosting let it through?"); if (!nap(wait)) return; wait = Math.min(60_000, wait * 2);
         } catch (InterruptedException e) { return; } catch (RuntimeException e) { System.err.println("[monolith_f35b] telegram: " + e.getClass().getSimpleName()); if (!nap(10_000)) return; }
     }
     private void trouble(String ru, String en) { String[] w = trouble; trouble = new String[]{ru, en}; if (w == null || !w[0].equals(ru)) Bridge.touch(); }
@@ -83,6 +83,7 @@ final class Tg implements Bridge.Bot {
         for (String[] l : new String[][]{{"", "Who is playing", "The map of the war", "Countries and fighters", "Write to a player", "Write to your country", "Untie the game"}, {"ru", "Кто в игре", "Карта войны", "Страны и бойцы", "Написать игроку", "Написать в чат страны", "Отвязать игру"}}) try {
             JsonArray c = new JsonArray(); String[] n = {"online", "front", "top", "msg", "c", "unlink"}; for (int i = 0; i < n.length; i++) c.add(of("command", n[i], "description", l[i + 1])); ask("setMyCommands", of("commands", c, "language_code", l[0]), 15);
         } catch (Mail.Refused ignored) { }
+        JsonObject gate = in(me, "monolith"); lacks = gate == null || !s(gate, "files").isEmpty() ? null : new String[]{"бот общего чата не носит музыку, видео и голосовые: запусти svyaz.sh на сервере сайта", "the bot of the common chat carries no songs, films or voices: run svyaz.sh on the server of the site"};          // a bot that stands in for Telegram says what it can do
         on = true; trouble = null; System.out.println("[monolith_f35b] Telegram: @" + name); Bridge.touch();
     }
     private void hear(JsonObject u) throws IOException, InterruptedException {

@@ -38,6 +38,16 @@ public final class Marks {
         });
     }
     /** The outermost surface that looks along an axis within a window over the two other axes. Aerials and hoses are too small to count. */
+    /** How far out the back of a suit is where something large can lie against it: what stands out over that, a pouch or an aerial, goes into the pack and is hidden by it. */
+    static float back(ObjMesh.Part p) {
+        if (p == null) return 2; java.util.List<float[]> l = new java.util.ArrayList<>();
+        for (int q = 0; q < p.quads; q++) {
+            int b = q * 12; if (p.nrm[b + 2] < .7f) continue; float ul = 1e9f, uh = -1e9f, vl = 1e9f, vh = -1e9f, d = 0;
+            for (int i = 0; i < 4; i++) { float x = p.pos[b + i * 3] * 16, y = p.pos[b + i * 3 + 1] * 16; ul = Math.min(ul, x); uh = Math.max(uh, x); vl = Math.min(vl, y); vh = Math.max(vh, y); d += p.pos[b + i * 3 + 2] * 4; }
+            float w = Math.min(uh, 4.2f) - Math.max(ul, -4.2f), h = Math.min(vh, 23) - Math.max(vl, 13.5f); if (w > .2f && h > .2f && d > 2) l.add(new float[]{d, w * h});
+        }
+        l.sort((a, b) -> Float.compare(b[0], a[0])); float all = 0; for (float[] f : l) if ((all += f[1]) >= 34) return f[0]; return 2;
+    }
     static float far(ObjMesh.Part p, int axis, int sign, float least, float u0, float u1, float v0, float v1) {
         if (p == null) return least;
         int u = axis == 0 ? 1 : 0, v = axis == 2 ? 1 : 2; float best = least;

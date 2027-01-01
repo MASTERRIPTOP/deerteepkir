@@ -730,20 +730,20 @@ public class ShellEntity extends Entity {
         if (h.entity instanceof TankEntity t) Tracks.round(sl, t, h.at, kind() == SLUG ? AP : gau ? GAU : k);
         if (kind() == SLUG) {                                 // 57 millimetres at Mach eight: goes through, the hole glows
             if (h.entity instanceof MonolithVehicle && !(h.entity instanceof AircraftEntity)) for (int i = 0; i < 4; i++) hull(h, DART);
-            else if (h.entity != null) { h.entity.invulnerableTime = 0; h.entity.hurtServer(sl, src, 90); }
+            else if (h.entity instanceof net.minecraft.world.entity.LivingEntity) Blow.body(sl, h.entity, vehicle, gunner, AP152); else if (h.entity != null) { h.entity.invulnerableTime = 0; h.entity.hurtServer(sl, src, 90); }
             sl.sendParticles(Fx.EXPLOSION, true, true, p.x, p.y, p.z, 1, 0, 0, 0, 0);
             sl.sendParticles(Fx.ELECTRIC_SPARK, true, true, p.x, p.y, p.z, 14, 0.2, 0.2, 0.2, 0.5);
-            sl.explode(vehicle, p.x, p.y, p.z, 1.6f, random.nextInt(3) == 0 ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
+            Blow.burst(sl, vehicle, gunner, p.x, p.y, p.z, 1.6f, random.nextInt(3) == 0 ? Level.ExplosionInteraction.TNT : Level.ExplosionInteraction.NONE);
             return;
         }
         if (k == HMG) {                                       // half an inch of steel: three rifle bullets on armour, a lot on a body, splinters off a wall
             if (h.entity instanceof MonolithVehicle && !(h.entity instanceof AircraftEntity)) for (int i = 0; i < 3; i++) hull(h, MG);
-            else if (h.entity != null) { h.entity.invulnerableTime = 0; h.entity.hurtServer(sl, src, 15); }
+            else if (h.entity instanceof net.minecraft.world.entity.LivingEntity) Blow.body(sl, h.entity, vehicle, gunner, HMG); else if (h.entity != null) { h.entity.invulnerableTime = 0; h.entity.hurtServer(sl, src, 15); }
             sl.sendParticles(Fx.CRIT, p.x, p.y, p.z, 6, 0.06, 0.06, 0.06, 0.25);
             sl.sendParticles(Fx.SMOKE, p.x, p.y, p.z, 2, 0.05, 0.05, 0.05, 0.02);
             return;
         }
-        if (!hull(h, k) && h.entity != null) h.entity.hurtServer(sl, src, new float[]{160, 110, 7, 16, 60, 200, 0, 0, 0, 0, 0, 24, 260, 200, 210, 400, 14, 0, 0, 0, 0, 15, 0, 0, 0, 0, 24, 0, 0, 0, 0, 0}[k]);
+        if (h.entity instanceof net.minecraft.world.entity.LivingEntity) Blow.body(sl, h.entity, vehicle, gunner, gau ? GAU : k); else if (!hull(h, k) && h.entity != null) h.entity.hurtServer(sl, src, new float[]{160, 110, 7, 16, 60, 200, 0, 0, 0, 0, 0, 24, 260, 200, 210, 400, 14, 0, 0, 0, 0, 15, 0, 0, 0, 0, 24, 0, 0, 0, 0, 0}[k]);
         if (k == MG) {
             sl.sendParticles(Fx.CRIT, p.x, p.y, p.z, 4, 0.05, 0.05, 0.05, 0.15);
             return;
@@ -759,7 +759,7 @@ public class ShellEntity extends Entity {
             sl.sendParticles(Fx.LARGE_SMOKE, true, true, p.x, p.y, p.z, 2, 0.3, 0.2, 0.3, 0.03);
             if (random.nextInt(3) == 0) sl.sendParticles(Fx.EXPLOSION, true, true, p.x, p.y, p.z, 1, 0, 0, 0, 0);
             for (Entity e : sl.getEntities(this, new AABB(p, p).inflate(2.2)))
-                if (e instanceof net.minecraft.world.entity.LivingEntity && e != h.entity && !friendly(vehicle, e) && !(e.getVehicle() instanceof MonolithVehicle)) e.hurtServer(sl, src, 9);
+                if (e instanceof net.minecraft.world.entity.LivingEntity && e != h.entity && !friendly(vehicle, e) && !(e.getVehicle() instanceof MonolithVehicle)) e.hurtServer(sl, Blow.shell(sl, vehicle, gunner), 14);
             return;
         }
         if (k == DART) {                                      // tungsten: sparks and a hole
@@ -771,7 +771,7 @@ public class ShellEntity extends Entity {
             sl.sendParticles(Fx.EXPLOSION, p.x, p.y, p.z, 1, 0, 0, 0, 0);
             sl.sendParticles(Fx.SMOKE, p.x, p.y, p.z, 5, 0.2, 0.2, 0.2, 0.03);
             for (Entity e : sl.getEntities(this, new AABB(p, p).inflate(1.6)))
-                if (e instanceof net.minecraft.world.entity.LivingEntity && e != h.entity && !friendly(vehicle, e) && !(e.getVehicle() instanceof MonolithVehicle)) e.hurtServer(sl, src, 6);
+                if (e instanceof net.minecraft.world.entity.LivingEntity && e != h.entity && !friendly(vehicle, e) && !(e.getVehicle() instanceof MonolithVehicle)) e.hurtServer(sl, Blow.shell(sl, vehicle, gunner), 11);
             return;
         }
         if (k == HE152) {                                     // a six-inch shell: a blast of its own, a crater and a dent in every vehicle near by
@@ -781,6 +781,6 @@ public class ShellEntity extends Entity {
         if (k == HESH) { Strikes.shell152(sl, p, h.entity, vehicle, gunner, vehicle instanceof FleetTank ? 0.7 : 1.6); return; }
         sl.sendParticles(Fx.LARGE_SMOKE, p.x, p.y, p.z, k == AP || k == AP152 || k == AP128 ? 12 : 40, 0.6, 0.6, 0.6, 0.04);
         sl.sendParticles(Fx.FLAME, p.x, p.y, p.z, k == AP || k == AP152 || k == AP128 ? 16 : 30, 0.2, 0.2, 0.2, 0.18);
-        sl.explode(vehicle, p.x, p.y, p.z, k == HE ? 4.0f : k == ATGM ? 3.2f : k == ROCKET || k == AP152 || k == AP128 ? 2.4f : 1.6f, Level.ExplosionInteraction.TNT);
+        Blow.burst(sl, vehicle, gunner, p.x, p.y, p.z, k == HE ? 4.2f : k == ATGM ? 3.4f : k == ROCKET ? 3f : k == AP152 || k == AP128 ? 2.4f : 1.6f, Level.ExplosionInteraction.TNT);
     }
 }

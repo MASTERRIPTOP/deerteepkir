@@ -111,13 +111,17 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             String hat = p instanceof SoldierEntity || seat.kind() == Pickup.BED || e.spec == Pickup.V9 || BARE.contains(e.spec.id) ? null : "truck";
             // in the hatch of a carrier a man in a frame is wide and deep: down to the shoulders and back from the glass, or his plates stand before the windscreen
             boolean wide = i < 2 && seat.kind() != Pickup.BED && com.monolith.f35b.client.cabin.Under.hull(e) != null && p instanceof net.minecraft.world.entity.LivingEntity w && com.monolith.f35b.suit.Exo.of(w.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)).body() != null;
-            Crew.Rider r = Crew.one(p, s.q, new Vector3f((float) at.x, (float) at.y + (stands ? 1.62f * k : 0.789f) - (wide ? 0.27f : 0), (float) at.z + (wide ? 0.17f : 0)), az, k, hat, right, left, p instanceof SoldierEntity && stands ? new float[]{0, -s.v[EL] * Mth.RAD_TO_DEG} : null, s.inside, !stands, stands || i == 0, pt);
+            Vector3f eye = new Vector3f((float) at.x, (float) at.y + (stands ? 1.62f * k : 0.789f) - (wide ? 0.27f : 0), (float) at.z + (wide ? 0.17f : 0));
+            if (wide && !stands) { right = new Vector3f(eye).add(0.24f, -1.15f, 0.08f); left = new Vector3f(eye).add(-0.24f, -1.15f, 0.08f); }         // and his arms hang down, or the iron on them comes through the roof
+            Crew.Rider r = Crew.one(p, s.q, eye, az, k, hat, right, left, p instanceof SoldierEntity && stands ? new float[]{0, -s.v[EL] * Mth.RAD_TO_DEG} : null, s.inside, !stands, stands || i == 0, pt);
             if (r != null) s.riders.add(r);
         }
     }
 
     /** Nobody drives to the shops in a steel helmet. */
     private static final java.util.Set<String> BARE = java.util.Set.of("vega", "taxi", "patrol", "vihr", "bizon", "taiga", "baton", "marshrut", "pozharka", "kaplya", "granit", "dalny", "ulitka", "krot", "taran", "kovsh", "zhuravl", "pahar", "kolos");
+    /** Closed cars: whoever sits in one does not see its wheels. At full lock or on a bump a tyre came up through the floor beside his feet. */
+    private static final java.util.Set<String> CASED = java.util.Set.of("brdm2", "utes", "marshrut", "bizon", "vega", "taxi", "patrol", "vihr", "ulitka", "kaplya", "pozharka", "zhuravl", "vol", "angel", "baton", "taiga", "tigr", "humvee", "tayfun", "maxxpro", "bars", "kaban", "mamont", "sanitar");
     /** One of the two handles of the machine gun, on the hull. */
     private Vector3f grip(PickupEntity e, float[] v, float x) {
         Vector3f m = mesh.get("mount").pivot, g = mesh.get("gun").pivot;
@@ -205,7 +209,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             if (v[LIGHTS] > 0.5f) Glare.draw(mesh.get("headlight"), ps, out, eye, -1, s.dark & 3, 1f, 0.96f, 0.84f, 0.9f);
             Glare.draw(mesh.get("taillight"), ps, out, eye, 1, s.dark >> 2 & 3, 1f, 0.16f, 0.10f, v[BRAKE] > 0.5f ? 0.85f : 0.45f);
         }
-        ObjMesh.Part wheel = mesh.get("wheel"), cap = mesh.get("cap");
+        ObjMesh.Part wheel = s.inside && CASED.contains(s.spec.id) ? null : mesh.get("wheel"), cap = mesh.get("cap");
         if (k.tracked) {
             if (gear == null) gear = new TrackGear(mesh, k);
             float[] travel = new float[k.roads.length * 2];
@@ -219,7 +223,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             if (ax < k.steered) ps.mulPose(new Quaternionf().rotateY(v[STEER]));
             if (!WheelClient.draw(wheel, j, ps, out, solid, light, flip, Mth.cos(a), Mth.sin(a))) out.submitCustomGeometry(ps, solid, Gaze.with((po, buf) -> wheel.emitAt(po, buf, light, flip, Mth.cos(a), Mth.sin(a), 0, 0, 0)));
             ps.popPose();
-        } } else for (int i = 0; i < s.spec.axles.length * 2; i++) {
+        } } else if (wheel != null) for (int i = 0; i < s.spec.axles.length * 2; i++) {
             boolean left = i % 2 == 0;
             float a = -v[ROLL];
             ps.pushPose();

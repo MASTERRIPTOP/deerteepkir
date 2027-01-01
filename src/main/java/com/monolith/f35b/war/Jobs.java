@@ -50,17 +50,17 @@ public final class Jobs {
 
     /** Something has been done that may be in a contract. */
     public static void did(ServerPlayer p, String kind, String item, int n) {
-        if (War.server == null || !Conf.main.contracts || n <= 0) return; War.Man m = War.man(p); fill(m, p);
+        Side.did(p, kind, item, n); if (War.server == null || !Conf.main.contracts || n <= 0) return; War.Man m = War.man(p); fill(m, p);
         for (Job j : m.jobs) if (j.kind.equals(kind) && (j.item.isEmpty() || j.item.equals(item)) && j.have < j.need) { j.have = Math.min(j.need, j.have + n); War.dirty = true; if (j.have == j.need) War.card(p, "Контракт выполнен", "Contract done", "Забери награду: КПК → «Задания»", "Take the reward: pocket computer, Contracts", 0x4CD08C); return; }
     }
     static void hear(ServerPlayer p, CompoundTag t) {
         War.Man m = War.man(p); fill(m, p); int i = t.getIntOr("i", -1); if (i < 0 || i >= m.jobs.size()) return; Job j = m.jobs.get(i); long now = War.now();
-        if (t.getBooleanOr("skip", false)) { if (j.have >= j.need) return; if (now - m.skipped < 10 * 60_000L) { War.note(p, "Менять задание можно раз в 10 минут", "A contract can be changed once in 10 minutes"); return; } m.skipped = now; m.jobs.set(i, make(m, p)); War.dirty = true; return; }
+        if (t.getBooleanOr("skip", false)) { if (j.have >= j.need) return; if (now - m.skipped < 2 * 60_000L) { War.note(p, "Менять контракт можно раз в 2 минуты", "A contract can be changed once in 2 minutes"); return; } m.skipped = now; m.jobs.set(i, make(m, p)); War.dirty = true; return; }
         if (j.have < j.need) return; long day = now / 86_400_000L; if (m.jobDay != day) { m.jobDay = day; m.jobsToday = 0; } int f = ++m.jobsToday > 12 ? 2 : 1; pay(p, j.money / f); xp(p, j.xp / f); War.note(p, "Награда: " + War.num(bonus((long) j.money / f)) + " кр", "Reward: " + War.num(bonus((long) j.money / f)) + " cr"); m.jobs.set(i, make(m, p)); War.dirty = true;
     }
     static void write(War.Man m, CompoundTag t) {
         fill(m, null); int l = level(m.xp); t.putInt("xp", m.xp); t.putInt("level", l); t.putInt("from", LEVELS[l - 1]); t.putInt("to", l < LEVELS.length ? LEVELS[l] : 0); t.putInt("taken", m.taken); t.putBoolean("bonus", War.now() < War.st.bonus); ListTag q = new ListTag();
-        for (Job j : m.jobs) { CompoundTag c = new CompoundTag(); c.putString("k", j.kind); c.putString("i", j.item); c.putInt("n", j.need); c.putInt("h", j.have); c.putInt("m", j.money); c.putInt("x", j.xp); q.add(c); } t.put("jobs", q);
+        for (Job j : m.jobs) { CompoundTag c = new CompoundTag(); c.putString("k", j.kind); c.putString("i", j.item); c.putInt("n", j.need); c.putInt("h", j.have); c.putInt("m", j.money); c.putInt("x", j.xp); q.add(c); } t.put("jobs", q); Side.write(m, t);
     }
 
     // ------------------------------------------------------------------ on the road
@@ -69,7 +69,7 @@ public final class Jobs {
     static void roads() {
         for (ServerPlayer p : War.players()) {
             Entity v = p.getRootVehicle(); if (!(v instanceof Heavy) || v.getControllingPassenger() != p) { ROAD.remove(p); continue; } Vec3 a = v.position(); double[] r = ROAD.get(p); if (r == null || r[3] != v.getId()) { ROAD.put(p, new double[]{a.x, a.z, 0, v.getId()}); continue; }
-            double d = Math.hypot(a.x - r[0], a.z - r[1]); r[0] = a.x; r[1] = a.z; if (d < 700) r[2] += d; if (r[2] >= 1000) { int k = (int) (r[2] / 1000); r[2] -= k * 1000; did(p, "drive", "", k); xp(p, k * 2); }
+            double d = Math.hypot(a.x - r[0], a.z - r[1]); r[0] = a.x; r[1] = a.z; if (d < 700) r[2] += d; if (r[2] >= 1000) { int k = (int) (r[2] / 1000); r[2] -= k * 1000; if (v instanceof com.monolith.f35b.entity.AircraftEntity || v instanceof com.monolith.f35b.entity.HeliEntity) Side.did(p, "fly", "", k); did(p, "drive", "", k); xp(p, k * 2); }
         }
     }
     private Jobs() { }

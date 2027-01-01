@@ -47,7 +47,7 @@ public final class Shots {
     }
 
     static void tick(Minecraft mc) {
-        Consumer<NativeImage> keep = wanted; wanted = null;
+        com.monolith.f35b.client.sound.Mic.tick(mc); Consumer<NativeImage> keep = wanted; wanted = null;
         if (keep != null) take(mc, keep);
         Film f = film; if (f == null) return;
         if (System.currentTimeMillis() - f.began > Film.MOST || f.full || mc.level == null) { film(false); return; }
@@ -89,9 +89,10 @@ public final class Shots {
      * then the world is drawn once more from there for every picture of the film, and he can walk into his own shot.
      */
     public static void film(boolean on, CamScreen out) {
-        if (on && film == null) { try { Film f = new Film(); aim(f, out); film = f; Os.send("film", "on", true, "cam", f.from == null ? 0L : f.cam); } catch (IOException e) { Os.note(Os.L("Не удалось начать запись", "Could not start filming")); } }
-        else if (!on && film != null) { Film f = film; film = null; Os.send("film", "on", false); Store.WORK.execute(f::finish); }
+        if (on && film == null) { try { Film f = new Film(); aim(f, out); com.monolith.f35b.client.sound.Mic.begin(); film = f; if (!Os.set.mic && !told) { told = true; Os.note(Os.L("Звуки игры и голоса друзей в видео попадут. Чтобы попал и твой голос, включи микрофон: КПК → «Голос»", "The film hears the game and your friends. To be heard yourself switch the microphone on: pocket computer, Voice")); } Os.send("film", "on", true, "cam", f.from == null ? 0L : f.cam); } catch (IOException e) { Os.note(Os.L("Не удалось начать запись", "Could not start filming")); } }
+        else if (!on && film != null) { Film f = film; film = null; com.monolith.f35b.client.sound.Mic.end(); Os.send("film", "on", false); Store.WORK.execute(f::finish); }
     }
+    private static boolean told;
     private static void aim(Film f, CamScreen c) { if (c == null || c.rides()) { f.from = null; return; } f.cam = c.id(); f.from = new double[]{c.eye.x, c.eye.y, c.eye.z, c.yaw, c.pitch}; }
     /** The picture of a camera is put away or turned: a film that runs out of it goes on from where it looks now. */
     static void aimed(CamScreen c) { Film f = film; if (f != null && f.from != null && f.cam == c.id()) aim(f, c); }
@@ -106,9 +107,11 @@ public final class Shots {
 
     /** AVI with JPEG pictures, written as it comes: a head of fixed length that is filled in at the end, the pictures, the list of where they lie. */
     private static final class Film {
-        static final int MOST = 90_000, HEAD = Avi.HEAD, MOVI = Avi.MOVI; static final double GAP = 62.5; static final long FULL = 88L << 20;        // the player of this game reads no file larger than 96 MB
+        static final int MOST = 90_000, HEAD = Avi.HEARD, MOVI = Avi.HEARD_MOVI; static final double GAP = 62.5; static final long FULL = 88L << 20;        // the player of this game reads no file larger than 96 MB
         volatile boolean full; private double due;
         final long began = System.currentTimeMillis(); private long last, lastAt; private final Path part, out; private final RandomAccessFile f; private final List<int[]> index = new ArrayList<>();
+        /** What has been heard and is not in the file yet; how many samples are there; how many pictures. */
+        private final java.util.ArrayDeque<short[]> heard = new java.util.ArrayDeque<>(); private int samples, pictures;
         private int w, h, largest; private boolean closed; private final AtomicInteger waiting = new AtomicInteger();
         /** Out of which camera, and where it stands and looks: x, y, z, to the side, up and down. Null: the player's own eyes. */
         volatile double[] from; volatile long cam;
@@ -132,7 +135,7 @@ public final class Shots {
         void grab(Minecraft mc) {
             long now = System.currentTimeMillis(), at = now - began;
             if (full || at < due - 12 || waiting.get() > 2) return;                               // a machine that cannot keep up takes fewer pictures; it does not pile them up
-            due = Math.max(due + GAP, at - GAP); last = now; RenderTarget rt = mc.getMainRenderTarget();
+            due = Math.max(due + GAP, at - GAP); last = now; listen(mc, at); RenderTarget rt = mc.getMainRenderTarget();
             // the game brings the picture down as far as this screen divides; the rest of the way to the size wanted is gone beside the game, so every screen gives a film of that size
             int most = Math.max(1, (int) Math.ceil(rt.width / 1024.0)), k = whole(rt.width, rt.height, most), fw = even(rt.width / (double) most), fh = even(rt.height / (double) most);
             waiting.incrementAndGet();
@@ -143,17 +146,22 @@ public final class Shots {
                 Os.note(Os.L("Запись видео на этом устройстве не выходит: остановлена", "Filming does not work on this device: stopped"));
             }
         }
+        /** The lens hears where it stands. */
+        private void listen(Minecraft mc, long at) { double[] q = from; short[] s = com.monolith.f35b.client.sound.Mic.until(mc, at, q != null ? new net.minecraft.world.phys.Vec3(q[0], q[1], q[2]) : mc.gameRenderer.getMainCamera().position()); if (s.length > 0) synchronized (heard) { heard.add(s); } }
+        private void sound() throws IOException {
+            while (true) { short[] s; synchronized (heard) { s = heard.poll(); } if (s == null) return; long pos = f.getFilePointer(); f.write(Avi.mark(s.length * 2, true)); f.write(Avi.bytes(s, 0, s.length)); index.add(new int[]{(int) (pos - MOVI), s.length * 2, 1}); samples += s.length; }
+        }
         private synchronized void add(byte[] jpg, int iw, int ih, long at) throws IOException {
             if (closed) return; if (w == 0) { w = iw; h = ih; } if (iw != w || ih != h || at < lastAt) return;             // the window changed its size in the middle: such a picture is left out
             long pos = f.getFilePointer(); f.write(Avi.mark(jpg.length)); f.write(jpg); if ((jpg.length & 1) != 0) f.write(0);
-            index.add(new int[]{(int) (pos - MOVI), jpg.length}); largest = Math.max(largest, jpg.length); lastAt = at; if (f.getFilePointer() > FULL) full = true;
+            index.add(new int[]{(int) (pos - MOVI), jpg.length}); pictures++; largest = Math.max(largest, jpg.length); lastAt = at; sound(); if (f.getFilePointer() > FULL) full = true;
         }
         synchronized void finish() {
-            if (closed) return; closed = true; int n = index.size();
+            if (closed) return; closed = true; int n = pictures;
             try {
                 if (n < 4 || lastAt < 400) { f.close(); Files.deleteIfExists(part); Minecraft.getInstance().execute(() -> Os.note(Os.L("Слишком коротко: запись не сохранена", "Too short: nothing kept"))); return; }
-                long end = f.getFilePointer(); f.write(Avi.index(index)); long all = f.getFilePointer(); int each = (int) Math.max(5000, lastAt * 1000L / (n - 1));
-                f.seek(0); f.write(Avi.head(n, each, w, h, largest, end, all, lastAt)); f.close();
+                sound(); long end = f.getFilePointer(); f.write(Avi.index(index)); long all = f.getFilePointer(); int each = (int) Math.max(5000, lastAt * 1000L / (n - 1));
+                f.seek(0); f.write(Avi.head(n, each, w, h, largest, end, all, lastAt, samples, com.monolith.f35b.client.sound.Mic.RATE)); f.close();
                 Files.move(part, out, StandardCopyOption.REPLACE_EXISTING);
                 int secs = (int) Math.round(lastAt / 1000.0), fps = (int) Math.round(1_000_000.0 / each);
                 Minecraft.getInstance().execute(() -> Os.note(Os.L("Видео сохранено: " + secs + " с, " + w + "×" + h + ", " + fps + " к/с. Смотри в «Медиа», вкладка «Видео»", "Film kept: " + secs + " s, " + w + "×" + h + ", " + fps + " fps. See Media, the Video tab")));

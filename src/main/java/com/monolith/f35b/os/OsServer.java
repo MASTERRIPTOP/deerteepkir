@@ -152,6 +152,7 @@ public final class OsServer {
         if (op.equals("race")) { com.monolith.f35b.race.Race.hear(p, t.getStringOr("op", ""), t); return; }
         if (op.equals("show")) { com.monolith.f35b.show.AirShow.hear(p, t); return; }                          // a pilot has the key of it without a pocket computer
         if (op.equals("mines")) { com.monolith.f35b.block.Mines.found(p, new BlockPos(t.getIntOr("x", 0), t.getIntOr("y", 0), t.getIntOr("z", 0))); return; }                          // and a sapper needs nothing but his detector
+        if (op.startsWith("shop.")) { com.monolith.f35b.war.Shops.hear(p, op.substring(5), t); return; }                          // money and a trader are all it takes
         if (op.startsWith("hi.")) { com.monolith.f35b.war.Greet.hear(p, op.substring(3)); return; }
         if (!linked(p) && !(op.startsWith("w.") && com.monolith.f35b.war.Greet.open(p))) return;
         if (com.monolith.f35b.war.Story.hear(p, op, t)) return;
@@ -385,6 +386,8 @@ public final class OsServer {
     }
     /** A mark the server itself sets: for a man, a frequency (f:), a country (n:) or everybody (*). */
     public static long mark(String key, int x, int y, int z, int colour, String name, String by) { CompoundTag m = new CompoundTag(); long id = next++; m.putLong("id", id); m.putInt("x", x); m.putInt("y", y); m.putInt("z", z); m.putInt("c", colour); m.putString("n", name); m.putString("d", "minecraft:overworld"); m.putString("by", by); m.putBoolean("all", true); MARKS.computeIfAbsent(key, k -> new ArrayList<>()).add(m); dirty = true; return id; }
+    /** Where somebody has died: one mark of the kind at a time, his own and seen by him alone. */
+    public static void grave(ServerPlayer p, int x, int y, int z, String world, String name) { List<CompoundTag> l = MARKS.computeIfAbsent(p.getStringUUID(), k -> new ArrayList<>()); l.removeIf(m -> m.getStringOr("n", "").startsWith("☠")); CompoundTag m = new CompoundTag(); m.putLong("id", next++); m.putInt("x", x); m.putInt("y", y); m.putInt("z", z); m.putInt("c", 1); m.putString("n", name); m.putString("d", world); l.add(m); dirty = true; live(p); }
     public static void unmark(String key, long id) { List<CompoundTag> l = MARKS.get(key); if (l != null && l.removeIf(m -> m.getLongOr("id", 0) == id)) dirty = true; }
     public static void freshen(ServerPlayer p) { if (linked(p)) live(p); }
     /** What moves: friends, vehicles, the sky. */

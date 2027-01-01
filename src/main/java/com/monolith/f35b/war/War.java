@@ -65,6 +65,10 @@ public final class War {
         public String name = "", nation = "", call = ""; public int role, xp, taken, jobsToday, took; public long money, seen, joined, jobDay, tookDay, skipped, saluted; public boolean plain; public Map<String, Long> kits = new HashMap<>(); public List<Jobs.Job> jobs = new ArrayList<>();
         public Map<String, Integer> feats = new HashMap<>(); public List<Trophies.Trophy> trophies = new ArrayList<>(); public long arenaDay; public int arenaToday;
         /** How many countries he has founded, how often the window of a newcomer has met him, whether he has been given a pocket computer; frags and deaths; the rank and the money that wait for him from the war mod that came before. */
+        /** What he owns of the things that are traded, as he was last seen; what he has sold since the day began, in crowns of the usual price. */
+        public Map<String, Integer> has; public Map<String, Double> sold = new HashMap<>(); public long soldDay;
+        /** Errands beside the story: how far each has come; those whose reward has been taken. */
+        public Map<String, Integer> side = new HashMap<>(); public List<String> sideDone = new ArrayList<>();
         public int founded, greeted, frags, deaths, heirRank; public boolean pocket; public long heirMoney;
     }
     public static final class Nation {
@@ -95,7 +99,7 @@ public final class War {
     public static void init() {
         ServerLifecycleEvents.SERVER_STARTED.register(s -> { server = s; Conf.load(); load(); Donors.load(); kinds = null; Gate.hello(); OldWar.inherit(); });
         ServerLifecycleEvents.BEFORE_SAVE.register((s, flush, force) -> save());
-        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { save(); st = new State(); server = null; TOLD.clear(); WHERE.clear(); CLOTHS.clear(); Greet.forget(); });
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { save(); st = new State(); server = null; Census.clear(); TOLD.clear(); WHERE.clear(); CLOTHS.clear(); Greet.forget(); });
         ServerPlayConnectionEvents.JOIN.register((h, out, s) -> joined(h.player));
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> Greet.left(h.player));
         ServerTickEvents.END_SERVER_TICK.register(s -> { if (server != null && Conf.main.enabled) tick(); });
@@ -106,9 +110,9 @@ public final class War {
             boolean puts = i instanceof BlockItem || i instanceof BucketItem || i instanceof FlintAndSteelItem, opens = s.getMenuProvider(l, at) != null;
             return i != com.monolith.f35b.block.Army.ITEMS.get("standard") && (puts && !mayBuild(q, sl, at.relative(hit.getDirection()), true) || opens && !mayBuild(q, sl, at, true)) ? InteractionResult.FAIL : InteractionResult.PASS;
         });
-        ServerLivingEntityEvents.AFTER_DEATH.register((who, src) -> { if (who instanceof SoldierEntity e && e.raider() && src.getEntity() instanceof ServerPlayer p) Jobs.did(p, "raid", "", 1); });
+        ServerLivingEntityEvents.AFTER_DEATH.register((who, src) -> { if (who instanceof SoldierEntity e && e.raider() && src.getEntity() instanceof ServerPlayer p) { Jobs.did(p, "raid", "", 1); if (e.role == SoldierEntity.HEAVY) Side.did(p, "heavy", "", 1); } });
         ServerLivingEntityEvents.AFTER_DEATH.register((who, src) -> { if (server == null || !(who instanceof ServerPlayer p) || Arena.here(p.level())) return; man(p).deaths++; if (src.getEntity() instanceof ServerPlayer k && k != p) man(k).frags++; dirty = true; });
-        Commands.init(); Blame.init(); Arena.init(); Pregen.init(); com.monolith.f35b.trailer.Trailer.init(); com.monolith.f35b.show.AirShow.init(); Story.init(); com.monolith.f35b.race.Race.init(); com.monolith.f35b.space.Orbit.init(); com.monolith.f35b.os.Auction.init(); Ops.init(); Prison.init(); com.monolith.f35b.block.Mines.init();
+        Commands.init(); Fallen.init(); Shops.init(); Blame.init(); Arena.init(); Pregen.init(); com.monolith.f35b.trailer.Trailer.init(); com.monolith.f35b.show.AirShow.init(); Story.init(); com.monolith.f35b.race.Race.init(); com.monolith.f35b.space.Orbit.init(); com.monolith.f35b.os.Auction.init(); Ops.init(); Prison.init(); com.monolith.f35b.block.Mines.init();
         ServerTickEvents.END_SERVER_TICK.register(s -> { if (server == null) return; Arena.tick(); if (s.getTickCount() % 20 == 7) Blame.watch(); if (s.getTickCount() % 10 == 3) Prison.second(); });
         ServerLifecycleEvents.SERVER_STOPPED.register(s -> Blame.clear());
     }
@@ -165,7 +169,7 @@ public final class War {
     static boolean borders(String nation, int cell) { int n = side(), a = cell % n, b = cell / n; for (int i = -1; i <= 1; i++) for (int j = -1; j <= 1; j++) { if (i == 0 && j == 0 || a + i < 0 || b + j < 0 || a + i >= n || b + j >= n) continue; String o = owner((b + j) * n + a + i); if (!o.isEmpty() && (o.equals(nation) || relation(o, nation) == ALLY)) return true; } return false; }
 
     // ------------------------------------------------------------------ hours of war
-    private static ZoneId zone() { try { return ZoneId.of(Conf.main.time_zone); } catch (DateTimeException e) { return ZoneId.of("UTC"); } }
+    static ZoneId zone() { try { return ZoneId.of(Conf.main.time_zone); } catch (DateTimeException e) { return ZoneId.of("UTC"); } }
     private static int minutes(String s, int usual) { try { String[] w = s.split(":"); return Integer.parseInt(w[0].trim()) * 60 + (w.length > 1 ? Integer.parseInt(w[1].trim()) : 0); } catch (RuntimeException e) { return usual; } }
     /** In one's own world there is nobody to wake up, so it is always open there. */
     static boolean always() { return Conf.main.war_always || server != null && !server.isDedicatedServer() && server.isSingleplayer(); }
@@ -392,7 +396,7 @@ public final class War {
     // ------------------------------------------------------------------ every tick
     private static boolean wasOpen;
     private static void tick() {
-        if (++tick % 20 != 0) return; front(); Jobs.roads(); Boss.second(); if (told && tick % 40 == 0) { told = false; nations(); tags(); }
+        Census.tick(server); if (++tick % 20 != 0) return; front(); if (tick % 100 == 0) for (ServerPlayer p : players()) Side.look(p); Jobs.roads(); Boss.second(); if (told && tick % 40 == 0) { told = false; nations(); tags(); }
         if (tick % 1200 == 0) { Market.minute(); Donors.minute(); Politics.minute(); if (Conf.main.web_export) Web.write(); }
         if (tick % (1200 * Conf.main.pay_minutes) == 0) harvest();
         if (tick % 100 == 0) { boolean o = open(now()); if (o != wasOpen) { wasOpen = o; if (!always() && !st.nations.isEmpty()) { log(o ? "Окно войны открыто" : "Окно войны закрыто", o ? "The hours of war have begun" : "The hours of war are over"); for (ServerPlayer p : players()) card(p, o ? "ОКНО ВОЙНЫ ОТКРЫТО" : "Окно войны закрыто", o ? "THE HOURS OF WAR" : "The hours of war are over", o ? "Можно захватывать области врага" : "До следующего раза области не взять", o ? "Regions of the enemy can be taken" : "No regions can be taken until next time", o ? 0xE8605A : 0x4CD08C); } } }
@@ -467,7 +471,7 @@ public final class War {
             case "war", "peace", "ally" -> { talk(p, t.getStringOr("id", ""), op); mine(p); }
             case "accept" -> { talk(p, t.getStringOr("id", ""), "yes"); mine(p); } case "refuse" -> { talk(p, t.getStringOr("id", ""), "no"); mine(p); }
             case "sell", "buy", "pay" -> { Market.hear(p, op, t); mine(p); }
-            case "job" -> { Jobs.hear(p, t); mine(p); }
+            case "job" -> { Jobs.hear(p, t); mine(p); } case "side" -> Side.take(p, t);
             case "kit", "promo", "salute", "paint", "plain" -> { Donors.hear(p, op, t); mine(p); }
             case "trophies" -> Trophies.write(p); case "arena" -> Arena.hear(p, t);
             case "duty" -> Duty.hear(p, t.getStringOr("q", ""));

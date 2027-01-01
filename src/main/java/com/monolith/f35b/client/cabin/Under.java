@@ -84,8 +84,11 @@ public final class Under {
         return new Place(false, h.crew.get(Math.min(n + 1, h.hold - 1)));
     }
 
-    /** Is there anything to see for him in this one? */
-    public static boolean has(Entity t, Entity p) { return t != null && (place(t, p) != null || at(t, p) >= 0 && CabinMesh.coming(t instanceof TankEntity ? model(t) : model(t) + "_r")); }      // it may still be on its way from the disk
+    /** The squad of a carrier sits in the hull behind the first two and has no hatch of its own: for it the room is always there. */
+    private static boolean deep(Entity t, Entity p) { return t instanceof PickupEntity c && CARRIERS.contains(c.spec.id) && at(t, p) >= 2; }
+
+    /** Is there a hatch for him to shut, and anything to see when it is? */
+    public static boolean has(Entity t, Entity p) { return t != null && !deep(t, p) && (place(t, p) != null || at(t, p) >= 0 && CabinMesh.coming(t instanceof TankEntity ? model(t) : model(t) + "_r")); }      // it may still be on its way from the disk
 
     /** The key: the hatch opens or shuts. */
     public static void flip() { Os.set.under = !Os.set.under; Os.changed(); }
@@ -96,7 +99,7 @@ public final class Under {
         return mc.getCameraEntity() != mc.player || com.monolith.f35b.client.os.Shots.lens || com.monolith.f35b.client.os.CamScreen.now != null || com.monolith.f35b.client.KillCam.now != null || com.monolith.f35b.client.Scene.now != null || com.monolith.f35b.client.SceneScreen.now != null || com.monolith.f35b.client.StoryScene.now != null;
     }
     private static boolean wanted(Minecraft mc, Entity t) {
-        return Os.set.under && t != null && t.isAlive() && mc.player != null && !elsewhere() && mc.options.getCameraType().isFirstPerson() && !Sight.zoomed && upright(t) && place(t, mc.player) != null;
+        return t != null && t.isAlive() && mc.player != null && (Os.set.under || deep(t, mc.player)) && !elsewhere() && mc.options.getCameraType().isFirstPerson() && !Sight.zoomed && upright(t) && place(t, mc.player) != null;
     }
 
     /** He is in no machine of this kind any more. */

@@ -132,7 +132,7 @@ public final class Story {
         if (p.isPassenger() || !p.isAlive()) { OsServer.note(p, "Сначала выйди из техники", "Leave the machine first"); return; }
         m.stage = 0; m.got = 0; m.wait = 0; m.things.clear(); int[] at = null;
         switch (c.task) {
-            case REACH, DRONE, STRIKE -> { double near = c.task == Task.REACH ? 130 : c.task == Task.DRONE ? 220 : 380; at = Ops.find(l, p.getX(), p.getZ(), near, near + 110, 0, Math.PI * 2, c.task == Task.STRIKE ? 14 : 5, 80); if (at == null) { OsServer.note(p, "Рядом нет подходящего места. Отойди подальше от воды и городов", "No fit place near here. Go away from water and towns"); return; } m.x = at[0]; m.z = at[1]; m.y = Boss.height(l, at[0], at[1]); }
+            case REACH, DRONE, STRIKE -> { double near = c.task == Task.REACH ? 130 : c.task == Task.DRONE ? 220 : 380; at = Ops.wide(l, p.getX(), p.getZ(), near, near + 110, c.task == Task.STRIKE ? 14 : 5); if (at == null) { OsServer.note(p, "Рядом нет подходящего места. Отойди подальше от воды и городов", "No fit place near here. Go away from water and towns"); return; } m.x = at[0]; m.z = at[1]; m.y = Boss.height(l, at[0], at[1]); }
             case OP -> { if (Ops.of(p) != null) { OsServer.note(p, "Ты уже в отряде другой операции", "You are in the squad of another operation"); return; } if (!Ops.story(p, c.a, c.b, c.ru, c.arg)) { OsServer.note(p, "Рядом нет подходящего места. Отойди подальше от воды и городов", "No fit place near here. Go away from water and towns"); return; } }
             default -> { m.x = p.getBlockX(); m.y = p.getBlockY(); m.z = p.getBlockZ(); }
         }
@@ -146,7 +146,7 @@ public final class Story {
     private static void clear(ServerLevel l, Man m) { for (String s : m.things) { UUID u = OsServer.uuid(s); Entity e = u == null ? null : l.getEntity(u); if (e != null) { e.ejectPassengers(); e.discard(); } } m.things.clear(); }
     private static void done(ServerPlayer p, Man m) {
         Chapter c = now(m); if (c == null || !m.on) return; int was = m.chapter; m.on = false; m.gifted = false; m.chapter++; dirty = true; clear(p.level(), m); if (c.task != Task.OP) noway(p);
-        Jobs.pay(p, c.money); Jobs.xp(p, c.xp); give(p, c.prizes); War.card(p, "ГЛАВА " + (was + 1) + " ПРОЙДЕНА", "CHAPTER " + (was + 1) + " DONE", c.ru + ": +" + War.num(c.money) + " кр", c.en + ": +" + War.num(c.money) + " cr", 0xFFB03A); scene(p, was, true, true); tell(p); save();
+        Side.did(p, "story", "", 1); Jobs.pay(p, c.money); Jobs.xp(p, c.xp); give(p, c.prizes); War.card(p, "ГЛАВА " + (was + 1) + " ПРОЙДЕНА", "CHAPTER " + (was + 1) + " DONE", c.ru + ": +" + War.num(c.money) + " кр", c.en + ": +" + War.num(c.money) + " cr", 0xFFB03A); scene(p, was, true, true); tell(p); save();
         if (m.chapter == ALL.length) server.getPlayerList().broadcastSystemMessage(net.minecraft.network.chat.Component.literal(p.getGameProfile().name() + " прошёл сюжет «Тень Монолита» до конца").withColor(0xFFB03A), false);
     }
     private static void fail(ServerPlayer p, Man m, String ru, String en, boolean gifts) { m.on = false; if (gifts) m.gifted = false; dirty = true; clear(p.level(), m); noway(p); War.card(p, "НЕ ВЫШЛО", "IT WENT WRONG", ru, en, 0xE8605A); tell(p); }
@@ -169,12 +169,16 @@ public final class Story {
                 l.sendParticles(Fx.CAMPFIRE_SIGNAL_SMOKE, true, true, m.x + 0.5, m.y + 0.6, m.z + 0.5, 3, 0.2, 0.2, 0.2, 0.03); if (l.getGameTime() % 40 < 20) l.sendParticles(Fx.FLAME, m.x + 0.5, m.y + 0.4, m.z + 0.5, 6, 0.4, 0.2, 0.4, 0.01);
                 if (Math.hypot(p.getX() - m.x - 0.5, p.getZ() - m.z - 0.5) < 5 && Math.abs(p.getY() - m.y) < 6) { m.got++; p.displayClientMessage(net.minecraft.network.chat.Component.literal(russian(p) ? "Ищу карту памяти  " + "■".repeat(m.got) + "□".repeat(3 - m.got) : "Looking for the card  " + "■".repeat(m.got) + "□".repeat(3 - m.got)), true); if (m.got >= 3) done(p, m); } else m.got = 0;
             }
-            case DRONE -> { for (DroneEntity d : l.getEntitiesOfClass(DroneEntity.class, new AABB(m.x - 45, l.getMinY(), m.z - 45, m.x + 45, l.getMaxY(), m.z + 45), d -> d.flying() && d.owner() == p)) { done(p, m); return; } }
+            case DRONE -> { for (DroneEntity d : l.getEntitiesOfClass(DroneEntity.class, new AABB(m.x - 45, l.getMinY(), m.z - 45, m.x + 45, l.getMaxY(), m.z + 45), d -> d.flying() && mine(d, p))) { done(p, m); return; } }
             case DEFEND -> defend(l, p, m, c);
             case STRIKE -> strike(l, p, m, c);
+            // the server was started anew, or the squad is no more: the chapter does not hang, it can be begun again
+            case OP -> { if (Ops.of(p) == null) { m.on = false; dirty = true; noway(p); War.card(p, "ГЛАВА ПРЕРВАНА", "THE CHAPTER BROKE OFF", "Начни её ещё раз: КПК → «Сюжет»", "Begin it once more: pocket computer, Story", 0xF0B04A); tell(p); } }
             default -> { }
         }
     }
+    /** His by name: whoever has died or come back since he sent it up is another man to the game and the same to us. */
+    private static boolean mine(DroneEntity d, ServerPlayer p) { return d.owner() != null && d.owner().getUUID().equals(p.getUUID()) || Sides.player(p).equals(d.side()); }
     private static boolean russian(ServerPlayer p) { return !p.clientInformation().language().startsWith("en"); }
     /** The tower stands and is on: a quarter of a minute later they come. */
     private static void defend(ServerLevel l, ServerPlayer p, Man m, Chapter c) {

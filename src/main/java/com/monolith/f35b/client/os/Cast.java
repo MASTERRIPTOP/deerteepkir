@@ -37,6 +37,8 @@ public final class Cast {
     // ------------------------------------------------------------------ the stream
     /** Samples made to measure; the game asks for a second at a time and plays them a few seconds later. */
     abstract static class Feed implements AudioStream {
+        /** Who carries it to the ear: a film asks him how loud it is. */
+        volatile SoundInstance by;
         private final boolean mono; private final AudioFormat format; int from; final long begun = now(); long frames; volatile boolean closed, ended;
         /** How loud it was in every twentieth of a second, low, middle and high; for the dancing bars. */
         final float[][] level = new float[512][4]; private float lp, lp2;
@@ -49,7 +51,7 @@ public final class Cast {
         public synchronized ByteBuffer read(int bytes) {
             int per = mono ? 2 : 4, n = Math.max(1, Math.min(bytes / per, Pcm.RATE)); short[] s = new short[n * 2]; int k = 0;
             while (k < n && !closed && !ended) { int got = fill(s, k, n - k); if (got <= 0) break; k += got; }
-            meter(s, k); frames += k;
+            if (k > 1 && by != null) com.monolith.f35b.client.sound.Mic.music(by, clock() - offset, s, k); meter(s, k); frames += k;
             ByteBuffer b = ByteBuffer.allocateDirect(k * per).order(ByteOrder.LITTLE_ENDIAN);
             for (int i = 0; i < k; i++) if (mono) b.putShort((short) (s[i * 2] + s[i * 2 + 1] >> 1)); else b.putShort(s[i * 2]).putShort(s[i * 2 + 1]);
             return b.flip();
@@ -121,7 +123,7 @@ public final class Cast {
     private static long told;
     static Voice start(Feed f, float loud, BlockPos at) {
         var o = Minecraft.getInstance().options; if (at == null && loud > .01f && System.currentTimeMillis() - told > 90_000 && Math.min(o.getSoundSourceVolume(SoundSource.RECORDS), o.getSoundSourceVolume(SoundSource.MASTER)) < .02f) { told = System.currentTimeMillis(); Os.note(Os.L("Ничего не слышно: в настройках звука игры «Проигрыватели и нотные блоки» на нуле", "Nothing will be heard: Jukebox/Note Blocks is at nought in the sound settings of the game")); }
-        Voice v = new Voice(f, loud, at); Minecraft.getInstance().getSoundManager().play(v); return v; }
+        Voice v = new Voice(f, loud, at); f.by = v; Minecraft.getInstance().getSoundManager().play(v); return v; }
 
     // ------------------------------------------------------------------ the own receiver
     public static double freq = 101.7; public static boolean on; public static float volume = 0.6f;

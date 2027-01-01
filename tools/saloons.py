@@ -230,6 +230,12 @@ def brdm2():
     board(c, .85, yd, zd, -.40, pal, .10, .40, flat=True, key=key, screen=False, glove=False, vents=None, stack=False); r = helm(c, -.40, 1.50, -1.402, .190, 40, "army", pal); pedals3(c, -.40, .87, -1.705); c.panel(p, tilted((.30, 1.41, -1.598), 4), .24, "elec_ru", .17); c.panel(p, tilted((.05, 1.41, -1.598), 4), .20, "truck_ru", .075); c.panel(p, tilted((.60, 1.41, -1.598), 4), .20, "lights_ru", .15)
     for s in (-1, 1): bucket(c, s * .40, 1.24, -1.12, pal, fl, .215, .54, 8, head=False, net=False); bucket(c, s * .40, .90, .55, pal, fl, .19, .38, 6, head=False, net=False)
     c.box(p, (0, .90, -1.10), (.105, .20, .34), "olive", bev=.02); stickl(c, -.045, 1.105, -1.34, .24, "black"); stickl(c, .045, 1.105, -1.34, .20, "red"); stickl(c, .0, 1.105, -1.18, .13, "yellow"); set_(c, .74, 1.02, -.62, -90 if 0 else -62, 0, ("radio_ru", "cb_ru"), .22); extinguisher(c, p, (-.78, .72, -.55), .36, .055); dome(c, rf, 0, 1.8, -.95, .06, .035)
+    zb = 1.055; Y = (fl + .003, .87, 1.03, 1.18, 1.34, 1.49, 1.64, 1.80, 1.893); X = (.896, 1.006, 1.056, 1.116, 1.156, 1.066, .996, .926, .876)                          # the wall before the engine: one looked at the axle and at the back of the hull
+    for y0, y1, x0, x1 in zip(Y, Y[1:], X, X[1:]): c.quad(p, (-x1, y1, zb), (x1, y1, zb), (x0, y0, zb), (-x0, y0, zb), "oliver" if y0 > 1.0 else "greym", out=(0, 0, -1))
+    b = lambda x, y, o=.0: tilted((x, y, zb - o), 0, 180); [c.box(p, (x, 1.37, zb - .012), (.014, .50, .012), "greym", bev=.003) for x in (-.44, .44)]; c.box(p, (0, 1.012, zb - .010), (.99, .016, .012), "greym", bev=.003)
+    c.box(p, (0, 1.33, zb - .012), (.34, .235, .012), "olive", bev=.008); vent(c, p, b(0, 1.44, .030), .25, .075); c.decal(p, b(0, 1.235, .0255), .30, .075, "hazard"); [c.box(p, (s * .285, 1.235, zb - .034), (.012, .045, .012), "metal", bev=.004) for s in (-1, 1)]; c.panel(p, b(.66, 1.47, .004), .24, "fuel_ru"); c.decal(p, b(-.68, 1.42, .004), .30, .22, "map")
+    for s in (-1, 1): c.box(p, (s * .70, .715 + .205, zb - .085), (.155, .200, .070), "oliver", bev=.014); c.box(p, (s * .70, 1.135, zb - .085), (.070, .012, .012), "metal", bev=.003); c.box(p, (s * .70, .92, zb - .158), (.157, .014, .004), "strap", bev=.001)
+    g = F(V(-.952, 1.743, -1.255), V(.132, 0, -.991), V(.43, .90, .06)); c.box(p, g.at(0, 0, .010), (.158, .090, .012), "olive", g.R, .005); c.decal(p, g.sub(0, 0, .0232), .29, .155, "map")
     close(c, key, (-.40, 1.71, -1.18), r, [(.40, 1.71, -1.18)], "army", (-.40, 1.50, -1.42), ((-1.4, .3, -2.3), (1.4, 2.3, 1.5)))
 @sal
 def lyagushka():

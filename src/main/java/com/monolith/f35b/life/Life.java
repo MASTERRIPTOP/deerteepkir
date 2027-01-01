@@ -87,6 +87,8 @@ public final class Life {
         Body b; ServerPlayer who; int jumps = -1, climb, dealt = -1; Vec3 at; DamageSource fatal; boolean dying, own, sneak, fresh = true; long fast, all;
         /** The patient under his hands: who, with what, since when, last touched when. */
         int patient = -1, since, touched; Item with;
+        /** The last blow: when, from whom, where it went in. */
+        int hitAt = -99, hitBy = -1, hitZone;
         DragEntity drag; float fire; int air = 18, feels = 18; double load, clothes; boolean cabin; int[] levels; int rep = -999, reps;
     }
     public static Conf conf = new Conf();
@@ -198,10 +200,10 @@ public final class Life {
     /** What a blow leaves behind. */
     private static void wound(ServerPlayer p, Live v, DamageSource src, float taken) {
         int kind = kind(src); if (kind == Body.OTHER) return;
-        var r = p.getRandom();
-        if (kind == Body.BLAST && taken >= 8) {                                           // fragments go where they like
-            int n = taken >= 14 ? 3 : 2; for (int i = 0; i < n; i++) v.b.hit(any(r.nextDouble(), true), taken / n * 1.3f, kind, r.nextDouble(), conf);
-        } else v.b.hit(zone(p, src, kind), taken, kind, r.nextDouble(), conf);
+        // one shot, one wound: the pellets of one charge, or a shell and its own blast, all go into the same place
+        var r = p.getRandom(); int by = src.getEntity() == null ? -1 : src.getEntity().getId(); boolean same = clock == v.hitAt && by == v.hitBy && kind != Body.FALL;
+        int z = same ? v.hitZone : kind == Body.BLAST ? any(r.nextDouble(), true) : zone(p, src, kind); v.hitAt = clock; v.hitBy = by; v.hitZone = z;
+        v.b.hit(z, kind == Body.BLAST ? taken * .8f : taken, kind, same ? 1 : r.nextDouble(), conf);
         if (v.b.bleeding()) blood(p, Math.min(12, 2 + (int) taken));
         v.fresh = true; dirty = true; mods(p, v.b);
     }

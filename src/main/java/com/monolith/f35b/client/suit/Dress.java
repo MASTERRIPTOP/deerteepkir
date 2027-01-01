@@ -92,7 +92,7 @@ public final class Dress {
                 case "torso", "wingR", "wingL", "keyTurn" -> {
                     GearRenderer.bone(ps, m.body, 0, 1.5f);
                     if (slot.equals("back")) {
-                        ps.translate(0, 0, (pad.body + (w.style().contains(",") && Style.read(w.style()).containsKey("cloak") ? 2.1f : 0)) / 16);           // over the cloak, not under it
+                        ps.translate(0, 0, (Math.max(pad.body, GearRenderer.deep(s.chestEquipment).rear() - 2) + (w.style().contains(",") && Style.read(w.style()).containsKey("cloak") ? 2.1f : 0)) / 16);           // over the cloak, not under it
                         switch (id) {
                             case "guitar", "katana", "shovel" -> { ps.translate(0, 1.1f, 0); ps.mulPose(new Quaternionf().rotationZ(id.equals("guitar") ? -.62f : id.equals("katana") ? .72f : -.55f)); ps.translate(0, -1.1f, 0); }
                             case "flagpole" -> { ps.translate(0, .8f, .2f); ps.mulPose(new Quaternionf().rotationX(.12f + pace * .06f)); ps.translate(0, -.8f, -.2f); }

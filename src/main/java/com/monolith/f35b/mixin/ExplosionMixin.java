@@ -15,7 +15,8 @@ public abstract class ExplosionMixin {
     /** Outside the hours of war the land of a country stays whole. */
     @ModifyVariable(method = "explode", at = @At("STORE"), ordinal = 0)
     private java.util.List<BlockPos> monolith$keep(java.util.List<BlockPos> l) {
-        ServerExplosion e = (ServerExplosion) (Object) this; if (l.isEmpty() || !com.monolith.f35b.war.War.guards(e.level()) && !com.monolith.f35b.war.Arena.here(e.level())) return l;
+        ServerExplosion e = (ServerExplosion) (Object) this; if (!l.isEmpty() && !com.monolith.f35b.war.Conf.main.creepers_break && e.getDirectSourceEntity() != null && e.getDirectSourceEntity().getType() == net.minecraft.world.entity.EntityType.CREEPER) return new java.util.ArrayList<>();      // a creeper hurts whoever stands by, the land stays as it is
+        if (l.isEmpty() || !com.monolith.f35b.war.War.guards(e.level()) && !com.monolith.f35b.war.Arena.here(e.level())) return l;
         java.util.List<BlockPos> o = new java.util.ArrayList<>(l); o.removeIf(p -> com.monolith.f35b.war.War.safe(e.level(), p)); return o;
     }
     @Inject(method = "explode", at = @At("HEAD"))

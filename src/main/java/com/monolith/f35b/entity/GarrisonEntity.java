@@ -62,6 +62,8 @@ public class GarrisonEntity extends Entity {
     private int force() { return hostile() ? Math.max(1, Math.min(28, (int) Math.round(size() * com.monolith.f35b.war.Npc.now.numbers))) : size(); }
     /** The level it was given for itself, "" for that of its kind; whether the Warden of the Monolith stands under it. */
     private String drill = ""; private boolean warden;
+    /** Nobody takes the place of a man who has fallen here: a bunker that has been cleared stays clear. */
+    private boolean last; public void last(boolean y) { last = y; } public boolean last() { return last; }
     public String drill() { return drill; }
     public boolean warden() { return warden; }
 
@@ -145,7 +147,7 @@ public class GarrisonEntity extends Entity {
         set(n.getBooleanOr("hostile", false), n.getIntOr("size", 8), n.getIntOr("radius", 20), n.getBooleanOr("crew", true));
         entityData.set(ARMY, n.getStringOr("army", "")); own = n.read("look", Look.CODEC).orElse(Look.PLAIN); entityData.set(KIT, n.getStringOr("kit", "")); drawn = n.read("drawn", Look.PICTURE).orElse(null); his = n.read("his", Look.PICTURE).orElse(null);
         int men = n.getIntOr("company", -1); settled = men >= 0; ride(n.getBooleanOr("ride", false)); if (men > 0) { march(men, n.getIntOr("beat", 0)); company.left = Math.max(0, Math.min(men, n.getIntOr("company_left", men))); company.at = n.getDoubleOr("company_at", 0) + com.monolith.f35b.army.Company.PACE * Math.max(0, level().getGameTime() - n.getLongOr("company_time", level().getGameTime())); }
-        hp = n.getDoubleOr("hp", 80); reinforce = n.getIntOr("reinforce", 0); drill = n.getStringOr("drill", ""); warden = n.getBooleanOr("warden", false); single = n.getBooleanOr("single", false);
+        hp = n.getDoubleOr("hp", 80); reinforce = n.getIntOr("reinforce", 0); drill = n.getStringOr("drill", ""); warden = n.getBooleanOr("warden", false); single = n.getBooleanOr("single", false); last = n.getBooleanOr("last", false);
     }
     @Override
     protected void addAdditionalSaveData(ValueOutput o) {
@@ -153,7 +155,7 @@ public class GarrisonEntity extends Entity {
         o.putString("army", army()); o.store("look", Look.CODEC, own); o.putString("kit", kit()); if (drawn != null) o.store("drawn", Look.PICTURE, drawn); if (his != null) o.store("his", Look.PICTURE, his);
         if (settled || company.want > 0) o.putInt("company", company.want); if (rides()) o.putBoolean("ride", true);
         if (company.want > 0) { o.putInt("beat", company.beat); o.putLong("company_time", level().getGameTime()); o.putInt("company_left", company.left); o.putDouble("company_at", company.at); }
-        o.putDouble("hp", hp); o.putInt("reinforce", reinforce); if (!drill.isEmpty()) o.putString("drill", drill); if (warden) o.putBoolean("warden", true); if (single) o.putBoolean("single", true);
+        o.putDouble("hp", hp); o.putInt("reinforce", reinforce); if (!drill.isEmpty()) o.putString("drill", drill); if (warden) o.putBoolean("warden", true); if (single) o.putBoolean("single", true); if (last) o.putBoolean("last", true);
     }
 
     // ================================================================ behaviour
@@ -286,7 +288,8 @@ public class GarrisonEntity extends Entity {
             entityData.set(ALIVE, men.size());
             boolean contested = !l.getEntities(this, getBoundingBox().inflate(12, 5, 12), e -> e.isAlive() && (e instanceof Player p && !p.isSpectator() || e instanceof SoldierEntity) && Sides.hostile(side(), e)).isEmpty();
             men.removeIf(s -> s.role == SoldierEntity.WARDEN || s.called); int force = force();
-            if (men.size() < force && !contested && !single) {
+            // while a foe who is alive stands anywhere on this ground nobody new comes: what has been cleared is clear until he goes
+            if (men.size() < force && !contested && !single && !last && !foes(l)) {
                 if ((reinforce += 10) >= com.monolith.f35b.war.Npc.now.reinforce_seconds * 20) {
                     reinforce = 0;
                     if (posts.isEmpty()) posts = Posts.find(l, blockPosition(), radius(), force);
@@ -301,6 +304,7 @@ public class GarrisonEntity extends Entity {
         capture(l);
     }
 
+    private boolean foes(ServerLevel l) { if (side() == null) return false; double r = radius() + 24; for (Player p : l.players()) if (p.isAlive() && !p.isSpectator() && !p.isCreative() && Math.abs(p.getY() - getY()) < 40 && Math.hypot(p.getX() - getX(), p.getZ() - getZ()) < r && Sides.hostile(side(), p)) return true; return false; }
     private void capture(ServerLevel l) {
         if (single) return;
         Player by = null;

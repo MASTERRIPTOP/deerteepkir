@@ -65,7 +65,7 @@ public class PlantEntity extends Entity {
     public int rich() { return entityData.get(RICH); }
     public boolean working() { return entityData.get(WORK) > 0; }
     /** Seconds for one canister of oil. */
-    public int pace() { int n = rich(); return n == 0 ? 60 : Math.max(5, 30 - n / 4); }
+    public int pace() { int n = rich(); return n == 0 ? 300 : Math.max(20, 80 - n / 2); }
 
     public Component state() {
         if (rich() == 0) return Component.translatable("hud.monolith_f35b.pump_dry", stock(0), ROOM, pace());
@@ -87,7 +87,7 @@ public class PlantEntity extends Entity {
             return InteractionResult.SUCCESS;
         }
         if (level() instanceof ServerLevel sl) {
-            if (empty && stock(0) > 0) { stock(0, stock(0) - 1); swap(p, s, new ItemStack(Oil.of("can_oil"))); splash(sl, true); }
+            if (empty && stock(0) > 0) { stock(0, stock(0) - 1); if (p instanceof net.minecraft.server.level.ServerPlayer q) com.monolith.f35b.war.Side.oil(q); swap(p, s, new ItemStack(Oil.of("can_oil"))); splash(sl, true); }
             p.displayClientMessage(state(), true);
         }
         return InteractionResult.SUCCESS;
@@ -135,9 +135,9 @@ public class PlantEntity extends Entity {
         super.tick();
         if (!(level() instanceof ServerLevel sl)) { look(); return; }
         if (refinery()) {
-            boolean run = stock(0) > 0 && (stock(1) < ROOM || stock(2) < ROOM || stock(3) < ROOM);
+            boolean run = stock(0) >= 3 && (stock(1) < ROOM || stock(2) < ROOM || stock(3) < ROOM);
             entityData.set(WORK, run ? 1 : 0);
-            if (run && (flow += 1 / 100.0) >= 1) { flow = 0; stock(0, stock(0) - 1); for (int k = 1; k <= 3; k++) stock(k, stock(k) + 1); }
+            if (run && (flow += 1 / 100.0) >= 1) { flow = 0; stock(0, stock(0) - 3); for (int k = 1; k <= 3; k++) stock(k, stock(k) + 1); }       // three cans of oil are one of each
             return;
         }
         if (tickCount - looked > 1200) { looked = tickCount; entityData.set(RICH, Oil.seek(sl, blockPosition(), Oil.ROCK, 1, REACH).below()); }

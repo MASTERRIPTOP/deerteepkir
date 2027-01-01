@@ -38,7 +38,13 @@ public final class Conf {
         /** The warlord comes by himself: how many hours after the last time, 0 and only a command calls him; how many minutes before everybody is told; how long he waits for somebody. */
         public double warlord_hours = 3; public int warlord_warning_minutes = 5, warlord_stays_minutes = 40;
         /** The largest song or film a player may send in a message of the pocket computer, in megabytes; 0 and nobody sends any. */
-        public int chat_file_mb = 24;
+        public int chat_file_mb = 18;
+        /** Errands beside the story, which are open to everybody and never run out. */
+        public boolean errands = true;
+        /** Creepers tear holes into the land: false, and their blast hurts only the living. */
+        public boolean creepers_break = false;
+        /** Whoever comes back from the dead has his pocket computer with him, and the place where he fell is marked on its map. */
+        public boolean keep_pda = true, death_mark = true;
         /** Songs and films of the common chat stay on the shelf of the server: how many gigabytes of them before the oldest go. */
         public int media_shelf_gb = 4;
         /** Which version of the mod has last gone over this file. */
@@ -76,7 +82,7 @@ public final class Conf {
     public static Donate donate = donate();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     /** Known: what of the usual list this file has been offered already; what the owner has struck out does not come back, what is new in the mod is added. */
-    static final class Goods { List<Good> goods; List<String> known; } static final class Kits { List<Kit> kits; List<String> known; }
+    static final class Goods { List<Good> goods; List<String> known; int edition; } static final class Kits { List<Kit> kits; List<String> known; }
     private static final List<String> FIRST_KITS = List.of("recruit", "sapper", "driver", "builder", "oilman", "gunner", "tanker", "medic", "lynx", "officer", "gift"), NEW_GOODS = List.of("rubber", "tyre_road", "tyre_army", "repair_kit", "bandage", "splint", "medkit", "saline", "monolith_shard");
 
     static Path dir() { return Media.root(); }
@@ -93,18 +99,21 @@ public final class Conf {
     }
     /** What has been turned in the game is written down. */
     static void keep() { write("server.json", main); }
-    private static final int EDITION = 4;
+    private static final int EDITION = 5;
     /** A file from before 9.12 has twenty-four countries at the most, too few now that everybody may found one: the usual number is raised, one the owner has set himself stays. What is new is written into the file, so that he can see it, and the file as it was lies beside it. */
     private static void renew(Main m, List<String> bad) {
         if (m.edition >= EDITION || bad.contains("server.json")) return;
-        try { Files.copy(dir().resolve("server.json"), dir().resolve("server-before-9.17.json"), java.nio.file.StandardCopyOption.REPLACE_EXISTING); } catch (IOException e) { System.err.println("[monolith_f35b] server.json is not renewed, no copy of it could be made: " + e); return; }
-        if (m.edition < 2 && m.max_countries == 24) m.max_countries = 64; m.edition = EDITION; write("server.json", m);
+        try { Files.copy(dir().resolve("server.json"), dir().resolve("server-before-9.18.json"), java.nio.file.StandardCopyOption.REPLACE_EXISTING); } catch (IOException e) { System.err.println("[monolith_f35b] server.json is not renewed, no copy of it could be made: " + e); return; }
+        if (m.edition < 2 && m.max_countries == 24) m.max_countries = 64; if (m.edition < 5 && m.chat_file_mb == 24) m.chat_file_mb = 18;          // the bots of the messengers carry nothing above twenty megabytes
+        m.edition = EDITION; write("server.json", m);
     }
     /** Goods and kits that came with a newer version than the files of this server. */
     private static void grow(Goods g, Kits k, List<String> bad) {
         List<String> had = g.known != null ? g.known : goods().stream().map(x -> x.item).filter(x -> !NEW_GOODS.contains(x) && !x.startsWith("round_")).toList(), now = goods().stream().map(x -> x.item).toList();
         for (Good d : goods()) if (!had.contains(d.item) && goods.stream().noneMatch(x -> x != null && d.item.equals(x.item))) goods.add(d);
-        if (!now.equals(g.known) && !bad.contains("market.json")) { g.goods = goods; g.known = now; write("market.json", g); }
+        // oil came out of the ground by itself and was paid like steel: whoever has left the old prices alone gets the new ones, what the owner has set himself stays
+        boolean old = g.edition < 2; if (old) { g.edition = 2; for (Good x : goods) if (x != null) { double was = switch (x.item) { case "can_oil" -> 60; case "can_diesel", "can_gasoline" -> 110; case "can_kerosene" -> 150; default -> 0; }; if (was > 0 && x.price == was) for (Good d : goods()) if (d.item.equals(x.item)) x.price = d.price; } }
+        if ((old || !now.equals(g.known)) && !bad.contains("market.json")) { g.goods = goods; g.known = now; write("market.json", g); }
         had = k.known != null ? k.known : FIRST_KITS; now = kits().stream().map(x -> x.id).toList();
         List<String> all = had; for (Kit d : kits()) if (!all.contains(d.id) && kits.stream().noneMatch(x -> x != null && d.id.equals(x.id))) kits.add(d);
         if (!now.equals(k.known) && !bad.contains("kits.json")) { k.kits = kits; k.known = now; write("kits.json", k); }
@@ -137,7 +146,7 @@ public final class Conf {
     }
     private static List<Good> stuff() {
         return new ArrayList<>(List.of(new Good("minecraft:iron_ingot", 12, 2000), new Good("minecraft:coal", 4, 3000), new Good("minecraft:copper_ingot", 5, 2000), new Good("minecraft:gold_ingot", 40, 600), new Good("minecraft:redstone", 5, 2000), new Good("minecraft:diamond", 260, 120), new Good("minecraft:gunpowder", 14, 800), new Good("minecraft:bread", 6, 1500),
-                new Good("aluminium_ingot", 22, 1200), new Good("titanium_ingot", 48, 700), new Good("tungsten_ingot", 60, 600), new Good("can_oil", 60, 400), new Good("can_diesel", 110, 400), new Good("can_gasoline", 110, 400), new Good("can_kerosene", 150, 300),
+                new Good("aluminium_ingot", 22, 1200), new Good("titanium_ingot", 48, 700), new Good("tungsten_ingot", 60, 600), new Good("can_oil", 16, 400), new Good("can_diesel", 42, 400), new Good("can_gasoline", 42, 400), new Good("can_kerosene", 56, 300),
                 new Good("part_steel", 48, 700), new Good("part_alloy", 115, 400), new Good("part_board", 84, 500), new Good("part_engine", 200, 160), new Good("part_gun", 230, 200), new Good("part_rocket", 125, 300),
                 new Good("inj_heal", 90, 200), new Good("inj_adren", 90, 200), new Good("inj_guard", 220, 100), new Good("exo_cell", 95, 200),
                 new Good("rubber", 9, 1500), new Good("tyre_road", 42, 400), new Good("tyre_army", 88, 200), new Good("repair_kit", 170, 150),

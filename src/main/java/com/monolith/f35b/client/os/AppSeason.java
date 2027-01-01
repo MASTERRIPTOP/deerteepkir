@@ -36,6 +36,7 @@ public final class AppSeason extends App {
         if (data.contains("dx")) y = line(u, L("Груз", "Load"), L("лежит ещё ", "lies for ") + span(Math.max(0, data.getIntOr("dmin", 0) - age)), AMBER, "d", X, y, W);
         y = line(u, L("Цитадель", "Citadel"), Integer.bitCount(in) >= need ? L("хранилище открыто", "the vault is open") : L("замки в подвале чёрной башни", "the locks are in the cellar of the black tower"), INK, "c", X, y, W);
         if (data.contains("rmin")) y = line(u, L("Ресурсы", "Resources"), L("вся карта обновится через ", "the whole map is made new in ") + span(Math.max(0, data.getIntOr("rmin", 0) - age)), GREEN, "", X, y, W);
+        if (data.getBooleanOr("pass", false)) { String q = L("В Цитадель пускает с ключом, и тех, кто в одной стране или в союзе с его хозяином. Остальных выносит за ограду.", "The Citadel lets in whoever has a key, his countrymen and their allies. Anybody else is set down outside."); u.wrap(q, X, y + 3, W, AMBER); y += u.lines(q, W) * 10 + 3; }
         u.wrap(L("Ключ лежит в бункере, когда тот открыт. Принеси его к замку и нажми: за каждый ключ платят, когда хранилище вскроют.", "A key lies in the bunker while that is open. Bring it to a lock and press: every key is paid for when the vault is opened."), X, y + 3, W, DIM);
     }
     private static int line(Ui u, String name, String s, int col, String to, int X, int y, int W) {

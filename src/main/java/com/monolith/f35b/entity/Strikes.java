@@ -99,7 +99,7 @@ public final class Strikes {
         }
         Vec3 at = down >= 60 ? mark : new Vec3(mark.x, mark.y - Math.max(0, down - 3), mark.z);
         tell(l, at, 9);
-        l.explode(by, at.x, at.y + 1, at.z, 16f, Level.ExplosionInteraction.TNT);
+        Blow.burst(l, by, by, at.x, at.y + 1, at.z, 16f, Level.ExplosionInteraction.TNT);
         crater(l, at, 17, by);
         for (double y = at.y + 8; y < mark.y + 4; y += 7) crater(l, new Vec3(at.x, y, at.z), 14, by);      // the whole height of the building goes with it
         if (l.getGameRules().get(GameRules.MOB_GRIEFING)) {
@@ -187,9 +187,9 @@ public final class Strikes {
                 if (!orb || s.y > 0) s.level.playSound(null, s.x, y + 20, s.z, com.monolith.f35b.MonolithF35B.SND_INCOMING, net.minecraft.sounds.SoundSource.BLOCKS, 1f, orb ? 1.5f : s.kind == 1 ? 0.75f : 1f);
                 ShellEntity f = ShellEntity.fall(s.level, s.vehicle, s.gunner, from, dir, orb ? ShellEntity.WARHEAD : s.kind == 1 ? ShellEntity.ATACMS : ShellEntity.GMLRS); if (!s.body.isEmpty()) f.from(s.body);
             } else if (s.stage == 2) {
-                s.level.explode(s.vehicle, s.x, s.y, s.z, 5f, Level.ExplosionInteraction.TNT);
+                Blow.burst(s.level, s.vehicle, s.gunner, s.x, s.y, s.z, 5f, Level.ExplosionInteraction.TNT);
             } else {                                                     // the ring of secondary explosions of a heavy warhead
-                s.level.explode(s.vehicle, s.x, s.y, s.z, 6.5f, Level.ExplosionInteraction.TNT);
+                Blow.burst(s.level, s.vehicle, s.gunner, s.x, s.y, s.z, 6.5f, Level.ExplosionInteraction.TNT);
             }
         }
     }
@@ -209,7 +209,7 @@ public final class Strikes {
     /** Seven tonnes of fuel-air explosive: a shallow bowl, but the fire and the pressure reach fifty blocks and go round corners. */
     private static void father(ServerLevel l, Vec3 at, Entity vehicle, Entity gunner) {
         tell(l, at, 1); tell(l, at, 2);
-        l.explode(vehicle, at.x, at.y + 1.5, at.z, 14f, Level.ExplosionInteraction.TNT);
+        Blow.burst(l, vehicle, gunner, at.x, at.y + 1.5, at.z, 14f, Level.ExplosionInteraction.TNT);
         crater(l, at, 9, vehicle);
         for (int ring = 1; ring <= 3; ring++) for (int i = 0; i < ring * 6; i++) {
             Strike s = new Strike();
@@ -224,7 +224,7 @@ public final class Strikes {
             if (k <= 0) continue;
             if (e instanceof PickupEntity t) t.blast(k); else if (e instanceof TankEntity t) t.damage += k * 0.8 / (t.spec().blast * t.cover()); else if (e instanceof TruckEntity t) t.damage += k * 1.3;
             else if (e instanceof HeliEntity t) t.damage += k * 1.3; else if (e instanceof AircraftEntity t) t.st.damage += k; else if (e instanceof RigEntity t) t.damage += k;
-            else if (e.getVehicle() == null) { e.hurtServer(l, l.damageSources().explosion(vehicle, gunner), (float) (k * 55)); e.igniteForSeconds(8); }
+            else if (e.getVehicle() == null) { e.hurtServer(l, Blow.shell(l, vehicle, gunner), (float) (k * 55)); e.igniteForSeconds(8); }
         }
     }
 
@@ -233,8 +233,8 @@ public final class Strikes {
         boolean deep = kind == 5, light = kind == 4, heavy = kind == 1 || deep;
         Vec3 at = heavy ? pierce(l, hit, deep ? 14 : 3, deep ? 40 : 16) : hit;
         for (var p : l.players()) if (p.distanceToSqr(at) < (heavy ? 3000. * 3000 : 1100 * 1100)) ServerPlayNetworking.send(p, new ModNetwork.Blast(at.x, deep ? Math.max(at.y, hit.y) : at.y, at.z, deep ? 1 : kind));
-        if (kind == 3) l.explode(vehicle, at.x, at.y + 1.2, at.z, 5f, Level.ExplosionInteraction.TNT);   // fire and pressure; the ground burns in BlastClient
-        else l.explode(vehicle, at.x, at.y + 0.6, at.z, deep ? 16f : light ? 4.5f : heavy ? 13f : kind == 2 ? 7f : 6.5f, Level.ExplosionInteraction.TNT);
+        if (kind == 3) Blow.burst(l, vehicle, gunner, at.x, at.y + 1.2, at.z, 5f, Level.ExplosionInteraction.TNT);   // fire and pressure; the ground burns in BlastClient
+        else Blow.burst(l, vehicle, gunner, at.x, at.y + 0.6, at.z, deep ? 16f : light ? 4.5f : heavy ? 13f : kind == 2 ? 7f : 6.5f, Level.ExplosionInteraction.TNT);
         if (heavy) for (int i = 0; i < 8; i++) {
             Strike s = new Strike();
             double a = i * Math.PI / 4;
@@ -250,7 +250,7 @@ public final class Strikes {
             if (k <= 0) continue;
             if (e instanceof PickupEntity t) t.blast(k); else if (e instanceof TankEntity t) t.damage += k / (t.spec().blast * t.cover()); else if (e instanceof TruckEntity t) t.damage += k * 1.3;
             else if (e instanceof HeliEntity t) t.damage += k * 1.3; else if (e instanceof AircraftEntity t) t.st.damage += k * 1.3; else if (e instanceof RigEntity t) t.damage += k * (t.spec.kin == com.monolith.f35b.physics.Rig.TOS ? 0.8 : 1.2);
-            else if (e.getVehicle() == null) e.hurtServer(l, l.damageSources().explosion(vehicle, gunner), (float) (k * (heavy ? 70 : kind == 3 ? 60 : 34)));
+            else if (e.getVehicle() == null) e.hurtServer(l, Blow.shell(l, vehicle, gunner), (float) (k * (heavy ? 70 : kind == 3 ? 60 : 34)));
             if (kind == 3 && e.getVehicle() == null && k > 0.1) e.igniteForSeconds(6);
         }
     }
@@ -356,7 +356,7 @@ public final class Strikes {
     /** High explosive from the 152 mm gun: fire and earth of a small rocket, a shallower hole. */
     static void shell152(ServerLevel l, Vec3 at, Entity hit, Entity vehicle, Entity gunner, double size) {
         for (var p : l.players()) if (p.distanceToSqr(at) < 900 * 900) ServerPlayNetworking.send(p, new ModNetwork.Blast(at.x, at.y, at.z, 0));
-        l.explode(vehicle, at.x, at.y + 0.3, at.z, (float) (5.5 * Math.sqrt(size)), Level.ExplosionInteraction.TNT);
+        Blow.burst(l, vehicle, gunner, at.x, at.y + 0.3, at.z, (float) (5.5 * Math.sqrt(size)), Level.ExplosionInteraction.TNT); if (hit instanceof net.minecraft.world.entity.LivingEntity && !(hit.getVehicle() instanceof MonolithVehicle)) Blow.body(l, hit, vehicle, gunner, ShellEntity.HE152);
         crater(l, at, 3.4 * Math.sqrt(size), vehicle);
         for (Entity e : l.getEntities(vehicle, new net.minecraft.world.phys.AABB(at, at).inflate(8 * size))) {
             double k = 0.5 * size * (1 - Math.sqrt(e.distanceToSqr(at)) / (8 * size));
@@ -386,7 +386,7 @@ public final class Strikes {
         }
     }
     static void flak(ServerLevel l, Vec3 at, Entity hit, Entity vehicle, Entity gunner, double k) {
-        l.explode(vehicle, at.x, at.y, at.z, k > 1 ? 3.5f : 2.2f, Level.ExplosionInteraction.NONE);
+        Blow.burst(l, vehicle, gunner, at.x, at.y, at.z, k > 1 ? 3.5f : 2.2f, Level.ExplosionInteraction.NONE);
         l.sendParticles(com.monolith.f35b.Fx.EXPLOSION_EMITTER, true, true, at.x, at.y, at.z, 1, 0, 0, 0, 0);
         l.sendParticles(com.monolith.f35b.Fx.LARGE_SMOKE, true, true, at.x, at.y, at.z, 30, 1, 1, 1, 0.06);
         l.playSound(null, at.x, at.y, at.z, com.monolith.f35b.MonolithF35B.SND_BLAST, net.minecraft.sounds.SoundSource.BLOCKS, 0.7f, 1.5f);
@@ -395,7 +395,7 @@ public final class Strikes {
         else if (hit instanceof LunEntity t) t.damage += 0.07 * k;
         else if (hit instanceof PickupEntity t) t.blast(0.6);
         else if (hit instanceof TruckEntity t) t.damage += 0.5; else if (hit instanceof RigEntity t) t.damage += 0.35;
-        else if (hit != null && hit.getVehicle() == null) hit.hurtServer(l, l.damageSources().explosion(vehicle, gunner), (float) (60 * k));
+        else if (hit != null && hit.getVehicle() == null) hit.hurtServer(l, Blow.shell(l, vehicle, gunner), (float) (60 * k));
     }
 
     /** Vanilla explosions leave walls half standing. A warhead this size does not: a ragged bowl, sparing only obsidian and the like. */

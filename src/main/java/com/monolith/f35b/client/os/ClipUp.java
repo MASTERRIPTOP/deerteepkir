@@ -42,7 +42,7 @@ public final class ClipUp {
     public static void gif(String channel, Path p) {
         if (!one()) return; making = 0; int most = Math.min(8 << 20, Math.max(1 << 20, Os.clip));
         Store.WORK.execute(() -> {
-            byte[] b = null; try { if (Files.size(p) <= Media.MOST * 2) { Slim.Made m = Slim.film(Files.readAllBytes(p), most, k -> making = Math.min(99, k)); if (m != null) b = m.data(); } } catch (IOException | RuntimeException | LinkageError e) { System.err.println("[monolith_f35b] gif: " + e); }
+            byte[] b = null; try { if (Files.size(p) <= Media.MOST * 2) { Slim.Made m = Slim.film(Files.readAllBytes(p), most, false, k -> making = Math.min(99, k)); if (m != null) b = m.data(); } } catch (IOException | RuntimeException | LinkageError e) { System.err.println("[monolith_f35b] gif: " + e); }
             byte[] d = b; Minecraft.getInstance().execute(() -> { making = -1; if (d == null) { Os.note(L("Из этого видео гифка не вышла", "No GIF came of this film")); return; } send(channel, "gif", p.getFileName().toString(), d); });
         });
     }

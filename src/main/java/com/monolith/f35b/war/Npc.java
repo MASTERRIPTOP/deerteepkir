@@ -23,8 +23,8 @@ public final class Npc {
      * @param nade ticks between two grenades of one man, 0 none  @param call how far their shout is heard, metres
      */
     public record Level(String id, double health, int armour, double spread, int react, double sight, double speed, int nade, int call, boolean cover, boolean flank) { }
-    public static final Level EASY = new Level("easy", 0.7, 6, 2.2, 26, 0.75, 0.95, 0, 14, false, false), NORMAL = new Level("normal", 1, 10, 1.2, 12, 1, 1, 420, 28, true, false),
-            HARD = new Level("hard", 1.45, 14, 1, 7, 1.2, 1.06, 280, 45, true, true), CORE = new Level("hardcore", 2.1, 18, 0.8, 4, 1.4, 1.12, 170, 70, true, true);
+    public static final Level EASY = new Level("easy", 0.5, 2, 2.4, 28, 0.75, 0.95, 0, 14, false, false), NORMAL = new Level("normal", 0.7, 4, 1.5, 15, 1, 1, 480, 28, true, false),
+            HARD = new Level("hard", 0.95, 7, 1.2, 10, 1.1, 1.04, 340, 40, true, true), CORE = new Level("hardcore", 1.25, 9, 1, 7, 1.25, 1.08, 260, 55, true, true);
     public static final List<Level> LEVELS = List.of(EASY, NORMAL, HARD, CORE);
 
     public static final class Main {

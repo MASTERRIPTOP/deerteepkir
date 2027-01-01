@@ -114,13 +114,13 @@ public class GearRenderer implements ArmorRenderer {
     private static final Map<String, Deep> DEEP = new HashMap<>();
     static Deep deep(String id) {
         ObjMesh o = mesh(id); if (o.parts.isEmpty()) return Deep.SKIN;
-        return DEEP.computeIfAbsent(id, k -> { ObjMesh.Part t = o.get("torso"); return new Deep(-Marks.far(t, 2, -1, -2, -3.4f, 3.4f, 17.5f, 23), Marks.far(t, 2, 1, 2, -4.2f, 4.2f, 13.5f, 23)); });
+        return DEEP.computeIfAbsent(id, k -> { ObjMesh.Part t = o.get("torso"); return new Deep(-Marks.far(t, 2, -1, -2, -3.4f, 3.4f, 17.5f, 23), Marks.back(t)); });
     }
     /** What of his clothes the pack has to go over. */
     static Deep deep(ItemStack chest) {
         Gear g = Gear.of(chest); Deep d = g != null ? deep(g.id()) : chest.isEmpty() || chest.getItem() instanceof com.monolith.f35b.suit.ExoItem ? Deep.SKIN : new Deep(3.1f, 3.1f);
         com.monolith.f35b.suit.Exo.Frame f = com.monolith.f35b.suit.Exo.of(chest).body(); if (f == null) return d;
-        Deep x = deep("suit_x_" + f.key); return new Deep(Math.max(d.front, x.front), d.rear + x.rear - 2);                      // the frame carries it
+        Deep x = deep("suit_x_" + f.key); return new Deep(Math.max(d.front, x.front), d.rear + .6f);                      // the back of the frame stands inside the pack, which hangs on it: the pack itself lies against the man
     }
     /** A pack: the straps go round the wearer and whatever he has on, the bag itself rests against his back; it bobs with his stride. */
     static void pack(Worn w, HumanoidRenderState s, PoseStack ps, SubmitNodeCollector out, int light, ModelPart body, Deep d) {

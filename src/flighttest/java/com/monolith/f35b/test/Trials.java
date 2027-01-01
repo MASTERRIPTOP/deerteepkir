@@ -1997,6 +1997,13 @@ public final class Trials extends Autopilot {
     }
     // ================================================================== the camera of the pocket computer
     static java.nio.file.Path newest(java.nio.file.Path dir, String end) { try (var l = java.nio.file.Files.list(dir)) { return l.filter(q -> q.getFileName().toString().endsWith(end)).max(java.util.Comparator.comparingLong(q -> q.toFile().lastModified())).orElse(null); } catch (java.io.IOException e) { return null; } }
+    /** Of a film with sound: how many seconds of it there are, and how loud the loudest quarter of a second is. */
+    static double[] heard(byte[] b) {
+        int rate = 0; java.io.ByteArrayOutputStream o = new java.io.ByteArrayOutputStream(); for (int i = 12; i + 12 < 400; i++) if (b[i] == 'a' && b[i + 1] == 'u' && b[i + 2] == 'd' && b[i + 3] == 's') rate = le(b, i + 24) / 2;
+        int p = 0; for (int i = 200; i < 400; i++) if (b[i] == 'm' && b[i + 1] == 'o' && b[i + 2] == 'v' && b[i + 3] == 'i') { p = i + 4; break; } if (rate <= 0 || p == 0) return new double[2];
+        while (p + 8 <= b.length && b[p] == '0') { int n = le(b, p + 4); if (b[p + 2] == 'w') o.write(b, p + 8, n); p += 8 + n + (n & 1); } byte[] s = o.toByteArray(); double most = 0; int q = rate / 4 * 2;
+        for (int i = 0; i + q <= s.length; i += q) { double e = 0; for (int k = 0; k < q; k += 2) { double v = (short) (s[i + k] & 255 | s[i + k + 1] << 8); e += v * v; } most = Math.max(most, Math.sqrt(e / (q / 2))); } return new double[]{s.length / 2.0 / rate, most};
+    }
     static int le(byte[] b, int i) { return b[i] & 255 | (b[i + 1] & 255) << 8 | (b[i + 2] & 255) << 16 | (b[i + 3] & 255) << 24; }
     void camera() {
         final int X = 161000; say("=== camera === " + (System.currentTimeMillis() - began) / 1000 + " s"); clean(X); sweep(); calm(); cmd("gamemode creative @a");
@@ -2022,7 +2029,9 @@ public final class Trials extends Autopilot {
             at(X + 0.5, -58, 6.5, X + 0.5, -58, -6); put("tigr", X + 0.5, -59.2, 0.5, yaw(40), V3.ZERO); waitTicks(40);
             run(m -> { try { var c = Class.forName("com.monolith.f35b.client.os.AppsMedia$Finder").getDeclaredMethod("open"); c.setAccessible(true); c.invoke(null); } catch (ReflectiveOperationException e) { throw new RuntimeException(e); } }); waitTicks(10);
             long before = System.currentTimeMillis(); sleep(1100);
+            long[] tone = {0}; long tone0 = System.nanoTime(); com.monolith.f35b.client.voice.Talker.instead = () -> { if (tone[0] >= (System.nanoTime() - tone0) / 20_000_000L) return null; short[] fr = new short[480]; for (int i = 0; i < 480; i++) fr[i] = (short) (6000 * Math.sin(2 * Math.PI * 440 * (tone[0] * 480 + i) / 24000)); tone[0]++; return fr; };
             run(m -> com.monolith.f35b.client.os.Shots.film(true)); check(get(m -> com.monolith.f35b.client.os.Shots.filming()), "filming begins"); waitTicks(50); shot("cam_2_filming");
+            run(m -> m.getSoundManager().play(net.minecraft.client.resources.sounds.SimpleSoundInstance.forUI(net.minecraft.sounds.SoundEvents.ANVIL_LAND, 1f, 1f)));
             run(m -> m.screen.onClose()); waitTicks(5); check(get(m -> m.screen == null && com.monolith.f35b.client.os.Shots.filming()), "with the viewfinder put away the camera films on");
             hold(o -> o.keyLeft); waitTicks(30); shot("cam_3_filming_on"); waitTicks(30); release(o -> o.keyLeft); int secs = get(m -> com.monolith.f35b.client.os.Shots.seconds());
             run(m -> com.monolith.f35b.client.os.Shots.film(false));
@@ -2031,7 +2040,7 @@ public final class Trials extends Autopilot {
             byte[] b; try { b = java.nio.file.Files.readAllBytes(f); } catch (java.io.IOException e) { check(false, "the film can be read: " + e); return; }
             int frames = le(b, 48), each = le(b, 32), w = le(b, 64), h = le(b, 68);
             say(String.format(Locale.ROOT, "film: %d bytes, %d pictures of %d x %d, %d ms between two, filmed for %d s", b.length, frames, w, h, each / 1000, secs));
-            check(new String(b, 0, 4).equals("RIFF") && new String(b, 8, 4).equals("AVI ") && le(b, 4) == b.length - 8, "it is an AVI whose length is written rightly"); check(frames >= 12 && w >= 320 && w <= 1024 && h > 0, "with pictures in it: " + frames + " of " + w + " x " + h);
+            check(new String(b, 0, 4).equals("RIFF") && new String(b, 8, 4).equals("AVI ") && le(b, 4) == b.length - 8, "it is an AVI whose length is written rightly"); com.monolith.f35b.client.voice.Talker.instead = null; double[] hd = heard(b); check(hd[0] > secs - 2.5 && hd[0] < secs + 2.5 && hd[1] > 900, String.format(Locale.ROOT, "and it is heard: %.1f s of sound in %d s, as loud as %.0f", hd[0], secs, hd[1])); check(frames >= 12 && w >= 320 && w <= 1024 && h > 0, "with pictures in it: " + frames + " of " + w + " x " + h);
             check(Math.abs(frames * (each / 1000.0) / 1000.0 - secs) < 2.5, "and it lasts as long as it was filmed: " + frames * (each / 1000.0) / 1000.0 + " s for " + secs);
             check(frames >= secs * 9, "half of it was filmed with the viewfinder put away, and no half is missing: " + frames + " pictures in " + secs + " s");
             try {                                                                                 // the last picture but one was taken with no viewfinder open: the world must be on it
@@ -2844,9 +2853,9 @@ public final class Trials extends Autopilot {
             run(m -> m.options.hideGui = false); view(CameraType.FIRST_PERSON); cmd("gamemode survival @a"); at(H - 30.5, -60, 6.5, H - 30.5, -59.2, 0); run(m -> m.player.getAbilities().flying = false); run(m -> m.player.getInventory().setSelectedSlot(8));
             for (String w : new String[]{"cherenkov", "monolith", "iron", "reb", "ops1", "ru"}) { cmd("item replace entity @a armor.chest with monolith_f35b:suit_" + w); waitTicks(14); shot("sleeve_" + w); }
             srv(l -> { var w = stack("suit_cherenkov"); new com.monolith.f35b.suit.Exo("heavy", 10000, "", "", 0).onto(w); Mate.wear(l.players().get(0), net.minecraft.world.entity.EquipmentSlot.CHEST, w); return 0; }); waitTicks(14); shot("sleeve_cherenkov_frame"); cmd("clear @a");
-            int N = H + 300; cmd("gamemode creative @a"); cmd("time set 18000"); cmd("effect give @a resistance 600 4 true"); cmd("tp @a " + N + ".5 -60 9 180 0"); waitTicks(20); cmd("execute positioned " + N + ".5 -60 -10.5 run monolith npc base 16 hardcore"); waitTicks(60); run(m -> m.options.hideGui = true); int seen = 0;
-            for (int i = 0; i < 6; i++) { int k = i; boolean there = srv(l -> { var all = l.getEntitiesOfClass(com.monolith.f35b.entity.SoldierEntity.class, new net.minecraft.world.phys.AABB(N - 70, -64, -80, N + 70, -30, 60)); all.sort(java.util.Comparator.comparingInt(e -> e.role == com.monolith.f35b.entity.SoldierEntity.HEAVY ? 0 : e.role)); if (k >= all.size()) return false; var e = all.get(k); double a = Math.toRadians(e.getYRot()); l.players().get(0).teleportTo(l, e.getX() - Math.sin(a) * 4.5, e.getY() - 1.1, e.getZ() + Math.cos(a) * 4.5, java.util.Set.of(), e.getYRot() + 180, -9, false); return true; }); if (!there) break; waitTicks(14); shot("night_" + i); seen++; }
-            check(seen >= 4, "soldiers looked at from below by night: " + seen); run(m -> m.options.hideGui = false); cmd("time set 6000"); sweep();
+            int N = H + 300; cmd("gamemode creative @a"); cmd("time set 18000"); cmd("effect give @a resistance 600 4 true"); cmd("tp @a " + N + ".5 -60 9 180 0"); waitTicks(20); cmd("execute positioned " + N + ".5 -60 -10.5 run monolith npc base 16 hardcore"); waitTicks(60); run(m -> m.options.hideGui = true); cmd("gamemode spectator @a"); int seen = 0;
+            for (int i = 0; i < 6; i++) { int k = i; boolean there = srv(l -> { var all = l.getEntitiesOfClass(com.monolith.f35b.entity.SoldierEntity.class, new net.minecraft.world.phys.AABB(N - 70, -64, -80, N + 70, -30, 60)); all.sort(java.util.Comparator.comparingInt(e -> e.role == com.monolith.f35b.entity.SoldierEntity.HEAVY ? 0 : e.role)); if (k >= all.size()) return false; var e = all.get(k); double a = Math.toRadians(e.getYRot()); l.players().get(0).teleportTo(l, e.getX() - Math.sin(a) * 4.5, e.getY() - 0.3, e.getZ() + Math.cos(a) * 4.5, java.util.Set.of(), e.getYRot() + 180, -4, false); return true; }); if (!there) break; waitTicks(14); shot("night_" + i); seen++; }
+            check(seen >= 4, "soldiers looked at from below by night: " + seen); cmd("gamemode creative @a"); run(m -> m.options.hideGui = false); cmd("time set 6000"); sweep();
         });
         each("the Warden", () -> {
             sweep(); int Z = X + 400; cmd("tp @a " + Z + ".5 -60 9 180 0"); waitTicks(60); cmd("execute positioned " + Z + ".5 -60 -4.5 run monolith npc base 1 hardcore warden"); waitTicks(30);

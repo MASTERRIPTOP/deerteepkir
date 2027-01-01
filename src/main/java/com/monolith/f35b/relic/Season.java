@@ -34,7 +34,7 @@ public final class Season {
             case "keys" -> { if (w.length > 3) for (String k : w[2].split("\\+")) { int i = List.of(Relics.ROMAN).indexOf(k); if (i >= 0) o.putString("k" + (i + 1), w[3]); } }
             case "locks" -> o.putInt("in", 0);
             case "lock" -> { int i = w.length < 3 ? -1 : List.of(Relics.ROMAN).indexOf(w[2]); if (i >= 0) { o.putInt("in", o.getIntOr("in", 0) | 1 << i); if (w.length > 3) o.putString("l" + (i + 1), w[3]); } }
-            case "citadel" -> { o.putInt("cx", num(v.get("x"), 0)); o.putInt("cy", num(v.get("y"), 64)); o.putInt("cz", num(v.get("z"), 0)); }
+            case "citadel" -> { o.putInt("cx", num(v.get("x"), 0)); o.putInt("cy", num(v.get("y"), 64)); o.putInt("cz", num(v.get("z"), 0)); o.putBoolean("pass", "1".equals(v.get("pass"))); }
             case "fresh" -> o.putInt("rmin", num(v.get("min"), 0));
             default -> { }
         }

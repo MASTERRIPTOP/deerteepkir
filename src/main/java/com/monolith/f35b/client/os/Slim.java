@@ -18,20 +18,30 @@ final class Slim {
     record Made(byte[] data, int secs, boolean cut) { }
     private static final int[][] STEPS = {{640, 66}, {560, 60}, {480, 56}, {400, 50}, {320, 44}}; private static final double FPS = 12;
 
-    /** @param how told from 0 to 100 as it goes @return null when it is too large and cannot be made smaller: a film with sound */
-    static Made film(byte[] avi, int most, IntConsumer how) throws IOException {
-        Reel.Film f = new Reel.Film(avi); if (avi.length <= most) return new Made(avi, Math.max(1, f.ms() / 1000), false); if (f.sound.length > 0) return null;
-        double each = Math.max(1000 / FPS, f.perFrame); int n = (int) Math.max(1, f.frames * f.perFrame / each); long room = (most - 8192L) / n - 24;
+    /** @param how told from 0 to 100 as it goes @return null when it is too large and cannot be made smaller */
+    static Made film(byte[] avi, int most, IntConsumer how) throws IOException { return film(avi, most, true, how); }
+    /** @param heard whether its sound comes along: one channel, 22050 a second, whatever it was before */
+    static Made film(byte[] avi, int most, boolean heard, IntConsumer how) throws IOException {
+        Reel.Film f = new Reel.Film(avi); if (avi.length <= most) return new Made(avi, Math.max(1, f.ms() / 1000), false); short[] pcm = heard && f.sound.length > 64 ? sound(f.sound, f.ms()) : new short[0]; int rate = com.monolith.f35b.client.sound.Mic.RATE, said = 0;
+        if (pcm.length * 2L > most * 3L / 10) { short[] half = new short[pcm.length / 2]; for (int i = 0; i < half.length; i++) half[i] = (short) (pcm[i * 2] + pcm[i * 2 + 1] >> 1); pcm = half; rate /= 2; if (pcm.length * 2L > most * 3L / 10) pcm = new short[0]; }          // the picture comes first
+        boolean loud = pcm.length > 0; int HEAD = loud ? Avi.HEARD : Avi.HEAD, MOVI = loud ? Avi.HEARD_MOVI : Avi.MOVI;
+        double each = Math.max(1000 / FPS, f.perFrame); int n = (int) Math.max(1, f.frames * f.perFrame / each); long room = (most - 8192L - pcm.length * 2L) / n - (loud ? 56 : 24);
         int[] step = STEPS[STEPS.length - 1]; double size = 0;
         for (int[] s : STEPS) { long sum = 0; for (int k = 0; k < 6; k++) sum += small(f, (int) ((k + 0.5) * n / 6 * each / f.perFrame), s).length; size = sum / 6.0; step = s; if (size * 1.12 < room) break; }
-        ByteArrayOutputStream out = new ByteArrayOutputStream(Math.min(most, (int) Math.min(Integer.MAX_VALUE, (long) (size * n * 1.1)))); out.write(new byte[Avi.HEAD]); List<int[]> index = new ArrayList<>(); int largest = 0, w = 0, h = 0; boolean cut = false;
+        ByteArrayOutputStream out = new ByteArrayOutputStream(Math.min(most, (int) Math.min(Integer.MAX_VALUE, (long) (size * n * 1.1)))); out.write(new byte[HEAD]); List<int[]> index = new ArrayList<>(); int pictures = 0; int largest = 0, w = 0, h = 0; boolean cut = false;
         for (int i = 0; i < n; i++) {
             byte[] j = small(f, (int) (i * each / f.perFrame), step); if (w == 0) { int[] q = size(j); w = q[0]; h = q[1]; }
-            if (out.size() + j.length + (index.size() + 2) * 16L + 64 > most) { cut = true; break; }
-            index.add(new int[]{out.size() - Avi.MOVI, j.length}); out.write(Avi.mark(j.length)); out.write(j); if ((j.length & 1) != 0) out.write(0); largest = Math.max(largest, j.length); how.accept((int) (100L * i / n));
+            int to = loud ? (int) Math.min(pcm.length, Math.round((i + 1) * each * rate / 1000)) : 0; if (out.size() + j.length + Math.max(0, to - said) * 2L + (index.size() + 4) * 16L + 64 > most) { cut = true; break; }
+            index.add(new int[]{out.size() - MOVI, j.length}); pictures++; out.write(Avi.mark(j.length)); out.write(j); if ((j.length & 1) != 0) out.write(0);
+            if (to > said) { index.add(new int[]{out.size() - MOVI, (to - said) * 2, 1}); out.write(Avi.mark((to - said) * 2, true)); out.write(Avi.bytes(pcm, said, to - said)); said = to; } largest = Math.max(largest, j.length); how.accept((int) (100L * i / n));
         }
-        if (index.isEmpty()) return null; int end = out.size(); out.write(Avi.index(index)); byte[] b = out.toByteArray(); long ms = Math.round(index.size() * each); System.arraycopy(Avi.head(index.size(), (int) Math.round(each * 1000), w, h, largest, end, b.length, ms), 0, b, 0, Avi.HEAD);
+        if (index.isEmpty()) return null; int end = out.size(); out.write(Avi.index(index)); byte[] b = out.toByteArray(); long ms = Math.round(pictures * each); System.arraycopy(Avi.head(pictures, (int) Math.round(each * 1000), w, h, largest, end, b.length, ms, loud ? said : -1, rate), 0, b, 0, HEAD);
         return new Made(b, (int) Math.max(1, ms / 1000), cut);
+    }
+    private static short[] sound(byte[] file, int ms) throws IOException {
+        int rate = com.monolith.f35b.client.sound.Mic.RATE, most = (int) ((ms + 500L) * rate / 1000), k = 0; short[] o = new short[most + 4], two = new short[8192];
+        try (Pcm p = Pcm.open(file, 0)) { for (int g; k < most && (g = p.pull(two, 0, 4096)) > 1; ) for (int q = 0; q + 1 < g && k < most; q += 2) o[k++] = (short) ((two[q * 2] + two[q * 2 + 1] + two[q * 2 + 2] + two[q * 2 + 3]) >> 2); }
+        return Arrays.copyOf(o, k);
     }
     private static byte[] small(Reel.Film f, int k, int[] s) throws IOException {
         k = Math.max(0, Math.min(f.frames - 1, k)); while (k > 0 && f.len[k] < 16) k--;                       // an empty one means: as before

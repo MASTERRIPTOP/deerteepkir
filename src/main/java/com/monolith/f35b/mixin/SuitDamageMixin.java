@@ -16,6 +16,7 @@ public abstract class SuitDamageMixin {
     private float monolith$plates(float d, ServerLevel l, DamageSource s) {
         Player p = (Player) (Object) this;
         if (p.isPassenger()) { float k = com.monolith.f35b.entity.Glass.left(p, s, d); if (k <= 0) return 0; d *= k; }                // nothing left: the game takes that for no blow at all
+        if (s.is(com.monolith.f35b.entity.Blow.SHELL)) return com.monolith.f35b.entity.Blow.through(com.monolith.f35b.suit.Gears.plate(p, s, d), Gear.through(p, true));      // a shell of a tank is not a bullet
         return s.is(DamageTypeTags.BYPASSES_INVULNERABILITY) ? d : com.monolith.f35b.suit.Gears.plate(p, s, d) * Gear.through(p, s.is(DamageTypeTags.IS_EXPLOSION));
     }
 }

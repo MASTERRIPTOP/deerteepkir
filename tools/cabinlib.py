@@ -27,7 +27,11 @@ def under(y,x,z0,z1,mat): return ((-x,y,z1),(-x,y,z0),(x,y,z0),(x,y,z1),mat,(0,1
 # where a floor ended short of the wall, or a roof short of what stands behind it, one saw the road and the sky: a sheet a finger's breadth behind closes it
 FILL=dict(tigr=[under(.748,1.10,1.05,2.64,"grey")],baton=[under(.668,.95,.66,2.12,"carpb")],humvee=[under(.610,.72,1.18,2.34,"dark")],marshrut=[under(.708,1.27,-5.0,4.9,"grey")],sanitar=[under(.955,.95,2.25,2.95,"grey")],vihr=[under(.160,.96,.50,.98,"carpd")],
     himars=[((sg*1.02,2.60,-1.418),(sg*1.21,2.60,-1.418),(sg*1.21,1.60,-1.418),(sg*1.02,1.60,-1.418),"dark",(0,0,-1)) for sg in(-1,1)],
-    dalny=[((-1.08,3.078,-3.432),(1.08,3.078,-3.432),(1.08,2.985,-3.432),(-1.08,2.985,-3.432),"dark",(0,0,1))])
+    dalny=[((-1.08,3.078,-3.432),(1.08,3.078,-3.432),(1.08,2.985,-3.432),(-1.08,2.985,-3.432),"dark",(0,0,1))],
+    granit=[((-1.80,4.312,-3.57),(-.555,4.312,-3.57),(-.555,4.292,-1.785),(-1.80,4.292,-1.785),"grey",(0,-1,0)),((-1.80,4.300,-1.788),(-.555,4.300,-1.788),(-.555,4.262,-1.788),(-1.80,4.262,-1.788),"grey",(0,0,-1))],          # the canopy of the body stood for a ceiling, yellow as it is
+    mamont=[((sg*.49,2.76,3.056),(sg*.61,2.76,3.056),(sg*.62,2.16,3.066),(sg*.50,2.16,3.066),"sand",(0,0,-1)) for sg in(-1,1)],
+    kovsh=[((-.56,3.307,-.605),(.56,3.307,-.605),(.56,3.307,-.440),(-.56,3.307,-.440),"grey",(0,-1,0))],
+    bizon=[q for sg in(-1,1) for q in(((sg*.615,1.035,-.93),(sg*.80,1.035,-.53),(sg*.80,.78,-.53),(sg*.615,.78,-.93),"dark",(-sg,0,1)),((sg*.690,.985,-.63),(sg*.800,.985,-.43),(sg*.800,.900,-.43),(sg*.690,.900,-.63),"dark",(-sg,0,1)),((sg*.728,.955,-.62),(sg*.772,.955,-.415),(sg*.772,.905,-.415),(sg*.728,.905,-.62),"dark",(-sg,0,1)))])
 class Cabin:
     def __init__(c,key): c.key=key; c.q={}; c.piv={}; c.crew=[]; c.screens=[]; c.gauges=[]; c.lamps=[]; c.rng=np.random.default_rng(len(key)*77+5); c.cell=.13
     def part(c,n,pivot=(0,0,0),axis=(1,0,0)): c.piv[n]=(tuple(map(float,pivot)),tuple(map(float,nz(axis)))); c.q.setdefault(n,[]); return n

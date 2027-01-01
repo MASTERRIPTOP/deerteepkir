@@ -50,7 +50,7 @@ public final class Warden {
     private static final Map<UUID, Fight> FIGHTS = new HashMap<>();
     private static final double REACH = 26;
 
-    static double health(Npc.Level k) { return Math.min(1024, (k == Npc.EASY ? 260 : k == Npc.NORMAL ? 420 : k == Npc.HARD ? 640 : 900) * Npc.now.warden_health); }
+    static double health(Npc.Level k) { return Math.min(1024, (k == Npc.EASY ? 180 : k == Npc.NORMAL ? 300 : k == Npc.HARD ? 440 : 600) * Npc.now.warden_health); }
     private static double hard(SoldierEntity s) { Npc.Level k = s.drill(); return k == Npc.EASY ? 0.5 : k == Npc.NORMAL ? 0.75 : k == Npc.HARD ? 1 : 1.25; }
 
     static void dress(SoldierEntity s) {
