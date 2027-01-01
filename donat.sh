@@ -41,7 +41,7 @@ sub_filter_last_modified on;
 N
   back(){ if [ -f "$W/conf.was" ]; then cp -a "$W/conf.was" "$CONF"; else rm -f "$CONF"; rm -rf "${WWW:?}/donat"; fi; nginx -t 2>/dev/null && { systemctl reload nginx 2>/dev/null || nginx -s reload; } || true; }
   if ! reload; then local why; why=$(tail -n 3 "$W/donat-nginx.txt"); back; die "nginx не принял настройку, вернул как было. Покажи мне: $why"; fi
-  local i ok=; for i in $(seq 1 10); do if page | grep -F 'id="mlDonat"' >/dev/null; then ok=1; break; fi; sleep 1; done
+  local i ok=; for i in $(seq 1 10); do if page | grep -F "data-shop=\"$SHOP\"" >/dev/null; then ok=1; break; fi; sleep 1; done
   if [ -z "$ok" ]; then back; die "страница не поменялась, вернул как было. Напиши мне об этом"; fi
   rm -rf "${W:?}"; W=
   printf '\n\033[1;32mГОТОВО.\033[0m Открой https://%s/shop.html: четыре статуса и кнопка «Купить».\nКнопка ведёт в магазин %s\n' "$HOST" "$SHOP"
