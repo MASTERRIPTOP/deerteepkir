@@ -1,0 +1,26 @@
+name: donat
+on: { push: { branches: [delivery-ultra], paths: ['donat.sh', 'donat-*.tgz', '.github/workflows/donat.yml'] } }
+permissions: { contents: read }
+jobs:
+  trial:
+    runs-on: ubuntu-latest
+    timeout-minutes: 8
+    steps:
+      - uses: actions/checkout@v4
+      - name: The page of support on a real nginx, and the settings of the game
+        run: |
+          set -eu; which nginx || { sudo apt-get update -qq; sudo apt-get install -y -qq nginx; }; nginx -v; sudo systemctl stop apache2 2>/dev/null || true
+          W=/var/www/monolith-arsenal; sudo mkdir -p $W; sudo openssl req -x509 -newkey rsa:2048 -nodes -days 2 -subj /CN=monolith-arsenal.com -keyout /etc/ssl/private/t.key -out /etc/ssl/certs/t.crt 2>/dev/null
+          printf '<!DOCTYPE html><html><head><meta charset="UTF-8"></head><body>\n<nav class="jump" aria-label="x"><div><a href="#donate">a</a></div></nav>\n<section id="donate"><h2>s</h2>\n<div class="goal" id="goalBox" hidden></div>\n<form id="supportForm" novalidate></form></section>\n<section id="shop"></section></body></html>\n' | sudo tee $W/shop.html >/dev/null
+          printf 'server { listen 80; server_name monolith-arsenal.com; return 301 https://$host$request_uri; }\nserver { listen 443 ssl; server_name monolith-arsenal.com; ssl_certificate /etc/ssl/certs/t.crt; ssl_certificate_key /etc/ssl/private/t.key; root /var/www/monolith-arsenal; gzip on; gzip_proxied any; location / { try_files $uri $uri/ =404; } }\n' | sudo tee /etc/nginx/sites-enabled/monolith >/dev/null; sudo rm -f /etc/nginx/sites-enabled/default; sudo nginx -t; sudo systemctl restart nginx
+          was=$(sha256sum $W/shop.html); get() { curl -fsSk --resolve monolith-arsenal.com:443:127.0.0.1 https://monolith-arsenal.com/$1; }
+          export DN_SRC=file://$PWD; run() { sudo --preserve-env=DN_SRC,MONOLITH_DIR,DN_WWW bash donat.sh "$@"; }
+          echo "== put up"; run; get shop.html | grep -c 'id="mlDonat" data-shop="https://monolitharsenal.easydonate.ru"' | grep -qx 1; get shop.html | tail -n 5; get donat/donat.js | head -c 200; get donat/4.webp | file - | grep -q Web; curl -fsSk --compressed --resolve monolith-arsenal.com:443:127.0.0.1 https://monolith-arsenal.com/shop.html | grep -q mlDonat
+          echo "== twice, another address"; run https://x.easydonate.ru; get shop.html | grep -c mlDonat | grep -qx 1; get shop.html | grep -q 'x.easydonate.ru'
+          echo "== a page that is not known"; sudo mv $W/shop.html $W/keep.html; echo '<html>other</html>' | sudo tee $W/shop.html >/dev/null; if run; then exit 1; fi; sudo mv $W/keep.html $W/shop.html
+          echo "== nginx says no"; sudo rm /etc/nginx/conf.d/monolith-donat.conf; echo 'sub_filter_once maybe;' | sudo tee /etc/nginx/conf.d/a-bad.conf >/dev/null; if run; then exit 1; fi; [ ! -e /etc/nginx/conf.d/monolith-donat.conf ]; sudo rm /etc/nginx/conf.d/a-bad.conf; sudo nginx -t
+          echo "== taken away"; run; run --undo; ! get shop.html | grep -q mlDonat; [ ! -e $W/donat ]; [ "$(sha256sum $W/shop.html)" = "$was" ]
+          echo "== the game"; G=$PWD/g; mkdir -p $G/mods $G/monolith; printf '{"site":"","tiers":[{"id":"volunteer","price":""},{"id":"legend","price":"5 ₽"}],"known_camos":["carbon"]}' > $G/monolith/donate.json; printf '#!/bin/sh\necho "$@" >> /tmp/said\n' | sudo tee /usr/local/bin/monolith >/dev/null; sudo chmod 755 /usr/local/bin/monolith
+          export MONOLITH_DIR=$G DN_WWW=/nowhere; run; cat $G/monolith/donate.json; grep -q '"site": "https://monolitharsenal.easydonate.ru"' $G/monolith/donate.json; grep -q '"99 ₽"' $G/monolith/donate.json; grep -q '"5 ₽"' $G/monolith/donate.json; grep -q 'cmd monolith reload' /tmp/said; run --undo; grep -q '"site": ""' $G/monolith/donate.json
+          export MONOLITH_DIR=/nowhere; if run; then exit 1; fi
+          echo "ALL RIGHT"
