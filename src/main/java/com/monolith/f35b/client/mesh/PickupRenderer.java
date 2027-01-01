@@ -109,7 +109,9 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             if (stands && mesh != null && mesh.get("gun") != null) { right = grip(e, s.v, 0.09f); left = grip(e, s.v, -0.09f); }
             else if (i == 0 && cabin != null && !cabin.crew.isEmpty()) { right = cabin.held(cabin.crew.get(0).right(), s.live); left = cabin.held(cabin.crew.get(0).left(), s.live); }
             String hat = p instanceof SoldierEntity || seat.kind() == Pickup.BED || e.spec == Pickup.V9 || BARE.contains(e.spec.id) ? null : "truck";
-            Crew.Rider r = Crew.one(p, s.q, new Vector3f((float) at.x, (float) at.y + (stands ? 1.62f * k : 0.789f), (float) at.z), az, k, hat, right, left, p instanceof SoldierEntity && stands ? new float[]{0, -s.v[EL] * Mth.RAD_TO_DEG} : null, s.inside, !stands, stands || i == 0, pt);
+            // in the hatch of a carrier a man in a frame is wide and deep: down to the shoulders and back from the glass, or his plates stand before the windscreen
+            boolean wide = i < 2 && seat.kind() != Pickup.BED && com.monolith.f35b.client.cabin.Under.hull(e) != null && p instanceof net.minecraft.world.entity.LivingEntity w && com.monolith.f35b.suit.Exo.of(w.getItemBySlot(net.minecraft.world.entity.EquipmentSlot.CHEST)).body() != null;
+            Crew.Rider r = Crew.one(p, s.q, new Vector3f((float) at.x, (float) at.y + (stands ? 1.62f * k : 0.789f) - (wide ? 0.27f : 0), (float) at.z + (wide ? 0.17f : 0)), az, k, hat, right, left, p instanceof SoldierEntity && stands ? new float[]{0, -s.v[EL] * Mth.RAD_TO_DEG} : null, s.inside, !stands, stands || i == 0, pt);
             if (r != null) s.riders.add(r);
         }
     }

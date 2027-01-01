@@ -269,6 +269,7 @@ public final class CabinMesh {
                 yield List.of(new Motion(g == null ? ZERO : g.pivot, new Quaternionf().rotationX(l.aimEl * laid), ZERO), new Motion(ZERO, new Quaternionf(), at));
             }
             case "door" -> List.of(new Motion(p.pivot, new Quaternionf().rotationY(n.endsWith("l") ? -1.15f * l.door : 1.15f * l.doorR), ZERO));
+            case "rdoor" -> List.of(new Motion(p.pivot, new Quaternionf().rotationY(n.endsWith("l") ? -1.15f * l.rear : 1.15f * l.rearR), ZERO));       // those of the second row
             default -> List.of();
         };
     }

@@ -100,7 +100,7 @@ public final class Gauges {
         l.ru = true; l.name = "";
         l.ramp = v[PickupEntity.GATE]; l.on = v[PickupEntity.ENGINE] > 0.1f; l.rpm = v[PickupEntity.RPM]; l.kmh = Math.abs(v[PickupEntity.SPEED]) * 3.6f; l.temp = l.on ? 0.55f : 0.1f; l.oil = l.on ? 0.45f : 0; l.damage = v[PickupEntity.DAMAGE];
         l.steer = v[PickupEntity.STEER] * (e.spec.mass < 800 ? 1f : 5.5f) / 4.2f; l.lights = v[PickupEntity.LIGHTS] > 0.5f; l.brake = v[PickupEntity.BRAKE] > 0.5f;
-        l.door = smooth(v[PickupEntity.DOOR]) * 1.12f / 1.15f; l.doorR = smooth(v[PickupEntity.DOOR + 1]) * 1.12f / 1.15f;          // the trim inside swings with the door it belongs to
+        l.door = smooth(v[PickupEntity.DOOR]) * 1.12f / 1.15f; l.doorR = smooth(v[PickupEntity.DOOR + 1]) * 1.12f / 1.15f; l.rear = smooth(v[PickupEntity.DOOR + 2]) * 1.12f / 1.15f; l.rearR = smooth(v[PickupEntity.DOOR + 3]) * 1.12f / 1.15f;          // the trim inside swings with the door it belongs to
         return l;
     }
 

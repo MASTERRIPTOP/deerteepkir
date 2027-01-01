@@ -81,7 +81,7 @@ def hull(key,lo,hi,skip=()):
     """Triangles of the hull round the cabin: they keep the light out."""
     T=[]
     for g,q in obj(key).items():
-        if "@glass" in g or g.split("_")[0] in("hub","blade","disc","gear","wheel","pilot")+tuple(skip): continue
+        if "@glass" in g or g.endswith("~") or g.split("_")[0] in("hub","blade","disc","gear","wheel","pilot")+tuple(skip): continue
         p=q[...,:3]; m=p.mean(1); q=p[((m>np.array(lo))&(m<np.array(hi))).all(1)]; T+=[q[:,[0,1,2]],q[:,[0,2,3]]]
     return np.concatenate(T) if T else None
 def small(c,f,x,y,r=.034,step=None,names=("spd","alt","vs"),col=1):
@@ -380,9 +380,9 @@ CIVIL=("duck","shades","phone","cup","napkins","dog","papers","map","mug","cactu
 def rays(T,o,d,far):
     """Does anything stand between o and o+d*far? T: triangles."""
     e1,e2=T[:,1]-T[:,0],T[:,2]-T[:,0]; h=np.cross(d,e2); a=(e1*h).sum(1); ok=np.abs(a)>1e-10; f=np.where(ok,1/np.where(ok,a,1),0); s=o-T[:,0]; u=f*(s*h).sum(1); q=np.cross(s,e1); v=f*(q@d); t=f*(e2*q).sum(1); return bool((ok&(u>-1e-6)&(v>-1e-6)&(u+v<1+1e-6)&(t>1e-4)&(t<far)).any())
-def dashtop(c,key,w,e,kind):
+def dashtop(c,key,w,e,kind,own=False):
     """A car whose dashboard is part of its hull: the things are laid where the board is flat enough, in sight of the driver and clear of the glass."""
-    R=obj(key); tri=lambda q:np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]); A_=[(g,q[...,:3].astype(float)) for g,q in R.items() if not g.endswith("~") and not g.startswith(("flame","link","whip","driver","wheel","swheel","disc"))]; T=np.concatenate([tri(q) for g,q in A_]); S_=np.concatenate([tri(q) for g,q in A_ if "@glass" not in g and not g.startswith("door")])
+    R=obj(key); tri=lambda q:np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]); A_=[(g,q[...,:3].astype(float)) for g,q in R.items() if not g.endswith("~") and not g.startswith(("flame","link","whip","driver","wheel","swheel","disc"))]; A_=A_+[("own",np.array([q[0] for q in c.q["body"]],float))] if own else A_; T=np.concatenate([tri(q) for g,q in A_]); S_=np.concatenate([tri(q) for g,q in A_ if "@glass" not in g and not g.startswith("door")])
     near=lambda Q,z0,z1:Q[(Q[...,2].max(1)>z0)&(Q[...,2].min(1)<z1)&(np.abs(Q[...,0]).min(1)<1.3)&(Q[...,1].max(1)>w[1]-.35)&(Q[...,1].min(1)<e[1]+.35)]; T=near(T,w[2]-1.0,e[2]+.1); S_=near(S_,w[2]-.9,w[2]+.1)
     n=np.cross(S_[:,1]-S_[:,0],S_[:,2]-S_[:,0]); l=np.linalg.norm(n,axis=1); n/=np.maximum(l,1e-12)[:,None]; up=(np.abs(n[:,1])>.90)&(l>1e-9); S_,n=S_[up],n[up]; n*=np.sign(n[:,1])[:,None]; st=.02; X=np.arange(-1.1,1.101,st); Z=np.arange(w[2]-.85,w[2]+.02,st); H=np.full((len(X),len(Z)),np.nan); eyes=[V(*e),V(-e[0],e[1],e[2])]
     for a,b in zip(S_,n):                                                                      # heights of everything flat that looks up
@@ -399,7 +399,7 @@ def dashtop(c,key,w,e,kind):
             a1,b1=(b,a) if turn else (a,b); ia,ib=max(1,int(math.ceil((a1-.01)/st))),max(1,int(math.ceil((b1-.01)/st)))
             for i,j in spots[::2]:
                 x,z=X[i],Z[j]
-                if abs(x-w[0])<.24+a1 and h>.035 or abs(x)>1.05-a1 or any(abs(x-q[0])<a1+q[2]+.03 and abs(z-q[1])<b1+q[3]+.02 for q in done) or i-ia<0 or i+ia>=len(X) or j-ib<0 or j+ib>=len(Z): continue
+                if abs(x-w[0])<.24+a1 and (h>.035 or own and z+b1>w[2]-.33) or abs(x)>1.05-a1 or any(abs(x-q[0])<a1+q[2]+.03 and abs(z-q[1])<b1+q[3]+.02 for q in done) or i-ia<0 or i+ia>=len(X) or j-ib<0 or j+ib>=len(Z): continue
                 P=H[i-ia:i+ia+1,j-ib:j+ib+1]
                 if np.isnan(P).any(): continue
                 gx,gz=np.meshgrid(X[i-ia:i+ia+1]-x,Z[j-ib:j+ib+1]-z,indexing="ij"); M=np.c_[gx.ravel(),gz.ravel(),np.ones(gx.size)]; k,_,_,_=np.linalg.lstsq(M,P.ravel(),rcond=None); res=np.abs(M@k-P.ravel()).max(); tilt=math.degrees(math.atan(math.hypot(k[0],k[1])))
@@ -888,8 +888,12 @@ sys.argv=_a; CARS.update({k:(None,"army") for k in h_all.D["cars"]+h_all.D["rigs
 def cars():
     """Dials, screen, radio and hands for the pick-ups and army lorries; their seats and dashboards are part of the hull mesh."""
     H={"v9":(.82,.02),"shakal":(.79,.06),"shershen":(.85,.02)}
+    OPEN=dict(rys=(-.36,1.11,-.32,.200,28,"army"),skorpion=(-.36,.99,-.52,.182,28,"army"),shmel=(0,.50,-.20,.158,38,"sport"))             # open cars: a wheel worth holding, the rest as it was
     for key in (ONLY or CARS):
-        j=json.load(open(A+"/meshes/"+key+"_parts.json")); j=j.get("parts",j)["swheel"]; w=V(*j["pivot"]); ax=V(*j["axis"]); q=obj(key)["swheel"][...,:3].reshape(-1,3)-w; r=np.linalg.norm(q-(q@ax)[:,None]*ax,axis=1).max(); c=Cabin(key); c.part("swheel",w,ax); p="body"; bar=ax[1]>.9; v9=key in H
+        c=Cabin(key); p="body"
+        if key in OPEN: x_,y_,z_,r,tl,kd=OPEN[key]; saloons.strip(key,[],()); w=V(x_,y_,z_); ax=V(0,math.sin(math.radians(tl)),math.cos(math.radians(tl))); c.part("body"); saloons.helm(c,x_,y_,z_,r,tl,kd,saloons.PAL["red" if kd=="sport" else "army"],col=False); q=np.zeros((1,3)); r+=.014
+        else: j=json.load(open(A+"/meshes/"+key+"_parts.json")); j=j.get("parts",j)["swheel"]; w=V(*j["pivot"]); ax=V(*j["axis"]); q=obj(key)["swheel"][...,:3].reshape(-1,3)-w; r=np.linalg.norm(q-(q@ax)[:,None]*ax,axis=1).max(); c.part("swheel",w,ax)
+        bar=ax[1]>.9; v9=key in H
         if key in LIVE and not bar:                        # a body of the new kind: its dashboard says where the dials and the screen are
             l_=LIVE[key]; K_=l_["clock"]; e=V(l_["seat"][0],l_["seat"][1]+.79,l_["seat"][2]-.06); f=np.cross(ax,nz(np.cross((0,1,0),ax))); rim=lambda a:w+(V(1,0,0)*math.cos(math.radians(a))+f*math.sin(math.radians(a)))*(r-.014); R,L=rim(22),rim(158); g=tilted((K_[0],K_[1],K_[2]+.004),2); hw,hh=K_[3],K_[4]; c.quad(p,g.at(-hw,hh),g.at(hw,hh),g.at(hw,-hh),g.at(-hw,-hh),"black",out=g.n); rr=min(hh*.90,hw*.30)
             c.gauge(p,g.sub(-hw*.50,0,.002),rr,"kmh"); c.gauge(p,g.sub(hw*.50,0,.002),rr,"trpm")
@@ -938,6 +942,9 @@ def crew_kit():
     n=c.part("helmet_truck"); pt=shell(c,n,.265,(.306,.288,.308),"helmet",low(.335,.13,.09,60,30)); c.tube(n,[pt(a,.345,1.012) for a in np.linspace(0,2*math.pi,25)],.011,"strap",6,1); band(c,n,pt,D(-55),D(55),.375,.475,.055,"visor")
     for sg in (-1,1): c.tube(n,[(sg*.285,.16,-.03),(sg*.245,.05,-.10),(sg*.12,-.018,-.20),(0,-.03,-.235)],.010,"strap",7); c.box(n,(sg*.30,.31,-.02),(.012,.022,.07),"dark",bev=.005)
     c.pillow(n,(0,-.022,-.232),(.05,.02,.022),"dark",e=(.7,.7)); c.finish()
+import saloons                                            # the cars for peace have rooms of their own
+saloons.gc=sys.modules[__name__]
+for _k,_f in saloons.SAL.items(): CAB[_k]=_f; CARS.pop(_k,None)
 if __name__=="__main__":
     if sys.argv[1:2]==["cars"] and sys.argv[2:]: ONLY[:]=[k for k in sys.argv[2:] if k in CARS]; sys.argv[2:]=[]
     for k in (sys.argv[1:] or CAB): CAB[k]()

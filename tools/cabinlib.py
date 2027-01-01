@@ -23,6 +23,11 @@ class F:
 def tilted(o,back=0.,turn=0.):
     """Facing backwards along +Z (towards the crew); back: top leans away from the crew, degrees."""
     M=rot((0,1,0),turn)@rot((1,0,0),-back); g=F(o); g.r,g.u,g.n=M@V(1,0,0),M@V(0,1,0),M@V(0,0,1); return g
+def under(y,x,z0,z1,mat): return ((-x,y,z1),(-x,y,z0),(x,y,z0),(x,y,z1),mat,(0,1,0))
+# where a floor ended short of the wall, or a roof short of what stands behind it, one saw the road and the sky: a sheet a finger's breadth behind closes it
+FILL=dict(tigr=[under(.748,1.10,1.05,2.64,"grey")],baton=[under(.668,.95,.66,2.12,"carpb")],humvee=[under(.610,.72,1.18,2.34,"dark")],marshrut=[under(.708,1.27,-5.0,4.9,"grey")],sanitar=[under(.955,.95,2.25,2.95,"grey")],vihr=[under(.160,.96,.50,.98,"carpd")],
+    himars=[((sg*1.02,2.60,-1.418),(sg*1.21,2.60,-1.418),(sg*1.21,1.60,-1.418),(sg*1.02,1.60,-1.418),"dark",(0,0,-1)) for sg in(-1,1)],
+    dalny=[((-1.08,3.078,-3.432),(1.08,3.078,-3.432),(1.08,2.985,-3.432),(-1.08,2.985,-3.432),"dark",(0,0,1))])
 class Cabin:
     def __init__(c,key): c.key=key; c.q={}; c.piv={}; c.crew=[]; c.screens=[]; c.gauges=[]; c.lamps=[]; c.rng=np.random.default_rng(len(key)*77+5); c.cell=.13
     def part(c,n,pivot=(0,0,0),axis=(1,0,0)): c.piv[n]=(tuple(map(float,pivot)),tuple(map(float,nz(axis)))); c.q.setdefault(n,[]); return n
@@ -173,6 +178,9 @@ class Cabin:
     # -------------------------------------------------------------- output
     def finish(c,rays=int(os.environ.get('RAYS',72)),reach=.42,extra=None,check=True):
         """Bakes the shade, then writes both files. extra: more triangles that keep light away (the hull)."""
+        for q in FILL.get(c.key,()): c.quad('body',*q[:4],q[4],out=q[5],cell=.45)
+        if c.key=="himars":                                                       # the posts of the windscreen from within: rubber over the edges of the panes
+            for sg in(-1,1): t,b=np.array((sg*.323,2.630,-3.100)),np.array((sg*.3545,2.000,-3.368)); v=t-b; n=np.cross((1,0,0),v); n/=np.linalg.norm(n); n=n if n[2]>0 else -n; x=np.array((1.,0,0)); R=np.stack([x,v/np.linalg.norm(v),n],1); c.box('body',(t+b)/2+n*.004,(.046,np.linalg.norm(v)/2,.011),"dark",R,bev=.004)
         T=[];
         for n,qs in c.q.items():
             if "@glass" in n or "helmet" in n: continue
@@ -190,6 +198,7 @@ class Cabin:
                 CL.ao(len(p),fp(p),fp(nn),len(tr),fp(np.ascontiguousarray(tr)),fp(np.ascontiguousarray(cc)),rays,fp(np.ascontiguousarray(d)),ctypes.c_float(reach),fp(o)); s=(.34+.66*np.clip(o,0,1)**.85)[inv.reshape(-1)].reshape(k,4)
             out[n]=np.concatenate([P,U,N,s[...,None]],2)
         write_cabin(c.key,out); json.dump(dict(parts={n:dict(pivot=_r(c.piv[n][0]),axis=_r(c.piv[n][1])) for n in c.piv},crew=c.crew,screens=c.screens,gauges=c.gauges,lamps=c.lamps),open(A+"/cabins/"+c.key+".json","w"),separators=(",",":"))
+        import trim; trim.cabin(c.key,say=False)                                 # and what stands out through the skin goes
         print("%-9s %5d quads, %d parts, %d screens, %d needles"%(c.key,tot,len(names),len(c.screens),len(c.gauges)))
 _fine=lambda p:"fine" if p=="body" else p
 def _r(v): return [round(float(x),4) for x in v]

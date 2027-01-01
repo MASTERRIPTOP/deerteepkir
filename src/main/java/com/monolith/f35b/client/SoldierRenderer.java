@@ -143,6 +143,9 @@ public class SoldierRenderer extends HumanoidMobRenderer<SoldierEntity, SoldierR
         private void show(State s) {
             body.visible = leftArm.visible = rightArm.visible = leftLeg.visible = rightLeg.visible = com.monolith.f35b.suit.Gear.of(s.legsEquipment) == null;
             hat.visible = com.monolith.f35b.suit.Gear.of(s.headEquipment) == null && !s.capped;
+            // his head stays on his shoulders, whatever somebody else has made of the pose: one was seen without any
+            head.visible = true; if (!(Math.abs(head.x) < 4)) head.x = 0; if (!(Math.abs(head.y) < 6)) head.y = 0; if (!(Math.abs(head.z) < 6)) head.z = 0;
+            if (!Float.isFinite(head.xRot)) head.xRot = 0; if (!Float.isFinite(head.yRot)) head.yRot = 0; if (!Float.isFinite(head.zRot)) head.zRot = 0;
         }
         private static float ease(float t, float a, float b) { float u = Mth.clamp((t - a) / (b - a), 0, 1); return u * u * (3 - 2 * u); }
         /** The warlord: heavy, wide, and every blow drawn back before it falls. */
