@@ -6,12 +6,12 @@ feast20 roll wide 60 4 drinks*3
 feast21 roll wide 60 4 sing*4:0:83
 feast22 roll wide 60 4 sing*4:83:154
 feast25 roll wide 60 4 slide*5
-feast27 roll wide 60 4 sing*4:83:154
+feast27 roll tall 60 4 round*4
 feast28 roll wide 60 4 slide*5
 feast29 roll wide 60 4 star*3:62:129
 feast30 roll wide 60 4 scoop*5:0:77
 feast31 roll wide 60 4 scoop*5:77:154
-feast32 roll wide 60 4 star*3:62:129
+feast32 roll wide 60 4 round*4
 feast33 roll tall 60 4 slide*5
 feast34 roll tall 60 4 first*3
 feast35 roll tall 60 4 scoop*5:0:77
@@ -23,7 +23,7 @@ feast40 roll wide 60 4 first*3
 feast12 roll tall 60 4 slide*5
 feast15 roll tall 60 4 scoop*5
 feast24 roll wide 60 4 fifth*3
-feast5 roll tall 60 4 fifth*3
+feast5 roll tall 60 4 ride*5
 feast6 roll tall 60 4 drinks*3
 feast26 roll wide 60 4 drinks*3
 feast23 roll wide 60 4 feast*3
