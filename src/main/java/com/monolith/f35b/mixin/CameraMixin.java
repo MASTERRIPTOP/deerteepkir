@@ -113,6 +113,13 @@ public abstract class CameraMixin {
     private float monolith$chase(float distance) {
         return DroneClient.drone != null ? (float) DroneClient.drone.spec.camera() : com.monolith.f35b.client.ShipClient.ship != null ? (float) com.monolith.f35b.client.ShipClient.ship.spec().camera : F35BClient.localJet != null ? (F35BClient.localJet instanceof com.monolith.f35b.entity.JetEntity && F35BClient.localJet.airframe().span > 40 ? F35BClient.localJet.airframe().span > 60 ? 88f : 62f : F35BClient.localJet.airframe().span > 30 ? 44f : 21f) : TankClient.tank != null ? 11f : com.monolith.f35b.client.PickupClient.ride != null ? (float) Math.max(5.5, 3 + com.monolith.f35b.client.PickupClient.ride.spec.tail - com.monolith.f35b.client.PickupClient.ride.spec.nose) : com.monolith.f35b.client.LunClient.ship != null ? 58f : HeliClient.heli != null ? (float) HeliClient.heli.spec().camera : TruckClient.truck != null ? 13f : RigClient.rig != null ? (RigClient.rig.spec.kin == com.monolith.f35b.physics.Rig.TOPOL ? 24f : RigClient.rig.spec.erects ? 18f : 14f) : distance;
     }
+    /** The walls of a ship stop the eye as walls of blocks do: in the hangar it stays in the hangar. */
+    @Inject(method = "getMaxZoom", at = @At("RETURN"), cancellable = true)
+    private void monolith$hull(float distance, org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable<Float> ci) {
+        var mc = Minecraft.getInstance(); if (mc.level == null || mc.player == null) return;
+        float d = ci.getReturnValue(), n = com.monolith.f35b.client.Rooms.back(mc, position(), forwards, d);
+        if (n < d) ci.setReturnValue(n);
+    }
     /** Into a seat, out of it, over to the next one: the eye travels there through the door. */
     @Inject(method = "setup", at = @At("TAIL"))
     private void monolith$entry(net.minecraft.world.level.Level level, net.minecraft.world.entity.Entity entity, boolean detached, boolean mirrored, float pt, CallbackInfo ci) {

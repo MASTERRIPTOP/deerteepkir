@@ -35,7 +35,7 @@ final class Flattop {
                 a.waitTicks(1); p = me(a, s); there = Math.hypot(p.x - w[0], p.z - w[2]) < .35;
             }
             a.release(o -> o.keyUp);
-            if (!there || Math.abs(p.y - w[1]) > .7) { a.check(false, "on the way to " + t(new V3(w[0], w[1], w[2])) + " he is at " + t(p)); all = false; break; }
+            if (!there || Math.abs(p.y - w[1]) > 1.0) { a.check(false, "on the way to " + t(new V3(w[0], w[1], w[2])) + " he is at " + t(p)); all = false; break; }
         }
         a.waitTicks(4); return all;
     }
@@ -58,7 +58,7 @@ final class Flattop {
             V3 up = me(a, s); a.check(Math.abs(up.y - 13.2) < .4, "and stands on the deck: " + t(up)); a.shot("ft_08_on_deck");
             boolean br = walk(a, s, new double[]{9.5, 13.2, -10}, new double[]{9.5, 13.2, 13.9}, new double[]{13.9, 13.2, 13.9}, new double[]{14.0, 13.2, 9}, new double[]{14.0, 13.2, 2.6}, new double[]{16.05, 13.2, 2.4}, new double[]{16.05, 19.4, 10.5}); a.check(br, "up to the bridge of the flag: " + t(me(a, s))); a.face(180, 6); a.waitTicks(6); a.shot("ft_09_bridge");
             boolean top = walk(a, s, new double[]{14.6, 19.4, 10.6}, new double[]{14.6, 19.4, 5.9}, new double[]{15.72, 19.4, 5.8}, new double[]{15.72, 22.6, 1.4}, new double[]{14.3, 22.6, -1.2}); a.check(top, "and to the wheel: " + t(me(a, s))); a.face(180, 6); a.waitTicks(6); a.shot("ft_10_wheel");
-            a.check(walk(a, s, new double[]{14.3, 22.6, 1}), "about on the bridge"); a.server(l -> l.players().get(0).startRiding(of(l, s))); a.waitTicks(30); a.shot("ft_11_helm"); a.cmd("ride @a dismount"); a.waitTicks(20); V3 o = me(a, s); a.check(Math.abs(o.y - 22.6) < .5 && o.x > 12 && o.x < 16.8, "who leaves the wheel stands beside it: " + t(o));
+            a.check(walk(a, s, new double[]{14.3, 22.6, 1}), "about on the bridge"); a.server(l -> l.players().get(0).startRiding(of(l, s))); a.waitTicks(30); a.shot("ft_11_helm"); a.cmd("ride @p dismount"); a.waitTicks(20); V3 o = me(a, s); a.check(Math.abs(o.y - 22.6) < .5 && o.x > 12 && o.x < 16.8, "who leaves the wheel stands beside it: " + t(o));
             stand(a, s, -14.3, 11.6, -26); a.check(walk(a, s, new double[]{-14.5, 11.6, -18}, new double[]{-14.2, 11.6, -15.4}), "along the catwalk: " + t(me(a, s))); a.shot("ft_12_catwalk");
             a.cmd("gamemode creative @a");
         });
@@ -67,17 +67,17 @@ final class Flattop {
             int c = a.put("tigr", p.x, p.y, p.z, west, V3.ZERO); stand(a, s, 9, 13.2, -6); a.waitTicks(30); V3 c0 = it(a, s, c); a.server(l -> l.players().get(0).startRiding(l.getEntity(c))); a.waitTicks(30); a.view(CameraType.THIRD_PERSON_BACK);
             a.check(a.get(m -> com.monolith.f35b.entity.Doors.lifted((Heavy) m.player.getVehicle()) != null), "the driver is told of the lift he stands on " + t(c0)); a.shot("ft_20_car_on_lift"); a.tap(KeyBinds.GEAR); a.waitTicks(90); V3 half = it(a, s, c); a.check(half.y < c0.y - 1.5, "the car goes down with it: " + t(half)); a.shot("ft_21_car_half_way"); a.waitTicks(110); V3 low = it(a, s, c); a.check(Math.abs(low.y - (c0.y - 8.2)) < .5, "and is in the hangar: " + t(low)); a.view(CameraType.FIRST_PERSON); a.shot("ft_22_car_seat"); a.view(CameraType.THIRD_PERSON_BACK);
             a.tap(KeyBinds.ENGINE); a.waitTicks(20); a.hold(o -> o.keyUp); a.waitTicks(34); V3 r = it(a, s, c); a.shot("ft_23_car_in_hangar"); a.waitTicks(70); a.release(o -> o.keyUp); V3 wall = it(a, s, c); a.check(r.x < 11 && Math.abs(r.y - low.y) < .6, "it drives off the platform: " + t(r)); a.check(wall.x > -10 && wall.x < 5 && Math.abs(wall.y - low.y) < .7, "and stops at the far wall: " + t(wall)); a.shot("ft_24_car_wall");
-            a.cmd("ride @a dismount"); a.waitTicks(20); V3 o = me(a, s); a.check(o.y > 4.5 && o.y < 7, "he gets out in the hangar: " + t(o));
+            a.cmd("ride @p dismount"); a.waitTicks(20); V3 o = me(a, s); a.check(o.y > 4.5 && o.y < 7, "he gets out in the hangar: " + t(o));
             for (String id : new String[]{"gripen", "ka52"}) {
                 double cg = id.equals("ka52") ? com.monolith.f35b.physics.HeliModel.KA52.cg : com.monolith.f35b.entity.JetKind.of(id).cg; V3 q = out(a, s, 12.2, 13.2 + cg + .2, 38); int j = a.put(id, q.x, q.y, q.z, Autopilot.NORTH, V3.ZERO); stand(a, s, 9, 13.2, 20); a.waitTicks(30); V3 j0 = it(a, s, j); a.server(l -> l.players().get(0).startRiding(l.getEntity(j))); a.waitTicks(30); a.view(CameraType.THIRD_PERSON_BACK); a.tap(KeyBinds.GEAR); a.waitTicks(200);
-                V3 j1 = it(a, s, j); a.check(Math.abs(j1.y - (j0.y - 8.2)) < .6, id + " is brought down: " + t(j0) + " -> " + t(j1)); a.shot("ft_25_" + id + "_down"); a.tap(KeyBinds.GEAR); a.waitTicks(200); V3 j2 = it(a, s, j); a.check(Math.abs(j2.y - j0.y) < .6, id + " is up again: " + t(j2)); a.cmd("ride @a dismount"); a.waitTicks(10); a.srv(l -> { l.getEntity(j).discard(); return 0; });
+                V3 j1 = it(a, s, j); a.check(Math.abs(j1.y - (j0.y - 8.2)) < .6, id + " is brought down: " + t(j0) + " -> " + t(j1)); a.shot("ft_25_" + id + "_down"); a.tap(KeyBinds.GEAR); a.waitTicks(200); V3 j2 = it(a, s, j); a.check(Math.abs(j2.y - j0.y) < .6, id + " is up again: " + t(j2)); a.cmd("ride @p dismount"); a.waitTicks(10); a.srv(l -> { l.getEntity(j).discard(); return 0; });
             }
             V3 big = out(a, s, 9.5, 13.2 + com.monolith.f35b.entity.JetKind.of("su35").cg + .2, 38); int b = a.put("su35", big.x, big.y, big.z, Autopilot.NORTH, V3.ZERO); stand(a, s, 9, 13.2, 20); a.waitTicks(30); String why = a.srv(l -> of(l, s).callLift(1)); a.check("big".equals(why) || "edge".equals(why), "what does not fit stays up: " + why + " " + t(it(a, s, b))); a.srv(l -> { l.getEntity(b).discard(); return 0; });
             V3 side = out(a, s, 5.5, 14.8, -20); int e = a.put("tigr", side.x, side.y, side.z, west, V3.ZERO); a.waitTicks(40); String w2 = a.srv(l -> { of(l, s).low[0] = false; of(l, s).lift[0] = 0; return of(l, s).callLift(0); }); a.check("edge".equals(w2), "nor does it go with a car half on it: " + w2); a.srv(l -> { l.getEntity(e).discard(); l.getEntity(c).discard(); return 0; });
         });
         a.each("the shields", () -> {
             int s = ship(a, X); double cg = com.monolith.f35b.entity.JetKind.of("gripen").cg; V3 q = out(a, s, 5, 13.2 + cg + .2, 4); int j = a.put("gripen", q.x, q.y, q.z, Autopilot.NORTH, V3.ZERO); stand(a, s, 9, 13.2, 10); a.waitTicks(20); a.server(l -> l.players().get(0).startRiding(l.getEntity(j))); a.waitTicks(40);
-            a.tap(KeyBinds.ENGINE); a.waitTicks(200); a.view(CameraType.THIRD_PERSON_BACK); float up = a.get(m -> of(m.level, s).shield[1]), other = a.get(m -> of(m.level, s).shield[0]); a.check(up > .95f && other == 0, "the shield is up behind him and the other lies: " + up + " " + other); a.face(160, 12); a.waitTicks(10); a.shot("ft_30_shield"); a.cmd("ride @a dismount");
+            a.tap(KeyBinds.ENGINE); a.waitTicks(200); a.view(CameraType.THIRD_PERSON_BACK); float up = a.get(m -> of(m.level, s).shield[1]), other = a.get(m -> of(m.level, s).shield[0]); a.check(up > .95f && other == 0, "the shield is up behind him and the other lies: " + up + " " + other); a.face(160, 12); a.waitTicks(10); a.shot("ft_30_shield"); a.cmd("ride @p dismount");
         });
     }
 

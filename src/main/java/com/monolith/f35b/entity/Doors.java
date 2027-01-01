@@ -171,13 +171,16 @@ public final class Doors {
         List<V3> s = seats(h);
         double near = 1e9;
         V3 w = Matter.v(hit.where());
-        for (V3 q : s) near = Math.min(near, Math.hypot(q.x - w.x, q.z - w.z));
+        boolean on = ship(h) && Matter.aboard(p, h), roof = on && h instanceof ShipEntity t && t.spec().carrier && roofed(h, hit.form(), p);
+        for (V3 q : s) if (!roof || Math.abs(q.y - p.getY() - 1) < 2.6) near = Math.min(near, Math.hypot(q.x - w.x, q.z - w.z));
         if (s.isEmpty()) near = 0;
         if (in) { double deep = hold.berth()[0].z; for (V3 b : hold.berth()) deep = hold.out() > 0 ? Math.min(deep, b.z) : Math.max(deep, b.z); if (hold.out() > 0 && at.z < deep + 1.5 || hold.out() < 0 && at.z < hold.edge() + 9) near = 0; }      // the door to the flight deck
         if (ship(h) && hit.form().hull.reach > 14 && !Matter.aboard(p, h)) return new Act(LADDER, 0);            // up on deck first, the bridge is there
         if (near <= zone(hit.form())) { boolean free = free(h); return new Act(free ? SEAT : FULL, (int) near, free ? pick(h, eye, look) : -1); }
-        return new Act(FAR, (int) Math.ceil(near));
+        return new Act(on ? NONE : FAR, (int) Math.ceil(near));
     }
+    /** He stands in a room of the ship, with one of her floors over his head. */
+    private static boolean roofed(Heavy h, Matter.Form f, Player p) { V3 me = f.body().in(Matter.v(p.position())); double t = f.hull.groups.get("body").top(me.x, me.z, 1e9); return !Double.isNaN(t) && t > me.y + 1.9; }
     private static boolean free(Heavy h) {
         if (h instanceof Seats.Host t) return !t.seats().full();
         int n = h.self().getPassengers().size();

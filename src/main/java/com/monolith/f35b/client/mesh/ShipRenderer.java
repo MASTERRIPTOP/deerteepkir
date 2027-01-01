@@ -95,6 +95,9 @@ public class ShipRenderer extends EntityRenderer<ShipEntity, ShipRenderer.State>
             float out_ = v[RAMP];
             // the carrier: rooms have their own lamps, and some things shine
             int lit = n.startsWith("lit_") ? 0xF000F0 : n.startsWith("in_") ? 13 << 4 | 3 << 20 : light;
+            if (s.spec.carrier && lit == light) { int own = n.equals("isle") ? 6 : n.equals("body") ? 4 : 3; lit = Math.max(light >> 4 & 15, own) << 4 | light & 0xF00000; }
+            float shine = 1;
+            if (n.startsWith("lit_pool")) { shine = Math.max(0, Math.min(1, 1.3f - JetFire.day() * 2.2f)); if (shine < 0.03f) continue; }
             if (n.startsWith("fence") && v[LIFT + n.charAt(5) - '0'] < 0.005f) continue;
             if (n.equals("netup") && out_ > 0.35f || n.equals("net") && out_ <= 0.35f) continue;
             ps.pushPose();
@@ -120,8 +123,9 @@ public class ShipRenderer extends EntityRenderer<ShipEntity, ShipRenderer.State>
                 case "wheel" -> turn(ps, p, 0.55f * v[TURN]);
                 default -> { }
             }
-            if (clear && GlassClient.draw(p, n, ps, out, glass, light, s.within)) { ps.popPose(); continue; }
-            out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, Gaze.with((po, buf) -> p.emit(po, buf, lit, 1f, 1f, 1f, 1f)));
+            int lit_ = lit; float glow = shine;
+            if (clear && !n.startsWith("lit_") && GlassClient.draw(p, n, ps, out, glass, light, s.within)) { ps.popPose(); continue; }
+            out.order(clear ? 1 : 0).submitCustomGeometry(ps, clear ? glass : solid, Gaze.with((po, buf) -> p.emit(po, buf, lit_, 1f, 1f, 1f, glow)));
             if (!clear) com.monolith.f35b.client.suit.Liveries.decal(p, ps, out, light);
             ps.popPose();
         }

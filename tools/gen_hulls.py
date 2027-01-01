@@ -67,7 +67,7 @@ def hulls(k):
     G={"body":[]}; piv={}; base=lambda n:n[:-6] if n.endswith("@glass") else n
     for n,Q in M.items():
         b=base(n)
-        if b in COPY or b.startswith(("flame","hf_","st0_","st1_","st2_","rocket","msl_","troop_","pilot_","ram0","ram1","ram2","wheelsp")) or (b=="wheel") or (b[:4]=="vnoz" and "rot"+b[4:] in {q.split("@")[0] for q in M}): continue
+        if b in COPY or b.startswith(("lit_pool","flame","hf_","st0_","st1_","st2_","rocket","msl_","troop_","pilot_","ram0","ram1","ram2","wheelsp")) or (b=="wheel") or (b[:4]=="vnoz" and "rot"+b[4:] in {q.split("@")[0] for q in M}): continue
         if "hull" in M and k not in RIGS and b in TURRET: g="turret"
         elif k in RIGS and b in("table","track","radar") and not(k in("patriot","s400") and b=="radar"): g="table"
         elif k in RIGS and b in("cage","pod","lid"): g="cage"

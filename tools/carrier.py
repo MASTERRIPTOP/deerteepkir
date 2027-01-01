@@ -309,7 +309,7 @@ for x in(-.75,.75):
 S.cyl("isle",Pt(FX-1.75,19.4,104),Pt(FX-1.75,25.4,102.6),.16,"steel",8); S.cyl("isle",Pt(FX-1.3,19.4,104),Pt(FX-1.3,25.4,102.6),.11,"steel",8)
 
 # ================================================================ inside: pictures
-def inwall(w,h,sd,f=None,low=1.15,up=(214,216,210),lo=(104,124,120),step=2.): p=Pic(w,h,up,seed=sd); p.rect(0,h-low,w,low,lo); p.rect(0,h-low,w,.045,(52,58,60)); p.rect(0,h-.13,w,.13,(54,58,62)); [p.seamv(x,0,h-.13) for x in np.arange(step,w-.2,step)]; (f(p) if f else None); p.grime(int(w),a=.16); return p.img(.014,mottle=.02,top=.16,bottom=.12)
+def inwall(w,h,sd,f=None,low=1.15,up=(214,216,210),lo=(104,124,120),step=2.): p=Pic(w,h,up,64,seed=sd); p.rect(0,h-low,w,low,lo); p.rect(0,h-low,w,.045,(52,58,60)); p.rect(0,h-.13,w,.13,(54,58,62)); [p.seamv(x,0,h-.13) for x in np.arange(step,w-.2,step)]; (f(p) if f else None); p.grime(int(w),a=.16); return p.img(.014,mottle=.02,top=.16,bottom=.12)
 def lino(w,h,sd,c=(104,112,108)):
     p=Pic(w,h,c,seed=sd); [p.rect(x,0,.02,h,tint(c,.9)) for x in np.arange(0,w,.5)]; [p.rect(0,y,w,.02,tint(c,.9)) for y in np.arange(0,h,.5)]; return p.img(.03,mottle=.035)
 S.tile("lino",lino(4,4,201)); S.tile("ceil",(lambda p:([p.seamv(x) for x in(0,2)],[p.seamh(y) for y in(0,2)],p.pipeh(0,4,.5,.06),p.cables(0,4,3.1,4),p.img(.015,mottle=.02))[-1])(Pic(4,4,(188,192,190),seed=202))); S.T["glow"]=np.tile(np.array((255,248,226),np.float32),(4,4,1))
@@ -388,7 +388,7 @@ x2=16.05; S.steps(G,Pt(x2,y0,83.6),Pt(x2,19.45,90.),(1,0,0),1.3,25,"grey",rails=
 S.tile("shaft",inwall(6.4,3.5,227,lambda p:(p.cables(0,6.4,.5),p.sign(2.4,1.2,1.6,.4,"МОСТИК",(40,60,104))),0)); vwall(G,H2[0],90.,H2[0],84.,16.0,19.42,"shaft") if 0 else S.wall(G,Pt(H2[0],19.42,90),Pt(H2[0],19.42,83),Pt(H2[0],16,83),Pt(H2[0],16,90),"shaft"); S.wall(G,Pt(H2[1],19.42,83),Pt(H2[1],19.42,90),Pt(H2[1],16,90),Pt(H2[1],16,83),"shaft"); S.wall(G,Pt(H2[0],19.42,83),Pt(H2[1],19.42,83),Pt(H2[1],16,83),Pt(H2[0],16,83),"shaft",(),1,1,1,(0,0,.22,1)); S.wall(G,Pt(H2[1],19.42,90),Pt(H2[0],19.42,90),Pt(H2[0],16,90),Pt(H2[1],16,90),"shaft",(),1,1,1,(0,0,.22,1))
 for s_ in(88.3,89.5): S.box(G,Pt(16.2,y0+.3,s_),(.5,.3,.5),"olive")
 # ---------------------------------------------------------------- the bridge of the flag: consoles, the table with the sea on it, the stairs from below and on
-yA=19.45; yB=22.6; KA=(15.35,16.75,86.4,90.0); KB=(15.15,16.35,81.9,84.9)
+yA=19.45; yB=22.6; KA=(15.35,16.75,86.4,90.0); KB=(15.15,16.35,81.9,85.65)
 plane(G,11.66,16.94,74.75,91.35,yA,"lino",[KA]); plane(G,11.2,17.35,73.75,91.3,22.44,"ceil",[KB],False)
 S.rail(G,[Pt(15.35,yA,90.0),Pt(15.35,yA,86.4),Pt(16.75,yA,86.4)],1.0)
 x3=15.75; S.steps(G,Pt(x3,yA,85.2),Pt(x3,yB,81.9),(1,0,0),1.1,13,"grey",rails=True)
@@ -399,7 +399,7 @@ for x,s_ in((16.3,77.6),(12.3,77.2)): chair(G,Pt(x,yA,s_),0,"red" if x>14 else "
 console(G,Pt(13.2,yA,88.9),math.pi/2+0,1.4,(5,3),.9,2) if 0 else None; S.box(G,Pt(12.15,yA+.95,88.2),(.35,.95,.9),"grey",tex=dict(r=S.tile("rack",(lambda p:(p.raised(0,0,1.8,1.9,(70,78,86),.03,0),[p.sunk(.1+.56*i,.12+.43*j,.48,.36,(40,46,52),.02) or [p.disc(.18+.56*i+.07*k,.24+.43*j,.015,((90,230,130),(255,190,80),(255,80,60))[(i+j+k)%3]) for k in range(4)] or p.rect(.16+.56*i,.33+.43*j,.3,.03,(130,140,148)) for i in range(3) for j in range(4)],p.img(.01,mottle=0))[-1])(Pic(1.8,1.9,(70,78,86),48)))))
 lamps(G,[Pt(14.3,22.44,s_) for s_ in(76.5,80.2,88.5)],.5); lamps(G,[Pt(13.2,22.44,84.5)],.4)
 # ---------------------------------------------------------------- the bridge of the captain: wheel, levers, radar, charts
-plane(G,12.32,16.28,76.1,88.35,yB+.02,"lino",[KB]); plane(G,12.05,16.55,75.5,87.95,25.04,"ceil",(),False); S.rail(G,[Pt(15.15,yB,81.9),Pt(15.15,yB,84.9),Pt(16.3,yB,84.9)],1.0)
+plane(G,12.32,16.28,76.1,88.35,yB+.02,"lino",[KB]); plane(G,12.05,16.55,75.5,87.95,25.04,"ceil",(),False); S.rail(G,[Pt(15.15,yB,81.9),Pt(15.15,yB,85.65),Pt(16.3,yB,85.65)],1.0)
 for i,x in enumerate((12.98,14.3,15.62)): console(G,Pt(x,yB,76.55),0,1.28,((0,),(2,),(1,))[i],.88,i)
 w0=Pt(14.3,yB+1.02,77.02); S.cyl(G,w0+V(0,-.10,-.24),w0,.03,"dark",6); W=[(math.cos(a)*.19,math.sin(a)*.19) for a in np.linspace(0,2*math.pi,13)]; [S.cyl(G,w0+V(a,b,0),w0+V(c,d,0),.02,"black",5,cap=0) for (a,b),(c,d) in zip(W,W[1:])]; [S.cyl(G,w0,w0+V(*W[k],0),.012,"steel",4,cap=0) for k in(0,4,8)]
 for sg in(-1,1): S.box(G,Pt(14.3+sg*.45,yB+.98,76.72),(.07,.03,.10),"dark"); [S.cyl(G,Pt(14.3+sg*.45+o,yB+.98,76.74),Pt(14.3+sg*.45+o,yB+1.18,76.70),.014,"steel",4) or S.box(G,Pt(14.3+sg*.45+o,yB+1.20,76.70),(.022,.026,.022),"red" if o<0 else "green") for o in(-.035,.035)]
@@ -584,6 +584,15 @@ for sg in(-1,1):
     for s in(3.5,11.5,15.) if sg>0 else (3.5,11.5,16.): whip(sect(s),sg*abs(e(s)),Yd(s)-.5,s,sg*2.6)
     for s in(153,157): whip("aft",e(s),DK-.5,s,sg*2.6)
 for s in np.arange(64,157,4.): S.box("lit_ext",Pt(cx(s),DK+.012,s),(.07,.014,.14),"lamp")
+# pools of light under the lamps, for the night
+_y,_x=np.mgrid[0:32,0:32]; _r=np.clip(1-np.hypot(_x-15.5,_y-15.5)/16,0,1); S.T["pool"]=np.dstack([np.full((32,32),255.),np.full((32,32),236.),np.full((32,32),196.),150*_r**1.5]).astype(np.float32); S.T["poolb"]=np.dstack([np.full((32,32),150.),np.full((32,32),196.),np.full((32,32),255.),170*_r**1.5]).astype(np.float32)
+def pool(x,y,s_,rx,rs,t="pool"): S.quad("lit_pool@glass",Pt(x-rx,y,s_-rs),Pt(x+rx,y,s_-rs),Pt(x+rx,y,s_+rs),Pt(x-rx,y,s_+rs),t,((0,0),(1,0),(1,1),(0,1)),(0,1,0),1)
+for sg in(-1,1):
+    e=Ld if sg<0 else Rd
+    for s in np.arange(6,158,5.):
+        if not(sg>0 and any(l[2]-3<s<l[3]+3 for l in LIFTS)) and abs(Yd(s)-Yd(s+1.6))<.02: pool(e(s)-sg*2.1,Yd(s)+.05,s,1.9,1.9,"poolb" if s<100 else "pool")
+for s_ in(68,77,86,95,104): pool(6.2,DK+.055,s_,5.2,5.6)
+for s_ in(112,124,136,148): pool(-3.0+.2*(148-s_)*.3,DK+.06,s_,7.5,6.4)
 # ---- wires, blast shields, lids
 for s in(126,132,138,144):
     a,b=Pt(cx(s)-10.9,DK+.05,s-2.04),Pt(cx(s)+10.9,DK+.05,s+2.04); S.cyl("aft",a,b,.032,"black",5,cap=0,lod=0); [S.box("aft",q+V(0,.03,0),(.34,.08,.30),"yellow",rotY(-ANG)) or S.cyl("aft",q+V(0,.11,0),q+V(0,.15,0),.18,"dark",8) for q in(a,b)]; [S.box("aft",a+(b-a)*t+V(0,-.02,0),(.05,.03,.35),"steel",rotY(-ANG)) for t in(.25,.5,.75)]

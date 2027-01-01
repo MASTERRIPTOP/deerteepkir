@@ -57,5 +57,15 @@ public final class Rooms {
         }
         return false;
     }
+    /** How far back from the eye there is air, if a wall of a ship stands behind it. */
+    public static float back(Minecraft mc, Vec3 from, org.joml.Vector3f ahead, float d) {
+        Entity own = mc.player.getVehicle(); Vec3 to = from.subtract(ahead.x * d, ahead.y * d, ahead.z * d); double n = d;
+        for (ShipEntity s : ShipEntity.near(mc.level)) {
+            if (s == own || s.distanceToSqr(from) > 130 * 130) continue;
+            Matter.Hit h = Matter.ray(Matter.form(s), from, to);
+            if (h != null && h.t() * d > 0.4) n = Math.min(n, h.t() * d - 0.3);                 // an eye that is in the wall already is left where it is
+        }
+        return (float) n;
+    }
     private Rooms() { }
 }

@@ -198,6 +198,8 @@ public class ObjMesh {
                 plane[q * 4] = a; plane[q * 4 + 1] = b; plane[q * 4 + 2] = c; plane[q * 4 + 3] = d - 0.002f;
             }
         }
+        /** A thing that shines of itself: the game would darken what looks down. */
+        void glow() { for (int i = 0; i < nrm.length; i += 3) { nrm[i] = 0; nrm[i + 1] = 1; nrm[i + 2] = 0; } }
         /** Is this drawn as the player sees it, so that what turns its back on him can be left out? Not in a menu, not under a shader pack with shadows. */
         private boolean seen(float scale) { return plane != null && !bothSides && scale > 0.97f && scale < 1.03f && !Packs.inUse(); }
         private boolean within(float x, float y, float z) { return x > x0 && x < x1 && y > y0 && y < y1 && z > z0 && z < z1; }
@@ -482,6 +484,7 @@ public class ObjMesh {
             JsonObject root = JsonParser.parseReader(in).getAsJsonObject();
             if (root.has("afar")) for (Part q : mesh.parts().values()) q.limit = root.get("afar").getAsFloat();
             if (root.has("walls")) for (Part q : mesh.parts().values()) { q.walls = true; if (q.afar != null) q.afar.walls = true; }
+            for (Part q : mesh.parts().values()) if (q.name.startsWith("lit")) { q.glow(); if (q.afar != null) q.afar.glow(); }
             JsonObject ps = root.getAsJsonObject("parts");
             for (String name : ps.keySet()) {
                 Part part = mesh.parts.get(name);

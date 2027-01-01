@@ -47,6 +47,7 @@ public class F35BClient implements ClientModInitializer {
         com.monolith.f35b.client.act.ActClient.init();
         TankClient.init();
         HeliClient.init();
+        LiftClient.init();                                                        // before all the others: on a lift of the carrier the key of the wheels is the lift's
         LunClient.init();
         ShipClient.init();
         TruckClient.init();
@@ -61,7 +62,7 @@ public class F35BClient implements ClientModInitializer {
         TerminalScreen.setup();
         com.monolith.f35b.client.suit.Visor.init();
         FactoryScreen.setup();
-        HullClient.init(); LiftClient.init(); BootClient.init();
+        HullClient.init(); BootClient.init();
         Land.init();
         FxClient.init();
         AircraftEntity.clientFly = F35BClient::fly;
