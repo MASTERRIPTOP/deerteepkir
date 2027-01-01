@@ -220,5 +220,7 @@ public final class Ward {
             }
         }
     }
+    /** Somebody has been put elsewhere by the map itself: that is no leap of his own. */
+    static void known(ServerPlayer p) { LAST.remove(p.getUUID()); }
     static void forget() { LAST.clear(); PLANS.clear(); rooms = null; passed = -100; hands = 0; }
 }

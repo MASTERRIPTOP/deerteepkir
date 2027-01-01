@@ -82,6 +82,7 @@ public final class Events {
         if (w < 4) s.append(", следующий через ").append(span(State.now.season + w * stage() - now));
         if (Locks.need() > 0) s.append(".\nЗамки хранилища Цитадели: вставлено ключей ").append(Locks.filled()).append(" из ").append(Locks.need());
         if (State.now.won > 0) s.append("; в этом сезоне оно уже вскрыто");
+        if (Pass.on()) s.append(".\nВ Цитадель входят те, у кого есть ключ или кто его уже вставил, и их союзники");
         if (b != null && Conf.now.bunker_minutes > 0) s.append(".\n").append(b.name).append(" (").append(b.x).append(' ').append(b.z).append("): ").append(State.now.bunkerUntil > now ? "открыт ещё " + span(State.now.bunkerUntil - now) : State.now.bunkerNext > now ? "откроется через " + span(State.now.bunkerNext - now) : "откроется, когда на сервере кто-нибудь будет");
         if (State.now.dropAt != null && State.now.dropUntil > now) s.append(".\nГруз лежит: ").append(State.now.dropAt[0]).append(' ').append(State.now.dropAt[1]).append(' ').append(State.now.dropAt[2]).append(", ещё ").append(span(State.now.dropUntil - now));
         return s.append(".\n").append(Fresh.when()).toString();
@@ -135,7 +136,7 @@ public final class Events {
         o.add("mwboard locks need=" + Locks.need() + " in=" + Locks.filled()); for (int i = 0; i < 4; i++) if ((State.now.locks >> i & 1) != 0) o.add("mwboard lock " + ROMAN[i] + " " + State.now.lockBy[i]);
         List<String> wins = State.now.wins; for (int i = Math.max(0, wins.size() - 10); i < wins.size(); i++) { String[] q = wins.get(i).split(" "); if (q.length == 3) o.add("mwboard win " + (i + 1) + " " + q[1] + " " + q[2] + " " + q[0]); }
         // for the windows of the pocket computer; the bot is not shown these (see /mw board)
-        if (Locks.place() != null) o.add("mwboard citadel x=" + Locks.place().getX() + " y=" + Locks.place().getY() + " z=" + Locks.place().getZ()); if (Fresh.period() > 0) o.add("mwboard fresh min=" + Math.max(0, Fresh.next() - now) / 60_000);
+        if (Locks.place() != null) o.add("mwboard citadel x=" + Locks.place().getX() + " y=" + Locks.place().getY() + " z=" + Locks.place().getZ() + (Pass.on() ? " pass=1" : "")); if (Fresh.period() > 0) o.add("mwboard fresh min=" + Math.max(0, Fresh.next() - now) / 60_000);
         o.add("mwboard end"); return o;
     }
 
@@ -184,6 +185,7 @@ public final class Events {
             else if (m.kind.equals("garrison")) {
                 List<Entity> old = l.getEntities((Entity) null, new AABB(m.x - 1, m.y - 1, m.z - 1, m.x + 2, m.y + 3, m.z + 2), q -> Brain.id(q).equals("monolith_f35b:garrison"));
                 if (old.isEmpty()) { d[i] = '0'; continue; }
+                for (Entity e : old) try { e.getClass().getMethod("last", boolean.class).invoke(e, !Conf.now.bunker_reinforce); } catch (ReflectiveOperationException | RuntimeException x) { /* a mod from before 9.18: its fallen are replaced */ }
                 for (Entity e : old) try { for (String name : new String[]{"withdraw", "deploy"}) { Method f = e.getClass().getDeclaredMethod(name, ServerLevel.class); f.setAccessible(true); f.invoke(e, l); } } catch (Throwable x) { e.discard(); d[i] = '0'; }
             }
         }

@@ -106,6 +106,7 @@ public final class Brain {
             case "loot" -> { return fill(s, l, site, m); }
             default -> { }
         }
+        if (m.kind.equals("npc") && m.get("role", "").startsWith("shop_")) return !Conf.now.traders || !ARSENAL || Helpers.shop(s, l, m);
         make(s, l, site, m); return true;
     }
     private static final int KEEPS = 5;
@@ -161,8 +162,8 @@ public final class Brain {
 
     /** What a mark asks of its men besides their number: how hard they fight, and whether the Warden of the Monolith is among them. A mod from before 9.14 knows nothing of either and passes them by. */
     static String drill(Site site, Mark m) {
-        boolean core = site.type.equals("citadel"); String d = core && !Conf.now.citadel_level.isBlank() ? Conf.now.citadel_level.replaceAll("[^a-z_]", "") : m.get("drill", ""); boolean w = m.num("warden", 0) == 1 && (!core || Conf.now.citadel_warden);
-        return (d.isEmpty() ? "" : ",drill:\"" + d + "\"") + (w ? ",warden:1b" : "");
+        boolean core = site.type.equals("citadel"), hole = site.type.equals("bunker"); String d = core && !Conf.now.citadel_level.isBlank() ? Conf.now.citadel_level.replaceAll("[^a-z_]", "") : hole && Conf.now.bunker_level != null && !Conf.now.bunker_level.isBlank() ? Conf.now.bunker_level.replaceAll("[^a-z_]", "") : m.get("drill", ""); boolean w = m.num("warden", 0) == 1 && (!core || Conf.now.citadel_warden);
+        return (d.isEmpty() ? "" : ",drill:\"" + d + "\"") + (w ? ",warden:1b" : "") + (hole && !Conf.now.bunker_reinforce ? ",last:1b" : "");
     }
     /** People and guards who stood where an older map had them and nobody stands now: they go when their chunk is there. */
     private static void gone(ServerLevel l) {

@@ -59,6 +59,12 @@ public final class Conf {
     public boolean wild_oil = false;
     /** The bunker: minutes from one opening to the next (0: never), how long it stays open, how long before it everybody is told, and how soon after the server first starts. */
     public int bunker_minutes = 180, bunker_open_minutes = 30, bunker_warn_minutes = 10, bunker_first_minutes = 20;
+    /** While the bunker is open nobody takes the place of its fallen (false). And how hard its men fight: easy, normal, hard, hardcore; empty: as the raiders do, by the window «НПС» of the pocket computer. */
+    public boolean bunker_reinforce = false; public String bunker_level = "";
+    /** Only those who have a key of the Monolith, those who have put one into the locks, and their countrymen and allies are let into the Citadel; the staff always. */
+    public boolean citadel_by_key = true;
+    /** Traders with their stands in the peaceful towns: arms, outfit, machines, and a man who asks nothing. They come with the MONOLITH mod from its 9.18. */
+    public boolean traders = true;
     /** A load from the sky: minutes between two (0: never) and how long one lies before it is taken away. */
     public int drop_minutes = 40, drop_live_minutes = 20;
     /** The load falls anywhere in the world (true) or a few hundred blocks from somebody (false). Far from everybody it lies longer, so that one can get to it. */
@@ -85,9 +91,9 @@ public final class Conf {
     public List<String> new_year_gifts = new ArrayList<>(List.of("minecraft:firework_rocket 24", "minecraft:cake 1", "minecraft:cookie 12", "minecraft:golden_apple 2", "monolith_f35b:hot_tea 2", "monolith_f35b:ration 3", "monolith_f35b:chip_1 2", "monolith_f35b:grenade_smoke 3"));
     /** Which version of the map has last gone over this file. */
     public int edition;
-    private static final int EDITION = 5;
+    private static final int EDITION = 6;
 
-    private static final String BEFORE = "monolith_world.before-1.5.2.json";
+    private static final String BEFORE = "monolith_world.before-1.6.0.json";
     public static Conf now = new Conf();
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
     public static Path file() { return FabricLoader.getInstance().getConfigDir().resolve("monolith_world.json"); }

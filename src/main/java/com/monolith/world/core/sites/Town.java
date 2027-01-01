@@ -49,6 +49,16 @@ public class Town extends Site {
         if (size == CAPITAL) { airstrip(c); edge(c); }
         if (size == VILLAGE) hamlet(c);
         if (port) harbour(c);
+        if (peace && c.ed >= 3) traders(c);
+    }
+    /**
+     * The traders of a peaceful town. They come last in the list of its marks, so that a world which has counted the others goes on with its count; and the plan draws nothing for them,
+     * for the squares of older worlds stand already: their stands are put up in the world itself (Helpers).
+     */
+    private void traders(Canvas c) {
+        boolean first = id.equals("hub"); String[][] who = {{"arms", "ОРУЖИЕ"}, {"gear", "СНАРЯЖЕНИЕ"}, {"tech", "ТЕХНИКА"}, {"dealer", "БАРЫГА"}};
+        int[][] at = first ? new int[][]{{-17, -14, E}, {17, -14, W}, {-17, -21, E}, {17, -21, W}} : new int[][]{{-9, -14, S}, {-16, -14, S}, {-38, -14, S}, {-45, -14, S}};          // behind the name of the Monolith, two on each side of the way; or in the market, on both sides of the fountain
+        for (int i = 0; i < 4; i++) c.mark("npc", at[i][0], 1, at[i][1]).with("role", "shop_" + who[i][0]).with("name", who[i][1]).with("yaw", c.yaw(at[i][2])).with("land", land);
     }
 
     /** A village: the houses of the land stand along the outer side of the ring street, each with a yard behind it; the streets run on out to the roads. */

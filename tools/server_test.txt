@@ -199,3 +199,6 @@ execute if block 234 52 264 minecraft:end_portal_frame run fill 234 51 264 234 5
 execute if block 234 52 264 minecraft:end_portal_frame if block 234 51 264 minecraft:gilded_blackstone if block 234 53 265 minecraft:obsidian run say CHECK_A_BROKEN_LOCK_IS_SET_ANEW
 execute if block 250 75 255 minecraft:red_concrete if block 242 78 243 minecraft:polished_blackstone run say CHECK_HALL_OF_THE_WARDEN
 mw check
+mw pass
+mw pass off
+mw pass on

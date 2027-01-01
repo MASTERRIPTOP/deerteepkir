@@ -46,9 +46,35 @@ public final class Helpers {
     }
 
     static void make(MinecraftServer s, ServerLevel l, Site site, Mark m) {
-        String role = m.get("role", "guide"), name = m.get("name", "Дежурный"), skin = m.get("skin", "steve");
+        String role = m.get("role", "guide"), name = m.get("name", "Дежурный"), skin = m.get("skin", "steve"); if (role.startsWith("shop_")) return;
         String at = String.format(Locale.ROOT, "%.1f %d %.1f", m.x + 0.5, m.y, m.z + 0.5);
         Brain.run(s, l, "summon minecraft:mannequin " + at + " {Rotation:[" + m.get("yaw", "0") + "f,0f],Invulnerable:1b,immovable:1b,PersistenceRequired:1b,CustomName:\"" + name + "\",CustomNameVisible:1b,description:\"ПКМ — поговорить\",Tags:[\"mw\",\"mw_npc\",\"mw_" + role + "\"],profile:{texture:\"minecraft:entity/player/wide/" + skin + "\"}}");
+    }
+
+    /**
+     * A trader of the MONOLITH mod (since its 9.18) behind a counter: a black back, a roof of two cloths, a lamp and the name of his trade. It is put up only where the paving is bare; where
+     * something stands by now he comes without it, and where he himself has no room he does not come at all. False: not yet, the mod beside us does not know of traders.
+     */
+    static boolean shop(MinecraftServer s, ServerLevel l, Mark m) {
+        String kind = m.get("role", "shop_arms").substring(5), title = m.get("name", "");
+        if (!Conf.now.traders || !Brain.ARSENAL) return false; net.minecraft.core.BlockPos at = new net.minecraft.core.BlockPos(m.x, m.y, m.z); double a = Math.toRadians(Float.parseFloat(m.get("yaw", "0"))); int fx = (int) Math.round(-Math.sin(a)), fz = (int) Math.round(Math.cos(a)), sx = -fz, sz = fx;
+        boolean bare = true; for (int out = -2; out <= 2; out++) for (int side = -2; side <= 2; side++) for (int y = -1; y <= 5; y++) { var q = at.offset(fx * out + sx * side, y, fz * out + sz * side); var b = l.getBlockState(q); if (y < 0 ? !b.isFaceSturdy(l, q, net.minecraft.core.Direction.UP) : !b.isAir()) bare = false; }
+        if (!l.getBlockState(at).isAir() || !l.getBlockState(at.above()).isAir()) return true;
+        Brain.run(s, l, "monolith trader " + kind + " " + String.format(Locale.ROOT, "%.1f %d %.1f", m.x + 0.5, m.y, m.z + 0.5) + " " + m.get("yaw", "0"));
+        if (l.getEntities((Entity) null, new net.minecraft.world.phys.AABB(at).inflate(1.5), e -> e.getTags().contains("ml_shop_" + kind)).isEmpty()) return false;
+        if (bare) {
+            String cloth = switch (kind) { case "arms" -> "red_wool"; case "gear" -> "green_wool"; case "tech" -> "yellow_wool"; default -> "purple_wool"; };
+            for (int side = -2; side <= 2; side++) {
+                for (int y = 0; y <= 3; y++) put(l, at, fx, fz, sx, sz, -2, side, y, side == 0 && y == 2 ? "sea_lantern" : "black_concrete");
+                for (int out = -2; out <= 2; out++) put(l, at, fx, fz, sx, sz, out, side, 4, (side & 1) == 0 ? cloth : "black_wool"); if (Math.abs(side) <= 1) put(l, at, fx, fz, sx, sz, 2, side, 0, "polished_blackstone_slab[type=top]");
+            }
+            for (int side : new int[]{-2, 2}) { for (int y = 0; y <= 3; y++) put(l, at, fx, fz, sx, sz, 2, side, y, "deepslate_brick_wall"); put(l, at, fx, fz, sx, sz, -1, side, 0, side < 0 ? "barrel[facing=up]" : "smithing_table"); put(l, at, fx, fz, sx, sz, 0, side, 0, "barrel[facing=up]"); }
+            Brain.run(s, l, String.format(Locale.ROOT, "summon minecraft:text_display %.2f %.2f %.2f ", at.getX() + .5 + fx * 2.56, at.getY() + 4.25, at.getZ() + .5 + fz * 2.56) + "{Tags:[\"mw\",\"mw_text\",\"mw_shop_" + kind + "\"],Rotation:[" + m.get("yaw", "0") + "f,0f],billboard:\"fixed\",background:0,brightness:{sky:15,block:15},shadow:1b,text:{text:\"" + title + "\",color:\"#F0B04A\",bold:true},transformation:{left_rotation:[0f,0f,0f,1f],right_rotation:[0f,0f,0f,1f],translation:[0f,0f,0f],scale:[2.2f,2.2f,2.2f]}}");
+        }
+        return true;
+    }
+    private static void put(ServerLevel l, net.minecraft.core.BlockPos at, int fx, int fz, int sx, int sz, int out, int side, int y, String block) {
+        try { var b = net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(net.minecraft.core.registries.BuiltInRegistries.BLOCK, "minecraft:" + block, false).blockState(); Ward.work(() -> l.setBlock(at.offset(fx * out + sx * side, y, fz * out + sz * side), b, 3)); } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) { System.err.println("[monolith_world] stand: " + block + ": " + e.getMessage()); }
     }
 
     /** They turn to the one who is nearest and greet a newcomer. */
@@ -153,6 +179,8 @@ public final class Helpers {
                 if (Conf.now.vault_keys > 0 && Events.bunker() != null) { line(p, "ПРОЙТИ МОНОЛИТ: у хранилища четыре замка, они в подвале чёрной башни. Ключи лежат в бункерах, по одному", 0xE8C36A); line(p, "на неделю сезона. Бункер открывается по часам, каждый раз другой. Ключ в руку и нажми на замок: он остаётся", 0xE8C36A); line(p, "там до конца сезона, приносить ключи могут разные люди. Что сейчас: /mw season", 0xE8C36A); for (String t : Events.season().split("\n")) line(p, t, GREY); }
                 line(p, "Морские ворота Цитадели открывает рычаг в южной башне ворот. Мост к ней идёт с юга, подземный ход с запада.", GREY);
                 if (Fresh.period() > 0) line(p, "Ящики, руда, нефть и урожай по всему миру обновляются раз в " + Fresh.hours() + " ч, по часам. Когда следующий раз: /mw fresh.", 0xFFFFFF);
+                if (Conf.now.traders && Brain.ARSENAL) line(p, "Торговцы: " + (here != null && here.id.equals("hub") ? "за чёрной стеной с именем, по обе стороны дороги на север" : "на рынке у фонтана") + ". Оружейник, Снабженец, Механик и Барыга берут кроны.", 0xFFFFFF);
+                if (Pass.on()) line(p, "В Цитадель пускают с ключом Монолита и союзников того, у кого он есть. Остальных выносит за ограду.", 0xE8C36A);
                 line(p, "Станция «Монолит» и мёртвые районы: " + way(p, nearest(x, z, s -> is(s, "station") || is(s, "ruins"))), GREY);
                 line(p, "Подземелья (темно, нечисть и клады): " + way(p, nearest(x, z, s -> is(s, "catacombs"))), GREY);
                 line(p, "Базы рейдеров (техника и ящики): " + way(p, nearest(x, z, s -> s.hostile && s.rank >= 1 && !is(s, "citadel"))), GREY);

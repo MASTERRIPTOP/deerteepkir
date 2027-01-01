@@ -14,6 +14,10 @@ clear @a
 item replace entity @a hotbar.0 with minecraft:torch 4
 item replace entity @a hotbar.1 with minecraft:cobblestone 4
 tp @a 243.5 51 262.5 0 25
+#until to the fence
+clear @a
+mw locks clear
+mw pass
 #until left the game
 #wait 2
 mw locks

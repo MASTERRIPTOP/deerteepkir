@@ -62,6 +62,9 @@ public class JoinTest implements ClientModInitializer {
         run(m -> m.player.getInventory().setSelectedSlot(2)); waitTicks(6); shot("join_8_walls");
         run(m -> m.gameMode.useItemOn(m.player, InteractionHand.MAIN_HAND, new BlockHitResult(Vec3.atCenterOf(HIDDEN), Direction.WEST, HIDDEN, false))); waitTicks(40); if (get(m -> m.screen != null)) throw new IllegalStateException("a chest behind the wall was opened: " + get(m -> m.screen.getClass().getSimpleName())); shot("join_9_through_the_wall"); say("a chest behind a wall stays shut");
         run(m -> m.gameMode.useItemOn(m.player, InteractionHand.MAIN_HAND, new BlockHitResult(new Vec3(241.5, 51.875, 261.5), Direction.UP, SEEN, false))); until("the chest he sees opens", 10, m -> m.screen instanceof net.minecraft.client.gui.screens.inventory.ContainerScreen); say("the chest he sees opens"); run(m -> m.player.closeContainer()); waitTicks(10);
+        // without a key, and with nothing of his in the locks any more, he is a stranger in the Citadel: he is told so, and a few seconds later he is outside
+        run(m -> { m.gui.getChat().clearMessages(false); m.player.connection.sendChat("to the fence"); }); waitTicks(80); shot("join_9_citadel_is_shut"); if (get(m -> Math.max(Math.abs(m.player.getX()), Math.abs(m.player.getZ())) > 560)) throw new IllegalStateException("put out without a word");
+        until("he is outside the Citadel", 40, m -> Math.max(Math.abs(m.player.getX()), Math.abs(m.player.getZ())) > 560); waitTicks(60); say("outside the Citadel at " + pos()); shot("join_9_outside");
     }
     /** The turn of the year as a player without the map sees it on a real server: the dressed square by day and by night, the last seconds, the rockets, the chests, his present, and the square as it was. */
     private void newYear() {

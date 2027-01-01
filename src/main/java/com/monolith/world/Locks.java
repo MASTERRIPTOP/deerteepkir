@@ -79,7 +79,7 @@ public final class Locks {
         if (in(k)) { tell(p, "Ключ " + Events.ROMAN[k - 1] + " уже вставлен, его принёс " + State.now.lockBy[k - 1] + ". Не хватает: " + list(false) + ". Твой остался у тебя.", 0xE8B04A); return; }
         put(l, p, key, k); if (!done() && Events.bits(p) != 0) NEXT.put(p.getUUID(), l.getServer().getTickCount() + 14);
     }
-    private static void put(ServerLevel l, ServerPlayer p, ItemStack key, int k) { if (!p.isCreative()) key.shrink(1); fill(l, p.getGameProfile().name(), k); }
+    private static void put(ServerLevel l, ServerPlayer p, ItemStack key, int k) { if (!p.isCreative()) key.shrink(1); State.now.brought.put(p.getStringUUID(), p.getGameProfile().name()); fill(l, p.getGameProfile().name(), k); }
     /** Whoever has put one key in while he carries others: they go in by themselves, one after another, as long as he stands there. */
     private static final Map<UUID, Integer> NEXT = new HashMap<>();
     static void tick(net.minecraft.server.MinecraftServer s) {
@@ -151,5 +151,5 @@ public final class Locks {
     /** How the locks stand, for the staff. */
     static String state() { StringBuilder b = new StringBuilder("Замки хранилища: " + filled() + " из " + need()); for (int k = 1; k <= 4; k++) b.append("\n").append(Events.ROMAN[k - 1]).append(": ").append(in(k) ? "ключ вставил " + State.now.lockBy[k - 1] : "пусто"); if (!ALL.isEmpty()) b.append("\nГде: ").append(ALL.get(0).at.toShortString()); return b.toString(); }
     /** A new season: the keys of the old one are gone, the door is shut. */
-    static void clear(ServerLevel l) { State.now.locks = 0; State.now.lockBy = new String[]{"", "", "", ""}; State.dirty = true; Site s = citadel(); Gates.Gate g = s == null ? null : Gates.find(s.id + ".vault"); if (g != null) Gates.set(g, 0); if (l != null) show(l); }
+    static void clear(ServerLevel l) { State.now.brought.clear(); State.now.locks = 0; State.now.lockBy = new String[]{"", "", "", ""}; State.dirty = true; Site s = citadel(); Gates.Gate g = s == null ? null : Gates.find(s.id + ".vault"); if (g != null) Gates.set(g, 0); if (l != null) show(l); }
 }
