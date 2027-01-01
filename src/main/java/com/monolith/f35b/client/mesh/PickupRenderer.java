@@ -40,8 +40,9 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
     private static final String[] DOORS = {"door_fl", "door_fr", "door_rl", "door_rr"};
     private ObjMesh mesh;
     private Identifier tex;
+    private final net.minecraft.client.renderer.item.ItemModelResolver models;
 
-    public PickupRenderer(EntityRendererProvider.Context c) { super(c); shadowRadius = 1.5f; }
+    public PickupRenderer(EntityRendererProvider.Context c) { super(c); shadowRadius = 1.5f; models = c.getItemModelResolver(); }
 
     /** Somebody on board: his own render state, where he is, how he sits. */
 
@@ -59,6 +60,9 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
         public boolean inside;
         public final List<Crew.Rider> riders = new ArrayList<>();
         public Live live;
+        /** What lies in the boot, and who; I am the one who lies there and look out through the gap. */
+        public final BootView boot = new BootView();
+        public boolean peep;
         /** I sit in it with the hatch shut: the room in place of the machine. */
         public com.monolith.f35b.client.cabin.Under.Room room;
     }
@@ -85,6 +89,8 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             s.crane = (float) Math.atan2(-s.bed.x, -s.bed.z + 2.75f);
         }
         s.live = Gauges.of(e, s.q, s.v, pt);
+        s.peep = mine && e.stowed(mc.player);
+        s.boot.read(e, s.q, s.v[GATE], models, pt);
         s.room = mine ? com.monolith.f35b.client.cabin.Under.room(e, s.q, s.v, pt) : null;
         CabinMesh cabin = CabinMesh.of(e.spec.id);
         for (Entity p : e.getPassengers()) {
@@ -131,11 +137,12 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
         CabinMesh cabin = CabinMesh.of(s.spec.id);
         if (cabin != null) Cabin.draw(cabin, ps, out, s.live, light, Cabin.away(cabin, s, s.q, (float) s.spec.cg, cam));
         Crew.draw(s.riders, ps, out, cam);
+        s.boot.draw(ps, out, cam, light);
         for (int pass = 0; pass < 2; pass++) for (ObjMesh.Part p : mesh.parts.values()) {
             boolean clear = p.name.endsWith("@glass");
             if (clear != (pass == 1) || clear && s.inside && !GlassClient.broken()) continue;                              // glass last, so that the people behind it stay visible
             String n = clear ? p.name.substring(0, p.name.length() - 6) : p.name;
-            if (COPIES.contains(n)) continue;
+            if (COPIES.contains(n) || s.peep && BootView.LIDS.contains(n)) continue;
             if (n.equals("inside") && s.distanceToCameraSq * com.monolith.f35b.client.Sight.fov * com.monolith.f35b.client.Sight.fov > 1500) continue;      // seats and dashboard: from forty metres nobody makes them out
             ps.pushPose();
             int glow = light;
@@ -143,7 +150,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
             switch (n) {
                 case "headlight" -> { if (v[LIGHTS] > 0.5f) glow = BRIGHT; }
                 case "taillight" -> { boolean on = v[BRAKE] > 0.5f; if (on || v[LIGHTS] > 0.5f) glow = BRIGHT; dim = on ? 1f : v[LIGHTS] > 0.5f ? 0.7f : 0.85f; }
-                case "tailgate" -> about(ps, p.pivot, 1, 0, 0, 1.52f * smooth(v[GATE]));
+                case "tailgate", "boot", "gate_l", "gate_r" -> BootView.lid(ps, clear && mesh.get(n) != null ? mesh.get(n) : p, smooth(v[GATE]));
                 case "crane" -> about(ps, p.pivot, 0, 1, 0, s.crane * s.work);
                 case "boom" -> { about(ps, mesh.get("crane").pivot, 0, 1, 0, s.crane * s.work); about(ps, p.pivot, 1, 0, 0, 0.55f * s.work + 0.05f * Mth.sin(s.ageInTicks * 0.05f) * s.work); }
                 case "arma_l", "arma_r", "armb_l", "armb_r", "armc_l", "armc_r", "spark_l", "spark_r" -> {

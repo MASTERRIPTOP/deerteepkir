@@ -81,6 +81,8 @@ public class ObjMesh {
         public final Vector3f pivot = new Vector3f();
         /** Hinge line. Swept surfaces turn about their own spar, not about the X axis. */
         public final Vector3f axis = new Vector3f(1, 0, 0);
+        /** A lid: how far it turns until it is wide open, radians, 0 if nobody has said; or it rolls up instead. */
+        public float open; public boolean roll;
         /** The place for a flag on this part, texture 0 to 1 over the flag; null: none. */
         public Part decal;
         public final int quads;
@@ -478,6 +480,8 @@ public class ObjMesh {
                 var ax = ps.getAsJsonObject(name).getAsJsonArray("axis");
                 part.axis.set(ax.get(0).getAsFloat(), ax.get(1).getAsFloat(), ax.get(2).getAsFloat());
                 part.pivot.set(arr.get(0).getAsFloat(), arr.get(1).getAsFloat(), arr.get(2).getAsFloat());
+                if (ps.getAsJsonObject(name).has("open")) part.open = ps.getAsJsonObject(name).get("open").getAsFloat();
+                part.roll = ps.getAsJsonObject(name).has("roll");
             }
         } catch (Exception e) {
             System.err.println("[monolith_f35b] failed to read mesh metadata " + meta + ": " + e);

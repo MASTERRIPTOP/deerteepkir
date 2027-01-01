@@ -615,7 +615,7 @@ public final class ModNetwork {
         PayloadTypeRegistry.playC2S().register(AutoPlan.TYPE, AutoPlan.CODEC);
         PayloadTypeRegistry.playS2C().register(AutoPlan.TYPE, AutoPlan.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(AutoPlan.TYPE, (p, ctx) -> { if (ctx.player().level().getEntity(p.id()) instanceof AircraftEntity jet && jet.getControllingPassenger() == ctx.player()) jet.plan(p); });
-        PayloadTypeRegistry.playC2S().register(HullUse.TYPE, HullUse.CODEC);
+        PayloadTypeRegistry.playC2S().register(HullUse.TYPE, HullUse.CODEC); com.monolith.f35b.entity.Trunks.init();
         PayloadTypeRegistry.playC2S().register(SeatUse.TYPE, SeatUse.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(SeatUse.TYPE, (p, ctx) -> com.monolith.f35b.entity.Doors.take(ctx.player(), p.entity(), p.seat(), new com.monolith.f35b.physics.V3(p.ex(), p.ey(), p.ez())));
         ServerPlayNetworking.registerGlobalReceiver(HullUse.TYPE, (p, ctx) -> com.monolith.f35b.entity.Doors.use(ctx.player(), p.entity(), new com.monolith.f35b.physics.V3(p.x(), p.y(), p.z()), new com.monolith.f35b.physics.V3(p.ex(), p.ey(), p.ez())));

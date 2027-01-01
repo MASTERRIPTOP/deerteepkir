@@ -71,7 +71,7 @@ public final class Breakup {
      */
     public static WreckEntity of(Entity e, V3 toss) {
         if (!(e.level() instanceof ServerLevel l) || !(e instanceof Heavy h)) return null;
-        if (toss == null) com.monolith.f35b.war.Blame.wrecked(e);
+        if (toss == null) { com.monolith.f35b.war.Blame.wrecked(e); h.solid().spill(); }
         String kind = EntityType.getKey(e.getType()).getPath();
         Map<String, Chunk> have = ALL.get(kind);
         if (have == null) return null;
@@ -90,7 +90,7 @@ public final class Breakup {
         for (Chunk c : have.values()) {
             double chance = switch (c.name) {
                 case "turret" -> e instanceof BradleyEntity ? 0.55 : 0.8; case "table", "pod" -> 0.55;
-                case "road", "roller", "wheel", "blade", "trotor", "gun", "canopy" -> 1; case "hullhatch", "tailgate" -> 0.8;
+                case "road", "roller", "wheel", "blade", "trotor", "gun", "canopy" -> 1; case "hullhatch", "tailgate", "gate_l", "gate_r", "boot" -> 0.8;
                 default -> c.name.startsWith("wing") ? 0.75 : c.name.startsWith("door") ? 0.65 : 0.5;
             };
             if (toss != null && !c.name.equals("turret")) continue;

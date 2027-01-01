@@ -111,7 +111,7 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1)); solid().moored(n.getStringOr("moored", ""));
+    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1)); solid().load(n); solid().moored(n.getStringOr("moored", ""));
         damage = n.getDoubleOr("damage", 0);
         ap = n.getIntOr("ap", maxAp());
         he = n.getIntOr("he", maxHe());
@@ -121,7 +121,7 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left()); o.putString("moored", solid().moored());
+    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left()); solid().save(o); o.putString("moored", solid().moored());
         o.putDouble("damage", damage);
         o.putInt("ap", ap);
         o.putInt("he", he);

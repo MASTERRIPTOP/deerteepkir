@@ -164,7 +164,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
 
     @Override
     protected void readAdditionalSaveData(ValueInput in) {
-        st.fuel = in.getDoubleOr("fuel", airframe().fuelMax);
+        st.fuel = in.getDoubleOr("fuel", airframe().fuelMax); solid().load(in);
         st.damage = in.getDoubleOr("damage", 0);
         st.gear = in.getDoubleOr("gear", 1);
         for (int i = 0; i < 3; i++) ammo[i] = in.getIntOr("ammo" + i, arms()[i].max());
@@ -185,7 +185,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
 
     @Override
     protected void addAdditionalSaveData(ValueOutput out) {
-        out.putDouble("fuel", st.fuel);
+        out.putDouble("fuel", st.fuel); solid().save(out);
         out.putDouble("damage", st.damage);
         out.putDouble("gear", st.gear);
         out.putString("moored", solid().moored());

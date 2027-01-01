@@ -247,7 +247,7 @@ public final class CabinMesh {
             case "tlev" -> List.of(new Motion(p.pivot, new Quaternionf().rotationX(0.34f * Math.clamp((n.endsWith("l") ? -l.stickX : l.stickX) + (l.brake ? 1 : 0), 0, 1) - 0.05f), ZERO));       // the lever on the side he turns to is pulled
             case "gun" -> List.of(new Motion(p.pivot, new Quaternionf().rotationX(l.aimEl), ZERO));
             case "breech" -> List.of(new Motion(p.pivot, new Quaternionf().rotationX(l.aimEl), ZERO), new Motion(ZERO, new Quaternionf(), new Vector3f(0, 0, l.recoil)));
-            case "stern_l", "stern_r" -> List.of(new Motion(p.pivot, new Quaternionf().rotationY((n.endsWith("l") ? -1.85f : 1.85f) * ease(Math.clamp(l.ramp, 0, 1))), ZERO));      // the doors behind the squad
+            case "stern" -> List.of(new Motion(p.pivot, new Quaternionf().rotationY((n.endsWith("l") ? -1.85f : 1.85f) * ease(Math.clamp(l.ramp, 0, 1))), ZERO));      // the doors behind the squad
             case "wedge" -> { Vector3f to = parts.get("wedge_to").pivot; float o = l.open(); yield List.of(new Motion(p.pivot, new Quaternionf().rotationX(l.aimEl), ZERO), new Motion(ZERO, new Quaternionf(), new Vector3f(to.x * o, to.y * o, to.z * o + l.recoil))); }
             case "load", "tray", "case" -> {                                       // from where it lies to behind the breech, then in; the empty one falls out
                 Vector3f a = parts.get("load_0").pivot, b = parts.get("load_1").pivot, c = parts.get("load_2").pivot, at = new Vector3f(); float t = l.load, laid;

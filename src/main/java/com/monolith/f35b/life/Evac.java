@@ -55,16 +55,16 @@ public final class Evac {
     public static Player casualty(Heavy h) { for (Entity e : h.self().getPassengers()) if (e instanceof Player p && Life.down(p)) return p; return null; }
     public static boolean takes(Player p, Heavy h) { return p.isSecondaryUseActive() && p.getMainHandItem().isEmpty() && !Life.down(p) && !brings(p) && casualty(h) != null; }
     /** Felled where he sits, a man without a job stays in his place; one at the controls or at a gun slides out of it. */
-    static boolean stays(ServerPlayer p) { return p.getVehicle() instanceof Heavy h && (h instanceof PickupEntity t ? idle(h, Math.max(0, t.seatOf(p))) : h instanceof Seats.Host s && s.seats().roleOf(p) == Seats.RIDER); }
+    static boolean stays(ServerPlayer p) { return p.getVehicle() instanceof Heavy h && (h instanceof PickupEntity t ? t.stowed(p) || idle(h, Math.max(0, t.seatOf(p))) : h instanceof Seats.Host s && s.seats().roleOf(p) == Seats.RIDER); }
 
     // ------------------------------------------------------------------ hands
     public static void load(ServerPlayer p, Heavy h) {
         Life.Live v = Life.live(p); Entity e = h.self(); if (v.drag == null) return;
         ServerPlayer o = v.drag.casualty(); if (o == null) { Life.drop(p); return; }
         if (!Keys.open(p, e)) { Keys.refuse(p, e); return; }
-        int i = bed(h); if (i < 0) { Life.bar(p, "life.monolith_f35b.no_bed"); return; }
-        v.drag.discard(); v.drag = null; o.stopRiding(); Seats.wish(o, e, i);
-        if (!o.startRiding(e, true, true)) return;
+        int i = bed(h); boolean boot = i < 0 && h instanceof PickupEntity t && t.berth(); if (i < 0 && !boot) { Life.bar(p, "life.monolith_f35b.no_bed"); return; }      // no seat left: he is laid in the boot
+        v.drag.discard(); v.drag = null; o.stopRiding(); if (!boot) Seats.wish(o, e, i);
+        if (!(boot ? ((PickupEntity) h).stow(o) : o.startRiding(e, true, true))) return;
         CARRIER.put(o.getUUID(), p.getUUID()); Life.touched(o); live(p); Life.sound(p, SoundEvents.ARMOR_EQUIP_LEATHER.value(), 1, .8f);
         Life.bar(p, ambulance(e) ? "life.monolith_f35b.loaded_care" : "life.monolith_f35b.loaded", o.getGameProfile().name());
         Life.bar(o, ambulance(e) ? "life.monolith_f35b.aboard_care" : "life.monolith_f35b.aboard");

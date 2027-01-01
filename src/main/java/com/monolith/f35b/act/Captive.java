@@ -291,10 +291,15 @@ public final class Captive {
         if (!o.startRiding(d, true, false)) { d.discard(); return; }
         bar(p, "captive.monolith_f35b.lead", name(o)); bar(o, "captive.monolith_f35b.led", name(p)); Acts.dirty = true;
     }
-    /** With a captive in hand, the use key on a vehicle puts him inside: on a place that is not at any controls. */
-    private static InteractionResult seat(ServerPlayer p, Entity vehicle) {
+    /** The captive he leads by the arm, or null. */
+    public static ServerPlayer led(ServerPlayer p) {
         ServerPlayer o = null;
         for (DragEntity d : p.level().getEntitiesOfClass(DragEntity.class, p.getBoundingBox().inflate(6), d -> d.puller() == p && d.escorting())) o = d.casualty();
+        return o;
+    }
+    /** With a captive in hand, the use key on a vehicle puts him inside: on a place that is not at any controls. */
+    private static InteractionResult seat(ServerPlayer p, Entity vehicle) {
+        ServerPlayer o = led(p);
         if (o == null) return InteractionResult.PASS;
         int free = -1;
         if (vehicle instanceof Seats.Host h) {

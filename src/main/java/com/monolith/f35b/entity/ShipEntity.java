@@ -98,7 +98,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1));
+    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1)); solid().load(n);
         damage = n.getDoubleOr("damage", 0);
         for (int i = 0; i < spec().arms.length; i++) ammo[i] = n.getIntOr("ammo" + i, spec().arms[i].max());
         st.yaw = n.getDoubleOr("yaw", 0); st.depth = n.getDoubleOr("depth", 0); guard = n.getBooleanOr("guard", true); kept = n.getLongOr("kept", Long.MIN_VALUE);
@@ -107,7 +107,7 @@ public class ShipEntity extends Entity implements MonolithVehicle, Holder, MapFi
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left());
+    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left()); solid().save(o);
         o.putDouble("damage", damage); o.putDouble("yaw", st.yaw); o.putDouble("depth", st.depth); o.putBoolean("guard", guard); if (kept != Long.MIN_VALUE) o.putLong("kept", kept);
         for (int i = 0; i < spec().arms.length; i++) o.putInt("ammo" + i, ammo[i]);
     }

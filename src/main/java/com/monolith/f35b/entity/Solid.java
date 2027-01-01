@@ -69,6 +69,13 @@ public final class Solid implements TankModel.Ground {
 
     /** What is left in the tank. */
     public final com.monolith.f35b.oil.Fuel fuel;
+    /** The belongings of the crew; the box is there from the first time somebody opens it. */
+    private Trunks.Box locker;
+    public Trunks.Box locker() { if (locker == null) locker = new Trunks.Box(h, Trunks.size(h)); return locker; }
+    void save(net.minecraft.world.level.storage.ValueOutput o) { if (locker != null && !locker.isEmpty()) net.minecraft.world.ContainerHelper.saveAllItems(o.child("locker"), locker.items); }
+    void load(net.minecraft.world.level.storage.ValueInput n) { n.child("locker").ifPresent(c -> net.minecraft.world.ContainerHelper.loadAllItems(c, locker().items)); }
+    /** The machine is a wreck: what was in the box lies about. */
+    void spill() { if (locker != null) net.minecraft.world.Containers.dropContents(e.level(), e, locker); }
     public Solid(Heavy h) { this.h = h; e = h.self(); fuel = new com.monolith.f35b.oil.Fuel(e); glide = new InterpolationHandler(e, 2); }
 
     /** Everything heavy in this world. */

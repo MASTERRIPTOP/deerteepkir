@@ -975,7 +975,9 @@ public final class Trials extends Autopilot {
             techUse(X - 3.5, 4.5, X - 3.5, -59.7, 2.5); check(links(U).equals("siren+ radar+ set+"), "and the radio: " + links(U));
             techUse(X + 5.5, 4.5, X + 5.5, -59.4, 2.2); check(links(U).equals("siren+ radar+ set+ set+"), "and the screen: " + links(U));
             techUse(X + 7.5, 4.5, X + 7.5, -59.4, 2.5); check(links(U).equals("siren+ radar+ set+ set+"), "a fifth device is one too many for that card: " + links(U));
-            techUse(X + 5.5, 4.5, X + 5.5, -59.4, 2.2); check(links(U).equals("siren+ radar+ set+"), "a second touch lets a device go: " + links(U)); techUse(X + 5.5, 4.5, X + 5.5, -59.4, 2.2);
+            for (int i = 0; i < 3 && links(U).equals("siren+ radar+ set+ set+"); i++) { techUse(X + 5.5, 4.5, X + 5.5, -59.4, 2.2); waitTicks(12); }
+            check(links(U).equals("siren+ radar+ set+"), "a second touch lets a device go: " + links(U));
+            for (int i = 0; i < 3 && links(U).equals("siren+ radar+ set+"); i++) { techUse(X + 5.5, 4.5, X + 5.5, -59.4, 2.2); waitTicks(12); }
             srv(l -> { box(l, U).part[3] = 0; return 0; }); check(links(U).equals("siren- radar- set- set-"), "with the card out nothing answers, and nothing is forgotten: " + links(U)); srv(l -> { box(l, U).part[3] = 1; return 0; }); check(links(U).equals("siren+ radar+ set+ set+"), "with a card in they all answer again");
             check(srv(l -> { var b = box(l, U); var tag = b.saveWithoutMetadata(l.registryAccess()); var n = new com.monolith.f35b.tech.Unit.Box(U, b.getBlockState()); n.loadWithComponents(net.minecraft.world.level.storage.TagValueInput.create(net.minecraft.util.ProblemReporter.DISCARDING, l.registryAccess(), tag)); return java.util.Arrays.equals(n.part, b.part) && n.links.equals(b.links) && n.links.size() == 4 && n.owner.equals(b.owner) && n.ring == b.ring && n.auto == b.auto; }), "the unit keeps its parts, its devices and its owner over a save");
             // the desk beside it

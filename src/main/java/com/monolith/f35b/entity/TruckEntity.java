@@ -86,7 +86,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1)); solid().moored(n.getStringOr("moored", ""));
+    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1)); solid().load(n); solid().moored(n.getStringOr("moored", ""));
         damage = n.getDoubleOr("damage", 0);
         kind = n.getIntOr("kind", 0) == 1 ? 1 : 0;
         ammo = n.getIntOr("ammo", POD[kind]); stock[0] = n.getIntOr("stock0", 0); stock[1] = n.getIntOr("stock1", 0);
@@ -95,7 +95,7 @@ public class TruckEntity extends Entity implements MonolithVehicle, Heavy, Seats
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left()); o.putString("moored", solid().moored());
+    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left()); solid().save(o); o.putString("moored", solid().moored());
         o.putDouble("damage", damage);
         o.putInt("kind", kind);
         o.putInt("ammo", ammo); o.putInt("stock0", stock[0]); o.putInt("stock1", stock[1]);

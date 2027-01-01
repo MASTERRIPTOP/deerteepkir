@@ -53,6 +53,8 @@ public final class HullClient {
                 case Doors.LADDER -> t("ladder", mc.options.keyUse.getTranslatedKeyMessage());
                 case Doors.LOAD -> act.n() == 1 ? t(com.monolith.f35b.life.Evac.ambulance(about().self()) ? "load_care" : "load", mc.options.keyUse.getTranslatedKeyMessage()) : t("load_none");
                 case Doors.UNLOAD -> t("unload", mc.options.keyUse.getTranslatedKeyMessage());
+                case Doors.TRUNK -> t("trunk", mc.options.keyUse.getTranslatedKeyMessage());
+                case Doors.THING -> about() != null && mc.player.isSecondaryUseActive() && mc.player.getMainHandItem().isEmpty() && com.monolith.f35b.entity.Trunks.has(about()) && !com.monolith.f35b.entity.Trunks.orders(about()) ? t(about() instanceof com.monolith.f35b.entity.PickupEntity ? "trunk" : "locker", mc.options.keyUse.getTranslatedKeyMessage()) : null;
                 default -> null;
             };
             if (c == null) return;

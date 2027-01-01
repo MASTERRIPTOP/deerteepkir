@@ -128,7 +128,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1)); solid().moored(n.getStringOr("moored", ""));
+    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1)); solid().load(n); solid().moored(n.getStringOr("moored", ""));
         damage = n.getDoubleOr("damage", 0);
         ammo = Math.min(spec.rounds, n.getIntOr("ammo", spec.rounds));
         belt = n.getIntOr("belt", full()); stock = n.getIntOr("stock", 0); cans = n.getIntOr("cans", 0);
@@ -140,7 +140,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left()); o.putString("moored", solid().moored());
+    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left()); solid().save(o); o.putString("moored", solid().moored());
         o.putDouble("damage", damage);
         o.putInt("belt", belt); o.putInt("stock", stock); o.putInt("cans", cans);
         o.putString("mine", mine);

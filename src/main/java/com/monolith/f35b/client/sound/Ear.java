@@ -75,7 +75,7 @@ public final class Ear {
         if (v instanceof TankEntity t) return t == TankClient.tank && t.outsideView || !mc.options.getCameraType().isFirstPerson() ? 1 : com.monolith.f35b.client.Sight.zoomed ? 0.34 : 0.62;
         if (!mc.options.getCameraType().isFirstPerson()) return 1;
         if (v instanceof AircraftEntity a) return 0.36 + 0.6 * a.vis[AircraftEntity.CANOPY]; if (v instanceof HeliEntity h) return h == HeliClient.heli && h.eye == 1 ? 1 : 0.55;
-        if (v instanceof PickupEntity p) return p.spec.bike ? 1 : 0.66; if (v instanceof TruckEntity t) return t == TruckClient.truck && t.eye == 1 ? 1 : 0.6; if (v instanceof RigEntity r) return r == RigClient.rig && r.eye == 1 ? 1 : 0.6; if (v instanceof LunEntity) return 0.5; return 1;
+        if (v instanceof PickupEntity p) return p.spec.bike ? 1 : p.stowed(mc.player) ? 0.3 + 0.4 * p.vis[PickupEntity.GATE] : 0.66; if (v instanceof TruckEntity t) return t == TruckClient.truck && t.eye == 1 ? 1 : 0.6; if (v instanceof RigEntity r) return r == RigClient.rig && r.eye == 1 ? 1 : 0.6; if (v instanceof LunEntity) return 0.5; return 1;
     }
     /** Whether something solid stands between. */
     static boolean behind(Minecraft mc, Vec3 ear, double x, double y, double z) {

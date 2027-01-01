@@ -89,14 +89,14 @@ public class LunEntity extends Entity implements MonolithVehicle, EkranoModel.Wo
     }
 
     @Override
-    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1));
+    protected void readAdditionalSaveData(ValueInput n) { solid().fuel.set(n.getDoubleOr("tank", 1)); solid().load(n);
         damage = n.getDoubleOr("damage", 0); missiles = n.getIntOr("missiles", MAX_MISSILES); shells = n.getIntOr("shells", MAX_SHELLS);
         face(n.getDoubleOr("yaw", 0));
         st.pos = new V3(getX(), getY(), getZ());
     }
 
     @Override
-    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left()); o.putDouble("damage", damage); o.putInt("missiles", missiles); o.putInt("shells", shells); o.putDouble("yaw", st.yaw); }
+    protected void addAdditionalSaveData(ValueOutput o) { o.putDouble("tank", solid().fuel.left()); solid().save(o); o.putDouble("damage", damage); o.putInt("missiles", missiles); o.putInt("shells", shells); o.putDouble("yaw", st.yaw); }
 
     /** Points the bow; yaw in radians, 0 to the north, counted to the left. */
     public void face(double yaw) { st.yaw = yaw; st.q = Quat.axisAngle(new V3(0, 1, 0), yaw); }

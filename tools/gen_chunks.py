@@ -62,7 +62,7 @@ for k, t in RIG.items():
 for k, t in CAR.items():
     b = bounds(k)
     chunk(k, b, 'wheel', ['wheel'], 32 if t < 3 else 70 if t < 9 else 140, 4); chunk(k, b, 'gun', ['gun', 'mount', 'cap'] if k == 'shakal' else ['gun', 'mount'], 120)
-    for d in ('door_fl', 'door_fr', 'door_rl', 'door_rr', 'tailgate'): chunk(k, b, d, [d], 35)
+    for d in ('door_fl', 'door_fr', 'door_rl', 'door_rr', 'tailgate', 'gate_l', 'gate_r', 'boot'): chunk(k, b, d, [d], 35)
     chunk(k, b, 'tool', ['tool', 'bucket', 'reel'], 240 + t * 40)
 for k, t in HELI.items():
     b = bounds(k)
