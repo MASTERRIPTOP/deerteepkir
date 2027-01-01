@@ -20,6 +20,8 @@ public final class Body {
 
     // ------------------------------------------------------------------ kept between games
     public float blood = 100, pain, wind = 100, heat, wet;
+    /** What can be seen there: 0 nothing, 1 blood, 2 a bandage. It goes when the place has healed. */
+    public int[] dress = new int[ZONES];
     public int[] bleed = new int[ZONES], clot = new int[ZONES], strapFor = new int[ZONES], mend = new int[ZONES];
     public float[] hurt = new float[ZONES];
     public boolean[] broken = new boolean[ZONES], splint = new boolean[ZONES], strap = new boolean[ZONES];
@@ -56,6 +58,8 @@ public final class Body {
     public int worst() { int w = 0; for (int z = 0; z < ZONES; z++) if (!strap[z]) w = Math.max(w, bleed[z]); return w; }
     /** The zone that needs a hand first: the heaviest bleeding without a strap; -1 when nothing bleeds. */
     public int worstZone() { int at = -1; for (int z = 0; z < ZONES; z++) if (bleed[z] > 0 && !strap[z] && (at < 0 || bleed[z] > bleed[at])) at = z; if (at < 0) for (int z = 0; z < ZONES; z++) if (bleed[z] > 0 && (at < 0 || bleed[z] > bleed[at])) at = z; return at; }
+    /** All that others see of it, four bits for each zone: how it bleeds, and blood or a bandage. */
+    public int look() { int n = 0; for (int z = 0; z < ZONES; z++) n |= ((strap[z] ? 0 : bleed[z]) | dress[z] << 2) << z * 4; return n; }
     /** In so many seconds a wound that nobody dresses closes by itself; 0 where nothing runs or a strap holds it. */
     public int closes(int z) { if (strap[z]) return 0; int n = 0; for (int b = bleed[z]; b > DRY; b--) n += CLOT[b]; return Math.max(0, n - (bleed[z] > DRY ? clot[z] : 0)) / (clotting > 0 ? 4 : 1); }
     public int closes() { int n = 0; for (int z = 0; z < ZONES; z++) n = Math.max(n, closes(z)); return n; }
@@ -79,7 +83,7 @@ public final class Body {
         };
         if (open > 0) {
             if (bleed[zone] >= open && bleed[zone] < HEAVY && dmg >= 4) open = bleed[zone] + 1;          // a second wound in the same place
-            if (open > bleed[zone]) { bleed[zone] = open; clot[zone] = 0; }
+            if (open > bleed[zone]) { bleed[zone] = open; clot[zone] = 0; } dress[zone] = 1;
         }
         if (limb(zone) && !broken[zone]) {
             double chance = switch (kind) { case FALL -> leg(zone) ? (dmg - 3) / 9.0 : 0; case BLAST -> (dmg - 6) / 14.0; case CUT -> (dmg - 7) / 16.0; case BLUNT -> (dmg - 6) / 12.0; default -> 0; };
@@ -97,7 +101,7 @@ public final class Body {
     public int bandage() {
         int z = worstZone(); if (z < 0) return -1;
         if (strap[z]) { bleed[z] = DRY; strap[z] = false; strapFor[z] = 0; freed++; } else bleed[z] = bleed[z] == HEAVY ? LIGHT : DRY;
-        clot[z] = 0; return z;
+        clot[z] = 0; dress[z] = 2; return z;
     }
     /** Straps that came off since the game last looked: they go back into the pocket. */
     public transient int freed;
@@ -108,7 +112,7 @@ public final class Body {
     private int set(int z) { splint[z] = true; mend[z] = Math.min(mend[z], 240); pain = Math.max(0, pain - 10); return z; }
     /** The whole kit: every wound dressed, every bone set, straps off. */
     public void kit() {
-        for (int z = 0; z < ZONES; z++) { bleed[z] = DRY; clot[z] = 0; if (strap[z]) { strap[z] = false; strapFor[z] = 0; freed++; } if (broken[z] && !splint[z]) set(z); }
+        for (int z = 0; z < ZONES; z++) { if (bleed[z] > DRY || dress[z] == 1) dress[z] = 2; bleed[z] = DRY; clot[z] = 0; if (strap[z]) { strap[z] = false; strapFor[z] = 0; freed++; } if (broken[z] && !splint[z]) set(z); }
         pain = Math.max(0, pain - 40);
     }
     public void painkiller() { numb = 180; pain = Math.max(0, pain - 50); }
@@ -127,7 +131,7 @@ public final class Body {
     /** Back from the dead: whole again, with the body he had trained. */
     public void fresh() {
         blood = 100; pain = heat = wet = 0; wind = windMax(); down = winded = false; downLeft = 0; safe = numb = rush = crash = stim = drip = dazed = clotting = warm = cool = 0;
-        for (int z = 0; z < ZONES; z++) { bleed[z] = clot[z] = strapFor[z] = mend[z] = 0; hurt[z] = 0; broken[z] = splint[z] = strap[z] = false; }
+        for (int z = 0; z < ZONES; z++) { bleed[z] = clot[z] = strapFor[z] = mend[z] = dress[z] = 0; hurt[z] = 0; broken[z] = splint[z] = strap[z] = false; }
     }
 
     // ------------------------------------------------------------------ once a second
@@ -139,7 +143,7 @@ public final class Body {
         if (r.wounds) {
             float loss = 0;
             for (int z = 0; z < ZONES; z++) {
-                if (hurt[z] > 0 && bleed[z] == DRY && !broken[z]) hurt[z] = Math.max(0, hurt[z] - .004f);
+                if (hurt[z] > 0 && bleed[z] == DRY && !broken[z]) hurt[z] = Math.max(0, hurt[z] - .004f); if (hurt[z] <= .02f && bleed[z] == DRY) dress[z] = 0;
                 if (broken[z] && --mend[z] <= 0) { broken[z] = splint[z] = false; mend[z] = 0; ev.add(new Event(KNIT, z, 0)); }
                 if (strap[z]) { if (++strapFor[z] == 240) ev.add(new Event(STRAP_HURTS, z, 0)); if (strapFor[z] > 240) pain = Math.min(100, pain + .6f); if (bleed[z] == DRY) { strap[z] = false; strapFor[z] = 0; } continue; }
                 int b = bleed[z]; if (b == DRY) continue;

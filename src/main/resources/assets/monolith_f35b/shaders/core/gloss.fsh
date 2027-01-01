@@ -25,7 +25,7 @@ void main() {
     vec4 skin = texture(Sampler0, uv);
     float h = dot(skin.rgb, LUMA);
     vec3 v = normalize(look), dx = dFdx(look), dy = dFdy(look);
-    float hx = dFdx(h), hy = dFdy(h);
+    float hx = dFdx(h), hy = dFdy(h), seam = smoothstep(0.02, 0.09, length(vec2(hx, hy)));          // the grain of the picture is no relief, its seams are
     if (skin.a < 0.1) {
         discard;
     }
@@ -38,7 +38,7 @@ void main() {
     // the relief: what is darker in the picture lies deeper
     vec3 a = cross(dy, n), b = cross(n, dx);
     float det = dot(dx, a), close = clamp(1.0 - away / 30.0, 0.0, 1.0);
-    vec3 m = abs(det) * n - sign(det) * (hx * a + hy * b) * (RELIEF * close * close);
+    vec3 m = abs(det) * n - sign(det) * (hx * a + hy * b) * (RELIEF * close * close * seam);
     m = dot(m, m) > 1e-20 ? normalize(m) : n;
 
     float lit = min(1.0, (max(0.0, dot(Light0_Direction, m)) + max(0.0, dot(Light1_Direction, m))) * 0.6 + 0.4);

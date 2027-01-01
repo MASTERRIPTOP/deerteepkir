@@ -21,5 +21,5 @@ public abstract class PackLayerMixin extends LivingEntityRenderer {
     private void monolith$layer(EntityRendererProvider.Context c, boolean slim, CallbackInfo ci) { addLayer(new PackLayer((AvatarRenderer) (Object) this)); }
 
     @Inject(method = "extractRenderState(Lnet/minecraft/world/entity/Avatar;Lnet/minecraft/client/renderer/entity/state/AvatarRenderState;F)V", at = @At("TAIL"))
-    private void monolith$pack(Avatar who, AvatarRenderState s, float part, CallbackInfo ci) { ((com.monolith.f35b.client.suit.Worn.Has) s).monolith$worn(com.monolith.f35b.client.suit.Worn.of(who)); }
+    private void monolith$pack(Avatar who, AvatarRenderState s, float part, CallbackInfo ci) { ((com.monolith.f35b.client.suit.Worn.Has) s).monolith$worn(com.monolith.f35b.client.suit.Worn.of(who)); com.monolith.f35b.client.suit.Wounds.extract(who, s); }
 }

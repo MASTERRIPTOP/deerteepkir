@@ -32,6 +32,8 @@ public class LifeTest {
           Body c = new Body(); c.hit(Body.LEG_L, 9, Body.FALL, .9, r); check(!c.broken[Body.LEG_L], "the same fall with luck does not"); }
         { Body b = new Body(); b.hit(Body.HEAD, 6, Body.BLUNT, .5, r); check(b.dazed > 0 && b.shake() > .2, "a blow to the head rings: " + b.dazed + " s"); }
         { Body b = new Body(); b.hit(Body.ARM_R, 8, Body.CUT, .99, r); float p = b.pain(); b.painkiller(); check(b.pain() < p * .3 && b.numb > 0, "the painkiller: " + p + " -> " + b.pain()); }
+        { Body b = new Body(); check(b.look() == 0, "nothing is to be seen of a whole body"); b.hit(Body.ARM_L, 10, Body.CUT, .99, r); check(b.look() == (Body.HEAVY | 1 << 2) << 8, "blood on the arm that was struck: " + Integer.toBinaryString(b.look())); b.bandage(); check((b.look() >> 10 & 3) == 2 && (b.look() >> 8 & 3) == Body.LIGHT, "a bandage that has gone red"); b.bandage(); check(b.look() == 2 << 10, "a clean one"); int t = 0; while (b.look() != 0 && t < 2000) { b.second(calm(), r); t++; } check(t > 60 && t < 400, "it comes off when the place has healed: " + t + " s");
+          Body c = new Body(); c.hit(Body.CHEST, 4, Body.CUT, .99, r); c.kit(); check(c.look() == 2 << 6, "the kit puts one there too"); c.fresh(); check(c.look() == 0, "and the next life begins without"); }
         System.out.println("where it goes in");
         { String[] n = {"head", "chest", "left arm", "right arm", "left leg", "right leg"}; double[][] at = {{0, 1.6}, {0, 1.05}, {.28, 1.05}, {-.28, 1.05}, {.12, .35}, {-.12, .35}};
           for (double yaw = 0; yaw < 6.2; yaw += .7) for (int z = 0; z < 6; z++) for (int back = 0; back < 2; back++) {

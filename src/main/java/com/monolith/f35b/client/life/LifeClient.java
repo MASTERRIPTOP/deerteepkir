@@ -51,7 +51,7 @@ public final class LifeClient {
         HudElementRegistry.addLast(MonolithF35B.id("life_hud"), LifeClient::hud);
         EntityRendererRegistry.register(DragEntity.TYPE, NoopRenderer::new);
         Farm.BLOCKS.values().forEach(b -> BlockRenderLayerMap.putBlock(b, ChunkSectionLayer.CUTOUT));
-        ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(() -> { Life.mine = null; Evac.pulling = false; Life.downHere.clear(); me = new Body(); REDRAW.clear(); step = -99; if (mc.getSingleplayerServer() == null) { Year.on = false; Year.frost = false; } }));
+        ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(() -> { Life.mine = null; Evac.pulling = false; Life.downHere.clear(); Life.looks.clear(); me = new Body(); REDRAW.clear(); step = -99; if (mc.getSingleplayerServer() == null) { Year.on = false; Year.frost = false; } }));
     }
 
     // ------------------------------------------------------------------ what the server says
@@ -62,7 +62,7 @@ public final class LifeClient {
         Life.mine = t.getBooleanOr("on", true) ? b : null;
     }
     private static long hash(Body b) { long h = Math.round(b.blood) + (b.down ? 1000 : 0); for (int z = 0; z < Body.ZONES; z++) h = h * 31 + b.bleed[z] + (b.broken[z] ? 4 : 0) + (b.splint[z] ? 8 : 0) + (b.strap[z] ? 16 : 0); return h; }
-    public static void down(CompoundTag t) { Life.downHere.clear(); for (int i : t.getIntArray("ids").orElse(new int[0])) Life.downHere.add(i); }
+    public static void down(CompoundTag t) { Life.downHere.clear(); for (int i : t.getIntArray("ids").orElse(new int[0])) Life.downHere.add(i); int[] w = t.getIntArray("who").orElse(new int[0]), l = t.getIntArray("look").orElse(new int[0]); Life.looks.clear(); for (int i = 0; i < w.length && i < l.length; i++) Life.looks.put(w[i], l[i]); }
     public static void year(CompoundTag t) { Year.on = t.getBooleanOr("on", false); Year.frost = t.getBooleanOr("frost", false); Year.seasonDays = Math.max(1, t.getIntOr("days", 7)); Year.shift = t.getLongOr("shift", 0); Year.swing = t.getDoubleOr("swing", .15); }
     public static void fit(CompoundTag t) {
         int s = Mth.clamp(t.getIntOr("stat", 0), 0, Body.STATS - 1), l = t.getIntOr("level", 1);

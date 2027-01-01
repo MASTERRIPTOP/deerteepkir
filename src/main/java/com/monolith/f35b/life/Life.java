@@ -62,6 +62,7 @@ import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
+import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.HashSet;
 import java.util.List;
@@ -88,7 +89,7 @@ public final class Life {
         /** The patient under his hands: who, with what, since when, last touched when. */
         int patient = -1, since, touched; Item with;
         /** The last blow: when, from whom, where it went in. */
-        int hitAt = -99, hitBy = -1, hitZone;
+        int hitAt = -99, hitBy = -1, hitZone, look;
         DragEntity drag; float fire; int air = 18, feels = 18; double load, clothes; boolean cabin; int[] levels; int rep = -999, reps;
     }
     public static Conf conf = new Conf();
@@ -99,6 +100,8 @@ public final class Life {
     /** Entity numbers of those who lie wounded, as every client is told. */
     private static final Set<Integer> DOWN = new HashSet<>();
     /** The same on a client, for the pose and for what the hands may do. Filled by the client's own listener. */
+    /** What is to be seen of the wounds of everybody: on the client, by the number of the player. See {@link Body#look}. */
+    public static final Map<Integer, Integer> looks = new java.util.concurrent.ConcurrentHashMap<>();
     public static final Set<Integer> downHere = java.util.concurrent.ConcurrentHashMap.newKeySet();
     /** The player at this screen, as his server last described him; null on a server. */
     public static volatile Body mine;
@@ -292,6 +295,7 @@ public final class Life {
             if (k == 0) second(p, v);
             if (k % 5 == 0) tell(p, v, k == 0);
         }
+        if (now % 5 == 2) { boolean other = false; for (ServerPlayer p : server.getPlayerList().getPlayers()) { Live v = live(p); int l = on(p) && p.isAlive() ? v.b.look() : 0; if (l != v.look) { v.look = l; other = true; } } if (other) down(null); }          // whoever sees him sees his wounds
         if (now % 40 == 3) {
             for (var i = LIVE.entrySet().iterator(); i.hasNext(); ) if (server.getPlayerList().getPlayer(i.next().getKey()) == null) i.remove();
             // whoever is gone, however he went, is no longer told of as lying
@@ -431,7 +435,8 @@ public final class Life {
     /** Everybody hears who lies; {@code to} null means all. */
     private static void down(ServerPlayer to) {
         if (server == null) return;
-        CompoundTag t = new CompoundTag(); t.putIntArray("ids", DOWN.stream().mapToInt(Integer::intValue).toArray());
+        CompoundTag t = new CompoundTag(); t.putIntArray("ids", DOWN.stream().mapToInt(Integer::intValue).toArray()); List<ServerPlayer> hurt = new ArrayList<>(); for (ServerPlayer p : server.getPlayerList().getPlayers()) { Live v = LIVE.get(p.getUUID()); if (v != null && v.look != 0) hurt.add(p); }
+        t.putIntArray("who", hurt.stream().mapToInt(ServerPlayer::getId).toArray()); t.putIntArray("look", hurt.stream().mapToInt(p -> LIVE.get(p.getUUID()).look).toArray());
         if (to != null) OsServer.tell(to, "down", t); else for (ServerPlayer p : server.getPlayerList().getPlayers()) OsServer.tell(p, "down", t);
     }
 
