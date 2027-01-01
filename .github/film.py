@@ -28,8 +28,10 @@ if PACKS:
                 if "//[" in l.replace(" ", "") and ("#define" in l or "const " in l): o.write(n + ": " + l.strip() + "\n")
         if n.endswith("shaders.properties"): o.write("\n".join(l for l in z.read(n).decode("utf8", "replace").splitlines() if l.startswith("profile.")) + "\n")
     o.close()
-    # how the shader is set for the film: a line is "all KEY=VALUE" or "sky3 KEY=VALUE" for one group alone
+    # how the shader is set for the film: a line is "all KEY=VALUE" or "sky3 KEY=VALUE" for one group alone, "feast* KEY=VALUE" for all that begin so
     here = os.path.join(os.path.dirname(os.path.abspath(__file__)), "film-shader.txt")
     if os.path.exists(here):
-        want = [l.split()[1] for l in open(here) if len(l.split()) == 2 and l.split()[0] in ("all", os.environ.get("TEST_ONLY", ""))]
+        who = os.environ.get("TEST_ONLY", ""); want = [l.split()[1] for l in open(here) if len(l.split()) == 2 and (l.split()[0] in ("all", who) or l.split()[0].endswith("*") and who.startswith(l.split()[0][:-1]))]
         if want: open(os.path.join(RUN, "shaderpacks", names[0] + ".txt"), "w").write("\n".join(want) + "\n"); print("shader settings:", want)
+# the friend in the New Year's film wears what he wears in the game: his skin as everybody is served it, looked at and not kept
+if os.environ.get("TEST_ONLY", "").startswith("feast"): open(os.path.join(RUN, "mate.png"), "wb").write(get("https://textures.minecraft.net/texture/a64dab0e360d6470b790417e38953bcb6d621c45fe9b0772d53ef0c8a92f53c6", True))

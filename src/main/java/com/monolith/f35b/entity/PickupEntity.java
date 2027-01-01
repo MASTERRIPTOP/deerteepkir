@@ -231,7 +231,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
     @Override
     protected void removePassenger(Entity p) {
         int s = seatOf(p);
-        boolean boot = stowed(p);
+        boolean boot = vis[BOOT] >= 0 && Math.round(vis[BOOT]) == p.getId();                  // he has let go of the car by now, so his number is all there is to go by
         if (spec.role == Pickup.TAXI && !level().isClientSide() && !boot) Works.fare(this, p);
         lastSeat = boot ? -2 : s;
         super.removePassenger(p);

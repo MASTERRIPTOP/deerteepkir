@@ -56,6 +56,8 @@ final class SkyFire {
 
     /** A ball and a band of light that fade towards their edges. The shader gives every triangle of a particle one colour only, so what is to fade has to fade in its picture. */
     private static final RenderType BALL = soft("soft"), RIBBON = soft("band");
+    /** The same soft ball, but it shines by itself: for whatever burns or glows. */
+    private static final RenderType SHINE = RenderType.create("monolith_film_shine", RenderSetup.builder(PIPE[0]).withTexture("Sampler0", Identifier.fromNamespaceAndPath("monolith_f35b_test", "textures/film/soft.png")).useOverlay().sortOnUpload().createRenderSetup());
     private static RenderType soft(String n) { return RenderType.create("monolith_film_" + n, RenderSetup.builder(PIPE[3]).withTexture("Sampler0", Identifier.fromNamespaceAndPath("monolith_f35b_test", "textures/film/" + n + ".png")).useLightmap().sortOnUpload().createRenderSetup()); }
 
     // ------------------------------------------------------------------ the pipes
@@ -132,7 +134,7 @@ final class SkyFire {
     record Cone(V3 p, Quat q, float much, float size) { }
     /** A missile on its way, one of those that hang in the bay of this aircraft. */
     record Arrow(V3 p, Quat q, AircraftEntity of) { }
-    static final List<Thread3> THREADS = new ArrayList<>(); static final List<float[]> PUFFS = new ArrayList<>(); static final List<Cone> CONES = new ArrayList<>(); static final List<V3[]> FLARES = new ArrayList<>(); static final List<Arrow> ARROWS = new ArrayList<>(); static final List<double[]> FLASHES = new ArrayList<>(); static final List<V3[]> PLATES = new ArrayList<>(); static volatile int plate;
+    static final List<Thread3> THREADS = new ArrayList<>(); static final List<float[]> PUFFS = new ArrayList<>(); static final List<Cone> CONES = new ArrayList<>(); static final List<V3[]> FLARES = new ArrayList<>(); static final List<Arrow> ARROWS = new ArrayList<>(); static final List<double[]> FLASHES = new ArrayList<>(); static final List<V3[]> PLATES = new ArrayList<>(); /** Balls of light: where, how wide, of what colour, how strong. */ static final List<float[]> GLOWS = new ArrayList<>(); /** The soft clouds are as light as the place they hang at, and not as the open sky. */ static volatile boolean local; static volatile int plate;
     static volatile Vector3f sun = new Vector3f(0, 1, 0);
     private static Vector3f from(V3 p) { var c = Film.eye; return new Vector3f((float) (p.x - c.x), (float) (p.y - c.y), (float) (p.z - c.z)); }
     /** One corner of something that only adds light. How much of it there is stands in its thickness, down to what the shader still draws, and below that in its colour. */
@@ -175,14 +177,15 @@ final class SkyFire {
         for (int i = 0; i < n - 1; i++) for (int k = 0; k < S; k++) { float m = (w[i][k] + w[i][k + 1] + w[i + 1][k + 1] + w[i + 1][k]) / 4; if (m < 0.004f) continue; mote(v[i][k], 0.5f, 0.5f, 1, 1, 1, m, SKY); mote(v[i][k + 1], 0.5f, 0.5f, 1, 1, 1, m, SKY); mote(v[i + 1][k + 1], 0.5f, 0.5f, 1, 1, 1, m, SKY); mote(v[i + 1][k], 0.5f, 0.5f, 1, 1, 1, m, SKY); }
     }
     private static final int SKY = 0xF00000, FULL = 0xF000F0;
-    static void clear() { THREADS.clear(); PUFFS.clear(); CONES.clear(); FLARES.clear(); ARROWS.clear(); FLASHES.clear(); PLATES.clear(); LIT.clear(); }
+    static void clear() { THREADS.clear(); PUFFS.clear(); CONES.clear(); FLARES.clear(); ARROWS.clear(); FLASHES.clear(); PLATES.clear(); GLOWS.clear(); LIT.clear(); }
     private static void air(WorldRenderContext c) {
         PoseStack ps = new PoseStack(); if (c.matrices() != null) ps = c.matrices(); ps.pushPose();
         if (!THREADS.isEmpty() || !FLARES.isEmpty()) c.commandQueue().order(1).submitCustomGeometry(ps, RIBBON, (po, b) -> { buf = b; pose = po; for (Thread3 t : THREADS) band(t.p, t.w0, t.w1, t.a, 1, 1, 1, 1, 1, 1, SKY); for (V3[] f : FLARES) band(f, 0.14f, 0.85f, 0.42f, 1, 0.94f, 0.86f, 0.95f, 0.95f, 1, SKY); });
         if (!PUFFS.isEmpty() || !FLARES.isEmpty() || !FLASHES.isEmpty()) c.commandQueue().order(1).submitCustomGeometry(ps, BALL, (po, b) -> { buf = b; pose = po;
-            for (float[] q : PUFFS) blob(from(new V3(q[0], q[1], q[2])), q[3] * 1.25f, q[4], 1, 1, 1, SKY);
+            for (float[] q : PUFFS) blob(from(new V3(q[0], q[1], q[2])), q[3] * 1.25f, q[4], 1, 1, 1, local ? net.minecraft.client.renderer.LevelRenderer.getLightColor(Minecraft.getInstance().level, net.minecraft.core.BlockPos.containing(q[0], q[1], q[2])) : SKY);
             for (V3[] f : FLARES) { Vector3f p = from(f[0]); float k = 0.84f + 0.16f * (float) Math.sin(time * 130 + f[0].x * 9); blob(p, 3.0f * k, 0.42f, 0.82f, 0.40f, 0.16f, FULL); blob(p, 1.2f * k, 0.75f, 1, 0.66f, 0.41f, FULL); }
             for (double[] h : FLASHES) { Vector3f p = from(new V3(h[0], h[1], h[2])); blob(p, (float) h[3] * 4.2f, 0.45f, 0.82f, 0.42f, 0.18f, FULL); blob(p, (float) h[3] * 1.8f, 0.8f, 1, 0.70f, 0.42f, FULL); } });
+        if (!GLOWS.isEmpty()) c.commandQueue().order(3).submitCustomGeometry(ps, SHINE, (po, b) -> { buf = b; pose = po; for (float[] g : GLOWS) blob(from(new V3(g[0], g[1], g[2])), g[3], g[7], g[4], g[5], g[6], FULL); });
         if (!CONES.isEmpty() || !FLARES.isEmpty() || !FLASHES.isEmpty()) c.commandQueue().order(2).submitCustomGeometry(ps, TYPE[3], (po, b) -> { buf = b; pose = po; for (Cone k : CONES) cone(k);
             for (V3[] f : FLARES) { Vector3f p = from(f[0]); float k = 0.84f + 0.16f * (float) Math.sin(time * 130 + f[0].x * 9); spark(p, 0.24f * k, 0.84f, 0.56f, 1); spark(p, 0.17f * k, 0.94f, 0.76f, 1); }
             for (double[] h : FLASHES) { Vector3f p = from(new V3(h[0], h[1], h[2])); float w = (float) h[3]; spark(p, w * 0.55f, 0.80f, 0.42f, 0.7f); spark(p, w * 0.34f, 0.94f, 0.72f, 1); } });

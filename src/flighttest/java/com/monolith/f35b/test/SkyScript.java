@@ -10,10 +10,10 @@ import java.util.Map;
 
 /**
  * The film about aircraft, moment by moment: who is where, how he lies in the air, where the eye is. It knows nothing of the game, so that the same numbers
- * can be looked at without it. Cut in beats of its track: 113 a minute.
+ * can be looked at without it. Cut in beats of its track: 113 a minute; that of the New Year's film goes at 140.
  */
 public final class SkyScript {
-    public static final double BPM = 113, BEAT = 60.0 / BPM;
+    public static double BPM = 113, BEAT = 60.0 / BPM;
     /** The channels of an aircraft, by the numbers of AircraftEntity. */
     public static final int NOZZLE = 4, GEAR = 5, CANOPY = 6, FAN = 7, N1 = 8, ELEV = 9, AIL = 10, RUD = 11, LEF = 12, FLAPS = 13, DOORS = 14, STRUT_N = 15, STRUT_L = 16, STRUT_R = 17, ENGINE = 18, AB = 19, HOVER = 20, DUMP = 25, BAY = 26, GUNFIRE = 27, COUNT = 34;
 
@@ -24,6 +24,9 @@ public final class SkyScript {
         public double yaw, walked, pace; public String in;
         /** For what is wet in the air: half the span between the two threads off the wing tips, how much mist lies over the wing, how full the cone about it is that comes close to the sound. */
         public double trail, mist, cone;
+        /** For everything that does not fly on wings: its channels by their own numbers; p is then the ground under it, as it was drawn on. */
+        public final Map<Integer, Double> ch = new LinkedHashMap<>(); public boolean foot; public double size = 1;
+        Act ch(int i, double x) { ch.put(i, x); return this; }
         Act wet(double half, double much) { trail = half; mist = much; return this; }
         Act(String key, String id) { this.key = key; this.id = id; cg = CG.getOrDefault(id, 0.0); v[GEAR] = 0; v[N1] = 1; v[ENGINE] = 1; }
         public V3 at(double right, double up, double fwd) { return p.add(q.rot(new V3(right, up, -fwd))); }
@@ -51,6 +54,11 @@ public final class SkyScript {
         void flash(V3 p, double r) { flashes.add(new double[]{p.x, p.y, p.z, r}); }
         /** Something flat that closes a hole: four corners, the way it looks, its colour. */
         public final List<V3[]> plates = new ArrayList<>(); public int plateRgb = 0x3A4249;
+        /** What is drawn by hand; balls of light: where, how wide, of what colour, how strong; how much it snows. */
+        public final Ink ink = new Ink(); public final List<double[]> glows = new ArrayList<>(); public double snow;
+        void glow(V3 p, double r, int rgb, double a) { glows.add(new double[]{p.x, p.y, p.z, r, rgb, a}); }
+        /** A machine on its own ground. */
+        Act stand(String key, String id, V3 p, Quat q) { Act a = act(key, id); a.foot = true; a.cg = 0; a.p = p; a.q = q; return a; }
         /** A flare thrown from here with this speed so long ago. */
         void flare(V3 p, V3 v, double age) { if (age <= 0 || age > 3.2) return; int n = 14; List<V3> l = new ArrayList<>(); for (int i = 0; i < n; i++) { double t = age - i * 0.095; if (t < 0) break; l.add(fallen(p, v, t)); } if (l.size() == 1) l.add(p); flares.add(l.toArray(new V3[0])); }
         public Act act(String key, String id) { Act a = new Act(key, id); cast.add(a); return a; }
@@ -135,8 +143,9 @@ public final class SkyScript {
 
     // ================================================================== the film
     final boolean up; final List<Take> takes = new ArrayList<>(); private final double[] from;
-    public SkyScript(boolean up) {
-        this.up = up; SkyShots s = new SkyShots(this); s.write(); from = new double[takes.size() + 1]; for (int i = 0; i < takes.size(); i++) from[i + 1] = from[i] + takes.get(i).beats * BEAT;
+    public SkyScript(boolean up) { this(up, "sky"); }
+    public SkyScript(boolean up, String which) {
+        this.up = up; boolean feast = which.startsWith("feast"); BPM = feast ? 140 : 113; BEAT = 60.0 / BPM; if (feast) new FeastShots(this).write(); else new SkyShots(this).write(); from = new double[takes.size() + 1]; for (int i = 0; i < takes.size(); i++) from[i + 1] = from[i] + takes.get(i).beats * BEAT;
     }
     void take(String name, double beats, String set, Shot s) { take(name, beats, set, 1, s, null); }
     void take(String name, double beats, String set, double pace, Shot s, Tick t) { takes.add(new Take(name, beats, set, pace, s, t)); }

@@ -72,6 +72,7 @@ public class Autopilot implements ClientModInitializer {
         }, "Autopilot");
         t.setDaemon(true);
         t.start();
+        SkyInk.init();
     }
     void script() {
             com.monolith.f35b.client.suit.LookScreen.ask = com.monolith.f35b.client.os.WelcomeScreen.ask = false;
@@ -254,7 +255,7 @@ public class Autopilot implements ClientModInitializer {
                     case "ultrahd1", "ultrahd2", "ultrahd3", "ultrahd4", "ultrahd5" -> ultraFilm(only.charAt(7) - '0', false, true);
                     case "ultrahdup1", "ultrahdup2", "ultrahdup3", "ultrahdup4", "ultrahdup5" -> ultraFilm(only.charAt(9) - '0', true, true);
                     case "camera" -> camera();
-                    case "skyscout" -> Sky.scout(); case "skylook" -> Sky.look(); case "sky1", "sky2", "sky3", "sky4", "sky5", "sky6", "sky7", "sky8", "sky9", "sky10", "sky11", "sky12", "sky13", "sky14", "sky15", "sky16" -> Sky.play(only);
+                    case "skyscout" -> Sky.scout(); case "skylook" -> Sky.look(); case "feast1", "feast2", "feast3", "feast4", "feast5", "feast6", "feast7", "feast8", "feast9", "feast10", "feast11", "feast12", "feast13", "feast14", "feast15", "feast16", "feast17", "feast18", "feast19", "feast20", "feast21", "feast22", "feast23", "feast24" -> Sky.play(only); case "sky1", "sky2", "sky3", "sky4", "sky5", "sky6", "sky7", "sky8", "sky9", "sky10", "sky11", "sky12", "sky13", "sky14", "sky15", "sky16" -> Sky.play(only);
                     case "rescue" -> rescue();
                     case "icons" -> icons();
                     case "glass" -> { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = false; return 0; }); try { glass(); } finally { srv(l -> { com.monolith.f35b.life.Life.conf.wounds = true; return 0; }); } }       // John is shot at a hundred times: he must not lie down

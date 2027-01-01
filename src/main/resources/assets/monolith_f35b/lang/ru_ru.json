@@ -2781,6 +2781,7 @@
   "hud.monolith_f35b.arm_high": "  выс. %s",
   "hud.monolith_f35b.locker": "Ящик: %s",
   "hud.monolith_f35b.hull_trunk": "[%s] багажник",
+  "hud.monolith_f35b.hull_trunk_lay": "[%s] уложить в багажник",
   "hud.monolith_f35b.hull_locker": "[%s] ящик с вещами",
   "hud.monolith_f35b.trunk_in": "Сложить всё",
   "hud.monolith_f35b.trunk_out": "Забрать всё",

@@ -56,6 +56,9 @@ public final class Boots {
         put("dalny", false, 1.32, 1.12, 3.98, 4.44, false, f(0, 1.325, 2.60, .92, 1), f(2.30, 4.48), f(-.98, .98, 1.325, 3.00, 4.42));
         put("pozharka", false, .80, .98, 2.24, 3.60, false, null, null, f(-.54, .54, 1.115, 2.84, 3.64));
     }
+    /** How high things may be piled under a low roof or a low lid; elsewhere there is room for three blocks. */
+    private static final Map<String, Double> LOW = Map.ofEntries(Map.entry("vega", .62), Map.entry("taxi", .62), Map.entry("patrol", .62), Map.entry("bizon", .62), Map.entry("vihr", .5), Map.entry("lyagushka", .5), Map.entry("muha", .3), Map.entry("bars", .38), Map.entry("humvee", .5), Map.entry("taiga", .7));
+    public static double tall(String id) { return LOW.getOrDefault(id, 1.0); }
     private Boots() { }
 
     /** Places for n things on the floors: x, y, z, the size they are drawn at. The same n gives the same places. */

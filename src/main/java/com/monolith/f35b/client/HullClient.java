@@ -53,7 +53,7 @@ public final class HullClient {
                 case Doors.LADDER -> t("ladder", mc.options.keyUse.getTranslatedKeyMessage());
                 case Doors.LOAD -> act.n() == 1 ? t(com.monolith.f35b.life.Evac.ambulance(about().self()) ? "load_care" : "load", mc.options.keyUse.getTranslatedKeyMessage()) : t("load_none");
                 case Doors.UNLOAD -> t("unload", mc.options.keyUse.getTranslatedKeyMessage());
-                case Doors.TRUNK -> t("trunk", mc.options.keyUse.getTranslatedKeyMessage());
+                case Doors.TRUNK -> t(act.n() == 1 && mc.hitResult != null && led(mc.hitResult, mc.player) ? "trunk_lay" : "trunk", mc.options.keyUse.getTranslatedKeyMessage());
                 case Doors.THING -> about() != null && mc.player.isSecondaryUseActive() && mc.player.getMainHandItem().isEmpty() && com.monolith.f35b.entity.Trunks.has(about()) && !com.monolith.f35b.entity.Trunks.orders(about()) ? t(about() instanceof com.monolith.f35b.entity.PickupEntity ? "trunk" : "locker", mc.options.keyUse.getTranslatedKeyMessage()) : null;
                 default -> null;
             };
@@ -135,7 +135,7 @@ public final class HullClient {
         Matter.Hit h = Matter.ray(mc.level, eye, to, null);
         if (h != null) {
             double d = h.where().distanceTo(eye);
-            boolean behind = mc.hitResult != null && mc.hitResult.getType() != HitResult.Type.MISS && !(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult r && r.getEntity() == h.h().self()) && mc.hitResult.getLocation().distanceTo(eye) < d - 0.05;
+            boolean behind = mc.hitResult != null && mc.hitResult.getType() != HitResult.Type.MISS && !led(mc.hitResult, p) && !(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult r && r.getEntity() == h.h().self()) && mc.hitResult.getLocation().distanceTo(eye) < d - 0.05;
             if (!behind) { touch = h; Doors.Act a = Doors.ask(h, p); if (a.what() != Doors.NONE) { aim = h; act = a; } }
             if (act != null && act.what() == Doors.SEAT) places(h.h(), eye);
         }
@@ -166,6 +166,8 @@ public final class HullClient {
         spots = new Vec3[n]; open = new boolean[n];
         for (int i = 0; i < n; i++) { var q = Doors.place(hv, i); spots[i] = q == null || q.sub(new com.monolith.f35b.physics.V3(eye.x, eye.y, eye.z)).len() > 12 ? null : new Vec3(q.x, q.y, q.z); open[i] = Doors.vacant(hv, i); }
     }
+    /** The bound man he walks before him stands right in his view: the hand goes past him to the machine behind. Crouching it is meant for the man himself. */
+    private static boolean led(HitResult hit, net.minecraft.world.entity.player.Player p) { return !p.isShiftKeyDown() && hit instanceof net.minecraft.world.phys.EntityHitResult r && r.getEntity().getVehicle() instanceof com.monolith.f35b.life.DragEntity d && d.escorting() && d.distanceToSqr(p) < 4; }
     /** A direction or an offset of the world as the machine sees it. */
     private static com.monolith.f35b.physics.V3 inside(com.monolith.f35b.entity.Heavy h, Vec3 v) { return h.rigid().q.inv(new com.monolith.f35b.physics.V3(v.x, v.y, v.z)); }
     private static double last;

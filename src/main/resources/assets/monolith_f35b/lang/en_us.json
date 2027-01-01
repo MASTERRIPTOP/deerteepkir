@@ -2781,6 +2781,7 @@
   "hud.monolith_f35b.arm_high": "  alt. %s",
   "hud.monolith_f35b.locker": "Box: %s",
   "hud.monolith_f35b.hull_trunk": "[%s] boot",
+  "hud.monolith_f35b.hull_trunk_lay": "[%s] into the boot with him",
   "hud.monolith_f35b.hull_locker": "[%s] box",
   "hud.monolith_f35b.trunk_in": "Put all in",
   "hud.monolith_f35b.trunk_out": "Take all",

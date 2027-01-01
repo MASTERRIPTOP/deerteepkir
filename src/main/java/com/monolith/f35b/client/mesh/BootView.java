@@ -47,6 +47,7 @@ public final class BootView {
             block[n] = s.getItem() instanceof BlockItem; pile[n] = Math.min(3, 1 + (s.getCount() - 1) * 3 / Math.max(3, s.getMaxStackSize())); n++;
         }
         at = Boots.places(boot, n);
+        double tall = Boots.tall(e.spec.id); for (int i = 0; i < n; i++) if (block[i]) pile[i] = Math.max(1, Math.min(pile[i], (int) Math.floor((tall + .04) / (.3125 * at[i][3]))));
         Entity p = e.stowed();
         if (p != null && boot.man() != null && !Crew.own(p)) {
             float k = (float) boot.man()[3];
