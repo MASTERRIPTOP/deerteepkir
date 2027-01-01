@@ -49,7 +49,7 @@ def seat_truck(c,E,p="body",mat="tanseat",floor=1.10,arm=True):
     for h,hh in ((.70,.10),(.51,.095),(.33,.095)): c.pillow(p,(x,y-h,b(h)+.05),(.18,hh,.05),mat,R,(.35,.45))
     c.box(p,(x,y-.47,z+BACK+.14),(.225,.32,.022),"dark",R,.012); c.pillow(p,(x,y-.02,z+BACK+.14),(.14,.085,.045),"leather",R,(.4,.5))
     for sg in (-1,1): c.cyl(p,(x+sg*.06,y-.19,z+BACK+.13),(x+sg*.06,y-.04,z+BACK+.14),.008,"metal",8)
-    c.box(p,(x,y-CUSH-.15,z-.03),(.22,.03,.24),"dark",bev=.01); c.lathe(p,(x,y-floor,z),(0,1,0),[(0,.17),(.02,.17),(.03,.13),(.05,.15),(.07,.12),(.09,.14),(max(.1,floor-CUSH-.18),.12)],"rubber",18)
+    c.box(p,(x,y-CUSH-.15,z-.03),(.22,.03,.24),"dark",bev=.01); (c.lathe(p,(x,y-floor,z),(0,1,0),[(0,.17),(.02,.17),(.03,.13),(.05,.15),(.07,.12),(.09,.14),(floor-CUSH-.18,.12)],"rubber",18) if floor-CUSH-.18>.1 else [c.box(p,(x+sg*.17,y-floor+.018,z-.03),(.020,.018,.26),"metal",bev=.004) for sg in(-1,1)])          # low in a car: rails
     if arm: c.pillow(p,(x+.27,y-.63,z+.02),(.032,.028,.15),"leather",e=(.6,.4)); c.box(p,(x+.27,y-.66,z+.12),(.014,.06,.02),"dark",bev=.006)
     c.strap(p,[(x-.25,y-.05,z+BACK+.17),(x-.15,y-.30,b(.30)-.01),(x+.02,y-.60,b(.60)-.012),(x+.20,y-CUSH+.02,z+.06)],.046,"rubber"); c.box(p,(x+.22,y-CUSH+.01,z+.05),(.012,.04,.018),"dark",bev=.004); c.box(p,(x+.22,y-CUSH+.045,z+.05),(.010,.006,.014),"red",bev=.002)
 def grip(c,p,o,up=(0,1,0),fwd=(0,0,-1),mat="gripr",flip=1):

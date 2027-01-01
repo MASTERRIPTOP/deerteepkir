@@ -316,10 +316,133 @@ def rows(c,p,f,names,w=.15,gap=.006,h=None):
     x=0
     for n in names: _,_,pw,ph=UV[n]; hh=h or w*ph/pw; ww=hh*pw/ph if h else w; c.panel(p,f.sub(x+ww/2,0,.001),ww,n,hh); x+=ww+gap
     return x
-def cell(c,x0,x1,E,zfr,zbk,fl,roof,win,wall="oliver",dashm="dark",ru=True,drive=True,ops=(),mates=(),door=None,cluster=True,ydash=.36,zf=None,seatmat="tanseat",roofm="quilt",back="quilt",wheelr=.205,mid=True,backtop=None,yknee=.34,ri=None,wd=0.):
+_air={}
+def free(c,x,y,z,ax=1,sg=1):
+    """How far it is from this place along an axis (1 up, 2 along the machine) to the glass, its frame or the roof."""
+    if c.key not in _air: _air[c.key]=np.concatenate([q[...,:3] for g,q in obj(c.key).items() if not g.endswith("~") and not g.startswith(("flame","link","whip","driver"))]).astype(float)
+    Q=_air[c.key]; o=(x,y,z); i,j=((1,2),(0,2),(0,1))[ax]; lo,hi=Q.min(1),Q.max(1); h=9.
+    for q in Q[(lo[:,i]<=o[i])&(hi[:,i]>=o[i])&(lo[:,j]<=o[j])&(hi[:,j]>=o[j])&((hi[:,ax]>o[ax]+.006) if sg>0 else (lo[:,ax]<o[ax]-.006))]:
+        for a,b,d in((q[0],q[1],q[2]),(q[0],q[2],q[3])):
+            n=np.cross(b-a,d-a)
+            if abs(n[ax])<1e-9: continue
+            s=lambda p,r: (r[i]-p[i])*(o[j]-p[j])-(r[j]-p[j])*(o[i]-p[i]); k=(s(a,b),s(b,d),s(d,a))
+            if min(k)>=-1e-9 or max(k)<=1e-9: t=(a[ax]-(n[i]*(o[i]-a[i])+n[j]*(o[j]-a[j]))/n[ax]-o[ax])*sg; h=min(h,t) if t>.006 else h
+    return h
+def fits(c,x,y,z,h,a,b):
+    """Does a thing of this height and half width, half depth stand here without coming through the windscreen?"""
+    return all(free(c,x+q*a*.95,y+r*h+.004,z+b,2,-1)>2*b+.008 for q in(-1,0,1) for r in(0,.5,1)) and all(free(c,x+q*a*.95,y,z+r*b)>h+.015 for q in(-1,0,1) for r in(-.9,0,.9)) and min(free(c,x,y+.03,z,0,1),9)>a
+def thing(c,p,n,o,a,ru,pick,lean=None):
+    """What men leave on top of a dashboard. o: the place it stands on, a: how it is turned."""
+    R=rot((0,1,0),a) if lean is None else lean@rot((0,1,0),a); at=lambda x,y,z:V(*o)+R@V(x,y,z); flat=lambda x,y,z:F(at(x,y,z),R@V(1,0,0),R@V(0,0,-1))
+    if n=="map":
+        c.box(p,at(.012,.003,.006),(.118,.003,.082),"white",R@rot((0,1,0),4),.002); c.box(p,at(0,.0085,0),(.115,.0025,.080),"white",R,.002); c.decal(p,flat(0,.0115,0),.208,.138,"map",3); [c.box(p,at(q,.0118,0),(.0008,.0008,.069),"greym",R,0.,skip="") for q in(-.052,0,.052)]; c.cyl(p,at(-.05,.016,.075),at(.075,.016,.062),.0042,"red",6)
+    elif n=="mug":
+        m=("white","red","olive","greym")[pick%4]; c.cyl(p,at(0,0,0),at(0,.074,0),.032,m,10,bev=.004); c.cyl(p,at(0,.0742,0),at(0,.0748,0),.026,"leather",10); c.tube(p,[at(.031,.060,0),at(.054,.054,0),at(.054,.028,0),at(.031,.020,0)],.005,m,6,2)
+    elif n=="gloves":
+        for x,z,t in((0,0,-14),(.085,.012,22)): M=R@rot((0,1,0),t); q=at(x,.016,z); c.pillow(p,q,(.038,.016,.058),"tanseat",M,(.6,.7),10,5); c.pillow(p,q+M@V(-.040,-.002,.012),(.012,.011,.030),"tanseat",M@rot((0,1,0),-28),(.8,.8),6,4); [c.pillow(p,q+M@V(k*.019-.028,-.001,-.070),(.0098,.011,.032),"tanseat",M,(.8,.8),6,4) for k in range(4)]; c.box(p,q+M@V(0,.0,.060),(.036,.013,.014),"strap",M,.004)
+    elif n=="fan":
+        c.cyl(p,at(0,0,0),at(0,.012,0),.036,"dark",12,.030); c.cyl(p,at(0,.012,0),at(0,.060,0),.007,"metal",6); M=R@rot((1,0,0),-8); q=at(0,.098,0); w=lambda x,y,z:q+M@V(x,y,z); c.cyl(p,w(0,0,-.055),w(0,0,-.012),.022,"dark",10,bev=.005); c.cyl(p,w(0,0,-.012),w(0,0,.010),.011,"greym",8,bev=.003)
+        for z,r in((-.016,.058),(.014,.058),(.018,.034)): c.tube(p,[w(math.cos(t)*r,math.sin(t)*r,z) for t in np.linspace(0,2*math.pi,15)],.0019,"metal",4,1)
+        for t in np.linspace(0,2*math.pi,9)[:-1]: c.tube(p,[w(math.cos(t)*.012,math.sin(t)*.012,.018),w(math.cos(t)*.058,math.sin(t)*.058,.014),w(math.cos(t)*.058,math.sin(t)*.058,-.016),w(math.cos(t)*.022,math.sin(t)*.022,-.020)],.0013,"metal",3,1)
+        for k in range(3): t=k*120+pick*17; B=M@rot((0,0,1),t); c.box(p,q+B@V(.030,0,0),(.021,.015,.0016),"orange",B@rot((1,0,0),28),.001)
+    elif n=="radio":
+        c.box(p,at(0,.017,0),(.031,.017,.070),"dark",R,.005); c.cyl(p,at(.018,.018,-.070),at(.018,.020,-.215),.0055,"rubber",7,.004); c.cyl(p,at(-.012,.018,-.070),at(-.012,.018,-.084),.008,"gripr",8); c.box(p,at(0,.0345,-.030),(.020,.0012,.014),"greym",R,.001); [c.box(p,at(0,.0345,.008+k*.008),(.019,.0010,.0018),"black",R,0.) for k in range(6)]; c.box(p,at(-.0325,.019,-.02),(.002,.007,.016),"orange",R,.001)
+    elif n=="helmet":
+        c.pillow(p,at(0,.028,0),(.122,.108,.145),"helmet",R,(.92,.92),16,9); c.tube(p,[at(math.cos(t)*.1235,.032,math.sin(t)*.1465) for t in np.linspace(0,2*math.pi,19)],.0055,"olive",5,1); c.strap(p,[at(-.09,.075,-.118),at(-.03,.128,-.030),at(.03,.128,.030),at(.09,.075,.118)],.018,"strap",R@V(.7,0,-.7),(0,1,0)); c.box(p,at(-.126,.040,.03),(.004,.012,.020),"dark",R,.002)
+    elif n=="papers":
+        c.box(p,at(0,.004,0),(.088,.004,.122),"leather",R,.002); c.box(p,at(.001,.0092,.008),(.078,.0012,.106),"white",R,.0005); [c.box(p,at(-.008-.010*(k%3),.0107,-.066+k*.016),(.052-.010*(k%3),.0006,.0017),"dark",R,0.) for k in range(8)]; c.box(p,at(.045,.0108,.088),(.018,.0006,.010),"red",R,0.); c.box(p,at(0,.0125,-.108),(.034,.0060,.012),"metal",R,.003); c.cyl(p,at(.090,.013,-.04),at(.084,.013,.085),.0040,"yellow",6)
+    elif n=="cactus":
+        c.cyl(p,at(0,0,0),at(0,.040,0),.023,"orange",10,.031); c.cyl(p,at(0,.036,0),at(0,.046,0),.034,"orange",10); c.cyl(p,at(0,.0462,0),at(0,.0468,0),.028,"leather",10); c.pillow(p,at(0,.080,0),(.019,.042,.019),"oliver",R,(1,.8),8,6); c.pillow(p,at(.026,.082,0),(.0095,.020,.0095),"oliver",R,(1,.8),6,5); c.pillow(p,at(.004,.121,0),(.008,.006,.008),"red",R,(1,1),6,4)
+        for t in np.linspace(0,2*math.pi,7)[:-1]: [c.box(p,at(math.cos(t)*.0195,.066+.016*k,math.sin(t)*.0195),(.0012,.0012,.0012),"white",R,0.) for k in range(3)]
+    elif n=="thermos":
+        c.cyl(p,at(-.125,.034,0),at(.085,.034,0),.033,("olive","red","sand")[pick%3],12,bev=.006); c.cyl(p,at(.085,.034,0),at(.140,.034,0),.028,"metal",12,bev=.005); [c.cyl(p,at(q,.034,0),at(q+.008,.034,0),.0345,"metal",12) for q in(-.118,.070)]; c.tube(p,[at(-.09,.064,.010),at(-.06,.084,.016),at(.02,.084,.016),at(.05,.064,.010)],.0045,"black",6,2); [c.box(p,at(q,.006,0),(.010,.006,.036),"rubber",R,.002) for q in(-.08,.04)]
+    elif n=="glass":
+        for sg in(-1,1): c.cyl(p,at(sg*.033,.030,.045),at(sg*.033,.030,-.065),.020,"dark",10,.029); c.cyl(p,at(sg*.033,.030,.045),at(sg*.033,.030,.068),.015,"rubber",8,.018); c.cyl(p,at(sg*.033,.030,-.0655),at(sg*.033,.030,-.0662),.024,"lens",10)
+        c.box(p,at(0,.032,.010),(.018,.008,.030),"dark",R,.003); c.cyl(p,at(0,.040,.022),at(0,.048,.022),.010,"gripr",8); c.tube(p,[at(-.05,.03,.02),at(-.09,.006,.06),at(-.02,.005,.105),at(.07,.006,.08),at(.05,.03,.02)],.0034,"strap",5,4)
+    elif n=="duck":
+        R=R@rot((0,1,0),180); m=("yellow","yellow","red","white")[pick%4]; at=lambda x,y,z:V(*o)+R@V(x,y,z); c.pillow(p,at(0,.021,.004),(.027,.021,.034),m,R,(.9,.85),12,7); c.pillow(p,at(0,.030,.037),(.012,.010,.012),m,R@rot((1,0,0),-35),(.9,.8),6,4); c.pillow(p,at(0,.054,-.015),(.019,.018,.019),m,R,(.95,.95),12,7); c.pillow(p,at(0,.049,-.036),(.010,.0045,.011),"orange",R,(.7,.7),8,5); [c.box(p,at(sg*.0105,.060,-.0305),(.0026,.0036,.0016),"black",R@rot((0,1,0),-sg*22),.0006) for sg in(-1,1)]; [c.pillow(p,at(sg*.026,.024,.008),(.006,.011,.018),m,R@rot((1,0,0),-14),(.8,.8),6,4) for sg in(-1,1)]
+    elif n=="shades":
+        m=("red","orange","white","turq")[pick%4]
+        for sg in(-1,1): c.pillow(p,at(sg*.034,.018,-.03),(.027,.016,.0035),m,R,(.55,.55),10,5); c.pillow(p,at(sg*.034,.018,-.0325),(.022,.012,.0035),"visor",R,(.6,.6),10,5); c.tube(p,[at(sg*.060,.026,-.03),at(sg*.058,.020,.045),at(sg*.050,.004,.072)],.0026,m,5,3)
+        c.cyl(p,at(-.010,.022,-.031),at(.010,.022,-.031),.0026,m,5)
+    elif n=="phone":
+        m=("red","turq","yellow","greym")[pick%4]; c.box(p,at(0,.0045,0),(.037,.0045,.077),m,R,.004); c.box(p,at(0,.0094,0),(.033,.0008,.072),"black",R,.0006); c.decal(p,flat(0,.0105,0),.060,.132,"visor",1); c.tube(p,[at(.0,.005,.078),at(.012,.004,.100),at(.050,.004,.104),at(.085,.004,.080)],.0020,"white",4,3)
+    elif n=="cup":
+        c.cyl(p,at(0,0,0),at(0,.092,0),.027,"white",12,.037); c.cyl(p,at(0,.030,0),at(0,.066,0),.0313,("tanseat","turq","red")[pick%3],12,.0352,cap=False); c.cyl(p,at(0,.092,0),at(0,.099,0),.039,"gripr",12,bev=.002); c.cyl(p,at(0,.099,0),at(0,.104,0),.030,"gripr",12); c.box(p,at(0,.1045,.018),(.006,.0006,.003),"black",R,0.)
+    elif n=="napkins":
+        m=("turq","red","yellow")[pick%3]; c.box(p,at(0,.030,0),(.062,.030,.105),m,R,.006); c.box(p,at(0,.0605,0),(.018,.0008,.060),"white",R,0.); c.pillow(p,at(0,.072,0),(.030,.020,.042),"white",R@rot((0,1,0),20),(1,1),8,5); c.pillow(p,at(.006,.086,.010),(.016,.018,.022),"white",R@rot((0,0,1),25),(1,1),6,4)
+    elif n=="dog":
+        m=("tanseat","leather","white")[pick%3]; R=R@rot((0,1,0),180); at=lambda x,y,z:V(*o)+R@V(x,y,z); c.box(p,at(0,.036,.018),(.018,.016,.030),m,R,.004); [c.box(p,at(sx*.012,.011,.018+sz*.022),(.0055,.011,.0055),m,R,.0015) for sx in(-1,1) for sz in(-1,1)]; c.cyl(p,at(0,.046,-.008),at(0,.058,-.016),.006,"metal",6); c.box(p,at(0,.071,-.024),(.018,.016,.017),m,R,.004); c.box(p,at(0,.064,-.046),(.009,.008,.008),m,R,.002); c.box(p,at(0,.069,-.0545),(.004,.003,.0015),"black",R,0.); [c.box(p,at(sg*.009,.077,-.0415),(.0026,.0030,.0010),"black",R,0.) for sg in(-1,1)]; [c.box(p,at(sg*.0205,.072,-.020),(.0035,.014,.008),"leather",R@rot((0,0,1),sg*10),.0015) for sg in(-1,1)]; c.box(p,at(0,.055,-.018),(.0125,.0028,.0115),"red",R,.001); c.tube(p,[at(0,.046,.047),at(0,.060,.060),at(0,.072,.060)],.004,m,5,2)
+    elif n=="tin":
+        c.cyl(p,at(0,0,0),at(0,.052,0),.037,"metal",12,bev=.003); c.cyl(p,at(0,.008,0),at(0,.044,0),.0378,("yellow","red","turq")[pick%3],12,cap=False); c.cyl(p,at(0,.052,0),at(0,.0525,0),.032,"greym",12); c.cyl(p,at(.010,.040,.0),at(.052,.098,-.018),.0035,"metal",5); c.pillow(p,at(.056,.104,-.020),(.009,.012,.004),"metal",R,(1,1),6,4)
+THINGS=dict(map=(.01,.13,.10),mug=(.08,.05,.04),gloves=(.035,.11,.10),fan=(.165,.07,.06),radio=(.035,.05,.10),helmet=(.14,.13,.15),papers=(.015,.10,.13),cactus=(.13,.04,.04),thermos=(.085,.15,.04),glass=(.055,.07,.08),tin=(.10,.05,.05),duck=(.075,.035,.05),shades=(.036,.07,.08),phone=(.012,.05,.09),cup=(.105,.04,.04),napkins=(.10,.065,.108),dog=(.09,.03,.06))     # height, half the width, half the depth
+CIVIL=("duck","shades","phone","cup","napkins","dog","papers","map","mug","cactus"); ARMYS=("map","mug","gloves","radio","papers","cactus","thermos","glass","tin","fan","helmet")
+def rays(T,o,d,far):
+    """Does anything stand between o and o+d*far? T: triangles."""
+    e1,e2=T[:,1]-T[:,0],T[:,2]-T[:,0]; h=np.cross(d,e2); a=(e1*h).sum(1); ok=np.abs(a)>1e-10; f=np.where(ok,1/np.where(ok,a,1),0); s=o-T[:,0]; u=f*(s*h).sum(1); q=np.cross(s,e1); v=f*(q@d); t=f*(e2*q).sum(1); return bool((ok&(u>-1e-6)&(v>-1e-6)&(u+v<1+1e-6)&(t>1e-4)&(t<far)).any())
+def dashtop(c,key,w,e,kind):
+    """A car whose dashboard is part of its hull: the things are laid where the board is flat enough, in sight of the driver and clear of the glass."""
+    R=obj(key); tri=lambda q:np.concatenate([q[:,[0,1,2]],q[:,[0,2,3]]]); A_=[(g,q[...,:3].astype(float)) for g,q in R.items() if not g.endswith("~") and not g.startswith(("flame","link","whip","driver","wheel","swheel","disc"))]; T=np.concatenate([tri(q) for g,q in A_]); S_=np.concatenate([tri(q) for g,q in A_ if "@glass" not in g and not g.startswith("door")])
+    near=lambda Q,z0,z1:Q[(Q[...,2].max(1)>z0)&(Q[...,2].min(1)<z1)&(np.abs(Q[...,0]).min(1)<1.3)&(Q[...,1].max(1)>w[1]-.35)&(Q[...,1].min(1)<e[1]+.35)]; T=near(T,w[2]-1.0,e[2]+.1); S_=near(S_,w[2]-.9,w[2]+.1)
+    n=np.cross(S_[:,1]-S_[:,0],S_[:,2]-S_[:,0]); l=np.linalg.norm(n,axis=1); n/=np.maximum(l,1e-12)[:,None]; up=(np.abs(n[:,1])>.90)&(l>1e-9); S_,n=S_[up],n[up]; n*=np.sign(n[:,1])[:,None]; st=.02; X=np.arange(-1.1,1.101,st); Z=np.arange(w[2]-.85,w[2]+.02,st); H=np.full((len(X),len(Z)),np.nan); eyes=[V(*e),V(-e[0],e[1],e[2])]
+    for a,b in zip(S_,n):                                                                      # heights of everything flat that looks up
+        x0,x1=a[:,0].min(),a[:,0].max(); z0,z1=a[:,2].min(),a[:,2].max(); I=np.nonzero((X>=x0)&(X<=x1))[0]; J=np.nonzero((Z>=z0)&(Z<=z1))[0]
+        if not len(I) or not len(J): continue
+        gx,gz=np.meshgrid(X[I],Z[J],indexing="ij"); s=lambda p,r:(r[0]-p[0])*(gz-p[2])-(r[2]-p[2])*(gx-p[0]); k0,k1,k2=s(a[0],a[1]),s(a[1],a[2]),s(a[2],a[0]); m=((k0>=-1e-9)&(k1>=-1e-9)&(k2>=-1e-9))|((k0<=1e-9)&(k1<=1e-9)&(k2<=1e-9)); y=a[0][1]-(b[0]*(gx-a[0][0])+b[2]*(gz-a[0][2]))/b[1]; m&=(y>w[1]-.16)&(y<e[1]-.10); q=H[np.ix_(I,J)]; q=np.where(m&(np.isnan(q)|(y>q)),y,q); H[np.ix_(I,J)]=q
+    for i,j in zip(*np.nonzero(~np.isnan(H))):                                                 # only what is inside, in sight of a man
+        o=V(X[i],H[i,j]+.02,Z[j]); ey=eyes[0] if abs(X[i]-e[0])<abs(X[i]+e[0]) else eyes[1]; d=ey-o; L_=np.linalg.norm(d)
+        if rays(T,o,d/L_,L_-.05): H[i,j]=np.nan
+    c.room=int((~np.isnan(H)).sum()); rng=np.random.default_rng(sum(ord(q)*(i+5) for i,q in enumerate(key))); names=[q for q in (CIVIL if kind in("civil","work") else ARMYS)]; names=[names[i] for i in rng.permutation(len(names))]; names=names if rng.random()<.4 else [q for q in names if q!="cactus"]; done=[]; spots=sorted(((i,j) for i,j in zip(*np.nonzero(~np.isnan(H)))),key=lambda q:(H[q]<w[1]-.07,-Z[q[1]]+.05*rng.random()))
+    for nm in names:
+        h,a,b=THINGS[nm]; best=None; flat_=nm in("map","papers","gloves","phone","shades","duck","radio")
+        for turn in(0,90):
+            a1,b1=(b,a) if turn else (a,b); ia,ib=max(1,int(math.ceil((a1-.01)/st))),max(1,int(math.ceil((b1-.01)/st)))
+            for i,j in spots[::2]:
+                x,z=X[i],Z[j]
+                if abs(x-w[0])<.24+a1 and h>.035 or abs(x)>1.05-a1 or any(abs(x-q[0])<a1+q[2]+.03 and abs(z-q[1])<b1+q[3]+.02 for q in done) or i-ia<0 or i+ia>=len(X) or j-ib<0 or j+ib>=len(Z): continue
+                P=H[i-ia:i+ia+1,j-ib:j+ib+1]
+                if np.isnan(P).any(): continue
+                gx,gz=np.meshgrid(X[i-ia:i+ia+1]-x,Z[j-ib:j+ib+1]-z,indexing="ij"); M=np.c_[gx.ravel(),gz.ravel(),np.ones(gx.size)]; k,_,_,_=np.linalg.lstsq(M,P.ravel(),rcond=None); res=np.abs(M@k-P.ravel()).max(); tilt=math.degrees(math.atan(math.hypot(k[0],k[1])))
+                if res>.009 or tilt>(17 if flat_ else 6.5) or not all(free(c,x+q*a1*.9,k[2]+.012,z+r*b1*.9)>h+.012 for q in(-1,0,1) for r in(-1,0,1)) or not all(free(c,x+q*a1*.9,k[2]+.012+r*h,z+b1,2,-1)>2*b1+.006 for q in(-1,0,1) for r in(0,1)) or min(free(c,x,k[2]+.02+r*h,z+q*b1*.8,0,sg) for sg in(-1,1) for r in(0,.9) for q in(-1,0,1))<a1+.012: continue
+                best=(x,z,a1,b1,k,turn); break
+            if best: break
+        if not best: continue
+        x,z,a1,b1,k,turn=best; N_=nz(V(-k[0],1,-k[1])); ax=np.cross((0,1,0),N_); tilt=rot(ax,math.degrees(math.asin(min(1,np.linalg.norm(ax))))) if np.linalg.norm(ax)>1e-6 else np.eye(3); thing(c,"body",nm,(x,k[2]+.0015,z),turn+rng.uniform(-13,13),True,int(rng.integers(0,12)),tilt); done.append((x,z,a1,b1))
+        if len(done)>=5: break
+    c.things=len(done)
+def topping(c,x0,x1,E,yd,zfr,zf,roof,ru=True,mates=()):
+    """The top of the dashboard: air for the windscreen, a seam, a mat and what the crew has thrown there."""
+    p="body"; D=zf-.03-zfr; Y=lambda z:float(np.interp(z,(zfr+.01,(zfr+zf)/2-.04,zf-.03,zf+.012),(yd+.01,yd+.018,yd+.008,yd-.012))); mid=(x0+x1)/2; W=x1-x0; rng=np.random.default_rng(sum(ord(q)*(i+5) for i,q in enumerate(c.key)))
+    if D<.085 or W<1.: return
+    small=D<.165; edge=.060 if not small else .034
+    z=zfr+min(.075,D*.24); w=min(.21,W*.17); hb=min(.028,D*.10)
+    for _ in range(5):                                                                          # under the glass, never through it
+        if all(.02<free(c,mid+sg*W*.25+q*w*.97,Y(z)+.012,z-hb)<5 for sg in(-1,1) for q in(-1,1)): break
+        z+=.015
+    zv=z
+    for sg in(-1,1) if not small else ():
+        X=mid+sg*W*.25; c.box(p,(X,Y(z)+.002,z),(w,.006,hb+.007),"floor",bev=.003); c.quad(p,(X-w+.008,Y(z)+.0086,z-hb),(X+w-.008,Y(z)+.0086,z-hb),(X+w-.008,Y(z)+.0086,z+hb),(X-w+.008,Y(z)+.0086,z+hb),"black",out=(0,1,0)); n=int((2*w-.02)/.026)
+        for k in range(n): c.box(p,(X-w+.022+k*(2*w-.044)/(n-1),Y(z)+.0095,z),(.0036,.0022,hb),"floor",bev=0.)
+    z=zf-edge; c.box(p,(mid,Y(z)+.0012,z),(W/2-.02,.0016,.0022),"strap",bev=0.); c.box(p,(mid,Y(z-.012)+.0012,z-.012),(W/2-.02,.0016,.0022),"strap",bev=0.)
+    left=min(zv+hb+.02,zf-edge-.064) if not small else zfr+.018; z=(left+zf-edge-.020)/2; deep=(zf-edge-.020-left)/2; over=1.3 if not small else 2.2
+    if deep<.018: return
+    dr=E[0]; side=1 if dr<=0 else -1; far=x1-.17 if side>0 else -(x0+.17); xs=[]; u=side*dr+.36
+    names=[n for n in ARMYS if ru or n!="fan"]; names=[names[i] for i in rng.permutation(len(names))]; put=set(); lie=side*(side*dr+.36+far)/2; half=(far-side*dr-.36)/2
+    if half>.12: c.box(p,(lie,Y(z)+.0015,z),(half,.0032,deep),"rubber",bev=.002); top=Y(z)+.0047
+    else: top=Y(z)
+    for n in names+names:
+        h,a,b=THINGS[n]; over=1.3 if not small or n in('map','papers','gloves','helmet') else 2.2; turn=90 if b>deep*over and a<=deep*over else 0; a,b=(b,a) if turn else (a,b); zz=min(z,zf-edge-.020-b) if b<deep else z; zz=zf-.014-b if small else max(zz,zf-edge-.020-b) if h>.07 else zz
+        if n in put or b>max(deep*over,.041) or u+2*a>far+.05 or not b<=(zf-.014-left+.03)/2*1.25: continue
+        zz=next((q for q in(zz,(zz+zf-.014-b)/2,zf-.014-b) if q+b<=zf-.010 and fits(c,side*(u+a),top,q,h,a,b)),None)
+        if zz is None: continue
+        put.add(n); thing(c,p,n,(side*(u+a),top,zz),turn+rng.uniform(-16,16)*min(1,deep/max(b,.01)),ru,int(rng.integers(0,12))); u+=2*a+.05
+    if roof-E[1]>.16 and ru is not None:                                                       # a pennant under the roof
+        X=mid if abs(E[0])>.4 else mid+.42; y=roof-.035; zq=next((q for q in(zf+.20,zf+.26,zf+.32,zf+.38,zf+.44) if free(c,X,roof-.20,q)>.17),zf+.44); c.cyl(p,(X-.040,y-.030,zq),(X+.040,y-.030,zq),.003,"metal",6); c.tube(p,[(X-.036,y-.030,zq),(X,y+.012,zq),(X+.036,y-.030,zq)],.0016,"strap",4,1)
+        for s in(-1,1): P=[(-.036,0),(.036,0),(.036,-.075),(-.036,-.075)]; c.quad(p,*[(X+a,y-.032+b,zq+s*.0012) for a,b in P],"red",out=(0,0,s)); c.quad(p,(X-.036,y-.107,zq+s*.0012),(X+.036,y-.107,zq+s*.0012),(X+.001,y-.135,zq+s*.0012),(X-.001,y-.135,zq+s*.0012),"red",out=(0,0,s)); [c.tube(p,[(X+a,y-.068+b,zq+s*.0026) for a,b in q],.0016,"yellow",4,1) for q in([(math.sin(t)*.026,math.cos(t)*.026) for t in np.linspace(0,2*math.pi,7)],[(-.012,-.012),(-.012,.012),(0,-.002),(.012,.012),(.012,-.012)])]
+def cell(c,x0,x1,E,zfr,zbk,fl,roof,win,wall="oliver",dashm="dark",ru=True,drive=True,ops=(),mates=(),door=None,cluster=True,ydash=.36,zf=None,seatmat="tanseat",roofm="quilt",back="quilt",wheelr=.205,mid=True,backtop=None,yknee=.34,ri=None,wd=0.,rz=.27):
     """Inside of a lorry's cab between x0 and x1: floor, linings, dashboard with the driver's dials, wheel, seats, roof. ops: screens of the man beside him."""
     p="body"; x,y,z=E; l="_ru" if ru else "_en"; zf=z-.63 if zf is None else zf; yd=y-ydash; m=.012
-    c.quad(p,(x0,fl,zfr),(x1,fl,zfr),(x1,fl,zbk),(x0,fl,zbk),"rubber",out=(0,1,0)); ri=ri or (.10 if x1-x0>1 else .05); c.quad(p,(x0+ri,roof-.01,zf+.27),(x1-ri,roof-.01,zf+.27),(x1-ri,roof-.01,zbk),(x0+ri,roof-.01,zbk),roofm,out=(0,-1,0)); back and c.quad(p,(x0,backtop or roof,zbk),(x1,backtop or roof,zbk),(x1,fl,zbk),(x0,fl,zbk),back,out=(0,0,-1)); c.quad(p,(x0,yd-.05,zfr+m),(x1,yd-.05,zfr+m),(x1,fl,zfr+m),(x0,fl,zfr+m),"dark",out=(0,0,1))
+    c.quad(p,(x0,fl,zfr),(x1,fl,zfr),(x1,fl,zbk),(x0,fl,zbk),"rubber",out=(0,1,0)); ri=ri or (.10 if x1-x0>1 else .05); c.quad(p,(x0+ri,roof-.01,zf+rz),(x1-ri,roof-.01,zf+rz),(x1-ri,roof-.01,zbk),(x0+ri,roof-.01,zbk),roofm,out=(0,-1,0)); back and c.quad(p,(x0,backtop or roof,zbk),(x1,backtop or roof,zbk),(x1,fl,zbk),(x0,fl,zbk),back,out=(0,0,-1)); c.quad(p,(x0,yd-.05,zfr+m),(x1,yd-.05,zfr+m),(x1,fl,zfr+m),(x0,fl,zfr+m),"dark",out=(0,0,1))
     if back: c.box(p,((x0+x1)/2,fl+.35,zbk-.02),((x1-x0)/2-.02,.012,.012),"metal",bev=.003)
     for sg,X in ((1,x0),(-1,x1)):                           # what is not door
         d=door and door.get(-sg); a,b=(d or (0,0))[:2]
@@ -345,7 +468,8 @@ def cell(c,x0,x1,E,zfr,zbk,fl,roof,win,wall="oliver",dashm="dark",ru=True,drive=
     for e in mates: seat_truck(c,e,mat=seatmat,floor=e[1]-fl); crew(c,e,"truck")
     for (dx,dy,w2,h2,pg) in ops: c.mfd(p,f.sub(dx,dy,.002),w2,pg,h2)
     c.f=f
-    for e in ([E] if drive else [])+list(mates): roof-y>.16 and c.box(p,(e[0],roof-.055,zf+.33),(.19,.010,.075),"dark",rot((1,0,0),28),.008); c.box(p,(e[0] if roof-y>.16 else (x0+x1)/2,roof-.02,z-.05),(.05,.012,.03),"white",bev=.006)
+    if drive and cluster: topping(c,x0,x1,E,yd,zfr,zf,roof,ru,mates)
+    for e in ([E] if drive else [])+list(mates): roof-y>.16 and c.box(p,(e[0],roof-.055,zf+rz+.06+(.06 if rz>.3 else 0)),(.19,.010,.075),"dark",rot((1,0,0),28),.008); c.box(p,(e[0] if roof-y>.16 else (x0+x1)/2,roof-.02,z-.05),(.05,.012,.03),"white",bev=.006)
     return f
 def boxup(c,p,o,h,mat="dark",bev=.012): c.box(p,o,h,mat,bev=bev)
 def door_of(key,n,za,zb): j=json.load(open(A+"/meshes/"+key+"_parts.json")); return (za,zb,j.get("parts",j)[n]["pivot"])
@@ -639,7 +763,8 @@ def band(c,n,pt,a0,a1,y0,y1,o,mat,steps=10,th=.012):
     A=np.linspace(a0,a1,steps); f=lambda y,k:[pt(a,y,k) for a in A]; c.grid(n,[f(y1,1+o),f((y0+y1)/2,1+o+.012),f(y0,1+o)],mat,out=None if 0 else (0,.0,-1)); c.grid(n,[f(y1,1+o),f(y1,1+o-th/.28)],"dark",out=(0,1,0)); c.grid(n,[f(y0,1+o),f(y0,1+o-th/.28)],"dark",out=(0,-1,0))
 LIVE=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"h_live.json"))) if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)),"h_live.json")) else {}
 ONLY=[]
-CARS={"v9":(.42,"v9"),"shakal":(.42,"v9"),"shershen":(.42,"v9")}
+STYLE=dict(vega="civil",taxi="civil",patrol="civil",vihr="civil",bizon="civil",baton="civil",marshrut="civil",granit="civil",dalny="civil",ulitka="civil",lyagushka="civil",pozharka="work",kaplya="work",kovsh="work",zhuravl="work",pahar="work",kolos="work")          # what lies on the dashboard goes by who drives
+CARS={}
 # ------------------------------------------------------------------ the army's lorries and what rides on them: a whole cab where boxes used to stand
 def gut(key,x,fl,roof,zfr,zbk,win,zf,far=0.):
     """The old seats, the board and the wheel leave the hull; every other line of the mesh stays as it is."""
@@ -685,6 +810,9 @@ def gut(key,x,fl,roof,zfr,zbk,win,zf,far=0.):
     open(f,"w").write("\n".join(out)+"\n"); m=A+"/meshes/"+key+"_parts.json"; j=json.load(open(m)); j.get("parts",j).pop("swheel",None); json.dump(j,open(m,"w"),separators=(",",":")); return n
 #   eye, half the width, front, back, floor, roof, sill, door from to, how far the board lies below the eye, its face; back wall up to (0: none), pictures; who else sits there
 ARMY=dict(
+ v9=dict(E=(-.42,1.609,.02),x=.86,z=(-1.13,.13),y=(.615,1.82,1.235),d=(-.98,.10),yd=.34,zf=-.74,top=0,dm="dark",more=((.42,1.609,.02),(-.42,1.589,.66),(.42,1.589,.66)),far=.92,ri=.18,rear=1.03),
+ shakal=dict(E=(-.42,1.579,.06),x=.79,z=(-1.02,.13),y=(.635,1.775,1.225),d=(-.89,.09),yd=.335,zf=-.70,top=0,dm="dark",more=((.42,1.579,.06),(-.42,1.559,.56),(.42,1.559,.56)),far=.80,ri=.16,rear=.90),
+ shershen=dict(E=(-.42,1.639,.02),x=.81,z=(-1.07,.09),y=(.655,1.835,1.265),d=(-.89,.05),yd=.345,zf=-.72,top=0,wall="sand",dm="dark",more=((.42,1.639,.02),(-.42,1.619,.55),(.42,1.619,.55)),far=.82,ri=.10,rear=.88),
  bars=dict(E=(-.62,1.64,.03),x=1.02,z=(-.86,.44),y=(.68,1.865,1.41),d=(-.55,.39),yd=.27,zf=-.60,top=0,wall="sand",dm="dark",more=((.62,1.64,.03),(-.62,1.64,1.00),(.62,1.64,1.00)),far=1.05),
  kaban=dict(E=(-.55,2.02,-.11),x=1.00,z=(-.97,.33),y=(.85,2.31,1.63),d=(-.65,.27),yd=.36,zf=-.74,top=0,wall="grey",dm="dark",more=((.55,2.02,-.11),)),
  kuznets=dict(E=(-.62,2.46,-2.71),x=1.13,z=(-3.80,-1.43),y=(1.31,2.77,2.11),d=(-3.31,-2.43),yd=.36,zf=-3.34,top=2.21,more=((.62,2.46,-2.71),(-.62,2.46,-1.80),(.62,2.46,-1.80)),hang=False),
@@ -729,8 +857,9 @@ def army(key):
     pages=("map",)+tuple(k.get("ops",())); ops=[]; u=m0
     for pg in pages:
         if u+.13<W: ops.append((u,.0,.26,.215,pg)); u+=.29
-    f=cell(c,-x,x,E,zfr,zbk,fl,roof,win,k.get("wall","oliver"),k.get("dm","olive"),ru,ops=ops,mates=[V(*e) for e in k.get("mates",())],door={-1:door_of(key,"door_fl",*k["d"]),1:door_of(key,"door_fr",*k["d"])},ydash=k["yd"],zf=k["zf"],wd=max(0,k["yd"]-.38),back="quilt" if top else None,backtop=top if top and top<roof-.02 else None)
-    for e in k.get("more",()): seat_truck(c,V(*e),floor=e[1]-fl); c.box(p,(e[0],roof-.055,k["zf"]+.33),(.19,.010,.075),"dark",rot((1,0,0),28),.008) if e[2]<E[2]+.3 and roof-E[1]>.16 else None
+    f=cell(c,-x,x,E,zfr,zbk,fl,roof,win,k.get("wall","oliver"),k.get("dm","olive"),ru,ops=ops,mates=[V(*e) for e in k.get("mates",())],door={-1:door_of(key,"door_fl",*k["d"]),1:door_of(key,"door_fr",*k["d"])},ydash=k["yd"],zf=k["zf"],wd=max(0,k["yd"]-.38),back="quilt" if top else None,backtop=top if top and top<roof-.02 else None,ri=k.get("ri"),rz=.27 if "rear" not in k else k.get("rz",.39))
+    if "rear" in k: ri=k["ri"]; c.quad(p,(-x+.01,fl,zbk),(x-.01,fl,zbk),(x-.01,fl,k["rear"]),(-x+.01,fl,k["rear"]),"rubber",out=(0,1,0)); c.quad(p,(-x+ri,roof-.01,zbk),(x-ri,roof-.01,zbk),(x-ri,roof-.01,k["rear"]),(-x+ri,roof-.01,k["rear"]),"quilt",out=(0,-1,0)); c.box(p,(0,roof-.02,(zbk+k["rear"])/2),(.05,.012,.03),"white",bev=.006)
+    for e in k.get("more",()): seat_truck(c,V(*e),floor=e[1]-fl); c.box(p,(e[0],roof-.055,k["zf"]+(.33 if "rear" not in k else k.get("rz",.39)+.12)),(.19,.010,.075),"dark",rot((1,0,0),28),.008) if e[2]<E[2]+.3 and roof-E[1]>.16 else None
     for n,h,hh in(("truck",.045,.11),("lights",-.045,.062)):                     # switches beside the screen, the radio, a box for gloves
         if u+.10<W: c.panel(p,f.sub(u-.03,h,.002),.17,n+l,hh)
     u+=.20
@@ -746,8 +875,9 @@ def army(key):
         y0=min(fl+.44,top-.55); rack(c,p,rackf(0,y0,zbk-.05),("radio"+l,"cb"+l) if top-y0<.75 else ("radio"+l,"cb"+l,"cdu"+l)); handset(c,p,(.20,min(top-.12,y0+.42),zbk-.05),rot((0,1,0),180)); extinguisher(c,p,(-x+.12,fl+.03,zbk-.08))
         for q in(-.66*x,.66*x): c.box(p,(q,fl+.26,zbk-.06),(.22,.22,.05),"sand" if k.get("wall")=="sand" else "dark" if k.get("wall")=="grey" else "olive",bev=.012)
     else: extinguisher(c,p,(-hw-.10,fl+.02,E[2]+.28),.30,.045)
-    seals(c,key,x,fl,roof,k["d"],win); c.part("body")
-    for sg in(-1,1): c.cyl(p,(sg*(x-.07),roof-.10,k["d"][0]+.12),(sg*(x-.07),roof-.10,k["d"][0]+.42),.011,"rubber",8); [c.cyl(p,(sg*(x-.07),roof-.10,q),(sg*(x-.07),roof-.02,q),.008,"metal",6) for q in(k["d"][0]+.13,k["d"][0]+.41)]      # a handle over each door
+    if "rear" not in k: seals(c,key,x,fl,roof,k["d"],win)                                   # the posts of a car lean: its doors have their own edge
+    c.part("body"); hx=x-.07 if "rear" not in k else x-k["ri"]-.02; hz=k["d"][0] if "rear" not in k else k["z"][1]-.50
+    for sg in(-1,1): c.cyl(p,(sg*hx,roof-.10,hz+.12),(sg*hx,roof-.10,hz+.42),.011,"rubber",8); [c.cyl(p,(sg*hx,roof-.10,q),(sg*hx,roof-.02,q),.008,"metal",6) for q in(hz+.13,hz+.41)]      # a handle over each door
     c.finish(extra=hull(key,(-x-.4,fl-.4,zfr-.6),(x+.4,roof+.4,zbk+.4),("table","cage","pod","cap","jack","radar","ram0","ram1","ram2","mount","gun","tailgate","tool","reel","lid")))
 for _k in ARMY: CAB[_k]=lambda _k=_k: army(_k)
 CARS.update({k:(None,"army") for k in "muha rys skorpion".split()})
@@ -766,7 +896,7 @@ def cars():
             for k,n in enumerate(("fuel","temp")): c.gauge(p,g.sub(0,hh*(.44-.88*k),.002),rr*.42,n)
             for sg in(-1,1): c.gauge(p,g.sub(sg*hw*.90,-hh*.35,.002),rr*.30,"oil" if sg<0 else "air"); c.lamp(p,g.sub(sg*hw*.90,hh*.50,.002),.0045,[60,255,90] if sg<0 else [80,140,255],"on" if sg<0 else "lights")
             if len(K_)>5: g2=tilted((K_[5],K_[6],K_[7]+.005),2); c.mfd(p,g2.sub(0,0,0),K_[8]*2.02,"map",K_[9]*2.02,frame=False)
-            crew(c,e,"truck",("swheel",R),("swheel",L)); c.finish(); continue
+            dashtop(c,key,w,e,STYLE.get(key,"army")); print("   ",key,"cells",c.room,"things",c.things); crew(c,e,"truck",("swheel",R),("swheel",L)); c.finish(); continue
         if bar: R,L=[w+V(sg*(r-.07),0,0)+q[np.abs(q[:,0]-sg*r).argmin()]*V(0,1,1) for sg in (1,-1)]; e=w+V(0,.62,.60)
         else:
             f=np.cross(ax,nz(np.cross((0,1,0),ax))); rim=lambda a:w+(V(1,0,0)*math.cos(math.radians(a))+f*math.sin(math.radians(a)))*(r-.014); R,L=rim(28),rim(152); e=V(w[0],H[key][0]+.789,H[key][1]) if v9 else w+V(0,.53,.45)
@@ -783,6 +913,7 @@ def cars():
             if not v9: c.panel(p,g.sub(0,-.130,.002),.24,"truck_ru",.052)
             g2=tilted((-w[0],(T+B)/2,zd+(.055 if v9 else .058)),2); c.panel(p,g2.sub(0,0,.001),.17,"radio_ru",.115 if not v9 else .10); 
             if not v9: handset(c,p,(-w[0]+.15,(T+B)/2-.01,zd+.085))
+        if not bar and key not in h_rigs.R_: dashtop(c,key,w,e,STYLE.get(key,"army")); print("   ",key,"cells",c.room,"things",c.things)
         if key in h_rigs.R_: k_=h_rigs.R_[key][0]; e=V(*k_["cab"]); [crew(c,V(*m_),"truck") for m_ in ()]
         crew(c,e,"truck",("swheel",R),("swheel",L)); [crew(c,V(*m_),"truck") for m_ in (h_rigs.R_[key][0]["mates"] if key in h_rigs.R_ else ())]; c.finish()
 @cab
