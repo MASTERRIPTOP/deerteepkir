@@ -1,0 +1,33 @@
+# A recording for a trailer is listened to: what is said when, to the tenth of a second, and the same recording without its noise.
+# The recording comes through the door (see door.sh) and what was heard leaves sealed; nothing of it is written here.
+name: voice
+on: { push: { branches: [ultra-voice] } }
+permissions: { contents: write }
+env: { SHELF: dev-next, CARGO: cargo-ultra }
+jobs:
+  hear:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    steps:
+      - uses: actions/checkout@v4
+      - name: Take the recording on board
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: bash .github/door.sh hear > door.log 2>&1 || { tail -3 door.log; exit 1; }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.11" }
+      - name: Listen
+        run: |
+          sudo apt-get install -y -qq ffmpeg >/dev/null
+          pip install -q faster-whisper > pip.log 2>&1 || tail -5 pip.log
+          mkdir -p out; python hear.py > out/hear.log 2>&1 && echo heard || echo "it went wrong, the words are in the sealed file"
+      - name: Without the noise
+        run: |
+          pip install -q torch==2.2.2 torchaudio==2.2.2 --index-url https://download.pytorch.org/whl/cpu > pip2.log 2>&1 || tail -5 pip2.log
+          pip install -q "numpy<2" deepfilternet soundfile > pip3.log 2>&1 || tail -5 pip3.log
+          python clean.py > out/clean.log 2>&1 && echo clean || echo "it went wrong, the words are in the sealed file"
+      - name: Send it back sealed
+        if: always()
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          tar cf out.tar out; openssl cms -encrypt -binary -stream -aes256 -outform DER -in out.tar -out ev-hear.bin .github/build.pem
+          for i in 1 2 3 4 5; do gh release upload $SHELF ev-hear.bin --clobber && break; sleep 10; done
