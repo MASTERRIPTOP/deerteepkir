@@ -359,7 +359,7 @@ final class Sky {
     private static void relight(String set) {
         var srv = mc.getSingleplayerServer(); int[] b = new int[24]; int n = 0, go = 0; boolean dark = true;
         for (; go < 9 && dark; go++) {
-            if (go >= 1) {          // asking was not enough: they are taken out and put back, then the light has to begin anew
+            {                       // asking is not enough, and what is dark need not be where it is looked for: they are all taken out and put back, then the light has to begin anew
                 var was = srv.submit(() -> { var l = srv.overworld(); var k = new java.util.HashMap<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState>(); for (var q : FeastLay.LAMPS) if (l.isLoaded(q)) { k.put(q, l.getBlockState(q)); l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 18); } return k; }).join();
                 sleep(3000); for (int i = 0; i < 80 && srv.submit(() -> srv.overworld().getLightEngine().hasLightWork()).join(); i++) sleep(250); srv.submit(() -> was.forEach((q, s) -> srv.overworld().setBlock(q, s, 18))).join(); sleep(1000);
             }
