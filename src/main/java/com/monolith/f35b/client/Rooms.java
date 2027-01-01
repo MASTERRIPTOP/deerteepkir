@@ -79,11 +79,27 @@ public final class Rooms {
         Hold h = a.hold(); Entity e = a.self(); Quaternionf q = e instanceof AircraftEntity j ? j.renderQuat(pt) : e instanceof HeliEntity k ? k.renderQuat(pt) : null; if (q == null) return d;
         Vec3 o = e.getPosition(pt); q = new Quaternionf(q).conjugate(); Vector3f p = new Vector3f((float) (from.x - o.x), (float) (from.y - o.y), (float) (from.z - o.z)).rotate(q), r = new Vector3f(ahead).negate().rotate(q);
         double lo = 1e9, hi = -1e9; for (V3 v : h.berth()) { lo = Math.min(lo, v.z); hi = Math.max(hi, v.z); }
-        boolean two = h.other() != null; double far = two ? h.edge2() : h.out() > 0 ? lo - 4.6 : hi + 4.6, z0 = Math.min(far, h.edge()), z1 = Math.max(far, h.edge()), x = h.half() + 0.1, y0 = h.floor(), y1 = y0 + h.head() - 0.05;
+        boolean two = h.other() != null; double far = two ? h.edge2() : h.out() > 0 ? lo - 4.6 : hi + 4.6, z0 = Math.min(far, h.edge()), z1 = Math.max(far, h.edge()), x = h.half() + 0.1, y0 = h.floor(), y1 = y0 + lining(h);
         if (Math.abs(p.x) > x || p.y < y0 || p.y > y1 || p.z < z0 || p.z > z1) return d;
         double side = Math.min(until(p.x, r.x, -x, x), until(p.y, r.y, y0, y1)), end = until(p.z, r.z, z0, z1); boolean gate = a.holdOpen() && (two || (r.z > 0 ? z1 : z0) == h.edge());
         double leaves = gate && end < side ? 1e9 : Math.min(side, end);
         return Math.min(d, Math.max(0.4, leaves - 0.3));
+    }
+    /** How high the lining of the ceiling hangs over the floor: a little lower than what may be driven in. */
+    private static double lining(Hold h) { return h == Hold.IL76 ? 3.22 : h == Hold.CH47 ? 1.83 : h.head() - 0.05; }
+    /** In a machine that stands in a hold: a head that would come through the ceiling bows under it. */
+    public static Vec3 bowed(Minecraft mc, Vec3 from) {
+        Entity own = mc.player == null || mc.level == null ? null : mc.player.getVehicle(); if (own == null) return from; float pt = mc.getDeltaTracker().getGameTimeDeltaPartialTick(false);
+        for (Heavy c : Solid.all(mc.level)) {
+            if (!(c instanceof Holder a) || c instanceof ShipEntity || a.self() == own || a.hold() == null || a.self().distanceToSqr(from) > 50 * 50) continue;
+            Hold h = a.hold(); Entity e = a.self(); Quaternionf q = e instanceof AircraftEntity j ? j.renderQuat(pt) : e instanceof HeliEntity k ? k.renderQuat(pt) : null; if (q == null) continue;
+            Vec3 o = e.getPosition(pt); Vector3f p = new Vector3f((float) (from.x - o.x), (float) (from.y - o.y), (float) (from.z - o.z)).rotate(new Quaternionf(q).conjugate());
+            double lo = 1e9, hi = -1e9; for (V3 v : h.berth()) { lo = Math.min(lo, v.z); hi = Math.max(hi, v.z); }
+            double top = h.floor() + lining(h) - 0.24, far = h.other() != null ? h.edge2() : h.out() > 0 ? lo - 4.6 : hi + 4.6;
+            if (Math.abs(p.x) > h.half() + 0.1 || p.y < top || p.y > top + 1.7 || p.z < Math.min(far, h.edge()) || p.z > Math.max(far, h.edge())) continue;
+            p.y = (float) top; p.rotate(q); return new Vec3(o.x + p.x, o.y + p.y, o.z + p.z);
+        }
+        return from;
     }
     private static double until(double p, double r, double lo, double hi) { return r > 1e-4 ? (hi - p) / r : r < -1e-4 ? (lo - p) / r : 1e9; }
     private Rooms() { }

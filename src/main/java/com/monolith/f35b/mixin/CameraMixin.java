@@ -57,6 +57,10 @@ public abstract class CameraMixin {
         left.set(-1, 0, 0).rotate(rotation);
     }
 
+    /** The man in the open hatch of a tank in the hold of an aircraft sits higher than its ceiling. */
+    @Inject(method = "setup", at = @At(value = "INVOKE", target = "Lnet/minecraft/client/Camera;setPosition(DDD)V", shift = At.Shift.AFTER), require = 0)
+    private void monolith$bowed(CallbackInfo ci) { var p = position(); var q = com.monolith.f35b.client.Rooms.bowed(Minecraft.getInstance(), p); if (q != p) setPosition(q); }
+
     /** Under the armour: the eye is fixed to the seat, the seat to the hull or the turret. */
     @Inject(method = "setup", at = @At("TAIL"))
     private void monolith$armour(CallbackInfo ci) {
