@@ -30,7 +30,7 @@ public final class Wounds {
         GearRenderer.Deep d = GearRenderer.deep(s.chestEquipment); Gear g = Gear.of(s.chestEquipment); boolean bare = s.chestEquipment.isEmpty() || s.chestEquipment.getItem() instanceof com.monolith.f35b.suit.ExoItem;
         float arm = (g != null ? g.vest() ? .35f : 1.1f : bare ? .25f : 1.05f) / 16, leg = (g != null && !g.vest() ? .8f : s.legsEquipment.isEmpty() ? .25f : .6f) / 16;
         for (int z = 0; z < Body.ZONES; z++) {
-            int b = look >> z * 4 & 3, how = look >> z * 4 + 2 & 3; if (b == 0 && how == 0) continue; boolean wrapped = how == 2, head = z == Body.HEAD; if (head && (eyes || !s.headEquipment.isEmpty())) continue;
+            int b = look >> z * 4 & 3, how = look >> z * 4 + 2 & 3; if (b == 0 && how == 0) continue; boolean wrapped = how == 2, head = z == Body.HEAD, chest = z == Body.CHEST; if (head && (eyes || !s.headEquipment.isEmpty())) continue;
             ModelPart p = switch (z) { case Body.HEAD -> m.head; case Body.CHEST -> m.body; case Body.ARM_L -> m.leftArm; case Body.ARM_R -> m.rightArm; case Body.LEG_L -> m.leftLeg; default -> m.rightLeg; };
             boolean left = z == Body.ARM_L || z == Body.LEG_L, a = z == Body.ARM_L || z == Body.ARM_R, l = Body.leg(z); float side = left ? -1 : 1, mid = a ? .375f * side : l ? .119f * side : 0;
             // half of the width, before and behind the middle, and from where to where the bandage goes
@@ -40,8 +40,8 @@ public final class Wounds {
             if (wrapped) out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(BAND), (po, v) -> band(po, v, mid - W, mid + W, y0, y1, -F, R, b > 0, light));
             else { float k = b >= 3 ? 1.25f : b == 2 ? 1.05f : .8f, h = (head ? .17f : a || l ? .16f : .21f) * k, yc = head ? 1.78f : a ? 1.22f : l ? .50f : 1.16f; float e = .006f;
                 out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(BLOOD), (po, v) -> {
-                    float x = mid + (head ? .06f : z == Body.CHEST ? -.03f : 0), c = Math.min(h, W * .98f); quad(po, v, x - c, x + c, yc - h * 1.25f, yc + h * .8f, -F - e, true, light);
-                    if (a) flank(po, v, mid + side * (W + e), -c, c, yc - h * 1.25f, yc + h * .8f, side, light); else if (z == Body.CHEST && b > 1) quad(po, v, x - c * .7f, x + c * .7f, yc - h * .9f, yc + h * .6f, R + e, false, light);
+                    float x = mid + (head ? .06f : chest ? -.03f : 0), c = Math.min(h, W * .98f); quad(po, v, x - c, x + c, yc - h * 1.25f, yc + h * .8f, -F - e, true, light);
+                    if (a) flank(po, v, mid + side * (W + e), -c, c, yc - h * 1.25f, yc + h * .8f, side, light); else if (chest && b > 1) quad(po, v, x - c * .7f, x + c * .7f, yc - h * .9f, yc + h * .6f, R + e, false, light);
                 }); }
             ps.popPose();
         }
