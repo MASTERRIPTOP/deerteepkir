@@ -110,7 +110,9 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         for (int i = 0; i < SEATS; i++) vis[SEAT + i] = -1;
         vis[BOOT] = -1;
         if (spec.role == Pickup.DIG) { vis[EL] = 0.95f; vis[ARM] = -2.2f; vis[BUCKET] = -0.5f; }
-        if (spec.role == Pickup.LIFT) { vis[EL] = 0.12f; vis[ARM] = (float) spec.arm[2]; vis[BUCKET] = 1.2f; Works.crane(this); }
+        if (spec.role == Pickup.LIFT) {                                                     // at rest the hook hangs before the bumper: over the cab it would hang among the crew
+            double len = Math.max(spec.arm[2], (spec.pivotZ - spec.nose + 0.32 - spec.arm[1]) / Math.cos(0.12)); vis[EL] = 0.12f; vis[ARM] = (float) len; vis[BUCKET] = (float) (spec.arm[0] + len * Math.sin(0.12) - 1.25); Works.crane(this);
+        }
         System.arraycopy(vis, 0, visOld, 0, COUNT);
     }
 
