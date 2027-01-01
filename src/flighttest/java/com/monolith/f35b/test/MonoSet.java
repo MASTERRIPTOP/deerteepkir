@@ -41,7 +41,8 @@ public final class MonoSet {
             if (r < PAVED) { double e = Math.abs(hex(x + .5, z + .5) % 9 - 4.5); b = r > PAVED - 1.4 ? "polished_blackstone" : e < .5 ? "gray_concrete" : n > .74 ? "cracked_deepslate_tiles" : n > .34 ? "deepslate_tiles" : "polished_deepslate"; }
             if (r >= PAVED && s < ROAD) b = s > ROAD - 1 ? "polished_blackstone" : n > .78 ? "cracked_deepslate_bricks" : n > .30 ? "gray_concrete" : n > .2 ? "gray_concrete_powder" : "cobbled_deepslate";
             p.set(X + x, t, z, b);
-            if (r > PAVED && s > ROAD + 1 && !bare(x, z)) { double q = h(x, z, 11); if (q > .982 && n > .4) p.set(X + x, t + 1, z, q > .994 ? "dead_bush" : q > .988 ? "tall_dry_grass" : "short_dry_grass"); else if (q < .0016 && r > 186 && r < 300) rock(p, X + x, t, z, 1 + (int) (h(x, z, 12) * 2.4)); }
+            if (r > PAVED && s > ROAD + 1 && !bare(x, z)) { double q = h(x, z, 11); if (q > .986 && n > .4) p.set(X + x, t + 1, z, "dead_bush");               // dry grass shines white under the low sun
+                else if (q < .0016 && r > 186 && r < 300) rock(p, X + x, t, z, 1 + (int) (h(x, z, 12) * 2.4)); }
         }
         water(p); stone(p); masts(p);
     }

@@ -509,6 +509,33 @@ def fold(c,p,sg,x,y,z,fl,w=.21,d=.185,h=.60,legs=True):
     c.box(p,P(.0,y+.002,0),(.026,.007,.030),"metal",bev=.003); c.cyl(p,P(0,y+.008,0),P(0,y+.014,0),.012,"red",10)
     if legs:
         for q in(-w+.02,w-.02): c.cyl(p,P(-d+.01,y-.006,q),P(-d+.06,fl,q),.010,"metal",6); c.cyl(p,P(-d+.03,y-(y-fl)*.45,q),P(d-.01,y-.01,q),.007,"metal",6); c.box(p,P(-d+.06,fl+.006,q),(.024,.006,.018),"dark",bev=.002)
+def tuck(c,key,eye,m=.014,least=.30):
+    """Nothing of a cabin looks out of the skin of its aircraft: what would is drawn in, to the sides and under the roof."""
+    T=[]
+    for g,q in obj(key).items():
+        if "~" in g or not(g in("body","inside","nose") or g in("windows@glass","canopy@glass","windscreen@glass")): continue
+        p=q[...,:3].astype(float); T+=[p[:,[0,1,2]],p[:,[0,2,3]]]
+    T=np.concatenate(T); Q=c.q["body"]; V_=np.concatenate([q[0] for q in Q]); lo,hi=V_.min(0)-.3,V_.max(0)+.3; T=T[((T.min(1)<hi)&(T.max(1)>lo)).all(1)]; u,inv=np.unique(np.round(V_,4),axis=0,return_inverse=True); inv=inv.reshape(-1); new=u.copy()
+    def near(ax,o,sg):
+        """How far along an axis the skin is, from the points o."""
+        b,d=[i for i in range(3) if i!=ax]; best=np.full(len(o),np.inf); A=T[:,0]; e1=T[:,1]-A; e2=T[:,2]-A; D=e1[:,b]*e2[:,d]-e2[:,b]*e1[:,d]; k=np.abs(D)>1e-9; A,e1,e2,D=A[k],e1[k],e2[k],D[k]
+        for i in range(0,len(o),400):
+            x=o[i:i+400]; X,Y=x[:,b][:,None]-A[:,b],x[:,d][:,None]-A[:,d]; r=(X*e2[:,d]-e2[:,b]*Y)/D; w=(e1[:,b]*Y-X*e1[:,d])/D; h=A[:,ax]+r*e1[:,ax]+w*e2[:,ax]; t=(h-x[:,ax][:,None])*sg[i:i+400][:,None]; t=np.where((r>-1e-4)&(w>-1e-4)&(r+w<1.0001)&(t>least*(ax==0)),t,np.inf); best[i:i+400]=t.min(1)
+        return best
+    sg=np.where(u[:,0]>=0,1.,-1.); o=u.copy(); o[:,0]=0; L=near(0,o,sg); k=np.abs(u[:,0])>L-m; new[k,0]=sg[k]*(L[k]-m); n1=int(k.sum())
+    o=new.copy(); up=u[:,1]>eye[1]+.02; o[:,1]=eye[1]; L=near(1,o,np.ones(len(u))); k2=up&(u[:,1]-eye[1]>L-m); new[k2,1]=eye[1]+L[k2]-m; W=new[inv]; i=0
+    for j,(P4,uv,N) in enumerate(Q): n=len(P4); Q[j]=(W[i:i+n].copy(),uv,N); i+=n
+    d=np.abs(new-u).max(1); print("   %s: %d corners drawn in to the skin, %d under the roof, by %.2f at most"%(key,n1,int(k2.sum()),d.max() if len(d) else 0))
+def roof(key,at,y):
+    """The lowest place of the skin over these points (x, z), seen from the height y up."""
+    T=[]
+    for g,q in obj(key).items():
+        if g in("body","inside","nose","canopy","windows@glass","canopy@glass","windscreen@glass"): p=q[...,:3].astype(float); T+=[p[:,[0,1,2]],p[:,[0,2,3]]]
+    T=np.concatenate(T); best=99.
+    for x,z in at:
+        A=T[:,0]; e1=T[:,1]-A; e2=T[:,2]-A; D=e1[:,0]*e2[:,2]-e2[:,0]*e1[:,2]; k=np.abs(D)>1e-9; A,e1,e2,D=A[k],e1[k],e2[k],D[k]; X,Y=x-A[:,0],z-A[:,2]; r=(X*e2[:,2]-e2[:,0]*Y)/D; w=(e1[:,0]*Y-X*e1[:,2])/D; h=A[:,1]+r*e1[:,1]+w*e2[:,1]; i=(r>-1e-4)&(w>-1e-4)&(r+w<1.0001)&(h>y+.02)
+        if i.any(): best=min(best,float(h[i].min()))
+    return best
 def deck(key,P,hw,zb,ru,mode,back=(),ywall=None,cut=(),drop=(),more=None,wall=None,span=None,prisms=(),fit={}):
     """Flight deck for two side by side: floor, walls, one long board, middle console, roof panel. mode: stick, yoke or heli. back: eyes of those who sit behind."""
     low,reach,ahead,up=fit.get("low",1.10),fit.get("reach",.65),fit.get("ahead",.45),fit.get("up",.56); tr,tf=fit.get("top",(hw,hw)); br,bf=fit.get("bottom",(hw,hw))          # in a small nose the floor lies higher, the board is nearer and the walls lean inwards
@@ -549,9 +576,11 @@ def deck(key,P,hw,zb,ru,mode,back=(),ywall=None,cut=(),drop=(),more=None,wall=No
         else: seat_heli(c,e,shell=dm,floor=low,armour=False)
         g=tilted((e[0],e[1]-.42,e[2]-.62),10); c.box(p,g.at(0,0,-.02),(.30,.20,.02),dm,g.R,.006); c.mfd(p,g.sub(-.13,.04,.002),.22,"rad" if sd<0 else "sto"); c.mfd(p,g.sub(.13,.04,.002),.22,"map" if sd<0 else "eng"); c.panel(p,g.sub(0,-.13,.002),.30,("arms" if sd>0 else "radio")+l,.10); c.box(p,(e[0],e[1]-.80,e[2]-.60),(.30,.30,.03),dm,bev=.01); crew(c,e,"jet" if mode=="stick" else "heli")
     for sg in (-1,1): extinguisher(c,p,(sg*(hw-.12),fl+.02,zb-.12)); rack(c,p,rackf(sg*min(hw-.35,.75),fl+.22,zb-.06),tuple(n+l for n in ("radio","cb","elec","cdu")),.30)
-    c.box(p,(0,y+up,z-.05),(.24,.03,.36),dm,bev=.012)
-    for i,n in enumerate(("lights","elec","cb","fuel")): c.panel(p,F((-.105+i%2*.21,y+up-.032,z-.20+i//2*.2),(1,0,0),(0,0,1)),.19,n+l)
+    sky=roof(key,[(q,z-.05+w) for q in (-.22,0,.22) for w in (-.34,0,.34)],y); up=min(up,sky-y-.055)                                   # the board over their heads hangs under the roof, or there is none
+    if up>.27: c.box(p,(0,y+up,z-.05),(.24,.03,.36),dm,bev=.012)
+    for i,n in enumerate(("lights","elec","cb","fuel") if up>.27 else ()): c.panel(p,F((-.105+i%2*.21,y+up-.032,z-.20+i//2*.2),(1,0,0),(0,0,1)),.19,n+l)
     if more: more(c,p,l)
+    tuck(c,key,P)
     sp=span or (hw+.7,zb-zf+2.4); c.finish(extra=hull(key,(-sp[0],fl-.5,zf-1.6),(sp[0],y+1.3,zb+.6))); return c
 @cab
 def tu160():
@@ -581,7 +610,9 @@ def uh60(): deck("uh60",V(-.50,1.98,-3.05),.97,-2.30,False,"heli",ywall=1.46,pri
 @cab
 def ch47():
     def more(c,p,l):                                       # the lining under the foot of the front rotor, between the two windscreens
-        Z=((-7.12,2.215,.20),(-7.0,2.30,.30),(-6.8,2.41,.43),(-6.6,2.48,.50),(-6.4,2.56,.54),(-6.2,2.62,.55),(-5.9,2.635,.55),(-5.56,2.635,.55)); c.grid(p,[[(w*x,y-.02*(1-x*x),z) for x in np.linspace(-1,1,9)] for z,y,w in Z],"grey",out=(0,-1,0))
+        Z=((-7.12,2.215,.20),(-7.0,2.30,.30),(-6.8,2.41,.43),(-6.6,2.48,.50),(-6.4,2.56,.54),(-6.2,2.62,.55),(-5.9,2.635,.55),(-5.56,2.635,.55)); [c.grid(p,[[(w*x,y-.02*(1-x*x),z) for x in np.linspace(-1,1,9)] for z,y,w in Z[i:j]],"quilt",out=(0,-1,0)) for i,j in ((0,5),(4,8))]
+        Y=lerp([(z,y) for z,y,w in Z]); t=(Y(-6.45)-Y(-6.85))/.40; n=math.hypot(1,t); c.grid(p,[[(x,Y(z)-.060,z) for x in (-.25,.25)] for z in (-6.92,-6.62,-6.30)],"dark",out=(0,-1,0)); [c.grid(p,[[(sg*.25,Y(z)-d,z) for d in (.0,.060)] for z in (-6.92,-6.62,-6.30)],"dark",out=(sg,0,0)) for sg in (-1,1)]; c.grid(p,[[(x,Y(-6.92)-d,-6.92) for x in (-.25,.25)] for d in (0,.060)],"dark",out=(0,0,-1))
+        for i,q in enumerate(("lights","elec","cb","fuel","oxy","elec")): z=-6.80+.20*(i//2); c.panel(p,F((-.115+i%2*.23,Y(z)-.076,z),(1,0,0),(0,t/n,1/n)),.20,q+l)
         for sg in (-1,1): c.grid(p,[[(sg*w,y+d,z) for d in (0,.05,.11)] for z,y,w in Z],"dark",out=(sg,0,0))
     deck("ch47",V(-.55,2.28,-6.35),1.0,-5.55,False,"heli",ywall=1.76,prisms=panes("ch47",("windows@glass",)),more=more)
 @cab

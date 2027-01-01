@@ -173,7 +173,8 @@ class Ship:
             e=k*q; s.quad(g,a+e*1.03+up*1.2,b+e*1.03+up*.4,b+e*1.03+dn,a+e*1.03+dn*(0 if solid else .2),s.mat(cheek),None,e,lod,1)
             if rails: s.quad(g,a+e+V(0,1.0,0),b+e+V(0,1.0,0),b+e,a+e,"rail",((0,0),(min(1,np.linalg.norm(b-a)/2.2),0),(min(1,np.linalg.norm(b-a)/2.2),1),(0,1)),None,lod,1)
         s.quad(g,b-k+dn,b+k+dn,a+k+dn*.3,a-k+dn*.3,s.mat("grey"),None,-np.cross(unit(k),b-a) if np.cross(unit(k),b-a)[1]>0 else np.cross(unit(k),b-a),lod)
-    def write(s,folder,key,far=.0,Z=(4096,2048)):
+    def write(s,folder,key,far=.0,Z=(4096,2048),jq=90):
+        """Every picture begins on a block of eight pixels and fills whole blocks: a JPEG then mixes no colours of neighbours."""
         sys.path.insert(0,"/home/claude/work/hd")
         try: import pix
         except ImportError: import pixel as pix
@@ -182,7 +183,7 @@ class Ship:
             a=s.T[f[3]]; i=id(a)
             if i not in seen: seen[i]=len(use); use.append(a)
             idx[f[3]]=seen[i]
-        wh=np.array([(a.shape[1],a.shape[0]) for a in use]); turn=(wh[:,1]>wh[:,0]); w2=np.where(turn[:,None],wh[:,::-1],wh); W,H_=Z; o=np.lexsort((-w2[:,0],-w2[:,1])); at=np.zeros((len(use),2),int); x=y=row=0
+        wh=np.array([(a.shape[1],a.shape[0]) for a in use]); turn=(wh[:,1]>wh[:,0]); w2=np.where(turn[:,None],wh[:,::-1],wh); w2=(w2+7)//8*8; W,H_=Z; o=np.lexsort((-w2[:,0],-w2[:,1])); at=np.zeros((len(use),2),int); x=y=row=0
         for i in o:
             w,h=w2[i]
             if x+w>W: x=0; y+=row; row=0
@@ -190,7 +191,7 @@ class Ship:
             at[i]=(x,y); x+=w; row=max(row,h)
         print("sheet %dx%d, %d pictures, %.0f%% full, used to line %d"%(W,H_,len(use),100*w2.prod(1).sum()/W/H_,y+row)); sheet=np.zeros((H_,W,4),np.float32); sheet[...,3]=255; sheet[...,:3]=90
         for i,a in enumerate(use):
-            a=a if a.shape[2]==4 else np.concatenate([a,np.full(a.shape[:2]+(1,),255,np.float32)],2); a=a.transpose(1,0,2) if turn[i] else a; X,Y=at[i]; sheet[Y:Y+a.shape[0],X:X+a.shape[1]]=a
+            a=a if a.shape[2]==4 else np.concatenate([a,np.full(a.shape[:2]+(1,),255,np.float32)],2); a=a.transpose(1,0,2) if turn[i] else a; X,Y=at[i]; w,h=w2[i]; sheet[Y:Y+h,X:X+w]=np.pad(a,((0,h-a.shape[0]),(0,w-a.shape[1]),(0,0)),"edge")
         G={}; n=[0,0]
         for g,P,N,t,uv,lod,two in s.F:
             i=idx[t]; w,h=wh[i]; u=np.clip(uv,0,1)*(w,h); u=np.clip(u,.04,np.array((w,h))-.04); u=u[:,::-1] if turn[i] else u; u=(u+at[i])/(W,H_); G.setdefault((g,0 if two else 1),[]).append((P,N,u)); n[0]+=1
@@ -219,5 +220,7 @@ class Ship:
         J={"parts":P}
         if far: J["afar"]=far
         J["walls"]=True
-        json.dump(J,open(folder+"/meshes/%s_parts.json"%key,"w"),indent=1); pix.save(np.clip(sheet,0,255).astype(np.uint8),folder+"/textures/entity/%s_mesh.skin"%key)
+        json.dump(J,open(folder+"/meshes/%s_parts.json"%key,"w"),indent=1); sheet=np.clip(sheet,0,255).astype(np.uint8); o=io.BytesIO(); Image.fromarray(sheet[...,:3]).save(o,"JPEG",quality=jq,optimize=True,progressive=True,subsampling=0); b=o.getvalue(); m=b""
+        if (sheet[...,3]<255).any(): o=io.BytesIO(); Image.fromarray(sheet[...,3]).save(o,"PNG",optimize=True); m=o.getvalue()
+        open(folder+"/textures/entity/%s_mesh.skin"%key,"wb").write(b+m+len(m).to_bytes(4,"big")+b"MSKN")
         print("%s: %d faces, %d from afar, %d KB mesh, %d KB sheet"%(key,n[0],n[1],os.path.getsize(folder+"/meshes/%s.obj"%key)>>10,os.path.getsize(folder+"/textures/entity/%s_mesh.skin"%key)>>10))

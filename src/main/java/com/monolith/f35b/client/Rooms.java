@@ -1,6 +1,10 @@
 package com.monolith.f35b.client;
 
+import com.monolith.f35b.entity.AircraftEntity;
 import com.monolith.f35b.entity.Heavy;
+import com.monolith.f35b.entity.HeliEntity;
+import com.monolith.f35b.entity.Hold;
+import com.monolith.f35b.entity.Holder;
 import com.monolith.f35b.entity.Matter;
 import com.monolith.f35b.entity.ShipEntity;
 import com.monolith.f35b.entity.Solid;
@@ -9,6 +13,8 @@ import com.monolith.f35b.physics.V3;
 import net.minecraft.client.Minecraft;
 import net.minecraft.world.entity.Entity;
 import net.minecraft.world.phys.Vec3;
+import org.joml.Quaternionf;
+import org.joml.Vector3f;
 
 /** Under a roof that is no block: it does not rain in a hangar, and the lamps in there shine on whoever is in it. */
 public final class Rooms {
@@ -58,14 +64,27 @@ public final class Rooms {
         return false;
     }
     /** How far back from the eye there is air, if a wall of a ship stands behind it. */
-    public static float back(Minecraft mc, Vec3 from, org.joml.Vector3f ahead, float d) {
+    public static float back(Minecraft mc, Vec3 from, Vector3f ahead, float d) {
         Entity own = mc.player.getVehicle(); Vec3 to = from.subtract(ahead.x * d, ahead.y * d, ahead.z * d); double n = d;
         for (ShipEntity s : ShipEntity.near(mc.level)) {
             if (s == own || s.distanceToSqr(from) > 130 * 130) continue;
             Matter.Hit h = Matter.ray(Matter.form(s), from, to);
             if (h != null && h.t() * d > 0.4) n = Math.min(n, h.t() * d - 0.3);                 // an eye that is in the wall already is left where it is
         }
+        for (Heavy c : Solid.all(mc.level)) if (c instanceof Holder a && !(c instanceof ShipEntity) && a.self() != own && a.hold() != null && a.self().distanceToSqr(from) < 50 * 50) n = Math.min(n, hold(a, from, ahead, n, mc.getDeltaTracker().getGameTimeDeltaPartialTick(false)));
         return (float) n;
     }
+    /** In the hold of an aircraft the eye stays under its ceiling and between its walls; over an open ramp it may go out. */
+    private static double hold(Holder a, Vec3 from, Vector3f ahead, double d, float pt) {
+        Hold h = a.hold(); Entity e = a.self(); Quaternionf q = e instanceof AircraftEntity j ? j.renderQuat(pt) : e instanceof HeliEntity k ? k.renderQuat(pt) : null; if (q == null) return d;
+        Vec3 o = e.getPosition(pt); q = new Quaternionf(q).conjugate(); Vector3f p = new Vector3f((float) (from.x - o.x), (float) (from.y - o.y), (float) (from.z - o.z)).rotate(q), r = new Vector3f(ahead).negate().rotate(q);
+        double lo = 1e9, hi = -1e9; for (V3 v : h.berth()) { lo = Math.min(lo, v.z); hi = Math.max(hi, v.z); }
+        boolean two = h.other() != null; double far = two ? h.edge2() : h.out() > 0 ? lo - 4.6 : hi + 4.6, z0 = Math.min(far, h.edge()), z1 = Math.max(far, h.edge()), x = h.half() + 0.1, y0 = h.floor(), y1 = y0 + h.head() - 0.05;
+        if (Math.abs(p.x) > x || p.y < y0 || p.y > y1 || p.z < z0 || p.z > z1) return d;
+        double side = Math.min(until(p.x, r.x, -x, x), until(p.y, r.y, y0, y1)), end = until(p.z, r.z, z0, z1); boolean gate = a.holdOpen() && (two || (r.z > 0 ? z1 : z0) == h.edge());
+        double leaves = gate && end < side ? 1e9 : Math.min(side, end);
+        return Math.min(d, Math.max(0.4, leaves - 0.3));
+    }
+    private static double until(double p, double r, double lo, double hi) { return r > 1e-4 ? (hi - p) / r : r < -1e-4 ? (lo - p) / r : 1e9; }
     private Rooms() { }
 }

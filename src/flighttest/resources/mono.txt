@@ -1,6 +1,22 @@
-mono1 stills wide void,eyes,wave,tank,jet,blades,street
-mono2 stills wide walker,touch,post,edge
-mono3 stills wide roll,rail,swarm,hold,giant,pilot,tubes
-mono4 stills wide hush,salvo,dive,leap,cobra,whale,boom
-mono5 stills wide lift,throw,fleet,rider,drift,line,volley,ride
-mono6 stills wide veins,sign,links
+mono1 stills wide wave,jet,blades
+mono2 stills wide drift,volley
+mono3 stills wide whale
+mono4 stills wide touch
+mono5 stills wide links
+mono6 roll tall 60 4 veins*3,sign*3
+mono7 roll tall 60 4 lift*4,throw*4,rider*4,line*3:0:36
+mono8 roll tall 60 4 line*3:36:180,fleet*3,ride*4
+mono9 roll tall 60 4 void*3,eyes*3,tank*4,street*4
+mono10 roll tall 60 4 roll*4,rail*5,swarm*4,hold*4:0:18
+mono11 roll tall 60 4 hold*4:18:90,giant*5,pilot*4,tubes*4,hush*3
+mono12 roll tall 60 4 salvo*5,dive*5,leap*5,cobra*5,boom*5
+mono13 roll tall 60 4 walker*3,post*3,edge*3
+mono14 roll wide 60 4 veins*3,sign*3:0:213
+mono15 roll wide 60 4 sign*3:213:540
+mono16 roll wide 60 4 lift*4,throw*4,rider*4,line*3:0:36
+mono17 roll wide 60 4 line*3:36:180,fleet*3,ride*4
+mono18 roll wide 60 4 void*3,eyes*3,tank*4,street*4
+mono19 roll wide 60 4 roll*4,rail*5,swarm*4,hold*4:0:18
+mono20 roll wide 60 4 hold*4:18:90,giant*5,pilot*4,tubes*4,hush*3
+mono21 roll wide 60 4 salvo*5,dive*5,leap*5,cobra*5,boom*5
+mono22 roll wide 60 4 walker*3,post*3,edge*3

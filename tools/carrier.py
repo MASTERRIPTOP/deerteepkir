@@ -572,8 +572,8 @@ for sg,L in CAT.items():
             S.quad(sect((a+b)/2),*( (Pt(e(s0_)-sg*.6,Yd(s0_)-TH,s0_),Pt(e(s1_)-sg*.6,Yd(s1_)-TH,s1_),i1,i0) if sg>0 else (Pt(e(s1_)-sg*.6,Yd(s1_)-TH,s1_),Pt(e(s0_)-sg*.6,Yd(s0_)-TH,s0_),i0,i1) ),"over1",((0,.4),(1,.4),(1,.62),(0,.62)),(sg,0,0),1)
         S.rail(sect((a+b)/2),[Pt(e(s)+sg*1.12,yy(s),s) for s in q],1.05,0); [S.rail(sect((a+b)/2),[Pt(e(s)+sg*.25,yy(s),s),Pt(e(s)+sg*1.12,yy(s),s)],1.05) for s in(a,b)]
         for k in range(2): h=(.54,1.08)[k]; S.box(sect((a+b)/2),Pt(e(b-.6)+sg*(.35),yy(b-.6)+h/2,b-.35-.42*(1-k)),(.35,h/2,.21),"steel")           # two steps up to the deck
-        for s in np.arange(a+3,b-3,5.6): raft(sect((a+b)/2),e(s)+sg*.62,yy(s),s)
-        for s in np.arange(a+5.6,b-3,8.): S.box(sect((a+b)/2),Pt(e(s)+sg*.2,yy(s)+.55,s),(.14,.34,.30),"red")
+        for s in np.arange(a+3,b-3,5.6): raft(sect((a+b)/2),e(s)+sg*1.56,yy(s)+.02,s); [S.box(sect((a+b)/2),Pt(e(s)+sg*1.46,yy(s)-.02,s+q),(.42,.05,.05),"steel") for q in(-.4,.4)]      # outboard of the rail: the way along stays free
+        for s in np.arange(a+5.6,b-3,8.): S.box(sect((a+b)/2),Pt(e(s)-sg*.34,yy(s)+.55,s),(.14,.34,.30),"red")                 # under the edge of the deck: nobody has to squeeze past them
 for sg in(-1,1):
     e=Ld if sg<0 else Rd
     for s in np.arange(4,158,2.):
@@ -590,8 +590,8 @@ def pool(x,y,s_,rx,rs,t="pool"): S.quad("lit_pool@glass",Pt(x-rx,y,s_-rs),Pt(x+r
 for sg in(-1,1):
     e=Ld if sg<0 else Rd
     for s in np.arange(6,158,5.):
-        if not(sg>0 and any(l[2]-3<s<l[3]+3 for l in LIFTS)) and abs(Yd(s)-Yd(s+1.6))<.02: pool(e(s)-sg*2.1,Yd(s)+.05,s,1.9,1.9,"poolb" if s<100 else "pool")
-for s_ in(68,77,86,95,104): pool(6.2,DK+.055,s_,5.2,5.6)
+        if not(sg>0 and(69<s<108 or any(l[2]-3<s<l[3]+3 for l in LIFTS))) and abs(Yd(s)-Yd(s+1.6))<.02: pool(e(s)-sg*2.1,Yd(s)+.05,s,1.9,1.9,"poolb" if s<100 else "pool")
+for s_ in(68,77,86,95,104): pool(6.1,DK+.055,s_,4.9,5.6)
 for s_ in(112,124,136,148): pool(-3.0+.2*(148-s_)*.3,DK+.06,s_,7.5,6.4)
 # ---- wires, blast shields, lids
 for s in(126,132,138,144):
