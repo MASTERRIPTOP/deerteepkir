@@ -49,7 +49,8 @@ public final class JetHud implements HudElement {
         else if (hover) mode = "vtol";
         else mode = jet.airframe().hasLiftSystem() ? "flight" : "normal";
         Component badge = t(mode);
-        int w = mc.font.width(badge), by = g.guiHeight() - 74;
+        if (seat != jet.getId()) { seat = jet.getId(); sat = System.currentTimeMillis(); }
+        int w = mc.font.width(badge), by = g.guiHeight() - (System.currentTimeMillis() - sat < 3500 ? 92 : 74);      // the game's own line, how to get out, stands there for three seconds
         g.fill(cx - w / 2 - 5, by - 3, cx + w / 2 + 5, by + 11, 0x90101418);
         g.fill(cx - w / 2 - 5, by + 11, cx + w / 2 + 5, by + 12, col);
         g.drawString(mc.font, badge, cx - w / 2, by, col, false);
@@ -92,6 +93,8 @@ public final class JetHud implements HudElement {
         if (!hover && st.gear < 0.5 && st.aglM < 40 && st.vsi < -6) wy = warn(g, mc, cx, wy, "gear_warn", RED);
         if (st.onGround && F35BClient.brakeOn()) warn(g, mc, cx, wy, "brake", AMBER);
     }
+
+    private static int seat = -1; private static long sat;
 
     /** Weapon list, the gun or bomb mark, and the box round the target. */
     private static void arms(GuiGraphics g, Minecraft mc, AircraftEntity jet, float pt) {

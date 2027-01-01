@@ -2,6 +2,8 @@ package com.monolith.f35b.client.light;
 
 import com.monolith.f35b.client.os.Os;
 import com.mojang.blaze3d.pipeline.RenderTarget;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientLifecycleEvents;
+import net.fabricmc.fabric.api.client.event.lifecycle.v1.ClientTickEvents;
 import net.fabricmc.loader.api.FabricLoader;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.Screenshot;
@@ -20,19 +22,28 @@ public final class Proof {
     private Proof() { }
     private static final Path MARK = FabricLoader.getInstance().getConfigDir().resolve("monolith").resolve("picture.try");
     private static final int LONG = 120, W = 24, H = 14;
-    private static int frames = -1, look, rest; private static boolean fell; private static float[] was, now;
+    private static int frames = -1, look, rest, idle; private static boolean fell, rested; private static float[] was, now;
+
+    public static void init() {
+        ClientTickEvents.END_CLIENT_TICK.register(Proof::tick);
+        ClientLifecycleEvents.CLIENT_STOPPING.register(mc -> { if (trying()) wipe(); });                        // whoever shuts the game himself has not fallen over anything
+    }
+    private static boolean trying() { return frames >= 0 && frames < LONG; }
+    private static void wipe() { try { Files.deleteIfExists(MARK); } catch (IOException | RuntimeException e) { /* it stays, and the next time the new picture is off */ } }
+    private static void mark() { try { Files.createDirectories(MARK.getParent()); Files.writeString(MARK, "the new picture is being tried"); } catch (IOException | RuntimeException e) { /* where nothing can be written there is no mark either */ } }
+    /** Machines are looked at in the menu too, where no frame of a world is counted: two seconds of them will do there, and in the world it is tried again. */
+    private static void tick(Minecraft mc) { if (mc.level != null || !trying() || rested) { idle = 0; return; } if (++idle >= 40) { idle = 0; rested = true; wipe(); } }
 
     /** Before anything of the new picture is made: false where the game has fallen over it. */
     static boolean begin() {
-        if (frames >= 0) return true; frames = 0;
+        if (frames >= 0) { if (rested && Minecraft.getInstance().level != null) { rested = false; if (trying()) mark(); } return true; } frames = 0; rested = false; idle = 0;
         try {
             if (Files.exists(MARK)) { Files.delete(MARK); frames = LONG; fell = true; Os.set.gloss = false; Os.set.film = 0; Os.changed(); System.err.println("[monolith_f35b] gloss: the game has fallen while the new picture was tried, it is left off now"); return false; }
-            Files.createDirectories(MARK.getParent()); Files.writeString(MARK, "the new picture is being tried");
-        } catch (IOException | RuntimeException e) { /* where nothing can be written there is no mark either */ }
-        return true;
+        } catch (IOException | RuntimeException e) { /* what cannot be read was not there */ }
+        mark(); return true;
     }
     /** It has been switched on by hand: from the beginning. */
-    public static void again() { if (frames >= LONG) { frames = -1; look = 0; rest = 0; fell = false; } }
+    public static void again() { if (frames >= LONG) { frames = -1; look = 0; rest = 0; fell = false; rested = false; } }
     /** 0 nobody has looked yet, 1 the pictures are on their way, 2 it is as it should be, 3 it was not and has been taken away. */
     public static int state() { return look; }
     public static boolean marked() { return Files.exists(MARK); }
@@ -44,7 +55,7 @@ public final class Proof {
     /** Once a frame, when the world has been drawn. */
     public static void frame() {
         if (fell) { fell = false; Os.note(Os.L("В прошлый раз игра упала на новой картинке, поэтому блеск и кинокартинка выключены. Вернуть: «Настройки» → «Картинка»", "The game fell over the new picture last time, so gloss and film are off. Settings, Picture brings them back")); }
-        if (frames >= 0 && frames < LONG && ++frames == LONG) try { Files.deleteIfExists(MARK); } catch (IOException | RuntimeException e) { /* it stays, and the next time the new picture is off */ }
+        if (frames >= 0 && frames < LONG && ++frames == LONG) wipe();
     }
     private static void measure(Minecraft mc, Consumer<float[]> to) {
         try {

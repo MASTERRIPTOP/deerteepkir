@@ -3785,6 +3785,7 @@ public class Autopilot implements ClientModInitializer {
         }
         say("arsenal " + com.monolith.f35b.client.menu.Catalog.all().size() + " fps " + get(m -> m.getFps()) + " cannot show " + com.monolith.f35b.client.menu.Showcase.failed()); expect("every machine stands on the turntable", com.monolith.f35b.client.menu.Showcase.failed().isEmpty());
         run(m -> m.screen.onClose()); sleep(500); expect("back in the menu", get(m -> m.screen instanceof com.monolith.f35b.client.menu.HomeScreen));
+        sleep(2500); expect("whoever has only looked at the arsenal leaves no mark of a game that has fallen", !get(m -> com.monolith.f35b.client.light.Proof.marked()));
     }
     /** Which keys two mods want at once. */
     void keys() {
