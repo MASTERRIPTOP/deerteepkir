@@ -170,6 +170,7 @@ public class AirPostEntity extends Entity {
         if (owner == null) owner = p.getUUID();
         if (!ours(Sides.player(p)) && !p.hasInfiniteMaterials()) { say(p, "post_alien"); return InteractionResult.SUCCESS; }
         if (p.isSecondaryUseActive()) { fold(l, p); return InteractionResult.SUCCESS; }
+        if (com.monolith.f35b.block.Touch.held(p)) return InteractionResult.SUCCESS;
         mode((mode() + 1) % (radar() ? 2 : 3)); playSound(MonolithF35B.SND_SERVO, 0.7f, mode() == OFF ? 0.8f : 1.5f);
         if (radar()) say(p, "rosa_" + mode(), seen()); else say(p, "smd_" + mode(), rounds(), FULL); return InteractionResult.SUCCESS;
     }
@@ -209,7 +210,7 @@ public class AirPostEntity extends Entity {
         public InteractionResult useOn(UseOnContext c) {
             if (!(c.getLevel() instanceof ServerLevel l)) return InteractionResult.SUCCESS;
             BlockPos b = c.getClickedPos().relative(c.getClickedFace()); Player p = c.getPlayer(); AirPostEntity e = new AirPostEntity(radar ? MonolithF35B.ROSA : MonolithF35B.SMD, l);
-            float yaw = p == null ? 180 : radar ? p.getYRot() : Math.round(p.getYRot() / 90) * 90f; e.place(b.getX() + 0.5, b.getY(), b.getZ() + 0.5, yaw, p);
+            com.monolith.f35b.block.Touch.held(p); float yaw = p == null ? 180 : radar ? p.getYRot() : Math.round(p.getYRot() / 90) * 90f; e.place(b.getX() + 0.5, b.getY(), b.getZ() + 0.5, yaw, p);
             if (!l.noCollision(e, e.getBoundingBox().deflate(0.1))) { if (p != null) say(p, "post_tight"); return InteractionResult.FAIL; }
             if (p != null && p.hasInfiniteMaterials() || !com.monolith.f35b.war.Conf.main.finite_shells) e.rounds(FULL);
             l.addFreshEntity(e); l.playSound(null, e.getX(), e.getY(), e.getZ(), MonolithF35B.SND_RAMP, SoundSource.PLAYERS, 0.8f, 1.1f); if (p == null) return InteractionResult.SUCCESS;

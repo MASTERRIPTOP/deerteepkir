@@ -287,6 +287,7 @@ public class ChargeEntity extends Entity {
         if (level().isClientSide()) return InteractionResult.SUCCESS;
         if (!(p instanceof ServerPlayer sp) || !(level() instanceof ServerLevel l) || burning()) return InteractionResult.PASS;
         boolean mine = owner != null && owner.equals(sp.getUUID());
+        if (tickCount < 16 && mine) return InteractionResult.CONSUME;                                      // the long touch that has stuck it on does not take it off again
         if (mine || sp.hasInfiniteMaterials()) {                                                           // his own comes off in his hand
             ItemStack s = new ItemStack(item());
             if (!sp.hasInfiniteMaterials() && !sp.getInventory().add(s)) sp.drop(s, false);

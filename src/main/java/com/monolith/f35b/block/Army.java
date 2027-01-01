@@ -229,7 +229,7 @@ public final class Army {
         @Override public BlockState getStateForPlacement(BlockPlaceContext c) { Direction d = c.getClickedFace(); return d.getAxis().isHorizontal() ? defaultBlockState().setValue(FACING, d) : super.getStateForPlacement(c); }
         @Override
         protected InteractionResult useWithoutItem(BlockState s, Level l, BlockPos p, Player who, BlockHitResult h) {
-            if (!l.isClientSide()) { l.setBlock(p, s.cycle(LIT), 3); l.playSound(null, p, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.4f, s.getValue(LIT) ? 0.8f : 1.1f); }
+            if (!l.isClientSide() && !Touch.held(who)) { l.setBlock(p, s.cycle(LIT), 3); l.playSound(null, p, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.4f, s.getValue(LIT) ? 0.8f : 1.1f); }
             return InteractionResult.SUCCESS;
         }
     }
@@ -249,7 +249,7 @@ public final class Army {
         private void wail(ServerLevel l, BlockPos p) { l.playSound(null, p.getX() + 0.5, p.getY() + 0.7, p.getZ() + 0.5, MonolithF35B.SND_AIRRAID, SoundSource.BLOCKS, 1f, 1f); l.scheduleTick(p, this, LOOP); }
         @Override
         protected InteractionResult useWithoutItem(BlockState s, Level l, BlockPos p, Player who, BlockHitResult h) {
-            if (!l.isClientSide()) { boolean on = !s.getValue(LIT); turn(l, p, s, on); l.playSound(null, p, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.5f, 0.9f); who.displayClientMessage(Component.translatable("hud.monolith_f35b.siren_" + (on ? "on" : "off")), true); }
+            if (!l.isClientSide() && !Touch.held(who)) { boolean on = !s.getValue(LIT); turn(l, p, s, on); l.playSound(null, p, SoundEvents.LEVER_CLICK, SoundSource.BLOCKS, 0.5f, 0.9f); who.displayClientMessage(Component.translatable("hud.monolith_f35b.siren_" + (on ? "on" : "off")), true); }
             return InteractionResult.SUCCESS;
         }
         @Override
