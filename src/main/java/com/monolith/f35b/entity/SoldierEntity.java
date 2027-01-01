@@ -58,7 +58,7 @@ public class SoldierEntity extends PathfinderMob {
     void dressed() { if (flesh != null) { flesh.kit(); entityData.set(WOUNDS, flesh.look()); } }
     private void struck(DamageSource s, float taken) {
         int kind = com.monolith.f35b.life.Life.kind(s); if (taken <= 0 || kind == com.monolith.f35b.life.Body.OTHER || kind == com.monolith.f35b.life.Body.BURN) return; if (flesh == null) flesh = new com.monolith.f35b.life.Body();
-        int z = com.monolith.f35b.life.Life.zone(this, s, kind); flesh.hit(z, kind == com.monolith.f35b.life.Body.BLAST ? taken * .8f : taken, kind, 1, com.monolith.f35b.life.Life.conf); entityData.set(WOUNDS, flesh.look()); if (flesh.bleed[z] > 0) com.monolith.f35b.life.Life.blood(this, Math.min(10, 3 + (int) taken), z);
+        int z = com.monolith.f35b.life.Life.zone(this, s, kind); flesh.hit(z, kind == com.monolith.f35b.life.Body.BLAST ? taken * .8f : kind == com.monolith.f35b.life.Body.CUT && taken >= .5f ? Math.max(taken, 2.1f) : taken, kind, 1, com.monolith.f35b.life.Life.conf);          /* a bullet that has come through leaves its mark, however much of it the plates have taken */ entityData.set(WOUNDS, flesh.look()); if (flesh.bleed[z] > 0) com.monolith.f35b.life.Life.blood(this, Math.min(10, 3 + (int) taken), z);
     }
     /** Once a second: blood runs from where it was let, takes some of his strength, though never the last of it, and stops in its time. */
     private void bleed() {
