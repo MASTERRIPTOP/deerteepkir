@@ -235,7 +235,7 @@ public class ObjMesh {
             var m = pose.pose();
             if (m.m00() * m.m00() + m.m01() * m.m01() + m.m02() * m.m02() > 64) return piece.length * 4;       // in a window of the inventory a metre is many units long
             float far = walls ? off(m) : (float) Math.sqrt(m.m30() * m.m30() + m.m31() * m.m31() + m.m32() * m.m32()) - Math.min(reach, 40);
-            if (walls && afar == null && name.startsWith("in_") && far > limit) return 0;                                             // nobody looks into a room from there
+            if (afar == null && name.startsWith("in_") && far > limit) return 0;                                             // nobody looks into a room from there
             if (far < 7 || look != null || piece.length == 0) return piece.length * 4;
             float least = far * (name.startsWith("lit_") ? share * 0.15f : share) * Math.min(1, com.monolith.f35b.client.Sight.fov);      // lamps are seen from farther off than bolts
             if (piece[piece.length - 1] >= least) return piece.length * 4;

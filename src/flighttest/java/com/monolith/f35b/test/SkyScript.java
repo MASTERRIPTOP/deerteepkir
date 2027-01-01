@@ -21,7 +21,7 @@ public final class SkyScript {
     public static final class Act {
         public final String key, id; public V3 p = V3.ZERO; public Quat q = Quat.ID; public final double[] v = new double[COUNT]; public boolean on = true; public double cg, sweep;
         /** For a man: which way he looks, how far his legs have swung, whether he sits in another one of the cast. */
-        public double yaw, walked, pace; public String in;
+        public double yaw, walked, pace; public String in; /** On the ground: how many metres it has gone; its wheels or its tracks have turned as far. */ public double gone;
         /** For what is wet in the air: half the span between the two threads off the wing tips, how much mist lies over the wing, how full the cone about it is that comes close to the sound. */
         public double trail, mist, cone;
         /** For everything that does not fly on wings: its channels by their own numbers; p is then the ground under it, as it was drawn on. */
@@ -151,7 +151,7 @@ public final class SkyScript {
     final boolean up; final List<Take> takes = new ArrayList<>(); private final double[] from;
     public SkyScript(boolean up) { this(up, "sky"); }
     public SkyScript(boolean up, String which) {
-        this.up = up; boolean feast = which.startsWith("feast"); BPM = feast ? 140 : 113; BEAT = 60.0 / BPM; if (feast) new FeastShots(this).write(); else new SkyShots(this).write(); from = new double[takes.size() + 1]; for (int i = 0; i < takes.size(); i++) from[i + 1] = from[i] + takes.get(i).beats * BEAT;
+        this.up = up; boolean feast = which.startsWith("feast"), mono = which.startsWith("mono"); BPM = mono ? 160 : feast ? 140 : 113; BEAT = 60.0 / BPM; if (mono) new MonoShots(this).write(); else if (feast) new FeastShots(this).write(); else new SkyShots(this).write(); from = new double[takes.size() + 1]; for (int i = 0; i < takes.size(); i++) from[i + 1] = from[i] + takes.get(i).beats * BEAT;
     }
     void take(String name, double beats, String set, Shot s) { take(name, beats, set, 1, s, null); }
     void take(String name, double beats, String set, double pace, Shot s, Tick t) { takes.add(new Take(name, beats, set, pace, s, t)); }
