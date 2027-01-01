@@ -136,7 +136,7 @@ public final class JetAir {
             if (mist > 0.04f && far < 260) { buf = c.consumers().getBuffer(JetFire.puff()); int n = few ? 8 : 20; double h = w.half; for (int i = 0; i < n; i++) { double way = t * (3.4 + 1.6 * any(i, 1)) + any(i, 2); int turn = (int) Math.floor(way); double f = way - turn; int j = i * 31 + turn; double side = i % 2 == 0 ? -1 : 1; V3 m = p.add(q.rot(new V3(side * h * (0.12 + 0.50 * any(j, 3)), 0.25 + 0.75 * any(j, 4), -1.0 + 5.4 * f))); blob(from(m), (float) ((0.6 + 0.9 * any(j, 5)) * (0.7 + 0.7 * f) * Math.min(1.6, h / 6.5)), (float) (mist * (lit ? 1 : 1.5) * (0.20 + 0.16 * any(j, 6)) * Math.sin(Math.PI * f) * (own ? 0.35 : 1))); } }
             float cone = w.coneWas + (w.cone - w.coneWas) * pt; if (cone > 0.05f && far < 320 && !own) { buf = c.consumers().getBuffer(JetFire.ribbon()); cone(p, q, cone, (float) (w.half / 7.0), t, lit); }
         }
-        if (!TRAILS.isEmpty()) { buf = c.consumers().getBuffer(JetFire.ribbon()); for (Trail s : TRAILS) s.draw(pt); tone = 1; buf = c.consumers().getBuffer(JetFire.SHINE); for (Trail s : TRAILS) s.burn(pt, t); }
+        if (!TRAILS.isEmpty()) { buf = c.consumers().getBuffer(JetFire.ribbon()); for (Trail s : TRAILS) s.draw(pt); tone = 1; buf = c.consumers().getBuffer(JetFire.shine()); for (Trail s : TRAILS) s.burn(pt, t); }
     }
     private static final float[] CZ = {3.4f, 1.6f, -0.4f, -2.6f, -4.6f, -5.4f}, CR = {1.1f, 2.6f, 4.2f, 5.7f, 6.7f, 7.0f}, CA = {0, 0.30f, 0.42f, 0.50f, 0.42f, 0};
     /** A thin skin of cloud, seen best where one looks along it, and torn off sharply behind. */

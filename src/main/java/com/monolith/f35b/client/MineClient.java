@@ -50,7 +50,7 @@ public final class MineClient {
     }
 
     static void draw(WorldRenderContext c) {
-        Minecraft mc = Minecraft.getInstance(); if (ours.length == 0 || mc.level == null || mc.player == null || mc.options.hideGui || c.consumers() == null) return; JetAir.eye = mc.gameRenderer.getMainCamera().position(); JetAir.pose = c.matrices() == null ? new PoseStack().last() : c.matrices().last(); JetAir.buf = c.consumers().getBuffer(JetFire.SHINE); double t = System.currentTimeMillis() % 2400 / 2400.0; float pulse = 0.75f + 0.25f * (float) Math.sin(t * Math.PI * 2);
+        Minecraft mc = Minecraft.getInstance(); if (ours.length == 0 || mc.level == null || mc.player == null || mc.options.hideGui || c.consumers() == null) return; JetAir.eye = mc.gameRenderer.getMainCamera().position(); JetAir.pose = c.matrices() == null ? new PoseStack().last() : c.matrices().last(); JetAir.buf = c.consumers().getBuffer(JetFire.shine()); double t = System.currentTimeMillis() % 2400 / 2400.0; float pulse = 0.75f + 0.25f * (float) Math.sin(t * Math.PI * 2);
         for (int i = 0; i + 3 < ours.length; i += 4) {
             double x = ours[i] + 0.5, y = ours[i + 1] + 0.12, z = ours[i + 2] + 0.5, d = Math.sqrt(mc.player.distanceToSqr(x, y, z)); if (d > 40) continue; float a = (float) Mth.clamp((40 - d) / 12, 0, 1) * pulse; boolean found = ours[i + 3] == 1; float r = 1f, g = found ? 0.28f : 0.72f, b = found ? 0.2f : 0.2f;
             for (int k = 0; k < 10; k++) { double q = k * Math.PI / 5 + t * Math.PI / 5; JetAir.spark(JetAir.from(new V3(x + Math.cos(q) * 0.42, y, z + Math.sin(q) * 0.42)), 0.11f, r, g, b, 0.75f * a); } JetAir.spark(JetAir.from(new V3(x, y + 0.42, z)), 0.2f, r, g, b, 0.9f * a);

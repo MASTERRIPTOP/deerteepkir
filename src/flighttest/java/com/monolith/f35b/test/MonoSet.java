@@ -41,10 +41,13 @@ public final class MonoSet {
             if (r < PAVED) { double e = Math.abs(hex(x + .5, z + .5) % 9 - 4.5); b = r > PAVED - 1.4 ? "polished_blackstone" : e < .5 ? "gray_concrete" : n > .74 ? "cracked_deepslate_tiles" : n > .34 ? "deepslate_tiles" : "polished_deepslate"; }
             if (r >= PAVED && s < ROAD) b = s > ROAD - 1 ? "polished_blackstone" : n > .78 ? "cracked_deepslate_bricks" : n > .30 ? "gray_concrete" : n > .2 ? "gray_concrete_powder" : "cobbled_deepslate";
             p.set(X + x, t, z, b);
-            if (r > PAVED && s > ROAD + 1) { double q = h(x, z, 11); if (q > .982 && n > .4) p.set(X + x, t + 1, z, q > .994 ? "dead_bush" : q > .988 ? "tall_dry_grass" : "short_dry_grass"); else if (q < .0016 && r > 186 && r < 300) rock(p, X + x, t, z, 1 + (int) (h(x, z, 12) * 2.4)); }
+            if (r > PAVED && s > ROAD + 1 && !bare(x, z)) { double q = h(x, z, 11); if (q > .982 && n > .4) p.set(X + x, t + 1, z, q > .994 ? "dead_bush" : q > .988 ? "tall_dry_grass" : "short_dry_grass"); else if (q < .0016 && r > 186 && r < 300) rock(p, X + x, t, z, 1 + (int) (h(x, z, 12) * 2.4)); }
         }
         water(p); stone(p); masts(p);
     }
+    /** Nothing grows before the eye where it stands low. */
+    private static final int[][] BARE = {{60, 111, 15}, {-54, 126, 24}, {64, 90, 15}, {-64, 91, 16}, {20, 84, 15}, {-33, 97, 12}};
+    private static boolean bare(double x, double z) { for (int[] q : BARE) if (Math.hypot(x - q[0], z - q[1]) < q[2]) return true; return false; }
     /** Rings of six sides about the middle. */
     private static double hex(double x, double z) { double a = Math.abs(x), b = Math.abs(x * .5 + z * .8660254), c = Math.abs(x * .5 - z * .8660254); return Math.max(a, Math.max(b, c)); }
     private static void rock(FeastSet.Pen p, int x, int y, int z, int w) { for (int i = -w; i <= w; i++) for (int j = -w; j <= w; j++) for (int k = 0; k <= w; k++) if (i * i + j * j + k * k * 1.4 <= w * w + .4 + h(x + i, z + j, k)) p.set(x + i, y + k, z + j, h(x + i, z + j, k + 20) > .4 ? "deepslate" : "tuff"); }

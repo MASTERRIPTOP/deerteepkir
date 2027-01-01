@@ -265,7 +265,7 @@ def su34():
 def an2():
     def more(c,p,l):                                        # ten folding seats along the walls
         for i in range(10):
-            sg=-1 if i%2==0 else 1; e=V(sg*.56,2.40,.35+(i//2)*.72); c.box(p,(sg*.62,e[1]-.82,e[2]),(.19,.022,.22),"red",bev=.01); c.box(p,(sg*.80,e[1]-.45,e[2]),(.018,.32,.21),"red",bev=.01); c.cyl(p,(sg*.46,e[1]-.84,e[2]-.18),(sg*.46,e[1]-1.12,e[2]-.18),.011,"metal",6); crew(c,e,"truck",yaw=-sg*math.pi/2,scale=.88)
+            sg=-1 if i%2==0 else 1; e=V(sg*.56,2.40,.35+(i//2)*.72); j=i//2; fold(c,p,sg,(.565,.565,.555,.53,.475)[j],e[1]-.80,e[2],(1.345,1.345,1.345,1.43,1.57)[j],w=.20,d=(.165,.165,.165,.155,.145)[j],h=.56,legs=j<4); crew(c,e,"truck",yaw=-sg*math.pi/2,scale=.88)
     W=lerp([(-2.40,.12),(-2.0,.62),(-1.55,.86),(-1.05,.88),(-.55,.84),(-.2,.76)]); deck("an2",V(-.42,3.24,-1.02),.80,-.16,True,"yoke",ywall=2.70,more=more,prisms=[dict(poly=outline(W,-2.36,-.18,12,.03),y0=2.72,y1=4.0,only=("body",))])
 @cab
 def b52(): deck("b52",V(-.60,4.75,-17.6),1.26,-15.1,False,"yoke",back=((-.5,4.60,-15.9),(.5,4.60,-15.9)),ywall=4.20)
@@ -277,7 +277,7 @@ def h6(): deck("h6",V(-.45,4.15,-10.9),.98,-8.7,False,"yoke",back=((-.45,4.05,-9
 def an225():
     def more(c,p,l):
         for i in range(22):
-            sg=-1 if i%2==0 else 1; e=V(sg*2.92,3.28,-23.5+(i//2)*2.4); c.box(p,(sg*2.98,e[1]-.82,e[2]),(.20,.025,.24),"red",bev=.01); c.box(p,(sg*3.16,e[1]-.45,e[2]),(.02,.34,.22),"red",bev=.01); c.cyl(p,(sg*2.80,e[1]-.84,e[2]-.2),(sg*2.80,e[1]-1.23,e[2]-.2),.012,"metal",6); crew(c,e,"truck",yaw=-sg*math.pi/2,scale=.9)
+            sg=-1 if i%2==0 else 1; e=V(sg*2.92,3.28,-23.5+(i//2)*2.4); fold(c,p,sg,2.92,e[1]-.80,e[2],2.07,w=.22); crew(c,e,"truck",yaw=-sg*math.pi/2,scale=.9)
     deck("an225",V(-.72,8.12,-33.35),1.72,-32.25,True,"yoke",ywall=7.45,more=more)
 @cab
 def mig21(): fj("mig21")
@@ -295,12 +295,12 @@ def tu22m():
 @cab
 def ac130():
     def more(c,p,l):                                        # men at the guns: seats that fold down from the right wall
-        for i in range(8): sg=-1 if i%2==0 else 1; e=V(sg*1.30,2.18,1.2+(i//2)*.9); c.box(p,(sg*1.40,e[1]-.82,e[2]),(.19,.022,.22),"red",bev=.01); c.box(p,(sg*1.60,e[1]-.45,e[2]),(.018,.32,.21),"red",bev=.01); crew(c,e,"truck",yaw=-sg*math.pi/2,scale=.88)
+        for i in range(8): sg=-1 if i%2==0 else 1; e=V(sg*1.30,2.18,1.2+(i//2)*.9); fold(c,p,sg,1.34,e[1]-.80,e[2],1.02); crew(c,e,"truck",yaw=-sg*math.pi/2,scale=.88)
     deck("ac130",V(-.62,3.98,-9.65),1.42,-7.75,False,"yoke",back=((-.9,3.90,-8.3),(.9,3.90,-8.3)),ywall=3.36,more=more)
 @cab
 def v22():
     def more(c,p,l):
-        for i in range(12): sg=-1 if i%2==0 else 1; e=V(sg*.74,1.87,-1.3+(i//2)*.75); c.box(p,(sg*.82,e[1]-.82,e[2]),(.17,.022,.21),"red",bev=.01); c.box(p,(sg*1.0,e[1]-.45,e[2]),(.018,.32,.20),"red",bev=.01); crew(c,e,"truck",yaw=-sg*math.pi/2,scale=.88)
+        for i in range(12): sg=-1 if i%2==0 else 1; e=V(sg*.74,1.87,-1.3+(i//2)*.75); fold(c,p,sg,.79,e[1]-.80,e[2],.72,d=.17,h=.58); crew(c,e,"truck",yaw=-sg*math.pi/2,scale=.88)
     W=lerp([(-6.43,.12),(-5.95,.64),(-5.35,.90),(-4.65,1.04),(-4.05,1.06),(-3.6,.90)]); deck("v22",V(-.52,2.31,-5.0),1.0,-3.75,False,"heli",ywall=1.78,more=more,prisms=[dict(poly=outline(W,-6.36,-3.78,12,.0),y0=1.42,y1=3.5,only=("body",))])
 @cab
 def ka50():
@@ -316,11 +316,11 @@ def rows(c,p,f,names,w=.15,gap=.006,h=None):
     x=0
     for n in names: _,_,pw,ph=UV[n]; hh=h or w*ph/pw; ww=hh*pw/ph if h else w; c.panel(p,f.sub(x+ww/2,0,.001),ww,n,hh); x+=ww+gap
     return x
-def cell(c,x0,x1,E,zfr,zbk,fl,roof,win,wall="oliver",dashm="dark",ru=True,drive=True,ops=(),mates=(),door=None,cluster=True,ydash=.36,zf=None,seatmat="tanseat",roofm="quilt",back="quilt",wheelr=.205,mid=True,backtop=None,yknee=.34,ri=None):
+def cell(c,x0,x1,E,zfr,zbk,fl,roof,win,wall="oliver",dashm="dark",ru=True,drive=True,ops=(),mates=(),door=None,cluster=True,ydash=.36,zf=None,seatmat="tanseat",roofm="quilt",back="quilt",wheelr=.205,mid=True,backtop=None,yknee=.34,ri=None,wd=0.):
     """Inside of a lorry's cab between x0 and x1: floor, linings, dashboard with the driver's dials, wheel, seats, roof. ops: screens of the man beside him."""
     p="body"; x,y,z=E; l="_ru" if ru else "_en"; zf=z-.63 if zf is None else zf; yd=y-ydash; m=.012
-    c.quad(p,(x0,fl,zfr),(x1,fl,zfr),(x1,fl,zbk),(x0,fl,zbk),"rubber",out=(0,1,0)); ri=ri or (.10 if x1-x0>1 else .05); c.quad(p,(x0+ri,roof-.01,zf+.27),(x1-ri,roof-.01,zf+.27),(x1-ri,roof-.01,zbk),(x0+ri,roof-.01,zbk),roofm,out=(0,-1,0)); c.quad(p,(x0,backtop or roof,zbk),(x1,backtop or roof,zbk),(x1,fl,zbk),(x0,fl,zbk),back,out=(0,0,-1)); c.quad(p,(x0,yd-.05,zfr+m),(x1,yd-.05,zfr+m),(x1,fl,zfr+m),(x0,fl,zfr+m),"dark",out=(0,0,1))
-    c.box(p,((x0+x1)/2,fl+.35,zbk-.02),((x1-x0)/2-.02,.012,.012),"metal",bev=.003)
+    c.quad(p,(x0,fl,zfr),(x1,fl,zfr),(x1,fl,zbk),(x0,fl,zbk),"rubber",out=(0,1,0)); ri=ri or (.10 if x1-x0>1 else .05); c.quad(p,(x0+ri,roof-.01,zf+.27),(x1-ri,roof-.01,zf+.27),(x1-ri,roof-.01,zbk),(x0+ri,roof-.01,zbk),roofm,out=(0,-1,0)); back and c.quad(p,(x0,backtop or roof,zbk),(x1,backtop or roof,zbk),(x1,fl,zbk),(x0,fl,zbk),back,out=(0,0,-1)); c.quad(p,(x0,yd-.05,zfr+m),(x1,yd-.05,zfr+m),(x1,fl,zfr+m),(x0,fl,zfr+m),"dark",out=(0,0,1))
+    if back: c.box(p,((x0+x1)/2,fl+.35,zbk-.02),((x1-x0)/2-.02,.012,.012),"metal",bev=.003)
     for sg,X in ((1,x0),(-1,x1)):                           # what is not door
         d=door and door.get(-sg); a,b=(d or (0,0))[:2]
         for za,zb in ((zfr,a),(b,zbk)) if d else ((zfr,zbk),):
@@ -337,7 +337,7 @@ def cell(c,x0,x1,E,zfr,zbk,fl,roof,win,wall="oliver",dashm="dark",ru=True,drive=
             c.quad(p,f.at(X0-w,.10,.004),f.at(X0+w,.10,.004),f.at(X0+w,-.105,.004),f.at(X0-w,-.105,.004),"black",out=f.n); c.gauge(p,f.sub(X0-w*.50,.018,.006),.060 if w>.23 else .054,"kmh","spd"); c.gauge(p,f.sub(X0+w*.50,.018,.006),.060 if w>.23 else .054,"trpm","rpm")
             for k,n in enumerate(("fuel","temp","oil","air")): c.gauge(p,f.sub(X0+(k-1.5)*w*.44,-.078,.006),.026,n)
             for k,(col,kd) in enumerate((([60,255,90],"on"),([255,60,40],"brake"),([80,140,255],"lights"),([255,190,40],"fuel"))): c.lamp(p,f.sub(X0-.03+k*.020,.075,.006),.0045,col,kd)
-        ax=V(0,.78,.63); o=V(x,y-.515,z-.475); rim=wheel(c,"swheel",o,ax,wheelr,"leather"); c.cyl(p,o-nz(ax)*.05,o-nz(ax)*.34,.030,"dark",14,.034); c.cyl(p,o-nz(ax)*.10,o-nz(ax)*.22,.042,"dark",14,bev=.01)
+        ax=V(0,.78,.63); o=V(x,y-.515-wd,z-.475); rim=wheel(c,"swheel",o,ax,wheelr,"leather"); c.cyl(p,o-nz(ax)*.05,o-nz(ax)*.34,.030,"dark",14,.034); c.cyl(p,o-nz(ax)*.10,o-nz(ax)*.22,.042,"dark",14,bev=.01)
         for sg in (-1,1): c.cyl(p,o-nz(ax)*.12,o-nz(ax)*.12+V(sg*.16,.015,.0),.006,"dark",7,.009)
         crew(c,E,"truck",("swheel",rim(35)),("swheel",rim(145)))
         for k,(dx,w2) in enumerate(((-.16,.035),(-.02,.040),(.12,.028))): R=rot((1,0,0),-38); q=V(x+dx,fl+.15,max(zfr+.12,z-.80)); c.box(p,q,(w2,.055,.007),"metal",R,.003); c.box(p,q+R@V(0,0,.009),(w2*.9,.048,.004),"rubber",R,.002); c.cyl(p,q,q+V(0,.10,-.12),.009,"metal",8)
@@ -345,7 +345,7 @@ def cell(c,x0,x1,E,zfr,zbk,fl,roof,win,wall="oliver",dashm="dark",ru=True,drive=
     for e in mates: seat_truck(c,e,mat=seatmat,floor=e[1]-fl); crew(c,e,"truck")
     for (dx,dy,w2,h2,pg) in ops: c.mfd(p,f.sub(dx,dy,.002),w2,pg,h2)
     c.f=f
-    for e in ([E] if drive else [])+list(mates): c.box(p,(e[0],roof-.055,zf+.33),(.19,.010,.075),"dark",rot((1,0,0),28),.008); c.box(p,(e[0]+(x0 if e[0]<(x0+x1)/2 else x1 if 0 else x0)*0,roof-.02,z-.05),(.05,.012,.03),"white",bev=.006)
+    for e in ([E] if drive else [])+list(mates): roof-y>.16 and c.box(p,(e[0],roof-.055,zf+.33),(.19,.010,.075),"dark",rot((1,0,0),28),.008); c.box(p,(e[0]+(x0 if e[0]<(x0+x1)/2 else x1 if 0 else x0)*0,roof-.02,z-.05),(.05,.012,.03),"white",bev=.006)
     return f
 def boxup(c,p,o,h,mat="dark",bev=.012): c.box(p,o,h,mat,bev=bev)
 def door_of(key,n,za,zb): j=json.load(open(A+"/meshes/"+key+"_parts.json")); return (za,zb,j.get("parts",j)[n]["pivot"])
@@ -353,7 +353,7 @@ def rig(key,E,x,zfr,zbk,fl,roof,win,da,db,ru,ops,wall,dashm,mates,extra=None,**k
     clip(key,("driver","inside")); c=Cabin(key); c.part("body"); l="_ru" if ru else "_en"
     f=cell(c,-x,x,E,zfr,zbk,fl,roof,win,wall,dashm,ru,ops=ops,mates=mates,door={-1:door_of(key,"door_l",da,db),1:door_of(key,"door_r",da,db)},**k)
     if extra: extra(c,f,l)
-    c.finish(extra=hull(key,(-x-.4,fl-.4,zfr-.6),(x+.4,roof+.4,zbk+.4),("table","cage","pod","cap","jack","radar","track","mast0","mast1","mast2","head"))); return c
+    seals(c,key,x,fl,roof,(da,db),win,("door_l","door_r")); c.part("body"); c.finish(extra=hull(key,(-x-.4,fl-.4,zfr-.6),(x+.4,roof+.4,zbk+.4),("table","cage","pod","cap","jack","radar","track","mast0","mast1","mast2","head"))); return c
 def tunnel(c,E,l,x=0.,z0=None,z1=None,h=.30,fl=0.,names=("radio","elec"),w=.13):
     """Box between the seats: gear lever, hand brake, switches."""
     p="body"; z0=E[2]-.56 if z0 is None else z0; z1=E[2]+.10 if z1 is None else z1; c.box(p,(x,fl+h/2,(z0+z1)/2),(w,h/2,(z1-z0)/2),"dark",bev=.02); lever(c,p,(x-.03,fl+h+.01,z0+.16),(x-.06,fl+h+.30,z0+.24)); lever(c,p,(x+.07,fl+h+.01,z0+.20),(x+.075,fl+h+.18,z0+.25),"red",.006); zz=z0+.32
@@ -453,7 +453,7 @@ def rig2(key,E,x,zfr,zbk,fl,roof,win,da,db,ru,ops,wall,dashm,mates,extra=None,do
     clip(key,("driver","inside")); c=Cabin(key); c.part("body")
     f=cell(c,-x,x,E,zfr,zbk,fl,roof,win,wall,dashm,ru,ops=ops,mates=mates,door={-1:door_of(key,doors[0],da,db),1:door_of(key,doors[1],da,db)},**k)
     if extra: extra(c,f,"_ru" if ru else "_en")
-    c.finish(extra=hull(key,(-x-.4,fl-.4,zfr-.6),(x+.4,roof+.4,zbk+.4),("table","cage","pod","cap","jack","radar","ram0","ram1","ram2","crane","boom"))); return c
+    seals(c,key,x,fl,roof,(da,db),win,doors); c.part("body"); c.finish(extra=hull(key,(-x-.4,fl-.4,zfr-.6),(x+.4,roof+.4,zbk+.4),("table","cage","pod","cap","jack","radar","ram0","ram1","ram2","crane","boom"))); return c
 def wide8(key,E,ops,doors=("door_l","door_r"),mate=True,zfr=-6.07,zf=-5.80):
     """The S-400's eight-wheeler under another load."""
     def ex(c,f,l):
@@ -495,6 +495,20 @@ def grom(key="grom"):
     clip(key,("seat","pilot_l","pilot_r"),[dict(poly=outline(W,-3.44,-1.02),y0=1.20,y1=2.30,only=("body",))]); c=Cabin(key); c.part("body")
     tub2(c,key,P,-2.13,-1.06,W,Y,("pfd","map"),True,True,"_l",2.86,wall="turqr",dm="turq",dr=.28); tub2(c,key,G,-3.33,-2.26,W,Y,("cam","rad"),True,False,"_r",2.50,wall="turqr",dm="turq")
     c.finish(extra=hull(key,(-1,.6,-4.3),(1,3.2,-.5)))
+def fold(c,p,sg,x,y,z,fl,w=.21,d=.185,h=.60,legs=True):
+    """A folding seat by the wall, as in a transport: canvas between tubes, red webbing at the back, a belt. x: the middle of the seat, y: its upper side, fl: the floor."""
+    P=lambda a,b,q:V(sg*(x+a),b,z+q); lean=.040; B=lambda t,a=0.:(d+.012+lean*t+a,y+.05+(h-.05)*t); R=rot((0,0,1),-sg*math.degrees(math.atan2(lean,h-.05)))
+    for a,b in((-d,y),(d,y)): c.cyl(p,P(a,b,-w-.014),P(a,b,w+.014),.012,"metal",8)
+    for q in(-w-.006,w+.006): c.cyl(p,P(-d,y,q),P(d,y,q),.010,"metal",6); c.cyl(p,P(d,y,q),P(*B(1.02),q),.011,"metal",8); c.box(p,P(d,y+.004,q),(.020,.022,.010),"dark",bev=.003)
+    c.cyl(p,P(*B(1.02),-w-.006),P(*B(1.02),w+.006),.011,"metal",8)
+    U=np.linspace(-1,1,5); pan=lambda o:[[P(u*d,y+.010-.026*(1-u*u)*(1-.35*v*v)+o,v*w*.97) for u in U] for v in np.linspace(-1,1,3)]; c.grid(p,pan(0),"fabric",out=(0,1,0)); c.grid(p,pan(-.010),"fabric",out=(0,-1,0))
+    back=lambda o:[[P(B(t)[0]+.016*(1-v*v)*math.sin(math.pi*t)+o,B(t)[1],v*w*.95) for v in U] for t in np.linspace(0,1,4)]; c.grid(p,back(0),"fabric",out=(-sg,0,0)); c.grid(p,back(.010),"fabric",out=(sg,0,0))
+    for q in(-.62,0,.62): a,b=B(.5,-.008 if abs(q)>.3 else -.002); c.box(p,P(a,b,q*w),(.003,(h-.05)*.49,.015),"red",R,.001)
+    for t in(.22,.55,.86): a,b=B(t,-.010); c.box(p,P(a+.003,b,0),(.003,.014,w*.93),"red",R,.001)
+    for k in(-1,1): c.strap(p,[P(d-.02,y+.030,k*w*.92),P(d-.10,y+.006,k*w*.66),P(.02,y-.004,k*w*.24),P(.0,y-.005,k*.02)],.040,"strap",side=(1,0,0),out=(0,1,0))
+    c.box(p,P(.0,y+.002,0),(.026,.007,.030),"metal",bev=.003); c.cyl(p,P(0,y+.008,0),P(0,y+.014,0),.012,"red",10)
+    if legs:
+        for q in(-w+.02,w-.02): c.cyl(p,P(-d+.01,y-.006,q),P(-d+.06,fl,q),.010,"metal",6); c.cyl(p,P(-d+.03,y-(y-fl)*.45,q),P(d-.01,y-.01,q),.007,"metal",6); c.box(p,P(-d+.06,fl+.006,q),(.024,.006,.018),"dark",bev=.002)
 def deck(key,P,hw,zb,ru,mode,back=(),ywall=None,cut=(),drop=(),more=None,wall=None,span=None,prisms=(),fit={}):
     """Flight deck for two side by side: floor, walls, one long board, middle console, roof panel. mode: stick, yoke or heli. back: eyes of those who sit behind."""
     low,reach,ahead,up=fit.get("low",1.10),fit.get("reach",.65),fit.get("ahead",.45),fit.get("up",.56); tr,tf=fit.get("top",(hw,hw)); br,bf=fit.get("bottom",(hw,hw))          # in a small nose the floor lies higher, the board is nearer and the walls lean inwards
@@ -528,7 +542,7 @@ def deck(key,P,hw,zb,ru,mode,back=(),ywall=None,cut=(),drop=(),more=None,wall=No
         if mode=="yoke":                                    # four throttles in a row
             q=c.part("thr",(0,fl+.44,z-.30))
             for i in range(4): xx=-.05+i*.033; c.box(q,(xx,fl+.56,z-.30),(.004,.10,.008),"metal",bev=.001); c.pillow(q,(xx,fl+.665,z-.30),(.0135,.022,.017),"white",e=(.6,.6),n=10,m=7)
-    X=np.linspace(-bw,bw,13); ys=y-.265; c.grid(p,[[(xx,a-.03*(abs(xx)/bw)**3,b) for xx in X] for a,b in ((ys,zf+.05),(ys+.02,zf+.035),(ys+.025,zf-.05),(ys-.02,zf-min(.42,ahead*.93)))],"black",out=(0,1,.1)); c.grid(p,[[(xx,a-.03*(abs(xx)/bw)**3,b) for xx in X] for a,b in ((ys,zf+.05),(ys-.015,zf+.045),(ys-.015,zf-.03))],"black",out=(0,-1,.2))
+    X=np.linspace(-bw,bw,13); ys=y-.265; c.grid(p,[[(xx,a-.007*(abs(xx)/bw)**3,b) for xx in X] for a,b in ((ys,zf+.05),(ys+.02,zf+.035),(ys+.025,zf-.05),(ys-.02,zf-min(.42,ahead*.93)))],"black",out=(0,1,.1)); c.grid(p,[[(xx,a-.007*(abs(xx)/bw)**3,b) for xx in X] for a,b in ((ys,zf+.05),(ys-.015,zf+.045),(ys-.015,zf-.03))],"black",out=(0,-1,.2))
     for i,e in enumerate(back):
         e=V(*e); sd=1 if e[0]>0 else -1
         if mode=="stick": seat_eject(c,e,ru,floor=low)
@@ -546,7 +560,7 @@ def tu160():
 def il76():
     def more(c,p,l):                                        # folding seats along the walls of the hold
         for i in range(12):
-            sg=-1 if i%2==0 else 1; e=V(sg*1.52,3.35,-10.6+(i//2)*.80); c.box(p,(sg*1.60,e[1]-.82,e[2]),(.20,.025,.24),"red",bev=.01); c.box(p,(sg*1.80,e[1]-.45,e[2]),(.02,.34,.22),"red",bev=.01); c.cyl(p,(sg*1.42,e[1]-.84,e[2]-.2),(sg*1.42,e[1]-1.27,e[2]-.2),.012,"metal",6); crew(c,e,"truck",yaw=-sg*math.pi/2,scale=.9)
+            sg=-1 if i%2==0 else 1; e=V(sg*1.52,3.35,-10.6+(i//2)*.80); fold(c,p,sg,1.58,e[1]-.80,e[2],2.08,w=.22); crew(c,e,"truck",yaw=-sg*math.pi/2,scale=.9)
     W=lerp([(-19.6,.16),(-19.1,.84),(-18.5,1.28),(-17.8,1.50),(-17.0,1.50),(-16.5,1.40)]); deck("il76",V(-.62,5.80,-17.75),1.40,-16.55,True,"yoke",ywall=5.22,more=more,prisms=[dict(poly=outline(W,-19.5,-16.56,12,.03),y0=4.67,y1=7.2,only=("body","spine"))])
 @cab
 def an124(): deck("an124",V(-.72,8.12,-25.85),1.72,-24.75,True,"yoke",ywall=7.45)
@@ -595,10 +609,120 @@ def band(c,n,pt,a0,a1,y0,y1,o,mat,steps=10,th=.012):
 LIVE=json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"h_live.json"))) if os.path.exists(os.path.join(os.path.dirname(os.path.abspath(__file__)),"h_live.json")) else {}
 ONLY=[]
 CARS={"v9":(.42,"v9"),"shakal":(.42,"v9"),"shershen":(.42,"v9")}
-CARS.update({k:(None,"army") for k in "bars kaban kuznets mamont muha rys sanitar skorpion titan tur utes vol".split()})
+# ------------------------------------------------------------------ the army's lorries and what rides on them: a whole cab where boxes used to stand
+def gut(key,x,fl,roof,zfr,zbk,win,zf,far=0.):
+    """The old seats, the board and the wheel leave the hull; every other line of the mesh stays as it is."""
+    f=A+"/meshes/"+key+".obj"; L=open(f).read().rstrip("\n").split("\n"); P=np.array([l[2:].split() for l in L if l[:2]=="v "],float); g=None; F=[]; drop=set()
+    for i,l in enumerate(L):
+        if l[:2]=="g ":
+            g=l[2:].strip()
+            if g in("swheel","swheel~"): drop.add(i)
+        elif g in("swheel","swheel~") and l[:2] in("f ","s "): drop.add(i)
+        elif l[:2]=="f " and g=="body": F.append((i,[int(q.split("/")[0])-1 for q in l[2:].split()]))
+    ids=np.unique(np.round(P,3),axis=0,return_inverse=True)[1].reshape(-1); par=np.arange(ids.max()+1)
+    def up(a):
+        while par[a]!=a: par[a]=par[par[a]]; a=par[a]
+        return a
+    for _,q in F:
+        a=up(ids[q[0]])
+        for b in q[1:]:
+            b=up(ids[b])
+            if a!=b: par[b]=a
+    G={}
+    for i,q in F: G.setdefault(up(ids[q[0]]),[]).append((i,q))
+    n=0
+    for c_ in G.values():
+        p=P[[k for _,q in c_ for k in q]]; lo,hi=p.min(0),p.max(0)
+        if abs(lo[0])>x+.03 or abs(hi[0])>x+.03 or lo[1]<fl-.40 or hi[1]>roof or lo[2]<zfr-.10 or hi[2]>zbk+.03+far or hi[1]<fl+.02 or lo[2]>zbk-.05+far: continue
+        if lo[1]>win-.10 and hi[2]<zf+.02: continue                 # the frame of the windscreen
+        if len(c_)<2 and (lo[1]>roof-.10 or min(abs(lo[0]),abs(hi[0]))>x-.02): continue          # a plate of the shell itself
+        n+=len(c_); drop|={i for i,_ in c_}
+    if not drop: return 0
+    K=[l for i,l in enumerate(L) if i not in drop]; use=[set(),set(),set()]
+    for l in K:
+        if l[:2]=="f ":
+            for q in l[2:].split():
+                for w,a in enumerate(q.split("/")): use[w].add(int(a))
+    num=[{a:i+1 for i,a in enumerate(sorted(u))} for u in use]; at=[0,0,0]; out=[]
+    for l in K:
+        w=("v ","vt","vn").index(l[:2]) if l[:2] in("v ","vt","vn") else -1
+        if w>=0:
+            at[w]+=1
+            if at[w] in use[w]: out.append(l)
+        elif l[:2]=="f ": out.append("f "+" ".join("/".join(str(num[w][int(a)]) for w,a in enumerate(q.split("/"))) for q in l[2:].split()))
+        else: out.append(l)
+    open(f,"w").write("\n".join(out)+"\n"); m=A+"/meshes/"+key+"_parts.json"; j=json.load(open(m)); j.get("parts",j).pop("swheel",None); json.dump(j,open(m,"w"),separators=(",",":")); return n
+#   eye, half the width, front, back, floor, roof, sill, door from to, how far the board lies below the eye, its face; back wall up to (0: none), pictures; who else sits there
+ARMY=dict(
+ bars=dict(E=(-.62,1.64,.03),x=1.02,z=(-.86,.44),y=(.68,1.865,1.41),d=(-.55,.39),yd=.27,zf=-.60,top=0,wall="sand",dm="dark",more=((.62,1.64,.03),(-.62,1.64,1.00),(.62,1.64,1.00)),far=1.05),
+ kaban=dict(E=(-.55,2.02,-.11),x=1.00,z=(-.97,.33),y=(.85,2.31,1.63),d=(-.65,.27),yd=.36,zf=-.74,top=0,wall="grey",dm="dark",more=((.55,2.02,-.11),)),
+ kuznets=dict(E=(-.62,2.46,-2.71),x=1.13,z=(-3.80,-1.43),y=(1.31,2.77,2.11),d=(-3.31,-2.43),yd=.36,zf=-3.34,top=2.21,more=((.62,2.46,-2.71),(-.62,2.46,-1.80),(.62,2.46,-1.80)),hang=False),
+ mamont=dict(E=(-.58,2.64,-.17),x=1.13,z=(-.88,.32),y=(1.36,2.89,2.09),d=(-.55,.19),yd=.52,zf=-.77,top=0,wall="sand",dm="dark",more=((.58,2.64,-.17),)),
+ sanitar=dict(E=(-.52,2.0,-.75),x=.98,z=(-1.56,-.01),y=(.98,2.07,1.50),d=(-1.17,-.29),yd=.47,zf=-1.36,top=2.07,wall="grey",dm="dark",more=((.52,2.0,-.75),),hang=False),
+ titan=dict(arch=(.84,1.41,-4.20,-2.75),E=(-.72,2.54,-3.53),x=1.22,z=(-4.67,-2.75),y=(1.33,2.85,2.15),d=(-4.16,-3.23),yd=.36,zf=-4.16,top=2.25,wall="grey",dm="dark",more=((.72,2.54,-3.53),(0,2.54,-3.45)),tun=False),
+ tur=dict(E=(-.58,2.38,-1.05),x=1.05,z=(-1.90,-.73),y=(1.21,2.60,1.97),d=(-1.73,-.99),yd=.37,zf=-1.67,top=2.06,more=((.58,2.38,-1.05),)),
+ utes=dict(E=(-.62,2.58,-2.77),x=1.14,z=(-3.80,-2.25),y=(1.42,3.01,2.07),d=(-3.45,-2.33),yd=.47,zf=-3.40,top=0,more=((.62,2.58,-2.77),)),
+ vol=dict(E=(-.58,2.30,-1.59),x=1.05,z=(-2.70,-1.05),y=(1.19,2.51,1.90),d=(-2.19,-1.41),yd=.37,zf=-2.21,top=1.99,more=((.58,2.30,-1.59),)),
+ grad=dict(E=(-.55,2.30,-1.02),x=1.05,z=(-1.78,-.69),y=(1.17,2.51,1.89),d=(-1.61,-.91),yd=.38,zf=-1.60,top=1.97,mates=((.55,2.30,-1.02),)),
+ zu23=dict(E=(-.55,2.30,-1.02),x=1.05,z=(-1.78,-.69),y=(1.17,2.51,1.89),d=(-1.61,-.91),yd=.38,zf=-1.60,top=1.97,mates=((.55,2.30,-1.02),)),
+ katyusha=dict(E=(-.46,2.02,-.74),x=.87,z=(-1.50,-.41),y=(.81,2.23,1.66),d=(-1.37,-.51),yd=.35,zf=-1.31,top=1.73,mates=((.46,2.02,-.74),),old=True),
+ uragan=dict(arch=(.88,1.43,-4.06,-2.75),E=(-.70,2.22,-3.95),x=1.31,z=(-4.70,-2.75),y=(1.185,2.76,1.97),d=(-4.21,-3.33),yd=.26,zf=-4.56,top=2.04,mates=((.70,2.22,-3.95),),ops=("cam",)),
+ nasams=dict(arch=(.78,1.27,-3.64,-2.36),E=(-.68,2.36,-3.22),x=1.20,z=(-4.27,-2.36),y=(1.185,2.83,1.92),d=(-3.95,-2.87),yd=.40,zf=-3.85,ru=False,mates=((.68,2.36,-3.22),),ops=("rad",)),
+ s125=dict(E=(-.76,2.50,-3.42),x=1.37,z=(-4.55,-2.46),y=(1.41,2.91,2.05),d=(-4.09,-3.05),yd=.43,zf=-4.05,mates=((.76,2.50,-3.42),),ops=("rad",)),
+ s350=dict(E=(-.80,2.60,-4.86),x=1.41,z=(-5.95,-3.64),y=(1.48,3.05,2.17),d=(-5.39,-4.29),yd=.41,zf=-5.49,mates=((.80,2.60,-4.86),),ops=("rad","cam")),
+ s500=dict(E=(-.82,2.72,-6.02),x=1.49,z=(-7.25,-4.76),y=(1.60,3.19,2.28),d=(-6.69,-5.59),yd=.43,zf=-6.65,mates=((.82,2.72,-6.02),),ops=("rad","cam")),
+ thaad=dict(arch=(.84,1.52,-4.91,-3.64),E=(-.62,2.62,-4.72),x=1.32,z=(-5.50,-3.64),y=(1.325,3.01,2.08),d=(-5.17,-4.19),yd=.51,zf=-5.33,ru=False,wall="sand",dm="dark",mates=((.62,2.62,-4.72),),ops=("rad",)),
+ irist=dict(arch=(.82,1.39,-4.44,-3.04),E=(-.66,2.62,-4.05),x=1.20,z=(-4.84,-3.04),y=(1.262,3.07,2.14),d=(-4.55,-3.55),yd=.45,zf=-4.66,ru=False,mates=((.66,2.62,-4.05),),ops=("rad",)),
+ btm3=dict(E=(-.55,2.72,-2.19),x=1.28,z=(-3.36,-1.65),y=(1.37,2.91,2.14),d=(-2.91,-2.05),yd=.54,zf=-2.82,top=2.25,more=((.55,2.72,-2.19),)))
+def seals(c,key,x,fl,roof,d,win,names=("door_fl","door_fr")):
+    """Rubber round each door: it lies on the gap between door and wall and swings with the door."""
+    R=obj(key)
+    for sg,n,m in((-1,names[0],"door_l"),(1,names[1],"door_r")):
+        if n not in R: continue
+        D=R[n][...,:3].astype(float); q=D.reshape(-1,3); T=np.concatenate([D[:,[0,1,2]],D[:,[0,2,3]]]); e1,e2=T[:,1]-T[:,0],T[:,2]-T[:,0]
+        def far(y,z):
+            o=V(sg*.55,y,z); r=V(sg,0,0); h=np.cross(r,e2); a=(e1*h).sum(1); ok=np.abs(a)>1e-9; f=np.where(ok,1/np.where(ok,a,1),0); w=o-T[:,0]; u=f*(w*h).sum(1); g=np.cross(w,e1); v=f*(g*r).sum(1); t=f*(e2*g).sum(1); k=ok&(u>-1e-4)&(v>-1e-4)&(u+v<1+1e-4)&(t>.05)&(t<1.4); return .55+t[k].min() if k.any() else None
+        big=D[(np.abs(D[...,0]).mean(1)>.5)]; za,zb=door_of(key,n,0,0)[2][2],float(q[:,2].max()); up=min(roof,float(q[:,1].max())+.016); c.part(m,*c.piv[m]) if m in c.piv else None
+        for z0,z1 in((za-.045,za+.030),(zb-.030,zb+.045)):              # the two sides, as the wall leans
+            zm=z1+.012 if z0<za else z0-.012; Y=np.linspace(win-.06,up-.006,4); H_=[(y,far(y,zm)) for y in np.linspace(win-.04,up-.06,9)]; H_=[(y,v) for y,v in H_ if v]
+            if len(H_)<3: continue
+            a_,b_=np.polyfit([y for y,_ in H_],[v for _,v in H_],1); X=[a_*y+b_ for y in Y]
+            for (ya,xa),(yb,xb) in zip(zip(Y,X),list(zip(Y,X))[1:]): c.quad(m,(sg*(xb-.014),yb,z0),(sg*(xb-.014),yb,z1),(sg*(xa-.014),ya,z1),(sg*(xa-.014),ya,z0),"rubber",out=(-sg,0,0))
+        X=[far(up-.06,z) for z in np.linspace(za+.05,zb-.05,5)]; X=[v for v in X if v]
+        if X: xr=min(X); c.quad(m,(sg*(xr-.024),up+.022,za-.045),(sg*(xr-.024),up+.022,zb+.045),(sg*(xr-.014),up-.056,zb+.045),(sg*(xr-.014),up-.056,za-.045),"rubber",out=(-sg,0,0))
+        xs=[far(win-.005,z) for z in np.linspace(za+.05,zb-.05,5)]; xs=[v for v in xs if v]
+        if xs: xr=min(xs); c.quad(m,(sg*(xr-.012),win+.026,za),(sg*(xr-.012),win+.026,zb),(sg*(x-.018),win-.03,zb),(sg*(x-.018),win-.03,za),"rubber",out=(-sg,0,0))
+def army(key):
+    """A lorry of the army: the same kit as in the big launchers, cut to its size."""
+    k=ARMY[key]; E=V(*k["E"]); x=k["x"]; zfr,zbk=k["z"]; fl,roof,win=k["y"]; ru=k.get("ru",True); l="_ru" if ru else "_en"; gut(key,x,fl,roof,zfr,zbk,win,k["zf"],k.get("far",0.)); fl+=.012; c=Cabin(key); c.part("body"); p="body"; top=k.get("top",roof); m0=E[0]+.235+.155; W=x-.02
+    pages=("map",)+tuple(k.get("ops",())); ops=[]; u=m0
+    for pg in pages:
+        if u+.13<W: ops.append((u,.0,.26,.215,pg)); u+=.29
+    f=cell(c,-x,x,E,zfr,zbk,fl,roof,win,k.get("wall","oliver"),k.get("dm","olive"),ru,ops=ops,mates=[V(*e) for e in k.get("mates",())],door={-1:door_of(key,"door_fl",*k["d"]),1:door_of(key,"door_fr",*k["d"])},ydash=k["yd"],zf=k["zf"],wd=max(0,k["yd"]-.38),back="quilt" if top else None,backtop=top if top and top<roof-.02 else None)
+    for e in k.get("more",()): seat_truck(c,V(*e),floor=e[1]-fl); c.box(p,(e[0],roof-.055,k["zf"]+.33),(.19,.010,.075),"dark",rot((1,0,0),28),.008) if e[2]<E[2]+.3 and roof-E[1]>.16 else None
+    for n,h,hh in(("truck",.045,.11),("lights",-.045,.062)):                     # switches beside the screen, the radio, a box for gloves
+        if u+.10<W: c.panel(p,f.sub(u-.03,h,.002),.17,n+l,hh)
+    u+=.20
+    if u+.10<W: c.panel(p,f.sub(u,.03,.002),.17,"radio"+l,.12); u+=.21
+    if u+.16<W: c.box(p,f.at((u-.08+W)/2,-.01,.002),((W-u+.08)/2-.02,.078,.010),"dark",f.R,.006); c.box(p,f.at((u-.08+W)/2,.045,.014),(.045,.008,.005),"metal",f.R,.002)
+    c.cyl(p,f.at(W-.34,.085,.045),f.at(W-.03,.085,.045),.010,"rubber",8); [c.cyl(p,f.at(W-q,.085,.0),f.at(W-q,.085,.045),.008,"metal",6) for q in(.33,.05)]        # something to hold on to
+    hw=.14 if abs(E[0])>.5 else .09
+    if "arch" in k:                                                                # the front wheels stand under the floor here
+        a0,a1,a2,a3=k["arch"]
+        for sg in(-1,1): c.box(p,(sg*(a0+x-.02)/2,(fl+a1)/2,(a2+a3)/2),((x-.02-a0)/2,(a1-fl)/2,(a3-a2)/2),"dark",bev=.03); c.quad(p,(sg*a0 if sg>0 else -x+.03,a1+.004,a2+.03),(x-.03 if sg>0 else -a0,a1+.004,a2+.03),(x-.03 if sg>0 else -a0,a1+.004,a3-.03),(sg*a0 if sg>0 else -x+.03,a1+.004,a3-.03),"rubber",out=(0,1,0))
+    if k.get("tun",True): tunnel(c,E,l,0,fl=fl,names=("elec","cb"),w=hw)
+    if top and k.get("hang",True):
+        y0=min(fl+.44,top-.55); rack(c,p,rackf(0,y0,zbk-.05),("radio"+l,"cb"+l) if top-y0<.75 else ("radio"+l,"cb"+l,"cdu"+l)); handset(c,p,(.20,min(top-.12,y0+.42),zbk-.05),rot((0,1,0),180)); extinguisher(c,p,(-x+.12,fl+.03,zbk-.08))
+        for q in(-.66*x,.66*x): c.box(p,(q,fl+.26,zbk-.06),(.22,.22,.05),"sand" if k.get("wall")=="sand" else "dark" if k.get("wall")=="grey" else "olive",bev=.012)
+    else: extinguisher(c,p,(-hw-.10,fl+.02,E[2]+.28),.30,.045)
+    seals(c,key,x,fl,roof,k["d"],win); c.part("body")
+    for sg in(-1,1): c.cyl(p,(sg*(x-.07),roof-.10,k["d"][0]+.12),(sg*(x-.07),roof-.10,k["d"][0]+.42),.011,"rubber",8); [c.cyl(p,(sg*(x-.07),roof-.10,q),(sg*(x-.07),roof-.02,q),.008,"metal",6) for q in(k["d"][0]+.13,k["d"][0]+.41)]      # a handle over each door
+    c.finish(extra=hull(key,(-x-.4,fl-.4,zfr-.6),(x+.4,roof+.4,zbk+.4),("table","cage","pod","cap","jack","radar","ram0","ram1","ram2","mount","gun","tailgate","tool","reel","lid")))
+for _k in ARMY: CAB[_k]=lambda _k=_k: army(_k)
+CARS.update({k:(None,"army") for k in "muha rys skorpion".split()})
 _a,sys.argv=sys.argv,["x"]
 import h_rigs,h_all
-sys.argv=_a; CARS.update({k:(None,"army") for k in h_all.D["cars"]+h_all.D["rigs"] if '"swheel"' in open(A+"/meshes/"+k+"_parts.json").read()})
+sys.argv=_a; CARS.update({k:(None,"army") for k in h_all.D["cars"]+h_all.D["rigs"] if k not in ARMY and '"swheel"' in open(A+"/meshes/"+k+"_parts.json").read()})
 @cab
 def cars():
     """Dials, screen, radio and hands for the pick-ups and army lorries; their seats and dashboards are part of the hull mesh."""

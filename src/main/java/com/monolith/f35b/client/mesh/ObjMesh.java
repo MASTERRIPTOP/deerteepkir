@@ -90,6 +90,8 @@ public class ObjMesh {
         private final float[] piece;
         /** Warmer than the hull around it. */
         private final boolean hot;
+        /** A lamp, and the lining of a room that has lamps of its own: neither is ever as dark as the night outside. */
+        private final boolean lamp, room;
         /** Farthest corner from the origin of the model. */
         private float reach;
         /** For every quad the plane it lies in, a b c d with a x + b y + c z = d; d is minus infinity where the back can be seen as well. Null: nobody has looked. */
@@ -152,6 +154,7 @@ public class ObjMesh {
         Part(String name, List<float[]> v, List<float[]> t, List<float[]> n) {
             this.name = name;
             hot = HOT.matcher(name).matches();
+            lamp = name.startsWith("lit_"); room = name.startsWith("in_");
             this.quads = v.size() / 4;
             float[] size = pieces(v);
             Integer[] order = new Integer[quads];
@@ -174,7 +177,7 @@ public class ObjMesh {
 
         /** Everything ready, from the packed form. */
         Part(String name, float[] pos, float[] uv, float[] nrm, float[] piece) {
-            this.name = name; this.pos = pos; this.uv = uv; this.nrm = nrm; this.piece = piece; quads = piece.length; hot = HOT.matcher(name).matches();
+            this.name = name; this.pos = pos; this.uv = uv; this.nrm = nrm; this.piece = piece; quads = piece.length; hot = HOT.matcher(name).matches(); lamp = name.startsWith("lit_"); room = name.startsWith("in_");
             for (int i = 0; i < pos.length; i += 3) reach = Math.max(reach, pos[i] * pos[i] + pos[i + 1] * pos[i + 1] + pos[i + 2] * pos[i + 2]);
             reach = (float) Math.sqrt(reach);
         }
@@ -267,6 +270,7 @@ public class ObjMesh {
             if (afar != null && (look == null || !look.built())) { Part q = from(pose); if (q != this) { if (look == null || !look.hides(name)) q.emit(pose, buf, light, r, g, b, a); return; } }
             if (look != null) { if (!look.hides(name)) slow(pose, buf, light, r, g, b, a); return; }
             if (ghost > 0) return;
+            if (lamp) light = 0xF000F0; else if (room) light = Math.max(light >> 4 & 15, 11) << 4 | Math.min(light >> 20 & 15, 10) << 20;
             if (com.monolith.f35b.client.Optics.heat() && a > 0.9f) { g = 0; r = Math.max(r, 0.9f); b = hot ? r : r * 0.62f; }      // engines, barrels and tracks shine, armour glows
             var m = pose.pose(); var q = pose.normal(); float m00 = m.m00(), m01 = m.m01(), m02 = m.m02();
             fill(buf, worth(pose, 0.0036f), light, argb(r, g, b, a), m00 * m00 + m01 * m01 + m02 * m02, m00, m01, m02, m.m10(), m.m11(), m.m12(), m.m20(), m.m21(), m.m22(), m.m30(), m.m31(), m.m32(),

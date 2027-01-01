@@ -205,6 +205,9 @@ public class Autopilot implements ClientModInitializer {
                     case "under" -> Rooms.live(this);
                     case "trunk" -> Lids.live(this);
                     case "flattop" -> Flattop.run(this);
+                    case "salon1" -> Salons.look(this, 0, 3);
+                    case "salon2" -> Salons.look(this, 1, 3);
+                    case "salon3" -> Salons.look(this, 2, 3);
                     case "flattop2" -> Flattop.look(this);
                     case "pda" -> Pda.live((Trials) this, false);
                     case "pda2" -> Pda.live((Trials) this, true);

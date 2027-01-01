@@ -59,7 +59,7 @@ final class Flattop {
             boolean br = walk(a, s, new double[]{9.5, 13.2, -10}, new double[]{9.5, 13.2, 13.9}, new double[]{13.9, 13.2, 13.9}, new double[]{14.0, 13.2, 9}, new double[]{14.0, 13.2, 2.6}, new double[]{16.05, 13.2, 2.4}, new double[]{16.05, 19.4, 10.5}); a.check(br, "up to the bridge of the flag: " + t(me(a, s))); a.face(180, 6); a.waitTicks(6); a.shot("ft_09_bridge");
             boolean top = walk(a, s, new double[]{14.6, 19.4, 10.6}, new double[]{14.6, 19.4, 5.9}, new double[]{15.72, 19.4, 5.8}, new double[]{15.72, 22.6, 1.4}, new double[]{14.3, 22.6, -1.2}); a.check(top, "and to the wheel: " + t(me(a, s))); a.face(180, 6); a.waitTicks(6); a.shot("ft_10_wheel");
             a.check(walk(a, s, new double[]{14.3, 22.6, 1}), "about on the bridge"); a.server(l -> l.players().get(0).startRiding(of(l, s))); a.waitTicks(30); a.shot("ft_11_helm"); a.cmd("ride @p dismount"); a.waitTicks(20); V3 o = me(a, s); a.check(Math.abs(o.y - 22.6) < .5 && o.x > 12 && o.x < 16.8, "who leaves the wheel stands beside it: " + t(o));
-            stand(a, s, -13.7, 11.6, -26); a.check(walk(a, s, new double[]{-14.2, 11.6, -18}, new double[]{-14.35, 11.6, -15.6}), "along the catwalk: " + t(me(a, s))); a.shot("ft_12_catwalk");
+            stand(a, s, -14.55, 11.6, -26); a.check(walk(a, s, new double[]{-14.93, 11.6, -22.4}, new double[]{-15.15, 11.6, -18}, new double[]{-15.2, 11.6, -16.6}), "along the catwalk: " + t(me(a, s))); a.shot("ft_12_catwalk");
             a.cmd("gamemode creative @a");
         });
         a.each("machines on the lifts", () -> {

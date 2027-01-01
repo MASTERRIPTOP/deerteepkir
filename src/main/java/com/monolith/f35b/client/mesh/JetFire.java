@@ -34,7 +34,9 @@ public final class JetFire {
     /** Leaves nothing but its depth: clouds are drawn later still, and those behind a flame are not to lie over it. */
     private static final RenderPipeline SHAPE = RenderPipeline.builder(RenderPipelines.PARTICLE_SNIPPET).withLocation(MonolithF35B.id("pipeline/jet_shape")).withCull(false).withColorWrite(false).withDepthWrite(true).build();
     /** Light alone, a round one. */
-    public static final RenderType SHINE = type("shine", LIGHT, "jetsoft");
+    private static final RenderType SHINE = type("shine", LIGHT, "jetsoft"), GLOW = type("glow", LIGHT, "jetglow");
+    /** A shader pack throws away every dot that is thinner than a tenth: in the dark a lamp that looked at one stood in a disc with a sharp edge. Its picture there is as thick everywhere and only gets darker towards the edge; and it is wide, for small ones are taken for sparks of lava. */
+    public static RenderType shine() { return Packs.inUse() ? GLOW : SHINE; }
     private static final RenderType SIDE = type("side", COVER, "jetfire"), MOUTH = type("mouth", COVER, "jetmouth"), HULL = type("hull", SHAPE, "jetfire");
     private static final RenderType PUFF = type("puff", CLOUD, "jetsoft"), RIBBON = type("ribbon", CLOUD, "jetband"), LIT_PUFF = type("lit_puff", LIGHT, "jetsoft"), LIT_RIBBON = type("lit_ribbon", LIGHT, "jetramp");
     /** For the clouds and threads a wing leaves in the air. */
@@ -121,7 +123,7 @@ public final class JetFire {
     public static int seen;
     public static void draw(WorldRenderContext c) {
         seen = NOW.size(); if (NOW.isEmpty()) return; List<Flame> all = List.copyOf(NOW); NOW.clear(); var out = c.consumers(); if (out == null) return; double t = Util.getMillis() % 1000000 / 1000.0; int beat = (int) (t * 27); float dim = 1 - 0.68f * day();
-        buf = out.getBuffer(SHINE); for (Flame f : all) { pose = f.at; if (f.much > 0.02f) { float k = dim * f.much * (0.92f + 0.08f * (float) Math.sin(t * 61 + f.seed)); shine(f, f.p.z + 0.1f, f.p.r * 4.2f, 0.52f, 0.22f, 0.42f * k); shine(f, f.p.z + 0.34f * length(f, t), f.p.r * 2.8f + 0.16f * f.p.len, 0.44f, 0.15f, 0.26f * k); } }
+        buf = out.getBuffer(shine()); for (Flame f : all) { pose = f.at; if (f.much > 0.02f) { float k = dim * f.much * (0.92f + 0.08f * (float) Math.sin(t * 61 + f.seed)); shine(f, f.p.z + 0.1f, f.p.r * 4.2f, 0.52f, 0.22f, 0.42f * k); shine(f, f.p.z + 0.34f * length(f, t), f.p.r * 2.8f + 0.16f * f.p.len, 0.44f, 0.15f, 0.26f * k); } }
         buf = out.getBuffer(SIDE); for (Flame f : all) if (f.much > 0.02f) { pose = f.at; int h = (beat + f.seed) * 0x9E3779B9; side(f, length(f, t), 0.94f + 0.06f * f.much, (h >>> 16) % MOMENTS, (h >>> 13 & 1) != 0, 0.35f + 0.62f * f.much); }
         buf = out.getBuffer(MOUTH);
         for (Flame f : all) {

@@ -56,7 +56,7 @@ public final class RaceClient {
     private static Vector3f point(Ring o, double a, double r, double along) { return JetAir.from(o.c.add(o.u.mul(Math.cos(a) * r)).add(o.v.mul(Math.sin(a) * r)).add(o.d.mul(along))); }
     static void draw(WorldRenderContext c) {
         Minecraft mc = Minecraft.getInstance(); long now = System.currentTimeMillis(); boolean fading = hit >= 0 && now - hitAt < 900 && hit < rings.length; if (!on && !fading || mc.level == null || c.consumers() == null) return;
-        JetAir.eye = mc.gameRenderer.getMainCamera().position(); JetAir.pose = c.matrices() == null ? new PoseStack().last() : c.matrices().last(); JetAir.buf = c.consumers().getBuffer(JetFire.SHINE); double t = now % 100000 / 1000.0; float day = JetFire.day();
+        JetAir.eye = mc.gameRenderer.getMainCamera().position(); JetAir.pose = c.matrices() == null ? new PoseStack().last() : c.matrices().last(); JetAir.buf = c.consumers().getBuffer(JetFire.shine()); double t = now % 100000 / 1000.0; float day = JetFire.day();
         if (fading) { float k = (now - hitAt) / 900f; ring(rings[hit], 1 + 0.35 * k, 0.35f, 1f, 0.55f, (1 - k) * (1 - k), t, day, false); }
         if (!on) return; for (int i = Math.min(rings.length - 1, next + 2); i >= next; i--) { boolean last = i == rings.length - 1; float a = i == next ? 1 : i == next + 1 ? 0.55f : 0.28f; if (i == next) ring(rings[i], 1, 1f, last ? 0.95f : 0.66f, last ? 0.9f : 0.16f, a, t, day, true); else ring(rings[i], 1, 0.25f, 0.66f, 1f, a, t, day, false); }
         // from the next one to the one behind it: the way goes on there

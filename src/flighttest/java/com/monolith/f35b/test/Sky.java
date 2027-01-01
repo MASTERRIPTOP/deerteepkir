@@ -304,6 +304,7 @@ final class Sky {
     /** The threads off the wing tips lie where the tips have been: the script is asked where that was. */
     private static void wet(SkyScript.Moment m) {
         double th = Math.PI * m.hour / 12000; SkyFire.sun = new org.joml.Vector3f((float) Math.cos(th), (float) Math.max(0.15, Math.sin(th)), 0.12f).normalize();
+        for (var q : m.trails) SkyFire.THREADS.add(new SkyFire.Thread3(SkyFire.round(q.p()), (float) q.w0(), (float) q.w1(), (float) q.a()));
         for (double[] q : m.puffs) SkyFire.PUFFS.add(new float[]{(float) q[0], (float) q[1], (float) q[2], (float) q[3], (float) q[4]}); SkyFire.FLARES.addAll(m.flares); SkyFire.FLASHES.addAll(m.flashes); SkyFire.PLATES.addAll(m.plates); SkyFire.plate = m.plateRgb;
         Map<String, SkyScript.Act> wet = new HashMap<>(); for (var a : m.cast) if (a.on && a.trail > 0) wet.put(a.key, a);
         if (!wet.isEmpty()) {

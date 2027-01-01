@@ -11,7 +11,7 @@ import java.util.Set;
 public final class Paint {
     /** Parts that are never painted, whatever their colour. */
     private static final Set<String> BARE = Set.of("link", "track", "rotor", "prop", "disc", "pusher", "trotor", "hub", "missile", "chute", "nozzle", "stores", "beam", "bolt", "charge", "cells", "glow", "lamps", "hlamps", "glamps", "slamps", "headlight", "taillight", "rocket", "cap", "swheel", "whip", "canopy", "booster", "inside", "hold", "ramp", "cargo", "windows", "flame", "jack", "screen", "gland", "noz");
-    public static boolean bare(String part) { return part.contains("@") || part.endsWith("glow") || BARE.contains(part.replaceAll("(_[a-z0-9]+)?\\d*$", "")) || BARE.contains(part.replaceAll("\\d+$", "")) || part.startsWith("wheel_") || part.matches("wheel[A-Z].*") || part.startsWith("nozzle") || part.startsWith("stores"); }
+    public static boolean bare(String part) { return part.contains("@") || part.startsWith("in_") || part.startsWith("lit_") || part.endsWith("glow") || BARE.contains(part.replaceAll("(_[a-z0-9]+)?\\d*$", "")) || BARE.contains(part.replaceAll("\\d+$", "")) || part.startsWith("wheel_") || part.matches("wheel[A-Z].*") || part.startsWith("nozzle") || part.startsWith("stores"); }
 
     /** Up to where a wheel is painted, metres from the axle; the rubber outside stays black. 0: everywhere, -1: nowhere, -2: nowhere, and not on the edge of it either (a track on a small sheet is a few texels). */
     public static float rim(String part, float[] pos) {
