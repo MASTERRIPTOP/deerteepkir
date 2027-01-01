@@ -352,13 +352,23 @@ final class Sky {
     /** Land that is made while one waits: until no more of it has come for some seconds. */
     private static void grown(int most) { long end = System.currentTimeMillis() + most * 1000L; int was = -1, calm = 0, n = 0; while (System.currentTimeMillis() < end && calm < 20) { sleep(500); n = get(() -> mc.level.getChunkSource().getLoadedChunksCount()); calm = n == was && n > 400 ? calm + 1 : 0; was = n; } say("chunks here " + n); }
     private static void settle(int most) { long end = System.currentTimeMillis() + most * 1000L; int calm = 0; while (System.currentTimeMillis() < end && calm < 8) { sleep(250); calm = get(() -> mc.levelRenderer.hasRenderedAllSections()) ? calm + 1 : 0; } }
-    /** What the lamps give is reckoned beside the game, and a piece of land that is sent off before that is done arrives dark and may stay so: all of it is sent once more when nothing is left to reckon. */
+    /**
+     * What the lamps give is reckoned beside the game. A piece of land that nobody stands near is put away again before its turn comes, and so some of it stayed
+     * dark: now that it is here to stay every lamp is asked once more, and all the light is sent over again.
+     */
     private static void relight(String set) {
-        var srv = mc.getSingleplayerServer(); for (int i = 0; i < 120 && srv.submit(() -> srv.overworld().getLightEngine().hasLightWork()).join(); i++) sleep(250); sleep(2500);
-        int n = srv.submit(() -> { var l = srv.overworld(); int k = 0; for (var p : l.players()) { var c = p.chunkPosition(); for (int x = -11; x <= 11; x++) for (int z = -11; z <= 11; z++) if (l.getChunkSource().getChunkNow(c.x + x, c.z + z) != null) { p.connection.send(new net.minecraft.network.protocol.game.ClientboundLightUpdatePacket(new net.minecraft.world.level.ChunkPos(c.x + x, c.z + z), l.getLightEngine(), null, null)); k++; } } return k; }).join(); sleep(2500);
-        int[] b = new int[9]; if (set.equals("yard")) run(() -> { for (int i = 0; i < 9; i++) b[i] = mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, net.minecraft.core.BlockPos.containing(FeastSet.YARD.x - 8 + 2 * i, FeastSet.YARD.y + 1.2, FeastSet.YARD.z - 1)); });
-        boolean dark = false; for (int q : b) dark |= q < 6; say((set.equals("yard") && dark ? "WRONG: the table is dark: " : "") + "light sent once more for " + n + " chunks; along the table " + java.util.Arrays.toString(b));
+        var srv = mc.getSingleplayerServer(); int[] b = new int[24]; int n = 0, go = 0; boolean dark = true;
+        for (; go < 6 && dark; go++) {
+            srv.submit(() -> { var l = srv.overworld(); for (var q : FeastLay.LAMPS) if (l.isLoaded(q)) l.getChunkSource().getLightEngine().checkBlock(q); }).join(); sleep(2500); for (int i = 0; i < 80 && srv.submit(() -> srv.overworld().getLightEngine().hasLightWork()).join(); i++) sleep(250); sleep(1000);
+            n = srv.submit(() -> { var l = srv.overworld(); int k = 0; for (var p : l.players()) { var c = p.chunkPosition(); for (int x = -11; x <= 11; x++) for (int z = -11; z <= 11; z++) if (l.getChunkSource().getChunkNow(c.x + x, c.z + z) != null) { p.connection.send(new net.minecraft.network.protocol.game.ClientboundLightUpdatePacket(new net.minecraft.world.level.ChunkPos(c.x + x, c.z + z), l.getLightEngine(), null, null)); k++; } } return k; }).join(); sleep(2500);
+            if (!set.equals("yard")) { dark = false; continue; }
+            // along the table, and along the way the tank goes round the tree
+            run(() -> { for (int i = 0; i < 8; i++) b[i] = bright(FeastSet.YARD.x - 7 + 2 * i, FeastSet.YARD.y + 1.2, FeastSet.YARD.z - 1); for (int i = 8; i < 24; i++) { double t = (i - 8) * Math.PI / 8; b[i] = bright(FeastSet.TREE.x + Math.cos(t) * 21.5, FeastSet.TREE.y + 2.2, FeastSet.TREE.z + Math.sin(t) * 21.5); } });
+            dark = false; for (int q : b) dark |= q < 5;
+        }
+        say((dark ? "WRONG: it is dark in the yard: " : "") + "light sent once more for " + n + " chunks, asked " + go + " times; along the table and round the tree " + java.util.Arrays.toString(b));
     }
+    private static int bright(double x, double y, double z) { return mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, net.minecraft.core.BlockPos.containing(x, y, z)); }
     /** Is this a place in the land that the game itself makes? */
     static boolean real(String set) { return set.equals("gorge") || set.equals("ridge") || set.equals("bend") || set.equals("south"); }
     private static void go(String set) {

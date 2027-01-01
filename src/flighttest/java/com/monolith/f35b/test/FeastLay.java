@@ -19,6 +19,8 @@ import java.util.function.Consumer;
 /** Lays the yard and the hill of the New Year's film into the land: straight into it, before anybody has seen it. What gives light is put there last, and properly, so that the light spreads. */
 final class FeastLay {
     private FeastLay() { }
+    /** Where something gives light: it is asked once more when the land is there to stay. */
+    static final List<BlockPos> LAMPS = new ArrayList<>();
     private static <T extends Comparable<T>> BlockState with(BlockState s, Property<T> p, String v) { return s.setValue(p, p.getValue(v).orElseThrow(() -> new IllegalArgumentException(p + " is never " + v))); }
     /** "spruce_log[axis=x]" as the game has it. */
     static BlockState block(String name) {
@@ -33,6 +35,6 @@ final class FeastLay {
             if (s.getLightEmission() > 0) { lamps.add(new Lamp(new BlockPos(x, y, z), s)); return; } c.getSection(c.getSectionIndex(y)).setBlockState(x & 15, y & 15, z & 15, s, false);
         });
         for (var c : land.values()) { Heightmap.primeHeightmaps(c, EnumSet.of(Heightmap.Types.MOTION_BLOCKING, Heightmap.Types.WORLD_SURFACE, Heightmap.Types.OCEAN_FLOOR, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES)); c.markUnsaved(); }
-        for (Lamp a : lamps) l.setBlock(a.at, a.s, 18); Sky.say("laid " + n[0] + " blocks, " + lamps.size() + " of them give light, " + land.size() + " chunks");
+        for (Lamp a : lamps) { l.setBlock(a.at, a.s, 18); LAMPS.add(a.at); } Sky.say("laid " + n[0] + " blocks, " + lamps.size() + " of them give light, " + land.size() + " chunks");
     }
 }
