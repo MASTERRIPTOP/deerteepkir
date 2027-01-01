@@ -74,7 +74,7 @@ public final class Media {
                 List<Track> t = new ArrayList<>();
                 for (Path f : list(d, false)) if (f.getFileName().toString().matches(tv ? VIDEO : SOUND)) { Track k = track(f); if (k != null) t.add(k); }
                 if (t.isEmpty()) continue;
-                String name = d.equals(root) ? (tv ? "Мой канал" : "Моё радио") : d.getFileName().toString();
+                String name = d.equals(root) ? (tv ? "Мой канал" : "Моё радио") : called(d);
                 double freq = 88 + Math.floorMod(name.hashCode(), 190) / 10.0;
                 var m = java.util.regex.Pattern.compile("^(\\d{2,3}[.,]\\d)\\s+(.+)$").matcher(name);
                 if (m.matches()) { freq = Math.max(87.5, Math.min(108, Double.parseDouble(m.group(1).replace(',', '.')))); name = m.group(2); }
@@ -97,7 +97,23 @@ public final class Media {
             return k.ms < 500 ? null : new Track(title(f), k.hash, size, k.ms, f);
         } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] " + f + ": " + e); return null; }
     }
-    public static String title(Path f) { String n = f.getFileName().toString(); int i = n.lastIndexOf('.'); return (i > 0 ? n.substring(0, i) : n).replace('_', ' ').trim(); }
+    /**
+     * Where a file of this name lies. A machine that has not been told its language, as many servers and some telephones have not, takes no Russian letters
+     * in a name: there it gets a plain one, and a list beside it, titles.txt, keeps what it is called.
+     */
+    public static Path place(Path dir, String name) {
+        try { return dir.resolve(name); } catch (java.nio.file.InvalidPathException e) { /* the plain one, then */ }
+        int dot = name.lastIndexOf('.'); String end = dot > 0 && name.length() - dot < 6 ? name.substring(dot).replaceAll("[^A-Za-z0-9.]", "") : "", stem = end.isEmpty() ? name : name.substring(0, dot), n = plain(stem) + " " + hash(name.getBytes(StandardCharsets.UTF_8)).substring(0, 4) + end;
+        synchronized (TITLES) { Map<String, String> t = titles(dir); if (!name.equals(t.get(n))) try { Files.createDirectories(dir); Files.writeString(dir.resolve("titles.txt"), n + "\t" + name + "\n", StandardCharsets.UTF_8, java.nio.file.StandardOpenOption.CREATE, java.nio.file.StandardOpenOption.APPEND); TITLES.remove(dir); } catch (IOException x) { System.err.println("[monolith_f35b] titles: " + x); } }
+        return dir.resolve(n);
+    }
+    private static final String RU = "абвгдеёжзийклмнопрстуфхцчшщъыьэюяіїєґ"; private static final String[] EN = {"a", "b", "v", "g", "d", "e", "e", "zh", "z", "i", "y", "k", "l", "m", "n", "o", "p", "r", "s", "t", "u", "f", "h", "ts", "ch", "sh", "sch", "", "y", "", "e", "yu", "ya", "i", "yi", "ye", "g"};
+    private static String plain(String s) { StringBuilder b = new StringBuilder(); for (char c : s.toCharArray()) { int i = RU.indexOf(Character.toLowerCase(c)); if (i >= 0) { String e = EN[i]; b.append(Character.isUpperCase(c) && !e.isEmpty() ? Character.toUpperCase(e.charAt(0)) + e.substring(1) : e); } else b.append(c < 127 && c >= 32 ? c : '_'); } String n = b.toString().replaceAll("_{2,}", "_").strip(); return n.length() > 60 ? n.substring(0, 60).strip() : n.isEmpty() ? "file" : n; }
+    private static final Map<Path, Map<String, String>> TITLES = new HashMap<>();
+    private static Map<String, String> titles(Path dir) { synchronized (TITLES) { return TITLES.computeIfAbsent(dir, d -> { Map<String, String> t = new HashMap<>(); try { Path f = d.resolve("titles.txt"); if (Files.isRegularFile(f)) for (String s : Files.readAllLines(f, StandardCharsets.UTF_8)) { int i = s.indexOf('\t'); if (i > 0) t.put(s.substring(0, i), s.substring(i + 1)); } } catch (IOException | RuntimeException e) { /* then their plain names will do */ } return t; }); } }
+    /** What it is called, whatever its name on the disk is. */
+    public static String called(Path f) { String n = f.getFileName().toString(); Path d = f.getParent(); return d == null ? n : titles(d).getOrDefault(n, n); }
+    public static String title(Path f) { String n = called(f); int i = n.lastIndexOf('.'); return (i > 0 ? n.substring(0, i) : n).replace('_', ' ').trim(); }
     public static String hash(byte[] b) { try { return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-1").digest(b)); } catch (java.security.NoSuchAlgorithmException e) { throw new IllegalStateException(e); } }
 
     // ------------------------------------------------------------------ how long is it

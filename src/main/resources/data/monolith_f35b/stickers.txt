@@ -1,0 +1,25 @@
+# id, how its moments lie on the sheet, its sign, its words
+hi s,14,16,144,144,80 👋 Привет|Hi
+imba s,14,16,144,144,70 🔥 Имба!|Epic
+ane s,14,16,144,144,75 🙅 А, не|Nope
+go s,14,16,144,144,60 🚀 Погнали|Let's go
+toast s,14,18,144,144,80 🥂 За нас!|Cheers
+dance s,14,16,144,144,70 🕺 Танцуют все|Party
+sleep s,14,20,144,144,90 😴 Я сплю|Asleep
+facepalm s,1,1,256,256,100 🤦 Ой, всё|Oh no
+salute s,1,1,256,256,100 🫡 Есть!|Yes, sir
+laugh s,14,14,144,144,60 😂 Ахаха|Hahaha
+cry s,14,16,144,144,80 😭 Потрачено|Wasted
+wait s,14,20,144,144,100 ⏳ Жду|Waiting
+heart s,14,16,144,144,65 ❤ Красава|Well done
+angry s,14,14,144,144,50 😡 Щас как дам|Grrr
+shrug s,14,16,144,144,80 🤷 Ну такое|Meh
+boom s,14,18,144,144,70 💥 Бабах|Boom
+rich s,14,18,144,144,75 🤑 Я богат|Rich
+sos s,14,16,144,144,60 🆘 На помощь|Help
+spy s,14,20,144,144,85 👀 Я слежу|I see you
+newyear s,14,16,144,144,80 🎄 С новым!|Happy new year
+copy s,1,1,256,256,100 👌 Принял|Copy
+nocopy s,14,16,144,144,75 ❌ Не принял|Negative
+alive s,14,20,144,144,90 🚕 Живой?|Alive?
+gg s,14,16,144,144,70 🏆 GG|GG

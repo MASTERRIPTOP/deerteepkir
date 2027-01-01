@@ -90,14 +90,22 @@ final class Tg implements Bridge.Bot {
         if (from == null && as == null || as == null && is(from, "is_bot")) return; boolean direct = type.equals("private"), channel = type.equals("channel"); long age = System.currentTimeMillis() / 1000 - (m.has("date") ? m.get("date").getAsLong() : 0); if (age > 180 && !direct) return;      // what was said while the server was down is over; letters are not
         String who = s(as != null ? as : from, "id"), by = as != null ? s(as, "title") : (s(from, "first_name") + " " + s(from, "last_name")).strip(), thread = is(m, "is_topic_message") ? s(m, "message_thread_id") : "", text = m.has("text") ? s(m, "text") : s(m, "caption"), num = s(m, "message_id"); JsonObject re = in(m, "reply_to_message");
         if (text.startsWith("/")) { int e = 0; while (e < text.length() && !Character.isWhitespace(text.charAt(e))) e++; int at = text.indexOf('@'); if (at > 0 && at < e) { if (!text.substring(at + 1, e).equalsIgnoreCase(name)) return; text = text.substring(0, at) + text.substring(e); } }
-        JsonObject tune = tune(m); boolean wanted = Bridge.wanted(Bridge.TG, id, thread, direct, who); Bridge.File file = wanted ? sent(m, num) : null;
+        JsonObject tune = tune(m); boolean wanted = Bridge.wanted(Bridge.TG, id, thread, direct, who); Bridge.Motion moves = wanted ? moves(m) : null; Bridge.File file = wanted && moves == null ? sent(m, num) : null;
         if (tune != null && direct && Bridge.mayMusic(who) != null) music(tune, who, id, thread, num, m.has("caption") ? s(m, "caption") : "");      // an operator's song goes on the air as before, and into his own files besides, like anybody's
-        byte[] pic = null; String thing = file != null ? "" : thing(m); JsonObject shot = shot(m); if (shot != null) { if (wanted) pic = photo(shot); if (pic == null) thing = "[фото]"; } if (!thing.isEmpty()) text = text.isEmpty() ? thing : thing + " " + text; if (text.isBlank() && pic == null && file == null) return;
+        byte[] pic = null; String thing = file != null || moves != null ? "" : thing(m); JsonObject shot = shot(m); if (shot != null) { if (wanted) pic = photo(shot); if (pic == null) thing = "[фото]"; } if (!thing.isEmpty()) text = text.isEmpty() ? thing : thing + " " + text; if (text.isBlank() && pic == null && file == null && moves == null) return;
         String ans = re == null ? "" : s(re, "message_id"); Bridge.hear(new In(Bridge.TG, id, thread, direct ? "" : s(chat, "title"), direct, channel, who, by, s(from, "language_code").toLowerCase(Locale.ROOT).split("-")[0], text, pic, file, ans, new Back() {
             @Override public void say(String t, byte[] png) { out.put("a:" + id, new Answer(id, thread, num, t, png)); }
             @Override public void ok() { JsonArray r = new JsonArray(); r.add(of("type", "emoji", "emoji", "👍")); out.put("a:" + id, new Raw("setMessageReaction", of("chat_id", id, "message_id", Long.parseLong(num), "reaction", r))); }
             @Override public void forget() { out.put("a:" + id, new Raw("deleteMessage", of("chat_id", id, "message_id", Long.parseLong(num)))); }
-        }));
+        }, moves));
+    }
+    /** The last of them as they move in the game: the same few go round all day. */
+    private final java.util.Map<String, Moving> drawn = new java.util.LinkedHashMap<>(16, .75f, true) { @Override protected boolean removeEldestEntry(java.util.Map.Entry<String, Moving> e) { return size() > 60; } };
+    /** A sticker or a GIF. A drawing in curves cannot be drawn here: what it begins with comes instead, and sways a little. */
+    private Bridge.Motion moves(JsonObject m) throws InterruptedException {
+        JsonObject k = in(m, "sticker"), a = in(m, "animation"), d = in(m, "document"); if (k == null && a == null && d != null && s(d, "mime_type").equals("image/gif")) a = d; JsonObject f = k != null ? k : a; if (f == null || s(f, "file_id").isEmpty() || f.has("file_size") && f.get("file_size").getAsLong() > 12L << 20) return null;
+        boolean curves = k != null && is(k, "is_animated"); JsonObject small = curves ? in(k, "thumbnail") : f; if (small == null) return null; String id = s(f, "file_unique_id"), ref = s(small, "file_id"); if (id.isEmpty()) id = s(f, "file_id");
+        try { Moving v = drawn.get(id); if (v == null) { byte[] raw = file(ref, 12L << 20); Bridge.have("tg:" + ref, raw); v = Moving.of(raw, k != null, curves); if (v != null) drawn.put(id, v); } return v == null ? null : new Bridge.Motion(v, "tg:" + s(f, "file_id"), k != null ? s(k, "emoji") : ""); } catch (IOException | RuntimeException e) { return null; }
     }
     /** What cannot be shown in the pocket computer is at least named. */
     private static String thing(JsonObject m) { if (m.has("sticker")) return s(in(m, "sticker"), "emoji") + " [стикер]"; for (String[] w : new String[][]{{"voice", "[голосовое]"}, {"video_note", "[видеосообщение]"}, {"animation", "[гифка]"}, {"video", "[видео]"}, {"audio", "[музыка]"}, {"location", "[место на карте]"}, {"poll", "[опрос]"}, {"contact", "[контакт]"}}) if (m.has(w[0])) return w[1]; JsonObject d = in(m, "document"); return d != null && !s(d, "mime_type").startsWith("image/") ? "[файл " + s(d, "file_name") + "]" : ""; }
@@ -141,9 +149,9 @@ final class Tg implements Bridge.Bot {
                 HttpResponse<byte[]> a = net.send(HttpRequest.newBuilder(URI.create(base + "/file/bot" + token + "/" + p)).timeout(Duration.ofSeconds(90)).build(), HttpResponse.BodyHandlers.ofByteArray());
                 if (a.statusCode() != 200 || a.body().length > 24_000_000 || Media.millis(a.body()) < 500) say = "Не получилось прочитать этот файл как музыку. / This file cannot be read as music.";
                 else {
-                    java.nio.file.Path dir = Media.radio().resolve(station); java.nio.file.Files.createDirectories(dir); java.nio.file.Files.write(dir.resolve(file), a.body());
+                    java.nio.file.Path dir = Media.place(Media.radio(), station), to = Media.place(dir, file); java.nio.file.Files.createDirectories(dir); java.nio.file.Files.write(to, a.body());
                     System.out.println("[monolith_f35b] radio: " + name + " has put \"" + file + "\" on " + station);
-                    say = "На радио: «" + Media.title(dir.resolve(file)) + "», станция «" + station + "». В игре появится, когда кто-нибудь откроет «Радио». Подпись к файлу задаёт станцию. / On the air: \"" + Media.title(dir.resolve(file)) + "\", station \"" + station + "\".";
+                    say = "На радио: «" + Media.title(to) + "», станция «" + station + "». В игре появится, когда кто-нибудь откроет «Радио». Подпись к файлу задаёт станцию. / On the air: \"" + Media.title(to) + "\", station \"" + station + "\".";
                 }
             }
         } catch (IOException | RuntimeException e) { say = "Не вышло забрать файл у Telegram, попробуй ещё раз. / Could not fetch the file from Telegram, try again."; }
@@ -185,6 +193,15 @@ final class Tg implements Bridge.Bot {
         }
         /** With a file: a voice is a voice there, a song a song, a film plays where it stands; what Telegram would not know how to show goes as a document. When it takes none of it, the words go alone. */
         private JsonObject carry(JsonObject o, String text, JsonArray e, Bridge.Out f) throws IOException, InterruptedException {
+            if (f.kind().equals("sticker") && f.data() != null && f.name().matches(".*\\.(webp|webm|tgs)")) {          // a sticker carries no words: whose it is goes before it
+                JsonObject said = send(o.deepCopy(), text.isEmpty() ? f.mark() : text, e, null), c = o.deepCopy(); String at = s(said, "message_id"), edge = edge(); if (!at.isEmpty()) c.add("reply_parameters", of("message_id", Long.parseLong(at), "allow_sending_without_reply", true));
+                try { ask("sendSticker", HttpRequest.BodyPublishers.ofByteArray(parts(edge, c, "sticker", f)), "multipart/form-data; boundary=" + edge, 60); } catch (Refused x) { if (x.code != 400 && x.code != 413) throw x; } return said;
+            }
+            if ((f.kind().equals("gif") || f.kind().equals("sticker") && f.name().endsWith(".gif")) && f.data() != null) {
+                JsonObject c = o.deepCopy(); String cap = text.length() > UNDER ? text.substring(0, UNDER) + "…" : text, edge = edge(); c.addProperty("caption", cap); if (e != null && !e.isEmpty() && text.length() <= UNDER) c.add("caption_entities", e);
+                try { return ask("sendAnimation", HttpRequest.BodyPublishers.ofByteArray(parts(edge, c, "animation", f)), "multipart/form-data; boundary=" + edge, 120).getAsJsonObject(); } catch (Refused x) { if (x.wait > 0 || x.code != 400 && x.code != 413 || x.why.startsWith("moved:")) throw x; }
+            }
+            if (f.kind().equals("sticker") && f.data() != null) return send(o, text, e, f.data());          // no tool here that makes a sticker of it: a picture, then
             String n = f.name().toLowerCase(Locale.ROOT); boolean film = f.kind().equals("video") && n.endsWith(".mp4"), voice = f.kind().equals("voice") && n.endsWith(".ogg"), song = f.kind().equals("music") && n.endsWith(".mp3"); String field = film ? "video" : voice ? "voice" : song ? "audio" : "document", how = film ? "sendVideo" : voice ? "sendVoice" : song ? "sendAudio" : "sendDocument";
             JsonObject c = o.deepCopy(); String cap = text.length() > UNDER ? text.substring(0, UNDER) + "…" : text; c.addProperty("caption", cap); if (e != null && !e.isEmpty() && text.length() <= UNDER) c.add("caption_entities", e); if (film) c.addProperty("supports_streaming", true); if (f.secs() > 0 && !field.equals("document")) c.addProperty("duration", f.secs());
             if (f.data() != null && f.data().length <= 49 << 20) try { String edge = edge(); return ask(how, HttpRequest.BodyPublishers.ofByteArray(parts(edge, c, field, f)), "multipart/form-data; boundary=" + edge, 240).getAsJsonObject(); } catch (Refused x) { if (x.wait > 0 || x.code != 400 && x.code != 413 || x.why.startsWith("moved:")) throw x; }

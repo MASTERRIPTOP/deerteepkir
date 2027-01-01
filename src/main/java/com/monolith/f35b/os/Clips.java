@@ -28,8 +28,8 @@ import java.util.function.Consumer;
  * Play or Download. For Telegram and Discord it is made into what they can show.
  */
 final class Clips {
-    /** What a player has brought up: "voice", "music" or "video", its name, its sum, how large and how long it is. */
-    record Held(String kind, String name, String sum, int size, int secs) {
+    /** What a player has brought up: "voice", "music", "video" or "gif", which is a film without a sound that goes round and round; its name, its sum, how large and how long it is. */
+    record Held(String kind, String name, String sum, int size, int secs, Moving mv) {
         void into(CompoundTag m) { m.putString("fk", kind); m.putString("fn", name); m.putLong("fs", size); m.putInt("ft", secs); m.putString("fh", sum); m.putString("fo", name); m.putLong("fz", size); }
     }
     private static final int PIECE = OsServer.CLIP, VOICE = 1 << 20, SECONDS = 125, MUSIC = OsServer.CLIP_SONG, AT_ONCE = 12; private static final long HOUR = 160L << 20;
@@ -42,7 +42,7 @@ final class Clips {
     private static void tell(ServerPlayer p, int id, String key, Object v) { CompoundTag a = new CompoundTag(); a.putInt("id", id); if (v instanceof Integer i) a.putInt(key, i); else a.putString(key, String.valueOf(v)); OsServer.tell(p, "clip", a); }
     /** Why this file is not taken; nothing when it is. */
     private static String against(ServerPlayer p, String kind, String name, int all) {
-        int most = most(); if (most == 0) return "off"; long now = System.currentTimeMillis(), sum = all; int cap = switch (kind) { case "voice" -> VOICE; case "music" -> Math.min(MUSIC, most); case "video" -> most; default -> 0; };
+        int most = most(); if (most == 0) return "off"; long now = System.currentTimeMillis(), sum = all; int cap = switch (kind) { case "voice" -> VOICE; case "music" -> Math.min(MUSIC, most); case "video", "gif" -> most; default -> 0; };
         if (cap == 0 || !(kind.equals("voice") || name.matches(kind.equals("music") ? Media.SOUND : Media.VIDEO))) return "kind"; if (all < 64 || all > cap) return "large"; if (UPS.size() >= AT_ONCE && !UPS.containsKey(p.getUUID())) return "busy";
         var q = BROUGHT.computeIfAbsent(p.getUUID(), k -> new ArrayDeque<>()); while (!q.isEmpty() && now - q.peekFirst()[0] > 3_600_000) q.pollFirst(); for (long[] b : q) sum += b[1]; return sum > HOUR || q.size() >= 120 ? "much" : "";
     }
@@ -58,8 +58,8 @@ final class Clips {
         UPS.remove(me); u.out.close(); Up x = u; MinecraftServer s = OsServer.server(); Path to = OsServer.files();
         OsServer.beside(() -> {
             Held h = null; String no = "bad";
-            try { byte[] b = Files.readAllBytes(x.f); int secs = seconds(x.kind, b); if (secs < 0) no = "long"; else if (secs > 0) { String sum = Media.hash(b); Files.move(x.f, to.resolve(sum), StandardCopyOption.REPLACE_EXISTING); h = new Held(x.kind, x.name, sum, b.length, secs); } }
-            catch (IOException | RuntimeException | LinkageError e) { System.err.println("[monolith_f35b] clip: " + e); no = "net"; } finally { try { Files.deleteIfExists(x.f); } catch (IOException e) { /* the next cleaning takes it */ } }
+            try { byte[] b = Files.readAllBytes(x.f); int secs = seconds(x.kind, b); if (secs < 0) no = "long"; else if (secs > 0) { String sum = Media.hash(b); Moving mv = x.kind.equals("gif") ? Moving.of(b, false, false) : null; if (x.kind.equals("gif") && mv == null) no = Fit.ffmpeg() ? "bad" : "tool"; else { Files.move(x.f, to.resolve(sum), StandardCopyOption.REPLACE_EXISTING); h = new Held(x.kind, x.name, sum, b.length, secs, mv); } } }
+            catch (InterruptedException e) { no = "net"; } catch (IOException | RuntimeException | LinkageError e) { System.err.println("[monolith_f35b] clip: " + e); no = "net"; } finally { try { Files.deleteIfExists(x.f); } catch (IOException e) { /* the next cleaning takes it */ } }
             Held got = h; String why = no; s.execute(() -> {
                 if (OsServer.server() != s) return; ServerPlayer q = s.getPlayerList().getPlayer(me); if (got == null) { if (q != null) tell(q, id, "no", why); return; }
                 var l = HELD.computeIfAbsent(me, k -> new LinkedHashMap<>()); l.remove(got.sum); l.put(got.sum, got); while (l.size() > 6) l.remove(l.keySet().iterator().next()); BROUGHT.computeIfAbsent(me, k -> new ArrayDeque<>()).addLast(new long[]{System.currentTimeMillis(), got.size}); if (q != null) tell(q, id, "h", got.sum);

@@ -1,20 +1,38 @@
-feast1 stills wide star,midnight,slam
-feast2 stills wide boots,sing,slide,ride
-feast3 stills wide scoop,nose,cobra,bus
-feast4 stills wide swim,maestro,round,snowman
-feast5 stills wide drop,troika,bomber,rocket
-feast6 stills wide sledge
-feast7 stills wide dark,alive,where,sixth,links
-feast8 stills tall slide,scoop,nose,bus,maestro,round
-feast9 stills tall sledge
-feast10 stills wide feast,first,fifth,drinks
-feast11 stills wide feast,first,fifth,drinks
-feast12 stills tall alive,where,sixth,links
-feast13 stills wide star,first,boots
-feast14 stills wide slide,scoop,sledge
-feast15 stills wide nose,cobra,bus,maestro
-feast16 stills tall ride,sledge,maestro
-feast17 stills wide star,midnight,cobra,maestro
-feast18 stills tall alive,where,sixth
-feast19 stills wide troika,links,rocket
-feast20 stills tall star,cobra,maestro,links
+feast1 roll tall 60 4 drop*4,troika*5,bomber*4:0:89
+feast2 roll tall 60 4 bomber*4:89:103,rocket*4,sledge*6,dark*2:0:47
+feast3 roll tall 60 4 dark*2:47:154,alive*3,where*3:0:59
+feast4 roll tall 60 4 where*3:59:265
+feast5 roll tall 60 4 where*3:265:308,sixth*3:0:163
+feast6 roll tall 60 4 sixth*3:163:180,links*3:0:184
+feast7 roll tall 60 4 links*3:184:386
+feast8 roll tall 60 4 feast*3,first*3:0:78
+feast9 roll tall 60 4 first*3:78:102,fifth*3,drinks*3
+feast10 roll tall 60 4 cobra*5,star*3:0:62
+feast11 roll tall 60 4 maestro*3,star*3:62:129,midnight*4
+feast12 roll tall 60 4 slam*4,boots*4:0:33
+feast13 roll tall 60 4 boots*4:33:155,sing*4:0:83
+feast14 roll tall 60 4 sing*4:83:154,slide*5
+feast15 roll tall 60 4 ride*5
+feast16 roll tall 60 4 scoop*5
+feast17 roll tall 60 4 nose*4,bus*3:0:82
+feast18 roll tall 60 4 bus*3:82:180,swim*5:0:126
+feast19 roll tall 60 4 swim*5:126:154,round*4,snowman*5
+feast20 roll wide 60 4 drop*4,troika*5,bomber*4:0:89
+feast21 roll wide 60 4 bomber*4:89:103,rocket*4,sledge*6,dark*2:0:47
+feast22 roll wide 60 4 dark*2:47:154,alive*3,where*3:0:59
+feast23 roll wide 60 4 where*3:59:265
+feast24 roll wide 60 4 where*3:265:308,sixth*3:0:163
+feast25 roll wide 60 4 sixth*3:163:180,links*3:0:184
+feast26 roll wide 60 4 links*3:184:386
+feast27 roll wide 60 4 feast*3,first*3:0:78
+feast28 roll wide 60 4 first*3:78:102,fifth*3,drinks*3
+feast29 roll wide 60 4 cobra*5,star*3:0:62
+feast30 roll wide 60 4 maestro*3,star*3:62:129,midnight*4
+feast31 roll wide 60 4 slam*4,boots*4:0:33
+feast32 roll wide 60 4 boots*4:33:155,sing*4:0:83
+feast33 roll wide 60 4 sing*4:83:154,slide*5
+feast34 roll wide 60 4 ride*5
+feast35 roll wide 60 4 scoop*5
+feast36 roll wide 60 4 nose*4,bus*3:0:82
+feast37 roll wide 60 4 bus*3:82:180,swim*5:0:126
+feast38 roll wide 60 4 swim*5:126:154,round*4,snowman*5

@@ -155,13 +155,13 @@ public final class Captive {
         ItemGroupEvents.modifyEntriesEvent(ResourceKey.create(Registries.CREATIVE_MODE_TAB, MonolithF35B.id("arsenal_life"))).register(e -> { for (Item i : ITEMS) e.accept(i); });
 
         UseEntityCallback.EVENT.register((p, l, hand, e, hit) -> {
-            if (held(p)) return InteractionResult.FAIL;                                             // with his hands tied he climbs into nothing and touches nobody
+            if (held(p) || com.monolith.f35b.entity.Trunks.hidden(e)) return InteractionResult.FAIL;      // with his hands tied he climbs into nothing and touches nobody; and nobody is led out through a shut lid
             if (hand != InteractionHand.MAIN_HAND) return InteractionResult.PASS;
             if (e instanceof Player o) return touch(p, o);
             if (e instanceof MonolithVehicle && p instanceof ServerPlayer q) return seat(q, e);
             return InteractionResult.PASS;
         });
-        AttackEntityCallback.EVENT.register((p, l, hand, e, hit) -> held(p) ? InteractionResult.FAIL : InteractionResult.PASS);
+        AttackEntityCallback.EVENT.register((p, l, hand, e, hit) -> held(p) || com.monolith.f35b.entity.Trunks.hidden(e) ? InteractionResult.FAIL : InteractionResult.PASS);
         AttackBlockCallback.EVENT.register((p, l, hand, at, side) -> held(p) ? InteractionResult.FAIL : InteractionResult.PASS);
         UseBlockCallback.EVENT.register((p, l, hand, hit) -> held(p) ? InteractionResult.FAIL : InteractionResult.PASS);
         UseItemCallback.EVENT.register((p, l, hand) -> held(p) ? InteractionResult.FAIL : InteractionResult.PASS);

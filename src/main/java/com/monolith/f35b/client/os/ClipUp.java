@@ -38,6 +38,14 @@ public final class ClipUp {
             byte[] d = b; String w = wrong, s = note; Minecraft.getInstance().execute(() -> { making = -1; if (!s.isEmpty()) Os.note(s); if (d == null) { Os.note(w); return; } send(channel, film ? "video" : "music", n, d); });
         });
     }
+    /** A GIF of a film of his own: its beginning, without the sound. The server cuts it out. */
+    public static void gif(String channel, Path p) {
+        if (!one()) return; making = 0; int most = Math.min(8 << 20, Math.max(1 << 20, Os.clip));
+        Store.WORK.execute(() -> {
+            byte[] b = null; try { if (Files.size(p) <= Media.MOST * 2) { Slim.Made m = Slim.film(Files.readAllBytes(p), most, k -> making = Math.min(99, k)); if (m != null) b = m.data(); } } catch (IOException | RuntimeException | LinkageError e) { System.err.println("[monolith_f35b] gif: " + e); }
+            byte[] d = b; Minecraft.getInstance().execute(() -> { making = -1; if (d == null) { Os.note(L("Из этого видео гифка не вышла", "No GIF came of this film")); return; } send(channel, "gif", p.getFileName().toString(), d); });
+        });
+    }
     static void send(String channel, String what, String called, byte[] b) { if (!one()) return; data = b; ch = channel; kind = what; name = called; id = ++count; sent = got = 0; heard = System.currentTimeMillis(); more(); }
     /** The first piece goes alone: the answer to it says whether the file is wanted at all. */
     private static void more() {
@@ -60,6 +68,7 @@ public final class ClipUp {
             case "much" -> L("Слишком много файлов за час, попробуй позже", "Too many files in an hour, try later");
             case "busy" -> L("Сервер принимает другие файлы, повтори через минуту", "The server is taking other files, try again in a minute");
             case "long" -> L("Голосовое длиннее двух минут", "The voice message is over two minutes long");
+            case "tool" -> L("Гифку делает сервер, а на нём нет ffmpeg", "The server makes the GIF, and it has no ffmpeg");
             case "kind", "bad" -> L("Такой файл отправить нельзя: нужны mp3, ogg, wav или видео avi из игры", "This file cannot be sent: mp3, ogg, wav or a film of the game");
             default -> L("Файл не дошёл, отправь ещё раз", "The file did not arrive, send it again");
         };

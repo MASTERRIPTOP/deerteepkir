@@ -39,6 +39,8 @@ public final class Conf {
         public double warlord_hours = 3; public int warlord_warning_minutes = 5, warlord_stays_minutes = 40;
         /** The largest song or film a player may send in a message of the pocket computer, in megabytes; 0 and nobody sends any. */
         public int chat_file_mb = 24;
+        /** Songs and films of the common chat stay on the shelf of the server: how many gigabytes of them before the oldest go. */
+        public int media_shelf_gb = 4;
         /** Which version of the mod has last gone over this file. */
         public int edition;
         public double income = 1;

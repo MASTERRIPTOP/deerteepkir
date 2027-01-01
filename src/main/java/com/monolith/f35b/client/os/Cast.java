@@ -118,7 +118,10 @@ public final class Cast {
         void end() { feed.closed = true; stop(); Minecraft.getInstance().getSoundManager().stop(this); }
         boolean alive() { return !isStopped() && Minecraft.getInstance().getSoundManager().isActive(this); }
     }
-    static Voice start(Feed f, float loud, BlockPos at) { Voice v = new Voice(f, loud, at); Minecraft.getInstance().getSoundManager().play(v); return v; }
+    private static long told;
+    static Voice start(Feed f, float loud, BlockPos at) {
+        var o = Minecraft.getInstance().options; if (at == null && loud > .01f && System.currentTimeMillis() - told > 90_000 && Math.min(o.getSoundSourceVolume(SoundSource.RECORDS), o.getSoundSourceVolume(SoundSource.MASTER)) < .02f) { told = System.currentTimeMillis(); Os.note(Os.L("Ничего не слышно: в настройках звука игры «Проигрыватели и нотные блоки» на нуле", "Nothing will be heard: Jukebox/Note Blocks is at nought in the sound settings of the game")); }
+        Voice v = new Voice(f, loud, at); Minecraft.getInstance().getSoundManager().play(v); return v; }
 
     // ------------------------------------------------------------------ the own receiver
     public static double freq = 101.7; public static boolean on; public static float volume = 0.6f;
@@ -147,13 +150,18 @@ public final class Cast {
 
     // ------------------------------------------------------------------ the player
     public static java.nio.file.Path song; public static int songMs; private static int stoppedAt; private static Voice player; private static byte[] songBytes; private static long songBegun; public static boolean shuffle; static List<java.nio.file.Path> list = List.of(); static Reel.Film film;
+    /** What a file is called whose name on the disk says nothing. */
+    private static final Map<java.nio.file.Path, String> NAMES = new java.util.concurrent.ConcurrentHashMap<>();
+    static void called(java.nio.file.Path p, String n) { NAMES.put(p, n); }
+    public static String title(java.nio.file.Path p) { String n = NAMES.get(p); return n != null ? n : Media.title(p); }
+    private static boolean film(byte[] b) { return b.length > 300 && b[0] == 'R' && b[1] == 'I' && b[8] == 'A' && b[9] == 'V' && b[10] == 'I'; }
     public static boolean playing() { return player != null; }
     public static int at() { if (player == null) return stoppedAt; Feed f = player.feed; return (int) Math.max(0, Math.min(songMs, f.from + (now() - f.begun))); }
     public static void play(java.nio.file.Path p, List<java.nio.file.Path> among) {
         stop(); song = p; list = among; stoppedAt = 0; songMs = 0; songBytes = null; film = null; if (on) on(false); watch(null);
         Store.WORK.execute(() -> {
             byte[] b; Reel.Film fi = null; int ms;
-            try { if (java.nio.file.Files.size(p) > Media.MOST * 2) throw new java.io.IOException("too large"); b = java.nio.file.Files.readAllBytes(p); ms = Media.millis(b); if (p.toString().matches(Media.VIDEO)) { fi = new Reel.Film(b); b = fi.sound; ms = fi.ms(); } else if (com.monolith.f35b.os.Fit.opus(b)) try { byte[] w = com.monolith.f35b.os.Fit.voice(b); if (w != null) { b = w; ms = Media.millis(w); } } catch (com.monolith.f35b.os.Fit.No e) { throw new java.io.IOException("too long"); } } catch (java.io.IOException | RuntimeException e) { Minecraft.getInstance().execute(() -> { song = null; Os.note(Os.L("Не открывается: ", "Cannot open: ") + p.getFileName()); }); return; }
+            try { if (java.nio.file.Files.size(p) > Media.MOST * 2) throw new java.io.IOException("too large"); b = java.nio.file.Files.readAllBytes(p); ms = Media.millis(b); if (p.toString().matches(Media.VIDEO) || film(b)) { fi = new Reel.Film(b); b = fi.sound; ms = fi.ms(); } else if (com.monolith.f35b.os.Fit.opus(b)) try { byte[] w = com.monolith.f35b.os.Fit.voice(b); if (w != null) { b = w; ms = Media.millis(w); } } catch (com.monolith.f35b.os.Fit.No e) { throw new java.io.IOException("too long"); } } catch (java.io.IOException | RuntimeException e) { Minecraft.getInstance().execute(() -> { song = null; Os.note(Os.L("Не открывается: ", "Cannot open: ") + title(p)); }); return; }
             byte[] got = b; Reel.Film g = fi; int m = ms;
             Minecraft.getInstance().execute(() -> { if (song != p) return; songBytes = got; songMs = m; film = g; go(0); });
         });
@@ -162,13 +170,13 @@ public final class Cast {
     public static void go(int ms) {
         if (songBytes == null) return; Play.pause(); if (player != null) player.end(); player = null; stoppedAt = Math.max(0, Math.min(songMs, ms));
         if (on) on(false); watch(null);
-        try { player = start(songBytes.length == 0 ? new Mute(stoppedAt) : new FileFeed(songBytes, stoppedAt), volume, null); songBegun = System.currentTimeMillis(); } catch (java.io.IOException e) { Os.note(Os.L("Не играет: ", "Cannot play: ") + song.getFileName()); }
+        try { player = start(songBytes.length == 0 ? new Mute(stoppedAt) : new FileFeed(songBytes, stoppedAt), volume, null); songBegun = System.currentTimeMillis(); } catch (java.io.IOException e) { Os.note(Os.L("Не играет: ", "Cannot play: ") + title(song)); }
     }
     /** A film without sound still has a clock. */
     static final class Mute extends Feed { Mute(int ms) { super(true); from = ms; } @Override int fill(short[] s, int at, int n) { return clock() - begun + from > songMs ? 0 : n; } }
     public static void pause() { if (player == null) return; stoppedAt = at(); player.end(); player = null; }
     public static void stop() { pause(); song = null; stoppedAt = 0; film = null; songBytes = null; }
-    public static void skip(int d) { if (list.isEmpty() || song == null) return; int i = list.indexOf(song), n = list.size(); play(list.get(shuffle && n > 1 ? Math.floorMod(i + 1 + HISS.nextInt(n - 1), n) : Math.floorMod(i + d, n)), list); }
+    public static void skip(int d) { if (Lib.skip(d)) return; if (list.isEmpty() || song == null) return; int i = list.indexOf(song), n = list.size(); play(list.get(shuffle && n > 1 ? Math.floorMod(i + 1 + HISS.nextInt(n - 1), n) : Math.floorMod(i + d, n)), list); }
     /** Bars for the eye; quiet when nothing plays. */
     public static float[] levels() { Voice v = radio != null ? radio : player != null ? player : tvVoice; return v == null ? new float[4] : v.feed.heard(); }
 
@@ -253,7 +261,7 @@ public final class Cast {
         cars(mc);
         if (on && (mc.level.getGameTime() & 3) == 0) receive();
         if (tv != null && now - tvSeen > 700) watch(null);
-        if (player != null) { player.loud = volume; if (!player.alive() && now - songBegun > 1500 || songMs > 0 && at() >= songMs) { boolean over = at() >= songMs - 1500; player.end(); player = null; if (over && list.size() > 1 && film == null) skip(1); else { stoppedAt = 0; } } }
+        if (player != null) { player.loud = volume; if (!player.alive() && now - songBegun > 1500 || songMs > 0 && at() >= songMs) { boolean over = at() >= songMs - 1500; player.end(); player = null; if (over && film == null && Lib.skip(1)) { stoppedAt = 0; } else if (over && list.size() > 1 && film == null) skip(1); else { stoppedAt = 0; } } }
         if ((radio != null || player != null || tvVoice != null || !SETS.isEmpty() || !CARS.isEmpty()) && mc.level.getGameTime() % 20 == 0) mc.getMusicManager().stopPlaying();
     }
     static void leave() { on(false); watch(null); stop(); for (Standing s : SETS.values()) s.v.end(); SETS.clear(); for (Standing s : CARS.values()) s.v.end(); CARS.clear(); heardIn = ""; }

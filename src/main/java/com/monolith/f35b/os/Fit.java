@@ -150,5 +150,42 @@ public final class Fit {
             for (Path f : new Path[]{a, b, log, dir}) try { Files.deleteIfExists(f); } catch (IOException ignored) { }
         }
     }
+    /**
+     * The moments of a sticker or a GIF, each as a PNG of its own. A WebM sticker is asked of the one reader that knows what of it one sees through; where
+     * there is none the other one has to do.
+     */
+    static List<byte[]> moments(byte[] raw, String in, boolean still, int side, int most, int ms) throws IOException, InterruptedException {
+        for (String by : in.equals("mkv") ? new String[]{"libvpx-vp9", ""} : new String[]{""}) {
+            Path dir = Files.createTempDirectory("monolith-fit"), a = dir.resolve("in." + in);
+            try {
+                Files.write(a, raw); List<String> c = new ArrayList<>(polite() ? List.of("nice", "-n", "10") : List.of()); c.addAll(List.of(tool(), "-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-threads", "2", "-protocol_whitelist", "file")); if (!by.isEmpty()) c.addAll(List.of("-c:v", by));
+                c.addAll(List.of("-i", a.toString(), "-an", "-vf", (still ? "" : String.format(Locale.ROOT, "fps=%.3f,", 1000.0 / ms)) + "scale=w='min(" + side + ",iw)':h='min(" + side + ",ih)':force_original_aspect_ratio=decrease:flags=lanczos,format=rgba", "-frames:v", "" + most, dir.resolve("m%03d.png").toString()));
+                Process p = new ProcessBuilder(c).directory(dir.toFile()).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start(); p.getOutputStream().close(); if (!p.waitFor(25, TimeUnit.SECONDS)) { p.destroyForcibly(); p.waitFor(5, TimeUnit.SECONDS); continue; }
+                List<byte[]> l = new ArrayList<>(); for (int i = 1; i <= most; i++) { Path f = dir.resolve(String.format(Locale.ROOT, "m%03d.png", i)); if (!Files.isRegularFile(f)) break; l.add(Files.readAllBytes(f)); } if (!l.isEmpty()) return l;
+            } finally { try (var s = Files.list(dir)) { for (Path f : s.toList()) Files.deleteIfExists(f); } catch (IOException e) { /* the system clears its own folder */ } Files.deleteIfExists(dir); }
+        }
+        return List.of();
+    }
+    /** From one kind of file to another for the other messenger: a WebM sticker as a GIF one sees through, a PNG as a WebP. Null when this machine cannot. */
+    static byte[] turn(byte[] raw, String in, String out) throws InterruptedException {
+        if (!ffmpeg()) return null;
+        for (String by : in.equals("mkv") ? new String[]{"libvpx-vp9", ""} : new String[]{""}) {
+            Path dir = null;
+            try {
+                dir = Files.createTempDirectory("monolith-fit"); Path a = dir.resolve("in." + in), b = dir.resolve("out." + out); Files.write(a, raw); List<String> c = new ArrayList<>(polite() ? List.of("nice", "-n", "10") : List.of()); c.addAll(List.of(tool(), "-hide_banner", "-nostdin", "-loglevel", "error", "-y", "-threads", "2", "-protocol_whitelist", "file")); if (!by.isEmpty()) c.addAll(List.of("-c:v", by)); c.addAll(List.of("-i", a.toString(), "-an"));
+                switch (out) {
+                    case "gif" -> c.addAll(List.of("-t", "12", "-vf", "fps=14,scale=w='min(320,iw)':h='min(320,ih)':force_original_aspect_ratio=decrease:flags=lanczos,split[x][y];[x]palettegen=reserve_transparent=1[p];[y][p]paletteuse=dither=bayer:bayer_scale=4", "-loop", "0"));
+                    case "webp" -> c.addAll(List.of("-vf", "scale=512:512:force_original_aspect_ratio=decrease:flags=lanczos", "-frames:v", "1", "-c:v", "libwebp", "-quality", "90"));
+                    case "png" -> c.addAll(List.of("-vf", "scale=w='min(320,iw)':h='min(320,ih)':force_original_aspect_ratio=decrease:flags=lanczos", "-frames:v", "1"));
+                    case "mp4" -> c.addAll(List.of("-t", "12", "-vf", "scale=w='min(480,iw)':h='min(480,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2", "-c:v", "libx264", "-preset", "veryfast", "-crf", "26", "-pix_fmt", "yuv420p", "-movflags", "+faststart"));
+                    default -> { return null; }
+                }
+                c.add(b.toString()); Process p = new ProcessBuilder(c).directory(dir.toFile()).redirectErrorStream(true).redirectOutput(ProcessBuilder.Redirect.DISCARD).start(); p.getOutputStream().close(); if (!p.waitFor(40, TimeUnit.SECONDS)) { p.destroyForcibly(); p.waitFor(5, TimeUnit.SECONDS); continue; }
+                if (p.exitValue() == 0 && Files.isRegularFile(b) && Files.size(b) > 64) return Files.readAllBytes(b);
+            } catch (IOException e) { System.err.println("[monolith_f35b] for the other messenger: " + e); }
+            finally { if (dir != null) try (var s = Files.list(dir)) { for (Path f : s.toList()) Files.deleteIfExists(f); Files.deleteIfExists(dir); } catch (IOException e) { /* the system clears its own folder */ } }
+        }
+        return null;
+    }
     private Fit() { }
 }

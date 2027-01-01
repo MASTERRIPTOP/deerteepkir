@@ -115,7 +115,7 @@ public final class Life {
         ServerLivingEntityEvents.ALLOW_DEATH.register(Life::mayDie);
         ServerPlayerEvents.AFTER_RESPAWN.register((old, now, alive) -> { if (!alive) { body(now).fresh(); live(now).fatal = null; } if (DOWN.remove(old.getId())) down(null); live(now).fresh = true; });
         EntitySleepEvents.STOP_SLEEPING.register((e, at) -> { if (e instanceof ServerPlayer p && p.level().getDayTime() % 24000 < 2000) body(p).slept(); });
-        UseEntityCallback.EVENT.register((p, l, hand, e, hit) -> down(p) ? InteractionResult.FAIL : hand == InteractionHand.MAIN_HAND && e instanceof Player o ? touch(p, o) : InteractionResult.PASS);      // lying he climbs into nothing
+        UseEntityCallback.EVENT.register((p, l, hand, e, hit) -> down(p) || com.monolith.f35b.entity.Trunks.hidden(e) ? InteractionResult.FAIL : hand == InteractionHand.MAIN_HAND && e instanceof Player o ? touch(p, o) : InteractionResult.PASS);      // lying he climbs into nothing
         // a man who lies wounded holds nothing but what may get him up again
         AttackEntityCallback.EVENT.register((p, l, hand, e, hit) -> down(p) ? InteractionResult.FAIL : InteractionResult.PASS);
         AttackBlockCallback.EVENT.register((p, l, hand, at, side) -> down(p) ? InteractionResult.FAIL : InteractionResult.PASS);

@@ -135,7 +135,7 @@ public final class HullClient {
         Matter.Hit h = Matter.ray(mc.level, eye, to, null);
         if (h != null) {
             double d = h.where().distanceTo(eye);
-            boolean behind = mc.hitResult != null && mc.hitResult.getType() != HitResult.Type.MISS && !led(mc.hitResult, p) && !(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult r && r.getEntity() == h.h().self()) && mc.hitResult.getLocation().distanceTo(eye) < d - 0.05;
+            boolean behind = mc.hitResult != null && mc.hitResult.getType() != HitResult.Type.MISS && !led(mc.hitResult, p) && !(mc.hitResult instanceof net.minecraft.world.phys.EntityHitResult r && (r.getEntity() == h.h().self() || com.monolith.f35b.entity.Trunks.hidden(r.getEntity()))) && mc.hitResult.getLocation().distanceTo(eye) < d - 0.05;
             if (!behind) { touch = h; Doors.Act a = Doors.ask(h, p); if (a.what() != Doors.NONE) { aim = h; act = a; } }
             if (act != null && act.what() == Doors.SEAT) places(h.h(), eye);
         }

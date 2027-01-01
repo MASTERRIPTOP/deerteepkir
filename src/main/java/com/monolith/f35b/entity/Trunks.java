@@ -49,6 +49,8 @@ public final class Trunks {
     }
 
     /** Has a box: whatever carries a crew. */
+    /** He lies in a boot: a hand or a fist from outside meets the car and never him. */
+    public static boolean hidden(Entity e) { return e != null && e.getVehicle() instanceof PickupEntity t && t.stowed() == e; }
     public static boolean has(Heavy h) { return h instanceof PickupEntity t ? t.spec.trunk > 0 : h instanceof TankEntity || h instanceof RigEntity || h instanceof TruckEntity || h instanceof HeliEntity || h instanceof AircraftEntity || h instanceof ShipEntity || h instanceof LunEntity; }
     /** Shift and a hand on it mean something else: the squad is sent out or called back. Its box is opened from inside. */
     public static boolean orders(Heavy h) { return h instanceof BradleyEntity || h instanceof HeliEntity t && t.spec().troops > 0; }

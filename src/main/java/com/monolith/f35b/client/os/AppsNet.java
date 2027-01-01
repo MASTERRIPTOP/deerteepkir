@@ -111,9 +111,10 @@ public final class AppsNet {
             boolean live = u.live; u.live &= !saying && !picking;                                              // what lies under an open panel does not take its taps
             for (Os.Msg m : l) {
                 int hh = high(u, m, mw); if (y + hh > Y && y < Y + area) {
-                    boolean mine = m.who.equals(me); int room = mw * 4 / 5, tw = Math.min(room, Math.max(Math.max(u.font.width(m.by) + u.font.width(ago(m.time)) + 16 + (m.via.isEmpty() ? 0 : 16) + (m.far.isEmpty() ? 0 : m.far.split(",").length * 15 + 12), m.foreign() ? 118 : 0), Math.max(Math.max(m.pic.isEmpty() ? 0 : picW(mw) + 8, m.fk.isEmpty() ? 0 : Math.min(room, 182)), u.lines(m.shown(), room - 8) > 1 ? room : u.font.width(m.shown()) + 8))), x = mine ? mx + mw - tw : mx;
-                    u.soft(x, y, tw, hh - 3, m.sos ? 0xFF6A2622 : mine ? mix(0xFF1C2A28, Os.accent(), 0.22f) : CARD); int bw = m.via.isEmpty() ? 0 : AppLink.badge(u, m.via, x + 4, y + 2); u.text(m.by, x + 4 + bw, y + 3, mine ? Os.accent() : MARK[Math.floorMod(m.by.hashCode(), 8)], tw - 40 - bw); String t = ago(m.time); u.end(t, x + tw - 4, y + 3, 0xFF73837D); if (!m.far.isEmpty()) { int e = x + tw - 8 - u.font.width(t); e -= AppLink.badges(u, m.far, e, y + 2); u.end("→", e - 2, y + 3, 0xFF73837D); } int ty = y + 13;
-                    if (!m.pic.isEmpty()) {                                                                // as wide as the line lets it be: a stamp of a picture shows nobody what was sent. A touch opens it over the whole screen
+                    boolean mine = m.who.equals(me), bare = m.moves() && m.text.isEmpty() && Stick.of(m).sticker() && !m.sos; int[] mv = Stick.box(m, mw); int room = mw * 4 / 5, tw = Math.min(room, Math.max(Math.max(u.font.width(m.by) + u.font.width(ago(m.time)) + 16 + (m.via.isEmpty() ? 0 : 16) + (m.far.isEmpty() ? 0 : m.far.split(",").length * 15 + 12), m.foreign() ? 118 : 0), Math.max(Math.max(m.moves() ? mv[0] + 8 : m.pic.isEmpty() ? 0 : picW(mw) + 8, m.fk.isEmpty() ? 0 : Math.min(room, 182)), u.lines(m.shown(), room - 8) > 1 ? room : u.font.width(m.shown()) + 8))), x = mine ? mx + mw - tw : mx;
+                    u.soft(x, y, tw, bare ? 13 : hh - 3, m.sos ? 0xFF6A2622 : mine ? mix(0xFF1C2A28, Os.accent(), 0.22f) : CARD); int bw = m.via.isEmpty() ? 0 : AppLink.badge(u, m.via, x + 4, y + 2); u.text(m.by, x + 4 + bw, y + 3, mine ? Os.accent() : MARK[Math.floorMod(m.by.hashCode(), 8)], tw - 40 - bw); String t = ago(m.time); u.end(t, x + tw - 4, y + 3, 0xFF73837D); if (!m.far.isEmpty()) { int e = x + tw - 8 - u.font.width(t); e -= AppLink.badges(u, m.far, e, y + 2); u.end("→", e - 2, y + 3, 0xFF73837D); } int ty = y + 13;
+                    if (m.moves()) { int px = bare && mine ? x + tw - mv[0] - 2 : x + 4; Stick.draw(u, m, px, ty + 1, mv[0], mv[1]); u.spot("move:" + m.id, px, ty + 1, mv[0], mv[1]); if (u.tapped(px, ty + 1, mv[0], mv[1])) AppsMedia.Look.open(m); ty += mv[1] + 3; }
+                    else if (!m.pic.isEmpty()) {                                                                // as wide as the line lets it be: a stamp of a picture shows nobody what was sent. A touch opens it over the whole screen
                         int pw = picW(mw), ph = pw * 9 / 16; Pics.Pic p = Pics.sent(m.pic); u.box(x + 4, ty, pw, ph, 0xFF0A0F10);
                         if (p != null && p.id != null) { if (p.w * 10 > p.h * 13 && p.w * 10 < p.h * 22) u.cover(p.id, p.w, p.h, x + 4, ty, pw, ph); else u.fit(p.id, p.w, p.h, x + 4, ty, pw, ph); u.box(x + 4 + pw - 13, ty + ph - 13, 12, 12, 0xC8101617); u.text("+", x + 4 + pw - 10, ty + ph - 11, INK); }
                         else { float k = Store.progress(m.pic); u.mid(k >= 0 ? L("загрузка ", "loading ") + (int) (k * 100) + "%" : L("загрузка…", "loading…"), x + 4, ty + ph / 2 - 4, pw, DIM); }
@@ -127,7 +128,7 @@ public final class AppsNet {
             u.live = live; u.rolled(); int fy = Y + H - 18;
             if (VoiceNote.on()) speaking(u, mx, fy, mw);
             else {
-                boolean go = u.field(text, mx, fy, mw - 144, 16); if (u.button(L("Фразы", "Phrases"), mx + mw - 142, fy, 40, 16, true, saying)) { saying = !saying; picking = false; } boolean sure = System.currentTimeMillis() - sos < 3000;
+                boolean go = u.field(text, mx, fy, mw - 124, 16); u.spot("smile", mx + mw - 122, fy, 20, 16); if (u.button("☺", mx + mw - 122, fy, 20, 16, true, saying)) { saying = !saying; picking = false; } boolean sure = System.currentTimeMillis() - sos < 3000;
                 String sends = PicUp.progress() >= 0 ? (int) (PicUp.progress() * 100) + "%" : ClipUp.busy() ? ClipUp.percent() + "%" : Os.clip > 0 ? L("Файл", "File") : L("Фото", "Photo");
                 if (u.button(sends, mx + mw - 100, fy, 34, 16, true, picking)) { picking = !picking; saying = false; if (picking) shelve(shelf); }
                 if (u.button(sure ? L("Да?", "Sure?") : "SOS", mx + mw - 64, fy, 32, 16, true, sure)) { if (sure) { Os.send("sos"); sos = 0; } else sos = System.currentTimeMillis(); }
@@ -136,8 +137,12 @@ public final class AppsNet {
                 else if (u.button("►", mx + mw - 30, fy, 30, 16) || go) { if (!text.get().isBlank()) { send(text.get(), null); text.set(""); } if (go) u.focus = text; }
             }
             if (saying) {
-                u.soft(mx, Y + 4, mw, area - 8, 0xFF101617); u.frame(mx, Y + 4, mw, area - 8, 0xFF33464A); u.text(L("Каждый прочтёт на своём языке", "Everybody reads it in his own language"), mx + 5, Y + 8, DIM, mw - 10); int cols = mw > 250 ? 3 : 2, cw = (mw - 8) / cols; o = u.roll("phrases", mx + 2, Y + 20, mw - 4, area - 26, (Phrases.ALL.length + cols - 1) / cols * 17);
-                for (int i = 0; i < Phrases.ALL.length; i++) if (u.button(Phrases.of(i), mx + 4 + i % cols * cw, Y + 20 + i / cols * 17 - o, cw - 3, 15)) { send(Phrases.code(i), null); saying = false; } u.rolled();
+                u.soft(mx, Y + 4, mw, area - 8, 0xFF101617); u.frame(mx, Y + 4, mw, area - 8, 0xFF33464A); Stick.tab = u.tabs(new String[]{L("Стикеры", "Stickers"), L("Гифки", "GIFs"), L("Фразы", "Phrases")}, Stick.tab, mx + 4, Y + 7, mw - 8, 14); int top = Y + 24, deep = area - 30;
+                if (Stick.tab < 2) { if (Stick.shelf(u, Stick.tab == 1, open, mx + 4, top, mw - 8, deep)) saying = false; }
+                else {
+                    u.text(L("Каждый прочтёт на своём языке", "Everybody reads it in his own language"), mx + 5, top, DIM, mw - 10); int cols = mw > 250 ? 3 : 2, cw = (mw - 8) / cols; o = u.roll("phrases", mx + 2, top + 12, mw - 4, deep - 12, (Phrases.ALL.length + cols - 1) / cols * 17);
+                    for (int i = 0; i < Phrases.ALL.length; i++) if (u.button(Phrases.of(i), mx + 4 + i % cols * cw, top + 12 + i / cols * 17 - o, cw - 3, 15)) { send(Phrases.code(i), null); saying = false; } u.rolled();
+                }
             }
             if (picking) {
                 u.soft(mx, Y + 4, mw, area - 8, 0xFF101617); u.frame(mx, Y + 4, mw, area - 8, 0xFF33464A); int top = Y + 20;
@@ -171,9 +176,11 @@ public final class AppsNet {
         static void say(String ch, String s, byte[] pic, String pich) { say(ch, s, pic, pich, ""); }
         /** A voice, a song or a film the server has already, by its sum. */
         static void clip(String ch, String sum) { say(ch, "", null, "", sum); }
+        /** A sticker of the mod ("st" and its name), or one that has been said before, or a GIF ("re" and the sum of its sheet). */
+        static void stick(String ch, String key, String what) { say(ch, "", null, "", key + ":" + what); }
         private static void say(String ch, String s, byte[] pic, String pich, String clip) {
             if (ch.equals("!in") || Minecraft.getInstance().player == null) return;
-            CompoundTag t = new CompoundTag(); if (!clip.isEmpty()) t.putString("clip", clip); t.putString("ch", ch.equals("all") ? "all" : ch.startsWith("f:") ? "f" : ch.startsWith("c:") ? "c" : "d"); if (ch.startsWith("d:")) { String me = Minecraft.getInstance().player.getStringUUID(); String[] w = ch.split(":"); t.putString("to", w[1].equals(me) ? w[2] : w[1]); } t.putString("text", s); if (pic != null) t.putByteArray("pic", pic); if (!pich.isEmpty()) t.putString("pich", pich); Os.send("say", t);
+            CompoundTag t = new CompoundTag(); if (clip.startsWith("st:") || clip.startsWith("re:")) t.putString(clip.substring(0, 2), clip.substring(3)); else if (!clip.isEmpty()) t.putString("clip", clip); t.putString("ch", ch.equals("all") ? "all" : ch.startsWith("f:") ? "f" : ch.startsWith("c:") ? "c" : "d"); if (ch.startsWith("d:")) { String me = Minecraft.getInstance().player.getStringUUID(); String[] w = ch.split(":"); t.putString("to", w[1].equals(me) ? w[2] : w[1]); } t.putString("text", s); if (pic != null) t.putByteArray("pic", pic); if (!pich.isEmpty()) t.putString("pich", pich); Os.send("say", t);
         }
         /** How wide a photograph stands in a line of the talk. */
         private static int picW(int mw) { return Math.max(104, Math.min(mw * 4 / 5 - 8, 200)); }
@@ -196,7 +203,7 @@ public final class AppsNet {
             }
             u.rolled();
         }
-        private static int high(Ui u, Os.Msg m, int mw) { return 17 + (m.foreign() ? 10 : 0) + (m.text.isEmpty() ? 0 : u.lines(m.shown(), Math.min(mw * 4 / 5, 9999) - 8) * 10) + (m.pic.isEmpty() ? 0 : picW(mw) * 9 / 16 + 2) + (m.fk.isEmpty() ? 0 : 24); }
+        private static int high(Ui u, Os.Msg m, int mw) { return 17 + (m.foreign() ? 10 : 0) + (m.text.isEmpty() ? 0 : u.lines(m.shown(), Math.min(mw * 4 / 5, 9999) - 8) * 10) + (m.moves() ? Stick.box(m, mw)[1] + 3 : m.pic.isEmpty() ? 0 : picW(mw) * 9 / 16 + 2) + (m.fk.isEmpty() ? 0 : 24); }
         /** A voice, a song or a film in a message: a button that plays it here, its name, how long and how large it is, and the button that brings it into the Player. */
         private static int file(Ui u, Os.Msg m, int x, int y, int w) {
             boolean film = m.fk.equals("video"), spoken = m.fk.equals("voice"), here = Play.is(m), on = here && !Play.waiting(); int bw = 50, ix = x + 23; float k = Saved.progress(m); u.box(x, y, w, 22, 0xFF0D1314); u.spot("play:" + m.id, x + 2, y + 2, 18, 18);

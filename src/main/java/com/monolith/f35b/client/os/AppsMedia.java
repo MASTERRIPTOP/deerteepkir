@@ -87,15 +87,16 @@ public final class AppsMedia {
 
     // ================================================================== own files
     public static final class Player extends App {
-        private static int tab; private List<Path> list = List.of(); private int read = -99, tick; private static String find = ""; private final Field search = new Field(L("Поиск", "Search"), 40);
+        private static int tab; /** The shelf of the whole server, or his own files. */ private static boolean ours = true; private List<Path> list = List.of(); private int read = -99, tick; private static String find = ""; private final Field search = new Field(L("Поиск", "Search"), 40);
         public Player() { wide = 320; high = 210; search.set(find); }
         @Override public void tick() { if (++tick % 60 == 0) read = -99; }
         @Override
         public void frame(Ui u) {
-            int X = u.x + 4, w = u.w - 8; int t = u.tabs(new String[]{L("Музыка", "Music"), L("Фото", "Photos"), L("Видео", "Video")}, tab, X, u.y + 3, Math.min(180, w - 70), 14); if (t != tab) { tab = t; read = -99; } if (read != tab) { list = files(tab == 0 ? Media.SOUND : tab == 1 ? Media.PICTURE : Media.VIDEO, tab == 1); read = tab; }
+            int X = u.x + 4, w = u.w - 8; int t = u.tabs(new String[]{L("Музыка", "Music"), L("Фото", "Photos"), L("Видео", "Video")}, tab, X, u.y + 3, Math.min(150, w - 156), 14); if (tab != 1) ours = u.tabs(new String[]{L("Общее", "Shared"), L("Моё", "Mine")}, ours ? 0 : 1, X + Math.min(150, w - 156) + 4, u.y + 3, 84, 14) == 0; if (t != tab) { tab = t; read = -99; } if (read != tab) { list = files(tab == 0 ? Media.SOUND : tab == 1 ? Media.PICTURE : Media.VIDEO, tab == 1); read = tab; }
             u.field(search, X + w - 66, u.y + 3, 66, 14); find = search.get(); List<Path> l = find.isBlank() ? list : list.stream().filter(p -> p.getFileName().toString().toLowerCase(java.util.Locale.ROOT).contains(find.toLowerCase(java.util.Locale.ROOT))).toList(); int Y = u.y + 20;
             boolean film = tab == 2 && Cast.film != null; int foot = tab == 1 ? 0 : 36, H = u.h - 20 - foot;
-            if (list.isEmpty()) { u.icon("media", u.x + u.w / 2 - 24, Y + H / 2 - 50, 48); u.wrap(L("Пусто. Положи файлы в папку игры monolith/media: музыку ogg, mp3 или wav, фото png или jpg, видео avi. На компьютере их можно просто бросить в это окно.", "Empty. Put files into monolith/media beside the game: music as ogg, mp3 or wav, photos as png or jpg, films as avi. On a computer you can just drop them here."), X + 10, Y + H / 2 + 4, w - 20, DIM); }
+            if (ours && tab != 1 && !film) shared(u, X, Y, w, H);
+            else if (list.isEmpty()) { u.icon("media", u.x + u.w / 2 - 24, Y + H / 2 - 50, 48); u.wrap(L("Пусто. Положи файлы в папку игры monolith/media: музыку ogg, mp3 или wav, фото png или jpg, видео avi. На компьютере их можно просто бросить в это окно.", "Empty. Put files into monolith/media beside the game: music as ogg, mp3 or wav, photos as png or jpg, films as avi. On a computer you can just drop them here."), X + 10, Y + H / 2 + 4, w - 20, DIM); }
             else if (tab == 1) {
                 int cols = Math.max(2, w / 78), cw = (w - 2) / cols, ch = cw * 9 / 16 + 3, o = u.roll("ph", X, Y, w, H, (l.size() + cols - 1) / cols * ch); for (int i = 0; i < l.size(); i++) { int x = X + i % cols * cw, y = Y + i / cols * ch - o; if (y < Y - ch || y > Y + H) continue; Pics.Pic p = Pics.file(l.get(i), 200); u.box(x, y, cw - 3, ch - 3, 0xFF0A0F10); if (p.id != null) u.cover(p.id, p.w, p.h, x, y, cw - 3, ch - 3); if (u.in(x, y, cw - 3, ch - 3)) u.frame(x, y, cw - 3, ch - 3, Os.accent()); if (u.tapped(x, y, cw - 3, ch - 3)) Look.open(l, i); } u.rolled();
             } else if (film) {
@@ -105,11 +106,31 @@ public final class AppsMedia {
                 for (Path p : l) { if (y > Y - 15 && y < Y + H) { boolean me = p.equals(Cast.song); if (me) u.box(X, y, w - 4, 14, 0xFF2A2030); else if (u.in(X, y, w - 4, 14)) u.box(X, y, w - 4, 14, 0xFF1C2527); u.text(me && Cast.playing() ? "►" : "♪", X + 4, y + 3, me ? 0xFFEC6096 : DIM); u.text(Media.title(p), X + 16, y + 3, me ? 0xFFFFD0E4 : INK, w - 26 - (Os.boss ? 60 : 0)); if (Os.boss) { if (u.button(L("В эфир", "On air"), X + w - 58, y + 1, 50, 12)) Send.open(p, tab == 2); } u.spot("f:" + Media.title(p), X, y, 60, 14); if (u.tapped(X, y, w - 4, 14)) Cast.play(p, l); } y += 15; }
                 u.rolled();
             }
-            if (tab == 1) return; int fy = u.y + u.h - 34; u.box(u.x, fy - 2, u.w, 36, 0xFF101617); int at = Cast.at(), all = Math.max(1, Cast.songMs); u.text(Cast.song == null ? L("Ничего не играет", "Nothing is playing") : Media.title(Cast.song), X, fy + 1, INK, w - 74); u.end(time(at) + " / " + time(Cast.songMs), X + w, fy + 1, DIM);
+            if (tab == 1) return; int fy = u.y + u.h - 34; u.box(u.x, fy - 2, u.w, 36, 0xFF101617); int at = Cast.at(), all = Math.max(1, Cast.songMs); u.text(Cast.song == null ? L("Ничего не играет", "Nothing is playing") : Cast.title(Cast.song), X, fy + 1, INK, w - 74); u.end(time(at) + " / " + time(Cast.songMs), X + w, fy + 1, DIM);
             float v = u.slide("seek", at / (float) all, X, fy + 10, w); if (v != at / (float) all && !u.held && Cast.song != null) Cast.go((int) (v * all)); else if (u.held && v != at / (float) all) { u.box(X, fy + 14, (int) (w * v), 3, 0xFFEC6096); wish = v; } else if (wish >= 0) { Cast.go((int) (wish * all)); wish = -1; }
             int bx = X, by = fy + 21; if (u.button("|◄", bx, by, 22, 12)) Cast.skip(-1); if (u.button(Cast.playing() ? "||" : "►", bx + 24, by, 28, 12, Cast.song != null, false)) { if (Cast.playing()) Cast.pause(); else Cast.go(Cast.at()); } if (u.button("►|", bx + 54, by, 22, 12)) Cast.skip(1); if (u.button(L("Вперемешку", "Shuffle"), bx + 80, by, 70, 12, true, Cast.shuffle)) { Cast.shuffle = !Cast.shuffle; Os.changed(); } float q = u.slide("mvol", Cast.volume, X + w - 74, by, 74); if (q != Cast.volume) { Cast.volume = q; Os.changed(); } if (w > 260 && Cast.playing()) bars(u, bx + 156, by, w - 240, 12, 0xFFEC6096);
         }
         private float wish = -1;
+        /** What everybody has put in: a touch plays it, a button puts it among his own. */
+        private void shared(Ui u, int X, int Y, int w, int H) {
+            Lib.ask(); List<Lib.One> l = Lib.list(tab == 2, find); int top = Y; boolean bare = Lib.all.stream().noneMatch(o -> o.film() == (tab == 2));
+            if (Os.boss && !Lib.tool && Lib.heard) { int n = u.wrap(L("На сервере нет ffmpeg: видео, гифки и m4a не придут. Команда для сервера: apt install -y ffmpeg", "The server has no ffmpeg: no films, GIFs or m4a will come. For its console: apt install -y ffmpeg"), X + 3, top + 2, w - 8, AMBER); top += n + 4; }
+            if (bare && find.isBlank()) { int n = u.wrap(tab == 2 ? L("Кинь видео в наш чат в Телеграме или Дискорде, и через минуту оно появится здесь у всех.", "Send a film into our chat in Telegram or Discord, and in a minute everybody has it here.") : L("Кинь песню файлом в наш чат в Телеграме или Дискорде, и через минуту она появится здесь у всех.", "Send a song as a file into our chat in Telegram or Discord, and in a minute everybody has it here."), X + 3, top + 2, w - 8, DIM); top += n + 5; }
+            int room = Y + H - top, o = u.roll("lib" + tab, X, top, w, room, l.size() * 24), y = top - o;
+            for (Lib.One s : l) {
+                if (y > top - 24 && y < top + room) {
+                    boolean on = Lib.plays(s), comes = Lib.waits(s); int bw = w - 4, right = X + bw - 3; u.soft(X, y, bw, 22, on ? 0xFF2A2030 : u.in(X, y, bw, 22) ? 0xFF1C2527 : CARD); u.mid(on && Cast.playing() ? "||" : tab == 2 ? "►" : "♪", X + 2, y + 7, 14, on ? 0xFFEC6096 : Os.accent());
+                    boolean took = false; if (s.id() > 0 && s.mine()) { if (u.button("×", right - 14, y + 4, 14, 14)) { Os.send("shelf.del", "id", s.id()); Lib.ask(); took = true; } right -= 17; }
+                    if (s.id() > 0 && Os.boss && !s.hash().isEmpty()) { if (u.button(L("Эфир", "Air"), right - 30, y + 4, 30, 14)) { Os.send("shelf.air", "id", s.id(), "s", tab == 2 ? L("Чат ТВ", "Chat TV") : L("100.5 Чат FM", "100.5 Chat FM")); took = true; } right -= 33; }
+                    if (Lib.saved(s)) { u.mid("✓", right - 30, y + 7, 30, 0xFF7CE0A0); right -= 33; } else { if (u.button(L("Себе", "Save"), right - 30, y + 4, 30, 14)) { Lib.save(s); took = true; } right -= 33; }
+                    int tx = X + 18, tw = right - tx - 2; u.text(s.name(), tx, y + 3, on ? 0xFFFFD0E4 : INK, tw); int bx = tx; if (!s.via().isEmpty()) bx += AppLink.badge(u, s.via(), tx, y + 12);
+                    String under = comes ? Lib.coming() <= 0 ? L("сервер готовит…", "being made ready…") : L("загрузка ", "loading ") + (int) (Lib.coming() * 100) + "%" : !s.wrong().isEmpty() && s.hash().isEmpty() ? Saved.brief(s.wrong()) : s.by() + (s.secs() > 0 ? " · " + time(s.secs() * 1000) : "") + (s.size() > 0 ? " · " + AppsNet.Chat.size(s.size()) : ""); u.text(under, bx, y + 13, comes ? AMBER : !s.wrong().isEmpty() && s.hash().isEmpty() ? RED : DIM, right - bx - 2);
+                    u.spot("lib:" + s.name(), X, y, Math.max(20, tw), 22); if (!took && u.tapped(X, y, right - X, 22)) Lib.play(s, l);
+                }
+                y += 24;
+            }
+            u.rolled();
+        }
     }
     /** One picture over the whole screen. */
     public static final class Look extends Screen {
@@ -117,6 +138,9 @@ public final class AppsMedia {
         /** A photograph out of a message: its sum, and who sent it. Shown as large as the screen is, from the whole file. */
         private String sum, from = "";
         static void open(String hash, String by) { Minecraft mc = Minecraft.getInstance(); Look k = new Look(mc.screen, List.of(), 0, null); k.sum = hash; k.from = by; mc.setScreen(k); }
+        private Os.Msg moving;
+        /** A sticker or a GIF as large as the screen lets it be. */
+        static void open(Os.Msg m) { Minecraft mc = Minecraft.getInstance(); Look k = new Look(mc.screen, List.of(), 0, null); k.moving = m; k.from = m.by; mc.setScreen(k); }
         private void keep() {
             byte[] b = Store.get(sum); if (b == null || b.length < 4) return;
             try { Path d = Store.media().resolve("photo"); Files.createDirectories(d); String n = "from_" + from.replaceAll("[^A-Za-z0-9_\\-]", "") + "_" + sum.substring(0, 8) + ((b[0] & 255) == 0x89 ? ".png" : ".jpg"); Files.write(d.resolve(n), b); Os.note(L("Сохранено в «Фото»: ", "Saved to Photos: ") + n); }
@@ -127,13 +151,13 @@ public final class AppsMedia {
         private Look(Screen b, List<Path> l, int i, Pics.Pic p) { super(Component.literal("photo")); back = b; this.l = l; this.i = i; one = p; }
         @Override
         protected void init() {
-            int y = height - 22, x = width / 2; add(L("Назад", "Back"), x - 158, y, 60, this::onClose); if (sum != null) { add(L("Сохранить себе", "Save"), x - 94, y, 96, this::keep); return; } if (one != null) return; add("‹", x - 94, y, 24, () -> i = Math.floorMod(i - 1, l.size())); add("›", x - 66, y, 24, () -> i = Math.floorMod(i + 1, l.size()));
+            int y = height - 22, x = width / 2; add(L("Назад", "Back"), x - 158, y, 60, this::onClose); if (moving != null) return; if (sum != null) { add(L("Сохранить себе", "Save"), x - 94, y, 96, this::keep); return; } if (one != null) return; add("‹", x - 94, y, 24, () -> i = Math.floorMod(i - 1, l.size())); add("›", x - 66, y, 24, () -> i = Math.floorMod(i + 1, l.size()));
             add(L("На рабочий стол", "As wallpaper"), x - 38, y, 100, () -> { Os.set.wall = "photo"; Os.set.photo = l.get(i).toAbsolutePath().toString(); Os.changed(); Os.note(L("Обои заменены", "Wallpaper changed")); }); add(L("Удалить", "Delete"), x + 66, y, 60, () -> { if (sure != i) { sure = i; Os.note(L("Нажми ещё раз, чтобы удалить", "Press again to delete")); return; } try { Files.deleteIfExists(l.get(i)); } catch (IOException ignored) { } onClose(); });
         }
         private int sure = -1;
         private void add(String s, int x, int y, int w, Runnable r) { addRenderableWidget(net.minecraft.client.gui.components.Button.builder(Component.literal(s), b -> r.run()).bounds(x, y, w, 18).build()); }
         @Override public void renderBackground(GuiGraphics g, int mx, int my, float pt) { g.fill(0, 0, width, height, 0xF4060909); }
-        @Override public void render(GuiGraphics g, int mx, int my, float pt) { Ui u = new Ui(); u.g = g; Pics.Pic p = sum != null ? Pics.sent(sum, Pics.screen()) : one != null ? one : Pics.file(l.get(i), Pics.screen()); if (p != null && p.id != null) u.fit(p.id, p.w, p.h, 6, 6, width - 12, height - 34); else g.drawCenteredString(font, p != null && p.bad ? L("Не открывается", "Cannot open") : "…", width / 2, height / 2, 0xFF8FA09A); if (sum != null && !from.isEmpty()) g.drawString(font, from, x0(), height - 17, 0xFF8FA09A); super.render(g, mx, my, pt); }
+        @Override public void render(GuiGraphics g, int mx, int my, float pt) { Ui u = new Ui(); u.g = g; if (moving != null) { int s = Math.min(width - 12, height - 40); if (Stick.of(moving).sticker()) s = Math.min(s, 256); Stick.draw(u, moving, width / 2 - (width - 12) / 2, 6 + (height - 34 - Math.min(height - 34, s)) / 2, width - 12, Math.min(height - 34, s)); g.drawString(font, from, x0(), height - 17, 0xFF8FA09A); super.render(g, mx, my, pt); return; } Pics.Pic p = sum != null ? Pics.sent(sum, Pics.screen()) : one != null ? one : Pics.file(l.get(i), Pics.screen()); if (p != null && p.id != null) u.fit(p.id, p.w, p.h, 6, 6, width - 12, height - 34); else g.drawCenteredString(font, p != null && p.bad ? L("Не открывается", "Cannot open") : "…", width / 2, height / 2, 0xFF8FA09A); if (sum != null && !from.isEmpty()) g.drawString(font, from, x0(), height - 17, 0xFF8FA09A); super.render(g, mx, my, pt); }
         private int x0() { return width / 2 + 10; }
         @Override public void onClose() { minecraft.setScreen(back); }
         @Override public boolean isPauseScreen() { return false; }
