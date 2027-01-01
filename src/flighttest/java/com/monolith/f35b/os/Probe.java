@@ -9,6 +9,13 @@ import java.util.Map;
 
 /** Hands of the tests inside the network of the computers. */
 public final class Probe {
+    /** A film or a song as the computers of the mod play it. */
+    public static byte[] made(String kind, String name, byte[] raw) throws Exception { try { return Fit.make(kind, name, raw).data(); } catch (Fit.No e) { throw new java.io.IOException(e.why); } }
+    /** What stands on the shelf of the server: kind, name, whether its file is here. And the same after it has been written down and read again. */
+    public static List<String> shelf(boolean again) {
+        if (again) { Shelf.save(); Shelf.load(); }
+        try { var f = Shelf.class.getDeclaredField("ALL"); f.setAccessible(true); List<String> l = new java.util.ArrayList<>(); for (CompoundTag c : (List<CompoundTag>) f.get(null)) { String h = c.getStringOr("fh", ""); l.add(c.getStringOr("k", "") + "|" + c.getStringOr("n", "") + "|" + c.getStringOr("by", "") + "|" + (h.isEmpty() ? "none" : java.nio.file.Files.isRegularFile(OsServer.files().resolve(h)) ? "here" : "gone") + "|" + c.getStringOr("e", "")); } return l; } catch (ReflectiveOperationException e) { throw new IllegalStateException(e); }
+    }
     public static String turn(String text, String from) { return Talk.turn(text, from); }
     public static String lang(String s) { return Talk.lang(s); }
     /** Voice of somebody else: 24 kHz, one channel; goes the way of a real packet, forty milliseconds in each. Blocks as long as he speaks. */

@@ -49,9 +49,11 @@ public final class FakeNet {
     // ------------------------------------------------------------------ what happens over there
     public int say(String chat, String fields) { int n = ++message; JsonObject u = new JsonObject(); u.addProperty("update_id", ++update); JsonObject m = j(fields); m.addProperty("message_id", n); m.addProperty("date", System.currentTimeMillis() / 1000); m.add("chat", j(chat)); u.add("message", m); updates.add(u); return n; }
     public void event(String t, JsonObject d) { Wire w = wire; if (w != null) w.event(t, d); }
-    public String write(String channel, String guild, String fields) { String id = "88" + ++message; JsonObject m = j(fields); m.addProperty("id", id); m.addProperty("channel_id", channel); if (!guild.isEmpty()) m.addProperty("guild_id", guild); if (!m.has("type")) m.addProperty("type", 0); if (noWords && !guild.isEmpty()) m.addProperty("content", ""); if (m.has("attachments")) posts.put(id, m); event("MESSAGE_CREATE", m); return id; }
+    public String write(String channel, String guild, String fields) { String id = "88" + ++message; JsonObject m = j(fields); m.addProperty("id", id); m.addProperty("channel_id", channel); if (!guild.isEmpty()) m.addProperty("guild_id", guild); if (!m.has("type")) m.addProperty("type", 0); if (noWords && !guild.isEmpty()) m.addProperty("content", ""); posts.put(id, m); event("MESSAGE_CREATE", m); return id; }
     /** Messages with files, for a bot that asks for one again. */
     private final java.util.Map<String, JsonObject> posts = new java.util.concurrent.ConcurrentHashMap<>();
+    /** Discord has looked at the address in a message and knows now what stands there. */
+    public void embed(String id, String what) { posts.get(id).add("embeds", JsonParser.parseString("[" + what.replace('\'', '"') + "]")); }
     /** The line breaks without a word. */
     public void cut() { Wire w = wire; if (w != null) w.drop(); }
     public Got wait(int seconds, Predicate<Got> p) { long till = System.currentTimeMillis() + seconds * 1000L; while (true) { for (Got g : got) if (p.test(g)) return g; if (System.currentTimeMillis() > till) return null; try { Thread.sleep(30); } catch (InterruptedException e) { return null; } } }
@@ -85,11 +87,12 @@ public final class FakeNet {
                 else if (id.startsWith("big")) out(x, 400, "{\"ok\":false,\"error_code\":400,\"description\":\"Bad Request: file is too big\"}");
                 else out(x, 200, "{\"ok\":true,\"result\":{\"file_id\":\"p\",\"file_path\":\"photos/file_1.jpg\"}}");
             }
-            case "sendMessage", "sendPhoto", "sendVoice", "sendAudio", "sendVideo", "sendDocument" -> out(x, 200, "{\"ok\":true,\"result\":{\"message_id\":" + message + ",\"chat\":{\"id\":" + b.get("chat_id").getAsString() + "}}}");
+            case "sendMessage", "sendPhoto", "sendVoice", "sendAudio", "sendVideo", "sendDocument", "sendSticker", "sendAnimation" -> out(x, 200, "{\"ok\":true,\"result\":{\"message_id\":" + message + ",\"chat\":{\"id\":" + b.get("chat_id").getAsString() + "}}}");
             default -> out(x, 200, "{\"ok\":true,\"result\":true}");
         }
     }
     private void discord(HttpExchange x, String how, String path, JsonObject b, byte[] pic) throws IOException {
+        if (path.startsWith("/stickers/")) { byte[] d = files.get(path.substring(1)); if (d == null) { out(x, 404, "{}"); return; } x.sendResponseHeaders(200, d.length); x.getResponseBody().write(d); return; }
         if (path.startsWith("/media/") && files.containsKey(path.substring(7))) { byte[] d = files.get(path.substring(7)); x.sendResponseHeaders(200, d.length); x.getResponseBody().write(d); return; }
         if (path.startsWith("/media/")) { x.sendResponseHeaders(200, photo.length); x.getResponseBody().write(photo); return; } path = path.replaceFirst("^/api/v10", ""); String key = String.valueOf(x.getRequestHeaders().getFirst("Authorization")); boolean open = path.startsWith("/webhooks/") || path.startsWith("/interactions/");
         if (!open && (badToken || !key.equals("Bot " + DC_TOKEN))) { out(x, 401, "{\"message\":\"401: Unauthorized\",\"code\":0}"); return; } if (!String.valueOf(x.getRequestHeaders().getFirst("User-Agent")).startsWith("DiscordBot (")) { out(x, 400, "{\"message\":\"no user agent\",\"code\":1}"); return; }

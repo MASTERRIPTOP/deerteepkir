@@ -352,6 +352,13 @@ final class Sky {
     /** Land that is made while one waits: until no more of it has come for some seconds. */
     private static void grown(int most) { long end = System.currentTimeMillis() + most * 1000L; int was = -1, calm = 0, n = 0; while (System.currentTimeMillis() < end && calm < 20) { sleep(500); n = get(() -> mc.level.getChunkSource().getLoadedChunksCount()); calm = n == was && n > 400 ? calm + 1 : 0; was = n; } say("chunks here " + n); }
     private static void settle(int most) { long end = System.currentTimeMillis() + most * 1000L; int calm = 0; while (System.currentTimeMillis() < end && calm < 8) { sleep(250); calm = get(() -> mc.levelRenderer.hasRenderedAllSections()) ? calm + 1 : 0; } }
+    /** What the lamps give is reckoned beside the game, and a piece of land that is sent off before that is done arrives dark and may stay so: all of it is sent once more when nothing is left to reckon. */
+    private static void relight(String set) {
+        var srv = mc.getSingleplayerServer(); for (int i = 0; i < 120 && srv.submit(() -> srv.overworld().getLightEngine().hasLightWork()).join(); i++) sleep(250); sleep(2500);
+        int n = srv.submit(() -> { var l = srv.overworld(); int k = 0; for (var p : l.players()) { var c = p.chunkPosition(); for (int x = -11; x <= 11; x++) for (int z = -11; z <= 11; z++) if (l.getChunkSource().getChunkNow(c.x + x, c.z + z) != null) { p.connection.send(new net.minecraft.network.protocol.game.ClientboundLightUpdatePacket(new net.minecraft.world.level.ChunkPos(c.x + x, c.z + z), l.getLightEngine(), null, null)); k++; } } return k; }).join(); sleep(2500);
+        int[] b = new int[9]; if (set.equals("yard")) run(() -> { for (int i = 0; i < 9; i++) b[i] = mc.level.getBrightness(net.minecraft.world.level.LightLayer.BLOCK, net.minecraft.core.BlockPos.containing(FeastSet.YARD.x - 8 + 2 * i, FeastSet.YARD.y + 1.2, FeastSet.YARD.z - 1)); });
+        boolean dark = false; for (int q : b) dark |= q < 6; say((set.equals("yard") && dark ? "WRONG: the table is dark: " : "") + "light sent once more for " + n + " chunks; along the table " + java.util.Arrays.toString(b));
+    }
     /** Is this a place in the land that the game itself makes? */
     static boolean real(String set) { return set.equals("gorge") || set.equals("ridge") || set.equals("bend") || set.equals("south"); }
     private static void go(String set) {
@@ -362,6 +369,7 @@ final class Sky {
         if (set.equals("yard")) { int X = (int) FeastSet.YARD.x; for (int y = -64; y < 96; y += 80) order("fillbiome " + (X - 176) + " " + y + " -192 " + (X + 176) + " " + (y + 79) + " 144 minecraft:snowy_taiga"); }
         order(String.format(Locale.ROOT, "tp @a %.1f %.1f %.1f 90 20", p.x, p.y, p.z)); sleep(4000);
         if (real(set)) grown(420);
+        if (set.equals("yard") || set.equals("hill")) relight(set);
         settle(real(set) ? 420 : 120); say("the set " + set + " stands, " + (System.currentTimeMillis() - t0) / 1000 + " s, sections drawn " + get(() -> mc.levelRenderer.hasRenderedAllSections()));
     }
 
