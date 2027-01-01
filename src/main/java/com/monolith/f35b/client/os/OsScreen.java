@@ -77,7 +77,7 @@ public final class OsScreen extends Screen {
         long up = System.currentTimeMillis() - booted;
         if (up < 1300) boot(g, up / 1300f); else { wall(g); if (pda) pocket(); else desk(); }
         g.disableScissor();
-        Os.cards(g, left + w - 2, top + 14);
+        g.enableScissor(left, top, left + w, top + h); Os.cards(g, left + w - 2, top + 14); g.disableScissor();          // a card slides in from behind the frame, not over it
     }
     private void wall(GuiGraphics g) {
         if (Os.set.wall.equals("photo") && !Os.set.photo.isEmpty()) { Pics.Pic p = Pics.file(Path.of(Os.set.photo), 960); if (p.id != null) { u.cover(p.id, p.w, p.h, left, top, w, h); return; } if (p.bad) { Os.set.wall = "lines"; Os.changed(); } }
