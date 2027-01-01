@@ -249,6 +249,7 @@ public class Autopilot implements ClientModInitializer {
                     case "drive" -> drive();
                     case "shells" -> shells(); case "npc" -> npc(); case "relics" -> relics(); case "lock" -> lock();
                     case "hover" -> hover();
+                    case "every1" -> Every.pda((Trials) this, 0, 4); case "every2" -> Every.pda((Trials) this, 1, 4); case "every3" -> Every.pda((Trials) this, 2, 4); case "every4" -> Every.pda((Trials) this, 3, 4); case "cmds" -> Every.commands((Trials) this);
                     case "night1" -> Night.things((Trials) this); case "night2" -> Night.fights((Trials) this); case "night3" -> Night.looks((Trials) this);
                     case "sling" -> sling();
                     case "strip" -> strip();

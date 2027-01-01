@@ -43,8 +43,10 @@ public final class Ui {
     /** With the corners taken off. */
     public void soft(int a, int b, int c, int d, int col) { if (c < 4 || d < 4) { box(a, b, c, d, col); return; } g.fill(a + 1, b, a + c - 1, b + 1, col); g.fill(a, b + 1, a + c, b + d - 1, col); g.fill(a + 1, b + d - 1, a + c - 1, b + d, col); }
     public void frame(int a, int b, int c, int d, int col) { g.fill(a, b, a + c, b + 1, col); g.fill(a, b + d - 1, a + c, b + d, col); g.fill(a, b + 1, a + 1, b + d - 1, col); g.fill(a + c - 1, b + 1, a + c, b + d - 1, col); }
-    public void text(String s, int a, int b, int col) { g.drawString(font, s, a, b, col, false); }
-    public String cut(String s, int room) { return font.width(s) <= room ? s : font.plainSubstrByWidth(s, Math.max(0, room - font.width("…"))) + "…"; }
+    /** For the trials, null otherwise: words that had to be cut short, that stick out of the window or stand below its edge. */
+    public static java.util.Set<String> odd; private int rolled;
+    public void text(String s, int a, int b, int col) { if (odd != null && rolled == 0 && !s.isBlank()) { if (a + font.width(s) > x + w + 2 || a < x - 2) odd.add("out " + s); if (b + 7 > y + h && b < y + h + 60) odd.add("low " + s); } g.drawString(font, s, a, b, col, false); }
+    public String cut(String s, int room) { if (font.width(s) <= room) return s; if (odd != null) odd.add("cut " + s + " in " + room); return font.plainSubstrByWidth(s, Math.max(0, room - font.width("…"))) + "…"; }
     public void text(String s, int a, int b, int col, int room) { text(cut(s, room), a, b, col); }
     public void mid(String s, int a, int b, int c, int col) { s = cut(s, c); text(s, a + (c - font.width(s)) / 2, b, col); }
     public void end(String s, int a, int b, int col) { text(s, a - font.width(s), b, col); }
@@ -87,9 +89,9 @@ public final class Ui {
         if (r[1] == 0 && key.endsWith("!")) r[0] = most;
         r[1] = all; r[0] = Math.max(0, Math.min(most, r[0]));
         if (most > 0) { int len = Math.max(12, d * d / all); box(a + c - 2, b + (int) ((d - len) * r[0] / most), 2, len, 0x80A8BCB4); }
-        g.enableScissor(a, b, a + c, b + d); return (int) r[0];
+        g.enableScissor(a, b, a + c, b + d); rolled++; return (int) r[0];
     }
-    public void rolled() { g.disableScissor(); }
+    public void rolled() { g.disableScissor(); rolled = Math.max(0, rolled - 1); }
     public void rollTo(String key, int v) { rolls.computeIfAbsent(key, k -> new double[2])[0] = v; }
 
     // ------------------------------------------------------------------ writing

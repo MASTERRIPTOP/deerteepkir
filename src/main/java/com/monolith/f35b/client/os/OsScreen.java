@@ -45,6 +45,8 @@ public final class OsScreen extends Screen {
     }
     /** Is this app in front of the eyes? */
     public static boolean watching(String id) { return Minecraft.getInstance().screen instanceof OsScreen s && (s.pda ? pocket != null && pocket.id.equals(id) : !WINS.isEmpty() && WINS.get(WINS.size() - 1).app.id.equals(id)); }
+    /** For the trials: the programs that have fallen over, and where. */
+    public static final java.util.Set<String> fell = java.util.Collections.newSetFromMap(new java.util.concurrent.ConcurrentHashMap<>());
     /** For the tests. */
     public static App front() { return !(Minecraft.getInstance().screen instanceof OsScreen s) ? null : s.pda ? pocket : WINS.isEmpty() ? null : WINS.get(WINS.size() - 1).app; }
     public static void home() { if (pocket != null) pocket.closed(); pocket = null; for (Win o : WINS) o.app.closed(); WINS.clear(); }
@@ -127,7 +129,7 @@ public final class OsScreen extends Screen {
     }
     private void body(App a, int x, int y, int w, int h, boolean live) {
         u.x = x; u.y = y; u.w = w; u.h = h; u.live = live; u.g.enableScissor(x, y, x + w, y + h);
-        try { a.frame(u); } catch (RuntimeException e) { System.err.println("[monolith_f35b] app " + a.id); e.printStackTrace(); u.text("Ошибка: " + e.getClass().getSimpleName(), x + 6, y + 6, Ui.RED); }
+        try { a.frame(u); } catch (RuntimeException e) { if (fell.size() < 40) fell.add(a.id + ": " + e + " at " + (e.getStackTrace().length > 0 ? e.getStackTrace()[0] : "?")); System.err.println("[monolith_f35b] app " + a.id); e.printStackTrace(); u.text("Ошибка: " + e.getClass().getSimpleName(), x + 6, y + 6, Ui.RED); }
         u.g.disableScissor(); u.live = true;
     }
 
@@ -172,7 +174,7 @@ public final class OsScreen extends Screen {
     @Override
     public boolean keyPressed(KeyEvent e) {
         if (e.key() == 256) { if (u.focus != null) u.focus = null; else if (start) start = false; else if (pda && pocket != null) back(); else onClose(); return true; }
-        if (u.focus != null) { u.focus.key(e); return true; }
+        if (u.focus != null) { App f = active(); if ((e.key() == 265 || e.key() == 264) && f != null && f.key(e)) return true; u.focus.key(e); return true; }          // up and down: what was written before, where a program remembers it
         if (com.monolith.f35b.client.KeyBinds.PDA.matches(e)) { onClose(); return true; }
         App a = active(); return a != null && a.key(e);
     }
