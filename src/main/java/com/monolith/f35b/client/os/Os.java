@@ -46,6 +46,8 @@ public final class Os {
         public int smoke = 0;
         /** Whether lamps, shots and blasts light up the land: not at all, close by, everywhere. See light.Shine. */
         public int shine = String.valueOf(System.getProperty("os.version")).startsWith("Android") ? 1 : 2;
+        /** The pictures of the machines: whole, or half as large each way for a telephone that is short of memory. See mesh.Aside. */
+        public int pics = 0;
         /** A blast at one's feet deafens for a moment. */
         public boolean earRing = true;
         /** In a tank: with the hatch shut, from inside. See cabin.Under. */

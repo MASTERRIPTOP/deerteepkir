@@ -95,11 +95,12 @@ public class LineRenderer extends EntityRenderer<LineEntity, LineRenderer.State>
             if (r.isInterface()) return Proxy.newProxyInstance(LineRenderer.class.getClassLoader(), new Class<?>[]{r.isAssignableFrom(SubmitNodeCollector.class) ? SubmitNodeCollector.class : r}, h[0]);
             return r == int.class ? (Object) 0 : r == boolean.class ? (Object) false : r == float.class ? (Object) 0f : null;
         };
+        boolean was = Aside.atOnce; Aside.atOnce = true;
         try {
             CameraRenderState cam = new CameraRenderState();
             cam.pos = Vec3.ZERO; cam.entityPos = Vec3.ZERO; cam.blockPos = net.minecraft.core.BlockPos.ZERO; cam.orientation = new Quaternionf();
             Minecraft.getInstance().getEntityRenderDispatcher().submit(inner, cam, 0, 0, 0, new PoseStack(), (SubmitNodeCollector) Proxy.newProxyInstance(LineRenderer.class.getClassLoader(), new Class<?>[]{SubmitNodeCollector.class}, h[0]));
-        } catch (RuntimeException e) { return tall; }
+        } catch (RuntimeException e) { return tall; } finally { Aside.atOnce = was; }
         int all = 0, sum = 0;
         for (int n : rungs) all += n;
         if (all == 0) return tall;

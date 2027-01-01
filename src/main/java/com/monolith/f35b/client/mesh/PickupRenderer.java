@@ -35,7 +35,7 @@ import java.util.List;
 import static com.monolith.f35b.entity.PickupEntity.*;
 
 /** The truck, its doors and lamps, and the real players in their real skins on the seats. */
-public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.State> {
+public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.State> implements Aside.Warm {
     private static final int BRIGHT = 0xF000F0;
     private static final String[] DOORS = {"door_fl", "door_fr", "door_rl", "door_rr"};
     private ObjMesh mesh;
@@ -43,6 +43,11 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
     private final net.minecraft.client.renderer.item.ItemModelResolver models;
 
     public PickupRenderer(EntityRendererProvider.Context c) { super(c); shadowRadius = 1.5f; models = c.getItemModelResolver(); }
+    private ObjMesh body(String id) {
+        if (mesh == null) { tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + id + "_mesh.skin")); mesh = ObjMesh.later(id); }
+        return mesh;
+    }
+    @Override public void warm(String id) { body(id); Aside.touch(tex); CabinMesh.of(id); }
 
     /** Somebody on board: his own render state, where he is, how he sits. */
 
@@ -122,8 +127,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
     @Override
     public void submit(State s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
         Gaze.here = Gaze.of(cam);
-        if (mesh == null) { mesh = ObjMesh.load(MonolithF35B.id("meshes/" + s.spec.id + ".obj"), MonolithF35B.id("meshes/" + s.spec.id + "_parts.json")); tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + s.spec.id + "_mesh.skin")); }
-        if (mesh.parts.isEmpty()) return;
+        if (body(s.spec.id).parts.isEmpty()) return;
         if (s.room != null) { ps.pushPose(); ps.mulPose(s.q); com.monolith.f35b.client.cabin.Under.draw(s.room, mesh, 0, (float) s.spec.cg, ps, out, cam, s.lightCoords); ps.popPose(); return; }
         com.monolith.f35b.client.suit.Liveries.begin(s);
         RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = Clear.of(tex);

@@ -19,6 +19,7 @@ public final class CrewClient implements HudElement {
 
     public static void init() {
         ClientTickEvents.START_CLIENT_TICK.register(CrewClient::tick);
+        com.monolith.f35b.client.mesh.Aside.init();
         HudElementRegistry.addLast(MonolithF35B.id("crew_hud"), new CrewClient());
     }
 

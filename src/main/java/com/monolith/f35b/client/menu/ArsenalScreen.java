@@ -22,6 +22,7 @@ public final class ArsenalScreen extends Screen {
     private float yaw = 0.62f, turn, zoom = 1, scroll, scrollTo, came = 1, tab; private boolean grab; private long idle;
     private Component said; private long saidAt;
 
+    private Catalog.Entry seen;
     public ArsenalScreen(Screen back) { super(Menu.t("arsenal")); this.back = back; }
 
     // for tests as well
@@ -47,6 +48,7 @@ public final class ArsenalScreen extends Screen {
         fit();
         Menu.hall(g, 0.10f);
         Catalog.Entry e = picked(); float t = Menu.time();
+        if (e != null && e != seen) { seen = e; List<Catalog.Entry> k = Catalog.of(group); int i = k.indexOf(e); for (int d = -1; d <= 2; d++) if (d != 0) com.monolith.f35b.client.mesh.Aside.warm(BuiltInRegistries.ENTITY_TYPE.getValue(MonolithF35B.id(k.get(Math.floorMod(i + d, k.size())).id))); }      // the ones beside it: he will leaf on
         came = Math.min(1, came + dt * 0.09f); float in = 1 - (1 - came) * (1 - came);
         if (!grab && System.nanoTime() - idle > 1_500_000_000L) turn += (0.012f - turn) * 0.05f; else if (!grab) turn *= 0.94f;
         if (!grab) yaw += turn * dt * 1.6f;

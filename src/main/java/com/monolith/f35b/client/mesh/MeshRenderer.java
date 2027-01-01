@@ -32,7 +32,7 @@ import static com.monolith.f35b.entity.AircraftEntity.*;
  * Mojang move things again that is the one method to fix. Geometry, parts and animation logic
  * are plain maths and stay valid.
  */
-public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.MeshState> {
+public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.MeshState> implements Aside.Warm {
 
     private final Identifier objId, metaId, texId;
     private final float cgHeight;
@@ -52,15 +52,17 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
     }
 
     private ObjMesh mesh() {
-        if (mesh == null) mesh = ObjMesh.load(objId, metaId);
+        if (mesh == null) mesh = ObjMesh.later(objId, metaId);
         if (counted != mesh.parts.size()) {                 // once, and once more if the key came later than the first look
             counted = mesh.parts.size(); java.util.Arrays.fill(shown, 0);
             for (String n : mesh.parts.keySet()) if (n.startsWith("st") && n.charAt(3) == '_') shown[n.charAt(2) - '0']++;
-            System.out.println("[monolith_f35b] mesh " + objId + ": "
+            if (counted > 0) System.out.println("[monolith_f35b] mesh " + objId + ": "
                     + mesh.parts.size() + " parts, " + mesh.totalQuads + " quads");
         }
         return mesh;
     }
+
+    @Override public void warm(String id) { mesh(); Aside.touch(texId); CabinMesh.of(key); }
 
     /** The tips of its wings and the mouths of its pipes, seen from the middle of its weight. */
     public record Air(org.joml.Vector3f[] tips, org.joml.Vector3f[] pipes) { }

@@ -29,11 +29,13 @@ import static com.monolith.f35b.entity.TruckEntity.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class TruckRenderer extends EntityRenderer<TruckEntity, TruckRenderer.TruckRenderState> {
+public class TruckRenderer extends EntityRenderer<TruckEntity, TruckRenderer.TruckRenderState> implements Aside.Warm {
     private final Identifier tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/himars_mesh.skin"));
     private ObjMesh mesh;
 
     public TruckRenderer(EntityRendererProvider.Context c) { super(c); shadowRadius = 2.6f; }
+    private ObjMesh body() { if (mesh == null) mesh = ObjMesh.later("himars"); return mesh; }
+    @Override public void warm(String id) { body(); Aside.touch(tex); CabinMesh.of("himars"); }
 
     public static class TruckRenderState extends EntityRenderState {
         public Quaternionf q = new Quaternionf();
@@ -67,8 +69,7 @@ public class TruckRenderer extends EntityRenderer<TruckEntity, TruckRenderer.Tru
     @Override
     public void submit(TruckRenderState s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
         Gaze.here = Gaze.of(cam);
-        if (mesh == null) mesh = ObjMesh.load(MonolithF35B.id("meshes/himars.obj"), MonolithF35B.id("meshes/himars_parts.json"));
-        if (mesh.parts.isEmpty()) return;
+        if (body().parts.isEmpty()) return;
         com.monolith.f35b.client.suit.Liveries.begin(s);
         RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = Clear.of(tex);
         int light = s.lightCoords;

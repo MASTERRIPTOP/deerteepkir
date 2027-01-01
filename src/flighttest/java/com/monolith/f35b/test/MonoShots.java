@@ -173,8 +173,8 @@ final class MonoShots {
         });
         f.take("touch", 8, "mono", (s, b, m) -> {
             dusk(m, 14500, .9); double run = b < 2 ? 0 : Math.pow(cl((b - 2) / 5.0), 1.6), mark = cl((b - 6) / .5), out = ease(cl((b - 2.7) / 5.3)); Doll d = rip(); double wall = plane(0); V3 palm = y(.34, STEP + 1.44, wall + .05); d.at(y(-.06, STEP, wall + .74), 0); d.handR = palm.add(v(.02, -.30 * (1 - cl(b / 1.5)), .40 * Math.pow(1 - cl(b / 1.7), 2))); d.headPitch = 2 + 16 * out; d.headYaw = 10 * (1 - out); d.lean = 4;
-            // from his right, close to the stone: the palm on it in front, his face behind; then away and up
-            V3 a = y(up ? 1.42 : 1.62, STEP + 1.34, wall + (up ? .52 : .46)), c = y(9, 6, wall + 20), e = y(up ? 0 : 8, up ? 22 : 19, up ? 64 : 58), eye = bend(a, c, e, out); see(m, eye, bend(y(.02, STEP + 1.50, wall + .40), y(0, 5.5, wall), y(0, up ? 39 : 37, 4), ease(cl((b - 3.3) / 4.4))), -3 * (1 - out), lerp(f.lens(54, 74), f.lens(60, 76), out)); hand(m, s, .2); jolt(m, (b - 2) * SkyScript.BEAT, .9); jolt(m, (b - 6) * SkyScript.BEAT, 1.1);
+            // from his left, close to the stone: his face before it, the palm on it behind; then away and up
+            V3 a = y(up ? -1.30 : -1.42, STEP + 1.50, wall + (up ? .34 : .28)), c = y(-9, 6, wall + 20), e = y(up ? 0 : -8, up ? 22 : 19, up ? 64 : 58), eye = bend(a, c, e, out); see(m, eye, bend(y(.10, STEP + 1.47, wall + .46), y(0, 5.5, wall), y(0, up ? 39 : 37, 4), ease(cl((b - 3.3) / 4.4))), 3 * (1 - out), lerp(f.lens(54, 74), f.lens(60, 76), out)); hand(m, s, .2); jolt(m, (b - 2) * SkyScript.BEAT, .9); jolt(m, (b - 6) * SkyScript.BEAT, 1.1);
             ink(m, d); stone(m, b < 2 ? 0 : .03 + run, mark, b > 6 ? beat(b) : .2, s); spread(m, palm.add(v(0, 0, -.02)), cl((b - 1.9) / 1.6)); if (b > 1.9) { double g = Math.exp(-(b - 1.9) * .9); m.glow(palm.add(v(0, 0, .1)), .20 + .7 * g, CORE, .8 * g + .2); m.glow(palm.add(v(0, 0, .2)), 1.5, RED, .5 * g + .15); eyes(m, d, cl((b - 1.9) * 2), m.eye); } lines(m, b > 6 ? 20 + (b - 6) * 11 : 0, 1, beat(b), s); host(m, 0, 20, 160, 14); veil(m, b < 2 ? 0 : .03 + run, 1 - out);
         });
         f.take("wave", 4, "mono", (s, b, m) -> {
@@ -187,7 +187,7 @@ final class MonoShots {
         });
         f.take("jet", 2, "mono", (s, b, m) -> {
             dusk(m, 15000, .8); V3 p = y(-62, 0, 118); double on = b < .5 ? 0 : 1; Act a = parked(m, "w3", "su57", p, 40); a.v[SkyScript.CANOPY] = 1 - ease(b / 1.5); a.v[SkyScript.ENGINE] = 1; a.v[SkyScript.AB] = on * .8; see(m, a.at(up ? 4.2 : 6.0, -.35 + .3 * s, 15.5 - 2 * s), a.at(.2, .6, 3), 3, f.lens(48, 66)); hand(m, s, .2);
-            for (int k = -1; k <= 1; k += 2) { m.glow(a.at(k * .9, -1.1, 6.6), .2, LAMP, 1.2 * on); m.glow(a.at(k * .9, -1.1, 6.6), 1.1, LAMP, .6 * on); } stone(m, 1, 1, beat(b), s);
+            for (int k = -1; k <= 1; k += 2) { m.glow(a.at(k * .9, -1.1, 6.6), .12, LAMP, 1.2 * on); m.glow(a.at(k * .9, -1.1, 6.6), .7, LAMP, .3 * on); } stone(m, 1, 1, beat(b), s);
         });
         f.take("blades", 2, "mono", (s, b, m) -> {
             dusk(m, 20600, .8); V3 p = y(66, 0, 96); Act a = land(m, "w4", "ka52", p, 330, 0); a.ch(4, .15 + .85 * ease(b / 2)).ch(5, 1); see(m, p.add(a.q.rot(v(up ? 1.6 : 2.6, .9, -8.8 + s))), p.add(v(0, up ? 3.3 : 2.9, 0)), 5, f.lens(58, 78)); hand(m, s, .25); m.glow(p.add(a.q.rot(v(0, 1.2, -5.6))), .2, LAMP, 1); m.glow(p.add(a.q.rot(v(0, 1.2, -5.6))), 1.3, LAMP, .6); stone(m, 1, 1, beat(b), s);
@@ -209,7 +209,7 @@ final class MonoShots {
         f.take("throw", 4, "feastsea", 1, this::launch, null);
         f.take("swarm", 4, "mono", 1, this::swarm, null);
         f.take("hold", 4, "mono", 1, this::hold, null);
-        f.take("whale", 4, "feastsea", .6, this::whale, this::spray);
+        f.take("whale", 4, "feastsea", 1, this::whale, null);
         f.take("giant", 4, "mono", 1, this::giant, null);
         f.take("pilot", 4, "mono", 1, this::pilot, null);
         f.take("rider", 4, "mono", 1, this::rider, null);
@@ -218,7 +218,7 @@ final class MonoShots {
         f.take("line", 8, "mono", 1, this::line, null);
         f.take("hush", 4, "mono", 1, this::hush, null);
         // ------------------------------------------------ the blow
-        f.take("volley", 8, "mono", 1, this::volley, this::powder);
+        f.take("volley", 8, "mono", 1, this::volley, null);
         f.take("salvo", 4, "mono", 1, this::salvo, null);
         f.take("dive", 4, "mono", 1, this::dive, null);
         f.take("leap", 4, "mono", .6, this::leap, null);
@@ -269,10 +269,22 @@ final class MonoShots {
     }
     /** Out of the deep with her nose up. */
     private void whale(double s, double b, Moment m) {
-        m.hour = 3400; m.flat = SEA.y; m.ground = true; double k = s * .62; V3 o = SEA.add(v(300, 0, 0)); double go = 15 * k, nose = lerp(33, 17, ease(k)); Act a = m.stand("sub2", "varshavyanka", o.add(v(go * .8, -17 + 19 * ease(k * 1.02), 0)), lie(90, nose, 0)); a.ch(4, 1).ch(7, 10); see(m, o.add(v(46, 2.3, up ? 46 : 38)), o.add(v(20 + go * .8, 9.5 + 3 * k, 0)), 0, f.lens(50, 66)); hand(m, s, .2); jolt(m, s, .7);
-        
+        m.hour = 3400; m.flat = SEA.y; m.ground = true; double k = s * .62; V3 o = SEA.add(v(300, 0, 0)); double go = 15 * k, nose = lerp(33, 17, ease(k)); Act a = m.stand("sub2", "varshavyanka", o.add(v(go * .8, -17 + 19 * ease(k * 1.02), 0)), lie(90, nose, 0)); a.ch(4, 1).ch(7, 10); see(m, o.add(v(46, 2.3, up ? 46 : 38)), o.add(v(20 + go * .8, 9.5 + 3 * k, 0)), 0, f.lens(50, 66)); hand(m, s, .2); jolt(m, s, .7); foam(m, s, o);
     }
-    private void spray(double s, double b, SkyScript.Fx x) { V3 o = SEA.add(v(312, .4, 0)); double w = 1 - .45 * cl(s / 1.5); for (int q = -1; q <= 1; q += 2) { x.many("dust", (int) (34 * w), o.add(v(4 + 9 * s, .1, q * 4.2)), 3.4, v(.05, .34, q * .10), .13); x.many("dust", (int) (16 * w), o.add(v(-6 + 9 * s, .1, q * 3.4)), 4.5, v(0, .20, q * .08), .10); } x.many("dust", (int) (22 * w), o.add(v(15 + 10 * s, .3, 0)), 2.6, v(.22, .40, 0), .18); x.many("splash", 60, o.add(v(7 * s, 0, 0)), 7, v(0, .6, 0), .35); }
+    /** Where the water cuts her at this moment: how far along, how steep she stands, how deep her middle lies, how far that has come. */
+    private static double[] cut(double s) { double k = s * .62, go = 12 * k, nose = Math.toRadians(lerp(33, 17, ease(k))), y = -17 + 19 * ease(k * 1.02), d = Math.max(-26, Math.min(33, -y / Math.sin(nose))); return new double[]{go + d * Math.cos(nose), nose, go}; }
+    /** The water she throws up, every cloud of it by its own arc: the same picture whoever draws it. */
+    private static void foam(Moment m, double s, V3 o) {
+        for (int i = 0; i < 760; i++) {                                                             // up where she comes out
+            double born = -.3 + 1.8 * odd(i, 11), t = s - born; if (t < 0 || t > 1.3) continue; double[] q = cut(Math.max(0, born)); int side = i % 2 == 0 ? 1 : -1; double y = .2 + (5.5 + 15 * Math.pow(odd(i, 13), 1.5)) * t - 9.5 * t * t; if (y < -.3) continue;
+            m.puff(o.add(v(q[0] + 2.5 - 11 * odd(i, 12) + (4 + 5 * odd(i, 15)) * t, y, side * (2.4 + 1.8 * odd(i, 16) + (1.5 + 6 * odd(i, 14)) * t))), .6 + 2.0 * t, .55 * Math.pow(1 - t / 1.3, .7));
+        }
+        for (int i = 0; i < 300; i++) {                                                             // and off her sides, back into the sea
+            double born = -.2 + 1.7 * odd(i, 21), t = s - born; if (t < 0 || t > .8) continue; double[] q = cut(Math.max(0, born)); double d = 27 * odd(i, 22), X = q[0] + d * Math.cos(q[1]); if (X > q[2] + 35 * Math.cos(q[1])) continue; double y = d * Math.sin(q[1]) + 1 - 1.2 * t - 7 * t * t; if (y < 0) continue;
+            m.puff(o.add(v(X + 7 * t, y, (i % 2 == 0 ? 1 : -1) * (3.3 + 1.2 * t))), .3 + .9 * t, .30 * (1 - t / .8));
+        }
+        double[] q = cut(s); for (int i = 0; i < 90; i++) m.puff(o.add(v(q[0] + 4 - 26 * odd(i, 31), .15, (i % 2 == 0 ? 1 : -1) * (2.5 + 4.5 * odd(i, 32)))), 1.0 + 1.1 * odd(i, 33), .34);
+    }
     /** Everything that swims. */
     private void fleet(double s, double b, Moment m) {
         Act a = carrier(m, s + 20, 2600); V3 o = a.p; String[] id = {"gorshkov", "karakurt", "karakurt", "zubr", "varshavyanka", "lazur", "raptor", "raptor", "raptor", "burlak", "rybak"}; double[][] at = {{-85, -45}, {75, -75}, {110, 30}, {-120, 40}, {55, 15}, {-60, 60}, {-34, -105}, {18, -125}, {42, -112}, {80, 85}, {-95, 105}};
@@ -329,7 +341,7 @@ final class MonoShots {
     /** The fire at the mouth of a gun: a ball, a tongue along the barrel and two wings out of the brake. g: 1 when it is young, then down to nothing. */
     private static void blast(Moment m, V3 p, V3 dir, double size, double g) {
         V3 side = dir.cross(v(0, 1, 0)).norm(); m.glow(p.add(dir.mul(.5 * size)), size * (1.1 + .7 * g), 0xFFF2D0, g); for (int k = 1; k < 6; k++) m.glow(p.add(dir.mul(size * (.5 + .72 * k))), size * (1.35 - .19 * k), k < 3 ? 0xFFDC98 : 0xFF9A48, g * (1 - .15 * k));
-        for (int q = -1; q < 2; q += 2) for (int k = 1; k < 3; k++) m.glow(p.add(side.mul(q * .8 * k * size)).add(dir.mul(-.12 * k * size)), size * (.95 - .22 * k), 0xFFC070, .85 * g); m.glow(p, 5 * size * g + 2, 0xFFB45A, .45 * g);
+        for (int q = -1; q < 2; q += 2) for (int k = 1; k < 3; k++) m.glow(p.add(side.mul(q * .8 * k * size)).add(dir.mul(-.12 * k * size)), size * (.95 - .22 * k), 0xFFC070, .85 * g); m.glow(p.add(dir.mul(size)), 3.2 * size * Math.min(1, g) + 1, 0xFFB45A, .34 * g);
     }
     /** A rocket on its way: a white head, a tongue of fire, and the smoke it leaves, from where it was let go up to here. */
     private static void rocket(Moment m, V3 from, V3 w, double d, double r, int seed) {
@@ -363,14 +375,8 @@ final class MonoShots {
     private void volley(double s, double b, Moment m) {
         day(m, 9800); double x0 = -66, gap = 9.2, z0 = 104; double[] shot = {0, 1.5}; see(m, y(lerp(-58, 42, ease(s / 3)), lerp(4.6, 3.1, s / 3), lerp(91, 88, s / 3)), y(lerp(-22, 78, ease(s / 3)), 2.2, 101), lerp(4, -3, s / 3), f.lens(58, 80));
         for (int i = 0; i < GUNS.length; i++) { double lag = .018 * (i % 4), e = 99; for (double t : shot) if (s >= t + lag) e = s - t - lag; double kick = e < 90 ? Math.exp(-e * 6) * Math.min(1, e * 60) : 0; Act a = land(m, "v" + i, GUNS[i], y(x0 + gap * i, 0, z0 + .5 * kick), 0, 0); a.q = lie(0, 1.6 * kick, 0); a.ch(4, 0).ch(5, .16).ch(30, kick); V3 muzzle = a.p.add(a.q.rot(v(0, 2.9, kind(GUNS[i]).front - 4.0)));
-            if (e < .24) blast(m, muzzle, a.q.rot(v(0, 0, -1)), 2.3 + 1.0 * odd(i, 1), 1.5 * Math.pow(1 - e / .24, 1.2)); if (e < 2.4) for (int k = 0; k < 6; k++) { double u = e * (1.3 + .5 * k); m.puff(muzzle.add(v((odd(i, k) - .5) * (1.5 + 3 * e), (odd(i, k + 7) - .3) * (1 + 2 * e), -2.2 * Math.sqrt(u) * 2.2 - k * .7)), 1.3 + 3.0 * Math.sqrt(e) + .3 * k, .42 * Math.exp(-e * 1.4)); m.puff(a.p.add(v((odd(i, k + 3) - .5) * 7, .4 + 1.2 * e, -5 + (odd(i, k + 5) - .5) * 6)), 1 + 2.2 * Math.sqrt(e), .18 * Math.exp(-e * 1.9)); } }
+            V3 out = a.q.rot(v(0, 0, -1)); if (e < .26) blast(m, muzzle, out, 2.2 + .9 * odd(i, 1), 1.35 * Math.pow(1 - e / .26, 1.2)); if (e < .8) for (int k = 0; k < 14; k++) { double far = e * (1 - .45 * e), life = .25 + .55 * odd(i * 31 + k, 2); if (e > life) continue; V3 w = out.mul(16 + 34 * odd(i * 31 + k, 3)).add(v(17 * (odd(i * 31 + k, 4) - .5), 9 * odd(i * 31 + k, 5) + 1, 9 * (odd(i * 31 + k, 6) - .5))), q = muzzle.add(w.mul(far)).add(v(0, -6 * e * e, 0)); if (q.y < .1) continue; m.glow(q, .07 + .05 * odd(k, i), 0xFFC070, 1.2 * (1 - e / life)); m.glow(q, .30, 0xFF7A28, .45 * (1 - e / life)); } if (e < 2.4) for (int k = 0; k < 6; k++) { double u = e * (1.3 + .5 * k); m.puff(muzzle.add(v((odd(i, k) - .5) * (1.5 + 3 * e), (odd(i, k + 7) - .3) * (1 + 2 * e), -2.2 * Math.sqrt(u) * 2.2 - k * .7)), 1.3 + 3.0 * Math.sqrt(e) + .3 * k, .42 * Math.exp(-e * 1.4)); double ring = (k + odd(i, k)) * 1.05, wide = 2.2 + 5.5 * Math.sqrt(e); m.puff(muzzle.add(v(Math.cos(ring) * wide, -2.6 + .9 * e, -1.5 + Math.sin(ring) * wide)), .9 + 2.0 * Math.sqrt(e), .30 * Math.exp(-e * 1.7)); m.puff(a.p.add(v((odd(i, k + 3) - .5) * 7, .4 + 1.2 * e, -5 + (odd(i, k + 5) - .5) * 6)), 1 + 2.2 * Math.sqrt(e), .20 * Math.exp(-e * 1.9)); } }
         stone(m, 1, 1, beat(b), s); hand(m, s, .35); for (double t : shot) jolt(m, s - t, 2.6);
-    }
-    /** The fire and the smoke that the game itself throws out of their barrels, and the dust they beat out of the ground. */
-    private void powder(double s, double b, SkyScript.Fx x) {
-        double x0 = -66, gap = 9.2, z0 = 104; for (double t : new double[]{0, 1.5}) { double e = s - t; if (e < -.001 || e > .30) continue; for (int i = 0; i < GUNS.length; i++) {
-            V3 p = y(x0 + gap * i, 2.9, z0 + kind(GUNS[i]).front - 4.0); if (e < .049) { x.many("great", 1, p.add(v(0, .1, -2.4)), .3, v(0, .03, -.34), .05); x.many("ball", 5, p.add(v(0, 0, -1.1)), .7, v(0, .02, -.44), .12); x.many("ball", 2, p.add(v(0, 0, -.2)), .3, v(.34, .03, .04), .05); x.many("ball", 2, p.add(v(0, 0, -.2)), .3, v(-.34, .03, .04), .05); x.many("dust", 16, p.add(v(0, -2.5, -2.2)), 2.8, v(0, .05, -.20), .30); x.many("ember", 5, p.add(v(0, 0, -1.5)), .5, v(0, .12, -.6), .25); }
-            x.many("smoke", 3, p.add(v(0, .1, -2.2 - 9 * e)), 1.0, v(0, .05, -.36), .14); x.many("dust", 3, p.add(v(0, -2.4, 3)), 3.2, v(0, .06, .05), .14); } }
     }
     private void salvo(double s, double b, Moment m) {
         day(m, 2400); String[] id = {"grad", "smerch", "tos", "uragan", "m270", "katyusha", "himars"}; see(m, y(up ? 9 : 15, 2.1, 128), y(-3, up ? 17 : 13.5, 96), -3, f.lens(66, 86)); for (int i = 0; i < id.length; i++) { Act a = land(m, "q" + i, id[i], y(-33 + 9.6 * i, 0, 104 + 1.5 * (i % 2)), 0, 0); a.ch(8, Math.toRadians(34)).ch(12, 1); V3 from = a.p.add(v(0, 3.4, -1.5)); double rate = .11 + .02 * (i % 3);

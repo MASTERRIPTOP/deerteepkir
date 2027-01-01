@@ -28,7 +28,7 @@ import org.joml.Vector3f;
 import static com.monolith.f35b.entity.TankEntity.*;
 
 /** Hull, turret and gun as meshes; every road wheel and every one of the track links laid out each frame. */
-public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRenderState> {
+public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRenderState> implements Aside.Warm {
     private static final float TH = 0.040f;
 
     /** Running gear of one vehicle: z, y, radius of the wheels at both ends, return rollers, number of links. */
@@ -60,6 +60,9 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
     private final Gear g;
     private final Identifier tex;
     private ObjMesh mesh;
+
+    private ObjMesh body() { if (mesh == null) mesh = ObjMesh.later(g.mesh); return mesh; }
+    @Override public void warm(String id) { body(); Aside.touch(tex); }
 
     public TankRenderer(EntityRendererProvider.Context c, Gear g) {
         super(c);
@@ -202,8 +205,7 @@ public class TankRenderer extends EntityRenderer<TankEntity, TankRenderer.TankRe
     @Override
     public void submit(TankRenderState s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
         Gaze.here = Gaze.of(cam);
-        if (mesh == null) mesh = ObjMesh.load(MonolithF35B.id("meshes/" + g.mesh + ".obj"), MonolithF35B.id("meshes/" + g.mesh + "_parts.json"));
-        if (mesh.parts.isEmpty()) return;
+        if (body().parts.isEmpty()) return;
         alpha = 1 - s.cloak * (s.own ? 0.62f : 0.95f - 0.03f * Mth.sin(s.ageInTicks * 0.31f));      // the crew sees a ghost, everybody else a shimmer
         com.monolith.f35b.client.suit.Liveries.begin(s); Identifier tex = com.monolith.f35b.client.suit.Liveries.skin(mesh, this.tex);
         RenderType rt = s.cloak > 0.01f ? RenderTypes.entityTranslucent(tex) : RenderTypes.entityCutoutNoCull(tex);

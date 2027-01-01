@@ -63,7 +63,7 @@ public final class Liveries {
 
     /** The sheet to draw this vehicle with. The new paint takes a second or so to dry; until then the old one shows. */
     public static Identifier skin(ObjMesh m, Identifier base) {
-        Coat c = now; if (c == null || c.camo.isEmpty() || m == null || com.monolith.f35b.guard.Guard.shut(base)) return base;
+        Coat c = now; if (c == null || c.camo.isEmpty() || m == null || com.monolith.f35b.guard.Guard.shut(base) || m.parts.isEmpty()) return base;
         Skin s = SKINS.computeIfAbsent(base.getPath() + "|" + c.camo, k -> new Skin()); s.used = System.currentTimeMillis();
         String who = c.who + base.getPath(); if (s.id != null) { if (WORN.get(who) != s) { if (WORN.size() > 400) WORN.clear(); WORN.put(who, s); } return s.id; }
         if (!s.asked && !s.failed) { int most = taken > ROOM * 3 / 4 ? LARGEST / 2 : LARGEST; if (fits(most)) { s.asked = true; String camo = c.camo; SHOP.execute(() -> work(s, m, base, camo, most)); } }      // many at once: finer sheets for the first ones only

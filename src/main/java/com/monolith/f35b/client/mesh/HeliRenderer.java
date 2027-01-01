@@ -29,11 +29,16 @@ import static com.monolith.f35b.entity.HeliEntity.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliState> {
+public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliState> implements Aside.Warm {
     private Identifier tex;
     private ObjMesh mesh;
 
     public HeliRenderer(EntityRendererProvider.Context c) { super(c); shadowRadius = 4f; }
+    private ObjMesh body(String id) {
+        if (mesh == null) { tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + id + "_mesh.skin")); mesh = ObjMesh.later(id); }
+        return mesh;
+    }
+    @Override public void warm(String id) { body(id); Aside.touch(tex); CabinMesh.of(id); }
 
     public static class HeliState extends EntityRenderState {
         public Quaternionf q = new Quaternionf();
@@ -77,11 +82,7 @@ public class HeliRenderer extends EntityRenderer<HeliEntity, HeliRenderer.HeliSt
     @Override
     public void submit(HeliState s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
         Gaze.here = Gaze.of(cam);
-        if (mesh == null) {
-            tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + s.spec.id + "_mesh.skin"));
-            mesh = ObjMesh.load(MonolithF35B.id("meshes/" + s.spec.id + ".obj"), MonolithF35B.id("meshes/" + s.spec.id + "_parts.json"));
-        }
-        if (mesh.parts.isEmpty()) return;
+        if (body(s.spec.id).parts.isEmpty()) return;
         HeliModel.Spec k = s.spec;
         double[] gun = k.gunArc, pod = k.podArc;
         com.monolith.f35b.client.suit.Liveries.begin(s);

@@ -44,7 +44,7 @@ public class ShellRenderer extends EntityRenderer<ShellEntity, ShellRenderer.Str
     private static final net.minecraft.resources.Identifier SAMS = com.monolith.f35b.MonolithF35B.id("textures/entity/sams_mesh.skin");
     /** The missile itself, its flame behind it. */
     private static void body(Streak s, PoseStack pose, SubmitNodeCollector out) {
-        if (sams == null) sams = com.monolith.f35b.client.mesh.ObjMesh.load(com.monolith.f35b.MonolithF35B.id("meshes/sams.obj"), com.monolith.f35b.MonolithF35B.id("meshes/sams_parts.json"));
+        if (sams == null) sams = com.monolith.f35b.client.mesh.ObjMesh.later("sams");
         var p = sams.get(s.body.part()); if (p == null) return; int light = s.lightCoords;
         pose.pushPose(); pose.mulPose(new org.joml.Quaternionf().rotationTo(0, 0, -1, s.dir.x, s.dir.y, s.dir.z));
         out.submitCustomGeometry(pose, RenderTypes.entityCutoutNoCull(com.monolith.f35b.guard.Guard.texture(SAMS)), (po, buf) -> p.emit(po, buf, light, 1f, 1f, 1f, 1f)); pose.popPose();
@@ -56,7 +56,7 @@ public class ShellRenderer extends EntityRenderer<ShellEntity, ShellRenderer.Str
     private static boolean store(Streak s, PoseStack pose, SubmitNodeCollector out) {
         String n = switch (s.kind) { case ShellEntity.MK82 -> "mk82"; case ShellEntity.GBU -> "gbu"; case ShellEntity.MOP -> "mop"; case ShellEntity.AGM -> "agm"; case ShellEntity.FAB -> "fab"; case ShellEntity.FOAB -> "foab"; case ShellEntity.CRUISE -> "kh101"; case ShellEntity.TORPEDO -> "torpedo"; default -> null; };
         if (n == null) return false;
-        if (stores == null) stores = com.monolith.f35b.client.mesh.ObjMesh.load(com.monolith.f35b.MonolithF35B.id("meshes/stores.obj"), com.monolith.f35b.MonolithF35B.id("meshes/stores_parts.json"));
+        if (stores == null) stores = com.monolith.f35b.client.mesh.ObjMesh.later("stores");
         var p = stores.get(n);
         if (p == null) return true;
         pose.pushPose();

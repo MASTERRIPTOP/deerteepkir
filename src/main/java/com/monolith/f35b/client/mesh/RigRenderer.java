@@ -34,7 +34,7 @@ import static com.monolith.f35b.entity.RigEntity.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRenderState> {
+public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRenderState> implements Aside.Warm {
     private static final Map<String, ObjMesh> MESHES = new HashMap<>();
     /** Drawn as copies, not where they were modelled. */
     private static final Set<String> COPIES = Set.of("wheel", "cap", "jack", "ram0", "ram1", "ram2", "missile", "road", "idler", "sprocket", "roller", "link");
@@ -46,7 +46,9 @@ public class RigRenderer extends EntityRenderer<RigEntity, RigRenderer.RigRender
     public RigRenderer(EntityRendererProvider.Context c, Rig.Spec k) { super(c); this.k = k; tex = texture(k.id); shadowRadius = k.erects ? 4f : 2.8f; }
 
     public static Identifier texture(String id) { return com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + id + "_mesh.skin")); }
-    public static ObjMesh mesh(String id) { return MESHES.computeIfAbsent(id, n -> ObjMesh.load(MonolithF35B.id("meshes/" + n + ".obj"), MonolithF35B.id("meshes/" + n + "_parts.json"))); }
+    /** Empty until it has been read, see {@link Aside}. */
+    public static ObjMesh mesh(String id) { return MESHES.computeIfAbsent(id, ObjMesh::later); }
+    @Override public void warm(String id) { mesh(k.id).parts.isEmpty(); Aside.touch(tex); CabinMesh.of(k.id); }
 
     public static class RigRenderState extends EntityRenderState {
         public Quaternionf q = new Quaternionf();

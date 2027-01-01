@@ -27,7 +27,7 @@ import java.util.Map;
  * The file is grouped ({@code g name}) into parts, and each part can be rotated on its own, which
  * is all the animation an aircraft needs: control surfaces, nozzles, gear, doors, canopy.
  */
-public class ObjMesh {
+public class ObjMesh implements Aside.Load {
 
     /** What a fire has done to a mesh: which parts are gone and how black the rest is. Set around the drawing of a wreck, on the render thread only. */
     public record Look(java.util.Set<String> gone, float tint, float edge, float[] cut) {
@@ -377,8 +377,30 @@ public class ObjMesh {
     };
     public int totalQuads;
     private Identifier from, about;
-    private boolean shut;
-    private void wake() { if (shut && com.monolith.f35b.guard.Guard.open()) { shut = false; read(from, about); } }
+    private boolean shut, aside;
+    private int used;
+    private java.util.concurrent.CompletableFuture<ObjMesh> coming;
+    private void wake() {
+        if (!aside) { if (shut && com.monolith.f35b.guard.Guard.open()) { shut = false; read(from, about); } return; }
+        used = Aside.clock;
+        if (shut) {
+            if (com.monolith.f35b.guard.Guard.shut(from)) return;
+            shut = false; Identifier o = from, m = about;
+            if (Aside.atOnce) { Aside.here(() -> { read(o, m); return null; }); return; }
+            coming = Aside.read(() -> { ObjMesh n = new ObjMesh(); n.read(o, m); return n; });
+        }
+        if (coming != null && (Aside.atOnce || coming.isDone())) take();
+    }
+    /** It is being read just now: it has no parts yet, but will have. */
+    public boolean coming() { wake(); return coming != null; }
+    @Override public boolean take() {
+        var c = coming; coming = null;
+        try { ObjMesh n = c.join(); parts.putAll(n.parts); totalQuads = n.totalQuads; } catch (RuntimeException e) { System.err.println("[monolith_f35b] failed to read mesh " + from + ": " + e); }
+        Aside.came(); return true;
+    }
+    @Override public long weight() { return totalQuads * 170L; }
+    @Override public int used() { return used; }
+    @Override public void drop() { parts.clear(); totalQuads = 0; shut = true; }
 
     public Part get(String name) { return parts.get(name); }
 
@@ -388,6 +410,14 @@ public class ObjMesh {
         if (com.monolith.f35b.guard.Guard.shut(obj)) mesh.shut = true; else mesh.read(obj, meta);
         return mesh;
     }
+    private static final Map<Identifier, ObjMesh> SHARED = new java.util.HashMap<>();
+    /** The same, read beside the game: it has no parts until it is here, see {@link Aside}. Whoever asks for the same one gets the same one: a wreck is drawn from what the machine was drawn from. */
+    public static ObjMesh later(Identifier obj, Identifier meta) {
+        ObjMesh mesh = SHARED.get(obj); if (mesh != null) return mesh;
+        mesh = new ObjMesh(); mesh.from = obj; mesh.about = meta; mesh.shut = mesh.aside = true; SHARED.put(obj, mesh); Aside.keep(mesh); mesh.wake();
+        return mesh;
+    }
+    public static ObjMesh later(String id) { return later(com.monolith.f35b.MonolithF35B.id("meshes/" + id + ".obj"), com.monolith.f35b.MonolithF35B.id("meshes/" + id + "_parts.json")); }
     /** The form the build gives the models (buildSrc, MeshPack): quads in drawing order, every corner once, the rest is differences. */
     private void unpack(byte[] all) throws java.io.IOException {
         java.nio.ByteBuffer b = java.nio.ByteBuffer.wrap(all, 5, all.length - 5);

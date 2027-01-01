@@ -153,10 +153,11 @@ public final class Hull {
         if (Math.abs(m.x) + Math.abs(m.z) > 1e-9) {
             double[] s = flat(g, b, u);
             blocked = off(s[0], u.x) || off(s[2], u.z);
-            if (blocked && step > 0 && (grounded || r.floor)) {
+            // a whole step first; under a low lintel there is no room for it, but for a sill there still is
+            if (blocked && step > 0 && (grounded || r.floor)) for (double rise = step; rise > 0.01 && blocked; rise *= 0.4) {
                 double[] q = b.clone();
                 shift(q, 0, back, 0);
-                double high = g.sweep(1, q, step);
+                double high = g.sweep(1, q, rise);
                 shift(q, 0, high, 0);
                 high += back;
                 double[] k = flat(g, q, new V3(u.x, 0, u.z));

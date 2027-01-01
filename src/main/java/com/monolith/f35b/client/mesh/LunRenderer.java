@@ -29,11 +29,13 @@ import static com.monolith.f35b.entity.LunEntity.*;
 import java.util.ArrayList;
 import java.util.List;
 
-public class LunRenderer extends EntityRenderer<LunEntity, LunRenderer.State> {
+public class LunRenderer extends EntityRenderer<LunEntity, LunRenderer.State> implements Aside.Warm {
     private final Identifier tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/lun_mesh.skin"));
     private ObjMesh mesh;
 
     public LunRenderer(EntityRendererProvider.Context c) { super(c); shadowRadius = 0f; }
+    private ObjMesh body() { if (mesh == null) mesh = ObjMesh.later("lun"); return mesh; }
+    @Override public void warm(String id) { body(); Aside.touch(tex); CabinMesh.of("lun"); }
 
     public static class State extends EntityRenderState {
         public Quaternionf q = new Quaternionf();
@@ -70,7 +72,7 @@ public class LunRenderer extends EntityRenderer<LunEntity, LunRenderer.State> {
     @Override
     public void submit(State s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
         Gaze.here = Gaze.of(cam);
-        if (mesh == null) mesh = ObjMesh.load(MonolithF35B.id("meshes/lun.obj"), MonolithF35B.id("meshes/lun_parts.json"));
+        body();
         com.monolith.f35b.client.suit.Liveries.begin(s);
         RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = Clear.of(tex);
         int light = s.lightCoords;

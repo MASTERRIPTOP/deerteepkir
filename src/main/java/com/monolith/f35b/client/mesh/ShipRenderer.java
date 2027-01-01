@@ -26,11 +26,16 @@ import java.util.List;
 
 import static com.monolith.f35b.entity.ShipEntity.*;
 
-public class ShipRenderer extends EntityRenderer<ShipEntity, ShipRenderer.State> {
+public class ShipRenderer extends EntityRenderer<ShipEntity, ShipRenderer.State> implements Aside.Warm {
     private Identifier tex;
     private ObjMesh mesh;
 
     public ShipRenderer(EntityRendererProvider.Context c) { super(c); shadowRadius = 0f; }
+    private ObjMesh body(String id) {
+        if (mesh == null) { tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + id + "_mesh.skin")); mesh = ObjMesh.later(id); }
+        return mesh;
+    }
+    @Override public void warm(String id) { body(id); Aside.touch(tex); }
 
     public static class State extends EntityRenderState {
         public Quaternionf q = new Quaternionf();
@@ -79,8 +84,7 @@ public class ShipRenderer extends EntityRenderer<ShipEntity, ShipRenderer.State>
     @Override
     public void submit(State s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
         Gaze.here = Gaze.of(cam);
-        if (mesh == null) { mesh = ObjMesh.load(MonolithF35B.id("meshes/" + s.spec.id + ".obj"), MonolithF35B.id("meshes/" + s.spec.id + "_parts.json")); tex = com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + s.spec.id + "_mesh.skin")); }
-        if (mesh.parts.isEmpty()) return;
+        if (body(s.spec.id).parts.isEmpty()) return;
         com.monolith.f35b.client.suit.Liveries.begin(s);
         RenderType solid = RenderTypes.entityCutoutNoCull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = Clear.of(tex);
         int light = s.lightCoords;

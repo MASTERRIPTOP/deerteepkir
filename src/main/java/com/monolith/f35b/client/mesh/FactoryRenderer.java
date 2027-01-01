@@ -97,6 +97,10 @@ public class FactoryRenderer extends EntityRenderer<FactoryEntity, FactoryRender
 
     /** Draws it once for nobody and keeps the corners. */
     private static Box measure(EntityRenderState inner) {
+        boolean was = Aside.atOnce; Aside.atOnce = true;                                         // what is not here cannot be measured
+        try { return corners(inner); } finally { Aside.atOnce = was; }
+    }
+    private static Box corners(EntityRenderState inner) {
         Corners k = new Corners();
         InvocationHandler[] h = new InvocationHandler[1];
         h[0] = (self, m, a) -> {
@@ -111,6 +115,10 @@ public class FactoryRenderer extends EntityRenderer<FactoryEntity, FactoryRender
         return k.box();
     }
     private static Box measure(String mesh) {
+        boolean was = Aside.atOnce; Aside.atOnce = true;
+        try { return corners(mesh); } finally { Aside.atOnce = was; }
+    }
+    private static Box corners(String mesh) {
         Corners k = new Corners();
         PoseStack ps = new PoseStack();
         for (ObjMesh.Part p : RigRenderer.mesh(file(mesh)).parts.values()) if (shows(mesh, p)) p.emit(ps.last(), k, 0, 1, 1, 1, 1);

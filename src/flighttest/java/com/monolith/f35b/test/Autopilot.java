@@ -63,7 +63,8 @@ public class Autopilot implements ClientModInitializer {
     public void onInitializeClient() {
         ClientTickEvents.END_CLIENT_TICK.register(m -> { ticks++; var t = tape; if (t != null && m.player != null) t.accept(m); });
         net.minecraft.core.Registry.register(net.minecraft.core.registries.BuiltInRegistries.ITEM, GUN, new GunItem(new net.minecraft.world.item.Item.Properties().setId(GUN)));
-        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(MonolithF35B.id("test_frames"), (g, t) -> COUNT[0]++);
+        net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry.addLast(MonolithF35B.id("test_frames"), (g, t) -> { COUNT[0]++; Lots.frame(); });
+        com.monolith.f35b.client.mesh.Aside.atOnce = true;                            // the trials take their pictures a moment after they have put something there
         Thread t = new Thread(() -> {
             try { script(); say(bad == 0 ? "ALL DONE" : "DONE, FAILED " + bad); }
             catch (Throwable e) { say("FAILED " + e); e.printStackTrace(); shot("failure"); }
@@ -205,6 +206,7 @@ public class Autopilot implements ClientModInitializer {
                     case "under" -> Rooms.live(this);
                     case "trunk" -> Lids.live(this);
                     case "flattop" -> Flattop.run(this);
+                    case "lots" -> Lots.look(this);
                     case "salon1" -> Salons.look(this, 0, 3);
                     case "salon2" -> Salons.look(this, 1, 3);
                     case "salon3" -> Salons.look(this, 2, 3);

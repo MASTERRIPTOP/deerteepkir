@@ -7,6 +7,7 @@ import com.google.gson.JsonParser;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.monolith.f35b.MonolithF35B;
+import com.monolith.f35b.client.mesh.Aside;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.renderer.texture.OverlayTexture;
 import org.joml.Quaternionf;
@@ -108,7 +109,6 @@ public final class CabinMesh {
     /** How many of the seats are for the crew; behind them those of the men in the hold. */
     public int hold;
     public final List<Plate> screens = new ArrayList<>(), dials = new ArrayList<>(), lamps = new ArrayList<>();
-    private static final Map<String, CabinMesh> ALL = new HashMap<>();
     private static final CabinMesh NONE = new CabinMesh();
 
     /** The box all of it lies in: the least and the greatest x, y, z. */
@@ -119,29 +119,39 @@ public final class CabinMesh {
     }
     /** The cabin of a vehicle, or null if it has none. */
     public static CabinMesh of(String key) {
-        CabinMesh m = ALL.get(key);
-        if (m == null) { if (com.monolith.f35b.guard.Guard.shut(MonolithF35B.id("cabins/" + key + ".bin"))) return null; ALL.put(key, m = load(key)); }        // a locked one is asked for again
-        return m == NONE ? null : m;
-    }
-
-    private static final Map<String, java.util.concurrent.CompletableFuture<CabinMesh>> COMING = new LinkedHashMap<>(16, 0.75f, true);
-    /** The same for the great rooms under the armour: read aside, so that the game does not stop for them; null until it is here. The last few stay in memory. */
-    public static CabinMesh soon(String key) {
-        CabinMesh m = ALL.get(key);
-        if (m == null) {
-            var f = COMING.get(key);
-            if (f == null) {
-                if (com.monolith.f35b.guard.Guard.shut(MonolithF35B.id("cabins/" + key + ".bin"))) return null;
-                COMING.put(key, f = java.util.concurrent.CompletableFuture.supplyAsync(() -> load(key)));
-                if (COMING.size() > 6) { var i = COMING.keySet().iterator(); i.next(); i.remove(); }
-            }
-            m = f.isCompletedExceptionally() ? NONE : f.getNow(NONE);
+        if (EMPTY.contains(key)) return null;
+        Kept k = KEPT.get(key);
+        if (k == null) {
+            var id = MonolithF35B.id("cabins/" + key + ".bin");
+            if (com.monolith.f35b.guard.Guard.shut(id)) return null;                                              // a locked one is asked for again
+            if (!com.monolith.f35b.guard.Guard.has(id)) { EMPTY.add(key); return null; }
+            KEPT.put(key, k = new Kept(Aside.atOnce ? java.util.concurrent.CompletableFuture.completedFuture(Aside.here(() -> load(key))) : Aside.read(() -> load(key))));
         }
-        return m == NONE ? null : m;
+        k.used = Aside.clock;
+        if (k.here == null) {
+            if (!k.f.isDone() && !Aside.atOnce) return null;
+            try { k.here = k.f.join(); } catch (RuntimeException e) { k.here = NONE; }
+            Aside.came();
+        }
+        return k.here == NONE ? null : k.here;
     }
+    /** One that is read beside the game and stays as long as somebody looks at it now and then. */
+    private static final class Kept { final java.util.concurrent.CompletableFuture<CabinMesh> f; CabinMesh here; int used; Kept(java.util.concurrent.CompletableFuture<CabinMesh> f) { this.f = f; } }
+    private static final Map<String, Kept> KEPT = new HashMap<>();
+    private static final java.util.Set<String> EMPTY = new java.util.HashSet<>();
+    /** The great rooms under the armour: the same. */
+    public static CabinMesh soon(String key) { return of(key); }
 
     /** Is it being read just now? */
-    public static boolean coming(String key) { var f = COMING.get(key); return f != null && !f.isDone(); }
+    public static boolean coming(String key) { var k = KEPT.get(key); return k != null && !k.f.isDone(); }
+    /** So many stay ready; of the others those go that nobody has looked at for so many ticks. */
+    public static void thin(int most, int idle) {
+        while (KEPT.size() > most) {
+            String old = null; for (var e : KEPT.entrySet()) if (e.getValue().f.isDone() && Aside.clock - e.getValue().used > idle && !e.getKey().equals("crew") && (old == null || e.getValue().used < KEPT.get(old).used)) old = e.getKey();
+            if (old == null) return;
+            KEPT.remove(old);
+        }
+    }
 
     private static CabinMesh load(String key) {
         var rm = Minecraft.getInstance().getResourceManager();

@@ -20,3 +20,19 @@ mono19 roll wide 60 4 roll*4,rail*5,swarm*4,hold*4:0:18
 mono20 roll wide 60 4 hold*4:18:90,giant*5,pilot*4,tubes*4,hush*3
 mono21 roll wide 60 4 salvo*5,dive*5,leap*5,cobra*5,boom*5
 mono22 roll wide 60 4 walker*3,post*3,edge*3
+mono23 roll tall 60 4 links*3:0:219
+mono24 roll tall 60 4 links*3:219:438
+mono25 roll tall 60 4 drift*4,volley*4
+mono26 roll tall 60 4 wave*3,jet*4,blades*4
+mono27 roll tall 60 4 whale*4
+mono28 roll tall 60 4 touch*3
+mono29 roll wide 60 4 links*3:0:219
+mono30 roll wide 60 4 links*3:219:438
+mono31 roll wide 60 4 drift*4,volley*4
+mono32 roll wide 60 4 wave*3,jet*4,blades*4
+mono33 roll wide 60 4 whale*4
+mono34 roll wide 60 4 touch*3
+mono35 stills wide jet
+mono36 stills wide touch
+mono37 stills wide whale
+mono38 stills wide volley

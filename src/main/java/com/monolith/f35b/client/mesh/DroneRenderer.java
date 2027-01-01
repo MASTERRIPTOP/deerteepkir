@@ -14,10 +14,11 @@ import net.minecraft.util.Mth;
 import net.minecraft.world.phys.AABB;
 import org.joml.Quaternionf;
 
-public class DroneRenderer extends EntityRenderer<DroneEntity, DroneRenderer.State> {
+public class DroneRenderer extends EntityRenderer<DroneEntity, DroneRenderer.State> implements Aside.Warm {
     public static class State extends EntityRenderState { public Quaternionf q = new Quaternionf(); public String id = "lis"; public float spin; public int arms; public boolean booster, chute, own, folded, wheels; public DroneModel.Spec spec = DroneModel.LIS; }
 
     public DroneRenderer(EntityRendererProvider.Context c) { super(c); shadowRadius = 0.8f; }
+    @Override public void warm(String id) { RigRenderer.mesh(id).parts.isEmpty(); Aside.touch(RigRenderer.texture(id)); }
     @Override protected float getShadowRadius(State s) { return s.id.equals("quad") ? 0.35f : super.getShadowRadius(s); }
     @Override public State createRenderState() { return new State(); }
     @Override protected AABB getBoundingBoxForCulling(DroneEntity e) { return e.getBoundingBox().inflate(Math.max(e.spec.length(), e.spec.half()), 12, Math.max(e.spec.length(), e.spec.half())); }

@@ -167,6 +167,11 @@ final class SkyFire {
         Vector3f to = new Vector3f(p).negate(); float far = to.length(); a *= Math.max(0, Math.min(1, (far - r * 0.4f) / (r * 1.6f + 1))); if (far < 1e-3f || a < 0.006f) return; to.normalize(); Vector3f u = Math.abs(to.y) > 0.95f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0), x = new Vector3f(u).cross(to).normalize().mul(r), y = new Vector3f(to).cross(x).normalize().mul(r);
         mote(new Vector3f(p).sub(x).sub(y), 0, 0, cr, cg, cb, a, light); mote(new Vector3f(p).add(x).sub(y), 1, 0, cr, cg, cb, a, light); mote(new Vector3f(p).add(x).add(y), 1, 1, cr, cg, cb, a, light); mote(new Vector3f(p).sub(x).add(y), 0, 1, cr, cg, cb, a, light);
     }
+    /** A ball of light. Its picture is as thick as it is bright, or else the haze of the day stands in the dark corners of it as a square; how strong it is lies in its colour. */
+    private static void shine(Vector3f p, float r, float a, float cr, float cg, float cb) {
+        Vector3f to = new Vector3f(p).negate(); float far = to.length(); a *= Math.max(0, Math.min(1, (far - r * 0.4f) / (r * 1.6f + 1))); if (far < 1e-3f || a < 0.006f) return; to.normalize(); Vector3f u = Math.abs(to.y) > 0.95f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0), x = new Vector3f(u).cross(to).normalize().mul(r), y = new Vector3f(to).cross(x).normalize().mul(r); float k = (float) Math.pow(Math.min(1, a), 1 / 2.2);
+        mote(new Vector3f(p).sub(x).sub(y), 0, 0, cr * k, cg * k, cb * k, 1, FULL); mote(new Vector3f(p).add(x).sub(y), 1, 0, cr * k, cg * k, cb * k, 1, FULL); mote(new Vector3f(p).add(x).add(y), 1, 1, cr * k, cg * k, cb * k, 1, FULL); mote(new Vector3f(p).sub(x).add(y), 0, 1, cr * k, cg * k, cb * k, 1, FULL);
+    }
     /** The burning thing itself: small, red through and through, so that the shader makes it shine. */
     private static void spark(Vector3f p, float r, float g, float b, float a) {
         Vector3f to = new Vector3f(p).negate(); if (to.length() < 1e-3f) return; to.normalize(); Vector3f u = Math.abs(to.y) > 0.95f ? new Vector3f(1, 0, 0) : new Vector3f(0, 1, 0), x = new Vector3f(u).cross(to).normalize(), y = new Vector3f(to).cross(x).normalize(); int S = 10;
@@ -192,7 +197,7 @@ final class SkyFire {
             for (V3[] f : FLARES) { Vector3f p = from(f[0]); float k = 0.84f + 0.16f * (float) Math.sin(time * 130 + f[0].x * 9); blob(p, 3.0f * k, 0.42f, 0.82f, 0.40f, 0.16f, FULL); blob(p, 1.2f * k, 0.75f, 1, 0.66f, 0.41f, FULL); }
             for (double[] h : FLASHES) { Vector3f p = from(new V3(h[0], h[1], h[2])); blob(p, (float) h[3] * 4.2f, 0.45f, 0.82f, 0.42f, 0.18f, FULL); blob(p, (float) h[3] * 1.8f, 0.8f, 1, 0.70f, 0.42f, FULL); } });
         if (local && !PUFFS.isEmpty()) c.commandQueue().order(1).submitCustomGeometry(ps, CLOUD, (po, b) -> { buf = b; pose = po; for (int i = 0; i < PUFFS.size(); i++) haze(PUFFS.get(i), i); });
-        if (!GLOWS.isEmpty()) c.commandQueue().order(3).submitCustomGeometry(ps, SHINE, (po, b) -> { buf = b; pose = po; for (float[] g : GLOWS) blob(from(new V3(g[0], g[1], g[2])), g[3], g[7] * .62f, g[4], g[5], g[6], FULL); });
+        if (!GLOWS.isEmpty()) c.commandQueue().order(3).submitCustomGeometry(ps, SHINE, (po, b) -> { buf = b; pose = po; for (float[] g : GLOWS) shine(from(new V3(g[0], g[1], g[2])), g[3], g[7] * .62f, g[4], g[5], g[6]); });
         if (!CONES.isEmpty() || !FLARES.isEmpty() || !FLASHES.isEmpty()) c.commandQueue().order(2).submitCustomGeometry(ps, TYPE[3], (po, b) -> { buf = b; pose = po; for (Cone k : CONES) cone(k);
             for (V3[] f : FLARES) { Vector3f p = from(f[0]); float k = 0.84f + 0.16f * (float) Math.sin(time * 130 + f[0].x * 9); spark(p, 0.24f * k, 0.84f, 0.56f, 1); spark(p, 0.17f * k, 0.94f, 0.76f, 1); }
             for (double[] h : FLASHES) { Vector3f p = from(new V3(h[0], h[1], h[2])); float w = (float) h[3]; spark(p, w * 0.55f, 0.80f, 0.42f, 0.7f); spark(p, w * 0.34f, 0.94f, 0.72f, 1); } });
