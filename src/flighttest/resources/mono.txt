@@ -1,3 +1,7 @@
+mono28 roll tall 60 4 tank*4,jet*4,blades*4
+mono38 roll wide 60 4 tank*4,jet*4,blades*4
+mono35 roll tall 60 4 roll*4
+mono37 roll wide 60 4 roll*4
 mono3 roll tall 60 4 veins*3,sign*3:0:177
 mono4 roll tall 60 4 sign*3:177:444
 mono5 roll tall 60 4 sign*3:444:540,links*3:0:171
@@ -27,14 +31,10 @@ mono24 roll tall 60 4 links*3:219:438
 mono25 roll tall 60 4 drift*4,volley*4
 mono26 roll tall 60 4 wave*3,jet*4,blades*4
 mono27 roll tall 60 4 whale*4
-mono28 roll tall 60 4 touch*3
 mono29 roll wide 60 4 links*3:0:219
 mono30 roll wide 60 4 links*3:219:438
 mono31 roll wide 60 4 drift*4,volley*4
 mono32 roll wide 60 4 wave*3,jet*4,blades*4
 mono33 roll wide 60 4 whale*4
 mono34 roll wide 60 4 touch*3
-mono35 stills wide jet
 mono36 stills wide touch
-mono37 stills wide whale
-mono38 stills wide volley
