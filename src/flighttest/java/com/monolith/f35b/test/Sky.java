@@ -358,9 +358,12 @@ final class Sky {
      */
     private static void relight(String set) {
         var srv = mc.getSingleplayerServer(); int[] b = new int[24]; int n = 0, go = 0; boolean dark = true;
-        for (; go < 6 && dark; go++) {
-            // a piece of land that left the memory and came back at once may stay switched off for the engine of light: nothing in it shines then, however often it is asked. So all of it is switched on, and every source begins anew
-            srv.submit(() -> { var l = srv.overworld(); var e = l.getChunkSource().getLightEngine(); for (long k : FeastLay.LAND) { var at = new net.minecraft.world.level.ChunkPos(k); var c = l.getChunkSource().getChunkNow(at.x, at.z); if (c == null) continue; for (int i = 0; i < c.getSectionsCount(); i++) e.updateSectionStatus(net.minecraft.core.SectionPos.of(at, c.getSectionYFromSectionIndex(i)), c.getSection(i).hasOnlyAir()); e.setLightEnabled(at, true); e.propagateLightSources(at); } }).join(); sleep(2500); for (int i = 0; i < 80 && srv.submit(() -> srv.overworld().getLightEngine().hasLightWork()).join(); i++) sleep(250); sleep(1000);
+        for (; go < 9 && dark; go++) {
+            if (go >= 1) {          // asking was not enough: they are taken out and put back, then the light has to begin anew
+                var was = srv.submit(() -> { var l = srv.overworld(); var k = new java.util.HashMap<net.minecraft.core.BlockPos, net.minecraft.world.level.block.state.BlockState>(); for (var q : FeastLay.LAMPS) if (l.isLoaded(q)) { k.put(q, l.getBlockState(q)); l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 18); } return k; }).join();
+                sleep(3000); for (int i = 0; i < 80 && srv.submit(() -> srv.overworld().getLightEngine().hasLightWork()).join(); i++) sleep(250); srv.submit(() -> was.forEach((q, s) -> srv.overworld().setBlock(q, s, 18))).join(); sleep(1000);
+            }
+            srv.submit(() -> { var l = srv.overworld(); for (var q : FeastLay.LAMPS) if (l.isLoaded(q)) l.getChunkSource().getLightEngine().checkBlock(q); }).join(); sleep(2500); for (int i = 0; i < 80 && srv.submit(() -> srv.overworld().getLightEngine().hasLightWork()).join(); i++) sleep(250); sleep(1000);
             n = srv.submit(() -> { var l = srv.overworld(); int k = 0; for (var p : l.players()) { var c = p.chunkPosition(); for (int x = -11; x <= 11; x++) for (int z = -11; z <= 11; z++) if (l.getChunkSource().getChunkNow(c.x + x, c.z + z) != null) { p.connection.send(new net.minecraft.network.protocol.game.ClientboundLightUpdatePacket(new net.minecraft.world.level.ChunkPos(c.x + x, c.z + z), l.getLightEngine(), null, null)); k++; } } return k; }).join(); sleep(2500);
             if (!set.equals("yard")) { dark = false; continue; }
             // along the table, and along the way the tank goes round the tree

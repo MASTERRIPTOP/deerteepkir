@@ -12,10 +12,10 @@ feast29 roll wide 60 4 star*3:62:129
 feast30 roll wide 60 4 scoop*5:0:77
 feast31 roll wide 60 4 scoop*5:77:154
 feast32 roll wide 60 4 star*3:62:129
-feast33 roll wide 60 4 sing*4:83:154,slide*5
-feast34 roll wide 60 4 ride*5
-feast35 roll wide 60 4 scoop*5
-feast36 roll wide 60 4 nose*4,bus*3:0:82
+feast33 roll tall 60 4 slide*5
+feast34 roll tall 60 4 first*3
+feast35 roll tall 60 4 slide*5
+feast36 roll tall 60 4 first*3
 feast37 roll wide 60 4 bus*3:82:180,swim*5:0:126
 feast38 roll wide 60 4 swim*5:126:154,round*4,snowman*5
 feast39 roll tall 60 4 first*3

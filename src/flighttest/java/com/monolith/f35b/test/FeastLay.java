@@ -21,8 +21,6 @@ final class FeastLay {
     private FeastLay() { }
     /** Where something gives light: it is asked once more when the land is there to stay. */
     static final List<BlockPos> LAMPS = new ArrayList<>();
-    /** The pieces of land that were written into. */
-    static final java.util.Set<Long> LAND = new java.util.LinkedHashSet<>();
     private static <T extends Comparable<T>> BlockState with(BlockState s, Property<T> p, String v) { return s.setValue(p, p.getValue(v).orElseThrow(() -> new IllegalArgumentException(p + " is never " + v))); }
     /** "spruce_log[axis=x]" as the game has it. */
     static BlockState block(String name) {
@@ -36,7 +34,7 @@ final class FeastLay {
             BlockState s = known.computeIfAbsent(b, FeastLay::block); var c = land.computeIfAbsent((long) (x >> 4) << 32 | (z >> 4) & 0xFFFFFFFFL, k -> l.getChunk(x >> 4, z >> 4)); n[0]++;
             if (s.getLightEmission() > 0) { lamps.add(new Lamp(new BlockPos(x, y, z), s)); return; } c.getSection(c.getSectionIndex(y)).setBlockState(x & 15, y & 15, z & 15, s, false);
         });
-        for (var c : land.values()) { LAND.add(c.getPos().toLong()); Heightmap.primeHeightmaps(c, EnumSet.of(Heightmap.Types.MOTION_BLOCKING, Heightmap.Types.WORLD_SURFACE, Heightmap.Types.OCEAN_FLOOR, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES)); c.markUnsaved(); }
+        for (var c : land.values()) { Heightmap.primeHeightmaps(c, EnumSet.of(Heightmap.Types.MOTION_BLOCKING, Heightmap.Types.WORLD_SURFACE, Heightmap.Types.OCEAN_FLOOR, Heightmap.Types.MOTION_BLOCKING_NO_LEAVES)); c.markUnsaved(); }
         for (Lamp a : lamps) { l.setBlock(a.at, a.s, 18); LAMPS.add(a.at); } Sky.say("laid " + n[0] + " blocks, " + lamps.size() + " of them give light, " + land.size() + " chunks");
     }
 }
