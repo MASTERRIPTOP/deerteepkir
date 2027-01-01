@@ -18,13 +18,8 @@ jobs:
       - name: Listen
         run: |
           sudo apt-get install -y -qq ffmpeg >/dev/null
-          pip install -q faster-whisper > pip.log 2>&1 || tail -5 pip.log
+          pip install -q faster-whisper > pip.log 2>&1 || tail -5 pip.log; pip install -q 'onnx-asr[cpu,hub]' > pip4.log 2>&1 || tail -5 pip4.log; pip install -q openai-whisper > pip5.log 2>&1 || tail -5 pip5.log
           mkdir -p out; python hear.py > out/hear.log 2>&1 && echo heard || echo "it went wrong, the words are in the sealed file"
-      - name: Without the noise
-        run: |
-          pip install -q torch==2.2.2 torchaudio==2.2.2 --index-url https://download.pytorch.org/whl/cpu > pip2.log 2>&1 || tail -5 pip2.log
-          pip install -q "numpy<2" deepfilternet soundfile > pip3.log 2>&1 || tail -5 pip3.log
-          python clean.py > out/clean.log 2>&1 && echo clean || echo "it went wrong, the words are in the sealed file"
       - name: Send it back sealed
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
