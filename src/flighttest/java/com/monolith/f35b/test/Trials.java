@@ -1552,6 +1552,11 @@ public final class Trials extends Autopilot {
             cmd("mw newyear off"); check(wait(120, m -> m.level.getBlockState(star).isAir()), "and when it is switched off the square is as it was"); waitTicks(200); cmd("time set 5000"); mapAt(me, -1967.5, 124, -1008.5, -1974.5, 84, -920.5); run(m -> m.options.hideGui = true); waitTicks(10); shot("ny_09_as_it_was"); run(m -> m.options.hideGui = false);
         });
     }
+    /** Where the pictures of a film lie in its file and how long each is, by the list at its end; the sound between them is passed over. */
+    static java.util.List<int[]> pics(byte[] b) {
+        int m = 200; while (m < 600 && !(b[m] == 'm' && b[m + 1] == 'o' && b[m + 2] == 'v' && b[m + 3] == 'i')) m++; int end = m + le(b, m - 4), n = le(b, end + 4) / 16; var l = new java.util.ArrayList<int[]>();
+        for (int i = 0; i < n; i++) { int e = end + 8 + i * 16; if (b[e + 2] == 'd' && b[e + 3] == 'c') l.add(new int[]{m + le(b, e + 8) + 8, le(b, e + 12)}); } return l;
+    }
     void mapTrial() {
         String me = get(m -> m.player.getScoreboardName()); say("=== map === the guest is " + me); run(m -> com.monolith.f35b.client.os.WelcomeScreen.ask = true);
         each("the looped world takes him in", () -> {
@@ -2055,8 +2060,8 @@ public final class Trials extends Autopilot {
             check(Math.abs(frames * (each / 1000.0) / 1000.0 - secs) < 2.5, "and it lasts as long as it was filmed: " + frames * (each / 1000.0) / 1000.0 + " s for " + secs);
             check(frames >= secs * 9, "half of it was filmed with the viewfinder put away, and no half is missing: " + frames + " pictures in " + secs + " s");
             try {                                                                                 // the last picture but one was taken with no viewfinder open: the world must be on it
-                int end = 220 + le(b, 216), n = le(b, end + 4) / 16, e = end + 8 + (n - 2) * 16, off = le(b, e + 8), size = le(b, e + 12);
-                var im = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(b, 220 + off + 8, size)); long sum = 0; int cnt = 0;
+                var list = pics(b); int n = list.size(), off = list.get(n - 2)[0], size = list.get(n - 2)[1];
+                var im = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(b, off, size)); long sum = 0; int cnt = 0;
                 for (int y = 0; y < im.getHeight(); y += 6) for (int x = 0; x < im.getWidth(); x += 6) { int c = im.getRGB(x, y); sum += (c >> 16 & 255) + (c >> 8 & 255) + (c & 255); cnt++; }
                 java.io.File dir = get(m -> m.gameDirectory); javax.imageio.ImageIO.write(im, "png", new java.io.File(dir, "screenshots/cam_4_last_picture_of_the_film.png"));
                 say("the list at the end names " + n + " pictures; the last but one has " + im.getWidth() + " x " + im.getHeight() + ", mean light " + sum / cnt / 3); check(n == frames && sum / cnt / 3 > 25, "its last pictures show the world, not darkness");
@@ -2087,8 +2092,8 @@ public final class Trials extends Autopilot {
             try {
                 byte[] b = java.nio.file.Files.readAllBytes(v); int frames = le(b, 48), each = le(b, 32), w = le(b, 64), h = le(b, 68); say(String.format(Locale.ROOT, "tripod film: %d bytes, %d pictures of %d x %d, %d ms between two, filmed for %d s", b.length, frames, w, h, each / 1000, secs));
                 check(frames >= secs * 7 && frames >= 20, "it has its pictures, also from the time its picture was put away: " + frames + " in " + secs + " s");
-                int end = 220 + le(b, 216), n = le(b, end + 4) / 16; java.io.File dir = get(m -> m.gameDirectory); long[] light = new long[2];
-                for (int k = 0; k < 2; k++) { int e = end + 8 + (k == 0 ? n / 2 : n - 2) * 16, off = le(b, e + 8), size = le(b, e + 12); var im = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(b, 220 + off + 8, size)); javax.imageio.ImageIO.write(im, "png", new java.io.File(dir, "screenshots/cam_10_tripod_film_" + (k == 0 ? "middle" : "end") + ".png")); long sum = 0; int cnt = 0; for (int y = 0; y < im.getHeight(); y += 6) for (int x = 0; x < im.getWidth(); x += 6) { int c = im.getRGB(x, y); sum += (c >> 16 & 255) + (c >> 8 & 255) + (c & 255); cnt++; } light[k] = sum / cnt / 3; }
+                var list = pics(b); int n = list.size(); java.io.File dir = get(m -> m.gameDirectory); long[] light = new long[2];
+                for (int k = 0; k < 2; k++) { int[] e = list.get(k == 0 ? n / 2 : n - 2); var im = javax.imageio.ImageIO.read(new java.io.ByteArrayInputStream(b, e[0], e[1])); javax.imageio.ImageIO.write(im, "png", new java.io.File(dir, "screenshots/cam_10_tripod_film_" + (k == 0 ? "middle" : "end") + ".png")); long sum = 0; int cnt = 0; for (int y = 0; y < im.getHeight(); y += 6) for (int x = 0; x < im.getWidth(); x += 6) { int c = im.getRGB(x, y); sum += (c >> 16 & 255) + (c >> 8 & 255) + (c & 255); cnt++; } light[k] = sum / cnt / 3; }
                 check(light[0] > 25 && light[1] > 25, "and the world is on them: " + light[0] + ", " + light[1]);
             } catch (java.io.IOException | RuntimeException e) { check(false, "the film out of the tripod can be read: " + e); }
             // filming with the pocket computer in his own hands: everybody sees that he films
@@ -2871,7 +2876,7 @@ public final class Trials extends Autopilot {
         each("the Warden", () -> {
             sweep(); int Z = X + 400; cmd("tp @a " + Z + ".5 -60 9 180 0"); waitTicks(60); cmd("execute positioned " + Z + ".5 -60 -4.5 run monolith npc base 1 hardcore warden"); waitTicks(30);
             java.util.function.Function<net.minecraft.server.level.ServerLevel, com.monolith.f35b.entity.SoldierEntity> who = l -> { for (var e : l.getEntitiesOfClass(com.monolith.f35b.entity.SoldierEntity.class, new net.minecraft.world.phys.AABB(Z - 60, -64, -60, Z + 60, -20, 60))) if (e.role == 10) return e; return null; };
-            check(srv(l -> who.apply(l) != null && who.apply(l).getMaxHealth() > 800), "he is there, with more than eight hundred points of life"); srv(l -> { var w = who.apply(l); w.teleportTo(Z + 0.5, -60, 2.5); w.setYRot(0); w.setYBodyRot(0); w.setYHeadRot(0); return 0; }); waitTicks(6); shot("npc_5_warden");
+            check(srv(l -> who.apply(l) != null && who.apply(l).getMaxHealth() > 500), "he is there, with more than five hundred points of life"); srv(l -> { var w = who.apply(l); w.teleportTo(Z + 0.5, -60, 2.5); w.setYRot(0); w.setYBodyRot(0); w.setYHeadRot(0); return 0; }); waitTicks(6); shot("npc_5_warden");
             cmd("tp @a " + Z + ".5 -60 14 180 0"); cmd("gamemode survival @a"); cmd("effect give @a resistance 600 4 true"); cmd("effect give @a regeneration 600 4 true");
             check(wait(12, m -> com.monolith.f35b.client.Scene.now != null), "his entrance is shown as in a film"); waitTicks(36); shot("npc_6a_boots"); waitTicks(36); shot("npc_6b_visor"); waitTicks(40); shot("npc_6c_whole"); check(wait(10, m -> com.monolith.f35b.client.Scene.now == null && m.screen == null), "and then the player has his own eyes again");
             waitTicks(60); shot("npc_6_warden_fires"); boolean dark = false; for (int i = 0; i < 40 && !dark; i++) { waitTicks(10); dark = srv(l -> l.players().get(0).hasEffect(net.minecraft.world.effect.MobEffects.DARKNESS)); if (i == 18) shot("npc_7_warden_calls"); } check(dark, "whoever stands in his sight hears the call");

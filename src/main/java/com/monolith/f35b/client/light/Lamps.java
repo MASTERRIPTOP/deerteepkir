@@ -44,12 +44,12 @@ final class Lamps {
     /** False: by day nobody sees it. */
     private static boolean light(Minecraft mc, Entity e) {
         BlockPos p = BlockPos.containing(e.getX(), e.getY() + 1.2, e.getZ()); if (Math.max(mc.level.getBrightness(LightLayer.BLOCK, p) - 3, mc.level.getBrightness(LightLayer.SKY, p) - Shine.dim(mc.level)) > 11) return false;
-        V3 at, way; float range, wide, high, strong = 1.15f;
+        V3 at, way; float range, wide, high, strong = 1.15f, gap = 0;
         if (e instanceof HeliEntity h) { Quat q = h.st.q; at = new V3(h.getX(), h.getY(), h.getZ()).add(q.rot(new V3(0, 0.3, -3.2))); way = q.rot(new V3(0, -0.52, -1)); range = 58; wide = 15; high = 15; }
         else {
             Matter.Form f = Matter.form((Heavy) e); if (f == null || f.now == null) return false; Hull.Group g = f.g[0]; boolean air = e instanceof AircraftEntity; double y = air ? g.lo + 0.3 * (g.hi - g.lo) : g.lo + Math.min(1.5, 0.42 * (g.hi - g.lo)), z = air ? g.z0 * 0.62 : g.z0 - 0.12;
-            at = f.now[0].out(new V3(0, y, z)); way = f.now[0].out(new V3(0, y - (air ? 0.16 : 0.085), z - 1)).sub(at); range = air ? 72 : 40; wide = air ? 15 : 30; high = air ? 10 : 13;
+            at = f.now[0].out(new V3(0, y, z)); way = f.now[0].out(new V3(0, y - (air ? 0.16 : 0.085), z - 1)).sub(at); range = air ? 72 : 40; wide = air ? 15 : 30; high = air ? 10 : 13; if (!air) gap = (float) Math.min(1.5, (g.x1() - g.x0) / 2 * 0.72);
         }
-        Shine.lamp(e.getUUID(), range, wide, high, 1f, 0.94f, 0.80f, strong, at.x, at.y, at.z, way.x, way.y, way.z); return true;
+        Shine.lamp(e.getUUID(), range, wide, high, 1f, 0.94f, 0.80f, strong, at.x, at.y, at.z, way.x, way.y, way.z); Shine.pair(e.getUUID(), gap); return true;
     }
 }

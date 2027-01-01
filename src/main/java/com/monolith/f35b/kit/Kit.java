@@ -185,7 +185,7 @@ public final class Kit {
         }
         @Override
         public InteractionResult use(Level l, Player p, InteractionHand hand) {
-            if (!l.isClientSide()) flip(p, p.getItemInHand(hand));
+            if (!l.isClientSide()) { ItemStack s = p.getItemInHand(hand); flip(p, s); p.getCooldowns().addCooldown(s, 12); }          // a long touch is one touch
             return InteractionResult.SUCCESS;
         }
         @Override

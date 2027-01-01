@@ -49,11 +49,16 @@ public final class Body {
 
     // ------------------------------------------------------------------ wounds
     private static final float[] LOSS = {0, .09f, .28f, .75f};
+    /** After so many seconds a wound of its kind runs more slowly, and a light one closes: a heavy wound, and nothing done about it, two and a half minutes in all and half of the blood. */
+    private static final int[] CLOT = {0, 45, 60, 40};
     public static boolean limb(int z) { return z >= ARM_L; }
     public static boolean leg(int z) { return z >= LEG_L; }
     public int worst() { int w = 0; for (int z = 0; z < ZONES; z++) if (!strap[z]) w = Math.max(w, bleed[z]); return w; }
     /** The zone that needs a hand first: the heaviest bleeding without a strap; -1 when nothing bleeds. */
     public int worstZone() { int at = -1; for (int z = 0; z < ZONES; z++) if (bleed[z] > 0 && !strap[z] && (at < 0 || bleed[z] > bleed[at])) at = z; if (at < 0) for (int z = 0; z < ZONES; z++) if (bleed[z] > 0 && (at < 0 || bleed[z] > bleed[at])) at = z; return at; }
+    /** In so many seconds a wound that nobody dresses closes by itself; 0 where nothing runs or a strap holds it. */
+    public int closes(int z) { if (strap[z]) return 0; int n = 0; for (int b = bleed[z]; b > DRY; b--) n += CLOT[b]; return Math.max(0, n - (bleed[z] > DRY ? clot[z] : 0)) / (clotting > 0 ? 4 : 1); }
+    public int closes() { int n = 0; for (int z = 0; z < ZONES; z++) n = Math.max(n, closes(z)); return n; }
     public boolean bleeding() { for (int z = 0; z < ZONES; z++) if (bleed[z] > 0) return true; return false; }
     public int breaks(boolean legs) { int n = 0; for (int z = legs ? LEG_L : ARM_L; z < (legs ? ZONES : LEG_L); z++) if (broken[z]) n++; return n; }
     public boolean whole() { if (blood < 99.5f || pain > 1 || down) return false; for (int z = 0; z < ZONES; z++) if (bleed[z] > 0 || broken[z] || strap[z] || hurt[z] > .02f) return false; return true; }
@@ -86,12 +91,12 @@ public final class Body {
 
     // ------------------------------------------------------------------ the hands of a medic
     /**
-     * A bandage on the worst wound that is not strapped off, else on a strapped one: closes a light or a medium wound and makes a heavy one medium.
+     * A bandage on the worst wound that is not strapped off, else on a strapped one: closes a light or a medium wound and leaves of a heavy one a light one, which closes by itself.
      * Under a strap nothing runs, so there any wound is closed at once and the strap comes off ({@link #freed}). The zone, or -1 if there was nothing to dress.
      */
     public int bandage() {
         int z = worstZone(); if (z < 0) return -1;
-        if (strap[z]) { bleed[z] = DRY; strap[z] = false; strapFor[z] = 0; freed++; } else bleed[z] = bleed[z] == HEAVY ? MEDIUM : DRY;
+        if (strap[z]) { bleed[z] = DRY; strap[z] = false; strapFor[z] = 0; freed++; } else bleed[z] = bleed[z] == HEAVY ? LIGHT : DRY;
         clot[z] = 0; return z;
     }
     /** Straps that came off since the game last looked: they go back into the pocket. */
@@ -139,7 +144,8 @@ public final class Body {
                 if (strap[z]) { if (++strapFor[z] == 240) ev.add(new Event(STRAP_HURTS, z, 0)); if (strapFor[z] > 240) pain = Math.min(100, pain + .6f); if (bleed[z] == DRY) { strap[z] = false; strapFor[z] = 0; } continue; }
                 int b = bleed[z]; if (b == DRY) continue;
                 loss += LOSS[b]; clot[z] += clotting > 0 ? 4 : 1;
-                if (b == LIGHT && clot[z] > 75) { bleed[z] = DRY; clot[z] = 0; ev.add(new Event(CLOSED, z, 0)); } else if (b == MEDIUM && clot[z] > 200) { bleed[z] = LIGHT; clot[z] = 0; }
+                // no wound runs for ever: a heavy one slackens by itself too, and whoever is still on his feet by then lives
+                if (clot[z] > CLOT[b]) { clot[z] = 0; if (--bleed[z] == DRY) ev.add(new Event(CLOSED, z, 0)); }
             }
             loss *= (float) r.bleeding * (clotting > 0 ? .4f : 1) * (down ? .5f : 1);
             if (loss > 0) blood -= loss; else blood += in.fedWell ? .06f : in.hungry ? .01f : .03f;

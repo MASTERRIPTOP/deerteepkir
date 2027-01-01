@@ -50,7 +50,7 @@ public final class Shine {
     private static final RenderType TYPE = RenderType.create("monolith_shine", RenderSetup.builder(LAND).withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS).useLightmap().createRenderSetup());
 
     private static final class Light {
-        final boolean lamp; float range, wide, high, r, g, b, strong; int seen, left, life, made = -99, n;
+        final boolean lamp; float range, wide, high, r, g, b, strong, gap; int seen, left, life, made = -99, n;
         /** Now and a tick ago: x, y, z and the way it looks. */
         final double[] now = new double[6], was = new double[6], at = new double[6];
         /** The faces: four corners with their place in the picture, the way they look, their tint, how dark it is there. */
@@ -69,7 +69,7 @@ public final class Shine {
     public static void init() {
         ClientTickEvents.END_CLIENT_TICK.register(Shine::tick);
     }
-    public static void tell() { Packs.tell(LAND, "PARTICLES_TRANSLUCENT", "PARTICLES", "TEXTURED"); }
+    public static void tell() { Packs.tell(AIR, "PARTICLES_TRANSLUCENT", "PARTICLES", "TEXTURED"); Packs.tell(LAND, "PARTICLES_TRANSLUCENT", "PARTICLES", "TEXTURED"); }
 
     /** A lamp that is on: said at every tick while it is. wide and high: half of the angle it opens to the sides and up and down, in degrees; d: the way it looks. */
     public static void lamp(Object of, float range, float wide, float high, float r, float g, float b, float strong, double x, double y, double z, double dx, double dy, double dz) {
@@ -78,6 +78,8 @@ public final class Shine {
         if (l.seen != tick) System.arraycopy(l.now, 0, l.was, 0, 6); set(l.now, x, y, z, dx, dy, dz); if (Math.abs(l.now[0] - l.was[0]) + Math.abs(l.now[1] - l.was[1]) + Math.abs(l.now[2] - l.was[2]) > 14) System.arraycopy(l.now, 0, l.was, 0, 6);
         l.range = range * FAR[s]; l.wide = (float) Math.tan(Math.toRadians(wide)); l.high = (float) Math.tan(Math.toRadians(high)); l.r = r; l.g = g; l.b = b; l.strong = strong; l.seen = tick;
     }
+    /** Two of them, so far to the left and to the right of the middle: what they light up is one patch, in the air they are two. */
+    static void pair(Object of, float gap) { Light l = ALL.get(of); if (l != null) l.gap = gap; }
     private static void set(double[] a, double x, double y, double z, double dx, double dy, double dz) { double n = Math.max(1e-6, Math.sqrt(dx * dx + dy * dy + dz * dz)); a[0] = x; a[1] = y; a[2] = z; a[3] = dx / n; a[4] = dy / n; a[5] = dz / n; }
     /** What it lights up is dark again so many ticks later. A gun that goes on firing keeps its faces. */
     public static void flash(Object of, double x, double y, double z, float range, float r, float g, float b, float strong, int ticks) {
@@ -192,6 +194,22 @@ public final class Shine {
                 for (int i = 0; i < 4; i++) { float s = k[i]; b.addVertex(pose, ox + f[o + i * 5] + nx * lift, oy + f[o + i * 5 + 1] + ny * lift, oz + f[o + i * 5 + 2] + nz * lift).setUv(f[o + i * 5 + 3], f[o + i * 5 + 4]).setColor(Math.min(1, l.r * f[o + 23] * s), Math.min(1, l.g * f[o + 24] * s), Math.min(1, l.b * f[o + 25] * s), 1f).setLight(JetFire.FULL); }
             }
         }
+        if (!pack) beams(c, mc, eye, pt, a, most);
         cost += ((System.nanoTime() - t0) / 1000.0 - cost) * 0.05;
+    }
+    private static final RenderPipeline AIR = JetFire.pipe("lamp_beam", BlendFunction.LIGHTNING, 0.6f, false);
+    private static final RenderType SHEET = RenderType.create("monolith_beam", RenderSetup.builder(AIR).withTexture("Sampler0", com.monolith.f35b.MonolithF35B.id("textures/misc/beam.png")).useLightmap().createRenderSetup());
+    /** The light itself, in the dust and the damp of the air: two sheets along the way of a lamp, seen from the side and hardly from behind it, and only in the dark. */
+    private static void beams(WorldRenderContext c, Minecraft mc, Vec3 eye, float pt, double[] a, double most) {
+        ClientLevel lv = mc.level; if (lv == null) return; VertexConsumer b = null; var pose = new PoseStack().last(); int dim = dim(lv); float damp = 1 + 0.9f * lv.getRainLevel(pt);
+        for (Light l : ALL.values()) {
+            if (!l.lamp || l.range < 4) continue; for (int i = 0; i < 6; i++) a[i] = l.was[i] + (l.now[i] - l.was[i]) * pt; float k = dark(lv, Mth.floor(a[0]), Mth.floor(a[1]), Mth.floor(a[2]), dim); if (k < 0.15f) continue;
+            Vector3f d = new Vector3f((float) a[3], (float) a[4], (float) a[5]); if (d.lengthSquared() < 1e-6f) continue; d.normalize(); float len = Math.min(13, l.range * 0.42f), wide = Math.min(0.36f, l.wide * 0.55f); Vector3f right = new Vector3f(-d.z, 0, d.x); if (right.lengthSquared() < 1e-4f) right.set(1, 0, 0); right.normalize(); boolean two = l.gap > 0.3f;
+            for (int h = two ? -1 : 0; h <= (two ? 1 : 0); h += 2) {
+                Vector3f p = new Vector3f((float) (a[0] - eye.x), (float) (a[1] - eye.y), (float) (a[2] - eye.z)).add(new Vector3f(right).mul(l.gap * h)), s = new Vector3f(d).cross(new Vector3f(d).mul(len * 0.45f).add(p).normalize()); float side = s.length(), on = (float) (Mth.clamp((side - 0.12f) / 0.5f, 0, 1) * k * Math.min(1.2, l.strong) * (two ? 0.11 : 0.15) * damp * Math.min(1, most)); if (side < 0.05f || on < 0.006f) continue; s.div(side); Vector3f t = new Vector3f(d).cross(s);
+                if (b == null) b = c.consumers().getBuffer(SHEET); float w0 = two ? 0.16f : 0.34f, w1 = w0 + len * wide;
+                for (int q = 0; q < 2; q++) { Vector3f e = q == 0 ? s : t; float al = q == 0 ? on : on * 0.5f; for (int i = 0; i < 4; i++) { float u = i == 0 || i == 3 ? -1 : 1, v = i < 2 ? 0 : 1, w = (v == 0 ? w0 : w1) * u, z = v * len + 0.1f; b.addVertex(pose, p.x + d.x * z + e.x * w, p.y + d.y * z + e.y * w, p.z + d.z * z + e.z * w).setUv((u + 1) / 2, v).setColor(l.r, l.g, l.b, al).setLight(JetFire.FULL); } }
+            }
+        }
     }
 }

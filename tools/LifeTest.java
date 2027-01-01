@@ -1,8 +1,9 @@
 import com.monolith.f35b.life.Almanac;
+import com.monolith.f35b.life.Anatomy;
 import com.monolith.f35b.life.Body;
 import java.util.List;
 
-/** The body and the year without the game: javac -d /tmp/lt src/main/java/com/monolith/f35b/life/{Body,Almanac}.java tools/LifeTest.java && java -cp /tmp/lt LifeTest */
+/** The body and the year without the game: javac -d /tmp/lt src/main/java/com/monolith/f35b/life/{Body,Almanac,Anatomy}.java tools/LifeTest.java && java -cp /tmp/lt LifeTest */
 public class LifeTest {
     static int bad;
     static void check(boolean ok, String what) { System.out.println((ok ? "  ok   " : "  FAIL ") + what); if (!ok) bad++; }
@@ -15,22 +16,32 @@ public class LifeTest {
         { Body b = new Body(); check(b.whole(), "a new body is whole");
           check(b.hit(Body.CHEST, 1.5f, Body.CUT, .99, r) == Body.DRY && !b.bleeding(), "a scratch does not bleed");
           check(b.hit(Body.ARM_L, 3, Body.CUT, .99, r) == Body.LIGHT, "three points cut lightly");
-          int t = run(b, calm(), r, 200, Body.CLOSED); check(t > 60 && t < 90 && !b.bleeding(), "a light wound closes by itself after " + t + " s, blood " + b.blood);
+          int t = run(b, calm(), r, 200, Body.CLOSED); check(t > 40 && t < 50 && !b.bleeding(), "a light wound closes by itself after " + t + " s, blood " + b.blood);
           check(b.blood > 90, "and costs little blood: " + b.blood); }
         { Body b = new Body(); b.hit(Body.LEG_R, 10, Body.CUT, .99, r); check(b.bleed[Body.LEG_R] == Body.HEAVY, "ten points open a heavy wound");
-          int t = run(b, calm(), r, 400, Body.FAINTED); check(t > 70 && t < 110 && b.down, "untreated he faints after " + t + " s at " + b.blood + " % of blood");
-          int d = run(b, calm(), r, 400, Body.DIED); check(d > 20 && d < 70, "and is gone " + d + " s later, blood " + b.blood + ", left " + b.downLeft); }
+          float low = 100; int t = 0; for (; t < 400 && b.bleeding(); t++) { b.second(calm(), r); low = Math.min(low, b.blood); } check(t > 130 && t < 160 && !b.down && low > 45, "nothing done about it, it runs more and more slowly and closes after " + t + " s, he keeps " + low + " % of his blood and his feet");
+          Body c = new Body(); c.hit(Body.LEG_R, 10, Body.CUT, .99, r); c.hit(Body.CHEST, 10, Body.CUT, .99, r); t = run(c, calm(), r, 400, Body.FAINTED); check(t > 35 && t < 80 && c.down, "with two of them untreated he faints after " + t + " s at " + c.blood + " % of blood"); }
         { Body b = new Body(); b.hit(Body.LEG_R, 10, Body.CUT, .99, r); run(b, calm(), r, 10, -1); float was = b.blood;
           check(b.tie() == Body.LEG_R && b.strap[Body.LEG_R], "a strap goes on the leg"); run(b, calm(), r, 60, -1); check(b.blood >= was - .01f, "under it nothing is lost: " + was + " -> " + b.blood);
           check(b.bandage() == Body.LEG_R && !b.bleeding() && !b.strap[Body.LEG_R] && b.freed == 1, "one bandage under the strap closes it and frees the strap");
           run(b, calm(), r, 600, -1); check(b.blood > was + 5, "blood comes back when fed: " + b.blood); }
         { Body b = new Body(); b.hit(Body.CHEST, 10, Body.CUT, .99, r); check(b.tie() == -1, "no strap for the chest");
-          check(b.bandage() == Body.CHEST && b.bleed[Body.CHEST] == Body.MEDIUM, "the first bandage makes a heavy wound medium"); check(b.bandage() == Body.CHEST && !b.bleeding(), "the second closes it"); check(b.bandage() == -1, "a third finds nothing"); }
+          check(b.bandage() == Body.CHEST && b.bleed[Body.CHEST] == Body.LIGHT, "the first bandage makes a heavy wound light"); check(b.bandage() == Body.CHEST && !b.bleeding(), "the second closes it"); check(b.bandage() == -1, "a third finds nothing"); }
         { Body b = new Body(); b.hit(Body.LEG_L, 9, Body.FALL, .1, r); check(b.broken[Body.LEG_L] && b.pace() < .7 && !b.mayRun() && b.spring() < .7, "a hard fall breaks a leg: pace " + b.pace() + ", jump " + b.spring());
           check(b.set() == Body.LEG_L && b.pace() > .8, "a splint helps: " + b.pace()); int t = run(b, calm(), r, 2000, Body.KNIT); check(t > 200 && t < 260 && b.mayRun(), "the bone has knit after " + t + " s");
           Body c = new Body(); c.hit(Body.LEG_L, 9, Body.FALL, .9, r); check(!c.broken[Body.LEG_L], "the same fall with luck does not"); }
         { Body b = new Body(); b.hit(Body.HEAD, 6, Body.BLUNT, .5, r); check(b.dazed > 0 && b.shake() > .2, "a blow to the head rings: " + b.dazed + " s"); }
         { Body b = new Body(); b.hit(Body.ARM_R, 8, Body.CUT, .99, r); float p = b.pain(); b.painkiller(); check(b.pain() < p * .3 && b.numb > 0, "the painkiller: " + p + " -> " + b.pain()); }
+        System.out.println("where it goes in");
+        { String[] n = {"head", "chest", "left arm", "right arm", "left leg", "right leg"}; double[][] at = {{0, 1.6}, {0, 1.05}, {.28, 1.05}, {-.28, 1.05}, {.12, .35}, {-.12, .35}};
+          for (double yaw = 0; yaw < 6.2; yaw += .7) for (int z = 0; z < 6; z++) for (int back = 0; back < 2; back++) {
+              double c = Math.cos(yaw), s = Math.sin(yaw), x = at[z][0], f = back == 0 ? 20 : -20, ox = x * c - f * s, oz = x * s + f * c, w = back == 0 ? -1 : 1; int got = Anatomy.struck(ox, at[z][1], oz, -s * w, 0, c * w, yaw, 1.8);
+              if (got != z) check(false, n[z] + " shot at from " + (back == 0 ? "before" : "behind") + " at " + yaw + ": " + n[got]); } check(true, "every part of him, from before and from behind, whichever way he looks");
+          check(Anatomy.struck(9, 1.05, 0, -1, 0, 0, 0, 1.8) == Body.ARM_L && Anatomy.struck(-9, 1.05, 0, 1, 0, 0, 0, 1.8) == Body.ARM_R && Anatomy.struck(9, .3, 0, -1, 0, 0, 0, 1.8) == Body.LEG_L, "from his side the arm and the leg on that side");
+          check(Anatomy.struck(0, 6.05, 5, 0, -1, -1, 0, 1.8) == Body.CHEST && Anatomy.struck(0, 9, 0, 0, -1, 0, 0, 1.8) == Body.HEAD, "from above before him the chest, from straight above the head");
+          check(Anatomy.struck(0, 1.35, 9, 0, 0, -1, 0, 1.5) == Body.HEAD && Anatomy.struck(.12, .3, 9, 0, 0, -1, 0, 1.5) == Body.LEG_L, "a man who crouches");
+          check(Anatomy.struck(0, .3, 9, 0, 0, -1, 0, .6) == Body.HEAD && Anatomy.struck(.1, .3, -9, 0, 0, 1, 0, .6) == Body.LEG_L && Anatomy.struck(-.1, 9, 0, 0, -1, 0, 0, .6) == Body.CHEST, "a man who lies: the head from before, the legs from behind, the chest from above");
+          int[] k = new int[6]; for (int i = 0; i < 1000; i++) k[Anatomy.torn(.8, .1, 0, 0, 1.8, i / 1000.0)]++; check(k[4] + k[5] > 600 && k[4] > k[5], "a grenade at his left foot: " + java.util.Arrays.toString(k)); k = new int[6]; for (int i = 0; i < 1000; i++) k[Anatomy.torn(-1, 1.2, 0, 0, 1.8, i / 1000.0)]++; check(k[3] > k[2] * 2 && k[1] > 150, "a blast at his right shoulder: " + java.util.Arrays.toString(k)); }
         System.out.println("down");
         { Body b = new Body(); check(b.fall(r) && b.down && !b.fall(r), "falls once"); check(!b.struck(5), "safe for a moment"); run(b, calm(), r, 3, -1);
           check(!b.struck(5) && b.downLeft < 100, "a blow takes time: " + b.downLeft); check(b.struck(20), "a heavy one ends it");

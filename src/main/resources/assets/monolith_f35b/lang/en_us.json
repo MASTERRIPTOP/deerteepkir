@@ -2458,7 +2458,7 @@
   "info.monolith_f35b.extinguisher": "Hold right-click on a burning machine. Then mend it: it starts again when it gets worse",
   "itemGroup.monolith_f35b.life": "MONOLITH: life",
   "item.monolith_f35b.bandage": "Bandage",
-  "item.monolith_f35b.bandage.tip": "Closes a light or medium wound and makes a heavy one medium. Under a strap it closes any.",
+  "item.monolith_f35b.bandage.tip": "Closes a light or medium wound and makes a heavy one light. Under a strap it closes any.",
   "item.monolith_f35b.tourniquet": "Tourniquet",
   "item.monolith_f35b.tourniquet.tip": "Stops the bleeding of an arm or a leg at once. Dress the wound afterwards: after 4 minutes it starts to hurt.",
   "item.monolith_f35b.splint": "Splint",

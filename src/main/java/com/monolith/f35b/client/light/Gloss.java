@@ -35,7 +35,7 @@ public final class Gloss {
     private static final Matrix4f NOW = new Matrix4f(); private static long when = -1;
 
     /** What is laid over the finished picture of the world: nothing, a little of it, or all of it. A shader pack has its own. */
-    public static Identifier film() { int s = Os.set.film; return s <= 0 || Packs.inUse() ? null : s == 1 ? SOFTLY : WHOLLY; }
+    public static Identifier film() { int s = Os.set.film; return s <= 0 || Packs.inUse() || !Proof.begin() ? null : s == 1 ? SOFTLY : WHOLLY; }
     private static final Identifier SOFTLY = MonolithF35B.id("film_1"), WHOLLY = MonolithF35B.id("film_2");
 
     /** The same over a picture that is taken beside the screen: a photograph, a film out of the tripod. */
@@ -50,7 +50,7 @@ public final class Gloss {
         if (takes == null) { if (!RenderSystem.isOnRenderThread()) return false; try { var d = RenderSystem.getDevice(); takes = d.precompilePipeline(STEEL).isValid() && d.precompilePipeline(ARMS).isValid() && d.precompilePipeline(GEAR).isValid() && d.precompilePipeline(PANE).isValid(); } catch (RuntimeException | LinkageError e) { takes = false; } if (!takes) System.err.println("[monolith_f35b] gloss: this graphics card does not take it, the game's own shader is used"); }
         return takes;
     }
-    public static boolean on() { return Os.set.gloss && !Packs.inUse() && takes(); }
+    public static boolean on() { return Os.set.gloss && !Packs.inUse() && Proof.begin() && takes(); }
 
     /** The outside of a machine. */
     public static RenderType hull(Identifier t) { return on() ? HULLS.computeIfAbsent(t, k -> RenderType.create("monolith_steel", RenderSetup.builder(STEEL).withTexture("Sampler0", k).setTextureTransform(SKY).useLightmap().useOverlay().affectsCrumbling().createRenderSetup())) : RenderTypes.entityCutoutNoCull(t); }

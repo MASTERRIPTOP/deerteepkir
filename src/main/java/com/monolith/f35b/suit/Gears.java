@@ -195,7 +195,7 @@ public final class Gears {
         ServerLevel l = p.level(); Vec3 c = p.getBoundingBox().getCenter();
         for (Entity e : l.getEntities(p, p.getBoundingBox().inflate(32), e -> e instanceof ShellEntity || e instanceof Projectile)) {
             Vec3 v; double near;
-            if (e instanceof ShellEntity m) { if (m.vehicle() == p || !ShellEntity.stoppable(m.kind()) && m.kind() != ShellEntity.AGM) continue; v = m.flight(); near = 5; }
+            if (e instanceof ShellEntity m) { if (m.vehicle() == p || !ShellEntity.stoppable(m.kind()) && m.kind() != ShellEntity.AGM || m.kind() == ShellEntity.HE || m.kind() == ShellEntity.HE152 || m.kind() == ShellEntity.HESH) continue; /* a rocket it catches, the shell of a gun it does not */ v = m.flight(); near = 5; }
             else { if (((Projectile) e).getOwner() == p || !(e instanceof AbstractArrow || e instanceof AbstractHurtingProjectile || e instanceof FireworkRocketEntity)) continue; v = e.getDeltaMovement(); near = 2.2; }
             if (v.lengthSqr() < .04) continue;
             Vec3 to = c.subtract(e.position()); double t = to.dot(v) / v.lengthSqr();

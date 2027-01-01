@@ -2458,7 +2458,7 @@
   "info.monolith_f35b.extinguisher": "Держи ПКМ на горящей машине. Потом чини: загорится опять, если добавят",
   "itemGroup.monolith_f35b.life": "MONOLITH: жизнь",
   "item.monolith_f35b.bandage": "Бинт",
-  "item.monolith_f35b.bandage.tip": "Закрывает лёгкую или среднюю рану, сильную делает средней. Под жгутом закрывает любую.",
+  "item.monolith_f35b.bandage.tip": "Закрывает лёгкую или среднюю рану, сильную делает лёгкой. Под жгутом закрывает любую.",
   "item.monolith_f35b.tourniquet": "Жгут",
   "item.monolith_f35b.tourniquet.tip": "Сразу останавливает кровь на руке или ноге. Потом перевяжи: через 4 минуты начнёт болеть.",
   "item.monolith_f35b.splint": "Шина",

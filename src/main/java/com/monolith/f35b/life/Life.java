@@ -157,7 +157,7 @@ public final class Life {
         if (!(e instanceof ServerPlayer p)) return true;
         Live v = LIVE.get(p.getUUID()); if (v == null || !v.b.down || v.dying || src.is(DamageTypeTags.BYPASSES_INVULNERABILITY)) return true;
         if (v.b.struck(amount)) end(p, src);
-        else if (v.b.safe == 0) { p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, .8f, .8f); blood(p, 4); }
+        else if (v.b.safe == 0) { p.level().playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.PLAYER_HURT, SoundSource.PLAYERS, .8f, .8f); blood(p, 4, Body.CHEST); }
         return false;
     }
     private static boolean mayDie(LivingEntity e, DamageSource src, float amount) {
@@ -202,9 +202,9 @@ public final class Life {
         int kind = kind(src); if (kind == Body.OTHER) return;
         // one shot, one wound: the pellets of one charge, or a shell and its own blast, all go into the same place
         var r = p.getRandom(); int by = src.getEntity() == null ? -1 : src.getEntity().getId(); boolean same = clock == v.hitAt && by == v.hitBy && kind != Body.FALL;
-        int z = same ? v.hitZone : kind == Body.BLAST ? any(r.nextDouble(), true) : zone(p, src, kind); v.hitAt = clock; v.hitBy = by; v.hitZone = z;
+        int z = same ? v.hitZone : zone(p, src, kind); v.hitAt = clock; v.hitBy = by; v.hitZone = z;
         v.b.hit(z, kind == Body.BLAST ? taken * .8f : taken, kind, same ? 1 : r.nextDouble(), conf);
-        if (v.b.bleeding()) blood(p, Math.min(12, 2 + (int) taken));
+        if (v.b.bleed[z] > 0) blood(p, Math.min(12, 2 + (int) taken), z);
         v.fresh = true; dirty = true; mods(p, v.b);
     }
     private static int kind(DamageSource s) {
@@ -218,26 +218,26 @@ public final class Life {
         ItemStack w = s.getWeaponItem(); if (w == null && by instanceof LivingEntity l) w = l.getMainHandItem();
         return w != null && (w.is(ItemTags.SWORDS) || w.is(ItemTags.AXES) || w.is(Items.TRIDENT) || w.is(ItemTags.SPEARS)) ? Body.CUT : Body.BLUNT;
     }
-    /** A zone by chance: the chest is the biggest, legs come next. From a blast the legs get more. */
+    /** A zone by chance: the chest is the biggest, legs come next. From a fire the legs get more. */
     private static int any(double r, boolean low) {
         double[] w = low ? new double[]{.06, .26, .12, .12, .22, .22} : new double[]{.10, .40, .11, .11, .14, .14};
         for (int z = 0; z < Body.ZONES; z++) { r -= w[z]; if (r < 0) return z; } return Body.CHEST;
     }
-    /** Where a blow landed: by the height at which the arrow stuck or along the eyes of the one who struck. */
+    /** Where a blow landed: the way of the bullet, of the arrow, of the blade or of the blast, followed into the body as it stands, crouches or lies. See {@link Anatomy}. */
     private static int zone(ServerPlayer p, DamageSource s, int kind) {
-        var r = p.getRandom();
-        if (kind == Body.FALL) return r.nextBoolean() ? Body.LEG_L : Body.LEG_R;
-        if (kind == Body.BURN) return any(r.nextDouble(), true);
-        Entity d = s.getDirectEntity(), by = s.getEntity(); Vec3 at = null;
-        if (d != null && d != by) at = d.position().add(0, d.getBbHeight() / 2, 0);
-        else if (by instanceof LivingEntity a) { Vec3 e = a.getEyePosition(); at = p.getBoundingBox().inflate(.25).clip(e, e.add(a.getLookAngle().scale(8))).orElse(null); if (at == null) at = new Vec3(a.getX(), a.getEyeY() - .2, a.getZ()); }
-        if (at == null) return any(r.nextDouble(), false);
-        double h = (at.y - p.getY()) / Math.max(.6, p.getBbHeight()), yaw = Math.toRadians(p.yBodyRot), side = (at.x - p.getX()) * Math.cos(yaw) + (at.z - p.getZ()) * Math.sin(yaw);       // to his left is positive
-        if (h > .80) return Body.HEAD;
-        if (h < .42) return side > 0 ? Body.LEG_L : Body.LEG_R;
-        return Math.abs(side) > .2 ? side > 0 ? Body.ARM_L : Body.ARM_R : Body.CHEST;
+        var r = p.getRandom(); if (kind == Body.FALL) return r.nextBoolean() ? Body.LEG_L : Body.LEG_R; if (kind == Body.BURN) return any(r.nextDouble(), true);
+        Entity d = s.getDirectEntity(), by = s.getEntity(); Vec3 feet = p.position(), from = null, way = null; double yaw = Math.toRadians(p.yBodyRot), high = p.getBbHeight();
+        if (kind == Body.BLAST) { Vec3 c = s.getSourcePosition(); if (c == null && d != null) c = d.position(); if (c == null) return any(r.nextDouble(), true); c = c.subtract(feet); return Anatomy.torn(c.x, c.y, c.z, yaw, high, r.nextDouble()); }
+        if (d != null && d != by) { Vec3 v = d.getDeltaMovement(), at = d.position().add(0, d.getBbHeight() / 2, 0); way = v.lengthSqr() > 1e-4 ? v : feet.add(0, high * .6, 0).subtract(at); from = at.subtract(way.normalize().scale(1.5)); }
+        else if (by instanceof LivingEntity a) { from = a.getEyePosition(); way = a.getLookAngle(); if (p.getBoundingBox().inflate(.25).clip(from, from.add(way.scale(8))).isEmpty()) way = feet.add(0, high * (.45 + .4 * r.nextDouble()), 0).add(r.nextGaussian() * .16, 0, r.nextGaussian() * .16).subtract(from); }      // a beast that bites looks where it likes
+        else if (d != null) { from = d.position().add(0, d.getBbHeight() * .4, 0); way = feet.add(0, high * .4, 0).subtract(from); }
+        if (from == null || way == null || way.lengthSqr() < 1e-8) return any(r.nextDouble(), false); from = from.subtract(feet); return Anatomy.struck(from.x, from.y, from.z, way.x, way.y, way.z, yaw, high);
     }
-    static void blood(ServerPlayer p, int n) { p.level().sendParticles(new DustParticleOptions(0x8E0A0A, 1f), p.getX(), p.getY() + p.getBbHeight() * .55, p.getZ(), n, .18, .25, .18, .02); }
+    /** Blood, where the wound is. Of a man who lies it stays behind his head and on the ground: at the height of his own eyes it would fill his whole view with red squares. */
+    static void blood(ServerPlayer p, int n, int zone) {
+        double[] m = Anatomy.middle(zone, Math.toRadians(p.yBodyRot), p.getBbHeight()); boolean low = p.getBbHeight() < 1.2f; double a = Math.toRadians(p.getYRot()), ahead = -m[0] * Math.sin(a) + m[2] * Math.cos(a), back = low ? Math.max(0, ahead + .7) : zone == Body.HEAD ? .25 : 0;
+        p.level().sendParticles(new DustParticleOptions(0x8E0A0A, .8f), p.getX() + m[0] + Math.sin(a) * back, p.getY() + m[1], p.getZ() + m[2] - Math.cos(a) * back, n, .09, low ? .03 : .10, .09, .02);
+    }
 
     // ------------------------------------------------------------------ hands on another
     /** The use key on a player: a dressing, a syringe, a hand to get up, or dragging him away. */
@@ -335,7 +335,7 @@ public final class Life {
             case Body.STRAP_HURTS -> bar(p, "life.monolith_f35b.strap_hurts");
             default -> { }
         }
-        if (b.bleeding() && clock / 20 % 2 == 0) blood(p, b.worst() + 1);
+        if (b.worst() > 0 && clock / 20 % 2 == 0) blood(p, b.worst() + 1, b.worstZone());
         int sec = clock / 20;
         v.own = true;
         try {
@@ -410,7 +410,7 @@ public final class Life {
     static CompoundTag write(Body b, Live v) {
         CompoundTag t = new CompoundTag();
         t.putFloat("blood", b.blood); t.putFloat("pain", b.pain); t.putFloat("wind", b.wind); t.putFloat("rate", b.windRate); t.putFloat("heat", b.heat); t.putFloat("wet", b.wet); t.putFloat("left", b.downLeft);
-        t.putIntArray("bleed", b.bleed); int[] f = new int[Body.ZONES], h = new int[Body.ZONES]; for (int z = 0; z < Body.ZONES; z++) { f[z] = (b.broken[z] ? 1 : 0) | (b.splint[z] ? 2 : 0) | (b.strap[z] ? 4 : 0); h[z] = Math.round(b.hurt[z] * 100); }
+        t.putIntArray("bleed", b.bleed); t.putIntArray("clot", b.clot); int[] f = new int[Body.ZONES], h = new int[Body.ZONES]; for (int z = 0; z < Body.ZONES; z++) { f[z] = (b.broken[z] ? 1 : 0) | (b.splint[z] ? 2 : 0) | (b.strap[z] ? 4 : 0); h[z] = Math.round(b.hurt[z] * 100); }
         t.putIntArray("flags", f); t.putIntArray("hurt", h);
         t.putIntArray("xp", new int[]{Math.round(b.xp[0] * 10), Math.round(b.xp[1] * 10), Math.round(b.xp[2] * 10), Math.round(b.xp[3] * 10)}); t.putIntArray("tired", new int[]{Math.round(b.tired[0]), Math.round(b.tired[1]), Math.round(b.tired[2]), Math.round(b.tired[3])});
         t.putIntArray("timers", new int[]{b.numb, b.rush, b.crash, b.stim, b.drip, b.dazed, b.clotting, b.warm, b.cool, b.fed, b.safe});
@@ -422,6 +422,7 @@ public final class Life {
         Body b = new Body(); b.blood = t.getFloatOr("blood", 100); b.pain = t.getFloatOr("pain", 0); b.wind = t.getFloatOr("wind", 100); b.windRate = t.getFloatOr("rate", 0); b.heat = t.getFloatOr("heat", 0); b.wet = t.getFloatOr("wet", 0); b.downLeft = t.getFloatOr("left", 0);
         int[] bl = t.getIntArray("bleed").orElse(new int[0]), f = t.getIntArray("flags").orElse(new int[0]), h = t.getIntArray("hurt").orElse(new int[0]), x = t.getIntArray("xp").orElse(new int[0]), ti = t.getIntArray("tired").orElse(new int[0]), tm = t.getIntArray("timers").orElse(new int[0]);
         for (int z = 0; z < Body.ZONES; z++) { if (z < bl.length) b.bleed[z] = bl[z]; if (z < f.length) { b.broken[z] = (f[z] & 1) != 0; b.splint[z] = (f[z] & 2) != 0; b.strap[z] = (f[z] & 4) != 0; } if (z < h.length) b.hurt[z] = h[z] / 100f; }
+        int[] cl = t.getIntArray("clot").orElse(new int[0]); for (int z = 0; z < Body.ZONES && z < cl.length; z++) b.clot[z] = cl[z];
         for (int s = 0; s < Body.STATS; s++) { if (s < x.length) b.xp[s] = x[s] / 10f; if (s < ti.length) b.tired[s] = ti[s]; }
         if (tm.length >= 11) { b.numb = tm[0]; b.rush = tm[1]; b.crash = tm[2]; b.stim = tm[3]; b.drip = tm[4]; b.dazed = tm[5]; b.clotting = tm[6]; b.warm = tm[7]; b.cool = tm[8]; b.fed = tm[9]; b.safe = tm[10]; }
         b.down = t.getBooleanOr("down", false); b.winded = t.getBooleanOr("winded", false);

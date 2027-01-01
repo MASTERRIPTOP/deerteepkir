@@ -42,7 +42,7 @@ public final class AppsLife {
                 for (int z = 0; z < Body.ZONES && lines < 5; z++) {
                     if (b.bleed[z] == 0 && !b.broken[z] && !b.strap[z]) continue; lines++;
                     String s = L(LifeClient.ZONE_RU[z], LifeClient.ZONE_EN[z]) + ": ", todo;
-                    if (b.bleed[z] > 0) s += new String[]{"", L("кровит слабо", "bleeds a little"), L("кровит", "bleeds"), L("сильно кровит", "bleeds heavily")}[b.bleed[z]] + (b.strap[z] ? L(", жгут", ", strapped") : "") + (b.broken[z] ? ", " : "");
+                    if (b.bleed[z] > 0) s += new String[]{"", L("кровит слабо", "bleeds a little"), L("кровит", "bleeds"), L("сильно кровит", "bleeds heavily")}[b.bleed[z]] + (b.strap[z] ? L(", жгут", ", strapped") : " " + LifeClient.clock(b.closes(z))) + (b.broken[z] ? ", " : "");
                     if (b.broken[z]) s += b.splint[z] ? L("перелом в шине", "fracture, splinted") : L("перелом", "fracture");
                     todo = b.bleed[z] > 0 ? b.strap[z] ? L("перевяжи: жгут вернётся", "dress it: the strap comes back") : b.bleed[z] == Body.HEAVY ? Body.limb(z) ? L("сначала жгут, потом бинт", "a strap first, then a bandage") : L("два бинта или шприц", "two bandages or a syringe") : L("бинт", "a bandage") : b.broken[z] && !b.splint[z] ? L("наложи шину", "set it with a splint") : L("срастается", "knitting");
                     u.text(s, x, y, LifeClient.tone(b, z), w); u.text("→ " + todo, x + 6, y + 9, DIM, w - 6); y += 20;

@@ -121,6 +121,9 @@ public final class LifeClient {
         g.fillGradient(0, 0, w, d, a, none); g.fillGradient(0, h - d, w, h, none, a);
         for (int i = 0; i < 10; i++) { int c = (int) (Mth.clamp(k, 0, 1) * 150 * (10 - i) / 10f) << 24 | rgb & 0xFFFFFF, s = d / 2 / 10; g.fill(i * s, d / 2, i * s + s, h - d / 2, c); g.fill(w - i * s - s, d / 2, w - i * s, h - d / 2, c); }
     }
+    /** Seconds until the last of his wounds closes by itself, counted on between two words of the server. */
+    private static int dry(Body b) { int n = b.closes(); return n == 0 ? 0 : Math.max(1, n - (int) ((System.currentTimeMillis() - got) / 1000)); }
+    public static String clock(int s) { return s / 60 + ":" + String.format("%02d", s % 60); }
     private static void hud(GuiGraphics g, DeltaTracker dt) {
         Minecraft mc = Minecraft.getInstance(); Body b = me;
         if (mc.player == null || Life.mine == null || mc.options.hideGui || mc.player.isSpectator()) return;
@@ -152,6 +155,7 @@ public final class LifeClient {
             figure(g, b, x, y, 1, ms);
             int ty = y; String blood = Math.round(b.blood) + "%";
             if (b.blood < 99.5f) { g.fill(x + 27, ty + 1, x + 31, ty + 7, 0xFFC01818); g.fill(x + 28, ty, x + 30, ty + 1, 0xFFC01818); g.drawString(font, blood, x + 34, ty, b.weak() == 2 ? RED : b.weak() == 1 ? ORANGE : INK, true); ty += 10; }
+            int dry = dry(b); if (dry > 0 && !b.down) { g.drawString(font, L("остановится ", "stops in ") + clock(dry), x + 27, ty, 0xFFE8A0A0, true); ty += 10; }
             if (b.pain() > 35) { g.drawString(font, L("боль", "pain"), x + 27, ty, b.pain() > 70 ? RED : ORANGE, true); ty += 10; }
             if (b.numb > 0) { g.drawString(font, L("обезбол ", "numb ") + b.numb / 60 + ":" + String.format("%02d", b.numb % 60), x + 27, ty, 0xFF8CC8F0, true); ty += 10; }
             int br = b.breaks(true) + b.breaks(false); if (br > 0) { g.drawString(font, L("перелом", "fracture"), x + 27, ty, YELLOW, true); ty += 10; }

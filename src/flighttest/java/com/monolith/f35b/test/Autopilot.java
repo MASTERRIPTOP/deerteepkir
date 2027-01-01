@@ -1226,7 +1226,7 @@ public class Autopilot implements ClientModInitializer {
     void men4() {
         wear(null, null); pickLook(new com.monolith.f35b.suit.Look("kz", "tan", 4, 7)); shut();
         int g = srv(l -> com.monolith.f35b.entity.GarrisonEntity.place(l, new net.minecraft.core.BlockPos(81000, -60, -45), l.players().get(0), 0, false, 10, 10).getId()); waitTicks(70);
-        String a = dressed(); say("garrison of the owner " + a); if (!a.contains("suit_ru Look[flag=kz, camo=tan") || !a.contains("armour 10") || a.contains("armour 11")) { bad++; say("garrison NOT DRESSED"); }
+        String a = dressed(); say("garrison of the owner " + a); if (!a.contains("suit_ru Look[flag=kz, camo=tan") || !a.contains("armour 4=")) { bad++; say("garrison NOT DRESSED"); }
         cmd("tp @a 81000 -58 -36 180 8"); waitTicks(20); shot("men_1_owner"); at(81005, -58.6, -40, 81000, -58.5, -45); waitTicks(4); shot("men_2_near"); near("men_3_soldier");
         cmd("tp @a 81000 -60 -42 180 5"); run(m -> m.setScreen(new com.monolith.f35b.client.GarrisonScreen((com.monolith.f35b.entity.GarrisonEntity) m.level.getEntity(g)))); waitTicks(5); shot("men_4_menu"); shut();
         pickLook(new com.monolith.f35b.suit.Look("jp", "", 0, 7)); shut(); waitTicks(130); String c = dressed(); say("garrison after a new choice " + c); if (!c.contains("suit_cn Look[flag=jp") || c.contains("flag=kz")) { bad++; say("garrison KEEPS THE OLD FLAG"); }
