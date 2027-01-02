@@ -1,0 +1,97 @@
+package com.monolith.f35b.test;
+
+import com.monolith.f35b.client.os.Cast;
+import com.monolith.f35b.client.os.Os;
+import com.monolith.f35b.client.os.Reel;
+import com.monolith.f35b.client.os.SetScreen;
+import com.monolith.f35b.client.os.Tubes;
+import com.monolith.f35b.entity.ShipEntity;
+import com.monolith.f35b.os.Media;
+import com.monolith.f35b.os.OsBlocks;
+import com.monolith.f35b.physics.Ship;
+import com.monolith.f35b.physics.V3;
+import com.sun.net.httpserver.HttpServer;
+import net.minecraft.client.CameraType;
+import net.minecraft.core.BlockPos;
+import net.minecraft.world.InteractionHand;
+
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
+import java.nio.charset.StandardCharsets;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Locale;
+
+/** A screen that shows what a link leads to, with a small site of its own beside the game; and how a detector is held, and the holes in the floors of the carrier. */
+final class Links {
+    private static Path make(Path d, String name, String... how) throws Exception {
+        List<String> c = new ArrayList<>(List.of("ffmpeg", "-hide_banner", "-loglevel", "error", "-y")); c.addAll(List.of(how)); c.add(name); Process p = new ProcessBuilder(c).directory(d.toFile()).inheritIO().start(); if (p.waitFor() != 0) throw new IllegalStateException("ffmpeg made no " + name); return d.resolve(name);
+    }
+    private static long began;
+    /** Pages, films, lists and a radio that never ends. */
+    private static int site(Path d) throws Exception {
+        HttpServer w = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0); w.setExecutor(java.util.concurrent.Executors.newCachedThreadPool(r -> { Thread t = new Thread(r); t.setDaemon(true); return t; })); int port = w.getAddress().getPort();
+        w.createContext("/", x -> {
+            try (x) {
+                String p = x.getRequestURI().getPath(); byte[] b = null; String type = "application/octet-stream"; int code = 200;
+                if (p.equals("/page")) { type = "text/html; charset=utf-8"; b = "<html><head><title>x</title><meta property=\"og:title\" content=\"Страница с роликом\"><meta property=\"og:video\" content=\"/clip.mp4\"></head></html>".getBytes(StandardCharsets.UTF_8); }
+                else if (p.equals("/empty")) { type = "text/html"; b = "<html><body>nothing</body></html>".getBytes(StandardCharsets.UTF_8); }
+                else if (p.equals("/away")) { x.getResponseHeaders().add("Location", "/clip.mp4"); x.sendResponseHeaders(302, -1); return; }
+                else if (p.equals("/radio")) { x.getResponseHeaders().add("Content-Type", "audio/mpeg"); x.getResponseHeaders().add("icy-name", "Волна по ссылке"); x.sendResponseHeaders(200, 0); byte[] s = Files.readAllBytes(d.resolve("song.mp3")); int n = s.length / 60; OutputStream o = x.getResponseBody(); for (int i = 0; i < 400; i++) { o.write(s, i % 60 * n, n); o.flush(); Thread.sleep(i < 10 ? 10 : 980); } return; }
+                else if (p.equals("/live.m3u8")) { type = "application/vnd.apple.mpegurl"; long t = (System.currentTimeMillis() - began) / 4000, a = Math.max(0, t); StringBuilder s = new StringBuilder("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:4\n#EXT-X-MEDIA-SEQUENCE:" + a + "\n"); for (long k = a; k < t + 5; k++) s.append("#EXT-X-DISCONTINUITY\n#EXTINF:4.0,\nvod").append(k % 5).append(".ts\n"); b = s.toString().getBytes(StandardCharsets.UTF_8); }
+                else { Path f = d.resolve(p.substring(1)).normalize(); if (f.startsWith(d) && Files.isRegularFile(f)) { b = Files.readAllBytes(f); type = p.endsWith(".m3u8") ? "application/vnd.apple.mpegurl" : p.endsWith(".mp4") ? "video/mp4" : p.endsWith(".ts") ? "video/mp2t" : p.endsWith(".png") ? "image/png" : p.endsWith(".mp3") ? "audio/mpeg" : type; } else code = 404; }
+                x.getResponseHeaders().add("Content-Type", type); x.sendResponseHeaders(code, b == null ? -1 : b.length); if (b != null) x.getResponseBody().write(b);
+            } catch (InterruptedException e) { /* over */ }
+        });
+        w.start(); return port;
+    }
+    private static String say(Autopilot a, String id) { return a.get(m -> { Tubes.One o = Tubes.ALL.get(id); return o == null ? "none" : o.title + " | " + o.state + " | " + o.wrong + " " + o.what + " | " + o.st.tracks().size() + " parts, " + o.st.length() / 1000 + " s"; }); }
+    private static boolean plays(Autopilot a, String id, int seconds) { return a.wait(seconds, m -> { Tubes.One o = Tubes.ALL.get(id); return o != null && Reel.of(id).id != null && Cast.spot(o.st, Cast.now()) != null; }); }
+
+    static void tube(Autopilot a) {
+        final int X = 266000; a.say("=== a link on a screen ==="); a.russian(); a.clean(X); a.sweep(); a.calm(); a.cmd("gamemode creative @a"); a.cmd("clear @a"); a.cmd("time set 6000"); System.setProperty("monolith.tv.here", "true"); int[] port = {0}; BlockPos tv = new BlockPos(X - 3, -59, -5), set = new BlockPos(X + 7, -60, -4);
+        a.each("a site of its own", () -> {
+            Path d = Files.createTempDirectory("site"); make(d, "clip.mp4", "-f", "lavfi", "-i", "testsrc2=s=1280x720:r=30:d=80", "-f", "lavfi", "-i", "sine=f=440:d=80", "-c:v", "libx264", "-preset", "ultrafast", "-g", "60", "-pix_fmt", "yuv420p", "-c:a", "aac", "-shortest"); make(d, "vod.m3u8", "-i", "clip.mp4", "-t", "20", "-c", "copy", "-f", "hls", "-hls_time", "4", "-hls_list_size", "0"); make(d, "song.mp3", "-f", "lavfi", "-i", "sine=f=330:d=60", "-c:a", "libmp3lame"); make(d, "pic.png", "-f", "lavfi", "-i", "testsrc=s=800x600:d=1", "-frames:v", "1");
+            port[0] = site(d); a.say("the site listens at " + port[0]); a.cmd("tp @a " + X + " -58 8 180 5"); a.waitTicks(50); a.cmd("fill " + (X - 9) + " -60 -6 " + (X + 9) + " -54 -6 stone_bricks"); a.cmd("fill " + (X - 3) + " -59 -5 " + (X + 2) + " -57 -5 monolith_f35b:tv_panel[facing=south]"); a.cmd("setblock " + (X + 7) + " -60 -4 monolith_f35b:radio[facing=south]"); a.waitTicks(25);
+            a.check(a.srv(l -> l.getBlockEntity(tv) instanceof OsBlocks.Caster), "a wall of panels stands"); a.check(a.srv(l -> com.monolith.f35b.os.Fit.ffmpeg()), "the tool is here");
+        });
+        String B = "http://127.0.0.1:"; String[] id = {""};
+        a.each("a film by a link, as a player does it", () -> {
+            a.at(X, -58, 4, X, -57.5, -5); a.run(m -> m.setScreen(new SetScreen((OsBlocks.Caster) m.level.getBlockEntity(tv)))); Autopilot.sleep(700); a.shot("tube_01_menu"); a.run(m -> m.keyboardHandler.setClipboard(B + port[0] + "/clip.mp4")); a.key("Вставить"); a.check(a.wait(6, m -> !Tubes.mine.isEmpty()), "the server takes it"); id[0] = a.get(m -> Tubes.mine); Autopilot.sleep(900); a.shot("tube_02_taken"); a.say(say(a, id[0])); a.run(m -> m.screen.onClose()); a.shot("tube_03_wall_waits");
+            long t = System.currentTimeMillis(); a.check(plays(a, id[0], 60), "the picture comes after " + (System.currentTimeMillis() - t) / 1000 + " s: " + say(a, id[0])); Autopilot.sleep(2500); a.shot("tube_04_wall_plays"); a.check(a.get(m -> Cast.sets()) >= 1, "and it is heard: " + a.get(m -> Cast.sets())); a.check(a.srv(l -> l.getBlockEntity(tv) instanceof OsBlocks.Caster c && c.on && c.station.equals(id[0])), "the set is tuned to it");
+            a.check(a.wait(40, m -> { Tubes.One o = Tubes.ALL.get(id[0]); return o != null && !o.st.open() && o.st.tracks().size() == 3; }), "all of it is made: " + say(a, id[0])); a.check(a.get(m -> Math.abs(Tubes.ALL.get(id[0]).st.length() - 80_000)) < 1500, "eighty seconds of it");
+            // over the seam between two pieces: does the picture stand, is there a hole
+            a.wait(40, m -> { var s = Tubes.ALL.get(id[0]).st; var p = Cast.spot(s, Cast.now()); return p != null && p.track().ms() - p.ms() < 2500 && p.track().ms() > 20_000; }); int holes = 0, seen = 0; String was = ""; for (int i = 0; i < 100; i++) { String h = a.get(m -> { var p = Cast.spot(Tubes.ALL.get(id[0]).st, Cast.now()); return p == null ? "-" : p.index() + (Reel.film(p.track().hash()) == null ? "!" : ""); }); if (h.endsWith("!") || h.equals("-")) holes++; if (!h.equals(was)) { seen++; was = h; } Autopilot.sleep(50); }
+            a.check(holes < 4 && seen >= 2, "from one piece into the next: " + holes + " of 100 looks found nothing, pieces met " + seen);
+        });
+        a.each("places that give nothing", () -> {
+            String[][] q = {{"https://www.youtube.com/watch?v=abc", "site"}, {B + port[0] + "/empty", "page"}, {B + port[0] + "/nothing.mp4", "gone"}}; for (int i = 0; i < q.length; i++) { String u = q[i][0], was = a.get(m -> Tubes.mine); a.run(m -> Os.send("tube", "u", u, "pos", tv.asLong())); a.wait(6, m -> !Tubes.mine.equals(was)); String n = a.get(m -> Tubes.mine), want = q[i][1]; a.check(a.wait(20, m -> Tubes.ALL.containsKey(n) && Tubes.ALL.get(n).wrong.equals(want)), u.replaceFirst(":\\d+", "") + ": " + say(a, n)); Autopilot.sleep(600); if (i == 0) a.shot("tube_05_site"); }
+            System.clearProperty("monolith.tv.here"); String was = a.get(m -> Tubes.mine); a.run(m -> Os.send("tube", "u", B + port[0] + "/clip.mp4", "pos", tv.asLong())); a.wait(6, m -> !Tubes.mine.equals(was)); String n = a.get(m -> Tubes.mine); a.check(a.wait(10, m -> Tubes.ALL.containsKey(n) && Tubes.ALL.get(n).wrong.equals("inside")), "the machine's own network stays shut: " + say(a, n)); System.setProperty("monolith.tv.here", "true");
+        });
+        a.each("lists, pictures, broadcasts", () -> {
+            for (String u : new String[]{"/vod.m3u8", "/pic.png", "/song.mp3", "/away"}) { String was = a.get(m -> Tubes.mine); a.run(m -> Os.send("tube", "u", B + port[0] + u, "pos", tv.asLong())); a.wait(6, m -> !Tubes.mine.equals(was)); String n = a.get(m -> Tubes.mine); a.check(plays(a, n, 60), u + ": " + say(a, n)); Autopilot.sleep(1500); a.shot("tube_06" + u.replace('/', '_').replace('.', '_')); if (u.equals("/away")) a.wait(40, m -> !Tubes.ALL.get(n).st.open()); }
+            began = System.currentTimeMillis(); String was = a.get(m -> Tubes.mine); a.run(m -> Os.send("tube", "u", B + port[0] + "/live.m3u8", "pos", tv.asLong())); a.wait(6, m -> !Tubes.mine.equals(was)); String n = a.get(m -> Tubes.mine); a.check(plays(a, n, 60), "a broadcast: " + say(a, n)); int holes = 0; for (int i = 0; i < 80; i++) { if (a.get(m -> Cast.spot(Tubes.ALL.get(n).st, Cast.now()) == null)) holes++; Autopilot.sleep(500); } a.check(a.get(m -> Tubes.ALL.get(n).live) && holes < 8, "forty seconds of it: " + holes + " of 80 looks found nothing yet, " + say(a, n)); a.shot("tube_07_live");
+            a.run(m -> Os.send("tube", "del", n)); a.check(a.wait(5, m -> !Tubes.ALL.containsKey(n)), "taken away by him who put it on"); String w2 = a.get(m -> Tubes.mine); a.at(X + 7, -58.5, 0, X + 7, -59.5, -4); a.run(m -> Os.send("tube", "u", B + port[0] + "/radio", "pos", set.asLong())); a.wait(6, m -> !Tubes.mine.equals(w2)); String r = a.get(m -> Tubes.mine); a.check(a.wait(40, m -> Tubes.ALL.containsKey(r) && Cast.spot(Tubes.ALL.get(r).st, Cast.now()) != null), "a radio by a link: " + say(a, r)); a.check(a.get(m -> !Tubes.ALL.get(r).tv), "it is a radio and no television");
+            a.run(m -> m.setScreen(new SetScreen((OsBlocks.Caster) m.level.getBlockEntity(set)))); Autopilot.sleep(900); a.shot("tube_08_radio"); a.run(m -> m.screen.onClose()); a.run(m -> Os.send("tube", "del", r));
+        });
+        a.each("in the pocket computer", () -> {
+            a.cmd("item replace entity @a hotbar.0 with monolith_f35b:pda"); a.waitTicks(10); a.os("tv"); Autopilot.sleep(600); a.shot("tube_09_pda"); a.check(a.key("Ссылка"), "there is a place for a link"); Autopilot.sleep(500); a.shot("tube_10_pda_link"); String was = a.get(m -> Tubes.mine); a.run(m -> m.keyboardHandler.setClipboard("Смотри " + B + port[0] + "/page")); a.key("Вставить"); Autopilot.sleep(300); if (a.get(m -> Tubes.mine).equals(was)) a.key("Показать"); a.check(a.wait(6, m -> !Tubes.mine.equals(was)), "a link out of a message is understood"); String n = a.get(m -> Tubes.mine);
+            a.check(plays(a, n, 60), "it plays in the hand: " + say(a, n)); Autopilot.sleep(1500); a.shot("tube_11_pda_plays"); a.run(m -> m.screen.onClose()); a.say(a.srv(l -> { try { var t = Class.forName("com.monolith.f35b.os.Tube").getDeclaredMethod("told"); t.setAccessible(true); return (String) t.invoke(null); } catch (ReflectiveOperationException e) { return e.toString(); } }));
+        });
+        a.each("a detector in the hands", () -> {
+            int Y = X + 60; a.cmd("tp @a " + Y + " -60 0 0 10"); a.waitTicks(40); a.cmd("item replace entity @a hotbar.0 with monolith_f35b:mine_detector"); a.run(m -> { m.player.getAbilities().flying = false; m.player.onUpdateAbilities(); m.options.hideGui = false; }); a.waitTicks(30); a.view(CameraType.FIRST_PERSON); a.shot("det_1_own_eyes"); a.face(0, 40); a.waitTicks(10); a.shot("det_2_looking_down"); a.view(CameraType.THIRD_PERSON_FRONT); a.face(0, 8); a.waitTicks(10); a.shot("det_3_from_before"); a.view(CameraType.FIRST_PERSON);
+            var foe = a.srv(l -> Mate.join(l, "John", Y + .5, -60, 5.5, 90)); a.srv(l -> { foe.setItemInHand(InteractionHand.MAIN_HAND, new net.minecraft.world.item.ItemStack(com.monolith.f35b.block.Mines.DETECTOR)); return 0; }); a.cmd("item replace entity @p[name=!John] hotbar.0 with air"); a.cmd("tp @p[name=!John] " + (Y + .5) + " -60 2.2 0 18"); a.waitTicks(40); a.shot("det_4_another"); a.cmd("tp @p[name=!John] " + (Y - 2.2) + " -60 3.4 -50 16"); a.waitTicks(20); a.shot("det_5_another"); a.cmd("tp @p[name=!John] " + (Y + 3) + " -59.6 7.6 128 20"); a.waitTicks(20); a.shot("det_6_behind"); a.srv(l -> { foe.discard(); return 0; });
+        });
+    }
+    /** The edges of the floors where the stairs go through them, seen by one who stands there. */
+    static void holes(Autopilot a) {
+        final int X = 187200; a.russian(); a.sea(X); a.each("the stairs of the carrier", () -> {
+            a.calm(); int s = a.put("admiral", X + .5, -41, 14, Autopilot.NORTH, V3.ZERO); a.cmd("tp @a " + (X + 24) + " -20 40 130 20"); a.waitTicks(90); a.cmd("gamemode creative @a"); a.view(CameraType.FIRST_PERSON); a.run(m -> m.options.hideGui = true);
+            double[][] v = {{12.35, 13.9, 9.9, 12.6, 12.6, 5}, {12.9, 14.84, 12.2, 12.4, 13.2, 9}, {13.6, 14.3, 11.2, 12.3, 13.2, 8.5}, {12.35, 12.6, 8.9, 12.35, 13.1, 6}, {16.05, 17.4, 6.3, 16.1, 19.5, 4.2}, {15.75, 22.2, 3.8, 14.9, 22.5, 5.5}, {14.3, 21.0, 0, 16, 22.6, 3}};
+            for (int i = 0; i < v.length; i++) { double[] q = v[i]; V3 e = a.srv(l -> Ship.at(((ShipEntity) l.getEntity(s)).st, new V3(q[0], q[1], q[2]))), t = a.srv(l -> Ship.at(((ShipEntity) l.getEntity(s)).st, new V3(q[3], q[4], q[5]))); a.run(m -> { m.player.getAbilities().flying = true; m.player.onUpdateAbilities(); }); a.at(e.x, e.y - 1.62, e.z, t.x, t.y, t.z); a.waitTicks(25); a.shot("hole_" + (i + 1)); } a.run(m -> m.options.hideGui = false);
+        });
+    }
+    private Links() { }
+}
