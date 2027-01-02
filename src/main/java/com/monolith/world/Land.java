@@ -65,10 +65,10 @@ public final class Land {
         }
         return n;
     }
-    /** Nothing is left there of what the plan has: air, fire, glowing rock, or water that has run in. */
+    /** Nothing is left there of what the plan has: air, fire, glowing rock, water that has run in, snow that has fallen into the hole, weeds. */
     private static boolean gone(BlockState have, short plan) {
         BlockState want = LoopGenerator.state(plan); if (want.isAir() || have.getBlock() == want.getBlock()) return false;
-        return have.isAir() || have.getBlock() instanceof BaseFireBlock || have.is(Blocks.MAGMA_BLOCK) || !have.getFluidState().isEmpty() && have.canBeReplaced() && want.getFluidState().isEmpty();
+        return have.isAir() || have.getBlock() instanceof BaseFireBlock || have.is(Blocks.MAGMA_BLOCK) || have.canBeReplaced() && !want.canBeReplaced() && want.getFluidState().isEmpty();
     }
     private static boolean moves(Job j, int x, int y, int z) { for (int[] g : j.gates) if (x >= g[0] && x <= g[3] && y >= g[1] && y <= g[4] && z >= g[2] && z <= g[5]) return true; return false; }
 }

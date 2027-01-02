@@ -58,8 +58,9 @@ public final class Helpers {
     static boolean shop(MinecraftServer s, ServerLevel l, Mark m) {
         String kind = m.get("role", "shop_arms").substring(5), title = m.get("name", "");
         if (!Conf.now.traders || !Brain.ARSENAL) return false; net.minecraft.core.BlockPos at = new net.minecraft.core.BlockPos(m.x, m.y, m.z); double a = Math.toRadians(Float.parseFloat(m.get("yaw", "0"))); int fx = (int) Math.round(-Math.sin(a)), fz = (int) Math.round(Math.cos(a)), sx = -fz, sz = fx;
-        boolean bare = true; for (int out = -2; out <= 2; out++) for (int side = -2; side <= 2; side++) for (int y = -1; y <= 5; y++) { var q = at.offset(fx * out + sx * side, y, fz * out + sz * side); var b = l.getBlockState(q); if (y < 0 ? !b.isFaceSturdy(l, q, net.minecraft.core.Direction.UP) : !b.isAir()) bare = false; }
-        if (!l.getBlockState(at).isAir() || !l.getBlockState(at.above()).isAir()) return true;
+        boolean bare = true; for (int out = -2; out <= 2; out++) for (int side = -2; side <= 2; side++) for (int y = -1; y <= 5; y++) { var q = at.offset(fx * out + sx * side, y, fz * out + sz * side); var b = l.getBlockState(q); if (y < 0 ? !b.isFaceSturdy(l, q, net.minecraft.core.Direction.UP) : !free(b)) bare = false; }
+        if (!free(l.getBlockState(at)) || !free(l.getBlockState(at.above()))) return true;
+        for (int out = -2; out <= 2; out++) for (int side = -2; side <= 2; side++) for (int y = 0; y <= (bare ? 3 : 1); y++) { var q = at.offset(fx * out + sx * side, y, fz * out + sz * side); if ((bare || out == 0 && side == 0) && !l.getBlockState(q).isAir()) Ward.work(() -> l.setBlock(q, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 2)); }          // the snow is swept away
         Brain.run(s, l, "monolith trader " + kind + " " + String.format(Locale.ROOT, "%.1f %d %.1f", m.x + 0.5, m.y, m.z + 0.5) + " " + m.get("yaw", "0"));
         if (l.getEntities((Entity) null, new net.minecraft.world.phys.AABB(at).inflate(1.5), e -> e.getTags().contains("ml_shop_" + kind)).isEmpty()) return false;
         if (bare) {
@@ -73,6 +74,8 @@ public final class Helpers {
         }
         return true;
     }
+    /** Nothing a stand would mind: air, or snow and weeds that have come to lie there. */
+    private static boolean free(net.minecraft.world.level.block.state.BlockState b) { return b.canBeReplaced() && b.getFluidState().isEmpty(); }
     private static void put(ServerLevel l, net.minecraft.core.BlockPos at, int fx, int fz, int sx, int sz, int out, int side, int y, String block) {
         try { var b = net.minecraft.commands.arguments.blocks.BlockStateParser.parseForBlock(net.minecraft.core.registries.BuiltInRegistries.BLOCK, "minecraft:" + block, false).blockState(); Ward.work(() -> l.setBlock(at.offset(fx * out + sx * side, y, fz * out + sz * side), b, 3)); } catch (com.mojang.brigadier.exceptions.CommandSyntaxException e) { System.err.println("[monolith_world] stand: " + block + ": " + e.getMessage()); }
     }

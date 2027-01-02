@@ -208,6 +208,7 @@ forceload add -930 2370 -870 2430
 execute positioned -900 80 2400 run mw land look 20
 #wait 3
 fill -905 62 2395 -895 75 2405 air
+fill -899 62 2395 -895 62 2405 snow
 fill -903 60 2398 -900 61 2401 water
 fill -1988 66 -934 -1980 70 -926 air
 setblock -1984 68 -930 gold_block
@@ -218,6 +219,7 @@ execute positioned -900 80 2400 run mw land 20
 execute positioned -1984 80 -930 run mw land 20
 #wait 5
 execute if block -900 70 2400 minecraft:grass_block if block -900 67 2400 minecraft:dirt if block -901 60 2399 minecraft:stone run say CHECK_LAND_IS_CLOSED
+execute if block -897 62 2400 minecraft:stone run say CHECK_NO_SNOW_LEFT_UNDER_THE_GRASS
 execute if block -1984 70 -930 minecraft:polished_blackstone if block -1984 69 -930 minecraft:polished_deepslate if block -1984 68 -930 minecraft:gold_block run say CHECK_THE_SQUARE_IS_PAVED_AGAIN
 execute positioned -1984 80 -930 run mw land look 20
 #wait 3

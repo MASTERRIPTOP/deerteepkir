@@ -49,10 +49,23 @@ public final class Brain {
         if (t % 40 == 33) { Boards.tick(l); gone(l); } if (t % 100 == 71) Locks.show(l); if (t % 400 == 155) refills(l);
     }
 
+    /** The traders that have been seen at their places since the server came up. */
+    private static final java.util.Set<String> SEEN = new java.util.HashSet<>();
+    /** A trader whose place was under snow when his turn came did not appear and counted as done. So once after every start, as soon as somebody is near, it is seen to that he is there. */
+    private static String shops(ServerLevel l, Site site, List<Mark> ms, String was) {
+        if (!Conf.now.traders || !ARSENAL || was.length() != ms.size() || !site.peace) return was; char[] d = null;
+        for (int i = ms.size() - 1; i >= 0; i--) {
+            Mark m = ms.get(i); if (!m.kind.equals("npc") || !m.get("role", "").startsWith("shop_") || was.charAt(i) != '1' || SEEN.contains(site.id + i)) continue;
+            BlockPos at = new BlockPos(m.x, m.y, m.z); if (!l.isLoaded(at) || !l.areEntitiesLoaded(ChunkPos.asLong(at)) || !comes(l, site, m)) continue; SEEN.add(site.id + i); String tag = "ml_shop_" + m.get("role", "").substring(5);
+            if (l.getEntities((Entity) null, new AABB(at).inflate(3), e -> e.getTags().contains(tag)).isEmpty()) { if (d == null) d = was.toCharArray(); d[i] = '0'; }
+        }
+        if (d == null) return was; State.now.done.put(site.id, new String(d)); State.dirty = true; return new String(d);
+    }
+
     /** Does what is left to do at a place and can be done now. */
     static int wake(MinecraftServer s, ServerLevel l, Site site, int budget, boolean force) {
         List<Mark> ms = site.marks(); if (ms.isEmpty()) return budget;
-        String was = State.now.done.getOrDefault(site.id, ""); if (was.length() == ms.size() && was.indexOf('0') < 0 && was.indexOf('2') < 0) return budget;
+        String was = shops(l, site, ms, State.now.done.getOrDefault(site.id, "")); if (was.length() == ms.size() && was.indexOf('0') < 0 && was.indexOf('2') < 0) return budget;
         if (was.isEmpty()) { long now = System.currentTimeMillis(); State.now.filled.put(site.id, now); State.now.parked.put(site.id, now); }
         char[] d = new char[ms.size()]; for (int i = 0; i < d.length; i++) d[i] = i < was.length() ? was.charAt(i) : '0';
         boolean changed = was.length() != d.length;
