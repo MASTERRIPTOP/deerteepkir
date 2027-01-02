@@ -24,8 +24,9 @@ abstract class Mail extends Thread {
     private final Map<String, Lane> lanes = new LinkedHashMap<>(); private boolean ending; private long till;
 
     /** The way out, by a proxy if the owner has named one. */
-    static HttpClient net(Bridge.Settings s) {
-        HttpClient.Builder b = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(12)).followRedirects(HttpClient.Redirect.NORMAL); String p = s.proxy.replaceFirst("^https?://", "").replaceAll("/+$", "").trim(); int i = p.lastIndexOf(':');
+    static HttpClient net(Bridge.Settings s) { return net(s, HttpClient.Redirect.NORMAL); }
+    static HttpClient net(Bridge.Settings s, HttpClient.Redirect r) {
+        HttpClient.Builder b = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(12)).followRedirects(r); String p = s.proxy.replaceFirst("^https?://", "").replaceAll("/+$", "").trim(); int i = p.lastIndexOf(':');
         if (i > 0) try { b.proxy(ProxySelector.of(new InetSocketAddress(p.substring(0, i), Integer.parseInt(p.substring(i + 1))))); } catch (NumberFormatException e) { System.err.println("[monolith_f35b] bridge.json: a proxy looks like 10.0.0.1:3128"); } return b.build();
     }
 

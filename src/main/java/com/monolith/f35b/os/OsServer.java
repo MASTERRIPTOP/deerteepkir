@@ -81,9 +81,9 @@ public final class OsServer {
         PayloadTypeRegistry.playC2S().register(Wire.Ask.TYPE, Wire.Ask.CODEC);
         PayloadTypeRegistry.playS2C().register(Wire.Tell.TYPE, Wire.Tell.CODEC);
         ServerPlayNetworking.registerGlobalReceiver(Wire.Ask.TYPE, (p, ctx) -> { try { hear(ctx.player(), p.op(), p.t()); } catch (IOException e) { System.err.println("[monolith_f35b] os: " + e); } catch (java.nio.file.InvalidPathException e) { note(ctx.player(), "Сервер не понимает такое имя файла, назови латиницей", "The server cannot take this file name, use Latin letters"); } });
-        ServerLifecycleEvents.SERVER_STARTED.register(s -> { server = Guns.server = s; load(); Shelf.load(); rescan(null); });
-        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { save(); Shelf.save(); clear(); server = Guns.server = null; });
-        ServerPlayConnectionEvents.JOIN.register((h, out, s) -> { man(h.player).putString("name", h.player.getGameProfile().name()); tell(h.player, "stations", Media.write(stations)); });
+        ServerLifecycleEvents.SERVER_STARTED.register(s -> { server = Guns.server = s; load(); Shelf.load(); Tube.load(); rescan(null); });
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { save(); Shelf.save(); Tube.save(); clear(); server = Guns.server = null; });
+        ServerPlayConnectionEvents.JOIN.register((h, out, s) -> { man(h.player).putString("name", h.player.getGameProfile().name()); tell(h.player, "stations", Media.write(stations)); Tube.hello(h.player); });
         ServerTickEvents.END_SERVER_TICK.register(OsServer::tick);
         Guns.init(); Walls.init(); Voice.init(); Bridge.init();
         // MONOLITH: War takes every line of the chat and hands it out itself, so nobody after it hears that it was said: the bridge listens before the others
@@ -92,7 +92,7 @@ public final class OsServer {
         chat.register(first, (m, who, kind) -> { if (server != null) Bridge.game(who, m.signedContent()); return true; });
         net.fabricmc.fabric.api.message.v1.ServerMessageEvents.CHAT_MESSAGE.register((m, who, kind) -> { if (server != null) Talk.game(server, m.signedContent(), who); });
     }
-    private static void clear() { Plans.clear(); Shelf.clear(); CHAT.clear(); MARKS.clear(); MEN.clear(); FLEET.clear(); NEWS.clear(); ADS.clear(); CAMS.clear(); SEEN.clear(); WANTS.clear(); UPS.clear(); OWN.clear(); Clips.clear(); MISSED.clear(); FETCHING.clear(); FILMING.clear(); kept = -1; GATES.clear(); Guns.clear(); Art.clear(); next = 1; }
+    private static void clear() { Plans.clear(); Shelf.clear(); Tube.clear(); CHAT.clear(); MARKS.clear(); MEN.clear(); FLEET.clear(); NEWS.clear(); ADS.clear(); CAMS.clear(); SEEN.clear(); WANTS.clear(); UPS.clear(); OWN.clear(); Clips.clear(); MISSED.clear(); FETCHING.clear(); FILMING.clear(); kept = -1; GATES.clear(); Guns.clear(); Art.clear(); next = 1; }
 
     // ------------------------------------------------------------------ small things
     public static void tell(ServerPlayer p, String op, CompoundTag t) { if (ServerPlayNetworking.canSend(p, Wire.Tell.TYPE)) ServerPlayNetworking.send(p, new Wire.Tell(op, t)); }
@@ -137,6 +137,7 @@ public final class OsServer {
         if (op.equals("get")) { want(p, t.getStringOr("h", ""), t.getLongOr("o", 0)); return; }
         if (op.equals("stations")) { rescan(p); return; }
         if (op.equals("cast")) { OsBlocks.Caster.order(p, t); return; }
+        if (op.equals("tube")) { Tube.hear(p, t); return; }
         if (op.equals("scene.done")) { com.monolith.f35b.relic.Scenes.done(p); return; }
         if (op.equals("panel")) { Walls.Panel.order(p, t); return; }
         if (op.equals("code")) { Walls.Panel.code(p, t); return; }
@@ -623,9 +624,9 @@ public final class OsServer {
         if (server == null) return;
         serve();
         Guns.tick(); Plans.tick(server); Bridge.tick();
-        if (++tick % 20 == 0) { drivers(); watch(); again(); Clips.tick(); Shelf.tick(); } if (tick % 10 == 0 && !FILMING.isEmpty()) films(s);
+        if (++tick % 20 == 0) { drivers(); watch(); again(); Clips.tick(); Shelf.tick(); Tube.tick(); } if (tick % 10 == 0 && !FILMING.isEmpty()) films(s);
         if (tick % 1200 == 0) Talk.minute();
-        if (tick % 1200 == 600) Shelf.save(); if (tick % 6000 == 0) { if (dirty) save(); rescan(null); }
+        if (tick % 1200 == 600) { Shelf.save(); Tube.save(); } if (tick % 6000 == 0) { if (dirty) save(); rescan(null); }
     }
     private static Path file() { return server.getWorldPath(LevelResource.ROOT).resolve("monolith_os").resolve("os.dat"); }
     private static void save() {
@@ -641,7 +642,7 @@ public final class OsServer {
             kept = sum;
             // files that came from outside: those of messages that are gone go, and the oldest ones when there is over a gigabyte of them; a message whose file went fetches it again
             if (Files.isDirectory(files())) {
-                var live = new java.util.HashSet<String>(); var shelf = Shelf.kept(); live.addAll(shelf); for (var q : CHAT.values()) for (CompoundTag m : q) { live.add(m.getStringOr("fh", "")); String r = m.getStringOr("mr", ""); if (r.startsWith("f:")) live.add(r.substring(2)); }
+                var live = new java.util.HashSet<String>(); var shelf = Shelf.kept(); shelf.addAll(Tube.kept()); live.addAll(shelf); for (var q : CHAT.values()) for (CompoundTag m : q) { live.add(m.getStringOr("fh", "")); String r = m.getStringOr("mr", ""); if (r.startsWith("f:")) live.add(r.substring(2)); }
                 List<Path> all; try (var l = Files.list(files())) { all = new ArrayList<>(l.toList()); } long room = 0; List<Path> stay = new ArrayList<>();
                 for (Path p : all) if (!live.contains(p.getFileName().toString()) && Files.getLastModifiedTime(p).toMillis() < old) Files.deleteIfExists(p); else if (!shelf.contains(p.getFileName().toString())) { stay.add(p); room += Files.size(p); }
                 if (room > 1L << 30) { stay.sort(java.util.Comparator.comparingLong(p -> p.toFile().lastModified())); for (Path p : stay) { if (room <= 800L << 20) break; room -= Files.size(p); Files.deleteIfExists(p); } }

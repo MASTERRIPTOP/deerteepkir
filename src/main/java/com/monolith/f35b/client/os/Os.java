@@ -179,6 +179,7 @@ public final class Os {
     private static void hear(String op, CompoundTag t) {
         switch (op) {
             case "part" -> Store.part(t);
+            case "tube" -> { if (t.contains("now")) { long q = t.getLongOr("now", 0) - System.currentTimeMillis(); if (Math.abs(q - Cast.offset) > 400) Cast.offset = q; } Tubes.hear(t); }
             case "stations" -> { Cast.offset = t.getLongOr("now", System.currentTimeMillis()) - System.currentTimeMillis(); stations = Media.read(t); }
             case "hello" -> {
                 clip = t.getIntOr("clip", 0);
@@ -275,7 +276,7 @@ public final class Os {
         FRESH.remove(ch); List<Msg> l = CHAT.get(ch); if (l == null || l.isEmpty()) return; long at = l.get(l.size() - 1).time;
         if (at > READ.getOrDefault(ch, 0L)) { READ.put(ch, at); send("read", "ch", ch, "t", at); }
     }
-    public static Media.Station station(String id) { for (Media.Station s : stations) if (s.id().equals(id)) return s; return null; }
+    public static Media.Station station(String id) { if (id.startsWith("web/")) return Tubes.station(id); for (Media.Station s : stations) if (s.id().equals(id)) return s; return null; }
     public static String name(Media.Station s) { return L(s.name(), s.en()); }
     public static String title(Media.Track t) { int i = t.title().indexOf('|'); return i < 0 ? t.title() : L(t.title().substring(0, i), t.title().substring(i + 1)); }
     public static ItemStack icon(String type) { Workshop.Recipe r = Workshop.ALL.get(type); return r == null ? ItemStack.EMPTY : ICONS.computeIfAbsent(type, k -> new ItemStack(r.item())); }
@@ -304,7 +305,7 @@ public final class Os {
     private static int here;
     private static void tick(Minecraft mc) {
         SHOTS.removeIf(s -> System.currentTimeMillis() - s.at > 2500); Saved.tick(); Lib.tick();
-        if (mc.level == null || mc.player == null) { here = 0; WelcomeScreen.leave(); Shots.film(false); if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); Saved.leave(); Lib.leave(); CHAT.clear(); FRESH.clear(); READ.clear(); LOG.clear(); NOTED.clear(); PicUp.leave(); ClipUp.leave(); VoiceNote.cancel(); Play.stop(); clip = 0; SHOTS.clear(); WAIT.clear(); Lands.leave(); AppLink.leave(); com.monolith.f35b.client.voice.Talker.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
+        if (mc.level == null || mc.player == null) { here = 0; WelcomeScreen.leave(); Shots.film(false); if (hello || !stations.isEmpty() || level != null) { Cast.leave(); Store.leave(); Saved.leave(); Lib.leave(); Tubes.leave(); CHAT.clear(); FRESH.clear(); READ.clear(); LOG.clear(); NOTED.clear(); PicUp.leave(); ClipUp.leave(); VoiceNote.cancel(); Play.stop(); clip = 0; SHOTS.clear(); WAIT.clear(); Lands.leave(); AppLink.leave(); com.monolith.f35b.client.voice.Talker.leave(); guns = doors = men = marks = fleet = cams = news = ads = List.of(); stations = List.of(); live = new CompoundTag(); route = null; hello = false; freq = ""; CARDS.clear(); Atlas.leave(); level = null; save(); } return; }
         tick++; if (++here == 18) send("hi.here"); WelcomeScreen.tick(mc);
         Atlas.tick(tick);
         if (level != mc.level) { level = mc.level; russian = RU.contains(mc.getLanguageManager().getSelected()); }

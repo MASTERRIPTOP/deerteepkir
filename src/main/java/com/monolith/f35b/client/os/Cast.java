@@ -76,20 +76,22 @@ public final class Cast {
 
     /** A station, or the hiss beside it: {@code tuned} says how well it is caught, 0 to 1. */
     static final class StationFeed extends Feed {
-        final Media.Station st; volatile float tuned = 1; private Pcm deck; private Media.Track on;
+        /** A programme that grows while it plays is told anew each time. */
+        volatile Media.Station st; volatile float tuned = 1; private Pcm deck; private Media.Track on;
         StationFeed(Media.Station s, boolean mono) { super(mono); st = s; }
         @Override
         int fill(short[] s, int from, int n) {
             n = Math.min(n, Pcm.RATE / 4);
-            if (st == null) return hiss(s, from, n, 1);
+            Media.Station st = this.st; if (st == null) return hiss(s, from, n, 1);
             Spot p = spot(st, clock()); int got = 0;
             if (p != null) {
+                Tubes.ahead(st, p);
                 if (on != p.track) { drop(); on = p.track; }
                 if (deck == null) { byte[] b = sound(st, p.track); if (b != null && b.length > 0) try { deck = Pcm.open(b, p.ms); } catch (java.io.IOException e) { deck = null; } }
                 n = (int) Math.max(1, Math.min(n, (p.track.ms() - p.ms) * (long) Pcm.RATE / 1000 + 1));
                 if (deck != null) got = deck.pull(s, from, n);
             }
-            if (got <= 0) return hiss(s, from, n, deck == null && !st.tv() ? 0.35f : 0f);
+            if (got <= 0) return hiss(s, from, n, deck == null && !st.tv() && st.start() <= 0 ? 0.35f : 0f);
             float t = tuned; if (t < 0.98f) for (int i = from; i < from + got; i++) for (int c = 0; c < 2; c++) s[i * 2 + c] = (short) (s[i * 2 + c] * t + (HISS.nextFloat() - 0.5f) * 11000 * (1 - t));
             return got;
         }
@@ -143,13 +145,13 @@ public final class Cast {
     private static Media.Station tv; private static Voice tvVoice; private static long tvBegun, tvSeen;
     /** The set in the hand keeps quiet a second after nobody looks at it any more. */
     public static void watch(Media.Station s) {
-        tvSeen = System.currentTimeMillis();
+        tvSeen = System.currentTimeMillis(); if (s != null) Tubes.seen(s); if (s != null && tv != null && s != tv && s.id().equals(tv.id()) && tvVoice != null) { tv = s; ((StationFeed) tvVoice.feed).st = s; }
         if (s == tv && (s == null || tvVoice != null && (tvVoice.alive() || tvSeen - tvBegun < 1500))) { if (tvVoice != null) tvVoice.loud = volume; return; }
         if (tvVoice != null) tvVoice.end(); tvVoice = null; tv = s; if (s == null) return;
         if (on) on(false); if (playing()) pause(); tvBegun = tvSeen; tvVoice = start(new StationFeed(s, false), volume, null);
     }
     /** The picture of a channel at this moment. */
-    public static Reel picture(Media.Station s) { Reel r = Reel.of(s.id()); Spot p = spot(s, now()); if (p != null) { Reel.Film f = Reel.film(p.track.hash()); if (f != null) r.show(f, p.ms); } return r; }
+    public static Reel picture(Media.Station s) { Reel r = Reel.of(s.id()); Spot p = spot(s, now()); if (p != null) { Tubes.ahead(s, p); Reel.Film f = Reel.film(p.track.hash()); if (f != null) r.show(f, p.ms); } return r; }
 
     // ------------------------------------------------------------------ the player
     public static java.nio.file.Path song; public static int songMs; private static int stoppedAt; private static Voice player; private static byte[] songBytes; private static long songBegun; public static boolean shuffle; static List<java.nio.file.Path> list = List.of(); static Reel.Film film;
@@ -206,6 +208,7 @@ public final class Cast {
         var p = Minecraft.getInstance().player; if (p == null) return;
         BlockPos at = c.getBlockPos(); Standing s = SETS.get(at); Media.Station st = c.on && (!tv || c.corner) ? Os.station(c.station) : null;
         double d = p.distanceToSqr(at.getX() + 0.5, at.getY() + 0.5, at.getZ() + 0.5);
+        if (st != null && d < 64 * 64) Tubes.seen(st);
         if (st == null || d > 44 * 44 || c.volume <= 0) { if (s != null) { s.v.end(); SETS.remove(at); } return; }
         long now = System.currentTimeMillis();
         if (s != null && (!s.station.equals(st.id()) || !s.v.alive() && now - s.begun > 1500)) { s.v.end(); SETS.remove(at); s = null; }
@@ -213,7 +216,7 @@ public final class Cast {
             if (SETS.size() >= 4) { BlockPos far = null; for (BlockPos q : SETS.keySet()) if (far == null || q.distToCenterSqr(p.position()) > far.distToCenterSqr(p.position())) far = q; if (far.distToCenterSqr(p.position()) <= d + 9) return; SETS.remove(far).v.end(); }
             s = new Standing(); s.station = st.id(); s.begun = now; BlockPos m = tv ? at.relative(c.getBlockState().getValue(com.monolith.f35b.block.Army.FACING).getCounterClockWise(), c.wide / 2).above(c.high / 2) : at; s.v = start(new StationFeed(st, true), c.volume, m); SETS.put(at.immutable(), s);
         }
-        s.v.loud = c.volume; s.seen = now;
+        s.v.loud = c.volume; s.seen = now; ((StationFeed) s.v.feed).st = st;
     }
     public static int sets() { return SETS.size(); }
 

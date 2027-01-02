@@ -47,6 +47,8 @@ public final class Conf {
         public boolean keep_pda = true, death_mark = true;
         /** Songs and films of the common chat stay on the shelf of the server: how many gigabytes of them before the oldest go. */
         public int media_shelf_gb = 4;
+        /** Screens and radios show what a link leads to: "all" may put one on, "staff" only, or "off". The largest file that is fetched for it in megabytes, the longest film in minutes, and how many gigabytes of them stay before the oldest go. */
+        public String tv_links = "all"; public int tv_link_mb = 700, tv_link_minutes = 60, tv_links_gb = 3;
         /** The land closes by itself where weapons have torn it, so many minutes after the last shot; 0 and only the staff puts it back. What people have built comes back by itself only with heal_buildings. */
         public int heal_minutes = 10; public boolean heal_buildings = false;
         /** What everybody carries is written down every so many minutes, and when he comes, goes and dies, so that the staff can give it back; 0 and it is not. */

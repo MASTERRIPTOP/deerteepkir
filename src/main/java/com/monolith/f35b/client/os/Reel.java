@@ -57,7 +57,7 @@ public final class Reel {
         return null;
     }
     public static void cut(String key, byte[] b) {
-        if (CUTTING.add(key)) Store.WORK.execute(() -> { try { Film f = new Film(b); synchronized (FILMS) { FILMS.put(key, f); if (FILMS.size() > 3) { var i = FILMS.keySet().iterator(); i.next(); i.remove(); } } } catch (IOException | RuntimeException e) { BAD.add(key); System.err.println("[monolith_f35b] film: " + e.getMessage()); } finally { CUTTING.remove(key); } });
+        if (CUTTING.add(key)) Store.WORK.execute(() -> { try { Film f = new Film(b); synchronized (FILMS) { FILMS.put(key, f); long all = 0; for (Film x : FILMS.values()) all += x.data.length; for (var i = FILMS.values().iterator(); (FILMS.size() > 8 || FILMS.size() > 2 && all > (150L << 20)) && i.hasNext(); ) { all -= i.next().data.length; i.remove(); } } } catch (IOException | RuntimeException e) { BAD.add(key); System.err.println("[monolith_f35b] film: " + e.getMessage()); } finally { CUTTING.remove(key); } });
     }
     public static boolean bad(String key) { return BAD.contains(key); }
 

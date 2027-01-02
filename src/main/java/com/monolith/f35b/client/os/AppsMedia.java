@@ -72,15 +72,24 @@ public final class AppsMedia {
 
     // ================================================================== television
     public static final class Tv extends App {
-        private String ch = ""; private boolean on = true;
+        private String ch = ""; private boolean on = true, asks; private String took = Tubes.mine; private final Field link = new Field(L("ссылка на видео или трансляцию", "a link to a film or a broadcast"), 2000);
         public Tv() { wide = 330; high = 222; }
         @Override
         public void frame(Ui u) {
-            List<Media.Station> l = Os.stations.stream().filter(Media.Station::tv).toList(); if (l.isEmpty()) { u.wrap(L("Каналов нет. Положи фильмы avi в папку monolith/tv.", "No channels. Put avi films into monolith/tv."), u.x + 16, u.y + u.h / 2 - 10, u.w - 32, DIM); return; }
+            List<Media.Station> l = new ArrayList<>(Os.stations.stream().filter(Media.Station::tv).toList()); for (Tubes.One o : Tubes.ALL.values()) if (o.tv && Tubes.own(o)) l.add(o.st); if (!Tubes.mine.equals(took)) { took = Tubes.mine; ch = took; on = true; asks = false; link.set(""); u.focus = null; }
+            if (l.isEmpty() && !asks) { u.wrap(L("Каналов нет. Вставь ссылку на видео или положи фильмы avi в папку monolith/tv.", "No channels. Paste a link to a film, or put avi films into monolith/tv."), u.x + 16, u.y + u.h / 2 - 20, u.w - 32, DIM); if (u.button(L("Ссылка", "Link"), u.x + u.w / 2 - 30, u.y + u.h / 2 + 8, 60, 16)) asks = true; return; }
+            if (asks) { ask(u); return; }
             Media.Station s = null; for (Media.Station q : l) if (q.id().equals(ch)) s = q; if (s == null) { s = l.get(0); ch = s.id(); } int vh = u.h - 18; u.box(u.x, u.y, u.w, vh, 0xFF000000); Cast.Spot p = Cast.spot(s, Cast.now());
-            if (on) { Cast.watch(s); Reel r = Cast.picture(s); if (r.id != null) u.fit(r.id, r.w, r.h, u.x, u.y, u.w, vh); else { float g = p == null ? -1 : Store.progress(p.track().hash()); u.mid(p != null && Reel.bad(p.track().hash()) ? L("Этот фильм не показать: нужен avi с MJPEG", "Cannot show this film: it must be avi with MJPEG") : L("Настраиваюсь…", "Tuning in…") + (g > 0 ? " " + Math.round(g * 100) + "%" : ""), u.x, u.y + vh / 2 - 4, u.w, DIM); } }
+            if (on) { Cast.watch(s); Reel r = Cast.picture(s); if (r.id != null) u.fit(r.id, r.w, r.h, u.x, u.y, u.w, vh); else { float g = p == null ? -1 : Store.progress(p.track().hash()); Tubes.One o = Tubes.ALL.get(s.id()); if (o != null && g <= 0) u.wrap(Tubes.says(o), u.x + 20, u.y + vh / 2 - 12, u.w - 40, o.wrong.isEmpty() ? AMBER : RED); else u.mid(p != null && Reel.bad(p.track().hash()) ? L("Этот фильм не показать: нужен avi с MJPEG", "Cannot show this film: it must be avi with MJPEG") : L("Настраиваюсь…", "Tuning in…") + (g > 0 ? " " + Math.round(g * 100) + "%" : ""), u.x, u.y + vh / 2 - 4, u.w, DIM); } }
             else u.mid(L("Выключен", "Off"), u.x, u.y + vh / 2 - 4, u.w, DIM);
-            int y = u.y + vh + 2, i = l.indexOf(s); if (u.button("‹", u.x + 3, y, 16, 14)) ch = l.get(Math.floorMod(i - 1, l.size())).id(); if (u.button("›", u.x + 21, y, 16, 14)) ch = l.get(Math.floorMod(i + 1, l.size())).id(); u.text((i + 1) + ". " + Os.name(s) + (p == null ? "" : " · " + Os.title(p.track())), u.x + 42, y + 3, INK, u.w - 42 - 156); float v = u.slide("tvvol", Cast.volume, u.x + u.w - 108, y + 2, 60); if (v != Cast.volume) { Cast.volume = v; Os.changed(); } if (u.button(on ? L("Выкл", "Off") : L("Вкл", "On"), u.x + u.w - 42, y, 39, 14)) { on = !on; if (!on) Cast.watch(null); }
+            int y = u.y + vh + 2, i = l.indexOf(s); if (u.button("‹", u.x + 3, y, 16, 14)) ch = l.get(Math.floorMod(i - 1, l.size())).id(); if (u.button("›", u.x + 21, y, 16, 14)) ch = l.get(Math.floorMod(i + 1, l.size())).id(); u.text((i + 1) + ". " + Os.name(s) + (p == null ? "" : " · " + Os.title(p.track())), u.x + 42, y + 3, INK, u.w - 42 - 204); if (u.button(L("Ссылка", "Link"), u.x + u.w - 158, y, 44, 14)) asks = true; float v = u.slide("tvvol", Cast.volume, u.x + u.w - 108, y + 2, 60); if (v != Cast.volume) { Cast.volume = v; Os.changed(); } if (u.button(on ? L("Выкл", "Off") : L("Вкл", "On"), u.x + u.w - 42, y, 39, 14)) { on = !on; if (!on) Cast.watch(null); }
+        }
+        /** A link instead of a channel: what it leads to becomes one. */
+        private void ask(Ui u) {
+            Cast.watch(null); int X = u.x + 14, w = u.w - 28, y = u.y + 30; u.text(L("Что показать?", "What shall be shown?"), X, y, INK); y += 14; boolean enter = u.field(link, X, y, w, 18); y += 24; boolean go = false;
+            if (u.button(L("Вставить", "Paste"), X, y, 70, 18)) { String s = Minecraft.getInstance().keyboardHandler.getClipboard(); if (s != null && !s.isBlank()) { link.put(s.strip()); go = s.strip().matches("(?is)https?://\\S+"); } }
+            if (u.button(L("Показать", "Show"), X + 76, y, 70, 18, !link.get().isBlank(), true) | enter) go = true; if (u.button(L("Назад", "Back"), X + w - 60, y, 60, 18)) { asks = false; return; } if (go && !link.get().isBlank()) { Tubes.no = ""; Os.send("tube", "u", link.get().strip()); } y += 26;
+            String no = Tubes.refused(); u.wrap(no.isEmpty() ? L("Подойдёт файл, трансляция m3u8, пост из открытого канала Телеграма, видео из Дискорда, Яндекс Диск, Google Диск и Dropbox. Ютуб, Тикток и Инстаграм файлы не отдают: оттуда кидай ролик файлом в наш чат.", "A file will do, an m3u8 broadcast, a post of an open Telegram channel, a film from Discord, Yandex Disk, Google Drive and Dropbox. YouTube, TikTok and Instagram give no files: from there send the film itself into our chat.") : no, X, y, w, no.isEmpty() ? DIM : RED);
         }
         @Override public void closed() { Cast.watch(null); }
     }

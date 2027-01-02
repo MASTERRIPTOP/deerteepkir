@@ -19,7 +19,7 @@ public final class Fit {
     public record Made(String name, byte[] data) { }
 
     private static Boolean has;
-    private static String tool() { String s = System.getProperty("monolith.ffmpeg"); return s == null || s.isBlank() ? "ffmpeg" : s; }
+    static String tool() { String s = System.getProperty("monolith.ffmpeg"); return s == null || s.isBlank() ? "ffmpeg" : s; }
     /** Whether this machine can turn files. A yes is kept; a no is asked again after a minute, so that the tool can be put on a running server. */
     public static synchronized boolean ffmpeg() {
         long now = System.currentTimeMillis(); boolean stale = has != null && !has && now - asked > 60_000;
@@ -32,7 +32,7 @@ public final class Fit {
     }
     private static long asked; private static Boolean nice;
     /** Whether this machine knows how to let the game go first. */
-    private static synchronized boolean polite() { if (nice == null) nice = Files.isExecutable(Path.of("/usr/bin/nice")) || Files.isExecutable(Path.of("/bin/nice")); return nice; }
+    static synchronized boolean polite() { if (nice == null) nice = Files.isExecutable(Path.of("/usr/bin/nice")) || Files.isExecutable(Path.of("/bin/nice")); return nice; }
     static synchronized void again() { has = null; }
 
     public static Made make(String kind, String name, byte[] raw) throws No, IOException, InterruptedException {
