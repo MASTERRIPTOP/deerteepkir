@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
 final class Tube {
     private static final int PIECE = 30, LIVE = 8, KEEP = 12, AT_WORK = 4, MOST = 14; private static final long IDLE = 180_000, DAY = 86_400_000L;
     private static final class One {
-        final String id; String title = "", by = "", who = "", host = ""; boolean tv = true, ready; volatile boolean live, enough; long start; final long made = System.currentTimeMillis(); volatile long asked = made;
+        final String id; String title = "", by = "", who = "", host = "", link = "", site = "", author = "", kept = ""; boolean tv = true, ready; volatile boolean live, enough; long start; final long made = System.currentTimeMillis(); volatile long asked = made;
         final List<Media.Track> parts = new ArrayList<>(); long bytes; volatile String state = "look"; volatile float part = -1; String wrong = "", what = ""; volatile boolean stop, told; float shown = -2;
         One(String id) { this.id = id; }
         long length() { long n = 0; for (Media.Track t : parts) n += t.ms(); return n; }
@@ -74,7 +74,7 @@ final class Tube {
 
     // ------------------------------------------------------------------ what the others are told
     private static CompoundTag write(One o) {
-        CompoundTag c = new CompoundTag(); ListTag l = new ListTag(); c.putString("id", o.id); c.putString("name", o.title); c.putString("by", o.by); c.putString("who", o.who); c.putBoolean("tv", o.tv); c.putLong("from", o.start); c.putBoolean("open", !o.over()); c.putBoolean("live", o.live); c.putString("st", o.state); c.putFloat("p", o.part); if (!o.wrong.isEmpty()) { c.putString("e", o.wrong); c.putString("w", o.what); }
+        CompoundTag c = new CompoundTag(); ListTag l = new ListTag(); c.putString("id", o.id); c.putString("name", o.title); c.putString("by", o.by); c.putString("who", o.who); c.putBoolean("tv", o.tv); c.putLong("from", o.start); c.putBoolean("open", !o.over()); c.putBoolean("live", o.live); c.putString("st", o.state); c.putFloat("p", o.part); if (!o.link.isEmpty()) { c.putString("u", o.link); c.putString("site", o.site); c.putString("au", o.author); c.putString("k", o.kept); } if (!o.wrong.isEmpty()) { c.putString("e", o.wrong); c.putString("w", o.what); }
         for (Media.Track t : o.parts) { CompoundTag q = new CompoundTag(); q.putString("h", t.hash()); q.putLong("n", t.size()); q.putInt("ms", t.ms()); l.add(q); } c.put("tracks", l); c.putLong("now", System.currentTimeMillis()); return c;
     }
     private static void show(One o) { MinecraftServer s = OsServer.server(); if (s == null) return; CompoundTag c = write(o); o.shown = o.part; for (ServerPlayer p : s.getPlayerList().getPlayers()) OsServer.tell(p, "tube", c); }
@@ -90,8 +90,8 @@ final class Tube {
     private static void work(MinecraftServer s, One o, String link, boolean full) {
         Path dir = null; String wrong = "", what = "";
         try {
-            if (!Fit.ffmpeg()) throw new Web.No("tool"); Web.Source q = Web.find(link); String n = OsServer.safe(q.title()); String title = n.isBlank() ? o.host : n.length() > 60 ? n.substring(0, 60).strip() + "…" : n;
-            dir = Files.createTempDirectory("monolith-tube"); Path out = Files.createDirectories(dir.resolve("out"));
+            if (!Fit.ffmpeg()) throw new Web.No("tool"); dir = Files.createTempDirectory("monolith-tube"); Web.Source q; try { q = Web.find(link); } catch (Web.No e) { if (!o.tv || !Set.of("site", "page", "post").contains(e.why)) throw e; card(s, o, link, e, dir); return; }
+            String n = line(q.title(), 60), title = n.isEmpty() ? o.host : n; Path out = Files.createDirectories(dir.resolve("out"));
             switch (q.shape()) {
                 case FILE -> {
                     s.execute(() -> { o.title = title; o.state = "load"; if (ALL.containsKey(o.id)) show(o); }); Path f = dir.resolve("in"); load(o, q.page(), f); String kind = kind(f); if (kind == null) throw new Web.No("kind");
@@ -118,6 +118,15 @@ final class Tube {
             if (!o.wrong.isEmpty()) System.out.println("[monolith_f35b] link " + o.id + ": " + o.wrong + " " + o.what); o.state = ""; show(o);
         });
     }
+    /** A place that shows its films only at home still tells everybody their name and their picture. That is put on the wall, and whoever wants to see the film opens it at his own place. */
+    private static void card(MinecraftServer s, One o, String link, Web.No no, Path dir) throws IOException, InterruptedException {
+        Web.Card k = Web.card(link); if (k == null) throw no; String n = line(k.title(), 120), by = line(k.by(), 40), title = n.isEmpty() ? k.site() : n;
+        s.execute(() -> { o.title = title; o.link = k.link().toString(); o.site = k.site(); o.author = by; o.kept = no.why; o.state = "make"; if (ALL.containsKey(o.id)) show(o); });
+        if (k.picture() != null) try { Path f = dir.resolve("in"); Files.write(f, k.picture()); String kind = kind(f); if (kind != null && (kind.endsWith("_pipe") || kind.equals("gif"))) make(s, o, Files.createDirectories(dir.resolve("out")), before(f, kind), new Look(true, false, 0, false, true, k.wide()), null); } catch (Web.No | Fit.No e) { /* then a card without a picture */ }
+        s.execute(() -> { if (OsServer.server() != s || ALL.get(o.id) != o) return; System.out.println("[monolith_f35b] link " + o.id + ": a card of " + o.site + (o.parts.isEmpty() ? " without a picture" : "")); o.ready = true; dirty = true; o.state = ""; show(o); });
+    }
+    /** What strangers have written, as one line of our own. */
+    private static String line(String s, int most) { s = s.replaceAll("[\\p{Cntrl}§]", " ").replace('|', '/').replaceAll("\\s+", " ").strip(); return s.length() > most ? s.substring(0, most).strip() + "…" : s; }
     private static boolean idle(One o) { return System.currentTimeMillis() - o.asked > IDLE; }
     private static long most() { return Math.max(16, Conf.main.tv_link_mb) * (1L << 20); }
     private static final class Capped extends java.io.FilterOutputStream { private long left; Capped(OutputStream o, long most) { super(o); left = most; } @Override public void write(byte[] b, int at, int n) throws IOException { if ((left -= n) < 0) throw new Web.No("big"); out.write(b, at, n); } }
@@ -137,7 +146,7 @@ final class Tube {
     }
     private static List<String> before(Path f, String kind) { List<String> l = new ArrayList<>(List.of("-protocol_whitelist", "file", "-f", kind)); if (kind.equals("gif")) l.addAll(List.of("-ignore_loop", "0")); l.addAll(List.of("-i", f.toString())); return l; }
     /** Is there a picture in it, a sound; {@code apart}: the sound is the second file. */
-    private record Look(boolean picture, boolean sound, double secs, boolean apart) { }
+    private record Look(boolean picture, boolean sound, double secs, boolean apart, boolean card, double wide) { Look(boolean picture, boolean sound, double secs, boolean apart) { this(picture, sound, secs, apart, false, 0); } }
     private static Look look(Path f, String kind) throws IOException, InterruptedException {
         List<String> c = new ArrayList<>(List.of(Fit.tool(), "-hide_banner", "-nostdin", "-protocol_whitelist", "file", "-f", kind, "-i", f.toString())); Process p = new ProcessBuilder(c).redirectErrorStream(true).start(); p.getOutputStream().close(); byte[] b = p.getInputStream().readNBytes(1 << 18); if (!p.waitFor(20, TimeUnit.SECONDS)) p.destroyForcibly();
         boolean v = false, a = false; String s = new String(b, StandardCharsets.UTF_8); Matcher m = Pattern.compile("Stream #\\d+:\\d+[^\\n]*?: (Video|Audio): ([^\\n]*)").matcher(s); while (m.find()) if (m.group(1).equals("Audio")) a = true; else if (!m.group(2).contains("(attached pic)")) v = true;
@@ -150,10 +159,11 @@ final class Tube {
         boolean still = in.stream().anyMatch(x -> x.endsWith("_pipe")), gif = in.contains("gif"), mp3 = true;
         for (int go = 0; go < 2; go++) {
             List<String> c = new ArrayList<>(Fit.polite() ? List.of("nice", "-n", "15") : List.of()); c.addAll(List.of(Fit.tool(), "-hide_banner", "-loglevel", "error", "-y", "-threads", "2")); if (spring == null) c.add("-nostdin"); c.addAll(in); c.addAll(List.of("-map_metadata", "-1"));
-            if (!o.live) c.addAll(List.of("-t", "" + (still ? 8 : gif ? 12 : Math.max(1, Conf.main.tv_link_minutes) * 60))); String aud = (l.apart ? "1" : "0") + ":a:0", size = "scale=w='min(640,iw)':h='min(480,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2";
-            if (o.tv && l.picture) { c.addAll(List.of("-map", "0:v:0")); if (l.sound) c.addAll(List.of("-map", aud + "?")); c.addAll(List.of("-vf", (still ? "loop=loop=119:size=1:start=0,setpts=N/15/TB," : "") + size + ",fps=15")); }
+            if (!o.live) c.addAll(List.of("-t", "" + (still || l.card ? 8 : gif ? 12 : Math.max(1, Conf.main.tv_link_minutes) * 60))); String aud = (l.apart ? "1" : "0") + ":a:0", size = "scale=w='min(640,iw)':h='min(480,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2";
+            if (l.card) c.addAll(List.of("-filter_complex", "[0:v:0]" + (l.wide > .2 && l.wide < 5 ? String.format(java.util.Locale.ROOT, "crop=w='min(iw,ih*%1$.4f)':h='min(ih,iw/%1$.4f)',", l.wide) : "") + "format=yuv420p,split[a][b];[a]scale=32:18,scale=640:360:flags=bicubic,setsar=1[c];[b]scale=640:360:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1[d];[c][d]overlay=(W-w)/2:(H-h)/2,drawbox=x=0:y=0:w=iw:h=ih:color=black@0.25:t=fill,drawbox=x=0:y=ih*0.58:w=iw:h=ih*0.42:color=black@0.62:t=fill,loop=loop=15:size=1:start=0,setpts=N/2/TB,fps=2[v]", "-map", "[v]"));          // the picture as it is, its own colours around it, and a dark place below for the words
+            else if (o.tv && l.picture) { c.addAll(List.of("-map", "0:v:0")); if (l.sound) c.addAll(List.of("-map", aud + "?")); c.addAll(List.of("-vf", (still ? "loop=loop=15:size=1:start=0,setpts=N/2/TB," : "") + size + (still ? ",fps=2" : ",fps=15"))); }
             else if (o.tv) c.addAll(List.of("-filter_complex", "[" + aud + "]asplit[a][b];[b]showwaves=s=480x270:mode=cline:rate=15:colors=0xE0A030:scale=sqrt,format=yuv420p[v]", "-map", "[v]", "-map", "[a]")); else c.addAll(List.of("-vn", "-map", aud));
-            if (o.tv) c.addAll(List.of("-c:v", "mjpeg", "-q:v", "7", "-pix_fmt", "yuvj420p")); if (l.sound) c.addAll(mp3 ? List.of("-c:a", "libmp3lame", "-ar", "44100", "-ac", "2", "-b:a", "112k") : List.of("-c:a", "pcm_s16le", "-ar", "22050", "-ac", "1"));
+            if (o.tv) c.addAll(List.of("-c:v", "mjpeg", "-q:v", still || l.card ? "4" : "7", "-pix_fmt", "yuvj420p")); if (l.sound) c.addAll(mp3 ? List.of("-c:a", "libmp3lame", "-ar", "44100", "-ac", "2", "-b:a", "112k") : List.of("-c:a", "pcm_s16le", "-ar", "22050", "-ac", "1"));
             String end = o.tv ? "avi" : mp3 ? "mp3" : "wav"; c.addAll(List.of("-f", "segment", "-segment_format", end, "-segment_time", "" + (o.live ? LIVE : PIECE), "-reset_timestamps", "1", out.resolve("p%06d." + end).toString()));
             Path log = out.resolve("log.txt"); Process p = new ProcessBuilder(c).directory(out.toFile()).redirectErrorStream(true).redirectOutput(log.toFile()).start(); IOException[] broke = {null}; Thread w = null;
             if (spring == null) p.getOutputStream().close(); else { w = new Thread(() -> { try (OutputStream to = p.getOutputStream()) { spring.pour(to); } catch (Hls.Full e) { /* it has had enough */ } catch (IOException e) { if (p.isAlive() && !o.stop) broke[0] = e; } catch (InterruptedException e) { /* so be it */ } catch (RuntimeException e) { broke[0] = new IOException(e.toString()); } }, "monolith-tube-in"); w.setDaemon(true); w.start(); }
@@ -196,7 +206,7 @@ final class Tube {
         clear(); try {
             if (!Files.isRegularFile(file())) return; CompoundTag t = NbtIo.readCompressed(file(), NbtAccounter.unlimitedHeap()); next = Math.max(1, t.getLongOr("next", 1)); ListTag l = t.getListOrEmpty("all");
             for (int i = 0; i < l.size(); i++) {
-                CompoundTag c = l.getCompoundOrEmpty(i); One o = new One(c.getStringOr("id", "")); o.title = c.getStringOr("name", "?"); o.by = c.getStringOr("by", ""); o.who = c.getStringOr("who", ""); o.tv = c.getBooleanOr("tv", true); o.start = c.getLongOr("from", 1); o.state = ""; o.ready = true; ListTag k = c.getListOrEmpty("tracks"); boolean whole = k.size() > 0 && o.id.startsWith("web/");
+                CompoundTag c = l.getCompoundOrEmpty(i); One o = new One(c.getStringOr("id", "")); o.title = c.getStringOr("name", "?"); o.by = c.getStringOr("by", ""); o.who = c.getStringOr("who", ""); o.tv = c.getBooleanOr("tv", true); o.start = c.getLongOr("from", 1); o.state = ""; o.ready = true; o.link = c.getStringOr("u", ""); o.site = c.getStringOr("site", ""); o.author = c.getStringOr("au", ""); o.kept = c.getStringOr("k", ""); ListTag k = c.getListOrEmpty("tracks"); boolean whole = (k.size() > 0 || !o.link.isEmpty()) && o.id.startsWith("web/");
                 for (int j = 0; j < k.size(); j++) { CompoundTag q = k.getCompoundOrEmpty(j); String h = q.getStringOr("h", ""); whole &= h.matches("[0-9a-f]{40}") && Files.isRegularFile(OsServer.files().resolve(h)); o.parts.add(new Media.Track(o.title, h, q.getLongOr("n", 0), q.getIntOr("ms", 500), null)); o.bytes += q.getLongOr("n", 0); } if (whole) ALL.put(o.id, o);
             }
         } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] links: " + e); }

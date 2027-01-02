@@ -171,6 +171,29 @@ final class Web {
         if (h.equals("i.imgur.com") && path.endsWith(".gifv")) return URI.create("https://i.imgur.com" + path.substring(0, path.length() - 4) + "mp4");
         return u;
     }
+    /** What a place says of its own film to everybody: the card that a link gets when the film itself stays where it is. {@code wide}: how many times it is wider than high, 0 when nobody said. */
+    record Card(String site, String title, String by, URI link, byte[] picture, double wide) { }
+    /** The books in which such places keep name and picture of every film, made for those who show a link to it. */
+    private static final String[][] BOOKS = {{"youtube.com youtu.be", "https://www.youtube.com/oembed?format=json&url="}, {"tiktok.com", "https://www.tiktok.com/oembed?url="}, {"rutube.ru", "https://rutube.ru/api/oembed/?format=json&url="}, {"vimeo.com", "https://vimeo.com/api/oembed.json?url="}, {"soundcloud.com", "https://soundcloud.com/oembed?format=json&url="}, {"spotify.com", "https://open.spotify.com/oembed?url="}, {"dailymotion.com dai.ly", "https://www.dailymotion.com/services/oembed?format=json&url="}};
+    /** The card of a link; null when there is nothing to put on it. */
+    static Card card(String link) throws IOException, InterruptedException {
+        URI u = address(link), at = u; String h = host(u), site = shut(h), title = "", by = "", pic = ""; double wide = 0; boolean book = false, lost = false; if (ADULT.matcher(h).find()) throw new No("adult");
+        for (String[] b : BOOKS) if (under(h, b[0].split(" "))) try {
+            Page p = get(URI.create(b[1] + URLEncoder.encode(u.toString(), StandardCharsets.UTF_8))); book = true; if (p.code >= 300) { lost = p.code == 400 || p.code == 404 || p.code == 410; p.close(); break; } String s = new String(all(p, 1 << 20), StandardCharsets.UTF_8); title = word(s, "title"); by = word(s, "author_name"); pic = word(s, "thumbnail_url");
+            if (b[0].startsWith("youtube")) { double x = number(s, "width"), y = number(s, "height"); if (x > 0 && y > 0) wide = x / y; } break;                              // their pictures have black beams around the film
+        } catch (IOException e) { System.err.println("[monolith_f35b] card of " + h + ": " + e); }
+        if (title.isBlank() && pic.isBlank()) try {                                               // it keeps no such book: then what the page says for everybody who shows a link to it
+            Page p = get(h.equals("t.me") || h.equals("telegram.me") ? URI.create("https://t.me" + u.getRawPath().replaceFirst("^/s/", "/")) : u);
+            if (p.code >= 300 || !p.type.contains("html")) p.close(); else { String s; try (InputStream in = p.in) { s = new String(in.readNBytes(3 << 20), StandardCharsets.UTF_8); } at = p.at; title = inner(s, "og:title"); pic = inner(s, "og:image"); if (h.equals("t.me") || h.equals("telegram.me")) { String t = inner(s, "og:description"); if (!t.isBlank()) { by = title; title = t; } } if (title.isBlank() && !book) { Matcher m = Pattern.compile("(?is)<title[^>]*>(.*?)</title>").matcher(s); if (m.find()) title = plain(m.group(1)); } }
+        } catch (IOException e) { System.err.println("[monolith_f35b] card of " + h + ": " + e); }
+        if (lost && title.isBlank()) throw new No("gone"); byte[] b = null; if (!pic.isBlank()) try { Page p = get(join(at, pic)); good(p); b = all(p, 8 << 20); } catch (IOException e) { System.err.println("[monolith_f35b] picture of " + h + ": " + e); }
+        return site == null && title.isBlank() && b == null ? null : new Card(site == null ? h : site, title, by, u, b, wide);
+    }
+    private static double number(String s, String name) { Matcher m = Pattern.compile("\"" + name + "\"\\s*:\\s*\"?(\\d{1,5})\\b").matcher(s); return m.find() ? Integer.parseInt(m.group(1)) : 0; }
+    private static String word(String s, String name) {
+        Matcher m = Pattern.compile("\"" + name + "\"\\s*:\\s*\"([^\"\\\\]*+(?:\\\\.[^\"\\\\]*+)*+)\"").matcher(s); if (!m.find()) return ""; Matcher e = Pattern.compile("\\\\(?:u([0-9a-fA-F]{4})|(.))").matcher(m.group(1)); StringBuilder b = new StringBuilder();
+        while (e.find()) e.appendReplacement(b, Matcher.quoteReplacement(e.group(1) != null ? "" + (char) Integer.parseInt(e.group(1), 16) : switch (e.group(2)) { case "n", "t", "r", "b", "f" -> " "; default -> e.group(2); })); e.appendTail(b); return plain(b.toString());
+    }
     /** What the page tells of itself under this name. */
     private static String inner(String s, String name) {
         Matcher m = Pattern.compile("(?is)<meta\\b[^>]*>").matcher(s);

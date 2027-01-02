@@ -16,7 +16,7 @@ import static com.monolith.f35b.client.os.Os.L;
 /** What has been put on by links: each is a station of its own that begins when somebody has put it on, and grows while the server makes the rest of it. */
 public final class Tubes {
     /** One of them, as the server tells it. {@code state}: "look", "load", "make", or nothing once it plays; {@code wrong}: why there will be none. */
-    public static final class One { public String id = "", title = "", by = "", who = "", state = "", wrong = "", what = ""; public boolean tv, live; public float part = -1; public Media.Station st; }
+    public static final class One { public String id = "", title = "", by = "", who = "", state = "", wrong = "", what = "", link = "", site = "", author = "", kept = ""; public boolean tv, live; /** Not the film itself, which stays where it is, only its name and picture. */ public boolean card() { return !link.isEmpty(); } /** Who shows it there, and where. */ public String where() { return site + (author.isEmpty() ? "" : " · " + author); } public float part = -1; public Media.Station st; }
     public static final Map<String, One> ALL = new LinkedHashMap<>();
     /** The last one the server has taken from me, and its last word when it took none. */
     public static String mine = "", no = ""; private static long noAt; private static final Map<String, Long> SEEN = new HashMap<>();
@@ -24,7 +24,7 @@ public final class Tubes {
     static void hear(CompoundTag t) {
         if (t.contains("yes")) { mine = t.getStringOr("yes", ""); no = ""; return; } if (t.contains("no")) { no = t.getStringOr("no", "net"); noAt = System.currentTimeMillis(); return; }
         String gone = t.getStringOr("gone", ""); if (!gone.isEmpty()) { ALL.remove(gone); SEEN.remove(gone); return; }
-        One o = new One(); o.id = t.getStringOr("id", ""); if (o.id.isEmpty()) return; o.title = t.getStringOr("name", "?"); o.by = t.getStringOr("by", ""); o.who = t.getStringOr("who", ""); o.state = t.getStringOr("st", ""); o.wrong = t.getStringOr("e", ""); o.what = t.getStringOr("w", ""); o.tv = t.getBooleanOr("tv", true); o.live = t.getBooleanOr("live", false); o.part = t.getFloatOr("p", -1);
+        One o = new One(); o.id = t.getStringOr("id", ""); if (o.id.isEmpty()) return; o.title = t.getStringOr("name", "?"); o.by = t.getStringOr("by", ""); o.who = t.getStringOr("who", ""); o.state = t.getStringOr("st", ""); o.wrong = t.getStringOr("e", ""); o.what = t.getStringOr("w", ""); o.link = t.getStringOr("u", ""); o.site = t.getStringOr("site", ""); o.author = t.getStringOr("au", ""); o.kept = t.getStringOr("k", ""); o.tv = t.getBooleanOr("tv", true); o.live = t.getBooleanOr("live", false); o.part = t.getFloatOr("p", -1);
         List<Media.Track> l = new ArrayList<>(); ListTag k = t.getListOrEmpty("tracks"); for (int i = 0; i < k.size(); i++) { CompoundTag q = k.getCompoundOrEmpty(i); l.add(new Media.Track(o.title, q.getStringOr("h", ""), q.getLongOr("n", 0), Math.max(200, q.getIntOr("ms", 500)), null)); }
         o.st = new Media.Station(o.id, o.title, o.title, 0, o.tv, l, Math.max(1, t.getLongOr("from", 1)), t.getBooleanOr("open", false)); One was = ALL.put(o.id, o);
         if (o.id.equals(mine) && !o.wrong.isEmpty() && (was == null || was.wrong.isEmpty()) && !(Minecraft.getInstance().screen instanceof SetScreen)) Os.note(why(o.wrong, o.what));
@@ -42,6 +42,16 @@ public final class Tubes {
         if (!o.wrong.isEmpty()) return why(o.wrong, o.what); String n = o.part >= 0 ? " " + Math.round(o.part * 100) + "%" : "";
         return switch (o.state) { case "look" -> L("Открываю ссылку…", "Opening the link…"); case "load" -> L("Скачиваю", "Fetching") + (n.isEmpty() ? "…" : n); case "make" -> L("Готовлю показ…", "Making it ready…"); default -> L("Настраиваюсь…", "Tuning in…"); };
     }
+    /** Takes me to where the film is: the game asks first, as it does for every link. */
+    static void open(One o) { try { var u = java.net.URI.create(o.link); if ("https".equals(u.getScheme()) || "http".equals(u.getScheme())) net.minecraft.client.gui.screens.ConfirmLinkScreen.confirmLinkNow(Minecraft.getInstance().screen, u, false); } catch (IllegalArgumentException e) { /* no address */ } }
+    /** So much of it as goes on {@code n} lines of this width. */
+    static List<String> lines(String s, int room, int n) {
+        var font = Minecraft.getInstance().font; List<String> l = new ArrayList<>();
+        for (var q : font.getSplitter().splitLines(s, room, net.minecraft.network.chat.Style.EMPTY)) { if (l.size() == n) { String e = l.get(n - 1); while (!e.isEmpty() && font.width(e + "…") > room) e = e.substring(0, e.length() - 1); l.set(n - 1, e.strip() + "…"); break; } l.add(q.getString().strip()); }
+        return l;
+    }
+    /** Why it is only a card, and what to do about it. */
+    static String hint(One o) { return o.kept.equals("site") ? o.site + L(" показывает ролики только у себя. Чтобы ролик шёл на самом экране, кинь его файлом в наш чат.", " shows its films only at home. To have the film on the screen itself, send it as a file into our chat.") : L("Открытого видео по этой ссылке нет, это обложка страницы.", "There is no open film behind this link, this is the cover of the page."); }
     /** The last refusal, for as long as it is news. */
     static String refused() { return no.isEmpty() || System.currentTimeMillis() - noAt > 9000 ? "" : why(no, ""); }
     static String why(String e, String what) {
