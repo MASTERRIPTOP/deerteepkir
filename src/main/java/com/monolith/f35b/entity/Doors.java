@@ -27,7 +27,7 @@ import java.util.List;
 
 /** What a hand on a hull means, by the place it is laid on. The screen shows the same answer that the server acts on. */
 public final class Doors {
-    public static final int SEAT = 0, FULL = 1, FAR = 2, RAMP = 3, LADDER = 4, THING = 5, NONE = 6, LOAD = 7, UNLOAD = 8, TRUNK = 9, LIFT = 10;
+    public static final int SEAT = 0, FULL = 1, FAR = 2, RAMP = 3, LADDER = 4, THING = 5, NONE = 6, LOAD = 7, UNLOAD = 8, TRUNK = 9, LIFT = 10, PULL = 11;
     public static final double REACH = 5;
     /** @param n metres to the nearest seat, or 1 for a ramp that is down */
     public record Act(int what, int n, int seat) {
@@ -151,6 +151,7 @@ public final class Doors {
         if (e instanceof WreckEntity || !e.isAlive()) return new Act(NONE, 0);
         if (Evac.brings(p)) return new Act(LOAD, Evac.bed(h) >= 0 || h instanceof PickupEntity t && t.berth() ? 1 : 0);                 // with a wounded man on his hands
         if (Evac.takes(p, h)) return new Act(UNLOAD, 0);
+        int tied = com.monolith.f35b.act.Captive.meant(h, p, hit.where(), eye, look); if (tied >= 0) return new Act(PULL, 0, tied);          // the door a tied man sits behind: he is taken out
         if (thing(h, p)) return new Act(THING, 0);
         if (h instanceof PickupEntity t && Boots.of(t.spec.id) instanceof Boots.Boot b && b.reached(hit.form().body().in(Matter.v(eye)), hit.at()) && com.monolith.f35b.garage.Keys.open(p, e)) return new Act(TRUNK, t.berth() ? 1 : 0);      // the lid; a locked car is a locked car on every side
         Hold hold = h instanceof Holder c ? c.hold() : null;
@@ -297,6 +298,7 @@ public final class Doors {
             case LIFT -> lift(p, (ShipEntity) h, a.seat);
             case LOAD -> Evac.load(p, h);
             case UNLOAD -> Evac.unload(p, h);
+            case PULL -> { if (com.monolith.f35b.act.Captive.who(h, a.seat) instanceof ServerPlayer o) com.monolith.f35b.act.Captive.pull(p, o); }
             case RAMP -> {
                 if (h instanceof AircraftEntity t) t.rampAsked = a.n == 0;
                 else if (h instanceof HeliEntity t) t.rampAsked(a.n == 0);

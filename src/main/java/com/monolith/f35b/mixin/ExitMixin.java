@@ -12,6 +12,7 @@ import org.spongepowered.asm.mixin.injection.callback.CallbackInfoReturnable;
 public abstract class ExitMixin {
     @Inject(method = "wantsToStopRiding", at = @At("HEAD"), cancellable = true)
     private void monolith$stayStrappedIn(CallbackInfoReturnable<Boolean> cir) {
+        if (com.monolith.f35b.act.Captive.bound((Player) (Object) this)) { cir.setReturnValue(false); return; }          // a tied man is taken out by others
         if (((Player) (Object) this).getVehicle() instanceof MonolithVehicle v && !v.mayLeave((Player) (Object) this))
             cir.setReturnValue(false);
     }

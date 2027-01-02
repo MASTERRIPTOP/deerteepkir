@@ -130,8 +130,10 @@ public final class OsServer {
     }
 
     // ------------------------------------------------------------------ what is asked
+    /** What the computer of a man with tied hands still does by itself: it listens. */
+    private static final java.util.Set<String> TIED = java.util.Set.of("get", "stations", "voice", "hello", "poll", "tongue", "read", "scene.done", "season");
     private static void hear(ServerPlayer p, String op, CompoundTag t) throws IOException {
-        if (server == null) return;
+        if (server == null || com.monolith.f35b.act.Captive.bound(p) && !TIED.contains(op)) return;
         if (op.equals("get")) { want(p, t.getStringOr("h", ""), t.getLongOr("o", 0)); return; }
         if (op.equals("stations")) { rescan(p); return; }
         if (op.equals("cast")) { OsBlocks.Caster.order(p, t); return; }

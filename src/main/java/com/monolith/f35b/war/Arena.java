@@ -116,9 +116,11 @@ public final class Arena {
         else if (!QUEUE.containsKey(p.getUUID())) War.note(p, "Ты в очереди на арену", "You are in line for the arena");
         QUEUE.put(p.getUUID(), TANKS.contains(tank) ? tank : TANKS.get(0)); tell();
     }
-    static void leave(ServerPlayer p) {
-        if (QUEUE.remove(p.getUUID()) != null) { War.note(p, "Ты вышел из очереди", "You have left the line"); tell(); }
-        Fighter f = IN.remove(p.getUUID()); if (f == null) return;
+    static void leave(ServerPlayer p) { leave(p, false); }
+    /** @param told he has asked for it himself and must get an answer, also when there is nothing to leave */
+    static void leave(ServerPlayer p, boolean told) {
+        boolean stood = QUEUE.remove(p.getUUID()) != null; if (stood) { War.note(p, "Ты вышел из очереди", "You have left the line"); tell(); }
+        Fighter f = IN.remove(p.getUUID()); if (f == null) { if (told && !stood) War.note(p, "Ты не на арене", "You are not in the arena"); return; }
         ride(f); if (bar != null) bar.removePlayer(p); home(p); tell(); if (on && (team(0) == 0 || team(1) == 0)) end();
     }
     private static int team(int t) { int n = 0; for (Fighter f : IN.values()) if (f.team == t) n++; return n; }

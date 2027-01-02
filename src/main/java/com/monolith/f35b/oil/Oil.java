@@ -75,7 +75,7 @@ public final class Oil {
             BiomeModifications.addFeature(BiomeSelectors.foundInOverworld().or(BiomeSelectors.tag(net.minecraft.tags.BiomeTags.IS_OVERWORLD)), GenerationStep.Decoration.UNDERGROUND_ORES, ResourceKey.create(Registries.PLACED_FEATURE, MonolithF35B.id(f)));
         PayloadTypeRegistry.playS2C().register(ModNetwork.FuelState.TYPE, ModNetwork.FuelState.CODEC);
         PayloadTypeRegistry.playC2S().register(ModNetwork.PlantAsk.TYPE, ModNetwork.PlantAsk.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(ModNetwork.PlantAsk.TYPE, (p, ctx) -> { if (ctx.player().level().getEntity(p.id()) instanceof PlantEntity e) e.ask(ctx.player(), p.what()); });
+        com.monolith.f35b.net.Hands.on(ModNetwork.PlantAsk.TYPE, (p, ctx) -> { if (ctx.player().level().getEntity(p.id()) instanceof PlantEntity e) e.ask(ctx.player(), p.what()); });
         UseEntityCallback.EVENT.register((p, l, hand, e, hit) -> {
             ItemStack s = p.getItemInHand(hand);
             int kind = Fuel.NONE;

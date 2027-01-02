@@ -27,7 +27,9 @@ public final class OsScreen extends Screen {
     private double px, py, moved; private boolean tap, press, held; private int downX, downY; private double wheel, ddx, ddy;
     private Win drag; private int grab; private boolean start;
 
-    public static void open(boolean pda) { bare = lone = false; AppsStrike.beside = -1; Os.sound(MonolithF35B.SND_OS_OPEN, 0.5f); Os.send("hello"); Os.send("stations"); Minecraft.getInstance().setScreen(new OsScreen(pda)); }
+    /** With tied hands nobody takes a computer out of his pocket. */
+    private static boolean tied() { var mc = Minecraft.getInstance(); if (!com.monolith.f35b.act.Captive.bound(mc.player)) return false; mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("captive.monolith_f35b.no_hands"), true); return true; }
+    public static void open(boolean pda) { if (tied()) return; bare = lone = false; AppsStrike.beside = -1; Os.sound(MonolithF35B.SND_OS_OPEN, 0.5f); Os.send("hello"); Os.send("stations"); Minecraft.getInstance().setScreen(new OsScreen(pda)); }
     private OsScreen(boolean pda) { super(Component.literal("MONOLITH OS")); this.pda = pda; if (System.currentTimeMillis() - booted > 600_000) booted = System.currentTimeMillis(); }
     /** The panel of a mortar: the same program without a computer in the bag. */
     static void aim() { aim("strike"); }

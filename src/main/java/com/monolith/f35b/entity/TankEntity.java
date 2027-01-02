@@ -574,6 +574,7 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
         if (grief) for (double a = -1.8; a <= 1.81; a += 0.6) for (double d = 2.4; d <= 3.7; d += 0.6) for (int y = 0; y < 3; y++) {
             BlockPos p = BlockPos.containing(getX() + f.x * d * dir + r.x * a, getY() - 0.6 + y, getZ() + f.z * d * dir + r.z * a);
             BlockState s = sl.getBlockState(p);
+            if (s.is(BlockTags.LOGS) && crushable(p, s) && Timber.fell(sl, p, f.mul(dir), v, getControllingPassenger() instanceof Player q ? q : null, null)) continue;          // a living tree goes over as a whole
             if (!s.isAir() && crushable(p, s)) sl.destroyBlock(p, false, this);
         }
         if (v > 2) for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(1.5, 0.3, 1.5), e -> e.getVehicle() != this && !friend(e) && Matter.struck(this, e))) {

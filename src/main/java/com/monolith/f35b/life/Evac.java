@@ -55,7 +55,7 @@ public final class Evac {
     public static Player casualty(Heavy h) { for (Entity e : h.self().getPassengers()) if (e instanceof Player p && Life.down(p)) return p; return null; }
     public static boolean takes(Player p, Heavy h) { return p.isSecondaryUseActive() && p.getMainHandItem().isEmpty() && !Life.down(p) && !brings(p) && casualty(h) != null; }
     /** Felled where he sits, a man without a job stays in his place; one at the controls or at a gun slides out of it. */
-    static boolean stays(ServerPlayer p) { return p.getVehicle() instanceof Heavy h && (h instanceof PickupEntity t ? t.stowed(p) || idle(h, Math.max(0, t.seatOf(p))) : h instanceof Seats.Host s && s.seats().roleOf(p) == Seats.RIDER); }
+    public static boolean stays(ServerPlayer p) { return p.getVehicle() instanceof Heavy h && (h instanceof PickupEntity t ? t.stowed(p) || idle(h, Math.max(0, t.seatOf(p))) : h instanceof Seats.Host s && s.seats().roleOf(p) == Seats.RIDER); }
 
     // ------------------------------------------------------------------ hands
     public static void load(ServerPlayer p, Heavy h) {

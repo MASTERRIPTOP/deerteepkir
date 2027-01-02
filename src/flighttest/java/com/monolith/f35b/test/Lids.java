@@ -36,23 +36,23 @@ import java.util.stream.Stream;
 final class Lids {
     private Lids() { }
     private static Item ours(String id) { return BuiltInRegistries.ITEM.getValue(MonolithF35B.id(id)); }
-    private static Pickup.Spec spec(String id) { return Stream.concat(Stream.of(Pickup.V9, Pickup.SHAKAL, Pickup.SHERSHEN), Arrays.stream(Convoy.ALL)).filter(q -> q.id.equals(id)).findFirst().orElseThrow(); }
-    private static int car(Autopilot a, String id, double x, double z) { return a.put(id, x, -60 + spec(id).cg + .05, z, Autopilot.NORTH, V3.ZERO); }
-    private static PickupEntity t(net.minecraft.world.level.Level l, int e) { return (PickupEntity) l.getEntity(e); }
+    static Pickup.Spec spec(String id) { return Stream.concat(Stream.of(Pickup.V9, Pickup.SHAKAL, Pickup.SHERSHEN), Arrays.stream(Convoy.ALL)).filter(q -> q.id.equals(id)).findFirst().orElseThrow(); }
+    static int car(Autopilot a, String id, double x, double z) { return a.put(id, x, -60 + spec(id).cg + .05, z, Autopilot.NORTH, V3.ZERO); }
+    static PickupEntity t(net.minecraft.world.level.Level l, int e) { return (PickupEntity) l.getEntity(e); }
     /** The lid stays up for so long, as if somebody held it. */
-    private static void lift(Autopilot a, int e, int ticks) { a.srv(l -> { try { var f = PickupEntity.class.getDeclaredField("gateHold"); f.setAccessible(true); f.setInt(t(l, e), ticks); } catch (ReflectiveOperationException x) { throw new IllegalStateException(x); } return 0; }); }
+    static void lift(Autopilot a, int e, int ticks) { a.srv(l -> { try { var f = PickupEntity.class.getDeclaredField("gateHold"); f.setAccessible(true); f.setInt(t(l, e), ticks); } catch (ReflectiveOperationException x) { throw new IllegalStateException(x); } return 0; }); }
     private static int lying(Autopilot a, int e) { return a.get(m -> { int n = 0; for (int i = 0; i < Trunks.SHOWN; i++) if (!t(m.level, e).goods(i).isEmpty()) n++; return n; }); }
     private static float gate(Autopilot a, int e) { return a.get(m -> t(m.level, e).vis[PickupEntity.GATE]); }
     private static String window(Autopilot a) { return a.get(m -> m.screen == null ? "none" : m.screen.getTitle().getContents() instanceof TranslatableContents c ? c.getKey().substring(c.getKey().lastIndexOf('.') + 1) : m.screen.getClass().getSimpleName()); }
-    private static List<String> buttons(Autopilot a) { return a.get(m -> m.screen == null ? List.<String>of() : Screens.getButtons(m.screen).stream().filter(w -> w.getMessage().getContents() instanceof TranslatableContents).map(w -> ((TranslatableContents) w.getMessage().getContents()).getKey()).filter(k -> k.startsWith("hud.monolith_f35b.")).map(k -> k.substring(18)).toList()); }
+    static List<String> buttons(Autopilot a) { return a.get(m -> m.screen == null ? List.<String>of() : Screens.getButtons(m.screen).stream().filter(w -> w.getMessage().getContents() instanceof TranslatableContents).map(w -> ((TranslatableContents) w.getMessage().getContents()).getKey()).filter(k -> k.startsWith("hud.monolith_f35b.")).map(k -> k.substring(18)).toList()); }
     /** A finger on a button. */
-    private static boolean push(Autopilot a, String key) {
+    static boolean push(Autopilot a, String key) {
         double[] p = a.get(m -> { if (m.screen != null) for (var w : Screens.getButtons(m.screen)) if (w.getMessage().getContents() instanceof TranslatableContents c && c.getKey().equals("hud.monolith_f35b." + key)) return new double[]{w.getX() + w.getWidth() / 2.0, w.getY() + w.getHeight() / 2.0}; return null; });
         if (p == null) { a.check(false, "there is a button " + key); return false; }
         a.tapUi(p[0], p[1]); a.waitTicks(10); return true;
     }
     /** In front of the lid, the eye on it. */
-    private static void before(Autopilot a, String id, double x, double z) {
+    static void before(Autopilot a, String id, double x, double z) {
         var b = Boots.of(id); var k = spec(id); double end = b.front() ? k.nose : k.tail, y = Math.min(b.low() + (b.high() - b.low()) * .45, 1.5), out = b.out();
         a.at(x, -60, z + end + out * 1.9, x, -60 + y, z + b.edge() + out * .12); a.run(m -> m.player.getAbilities().flying = false); a.waitTicks(6);
     }
@@ -63,7 +63,7 @@ final class Lids {
         V3[] w = a.srv(l -> new V3[]{t(l, e).at(0, 0, end + out * 1.9), t(l, e).at(0, y, b.edge() + out * .12)}); a.at(w[0].x, -60, w[0].z, w[1].x, w[1].y, w[1].z); a.run(m -> m.player.getAbilities().flying = false); a.waitTicks(6);
     }
     private static String where(Autopilot a, int e) { return a.get(m -> { PickupEntity c = t(m.level, e); V3 f = c.st.q.rot(new V3(0, 0, -1)); return String.format(Locale.ROOT, "car %.2f %.2f %.2f, nose to %.0f, lid %.2f; I %.2f %.2f %.2f, hand on %s", c.st.pos.x, c.st.pos.y, c.st.pos.z, Math.toDegrees(Math.atan2(f.x, -f.z)), c.vis[PickupEntity.GATE], m.player.getX(), m.player.getY(), m.player.getZ(), HullClient.act); }); }
-    private static boolean open(Autopilot a) {
+    static boolean open(Autopilot a) {
         for (int i = 0; i < 3 && a.get(m -> m.screen == null); i++) { a.press(o -> o.keyUse); a.waitTicks(10); }                // a slow machine loses a touch now and then
         return a.get(m -> m.screen instanceof ContainerScreen);
     }
@@ -161,5 +161,5 @@ final class Lids {
         });
     }
     /** On his own feet, so that whoever he leads keeps up. */
-    private static void walk(Autopilot a, double x, double z) { for (int i = 0; i < 12; i++) { double[] p = a.get(m -> new double[]{m.player.getX(), m.player.getZ()}); double dx = x - p[0], dz = z - p[1], d = Math.hypot(dx, dz); if (d < .4) break; float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz)); a.run(m -> { m.player.setYRot(yaw); m.player.setXRot(10); }); a.hold(o -> o.keyUp); a.waitTicks(4); a.release(o -> o.keyUp); } a.waitTicks(8); }
+    static void walk(Autopilot a, double x, double z) { for (int i = 0; i < 12; i++) { double[] p = a.get(m -> new double[]{m.player.getX(), m.player.getZ()}); double dx = x - p[0], dz = z - p[1], d = Math.hypot(dx, dz); if (d < .4) break; float yaw = (float) Math.toDegrees(Math.atan2(-dx, dz)); a.run(m -> { m.player.setYRot(yaw); m.player.setXRot(10); }); a.hold(o -> o.keyUp); a.waitTicks(4); a.release(o -> o.keyUp); } a.waitTicks(8); }
 }

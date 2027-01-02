@@ -40,7 +40,7 @@
     "ClipMixin",
     "GlassMixin",
     "KeyMixin",
-    "LeaveMixin"
+    "LeaveMixin", "TiedMixin", "TiedWordMixin", "TiedWayMixin"
   ],
   "server": ["AwakeMixin"],
   "client": [

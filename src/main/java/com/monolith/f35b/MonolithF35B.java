@@ -497,7 +497,7 @@ public class MonolithF35B implements ModInitializer {
         com.monolith.f35b.kit.Kit.init();
         com.monolith.f35b.entity.Workshop.load();
         com.monolith.f35b.entity.LineEntity.config();
-        com.monolith.f35b.physics.Hull.load(); com.monolith.f35b.physics.Panes.load(); com.monolith.f35b.entity.Glass.init(); com.monolith.f35b.entity.Wheels.init(); com.monolith.f35b.entity.Tracks.init(); com.monolith.f35b.entity.Burn.init(); com.monolith.f35b.garage.Garage.init(); com.monolith.f35b.garage.Lift.init(); com.monolith.f35b.garage.Keys.init(); com.monolith.f35b.os.Stereo.init(); com.monolith.f35b.os.Bazaar.init(); com.monolith.f35b.entity.Panels.init();
+        com.monolith.f35b.physics.Hull.load(); com.monolith.f35b.physics.Panes.load(); com.monolith.f35b.entity.Glass.init(); com.monolith.f35b.entity.Wheels.init(); com.monolith.f35b.entity.Tracks.init(); com.monolith.f35b.entity.Burn.init(); com.monolith.f35b.garage.Garage.init(); com.monolith.f35b.garage.Lift.init(); com.monolith.f35b.garage.Keys.init(); com.monolith.f35b.os.Stereo.init(); com.monolith.f35b.os.Bazaar.init(); com.monolith.f35b.entity.Panels.init(); com.monolith.f35b.entity.Timber.init();
         net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(SOLDIER, SoldierEntity.attributes()); net.fabricmc.fabric.api.object.builder.v1.entity.FabricDefaultAttributeRegistry.register(WARLORD, com.monolith.f35b.entity.WarlordEntity.attributes()); com.monolith.f35b.entity.WarlordEntity.init();
         tab("arsenal", "itemGroup.monolith_f35b.air", () -> JET_ITEMS.get("f22"), () -> {
             var l = new java.util.ArrayList<>(java.util.List.of(F35B_ITEM, SU57_ITEM, SU47_ITEM, A10_ITEM, B2_ITEM));

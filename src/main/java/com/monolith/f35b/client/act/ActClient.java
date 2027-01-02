@@ -65,6 +65,7 @@ public final class ActClient {
             mc.player.setYRot(mc.player.getYRot() + step); mc.player.setYHeadRot(mc.player.getYHeadRot() + step); mc.player.yRotO += step; mc.player.yHeadRotO += step;
         }
         // tied or stunned, the keys of his hands do nothing: whatever was held down is let go
+        if (Captive.bound(mc.player) && mc.screen != null && (mc.screen instanceof net.minecraft.client.gui.screens.inventory.AbstractContainerScreen || mc.screen instanceof com.monolith.f35b.client.os.OsScreen)) { mc.player.closeContainer(); mc.setScreen(null); mc.player.displayClientMessage(net.minecraft.network.chat.Component.translatable("captive.monolith_f35b.no_hands"), true); }
         if (Captive.held(mc.player)) { mc.options.keyAttack.setDown(false); mc.options.keyUse.setDown(false); mc.options.keySprint.setDown(false); }
     }
 

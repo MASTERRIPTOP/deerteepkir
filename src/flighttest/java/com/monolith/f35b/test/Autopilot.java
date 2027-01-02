@@ -206,6 +206,7 @@ public class Autopilot implements ClientModInitializer {
                     case "noses" -> Noses.run(this);
                     case "under" -> Rooms.live(this);
                     case "trunk" -> Lids.live(this);
+                    case "tied" -> Tied.live((Trials) this);
                     case "flattop" -> Flattop.run(this);
                     case "lots" -> Lots.look(this);
                     case "salon1" -> Salons.look(this, 0, 3);
@@ -4418,7 +4419,9 @@ public class Autopilot implements ClientModInitializer {
         each("the white list knows a man by his name", () -> {
             try {
                 check(asks("monolith reload").stream().anyMatch(s -> s.contains("настройки прочитаны")), "the settings are read");
-                String log = ""; try { log = java.nio.file.Files.readString(hostDir.resolve("logs").resolve("latest.log")); } catch (java.io.IOException | RuntimeException e) { say("the server's log could not be read: " + e); }
+                StringBuilder all = new StringBuilder();                                  // at midnight the game packs the day's log away and begins another: both are read
+                try (var logs = java.nio.file.Files.list(hostDir.resolve("logs"))) { for (var one : logs.toList()) { String called = one.getFileName().toString(); if (called.endsWith(".log")) all.append(java.nio.file.Files.readString(one)); else if (called.endsWith(".log.gz")) try (var zip = new java.util.zip.GZIPInputStream(java.nio.file.Files.newInputStream(one))) { all.append(new String(zip.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)); } } } catch (java.io.IOException | RuntimeException e) { say("the server's log could not be read: " + e); }
+                String log = all.toString();
                 check(log.contains("[MONOLITH] whitelist by name"), "the server has written in its log that it reads the list by name: the installer looks for that line");
                 walkOut(); cmd("deop " + me);
                 try { java.nio.file.Files.writeString(hostDir.resolve("whitelist.json"), "[{\"uuid\":\"" + java.util.UUID.randomUUID() + "\",\"name\":\"" + other + "\"}]"); } catch (java.io.IOException e) { throw new IllegalStateException(e); }

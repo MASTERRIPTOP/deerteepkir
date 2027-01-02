@@ -63,7 +63,7 @@ public final class Voice {
         if (!com.monolith.f35b.war.Conf.main.voice || (p.isSpectator() || !p.isAlive()) && u.mode != SELF) return; long now = System.currentTimeMillis(); double[] r = RATE.computeIfAbsent(p, k -> new double[]{40, now}); r[0] = Math.min(40, r[0] + (now - r[1]) * 0.034); r[1] = now; if (r[0] < 1) return; r[0]--;                       // thirty-four packets a second and a little in store
         Long m = MUTED.get(p.getGameProfile().name().toLowerCase(java.util.Locale.ROOT)); if (m != null) { if (m == 0 || m > now) { if (u.n % 50 == 1) OsServer.note(p, "Тебе запретили говорить", "You have been muted"); return; } MUTED.remove(p.getGameProfile().name().toLowerCase(java.util.Locale.ROOT)); }
         if (u.mode == SELF) { send(p, p, SELF, u); return; }
-        if (u.mode == RADIO || u.mode == COUNTRY) {
+        if ((u.mode == RADIO || u.mode == COUNTRY) && !com.monolith.f35b.act.Captive.bound(p)) {                          // tied hands hold no radio: only those beside him hear him
             if (!OsServer.linked(p)) return; boolean noise = noisy(p); var to = u.mode == COUNTRY ? War.citizens(War.side(p)) : OsServer.mates(OsServer.freq(p));
             var by = near(p, u, NEAR, HANDSET); for (ServerPlayer o : to) if (o != p && !by.contains(o.getUUID()) && OsServer.linked(o)) send(o, p, u.mode | (noise || noisy(o) ? NOISE : 0), u);                      // whoever stands beside him hears him all the same, and only once
         } else near(p, u, u.mode == WHISPER || u.mode == SHOUT ? u.mode : NEAR, 0);

@@ -31,8 +31,10 @@ public class PlateItem extends Item {
         ItemStack held = p.getItemInHand(hand), suit = p.getItemBySlot(EquipmentSlot.CHEST);
         Gear g = Gear.of(suit);
         boolean here = !l.isClientSide();
-        if (g == null || Plate.limit(g) == 0) { if (here) say(p, "plate_none"); return InteractionResult.FAIL; }
-        if (plate != null && plate.ordinal() + 1 > Plate.limit(g)) { if (here) say(p, "plate_heavy", Plate.limit(g)); return InteractionResult.FAIL; }
+        if (plate == null) {
+            int n = need(p); if (n < WORK) { if (here) say(p, n == BARE ? "kit_none" : n == CRACKED ? "plate_ceramic" : "kit_whole"); return InteractionResult.FAIL; }
+        } else if (g == null || Plate.limit(g) == 0) { if (here) say(p, "plate_none"); return InteractionResult.FAIL; }
+        else if (plate.ordinal() + 1 > Plate.limit(g)) { if (here) say(p, "plate_heavy", Plate.limit(g)); return InteractionResult.FAIL; }
         p.startUsingItem(hand);
         if (here) l.playSound(null, p.getX(), p.getY(), p.getZ(), SoundEvents.ARMOR_EQUIP_LEATHER, SoundSource.PLAYERS, .8f, .8f);
         return InteractionResult.CONSUME;
@@ -43,8 +45,9 @@ public class PlateItem extends Item {
     @Override
     public ItemStack finishUsingItem(ItemStack held, Level l, LivingEntity who) {
         ItemStack suit = who.getItemBySlot(EquipmentSlot.CHEST); Gear g = Gear.of(suit);
-        if (!(who instanceof Player p) || l.isClientSide() || g == null || Plate.limit(g) == 0) return held;
-        if (plate == null) { repair(l, p, held, suit); return held; }
+        if (!(who instanceof Player p) || l.isClientSide()) return held;
+        if (plate == null) { repair(l, p, held); return held; }
+        if (g == null || Plate.limit(g) == 0) return held;
         if (plate.ordinal() + 1 > Plate.limit(g)) return held;
         Plate.Set s = Plate.in(suit);
         boolean front = !p.isSecondaryUseActive();
@@ -66,16 +69,32 @@ public class PlateItem extends Item {
         return i;
     }
 
-    /** Straightens steel, sews the carrier; cracked ceramics stay cracked. */
-    private InteractionResult repair(Level l, Player p, ItemStack held, ItemStack suit) {
-        Plate.Set s = Plate.in(suit), was = s;
-        for (boolean f : new boolean[]{true, false}) { Plate k = s.plate(f); if (k != null && k.steel) s = s.with(f, k, 0); }
-        if (s.equals(was) && !suit.isDamaged()) { say(p, "plate_ceramic"); return InteractionResult.FAIL; }
-        suit.set(Plate.PLATES, s); suit.setDamageValue(Math.max(0, suit.getDamageValue() - suit.getMaxDamage() / 2));
+    // ------------------------------------------------------------------ the kit
+    private static final EquipmentSlot[] WORN = {EquipmentSlot.HEAD, EquipmentSlot.CHEST, EquipmentSlot.LEGS, EquipmentSlot.FEET};
+    private static final int BARE = 0, WHOLE = 1, CRACKED = 2, WORK = 3;
+    /** Something that protects and wears out: ours, or the game's own. Wings are no armour. */
+    private static boolean armour(ItemStack s) { return !s.isEmpty() && s.isDamageableItem() && !s.has(net.minecraft.core.component.DataComponents.GLIDER); }
+    /** What there is to do on him. */
+    static int need(Player p) {
+        int n = BARE;
+        for (EquipmentSlot at : WORN) {
+            ItemStack s = p.getItemBySlot(at); if (armour(s)) n = Math.max(n, s.isDamaged() ? WORK : WHOLE);
+            if (at == EquipmentSlot.CHEST && Gear.of(s) != null) { Plate.Set k = Plate.in(s); for (boolean f : new boolean[]{true, false}) { Plate q = k.plate(f); if (q != null) n = Math.max(n, k.wear(f) <= 0 ? WHOLE : q.steel ? WORK : CRACKED); } }
+        }
+        return n;
+    }
+    /** Mends everything he wears at once, each piece by half of what it can take; straightens steel plates. Cracked ceramics stay cracked. */
+    private void repair(Level l, Player p, ItemStack held) {
+        if (need(p) < WORK) return; int done = 0; double whole = 0; int n = 0;
+        for (EquipmentSlot at : WORN) {
+            ItemStack s = p.getItemBySlot(at); boolean was = false; if (s.isEmpty()) continue;
+            if (at == EquipmentSlot.CHEST && Gear.of(s) != null) { Plate.Set k = Plate.in(s), to = k; for (boolean f : new boolean[]{true, false}) { Plate q = to.plate(f); if (q != null && q.steel) to = to.with(f, q, 0); } if (!to.equals(k)) { s.set(Plate.PLATES, to); was = true; } }
+            if (armour(s)) { if (s.isDamaged()) { s.setDamageValue(Math.max(0, s.getDamageValue() - (s.getMaxDamage() + 1) / 2)); was = true; } whole += 1 - s.getDamageValue() / (double) s.getMaxDamage(); n++; }
+            if (was) done++;
+        }
         if (!p.hasInfiniteMaterials()) held.shrink(1);
         l.playSound(null, p.getX(), p.getY(), p.getZ(), MonolithF35B.SND_SERVO, SoundSource.PLAYERS, 1f, .8f);
-        say(p, "plate_repaired");
-        return InteractionResult.SUCCESS;
+        say(p, "kit_done", done, Math.round(100 * (n == 0 ? 1 : whole / n)) + "%");
     }
 
     @Override

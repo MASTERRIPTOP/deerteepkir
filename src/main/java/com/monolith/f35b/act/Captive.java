@@ -75,17 +75,18 @@ import java.util.UUID;
 import java.util.function.Consumer;
 
 /**
- * A man taken alive. Cuffs or a tie on his wrists: he fights with nothing, drives nothing and opens nothing. A hand on his shoulder: he goes where he is led,
- * also into a vehicle. A sack over his head: he does not see where. A taser makes the first seconds possible.
- * And the ways out, because a game in which one can be held for ever is a game one leaves: a tie tears if he works at it, a friend cuts it or brings the key,
- * death ends it, and after a set time the lock opens by itself.
+ * A man taken alive. Cuffs or a tie on his wrists: he does nothing of his own will. He stands where he has been put, goes where he is led, also into a vehicle or
+ * a boot, and comes out of it only when somebody else takes him out. No weapon, no pockets, no pocket computer, no word of command and no journey helps him, and
+ * whoever leaves the game comes back into the place he has left. A sack over his head: he does not see where. A taser makes the first seconds possible.
+ * What ends it: a friend who cuts the tie or brings the key, a ransom his captor has named, death, and, because a game in which one can be held for ever
+ * is a game one leaves, a set time after which the lock opens by itself.
  */
 public final class Captive {
     public static final int BOUND = 1, TIE = 2, STUN = 4, LED = 8, HOOD = 16;
     static final int CUFFS_ON = 1, TIE_ON = 2, TEAR = 600, RANGE = 7;
 
-    static final class Rec { int bind; int ticks; String by = "", id = "", land = ""; long price; }
-    public static final class Conf { public boolean enabled = true, search = true; public int cuffMinutes = 20, tieMinutes = 10; }
+    static final class Rec { int bind; int ticks; String by = "", id = "", land = ""; long price; /* what he sits in, and where: -1 the boot, -2 nowhere */ String car = ""; int seat = -2; }
+    public static final class Conf { public boolean enabled = true, search = true; public int cuffMinutes = 20, tieMinutes = 10; /** He can work at a tie until it tears. */ public boolean tear = false; /** What he may still type, besides the words of whoever guards the door of the server. */ public List<String> words = new ArrayList<>(List.of("ransom")); }
     static final class Saved { Map<String, Rec> held = new HashMap<>(); Conf conf = new Conf(); }
     private static Saved st = new Saved();
     private static final class Work { int target = -1; Item with; int since, touched; }
@@ -101,7 +102,7 @@ public final class Captive {
     private static MinecraftServer server;
     private static boolean changed;
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().disableHtmlEscaping().create();
-    private static final Identifier SLOW = MonolithF35B.id("captive_pace"), STILL = MonolithF35B.id("captive_still"), NO_JUMP = MonolithF35B.id("captive_jump");
+    private static final Identifier STILL = MonolithF35B.id("captive_still"), NO_JUMP = MonolithF35B.id("captive_jump");
 
     public static Item CUFFS, KEY, TIE_ITEM, HOOD_ITEM, TASER;
     private static final List<Item> ITEMS = new ArrayList<>();
@@ -193,6 +194,12 @@ public final class Captive {
     /** What is asked for him, 0: nothing yet. */
     public static long price(ServerPlayer p) { Rec r = st.held.get(p.getStringUUID()); return r == null ? 0 : r.price; }
     public static void price(ServerPlayer p, long n) { Rec r = st.held.get(p.getStringUUID()); if (r != null) { r.price = n; changed = true; } }
+    /** The staff lets somebody go: true if he was held. */
+    public static boolean letGo(ServerPlayer o) { if (!st.held.containsKey(o.getStringUUID())) return false; if (o.getVehicle() instanceof MonolithVehicle) o.stopRiding(); release(o, null); return true; }
+    /** For so many minutes at the most a man can be held, whatever he is tied with. */
+    public static void most(int minutes) { st.conf.cuffMinutes = st.conf.tieMinutes = Math.max(1, Math.min(1440, minutes)); changed = true; }
+    /** Who is held, by whom and for how long yet: a line for each who is in the game. */
+    public static List<String> list(MinecraftServer s) { List<String> l = new ArrayList<>(); for (ServerPlayer p : s.getPlayerList().getPlayers()) { Rec r = st.held.get(p.getStringUUID()); if (r != null) l.add(name(p) + ": " + (r.bind == CUFFS_ON ? "наручники" : "стяжка") + ", связал " + r.by + ", ещё " + remains(p) + " мин, " + (int) p.getX() + " " + (int) p.getY() + " " + (int) p.getZ()); } return l; }
     /** How many minutes he can still be held. */
     public static int remains(ServerPlayer p) { Rec r = st.held.get(p.getStringUUID()); return r == null ? 0 : Math.max(0, (r.bind == CUFFS_ON ? st.conf.cuffMinutes : st.conf.tieMinutes) - r.ticks / 1200); }
     /** For the trials: tied by the server's word, and let go by it. */
@@ -260,6 +267,8 @@ public final class Captive {
         // an empty hand on a bound man: one press, one deed
         if (!fresh) return InteractionResult.SUCCESS;
         if (p.isShiftKeyDown()) { if (st.conf.search) search(p, o); else unhood(p, o); return InteractionResult.SUCCESS; }
+        if (p.isPassenger()) return InteractionResult.SUCCESS;                                                              // from the next seat he can be searched and no more
+        if (o.getVehicle() instanceof MonolithVehicle) { pull(p, o); return InteractionResult.SUCCESS; }                  // through an open window or from the bed of a lorry
         if (o.getVehicle() instanceof DragEntity d && d.escorting()) { boolean mine = d.puller() == p; DragEntity.free(o); Acts.dirty = true; if (mine) { bar(p, "captive.monolith_f35b.lead_off"); return InteractionResult.SUCCESS; } }
         lead(p, o);
         return InteractionResult.SUCCESS;
@@ -267,7 +276,8 @@ public final class Captive {
 
     private static void bind(ServerPlayer o, ServerPlayer by, int kind) {
         Rec r = new Rec(); r.bind = kind; r.by = name(by); r.id = by.getStringUUID(); r.land = com.monolith.f35b.war.War.side(by); st.held.put(o.getStringUUID(), r); changed = true;
-        Acts.stop(o); TEARING.remove(o.getUUID()); o.stopUsingItem(); pace(o);
+        if (o.getVehicle() instanceof com.monolith.f35b.entity.Heavy && !com.monolith.f35b.life.Evac.stays(o)) o.stopRiding();       // from the controls and from a gun he is taken away at once
+        o.closeContainer(); Acts.stop(o); TEARING.remove(o.getUUID()); o.stopUsingItem(); pace(o);
         sound(o, kind == CUFFS_ON ? SoundEvents.ARMOR_EQUIP_CHAIN.value() : SoundEvents.ARMOR_EQUIP_LEATHER.value(), kind == CUFFS_ON ? 1.5f : 1.2f);
         bar(by, kind == CUFFS_ON ? "captive.monolith_f35b.did_cuff" : "captive.monolith_f35b.did_tie", name(o));
         bar(o, kind == CUFFS_ON ? "captive.monolith_f35b.bound_cuffs" : "captive.monolith_f35b.bound_tie", name(by));
@@ -291,6 +301,56 @@ public final class Captive {
         if (!o.startRiding(d, true, false)) { d.discard(); return; }
         bar(p, "captive.monolith_f35b.lead", name(o)); bar(o, "captive.monolith_f35b.led", name(p)); Acts.dirty = true;
     }
+    /** Somebody from outside opens the door he sits behind, or the boot, takes him out and has him by the arm. */
+    public static void pull(ServerPlayer p, ServerPlayer o) {
+        Entity e = o.getVehicle(); if (e == null || !bound(o) || held(p) || Life.down(p) || p.isPassenger()) return;
+        if (!com.monolith.f35b.garage.Keys.open(p, e)) { com.monolith.f35b.garage.Keys.refuse(p, e); return; }
+        Rec r = st.held.get(o.getStringUUID()); if (r != null) { r.car = ""; r.seat = -2; changed = true; }
+        o.stopRiding(); e.playSound(MonolithF35B.SND_CAR_DOOR, 0.9f, 1f);
+        if (p.distanceToSqr(o) > 30) { Vec3 at = com.monolith.f35b.entity.Free.place(o, e, p.position()); o.teleportTo(at.x, at.y, at.z); }       // out of a big one he comes down to whoever has taken him out
+        if (!Life.down(o)) lead(p, o);
+        bar(p, "captive.monolith_f35b.did_pull", name(o)); bar(o, "captive.monolith_f35b.pulled", name(p)); Acts.dirty = true;
+    }
+    /** Which place of a machine holds a captive whom a hand on its hull means: the one he sits behind, or with a crouch anyone in there. -1: none. */
+    public static int meant(com.monolith.f35b.entity.Heavy h, Player p, Vec3 where, Vec3 eye, Vec3 look) {
+        if (held(p) || Life.down(p) || p.isPassenger()) return -1; boolean any = false; for (Entity q : h.self().getPassengers()) if (q instanceof Player o && o != p && bound(o)) any = true; if (!any) return -1;
+        boolean low = p.isSecondaryUseActive(); if (low && !p.getMainHandItem().isEmpty()) return -1;
+        int n = com.monolith.f35b.entity.Doors.places(h), best = -1, seen = -1; double near = 1e9, off = com.monolith.f35b.entity.Doors.NEAR; Vec3 l = look.normalize();
+        for (int i = 0; i < n; i++) {
+            com.monolith.f35b.physics.V3 s = com.monolith.f35b.entity.Doors.place(h, i); if (s == null) continue; Vec3 at = new Vec3(s.x, s.y, s.z), d = at.subtract(eye); double t = d.dot(l), to = at.distanceTo(where); boolean his = sits(h, i);
+            if (to < near) { near = to; best = his ? i : -1; }
+            if (his && low && seen < 0) seen = i;
+            if (his && t > 0.15 && t < com.monolith.f35b.entity.Doors.REACH + 4 && d.subtract(l.scale(t)).length() < off) { off = d.subtract(l.scale(t)).length(); seen = i; }
+        }
+        return seen >= 0 ? seen : near < 3.4 ? best : -1;
+    }
+    private static boolean sits(com.monolith.f35b.entity.Heavy h, int i) { return who(h, i) instanceof Player o && bound(o); }
+    public static Entity who(com.monolith.f35b.entity.Heavy h, int i) { return h instanceof Seats.Host t ? t.seats().in(i) : h instanceof com.monolith.f35b.entity.PickupEntity t ? t.in(i) : null; }
+
+    // ------------------------------------------------------------------ no way out of his own
+    /** Words the game takes for an order of his: none but the ransom, and what a server asks at its door. The staff is not held back. */
+    public static boolean refuses(net.minecraft.commands.CommandSourceStack c, String typed) {
+        boolean staff = net.minecraft.commands.Commands.LEVEL_GAMEMASTERS.check(c.permissions()); if (staff && server != null) ordered = server.getTickCount();
+        if (staff || !(c.getEntity() instanceof ServerPlayer p) || !bound(p)) return false;
+        String w = typed.startsWith("/") ? typed.substring(1) : typed; w = w.split("[ :]", 2)[0].toLowerCase(java.util.Locale.ROOT);
+        if (DOOR.contains(w) || st.conf.words != null && st.conf.words.contains(w)) return false;
+        p.sendSystemMessage(Component.translatable("captive.monolith_f35b.no_words").withStyle(ChatFormatting.RED)); return true;
+    }
+    private static final java.util.Set<String> DOOR = java.util.Set.of("login", "l", "register", "reg", "log", "auth", "2fa", "captcha", "changepassword", "cp");
+    /** The tick in which somebody of the staff or the server itself has given an order last: what it does to a captive is meant. */
+    private static int ordered = -100;
+    /**
+     * A journey he has asked for before he was tied, or a friend who calls him to his side: it does not take him away. He goes along with what he sits in and with whoever
+     * leads him, also over the edge of the world, and where the staff sends him.
+     */
+    public static boolean stays(ServerPlayer p, ServerLevel to, Vec3 at, java.util.Set<net.minecraft.world.entity.Relative> by) {
+        if (server == null || !bound(p) || !p.isAlive() || ordered == server.getTickCount() || p.hasDisconnected()) return false;
+        double x = by.contains(net.minecraft.world.entity.Relative.X) ? at.x : at.x - p.getX(), z = by.contains(net.minecraft.world.entity.Relative.Z) ? at.z : at.z - p.getZ();
+        if (to == p.level() && x * x + z * z < 64 * 64) return false;
+        if (StackWalker.getInstance().walk(f -> f.anyMatch(q -> q.getClassName().startsWith("com.monolith.world.Wrap") || q.getClassName().startsWith("com.monolith.f35b.") && !q.getClassName().startsWith("com.monolith.f35b.mixin.") && !q.getClassName().startsWith("com.monolith.f35b.test.") && !q.getClassName().equals(Captive.class.getName())))) return false;
+        bar(p, "captive.monolith_f35b.no_way"); return true;
+    }
+
     /** The captive he leads by the arm, or null. */
     public static ServerPlayer led(ServerPlayer p) {
         ServerPlayer o = null;
@@ -352,10 +412,10 @@ public final class Captive {
         if (v == 0) { if (i.hasModifier(id)) i.removeModifier(id); return; }
         AttributeModifier m = i.getModifier(id); if (m == null || m.amount() != v) i.addOrUpdateTransientModifier(new AttributeModifier(id, v, AttributeModifier.Operation.ADD_MULTIPLIED_TOTAL));
     }
-    /** How fast he may go: a stunned man not at all, a bound one at a walk. */
+    /** How fast he may go: a stunned man and a bound one not at all; whoever is bound goes only where he is led. */
     private static void pace(ServerPlayer p) {
         boolean stiff = STUNNED.containsKey(p.getUUID()), tied = st.held.containsKey(p.getStringUUID());
-        mod(p, Attributes.MOVEMENT_SPEED, STILL, stiff ? -1 : 0); mod(p, Attributes.JUMP_STRENGTH, NO_JUMP, stiff ? -1 : 0); mod(p, Attributes.MOVEMENT_SPEED, SLOW, tied && !stiff ? -0.3 : 0);
+        mod(p, Attributes.MOVEMENT_SPEED, STILL, stiff || tied ? -1 : 0); mod(p, Attributes.JUMP_STRENGTH, NO_JUMP, stiff || tied ? -1 : 0);
     }
     static void tick(MinecraftServer s) {
         int now = s.getTickCount();
@@ -371,8 +431,9 @@ public final class Captive {
             int most = (r.bind == CUFFS_ON ? st.conf.cuffMinutes : st.conf.tieMinutes) * 1200;
             if (++r.ticks > most) { release(p, null); bar(p, "captive.monolith_f35b.timeout", most / 1200); continue; }
             if (now % 200 == 0) changed = true;
-            // a tie tears if he works at it: crouched, on the spot, with nobody's hand on him. Thirty seconds, and it is heard
-            if (r.bind == TIE_ON) {
+            sits(p, r, now);
+            // where the owner of the server lets it: a tie tears if he works at it, crouched, on the spot, with nobody's hand on him. Thirty seconds, and it is heard
+            if (r.bind == TIE_ON && st.conf.tear) {
                 boolean at = p.isShiftKeyDown() && !p.isPassenger() && p.getKnownMovement().horizontalDistanceSqr() < 0.0004 && !STUNNED.containsKey(p.getUUID());
                 int t = TEARING.getOrDefault(p.getUUID(), 0);
                 if (at) {
@@ -385,9 +446,28 @@ public final class Captive {
         }
     }
 
+    /** Where he sits is written down: he wants out and hears that he cannot, and when he has left the game and comes back he sits there again. */
+    private static void sits(ServerPlayer p, Rec r, int now) {
+        Entity e = p.getVehicle(); String car = e instanceof MonolithVehicle ? e.getStringUUID() : ""; Integer back = BACK.get(p.getUUID());
+        if (back != null) {                                                                                                // he has just come back: the machine may still be on its way into the memory
+            if (!car.isEmpty() || r.car.isEmpty() || now > back) BACK.remove(p.getUUID());
+            else {
+                if (now % 10 != 0 || !(p.level().getEntity(UUID.fromString(r.car)) instanceof com.monolith.f35b.entity.Heavy h) || !h.self().isAlive()) return; Entity v = h.self(); int i = r.seat; BACK.remove(p.getUUID());
+                if (i == -1 && h instanceof com.monolith.f35b.entity.PickupEntity t && t.berth()) { t.stow(p); Acts.dirty = true; return; }
+                if (i < 1 || who(h, i) != null) { i = -1; for (int k = com.monolith.f35b.entity.Doors.places(h) - 1; k >= 1 && i < 0; k--) if (who(h, k) == null) i = k; } if (i < 1) return;
+                Seats.wish(p, v, i); p.startRiding(v, true, false); Acts.dirty = true; return;
+            }
+        }
+        if (e instanceof MonolithVehicle && p.isShiftKeyDown() && now % 20 == 0) bar(p, "captive.monolith_f35b.no_out");
+        if (now % 10 != 0) return; int seat = -2;
+        if (e instanceof com.monolith.f35b.entity.PickupEntity t) seat = t.stowed(p) ? -1 : t.seatOf(p); else if (e instanceof Seats.Host t) for (int i = 0; i < t.seats().count(); i++) if (t.seats().in(i) == p) seat = i;
+        if (!car.equals(r.car) || seat != r.seat) { r.car = car; r.seat = seat; changed = true; }
+    }
+    private static final Map<UUID, Integer> BACK = new HashMap<>();
+
     // ------------------------------------------------------------------ coming and going
-    static void joined(ServerPlayer p) { if (st.held.containsKey(p.getStringUUID())) { pace(p); Rec r = st.held.get(p.getStringUUID()); bar(p, r.bind == CUFFS_ON ? "captive.monolith_f35b.bound_cuffs" : "captive.monolith_f35b.bound_tie", r.by); } }
-    static void left(ServerPlayer p) { WORK.remove(p.getUUID()); TOUCHED.remove(p.getUUID()); STUNNED.remove(p.getUUID()); TEARING.remove(p.getUUID()); DragEntity.free(p); }
+    static void joined(ServerPlayer p) { if (st.held.containsKey(p.getStringUUID())) { pace(p); Rec r = st.held.get(p.getStringUUID()); if (r.car == null) r.car = ""; if (!r.car.isEmpty()) BACK.put(p.getUUID(), server.getTickCount() + 400); bar(p, r.bind == CUFFS_ON ? "captive.monolith_f35b.bound_cuffs" : "captive.monolith_f35b.bound_tie", r.by); } }
+    static void left(ServerPlayer p) { BACK.remove(p.getUUID()); WORK.remove(p.getUUID()); TOUCHED.remove(p.getUUID()); STUNNED.remove(p.getUUID()); TEARING.remove(p.getUUID()); DragEntity.free(p); }
     private static void died(ServerPlayer p) {
         Rec r = st.held.remove(p.getStringUUID()); STUNNED.remove(p.getUUID()); TEARING.remove(p.getUUID());
         if (r != null) { changed = true; if (r.bind == CUFFS_ON) p.drop(new ItemStack(CUFFS), true); pace(p); }

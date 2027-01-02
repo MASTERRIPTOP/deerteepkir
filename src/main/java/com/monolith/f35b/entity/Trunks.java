@@ -91,7 +91,7 @@ public final class Trunks {
             }
             case SORT -> { sort(b); sound(b, 1.4f); }
             case HIDE -> { if (b.h instanceof PickupEntity t && p.getVehicle() != t) { if (t.berth()) { p.closeContainer(); if (p.isPassenger()) p.stopRiding(); if (t.stow(p)) p.displayClientMessage(Component.translatable("hud.monolith_f35b.boot_in"), true); } else p.displayClientMessage(Component.translatable("hud.monolith_f35b.boot_full"), true); } }
-            case PULL -> { if (b.h instanceof PickupEntity t && t.stowed() instanceof Entity o && o != p) { p.closeContainer(); o.stopRiding(); if (o instanceof ServerPlayer q) q.displayClientMessage(Component.translatable("hud.monolith_f35b.boot_pulled", p.getDisplayName()), true); } }
+            case PULL -> { if (b.h instanceof PickupEntity t && t.stowed() instanceof Entity o && o != p) { p.closeContainer(); if (o instanceof ServerPlayer q && Captive.bound(q) && !p.isPassenger()) { Captive.pull(p, q); break; } o.stopRiding(); if (o instanceof ServerPlayer q) q.displayClientMessage(Component.translatable("hud.monolith_f35b.boot_pulled", p.getDisplayName()), true); } }
             default -> { }
         }
         m.broadcastChanges();
@@ -132,7 +132,7 @@ public final class Trunks {
         if (o == null) { open(p, t); return; }
         if (!t.berth()) { p.displayClientMessage(Component.translatable(t.stowed() != null ? "hud.monolith_f35b.boot_full" : "hud.monolith_f35b.boot_none"), true); return; }
         DragEntity.free(o);
-        if (t.stow(o)) { p.displayClientMessage(Component.translatable("hud.monolith_f35b.boot_laid", o.getGameProfile().name()), true); o.displayClientMessage(Component.translatable("hud.monolith_f35b.boot_in"), true); }
+        if (t.stow(o)) { p.displayClientMessage(Component.translatable("hud.monolith_f35b.boot_laid", o.getGameProfile().name()), true); o.displayClientMessage(Component.translatable("captive.monolith_f35b.boot"), true); }
     }
 
     // ------------------------------------------------------------------ the wire
@@ -149,6 +149,6 @@ public final class Trunks {
     public static void init() {
         PayloadTypeRegistry.playC2S().register(Press.TYPE, Press.CODEC);
         PayloadTypeRegistry.playS2C().register(Window.TYPE, Window.CODEC);
-        ServerPlayNetworking.registerGlobalReceiver(Press.TYPE, (p, ctx) -> act(ctx.player(), p.what()));
+        com.monolith.f35b.net.Hands.on(Press.TYPE, (p, ctx) -> act(ctx.player(), p.what()));
     }
 }

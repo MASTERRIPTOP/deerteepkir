@@ -93,7 +93,7 @@ public final class Works {
         double v = t.st.forwardSpeed();
         switch (k.role) {
             case Pickup.DIG -> { if (manned) dig(t, l); }
-            case Pickup.DOZE -> { if (manned && t.vis[TOOL] > 0.9f && v > 0.05) doze(t, l, 3, true); }
+            case Pickup.DOZE -> { if (manned && t.vis[TOOL] > 0.9f && v > 0.05) doze(t, l, 4, true); }
             case Pickup.SCOOP -> { if (manned && t.vis[TOOL] > 0.9f && v > 0.05) doze(t, l, 2, false); if (t.vis[TOOL] < 0.2f && t.tickCount % 4 == 0) pour(t, l); }
             case Pickup.PLOUGH -> { if (manned && t.vis[TOOL] > 0.9f && v > 0.15) plough(t, l); }
             case Pickup.REAP -> { if (manned && t.vis[TOOL] > 0.9f) { t.vis[BUSY] = 1; if (v > 0.1) reap(t, l); } }
@@ -130,10 +130,11 @@ public final class Works {
         if (h < 0 || h > 6 || s.hasBlockEntity()) return -1;
         Player who = t.in(0) instanceof Player q ? q : null;
         if (who == null || !l.mayInteract(who, p) || !PlayerBlockBreakEvents.BEFORE.invoker().beforeBlockBreak(l, who, p, s, null)) return -1;
-        if (full(t) > 0.985f && into == null) return 2;
+        boolean spill = full(t) > 0.985f && into == null; if (spill && t.spec.role != Pickup.DOZE) return 2;
         List<ItemStack> got = Block.getDrops(s, l, p, null, who, new ItemStack(Items.DIAMOND_PICKAXE));
         if (loud) l.levelEvent(2001, p, Block.getId(s));
         l.removeBlock(p, false);
+        if (spill) { if (!heap(s) || h > 2.5f) for (ItemStack i : got) Block.popResource(l, p, i); return 1; }
         for (ItemStack i : got) { if (into != null && load(into, i)) continue; if (!load(t, i)) Block.popResource(l, p, i); }
         return 1;
     }
@@ -197,8 +198,10 @@ public final class Works {
     private static void doze(PickupEntity t, ServerLevel l, int high, boolean fill) {
         V3 f = flat(t.st.q.forward()); int y0 = level(t), n = 0; boolean stuck = false, full = false;
         for (double d = 0; d <= 1.8; d += 0.6) for (double a = -t.spec.wide; a <= t.spec.wide + 1e-6; a += 0.5) for (int y = y0 + high - 1; y >= y0; y--) {
-            if (n >= 9) break;
-            int r = cut(t, l, spot(t, f, a, t.spec.edge - d, y), null, n == 0 && t.tickCount % 3 == 0);
+            if (n >= 14) break;
+            BlockPos at = spot(t, f, a, t.spec.edge - d, y);
+            if (l.getBlockState(at).is(BlockTags.LOGS) && Timber.fell(l, at, f, 1.5 + t.st.vel.len(), t.in(0) instanceof Player q ? q : null, i -> load(t, i))) { n += 4; continue; }          // a tree goes over as a whole, its wood into the body
+            int r = cut(t, l, at, null, n == 0 && t.tickCount % 3 == 0);
             if (r == 1) n++; else if (r == -1) stuck = true; else if (r == 2) full = true;
         }
         if (n > 0) t.vis[BUSY] = 1;

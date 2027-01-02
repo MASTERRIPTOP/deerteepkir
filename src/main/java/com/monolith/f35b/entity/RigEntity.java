@@ -632,6 +632,7 @@ public class RigEntity extends Entity implements MonolithVehicle, Heavy, MapFire
         if (grief) for (double a = -spec.half; a <= spec.half + 0.01; a += spec.half / 3) for (double d = spec.front - 1; d <= spec.front + 0.3; d += 0.6) for (int y = 0; y < 3; y++) {
             BlockPos p = BlockPos.containing(getX() + f.x * d * dir + r.x * a, getY() - 0.6 + y, getZ() + f.z * d * dir + r.z * a);
             BlockState s = sl.getBlockState(p);
+            if (s.is(BlockTags.LOGS) && crushable(p, s) && Timber.fell(sl, p, f.mul(dir), v, getControllingPassenger() instanceof Player q ? q : null, null)) continue;          // a living tree goes over as a whole
             if (!s.isAir() && crushable(p, s)) sl.destroyBlock(p, false, this);
         }
         if (v > 2) for (LivingEntity e : sl.getEntitiesOfClass(LivingEntity.class, getBoundingBox().inflate(spec.front), e -> e.getVehicle() != this && Matter.struck(this, e))) {
