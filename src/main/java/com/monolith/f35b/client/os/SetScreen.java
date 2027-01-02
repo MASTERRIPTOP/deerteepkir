@@ -26,7 +26,7 @@ public final class SetScreen extends UiScreen {
     @Override public void onClose() { if (dirty) send(); super.onClose(); }
     @Override
     protected void paint(Ui u) {
-        int w = Math.min(262, width - 8), h = Math.min(196, height - 8), x = (width - w) / 2, y = (height - h) / 2; u.soft(x - 2, y - 2, w + 4, h + 4, tv ? 0xFF3A4246 : 0xFF5A6844); u.soft(x, y, w, h, Ui.BACK); u.icon(tv ? "tv" : "radio", x + 6, y + 5, 20); u.text(tv ? L("Экран", "Screen") : L("Радиостанция", "Radio set"), x + 32, y + 6, Ui.INK); Media.Station st = Os.station(station);
+        int w = Math.min(262, width - 8), h = Math.min(212, height - 8), x = (width - w) / 2, y = (height - h) / 2; u.soft(x - 2, y - 2, w + 4, h + 4, tv ? 0xFF3A4246 : 0xFF5A6844); u.soft(x, y, w, h, Ui.BACK); u.icon(tv ? "tv" : "radio", x + 6, y + 5, 20); u.text(tv ? L("Экран", "Screen") : L("Радиостанция", "Radio set"), x + 32, y + 6, Ui.INK); Media.Station st = Os.station(station);
         u.text(st == null ? L("ничего не выбрано", "nothing chosen") : Os.name(st), x + 32, y + 17, on ? Os.accent() : Ui.DIM, w - 110);
         if (u.button(on ? L("Выключить", "Off") : L("Включить", "On"), x + w - 70, y + 7, 64, 16, true, on)) { if (st == null) for (Media.Station s : Os.stations) if (s.tv() == tv) { station = s.id(); break; } on = !on; send(); }
         // the link
@@ -35,9 +35,11 @@ public final class SetScreen extends UiScreen {
         if (enter | u.button(L("Показать", "Show"), x + w - 5 - go, ly, go, 16, !link.get().isBlank(), true)) put(link.get());
         int top = ly + 20; Tubes.One me = Tubes.ALL.get(station); String say = Tubes.refused(); boolean bad = !say.isEmpty(); if (!bad && me != null && on && (!me.wrong.isEmpty() || !me.state.isEmpty())) { say = Tubes.says(me); bad = !me.wrong.isEmpty(); }
         if (!say.isEmpty()) top += u.wrap(say, x + 7, top + 1, w - 14, bad ? Ui.RED : Ui.AMBER) + 3; else if (me != null && on && me.card()) { top += u.wrap(Tubes.hint(me), x + 7, top + 1, w - 14, Ui.DIM) + 3; if (u.button(L("Открыть: ", "Open: ") + me.site, x + 5, top, w - 10, 18, true, true)) { Tubes.open(me); return; } top += 22; } else if (link.get().isBlank() && tv) top += u.wrap(L("Видео, трансляция, пост Телеграма, Дискорд, Яндекс и Google Диск. Ютуб и Тикток открываются кнопкой.", "A film, a broadcast, a Telegram post, Discord, Yandex and Google Drive. YouTube and TikTok open with a button."), x + 7, top + 1, w - 14, Ui.DIM) + 3;
-        List<Media.Station> l = new ArrayList<>(); for (Tubes.One o : Tubes.ALL.values()) if (o.tv == tv && (o.id.equals(station) || Tubes.own(o))) l.add(0, o.st); int web = l.size(); for (Media.Station s : Os.stations) if (s.tv() == tv) l.add(s);
+        List<Media.Station> l = new ArrayList<>(); for (Tubes.One o : Tubes.ALL.values()) if (o.tv == tv && (o.id.equals(station) || Tubes.own(o) && o.wrong.isEmpty())) l.add(0, o.st); int web = l.size(); for (Media.Station s : Os.stations) if (s.tv() == tv) l.add(s);
         List<Lib.One> f = new ArrayList<>(Lib.list(tv, "")); f.removeIf(q -> q.id() == 0 || !q.wrong().isEmpty() && q.hash().isEmpty()); int room = y + h - 22 - top, o = u.roll("l", x + 4, top, w - 8, room, (l.size() + (f.isEmpty() ? 0 : f.size() + 1)) * 16), yy = top - o, i = 0;
-        for (Media.Station s : l) {
+        boolean first = me != null && on && me.card();                                            // it stays at home: what the chat has is offered before all the rest
+        for (int part = 0; part < 2; part++) {
+        if (part == 0 != first) for (Media.Station s : l) {
             if (yy > top - 16 && yy < top + room) {
                 boolean it = s.id().equals(station), link = i < web; if (it) u.box(x + 4, yy, w - 12, 15, 0xFF22312F); else if (u.in(x + 4, yy, w - 12, 15)) u.box(x + 4, yy, w - 12, 15, 0xFF1C2527); u.text(link ? "►" : tv ? "" + (i - web + 1) : String.format(java.util.Locale.ROOT, "%.1f", s.freq()), x + 9, yy + 4, link ? 0xFFEC6096 : Ui.AMBER); int tx = x + (tv ? 28 : 44), tw = x + w - 14 - tx; boolean took = false;
                 if (link) { Tubes.One q = Tubes.ALL.get(s.id()); if (q != null && Tubes.own(q)) { tw -= 16; u.spot("drop:" + s.id(), x + w - 24, yy + 1, 13, 13); if (u.button("×", x + w - 24, yy + 1, 13, 13)) { Os.send("tube", "del", s.id()); took = true; } } }
@@ -45,6 +47,7 @@ public final class SetScreen extends UiScreen {
             }
             yy += 16; i++;
         }
+        if (part == 0 != first) continue;
         if (!f.isEmpty()) { if (yy > top - 16 && yy < top + room) u.text(tv ? L("Ролики из «Медиа»", "Films of Media") : L("Песни из «Медиа»", "Songs of Media"), x + 8, yy + 5, Ui.DIM); yy += 16; }
         for (Lib.One q : f) {                                                                   // what everybody has put into the common chat
             if (yy > top - 16 && yy < top + room) {
@@ -52,6 +55,7 @@ public final class SetScreen extends UiScreen {
                 u.spot("lib:" + q.id(), x + 4, yy, w - 40, 15); if (can && u.tapped(x + 4, yy, w - 14, 15) && System.currentTimeMillis() - asked > 1200) { asked = System.currentTimeMillis(); Tubes.no = ""; Os.send("tube", "lib", q.id(), "pos", at.asLong()); }
             }
             yy += 16;
+        }
         }
         u.rolled(); if (l.isEmpty()) u.mid(L("Станций пока нет", "No stations yet"), x, top + room / 2 - 4, w, Ui.DIM);
         u.text(L("Громкость", "Volume"), x + 8, y + h - 15, Ui.DIM); float v = u.slide("v", volume, x + 70, y + h - 17, w - 82); if (v != volume) { volume = v; dirty = true; }

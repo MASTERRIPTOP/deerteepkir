@@ -46,8 +46,12 @@ public final class TvRenderer implements BlockEntityRenderer<OsBlocks.Caster, Tv
         var font = net.minecraft.client.Minecraft.getInstance().font; float k = Math.min(0.42f * ph / 48, pw / 200); java.util.List<String> l = new java.util.ArrayList<>(s.title); int head = l.size(); l.add(s.where); l.add(Os.L("Нажми, и откроется у тебя", "Touch it, and it opens for you")); float z = -0.5f + 2.8f / 16 + 0.007f;
         ps.pushPose(); ps.translate(a + pw / 2, b + 0.21f * ph + l.size() * 5.5f * k, z); ps.scale(k, -k, k);
         for (int i = 0; i < l.size(); i++) out.submitText(ps, -font.width(l.get(i)) / 2f, i * 11, net.minecraft.network.chat.Component.literal(l.get(i)).getVisualOrderText(), false, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0xF000F0, i < head ? 0xFFFFFFFF : i == head ? 0xFFB4C0BC : 0xFF000000 | Os.accent(), 0, 0);
-        ps.popPose(); ps.pushPose(); ps.translate(a + pw / 2, b + 0.71f * ph, z); ps.scale(7 * k, -7 * k, 7 * k); out.submitText(ps, -font.width("►") / 2f, -4, net.minecraft.network.chat.Component.literal("►").getVisualOrderText(), false, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0xF000F0, 0xFFFFFFFF, 0, 0); ps.popPose();
+        ps.popPose(); float x = a + pw / 2, y = b + 0.71f * ph, r = Math.min(0.13f * ph, 0.1f * pw), q = -0.5f + 2.8f / 16;
+        out.submitCustomGeometry(ps, RenderTypes.entityCutoutNoCull(WHITE), (po, v) -> { sign(po, v, x, y, q + 0.0065f, r * 1.34f, 0.05f); sign(po, v, x, y, q + 0.0085f, r, 1f); });
     }
+    private static final Identifier WHITE = com.monolith.f35b.MonolithF35B.id("textures/misc/white.png");
+    /** The sign that says: a film. Three corners, drawn and not written: the game's own letter for it looks like a pin. */
+    private static void sign(PoseStack.Pose po, VertexConsumer v, float x, float y, float z, float r, float c) { float[][] p = {{-0.5f, -0.87f}, {1f, 0f}, {-0.5f, 0.87f}, {-0.5f, 0.87f}}; for (float[] o : p) v.addVertex(po, x + r * o[0], y + r * o[1], z).setColor(c, c, c, 1f).setUv(0.5f, 0.5f).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(po, 0f, 1f, 0f); }
     private static void put(PoseStack.Pose po, VertexConsumer v, float x, float y, float z, float u, float w) { v.addVertex(po, x, y, z).setColor(1f, 1f, 1f, 1f).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(po, 0f, 0f, 1f); }
     @Override public boolean shouldRenderOffScreen() { return true; }
     @Override public int getViewDistance() { return 96; }
