@@ -1,0 +1,15 @@
+name: icons
+on: [push, workflow_dispatch]
+permissions: { contents: write }
+env: { REL: dev-ultra, GH_TOKEN: "${{ github.token }}" }
+jobs:
+  fetch:
+    if: github.ref_name == 'icons-ultra'
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: The pictures of the game, from where the launcher has them
+        run: |
+          mkdir -p out; time python3 bag_pics.py fetch 1.21.11 out 2>&1 | tail -60 | tee out/log.txt; ls -la out
+          tar -cf ev.tar out && openssl cms -encrypt -binary -stream -aes256 -outform DER -in ev.tar -out mcicons.bin .github/ultra.pem && gh release upload $REL mcicons.bin --clobber
