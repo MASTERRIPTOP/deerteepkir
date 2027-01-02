@@ -26,7 +26,9 @@ import java.util.Map;
 public final class Media {
     /** {@code hash}: of the file, or "res:" and the name of something in the jar. */
     public record Track(String title, String hash, long size, int ms, Path file) { }
-    public record Station(String id, String name, String en, double freq, boolean tv, List<Track> tracks) {
+    /** {@code start}: when its first track began, for what somebody has put on by a link; 0 for a programme that goes round by the clock alone. {@code open}: more of it is on its way. */
+    public record Station(String id, String name, String en, double freq, boolean tv, List<Track> tracks, long start, boolean open) {
+        public Station(String id, String name, String en, double freq, boolean tv, List<Track> tracks) { this(id, name, en, freq, tv, tracks, 0, false); }
         public long length() { long n = 0; for (Track t : tracks) n += t.ms; return n; }
     }
     public static final String SOUND = "(?i).*\\.(ogg|mp3|wav)", VIDEO = "(?i).*\\.avi", PICTURE = "(?i).*\\.(png|jpe?g|bmp)";
@@ -157,7 +159,7 @@ public final class Media {
         CompoundTag t = new CompoundTag(); ListTag all = new ListTag();
         for (Station s : l) {
             CompoundTag c = new CompoundTag(); ListTag k = new ListTag();
-            c.putString("id", s.id); c.putString("name", s.name); c.putString("en", s.en); c.putDouble("freq", s.freq); c.putBoolean("tv", s.tv);
+            c.putString("id", s.id); c.putString("name", s.name); c.putString("en", s.en); c.putDouble("freq", s.freq); c.putBoolean("tv", s.tv); if (s.start > 0) c.putLong("from", s.start); if (s.open) c.putBoolean("open", true);
             for (Track r : s.tracks) { CompoundTag q = new CompoundTag(); q.putString("t", r.title); q.putString("h", r.hash); q.putLong("n", r.size); q.putInt("ms", r.ms); k.add(q); }
             c.put("tracks", k); all.add(c);
         }
@@ -169,7 +171,7 @@ public final class Media {
         for (int i = 0; i < all.size(); i++) {
             CompoundTag c = all.getCompoundOrEmpty(i); ListTag k = c.getListOrEmpty("tracks"); List<Track> r = new ArrayList<>();
             for (int j = 0; j < k.size(); j++) { CompoundTag q = k.getCompoundOrEmpty(j); r.add(new Track(q.getStringOr("t", "?"), q.getStringOr("h", ""), q.getLongOr("n", 0), Math.max(500, q.getIntOr("ms", 0)), null)); }
-            if (!r.isEmpty()) l.add(new Station(c.getStringOr("id", ""), c.getStringOr("name", "?"), c.getStringOr("en", "?"), c.getDoubleOr("freq", 100), c.getBooleanOr("tv", false), r));
+            if (!r.isEmpty()) l.add(new Station(c.getStringOr("id", ""), c.getStringOr("name", "?"), c.getStringOr("en", "?"), c.getDoubleOr("freq", 100), c.getBooleanOr("tv", false), r, c.getLongOr("from", 0), c.getBooleanOr("open", false)));
         }
         return l;
     }

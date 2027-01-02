@@ -148,7 +148,7 @@ public final class HandsClient {
     /** From his shoulders the same hands point where they were before his eyes, a little lower and nearer. */
     static void pose(HumanoidModel<?> m, ActClient.Mien q) {
         Handwork.Hands h = q.hands; float k = q.handsK; ModelPart r = q.lefty ? m.leftArm : m.rightArm, l = q.lefty ? m.rightArm : m.leftArm; int f = q.lefty ? -1 : 1; m.body.xRot += (float) h.lean * k * 0.7f; m.body.yRot += (float) h.twist * f * k;
-        if (h.right) point(r, h.rf, f, k); if (h.left) point(l, h.lf, f, k); m.head.xRot += (float) h.down * k * 0.8f; m.head.yRot += (float) h.aside * f * k * 0.8f;
+        if (h.right) point(r, h.seen != null ? h.seen : h.rf, f, k); if (h.left) point(l, h.lf, f, k); m.head.xRot += (float) h.down * k * 0.8f; m.head.yRot += (float) h.aside * f * k * 0.8f;
     }
     private static void point(ModelPart a, double[] p, int f, float k) {
         double x = -p[0] * f * 16 * 1.15 - a.x, y = 1.2 - (p[1] - Handwork.UP) * 16 - a.y, z = (p[2] + 0.36) * 16 - a.z, d = Math.sqrt(x * x + y * y + z * z); if (d < 1) return; float ax = -(float) Math.acos(Mth.clamp(y / d, -1, 1)), ay = (float) Mth.atan2(-x, -z); a.xRot = Mth.lerp(k, a.xRot, ax); a.yRot = Mth.lerp(k, a.yRot, ay); a.zRot = Mth.lerp(k, a.zRot, 0);

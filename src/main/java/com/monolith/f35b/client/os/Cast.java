@@ -29,7 +29,8 @@ public final class Cast {
     public record Spot(Media.Track track, int index, int ms) { }
     /** What a station plays at a moment. */
     public static Spot spot(Media.Station s, long now) {
-        long all = s.length(); if (all <= 0) return null; long p = Math.floorMod(now, all);
+        long all = s.length(); if (all <= 0) return null; long p = s.start() > 0 ? now - s.start() : Math.floorMod(now, all); if (p < 0) return null;
+        if (p >= all) { if (s.open()) return null; p %= all; }                                        // put on by a link: from its beginning, and round again once it is all there
         for (int i = 0; i < s.tracks().size(); i++) { Media.Track t = s.tracks().get(i); if (p < t.ms()) return new Spot(t, i, (int) p); p -= t.ms(); }
         return null;
     }
