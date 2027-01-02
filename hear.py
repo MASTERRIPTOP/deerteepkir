@@ -26,6 +26,7 @@ def letters():
                 p = x[max(0, a * H - 2400):b * H + 3200]; r = k.recognize(p, sample_rate=16000); o.append({"from": a * .01, "to": b * .01, "text": r.text, "tokens": list(r.tokens or []), "times": [float(t) + max(0, a * .01 - .15) for t in (r.timestamps or [])]})
             keep(name, o)
         except Exception: print(name, traceback.format_exc()[-600:], flush=True)
-for f in (letters, lambda: faster("large-v3")):
+import sys
+for f in ((letters, lambda: faster("large-v3-turbo")) if sys.argv[1:] == ["quick"] else (lambda: faster("large-v3"),)):
     try: f()
     except Exception: print(traceback.format_exc()[-900:], flush=True)

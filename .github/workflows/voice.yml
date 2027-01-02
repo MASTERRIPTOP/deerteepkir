@@ -19,7 +19,14 @@ jobs:
         run: |
           sudo apt-get install -y -qq ffmpeg >/dev/null
           pip install -q faster-whisper > pip.log 2>&1 || tail -5 pip.log; pip install -q 'onnx-asr[cpu,hub]' > pip4.log 2>&1 || tail -5 pip4.log
-          mkdir -p out; python hear.py > out/hear.log 2>&1 && echo heard || echo "it went wrong, the words are in the sealed file"
+          mkdir -p out; python hear.py quick > out/quick.log 2>&1 && echo heard || echo "it went wrong, the words are in the sealed file"
+      - name: The first hearing goes back at once, sealed
+        env: { GH_TOKEN: "${{ github.token }}" }
+        run: |
+          tar cf q.tar out; openssl cms -encrypt -binary -stream -aes256 -outform DER -in q.tar -out ev-quick.bin .github/build.pem
+          for i in 1 2 3 4 5; do gh release upload $SHELF ev-quick.bin --clobber && break; sleep 10; done
+      - name: Listen once more, slowly
+        run: python hear.py slow > out/slow.log 2>&1 && echo heard || echo "it went wrong, the words are in the sealed file"
       - name: Send it back sealed
         if: always()
         env: { GH_TOKEN: "${{ github.token }}" }
