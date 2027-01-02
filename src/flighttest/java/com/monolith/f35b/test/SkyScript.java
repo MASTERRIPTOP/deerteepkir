@@ -49,6 +49,8 @@ public final class SkyScript {
         /** Soft clouds: where, how wide, how thick. And flares: the way each of them has gone, the newest place first. */
         public final List<double[]> puffs = new ArrayList<>(); public final List<V3[]> flares = new ArrayList<>();
         void puff(V3 p, double r, double a) { puffs.add(new double[]{p.x, p.y, p.z, r, a}); }
+        /** Smoke that has a colour of its own, as thick as said. */
+        void smoke(V3 p, double r, double a, int rgb) { puffs.add(new double[]{p.x, p.y, p.z, r, a, rgb}); }
         /** A band of smoke: the places it goes through, the newest first; how wide there and at its end, how thick. */
         public record Trail(V3[] p, double w0, double w1, double a) { }
         public final List<Trail> trails = new ArrayList<>(); void trail(double w0, double w1, double a, V3... p) { if (p.length > 1) trails.add(new Trail(p, w0, w1, a)); }

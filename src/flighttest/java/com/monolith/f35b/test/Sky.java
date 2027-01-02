@@ -291,7 +291,8 @@ final class Sky {
         for (var c : CAST.entrySet()) if (!here.contains(c.getKey())) { Entity e = c.getValue(); e.setPos(e.getX(), -4000, e.getZ()); e.setOldPosAndRot(); }
         Film.eye = new Vec3(m.eye.x, m.eye.y, m.eye.z); V3 f = m.look.forward(), u = m.look.up(); double yaw = Math.atan2(-f.x, f.z), h = Math.hypot(f.x, f.z), nose = Math.atan2(f.y, h);
         V3 right = new V3(-f.z, 0, f.x).norm(), up = right.cross(f).norm(); Film.yaw = (float) Math.toDegrees(yaw); Film.pitch = (float) -Math.toDegrees(nose); Film.roll = (float) Math.toDegrees(Math.atan2(-u.dot(right), u.dot(up))); Film.fov = (float) m.fov; Film.yaw += (float) (jx * m.fov / 1080); Film.pitch += (float) (jy * m.fov / 1080);                 // a fraction of a pixel to and fro, so that the moments of one picture smooth its edges
-        Film.fog = m.fogTo > 0; Film.fogFrom = (float) m.fogFrom; Film.fogTo = (float) m.fogTo; Film.fogRgb = m.fogRgb; Film.fogOwn = (float) m.fogSky; hour(m.hour); mc.level.setRainLevel((float) m.rain); lamps(m.lamps); lights(m.lights); Film.on = true;
+        Film.fog = m.fogTo > 0; Film.fogFrom = (float) m.fogFrom; Film.fogTo = (float) m.fogTo; Film.fogRgb = m.fogRgb; Film.fogOwn = (float) m.fogSky; hour(m.hour); mc.level.setRainLevel((float) m.rain); mc.options.particles().set(m.rain > 0 ? net.minecraft.server.level.ParticleStatus.MINIMAL : net.minecraft.server.level.ParticleStatus.ALL);       // what splashes on the road is drawn afterwards: the game's own drops are squares before a near eye
+        lamps(m.lamps); lights(m.lights); Film.on = true;
     }
     /** Any machine as a puppet: on the ground the script gives it, with its levers where the script has them, everything else at rest. */
     private static void stand(com.monolith.f35b.entity.Heavy h, Entity e, SkyScript.Act a) {
@@ -305,7 +306,7 @@ final class Sky {
     private static void wet(SkyScript.Moment m) {
         double th = Math.PI * m.hour / 12000; SkyFire.sun = new org.joml.Vector3f((float) Math.cos(th), (float) Math.max(0.15, Math.sin(th)), 0.12f).normalize();
         for (var q : m.trails) SkyFire.THREADS.add(new SkyFire.Thread3(SkyFire.round(q.p()), (float) q.w0(), (float) q.w1(), (float) q.a()));
-        for (double[] q : m.puffs) SkyFire.PUFFS.add(new float[]{(float) q[0], (float) q[1], (float) q[2], (float) q[3], (float) q[4]}); SkyFire.FLARES.addAll(m.flares); SkyFire.FLASHES.addAll(m.flashes); SkyFire.PLATES.addAll(m.plates); SkyFire.plate = m.plateRgb;
+        for (double[] q : m.puffs) SkyFire.PUFFS.add(q.length > 5 ? new float[]{(float) q[0], (float) q[1], (float) q[2], (float) q[3], (float) q[4], (float) q[5]} : new float[]{(float) q[0], (float) q[1], (float) q[2], (float) q[3], (float) q[4]}); SkyFire.FLARES.addAll(m.flares); SkyFire.FLASHES.addAll(m.flashes); SkyFire.PLATES.addAll(m.plates); SkyFire.plate = m.plateRgb;
         Map<String, SkyScript.Act> wet = new HashMap<>(); for (var a : m.cast) if (a.on && a.trail > 0) wet.put(a.key, a);
         if (!wet.isEmpty()) {
             int n = 19; double step = 0.037; Map<String, V3[][]> way = new HashMap<>(); for (String k : wet.keySet()) way.put(k, new V3[2][n]);
