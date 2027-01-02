@@ -632,6 +632,9 @@ public class TankEntity extends Entity implements MonolithVehicle, Heavy, Seats.
         return best;
     }
 
+    /** From which side a round comes: 0 the front, 1 a side, 2 the rear, 3 from above. */
+    int side(Vec3 from, Vec3 to) { V3 d = st.q.inv(new V3(to.x - from.x, to.y - from.y, to.z - from.z)); double x = Math.abs(d.x), y = Math.abs(d.y), z = Math.abs(d.z); return y > x && y > z ? 3 : x > z ? 1 : d.z > 0 ? 0 : 2; }
+
     public void shellHit(int face, int type) {
         double k = 1 / spec().armour[face] / cover();
         if (type == ShellEntity.AP152) { damage += k * new double[]{0.55, 1.0, 1.2, 1}[face]; clang(type); return; }

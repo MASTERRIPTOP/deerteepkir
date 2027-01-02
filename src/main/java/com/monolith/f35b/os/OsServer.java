@@ -217,6 +217,10 @@ public final class OsServer {
             }
             case "forget" -> { UUID id = uuid(t.getStringOr("id", "")); var f = FLEET.get(p.getUUID()); if (f != null && id != null && f.remove(id) != null) { dirty = true; live(p); } }
             case "cam" -> { for (CompoundTag c : CAMS) if (c.getLongOr("id", 0) == t.getLongOr("id", 0) && c.getStringOr("who", "").equals(p.getStringUUID())) { c.putString("n", clean(t.getStringOr("n", ""), 24)); dirty = true; } live(p); }
+            case "cam.turn" -> { CompoundTag c = eye(p, t.getLongOr("id", 0)); float y = t.getFloatOr("yaw", 0), q = t.getFloatOr("pitch", 0); if (c != null && Float.isFinite(y + q)) { c.putFloat("ay", net.minecraft.util.Mth.wrapDegrees(y)); c.putFloat("ap", net.minecraft.util.Mth.clamp(q, -60, 75)); dirty = true; } }
+            case "cam.light" -> { CompoundTag c = eye(p, t.getLongOr("id", 0)); float y = t.getFloatOr("yaw", 0), q = t.getFloatOr("pitch", 0); if (c == null || !Float.isFinite(y + q) || !(p.level() instanceof ServerLevel l)) return; double a = Math.toRadians(c.getBooleanOr("t", false) ? y : c.getFloatOr("r", 0)); boolean on = t.getBooleanOr("on", false), first = t.getBooleanOr("first", false);
+                int n = com.monolith.f35b.block.Searchlight.lead(l, new net.minecraft.world.phys.Vec3(c.getIntOr("x", 0) + 0.5 - Math.sin(a) * 0.42, c.getIntOr("y", 0) + (c.getBooleanOr("t", false) ? 1.53 : 0.62), c.getIntOr("z", 0) + 0.5 + Math.cos(a) * 0.42), net.minecraft.world.phys.Vec3.directionFromRotation(net.minecraft.util.Mth.clamp(q, -89, 89), y), on, first);
+                if (first) note(p, n == 0 ? "Рядом с камерой нет прожекторов: поставь не дальше " + com.monolith.f35b.block.Searchlight.NEAR + " блоков" : on ? "Прожекторов за камерой: " + n : "Свет погашен", n == 0 ? "No searchlight near this camera: put one within " + com.monolith.f35b.block.Searchlight.NEAR + " blocks" : on ? "Searchlights that follow: " + n : "Lights out"); }
             case "alarm" -> { for (CompoundTag c : CAMS) if (c.getLongOr("id", 0) == t.getLongOr("id", 0) && c.getStringOr("who", "").equals(p.getStringUUID())) { c.putBoolean("al", t.getBooleanOr("on", false)); dirty = true; } live(p); }
             case "door" -> {
                 for (CompoundTag c : GATES) if (c.getLongOr("pos", 0) == t.getLongOr("pos", 0) && c.getStringOr("d", "").equals(t.getStringOr("d", "")) && mayGate(p, c)) {
@@ -474,6 +478,8 @@ public final class OsServer {
     }
 
     // ------------------------------------------------------------------ cameras
+    /** A camera that he may look through, in the world he is in. */
+    private static CompoundTag eye(ServerPlayer p, long id) { for (CompoundTag c : CAMS) if (c.getLongOr("id", 0) == id && c.getStringOr("d", "").equals(dim(p)) && (c.getStringOr("who", "").equals(p.getStringUUID()) || sameFreq(c.getStringOr("who", ""), p))) return c; return null; }
     static void camera(ServerPlayer who, BlockPos at, float yaw) { camera(who, at, yaw, false); }
     /** @param tripod it stands by itself at the height of a man's eyes and turns all the way round */
     static void camera(ServerPlayer who, BlockPos at, float yaw, boolean tripod) {

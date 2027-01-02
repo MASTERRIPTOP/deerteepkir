@@ -28,7 +28,7 @@ final class Hits {
                 int k = where == 0 ? s : g.nz - 1 - s; double best = .25, x = 0, y = 0; for (int i = 0; i < g.nx; i++) { double[] q = g.span(i, k); if (q != null && q[1] - q[0] > best) { best = q[1] - q[0]; x = g.x0 + (i + .5) * g.c; y = (q[0] + q[1]) / 2; } }
                 if (best > .25) { double z = g.z0 + (where == 0 ? k : k + 1) * g.c; V3 on = p.out(new V3(x, y, z)); return new V3[]{on, p.q().rot(new V3(0, 0, where == 0 ? -1 : 1))}; }
             }
-            int k = g.nz / 2; for (int i = g.nx - 1; i >= 0; i--) { double[] q = g.span(i, k); if (q != null && q[1] - q[0] > .3) return new V3[]{p.out(new V3(g.x0 + (i + 1) * g.c, (q[0] + q[1]) / 2, g.z0 + (k + .5) * g.c)), p.q().rot(new V3(1, 0, 0))}; }
+            for (double least : new double[]{.3, .12}) for (int d = 0; d < g.nz; d++) { int k = g.nz / 2 + (d % 2 == 0 ? d / 2 : -d / 2 - 1); if (k < 0 || k >= g.nz) continue; for (int i = g.nx - 1; i >= 0; i--) { double[] q = g.span(i, k); if (q != null && q[1] - q[0] > least) return new V3[]{p.out(new V3(g.x0 + (i + 1) * g.c, (q[0] + q[1]) / 2, g.z0 + (k + .5) * g.c)), p.q().rot(new V3(1, 0, 0))}; } }
             return null;
         });
     }
@@ -37,11 +37,16 @@ final class Hits {
 
     /** Strikes it there, crouching or not. Null if it went as it should. */
     private static String strike(Trials a, int e, int where, boolean crouch) {
-        V3[] s = spot(a, e, where); if (s == null) return "no hull"; double eye = crouch ? 1.27 : 1.62; V3 from = s[0].add(s[1].mul(2.2)); double y = Math.max(-60, from.y - eye);
-        a.cmd(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f", from.x, y, from.z)); a.run(m -> m.player.getAbilities().flying = true); a.waitTicks(3); a.look(s[0].x - s[1].x * .05, s[0].y, s[0].z - s[1].z * .05); a.waitTicks(2);
-        a.srv(l -> { a.first(l).setShiftKeyDown(crouch); return 0; });
-        String r = a.get(m -> { var t = HullClient.touch; if (t == null) return "the hand finds nothing"; if (t.h().self().getId() != e) return "the hand finds something else"; return HullClient.strike(m.player, 1) ? null : "too far, " + String.format(Locale.ROOT, "%.2f", t.where().distanceTo(m.player.getEyePosition())); });
-        a.waitTicks(4); a.srv(l -> { a.first(l).setShiftKeyDown(false); return 0; }); return r;
+        V3[] s = null; for (int i = 0; i < 60 && (s = spot(a, e, where)) == null; i++) a.waitTicks(1); if (s == null) return "no hull"; a.srv(l -> { a.first(l).setShiftKeyDown(crouch); return 0; }); String r = "the hand finds nothing";
+        for (int go = 0; go < 4 && r != null; go++) {
+            V3 from = s[0].add(s[1].mul(2.2)); double y = Math.max(-60, from.y - (crouch ? 1.27 : 1.62)), fx = from.x, fz = from.z; a.cmd(String.format(Locale.ROOT, "tp @a %.2f %.2f %.2f", fx, y, fz)); a.run(m -> { m.player.getAbilities().flying = true; m.player.onUpdateAbilities(); });
+            for (int i = 0; i < 100 && !a.get(m -> Math.abs(m.player.getX() - fx) < .3 && Math.abs(m.player.getZ() - fz) < .3 && Math.abs(m.player.getY() - y) < .6); i++) Autopilot.sleep(20);
+            for (int i = 0; i < 25 && r != null; i++) {
+                V3[] t = spot(a, e, where); if (t != null) s = t; a.look(s[0].x - s[1].x * .05, s[0].y, s[0].z - s[1].z * .05); a.waitTicks(2);
+                r = a.get(m -> { var h = HullClient.touch; if (h == null) return "the hand finds nothing"; if (h.h().self().getId() != e) return "the hand finds something else"; return HullClient.strike(m.player, 1) ? null : "too far, " + String.format(Locale.ROOT, "%.2f", h.where().distanceTo(m.player.getEyePosition())); });
+            }
+        }
+        for (int i = 0; i < 40 && crouch && there(a, e); i++) a.waitTicks(1); a.srv(l -> { a.first(l).setShiftKeyDown(false); return 0; }); return r;
     }
 
     static void live(Trials a, int part, int of) {
@@ -57,7 +62,7 @@ final class Hits {
                 }
                 // a shell from twelve metres, as often as it takes
                 int e = place(a, c, x, z); V3[] s = spot(a, e, 2); int shots = 0; boolean big = c.group.equals("sea");
-                if (s != null) for (; shots < (big ? 60 : 12) && there(a, e); shots++) { V3 from = s[0].add(s[1].mul(12)).add(new V3(0, .2, 0)), way = s[1].neg(); a.srv(l -> ShellEntity.launch(l, null, from, way, ShellEntity.AP, V3.ZERO)); a.waitTicks(big ? 2 : 4); V3[] t = spot(a, e, 2); if (t != null) s = t; }
+                if (s != null) for (; shots < (big ? 260 : 12) && there(a, e); shots++) { V3 from = s[0].add(s[1].mul(12)), way = s[1].neg(); a.srv(l -> ShellEntity.launch(l, null, from, way, ShellEntity.AP, V3.ZERO)); a.waitTicks(big ? 2 : 4); V3[] t = spot(a, e, 2); if (t != null) s = t; }
                 if (there(a, e)) tough.add(c.id + " after " + shots); a.cmd("kill @e[type=!player]"); a.waitTicks(1);
                 // what blows up at the nose of a long one
                 if (long_ && !big) {

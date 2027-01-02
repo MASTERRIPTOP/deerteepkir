@@ -381,7 +381,8 @@ public class ShellEntity extends Entity {
     public boolean burns() { int k = kind(); return k == SAM || k == AGM ? tickCount < 50 : k == SAM4 ? tickCount > 3 && tickCount < 130 : k == JAVELIN ? tickCount > 7 : k == TAMIR || tickCount < 16; }
 
     @Override
-    public void tick() {
+    public void tick() { if (level().isClientSide()) { flies(); return; } com.monolith.f35b.war.Heal.open(); try { flies(); } finally { com.monolith.f35b.war.Heal.shut(); } }
+    private void flies() {
         super.tick();
         if (tickCount == 1 && vehicle != null && !level().isClientSide()) com.monolith.f35b.suit.Hide.flash(vehicle);
         Vec3 from = position(), v = flight(), to = from.add(v);
@@ -677,7 +678,10 @@ public class ShellEntity extends Entity {
     /** Where a segment meets an entity: fraction along it, or -1. The face matters for tanks only. */
     static double meet(Entity e, Vec3 from, Vec3 to, int[] face) {
         double t, len = from.distanceTo(to);
-            if (e instanceof TankEntity k) { t = k.traceArmour(from, to, face); double u = Tracks.meet(k, from, to); if (u >= 0 && (t < 0 || u < t)) { t = u; face[0] = 1; } }
+            if (e instanceof TankEntity k) {
+                t = k.traceArmour(from, to, face); double u = Tracks.meet(k, from, to); if (u >= 0 && (t < 0 || u < t)) { t = u; face[0] = 1; }
+                if (t < 0) { Matter.Hit m = Matter.ray(Matter.form(k), from, to); if (m != null) { t = m.t(); face[0] = k.side(from, to); } }        // past its plates, but not past what is seen of it: a high turret, a bridge on its back
+            }
             else if (e instanceof HeliEntity k) t = k.traceHull(from, to);
             else if (e instanceof TruckEntity k) t = k.traceHull(from, to);
             else if (e instanceof RigEntity k) t = k.traceHull(from, to);

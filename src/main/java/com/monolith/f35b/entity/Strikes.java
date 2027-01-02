@@ -148,7 +148,8 @@ public final class Strikes {
 
     /** So many come out of the clouds in one tick; twenty launchers at once would otherwise drop them all together. */
     private static final int DOWN = 5;
-    private static void tick() {
+    private static void tick() { if (LIST.isEmpty()) return; com.monolith.f35b.war.Heal.open(); try { fall(); } finally { com.monolith.f35b.war.Heal.shut(); } }
+    private static void fall() {
         int down = 0;
         for (int i = LIST.size() - 1; i >= 0; i--) {
             Strike s = LIST.get(i);

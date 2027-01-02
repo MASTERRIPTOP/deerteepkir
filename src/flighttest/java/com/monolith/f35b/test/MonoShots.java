@@ -32,11 +32,11 @@ final class MonoShots {
     static final int RED = 0xFF2412, CORE = 0xFFC08A, LAMP = 0xFFF0D0, COLD = 0xA9C8FF, WHITE = 0xFFFFFF;
     /** The plinth stands so high above the ground. */
     static final double STEP = 2, DECK = 13.2;
-    private static V3 y(double x, double up, double z) { return C.add(v(x, up, z)); }
-    private static Quat turn(double heading) { return lie(heading, 0, 0); }
-    private static double heading(double dx, double dz) { return Math.toDegrees(Math.atan2(dx, -dz)); }
-    private static double beat(double b) { double t = b - Math.floor(b); return Math.exp(-t * 4.2); }
-    private static int shade(int c, double k) { k = Math.max(0, k); return (int) Math.min(255, (c >> 16 & 255) * k) << 16 | (int) Math.min(255, (c >> 8 & 255) * k) << 8 | (int) Math.min(255, (c & 255) * k); }
+    static V3 y(double x, double up, double z) { return C.add(v(x, up, z)); }
+    static Quat turn(double heading) { return lie(heading, 0, 0); }
+    static double heading(double dx, double dz) { return Math.toDegrees(Math.atan2(dx, -dz)); }
+    static double beat(double b) { double t = b - Math.floor(b); return Math.exp(-t * 4.2); }
+    static int shade(int c, double k) { k = Math.max(0, k); return (int) Math.min(255, (c >> 16 & 255) * k) << 16 | (int) Math.min(255, (c >> 8 & 255) * k) << 8 | (int) Math.min(255, (c & 255) * k); }
 
     // ================================================================== the cast
     /** What a machine measures: where its hull begins and ends, half its width, its height. */
@@ -52,19 +52,19 @@ final class MonoShots {
         JETS.addAll(List.of("su57", "f35b", "f22", "su35", "f16", "rafale", "typhoon", "mig29", "gripen", "j20", "f15", "su47", "su34", "fantom", "mig31", "su25", "a10", "f18", "f14", "mig21", "f117", "su57", "f22", "f35b"));
         BLADES.addAll(List.of("ka52", "mi28", "ah64", "mi24", "ka50", "ah1z", "ec665", "uh60", "mi8", "grom", "rah66", "uh1", "ch47", "ka32"));
     }
-    private static Kind kind(String id) { Kind k = ALL.get(id); return k == null ? new Kind(id, 'a', -4, 4, 1.8, 3) : k; }
+    static Kind kind(String id) { Kind k = ALL.get(id); return k == null ? new Kind(id, 'a', -4, 4, 1.8, 3) : k; }
     /** On the ground, so many metres along its way. */
-    private static Act land(Moment m, String key, String id, V3 p, double heading, double gone) { Act a = m.stand(key, id, p, turn(heading)); a.gone = gone; return a; }
+    static Act land(Moment m, String key, String id, V3 p, double heading, double gone) { Act a = m.stand(key, id, p, turn(heading)); a.gone = gone; return a; }
     /** Parked on its own wheels: p is the ground below it. */
-    private static Act parked(Moment m, String key, String id, V3 p, double heading) { Act a = m.act(key, id); a.parked(); a.q = turn(heading); a.p = p.add(v(0, a.cg > 0 ? a.cg : 2.1, 0)); return a; }
+    static Act parked(Moment m, String key, String id, V3 p, double heading) { Act a = m.act(key, id); a.parked(); a.q = turn(heading); a.p = p.add(v(0, a.cg > 0 ? a.cg : 2.1, 0)); return a; }
     /** Its two lamps, once it is known where the eye is: k how bright. */
-    private static void lamps(Moment m, Act a, double k) {
+    static void lamps(Moment m, Act a, double k) {
         if (k <= 0) return; Kind c = kind(a.id); double up = Math.min(1.15, c.high * .36);
         for (int s = -1; s <= 1; s += 2) { V3 q = a.p.add(a.q.rot(v(s * c.half * .66, up, c.front - .08))), d = m.eye.sub(q); double far = d.len(), on = Math.max(0, a.q.forward().dot(d.mul(1 / Math.max(.1, far)))), deep = -d.dot(m.look.forward()), e = k * cl((deep - .9) / 2.6); if (e <= 0) continue;
             double dark = m.hour > 12700 && m.hour < 23000 ? 1 : 0; m.glow(q, (.16 + .0016 * far) * (1 + .5 * dark), LAMP, 1.2 * e); m.glow(q, (.55 + .016 * far) * (.35 + .65 * on) * (1 + .55 * dark), LAMP, (.55 + .5 * dark) * e * (.12 + .88 * on * on)); }
     }
     /** Dust that it leaves behind. */
-    private static void dust(Moment m, Act a, double speed, double thick, int seed) {
+    static void dust(Moment m, Act a, double speed, double thick, int seed) {
         Kind c = kind(a.id); for (int i = 0; i < 5; i++) { double age = .12 + i * .24 + .08 * odd(seed, i), side = (odd(seed, i + 9) - .5) * 2 * c.half; V3 p = a.p.add(a.q.rot(v(side, .25 + age * 1.3, c.back + speed * age))); m.puff(p, .7 + 1.9 * age, thick * (1.25 - age) * .8); }
     }
 
@@ -155,7 +155,7 @@ final class MonoShots {
         d.at(at, heading); double p = Math.sin(Math.PI * n), c = Math.cos(Math.PI * n); d.leg(true, 29 * p * k, 2, 0, 5 + 34 * k * Math.max(0, c)); d.leg(false, -29 * p * k, 2, 0, 5 + 34 * k * Math.max(0, -c)); d.arm(true, -25 * p * k, 5, 0, 14, 0); d.arm(false, 25 * p * k, 5, 0, 14, 0); d.hip = .5 * Math.abs(p) * k; d.lean = 3 * k; d.twist = -5 * p * k; return d;
     }
     private static void ink(Moment m, Doll d) { d.draw(m.ink); }
-    private static void eyes(Moment m, Doll d, double k, V3 eye) { if (k <= 0) return; V3 e = eye.sub(d.face).norm().mul(.06); for (int s = -1; s <= 1; s += 2) { V3 o = d.face.add(d.gaze.rot(v(.117 * s, .055, 0))).add(e); m.glow(o, .055, 0xFF1830, 1.2 * k); m.glow(o, .24, 0xFF1830, .55 * k); } }
+    static void eyes(Moment m, Doll d, double k, V3 eye) { if (k <= 0) return; V3 e = eye.sub(d.face).norm().mul(.06); for (int s = -1; s <= 1; s += 2) { V3 o = d.face.add(d.gaze.rot(v(.117 * s, .055, 0))).add(e); m.glow(o, .055, 0xFF1830, 1.2 * k); m.glow(o, .24, 0xFF1830, .55 * k); } }
 
     // ================================================================== the film
     void write() {
@@ -232,7 +232,7 @@ final class MonoShots {
     }
     static V3 bend(V3 a, V3 b, V3 c, double t) { return mix(mix(a, b, t), mix(b, c, t), t); }
     /** A ring of light that runs over the ground. */
-    private static void ring(Moment m, double R, double k) {
+    static void ring(Moment m, double R, double k) {
         if (k <= 0) return; Ink i = m.ink; i.home(); i.on(Ink.PLAIN, y(0, 3, 40), true); int n = 72; for (int q = 0; q < n; q++) { double a = q * 2 * Math.PI / n, b = (q + 1) * 2 * Math.PI / n; for (int l = 0; l < 2; l++) { double r0 = R - (l == 0 ? 1.0 : .35), r1 = R + (l == 0 ? .5 : .15), h = .06 + l * .01; i.quad(y(Math.cos(a) * r0, h, Math.sin(a) * r0), y(Math.cos(b) * r0, h, Math.sin(b) * r0), y(Math.cos(b) * r1, h, Math.sin(b) * r1), y(Math.cos(a) * r1, h, Math.sin(a) * r1), v(0, 1, 0), shade(l == 0 ? RED : CORE, 1.3 * k)); } }
     }
 
@@ -339,7 +339,7 @@ final class MonoShots {
         see(m, p.add(v(up ? 1.2 : 2.3, .62 + .25 * s, -3.6 - .5 * s)), p.add(v(-.1, .98, .5)), -5, f.lens(52, 74)); lamps(m, a, .8); eyes(m, d, 1, m.eye); hand(m, s, .5);
     }
     /** The fire at the mouth of a gun: a ball, a tongue along the barrel and two wings out of the brake. g: 1 when it is young, then down to nothing. */
-    private static void blast(Moment m, V3 p, V3 dir, double size, double g) {
+    static void blast(Moment m, V3 p, V3 dir, double size, double g) {
         V3 side = dir.cross(v(0, 1, 0)).norm(); m.glow(p.add(dir.mul(.5 * size)), size * (1.1 + .7 * g), 0xFFF2D0, g); for (int k = 1; k < 6; k++) m.glow(p.add(dir.mul(size * (.5 + .72 * k))), size * (1.35 - .19 * k), k < 3 ? 0xFFDC98 : 0xFF9A48, g * (1 - .15 * k));
         for (int q = -1; q < 2; q += 2) for (int k = 1; k < 3; k++) m.glow(p.add(side.mul(q * .8 * k * size)).add(dir.mul(-.12 * k * size)), size * (.95 - .22 * k), 0xFFC070, .85 * g); m.glow(p.add(dir.mul(size)), 3.2 * size * Math.min(1, g) + 1, 0xFFB45A, .34 * g);
     }

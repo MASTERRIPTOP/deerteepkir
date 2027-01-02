@@ -50,7 +50,7 @@ public final class Shine {
     private static final RenderType TYPE = RenderType.create("monolith_shine", RenderSetup.builder(LAND).withTexture("Sampler0", TextureAtlas.LOCATION_BLOCKS).useLightmap().createRenderSetup());
 
     private static final class Light {
-        final boolean lamp; float range, wide, high, r, g, b, strong, gap; int seen, left, life, made = -99, n;
+        final boolean lamp; float range, wide, high, r, g, b, strong, gap, beam; int seen, left, life, made = -99, n;
         /** Now and a tick ago: x, y, z and the way it looks. */
         final double[] now = new double[6], was = new double[6], at = new double[6];
         /** The faces: four corners with their place in the picture, the way they look, their tint, how dark it is there. */
@@ -61,7 +61,10 @@ public final class Shine {
     private static int tick;
     /** For the trials: faces drawn in the last frame, and microseconds a frame takes. */
     public static int faces; public static double cost;
-    public static int lamps() { int k = 0; for (Light l : ALL.values()) if (l.lamp) k++; return k; }
+    public static int lamps() { int k = 0; for (Light l : ALL.values()) if (l.lamp && l.beam <= 0) k++; return k; }
+    /** And searchlights, which have places of their own. */
+    private static final int[] SEARCH = {0, 3, 8};
+    public static int searchlights() { int k = 0; for (Light l : ALL.values()) if (l.beam > 0) k++; return k; }
 
     /** 0: none; 1: one's own lamps and what is close, for a telephone; 2: all of it. */
     public static int step() { return Mth.clamp(Os.set.shine, 0, 2); }
@@ -77,6 +80,11 @@ public final class Shine {
         if (l == null) { if (lamps() >= LAMPS[s]) return; ALL.put(of, l = new Light(true)); set(l.now, x, y, z, dx, dy, dz); }
         if (l.seen != tick) System.arraycopy(l.now, 0, l.was, 0, 6); set(l.now, x, y, z, dx, dy, dz); if (Math.abs(l.now[0] - l.was[0]) + Math.abs(l.now[1] - l.was[1]) + Math.abs(l.now[2] - l.was[2]) > 14) System.arraycopy(l.now, 0, l.was, 0, 6);
         l.range = range * FAR[s]; l.wide = (float) Math.tan(Math.toRadians(wide)); l.high = (float) Math.tan(Math.toRadians(high)); l.r = r; l.g = g; l.b = b; l.strong = strong; l.seen = tick;
+    }
+    /** A searchlight: far and narrow, its beam seen over so many metres. */
+    public static void search(Object of, float range, float half, float r, float g, float b, float strong, float beam, double x, double y, double z, double dx, double dy, double dz) {
+        int s = step(); if (s == 0) return; Light l = ALL.get(of); if (l == null) { if (searchlights() >= SEARCH[s]) return; ALL.put(of, l = new Light(true)); set(l.now, x, y, z, dx, dy, dz); }
+        l.beam = beam; lamp(of, range, half, half, r, g, b, strong, x, y, z, dx, dy, dz);
     }
     /** Two of them, so far to the left and to the right of the middle: what they light up is one patch, in the air they are two. */
     static void pair(Object of, float gap) { Light l = ALL.get(of); if (l != null) l.gap = gap; }
@@ -124,11 +132,11 @@ public final class Shine {
 
     /** The faces round it, from one block to the next: the ground, what stands on it, walls, all that hangs together. */
     private static void find(ClientLevel lv, Light l) {
-        System.arraycopy(l.now, 0, l.at, 0, 6); double X = l.now[0], Y = l.now[1], Z = l.now[2], R = l.range + 1; l.ox = Math.floor(X); l.oy = Math.floor(Y); l.oz = Math.floor(Z); l.n = 0; KNOWN.clear(); STATE.clear(); int head = 0, tail = 0, most = l.lamp ? BEAM[step()] : ROUND[step()] * (l.range > 18 && step() == 2 ? 3 : 1); if (!l.lamp) l.range = (float) Math.min(l.range, Math.sqrt(most / 3.6));      // a ring of light cut off in the middle would look like a carpet
+        System.arraycopy(l.now, 0, l.at, 0, 6); double X = l.now[0], Y = l.now[1], Z = l.now[2], R = l.range + 1; l.ox = Math.floor(X); l.oy = Math.floor(Y); l.oz = Math.floor(Z); l.n = 0; KNOWN.clear(); STATE.clear(); int head = 0, tail = 0, most = l.lamp ? BEAM[step()] * (l.beam > 40 ? 2 : 1) : ROUND[step()] * (l.range > 18 && step() == 2 ? 3 : 1); if (!l.lamp) l.range = (float) Math.min(l.range, Math.sqrt(most / 3.6));      // a ring of light cut off in the middle would look like a carpet
         R = l.range + 1;
         // where it begins: under it, ahead of it on the ground, and where the middle of the beam ends
         double fx = l.now[3], fy = l.now[4], fz = l.now[5];
-        for (double s : l.lamp ? new double[]{1, 3, 6, 10, 15, 21, 28, 38} : new double[]{0}) { if (s > R) break; int x = Mth.floor(X + fx * s), z = Mth.floor(Z + fz * s), y = Mth.floor(Y + (l.lamp ? fy * s : 0) + 0.2); for (int k = 0; k < (l.lamp ? 9 : R); k++) if (thing(state(lv, x, y - k, z))) { long p = BlockPos.asLong(x, y - k, z); if (KNOWN.add(p)) line[tail++] = p; break; } }
+        for (double s : l.lamp ? l.beam > 0 ? new double[]{1, 3, 6, 10, 15, 21, 28, 38, 50, 64, 80, 98, 118} : new double[]{1, 3, 6, 10, 15, 21, 28, 38} : new double[]{0}) { if (s > R) break; int x = Mth.floor(X + fx * s), z = Mth.floor(Z + fz * s), y = Mth.floor(Y + (l.lamp ? fy * s : 0) + 0.2); for (int k = 0; k < (l.lamp ? 9 : R); k++) if (thing(state(lv, x, y - k, z))) { long p = BlockPos.asLong(x, y - k, z); if (KNOWN.add(p)) line[tail++] = p; break; } }
         if (l.lamp) for (double s = 0.8; s < R; s += 0.8) { int x = Mth.floor(X + fx * s), y = Mth.floor(Y + fy * s), z = Mth.floor(Z + fz * s); if (thing(state(lv, x, y, z))) { long p = BlockPos.asLong(x, y, z); if (KNOWN.add(p)) line[tail++] = p; break; } }
         int looked = 0; var shapes = Minecraft.getInstance().getBlockRenderer(); var tints = Minecraft.getInstance().getBlockColors(); List<BlockModelPart> parts = new ArrayList<>(); int dim = dim(lv);
         while (head < tail && l.n < most && looked++ < most * 3) {
@@ -152,6 +160,8 @@ public final class Shine {
     }
     /** How much light is missing there: a lamp by day lights nothing up. */
     private static float dark(ClientLevel lv, int x, int y, int z, int dim) { P.set(x, y, z); float b = lv.getBrightness(LightLayer.BLOCK, P), s = lv.getBrightness(LightLayer.SKY, P) - dim, m = Math.max(b, s) / 15f; return m >= 1 ? 0 : 1 - m * m; }
+    /** The same of the sky alone: a searchlight makes its own place as bright as day, and its beam is seen all the same. */
+    private static float night(ClientLevel lv, int x, int y, int z, int dim) { float m = Math.max(0, lv.getBrightness(LightLayer.SKY, P.set(x, y, z)) - dim) / 15f; return m >= 1 ? 0 : 1 - m * m; }
     /** Nothing solid between: from block to block along the line. */
     private static boolean free(ClientLevel lv, double x0, double y0, double z0, double x1, double y1, double z1) {
         double dx = x1 - x0, dy = y1 - y0, dz = z1 - z0; int x = Mth.floor(x0), y = Mth.floor(y0), z = Mth.floor(z0), ex = Mth.floor(x1), ey = Mth.floor(y1), ez = Mth.floor(z1), sx = dx > 0 ? 1 : -1, sy = dy > 0 ? 1 : -1, sz = dz > 0 ? 1 : -1; int bx = x, by = y, bz = z;
@@ -203,8 +213,8 @@ public final class Shine {
     private static void beams(WorldRenderContext c, Minecraft mc, Vec3 eye, float pt, double[] a, double most) {
         ClientLevel lv = mc.level; if (lv == null) return; VertexConsumer b = null; var pose = new PoseStack().last(); int dim = dim(lv); float damp = 1 + 0.9f * lv.getRainLevel(pt);
         for (Light l : ALL.values()) {
-            if (!l.lamp || l.range < 4) continue; for (int i = 0; i < 6; i++) a[i] = l.was[i] + (l.now[i] - l.was[i]) * pt; float k = dark(lv, Mth.floor(a[0]), Mth.floor(a[1]), Mth.floor(a[2]), dim); if (k < 0.15f) continue;
-            Vector3f d = new Vector3f((float) a[3], (float) a[4], (float) a[5]); if (d.lengthSquared() < 1e-6f) continue; d.normalize(); float len = Math.min(13, l.range * 0.42f), wide = Math.min(0.36f, l.wide * 0.55f); Vector3f right = new Vector3f(-d.z, 0, d.x); if (right.lengthSquared() < 1e-4f) right.set(1, 0, 0); right.normalize(); boolean two = l.gap > 0.3f;
+            if (!l.lamp || l.range < 4) continue; for (int i = 0; i < 6; i++) a[i] = l.was[i] + (l.now[i] - l.was[i]) * pt; float k = l.beam > 0 ? night(lv, Mth.floor(a[0]), Mth.floor(a[1]), Mth.floor(a[2]), dim) : dark(lv, Mth.floor(a[0]), Mth.floor(a[1]), Mth.floor(a[2]), dim); if (k < 0.15f) continue;
+            Vector3f d = new Vector3f((float) a[3], (float) a[4], (float) a[5]); if (d.lengthSquared() < 1e-6f) continue; d.normalize(); float len = l.beam > 0 ? l.beam * FAR[step()] : Math.min(13, l.range * 0.42f), wide = Math.min(0.36f, l.wide * 0.55f); Vector3f right = new Vector3f(-d.z, 0, d.x); if (right.lengthSquared() < 1e-4f) right.set(1, 0, 0); right.normalize(); boolean two = l.gap > 0.3f;
             for (int h = two ? -1 : 0; h <= (two ? 1 : 0); h += 2) {
                 Vector3f p = new Vector3f((float) (a[0] - eye.x), (float) (a[1] - eye.y), (float) (a[2] - eye.z)).add(new Vector3f(right).mul(l.gap * h)), s = new Vector3f(d).cross(new Vector3f(d).mul(len * 0.45f).add(p).normalize()); float side = s.length(), on = (float) Math.min(0.42, Mth.clamp((side - 0.12f) / 0.5f, 0, 1) * k * Math.min(1.2, l.strong) * (two ? 0.24 : 0.30) * damp * Math.min(1, most)); if (side < 0.05f || on < 0.006f) continue; s.div(side); Vector3f t = new Vector3f(d).cross(s);
                 if (b == null) b = c.consumers().getBuffer(SHEET); float w0 = two ? 0.16f : 0.34f, w1 = w0 + len * wide;

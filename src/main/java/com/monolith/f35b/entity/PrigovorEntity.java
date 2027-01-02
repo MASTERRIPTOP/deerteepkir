@@ -131,8 +131,8 @@ public class PrigovorEntity extends TankEntity {
             p.set(h.getX() + x, h.getY() + y, h.getZ() + z);
             var s = sl.getBlockState(p);
             if (s.isAir() || s.getDestroySpeed(sl, p) < 0 || com.monolith.f35b.war.War.safe(sl, p) || x + y + z != 0 && s.getBlock().getExplosionResistance() >= 1000) continue;
-            if (sl.getBlockEntity(p) != null) sl.destroyBlock(p, false, this);
-            else sl.setBlock(p, x + y + z != 0 && random.nextInt(10) == 0 && s.isCollisionShapeFullBlock(sl, p) ? Blocks.MAGMA_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
+            com.monolith.f35b.war.Heal.open(); if (sl.getBlockEntity(p) != null) sl.destroyBlock(p, false, this);
+            else sl.setBlock(p, x + y + z != 0 && random.nextInt(10) == 0 && s.isCollisionShapeFullBlock(sl, p) ? Blocks.MAGMA_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3); com.monolith.f35b.war.Heal.shut();
         }
         if (len < REACH - 1 && thick > 0) {
             sl.explode(this, end.x, end.y, end.z, 4.5f, Level.ExplosionInteraction.TNT);

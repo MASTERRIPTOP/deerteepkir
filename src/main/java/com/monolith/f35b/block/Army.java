@@ -104,6 +104,7 @@ public final class Army {
         try (BufferedReader r = new BufferedReader(new InputStreamReader(Army.class.getResourceAsStream("/data/monolith_f35b/army_blocks.txt"), StandardCharsets.UTF_8))) {
             for (String l; (l = r.readLine()) != null; ) if (!l.isBlank() && l.charAt(0) != '#') make(l.trim().split(" "));
         } catch (java.io.IOException e) { throw new IllegalStateException("the list of army blocks is not in the jar", e); }
+        Searchlight.init();
         CRATE = Registry.register(BuiltInRegistries.BLOCK_ENTITY_TYPE, MonolithF35B.id("crate"), FabricBlockEntityTypeBuilder.create(Crate::new, BLOCKS.values().stream().filter(b -> b instanceof CrateBlock).toArray(Block[]::new)).build());
     }
 
@@ -114,7 +115,7 @@ public final class Army {
         SoundType sound = switch (w[4]) { case "metal" -> SoundType.METAL; case "sand" -> SoundType.SAND; case "gravel" -> SoundType.GRAVEL; case "wood" -> SoundType.WOOD; case "wool" -> SoundType.WOOL; case "glass" -> SoundType.GLASS; default -> SoundType.STONE; };
         BlockBehaviour.Properties p = BlockBehaviour.Properties.of().strength(Float.parseFloat(w[2]), Float.parseFloat(w[3])).sound(sound).setId(ResourceKey.create(Registries.BLOCK, MonolithF35B.id(id)));
         if (sound == SoundType.STONE || sound == SoundType.METAL) p.requiresCorrectToolForDrops();
-        boolean lamp = kind.equals("lamp");
+        boolean lamp = kind.equals("lamp") || kind.startsWith("searchlight");
         if (light > 0) p.lightLevel(s -> lamp && !s.getValue(LIT) ? 0 : light);
         if (!shape.equals("-") || !clear.equals("-")) p.noOcclusion();
         VoxelShape s = shape.equals("-") ? Shapes.block() : shape(shape, 0);
@@ -131,6 +132,7 @@ public final class Army {
             case "facingwire" -> q -> new Wire(q, four);
             case "facingspikes" -> q -> new Spikes(q, four);
             case "lamp" -> q -> new Lamp(q, four);
+            case "searchlight" -> q -> new Searchlight(q, four, kind.endsWith("big"));
             case "crate" -> q -> new CrateBlock(q, four);
             case "desk" -> q -> new com.monolith.f35b.os.OsBlocks.Desk(q, four);
             case "radioset" -> q -> new com.monolith.f35b.os.OsBlocks.SetBlock(q, four, false);

@@ -154,7 +154,7 @@ public final class SkyScript {
     final boolean up; final List<Take> takes = new ArrayList<>(); private final double[] from;
     public SkyScript(boolean up) { this(up, "sky"); }
     public SkyScript(boolean up, String which) {
-        this.up = up; boolean feast = which.startsWith("feast"), mono = which.startsWith("mono"); BPM = mono ? 160 : feast ? 140 : 113; BEAT = 60.0 / BPM; if (mono) new MonoShots(this).write(); else if (feast) new FeastShots(this).write(); else new SkyShots(this).write(); from = new double[takes.size() + 1]; for (int i = 0; i < takes.size(); i++) from[i + 1] = from[i] + takes.get(i).beats * BEAT;
+        this.up = up; boolean feast = which.startsWith("feast"), mono = which.startsWith("mono"); BPM = feast ? 140 : 113; BEAT = 60.0 / BPM; if (mono) new PactShots(this).write(); else if (feast) new FeastShots(this).write(); else new SkyShots(this).write(); from = new double[takes.size() + 1]; for (int i = 0; i < takes.size(); i++) from[i + 1] = from[i] + takes.get(i).beats * BEAT;
     }
     void take(String name, double beats, String set, Shot s) { take(name, beats, set, 1, s, null); }
     void take(String name, double beats, String set, double pace, Shot s, Tick t) { takes.add(new Take(name, beats, set, pace, s, t)); }

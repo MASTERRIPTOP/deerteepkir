@@ -417,6 +417,8 @@ public final class Matter {
         for (double k = .25; k <= most; k *= 1.35) for (int i = 0; i < f.g.length; i++) { if (f.off[i]) continue; V3 p = f.now[i].in(a); if (f.g[i].overlaps(new double[]{p.x - k, p.y - k, p.z - k, p.x + k, p.y + k, p.z + k})) return k; }
         return 1e9;
     }
+    /** From its middle to its farthest end. */
+    static double reach(Heavy h) { Form f = form(h); return f == null ? 0 : f.hull.reach; }
     /** Would a man who stands there be in something of this machine. */
     static boolean hits(Form f, V3 at) { if (f != null && f.now != null) for (int i = 0; i < f.g.length; i++) if (!f.off[i] && Hull.inside(f.g[i], f.now[i], at, 0.32, 1.8)) return true; return false; }
     /** The first machine on a segment. */

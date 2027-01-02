@@ -128,7 +128,7 @@
     "monolith_f35b:command_desk",
     "monolith_f35b:server_rack",
     "monolith_f35b:generator",
-    "monolith_f35b:searchlight",
+    "monolith_f35b:searchlight","monolith_f35b:searchlight_big",
     "monolith_f35b:bunker_lamp",
     "monolith_f35b:alarm_lamp",
     "monolith_f35b:siren",

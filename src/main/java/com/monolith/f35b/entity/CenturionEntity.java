@@ -151,8 +151,8 @@ public class CenturionEntity extends TankEntity {
             if (r > 1.75 || s.isAir()) continue;
             float hard = s.getDestroySpeed(sl, p);
             if (hard < 0 || hard >= 25 && dwell < 24 || com.monolith.f35b.war.War.safe(sl, p)) continue;                 // bedrock never, obsidian after a while
-            if (sl.getBlockEntity(p) != null) sl.destroyBlock(p, false, this);
-            else sl.setBlock(p, r > 1.45 && random.nextInt(12) == 0 && s.isCollisionShapeFullBlock(sl, p) ? Blocks.MAGMA_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3);
+            com.monolith.f35b.war.Heal.open(); if (sl.getBlockEntity(p) != null) sl.destroyBlock(p, false, this);
+            else sl.setBlock(p, r > 1.45 && random.nextInt(12) == 0 && s.isCollisionShapeFullBlock(sl, p) ? Blocks.MAGMA_BLOCK.defaultBlockState() : Blocks.AIR.defaultBlockState(), 3); com.monolith.f35b.war.Heal.shut();
         }
     }
 

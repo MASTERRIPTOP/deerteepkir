@@ -21,7 +21,9 @@ public abstract class ExplosionMixin {
     }
     @Inject(method = "explode", at = @At("HEAD"))
     private void monolith$wave(CallbackInfoReturnable<Integer> ci) {
-        ServerExplosion e = (ServerExplosion) (Object) this;
+        com.monolith.f35b.war.Heal.open(); ServerExplosion e = (ServerExplosion) (Object) this;
         Solid.blast(e.level(), e.center(), e.radius());
     }
+    @Inject(method = "explode", at = @At("RETURN"))
+    private void monolith$calm(CallbackInfoReturnable<Integer> ci) { com.monolith.f35b.war.Heal.shut(); }
 }

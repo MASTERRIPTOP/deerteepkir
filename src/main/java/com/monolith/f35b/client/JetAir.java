@@ -49,7 +49,7 @@ public final class JetAir {
     public static double cost; public static int claps;
 
     public static void init() {
-        ClientTickEvents.END_CLIENT_TICK.register(JetAir::tick); com.monolith.f35b.client.light.Shine.init(); com.monolith.f35b.client.light.Sun.init(); com.monolith.f35b.client.light.Proof.init();
+        ClientTickEvents.END_CLIENT_TICK.register(JetAir::tick); com.monolith.f35b.client.light.Shine.init(); com.monolith.f35b.block.Searchlight.clientTick = com.monolith.f35b.client.light.HeadRenderer::tick; net.minecraft.client.renderer.blockentity.BlockEntityRenderers.register(com.monolith.f35b.block.Searchlight.HEAD, com.monolith.f35b.client.light.HeadRenderer::new); com.monolith.f35b.client.light.Sun.init(); com.monolith.f35b.client.light.Proof.init();
         ShellEntity.smoke = JetAir::smoke;
         WorldRenderEvents.END_MAIN.register(c -> { long t = System.nanoTime(); com.monolith.f35b.client.light.Shine.draw(c); com.monolith.f35b.client.light.Sun.draw(c); draw(c); ShowClient.draw(c); RaceClient.draw(c); MineClient.draw(c); JetFire.draw(c); cost += ((System.nanoTime() - t) / 1000.0 - cost) * 0.05; });
     }

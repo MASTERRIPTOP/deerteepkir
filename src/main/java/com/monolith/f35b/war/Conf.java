@@ -47,6 +47,10 @@ public final class Conf {
         public boolean keep_pda = true, death_mark = true;
         /** Songs and films of the common chat stay on the shelf of the server: how many gigabytes of them before the oldest go. */
         public int media_shelf_gb = 4;
+        /** The land closes by itself where weapons have torn it, so many minutes after the last shot; 0 and only the staff puts it back. What people have built comes back by itself only with heal_buildings. */
+        public int heal_minutes = 10; public boolean heal_buildings = false;
+        /** What everybody carries is written down every so many minutes, and when he comes, goes and dies, so that the staff can give it back; 0 and it is not. */
+        public int keep_inventory_minutes = 5;
         /** Which version of the mod has last gone over this file. */
         public int edition;
         public double income = 1;

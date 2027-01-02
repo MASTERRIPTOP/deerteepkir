@@ -103,7 +103,8 @@ public class GrenadeEntity extends Entity {
     @Override public boolean shouldRenderAtSqrDistance(double d) { return d < 200 * 200; }
 
     @Override
-    public void tick() {
+    public void tick() { if (level().isClientSide()) { flies(); return; } com.monolith.f35b.war.Heal.open(); try { flies(); } finally { com.monolith.f35b.war.Heal.shut(); } }
+    private void flies() {
         super.tick();
         Vec3 from = position(), v = velocity(), to = from.add(v);
         before = from;

@@ -225,7 +225,8 @@ public class ChargeEntity extends Entity {
 
     // ------------------------------------------------------------------ waiting
     @Override
-    public void tick() {
+    public void tick() { if (level().isClientSide()) { waits(); return; } com.monolith.f35b.war.Heal.open(); try { waits(); } finally { com.monolith.f35b.war.Heal.shut(); } }
+    private void waits() {
         super.tick();
         Hull.Pose seat = seat();
         if (seat != null) { V3 mid = seat.out(local()); setPos(mid.x, mid.y - MID, mid.z); }
