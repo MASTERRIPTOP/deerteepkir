@@ -96,9 +96,14 @@ def _get(url, timeout=60):
     return urllib.request.urlopen(urllib.request.Request(url, headers={"User-Agent": "monolith-bot"}), timeout=timeout).read()
 
 
+# у этих вещей в инвентаре объёмная модель: берём её лицо с развёртки, куски сверху вниз (картинка, x, y, ширина, высота, перевернуть)
+FACES = {"shield": [("shield_base_nopattern", 1, 1, 12, 22, False)], "chest": [("chest/normal", 42, 14, 14, 5, True), ("chest/normal", 42, 33, 14, 10, True)], "trapped_chest": [("chest/trapped", 42, 14, 14, 5, True), ("chest/trapped", 42, 33, 14, 10, True)],
+         "ender_chest": [("chest/ender", 42, 14, 14, 5, True), ("chest/ender", 42, 33, 14, 10, True)], "player_head": [("player/wide/steve", 8, 8, 8, 8, False)], "zombie_head": [("zombie/zombie", 8, 8, 8, 8, False)],
+         "skeleton_skull": [("skeleton/skeleton", 8, 8, 8, 8, False)], "wither_skeleton_skull": [("skeleton/wither_skeleton", 8, 8, 8, 8, False)], "creeper_head": [("creeper/creeper", 8, 8, 8, 8, False)]}
+
+
 class Look:
     """Вещи игры, как их показывает инвентарь: плоские значки и кубики блоков."""
-    PARTS = None
 
     def __init__(self, z):
         self.z = z; self.names = set(z.namelist()); self.tex = {}
@@ -172,7 +177,23 @@ class Look:
             return None if v is None or n > 8 else of(v[1:], n + 1) if v.startswith("#") else v
         return {k: of(k) for k in tx if of(k)}, line
 
+    def face(self, parts):
+        """Лицо объёмной вещи, сложенное из кусков развёртки."""
+        rows = []
+        for name, x, y, w, h, over in parts:
+            p = "assets/minecraft/textures/entity/" + name + ".png"
+            if p not in self.names:
+                return None
+            tw, th, px = png_read(self.z.read(p)); k = tw // 64 or 1
+            part = [px[((y * k + r) * tw + x * k) * 4:((y * k + r) * tw + (x + w) * k) * 4] for r in range(h * k)]; rows += part[::-1] if over else part
+        w, h = len(rows[0]) // 4, len(rows); n = max(w, h); pad = bytes((n - w) // 2 * 4); rest = bytes((n - w - (n - w) // 2) * 4); empty = bytes(n * 4); top = (n - h) // 2
+        return self.flat([((n, b"".join([empty] * top + [pad + r + rest for r in rows] + [empty] * (n - h - top))), 0xFFFFFF)])
+
     def icon(self, item):
+        if item in FACES:
+            px = self.face(FACES[item])
+            if px:
+                return px
         d = self.js("items/" + item)
         if not d:
             return None
