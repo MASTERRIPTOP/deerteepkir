@@ -1,40 +1,9 @@
-mono28 roll tall 60 4 tank*4,jet*4,blades*4
-mono38 roll wide 60 4 tank*4,jet*4,blades*4
-mono35 roll tall 60 4 roll*4
-mono37 roll wide 60 4 roll*4
-mono3 roll tall 60 4 veins*3,sign*3:0:177
-mono4 roll tall 60 4 sign*3:177:444
-mono5 roll tall 60 4 sign*3:444:540,links*3:0:171
-mono10 roll tall 60 4 links*3:171:438
-mono13 roll wide 60 4 veins*3,sign*3:0:177
-mono14 roll wide 60 4 sign*3:177:444
-mono15 roll wide 60 4 sign*3:444:540,links*3:0:171
-mono22 roll wide 60 4 links*3:171:438
-mono1 roll tall 60 4 swarm*4,hold*4
-mono2 roll wide 60 4 swarm*4,hold*4
-mono39 roll tall 60 4 lift*4,throw*4
-mono40 roll wide 60 4 lift*4,throw*4
-mono6 roll tall 60 4 veins*3,sign*3
-mono7 roll tall 60 4 lift*4,throw*4,rider*4,line*3:0:36
-mono8 roll tall 60 4 line*3:36:180,fleet*3,ride*4
-mono9 roll tall 60 4 void*3,eyes*3,tank*4,street*4
-mono11 roll tall 60 4 hold*4:18:90,giant*5,pilot*4,tubes*4,hush*3
-mono12 roll tall 60 4 salvo*5,dive*5,leap*5,cobra*5,boom*5
-mono16 roll wide 60 4 lift*4,throw*4,rider*4,line*3:0:36
-mono17 roll wide 60 4 line*3:36:180,fleet*3,ride*4
-mono18 roll wide 60 4 void*3,eyes*3,tank*4,street*4
-mono19 roll wide 60 4 roll*4,rail*5,swarm*4,hold*4:0:18
-mono20 roll wide 60 4 hold*4:18:90,giant*5,pilot*4,tubes*4,hush*3
-mono21 roll wide 60 4 salvo*5,dive*5,leap*5,cobra*5,boom*5
-mono23 roll tall 60 4 links*3:0:219
-mono24 roll tall 60 4 links*3:219:438
-mono25 roll tall 60 4 drift*4,volley*4
-mono26 roll tall 60 4 wave*3,jet*4,blades*4
-mono27 roll tall 60 4 whale*4
-mono29 roll wide 60 4 links*3:0:219
-mono30 roll wide 60 4 links*3:219:438
-mono31 roll wide 60 4 drift*4,volley*4
-mono32 roll wide 60 4 wave*3,jet*4,blades*4
-mono33 roll wide 60 4 whale*4
-mono34 roll wide 60 4 touch*3
-mono36 stills wide touch
+mono1 stills wide road,plane,radio
+mono2 stills wide road,radio
+mono3 stills wide door,hall,palm,rise,links
+mono4 stills wide beam,wave,gate,horns
+mono5 stills wide street,lance,spire,belly
+mono6 stills wide muzzle,rain,alive,noon,ash
+mono7 stills wide beam,gate,alive
+mono8 stills tall road,plane,radio,hall,palm
+mono9 stills tall beam,gate,alive,noon,links

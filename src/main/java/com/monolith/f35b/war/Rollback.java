@@ -99,7 +99,7 @@ public final class Rollback {
     private static void lies(ItemEntity i) {
         MinecraftServer s = i.level().getServer(); if (s == null) return;
         if (dead != null && deadTick == s.getTickCount() && dead.level() == i.level() && i.distanceToSqr(dead) < 16) { i.addTag(HEAP + deadAt); return; }
-        for (String t : i.getTags()) if (t.startsWith(HEAP)) try { if (gone(s).contains(Long.parseLong(t.substring(HEAP.length())))) SWEEP.add(i); return; } catch (NumberFormatException e) { return; }
+        for (String t : i.getTags()) if (t.startsWith(HEAP)) try { if (gone(s).contains(Long.parseLong(t.substring(HEAP.length())))) { i.setNeverPickUp(); SWEEP.add(i); } return; } catch (NumberFormatException e) { return; }
     }
     private static Path heaps(MinecraftServer s) { return s.getWorldPath(LevelResource.ROOT).resolve("monolith").resolve("inventories").resolve("heaps.dat"); }
     private static Set<Long> gone(MinecraftServer s) {
