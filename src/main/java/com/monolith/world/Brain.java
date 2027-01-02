@@ -65,7 +65,7 @@ public final class Brain {
     /** Does what is left to do at a place and can be done now. */
     static int wake(MinecraftServer s, ServerLevel l, Site site, int budget, boolean force) {
         List<Mark> ms = site.marks(); if (ms.isEmpty()) return budget;
-        String was = shops(l, site, ms, State.now.done.getOrDefault(site.id, "")); if (was.length() == ms.size() && was.indexOf('0') < 0 && was.indexOf('2') < 0) return budget;
+        String was = State.now.done.getOrDefault(site.id, ""); try { was = shops(l, site, ms, was); } catch (RuntimeException e) { System.err.println("[monolith_world] the traders of " + site.id + ": " + e); } if (was.length() == ms.size() && was.indexOf('0') < 0 && was.indexOf('2') < 0) return budget;
         if (was.isEmpty()) { long now = System.currentTimeMillis(); State.now.filled.put(site.id, now); State.now.parked.put(site.id, now); }
         char[] d = new char[ms.size()]; for (int i = 0; i < d.length; i++) d[i] = i < was.length() ? was.charAt(i) : '0';
         boolean changed = was.length() != d.length;
