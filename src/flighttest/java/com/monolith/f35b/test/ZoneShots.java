@@ -88,7 +88,7 @@ final class ZoneShots {
     /** Light low over the two rings of them, out of nowhere. */
     private static void crowdlight(Moment m) { for (int n = 0; n < 20; n++) { double a = (n + .5) * 2 * Math.PI / 20 + Math.PI / 2; V3 q = h(Math.cos(a) * 21, 3.4, Math.sin(a) * 21); m.light(v(Math.floor(q.x) + .5, q.y, Math.floor(q.z) + .5), 11); } }
     /** What falls through the hole in the roof: a shaft of pale light with dust in it. */
-    private static void shaft(Moment m, double s, double k, int rgb) { for (int j = 0; j < 15; j++) { double t = j / 14.0; m.glow(mix(h(7, 46, -9), h(1.5, 1, 2), t), 3.6 + 1.8 * t, rgb, .085 * k * (1 - .35 * t)); } for (int j = 0; j < 46; j++) { double t = (odd(j, 1) + s * (.012 + .02 * odd(j, 4))) % 1; V3 q = mix(h(7, 46, -9), h(1.5, 1, 2), t).add(v(Math.sin(s * .5 + j) * 2.6 + (odd(j, 2) - .5) * 4, 0, Math.cos(s * .4 + j) * 2.2 + (odd(j, 3) - .5) * 4)); m.glow(q, .05, rgb, .55 * k); } }
+    private static void shaft(Moment m, double s, double k, int rgb) { for (int j = 0; j < 80; j++) { double t = j / 79.0; m.glow(mix(h(7, 46, -9), h(1.5, 1, 2), t), 3.6 + 1.8 * t, rgb, .017 * k * (1 - .35 * t)); } for (int j = 0; j < 46; j++) { double t = (odd(j, 1) + s * (.012 + .02 * odd(j, 4))) % 1; V3 q = mix(h(7, 46, -9), h(1.5, 1, 2), t).add(v(Math.sin(s * .5 + j) * 2.6 + (odd(j, 2) - .5) * 4, 0, Math.cos(s * .4 + j) * 2.2 + (odd(j, 3) - .5) * 4)); m.glow(q, .05, rgb, .55 * k); } }
 
     // ================================================================== people
     private static Doll rip() { return FeastShots.rip(); }
@@ -107,8 +107,10 @@ final class ZoneShots {
     /** The lamps along the road: on: how many pairs of them burn, counted from the station down to us. */
     private static void posts(Moment m, double on, double s) {
         int k = 0; for (int z = -80; z <= 140; z += 22, k++) for (int q = -1; q <= 1; q += 2) { int a = (z + 22 * q) / 22; double e = on - k; if (e < 0 || Math.abs(z - 58) < 6 || FeastSet.h(a, q, 97) > .86 || q > 0 && z == 96 || FeastSet.h(a, q + 3, 97) > .84) continue;
-            double w = e < .25 ? 1.3 : e < .45 ? .2 : e < .7 ? 1 : .88 + .12 * Math.sin(s * 23 + z + q * 5) * Math.sin(s * 7 + z); V3 o = c(6 * q + .5, 9.0, z + .5); double d = o.sub(m.eye).len(); m.glow(o, .55 + .010 * d, LAMP, 1.15 * w); m.glow(o, 2.6 + .03 * d, LAMP, .34 * w); for (int j = 1; j < 9; j++) m.glow(o.add(v(-.1 * q * j, -1.02 * j, 0)), .9 + .30 * j, LAMP, .060 * w * (1 - j / 11.0)); m.light(c(5 * q + .5, 1.5, z + .5), 15); m.light(c(6 * q + .5, 7.5, z + .5), 14); }
+            double w = e < .25 ? 1.3 : e < .45 ? .2 : e < .7 ? 1 : .88 + .12 * Math.sin(s * 23 + z + q * 5) * Math.sin(s * 7 + z); V3 o = c(6 * q + .5, 9.0, z + .5); double d = o.sub(m.eye).len(); m.glow(o, .75 + .012 * d, LAMP, 1.9 * w); m.glow(o, 3.4 + .04 * d, LAMP, .80 * w); for (int j = 1; j < 9; j++) m.glow(o.add(v(-.1 * q * j, -1.02 * j, 0)), .9 + .30 * j, LAMP, .15 * w * (1 - j / 11.0)); if (w > .5) { m.light(c(6 * q + .5, 9.5, z + .5), 100); m.light(c(5 * q + .5, 1.5, z + .5), 15); m.light(c(6 * q + .5, 7.5, z + .5), 15); } }
     }
+    /** And the station itself: rows of windows that come alight from below. on: how many rows. */
+    private static void windows(Moment m, double on) { int[][] row = {{5, -83}, {13, -88}, {21, -93}, {30, -98}}; for (int r = 0; r < 4; r++) for (int x = -28; x <= 28; x += 4) if (on - r > odd(r, x + 40) * .9 && odd(r, x + 90) > .22) { V3 o = c(x + .5, row[r][0] + .5, row[r][1] + .5); m.light(o, 100); double d = o.sub(m.eye).len(); m.glow(o, 1.0 + .004 * d, 0xFF7A4A, .6); m.glow(o, 4 + .012 * d, RED, .18); } }
     /** What he speaks into. */
     private static void radio(Moment m, Doll d, double on) { Ink i = m.ink; V3 o = d.palmR; i.home(); i.on(Ink.PLAIN, o, false); i.push(); i.move(o).turn(d.gripR); i.box(-.045, -.10, -.03, .045, .11, .03, 0x23282B); i.box(-.032, .02, -.034, .032, .075, -.03, 0x3A4A3E); i.box(.018, .11, -.008, .034, .36, .008, 0x15181A); i.pop(); i.on(Ink.PLAIN, o, true); i.push(); i.move(o).turn(d.gripR); i.box(-.030, .088, -.036, -.014, .102, -.031, shade(0x40FF60, .4 + .9 * on)); i.pop(); m.glow(i.out(v(0, 0, 0)), .01, 0x40FF60, 0); m.glow(o.add(v(0, .1, 0)), .16, 0x40FF60, .35 * on); }
 
@@ -149,7 +151,7 @@ for (int j = 0; j < 9; j++) m.glow(o.add(v(0, 330 + 24 * j, 0)), 120 + 30 * j, 0
     void write() {
         // ------------------------------------------------ one man, one road
         take("road", 2.55 / B, "zone", (s, b, m) -> {
-            night(m); double t = s / 2.55; see(m, c(lerp(2.3, 1.9, t), lerp(.42, .62, t), lerp(131.5, 129.6, t)), c(up ? .6 : .2, up ? 17 : 11.5, 20), 0, f.lens(54, 76)); hand(m, s, .16);
+            night(m); double t = s / 2.55; see(m, c(up ? lerp(1.5, 1.2, t) : lerp(2.3, 1.9, t), lerp(.42, .62, t), lerp(131.5, 129.6, t)), c(up ? .6 : .2, up ? 17 : 11.5, 20), 0, f.lens(54, 76)); hand(m, s, .16);
             Doll d = MonoShots.walk(rip(), c(up ? .5 : .2, 0, 126.4 - 1.35 * s), 0, s * 1.75, .9); d.arm(false, 24, 6, 0, 22, 0); d.draw(m.ink); torch(m, d, .9); beacons(m, s, 1); Act w = m.stand("old", "brdm2", c(-10.2, .1, 108), lie(152, 2, 9)); w.ch(4, 1.2); m.stand("bus", "baton", c(9.6, .05, 99), lie(196, -2, -6));
             mist(m, 0, 84, 60, 26, .11, s, 3); bolt(m, c(-96, 190, -190), c(-80, 30, -210), s - .95, 5, COLD);
         });
@@ -172,7 +174,7 @@ for (int j = 0; j < 9; j++) m.glow(o.add(v(0, 330 + 24 * j, 0)), 120 + 30 * j, 0
         // ------------------------------------------------ nobody; and then the lamps come on, which have been dark for forty years
         take("call", 5.45 / B, "zone", (s, b, m) -> {
             night(m); double far = ease(cl((s - 2.3) / 3.1)), wake = s - 2.72; Doll d = rip(); d.at(c(0, 0, 84), 0); double k = 1 - ease(cl((s - 2.3) / .5)); d.handR = d.p.add(d.q.rot(mix(v(.36, .84, -.20), v(.09, 1.43, -.30), k))); d.headYaw = -6 * k; d.headPitch = -3 - 5 * ease(cl((wake - .3) / .8)); d.arm(false, 6, 5, 0, 12, 0); d.draw(m.ink); radio(m, d, wake > .55 && wake < 2.5 ? .5 + .5 * Math.sin(s * 40) : wake < -.35 ? 1 : 0);
-            see(m, c(lerp(.95, 1.5, far), lerp(1.78, 3.5, far), lerp(86.0, 89.6, far)), c(lerp(1.5, 2.5, far), up ? 11 : 6.4, 20), 0, f.lens(lerp(44, 50, far), lerp(64, 72, far))); hand(m, s, .12); posts(m, wake / .30, s); beacons(m, s, 1); double in = ease(cl((wake - 1.3) / 1.2)); m.glow(ZoneSet.HOLE, 26, RED, .55 * in * (.85 + .15 * Math.sin(s * 7))); m.glow(ZoneSet.HOLE.add(v(0, 10, 0)), 60, RED, .20 * in);
+            see(m, c(lerp(.95, 1.5, far), lerp(1.78, 3.5, far), lerp(86.0, 89.6, far)), c(lerp(1.5, 2.5, far), up ? 11 : 6.4, 20), 0, f.lens(lerp(44, 50, far), lerp(64, 72, far))); hand(m, s, .12); posts(m, wake / .30, s); windows(m, (wake - .9) / .35); beacons(m, s, 1); double in = ease(cl((wake - 1.3) / 1.2)); m.glow(ZoneSet.HOLE, 26, RED, .55 * in * (.85 + .15 * Math.sin(s * 7))); m.glow(ZoneSet.HOLE.add(v(0, 10, 0)), 60, RED, .20 * in);
             mist(m, 0, 40, 60, 26, .11, s, 3); bolt(m, c(-70, 210, -230), c(-78, 30, -200), s - 1.62, 27, COLD);
         });
         take("who", 1.10 / B, "zone", (s, b, m) -> {
@@ -180,7 +182,7 @@ for (int j = 0; j < 9; j++) m.glow(o.add(v(0, 330 + 24 * j, 0)), 120 + 30 * j, 0
         });
         // ------------------------------------------------ the hall
         take("door", 1.8 / B, "hall", (s, b, m) -> {
-            inside(m); double t = s / 1.8; see(m, h(lerp(1.1, .6, t), lerp(.62, .74, t), lerp(14.4, 15.6, t)), h(0, up ? 4.6 : 3.3, 36), 0, f.lens(34, 50)); Doll d = MonoShots.walk(rip(), h(0, 0, 34.6 - 1.5 * s), 0, s * 1.9, .9); d.draw(m.ink); faithful(m, s, 0, 0, 2.2); candles(m, s, .8); crowdlight(m);
+            inside(m); double t = s / 1.8; see(m, h(lerp(.55, .2, t), lerp(1.72, 1.86, t), lerp(8.4, 9.8, t)), h(0, up ? 5.0 : 3.9, 36), 0, f.lens(33, 48)); Doll d = MonoShots.walk(rip(), h(0, 0, 34.6 - 1.5 * s), 0, s * 1.9, .9); d.draw(m.ink); faithful(m, s, 0, 0, 2.2); candles(m, s, .8); crowdlight(m);
             for (int j = 0; j < 7; j++) { m.glow(h(0, 2.0 + 1.6 * j, 46), 5.6, COLD, .20); m.glow(h(0, 1.2 + 1.5 * j, 40), 3.0, COLD, .08); } for (int j = 0; j < 5; j++) m.light(h(-1.5 + .5, 2.5, 37.5 - 3 * j), 13); for (int j = 0; j < 46; j++) m.smoke(h((odd(j, 1) - .5) * 11, .5 + 1.3 * odd(j, 2), 30 + 16 * odd(j, 3) - .6 * s), 1.6 + 1.9 * odd(j, 4), .42, 0xB8C6D8); hand(m, s, .12);
         });
         take("hall", 3.0 / B, "hall", (s, b, m) -> {
@@ -256,15 +258,15 @@ for (int j = 0; j < 9; j++) m.glow(o.add(v(0, 330 + 24 * j, 0)), 120 + 30 * j, 0
     }
     /** Down the street of a town nobody lives in. */
     private void street(double s, double b, Moment m) {
-        storm(m, s + 9); String[] id = {"tigr", "bizon", "kaban", "btr82", "vihr", "tayfun", "buk"}; double V = 25; for (int i = 0; i < 7; i++) { double x = -184 - 10.5 * i + V * s + (i == 0 ? 2 : 0), z = 40 + (i % 2 == 0 ? -2.2 : 2.4) + .5 * Math.sin(s * 3 + i); Act a = land(m, "st" + i, id[i], c(x, .02 * Math.sin(s * 37 + i), z), 90 + 2.2 * Math.sin(s * 3 + i), V * s + i); a.ch(29, 1).ch(4, 0); lamps(m, a, 1); dust(m, a, V, .36, i); }
-        for (int j = 0; j < 26; j++) { double t = (odd(j, 1) + s * .55) % 1; m.puff(c(-215 + 70 * odd(j, 2), .5 + 1.4 * t, 34 + 12 * odd(j, 3)), 1.2 + 2 * t, .16 * (1 - t)); } see(m, c(-149 + 1.5 * s, .62, up ? 42.6 : 44.2), c(-178, up ? 8.5 : 5.4, 24), 4, f.lens(60, 82)); hand(m, s, .5); jolt(m, s, 1); for (int i = 0; i < 5; i++) jolt(m, s - (35.5 + 10.5 * i) / V, .7); embers(m, c(-160, 0, 38), 30, 46, s, 1); bolt(m, c(-190, 200, -120), c(-196, 30, -40), s - .6, 31, 0xFFB0A0); m.glow(c(-190, 60, -160), 90, 0xFF5020, .20);
+        storm(m, s + 9); String[] id = {"tigr", "bizon", "kaban", "btr82", "vihr", "tayfun", "buk"}; double V = 25; for (int i = 0; i < 7; i++) { double x = -187 - 10.5 * i + V * s + (i == 0 ? 2 : 0), z = 40 + (i % 2 == 0 ? -2.2 : 2.4) + .5 * Math.sin(s * 3 + i); Act a = land(m, "st" + i, id[i], c(x, .02 * Math.sin(s * 37 + i), z), 90 + 2.2 * Math.sin(s * 3 + i), V * s + i); a.ch(29, 1).ch(4, 0); lamps(m, a, 1); dust(m, a, V, .36, i); }
+        for (int j = 0; j < 26; j++) { double t = (odd(j, 1) + s * .55) % 1; m.puff(c(-215 + 70 * odd(j, 2), .5 + 1.4 * t, 34 + 12 * odd(j, 3)), 1.2 + 2 * t, .16 * (1 - t)); } see(m, c(-152.5 + 1.5 * s, .62, up ? 42.6 : 44.2), c(-181, up ? 8.5 : 5.4, 25), 4, f.lens(60, 82)); hand(m, s, .5); jolt(m, s, 1); for (int i = 0; i < 5; i++) jolt(m, s - (35.5 + 10.5 * i) / V, .7); embers(m, c(-160, 0, 38), 30, 46, s, 1); bolt(m, c(-190, 200, -120), c(-196, 30, -40), s - .6, 31, 0xFFB0A0); m.glow(c(-190, 60, -160), 90, 0xFF5020, .20);
     }
     /** One of the great ones leaves its tube. */
     private void lance(double s, double b, Moment m) {
         storm(m, s + 12); pillar(m, s + 13, 1); beacons(m, s, 1); Act a = land(m, "lc", "s400", c(-40, 0, -52), 20, 0); a.ch(8, Math.toRadians(88)).ch(12, 1).ch(13, 1); V3 o = a.p.add(a.q.rot(v(.9, 9.5, 5.2))); double e = s - .30, d = e < 0 ? -2.5 : 12 * e + 62 * e * e; V3 w = v(.03, 1, .05).norm(), p = o.add(w.mul(Math.max(0, d)));
         if (e > 0) { Ink i = m.ink; i.home(); i.on(Ink.PLAIN, p, false); i.push(); i.move(p); i.lathe(new double[]{0, .15, 5.6, 7.4}, new double[]{.20, .26, .26, .02}, 10, new int[]{0x2C2C2C, 0xD8D6CC, 0xE6E4DA}); for (int q = 0; q < 4; q++) { i.push(); i.turn(0, 1, 0, 90 * q + 45); i.box(.2, .1, -.03, .75, 1.0, .03, 0x9A988E); i.pop(); } i.pop(); m.glow(p, 1.5, 0xFFF6E2, 1.2); for (int j = 1; j < 10; j++) m.glow(p.sub(w.mul(1.1 * j)), 1.5 - .1 * j, j < 4 ? 0xFFDC98 : FIRE, 1 - .08 * j); m.glow(p, 13, 0xFF9040, .5); m.light(a.p.add(v(0, 6.5, 0)), 15); m.light(a.p.add(v(3, 1.5, 4)), 15);
             for (int j = 0; j < 46; j++) { double u = odd(j, 1) * Math.max(0, d); V3 q = o.add(w.mul(u)); double old = e - u / Math.max(1, d) * e; m.smoke(q.add(v((odd(j, 2) - .5) * (1 + 4 * old), -.5 * old, (odd(j, 3) - .5) * (1 + 4 * old))), 1.3 + 3.2 * old, .85, odd(j, 7) > .5 ? 0xD8B0A0 : 0xA87868); } for (int j = 0; j < 40; j++) { double t = 2 * Math.PI * odd(j, 4), r = (4 + 22 * odd(j, 5)) * (1 - Math.exp(-e * 2.4)); m.smoke(a.p.add(v(Math.cos(t) * r, .6 + 2.5 * odd(j, 6), Math.sin(t) * r)), 2.4 + 3.5 * (1 - Math.exp(-e * 2)), .85, odd(j, 8) > .5 ? 0xC89888 : 0x8A5848); } }
-        land(m, "lb", "s400", c(-54, 0, -66), 20, 0).ch(8, Math.toRadians(88)).ch(12, 1).ch(13, 1); land(m, "la", "pantsir", c(-21, 0, -56), 62, 0).ch(5, .7); double k = ease(cl(e / 1.1)); see(m, c(-29, 1.15, up ? -29 : -31), mix(c(-41, up ? 9 : 6.5, -56), c(-41, up ? 44 : 34, -58), k), -3, f.lens(64, 86)); hand(m, s, .4); jolt(m, e, 2.6); jolt(m, s, .6); embers(m, c(-32, 0, -36), 20, 36, s, 1);
+        land(m, "lb", "s400", c(-54, 0, -66), 20, 0).ch(8, Math.toRadians(88)).ch(12, 1).ch(13, 1); land(m, "la", "pantsir", c(-21, 0, -56), 62, 0).ch(5, .7); double k = ease(cl(e / 1.1)); see(m, c(-29, 1.15, up ? -29 : -31), mix(c(-41, up ? 9 : 6.2, -56), c(-41, up ? 44 : 34, -58), k), -3, f.lens(54, 78)); hand(m, s, .4); jolt(m, e, 2.6); jolt(m, s, .6); embers(m, c(-32, 0, -36), 20, 36, s, 1);
     }
     /** Round the stack and up into the fire. */
     private void spire(double s, double b, Moment m) {

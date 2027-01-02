@@ -342,7 +342,7 @@ final class Sky {
     private static void lights(List<double[]> want) {
         Map<net.minecraft.core.BlockPos, Integer> now = new HashMap<>(); for (double[] w : want) now.put(net.minecraft.core.BlockPos.containing(w[0], w[1], w[2]), (int) w[3]); if (now.equals(LIGHTS)) return;
         for (var p : LIGHTS.keySet()) if (!now.containsKey(p)) mc.level.setBlock(p, net.minecraft.world.level.block.Blocks.AIR.defaultBlockState(), 19);
-        for (var p : now.entrySet()) if (!p.getValue().equals(LIGHTS.get(p.getKey()))) mc.level.setBlock(p.getKey(), net.minecraft.world.level.block.Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, p.getValue()), 19);
+        for (var p : now.entrySet()) if (!p.getValue().equals(LIGHTS.get(p.getKey()))) mc.level.setBlock(p.getKey(), p.getValue() >= 100 ? net.minecraft.world.level.block.Blocks.OCHRE_FROGLIGHT.defaultBlockState() : net.minecraft.world.level.block.Blocks.LIGHT.defaultBlockState().setValue(net.minecraft.world.level.block.LightBlock.LEVEL, p.getValue()), 19);      // a hundred: a lamp that is seen
         LIGHTS.clear(); LIGHTS.putAll(now); fresh = true;
     }
     private static boolean fresh;
