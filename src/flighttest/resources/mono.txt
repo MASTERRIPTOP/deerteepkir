@@ -1,17 +1,20 @@
-mono21 stills wide road@.85,plane@.45,way@.5
-mono22 stills wide radio@.85,flee@.62+.80
-mono23 stills wide stone@.55
-mono24 stills wide rise@.9
-mono25 stills wide noon@.5+.72
-mono26 stills wide beam@.12,wave@.45
-mono27 stills wide gate@.55+.95
-mono28 stills wide horns@.5+.9
-mono29 stills wide street@.5,lance@.1+.5
-mono30 stills wide spire@.5+.85
-mono31 stills wide alive@.25+.6+.95
-mono32 stills wide belly@.7+.8,muzzle@.1+.27
-mono33 stills wide rain@.6,hide@.06+.13
-mono34 stills wide hide@.22+.5
-mono35 stills wide hide@.74+.95
-mono36 stills wide skulk@.5+.97
-mono37 stills wide links@.1+.45
+mono1 roll tall 60 4 road*3,plane*3,way*3
+mono2 roll tall 60 4 radio*3,flee*3
+mono3 roll tall 60 4 beam*3,wave*3,horns*3
+mono4 roll tall 60 4 spire*3,alive*3,rain*3
+mono5 roll tall 60 4 hide*3,box*3,out*3
+mono6 roll tall 60 4 noon*3
+mono7 roll wide 60 4 road*3,plane*3,way*3
+mono8 roll wide 60 4 radio*3,flee*3
+mono9 roll wide 60 4 beam*3,wave*3,horns*3
+mono10 roll wide 60 4 spire*3,alive*3,rain*3
+mono11 roll wide 60 4 hide*3,box*3,out*3
+mono12 roll wide 60 4 noon*3
+mono21 stills wide stone@.55
+mono22 stills wide rise@.5+.9
+mono23 stills wide gate@.6+.95
+mono24 stills wide street@.45,lance@.1
+mono25 stills wide belly@.5+.68,muzzle@.1
+mono26 stills wide slit@.3+.55
+mono27 stills wide skulk@.5+.97
+mono28 stills wide links@.1+.45

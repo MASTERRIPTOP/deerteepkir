@@ -41,7 +41,8 @@ final class SkyInk extends EntityRenderer<Interaction, SkyInk.State> {
     static final class State extends EntityRenderState { Ink ink; List<SkyScript.Act> things = List.of(); int light; }
     /** What is to be seen at this moment. */
     static volatile Ink ink; static volatile List<SkyScript.Act> things = List.of();
-    static void init() { Wear.from = n -> { try { return Minecraft.getInstance().getResourceManager().open(MonolithF35B.id(n)); } catch (java.io.IOException e) { Sky.say("WRONG: nothing to wear: " + n); return null; } }; net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(EntityType.INTERACTION, SkyInk::new); }
+    private static List<double[]> faces(ObjMesh.Part p) { List<double[]> l = new ArrayList<>(); for (int q = 0; q < p.quads; q++) { double[] f = new double[23]; for (int i = 0; i < 4; i++) { int v = q * 4 + i; for (int j = 0; j < 3; j++) { f[i * 5 + j] = p.pos[v * 3 + j]; f[20 + j] += p.nrm[v * 3 + j] / 4; } f[i * 5 + 3] = p.uv[v * 2]; f[i * 5 + 4] = p.uv[v * 2 + 1]; } l.add(f); } return l; }
+    static void init() { Wear.ready = n -> { Map<String, List<double[]>> g = new LinkedHashMap<>(); ObjMesh m = ObjMesh.load(MonolithF35B.id("meshes/" + n + ".obj"), MonolithF35B.id("meshes/" + n + "_parts.json")); for (ObjMesh.Part p : m.parts.values()) { g.put(p.name, faces(p)); if (p.afar != null) g.put(p.name + "~", faces(p.afar)); } Sky.say(g.isEmpty() ? "WRONG: nothing to wear: " + n : "to wear: " + n + ", " + m.totalQuads + " faces"); return g; }; net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry.register(EntityType.INTERACTION, SkyInk::new); }
 
     SkyInk(EntityRendererProvider.Context c) { super(c); shadowRadius = 0; }
     @Override public State createRenderState() { return new State(); }
@@ -51,7 +52,7 @@ final class SkyInk extends EntityRenderer<Interaction, SkyInk.State> {
     // ------------------------------------------------------------------ the pictures on it
     private static final Map<String, Identifier> TEX = new LinkedHashMap<>();
     static Identifier texture(String n) {
-        return TEX.computeIfAbsent(n, k -> k.equals(Ink.PLAIN) ? test("white") : k.startsWith("film/") ? test(k.substring(5)) : k.startsWith("suit_") ? MonolithF35B.id("textures/entity/" + k + ".png") : k.startsWith("arms/") ? MonolithF35B.id("textures/entity/" + k + "_mesh.png") : MonolithF35B.id("textures/entity/npc/" + k + ".png"));
+        return TEX.computeIfAbsent(n, k -> k.equals(Ink.PLAIN) ? test("white") : k.startsWith("film/") ? test(k.substring(5)) : k.startsWith("suit_") ? MonolithF35B.id("textures/entity/" + k + ".png") : k.startsWith("arms/") ? com.monolith.f35b.guard.Guard.texture(MonolithF35B.id("textures/entity/" + k + "_mesh.png")) : MonolithF35B.id("textures/entity/npc/" + k + ".png"));
     }
     private static Identifier test(String n) { return Identifier.fromNamespaceAndPath("monolith_f35b_test", "textures/film/" + n + ".png"); }
     /** His friend in his own clothes: laid beside the game by the build machine and kept nowhere. What shines in his face shines here too. */

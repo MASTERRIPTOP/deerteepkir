@@ -69,14 +69,16 @@ public final class Gear {
             OPS3 = suit("ops3", 42, 2, 0x7FB46A).nt().cloak(15).shield(3), REAPER = suit("reaper", 40, 2, 0xC0503C).nt().regen(1).medic(240), GOST_GOLD = suit("gost_gold", 45, 2, 0xC9A05A).nt().cloak(10).blast(.25).shield(4),
             MONOLITH = suit("monolith", 50, 3, 0x6FB4D0).nt().cloak(-1).regen(2).fly().strong().blast(.30).shield(8).pulse().medic(120), GOST_BLACK = suit("gost_black", 50, 3, 0xB4BAC0).nt().cloak(30).fly().blast(.30).shield(6).medic(150),
             REDFOREST = suit("redforest", 40, 4, 0xB4875A).n().regen(1).speed(.10).marks().medic(180), POLYN = suit("polyn", 38, 4, 0x93A878).nt().cloak(45).speed(.20).medic(180), CHERENKOV = suit("cherenkov", 44, 4, 0x8FB4C4).nt().regen(1).sealed().blast(.20).pulse().medic(120),
-            SARCOPHAGUS = suit("sarcophagus", 55, 4, 0xD09A3C).nt().blast(.60).strong().shield(10).wave().medic(120), OBELISK = suit("obelisk", 60, 4, 0xA58CD8).nt().cloak(-1).regen(2).fly().strong().sealed().blast(.45).marks().shield(14).pulse().wave().medic(60);
+            SARCOPHAGUS = suit("sarcophagus", 55, 4, 0xD09A3C).nt().blast(.60).strong().shield(10).wave().medic(120), OBELISK = suit("obelisk", 60, 4, 0xA58CD8).nt().cloak(-1).regen(2).fly().strong().sealed().blast(.45).marks().shield(14).pulse().wave().medic(60),
+            ZONEARMOR = suit("zonearmor", 38, 2, 0xA3A6A1).nt().sealed().speed(.05).blast(.20), ZONEEXO = suit("zoneexo", 54, 4, 0xCFD1CB).nt().strong().sealed().speed(.10).blast(.40).shield(8).medic(120);
     public static final Gear
             H_KASKA = helm("kaska", 2, 0, 0x9AA878), H_STEEL = helm("steel", 4, 0, 0x9AA8B0), H_PILOT = helm("pilot", 3, 1, 0x90B0A8).chute(), H_TANKER = helm("tanker", 5, 1, 0xB8A070).n(), H_ASSAULT = helm("assault", 6, 1, 0x8AA86A).nt(),
             H_RU = helm("ru", 5, 1, 0x8AA86A).of("ru"), H_US = helm("us", 5, 1, 0xC8B070).of("us").n(), H_UA = helm("ua", 5, 1, 0xB4AC8A).of("ua"), H_DE = helm("de", 5, 1, 0x7E8A5C).of("de"), H_GB = helm("gb", 5, 1, 0xB0A678).of("gb"), H_FR = helm("fr", 5, 1, 0xB09A70).of("fr"), H_CN = helm("cn", 5, 1, 0x98946A).of("cn").n(), H_IL = helm("il", 5, 1, 0x8C8E60).of("il"),
             H_REB = helm("reb", 5, 1, 0x5CA89A).nt().jam(14), H_OPS3 = helm("ops3", 6, 2, 0x7FB46A).nt(), H_REAPER = helm("reaper", 8, 2, 0xC0503C).nt().marks(), H_GOST_GOLD = helm("gost_gold", 8, 2, 0xC9A05A).nt(),
             H_MONOLITH = helm("monolith", 10, 3, 0x6FB4D0).nt().cloak(-1).fly(), H_GOST_BLACK = helm("gost_black", 10, 3, 0xB4BAC0).cloak(30), H_REAPER_RIP = helm("reaper_rip", 12, 3, 0xC04030).nt().cloak(-1).fly().marks().regen(1),
             H_REDFOREST = helm("redforest", 8, 4, 0xB4875A).n().marks(), H_POLYN = helm("polyn", 7, 4, 0x93A878).nt(), H_CHERENKOV = helm("cherenkov", 9, 4, 0x8FB4C4).nt().sealed(), H_SARCOPHAGUS = helm("sarcophagus", 12, 4, 0xD09A3C).nt(),
-            H_OBELISK = helm("obelisk", 14, 4, 0xA58CD8).nt().cloak(-1).fly().marks();
+            H_OBELISK = helm("obelisk", 14, 4, 0xA58CD8).nt().cloak(-1).fly().marks(),
+            H_ZONEARMOR = helm("zonearmor", 7, 2, 0xA3A6A1).nt().sealed(), H_ZONEEXO = helm("zoneexo", 12, 4, 0xCFD1CB).nt().marks().sealed();
 
     /** Jacket, trousers, gloves and knee pads of the armies in the place of the leggings, and their boots. */
     public static final String[] NATIONS = {"ru", "us", "ua", "de", "gb", "fr", "cn", "il"};

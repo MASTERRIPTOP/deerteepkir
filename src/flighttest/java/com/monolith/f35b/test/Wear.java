@@ -20,13 +20,15 @@ public final class Wear {
     private Wear() { }
     /** Where a shape is read from; the game puts its own resources here. */
     public static Function<String, InputStream> from = n -> Wear.class.getResourceAsStream("/assets/monolith_f35b/" + n);
+    /** Or, in the game, whoever reads its shapes for it: by their groups every face, four corners with what of the picture lies on them, and the way it looks. */
+    public static Function<String, Map<String, List<double[]>>> ready;
     /** One box of it: its faces (four corners with what of the picture lies on them, the way they look), how large it is, its middle. */
     private static final class Piece { final List<double[]> faces = new ArrayList<>(); double size; V3 mid = V3.ZERO; }
     private static final Map<String, Map<String, List<Piece>>> SHAPES = new HashMap<>();
     private static synchronized Map<String, List<Piece>> shape(String n) {
         Map<String, List<Piece>> o = SHAPES.get(n); if (o != null) return o; o = new LinkedHashMap<>(); SHAPES.put(n, o);
         List<double[]> v = new ArrayList<>(), t = new ArrayList<>(), w = new ArrayList<>(); Map<String, List<double[]>> g = new LinkedHashMap<>(); String at = "mesh";
-        try (InputStream in = from.apply("meshes/" + n + ".obj")) {
+        if (ready != null) g = ready.apply(n); else try (InputStream in = from.apply("meshes/" + n + ".obj")) {
             if (in == null) { System.err.println("nothing to wear: " + n); return o; }
             BufferedReader r = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8)); String l; while ((l = r.readLine()) != null) {
                 if (l.startsWith("v ")) v.add(three(l, 2)); else if (l.startsWith("vt ")) t.add(three(l, 3)); else if (l.startsWith("vn ")) w.add(three(l, 3)); else if (l.startsWith("g ")) at = l.substring(2).trim();

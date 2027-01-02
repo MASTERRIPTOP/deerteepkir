@@ -21,21 +21,21 @@ import java.util.Set;
 
 /** Reads each vehicle for its cabin. Everything here is known on every client, so the needles also move for somebody looking in from outside. */
 public final class Gauges {
-    private static final Set<String> RU = Set.of("ka52", "mi24", "su47", "su57", "lun", "topol", "pantsir", "s400", "krasukha", "su25", "tu160", "il76", "an124", "fantom", "grom", "mi26", "smerch", "iskander", "karakurt", "varshavyanka", "zubr", "angel", "klyatva", "su35", "su34", "mig29", "mig31", "an2", "an225", "mi8", "mi28", "ka32", "tu95", "tu22m", "mig21", "ka50");
+    private static final Set<String> RU = Set.of("ka52", "mi24", "superhind", "il2", "su47", "su57", "lun", "topol", "pantsir", "s400", "krasukha", "su25", "tu160", "il76", "an124", "fantom", "grom", "mi26", "smerch", "iskander", "karakurt", "varshavyanka", "zubr", "angel", "klyatva", "su35", "su34", "mig29", "mig31", "an2", "an225", "mi8", "mi28", "ka32", "tu95", "tu22m", "mig21", "ka50");
     private static final Map<String, String[]> NAME = Map.ofEntries(n("gun30", "30ММ", "30MM"), n("gun23", "23ММ", "23MM"), n("gun20", "20ММ", "20MM"), n("s8", "С-8", "S-8"), n("vikhr", "ВИХРЬ", "VIKHR"), n("shturm", "ШТУРМ", "SHTURM"),
             n("hydra", "HYDRA", "HYDRA"), n("hellfire", "HELLF", "HELLF"), n("stinger", "STING", "STING"), n("gau22", "GAU22", "GAU22"), n("aim120", "AIM120", "AIM120"), n("gbu32", "GBU32", "GBU32"), n("gsh301", "ГШ-30", "GSH30"), n("r77", "Р-77", "R-77"),
             n("kab500", "КАБ500", "KAB500"), n("gau8", "GAU-8", "GAU-8"), n("maverick", "AGM65", "AGM65"), n("mk82", "MK-82", "MK-82"), n("gbu31", "GBU31", "GBU31"), n("gbu57", "GBU57", "GBU57"),
             n("m61", "M61", "M61"), n("gbu39", "GBU39", "GBU39"), n("pl15", "PL-15", "PL-15"), n("ls6", "LS-6", "LS-6"), n("m791", "M791", "M791"), n("mica", "MICA", "MICA"), n("aasm", "AASM", "AASM"), n("bk27", "BK27", "BK27"), n("meteor", "METEOR", "METEOR"),
             n("stormshadow", "STORM", "STORM"), n("gsh302", "ГШ302", "GSH302"), n("kh29", "Х-29", "KH-29"), n("fab3000", "ФАБ3000", "FAB3000"), n("x101", "Х-101", "KH-101"), n("fab9000", "ФАБ9000", "FAB9000"), n("fab500", "ФАБ500", "FAB500"), n("foab", "АВБПМ", "FOAB"),
             n("gsh630", "ГШ630", "GSH630"), n("r37", "Р-37М", "R-37M"), n("kinzhal", "КИНЖАЛ", "KINZHAL"),
-            n("kh22", "Х-22", "KH-22"), n("aim54", "AIM54", "AIM54"), n("aim9", "AIM-9", "AIM-9"), n("gsh23", "ГШ-23", "GSH23"), n("r60", "Р-60", "R-60"), n("fab250", "ФАБ250", "FAB250"), n("gbu27", "GBU27", "GBU27"), n("gau23", "30ММ", "30MM"), n("l60", "40ММ", "40MM"), n("m102", "105ММ", "105MM"), n("gau17", "M134", "M134"));
+            n("kh22", "Х-22", "KH-22"), n("aim54", "AIM54", "AIM54"), n("aim9", "AIM-9", "AIM-9"), n("gsh23", "ГШ-23", "GSH23"), n("r60", "Р-60", "R-60"), n("fab250", "ФАБ250", "FAB250"), n("gbu27", "GBU27", "GBU27"), n("gau23", "30ММ", "30MM"), n("l60", "40ММ", "40MM"), n("m102", "105ММ", "105MM"), n("gau17", "M134", "M134"), n("ingwe", "ИНГВЕ", "INGWE"), n("vya23", "ВЯ-23", "VYA23"), n("rs82", "РС-82", "RS-82"), n("fab100", "ФАБ100", "FAB100"));
     private static Map.Entry<String, String[]> n(String k, String ru, String en) { return Map.entry(k, new String[]{ru, en}); }
     private static String name(String k, boolean ru) { String[] a = NAME.get(k); return a == null ? k.toUpperCase() : a[ru ? 0 : 1]; }
 
     private static Live base(Entity e, String id, Quaternionf q, V3 own, float pt) {
         Live l = new Live().turn(q);
         l.name = id.toUpperCase(); l.ru = RU.contains(id);
-        if (l.ru) l.name = switch (id) { case "ka52" -> "КА-52"; case "mi24" -> "МИ-24"; case "topol" -> "ТОПОЛЬ"; case "pantsir" -> "ПАНЦИРЬ"; case "s400" -> "С-400"; case "iskander" -> "ИСКАНДЕР"; case "krasukha" -> "КРАСУХА"; case "lun" -> "ЛУНЬ"; default -> l.name; };
+        if (l.ru) l.name = switch (id) { case "ka52" -> "КА-52"; case "mi24", "superhind" -> "МИ-24"; case "il2" -> "ИЛ-2"; case "topol" -> "ТОПОЛЬ"; case "pantsir" -> "ПАНЦИРЬ"; case "s400" -> "С-400"; case "iskander" -> "ИСКАНДЕР"; case "krasukha" -> "КРАСУХА"; case "lun" -> "ЛУНЬ"; default -> l.name; };
         double vx = own == null ? (e.getX() - e.xo) * 20 : own.x, vy = own == null ? (e.getY() - e.yo) * 20 : own.y, vz = own == null ? (e.getZ() - e.zo) * 20 : own.z;
         l.kmh = (float) Math.sqrt(vx * vx + vy * vy + vz * vz) * 3.6f; l.climb = (float) vy;
         l.x = Mth.lerp(pt, e.xo, e.getX()); l.z = Mth.lerp(pt, e.zo, e.getZ());

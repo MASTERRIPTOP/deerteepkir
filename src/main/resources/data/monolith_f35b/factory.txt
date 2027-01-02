@@ -90,6 +90,7 @@ h6 jets 60 part_alloy=34 part_engine=5 part_board=10 part_rocket=8
 # helicopters
 ka52 helis 46 part_alloy=16 part_steel=4 part_engine=3 part_board=12 part_gun=1 part_rocket=4
 mi24 helis 42 part_alloy=16 part_steel=8 part_engine=3 part_board=6 part_gun=1 part_rocket=4
+superhind helis 48 part_alloy=18 part_steel=10 part_engine=3 part_board=9 part_gun=2 part_rocket=4
 ah64 helis 46 part_alloy=16 part_steel=4 part_engine=3 part_board=14 part_gun=1 part_rocket=4
 rah66 helis 50 part_alloy=20 part_engine=3 part_board=16 part_gun=1 part_rocket=2
 ec665 helis 44 part_alloy=16 part_steel=2 part_engine=3 part_board=12 part_gun=1 part_rocket=4
@@ -194,6 +195,8 @@ suit_polyn armor 50 part_alloy=12 part_board=20 minecraft:netherite_ingot=2 mine
 suit_cherenkov armor 60 part_alloy=18 part_board=20 minecraft:netherite_ingot=3 minecraft:golden_apple=4
 suit_sarcophagus armor 80 part_steel=40 part_engine=4 part_board=20 minecraft:netherite_ingot=6
 suit_obelisk armor 90 part_steel=40 part_alloy=30 part_engine=4 part_board=40 minecraft:netherite_ingot=8 minecraft:nether_star=2
+suit_zonearmor armor 34 part_alloy=12 part_steel=12 part_board=14 minecraft:netherite_ingot=1
+suit_zoneexo armor 84 part_steel=36 part_alloy=26 part_engine=4 part_board=30 minecraft:netherite_ingot=6 minecraft:nether_star=1
 suit_h_kaska armor 4 minecraft:iron_ingot=5
 suit_h_steel armor 6 part_steel=3
 suit_h_pilot armor 10 part_alloy=2 part_board=2 minecraft:string=8
@@ -211,6 +214,8 @@ suit_h_polyn armor 30 part_alloy=4 part_board=12 minecraft:netherite_ingot=1
 suit_h_cherenkov armor 34 part_alloy=6 part_board=12 minecraft:netherite_ingot=1 minecraft:glass=8
 suit_h_sarcophagus armor 45 part_steel=14 part_board=12 minecraft:netherite_ingot=2
 suit_h_obelisk armor 60 part_alloy=14 part_board=24 minecraft:netherite_ingot=3 minecraft:nether_star=1
+suit_h_zonearmor armor 20 part_alloy=4 part_board=9 minecraft:netherite_ingot=1
+suit_h_zoneexo armor 52 part_alloy=12 part_board=20 minecraft:netherite_ingot=3
 plate_br1 armor 4 minecraft:string=8 minecraft:leather=2
 plate_br2 armor 5 part_alloy=2
 plate_br3 armor 6 part_steel=4
@@ -411,6 +416,7 @@ f15 jets 54 part_alloy=26 part_engine=4 part_board=14 part_gun=1 part_rocket=7
 gripen jets 40 part_alloy=14 part_engine=2 part_board=12 part_gun=1 part_rocket=5
 me262 jets 28 part_alloy=12 part_steel=2 part_engine=2 part_board=1 part_gun=2 part_rocket=3
 spitfire jets 22 part_alloy=9 part_engine=2 part_board=1 part_gun=2 part_rocket=1
+il2 jets 26 part_alloy=10 part_steel=8 part_engine=2 part_board=1 part_gun=3 part_rocket=3
 an2 jets 20 part_alloy=10 part_steel=2 part_engine=1 part_board=1
 sr71 jets 80 part_alloy=54 part_engine=8 part_board=22 part_rocket=3 minecraft:netherite_ingot=1
 b52 jets 90 part_alloy=72 part_engine=8 part_board=16 part_gun=1 part_rocket=16 minecraft:netherite_ingot=1
