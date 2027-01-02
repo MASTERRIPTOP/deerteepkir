@@ -132,6 +132,7 @@ bridge.json: боты Discord и Telegram. Как включить, по шаг�
   /monolith war on | off | auto                    открыть или закрыть войну вручную, auto: по расписанию
   /monolith welcome Ник                            показать игроку окно «За кого воюешь?», если он ни за кого
   /monolith warlord                                вызвать «Военачальника» перед собой, warlord go: отозвать
+  /monolith remove                                 убрать машину, на которую смотришь; remove 50: все пустые машины и обломки в 50 блоках
   /monolith captive                                кто связан; captive free Ник: отпустить, captive minutes 60: сколько можно держать, потом свободен сам
   /monolith warlord event | when                   объявить его приход рядом с собой | когда он придёт сам
   /monolith lead Ник x y z Название                показать игроку дорогу: стрелка на экране и точка на карте

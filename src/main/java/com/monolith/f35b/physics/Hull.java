@@ -66,6 +66,8 @@ public final class Hull {
             return false;
         }
 
+        /** From where to where there is anything in a column, or null. */
+        public double[] span(int i, int k) { int n = i * nz + k, a = start[n], b = start[n + 1]; return a == b ? null : new double[]{y[2 * a], y[2 * b - 1]}; }
         /** Highest surface at or below a height in this column, or NaN. */
         public double top(double x, double z, double below) {
             int i = ix(x), k = iz(z);

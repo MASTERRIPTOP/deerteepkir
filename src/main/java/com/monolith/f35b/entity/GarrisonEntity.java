@@ -326,6 +326,7 @@ public class GarrisonEntity extends Entity {
     public boolean hurtServer(ServerLevel l, DamageSource source, float amount) {
         if (isRemoved()) return false;
         Entity by = source.getEntity();
+        if (source.getDirectEntity() instanceof Player p && p.hasInfiniteMaterials() && p.isShiftKeyDown()) { withdraw(l); discard(); return true; }
         if (by != null && side() != null && side().equals(Sides.of(by))) return false;
         hp -= amount;
         if (hp <= 0) { l.explode(this, getX(), getY() + 1, getZ(), 1.5f, Level.ExplosionInteraction.NONE); discard(); }

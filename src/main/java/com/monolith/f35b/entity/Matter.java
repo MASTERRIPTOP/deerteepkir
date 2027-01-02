@@ -42,6 +42,8 @@ public final class Matter {
         private final boolean[] off;
         Form(Heavy h, String id, Hull hull) { this.h = h; this.id = id; this.hull = hull; g = hull.groups.values().toArray(Hull.Group[]::new); off = new boolean[g.length]; }
         public Hull.Pose body() { return now[0]; }
+        /** A part that is out of the way just now: a door that has swung open, a fence that lies down. */
+        public boolean gone(int i) { return off[i]; }
         /** A place on top of the hull, not far from its middle line. */
         public V3 spot(net.minecraft.util.RandomSource r) {
             Hull.Group b = g[0];
@@ -408,6 +410,12 @@ public final class Matter {
         double best = 9; int g = 0;
         for (int i = 0; i < f.g.length; i++) { if (f.off[i]) continue; double t = f.g[i].ray(f.now[i].in(a), f.now[i].in(b)); if (t >= 0 && t < best) { best = t; g = i; } }
         return best > 1 ? null : new Hit(f.h, f, f.g[g], best, from.lerp(to, best), f.body().in(a.add(d.mul(best))));
+    }
+    /** About how far a point is from the nearest part of a machine; far more than `most` if it is beyond that. */
+    static double gap(Heavy h, Vec3 at, double most) {
+        Form f = form(h); if (f == null || f.now == null) return 1e9; V3 a = v(at); if (a.sub(v(h.self().position())).len() > f.hull.reach + most + 1) return 1e9;
+        for (double k = .25; k <= most; k *= 1.35) for (int i = 0; i < f.g.length; i++) { if (f.off[i]) continue; V3 p = f.now[i].in(a); if (f.g[i].overlaps(new double[]{p.x - k, p.y - k, p.z - k, p.x + k, p.y + k, p.z + k})) return k; }
+        return 1e9;
     }
     /** Would a man who stands there be in something of this machine. */
     static boolean hits(Form f, V3 at) { if (f != null && f.now != null) for (int i = 0; i < f.g.length; i++) if (!f.off[i] && Hull.inside(f.g[i], f.now[i], at, 0.32, 1.8)) return true; return false; }

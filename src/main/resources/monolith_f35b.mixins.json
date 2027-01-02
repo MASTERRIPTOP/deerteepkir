@@ -79,6 +79,8 @@
     "SuitArmMixin",
     "SuitHeldMixin",
     "UseMixin",
+    "BoxesMixin",
+    "StairMixin",
     "PackStateMixin",
     "SightPictureMixin",
     "WheelMixin",

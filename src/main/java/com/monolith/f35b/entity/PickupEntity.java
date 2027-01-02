@@ -683,7 +683,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         sl.explode(this, getX(), getY(), getZ(), spec.weapon == Pickup.ROCKETS && vis[AMMO] > 5 ? 5.5f : 3.6f, Level.ExplosionInteraction.TNT);
         Breakup.of(this);
     }
-    private void discardWithCargo() { Containers.dropContents(level(), this, trunk); discard(); }
+    void discardWithCargo() { Containers.dropContents(level(), this, trunk); discard(); }
 
     // ------------------------------------------------------------------ damage
     @Override

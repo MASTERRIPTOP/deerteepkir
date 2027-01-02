@@ -627,6 +627,7 @@ public abstract class AircraftEntity extends Entity implements MonolithVehicle, 
     @Override
     public boolean hurtServer(ServerLevel level, DamageSource source, float amount) {
         if (isRemoved() || source.is(net.minecraft.world.damagesource.DamageTypes.IN_FIRE)) return false;
+        if (source.getDirectEntity() instanceof Player p && p.hasInfiniteMaterials() && p.isShiftKeyDown()) { ejectPassengers(); discard(); return true; }
         if (Glass.took(this, source, amount)) return true;                                     // a window had it
         st.damage = Math.min(1.0, st.damage + amount / 220.0);
         if (st.damage >= 1.0) explode();

@@ -571,6 +571,7 @@ public class DroneEntity extends Entity implements MonolithVehicle, Follow.Seen 
     @Override
     public boolean hurtServer(ServerLevel sl, DamageSource source, float amount) {
         if (isRemoved()) return false;
+        if (st.phase != DroneModel.RAIL && source.getDirectEntity() instanceof Player p && p.hasInfiniteMaterials() && p.isShiftKeyDown()) { if (getFirstPassenger() instanceof ServerPlayer sp) Operators.recall(sp); discard(); return true; }
         if (st.phase == DroneModel.RAIL && source.getDirectEntity() instanceof Player p) { if (p.hasInfiniteMaterials()) { if (!spec.copter()) folded(sl); discard(); } else packUp(p); return true; }
         hp -= amount;
         if (hp > 0) return true;

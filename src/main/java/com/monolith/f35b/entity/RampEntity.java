@@ -67,5 +67,5 @@ public class RampEntity extends Entity {
         return InteractionResult.SUCCESS;
     }
     @Override public boolean isPickable() { return kind().civil(); }
-    @Override public boolean hurtServer(ServerLevel l, DamageSource s, float a) { return false; }
+    @Override public boolean hurtServer(ServerLevel l, DamageSource s, float a) { if (!(s.getDirectEntity() instanceof Player p) || !p.hasInfiniteMaterials() || !p.isShiftKeyDown()) return false; DroneEntity d = flier(); if (d != null && d.st.phase == DroneModel.RAIL) d.discard(); discard(); return true; }
 }

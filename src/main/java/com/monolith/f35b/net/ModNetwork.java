@@ -315,6 +315,13 @@ public final class ModNetwork {
         @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
     }
     /** x y z: where he looks; ex ey ez: where his eyes are. Both as the machine sees them, so that it does not matter how far it has flown on by the time the server hears of it. */
+    /** A man on foot strikes a machine where his eye meets its hull: look and eye in its own frame. */
+    public record HullHit(int entity, float x, float y, float z, float ex, float ey, float ez) implements CustomPacketPayload {
+        public static final Type<HullHit> TYPE = new Type<>(MonolithF35B.id("hull_hit"));
+        public static final StreamCodec<RegistryFriendlyByteBuf, HullHit> CODEC = StreamCodec.of(
+                (b, p) -> { b.writeVarInt(p.entity); b.writeFloat(p.x); b.writeFloat(p.y); b.writeFloat(p.z); b.writeFloat(p.ex); b.writeFloat(p.ey); b.writeFloat(p.ez); }, b -> new HullHit(b.readVarInt(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat(), b.readFloat()));
+        @Override public Type<? extends CustomPacketPayload> type() { return TYPE; }
+    }
     public record HullUse(int entity, float x, float y, float z, float ex, float ey, float ez) implements CustomPacketPayload {
         public static final Type<HullUse> TYPE = new Type<>(MonolithF35B.id("hull_use"));
         public static final StreamCodec<RegistryFriendlyByteBuf, HullUse> CODEC = StreamCodec.of(
@@ -626,6 +633,7 @@ public final class ModNetwork {
             var d = ctx.player().getVehicle() instanceof com.monolith.f35b.entity.Heavy h && h.self().getControllingPassenger() == ctx.player() ? com.monolith.f35b.entity.Doors.lifted(h) : null;
             if (d != null) com.monolith.f35b.entity.Doors.lift(ctx.player(), d.ship(), d.n());
         });
+        PayloadTypeRegistry.playC2S().register(HullHit.TYPE, HullHit.CODEC); com.monolith.f35b.net.Hands.on(HullHit.TYPE, (p, ctx) -> com.monolith.f35b.entity.Doors.strike(ctx.player(), p.entity(), new com.monolith.f35b.physics.V3(p.x(), p.y(), p.z()), new com.monolith.f35b.physics.V3(p.ex(), p.ey(), p.ez())));
         PayloadTypeRegistry.playC2S().register(HullUse.TYPE, HullUse.CODEC); com.monolith.f35b.entity.Trunks.init();
         PayloadTypeRegistry.playC2S().register(SeatUse.TYPE, SeatUse.CODEC);
         com.monolith.f35b.net.Hands.on(SeatUse.TYPE, (p, ctx) -> com.monolith.f35b.entity.Doors.take(ctx.player(), p.entity(), p.seat(), new com.monolith.f35b.physics.V3(p.ex(), p.ey(), p.ez())));

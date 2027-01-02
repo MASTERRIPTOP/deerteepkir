@@ -202,6 +202,10 @@ public final class Solid implements TankModel.Ground {
             if (e.isRemoved() || e.level() != l) continue;
             V3[] f = Dynamics.blast(h.rigid(), c, power);
             double far = at.distanceTo(e.position());
+            if (far > radius * 2) {                                                                   // the game hurts by the distance to the middle: what blew up at the nose of a long one did nothing to it
+                double d = Matter.gap(h, at, radius * 2), k = 1 - d / (radius * 2);
+                if (k > 0) { e.hurtServer(l, l.damageSources().explosion(null, null), (float) ((k * k + k) / 2 * 14 * radius + 1)); if (e.isRemoved()) continue; }
+            }
             if (f == null && far > radius * 2.6 + 6) continue;
             Vec3 to = e.position().add(0, 0.6, 0);
             boolean behind = far > 3 && l.clip(new ClipContext(at.add(0, 0.5, 0), to, ClipContext.Block.COLLIDER, ClipContext.Fluid.NONE, e)).getType() != HitResult.Type.MISS;

@@ -73,6 +73,7 @@ public class F35BClient implements ClientModInitializer {
         ClientTickEvents.END_CLIENT_TICK.register(com.monolith.f35b.client.cabin.Gauges::tick);
         ClientTickEvents.END_CLIENT_TICK.register(F35BClient::tickSounds); com.monolith.f35b.client.sound.Ear.init();
         ClientTickEvents.END_CLIENT_TICK.register(KillCam::tick); ClientTickEvents.END_CLIENT_TICK.register(SceneScreen::step);
+        net.fabricmc.fabric.api.event.client.player.ClientPreAttackCallback.EVENT.register((mc, player, clicks) -> HullClient.strike(player, clicks));   // the last of all: whatever is a trigger has had its say
     }
 
     /** Before the world ticks: read the controls. The jet itself flies in its own entity tick. */

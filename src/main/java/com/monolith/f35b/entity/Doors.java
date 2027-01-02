@@ -273,6 +273,26 @@ public final class Doors {
         Vec3 eye = h.self().position().add(o.x, o.y, o.z);
         return eye.distanceTo(p.getEyePosition()) > 30 ? null : new Vec3[]{eye, new Vec3(l.x, l.y, l.z).normalize()};
     }
+    /** A blow with the hand on the hull, wherever it lands. The game itself looks for a machine only about its middle: the nose and the tail of a long one could neither be struck nor put away. */
+    public static void strike(ServerPlayer p, int id, V3 lookIn, V3 eyeIn) {
+        if (p.isPassenger() || p.isSpectator() || com.monolith.f35b.life.Life.down(p) || !(p.level() instanceof ServerLevel l) || !(l.getEntity(id) instanceof Heavy h)) return;
+        Vec3[] s = seen(p, h, lookIn, eyeIn);
+        if (s == null || Matter.ray(Matter.form(h), s[0], s[0].add(s[1].scale(p.entityInteractionRange() + 2))) == null) return;
+        if (p.hasInfiniteMaterials() && !p.isShiftKeyDown() && !(h instanceof WreckEntity)) p.displayClientMessage(net.minecraft.network.chat.Component.translatable("hud.monolith_f35b.hull_remove"), true);
+        p.resetLastActionTime(); p.attack(h.self());
+    }
+    /** Nobody in it, neither in a seat nor in its boot. */
+    private static boolean empty(Entity e) { return e.getPassengers().isEmpty(); }
+    private static void away(Entity e) { if (e instanceof PickupEntity t) t.discardWithCargo(); else e.discard(); }
+    /** The staff puts away the machine it looks at. What is told to whoever asked. */
+    public static String remove(ServerPlayer p) {
+        Vec3 eye = p.getEyePosition(); Matter.Hit h = Matter.ray(p.level(), eye, eye.add(p.getLookAngle().scale(120)), p.getVehicle());
+        if (h == null) return null; Entity e = h.h().self(); String n = e.getName().getString(); if (!empty(e)) return "в машине люди, не тронул: " + n; away(e); return "убрано: " + n;
+    }
+    /** Every empty machine and every wreck within so many blocks. */
+    public static int clear(ServerLevel l, Vec3 at, double far) {
+        int n = 0; for (Heavy h : Solid.all(l)) { Entity e = h.self(); if (e.isRemoved() || e.position().distanceTo(at) > far || !empty(e)) continue; away(e); n++; } return n;
+    }
     public static void use(ServerPlayer p, int id, V3 lookIn, V3 eyeIn) {
         if (p.isPassenger() || p.isSpectator() || com.monolith.f35b.life.Life.down(p) || !(p.level() instanceof ServerLevel l) || !(l.getEntity(id) instanceof Heavy h)) return;
         Entity e = h.self();

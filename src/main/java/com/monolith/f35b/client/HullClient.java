@@ -29,7 +29,7 @@ public final class HullClient {
     /** The places of the machine under the crosshair: where their heads are, and whether a player can have them. */
     private static Vec3[] spots;
     private static boolean[] open;
-    private static int wait, left;
+    private static int wait, left, blow;
     private static net.minecraft.world.entity.Entity seat;
 
     public static void init() {
@@ -114,7 +114,7 @@ public final class HullClient {
     }
 
     private static void tick(Minecraft mc) {
-        if (wait > 0) wait--;
+        if (wait > 0) wait--; if (blow > 0) blow--;
         aim = null; act = null; spots = null; soft = null; touch = null;
         Matter.climbing = false;
         var p = mc.player;
@@ -201,6 +201,16 @@ public final class HullClient {
         var l = inside(aim.h(), mc.player.getLookAngle()); var in = inside(aim.h(), mc.player.getEyePosition().subtract(aim.h().self().position()));
         ClientPlayNetworking.send(new ModNetwork.HullUse(aim.h().self().getId(), (float) l.x, (float) l.y, (float) l.z, (float) in.x, (float) in.y, (float) in.z));
         mc.player.swing(InteractionHand.MAIN_HAND);
+        return true;
+    }
+
+    /** The attack key on foot, asked for as long as it is held. True if a hull is what is in the way: it is struck, and nothing behind it is dug up. */
+    public static boolean strike(net.minecraft.client.player.LocalPlayer p, int clicks) {
+        if (touch == null || p == null || p.isPassenger() || p.isSpectator() || p.isUsingItem() || ChargeClient.busy(p) || com.monolith.f35b.act.Captive.held(p) || touch.h().self().isRemoved() || touch.where().distanceTo(p.getEyePosition()) > p.entityInteractionRange()) return false;
+        if (clicks > 0 && blow <= 0) {
+            blow = 4; var l = inside(touch.h(), p.getLookAngle()); var in = inside(touch.h(), p.getEyePosition().subtract(touch.h().self().position()));
+            ClientPlayNetworking.send(new ModNetwork.HullHit(touch.h().self().getId(), (float) l.x, (float) l.y, (float) l.z, (float) in.x, (float) in.y, (float) in.z)); p.swing(InteractionHand.MAIN_HAND);
+        }
         return true;
     }
 }
