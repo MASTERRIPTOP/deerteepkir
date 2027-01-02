@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ставит на сервер MONOLITH мод 9.18.3 с замком (техника обставлена изнутри, вещи экипажа на торпедо, авианосец заново, борта и камуфляж, загрузка техники в фоне; и всё из 9.17.0 и прежних: сюжет «Тень Монолита», космодром, ПВО, командный кейс, операции, гонки, аукцион, карта и рация)
+# Ставит на сервер MONOLITH мод 9.19.0 с замком (телевизор и радио по ссылке, миноискатель у земли, техника обставлена изнутри, вещи экипажа на торпедо, авианосец заново, борта и камуфляж, загрузка техники в фоне; и всё из 9.17.0 и прежних: сюжет «Тень Монолита», космодром, ПВО, командный кейс, операции, гонки, аукцион, карта и рация)
 # Мод «Зона» при этом убирается с сервера в mods-old, как просил владелец: её существа и предметы пропадут из мира. Оставить её: ZONA=1 bash mod.sh
 # Старый мод «Война» (monolith-war) уходит туда же: страны, фронт и магазин теперь в самом MONOLITH. Деньги и звания игроков мод переносит сам. Оставить: WAR=1 bash mod.sh
 # Сервер скачивает мод сам. Файл заперт паролем, пароль есть только у владельца.
@@ -7,8 +7,8 @@
 # Перед установкой делает копию мира. Не запустится с новым модом: вернёт прежний. Прежний мод не удаляет, он лежит в mods-old.
 set -euo pipefail
 export LC_ALL=C.UTF-8
-V=9.18.3; SUM=1d8cd4ffcccd8316fb6a2a14de089e387b66fc5ff8dc332d6cbec82f1956da34; JAR=24d36411760f7ef76fc660351cb99bc4e8088fb6b3e09c36c42dc1e4afa1cc63; PARTS="00 01 02 03"
-SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/089bcbaddcd47ac518995cd070692eacccc44d24}
+V=9.19.0; SUM=40d8f3d88a4a3f93e155a629f340293a2444bb3568f4322f0c42fc875f4415e8; JAR=95b518b2b09bb641ae53d029483d1f74481461157b52373e54a8fc8f7264facb; PARTS="00 01 02 03"
+SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/1882417bad770bef9b248dd7cf5bbe0203e53ebb}
 DIR=/opt/monolith; F=monolith-aviation-pilot-$V.jar; B=mod-$V.tar; W=/var/tmp/monolith-mod; G=$DIR/config/monolith; HOME_KEY=/root/monolith-hozyain; OLD=; NEW=; WZ=$DIR/config/monolith_war.json; ZOFF=; WARS=
 say(){ printf '\n\033[1;31m☢\033[0m %s\n' "$*"; }
 die(){ printf '\nСТОП: %s\n' "$*"; exit 1; }
@@ -107,7 +107,7 @@ printf '\nНовичка на входе встречает окно «За ко
 printf '\nКарта мира ставится или обновляется своей командой (если карта уже стоит, мир остаётся тот же):\n  bash <(curl -fsSL https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/delivery-ultra/map.sh)\n'
 # музыка, видео, гифки и стикеры из чатов идут в КПК через программу ffmpeg; мод замечает её и без перезапуска, через минуту после установки
 if ! command -v "${MOD_FFMPEG:-ffmpeg}" >/dev/null 2>&1; then
-  printf '\nДля КПК не хватает программы ffmpeg: через неё идут видео, гифки, стикеры и песни m4a из Telegram и Discord.\n'
+  printf '\nНе хватает программы ffmpeg: через неё идут телевизор по ссылке, видео, гифки, стикеры и песни m4a из Telegram и Discord.\n'
   if ! command -v apt-get >/dev/null 2>&1; then echo "  Поставь её тем, чем ставишь программы на этой системе: пакет называется ffmpeg. Сервер перезапускать не нужно."; exit 0; fi
   read -rp "Поставить сейчас? Enter = да, НЕТ = не ставить: " ff || ff=НЕТ
   case "${ff//[[:space:]]/}" in
