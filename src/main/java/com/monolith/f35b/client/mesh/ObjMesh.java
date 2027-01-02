@@ -205,7 +205,11 @@ public class ObjMesh implements Aside.Load {
         void glow() { for (int i = 0; i < nrm.length; i += 3) { nrm[i] = 0; nrm[i + 1] = 1; nrm[i + 2] = 0; } }
         /** Is this drawn as the player sees it, so that what turns its back on him can be left out? Not in a menu, not under a shader pack with shadows. */
         private boolean seen(float scale) { return plane != null && !bothSides && scale > 0.97f && scale < 1.03f && !Packs.inUse(); }
-        private boolean within(float x, float y, float z) { return x > x0 && x < x1 && y > y0 && y < y1 && z > z0 && z < z1; }
+        private boolean within(float x, float y, float z) { return x > x0 && x < x1 && y > y0 && y < y1 && z > z0 && z < z1 || about != null && about.within(x, y, z); }
+        /** The body round a door, a ramp or a hold: whoever is inside of the machine sees the back of these from farther away than their own box goes, and would look through them at the sky. */
+        Part about;
+        private static final java.util.regex.Pattern LEAF = java.util.regex.Pattern.compile("(ramp|door|rdoor|gate|tailgate|hold|inside|in_|hatch|hullhatch|canopy|visor|troop|lid|swing|hood|boot|trunk|glass|windows|windscreen|cab).*");
+        static void inside(Map<String, Part> all) { Part b = all.get("body"); if (b == null) b = all.get("hull"); if (b == null || b.plane == null) return; for (Part q : all.values()) if (q != b && LEAF.matcher(q.name).matches()) q.about = b; }
 
         private static final java.util.regex.Pattern HOT = java.util.regex.Pattern.compile(".*(barrel|gun|muzzle|wheel|track|sprocket|exhaust|nozzle|engine|rotor|hub|mast|burner|turbine|prop).*");
 
@@ -517,7 +521,7 @@ public class ObjMesh implements Aside.Load {
                 com.monolith.f35b.guard.Guard.read(meta), StandardCharsets.UTF_8))) {
             JsonObject root = JsonParser.parseReader(in).getAsJsonObject();
             if (root.has("afar")) for (Part q : mesh.parts().values()) q.limit = root.get("afar").getAsFloat();
-            if (root.has("walls")) for (Part q : mesh.parts().values()) { q.walls = true; if (q.afar != null) q.afar.walls = true; }
+            if (root.has("walls")) for (Part q : mesh.parts().values()) { q.walls = true; if (q.afar != null) q.afar.walls = true; } else Part.inside(mesh.parts());
             for (Part q : mesh.parts().values()) if (q.name.startsWith("lit")) { q.glow(); if (q.afar != null) q.afar.glow(); }
             JsonObject ps = root.getAsJsonObject("parts");
             for (String name : ps.keySet()) {

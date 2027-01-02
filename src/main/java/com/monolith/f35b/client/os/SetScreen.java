@@ -15,7 +15,7 @@ public final class SetScreen extends UiScreen {
     private final BlockPos at; private final boolean tv; private final Ui.Field link; private String station; private boolean on; private float volume; private boolean dirty; private int tick; private String took = Tubes.mine; private long asked;
     public SetScreen(OsBlocks.Caster c) {
         super("set"); tv = c.tv(); at = tv ? c.root() : c.getBlockPos(); OsBlocks.Caster r = Minecraft.getInstance().level.getBlockEntity(at) instanceof OsBlocks.Caster q ? q : c; station = r.station; on = r.on; volume = r.volume; Tubes.no = ""; Os.send("stations");
-        link = new Ui.Field(tv ? L("ссылка на видео, трансляцию, картинку", "a link to a film, a broadcast, a picture") : L("ссылка на песню или радио", "a link to a song or a radio"), 2000);
+        link = new Ui.Field(tv ? L("ссылка на видео", "a link to a film") : L("ссылка на радио", "a link to a radio"), 2000);
     }
     private void send() { dirty = false; Os.send("cast", "pos", at.asLong(), "s", station, "on", on, "v", volume); }
     private void put(String s) { s = s.strip(); if (s.isEmpty() || System.currentTimeMillis() - asked < 1200) return; asked = System.currentTimeMillis(); Tubes.no = ""; Os.send("tube", "u", s, "pos", at.asLong()); }

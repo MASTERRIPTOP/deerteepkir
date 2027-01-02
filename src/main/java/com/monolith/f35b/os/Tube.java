@@ -39,7 +39,7 @@ import java.util.regex.Pattern;
 final class Tube {
     private static final int PIECE = 30, LIVE = 8, KEEP = 12, AT_WORK = 4, MOST = 14; private static final long IDLE = 180_000, DAY = 86_400_000L;
     private static final class One {
-        final String id; String title = "", by = "", who = "", host = ""; boolean tv = true, live, ready; long start; final long made = System.currentTimeMillis(); volatile long asked = made;
+        final String id; String title = "", by = "", who = "", host = ""; boolean tv = true, ready; volatile boolean live, enough; long start; final long made = System.currentTimeMillis(); volatile long asked = made;
         final List<Media.Track> parts = new ArrayList<>(); long bytes; volatile String state = "look"; volatile float part = -1; String wrong = "", what = ""; volatile boolean stop, told; float shown = -2;
         One(String id) { this.id = id; }
         long length() { long n = 0; for (Media.Track t : parts) n += t.ms(); return n; }
@@ -65,7 +65,7 @@ final class Tube {
         int work = 0; for (One o : ALL.values()) if (!o.over() && !o.live) { work++; if (o.who.equals(p.getStringUUID()) && o.parts.isEmpty()) { no(p, "busy"); return; } } if (work >= AT_WORK) { no(p, "busy"); return; }
         int shows = 0; for (One o : ALL.values()) if (o.live && !o.over()) shows++; boolean full = shows >= AT_WORK;
         q.addLast(now); One o = new One("web/" + next++); o.tv = c == null || c.tv(); o.by = p.getGameProfile().name(); o.who = p.getStringUUID(); try { o.host = Web.host(Web.address(link)); } catch (IOException e) { no(p, "link"); return; } o.title = o.host; ALL.put(o.id, o);
-        System.out.println("[monolith_f35b] link: " + o.by + " puts on " + (o.tv ? "a screen" : "a radio") + " " + OsServer.safe(link.length() > 200 ? link.substring(0, 200) : link));
+        System.out.println("[monolith_f35b] link: " + o.by + " puts on " + (o.tv ? "a screen" : "a radio") + " " + (link.length() > 300 ? link.substring(0, 300) : link).replaceAll("\\p{Cntrl}", " "));
         if (c != null) { c.station = o.id; c.on = true; c.setChanged(); p.level().sendBlockUpdated(at, c.getBlockState(), c.getBlockState(), 3); }
         CompoundTag a = new CompoundTag(); a.putString("yes", o.id); OsServer.tell(p, "tube", a); show(o); MinecraftServer s = OsServer.server(); Thread w = new Thread(() -> work(s, o, link, full), "monolith-" + o.id.replace('/', '-')); w.setDaemon(true); w.setPriority(Thread.MIN_PRIORITY + 1); w.start();
     }
@@ -98,15 +98,15 @@ final class Tube {
                     s.execute(() -> { o.state = "make"; o.part = -1; if (ALL.containsKey(o.id)) show(o); }); Look l = look(f, kind); if (!l.picture && !l.sound) throw new Web.No("kind"); make(s, o, out, before(f, kind), l, null);
                 }
                 case LIST -> {
-                    Hls h = Hls.open(q.page().at(), q.text(), o.tv); boolean live = h.live(); if (live && full) throw new Web.No("busy"); s.execute(() -> { o.title = title; o.live = live; o.state = "make"; if (ALL.containsKey(o.id)) show(o); });
+                    Hls h = Hls.open(q.page().at(), q.text(), o.tv); boolean live = h.live(); if (live && full) throw new Web.No("busy"); o.live = live; s.execute(() -> { o.title = title; o.state = "make"; if (ALL.containsKey(o.id)) show(o); });
                     Path f = dir.resolve("in"); Files.write(f, h.taste()); String kind = kind(f); if (kind == null) throw new Web.No("kind"); Look l = look(f, kind);
                     if (h.sound != null && !live) {                                                                        // the sound lies by itself: both are fetched first, then put together
-                        Path a = dir.resolve("sound"); long most = most(); s.execute(() -> o.state = "load"); for (var e : Map.of(f, h, a, h.sound).entrySet()) try (OutputStream w = new Capped(Files.newOutputStream(e.getKey()), most)) { e.getValue().pour(w, () -> o.stop || idle(o)); } String ka = kind(a); if (ka == null) throw new Web.No("kind");
+                        Path a = dir.resolve("sound"); long most = most(); s.execute(() -> o.state = "load"); for (var e : Map.of(f, h, a, h.sound).entrySet()) try (OutputStream w = new Capped(Files.newOutputStream(e.getKey()), most)) { e.getValue().pour(w, () -> o.stop); } String ka = kind(a); if (ka == null) throw new Web.No("kind");
                         s.execute(() -> o.state = "make"); List<String> in = new ArrayList<>(before(f, kind)); in.addAll(before(a, ka)); make(s, o, out, in, new Look(l.picture, true, 0, true), null);
                     } else { Files.delete(f); if (!l.picture && !l.sound) throw new Web.No("kind"); make(s, o, out, List.of("-protocol_whitelist", "pipe", "-f", kind, "-i", "pipe:0"), l, w -> h.pour(w, () -> o.stop)); }
                 }
                 case STREAM -> {
-                    if (full) { q.page().close(); throw new Web.No("busy"); } s.execute(() -> { o.title = title; o.live = true; o.state = "make"; if (ALL.containsKey(o.id)) show(o); }); InputStream in = q.page().in(); byte[] head = in.readNBytes(1 << 14); Path f = dir.resolve("in"); Files.write(f, head); String kind = kind(f); Files.delete(f); String t = q.page().type();
+                    if (full) { q.page().close(); throw new Web.No("busy"); } o.live = true; s.execute(() -> { o.title = title; o.state = "make"; if (ALL.containsKey(o.id)) show(o); }); InputStream in = q.page().in(); byte[] head = in.readNBytes(1 << 14); Path f = dir.resolve("in"); Files.write(f, head); String kind = kind(f); Files.delete(f); String t = q.page().type();
                     if (kind == null) kind = t.contains("aac") ? "aac" : t.contains("mpeg") || t.contains("mp3") ? "mp3" : null; if (kind == null || !Set.of("mp3", "aac", "ogg", "flac").contains(kind)) { in.close(); throw new Web.No("kind"); }
                     make(s, o, out, List.of("-protocol_whitelist", "pipe", "-f", kind, "-i", "pipe:0"), new Look(false, true, 0, false), w -> { try (in) { w.write(head); byte[] b = new byte[1 << 14]; for (int k; !o.stop && (k = in.read(b)) > 0; ) { w.write(b, 0, k); w.flush(); } } });
                 }
@@ -162,7 +162,7 @@ final class Tube {
                 while (true) {
                     boolean over = !p.isAlive(); Path a = out.resolve(String.format("p%06d.%s", n, end)), b = out.resolve(String.format("p%06d.%s", n + 1, end));
                     if (Files.exists(b) || over && Files.exists(a)) { if (Files.exists(a) && piece(s, o, a)) got++; n++; last = System.currentTimeMillis(); continue; } if (over) break;
-                    if (o.stop || o.live && idle(o) || !o.live && idle(o) && got > 0) { o.stop = true; break; } if (System.currentTimeMillis() - last > (o.live ? 90_000 : 420_000)) { System.err.println("[monolith_f35b] link " + o.id + ": nothing more comes"); break; } Thread.sleep(150);
+                    if (o.stop || o.live && idle(o)) { o.stop = true; break; } if (o.enough) break; if (System.currentTimeMillis() - last > (o.live ? 90_000 : 420_000)) { System.err.println("[monolith_f35b] link " + o.id + ": nothing more comes"); break; } Thread.sleep(150);
                 }
             } finally { if (p.isAlive()) { p.destroy(); if (!p.waitFor(3, TimeUnit.SECONDS)) p.destroyForcibly(); } if (w != null) w.interrupt(); }
             if (got > 0) return; if (broke[0] != null) throw broke[0]; String say = Files.isRegularFile(log) ? Files.readString(log, StandardCharsets.ISO_8859_1).strip() : ""; if (!say.isEmpty()) System.err.println("[monolith_f35b] ffmpeg: " + say.lines().reduce((x, y) -> y).orElse("")); if (o.stop || spring != null || !l.sound) break; mp3 = false;                       // a tool without the MP3 writer: plain sound
@@ -176,7 +176,7 @@ final class Tube {
             if (OsServer.server() != s || ALL.get(o.id) != o) { if (OsServer.server() == s && !kept().contains(h)) gone(h); return; } long now = System.currentTimeMillis(), all = o.length(); int had = o.parts.size();
             if (o.live ? had == 0 : false) o.start = now + 600_000; else if (had == (o.live ? 1 : 0)) o.start = now + 1500; else if (now - o.start > all) o.start = now - all;                     // it was not ready in time: nothing of it is missed
             o.parts.add(new Media.Track(o.title, h, z, ms, null)); o.bytes += z; o.state = ""; while (o.live && o.parts.size() > KEEP) { Media.Track t = o.parts.remove(0); o.start += t.ms(); o.bytes -= t.size(); if (!kept().contains(t.hash())) gone(t.hash()); } show(o);
-            if (!o.live && o.bytes > 1500L << 20) o.stop = true;
+            if (!o.live && o.bytes > 1500L << 20) o.enough = true;
         });
         return true;
     }

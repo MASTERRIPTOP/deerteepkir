@@ -89,7 +89,7 @@ final class Web {
     static Page get(URI u, long from, long len) throws IOException, InterruptedException {
         for (int hop = 0; hop < 8; hop++) {
             check(u); HttpRequest.Builder b = HttpRequest.newBuilder(u).timeout(Duration.ofSeconds(25)).header("User-Agent", AGENT).header("Accept", "*/*").header("Accept-Language", "ru,en;q=0.7"); if (from >= 0) b.header("Range", "bytes=" + from + "-" + (from + len - 1));
-            HttpClient c = way.apply(host(u)); HttpResponse<InputStream> r; try { r = (c == null ? PLAIN : c).send(b.GET().build(), HttpResponse.BodyHandlers.ofInputStream()); } catch (IllegalArgumentException e) { throw new No("link"); }
+            HttpClient c = way.apply(host(u)); HttpResponse<InputStream> r; try { r = (c == null ? PLAIN : c).send(b.GET().build(), HttpResponse.BodyHandlers.ofInputStream()); } catch (IllegalArgumentException e) { throw new No("link"); } catch (IOException e) { if (from < 0 && "http".equals(u.getScheme()) && String.valueOf(e.getMessage()).contains("status line")) return icy(u); throw e; }
             InputStream body = new Timed(r.body()); int code = r.statusCode(); if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) { String to = r.headers().firstValue("location").orElse(""); body.close(); if (to.isEmpty()) throw new No("net"); u = join(u, to); continue; }
             if (from >= 0 && code == 200) { body.skipNBytes(from); return new Page(u, 206, type(r.headers()), len, body, r.headers()); }               // one that knows nothing of pieces
             return new Page(u, code, type(r.headers()), r.headers().firstValueAsLong("content-length").orElse(-1), body, r.headers());
@@ -108,6 +108,24 @@ final class Web {
     static void watch() { long now = System.currentTimeMillis(); for (Timed t : Timed.OPEN) { long s = t.since; if (s > 0 && now - s > 30_000) try { t.close(); } catch (IOException e) { /* it is shut then */ } } }
     private static String type(HttpHeaders h) { String s = h.firstValue("content-type").orElse("").toLowerCase(Locale.ROOT); int i = s.indexOf(';'); return (i < 0 ? s : s.substring(0, i)).trim(); }
     static void good(Page p) throws IOException { if (p.code < 300) return; p.close(); throw new No(p.code == 401 || p.code == 403 || p.code == 451 ? "closed" : p.code == 404 || p.code == 410 ? "gone" : "net", "" + p.code); }
+    /** Radio stations of the old kind answer in a way of their own, "ICY 200 OK", which nothing that speaks plain HTTP takes for an answer. */
+    private static Page icy(URI u) throws IOException {
+        String h = u.getHost(); if (h.startsWith("[")) h = h.substring(1, h.length() - 1); InetAddress a = InetAddress.getByName(h); if (!Boolean.getBoolean("monolith.tv.here") && !outside(a)) throw new No("inside"); java.net.Socket s = new java.net.Socket();
+        try {
+            s.connect(new java.net.InetSocketAddress(a, u.getPort() < 0 ? 80 : u.getPort()), 12_000); s.setSoTimeout(30_000); String p = u.getRawPath() == null || u.getRawPath().isEmpty() ? "/" : u.getRawPath(); if (u.getRawQuery() != null) p += "?" + u.getRawQuery();
+            s.getOutputStream().write(("GET " + p + " HTTP/1.0\r\nHost: " + u.getRawAuthority() + "\r\nUser-Agent: " + AGENT + "\r\nAccept: */*\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII)); InputStream in = new java.io.BufferedInputStream(s.getInputStream()); java.util.Map<String, java.util.List<String>> m = new java.util.HashMap<>();
+            for (int n = 0; n < 60; n++) {
+                StringBuilder b = new StringBuilder(); for (int c; (c = in.read()) != '\n'; ) { if (c < 0 || b.length() > 4000) throw new No("net"); if (c != '\r') b.append((char) c); } String l = b.toString(); if (n == 0) { if (!l.startsWith("ICY 200")) throw new No("net"); continue; } if (l.isEmpty()) break;
+                int i = l.indexOf(':'); if (i > 0) m.put(l.substring(0, i).trim().toLowerCase(Locale.ROOT), java.util.List.of(l.substring(i + 1).trim()));
+            }
+            m.putIfAbsent("icy-name", java.util.List.of("")); HttpHeaders head = HttpHeaders.of(m, (x, y) -> true); return new Page(u, 200, type(head), -1, new java.io.FilterInputStream(in) { @Override public void close() throws IOException { s.close(); } }, head);
+        } catch (IOException | RuntimeException e) { s.close(); throw e; }
+    }
+    /** What stands in a head comes as bytes that nobody has named the letters of: most write them in the one way, old Russian stations in the other. */
+    private static String letters(String v) {
+        byte[] b = v.getBytes(StandardCharsets.ISO_8859_1); boolean plain = true; for (byte x : b) plain &= x >= 0; if (plain) return v;
+        try { return StandardCharsets.UTF_8.newDecoder().decode(java.nio.ByteBuffer.wrap(b)).toString(); } catch (java.nio.charset.CharacterCodingException e) { return new String(b, java.nio.charset.Charset.forName("windows-1251")); }
+    }
     /** All of it, when it is no larger than this. */
     static byte[] all(Page p, int most) throws IOException { try (InputStream in = p.in) { byte[] b = in.readNBytes(most + 1); if (b.length > most) throw new No("big"); return b; } }
 
@@ -134,7 +152,7 @@ final class Web {
             }
             if (t.startsWith("text/") && !NAMES.matcher(path).matches() || t.equals("application/json") || t.equals("application/pdf") || t.equals("application/dash+xml")) { p.close(); throw new No("kind"); }
             boolean endless = p.size < 0 && (p.head.firstValue("icy-name").isPresent() || p.head.firstValue("icy-metaint").isPresent() || t.startsWith("audio/") && !NAMES.matcher(path).matches());
-            if (endless) { String n = p.head.firstValue("icy-name").orElse(""); return new Source(Shape.STREAM, n.isBlank() ? title.isEmpty() ? host(p.at) : title : plain(n), p, null); }
+            if (endless) { String n = p.head.firstValue("icy-name").orElse(""); return new Source(Shape.STREAM, n.isBlank() ? title.isEmpty() ? host(p.at) : title : plain(letters(n)), p, null); }
             return new Source(Shape.FILE, title.isEmpty() ? named(p) : title, p, null);
         }
         throw new No("page");

@@ -46,7 +46,7 @@ public final class Tubes {
     static String refused() { return no.isEmpty() || System.currentTimeMillis() - noAt > 9000 ? "" : why(no, ""); }
     static String why(String e, String what) {
         return switch (e) {
-            case "site" -> what + L(" видео файлом не отдаёт и скачивать запрещает. Кинь ролик файлом в наш чат в Телеграме или Дискорде, он появится в «Медиа».", " does not give its films as files and forbids to take them. Send the film itself into our chat in Telegram or Discord, and it appears in Media.");
+            case "site" -> what + L(" не отдаёт видео файлом. Кинь сам ролик в наш чат, он придёт в «Медиа».", " gives no films as files. Send the film itself into our chat, and it comes to Media.");
             case "page" -> L("На этой странице открытого видео нет. Нужна ссылка на сам файл или на трансляцию m3u8.", "There is no open film on this page. A link to the file itself or to an m3u8 broadcast is needed.");
             case "post" -> L("В этом посте видео не открыто всем. Перешли его нашему боту.", "The film of this post is not open to everybody. Forward it to our bot.");
             case "discord" -> L("Это ссылка на сообщение. Нажми на само видео и выбери «Копировать ссылку».", "This is a link to a message. Press the film itself and choose Copy link.");
