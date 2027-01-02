@@ -177,7 +177,7 @@ public final class Ship {
         else if (sub) {
             double most = clamp(water - high - k.keel - 0.8, 0, k.dive);
             s.depth = clamp(s.depth - c.climb * 1.7 * dt * run, 0, most);
-            y = water - s.depth;
+            y = wet == 0 ? high + k.keel * 0.75 : water - s.depth;                                          // on dry land it lies on its keel like any other ship, and does not sink into the ground to its waterline
         } else {
             if (k.plane > 0) { double p = clamp((v - k.plane) / k.plane, 0, 1); rise = p * k.keel * 0.55; trim = 0.115 * clamp(v / k.plane, 0, 1) - 0.065 * p; }
             y = Math.max(water + rise, wet == 0 ? high + k.keel * 0.7 : high + k.keel * 0.35);

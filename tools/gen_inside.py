@@ -400,6 +400,7 @@ def belts_(c,s,fl):
             if os.environ.get("SAY"): print("  one belt",s.k,round(X-s.Eg[0],2),round(z-.06-s.Eg[2],2))
             continue
         c.box(p,(X,y0+h+.02,z),(.085,h,.19),"oliver" if s.ru else "olive",bev=.010); c.box(p,(X,y0+2*h+.028,z),(.088,.008,.193),"dark",bev=.003); c.decal(p,F((X,y0+2*h+.037,z),(1,0,0),(0,0,-1)),.12,.06,"plate",1)
+        if s.k in ("marder","btr82") and sg!=s.sd: continue                            # the commander's glass is right behind this one: a spare box and no chute
         a=V(X,y0+2*h+.03,z-.06); b=V(g[0]+sg*.10*m,g[1]+.07*m,g[2]+.38*m); mid=(a+b)/2+V(sg*.07,.10,0); c.strap(p,[a,a*.6+mid*.4+V(sg*.02,.03,0),mid,b*.6+mid*.4+V(0,.025,0),b],.085*m,"metal",side=(0,0,1),out=(sg,.6,0),th=.018)
         for i in range(5): t=(i+.5)/5; w=a*(1-t)**2+2*mid*t*(1-t)+b*t*t; c.box("fine",w,(.012,.012,.046*m),"dark",bev=.003)
 def loader(c,g,s,fl,quick,man):
