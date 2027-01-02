@@ -52,7 +52,7 @@ public final class ZoneSet {
             else { green = true; b = n > .72 ? "moss_block" : n > .58 ? "podzol" : n < .24 ? "mud" : n < .34 || a > .74 ? "coarse_dirt" : "grass_block"; }
             p.set(X + x, t, z, b); if (b.equals("water")) p.set(X + x, t - 1, z, "mud");
             if (green && !bare(x, z)) { double w = h(x, z, 9); if (w > .90) p.set(X + x, t + 1, z, "tall_dry_grass"); else if (w > .70) p.set(X + x, t + 1, z, "short_dry_grass"); else if (w < .035) p.set(X + x, t + 1, z, "dead_bush"); else if (w < .12) p.set(X + x, t + 1, z, "leaf_litter[segment_amount=" + (2 + (int) (q * 3)) + "]"); }
-            else if (!road && !b.equals("water") && q > .988) p.set(X + x, t + 1, z, q > .994 ? "cobblestone" : "andesite");
+            else if (!road && !b.equals("water") && q > .988 && !(town(x, z) && (Math.abs(z - 40) < 9 || Math.abs(x + 176) < 7)) && !(Math.abs(x) < 13 && z > -84)) p.set(X + x, t + 1, z, q > .994 ? "cobblestone" : "andesite");
         }
     }
     /** Nothing grows before the eye where it stands low: where, how wide. */

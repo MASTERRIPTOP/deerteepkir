@@ -306,7 +306,7 @@ final class Sky {
     private static void wet(SkyScript.Moment m) {
         double th = Math.PI * m.hour / 12000; SkyFire.sun = new org.joml.Vector3f((float) Math.cos(th), (float) Math.max(0.15, Math.sin(th)), 0.12f).normalize();
         for (var q : m.trails) SkyFire.THREADS.add(new SkyFire.Thread3(SkyFire.round(q.p()), (float) q.w0(), (float) q.w1(), (float) q.a()));
-        for (double[] q : m.puffs) SkyFire.PUFFS.add(q.length > 5 ? new float[]{(float) q[0], (float) q[1], (float) q[2], (float) q[3], (float) q[4], (float) q[5]} : new float[]{(float) q[0], (float) q[1], (float) q[2], (float) q[3], (float) q[4]}); SkyFire.FLARES.addAll(m.flares); SkyFire.FLASHES.addAll(m.flashes); SkyFire.PLATES.addAll(m.plates); SkyFire.plate = m.plateRgb;
+        for (double[] q : m.puffs) { float[] x = new float[q.length]; for (int i = 0; i < x.length; i++) x[i] = (float) q[i]; SkyFire.PUFFS.add(x); } SkyFire.FLARES.addAll(m.flares); SkyFire.FLASHES.addAll(m.flashes); SkyFire.PLATES.addAll(m.plates); SkyFire.plate = m.plateRgb;
         Map<String, SkyScript.Act> wet = new HashMap<>(); for (var a : m.cast) if (a.on && a.trail > 0) wet.put(a.key, a);
         if (!wet.isEmpty()) {
             int n = 19; double step = 0.037; Map<String, V3[][]> way = new HashMap<>(); for (String k : wet.keySet()) way.put(k, new V3[2][n]);
@@ -424,9 +424,9 @@ final class Sky {
     static void stills(boolean up, String only) {
         ready(up); List<String> want = only == null || only.isEmpty() ? null : List.of(only.split(","));
         for (int i = 0; i < film.size(); i++) {
-            var t = film.take(i); if (want != null && !want.contains(t.name())) continue;
+            var t = film.take(i); String asked = want == null ? t.name() : want.stream().filter(x -> x.equals(t.name()) || x.startsWith(t.name() + "@")).findFirst().orElse(null); if (asked == null) continue;
             try {
-                go(t.set()); hold(); run(() -> mc.particleEngine.clearParticles()); shot = i; double len = t.beats() * SkyScript.BEAT; long t0 = System.nanoTime(); int n = 0; double s = -0.9; double[] marks = t.beats() <= 1 ? new double[]{0.5} : new double[]{0.04, 0.5, 0.96}; int k = 0;
+                go(t.set()); hold(); run(() -> mc.particleEngine.clearParticles()); shot = i; double len = t.beats() * SkyScript.BEAT; long t0 = System.nanoTime(); int n = 0; double s = -0.9; double[] marks = asked.contains("@") ? java.util.Arrays.stream(asked.split("@")[1].split("\\+")).mapToDouble(Double::parseDouble).toArray() : t.beats() <= 1 ? new double[]{0.5} : new double[]{0.04, 0.5, 0.96}; int k = 0;      // "noon@.25+.4": at these parts of it
                 while (k < marks.length) { double to = marks[k] * len; while (s < to - 1e-6) { double d = Math.min(0.05, to - s); pass(d * t.pace()); s += d; picture(s, null); n++; } for (int j = 0; j < 4; j++) { pass(0.0005); picture(s, null); } still(String.format("st_%02d_%s_%d%s", i, t.name(), k, up ? "u" : ""), 92); k++; }
                 free(); say(String.format(Locale.ROOT, "still %s: %d pictures, %.2f s each", t.name(), n, (System.nanoTime() - t0) / 1e9 / Math.max(1, n)));
             } catch (Throwable e) { free(); say("WRONG: shot " + t.name() + ": " + e); e.printStackTrace(); }
