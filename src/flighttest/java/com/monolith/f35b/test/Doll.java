@@ -19,6 +19,8 @@ public final class Doll {
     public V3 handR, handL, footR, footL;
     /** After he has been drawn: his palms, his eyes, and which way his hands point. */
     public V3 palmR, palmL, face; public Quat gripR, gripL, gaze;
+    /** The suit and the helmet of the mod that he wears, or null; nothing smaller than this is drawn of them, in sixteenths; what he carries in both hands. */
+    public String suit, helm; public double least; public Wear.Arm arm; /** What shines in them does not. */ public boolean dim;
     public Doll(String skin) { this.skin = skin; }
 
     public Doll at(V3 p, double heading) { this.p = p; q = Quat.axisAngle(new V3(0, 1, 0), -Math.toRadians(heading)); return this; }
@@ -65,17 +67,20 @@ public final class Doll {
         V3 hips = new V3(0, 12 - hip, 0); Quat trunk = ry(twist).mul(rz(-side)).mul(rx(-lean));
         // the legs hang from the hips and not from the trunk
         for (int s = 1; s >= -1; s -= 2) {
-            V3 j = new V3(s * 1.95, 12 - hip, 0), goal = s > 0 ? footR : footL; Limb m = goal == null ? byAngles(j, s > 0 ? legR : legL, s, 6, -1) : byGoal(j, in(goal), new V3(s * .30, .1, -1), 6, 6, -1); int u = s > 0 ? 0 : 16, v = s > 0 ? 16 : 48, u2 = 0, v2 = s > 0 ? 32 : 48; limb(i, m, u, v, u2, v2, 4, -2, 0, 6, 1.0);
+            V3 j = new V3(s * 1.95, 12 - hip, 0), goal = s > 0 ? footR : footL; Limb m = goal == null ? byAngles(j, s > 0 ? legR : legL, s, 6, -1) : byGoal(j, in(goal), new V3(s * .30, .1, -1), 6, 6, -1); int u = s > 0 ? 0 : 16, v = s > 0 ? 16 : 48, u2 = 0, v2 = s > 0 ? 32 : 48; if (suit == null) { limb(i, m, u, v, u2, v2, 4, -2, 0, 6, 1.0); continue; }
+            String e = s > 0 ? "R" : "L"; i.push().move(m.joint).turn(m.upper); Wear.part(i, suit, "thigh" + e, new V3(s * 1.95, 12, 0), -99, 99, least, dim); i.pop(); i.push().move(m.knee).turn(m.lower); Wear.part(i, suit, "shin" + e, new V3(s * 1.95, 6, 0), -99, 99, least, dim); i.pop();
         }
+        if (arm != null) { i.push().move(hips).turn(rx(-lean)); V3[] h = Wear.arm(i, arm); i.pop(); handR = h[0]; handL = h[1]; }      // it lies where he points it, whichever way his shoulders are turned, and his hands go there
         i.push().move(hips).turn(trunk);
-        wrap(i, -4, 12, -2, 8, 12, 4, 16, 16, 0, 12, 0, true, true); wrap(i, -4, 12, -2, 8, 12, 4, 16, 32, 0, 12, .25, true, true);
+        if (suit != null) Wear.part(i, suit, "torso", new V3(0, 12, 0), -99, 99, least, dim); else { wrap(i, -4, 12, -2, 8, 12, 4, 16, 16, 0, 12, 0, true, true); wrap(i, -4, 12, -2, 8, 12, 4, 16, 32, 0, 12, .25, true, true); }
         int w = slim ? 3 : 4; V3[] palm = new V3[2]; Quat[] grip = new Quat[2];
         for (int s = 1; s >= -1; s -= 2) {
             V3 j = new V3(s * 5.0, 10, 0), goal = s > 0 ? handR : handL; Limb m = goal == null ? byAngles(j, s > 0 ? armR : armL, s, 4, 1) : byGoal(j, trunk.inv(in(goal).sub(hips)), new V3(s * .75, -.9, .35), 4, 5.2, 1);
-            limb(i, m, s > 0 ? 40 : 32, s > 0 ? 16 : 48, s > 0 ? 40 : 48, s > 0 ? 32 : 48, w, s > 0 ? -1 : 1 - w, 2, 6, .8); int n = s > 0 ? 0 : 1; i.push().move(m.knee).turn(m.lower); palm[n] = i.out(new V3(s * .5, -5.2, 0)); grip[n] = i.lies(); i.pop();
+            if (suit == null) limb(i, m, s > 0 ? 40 : 32, s > 0 ? 16 : 48, s > 0 ? 40 : 48, s > 0 ? 32 : 48, w, s > 0 ? -1 : 1 - w, 2, 6, .8);
+            else { String e = s > 0 ? "R" : "L"; i.push().move(m.joint).turn(m.upper); Wear.part(i, suit, "arm" + e, new V3(s * 5, 22, 0), 17.7, 99, least, dim); i.pop(); i.push().move(m.knee).turn(m.lower); Wear.part(i, suit, "arm" + e, new V3(s * 5, 18, 0), -99, 17.7, least, dim); i.pop(); } int n = s > 0 ? 0 : 1; i.push().move(m.knee).turn(m.lower); palm[n] = i.out(new V3(s * .5, -5.2, 0)); grip[n] = i.lies(); i.pop();
         }
         palmR = palm[0]; palmL = palm[1]; gripR = grip[0]; gripL = grip[1];
-        i.push().move(0, 12, 0).turn(ry(headYaw - twist * 0).mul(rx(headPitch)).mul(rz(-headRoll))); wrap(i, -4, 8, -4, 8, 8, 8, 0, 0, 0, 8, 0, true, true); wrap(i, -4, 8, -4, 8, 8, 8, 32, 0, 0, 8, .5, true, true); face = i.out(new V3(0, 4, -4)); gaze = i.lies(); Quat h = i.lies(); V3 head = i.out(V3.ZERO); i.pop(); i.pop(); i.pop();
+        i.push().move(0, 12, 0).turn(ry(headYaw - twist * 0).mul(rx(headPitch)).mul(rz(-headRoll))); if (helm == null) { wrap(i, -4, 8, -4, 8, 8, 8, 0, 0, 0, 8, 0, true, true); wrap(i, -4, 8, -4, 8, 8, 8, 32, 0, 0, 8, .5, true, true); } else Wear.part(i, "h_" + helm, "head", new V3(0, 24, 0), -99, 99, least, dim); face = i.out(new V3(0, 4, -4)); gaze = i.lies(); Quat h = i.lies(); V3 head = i.out(V3.ZERO); i.pop(); i.pop(); i.pop();
         if (eyes != null) { i.on(eyes, face, true); i.push().move(head).turn(h).size(PX * k); wrap(i, -4, 8, -4, 8, 8, 8, 0, 0, 0, 8, .05, false, false); i.pop(); }
     }
     /** A place of the world in his own sixteenths. */

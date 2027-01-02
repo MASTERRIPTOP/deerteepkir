@@ -21,7 +21,7 @@ public final class SkyScript {
     public static final class Act {
         public final String key, id; public V3 p = V3.ZERO; public Quat q = Quat.ID; public final double[] v = new double[COUNT]; public boolean on = true; public double cg, sweep;
         /** For a man: which way he looks, how far his legs have swung, whether he sits in another one of the cast. */
-        public double yaw, walked, pace; public String in; /** On the ground: how many metres it has gone; its wheels or its tracks have turned as far. */ public double gone;
+        public double yaw, walked, pace; public String in; /** The paint it wears, by its name in the mod; null: as it left the factory. */ public String coat; /** On the ground: how many metres it has gone; its wheels or its tracks have turned as far. */ public double gone;
         /** For what is wet in the air: half the span between the two threads off the wing tips, how much mist lies over the wing, how full the cone about it is that comes close to the sound. */
         public double trail, mist, cone;
         /** For everything that does not fly on wings: its channels by their own numbers; p is then the ground under it, as it was drawn on. */

@@ -154,7 +154,7 @@ def gripen():
     for x,y in ((78,84),(178,84),(128,150)): dr.polygon([(x-34,y+34),(x-40,y-22),(x-16,y+4),(x,y-34),(x+16,y+4),(x+40,y-22),(x+34,y+34)],fill=(232,196,56,255))
     stars(m,tre,(2.9,10.2),(7.4,.10),None,.75); m.add(text("239",(60,64,70)),"side",(11.4,2.2),.75,kinds=("fin",)); m.add(text("39",(60,64,70)),"side",(2.35,-.10),.42,parts=("body",)); m.add(monolith((84,90,98)),"side",(5.6,.10),.34,parts=("nacelle_*",))
     done("gripen",painter((118,126,132),(138,146,152),lines=(1.2,2.1,3.1,4.3,5.6,6.9,8.2,9.5,10.8,12.0),butts=(.4,1.1,1.9,2.7,3.5),fin_lines=(.9,1.6,2.3),marks=m,nose=(1.35,(104,112,118)),glass=((66,76,80),(140,154,158)),hot=12.4,nbutt=6,nozzle=((124,120,116),(74,68,64))),glass_alpha=98)
-for _n in ("h_jets2.py","h_jets3.py","h_jets4.py"): exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),_n),encoding="utf-8").read(),_n,"exec"))
+for _n in ("h_jets2.py","h_jets5.py","h_jets3.py","h_jets4.py"): exec(compile(open(os.path.join(os.path.dirname(os.path.abspath(__file__)),_n),encoding="utf-8").read(),_n,"exec"))
 if __name__=="__main__":
     if sys.argv[1]=="java": java()
     elif sys.argv[1]=="list": print(*Jt)

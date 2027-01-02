@@ -24,6 +24,9 @@ public final class Ink {
     private Sheet now; private V3 o = V3.ZERO; private Quat r = Quat.ID; private double k = 1; private final Deque<Object[]> was = new ArrayDeque<>();
 
     public Ink on(String tex, V3 at, boolean glow) { now = new Sheet(tex, at, glow); sheets.add(now); return this; }
+    /** The sheet that is being written on, and back to one that has been laid aside. */
+    public Sheet sheet() { return now; }
+    public Ink use(Sheet s) { now = s; return this; }
     public Ink push() { was.push(new Object[]{o, r, k}); return this; }
     public Ink pop() { Object[] w = was.pop(); o = (V3) w[0]; r = (Quat) w[1]; k = (Double) w[2]; return this; }
     public Ink home() { o = V3.ZERO; r = Quat.ID; k = 1; return this; }

@@ -27,7 +27,7 @@ public record Camo(int style, int[] colours, float size) {
         add("aggressor", SPLINTER, 1f, 0x40658c, 0x6e93b2, 0x243850, 0xa4bccd); add("zebra", DAZZLE, 1f, 0xdcdcd4, 0x26282a, 0x1a1b1c, 0xc4c6c0); add("monolith", LINES, .9f, 0x181a1e, 0x21252b, 0x101215, 0x27a6c8); add("ember", LINES, .8f, 0x1a1a1b, 0x2a1713, 0x101010, 0xd0512c); add("gold", HEX, .7f, 0xc69f33, 0x98731f, 0x6d5116, 0xeacf78);
         // 9.10: for the snow and for the cities
         add("frost", SPLINTER, .9f, 0xe4e9ec, 0xbccad4, 0x8fa2b0, 0xf7f9fa); add("blizzard", FLECK, 1f, 0xe1e5e6, 0xf4f6f6, 0xa3acaf, 0x575e61); add("tundra", PATCH, 1.25f, 0xd3d7d2, 0x8d8769, 0x5c5b45, 0xf0f2ee); add("irbis", SPOTS, 1f, 0xd2d6d5, 0xa3a8a8, 0x2f3437, 0xf0f2f1);
-        add("concrete", PATCH, 1.2f, 0x8c8f8d, 0x717573, 0x565a58, 0xa6a9a7); add("berlin", BLOCKS, 1f, 0x8b8e90, 0x5d4b3c, 0x2f3133, 0xd9d9d3); add("asphalt", HEX, .8f, 0x3b3e41, 0x2c2f32, 0x202224, 0x4f5356); add("brick", BLOCKS, .55f, 0x7c4a3a, 0x673d30, 0x8f8a84, 0x4a352e);
+        add("zone", PATCH, 1.5f, 0xa3a6a1, 0x6b7071, 0x34393c, 0xcfd1cb); add("concrete", PATCH, 1.2f, 0x8c8f8d, 0x717573, 0x565a58, 0xa6a9a7); add("berlin", BLOCKS, 1f, 0x8b8e90, 0x5d4b3c, 0x2f3133, 0xd9d9d3); add("asphalt", HEX, .8f, 0x3b3e41, 0x2c2f32, 0x202224, 0x4f5356); add("brick", BLOCKS, .55f, 0x7c4a3a, 0x673d30, 0x8f8a84, 0x4a352e);
     }
     /** Of the names, those that uniforms are made in too come first; "" is the paint of the factory. */
     public static final List<String> NAMES; static { NAMES = new ArrayList<>(READY.keySet()); NAMES.add(0, ""); }

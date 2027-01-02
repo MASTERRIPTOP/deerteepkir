@@ -180,6 +180,9 @@ def flag(rows,vertical=False):
 def monolith(col=(214,40,44)):
     """the hexagon of the arsenal"""
     i,d=_img(256,256); H=lambda r:[(128+math.cos(math.radians(60*k+30))*r,128+math.sin(math.radians(60*k+30))*r) for k in range(6)]; d.polygon(H(124),fill=col+(255,)); d.polygon(H(98),fill=(0,0,0,0)); d.polygon([(128-46,176),(128-46,84),(128,130),(128+46,84),(128+46,176),(128+22,176),(128+22,138),(128,162),(128-22,138),(128-22,176)],fill=col+(255,)); return i
+def letters(key,L,on=("top","belly","skin","fin")):
+    """Words for pixel.py on both sides of a machine: part, text, place along it and height (as the mesh has them), size of one dot, colour, from how far off the middle."""
+    os.makedirs("/tmp/raw",exist_ok=True); json.dump(dict(signs={},on=list(on),marks=[dict(t=t,i=2,j=1,n=0,sg=g,x=z,y=y,h=5*e,turn=False,fl=-g,up=1,col=list(c),e=e,part=p,min=q) for p,t,z,y,e,c,q in L for g in (-1,1)]),open("/tmp/raw/%s.words.json"%key,"w"),ensure_ascii=False)
 class Marks:
     def __init__(m): m.l=[]
     def add(m,img,where,c,w,h=None,parts=None,kinds=None,test=None,sides=(-1,1),a=1.,turn=0):

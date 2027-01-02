@@ -156,7 +156,8 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
             return k < shown[i] - (int) Math.ceil(shown[i] * s.load[i] / (double) s.max[i]);
         }
         if (n.startsWith("pilot_") || n.equals("cab")) return CabinMesh.of(key) != null;            // real people and real instruments instead
-        if (key.equals("a10") && (n.equals("wheel_l") || n.equals("wheel_r"))) return false;      // they stick out of the pods even when up
+        if ((key.equals("a10") || key.equals("il2")) && (n.equals("wheel_l") || n.equals("wheel_r"))) return false;      // they stick out of the pods even when up
+        if (key.equals("il2") && n.endsWith("nose")) return false;          // and this one never leaves its place
         return s.v[GEAR] < 0.03f && (n.startsWith("gear_") || n.startsWith("wheel"));
     }
 
@@ -226,7 +227,7 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
             case "stab_l", "stab_r" -> turn(ps, p, -22f * v[ELEV] + side * 5f * v[AIL]);
             case "aileron_l", "aileron_r" -> turn(ps, p, side * 20f * v[AIL] + 8f * v[FLAPS] - 25f * dump);
             case "flap2_l", "flap2_r" -> turn(ps, p, 25f * v[FLAPS] * (1 - dump));
-            case "prop" -> about(ps, p, 0, 0, 1, s.ageInTicks * (9f + 52f * v[N1]) * (v[N1] > 0.01f ? 1 : 0));
+            case "prop" -> about(ps, p, 0, 0, 1, com.monolith.f35b.client.trailer.Film.on && key.equals("il2") ? com.monolith.f35b.client.trailer.Film.prop : s.ageInTicks * (9f + 52f * v[N1]) * (v[N1] > 0.01f ? 1 : 0));
             case "flap_l", "flap_r" -> turn(ps, p, 25f * v[FLAPS] * (1 - dump) + side * 14f * v[AIL] - 20f * dump);
             case "lef_l", "lef_r" -> turn(ps, p, -25f * v[LEF]);
             case "levcon_l", "levcon_r" -> turn(ps, p, -22f * v[LEF]);
@@ -265,11 +266,11 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
             case "fanExit_l", "fanExit_r" -> turn(ps, p, -side * 80f * lift);
             case "rollpost_l", "rollpost_r" -> turn(ps, p, side * 80f * lift);
             case "liftfan" -> turn(ps, p, s.fanSpin);
-            case "gear_nose", "gear_l", "gear_r" -> { squat(ps, n.substring(5), v, 0.5f); turn(ps, p, 90f * up); }
+            case "gear_nose", "gear_l", "gear_r" -> { squat(ps, n.substring(5), v, 0.5f); if (!stays(n)) turn(ps, p, 90f * up); }
             case "wheel_nose", "wheel_l", "wheel_r" -> {
                 String leg = n.substring(6);
                 squat(ps, leg, v, 1f);                            // suspension travel
-                if (m.get("gear_" + leg) != null) turn(ps, m.get("gear_" + leg), 90f * up);
+                if (m.get("gear_" + leg) != null && !stays(n)) turn(ps, m.get("gear_" + leg), 90f * up);
                 turn(ps, p, -s.wheelSpin);
             }
             case "wheelA_l", "wheelA_r", "wheelB_l", "wheelB_r", "wheelC_l", "wheelC_r" -> {
@@ -285,7 +286,7 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
                 if (key.equals("a10")) turn(ps, p, 42f * o);                   // hinged at the back
                 else if (key.equals("tu160") || key.equals("il76") || key.equals("c17")) break;         // a real flight deck: they come in through the hull
                 else if (p.axis.z > 0.5f) turn(ps, p, -82f * o);                    // swings to the side
-                else if (key.equals("spitfire")) ps.translate(0f, 0.03f * o, 0.62f * o);
+                else if (key.equals("spitfire") || key.equals("il2")) ps.translate(0f, 0.03f * o, 0.62f * o);
                 else if (key.equals("an2") || m.get("gear_nl") != null) break;
                 else if (key.equals("su57") || key.equals("su47")) ps.translate(0f, 0.05f * o, o);  // Su-57: slides aft
                 else turn(ps, p, -50f * o);                       // the axis of the mesh knows which end is hinged
@@ -294,6 +295,8 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
         }
     }
 
+    /** A tail wheel that does not fold. */
+    private boolean stays(String n) { return key.equals("il2") && n.endsWith("nose"); }
     /** The mesh is drawn as it sits parked; more or less load moves the wheels relative to that. */
     private static void squat(PoseStack ps, String leg, float[] v, float share) {
         float c = v[leg.equals("nose") ? STRUT_N : leg.equals("l") ? STRUT_L : STRUT_R];

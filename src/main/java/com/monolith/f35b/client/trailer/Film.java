@@ -40,6 +40,8 @@ public final class Film {
     public static Vec3 eye = Vec3.ZERO;
     /** Degrees; the roll is a quarter turn for an upright film. */
     public static float yaw, pitch, roll, fov = 70;
+    /** How far the propeller of the old one on the plinth has turned, in degrees. */
+    public static float prop;
     private static float white, black;
     /** The mist of the shot, for the mixin that makes it: whether there is any, where it begins and where nothing is seen any more, its colour and how much of that is its own. */
     public static boolean fog; public static float fogFrom, fogTo, fogOwn; public static int fogRgb;

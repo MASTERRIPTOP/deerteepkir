@@ -281,7 +281,7 @@ def java():
         p=AS+"lang/%s.json"%{"ru":"ru_ru","en":"en_us"}[q]; d=json.load(open(p))
         for id,(k,_) in H_.items():
             for w in("entity","item"): d["%s.monolith_f35b.%s"%(w,id)]=k[q]
-        for a,ru,en in(("ataka","Атака: %s","Ataka: %s"),("minigun","Миниган 7,62: %s","7.62 minigun: %s"),("gun20","20 мм: %s","20 mm: %s"),("tow","TOW: %s","TOW: %s"),("water","Вода %s%%","Water %s%%"),("none","",""),("shturm","Штурм: %s","Shturm: %s"),("stinger","Стингер: %s","Stinger: %s")): d.setdefault("hud.monolith_f35b."+a,ru if q=="ru" else en)
+        for a,ru,en in(("ataka","Атака: %s","Ataka: %s"),("minigun","Миниган 7,62: %s","7.62 minigun: %s"),("gun20","20 мм: %s","20 mm: %s"),("tow","TOW: %s","TOW: %s"),("water","Вода %s%%","Water %s%%"),("none","",""),("shturm","Штурм: %s","Shturm: %s"),("stinger","Стингер: %s","Stinger: %s"),("ingwe","Ингве: %s","Ingwe: %s")): d.setdefault("hud.monolith_f35b."+a,ru if q=="ru" else en)
         json.dump(d,open(p,"w"),ensure_ascii=False,indent=2)
     for id in H_: json.dump({"model":{"type":"minecraft:model","model":"monolith_f35b:item/"+id}},open(AS+"items/%s.json"%id,"w"),indent=2); json.dump({"parent":"minecraft:item/generated","textures":{"layer0":"monolith_f35b:item/"+id}},open(AS+"models/item/%s.json"%id,"w"),indent=2)
     json.dump(list(H_),open(os.path.join(os.path.dirname(os.path.abspath(__file__)),"h_helis.json"),"w")); print(len(H_),"helicopters")

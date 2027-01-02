@@ -2,7 +2,7 @@
 import sys
 from preview_mesh import *
 import preview_mesh as PM
-SPEC={"mi24":(4.08,5),"ah64":(3.92,4),"rah66":(3.52,5),"ec665":(3.86,4),"mi26":(7.62,8),"grom":(3.62,4,4.66)}
+SPEC={"mi24":(4.08,5),"superhind":(4.08,5),"ah64":(3.92,4),"rah66":(3.52,5),"ec665":(3.86,4),"mi26":(7.62,8),"grom":(3.62,4,4.66)}
 def rotors(ang=12.,cone=2.):
     base={k:PM.F.pop(k) for k in("hub","blade")}; [PM.F.pop(k,None) for k in("disc@glass","tdisc@glass")]; V0,N0,T0=PM.V,PM.N,PM.T; vs,ns,ts=[V0],[N0],[T0];off=[len(V0)];new=[]; y,n=SPEC[KEY][:2]
     def put(k,R):
@@ -17,5 +17,5 @@ if __name__=="__main__":
     rotors(); v=view
     sheet(sys.argv[1],[[v(-140,12,1200,640)],[v(90,0,1200,480)],[v(38,18,1200,640)],[v(180,89.9,600,620),v(180,2,600,420)]],1200)
     if len(sys.argv)>2:
-        P={"mi24":{"cabup_r":95,"cablo_r":-95,"cabup_l":-95,"cablo_l":95},"rah66":{"bay_r":116,"bay_l":-116}}.get(KEY,{})
+        P={"mi24":{"cabup_r":95,"cablo_r":-95,"cabup_l":-95,"cablo_l":95},"superhind":{"cabup_r":95,"cablo_r":-95,"cabup_l":-95,"cablo_l":95},"rah66":{"bay_r":116,"bay_l":-116}}.get(KEY,{})
         sheet(sys.argv[2],[[v(-145,12,1000,700,zoom=2.8,cen=(0,1.9,-3.6))],[v(-75,4,1000,640,zoom=2.6,cen=(1.5,1.6,0),pose=P)],[v(150,8,1000,640,zoom=2.6,cen=(0,2.6,7))]],1000)

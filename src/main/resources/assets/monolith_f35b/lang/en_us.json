@@ -2819,6 +2819,7 @@
   "item.monolith_f35b.round_kh22": "Kh-22 missile",
   "item.monolith_f35b.round_zircon": "Zircon missile",
   "item.monolith_f35b.round_gbu27": "GBU-27 guided bomb",
+  "look.monolith_f35b.camo_zone": "zone",
   "hud.monolith_f35b.tilt_up": "%s: straight up",
   "hud.monolith_f35b.tilt_go": "%s: propellers forward · %s: down",
   "hud.monolith_f35b.tilt_back": "%s: propellers up, to land",
@@ -2994,5 +2995,12 @@
   "menu.monolith_f35b.guide.space.text": "One launch pad is enough, and it wants level ground: 19 by 19 and a clear sky. Use it on the ground, and the pad and its tower build themselves.\nBring the parts in order: first stage, boosters, second stage, satellite. Then 16 cans of kerosene: crouch, and all of them go in at once.\nUse an empty hand twice, and the count begins, one minute. Go well away. An empty hand during the count calls it off.\nA satellite lives for seven days and is worked from the PDA, Space. The Eye photographs any place and shows for a minute who is there. The Link keeps the drones and launchers of your country safe from jammers. The Hammer strikes a point on the map six times from orbit.\nA stranger's satellite is brought down by an S-500: raise the tubes, stand beside it and press Shoot down in the same program.",
   "death.attack.monolith_f35b.shell": "%1$s was blown to pieces by %2$s",
   "death.attack.monolith_f35b.shell.player": "%1$s was blown to pieces by %2$s",
-  "death.attack.monolith_f35b.shell.item": "%1$s was blown to pieces by %2$s"
+  "death.attack.monolith_f35b.shell.item": "%1$s was blown to pieces by %2$s",
+  "entity.monolith_f35b.superhind": "Mi-24 Super Hind",
+  "item.monolith_f35b.superhind": "Mi-24 Super Hind",
+  "hud.monolith_f35b.ingwe": "Ingwe: %s",
+  "entity.monolith_f35b.il2": "Il-2 Shturmovik",
+  "item.monolith_f35b.il2": "Il-2 Shturmovik",
+  "hud.monolith_f35b.w_vya23": "VYa-23",
+  "hud.monolith_f35b.w_rs82": "RS-82"
 }

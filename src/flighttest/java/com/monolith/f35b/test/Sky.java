@@ -252,7 +252,7 @@ final class Sky {
         Entity e = CAST.get(a.key); if (e != null && !e.isRemoved() && a.id.equals(ROLE.get(a.key))) return e;
         if (e != null) drop(e);
         String id = a.id.equals("rip") ? "soldier" : a.id.startsWith("shell:") ? "shell" : a.id; var t = BuiltInRegistries.ENTITY_TYPE.getValue(MonolithF35B.id(id)); e = t.create(mc.level, EntitySpawnReason.COMMAND); if (e == null) throw new IllegalStateException("no " + id);
-        e.setId(number++); e.setPos(a.p.x, a.p.y, a.p.z); mc.level.addEntity(e); if (e instanceof AircraftEntity j) j.rails = true; if (e instanceof SoldierEntity m) { m.star(); m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, bare()); } CAST.put(a.key, e); ROLE.put(a.key, a.id); return e;
+        e.setId(number++); e.setPos(a.p.x, a.p.y, a.p.z); mc.level.addEntity(e); if (e instanceof AircraftEntity j) j.rails = true; if (a.coat != null) e.setAttached(com.monolith.f35b.suit.Livery.TYPE, new com.monolith.f35b.suit.Livery("none", a.coat)); if (e instanceof SoldierEntity m) { m.star(); m.setItemSlot(net.minecraft.world.entity.EquipmentSlot.HEAD, bare()); } CAST.put(a.key, e); ROLE.put(a.key, a.id); return e;
     }
     /** A thing for the head that has no shape: whoever wears it is given no pilot's helmet, and his face is seen. */
     private static net.minecraft.world.item.ItemStack bare() {
@@ -267,7 +267,7 @@ final class Sky {
         for (SkyScript.Act a : m.cast) {
             if (!a.on) continue; if (a.id.equals("missile")) { if (CAST.get("foe") instanceof AircraftEntity of) SkyFire.ARROWS.add(new SkyFire.Arrow(a.p, a.q, of)); continue; }
             if (a.id.startsWith("mesh:")) { things.add(a); continue; }
-            here.add(a.key); Entity e = body(a);
+            here.add(a.key); Entity e = body(a); if (a.id.equals("il2")) Film.prop = (float) (a.walked % 360);
             if (e instanceof AircraftEntity j) {
                 at(j, a.p, a.q); for (int i = 4; i < SkyScript.COUNT; i++) if (i < 29 || i > 31) vis(j, i, a.v[i]); if (j.vis[AircraftEntity.AB] > 0.02f) { SkyFire.LIT.put(j, j.vis[AircraftEntity.AB]); vis(j, AircraftEntity.AB, 0.45); } j.fanSpinPrev = j.fanSpin = (float) (now / 1e9 * 1400 * a.v[SkyScript.FAN] % 3600);
                 if (j instanceof com.monolith.f35b.entity.JetEntity w) w.sweep = w.sweepOld = (float) a.sweep; j.wheelRoll = j.wheelRollOld = (float) (a.walked % 3600);
@@ -405,7 +405,8 @@ final class Sky {
     private static void picture(double s, Runnable first) {
         frame(() -> { if (first != null) first.run(); shown = s; place = () -> put(film.within(shot, shown)); place.run(); });
         if (fresh) { fresh = false; for (int i = 0; i < 40; i++) { frame(() -> place.run()); if (get(() -> mc.levelRenderer.hasRenderedAllSections()) && i > 2) break; } }
-        else for (int i = 0; i < 14 && !get(() -> mc.levelRenderer.hasRenderedAllSections()); i++) frame(() -> place.run());                 // land that has just come into sight is drawn before the picture is taken
+        else for (int i = 0; i < 14 && !get(() -> mc.levelRenderer.hasRenderedAllSections()); i++) frame(() -> place.run());
+        for (int i = 0; i < 400 && get(() -> com.monolith.f35b.client.suit.Liveries.busy()); i++) { sleep(10); frame(() -> place.run()); }      // the paint has to be dry                 // land that has just come into sight is drawn before the picture is taken
     }
     private static boolean ticking;
     private static void ticks() {
@@ -427,7 +428,7 @@ final class Sky {
             var t = film.take(i); String asked = want == null ? t.name() : want.stream().filter(x -> x.equals(t.name()) || x.startsWith(t.name() + "@")).findFirst().orElse(null); if (asked == null) continue;
             try {
                 go(t.set()); hold(); run(() -> mc.particleEngine.clearParticles()); shot = i; double len = t.beats() * SkyScript.BEAT; long t0 = System.nanoTime(); int n = 0; double s = -0.9; double[] marks = asked.contains("@") ? java.util.Arrays.stream(asked.split("@")[1].split("\\+")).mapToDouble(Double::parseDouble).toArray() : t.beats() <= 1 ? new double[]{0.5} : new double[]{0.04, 0.5, 0.96}; int k = 0;      // "noon@.25+.4": at these parts of it
-                while (k < marks.length) { double to = marks[k] * len; while (s < to - 1e-6) { double d = Math.min(0.05, to - s); pass(d * t.pace()); s += d; picture(s, null); n++; } for (int j = 0; j < 4; j++) { pass(0.0005); picture(s, null); } still(String.format("st_%02d_%s_%d%s", i, t.name(), k, up ? "u" : ""), 92); k++; }
+                while (k < marks.length) { double to = marks[k] * len; if (to - s > 1.0) s = to - 1.0; while (s < to - 1e-6) { double d = Math.min(0.05, to - s); pass(d * t.pace()); s += d; picture(s, null); n++; } for (int j = 0; j < 4; j++) { pass(0.0005); picture(s, null); } still(String.format("st_%02d_%s_%d%s", i, t.name(), k, up ? "u" : ""), 92); k++; }
                 free(); say(String.format(Locale.ROOT, "still %s: %d pictures, %.2f s each", t.name(), n, (System.nanoTime() - t0) / 1e9 / Math.max(1, n)));
             } catch (Throwable e) { free(); say("WRONG: shot " + t.name() + ": " + e); e.printStackTrace(); }
             strike();

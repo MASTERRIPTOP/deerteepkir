@@ -8,10 +8,9 @@ R = os.path.join(os.path.dirname(__file__), '..', 'src/main/resources')
 M = R + '/assets/monolith_f35b/meshes/'
 
 def bounds(key):
-    v, g, out = [], 'mesh', {}
-    for l in open(M + key + '.obj'):
-        if l.startswith('v '): v.append(tuple(map(float, l.split()[1:4])))
-        elif l.startswith('g '): g = l[2:].strip()
+    L, g, out = open(M + key + '.obj').read().split('\n'), 'mesh', {}; v = [tuple(map(float, l.split()[1:4])) for l in L if l.startswith('v ')]
+    for l in L:
+        if l.startswith('g '): g = l[2:].strip()
         elif l.startswith('f '):
             b = out.setdefault(g, [1e9] * 3 + [-1e9] * 3)
             for t in l.split()[1:]:

@@ -135,6 +135,8 @@ def mi24(key="mi24"):
     c.mfd("body",f.sub(-.255,.06),.19,"cam"); c.mfd("body",f.sub(.255,.06),.19,"map"); c.panel("body",f.sub(-.255,-.115,.001),.18,"arms_ru",.12); c.panel("body",f.sub(.255,-.115,.001),.18,"radio_ru",.12); t.console(-1,RU("arms","elec","cb")); t.console(1,RU("cdu","lights","cb")); t.back(2.02,"quilt",.38); seat_heli(c,G,armour=False,floor=1.08); crew(c,G,"heli",hands[0],hands[1]); pedals(c,0,G[1]-1.08,zf2-.02)
     c.finish(extra=hull(key,(-.9,.6,-6),(.9,3,-2.4)))
 @cab
+def superhind(): mi24("superhind")
+@cab
 def ah64(key="ah64"):
     W=lerp([(-3.83,.40),(-3.17,.47),(-2.6,.49),(-2.03,.49),(-1.4,.46),(-1.1,.45)]); Y=lerp([(-3.83,1.84),(-3.17,1.90),(-2.6,1.99),(-2.53,2.01),(-2.03,2.15),(-1.4,2.41),(-1.1,2.49)]); P,G=V(0,2.78,-1.86),V(0,2.28,-2.98); zf1,zb1,zf2,zb2=-2.47,-1.42,-3.58,-2.60
     clip(key,("seat","pilot_l","pilot_r"),[dict(poly=outline(W,zf2-.10,zb1),y0=1.18,y1=2.50,only=("body",))]); c=Cabin(key); c.part("body")
@@ -248,6 +250,8 @@ def gripen(): fj("gripen")
 def me262(): fj("me262")
 @cab
 def spitfire(): fj("spitfire")
+@cab
+def il2(): fj("il2")
 def two(key,dz,dy,**k):
     j=COCK[key]; E=V(*j["E"]); tandem(key,E,E+V(0,dy,dz),j["W"],j["Y"],j["ru"],wall=j["wall"] if j["wall"] in ("black","dark","grey","turqr","turq") else None,throttles=j["throttles"],hudy=j["hudy"],**k)
 @cab
