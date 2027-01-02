@@ -211,7 +211,7 @@ public final class Charges {
             var s = l.getBlockState(p);
             if (s.isAir()) continue;
             if (s.getDestroySpeed(l, p) < 0 || s.getBlock().getExplosionResistance() >= 1000 || War.safe(l, p)) return;
-            l.destroyBlock(p, false);
+            com.monolith.f35b.war.Heal.open(); l.destroyBlock(p, false); com.monolith.f35b.war.Heal.shut();
         }
     }
 }

@@ -32,7 +32,7 @@ public final class HeadRenderer implements BlockEntityRenderer<Searchlight.Head,
     public static void tick(Searchlight.Head h) {
         h.step(); var mc = Minecraft.getInstance(); if (!h.lit() || mc.player == null || mc.level == null) return; double far = mc.player.getEyePosition().distanceTo(h.eye()); boolean big = h.big(); if (far > (big ? 190 : 110)) return;
         double a = Math.toRadians(h.yawAt), b = Math.toRadians(h.pitchAt), x = -Math.sin(a) * Math.cos(b), y = -Math.sin(b), z = Math.cos(a) * Math.cos(b), out = big ? .62 : .38; Vec3 e = h.eye();
-        Shine.search(h.getBlockPos(), big ? 130 : 56, big ? 6.5f : 10, 1f, .97f, .88f, big ? 3.4f : 2.2f, big ? 74 : 26, e.x + x * out, e.y + y * out, e.z + z * out, x, y, z);
+        Shine.search(h.getBlockPos(), big ? 130 : 56, big ? 6.5f : 10, 1f, .97f, .88f, big ? 13f : 6f, big ? 74 : 26, e.x + x * out, e.y + y * out, e.z + z * out, x, y, z);
     }
     @Override public State createRenderState() { return new State(); }
     @Override

@@ -229,7 +229,8 @@ public final class Strikes {
         }
     }
 
-    public static void blast(ServerLevel l, Vec3 hit, int kind, Entity vehicle, Entity gunner) {
+    public static void blast(ServerLevel l, Vec3 hit, int kind, Entity vehicle, Entity gunner) { com.monolith.f35b.war.Heal.open(); try { blown(l, hit, kind, vehicle, gunner); } finally { com.monolith.f35b.war.Heal.shut(); } }
+    private static void blown(ServerLevel l, Vec3 hit, int kind, Entity vehicle, Entity gunner) {
         if (kind == 6) { father(l, hit, vehicle, gunner); return; }
         boolean deep = kind == 5, light = kind == 4, heavy = kind == 1 || deep;
         Vec3 at = heavy ? pierce(l, hit, deep ? 14 : 3, deep ? 40 : 16) : hit;

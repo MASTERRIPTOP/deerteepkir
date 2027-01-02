@@ -51,6 +51,7 @@ public final class LifeClient {
         HudElementRegistry.addLast(MonolithF35B.id("life_hud"), LifeClient::hud);
         EntityRendererRegistry.register(DragEntity.TYPE, NoopRenderer::new);
         Farm.BLOCKS.values().forEach(b -> BlockRenderLayerMap.putBlock(b, ChunkSectionLayer.CUTOUT));
+        ClientPlayConnectionEvents.JOIN.register((h, out, mc) -> Year.know(h.registryAccess()));
         ClientPlayConnectionEvents.DISCONNECT.register((h, mc) -> mc.execute(() -> { Life.mine = null; Evac.pulling = false; Life.downHere.clear(); Life.looks.clear(); me = new Body(); REDRAW.clear(); step = -99; if (mc.getSingleplayerServer() == null) { Year.on = false; Year.frost = false; } }));
     }
 

@@ -13,6 +13,7 @@ import net.minecraft.nbt.NbtOps;
 import net.minecraft.network.chat.ClickEvent;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.LevelResource;
@@ -30,53 +31,88 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ConcurrentHashMap;
 
 /** What everybody carried a while ago: written down every few minutes, when he comes, goes and dies, and given back by the staff. What he has at that moment is written down first, so that this too can be undone. */
 public final class Rollback {
     private Rollback() { }
-    private static final int MOST = 40;
-    /** The newest first. */
-    private static final Map<UUID, List<CompoundTag>> BOOK = new HashMap<>();
+    private static final int MOST = 60;
+    /** One player's: the newest first; and what waits for him till he comes. */
+    static final class Book { String name = ""; final List<CompoundTag> snaps = new ArrayList<>(); CompoundTag due; }
+    /** Those who are in the game. */
+    private static final Map<UUID, Book> BOOK = new HashMap<>();
+    /** What is on its way to the disk. */
+    private static final Map<UUID, CompoundTag> LATE = new ConcurrentHashMap<>();
 
     static void init() {
-        ServerPlayConnectionEvents.JOIN.register((h, out, s) -> snap(h.getPlayer(), "вход"));
+        ServerPlayConnectionEvents.JOIN.register((h, out, s) -> come(h.getPlayer()));
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> { snap(h.getPlayer(), "выход"); BOOK.remove(h.getPlayer().getUUID()); });
         ServerLivingEntityEvents.ALLOW_DEATH.register((e, src, n) -> { if (e instanceof ServerPlayer p) snap(p, "смерть"); return true; });
         ServerTickEvents.END_SERVER_TICK.register(s -> { int m = Conf.main.keep_inventory_minutes; if (m > 0 && s.getTickCount() % (m * 1200) == 600) for (ServerPlayer p : s.getPlayerList().getPlayers()) snap(p, "по часам"); });
-        ServerLifecycleEvents.SERVER_STOPPED.register(s -> BOOK.clear());
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { for (UUID id : List.copyOf(LATE.keySet())) put(s, id, LATE.get(id)); BOOK.clear(); TEST.clear(); });
     }
+    /** He comes: what the staff has given back to him in his absence is his now. */
+    private static void come(ServerPlayer p) {
+        Book b = book(p); CompoundTag due = b.due; snap(p, "вход"); if (due == null) return; b.due = null; snap(p, "до отката"); int k = give(p, due); write(p.level().getServer(), p.getUUID(), b); War.note(p, "Тебе вернули вещи: " + k, "Your things are back: " + k);
+    }
+
+    // ------------------------------------------------------------------ the book
     private static Path file(MinecraftServer s, UUID id) { return s.getWorldPath(LevelResource.ROOT).resolve("monolith").resolve("inventories").resolve(id + ".dat"); }
-    private static List<CompoundTag> book(ServerPlayer p) {
-        return BOOK.computeIfAbsent(p.getUUID(), id -> {
-            List<CompoundTag> l = new ArrayList<>(); Path f = file(p.level().getServer(), id); if (Files.isRegularFile(f)) try { for (var x : NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap()).getListOrEmpty("snaps")) if (x instanceof CompoundTag c) l.add(c); } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] inventories: " + f + ": " + e); } return l;
-        });
+    static Book book(ServerPlayer p) { Book b = BOOK.computeIfAbsent(p.getUUID(), id -> load(p.level().getServer(), id)); b.name = p.getGameProfile().name(); return b; }
+    /** Of somebody who may not be here. */
+    static Book book(MinecraftServer s, UUID id) { Book b = BOOK.get(id); return b != null ? b : load(s, id); }
+    private static Book load(MinecraftServer s, UUID id) {
+        Book b = new Book(); CompoundTag o = LATE.get(id); Path f = file(s, id); if (o == null && Files.isRegularFile(f)) try { o = NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap()); } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] inventories: " + f + ": " + e); }
+        if (o != null) { b.name = o.getStringOr("name", ""); for (var x : o.getListOrEmpty("snaps")) if (x instanceof CompoundTag c) b.snaps.add(c); if (o.get("due") instanceof CompoundTag c) b.due = c; } return b;
     }
-    /** Writes down what he has now, unless it is what was written down last. */
+    private static void write(MinecraftServer s, UUID id, Book b) {
+        CompoundTag o = new CompoundTag(); ListTag all = new ListTag(); all.addAll(b.snaps); o.put("snaps", all.copy()); o.putString("name", b.name); if (b.due != null) o.put("due", b.due.copy()); LATE.put(id, o); CompletableFuture.runAsync(() -> put(s, id, o));
+    }
+    private static synchronized void put(MinecraftServer s, UUID id, CompoundTag o) {
+        if (o == null || LATE.get(id) != o) return; Path f = file(s, id); try { Files.createDirectories(f.getParent()); Path n = f.resolveSibling(f.getFileName() + ".new"); NbtIo.writeCompressed(o, n); Files.move(n, f, StandardCopyOption.REPLACE_EXISTING); } catch (IOException e) { System.err.println("[monolith_f35b] inventories: " + e); } LATE.remove(id, o);
+    }
+    /** Writes down what he has now, unless it is what was written down last; a death is written down always. */
     public static void snap(ServerPlayer p, String why) {
         if (Conf.main.keep_inventory_minutes <= 0 || p.level().getServer() == null || Arena.here(p.level())) return; var ops = p.level().getServer().registryAccess().createSerializationContext(NbtOps.INSTANCE); ListTag l = new ListTag(); var v = p.getInventory();
         try { for (int i = 0; i < v.getContainerSize(); i++) { ItemStack a = v.getItem(i); if (a.isEmpty()) continue; CompoundTag c = new CompoundTag(); c.putInt("s", i); c.put("i", ItemStack.CODEC.encodeStart(ops, a).getOrThrow()); l.add(c); } } catch (RuntimeException e) { System.err.println("[monolith_f35b] inventories: " + p.getGameProfile().name() + ": " + e); return; }
-        List<CompoundTag> b = book(p); if (b.isEmpty() ? l.isEmpty() : b.get(0).getListOrEmpty("items").equals(l)) return;
-        CompoundTag t = new CompoundTag(); t.put("items", l); t.putLong("at", System.currentTimeMillis()); t.putString("why", why); t.putInt("x", p.getBlockX()); t.putInt("y", p.getBlockY()); t.putInt("z", p.getBlockZ()); t.putString("d", p.level().dimension().identifier().getPath()); b.add(0, t); while (b.size() > MOST) b.remove(b.size() - 1);
-        CompoundTag o = new CompoundTag(); ListTag all = new ListTag(); all.addAll(b); o.put("snaps", all.copy()); o.putString("name", p.getGameProfile().name()); Path f = file(p.level().getServer(), p.getUUID());
-        CompletableFuture.runAsync(() -> { synchronized (Rollback.class) { try { Files.createDirectories(f.getParent()); Path n = f.resolveSibling(f.getFileName() + ".new"); NbtIo.writeCompressed(o, n); Files.move(n, f, StandardCopyOption.REPLACE_EXISTING); } catch (IOException e) { System.err.println("[monolith_f35b] inventories: " + e); } } });
+        Book b = book(p); if (why.equals("смерть") ? l.isEmpty() : b.snaps.isEmpty() ? l.isEmpty() : b.snaps.get(0).getListOrEmpty("items").equals(l)) return;
+        CompoundTag t = new CompoundTag(); t.put("items", l); t.putLong("at", System.currentTimeMillis()); t.putString("why", why); t.putInt("x", p.getBlockX()); t.putInt("y", p.getBlockY()); t.putInt("z", p.getBlockZ()); t.putString("d", p.level().dimension().identifier().getPath()); b.snaps.add(0, t); while (b.snaps.size() > MOST) b.snaps.remove(b.snaps.size() - 1);
+        write(p.level().getServer(), p.getUUID(), b);
     }
-    private static List<ItemStack> things(ServerPlayer p, CompoundTag t, List<Integer> at) { var ops = p.level().getServer().registryAccess().createSerializationContext(NbtOps.INSTANCE); List<ItemStack> l = new ArrayList<>(); for (var x : t.getListOrEmpty("items")) if (x instanceof CompoundTag c) ItemStack.CODEC.parse(ops, c.get("i")).result().ifPresent(i -> { l.add(i); if (at != null) at.add(c.getIntOr("s", 0)); }); return l; }
+    static List<ItemStack> things(MinecraftServer s, CompoundTag t, List<Integer> at) { var ops = s.registryAccess().createSerializationContext(NbtOps.INSTANCE); List<ItemStack> l = new ArrayList<>(); for (var x : t.getListOrEmpty("items")) if (x instanceof CompoundTag c) ItemStack.CODEC.parse(ops, c.get("i")).result().ifPresent(i -> { l.add(i); if (at != null) at.add(c.getIntOr("s", 0)); }); return l; }
 
+    // ------------------------------------------------------------------ the words of the staff
     /** What there is of him, a line for each time; a press on a line puts the command into the chat. */
-    static int list(CommandSourceStack who, ServerPlayer p) {
-        snap(p, "сейчас"); List<CompoundTag> b = book(p); String name = p.getGameProfile().name(); if (b.isEmpty()) { who.sendSuccess(() -> Component.literal("снимков вещей ещё нет: " + name), false); return 1; }
-        var t = Component.literal("Вещи игрока " + name + ". Нажми на строку и отправь: вернётся то, что было тогда.").withColor(0xF0B04A); DateTimeFormatter f = DateTimeFormatter.ofPattern("dd.MM HH:mm"); int n = 0;
-        for (CompoundTag c : b) {
-            n++; if (n > 15) break; List<ItemStack> l = things(p, c, null); Map<String, Integer> sum = new LinkedHashMap<>(); for (ItemStack i : l) sum.merge(i.getHoverName().getString(), i.getCount(), Integer::sum); StringBuilder s = new StringBuilder(); int k = 0; for (var e : sum.entrySet()) { if (k++ >= 5) { s.append(" и ещё ").append(sum.size() - 5); break; } if (k > 1) s.append(", "); s.append(e.getKey()); if (e.getValue() > 1) s.append(" ×").append(e.getValue()); }
-            String cmd = "/monolith inv " + name + " " + n; t.append("\n").append(Component.literal(n + ". " + f.format(Instant.ofEpochMilli(c.getLongOr("at", 0)).atZone(War.zone())) + " " + c.getStringOr("why", "")).withStyle(y -> y.withColor(0x4CD08C).withClickEvent(new ClickEvent.SuggestCommand(cmd)))).append(Component.literal("  " + (l.isEmpty() ? "пусто" : s.toString())).withColor(0xC8D0D8));
+    static int list(CommandSourceStack who, ServerPlayer p) { snap(p, "сейчас"); return list(who, book(p)); }
+    static int list(CommandSourceStack who, Book b) {
+        if (b.snaps.isEmpty()) { who.sendSuccess(() -> Component.literal("снимков вещей ещё нет: " + b.name), false); return 1; }
+        var t = Component.literal("Вещи игрока " + b.name + ". Нажми на строку и отправь: вернётся то, что было тогда.").withColor(0xF0B04A); DateTimeFormatter f = DateTimeFormatter.ofPattern("dd.MM HH:mm"); int n = 0;
+        for (CompoundTag c : b.snaps) {
+            n++; if (n > 15) break; Map<String, ItemStack> kind = new LinkedHashMap<>(); Map<String, Integer> sum = new HashMap<>(); for (ItemStack i : things(who.getServer(), c, null)) { String k = i.getItem() + "|" + i.getHoverName().getString(); kind.putIfAbsent(k, i); sum.merge(k, i.getCount(), Integer::sum); }
+            String cmd = "/monolith inv " + b.name + " " + n; t.append("\n").append(Component.literal(n + ". " + f.format(Instant.ofEpochMilli(c.getLongOr("at", 0)).atZone(War.zone())) + " " + c.getStringOr("why", "") + "  ").withStyle(y -> y.withColor(0x4CD08C).withClickEvent(new ClickEvent.SuggestCommand(cmd))));
+            int k = 0; for (var e : kind.entrySet()) { if (k >= 5) { t.append(Component.literal(" и ещё " + (kind.size() - 5)).withColor(0x98A4B0)); break; } int q = sum.get(e.getKey()); t.append(Component.literal(k++ > 0 ? ", " : "").append(e.getValue().getHoverName()).append(q > 1 ? " ×" + q : "").withColor(0xC8D0D8)); } if (kind.isEmpty()) t.append(Component.literal("пусто").withColor(0x98A4B0));
         }
         who.sendSuccess(() -> t, false); return n;
     }
-    /** He has again what he had then. */
-    static String back(ServerPlayer p, int n) {
-        List<CompoundTag> b = book(p); if (n < 1 || n > b.size()) return "такого снимка нет, всего их " + b.size(); CompoundTag t = b.get(n - 1); List<Integer> at = new ArrayList<>(); List<ItemStack> l = things(p, t, at); snap(p, "до отката"); p.closeContainer(); var v = p.getInventory(); v.clearContent();
-        for (int i = 0; i < l.size(); i++) { int s = at.get(i); if (s >= 0 && s < v.getContainerSize()) v.setItem(s, l.get(i)); else if (!v.add(l.get(i))) p.drop(l.get(i), false); } p.inventoryMenu.broadcastChanges(); p.containerMenu.broadcastFullState();
-        War.note(p, "Тебе вернули вещи: " + l.size(), "Your things are back: " + l.size()); return "вернул игроку " + p.getGameProfile().name() + " вещей: " + l.size() + ". То, что было при нём, лежит в снимке «до отката»";
+    /** He has again what he had then; if he is not here, he has it as soon as he comes. */
+    static String back(MinecraftServer s, UUID id, int n) {
+        ServerPlayer p = s.getPlayerList().getPlayer(id); Book b = p != null ? book(p) : book(s, id); if (n < 1 || n > b.snaps.size()) return "такого снимка нет, всего их " + b.snaps.size(); CompoundTag t = b.snaps.get(n - 1);
+        if (p == null) { b.due = t; write(s, id, b); return "игрока нет в игре: вещи вернутся, как только он зайдёт: " + b.name; }
+        snap(p, "до отката"); int k = give(p, t); War.note(p, "Тебе вернули вещи: " + k, "Your things are back: " + k); return "вернул игроку " + b.name + " вещей: " + k + ". То, что было при нём, лежит в снимке «до отката»";
     }
-    public static int count(ServerPlayer p) { return book(p).size(); }
+    /** Everything out of his pockets, and into them what the picture has; an empty picture leaves them empty. */
+    private static int give(ServerPlayer p, CompoundTag t) {
+        List<Integer> at = new ArrayList<>(); List<ItemStack> l = t == null ? List.of() : things(p.level().getServer(), t, at); p.closeContainer(); var v = p.getInventory(); v.clearContent();
+        for (int i = 0; i < l.size(); i++) { int s = at.get(i); if (s >= 0 && s < v.getContainerSize()) v.setItem(s, l.get(i)); else if (!v.add(l.get(i))) p.drop(l.get(i), false); } p.inventoryMenu.broadcastChanges(); p.containerMenu.broadcastFullState(); return l.size();
+    }
+
+    /** Who is trying things out: what he had when he began, where, and since when. */
+    private static final Map<UUID, Object[]> TEST = new HashMap<>();
+    /** The first word begins a trial, the second ends it: he has again what he had, and the land that has been torn up meanwhile is put back. */
+    static String test(ServerPlayer p) {
+        Object[] t = TEST.remove(p.getUUID()); ServerLevel l = p.level();
+        if (t == null) { boolean bare = p.getInventory().isEmpty(); snap(p, "испытания"); List<CompoundTag> b = book(p).snaps; TEST.put(p.getUUID(), new Object[]{bare || b.isEmpty() ? null : b.get(0), l, l.getGameTime()}); return "испытания начались, вещи запомнил. Набери /monolith test ещё раз: вещи вернутся, ямы закроются"; }
+        snap(p, "до отката"); int k = give(p, (CompoundTag) t[0]); return "испытания окончены, вещей вернул: " + k + ". " + Heal.since((ServerLevel) t[1], (Long) t[2]);
+    }
+    public static int count(ServerPlayer p) { return book(p).snaps.size(); }
 }

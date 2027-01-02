@@ -29,7 +29,7 @@ public final class Year {
     public static volatile int seasonDays = 7; public static volatile long shift; public static volatile double swing = .15;
     private static double owed; private static int told = -1, season = -1;
 
-    static void init() { ServerTickEvents.END_SERVER_TICK.register(Year::tick); }
+    static void init() { ServerTickEvents.END_SERVER_TICK.register(Year::tick); net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents.SERVER_STARTING.register(s -> know(s.registryAccess())); }
     static void loaded() { owed = 0; told = -1; season = -1; on = false; frost = false; }
 
     /** The same reckoning on both sides. */
@@ -66,15 +66,24 @@ public final class Year {
     }
 
     // ------------------------------------------------------------------ what the game asks
-    /** Snow instead of rain and ice on still water: asked for every land, answered for those that have a winter. */
-    public static boolean frosty(float base, boolean rains) { return frost && rains && base >= .15f && base < .9f; }
-    /** The colour of grass or leaves now; lands without a winter keep theirs. */
-    public static int tint(int rgb, boolean leaf, float base) { return on && base < .9f ? Almanac.tint(rgb, leaf, y) : rgb; }
+    /** What a land knows of itself: whether it is a desert, the only kind that has no year. */
+    public interface Land { void monolith$desert(boolean on); boolean monolith$desert(); }
+    /** Every land of this world is told once; the game of a player has its own copies of them. */
+    public static void know(net.minecraft.core.RegistryAccess r) { r.lookup(net.minecraft.core.registries.Registries.BIOME).ifPresent(l -> l.listElements().forEach(h -> { if ((Object) h.value() instanceof Land a) a.monolith$desert(h.key().identifier().getPath().contains("desert")); })); }
+    static boolean sand(Biome b) { return (Object) b instanceof Land a && a.monolith$desert(); }
+    /** How warm the land is when it has a year: none of them hotter than a warm plain, so that its winter is a winter. */
+    static double base(Biome b) { return sand(b) ? b.getBaseTemperature() : Math.min(b.getBaseTemperature(), .95); }
+    /** The dry lands, savannas and canyons, have rain too, and in winter snow; their summer stays dry. */
+    public static boolean wet() { return on && season() != Almanac.SUMMER; }
+    /** Snow instead of rain and ice on still water. */
+    public static boolean frosty(float base, boolean sand) { return frost && !sand && base >= .15f; }
+    /** The colour of grass or leaves now; the desert keeps its own. */
+    public static int tint(int rgb, boolean leaf, boolean sand) { return on && !sand ? Almanac.tint(rgb, leaf, y) : rgb; }
     /** Whether a plant may take its turn to grow. */
     public static boolean grows(ServerLevel l, BlockPos at, BlockState s, RandomSource r) {
         if (!on || !Life.conf.crops_by_season || l.dimension() != Level.OVERWORLD) return true;
         boolean roof = l.getHeight(Heightmap.Types.WORLD_SURFACE, at.getX(), at.getZ()) > at.getY() + 1;
-        double k = Almanac.growth(BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath(), y, l.getBiome(at).value().getBaseTemperature(), roof);
+        double k = Almanac.growth(BuiltInRegistries.BLOCK.getKey(s.getBlock()).getPath(), y, sand(l.getBiome(at).value()) ? 2 : .8, roof);
         return k >= 1 || r.nextDouble() < k;
     }
     /** Spring: the snow of the winter goes and the ice opens, one column at a time, where the land itself is a warm one. */
@@ -94,7 +103,12 @@ public final class Year {
         if (l.dimension() == Level.NETHER) return 44; if (l.dimension() == Level.END) return 3;
         Biome b = l.getBiome(at).value(); long t = Math.floorMod(l.getDayTime(), 24000L); double sun = Math.cos(2 * Math.PI * (t - 6000) / 24000.0);
         boolean roof = !l.canSeeSky(at.above()), deep = roof && at.getY() < l.getSeaLevel() - 10, wet = l.isRaining() && b.hasPrecipitation();
-        return Almanac.air(b.getBaseTemperature(), on && l.dimension() == Level.OVERWORLD ? y : .3, at.getY() - l.getSeaLevel(), sun, wet, wet && l.isThundering(), roof, deep);
+        return Almanac.air(base(b), on && l.dimension() == Level.OVERWORLD ? y : .3, at.getY() - l.getSeaLevel(), sun, wet, wet && l.isThundering(), roof, deep);
+    }
+    /** The same out in the open, for the weather in the pocket computer. */
+    public static double degrees(Level l, BlockPos at, boolean rain, boolean storm) {
+        if (l.dimension() == Level.NETHER) return 44; if (l.dimension() == Level.END) return 3; long t = Math.floorMod(l.getDayTime(), 24000L);
+        return Almanac.air(base(l.getBiome(at).value()), on && l.dimension() == Level.OVERWORLD ? y : .3, at.getY() - l.getSeaLevel(), Math.cos(2 * Math.PI * (t - 6000) / 24000.0), rain, storm, false, false);
     }
     private Year() { }
 }
