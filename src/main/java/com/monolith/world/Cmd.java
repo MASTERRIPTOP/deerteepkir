@@ -85,6 +85,9 @@ final class Cmd {
                     .then(Commands.literal("reload").requires(Cmd::staff).executes(c -> say(c, Conf.load())))
                     // how the block at his feet, or where the command is run, is kept from strangers
                     .then(Commands.literal("ward").requires(Cmd::staff).executes(c -> say(c, Ward.verdict(c.getSource().getLevel(), net.minecraft.core.BlockPos.containing(c.getSource().getPosition())))))
+                    // the land and the places of the map as they were, where they have been blown up
+                    .then(Commands.literal("land").requires(Cmd::staff).executes(c -> land(c, 60, false)).then(Commands.literal("look").executes(c -> land(c, 60, true)).then(Commands.argument("blocks", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 300)).executes(c -> land(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "blocks"), true))))
+                            .then(Commands.argument("blocks", com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 300)).executes(c -> land(c, com.mojang.brigadier.arguments.IntegerArgumentType.getInteger(c, "blocks"), false))))
                     .then(Commands.literal("mend").requires(Cmd::staff).executes(Cmd::mended)
                             .then(Commands.literal("here").executes(c -> { var p = c.getSource().getPosition(); int n = Mend.again(c.getSource().getLevel(), (int) Math.floor(p.x), (int) Math.floor(p.z), 10); return say(c, "Чищу заново " + n + " чанков вокруг. Итог: /mw mend"); }))
                             .then(Commands.literal("look").executes(c -> { var p = c.getSource().getPosition(); int[] n = Mend.survey(c.getSource().getLevel(), (int) Math.floor(p.x), (int) Math.floor(p.z), 10); String s = "MWROADS chunks=" + n[0] + " columns=" + n[1] + " grown=" + n[2] + " light=" + n[4] + " beside=" + n[3] + " what=" + Mend.found; System.out.println(s); return say(c, "Дороги вокруг: чанков с дорогой " + n[0] + ", на дороге мешает проехать " + n[2] + ", свисает лиан и травы " + n[4] + ", рядом с дорогой растёт " + n[3] + "\n" + s); })))
@@ -151,6 +154,10 @@ final class Cmd {
     private static int newYear(CommandContext<CommandSourceStack> c, int minutes) { NewYear.begin(c.getSource().getServer(), true, minutes * 60, List.of()); return say(c, "Салют на " + minutes + " мин. Остановить: /mw newyear stop"); }
     private static int gate(CommandContext<CommandSourceStack> c, int want) {
         Gates.Gate g = Gates.find(s(c, "id")); if (g == null) return fail(c, "нет таких ворот: /mw gate"); Gates.set(g, want); return say(c, "«" + g.name + "»: " + (g.open() ? "открываются" : "закрываются"));
+    }
+    private static int land(CommandContext<CommandSourceStack> c, int r, boolean look) {
+        ServerLevel l = c.getSource().getServer().overworld(); if (!WorldMod.on(l) || c.getSource().getLevel() != l) return fail(c, "это команда для мира карты"); var p = c.getSource().getPosition(); int n = Land.begin(c.getSource(), l, (int) Math.floor(p.x), (int) Math.floor(p.z), r, look);
+        return say(c, look ? "Смотрю, что разбито в " + r + " блоках" : "Возвращаю землю и постройки карты в " + r + " блоках, чанков " + n + ". Скажу, когда закончу");
     }
     private static int mended(CommandContext<CommandSourceStack> c) {
         String s = "MWMEND on=" + Conf.now.tidy_roads + " looked=" + Mend.looked + " changed=" + Mend.changed + " columns=" + Mend.columns + " grown=" + Mend.grown + " waiting=" + Mend.waiting();

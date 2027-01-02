@@ -47,7 +47,7 @@ public class WorldMod implements ModInitializer {
         ServerLifecycleEvents.SERVER_STARTED.register(WorldMod::started);
         ServerLifecycleEvents.BEFORE_SAVE.register((s, flush, force) -> { State.save(s); NewYear.save(s); });
         ServerLifecycleEvents.SERVER_STOPPING.register(s -> { State.save(s); NewYear.save(s); });
-        ServerTickEvents.END_SERVER_TICK.register(s -> { if (!up) return; Ward.work(() -> { if (fresh) { fresh = false; Site hub = Planet.get().layout.byId("hub"); if (hub != null && Conf.now.set_spawn) Beside.spawn(s.overworld(), hub, Cmd.arrive(hub), before); } Wrap.tick(s); Pass.tick(s, s.overworld()); Ward.tick(s); Gates.tick(s); Brain.tick(s); Events.tick(s); Locks.tick(s); Mend.tick(s); Fresh.tick(s); NewYear.tick(s); if (s.getTickCount() % 600 == 40) Hook.tick(); }); });
+        ServerTickEvents.END_SERVER_TICK.register(s -> { if (!up) return; Ward.work(() -> { if (fresh) { fresh = false; Site hub = Planet.get().layout.byId("hub"); if (hub != null && Conf.now.set_spawn) Beside.spawn(s.overworld(), hub, Cmd.arrive(hub), before); } Wrap.tick(s); Pass.tick(s, s.overworld()); Ward.tick(s); Gates.tick(s); Brain.tick(s); Events.tick(s); Locks.tick(s); Mend.tick(s); Land.tick(s); Fresh.tick(s); NewYear.tick(s); if (s.getTickCount() % 600 == 40) Hook.tick(); }); });
         // the handles of the gates
         UseBlockCallback.EVENT.register((p, l, hand, hit) -> Ward.work(() -> {
             if (!up || hand != InteractionHand.MAIN_HAND || !(p instanceof ServerPlayer sp) || !(l instanceof ServerLevel sl) || !on(sl) || p.isSpectator()) return InteractionResult.PASS;
