@@ -94,7 +94,10 @@ public final class Works {
         switch (k.role) {
             case Pickup.DIG -> { if (manned) dig(t, l); }
             case Pickup.DOZE -> { if (manned && t.vis[TOOL] > 0.9f && v > 0.05) doze(t, l, 4, true); }
-            case Pickup.SCOOP -> { if (manned && t.vis[TOOL] > 0.9f && v > 0.05) doze(t, l, 2, false); if (t.vis[TOOL] < 0.2f && t.tickCount % 4 == 0) pour(t, l); }
+            case Pickup.SCOOP -> { if (manned && t.vis[TOOL] > 0.9f && v > 0.05) doze(t, l, 2, false); 
+                if (t.tickCount % 4 == 0) t.vis[BUCKET] = t.vis[TOOL] < 0.2f && t.st.vel.len() <= 1 && !t.trunk.isEmpty() && lorry(t, l, t.at(0, 1.5, k.edge - 1.2), 2.6) != null ? 1 : 0;      // it is carried low, so that the road is seen over it, and goes up over a lorry
+                t.vis[ARM] += Math.max(-0.05f, Math.min(0.05f, t.vis[BUCKET] - t.vis[ARM])); if (t.vis[ARM] > 0.95f && t.tickCount % 4 == 0) pour(t, l);
+            }
             case Pickup.PLOUGH -> { if (manned && t.vis[TOOL] > 0.9f && v > 0.15) plough(t, l); }
             case Pickup.REAP -> { if (manned && t.vis[TOOL] > 0.9f) { t.vis[BUSY] = 1; if (v > 0.1) reap(t, l); } }
             case Pickup.TRENCH -> { if (manned && t.vis[TOOL] > 0.9f) { t.vis[BUSY] = 1; if (v > 0.1) trench(t, l); } }

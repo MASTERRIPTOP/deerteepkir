@@ -180,7 +180,7 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
                 case "tele1", "tele2" -> { joint(ps, v, 0); ps.translate(0f, 0f, -(v[ARM] - (float) k.arm[2]) * (n.endsWith("1") ? 0.5f : 1f)); }
                 case "hook", "cable" -> { V3 t = com.monolith.f35b.entity.Works.tipOf(k, v[AZ], v[EL], v[ARM]); ps.translate((float) t.x, (float) t.y - (n.equals("hook") ? v[BUCKET] : 0), (float) t.z); if (n.equals("cable")) ps.scale(1f, v[BUCKET], 1f); }
                 case "tool" -> about(ps, p.pivot, 1, 0, 0, tool(k, v));
-                case "bucket" -> { about(ps, mesh.get("tool").pivot, 1, 0, 0, tool(k, v)); about(ps, p.pivot, 1, 0, 0, -tool(k, v) * 0.85f - (v[BUSY] > 0.5f && v[TOOL] < 0.2f ? 1.1f : 0)); }
+                case "bucket" -> { about(ps, mesh.get("tool").pivot, 1, 0, 0, tool(k, v)); about(ps, p.pivot, 1, 0, 0, -tool(k, v) * 0.85f - (k.role == Pickup.SCOOP ? 1.1f * smooth(Math.max(0, v[ARM] * 5 - 4)) : v[BUSY] > 0.5f && v[TOOL] < 0.2f ? 1.1f : 0)); }
                 case "reel" -> { about(ps, mesh.get("tool").pivot, 1, 0, 0, tool(k, v)); about(ps, p.pivot, 1, 0, 0, s.ageInTicks * (v[BUSY] > 0.5f ? 0.32f : 0) * (k.role == Pickup.TRENCH ? 0.7f : -1f)); }
                 case "span0" -> { if (v[TOOL] > 0.985f) { ps.popPose(); continue; } about(ps, p.pivot, 1, 0, 0, span(v[TOOL])); }
                 case "span1" -> { if (v[TOOL] > 0.985f) { ps.popPose(); continue; } about(ps, mesh.get("span0").pivot, 1, 0, 0, span(v[TOOL])); about(ps, p.pivot, 1, 0, 0, Mth.PI * smooth((v[TOOL] - 0.25f) / 0.45f)); }
@@ -246,7 +246,9 @@ public class PickupRenderer extends EntityRenderer<PickupEntity, PickupRenderer.
 
     private static final java.util.Set<String> COPIES = java.util.Set.of("wheel", "cap", "road", "idler", "sprocket", "roller", "link");
     private TrackGear gear;
-    private static float tool(Pickup.Spec k, float[] v) { return (float) k.raised * (k.role == Pickup.TIP ? smooth(v[TOOL]) : 1 - smooth(v[TOOL])); }
+    /** How high a loader carries its bucket on the way, in radians: under the line of the driver's eyes. */
+    private static final double LOW = 0.34;
+    private static float tool(Pickup.Spec k, float[] v) { return (float) (k.role == Pickup.SCOOP ? LOW + (k.raised - LOW) * smooth(v[ARM]) : k.raised) * (k.role == Pickup.TIP ? smooth(v[TOOL]) : 1 - smooth(v[TOOL])); }
     /** The bridge goes up to the vertical, opens there and comes down in front. */
     private static float span(float t) { return -Mth.HALF_PI * (smooth(t / 0.45f) + smooth((t - 0.55f) / 0.45f)); }
     /** The chain of the arm: house, boom, stick, bucket. */

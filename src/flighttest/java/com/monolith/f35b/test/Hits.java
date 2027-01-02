@@ -50,6 +50,17 @@ final class Hits {
         for (int i = 0; i < 40 && crouch && there(a, e); i++) a.waitTicks(1); a.srv(l -> { a.first(l).setShiftKeyDown(false); return 0; }); return r;
     }
 
+    /** Why does this one take so many? Shell by shell. */
+    private static void fire(Trials a, Catalog.Entry c, double x, double z) {
+        a.cmd("kill @e[type=!player]"); a.waitTicks(2); int e = place(a, c, x, z); V3[] s = spot(a, e, 2);
+        for (int n = 0; n < 5 && s != null && there(a, e); n++) {
+            V3 from = s[0].add(s[1].mul(12)), to = s[0].add(s[1].mul(-3)), way = s[1].neg();
+            a.say("  " + c.id + " shell " + n + ": " + a.srv(l -> { Entity m = l.getEntity(e); var h = com.monolith.f35b.entity.Matter.ray(l, new net.minecraft.world.phys.Vec3(from.x, from.y, from.z), new net.minecraft.world.phys.Vec3(to.x, to.y, to.z), null); ShellEntity.launch(l, null, from, way, ShellEntity.AP, V3.ZERO); return String.format(Locale.ROOT, "stands %.2f %.2f %.2f, from %.2f %.2f %.2f, the line meets %s", m.getX(), m.getY(), m.getZ(), from.x, from.y, from.z, h == null ? "nothing" : h.h().self().getId() == e ? "it" : "another"); }));
+            a.waitTicks(4); a.say("    then " + a.srv(l -> { Entity m = l.getEntity(e); return m == null || m.isRemoved() ? "gone" : m instanceof com.monolith.f35b.entity.PickupEntity p ? "damage " + p.vis[com.monolith.f35b.entity.PickupEntity.DAMAGE] : "there"; })); V3[] t = spot(a, e, 2); if (t != null) s = t;
+        }
+        a.cmd("kill @e[type=!player]"); a.waitTicks(1);
+    }
+
     static void live(Trials a, int part, int of) {
         final int X = 243000 + part * 3000; a.say("=== every machine by the hand, by a shell and by a blast, " + (part + 1) + " of " + of + " ==="); a.russian(); a.clean(X); a.calm(); a.cmd("gamemode creative @a"); a.cmd("clear @a"); a.waitTicks(10);
         a.cmd("fill " + (X - 40) + " -61 20 " + (X + 40) + " -61 100 bedrock"); List<String> shells = new ArrayList<>();          // no holes: a machine that has sunk into its crater is out of the next shell's way
@@ -66,7 +77,7 @@ final class Hits {
                 a.cmd(String.format(Locale.ROOT, "tp @a %.1f -20 %.1f", x - 40, z + 60)); a.waitTicks(3);
                 int e = place(a, c, x, z); V3[] s = spot(a, e, 2); int shots = 0; boolean big = c.group.equals("sea");
                 if (s != null) for (; shots < (big ? 260 : 12) && there(a, e); shots++) { V3 from = s[0].add(s[1].mul(12)), way = s[1].neg(); a.srv(l -> ShellEntity.launch(l, null, from, way, ShellEntity.AP, V3.ZERO)); a.waitTicks(big ? 2 : 4); V3[] t = spot(a, e, 2); if (t != null) s = t; }
-                if (there(a, e)) tough.add(c.id + " after " + shots); else if (shots > 2) shells.add(c.id + " " + shots); a.cmd("kill @e[type=!player]"); a.waitTicks(1);
+                if (there(a, e)) tough.add(c.id + " after " + shots); else if (shots > 2) shells.add(c.id + " " + shots); if (shots > 6 && !big) fire(a, c, x, z); a.cmd("kill @e[type=!player]"); a.waitTicks(1);
                 // what blows up at the nose of a long one
                 if (long_ && !big) {
                     e = place(a, c, x, z); s = spot(a, e, 0); int b = 0; if (s != null) for (; b < 16 && there(a, e); b++) { V3 at = s[0].add(s[1].mul(.6)); a.srv(l -> { l.explode(null, at.x, at.y, at.z, 4f, Level.ExplosionInteraction.NONE); return 0; }); a.waitTicks(3); V3[] t = spot(a, e, 0); if (t != null) s = t; }

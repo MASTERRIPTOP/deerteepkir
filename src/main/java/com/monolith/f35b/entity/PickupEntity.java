@@ -718,7 +718,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
             case ShellEntity.MG -> 0.022 * spec.soft;
             case ShellEntity.CANNON, ShellEntity.DART, ShellEntity.FLAK -> Math.max(0.16 * spec.soft, 0.035);
             case ShellEntity.ROCKET -> Math.max(0.8 * spec.soft, 0.35);
-            case ShellEntity.AP, ShellEntity.HE, ShellEntity.AP128 -> Math.max(1.2 * spec.soft, hard ? 0.36 : 0.52);
+            case ShellEntity.AP, ShellEntity.HE, ShellEntity.AP128 -> spec.soft >= 0.5 ? 1.2 : Math.max(1.2 * spec.soft, hard ? 0.36 : 0.52);
             case ShellEntity.AP152, ShellEntity.HE152, ShellEntity.HESH -> Math.max(1.2 * spec.soft, hard ? 0.52 : 0.7);
             default -> Math.max(1.2 * spec.soft, hard ? 0.7 : 1.05);
         };
