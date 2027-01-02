@@ -711,13 +711,22 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         return best;
     }
 
-    /** Thin sheet metal: anything with a warhead is the end of it. */
+    /** Thin sheet metal: anything with a warhead is the end of it. What wears armour takes two hits of a tank's gun and one of an anti-tank missile, a bridge layer on a tank's hull one more; plates help against bullets. */
     public void shellHit(int type) {
-        double d = type == ShellEntity.MG ? 0.022 : type == ShellEntity.CANNON || type == ShellEntity.DART || type == ShellEntity.FLAK ? 0.16 : type == ShellEntity.ROCKET ? 0.8 : 1.2;
-        vis[DAMAGE] += (float) (d * spec.soft);
+        boolean hard = spec.soft < 0.08;
+        double d = switch (type) {
+            case ShellEntity.MG -> 0.022 * spec.soft;
+            case ShellEntity.CANNON, ShellEntity.DART, ShellEntity.FLAK -> Math.max(0.16 * spec.soft, 0.035);
+            case ShellEntity.ROCKET -> Math.max(0.8 * spec.soft, 0.35);
+            case ShellEntity.AP, ShellEntity.HE, ShellEntity.AP128 -> Math.max(1.2 * spec.soft, hard ? 0.36 : 0.52);
+            case ShellEntity.AP152, ShellEntity.HE152, ShellEntity.HESH -> Math.max(1.2 * spec.soft, hard ? 0.52 : 0.7);
+            default -> Math.max(1.2 * spec.soft, hard ? 0.7 : 1.05);
+        };
+        vis[DAMAGE] += (float) d;
         playSound(MonolithF35B.SND_TANK_HIT, type == ShellEntity.MG ? 0.2f : 0.7f, 1.4f);
     }
-    public void blast(double k) { vis[DAMAGE] += (float) (k * 1.5 * spec.soft); }
+    /** What blows up on it or beside it: armour does not help much against half a ton of explosive. */
+    public void blast(double k) { vis[DAMAGE] += (float) (k * 1.5 * Math.max(spec.soft, 0.3)); }
 
     // =============================================================== shared physics
     private final Solid solid = new Solid(this);

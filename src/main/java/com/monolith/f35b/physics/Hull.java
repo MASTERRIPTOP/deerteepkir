@@ -68,6 +68,8 @@ public final class Hull {
 
         /** From where to where there is anything in a column, or null. */
         public double[] span(int i, int k) { int n = i * nz + k, a = start[n], b = start[n + 1]; return a == b ? null : new double[]{y[2 * a], y[2 * b - 1]}; }
+        /** The thickest piece of a column, or null: a biplane has two wings in one. */
+        public double[] solid(int i, int k) { double[] r = null; int n = i * nz + k; for (int s = start[n]; s < start[n + 1]; s++) if (r == null || y[2 * s + 1] - y[2 * s] > r[1] - r[0]) r = new double[]{y[2 * s], y[2 * s + 1]}; return r; }
         /** Highest surface at or below a height in this column, or NaN. */
         public double top(double x, double z, double below) {
             int i = ix(x), k = iz(z);

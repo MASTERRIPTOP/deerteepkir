@@ -27,10 +27,10 @@ final class Hits {
             Matter.Form f = Matter.form(h); if (f == null || f.now == null) return null;
             int gi = 0; for (int i = 0; i < f.g.length; i++) if (f.g[i].name.equals("body")) gi = i; Hull.Group g = f.g[gi]; Hull.Pose p = f.now[gi];
             if (where < 2) for (int s = 0; s < g.nz; s++) {
-                int k = where == 0 ? s : g.nz - 1 - s; double best = .25, x = 0, y = 0; for (int i = 0; i < g.nx; i++) { double[] q = g.span(i, k); if (q != null && q[1] - q[0] > best) { best = q[1] - q[0]; x = g.x0 + (i + .5) * g.c; y = (q[0] + q[1]) / 2; } }
+                int k = where == 0 ? s : g.nz - 1 - s; double best = .25, x = 0, y = 0; for (int i = 0; i < g.nx; i++) { double[] q = g.solid(i, k); if (q != null && q[1] - q[0] > best) { best = q[1] - q[0]; x = g.x0 + (i + .5) * g.c; y = (q[0] + q[1]) / 2; } }
                 if (best > .25) { double z = g.z0 + (where == 0 ? k : k + 1) * g.c; V3 on = p.out(new V3(x, y, z)); return new V3[]{on, p.q().rot(new V3(0, 0, where == 0 ? -1 : 1))}; }
             }
-            for (double least : new double[]{.3, .12}) for (int d = 0; d < g.nz; d++) { int k = g.nz / 2 + (d % 2 == 0 ? d / 2 : -d / 2 - 1); if (k < 0 || k >= g.nz) continue; for (int i = g.nx - 1; i >= 0; i--) { double[] q = g.span(i, k); if (q != null && q[1] - q[0] > least) return new V3[]{p.out(new V3(g.x0 + (i + 1) * g.c, (q[0] + q[1]) / 2, g.z0 + (k + .5) * g.c)), p.q().rot(new V3(1, 0, 0))}; } }
+            for (double least : new double[]{.3, .12}) for (int d = 0; d < g.nz; d++) { int k = g.nz / 2 + (d % 2 == 0 ? d / 2 : -d / 2 - 1); if (k < 0 || k >= g.nz) continue; for (int i = g.nx - 1; i >= 0; i--) { double[] q = g.solid(i, k); if (q != null && q[1] - q[0] > least) return new V3[]{p.out(new V3(g.x0 + (i + 1) * g.c, (q[0] + q[1]) / 2, g.z0 + (k + .5) * g.c)), p.q().rot(new V3(1, 0, 0))}; } }
             return null;
     }
     private static boolean there(Autopilot a, int e) { return a.srv(l -> { Entity x = l.getEntity(e); return x != null && !x.isRemoved(); }); }
@@ -52,6 +52,7 @@ final class Hits {
 
     static void live(Trials a, int part, int of) {
         final int X = 243000 + part * 3000; a.say("=== every machine by the hand, by a shell and by a blast, " + (part + 1) + " of " + of + " ==="); a.russian(); a.clean(X); a.calm(); a.cmd("gamemode creative @a"); a.cmd("clear @a"); a.waitTicks(10);
+        a.cmd("fill " + (X - 40) + " -61 20 " + (X + 40) + " -61 100 bedrock"); List<String> shells = new ArrayList<>();          // no holes: a machine that has sunk into its crater is out of the next shell's way
         List<Catalog.Entry> all = new ArrayList<>(a.get(m -> Catalog.all())); all.removeIf(c -> c.group.equals("drone")); List<String> deaf = new ArrayList<>(), stay = new ArrayList<>(), tough = new ArrayList<>(), ends = new ArrayList<>(), apart = new ArrayList<>(); int hands = 0, n = 0;
         for (int i = part; i < all.size(); i += of) {
             Catalog.Entry c = all.get(i); double x = X + .5, z = 60.5; n++;
@@ -65,7 +66,7 @@ final class Hits {
                 a.cmd(String.format(Locale.ROOT, "tp @a %.1f -20 %.1f", x - 40, z + 60)); a.waitTicks(3);
                 int e = place(a, c, x, z); V3[] s = spot(a, e, 2); int shots = 0; boolean big = c.group.equals("sea");
                 if (s != null) for (; shots < (big ? 260 : 12) && there(a, e); shots++) { V3 from = s[0].add(s[1].mul(12)), way = s[1].neg(); a.srv(l -> ShellEntity.launch(l, null, from, way, ShellEntity.AP, V3.ZERO)); a.waitTicks(big ? 2 : 4); V3[] t = spot(a, e, 2); if (t != null) s = t; }
-                if (there(a, e)) tough.add(c.id + " after " + shots); a.cmd("kill @e[type=!player]"); a.waitTicks(1);
+                if (there(a, e)) tough.add(c.id + " after " + shots); else if (shots > 2) shells.add(c.id + " " + shots); a.cmd("kill @e[type=!player]"); a.waitTicks(1);
                 // what blows up at the nose of a long one
                 if (long_ && !big) {
                     e = place(a, c, x, z); s = spot(a, e, 0); int b = 0; if (s != null) for (; b < 16 && there(a, e); b++) { V3 at = s[0].add(s[1].mul(.6)); a.srv(l -> { l.explode(null, at.x, at.y, at.z, 4f, Level.ExplosionInteraction.NONE); return 0; }); a.waitTicks(3); V3[] t = spot(a, e, 0); if (t != null) s = t; }
@@ -75,7 +76,7 @@ final class Hits {
         }
         a.say(n + " machines, " + hands + " blows with the hand");
         a.check(deaf.isEmpty(), "the hand finds every one of them wherever it is touched: " + deaf); a.check(stay.isEmpty(), "crouching a blow puts it away: " + stay);
-        a.say("the server strikes what the player sees, but for: " + apart); a.say("still there after the shells: " + tough); a.check(tough.isEmpty(), "shells destroy every one of them: " + tough); a.check(ends.isEmpty(), "a blast at the nose of a long one destroys it: " + ends);
+        a.say("the server strikes what the player sees, but for: " + apart); a.say("more than two shells in the side: " + shells); a.say("still there after the shells: " + tough); a.check(tough.isEmpty(), "shells destroy every one of them: " + tough); a.check(ends.isEmpty(), "a blast at the nose of a long one destroys it: " + ends);
         if (part == 0) look(a, X + 400); a.sweep(); a.clean(X);
     }
 
