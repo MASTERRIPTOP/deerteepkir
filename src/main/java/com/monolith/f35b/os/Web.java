@@ -89,7 +89,7 @@ final class Web {
     static Page get(URI u, long from, long len) throws IOException, InterruptedException {
         for (int hop = 0; hop < 8; hop++) {
             check(u); HttpRequest.Builder b = HttpRequest.newBuilder(u).timeout(Duration.ofSeconds(25)).header("User-Agent", AGENT).header("Accept", "*/*").header("Accept-Language", "ru,en;q=0.7"); if (from >= 0) b.header("Range", "bytes=" + from + "-" + (from + len - 1));
-            HttpClient c = way.apply(host(u)); HttpResponse<InputStream> r; try { r = (c == null ? PLAIN : c).send(b.GET().build(), HttpResponse.BodyHandlers.ofInputStream()); } catch (IllegalArgumentException e) { throw new No("link"); } catch (IOException e) { if (from < 0 && "http".equals(u.getScheme()) && String.valueOf(e.getMessage()).contains("status line")) return icy(u); throw e; }
+            HttpClient c = way.apply(host(u)); HttpResponse<InputStream> r; try { r = (c == null ? PLAIN : c).send(b.GET().build(), HttpResponse.BodyHandlers.ofInputStream()); } catch (IllegalArgumentException e) { throw new No("link"); } catch (IOException e) { if (from < 0 && "http".equals(u.getScheme()) && String.valueOf(e.getMessage()).contains("status line")) { Page p = icy(u); if (p != null) return p; } throw e; }
             InputStream body = new Timed(r.body()); int code = r.statusCode(); if (code == 301 || code == 302 || code == 303 || code == 307 || code == 308) { String to = r.headers().firstValue("location").orElse(""); body.close(); if (to.isEmpty()) throw new No("net"); u = join(u, to); continue; }
             if (from >= 0 && code == 200) { body.skipNBytes(from); return new Page(u, 206, type(r.headers()), len, body, r.headers()); }               // one that knows nothing of pieces
             return new Page(u, code, type(r.headers()), r.headers().firstValueAsLong("content-length").orElse(-1), body, r.headers());
@@ -108,18 +108,18 @@ final class Web {
     static void watch() { long now = System.currentTimeMillis(); for (Timed t : Timed.OPEN) { long s = t.since; if (s > 0 && now - s > 30_000) try { t.close(); } catch (IOException e) { /* it is shut then */ } } }
     private static String type(HttpHeaders h) { String s = h.firstValue("content-type").orElse("").toLowerCase(Locale.ROOT); int i = s.indexOf(';'); return (i < 0 ? s : s.substring(0, i)).trim(); }
     static void good(Page p) throws IOException { if (p.code < 300) return; p.close(); throw new No(p.code == 401 || p.code == 403 || p.code == 451 ? "closed" : p.code == 404 || p.code == 410 ? "gone" : "net", "" + p.code); }
-    /** Radio stations of the old kind answer in a way of their own, "ICY 200 OK", which nothing that speaks plain HTTP takes for an answer. */
+    /** Radio stations of the old kind answer in a way of their own, "ICY 200 OK", which nothing that speaks plain HTTP takes for an answer; null from everybody else. */
     private static Page icy(URI u) throws IOException {
         String h = u.getHost(); if (h.startsWith("[")) h = h.substring(1, h.length() - 1); InetAddress a = InetAddress.getByName(h); if (!Boolean.getBoolean("monolith.tv.here") && !outside(a)) throw new No("inside"); java.net.Socket s = new java.net.Socket();
         try {
             s.connect(new java.net.InetSocketAddress(a, u.getPort() < 0 ? 80 : u.getPort()), 12_000); s.setSoTimeout(30_000); String p = u.getRawPath() == null || u.getRawPath().isEmpty() ? "/" : u.getRawPath(); if (u.getRawQuery() != null) p += "?" + u.getRawQuery();
             s.getOutputStream().write(("GET " + p + " HTTP/1.0\r\nHost: " + u.getRawAuthority() + "\r\nUser-Agent: " + AGENT + "\r\nAccept: */*\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII)); InputStream in = new java.io.BufferedInputStream(s.getInputStream()); java.util.Map<String, java.util.List<String>> m = new java.util.HashMap<>();
             for (int n = 0; n < 60; n++) {
-                StringBuilder b = new StringBuilder(); for (int c; (c = in.read()) != '\n'; ) { if (c < 0 || b.length() > 4000) throw new No("net"); if (c != '\r') b.append((char) c); } String l = b.toString(); if (n == 0) { if (!l.startsWith("ICY 200")) throw new No("net"); continue; } if (l.isEmpty()) break;
+                StringBuilder b = new StringBuilder(); for (int c; (c = in.read()) != '\n'; ) { if (c < 0 || b.length() > 4000) throw new No("net"); if (c != '\r') b.append((char) c); } String l = b.toString(); if (n == 0) { if (!l.startsWith("ICY 200")) { s.close(); return null; } continue; } if (l.isEmpty()) break;
                 int i = l.indexOf(':'); if (i > 0) m.put(l.substring(0, i).trim().toLowerCase(Locale.ROOT), java.util.List.of(l.substring(i + 1).trim()));
             }
             m.putIfAbsent("icy-name", java.util.List.of("")); HttpHeaders head = HttpHeaders.of(m, (x, y) -> true); return new Page(u, 200, type(head), -1, new java.io.FilterInputStream(in) { @Override public void close() throws IOException { s.close(); } }, head);
-        } catch (IOException | RuntimeException e) { s.close(); throw e; }
+        } catch (IOException | RuntimeException e) { s.close(); if (e instanceof No) throw e; return null; }
     }
     /** What stands in a head comes as bytes that nobody has named the letters of: most write them in the one way, old Russian stations in the other. */
     private static String letters(String v) {
@@ -141,7 +141,7 @@ final class Web {
     static Source find(String link) throws IOException, InterruptedException {
         URI u = address(link); String title = ""; String h = host(u); String no = shut(h); if (no != null) throw new No("site", no); if (ADULT.matcher(h).find()) throw new No("adult"); u = door(u, h);
         for (int i = 0; i < 5; i++) {
-            Page p = get(u); good(p); String t = p.type, path = p.at.getPath() == null ? "" : p.at.getPath(); h = host(p.at); no = shut(h); if (no != null) { p.close(); throw new No("site", no); }
+            check(u); Page p = "http".equals(u.getScheme()) ? icy(u) : null; if (p == null) p = get(u); good(p); String t = p.type, path = p.at.getPath() == null ? "" : p.at.getPath(); h = host(p.at); no = shut(h); if (no != null) { p.close(); throw new No("site", no); }
             if (t.contains("mpegurl") || LIST.matcher(path).matches() && !t.startsWith("video/mp4") || t.equals("audio/x-scpls") || path.toLowerCase(Locale.ROOT).endsWith(".pls")) {
                 String s = new String(all(p, 4 << 20), StandardCharsets.UTF_8); if (title.isEmpty()) title = named(p); if (s.contains("#EXT-X-")) return new Source(Shape.LIST, title, p, s);
                 Matcher m = Pattern.compile("(?im)^(?:File\\d+=)?\\s*(https?://\\S+)").matcher(s); if (!m.find()) throw new No("kind"); u = address(m.group(1)); continue;                       // a short list of the old kind: the first address on it
@@ -179,7 +179,7 @@ final class Web {
     static Card card(String link) throws IOException, InterruptedException {
         URI u = address(link), at = u; String h = host(u), site = shut(h), title = "", by = "", pic = ""; double wide = 0; boolean book = false, lost = false; if (ADULT.matcher(h).find()) throw new No("adult");
         for (String[] b : BOOKS) if (under(h, b[0].split(" "))) try {
-            Page p = get(URI.create(b[1] + URLEncoder.encode(u.toString(), StandardCharsets.UTF_8))); book = true; if (p.code >= 300) { lost = p.code == 400 || p.code == 404 || p.code == 410; p.close(); break; } String s = new String(all(p, 1 << 20), StandardCharsets.UTF_8); title = word(s, "title"); by = word(s, "author_name"); pic = word(s, "thumbnail_url");
+            Page p = get(URI.create(b[1] + URLEncoder.encode(u.toString(), StandardCharsets.UTF_8))); book = true; if (p.code >= 300) { System.err.println("[monolith_f35b] card of " + h + ": " + p.code); lost = p.code == 400 || p.code == 404 || p.code == 410; p.close(); break; } String s = new String(all(p, 1 << 20), StandardCharsets.UTF_8); title = word(s, "title"); by = word(s, "author_name"); pic = word(s, "thumbnail_url");
             if (b[0].startsWith("youtube")) { double x = number(s, "width"), y = number(s, "height"); if (x > 0 && y > 0) wide = x / y; } break;                              // their pictures have black beams around the film
         } catch (IOException e) { System.err.println("[monolith_f35b] card of " + h + ": " + e); }
         if (title.isBlank() && pic.isBlank()) try {                                               // it keeps no such book: then what the page says for everybody who shows a link to it
@@ -187,7 +187,7 @@ final class Web {
             if (p.code >= 300 || !p.type.contains("html")) p.close(); else { String s; try (InputStream in = p.in) { s = new String(in.readNBytes(3 << 20), StandardCharsets.UTF_8); } at = p.at; title = inner(s, "og:title"); pic = inner(s, "og:image"); if (h.equals("t.me") || h.equals("telegram.me")) { String t = inner(s, "og:description"); if (!t.isBlank()) { by = title; title = t; } } if (title.isBlank() && !book) { Matcher m = Pattern.compile("(?is)<title[^>]*>(.*?)</title>").matcher(s); if (m.find()) title = plain(m.group(1)); } }
         } catch (IOException e) { System.err.println("[monolith_f35b] card of " + h + ": " + e); }
         if (lost && title.isBlank()) throw new No("gone"); byte[] b = null; if (!pic.isBlank()) try { Page p = get(join(at, pic)); good(p); b = all(p, 8 << 20); } catch (IOException e) { System.err.println("[monolith_f35b] picture of " + h + ": " + e); }
-        return site == null && title.isBlank() && b == null ? null : new Card(site == null ? h : site, title, by, u, b, wide);
+        return site == null && title.isBlank() && b == null ? null : new Card(site != null ? site : h.equals("t.me") || h.equals("telegram.me") ? "Telegram" : h.equals("vimeo.com") ? "Vimeo" : h, title, by, u, b, wide);
     }
     private static double number(String s, String name) { Matcher m = Pattern.compile("\"" + name + "\"\\s*:\\s*\"?(\\d{1,5})\\b").matcher(s); return m.find() ? Integer.parseInt(m.group(1)) : 0; }
     private static String word(String s, String name) {

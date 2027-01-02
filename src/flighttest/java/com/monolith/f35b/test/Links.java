@@ -110,6 +110,18 @@ final class Links {
             for (int i = 0; i < v.length; i++) { double[] q = v[i]; V3 e = a.srv(l -> Ship.at(((ShipEntity) l.getEntity(s)).st, new V3(q[0], q[1], q[2]))), t = a.srv(l -> Ship.at(((ShipEntity) l.getEntity(s)).st, new V3(q[3], q[4], q[5]))); a.run(m -> { m.player.getAbilities().flying = true; m.player.onUpdateAbilities(); }); a.at(e.x, e.y - 1.62, e.z, t.x, t.y, t.z); a.waitTicks(25); a.shot("hole_" + (i + 1)); } a.run(m -> m.options.hideGui = false);
         });
     }
+    /** From behind and from the decks: nowhere does one look through a machine into the sky. */
+    static void sterns(Autopilot a) {
+        final int X = 269000, S = 187200; a.russian(); a.clean(X); a.calm(); a.cmd("gamemode creative @a"); Object[][] v = {{"f22", 0., 3.4, 15., 0., 2.2, 6.5}, {"j20", 0., 3.4, 15., 0., 2.2, 6.8}, {"su47", 0., 3.7, 14., 0., 2.4, 5.5}, {"f15", 0., 3.5, 13., 0., 2.3, 5.}, {"f18", .5, 3.3, 14., 0., 2.1, 6.}, {"fantom", 0., 1.2, 13., 0., 1.9, 5.}, {"tu22m", .7, 5.6, 24., 0., 3.8, 12.5}, {"mig31", 0., 3.9, 15., 0., 2.8, 6.}, {"sprut", 5., 2.3, 7.5, 1.1, 1.1, 2.6}, {"jagdtiger", 4.5, 2.4, 7.5, .8, 1., 3.}, {"centurion", 4.5, 1.9, 7.5, 1.1, .9, 2.8}, {"kolos", 2.2, 3.4, 4.6, .5, 1.3, 1.7}, {"il76", -5., 2.6, 15., -1.95, 1.95, 8.}, {"zubr", 4., 9.4, 26., 0., 7.4, 18.2}};
+        a.each("the sterns of them", () -> { a.view(CameraType.FIRST_PERSON); a.run(m -> m.options.hideGui = true); for (Object[] q : v) { a.sweep(); look(a, q, X + .5, -58, 0, 70, "stern_"); } a.run(m -> m.options.hideGui = false); a.sweep(); });
+        Object[][] w = {{"gorshkov", 6.15, 6.95, 31., 6., 5.5, 18.}, {"karakurt", 5.05, 5.2, 11., 5., 3.5, 0.}, {"lazur", 3.75, 5.35, -5.6, 2.8, 3.6, -10.}}; a.sea(S);
+        a.each("the decks of them", () -> { a.view(CameraType.FIRST_PERSON); a.run(m -> m.options.hideGui = true); for (Object[] q : w) { a.sweep(); look(a, q, S + .5, -41, 14, 110, "deck_"); } a.run(m -> m.options.hideGui = false); a.sweep(); });
+    }
+    private static void look(Autopilot a, Object[] q, double x, double y, double z, int ticks, String name) {
+        int s = a.put((String) q[0], x, y, z, Autopilot.NORTH, V3.ZERO); a.cmd("tp @a " + (x + 30) + " " + (y + 9) + " " + (z + 30)); a.waitTicks(ticks); double[] w = new double[6]; for (int i = 0; i < 6; i++) w[i] = (Double) q[i + 1];
+        double[] e = a.srv(l -> { var f = l.getEntity(s) instanceof com.monolith.f35b.entity.Heavy h ? com.monolith.f35b.entity.Matter.form(h) : null; if (f == null) return null; V3 p = f.body().out(new V3(w[0], w[1], w[2])), t = f.body().out(new V3(w[3], w[4], w[5])); return new double[]{p.x, p.y, p.z, t.x, t.y, t.z}; }); if (e == null) { a.say("no body: " + q[0]); return; }
+        a.run(m -> { m.player.getAbilities().flying = true; m.player.onUpdateAbilities(); }); a.at(e[0], e[1] - 1.62, e[2], e[3], e[4], e[5]); a.waitTicks(30); a.shot(name + q[0]);
+    }
     /** From within a hold one sees its ramp and its doors from behind, and never the sky through them. */
     static void holds(Autopilot a) {
         final int X = 268000; a.russian(); a.clean(X); a.calm(); a.cmd("gamemode creative @a"); a.each("holds and cabins from inside", () -> {

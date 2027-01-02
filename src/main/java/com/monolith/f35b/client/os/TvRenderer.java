@@ -25,7 +25,7 @@ public final class TvRenderer implements BlockEntityRenderer<OsBlocks.Caster, Tv
     @Override
     public void extractRenderState(OsBlocks.Caster c, State s, float pt, Vec3 eye, ModelFeatureRenderer.CrumblingOverlay o) {
         BlockEntityRenderer.super.extractRenderState(c, s, pt, eye, o); s.id = null; s.says = s.where = null; s.title = null; if (!c.tv() || !c.on || !c.corner) return; Media.Station st = Os.station(c.station); if (st == null) return;
-        Reel r = Cast.picture(st); s.id = r.id; s.iw = r.w; s.ih = r.h; s.w = c.wide; s.h = c.high; s.turn = -c.getBlockState().getValue(Army.FACING).toYRot(); Tubes.One q = Tubes.ALL.get(c.station); if (q != null && q.card() && q.state.isEmpty()) { s.title = Tubes.lines(q.title, 190, 2); s.where = q.where(); } else if (r.id == null && q != null) s.says = Tubes.says(q);
+        Reel r = Cast.picture(st); s.id = r.id; s.iw = r.w; s.ih = r.h; s.w = c.wide; s.h = c.high; s.turn = -c.getBlockState().getValue(Army.FACING).toYRot(); Tubes.One q = Tubes.ALL.get(c.station); if (q != null && q.card() && q.state.isEmpty()) { s.title = Tubes.lines(q.title, 190, 2); s.where = Tubes.lines(q.where(), 190, 1).stream().findFirst().orElse(""); } else if (r.id == null && q != null) s.says = Tubes.says(q);
     }
     @Override
     public void submit(State s, PoseStack ps, SubmitNodeCollector out, CameraRenderState cam) {
@@ -46,7 +46,7 @@ public final class TvRenderer implements BlockEntityRenderer<OsBlocks.Caster, Tv
         var font = net.minecraft.client.Minecraft.getInstance().font; float k = Math.min(0.42f * ph / 48, pw / 200); java.util.List<String> l = new java.util.ArrayList<>(s.title); int head = l.size(); l.add(s.where); l.add(Os.L("Нажми, и откроется у тебя", "Touch it, and it opens for you")); float z = -0.5f + 2.8f / 16 + 0.007f;
         ps.pushPose(); ps.translate(a + pw / 2, b + 0.21f * ph + l.size() * 5.5f * k, z); ps.scale(k, -k, k);
         for (int i = 0; i < l.size(); i++) out.submitText(ps, -font.width(l.get(i)) / 2f, i * 11, net.minecraft.network.chat.Component.literal(l.get(i)).getVisualOrderText(), false, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0xF000F0, i < head ? 0xFFFFFFFF : i == head ? 0xFFB4C0BC : 0xFF000000 | Os.accent(), 0, 0);
-        ps.popPose(); ps.pushPose(); ps.translate(a + pw / 2, b + 0.71f * ph, z); ps.scale(4 * k, -4 * k, 4 * k); out.submitText(ps, -font.width("►") / 2f, -4, net.minecraft.network.chat.Component.literal("►").getVisualOrderText(), false, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0xF000F0, 0xFFFFFFFF, 0, 0); ps.popPose();
+        ps.popPose(); ps.pushPose(); ps.translate(a + pw / 2, b + 0.71f * ph, z); ps.scale(7 * k, -7 * k, 7 * k); out.submitText(ps, -font.width("►") / 2f, -4, net.minecraft.network.chat.Component.literal("►").getVisualOrderText(), false, net.minecraft.client.gui.Font.DisplayMode.NORMAL, 0xF000F0, 0xFFFFFFFF, 0, 0); ps.popPose();
     }
     private static void put(PoseStack.Pose po, VertexConsumer v, float x, float y, float z, float u, float w) { v.addVertex(po, x, y, z).setColor(1f, 1f, 1f, 1f).setUv(u, w).setOverlay(OverlayTexture.NO_OVERLAY).setLight(0xF000F0).setNormal(po, 0f, 0f, 1f); }
     @Override public boolean shouldRenderOffScreen() { return true; }
