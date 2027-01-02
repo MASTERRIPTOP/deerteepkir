@@ -40,6 +40,8 @@ public final class Pickup {
         public boolean bike, siren, snow;
         /** The working edge behind the centre and half its width; the angle of the raised tool in radians, lowered is 0; seconds from one to the other. */
         public double edge, wide, raised, slow = 1;
+        /** By how much the eyes in the cab sit lower than a head does, so that the land ahead is seen under the top of the windscreen. */
+        public double stoop;
         /** Digging arm: height of the shoulder, how far in front of the pivot, boom, stick, bucket. Crane: the same shoulder, boom folded, boom at full length, 0. */
         public double[] arm;
 
@@ -69,6 +71,7 @@ public final class Pickup {
         Spec tracks(int links, double rollerY, double[] rear, double[] front, double[] roads, double... rollers) { tracked = true; steered = 0; this.links = links; this.rollerY = rollerY; this.rear = rear; this.front = front; this.roads = roads; this.rollers = rollers; return this; }
         Spec hubs(boolean bike, double[]... at) { hubs = at; this.bike = bike; return this; }
         Spec siren() { siren = true; return this; }
+        Spec stoop(double d) { stoop = d; return this; }
         Spec snow() { snow = true; return this; }
         Spec tool(double edge, double wide, double raised, double slow) { this.edge = edge; this.wide = wide; this.raised = raised; this.slow = slow; return this; }
         Spec arm(double pivotZ, double... a) { this.pivotZ = pivotZ; arm = a; return this; }

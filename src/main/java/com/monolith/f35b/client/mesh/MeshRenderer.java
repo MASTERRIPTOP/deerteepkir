@@ -122,7 +122,7 @@ public class MeshRenderer extends EntityRenderer<AircraftEntity, MeshRenderer.Me
         ObjMesh m = mesh();
         if (m.parts.isEmpty() || s.blank) return;
         com.monolith.f35b.client.suit.Liveries.begin(s);
-        RenderType solid = com.monolith.f35b.client.light.Gloss.hull(com.monolith.f35b.client.suit.Liveries.skin(m, texId));
+        RenderType solid = com.monolith.f35b.client.light.Gloss.hull(com.monolith.f35b.client.suit.Liveries.skin(m, texId), s.inside);
         RenderType glass = Clear.glass(texId, s.inside);
 
         pose.pushPose();

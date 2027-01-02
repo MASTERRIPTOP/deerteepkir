@@ -27,10 +27,10 @@ import java.util.concurrent.ConcurrentHashMap;
 public final class Gloss {
     private Gloss() { }
     private static final Identifier CODE = MonolithF35B.id("core/gloss");
-    private static final RenderPipeline STEEL = pipe("gloss_steel").withShaderDefine("RELIEF", 0.022F).build(), ARMS = pipe("gloss_arms").withShaderDefine("RELIEF", 0.006F).build(), GEAR = pipe("gloss_gear").withShaderDefine("RELIEF", 0.007F).withShaderDefine("SOFTEN", 0.5F).build(),
+    private static final RenderPipeline STEEL = pipe("gloss_steel").withShaderDefine("RELIEF", 0.022F).build(), ROOM = pipe("gloss_room").withShaderDefine("RELIEF", 0.022F).withShaderDefine("INDOORS").build(), ARMS = pipe("gloss_arms").withShaderDefine("RELIEF", 0.006F).build(), GEAR = pipe("gloss_gear").withShaderDefine("RELIEF", 0.007F).withShaderDefine("SOFTEN", 0.5F).build(),
             PANE = pipe("gloss_pane").withShaderDefine("RELIEF", 0F).withShaderDefine("GLASS").withBlend(BlendFunction.TRANSLUCENT).withDepthWrite(false).build();
     private static RenderPipeline.Builder pipe(String n) { return RenderPipeline.builder(RenderPipelines.ENTITY_SNIPPET).withLocation(MonolithF35B.id("pipeline/" + n)).withVertexShader(CODE).withFragmentShader(CODE).withSampler("Sampler1").withCull(false); }
-    private static final Map<Identifier, RenderType> HULLS = new ConcurrentHashMap<>(), GUNS = new ConcurrentHashMap<>(), GEARS = new ConcurrentHashMap<>(), PANES = new ConcurrentHashMap<>();
+    private static final Map<Identifier, RenderType> HULLS = new ConcurrentHashMap<>(), ROOMS = new ConcurrentHashMap<>(), GUNS = new ConcurrentHashMap<>(), GEARS = new ConcurrentHashMap<>(), PANES = new ConcurrentHashMap<>();
     private static final TextureTransform SKY = new TextureTransform("monolith_sky", Gloss::sky);
     private static final Matrix4f NOW = new Matrix4f(); private static long when = -1;
 
@@ -47,13 +47,15 @@ public final class Gloss {
     private static Boolean takes;
     /** Asked once: does this graphics card build it? */
     private static boolean takes() {
-        if (takes == null) { if (!RenderSystem.isOnRenderThread()) return false; try { var d = RenderSystem.getDevice(); takes = d.precompilePipeline(STEEL).isValid() && d.precompilePipeline(ARMS).isValid() && d.precompilePipeline(GEAR).isValid() && d.precompilePipeline(PANE).isValid(); } catch (RuntimeException | LinkageError e) { takes = false; } if (!takes) System.err.println("[monolith_f35b] gloss: this graphics card does not take it, the game's own shader is used"); }
+        if (takes == null) { if (!RenderSystem.isOnRenderThread()) return false; try { var d = RenderSystem.getDevice(); takes = d.precompilePipeline(STEEL).isValid() && d.precompilePipeline(ROOM).isValid() && d.precompilePipeline(ARMS).isValid() && d.precompilePipeline(GEAR).isValid() && d.precompilePipeline(PANE).isValid(); } catch (RuntimeException | LinkageError e) { takes = false; } if (!takes) System.err.println("[monolith_f35b] gloss: this graphics card does not take it, the game's own shader is used"); }
         return takes;
     }
     public static boolean on() { return Os.set.gloss && !Packs.inUse() && Proof.begin() && takes(); }
 
     /** The outside of a machine. */
     public static RenderType hull(Identifier t) { return on() ? HULLS.computeIfAbsent(t, k -> RenderType.create("monolith_steel", RenderSetup.builder(STEEL).withTexture("Sampler0", k).setTextureTransform(SKY).useLightmap().useOverlay().affectsCrumbling().createRenderSetup())) : RenderTypes.entityCutoutNoCull(t); }
+    /** The same to one who sits in it: the lining and the doors round him mirror no sky, the bonnet beyond the glass does. */
+    public static RenderType hull(Identifier t, boolean within) { return within && on() ? ROOMS.computeIfAbsent(t, k -> RenderType.create("monolith_room", RenderSetup.builder(ROOM).withTexture("Sampler0", k).setTextureTransform(SKY).useLightmap().useOverlay().affectsCrumbling().createRenderSetup())) : hull(t); }
     /** What is held in the hand: finer, and looked at from close by. */
     public static RenderType arm(Identifier t) { return on() ? GUNS.computeIfAbsent(t, k -> RenderType.create("monolith_arms", RenderSetup.builder(ARMS).withTexture("Sampler0", k).setTextureTransform(SKY).useLightmap().useOverlay().createRenderSetup())) : RenderTypes.entityCutoutNoCull(t); }
     /** Suits, helmets, frames and packs. */

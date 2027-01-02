@@ -71,7 +71,7 @@ public class TruckRenderer extends EntityRenderer<TruckEntity, TruckRenderer.Tru
         Gaze.here = Gaze.of(cam);
         if (body().parts.isEmpty()) return;
         com.monolith.f35b.client.suit.Liveries.begin(s);
-        RenderType solid = com.monolith.f35b.client.light.Gloss.hull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex)), glass = Clear.glass(tex, s.eye == 0 || s.within);
+        RenderType solid = com.monolith.f35b.client.light.Gloss.hull(com.monolith.f35b.client.suit.Liveries.skin(mesh, tex), s.eye == 0 || s.within), glass = Clear.glass(tex, s.eye == 0 || s.within);
         int light = s.lightCoords;
         float[] v = s.v;
         ps.pushPose();

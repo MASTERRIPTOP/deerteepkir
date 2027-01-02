@@ -22,9 +22,13 @@ final class Salons {
             a.each("the room of " + k, () -> {
                 a.calm(); a.cmd("gamemode spectator @a"); a.cmd("time set noon"); a.cmd("tp @a " + (x + 14) + " -52 14 135 20"); a.waitTicks(70);
                 var c = a.get(m -> Catalog.all().stream().filter(q -> q.id.equals(k)).findFirst().orElse(null)); a.check(c != null, k + " is in the catalogue"); if (c == null) return;
-                a.put(k, x + .5, -60 - c.box[1] + .02, .5, Autopilot.NORTH, V3.ZERO); a.waitTicks(40); a.run(m -> m.options.hideGui = true); int i = 0;
+                int id = a.put(k, x + .5, -60 - c.box[1] + .02, .5, Autopilot.NORTH, V3.ZERO); a.waitTicks(40); a.run(m -> m.options.hideGui = true); int i = 0;
                 for (double[] v : e.getValue()) { see(a, x, v); a.shot("sal_" + k + "_" + i++); }
-                double[] v = e.getValue().get(e.getValue().size() - 1); a.cmd("time set 18000"); see(a, x, v); a.waitTicks(10); a.shot("sal_" + k + "_night"); a.cmd("time set noon"); a.run(m -> m.options.hideGui = false); a.check(true, k + " looked at");
+                double[] v = e.getValue().get(e.getValue().size() - 1); a.cmd("time set 18000"); see(a, x, v); a.waitTicks(10); a.shot("sal_" + k + "_night"); a.cmd("time set noon");
+                // and with the eyes of the one at the wheel: the land ahead lies under the top of the windscreen, the door beside him has its window
+                a.cmd("gamemode creative @a"); a.view(net.minecraft.client.CameraType.FIRST_PERSON); a.srv(l -> { var p = l.players().get(0); p.startRiding(l.getEntity(id), true, true); return 0; }); a.waitTicks(30); a.face(180, 3); a.waitTicks(10); a.shot("seat_" + k + "_0"); a.face(115, 8); a.waitTicks(10); a.shot("seat_" + k + "_1");
+                a.srv(l -> { l.players().get(0).stopRiding(); return 0; }); a.waitTicks(4); a.cmd("gamemode spectator @a"); a.waitTicks(4);
+                a.run(m -> m.options.hideGui = false); a.check(true, k + " looked at");
             });
         }
         a.cmd("gamemode creative @a");

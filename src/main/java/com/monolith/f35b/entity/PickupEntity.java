@@ -338,7 +338,7 @@ public class PickupEntity extends Entity implements MonolithVehicle, Heavy {
         boolean stands = spec.seats[i].kind() == Pickup.GUNNER;
         if (eye == 1 && stands) return Pickup.onGun(spec, st, vis[AZ], vis[EL], 0, spec.hingeY + 0.235, spec.hingeZ + 0.55);
         double fwd = stands ? 0 : -0.06 * Math.cos(spec.seats[i].yaw());
-        return at(s.x, s.y + (stands ? 1.50 : 0.79), s.z + fwd);
+        return at(s.x, s.y + (stands ? 1.50 : spec.seats[i].kind() == Pickup.BED ? 0.79 : 0.79 - spec.stoop), s.z + fwd);
     }
 
     @Override

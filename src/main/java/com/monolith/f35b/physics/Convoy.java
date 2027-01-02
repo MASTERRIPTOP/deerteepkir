@@ -4,7 +4,7 @@ import static com.monolith.f35b.physics.Pickup.*;
 
 /** Army transport. Written by tools/convoy.py together with the meshes, so that wheels, seats and guns are where they are drawn. Do not edit. */
 public final class Convoy {
-    public static final Spec RYS = new Spec("rys").body(1650, 75, 120, 0.78).wheels(1, 0.7, 0.39, -1.170, 1.170).size(-1.92, 2.02, 0.82, 1.72, false).cargo(27, 1.2)
+    public static final Spec RYS = new Spec("rys").stoop(.14).body(1650, 75, 120, 0.78).wheels(1, 0.7, 0.39, -1.170, 1.170).size(-1.92, 2.02, 0.82, 1.72, false).cargo(27, 1.2)
             .seats(new Seat(DRIVER, -0.36, 0.84, 0.12, 0, -2), new Seat(CAB, 0.36, 0.84, 0.12, 0, -2), new Seat(CAB, -0.36, 0.86, 0.98, 0, -2), new Seat(CAB, 0.36, 0.86, 0.98, 0, -2));
     public static final Spec BARS = new Spec("bars").body(3900, 160, 125, 0.95).wheels(1, 0.92, 0.47, -1.680, 1.680).size(-2.55, 2.5, 1.1, 1.92, false).cargo(27, 0.55).gun(50, 400, 4.5, 0.42, 2.170, -0.200, 2.195, -1.800, -10)
             .seats(new Seat(DRIVER, -0.62, 0.84, -0.10, 0, 0), new Seat(GUNNER, 0.00, 1.08, 0.42, 0, -1), new Seat(CAB, 0.62, 0.84, -0.10, 0, 1), new Seat(CAB, -0.62, 0.84, 0.88, 0, 2), new Seat(CAB, 0.62, 0.84, 0.88, 0, 3));
@@ -30,7 +30,7 @@ public final class Convoy {
             .seats(new Seat(DRIVER, -0.36, 0.72, -0.12, 0, -2), new Seat(GUNNER, 0.00, 0.96, 1.14, 0, -2), new Seat(CAB, 0.36, 0.72, -0.12, 0, -2));
     public static final Spec MUHA = new Spec("muha").body(520, 45, 110, 0.55).wheels(1, 0.44, 0.31, -0.680, 0.680).size(-1.1, 1.18, 0.6, 1.25, false).cargo(27, 2.4)
             .seats(new Seat(DRIVER, 0.00, 0.90, 0.12, 0, -2), new Seat(CAB, 0.00, 0.96, 0.62, 0, -2));
-    public static final Spec SANITAR = new Spec("sanitar").body(4800, 125, 115, 1.05).wheels(1, 0.9, 0.48, -1.800, 1.800).size(-2.9, 2.9, 1.12, 2.66, true).cargo(54, 0.7).role(Pickup.HEAL).siren()
+    public static final Spec SANITAR = new Spec("sanitar").stoop(.14).body(4800, 125, 115, 1.05).wheels(1, 0.9, 0.48, -1.800, 1.800).size(-2.9, 2.9, 1.12, 2.66, true).cargo(54, 0.7).role(Pickup.HEAL).siren()
             .seats(new Seat(DRIVER, -0.52, 1.20, -0.92, 0, 0), new Seat(CAB, 0.52, 1.20, -0.92, 0, 1), new Seat(BED, -0.72, 1.50, 0.55, -Math.PI / 2, -1), new Seat(BED, 0.72, 1.50, 0.55, Math.PI / 2, -1), new Seat(BED, -0.72, 1.50, 1.20, -Math.PI / 2, -1), new Seat(BED, 0.72, 1.50, 1.20, Math.PI / 2, -1), new Seat(BED, -0.72, 1.50, 1.85, -Math.PI / 2, -1), new Seat(BED, 0.72, 1.50, 1.85, Math.PI / 2, -1));
     public static final Spec KUZNETS = new Spec("kuznets").body(14800, 240, 88, 1.35).wheels(1, 1, 0.6, -2.850, 0.750, 2.100).size(-4.1, 3.95, 1.27, 3.15, true).cargo(54, 0.55).role(Pickup.REPAIR)
             .seats(new Seat(DRIVER, -0.62, 1.66, -2.75, 0, 0), new Seat(CAB, 0.62, 1.66, -2.75, 0, 1), new Seat(CAB, -0.62, 1.66, -1.90, 0, 0), new Seat(CAB, 0.62, 1.66, -1.90, 0, 1));
@@ -64,7 +64,7 @@ public final class Convoy {
             .seats(new Seat(DRIVER, -0.74, 1.20, -4.15, 0, 0), new Seat(CAB, -0.86, 1.10, -2.55, 0, 1), new Seat(CAB, 0.86, 1.10, -2.55, 0, 1), new Seat(CAB, -0.86, 1.10, -1.80, 0, 1), new Seat(CAB, 0.86, 1.10, -1.80, 0, 1), new Seat(CAB, -0.86, 1.10, -1.05, 0, 1), new Seat(CAB, 0.86, 1.10, -1.05, 0, 1), new Seat(CAB, -0.86, 1.10, -0.30, 0, 1), new Seat(CAB, 0.86, 1.10, -0.30, 0, 1), new Seat(CAB, -0.86, 1.10, 0.45, 0, 1), new Seat(CAB, 0.86, 1.10, 0.45, 0, 1), new Seat(CAB, -0.86, 1.10, 1.20, 0, 1), new Seat(CAB, 0.86, 1.10, 1.20, 0, 1), new Seat(CAB, -0.86, 1.10, 1.95, 0, 1), new Seat(CAB, 0.86, 1.10, 1.95, 0, 1), new Seat(CAB, -0.86, 1.10, 3.20, 0, 1), new Seat(CAB, 0.86, 1.10, 3.20, 0, 1), new Seat(CAB, -0.86, 1.10, 3.95, 0, 1), new Seat(CAB, 0.86, 1.10, 3.95, 0, 1), new Seat(CAB, -0.30, 1.10, 3.95, 0, 1), new Seat(CAB, 0.30, 1.10, 3.95, 0, 1));
     public static final Spec POZHARKA = new Spec("pozharka").body(14500, 220, 105, 1.35).wheels(1, 1, 0.54, -2.300, 2.300).size(-3.75, 3.9, 1.25, 3.02, true).cargo(54, 0.55).role(Pickup.HOSE).siren().hose(0.95, 2.960, 0.950, 2.960, -0.160)
             .seats(new Seat(DRIVER, -0.62, 1.58, -2.62, 0, 0), new Seat(CAB, 0.62, 1.58, -2.62, 0, 1), new Seat(CAB, -0.62, 1.58, -1.70, 0, 2), new Seat(CAB, 0.62, 1.58, -1.70, 0, 3));
-    public static final Spec KAPLYA = new Spec("kaplya").body(15500, 215, 95, 1.45).wheels(1, 1, 0.54, -2.700, 0.750, 1.950).size(-3.95, 3.85, 1.25, 2.95, true).cargo(27, 1.4).role(Pickup.FUEL)
+    public static final Spec KAPLYA = new Spec("kaplya").stoop(.08).body(15500, 215, 95, 1.45).wheels(1, 1, 0.54, -2.700, 0.750, 1.950).size(-3.95, 3.85, 1.25, 2.95, true).cargo(27, 1.4).role(Pickup.FUEL)
             .seats(new Seat(DRIVER, -0.62, 1.58, -2.95, 0, 0), new Seat(CAB, 0.62, 1.58, -2.95, 0, 1));
     public static final Spec GRANIT = new Spec("granit").body(42000, 780, 64, 2).wheels(1, 1.62, 1.02, -2.150, 2.150).size(-4.35, 4.1, 2.05, 4.85, true).cargo(54, 0.18).role(Pickup.TIP).tool(4.1, 1.6, 0.85, 3.2)
             .seats(new Seat(DRIVER, -1.10, 3.02, -2.55, 0, 0), new Seat(CAB, -0.30, 3.02, -2.35, 0, 0));
@@ -88,7 +88,7 @@ public final class Convoy {
             .seats(new Seat(DRIVER, 0.00, 1.86, 0.62, 0, -2));
     public static final Spec KOVSH = new Spec("kovsh").body(16800, 160, 42, 1.2).wheels(1, 1.04, 0.7, -1.550, 1.550).size(-3.55, 3.05, 1.32, 3.45, true).cargo(54, 0.35).role(Pickup.SCOOP).tool(-3.8, 1.35, 1.12, 2)
             .seats(new Seat(DRIVER, 0.00, 2.10, -0.02, 0, -2));
-    public static final Spec ZHURAVL = new Spec("zhuravl").body(26500, 235, 75, 1.4).wheels(1, 1.02, 0.54, -3.350, 0.950, 2.400).size(-4.8, 4.05, 1.27, 3.45, true).cargo(27, 0.4).role(Pickup.LIFT).tool(4, 1, 0, 0).arm(1.55, 2.98, -0.85, 6.7, 17.2, 0)
+    public static final Spec ZHURAVL = new Spec("zhuravl").stoop(.14).body(26500, 235, 75, 1.4).wheels(1, 1.02, 0.54, -3.350, 0.950, 2.400).size(-4.8, 4.05, 1.27, 3.45, true).cargo(27, 0.4).role(Pickup.LIFT).tool(4, 1, 0, 0).arm(1.55, 2.98, -0.85, 6.7, 17.2, 0)
             .seats(new Seat(DRIVER, -0.62, 1.58, -3.72, 0, 0), new Seat(CAB, 0.62, 1.58, -3.72, 0, 1));
     public static final Spec PAHAR = new Spec("pahar").body(5600, 96, 46, 0.95).wheels(1, 0.86, 0.42, -1.380, 1.380).size(-2.32, 2.15, 1.05, 2.92, true).cargo(27, 0.7).role(Pickup.PLOUGH).hubs(false, new double[]{-0.8, -1.38, 0}, new double[]{0.8, -1.38, 0}, new double[]{-0.92, 1.38, 1, 1.95}, new double[]{0.92, 1.38, 1, 1.95}).tool(3.15, 2, -0.42, 1)
             .seats(new Seat(DRIVER, 0.00, 1.62, 0.82, 0, -2), new Seat(CAB, 0.00, 1.66, 1.42, 0, -2));

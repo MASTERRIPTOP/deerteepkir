@@ -154,9 +154,9 @@ public final class HeliModel {
         k.tail = new V3(0.80, 7.55, 23.0); k.tailGear = 4.2;
         k.names = new String[]{"gun23", "s8", "igla_v"}; k.kinds = new int[]{3, 4, 10}; k.max = new int[]{900, 80, 4}; k.crate = new int[]{200, 20, 1};
         k.gunEvery = 1; k.gunSpread = 0.0060; k.barrel = 1.1; k.gunArc = new double[]{2.60, 1.05, 0.10}; k.podArc = new double[]{0.30, 0.45, 0.35};
-        k.gun = new V3(0, 0.42, -4.5); k.eye = new V3(-0.66, 3.62, -8.72); k.sight = new V3(0, 0.78, -9.75);
+        k.gun = new V3(0, 0.42, -4.5); k.eye = new V3(-0.66, 3.80, -8.72); k.sight = new V3(0, 0.78, -9.75);
         k.rockets = pair(new V3(2.25, 1.08, -2.7), new V3(3.05, 1.08, -2.7)); k.missiles = pair(new V3(3.28, 1.42, -2.9), new V3(3.56, 1.42, -2.9));
-        k.seats = new V3[17]; k.seats[0] = new V3(0.66, 3.62, -8.72);
+        k.seats = new V3[17]; k.seats[0] = new V3(0.66, 3.80, -8.72);
         for (int i = 0; i < 16; i++) k.seats[1 + i] = new V3(i % 2 == 0 ? -1.62 : 1.62, 2.02, 2.6 - (i / 2) * 0.95);
         k.troops = 8; k.ramp = 7.3; k.box = new double[]{1.9, -2.1, 4.6, -10.5, 24.0}; k.soft = 0.40; k.flares = 14; k.camera = 36; k.loud = 1.6; k.tone = 0.66; k.exit = new V3(-3.0, 0, -6.6);
     }

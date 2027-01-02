@@ -66,6 +66,9 @@ void main() {
 #ifdef SOFTEN
     shine *= SOFTEN;                                            // cloth and webbing between the plates
 #endif
+#ifdef INDOORS
+    shine *= smoothstep(1.2, 3.0, away);                       // no sky over one's head in a cabin; the bonnet beyond the glass keeps its own
+#endif
     vec3 glint = glow * (power * (pow(s, 9.0) * 0.20 + pow(s, 70.0) * mix(0.50, 0.95, metal)));
     color = base * (1.0 - 0.20 * wet) * (1.0 - 0.45 * back * shine) + (env * (back + (1.0 - back) * f) + glint) * shine;
 #endif
