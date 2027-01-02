@@ -49,7 +49,7 @@ public class Town extends Site {
         if (size == CAPITAL) { airstrip(c); edge(c); }
         if (size == VILLAGE) hamlet(c);
         if (port) harbour(c);
-        if (peace && c.ed >= 3) traders(c);
+        if (peace && c.ed >= 3) { traders(c); parked(c); }
     }
     /**
      * The traders of a peaceful town. They come last in the list of its marks, so that a world which has counted the others goes on with its count; and the plan draws nothing for them,
@@ -234,6 +234,24 @@ public class Town extends Site {
                 Kit.Style a = Civ.block(land, s); Kit.house(c, u0, v0, u1, v0 + 13, 0, 5, a, s, S); Civ.garden(c, u0 + 1, v0 + 17, u1 - 1, v1 - 1, land, s);
             }
         }
+    }
+
+    /**
+     * What stands on the airfield of a peaceful town: a transport and an old fighter beside the strip, their noses to it, a helicopter on the pad by the tower
+     * and one of the rescuers on the pad of the hospital. They come after the traders, last of all, and the plan draws nothing for them either.
+     */
+    private void parked(Canvas c) {
+        int v = -R - 26 + 9; boolean west = land == Geo.IL || land == Geo.US || land == Geo.GB || land == Geo.DE || land == Geo.FR;
+        c.mark("vehicle", -30, 1, v + 1).with("id", "an2").with("yaw", c.yaw(N)).with("group", "air");
+        c.mark("vehicle", -4, 1, v).with("id", west ? "f16" : "mig21").with("yaw", c.yaw(N)).with("group", "air");
+        c.mark("vehicle", 20, 2, v).with("id", west ? "uh60" : "mi8").with("yaw", c.yaw(N)).with("group", "air");
+        int[] h = hospital(); if (h != null) c.mark("vehicle", h[0], 2, h[1]).with("id", "ka32").with("yaw", c.yaw(S)).with("group", "air");
+    }
+    /** Where the pad of the hospital is: its lot is dealt out among the twelve round the square, see {@link #lot}. */
+    private int[] hospital() {
+        int k = 0;
+        for (int idx = 0; idx < 16; idx++) { int i = idx % 4 - 2, j = idx / 4 - 2; if (Math.max(i < 0 ? -i - 1 : i, j < 0 ? -j - 1 : j) != 1) continue; if (SPECIAL[Math.floorMod(k++ + (seed >>> 3), 12)] == 0) return new int[]{(i * grid + 7 + (i + 1) * grid - 7) / 2, (j + 1) * grid - 7 - 8}; }
+        return null;
     }
 
     /** A strip to land on beside the capital, a shed and a tower. */
