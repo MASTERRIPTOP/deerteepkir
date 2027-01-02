@@ -45,7 +45,7 @@ final class Bag {
     static List<String> see(MinecraftServer s, UUID id) { ServerPlayer p = s.getPlayerList().getPlayer(id); return p != null ? of("now", p, p.getInventory()) : picture(s, "last", Rollback.book(s, id), 1); }
     static List<String> ender(MinecraftServer s, UUID id) { ServerPlayer p = s.getPlayerList().getPlayer(id); return p == null ? List.of("bag away") : of("ender", p, p.getEnderChestInventory()); }
     static List<String> in(MinecraftServer s, UUID id, int slot) { ServerPlayer p = s.getPlayerList().getPlayer(id); if (p == null) return List.of("bag away"); if (slot < 0 || slot >= p.getInventory().getContainerSize()) return List.of("bag none " + slot); List<ItemStack> l = inside(p.getInventory().getItem(slot)); List<Integer> at = new ArrayList<>(); for (int i = 0; i < l.size(); i++) at.add(i); return lines("in" + slot, p.getGameProfile().name(), state(p), at, l); }
-    static List<String> snap(MinecraftServer s, UUID id, int n) { ServerPlayer p = s.getPlayerList().getPlayer(id); return picture(s, "snap" + n, p != null ? Rollback.book(p) : Rollback.book(s, id), n); }
+    static List<String> snap(MinecraftServer s, UUID id, int n) { ServerPlayer p = s.getPlayerList().getPlayer(id); Rollback.Book b = p != null ? Rollback.book(p) : Rollback.book(s, id); return picture(s, "snap", b, Rollback.which(b, n)); }
     /** Twenty times to a page. */
     static List<String> snaps(MinecraftServer s, UUID id, int page) {
         ServerPlayer p = s.getPlayerList().getPlayer(id); if (p != null) Rollback.snap(p, "сейчас"); Rollback.Book b = p != null ? Rollback.book(p) : Rollback.book(s, id); List<String> o = new ArrayList<>(); o.add("bag begin snaps " + b.name + " n=" + b.snaps.size() + " online=" + (p != null) + " page=" + page);

@@ -94,9 +94,11 @@ public final class Rollback {
         }
         who.sendSuccess(() -> t, false); return n;
     }
+    /** Which of them is meant: by its number in the list, or by the second it was made, for the numbers move on while somebody reads the list. */
+    static int which(Book b, int n) { if (n <= 99) return n; for (int i = 0; i < b.snaps.size(); i++) if (b.snaps.get(i).getLongOr("at", 0) / 1000 == n) return i + 1; return 0; }
     /** He has again what he had then; if he is not here, he has it as soon as he comes. */
     static String back(MinecraftServer s, UUID id, int n) {
-        ServerPlayer p = s.getPlayerList().getPlayer(id); Book b = p != null ? book(p) : book(s, id); if (n < 1 || n > b.snaps.size()) return "такого снимка нет, всего их " + b.snaps.size(); CompoundTag t = b.snaps.get(n - 1);
+        ServerPlayer p = s.getPlayerList().getPlayer(id); Book b = p != null ? book(p) : book(s, id); n = which(b, n); if (n < 1 || n > b.snaps.size()) return "такого снимка нет, всего их " + b.snaps.size(); CompoundTag t = b.snaps.get(n - 1);
         if (p == null) { b.due = t; write(s, id, b); return "игрока нет в игре: вещи вернутся, как только он зайдёт: " + b.name; }
         snap(p, "до отката"); int k = give(p, t); War.note(p, "Тебе вернули вещи: " + k, "Your things are back: " + k); return "вернул игроку " + b.name + " вещей: " + k + ". То, что было при нём, лежит в снимке «до отката»";
     }
