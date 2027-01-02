@@ -1,6 +1,7 @@
 package com.monolith.f35b.war;
 
 import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
@@ -15,6 +16,8 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.server.MinecraftServer;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.entity.Entity;
+import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.item.ItemStack;
 import net.minecraft.world.level.storage.LevelResource;
 
@@ -27,8 +30,10 @@ import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
@@ -47,9 +52,10 @@ public final class Rollback {
     static void init() {
         ServerPlayConnectionEvents.JOIN.register((h, out, s) -> come(h.getPlayer()));
         ServerPlayConnectionEvents.DISCONNECT.register((h, s) -> { snap(h.getPlayer(), "выход"); BOOK.remove(h.getPlayer().getUUID()); });
-        ServerLivingEntityEvents.ALLOW_DEATH.register((e, src, n) -> { if (e instanceof ServerPlayer p) snap(p, "смерть"); return true; });
-        ServerTickEvents.END_SERVER_TICK.register(s -> { int m = Conf.main.keep_inventory_minutes; if (m > 0 && s.getTickCount() % (m * 1200) == 600) for (ServerPlayer p : s.getPlayerList().getPlayers()) snap(p, "по часам"); });
-        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { for (UUID id : List.copyOf(LATE.keySet())) put(s, id, LATE.get(id)); BOOK.clear(); TEST.clear(); });
+        ServerLivingEntityEvents.ALLOW_DEATH.register((e, src, n) -> { if (e instanceof ServerPlayer p) { snap(p, "смерть"); falls(p); } return true; });
+        ServerEntityEvents.ENTITY_LOAD.register((e, l) -> { if (e instanceof ItemEntity i) lies(i); });
+        ServerTickEvents.END_SERVER_TICK.register(s -> { int m = Conf.main.keep_inventory_minutes; if (m > 0 && s.getTickCount() % (m * 1200) == 600) for (ServerPlayer p : s.getPlayerList().getPlayers()) snap(p, "по часам"); if (!SWEEP.isEmpty()) { SWEEP.forEach(Entity::discard); SWEEP.clear(); } });
+        ServerLifecycleEvents.SERVER_STOPPED.register(s -> { for (UUID id : List.copyOf(LATE.keySet())) put(s, id, LATE.get(id)); BOOK.clear(); TEST.clear(); SWEEP.clear(); gone = null; dead = null; });
     }
     /** He comes: what the staff has given back to him in his absence is his now. */
     private static void come(ServerPlayer p) {
@@ -81,6 +87,32 @@ public final class Rollback {
     }
     static List<ItemStack> things(MinecraftServer s, CompoundTag t, List<Integer> at) { var ops = s.registryAccess().createSerializationContext(NbtOps.INSTANCE); List<ItemStack> l = new ArrayList<>(); for (var x : t.getListOrEmpty("items")) if (x instanceof CompoundTag c) ItemStack.CODEC.parse(ops, c.get("i")).result().ifPresent(i -> { l.add(i); if (at != null) at.add(c.getIntOr("s", 0)); }); return l; }
 
+    // ------------------------------------------------------------------ the heap of the dead
+    private static final String HEAP = "monolith_heap_";
+    /** Who is dying in this very tick, and the moment his picture bears. */
+    private static ServerPlayer dead; private static long deadAt; private static int deadTick;
+    /** The deaths that have been undone: what lies on the ground of them must go, or there would be two of everything. */
+    private static Set<Long> gone;
+    private static final List<Entity> SWEEP = new ArrayList<>();
+    private static void falls(ServerPlayer p) { List<CompoundTag> b = book(p).snaps; if (b.isEmpty() || !b.get(0).getStringOr("why", "").equals("смерть")) return; dead = p; deadAt = b.get(0).getLongOr("at", 0); deadTick = p.level().getServer().getTickCount(); }
+    /** An item comes to lie in the world: what falls out of the dead is marked with his death, and what bears the mark of a death undone goes. */
+    private static void lies(ItemEntity i) {
+        MinecraftServer s = i.level().getServer(); if (s == null) return;
+        if (dead != null && deadTick == s.getTickCount() && dead.level() == i.level() && i.distanceToSqr(dead) < 16) { i.addTag(HEAP + deadAt); return; }
+        for (String t : i.getTags()) if (t.startsWith(HEAP)) try { if (gone(s).contains(Long.parseLong(t.substring(HEAP.length())))) SWEEP.add(i); return; } catch (NumberFormatException e) { return; }
+    }
+    private static Path heaps(MinecraftServer s) { return s.getWorldPath(LevelResource.ROOT).resolve("monolith").resolve("inventories").resolve("heaps.dat"); }
+    private static Set<Long> gone(MinecraftServer s) {
+        if (gone != null) return gone; gone = new LinkedHashSet<>(); Path f = heaps(s); if (Files.isRegularFile(f)) try { for (long x : NbtIo.readCompressed(f, NbtAccounter.unlimitedHeap()).getLongArray("gone").orElse(new long[0])) gone.add(x); } catch (IOException | RuntimeException e) { System.err.println("[monolith_f35b] inventories: " + f + ": " + e); } return gone;
+    }
+    /** His things come back to him: the same things are taken off the ground where he fell, now or when somebody comes there again. What it has come to, in words. */
+    private static String clear(MinecraftServer s, CompoundTag t) {
+        if (!t.getStringOr("why", "").equals("смерть")) return ""; long at = t.getLongOr("at", 0); Set<Long> g = gone(s); g.add(at); while (g.size() > 2000) g.remove(g.iterator().next());
+        CompoundTag o = new CompoundTag(); o.putLongArray("gone", g.stream().mapToLong(Long::longValue).toArray()); try { Files.createDirectories(heaps(s).getParent()); NbtIo.writeCompressed(o, heaps(s)); } catch (IOException e) { System.err.println("[monolith_f35b] inventories: " + e); }
+        int n = 0; for (ServerLevel l : s.getAllLevels()) { List<Entity> heap = new ArrayList<>(); for (Entity e : l.getAllEntities()) if (e instanceof ItemEntity && e.getTags().contains(HEAP + at)) heap.add(e); n += heap.size(); heap.forEach(Entity::discard); }
+        if (n > 0) return ". Выпавшее при смерти убрал с земли: " + n; for (ServerLevel l : s.getAllLevels()) if (l.dimension().identifier().getPath().equals(t.getStringOr("d", "")) && l.hasChunk(t.getIntOr("x", 0) >> 4, t.getIntOr("z", 0) >> 4)) return ". Выпавшего при смерти на земле уже нет"; return ". Выпавшее при смерти пропадёт с земли само";
+    }
+
     // ------------------------------------------------------------------ the words of the staff
     /** What there is of him, a line for each time; a press on a line puts the command into the chat. */
     static int list(CommandSourceStack who, ServerPlayer p) { snap(p, "сейчас"); return list(who, book(p)); }
@@ -99,8 +131,8 @@ public final class Rollback {
     /** He has again what he had then; if he is not here, he has it as soon as he comes. */
     static String back(MinecraftServer s, UUID id, int n) {
         ServerPlayer p = s.getPlayerList().getPlayer(id); Book b = p != null ? book(p) : book(s, id); n = which(b, n); if (n < 1 || n > b.snaps.size()) return "такого снимка нет, всего их " + b.snaps.size(); CompoundTag t = b.snaps.get(n - 1);
-        if (p == null) { b.due = t; write(s, id, b); return "игрока нет в игре: вещи вернутся, как только он зайдёт: " + b.name; }
-        snap(p, "до отката"); int k = give(p, t); War.note(p, "Тебе вернули вещи: " + k, "Your things are back: " + k); return "вернул игроку " + b.name + " вещей: " + k + ". То, что было при нём, лежит в снимке «до отката»";
+        String heap = clear(s, t); if (p == null) { b.due = t; write(s, id, b); return "игрока нет в игре: вещи вернутся, как только он зайдёт: " + b.name + heap; }
+        snap(p, "до отката"); int k = give(p, t); War.note(p, "Тебе вернули вещи: " + k, "Your things are back: " + k); return "вернул игроку " + b.name + " вещей: " + k + ". То, что было при нём, лежит в снимке «до отката»" + heap;
     }
     /** Everything out of his pockets, and into them what the picture has; an empty picture leaves them empty. */
     private static int give(ServerPlayer p, CompoundTag t) {
@@ -113,8 +145,8 @@ public final class Rollback {
     /** The first word begins a trial, the second ends it: he has again what he had, and the land that has been torn up meanwhile is put back. */
     static String test(ServerPlayer p) {
         Object[] t = TEST.remove(p.getUUID()); ServerLevel l = p.level();
-        if (t == null) { boolean bare = p.getInventory().isEmpty(); snap(p, "испытания"); List<CompoundTag> b = book(p).snaps; TEST.put(p.getUUID(), new Object[]{bare || b.isEmpty() ? null : b.get(0), l, l.getGameTime()}); return "испытания начались, вещи запомнил. Набери /monolith test ещё раз: вещи вернутся, ямы закроются"; }
-        snap(p, "до отката"); int k = give(p, (CompoundTag) t[0]); return "испытания окончены, вещей вернул: " + k + ". " + Heal.since((ServerLevel) t[1], (Long) t[2]);
+        if (t == null) { boolean bare = p.getInventory().isEmpty(); snap(p, "испытания"); List<CompoundTag> b = book(p).snaps; TEST.put(p.getUUID(), new Object[]{bare || b.isEmpty() ? null : b.get(0), l, l.getGameTime(), System.currentTimeMillis()}); return "испытания начались, вещи запомнил. Набери /monolith test ещё раз: вещи вернутся, ямы закроются"; }
+        snap(p, "до отката"); for (CompoundTag c : List.copyOf(book(p).snaps)) if (c.getLongOr("at", 0) >= (Long) t[3]) clear(l.getServer(), c); int k = give(p, (CompoundTag) t[0]); return "испытания окончены, вещей вернул: " + k + ". " + Heal.since((ServerLevel) t[1], (Long) t[2]);
     }
     public static int count(ServerPlayer p) { return book(p).snaps.size(); }
 }
