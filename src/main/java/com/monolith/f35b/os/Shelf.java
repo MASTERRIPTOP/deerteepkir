@@ -53,6 +53,8 @@ final class Shelf {
     }
     private static void ready(CompoundTag c, String h, String o, long z) { c.putString("fh", h); c.putString("fo", o); c.putLong("fz", z); c.remove("e"); }
     private static CompoundTag of(long id) { for (CompoundTag c : ALL) if (c.getLongOr("id", 0) == id) return c; return null; }
+    /** One that lies here ready to be played, null when there is none of this number. */
+    static CompoundTag whole(long id) { CompoundTag c = of(id); return c == null || !here(c) ? null : c; }
     private static boolean here(CompoundTag c) { String h = c.getStringOr("fh", ""); return h.matches("[0-9a-f]{40}") && Files.isRegularFile(OsServer.files().resolve(h)); }
 
     /** Once a second. Fetches what is not here yet, and when there is too much of it lets the oldest go. */

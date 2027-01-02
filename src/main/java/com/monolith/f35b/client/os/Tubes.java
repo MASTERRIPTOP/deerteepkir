@@ -51,7 +51,7 @@ public final class Tubes {
         return l;
     }
     /** Why it is only a card, and what to do about it. */
-    static String hint(One o) { return o.kept.equals("site") ? o.site + L(" показывает ролики только у себя. Чтобы ролик шёл на самом экране, кинь его файлом в наш чат.", " shows its films only at home. To have the film on the screen itself, send it as a file into our chat.") : L("Открытого видео по этой ссылке нет, это обложка страницы.", "There is no open film behind this link, this is the cover of the page."); }
+    static String hint(One o) { return o.kept.equals("site") ? o.site + L(" показывает ролики только у себя. Чтобы ролик шёл на самом экране, кинь его файлом в наш чат и выбери тут, в списке из «Медиа».", " shows its films only at home. To have the film on the screen itself, send it as a file into our chat and choose it here, in the list of Media.") : L("Открытого видео по этой ссылке нет, это обложка страницы.", "There is no open film behind this link, this is the cover of the page."); }
     /** The last refusal, for as long as it is news. */
     static String refused() { return no.isEmpty() || System.currentTimeMillis() - noAt > 9000 ? "" : why(no, ""); }
     static String why(String e, String what) {

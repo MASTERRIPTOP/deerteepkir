@@ -60,14 +60,27 @@ final class Tube {
         if (t.contains("pos")) {
             at = BlockPos.of(t.getLongOr("pos", 0)); if (!p.blockPosition().closerThan(at, 16) || !p.level().isLoaded(at) || !p.mayBuild() || !(p.level().getBlockEntity(at) instanceof OsBlocks.Caster q)) { no(p, "far"); return; } if (q.tv()) { at = q.root(); if (!(p.level().getBlockEntity(at) instanceof OsBlocks.Caster r)) return; c = r; } else c = q;
         } else if (!OsServer.linked(p)) return;
+        if (c != null && t.contains("lib")) { shelf(p, t.getLongOr("lib", 0), c, at); return; }
         String rule = Conf.main.tv_links; boolean staff = Staff.commander(p); if (rule.equals("off") || rule.equals("staff") && !staff) { no(p, "off"); return; } if (link.isEmpty()) { no(p, "link"); return; }
         long now = System.currentTimeMillis(); var q = ASKED.computeIfAbsent(p.getUUID(), k -> new ArrayDeque<>()); while (!q.isEmpty() && now - q.peekFirst() > 3_600_000) q.pollFirst(); if (!staff && q.size() >= 20) { no(p, "much"); return; }
         int work = 0; for (One o : ALL.values()) if (!o.over() && !o.live) { work++; if (o.who.equals(p.getStringUUID()) && o.parts.isEmpty()) { no(p, "busy"); return; } } if (work >= AT_WORK) { no(p, "busy"); return; }
         int shows = 0; for (One o : ALL.values()) if (o.live && !o.over()) shows++; boolean full = shows >= AT_WORK;
         q.addLast(now); One o = new One("web/" + next++); o.tv = c == null || c.tv(); o.by = p.getGameProfile().name(); o.who = p.getStringUUID(); try { o.host = Web.host(Web.address(link)); } catch (IOException e) { no(p, "link"); return; } o.title = o.host; ALL.put(o.id, o);
         System.out.println("[monolith_f35b] link: " + o.by + " puts on " + (o.tv ? "a screen" : "a radio") + " " + (link.length() > 300 ? link.substring(0, 300) : link).replaceAll("\\p{Cntrl}", " "));
-        if (c != null) { c.station = o.id; c.on = true; c.setChanged(); p.level().sendBlockUpdated(at, c.getBlockState(), c.getBlockState(), 3); }
-        CompoundTag a = new CompoundTag(); a.putString("yes", o.id); OsServer.tell(p, "tube", a); show(o); MinecraftServer s = OsServer.server(); Thread w = new Thread(() -> work(s, o, link, full), "monolith-" + o.id.replace('/', '-')); w.setDaemon(true); w.setPriority(Thread.MIN_PRIORITY + 1); w.start();
+        if (c != null) tune(p, c, at, o); CompoundTag a = new CompoundTag(); a.putString("yes", o.id); OsServer.tell(p, "tube", a); show(o); MinecraftServer s = OsServer.server(); Thread w = new Thread(() -> work(s, o, link, full), "monolith-" + o.id.replace('/', '-')); w.setDaemon(true); w.setPriority(Thread.MIN_PRIORITY + 1); w.start();
+    }
+    private static void tune(ServerPlayer p, OsBlocks.Caster c, BlockPos at, One o) { c.station = o.id; c.on = true; c.setChanged(); p.level().sendBlockUpdated(at, c.getBlockState(), c.getBlockState(), 3); }
+    /** A film or a song of the common shelf on a set in the world. It is here already, and nothing has to be made of it; whoever asks for it again sees it from its beginning. */
+    private static void shelf(ServerPlayer p, long id, OsBlocks.Caster c, BlockPos at) {
+        CompoundTag f = Shelf.whole(id); if (f == null) { no(p, "gone"); return; } boolean tv = f.getStringOr("k", "").equals("video"); if (tv != c.tv()) { no(p, "kind"); return; } String h = f.getStringOr("fh", ""), n = f.getStringOr("n", "?"); int dot = n.lastIndexOf('.'); String title = line((dot > 0 ? n.substring(0, dot) : n).replace('_', ' '), 60); MinecraftServer s = OsServer.server(); Path file = OsServer.files().resolve(h);
+        OsServer.beside(() -> {
+            int ms; long z; try { byte[] b = Files.readAllBytes(file); ms = Media.millis(b); z = b.length; } catch (IOException e) { ms = 0; z = 0; } int took = ms; long size = z;
+            s.execute(() -> {
+                if (OsServer.server() != s || p.hasDisconnected()) return; if (took < 200) { no(p, "kind"); return; } long now = System.currentTimeMillis(); One o = null; for (One q : ALL.values()) if (q.ready && q.tv == tv && q.parts.size() == 1 && q.parts.get(0).hash().equals(h)) o = q;
+                if (o == null) { o = new One("web/" + next++); o.title = title.isEmpty() ? "?" : title; o.tv = tv; o.by = p.getGameProfile().name(); o.who = p.getStringUUID(); o.parts.add(new Media.Track(o.title, h, size, took, null)); o.bytes = size; o.state = ""; o.ready = true; ALL.put(o.id, o); }
+                o.start = now + 1500; o.asked = now; dirty = true; tune(p, c, at, o); CompoundTag a = new CompoundTag(); a.putString("yes", o.id); OsServer.tell(p, "tube", a); show(o);
+            });
+        });
     }
     private static boolean mine(ServerPlayer p, One o) { return o.who.equals(p.getStringUUID()) || Staff.commander(p); }
     private static void no(ServerPlayer p, String why) { CompoundTag a = new CompoundTag(); a.putString("no", why); OsServer.tell(p, "tube", a); }
