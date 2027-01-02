@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Ставит на сервер MONOLITH мод 9.18.1 с замком (техника обставлена изнутри, вещи экипажа на торпедо, авианосец заново, борта и камуфляж, загрузка техники в фоне; и всё из 9.17.0 и прежних: сюжет «Тень Монолита», космодром, ПВО, командный кейс, операции, гонки, аукцион, карта и рация)
+# Ставит на сервер MONOLITH мод 9.18.2 с замком (техника обставлена изнутри, вещи экипажа на торпедо, авианосец заново, борта и камуфляж, загрузка техники в фоне; и всё из 9.17.0 и прежних: сюжет «Тень Монолита», космодром, ПВО, командный кейс, операции, гонки, аукцион, карта и рация)
 # Мод «Зона» при этом убирается с сервера в mods-old, как просил владелец: её существа и предметы пропадут из мира. Оставить её: ZONA=1 bash mod.sh
 # Старый мод «Война» (monolith-war) уходит туда же: страны, фронт и магазин теперь в самом MONOLITH. Деньги и звания игроков мод переносит сам. Оставить: WAR=1 bash mod.sh
 # Сервер скачивает мод сам. Файл заперт паролем, пароль есть только у владельца.
@@ -7,8 +7,8 @@
 # Перед установкой делает копию мира. Не запустится с новым модом: вернёт прежний. Прежний мод не удаляет, он лежит в mods-old.
 set -euo pipefail
 export LC_ALL=C.UTF-8
-V=9.18.1; SUM=1eba1dfc984c2eaef52048715ce64b0fbf2b34f3048deb4d0244b2bce57c4504; JAR=cabecb0d560f61ba0e0cebd2fe54b67104176d98e923bd4863f2ade9b0516a1c; PARTS="00 01 02 03"
-SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/efa6f45de3b7cedf72e0bd49847062ae4323d37a}
+V=9.18.2; SUM=96b7d9d84307fb4fdc97b9ac30cbaf1c2e2b3e4527ddbb7003490769c261c145; JAR=dd8112799054db61503aed59ee06f3d99c9291636c1cff543047318f2eebf6ed; PARTS="00 01 02 03"
+SRC=${MOD_SRC:-https://raw.githubusercontent.com/MASTERRIPTOP/deerteepkir/2d072cb900b9b6c2aa86ba66d96283a10da4ec06}
 DIR=/opt/monolith; F=monolith-aviation-pilot-$V.jar; B=mod-$V.tar; W=/var/tmp/monolith-mod; G=$DIR/config/monolith; HOME_KEY=/root/monolith-hozyain; OLD=; NEW=; WZ=$DIR/config/monolith_war.json; ZOFF=; WARS=
 say(){ printf '\n\033[1;31m☢\033[0m %s\n' "$*"; }
 die(){ printf '\nСТОП: %s\n' "$*"; exit 1; }
